@@ -237,6 +237,7 @@ const TRIBUTE_DEMAND_ISSUED_EVENT = 'tribute_demand_issued';
 export type TributeDemandStanding = 'none' | 'pending' | 'paying' | 'spurned';
 
 export function getTributeDemandStanding(state: GameState, demanderId: string, targetId: string): TributeDemandStanding {
+  if (!getCivilizationLiveness(state, demanderId).living || !getCivilizationLiveness(state, targetId).living) return 'none';
   if (getLiveTributeBetween(state, demanderId, targetId)?.tribute.payerId === targetId) return 'paying';
   const events = entryOf(state.civilizations, demanderId)?.diplomacy.events ?? [];
   let demandTurn: number | null = null;

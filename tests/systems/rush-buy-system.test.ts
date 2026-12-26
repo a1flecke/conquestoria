@@ -241,9 +241,11 @@ describe('rush-buy refuses an item its owner could not queue itself', () => {
     expect(getRushBuyQuote(state, 'player', cityId).available).toBe(true);
   });
 
-  it('refuses rush-buy when the owning civilization is eliminated', () => {
-    const { state, cityId } = fixture('rush-eliminated', { queue: ['warrior'], progress: 10, gold: 500 });
+  it('refuses rush-buy and completesFromOwnProduction when the owning civilization is eliminated', () => {
+    const { state, cityId } = fixture('rush-eliminated', { queue: ['warrior'], progress: 1000, gold: 500 });
+    expect(completesFromOwnProduction(state, 'player', cityId)).toBe(true);
     owned(state.civilizations, 'player').isEliminated = true;
+    expect(completesFromOwnProduction(state, 'player', cityId)).toBe(false);
     const result = rushBuyActiveProduction(state, 'player', cityId, new EventBus());
     expect(result.success).toBe(false);
     expect(result.state).toBe(state);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { Unit } from '@/core/types';
-import { getRestAvailability, resolveLandSupplyCombatPenalty } from '@/systems/supply-combat';
+import type { GameState, Unit } from '@/core/types';
+import { applyRestOrder, getRestActionAvailability, getRestAvailability, resolveLandSupplyCombatPenalty } from '@/systems/supply-combat';
 
 describe('resolveLandSupplyCombatPenalty', () => {
   it('full supply and stable-unsupported and grace all apply no penalty', () => {
@@ -41,5 +41,22 @@ describe('getRestAvailability', () => {
 
   it('a unit with no landSupply status (never resolved) can Rest normally', () => {
     expect(getRestAvailability(undefined).canRest).toBe(true);
+  });
+
+  it('rejects embarked, air-based, dead units and eliminated owners in rest availability and orders', () => {
+    const damaged = { health: 60, hasMoved: false, hasActed: false, movementPointsLeft: 2, landSupply: undefined };
+    expect(getRestActionAvailability(damaged)).toEqual({ available: true });
+    expect(getRestActionAvailability({ ...damaged, health: 0 })).toEqual({ available: false });
+    expect(getRestActionAvailability({ ...damaged, transportId: 'ship-1' })).toEqual({ available: false });
+    expect(getRestActionAvailability({ ...damaged, airBase: { kind: 'city', cityId: 'c1' } })).toEqual({ available: false });
+
+    const state = {
+      currentPlayer: 'player',
+      civilizations: { player: { isEliminated: true } },
+      units: {
+        u1: { id: 'u1', owner: 'player', ...damaged },
+      },
+    } as unknown as GameState;
+    expect(applyRestOrder(state, 'u1')).toEqual({ ok: false, state });
   });
 });

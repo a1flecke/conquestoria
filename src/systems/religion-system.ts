@@ -68,13 +68,15 @@ export function chooseBoon(state: GameState, religionId: string, boon: ReligionB
 // capped at TITHES_CAP. Own-civ follower cities never count (foreign-only, per boon
 // wording).
 export function getReligionTithesGold(state: GameState, civId: string): number {
+  if (state.civilizations[civId]?.isEliminated) return 0;
   const religion = Object.values(state.religions ?? {}).find(r => r.ownerCivId === civId && r.boon === 'tithes');
   if (!religion) return 0;
   const foreignFollowerCount = Object.entries(state.cityFaith ?? {})
     .filter(([cityId, faith]) => {
       if (faith.religionId !== religion.id) return false;
       const city = state.cities[cityId];
-      return city !== undefined && city.owner !== civId;
+      if (!city || city.owner === civId) return false;
+      return !state.civilizations[city.owner]?.isEliminated && !state.minorCivs[city.owner]?.isDestroyed;
     })
     .length;
   return Math.min(TITHES_CAP, foreignFollowerCount);
@@ -137,6 +139,7 @@ export function getStrongestPressure(state: GameState, cityId: string): Religion
     }
 
     const hasTradeRouteSource = (state.marketplace?.tradeRoutes ?? []).some(route => {
+      if (route.paused || route.cancelPending || route.endpointLost) return false;
       const otherId = route.fromCityId === cityId ? route.toCityId : route.toCityId === cityId ? route.fromCityId : null;
       return !!otherId && followerCityIds.includes(otherId);
     });

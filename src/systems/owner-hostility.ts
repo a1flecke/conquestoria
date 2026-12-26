@@ -15,6 +15,9 @@ export function isHostileOwnerTo(
   if (otherOwnerId.startsWith('mc-')) {
     return isMinorCivHostileToOwner(state, otherOwnerId, actorId);
   }
+  if (state.civilizations[actorId]?.isEliminated || state.civilizations[otherOwnerId]?.isEliminated) {
+    return false;
+  }
   return state.civilizations[actorId]?.diplomacy?.atWarWith
     .includes(otherOwnerId) ?? false;
 }

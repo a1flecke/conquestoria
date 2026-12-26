@@ -953,4 +953,36 @@ describe('#871 cargo unload obeys closed borders', () => {
     };
     expect(canUnloadUnitFromTransport(ready, 'transport-1', 'worker-1', { q: 1, r: -1 }).ok).toBe(true);
   });
+
+  it('rejects dead cargo, dead transport, and eliminated owner in getEmbarkedAssaultTarget', () => {
+    const loaded = loadUnitOntoTransport(state(), 'warrior-1', 'transport-1');
+    if (!loaded.ok) throw new Error('setup: expected load to succeed');
+    const ready = workingStateOf({
+      ...loaded.state,
+      units: {
+        ...loaded.state.units,
+        'warrior-1': { ...loaded.state.units['warrior-1']!, hasMoved: false, hasActed: false, movementPointsLeft: 2 },
+        'enemy-1': unit({ id: 'enemy-1', owner: 'barbarian', position: { q: 1, r: -1 } }),
+      },
+    });
+    expect(getEmbarkedAssaultTarget(ready, 'warrior-1', { q: 1, r: -1 }).ok).toBe(true);
+
+    const deadCargo: GameState = {
+      ...ready,
+      units: { ...ready.units, 'warrior-1': { ...ready.units['warrior-1']!, health: 0 } },
+    };
+    expect(getEmbarkedAssaultTarget(deadCargo, 'warrior-1', { q: 1, r: -1 })).toEqual({ ok: false, reason: 'no-target' });
+
+    const deadTransport: GameState = {
+      ...ready,
+      units: { ...ready.units, 'transport-1': { ...ready.units['transport-1']!, health: 0 } },
+    };
+    expect(getEmbarkedAssaultTarget(deadTransport, 'warrior-1', { q: 1, r: -1 })).toEqual({ ok: false, reason: 'no-target' });
+
+    const elimOwner: GameState = {
+      ...ready,
+      civilizations: { ...ready.civilizations, player: { ...ready.civilizations.player!, isEliminated: true } },
+    };
+    expect(getEmbarkedAssaultTarget(elimOwner, 'warrior-1', { q: 1, r: -1 })).toEqual({ ok: false, reason: 'no-target' });
+  });
 });

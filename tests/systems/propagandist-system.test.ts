@@ -171,12 +171,20 @@ describe('Propagandist action economy', () => {
     expect(after.ok).toBe(false);
   });
 
-  it('refuses Rally and Undermine while the propagandist is embarked aboard a transport', () => {
+  it('refuses Rally and Undermine while the propagandist is embarked, air-based, or dead', () => {
     const state = stateWithCities();
     owned(state.units, 'propagandist').transportId = 'ship-1';
 
     expect(usePropagandistAction(state, 'propagandist', 'rally', 'own')).toMatchObject({ ok: false, reason: 'invalid-unit', state });
     expect(usePropagandistAction(state, 'propagandist', 'undermine', 'enemy')).toMatchObject({ ok: false, reason: 'invalid-unit', state });
+
+    const based = stateWithCities();
+    owned(based.units, 'propagandist').airBase = { kind: 'city', cityId: 'own' };
+    expect(usePropagandistAction(based, 'propagandist', 'rally', 'own')).toMatchObject({ ok: false, reason: 'invalid-unit', state: based });
+
+    const dead = stateWithCities();
+    owned(dead.units, 'propagandist').health = 0;
+    expect(usePropagandistAction(dead, 'propagandist', 'rally', 'own')).toMatchObject({ ok: false, reason: 'missing-unit', state: dead });
   });
 
   it('refuses Rally and Undermine when actor or target civilization is eliminated', () => {

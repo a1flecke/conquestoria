@@ -6,9 +6,18 @@ import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 
 export function findReadyScoutUnitId(state: GameState, civId: string): string | undefined {
   const civ = state.civilizations[civId];
-  return civ?.units.find(unitId => {
+  if (!civ || civ.isEliminated) return undefined;
+  return civ.units.find(unitId => {
     const unit = state.units[unitId];
-    if (!unit || unit.hasActed || unit.movementPointsLeft <= 0) return false;
+    if (
+      !unit
+      || unit.owner !== civId
+      || unit.transportId
+      || unit.airBase
+      || unit.health <= 0
+      || unit.hasActed
+      || unit.movementPointsLeft <= 0
+    ) return false;
     if (unit.automation?.mode === 'auto-explore') return false;
     if (UNIT_DEFINITIONS[unit.type].strength <= 0) return false;
     return true;

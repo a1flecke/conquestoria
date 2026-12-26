@@ -485,5 +485,28 @@ describe('tribute payments and lifecycle (#1334)', () => {
     owned(state.civilizations, TARGET).isEliminated = true;
     expect(commitTributeAgreement(state, { demanderId: DEMANDER, payerId: TARGET, goldPerRound: 5 }, 10)).toBe(state);
   });
+
+  it('getTributeDemandStanding returns none when demander or target is eliminated', () => {
+    const demand = wire(makeState());
+    expect(getTributeDemandStanding(demand.state, DEMANDER, TARGET)).toBe('pending');
+
+    const eliminatedTarget: GameState = {
+      ...demand.state,
+      civilizations: {
+        ...demand.state.civilizations,
+        [TARGET]: { ...fixtureValue(demand.state.civilizations[TARGET]), isEliminated: true },
+      },
+    };
+    expect(getTributeDemandStanding(eliminatedTarget, DEMANDER, TARGET)).toBe('none');
+
+    const eliminatedDemander: GameState = {
+      ...demand.state,
+      civilizations: {
+        ...demand.state.civilizations,
+        [DEMANDER]: { ...fixtureValue(demand.state.civilizations[DEMANDER]), isEliminated: true },
+      },
+    };
+    expect(getTributeDemandStanding(eliminatedDemander, DEMANDER, TARGET)).toBe('none');
+  });
 });
 

@@ -8,6 +8,7 @@ import {
   getLuxuryCoverage,
   getLuxuryServiceCapacity,
   getLuxuryServiceCoverageTurns,
+  getNextLuxuryShipment,
   getSupplierServiceContracts,
   grantLuxuryCoverage,
   isLuxuryCovered,
@@ -423,7 +424,18 @@ describe('#1511 MR14 — luxury service delivery', () => {
       },
     };
     expect(getSupplierServiceContracts(eliminatedBuyer, SELLER, SPICES)).toEqual([]);
+    expect(isLuxuryCovered(eliminatedBuyer, BUYER, SPICES)).toBe(false);
+    expect(getNextLuxuryShipment(eliminatedBuyer, BUYER, SPICES)).toBeNull();
     expect(grantLuxuryCoverage(eliminatedBuyer, BUYER, SELLER, SPICES, 4, 8)).toBe(eliminatedBuyer);
+
+    const pausedShipment: GameState = {
+      ...base,
+      marketplace: {
+        ...base.marketplace!,
+        tradeRoutes: [{ ...routeOf(base), paused: true }],
+      },
+    };
+    expect(getNextLuxuryShipment(pausedShipment, BUYER, SPICES)).toBeNull();
 
     const eliminatedSeller: GameState = {
       ...base,

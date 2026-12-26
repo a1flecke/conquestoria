@@ -171,9 +171,21 @@ export function getEmbarkedAssaultTarget(
   // #1807: the one action-points gate — an unspent same-turn Seize grant funds the
   // attack from aboard like every other attack form. (Plain load/unload keeps its own
   // stricter !hasActed gate: cargo logistics never consume a grant.)
-  if (!cargo || !cargo.transportId || !canSpendUnitAction(cargo, state.turn)) return { ok: false, reason: 'no-target' };
+  if (
+    !cargo
+    || cargo.health <= 0
+    || !cargo.transportId
+    || state.civilizations[cargo.owner]?.isEliminated
+    || !canSpendUnitAction(cargo, state.turn)
+  ) return { ok: false, reason: 'no-target' };
   const transport = state.units[cargo.transportId];
-  if (!transport || !isTransport(transport) || transport.owner !== cargo.owner || !(transport.cargoUnitIds ?? []).includes(cargo.id)) {
+  if (
+    !transport
+    || transport.health <= 0
+    || !isTransport(transport)
+    || transport.owner !== cargo.owner
+    || !(transport.cargoUnitIds ?? []).includes(cargo.id)
+  ) {
     return { ok: false, reason: 'no-target' };
   }
   const destination = canonicalMapCoord(state.map, coord);

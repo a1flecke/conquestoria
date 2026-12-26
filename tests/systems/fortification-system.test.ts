@@ -106,13 +106,15 @@ describe('resolveFortificationDefense', () => {
   it.each([
     { improvementTurnsLeft: 1 },
     { transportId: 'ship' },
+    { airBase: { kind: 'city', cityId: 'c1' } },
+    { health: 0 },
     { type: 'frigate' },
   ])('gives no Fort defense to an ineligible occupant: %o', overrides => {
     const state = placementState();
     owned(state, 'map').tiles['0,1'] = { ...draftOf(tile(0, 1, 'owner', 'fort')), improvementTurnsLeft: overrides.improvementTurnsLeft ?? 0 };
     state.civilizations = { owner: { techState: { completed: ['fortresses'] } } } as unknown as GameState['civilizations'];
-    const defender = { owner: 'owner', type: 'warrior', position: { q: 0, r: 1 }, ...overrides } as GameState['units'][string];
-    const attacker = { owner: 'enemy', type: 'warrior', position: { q: 1, r: 1 } } as GameState['units'][string];
+    const defender = { owner: 'owner', type: 'warrior', health: 100, position: { q: 0, r: 1 }, ...overrides } as GameState['units'][string];
+    const attacker = { owner: 'enemy', type: 'warrior', health: 100, position: { q: 1, r: 1 } } as GameState['units'][string];
 
     expect(resolveFortificationDefense(state, defender, attacker).multiplier).toBe(1);
   });
@@ -126,10 +128,26 @@ describe('findFortificationCandidate', () => {
       owner: { techState: { completed: ['fortresses'] }, visibility: { tiles: { '1,1': 'visible' } } },
     } as unknown as GameState['civilizations'];
     state.units = {
-      enemy: { id: 'enemy', owner: 'barbarian', type: 'warrior', position: { q: 1, r: 1 } },
+      enemy: { id: 'enemy', owner: 'barbarian', type: 'warrior', health: 100, position: { q: 1, r: 1 } },
     } as unknown as GameState['units'];
 
     expect(findFortificationCandidate(state, 'owner')).toMatchObject({ coord: { q: 0, r: 1 } });
+  });
+
+  it('ignores dead, air-based, and eliminated-owner hostile units as threats', () => {
+    const state = placementState();
+    owned(state, 'map').tiles['1,1'] = draftOf(tile(1, 1, 'enemy'));
+    state.civilizations = {
+      owner: { techState: { completed: ['fortresses'] }, diplomacy: { atWarWith: ['enemy'] }, visibility: { tiles: { '1,1': 'visible' } } },
+      enemy: { isEliminated: true },
+    } as unknown as GameState['civilizations'];
+    state.units = {
+      dead: { id: 'dead', owner: 'barbarian', type: 'warrior', health: 0, position: { q: 1, r: 1 } },
+      based: { id: 'based', owner: 'barbarian', type: 'warrior', health: 100, airBase: { kind: 'city', cityId: 'c1' }, position: { q: 1, r: 1 } },
+      elim: { id: 'elim', owner: 'enemy', type: 'warrior', health: 100, position: { q: 1, r: 1 } },
+    } as unknown as GameState['units'];
+
+    expect(findFortificationCandidate(state, 'owner')).toBeNull();
   });
 
   it('returns null when the owner civilization is eliminated', () => {
@@ -139,7 +157,7 @@ describe('findFortificationCandidate', () => {
       owner: { isEliminated: true, techState: { completed: ['fortresses'] }, visibility: { tiles: { '1,1': 'visible' } } },
     } as unknown as GameState['civilizations'];
     state.units = {
-      enemy: { id: 'enemy', owner: 'barbarian', type: 'warrior', position: { q: 1, r: 1 } },
+      enemy: { id: 'enemy', owner: 'barbarian', type: 'warrior', health: 100, position: { q: 1, r: 1 } },
     } as unknown as GameState['units'];
 
     expect(findFortificationCandidate(state, 'owner')).toBeNull();

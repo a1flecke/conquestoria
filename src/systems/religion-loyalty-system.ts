@@ -56,6 +56,7 @@ export function isLoyaltyTrackEligible(state: GameState, cityId: string): Foreig
   const city = state.cities[cityId];
   if (!city) return null;
   if (state.civilizations[city.owner]?.isHuman) return null;
+  if (state.civilizations[city.owner]?.isEliminated || state.minorCivs[city.owner]?.isDestroyed) return null;
   return getForeignFaithPressure(state, cityId);
 }
 
@@ -136,7 +137,7 @@ export function executeLoyaltyDefection(
         } : {}),
         // fromCiv may have been eliminated by transferCapturedCityOwnership if this was
         // its last city -- skip the penalty for a civ that no longer exists.
-        ...(fromCiv ? {
+        ...(fromCiv && !fromCiv.isEliminated ? {
           [fromCivId]: {
             ...fromCiv,
             diplomacy: modifyRelationship(fromCiv.diplomacy, pressuringCivId, DEFECTION_RELATIONSHIP_PENALTY),

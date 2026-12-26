@@ -124,11 +124,15 @@ describe('#987 governance policy system', () => {
     expect(isGovernancePolicyActive(first.state, 'player', 'conscription-levy')).toBe(true);
   });
 
-  it('rejects eliminated civilizations when toggling governance policies', () => {
-    const state = makeGovernanceTestState();
+  it('rejects eliminated civilizations when toggling or querying governance policies', () => {
+    const state = makeGovernanceTestState({
+      civOverrides: { governancePolicies: { 'conscription-levy': true } },
+    });
+    expect(isGovernancePolicyActive(state, 'player', 'conscription-levy')).toBe(true);
     owned(state.civilizations, 'player').isEliminated = true;
+    expect(isGovernancePolicyActive(state, 'player', 'conscription-levy')).toBe(false);
     expect(canToggleGovernancePolicy(state, 'player', 'conscription-levy')).toBe(false);
-    const result = setGovernancePolicy(state, 'player', 'conscription-levy', true);
+    const result = setGovernancePolicy(state, 'player', 'conscription-levy', false);
     expect(result.success).toBe(false);
     expect(result.state).toBe(state);
   });

@@ -156,4 +156,15 @@ describe('AI military strength estimation', () => {
     expect(stale.hasUsableObservation).toBe(false);
     expect(stale.remembered).toBe(0);
   });
+
+  it('excludes dead (health <= 0) unit observations from strength and observedUnitCount', () => {
+    const dead = estimateMilitaryStrength([
+      observation({ health: 0 }),
+      observation({ health: -10, source: 'remembered', confidence: 0.8 }),
+    ]);
+    expect(dead.exactVisible).toBe(0);
+    expect(dead.remembered).toBe(0);
+    expect(dead.observedUnitCount).toBe(0);
+    expect(dead.hasUsableObservation).toBe(false);
+  });
 });

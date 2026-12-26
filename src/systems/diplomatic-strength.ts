@@ -103,6 +103,7 @@ export function estimateMilitaryStrength(
     if (
       observation.cargoOrCaptured
       || !observation.locallyAvailable
+      || observation.health <= 0
       || !isMilitaryStrengthUnit(observation.type)
     ) {
       continue;
