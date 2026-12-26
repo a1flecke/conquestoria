@@ -1,6 +1,6 @@
 import type { GameState } from '@/core/types';
 import { sanitizeImportedSave } from '@/engine/persistence/imported-save';
-import { parseSaveFile, serializeSaveFile } from '@/storage/save-file-transfer';
+import { parseSaveFile, serializeSaveFile } from '@/adapters/storage/save-file-transfer';
 import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 
 export function saveAndReload(state: GameState): GameState {

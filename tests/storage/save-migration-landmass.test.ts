@@ -4,7 +4,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import type { GameState, HexTile } from '@/core/types';
 
-vi.mock('@/storage/db', () => ({
+vi.mock('@/adapters/storage/db', () => ({
   dbGet: vi.fn(),
   dbPut: vi.fn(),
   dbDelete: vi.fn(),

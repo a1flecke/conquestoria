@@ -4,7 +4,7 @@ paths:
   - "src/systems/**"
   - "src/core/**"
   - "src/engine/**"
-  - "src/storage/**"
+  - "src/adapters/storage/**"
 ---
 
 # Game Systems Rules

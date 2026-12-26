@@ -1,17 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createFakeIndexedDb, type FakeIdbHandle } from '../helpers/fake-indexeddb';
+import { createFakeIndexedDb, type FakeIdbHandle } from '../../helpers/fake-indexeddb';
 
 // #1450: a request's onsuccess is not durability. Only the transaction's
 // oncomplete is; an abort after a request succeeded must reject the write.
 describe('db transaction lifecycle (#1450)', () => {
   let idb: FakeIdbHandle;
-  let db: typeof import('@/storage/db');
+  let db: typeof import('@/adapters/storage/db');
 
   beforeEach(async () => {
     vi.resetModules();
     idb = createFakeIndexedDb();
     vi.stubGlobal('indexedDB', idb.factory);
-    db = await import('@/storage/db');
+    db = await import('@/adapters/storage/db');
   });
   afterEach(() => vi.unstubAllGlobals());
 
@@ -152,7 +152,7 @@ describe('db transaction lifecycle (#1450)', () => {
       },
     } as unknown as IDBFactory;
     vi.stubGlobal('indexedDB', blockedFactory);
-    const freshDb = await import('@/storage/db');
+    const freshDb = await import('@/adapters/storage/db');
 
     await expect(freshDb.dbGetAllKeys()).rejects.toThrow(/blocked/i);
     await expect(freshDb.dbGetAllKeys()).resolves.toEqual([]);
@@ -181,7 +181,7 @@ describe('db transaction lifecycle (#1450)', () => {
       },
     } as unknown as IDBFactory;
     vi.stubGlobal('indexedDB', factory);
-    const freshDb = await import('@/storage/db');
+    const freshDb = await import('@/adapters/storage/db');
 
     await expect(freshDb.dbGetAllKeys()).rejects.toThrow(/blocked/i);
     triggerLateSuccess();

@@ -17,7 +17,7 @@ import { resourceGoodId } from '@/systems/trade-good-definitions';
 import { migrateMaterialReserves } from '@/engine/persistence/migrations/steps/material-reserves';
 import { migrateSaveToCurrent } from '@/engine/persistence/save-migrations';
 import { CURRENT_SAVE_SCHEMA_VERSION } from '@/engine/persistence/save-schema-version';
-import { parseSaveFile, serializeSaveFile } from '@/storage/save-file-transfer';
+import { parseSaveFile, serializeSaveFile } from '@/adapters/storage/save-file-transfer';
 import { owned, ownedAll } from '../helpers/owned-state';
 
 /**

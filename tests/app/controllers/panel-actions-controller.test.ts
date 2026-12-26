@@ -43,7 +43,7 @@ vi.mock('@/ui/tech-panel', () => ({ createTechPanel: vi.fn() }));
 vi.mock('@/ui/unit-stack-panel', () => ({ renderUnitStackPanel: vi.fn() }));
 vi.mock('@/ui/network-intent-panel', () => ({ createNetworkIntentPanel: vi.fn(() => document.createElement('div')) }));
 vi.mock('@/ui/network-panel', () => ({ createNetworkPanel: vi.fn(() => document.createElement('div')) }));
-vi.mock('@/storage/save-manager', () => ({ saveSettings: vi.fn(() => Promise.resolve()) }));
+vi.mock('@/adapters/storage/save-manager', () => ({ saveSettings: vi.fn(() => Promise.resolve()) }));
 vi.mock('@/ui/city-panel', () => ({ createCityPanel: vi.fn(), createCityPanelView: vi.fn() }));
 vi.mock('@/ui/strategic-launch-flow', () => ({ createStrategicLaunchFlow: vi.fn() }));
 vi.mock('@/ui/espionage-panel', () => ({
@@ -67,7 +67,7 @@ import { createTechPanel } from '@/ui/tech-panel';
 import { renderUnitStackPanel } from '@/ui/unit-stack-panel';
 import { createNetworkIntentPanel } from '@/ui/network-intent-panel';
 import { createNetworkPanel } from '@/ui/network-panel';
-import { saveSettings } from '@/storage/save-manager';
+import { saveSettings } from '@/adapters/storage/save-manager';
 import { createCityPanelView } from '@/ui/city-panel';
 import { createStrategicLaunchFlow } from '@/ui/strategic-launch-flow';
 import { hexKey } from '@/kernel/hex-utils';

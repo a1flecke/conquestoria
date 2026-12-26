@@ -1,13 +1,13 @@
-import { fixtureValue } from '../helpers/fixture-value';
+import { fixtureValue } from '../../helpers/fixture-value';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createFakeIndexedDb, type FakeIdbHandle } from '../helpers/fake-indexeddb';
-import { simTimeout } from '../helpers/sim-timeout';
+import { createFakeIndexedDb, type FakeIdbHandle } from '../../helpers/fake-indexeddb';
+import { simTimeout } from '../../helpers/sim-timeout';
 
 // #1450: payload + meta are one transaction. These run save-manager over the
 // real db.ts and a transaction-lifecycle IndexedDB double.
 describe('save-manager atomic payload+meta over IndexedDB transactions (#1450)', () => {
   let idb: FakeIdbHandle;
-  let sm: typeof import('../helpers/saves');
+  let sm: typeof import('../../helpers/saves');
   let makeState: (turn: number, playthroughId?: string) => import('@/core/types').GameState;
 
   beforeEach(async () => {
@@ -20,7 +20,7 @@ describe('save-manager atomic payload+meta over IndexedDB transactions (#1450)',
       setItem: (k: string, v: string) => { store[k] = v; },
       removeItem: (k: string) => { delete store[k]; },
     });
-    sm = await import('../helpers/saves');
+    sm = await import('../../helpers/saves');
     const { createNewGame } = await import('@/engine/setup/game-state');
     const base = createNewGame(undefined, 'atomicity-seed', 'small');
     makeState = (turn, playthroughId = 'pt-1') => ({ ...structuredClone(base), turn, playthroughId });
@@ -146,7 +146,7 @@ describe('save-manager atomic payload+meta over IndexedDB transactions (#1450)',
 
 /**
  * #1988: Real-IndexedDB persistence counterparts for the 8 test suites that use
- * `vi.mock('@/storage/save-manager')` for fast UI/controller unit isolation:
+ * `vi.mock('@/adapters/storage/save-manager')` for fast UI/controller unit isolation:
  *   1. tests/app/controllers/campaign-entry-controller.test.ts
  *   2. tests/app/controllers/game-session-controller.test.ts
  *   3. tests/app/controllers/panel-actions-controller.test.ts
@@ -154,12 +154,12 @@ describe('save-manager atomic payload+meta over IndexedDB transactions (#1450)',
  *   5. tests/app/controllers/turn-flow-controller.test.ts
  *   6. tests/app/controllers/turn-flow-handoff-model.test.ts
  *   7. tests/app/controllers/turn-flow-solo-model.test.ts
- *   8. tests/storage/save-file-transfer.test.ts
+ *   8. tests/adapters/storage/save-file-transfer.test.ts
  */
 describe('#1988 real-IndexedDB counterparts for mocked save-manager behaviours', () => {
   let idb: FakeIdbHandle;
-  let sm: typeof import('../helpers/saves');
-  let transfer: typeof import('@/storage/save-file-transfer');
+  let sm: typeof import('../../helpers/saves');
+  let transfer: typeof import('@/adapters/storage/save-file-transfer');
   let makeState: (turn: number, playthroughId?: string, gameTitle?: string) => import('@/core/types').GameState;
 
   beforeEach(async () => {
@@ -172,8 +172,8 @@ describe('#1988 real-IndexedDB counterparts for mocked save-manager behaviours',
       setItem: (k: string, v: string) => { store[k] = v; },
       removeItem: (k: string) => { delete store[k]; },
     });
-    sm = await import('../helpers/saves');
-    transfer = await import('@/storage/save-file-transfer');
+    sm = await import('../../helpers/saves');
+    transfer = await import('@/adapters/storage/save-file-transfer');
     const { createNewGame } = await import('@/engine/setup/game-state');
     const base = createNewGame(undefined, 'idb-counterparts-seed', 'small');
     makeState = (turn, playthroughId = 'pt-counterpart', gameTitle = 'Counterpart Campaign') => ({

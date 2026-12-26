@@ -11,7 +11,7 @@ import { processTurn } from '@/engine/turn/turn-manager';
 import { processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
 import { findPath } from '@/systems/unit-pathfinding';
 import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
-import { serializeSaveFile, parseSaveFile } from '@/storage/save-file-transfer';
+import { serializeSaveFile, parseSaveFile } from '@/adapters/storage/save-file-transfer';
 import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 import { withPerfProbe, type PerfCounts } from './perf-probe';
 import { buildCrowdedGame, pathfindingFixture, type PathfindingFixture } from './fixtures/crowded-state';

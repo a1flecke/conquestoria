@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { owned } from '../../helpers/owned-state';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import * as saveManager from '@/storage/save-manager';
+import * as saveManager from '@/adapters/storage/save-manager';
 import * as aiRoundScheduler from '@/engine/ai/ai-round-scheduler';
 import type { GameState } from '@/core/types';
 import { createTurnFlowController } from '@/app/controllers/turn-flow-controller';
@@ -17,8 +17,8 @@ import {
   type Decide,
 } from '../../helpers/model-check';
 
-vi.mock('@/storage/save-manager', async () => {
-  const actual = await vi.importActual<typeof saveManager>('@/storage/save-manager');
+vi.mock('@/adapters/storage/save-manager', async () => {
+  const actual = await vi.importActual<typeof saveManager>('@/adapters/storage/save-manager');
   return { ...actual, autoSave: vi.fn().mockResolvedValue(undefined) };
 });
 

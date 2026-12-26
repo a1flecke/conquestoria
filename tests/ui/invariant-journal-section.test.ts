@@ -2,7 +2,7 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { InvariantJournalEntry } from '@/storage/save-manager';
+import type { InvariantJournalEntry } from '@/adapters/storage/save-manager';
 import {
   buildInvariantJournalSection,
   formatInvariantJournalReport,

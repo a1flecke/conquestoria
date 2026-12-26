@@ -16,4 +16,4 @@ cd "$(dirname "$0")/.."
   tests/systems/barbarian-system.test.ts \
   tests/engine/ai/basic-ai.test.ts \
   tests/engine/turn/turn-manager.test.ts \
-  tests/storage/save-persistence.test.ts
+  tests/adapters/storage/save-persistence.test.ts

@@ -1,5 +1,5 @@
 import { dbGet, dbPut, dbDelete, dbGetAllKeys, dbBatch, type DbWriteOp } from './db';
-import type { GameState, SaveSlotMeta } from '../engine/persistence/save-state-normalization';
+import type { GameState, SaveSlotMeta } from '@/engine/persistence/save-state-normalization';
 import { isRecord, isNonNegativeInteger } from '@/kernel/guards';
 import { collectGameStateViolations } from '@/systems/state-invariants';
 import type { DiagnosticsJournalEntry, SaveEntrySource, SaveEpic, StoredSaveEntry, StoredSaveListing } from '@/app/ports';

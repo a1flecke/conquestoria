@@ -8,7 +8,7 @@ import { EventBus } from '@/kernel/event-bus';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { foundCityInState } from '@/systems/city-founding-system';
 import { reconcileCivilizationLiveness, emitCivilizationLivenessTransitions } from '@/systems/civilization-elimination-system';
-import { serializeSaveFile, parseSaveFile } from '@/storage/save-file-transfer';
+import { serializeSaveFile, parseSaveFile } from '@/adapters/storage/save-file-transfer';
 import {
   ELIMINATED_CIV_AREAS,
   assertEliminatedCivHasNoLiveEntities,

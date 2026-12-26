@@ -7,7 +7,7 @@ import { processImprovementTurns } from '@/systems/improvement-turn-system';
 import { processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { applyStrategicWarningTransitions } from '@/systems/strategic-warning-system';
-import { serializeSaveFile, parseSaveFile } from '@/storage/save-file-transfer';
+import { serializeSaveFile, parseSaveFile } from '@/adapters/storage/save-file-transfer';
 import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 import { CURRENT_SAVE_SCHEMA_VERSION } from '@/engine/persistence/save-migrations';
 import { createSimulationRng } from '@/kernel/simulation-rng';
@@ -282,7 +282,7 @@ describe('#1004 Contract 2 — whole-state save/reload continuity', () => {
     // resources, the v24 research-cost retime moved research progress,
     // minor-civ territory shifted). A new game IS current; it must say so.
     // Asserted as a concrete integer first: `createNewGame` now imports the
-    // constant from src/storage across the core→storage boundary, and an ESM
+    // constant from src/adapters/storage across the core→storage boundary, and an ESM
     // cycle there would surface as `undefined` on both sides, making a bare
     // `toBe(CURRENT_SAVE_SCHEMA_VERSION)` pass vacuously.
     expect(typeof CURRENT_SAVE_SCHEMA_VERSION).toBe('number');

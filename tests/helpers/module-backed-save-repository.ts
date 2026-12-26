@@ -1,5 +1,5 @@
 import type { LoadedSaveEntry, SaveRepository } from '@/app/ports';
-import * as saveManager from '@/storage/save-manager';
+import * as saveManager from '@/adapters/storage/save-manager';
 
 // A pass-through to the (usually mocked) store functions, without repair: for controller tests. Tests of real save
 // behaviour use `./saves`, which composes the store the way the game does.

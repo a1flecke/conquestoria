@@ -11,7 +11,7 @@ import { createSelectionStore } from '@/app/selection-store';
 import { createPanelHost } from '@/app/panel-host';
 import { createCeremonyCoordinator } from '@/app/controllers/ceremony-coordinator';
 import { RoundPresentationGate } from '@/presentation/round-presentation-gate';
-import * as saveManager from '@/storage/save-manager';
+import * as saveManager from '@/adapters/storage/save-manager';
 import * as aiRoundScheduler from '@/engine/ai/ai-round-scheduler';
 import * as strategicWarningSystem from '@/systems/strategic-warning-system';
 import * as supplyWarningSystem from '@/systems/supply-warning-system';
@@ -27,8 +27,8 @@ import { baseDeps, clearRequiredChoices, fakeRenderer, idCounters, makeFixture }
 import { panelViews } from '@/ui/panel-views';
 import { owned } from '../../helpers/owned-state';
 
-vi.mock('@/storage/save-manager', async () => {
-  const actual = await vi.importActual<typeof saveManager>('@/storage/save-manager');
+vi.mock('@/adapters/storage/save-manager', async () => {
+  const actual = await vi.importActual<typeof saveManager>('@/adapters/storage/save-manager');
   return { ...actual, autoSave: vi.fn().mockResolvedValue(undefined) };
 });
 

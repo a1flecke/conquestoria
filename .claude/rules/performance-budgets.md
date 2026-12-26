@@ -12,7 +12,7 @@ paths:
   - "src/systems/unit-movement-validation.ts"
   - "src/systems/fog-of-war.ts"
   - "src/systems/civilization-elimination-system.ts"
-  - "src/storage/**"
+  - "src/adapters/storage/**"
   - "src/engine/persistence/**"
   - "src/engine/ai/ai-round-scheduler.ts"
   - "src/engine/ai/ai-major-turn.ts"
@@ -76,7 +76,7 @@ Never scan an array (`Math.min(...positions.map(...))`, `visibleThreatCount()`, 
 
 ### Storage key-existence rule (#1830)
 
-Never call `dbGet<GameState>()` just to test whether a persisted save exists (`listLoadableAutosaveMetas`, `hasAutoSave`, `rewriteLoadedSaveEntryNow`). Check presence against `dbGetAllKeys()` so autosave listing and per-turn housekeeping never deserialize full multi-megabyte `GameState` payloads. Pinned by `tests/storage/save-manager.test.ts`.
+Never call `dbGet<GameState>()` just to test whether a persisted save exists (`listLoadableAutosaveMetas`, `hasAutoSave`, `rewriteLoadedSaveEntryNow`). Check presence against `dbGetAllKeys()` so autosave listing and per-turn housekeeping never deserialize full multi-megabyte `GameState` payloads. Pinned by `tests/adapters/storage/save-manager.test.ts`.
 
 ### Whole-state copies and per-round reuse (#1830, #1934)
 
