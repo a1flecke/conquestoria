@@ -93,6 +93,10 @@ export class NaturalWonderAudioDirector {
     this.mixer.stopAmbience(550);
   }
 
+  relinquishAmbience(): void {
+    this.transition({ kind: 'idle' });
+  }
+
   private beginAmbientRequest(): number {
     const requestId = ++this.nextRequestId;
     const hadMixerAmbience = this.ambient.kind === 'playing'

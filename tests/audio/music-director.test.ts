@@ -655,4 +655,52 @@ describe('currentStingerPromise — sequencing contract (Spec 3)', () => {
     await d.currentStingerPromise;
     expect(mixer.playOneShot).toHaveBeenCalledTimes(1);
   });
+
+  it('installs an in-flight era-invariant beast-territory track even if era advances mid-load', async () => {
+    const mixer = makeMixer();
+    let resolveBeast!: (source: AudioBuffer) => void;
+    const loader = makeLoader();
+    vi.mocked(loader.getLoop).mockImplementationOnce(() => new Promise(resolve => {
+      resolveBeast = resolve;
+    }));
+    const d = new MusicDirector(mixer, loader);
+
+    d.handlePlayerChanged({
+      civId: 'rome',
+      civType: 'rome',
+      era: worldAgeFromNumber(1),
+      atWar: false,
+      unrestCityCount: 0,
+      nearDefeat: false,
+      inBeastTerritory: true,
+    });
+    // Advance era while the era-invariant beast-territory track is still loading.
+    d.handleEraAdvanced({ era: worldAgeFromNumber(2), civType: 'rome' });
+    resolveBeast(fakeBuffer);
+    await flushPromises();
+
+    expect(mixer.setBusSource).toHaveBeenCalledWith('adaptive', fakeBuffer, true, expect.any(Object), expect.any(Number));
+  });
+
+  it('does not overwrite currentEra when handleStrategicWarning is rejected by canPlay()', async () => {
+    const mixer = makeMixer();
+    const loader = makeLoader();
+    const d = new MusicDirector(mixer, loader);
+    d.handlePlayerChanged({
+      civId: 'rome',
+      civType: 'rome',
+      era: worldAgeFromNumber(1),
+      atWar: false,
+      unrestCityCount: 0,
+      nearDefeat: false,
+      inBeastTerritory: false,
+    });
+    vi.mocked(loader.getLoop).mockClear();
+
+    d.handleStrategicWarning(4, () => false);
+    d.handleWarDeclared({ aggressor: 'rome', defender: 'egypt', opponentKind: 'major' });
+    await flushPromises();
+
+    expect(vi.mocked(loader.getLoop).mock.calls[0]?.[0]?.file).toContain('era1-war');
+  });
 });

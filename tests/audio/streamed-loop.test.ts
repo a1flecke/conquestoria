@@ -330,6 +330,22 @@ describe('StreamedLoopPlayer', () => {
     player.stop(ctx.currentTime);
     expect(ended).toHaveBeenCalledTimes(1);
   });
+
+  it('releases scheduled nodes and fires onended when node.stop() throws during stop()', async () => {
+    const { ctx, player } = await started();
+    const active = startedNodes(ctx);
+    expect(active.length).toBeGreaterThan(0);
+    for (const node of active) {
+      node.stop = () => { throw new DOMException('already stopped', 'InvalidStateError'); };
+    }
+    const ended = vi.fn();
+    player.onended = ended;
+
+    expect(() => player.stop(ctx.currentTime + 1)).not.toThrow();
+    expect(ended).toHaveBeenCalledTimes(1);
+    expect(ctx.liveNodes()).toHaveLength(0);
+    expect(active.every(node => node.buffer === null)).toBe(true);
+  });
 });
 
 describe('PreparedStreamedLoop', () => {

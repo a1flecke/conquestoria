@@ -41,6 +41,7 @@ export class MouseHandler {
     canvas.addEventListener('contextmenu', this.onContextMenu);
     this.windowTarget?.addEventListener('mouseup', this.onWindowMouseUp);
     this.windowTarget?.addEventListener('blur', this.onWindowBlur);
+    this.canvas.ownerDocument.addEventListener('visibilitychange', this.onVisibilityChange);
   }
 
   destroy(): void {
@@ -51,6 +52,7 @@ export class MouseHandler {
     this.canvas.removeEventListener('contextmenu', this.onContextMenu);
     this.windowTarget?.removeEventListener('mouseup', this.onWindowMouseUp);
     this.windowTarget?.removeEventListener('blur', this.onWindowBlur);
+    this.canvas.ownerDocument.removeEventListener('visibilitychange', this.onVisibilityChange);
     this.gesture = IDLE_MOUSE_GESTURE;
   }
 
@@ -65,8 +67,14 @@ export class MouseHandler {
     this.gesture = IDLE_MOUSE_GESTURE;
   };
 
+  private onVisibilityChange = (): void => {
+    if (this.canvas.ownerDocument.hidden) {
+      this.gesture = IDLE_MOUSE_GESTURE;
+    }
+  };
+
   private onMouseDown = (e: MouseEvent): void => {
-    if (e.button === 0) {
+    if (e.button === 0 && this.canInteract()) {
       const pos: MousePoint = { x: e.clientX, y: e.clientY };
       this.gesture = { kind: 'pressed', downPos: pos, lastPos: pos };
     }

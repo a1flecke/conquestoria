@@ -158,4 +158,20 @@ describe('new unit hotkeys', () => {
     expect(cb.onEndTurn).not.toHaveBeenCalled();
     select.remove();
   });
+
+  it('ignores defaultPrevented and repeat keydown events and detaches on dispose', () => {
+    const cb = makeCallbacks({ getSelectedUnitId: vi.fn(() => 'unit-1') });
+    const dispose = installKeyboardShortcuts(document, cb);
+
+    const prevented = new KeyboardEvent('keydown', { key: 'e', bubbles: true, cancelable: true });
+    prevented.preventDefault();
+    document.dispatchEvent(prevented);
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'e', repeat: true, bubbles: true, cancelable: true }));
+    expect(cb.onEndTurn).not.toHaveBeenCalled();
+
+    dispose();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'e', bubbles: true, cancelable: true }));
+    expect(cb.onEndTurn).not.toHaveBeenCalled();
+  });
 });

@@ -107,6 +107,10 @@ export class PirateAudioDirector {
     this.mixer.stopAmbience(350);
   }
 
+  relinquishAmbience(): void {
+    this.ambience = { kind: 'idle' };
+  }
+
   setEnabled(enabled: boolean): void {
     this.enabled = enabled;
     if (!enabled) this.stopAmbience('muted');

@@ -89,20 +89,30 @@ export type { KeyboardMapCursor, KeyboardMapCursorDeps } from '@/app/ports';
 
 export function installKeyboardMapCursor(deps: KeyboardMapCursorDeps): KeyboardMapCursor {
   let cursor: HexCoord | null = null;
+  let cursorScope: { readonly playthroughId: string | undefined; readonly viewerId: string } | null = null;
 
   const hide = (): void => {
+    cursorScope = null;
     if (cursor === null) return;
     cursor = null;
     deps.onCursorChange(null);
   };
-  const show = (coord: HexCoord): void => {
+  const show = (coord: HexCoord, state = deps.getState()): void => {
     cursor = coord;
+    cursorScope = { playthroughId: state.playthroughId, viewerId: state.currentPlayer };
     deps.onCursorChange(coord);
-    deps.announce(describeCursorTile(deps.getState(), coord));
+    deps.announce(describeCursorTile(state, coord));
   };
 
-  const startCoord = (): HexCoord => {
-    const state = deps.getState();
+  const isCursorValidFor = (state: GameState): boolean => (
+    cursor !== null
+    && cursorScope !== null
+    && cursorScope.playthroughId === state.playthroughId
+    && cursorScope.viewerId === state.currentPlayer
+    && Boolean(state.map.tiles[hexKey(cursor)])
+  );
+
+  const startCoord = (state: GameState): HexCoord => {
     const selectedId = deps.getSelectedUnitId();
     const selected = selectedId ? state.units[selectedId] : undefined;
     if (selected) return { ...selected.position };
@@ -121,21 +131,27 @@ export function installKeyboardMapCursor(deps: KeyboardMapCursorDeps): KeyboardM
       hide();
       return;
     }
-    if (event.key === 'Escape') {
-      hide();
-      return;
-    }
     if (event.ctrlKey || event.altKey || event.metaKey) return;
     if (!ownsMapKeys(event.target, deps.target)) return;
+    if (event.key === 'Escape') {
+      if (!event.defaultPrevented) hide();
+      return;
+    }
+    if (event.defaultPrevented) return;
+
+    const state = deps.getState();
+    if (cursor !== null && !isCursorValidFor(state)) {
+      hide();
+    }
 
     if (event.key in STEPS) {
       event.preventDefault();
       if (cursor === null) {
-        show(startCoord());
+        show(startCoord(state), state);
         return;
       }
-      const next = stepCursor(cursor, event.key, event.shiftKey, deps.getState().map);
-      if (next) show(next);
+      const next = stepCursor(cursor, event.key, event.shiftKey, state.map);
+      if (next) show(next, state);
       return;
     }
 

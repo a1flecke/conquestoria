@@ -18,8 +18,11 @@ export function installKeyboardShortcuts(
   target: Document,
   callbacks: KeyboardShortcutCallbacks,
   options: KeyboardShortcutOptions = {},
-): void {
-  target.addEventListener('keydown', event => {
+): () => void {
+  const onKeyDown = (event: KeyboardEvent): void => {
+    if (event.defaultPrevented || event.repeat) {
+      return;
+    }
     if (event.metaKey || event.ctrlKey || event.altKey) {
       return;
     }
@@ -62,5 +65,9 @@ export function installKeyboardShortcuts(
       event.preventDefault();
       callbacks.onToggleOutliner?.();
     }
-  });
+  };
+  target.addEventListener('keydown', onKeyDown);
+  return () => {
+    target.removeEventListener('keydown', onKeyDown);
+  };
 }

@@ -227,4 +227,42 @@ describe('installKeyboardMapCursor', () => {
     press('ArrowRight');
     expect(cursorCalls.at(-1)).toBeNull();
   });
+
+  it('invalidates a stale cursor when viewer or playthroughId changes so Enter never taps a prior seat tile', () => {
+    state = { ...state, playthroughId: 'campaign-1' };
+    press('ArrowLeft');
+    expect(cursorCalls.at(-1)).toEqual({ q: 2, r: 1 });
+
+    // Hot-seat viewer change without explicit hide(): Enter must hide instead of tapping stale tile.
+    state = { ...state, currentPlayer: 'p2' };
+    press('Enter');
+    expect(cursorCalls.at(-1)).toBeNull();
+    expect(tapped).toEqual([]);
+
+    // Arrow after playthrough change starts fresh from view center even if previous coord is off-map.
+    press('ArrowLeft');
+    expect(cursorCalls.at(-1)).toEqual({ q: 2, r: 1 });
+    state = { ...makeState(), playthroughId: 'campaign-2', currentPlayer: 'p2' };
+    press('Enter');
+    expect(cursorCalls.at(-1)).toBeNull();
+    expect(tapped).toEqual([]);
+  });
+
+  it('does not hide the cursor on modified, defaultPrevented, or dialog-owned Escape', () => {
+    press('ArrowLeft');
+    const dialogBtn = document.createElement('button');
+    document.body.appendChild(dialogBtn);
+
+    press('Escape', { metaKey: true });
+    press('Escape', { ctrlKey: true });
+    press('Escape', {}, dialogBtn);
+
+    const prevented = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    prevented.preventDefault();
+    document.body.dispatchEvent(prevented);
+
+    expect(cursorCalls.at(-1)).toEqual({ q: 2, r: 1 });
+    press('Enter');
+    expect(tapped).toEqual([{ q: 2, r: 1 }]);
+  });
 });

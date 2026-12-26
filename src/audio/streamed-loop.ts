@@ -255,8 +255,12 @@ export class StreamedLoopPlayer {
     this.phase = { kind: 'stopping' };
     this.generation += 1; // abandons any decode in flight
     const stopAt = Math.max(when, this.ctx.currentTime);
-    for (const { node } of this.nodes) {
-      try { node.stop(stopAt); } catch { /* already ended */ }
+    for (const { node } of [...this.nodes]) {
+      try {
+        node.stop(stopAt);
+      } catch {
+        this.release(node);
+      }
     }
     if (this.nodes.size === 0) this.finish();
   }
