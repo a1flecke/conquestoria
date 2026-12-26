@@ -56,7 +56,7 @@ export function getCivAvailableResources(
   if (!civ) return result;
 
   const completedTechs = new Set(civ.techState.completed);
-  const mapTiles = state.map?.tiles ?? {};
+  const mapTiles = state.map.tiles;
 
   for (const cityId of civ.cities) {
     const city = state.cities[cityId];

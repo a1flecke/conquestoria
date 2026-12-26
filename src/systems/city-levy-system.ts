@@ -133,12 +133,11 @@ export function setCityLevy(state: GameState, command: SetCityLevyCommand): SetC
  * changed, so callers can thread it through a turn cheaply.
  */
 export function normalizeCityLevies(state: GameState): GameState {
-  let changed = false;
   const cities = Object.fromEntries(Object.entries(state.cities).map(([cityId, city]) => {
     if (city.levy !== 'light') return [cityId, city];
     if (isCityHeldByRecentConquest(city, state) && !state.civilizations[city.owner]?.isEliminated) return [cityId, city];
-    changed = true;
     return [cityId, { ...city, levy: undefined, levyChangedTurn: undefined }];
   }));
+  const changed = Object.entries(cities).some(([cityId, city]) => city !== state.cities[cityId]);
   return changed ? { ...state, cities } : state;
 }

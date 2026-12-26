@@ -30,7 +30,7 @@ export function weightTechChoice(personality: PersonalityTraits, tech: Tech, pos
   for (const trait of personality.traits) {
     const trackWeights = TRACK_WEIGHTS[trait];
     if (trackWeights) {
-      weight *= trackWeights[tech.track] ?? 1;
+      weight *= trackWeights[tech.track];
     }
   }
   if (tech.track === 'military') {

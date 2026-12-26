@@ -76,8 +76,7 @@ export function createMapLongPress(deps: MapInteractionControllerDeps): { handle
     const tile = session.getState().map.tiles[hexKey(coord)];
     if (!tile) return;
 
-    const vis = deps.currentCiv()?.visibility;
-    if (!vis) return;
+    const vis = deps.currentCiv().visibility;
 
     const visibility = getVisibility(vis, coord);
 

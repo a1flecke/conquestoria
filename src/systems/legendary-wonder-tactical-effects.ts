@@ -156,7 +156,7 @@ export function getTacticalSamRadius(
   definitions?: readonly LegendaryWonderDefinition[],
 ): number {
   return getCompletedLegendaryWonderTacticalEffects(state, civId, definitions)
-    .reduce((radius, effect) => effect.kind === 'aa-radius-extension' && effect.providerKind === 'sam-site'
+    .reduce((radius, effect) => effect.kind === 'aa-radius-extension'
       ? Math.max(radius, effect.radius)
       : radius, baseRadius);
 }

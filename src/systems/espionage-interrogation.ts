@@ -138,8 +138,8 @@ function resolveInterrogationIntel(
       // Enumerate the spy's known tiles (the representation is the only source of
       // keys), but answer "is it visible?" through the canonical helper.
       const visibility = spyCiv.visibility;
-      const tiles = Object.keys(visibility?.tiles ?? {})
-        .filter(k => visibility !== undefined && isVisible(visibility, parseHexKey(k)));
+      const tiles = Object.keys(visibility.tiles)
+        .filter(k => isVisible(visibility, parseHexKey(k)));
       if (tiles.length === 0) return null;
       // Fisher-Yates shuffle using seeded rng, then take first 8
       const shuffled = [...tiles];

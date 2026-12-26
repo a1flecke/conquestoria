@@ -117,8 +117,10 @@ function pendingWithdrawalBetween(
 }
 
 export function getBorderConfrontations(state: GameState): BorderConfrontation[] {
-  return (state.borderConfrontations ?? []).filter(record =>
-    record
+  // A damaged save can hold an empty slot.
+  const records: readonly (BorderConfrontation | null)[] = state.borderConfrontations ?? [];
+  return records.filter((record): record is BorderConfrontation =>
+    record !== null
     && typeof record.id === 'string'
     && typeof record.hostCivId === 'string'
     && typeof record.intruderCivId === 'string'
@@ -620,9 +622,7 @@ export function getBorderTensionPresentationForViewer(state: GameState, viewerId
   for (const [otherId, other] of Object.entries(state.civilizations)) {
     if (otherId === viewerId || other.isEliminated) continue;
     if (isAtWar(viewer.diplomacy, otherId)) continue;
-    const approached = visibility
-      ? getBorderTensionCities(state, viewerId, otherId, { unitKnown: unit => isVisible(visibility, unit.position) })
-      : [];
+    const approached = getBorderTensionCities(state, viewerId, otherId, { unitKnown: unit => isVisible(visibility, unit.position) });
     const intruding = getBorderTensionCities(state, otherId, viewerId, {
       cityKnown: city => hasExploredCoord(state, viewerId, city.position),
     });

@@ -1059,7 +1059,7 @@ function breachUnit(id: string, type: string, owner: string, position: { q: numb
 function makeBreachSiege(options: { garrison?: boolean; general?: string; visible?: boolean; atWar?: boolean; walls?: boolean } = {}): GameState {
   return {
     turn: 30,
-    map: { width: 12, height: 12, wrapsHorizontally: false, tiles: {} },
+    map: { width: 12, height: 12, wrapsHorizontally: false, rivers: [], tiles: {} },
     cities: {
       fort: {
         id: 'fort', name: 'Fort Hesse', owner: 'ai-1', position: BREACH_CITY,

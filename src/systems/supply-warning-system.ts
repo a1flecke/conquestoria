@@ -63,7 +63,7 @@ export function deriveSupplyWarningTransitions(
   for (const kind of WARNING_KINDS) {
     const unitIds = unitIdsByKind.get(kind);
     if (!unitIds || unitIds.length === 0) continue;
-    const playAudio = !audioAssigned && shouldPresentSupplyWarning(kind, finalState.settings?.supplyWarningPreference);
+    const playAudio = !audioAssigned && shouldPresentSupplyWarning(kind, finalState.settings.supplyWarningPreference);
     if (playAudio) audioAssigned = true;
     warnings.push({ viewerId, unitIds: unitIds.sort(), kind, playAudio });
   }

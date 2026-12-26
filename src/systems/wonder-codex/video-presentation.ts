@@ -1,9 +1,10 @@
+import { assetBaseUrl } from '@/kernel/asset-base-url';
 import { getImageSource } from '@/systems/wonder-codex/sources';
 import { getWonderCodexVideoSourceForWonder } from '@/systems/wonder-codex/video-sources';
 import type { WonderCodexVideoSurface } from '@/systems/wonder-codex/types';
 
 export function publicAssetUrl(localPath: string): string {
-  const base = import.meta.env?.BASE_URL ?? '/';
+  const base = assetBaseUrl();
   const normalizedBase = base.endsWith('/') ? base : `${base}/`;
   return `${normalizedBase}${localPath.replace(/^\/+/, '')}`;
 }

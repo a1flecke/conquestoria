@@ -26,5 +26,5 @@ export function shouldRenderOwnedTileBorderForPresentation(
   if (!viewerCivId || !ownerId) return false;
   if (presentationKind === 'unexplored' || presentationKind === 'unknown-fog') return false;
   if (ownerId === viewerCivId) return true;
-  return presentationKind === 'live' || presentationKind === 'last-seen';
+  return true;
 }

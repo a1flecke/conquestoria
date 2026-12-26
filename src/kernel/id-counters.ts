@@ -74,7 +74,7 @@ export const ID_COUNTER_SPECS = {
     scanMax: (state) => {
       const ids: string[] = [];
       for (const mc of Object.values(state.minorCivs ?? {})) {
-        for (const quest of Object.values(mc.activeQuests ?? {})) ids.push(quest.id);
+        for (const quest of Object.values(mc.activeQuests)) ids.push(quest.id);
       }
       return maxSuffix(ids, /^quest-(\d+)$/);
     },

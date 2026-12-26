@@ -84,6 +84,12 @@ export default defineConfig([
     },
   },
   {
+    // #2358: loading reads saves written by older versions (or edited by hand), so the current types do not describe
+    // its input, and a guard they call redundant is what makes an old save load.
+    files: ['src/engine/persistence/**/*.ts'],
+    rules: { '@typescript-eslint/no-unnecessary-condition': 'off' },
+  },
+  {
     files: ['src/engine/ai/ai-production.ts'],
     rules: {
       'no-restricted-syntax': ['error', doubleAssertion, htmlInterpolation, sharedHelper, {

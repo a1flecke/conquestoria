@@ -502,7 +502,7 @@ export function computeExchangeDamage(input: ExchangeDamageInput): { attackerDam
 
   // Ottoman siege bonus
   let siegeMultiplier = 1;
-  if (context?.attackerBonus?.type === 'siege_bonus' && context?.defenderCity) {
+  if (context?.attackerBonus?.type === 'siege_bonus' && context.defenderCity) {
     siegeMultiplier = context.attackerBonus.damageMultiplier;
   }
 

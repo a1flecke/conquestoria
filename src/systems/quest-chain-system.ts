@@ -211,7 +211,7 @@ function completeQuest(
   const rewarded = requireIndex(nextState.minorCivs, minorCivId);
   nextState = withMinorCiv(nextState, minorCivId, { activeQuests: withoutEntry(rewarded.activeQuests, majorCivId) });
 
-  if (!quest.chainId || quest.stepIndex === undefined) {
+  if (!quest.chainId) {
     const relationship = rewarded.diplomacy.relationships[majorCivId] ?? 0;
     const chain = getChainForMinor(nextState, minorCivId);
     if (relationship >= 30 && chain && !isMinorCivAtWar(nextState, majorCivId, minorCivId)) {
@@ -300,7 +300,7 @@ export function reconcileMinorCivQuestTurn(
     return { state: nextState, transitions: [{ type: 'expired', majorCivId, minorCivId, quest }] };
   }
 
-  if (quest?.chainId && quest.stepIndex !== undefined) {
+  if (quest?.chainId) {
     const remainingTurns = quest.expiresOnTurn === null ? 20 : Math.max(0, quest.expiresOnTurn - currentTurn);
     if (!isQuestTargetFeasible(state, majorCivId, minorCivId, quest, remainingTurns)) {
       const chain = getQuestChain(quest.chainId);

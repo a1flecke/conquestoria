@@ -17,7 +17,9 @@ export function applyPersistedUserSettings(
   state: GameState,
   persisted: GameState['settings'] | undefined,
 ): GameState {
-  if (state.settings.councilTalkLevel) return state;
+  // A save from before this setting existed has no value for it.
+  const current: Partial<GameState['settings']> = state.settings;
+  if (current.councilTalkLevel) return state;
   return {
     ...state,
     settings: {

@@ -840,7 +840,7 @@ export function createCityPanelView(
       const matchesCat = activeBuildFilter === 'all'
         || (activeBuildFilter === 'buildings' && cat === 'building')
         || (activeBuildFilter === 'units' && cat === 'unit');
-      const matchesQuery = query.length === 0 || (item.textContent ?? '').toLowerCase().includes(query);
+      const matchesQuery = query.length === 0 || (item.textContent).toLowerCase().includes(query);
       const visible = matchesCat && matchesQuery;
       item.hidden = !visible;
       if (visible) {
@@ -1058,9 +1058,9 @@ export function createCityPanelView(
     citizensTab.setAttribute('aria-pressed', 'true');
   };
 
-  listTab?.addEventListener('click', activateListTab);
-  districtsTab?.addEventListener('click', activateDistrictsTab);
-  citizensTab?.addEventListener('click', activateCitizensTab);
+  listTab.addEventListener('click', activateListTab);
+  districtsTab.addEventListener('click', activateDistrictsTab);
+  citizensTab.addEventListener('click', activateCitizensTab);
 
   const firstBuild = listView.querySelector<HTMLButtonElement>('button.build-item:not(:disabled)');
   if (city.productionQueue.length === 0 && firstBuild) {
@@ -1073,7 +1073,7 @@ export function createCityPanelView(
     panel.firstElementChild?.after(chooseBuild);
   }
 
-  wondersTab?.addEventListener('click', () => {
+  wondersTab.addEventListener('click', () => {
     callbacks.onOpenWonderPanel(city.id);
     teardownPanel();
   });

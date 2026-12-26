@@ -15,7 +15,7 @@ import { isUnitConcealedFrom } from '@/systems/concealment';
 import { getActiveNationalProjectsForCiv } from '@/systems/national-project-system';
 import { getVisionBonus } from '@/systems/unit-modifier-system';
 import { resolveTileHasRail } from '@/systems/road-network';
-import { hexKey, parseHexKey, wrapHexCoord } from '@/kernel/hex-utils';
+import { hexKey, wrapHexCoord } from '@/kernel/hex-utils';
 import { mapTileCoordKeys, mapTileKeys } from '@/systems/map-tile-keys';
 import { canInspectUnitForViewer } from './viewer-intel';
 import { getVisibleUnitsForPlayer } from './espionage-stealth';
@@ -204,7 +204,7 @@ export function refreshLastSeenPresentationsForCiv(
       // `getVisibility(civ.visibility, coord)`, keyed through the round's saved coordinate keys.
       const tileKey = coordKey(index, key, tile);
       if (visibilityTiles[tileKey] !== 'visible') continue;
-      record(key, tile, tile.coord ?? parseHexKey(key), tileKey);
+      record(key, tile, tile.coord, tileKey);
     }
   }
 
@@ -259,7 +259,7 @@ export function reconstructLastSeenFromMap(state: GameState, civId: string): Gam
   if (!civ?.visibility) return state;
   const lastSeen: Record<string, LastSeenTilePresentation> = { ...civ.visibility.lastSeen };
   for (const [key, tile] of Object.entries(state.map.tiles)) {
-    const coord = tile.coord ?? parseHexKey(key);
+    const coord = tile.coord;
     if (!isFog(civ.visibility, coord)) continue;
     if (lastSeen[key]) continue;
     const {

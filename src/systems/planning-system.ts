@@ -318,7 +318,7 @@ export function getIdleCityIds(state: GameState, civId: string): string[] {
     .filter(city => city.productionQueue.length === 0)
     .filter(city => !city.idleProduction)
     .filter(city => {
-      const buildableBuildings = !!state.map && getAvailableBuildings(
+      const buildableBuildings = getAvailableBuildings(
         city,
         completedTechs,
         state.map,

@@ -170,7 +170,7 @@ export function applyCompactReference(
 ): void {
   if (typeof window === 'undefined' || window.innerWidth > COMPACT_UNIT_PANEL_MAX_WIDTH) return;
   const reference = Array.from(wrapper.children as HTMLCollectionOf<HTMLElement>)
-    .filter(element => element.dataset?.unitReference === 'true');
+    .filter(element => element.dataset.unitReference === 'true');
   if (reference.length === 0) return;
 
   if (actions.parentElement === wrapper) wrapper.insertBefore(actions, requireIndex(reference, 0));

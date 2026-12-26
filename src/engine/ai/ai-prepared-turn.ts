@@ -636,7 +636,7 @@ function hasMissingCriticalRole(
   availableRoles: Partial<Record<AIStrategicRole, number>>,
 ): boolean {
   return Object.entries(candidate.requiredRoles).some(([role, desired]) =>
-    Math.max(0, Math.floor(desired ?? 0)) > (availableRoles[role as AIStrategicRole] ?? 0));
+    Math.max(0, Math.floor(desired)) > (availableRoles[role as AIStrategicRole] ?? 0));
 }
 
 function planCandidates(
@@ -660,7 +660,7 @@ function planCandidates(
       // intentionally outside this guard.
       && !(hasMissingCriticalRole(candidate, availableRoles)
         && Object.entries(candidate.requiredRoles).some(([role, desired]) =>
-          Math.max(0, Math.floor(desired ?? 0)) > (availableRoles[role as AIStrategicRole] ?? 0)
+          Math.max(0, Math.floor(desired)) > (availableRoles[role as AIStrategicRole] ?? 0)
           && !trainableInOwnedCities.some(type =>
             getAIStrategicRoles(type).includes(role as AIStrategicRole))));
     if (!eligibleIds.has(id) && !incompleteCapture) return [];

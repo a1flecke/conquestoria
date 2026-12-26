@@ -179,7 +179,7 @@ export function renderSelectedUnitInfo(
 
   const descDiv = document.createElement('div');
   descDiv.style.cssText = 'font-size:10px;opacity:0.6;margin-top:2px;';
-  descDiv.textContent = resolveSuperweaponContentDescription(unit.type, UNIT_DESCRIPTIONS[unit.type] ?? '', state);
+  descDiv.textContent = resolveSuperweaponContentDescription(unit.type, UNIT_DESCRIPTIONS[unit.type], state);
 
   descDiv.dataset.unitReference = 'true';
   wrapper.appendChild(descDiv);
@@ -523,8 +523,8 @@ export function renderSelectedUnitInfo(
   xpDiv.dataset.unitReference = 'true';
   xpDiv.style.cssText = 'font-size:10px;opacity:0.75;margin-top:4px;';
   xpDiv.textContent = nextTierXp === null || nextLabel === null
-    ? `XP: ${unit.experience ?? 0} · ${tier.label} · +${combatBonus}% combat`
-    : `XP: ${unit.experience ?? 0} · ${tier.label} · +${combatBonus}% combat · ${nextTierXp} XP to ${nextLabel}`;
+    ? `XP: ${unit.experience} · ${tier.label} · +${combatBonus}% combat`
+    : `XP: ${unit.experience} · ${tier.label} · +${combatBonus}% combat · ${nextTierXp} XP to ${nextLabel}`;
   // #1692 D4: veterancy is a combat modifier, so a unit that cannot fight (settler, worker, caravan...) does not
   // show "+0% combat · 10 XP to Seasoned".
   if (def.strength > 0) wrapper.appendChild(xpDiv);
@@ -1144,7 +1144,7 @@ export function renderSelectedUnitInfo(
       sectionLabel.style.cssText = 'font-size:10px;opacity:0.6;width:100%;';
       disguiseSection.appendChild(sectionLabel);
       for (const opt of disguiseOptions) {
-        const active = (spy?.disguiseAs ?? null) === opt.value;
+        const active = (spy.disguiseAs ?? null) === opt.value;
         const btn = makeButton(active ? `✓ ${opt.label}` : opt.label, active ? '#7c3aed' : '#374151',
           () => callbacks.onSetDisguise!(unitId, opt.value));
         disguiseSection.appendChild(btn);
@@ -1158,14 +1158,14 @@ export function renderSelectedUnitInfo(
     const spyRecord = state.espionage?.[unit.owner]?.spies[unitId];
     const isAvailable = !unit.hasActed && (
       !spyRecord || spyRecord.status === 'idle' ||
-      (spyRecord.status === 'cooldown' && (spyRecord.cooldownTurns ?? 1) === 0)
+      (spyRecord.status === 'cooldown' && (spyRecord.cooldownTurns) === 0)
     );
     // Spies infiltrate from the tile next to a rival civilization's city; they never enter it.
     const infiltrationTarget = getInfiltrationTargetCity(state, unit);
     if (infiltrationTarget) {
       if (isAvailable) {
         actionsDiv.appendChild(makeButton('Infiltrate City', '#7c3aed', () => callbacks.onInfiltrate!(unitId)));
-      } else if (spyRecord?.status === 'cooldown' && (spyRecord.cooldownTurns ?? 0) > 0) {
+      } else if (spyRecord?.status === 'cooldown' && (spyRecord.cooldownTurns) > 0) {
         const btn = makeButton(`Infiltrate City (${spyRecord.cooldownTurns}t)`, '#4b5563');
         btn.disabled = true;
         btn.style.opacity = '0.5';

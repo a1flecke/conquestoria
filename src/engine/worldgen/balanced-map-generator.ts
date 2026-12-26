@@ -128,7 +128,7 @@ export function generateBalancedMap(
   let anchor: HexCoord | null = null;
   const visited = new Set<string>();
   const queue: HexCoord[] = [{ q: centroidQ, r: centroidR }];
-  while (queue.length > 0 && !anchor) {
+  while (queue.length > 0) {
     const cur = queue.shift()!;
     const k = hexKey(cur);
     if (visited.has(k)) continue;

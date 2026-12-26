@@ -590,7 +590,7 @@ function processAITurnInternal(
   // #1087: single per-turn posture lookup, threaded into every reconciled diplomacy call
   // site below -- mirrors ai-production.ts's/ai-research.ts's own #1086 precedent rather
   // than each call site deriving it independently.
-  const posture = NATIONAL_INTENT_POSTURE[preparedForTurn.nationalIntent?.current ?? 'develop'];
+  const posture = NATIONAL_INTENT_POSTURE[preparedForTurn.nationalIntent.current];
 
   // #1066 follow-up: `getIdleExplorerUnitIds` only ever *starts* administrative
   // auto-explore for a genuinely idle combat unit -- nothing ever cleared it once a
@@ -791,14 +791,14 @@ function processAITurnInternal(
   // hostile land the transport already touches, and release cargo no plan owns (#1693). It never loads.
   const transportHostileOwners = new Set<string>([
     'barbarian',
-    ...(newState.settings?.aiContestsBeasts === true ? [BEAST_OWNER] : []),
+    ...(newState.settings.aiContestsBeasts === true ? [BEAST_OWNER] : []),
     ...(civ.diplomacy.atWarWith),
   ]);
   addAlwaysHostileOwners(
     newState,
     civId,
     transportHostileOwners,
-    newState.settings?.aiContestsBeasts === true,
+    newState.settings.aiContestsBeasts === true,
   );
   for (const [minorCivId, minor] of Object.entries(newState.minorCivs)) {
     if (minor.diplomacy.atWarWith.includes(civId)) {
@@ -969,7 +969,7 @@ function processAITurnInternal(
     );
     const foreignCities = Object.values(newState.cities).filter(city =>
       city.owner !== civId
-      && (!knownForeignCityIds || knownForeignCityIds.has(city.id)));
+      && knownForeignCityIds.has(city.id));
     const assignedDestinationIds = new Set(Object.values(newState.minorCivs)
       .map(minorCiv => minorCiv.activeQuests[civId])
       .flatMap(quest => quest?.target.type === 'trade_route'
@@ -1831,7 +1831,7 @@ function processAITurnInternal(
 function isDefenseShortOfUnits(prepared: PreparedMajorCivPlan, cityId: string): boolean {
   const plan = prepared.portfolio.defensePlansByCityId[cityId];
   if (!plan) return false;
-  const required = Object.values(plan.requiredRoles).reduce((sum, count) => sum + (count ?? 0), 0);
+  const required = Object.values(plan.requiredRoles).reduce((sum, count) => sum + (count), 0);
   return (prepared.assignments.assignmentsByPlanId[plan.id]?.length ?? 0) < required;
 }
 

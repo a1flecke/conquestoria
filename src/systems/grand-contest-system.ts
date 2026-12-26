@@ -153,16 +153,15 @@ function closeContest(state: GameState, contest: ActiveGrandContest, bus: EventB
 
 function pushFadesLater(state: GameState): GameState {
   const gc = state.grandContests!;
-  let changed = false;
   const awards = gc.awards.map(award => {
     if (!isGrandContestAwardInForce(state, award)) return award;
     const pushed = Math.max(award.halfwayTurn, computeGrandContestHalfwayTurn(state, award));
     // A prize already at half strength stays there: its fade date may move, but not past the turn just played.
     const halfwayTurn = award.halfwayTurn <= state.turn ? Math.min(pushed, state.turn) : pushed;
     if (halfwayTurn === award.halfwayTurn) return award;
-    changed = true;
     return { ...award, halfwayTurn };
   });
+  const changed = awards.some((award, index) => award !== gc.awards[index]);
   return changed ? withGrandContests(state, { awards }) : state;
 }
 

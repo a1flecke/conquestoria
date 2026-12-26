@@ -16,14 +16,12 @@ export function getOccupiedCityYieldMultiplier(city: City): 0.5 | 0.75 | 1 {
 }
 
 export function tickOccupiedCities(state: GameState): GameState {
-  let changed = false;
   const cities = Object.fromEntries(
     Object.entries(state.cities).map(([cityId, city]) => {
       if (!city.occupation) {
         return [cityId, city];
       }
 
-      changed = true;
       const turnsRemaining = Number.isFinite(city.occupation.turnsRemaining)
         ? city.occupation.turnsRemaining - 1
         : 0;
@@ -41,5 +39,6 @@ export function tickOccupiedCities(state: GameState): GameState {
     }),
   );
 
+  const changed = Object.entries(cities).some(([cityId, city]) => city !== state.cities[cityId]);
   return changed ? { ...state, cities } : state;
 }

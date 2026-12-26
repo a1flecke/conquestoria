@@ -913,7 +913,7 @@ export function fireResourceDiscoveredTip(
   const civ = state.civilizations[state.currentPlayer];
   if (!civ) return false;
 
-  if (!state.settings?.advisorsEnabled?.explorer) return false;
+  if (!state.settings.advisorsEnabled.explorer) return false;
   const explorerDisabledUntil = civ.advisorDisabledUntil?.explorer;
   if (explorerDisabledUntil !== undefined && explorerDisabledUntil >= state.turn) return false;
 
@@ -961,7 +961,7 @@ export function fireFirstBombardmentTip(state: GameState, bus: EventBus): boolea
   if (SESSION_SHOWN_TIPS.has(tipId)) return false;
   const civ = state.civilizations[state.currentPlayer];
   if (!civ) return false;
-  if (!state.settings?.advisorsEnabled?.warchief) return false;
+  if (!state.settings.advisorsEnabled.warchief) return false;
   const warchiefDisabledUntil = civ.advisorDisabledUntil?.warchief;
   if (warchiefDisabledUntil !== undefined && warchiefDisabledUntil >= state.turn) return false;
 

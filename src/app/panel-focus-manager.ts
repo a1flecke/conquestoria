@@ -40,7 +40,7 @@ const FOCUSABLE = 'button:not(:disabled), [href], input:not(:disabled), select:n
 
 function headingText(panel: HTMLElement): string | null {
   const heading = panel.querySelector('h1, h2, h3');
-  const text = heading?.textContent?.trim();
+  const text = heading?.textContent.trim();
   return text ? text : null;
 }
 
@@ -49,7 +49,7 @@ export function installPanelFocusManager(deps: PanelFocusManagerDeps): () => voi
   const doc = layer.ownerDocument;
 
   const panelIds = (): Set<string> => new Set(
-    Object.values(registry).flatMap(descriptor => (descriptor ? [descriptor.domId] : [])),
+    Object.values(registry).map(descriptor => descriptor.domId),
   );
   const isModal = (node: Node): node is HTMLElement =>
     node instanceof HTMLElement && node.parentElement === layer && node.hasAttribute(MODAL_ATTR);
@@ -181,7 +181,7 @@ export function installPanelFocusManager(deps: PanelFocusManagerDeps): () => voi
         control.tabIndex >= 0
         && !control.matches(':disabled, input[type="hidden"]')
         && !control.closest('[hidden], [inert]')
-        && (control.checkVisibility?.({ visibilityProperty: true }) ?? true),
+        && ((control as Partial<Element>).checkVisibility?.({ visibilityProperty: true }) ?? true),
       );
       const active = focusable.findIndex(control => control === doc.activeElement);
       const next = active === focusable.length - 1 ? 0 : active + 1;

@@ -22,7 +22,9 @@ function requestPersistentStorage(): void {
   if (persistRequested) return;
   persistRequested = true;
   // Fire-and-forget — don't block DB operations
-  if (navigator.storage?.persist) {
+  // Insecure contexts and older browsers have no storage manager.
+  const host: { readonly storage?: Partial<StorageManager> } = navigator;
+  if (host.storage?.persist) {
     navigator.storage.persist().then(granted => {
       console.log(granted ? '[save] Persistent storage granted' : '[save] Persistent storage denied — saves may be evicted');
     }).catch(() => { /* not supported */ });

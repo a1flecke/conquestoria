@@ -51,7 +51,7 @@ export function completeUnitProduction(
   const unitDef = UNIT_DEFINITIONS[unitType];
   if (unitDef.airOperation) {
     const check = canCompleteAirUnitProduction(state, cityId, unitType);
-    if (!check.ok) return { ok: false, reason: check.reason ?? 'air-base-unavailable' };
+    if (!check.ok) return { ok: false, reason: check.reason };
   }
 
   let next: GameState = consumeRecoveredHarnesses(consumeHerdingInsight(state, civId, unitType), civId, unitType);

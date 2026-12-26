@@ -878,10 +878,8 @@ export function applyCombatOutcomeToState(
   // #1200: idle-pressure bookkeeping (`lastCombatTurnByLandmass` feeds the pirate/threat pressure score) is
   // per MAJOR civ in the fight, attacker and defender alike -- not just whoever happened to be the executor's
   // actor. Rosterless owners (barbarians, pirates, beasts) have no record to keep.
-  if (nextState.map?.tiles) {
-    for (const ownerId of new Set([attackerBefore.owner, defenderBefore.owner])) {
-      if (nextState.civilizations[ownerId]) nextState = recordCombatForCiv(nextState, ownerId, defenderBefore.position);
-    }
+  for (const ownerId of new Set([attackerBefore.owner, defenderBefore.owner])) {
+    if (nextState.civilizations[ownerId]) nextState = recordCombatForCiv(nextState, ownerId, defenderBefore.position);
   }
 
   if (
@@ -981,7 +979,7 @@ export function applyCombatOutcomeToState(
         turn: state.turn,
       });
     }
-    const tile = state.map?.tiles?.[hexKey(defenderBefore.position)];
+    const tile = state.map.tiles[hexKey(defenderBefore.position)];
     if (
       attackerActuallyDefeated
       &&

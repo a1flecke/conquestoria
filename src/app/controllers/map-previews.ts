@@ -28,7 +28,7 @@ export function showEnemyUnitInfo(deps: MapInteractionControllerDeps, intent: { 
     const enemyUnit = visibleUnitEntriesAtKey(session.getState(), key).find(([id]) => id === intent.unitId)?.[1];
     if (!enemyUnit) return;
     const def = UNIT_DEFINITIONS[enemyUnit.type];
-    const desc = UNIT_DESCRIPTIONS[enemyUnit.type] ?? '';
+    const desc = UNIT_DESCRIPTIONS[enemyUnit.type];
     const ownerKind = classifyOwner(enemyUnit.owner);
     const isMinorCiv = ownerKind === 'minor';
     let ownerName: string;

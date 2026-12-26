@@ -78,7 +78,7 @@ function makeMinimalState(overrides: Partial<{
     turn: 1,
     era: 1,
     currentPlayer: 'player',
-    map: { tiles, width: 5, height: 5, wrapsHorizontally: false },
+    map: { tiles, width: 5, height: 5, wrapsHorizontally: false, rivers: [] },
     marketplace,
     idCounters: { nextUnitId: 10, nextCityId: 10, nextCampId: 10, nextQuestId: 10, nextRouteId: 1 },
     civilizations: {

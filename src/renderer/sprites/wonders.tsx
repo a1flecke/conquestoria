@@ -32,7 +32,7 @@ function BuildingFrame({
   const ring = category
     ? `<circle cx="96" cy="166" r="80" fill="none" stroke="${CATEGORY_TINTS[category] ?? '#888'}" stroke-width="2" opacity="0.18"/>`
     : '';
-  const childStr = Array.isArray(children) ? children.join('') : (children ?? '');
+  const childStr = Array.isArray(children) ? children.join('') : (children);
   return SpriteFrame({ size: 192, svgOnly, label, sub, hexTint: '#000', children: defs + ring + childStr });
 }
 

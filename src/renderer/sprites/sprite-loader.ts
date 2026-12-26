@@ -1,3 +1,4 @@
+import { entryOf } from '@/systems/record-entry';
 import { requireIndex } from '@/systems/record-entry';
 import { notifyCanvasAssetReady } from '../canvas-asset-ready';
 import { derivePalette } from './sprite-system';
@@ -302,7 +303,7 @@ class SpriteCache {
     const visibleWork: Array<Promise<void>> = [];
     const motionWork: Array<Promise<void>> = [];
 
-    const unitSprite = UNIT_SPRITE_CATALOG[id as UnitType];
+    const unitSprite = entryOf(UNIT_SPRITE_CATALOG, id);
     if (unitSprite && !PIRATE_HULL_SET.has(id)) {
       for (const motion of UNIT_MOTIONS) {
         if (bucket.units.has(`${id}:${motion}`)) continue; // kept from an earlier, partly failed attempt

@@ -19,7 +19,7 @@ export function isAIHostileOwner(
   if (ownerId === actorId) return false;
   const ownerKind = classifyOwner(ownerId);
   if (ownerKind === 'beast') {
-    return state.settings?.aiContestsBeasts === true;
+    return state.settings.aiContestsBeasts === true;
   }
   if (ownerKind === 'pirate') {
     const faction = state.pirates?.factions[ownerId];

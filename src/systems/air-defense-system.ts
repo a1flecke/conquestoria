@@ -1,4 +1,4 @@
-import type {
+import type { City, 
   AirDefenseCoverageProvider,
   AirDefenseCoverageResult,
   GameState,
@@ -11,6 +11,12 @@ import { mapDistance } from '@/kernel/hex-utils';
 import { BUILDINGS } from './city-system';
 import { UNIT_DEFINITIONS } from './unit-definitions';
 import { isHostileOwnerTo } from './owner-hostility';
+
+/** A partial city record counts as having no buildings. */
+function buildingsOf(city: City): City['buildings'] {
+  const record: Partial<City> = city;
+  return record.buildings ?? [];
+}
 import { getTacticalSamRadius } from './legendary-wonder-tactical-effects';
 
 export interface ResolvedAirDefenseProvider extends AirDefenseCoverageProvider {}
@@ -32,7 +38,7 @@ function eliminatedCivRevision(state: Partial<Pick<GameState, 'civilizations'>>)
 
 function coverageRevision(state: GameState): string {
   const cities = Object.values(state.cities)
-    .map(city => `${city.id}:${city.owner}:${city.position.q},${city.position.r}:${[...(city.buildings ?? [])].sort().join(',')}`)
+    .map(city => `${city.id}:${city.owner}:${city.position.q},${city.position.r}:${[...buildingsOf(city)].sort().join(',')}`)
     .sort();
   const units = Object.values(state.units).map(unit => `${unit.id}:${unit.owner}:${unit.type}:${unit.position.q},${unit.position.r}:${unit.transportId ?? ''}:${unit.health <= 0 || Number.isNaN(unit.health) || unit.health === Number.POSITIVE_INFINITY ? 0 : 1}:${unit.airBase ? 1 : 0}`).sort();
   const completedWonders = Object.entries(state.completedLegendaryWonders ?? {})
@@ -50,7 +56,7 @@ function providersForOwner(state: GameState, ownerId: string): ResolvedAirDefens
     if (city.owner !== ownerId) return [];
     // Render/presentation fixtures may deliberately use partial city records. A missing
     // completed-building list cannot supply a provider, and must not break rendering.
-    const buildingIds = city.buildings ?? [];
+    const buildingIds = buildingsOf(city);
     return buildingIds.flatMap(buildingId => {
     const building = BUILDINGS[buildingId]; const capability = building?.airDefenseProvider;
     const requirementsMet = capability?.requiresCompletedBuildingIds?.every(id => buildingIds.includes(id)) ?? true;

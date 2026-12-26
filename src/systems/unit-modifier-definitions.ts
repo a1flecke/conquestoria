@@ -1,3 +1,4 @@
+import { entryOf } from '@/systems/record-entry';
 import type { TerrainType, UnitType } from '@/core/types';
 
 export type UnitClass = 'melee' | 'ranged' | 'siege' | 'mounted' | 'gunpowder' | 'armor'
@@ -125,7 +126,7 @@ export const UNIT_CLASS_BY_TYPE: Record<UnitType, UnitClass[]> = {
 
 /** Military = trainable unit whose classes include neither 'civilian' nor 'spy'. */
 export function isMilitaryUnitType(unitType: string): boolean {
-  const classes = UNIT_CLASS_BY_TYPE[unitType as UnitType];
+  const classes = entryOf(UNIT_CLASS_BY_TYPE, unitType);
   if (!classes || classes.length === 0) return false;
   return !classes.includes('civilian') && !classes.includes('spy');
 }

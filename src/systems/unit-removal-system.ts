@@ -256,8 +256,9 @@ export function removeUnitsFromSlice<S extends UnitRemovalSlice>(
   }
 
   // Partial states (fixtures, legacy saves) may lack a roster table; never invent one.
-  const civilizations = slice.civilizations ? scrubRosters(slice.civilizations, removedIds) : slice.civilizations;
-  const minorCivs = slice.minorCivs ? scrubRosters(slice.minorCivs, removedIds) : slice.minorCivs;
+  const rosters: Partial<typeof slice> = slice;
+  const civilizations = rosters.civilizations ? scrubRosters(rosters.civilizations, removedIds) : slice.civilizations;
+  const minorCivs = rosters.minorCivs ? scrubRosters(rosters.minorCivs, removedIds) : slice.minorCivs;
 
   let espionage = slice.espionage;
   if (espionage && reason !== 'consumed') {

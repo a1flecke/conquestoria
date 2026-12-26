@@ -1,3 +1,4 @@
+import { entryOf } from '@/systems/record-entry';
 import type { LoopPoints } from './audio-catalog';
 import { WONDER_DEFINITIONS } from '@/systems/wonder-definitions';
 import { getWonderSpectacleRecipe } from '@/systems/wonder-spectacle/presentation';
@@ -400,7 +401,8 @@ function cloneEntry(entry: NaturalWonderAudioEntry): NaturalWonderAudioEntry {
 
 export function getNaturalWonderAudioCatalog(): NaturalWonderAudioEntry[] {
   return WONDER_DEFINITIONS.map(definition => {
-    const complete = COMPLETE_ENTRIES[definition.id as keyof typeof COMPLETE_ENTRIES];
+    // A new wonder has no recorded audio until it is added to the table.
+    const complete = entryOf(COMPLETE_ENTRIES, definition.id);
     return cloneEntry(complete ?? {
       wonderId: definition.id,
       status: 'pending',

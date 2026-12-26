@@ -42,7 +42,7 @@ export function createTurnCityCapture(deps: TurnFlowControllerDeps): TurnCityCap
 
       if (result.outcome === 'occupied') {
         const capturingCiv = deps.currentCiv();
-        if (capturingCiv && attackerBonus?.type === 'naval_raiding') {
+        if (attackerBonus?.type === 'naval_raiding') {
           session.update(state => ({
             ...state,
             civilizations: {

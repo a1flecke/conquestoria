@@ -368,7 +368,7 @@ function normalizeTarget(value: unknown): RogueHostTarget | undefined {
 
 /** Drops malformed or orphaned Host state without touching #706 terminal semantics. */
 export function normalizeRogueElephantHosts(state: GameState): GameState {
-  const hosts = Object.fromEntries(Object.entries(state.rogueElephantHosts ?? {}).flatMap(([targetCivId, value]) => {
+  const hosts = Object.fromEntries(Object.entries<unknown>(state.rogueElephantHosts ?? {}).flatMap(([targetCivId, value]) => {
     if (!value || typeof value !== 'object' || Array.isArray(value) || !state.civilizations[targetCivId]) return [];
     const candidate = value as Partial<RogueElephantHostState>;
     if (candidate.targetCivId !== targetCivId) return [];

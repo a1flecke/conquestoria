@@ -77,7 +77,7 @@ function transportNeighbors(state: GameState, coord: HexCoord): HexCoord[] {
 }
 
 function isLandUnit(unit: Unit): boolean {
-  return (UNIT_DEFINITIONS[unit.type]?.domain ?? 'land') === 'land';
+  return (UNIT_DEFINITIONS[unit.type].domain ?? 'land') === 'land';
 }
 
 /**
@@ -107,8 +107,8 @@ function isLandDestination(state: GameState, unit: Unit, destination: HexCoord):
   const normalized = canonicalMapCoord(state.map, destination);
   const tile = state.map.tiles[hexKey(normalized)];
   if (!tile) return false;
-  const domain = UNIT_DEFINITIONS[unit.type]?.domain ?? 'land';
-  return domain === 'land' && getMovementCostForUnit(tile.terrain, 'land', UNIT_DEFINITIONS[unit.type]?.terrainCostOverrides) < Infinity;
+  const domain = UNIT_DEFINITIONS[unit.type].domain ?? 'land';
+  return domain === 'land' && getMovementCostForUnit(tile.terrain, 'land', UNIT_DEFINITIONS[unit.type].terrainCostOverrides) < Infinity;
 }
 
 function isDestinationOccupied(state: GameState, destination: HexCoord): boolean {
@@ -264,7 +264,7 @@ export function getUnitCargoSize(unit: Unit): number {
 }
 
 export function getTransportCapacity(transport: Unit): number {
-  return UNIT_DEFINITIONS[transport.type]?.cargoCapacity ?? 0;
+  return UNIT_DEFINITIONS[transport.type].cargoCapacity ?? 0;
 }
 
 export function getTransportCargo(state: GameState, transportId: string): Unit[] {
@@ -370,7 +370,6 @@ export function canUnloadUnitFromTransport(
   if (cargo.transportId !== transportId || !(transport.cargoUnitIds ?? []).includes(cargoUnitId)) {
     return failure('missing-unit', 'Unit is not aboard this Transport');
   }
-  if (!destination) return failure('missing-destination', 'Choose where to unload');
   if (!canCargoSpendUnloadAction(cargo)) return failure('no-action', 'Unit needs movement left to unload');
   const normalizedDestination = canonicalMapCoord(state.map, destination);
   if (!isLandDestination(state, cargo, normalizedDestination)) return failure('destination-not-land', 'Unload onto land');

@@ -98,9 +98,9 @@ export function getCapitalComparison(state: ScenarioState, viewer: string, repla
     : undefined;
   const reserves = state.materialReservesByCiv?.[viewer];
   const coalId = resourceGoodId('coal');
-  const coalAboard = operatingRoute && Boolean(route?.manifest?.items.some(item => item.goodId === coalId));
-  const coalOrdered = operatingRoute && !route?.cancelPending && !route?.endpointLost
-    && Boolean(route?.procurement?.orders.some(order => order.goodId === coalId));
+  const coalAboard = operatingRoute && Boolean(route.manifest?.items.some(item => item.goodId === coalId));
+  const coalOrdered = operatingRoute && !route.cancelPending && !route.endpointLost
+    && Boolean(route.procurement?.orders.some(order => order.goodId === coalId));
   const coal = reserves ? getReserveBalance(reserves, coalId).imported : 0;
   const harborBuilt = north?.buildings.includes('harbor') ?? false;
   const harborUpkeep = !north || harborBuilt ? 0 : calculateCityBuildingMaintenance(state, {

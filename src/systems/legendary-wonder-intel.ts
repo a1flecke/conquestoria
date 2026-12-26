@@ -49,14 +49,16 @@ function normalizeLegendaryWonderIntelEntry(
     if (!getLegendaryWonderDefinition(entry.wonderId)) return null;
     if (!entry.eventId || !entry.civId || !entry.civName || !entry.cityId || !entry.cityName) return null;
     if (!isValidCoord(entry.coord)) return null;
-    if (entry.source !== 'spy-location' && entry.source !== 'map-intel' && entry.source !== 'debug-grant') return null;
+    const source: string = entry.source;
+    if (source !== 'spy-location' && source !== 'map-intel' && source !== 'debug-grant') return null;
     return {
       ...entry,
       coord: { ...entry.coord },
     };
   }
 
-  if (entry.intelLevel === 'started') {
+  const intelLevel: string = entry.intelLevel;
+  if (intelLevel === 'started') {
     if (!getLegendaryWonderDefinition(entry.wonderId)) return null;
     return {
       kind: 'started',

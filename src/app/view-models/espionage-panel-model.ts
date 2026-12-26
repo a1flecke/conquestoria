@@ -296,7 +296,7 @@ export function getEspionagePanelData(state: GameState): EspionagePanelData {
   const disabledAdvisors = Object.entries(
     state.civilizations[state.currentPlayer]?.advisorDisabledUntil ?? {},
   )
-    .filter(([, disabledUntil]) => disabledUntil !== undefined && disabledUntil >= state.turn)
+    .filter(([, disabledUntil]) => disabledUntil >= state.turn)
     .map(([advisor]) => advisor as AdvisorType);
   const defendingCityIds = spies
     .filter(s => (s.status === 'stationed' || s.status === 'embedded') && s.targetCivId === null && s.targetCityId !== null)
@@ -457,7 +457,7 @@ export function getEspionagePanelData(state: GameState): EspionagePanelData {
         return {
           incidentId: incident.id,
           actorName: state.civilizations[incident.actorCivId]?.name ?? incident.actorCivId,
-          missionLabel: MISSION_LABELS[incident.missionType] ?? incident.missionType,
+          missionLabel: MISSION_LABELS[incident.missionType],
           cityName: (incident.cityId ? state.cities[incident.cityId]?.name : undefined) ?? 'your empire',
           landedTurn: incident.landedTurn,
           resolution: used ? 'exposed' as const : denial === 'no-partners' ? 'no-partners' as const : denial === 'expired' ? 'expired' as const : 'pending' as const,

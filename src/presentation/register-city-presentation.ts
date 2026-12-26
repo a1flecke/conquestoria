@@ -61,7 +61,7 @@ export const registerCityPresentation: PresentationRegistrar = (bus, ctx) => {
       const msg = document.createTextNode(
         `${city.name}: ${bldg.name} has expired — your civilization has grown beyond this era's institutions.`,
       );
-      ctx.notifier.deliver(civId, msg.textContent ?? '', 'warning');
+      ctx.notifier.deliver(civId, msg.textContent, 'warning');
       if (civId === state.currentPlayer) {
         ctx.playCue('nationalProjectExpired');
       }

@@ -166,7 +166,7 @@ export function applyAutoRoadsForNewCity(state: GameState, cityId: string): { st
       const key = hexKey(coord);
       const tile = tiles[key];
       if (!tile || tile.hasRoad || cityKeys.has(key)) continue;
-      if (tile.owner !== null && tile.owner !== undefined && tile.owner !== city.owner) continue;
+      if (tile.owner !== null && tile.owner !== city.owner) continue;
       tiles[key] = { ...tile, hasRoad: true, roadTurnsLeft: 0, roadOwner: undefined };
       roadTiles.push(coord);
     }

@@ -26,7 +26,7 @@ export function getCompletedLegendaryLandmarksForCity(
       state: 'completed' as const,
       metadata: getLegendaryWonderLandmarkMetadata(wonderId),
     }))
-    .sort((a, b) => (a.turnCompleted ?? 0) - (b.turnCompleted ?? 0) || a.wonderId.localeCompare(b.wonderId));
+    .sort((a, b) => (a.turnCompleted) - (b.turnCompleted) || a.wonderId.localeCompare(b.wonderId));
 }
 
 export function getActiveLegendaryConstructionGhostForCity(

@@ -14,7 +14,7 @@ import { requireIndex } from '@/systems/record-entry';
  * empty result).
  */
 export function getOwnedCities(state: { readonly cities: GameState['cities'] }, ownerId: string): readonly City[] {
-  return Object.values(state.cities ?? {}).filter(city => city.owner === ownerId);
+  return Object.values(state.cities).filter(city => city.owner === ownerId);
 }
 
 /**
@@ -31,7 +31,7 @@ export function replaceCity(state: WorkingState, cityId: string, changes: Partia
  */
 export function getOwnedCityCount(state: { readonly cities: GameState['cities'] }, ownerId: string): number {
   let count = 0;
-  for (const city of Object.values(state.cities ?? {})) {
+  for (const city of Object.values(state.cities)) {
     if (city.owner === ownerId) count += 1;
   }
   return count;

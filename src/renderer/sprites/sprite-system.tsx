@@ -116,7 +116,7 @@ export function SpriteFrame({
     : '';
   // Omit animation CSS in svgOnly mode — browsers block CSS animations in SVG loaded as <img>
   const styleEl = svgOnly ? '' : `<style>${ANIM_CSS}</style>`;
-  const childStr = Array.isArray(children) ? children.join('') : (children ?? '');
+  const childStr = Array.isArray(children) ? children.join('') : (children);
   const svgEl = `<svg viewBox="0 0 ${size} ${size}" width="${svgOnly ? size : '100%'}" height="${svgOnly ? size : '100%'}" class="${animClass}" xmlns="http://www.w3.org/2000/svg">${styleEl}${hexEl}<g class="cq-sprite-figure">${childStr}</g></svg>`;
   if (svgOnly) return svgEl;
   const labelEl = label ? `<div class="cq-sprite-label">${label}${sub ? ` · ${sub}` : ''}</div>` : '';

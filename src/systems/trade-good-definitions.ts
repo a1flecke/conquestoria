@@ -197,8 +197,9 @@ export function validateTradeGoodDefinitions(
       errors.push(`${label}: native producer ${definition.nativeSource.producerId} is not registered`);
     }
 
-    if (definition.settlement !== 'stored-quantity' && definition.settlement !== 'continuing-access') {
-      errors.push(`${label}: unsupported settlement kind ${String(definition.settlement)}`);
+    const settlement: string = definition.settlement;
+    if (settlement !== 'stored-quantity' && settlement !== 'continuing-access') {
+      errors.push(`${label}: unsupported settlement kind ${settlement}`);
     }
     if (!Number.isInteger(definition.cargoSpacePerUnit) || definition.cargoSpacePerUnit <= 0) {
       errors.push(`${label}: cargoSpacePerUnit must be a positive integer`);

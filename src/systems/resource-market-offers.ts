@@ -355,7 +355,7 @@ export function getMarketProcurementPolicy(
   const market = marketOf(state);
   const policy = market?.procurementByCiv?.[civId];
   if (!policy) return { maxUnitPrice: Number.MAX_SAFE_INTEGER, treasuryFloor: 0 };
-  return market?.turn === state.turn ? policy : { ...policy, spentThisTurn: 0 };
+  return market.turn === state.turn ? policy : { ...policy, spentThisTurn: 0 };
 }
 
 /** MR12 owns the policy UI; this writer is the one place the persisted cap/floor changes. */

@@ -65,7 +65,7 @@ export function recordDominationDefeat(
   event: { civId: string; eliminatedBy: string | null },
 ): GameState {
   const victim = before?.civilizations[event.civId];
-  if (!victim || !before || !isMajorCivOwner(event.civId)
+  if (!victim || !isMajorCivOwner(event.civId)
     || !getCivilizationLiveness(before, event.civId).living
     || getCivilizationLiveness(after, event.civId).living) return after;
 

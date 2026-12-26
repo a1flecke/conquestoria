@@ -373,7 +373,7 @@ function normalizeSoloSetupConfig(
   mapSize?: 'small' | 'medium' | 'large',
   gameTitle?: string,
 ): SoloSetupConfig {
-  if (typeof arg1 === 'object' && arg1 !== null) {
+  if (typeof arg1 === 'object') {
     return {
       civType: arg1.civType,
       seed: arg1.seed,
@@ -440,7 +440,7 @@ export function createNewGame(
   const idCounters = emptyIdCounters();
 
   const config = normalizeSoloSetupConfig(arg1, seed, mapSize, gameTitle);
-  const actualSize = config.mapSize ?? 'small';
+  const actualSize = config.mapSize;
   const dims = MAP_DIMENSIONS[actualSize];
   const boundedOpponentCount = clamp(config.opponentCount, 1, dims.maxPlayers - 1);
   const gameSeed = config.seed ?? `game-${Date.now()}`;
@@ -455,11 +455,11 @@ export function createNewGame(
     ...config.settingsOverrides,
     customCivilizations: config.customCivilizations,
   });
-  const playerCivDef = resolveCivDefinition({ settings }, config.civType ?? '');
+  const playerCivDef = resolveCivDefinition({ settings }, config.civType);
   const playableCivs = getPlayableCivDefinitions(settings);
   const aiSelection = selectAIRoster({
     definitions: playableCivs,
-    humanCivilizationTypeIds: [config.civType ?? 'generic'],
+    humanCivilizationTypeIds: [config.civType],
     count: boundedOpponentCount,
     mapScript,
     mapSize: actualSize,
@@ -472,7 +472,7 @@ export function createNewGame(
   const allCivIds = ['player', ...aiCivDefs.map((_, index) => `ai-${index + 1}`)];
   const playerStartBonus = getDiplomacyStartBonus(settings, config.civType);
 
-  const civTypeIds = [config.civType ?? 'generic', ...aiCivDefs.map(d => d.id)];
+  const civTypeIds = [config.civType, ...aiCivDefs.map(d => d.id)];
   const startStyle = resolveStartStyleInputs(settings.startStyle, civTypeIds, config.customCivilizations);
 
   // Generate map and start positions based on map script
@@ -526,7 +526,7 @@ export function createNewGame(
     name: playerCivDef?.name ?? 'Player Civilization',
     color: playerCivDef?.color ?? '#4a90d9',
     isHuman: true,
-    civType: config.civType ?? 'generic',
+    civType: config.civType,
     cities: [],
     units: [],
     techState: createTechState(),

@@ -132,8 +132,7 @@ export function buildSelectedUnitHighlights(state: GameState, unitId: string): S
     ? getEmbarkedAssaultTargets(state, unitId, { viewerId: state.currentPlayer })
     : getAttackTargets(state, unit, { viewerId: state.currentPlayer })
       .filter(target => target.result.targetType === 'unit'
-        || (target.result.targetType === 'city'
-          && cityOffersAnAction(state, unit, target.result.cityId)));
+        || cityOffersAnAction(state, unit, target.result.cityId));
   const attackKeys = new Set(attackTargets.map(target => hexKey(target.coord)));
   const nonCombatMovementRange = movementRange
     .filter(coord => !attackKeys.has(hexKey(coord)));

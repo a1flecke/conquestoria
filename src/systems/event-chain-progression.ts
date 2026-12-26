@@ -4,6 +4,7 @@
 // Mirrors crisis-progression.ts's role: this is the "what a chain is" policy
 // dispatched to generically by event-chain-lifecycle.ts, the same seam
 // #1012 documented for crises.
+import { entryOf } from '@/systems/record-entry';
 import type { ActiveEventChain, GameState } from '@/core/types';
 import type { EventBus } from '@/kernel/event-bus';
 import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
@@ -113,6 +114,10 @@ function tickFinancialPanic(
   return { record: working, state };
 }
 
+const EVENT_CHAIN_TICKS: Record<ActiveEventChain['kind'], typeof tickFinancialPanic> = {
+  'financial-panic': tickFinancialPanic,
+};
+
 /** Chain-kind dispatch — the exact seam #1012 asked #990 to reuse rather than
  * duplicate: the reusable engine loop (staged-lifecycle-engine.ts, called via
  * event-chain-lifecycle.ts) is generic; this is the ONE place that switches on
@@ -122,10 +127,7 @@ export function tickEventChainByKind(
   chain: ActiveEventChain,
   bus: EventBus,
 ): { record: ActiveEventChain | null; state: GameState } {
-  switch (chain.kind) {
-    case 'financial-panic':
-      return tickFinancialPanic(state, chain, bus);
-    default:
-      return { record: chain, state };
-  }
+  // A damaged save may name a chain kind the game no longer has.
+  const tick = entryOf(EVENT_CHAIN_TICKS, chain.kind);
+  return tick ? tick(state, chain, bus) : { record: chain, state };
 }

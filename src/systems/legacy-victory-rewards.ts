@@ -27,7 +27,7 @@ export function getRecordedStage(
   civId: string,
   pathId: LegacyPathId,
 ): LegacyStage {
-  return state.legacyVictory?.milestonesByCiv?.[civId]?.[pathId]?.highestStage ?? 0;
+  return state.legacyVictory?.milestonesByCiv[civId]?.[pathId]?.highestStage ?? 0;
 }
 
 /** Economic Stage 1 (Merchant Charter): +20% gold from active commerce trade routes. */

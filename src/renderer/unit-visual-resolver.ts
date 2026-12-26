@@ -158,7 +158,7 @@ export function resolveUnitVisual(
       : role === 'barbarian' || role === 'rebel' || role === 'pirate' ? 'chevron'
       : null,
     color,
-    fallbackIcon: FALLBACK_ICONS[unit.type] ?? '?',
+    fallbackIcon: FALLBACK_ICONS[unit.type],
     spriteOwnerId: role === 'pirate' ? 'pirates' : unit.owner,
     motion,
   };
