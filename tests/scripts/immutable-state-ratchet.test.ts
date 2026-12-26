@@ -13,6 +13,7 @@ import {
   ratchetProblems,
   refreshBaseline,
 } from '../../scripts/immutable-state-ratchet.mjs';
+import { inventoryRootWrites } from '../../scripts/simulation-root-audit.mjs';
 
 // #1976: the writable members still reachable from `GameState` are ratcheted per declaring type, and casts to `Draft`
 // are refused. The measurement runs on tiny temporary projects here; the last test runs it on the repository, which
@@ -24,6 +25,44 @@ afterEach(() => {
 });
 
 const OPTIONS: ts.CompilerOptions = { strict: true, noEmit: true, target: ts.ScriptTarget.ES2022, lib: ['lib.es2022.d.ts'], types: [] };
+
+it('inventories each direct write through a typed state alias and ignores unrelated fields', () => {
+  const root = mkdtempSync(join(tmpdir(), 'simulation-root-audit-'));
+  dirs.push(root);
+  mkdirSync(join(root, 'src', 'core'), { recursive: true });
+  writeFileSync(join(root, 'src', 'core', 'types.ts'), `
+    export interface Unit { hp: number; label?: string }
+    export interface GameState { units: Record<string, Unit> }
+  `);
+  const path = 'src/main.ts';
+  const entry = join(root, path);
+  writeFileSync(entry, [
+    "import { type GameState as Published } from './core/types';",
+    'export function act(state: Published, key: string) {',
+    '  const { units } = state;',
+    '  const unit = units[key];',
+    '  unit.hp += 2;',
+    '  --unit.hp;',
+    '  delete unit.label;',
+    '  state.units[key] = { hp: 2 };',
+    '  if (unit.hp > 0) return unit;',
+    '  const ui = { hp: 0 };',
+    '  ui.hp++;',
+    '  return { ...state, units: {} };',
+    '}',
+  ].join('\n') + '\n');
+  const program = ts.createProgram([entry], OPTIONS);
+  expect(ts.getPreEmitDiagnostics(program)).toEqual([]);
+  const result = inventoryRootWrites(program, root, [path]);
+  expect(result.roots).toEqual([{ path, lines: 13, directWrites: 4 }]);
+  expect(result.rows.map(({ line, column, symbol, expression, caller, disposition }) =>
+    [line, column, symbol, expression, caller, disposition])).toEqual([
+    [5, 3, 'Unit', 'unit.hp += 2', 'act', 'needs-ownership-trace'],
+    [6, 3, 'Unit', '--unit.hp', 'act', 'needs-ownership-trace'],
+    [7, 3, 'Unit', 'delete unit.label', 'act', 'needs-ownership-trace'],
+    [8, 3, 'GameState', 'state.units[key] = { hp: 2 }', 'act', 'needs-ownership-trace'],
+  ]);
+});
 
 function measure(text: string, rootType = 'State') {
   const dir = mkdtempSync(join(tmpdir(), 'immutable-state-'));
