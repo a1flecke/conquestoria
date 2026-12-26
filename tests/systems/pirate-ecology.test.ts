@@ -507,4 +507,19 @@ describe('pirate spawn selection and creation', () => {
     ];
     expect(getCoastalEnclaveCandidates(state)[0]!.score).toBe(baseline);
   });
+
+  it('prunes suppression records with non-finite expiresAfterRound during ecology turns', () => {
+    const state = stateWithMap(ENCLAVE_MAP);
+    state.turn = 10;
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['galleys'];
+    ownedPirates(state).activatedTurn = 5;
+    ownedPirates(state).nextSpawnCheckTurn = 20;
+    ownedPirates(state).pressure.suppression = [
+      { regionKey: '3,3', amount: 10, expiresAfterRound: Number.POSITIVE_INFINITY },
+      { regionKey: '4,4', amount: 10, expiresAfterRound: Number.NaN },
+      { regionKey: '5,5', amount: 10, expiresAfterRound: 15 },
+    ];
+    const next = processPirateEcology(state, new EventBus(), 'prune-non-finite-suppression');
+    expect(next.pirates!.pressure.suppression.map(r => r.regionKey)).toEqual(['5,5']);
+  });
 });

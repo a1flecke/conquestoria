@@ -586,17 +586,19 @@ function applySpyTurnEvents(
           const targetCivId = originalSpy?.targetCivId;
           const amount = result.bribedGoldAmount as number;
           if (targetCivId && state.civilizations[targetCivId] && state.civilizations[civId]) {
+            const targetGold = state.civilizations[targetCivId].gold;
+            const actorGold = state.civilizations[civId].gold;
             state = {
               ...state,
               civilizations: {
                 ...state.civilizations,
                 [targetCivId]: {
                   ...state.civilizations[targetCivId],
-                  gold: Math.max(0, state.civilizations[targetCivId].gold - amount),
+                  gold: Math.max(0, (Number.isFinite(targetGold) ? targetGold : 0) - amount),
                 },
                 [civId]: {
                   ...state.civilizations[civId],
-                  gold: state.civilizations[civId].gold + amount,
+                  gold: (Number.isFinite(actorGold) ? actorGold : 0) + amount,
                 },
               },
             };

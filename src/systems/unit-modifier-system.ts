@@ -327,7 +327,7 @@ export function isWithinRangeOfNeuralRehabilitationCenter(
  */
 export function healUnitForTurn(state: GameState, unit: Unit): Unit {
   const civ = state.civilizations[unit.owner];
-  if (!civ || unit.health >= 100) return unit;
+  if (!civ || !Number.isFinite(unit.health) || unit.health <= 0 || unit.health >= 100) return unit;
   if (unit.committedToRouteId) return unit; // committed caravans do not heal
   if (!getRestAvailability(unit.landSupply).canRest) return unit;
 

@@ -89,7 +89,7 @@ const FINANCIAL_PANIC: EventChainDefinition = {
     const civ = state.civilizations[civId];
     if (!civ) return false;
     const era = resolveCivilizationEra(civ.techState.completed);
-    return civ.gold < getFinancialPanicGoldThreshold(era);
+    return Number.isFinite(civ.gold) && civ.gold < getFinancialPanicGoldThreshold(era);
   },
   stages: [
     {

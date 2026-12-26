@@ -473,4 +473,29 @@ describe('#1940 — outbreak resolvability and bounded spread', () => {
     expect(applyRemedy(nanGold, 'crisis-1', 'c1').ok).toBe(false);
     expect(applyEmpireContainment(nanGold, 'crisis-1', new EventBus()).ok).toBe(false);
   });
+
+  it('treats non-finite sabotage.untilTurn as expired in interventions and progression, and guards non-finite pop in fragility', async () => {
+    const { applyRemedy } = await import('@/systems/crisis-interventions');
+    const { getFamineFragility } = await import('@/systems/crisis-scheduling');
+    const { state } = withCrisis({
+      cityIds: ['c1'],
+      sabotage: { untilTurn: Number.POSITIVE_INFINITY, spyOwnerId: 'ai-1' } as never,
+    });
+    const funded: GameState = {
+      ...state,
+      civilizations: { ...state.civilizations, p1: { ...fixtureValue(state.civilizations.p1), gold: 500 } },
+    };
+    expect(applyRemedy(funded, 'crisis-1', 'c1').ok).toBe(true);
+    const ticked = processCrisisTurn(funded, new EventBus());
+    expect(ticked.activeCrises?.['crisis-1']?.sabotage).toBeUndefined();
+
+    const nanPopState: GameState = {
+      ...state,
+      cities: {
+        ...state.cities,
+        c1: { ...fixtureValue(state.cities.c1), population: Number.NaN },
+      },
+    };
+    expect(Number.isFinite(getFamineFragility(nanPopState, 'p1'))).toBe(true);
+  });
 });

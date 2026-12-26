@@ -463,6 +463,9 @@ describe('enclave assault and canonical destruction', () => {
 
     const airBased = makeFlotillaState({ airBase: { kind: 'city', cityId: 'c1' } });
     expect(getPirateContractQuote(airBased.state, airBased.factionId, 'player', 'ai-1').available).toBe(false);
+
+    const infHealth = makeFlotillaState({ health: Number.POSITIVE_INFINITY });
+    expect(getPirateContractQuote(infHealth.state, infHealth.factionId, 'player', 'ai-1').available).toBe(false);
   });
 
   it('rejects dead or non-finite-health attackers and eliminated owners in enclave assault and pirate destruction', () => {

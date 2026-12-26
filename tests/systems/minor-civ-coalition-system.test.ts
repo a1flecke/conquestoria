@@ -286,6 +286,26 @@ describe('coalition war activation and grievance lifecycle (Round 3)', () => {
       const nanTurnState = { ...state, turn: Number.NaN };
       expect(applyRegionalGrievanceForMinorCivConquest(nanTurnState, fixtureValue(victim).id, 'player')).toBe(nanTurnState);
     }
+
+    const memberIds = Object.values(state.minorCivs).filter(m => !m.isDestroyed).slice(0, 2).map(m => m.id);
+    if (memberIds.length >= 1) {
+      const stalledState: GameState = {
+        ...state,
+        minorCivCoalitions: {
+          'coal-inf': {
+            id: 'coal-inf',
+            targetCivId: 'player',
+            memberIds,
+            status: 'forming',
+            createdTurn: state.turn,
+            updatedTurn: state.turn,
+            cooldownUntilTurn: Number.POSITIVE_INFINITY,
+          },
+        },
+      };
+      const processed = processMinorCivCoalitionsTurn(stalledState);
+      expect(processed.minorCivCoalitions?.['coal-inf']?.status).not.toBe('forming');
+    }
   });
 });
 

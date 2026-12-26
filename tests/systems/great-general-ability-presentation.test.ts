@@ -153,4 +153,26 @@ describe('describeGeneralAbilityMoment (#889)', () => {
     const before = addUnits(world('gap-nogen-1'), [unit('u1', hurt)]);
     expect(describeGeneralAbilityMoment('rally', before, issueRally(before, 'gen-1'), 'u1')).toBeNull();
   });
+
+  it('produces finite turn counts when lastStandHold.expiresTurn is non-finite', () => {
+    const before = addUnits(world('gap-nan-hold'), [unit('u1', hurt)]);
+    const after = {
+      ...before,
+      units: {
+        ...before.units,
+        u1: {
+          ...before.units.u1!,
+          lastStandHold: {
+            formationId: 'f-1',
+            generalDefinitionId: 'gen_leonidas',
+            defenseBonusMultiplier: 1.35,
+            expiresTurn: Number.NaN,
+          },
+        },
+      },
+    };
+    const moment = describeGeneralAbilityMoment('last-stand', before, after, 'gen-1');
+    expect(moment).not.toBeNull();
+    expect(moment!.summary).not.toContain('NaN');
+  });
 });

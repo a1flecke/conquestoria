@@ -3100,4 +3100,22 @@ describe('Era 2-4 building cost-to-yield progression (#1942)', () => {
     const npBuilding = Object.values(BUILDINGS).find(b => b.nationalProject !== undefined)!;
     expect(getNationalProjectBuildDenial(npBuilding, Number.NaN as any, 'player', new Set())).toBe('build-window-expired');
   });
+
+  it('processCity sanitizes non-finite food, population, foodNeeded, and productionProgress', async () => {
+    const { processCity } = await import('@/systems/city-turn');
+    const map = generateMap(20, 20, 'city-turn-nan');
+    const landTile = Object.values(map.tiles).find(t => t.terrain === 'grassland')!;
+    const city = {
+      ...foundCity('p1', landTile.coord, map, mkC()),
+      food: Number.NaN,
+      population: Number.NaN,
+      foodNeeded: Number.NaN,
+      productionProgress: Number.NaN,
+    };
+    const res = processCity(city, map, 4, 2, createProductionCostContext(), 'rome');
+    expect(Number.isFinite(res.city.food)).toBe(true);
+    expect(Number.isFinite(res.city.population)).toBe(true);
+    expect(Number.isFinite(res.city.foodNeeded)).toBe(true);
+    expect(Number.isFinite(res.city.productionProgress)).toBe(true);
+  });
 });

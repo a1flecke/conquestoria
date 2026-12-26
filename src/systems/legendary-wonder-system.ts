@@ -699,7 +699,7 @@ export function scrapLegendaryWonderConstruction(
       ...state.civilizations,
       [project.ownerId]: {
         ...requireIndex(state.civilizations, project.ownerId),
-        gold: requireIndex(state.civilizations, project.ownerId).gold + refundGold,
+        gold: (Number.isFinite(requireIndex(state.civilizations, project.ownerId).gold) ? requireIndex(state.civilizations, project.ownerId).gold : 0) + refundGold,
       },
     },
     legendaryWonderProjects: {

@@ -507,14 +507,14 @@ export function processPirateEcology(
     };
   }
   if (state.turn < pirates.nextSpawnCheckTurn) {
-    if (!pirates.pressure.suppression.some(record => record.expiresAfterRound <= state.turn)) return state;
+    if (!pirates.pressure.suppression.some(record => !Number.isFinite(record.expiresAfterRound) || record.expiresAfterRound <= state.turn)) return state;
     return {
       ...state,
       pirates: {
         ...pirates,
         pressure: {
           ...pirates.pressure,
-          suppression: pirates.pressure.suppression.filter(record => record.expiresAfterRound > state.turn),
+          suppression: pirates.pressure.suppression.filter(record => Number.isFinite(record.expiresAfterRound) && record.expiresAfterRound > state.turn),
         },
       },
     };

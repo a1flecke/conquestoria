@@ -66,4 +66,19 @@ describe('autonomy postures', () => {
     expect(surged.validation).toEqual({ ok: true });
     expect(fixtureValue(surged.state.autonomyByCiv!.player).surgeRecoveryUntilTurn).toBe(2);
   });
+
+  it('does not permanently lock surge when surgeRecoveryUntilTurn or surgeCooldownUntilTurn is non-finite', () => {
+    const state = createNewGame('rome', 'autonomy-surge-inf', 'small');
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['quantum-computing'];
+    ownedAutonomy(state, 'player').surgeRecoveryUntilTurn = Number.POSITIVE_INFINITY;
+    ownedAutonomy(state, 'player').plans.fabrication = {
+      id: 'fabrication', ownerCivId: 'player', definitionId: 'fabrication-sprint',
+      source: { kind: 'city', cityId: 'city-1' }, target: { kind: 'city', cityId: 'city-1' },
+      status: 'active', createdTurn: 1, nextResolutionTurn: 1, warnedTurn: null,
+    };
+    const advanced = advanceAutonomySurge(state, 'player');
+    expect(fixtureValue(advanced.autonomyByCiv!.player).surgeRecoveryUntilTurn).toBeNull();
+    const surged = beginAutonomySurge(state, 'player', 'fabrication');
+    expect(surged.validation).toEqual({ ok: true });
+  });
 });

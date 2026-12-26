@@ -676,11 +676,12 @@ export function evaluateMinorCivEmergencyLevy(state: GameState, minorCivId: stri
     return { eligible: false, reason: 'region-immature' };
   }
 
-  if ((minorCiv.economy?.levyCooldownUntilTurn ?? 0) > state.turn) {
+  const levyCooldownUntilTurn = minorCiv.economy?.levyCooldownUntilTurn ?? 0;
+  if (Number.isFinite(levyCooldownUntilTurn) && levyCooldownUntilTurn > state.turn) {
     return { eligible: false, reason: 'cooldown' };
   }
 
-  if (city.population <= MINOR_CIV_LEVY_MIN_POPULATION) {
+  if (!Number.isFinite(city.population) || city.population <= MINOR_CIV_LEVY_MIN_POPULATION) {
     return { eligible: false, reason: 'population-floor' };
   }
 

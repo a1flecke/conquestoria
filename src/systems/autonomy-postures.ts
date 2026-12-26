@@ -67,8 +67,8 @@ export function beginAutonomySurge(state: GameState, civId: string, planId: stri
   const surgedThisTurn = Object.values(autonomy.plans)
     .filter(candidate => candidate.surgeResolutionTurn === state.turn);
   const rules = getAutonomySurgeRules(autonomy.posture, state.civilizations[civId]?.techState.completed ?? []);
-  const inPriorRecovery = autonomy.surgeRecoveryUntilTurn !== null && autonomy.surgeRecoveryUntilTurn > state.turn;
-  const inCooldown = autonomy.surgeCooldownUntilTurn !== null && autonomy.surgeCooldownUntilTurn > state.turn;
+  const inPriorRecovery = autonomy.surgeRecoveryUntilTurn !== null && Number.isFinite(autonomy.surgeRecoveryUntilTurn) && autonomy.surgeRecoveryUntilTurn > state.turn;
+  const inCooldown = autonomy.surgeCooldownUntilTurn !== null && Number.isFinite(autonomy.surgeCooldownUntilTurn) && autonomy.surgeCooldownUntilTurn > state.turn;
   if (plan.surgeResolutionTurn === state.turn || inCooldown || (inPriorRecovery && surgedThisTurn.length === 0)
     || surgedThisTurn.length >= rules.allowance) {
     return { state, validation: { ok: false, reason: 'surge-unavailable' } };
@@ -93,7 +93,7 @@ export function beginAutonomySurge(state: GameState, civId: string, planId: stri
 /** Applies state transitions at each owner's boundary; expired Surge flags need no mutation. */
 export function advanceAutonomySurge(state: GameState, civId: string): GameState {
   const autonomy = state.autonomyByCiv?.[civId];
-  if (!autonomy || autonomy.surgeRecoveryUntilTurn === null || state.turn < autonomy.surgeRecoveryUntilTurn) return state;
+  if (!autonomy || autonomy.surgeRecoveryUntilTurn === null || (Number.isFinite(autonomy.surgeRecoveryUntilTurn) && state.turn < autonomy.surgeRecoveryUntilTurn)) return state;
   return {
     ...state,
     autonomyByCiv: {

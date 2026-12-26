@@ -110,10 +110,11 @@ export function countCultureBuildings(city: City): number {
 }
 
 export function getCulturalTerritoryRadius(city: City): number {
+  const safePop = Number.isFinite(city.population) ? city.population : 0;
   const cultureBuildings = countCultureBuildings(city);
-  if (city.population >= 4) return 3;
+  if (safePop >= 4) return 3;
   if (city.maturity === 'town' || city.maturity === 'city' || city.maturity === 'metropolis') return 3;
-  if (city.population >= 3 && cultureBuildings >= 1) return 3;
+  if (safePop >= 3 && cultureBuildings >= 1) return 3;
   if (cultureBuildings >= 2) return 3;
   return 2;
 }
@@ -150,9 +151,10 @@ export function calculateCityPressureForTile(state: GameState, city: City, coord
       if (religion.boon === 'fervor') faithBonus += 2;
     }
   }
+  const safePop = Number.isFinite(city.population) ? city.population : 0;
   return TERRITORY_PRESSURE_BALANCE.basePressure
     + TERRITORY_PRESSURE_BALANCE.maturityBonus[city.maturity]
-    + Math.floor(city.population / 2)
+    + Math.floor(safePop / 2)
     + Math.min(TERRITORY_PRESSURE_BALANCE.cultureBuildingCap, countCultureBuildings(city))
     + faithBonus
     + getCulturePressureBonus(state, city) * CULTURE_PRESSURE_PER_BONUS_POINT
@@ -175,7 +177,8 @@ function getCulturePressureBonus(state: GameState, city: City): number {
 export function getTerritoryRadiusForCity(state: GameState, city: City): number {
   const base = getBaseTerritoryRadius(city);
   if (base >= MAX_CULTURAL_TERRITORY_RADIUS) return base;
-  return getCulturePressureBonus(state, city) > 0 && city.population >= 2 ? MAX_CULTURAL_TERRITORY_RADIUS : base;
+  const safePop = Number.isFinite(city.population) ? city.population : 0;
+  return getCulturePressureBonus(state, city) > 0 && safePop >= 2 ? MAX_CULTURAL_TERRITORY_RADIUS : base;
 }
 
 export const MAX_CULTURAL_TERRITORY_RADIUS = 3;

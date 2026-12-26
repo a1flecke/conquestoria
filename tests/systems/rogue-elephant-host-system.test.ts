@@ -214,6 +214,27 @@ describe('Rogue Elephant Host definitions', () => {
     expect(Object.values(resolved.units).some(unit => unit.type === 'beast_stampede_herd')).toBe(false);
   });
 
+  it('sanitizes non-finite gold and treats non-finite recoveredHarnesses.expiresTurn as expired', async () => {
+    const { processRecoveredHarnesses, getRogueElephantHostStatusForViewer } = await import('@/systems/rogue-elephant-host-system');
+    const state = createNewGame('rome', 'rogue-host-nan-gold', 'small');
+    const targetCivId = state.currentPlayer;
+    owned(state.civilizations, targetCivId).gold = Number.NaN;
+    state.rogueElephantHosts = {
+      [targetCivId]: {
+        targetCivId,
+        phase: 'resolved',
+        outcome: 'dispersed',
+        createdTurn: 1,
+        recoveredHarnesses: { expiresTurn: Number.POSITIVE_INFINITY },
+      },
+    };
+    const status = getRogueElephantHostStatusForViewer(state, targetCivId);
+    expect(status?.text).not.toContain('Infinity');
+    const settled = processRecoveredHarnesses(state, targetCivId);
+    expect(settled.rogueElephantHosts?.[targetCivId]?.recoveredHarnesses?.consumed).toBe(true);
+    expect(Number.isFinite(fixtureValue(settled.civilizations[targetCivId]).gold)).toBe(true);
+  });
+
   it('#1830: AI unit attacks pass state to resolveCombat so Handler command and rocket splash hits apply', () => {
     const state = createNewGame('rome', 'rogue-host-ai-combat', 'small');
     const targetCivId = state.currentPlayer;

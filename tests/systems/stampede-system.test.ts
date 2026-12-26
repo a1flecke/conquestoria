@@ -237,6 +237,23 @@ describe('Stampede state', () => {
     expect(resolveStampedeOutcome(state, 'player', 'defeated')).toEqual(state);
   });
 
+  it('treats non-finite herdingInsight.expiresTurn as inactive and expired in queries, status, and settlement', async () => {
+    const { hasActiveHerdingInsight } = await import('@/systems/world-actor-queries');
+    const { getStampedeStatusForViewer, processHerdingInsight } = await import('@/systems/stampede-system');
+    const state = createNewGame('rome', 'stampede-inf-insight', 'small');
+    state.stampedes = {
+      player: {
+        targetCivId: 'player', eligibleTurns: 0, activeTurns: 1, cityDamage: 0, civilianDeaths: 0,
+        pillagedTileKeys: [], phase: 'resolved', outcome: 'defeated', rewardGranted: true,
+        herdingInsight: { expiresTurn: Number.POSITIVE_INFINITY },
+      },
+    };
+    expect(hasActiveHerdingInsight(state, 'player')).toBe(false);
+    expect(getStampedeStatusForViewer(state, 'player')?.text).not.toContain('Infinity');
+    const settled = processHerdingInsight(state, 'player');
+    expect(settled.stampedes?.player?.herdingInsight?.consumed).toBe(true);
+  });
+
   it('pillages at most two landed improvements during one active herd pass without crisis loot', () => {
     const state = createNewGame('rome', 'stampede-pillage', 'small');
     state.stampedes = { player: { targetCivId: 'player', eligibleTurns: 0, activeTurns: 1, cityDamage: 0, civilianDeaths: 0, pillagedTileKeys: [] } };

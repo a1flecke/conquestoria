@@ -2716,4 +2716,17 @@ describe('beast slay is a consequence of the kill, not of the caller (#1014)', (
     expect(again.slain).toBeUndefined();
     expect(fixtureValue(again.state.civilizations[slayerCivId]).gold).toBe(goldAfterCombat);
   });
+
+  it('sanitizes non-finite rewarded civ gold when applying combat gold rewards', () => {
+    const state = makeRewardState();
+    owned(state.civilizations, 'player').gold = Number.NaN;
+    state.units.defender = { ...fixtureValue(state.units.defender), owner: 'barbarian' };
+    const result: CombatResult = {
+      attackerId: 'attacker', defenderId: 'defender', attackerDamage: 0, defenderDamage: 100,
+      attackerSurvived: true, defenderSurvived: false, attackerStrength: 30, defenderStrength: 10,
+      attackerPosition: { q: 0, r: 0 }, defenderPosition: { q: 1, r: 0 },
+    };
+    const applied = applyCombatOutcomeToState(state, result, 64);
+    expect(Number.isFinite(fixtureValue(applied.state.civilizations.player).gold)).toBe(true);
+  });
 });

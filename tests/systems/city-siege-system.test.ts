@@ -321,6 +321,18 @@ describe('applyCitySiegeOutcome (#522)', () => {
     expect(fixtureValue(next.civilizations.player).cities).toContain(cityId);
   });
 
+  it('sanitizes non-finite owner gold when applying siege gold loss', () => {
+    const { state, cityId } = makeGameStateWithCity();
+    state.cities[cityId] = { ...state.cities[cityId]!, hp: 5 };
+    owned(state.civilizations, 'player').gold = Number.NaN;
+
+    const next = applyCitySiegeOutcome(state, cityId, {
+      hpLost: 4, newHp: 1, outcome: 'sacked', goldLost: 15,
+    });
+
+    expect(fixtureValue(next.civilizations.player).gold).toBe(0);
+  });
+
   it('removes the city from state and the owner roster on a "destroyed" outcome', () => {
     const { state, cityId } = makeGameStateWithCity();
 

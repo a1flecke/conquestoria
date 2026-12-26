@@ -44,7 +44,7 @@ export function applyRemedy(
   if (!crisis.cityIds.includes(cityId) || city.owner !== crisis.targetCivId) {
     return { ok: false, state, message: 'That city is not affected by this crisis.' };
   }
-  if (crisis.sabotage !== undefined && crisis.sabotage.untilTurn > state.turn) {
+  if (crisis.sabotage !== undefined && Number.isFinite(crisis.sabotage.untilTurn) && crisis.sabotage.untilTurn > state.turn) {
     return { ok: false, state, message: 'Relief efforts are being sabotaged — resolve that first.' };
   }
   if (crisis.remedyCompletionByCity?.[cityId] !== undefined) {
@@ -93,7 +93,7 @@ export function applyEmpireContainment(
   if (!civ.techState.completed.includes('medicine')) {
     return { ok: false, state, message: 'A nationwide remedy requires the Medicine technology.' };
   }
-  if (crisis.sabotage !== undefined && crisis.sabotage.untilTurn > state.turn) {
+  if (crisis.sabotage !== undefined && Number.isFinite(crisis.sabotage.untilTurn) && crisis.sabotage.untilTurn > state.turn) {
     return { ok: false, state, message: 'Relief efforts are being sabotaged — resolve that first.' };
   }
   const targetCityIds = crisis.cityIds.filter(id => (

@@ -408,6 +408,25 @@ describe('quest transitions copy only the records they write (#1934)', () => {
     expect(result.state.cities).toBe(state.cities);
   });
 
+  it('sanitizes non-finite civ gold when applying a quest gold reward', () => {
+    const { state, minorCivId } = rewardState('quest-nan-gold-reward');
+    owned(state.civilizations, 'player').gold = Number.NaN;
+    const minorCiv = owned(state.minorCivs, fixtureValue(minorCivId));
+    minorCiv.activeQuests.player = {
+      id: 'quest-defeat', type: 'defeat_units', description: 'Defeat one enemy',
+      target: { type: 'defeat_units', count: 1, nearPosition: { q: 2, r: 2 }, radius: 4 },
+      reward: { relationshipBonus: 10, gold: 40 }, progress: 0, status: 'active',
+      turnIssued: state.turn, expiresOnTurn: state.turn + 20,
+    };
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['ai-1'];
+
+    const result = applyQuestGameplayAction(state, {
+      type: 'unit_defeated', actorCivId: 'player', defeatedOwnerId: 'ai-1',
+      unitId: 'enemy-1', position: { q: 3, r: 2 }, turn: state.turn,
+    });
+    expect(fixtureValue(result.state.civilizations.player).gold).toBe(40);
+  });
+
   it('the final festival stores the alliance without writing to the input', () => {
     const { state, minorCivId, minorCiv } = chainState('quest-copy-alliance');
     owned(owned(state.civilizations, 'player'), 'techState').completed.push('pottery');

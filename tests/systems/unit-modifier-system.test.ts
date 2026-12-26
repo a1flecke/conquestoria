@@ -289,6 +289,17 @@ describe('getCombatModifier — tech rows', () => {
     expect(damaged.mult).toBe(1);
   });
 
+  it('healUnitForTurn does not heal dead or non-finite-health units', async () => {
+    const { healUnitForTurn } = await import('@/systems/unit-modifier-system');
+    const { createNewGame } = await import('@/engine/setup/game-state');
+    const state = createNewGame('rome', 'heal-dead-nan', 'small');
+    const baseUnit = Object.values(state.units).find(u => u.owner === 'player')!;
+    const dead = { ...baseUnit, health: 0, hasMoved: false, hasActed: false };
+    const nanHp = { ...baseUnit, health: Number.NaN, hasMoved: false, hasActed: false };
+    expect(healUnitForTurn(state, dead)).toBe(dead);
+    expect(healUnitForTurn(state, nanHp)).toBe(nanHp);
+  });
+
   it('amphibious-assault: +3 flat naval attacker vs coastal city only (negative: non-coastal target)', () => {
     const vsCoastal = getCombatModifier('ironclad', 'attacker', baseCombatCtx({
       completedTechs: ['amphibious-assault'], targetIsCoastalCity: true,

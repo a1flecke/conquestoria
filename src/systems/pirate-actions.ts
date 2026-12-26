@@ -227,6 +227,7 @@ function hasEarnedTargetSighting(state: GameState, employerId: string, targetId:
   if (knownCoastalCity) return true;
   return Object.values(state.units).some(unit =>
     unit.owner === targetId
+    && Number.isFinite(unit.health)
     && unit.health > 0
     && !unit.transportId
     && !unit.airBase
@@ -388,7 +389,7 @@ function isExposedEnclave(state: GameState, faction: PirateFactionState): boolea
   const enclavePosition = faction.headquarters.position;
   return !faction.shipIds.some(unitId => {
     const unit = state.units[unitId];
-    return unit && unit.health > 0 && !unit.transportId
+    return unit && Number.isFinite(unit.health) && unit.health > 0 && !unit.transportId && !unit.airBase
       && mapDistance(state.map, unit.position, enclavePosition) <= 1;
   });
 }
