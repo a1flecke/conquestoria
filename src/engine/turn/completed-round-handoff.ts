@@ -53,16 +53,23 @@ export function createCompletedRoundHandoffTransaction(
     }
 
     const completedState = txState.state;
-    const run = (async (): Promise<CompletedRoundHandoffResult> => {
-      try {
-        await options.persistState(completedState);
+    let persistPromise: Promise<void>;
+    try {
+      persistPromise = options.persistState(completedState);
+    } catch (error) {
+      txState = { kind: 'simulated-unsaved', state: completedState };
+      return { status: 'persistence-failed', state: completedState, error };
+    }
+    const run = persistPromise.then(
+      (): CompletedRoundHandoffResult => {
         txState = { kind: 'persisted', state: completedState };
         return { status: 'ready', state: completedState };
-      } catch (error) {
+      },
+      (error: unknown): CompletedRoundHandoffResult => {
         txState = { kind: 'simulated-unsaved', state: completedState };
         return { status: 'persistence-failed', state: completedState, error };
-      }
-    })();
+      },
+    );
     txState = { kind: 'persisting', state: completedState, promise: run };
     return run;
   };

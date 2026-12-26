@@ -993,6 +993,34 @@ describe('save-manager autosave listing', () => {
 
     expect(fixtureValue(loaded?.units[unitId]).automation).toEqual(fixtureValue(state.units[unitId]).automation);
   });
+
+  it('serializes concurrent saveSettings writes so an older write cannot overwrite a newer setting', async () => {
+    const { dbPut } = await import('@/storage/db');
+    const first = createDefaultSettings('small', { councilTalkLevel: 'quiet' });
+    const second = createDefaultSettings('small', { councilTalkLevel: 'chaos' });
+    let releaseFirst!: () => void;
+    const putCalls: string[] = [];
+    vi.mocked(dbPut).mockImplementationOnce(async (key, value) => {
+      putCalls.push(`start:${(value as { councilTalkLevel?: string }).councilTalkLevel}`);
+      await new Promise<void>(resolve => { releaseFirst = resolve; });
+      dbState.set(key, value);
+      putCalls.push(`end:${(value as { councilTalkLevel?: string }).councilTalkLevel}`);
+    });
+    vi.mocked(dbPut).mockImplementationOnce(async (key, value) => {
+      putCalls.push(`start:${(value as { councilTalkLevel?: string }).councilTalkLevel}`);
+      dbState.set(key, value);
+      putCalls.push(`end:${(value as { councilTalkLevel?: string }).councilTalkLevel}`);
+    });
+
+    const p1 = saveSettings(first);
+    const p2 = saveSettings(second);
+    await vi.waitFor(() => expect(putCalls).toEqual(['start:quiet']));
+    releaseFirst();
+    await Promise.all([p1, p2]);
+
+    expect(putCalls).toEqual(['start:quiet', 'end:quiet', 'start:chaos', 'end:chaos']);
+    expect((await loadSettings())?.councilTalkLevel).toBe('chaos');
+  });
 });
 
 // ─── migrateLegacyCoastalData ───────────────────────────────────────────────

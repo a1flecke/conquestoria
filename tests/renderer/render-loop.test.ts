@@ -4,6 +4,7 @@ const rendererMocks = vi.hoisted(() => ({
   drawHexMap: vi.fn(),
   drawRivers: vi.fn(),
   drawHexHighlight: vi.fn(),
+  drawKeyboardCursor: vi.fn(),
   drawMinorCivTerritory: vi.fn(),
   drawUnitGlyph: vi.fn(),
   drawPirateHeadquarters: vi.fn(),
@@ -19,6 +20,7 @@ vi.mock('@/renderer/hex-renderer', async (importOriginal) => {
     drawHexMap: rendererMocks.drawHexMap,
     drawRivers: rendererMocks.drawRivers,
     drawHexHighlight: rendererMocks.drawHexHighlight,
+    drawKeyboardCursor: rendererMocks.drawKeyboardCursor,
     drawMinorCivTerritory: rendererMocks.drawMinorCivTerritory,
   };
 });
@@ -765,5 +767,56 @@ describe('render-loop runtime observers (#1439)', () => {
     renderOnce(loop);
 
     expect(rendererMocks.drawHexHighlight).toHaveBeenCalledTimes(1);
+  });
+
+  it('retires superseded movement animations for the same unit and clears cursor/selection on campaign switch', () => {
+    const loop = new RenderLoop(createCanvas({ width: 800, height: 600 }));
+    const stateA = minimalState();
+    const unit = {
+      id: 'u-1',
+      type: 'warrior',
+      owner: 'player',
+      position: { q: 1, r: 1 },
+      health: 100,
+      movementLeft: 2,
+      maxMovement: 2,
+      strength: 20,
+      hasAttacked: false,
+      fortified: false,
+    } as unknown as GameState['units'][string];
+    const campaignA: GameState = {
+      ...stateA,
+      playthroughId: 'campaign-a',
+      units: { 'u-1': unit },
+    };
+    const campaignB: GameState = {
+      ...stateA,
+      playthroughId: 'campaign-b',
+      units: {},
+    };
+    loop.setGameState(campaignA);
+    loop.setSelectedUnitId('u-1');
+    loop.setKeyboardCursor({ q: 1, r: 1 });
+
+    const firstComplete = vi.fn();
+    const secondComplete = vi.fn();
+    loop.animateUnitMove(unit, [{ q: 1, r: 1 }, { q: 2, r: 1 }], firstComplete);
+    loop.animateUnitMove(unit, [{ q: 2, r: 1 }, { q: 3, r: 1 }], secondComplete);
+    expect(firstComplete).toHaveBeenCalledTimes(1);
+    expect(secondComplete).not.toHaveBeenCalled();
+
+    loop.setGameState(campaignB);
+    expect(secondComplete).toHaveBeenCalledTimes(1);
+
+    rendererMocks.drawKeyboardCursor.mockClear();
+    renderOnce(loop);
+    expect(rendererMocks.drawKeyboardCursor).not.toHaveBeenCalled();
+
+    // Disposing prevents start() from scheduling frames again.
+    loop.dispose();
+    const before = loop.paintCounts.full;
+    loop.start();
+    expect(loop.paintCounts.full).toBe(before);
+    expect(scheduledFrames).toHaveLength(0);
   });
 });

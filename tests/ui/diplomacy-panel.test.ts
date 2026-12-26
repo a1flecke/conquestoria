@@ -1820,4 +1820,55 @@ describe('War goal, settlement offer, and war conference modal UX (#1932)', () =
     const emptyEventsPanel = container.querySelector('#war-conference-panel') as HTMLElement;
     expect(emptyEventsPanel.textContent).toContain('No major recorded events yet.');
   });
+
+  it('ignores retained action clicks after war-goal, settlement-offer, or war-conference panels are replaced, and deduplicates repeated settlement term changes', () => {
+    const { container, state } = makeDiplomacyFixture({ currentPlayer: 'player' });
+    const opponentId = Object.keys(state.civilizations).find(id => id !== 'player')!;
+    owned(state.civilizations, 'player').knownCivilizations = [opponentId];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [opponentId];
+    ownedDiplomacy(owned(state.civilizations, opponentId)).atWarWith = ['player'];
+    const withWar = declareWarRecord(state, 'player', opponentId, state.turn);
+    const warId = Object.keys(withWar.wars!)[0]!;
+
+    // War goal panel: replacing it invalidates retained Declare button.
+    const firstDeclare = vi.fn();
+    openWarGoalPanel(container, withWar, opponentId, firstDeclare);
+    const staleDeclareBtn = Array.from(container.querySelectorAll('#war-goal-panel button'))
+      .find(b => b.textContent === 'Declare') as HTMLButtonElement;
+    openWarGoalPanel(container, withWar, opponentId, vi.fn());
+    staleDeclareBtn.click();
+    expect(firstDeclare).not.toHaveBeenCalled();
+
+    // Settlement offer panel: duplicate checked change events must not duplicate terms; replaced panel ignores Send Offer.
+    const firstPropose = vi.fn();
+    openSettlementOfferPanel(container, withWar, opponentId, firstPropose);
+    const firstSettlementPanel = container.querySelector('#settlement-offer-panel') as HTMLElement;
+    const staleSendBtn = Array.from(firstSettlementPanel.querySelectorAll('button'))
+      .find(b => b.textContent === 'Send Offer') as HTMLButtonElement;
+
+    const secondPropose = vi.fn();
+    openSettlementOfferPanel(container, withWar, opponentId, secondPropose);
+    staleSendBtn.click();
+    expect(firstPropose).not.toHaveBeenCalled();
+
+    const activeSettlement = container.querySelector('#settlement-offer-panel') as HTMLElement;
+    const repCheckbox = activeSettlement.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+    repCheckbox.checked = true;
+    repCheckbox.dispatchEvent(new Event('change'));
+    repCheckbox.dispatchEvent(new Event('change'));
+    const activeSendBtn = Array.from(activeSettlement.querySelectorAll('button'))
+      .find(b => b.textContent === 'Send Offer') as HTMLButtonElement;
+    activeSendBtn.click();
+    expect(secondPropose).toHaveBeenCalledTimes(1);
+    expect(secondPropose.mock.calls[0]![0]).toHaveLength(1);
+
+    // War conference panel: detached Build Settlement Offer button must not open a stale settlement panel.
+    openWarConferencePanel(container, withWar, opponentId, warId, vi.fn());
+    const confPanel = container.querySelector('#war-conference-panel') as HTMLElement;
+    const staleNegotiateBtn = Array.from(confPanel.querySelectorAll('button'))
+      .find(b => b.textContent === 'Build Settlement Offer') as HTMLButtonElement;
+    confPanel.remove();
+    staleNegotiateBtn.click();
+    expect(container.querySelector('#settlement-offer-panel')).toBeNull();
+  });
 });
