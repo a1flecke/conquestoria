@@ -206,31 +206,45 @@ export function createDiagnosticsJournal(deps: DiagnosticsJournalDeps): Diagnost
       });
   }
 
+  let clearGeneration = 0;
+  let hydrateInFlight: Promise<void> | null = null;
+  let hydrated = false;
+
   async function hydrate(): Promise<void> {
     const storage = deps.storage;
-    if (!storage) return;
-    try {
-      const stored = await storage.read();
-      const validStored: DiagnosticsJournalEntry[] = [];
-      for (const item of stored) {
-        const normalized = normalizeDiagnosticsEntry(item);
-        if (normalized) validStored.push(normalized);
+    if (!storage || hydrated) return;
+    if (hydrateInFlight) return hydrateInFlight;
+    const generationAtStart = clearGeneration;
+    const run = (async () => {
+      try {
+        const stored = await storage.read();
+        if (generationAtStart !== clearGeneration) return;
+        hydrated = true;
+        const validStored: DiagnosticsJournalEntry[] = [];
+        for (const item of stored) {
+          const normalized = normalizeDiagnosticsEntry(item);
+          if (normalized) validStored.push(normalized);
+        }
+        if (validStored.length === 0) return;
+        const maxStoredSeq = validStored.reduce((max, item) => Math.max(max, item.seq), 0);
+        // Re-number any in-memory entries recorded before hydration finished so seq stays monotonic.
+        const rebasedInMemory = entries.map((item, index) => ({
+          ...item,
+          seq: maxStoredSeq + index + 1,
+        }));
+        nextSeq = maxStoredSeq + rebasedInMemory.length + 1;
+        entries = [...validStored, ...rebasedInMemory].slice(-maxEntries);
+        if (rebasedInMemory.length > 0) {
+          enqueuePersist();
+        }
+      } catch {
+        // Storage unavailable (e.g. private browsing / blocked IDB); keep in-memory ring buffer.
+      } finally {
+        hydrateInFlight = null;
       }
-      if (validStored.length === 0) return;
-      const maxStoredSeq = validStored.reduce((max, item) => Math.max(max, item.seq), 0);
-      // Re-number any in-memory entries recorded before hydration finished so seq stays monotonic.
-      const rebasedInMemory = entries.map((item, index) => ({
-        ...item,
-        seq: maxStoredSeq + index + 1,
-      }));
-      nextSeq = maxStoredSeq + rebasedInMemory.length + 1;
-      entries = [...validStored, ...rebasedInMemory].slice(-maxEntries);
-      if (rebasedInMemory.length > 0) {
-        enqueuePersist();
-      }
-    } catch {
-      // Storage unavailable (e.g. private browsing / blocked IDB); keep in-memory ring buffer.
-    }
+    })();
+    hydrateInFlight = run;
+    return run;
   }
 
   function record(kind: DiagnosticsEventKind, context: string, error?: unknown): DiagnosticsJournalEntry {
@@ -335,6 +349,8 @@ export function createDiagnosticsJournal(deps: DiagnosticsJournalDeps): Diagnost
   }
 
   async function clear(): Promise<void> {
+    clearGeneration += 1;
+    hydrated = true;
     entries = [];
     const storage = deps.storage;
     if (!storage) return;

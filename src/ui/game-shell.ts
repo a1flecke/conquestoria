@@ -15,9 +15,31 @@ function trackShellLayout(
   onMapInsetsChange: GameShellCallbacks['onMapInsetsChange'],
 ): () => void {
   const viewport = window.visualViewport;
+  const isShellConnected = (): boolean => shell.isConnected;
+  const wasConnected = isShellConnected();
   let lastInsets: string | undefined;
   let layoutFrame: number | undefined;
+  let active = true;
+  let observer: ResizeObserver | undefined;
+
+  const stop = (): void => {
+    if (!active) return;
+    active = false;
+    observer?.disconnect();
+    if (layoutFrame !== undefined) {
+      window.cancelAnimationFrame(layoutFrame);
+      layoutFrame = undefined;
+    }
+    window.removeEventListener('resize', sync);
+    viewport?.removeEventListener('resize', sync);
+  };
+
   const sync = () => {
+    if (!active) return;
+    if (wasConnected && !isShellConnected()) {
+      stop();
+      return;
+    }
     const hudHeight = Math.ceil(hud.getBoundingClientRect().height);
     const navHeight = Math.ceil(navigation.getBoundingClientRect().height);
     const info = inspector.getBoundingClientRect();
@@ -47,8 +69,8 @@ function trackShellLayout(
   viewport?.addEventListener('resize', sync);
   // Updating the map changes another observed element (the canvas). Publish
   // from a frame callback so those writes cannot re-enter resize delivery.
-  const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(() => {
-    if (layoutFrame !== undefined) return;
+  observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(() => {
+    if (!active || layoutFrame !== undefined) return;
     layoutFrame = window.requestAnimationFrame(() => {
       layoutFrame = undefined;
       sync();
@@ -56,12 +78,7 @@ function trackShellLayout(
   });
   for (const element of [shell, hud, navigation, inspector, scenarioTools]) observer?.observe(element);
 
-  return () => {
-    observer?.disconnect();
-    if (layoutFrame !== undefined) window.cancelAnimationFrame(layoutFrame);
-    window.removeEventListener('resize', sync);
-    viewport?.removeEventListener('resize', sync);
-  };
+  return stop;
 }
 
 export function createGameShell(container: HTMLElement, callbacks: GameShellCallbacks): HTMLDivElement {

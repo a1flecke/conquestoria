@@ -138,7 +138,7 @@ export class SfxDirector {
     const generation = this.generation;
     void this.loader.get(path).then(buf => {
       if (generation === this.generation && this.canPresentTo(viewerIds)) void this.mixer.playOneShot('sfx', buf);
-    });
+    }).catch(() => {});
   }
 
   private scheduleFile(path: string, delayMs: number, viewerIds?: string[]): void {

@@ -66,3 +66,66 @@ describe('campaign round (#1934)', () => {
     }
   }, simTimeout(2_300));
 });
+
+describe('createTurnRoundReplay lifecycle guards', () => {
+  it('unsubscribes unit:move listener when captureAIMoves callback throws', async () => {
+    const { createTurnRoundReplay } = await import('@/app/controllers/turn-round-replay');
+    const bus = new EventBus();
+    const state = createNewGame({ civType: 'egypt', mapSize: 'small', opponentCount: 1, gameTitle: 'Replay Throw', seed: 'replay-throw' });
+    const replay = createTurnRoundReplay({
+      session: { getState: () => state } as never,
+      renderLoop: { animateUnitMove: vi.fn() } as never,
+      bus,
+      roundPresentationGate: { isSuppressed: () => false } as never,
+    } as never);
+
+    expect(() => replay.captureAIMoves(() => {
+      throw new Error('boom');
+    })).toThrow('boom');
+
+    // Subsequent unit:move events must not invoke a leaked capture listener.
+    const spy = vi.spyOn(globalThis, 'structuredClone');
+    bus.emit('unit:move', {
+      unitId: 'u1',
+      from: { q: 0, r: 0 },
+      to: { q: 1, r: 0 },
+      path: [{ q: 0, r: 0 }, { q: 1, r: 0 }],
+      presentationByViewer: {
+        player: { unit: Object.values(state.units)[0]!, visibleSegments: [[{ q: 0, r: 0 }, { q: 1, r: 0 }]] },
+      },
+    });
+    expect(spy).not.toHaveBeenCalled();
+    spy.mockRestore();
+  });
+
+  it('aborts replayAIMoves immediately when a different campaign is loaded mid-replay', async () => {
+    const { createTurnRoundReplay } = await import('@/app/controllers/turn-round-replay');
+    let currentState = createNewGame({ civType: 'egypt', mapSize: 'small', opponentCount: 1, gameTitle: 'Replay A', seed: 'replay-a' });
+    const otherCampaign = createNewGame({ civType: 'rome', mapSize: 'small', opponentCount: 1, gameTitle: 'Replay B', seed: 'replay-b' });
+    const unit = Object.values(currentState.units)[0]!;
+    const animateUnitMove = vi.fn((_u, _path, onDone: () => void) => {
+      // Switch to a different campaign while segment 1 is animating.
+      currentState = otherCampaign;
+      onDone();
+    });
+    const replay = createTurnRoundReplay({
+      session: { getState: () => currentState } as never,
+      renderLoop: { animateUnitMove } as never,
+      bus: new EventBus(),
+      roundPresentationGate: { isSuppressed: () => false } as never,
+    } as never);
+
+    await replay.replayAIMoves([
+      {
+        unit,
+        viewerId: currentState.currentPlayer,
+        visibleSegments: [
+          [{ q: 0, r: 0 }, { q: 1, r: 0 }],
+          [{ q: 1, r: 0 }, { q: 2, r: 0 }],
+        ],
+      },
+    ]);
+
+    expect(animateUnitMove).toHaveBeenCalledTimes(1);
+  });
+});

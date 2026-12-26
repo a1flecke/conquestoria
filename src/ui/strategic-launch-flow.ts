@@ -47,23 +47,30 @@ export function createStrategicLaunchFlow(
 
   type StrategicLaunchStage =
     | { readonly kind: 'select-target'; readonly selectedTargetId: string | null }
-    | { readonly kind: 'confirm'; readonly targetId: string };
+    | { readonly kind: 'confirm'; readonly targetId: string }
+    | { readonly kind: 'closed' };
 
   let stage: StrategicLaunchStage = { kind: 'select-target', selectedTargetId: null };
 
-  function close(): void {
+  function close(): boolean {
+    if (stage.kind === 'closed') return false;
+    stage = { kind: 'closed' };
     callbacks.onSetPreview(null);
     callbacks.onClose();
     root.remove();
+    return true;
   }
 
   function render(): void {
+    if (stage.kind === 'closed') return;
     card.textContent = '';
 
     const closeButton = createGameButton('✕', 'close');
     closeButton.setAttribute('aria-label', 'Close');
     closeButton.style.cssText += 'position:absolute;top:12px;right:12px;font-size:20px;';
-    closeButton.addEventListener('click', close);
+    closeButton.addEventListener('click', () => {
+      close();
+    });
     card.appendChild(closeButton);
 
     if (stage.kind === 'select-target') renderSelectTarget(closeButton, stage.selectedTargetId);
@@ -119,6 +126,7 @@ export function createStrategicLaunchFlow(
   }
 
   function selectTarget(city: City): void {
+    if (stage.kind === 'closed') return;
     stage = { kind: 'select-target', selectedTargetId: city.id };
     callbacks.onSetPreview(getStrategicLaunchPreviewPresentation(state, city.id));
     render();
@@ -182,6 +190,7 @@ export function createStrategicLaunchFlow(
     const advanceButton = createGameButton('Continue', 'danger');
     advanceButton.dataset.action = 'advance-to-confirm';
     advanceButton.addEventListener('click', () => {
+      if (stage.kind !== 'select-target') return;
       stage = { kind: 'confirm', targetId: city.id };
       callbacks.onSetPreview(null);
       render();
@@ -211,14 +220,17 @@ export function createStrategicLaunchFlow(
     const backButton = createGameButton('Back', 'ghost');
     backButton.dataset.action = 'back-to-select';
     backButton.addEventListener('click', () => {
+      if (stage.kind !== 'confirm') return;
       stage = { kind: 'select-target', selectedTargetId: targetId };
+      callbacks.onSetPreview(getStrategicLaunchPreviewPresentation(state, targetId));
       render();
     });
 
     const confirmButton = createGameButton('Launch', 'danger');
     confirmButton.dataset.action = 'confirm-launch';
     confirmButton.addEventListener('click', () => {
-      close();
+      if (stage.kind !== 'confirm') return;
+      if (!close()) return;
       callbacks.onConfirmLaunch(targetId);
     });
 

@@ -19,10 +19,11 @@ export function createBrowserSaveFileAdapter(documentRef: Document = document): 
         const input = documentRef.createElement('input');
         input.type = 'file';
         input.accept = '.json,application/json';
-        let settled = false;
+        type ImportPickerState = 'pending' | 'settled';
+        let pickerState: ImportPickerState = 'pending';
         const finish = (result: SaveFileReadResult): void => {
-          if (settled) return;
-          settled = true;
+          if (pickerState !== 'pending') return;
+          pickerState = 'settled';
           resolve(result);
         };
         input.addEventListener('cancel', () => {
@@ -38,6 +39,9 @@ export function createBrowserSaveFileAdapter(documentRef: Document = document): 
           const reader = new FileReader();
           reader.onload = event => {
             finish({ status: 'success', text: String(event.target?.result ?? '') });
+          };
+          reader.onabort = () => {
+            finish({ status: 'cancelled' });
           };
           reader.onerror = () => {
             finish({ status: 'error', message: 'Save file could not be read.' });

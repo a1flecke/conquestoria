@@ -192,4 +192,31 @@ describe('closeStrategicLaunchFlow (#545 MR8 hot-seat handoff)', () => {
     expect(backBtn.getAttribute('data-modal-initial-focus')).toBe('true');
     expect(launchBtn.getAttribute('data-modal-initial-focus')).toBeNull();
   });
+
+  it('restores the map preview on Back and fires onConfirmLaunch at most once on double-click', () => {
+    const container = document.createElement('div');
+    const onSetPreview = vi.fn();
+    const onConfirmLaunch = vi.fn();
+    const onClose = vi.fn();
+    const root = createStrategicLaunchFlow(container, makeState(), 'p1', {
+      onSetPreview,
+      onConfirmLaunch,
+      onClose,
+    });
+
+    (root.querySelector('[data-target-city-id="target"]') as HTMLElement).click();
+    (root.querySelector('[data-action="advance-to-confirm"]') as HTMLButtonElement).click();
+    expect(onSetPreview).toHaveBeenLastCalledWith(null);
+
+    (root.querySelector('[data-action="back-to-select"]') as HTMLButtonElement).click();
+    expect(onSetPreview.mock.calls.at(-1)?.[0]).not.toBeNull();
+
+    (root.querySelector('[data-action="advance-to-confirm"]') as HTMLButtonElement).click();
+    const launchBtn = root.querySelector('[data-action="confirm-launch"]') as HTMLButtonElement;
+    launchBtn.click();
+    launchBtn.click();
+
+    expect(onConfirmLaunch).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
 });

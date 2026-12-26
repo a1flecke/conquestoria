@@ -185,8 +185,11 @@ export function createWonderVideoView(options: WonderVideoViewOptions): HTMLElem
         return;
       }
       const isVisible = entries.some(entry => entry.isIntersecting);
-      if (isVisible) playVideo();
-      else if (lifecycle.kind === 'playing') pauseVideo();
+      if (isVisible) {
+        if (lifecycle.kind !== 'playing') playVideo();
+      } else if (lifecycle.kind === 'playing') {
+        pauseVideo();
+      }
     });
     lifecycle.observer = observer;
     observer.observe(root);

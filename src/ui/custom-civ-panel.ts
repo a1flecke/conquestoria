@@ -266,7 +266,14 @@ export function createCustomCivPanel(
   cancelButton.style.border = '1px solid rgba(255,255,255,0.25)';
   cancelButton.style.background = 'transparent';
   cancelButton.style.color = '#f4f1e8';
-  cancelButton.addEventListener('click', () => callbacks.onCancel());
+  type SaveSubmissionState = 'idle' | 'saving' | 'closed';
+  let submissionState: SaveSubmissionState = 'idle';
+
+  cancelButton.addEventListener('click', () => {
+    if (submissionState !== 'idle') return;
+    submissionState = 'closed';
+    callbacks.onCancel();
+  });
   actionBar.appendChild(cancelButton);
 
   const saveButton = document.createElement('button');
@@ -316,6 +323,14 @@ export function createCustomCivPanel(
       button.style.borderColor = selected ? '#60a5fa' : 'rgba(255,255,255,0.25)';
     }
 
+    if (submissionState !== 'idle') {
+      saveButton.disabled = true;
+      cancelButton.disabled = true;
+      saveButton.dataset.ready = 'false';
+      return;
+    }
+
+    cancelButton.disabled = false;
     try {
       const definition = buildDefinition();
       validateCustomCivDefinition(definition);
@@ -357,13 +372,38 @@ export function createCustomCivPanel(
     state.cityNamesText = cityNamesInput.value;
     syncUi();
   });
-  saveButton.addEventListener('click', () => {
-    const definition = buildDefinition();
-    validateCustomCivDefinition(definition);
-    void Promise.resolve(callbacks.onSave(definition)).catch(() => {
+
+  const handleSave = async (): Promise<void> => {
+    if (submissionState !== 'idle') return;
+    let definition: CustomCivDefinition;
+    try {
+      definition = buildDefinition();
+      validateCustomCivDefinition(definition);
+    } catch {
+      syncUi();
+      return;
+    }
+    submissionState = 'saving';
+    saveButton.disabled = true;
+    cancelButton.disabled = true;
+    saveButton.dataset.ready = 'false';
+    saveButton.textContent = 'Saving…';
+    panel.setAttribute('aria-busy', 'true');
+    try {
+      await callbacks.onSave(definition);
+      submissionState = 'closed';
+    } catch {
+      submissionState = 'idle';
+      panel.removeAttribute('aria-busy');
+      saveButton.textContent = 'Save Civilization';
+      syncUi();
       validationMessage.style.color = '#f2c572';
       validationMessage.textContent = 'Could not save this civilization. Try again.';
-    });
+    }
+  };
+
+  saveButton.addEventListener('click', () => {
+    void handleSave();
   });
 
   syncUi();

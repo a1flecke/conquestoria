@@ -40,7 +40,6 @@ export function openSettlementOfferPanel(
   panel.setAttribute('aria-labelledby', title.id);
   const closeBtn = createGameButton('✕', 'ghost');
   closeBtn.setAttribute('aria-label', 'Close settlement offer');
-  closeBtn.addEventListener('click', () => panel.remove());
   header.appendChild(title);
   header.appendChild(closeBtn);
   panel.appendChild(header);
@@ -162,15 +161,28 @@ export function openSettlementOfferPanel(
 
   panel.appendChild(summaryLine);
 
+  type PanelDecisionState = 'active' | 'resolved';
+  let decisionState: PanelDecisionState = 'active';
+  const dismiss = (): boolean => {
+    if (decisionState !== 'active') return false;
+    decisionState = 'resolved';
+    panel.remove();
+    return true;
+  };
+  closeBtn.addEventListener('click', () => {
+    dismiss();
+  });
   const btnRow = document.createElement('div');
   btnRow.style.cssText = 'display:flex;gap:8px;margin-top:12px;';
   const sendBtn = createGameButton('Send Offer', 'primary');
   sendBtn.addEventListener('click', () => {
+    if (!dismiss()) return;
     onPropose([...pendingTerms]);
-    panel.remove();
   });
   const cancelBtn = createGameButton('Cancel', 'secondary');
-  cancelBtn.addEventListener('click', () => panel.remove());
+  cancelBtn.addEventListener('click', () => {
+    dismiss();
+  });
   btnRow.appendChild(sendBtn);
   btnRow.appendChild(cancelBtn);
   panel.appendChild(btnRow);

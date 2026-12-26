@@ -138,6 +138,47 @@ describe('PirateAudioDirector', () => {
     await expect(pending).resolves.toBe(false);
     expect(mixer.setAmbienceLoop).not.toHaveBeenCalled();
   });
+
+  it('resets loading state and stops stale mixer ambience if presentation becomes suppressed mid-load', async () => {
+    let suppressed = false;
+    let resolveSecond!: (buffer: AudioBuffer) => void;
+    loader.get = vi.fn()
+      .mockResolvedValueOnce({} as AudioBuffer)
+      .mockImplementationOnce(() => new Promise<AudioBuffer>(resolve => {
+        resolveSecond = resolve;
+      }));
+    const director = new PirateAudioDirector(mixer, loader, playStinger, () => state, () => suppressed);
+
+    await expect(director.startHeadquartersAmbience('pirate-1')).resolves.toBe(true);
+    vi.mocked(mixer.stopAmbience).mockClear();
+
+    // Start a second load while pirate-1 ambience is active, then suppress presentation before it resolves.
+    const basePirates = state.pirates!;
+    state = {
+      ...state,
+      pirates: {
+        ...basePirates,
+        factions: {
+          ...basePirates.factions,
+          'pirate-2': structuredClone(basePirates.factions['pirate-1']!),
+        },
+        intelByCiv: {
+          ...basePirates.intelByCiv,
+          player: {
+            ...basePirates.intelByCiv.player!,
+            'pirate-2': structuredClone(basePirates.intelByCiv.player!['pirate-1']!),
+          },
+        },
+      },
+    };
+
+    const pending = director.startHeadquartersAmbience('pirate-2');
+    suppressed = true;
+    resolveSecond({} as AudioBuffer);
+    await expect(pending).resolves.toBe(false);
+    expect(mixer.stopAmbience).toHaveBeenCalledTimes(1);
+    expect(mixer.setAmbienceLoop).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('pirate audio source manifest', () => {

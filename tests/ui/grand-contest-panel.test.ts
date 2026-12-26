@@ -112,6 +112,21 @@ describe('Grand Contest panel (#1693)', () => {
     expect(button(panel, 'contest-quick-donate', 1).textContent).toBe('Reach Gold: 380 gold');
   });
 
+  it('editing the custom gold amount resets a pending custom confirmation label', () => {
+    const { panel, onDonate } = mount(view(), () => okCheck(['economic-victory-threshold']));
+    const input = panel.querySelector<HTMLInputElement>('[data-role="contest-custom-amount"]')!;
+    const give = button(panel, 'contest-custom-donate');
+
+    input.value = '500';
+    give.click();
+    expect(give.textContent).toBe('Confirm: give 500 gold');
+
+    input.value = '200';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(give.textContent).toBe('Give');
+    expect(onDonate).not.toHaveBeenCalled();
+  });
+
   it('locked viewer sees the unlock text and no donate controls', () => {
     const { panel } = mount(view({ viewerStatus: { kind: 'locked', reasonText: 'Unlocks with Aviation' } }));
     expect(panel.textContent).toContain('Unlocks with Aviation');

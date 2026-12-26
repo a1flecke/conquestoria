@@ -75,13 +75,11 @@ export class PirateAudioDirector {
       return false;
     }
     const current = this.currentAmbience();
-    if (
-      current.kind !== 'loading'
-      || current.requestId !== requestId
-      || this.isPresentationSuppressed()
-      || !this.isEnabled()
-    ) {
+    if (current.kind !== 'loading' || current.requestId !== requestId) {
       return false;
+    }
+    if (this.isPresentationSuppressed() || !this.isEnabled()) {
+      return this.rejectAmbience();
     }
     this.mixer.setAmbienceLoop(buffer, PIRATE_HEADQUARTERS_SFX.ambience.loop, 350, 0.28);
     this.ambience = { kind: 'playing', factionId };

@@ -242,6 +242,40 @@ describe('diagnostics-journal (#1997)', () => {
     }
   });
 
+  it('does not resurrect cleared entries when clear() runs during an in-flight hydrate() and coalesces concurrent hydrations', async () => {
+    let resolveRead!: (items: readonly DiagnosticsJournalEntry[]) => void;
+    const storedEntry: DiagnosticsJournalEntry = {
+      seq: 1,
+      recordedAt: 1_000,
+      kind: 'handled-failure',
+      context: 'old',
+      errorName: 'Error',
+      message: 'stale stored error',
+      buildId: 'test',
+    };
+    const read = vi.fn(() => new Promise<readonly DiagnosticsJournalEntry[]>(resolve => {
+      resolveRead = resolve;
+    }));
+    const journal = createDiagnosticsJournal({
+      buildId: 'test',
+      storage: {
+        read,
+        write: vi.fn(async () => {}),
+        clear: vi.fn(async () => {}),
+      },
+    });
+
+    const firstHydrate = journal.hydrate();
+    const secondHydrate = journal.hydrate();
+    expect(read).toHaveBeenCalledTimes(1);
+
+    await journal.clear();
+    resolveRead([storedEntry]);
+    await Promise.all([firstHydrate, secondHydrate]);
+
+    expect(journal.getEntries()).toEqual([]);
+  });
+
   it('forces a save failure and a throwing listener and exports both in the diagnostics bundle', async () => {
     document.body.innerHTML = '<canvas id="game-canvas"></canvas><div id="ui-layer"></div>';
     const canvas = document.getElementById('game-canvas') as HTMLCanvasElement;

@@ -66,4 +66,19 @@ describe('MouseHandler (#1830)', () => {
     expect(callbacks.onHexTap).not.toHaveBeenCalled();
     mh.destroy();
   });
+
+  it('ignores non-primary mouseup so releasing right-click does not cancel an active left press', () => {
+    const canvas = document.createElement('canvas');
+    const camera = makeSpyCamera();
+    const callbacks: InputCallbacks = { onHexTap: vi.fn(), onHexLongPress: vi.fn() };
+    const mh = new MouseHandler(canvas, camera, callbacks);
+
+    canvas.dispatchEvent(new MouseEvent('mousedown', { button: 0, buttons: 1, clientX: 80, clientY: 90 }));
+    canvas.dispatchEvent(new MouseEvent('mouseup', { button: 2, buttons: 1, clientX: 80, clientY: 90 }));
+    canvas.dispatchEvent(new MouseEvent('mouseup', { button: 0, buttons: 0, clientX: 80, clientY: 90 }));
+
+    expect(callbacks.onHexTap).toHaveBeenCalledTimes(1);
+    expect(callbacks.onHexTap).toHaveBeenCalledWith({ q: 80, r: 90 });
+    mh.destroy();
+  });
 });
