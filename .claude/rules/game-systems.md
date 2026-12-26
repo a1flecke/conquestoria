@@ -14,7 +14,7 @@ Game System Rules apply in full (events vs state, the AI `isAtWar` check, every 
 split out of this file load for the files they govern; they are listed under this file in the `CLAUDE.md` Rules Index.
 
 ## Deterministic Simulation RNG (#1021)
-- Never `Math.random()` in simulation code; only `src/audio/sfx.ts` (UI/audio) is exempt.
+- Never `Math.random()` in simulation code; only `src/adapters/audio/sfx.ts` (UI/audio) is exempt.
 - New deterministic draws use **`createSimulationRng(state, key)`** (`src/kernel/simulation-rng.ts`). It reads
   `state.gameId` and `state.turn` itself. The key is `{ domain, actorId?, targetId?, eventId?, ordinal? }` with at least
   one optional field (a bare `{ domain }` does not compile). Use full entity ids (`unit.id`, `civId`, `mc.id`), never a

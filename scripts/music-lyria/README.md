@@ -21,7 +21,7 @@ Conquestoria checkout is refused.
 3. `approve` writes `approved/<cue>.ogg` and `approved/provenance.json`, cut exactly where the reviewed take was.
 
 `approve` does **not** put music in the game. That is a separate change: copy the OGG to `public/audio/`, add the
-`src/audio/audio-catalog.ts` entry (`loop_end` in the output is its `loopEnd`), and record the AI-generated track in
+`src/adapters/audio/audio-catalog.ts` entry (`loop_end` in the output is its `loopEnd`), and record the AI-generated track in
 `AUDIO-CREDITS.md` and `docs/asset-rights-ledger.md`. Eras above 5 also need `EraId` extended (#428).
 
 ## Cues

@@ -35,7 +35,7 @@ import { createUserSettingsStore } from '@/app/user-settings-store';
 import { RoundPresentationGate } from '@/presentation/round-presentation-gate';
 import { createAppComposition } from '@/app/bootstrap';
 import type { RenderLoop } from '@/renderer/render-loop';
-import type { AudioSystem } from '@/audio/audio-system';
+import type { AudioSystem } from '@/adapters/audio/audio-system';
 import type { Notifier } from '@/app/ports';
 import { mapInputDevices } from '@/adapters/input/map-input-devices';
 import { panelViews } from '@/ui/panel-views';

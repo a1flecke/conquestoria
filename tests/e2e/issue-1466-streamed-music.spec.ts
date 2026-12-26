@@ -18,7 +18,7 @@ test('windows cut from the middle of a file decode to the same samples as the wh
   await openPage(page);
   const results = await page.evaluate(async () => {
     const base = '/conquestoria/';
-    const { StreamedLoopTrack, DEFAULT_STREAM_OPTIONS } = await import(/* @vite-ignore */ `${base}src/audio/streamed-loop.ts`);
+    const { StreamedLoopTrack, DEFAULT_STREAM_OPTIONS } = await import(/* @vite-ignore */ `${base}src/adapters/audio/streamed-loop.ts`);
     const ctx = new AudioContext({ sampleRate: 48000 });
     const out: Array<{ file: string; nativeRate: number; windows: number; maxAbs: number; worstLenDelta: number; decodeMs: number[] }> = [];
     for (const [file, loopEnd] of [
@@ -76,7 +76,7 @@ test('scheduled windows render identically to the whole-buffer loop across every
   await openPage(page);
   const result = await page.evaluate(async () => {
     const base = '/conquestoria/';
-    const { StreamedLoopTrack, DEFAULT_STREAM_OPTIONS } = await import(/* @vite-ignore */ `${base}src/audio/streamed-loop.ts`);
+    const { StreamedLoopTrack, DEFAULT_STREAM_OPTIONS } = await import(/* @vite-ignore */ `${base}src/adapters/audio/streamed-loop.ts`);
     const rate = 48000;
     const seconds = 46;
     const loopEnd = 20; // five 4 s cores: nine joins and two wraps inside the render
@@ -132,7 +132,7 @@ test('the real player keeps sounding across window joins on the live audio clock
   await openPage(page);
   const result = await page.evaluate(async () => {
     const base = '/conquestoria/';
-    const { StreamedLoopTrack, DEFAULT_STREAM_OPTIONS } = await import(/* @vite-ignore */ `${base}src/audio/streamed-loop.ts`);
+    const { StreamedLoopTrack, DEFAULT_STREAM_OPTIONS } = await import(/* @vite-ignore */ `${base}src/adapters/audio/streamed-loop.ts`);
     const ctx = new AudioContext({ sampleRate: 48000 });
     await ctx.resume();
     const analyser = ctx.createAnalyser();

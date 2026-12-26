@@ -80,7 +80,7 @@ it('controllers depend on ports, not on RenderLoop/AudioSystem/document', () => 
   for (const file of readdirSync(dir).filter(f => f.endsWith('.ts'))) {
     const source = readFileSync(resolve(dir, file), 'utf8');
     for (const line of source.split('\n')) {
-      if (line.includes("from '@/renderer/render-loop'") || line.includes("from '@/audio/audio-system'")) {
+      if (line.includes("from '@/renderer/render-loop'") || line.includes("from '@/adapters/audio/audio-system'")) {
         expect(line, `${file}: ${line}`).toMatch(/^import type /);
       }
     }

@@ -310,7 +310,7 @@ describe('#2253 simulation-only corpus fingerprint', () => {
     expect(files.some(file => file.startsWith('src/engine/ai/'))).toBe(true);
     expect(files).toContain('yarn.lock');
 
-    for (const nonSimPrefix of ['src/ui/', 'src/renderer/', 'src/audio/', 'src/adapters/input/', 'src/adapters/platform/', 'src/app/']) {
+    for (const nonSimPrefix of ['src/ui/', 'src/renderer/', 'src/adapters/audio/', 'src/adapters/input/', 'src/adapters/platform/', 'src/app/']) {
       expect(files.some(file => file.startsWith(nonSimPrefix)), `${nonSimPrefix} must not invalidate corpus cache`).toBe(false);
     }
 

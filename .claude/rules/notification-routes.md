@@ -15,7 +15,7 @@ Split out of `ui-panels.md` (#2005), whose Notifications section holds the deliv
 
 | Module | Owns |
 |---|---|
-| `notification-sink` | The `NotificationSink` type every router writes through. It also names the toast stingers (`CrisisToastCue`, `WonderLossToastCue`) that `src/audio/sfx-catalog.ts` must define. |
+| `notification-sink` | The `NotificationSink` type every router writes through. It also names the toast stingers (`CrisisToastCue`, `WonderLossToastCue`) that `src/adapters/audio/sfx-catalog.ts` must define. |
 | `notification-audience` | `getNotificationTargetsForEvent` — **the audience authority** for events whose recipients are derived from state. One asker today (`map-routes`); adding another is a reviewed edit to the `notification-audience-has-one-asker` rule. |
 | `espionage-notification-audience` | The recipients and roles of each espionage event (#1201); read by `espionage-routes`. |
 | `legendary-wonder-notifications` · `strategic-warning-presentation` | Copy that `world-routes` delivers. |

@@ -10,7 +10,7 @@
 # Same provenance path as scripts/generate-combat-outcome-sfx.sh and scripts/generate-pirate-sfx.sh: each cue is a
 # deterministic derivative of an existing Kenney CC0 recording already carried in public/audio/sfx/, layered with
 # in-project ffmpeg lavfi sine tones, then filtered and re-encoded to OGG Vorbis. The sources and licence are recorded in
-# src/audio/general-command-audio-sources.ts and AUDIO-CREDITS.md. No downloads, no third-party audio added.
+# src/adapters/audio/general-command-audio-sources.ts and AUDIO-CREDITS.md. No downloads, no third-party audio added.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"

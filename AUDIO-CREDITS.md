@@ -189,7 +189,7 @@ All Stage 2H natural wonder audio is by Eric Matyas / Soundimage.org and convert
 ## Pirate Audio
 
 All 33 pirate movement, fire, impact, death, headquarters, and strategic cue files are deterministic derivatives of existing Kenney CC0 source SFX already carried in `public/audio/sfx/`.
-`scripts/generate-pirate-sfx.sh` layers those source files with in-project ffmpeg `lavfi` tone and seeded noise, then filters and re-encodes the results to OGG Vorbis. Exact output coverage, source file paths, license, and derivative notes are recorded in `src/audio/pirate-audio-sources.ts`.
+`scripts/generate-pirate-sfx.sh` layers those source files with in-project ffmpeg `lavfi` tone and seeded noise, then filters and re-encodes the results to OGG Vorbis. Exact output coverage, source file paths, license, and derivative notes are recorded in `src/adapters/audio/pirate-audio-sources.ts`.
 
 Source (Impact Sounds): https://kenney.nl/assets/impact-sounds
 Source (RPG Audio):     https://kenney.nl/assets/rpg-audio
@@ -199,7 +199,7 @@ Author: Kenney (kenney.nl)
 ## Great General Command Audio (#889)
 
 The 4 command cues in `public/audio/stinger/general/` (Rally, Seize the Moment, Last Stand, and one shared by Final Command and a General's retirement) are deterministic derivatives of existing Kenney CC0 source SFX already carried in `public/audio/sfx/` (`transport-unload`, `swordsman-attack-swing`, `hull-iron`, `catapult-siege-impact`).
-`scripts/generate-general-command-sfx.sh` layers those source recordings with in-project ffmpeg `lavfi` sine tones, then filters, limits and re-encodes the results to OGG Vorbis. Exact output coverage, source file paths, license, and derivative notes are recorded in `src/audio/general-command-audio-sources.ts`. No downloads and no third-party audio were added.
+`scripts/generate-general-command-sfx.sh` layers those source recordings with in-project ffmpeg `lavfi` sine tones, then filters, limits and re-encodes the results to OGG Vorbis. Exact output coverage, source file paths, license, and derivative notes are recorded in `src/adapters/audio/general-command-audio-sources.ts`. No downloads and no third-party audio were added.
 
 Source (Impact Sounds): https://kenney.nl/assets/impact-sounds
 Source (RPG Audio):     https://kenney.nl/assets/rpg-audio
@@ -209,7 +209,7 @@ Author: Kenney (kenney.nl)
 ## Combat Outcome Audio (#657)
 
 The 5 pillage and unit-capture cue files in `public/audio/stinger/combat/` are deterministic derivatives of existing Kenney CC0 source SFX already carried in `public/audio/sfx/`.
-`scripts/generate-combat-outcome-sfx.sh` layers those source recordings with in-project ffmpeg `lavfi` tone and seeded noise, then filters and re-encodes the results to OGG Vorbis. Exact output coverage, source file paths, license, and derivative notes are recorded in `src/audio/combat-outcome-audio-sources.ts`.
+`scripts/generate-combat-outcome-sfx.sh` layers those source recordings with in-project ffmpeg `lavfi` tone and seeded noise, then filters and re-encodes the results to OGG Vorbis. Exact output coverage, source file paths, license, and derivative notes are recorded in `src/adapters/audio/combat-outcome-audio-sources.ts`.
 
 Source (Impact Sounds): https://kenney.nl/assets/impact-sounds
 Source (RPG Audio):     https://kenney.nl/assets/rpg-audio
@@ -447,7 +447,7 @@ No external sources used.
 
 `public/audio/stinger/religion/*.ogg` and `public/audio/stinger/famine/*.ogg` were
 synthesized in-project with ffmpeg 8.0.1 (lavfi sine + anoisesrc layering over
-existing Kenney CC0 source clips — see `src/audio/religion-audio-sources.ts` for the
+existing Kenney CC0 source clips — see `src/adapters/audio/religion-audio-sources.ts` for the
 exact source-to-output mapping). No new external sources were introduced; reuses the
 same Kenney Impact Sounds / RPG Audio CC0 pack already credited above.
 
@@ -502,4 +502,4 @@ CC0 and CC-BY recordings on OpenGameArt, fetched and hash-verified by `scripts/f
 The three first sets are CC0 and need no attribution; they are credited as courtesy. No voice, music or watermark material is used. `air-move-step.ogg`
 previously was a byte-identical copy of the humanoid footstep placeholder. The manifest records per-file source,
 size, duration, loudness, true peak and SHA-256. Many units deliberately share cues as named families
-(`INTENTIONAL_SFX_FAMILIES` in `tests/audio/helpers/sfx-coverage-policy.ts`).
+(`INTENTIONAL_SFX_FAMILIES` in `tests/adapters/audio/helpers/sfx-coverage-policy.ts`).

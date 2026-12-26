@@ -33,7 +33,7 @@ changes.
 | Nano Banana (unit strips) | 88 | `design/png-sprites/previews/<unit>/provenance.json` of each Nano Banana strip unit in the catalog | Sufficient evidence recorded (owner's Gemini API account; non-commercial posture) |
 | Nano Banana (terrain atlases) | 13 | `design/terrain-atlas/*.json` records one source sheet per biome, with the Gemini backend, model, prompt, reference hash, and atlas hashes | Sufficient evidence recorded (owner's Gemini API account and existing non-commercial posture) |
 | Public-domain artwork (General portraits) | 8 | `design/general-portraits/*.provenance.json` | Sufficient evidence recorded |
-| Kenney CC0 and credited audio | not counted here | `AUDIO-CREDITS.md`, `src/audio/*-audio-sources.ts` | Sufficient where reviewed; not re-audited here |
+| Kenney CC0 and credited audio | not counted here | `AUDIO-CREDITS.md`, `src/adapters/audio/*-audio-sources.ts` | Sufficient where reviewed; not re-audited here |
 | Original crisis and loss stingers (#616) | 9 | [Synthesis and shipped hashes](audio/crisis-stingers.md) | Sufficient evidence recorded (project-authored synthesis with no external source material) |
 | Wonder codex photographs and video | not counted here | `docs/wonder-codex-source-ledger.md` (test-enforced) | Sufficient where reviewed; not re-audited here |
 | Roster character names from copyrighted works | n/a | `src/systems/great-general-definitions.ts`, `great-general-profiles.ts` | Permission unresolved |

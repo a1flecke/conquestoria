@@ -67,7 +67,7 @@ check_file() {
   max_loop_end=$(python3 -c "print('%.3f' % (float('$dur') - 10))")
   # Extract loopEnd from audio-catalog.ts for this family
   local loop_end
-  loop_end=$(grep -E "'accent-${name}'" src/audio/audio-catalog.ts \
+  loop_end=$(grep -E "'accent-${name}'" src/adapters/audio/audio-catalog.ts \
              | grep -oE 'loopEnd:\s*[0-9]+\.[0-9]+' \
              | grep -oE '[0-9]+\.[0-9]+' \
              | head -1)

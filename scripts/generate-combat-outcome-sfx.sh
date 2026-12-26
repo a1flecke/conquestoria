@@ -10,7 +10,7 @@
 # existing Kenney CC0 source recording already carried in public/audio/sfx/,
 # layered with in-project ffmpeg lavfi tone + seeded noise, then filtered and
 # re-encoded to OGG Vorbis. The source files and licence are recorded in
-# src/audio/combat-outcome-audio-sources.ts and AUDIO-CREDITS.md. No downloads.
+# src/adapters/audio/combat-outcome-audio-sources.ts and AUDIO-CREDITS.md. No downloads.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
