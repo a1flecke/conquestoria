@@ -548,9 +548,9 @@ export class RenderLoop implements MapRenderer {
     const nextKey = state.playthroughId ?? state.gameId ?? null;
     let retiredCallbacks: Array<() => void> = [];
     if (prevKey !== null && nextKey !== null && prevKey !== nextKey) {
-      this.unitDeathSnapshots.clear(); this.pirateLandmarkDeathSnapshots.clear(); this.pirateSpriteState.clear();
-      this.airDefenseOverlayEnabledByViewer.clear(); this.supplyOverlayEnabledByViewer.clear();
-      this.supplyOverlayPresentation = { tiles: [], sources: [] }; this.overlayStale = true;
+      this.unitDeathSnapshots.clear(); this.pirateLandmarkDeathSnapshots.clear(); this.pirateSpriteState.clear(); this.timeline.clear();
+      this.airDefenseOverlayEnabledByViewer.clear(); this.supplyOverlayEnabledByViewer.clear(); this.highlights = []; this.journeyPath = null;
+      this.supplyOverlayPresentation = { tiles: [], sources: [] }; this.strategicLaunchPreview = null; this.selectedPirateFactionId = null; this.overlayStale = true;
       retiredCallbacks = this.unitMovementAnimations.flatMap(a => (a.onComplete ? [a.onComplete] : []));
       this.unitMovementAnimations = [];
     }

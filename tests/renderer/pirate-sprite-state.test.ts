@@ -154,4 +154,15 @@ describe('resolveTransientState', () => {
     controller.clear();
     expect(controller.resolveTransientState('relocating-hq', 5_000)).toBe('idle');
   });
+
+  it('does not let relocation-finished erase a newer combat/death transient and prunes expired entries on epoch lookup', () => {
+    const controller = new PirateSpriteStateController();
+    controller.apply({ type: 'destroyed', entityId: 'pirate-hq' }, 1_000);
+    controller.apply({ type: 'relocation-finished', entityId: 'pirate-hq' }, 1_100);
+    expect(controller.resolveTransientState('pirate-hq', 1_200)).toBe('death');
+
+    controller.apply({ type: 'hurt', entityId: 'expired-unit' }, 1_000);
+    expect(controller.resolveTransientEpoch('expired-unit', 1_000 + HURT_STATE_MS)).toBe(0);
+    expect(controller.nextExpiryMs()).toBe(2_200);
+  });
 });

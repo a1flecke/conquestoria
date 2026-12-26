@@ -91,4 +91,21 @@ describe('RenderLoop observes its own inputs (#1439)', () => {
     const { loop } = setup();
     expect((loop as unknown as { animations?: unknown }).animations).toBeUndefined();
   });
+
+  it('clears active timed effects and transient highlights when setGameState switches campaigns', () => {
+    const loop = new RenderLoop(createCanvas());
+    loop.setGameState({ ...minimalState(), playthroughId: 'camp-1' });
+    const staleComplete = vi.fn();
+    loop.playEffect('combat-flash', 200, { coord: { q: 1, r: 0 } }, staleComplete);
+    loop.setHighlights([{ coord: { q: 1, r: 0 }, type: 'move' }]);
+    loop.setJourneyPath([{ q: 0, r: 0 }, { q: 1, r: 0 }]);
+
+    loop.setGameState({ ...minimalState(), playthroughId: 'camp-2' });
+    (loop as unknown as { advance: (nowMs: number) => void }).advance(performance.now() + 1_000);
+
+    expect(staleComplete).not.toHaveBeenCalled();
+    expect((loop as unknown as { highlights: unknown[] }).highlights).toEqual([]);
+    expect((loop as unknown as { journeyPath: unknown }).journeyPath).toBeNull();
+    loop.dispose();
+  });
 });

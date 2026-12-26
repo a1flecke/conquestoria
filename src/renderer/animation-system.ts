@@ -94,6 +94,11 @@ export class AnimationSystem {
     return this.animations.length > 0;
   }
 
+  /** Drop all live effects and their pending callbacks (e.g. when switching campaigns). */
+  clear(): void {
+    this.animations = [];
+  }
+
   /** Earliest completion time among live effects, or null when none are live. */
   nextDeadline(): number | null {
     let earliest: number | null = null;

@@ -122,7 +122,9 @@ export class PirateSpriteStateController {
         this.transients.set(event.entityId, { state: 'walk', startedAtMs: nowMs, mode: 'relocating' });
         return;
       case 'relocation-finished':
-        this.transients.delete(event.entityId);
+        if (this.transients.get(event.entityId)?.mode === 'relocating') {
+          this.transients.delete(event.entityId);
+        }
     }
   }
 
@@ -196,7 +198,10 @@ export class PirateSpriteStateController {
   resolveTransientEpoch(entityId: string, nowMs: number): number {
     const transient = this.transients.get(entityId);
     if (!transient) return 0;
-    if (transient.expiresAtMs !== undefined && transient.expiresAtMs <= nowMs) return 0;
+    if (transient.expiresAtMs !== undefined && transient.expiresAtMs <= nowMs) {
+      this.transients.delete(entityId);
+      return 0;
+    }
     return transient.startedAtMs;
   }
 }

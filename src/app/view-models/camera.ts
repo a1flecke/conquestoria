@@ -66,7 +66,10 @@ export class Camera {
     const after = [this._x, this._y, this._zoom, this._targetZoom, this._minZoom, this._maxZoom,
       this._width, this._height, this._vx, this._vy];
     if (before.some((value, i) => !Object.is(value, after[i]))) {
-      for (const listener of [...this.listeners]) listener();
+      for (const listener of [...this.listeners]) {
+        if (!this.listeners.has(listener)) continue;
+        listener();
+      }
     }
   }
 
@@ -91,6 +94,8 @@ export class Camera {
     this.commit(() => {
       this._x = pixel.x - this._width / (2 * this._zoom);
       this._y = pixel.y - this._height / (2 * this._zoom);
+      this._vx = 0;
+      this._vy = 0;
     });
   }
 
@@ -123,6 +128,9 @@ export class Camera {
   }
 
   setZoom(zoom: number, centerX: number, centerY: number): void {
+    if (!Number.isFinite(zoom) || !Number.isFinite(centerX) || !Number.isFinite(centerY) || this._zoom <= 0) {
+      return;
+    }
     this.commit(() => {
       const oldZoom = this._zoom;
       this._zoom = clamp(zoom, this._minZoom, this._maxZoom);
