@@ -200,12 +200,14 @@ interface CivSprites {
   readonly buildings: Map<string, HTMLImageElement>;
   /** Every id requested in this palette, including ones with no art or a failed load: never retried per frame. */
   readonly requested: Set<string>;
+  /** Loads currently in flight for this palette so overlapping request() callers share and await the same promise. */
+  readonly inFlight: Map<string, Promise<void>>;
   /** Requested ids whose load rejected; the next campaign start (an explicit boundary) lets them retry once. */
   readonly failed: Set<string>;
 }
 
 function createCivSprites(color: string): CivSprites {
-  return { color, units: new Map(), buildings: new Map(), requested: new Set(), failed: new Set() };
+  return { color, units: new Map(), buildings: new Map(), requested: new Set(), inFlight: new Map(), failed: new Set() };
 }
 
 export interface SpriteCacheStats {
@@ -288,7 +290,10 @@ class SpriteCache {
    */
   request(id: string, civId: string): Promise<void> {
     const bucket = this.civs.get(civId);
-    if (bucket === undefined || bucket.requested.has(id)) return Promise.resolve();
+    if (bucket === undefined) return Promise.resolve();
+    const pending = bucket.inFlight.get(id);
+    if (pending) return pending;
+    if (bucket.requested.has(id)) return Promise.resolve();
     bucket.requested.add(id);
 
     const civColor = bucket.color;
@@ -372,15 +377,18 @@ class SpriteCache {
     // What is drawn at rest is announced as soon as it is ready, without waiting for walk frames.
     // A superseded request announces nothing: the canvas has nothing new to pick up from it.
     Promise.all(visibleWork).then(() => { if (isCurrent()) notifyCanvasAssetReady(); }, () => undefined);
-    return Promise.all([...visibleWork, ...motionWork])
+    const load: Promise<void> = Promise.all([...visibleWork, ...motionWork])
       .then(() => undefined, (error: unknown) => {
         bucket.failed.add(id);
         throw error;
       })
       .finally(() => {
+        if (bucket.inFlight.get(id) === load) bucket.inFlight.delete(id);
         // Partial sets are visible to the cache even when one image rejects, so announce on failure too.
         if (isCurrent()) notifyCanvasAssetReady();
       });
+    bucket.inFlight.set(id, load);
+    return load;
   }
 
   /** Fire-and-forget request from a cache miss: the renderer falls back until the canvas is notified. */

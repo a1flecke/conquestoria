@@ -224,4 +224,42 @@ describe('Camera inertia (#1439 characterization)', () => {
     expect(cam.x).toBe(-100);
     expect(cam.vx).toBe(180);
   });
+
+  it('centerOn cancels active fling inertia so the camera does not drift off target', () => {
+    const cam = new Camera();
+    cam.setViewport(800, 600);
+    cam.vx = 60;
+    cam.vy = -40;
+
+    cam.centerOn({ q: 2, r: 3 });
+
+    expect(cam.isMoving()).toBe(false);
+    expect(cam.vx).toBe(0);
+    expect(cam.vy).toBe(0);
+  });
+
+  it('setZoom ignores non-finite inputs instead of poisoning camera coordinates with NaN', () => {
+    const cam = new Camera();
+    cam.setViewport(800, 600);
+    cam.centerOn({ q: 1, r: 1 });
+    const before = { x: cam.x, y: cam.y, zoom: cam.zoom };
+
+    cam.setZoom(Number.NaN, 400, 300);
+    cam.setZoom(Number.POSITIVE_INFINITY, 400, 300);
+    cam.setZoom(2, Number.NaN, 300);
+
+    expect({ x: cam.x, y: cam.y, zoom: cam.zoom }).toEqual(before);
+  });
+
+  it('skips a listener unsubscribed by an earlier listener during the same change batch', () => {
+    const cam = new Camera();
+    let secondCalls = 0;
+    let offSecond = (): void => {};
+    cam.onChange(() => { offSecond(); });
+    offSecond = cam.onChange(() => { secondCalls += 1; });
+
+    cam.pan(10, 0);
+
+    expect(secondCalls).toBe(0);
+  });
 });

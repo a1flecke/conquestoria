@@ -50,6 +50,8 @@ export class TouchHandler {
   private callbacks: InputCallbacks;
   private canvas: HTMLCanvasElement;
   private canInteract: () => boolean;
+  private windowTarget: Window | null;
+  private documentTarget: Document;
 
   private gesture: TouchGestureState = IDLE_TOUCH_GESTURE;
   private pinchListeners = new Set<() => void>();
@@ -85,11 +87,15 @@ export class TouchHandler {
     this.camera = camera;
     this.callbacks = callbacks;
     this.canInteract = options.canInteract ?? (() => true);
+    this.documentTarget = canvas.ownerDocument;
+    this.windowTarget = this.documentTarget.defaultView ?? (typeof window !== 'undefined' ? window : null);
 
     canvas.addEventListener('touchstart', this.onTouchStart, { passive: false });
     canvas.addEventListener('touchmove', this.onTouchMove, { passive: false });
     canvas.addEventListener('touchend', this.onTouchEnd, { passive: false });
     canvas.addEventListener('touchcancel', this.onTouchCancel, { passive: false });
+    this.windowTarget?.addEventListener('blur', this.onWindowBlur);
+    this.documentTarget.addEventListener('visibilitychange', this.onVisibilityChange);
   }
 
   destroy(): void {
@@ -97,8 +103,20 @@ export class TouchHandler {
     this.canvas.removeEventListener('touchmove', this.onTouchMove);
     this.canvas.removeEventListener('touchend', this.onTouchEnd);
     this.canvas.removeEventListener('touchcancel', this.onTouchCancel);
+    this.windowTarget?.removeEventListener('blur', this.onWindowBlur);
+    this.documentTarget.removeEventListener('visibilitychange', this.onVisibilityChange);
     this.transition(IDLE_TOUCH_GESTURE);
   }
+
+  private onWindowBlur = (): void => {
+    this.transition(IDLE_TOUCH_GESTURE);
+  };
+
+  private onVisibilityChange = (): void => {
+    if (this.documentTarget.visibilityState === 'hidden') {
+      this.transition(IDLE_TOUCH_GESTURE);
+    }
+  };
 
   private onTouchStart = (e: TouchEvent): void => {
     e.preventDefault();
@@ -162,7 +180,7 @@ export class TouchHandler {
     if (e.touches.length >= 2 && this.gesture.kind === 'pinching') {
       const { distance, center } = pinchMetrics(e.touches);
 
-      if (this.gesture.lastDistance > 0) {
+      if (this.gesture.lastDistance > 0 && distance > 0) {
         const scale = distance / this.gesture.lastDistance;
         this.camera.setZoom(this.camera.zoom * scale, center.x, center.y);
       }

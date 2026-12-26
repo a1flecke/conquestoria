@@ -124,4 +124,35 @@ describe('SpriteCache after initSprites', () => {
       Object.defineProperty(HTMLImageElement.prototype, 'src', originalDescriptor);
     }
   });
+
+  it('shares the in-flight promise across overlapping request() calls instead of resolving early', async () => {
+    const originalDescriptor = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src')!;
+    const pendingImages: HTMLImageElement[] = [];
+    Object.defineProperty(HTMLImageElement.prototype, 'src', {
+      set(_val: string) { pendingImages.push(this); },
+      get() { return ''; },
+      configurable: true,
+    });
+    try {
+      spriteCache.registerCiv('overlap-civ', '#654321');
+      const first = spriteCache.request('granary', 'overlap-civ');
+      const second = spriteCache.request('granary', 'overlap-civ');
+      expect(second).toBe(first);
+
+      let secondResolved = false;
+      void second.then(() => { secondResolved = true; });
+      await vi.waitFor(() => expect(pendingImages.length).toBeGreaterThan(0));
+      expect(secondResolved).toBe(false);
+
+      while (pendingImages.length > 0) {
+        pendingImages.shift()!.onload?.(new Event('load'));
+        await Promise.resolve();
+      }
+      await second;
+      expect(secondResolved).toBe(true);
+      expect(spriteCache.getBuilding('granary', 'overlap-civ')).toBeInstanceOf(HTMLImageElement);
+    } finally {
+      Object.defineProperty(HTMLImageElement.prototype, 'src', originalDescriptor);
+    }
+  });
 });

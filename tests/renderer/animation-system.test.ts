@@ -178,4 +178,19 @@ describe('AnimationSystem camera tracking', () => {
       errorSpy.mockRestore();
     }
   });
+
+  it('clear drops all live effects without firing their completion callbacks later', () => {
+    const animations = new AnimationSystem();
+    const onComplete = vi.fn();
+    const start = performance.now();
+    animations.add('combat-flash', 200, { coord: { q: 1, r: 1 } }, onComplete);
+    expect(animations.hasActive()).toBe(true);
+
+    animations.clear();
+
+    expect(animations.hasActive()).toBe(false);
+    expect(animations.nextDeadline()).toBeNull();
+    animations.advance(start + 500);
+    expect(onComplete).not.toHaveBeenCalled();
+  });
 });

@@ -337,4 +337,46 @@ describe('TouchHandler pinch transitions', () => {
     expect(second).not.toHaveBeenCalled();
     th.destroy();
   });
+
+  it('resets active pinch and cancels pending long-press on window blur or document hide', () => {
+    vi.useFakeTimers();
+    const canvas = document.createElement('canvas');
+    const onHexLongPress = vi.fn();
+    const th = new TouchHandler(canvas, makeSpyCamera(), { onHexTap: vi.fn(), onHexLongPress });
+    const a = touchAt(100, 100);
+    const b = touchAt(200, 100);
+
+    dispatchTouch(canvas, 'touchstart', { touches: [a], changedTouches: [a], timeStamp: 100 });
+    dispatchTouch(canvas, 'touchstart', { touches: [a, b], changedTouches: [b], timeStamp: 120 });
+    expect(th.isPinching).toBe(true);
+
+    window.dispatchEvent(new Event('blur'));
+    expect(th.isPinching).toBe(false);
+
+    // Hidden visibility during a held touch must cancel the pending long-press timer.
+    dispatchTouch(canvas, 'touchstart', { touches: [a], changedTouches: [a], timeStamp: 200 });
+    const visSpy = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    document.dispatchEvent(new Event('visibilitychange'));
+    vi.advanceTimersByTime(600);
+
+    expect(onHexLongPress).not.toHaveBeenCalled();
+    visSpy.mockRestore();
+    th.destroy();
+  });
+
+  it('does not collapse zoom to zero when two pinch fingers touch the exact same point', () => {
+    const canvas = document.createElement('canvas');
+    const camera = makeSpyCamera();
+    const th = new TouchHandler(canvas, camera, noopCallbacks);
+    const a = touchAt(100, 100);
+    const b = touchAt(200, 100);
+    const same = touchAt(150, 100);
+
+    dispatchTouch(canvas, 'touchstart', { touches: [a], changedTouches: [a], timeStamp: 100 });
+    dispatchTouch(canvas, 'touchstart', { touches: [a, b], changedTouches: [b], timeStamp: 120 });
+    dispatchTouch(canvas, 'touchmove', { touches: [same, same], changedTouches: [same, same], timeStamp: 140 });
+
+    expect(camera.zooms).toHaveLength(0);
+    th.destroy();
+  });
 });
