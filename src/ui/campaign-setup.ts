@@ -618,6 +618,8 @@ export function showCampaignSetup(container: HTMLElement, callbacks: CampaignSet
   };
 
   const openCustomCivEditor = (): void => {
+    const panelWasConnected = panel.isConnected;
+    const isSetupStillMounted = (): boolean => (panelWasConnected ? panel.isConnected : container.contains(panel));
     replaceSetupOverlay(container, () => {
       createCustomCivPanel(container, {
         onSave: async (definition) => {
@@ -634,10 +636,12 @@ export function showCampaignSetup(container: HTMLElement, callbacks: CampaignSet
           await callbacks.settings.saveSettings({ ...loaded, customCivilizations });
           callbacks.onCustomCivilizationsChanged?.([...customCivilizations]);
           civDefinitions = getPlayableCivDefinitions({ customCivilizations });
+          if (!isSetupStillMounted()) return;
           syncCampaignReadiness();
           openCivPicker();
         },
         onCancel: () => {
+          if (!isSetupStillMounted()) return;
           openCivPicker();
         },
       }, {

@@ -81,12 +81,15 @@ export class MouseHandler {
   };
 
   private onMouseUp = (e: MouseEvent): void => {
+    if (e.button !== 0) {
+      return;
+    }
     const previous = this.gesture;
     this.gesture = IDLE_MOUSE_GESTURE;
     if (!this.canInteract()) {
       return;
     }
-    if (e.button === 0 && previous.kind === 'pressed') {
+    if (previous.kind === 'pressed') {
       const coord = this.camera.screenToHex(e.clientX, e.clientY);
       this.callbacks.onHexTap(coord);
     }

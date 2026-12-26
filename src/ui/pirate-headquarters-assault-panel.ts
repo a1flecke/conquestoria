@@ -55,13 +55,24 @@ export function createPirateHeadquartersAssaultPanel(
 
   const actions = document.createElement('div');
   actions.style.cssText = 'display:flex;justify-content:flex-end;gap:10px;margin-top:16px;';
+  type AssaultDecisionState = 'active' | 'resolved';
+  let decisionState: AssaultDecisionState = 'active';
   const cancel = createGameButton('Cancel', 'ghost');
   cancel.setAttribute('aria-label', 'Cancel pirate assault');
-  cancel.addEventListener('click', callbacks.onCancel);
   const confirm = createGameButton('Confirm assault', 'danger');
   confirm.dataset.action = 'confirm-pirate-assault';
   confirm.disabled = !preview.available;
+  cancel.addEventListener('click', () => {
+    if (decisionState !== 'active') return;
+    decisionState = 'resolved';
+    cancel.disabled = true;
+    confirm.disabled = true;
+    callbacks.onCancel();
+  });
   confirm.addEventListener('click', () => {
+    if (decisionState !== 'active' || !preview.available) return;
+    decisionState = 'resolved';
+    cancel.disabled = true;
     confirm.disabled = true;
     callbacks.onConfirm();
   });

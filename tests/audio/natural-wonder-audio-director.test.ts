@@ -225,4 +225,24 @@ describe('NaturalWonderAudioDirector', () => {
     firstTimeoutCallback!();
     expect(mixer.stopAmbience).not.toHaveBeenCalled();
   });
+
+  it('stops previously playing ambience if a superseding ambient request fails to load', async () => {
+    const flakyLoader = {
+      get: vi.fn()
+        .mockResolvedValueOnce({ path: 'volcano' } as unknown as AudioBuffer)
+        .mockRejectedValueOnce(new Error('offline')),
+    };
+    const director = new NaturalWonderAudioDirector(
+      mixer as never,
+      flakyLoader as never,
+      playStingerWithDuck,
+      timers,
+    );
+
+    await expect(director.startCodexAmbient('great_volcano')).resolves.toBe(true);
+    mixer.stopAmbience.mockClear();
+
+    await expect(director.startCodexAmbient('coral_reef')).resolves.toBe(false);
+    expect(mixer.stopAmbience).toHaveBeenCalledWith(550);
+  });
 });

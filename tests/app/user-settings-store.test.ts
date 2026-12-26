@@ -99,4 +99,20 @@ describe('user settings store', () => {
 
     expect(store.getPersisted()?.customCivilizations).toEqual([customCiv('c1')]);
   });
+
+  it('does not let a stale refresh overwrite a newer setCustomCivilizations update', async () => {
+    let resolveLoad!: (settings: Settings | undefined) => void;
+    const store = createUserSettingsStore({
+      load: () => new Promise<Settings | undefined>(resolve => {
+        resolveLoad = resolve;
+      }),
+    });
+
+    const staleRefresh = store.refresh();
+    store.setCustomCivilizations([customCiv('fresh-civ')]);
+    resolveLoad(createDefaultSettings('small', { customCivilizations: [customCiv('stale-civ')] }));
+    await staleRefresh;
+
+    expect(store.getPersisted()?.customCivilizations).toEqual([customCiv('fresh-civ')]);
+  });
 });

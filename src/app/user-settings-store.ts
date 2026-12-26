@@ -25,6 +25,7 @@ export interface UserSettingsStoreDeps {
 export function createUserSettingsStore(deps: UserSettingsStoreDeps): UserSettingsStore {
   let persisted: Settings | undefined;
   let masterVolume = 1.0;
+  let settingsVersion = 0;
 
   function merge(loadedSettings?: Settings): Settings {
     const baseSettings = loadedSettings ?? persisted ?? createDefaultSettings('small');
@@ -40,8 +41,12 @@ export function createUserSettingsStore(deps: UserSettingsStoreDeps): UserSettin
     getPersisted: () => persisted,
 
     async refresh(): Promise<Settings> {
-      const loadedSettings = (await deps.load()) ?? persisted;
-      persisted = merge(loadedSettings);
+      const requestVersion = ++settingsVersion;
+      const loadedSettings = await deps.load();
+      if (requestVersion !== settingsVersion) {
+        return persisted ?? merge(loadedSettings);
+      }
+      persisted = merge(loadedSettings ?? persisted);
       return persisted;
     },
 
@@ -66,6 +71,7 @@ export function createUserSettingsStore(deps: UserSettingsStoreDeps): UserSettin
     },
 
     setCustomCivilizations(civs: Settings['customCivilizations'] = []): void {
+      settingsVersion += 1;
       persisted = {
         ...merge(persisted),
         customCivilizations: [...civs],

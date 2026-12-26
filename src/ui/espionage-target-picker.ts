@@ -34,6 +34,15 @@ export function createEspionageTargetPicker(
     modal.appendChild(empty);
   }
 
+  type PickerState = 'active' | 'resolved';
+  let pickerState: PickerState = 'active';
+  const resolve = (action: () => void): void => {
+    if (pickerState !== 'active') return;
+    pickerState = 'resolved';
+    modal.remove();
+    action();
+  };
+
   for (const target of config.targets) {
     const label = config.mode === 'empire' ? target.civName : `${target.cityName} (${target.civName})`;
     const button = createGameButton(label, 'primary');
@@ -41,8 +50,7 @@ export function createEspionageTargetPicker(
     button.dataset.targetCivId = target.civId;
     button.dataset.targetCityId = target.cityId;
     button.addEventListener('click', () => {
-      modal.remove();
-      config.onChoose(target);
+      resolve(() => config.onChoose(target));
     });
     modal.appendChild(button);
   }
@@ -51,8 +59,7 @@ export function createEspionageTargetPicker(
   cancel.style.width = '100%';
   cancel.dataset.targetPickerCancel = 'true';
   cancel.addEventListener('click', () => {
-    modal.remove();
-    config.onCancel();
+    resolve(config.onCancel);
   });
   modal.appendChild(cancel);
 

@@ -46,19 +46,34 @@ export function createTurnRoundReplay(deps: TurnFlowControllerDeps): TurnRoundRe
         });
       }
     });
-    fn();
-    unsub();
+    try {
+      fn();
+    } finally {
+      unsub();
+    }
     return moves;
   }
 
   async function replayAIMoves(moves: AIMoveRecord[]): Promise<void> {
     if (roundPresentationGate.isSuppressed()) return;
+    const initialState = session.getState();
+    const replayViewerId = initialState.currentPlayer;
+    const replayGameId = initialState.gameId;
+    const replayTurn = initialState.turn;
     const visibleMoves = moves
-      .filter(move => move.viewerId === session.getState().currentPlayer)
+      .filter(move => move.viewerId === replayViewerId)
       .slice(0, 6);
     for (const { unit, visibleSegments } of visibleMoves) {
       for (const path of visibleSegments.filter(segment => segment.length >= 2)) {
-        if (roundPresentationGate.isSuppressed() || session.getState().currentPlayer !== visibleMoves[0]?.viewerId) return;
+        const latest = session.getState();
+        if (
+          roundPresentationGate.isSuppressed()
+          || latest.currentPlayer !== replayViewerId
+          || latest.gameId !== replayGameId
+          || latest.turn !== replayTurn
+        ) {
+          return;
+        }
         await new Promise<void>(resolve => renderLoop.animateUnitMove(
           { ...unit, position: requireIndex(path, 0) },
           path,

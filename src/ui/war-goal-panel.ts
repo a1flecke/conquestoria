@@ -31,9 +31,19 @@ export function openWarGoalPanel(
   title.style.cssText = 'font-size:15px;color:#e8c170;margin:0;';
   title.textContent = `Declare War Goal against ${opponent.name}`;
   panel.setAttribute('aria-labelledby', title.id);
+  type WarGoalDecisionState = 'active' | 'resolved';
+  let decisionState: WarGoalDecisionState = 'active';
+  const dismiss = (): boolean => {
+    if (decisionState !== 'active') return false;
+    decisionState = 'resolved';
+    panel.remove();
+    return true;
+  };
   const closeBtn = createGameButton('✕', 'ghost');
   closeBtn.setAttribute('aria-label', 'Close war goal panel');
-  closeBtn.addEventListener('click', () => panel.remove());
+  closeBtn.addEventListener('click', () => {
+    dismiss();
+  });
   header.appendChild(title);
   header.appendChild(closeBtn);
   panel.appendChild(header);
@@ -56,8 +66,8 @@ export function openWarGoalPanel(
       name.textContent = city.name;
       const btn = createGameButton('Declare', 'secondary');
       btn.addEventListener('click', () => {
+        if (!dismiss()) return;
         onDeclare(kind, city.id);
-        panel.remove();
       });
       row.appendChild(name);
       row.appendChild(btn);
@@ -87,8 +97,8 @@ export function openWarGoalPanel(
     label.textContent = `Force ${opponent.name} to submit as your vassal`;
     const btn = createGameButton('Declare', 'secondary');
     btn.addEventListener('click', () => {
+      if (!dismiss()) return;
       onDeclare('force_vassalage');
-      panel.remove();
     });
     row.appendChild(label);
     row.appendChild(btn);

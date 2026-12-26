@@ -101,5 +101,11 @@ describe('game-shell', () => {
     vi.spyOn(inspector, 'getBoundingClientRect').mockReturnValue({ left: 822, height: 160 } as DOMRect);
     window.dispatchEvent(new Event('resize'));
     expect(onMapInsetsChange).toHaveBeenLastCalledWith(57, 378);
+
+    // Externally removing the shell tears down its resize listeners instead of leaking them.
+    onMapInsetsChange.mockClear();
+    shell.remove();
+    window.dispatchEvent(new Event('resize'));
+    expect(onMapInsetsChange).not.toHaveBeenCalled();
   });
 });

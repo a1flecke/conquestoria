@@ -526,6 +526,8 @@ export function showHotSeatSetup(
     panel.innerHTML = '';
 
     const openCustomCivEditor = (): void => {
+      const panelWasConnected = panel.isConnected;
+      const isSetupStillMounted = (): boolean => (panelWasConnected ? panel.isConnected : container.contains(panel));
       replaceSetupOverlay(container, () => {
         createCustomCivPanel(container, {
           onSave: async (definition) => {
@@ -542,9 +544,11 @@ export function showHotSeatSetup(
             await callbacks.settings.saveSettings({ ...loaded, customCivilizations });
             callbacks.onCustomCivilizationsChanged?.([...customCivilizations]);
             civDefinitions = getPlayableCivDefinitions({ customCivilizations });
+            if (!isSetupStillMounted()) return;
             showCivSelector(playerIdx);
           },
           onCancel: () => {
+            if (!isSetupStillMounted()) return;
             showCivSelector(playerIdx);
           },
         }, {

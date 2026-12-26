@@ -134,13 +134,20 @@ export function createGrandContestPanel(
   } else if (status.kind === 'joins-at-turn-end') {
     card.appendChild(text('div', GRAND_CONTEST_REFUSAL_COPY['not-yet-entered'], 'font-size:14px;margin-top:8px;'));
   } else {
-    let pendingConfirm: { amount: number; button: HTMLButtonElement; label: string } | null = null;
+    type DonationConfirmState =
+      | { readonly kind: 'idle' }
+      | { readonly kind: 'confirming'; readonly amount: number; readonly button: HTMLButtonElement; readonly label: string };
+    let confirmState: DonationConfirmState = { kind: 'idle' };
     const resetPending = (): void => {
-      if (pendingConfirm) pendingConfirm.button.textContent = pendingConfirm.label;
-      pendingConfirm = null;
+      if (confirmState.kind === 'confirming') {
+        confirmState.button.textContent = confirmState.label;
+      }
+      confirmState = { kind: 'idle' };
     };
     const attempt = (amount: number, button: HTMLButtonElement, label: string): void => {
-      const confirmed = pendingConfirm?.amount === amount && pendingConfirm.button === button;
+      const confirmed = confirmState.kind === 'confirming'
+        && confirmState.amount === amount
+        && confirmState.button === button;
       resetPending();
       const check = callbacks.checkDonation(amount);
       if (!check.ok) {
@@ -149,7 +156,7 @@ export function createGrandContestPanel(
       }
       if (check.warnings.length > 0 && !confirmed) {
         message.textContent = check.warnings.map(warning => GRAND_CONTEST_WARNING_COPY[warning]).join(' ');
-        pendingConfirm = { amount, button, label };
+        confirmState = { kind: 'confirming', amount, button, label };
         button.textContent = `Confirm: give ${amount} gold`;
         return;
       }
@@ -182,6 +189,11 @@ export function createGrandContestPanel(
     input.style.cssText = 'flex:1;min-height:44px;padding:0 10px;border-radius:8px;border:1px solid rgba(232,193,112,0.4);background:rgba(0,0,0,0.35);color:#f5e7c9;font:inherit;';
     const give = createGameButton('Give', 'primary');
     give.dataset.action = 'contest-custom-donate';
+    input.addEventListener('input', () => {
+      if (confirmState.kind === 'confirming' && confirmState.button === give) {
+        resetPending();
+      }
+    });
     give.addEventListener('click', () => {
       const raw = input.value.trim();
       const amount = /^\d+$/.test(raw) ? Number(raw) : Number.NaN;

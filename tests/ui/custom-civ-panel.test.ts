@@ -129,6 +129,44 @@ describe('custom-civ-panel', () => {
     expect(onSave).toHaveBeenCalledTimes(1);
     expect(fixtureValue(onSave.mock.calls[0])[0].id).toBe('custom-sunfolk-2');
   });
+
+  it('serializes async onSave, blocks duplicate clicks and cancel while saving, and recovers on failure', async () => {
+    let rejectFirst!: (reason: unknown) => void;
+    const onSave = vi.fn()
+      .mockImplementationOnce(() => new Promise<void>((_resolve, reject) => {
+        rejectFirst = reject;
+      }))
+      .mockResolvedValueOnce(undefined);
+    const onCancel = vi.fn();
+    const panel = createCustomCivPanel(document.body, { onSave, onCancel });
+    fillRequiredFields(panel);
+
+    const saveButton = panel.querySelector<HTMLButtonElement>('[data-action="save-custom-civ"]')!;
+    const cancelButton = panel.querySelector<HTMLButtonElement>('[data-action="cancel-custom-civ"]')!;
+    saveButton.click();
+    saveButton.click();
+    cancelButton.click();
+
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect(onCancel).not.toHaveBeenCalled();
+    expect(saveButton.disabled).toBe(true);
+    expect(cancelButton.disabled).toBe(true);
+    expect(saveButton.textContent).toBe('Saving…');
+
+    rejectFirst(new Error('Storage full'));
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(saveButton.disabled).toBe(false);
+    expect(cancelButton.disabled).toBe(false);
+    expect(saveButton.textContent).toBe('Save Civilization');
+    expect(panel.querySelector('[data-role="custom-civ-validation"]')?.textContent)
+      .toContain('Could not save this civilization. Try again.');
+
+    saveButton.click();
+    await Promise.resolve();
+    expect(onSave).toHaveBeenCalledTimes(2);
+  });
 });
 
 function fillRequiredFields(panel: HTMLElement): void {

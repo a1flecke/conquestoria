@@ -19,7 +19,7 @@ export type { NaturalWonderAmbientStopReason } from '@/app/ports';
 
 type NaturalWonderAmbientState =
   | { readonly kind: 'idle' }
-  | { readonly kind: 'loading'; readonly requestId: number }
+  | { readonly kind: 'loading'; readonly requestId: number; readonly hadMixerAmbience: boolean }
   | { readonly kind: 'playing'; readonly requestId: number; readonly timer: TimerId | null };
 
 export class NaturalWonderAudioDirector {
@@ -66,7 +66,7 @@ export class NaturalWonderAudioDirector {
     const requestId = this.beginAmbientRequest();
     const entry = getCompleteNaturalWonderAudioEntry(wonderId);
     if (!entry) {
-      this.transition({ kind: 'idle' });
+      this.abortPendingAmbient(requestId);
       return false;
     }
     const started = await this.startAmbient(wonderId, requestId);
@@ -89,27 +89,32 @@ export class NaturalWonderAudioDirector {
 
   private beginAmbientRequest(): number {
     const requestId = ++this.nextRequestId;
-    this.transition({ kind: 'loading', requestId });
+    const hadMixerAmbience = this.ambient.kind === 'playing'
+      || (this.ambient.kind === 'loading' && this.ambient.hadMixerAmbience);
+    this.transition({ kind: 'loading', requestId, hadMixerAmbience });
     return requestId;
+  }
+
+  private abortPendingAmbient(requestId: number): void {
+    const current = this.currentAmbient();
+    if (current.kind !== 'loading' || current.requestId !== requestId) return;
+    this.transition({ kind: 'idle' });
+    if (current.hadMixerAmbience) {
+      this.mixer.stopAmbience(550);
+    }
   }
 
   private async startAmbient(wonderId: string, requestId: number): Promise<boolean> {
     const entry = getCompleteNaturalWonderAudioEntry(wonderId);
     if (!entry) {
-      const current = this.currentAmbient();
-      if (current.kind === 'loading' && current.requestId === requestId) {
-        this.transition({ kind: 'idle' });
-      }
+      this.abortPendingAmbient(requestId);
       return false;
     }
     let buffer: AudioBuffer;
     try {
       buffer = await this.loader.get(entry.ambientLoop.file);
     } catch {
-      const current = this.currentAmbient();
-      if (current.kind === 'loading' && current.requestId === requestId) {
-        this.transition({ kind: 'idle' });
-      }
+      this.abortPendingAmbient(requestId);
       return false;
     }
     const current = this.currentAmbient();

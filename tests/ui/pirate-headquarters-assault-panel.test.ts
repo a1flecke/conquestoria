@@ -28,13 +28,26 @@ describe('pirate headquarters assault panel', () => {
     expect(meter.getAttribute('aria-valuenow')).toBe('25');
 
     const confirm = panel.querySelector('[data-action="confirm-pirate-assault"]') as HTMLButtonElement;
-    confirm.click();
-    confirm.click();
-    expect(onConfirm).toHaveBeenCalledOnce();
     const cancel = panel.querySelector('[aria-label="Cancel pirate assault"]') as HTMLButtonElement;
     expect(cancel.getAttribute('data-modal-cancel')).toBe('true');
     expect(cancel.getAttribute('data-modal-initial-focus')).toBe('true');
+    confirm.click();
+    confirm.click();
     cancel.click();
-    expect(onCancel).toHaveBeenCalledOnce();
+    expect(onConfirm).toHaveBeenCalledOnce();
+    expect(onCancel).not.toHaveBeenCalled();
+
+    const onSecondCancel = vi.fn();
+    const secondPanel = createPirateHeadquartersAssaultPanel(document.body, {
+      factionId: 'pirate-1', unitId: 'ship-1',
+      preview: {
+        available: true, reason: null, damageToHeadquarters: 35, counterfireDamage: 12,
+        integrityBefore: 60, integrityAfter: 25, bounty: 60, destroysHeadquarters: false,
+      },
+    } as any, { onConfirm: vi.fn(), onCancel: onSecondCancel });
+    const secondCancel = secondPanel.querySelector('[aria-label="Cancel pirate assault"]') as HTMLButtonElement;
+    secondCancel.click();
+    secondCancel.click();
+    expect(onSecondCancel).toHaveBeenCalledOnce();
   });
 });

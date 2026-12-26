@@ -54,4 +54,36 @@ describe('createBrowserSaveFileAdapter', () => {
     await expect(adapter.importText()).resolves.toEqual({ status: 'cancelled' });
     expect(inputs[0]?.type).toBe('file');
   });
+
+  it('settles as cancelled when FileReader aborts instead of hanging', async () => {
+    const adapter = createBrowserSaveFileAdapter();
+    class AbortingFileReader {
+      onload: ((event: ProgressEvent<FileReader>) => void) | null = null;
+      onabort: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      readAsText(): void {
+        this.onabort?.();
+      }
+    }
+    vi.stubGlobal('FileReader', AbortingFileReader);
+    try {
+      vi.spyOn(document, 'createElement').mockImplementation(((tagName: string) => {
+        const element = Document.prototype.createElement.call(document, tagName);
+        if (tagName === 'input') {
+          const input = element as HTMLInputElement;
+          Object.defineProperty(input, 'files', {
+            value: [new File(['{}'], 'save.json', { type: 'application/json' })],
+          });
+          input.click = () => {
+            input.dispatchEvent(new Event('change'));
+          };
+        }
+        return element;
+      }) as typeof document.createElement);
+
+      await expect(adapter.importText()).resolves.toEqual({ status: 'cancelled' });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });

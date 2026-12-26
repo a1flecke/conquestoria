@@ -81,7 +81,6 @@ export function openEstablishRoutePanel(
   title.textContent = `Trade Routes (${unitDisplayName})`;
   const closeBtn = createGameButton('✕', 'ghost');
   closeBtn.setAttribute('aria-label', 'Close trade route chooser');
-  closeBtn.addEventListener('click', () => panel.remove());
   header.appendChild(title);
   header.appendChild(closeBtn);
   panel.appendChild(header);
@@ -623,8 +622,19 @@ export function openEstablishRoutePanel(
     renderDestinations();
   }
 
+  type RouteChooserState = 'active' | 'resolved';
+  let chooserState: RouteChooserState = 'active';
+  const dismiss = (): boolean => {
+    if (chooserState !== 'active') return false;
+    chooserState = 'resolved';
+    panel.remove();
+    return true;
+  };
+  closeBtn.addEventListener('click', () => {
+    dismiss();
+  });
   confirmBtn.addEventListener('click', () => {
-    if (!selectedCityId || !selectedOriginCityId) return;
+    if (chooserState !== 'active' || !selectedCityId || !selectedOriginCityId) return;
     const destination = state.cities[selectedCityId];
     const orders = procurementOrders.filter(order => order.targetQuantity > 0);
     const draft: RouteProcurementDraft | undefined = destination
@@ -637,10 +647,12 @@ export function openEstablishRoutePanel(
         detourRounds: procurementDetour,
       }
       : undefined;
+    if (!dismiss()) return;
     onEstablish(selectedCityId, selectedOriginCityId, selectedMode, draft);
-    panel.remove();
   });
-  cancelBtn.addEventListener('click', () => panel.remove());
+  cancelBtn.addEventListener('click', () => {
+    dismiss();
+  });
   btnRow.appendChild(confirmBtn);
   btnRow.appendChild(cancelBtn);
   panel.appendChild(btnRow);
