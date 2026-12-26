@@ -68,7 +68,11 @@ export interface CivSupplySourceCandidates {
  * one civ's resolution into O(units × map size) instead of O(map size).
  */
 export function getCivSupplySourceCandidates(state: GameState, civId: string): CivSupplySourceCandidates {
-  const tier = getFortificationTier(state.civilizations[civId]?.techState.completed ?? []);
+  const civ = state.civilizations[civId];
+  const tier = getFortificationTier(civ?.techState.completed ?? []);
+  if (civ?.isEliminated) {
+    return { cities: [], fortCoords: [], fortRadius: LAND_SUPPLY_RADII[tier.id] };
+  }
   const cities = getOwnedCities(state, civId).filter(city => isCityStabilized(state, city));
   const fortCoords = Object.values(state.map.tiles)
     .filter(tile => tile.improvement === 'fort' && tile.owner === civId && tile.improvementTurnsLeft === 0 && isFortStabilized(state, tile.coord))
@@ -95,7 +99,9 @@ export function getCivSupplySourceCandidates(state: GameState, civId: string): C
  * codebase; this function must never grow into that).
  */
 export function getRoadSupplyExtension(state: GameState, civId: string, coord: HexCoord): number {
-  const completedTechs = state.civilizations[civId]?.techState.completed ?? [];
+  const civ = state.civilizations[civId];
+  if (civ?.isEliminated) return 0;
+  const completedTechs = civ?.techState.completed ?? [];
   if (!completedTechs.includes('military-logistics')) return 0;
 
   const isOwnedRoadTile = (candidate: HexCoord): boolean => {

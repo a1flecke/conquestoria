@@ -228,4 +228,22 @@ describe('getRoadSupplyExtension / road-rail bounded coverage extension (#544 MR
     expect(getRoadSupplyExtension(state, 'rome', farEndOfChain)).toBe(ROAD_SUPPLY_EXTENSION.rail); // locally eligible...
     expect(getLandSupplySourceCoverage(state, 'rome', farEndOfChain)).toBe(false); // ...but still far too distant from any real source -- the chain does not help it "hop" back
   });
+
+  it('returns empty supply candidates and zero road supply extension for eliminated civilizations', () => {
+    const state = makeStateWithSource({
+      sourceCoord: { q: 0, r: 0 }, sourceKind: 'city',
+      techs: ['military-logistics', 'railway-expansion'],
+      roadTiles: [{ coord: { q: 4, r: 0 } }],
+    });
+    const eliminated: GameState = {
+      ...state,
+      civilizations: {
+        ...state.civilizations,
+        rome: { ...state.civilizations.rome!, isEliminated: true },
+      },
+    };
+    expect(getRoadSupplyExtension(eliminated, 'rome', { q: 4, r: 0 })).toBe(0);
+    expect(getLandSupplySourceCoverage(eliminated, 'rome', { q: 0, r: 0 })).toBe(false);
+    expect(getPrimarySupplySource(eliminated, 'rome', { q: 0, r: 0 })).toBeNull();
+  });
 });

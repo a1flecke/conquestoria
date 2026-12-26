@@ -54,7 +54,9 @@ export function processTradeRouteIncome(routes: readonly TradeRoute[], state?: G
 
 /** True while the route's trader is still travelling to the route's origin (#1500). */
 export function isRoutePositioning(state: GameState, route: TradeRoute): boolean {
-  const runner = Object.values(state.units).find(unit => unit.committedToRouteId === route.id);
+  const runner = Object.values(state.units).find(
+    unit => unit.committedToRouteId === route.id && unit.health > 0 && !unit.transportId && !unit.airBase,
+  );
   return runner?.routeDirection === 'positioning';
 }
 
@@ -127,6 +129,10 @@ function pathLegRounds(state: GameState, originCityId: string, toCityId: string,
  * Resource diversity is computed here from the owner's own resources — callers used to pass a
  * guess, which is how the chooser's preview and the executor's route disagreed.
  */
+function isDestroyedMinorOwner(state: Partial<Pick<GameState, 'minorCivs'>>, civId: string): boolean {
+  return state.minorCivs?.[civId]?.isDestroyed === true;
+}
+
 export function getTradeRouteQuote(
   state: GameState,
   request: { caravanUnitId: string; originCityId: string; toCityId: string },
@@ -135,7 +141,15 @@ export function getTradeRouteQuote(
   const destination = state.cities[request.toCityId];
   if (!origin || !destination) return null;
   const unit = state.units[request.caravanUnitId];
+  if (unit && (unit.health <= 0 || unit.transportId || unit.airBase)) return null;
   const ownerCivId = unit?.owner ?? origin.owner;
+  if (
+    state.civilizations[ownerCivId]?.isEliminated
+    || state.civilizations[destination.owner]?.isEliminated
+    || isDestroyedMinorOwner(state, destination.owner)
+  ) {
+    return null;
+  }
 
   const distance = mapDistance(state.map, origin.position, destination.position);
   const resourceDiversity = getCivAvailableResources(state, ownerCivId).size;

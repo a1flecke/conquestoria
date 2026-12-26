@@ -105,10 +105,10 @@ export function applyWorkerAction(
   options: WorkerActionOptions = {},
 ): WorkerActionResult {
   const unit = state.units[unitId];
-  if (!unit) return { ok: false, state, reason: 'missing-unit', events: [] };
+  if (!unit || unit.health <= 0) return { ok: false, state, reason: 'missing-unit', events: [] };
   if (state.civilizations[unit.owner]?.isEliminated) return { ok: false, state, reason: 'missing-unit', events: [] };
   if (unit.type !== 'worker') return { ok: false, state, reason: 'not-worker', events: [] };
-  if (unit.transportId) return { ok: false, state, reason: 'invalid-action', events: [] };
+  if (unit.transportId || unit.airBase) return { ok: false, state, reason: 'invalid-action', events: [] };
   if (unit.hasActed) return { ok: false, state, reason: 'already-acted', events: [] };
   if (unit.movementPointsLeft <= 0) return { ok: false, state, reason: 'no-movement', events: [] };
   const chargesBefore = getWorkerChargesRemaining(unit);

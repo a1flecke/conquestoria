@@ -93,6 +93,7 @@ export function getCircularManufacturingMaterial(
   state: GameState,
   civId: string,
 ): ResourceType | undefined {
+  if (state.civilizations[civId]?.isEliminated) return undefined;
   const key = circularManufacturingKey(civId);
   if (!state.builtNationalProjects?.[key]) return undefined;
   const choice = state.nationalProjectChoices?.[key];
@@ -129,8 +130,10 @@ export function getActiveNationalProjectsForCiv(
   state: GameState,
   civId: string,
 ): Array<{ id: string; fadeMultiplier: number }> {
-  const currentEra = state.civilizations[civId]
-    ? resolveCivilizationEra(state.civilizations[civId].techState.completed)
+  const civ = state.civilizations[civId];
+  if (civ?.isEliminated) return [];
+  const currentEra = civ
+    ? resolveCivilizationEra(civ.techState.completed)
     : state.era;
   const result: Array<{ id: string; fadeMultiplier: number }> = [];
   for (const [key, record] of Object.entries(state.builtNationalProjects ?? {})) {

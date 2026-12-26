@@ -73,7 +73,7 @@ export function classifyTerritorialRelation(
   const mover = state.civilizations[moverOwnerId];
   const owner = state.civilizations[tileOwnerId];
   // City-states, barbarians, dead civs: no diplomatic standing that could grant or refuse access.
-  if (!mover || !owner || owner.isEliminated || classifyOwner(tileOwnerId) !== 'major') return 'non-sovereign';
+  if (!mover || mover.isEliminated || !owner || owner.isEliminated || classifyOwner(tileOwnerId) !== 'major') return 'non-sovereign';
   if ((mover.diplomacy && isAtWar(mover.diplomacy, tileOwnerId)) || (owner.diplomacy && isAtWar(owner.diplomacy, moverOwnerId))) return 'war';
   if (hasTreatyBetween(state, moverOwnerId, tileOwnerId, 'alliance')) return 'alliance';
   if (hasTreatyBetween(state, moverOwnerId, tileOwnerId, 'open_borders')) return 'open-borders';

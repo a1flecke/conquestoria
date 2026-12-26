@@ -929,4 +929,46 @@ describe('recordCombatForCiv', () => {
     const updated = recordCombatForCiv(state, 'p1', { q: 0, r: 1 });
     expect(fixtureValue(updated.civilizations['p1']).lastCombatTurnByLandmass?.['continent-0']).toBe(20);
   });
+
+  it('ignores dead and air-based human units when attributing nearby barbarian camp threats', () => {
+    const state = makeTestState({ turn: 20, opponentAI: createEmptyOpponentAIState() });
+    state.cities = {};
+    owned(state.civilizations, 'p1').isHuman = true;
+    owned(state.civilizations, 'p1').cities = [];
+    state.barbarianCamps = {
+      'camp-1': { id: 'camp-1', position: { q: 5, r: 0 }, strength: 5 } as any,
+    };
+    state.units = {
+      'u-dead': {
+        id: 'u-dead', type: 'warrior', owner: 'p1', position: { q: 5, r: 0 },
+        health: 0, movementPointsLeft: 2, hasMoved: false, hasActed: false,
+      } as any,
+      'u-based': {
+        id: 'u-based', type: 'biplane', owner: 'p1', position: { q: 5, r: 0 },
+        health: 100, movementPointsLeft: 2, hasMoved: false, hasActed: false,
+        airBase: { kind: 'city', cityId: 'c1' },
+      } as any,
+    };
+    owned(state.civilizations, 'p1').units = ['u-dead', 'u-based'];
+
+    const updated = processIndependentThreatPressure(state, new EventBus());
+    expect(updated.opponentAI?.pressureByCiv['p1']?.activeIndependentThreatIds ?? []).toEqual([]);
+
+    const withLiveUnit = {
+      ...state,
+      units: {
+        ...state.units,
+        'u-live': {
+          id: 'u-live', type: 'warrior', owner: 'p1', position: { q: 5, r: 0 },
+          health: 100, movementPointsLeft: 2, hasMoved: false, hasActed: false,
+        } as any,
+      },
+      civilizations: {
+        ...state.civilizations,
+        p1: { ...state.civilizations['p1']!, units: ['u-dead', 'u-based', 'u-live'] },
+      },
+    };
+    const withThreat = processIndependentThreatPressure(withLiveUnit, new EventBus());
+    expect(withThreat.opponentAI?.pressureByCiv['p1']?.activeIndependentThreatIds ?? []).toEqual([]);
+  });
 });

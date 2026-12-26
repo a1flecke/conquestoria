@@ -858,4 +858,13 @@ describe('an upgrade carries only the bonuses its new type would be trained with
     expect(evaluation.canUpgrade).toBe(false);
     expect(evaluation.missing).toEqual([{ kind: 'invalid-target' }]);
   });
+
+  it('rejects unit upgrade when the unit is dead', () => {
+    const { state: deadState } = upgradeWorld('upgrade-dead-unit', 'horseman');
+    owned(deadState.units, 'upgrade-unit').health = 0;
+    expect(evaluateUnitUpgrade(deadState, 'upgrade-unit', 'tank')).toMatchObject({
+      canUpgrade: false,
+      missing: [{ kind: 'invalid-target' }],
+    });
+  });
 });

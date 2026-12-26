@@ -501,4 +501,10 @@ describe('#871 viewer-safe presentation (omniscient legality, redacted explanati
 
     expect(findUnitsStrandedByAccessLoss(before.state, after)).toEqual({});
   });
+
+  it('classifyTerritorialRelation treats an eliminated mover civilization as non-sovereign', () => {
+    const world = makeTerritorialWorld();
+    world.state.civilizations.player = { ...world.state.civilizations.player!, isEliminated: true };
+    expect(classifyTerritorialRelation(world.state, 'player', 'rival')).toBe('non-sovereign');
+  });
 });

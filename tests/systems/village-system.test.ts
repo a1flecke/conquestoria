@@ -356,7 +356,8 @@ describe('visitVillage', () => {
     deadUnit.health = 0;
     state.tribalVillages = { 'v-ill': { id: 'v-ill', position: { ...deadUnit.position } } };
     const resIll = visitVillage(state, 'v-ill', deadUnit, () => 0.96);
-    expect(resIll.outcome).toBe('illness');
+    expect(resIll.message).toBe('');
+    expect(state.tribalVillages['v-ill']).toEqual({ id: 'v-ill', position: deadUnit.position });
     expect(state.units[deadUnit.id]?.health).toBe(0);
   });
 });
@@ -402,5 +403,20 @@ describe('rollVillageOutcome', () => {
 
     expect(fullTechCount).toBeLessThanOrEqual(15);
     expect(scienceCount).toBeGreaterThanOrEqual(230);
+  });
+
+  it('visitVillage ignores dead, embarked, and air-based units without consuming the village', () => {
+    const state = createNewGame(undefined, 'village-inactive-unit', 'small') as WorkingState;
+    state.tribalVillages['v-guard'] = { id: 'v-guard', position: { q: 2, r: 2 } };
+    const baseUnit = createUnit('scout', 'player', { q: 2, r: 2 }, { nextUnitId: 100, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
+
+    expect(visitVillage(state, 'v-guard', { ...baseUnit, health: 0 }, () => 0.1).message).toBe('');
+    expect(state.tribalVillages['v-guard']).toEqual({ id: 'v-guard', position: { q: 2, r: 2 } });
+
+    expect(visitVillage(state, 'v-guard', { ...baseUnit, transportId: 'ship-1' }, () => 0.1).message).toBe('');
+    expect(state.tribalVillages['v-guard']).toEqual({ id: 'v-guard', position: { q: 2, r: 2 } });
+
+    expect(visitVillage(state, 'v-guard', { ...baseUnit, airBase: { kind: 'city', cityId: 'c1' } }, () => 0.1).message).toBe('');
+    expect(state.tribalVillages['v-guard']).toEqual({ id: 'v-guard', position: { q: 2, r: 2 } });
   });
 });

@@ -37,7 +37,9 @@ import { clamp } from '@/kernel/compare';
 
 /** The trader committed to this route, if it still exists. */
 export function getRouteRunner(state: GameState, routeId: string): Unit | null {
-  return Object.values(state.units).find(unit => unit.committedToRouteId === routeId) ?? null;
+  return Object.values(state.units).find(
+    unit => unit.committedToRouteId === routeId && unit.health > 0 && !unit.transportId && !unit.airBase,
+  ) ?? null;
 }
 
 /** A city of the trader's own civilization that may serve as its home. */
@@ -45,11 +47,21 @@ function isOwnHome(state: GameState, caravan: Unit, cityId: string): boolean {
   return state.cities[cityId]?.owner === caravan.owner;
 }
 
+function isDestroyedMinorPartner(state: Partial<Pick<GameState, 'minorCivs'>>, civId: string): boolean {
+  return state.minorCivs?.[civId]?.isDestroyed === true;
+}
+
 /** The destination is still the city this route agreed to serve, under the agreed owner. */
 function isLegitimateDestination(state: GameState, route: TradeRoute, caravan: Unit): boolean {
   const city = state.cities[route.toCityId];
   if (!city) return false;
-  return route.foreignCivId ? city.owner === route.foreignCivId : city.owner === caravan.owner;
+  if (route.foreignCivId) {
+    if (state.civilizations[route.foreignCivId]?.isEliminated || isDestroyedMinorPartner(state, route.foreignCivId)) {
+      return false;
+    }
+    return city.owner === route.foreignCivId;
+  }
+  return city.owner === caravan.owner;
 }
 
 /**

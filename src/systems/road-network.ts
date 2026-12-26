@@ -27,6 +27,7 @@ export function getCitiesConnectedToCapital(
   policy: CapitalRoadPolicy = 'any-road',
 ): Set<string> {
   const connected = new Set<string>();
+  if (state.civilizations[civId]?.isEliminated) return connected;
   const capitalId = getCapitalCityId(state, civId);
   if (!capitalId) return connected;
   const capital = state.cities[capitalId];
@@ -91,7 +92,7 @@ function getOwnedRoadConnectionPath(
   const capitalId = getCapitalCityId(state, civId);
   const capital = capitalId ? state.cities[capitalId] : undefined;
   const destination = state.cities[cityId];
-  if (!civ || !capital || !destination || destination.owner !== civId
+  if (!civ || civ.isEliminated || !capital || !destination || destination.owner !== civId
     || !civ.techState.completed.includes('road-building')) return null;
 
   const ownCityTileKeys = new Set(

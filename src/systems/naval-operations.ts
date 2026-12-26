@@ -46,6 +46,7 @@ export interface NavalPort {
  * civ per round (the same performance discipline as `getCivSupplySourceCandidates`).
  */
 export function getNavalPorts(state: GameState, civId: string): NavalPort[] {
+  if (state.civilizations[civId]?.isEliminated) return [];
   return getOwnedCities(state, civId)
     .filter((city: City) => isCityStabilized(state, city) && isCityCoastal(city, state.map))
     .map((city: City) => ({
@@ -130,6 +131,7 @@ export function getNavalOperationalState(
   unit: Unit,
   ports: readonly NavalPort[] = getNavalPorts(state, unit.owner),
 ): NavalOperationalState {
+  if (unit.health <= 0 || state.civilizations[unit.owner]?.isEliminated) return NOT_PARTICIPATING;
   if (!unitParticipatesInNavalOperations(unit)) return NOT_PARTICIPATING;
   const awayTurns = readAwayTurns(unit);
   const status = statusForAwayTurns(awayTurns);

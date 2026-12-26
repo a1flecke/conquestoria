@@ -63,6 +63,10 @@ function withRoute(state: GameState, route: TradeRoute): GameState {
  * incoming units, so two routes cannot buy the same target twice. A refusal skips that order; no
  * partial mutation survives a denied quote.
  */
+function isDestroyedMinorCiv(state: Partial<Pick<GameState, 'minorCivs'>>, civId: string): boolean {
+  return state.minorCivs?.[civId]?.isDestroyed === true;
+}
+
 export function loadRouteManifest(
   state: GameState,
   routeId: string,
@@ -75,9 +79,17 @@ export function loadRouteManifest(
   const destination = state.cities[route.toCityId];
   const origin = state.cities[route.fromCityId];
   if (!destination || !origin || destination.owner === origin.owner) return state;
-  if (state.civilizations[origin.owner]?.isEliminated || state.civilizations[destination.owner]?.isEliminated) return state;
+  if (
+    state.civilizations[origin.owner]?.isEliminated
+    || state.civilizations[destination.owner]?.isEliminated
+    || isDestroyedMinorCiv(state, destination.owner)
+  ) {
+    return state;
+  }
 
-  const caravan = Object.values(state.units).find(unit => unit.committedToRouteId === routeId);
+  const caravan = Object.values(state.units).find(
+    unit => unit.committedToRouteId === routeId && unit.health > 0 && !unit.transportId && !unit.airBase,
+  );
   if (!caravan) return state;
   const capacity = getRouteCargoCapacity(caravan.type);
   if (capacity <= 0) return state;

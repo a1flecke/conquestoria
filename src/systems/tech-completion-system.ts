@@ -70,6 +70,7 @@ function settleCompletedTech(
 
 /** A one-off science grant to a civ's current research; a tech it finishes is settled by `settleCompletedTech`. */
 export function applyResearchGain(state: GameState, civId: string, amount: number, bus?: EventBus): GameState {
+  if (!Number.isFinite(amount) || amount <= 0) return state;
   const civ = state.civilizations[civId];
   if (!civ || civ.isEliminated) return state;
   const result = applyResearchBonus(civ.techState, amount);

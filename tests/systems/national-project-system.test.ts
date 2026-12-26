@@ -404,9 +404,15 @@ describe('manhattan_project milestone permanence (#545)', () => {
       builtNationalProjects: {
         'p1:circular_manufacturing_network': { civId: 'p1', cityId: 'c-foreign', eraBuilt: 12 },
       },
+      nationalProjectChoices: {
+        'p1:circular_manufacturing_network': 'aluminum',
+      },
     });
 
     expect(getReservedNationalProjectKeys(state, 'p1').has('p1:manhattan_project')).toBe(false);
     expect(() => chooseCircularManufacturingMaterial(state, 'p1', 'aluminum')).toThrow();
+    const { getCircularManufacturingMaterial, getActiveNationalProjectsForCiv } = await import('@/systems/national-project-system');
+    expect(getCircularManufacturingMaterial(state, 'p1')).toBeUndefined();
+    expect(getActiveNationalProjectsForCiv(state, 'p1')).toEqual([]);
   });
 });

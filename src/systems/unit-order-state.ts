@@ -13,7 +13,8 @@ export function getUnmovedUnits(
 }
 
 export function isUnitAwaitingOrders(unit: Unit): boolean {
-  return !unit.transportId
+  return unit.health > 0
+    && !unit.transportId
     && !unit.airBase
     && !unit.hasMoved
     && !unit.hasActed

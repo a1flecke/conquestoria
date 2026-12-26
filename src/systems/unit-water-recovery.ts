@@ -18,7 +18,9 @@ export function getLandUnitWaterRecovery(
   movementDestinations: readonly HexCoord[],
 ): LandUnitWaterRecovery {
   const unit = state.units[unitId];
-  if (!unit || unit.transportId) return { kind: 'none', destinations: [] };
+  if (!unit || unit.transportId || unit.airBase || unit.health <= 0 || state.civilizations[unit.owner]?.isEliminated) {
+    return { kind: 'none', destinations: [] };
+  }
   if ((UNIT_DEFINITIONS[unit.type]?.domain ?? 'land') !== 'land') {
     return { kind: 'none', destinations: [] };
   }
