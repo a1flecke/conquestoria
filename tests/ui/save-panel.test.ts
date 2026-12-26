@@ -1706,4 +1706,98 @@ describe('save-panel touch targets and live search (#1932)', () => {
     expect(mocks.deleteSaveEntry).toHaveBeenCalledTimes(1);
     expect(document.querySelector('#save-panel-status')?.textContent).toBe('Save deleted, but the list could not be refreshed.');
   });
+
+  it('ignores New Game and Continue clicks while a slot deletion is in flight', async () => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    let resolveDelete!: () => void;
+    mocks.hasAutoSave.mockReset().mockResolvedValue(true);
+    mocks.deleteSaveEntry.mockReset().mockImplementationOnce(
+      () => new Promise<void>(resolve => { resolveDelete = resolve; }),
+    );
+    mocks.listSaveEpics.mockReset().mockResolvedValue([{
+      gameId: 'game-1',
+      title: 'Desert Run',
+      latestTurn: 9,
+      latestPlayed: '2026-04-08T12:00:00.000Z',
+      gameMode: 'solo' as const,
+      saves: [{
+        id: 'slot-1',
+        name: 'Manual Save',
+        civType: 'egypt',
+        turn: 9,
+        lastPlayed: '2026-04-08T12:00:00.000Z',
+        kind: 'manual' as const,
+        gameMode: 'solo' as const,
+        gameTitle: 'Desert Run',
+      }],
+    }]);
+
+    const onNewGame = vi.fn();
+    const onContinue = vi.fn();
+    await createSavePanel(container, storage, {
+      onNewGame,
+      onContinue,
+      onLoadEntry: () => {},
+    });
+
+    (document.querySelector('[data-role="open-epic"]') as HTMLButtonElement).click();
+    (document.querySelector('[data-role="delete-slot"][data-slot-id="slot-1"]') as HTMLButtonElement).click();
+    (document.querySelector('[data-role="confirm-delete-slot"][data-slot-id="slot-1"]') as HTMLButtonElement).click();
+
+    (document.querySelector('#btn-new-game') as HTMLButtonElement).click();
+    (document.querySelector('#btn-continue') as HTMLButtonElement).click();
+
+    expect(onNewGame).not.toHaveBeenCalled();
+    expect(onContinue).not.toHaveBeenCalled();
+    expect(document.getElementById('save-panel')).not.toBeNull();
+
+    resolveDelete();
+    await new Promise(resolve => setTimeout(resolve, 0));
+  });
+
+  it('ignores confirm-delete while Continue is in flight', async () => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    let resolveContinue!: () => void;
+    mocks.hasAutoSave.mockReset().mockResolvedValue(true);
+    mocks.deleteSaveEntry.mockReset().mockResolvedValue(undefined);
+    mocks.listSaveEpics.mockReset().mockResolvedValue([{
+      gameId: 'game-1',
+      title: 'Desert Run',
+      latestTurn: 9,
+      latestPlayed: '2026-04-08T12:00:00.000Z',
+      gameMode: 'solo' as const,
+      saves: [{
+        id: 'slot-1',
+        name: 'Manual Save',
+        civType: 'egypt',
+        turn: 9,
+        lastPlayed: '2026-04-08T12:00:00.000Z',
+        kind: 'manual' as const,
+        gameMode: 'solo' as const,
+        gameTitle: 'Desert Run',
+      }],
+    }]);
+
+    const onContinue = vi.fn(() => new Promise<void>(resolve => {
+      resolveContinue = resolve;
+    }));
+    await createSavePanel(container, storage, {
+      onNewGame: () => {},
+      onContinue,
+      onLoadEntry: () => {},
+    });
+
+    (document.querySelector('[data-role="open-epic"]') as HTMLButtonElement).click();
+    (document.querySelector('[data-role="delete-slot"][data-slot-id="slot-1"]') as HTMLButtonElement).click();
+    (document.querySelector('#btn-continue') as HTMLButtonElement).click();
+    (document.querySelector('[data-role="confirm-delete-slot"][data-slot-id="slot-1"]') as HTMLButtonElement).click();
+
+    expect(onContinue).toHaveBeenCalledTimes(1);
+    expect(mocks.deleteSaveEntry).not.toHaveBeenCalled();
+
+    resolveContinue();
+    await new Promise(resolve => setTimeout(resolve, 0));
+  });
 });

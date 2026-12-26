@@ -1,5 +1,6 @@
 import { createGameButton } from '@/ui/ui-kit';
 import { markModal } from '@/ui/modal-contract';
+import { closeCityPanel } from '@/ui/city-panel';
 import type { RequiredChoiceConfig } from '@/app/panel-views-port';
 
 function buildSectionTitle(text: string): HTMLHeadingElement {
@@ -11,7 +12,7 @@ function buildSectionTitle(text: string): HTMLHeadingElement {
 
 export function closePlanningPanels(container: ParentNode = document): void {
   container.querySelector('#tech-panel')?.remove();
-  container.querySelector('#city-panel')?.remove();
+  closeCityPanel(container);
 }
 
 export function createRequiredChoicePanel(

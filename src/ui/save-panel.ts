@@ -204,13 +204,17 @@ export async function createSavePanel(
       status.textContent = message;
     }
   };
+  // At most one storage write at a time (#1992): saving and deleting are one state, never two flags that could both
+  // be set. Declared above start actions so New Game / Continue / Import also respect an in-flight delete/save.
+  let mutation: SavePanelMutation = { kind: 'idle' };
+
   type StartActionState = 'idle' | 'starting';
   let startActionState: StartActionState = 'idle';
   const runStartAction = async (
     invoker: HTMLButtonElement,
     action: () => Promise<void> | void,
   ): Promise<void> => {
-    if (invoker.disabled || startActionState !== 'idle') return;
+    if (invoker.disabled || startActionState !== 'idle' || mutation.kind !== 'idle') return;
     startActionState = 'starting';
     invoker.disabled = true;
     invoker.setAttribute('aria-busy', 'true');
@@ -233,7 +237,7 @@ export async function createSavePanel(
 
   // Bind events
   panel.querySelector('#btn-new-game')?.addEventListener('click', () => {
-    if (startActionState !== 'idle') return;
+    if (startActionState !== 'idle' || mutation.kind !== 'idle') return;
     panel.remove();
     callbacks.onNewGame();
   });
@@ -242,10 +246,6 @@ export async function createSavePanel(
     const invoker = event.currentTarget as HTMLButtonElement;
     void runStartAction(invoker, () => callbacks.onContinue(invoker));
   });
-
-  // At most one storage write at a time (#1992): saving and deleting are one state, never two flags that could both
-  // be set. The guarded save action still owns its own busy UI; this owns which write may start.
-  let mutation: SavePanelMutation = { kind: 'idle' };
 
   // Guarded save (#1451): the panel stays up until the write fulfils, a
   // rejection keeps it (with the name, target and an alert) for retry/cancel,
@@ -360,7 +360,7 @@ export async function createSavePanel(
     confirmButton: HTMLButtonElement,
     deletion: { id: string; kind: 'manual' | 'autosave' },
   ): Promise<void> => {
-    if (mutation.kind !== 'idle') return;
+    if (mutation.kind !== 'idle' || startActionState !== 'idle') return;
     const region = confirmButton.closest<HTMLElement>('[data-role="delete-confirm"]');
     if (!region) return;
 
