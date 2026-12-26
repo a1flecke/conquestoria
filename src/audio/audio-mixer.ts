@@ -160,6 +160,7 @@ export class AudioMixer {
       b.active = null;
       const stopAt = now + Math.max(fadeS, 0.001);
       if (old.kind === 'loop') {
+        old.gain.gain.cancelScheduledValues(now);
         old.gain.gain.setValueAtTime(old.gain.gain.value, now);
         old.gain.gain.linearRampToValueAtTime(0, stopAt);
       }
@@ -257,6 +258,7 @@ export class AudioMixer {
     if (this.ambience) {
       const old = this.ambience;
       this.ambience = null;
+      old.gain.gain.cancelScheduledValues(now);
       old.gain.gain.setValueAtTime(old.gain.gain.value, now);
       old.gain.gain.linearRampToValueAtTime(0, now + fadeS);
       this.safeStopSource(old.source, now + fadeS);
@@ -300,6 +302,7 @@ export class AudioMixer {
     const preset = SNAPSHOTS[id];
     for (const [busId, target] of Object.entries(preset) as [MusicBusId, number][]) {
       const gain = this.musicBuses[busId].snapshotGain.gain;
+      gain.cancelScheduledValues(now);
       if (fadeMs === 0) {
         gain.setValueAtTime(target, now);
       } else {
@@ -315,6 +318,7 @@ export class AudioMixer {
     const now = this.ctx.currentTime;
     const perceptual = this.currentMasterVolume * this.currentMasterVolume;
     const gain = this.masterGain.gain;
+    gain.cancelScheduledValues(now);
     if (fadeMs === 0) {
       gain.setValueAtTime(perceptual, now);
     } else {

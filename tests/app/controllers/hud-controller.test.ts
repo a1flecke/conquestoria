@@ -460,6 +460,35 @@ describe('HudController', () => {
     expect(hud.isDrawerOpen()).toBe(false);
   });
 
+  it('closes an open treasury drawer when the hot-seat viewer or playthroughId changes', () => {
+    const state = makeFixture();
+    state.playthroughId = 'playthrough-a';
+    const otherId = Object.keys(state.civilizations).find(id => id !== 'player')!;
+    const deps = baseDeps(state);
+    const hud = createHudController(deps);
+    hud.ensureDrawerMounted();
+    hud.update();
+
+    const openDrawer = () => {
+      const goldBtn = document.getElementById('hud')!.querySelector('button')!;
+      goldBtn.click();
+    };
+
+    openDrawer();
+    expect(hud.isDrawerOpen()).toBe(true);
+
+    deps.session.commit({ ...deps.session.getState(), currentPlayer: otherId });
+    hud.update();
+    expect(hud.isDrawerOpen()).toBe(false);
+
+    openDrawer();
+    expect(hud.isDrawerOpen()).toBe(true);
+
+    deps.session.commit({ ...deps.session.getState(), playthroughId: 'playthrough-b' });
+    hud.update();
+    expect(hud.isDrawerOpen()).toBe(false);
+  });
+
   it('sets the canvas bottom inset and triggers a resize', () => {
     const state = makeFixture();
     const deps = baseDeps(state);

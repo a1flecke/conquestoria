@@ -79,6 +79,7 @@ export function createHudController(deps: HudControllerDeps): HudController {
   const views = deps.panelViews.hud;
   let drawer: TreasuryDrawer | undefined;
   let researchBreakdown: ActiveResearchBreakdown | null = null;
+  let lastScope: { readonly civId: string; readonly playthroughId: string | undefined } | null = null;
 
   const dismissResearchBreakdown = (): void => {
     researchBreakdown?.element.remove();
@@ -101,6 +102,10 @@ export function createHudController(deps: HudControllerDeps): HudController {
     update(): void {
       const state = deps.session.getState();
       const civ = requireIndex(state.civilizations, state.currentPlayer);
+      if (lastScope !== null && (lastScope.civId !== civ.id || lastScope.playthroughId !== state.playthroughId)) {
+        drawer?.close();
+      }
+      lastScope = { civId: civ.id, playthroughId: state.playthroughId };
       const airDefenseAvailable = civHasAirDefenseCoverage(state, civ.id);
       const airDefenseEnabled = deps.renderLoop.isAirDefenseOverlayEnabled(state.currentPlayer);
       airDefense.update(airDefenseEnabled, airDefenseAvailable);

@@ -36,6 +36,12 @@ function isTypingTarget(target: EventTarget | null): boolean {
     || target.isContentEditable;
 }
 
+function isInsideDialog(target: EventTarget | null): boolean {
+  return typeof HTMLElement !== 'undefined'
+    && target instanceof HTMLElement
+    && target.closest('[role="dialog"], [aria-modal="true"]') !== null;
+}
+
 export function installGlobalShortcuts(deps: GlobalShortcutsDeps): () => void {
   const { target, selection, router, notifier } = deps;
 
@@ -44,12 +50,15 @@ export function installGlobalShortcuts(deps: GlobalShortcutsDeps): () => void {
     if (keyboardEvent.metaKey || keyboardEvent.ctrlKey || keyboardEvent.altKey) {
       return;
     }
-    if (keyboardEvent.key === 'Escape' && selection.getPendingIntent().kind === 'journey') {
+    if (isTypingTarget(keyboardEvent.target) || isInsideDialog(keyboardEvent.target)) {
+      return;
+    }
+    if (keyboardEvent.key === 'Escape' && !keyboardEvent.defaultPrevented && selection.getPendingIntent().kind === 'journey') {
       selection.setPendingIntent({ kind: 'none' });
       notifier.toast('Journey cancelled.', 'info');
       return;
     }
-    if (keyboardEvent.key !== '`' || isTypingTarget(keyboardEvent.target)) {
+    if (keyboardEvent.key !== '`') {
       return;
     }
     router.toggle('pacing-debug');

@@ -78,12 +78,13 @@ export function installPanelFocusManager(deps: PanelFocusManagerDeps): () => voi
     // setup screen opened from another managed screen (Choose civilization inside campaign setup) is opened by a
     // control that lives INSIDE a managed panel, which `lastOutsideFocus` deliberately never records.
     const active = doc.activeElement;
-    const opener = active instanceof HTMLElement && active !== doc.body && active !== doc.documentElement
-      && !panel.contains(active)
-      ? active
-      : lastOutsideFocus;
+    const hasFreshActive = active instanceof HTMLElement && active !== doc.body && active !== doc.documentElement
+      && !panel.contains(active);
+    const opener = hasFreshActive ? active : lastOutsideFocus;
     if (panel.id.length > 0) {
-      namedOpeners.set(panel.id, opener);
+      if (!namedOpeners.has(panel.id) || hasFreshActive) {
+        namedOpeners.set(panel.id, opener);
+      }
     } else {
       anonymousOpeners.set(panel, opener);
     }
@@ -119,7 +120,7 @@ export function installPanelFocusManager(deps: PanelFocusManagerDeps): () => voi
   const restoreOpenerFocus = (stored: HTMLElement | null): void => {
     const opener = liveOpener(stored);
     const active = doc.activeElement;
-    const focusLost = active === null || active === doc.body;
+    const focusLost = active === null || active === doc.body || active === doc.documentElement;
     if (focusLost && opener) opener.focus({ preventScroll: true });
   };
 
@@ -188,7 +189,9 @@ export function installPanelFocusManager(deps: PanelFocusManagerDeps): () => voi
       focusable[event.shiftKey ? previous : next]?.focus();
       return;
     }
-    if (event.key === 'Escape') escapeTarget = topmost;
+    if (event.key === 'Escape' && !event.altKey && !event.ctrlKey && !event.metaKey) {
+      escapeTarget = topmost;
+    }
   };
   const onKey = (raw: Event): void => {
     const event = raw as KeyboardEvent;

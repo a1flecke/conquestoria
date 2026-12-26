@@ -83,6 +83,31 @@ describe('AudioMixer.setSnapshot()', () => {
 
     expect(ctx.opsOf('linearRampToValueAtTime').length).toBeGreaterThan(0);
   });
+
+  it('cancels prior scheduled ramps before applying a new snapshot, master volume, bus replacement, or ambience replacement', () => {
+    const ctx = makeCtx();
+    const mixer = makeMixer(ctx);
+
+    mixer.setSnapshot('at-war', 2000);
+    ctx.clearTranscript();
+    mixer.setSnapshot('peace', 500);
+    expect(ctx.opsOf('cancelScheduledValues').length).toBeGreaterThanOrEqual(3);
+
+    mixer.setMasterVolume(0.2, 2000);
+    ctx.clearTranscript();
+    mixer.setMasterVolume(1.0, 200);
+    expect(ctx.opsOf('cancelScheduledValues').length).toBeGreaterThanOrEqual(1);
+
+    mixer.setBusSource('era', makeBuf(ctx), true, null, 2000);
+    ctx.clearTranscript();
+    mixer.setBusSource('era', makeBuf(ctx), true, null, 300);
+    expect(ctx.opsOf('cancelScheduledValues').length).toBeGreaterThanOrEqual(1);
+
+    mixer.setAmbienceLoop(makeBuf(ctx), null, 2000, 0.4);
+    ctx.clearTranscript();
+    mixer.setAmbienceLoop(makeBuf(ctx), null, 300, 0.2);
+    expect(ctx.opsOf('cancelScheduledValues').length).toBeGreaterThanOrEqual(1);
+  });
 });
 
 describe('AudioMixer.setBusSource()', () => {
