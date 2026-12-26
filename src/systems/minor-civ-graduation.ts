@@ -68,6 +68,7 @@ function countAlliedPatrons(state: GameState, minorCiv: MinorCivState): number {
     .filter(([civId, status]) => (
       isMajorCivOwner(civId)
       && status.status === 'allied'
+      && Boolean(state.civilizations[civId])
       && !state.civilizations[civId]?.isEliminated
     ))
     .length;

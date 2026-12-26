@@ -184,5 +184,10 @@ describe('#928 governor system', () => {
       expect(sameCity.state).toBe(state);
       expect(sameCity.message).toMatch(/already has this governor/i);
     });
+
+    it('rejects non-finite state.turn in canToggleGovernor', () => {
+      const state = { ...makeGovernanceTestState({ cityCount: 1 }), turn: Number.NaN };
+      expect(canToggleGovernor(state, 'player', 'city-1')).toBe(false);
+    });
   });
 });

@@ -125,4 +125,23 @@ describe('network infrastructure plans', () => {
     expect(getNetworkCityYieldBonus(state, cityId, { production: 50, science: 0 })).toEqual({ production: 0, science: 0 });
     expect(getNetworkUnitVisionBonus(state, unitId)).toBe(0);
   });
+
+  it('sanitizes non-finite base yields and returns zero vision bonus for non-finite unit health', () => {
+    const state = createNewGame('rome', 'nan-network-infra', 'small');
+    const cityId = addPlayerCity(state);
+    owned(state.cities, cityId).buildings = ['smart_grid'];
+    const unitId = fixtureValue(state.civilizations.player).units[0]!;
+    owned(state.units, unitId).type = 'combat_drone';
+    owned(state.units, unitId).health = Number.NaN;
+    state.completedLegendaryWonders = { 'lunar-gateway': { ownerId: 'player', cityId, turnCompleted: state.turn } };
+    ownedAutonomy(state, 'player').plans['network-plan-1'] = {
+      id: 'network-plan-1', ownerCivId: 'player', definitionId: 'fabrication-sprint',
+      source: { kind: 'city', cityId }, target: { kind: 'city', cityId },
+      status: 'active', createdTurn: 1, nextResolutionTurn: 1, warnedTurn: null,
+    };
+
+    expect(getNetworkCityYieldBonus(state, cityId, { production: Number.NaN, science: Number.NEGATIVE_INFINITY }))
+      .toEqual({ production: 0, science: 0 });
+    expect(getNetworkUnitVisionBonus(state, unitId)).toBe(0);
+  });
 });

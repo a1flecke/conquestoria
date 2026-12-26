@@ -122,4 +122,17 @@ describe('event-chain-choices (#990)', () => {
     expect(result.ok).toBe(false);
     expect(result.state).toBe(eliminated);
   });
+
+  it('rejects missing actor civs and non-finite state.turn', () => {
+    const { state: base, civId } = makeCrisisFixture({ turn: 50 });
+    const missingCivState = withPendingChain(base, 'ghost-civ');
+    const missingRes = chooseEventChainOption(missingCivState, 'chain-1', 'do-nothing', 'ghost-civ', new EventBus());
+    expect(missingRes.ok).toBe(false);
+    expect(missingRes.state).toBe(missingCivState);
+
+    const nanTurnState = { ...withPendingChain(base, civId), turn: Number.NaN };
+    const nanTurnRes = chooseEventChainOption(nanTurnState, 'chain-1', 'do-nothing', civId, new EventBus());
+    expect(nanTurnRes.ok).toBe(false);
+    expect(nanTurnRes.state).toBe(nanTurnState);
+  });
 });

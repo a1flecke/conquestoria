@@ -29,7 +29,11 @@ export function getTargetTurnWindow(input: { era: number; band: PacingBand; cont
   const [min, max] = input.era <= 1 ? BAND_WINDOWS[input.band].early : BAND_WINDOWS[input.band].late;
   return { min, max };
 }
-export function estimateTurnsToComplete(input: { cost: number; outputPerTurn: number }): number { return input.outputPerTurn <= 0 ? Number.POSITIVE_INFINITY : Math.ceil(input.cost / input.outputPerTurn); }
+export function estimateTurnsToComplete(input: { cost: number; outputPerTurn: number }): number {
+  if (!Number.isFinite(input.outputPerTurn) || input.outputPerTurn <= 0) return Number.POSITIVE_INFINITY;
+  if (!Number.isFinite(input.cost) || input.cost <= 0) return 0;
+  return Math.ceil(input.cost / input.outputPerTurn);
+}
 
 type TrainableUnit = (typeof TRAINABLE_UNITS)[number];
 export function resolveBuildingPacingBand(building: Building): PacingBand {

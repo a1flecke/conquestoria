@@ -293,7 +293,7 @@ function evaluateCulturalPath(
   const inUnrestCount = ownedCities.filter(c => c.unrestLevel > 0).length;
   const inRevoltCount = ownedCities.filter(c => c.unrestLevel >= 2).length;
   const avgPop = ownedCities.length > 0
-    ? ownedCities.reduce((sum, c) => sum + c.population, 0) / ownedCities.length
+    ? ownedCities.reduce((sum, c) => sum + (Number.isFinite(c.population) ? Math.max(0, c.population) : 0), 0) / ownedCities.length
     : 0;
 
   let peacefulMajorTies = 0;

@@ -3154,5 +3154,41 @@ describe('Caught in the Act: reveal and Go public (#419 PR 2)', () => {
       },
     }, 'culprit', 'exposer')).toEqual([]);
   });
+
+  it('guards non-finite gold in bribe_official, dead/non-finite units in signals_intercept, and eliminated civs in forge_documents', () => {
+    const nanGoldState = {
+      civilizations: {
+        player: { id: 'player', isEliminated: false, gold: 100 },
+        rival: { id: 'rival', isEliminated: false, gold: Number.NaN },
+      },
+      cities: {},
+      units: {},
+    } as unknown as GameState;
+    expect(resolveMissionResult('bribe_official', 'rival', 'city-x', nanGoldState, 'player', 'spy-1').bribedGoldAmount).toBeUndefined();
+
+    const deadSignalsState = {
+      civilizations: {
+        player: { id: 'player', isEliminated: false },
+        rival: { id: 'rival', isEliminated: false },
+      },
+      cities: { 'city-x': { id: 'city-x', owner: 'rival', position: { q: 5, r: 5 } } },
+      units: {
+        dead: { id: 'dead', owner: 'rival', type: 'warrior', position: { q: 5, r: 5 }, health: 0 },
+        nanHp: { id: 'nanHp', owner: 'rival', type: 'warrior', position: { q: 5, r: 5 }, health: Number.NaN },
+      },
+    } as unknown as GameState;
+    expect(resolveMissionResult('signals_intercept', 'rival', 'city-x', deadSignalsState, 'player', 'spy-1').nearbyUnits).toEqual([]);
+
+    const elimForgeState = {
+      civilizations: {
+        player: { id: 'player', isEliminated: false, diplomacy: { treaties: [] } },
+        rival: { id: 'rival', isEliminated: false, diplomacy: { treaties: [] } },
+        third: { id: 'third', isEliminated: true, diplomacy: { treaties: [] } },
+      },
+      cities: { 'city-x': { id: 'city-x', owner: 'rival', position: { q: 5, r: 5 } } },
+      units: {},
+    } as unknown as GameState;
+    expect(resolveMissionResult('forge_documents', 'rival', 'city-x', elimForgeState, 'player', 'spy-1').forgeCivB).toBeUndefined();
+  });
 });
 

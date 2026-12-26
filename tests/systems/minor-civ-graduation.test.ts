@@ -291,6 +291,14 @@ describe('evaluateMinorCivGraduationEligibility (#497)', () => {
       expect(result.eligible && result.signals.alliedPatronCount).toBe(0);
       expect(result.eligible && result.signals.tradePartnerCount).toBe(0);
     });
+
+    it('excludes stale unknown civ IDs from alliedPatronCount', () => {
+      const { state, minorCivId, minorCiv } = eligibleFixture();
+      minorCiv.chainStatusByCiv['ghost-civ'] = { chainId: 'trade-partnership', status: 'allied', statusTurn: 1, earnedTurn: 1 };
+
+      const result = evaluateMinorCivGraduationEligibility(state, minorCivId);
+      expect(result.eligible && result.signals.alliedPatronCount).toBe(0);
+    });
   });
 
   describe('malformed or missing source state', () => {

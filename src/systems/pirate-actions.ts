@@ -399,7 +399,10 @@ export function getEnclaveAssaultPreview(state: GameState, factionId: string, un
   if (!faction) return assaultUnavailable('Pirate faction no longer exists.');
   if (faction.headquarters.kind !== 'coastal-enclave') return assaultUnavailable('This faction has no coastal enclave.');
   if (!isExposedEnclave(state, faction)) return assaultUnavailable('Clear the enclave defenders first.');
-  if (!unit || !state.civilizations[unit.owner] || !isMajorCivOwner(unit.owner)) return assaultUnavailable('Select a major-civilization naval unit.');
+  const unitOwner = unit ? state.civilizations[unit.owner] : undefined;
+  if (!unit || !Number.isFinite(unit.health) || unit.health <= 0 || !unitOwner || unitOwner.isEliminated || !isMajorCivOwner(unit.owner)) {
+    return assaultUnavailable('Select a major-civilization naval unit.');
+  }
   const definition = UNIT_DEFINITIONS[unit.type];
   if (definition.domain !== 'naval' || definition.strength <= 0) return assaultUnavailable('A combat-capable naval unit is required.');
   if (unit.transportId || !isWater(state, unit.position) || mapDistance(state.map, unit.position, faction.headquarters.position) !== 1) {
@@ -434,9 +437,11 @@ export function destroyPirateFaction(state: GameState, input: DestroyPirateFacti
   const headquartersPosition = input.position ?? (faction.headquarters.kind === 'coastal-enclave'
     ? faction.headquarters.position
     : state.units[faction.headquarters.flagshipUnitId]?.position);
+  const destroyerCiv = input.destroyedByOwnerId ? state.civilizations[input.destroyedByOwnerId] : undefined;
   const majorDestroyer = input.destroyedByOwnerId
     && isMajorCivOwner(input.destroyedByOwnerId)
-    && state.civilizations[input.destroyedByOwnerId]
+    && destroyerCiv
+    && !destroyerCiv.isEliminated
     ? input.destroyedByOwnerId
     : null;
   const bountyAwarded = majorDestroyer ? getPirateBounty(faction.behavior, faction.maritimeStage) : 0;

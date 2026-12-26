@@ -456,9 +456,9 @@ export function resolveMissionResult(
     // matching fund_rebels' eligibility-guard shape.
     case 'bribe_official': {
       const targetCiv = gameState.civilizations[targetCivId];
-      if (!targetCiv || targetCiv.gold <= 0) return {};
+      if (!targetCiv || !Number.isFinite(targetCiv.gold) || targetCiv.gold <= 0) return {};
       const amount = Math.min(Math.round(targetCiv.gold * BRIBE_GOLD_FRACTION), BRIBE_GOLD_CAP);
-      if (amount <= 0) return {};
+      if (!Number.isFinite(amount) || amount <= 0) return {};
       return { bribedGoldAmount: amount };
     }
 
@@ -481,7 +481,7 @@ export function resolveMissionResult(
       if (!targetCiv) return {};
       const nearbyUnits: Array<{ type: UnitType; position: HexCoord; health: number }> = [];
       for (const unit of Object.values(gameState.units)) {
-        if (unit.owner === targetCivId) {
+        if (unit.owner === targetCivId && Number.isFinite(unit.health) && unit.health > 0) {
           nearbyUnits.push({ type: unit.type, position: { ...unit.position }, health: unit.health });
         }
       }
@@ -503,7 +503,7 @@ export function resolveMissionResult(
 
     case 'forge_documents': {
       const allCivIds = Object.keys(gameState.civilizations).filter(
-        id => id !== targetCivId && id !== spyingCivId,
+        id => id !== targetCivId && id !== spyingCivId && !gameState.civilizations[id]?.isEliminated,
       );
       if (allCivIds.length < 1) return {};
       const rng = createSimulationRng(gameState, {

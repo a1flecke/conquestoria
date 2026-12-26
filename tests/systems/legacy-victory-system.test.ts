@@ -376,4 +376,15 @@ describe('Legacy Victory System (#1125)', () => {
     const infCriterion = infEcon.criteria.find(c => c.id === 'reserve-or-agreements');
     expect(infCriterion?.met ?? false).toBe(false);
   });
+
+  it('sanitizes non-finite or negative city population in cultural path evaluation', () => {
+    const state = createBaseTwoMajorState();
+    const playerId = state.currentPlayer;
+    const cities = addOwnedCities(state, playerId, 2, 10);
+    state.cities[cities[0]!] = { ...state.cities[cities[0]!]!, population: Number.NaN };
+    state.cities[cities[1]!] = { ...state.cities[cities[1]!]!, population: 12 };
+
+    const cultural = evaluateLegacyPath(state, playerId, 'cultural');
+    expect(cultural.criteria.every(c => !c.currentText.includes('NaN'))).toBe(true);
+  });
 });

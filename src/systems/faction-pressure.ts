@@ -83,7 +83,7 @@ export function getUnrestPressureBreakdown(
   }
 
   // Recent conquest — constitutional-law (#524 MR2) halves this row's amount.
-  if (city.conquestTurn !== undefined) {
+  if (city.conquestTurn !== undefined && Number.isFinite(city.conquestTurn) && Number.isFinite(state.turn)) {
     const turnsSince = state.turn - city.conquestTurn;
     if (turnsSince < CONQUEST_UNREST_DURATION) {
       const hasConstitutionalLaw = civ.techState.completed.includes('constitutional-law');
@@ -100,12 +100,14 @@ export function getUnrestPressureBreakdown(
 
   // War weariness — major-civ wars only. Minor-civ (city-state) war state also
   // rides atWarWith, but "war weariness" is an imperial concept (#1041).
-  const atWarCount = majorCivWarOpponentIds(civ.diplomacy.atWarWith).length;
+  const atWarCount = majorCivWarOpponentIds(civ.diplomacy.atWarWith)
+    .filter(opponentId => state.civilizations[opponentId]?.isEliminated !== true)
+    .length;
   const warPressure = Math.min(MAX_PRESSURE_WAR, atWarCount * 8);
   if (warPressure > 0) rows.push({ label: 'War weariness', amount: warPressure });
 
   // Spy unrest bonus
-  if (city.spyUnrestBonus > 0) rows.push({ label: 'Enemy espionage', amount: city.spyUnrestBonus });
+  if (Number.isFinite(city.spyUnrestBonus) && city.spyUnrestBonus > 0) rows.push({ label: 'Enemy espionage', amount: city.spyUnrestBonus });
 
   if (resolveCivilizationEra(civ.techState.completed) >= 3) {
     let economy = context.economyStatusByCivId?.get(owner);
@@ -119,7 +121,7 @@ export function getUnrestPressureBreakdown(
     }
   }
 
-  if (ownerHappiness > 0) rows.push({ label: 'Luxury resources', amount: -ownerHappiness * 2 });
+  if (Number.isFinite(ownerHappiness) && ownerHappiness > 0) rows.push({ label: 'Luxury resources', amount: -ownerHappiness * 2 });
 
   const buildingHappiness = getCityHappinessFromBuildings(city);
   if (buildingHappiness > 0) rows.push({ label: 'Happiness buildings', amount: -buildingHappiness * 2 });

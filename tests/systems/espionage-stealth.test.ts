@@ -224,6 +224,29 @@ describe('getVisibleUnitsForPlayer', () => {
     expect(visible['dead-1']).toBeUndefined();
     expect(visible['spy-1']?.type).toBe('warrior');
   });
+
+  it('hides units with non-finite health and ignores detectors with non-finite health', () => {
+    const state = makeStealthState('barbarian');
+    (state.units as any)['nan-unit'] = {
+      id: 'nan-unit', type: 'warrior', owner: 'player',
+      position: { q: 5, r: 4 },
+      health: Number.NaN, maxHealth: 100,
+      movementPointsLeft: 2, movement: 2,
+      hasActed: false, status: 'idle',
+    };
+    (state.units as any)['hound-nan'] = {
+      id: 'hound-nan', type: 'scout_hound', owner: 'ai-egypt',
+      position: { q: 5, r: 3 },
+      health: Number.NaN, maxHealth: 100,
+      movementPointsLeft: 3, movement: 3,
+      hasActed: false, status: 'idle',
+    };
+
+    const visible = getVisibleUnitsForPlayer(state.units, state, 'ai-egypt');
+    expect(visible['nan-unit']).toBeUndefined();
+    expect(visible['unit-1']?.type).toBe('warrior');
+    expect(visible['unit-1']?.owner).toBe('barbarian');
+  });
 });
 
 describe('setDisguise', () => {

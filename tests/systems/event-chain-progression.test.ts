@@ -277,5 +277,26 @@ describe('event-chain-progression — financial-panic consequences (#990)', () =
     const bailoutResult = tickEventChainByKind(nanGoldState, bailoutChain, new EventBus());
     expect(fixtureValue(bailoutResult.state.civilizations[civId]).gold).toBe(0);
   });
+
+  it('sanitizes non-finite turnsInStage and treats non-finite nextEvaluationTurn as due', () => {
+    const { state, civId } = makeCrisisFixture({ turn: 54, era: 3 });
+    const waitingChain = chainAt(state, civId, {
+      stageId: 'consequence',
+      turnsInStage: Number.NaN,
+      nextEvaluationTurn: 60,
+      priorChoices: [{ stageId: 'onset', optionId: 'austerity-reform', turn: 50, actorCivId: civId }],
+    });
+    const waitingResult = tickEventChainByKind(state, waitingChain, new EventBus());
+    expect(waitingResult.record?.turnsInStage).toBe(1);
+
+    const nanEvalChain = chainAt(state, civId, {
+      stageId: 'consequence',
+      turnsInStage: Number.NaN,
+      nextEvaluationTurn: Number.NaN,
+      priorChoices: [{ stageId: 'onset', optionId: 'austerity-reform', turn: 50, actorCivId: civId }],
+    });
+    const resolvedResult = tickEventChainByKind(state, nanEvalChain, new EventBus());
+    expect(resolvedResult.record).toBeNull();
+  });
 });
 

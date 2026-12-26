@@ -534,4 +534,45 @@ describe('#1508 MR11 — atomic loading', () => {
       reason: 'no-tariff-recipient',
     });
   });
+
+  it('rejects non-finite buyerGold, roundBudget, and spentThisTurn in quoteMarketLoad', () => {
+    const base = refreshMarketOffers(world());
+    const nanGold: GameState = {
+      ...base,
+      civilizations: {
+        ...base.civilizations,
+        [ALPHA]: { ...base.civilizations[ALPHA]!, gold: Number.NaN },
+      },
+    };
+    expect(quoteMarketLoad(nanGold, ALPHA, SELLER, COAL, 1)).toMatchObject({
+      ok: false,
+      reason: 'insufficient-gold',
+    });
+
+    const nanBudget: GameState = {
+      ...base,
+      commerceMarket: {
+        ...market(base),
+        procurementByCiv: { [ALPHA]: { maxUnitPrice: 100, treasuryFloor: 0, roundBudget: Number.NaN } },
+      },
+    };
+    expect(quoteMarketLoad(nanBudget, ALPHA, SELLER, COAL, 1)).toMatchObject({
+      ok: false,
+      reason: 'round-budget',
+    });
+
+    const nanSpent: GameState = {
+      ...base,
+      commerceMarket: {
+        ...market(base),
+        procurementByCiv: {
+          [ALPHA]: { maxUnitPrice: 100, treasuryFloor: 0, roundBudget: 100, spentThisTurn: Number.NaN },
+        },
+      },
+    };
+    expect(quoteMarketLoad(nanSpent, ALPHA, SELLER, COAL, 1)).toMatchObject({
+      ok: false,
+      reason: 'round-budget',
+    });
+  });
 });

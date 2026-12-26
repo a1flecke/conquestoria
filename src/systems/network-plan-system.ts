@@ -199,7 +199,7 @@ export function validateNetworkPlanAssignment(
       if (linkedUnitIds.length < 1 || linkedUnitIds.length > 2 || new Set(linkedUnitIds).size !== linkedUnitIds.length
         || linkedUnitIds.some(unitId => {
           const linked = state.units[unitId];
-          return !linked || linked.owner !== request.ownerCivId || linked.health <= 0 || Boolean(linked.transportId) || Boolean(linked.airBase);
+          return !linked || linked.owner !== request.ownerCivId || !Number.isFinite(linked.health) || linked.health <= 0 || Boolean(linked.transportId) || Boolean(linked.airBase);
         })) {
         return { ok: false, reason: 'invalid-target' };
       }
@@ -214,7 +214,7 @@ export function validateNetworkPlanAssignment(
   // formation definitions. Cyber Units retain Harden/Exploit; neither source
   // can borrow the other's actions through a UI-only exception.
   const requiredSourceType = definition.targetKind === 'formation' ? 'drone_controller' : 'cyber_unit';
-  if (source.owner !== request.ownerCivId || source.type !== requiredSourceType || source.health <= 0 || source.transportId || source.airBase) {
+  if (source.owner !== request.ownerCivId || source.type !== requiredSourceType || !Number.isFinite(source.health) || source.health <= 0 || source.transportId || source.airBase) {
     return { ok: false, reason: 'invalid-source' };
   }
   if (hasActivePlanForSource(state, source.id)) return { ok: false, reason: 'source-already-assigned' };
@@ -225,7 +225,7 @@ export function validateNetworkPlanAssignment(
     const distinctUnitIds = new Set(request.target.unitIds);
     if (distinctUnitIds.size !== request.target.unitIds.length || request.target.unitIds.some(unitId => {
       const unit = state.units[unitId];
-      return !unit || unit.owner !== request.ownerCivId || unit.health <= 0 || Boolean(unit.transportId) || Boolean(unit.airBase)
+      return !unit || unit.owner !== request.ownerCivId || !Number.isFinite(unit.health) || unit.health <= 0 || Boolean(unit.transportId) || Boolean(unit.airBase)
         || mapDistance(state.map, source.position, unit.position) > definition.range;
     })) return { ok: false, reason: 'invalid-target' };
     return hasCapacityForAssignment(state, request) ? { ok: true } : { ok: false, reason: 'ordinary-load-exceeds-capacity' };

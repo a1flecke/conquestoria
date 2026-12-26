@@ -15,6 +15,12 @@ import { classifyOwner, isMajorCivOwner } from '@/kernel/owner-kind';
 // reward and the "fall back to the target civ" rule (the fallback only triggers when
 // lastHuntKillerCivId is `undefined`, not when it's set to something invalid).
 
+function isLivingMajorKiller(state: GameState, killerCivId: string): boolean {
+  if (!isMajorCivOwner(killerCivId)) return false;
+  const killer = state.civilizations[killerCivId];
+  return Boolean(killer && !killer.isEliminated);
+}
+
 export function recordHuntKillerIfApplicable(
   state: GameState,
   defeatedUnitId: string,
@@ -23,7 +29,7 @@ export function recordHuntKillerIfApplicable(
 ): GameState {
   const kind = classifyOwner(defeatedOwnerId);
   if (kind !== 'beast' && kind !== 'pirate') return state;
-  if (!isMajorCivOwner(killerCivId)) return state;
+  if (!isLivingMajorKiller(state, killerCivId)) return state;
   for (const [crisisId, crisis] of Object.entries(state.activeCrises ?? {})) {
     if (crisis.archetype !== 'hunt' || !crisis.huntEntityId) continue;
     const isMatch = kind === 'beast'
@@ -43,7 +49,7 @@ export function recordHuntCampKillerIfApplicable(
   campId: string,
   killerCivId: string,
 ): GameState {
-  if (!isMajorCivOwner(killerCivId)) return state;
+  if (!isLivingMajorKiller(state, killerCivId)) return state;
   for (const [crisisId, crisis] of Object.entries(state.activeCrises ?? {})) {
     if (crisis.archetype === 'hunt' && crisis.huntEntityId === campId) {
       return {

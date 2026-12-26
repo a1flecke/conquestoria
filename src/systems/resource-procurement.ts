@@ -58,11 +58,17 @@ export function getCivIncomingGoods(state: GameState, civId: string, goodId: Tra
 }
 
 export function getRouteManifestIncomingQuantity(route: TradeRoute): number {
-  return (route.manifest?.items ?? []).reduce((total, item) => total + item.quantity, 0);
+  return (route.manifest?.items ?? []).reduce(
+    (total, item) => total + (Number.isFinite(item.quantity) ? Math.max(0, item.quantity) : 0),
+    0,
+  );
 }
 
 export function getRouteManifestPaid(route: TradeRoute): number {
-  return (route.manifest?.items ?? []).reduce((total, item) => total + item.paid, 0);
+  return (route.manifest?.items ?? []).reduce(
+    (total, item) => total + (Number.isFinite(item.paid) ? Math.max(0, item.paid) : 0),
+    0,
+  );
 }
 
 /** Attach or replace a route's standing procurement targets without touching its cargo. */

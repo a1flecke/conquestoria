@@ -368,7 +368,7 @@ describe('settlement system (#988)', () => {
       expect(getPendingSettlementOfferForPair(withExpired, 'attacker', 'defender')).toBeUndefined();
     });
 
-    it('rejects unsafe-integer reparations in validateSettlementTerm', () => {
+    it('rejects unsafe-integer reparations in validateSettlementTerm', async () => {
       const state = makeWarGoalFixture(new EventBus());
       const result = validateSettlementTerm(state, 'attacker', 'defender', {
         kind: 'reparations',
@@ -385,6 +385,18 @@ describe('settlement system (#988)', () => {
         toCivId: 'attacker',
         goldAmount: 10,
       }).ok).toBe(false);
+
+      const { evaluateSettlementConsent } = await import('@/systems/settlement-consent');
+      expect(evaluateSettlementConsent({
+        recipientCivId: 'attacker',
+        relationship: 0,
+        terms: [
+          { kind: 'reparations', fromCivId: 'defender', toCivId: 'attacker', goldAmount: Number.NaN },
+          { kind: 'reparations', fromCivId: 'defender', toCivId: 'attacker', goldAmount: -50 },
+        ],
+        targetVisibleStrength: Number.NaN,
+        proposerVisibleStrength: 100,
+      })).toEqual({ accepted: false, reason: 'terms-too-costly' });
     });
   });
 });

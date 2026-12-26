@@ -448,13 +448,15 @@ export function quoteMarketLoad(
   const sellerProceeds = offer.unitPrice * quantity;
   const tariffProceeds = offer.tariffPerUnit * quantity;
   const buyerGold = state.civilizations[buyerCivId]?.gold ?? 0;
-  if (buyerGold < totalPrice) return { ok: false, reason: 'insufficient-gold' };
+  if (!Number.isFinite(buyerGold) || buyerGold < totalPrice) return { ok: false, reason: 'insufficient-gold' };
   if (buyerGold - totalPrice < procurement.treasuryFloor) {
     return { ok: false, reason: 'treasury-floor' };
   }
-  if (procurement.roundBudget !== undefined
-    && (procurement.spentThisTurn ?? 0) + totalPrice > procurement.roundBudget) {
-    return { ok: false, reason: 'round-budget' };
+  if (procurement.roundBudget !== undefined) {
+    const spent = procurement.spentThisTurn ?? 0;
+    if (!Number.isFinite(procurement.roundBudget) || !Number.isFinite(spent) || spent + totalPrice > procurement.roundBudget) {
+      return { ok: false, reason: 'round-budget' };
+    }
   }
 
   return {

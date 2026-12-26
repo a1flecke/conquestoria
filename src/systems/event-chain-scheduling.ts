@@ -41,7 +41,12 @@ function maybeStartEventChain(state: GameState, civId: string, bus: EventBus): G
   const definition = getEventChainDefinition('financial-panic');
   const civEra = resolveCivilizationEra(civ.techState.completed);
   if (civEra < definition.eraBand[0] || civEra > definition.eraBand[1]) return state;
-  if (civ.lastEventChainOnsetTurn !== undefined && state.turn - civ.lastEventChainOnsetTurn < definition.cooldownTurns) {
+  if (!Number.isFinite(state.turn)) return state;
+  if (
+    civ.lastEventChainOnsetTurn !== undefined
+    && Number.isFinite(civ.lastEventChainOnsetTurn)
+    && state.turn - civ.lastEventChainOnsetTurn < definition.cooldownTurns
+  ) {
     return state;
   }
   if (countActiveEventChainsForCiv(state, civId) >= definition.maxSimultaneousPerCiv) return state;

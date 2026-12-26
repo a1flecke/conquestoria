@@ -310,6 +310,7 @@ describe('isStrategicStrikeRetaliation (#545 MR4 §11)', () => {
       cities: {},
       units: {
         deadSub: { id: 'deadSub', type: 'missile_submarine', owner: 'p1', health: 0, position: { q: 1, r: 0 } } as any,
+        nanSub: { id: 'nanSub', type: 'missile_submarine', owner: 'p1', health: Number.NaN, position: { q: 1, r: 0 } } as any,
         basedSub: { id: 'basedSub', type: 'missile_submarine', owner: 'p1', health: 100, airBase: { kind: 'city', cityId: 'c1' }, position: { q: 1, r: 0 } } as any,
       },
     });

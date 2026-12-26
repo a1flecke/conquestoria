@@ -35,6 +35,8 @@ export function getNetworkCityYieldBonus(
   let science = 0;
   const city = state.cities[cityId];
   if (!city || isEliminatedCiv(state, city.owner)) return { production, science };
+  const safeBaseProduction = Number.isFinite(base.production) ? Math.max(0, base.production) : 0;
+  const safeBaseScience = Number.isFinite(base.science) ? Math.max(0, base.science) : 0;
   for (const autonomy of Object.values(state.autonomyByCiv ?? {})) {
     for (const plan of Object.values(autonomy.plans)) {
       if (plan.ownerCivId !== city.owner || plan.status !== 'active' || !hasLiveCitySource(state, plan)
@@ -43,12 +45,12 @@ export function getNetworkCityYieldBonus(
       if (effect.kind === 'city-production-percent') {
         const percent = isPlanSurgedThisTurn(state, plan) ? effect.surgedPercent : effect.normalPercent;
         const cap = isPlanSurgedThisTurn(state, plan) ? effect.surgedCap : effect.normalCap;
-        production = Math.max(production, Math.min(cap, Math.floor(base.production * percent / 100)));
+        production = Math.max(production, Math.min(cap, Math.floor(safeBaseProduction * percent / 100)));
       }
       if (effect.kind === 'city-science-percent') {
         const percent = isPlanSurgedThisTurn(state, plan) ? effect.surgedPercent : effect.normalPercent;
         const cap = isPlanSurgedThisTurn(state, plan) ? effect.surgedCap : effect.normalCap;
-        science = Math.max(science, Math.min(cap, Math.floor(base.science * percent / 100)));
+        science = Math.max(science, Math.min(cap, Math.floor(safeBaseScience * percent / 100)));
       }
     }
   }
@@ -75,7 +77,7 @@ export function getNetworkRouteGoldBonus(state: GameState, route: TradeRoute): n
 
 export function getNetworkUnitVisionBonus(state: GameState, unitId: string): number {
   const unit = state.units[unitId];
-  if (!unit || unit.health <= 0 || unit.transportId || unit.airBase || isEliminatedCiv(state, unit.owner)) return 0;
+  if (!unit || !Number.isFinite(unit.health) || unit.health <= 0 || unit.transportId || unit.airBase || isEliminatedCiv(state, unit.owner)) return 0;
   let bonus = state.completedLegendaryWonders?.['lunar-gateway']?.ownerId === unit.owner
     && unit.type === 'combat_drone' ? 1 : 0;
   for (const plan of Object.values(state.autonomyByCiv?.[unit.owner]?.plans ?? {})) {

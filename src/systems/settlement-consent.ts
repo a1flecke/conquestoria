@@ -36,11 +36,13 @@ function scoreSettlementTermForRecipient(recipientCivId: string, term: Settlemen
       if (term.fromCivId === recipientCivId) return -20;
       if (term.toCivId === recipientCivId) return 15;
       return 0;
-    case 'reparations':
-      if (!term.goldAmount) return 0;
-      if (term.fromCivId === recipientCivId) return -term.goldAmount / 5;
-      if (term.toCivId === recipientCivId) return term.goldAmount / 5;
+    case 'reparations': {
+      const goldAmount = term.goldAmount;
+      if (goldAmount === undefined || !Number.isFinite(goldAmount) || goldAmount <= 0) return 0;
+      if (term.fromCivId === recipientCivId) return -goldAmount / 5;
+      if (term.toCivId === recipientCivId) return goldAmount / 5;
       return 0;
+    }
     case 'vassalize':
       if (term.vassalId === recipientCivId) return -50;
       if (term.overlordId === recipientCivId) return 30;
@@ -60,6 +62,8 @@ export function evaluateSettlementConsent(input: SettlementConsentInput): Settle
   const outmatched =
     input.targetVisibleStrength !== undefined
     && input.proposerVisibleStrength !== undefined
+    && Number.isFinite(input.targetVisibleStrength)
+    && Number.isFinite(input.proposerVisibleStrength)
     && input.targetVisibleStrength < input.proposerVisibleStrength * 0.7;
   // A civ that knows it is losing the war accepts materially worse terms to
   // end it; a civ at a good relationship (or no visible disadvantage) still

@@ -154,6 +154,14 @@ describe('strategic warning transition derivation', () => {
     expect(deriveStrategicWarningTransitions(before, after, 'player')).toEqual([
       expect.objectContaining({ kind: 'domination', playAudio: true }),
     ]);
+
+    ownedOpponentAI(after).pressureByCiv.player = {
+      activeIndependentThreatIds: [], recoveryUntilTurn: 0, lastResolvedThreatTurn: null,
+      lastWarningTurnByKey: { 'player:ai-1:domination': Number.NaN }, lastStrategicAudioTurn: null,
+    };
+    expect(deriveStrategicWarningTransitions(before, after, 'player')).toEqual([
+      expect.objectContaining({ kind: 'domination', playAudio: true }),
+    ]);
   });
 
   it('warns about a visible mobilization without leaking its hidden target', () => {

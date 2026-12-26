@@ -201,6 +201,13 @@ describe('#1506 MR09 — pure funding evaluation', () => {
     expect(evaluateMaterialFunding(seeded({ [iron]: 10 }), onlyHorses.recipe).funded).toBe(false);
     expect(evaluateMaterialFunding(seeded({ [horses]: 10, [iron]: 10 }), onlyHorses.recipe).funded).toBe(true);
   });
+
+  it('sanitizes non-finite or negative ownCommitment values in evaluateMaterialFunding', () => {
+    const ledger = seeded({ [horses]: 10, [iron]: 10 });
+    const result = evaluateMaterialFunding(ledger, knight.recipe, { [horses]: Number.NaN, [iron]: -5 });
+    expect(result.funded).toBe(true);
+    expect(result.rows.every(r => Number.isFinite(r.committed) && r.committed === 0)).toBe(true);
+  });
 });
 
 describe('#1506 MR09 — atomic recipe reservation and spend', () => {
