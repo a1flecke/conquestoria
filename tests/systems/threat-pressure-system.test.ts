@@ -1039,5 +1039,13 @@ describe('recordCombatForCiv', () => {
       },
     };
     expect(canStartIndependentThreat(recStateWithRecovery, 'p1', 'barbarian:camp-1').allowed).toBe(true);
+
+    const infTargetState = {
+      ...state,
+      units: {
+        'dead-target': { ...state.units['dead-target']!, health: Number.POSITIVE_INFINITY },
+      },
+    };
+    expect(deriveActiveIndependentThreatIds(infTargetState, 'p1')).toEqual([]);
   });
 });

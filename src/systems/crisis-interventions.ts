@@ -55,7 +55,7 @@ export function applyRemedy(
     return { ok: false, state, message: 'No such civilization.' };
   }
   const cost = getCityAppeaseCost(city);
-  if (civ.gold < cost) {
+  if (!Number.isFinite(civ.gold) || civ.gold < cost) {
     return { ok: false, state, message: `Not enough gold — funding a remedy costs ${cost}.` };
   }
   const updated: ActiveCrisis = {
@@ -107,7 +107,7 @@ export function applyEmpireContainment(
     const c = state.cities[id];
     return sum + (c ? getCityAppeaseCost(c) : 0);
   }, 0);
-  if (civ.gold < goldCost) {
+  if (!Number.isFinite(civ.gold) || civ.gold < goldCost) {
     return { ok: false, state, message: `Not enough gold — a nationwide remedy costs ${goldCost}.` };
   }
 

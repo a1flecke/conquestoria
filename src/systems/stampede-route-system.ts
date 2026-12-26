@@ -45,9 +45,20 @@ export function getHerdAvoidanceScore(state: GameState, coord: HexCoord): number
     score += getFortificationTier(state.civilizations[tile.owner ?? '']?.techState.completed ?? []).id === 'citadel' ? 4 : 3;
   }
   for (const neighbor of mapNeighbors(state.map, coord)) {
-    const unit = Object.values(state.units).find(candidate => hexKey(candidate.position) === hexKey(neighbor));
-    const domain = UNIT_DEFINITIONS[unit?.type ?? 'warrior'].domain;
-    if (!unit?.isFortified || unit.transportId || domain === 'naval' || domain === 'air' || UNIT_DEFINITIONS[unit.type].strength <= 0) continue;
+    const hasFortifiedDefender = Object.values(state.units).some(candidate => {
+      if (
+        hexKey(candidate.position) !== hexKey(neighbor)
+        || !candidate.isFortified
+        || candidate.transportId
+        || candidate.airBase
+        || (typeof candidate.health === 'number' && (!Number.isFinite(candidate.health) || candidate.health <= 0))
+      ) {
+        return false;
+      }
+      const def = UNIT_DEFINITIONS[candidate.type];
+      return def.domain !== 'naval' && def.domain !== 'air' && def.strength > 0;
+    });
+    if (!hasFortifiedDefender) continue;
     score += 2;
   }
   return Math.min(6, score);
@@ -56,7 +67,13 @@ export function getHerdAvoidanceScore(state: GameState, coord: HexCoord): number
 function legal(state: GameState, unit: Unit, coord: HexCoord, allowHostileBlocker: boolean): boolean {
   const tile = state.map.tiles[hexKey(coord)];
   const blockers = Object.values(state.units)
-    .filter(candidate => candidate.id !== unit.id && !candidate.transportId && hexKey(candidate.position) === hexKey(coord));
+    .filter(candidate => (
+      candidate.id !== unit.id
+      && !candidate.transportId
+      && !candidate.airBase
+      && !(typeof candidate.health === 'number' && (!Number.isFinite(candidate.health) || candidate.health <= 0))
+      && hexKey(candidate.position) === hexKey(coord)
+    ));
   return Boolean(tile && LAND_TERRAINS.has(tile.terrain) && !isCityCenter(state, coord)
     && (blockers.length === 0 || (blockers.length === 1 && allowHostileBlocker && isHostileOwnerTo(state, unit.owner, requireIndex(blockers, 0).owner))));
 }

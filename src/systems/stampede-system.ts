@@ -158,7 +158,7 @@ export function processStampedeScheduling(state: GameState): GameState {
 function findStampedeSpawnPositions(state: GameState, targetCivId: string, herdCount: number) {
   const occupied = new Set(
     Object.values(state.units)
-      .filter(unit => unit.health > 0 && !unit.transportId && !unit.airBase)
+      .filter(unit => Number.isFinite(unit.health) && unit.health > 0 && !unit.transportId && !unit.airBase)
       .map(unit => hexKey(unit.position)),
   );
   const cityCenters = new Set(Object.values(state.cities).map(city => hexKey(city.position)));

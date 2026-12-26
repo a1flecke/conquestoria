@@ -458,5 +458,19 @@ describe('#1940 — outbreak resolvability and bounded spread', () => {
     expect(applyQuarantine(eliminated, 'crisis-1', 'c1').ok).toBe(false);
     expect(applyRemedy(eliminated, 'crisis-1', 'c1').ok).toBe(false);
     expect(applyEmpireContainment(eliminated, 'crisis-1', new EventBus()).ok).toBe(false);
+
+    const nanGold: GameState = {
+      ...state,
+      civilizations: {
+        ...state.civilizations,
+        p1: {
+          ...fixtureValue(state.civilizations.p1),
+          gold: Number.NaN,
+          techState: { ...fixtureValue(state.civilizations.p1).techState, completed: ['medicine'] },
+        },
+      },
+    };
+    expect(applyRemedy(nanGold, 'crisis-1', 'c1').ok).toBe(false);
+    expect(applyEmpireContainment(nanGold, 'crisis-1', new EventBus()).ok).toBe(false);
   });
 });

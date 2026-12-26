@@ -1786,5 +1786,16 @@ describe('raiders pick prey they can march to (#2302)', () => {
     };
     const elimRes = applyCampDestruction(elimState, 'player', 'camp-nan', 1);
     expect(fixtureValue(elimRes.state.civilizations.player).gold).toBe(50);
+
+    const nanCampRes = processBarbarians(
+      [{ id: 'camp-bad', position: { q: 2, r: 2 }, strength: Number.NaN, spawnCooldown: Number.NaN }],
+      state.map,
+      [],
+      42,
+      [{ id: 'bad-barb', type: 'warrior', owner: 'barbarian', position: { q: 2, r: 2 }, movementPointsLeft: Number.POSITIVE_INFINITY, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false }],
+    );
+    expect(Number.isFinite(nanCampRes.updatedCamps[0]!.strength)).toBe(true);
+    expect(Number.isFinite(nanCampRes.updatedCamps[0]!.spawnCooldown)).toBe(true);
+    expect(nanCampRes.moveOrders).toEqual([]);
   });
 });

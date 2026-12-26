@@ -156,7 +156,7 @@ function hasRouteCapacity(state: GameState, cityId: string): boolean {
 function idleCaravanCanReachDestination(state: GameState, majorCivId: string, destinationId: string): boolean {
   return requireIndex(state.civilizations, majorCivId).units
     .map(unitId => state.units[unitId])
-    .filter(unit => unit?.type === 'caravan' && unit.health > 0 && !unit.transportId && !unit.airBase && !unit.committedToRouteId)
+    .filter(unit => unit?.type === 'caravan' && Number.isFinite(unit.health) && unit.health > 0 && !unit.transportId && !unit.airBase && !unit.committedToRouteId)
     .some(caravan => Boolean(caravan && canEstablishRoute(state, caravan, destinationId).ok));
 }
 
@@ -199,7 +199,7 @@ function eligibleHostileUnits(
   const visibility = state.civilizations[majorCivId]?.visibility;
   if (!visibility) return [];
   return Object.values(state.units)
-    .filter(unit => unit.health > 0 && !unit.transportId && !unit.airBase)
+    .filter(unit => Number.isFinite(unit.health) && unit.health > 0 && !unit.transportId && !unit.airBase)
     .filter(unit => !state.civilizations[unit.owner]?.isEliminated)
     .filter(unit => isQuestHostileOwner(state, majorCivId, unit.owner))
     .filter(unit => mapDistance(state.map, unit.position, issuerPosition) <= radius)

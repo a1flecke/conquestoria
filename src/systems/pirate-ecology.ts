@@ -85,12 +85,12 @@ function isCoastalPosition(state: GameState, position: HexCoord): boolean {
 }
 
 function isUnitOccupyingMapTile(unit: Unit): boolean {
-  return unit.health > 0 && !unit.transportId && !unit.airBase;
+  return Number.isFinite(unit.health) && unit.health > 0 && !unit.transportId && !unit.airBase;
 }
 
 function isMajorCombatUnit(state: GameState, unit: Unit): boolean {
   const owner = state.civilizations[unit.owner];
-  return Boolean(owner && !owner.isEliminated) && unit.health > 0 && UNIT_DEFINITIONS[unit.type].strength > 0;
+  return Boolean(owner && !owner.isEliminated) && Number.isFinite(unit.health) && unit.health > 0 && UNIT_DEFINITIONS[unit.type].strength > 0;
 }
 
 function hasMajorCombatUnitWithin(state: GameState, position: HexCoord, radius: number): boolean {

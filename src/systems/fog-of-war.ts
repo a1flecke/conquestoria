@@ -115,7 +115,7 @@ export function updateVisibility(
 
   // Reveal around each unit
   for (const unit of units) {
-    if (unit.airBase || unit.transportId || unit.health <= 0) continue;
+    if (unit.airBase || unit.transportId || (typeof unit.health === 'number' && (!Number.isFinite(unit.health) || unit.health <= 0))) continue;
     const def = UNIT_DEFINITIONS[unit.type];
     const visionRange = def.visionRange;
 

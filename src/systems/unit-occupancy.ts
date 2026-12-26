@@ -67,7 +67,10 @@ export function hasHostileUnitAtCoord(
 }
 
 function isReady(unit: Unit): boolean {
-  return unit.movementPointsLeft > 0 && !unit.hasActed;
+  return !(typeof unit.health === 'number' && (!Number.isFinite(unit.health) || unit.health <= 0))
+    && Number.isFinite(unit.movementPointsLeft)
+    && unit.movementPointsLeft > 0
+    && !unit.hasActed;
 }
 
 export function sortUnitsForStackPicker(units: Unit[], currentUnitId: string | null = null): Unit[] {

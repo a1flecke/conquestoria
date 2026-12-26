@@ -120,4 +120,14 @@ describe('unit occupancy', () => {
       'worker-2',
     ]);
   });
+
+  it('does not treat dead or non-finite-health/movement units as ready in stack picker order', () => {
+    const units = [
+      unit('a-dead', 'player', 0, 0, { health: 0, movementPointsLeft: 2 }),
+      unit('b-nan-mp', 'player', 0, 0, { health: 100, movementPointsLeft: Number.POSITIVE_INFINITY }),
+      unit('z-ready', 'player', 0, 0, { health: 100, movementPointsLeft: 2 }),
+    ];
+
+    expect(sortUnitsForStackPicker(units).map(u => u.id)[0]).toBe('z-ready');
+  });
 });

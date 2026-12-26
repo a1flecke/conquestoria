@@ -171,7 +171,7 @@ function factionReferencePosition(state: GameState, factionId: string): HexCoord
   if (!faction) return null;
   const units = faction.shipIds
     .map(id => state.units[id])
-    .filter((unit): unit is Unit => Boolean(unit && unit.health > 0 && !unit.transportId && !unit.airBase));
+    .filter((unit): unit is Unit => Boolean(unit && Number.isFinite(unit.health) && unit.health > 0 && !unit.transportId && !unit.airBase));
   if (units.length > 0) return requireIndex([...units].sort((a, b) => a.id.localeCompare(b.id)), 0).position;
   return faction.headquarters.kind === 'coastal-enclave' ? faction.headquarters.position : null;
 }
@@ -180,6 +180,7 @@ function isTransportEscortedBy(state: GameState, transport: Unit, units: readonl
   if (!isTransport(transport)) return false;
   return units.some(candidate =>
     candidate.id !== transport.id
+    && Number.isFinite(candidate.health)
     && candidate.health > 0
     && !candidate.transportId
     && !candidate.airBase

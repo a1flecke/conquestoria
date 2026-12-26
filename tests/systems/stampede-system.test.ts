@@ -464,5 +464,25 @@ describe('Stampede recurrence', () => {
     state.units.herd = { ...Object.values(state.units)[0]!, id: 'herd', owner: 'crisis-force', position: tile.coord, health: Number.NaN };
     expect(applyStampedePillage(state, 'player', 'herd')).toBe(state);
   });
+
+  it('ignores non-finite-health units when finding stampede spawn positions', () => {
+    const state = createNewGame('rome', 'stampede-inf-health-spawn', 'small');
+    const city = foundCity('player', { q: 2, r: 2 }, state.map, state.idCounters);
+    state.cities = { [city.id]: city };
+    owned(state.civilizations, 'player').cities = [city.id];
+    for (const tile of Object.values(owned(state, 'map').tiles)) tile.terrain = 'plains';
+    const sampleUnit = Object.values(state.units)[0]!;
+    state.units = {};
+    for (const neighbor of mapNeighbors(state.map, city.position)) {
+      state.units[`inf-${neighbor.q}-${neighbor.r}`] = {
+        ...sampleUnit,
+        id: `inf-${neighbor.q}-${neighbor.r}`,
+        health: Number.POSITIVE_INFINITY,
+        position: neighbor,
+      };
+    }
+    const warning = startStampedeWarning(state, 'player', 'explorer');
+    expect(warning.stampedes?.player?.phase).toBe('warning');
+  });
 });
 

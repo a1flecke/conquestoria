@@ -791,4 +791,16 @@ describe('#2336 air strikes share the bombardment rules', () => {
     expect(refused.state.units.b3!.hasActed).toBe(false);
     expect(predictAirStrikeCityDamage(state, state.units.b3!, state.cities.target!).hpLost).toBe(0);
   });
+
+  it('rejects dead aircraft and dead or non-finite-health carriers in getLegalRebaseDestinations', () => {
+    const base = strikeState(100, [
+      { ...bomber('fighter'), type: 'jet_fighter' },
+      { ...bomber('dead-carrier'), type: 'carrier', position: { q: 3, r: 2 }, airBase: undefined, health: 0 },
+      { ...bomber('inf-carrier'), type: 'carrier', position: { q: 3, r: 3 }, airBase: undefined, health: Number.POSITIVE_INFINITY },
+    ]);
+    expect(getLegalRebaseDestinations(base, 'fighter')).toEqual([]);
+
+    const deadFighter = { ...base, units: { ...base.units, fighter: { ...base.units.fighter!, health: 0 } } };
+    expect(getLegalRebaseDestinations(deadFighter, 'fighter')).toEqual([]);
+  });
 });

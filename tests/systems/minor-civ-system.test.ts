@@ -1628,4 +1628,20 @@ describe('a city-state answers the hostile it can march against (#2302)', () => 
 
     expect(planPurposefulMinorCivTurn(state, 'mc-sparta').plan?.target).toMatchObject({ kind: 'unit', id: 'ashore' });
   });
+
+  it('skips dead or non-finite-movement minor civ units when planning orders', () => {
+    const state = createMicroBoard({
+      seed: 'city-state-dead-nan-unit', width: 10, height: 10, turn: 40,
+      civs: { player: { units: [] }, 'ai-1': { units: [] } },
+      minorCivs: [{ definitionId: 'sparta', at: { q: 5, r: 5 } }],
+    });
+    const unitId = fixtureValue(fixtureValue(state.minorCivs['mc-sparta']).units[0]);
+    owned(state.units, unitId).position = { q: 1, r: 5 };
+    owned(state.units, unitId).health = Number.NaN;
+    expect(planPurposefulMinorCivTurn(state, 'mc-sparta').moveOrders).toEqual([]);
+
+    owned(state.units, unitId).health = 100;
+    owned(state.units, unitId).movementPointsLeft = Number.POSITIVE_INFINITY;
+    expect(planPurposefulMinorCivTurn(state, 'mc-sparta').moveOrders).toEqual([]);
+  });
 });

@@ -74,7 +74,7 @@ export function canSendAid(
   }
 
   if (!city || goldCost === undefined) return { ok: false, reason: 'no-crisis' };
-  if (actor.gold < goldCost) return { ok: false, reason: 'not-enough-gold', goldCost };
+  if (!Number.isFinite(actor.gold) || actor.gold < goldCost) return { ok: false, reason: 'not-enough-gold', goldCost };
 
   return { ok: true, goldCost };
 }

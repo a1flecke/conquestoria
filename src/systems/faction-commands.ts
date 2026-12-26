@@ -61,7 +61,7 @@ export function concedeToMovement(
   if (!civ || civ.isEliminated) {
     return { ok: false, state, message: 'You do not own this city.' };
   }
-  if (civ.gold < cost) {
+  if (!Number.isFinite(civ.gold) || civ.gold < cost) {
     return { ok: false, state, message: `Not enough gold — conceding to ${city.name} costs ${cost}.` };
   }
   return {
@@ -107,7 +107,7 @@ export function appeaseFaction(
   if (!civ || civ.isEliminated) {
     return { ok: false, state, message: 'You do not own this city.' };
   }
-  if (civ.gold < cost) {
+  if (!Number.isFinite(civ.gold) || civ.gold < cost) {
     return { ok: false, state, message: `Not enough gold — appeasing ${city.name} costs ${cost}.` };
   }
   return {

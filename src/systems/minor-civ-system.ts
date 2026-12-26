@@ -530,7 +530,13 @@ export function planPurposefulMinorCivTurn(
 
   for (const unitId of [...mc.units].sort()) {
     const unit = state.units[unitId];
-    if (!unit || unit.movementPointsLeft <= 0 || unit.hasActed) continue;
+    if (
+      !unit
+      || (typeof unit.health === 'number' && (!Number.isFinite(unit.health) || unit.health <= 0))
+      || !Number.isFinite(unit.movementPointsLeft)
+      || unit.movementPointsLeft <= 0
+      || unit.hasActed
+    ) continue;
     const withdrawing = unit.health < profile.retreatHealthPercent;
     const destination = withdrawing || !authorized ? city.position : targetPosition;
     if (
@@ -589,7 +595,13 @@ function executePurposefulMinorCivOrders(
   }
   for (const order of planned.moveOrders) {
     const unit = nextState.units[order.unitId];
-    if (!unit || unit.hasActed || unit.movementPointsLeft <= 0) continue;
+    if (
+      !unit
+      || (typeof unit.health === 'number' && (!Number.isFinite(unit.health) || unit.health <= 0))
+      || unit.hasActed
+      || !Number.isFinite(unit.movementPointsLeft)
+      || unit.movementPointsLeft <= 0
+    ) continue;
     const moved = executeUnitMove(nextState, order.unitId, order.to, { actor: 'world', bus });
     if (moved.ok) nextState = moved.state;
   }

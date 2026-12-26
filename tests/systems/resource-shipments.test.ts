@@ -1426,5 +1426,9 @@ describe('#1509 MR12 — route manifests', () => {
     });
     const afterNanPrice = loadRouteManifest(nanMaxPriceState, 'route-1');
     expect(routeOf(afterNanPrice).manifest).toBeUndefined();
+
+    const infCaravan = world();
+    infCaravan.units['caravan-1'] = { ...infCaravan.units['caravan-1']!, health: Number.POSITIVE_INFINITY };
+    expect(loadRouteManifest(infCaravan, 'route-1')).toBe(infCaravan);
   });
 });

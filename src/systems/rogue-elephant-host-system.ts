@@ -323,7 +323,7 @@ function advanceDispersingHerds(state: GameState, forceId: string): GameState {
   let next: GameState = { ...state, units: { ...state.units } };
   for (const unitId of [...force.unitIds].sort()) {
     const unit = next.units[unitId];
-    if (!unit || unit.health <= 0) continue;
+    if (!unit || (typeof unit.health === 'number' && (!Number.isFinite(unit.health) || unit.health <= 0))) continue;
     next = commitHerdRouteForTurn(next, forceId, unitId);
     for (const step of next.crisisForces?.[forceId]?.herdRoutes?.[unitId]?.steps ?? []) {
       const moved = executeUnitMove(next, unitId, step, { actor: 'world' });
@@ -344,7 +344,7 @@ export function processActiveRogueElephantHost(state: GameState, targetCivId: st
   let next: GameState = { ...state, units: { ...state.units } };
   for (const unitId of [...force.unitIds].sort()) {
     const unit = next.units[unitId];
-    if (!unit || unit.health <= 0) continue;
+    if (!unit || (typeof unit.health === 'number' && (!Number.isFinite(unit.health) || unit.health <= 0))) continue;
     const path = findPath(unit.position, target, next.map, 'land', { unit });
     const step = path?.[1];
     if (step) {

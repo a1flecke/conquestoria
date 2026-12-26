@@ -244,8 +244,10 @@ export function chooseRoadBuilderUnit(
     .filter(unit =>
       unit.owner === civId
       && unit.type === 'worker'
+      && Number.isFinite(unit.health)
       && unit.health > 0
       && !unit.hasActed
+      && Number.isFinite(unit.movementPointsLeft)
       && unit.movementPointsLeft > 0
       && !unit.transportId
       && !unit.airBase
@@ -254,7 +256,7 @@ export function chooseRoadBuilderUnit(
     .map(worker => {
       const blockedHexKeys = getBlockingMapEntityKeys(state, worker);
       for (const unit of Object.values(state.units)) {
-        if (unit.health > 0 && !unit.transportId && !unit.airBase && unit.owner !== worker.owner) {
+        if (Number.isFinite(unit.health) && unit.health > 0 && !unit.transportId && !unit.airBase && unit.owner !== worker.owner) {
           blockedHexKeys.add(hexKey(unit.position));
         }
       }
