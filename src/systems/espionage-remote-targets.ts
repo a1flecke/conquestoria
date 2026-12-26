@@ -68,6 +68,7 @@ export function getRemoteMissionTargetsForViewer(
   viewerCivId: string,
   mission: SpyMissionType,
 ): RemoteMissionTarget[] {
+  if (state.civilizations[viewerCivId]?.isEliminated) return [];
   if (missionRequiresPlacedSpy(mission)) return [];
   const mode = getRemoteMissionTargetMode(mission);
   const targets: RemoteMissionTarget[] = [];
@@ -123,6 +124,7 @@ export function startMissionForCiv(
 ): StartMissionResult {
   const esp = state.espionage?.[actorCivId];
   if (!esp) return { ok: false, state: createEspionageCivState(), reason: 'spy-not-found' };
+  if (state.civilizations[actorCivId]?.isEliminated) return { ok: false, state: esp, reason: 'spy-not-found' };
   const spy = esp.spies[spyId];
   const denial = getRemoteMissionTargetDenial(
     state, actorCivId, mission, targetCivId ?? spy?.targetCivId ?? undefined, targetCityId ?? spy?.targetCityId ?? undefined,

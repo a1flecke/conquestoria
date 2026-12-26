@@ -1364,8 +1364,27 @@ describe('findPathToCity (#553 MR1/4 — Trade Routes Overhaul)', () => {
     expect(via).toEqual(direct);
   });
 
-  it('healUnit does not resurrect dead units at 0 HP', () => {
+  it('healUnit and canHeal do not treat dead units at 0 HP as healable', async () => {
+    const { canHeal } = await import('@/systems/unit-healing');
     const dead = { ...createUnit('warrior', 'player', { q: 0, r: 0 }, mkC()), health: 0 };
+    expect(canHeal(dead)).toBe(false);
     expect(healUnit(dead, true, true)).toBe(dead);
+  });
+
+  it('findReadyScoutUnitId ignores eliminated civs and dead, embarked, air-based, or foreign units', async () => {
+    const { findReadyScoutUnitId } = await import('@/systems/scout-readiness');
+    const state = createNewGame(undefined, 'scout-readiness-guards', 'small');
+    const dead = { ...createUnit('scout', 'player', { q: 1, r: 1 }, mkC()), id: 'u-dead', health: 0 };
+    const embarked = { ...createUnit('scout', 'player', { q: 1, r: 1 }, mkC()), id: 'u-emb', transportId: 'ship-1' };
+    const based = { ...createUnit('scout', 'player', { q: 1, r: 1 }, mkC()), id: 'u-air', airBase: { kind: 'city' as const, cityId: 'c1' } };
+    const foreign = { ...createUnit('scout', 'ai-1', { q: 1, r: 1 }, mkC()), id: 'u-for' };
+    const ready = { ...createUnit('scout', 'player', { q: 1, r: 1 }, mkC()), id: 'u-ready' };
+    state.units = { 'u-dead': dead, 'u-emb': embarked, 'u-air': based, 'u-for': foreign, 'u-ready': ready };
+    owned(state.civilizations, 'player').units = ['u-dead', 'u-emb', 'u-air', 'u-for', 'u-ready'];
+
+    expect(findReadyScoutUnitId(state, 'player')).toBe('u-ready');
+
+    owned(state.civilizations, 'player').isEliminated = true;
+    expect(findReadyScoutUnitId(state, 'player')).toBeUndefined();
   });
 });

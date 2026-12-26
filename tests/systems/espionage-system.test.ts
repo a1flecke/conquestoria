@@ -1467,6 +1467,17 @@ describe('era 8-9 missions — expose_scandal and signals_intercept (#442 MR2)',
       const result = resolveMissionResult('expose_scandal', 'rome', 'city-x', state, 'player', 'spy-1');
       expect(result.exposedPartnerCivIds).toBeUndefined();
     });
+
+    it('excludes eliminated treaty partners and eliminated culprits from scandal partner selection', () => {
+      const state = makeTreatyState();
+      (state.civilizations as any).carthage = { isEliminated: true };
+      const partial = resolveMissionResult('expose_scandal', 'rome', 'city-x', state, 'player', 'spy-1');
+      expect(partial.exposedPartnerCivIds).toEqual(['egypt']);
+
+      (state.civilizations as any).rome = { ...state.civilizations.rome, isEliminated: true };
+      const deadCulprit = resolveMissionResult('expose_scandal', 'rome', 'city-x', state, 'player', 'spy-1');
+      expect(deadCulprit.exposedPartnerCivIds).toBeUndefined();
+    });
   });
 
   describe('resolveMissionResult — signals_intercept', () => {

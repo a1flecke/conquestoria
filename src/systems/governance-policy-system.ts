@@ -12,7 +12,8 @@ import { getGovernanceFreeCapacity } from './governance-capacity';
 export const GOVERNANCE_POLICY_LOCK_TURNS = 5;
 
 export function isGovernancePolicyActive(state: GameState, civId: string, policyId: GovernancePolicyId): boolean {
-  return state.civilizations[civId]?.governancePolicies?.[policyId] === true;
+  const civ = state.civilizations[civId];
+  return Boolean(civ && !civ.isEliminated && civ.governancePolicies?.[policyId] === true);
 }
 
 export function getGovernancePolicyLockedUntilTurn(

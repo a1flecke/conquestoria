@@ -45,6 +45,7 @@ export function isLuxuryCovered(
   goodId: TradeGoodId,
   graceTurns = 0,
 ): boolean {
+  if (state.civilizations[civId]?.isEliminated) return false;
   const coverage = getLuxuryCoverage(state, civId, goodId);
   return Boolean(coverage && coverage.expiresOnTurn > state.turn + Math.max(0, graceTurns));
 }
@@ -143,7 +144,9 @@ export function getNextLuxuryShipment(
   civId: string,
   goodId: TradeGoodId,
 ): TradeRoute | null {
+  if (state.civilizations[civId]?.isEliminated) return null;
   return (state.marketplace?.tradeRoutes ?? []).find(route => {
+    if (route.paused || route.cancelPending || route.endpointLost) return false;
     if (state.cities[route.fromCityId]?.owner !== civId) return false;
     if (!route.procurement?.orders.some(order => order.goodId === goodId)) return false;
     return true;

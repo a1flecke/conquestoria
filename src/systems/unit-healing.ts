@@ -21,7 +21,7 @@ export const HEAL_IN_TERRITORY = 10; // HP/turn when in friendly territory
 export const COMBAT_FATIGUE_HEAL_MULTIPLIER = 0.5;
 
 export function canHeal(unit: Pick<Unit, 'health'>): boolean {
-  return unit.health < 100;
+  return unit.health > 0 && unit.health < 100;
 }
 
 export function healUnit(

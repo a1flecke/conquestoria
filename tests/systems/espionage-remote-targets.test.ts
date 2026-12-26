@@ -229,4 +229,16 @@ describe('the remote-target gate at execution (#1780)', () => {
       }
     }
   });
+
+  it('returns no targets and refuses missions when the acting civilization is eliminated', () => {
+    const state = makeWorld();
+    makeMet(state, HUMAN_A, AI_A);
+    discover(state, HUMAN_A, 'city-alpha');
+    withIdleSpy(state, HUMAN_A);
+    owned(state.civilizations, HUMAN_A).isEliminated = true;
+
+    expect(getRemoteMissionTargetsForViewer(state, HUMAN_A, 'cyber_attack')).toEqual([]);
+    expect(startMissionForCiv(state, HUMAN_A, 'spy-1', 'misinformation_campaign', undefined, AI_A, 'city-alpha'))
+      .toMatchObject({ ok: false, reason: 'spy-not-found' });
+  });
 });

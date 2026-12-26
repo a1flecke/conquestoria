@@ -24,4 +24,17 @@ describe('isHostileOwnerTo', () => {
     expect(isHostileOwnerTo(state, 'player', minorCivId)).toBe(true);
     expect(isHostileOwnerTo(state, minorCivId, 'player')).toBe(true);
   });
+
+  it('returns false when either major civilization is eliminated even if atWarWith is stale', () => {
+    const state = createNewGame(undefined, 'owner-hostility-elim', 'small');
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['ai-1'];
+    expect(isHostileOwnerTo(state, 'player', 'ai-1')).toBe(true);
+
+    owned(state.civilizations, 'ai-1').isEliminated = true;
+    expect(isHostileOwnerTo(state, 'player', 'ai-1')).toBe(false);
+
+    owned(state.civilizations, 'ai-1').isEliminated = false;
+    owned(state.civilizations, 'player').isEliminated = true;
+    expect(isHostileOwnerTo(state, 'player', 'ai-1')).toBe(false);
+  });
 });

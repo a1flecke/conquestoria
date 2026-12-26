@@ -9,7 +9,7 @@ export const EXPOSE_SCANDAL_PENALTY = -10;
 const EXPOSE_SCANDAL_MAX_PARTNERS = 4;
 
 interface ScandalWorld {
-  civilizations: Readonly<Record<string, { diplomacy: { treaties: readonly Treaty[] } } | undefined>>;
+  civilizations: Readonly<Record<string, { isEliminated?: boolean; diplomacy: { treaties: readonly Treaty[] } } | undefined>>;
 }
 
 /**
@@ -18,12 +18,13 @@ interface ScandalWorld {
  */
 export function getScandalPartnerIds(world: ScandalWorld, culpritCivId: string, excludeCivId: string): string[] {
   const culprit = world.civilizations[culpritCivId];
-  if (!culprit) return [];
+  if (!culprit || culprit.isEliminated) return [];
   const partners = new Set<string>();
   for (const treaty of culprit.diplomacy.treaties) {
     const partner = treaty.civA === culpritCivId ? treaty.civB : treaty.civA;
     if (partner === culpritCivId || partner === excludeCivId) continue;
-    if (!world.civilizations[partner]) continue; // major civs only
+    const partnerCiv = world.civilizations[partner];
+    if (!partnerCiv || partnerCiv.isEliminated) continue; // living major civs only
     partners.add(partner);
   }
   return [...partners].sort().slice(0, EXPOSE_SCANDAL_MAX_PARTNERS);

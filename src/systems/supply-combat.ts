@@ -52,9 +52,9 @@ export interface RestActionAvailability {
  * left) stay unexplained, exactly as the panel rendered them before.
  */
 export function getRestActionAvailability(
-  unit: Pick<Unit, 'health' | 'hasMoved' | 'hasActed' | 'movementPointsLeft' | 'landSupply'>,
+  unit: Pick<Unit, 'health' | 'hasMoved' | 'hasActed' | 'movementPointsLeft' | 'landSupply' | 'transportId' | 'airBase'>,
 ): RestActionAvailability {
-  if (!canHeal(unit) || unit.hasMoved || unit.hasActed || unit.movementPointsLeft <= 0) {
+  if (!canHeal(unit) || unit.transportId || unit.airBase || unit.hasMoved || unit.hasActed || unit.movementPointsLeft <= 0) {
     return { available: false };
   }
   const rest = getRestAvailability(unit.landSupply);
@@ -66,7 +66,9 @@ export function applyRestOrder(state: GameState, id: string):
   | { ok: false; state: GameState; reason?: string }
   | { ok: true; state: GameState; unit: Unit } {
   const unit = entryOf(state.units, id);
-  if (!unit || unit.owner !== state.currentPlayer) return { ok: false, state };
+  if (!unit || unit.owner !== state.currentPlayer || state.civilizations[unit.owner]?.isEliminated) {
+    return { ok: false, state };
+  }
   const rest = getRestActionAvailability(unit);
   if (!rest.available) return { ok: false, state, reason: rest.reason };
   const resting = restUnit(unit);

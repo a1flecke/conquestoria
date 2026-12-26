@@ -131,6 +131,7 @@ function evaluateEconomicPath(
   for (const route of activeRoutes) {
     const partnerId = route.foreignCivId ?? state.cities[route.toCityId]?.owner;
     if (!partnerId || partnerId === civId) continue;
+    if (state.civilizations[partnerId]?.isEliminated || state.minorCivs[partnerId]?.isDestroyed) continue;
     foreignPartners.add(partnerId);
     if (livingMajorSet.has(partnerId)) {
       majorForeignPartners.add(partnerId);
@@ -140,7 +141,11 @@ function evaluateEconomicPath(
   const netGold = getEconomyStatusForCiv(state, civId).netGoldPerTurn;
   const treasury = civ.gold;
   const ownedCitiesCount = Object.values(state.cities).filter(c => c.owner === civId).length;
-  const tradeAgreements = civ.diplomacy.treaties.filter(t => t.type === 'trade_agreement').length;
+  const tradeAgreements = civ.diplomacy.treaties.filter(t => {
+    if (t.type !== 'trade_agreement') return false;
+    const partnerId = t.civA === civId ? t.civB : t.civA;
+    return !state.civilizations[partnerId]?.isEliminated;
+  }).length;
 
   const s1Met = activeRoutes.length >= thresholds.stage1Routes
     && foreignPartners.size >= 1

@@ -291,8 +291,27 @@ describe('isStrategicStrikeRetaliation (#545 MR4 §11)', () => {
     expect(isStrategicStrikeRetaliation(state, 'p1', 'p2')).toBe(true);
   });
 
-  it('is false for an unknown actor civ', () => {
+  it('is false for an unknown or eliminated actor civ', () => {
     expect(isStrategicStrikeRetaliation(makeLegalityState(), 'nobody', 'p2')).toBe(false);
+    const eliminated = makeLegalityState({
+      civilizations: {
+        p1: makeCiv({ isEliminated: true, diplomacy: { ...AT_PEACE, strategicStrikesReceivedFrom: ['p2'] } }),
+        p2: makeCiv({ id: 'p2' }),
+      },
+    });
+    expect(isStrategicStrikeRetaliation(eliminated, 'p1', 'p2')).toBe(false);
+  });
+
+  it('excludes dead and air-based units from getEligibleStrategicLaunchPlatforms', () => {
+    const state = makeLegalityState({
+      civilizations: { p1: makeCiv({ cities: [] }) },
+      cities: {},
+      units: {
+        deadSub: { id: 'deadSub', type: 'missile_submarine', owner: 'p1', health: 0, position: { q: 1, r: 0 } } as any,
+        basedSub: { id: 'basedSub', type: 'missile_submarine', owner: 'p1', health: 100, airBase: { kind: 'city', cityId: 'c1' }, position: { q: 1, r: 0 } } as any,
+      },
+    });
+    expect(getEligibleStrategicLaunchPlatforms(state, 'p1')).toEqual([]);
   });
 });
 

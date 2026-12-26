@@ -5,7 +5,7 @@ import { EventBus } from '@/kernel/event-bus';
 import type { City, GameState, HexCoord, HexTile } from '@/core/types';
 import {
   foundReligion, chooseBoon, preach, canPreachTarget, getCityConversionPoints,
-  getReligionTithesGold, processReligionTurn,
+  getReligionTithesGold, getStrongestPressure, processReligionTurn,
 } from '@/systems/religion-system';
 import {
   OCCUPATION_ACCRUAL, MISSIONARY_ACTION_COOLDOWN_TURNS,
@@ -465,6 +465,58 @@ describe('occupation passive pressure (#592)', () => {
       },
     };
     expect(getReligionTithesGold(state, civId)).toBe(0);
+  });
+
+  it('getReligionTithesGold excludes eliminated civs and getStrongestPressure ignores paused trade routes', () => {
+    const bus = new EventBus();
+    const fixture = makeReligionFixture();
+    const { civId, otherCivId } = fixture;
+    let state = foundReligion(fixture.state, civId, fixture.templeCity, bus);
+    state = chooseBoon(state, `religion-${civId}`, 'tithes');
+    state = addCity(state, 'foreign-follower', otherCivId, { q: 20, r: 20 });
+    state = {
+      ...state,
+      cityFaith: {
+        ...state.cityFaith,
+        'foreign-follower': { religionId: `religion-${civId}` },
+      },
+    };
+    expect(getReligionTithesGold(state, civId)).toBe(1);
+
+    const elimTarget: GameState = {
+      ...state,
+      civilizations: {
+        ...state.civilizations,
+        [otherCivId]: { ...fixtureValue(state.civilizations[otherCivId]), isEliminated: true },
+      },
+    };
+    expect(getReligionTithesGold(elimTarget, civId)).toBe(0);
+
+    const elimOwner: GameState = {
+      ...state,
+      civilizations: {
+        ...state.civilizations,
+        [civId]: { ...fixtureValue(state.civilizations[civId]), isEliminated: true },
+      },
+    };
+    expect(getReligionTithesGold(elimOwner, civId)).toBe(0);
+
+    const targetCity = addCity(state, 'remote-target', otherCivId, { q: 25, r: 25 });
+    const pausedRouteState: GameState = {
+      ...targetCity,
+      marketplace: {
+        ...targetCity.marketplace!,
+        tradeRoutes: [{
+          id: 'paused-route',
+          fromCityId: fixture.templeCity,
+          toCityId: 'remote-target',
+          goldPerTrip: 10,
+          turnsPerTrip: 3,
+          paused: true,
+        }],
+      },
+    };
+    expect(getStrongestPressure(pausedRouteState, 'remote-target')).toBeNull();
   });
 
   it('rejects embarked missionaries in both canPreachTarget and preach', () => {

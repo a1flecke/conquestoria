@@ -222,6 +222,14 @@ describe('pillage-system', () => {
       owned(base.civilizations, 'player').isEliminated = true;
       expect(applyPillageToState(base, 'raider')).toMatchObject({ ok: false, reason: 'missing-unit', state: base });
     });
+
+    it('rejects dead (health <= 0) units without resurrecting them via pillage heal', () => {
+      const state = makePillageState({ improvement: 'farm', owner: 'ai-1' });
+      state.units.raider = { ...fixtureValue(state.units.raider), health: 0 };
+      const result = applyPillageToState(state, 'raider');
+      expect(result).toMatchObject({ ok: false, reason: 'missing-unit', state });
+      expect(fixtureValue(result.state.units.raider).health).toBe(0);
+    });
   });
 
   // #657: the shared mutation is the one place that knows a pillage actually

@@ -257,6 +257,18 @@ describe('wrapped fog-of-war', () => {
     expect(movementRange.map(hexKey)).toContain(hexKey(wrappedNeighbor));
     expect(getVisibility(nextVis, wrappedNeighbor)).toBe('visible');
   });
+
+  it('does not reveal tiles around embarked cargo or dead units', () => {
+    const map = createWrappedGrasslandMap(5, 4);
+    const vis = draftOf(createVisibilityMap());
+    const embarked = { ...makeWarrior({ q: 2, r: 2 }), transportId: 'ship-1' };
+    const dead = { ...makeWarrior({ q: 0, r: 0 }), health: 0 };
+
+    const { visibility: nextVis } = updateVisibility(vis, [embarked, dead], map);
+
+    expect(getVisibility(nextVis, { q: 2, r: 2 })).toBe('unexplored');
+    expect(getVisibility(nextVis, { q: 0, r: 0 })).toBe('unexplored');
+  });
 });
 
 describe('new terrain vision', () => {

@@ -144,6 +144,14 @@ describe('#593 MR6 — executeLoyaltyDefection (major civ to major civ)', () => 
     const { state, p1, p2, p2City } = makeLoyaltyFixture();
     const withProgress = {
       ...state,
+      cities: {
+        ...state.cities,
+        'p2-backup': { ...fixtureValue(state.cities[p2City]), id: 'p2-backup', name: 'Backup', position: { q: 5, r: 0 }, ownedTiles: [{ q: 5, r: 0 }] },
+      },
+      civilizations: {
+        ...state.civilizations,
+        [p2]: { ...fixtureValue(state.civilizations[p2]), cities: [p2City, 'p2-backup'] },
+      },
       cityFaith: { [p2City]: { religionId: `religion-${p1}`, loyaltyProgress: { toCivId: p1, points: 180, sinceOwnerId: p2 } } },
       religions: { [`religion-${p1}`]: { id: `religion-${p1}`, name: 'Test', ownerCivId: p1, foundedTurn: 1 } },
     };
@@ -158,6 +166,39 @@ describe('#593 MR6 — executeLoyaltyDefection (major civ to major civ)', () => 
     expect(next.civilizations[p2]?.diplomacy.relationships[p1]).toBeLessThan(0);
     expect(fixtureValue(next.cityFaith![p2City]).loyaltyProgress).toBeUndefined();
     expect(defections).toEqual([{ cityId: p2City, fromCivId: p2, toCivId: p1 }]);
+  });
+
+  it('skips relationship penalty on eliminated fromCiv and rejects eliminated/destroyed city owners in isLoyaltyTrackEligible', () => {
+    const { state, p1, p2, p2City, mcId, mcCity } = makeLoyaltyFixture();
+    const withProgress = {
+      ...state,
+      cityFaith: { [p2City]: { religionId: `religion-${p1}`, loyaltyProgress: { toCivId: p1, points: 180, sinceOwnerId: p2 } } },
+      religions: { [`religion-${p1}`]: { id: `religion-${p1}`, name: 'Test', ownerCivId: p1, foundedTurn: 1 } },
+    };
+    // p2 has only p2City and no units, so defection eliminates p2 and must skip mutating p2's relationships.
+    const next = executeLoyaltyDefection(withProgress, new EventBus(), p2City, p1);
+    expect(next.civilizations[p2]?.isEliminated).toBe(true);
+    expect(next.civilizations[p2]?.diplomacy.relationships[p1]).toBeUndefined();
+
+    const eliminatedOwner = {
+      ...withProgress,
+      civilizations: {
+        ...withProgress.civilizations,
+        [p2]: { ...fixtureValue(withProgress.civilizations[p2]), isEliminated: true },
+      },
+    };
+    expect(isLoyaltyTrackEligible(eliminatedOwner, p2City)).toBeNull();
+
+    const destroyedMinor = {
+      ...state,
+      cityFaith: { [mcCity]: { religionId: `religion-${p2}` } },
+      religions: { [`religion-${p2}`]: { id: `religion-${p2}`, name: 'Test', ownerCivId: p2, foundedTurn: 1 } },
+      minorCivs: {
+        ...state.minorCivs,
+        [mcId]: { ...fixtureValue(state.minorCivs[mcId]), isDestroyed: true },
+      },
+    };
+    expect(isLoyaltyTrackEligible(destroyedMinor, mcCity)).toBeNull();
   });
 });
 

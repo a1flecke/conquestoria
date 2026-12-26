@@ -32,6 +32,7 @@ import {
  * never bought. A query only: the human rush-buy command below is unchanged.
  */
 export function completesFromOwnProduction(state: GameState, civId: string, cityId: string): boolean {
+  if (state.civilizations[civId]?.isEliminated) return false;
   const projection = projectActiveProduction(state, civId, cityId);
   if (!projection || projection.itemId.startsWith('legendary:')) return false;
   // #1506 MR09: a materially waiting head cannot finish this turn no matter how much progress it
