@@ -19,7 +19,7 @@ The target layering is #2056; nothing here replaces it. Progress is tracked in #
 | Files over 1,000 lines | 17, four over 2,000. | Split by responsibility, the way #1246 and #1249 did; `ui/city-panel.ts` and `ai/basic-ai.ts` first. |
 | `core/types.ts` barrel | 621 production importers. | Move state slices to their domain (#2056 context map). |
 
-**Source lint.** The floating-promise, misused-promise, switch and AI shift-left findings are fixed (#2358). Sprite markup enters `innerHTML` only as `SpriteMarkup` (`src/kernel/trusted-markup.ts`). Hot-seat setup, save and marketplace build DOM nodes (`appendElement`/`appendText` in `src/ui/dom-text.ts`); the city and diplomacy panel templates remain.
+**Source lint.** The floating-promise, misused-promise, switch and AI shift-left findings are fixed (#2358). Sprite markup enters `innerHTML` only as `SpriteMarkup` (`src/kernel/trusted-markup.ts`). Hot-seat setup, save, marketplace and diplomacy build DOM nodes (`appendElement`/`appendText` in `src/ui/dom-text.ts`); the city panel templates remain.
 A `no-unnecessary-condition` finding means the type and the code disagree, and either can be
 wrong. Before removing a guard, check whether the value comes from a save: if an older save can omit it, fix the type or
 the migration instead of deleting the guard. Never codemod this list.

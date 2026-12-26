@@ -1,6 +1,5 @@
 import { requireIndex } from '@/systems/record-entry';
 import { createVassalageControls } from '@/ui/vassalage-controls';
-import { escapeHtmlAttr, sanitizeHexColor } from '@/kernel/html-safety';
 import { createTributeControls } from '@/ui/tribute-controls';
 import { createBorderConfrontationControls } from '@/ui/border-confrontation-controls';
 import type { DiplomaticAction, SettlementTerm, TreatyType } from '@/core/types/diplomacy';
@@ -28,7 +27,6 @@ import {
   getMinorCivPresentationForPlayer,
 } from '@/systems/minor-civ-presentation';
 import { getMinorCivLeaguePresentationForPlayer } from '@/systems/minor-civ-league-presentation';
-import { createMinorCivLeagueDetails } from '@/ui/minor-civ-league-details';
 import {
   formatQuestReward,
   getMinorCivChainPresentationForPlayer,
@@ -38,11 +36,9 @@ import { getMinorCivRelationshipStatus } from '@/systems/quest-chain-system';
 import { isMinorCivAtWar } from '@/systems/minor-civ-diplomacy';
 import { hasAccessibleLuxury } from '@/systems/quest-objective-system';
 import { minorCivReparationsCost } from '@/systems/minor-civ-actions';
-import { createGameButton } from '@/ui/ui-kit';
 import { getWorldPressurePresentationForViewer } from '@/systems/world-pressure-presentation';
 import { canSendAid } from '@/systems/crisis-interaction-system';
 import { hasKnownStrategicCapability } from '@/systems/strategic-arsenal-system';
-import { createSlotIndex } from './dom-slot-index';
 
 import {
   type CivRowData,
@@ -54,7 +50,14 @@ import {
   describeWarGoal,
   summarizeSettlementTerms,
 } from './diplomacy-panel-formatting';
-import { setSlotText } from '@/ui/dom-slot-index';
+import {
+  appendDiplomacyFilters,
+  appendMajorCivCard,
+  appendMinorCivCard,
+  appendReligionSummary,
+  hasPendingDecision,
+} from './diplomacy-panel-cards';
+import { appendElement, appendText } from '@/ui/dom-text';
 
 export type { DiplomacyPanelCallbacks };
 
@@ -74,8 +77,7 @@ export function createDiplomacyPanel(
   const worldPressurePresentation = getWorldPressurePresentationForViewer(state, state.currentPlayer);
 
   // Religion summary (#591 MR4): the viewer's OWN religion only -- name, boon (or a
-  // pending-choice note), and own/foreign follower counts. Text injected via textContent
-  // below (XSS-safe) -- the template only carries the static shell + data-text hooks.
+  // pending-choice note), and own/foreign follower counts.
   const ownReligion = Object.values(state.religions ?? {}).find(r => r.ownerCivId === state.currentPlayer);
   const religionSummary = ownReligion ? (() => {
     const followerCityIds = Object.entries(state.cityFaith ?? {})
@@ -91,12 +93,6 @@ export function createDiplomacyPanel(
       statusLine: `Boon: ${boonLabel} · ${ownFollowers} own cit${ownFollowers === 1 ? 'y' : 'ies'}, ${foreignFollowers} foreign cit${foreignFollowers === 1 ? 'y' : 'ies'} following`,
     };
   })() : null;
-  const religionSummaryHtml = religionSummary ? `
-    <div style="background:rgba(150,120,217,0.12);border:1px solid rgba(150,120,217,0.35);border-radius:8px;padding:10px 12px;margin-bottom:16px;font-size:12px;">
-      <div style="font-weight:bold;color:#b39ddb;margin-bottom:4px;" data-text="religion-name"></div>
-      <div style="opacity:0.85;" data-text="religion-status"></div>
-    </div>` : '';
-
   // Pre-compute all data to avoid iterating twice
   const civRows: CivRowData[] = [];
   let civIdx = 0;
@@ -413,225 +409,33 @@ export function createDiplomacyPanel(
     });
   });
 
-  // Build structural HTML with only hardcoded strings, escaped attributes/colors, and data-text placeholders
-  let civRowsHtml = '';
-  for (const row of civRows) {
-    const safeCivId = escapeHtmlAttr(row.civId);
-    const safeCivColor = sanitizeHexColor(row.color);
-    let treatiesHtml = '';
-    if (row.treaties.length > 0) {
-      treatiesHtml = '<div style="margin-bottom:8px;display:flex;flex-wrap:wrap;gap:4px;">';
-      row.treaties.forEach((t, tIdx) => {
-        const turnsPlaceholder = t.turns > 0
-          ? ` (<span data-text="treaty-turns-${row.civIdx}-${tIdx}"></span> turns)`
-          : '';
-        const safeTreatyType = escapeHtmlAttr(t.type);
-        treatiesHtml += `
-          <span style="display:inline-flex;align-items:center;gap:4px;background:rgba(232,193,112,0.2);border-radius:4px;padding:2px 4px 2px 8px;font-size:10px;">
-            <span><span data-text="treaty-label-${row.civIdx}-${tIdx}"></span>${turnsPlaceholder}</span>
-            <button class="diplo-break-treaty" data-civ-id="${safeCivId}" data-treaty-type="${safeTreatyType}" style="padding:2px 6px;background:rgba(217,74,74,0.25);border:1px solid #d94a4a;border-radius:4px;color:white;cursor:pointer;font-size:9px;">Break</button>
-          </span>`;
-      });
-      treatiesHtml += '</div>';
-    }
+  const header = appendElement(panel, 'div', 'display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;');
+  appendText(header, 'h2', 'Diplomacy', 'font-size:18px;color:#e8c170;margin:0;');
+  const close = document.createElement('button');
+  close.style.cssText = 'min-width:44px;min-height:44px;color:inherit;font:inherit;border:none;background:none;cursor:pointer;font-size:24px;';
+  close.type = 'button';
+  close.id = 'diplo-close';
+  close.setAttribute('aria-label', 'Close diplomacy');
+  close.textContent = '✕';
+  header.appendChild(close);
 
-    let treatyProposalsHtml = '';
-    row.incomingTreatyProposals.forEach((proposal, pIdx) => {
-      const safeProposalId = escapeHtmlAttr(proposal.id);
-      treatyProposalsHtml += `
-        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;background:rgba(232,193,112,0.12);border-radius:6px;padding:6px 8px;">
-          <span style="font-size:11px;flex:1;">Proposes: <strong data-text="treaty-proposal-label-${row.civIdx}-${pIdx}"></strong> <span data-text="treaty-proposal-expiry-${row.civIdx}-${pIdx}"></span></span>
-          <button class="diplo-accept-treaty" data-request-id="${safeProposalId}" data-action="accept-treaty-proposal" style="padding:5px 10px;background:rgba(74,155,74,0.3);border:1px solid #4a9b4a;border-radius:6px;color:white;cursor:pointer;font-size:11px;">Accept</button>
-          <button class="diplo-decline-treaty" data-request-id="${safeProposalId}" data-action="decline-treaty-proposal" style="padding:5px 10px;background:rgba(217,148,74,0.25);border:1px solid #d9944a;border-radius:6px;color:white;cursor:pointer;font-size:11px;">Decline</button>
-        </div>`;
-    });
-
-    const borderTensionHtml = row.borderTensionText
-      ? `<div style="font-size:11px;color:#e8c170;margin-bottom:8px;" data-text="border-tension-${row.civIdx}"></div>`
-      : '';
-    const warSinceHtml = row.warSinceText
-      ? `<div style="font-size:11px;color:#d94a4a;margin-bottom:8px;" data-text="war-since-${row.civIdx}"></div>`
-      : '';
-
-    const reunificationHtml = row.reunificationText
-      ? `<div style="font-size:11px;color:#9ecbff;margin-bottom:8px;" data-text="reunification-${row.civIdx}"></div>`
-      : '';
-
-    const formerCityStateHtml = row.formerCityStateText
-      ? `<div style="font-size:11px;opacity:0.7;margin-bottom:8px;" data-text="former-city-state-${row.civIdx}"></div>`
-      : '';
-
-    const worldPressureHtml = row.worldPressureStatusText
-      ? `<div style="font-size:11px;color:#e88;margin-bottom:8px;" data-text="world-pressure-${row.civIdx}"></div>`
-      : '';
-
-    // #526 MR7 Task 7.1: exploit_weakness intel detail line, immediately below the base
-    // status line -- only present at all when the viewer has diplomatic-networks.
-    const worldPressureDetailHtml = row.worldPressureDetailText
-      ? `<div style="font-size:10px;opacity:0.75;margin-bottom:8px;" data-text="world-pressure-detail-${row.civIdx}"></div>`
-      : '';
-
-    const sendAidHtml = row.sendAidCrisisId
-      ? `<div style="margin-bottom:8px;">
-          <div style="font-size:10px;opacity:0.75;margin-bottom:4px;" data-text="send-aid-help-${row.civIdx}"></div>
-          <div data-role="send-aid-${row.civIdx}"></div>
-        </div>`
-      : '';
-
-    const strategicCautionNoteHtml = row.strategicCautionNoteText
-      ? `<div style="font-size:11px;color:#e8c170;margin-bottom:8px;" data-text="strategic-caution-${row.civIdx}"></div>`
-      : '';
-
-    // #989
-    const rivalryHtml = row.rivalryText
-      ? `<div style="font-size:11px;color:#d97757;margin-bottom:8px;" data-text="rivalry-${row.civIdx}"></div>`
-      : '';
-
-    // #988
-    const warGoalStatusHtml = row.warGoalStatusText
-      ? `<div style="font-size:11px;color:#e8c170;margin-bottom:8px;" data-text="war-goal-status-${row.civIdx}"></div>`
-      : '';
-    const safeSettlementOfferId = row.settlementOfferId ? escapeHtmlAttr(row.settlementOfferId) : '';
-    const settlementOfferHtml = row.settlementOfferState === 'incoming' && row.settlementOfferId
-      ? `<div style="margin-bottom:8px;background:rgba(232,193,112,0.12);border-radius:6px;padding:6px 8px;">
-          <div style="font-size:11px;margin-bottom:6px;">Settlement proposed: <span data-text="settlement-offer-summary-${row.civIdx}"></span></div>
-          <button type="button" class="diplo-accept-settlement" data-request-id="${safeSettlementOfferId}" style="min-height:44px;padding:6px 12px;background:rgba(74,155,74,0.3);border:1px solid #4a9b4a;border-radius:6px;color:white;cursor:pointer;font-size:11px;">Accept</button>
-          <button type="button" class="diplo-reject-settlement" data-request-id="${safeSettlementOfferId}" style="min-height:44px;padding:6px 12px;background:rgba(217,148,74,0.25);border:1px solid #d9944a;border-radius:6px;color:white;cursor:pointer;font-size:11px;">Reject</button>
-        </div>`
-      : row.settlementOfferState === 'outgoing'
-        ? '<div style="margin-bottom:8px;"><span style="display:inline-block;padding:6px 12px;background:rgba(232,193,112,0.2);border:1px solid rgba(232,193,112,0.5);border-radius:6px;color:#e8c170;font-size:11px;">Settlement Offered</span></div>'
-        : '';
-
-    let actionsHtml = '<div style="display:flex;flex-wrap:wrap;gap:6px;">';
-    if (row.peaceRequestState === 'incoming' && row.peaceRequestId) {
-      const safePeaceRequestId = escapeHtmlAttr(row.peaceRequestId);
-      actionsHtml += `<button type="button" class="diplo-accept-peace" data-request-id="${safePeaceRequestId}" data-action="accept-peace-request" style="min-height:44px;padding:6px 12px;background:rgba(74,155,74,0.3);border:1px solid #4a9b4a;border-radius:6px;color:white;cursor:pointer;font-size:11px;">Accept Peace</button>`;
-      actionsHtml += `<button type="button" class="diplo-reject-peace" data-request-id="${safePeaceRequestId}" data-action="reject-peace-request" style="min-height:44px;padding:6px 12px;background:rgba(217,148,74,0.25);border:1px solid #d9944a;border-radius:6px;color:white;cursor:pointer;font-size:11px;">Reject Peace</button>`;
-    } else if (row.peaceRequestState === 'outgoing') {
-      actionsHtml += '<span data-role="peace-requested-pill" style="display:inline-block;padding:6px 12px;background:rgba(232,193,112,0.2);border:1px solid rgba(232,193,112,0.5);border-radius:6px;color:#e8c170;font-size:11px;">Peace Requested</span>';
-    }
-    row.actions.forEach((a, aIdx) => {
-      const btnColor = a.isHostile ? 'rgba(217,74,74,0.3)' : 'rgba(255,255,255,0.1)';
-      const borderColor = a.isHostile ? '#d94a4a' : 'rgba(255,255,255,0.2)';
-      const safeAction = escapeHtmlAttr(a.action);
-      actionsHtml += `<button type="button" class="diplo-action" data-civ-id="${safeCivId}" data-action="${safeAction}" style="min-height:44px;padding:6px 12px;background:${btnColor};border:1px solid ${borderColor};border-radius:6px;color:white;cursor:pointer;font-size:11px;text-transform:capitalize;" data-text="action-label-${row.civIdx}-${aIdx}"></button>`;
-    });
-    // #988
-    if (row.canDeclareWarGoal) {
-      actionsHtml += `<button type="button" class="diplo-open-war-goal" data-civ-id="${safeCivId}" style="min-height:44px;padding:6px 12px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);border-radius:6px;color:white;cursor:pointer;font-size:11px;">Declare War Goal</button>`;
-    }
-    if (row.canProposeSettlement) {
-      const label = row.activeWarId ? 'War Conference' : 'Propose Settlement';
-      const safeWarId = escapeHtmlAttr(row.activeWarId ?? '');
-      actionsHtml += `<button type="button" class="diplo-open-settlement" data-civ-id="${safeCivId}" data-war-id="${safeWarId}" style="min-height:44px;padding:6px 12px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);border-radius:6px;color:white;cursor:pointer;font-size:11px;">${label}</button>`;
-    }
-    actionsHtml += '</div>';
-
-    const hasPending = row.peaceRequestState === 'incoming'
-      || row.settlementOfferState === 'incoming'
-      || row.incomingTreatyProposals.length > 0;
-    civRowsHtml += `
-      <div data-diplo-card="major" data-diplo-war="${row.atWar}" data-diplo-pending="${hasPending}" style="background:rgba(255,255,255,0.08);border-radius:10px;padding:14px;margin-bottom:12px;">
-        <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
-          <div style="width:24px;height:24px;border-radius:50%;background:${safeCivColor};"></div>
-          <div>
-            <div style="font-weight:bold;font-size:14px;" data-text="civ-name-${row.civIdx}"></div>
-            <div style="font-size:11px;opacity:0.6;"><span data-text="civ-bonus-${row.civIdx}"></span> · <span data-text="civ-status-${row.civIdx}"></span></div>
-            ${warSinceHtml}
-            ${borderTensionHtml}
-            ${reunificationHtml}
-            ${formerCityStateHtml}
-            ${worldPressureHtml}
-            ${worldPressureDetailHtml}
-            ${strategicCautionNoteHtml}
-            ${rivalryHtml}
-            ${warGoalStatusHtml}
-            ${treatyProposalsHtml}
-          </div>
-        </div>
-        <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
-          <span style="font-size:11px;opacity:0.5;min-width:30px;" data-text="civ-rel-${row.civIdx}"></span>
-          <div style="flex:1;background:rgba(0,0,0,0.3);border-radius:4px;height:8px;">
-            <div style="background:${row.barColor};border-radius:4px;height:8px;width:${row.barWidth}%;"></div>
-          </div>
-        </div>
-        ${sendAidHtml}
-        ${treatiesHtml}
-        <div data-role="vassalage-${row.civIdx}"></div>
-        <div data-role="tribute-${row.civIdx}"></div>
-        <div data-role="border-confrontation-${row.civIdx}"></div>
-        ${settlementOfferHtml}
-        ${actionsHtml}
-      </div>
-    `;
-  }
-
-  let minorCivsHtml = '';
+  appendDiplomacyFilters(panel, {
+    total: civRows.length + minorCivRows.length,
+    war: civRows.filter(r => r.atWar).length + minorCivRows.filter(r => r.atWar).length,
+    pending: civRows.filter(hasPendingDecision).length,
+    minor: minorCivRows.length,
+  });
+  if (religionSummary) appendReligionSummary(panel, religionSummary);
+  for (const row of civRows) appendMajorCivCard(panel, row);
   if (minorCivRows.length > 0) {
-    minorCivsHtml = `<h3 data-diplo-minor-heading="true" style="font-size:15px;color:#e8c170;margin:20px 0 10px;">City-States</h3>`;
+    appendText(panel, 'h3', 'City-States', 'font-size:15px;color:#e8c170;margin:20px 0 10px;').dataset.diploMinorHeading = 'true';
     for (const row of minorCivRows) {
-      const isFocused = row.mcId === callbacks.focusMinorCivId;
-      const focusStyle = isFocused ? 'outline:2px solid #e8c170;' : '';
-      const safeMcId = escapeHtmlAttr(row.mcId);
-      const safeDefColor = sanitizeHexColor(row.defColor);
-      minorCivsHtml += `<div data-diplo-card="minor" data-diplo-war="${row.atWar}" data-diplo-pending="false" data-mc-row-id="${safeMcId}" style="background:rgba(255,255,255,0.05);border-radius:8px;padding:10px;margin-bottom:8px;${focusStyle}">`;
-      minorCivsHtml += `<div style="display:flex;justify-content:space-between;align-items:center;">`;
-      minorCivsHtml += `<span style="font-size:13px;">${row.archIcon} <strong style="color:${safeDefColor};" data-text="mc-name-${row.mcIdx}"></strong></span>`;
-      minorCivsHtml += `<span style="font-size:12px;color:${row.statusColor};" data-text="mc-status-${row.mcIdx}"></span>`;
-      minorCivsHtml += `</div>`;
-      if (row.questDescription !== null) {
-        minorCivsHtml += `<div style="font-size:11px;opacity:0.7;margin-top:4px;">Quest: <span data-text="mc-quest-${row.mcIdx}"></span></div>`;
-      }
-      if (row.regionalGrievanceText !== null) {
-        minorCivsHtml += `<div style="font-size:11px;color:#e8c170;margin-top:4px;" data-text="mc-grievance-${row.mcIdx}"></div>`;
-      }
-      if (row.economyHintText !== null) {
-        minorCivsHtml += `<div style="font-size:11px;opacity:0.65;margin-top:4px;" data-text="mc-economy-hint-${row.mcIdx}"></div>`;
-      }
-      if (row.compactText !== null) {
-        minorCivsHtml += `<div style="font-size:11px;opacity:0.75;margin-top:4px;" data-text="mc-compact-${row.mcIdx}"></div>`;
-        minorCivsHtml += `<div data-role="mc-compact-details-${row.mcIdx}"></div>`;
-      }
-      if (row.festivalDisabledReason) {
-        minorCivsHtml += `<div style="font-size:10px;color:#e8c170;margin-top:5px;" data-text="mc-festival-reason-${row.mcIdx}"></div>`;
-      }
-      if (row.reparationsDisabledReason) {
-        minorCivsHtml += `<div style="font-size:10px;color:#e8c170;margin-top:5px;" data-text="mc-reparations-reason-${row.mcIdx}"></div>`;
-      }
-      minorCivsHtml += `<div data-role="mc-actions-${row.mcIdx}" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;"></div>`;
-      minorCivsHtml += `</div>`;
+      appendMinorCivCard(panel, row, {
+        focused: row.mcId === callbacks.focusMinorCivId,
+        isVassal: Boolean(playerDiplomacy.vassalage.overlord),
+      });
     }
   }
-
-  const totalVisibleFactions = civRows.length + minorCivRows.length;
-  const warCount = civRows.filter(r => r.atWar).length + minorCivRows.filter(r => r.atWar).length;
-  const pendingCount = civRows.filter(
-    r => r.peaceRequestState === 'incoming' || r.settlementOfferState === 'incoming' || r.incomingTreatyProposals.length > 0,
-  ).length;
-  const filterBtnBase = 'min-height:44px;padding:6px 12px;border-radius:6px;font:inherit;font-size:12px;cursor:pointer;';
-  const filterBtnActive = `${filterBtnBase}border:1px solid rgba(232,193,112,0.55);background:rgba(232,193,112,0.22);color:#f6d88b;`;
-  const filterBtnIdle = `${filterBtnBase}border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.08);color:#fff;`;
-  const filtersHtml = totalVisibleFactions > 1 && (warCount > 0 || pendingCount > 0 || minorCivRows.length > 0)
-    ? `<div data-diplo-filters="true" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;">
-        <button type="button" data-diplo-filter="all" aria-pressed="true" style="${filterBtnActive}">All (${totalVisibleFactions})</button>
-        ${warCount > 0 ? `<button type="button" data-diplo-filter="war" aria-pressed="false" style="${filterBtnIdle}">At War (${warCount})</button>` : ''}
-        ${pendingCount > 0 ? `<button type="button" data-diplo-filter="pending" aria-pressed="false" style="${filterBtnIdle}">Pending (${pendingCount})</button>` : ''}
-        ${minorCivRows.length > 0 ? `<button type="button" data-diplo-filter="minor" aria-pressed="false" style="${filterBtnIdle}">City-States (${minorCivRows.length})</button>` : ''}
-      </div>`
-    : '';
-
-  const html = `
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
-      <h2 style="font-size:18px;color:#e8c170;margin:0;">Diplomacy</h2>
-      <button type="button" id="diplo-close" aria-label="Close diplomacy" style="min-width:44px;min-height:44px;color:inherit;font:inherit;border:none;background:none;cursor:pointer;font-size:24px;">✕</button>
-    </div>
-    ${filtersHtml}
-    ${religionSummaryHtml}
-    ${civRowsHtml}
-    ${minorCivsHtml}
-  `;
-
-  panel.innerHTML = html;
 
   const diploFilterButtons = Array.from(panel.querySelectorAll<HTMLButtonElement>('[data-diplo-filter]'));
   const diploCards = Array.from(panel.querySelectorAll<HTMLElement>('[data-diplo-card]'));
@@ -657,14 +461,6 @@ export function createDiplomacyPanel(
       }
       if (minorHeading) minorHeading.hidden = visibleMinors === 0;
     });
-  }
-
-  // Inject all dynamic text via textContent (XSS-safe), found through one index rather than a DOM walk per row
-  const slot = createSlotIndex(panel);
-
-  if (religionSummary) {
-    setSlotText(slot, 'religion-name', religionSummary.nameLine);
-    setSlotText(slot, 'religion-status', religionSummary.statusLine);
   }
 
   // Two-click in-panel confirm (no window.confirm on mobile, #554): the first
@@ -714,119 +510,6 @@ export function createDiplomacyPanel(
       onAcceptWithdrawalDemand: id => { teardownPanel(); callbacks.onAcceptWithdrawalDemand?.(id); },
       onRefuseWithdrawalDemand: id => { teardownPanel(); callbacks.onRefuseWithdrawalDemand?.(id); },
     }));
-    setSlotText(slot, `civ-name-${row.civIdx}`, row.name);
-    setSlotText(slot, `civ-bonus-${row.civIdx}`, row.bonusName);
-    setSlotText(slot, `civ-status-${row.civIdx}`, row.statusText);
-    setSlotText(slot, `civ-rel-${row.civIdx}`, String(row.relationship));
-    row.treaties.forEach((t, tIdx) => {
-      setSlotText(slot, `treaty-label-${row.civIdx}-${tIdx}`, t.label);
-      if (t.turns > 0) {
-        setSlotText(slot, `treaty-turns-${row.civIdx}-${tIdx}`, String(t.turns));
-      }
-    });
-    row.actions.forEach((a, aIdx) => {
-      setSlotText(slot, `action-label-${row.civIdx}-${aIdx}`, a.label ?? a.action.replace(/_/g, ' '));
-    });
-    if (row.warSinceText) {
-      setSlotText(slot, `war-since-${row.civIdx}`, row.warSinceText);
-    }
-    if (row.borderTensionText) {
-      setSlotText(slot, `border-tension-${row.civIdx}`, row.borderTensionText);
-    }
-    if (row.reunificationText) {
-      setSlotText(slot, `reunification-${row.civIdx}`, row.reunificationText);
-    }
-    if (row.formerCityStateText) {
-      setSlotText(slot, `former-city-state-${row.civIdx}`, row.formerCityStateText);
-    }
-    if (row.worldPressureStatusText) {
-      setSlotText(slot, `world-pressure-${row.civIdx}`, row.worldPressureStatusText);
-    }
-    if (row.worldPressureDetailText) {
-      setSlotText(slot, `world-pressure-detail-${row.civIdx}`, row.worldPressureDetailText);
-    }
-    if (row.strategicCautionNoteText) {
-      setSlotText(slot, `strategic-caution-${row.civIdx}`, row.strategicCautionNoteText);
-    }
-    if (row.rivalryText) {
-      setSlotText(slot, `rivalry-${row.civIdx}`, row.rivalryText);
-    }
-    if (row.warGoalStatusText) {
-      setSlotText(slot, `war-goal-status-${row.civIdx}`, row.warGoalStatusText);
-    }
-    if (row.settlementOfferSummaryText) {
-      setSlotText(slot, `settlement-offer-summary-${row.civIdx}`, row.settlementOfferSummaryText);
-    }
-    if (row.sendAidCrisisId) {
-      setSlotText(slot, `send-aid-help-${row.civIdx}`, row.sendAidHelpText ?? '');
-      const aidSlot = panel.querySelector<HTMLElement>(`[data-role="send-aid-${row.civIdx}"]`);
-      if (aidSlot) {
-        const button = createGameButton(row.sendAidLabel ?? 'Send Aid', 'secondary', { disabled: row.sendAidDisabled });
-        button.className = 'diplo-send-aid';
-        button.dataset.crisisId = row.sendAidCrisisId;
-        if (row.sendAidDisabledReason) button.title = row.sendAidDisabledReason;
-        aidSlot.appendChild(button);
-      }
-    }
-    row.incomingTreatyProposals.forEach((proposal, pIdx) => {
-      setSlotText(slot, `treaty-proposal-label-${row.civIdx}-${pIdx}`, proposal.label);
-      setSlotText(slot, `treaty-proposal-expiry-${row.civIdx}-${pIdx}`, `(expires in ${proposal.expiresInTurns} turns)`);
-    });
-  }
-
-  for (const row of minorCivRows) {
-    setSlotText(slot, `mc-name-${row.mcIdx}`, row.defName);
-    setSlotText(slot, `mc-status-${row.mcIdx}`, row.statusText);
-    if (row.questDescription !== null) {
-      setSlotText(slot, `mc-quest-${row.mcIdx}`, row.questDescription);
-    }
-    if (row.regionalGrievanceText !== null) {
-      setSlotText(slot, `mc-grievance-${row.mcIdx}`, row.regionalGrievanceText);
-    }
-    if (row.economyHintText !== null) {
-      setSlotText(slot, `mc-economy-hint-${row.mcIdx}`, row.economyHintText);
-    }
-    if (row.compactText !== null) {
-      setSlotText(slot, `mc-compact-${row.mcIdx}`, row.compactText);
-      const compactDetails = panel.querySelector<HTMLElement>(`[data-role="mc-compact-details-${row.mcIdx}"]`);
-      if (compactDetails && row.compactPresentation) {
-        compactDetails.append(createMinorCivLeagueDetails(row.compactPresentation));
-      }
-    }
-    if (row.festivalDisabledReason) setSlotText(slot, `mc-festival-reason-${row.mcIdx}`, row.festivalDisabledReason);
-    if (row.reparationsDisabledReason) setSlotText(slot, `mc-reparations-reason-${row.mcIdx}`, row.reparationsDisabledReason);
-    const actions = panel.querySelector<HTMLElement>(`[data-role="mc-actions-${row.mcIdx}"]`);
-    if (actions) {
-      const gift = createGameButton(row.giftLabel, 'secondary', { disabled: row.atWar });
-      gift.className = 'mc-gift';
-      gift.dataset.mcId = row.mcId;
-      actions.appendChild(gift);
-      if (row.festivalLabel) {
-        const festival = createGameButton(row.festivalLabel, 'primary', { disabled: row.atWar || Boolean(row.festivalDisabledReason) });
-        festival.className = 'mc-festival';
-        festival.dataset.mcId = row.mcId;
-        festival.dataset.action = 'sponsor-festival';
-        actions.appendChild(festival);
-      }
-      if (row.reparationsLabel) {
-        const reparations = createGameButton(row.reparationsLabel, 'secondary', { disabled: Boolean(row.reparationsDisabledReason) });
-        reparations.className = 'mc-reparations';
-        reparations.dataset.mcId = row.mcId;
-        reparations.dataset.action = 'pay-reparations';
-        actions.appendChild(reparations);
-      }
-      const war = createGameButton(row.atWar ? 'Make Peace' : 'Declare War', row.atWar ? 'secondary' : 'danger', { disabled: Boolean(playerDiplomacy.vassalage.overlord) });
-      war.className = 'mc-war';
-      war.dataset.mcId = row.mcId;
-      war.dataset.atWar = String(row.atWar);
-      actions.appendChild(war);
-      if (row.compactWarHelp) {
-        const help = document.createElement('p');
-        help.textContent = row.compactWarHelp;
-        help.style.cssText = 'margin:4px 0 0;font-size:10px;line-height:1.35;opacity:0.78;';
-        actions.appendChild(help);
-      }
-    }
   }
 
   container.appendChild(panel);
