@@ -20,8 +20,8 @@ import { getReserveBalance } from '@/systems/resource-reserve-system';
 import { resourceGoodId } from '@/systems/trade-good-definitions';
 import { getRushBuyQuote } from '@/systems/economy-system';
 import { getCityFuelStatus } from '@/systems/resource-fuel-system';
-import { applyCapitalOffer, getCapitalComparison } from '@/testing/freight-replay-capital';
-import { resumeFreightReplay } from '@/testing/freight-replay-panel';
+import { applyCapitalOffer, getCapitalComparison } from '@/engine/setup/scenario-steps/freight-capital';
+import { resumeFreightReplay } from '@/app/freight-replay-actions';
 import { executeUnitMove } from '@/systems/unit-movement-system';
 import { canEstablishOutpost, getCivAvailableResources, performEstablishOutpost } from '@/systems/resource-acquisition-system';
 

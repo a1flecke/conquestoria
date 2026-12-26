@@ -8,7 +8,7 @@ import { getBlockingMapEntityAt } from '@/systems/unit-movement-legality';
 import { getFreightCourseForViewer } from '@/app/view-models/tile-presentation';
 import type { GameState } from '@/core/types';
 import { EventBus } from '@/kernel/event-bus';
-import { applyCapitalOffer, getCapitalComparison } from '@/testing/freight-replay-capital';
+import { applyCapitalOffer, getCapitalComparison } from '@/engine/setup/scenario-steps/freight-capital';
 import { SCENARIOS } from '@/engine/setup/scenarios';
 import { getEntitledTradeDestinations } from '@/systems/commerce-projection';
 import { establishTradeRoute } from '@/systems/trade-route-contract';
