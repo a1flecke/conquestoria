@@ -51,7 +51,7 @@ export function describeCursorTile(state: GameState, coord: HexCoord): string {
   const viewerId = state.currentPlayer;
   const viewer = state.civilizations[viewerId];
   const completedByCiv = Object.fromEntries(
-    Object.entries(state.civilizations).map(([id, civ]) => [id, civ.techState?.completed ?? []]),
+    Object.entries(state.civilizations).map(([id, civ]) => [id, civ.techState.completed]),
   );
   const presentation = resolveTilePresentationForViewer(state.map, viewer?.visibility, coord, completedByCiv);
   const place = `${coord.q}, ${coord.r}`;

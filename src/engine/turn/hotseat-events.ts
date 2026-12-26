@@ -82,7 +82,7 @@ export function generateSummary(
   const civ = state.civilizations[civId];
   const pending = state.pendingEvents ?? {};
 
-  const allies = civ?.diplomacy?.treaties
+  const allies = civ?.diplomacy.treaties
     .filter(t => t.type === 'alliance')
     .map(t => t.civA === civId ? t.civB : t.civA) ?? [];
 
@@ -95,7 +95,7 @@ export function generateSummary(
     currentResearch: civ?.techState.currentResearch ?? null,
     researchProgress: civ?.techState.researchProgress ?? 0,
     // Handoff card lists these as enemy empires — major-civ wars only (#1041).
-    atWarWith: majorCivWarOpponentIds(civ?.diplomacy?.atWarWith),
+    atWarWith: majorCivWarOpponentIds(civ?.diplomacy.atWarWith),
     allies,
     events: pending[civId] ?? [],
   };

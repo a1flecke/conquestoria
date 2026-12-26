@@ -108,7 +108,7 @@ export function routeWarDeclared(
 ): void {
   const attackerName = state.civilizations[attackerId]?.name ?? 'Unknown';
   const defenderName = state.civilizations[defenderId]?.name ?? 'Unknown';
-  const rel = state.civilizations[defenderId]?.diplomacy?.relationships[attackerId] ?? 0;
+  const rel = state.civilizations[defenderId]?.diplomacy.relationships[attackerId] ?? 0;
   const reason = describeWarReason(rel);
   sink(defenderId, `${attackerName} has declared war! (Reason: ${reason})`, 'warning');
   sink(attackerId, `War has been declared on ${defenderName}!`, 'warning');

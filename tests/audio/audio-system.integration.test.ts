@@ -12,13 +12,14 @@ import type { GameState } from '../../src/core/types';
 import { ACCENT, ERA_BASE, STINGER, WAR_LAYER, UNREST_LAYER, resolveEra } from '../../src/audio/audio-catalog';
 import { getFamilyForCiv } from '../../src/audio/civ-audio-family';
 import { CRISIS_SFX, FAMINE_SFX } from '../../src/audio/sfx-catalog';
+import { completeCivs } from '../helpers/complete-civs';
 
 // Flush microtask queue so async loader/stinger chains complete
 const flushPromises = (): Promise<void> => new Promise(resolve => setTimeout(resolve, 0));
 
 // Minimal GameState for tests — only fields AudioSystem reads
 function makeState(overrides: Partial<GameState> = {}): WorkingState {
-  return {
+  return completeCivs({
     currentPlayer: 'rome',
     era: 1,
     settings: { musicEnabled: true, soundEnabled: true, musicVolume: 0.8, sfxVolume: 0.8 },
@@ -29,7 +30,7 @@ function makeState(overrides: Partial<GameState> = {}): WorkingState {
     },
     units: {},
     ...overrides,
-  } as unknown as WorkingState;
+  } as unknown as WorkingState);
 }
 
 // Minimal EventBus mock — captures listeners

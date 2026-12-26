@@ -31,7 +31,7 @@ export function getQueueableProductionForCity(state: GameState, cityId: string):
   const civ = city ? state.civilizations[city.owner] : undefined;
   if (!city || !civ || !state.map) return null;
 
-  const completedTechs = civ.techState.completed ?? [];
+  const completedTechs = civ.techState.completed;
   const resources = getCivAvailableResources(state, city.owner);
   // #1506 MR09: quantity-aware retirement. An available successor only retires its predecessor when
   // its full hard recipe is actually fundable from *free* stock; one leftover iron cannot hide a

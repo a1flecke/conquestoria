@@ -106,7 +106,7 @@ export function evaluateMinorCivGraduationEligibility(
   const buildingCount = Array.isArray(city.buildings) ? city.buildings.length : 0;
   if (buildingCount < tuning.minBuildings) return ineligible(minorCivId, 'too-few-buildings');
 
-  if ((minorCiv.diplomacy?.atWarWith?.length ?? 0) > 0) return ineligible(minorCivId, 'at-war');
+  if ((minorCiv.diplomacy.atWarWith.length ?? 0) > 0) return ineligible(minorCivId, 'at-war');
   // Named before the generic threat below, because membership already makes the posture mobilizing.
   if (isInActiveCoalition(state, minorCivId)) return ineligible(minorCivId, 'coalition-member');
   const posture = evaluateMinorCivEconomyPosture(state, minorCivId);

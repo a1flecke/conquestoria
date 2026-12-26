@@ -299,7 +299,7 @@ function getEmpireBonusScience(state: GameState, civId: string): number {
   const wonderScience = getLegendaryWonderCivYieldBonus(state, civId).science ?? 0;
   const nationalProjectScience = getNationalProjectCivYieldBonus(state, civId).science ?? 0;
   const techScience = getEmpireFlatTechYields(civ.techState.completed).science;
-  const civBonus = resolveCivDefinition(state, civ.civType ?? '')?.bonusEffect;
+  const civBonus = resolveCivDefinition(state, civ.civType)?.bonusEffect;
   const allianceScience = civBonus?.type === 'allied_kingdoms'
     ? civ.diplomacy.treaties.filter(treaty => treaty.type === 'alliance').length * civBonus.allianceYieldBonus
     : 0;

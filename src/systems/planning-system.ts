@@ -308,7 +308,7 @@ export function getIdleCityIds(state: GameState, civId: string): string[] {
     return [];
   }
 
-  const completedTechs = civ.techState.completed ?? [];
+  const completedTechs = civ.techState.completed;
   const civEra = resolveCivilizationEra(completedTechs);
   const reservedNationalProjects = getReservedNationalProjectKeys(state, civId);
   const availableResources = getCivAvailableResources(state, civId);

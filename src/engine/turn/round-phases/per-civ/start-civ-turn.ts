@@ -117,7 +117,7 @@ export function startCivTurn(
   newState = resolveOwnerNetworkPlans(newState, civId, bus);
   newState = warnNetworkVictim(newState, civId, civ, bus);
   const currentCivState = newState.civilizations[civId] ?? civ;
-  const civDef = resolveCivDefinition(newState, civ.civType ?? '');
+  const civDef = resolveCivDefinition(newState, civ.civType);
   // Snapshot before production creates new units this turn — geneTherapyReady recharge
   // must only consider units that already existed at turn start (see gene-therapy-system.ts).
   const unitIdsAtTurnStart = [...civ.units];

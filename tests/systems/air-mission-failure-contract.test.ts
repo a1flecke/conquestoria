@@ -18,6 +18,7 @@ import type {
   AirStrikeResult,
 } from '@/systems/air-operations-system';
 import { AIR_MISSION_DENIAL_MESSAGES } from '@/systems/air-readiness';
+import { completeCivs } from '../helpers/complete-civs';
 
 // #1223: every air-mission failure is a closed string union with exhaustive player copy, never a free string.
 
@@ -28,7 +29,7 @@ const base: Unit = {
 };
 
 function makeState(units: Record<string, Unit>, extra: Partial<GameState> = {}): WorkingState {
-  return {
+  return completeCivs({
     gameId: 'air-failure-contract', turn: 9,
     map: { width: 10, height: 10, wrapsHorizontally: false, tiles: {} },
     units,
@@ -43,7 +44,7 @@ function makeState(units: Record<string, Unit>, extra: Partial<GameState> = {}):
       enemy: { units: [], cities: ['enemy-city'], techState: { completed: [] }, diplomacy: { atWarWith: ['player'], events: [], treaties: [], relationships: {} } },
     },
     ...extra,
-  } as unknown as WorkingState;
+  } as unknown as WorkingState);
 }
 
 function withEnemyTarget(extra: Partial<Unit> = {}, visibleTiles: Record<string, 'visible' | 'fogged'> | null = null): WorkingState {

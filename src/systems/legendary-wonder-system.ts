@@ -1161,7 +1161,7 @@ function applyLegendaryWonderReward(
     return null;
   }
 
-  const civBonus = resolveCivDefinition(state, civilization.civType ?? '')?.bonusEffect;
+  const civBonus = resolveCivDefinition(state, civilization.civType)?.bonusEffect;
   const wonderRewardMultiplier = civBonus?.type === 'wonder_rewards' ? civBonus.rewardMultiplier : 1;
 
   if (reward.instantResearch) {

@@ -305,7 +305,7 @@ export class AudioSystem implements GameAudio {
 
   private initializeDirector(state: GameState, fadeMs = 2000): void {
     const civ = state.civilizations[this.currentPlayerId];
-    this.warCount = civ?.diplomacy?.atWarWith?.length ?? 0;
+    this.warCount = civ?.diplomacy.atWarWith.length ?? 0;
     const unrestCityCount = Object.values(state.cities ?? {})
       .filter(city => city.owner === this.currentPlayerId && city.unrestLevel > 0)
       .length;

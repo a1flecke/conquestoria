@@ -161,7 +161,7 @@ export function createCityPanelView(
   const workedResourceEffects = getCityWorkedResourceEffects(
     city,
     state.map,
-    currentCiv?.techState.completed ?? [],
+    currentCiv.techState.completed,
   );
 
   function resourceDisplayName(defId: string, defName: string): string {
@@ -439,7 +439,7 @@ export function createCityPanelView(
     && getBlockadedCityIds(state).includes(city.id);
   const ownerCivForDefense = state.civilizations[city.owner];
   const defenseRating = ownerCivForDefense
-    ? Math.round(getCityIntrinsicStrength(city, ownerCivForDefense.techState.completed ?? [], 'land'))
+    ? Math.round(getCityIntrinsicStrength(city, ownerCivForDefense.techState.completed, 'land'))
     : 0;
   const fortificationCapacity = city.owner === state.currentPlayer
     ? getFortificationCapacity(state, city.owner)

@@ -20,8 +20,8 @@ function hasContactMemory(state: GameState, viewerCivId: string, targetCivId: st
   if (target.knownCivilizations?.includes(viewerCivId)) return true;
   if (target.breakaway?.originOwnerId === viewerCivId) return true;
   if (viewer.breakaway?.originOwnerId === targetCivId) return true;
-  if (viewer.diplomacy.atWarWith?.includes(targetCivId)) return true;
-  return viewer.diplomacy.treaties?.some(t => t.civA === targetCivId || t.civB === targetCivId) ?? false;
+  if (viewer.diplomacy.atWarWith.includes(targetCivId)) return true;
+  return viewer.diplomacy.treaties.some(t => t.civA === targetCivId || t.civB === targetCivId) ?? false;
 }
 
 /**
@@ -30,7 +30,7 @@ function hasContactMemory(state: GameState, viewerCivId: string, targetCivId: st
  */
 export function getOwnersWithVisibleTerritory(state: GameState, viewerCivId: string): Set<string> {
   const owners = new Set<string>();
-  const visibilityTiles = state.civilizations[viewerCivId]?.visibility?.tiles;
+  const visibilityTiles = state.civilizations[viewerCivId]?.visibility.tiles;
   if (!visibilityTiles) return owners;
   const tiles = state.map.tiles;
   const keys = mapTileKeys(tiles);
@@ -60,14 +60,14 @@ export function hasCurrentVisibleEvidence(
   const target = state.civilizations[targetCivId];
   if (!target) return false;
 
-  for (const cityId of target.cities ?? []) {
+  for (const cityId of target.cities) {
     const city = state.cities[cityId];
     if (!city) continue;
     if (hasVisibleCoord(state, viewerCivId, city.position)) return true;
     if (city.ownedTiles.some(coord => hasVisibleCoord(state, viewerCivId, coord))) return true;
   }
 
-  for (const unitId of target.units ?? []) {
+  for (const unitId of target.units) {
     const unit = state.units[unitId];
     if (unit && getObservedUnitForViewer(state, viewerCivId, unit)?.owner === targetCivId) return true;
   }

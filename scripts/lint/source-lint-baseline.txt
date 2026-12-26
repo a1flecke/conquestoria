@@ -1,40 +1,35 @@
 # Existing source lint findings. See scripts/lint/README.md.
 src/engine/ai/ai-amphibious-routing.ts	33fYCqME2v5f2UTgxnDiV1 X-jOlxrfS1ZmwD2eLDxM1S
-src/engine/ai/ai-crisis-response.ts	5HwoAQ1PLfAg7-f_bugIxo 8-jV1bZ1l7FDuHux5iJuhk*2 TRh8dRiVcvdAAIbSt4-1E5 nEVQNeSQNgRixkP277bgn8
+src/engine/ai/ai-crisis-response.ts	5HwoAQ1PLfAg7-f_bugIxo TRh8dRiVcvdAAIbSt4-1E5 nEVQNeSQNgRixkP277bgn8
 src/engine/ai/ai-demand-seeds.ts	M_5iNcf925EWMC-utiq1Vo
 src/engine/ai/ai-diplomacy.ts	0hnDGwZUyz7yBu83qq1629 1KjekJk16lSGxkqmB1ltcv CpqKN6SAkfLBOYiqe8ElFG DwnsGIyBjRiDvA19CFl9yc*2 bJ3tyXCYNIBNkLX7rdC7o5 lloDzS1_pXqsypC8Oee5CB vxWR4stBO35EX5C6OFSAVc
-src/engine/ai/ai-general-command.ts	F_ACZmPdUCh2IZHsn14GYD aCkmasHb5XTcAiL7y1uSev jPRjsCPfeX4uyIfUs2NwlC
+src/engine/ai/ai-general-command.ts	F_ACZmPdUCh2IZHsn14GYD
 src/engine/ai/ai-home-guard.ts	M_5iNcf925EWMC-utiq1Vo
 src/engine/ai/ai-hostility.ts	X_n7_E6odoOZc0FjVPkM5r
 src/engine/ai/ai-major-turn.ts	SmQq3zEcAcFc3pm6zA2OFO TqUAaeiR5c2etJib1dL796
 src/engine/ai/ai-operational-routing.ts	92R6JVeFIeYrUWo64Url96 ZFKoahhM-2INf14ndL9QBM
 src/engine/ai/ai-personality.ts	3xjY5ndiatimRegx4i-zuJ
 src/engine/ai/ai-pirate-response.ts	2oC7qaeRsKIb-tsFHn8eeh CV2c9gKW1lgwaccPxBeEm7 MHXJsybgTXWkfSWYMknSKD OLe9l8d95p2j_y_TKDbQSZ bl9R-999ILdaHl-jLqi7aC
-src/engine/ai/ai-prepared-turn.ts	WRETx2PPgBkCtT2zWdwUWQ bXgpi18w7gvHoy64ScVIOT qJDaMMNkqEtdPS-1fKzr1S vnPZkZ5deMBx3d13JCU_E6
+src/engine/ai/ai-prepared-turn.ts	bXgpi18w7gvHoy64ScVIOT qJDaMMNkqEtdPS-1fKzr1S vnPZkZ5deMBx3d13JCU_E6
 src/engine/ai/ai-production-scoring.ts	i2jka8UJJ6F63cQYKyG7mU
 src/engine/ai/ai-research.ts	AjZaa3rCeS9mXkPkLZz1u8
-src/engine/ai/ai-spy-decisions.ts	w_4Ztt06a2UN-G7bYqg2Ut
 src/engine/ai/ai-strategic-doctrine.ts	1rWPXxr3ShgSQxjlaNoqVn D_5Wl-uf0VF_6HObvVjhI0 W98osnGTWJVW9gAzSh7mU7
-src/engine/ai/ai-tactics.ts	B4l_Q8RaiHKX2AqeroGIBF HZyHDDcBn5DH9fUvbF6us8 jP4FUA6jovY88_ZTvXLpnU
+src/engine/ai/ai-tactics.ts	B4l_Q8RaiHKX2AqeroGIBF jP4FUA6jovY88_ZTvXLpnU
 src/engine/ai/ai-tech-evaluation.ts	GiyB_6a1nMfJDb69MwH661
-src/engine/ai/ai-trade-strategy.ts	PanXLCREL_GCAWHPTuKmT5 jtcdGZWZTVcV9OPrO-fafE o8MAvaUiq3rA7bt4tfFpOp
 src/engine/ai/ai-unit-assignment.ts	R5fs2qnLTMu6d69dSLytSI
-src/engine/ai/basic-ai.ts	-ecHNJXVsLhwWViLIBZm6b 096lhGfoUBQbetjQJa7SsM 261Fskur6Uw4wYYkKjH-Ju 4fuD23KMgXsb75CMKgjAac Cdo1DfCB1_6jL25T6vhx5y EwA2hrnU3gkHbwOJOrsTdk FY2iH8VVzn1EWElao2SLxo H-bpGec7FAIYowiJ5r2ceE Ovlu8XhGFLvUevyfQ6BLwv PteG8TvjLysXSnP2PsFrsu QVDWa7JnkhdKNnOveVoYXD RXTiwAbQKgaV2o4-zfQBE9 Vu7wknGbK2h0twawa6EH-t XMe3c-Uk3oxcr4rC7-8-Sf*2 Z_NQhQCqrhi6bkRxNhU9Jm e8BButTn9CqriEQyPDRMYc eNkfyhqfq1c6HtxcdnrCk6 hPfPu-Yy_AKYLmlWgoMs9u tEB8CvURXOSn7TmygxBkGf
+src/engine/ai/basic-ai.ts	-ecHNJXVsLhwWViLIBZm6b 096lhGfoUBQbetjQJa7SsM 4fuD23KMgXsb75CMKgjAac Cdo1DfCB1_6jL25T6vhx5y EwA2hrnU3gkHbwOJOrsTdk FY2iH8VVzn1EWElao2SLxo Ovlu8XhGFLvUevyfQ6BLwv PteG8TvjLysXSnP2PsFrsu Vu7wknGbK2h0twawa6EH-t Z_NQhQCqrhi6bkRxNhU9Jm eNkfyhqfq1c6HtxcdnrCk6 tEB8CvURXOSn7TmygxBkGf
 src/app/advisor-system.ts	0OP7zhGGR2TEyuxr7pjK48*2 9ZCnhQG_Citvn_YdkI3wCk CANJ3H9_dlLPKBJAUi0v_b*2 QLxgYu6oF_gBpgzmindQny*4 TDDxeS5KqlbYNsToB7RMO8 nJYJVN33ctsQIP6OO3KyqL
-src/app/controllers/espionage-panel-actions-controller.ts	3m9hwl6TcxPY1e1cKjz9wZ
 src/app/controllers/map-long-press.ts	6r6D80ht6OfPI3y8Ug8aWd ux1aqEOl2m5Q0fCR3bhHym
 src/app/controllers/map-pending-intent.ts	1ViiNfLOH813N7-DYNwGNr LYFUx99-N4lDljsXypDrmh WUdaOwlFUp1myVL_t2rRq1 YOOFDnmBkTnW7AGZIR0HtF ukqku9_UUbB_zVYLaoj_Hg
-src/app/controllers/map-previews.ts	_B6iorxePnVPFj_r70TFMm aYX9lOl6O-kcbGtUCGXYTS*2 hcl4PStYlBfZBqLIlsRRew
-src/app/controllers/player-unit-actions.ts	KjjB11XW_UnWaK6N-3wRvA yE5iAN9oIiUzXXqVa1cdGb
+src/app/controllers/map-previews.ts	_B6iorxePnVPFj_r70TFMm
 src/app/controllers/selection-commands-transport.ts	1ViiNfLOH813N7-DYNwGNr*2 2faxRHf8QU7XPxBUtzJ0qM 5HynQjj9YqvQy_-vokbSls Ic40qrYwQFv4KfF5SnqrvF LYFUx99-N4lDljsXypDrmh WUdaOwlFUp1myVL_t2rRq1*2 ZZHJ71jAWquoyRfsluydGQ gpYbYbn11UDtHCIYNhsXNE jG5E2ydILburcI5SWa-lSJ mJZvGgbkfJkK_dYVpT0R8o mqh2vBnHbNYvHFYQyzEtsN pljRCs96Xa5vsjRIVArBtP*2 ukqku9_UUbB_zVYLaoj_Hg
 src/app/controllers/selection-controller.ts	6c2j-mlRhxP3JZU2M_SEph YOOFDnmBkTnW7AGZIR0HtF
 src/app/controllers/selection-visibility.ts	0YW9t5QbYe8T-otYyCosVQ HewimQ4sqMfwyOPlPchuCm K3LbW7Dtuvih4K4jv-1BRo WPJwgnCoCMQdd0YSUkctgB
 src/app/controllers/turn-city-capture.ts	8Hzcm5Oq43Lbdge-yQXGUj
-src/app/controllers/turn-presentation.ts	NZXXgoFHacNN5agYhOEcKb*2
-src/app/cross-cutting-helpers.ts	Fj9944VKmG6aHV6eL46nHp lsEm12ZqbvdFh3-cL3nuib wffNtk3iPZhmHaC7gi8Slp xhGVEWm4ThMpNKhcIwLwfI
+src/app/cross-cutting-helpers.ts	Fj9944VKmG6aHV6eL46nHp lsEm12ZqbvdFh3-cL3nuib xhGVEWm4ThMpNKhcIwLwfI
 src/app/map-intents/natural-wonder-audio-focus.ts	6RUNr3rP1dzRc-YnAoahkO
 src/app/map-intents/selected-unit-highlights.ts	Bl7HN3WkgkY-MFgOgGvG--
-src/app/map-intents/selected-unit-tap-intent.ts	2Z9SCoqVZCxSA-w0mJ90FH ES_xXhaY_nWT66S6Wg--0P*2 x_XNJgxRV7D0LQRCNJQGaJ
+src/app/map-intents/selected-unit-tap-intent.ts	x_XNJgxRV7D0LQRCNJQGaJ
 src/app/map-intents/wonder-atlas-intent.ts	oqtr7xQpyHmTpLIR3JtUdJ
 src/app/panel-focus-manager.ts	QNYg6olHbkym1jiG3uXueb boOMOLGYrEELrkbbVTr9e_ eJU_K5Y_LkF_2Q-r-hZCeM xNMifiurzngjvDWI82gB5j
 src/app/settings-merge.ts	mM2wqIWcdrb_81GbcSdNMe
@@ -43,29 +38,23 @@ src/app/view-models/asset-url.ts	07LE7caUQXoGZj2IhdHG38 FJ61PGVd51kTYlQw5YCn0S
 src/app/view-models/battle-forecast-projection.ts	V4q97sQGESIJjYxv76v7tR YQniMhRSiEg0dqDE1FZc1k Z8FGVnsPEWs8QQ0_KlsWO0 jzUMmmojqVh1ZomA2uPynU oD5PnzzFAoCNB2m_x0Ocb6
 src/app/view-models/espionage-panel-model.ts	jnBCaTe7-yDtbb7HDSi1sC xTYM4VqC1MDoHo7-fWrTOR
 src/audio/audio-loader.ts	G2BmsUZJEykm9FqBHB7f5B KWDd4pQiCVal_qC8k-U0qU ZLLiZdSjtLgxfwouVFnak6 jwHp42RyUOsXbjpfUm2Nh- t9-ydp7wcPiCtlBf_VMlKv wAVI4SjlIGvtGTXp6kt2Qa
-src/audio/audio-system.ts	BB3oh9Iz5S6VZJFi5Cr074 CIO3bsRraGqiia-hHS7g5x XoscdFL98eDvoDmxFE6dpH bgAdILVzH3xvC4Ir01u5G0 hg_y1qb5CgszkEPjxMIJxY qsPxnZmf_M0RfBGTXjTk1E uMmToAcoGYwr77j93mQdq5*2
+src/audio/audio-system.ts	BB3oh9Iz5S6VZJFi5Cr074 CIO3bsRraGqiia-hHS7g5x XoscdFL98eDvoDmxFE6dpH bgAdILVzH3xvC4Ir01u5G0 hg_y1qb5CgszkEPjxMIJxY qsPxnZmf_M0RfBGTXjTk1E
 src/audio/natural-wonder-audio-catalog.ts	T8N5TLIGtv6CXVgRptkwXZ
 src/audio/sfx-catalog.ts	87di0uvUCeHUFfP_oj5Ct9 sM-BHWl16tpRR_WnCrYKXH
 src/engine/setup/game-state.ts	G_reBOn9kmDbx8eCDuEQOe Iy5hpu5MvAeH2Rs6b9hwPZ PdKvtRVnkWvaxi0F88urPf WH6RMiMOyoZr4tfI7qk3rT fnzcum_sJVlRi3NQ6BNNQl vS4xMazUFWKQXpFLXkNC5G
 src/engine/ai/opponent-ai-state.ts	-DjkXrJ9dWFKRQJZFOnRTo 6XdSyK5WKtAMOzWTAi4J9S 8FPz_EOe-ETIhPArtndkH4 A6Xfw9IVmIJQef_bVRYR2E Y4tFAvBUh9Hm7YS57gb5fd mAAkWj9OvMBw-IO9gQP8gX
 src/engine/setup/scenario-steps/freight-capital.ts	FIknUpG8KYz7qoI2H6s-wg cFLadgRNZgtBfexd-S67k_ xhemEc2beababT3BI-HtK0*2
-src/engine/turn/hotseat-events.ts	bryoIK4GfxfwIVFX68Ur9s pbXRCMeXDNcWhqurd6cNrf
 src/engine/turn/round-phases/beasts.ts	qAu31wKLX4QmZyvVToaPuT
-src/engine/turn/round-phases/diplomacy-trade.ts	9qvoJQ4YuPcfuLCrbIj5NO AuJ6rXpLe7X40sh9qLa3dh Nz77HIIXu3b1bOFdJ64CgF
-src/engine/turn/round-phases/era-progression.ts	mmOG0ggHvbMB-tI5HLCap8
-src/engine/turn/round-phases/leagues.ts	9sCDUyDV9i1HRyeo_BmSqm MrzfRCdlcrOoMX6T7kopS_ sA9YDZneCfc9zwuohMxI2k
-src/engine/turn/round-phases/per-civ/diplomacy-drift.ts	PXdt5_1A6vBAp0Cv8o-FED
-src/engine/turn/round-phases/per-civ/start-civ-turn.ts	1oxKZQYSYwLlhtayUno3-Y
-src/engine/turn/round-phases/per-civ/upkeep-and-remittances.ts	njymILM3b8Wgg9rLSWgYcy
-src/input/keyboard-map-cursor.ts	7WosijTL4Z69RMQkyMdfbu JJ6TCIDrbdZ8Ly-1kwZEb5 gsGqcCCNpsDEo67ZrpFkqg xS5L2EayZ6vwlqMxiWx42O
+src/engine/turn/round-phases/diplomacy-trade.ts	9qvoJQ4YuPcfuLCrbIj5NO AuJ6rXpLe7X40sh9qLa3dh
+src/engine/turn/round-phases/leagues.ts	sA9YDZneCfc9zwuohMxI2k
+src/input/keyboard-map-cursor.ts	gsGqcCCNpsDEo67ZrpFkqg xS5L2EayZ6vwlqMxiWx42O
 src/kernel/id-counters.ts	9mCQFfoKIu8PUGf__LldC6
-src/presentation/register-beast-presentation.ts	oJbYmpkeUDTk1tcd2u8vYv
 src/presentation/register-city-presentation.ts	1kEQty49CMCQR3qYJbicM7
 src/presentation/register-combat-presentation.ts	49GiNN6yYVAqJWBniuc_dV 55nwhgrzqz2ep1dzfEuw1Q 65S_LIamVCiD_sh0yPT6tH LaZ7ef9QwZHTvLKt-vn0P3 kOhepdEN5C9Nuv7mZL_7gD lfRdwCfWGDnvwHgxONx7l-
 src/renderer/city-renderer.ts	kPZW-CkSmKqm7eIsl0ZzMh
 src/renderer/hex-renderer.ts	EcDzgg0rykTXifHueG9JH5 nqIaNeD93o2wqYvMqlq0Ln
 src/renderer/render-loop-entities.ts	J8soD710BD9iFOXx_ukj3s O1U1LdfNQc1bFbShvHzFwN
-src/renderer/render-loop.ts	22gnPeOp-257oYKMbCgXMN 8iGyUhhUC9MIyS2qKiuZj_ LmYOsdu-nFVsxnysc3QmAz Mls44iS9uM6S3Q9Ks6IeUi MrbGx1Q4-vgYIXMuxBv_8D X6osWqZQjKgH6Q-thK9Q5S XRjgh63FEzKtJCYQ3m9yVJ eUQbnlA82ncDnsrnIJLCy1 uscu4Ns0qRGL-rYld2qCDO xL9_IlyC276cHFOrYELKqL
+src/renderer/render-loop.ts	22gnPeOp-257oYKMbCgXMN LmYOsdu-nFVsxnysc3QmAz Mls44iS9uM6S3Q9Ks6IeUi X6osWqZQjKgH6Q-thK9Q5S uscu4Ns0qRGL-rYld2qCDO
 src/renderer/render-visibility.ts	kR7WCtH-AXgCUDKXJ85lEr
 src/renderer/sprite-overlay.ts	1BzblEP9nTGeE1v9jLIB83 n0EXlQlCN7Q8J0v4lRdddT
 src/renderer/sprites/buildings.tsx	EPhmrBhGigehRCGi-GdQBV
@@ -73,7 +62,7 @@ src/renderer/sprites/sprite-loader.ts	PwpOGPvg9vDRtWRw1OvlsE
 src/renderer/sprites/sprite-system.tsx	EPhmrBhGigehRCGi-GdQBV
 src/renderer/sprites/v2/index.ts	Ko5a2Qh8Hp_DJ95MVXPESR
 src/renderer/sprites/wonders.tsx	EPhmrBhGigehRCGi-GdQBV
-src/renderer/unit-map-presentation.ts	7EcMI4kFAbu_Lnia-w1zYb ANTxKuFEvLPiQv5GlFauZh VBy0E9XaYdttjSfjRKHh0B tP0kUIYwpu-nptHjUMHPfW
+src/renderer/unit-map-presentation.ts	7EcMI4kFAbu_Lnia-w1zYb VBy0E9XaYdttjSfjRKHh0B tP0kUIYwpu-nptHjUMHPfW
 src/renderer/unit-visual-resolver.ts	1Khbf-U4dfdcxu54EjoQ53 cpFQi4LRCqkN9Oyh33R-TX
 src/renderer/wonders/legendary-wonder-bespoke-assets.ts	IwQT2mYbkoI4tm3BdCXRWm
 src/storage/db.ts	bMHnXbsEWc1-Bt5RcwVmIv uvtrlSKGD3d-0Zwys7OP9X
@@ -110,30 +99,28 @@ src/engine/persistence/save-state-normalization.ts	-6b2O1uqrcqG-ReFPFzuOv -AYD38
 src/engine/persistence/vassalage-normalization.ts	2tuafaV1D73m-kBTJen7va AVmQB_VKdWPd8Hqu2BfTNa CT3xzK-kxFYy7t-1uv-RuH I3yUl0uQMo7QkJMwL9RIoT Kv_ty_s_DuJLU1qoDBjWtJ P4XmY7Nf-EMtrqqqyn02aO PnA88c5ECQUk3AdjjXdWcx UmukHFzomU9lVfK9sfmqO1 bhdCsSN202brBUHs0hlH6H*3 nGJJWGnEdzs_PG7bcfbqq4 rHl2Dq9f3D_WkSgVJIjxBL rzvDm-5wb5wmgTbrWhP87Z x_XSQ2qd9VnUrbUR72Lb6C*2
 src/systems/air-defense-system.ts	UbaM8ku_xwXieOm94x6PGV dhiYEAC1bnPC2RGBYcCTfl
 src/systems/air-readiness.ts	HESNrbeHLocFWP50bJjbwq Pq1Ws23ty1Q8YzVUSuWRbk khHc2DHHlwofkBPa9ALpde u4GIfQ6sUN46bs1v9JAe8v
-src/systems/autonomy-activation.ts	bXUmBW2hgUDZOA-4LE_e8K
 src/engine/worldgen/balanced-map-generator.ts	fZqxjDZHMPPSxn7P5_Doge
 src/systems/barbarian-pressure.ts	mFFtiFIs3rhh2lFtvuqJqo yfK2Cmdh2-XZE-5B2LGiWd
 src/systems/beast-system.ts	970mDPhnJlnAbdrkLXxXR6 HmGaNfAqbL8u39IqLSqtYW MV-Pj6BY6xTYHys20u6FGq aMvAoNR5E3UG_GBIZ_sQQe o7fdeF-0CKBjN4hZ5N9VsV vvTtULSVFyy_VpqpJ-mymB
 src/systems/blockade-system.ts	g65RkOrJYvM4DTs7VXB_UC
-src/systems/border-confrontation.ts	3Y9Iz0nW2gFgFj5f6U0j7V 6PPmquOfoybqZGcN7YYBgP Gr3QWuBL8kbXcD5455dM_G Ilnd6sowey2HuKlPyAguHJ WdyXMrOG3w3OSH1mvm-AGJ YvOPJ3YPOBphZk5qVM9Q8M eQpYAXsVz2IqRSSzNe9QVW
-src/systems/border-tension.ts	R2fMw-_56MMpDhUam7UU9- WaAzxhETW2nwai7w2dESCi aQ9M2Pi4oz5oaeqO0NeW4x aqZvvd08GuJMu4ZUdKEsxf
+src/systems/border-confrontation.ts	3Y9Iz0nW2gFgFj5f6U0j7V Gr3QWuBL8kbXcD5455dM_G Ilnd6sowey2HuKlPyAguHJ WdyXMrOG3w3OSH1mvm-AGJ YvOPJ3YPOBphZk5qVM9Q8M
+src/systems/border-tension.ts	R2fMw-_56MMpDhUam7UU9- aQ9M2Pi4oz5oaeqO0NeW4x
 src/systems/city-availability.ts	wWRYWMScuNw5lrXUL9SwKl
-src/systems/city-capture-system.ts	Fx67PFBSL1k1eWPjyOE2yh*2 mpCwr2yLzbF1TwzjbDJbHI
-src/systems/city-founding-system.ts	Bswhocdgsn96cGPlBPnmv8 PsMe-qUjAM8R5tQwykE5i-
+src/systems/city-founding-system.ts	Bswhocdgsn96cGPlBPnmv8
 src/systems/city-levy-system.ts	FEl9BnwDNps2VIoN-fFz8R
 src/systems/city-maturity-system.ts	KSbWDCSQdaWJObg6z5E6mF
 src/systems/city-occupation-system.ts	FEl9BnwDNps2VIoN-fFz8R
 src/systems/city-ownership.ts	H3vZqmhYSnQmWwfK8j1M07 zjrSzsC64SeiXrUVd2wh72
 src/systems/city-production-cost.ts	kVcWBONAx9Ak2sDfl1FP0m
-src/systems/city-production-eligibility.ts	aFKVQ8Ceq2AlKIIbfVwupD u5nGFIGX9VfNwrihIzkuse
+src/systems/city-production-eligibility.ts	u5nGFIGX9VfNwrihIzkuse
 src/systems/city-siege-system.ts	4_wekY_qWFvAgmawFkUB2U HZnVbpZjncwYix6uPES2nm NpwCiXW7cRCRBS-lRM9Mmd PX9dnd5Vi3-OQj4n4LNBoR YhL71mJXKZJ91Ne4utFOZx c547JqzBBb55qTWsgh-9OK k73z6GRSgx9LmqnYiSl2Dd vHVbiGy6WP2aY21pQA2cHY vVMJpPUZWmg3xM5gmPMehi
 src/systems/city-territory-system.ts	Ssr6e83PeAYY-39QNSC6XP*3 dabi0QYO0zdHuyrk6eXo4V lmXScoRhAlGVzFpjcapV8N
 src/systems/city-turn.ts	WlFHt8zAvYm4g2dbINTU9B
 src/systems/city-work-system.ts	ATTv4sUkDTA3vnqIW-xnb2 CselE94F9IY98s39fmQ7x7 FVttzS9xX-Bqt2gqIz1m-l cidYj3S4OYIbzhB6_uRQvK lVUZzq85xjEry_wntnB1_-
-src/systems/civilization-elimination-system.ts	7T53ZtMypJ4GPRSRaxcEx_*2 F-TDGF8Zpbs_WO0jovCJyc QGfYv5Iunx85AEH7dmHxrF Syljd31hTGO-528m6qzhW0 qrVnXQfG0YZjG5H8KrGGfO
+src/systems/civilization-elimination-system.ts	F-TDGF8Zpbs_WO0jovCJyc Syljd31hTGO-528m6qzhW0 qrVnXQfG0YZjG5H8KrGGfO
 src/systems/civilization-liveness.ts	wUllykcU1wETSOZFATax9S
 src/systems/combat-context.ts	4Z6litOXMu9_G6hObcCrwd mwRUcRkBf6p3-ooFBbWPYp
-src/systems/combat-reward-system.ts	0hWIqnmbrpHnl-dNAm3agu 3u3pDw4FVK3tteWxCQZlos 5EtBJw7hZZrWm7P_KNXfUm 5ysOJek3NccdaNyJ8VVNGe 6L6eOD9mVy5a4MA7r5v4HI 8vEHldIGxPNUpF8yb7h_YB Ll2DroTHh7JiFX0mMNuR2a OV8n3RLRXFcaXbeEIx0nJv S8ZSLXL-_AuItt0Q7I2R8u SRX91q0Wt3feFfUrQcGB0J cVy1Mn_glfkAD8HjCrA9ZQ fdzeZUMYbZd8hjDzKeX1ZF gIPCcb8Ni3OXuu1T99kcCu hgPCzknLkjcVAoMEuDiwWT oF_AeXq7bm2BxL6apsLSSO*2 oX5cVLGgWrZYEA9tUY8xFs poERjGILuCu6WrnW53h2Tm zEPqt5FAYpydVYZr3l6Xni
+src/systems/combat-reward-system.ts	0hWIqnmbrpHnl-dNAm3agu 3u3pDw4FVK3tteWxCQZlos 5EtBJw7hZZrWm7P_KNXfUm 5ysOJek3NccdaNyJ8VVNGe 8vEHldIGxPNUpF8yb7h_YB Ll2DroTHh7JiFX0mMNuR2a OV8n3RLRXFcaXbeEIx0nJv S8ZSLXL-_AuItt0Q7I2R8u SRX91q0Wt3feFfUrQcGB0J cVy1Mn_glfkAD8HjCrA9ZQ fdzeZUMYbZd8hjDzKeX1ZF gIPCcb8Ni3OXuu1T99kcCu hgPCzknLkjcVAoMEuDiwWT oF_AeXq7bm2BxL6apsLSSO*2 oX5cVLGgWrZYEA9tUY8xFs poERjGILuCu6WrnW53h2Tm zEPqt5FAYpydVYZr3l6Xni
 src/systems/combat-system.ts	5VforzUSm94pmDL18k78sh 5bYuC7YfFkHU-fRns3IIdT
 src/systems/commerce-permissions.ts	_ec5LlXvLCKoZ6abgk9CNA z-OP6RyULUHk4fLLrPyMPj
 src/systems/commerce-projection.ts	X-RcAjQKf5xJSsbYMAsbqz
@@ -141,22 +128,17 @@ src/systems/council-system.ts	vu6R98B9L898yehPH9P9OU
 src/systems/crisis-force-system.ts	jpQ1mZJhSFwohSLIQ7tNnz
 src/systems/crisis-scheduling.ts	GkUbZkzgolDofxXB8rTOQl
 src/systems/detection-system.ts	utx1TLKY1mkfGTlxJjceV4
-src/systems/diplomacy-actions.ts	gNkGnO7Qzz3QQxx00UeC_h
-src/systems/diplomacy-queries.ts	h9TCT5v4eNjWjYrboOodb5
-src/systems/diplomacy-treaties.ts	42w9GAtZ_L7GlYWt5tNlQ- KCreYwHA0ocwfovzZWmNFY
-src/systems/diplomacy-vassalage.ts	Nz77HIIXu3b1bOFdJ64CgF
-src/systems/diplomacy-war.ts	0uGINrQn1rxOQGVHA-51QN 22Rb9HxSJPZbJTotJE_Tjn*2 B0mZqxxsa3sh8IDINoIwtm
+src/systems/diplomacy-war.ts	0uGINrQn1rxOQGVHA-51QN
 src/systems/diplomatic-strength.ts	1nDjfYVZYUjRiRGNgMUoSo 2PqWGrQ3evq1PaInjBEbua
 src/systems/discovery-system.ts	qLpJBnQ6bo-fqOZMKdgc-S
 src/systems/domination-intel.ts	4IIbLKebikEsiOdWfCcbUJ
-src/systems/economy-system.ts	-lDLLyx41k6HmwjPsaIVkF*2 0k4h07zxnJY28VIHH13Skq GjATDCeRoZCC6_fXGtXMCg I0UP3EczbiV4vrPfqQQMZE OghDmxd0BZ8bj85fBuNlwk TDKPsDdk5Dl1seEh6kayR0 TnN4T2DhfL4UznaXbhRaPE*2 _d7i_QUsJekIS013anVRQd dBhxCnsVwd0fKRFV-nic-e fF4xxETyAiSD2XVMQUtSgD pFeyN5NfUUxfQfZyJYVVhp
+src/systems/economy-system.ts	-lDLLyx41k6HmwjPsaIVkF*2 GjATDCeRoZCC6_fXGtXMCg I0UP3EczbiV4vrPfqQQMZE OghDmxd0BZ8bj85fBuNlwk TDKPsDdk5Dl1seEh6kayR0 TnN4T2DhfL4UznaXbhRaPE*2 fF4xxETyAiSD2XVMQUtSgD pFeyN5NfUUxfQfZyJYVVhp
 src/systems/era-resolution.ts	lm82vUk3wmfOfcYFshmKXk
 src/systems/espionage-interrogation.ts	9F74vfYq2Qduv6kzqdT8vz GlYKlVyDOLpvngWjxTx_gT R8tJwK6vpzNvFc7Hx_TVd6 S7IReKqtVPq4Mge6mliw29 WUv0wdcAfYhjzo3HPgfgzW u1vXc4Wmpv2Nmr7d6O7s78
 src/systems/espionage-stealth.ts	KhXG77X0s2fNoux0I6bNzo Nb7T2m1kGAVQkN31RzRwsF OYI6ZgLmut0rFA4l1QevLn
 src/systems/espionage-turn.ts	1oT90BB7Wkm2HJ4HOjFD2X PkxM99m_-yA8hPFpOCSc_u XWBQ4scRgpRqQmNqrlVR9m
 src/systems/event-chain-progression.ts	LqQPfwGybrhGyuozKm11qZ
 src/systems/faction-system.ts	CJtATCUeqJxucMjFuLTqL8
-src/systems/fog-of-war.ts	04V6dG6Qwz9WfOsOhTtWX-
 src/systems/fortification-system.ts	boIhVIdwHqcC5aDumfGscj gqcTb0AmGuF_Wv7LlbIfd-
 src/systems/gene-therapy-system.ts	IODiZscFANopEnw1sTaLke tAYkSRG5C8Fg_y97jkHbFL
 src/systems/grand-contest-system.ts	u_UURdw6XULAzKEwK30xkX
@@ -171,13 +153,12 @@ src/systems/legendary-wonder-history.ts	LZ3DvL9vknwqsi9mhRrRAk g5HHshE1MWFe40XZr
 src/systems/legendary-wonder-intel.ts	4BlrQlOjCbLH85zZ8V5bIA ucmwiSprNgkzrChvM6Pa9C
 src/systems/legendary-wonder-landmark-presentation.ts	3qLhnJnEGk4t6wXMSIDkdc*2
 src/systems/legendary-wonder-presentation.ts	sqsrZZLhQ47GZjlXy-okWg
-src/systems/legendary-wonder-system.ts	nWJGKYvEOfBw3X4XGofoJv qEFTtg9aHGYcEvK9Nfmjjp
+src/systems/legendary-wonder-system.ts	qEFTtg9aHGYcEvK9Nfmjjp
 src/systems/legendary-wonder-tactical-effects.ts	POFssQsXvpq0Hv1N5iBnRM
 src/systems/minor-civ-coalition-system.ts	Tb4jKlU82DItavv0OSK8k0
 src/systems/minor-civ-diplomacy.ts	2XoSNlCUcX2ENGEHo6MAqG
 src/systems/minor-civ-economy-system.ts	LIkxMHObGRP7OPmukjsqwa NO7cLwxJDCK-U7YO6zEXFn YOOFDnmBkTnW7AGZIR0HtF YhnFV_oBWVXpWpwoQyWGXh ncw5Kq0NX8gHTjJ6Ehj9Ff
-src/systems/minor-civ-graduation.ts	0su7DJkXfialYSnvFL3aCF C1f7KS7eJzVOT61XZ4Fscz EYMyI4ryg5bWvZTIriaNai OMSgY8G3xUk6MiC43lHAP1 RugvXJUkcrIOGIY-civpYr*2 hEVZyRMyt_NEfLCO_LLh2z rnain_1P8GZRW8_Lzak5KQ vxWR4stBO35EX5C6OFSAVc
-src/systems/minor-civ-league-system.ts	KraRoBqvzPm2QQZwwxT2gd ZaPWkPhOgwb_JotxurZvN7 dtohGSfft8rkSeayBPhMXs
+src/systems/minor-civ-graduation.ts	0su7DJkXfialYSnvFL3aCF C1f7KS7eJzVOT61XZ4Fscz EYMyI4ryg5bWvZTIriaNai hEVZyRMyt_NEfLCO_LLh2z rnain_1P8GZRW8_Lzak5KQ vxWR4stBO35EX5C6OFSAVc
 src/systems/minor-civ-presentation.ts	hHBvJYC3Xn5-PJFZ34THfk
 src/systems/minor-civ-system.ts	OuO8lxQLffs0qdVmT0Amir qvb3TZ9H-b2I_vKus9vvZ- tvnDokUAZrIWV20EhroFRo
 src/systems/movement-safety.ts	21jqTtgguHH4yvSmoaGhDY 5yOOXSCmayfq_A3SkcHrJ4
@@ -185,31 +166,26 @@ src/systems/national-project-system.ts	NP-eH62fpgOktxnOYbpJ4l
 src/systems/naval-endurance.ts	yzUXAdd1ssSmuwgDTpNnEQ
 src/systems/naval-operations.ts	9ktyHSuyDc7t6EAoaVlp6g
 src/systems/own-force-readiness.ts	wguKzyaMyVVYHwzewED_VY
-src/systems/owner-hostility.ts	IP7uDMCVL8Mz241fpBfDpZ
 src/systems/pirate-actions.ts	8RPk1C0epVm45CYcNUNAs4 Vu7wknGbK2h0twawa6EH-t
 src/systems/pirate-behavior.ts	n7h0SmURrPtWtFZUKcbr6P
-src/systems/pirate-ecology.ts	8eAl5YVk4c40DltUg5Jhcq MGltKgKToOLg0HSL5QYI5P
+src/systems/pirate-ecology.ts	MGltKgKToOLg0HSL5QYI5P
 src/systems/pirate-system.ts	4hb7HZWhZnc0NqxVLvYS3_ VVkQaI9sf18sdMJAd35hFt Vu7wknGbK2h0twawa6EH-t Yu1ICB92QB008Ab0u-dPoW q4JvMN0pubySDTdsAhzfzQ qZ0-_2Yc_rqPqNHABRSWfJ
-src/systems/planning-system.ts	_1JA_KyjHQ2sxUp5g8iPrU aFKVQ8Ceq2AlKIIbfVwupD
-src/systems/production-cost-context.ts	KSgvKZutBi-gNU7P6R84qF*2 ZWIQlPwT_DfwCOnPdJurzK b0ZsldW-ZrIhLlk8lvRg66 d2mSe2E6bOG19YuefdtxVf tywQVgS8Fj3c5nSY6BEjM4
+src/systems/planning-system.ts	_1JA_KyjHQ2sxUp5g8iPrU
+src/systems/production-cost-context.ts	KSgvKZutBi-gNU7P6R84qF*2 tywQVgS8Fj3c5nSY6BEjM4
 src/systems/quest-chain-system.ts	1KjekJk16lSGxkqmB1ltcv 1V_VzlhXo_E9cDsl-bxcJD QTBmlHhR9wBRnHvxQ37Cgo
-src/systems/quest-objective-system.ts	R_ooXhOJNRUd-b11C_2IHe*2 TiFQ2gC_EjyWkZ-dEtwgBi rOko_NBlHBd1bPYTiyly1V
-src/systems/religion-system.ts	2LVhe3CmwfWVe-ZDeWmmIr 68URSBVNBZfprNKfMk8DqZ U0P6vNjqcQXfWx0Y_GRxAR
-src/systems/research-output-system.ts	WbsF42iOX2swjTLLCVEU0W
-src/systems/resource-acquisition-system.ts	Ha6nUseDKcrKQ-WJlBCjF1 YKRQxe8oKIyIndUTDStLFJ jtcdGZWZTVcV9OPrO-fafE sOkHtfTgTH5O_92tbvBVQd
-src/systems/resource-fuel-system.ts	UUJRNYDYOTrNMUtM0tfEqn YyYKzjQQUyUMp3G5ZkQ4bc jtcdGZWZTVcV9OPrO-fafE t-j170vgOL-6erTW6gT6pQ
+src/systems/quest-objective-system.ts	TiFQ2gC_EjyWkZ-dEtwgBi
+src/systems/resource-acquisition-system.ts	Ha6nUseDKcrKQ-WJlBCjF1 YKRQxe8oKIyIndUTDStLFJ sOkHtfTgTH5O_92tbvBVQd
+src/systems/resource-fuel-system.ts	YyYKzjQQUyUMp3G5ZkQ4bc
 src/systems/resource-market-offers.ts	68gzXu8CNbnyEns43OqF-J
-src/systems/resource-source-eligibility.ts	WTv69ZxfhdN97Z9nkS-0pe jtcdGZWZTVcV9OPrO-fafE sOkHtfTgTH5O_92tbvBVQd
+src/systems/resource-source-eligibility.ts	WTv69ZxfhdN97Z9nkS-0pe sOkHtfTgTH5O_92tbvBVQd
 src/systems/resource-system.ts	zTF6v1_SmJs6lxHfdZGb2y
 src/systems/river-system.ts	lXRUre4wSqFb1e6LO1wQwK
 src/systems/road-network.ts	FH_BpJReTkA5vveOx4gB1d
 src/systems/rogue-elephant-host-system.ts	p_MRanESOBjuvBhA2ZZS7f
 src/systems/stampede-route-system.ts	78dCNmRJLLDjiQsSRxydSP z8SZOf1Db6u2oeyi-uzmuj
-src/systems/strategic-arsenal-system.ts	6qpKSzz4zhsI--xXqe2yO_
 src/systems/strategic-launch-system.ts	Xc1bDXJn3a_b5fgKtnRJ_H
 src/systems/supply-warning-system.ts	uGqvYtBn04EmDlt181b4i0
-src/systems/tech-definitions.ts	8UPYn32TLyQ-D-EOK8_lRO cBSVws4m8oceInLiC-U_7-
-src/systems/territorial-access.ts	3BKx8OLBPghbu44i-v1900*4 G-8AYBzdE9sGM4myARLF4_ YOOFDnmBkTnW7AGZIR0HtF i_ot035zIrlOS6dt0dBpOr*2
+src/systems/territorial-access.ts	G-8AYBzdE9sGM4myARLF4_ YOOFDnmBkTnW7AGZIR0HtF
 src/systems/threat-pressure-system.ts	GUQHeT9DTPLW7zAB4bIEkd
 src/systems/trade-good-definitions.ts	UhS8Oxdb_tmrf-JoadZ98P
 src/systems/trade-role-targeting.ts	N_ptCmVjD_BRyJ35ibmVKA Tz-g609z9NaeKmZw3uqA2E
@@ -226,25 +202,24 @@ src/systems/unit-movement-legality.ts	mFFtiFIs3rhh2lFtvuqJqo
 src/systems/unit-movement-system.ts	XtcIK0n2fr63FgV7lju7-b
 src/systems/unit-movement-validation.ts	LIkxMHObGRP7OPmukjsqwa YOOFDnmBkTnW7AGZIR0HtF
 src/systems/unit-ownership.ts	s4xgemJgKV1rDJrHj4CPaV wguKzyaMyVVYHwzewED_VY
-src/systems/unit-production-completion.ts	29YyIsoxYRgYPkst47k192 43-UB9CslUxLdE63zL0YlO 7XIW4on82u4WTRYj8mklnb BFp5FwCQuMEOFNK4GvjFyg*2 WYe2PgbC08wJBIpj2hJ3Ks fJjwcOlizwiwk9qcDFbRUr
+src/systems/unit-production-completion.ts	29YyIsoxYRgYPkst47k192 43-UB9CslUxLdE63zL0YlO 7XIW4on82u4WTRYj8mklnb BFp5FwCQuMEOFNK4GvjFyg*2 fJjwcOlizwiwk9qcDFbRUr
 src/systems/unit-removal-system.ts	VLjAdSIdilIH5V5aIyclm3 rqbHvnW2T-qhf0LASkG4aI
-src/systems/unit-trained-movement-bonus.ts	38HDOxVSKCOjfP0s1O7-O8 HmGaNfAqbL8u39IqLSqtYW ITxF6H4j7BLVglgA32fViQ PwfzS2I97-NrR_v3smne16
+src/systems/unit-trained-movement-bonus.ts	HmGaNfAqbL8u39IqLSqtYW
 src/systems/unit-water-recovery.ts	OBM5p7b120_VgDGz5CAeGW
 src/systems/unrest-guidance.ts	ifwv81iIJaMB4C_JWhd80_ pTygZ06L1YYj6vrSGlMu4Z
 src/systems/veterancy-tiers.ts	1Dmud0OH4rqc0kX3YmKCiB
-src/systems/viewer-intel.ts	0-_OSt6CRLoyL9OszJb8nX IC0lqC2Qt2kqvmb61tw9KI USYKteegwuh5KimmTxtq5m W7b3t61FizsGXjwGMmReku e26rnjya3Vboq57L0MTIpt jBil0M1Z7oKIgci14ZKngf uDxjiDAi1n5-End4T1x2nR vF5GubySeedNR5y-eYvUkk
-src/systems/viewer-military-intel.ts	Dn8waqidibZQ7vkG_lf7NW EtRZWFVVgi_ouJi5AiDwrf Yn5FdfoqHouHBXlmHB-W1I
+src/systems/viewer-intel.ts	W7b3t61FizsGXjwGMmReku vF5GubySeedNR5y-eYvUkk
+src/systems/viewer-military-intel.ts	EtRZWFVVgi_ouJi5AiDwrf
 src/systems/wonder-atlas-presentation.ts	oToYtycfqsg27uIf3dCaqf
 src/systems/wonder-codex/presentation.ts	8Lh1B1QP6fY_-zdVEB7Luv
 src/systems/wonder-codex/video-presentation.ts	menfyoGJGGZdtDIBOrleHr vZooBdkP5oL_abomDrjxwZ
-src/systems/world-pressure-presentation.ts	3gI-9oU7mWV__pyXkiyVXY R7qODTG9T_3BOvrREk4qbG jjKvhXocUB0YZMsduLDq2h
 src/systems/zone-of-control-system.ts	CPtLUfVQ-sz8FWb7HTK4mm
 src/engine/setup/scenario-steps/camp-step.ts	3HKhelaNWW4mgrWhewBa51
 src/ui/city-districts.ts	LDxxQ7yy0I_CD8siQs4Sqx
 src/ui/city-grid.ts	SYBMk4HKNzTB_r11fAnrIJ
 src/ui/city-panel-helpers.ts	20eN51exNK_lda69P1JSPs ELOKBxIXHCCOlIIboQKexL
-src/ui/city-panel.ts	AXah5TY6qcVVkBJGYraPnp F8U36NXJycGJETkxVTw9Fs Uj_KqgKi-IAO4HSDHN1GFV Z0elHPTRUzmTKBp0jnfSiU _NaADKe-1F5Mn9jPJEJCjL brF4qIOmIjf87pcJrJnjjV lH2_iC0oGVhKQO5nPU-oNw nENVTWH8PIkKyhdXOIsIT5 vNhXqtb7UYahbUj0i48yOd zzHtkNnvcN8zeSIhDznNFx
-src/ui/diplomacy-panel.ts	dBhxCnsVwd0fKRFV-nic-e m_oJMcu8MBLoR_1inDkXuK
+src/ui/city-panel.ts	AXah5TY6qcVVkBJGYraPnp Uj_KqgKi-IAO4HSDHN1GFV _NaADKe-1F5Mn9jPJEJCjL lH2_iC0oGVhKQO5nPU-oNw nENVTWH8PIkKyhdXOIsIT5 vNhXqtb7UYahbUj0i48yOd zzHtkNnvcN8zeSIhDznNFx
+src/ui/diplomacy-panel.ts	m_oJMcu8MBLoR_1inDkXuK
 src/ui/espionage-panel.ts	ojkknhntUlv6ke8wqE_BfC
 src/ui/establish-route-panel.ts	74WZm-9TKmDywyu3SqAUct j95xvtEeHJmqoR6rMKHuVx
 src/ui/general-portrait.ts	3jFKmjOkf-RHzAVUVhaQOX
@@ -252,17 +227,14 @@ src/ui/hotseat-setup.ts	TRZdVhyJB8WjKEd6FgeBvG io08fbLChtzIawCFEvu2EK
 src/ui/marketplace-panel.ts	MDT-eeAjQe1yJs27dMcfzj
 src/ui/network-intent-panel.ts	AfuLP73OXRXslAqsyUqL9V kRA2noQp7ywDLdtzPv234b
 src/ui/notification-routes/combat-routes.ts	18PF_MwiVT46BulSq8gLQl MsBkn3JUJ-49WcGov2XrCW ibJTURgQYyoghZvAVsVdZd lGVHBG_FB_ogTVEeQzXOdF
-src/ui/notification-routes/crisis-routes.ts	9cp58xzQGT9KfcCKl8DCgL CjWtHL45yHu0aPZwWAGv00 HrOJrpqttqmJi8Psj3yaDa MVaWB4lbvBqxTTgAiJRbFw R62ZdJhmCIO_60juAXMLv1 YXOr7r1h9ioT--yk6Fp2Zc _Ct61Eylq5f1dQOcRg5rVl j0bkjj7SBdo5apQXEOQaTe rfBm7jjS1PZd7WpKyenlmv sQkt9By6eqTRYY1T0L8tpq
-src/ui/notification-routes/diplomacy-routes.ts	XZwA02akQOjc1FLVacQu4n
-src/ui/notification-routes/empire-routes.ts	vj6Q771-IjH7QcGPqQfE-i
+src/ui/notification-routes/crisis-routes.ts	CjWtHL45yHu0aPZwWAGv00 YXOr7r1h9ioT--yk6Fp2Zc
 src/ui/notification-routes/espionage-routes.ts	o_ZgkfjMptnsJ3PKsEyp81
 src/ui/notification-routes/map-routes.ts	CVQRL6iDA2BolGS_eqsfly QWP52C2CZWKW4eJbgIw3ar VjJmFigj0SkQ0EOcT9nJy5 fq0HMddlTwP61saZIKpzlY
-src/ui/notification-routes/notification-audience.ts	6opSKNnWCKiY6KctvR1H_b rQhXZhAhrD6x5nRaHYz40J
+src/ui/notification-routes/notification-audience.ts	6opSKNnWCKiY6KctvR1H_b
 src/ui/pause-menu-panel.ts	zsJcylXo1BbN-ng7SVqOqv
 src/ui/selected-unit-info-helpers.ts	_TgHi692yyIp3geLoRCEr4
 src/ui/selected-unit-info.ts	55-OM8rQaYJMcw_7qSrs5B 8IOi4Z4sPFToqnMKosG06M FLZok6bEkCn1M-AivqVb4H I20OKRt32JvjtldYYSwDIK cKIU-jo467QBDWhYajKlNi eE3qEV1BEUi8V9iMp3JjiJ hH7acUO6is4TchehjTDiY5 rQDhDYQe1W7-P2pga3TH0a u5afCHhoB63j4m9kAXsxCP vdB2ClwDxxMksKviTPO9xq yu-yZsBfqH7NtKctsDiv6D
 src/ui/tech-panel.ts	MawUedr_GdxqFym0QoDW5e
-src/ui/territory-inspection-panel.ts	9RBWDH6fG5w3gsQAhesg4v
 src/ui/trade-route-presentation.ts	eRNCMU-gh2pv6YN6ETTHDu
 src/ui/treasury-drawer.ts	L0vQEkuoK7NW7HbOe1YkIW PBeO5q-EJQL32ibfpTXThm
 src/ui/turn-handoff.ts	ayBH8VHYUCaU9D3K13QKb7 ieZQmkHFJekDyvbVjTIZp0

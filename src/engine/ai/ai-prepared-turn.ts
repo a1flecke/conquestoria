@@ -260,7 +260,7 @@ function objectiveCandidates(
     knownCities: perception.cityStateIntel.cities,
     units: perception.cityStateIntel.units,
   };
-  const diplomacyEvents = actor.diplomacy.events ?? [];
+  const diplomacyEvents = actor.diplomacy.events;
   const latestPeaceByRival = new Map<string, number>();
   for (const event of diplomacyEvents) {
     if (event.type !== 'peace_made') continue;

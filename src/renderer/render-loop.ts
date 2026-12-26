@@ -732,7 +732,7 @@ export class RenderLoop implements MapRenderer {
     const viewerId = this.state.currentPlayer;
     const viewerVisibility = this.state.civilizations[viewerId]?.visibility;
     const viewerTechs = new Set<string>(
-      this.state.civilizations[viewerId]?.techState?.completed ?? []
+      this.state.civilizations[viewerId]?.techState.completed ?? []
     );
 
     const { width, height } = this.canvas.getBoundingClientRect();
@@ -794,7 +794,7 @@ export class RenderLoop implements MapRenderer {
       });
     }
     const completedTechsByCiv = Object.fromEntries(
-      Object.entries(this.state.civilizations).map(([id, civ]) => [id, civ.techState?.completed ?? []]),
+      Object.entries(this.state.civilizations).map(([id, civ]) => [id, civ.techState.completed]),
     );
     drawHexMap(
       this.ctx,
@@ -1199,8 +1199,8 @@ export class RenderLoop implements MapRenderer {
       if (this.freightCourse && this.freightCourse.routeId === route.id) continue;
 
       // Both endpoints must be at least fog-seen
-      const fromVis = playerCiv.visibility ? getVisibility(playerCiv.visibility, fromCity.position) : 'unexplored';
-      const toVis   = playerCiv.visibility ? getVisibility(playerCiv.visibility, toCity.position) : 'unexplored';
+      const fromVis = getVisibility(playerCiv.visibility, fromCity.position);
+      const toVis   = getVisibility(playerCiv.visibility, toCity.position);
       if (fromVis === 'unexplored' || toVis === 'unexplored') continue;
 
       this.drawTradeRouteSegment(fromCity.position, toCity.position);

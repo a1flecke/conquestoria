@@ -11,6 +11,7 @@ import { foundCity } from '@/systems/city-system';
 import { hexKey } from '@/kernel/hex-utils';
 import type { GameState, Unit } from '@/core/types';
 import { owned } from '../helpers/owned-state';
+import { completeCivs } from '../helpers/complete-civs';
 
 function tile(terrain: string) {
   return { terrain };
@@ -33,7 +34,7 @@ function makeParadropFixture(): { state: WorkingState; unitId: string; cityId: s
     movementPointsLeft: 1, health: 100, experience: 0, hasMoved: false, hasActed: false,
     isResting: false,
   };
-  const state = {
+  const state = completeCivs({
     idCounters: emptyIdCounters(),
     units: { 'para-1': paratrooper, 'blocker-1': friendlyBlocker },
     cities: {
@@ -66,7 +67,7 @@ function makeParadropFixture(): { state: WorkingState; unitId: string; cityId: s
         '2,0': tile('grassland'), '2,2': tile('grassland'), '-1,2': tile('ocean'),
       },
     },
-  } as unknown as WorkingState;
+  } as unknown as WorkingState);
 
   return { state, unitId: 'para-1', cityId: 'city-1' };
 }
@@ -100,7 +101,7 @@ function makeAirAssaultFixture(): { state: WorkingState; unitId: string; cityId:
     movementPointsLeft: 1, health: 100, experience: 0, hasMoved: false, hasActed: false,
     isResting: false,
   };
-  const state = {
+  const state = completeCivs({
     idCounters: emptyIdCounters(),
     units: { 'inf-1': passenger, 'heli-1': helicopter, 'drone-1': drone, 'blocker-1': friendlyBlocker },
     cities: {
@@ -132,7 +133,7 @@ function makeAirAssaultFixture(): { state: WorkingState; unitId: string; cityId:
         '2,0': tile('grassland'), '2,2': tile('grassland'), '-1,2': tile('ocean'),
       },
     },
-  } as unknown as WorkingState;
+  } as unknown as WorkingState);
 
   return { state, unitId: 'inf-1', cityId: 'city-1', helicopterId: 'heli-1' };
 }
@@ -428,14 +429,14 @@ function makeHostileParadropFixture() {
   const base = makeParadropFixture();
   return {
     ...base,
-    state: {
+    state: completeCivs({
       ...base.state,
       civilizations: {
         ...base.state.civilizations,
         'civ-a': { ...base.state.civilizations['civ-a'], diplomacy: { atWarWith: ['civ-b'], events: [] } },
         'civ-b': { ...base.state.civilizations['civ-b'], diplomacy: { atWarWith: ['civ-a'], events: [] } },
       },
-    } as unknown as GameState,
+    } as unknown as GameState),
   };
 }
 
@@ -465,7 +466,7 @@ describe('executeParadrop — flak', () => {
 
   it('applies flak from hostile AA the dropping civ has NOT discovered (real effect despite no preview)', () => {
     const { state, unitId } = makeHostileParadropFixture();
-    const withUndiscoveredAA = {
+    const withUndiscoveredAA = completeCivs({
       ...state,
       units: { ...state.units, 'aa-1': { id: 'aa-1', type: 'mobile_aa', owner: 'civ-b', position: { q: 2, r: 1 }, movementPointsLeft: 2, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false } },
       map: { ...state.map, tiles: { ...state.map.tiles, '2,1': tile('grassland') } },
@@ -473,7 +474,7 @@ describe('executeParadrop — flak', () => {
         ...state.civilizations,
         'civ-a': { ...(state.civilizations as any)['civ-a'], visibility: { tiles: { '0,0': 'visible', '1,1': 'visible' } } }, // (2,1) not visible -- AA undiscovered
       },
-    } as unknown as GameState;
+    } as unknown as GameState);
 
     const result = executeParadrop(withUndiscoveredAA, unitId, { q: 1, r: 1 });
     if (!result.ok) throw new Error('expected ok');
@@ -548,10 +549,10 @@ describe('executeParadrop — interception', () => {
 
   it('resolves combat against a HIDDEN enemy interceptor too (no visibility filter, matches #539)', () => {
     const { state, unitId } = makeHostileParadropFixture();
-    const hidden = {
+    const hidden = completeCivs({
       ...withInterceptor(state),
       civilizations: { ...state.civilizations, 'civ-a': { ...(state.civilizations as any)['civ-a'], visibility: { tiles: { '0,0': 'visible', '1,1': 'visible' } } } },
-    } as unknown as GameState;
+    } as unknown as GameState);
     const result = executeParadrop(hidden, unitId, { q: 1, r: 1 });
     if (!result.ok) throw new Error('expected ok');
     expect(result.interception).toBeDefined();
@@ -605,10 +606,10 @@ describe('executeParadrop — notifications', () => {
 
   it('notifies a hostile civ that can see the landing tile', () => {
     const { state, unitId } = makeHostileParadropFixture();
-    const withVisibility = {
+    const withVisibility = completeCivs({
       ...state,
       civilizations: { ...state.civilizations, 'civ-b': { ...(state.civilizations as any)['civ-b'], visibility: { tiles: { '1,1': 'visible' } } } },
-    } as unknown as GameState;
+    } as unknown as GameState);
     const result = executeParadrop(withVisibility, unitId, { q: 1, r: 1 });
     if (!result.ok) throw new Error('expected ok');
     expect(result.state.notificationLog?.['civ-b']?.some(n => /paratrooper/i.test(n.message))).toBe(true);
@@ -656,7 +657,7 @@ describe('executeAirAssault', () => {
     // 'destination-occupied' by the occupancy check, matching the real
     // fixture pattern already proven in the executeParadrop — flak block
     // above.
-    const withHostileAA = {
+    const withHostileAA = completeCivs({
       ...state,
       units: { ...state.units, [unitId]: { ...state.units[unitId]!, health: 5 }, 'aa-1': { id: 'aa-1', type: 'mobile_aa', owner: 'civ-b', position: { q: 2, r: 1 }, movementPointsLeft: 3, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false } },
       map: { ...state.map, tiles: { ...state.map.tiles, '2,1': tile('grassland') } },
@@ -665,7 +666,7 @@ describe('executeAirAssault', () => {
         'civ-a': { ...state.civilizations['civ-a']!, diplomacy: { atWarWith: ['civ-b'], events: [] } },
         'civ-b': { ...state.civilizations['civ-b']!, diplomacy: { atWarWith: ['civ-a'], events: [] } },
       },
-    } as unknown as GameState;
+    } as unknown as GameState);
     const result = executeAirAssault(withHostileAA, unitId, { q: 1, r: 1 });
     if (!result.ok) throw new Error('expected ok');
     expect(result.state.units[unitId]).toBeUndefined();
@@ -901,24 +902,24 @@ describe('#871 airborne landings obey closed borders like a walk would', () => {
   }
   function withOpenBorders(state: GameState): GameState {
     const treaty = (civA: string, civB: string) => ({ type: 'open_borders', civA, civB, turnsRemaining: -1 });
-    return {
+    return completeCivs({
       ...state,
       civilizations: {
         ...state.civilizations,
         'civ-a': { ...state.civilizations['civ-a']!, diplomacy: { ...state.civilizations['civ-a']!.diplomacy, treaties: [treaty('civ-a', 'civ-b')] } },
         'civ-b': { ...state.civilizations['civ-b']!, diplomacy: { ...state.civilizations['civ-b']!.diplomacy, treaties: [treaty('civ-b', 'civ-a')] } },
       },
-    } as unknown as GameState;
+    } as unknown as GameState);
   }
   function atWar(state: GameState): GameState {
-    return {
+    return completeCivs({
       ...state,
       civilizations: {
         ...state.civilizations,
         'civ-a': { ...state.civilizations['civ-a']!, diplomacy: { ...state.civilizations['civ-a']!.diplomacy, atWarWith: ['civ-b'] } },
         'civ-b': { ...state.civilizations['civ-b']!, diplomacy: { ...state.civilizations['civ-b']!.diplomacy, atWarWith: ['civ-a'] } },
       },
-    } as unknown as GameState;
+    } as unknown as GameState);
   }
 
   it('paradrop: a closed rival tile is refused with the typed reason, offered by no preview, and executes nowhere', () => {

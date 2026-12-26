@@ -160,7 +160,7 @@ export function listResourceSources(
     byCoord.set(hexKey(source.coord), source);
   };
 
-  for (const cityId of civ.cities ?? []) {
+  for (const cityId of civ.cities) {
     const city = state.cities[cityId];
     if (!city || city.owner !== civId) continue;
     const cityKey = hexKey(city.position);

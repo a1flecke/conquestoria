@@ -94,7 +94,7 @@ export function checkDiplomaticActionOffer(
   const hasTreaty = (type: string) =>
     state.treaties.some(t => t.type === type && (t.civB === targetCivId || t.civA === targetCivId));
 
-  if (isVassalBlocked(action, Boolean(state.vassalage?.overlord))) return deny('vassal-restricted');
+  if (isVassalBlocked(action, Boolean(state.vassalage.overlord))) return deny('vassal-restricted');
 
   if (action === 'request_peace') return atWar ? { ok: true } : deny('not-at-war');
   if (action === 'declare_war') return atWar ? deny('already-at-war') : { ok: true };

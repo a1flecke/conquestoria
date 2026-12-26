@@ -82,7 +82,7 @@ export function getWorldPressurePresentationForViewer(
     const flavor = getCrisisFlavor(crisis.flavorId);
     if (!flavor) continue;
 
-    const displayName = getCrisisDisplayName(flavor, resolveCivilizationEra(state.civilizations[targetCivId]?.techState?.completed ?? []));
+    const displayName = getCrisisDisplayName(flavor, resolveCivilizationEra(state.civilizations[targetCivId]?.techState.completed ?? []));
     const cityCount = crisis.cityIds.length;
     const turns = crisis.turnsInStage;
     statusLinesByCivId[targetCivId] = {
@@ -90,12 +90,11 @@ export function getWorldPressurePresentationForViewer(
       crisisId: crisis.id,
       archetype: crisis.archetype,
       text: `Suffering: ${displayName} — ${cityCount} ${cityCount === 1 ? 'city' : 'cities'}, ${turns} ${turns === 1 ? 'turn' : 'turns'}`,
-      ...(viewer.techState?.completed.includes('diplomatic-networks')
+      ...(viewer.techState.completed.includes('diplomatic-networks')
         ? { detail: buildExploitWeaknessDetail(state, crisis) }
         : {}),
     };
 
-    if (!viewer.visibility) continue;
     for (const cityId of crisis.cityIds) {
       const city = state.cities[cityId];
       if (!city) continue;

@@ -43,7 +43,7 @@ export function getAIReserveTargets(
   const targets: Record<TradeGoodId, number> = {};
   const civ = state.civilizations[civId];
   if (!civ) return targets;
-  for (const cityId of civ.cities ?? []) {
+  for (const cityId of civ.cities) {
     const city = state.cities[cityId];
     if (!city) continue;
     const projection = getCityMaterialProjection(state, cityId);
@@ -155,12 +155,12 @@ export function getAITradeDestination(
 export function getAITradeRouteDemand(state: GameState, civId: string): number {
   const civ = state.civilizations[civId];
   if (!civ) return 0;
-  const idleTraders = (civ.units ?? [])
+  const idleTraders = (civ.units)
     .map(id => state.units[id])
     .filter(unit => unit && isTradeUnitType(unit.type) && !unit.committedToRouteId).length;
   const procurementRoutes = (state.marketplace?.tradeRoutes ?? [])
     .filter(route => state.cities[route.fromCityId]?.owner === civId && route.procurement).length;
-  const targetRoutes = Math.max(1, Math.ceil((civ.cities ?? []).length / 3));
+  const targetRoutes = Math.max(1, Math.ceil((civ.cities).length / 3));
   return Math.max(0, Math.min(idleTraders, targetRoutes - procurementRoutes));
 }
 

@@ -57,7 +57,7 @@ export function recordMilitaryAttack(
         left.turn - right.turn || left.otherCiv.localeCompare(right.otherCiv))
       .slice(-12),
   );
-  const defended = state.vassalage?.overlord && state.vassalage.overlord !== attackerCivId
+  const defended = state.vassalage.overlord && state.vassalage.overlord !== attackerCivId
     ? onVassalAttacked(state, attackerCivId) : state;
   return {
     ...defended,
@@ -257,7 +257,7 @@ export function declareMajorWar(state: GameState, attackerId: string, defenderId
 export function applyVassalageWarConsequences(before: GameState, after: GameState, bus?: EventBus): GameState {
   let next = after;
   for (const [vassalId, candidate] of Object.entries(after.civilizations)) {
-    const overlordId = candidate.diplomacy?.vassalage?.overlord;
+    const overlordId = candidate.diplomacy.vassalage.overlord;
     if (!overlordId || !hasActiveVassalage(next, vassalId, overlordId)) continue;
     const overlord = requireIndex(next.civilizations, overlordId);
     const newAgreement = before.civilizations[vassalId]?.diplomacy.vassalage.overlord !== overlordId;

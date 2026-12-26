@@ -155,7 +155,7 @@ export function processVassalageTurn(state: GameState, bus: EventBus): GameState
   let next = state;
   for (const vassalId of Object.keys(state.civilizations)) {
     let civ = requireIndex(next.civilizations, vassalId);
-    const overlordId = civ.diplomacy?.vassalage.overlord;
+    const overlordId = civ.diplomacy.vassalage.overlord;
     if (!overlordId) continue;
     const overlord = next.civilizations[overlordId];
     if (!getCivilizationLiveness(next, vassalId).living) {

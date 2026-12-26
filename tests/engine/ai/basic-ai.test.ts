@@ -60,6 +60,7 @@ import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presenta
 import { withReportTurn } from '../../helpers/domination-intel';
 import { owned, ownedAll, ownedDiplomacy, ownedFirst, ownedOpponentAI } from '../../helpers/owned-state';
 import { createMicroBoard, createSmallGameBoard } from '../../helpers/micro-board';
+import { completeCivs } from '../../helpers/complete-civs';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -592,7 +593,7 @@ describe('purposeful AI administrative intel', () => {
 });
 
 function makeAiRebelState(): WorkingState {
-  return {
+  return completeCivs({
     turn: 12,
     era: 2,
     currentPlayer: 'ai-1',
@@ -710,7 +711,7 @@ function makeAiRebelState(): WorkingState {
     embargoes: [],
     defensiveLeagues: [],
     idCounters: { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 },
-  } as WorkingState;
+  } as WorkingState);
 }
 
 describe('AI attack targeting', () => {
@@ -833,7 +834,7 @@ describe('AI attack targeting', () => {
 });
 
 function makeAiDefenseSpyState(): WorkingState {
-  return {
+  return completeCivs({
     turn: 12,
     era: 3,
     currentPlayer: 'ai-1',
@@ -984,11 +985,11 @@ function makeAiDefenseSpyState(): WorkingState {
       'ai-1': { ...createEspionageCivState(), maxSpies: 2 },
       player: createEspionageCivState(),
     },
-  } as WorkingState;
+  } as WorkingState);
 }
 
 function makeAiBreakawayState(): GameState {
-  return {
+  return completeCivs({
     turn: 25,
     era: 4,
     currentPlayer: 'ai-1',
@@ -1130,7 +1131,7 @@ function makeAiBreakawayState(): GameState {
     embargoes: [],
     defensiveLeagues: [],
     idCounters: { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 },
-  } as GameState;
+  } as GameState);
 }
 
 function makeAdjacentExposedCityState({ population }: { population: number }): GameState {
@@ -1212,7 +1213,7 @@ function makeAiPeaceRequestState(): WorkingState {
 }
 
 function makeLegendaryWonderAiFixture(options: { duplicateLostRace?: boolean } = {}): GameState {
-  const state = {
+  const state = completeCivs({
     turn: 40,
     era: 4,
     currentPlayer: 'ai-1',
@@ -1390,7 +1391,7 @@ function makeLegendaryWonderAiFixture(options: { duplicateLostRace?: boolean } =
         questSteps: [],
       },
     },
-  } as WorkingState;
+  } as WorkingState);
 
   if (options.duplicateLostRace) {
     owned(state, 'map').tiles['1,0'] = {
@@ -1473,7 +1474,7 @@ function makeLegendaryWonderAiFixture(options: { duplicateLostRace?: boolean } =
 }
 
 function makeLegendaryWonderOpportunityFixture(): GameState {
-  return {
+  return completeCivs({
     turn: 44,
     era: 4,
     currentPlayer: 'ai-1',
@@ -1639,11 +1640,11 @@ function makeLegendaryWonderOpportunityFixture(): GameState {
         ],
       },
     },
-  } as GameState;
+  } as GameState);
 }
 
 function makeAiBarbarianCampAttackState(): GameState {
-  return {
+  return completeCivs({
     turn: 22,
     era: 3,
     currentPlayer: 'ai-1',
@@ -1789,7 +1790,7 @@ function makeAiBarbarianCampAttackState(): GameState {
         ],
       },
     },
-  } as GameState;
+  } as GameState);
 }
 
 describe('processAITurn', () => {
@@ -2343,7 +2344,7 @@ describe('S4b — AI resource-aware production', () => {
     const map = { width: 8, height: 8, tiles, wrapsHorizontally: false, rivers: [] };
     const city = foundCity('ai-1', { q: 0, r: 0 }, map, counters);
 
-    return {
+    return completeCivs({
       turn: 5,
       era: 1,
       currentPlayer: 'ai-1',
@@ -2386,7 +2387,7 @@ describe('S4b — AI resource-aware production', () => {
       marketplace: { prices: {}, priceHistory: {}, fashionable: null, fashionTurnsLeft: 0, tradeRoutes: [] },
       espionage: {},
       legendaryWonderProjects: {},
-    } as unknown as GameState;
+    } as unknown as GameState);
   }
 
   it('AI never queues resource-blocked unit', () => {
@@ -2477,7 +2478,7 @@ describe('Expedition AI parity', () => {
     const map = { width: 20, height: 20, tiles, wrapsHorizontally: false, rivers: [] };
     const city = foundCity('ai-1', { q: 0, r: 0 }, map, counters);
 
-    return {
+    return completeCivs({
       turn: 5, era: 1, currentPlayer: 'ai-1', gameOver: false, winner: null,
       // #1064: see makeSingleCivState's comment above -- the local `counters` founded
       // the city but was never attached to the returned state.
@@ -2506,7 +2507,7 @@ describe('Expedition AI parity', () => {
       marketplace: { prices: {}, priceHistory: {}, fashionable: null, fashionTurnsLeft: 0, tradeRoutes: [] },
       espionage: {},
       legendaryWonderProjects: {},
-    } as unknown as GameState;
+    } as unknown as GameState);
   }
 
   it('does not queue an Expedition from a hidden resource tile', () => {
@@ -2563,7 +2564,7 @@ describe('#553 MR1-3/4 — idle trade-unit AI parity (caravan, Naval Trader, lan
 
     const tradeUnitId = 'ai-trade-1';
 
-    return {
+    return completeCivs({
       turn: 5, era: 5, currentPlayer: 'ai-1', gameOver: false, winner: null,
       map,
       units: {
@@ -2593,7 +2594,7 @@ describe('#553 MR1-3/4 — idle trade-unit AI parity (caravan, Naval Trader, lan
       espionage: {},
       legendaryWonderProjects: {},
       idCounters: counters,
-    } as unknown as GameState;
+    } as unknown as GameState);
   }
 
   it.each([
@@ -2637,7 +2638,7 @@ describe('AI transport load/unload', () => {
     const warrior = createUnit('warrior', 'ai-1', { q: 0, r: 0 }, mkC());
     warrior.id = 'warrior-1';
 
-    return {
+    return completeCivs({
       turn: 1, era: 1, currentPlayer: 'ai-1', gameOver: false, winner: null,
       map: {
         width: 6, height: 6, wrapsHorizontally: false, rivers: [],
@@ -2666,7 +2667,7 @@ describe('AI transport load/unload', () => {
       idCounters: { nextUnitId: 3, nextCityId: 1, nextCampId: 1, nextQuestId: 1 },
       pendingDiplomacyRequests: [], legendaryWonderIntel: {},
       legendaryWonderHistory: { destroyedStrongholds: [], discoveredSites: [] },
-    } as GameState;
+    } as GameState);
   }
 
   function makeTransportUnloadState(): GameState {
@@ -2681,7 +2682,7 @@ describe('AI transport load/unload', () => {
     transport.id = 'transport-1';
     transport.cargoUnitIds = ['warrior-1'];
 
-    return {
+    return completeCivs({
       turn: 1, era: 1, currentPlayer: 'ai-1', gameOver: false, winner: null,
       map: {
         width: 6, height: 6, wrapsHorizontally: false, rivers: [],
@@ -2717,7 +2718,7 @@ describe('AI transport load/unload', () => {
       idCounters: { nextUnitId: 3, nextCityId: 1, nextCampId: 1, nextQuestId: 1 },
       pendingDiplomacyRequests: [], legendaryWonderIntel: {},
       legendaryWonderHistory: { destroyedStrongholds: [], discoveredSites: [] },
-    } as GameState;
+    } as GameState);
   }
 
   // #1693: the administrative loop used to load any idle land unit onto any idle transport, which nothing then
@@ -2781,7 +2782,7 @@ describe('AI transport load/unload', () => {
     warrior2.id = 'warrior-2';
     warrior2.transportId = 'transport-1';
 
-    const state: GameState = {
+    const state: GameState = completeCivs({
       turn: 1, era: 1, currentPlayer: 'ai-1', gameOver: false, winner: null,
       map: {
         width: 6, height: 6, wrapsHorizontally: false, rivers: [],
@@ -2811,7 +2812,7 @@ describe('AI transport load/unload', () => {
       idCounters: { nextUnitId: 4, nextCityId: 1, nextCampId: 1, nextQuestId: 1 },
       pendingDiplomacyRequests: [], legendaryWonderIntel: {},
       legendaryWonderHistory: { destroyedStrongholds: [], discoveredSites: [] },
-    } as GameState;
+    } as GameState);
 
     const result = runAiTurn(state, 'ai-1', new EventBus());
 
@@ -2844,7 +2845,7 @@ describe('AI transport load/unload', () => {
     transport.id = 'transport-1';
     transport.cargoUnitIds = ['warrior-1', 'warrior-2'];
 
-    const state: GameState = {
+    const state: GameState = completeCivs({
       turn: 1, era: 1, currentPlayer: 'ai-1', gameOver: false, winner: null,
       map: {
         width: 6, height: 6, wrapsHorizontally: false, rivers: [],
@@ -2881,7 +2882,7 @@ describe('AI transport load/unload', () => {
       idCounters: { nextUnitId: 4, nextCityId: 1, nextCampId: 1, nextQuestId: 1 },
       pendingDiplomacyRequests: [], legendaryWonderIntel: {},
       legendaryWonderHistory: { destroyedStrongholds: [], discoveredSites: [] },
-    } as GameState;
+    } as GameState);
 
     const result = runAiTurn(state, 'ai-1', new EventBus());
 
@@ -2916,7 +2917,7 @@ describe('AI naval warship movement', () => {
     const enemyGalley = createUnit('galley', 'player', { q: 4, r: 0 }, mkC());
     enemyGalley.id = 'enemy-galley';
 
-    return {
+    return completeCivs({
       turn: 1,
       era: 1,
       currentPlayer: 'ai-1',
@@ -3014,7 +3015,7 @@ describe('AI naval warship movement', () => {
       pendingDiplomacyRequests: [],
       legendaryWonderIntel: {},
       legendaryWonderHistory: { destroyedStrongholds: [], discoveredSites: [] },
-    } as WorkingState;
+    } as WorkingState);
   }
 
   it('does not run the removed opportunistic naval chase', () => {

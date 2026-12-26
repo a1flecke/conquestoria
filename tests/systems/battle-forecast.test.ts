@@ -134,13 +134,14 @@ import { resolveAirStrike } from '@/systems/air-operations-system';
 import { buildCombatContextForDefender } from '@/systems/combat-context';
 import { resolveCombatEra } from '@/systems/era-resolution';
 import type { GameState } from '@/core/types';
+import { completeCivs } from '../helpers/complete-civs';
 
 describe('air-strike forecast chain (#1213)', () => {
   const base = (id: string, type: Unit['type'], owner: string, pos: { q: number; r: number }, extra: Partial<Unit> = {}): Unit => ({
     id, type, owner, position: pos, movementPointsLeft: 4, health: 100, experience: 0,
     hasMoved: false, hasActed: false, isResting: false, ...extra,
   });
-  const world = (turn: number, strikerHealth = 100): GameState => ({
+  const world = (turn: number, strikerHealth = 100): GameState => (completeCivs({
     gameId: 'air-chain', turn, currentPlayer: 'player',
     map: { width: 10, height: 10, wrapsHorizontally: false, tiles: {}, rivers: [] },
     units: {
@@ -156,7 +157,7 @@ describe('air-strike forecast chain (#1213)', () => {
       player: { units: ['striker'], cities: ['city-1'], techState: { completed: [] }, diplomacy: { atWarWith: ['enemy'], events: [] } },
       enemy: { units: ['interceptor', 'target'], cities: ['enemy-city'], techState: { completed: [] }, diplomacy: { atWarWith: ['player'], events: [] } },
     },
-  } as unknown as GameState);
+  } as unknown as GameState));
 
   const forecastFor = (state: GameState) => {
     const striker = state.units.striker!; const interceptor = state.units.interceptor!; const target = state.units.target!;

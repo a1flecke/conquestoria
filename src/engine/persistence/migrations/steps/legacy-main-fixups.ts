@@ -1,4 +1,5 @@
-import type { GameState, TradeRoute } from '@/core/types';
+import type { Civilization, GameState, MinorCivState, TradeRoute } from '@/core/types';
+import { createTechState } from '@/systems/tech-system';
 import { createMarketplaceState } from '@/systems/marketplace-system';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { isRecord } from '@/kernel/guards';
@@ -193,4 +194,38 @@ export function migrateLegacyMainFixups(state: GameState): GameState {
   next.beasts ??= { mode: 'wild', lairs: {}, sightingsByCiv: {}, migrationPending: true };
 
   return next;
+}
+
+/**
+ * Runs before every other load step. Game code reads these civilization fields without guards (the types say they are
+ * always there), and migrations call that code, so a truncated or very old civilization gets empty defaults first.
+ * `diplomacy.vassalage` is left to the vassalage repair, which derives it from the rest of the save.
+ */
+export function fillMissingCivFields(state: GameState): GameState {
+  if (!isRecord(state.civilizations)) return state;
+  const civIds = Object.keys(state.civilizations);
+  const civilizations = Object.fromEntries(Object.entries(state.civilizations).map(([id, civ]) => {
+    if (!isRecord(civ)) return [id, civ];
+    const saved: Partial<Civilization> = civ;
+    const { vassalage: _vassalage, ...diplomacyDefaults } = createDiplomacyState(civIds, id, 0);
+    return [id, {
+      ...saved,
+      civType: saved.civType ?? 'generic',
+      cities: saved.cities ?? [],
+      units: saved.units ?? [],
+      visibility: saved.visibility ?? { tiles: {} },
+      techState: { ...createTechState(), ...saved.techState },
+      diplomacy: saved.diplomacy
+        ? { ...diplomacyDefaults, ...saved.diplomacy }
+        : createDiplomacyState(civIds, id, 0),
+    } as Civilization];
+  }));
+  if (!isRecord(state.minorCivs)) return { ...state, civilizations };
+  // City-states have no vassalage repair, so theirs is filled here as well.
+  const minorCivs = Object.fromEntries(Object.entries(state.minorCivs).map(([id, minor]) => {
+    if (!isRecord(minor)) return [id, minor];
+    const saved: Partial<MinorCivState> = minor;
+    return [id, { ...saved, diplomacy: { ...createDiplomacyState(civIds, id, 0), ...saved.diplomacy } } as MinorCivState];
+  }));
+  return { ...state, civilizations, minorCivs };
 }

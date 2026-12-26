@@ -6,6 +6,7 @@ import {
   computeCyberDrainRoll,
 } from '@/systems/cyber-warfare-system';
 import type { City, GameState, Unit } from '@/core/types';
+import { completeCivs } from '../helpers/complete-civs';
 
 function makeCyberUnit(overrides: Partial<Unit> & { id: string; owner: string; position: { q: number; r: number } }): Unit {
   return {
@@ -32,7 +33,7 @@ function makeState(opts: {
   atWar?: boolean;
 }): GameState {
   const atWar = opts.atWar ?? true;
-  return {
+  return completeCivs({
     turn: opts.turn ?? 1, era: 12, currentPlayer: 'p1',
     map: { width: 40, height: 40, wrapsHorizontally: false, tiles: {}, rivers: [] },
     cities: Object.fromEntries(opts.cities.map(c => [c.id, c])),
@@ -49,7 +50,7 @@ function makeState(opts: {
         gold: 100,
       },
     },
-  } as unknown as GameState;
+  } as unknown as GameState);
 }
 
 describe('processCyberDrain', () => {

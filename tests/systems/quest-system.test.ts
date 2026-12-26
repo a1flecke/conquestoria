@@ -1,4 +1,5 @@
 import { draftOf, type Draft } from '@/kernel/immutability';
+import { completeCivs } from '../helpers/complete-civs';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { createHotSeatGame, createNewGame } from '@/engine/setup/game-state';
@@ -300,7 +301,7 @@ describe('quest system', () => {
     });
 
     it('returns null when no nearby hostile units exist for a defeat_units quest', () => {
-      const quest = generateQuest('militaristic', 'mc-sparta', 'player', 5, {
+      const quest = generateQuest('militaristic', 'mc-sparta', 'player', 5, completeCivs({
         barbarianCamps: {},
         era: 1,
         minorCivs: {
@@ -319,7 +320,7 @@ describe('quest system', () => {
           player: { units: [], cities: [] },
         },
         map: { tiles: {} },
-      } as any, () => 0.8, mkC());
+      } as any), () => 0.8, mkC());
       expect(quest).toBeNull();
     });
 

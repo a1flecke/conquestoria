@@ -14,6 +14,7 @@ import { processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
 import { runCompletedRound } from '@/engine/turn/completed-round-orchestrator';
 import { processImprovementTurns } from '@/systems/improvement-turn-system';
 import { simTimeout } from '../../helpers/sim-timeout';
+import { completeCivs } from '../../helpers/complete-civs';
 
 function faction(overrides: Record<string, unknown> = {}) {
   return {
@@ -28,7 +29,7 @@ function faction(overrides: Record<string, unknown> = {}) {
 }
 
 function baseState(challenge: string): WorkingState {
-  return {
+  return completeCivs({
     opponentChallenge: challenge,
     civilizations: {
       'ai-1': {
@@ -39,7 +40,7 @@ function baseState(challenge: string): WorkingState {
     map: { tiles: {} },
     units: { 'ship-1': { id: 'ship-1', type: 'pirate_frigate', owner: 'pirate-1', position: { q: 2, r: 1 } } },
     pirates: { factions: { 'pirate-1': faction() } },
-  } as unknown as WorkingState;
+  } as unknown as WorkingState);
 }
 
 describe('getCrisisDispatchCandidates', () => {
@@ -179,7 +180,7 @@ function outbreakCrisis(overrides: Partial<ActiveCrisis> = {}): ActiveCrisis {
 }
 
 function responseState(overrides: Record<string, unknown> = {}): GameState {
-  return {
+  return completeCivs({
     turn: 4,
     opponentChallenge: 'standard',
     civilizations: {
@@ -190,7 +191,7 @@ function responseState(overrides: Record<string, unknown> = {}): GameState {
     },
     activeCrises: { 'crisis-1': outbreakCrisis() },
     ...overrides,
-  } as unknown as GameState;
+  } as unknown as GameState);
 }
 
 describe('getCrisisResponseActions', () => {
@@ -325,7 +326,7 @@ const WORKER_POS: HexCoord = { q: 1, r: 0 };
 const DEVASTATED_POS: HexCoord = { q: 2, r: 0 };
 
 function restoreState(overrides: Record<string, unknown> = {}): GameState {
-  return {
+  return completeCivs({
     turn: 0,
     opponentChallenge: 'veteran',
     civilizations: {
@@ -343,7 +344,7 @@ function restoreState(overrides: Record<string, unknown> = {}): GameState {
     units: { 'worker-1': workerUnit('worker-1', 'ai-1', WORKER_POS) },
     activeCrises: { 'crisis-2': catastropheCrisis() },
     ...overrides,
-  } as unknown as GameState;
+  } as unknown as GameState);
 }
 
 describe('getCrisisResponseActions — restore (catastrophe)', () => {

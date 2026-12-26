@@ -59,6 +59,7 @@ import { spriteCache } from '@/renderer/sprites/sprite-loader';
 import { LOD_SPRITE_ZOOM_THRESHOLD } from '@/renderer/sprites/sprite-system';
 import { drawCities } from '@/renderer/city-renderer';
 import type { GameState, Unit } from '@/core/types';
+import { completeCivs } from '../helpers/complete-civs';
 
 function createCanvas(rect = { width: 320, height: 240 }): HTMLCanvasElement {
   const ctx = {
@@ -89,7 +90,7 @@ function createCanvas(rect = { width: 320, height: 240 }): HTMLCanvasElement {
 }
 
 function minimalState(overrides: Record<string, unknown> = {}): GameState {
-  return {
+  return completeCivs({
     turn: 1,
     currentPlayer: 'player',
     map: { width: 5, height: 3, wrapsHorizontally: false, tiles: {}, rivers: [] },
@@ -101,7 +102,7 @@ function minimalState(overrides: Record<string, unknown> = {}): GameState {
       player: { color: '#4a90d9', visibility: { tiles: { '1,0': 'visible' } } },
     },
     ...overrides,
-  } as unknown as GameState;
+  } as unknown as GameState);
 }
 
 function renderOnce(loop: RenderLoop): void {

@@ -31,6 +31,7 @@ import { DEATH_STATE_MS } from '@/renderer/pirate-sprite-state';
 import { createEmptyPirateState } from '@/core/pirate-state';
 import { createNewGame } from '@/engine/setup/game-state';
 import type { CombatResult, GameState, Unit } from '@/core/types';
+import { completeCivs } from '../helpers/complete-civs';
 
 function createMountedCanvas(): { canvas: HTMLCanvasElement; mount: HTMLDivElement } {
   const mount = document.createElement('div');
@@ -48,7 +49,7 @@ function createMountedCanvas(): { canvas: HTMLCanvasElement; mount: HTMLDivEleme
 }
 
 function buildTestState(attacker: Unit, defender: Unit): GameState {
-  return {
+  return completeCivs({
     turn: 5,
     currentPlayer: 'player',
     map: { width: 5, height: 5, wrapsHorizontally: false, tiles: {}, rivers: [] },
@@ -62,7 +63,7 @@ function buildTestState(attacker: Unit, defender: Unit): GameState {
         visibility: { tiles: { '0,0': 'visible', '1,0': 'visible' } },
       },
     },
-  } as unknown as GameState;
+  } as unknown as GameState);
 }
 
 describe('render-loop — non-pirate combat sprite state', () => {
@@ -202,7 +203,7 @@ describe('render-loop — trade unit delivery sprite state', () => {
       isResting: false,
     } as unknown as Unit;
 
-    loop.setGameState({
+    loop.setGameState(completeCivs({
       turn: 5,
       currentPlayer: 'player',
       map: { width: 5, height: 5, wrapsHorizontally: false, tiles: {}, rivers: [] },
@@ -211,7 +212,7 @@ describe('render-loop — trade unit delivery sprite state', () => {
       cities: {},
       units: { [wagon.id]: wagon },
       civilizations: { player: { color: '#4a90d9', visibility: { tiles: { '0,0': 'visible' } } } },
-    } as unknown as GameState);
+    } as unknown as GameState));
     loop.camera.isHexVisible = () => true;
 
     loop.applyDeliveryVisual(wagon.id);
@@ -231,7 +232,7 @@ describe('render-loop — trade unit delivery sprite state', () => {
       isResting: false,
     } as unknown as Unit;
 
-    loop.setGameState({
+    loop.setGameState(completeCivs({
       turn: 5,
       currentPlayer: 'player',
       map: { width: 5, height: 5, wrapsHorizontally: false, tiles: {}, rivers: [] },
@@ -240,7 +241,7 @@ describe('render-loop — trade unit delivery sprite state', () => {
       cities: {},
       units: { [wagon.id]: wagon },
       civilizations: { player: { color: '#4a90d9', visibility: { tiles: { '0,0': 'visible' } } } },
-    } as unknown as GameState);
+    } as unknown as GameState));
     loop.camera.isHexVisible = () => true;
 
     const nowMs = 20_000;
@@ -257,7 +258,7 @@ describe('render-loop — trade unit delivery sprite state', () => {
 
 describe('render-loop — sustained work state for an active workerTask', () => {
   function buildWorkerState(worker: Unit): GameState {
-    return {
+    return completeCivs({
       turn: 5,
       currentPlayer: 'player',
       map: { width: 5, height: 5, wrapsHorizontally: false, tiles: {}, rivers: [] },
@@ -266,7 +267,7 @@ describe('render-loop — sustained work state for an active workerTask', () => 
       cities: {},
       units: { [worker.id]: worker },
       civilizations: { player: { color: '#4a90d9', visibility: { tiles: { '0,0': 'visible' } } } },
-    } as unknown as GameState;
+    } as unknown as GameState);
   }
 
   it('renders data-state="work" for a unit with an active workerTask and no combat transient', () => {
@@ -329,7 +330,7 @@ describe('render-loop — pirate death snapshots (#1439 characterization)', () =
   }
 
   function pirateDeathState(pirate: Unit): GameState {
-    return {
+    return completeCivs({
       turn: 5,
       currentPlayer: 'player',
       map: { width: 5, height: 5, wrapsHorizontally: false, tiles: {}, rivers: [] },
@@ -344,7 +345,7 @@ describe('render-loop — pirate death snapshots (#1439 characterization)', () =
           visibility: { tiles: { '0,0': 'visible' } },
         },
       },
-    } as unknown as GameState;
+    } as unknown as GameState);
   }
 
   function renderAt(loop: RenderLoop, nowMs: number): void {

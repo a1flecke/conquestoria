@@ -119,7 +119,7 @@ export function emitMajorCityCaptureEvents(
   const previousOwnerAfter = result.state.civilizations[previousOwnerId];
   if (result.elimination) {
     for (const [vassalId, civ] of Object.entries(before.civilizations)) {
-      if (civ.diplomacy?.vassalage?.overlord === result.elimination.civId
+      if (civ.diplomacy.vassalage.overlord === result.elimination.civId
         && result.state.civilizations[vassalId]?.diplomacy.vassalage.overlord === null) {
         bus.emit('diplomacy:vassalage-ended', { vassalId, overlordId: result.elimination.civId, reason: 'overlord_eliminated' });
       }
@@ -353,7 +353,7 @@ export function beginMajorCityAssault(
       // cityId string, but no gameId) was still missing.
       const counterFireSeed = Math.floor(createSimulationRng(state, { domain: 'city-assault-counter-fire', actorId: attackerId, targetId: cityId })() * 2147483647);
       const assaultSeed = Math.floor(createSimulationRng(state, { domain: 'city-assault-resolve', actorId: attackerId, targetId: cityId })() * 2147483647);
-      const strengths = calculateCityAssaultStrengths(attacker, city, ownerCiv.techState.completed ?? [], state.map, {
+      const strengths = calculateCityAssaultStrengths(attacker, city, ownerCiv.techState.completed, state.map, {
         attackerMultiplier: options.attackerMultiplier,
         defenderBonus: getCityOwnerBonus(state, city),
       });

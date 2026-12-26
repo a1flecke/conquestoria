@@ -53,7 +53,7 @@ export function buildProductionCostContext(
       city: hostCity ? { buildings: hostCity.buildings ?? [] } : null,
     });
   }
-  const completedTechs = civ.techState?.completed ?? [];
+  const completedTechs = civ.techState.completed;
   // #1507 MR10: an active occurrence prices from its frozen soft term. A missing snapshot on an
   // older save freezes normal cost rather than letting a later offer discount retroactively.
   const activeItemId = hostCity?.productionQueue?.[0] ?? null;
@@ -67,7 +67,7 @@ export function buildProductionCostContext(
     : null;
   return {
     city: hostCity ? { buildings: hostCity.buildings ?? [] } : null,
-    bonusEffect: resolveCivDefinition(state, civ.civType ?? '')?.bonusEffect,
+    bonusEffect: resolveCivDefinition(state, civ.civType)?.bonusEffect,
     era: resolveCivilizationEra(completedTechs),
     // Copied, not aliased: the context outlives a single call in every caller
     // that prices a whole build list, and it must not hand anyone a mutable

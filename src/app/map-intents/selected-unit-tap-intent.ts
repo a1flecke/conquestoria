@@ -63,9 +63,9 @@ export function resolveSelectedUnitTapIntent(
   const movementRange = movementRangeOverride ?? (() => {
     const occupancy = buildUnitOccupancy(state.units);
     const civ = state.civilizations[unit.owner];
-    const hostileOwners = new Set<string>(['barbarian', ...(civ?.diplomacy?.atWarWith ?? [])]);
+    const hostileOwners = new Set<string>(['barbarian', ...(civ?.diplomacy.atWarWith ?? [])]);
     for (const [mcId, mc] of Object.entries(state.minorCivs)) {
-      if (mc.diplomacy?.atWarWith?.includes(unit.owner)) {
+      if (mc.diplomacy.atWarWith.includes(unit.owner)) {
         hostileOwners.add(mcId);
       }
     }

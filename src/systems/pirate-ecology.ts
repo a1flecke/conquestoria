@@ -147,7 +147,7 @@ export function calculatePiratePressureGain(state: GameState, stage: PirateMarit
     const city = state.cities[cityId];
     const civ = city ? state.civilizations[city.owner] : undefined;
     if (!city || !civ) return false;
-    const civDefinition = resolveCivDefinition(state, civ.civType ?? '');
+    const civDefinition = resolveCivDefinition(state, civ.civType);
     return calculateProjectedCityYields(state, cityId, civDefinition?.bonusEffect).gold
       >= PIRATE_PRESSURE.wealthyGrossGold;
   }).length;

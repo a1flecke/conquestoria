@@ -59,7 +59,7 @@ export function createEspionagePanelActionsController(
 
     const chooseMission = (spyId: string): SpyMissionType | null => {
       const spy = deps.session.getState().espionage?.[deps.session.getState().currentPlayer]?.spies[spyId];
-      const completedTechs = deps.currentCiv().techState.completed ?? [];
+      const completedTechs = deps.currentCiv().techState.completed;
       // #524 MR2a review fix: flip_loyalty can never succeed against a capital (see
       // resolveMissionResult's guard in espionage-system.ts) -- don't offer it as a
       // choice when the spy's current target already is one. Without this, a spy

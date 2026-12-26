@@ -32,7 +32,7 @@ export function isAtWar(state: DiplomacyState, civId: string): boolean {
  */
 export function hasTreatyBetween(state: Pick<GameState, 'civilizations'>, civA: string, civB: string, type: TreatyType): boolean {
   const recordedBy = (holderId: string): boolean =>
-    (state.civilizations[holderId]?.diplomacy?.treaties ?? []).some(treaty =>
+    (state.civilizations[holderId]?.diplomacy.treaties ?? []).some(treaty =>
       treaty.type === type
       && ((treaty.civA === civA && treaty.civB === civB) || (treaty.civA === civB && treaty.civB === civA)));
   return recordedBy(civA) || recordedBy(civB);

@@ -7,9 +7,10 @@ import { getWorldPressurePresentationForViewer } from '@/systems/world-pressure-
 import { hexKey } from '@/kernel/hex-utils';
 import type { GameState } from '@/core/types';
 import { expectViewerSafety, type ViewerSurface } from '../helpers/viewer-safety';
+import { completeCivs } from '../helpers/complete-civs';
 
 function baseCrisisState(): WorkingState {
-  return {
+  return completeCivs({
     turn: 10,
     era: 3,
     settings: { aiPressureVisibility: true },
@@ -33,7 +34,7 @@ function baseCrisisState(): WorkingState {
         turnsInStage: 4,
       },
     },
-  } as unknown as WorkingState;
+  } as unknown as WorkingState);
 }
 
 describe('getWorldPressurePresentationForViewer', () => {
@@ -159,7 +160,7 @@ describe('#1002 world pressure through the shared viewer-safety harness', () => 
     state.activeCrises!['crisis-2'] = {
       ...state.activeCrises!['crisis-1']!, id: 'crisis-2', targetCivId: 'ai-2', cityIds: ['hidden-city'],
     };
-    return state;
+    return completeCivs(state);
   }
 
   it('a crisis on an unmet civ is invisible until contact is earned', () => {

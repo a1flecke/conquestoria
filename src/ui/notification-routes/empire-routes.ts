@@ -30,7 +30,7 @@ export function routeFactionTransition(
     // #919 MR3: era/tech-aware option list — never suggest an action the civ cannot take
     // in its current tech state (the old copy promised "happiness improvements" a full
     // era before any happiness building exists).
-    const completedTechs = state.civilizations[event.owner]?.techState?.completed ?? [];
+    const completedTechs = state.civilizations[event.owner]?.techState.completed ?? [];
     const options = [
       'garrison a military unit',
       `spend ${appeaseCost}🪙 to appease`,

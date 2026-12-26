@@ -14,6 +14,7 @@ import { foundCity } from '@/systems/city-system';
 import { registerCrisisForce } from '@/systems/crisis-force-system';
 import { GENERAL_DEFINITIONS } from '@/systems/great-general-definitions';
 import { owned } from '../helpers/owned-state';
+import { completeCivs } from '../helpers/complete-civs';
 
 class MockElement {
   tagName: string;
@@ -1128,7 +1129,7 @@ function makeSpyState(
   let civEsp: EspionageCivState = { ...createEspionageCivState(), maxSpies: 1 };
   const { state: esp } = createSpyFromUnit(civEsp, 'unit-1', 'player', spyType, 'seed');
   civEsp = { ...esp, spies: { ...esp.spies, 'unit-1': { ...fixtureValue(esp.spies['unit-1']), status: spyStatus as any } } };
-  return {
+  return completeCivs({
     turn: 1, era: 1, currentPlayer: 'player', gameOver: false, winner: null,
     map: { width: 10, height: 10, tiles: {}, wrapsHorizontally: false, rivers: [] },
     units: {
@@ -1143,11 +1144,11 @@ function makeSpyState(
       player: { color: '#fff', techState: { completed: techs } },
     },
     espionage: { player: civEsp },
-  } as unknown as WorkingState;
+  } as unknown as WorkingState);
 }
 
 function makeWorkerState(tileOverrides: Record<string, unknown>, unitOverrides: Record<string, unknown> = {}): WorkingState {
-  return {
+  return completeCivs({
     turn: 1,
     era: 1,
     currentPlayer: 'player',
@@ -1193,7 +1194,7 @@ function makeWorkerState(tileOverrides: Record<string, unknown>, unitOverrides: 
     civilizations: {
       player: { color: '#fff', techState: { completed: [] } },
     },
-  } as unknown as WorkingState;
+  } as unknown as WorkingState);
 }
 
 function makeMissionaryState(overrides: {
@@ -1202,7 +1203,7 @@ function makeMissionaryState(overrides: {
   cityDiscovered?: boolean;
 } = {}): GameState {
   const targetPos: HexCoord = { q: 1, r: 0 };
-  return {
+  return completeCivs({
     turn: 10,
     era: 3,
     currentPlayer: 'player',
@@ -1236,7 +1237,7 @@ function makeMissionaryState(overrides: {
     },
     religions: { 'religion-player': { id: 'religion-player', name: 'Test Faith', ownerCivId: 'player', foundedTurn: 1 } },
     cityFaith: {},
-  } as unknown as GameState;
+  } as unknown as GameState);
 }
 
 describe('renderSelectedUnitInfo — missionary Preach button (#592)', () => {
@@ -2293,7 +2294,7 @@ describe('renderSelectedUnitInfo - found city button', () => {
   afterEach(restoreMockDocument);
 
   function makeSettlerState(cityOverrides: Record<string, unknown> = {}): WorkingState {
-    return {
+    return completeCivs({
       turn: 1, era: 1, currentPlayer: 'player', gameOver: false, winner: null,
       map: {
         width: 20, height: 20, wrapsHorizontally: false, rivers: [],
@@ -2307,7 +2308,7 @@ describe('renderSelectedUnitInfo - found city button', () => {
       cities: { ...cityOverrides },
       civilizations: { player: { color: '#fff', techState: { completed: [] } } },
       espionage: undefined,
-    } as unknown as WorkingState;
+    } as unknown as WorkingState);
   }
 
   it('enables Found City button and fires callback when location is valid', () => {
@@ -2399,7 +2400,7 @@ describe('renderSelectedUnitInfo - journey automation', () => {
   afterEach(restoreMockDocument);
 
   function makeScoutState(unitOverrides: Record<string, unknown> = {}): GameState {
-    return {
+    return completeCivs({
       turn: 1, era: 1, currentPlayer: 'player', gameOver: false, winner: null,
       map: { width: 10, height: 10, tiles: {}, wrapsHorizontally: false, rivers: [] },
       units: {
@@ -2407,7 +2408,7 @@ describe('renderSelectedUnitInfo - journey automation', () => {
       },
       cities: {},
       civilizations: { player: { color: '#fff', techState: { completed: [] } } },
-    } as unknown as GameState;
+    } as unknown as GameState);
   }
 
   it('renders and invokes Auto-explore for an idle owned unit', () => {
@@ -2469,7 +2470,7 @@ describe('renderSelectedUnitInfo - fortify button', () => {
   afterEach(restoreMockDocument);
 
   function makeWarriorState(unitOverrides: Record<string, unknown> = {}): GameState {
-    return {
+    return completeCivs({
       turn: 1, era: 1, currentPlayer: 'player', gameOver: false, winner: null,
       map: { width: 10, height: 10, tiles: {}, wrapsHorizontally: false, rivers: [] },
       units: {
@@ -2477,7 +2478,7 @@ describe('renderSelectedUnitInfo - fortify button', () => {
       },
       cities: {},
       civilizations: { player: { color: '#fff', techState: { completed: [] } } },
-    } as unknown as GameState;
+    } as unknown as GameState);
   }
 
   it('renders Fortify button for a military unit that has not yet acted', () => {
@@ -2639,7 +2640,7 @@ describe('renderSelectedUnitInfo - pillage button', () => {
   afterEach(restoreMockDocument);
 
   function makePillageableState(unitOverrides: Record<string, unknown> = {}, tileOverrides: Record<string, unknown> = {}): GameState {
-    return {
+    return completeCivs({
       turn: 1, era: 1, currentPlayer: 'player', gameOver: false, winner: null,
       map: {
         width: 10, height: 10, wrapsHorizontally: false, rivers: [],
@@ -2656,7 +2657,7 @@ describe('renderSelectedUnitInfo - pillage button', () => {
       },
       cities: {},
       civilizations: { player: { color: '#fff', techState: { completed: [] }, diplomacy: { atWarWith: [] } }, 'ai-1': { color: '#d94a4a', techState: { completed: [] } } },
-    } as unknown as GameState;
+    } as unknown as GameState);
   }
 
   it('shows a Pillage button for a combat unit standing on a pillageable enemy tile', () => {
@@ -2728,7 +2729,7 @@ describe('renderSelectedUnitInfo - upgrade button building gate', () => {
   afterEach(restoreMockDocument);
 
   function makeJetFighterState(cityBuildings: string[]): WorkingState {
-    return {
+    return completeCivs({
       turn: 1, era: 12, currentPlayer: 'player', gameOver: false, winner: null,
       map: { width: 10, height: 10, tiles: {}, wrapsHorizontally: false, rivers: [] },
       units: {
@@ -2740,7 +2741,7 @@ describe('renderSelectedUnitInfo - upgrade button building gate', () => {
       civilizations: {
         player: { color: '#fff', gold: 1000, cities: ['city-1'], techState: { completed: ['nuclear-weapons', 'stealth-technology'] } },
       },
-    } as unknown as WorkingState;
+    } as unknown as WorkingState);
   }
 
   it('renders the Upgrade button when the city has stealth_airbase', () => {
@@ -2821,7 +2822,7 @@ describe('renderSelectedUnitInfo - transport actions', () => {
 
   function makeTransportState(options: { loaded?: boolean } = {}): WorkingState {
     const loaded = options.loaded ?? false;
-    return {
+    return completeCivs({
       turn: 1,
       era: 1,
       currentPlayer: 'player',
@@ -2856,7 +2857,7 @@ describe('renderSelectedUnitInfo - transport actions', () => {
       },
       cities: {},
       civilizations: { player: { color: '#fff', techState: { completed: ['galleys'] } } },
-    } as unknown as WorkingState;
+    } as unknown as WorkingState);
   }
 
   it('shows empty cargo status for an empty Transport', () => {
@@ -2977,7 +2978,7 @@ describe('Expedition — Establish Outpost action', () => {
 
     const ownedTiles = tileInCityTerritory ? [cityPos, pos] : [cityPos];
 
-    return {
+    return completeCivs({
       turn: 1, era: 1, currentPlayer: 'player', gameOver: false, winner: null,
       map: {
         width: 20, height: 20, wrapsHorizontally: false, rivers: [],
@@ -3017,7 +3018,7 @@ describe('Expedition — Establish Outpost action', () => {
         },
       },
       espionage: {},
-    } as unknown as GameState;
+    } as unknown as GameState);
   }
 
   it('renders the Establish Outpost button when canEstablishOutpost is true', () => {
@@ -3235,7 +3236,7 @@ describe('renderSelectedUnitInfo — Cyber Unit intent launcher', () => {
 });
 
 function makeParatrooperState(overrides: { hasActed?: boolean } = {}): GameState {
-  return {
+  return completeCivs({
     turn: 20,
     era: 9,
     currentPlayer: 'player',
@@ -3260,7 +3261,7 @@ function makeParatrooperState(overrides: { hasActed?: boolean } = {}): GameState
         visibility: { tiles: {} },
       },
     },
-  } as unknown as GameState;
+  } as unknown as GameState);
 }
 
 describe('renderSelectedUnitInfo — Paradrop button (#543)', () => {
@@ -3325,7 +3326,7 @@ describe('renderSelectedUnitInfo — Paradrop button (#543)', () => {
 });
 
 function makeAirAssaultInfantryState(overrides: { hasActed?: boolean; helicopterHasActed?: boolean } = {}): GameState {
-  return {
+  return completeCivs({
     turn: 20,
     era: 11,
     currentPlayer: 'player',
@@ -3356,7 +3357,7 @@ function makeAirAssaultInfantryState(overrides: { hasActed?: boolean; helicopter
         visibility: { tiles: {} },
       },
     },
-  } as unknown as GameState;
+  } as unknown as GameState);
 }
 
 describe('renderSelectedUnitInfo — Air Assault button (#543 Phase 2)', () => {

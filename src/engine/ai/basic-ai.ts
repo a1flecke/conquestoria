@@ -298,7 +298,7 @@ function chooseLegendaryWonderFallback(
     return 'warrior';
   }
 
-  const civDef = resolveCivDefinition(state, civilization.civType ?? '');
+  const civDef = resolveCivDefinition(state, civilization.civType);
   const yields = calculateProjectedCityYields(state, cityId, civDef?.bonusEffect);
   const civResources = getCivAvailableResources(state, civId);
   const builtNPKeys = getReservedNationalProjectKeys(state, civId);
@@ -565,7 +565,7 @@ function processAITurnInternal(
   newState = applyAiPromotions(newState, civId);
     let civ = initialCiv;
 
-  const personality = getPersonality(newState, civ.civType ?? 'generic');
+  const personality = getPersonality(newState, civ.civType);
   const abandonment = abandonLostLegendaryWonderRace(newState, civId);
   newState = abandonment.state;
   civ = requireIndex(newState.civilizations, civId);
@@ -792,7 +792,7 @@ function processAITurnInternal(
   const transportHostileOwners = new Set<string>([
     'barbarian',
     ...(newState.settings?.aiContestsBeasts === true ? [BEAST_OWNER] : []),
-    ...(civ.diplomacy?.atWarWith ?? []),
+    ...(civ.diplomacy.atWarWith),
   ]);
   addAlwaysHostileOwners(
     newState,
@@ -801,7 +801,7 @@ function processAITurnInternal(
     newState.settings?.aiContestsBeasts === true,
   );
   for (const [minorCivId, minor] of Object.entries(newState.minorCivs)) {
-    if (minor.diplomacy?.atWarWith?.includes(civId)) {
+    if (minor.diplomacy.atWarWith.includes(civId)) {
       transportHostileOwners.add(minorCivId);
     }
   }
@@ -950,7 +950,7 @@ function processAITurnInternal(
 
   // --- Handle trade-unit route establishment (all trade-role types: caravan +
   // Trade Routes Overhaul (#553 MR1/4) Naval Trader line) ---
-  const idleCaravans = (civ.units ?? [])
+  const idleCaravans = (civ.units)
     .map(id => newState.units[id])
     .filter((u): u is Unit => !!u && hasAITradeRole(u.type) && !u.committedToRouteId);
 
@@ -1186,330 +1186,328 @@ function processAITurnInternal(
   civ = requireIndex(newState.civilizations, civId);
 
   // --- Handle diplomacy ---
-  if (civ.diplomacy) {
-    newState = updateAndRefreshVisibility(newState, civId);
-    const synced = withCivilizationContactsFromVisibility(newState, civId);
-    newState = synced.state;
-    for (const contact of synced.contacts) {
-      bus.emit('civilization:first-contact', contact);
-    }
-    civ = requireIndex(newState.civilizations, civId);
-    const perception = administrativePerception;
-    // #1027: computed once here and reused for every diplomacy-era-gated call
-    // below (`evaluateDiplomacy`, the direct `getAvailableActions` re-check).
-    // Both used to receive `newState.era` (World Age) instead -- a laggard AI
-    // could unlock treaties an equally-behind human could not.
-    const civilizationEra = resolveCivilizationEra(civ.techState.completed);
-    const {
-      self: selfStrength,
-      others: otherStrengths,
-    } = buildDiplomaticStrengthEstimates(
-      perception,
-      civilizationEra,
-    );
-    // #1693: one derivation, shared with the planner's war-intent check (`getPersonalityWarTargets`).
-    const diplomacyContext = buildDiplomacyContexts(newState, civId, perception);
+  newState = updateAndRefreshVisibility(newState, civId);
+  const contacted = withCivilizationContactsFromVisibility(newState, civId);
+  newState = contacted.state;
+  for (const contact of contacted.contacts) {
+    bus.emit('civilization:first-contact', contact);
+  }
+  civ = requireIndex(newState.civilizations, civId);
+  const perception = administrativePerception;
+  // #1027: computed once here and reused for every diplomacy-era-gated call
+  // below (`evaluateDiplomacy`, the direct `getAvailableActions` re-check).
+  // Both used to receive `newState.era` (World Age) instead -- a laggard AI
+  // could unlock treaties an equally-behind human could not.
+  const civilizationEra = resolveCivilizationEra(civ.techState.completed);
+  const {
+    self: selfStrength,
+    others: otherStrengths,
+  } = buildDiplomaticStrengthEstimates(
+    perception,
+    civilizationEra,
+  );
+  // #1693: one derivation, shared with the planner's war-intent check (`getPersonalityWarTargets`).
+  const diplomacyContext = buildDiplomacyContexts(newState, civId, perception);
 
-    const strategicDeterrenceCautionWeight =
-      OPPONENT_CHALLENGE_PROFILES[resolveOpponentChallenge(newState)].strategicDeterrenceCautionWeight;
-    const civHasArmsControlTreaty = hasArmsControlTreaty(newState, civId);
-    const actorHasKnownCapability = hasManhattanProject(newState, civId);
-    const warGoalStatusByCiv: Record<string, ReturnType<typeof getWarGoalStatus>> = {};
-    for (const opponentId of civ.diplomacy.atWarWith) {
-      warGoalStatusByCiv[opponentId] = getWarGoalStatus(newState, civId, opponentId);
-    }
+  const strategicDeterrenceCautionWeight =
+    OPPONENT_CHALLENGE_PROFILES[resolveOpponentChallenge(newState)].strategicDeterrenceCautionWeight;
+  const civHasArmsControlTreaty = hasArmsControlTreaty(newState, civId);
+  const actorHasKnownCapability = hasManhattanProject(newState, civId);
+  const warGoalStatusByCiv: Record<string, ReturnType<typeof getWarGoalStatus>> = {};
+  for (const opponentId of civ.diplomacy.atWarWith) {
+    warGoalStatusByCiv[opponentId] = getWarGoalStatus(newState, civId, opponentId);
+  }
 
-    let decisions = evaluateDiplomacy(
-      personality,
-      civ.diplomacy,
-      civ.techState.completed,
-      civilizationEra,
-      otherStrengths,
-      selfStrength,
-      newState.turn,
-      diplomacyContext,
-      strategicDeterrenceCautionWeight,
-      civHasArmsControlTreaty,
-      actorHasKnownCapability,
-      posture,
-      warGoalStatusByCiv,
-    );
-    {
-      const plannedWarTarget = preparedForTurn.perception.knownCivIds
-        .find(targetCivId =>
-          canDeclareWarForPreparedPlan(
-            newState,
-            preparedForTurn,
+  let decisions = evaluateDiplomacy(
+    personality,
+    civ.diplomacy,
+    civ.techState.completed,
+    civilizationEra,
+    otherStrengths,
+    selfStrength,
+    newState.turn,
+    diplomacyContext,
+    strategicDeterrenceCautionWeight,
+    civHasArmsControlTreaty,
+    actorHasKnownCapability,
+    posture,
+    warGoalStatusByCiv,
+  );
+  {
+    const plannedWarTarget = preparedForTurn.perception.knownCivIds
+      .find(targetCivId =>
+        canDeclareWarForPreparedPlan(
+          newState,
+          preparedForTurn,
+          targetCivId,
+        ));
+    const openingRuleAllowsWar = plannedWarTarget
+      ? newState.turn > 5
+        || decisions.some(decision =>
+          decision.action === 'declare_war'
+          && decision.targetCiv === plannedWarTarget)
+      : false;
+    decisions = decisions.filter(decision =>
+      decision.action !== 'declare_war');
+    if (
+      plannedWarTarget
+      && openingRuleAllowsWar
+      && getAvailableActions(
+        civ.diplomacy,
+        plannedWarTarget,
+        { completedTechs: civ.techState.completed, civilizationEra, hasArmsControlTreaty: civHasArmsControlTreaty },
+      ).includes('declare_war')
+    ) {
+      decisions.push({
+        action: 'declare_war',
+        targetCiv: plannedWarTarget,
+      });
+    }
+  }
+  {
+    const knowledge = buildDominationKnowledge(newState, civId);
+    const counterplayAction = chooseDominationCounterplayDiplomacyAction(
+      knowledge,
+      perception.knownCivIds
+        .filter(targetCivId => hasMetCivilization(newState, civId, targetCivId))
+        .map(targetCivId => {
+          const actions = getAvailableActions(
+            civ.diplomacy,
             targetCivId,
-          ));
-      const openingRuleAllowsWar = plannedWarTarget
-        ? newState.turn > 5
-          || decisions.some(decision =>
-            decision.action === 'declare_war'
-            && decision.targetCiv === plannedWarTarget)
-        : false;
-      decisions = decisions.filter(decision =>
-        decision.action !== 'declare_war');
-      if (
-        plannedWarTarget
-        && openingRuleAllowsWar
-        && getAvailableActions(
-          civ.diplomacy,
-          plannedWarTarget,
-          { completedTechs: civ.techState.completed, civilizationEra, hasArmsControlTreaty: civHasArmsControlTreaty },
-        ).includes('declare_war')
-      ) {
-        decisions.push({
-          action: 'declare_war',
-          targetCiv: plannedWarTarget,
-        });
+            {
+              completedTechs: civ.techState.completed,
+              civilizationEra,
+              hasArmsControlTreaty: civHasArmsControlTreaty,
+            },
+          );
+          return {
+            civId: targetCivId,
+            canRequestPeace: actions.includes('request_peace')
+              && !getPendingPeaceRequestForPair(newState, civId, targetCivId),
+            canOfferAlliance: actions.includes('alliance')
+              && !hasPendingTreatyProposalBetween(newState, civId, targetCivId, 'alliance'),
+          };
+        }),
+    );
+    if (counterplayAction) {
+      const action = counterplayAction.kind === 'peace' ? 'request_peace' : 'alliance';
+      if (!decisions.some(decision =>
+        decision.action === action && decision.targetCiv === counterplayAction.targetCivId)) {
+        decisions.push({ action, targetCiv: counterplayAction.targetCivId });
       }
     }
-    {
-      const knowledge = buildDominationKnowledge(newState, civId);
-      const counterplayAction = chooseDominationCounterplayDiplomacyAction(
-        knowledge,
-        perception.knownCivIds
-          .filter(targetCivId => hasMetCivilization(newState, civId, targetCivId))
-          .map(targetCivId => {
-            const actions = getAvailableActions(
-              civ.diplomacy,
-              targetCivId,
-              {
-                completedTechs: civ.techState.completed,
-                civilizationEra,
-                hasArmsControlTreaty: civHasArmsControlTreaty,
-              },
-            );
-            return {
-              civId: targetCivId,
-              canRequestPeace: actions.includes('request_peace')
-                && !getPendingPeaceRequestForPair(newState, civId, targetCivId),
-              canOfferAlliance: actions.includes('alliance')
-                && !hasPendingTreatyProposalBetween(newState, civId, targetCivId, 'alliance'),
-            };
-          }),
-      );
-      if (counterplayAction) {
-        const action = counterplayAction.kind === 'peace' ? 'request_peace' : 'alliance';
-        if (!decisions.some(decision =>
-          decision.action === action && decision.targetCiv === counterplayAction.targetCivId)) {
-          decisions.push({ action, targetCiv: counterplayAction.targetCivId });
+  }
+
+  {
+    // #1334: one generic tribute-demand candidate per round, through the same legality a human is asked. A target the
+    // civ is about to fight, make peace with or ally is never also coerced.
+    const handledTargets = new Set(decisions.map(decision => decision.targetCiv));
+    const tributeTarget = chooseTributeDemandTarget(newState, civId, perception, handledTargets);
+    if (tributeTarget) decisions.push({ action: 'demand_tribute', targetCiv: tributeTarget });
+  }
+
+  {
+    // A city that broke away from this civ and is ready to come home is bought back when the civ can pay and
+    // still keep a reserve; the price is the same quote the player is offered.
+    for (const breakawayId of Object.keys(newState.civilizations).sort()) {
+      if (newState.civilizations[breakawayId]?.breakaway?.originOwnerId !== civId) continue;
+      const quote = getReabsorbQuote(newState, civId, breakawayId);
+      if (quote.ok && requireIndex(newState.civilizations, civId).gold - quote.cost >= AI_REUNIFICATION_GOLD_RESERVE) {
+        decisions.push({ action: 'reabsorb_breakaway', targetCiv: breakawayId });
+      }
+    }
+  }
+
+  for (const decision of decisions) {
+    const currentDiplomacy = newState.civilizations[civId]?.diplomacy;
+    if (!currentDiplomacy) {
+      continue;
+    }
+    // Issue #435 guard: never write treaties or war records against an unmet
+    // civ — those records count as contact evidence and mass-discover civs.
+    if (!hasMetCivilization(newState, civId, decision.targetCiv)) {
+      continue;
+    }
+    // #1221: decisions were chosen as a batch from a snapshot, but each one runs against the state the earlier
+    // ones left behind. Re-ask the same eligibility the player's executor enforces before writing anything;
+    // a decision that is no longer legal is dropped, never forced through a bilateral writer.
+    if (!resolveDiplomaticAction(newState, civId, decision.targetCiv, decision.action).ok) {
+      continue;
+    }
+    switch (decision.action) {
+      case 'declare_war':
+        if (!canDeclareWarForPreparedPlan(
+          newState,
+          preparedForTurn,
+          decision.targetCiv,
+        )) {
+          break;
         }
-      }
-    }
-
-    {
-      // #1334: one generic tribute-demand candidate per round, through the same legality a human is asked. A target the
-      // civ is about to fight, make peace with or ally is never also coerced.
-      const handledTargets = new Set(decisions.map(decision => decision.targetCiv));
-      const tributeTarget = chooseTributeDemandTarget(newState, civId, perception, handledTargets);
-      if (tributeTarget) decisions.push({ action: 'demand_tribute', targetCiv: tributeTarget });
-    }
-
-    {
-      // A city that broke away from this civ and is ready to come home is bought back when the civ can pay and
-      // still keep a reserve; the price is the same quote the player is offered.
-      for (const breakawayId of Object.keys(newState.civilizations).sort()) {
-        if (newState.civilizations[breakawayId]?.breakaway?.originOwnerId !== civId) continue;
-        const quote = getReabsorbQuote(newState, civId, breakawayId);
-        if (quote.ok && requireIndex(newState.civilizations, civId).gold - quote.cost >= AI_REUNIFICATION_GOLD_RESERVE) {
-          decisions.push({ action: 'reabsorb_breakaway', targetCiv: breakawayId });
-        }
-      }
-    }
-
-    for (const decision of decisions) {
-      const currentDiplomacy = newState.civilizations[civId]?.diplomacy;
-      if (!currentDiplomacy) {
-        continue;
-      }
-      // Issue #435 guard: never write treaties or war records against an unmet
-      // civ — those records count as contact evidence and mass-discover civs.
-      if (!hasMetCivilization(newState, civId, decision.targetCiv)) {
-        continue;
-      }
-      // #1221: decisions were chosen as a batch from a snapshot, but each one runs against the state the earlier
-      // ones left behind. Re-ask the same eligibility the player's executor enforces before writing anything;
-      // a decision that is no longer legal is dropped, never forced through a bilateral writer.
-      if (!resolveDiplomaticAction(newState, civId, decision.targetCiv, decision.action).ok) {
-        continue;
-      }
-      switch (decision.action) {
-        case 'declare_war':
-          if (!canDeclareWarForPreparedPlan(
-            newState,
-            preparedForTurn,
-            decision.targetCiv,
-          )) {
-            break;
-          }
-          {
-            const beforeWar = newState;
-            newState = declareMajorWar(newState, civId, decision.targetCiv, bus);
-            if (newState === beforeWar) break;
-            newState = rememberOvermatchedWar(newState, civId, decision.targetCiv, newState.opponentAI?.majorCivs[civId]?.primaryPlan ?? preparedForTurn.portfolio.primaryPlan);
-            bus.emit('diplomacy:war-declared', { attackerId: civId, defenderId: decision.targetCiv, opponentKind: resolveOpponentKind(decision.targetCiv) });
-            // #988: the AI states a purpose for a war it just started, from
-            // only what it has perceived/knows publicly -- never omniscient
-            // enemy state. A minor-civ target has no war-goal support (yet);
-            // this only fires for major-civ opponents.
-            if (resolveOpponentKind(decision.targetCiv) === 'major') {
-              const goalChoice = chooseWarGoal({
-                posture,
-                map: newState.map,
-                opponentHasOverlord: newState.civilizations[decision.targetCiv]?.diplomacy.vassalage.overlord != null,
-                actorIsVassal: newState.civilizations[civId]?.diplomacy.vassalage.overlord != null,
-                ownCapitalPosition: getCapitalCity(newState, civId)?.position ?? null,
-                knownEnemyCities: perception.knownCities.filter(city => city.owner === decision.targetCiv),
-                // #989: derived purely from civId's OWN war/diplomacy records
-                // with this exact opponent -- never a global/hidden fact.
-                isRecognizedRival: getRivalryProfile(newState, civId, decision.targetCiv).status === 'rival',
-              });
-              if (goalChoice) {
-                newState = declareWarGoal(newState, civId, decision.targetCiv, goalChoice.kind, goalChoice.targetCityId, newState.turn);
-              }
+        {
+          const beforeWar = newState;
+          newState = declareMajorWar(newState, civId, decision.targetCiv, bus);
+          if (newState === beforeWar) break;
+          newState = rememberOvermatchedWar(newState, civId, decision.targetCiv, newState.opponentAI?.majorCivs[civId]?.primaryPlan ?? preparedForTurn.portfolio.primaryPlan);
+          bus.emit('diplomacy:war-declared', { attackerId: civId, defenderId: decision.targetCiv, opponentKind: resolveOpponentKind(decision.targetCiv) });
+          // #988: the AI states a purpose for a war it just started, from
+          // only what it has perceived/knows publicly -- never omniscient
+          // enemy state. A minor-civ target has no war-goal support (yet);
+          // this only fires for major-civ opponents.
+          if (resolveOpponentKind(decision.targetCiv) === 'major') {
+            const goalChoice = chooseWarGoal({
+              posture,
+              map: newState.map,
+              opponentHasOverlord: newState.civilizations[decision.targetCiv]?.diplomacy.vassalage.overlord != null,
+              actorIsVassal: newState.civilizations[civId]?.diplomacy.vassalage.overlord != null,
+              ownCapitalPosition: getCapitalCity(newState, civId)?.position ?? null,
+              knownEnemyCities: perception.knownCities.filter(city => city.owner === decision.targetCiv),
+              // #989: derived purely from civId's OWN war/diplomacy records
+              // with this exact opponent -- never a global/hidden fact.
+              isRecognizedRival: getRivalryProfile(newState, civId, decision.targetCiv).status === 'rival',
+            });
+            if (goalChoice) {
+              newState = declareWarGoal(newState, civId, decision.targetCiv, goalChoice.kind, goalChoice.targetCityId, newState.turn);
             }
           }
-          // #526 MR7 Task 7.1: AI-declarer parity -- an AI that happens to declare war
-          // on a crisis-struck civ eats the same opportunistic-war reputation penalty a
-          // human would (accepted design note; teaching AI war-scoring to avoid this
-          // timing is out of scope for this arc).
-          newState = applyOpportunisticWarPenaltyIfCrisisStruck(newState, civId, decision.targetCiv, bus);
-          break;
-        case 'request_peace':
-          newState = proposeTreatyAgreement(newState, civId, decision.targetCiv, 'peace', bus);
-          break;
-        case 'non_aggression_pact':
-        case 'trade_agreement':
-        case 'open_borders':
-        case 'alliance':
-        case 'arms_control_pact': {
-          newState = proposeTreatyAgreement(newState, civId, decision.targetCiv, decision.action, bus);
-          break;
         }
-        case 'demand_tribute':
-          newState = applyDiplomaticAction(newState, civId, decision.targetCiv, 'demand_tribute', bus).state;
-          break;
-        case 'reabsorb_breakaway':
-          newState = applyDiplomaticAction(newState, civId, decision.targetCiv, 'reabsorb_breakaway', bus).state;
-          break;
-        // This loop carries out none of these.
-        case 'defend_vassal': case 'demand_withdrawal': case 'invite_to_league': case 'join_embargo':
-        case 'leave_league': case 'legacy_pact': case 'offer_vassalage': case 'petition_independence':
-        case 'petition_league': case 'propose_embargo': case 'propose_league': case 'release_vassal':
-          break;
+        // #526 MR7 Task 7.1: AI-declarer parity -- an AI that happens to declare war
+        // on a crisis-struck civ eats the same opportunistic-war reputation penalty a
+        // human would (accepted design note; teaching AI war-scoring to avoid this
+        // timing is out of scope for this arc).
+        newState = applyOpportunisticWarPenaltyIfCrisisStruck(newState, civId, decision.targetCiv, bus);
+        break;
+      case 'request_peace':
+        newState = proposeTreatyAgreement(newState, civId, decision.targetCiv, 'peace', bus);
+        break;
+      case 'non_aggression_pact':
+      case 'trade_agreement':
+      case 'open_borders':
+      case 'alliance':
+      case 'arms_control_pact': {
+        newState = proposeTreatyAgreement(newState, civId, decision.targetCiv, decision.action, bus);
+        break;
       }
+      case 'demand_tribute':
+        newState = applyDiplomaticAction(newState, civId, decision.targetCiv, 'demand_tribute', bus).state;
+        break;
+      case 'reabsorb_breakaway':
+        newState = applyDiplomaticAction(newState, civId, decision.targetCiv, 'reabsorb_breakaway', bus).state;
+        break;
+      // This loop carries out none of these.
+      case 'defend_vassal': case 'demand_withdrawal': case 'invite_to_league': case 'join_embargo':
+      case 'leave_league': case 'legacy_pact': case 'offer_vassalage': case 'petition_independence':
+      case 'petition_league': case 'propose_embargo': case 'propose_league': case 'release_vassal':
+        break;
     }
+  }
 
-    // #988: convert decisive military advantage into the actual
-    // force_vassalage goal via a real settlement offer -- ordinary combat
-    // alone can never satisfy this goal (see war-goal-system.ts's
-    // getWarGoalStatus: it is only 'satisfied' once the opponent's
-    // vassalage.overlord is actually set, which only a settlement can do).
-    for (const opponentId of newState.civilizations[civId]?.diplomacy.atWarWith ?? []) {
-      const goal = newState.civilizations[civId]?.diplomacy.warGoals?.[opponentId];
-      if (goal?.kind !== 'force_vassalage') continue;
-      if (getWarGoalStatus(newState, civId, opponentId) !== 'active') continue;
-      const theirStrength = otherStrengths[opponentId]?.midpoint ?? 0;
-      const ownStrength = selfStrength.midpoint;
-      const advantage = ownStrength > 0 && theirStrength > 0 ? ownStrength / theirStrength : 1;
-      if (advantage < FORCE_VASSALAGE_SETTLEMENT_ADVANTAGE_THRESHOLD) continue;
-      const terms = [{ kind: 'vassalize', vassalId: opponentId, overlordId: civId }] as const;
-      if (!validateSettlementOffer(newState, civId, opponentId, terms).ok) continue;
-      newState = proposeSettlement(
-        newState, civId, opponentId, terms,
-        bus,
-        {
-          relationship: getRelationship(requireIndex(newState.civilizations, civId).diplomacy, opponentId),
-          targetVisibleStrength: theirStrength,
-          proposerVisibleStrength: ownStrength,
-        },
-      );
-    }
-
-    // AI vassalage: offer vassalage if very weak
-    const currentVassalCandidate = requireIndex(newState.civilizations, civId);
-    const currentCities = getOwnedCityCount(newState, civId);
-    const currentMilitary = getVassalageMilitaryCount(newState, civId);
-    const eligibleOverlords = Object.fromEntries(Object.entries(otherStrengths).filter(([id]) =>
-      getVassalageEligibility(newState, civId, id).ok));
-    const vassalageDecision = evaluateVassalage(
-      currentVassalCandidate.diplomacy, civilizationEra, selfStrength,
-      currentCities, currentMilitary, eligibleOverlords, posture,
+  // #988: convert decisive military advantage into the actual
+  // force_vassalage goal via a real settlement offer -- ordinary combat
+  // alone can never satisfy this goal (see war-goal-system.ts's
+  // getWarGoalStatus: it is only 'satisfied' once the opponent's
+  // vassalage.overlord is actually set, which only a settlement can do).
+  for (const opponentId of newState.civilizations[civId]?.diplomacy.atWarWith ?? []) {
+    const goal = newState.civilizations[civId]?.diplomacy.warGoals?.[opponentId];
+    if (goal?.kind !== 'force_vassalage') continue;
+    if (getWarGoalStatus(newState, civId, opponentId) !== 'active') continue;
+    const theirStrength = otherStrengths[opponentId]?.midpoint ?? 0;
+    const ownStrength = selfStrength.midpoint;
+    const advantage = ownStrength > 0 && theirStrength > 0 ? ownStrength / theirStrength : 1;
+    if (advantage < FORCE_VASSALAGE_SETTLEMENT_ADVANTAGE_THRESHOLD) continue;
+    const terms = [{ kind: 'vassalize', vassalId: opponentId, overlordId: civId }] as const;
+    if (!validateSettlementOffer(newState, civId, opponentId, terms).ok) continue;
+    newState = proposeSettlement(
+      newState, civId, opponentId, terms,
+      bus,
+      {
+        relationship: getRelationship(requireIndex(newState.civilizations, civId).diplomacy, opponentId),
+        targetVisibleStrength: theirStrength,
+        proposerVisibleStrength: ownStrength,
+      },
     );
-    if (vassalageDecision && vassalageDecision.action === 'offer_vassalage') {
-      const overlordId = vassalageDecision.targetCiv;
-      if (newState.civilizations[overlordId]?.diplomacy) {
-        newState = proposeVassalage(newState, civId, overlordId, bus);
-      }
+  }
+
+  // AI vassalage: offer vassalage if very weak
+  const currentVassalCandidate = requireIndex(newState.civilizations, civId);
+  const currentCities = getOwnedCityCount(newState, civId);
+  const currentMilitary = getVassalageMilitaryCount(newState, civId);
+  const eligibleOverlords = Object.fromEntries(Object.entries(otherStrengths).filter(([id]) =>
+    getVassalageEligibility(newState, civId, id).ok));
+  const vassalageDecision = evaluateVassalage(
+    currentVassalCandidate.diplomacy, civilizationEra, selfStrength,
+    currentCities, currentMilitary, eligibleOverlords, posture,
+  );
+  if (vassalageDecision && vassalageDecision.action === 'offer_vassalage') {
+    const overlordId = vassalageDecision.targetCiv;
+    if (newState.civilizations[overlordId]?.diplomacy) {
+      newState = proposeVassalage(newState, civId, overlordId, bus);
     }
+  }
 
-    // Vassals cannot make independent treaty, embargo, or league choices.
-    const currentDiplomacy = newState.civilizations[civId]?.diplomacy;
-    const isCurrentVassal = Boolean(currentDiplomacy?.vassalage.overlord);
+  // Vassals cannot make independent treaty, embargo, or league choices.
+  const currentDiplomacy = newState.civilizations[civId]?.diplomacy;
+  const isCurrentVassal = Boolean(currentDiplomacy?.vassalage.overlord);
 
-    // AI embargo: join embargoes proposed by met allied civs against met targets
-    if (!isCurrentVassal && currentDiplomacy && newState.embargoes) {
-      for (const embargo of newState.embargoes) {
-        if (embargo.participants.includes(civId) || embargo.targetCivId === civId) continue;
-        const proposerId = embargo.participants[0];
-        if (!proposerId) continue;
-        if (
-          !hasMetCivilization(newState, civId, proposerId)
-          || !hasMetCivilization(newState, civId, embargo.targetCivId)
-        ) {
-          continue;
-        }
-        const shouldJoin = evaluateEmbargoResponse(
-          personality, currentDiplomacy.relationships, proposerId, embargo.targetCivId, posture,
-        );
-        if (shouldJoin) {
-          newState = { ...newState, embargoes: joinEmbargo(newState.embargoes, embargo.id, civId) };
-        }
+  // AI embargo: join embargoes proposed by met allied civs against met targets
+  if (!isCurrentVassal && currentDiplomacy && newState.embargoes) {
+    for (const embargo of newState.embargoes) {
+      if (embargo.participants.includes(civId) || embargo.targetCivId === civId) continue;
+      const proposerId = embargo.participants[0];
+      if (!proposerId) continue;
+      if (
+        !hasMetCivilization(newState, civId, proposerId)
+        || !hasMetCivilization(newState, civId, embargo.targetCivId)
+      ) {
+        continue;
       }
-    }
-
-    // AI league: accept league invitations only from met civilizations
-    if (!isCurrentVassal && currentDiplomacy && newState.defensiveLeagues) {
-      for (const league of newState.defensiveLeagues) {
-        if (league.members.includes(civId) || league.members.length === 0) continue;
-        if (!league.members.every(memberId => hasMetCivilization(newState, civId, memberId))) continue;
-        const shouldJoin = evaluateLeagueResponse(
-          personality, currentDiplomacy.relationships, league.members, posture,
-        );
-        if (shouldJoin) {
-          newState = { ...newState, defensiveLeagues: inviteToLeague(newState.defensiveLeagues, league.id, civId) };
-          bus.emit('diplomacy:league-joined', { leagueId: league.id, civId });
-        }
-      }
-    }
-
-    // #545 MR5: AI strategic-launch doctrine. evaluateStrategicLaunchDecision
-    // is the only decision function; executeStrategicLaunch (MR4) is the
-    // only execution entry point -- never resolveStrategicStrike directly.
-    // Cheap guard first: skip doctrine work entirely for the many civs with
-    // no launch platform.
-    if (getEligibleStrategicLaunchPlatforms(newState, civId).length > 0) {
-      const launchRng = createSimulationRng(newState, {
-        domain: 'ai-strategic-launch',
-        actorId: civId,
-      });
-      const targetCityId = evaluateStrategicLaunchDecision(
-        newState, civId, resolveOpponentChallenge(newState), launchRng,
+      const shouldJoin = evaluateEmbargoResponse(
+        personality, currentDiplomacy.relationships, proposerId, embargo.targetCivId, posture,
       );
-      if (targetCityId) {
-        const targetCivId = newState.cities[targetCityId]?.owner;
-        const result = executeStrategicLaunch(newState, civId, targetCityId);
-        if (result.ok && targetCivId) {
-          newState = result.state;
-          bus.emit('city:strategic-strike', {
-            cityId: targetCityId,
-            recipientCivId: targetCivId,
-            actorCivId: civId,
-            goldLost: result.goldLost, garrisonHpLost: result.garrison?.hpLost, garrisonObservedByActor: result.garrison?.observedByActor,
-          });
-        }
+      if (shouldJoin) {
+        newState = { ...newState, embargoes: joinEmbargo(newState.embargoes, embargo.id, civId) };
+      }
+    }
+  }
+
+  // AI league: accept league invitations only from met civilizations
+  if (!isCurrentVassal && currentDiplomacy && newState.defensiveLeagues) {
+    for (const league of newState.defensiveLeagues) {
+      if (league.members.includes(civId) || league.members.length === 0) continue;
+      if (!league.members.every(memberId => hasMetCivilization(newState, civId, memberId))) continue;
+      const shouldJoin = evaluateLeagueResponse(
+        personality, currentDiplomacy.relationships, league.members, posture,
+      );
+      if (shouldJoin) {
+        newState = { ...newState, defensiveLeagues: inviteToLeague(newState.defensiveLeagues, league.id, civId) };
+        bus.emit('diplomacy:league-joined', { leagueId: league.id, civId });
+      }
+    }
+  }
+
+  // #545 MR5: AI strategic-launch doctrine. evaluateStrategicLaunchDecision
+  // is the only decision function; executeStrategicLaunch (MR4) is the
+  // only execution entry point -- never resolveStrategicStrike directly.
+  // Cheap guard first: skip doctrine work entirely for the many civs with
+  // no launch platform.
+  if (getEligibleStrategicLaunchPlatforms(newState, civId).length > 0) {
+    const launchRng = createSimulationRng(newState, {
+      domain: 'ai-strategic-launch',
+      actorId: civId,
+    });
+    const targetCityId = evaluateStrategicLaunchDecision(
+      newState, civId, resolveOpponentChallenge(newState), launchRng,
+    );
+    if (targetCityId) {
+      const targetCivId = newState.cities[targetCityId]?.owner;
+      const result = executeStrategicLaunch(newState, civId, targetCityId);
+      if (result.ok && targetCivId) {
+        newState = result.state;
+        bus.emit('city:strategic-strike', {
+          cityId: targetCityId,
+          recipientCivId: targetCivId,
+          actorCivId: civId,
+          goldLost: result.goldLost, garrisonHpLost: result.garrison?.hpLost, garrisonObservedByActor: result.garrison?.observedByActor,
+        });
       }
     }
   }

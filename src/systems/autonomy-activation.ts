@@ -7,7 +7,7 @@ const era13TechIds = once((): ReadonlySet<string> => new Set(TECH_TREE.filter(te
 
 /** Autonomy begins with the first completed Era 13 technology, not a particular tech id. */
 export function isAutonomyActivated(state: GameState, civId: string): boolean {
-  const completed = state.civilizations[civId]?.techState?.completed ?? [];
+  const completed = state.civilizations[civId]?.techState.completed ?? [];
   const era13 = era13TechIds();
   return completed.some(techId => era13.has(techId));
 }

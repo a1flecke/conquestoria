@@ -174,7 +174,7 @@ export function rankAiMissions(
     .filter(mission => mission !== 'sabotage_relief');
   if (available.length === 0) return [];
 
-  const personality = getPersonality(state, civ.civType ?? 'generic');
+  const personality = getPersonality(state, civ.civType);
   const traits = new Set(personality.traits);
   // #1087: a civ currently pursuing conquest (dominate) plays aggressive espionage
   // regardless of base personality, and a civ under threat or recovering (deter/recover)

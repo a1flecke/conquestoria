@@ -88,7 +88,7 @@ export function getReligionTithesGold(state: GameState, civId: string): number {
 // pending).
 export function chooseAiBoon(state: GameState, civId: string): ReligionBoon {
   const civ = state.civilizations[civId];
-  const atWar = (civ?.diplomacy.atWarWith?.length ?? 0) > 0;
+  const atWar = (civ?.diplomacy.atWarWith.length ?? 0) > 0;
   const cities = (civ?.cities ?? [])
     .map(id => state.cities[id])
     .filter((c): c is City => Boolean(c && c.owner === civId));
@@ -321,7 +321,7 @@ export function isPreachTargetEligible(state: GameState, unit: { owner: string }
 
   const owner = state.civilizations[unit.owner];
   if (!owner) return false;
-  if ((owner.diplomacy.atWarWith ?? []).includes(city.owner)) return false;
+  if ((owner.diplomacy.atWarWith).includes(city.owner)) return false;
   if (isTargetOwnerAtWarWith(state, city.owner, unit.owner)) return false;
   if (!hasDiscoveredCity(state, unit.owner, cityId)) return false;
 
@@ -369,7 +369,7 @@ export function preach(state: GameState, unitId: string, cityId: string, bus: Ev
   const owner = state.civilizations[unit.owner];
   if (!owner) return { ok: false, state, reason: 'not-missionary' };
 
-  if ((owner.diplomacy.atWarWith ?? []).includes(city.owner)) return { ok: false, state, reason: 'at-war' };
+  if ((owner.diplomacy.atWarWith).includes(city.owner)) return { ok: false, state, reason: 'at-war' };
   if (isTargetOwnerAtWarWith(state, city.owner, unit.owner)) return { ok: false, state, reason: 'at-war' };
   if (!hasDiscoveredCity(state, unit.owner, cityId)) return { ok: false, state, reason: 'undiscovered' };
 
