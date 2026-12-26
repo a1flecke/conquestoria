@@ -204,31 +204,58 @@ async function pruneAutosavesForGame(gameId: string): Promise<void> {
   await dbBatch(ops);
 }
 
-async function listLoadableAutosaveMetas(pruneInvalid: boolean = true): Promise<SaveSlotMeta[]> {
+async function pruneOrphanAutosaveMetasNow(candidateIds: readonly string[]): Promise<void> {
+  if (candidateIds.length === 0) return;
+  const freshKeys = new Set(await dbGetAllKeys());
+  const ops: DbWriteOp[] = [];
+  for (const id of candidateIds) {
+    const metaKey = getMetaStorageKey(id);
+    if (freshKeys.has(metaKey) && !freshKeys.has(getSaveStorageKey(id, 'autosave'))) {
+      ops.push({ type: 'delete', key: metaKey });
+    }
+  }
+  await dbBatch(ops);
+}
+
+async function listLoadableAutosaveMetas(
+  pruneInvalid: boolean = true,
+  insideWriteLock: boolean = false,
+): Promise<SaveSlotMeta[]> {
   const { metas, keySet } = await listPersistedMetasWithKeys();
   const autosaveMetas = metas.filter(meta => meta.kind === 'autosave');
   const valid: SaveSlotMeta[] = [];
+  const orphanIds: string[] = [];
 
   for (const meta of autosaveMetas) {
     if (keySet.has(getSaveStorageKey(meta.id, 'autosave'))) {
       valid.push(meta);
       continue;
     }
-
     if (pruneInvalid) {
-      await dbDelete(getMetaStorageKey(meta.id));
+      orphanIds.push(meta.id);
+    }
+  }
+
+  if (orphanIds.length > 0) {
+    if (insideWriteLock) {
+      await pruneOrphanAutosaveMetasNow(orphanIds);
+    } else {
+      await serializeSaveWrite(() => pruneOrphanAutosaveMetasNow(orphanIds));
     }
   }
 
   return valid.sort((a, b) => b.turn - a.turn || compareSaveMeta(a, b));
 }
 
-async function getMostRecentAutosaveMeta(): Promise<SaveSlotMeta | undefined> {
-  return (await listLoadableAutosaveMetas())[0];
+async function getMostRecentAutosaveMeta(
+  pruneInvalid: boolean = true,
+  insideWriteLock: boolean = false,
+): Promise<SaveSlotMeta | undefined> {
+  return (await listLoadableAutosaveMetas(pruneInvalid, insideWriteLock))[0];
 }
 
-async function loadMostRecentPersistedAutosave(): Promise<GameState | undefined> {
-  const newestMeta = await getMostRecentAutosaveMeta();
+async function loadMostRecentPersistedAutosaveNow(): Promise<GameState | undefined> {
+  const newestMeta = await getMostRecentAutosaveMeta(true, true);
   if (!newestMeta) {
     return undefined;
   }
@@ -448,7 +475,7 @@ async function rewriteLoadedSaveEntryNow(
 
   await dbPut(storageKey, resolved);
   if (source.kind === 'autosave') {
-    const newestMeta = await getMostRecentAutosaveMeta();
+    const newestMeta = await getMostRecentAutosaveMeta(true, true);
     if (newestMeta?.id === source.id) {
       await syncLocalStorageBackup(resolved);
     }
@@ -474,7 +501,7 @@ export async function hasAutoSave(): Promise<boolean> {
 
 export function deleteAutoSave(): Promise<void> {
   return serializeSaveWrite(async () => {
-    const newestMeta = await getMostRecentAutosaveMeta();
+    const newestMeta = await getMostRecentAutosaveMeta(true, true);
     if (newestMeta) {
       await deleteSaveEntryNow(newestMeta.id, 'autosave');
       return;
@@ -522,7 +549,7 @@ async function deleteSaveEntryNow(entryId: string, kind: 'manual' | 'autosave'):
   await dbBatch(savePairDeleteOps(entryId, kind));
 
   if (kind === 'autosave') {
-    await syncLocalStorageBackup(await loadMostRecentPersistedAutosave());
+    await syncLocalStorageBackup(await loadMostRecentPersistedAutosaveNow());
   }
 }
 

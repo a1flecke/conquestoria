@@ -143,4 +143,27 @@ describe('beast presentation', () => {
     expect(uiLayer.querySelector('#beast-slay-ceremony')).toBeNull();
     expect(uiLayer.querySelector('#beast-sighting-banner')).toBeNull();
   });
+
+  it('does not open beast ceremonies or sighting banners while presentation is suppressed', () => {
+    const bus = new EventBus();
+    const uiLayer = document.createElement('div');
+    const ctx = {
+      ...makePresentationContext({
+        uiLayer,
+        state: {
+          currentPlayer: 'rome',
+          civilizations: { rome: { techState: { completed: [] } } } as never,
+          beasts: { lairs: { 'lair-1': { beastId: 'sea_serpent', position: { q: 0, r: 0 } } } } as never,
+        },
+      }),
+      isPresentationSuppressed: () => true,
+    };
+
+    registerBeastPresentation(bus, ctx);
+    bus.emit('beast:slain', { beastId: 'sea_serpent', lairId: 'lair-1', slayerCivId: 'rome', slayerUnitId: 'unit-1', goldAwarded: 20 });
+    bus.emit('beast:sighted', { beastId: 'giant_boar', civId: 'rome' });
+
+    expect(uiLayer.querySelector('#beast-slay-ceremony')).toBeNull();
+    expect(uiLayer.querySelector('#beast-sighting-banner')).toBeNull();
+  });
 });

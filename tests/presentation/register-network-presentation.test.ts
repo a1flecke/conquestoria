@@ -92,6 +92,19 @@ describe('network presentation', () => {
     expect(ctx.deliver).toHaveBeenCalledWith('p1', expect.stringContaining('recovery'), 'success');
   });
 
+  it('delivers network:audio-cue notices to every listed viewer and ignores empty viewerIds without throwing', () => {
+    const bus = new EventBus();
+    const ctx = makePresentationContext();
+
+    registerNetworkPresentation(bus, ctx);
+    expect(() => bus.emit('network:audio-cue', { cue: 'recovery', viewerIds: [] })).not.toThrow();
+    bus.emit('network:audio-cue', { cue: 'constructive-resolution', viewerIds: ['p1', 'p2'] });
+
+    expect(ctx.deliver).toHaveBeenCalledTimes(2);
+    expect(ctx.deliver).toHaveBeenCalledWith('p1', expect.stringContaining('milestone'), 'success');
+    expect(ctx.deliver).toHaveBeenCalledWith('p2', expect.stringContaining('milestone'), 'success');
+  });
+
   it('disposing removes every subscription this registrar added', () => {
     const bus = new EventBus();
     const ctx = makePresentationContext({

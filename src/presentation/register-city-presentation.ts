@@ -43,24 +43,28 @@ export const registerCityPresentation: PresentationRegistrar = (bus, ctx) => {
       ctx.notifier.deliver(city.owner, `${city.name} became a ${label}. New city slots unlocked.`, 'success');
     }),
     bus.on('city:building-complete', ({ cityId, buildingId }) => {
-      const city = ctx.session.getState().cities[cityId];
+      const state = ctx.session.getState();
+      const city = state.cities[cityId];
       if (!city) return;
       const bldg = BUILDINGS[buildingId];
       const buildingName = bldg?.name ?? buildingId;
       ctx.notifier.deliver(city.owner, `${city.name}: ${buildingName} completed!`, 'success');
-      if (bldg?.nationalProject) {
+      if (bldg?.nationalProject && city.owner === state.currentPlayer) {
         ctx.playCue('nationalProjectBuilt');
       }
     }),
     bus.on('city:national-project-expired', ({ civId, cityId, buildingId }) => {
-      const city = ctx.session.getState().cities[cityId];
+      const state = ctx.session.getState();
+      const city = state.cities[cityId];
       const bldg = BUILDINGS[buildingId];
       if (!bldg || !city) return;
       const msg = document.createTextNode(
         `${city.name}: ${bldg.name} has expired — your civilization has grown beyond this era's institutions.`,
       );
       ctx.notifier.deliver(civId, msg.textContent ?? '', 'warning');
-      ctx.playCue('nationalProjectExpired');
+      if (civId === state.currentPlayer) {
+        ctx.playCue('nationalProjectExpired');
+      }
     }),
     bus.on('city:production-item-dropped', event => routeDroppedProductionItem(ctx.session.getState(), event, ctx.notifier.deliver)),
     bus.on('territory:tile-flipped', event => {

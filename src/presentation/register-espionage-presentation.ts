@@ -21,6 +21,7 @@ import {
   routeWentPublic,
 } from '@/ui/notification-routes/espionage-routes';
 import type { PresentationRegistrar } from '@/presentation/register-all';
+import { hasMetCivilization } from '@/systems/discovery-system';
 
 export const registerEspionagePresentation: PresentationRegistrar = (bus, ctx) => {
   const unsubscribers = [
@@ -28,10 +29,14 @@ export const registerEspionagePresentation: PresentationRegistrar = (bus, ctx) =
       routeSabotageReliefDiscovered(ctx.session.getState(), event, ctx.notifier.deliver);
     }),
     bus.on('espionage:spy-detected-traveling', ({ detectingCivId, spyOwner, wasDisguised, position }) => {
+      const state = ctx.session.getState();
       const label = wasDisguised ? 'A disguised unit' : 'An enemy spy';
+      const ownerKnown = hasMetCivilization(state, detectingCivId, spyOwner);
+      const ownerName = ownerKnown ? (state.civilizations[spyOwner]?.name ?? null) : null;
+      const origin = ownerName ? ` from ${ownerName}` : '';
       ctx.notifier.deliver(
         detectingCivId,
-        `${label} from ${spyOwner} was spotted near (${position.q}, ${position.r}).`,
+        `${label}${origin} was spotted near (${position.q}, ${position.r}).`,
         'warning',
       );
     }),
@@ -45,15 +50,15 @@ export const registerEspionagePresentation: PresentationRegistrar = (bus, ctx) =
         `${spy?.name ?? 'Your spy'} was caught by ${captor} trying to infiltrate ${city?.name ?? 'an enemy city'}!`,
         'warning',
       );
-      // Captor side: show verdict choice only when the human captor is currently active
-      if (capturingCivId === state.currentPlayer) {
+      // Captor side: show verdict choice only when the human captor is active and presentation is live
+      if (capturingCivId === state.currentPlayer && !ctx.isPresentationSuppressed()) {
         ctx.showEspionageCaptureChoice(spyId, spyOwner);
       }
     }),
     // Show verdict choice when human player captures a spy during a mission
     bus.on('espionage:spy-captured', ({ capturingCivId, spyOwner, spyId }) => {
       const state = ctx.session.getState();
-      if (capturingCivId === state.currentPlayer) {
+      if (capturingCivId === state.currentPlayer && !ctx.isPresentationSuppressed()) {
         ctx.showEspionageCaptureChoice(spyId, spyOwner);
       }
       // Spy owner always gets a log entry, regardless of who is "current"

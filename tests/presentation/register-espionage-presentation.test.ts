@@ -274,4 +274,49 @@ describe('espionage presentation', () => {
     expect(ctx.log).not.toHaveBeenCalled();
     expect(ctx.showEspionageCaptureChoice).not.toHaveBeenCalled();
   });
+
+  it('uses display name for met traveling spy owners and omits unmet or raw civ IDs', () => {
+    const bus = new EventBus();
+    const baseCiv = {
+      diplomacy: { atWarWith: [], treaties: [] },
+      visibility: { tiles: {} },
+      units: [],
+      cities: [],
+    };
+    const ctx = makePresentationContext({
+      state: {
+        map: { tiles: {} } as never,
+        civilizations: {
+          rome: { ...baseCiv, name: 'Rome', knownCivilizations: ['ai-1'] },
+          'ai-1': { ...baseCiv, name: 'Carthage', knownCivilizations: ['rome'] },
+          'ai-2': { ...baseCiv, name: 'Egypt', knownCivilizations: [] },
+        } as never,
+      },
+    });
+
+    registerEspionagePresentation(bus, ctx);
+    bus.emit('espionage:spy-detected-traveling', {
+      detectingCivId: 'rome', spyOwner: 'ai-1', spyUnitId: 'u1', position: { q: 1, r: 2 }, wasDisguised: false,
+    });
+    bus.emit('espionage:spy-detected-traveling', {
+      detectingCivId: 'rome', spyOwner: 'ai-2', spyUnitId: 'u2', position: { q: 3, r: 4 }, wasDisguised: true,
+    });
+
+    expect(ctx.deliver).toHaveBeenCalledWith('rome', 'An enemy spy from Carthage was spotted near (1, 2).', 'warning');
+    expect(ctx.deliver).toHaveBeenCalledWith('rome', 'A disguised unit was spotted near (3, 4).', 'warning');
+  });
+
+  it('does not open the capture verdict dialog while presentation is suppressed', () => {
+    const bus = new EventBus();
+    const ctx = {
+      ...makePresentationContext({ state: { currentPlayer: 'rome' } }),
+      isPresentationSuppressed: () => true,
+    };
+
+    registerEspionagePresentation(bus, ctx);
+    bus.emit('espionage:spy-caught-infiltrating', { capturingCivId: 'rome', spyOwner: 'carthage', spyId: 'spy-1', cityId: 'city-a' });
+    bus.emit('espionage:spy-captured', { capturingCivId: 'rome', spyOwner: 'carthage', spyId: 'spy-2' });
+
+    expect(ctx.showEspionageCaptureChoice).not.toHaveBeenCalled();
+  });
 });

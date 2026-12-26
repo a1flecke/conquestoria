@@ -1350,4 +1350,39 @@ describe('autosave invariant journal (#1995)', () => {
     expect(dbState.has(JOURNAL_KEY)).toBe(false);
     expect((await loadMostRecentAutoSave())?.units['planted-unit']).toBeDefined();
   });
+
+  it('re-checks keys inside saveWriteChain before pruning an autosave meta so a concurrent payload write is never deleted', async () => {
+    const state = createNewGame(undefined, 'orphan-recheck', 'small');
+    const autosaveId = `autosave:${state.playthroughId ?? state.gameId}:${state.turn}`;
+    dbState.set(`meta:${autosaveId}`, {
+      id: autosaveId,
+      name: `Autosave Turn ${state.turn}`,
+      civType: 'romans',
+      turn: state.turn,
+      lastPlayed: new Date().toISOString(),
+      kind: 'autosave',
+      gameMode: 'solo',
+      gameId: state.playthroughId ?? state.gameId,
+    });
+
+    const db = await import('@/storage/db');
+    let keysCalls = 0;
+    const origGetAllKeys = vi.mocked(db.dbGetAllKeys).getMockImplementation()!;
+    vi.mocked(db.dbGetAllKeys).mockImplementation(async () => {
+      keysCalls += 1;
+      // On the initial read snapshot, payload is absent; before the serialized prune re-checks, a write commits it.
+      if (keysCalls === 3) {
+        dbState.set(autosaveId, state);
+      }
+      return origGetAllKeys();
+    });
+
+    try {
+      await listSaves({ includeAutoSave: true });
+      expect(dbState.has(`meta:${autosaveId}`)).toBe(true);
+      expect(dbState.has(autosaveId)).toBe(true);
+    } finally {
+      vi.mocked(db.dbGetAllKeys).mockImplementation(origGetAllKeys);
+    }
+  });
 });

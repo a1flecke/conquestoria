@@ -31,7 +31,7 @@ export const registerBeastPresentation: PresentationRegistrar = (bus, ctx) => {
         const message = civId === slayerCivId ? slayerMsg : `${slayerName} has slain the ${def.name}!`;
         ctx.notifier.deliver(civId, message, civId === slayerCivId ? 'success' : 'info');
       }
-      if (slayerCivId === state.currentPlayer) {
+      if (slayerCivId === state.currentPlayer && !ctx.isPresentationSuppressed()) {
         if (def.tier >= 3) {
           let rewardLines: string[];
           if (isApex) {
@@ -82,7 +82,7 @@ export const registerBeastPresentation: PresentationRegistrar = (bus, ctx) => {
       const lair = beasts ? Object.values(beasts.lairs).find(l => l.beastId === beastId) : undefined;
       const target = lair ? { kind: 'map' as const, coord: lair.position, label: def.name } : undefined;
       ctx.notifier.deliver(civId, def.sightingFlavor, 'info', target);
-      if (civId === state.currentPlayer) {
+      if (civId === state.currentPlayer && !ctx.isPresentationSuppressed()) {
         ctx.panelViews.ceremonies.beastSighting(ctx.uiLayer, {
           name: def.name,
           flavor: def.sightingFlavor,

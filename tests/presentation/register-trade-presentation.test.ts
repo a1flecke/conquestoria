@@ -20,6 +20,16 @@ describe('trade presentation', () => {
     expect(ctx.requestDeliveryVisual).toHaveBeenCalledWith('caravan-1');
   });
 
+  it('suppresses the delivery visual while RoundPresentationGate is suppressed', () => {
+    const bus = new EventBus();
+    const ctx = { ...makePresentationContext(), isPresentationSuppressed: () => true };
+
+    registerTradePresentation(bus, ctx);
+    bus.emit('trade:route-delivered', { unitId: 'caravan-1', routeId: 'route-1', toCityId: 'city-1' });
+
+    expect(ctx.requestDeliveryVisual).not.toHaveBeenCalled();
+  });
+
   it('announces a new trade route to the owning civ', () => {
     const bus = new EventBus();
     const ctx = makePresentationContext({
