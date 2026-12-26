@@ -4,6 +4,7 @@ paths:
   - "architecture/**"
   - ".dependency-cruiser.mjs"
   - "scripts/architecture/**"
+  - "scripts/lint/adapter-commands.mjs"
   - "tests/app/architecture/dependency-rules.test.ts"
   - "tests/scripts/architecture-guard.test.ts"
   - ".github/workflows/architecture-guard.yml"
@@ -31,6 +32,11 @@ The target five-layer architecture and its delivery plan are in GitHub issue #20
   base does not.
 - `./scripts/dev.sh architecture` runs the check, and `tests/app/architecture/dependency-rules.test.ts` runs it inside
   `yarn test`. `./scripts/dev.sh verify-impact` says when it is required.
+
+## Adapters call no commands (#2056 B6)
+- The source lint rule `conquestoria/adapter-commands` rejects an adapter that imports a domain or engine function
+  returning a new game state (by type, so a new command is covered without a list). Call it from a `src/app` controller
+  or view-model and hand the adapter the result. Reads stay direct. It has no baseline; do not add one.
 
 ## Guard
 - `.github/workflows/architecture-guard.yml` judges every PR to `main` with the base commit's copy of the checks
