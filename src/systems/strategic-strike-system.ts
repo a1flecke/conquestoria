@@ -41,11 +41,13 @@ function getStrikeGoldLoss(gold: number, hasGarrison: boolean): number {
 }
 
 function getGarrisonedStrikeHpLoss(currentHp: number): number {
-  return Math.round(currentHp * STRATEGIC_STRIKE_GARRISON_MITIGATION);
+  const safeHp = Number.isFinite(currentHp) ? Math.max(0, currentHp) : 0;
+  return Math.round(safeHp * STRATEGIC_STRIKE_GARRISON_MITIGATION);
 }
 
 function getGarrisonHealthAfterStrike(health: number): number {
-  return Math.max(1, health - STRATEGIC_STRIKE_GARRISON_UNIT_DAMAGE);
+  const safeHealth = Number.isFinite(health) ? health : 1;
+  return Math.max(1, safeHealth - STRATEGIC_STRIKE_GARRISON_UNIT_DAMAGE);
 }
 
 // #545 spec §8: "one more than catastrophe's worst tier of 2" and "roughly 1.8x
@@ -235,7 +237,10 @@ function applyStrategicFallout(
   const tiles = { ...state.map.tiles };
   for (const key of affectedKeys) {
     const existing = requireIndex(tiles, key);
-    tiles[key] = { ...existing, devastatedUntilTurn: Math.max(existing.devastatedUntilTurn ?? 0, devastatedUntilTurn) };
+    const prevUntil = existing.devastatedUntilTurn !== undefined && Number.isFinite(existing.devastatedUntilTurn)
+      ? existing.devastatedUntilTurn
+      : 0;
+    tiles[key] = { ...existing, devastatedUntilTurn: Math.max(prevUntil, devastatedUntilTurn) };
   }
 
   return { state: { ...state, map: { ...state.map, tiles } }, affectedKeys };

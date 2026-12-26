@@ -142,5 +142,12 @@ describe('#2346 forecasts keep promotions private', () => {
       foeInEnemyCity: false,
     });
     expect(dupStrength?.multiplier).toBeCloseTo(1.1);
+
+    expect(getPendingPromotionCount({ civilizations: { player: { isEliminated: false } } }, { ...veteran, health: Number.NaN })).toBe(0);
+    expect(getPromotionStrength('attacker', {
+      promotions: ['hunter'],
+      foeHealth: Number.NaN,
+      foeInEnemyCity: false,
+    })).toBeUndefined();
   });
 });

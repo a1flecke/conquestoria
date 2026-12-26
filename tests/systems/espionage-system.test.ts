@@ -3077,4 +3077,31 @@ describe('Caught in the Act: reveal and Go public (#419 PR 2)', () => {
     const withStationed = { ...baseEsp, spies: { ...baseEsp.spies, 'spy-deb': stationed } };
     expect(startDebrief(withStationed, 'spy-deb', Number.NaN).ok).toBe(false);
   });
+
+  it('ignores unrelated/expired treaties in scandal partners and clamps negative spy XP/CI', async () => {
+    const { getScandalPartnerIds } = await import('@/systems/espionage-scandal');
+    const { getSpySuccessChance, getInfiltrationSuccessChance } = await import('@/systems/espionage-probability');
+
+    const partners = getScandalPartnerIds({
+      civilizations: {
+        culprit: {
+          diplomacy: {
+            treaties: [
+              { type: 'trade_agreement', civA: 'culprit', civB: 'expired', turnsRemaining: 0 },
+              { type: 'trade_agreement', civA: 'unrelated', civB: 'other', turnsRemaining: -1 },
+              { type: 'trade_agreement', civA: 'culprit', civB: 'valid', turnsRemaining: 5 },
+            ],
+          },
+        },
+        expired: { diplomacy: { treaties: [] } },
+        unrelated: { diplomacy: { treaties: [] } },
+        other: { diplomacy: { treaties: [] } },
+        valid: { diplomacy: { treaties: [] } },
+      },
+    }, 'culprit', 'exposer');
+    expect(partners).toEqual(['valid']);
+
+    expect(getSpySuccessChance(-50, -50, 'gather_intel')).toBe(getSpySuccessChance(0, 0, 'gather_intel'));
+    expect(getInfiltrationSuccessChance('spy_agent', -50, -50)).toBe(getInfiltrationSuccessChance('spy_agent', 0, 0));
+  });
 });

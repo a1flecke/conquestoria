@@ -54,7 +54,7 @@ export function getPendingPromotionCount(state: Pick<PromotionState, 'civilizati
     UNIT_DEFINITIONS[unit.type].strength <= 0
     || !ownerCiv
     || (typeof ownerCiv === 'object' && 'isEliminated' in ownerCiv && ownerCiv.isEliminated === true)
-    || (unit.health !== undefined && unit.health <= 0)
+    || (unit.health !== undefined && (!Number.isFinite(unit.health) || unit.health <= 0))
   ) {
     return 0;
   }
@@ -95,7 +95,7 @@ export function getPromotionStrength(role: 'attacker' | 'defender', situation: P
     guardian: role === 'defender',
     pathfinder: ROUGH_TERRAIN.has(situation.battleTerrain ?? ''),
     siegebreaker: situation.foeInEnemyCity,
-    hunter: situation.foeHealth < PROMOTION_HUNTER_HEALTH,
+    hunter: Number.isFinite(situation.foeHealth) && situation.foeHealth < PROMOTION_HUNTER_HEALTH,
     medic: false,
   };
   const active = [...new Set(situation.promotions ?? [])].filter(id => applies[id]);

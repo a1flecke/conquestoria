@@ -107,4 +107,15 @@ describe('#2343 units that fought recently heal at half speed', () => {
     expect(loaded.units.defender).not.toHaveProperty('lastCombatTurn');
     expect(processTurn(loaded, new EventBus()).units.defender!.health).toBe(defender.health + 33);
   });
+
+  it('rejects future lastCombatTurn and non-finite health in unit-healing helpers', async () => {
+    const { healUnit, restUnit } = await import('@/systems/unit-healing');
+    expect(hasFoughtRecently({ lastCombatTurn: 15 }, 10)).toBe(false);
+    expect(hasFoughtRecently({ lastCombatTurn: Number.NaN }, 10)).toBe(false);
+
+    const { defender } = siege(1);
+    const nanUnit = { ...defender, health: Number.NaN };
+    expect(healUnit(nanUnit, true, true)).toBe(nanUnit);
+    expect(restUnit(nanUnit)).toBe(nanUnit);
+  });
 });

@@ -38,8 +38,7 @@ export const MAX_WAR_HISTORY_EVENTS = 60;
 function pushEvent(record: WarRecord, event: WarHistoryEvent): WarHistoryEvent[] {
   const events = [...record.events, event];
   if (events.length <= MAX_WAR_HISTORY_EVENTS) return events;
-  const structuralIdx = events.findIndex(e => e.type === 'declared' || e.type === 'concluded');
-  const dropIdx = events.findIndex((_, i) => i !== structuralIdx);
+  const dropIdx = events.findIndex(e => e.type !== 'declared' && e.type !== 'concluded');
   if (dropIdx === -1) return events;
   return [...events.slice(0, dropIdx), ...events.slice(dropIdx + 1)];
 }
@@ -90,6 +89,7 @@ export const WAR_STALEMATE_ROUNDS = 30;
  * (start turn and captured-city events), so it reveals nothing hidden and adds nothing to the save.
  */
 export function isWarStalemated(state: GameState, civA: string, civB: string): boolean {
+  if (state.civilizations[civA]?.isEliminated || state.civilizations[civB]?.isEliminated) return false;
   const record = findActiveWarBetween(state, civA, civB);
   if (!record) return false;
   let lastChange = record.startTurn;

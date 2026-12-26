@@ -158,6 +158,7 @@ export function getActiveArmsControlCap(state: GameState, civId: string): number
   const caps = civ.diplomacy.treaties
     .filter(t => {
       if (t.type !== 'arms_control_pact') return false;
+      if (t.turnsRemaining !== -1 && !(t.turnsRemaining > 0)) return false;
       if (t.civA !== civId && t.civB !== civId) return false;
       const otherId = t.civA === civId ? t.civB : t.civA;
       return otherId !== civId && !isEliminatedCiv(state, otherId);

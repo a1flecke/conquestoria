@@ -87,5 +87,11 @@ describe('Grand Contest scoring (#1693)', () => {
     expect(getGoldToReachShare(entrant('a', 100, 0), Number.NaN)).toBe(0);
     expect(getGoldToReachShare(entrant('a', 100, 0), -0.1)).toBe(0);
     expect(getGoldToReachShare(entrant('a', 1e16, 0), 1e6)).toBe(Number.MAX_SAFE_INTEGER);
+
+    const ranked = rankContestEntrants(contest(
+      entrant('b', 1000, Number.NaN),
+      entrant('a', 1000, 0),
+    ));
+    expect(ranked.map(r => r.civId)).toEqual(['a', 'b']);
   });
 });

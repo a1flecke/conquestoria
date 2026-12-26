@@ -31,7 +31,7 @@ export function healUnit(
   bonus?: { flat: number; mult: number },
   foughtRecently = false,
 ): Unit {
-  if (unit.health <= 0 || unit.health >= 100) return unit;
+  if (!Number.isFinite(unit.health) || unit.health <= 0 || unit.health >= 100) return unit;
 
   let healAmount: number;
   if (inFriendlyCity) {
@@ -59,7 +59,7 @@ export function healUnit(
 }
 
 export function restUnit(unit: Unit): Unit {
-  if (unit.health <= 0) return unit;
+  if (!Number.isFinite(unit.health) || unit.health <= 0) return unit;
   return {
     ...unit,
     isResting: true,
@@ -85,5 +85,9 @@ export function markUnitsFought<T extends Readonly<Record<string, Unit>>>(units:
  * a fight are slowed alike wherever in the round it happened.
  */
 export function hasFoughtRecently(unit: Pick<Unit, 'lastCombatTurn'>, turn: number): boolean {
-  return unit.lastCombatTurn !== undefined && turn - unit.lastCombatTurn <= 1;
+  return unit.lastCombatTurn !== undefined
+    && Number.isFinite(unit.lastCombatTurn)
+    && Number.isFinite(turn)
+    && turn >= unit.lastCombatTurn
+    && turn - unit.lastCombatTurn <= 1;
 }
