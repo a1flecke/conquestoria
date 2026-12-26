@@ -110,4 +110,22 @@ describe('event-chain-scheduling (#990)', () => {
     const aiChains = Object.values(next.activeEventChains ?? {}).filter(c => c.targetCivId !== 'p1');
     expect(aiChains).toHaveLength(1);
   });
+
+  it('skips scheduling on non-finite turn and treats non-finite lastEventChainOnsetTurn as expired cooldown', () => {
+    const { state: base, civId } = makeCrisisFixture({ era: 3, turn: 50 });
+    const lowGold = withGold(base, civId, 1);
+
+    const nanTurn = processEventChainScheduler({ ...lowGold, turn: Number.NaN }, new EventBus());
+    expect(countActiveEventChainsForCiv(nanTurn, civId)).toBe(0);
+
+    const nanCooldown = {
+      ...lowGold,
+      civilizations: {
+        ...lowGold.civilizations,
+        [civId]: { ...fixtureValue(lowGold.civilizations[civId]), lastEventChainOnsetTurn: Number.NaN },
+      },
+    };
+    const next = processEventChainScheduler(nanCooldown, new EventBus());
+    expect(countActiveEventChainsForCiv(next, civId)).toBe(1);
+  });
 });

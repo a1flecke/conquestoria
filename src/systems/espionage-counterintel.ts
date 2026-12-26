@@ -30,7 +30,8 @@ export function attemptSweep(
   if (isEliminatedCiv(gameState, spy.owner)) return { state, detectedSpyIds: [] };
   const rng = createRng(seed);
   const detected: string[] = [];
-  const baseSweepChance = 0.40 + spy.experience * 0.003;
+  const safeExperience = Number.isFinite(spy.experience) ? Math.max(0, spy.experience) : 0;
+  const baseSweepChance = 0.40 + safeExperience * 0.003;
   for (const [otherId, otherEsp] of Object.entries(gameState.espionage ?? {})) {
     if (otherId === spy.owner || isEliminatedCiv(gameState, otherId)) continue;
     for (const enemySpy of Object.values(otherEsp.spies)) {

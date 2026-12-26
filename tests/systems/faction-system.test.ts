@@ -2416,5 +2416,54 @@ describe('Imperial Levy (#1338)', () => {
     };
     expect(canGarrisonCity('city-1', deadGarrisonState)).toBe(false);
   });
+
+  it('guards non-finite federalism/pressure/relief fields and excludes eliminated war opponents from war weariness', async () => {
+    const { canToggleFederalism, getFederalismLockedUntilTurn } = await import('@/systems/faction-federalism');
+    const { getUnrestReliefRows } = await import('@/systems/faction-relief');
+    const base = makeState({ era: 4 });
+
+    const nanFedState: GameState = {
+      ...base,
+      turn: 10,
+      civilizations: {
+        ...base.civilizations,
+        player: { ...fixtureValue(base.civilizations.player), federalismChangedTurn: Number.NaN },
+      },
+    };
+    expect(getFederalismLockedUntilTurn(fixtureValue(nanFedState.civilizations.player))).toBe(-Infinity);
+    expect(canToggleFederalism(nanFedState, 'player')).toBe(true);
+    expect(canToggleFederalism({ ...nanFedState, turn: Number.NaN }, 'player')).toBe(false);
+
+    const elimWarState: GameState = {
+      ...base,
+      turn: 10,
+      civilizations: {
+        ...base.civilizations,
+        player: {
+          ...fixtureValue(base.civilizations.player),
+          diplomacy: { ...fixtureValue(base.civilizations.player).diplomacy, atWarWith: ['ai-1'] },
+        },
+        'ai-1': { ...fixtureValue(base.civilizations['ai-1']), isEliminated: true },
+      },
+      cities: {
+        ...base.cities,
+        'city-1': {
+          ...fixtureValue(base.cities['city-1']),
+          conquestTurn: Number.NaN,
+          spyUnrestBonus: Number.NaN,
+        },
+      },
+    };
+    const rows = getUnrestPressureBreakdown('city-1', elimWarState);
+    expect(rows.find(r => r.label === 'War weariness')).toBeUndefined();
+    expect(rows.every(r => Number.isFinite(r.amount))).toBe(true);
+
+    const courthouseCity = { ...fixtureValue(base.cities['city-1']), buildings: ['courthouse'] };
+    const nanRows = [
+      { label: 'Distance from capital', amount: Number.NaN },
+      { label: 'Empire overextension', amount: -5 },
+    ];
+    expect(getUnrestReliefRows(courthouseCity, base, nanRows)).toEqual([]);
+  });
 });
 

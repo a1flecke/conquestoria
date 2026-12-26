@@ -42,6 +42,12 @@ describe('pacing-model', () => {
     expect(estimateTurnsToComplete({ cost: 13, outputPerTurn: 4 })).toBe(4);
   });
 
+  it('guards non-finite cost and outputPerTurn in estimateTurnsToComplete', () => {
+    expect(estimateTurnsToComplete({ cost: 12, outputPerTurn: Number.NaN })).toBe(Number.POSITIVE_INFINITY);
+    expect(estimateTurnsToComplete({ cost: Number.NaN, outputPerTurn: 4 })).toBe(0);
+    expect(estimateTurnsToComplete({ cost: -5, outputPerTurn: 4 })).toBe(0);
+  });
+
   it('uses Era 1 production assumptions when the era is invalid', () => {
     expect(getProductionOutputProfileForEra(Number.NaN)).toBe(4);
   });

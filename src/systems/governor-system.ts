@@ -38,7 +38,7 @@ export function getGovernorLockedUntilTurn(state: GameState, civId: string, city
 
 export function canToggleGovernor(state: GameState, civId: string, cityId: string): boolean {
   const civ = state.civilizations[civId];
-  if (!civ || civ.isEliminated || state.cities[cityId]?.owner !== civId) return false;
+  if (!civ || civ.isEliminated || state.cities[cityId]?.owner !== civId || !Number.isFinite(state.turn)) return false;
   return state.turn >= getGovernorLockedUntilTurn(state, civId, cityId);
 }
 

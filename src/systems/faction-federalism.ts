@@ -37,12 +37,14 @@ export function getFederalismRemittanceLoss(totalGoldThisTurn: number): number {
 export const FEDERALISM_LOCK_TURNS = 8;
 
 export function getFederalismLockedUntilTurn(civ: { federalismChangedTurn?: number }): number {
-  return civ.federalismChangedTurn === undefined ? -Infinity : civ.federalismChangedTurn + FEDERALISM_LOCK_TURNS;
+  return civ.federalismChangedTurn === undefined || !Number.isFinite(civ.federalismChangedTurn)
+    ? -Infinity
+    : civ.federalismChangedTurn + FEDERALISM_LOCK_TURNS;
 }
 
 export function canToggleFederalism(state: GameState, civId: string): boolean {
   const civ = state.civilizations[civId];
-  if (!civ || civ.isEliminated) return false;
+  if (!civ || civ.isEliminated || !Number.isFinite(state.turn)) return false;
   return state.turn >= getFederalismLockedUntilTurn(civ);
 }
 

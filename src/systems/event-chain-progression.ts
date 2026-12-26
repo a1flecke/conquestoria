@@ -98,11 +98,16 @@ function tickFinancialPanic(
   chain: ActiveEventChain,
   bus: EventBus,
 ): { record: ActiveEventChain | null; state: GameState } {
-  let working: ActiveEventChain = { ...chain, turnsInStage: chain.turnsInStage + 1 };
+  const safeTurnsInStage = Number.isFinite(chain.turnsInStage) ? Math.max(0, chain.turnsInStage) : 0;
+  let working: ActiveEventChain = { ...chain, turnsInStage: safeTurnsInStage + 1 };
   working = applyPendingChoiceExpiryIfDue(state, working, bus);
   if (working.pendingChoice) return { record: working, state }; // still awaiting a decision
 
-  if (working.stageId === 'consequence' && state.turn >= working.nextEvaluationTurn) {
+  if (
+    working.stageId === 'consequence'
+    && Number.isFinite(state.turn)
+    && (!Number.isFinite(working.nextEvaluationTurn) || state.turn >= working.nextEvaluationTurn)
+  ) {
     return resolveFinancialPanicConsequence(state, working, bus);
   }
   return { record: working, state };

@@ -110,7 +110,7 @@ export function loadRouteManifest(
     const offer = getMarketOfferForBuyer(next, buyerCivId, sellerCivId, order.goodId, definitions);
     if (!offer || offer.available <= 0) continue;
     const unitCost = offer.unitPrice + offer.tariffPerUnit;
-    if (unitCost <= 0 || unitCost > order.maxUnitPrice) continue;
+    if (!Number.isFinite(unitCost) || unitCost <= 0 || !Number.isFinite(order.maxUnitPrice) || unitCost > order.maxUnitPrice) continue;
 
     const cargoSpacePerUnit = Math.max(1, definition.cargoSpacePerUnit);
     const byCargo = Math.floor((capacity - cargoUsed) / cargoSpacePerUnit);
@@ -119,12 +119,13 @@ export function loadRouteManifest(
       ? Number.MAX_SAFE_INTEGER
       : Math.max(0, policy.roundBudget - (policy.spentThisTurn ?? 0));
     const byBudget = Math.floor(budgetLeft / unitCost);
-    const buyerGold = next.civilizations[buyerCivId]?.gold ?? 0;
+    const rawBuyerGold = next.civilizations[buyerCivId]?.gold ?? 0;
+    const buyerGold = Number.isFinite(rawBuyerGold) ? rawBuyerGold : 0;
     const byGold = Math.floor(Math.max(0, buyerGold - policy.treasuryFloor) / unitCost);
     const quantity = service
       ? Math.min(1, byCargo)
       : Math.min(remainingTarget, offer.available, byCargo, byBudget, byGold);
-    if (quantity <= 0) continue;
+    if (!Number.isFinite(quantity) || quantity <= 0) continue;
 
     const quote = quoteMarketLoad(next, buyerCivId, sellerCivId, order.goodId, quantity, definitions);
     if (!quote.ok) continue;

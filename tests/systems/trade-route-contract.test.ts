@@ -411,5 +411,10 @@ describe('trade-route contract — domains and wrapping', () => {
     owned(elimState.civilizations, 'alpha').isEliminated = true;
     expect(getEligibleTradeOrigins(elimState, 'trader-1')).toEqual([]);
     expect(getTradeRouteAssignmentReadiness(elimState, 'trader-1', 'alpha')).toEqual({ ok: false, reason: 'unit-unavailable' });
+
+    const nanHealthState = makeState();
+    owned(nanHealthState.units, 'trader-1').health = Number.NaN;
+    expect(getEligibleTradeOrigins(nanHealthState, 'trader-1')).toEqual([]);
+    expect(getTradeRouteAssignmentReadiness(nanHealthState, 'trader-1', 'alpha')).toEqual({ ok: false, reason: 'unit-unavailable' });
   });
 });

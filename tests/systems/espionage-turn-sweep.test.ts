@@ -102,4 +102,54 @@ describe('runCounterIntelSweep', () => {
     expect(runCounterIntelSweep(state, 'player', 'no-such-spy')).toEqual({ ok: false, reason: 'no-spy' });
     expect(runCounterIntelSweep(state, 'ai-1', 'spy-enemy')).toEqual({ ok: false, reason: 'not-embedded' });
   });
+
+  it('sanitizes non-finite spy experience in sweeps and non-finite cooldown/mission/xp fields in processSpyTurn', async () => {
+    const { attemptSweep } = await import('@/systems/espionage-counterintel');
+    const { processSpyTurn } = await import('@/systems/espionage-turn');
+    const { state } = sweepFixture('sweep-nan-exp', Number.NaN);
+    const ownerEsp = fixtureValue(state.espionage!.player);
+    let detected = false;
+    for (let i = 0; i < 30 && !detected; i++) {
+      const sweepRes = attemptSweep(ownerEsp, 'spy-own', `nan-exp-seed-${i}`, state);
+      if (sweepRes.detectedSpyIds.includes('spy-enemy')) detected = true;
+    }
+    expect(detected).toBe(true);
+
+    const sweeper = fixtureValue(ownerEsp.spies['spy-own']);
+    const cooldownEsp = {
+      ...ownerEsp,
+      spies: {
+        'spy-own': {
+          ...sweeper,
+          status: 'cooldown' as const,
+          cooldownTurns: Number.NaN,
+          experience: Number.NaN,
+        },
+      },
+    };
+    const afterCooldown = processSpyTurn(cooldownEsp, 'cooldown-seed', Number.NaN);
+    expect(afterCooldown.state.spies['spy-own']?.status).toBe('idle');
+    expect(afterCooldown.state.spies['spy-own']?.cooldownTurns).toBe(0);
+
+    const missionEsp = {
+      ...ownerEsp,
+      spies: {
+        'spy-own': {
+          ...sweeper,
+          status: 'on_mission' as const,
+          experience: Number.NaN,
+          currentMission: {
+            type: 'gather_intel' as const,
+            targetCivId: 'ai-1',
+            targetCityId: 'city-swept',
+            turnsRemaining: Number.NaN,
+            turnsTotal: 3,
+          },
+        },
+      },
+    };
+    const afterMission = processSpyTurn(missionEsp, 'mission-seed', Number.NaN);
+    expect(afterMission.events.length).toBeGreaterThan(0);
+    expect(Number.isFinite(afterMission.state.spies['spy-own']?.experience)).toBe(true);
+  });
 });

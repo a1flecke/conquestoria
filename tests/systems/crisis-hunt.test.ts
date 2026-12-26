@@ -482,4 +482,21 @@ describe('hunt crisis — resolution, feast, escalation (MR3, continued)', () =>
     const standardNext = processCrisisTurn(standardState, new EventBus());
     expect(fixtureValue(standardNext.activeCrises![standard.crisisId]).stage).toBe('menacing');
   });
+
+  it('does not attribute hunt kills to unknown or eliminated civilizations', async () => {
+    const { recordHuntKillerIfApplicable, recordHuntCampKillerIfApplicable } = await import('@/systems/hunt-crisis-linkage');
+    const { state, crisisId } = makeHuntFixture({
+      flavorId: 'beast-awakening', stage: 'menacing', turnsInStage: 1, huntEntityId: 'unit-hunt',
+    });
+    const eliminatedKillerState: GameState = {
+      ...state,
+      civilizations: {
+        ...state.civilizations,
+        killer: { ...fixtureValue(state.civilizations.killer), isEliminated: true },
+      },
+    };
+    expect(recordHuntKillerIfApplicable(eliminatedKillerState, 'unit-hunt', 'beasts', 'killer').activeCrises?.[crisisId]?.lastHuntKillerCivId).toBeUndefined();
+    expect(recordHuntKillerIfApplicable(state, 'unit-hunt', 'beasts', 'barbarian').activeCrises?.[crisisId]?.lastHuntKillerCivId).toBeUndefined();
+    expect(recordHuntCampKillerIfApplicable(eliminatedKillerState, 'unit-hunt', 'killer').activeCrises?.[crisisId]?.lastHuntKillerCivId).toBeUndefined();
+  });
 });

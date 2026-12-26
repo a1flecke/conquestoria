@@ -13,6 +13,7 @@ import { isGrandContestsEnabled } from './grand-contests-flag';
 const MEDAL_TIER: Record<GrandContestMedal, 0 | 1 | 2> = { bronze: 0, silver: 1, gold: 2 };
 
 export function getGrandContestPrizeStrength(state: GameState, award: GrandContestAward): 0 | 0.5 | 1 {
+  if (!Number.isFinite(award.edition) || !Number.isFinite(state.turn)) return 0;
   const gc = state.grandContests;
   const lastEdition = gc?.history[award.contestId]?.lastEdition ?? award.edition;
   const laterEditionOpen = Object.values(gc?.active ?? {})

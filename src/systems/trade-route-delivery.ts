@@ -92,17 +92,19 @@ export function applyTradeRouteDeliveries(
     const city = delivery.cityId ? nextState.cities[delivery.cityId] : undefined;
     if (!city || isInactiveOwner(nextState, city.owner)) continue;
     if (delivery.recipient === 'destination-city-food') {
+      const currentFood = Number.isFinite(city.food) ? city.food : 0;
       nextState = {
         ...nextState,
-        cities: { ...nextState.cities, [city.id]: { ...city, food: city.food + amount } },
+        cities: { ...nextState.cities, [city.id]: { ...city, food: currentFood + amount } },
       };
       continue;
     }
     // Production: only a city with an active build has progress to receive it.
     if (city.productionQueue.length === 0) continue;
+    const currentProgress = Number.isFinite(city.productionProgress) ? city.productionProgress : 0;
     nextState = {
       ...nextState,
-      cities: { ...nextState.cities, [city.id]: { ...city, productionProgress: city.productionProgress + amount } },
+      cities: { ...nextState.cities, [city.id]: { ...city, productionProgress: currentProgress + amount } },
     };
   }
   return nextState;

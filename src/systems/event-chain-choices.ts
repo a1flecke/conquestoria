@@ -78,8 +78,12 @@ export function chooseEventChainOption(
   if (chain.targetCivId !== actorCivId) {
     return { ok: false, state, message: 'This is not your decision to make.' };
   }
-  if (state.civilizations[actorCivId]?.isEliminated) {
+  const actorCiv = state.civilizations[actorCivId];
+  if (!actorCiv || actorCiv.isEliminated) {
     return { ok: false, state, message: 'Civilization is eliminated.' };
+  }
+  if (!Number.isFinite(state.turn)) {
+    return { ok: false, state, message: 'Invalid turn state.' };
   }
   if (!chain.pendingChoice) return { ok: false, state, message: 'No decision is pending.' };
   if (!chain.pendingChoice.optionIds.includes(optionId)) {

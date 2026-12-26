@@ -34,7 +34,12 @@ export function getEligibleStrategicLaunchPlatforms(state: GameState, civId: str
   }
 
   for (const unit of Object.values(state.units)) {
-    if (unit.owner !== civId || unit.transportId || unit.airBase || unit.health <= 0) continue;
+    if (
+      unit.owner !== civId
+      || unit.transportId
+      || unit.airBase
+      || (typeof unit.health === 'number' && (!Number.isFinite(unit.health) || unit.health <= 0))
+    ) continue;
     const capability = UNIT_DEFINITIONS[unit.type].strategicLaunchPlatform;
     if (capability) {
       platforms.push({ kind: 'unit', unitId: unit.id, unitType: unit.type, position: unit.position, range: capability.range });

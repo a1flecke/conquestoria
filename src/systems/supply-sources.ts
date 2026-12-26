@@ -32,13 +32,15 @@ export const CAPTURED_SOURCE_STABILIZATION_TURNS = {
 } as const;
 
 export function isCityStabilized(state: Pick<GameState, 'turn'>, city: Pick<City, 'conquestTurn'>): boolean {
-  if (city.conquestTurn === undefined) return true;
+  if (city.conquestTurn === undefined || !Number.isFinite(city.conquestTurn)) return true;
+  if (!Number.isFinite(state.turn)) return false;
   return state.turn - city.conquestTurn >= CAPTURED_SOURCE_STABILIZATION_TURNS.city;
 }
 
 export function isFortStabilized(state: GameState, coord: HexCoord): boolean {
   const tile = state.map.tiles[hexKey(coord)];
-  if (!tile || tile.fortStabilizationSinceTurn === undefined) return true;
+  if (!tile || tile.fortStabilizationSinceTurn === undefined || !Number.isFinite(tile.fortStabilizationSinceTurn)) return true;
+  if (!Number.isFinite(state.turn)) return false;
   return state.turn - tile.fortStabilizationSinceTurn >= CAPTURED_SOURCE_STABILIZATION_TURNS.fort;
 }
 

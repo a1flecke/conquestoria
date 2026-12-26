@@ -29,8 +29,10 @@ const COURTHOUSE_OVEREXTENSION_RELIEF = 3;
 export const COURTHOUSE_SPRAWL_FLOOR = 2;
 
 function getCourthouseReliefAmount(positiveRows: UnrestPressureRow[]): number {
-  const distanceRow = positiveRows.find(r => r.label === 'Distance from capital')?.amount ?? 0;
-  const overextensionRow = positiveRows.find(r => r.label === 'Empire overextension')?.amount ?? 0;
+  const rawDistance = positiveRows.find(r => r.label === 'Distance from capital')?.amount ?? 0;
+  const rawOverextension = positiveRows.find(r => r.label === 'Empire overextension')?.amount ?? 0;
+  const distanceRow = Number.isFinite(rawDistance) ? Math.max(0, rawDistance) : 0;
+  const overextensionRow = Number.isFinite(rawOverextension) ? Math.max(0, rawOverextension) : 0;
   const rawSprawl = distanceRow + overextensionRow;
   const uncapped = Math.round(COURTHOUSE_DISTANCE_RELIEF_FRACTION * distanceRow)
     + Math.min(COURTHOUSE_OVEREXTENSION_RELIEF, overextensionRow);

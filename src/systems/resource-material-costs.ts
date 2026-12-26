@@ -146,7 +146,8 @@ export function evaluateMaterialFunding(
   ownCommitment: Readonly<Record<TradeGoodId, number>> = {},
 ): MaterialFunding {
   const rows = aggregateMaterialRows(recipe.rows).map(row => {
-    const committed = ownCommitment[row.goodId] ?? 0;
+    const rawCommitted = ownCommitment[row.goodId] ?? 0;
+    const committed = Number.isFinite(rawCommitted) ? Math.max(0, rawCommitted) : 0;
     const available = getFreeQuantity(ledger, row.goodId) + committed;
     return {
       goodId: row.goodId,

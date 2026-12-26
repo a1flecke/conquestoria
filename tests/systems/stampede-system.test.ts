@@ -439,5 +439,30 @@ describe('Stampede recurrence', () => {
     };
     expect(processHerdingInsight(elimInsightState, 'player')).toBe(elimInsightState);
   });
+
+  it('sanitizes non-finite gold in stampede rewards and insight conversion, and rejects non-finite-health herds in pillage', () => {
+    const state = createNewGame('rome', 'stampede-nan-gold', 'small');
+    owned(state.civilizations, 'player').gold = Number.NaN;
+    state.stampedes = { player: { targetCivId: 'player', eligibleTurns: 0, activeTurns: 1, cityDamage: 0, civilianDeaths: 0, pillagedTileKeys: [] } };
+
+    const rewarded = resolveStampedeOutcome(state, 'player', 'defeated');
+    expect(fixtureValue(rewarded.civilizations.player).gold).toBe(10);
+
+    const expiredNanGold = {
+      ...rewarded,
+      turn: rewarded.turn + 10,
+      civilizations: {
+        ...rewarded.civilizations,
+        player: { ...fixtureValue(rewarded.civilizations.player), gold: Number.NaN },
+      },
+    };
+    const converted = processHerdingInsight(expiredNanGold, 'player');
+    expect(fixtureValue(converted.civilizations.player).gold).toBe(20);
+
+    const tile = Object.values(state.map.tiles).find(t => t.terrain !== 'ocean')!;
+    owned(state, 'map').tiles[`${tile.coord.q},${tile.coord.r}`] = { ...draftOf(tile), owner: 'player', improvement: 'farm', improvementTurnsLeft: 0 };
+    state.units.herd = { ...Object.values(state.units)[0]!, id: 'herd', owner: 'crisis-force', position: tile.coord, health: Number.NaN };
+    expect(applyStampedePillage(state, 'player', 'herd')).toBe(state);
+  });
 });
 

@@ -481,7 +481,7 @@ export function deriveStrategicWarningTransitions(
       if (warning.kind === 'domination-eased') return true;
       const lastWarningTurn = ledger.lastWarningTurnByKey[warning.warningKey];
       if (warning.kind === 'domination') {
-        return lastWarningTurn === undefined || finalState.turn - lastWarningTurn >= 5;
+        return lastWarningTurn === undefined || !Number.isFinite(lastWarningTurn) || finalState.turn - lastWarningTurn >= 5;
       }
       return lastWarningTurn !== finalState.turn;
     })

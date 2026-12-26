@@ -1400,4 +1400,31 @@ describe('#1509 MR12 — route manifests', () => {
     expect(getProcurementRemaining(world(), BUYER, { goodId: IRON, targetQuantity: Number.NaN })).toBe(0);
     expect(getProcurementRemaining(world(), BUYER, { goodId: IRON, targetQuantity: Number.POSITIVE_INFINITY })).toBe(0);
   });
+
+  it('sanitizes non-finite manifest quantities/paid totals and guards non-finite buyerGold or maxUnitPrice in loadRouteManifest', async () => {
+    const { getRouteManifestIncomingQuantity, getRouteManifestPaid } = await import('@/systems/resource-procurement');
+    const badManifest = {
+      supplierCivId: SELLER,
+      purchaseTurn: 1,
+      items: [
+        { goodId: IRON, quantity: Number.NaN, paid: Number.NaN, claimId: 'c1' },
+        { goodId: IRON, quantity: -3, paid: -10, claimId: 'c2' },
+        { goodId: IRON, quantity: 4, paid: 25, claimId: 'c3' },
+      ],
+    };
+    const badRoute = { id: 'r-bad', fromCityId: BUYER_CITY, toCityId: SELLER_CITY, goldPerTrip: 1, turnsPerTrip: 1, manifest: badManifest } as unknown as TradeRoute;
+    expect(getRouteManifestIncomingQuantity(badRoute)).toBe(4);
+    expect(getRouteManifestPaid(badRoute)).toBe(25);
+
+    const nanGoldState = world();
+    nanGoldState.civilizations[BUYER] = { ...nanGoldState.civilizations[BUYER]!, gold: Number.NaN };
+    const afterNanGold = loadRouteManifest(nanGoldState, 'route-1');
+    expect(routeOf(afterNanGold).manifest).toBeUndefined();
+
+    const nanMaxPriceState = world({
+      orders: { orders: [{ goodId: IRON, targetQuantity: 4, maxUnitPrice: Number.NaN }] },
+    });
+    const afterNanPrice = loadRouteManifest(nanMaxPriceState, 'route-1');
+    expect(routeOf(afterNanPrice).manifest).toBeUndefined();
+  });
 });

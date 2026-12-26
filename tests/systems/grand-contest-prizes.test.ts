@@ -216,4 +216,14 @@ describe('Grand Contest prizes (#1693)', () => {
     withAwards(state, [award('ghost-civ', 'grand-exhibition', 'gold')]);
     expect(getActiveGrandContestPrizes(state, 'ghost-civ')).toEqual([]);
   });
+
+  it('returns 0 strength for awards with non-finite edition or non-finite state.turn', () => {
+    const state = createContestGame();
+    const [p1] = majorIds(state);
+    const prize = award(p1!, 'grand-exhibition', 'gold');
+    withAwards(state, [prize]);
+
+    expect(getGrandContestPrizeStrength(state, { ...prize, edition: Number.NaN })).toBe(0);
+    expect(getGrandContestPrizeStrength({ ...state, turn: Number.NaN }, prize)).toBe(0);
+  });
 });

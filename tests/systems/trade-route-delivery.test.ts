@@ -131,4 +131,25 @@ describe('#1504 MR07 — recipient-specific delivery', () => {
     ]);
     expect(next).toBe(state);
   });
+
+  it('sanitizes non-finite city.food and city.productionProgress when crediting deliveries', () => {
+    const base = makeState();
+    const state: GameState = {
+      ...base,
+      cities: {
+        ...base.cities,
+        'dest-city': {
+          ...fixtureValue(base.cities['dest-city']),
+          food: Number.NaN,
+          productionProgress: Number.NaN,
+        },
+      },
+    };
+    const next = applyTradeRouteDeliveries(state, [
+      { routeId: 'r1', recipient: 'destination-city-food', cityId: 'dest-city', amount: 3 },
+      { routeId: 'r2', recipient: 'destination-city-production', cityId: 'dest-city', amount: 4 },
+    ]);
+    expect(fixtureValue(next.cities['dest-city']).food).toBe(3);
+    expect(fixtureValue(next.cities['dest-city']).productionProgress).toBe(4);
+  });
 });

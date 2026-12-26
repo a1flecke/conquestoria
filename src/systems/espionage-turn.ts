@@ -97,7 +97,7 @@ export function processSpyTurn(
     }
 
     if (updated.status === 'cooldown') {
-      updated.cooldownTurns -= 1;
+      updated.cooldownTurns = Number.isFinite(updated.cooldownTurns) ? updated.cooldownTurns - 1 : 0;
       if (updated.cooldownTurns <= 0) {
         updated.status = 'idle';
         updated.cooldownTurns = 0;
@@ -108,7 +108,7 @@ export function processSpyTurn(
 
     if (updated.status === 'on_mission' && updated.currentMission) {
       const mission = { ...updated.currentMission };
-      mission.turnsRemaining -= 1;
+      mission.turnsRemaining = Number.isFinite(mission.turnsRemaining) ? mission.turnsRemaining - 1 : 0;
 
       if (mission.turnsRemaining <= 0) {
         // Resolve mission
@@ -131,7 +131,9 @@ export function processSpyTurn(
 
         if (roll < successChance) {
           // Success
-          updated.experience = Math.min(100, updated.experience + Math.round(getMissionXp(mission.type) * xpMultiplier));
+          const safeXp = Number.isFinite(updated.experience) ? Math.max(0, updated.experience) : 0;
+          const safeMult = Number.isFinite(xpMultiplier) ? Math.max(0, xpMultiplier) : 1;
+          updated.experience = Math.min(100, safeXp + Math.round(getMissionXp(mission.type) * safeMult));
           updated.status = 'stationed';
           updated.currentMission = null;
           events.push({

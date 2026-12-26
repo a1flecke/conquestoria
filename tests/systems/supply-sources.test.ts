@@ -130,6 +130,21 @@ describe('isFortStabilized', () => {
     const state = { turn: 1, map: { tiles: { k: { coord: { q: 0, r: 0 } } } } } as unknown as GameState;
     expect(isFortStabilized(state, { q: 0, r: 0 })).toBe(true);
   });
+
+  it('treats non-finite stabilization timestamps as stabilized and rejects non-finite state.turn when stabilizing', () => {
+    expect(isCityStabilized({ turn: 10 } as GameState, { conquestTurn: Number.NaN } as City)).toBe(true);
+    expect(isCityStabilized({ turn: Number.NaN } as GameState, { conquestTurn: 5 } as City)).toBe(false);
+    const nanFortState = {
+      turn: 10,
+      map: { tiles: { [hexKey({ q: 1, r: 1 })]: { coord: { q: 1, r: 1 }, fortStabilizationSinceTurn: Number.NaN } } },
+    } as unknown as GameState;
+    expect(isFortStabilized(nanFortState, { q: 1, r: 1 })).toBe(true);
+    const nanTurnFortState = {
+      turn: Number.NaN,
+      map: { tiles: { [hexKey({ q: 1, r: 1 })]: { coord: { q: 1, r: 1 }, fortStabilizationSinceTurn: 5 } } },
+    } as unknown as GameState;
+    expect(isFortStabilized(nanTurnFortState, { q: 1, r: 1 })).toBe(false);
+  });
 });
 
 describe('getPrimarySupplySource', () => {

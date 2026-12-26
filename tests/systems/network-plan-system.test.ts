@@ -498,4 +498,34 @@ describe('network plan lifecycle', () => {
     expect(retargeted.validation.ok).toBe(true);
     expect(retargeted.plan?.nextResolutionTurn).toBe(safeguarded.turn + 1);
   });
+
+  it('rejects non-finite health units as sources, survey-grid linked units, or formation targets', () => {
+    const state = makeState();
+    owned(state.units, 'unit-cyber').health = Number.NaN;
+    expect(validateNetworkPlanAssignment(state, {
+      ownerCivId: 'player',
+      sourceUnitId: 'unit-cyber',
+      definitionId: 'harden',
+      target: { kind: 'city', cityId: 'city-player' },
+    })).toEqual({ ok: false, reason: 'invalid-source' });
+
+    owned(state.cities, 'city-player').buildings = ['space_center'];
+    expect(validateNetworkPlanAssignment(state, {
+      ownerCivId: 'player',
+      source: { kind: 'city', cityId: 'city-player' },
+      definitionId: 'survey-grid',
+      target: { kind: 'city', cityId: 'city-player' },
+      linkedUnitIds: ['unit-cyber'],
+    })).toEqual({ ok: false, reason: 'invalid-target' });
+
+    state.units.controller = makeDroneController('controller', 'player', 1);
+    state.units.escort = { ...makeCyberUnit('escort', 'player', 2), type: 'exosuit_infantry', health: Number.NaN };
+    owned(state.civilizations, 'player').units.push('controller', 'escort');
+    expect(validateNetworkPlanAssignment(state, {
+      ownerCivId: 'player',
+      sourceUnitId: 'controller',
+      definitionId: 'guardian-screen',
+      target: { kind: 'formation', unitIds: ['escort'] },
+    })).toEqual({ ok: false, reason: 'invalid-target' });
+  });
 });

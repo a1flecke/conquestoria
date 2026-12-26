@@ -214,9 +214,10 @@ export function resolveStampedeOutcome(
   if (!stampede || !civ || civ.isEliminated || stampede.phase === 'resolved' || stampede.rewardGranted) return state;
   const rewardGranted = outcome !== 'survived';
   const rewardGold = rewardGranted ? Math.min(10 * resolveCivilizationEra(civ.techState.completed), 80) : 0;
+  const safeGold = Number.isFinite(civ.gold) ? civ.gold : 0;
   return {
     ...state,
-    civilizations: rewardGold > 0 ? { ...state.civilizations, [targetCivId]: { ...civ, gold: civ.gold + rewardGold } } : state.civilizations,
+    civilizations: rewardGold > 0 ? { ...state.civilizations, [targetCivId]: { ...civ, gold: safeGold + rewardGold } } : state.civilizations,
     stampedes: {
       ...state.stampedes,
       [targetCivId]: {
@@ -275,9 +276,10 @@ export function processHerdingInsight(state: GameState, targetCivId: string): Ga
     };
   }
   const gold = stampede.herdingInsightEligibleUnitSeen ? 0 : 20;
+  const safeGold = Number.isFinite(civ.gold) ? civ.gold : 0;
   return {
     ...state,
-    civilizations: gold > 0 ? { ...state.civilizations, [targetCivId]: { ...civ, gold: civ.gold + gold } } : state.civilizations,
+    civilizations: gold > 0 ? { ...state.civilizations, [targetCivId]: { ...civ, gold: safeGold + gold } } : state.civilizations,
     stampedes: {
       ...state.stampedes,
       [targetCivId]: { ...stampede, herdingInsight: { ...insight, consumed: true } },
@@ -289,7 +291,7 @@ export function processHerdingInsight(state: GameState, targetCivId: string): Ga
 export function applyStampedePillage(state: GameState, targetCivId: string, unitId: string): GameState {
   const stampede = state.stampedes?.[targetCivId];
   const unit = state.units[unitId];
-  if (!stampede || stampede.phase === 'resolved' || !unit || unit.health <= 0 || unit.transportId || unit.airBase || unit.owner !== CRISIS_FORCE_OWNER || (stampede.pillagesThisTurn ?? 0) >= 2) return state;
+  if (!stampede || stampede.phase === 'resolved' || !unit || !Number.isFinite(unit.health) || unit.health <= 0 || unit.transportId || unit.airBase || unit.owner !== CRISIS_FORCE_OWNER || (stampede.pillagesThisTurn ?? 0) >= 2) return state;
   const key = hexKey(unit.position);
   const tile = state.map.tiles[key];
   if (!tile || tile.owner !== targetCivId || tile.improvement === 'none' || tile.improvementTurnsLeft !== 0 || stampede.pillagedTileKeys.includes(key)) return state;

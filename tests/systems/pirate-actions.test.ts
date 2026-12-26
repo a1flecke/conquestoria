@@ -464,5 +464,25 @@ describe('enclave assault and canonical destruction', () => {
     const airBased = makeFlotillaState({ airBase: { kind: 'city', cityId: 'c1' } });
     expect(getPirateContractQuote(airBased.state, airBased.factionId, 'player', 'ai-1').available).toBe(false);
   });
+
+  it('rejects dead or non-finite-health attackers and eliminated owners in enclave assault and pirate destruction', () => {
+    const state = stateFixture();
+    const current = addFaction(state, faction('raiding'));
+    addUnit(state, 'attacker', 'trireme', 'player', { q: 5, r: 4 });
+    owned(state.units, 'attacker').health = Number.NaN;
+    expect(getEnclaveAssaultPreview(state, current.id, 'attacker').available).toBe(false);
+
+    owned(state.units, 'attacker').health = 100;
+    owned(state.civilizations, 'player').isEliminated = true;
+    expect(getEnclaveAssaultPreview(state, current.id, 'attacker').available).toBe(false);
+
+    const destroyed = destroyPirateFaction(state, {
+      factionId: current.id,
+      destroyedByOwnerId: 'player',
+      reason: 'combat',
+      position: { q: 5, r: 5 },
+    });
+    expect(destroyed.bountyAwarded).toBe(0);
+  });
 });
 
