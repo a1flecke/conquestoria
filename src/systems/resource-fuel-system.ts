@@ -8,8 +8,10 @@ import { requireIndex } from '@/systems/record-entry';
 // order without changing the amount of fuel a building needs.
 import type { Building, City, GameState } from '@/core/types';
 import type { TradeGoodId } from '@/core/types/commerce';
+import { compareIds } from '@/kernel/compare';
 import { BUILDINGS } from './city-building-catalog';
-import { getCivilizationLiveness } from './civilization-liveness';
+import { getOwnedCities } from './city-ownership';
+import { getCivilizationLiveness, getMajorCiv } from './civilization-liveness';
 import { getCivMaterialLedger } from './resource-material-state';
 import { consumeStock, creditImportedStock, getFreeQuantity, getIncomingQuantity } from './resource-reserve-system';
 import { findTradeGood } from './trade-good-definitions';
@@ -47,17 +49,18 @@ export function getCityFuelDemands(city: City): CityFuelDemand[] {
   });
 }
 
+function getFuelCities(state: GameState, civId: string): readonly City[] {
+  const civ = getMajorCiv(state.civilizations, civId);
+  return civ && !civ.isEliminated ? getOwnedCities(state, civId) : [];
+}
+
 /** Scheduled per-round demand by good for one civilization, regardless of current stock. */
 export function getCivFuelDemandByGood(
   state: GameState,
   civId: string,
 ): Record<TradeGoodId, number> {
-  const civ = state.civilizations[civId];
-  if (!civ || civ.isEliminated) return {};
   const demand: Record<TradeGoodId, number> = {};
-  for (const cityId of civ.cities) {
-    const city = state.cities[cityId];
-    if (!city || city.owner !== civId) continue;
+  for (const city of getFuelCities(state, civId)) {
     for (const entry of getCityFuelDemands(city)) {
       demand[entry.goodId] = (demand[entry.goodId] ?? 0) + entry.units;
     }
@@ -85,9 +88,7 @@ export function setFuelConservationPolicy(
   };
 }
 
-function withCityFallback(state: GameState, cityId: string, fallback: readonly string[]): GameState {
-  const city = state.cities[cityId];
-  if (!city) return state;
+function withCityFallback(state: GameState, city: City, fallback: readonly string[]): GameState {
   const current = city.fuelFallbackBuildingIds ?? [];
   if (current.length === fallback.length && current.every((id, index) => id === fallback[index])) {
     return state;
@@ -96,7 +97,7 @@ function withCityFallback(state: GameState, cityId: string, fallback: readonly s
     ...state,
     cities: {
       ...state.cities,
-      [cityId]: {
+      [city.id]: {
         ...city,
         ...(fallback.length > 0
           ? { fuelFallbackBuildingIds: [...fallback] }
@@ -116,17 +117,13 @@ export function allocateFuelForRound(state: GameState): GameState {
   const civIds = Object.keys(state.civilizations).sort();
 
   for (const civId of civIds) {
-    if (!getCivilizationLiveness(state, civId).living) continue;
-    const civ = next.civilizations[civId];
-    if (!civ) continue;
+    const cities = getFuelCities(state, civId);
+    if (cities.length === 0) continue;
     const originalLedger = getCivMaterialLedger(next, civId);
     let ledger = originalLedger;
-    const demands = [...(civ.cities)]
-      .sort()
-      .flatMap(cityId => {
-        const city = next.cities[cityId];
-        return city && city.owner === civId ? getCityFuelDemands(city) : [];
-      });
+    const demands = [...cities]
+      .sort((left, right) => compareIds(left.id, right.id))
+      .flatMap(getCityFuelDemands);
     const policy = getFuelConservationPolicy(next, civId);
     demands.sort((left, right) => {
       if (policy === 'conserve' && left.lostProduction !== right.lostProduction) {
@@ -136,7 +133,6 @@ export function allocateFuelForRound(state: GameState): GameState {
     });
 
     const fallbackByCity = new Map<string, string[]>();
-    for (const cityId of civ.cities) fallbackByCity.set(cityId, []);
     for (const demand of demands) {
       if (demand.units <= 0) continue;
       if (getFreeQuantity(ledger, demand.goodId) >= demand.units) {
@@ -147,14 +143,15 @@ export function allocateFuelForRound(state: GameState): GameState {
           if (project?.firstDelivery && project.firstDelivery.round < next.turn
             && project.firstFueledRound === undefined && spent.consumed && spent.consumed.imported > 0
             && project.ownerId === civId && project.homeCityId === demand.cityId
-            && next.cities[demand.cityId]?.owner === civId
             && project.buildingId === demand.buildingId && project.goodId === demand.goodId) {
             next = { ...next, freightProject: { ...project, firstFueledRound: next.turn } };
           }
           continue;
         }
       }
-      fallbackByCity.get(demand.cityId)?.push(demand.buildingId);
+      const fallback = fallbackByCity.get(demand.cityId) ?? [];
+      fallback.push(demand.buildingId);
+      fallbackByCity.set(demand.cityId, fallback);
     }
 
     if (ledger !== originalLedger) {
@@ -163,9 +160,8 @@ export function allocateFuelForRound(state: GameState): GameState {
         materialReservesByCiv: { ...(next.materialReservesByCiv ?? {}), [civId]: ledger },
       };
     }
-    for (const [cityId, fallback] of fallbackByCity) {
-      if (next.cities[cityId]?.owner !== civId) continue;
-      next = withCityFallback(next, cityId, fallback);
+    for (const city of cities) {
+      next = withCityFallback(next, city, fallbackByCity.get(city.id) ?? []);
     }
   }
   return next;

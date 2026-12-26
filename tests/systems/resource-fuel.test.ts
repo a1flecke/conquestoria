@@ -15,6 +15,7 @@ import { calculateCityYields } from '@/systems/resource-system';
 import { BUILDINGS } from '@/systems/city-building-catalog';
 import { getExportableQuantity } from '@/systems/resource-reserve-system';
 import { resourceGoodId } from '@/systems/trade-good-definitions';
+import { fixtureValue } from '../helpers/fixture-value';
 
 /**
  * #1512 MR15 — selected industrial fuel demand and graceful shortages.
@@ -204,6 +205,26 @@ describe('#1512 MR15 — industrial fuel allocation', () => {
   it('declares demand only for the selected fuel-backed buildings', () => {
     const state = world([['factory', 'assembly_line', 'oil_refinery']]);
     expect(getCityFuelDemands(state.cities.c0!).map(entry => entry.goodId)).toEqual([COAL, OIL]);
+  });
+
+  it('forecasts and allocates fuel from current city ownership when the roster is stale', () => {
+    const state = world([['factory'], ['factory'], ['factory']], { [COAL]: { native: 1, imported: 0 } });
+    const first = { ...fixtureValue(state.cities.c0), fuelFallbackBuildingIds: ['factory'] };
+    const second = fixtureValue(state.cities.c1);
+    const foreign = { ...fixtureValue(state.cities.c2), owner: 'rival', fuelFallbackBuildingIds: ['factory'] };
+    state.cities = { c2: foreign, c1: second, c0: first };
+    state.civilizations.player = {
+      ...fixtureValue(state.civilizations.player),
+      cities: ['c1', 'c1', 'c1', 'c2', 'missing'],
+    };
+    expect(getCityFuelDemands(first)).toMatchObject([{ goodId: COAL, units: 1 }]);
+
+    expect(getFuelRunway(state, 'player', COAL)).toMatchObject({ demandPerRound: 2, free: 1, status: 'shortage' });
+    const allocated = allocateFuelForRound(state);
+    expect(getCityFuelStatus(allocated, fixtureValue(allocated.cities.c0))).toMatchObject([{ powered: true }]);
+    expect(getCityFuelStatus(allocated, fixtureValue(allocated.cities.c1))).toMatchObject([{ powered: false }]);
+    expect(allocated.cities.c2).toBe(foreign);
+    expect(getFuelRunway(allocated, 'player', COAL).free).toBe(0);
   });
 
   it('ignores stale foreign city IDs in fuel demand/allocation and rejects eliminated civ policy changes', () => {
