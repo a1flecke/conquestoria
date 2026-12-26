@@ -30,9 +30,6 @@
 # `createSimulationRng` (src/kernel/simulation-rng.ts). This file only grows
 # when a *future* audit finds a call site missed here.
 
-# --- barbarian-camp-placement.ts (byte-identical to kernel `lehmerRng`; moving to it needs the camp-placement-is-a-leaf
-#     module rule to allow that import first, in its own PR) ---
-src/systems/barbarian-camp-placement.ts:16 # [LOW] lcg() recurrence body — duplicate of lehmerRng, shared with barbarian-system's turn
 
 # --- round-phases/per-civ/general-candidates.ts (deriveGeneralCandidateSeed, #932 — already gameId-rooted) ---
 src/engine/turn/round-phases/per-civ/general-candidates.ts:23 # [LOW] deriveGeneralCandidateSeed (#932) — already gameId-rooted; its fold is now deterministic-hash.ts's lehmerFoldByCodePoint (#1234), this line only chooses the turn-derived start
