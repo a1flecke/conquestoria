@@ -1,0 +1,18 @@
+{
+  "repoId": "conquestoria",
+  "exclude": [
+    ".claude/worktrees/",
+    ".spannercg/",
+    ".verification/",
+    ".vite/",
+    ".worktrees/",
+    ".yarn/",
+    "dist/",
+    "node_modules/",
+    "playwright-report/",
+    "public/audio/",
+    "src-tauri/gen/",
+    "src-tauri/target/",
+    "test-results/"
+  ]
+}

@@ -29,14 +29,17 @@ expect_allow() {
 FAKE_PAT="ghp_$(printf 'a%.0s' $(seq 1 30))"
 FAKE_FINE="github_pat_$(printf 'b%.0s' $(seq 1 30))"
 
-# 1. The MCP image is started only by the managed script.
+# 1. Managed container images are started only by their managed scripts.
 expect_block 'podman run -d --rm -p 127.0.0.1:8082:8082 ghcr.io/github/github-mcp-server http'
 expect_block 'podman run -i --rm ghcr.io/github/github-mcp-server'
 expect_block 'docker run -i --rm ghcr.io/github/github-mcp-server'
 expect_block '/opt/podman/bin/podman run --rm ghcr.io/github/github-mcp-server http --port 8082'
 expect_block 'podman container run ghcr.io/github/github-mcp-server'
 expect_block 'cd /tmp && podman create ghcr.io/github/github-mcp-server'
-echo "ok 1: starting the MCP image by hand is blocked"
+expect_block 'podman run -d -p 127.0.0.1:15000:15000 us-docker.pkg.dev/spanner-omni/images/spanner-omni:latest start-single-server'
+expect_block 'docker run -d --network host us-docker.pkg.dev/spanner-omni/images/spanner-omni:latest start-single-server'
+expect_block '/opt/podman/bin/podman create us-docker.pkg.dev/spanner-omni/images/spanner-omni:latest'
+echo "ok 1: starting managed container images (github-mcp-server, spanner-omni) by hand is blocked"
 
 # 2. Bulk or whole-engine destruction.
 expect_block 'podman system reset'
@@ -85,13 +88,19 @@ expect_block 'gh auth token'
 expect_block 'export GITHUB_PERSONAL_ACCESS_TOKEN=$(gh auth token)'
 echo "ok 4: tokens on a command line and 'gh auth token' are blocked"
 
-# Allowed: the managed script and every narrow, single-container command.
+# Allowed: the managed scripts and every narrow, single-container command.
 expect_allow './scripts/github-mcp-podman.sh up'
 expect_allow './scripts/github-mcp-podman.sh down'
 expect_allow './scripts/github-mcp-podman.sh status'
 expect_allow './scripts/github-mcp-podman.sh logs -f'
 expect_allow './scripts/github-mcp-podman.sh gemini-config'
 expect_allow 'GITHUB_MCP_PORT=9191 GITHUB_MCP_READ_ONLY=1 ./scripts/github-mcp-podman.sh up'
+expect_allow './scripts/spanner-omni.sh up'
+expect_allow './scripts/spanner-omni.sh down'
+expect_allow './scripts/spanner-omni.sh status'
+expect_allow './scripts/spannercg.sh setup'
+expect_allow 'mise run spanner:up'
+expect_allow 'mise run spannercg:up'
 expect_allow 'podman ps'
 expect_allow 'podman ps -a'
 expect_allow 'podman logs github-mcp-server'
@@ -126,6 +135,9 @@ echo "ok 6: mentions inside search patterns and git/gh messages are allowed"
 msg="$(jq -n --arg c 'podman run ghcr.io/github/github-mcp-server' '{tool_name:"Bash",tool_input:{command:$c}}' | bash "$HOOK" 2>&1 >/dev/null || true)"
 echo "$msg" | grep -q 'scripts/github-mcp-podman.sh up' || fail "the block message does not name the managed script"
 echo "$msg" | grep -q '.claude/rules/github-mcp-podman.md' || fail "the block message does not name the rule file"
+msg="$(jq -n --arg c 'podman run us-docker.pkg.dev/spanner-omni/images/spanner-omni:latest' '{tool_name:"Bash",tool_input:{command:$c}}' | bash "$HOOK" 2>&1 >/dev/null || true)"
+echo "$msg" | grep -q 'mise run spanner:up' || fail "the spanner-omni block message does not name mise run spanner:up"
+echo "$msg" | grep -q '.claude/rules/spanner-code-graph.md' || fail "the spanner-omni block message does not name the spanner rule file"
 msg="$(jq -n --arg c "export T=$FAKE_PAT" '{tool_name:"Bash",tool_input:{command:$c}}' | bash "$HOOK" 2>&1 >/dev/null || true)"
 echo "$msg" | grep -q "$FAKE_PAT" && fail "the token block message echoes the token"
 echo "ok 7: block messages name the safe path and never echo a token"

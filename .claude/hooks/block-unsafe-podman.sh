@@ -53,11 +53,17 @@ fi
 ENGINE='(/[^[:space:];&|]*/)?(podman|docker)'
 RUN="${CMDPOS}${ENGINE}[[:space:]]+(container[[:space:]]+)?(run|create)[[:space:]]"
 
-# --- 1. The MCP image is started only by the managed script. ---
+# --- 1. Managed container images are started only by their managed scripts. ---
 if echo "$SCAN" | grep -qE "${RUN}[^;&|]*github-mcp-server"; then
   block "do not start the GitHub MCP server image by hand." \
     "Use the managed script, which binds loopback only and keeps the token out of the container:
   ./scripts/github-mcp-podman.sh up      (and: down | status | logs | gemini-config)"
+fi
+if echo "$SCAN" | grep -qE "${RUN}[^;&|]*spanner-omni"; then
+  block "do not start the Spanner Omni image by hand." \
+    "Use mise or the managed script, which binds 127.0.0.1 loopback only and never uses --network host:
+  mise run spanner:up                    (or: ./scripts/spanner-omni.sh up | down | status | logs)
+See .claude/rules/spanner-code-graph.md and docs/spanner-code-graph.md."
 fi
 
 # --- 2. Bulk or whole-engine destruction. ---
