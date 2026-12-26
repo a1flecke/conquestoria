@@ -8,11 +8,10 @@ import { getLuxuryCoverage, getNextLuxuryShipment } from '@/systems/luxury-servi
 import { getFuelConservationPolicy } from '@/systems/resource-fuel-system';
 import { resourceGoodId } from '@/systems/trade-good-definitions';
 import { createGameButton } from './ui-kit';
-import { createSlotIndex } from './dom-slot-index';
 import { buildPlayerRouteListSection } from './trade-route-presentation';
 import type { MarketplaceCallbacks } from '@/app/panel-views-port';
 import { countLabel } from '@/kernel/text';
-import { setSlotText } from '@/ui/dom-slot-index';
+import { appendElement, appendText } from '@/ui/dom-text';
 
 export function createMarketplacePanel(
   container: HTMLElement,
@@ -38,128 +37,98 @@ export function createMarketplacePanel(
   const knownDefs    = RESOURCE_DEFINITIONS.filter(d => viewerTechs.has(d.tech));
   const unknownCount = RESOURCE_DEFINITIONS.length - knownDefs.length;
 
-  // Build "Your Resources" summary — filter against knownDefs for self-documentation
-  // (ownedResources already requires tech; knownDefs filter makes intent explicit)
+  const root = appendElement(panel, 'div', 'max-width:500px;margin:0 auto;');
+  const header = appendElement(root, 'div', 'display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;');
+  appendText(header, 'h2', 'Trade & Supply', 'margin:0;font-size:18px;color:#e8c170;');
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.id = 'mp-close';
+  close.setAttribute('aria-label', 'Close Trade & Supply');
+  close.style.cssText = 'min-width:44px;min-height:44px;color:inherit;font:inherit;border:none;background:none;cursor:pointer;font-size:22px;';
+  close.textContent = '✕';
+  header.appendChild(close);
+
+  // Every game string is set as text, never as markup.
+  const text = (parent: HTMLElement, tag: 'div' | 'span', key: string, value: string, style?: string): HTMLElement => {
+    const element = appendText(parent, tag, value, style);
+    element.dataset.text = key;
+    return element;
+  };
+  const section = (name: string, key: string, heading: string, style?: string): HTMLElement => {
+    const element = appendElement(root, 'section', style);
+    element.dataset.section = name;
+    text(element, 'div', key, heading, 'font-size:13px;font-weight:bold;color:#e8c170;margin-bottom:6px;');
+    return element;
+  };
+
+  // #1504 MR07: the three named sections. Routes is the live route roster; Supplies explains what
+  // cannot be bought yet rather than offering unfinished controls; Policies names the controls that
+  // arrive with supply (MR12/MR16) without advertising an action that does not exist.
+  const routes = section('trade-supply-routes', 'routes-heading', 'Routes', 'margin-bottom:18px;');
+  const routesSection = appendElement(routes, 'div');
+  routesSection.id = 'mp-routes-section';
+  const supplies = section('trade-supply-supplies', 'supplies-heading', 'Supplies', 'margin-bottom:18px;');
+
+  // "Your Resources" summary: filtered against knownDefs so it shows only what the viewer's techs reveal.
   const luxuryOwned = knownDefs
     .filter(d => d.type === 'luxury' && ownedResources.has(d.id as ResourceType))
     .map(d => d.name);
   const strategicOwned = knownDefs
     .filter(d => d.type === 'strategic' && ownedResources.has(d.id as ResourceType))
     .map(d => d.name);
-  const yourResourcesHtml = `
-    <div style="background:rgba(255,255,255,0.04);border-radius:8px;padding:10px 12px;margin-bottom:12px;">
-      <div style="font-size:13px;font-weight:bold;color:#e8c170;margin-bottom:6px;" data-text="your-resources-heading"></div>
-      <div data-text="your-resources-body"></div>
-    </div>
-  `;
+  const yours = appendElement(supplies, 'div', 'background:rgba(255,255,255,0.04);border-radius:8px;padding:10px 12px;margin-bottom:12px;');
+  text(yours, 'div', 'your-resources-heading', 'Your Resources', 'font-size:13px;font-weight:bold;color:#e8c170;margin-bottom:6px;');
+  const yoursBody = appendElement(yours, 'div');
+  yoursBody.dataset.text = 'your-resources-body';
+  if (luxuryOwned.length === 0 && strategicOwned.length === 0) {
+    yoursBody.textContent = 'None';
+  } else {
+    for (const [label, names] of [['Luxury', luxuryOwned], ['Strategic', strategicOwned]] as const) {
+      appendText(yoursBody, 'div', `${label} (${names.length}): ${names.length > 0 ? names.join(', ') : '—'}`, 'font-size:12px;opacity:0.8;');
+    }
+  }
 
-  // Build resource row placeholders — knownDefs only (tech-gated).
-  // NOTE: Both this builder and the setText loop below are index-coupled on knownDefs;
-  // they must iterate the same array in the same order. Tests catch any desync.
-  // A counted material row renders the live reserve model instead of an inventory boolean (#1506 MR09).
-  const resourceRowsHtml = knownDefs.map((def, idx) => {
-    const typeColor = def.type === 'luxury' ? '#d4a' : '#8af';
-    const reserve = reserveRows.get(resourceGoodId(def.id));
-
-    const statusHtml = reserve
-      ? `
-          <div data-reserve-good="${reserve.goodId}" style="font-size:11px;display:flex;flex-direction:column;gap:2px;margin-top:2px;">
-            <div style="opacity:0.8;" data-text="res-stored-${idx}"></div>
-            <div style="opacity:0.7;" data-text="res-committed-${idx}"></div>
-            <div style="opacity:0.7;" data-text="res-rate-${idx}"></div>
-            <div style="color:#d9a25c;" data-text="res-cap-${idx}"></div>
-            <div style="color:#e8c170;" data-text="res-fuel-${idx}"></div>
-            <div style="color:#e8c170;" data-text="res-assistance-${idx}"></div>
-          </div>
-        `
-      : `<div style="font-size:11px;opacity:0.6;" data-text="res-owned-${idx}"></div>`;
-
-    return `
-      <div style="background:rgba(255,255,255,0.06);border-radius:8px;padding:10px 12px;display:flex;align-items:center;gap:10px;">
-        <div style="flex:1;">
-          <div style="font-size:13px;font-weight:bold;"><span data-text="res-name-${idx}"></span> <span style="font-size:10px;color:${typeColor};" data-text="res-type-${idx}"></span></div>
-          ${statusHtml}
-          <div style="font-size:10px;opacity:0.65;" data-text="res-effect-${idx}"></div>
-          ${def.type === 'luxury' ? `<div style="font-size:10px;color:#d4a;" data-text="lux-coverage-${idx}"></div>` : ''}
-        </div>
-      </div>
-    `;
-  }).join('');
-
-  panel.innerHTML = `
-    <div style="max-width:500px;margin:0 auto;">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
-        <h2 style="margin:0;font-size:18px;color:#e8c170;">Trade &amp; Supply</h2>
-        <button type="button" id="mp-close" aria-label="Close Trade &amp; Supply" style="min-width:44px;min-height:44px;color:inherit;font:inherit;border:none;background:none;cursor:pointer;font-size:22px;">✕</button>
-      </div>
-      <section data-section="trade-supply-routes" style="margin-bottom:18px;">
-        <div data-text="routes-heading" style="font-size:13px;font-weight:bold;color:#e8c170;margin-bottom:6px;"></div>
-        <div id="mp-routes-section"></div>
-      </section>
-      <section data-section="trade-supply-supplies" style="margin-bottom:18px;">
-        <div data-text="supplies-heading" style="font-size:13px;font-weight:bold;color:#e8c170;margin-bottom:6px;"></div>
-        ${yourResourcesHtml}
-        <div style="display:flex;flex-direction:column;gap:8px;">
-          ${resourceRowsHtml}
-        </div>
-        ${unknownCount > 0 ? '<div style="font-size:12px;opacity:0.5;text-align:center;margin-top:8px;" data-text="discoverable-footer"></div>' : ''}
-      </section>
-      <section data-section="trade-supply-policies">
-        <div data-text="policies-heading" style="font-size:13px;font-weight:bold;color:#e8c170;margin-bottom:6px;"></div>
-        <div id="mp-policies-body" style="font-size:12px;opacity:0.85;"></div>
-      </section>
-    </div>
-  `;
-
-  // Inject all dynamic text via textContent (XSS-safe), found through one index rather than a DOM walk per row
-  const slot = createSlotIndex(panel);
-
-  // #1504 MR07: the three named sections. Routes is the live route roster; Supplies explains what
-  // cannot be bought yet rather than offering unfinished controls; Policies names the controls that
-  // arrive with supply (MR12/MR16) without advertising an action that does not exist.
-  setSlotText(slot, 'routes-heading', 'Routes');
-  setSlotText(slot, 'supplies-heading', 'Supplies');
-  setSlotText(slot, 'policies-heading', 'Seller policies');
-
-  // Both this loop and the row builder above iterate knownDefs — must stay in sync
+  // Resource rows: knownDefs only (tech-gated). A counted material row shows the live reserve model
+  // instead of an inventory boolean (#1506 MR09).
+  const rows = appendElement(supplies, 'div', 'display:flex;flex-direction:column;gap:8px;');
   knownDefs.forEach((def, idx) => {
     const reserve = reserveRows.get(resourceGoodId(def.id));
-    setSlotText(slot, `res-name-${idx}`, `${def.icon} ${def.name}`);
-    setSlotText(slot, `res-type-${idx}`, def.type.charAt(0).toUpperCase() + def.type.slice(1));
+    const card = appendElement(rows, 'div', 'background:rgba(255,255,255,0.06);border-radius:8px;padding:10px 12px;display:flex;align-items:center;gap:10px;');
+    const column = appendElement(card, 'div', 'flex:1;');
+    const title = appendElement(column, 'div', 'font-size:13px;font-weight:bold;');
+    text(title, 'span', `res-name-${idx}`, `${def.icon} ${def.name}`);
+    title.appendChild(document.createTextNode(' '));
+    text(title, 'span', `res-type-${idx}`, def.type.charAt(0).toUpperCase() + def.type.slice(1),
+      `font-size:10px;color:${def.type === 'luxury' ? '#d4a' : '#8af'};`);
     if (reserve) {
-      setSlotText(slot, `res-stored-${idx}`, `${reserve.stored}/${reserve.capacity} ${reserve.unitLabel} stored`);
-      setSlotText(slot, `res-committed-${idx}`,
-        `${reserve.committed} committed · ${reserve.free} free · ${reserve.incoming} incoming`,
-      );
-      setSlotText(slot, `res-rate-${idx}`,
+      const stock = appendElement(column, 'div', 'font-size:11px;display:flex;flex-direction:column;gap:2px;margin-top:2px;');
+      stock.dataset.reserveGood = reserve.goodId;
+      text(stock, 'div', `res-stored-${idx}`, `${reserve.stored}/${reserve.capacity} ${reserve.unitLabel} stored`, 'opacity:0.8;');
+      text(stock, 'div', `res-committed-${idx}`,
+        `${reserve.committed} committed · ${reserve.free} free · ${reserve.incoming} incoming`, 'opacity:0.7;');
+      text(stock, 'div', `res-rate-${idx}`,
         reserve.sources > 0
           ? `+${reserve.extractionPerRound} ${reserve.unitLabel}/round from ${reserve.sources} source${reserve.sources === 1 ? '' : 's'}`
-          : 'No local extraction',
-      );
+          : 'No local extraction', 'opacity:0.7;');
       const capParts: string[] = [];
       if (reserve.capped) capParts.push(`Storage capped — ${countLabel(reserve.cappedQuantity, 'unit')} cannot fit this round`);
       if (reserve.overflow > 0) capParts.push(`${countLabel(reserve.overflow, 'unit')} above capacity`);
-      setSlotText(slot, `res-cap-${idx}`, capParts.join(' · '));
-      setSlotText(slot, `res-fuel-${idx}`,
+      text(stock, 'div', `res-cap-${idx}`, capParts.join(' · '), 'color:#d9a25c;');
+      text(stock, 'div', `res-fuel-${idx}`,
         reserve.fuelStatus === undefined || reserve.fuelStatus === 'no-demand'
           ? ''
           : reserve.fuelStatus === 'funded'
             ? `Fuel demand ${reserve.fuelDemandPerRound}/round · runway ${reserve.fuelRunwayRounds ?? '∞'} round(s)`
             : reserve.incoming > 0
               ? `Fuel demand ${reserve.fuelDemandPerRound}/round · Awaiting confirmed cargo`
-              : `Fuel demand ${reserve.fuelDemandPerRound}/round · projected shortage`,
-      );
-      setSlotText(slot, `res-assistance-${idx}`,
-        reserve.migrationAssistance > 0
-          ? `${reserve.migrationAssistance} migration assistance (restricted)`
-          : '',
-      );
+              : `Fuel demand ${reserve.fuelDemandPerRound}/round · projected shortage`, 'color:#e8c170;');
+      text(stock, 'div', `res-assistance-${idx}`,
+        reserve.migrationAssistance > 0 ? `${reserve.migrationAssistance} migration assistance (restricted)` : '',
+        'color:#e8c170;');
     } else {
-      const isOwned = ownedResources.has(def.id as ResourceType);
-      setSlotText(slot, `res-owned-${idx}`, isOwned ? '✓ Owned' : '✗ Not in inventory');
+      text(column, 'div', `res-owned-${idx}`,
+        ownedResources.has(def.id as ResourceType) ? '✓ Owned' : '✗ Not in inventory', 'font-size:11px;opacity:0.6;');
     }
-
-    // Effect badge — set via textContent, never innerHTML
     let effectText: string;
     if (!def.effect) {
       effectText = '(unlocks advanced units & buildings)';
@@ -176,7 +145,7 @@ export function createMarketplacePanel(
     if (def.type === 'luxury') {
       effectText = `★ ${getResourceAccessLabel(def)} (access)${effectText ? ` · ${effectText}` : ''}`;
     }
-    setSlotText(slot, `res-effect-${idx}`, effectText);
+    text(column, 'div', `res-effect-${idx}`, effectText, 'font-size:10px;opacity:0.65;');
     if (def.type === 'luxury') {
       const goodId = resourceGoodId(def.id);
       const coverage = getLuxuryCoverage(state, state.currentPlayer, goodId);
@@ -191,162 +160,140 @@ export function createMarketplacePanel(
       } else if (!hasLocalAccess) {
         details.push('no active import route');
       }
-      setSlotText(slot, `lux-coverage-${idx}`, details.join(' · '));
+      text(column, 'div', `lux-coverage-${idx}`, details.join(' · '), 'font-size:10px;color:#d4a;');
     }
   });
 
-  // Populate Your Resources section
-  setSlotText(slot, 'your-resources-heading', 'Your Resources');
-  if (luxuryOwned.length === 0 && strategicOwned.length === 0) {
-    const emptyEl = panel.querySelector('[data-text="your-resources-body"]');
-    if (emptyEl) emptyEl.textContent = 'None';
-  } else {
-    const bodyEl = panel.querySelector('[data-text="your-resources-body"]');
-    if (bodyEl) {
-      const luxLine = document.createElement('div');
-      luxLine.style.cssText = 'font-size:12px;opacity:0.8;';
-      luxLine.textContent = `Luxury (${luxuryOwned.length}): ${luxuryOwned.length > 0 ? luxuryOwned.join(', ') : '—'}`;
-      const strLine = document.createElement('div');
-      strLine.style.cssText = 'font-size:12px;opacity:0.8;';
-      strLine.textContent = `Strategic (${strategicOwned.length}): ${strategicOwned.length > 0 ? strategicOwned.join(', ') : '—'}`;
-      bodyEl.appendChild(luxLine);
-      bodyEl.appendChild(strLine);
-    }
-  }
-
-  // Discoverable-count footer
   if (unknownCount > 0) {
-    setSlotText(slot, 'discoverable-footer', `🔬 ${unknownCount} more resources will become visible as you research new technologies`);
+    text(supplies, 'div', 'discoverable-footer',
+      `🔬 ${unknownCount} more resources will become visible as you research new technologies`,
+      'font-size:12px;opacity:0.5;text-align:center;margin-top:8px;');
   }
+  const policies = section('trade-supply-policies', 'policies-heading', 'Seller policies');
+  const policiesBody = appendElement(policies, 'div', 'font-size:12px;opacity:0.85;');
+  policiesBody.id = 'mp-policies-body';
 
-  // Build route list via DOM (XSS-safe, uses new TradeRoute shape)
-  const routesSection = panel.querySelector('#mp-routes-section');
-  if (routesSection) {
-    routesSection.appendChild(buildPlayerRouteListSection(state, state.currentPlayer, callbacks.onSelectUnit, callbacks.onRouteControl));
-  }
+  routesSection.appendChild(buildPlayerRouteListSection(state, state.currentPlayer, callbacks.onSelectUnit, callbacks.onRouteControl));
 
   // #1509 MR12: seller controls. A policy exists per stored good; partners default closed, and the
   // protected reserve is subtracted from native free stock before any offer is derived.
-  const policiesBody = panel.querySelector('#mp-policies-body');
-  if (policiesBody) {
-    const partnerCivIds = [
-      ...Object.keys(state.civilizations),
-      ...Object.keys(state.minorCivs ?? {}),
-    ].filter(id => id !== state.currentPlayer
-      && getCommercialPassagePermission(state, state.currentPlayer, id).allowed)
-      .sort();
-    const partnerName = (id: string) => {
-      const major = state.civilizations[id];
-      if (major) return major.name || id;
-      const minor = state.minorCivs[id];
-      return MINOR_CIV_DEFINITIONS.find(def => def.id === minor?.definitionId)?.name ?? id;
-    };
-    const policyDefs = RESOURCE_DEFINITIONS.filter(def =>
-      viewerTechs.has(def.tech)
-      && (reserveRows.has(resourceGoodId(def.id))
-        || (def.type === 'luxury' && getResourceAccessBenefit(def).kind === 'happiness')));
-    if (policyDefs.length === 0) {
-      const empty = document.createElement('div');
-      empty.textContent = 'No stored goods are revealed yet.';
-      empty.style.cssText = 'opacity:0.6;padding:6px 0;';
-      policiesBody.appendChild(empty);
-    }
-    for (const def of policyDefs) {
-      const goodId = resourceGoodId(def.id);
-      const policy = getCommerceResourcePolicy(state, state.currentPlayer, goodId);
-      const isLuxury = def.type === 'luxury' && getResourceAccessBenefit(def).kind === 'happiness';
-      const row = document.createElement('div');
-      row.dataset.policyGood = goodId;
-      row.style.cssText = 'background:rgba(255,255,255,0.04);border-radius:8px;padding:8px 10px;margin-bottom:8px;display:flex;flex-direction:column;gap:6px;';
+  const partnerCivIds = [
+    ...Object.keys(state.civilizations),
+    ...Object.keys(state.minorCivs ?? {}),
+  ].filter(id => id !== state.currentPlayer
+    && getCommercialPassagePermission(state, state.currentPlayer, id).allowed)
+    .sort();
+  const partnerName = (id: string) => {
+    const major = state.civilizations[id];
+    if (major) return major.name || id;
+    const minor = state.minorCivs[id];
+    return MINOR_CIV_DEFINITIONS.find(def => def.id === minor?.definitionId)?.name ?? id;
+  };
+  const policyDefs = RESOURCE_DEFINITIONS.filter(def =>
+    viewerTechs.has(def.tech)
+    && (reserveRows.has(resourceGoodId(def.id))
+      || (def.type === 'luxury' && getResourceAccessBenefit(def).kind === 'happiness')));
+  if (policyDefs.length === 0) {
+    const empty = document.createElement('div');
+    empty.textContent = 'No stored goods are revealed yet.';
+    empty.style.cssText = 'opacity:0.6;padding:6px 0;';
+    policiesBody.appendChild(empty);
+  }
+  for (const def of policyDefs) {
+    const goodId = resourceGoodId(def.id);
+    const policy = getCommerceResourcePolicy(state, state.currentPlayer, goodId);
+    const isLuxury = def.type === 'luxury' && getResourceAccessBenefit(def).kind === 'happiness';
+    const row = document.createElement('div');
+    row.dataset.policyGood = goodId;
+    row.style.cssText = 'background:rgba(255,255,255,0.04);border-radius:8px;padding:8px 10px;margin-bottom:8px;display:flex;flex-direction:column;gap:6px;';
 
-      const title = document.createElement('div');
-      title.style.cssText = 'font-weight:bold;color:#e8c170;';
-      title.textContent = `${def.icon} ${def.name}`;
-      row.appendChild(title);
+    const title = document.createElement('div');
+    title.style.cssText = 'font-weight:bold;color:#e8c170;';
+    title.textContent = `${def.icon} ${def.name}`;
+    row.appendChild(title);
 
-      const reserveLabel = document.createElement('label');
-      reserveLabel.style.cssText = 'display:flex;align-items:center;gap:8px;';
-      reserveLabel.appendChild(document.createTextNode(isLuxury ? 'Foreign service slots' : 'Protected reserve'));
-      const reserveInput = document.createElement('input');
-      reserveInput.type = 'number';
-      reserveInput.min = '0';
-      reserveInput.step = '1';
-      reserveInput.value = String(isLuxury ? (policy?.serviceAllotments ?? 0) : (policy?.protectedReserve ?? 0));
-      if (isLuxury) reserveInput.dataset.policyService = goodId;
-      else reserveInput.dataset.policyReserve = goodId;
-      reserveInput.style.cssText = 'width:72px;min-height:44px;background:#222;color:inherit;border:1px solid #555;border-radius:4px;padding:4px;';
-      reserveLabel.appendChild(reserveInput);
-      row.appendChild(reserveLabel);
+    const reserveLabel = document.createElement('label');
+    reserveLabel.style.cssText = 'display:flex;align-items:center;gap:8px;';
+    reserveLabel.appendChild(document.createTextNode(isLuxury ? 'Foreign service slots' : 'Protected reserve'));
+    const reserveInput = document.createElement('input');
+    reserveInput.type = 'number';
+    reserveInput.min = '0';
+    reserveInput.step = '1';
+    reserveInput.value = String(isLuxury ? (policy?.serviceAllotments ?? 0) : (policy?.protectedReserve ?? 0));
+    if (isLuxury) reserveInput.dataset.policyService = goodId;
+    else reserveInput.dataset.policyReserve = goodId;
+    reserveInput.style.cssText = 'width:72px;min-height:44px;background:#222;color:inherit;border:1px solid #555;border-radius:4px;padding:4px;';
+    reserveLabel.appendChild(reserveInput);
+    row.appendChild(reserveLabel);
 
-      if (partnerCivIds.length > 0) {
-        const partners = document.createElement('div');
-        partners.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;';
-        for (const partnerId of partnerCivIds) {
-          const label = document.createElement('label');
-          label.style.cssText = 'display:flex;align-items:center;gap:4px;min-height:44px;';
-          const checkbox = document.createElement('input');
-          checkbox.type = 'checkbox';
-          checkbox.checked = policy?.partnerCivIds.includes(partnerId) ?? false;
-          checkbox.dataset.policyPartner = partnerId;
-          label.appendChild(checkbox);
-          label.appendChild(document.createTextNode(partnerName(partnerId)));
-          partners.appendChild(label);
-        }
-        row.appendChild(partners);
+    if (partnerCivIds.length > 0) {
+      const partners = document.createElement('div');
+      partners.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;';
+      for (const partnerId of partnerCivIds) {
+        const label = document.createElement('label');
+        label.style.cssText = 'display:flex;align-items:center;gap:4px;min-height:44px;';
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.checked = policy?.partnerCivIds.includes(partnerId) ?? false;
+        checkbox.dataset.policyPartner = partnerId;
+        label.appendChild(checkbox);
+        label.appendChild(document.createTextNode(partnerName(partnerId)));
+        partners.appendChild(label);
       }
+      row.appendChild(partners);
+    }
 
-      const summary = document.createElement('div');
-      summary.dataset.policySummary = goodId;
-      summary.style.cssText = 'font-size:11px;opacity:0.7;';
-      summary.textContent = policy
-        ? isLuxury
-          ? `${policy.partnerCivIds.length} partner${policy.partnerCivIds.length === 1 ? '' : 's'} · service ${policy.serviceAllotments ?? 0}`
-          : `${policy.partnerCivIds.length} partner${policy.partnerCivIds.length === 1 ? '' : 's'} · reserve ${policy.protectedReserve}`
-        : 'Exports closed';
-      row.appendChild(summary);
+    const summary = document.createElement('div');
+    summary.dataset.policySummary = goodId;
+    summary.style.cssText = 'font-size:11px;opacity:0.7;';
+    summary.textContent = policy
+      ? isLuxury
+        ? `${policy.partnerCivIds.length} partner${policy.partnerCivIds.length === 1 ? '' : 's'} · service ${policy.serviceAllotments ?? 0}`
+        : `${policy.partnerCivIds.length} partner${policy.partnerCivIds.length === 1 ? '' : 's'} · reserve ${policy.protectedReserve}`
+      : 'Exports closed';
+    row.appendChild(summary);
 
-      if (callbacks.onSetResourcePolicy) {
-        const save = createGameButton('Save policy', 'secondary');
-        save.dataset.policySave = goodId;
-        save.addEventListener('click', () => {
-          const checked = [...row.querySelectorAll<HTMLInputElement>('input[data-policy-partner]')]
-            .filter(input => input.checked)
-            .map(input => input.dataset.policyPartner!)
-            .filter(Boolean);
-          const reserve = Number.parseInt(reserveInput.value, 10);
-          callbacks.onSetResourcePolicy!({
-            civId: state.currentPlayer,
-            goodId,
-            protectedReserve: isLuxury ? 0 : (Number.isSafeInteger(reserve) && reserve >= 0 ? reserve : 0),
-            partnerCivIds: checked,
-            ...(isLuxury ? { serviceAllotments: Number.isSafeInteger(reserve) && reserve >= 0 ? reserve : 0 } : {}),
-          });
+    if (callbacks.onSetResourcePolicy) {
+      const save = createGameButton('Save policy', 'secondary');
+      save.dataset.policySave = goodId;
+      save.addEventListener('click', () => {
+        const checked = [...row.querySelectorAll<HTMLInputElement>('input[data-policy-partner]')]
+          .filter(input => input.checked)
+          .map(input => input.dataset.policyPartner!)
+          .filter(Boolean);
+        const reserve = Number.parseInt(reserveInput.value, 10);
+        callbacks.onSetResourcePolicy!({
+          civId: state.currentPlayer,
+          goodId,
+          protectedReserve: isLuxury ? 0 : (Number.isSafeInteger(reserve) && reserve >= 0 ? reserve : 0),
+          partnerCivIds: checked,
+          ...(isLuxury ? { serviceAllotments: Number.isSafeInteger(reserve) && reserve >= 0 ? reserve : 0 } : {}),
         });
-        row.appendChild(save);
-      }
-      policiesBody.appendChild(row);
+      });
+      row.appendChild(save);
     }
-    if (callbacks.onSetFuelConservation) {
-      const conservation = document.createElement('div');
-      conservation.dataset.fuelConservation = 'true';
-      conservation.style.cssText = 'margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.1);display:flex;gap:8px;align-items:center;flex-wrap:wrap;';
-      const label = document.createElement('span');
-      label.textContent = 'Fuel conservation:';
-      conservation.appendChild(label);
-      const current = getFuelConservationPolicy(state, state.currentPlayer);
-      for (const policy of ['balanced', 'conserve'] as const) {
-        const button = createGameButton(policy === 'balanced' ? 'Balanced' : 'Conserve', policy === current ? 'primary' : 'secondary');
-        button.dataset.fuelPolicy = policy;
-        button.setAttribute('aria-pressed', String(policy === current));
-        button.addEventListener('click', () => callbacks.onSetFuelConservation!(policy));
-        conservation.appendChild(button);
-      }
-      policiesBody.appendChild(conservation);
+    policiesBody.appendChild(row);
+  }
+  if (callbacks.onSetFuelConservation) {
+    const conservation = document.createElement('div');
+    conservation.dataset.fuelConservation = 'true';
+    conservation.style.cssText = 'margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.1);display:flex;gap:8px;align-items:center;flex-wrap:wrap;';
+    const label = document.createElement('span');
+    label.textContent = 'Fuel conservation:';
+    conservation.appendChild(label);
+    const current = getFuelConservationPolicy(state, state.currentPlayer);
+    for (const policy of ['balanced', 'conserve'] as const) {
+      const button = createGameButton(policy === 'balanced' ? 'Balanced' : 'Conserve', policy === current ? 'primary' : 'secondary');
+      button.dataset.fuelPolicy = policy;
+      button.setAttribute('aria-pressed', String(policy === current));
+      button.addEventListener('click', () => callbacks.onSetFuelConservation!(policy));
+      conservation.appendChild(button);
     }
+    policiesBody.appendChild(conservation);
   }
 
   container.appendChild(panel);
-  document.getElementById('mp-close')?.addEventListener('click', () => {
+  close.addEventListener('click', () => {
     panel.remove();
     callbacks.onClose();
   });

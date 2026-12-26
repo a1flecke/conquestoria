@@ -1,6 +1,7 @@
 import type { SaveSlotMeta } from '@/core/types';
 import type { SaveEpic } from '@/app/ports';
 import { markModal } from '@/ui/modal-contract';
+import { appendElement, appendText } from '@/ui/dom-text';
 import { createGameButton } from '@/ui/ui-kit';
 import { reportHandledFailure } from '@/app/diagnostics-journal';
 import { createGuardedAsyncAction } from '@/ui/guarded-async-action';
@@ -40,26 +41,25 @@ export async function createSavePanel(
   document.getElementById('save-panel')?.remove();
   let activeGameId: string | null = null;
 
-  panel.innerHTML = `
-    <div style="max-width:400px;margin:0 auto;">
-      <h1 style="text-align:center;color:#e8c170;font-size:22px;margin-bottom:4px;">Conquestoria</h1>
-      <p style="text-align:center;font-size:11px;opacity:0.75;margin-bottom:20px;">Build your civilization</p>
-      ${mode === 'start' ? renderStartButtons(hasAuto) : ''}
-      <div style="margin-top:16px;">
-        <div id="save-panel-heading" style="font-size:14px;color:#e8c170;margin-bottom:8px;">${mode === 'save' ? 'Save Game' : 'Saved Games'}</div>
-        ${mode === 'save' ? renderNewSlotInput() : ''}
-        ${mode === 'save' ? renderSaveStatusRegions() : ''}
-        <div id="save-slots" style="display:flex;flex-direction:column;gap:8px;"></div>
-      </div>
-      ${mode === 'start' ? renderBackupButtons() : ''}
-    </div>
-  `;
+  const root = appendElement(panel, 'div', 'max-width:400px;margin:0 auto;');
+  appendText(root, 'h1', 'Conquestoria', 'text-align:center;color:#e8c170;font-size:22px;margin-bottom:4px;');
+  appendText(root, 'p', 'Build your civilization', 'text-align:center;font-size:11px;opacity:0.75;margin-bottom:20px;');
+  if (mode === 'start') appendStartButtons(root, hasAuto);
+  const body = appendElement(root, 'div', 'margin-top:16px;');
+  appendText(body, 'div', mode === 'save' ? 'Save Game' : 'Saved Games', 'font-size:14px;color:#e8c170;margin-bottom:8px;')
+    .id = 'save-panel-heading';
+  if (mode === 'save') {
+    appendNewSlotInput(body);
+    appendSaveStatusRegions(body);
+  }
+  appendElement(body, 'div', 'display:flex;flex-direction:column;gap:8px;').id = 'save-slots';
+  if (mode === 'start') appendBackupButtons(root);
   if (mode === 'save') {
     const cancel = createGameButton('Cancel', 'ghost');
     cancel.dataset.role = 'cancel-save';
     cancel.style.width = '100%';
     cancel.style.marginTop = '16px';
-    panel.querySelector('div')?.appendChild(cancel);
+    root.appendChild(cancel);
   }
 
   const saveSlots = panel.querySelector('#save-slots');
@@ -489,42 +489,60 @@ export async function createSavePanel(
   });
 }
 
-function renderStartButtons(hasAuto: boolean): string {
-  return `
-    <div style="display:flex;gap:8px;justify-content:center;margin-bottom:12px;">
-      <button id="btn-new-game" type="button" style="min-height:44px;padding:12px 24px;border-radius:10px;background:#e8c170;border:none;color:#1a1a2e;font-weight:bold;font-size:14px;cursor:pointer;">New Game</button>
-      ${hasAuto ? '<button id="btn-continue" type="button" style="min-height:44px;padding:12px 24px;border-radius:10px;background:#2f6fb0;border:none;color:white;font-weight:bold;font-size:14px;cursor:pointer;">Continue</button>' : ''}
-    </div>
-  `;
+/** The save panel's own buttons, with the ids its click handler dispatches on. */
+function appendPanelButton(parent: HTMLElement, id: string, label: string, style: string): void {
+  const button = document.createElement('button');
+  button.style.cssText = style;
+  button.id = id;
+  button.type = 'button';
+  button.textContent = label;
+  parent.appendChild(button);
 }
 
-function renderBackupButtons(): string {
-  return `
-    <div style="margin-top:24px;border-top:1px solid rgba(255,255,255,0.08);padding-top:16px;">
-      <div style="font-size:11px;color:rgba(255,255,255,0.7);text-align:center;margin-bottom:8px;">Backup &amp; Restore</div>
-      <div style="display:flex;gap:8px;justify-content:center;">
-        <button id="btn-export-save" type="button" style="min-height:44px;padding:8px 16px;border-radius:8px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);color:white;font-size:12px;cursor:pointer;">Export Save</button>
-        <button id="btn-import-save" type="button" style="min-height:44px;padding:8px 16px;border-radius:8px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);color:white;font-size:12px;cursor:pointer;">Import Save</button>
-      </div>
-      <div id="save-panel-status" role="status" aria-live="polite" style="min-height:16px;margin-top:8px;text-align:center;font-size:11px;color:#f0a060;"></div>
-    </div>
-  `;
+function appendStartButtons(parent: HTMLElement, hasAuto: boolean): void {
+  const row = appendElement(parent, 'div', 'display:flex;gap:8px;justify-content:center;margin-bottom:12px;');
+  appendPanelButton(row, 'btn-new-game', 'New Game',
+    'min-height:44px;padding:12px 24px;border-radius:10px;background:#e8c170;border:none;color:#1a1a2e;font-weight:bold;font-size:14px;cursor:pointer;');
+  if (hasAuto) {
+    appendPanelButton(row, 'btn-continue', 'Continue',
+      'min-height:44px;padding:12px 24px;border-radius:10px;background:#2f6fb0;border:none;color:white;font-weight:bold;font-size:14px;cursor:pointer;');
+  }
 }
 
-function renderSaveStatusRegions(): string {
-  return `
-    <div id="save-panel-status" data-role="save-status" role="status" aria-live="polite" style="min-height:16px;margin-bottom:8px;font-size:12px;color:#e8c170;"></div>
-    <div data-role="save-error" role="alert" hidden style="margin-bottom:8px;font-size:12px;color:#f0a060;"></div>
-  `;
+function appendBackupButtons(parent: HTMLElement): void {
+  const section = appendElement(parent, 'div', 'margin-top:24px;border-top:1px solid rgba(255,255,255,0.08);padding-top:16px;');
+  appendText(section, 'div', 'Backup & Restore', 'font-size:11px;color:rgba(255,255,255,0.7);text-align:center;margin-bottom:8px;');
+  const row = appendElement(section, 'div', 'display:flex;gap:8px;justify-content:center;');
+  const style = 'min-height:44px;padding:8px 16px;border-radius:8px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);color:white;font-size:12px;cursor:pointer;';
+  appendPanelButton(row, 'btn-export-save', 'Export Save', style);
+  appendPanelButton(row, 'btn-import-save', 'Import Save', style);
+  const status = appendElement(section, 'div', 'min-height:16px;margin-top:8px;text-align:center;font-size:11px;color:#f0a060;');
+  status.id = 'save-panel-status';
+  status.setAttribute('role', 'status');
+  status.setAttribute('aria-live', 'polite');
 }
 
-function renderNewSlotInput(): string {
-  return `
-    <div style="display:flex;gap:8px;margin-bottom:12px;">
-      <input id="new-slot-name" type="text" aria-label="Save name" placeholder="Save name..." style="flex:1;min-height:44px;padding:8px 12px;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.1);color:white;font-size:13px;" />
-      <button id="btn-save-new" type="button" style="min-height:44px;padding:8px 16px;border-radius:8px;background:#3f7a2a;border:none;color:white;font-weight:bold;cursor:pointer;">Save</button>
-    </div>
-  `;
+function appendSaveStatusRegions(parent: HTMLElement): void {
+  const status = appendElement(parent, 'div', 'min-height:16px;margin-bottom:8px;font-size:12px;color:#e8c170;');
+  status.id = 'save-panel-status';
+  status.dataset.role = 'save-status';
+  status.setAttribute('role', 'status');
+  status.setAttribute('aria-live', 'polite');
+  const error = appendElement(parent, 'div', 'margin-bottom:8px;font-size:12px;color:#f0a060;');
+  error.dataset.role = 'save-error';
+  error.setAttribute('role', 'alert');
+  error.hidden = true;
+}
+
+function appendNewSlotInput(parent: HTMLElement): void {
+  const row = appendElement(parent, 'div', 'display:flex;gap:8px;margin-bottom:12px;');
+  const input = appendElement(row, 'input', 'flex:1;min-height:44px;padding:8px 12px;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.1);color:white;font-size:13px;');
+  input.id = 'new-slot-name';
+  input.type = 'text';
+  input.setAttribute('aria-label', 'Save name');
+  input.placeholder = 'Save name...';
+  appendPanelButton(row, 'btn-save-new', 'Save',
+    'min-height:44px;padding:8px 16px;border-radius:8px;background:#3f7a2a;border:none;color:white;font-weight:bold;cursor:pointer;');
 }
 
 function createEpicCard(epic: SaveEpic): HTMLElement {

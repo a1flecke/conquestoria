@@ -248,8 +248,8 @@ src/ui/diplomacy-panel.ts	80Si5lZuzPGmVcJMGbT7ZW dBhxCnsVwd0fKRFV-nic-e m_oJMcu8
 src/ui/espionage-panel.ts	ojkknhntUlv6ke8wqE_BfC
 src/ui/establish-route-panel.ts	74WZm-9TKmDywyu3SqAUct j95xvtEeHJmqoR6rMKHuVx
 src/ui/general-portrait.ts	3jFKmjOkf-RHzAVUVhaQOX
-src/ui/hotseat-setup.ts	EFtOA921GB69zhIHrG7Aaj EIKY_LoJ8PtV7R2oe1Z5vf GCyXjzbe-myBmbhx-GGJI2 J2LrcVN1zc2QhPk6IYQe3k LdjlQF6DcPqnle2CAJ0Rt- TRZdVhyJB8WjKEd6FgeBvG ZMg3KPdw4J_aZFfZC7XIRB io08fbLChtzIawCFEvu2EK
-src/ui/marketplace-panel.ts	MDT-eeAjQe1yJs27dMcfzj MGia27tEGvi6yVJUmXP2oS OD_fDdKNqndaXE9IN_7HzB
+src/ui/hotseat-setup.ts	TRZdVhyJB8WjKEd6FgeBvG io08fbLChtzIawCFEvu2EK
+src/ui/marketplace-panel.ts	MDT-eeAjQe1yJs27dMcfzj
 src/ui/network-intent-panel.ts	AfuLP73OXRXslAqsyUqL9V kRA2noQp7ywDLdtzPv234b
 src/ui/notification-routes/combat-routes.ts	18PF_MwiVT46BulSq8gLQl MsBkn3JUJ-49WcGov2XrCW ibJTURgQYyoghZvAVsVdZd lGVHBG_FB_ogTVEeQzXOdF
 src/ui/notification-routes/crisis-routes.ts	9cp58xzQGT9KfcCKl8DCgL CjWtHL45yHu0aPZwWAGv00 HrOJrpqttqmJi8Psj3yaDa MVaWB4lbvBqxTTgAiJRbFw R62ZdJhmCIO_60juAXMLv1 YXOr7r1h9ioT--yk6Fp2Zc _Ct61Eylq5f1dQOcRg5rVl j0bkjj7SBdo5apQXEOQaTe rfBm7jjS1PZd7WpKyenlmv sQkt9By6eqTRYY1T0L8tpq
@@ -259,7 +259,6 @@ src/ui/notification-routes/espionage-routes.ts	o_ZgkfjMptnsJ3PKsEyp81
 src/ui/notification-routes/map-routes.ts	CVQRL6iDA2BolGS_eqsfly QWP52C2CZWKW4eJbgIw3ar VjJmFigj0SkQ0EOcT9nJy5 fq0HMddlTwP61saZIKpzlY
 src/ui/notification-routes/notification-audience.ts	6opSKNnWCKiY6KctvR1H_b rQhXZhAhrD6x5nRaHYz40J
 src/ui/pause-menu-panel.ts	zsJcylXo1BbN-ng7SVqOqv
-src/ui/save-panel.ts	RTLEYreYxTYli0tD5XqFZw nRRGO1uHoMKzaPg9B7IPMI
 src/ui/selected-unit-info-helpers.ts	_TgHi692yyIp3geLoRCEr4
 src/ui/selected-unit-info.ts	55-OM8rQaYJMcw_7qSrs5B 8IOi4Z4sPFToqnMKosG06M FLZok6bEkCn1M-AivqVb4H I20OKRt32JvjtldYYSwDIK cKIU-jo467QBDWhYajKlNi eE3qEV1BEUi8V9iMp3JjiJ hH7acUO6is4TchehjTDiY5 rQDhDYQe1W7-P2pga3TH0a u5afCHhoB63j4m9kAXsxCP vdB2ClwDxxMksKviTPO9xq yu-yZsBfqH7NtKctsDiv6D
 src/ui/tech-panel.ts	MawUedr_GdxqFym0QoDW5e
