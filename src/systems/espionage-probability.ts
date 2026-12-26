@@ -34,8 +34,11 @@ export function getSpySuccessChance(
   // explicitly rather than silently falling back to a fabricated number.
   if (missionType === 'counter_espionage') return 0;
   const base = MISSION_BASE_SUCCESS[missionType];
-  const expBonus = spyExperience * 0.003;     // +0.3% per XP point, max +30%
-  const ciPenalty = counterIntel * 0.004;      // -0.4% per CI point, max -40%
+  const safeXp = Number.isFinite(spyExperience) ? spyExperience : 0;
+  const safeCi = Number.isFinite(counterIntel) ? counterIntel : 0;
+  const safeDelta = Number.isFinite(modifierDelta) ? modifierDelta : 0;
+  const expBonus = safeXp * 0.003;     // +0.3% per XP point, max +30%
+  const ciPenalty = safeCi * 0.004;      // -0.4% per CI point, max -40%
 
   let promotionBonus = 0;
   if (promotion === 'infiltrator' && INFILTRATOR_MISSIONS.has(missionType)) {
@@ -46,7 +49,7 @@ export function getSpySuccessChance(
     promotionBonus = 0.05;
   }
 
-  return clamp(base + expBonus + promotionBonus - ciPenalty + modifierDelta, ESPIONAGE_SUCCESS_CHANCE_MIN, ESPIONAGE_SUCCESS_CHANCE_MAX);
+  return clamp(base + expBonus + promotionBonus - ciPenalty + safeDelta, ESPIONAGE_SUCCESS_CHANCE_MIN, ESPIONAGE_SUCCESS_CHANCE_MAX);
 }
 
 export interface EspionageModifierBreakdownPart {
@@ -90,8 +93,9 @@ export function getEspionageModifierBreakdown(
   const { actingCivId, targetCivId, targetCityId, missionType } = query;
   const actingTechs = state.civilizations[actingCivId]?.techState.completed ?? [];
   const targetTechs = state.civilizations[targetCivId]?.techState.completed ?? [];
-  const targetCity = state.cities[targetCityId];
-  const targetIsCapital = getCapitalCityId(state, targetCivId) === targetCityId;
+  const rawCity = state.cities[targetCityId];
+  const targetCity = rawCity?.owner === targetCivId ? rawCity : undefined;
+  const targetIsCapital = Boolean(targetCity) && getCapitalCityId(state, targetCivId) === targetCityId;
   const activeActingNationalProjects = getActiveNationalProjectsForCiv(state, actingCivId);
 
   let missionSuccessDelta = 0;
@@ -138,5 +142,7 @@ export function getInfiltrationSuccessChance(
   cityCI: number,
 ): number {
   const base = INFILTRATION_BASE[unitType] ?? 0.50;
-  return Math.max(0.10, Math.min(0.90, base + experience * 0.003 - cityCI * 0.004));
+  const safeXp = Number.isFinite(experience) ? experience : 0;
+  const safeCi = Number.isFinite(cityCI) ? cityCI : 0;
+  return Math.max(0.10, Math.min(0.90, base + safeXp * 0.003 - safeCi * 0.004));
 }

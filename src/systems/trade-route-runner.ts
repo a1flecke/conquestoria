@@ -156,8 +156,12 @@ export function planRouteRunnerRound(state: GameState, route: TradeRoute): Route
   let walkPath = path;
   let detoured = false;
   if (foreign.has(hexKey(requireIndex(path, 1)))) {
-    const detourRoundsUsed = route.detourRoundsUsed ?? 0;
-    const detourAllowance = clamp(Math.floor(route.procurement?.detourRounds ?? MAX_ROUTE_DETOUR_ROUNDS), 0, MAX_ROUTE_DETOUR_ROUNDS);
+    const rawDetourUsed = route.detourRoundsUsed ?? 0;
+    const detourRoundsUsed = Number.isFinite(rawDetourUsed) ? Math.max(0, rawDetourUsed) : MAX_ROUTE_DETOUR_ROUNDS;
+    const rawDetourAllowance = route.procurement?.detourRounds ?? MAX_ROUTE_DETOUR_ROUNDS;
+    const detourAllowance = Number.isFinite(rawDetourAllowance)
+      ? clamp(Math.floor(rawDetourAllowance), 0, MAX_ROUTE_DETOUR_ROUNDS)
+      : MAX_ROUTE_DETOUR_ROUNDS;
     const avoided = detourRoundsUsed < detourAllowance
       ? getRouteLegPath(state, caravan, legTargetCityId, { blockedHexKeys: foreign })
       : null;
@@ -202,7 +206,7 @@ export function completeRouteLeg(
 ): GameState {
   const route = state.marketplace?.tradeRoutes.find(candidate => candidate.id === routeId);
   const caravan = state.units[caravanId];
-  if (!route || !caravan) return state;
+  if (!route || !caravan || caravan.health <= 0 || caravan.transportId || caravan.airBase) return state;
 
   if ((caravan.routeDirection ?? 'outbound') === 'outbound') {
     // One atomic load at the supplier. Goods become owned incoming claims, never usable stock yet.

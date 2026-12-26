@@ -91,10 +91,11 @@ export type TributeEligibility =
 
 /** Terms are a pure function of the demander's own civilization era, fixed when the demand is made. */
 function getTributeTerms(demanderId: string, payerId: string, demanderEra: number): TributeProposedTerms {
+  const safeEra = Number.isFinite(demanderEra) ? Math.max(1, Math.floor(demanderEra)) : 1;
   return {
     demanderId,
     payerId,
-    goldPerRound: TRIBUTE_BASE_GOLD + Math.max(1, Math.floor(demanderEra)),
+    goldPerRound: TRIBUTE_BASE_GOLD + safeEra,
     rounds: TRIBUTE_DURATION_ROUNDS,
   };
 }
@@ -119,6 +120,7 @@ function hasVassalLink(state: GameState, civA: string, civB: string): boolean {
 /** A contract binds only while both parties live, are at peace, and neither is the other's vassal or overlord. */
 export function isTributeContractLive(state: GameState, terms: TributeTerms): boolean {
   const { demanderId, payerId } = terms;
+  if (demanderId === payerId) return false;
   return getCivilizationLiveness(state, demanderId).living
     && getCivilizationLiveness(state, payerId).living
     && !isAtWar(requireIndex(state.civilizations, demanderId).diplomacy, payerId)

@@ -225,5 +225,27 @@ describe('vassalage', () => {
       const next = defendVassal(state, overlordId, vassalId, bus);
       expect(fixtureValue(next.civilizations[overlordId]).diplomacy.atWarWith).not.toContain(deadEnemyId);
     });
+
+    it('guards vassal tribute, protection timers, and independence threshold against non-finite or non-positive values', () => {
+      expect(processVassalageTribute(Number.NaN).tributeAmount).toBe(0);
+      expect(processVassalageTribute(Number.POSITIVE_INFINITY).tributeAmount).toBe(0);
+
+      const corrupted = makeDipState({
+        vassalage: {
+          overlord: 'overlord-id',
+          vassals: [],
+          protectionScore: Number.NaN,
+          protectionTimers: [{ attackerCivId: 'enemy-1', turnsRemaining: Number.NaN }],
+          peakCities: 3,
+          peakMilitary: 5,
+        },
+      });
+      const ticked = processProtectionTimers(corrupted);
+      expect(ticked.vassalage.protectionScore).toBe(100);
+      expect(ticked.vassalage.protectionTimers).toEqual([]);
+
+      expect(checkIndependenceThreshold(10, -5, 100)).toBe(true);
+      expect(checkIndependenceThreshold(Number.NaN, 10, 100)).toBe(false);
+    });
   });
 });

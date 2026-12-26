@@ -1133,4 +1133,46 @@ describe('#1992 — peace-request lifecycle, model-checked', () => {
     expect(checkLeagueDissolution([league as never], [{ civA: 'player', civB: 'player' }])).toHaveLength(1);
     expect(checkLeagueDissolution([league as never], [{ civA: 'player', civB: 'ai-1' }])).toHaveLength(0);
   });
+
+  it('guards diplomacy treachery, war pairs, state mutations, and treaty queries against invalid or eliminated inputs', async () => {
+    const { applyTreachery, broadcastTreacheryPenalty, decayTreachery } = await import('@/systems/diplomacy-treachery');
+    const { addWarPair } = await import('@/systems/diplomacy-war');
+    const { decayEvents, modifyRelationship } = await import('@/systems/diplomacy-state');
+    const { hasTreatyBetween } = await import('@/systems/diplomacy-queries');
+
+    const baseDip = createDiplomacyState(['player', 'ai-1'], 'player', Number.NaN);
+    expect(baseDip.relationships['ai-1']).toBe(0);
+    expect(modifyRelationship(baseDip, 'ai-1', Number.NaN)).toBe(baseDip);
+    expect(decayEvents(baseDip, Number.NaN)).toBe(baseDip);
+
+    const nanTreachery = { ...baseDip, treacheryScore: Number.NaN };
+    expect(applyTreachery(nanTreachery, 'alliance').treacheryScore).toBe(30);
+    expect(decayTreachery({ ...baseDip, treacheryScore: 10 }, 0).treacheryScore).toBe(10);
+    const negTreachery = { ...baseDip, treacheryScore: -20 };
+    const allDip = { player: negTreachery, 'ai-1': createDiplomacyState(['player', 'ai-1'], 'ai-1') };
+    expect(broadcastTreacheryPenalty(allDip, 'player')).toBe(allDip);
+
+    const warBase = makeWarState();
+    const peaceElim: GameState = {
+      ...warBase,
+      civilizations: {
+        ...warBase.civilizations,
+        player: {
+          ...fixtureValue(warBase.civilizations['player']),
+          diplomacy: {
+            ...fixtureValue(warBase.civilizations['player']).diplomacy,
+            atWarWith: [],
+            treaties: [{ type: 'alliance', civA: 'player', civB: 'ai-1', turnsRemaining: -1 }],
+          },
+        },
+        'ai-1': {
+          ...fixtureValue(warBase.civilizations['ai-1']),
+          isEliminated: true,
+          diplomacy: { ...fixtureValue(warBase.civilizations['ai-1']).diplomacy, atWarWith: [] },
+        },
+      },
+    };
+    expect(addWarPair(peaceElim, 'player', 'ai-1', true)).toBe(peaceElim);
+    expect(hasTreatyBetween(peaceElim, 'player', 'player', 'alliance')).toBe(false);
+  });
 });

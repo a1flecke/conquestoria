@@ -210,7 +210,7 @@ export function canUpgradeUnit(
   missingMaterials: readonly MaterialFundingRow[];
 } {
   const city = cities[cityId];
-  if (!city || city.owner !== unit.owner) return { canUpgrade: false, targetType: null, cost: 0, missingMaterials: [] };
+  if (!city || city.owner !== unit.owner || unit.health <= 0) return { canUpgrade: false, targetType: null, cost: 0, missingMaterials: [] };
   if (unit.position.q !== city.position.q || unit.position.r !== city.position.r) {
     return { canUpgrade: false, targetType: null, cost: 0, missingMaterials: [] };
   }

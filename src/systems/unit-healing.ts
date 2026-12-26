@@ -48,15 +48,18 @@ export function healUnit(
 
   if (bonus) {
     // Flat tech/NP bonuses stack first; the single multiplier (mindfulness-movement) applies last.
-    healAmount = Math.round((healAmount + bonus.flat) * bonus.mult);
+    const flat = Number.isFinite(bonus.flat) ? bonus.flat : 0;
+    const mult = Number.isFinite(bonus.mult) ? Math.max(0, bonus.mult) : 1;
+    healAmount = Math.max(0, Math.round((healAmount + flat) * mult));
   }
 
   if (foughtRecently) healAmount = Math.round(healAmount * COMBAT_FATIGUE_HEAL_MULTIPLIER);
 
-  return { ...unit, health: Math.min(100, unit.health + healAmount) };
+  return { ...unit, health: Math.min(100, unit.health + Math.max(0, healAmount)) };
 }
 
 export function restUnit(unit: Unit): Unit {
+  if (unit.health <= 0) return unit;
   return {
     ...unit,
     isResting: true,

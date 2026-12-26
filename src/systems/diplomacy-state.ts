@@ -17,10 +17,11 @@ export function createDiplomacyState(
   selfId: string,
   startBonus: number = 0,
 ): Draft<DiplomacyState> {
+  const safeStartBonus = Number.isFinite(startBonus) ? clamp(startBonus, -100, 100) : 0;
   const relationships: Record<string, number> = {};
   for (const id of allCivIds) {
     if (id !== selfId) {
-      relationships[id] = startBonus;
+      relationships[id] = safeStartBonus;
     }
   }
   return {
@@ -46,8 +47,10 @@ export function modifyRelationship(
   civId: string,
   delta: number,
 ): DiplomacyState {
+  if (!Number.isFinite(delta)) return state;
   const newState = { ...state, relationships: { ...state.relationships } };
-  const current = newState.relationships[civId] ?? 0;
+  const rawCurrent = newState.relationships[civId] ?? 0;
+  const current = Number.isFinite(rawCurrent) ? rawCurrent : 0;
   newState.relationships[civId] = clamp(current + delta, -100, 100);
   return newState;
 }
@@ -87,9 +90,11 @@ export function processRelationshipDrift(
 }
 
 export function decayEvents(state: DiplomacyState, currentTurn: number): DiplomacyState {
+  if (!Number.isFinite(currentTurn)) return state;
   return {
     ...state,
     events: state.events.map(e => {
+      if (!Number.isFinite(e.turn) || !Number.isFinite(e.weight)) return e;
       const age = currentTurn - e.turn;
       if (age > 20) {
         const decayFactor = Math.max(0.1, 1 - (age - 20) * 0.05);

@@ -859,12 +859,21 @@ describe('an upgrade carries only the bonuses its new type would be trained with
     expect(evaluation.missing).toEqual([{ kind: 'invalid-target' }]);
   });
 
-  it('rejects unit upgrade when the unit is dead', () => {
-    const { state: deadState } = upgradeWorld('upgrade-dead-unit', 'horseman');
+  it('rejects unit upgrade when the unit is dead', async () => {
+    const { canUpgradeUnit } = await import('@/systems/unit-upgrade-system');
+    const { buildProductionCostContext } = await import('@/systems/production-cost-context');
+    const { state: deadState, city: deadCity } = upgradeWorld('upgrade-dead-unit', 'horseman');
     owned(deadState.units, 'upgrade-unit').health = 0;
     expect(evaluateUnitUpgrade(deadState, 'upgrade-unit', 'tank')).toMatchObject({
       canUpgrade: false,
       missing: [{ kind: 'invalid-target' }],
     });
+    expect(canUpgradeUnit(
+      deadState.units['upgrade-unit']!,
+      deadCity.id,
+      deadState.cities,
+      buildProductionCostContext(deadState, 'player', deadCity.id),
+      1000,
+    ).canUpgrade).toBe(false);
   });
 });

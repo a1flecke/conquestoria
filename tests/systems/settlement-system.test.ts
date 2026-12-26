@@ -351,6 +351,21 @@ describe('settlement system (#988)', () => {
       expect(validateSettlementTerm(state, 'attacker', 'defender', {
         kind: 'release_vassal', vassalId: 'bystander', overlordId: 'defender',
       }).ok).toBe(false);
+
+      const { getPendingSettlementOfferForPair } = await import('@/systems/settlement-system');
+      const withExpired = {
+        ...state,
+        turn: 50,
+        pendingDiplomacyRequests: [{
+          id: 'settlement:attacker:defender:1',
+          type: 'settlement' as const,
+          fromCivId: 'attacker',
+          toCivId: 'defender',
+          turnIssued: 1,
+          settlementTerms: [],
+        }],
+      };
+      expect(getPendingSettlementOfferForPair(withExpired, 'attacker', 'defender')).toBeUndefined();
     });
   });
 });

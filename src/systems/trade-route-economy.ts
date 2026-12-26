@@ -19,15 +19,20 @@ export function calculateTradeRouteGold(
   resourceDiversity: number,
 ): number {
   const base = 2;
-  const distBonus = Math.min(distance, 10);
-  const diversityBonus = Math.min(resourceDiversity, 5);
+  const safeDistance = Number.isFinite(distance) ? Math.max(0, distance) : 0;
+  const safeDiversity = Number.isFinite(resourceDiversity) ? Math.max(0, resourceDiversity) : 0;
+  const distBonus = Math.min(safeDistance, 10);
+  const diversityBonus = Math.min(safeDiversity, 5);
   return base + Math.floor(distBonus / 3) + diversityBonus;
 }
 
 // --- S5: per-route effective gold/turn ---
 
 export function getEffectiveGoldPerTurn(route: TradeRoute, techGoldBonus: number = 0): number {
-  return Math.max(1, Math.round(route.goldPerTrip / route.turnsPerTrip) + techGoldBonus);
+  const safeGold = Number.isFinite(route.goldPerTrip) ? route.goldPerTrip : 0;
+  const safeTurns = Number.isFinite(route.turnsPerTrip) && route.turnsPerTrip > 0 ? route.turnsPerTrip : 1;
+  const safeBonus = Number.isFinite(techGoldBonus) ? techGoldBonus : 0;
+  return Math.max(1, Math.round(safeGold / safeTurns) + safeBonus);
 }
 
 /** Tech-driven per-route gold (guilds, colonial-trade, steam-navigation). */

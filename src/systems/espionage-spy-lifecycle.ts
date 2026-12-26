@@ -200,6 +200,7 @@ export type DebriefResult =
 export function startDebrief(state: EspionageCivState, spyId: string, turn: number): DebriefResult {
   const denial = getDebriefDenial(state, spyId);
   if (denial) return { ok: false, state, reason: denial };
+  if (!Number.isFinite(turn)) return { ok: false, state, reason: 'not-stationed' };
   const spy = requireIndex(state.spies, spyId);
   return {
     ok: true,
@@ -228,6 +229,7 @@ export function falsifyUnitSightings<T>(units: readonly T[], rng: ReportRng): T[
 }
 
 export function falsifyFigure(value: number, rng: ReportRng): number {
+  if (!Number.isFinite(value)) return 0;
   return Math.max(0, Math.round(value * (rng() < 0.5 ? 0.5 : 2)));
 }
 

@@ -23,7 +23,14 @@ export function isNavalRouteRunner(unit: Unit): boolean {
 /** Uncommitted trade units owned by `owner`, sorted deterministically by unit id. */
 export function getUncommittedTradeUnits(state: GameState, owner: string): Unit[] {
   return Object.values(state.units ?? {})
-    .filter(unit => unit.owner === owner && !unit.committedToRouteId && isTradeUnitType(unit.type))
+    .filter(unit =>
+      unit.owner === owner
+      && unit.health > 0
+      && !unit.transportId
+      && !unit.airBase
+      && !unit.committedToRouteId
+      && isTradeUnitType(unit.type),
+    )
     .sort((left, right) => left.id.localeCompare(right.id));
 }
 
@@ -50,14 +57,15 @@ function getRouteRunnerAllowance(unit: Unit): number {
  */
 function countPathRounds(stepCosts: readonly number[], allowance: number): number {
   if (stepCosts.length === 0) return 0;
-  const budget = Math.max(1, allowance);
+  const budget = Number.isFinite(allowance) ? Math.max(1, allowance) : 1;
   let rounds = 0;
   let index = 0;
   while (index < stepCosts.length) {
     rounds += 1;
     let remaining = budget;
     while (index < stepCosts.length) {
-      const cost = requireIndex(stepCosts, index);
+      const rawCost = requireIndex(stepCosts, index);
+      const cost = Number.isFinite(rawCost) ? Math.max(0, rawCost) : budget;
       if (cost <= remaining) {
         remaining -= cost;
         index += 1;
@@ -103,7 +111,7 @@ export function getForeignOccupiedHexKeys(state: GameState, unit: Unit): Set<str
   const keys = new Set<string>();
   for (const candidate of Object.values(state.units)) {
     if (candidate.id === unit.id || candidate.owner === unit.owner) continue;
-    if (candidate.transportId) continue;
+    if (candidate.health <= 0 || candidate.transportId || candidate.airBase) continue;
     keys.add(hexKey(candidate.position));
   }
   return keys;

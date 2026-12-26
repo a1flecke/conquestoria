@@ -3037,4 +3037,44 @@ describe('Caught in the Act: reveal and Go public (#419 PR 2)', () => {
     expect(elimRes.complete).toBe(true);
     expect(elimRes.state.activeInterrogations?.['interro-spy-elim']).toBeUndefined();
   });
+
+  it('guards espionage probabilities, captured-city defense modifiers, debrief turn, and falsified figures', async () => {
+    const { getSpySuccessChance, getInfiltrationSuccessChance, getEspionageModifierBreakdown } = await import('@/systems/espionage-probability');
+    const { startDebrief, falsifyFigure, createSpyFromUnit } = await import('@/systems/espionage-spy-lifecycle');
+
+    expect(Number.isFinite(getSpySuccessChance(Number.NaN, Number.NaN, 'gather_intel', undefined, Number.NaN))).toBe(true);
+    expect(Number.isFinite(getInfiltrationSuccessChance('spy_agent', Number.NaN, Number.NaN))).toBe(true);
+    expect(falsifyFigure(Number.NaN, () => 0.25)).toBe(0);
+
+    const fixture = makeFixture('espionage-prob-round17');
+    const capturedCityState: GameState = {
+      ...fixture.base,
+      cities: {
+        ...fixture.base.cities,
+        [fixture.cityId]: {
+          ...fixtureValue(fixture.base.cities[fixture.cityId]),
+          owner: fixture.attackerId,
+          buildings: ['police_station'],
+        },
+      },
+    };
+    const breakdown = getEspionageModifierBreakdown(capturedCityState, {
+      actingCivId: fixture.attackerId,
+      targetCivId: fixture.targetId,
+      targetCityId: fixture.cityId,
+      missionType: 'steal_tech',
+    });
+    expect(breakdown.parts.some(p => p.label.toLowerCase().includes('police'))).toBe(false);
+
+    const baseEsp = fixtureValue(fixture.base.espionage![fixture.attackerId]);
+    const stationed = {
+      ...createSpyFromUnit(baseEsp, 'spy-deb', fixture.attackerId, 'spy_agent', 'seed-deb').spy,
+      status: 'stationed' as const,
+      targetCivId: fixture.targetId,
+      targetCityId: fixture.cityId,
+      infiltrationCityId: fixture.cityId,
+    };
+    const withStationed = { ...baseEsp, spies: { ...baseEsp.spies, 'spy-deb': stationed } };
+    expect(startDebrief(withStationed, 'spy-deb', Number.NaN).ok).toBe(false);
+  });
 });
