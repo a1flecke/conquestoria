@@ -46,7 +46,7 @@ import {
   COMBAT_MAX_STRENGTH_RATIO,
 } from '@/systems/combat-damage';
 import { COMBAT_FATIGUE_HEAL_MULTIPLIER } from '@/systems/unit-healing';
-import { VETERANCY_XP_EVEN_FIGHT, VETERANCY_XP_MAX, VETERANCY_XP_MIN } from '@/systems/combat-reward-system';
+import { VETERANCY_XP_EVEN_FIGHT, VETERANCY_XP_MAX, VETERANCY_XP_MIN } from '@/systems/combat-experience';
 import { CITY_BOMBARDMENT_COEFFICIENT } from '@/systems/city-bombardment-system';
 import { STRATEGIC_STRIKE_GARRISON_MITIGATION, STRATEGIC_STRIKE_GARRISON_UNIT_DAMAGE } from '@/systems/strategic-strike-system';
 import { CITY_BREACH_ASSAULT_MULTIPLIER } from '@/systems/city-breach';

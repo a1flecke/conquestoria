@@ -32,6 +32,7 @@ import { findLegalSpawnTile, settleStrandedUnits } from '@/systems/unit-spawn-pl
 import { syncTransportCargoPositions } from '@/systems/transport-system';
 import { recordBeastSlain, type BeastSlainPayload } from '@/systems/beast-system';
 import { normalizedExperience } from '@/systems/veterancy-tiers';
+import { baseVeterancyExperience, generalProgressExperience } from '@/systems/combat-experience';
 import { getUnitRoleDefinition } from '@/systems/combat-role-definitions';
 import { resolveCivDefinition } from '@/systems/civ-registry';
 import { appendLegendaryWonderMilitaryFacts } from '@/systems/legendary-wonder-history';
@@ -161,32 +162,6 @@ export interface CombatOutcomeApplication {
 
 function seededRoll(seed: number, victorId: string, defeatedId: string): number {
   return lehmerRng(lehmerFoldByCodePoint(Math.abs(seed), `${victorId}:${defeatedId}`))();
-}
-
-/** #2345: XP for a defeated fighter is measured against the winner, so a rank costs the same in every era. */
-export const VETERANCY_XP_EVEN_FIGHT = 10;
-export const VETERANCY_XP_MIN = 2;
-export const VETERANCY_XP_MAX = 25;
-const VETERANCY_XP_NON_COMBATANT = 3;
-
-/** Base strengths only: terrain and bonuses do not change what a kill is worth. */
-function baseVeterancyExperience(victorType: UnitType, defeatedType: UnitType): number {
-  const defeatedStrength = UNIT_DEFINITIONS[defeatedType].strength;
-  if (defeatedStrength <= 0) return VETERANCY_XP_NON_COMBATANT;
-  const victorStrength = UNIT_DEFINITIONS[victorType].strength;
-  if (victorStrength <= 0) return VETERANCY_XP_EVEN_FIGHT;
-  const relative = Math.round(VETERANCY_XP_EVEN_FIGHT * defeatedStrength / victorStrength);
-  return Math.min(VETERANCY_XP_MAX, Math.max(VETERANCY_XP_MIN, relative));
-}
-
-/**
- * The XP that Great General progress is measured in: it grows with the defeated unit's own strength,
- * deliberately not with the fight's difficulty, so #2345 left General pacing unchanged.
- */
-function generalProgressExperience(defeatedType: UnitType, surprise: CombatRewardSurprise | null): number {
-  const strength = UNIT_DEFINITIONS[defeatedType].strength;
-  const base = strength > 0 ? Math.max(8, Math.round(strength * 0.8)) : VETERANCY_XP_NON_COMBATANT;
-  return base + (surprise?.experienceAwarded ?? 0);
 }
 
 export function calculateDefeatReward(input: DefeatRewardInput): DefeatRewardResult {
@@ -780,7 +755,7 @@ export function applyCombatOutcomeToState(
       const defeatedStrength = isDefeatedAttacker ? result.attackerStrength : result.defenderStrength;
       const victorStrength = isDefeatedAttacker ? result.defenderStrength : result.attackerStrength;
       const defeatedType = isDefeatedAttacker ? attackerBefore.type : defenderBefore.type;
-      let generalProgressPoints = Math.round(generalProgressExperience(defeatedType, reward.surprise ?? null) * GENERAL_PROGRESS_XP_RATIO);
+      let generalProgressPoints = Math.round(generalProgressExperience(defeatedType, reward.surprise?.experienceAwarded ?? 0) * GENERAL_PROGRESS_XP_RATIO);
       if (isMajorCivOwner(defeatedOwner) && victorStrength > 0 && defeatedStrength >= victorStrength * STRONGER_FORCE_MARGIN) {
         generalProgressPoints += GENERAL_PROGRESS_AWARDS.strongerForceVictory;
       }
