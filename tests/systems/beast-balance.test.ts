@@ -52,8 +52,9 @@ describe('beast balance bands (N=200 per matchup)', () => {
 
   it('era 4: knights can fell the dragon only in numbers', () => {
     expect(sampleFights('knight', 2, 'beast_dragon', 200).winRate).toBeLessThan(0.5);
-    // #2342 made single strong foes harder for small groups (0.6 before); #2333 owns any retuning.
-    expect(sampleFights('knight', 4, 'beast_dragon', 200).winRate).toBeGreaterThan(0.5);
+    // #2342 made single strong foes harder for small groups and #2344 lowered the Knight from 45 to 40
+    // (four Knights: 0.6, then 0.3); #2333 owns any retuning.
+    expect(sampleFights('knight', 5, 'beast_dragon', 200).winRate).toBeGreaterThan(0.5);
   });
 
   it('fights resolve in a reasonable exchange count (no 30-exchange slogs on average)', () => {

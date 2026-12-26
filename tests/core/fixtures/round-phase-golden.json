@@ -2,7 +2,7 @@
   "turns": [
     {
       "state": {
-        "__whole": "41c6b929b7cd",
+        "__whole": "dc420c1ad346",
         "activeEventChains": "e5c153358a49",
         "autonomyByCiv": "95313c912b48",
         "barbarianCampPressure": "44136fa355b3",
@@ -57,7 +57,7 @@
         "religions": "44136fa355b3",
         "resurgentCampCooldownByCivLandmass": "ffd915fe50e9",
         "rogueElephantHosts": "44136fa355b3",
-        "saveSchemaVersion": "3d914f9348c9",
+        "saveSchemaVersion": "73475cb40a56",
         "settings": "666ce98eb188",
         "stampedes": "f938dcbe9a26",
         "startPlacementMode": "61eb5aa337d3",
@@ -76,7 +76,7 @@
     },
     {
       "state": {
-        "__whole": "e8f1770be79f",
+        "__whole": "fb38138cb9fd",
         "activeEventChains": "4ce55a23983b",
         "autonomyByCiv": "95313c912b48",
         "barbarianCampPressure": "44136fa355b3",
@@ -131,7 +131,7 @@
         "religions": "44136fa355b3",
         "resurgentCampCooldownByCivLandmass": "ffd915fe50e9",
         "rogueElephantHosts": "44136fa355b3",
-        "saveSchemaVersion": "3d914f9348c9",
+        "saveSchemaVersion": "73475cb40a56",
         "settings": "666ce98eb188",
         "stampedes": "d617db7fd235",
         "startPlacementMode": "61eb5aa337d3",
@@ -150,7 +150,7 @@
     },
     {
       "state": {
-        "__whole": "55e8b3362bbe",
+        "__whole": "71d1c07731d0",
         "activeEventChains": "6e262c6d14d8",
         "autonomyByCiv": "95313c912b48",
         "barbarianCampPressure": "44136fa355b3",
@@ -205,7 +205,7 @@
         "religions": "44136fa355b3",
         "resurgentCampCooldownByCivLandmass": "ffd915fe50e9",
         "rogueElephantHosts": "44136fa355b3",
-        "saveSchemaVersion": "3d914f9348c9",
+        "saveSchemaVersion": "73475cb40a56",
         "settings": "666ce98eb188",
         "stampedes": "bf026c3713b9",
         "startPlacementMode": "61eb5aa337d3",
