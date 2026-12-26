@@ -41,8 +41,10 @@ export function getGoldToReachShare(entrant: GrandContestEntrant, share: number)
   if (!Number.isFinite(entrant.wealth) || entrant.wealth <= 0 || !Number.isFinite(entrant.donated)) return 0;
   const donated = Math.max(0, entrant.donated);
   const reaches = (gift: number) => (donated + gift) / entrant.wealth >= share;
-  let need = Math.max(0, Math.ceil(share * entrant.wealth) - donated);
-  while (!reaches(need)) need += 1;
+  const rawNeed = Math.max(0, Math.ceil(share * entrant.wealth) - donated);
+  if (!Number.isSafeInteger(rawNeed)) return Number.MAX_SAFE_INTEGER;
+  let need = rawNeed;
+  while (need < Number.MAX_SAFE_INTEGER && !reaches(need)) need += 1;
   while (need > 0 && reaches(need - 1)) need -= 1;
   return need;
 }

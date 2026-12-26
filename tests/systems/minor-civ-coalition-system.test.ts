@@ -204,5 +204,34 @@ describe('coalition war activation and grievance lifecycle (Round 3)', () => {
     expect(getMinorCivMobilizationBudget(state, minorId).targetCivId).toBeNull();
     expect(applyRegionalGrievanceForMinorCivConquest(state, minorId, 'ai-1')).toBe(state);
   });
+
+  it('cools an active coalition and refuses to form new coalitions against an eliminated target', () => {
+    let state = workingStateOf(createNewGame(undefined, 'coalition-elim-target', 'small'));
+    const members = Object.keys(state.minorCivs).filter(id => !fixtureValue(state.minorCivs[id]).isDestroyed).slice(0, 2);
+    for (const memberId of members) {
+      owned(owned(state.minorCivs, memberId), 'diplomacy').atWarWith = ['ai-1'];
+      owned(state.minorCivs, memberId).regionalGrievanceByCiv = {
+        'ai-1': { targetCivId: 'ai-1', pressure: 90, status: 'coalition-talks', lastUpdatedTurn: state.turn, causes: [] },
+      };
+    }
+    for (const unitId of [...fixtureValue(state.civilizations['ai-1']).units]) delete state.units[unitId];
+    for (const cityId of [...fixtureValue(state.civilizations['ai-1']).cities]) delete state.cities[cityId];
+    owned(state.civilizations, 'ai-1').units = [];
+    owned(state.civilizations, 'ai-1').cities = [];
+    owned(state.civilizations, 'ai-1').isEliminated = true;
+    state = {
+      ...state,
+      minorCivCoalitions: {
+        'coalition-stale': {
+          id: 'coalition-stale', targetCivId: 'ai-1', memberIds: members,
+          status: 'active', createdTurn: state.turn, updatedTurn: state.turn, cooldownUntilTurn: state.turn,
+        },
+      },
+    };
+
+    const next = processMinorCivCoalitionsTurn(state);
+    expect(fixtureValue(next.minorCivCoalitions?.['coalition-stale']).status).toBe('cooling');
+    expect(Object.keys(next.minorCivCoalitions ?? {})).toEqual(['coalition-stale']);
+  });
 });
 

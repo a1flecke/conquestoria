@@ -22,7 +22,7 @@ export function getGovernancePolicyLockedUntilTurn(
   policyId: GovernancePolicyId,
 ): number {
   const changedTurn = state.civilizations[civId]?.governancePolicyChangedTurn?.[policyId];
-  return changedTurn === undefined ? -Infinity : changedTurn + GOVERNANCE_POLICY_LOCK_TURNS;
+  return changedTurn === undefined || !Number.isFinite(changedTurn) ? -Infinity : changedTurn + GOVERNANCE_POLICY_LOCK_TURNS;
 }
 
 export function canToggleGovernancePolicy(state: GameState, civId: string, policyId: GovernancePolicyId): boolean {

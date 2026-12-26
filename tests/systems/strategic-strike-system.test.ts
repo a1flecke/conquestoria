@@ -397,4 +397,19 @@ describe('getStrategicStrikePreviewEffect (#545 MR4 stage-2 preview)', () => {
     expect(getStrategicStrikeBlastRadiusPreview(eliminated, 'target')).toEqual([]);
     expect(getStrategicStrikePreviewEffect(eliminated, 'target', 'attacker')).toBeNull();
   });
+
+  it('clamps negative defender gold to zero goldLost in both preview and resolution', () => {
+    const base = makeStrikeState();
+    const inDebt = makeStrikeState({
+      civilizations: {
+        ...base.civilizations,
+        defender: { ...fixtureValue(base.civilizations.defender), gold: -50 },
+      },
+    });
+    expect(getStrategicStrikePreviewEffect(inDebt, 'target', 'attacker')?.goldLost).toBe(0);
+    const resolved = resolveStrategicStrike(inDebt, 'attacker', 'target');
+    if (!resolved.ok) throw new Error(`expected ok, got reason=${resolved.reason}`);
+    expect(resolved.goldLost).toBe(0);
+    expect(fixtureValue(resolved.state.civilizations.defender).gold).toBe(-50);
+  });
 });

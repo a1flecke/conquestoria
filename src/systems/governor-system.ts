@@ -33,7 +33,7 @@ export function isCityGoverned(state: GameState, cityId: string): boolean {
 
 export function getGovernorLockedUntilTurn(state: GameState, civId: string, cityId: string): number {
   const changedTurn = state.civilizations[civId]?.governorAssignmentChangedTurn?.[cityId];
-  return changedTurn === undefined ? -Infinity : changedTurn + GOVERNOR_REASSIGNMENT_LOCK_TURNS;
+  return changedTurn === undefined || !Number.isFinite(changedTurn) ? -Infinity : changedTurn + GOVERNOR_REASSIGNMENT_LOCK_TURNS;
 }
 
 export function canToggleGovernor(state: GameState, civId: string, cityId: string): boolean {

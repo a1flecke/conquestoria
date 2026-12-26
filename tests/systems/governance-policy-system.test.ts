@@ -143,4 +143,11 @@ describe('#987 governance policy system', () => {
     const check = getGovernancePolicyEligibility(state, 'player', 'conscription-levy', true, Number.NaN);
     expect(check.ok).toBe(false);
   });
+
+  it('treats non-finite governancePolicyChangedTurn as unlocked', () => {
+    const state = makeGovernanceTestState({
+      civOverrides: { governancePolicyChangedTurn: { 'conscription-levy': Number.NaN } },
+    });
+    expect(canToggleGovernancePolicy(state, 'player', 'conscription-levy')).toBe(true);
+  });
 });

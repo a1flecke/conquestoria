@@ -343,8 +343,9 @@ function activateCoalitionWar(state: GameState, coalition: MinorCivCoalitionReco
   };
 }
 
-/** A coalition's war goes on while a surviving member is still at war with its target. */
+/** A coalition's war goes on while its target lives and a surviving member is still at war with it. */
 function isCoalitionWarOngoing(state: GameState, coalition: MinorCivCoalitionRecord): boolean {
+  if (!getCivilizationLiveness(state, coalition.targetCivId).living) return false;
   return coalition.memberIds.some(memberId => {
     const member = state.minorCivs[memberId];
     return Boolean(member && !member.isDestroyed && member.diplomacy.atWarWith.includes(coalition.targetCivId));
@@ -387,6 +388,7 @@ export function processMinorCivCoalitionsTurn(state: GameState): GameState {
         grievance.status === 'coalition-talks'
         && grievance.pressure >= TUNING.coalitionTalksPressure
         && !existingTargets.has(targetCivId)
+        && getCivilizationLiveness(nextState, targetCivId).living
       ) {
         candidatesByTarget[targetCivId] ??= [];
         candidatesByTarget[targetCivId].push(minorCivId);

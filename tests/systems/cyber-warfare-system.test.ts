@@ -255,4 +255,14 @@ describe('processCyberDrain', () => {
     });
     expect(processCyberDrain(state, 'p1', 10)).toEqual({ remainingGold: 10, creditsByOwner: {}, events: [] });
   });
+
+  it('guards non-finite incomeSoFar so NaN cannot corrupt remainingGold or creditsByOwner', () => {
+    const state = makeState({
+      cities: [makeCity({ id: 'city-p1', owner: 'p1', position: { q: 1, r: 0 } })],
+      units: [makeCyberUnit({ id: 'cu1', owner: 'p2', position: { q: 2, r: 0 } })],
+    });
+    const result = processCyberDrain(state, 'p1', Number.NaN);
+    expect(result.remainingGold).toBe(0);
+    expect(result.creditsByOwner.p2).toBe(0);
+  });
 });

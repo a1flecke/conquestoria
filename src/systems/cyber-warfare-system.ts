@@ -44,7 +44,7 @@ export function processCyberDrain(
   const creditsByOwner: Record<string, number> = {};
   if (!civ || civ.isEliminated) return { remainingGold: incomeSoFar, creditsByOwner, events };
   if (isAutonomyActivated(state, civId)) return { remainingGold: incomeSoFar, creditsByOwner, events };
-  let remainingGold = incomeSoFar;
+  let remainingGold = Number.isFinite(incomeSoFar) ? incomeSoFar : 0;
 
   for (const cityId of [...civ.cities].sort()) {
     const city = state.cities[cityId];

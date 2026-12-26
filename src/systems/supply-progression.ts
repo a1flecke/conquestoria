@@ -41,7 +41,8 @@ export function advanceOverextensionStage(
   if (stabilizedByGeneral) {
     return current;
   }
-  const hostileUnsupportedTurns = current.hostileUnsupportedTurns + 1;
+  const prevHostileTurns = Number.isFinite(current.hostileUnsupportedTurns) ? Math.max(0, current.hostileUnsupportedTurns) : 0;
+  const hostileUnsupportedTurns = prevHostileTurns + 1;
   return { state: stageForHostileTurns(hostileUnsupportedTurns), hostileUnsupportedTurns, suppliedTurnsSinceRecovery: 0 };
 }
 
@@ -69,7 +70,8 @@ export function resolveSupplyRecoveryForUnit(
   if (justEnteredBaseTile) {
     return { state: 'full', hostileUnsupportedTurns: 0, suppliedTurnsSinceRecovery: 0 };
   }
-  const suppliedTurnsSinceRecovery = attackedThisTurn ? 0 : current.suppliedTurnsSinceRecovery + 1;
+  const prevSuppliedTurns = Number.isFinite(current.suppliedTurnsSinceRecovery) ? current.suppliedTurnsSinceRecovery : 0;
+  const suppliedTurnsSinceRecovery = attackedThisTurn ? 0 : prevSuppliedTurns + 1;
   if (suppliedTurnsSinceRecovery >= FIELD_RECOVERY_OWNER_TURNS) {
     return { state: 'full', hostileUnsupportedTurns: 0, suppliedTurnsSinceRecovery: 0 };
   }

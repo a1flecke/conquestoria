@@ -197,7 +197,10 @@ export function validateNetworkPlanAssignment(
     if (request.definitionId === 'survey-grid') {
       const linkedUnitIds = request.linkedUnitIds ?? [];
       if (linkedUnitIds.length < 1 || linkedUnitIds.length > 2 || new Set(linkedUnitIds).size !== linkedUnitIds.length
-        || linkedUnitIds.some(unitId => state.units[unitId]?.owner !== request.ownerCivId)) {
+        || linkedUnitIds.some(unitId => {
+          const linked = state.units[unitId];
+          return !linked || linked.owner !== request.ownerCivId || linked.health <= 0 || Boolean(linked.transportId) || Boolean(linked.airBase);
+        })) {
         return { ok: false, reason: 'invalid-target' };
       }
     }
@@ -211,7 +214,7 @@ export function validateNetworkPlanAssignment(
   // formation definitions. Cyber Units retain Harden/Exploit; neither source
   // can borrow the other's actions through a UI-only exception.
   const requiredSourceType = definition.targetKind === 'formation' ? 'drone_controller' : 'cyber_unit';
-  if (source.owner !== request.ownerCivId || source.type !== requiredSourceType || source.transportId || source.airBase) {
+  if (source.owner !== request.ownerCivId || source.type !== requiredSourceType || source.health <= 0 || source.transportId || source.airBase) {
     return { ok: false, reason: 'invalid-source' };
   }
   if (hasActivePlanForSource(state, source.id)) return { ok: false, reason: 'source-already-assigned' };
@@ -222,7 +225,8 @@ export function validateNetworkPlanAssignment(
     const distinctUnitIds = new Set(request.target.unitIds);
     if (distinctUnitIds.size !== request.target.unitIds.length || request.target.unitIds.some(unitId => {
       const unit = state.units[unitId];
-      return !unit || unit.owner !== request.ownerCivId || mapDistance(state.map, source.position, unit.position) > definition.range;
+      return !unit || unit.owner !== request.ownerCivId || unit.health <= 0 || Boolean(unit.transportId) || Boolean(unit.airBase)
+        || mapDistance(state.map, source.position, unit.position) > definition.range;
     })) return { ok: false, reason: 'invalid-target' };
     return hasCapacityForAssignment(state, request) ? { ok: true } : { ok: false, reason: 'ordinary-load-exceeds-capacity' };
   }
@@ -342,11 +346,14 @@ export function retargetNetworkPlan(
   const validation = validateNetworkPlanAssignment(withoutOldPlan, request, { allowDuringRecovery: true });
   if (!validation.ok) return { state, validation, plan: null };
 
+  const definition = getNetworkPlanDefinition(existing.definitionId);
+  const currentAutonomy = withoutOldPlan.autonomyByCiv?.[ownerCivId];
   const plan: NetworkPlan = {
     ...existing,
     target: structuredClone(target),
-    status: getNetworkPlanDefinition(existing.definitionId).targetKind === 'at-war-enemy-city' ? 'preparing' : 'active',
-    nextResolutionTurn: state.turn,
+    status: definition.targetKind === 'at-war-enemy-city' ? 'preparing' : 'active',
+    nextResolutionTurn: definition.targetKind === 'at-war-enemy-city' && currentAutonomy?.posture === 'safeguarded'
+      ? state.turn + 1 : state.turn,
     warnedTurn: null,
   };
   return {
@@ -371,7 +378,7 @@ export function holdNetworkPlan(
   sourceUnitId: string,
 ): NetworkPlanMutationResult {
   const plan = Object.values(state.autonomyByCiv?.[ownerCivId]?.plans ?? {})
-    .find(candidate => candidate.sourceUnitId === sourceUnitId);
+    .find(candidate => (candidate.source?.kind === 'unit' ? candidate.source.unitId : candidate.sourceUnitId) === sourceUnitId);
   if (!plan) return { state, validation: { ok: true }, plan: null };
   return { state: stateWithoutPlan(state, ownerCivId, plan.id), validation: { ok: true }, plan: null };
 }

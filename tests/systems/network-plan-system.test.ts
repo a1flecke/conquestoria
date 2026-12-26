@@ -471,4 +471,31 @@ describe('network plan lifecycle', () => {
       target: { kind: 'city', cityId: 'city-ai' },
     })).toEqual({ ok: false, reason: 'target-not-enemy' });
   });
+
+  it('rejects dead source units and preserves safeguarded posture delay on retargetNetworkPlan', () => {
+    const state = makeState();
+    owned(state.units, 'unit-cyber').health = 0;
+    expect(validateNetworkPlanAssignment(state, {
+      ownerCivId: 'player',
+      sourceUnitId: 'unit-cyber',
+      definitionId: 'harden',
+      target: { kind: 'city', cityId: 'city-player' },
+    })).toEqual({ ok: false, reason: 'invalid-source' });
+
+    const safeguarded = makeState();
+    owned(safeguarded.cities, 'city-player').buildings = ['network_operations_center'];
+    ownedAutonomy(safeguarded, 'player').posture = 'safeguarded';
+    const assigned = assignNetworkPlan(safeguarded, {
+      ownerCivId: 'player',
+      sourceUnitId: 'unit-cyber',
+      definitionId: 'exploit',
+      target: { kind: 'city', cityId: 'city-ai' },
+    });
+    expect(assigned.validation.ok).toBe(true);
+    expect(assigned.plan?.nextResolutionTurn).toBe(safeguarded.turn + 1);
+
+    const retargeted = retargetNetworkPlan(assigned.state, 'player', assigned.plan!.id, { kind: 'city', cityId: 'city-ai' });
+    expect(retargeted.validation.ok).toBe(true);
+    expect(retargeted.plan?.nextResolutionTurn).toBe(safeguarded.turn + 1);
+  });
 });

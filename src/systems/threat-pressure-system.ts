@@ -144,7 +144,7 @@ function beastMateriallyAffectsHuman(
     lair.position,
     ...lair.unitIds.flatMap(unitId => {
       const unit = state.units[unitId];
-      return unit ? [unit.position] : [];
+      return unit && unit.health > 0 ? [unit.position] : [];
     }),
   ];
   return humanAssetPositions(state, humanId)
@@ -377,7 +377,8 @@ export function computeThreatScore(state: GameState, civId: string, landmassId: 
   if (!hasCityOnLandmass) return 0;
 
   const share = empireShare(state, civId, landmassId);
-  const idleTurns = state.turn - (civ.lastCombatTurnByLandmass?.[landmassId] ?? state.turn);
+  const lastCombat = civ.lastCombatTurnByLandmass?.[landmassId];
+  const idleTurns = lastCombat !== undefined && Number.isFinite(lastCombat) ? Math.max(0, state.turn - lastCombat) : 0;
   const idleFactor = Math.min(idleTurns / 10, 1.5);
 
   return resolveCivilizationEra(civ.techState.completed) * (1.0 + share + idleFactor);
