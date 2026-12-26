@@ -109,7 +109,10 @@ export function getMinorCivMobilizationBudget(state: GameState, minorCivId: stri
   }
 
   const grievances = Object.values(minorCiv.regionalGrievanceByCiv ?? {})
-    .filter(grievance => !state.civilizations[grievance.targetCivId]?.isEliminated)
+    .filter(grievance => {
+      const target = state.civilizations[grievance.targetCivId];
+      return Boolean(target && !target.isEliminated && Number.isFinite(grievance.pressure));
+    })
     .sort((left, right) => right.pressure - left.pressure || left.targetCivId.localeCompare(right.targetCivId));
   const top = grievances[0];
   const directWarTarget = minorCiv.diplomacy.atWarWith.find(targetId => {
@@ -234,13 +237,17 @@ export function processMinorCivRegionalGrievanceTurn(
       continue;
     }
 
+    const safePressure = Number.isFinite(grievance.pressure) ? Math.max(0, grievance.pressure) : 0;
+    const safeDecayBlockedUntilTurn = grievance.decayBlockedUntilTurn !== undefined && Number.isFinite(grievance.decayBlockedUntilTurn)
+      ? grievance.decayBlockedUntilTurn
+      : 0;
     let nextGrievance: MinorCivRegionalGrievance = {
       ...grievance,
-      pressure: Math.max(0, grievance.pressure),
-      status: resolveGrievanceStatus(grievance.pressure, resolveNeutralPressureEra(nextState, requireIndex(nextState.cities, minorCiv.cityId).position, targetCivId) ?? 1),
+      pressure: safePressure,
+      status: resolveGrievanceStatus(safePressure, resolveNeutralPressureEra(nextState, requireIndex(nextState.cities, minorCiv.cityId).position, targetCivId) ?? 1),
       causes: [...grievance.causes],
     };
-    if ((nextGrievance.decayBlockedUntilTurn ?? 0) < nextState.turn) {
+    if (safeDecayBlockedUntilTurn < nextState.turn) {
       nextGrievance = {
         ...nextGrievance,
         pressure: Math.max(0, nextGrievance.pressure - pressureDecayPerTurn(nextState)),

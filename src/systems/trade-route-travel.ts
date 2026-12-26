@@ -22,6 +22,7 @@ export function isNavalRouteRunner(unit: Unit): boolean {
 
 /** Uncommitted trade units owned by `owner`, sorted deterministically by unit id. */
 export function getUncommittedTradeUnits(state: GameState, owner: string): Unit[] {
+  if (state.civilizations[owner]?.isEliminated) return [];
   return Object.values(state.units)
     .filter(unit =>
       unit.owner === owner
@@ -112,6 +113,7 @@ export function getForeignOccupiedHexKeys(state: GameState, unit: Unit): Set<str
   for (const candidate of Object.values(state.units)) {
     if (candidate.id === unit.id || candidate.owner === unit.owner) continue;
     if (candidate.health <= 0 || candidate.transportId || candidate.airBase) continue;
+    if (state.civilizations[candidate.owner]?.isEliminated) continue;
     keys.add(hexKey(candidate.position));
   }
   return keys;
@@ -167,6 +169,7 @@ export function canServeFromCityTile(state: GameState, trader: Unit, cityPositio
 
 /** Is the trader at a tile from which it serves `cityId` (see `canServeFromCityTile`)? */
 export function isAtRouteServicePoint(state: GameState, trader: Unit, cityId: string): boolean {
+  if (trader.health <= 0 || trader.transportId || trader.airBase) return false;
   const city = state.cities[cityId];
   if (!city) return false;
   if (hexKey(trader.position) === hexKey(city.position)) return true;

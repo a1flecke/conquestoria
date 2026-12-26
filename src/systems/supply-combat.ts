@@ -54,7 +54,7 @@ export interface RestActionAvailability {
 export function getRestActionAvailability(
   unit: Pick<Unit, 'health' | 'hasMoved' | 'hasActed' | 'movementPointsLeft' | 'landSupply' | 'transportId' | 'airBase'>,
 ): RestActionAvailability {
-  if (!canHeal(unit) || unit.transportId || unit.airBase || unit.hasMoved || unit.hasActed || unit.movementPointsLeft <= 0) {
+  if (!canHeal(unit) || unit.transportId || unit.airBase || unit.hasMoved || unit.hasActed || !Number.isFinite(unit.movementPointsLeft) || unit.movementPointsLeft <= 0) {
     return { available: false };
   }
   const rest = getRestAvailability(unit.landSupply);

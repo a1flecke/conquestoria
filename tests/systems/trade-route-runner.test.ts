@@ -620,4 +620,62 @@ describe('a foreign route reaches its destination by real movement', () => {
     owned(elimWarState.civilizations, 'beta').isEliminated = true;
     expect(getRouteDiplomacy(elimWarState, 'alpha', 'beta').atWar).toBe(false);
   });
+
+  it('guards route operating status, travel service points, route controls, and runner planning against dead/eliminated/non-finite state', async () => {
+    const { getRouteOperatingStatus } = await import('@/systems/trade-route-economy');
+    const { getUncommittedTradeUnits, getForeignOccupiedHexKeys, isAtRouteServicePoint } = await import('@/systems/trade-route-travel');
+    const { getRouteControlOptions, removeRouteById } = await import('@/systems/trade-route-lifecycle');
+    const { completeRouteLeg, planRouteRunnerRound } = await import('@/systems/trade-route-runner');
+
+    // Dead or embarked runner must not keep a settlement-aware route operating, and NaN serviceRoundsRemaining is service-complete.
+    const deadRunnerState = makeState({ route: { lastSettledTurn: 1, serviceRoundsRemaining: 3 } });
+    deadRunnerState.units['trader-1'] = { ...deadRunnerState.units['trader-1']!, health: 0 };
+    expect(getRouteOperatingStatus(deadRunnerState, 'route-1')).toMatchObject({ paying: false, reason: 'no-trader' });
+
+    const embarkedRunnerState = makeState({ route: { lastSettledTurn: 1, serviceRoundsRemaining: 3 } });
+    embarkedRunnerState.units['trader-1'] = { ...embarkedRunnerState.units['trader-1']!, transportId: 'ship-1' };
+    expect(getRouteOperatingStatus(embarkedRunnerState, 'route-1')).toMatchObject({ paying: false, reason: 'no-trader' });
+
+    const nanRoundsState = makeState({ route: { lastSettledTurn: 1, serviceRoundsRemaining: Number.NaN } });
+    expect(getRouteOperatingStatus(nanRoundsState, 'route-1')).toMatchObject({ paying: false, reason: 'service-complete' });
+
+    // Eliminated civs have no uncommitted trade units, do not count as foreign blockers, and cannot control or complete route legs.
+    const elimState = makeState();
+    const baseTrader = elimState.units['trader-1']!;
+    elimState.units['free-caravan'] = { ...baseTrader, id: 'free-caravan', committedToRouteId: undefined };
+    elimState.units['foreign-elim'] = { ...baseTrader, id: 'foreign-elim', owner: 'beta', position: { q: 2, r: 0 } };
+    owned(elimState.civilizations, 'alpha').isEliminated = true;
+    owned(elimState.civilizations, 'beta').isEliminated = true;
+    expect(getUncommittedTradeUnits(elimState, 'alpha')).toEqual([]);
+    expect(getForeignOccupiedHexKeys(elimState, baseTrader).has('2,0')).toBe(false);
+    expect(getRouteControlOptions(elimState, 'route-1', 'alpha').every(opt => !opt.enabled && opt.reason === 'not-owner')).toBe(true);
+    expect(completeRouteLeg(elimState, 'route-1', 'trader-1')).toBe(elimState);
+
+    // Dead or embarked trader on a city tile is not at a route service point.
+    expect(isAtRouteServicePoint(deadRunnerState, deadRunnerState.units['trader-1']!, 'alpha-city')).toBe(false);
+    expect(isAtRouteServicePoint(embarkedRunnerState, embarkedRunnerState.units['trader-1']!, 'alpha-city')).toBe(false);
+
+    // Non-finite movementPointsLeft holds instead of advancing.
+    const nanMoveState = makeState();
+    nanMoveState.units['trader-1'] = { ...nanMoveState.units['trader-1']!, movementPointsLeft: Number.NaN };
+    expect(planRouteRunnerRound(nanMoveState, nanMoveState.marketplace!.tradeRoutes[0]!).action).toBe('hold');
+
+    // removeRouteById with manifest does not flip dead units to inbound.
+    const manifestDeadState = makeState({
+      route: {
+        manifest: {
+          ownerCivId: 'alpha',
+          routeId: 'route-1',
+          carrierUnitId: 'trader-1',
+          destinationCityId: 'alpha-city',
+          purchaseTurn: 1,
+          items: [],
+        },
+      },
+    });
+    manifestDeadState.units['trader-1'] = { ...manifestDeadState.units['trader-1']!, health: 0, routeDirection: 'outbound' };
+    const afterManifestCancel = removeRouteById(manifestDeadState, 'route-1', undefined, 'cancelled');
+    expect(afterManifestCancel.units['trader-1']?.routeDirection).toBe('outbound');
+  });
 });
+

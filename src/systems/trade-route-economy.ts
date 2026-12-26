@@ -240,10 +240,14 @@ export function getRouteOperatingStatus(
   const settlementAware = route.lastSettledTurn !== undefined
     || route.serviceRoundsRemaining !== undefined
     || route.lastProgressTurn !== undefined;
-  const runner = Object.values(state.units).find(unit => unit.committedToRouteId === routeId);
+  const runner = Object.values(state.units).find(
+    unit => unit.committedToRouteId === routeId && unit.health > 0 && !unit.transportId && !unit.airBase,
+  );
   if (!runner && settlementAware) return notOperating('no-trader');
   if (runner?.routeDirection === 'positioning') return notOperating('positioning');
-  if (route.serviceRoundsRemaining !== undefined && route.serviceRoundsRemaining <= 0) return notOperating('service-complete');
+  if (route.serviceRoundsRemaining !== undefined && (!Number.isFinite(route.serviceRoundsRemaining) || route.serviceRoundsRemaining <= 0)) {
+    return notOperating('service-complete');
+  }
   // Settlement checks progress in the current round. The route list can report confirmed service
   // from the completed round while still checking live route controls and danger above.
   // Fresh routes and older saves with no record remain operating until first settlement.

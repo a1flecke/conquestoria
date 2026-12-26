@@ -49,7 +49,7 @@ export function removeRouteById(
   if (route.manifest) {
     const updatedUnits = { ...state.units };
     for (const [unitId, unit] of Object.entries(state.units)) {
-      if (unit.committedToRouteId !== routeId) continue;
+      if (unit.committedToRouteId !== routeId || unit.health <= 0) continue;
       updatedUnits[unitId] = { ...unit, routeDirection: 'inbound' };
     }
     return {
@@ -127,7 +127,7 @@ export function scrubEmbargoedRoutes(state: GameState, bus: EventBus | undefined
   for (const route of routes) {
     if (!route.foreignCivId) continue;
 
-    const fromCity = state.cities[route.fromCityId];
+    const fromCity = newState.cities[route.fromCityId];
     if (!fromCity) continue;
 
     const fromOwner = fromCity.owner;
@@ -287,6 +287,7 @@ function routeControlDenial(
 ): RouteControlDenialReason | null {
   const route = state.marketplace?.tradeRoutes.find(candidate => candidate.id === routeId);
   if (!route) return 'route-missing';
+  if (state.civilizations[actingCivId]?.isEliminated) return 'not-owner';
   if (state.cities[route.fromCityId]?.owner !== actingCivId) return 'not-owner';
   if (state.currentPlayer !== actingCivId) return 'not-your-turn';
   return null;

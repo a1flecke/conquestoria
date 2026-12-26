@@ -428,4 +428,18 @@ describe('#1505 MR08 — the MR09 starting-stock seed', () => {
     const counts = { [iron]: 2 };
     expect(computeStartingNativeStock(counts)).toEqual(computeStartingNativeStock(counts));
   });
+
+  it('returns 0 and refuses export or incoming claims when protectedReserve or capacity is non-finite', () => {
+    const ledger: ReserveLedger = {
+      balances: { [iron]: { native: 10, imported: 0 } },
+      reservations: [],
+      incoming: [],
+    };
+    expect(getExportableQuantity(ledger, iron, Number.NaN)).toBe(0);
+    expect(spendNativeForExport(ledger, iron, 5, Number.NaN)).toMatchObject({ ok: false, reason: 'insufficient-native-stock' });
+    expect(getStorageHeadroom(ledger, iron, Number.NaN)).toBe(0);
+    expect(claimIncomingStock(ledger, { id: 'm-nan', goodId: iron, ownerCivId: 'alpha', amount: 1 }, Number.NaN))
+      .toMatchObject({ ok: false, reason: 'insufficient-free-stock' });
+  });
 });
+

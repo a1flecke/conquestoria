@@ -144,8 +144,8 @@ export function evaluateUnitUpgrade(
       }
     }
   }
-  if (!civ || civ.gold < cost) {
-    missing.push({ kind: 'gold', required: cost, available: civ?.gold ?? 0 });
+  if (!civ || !Number.isFinite(civ.gold) || civ.gold < cost) {
+    missing.push({ kind: 'gold', required: cost, available: civ && Number.isFinite(civ.gold) ? civ.gold : 0 });
   }
   if (city && UNIT_DEFINITIONS[target.type].airOperation) {
     const airBase = canCompleteAirUnitProduction(state, city.id, target.type, unit.id);
@@ -237,7 +237,7 @@ export function canUpgradeUnit(
   if (missingMaterials.length > 0) {
     return { canUpgrade: false, targetType, cost, reason: 'missing-materials', missingMaterials };
   }
-  if (civGold !== undefined && civGold < cost) return { canUpgrade: false, targetType: null, cost, missingMaterials: [] };
+  if (civGold !== undefined && (!Number.isFinite(civGold) || civGold < cost)) return { canUpgrade: false, targetType: null, cost, missingMaterials: [] };
   return { canUpgrade: true, targetType, cost, missingMaterials: [] };
 }
 

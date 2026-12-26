@@ -233,5 +233,37 @@ describe('coalition war activation and grievance lifecycle (Round 3)', () => {
     expect(fixtureValue(next.minorCivCoalitions?.['coalition-stale']).status).toBe('cooling');
     expect(Object.keys(next.minorCivCoalitions ?? {})).toEqual(['coalition-stale']);
   });
+
+  it('ignores non-finite grievance pressure in mobilization budgets and sanitizes it during turn decay', () => {
+    const state = createNewGame(undefined, 'coalition-nan-grievance', 'small');
+    const [minor] = Object.values(state.minorCivs).filter(candidate => !candidate.isDestroyed);
+    const minorId = fixtureValue(minor).id;
+    owned(state.minorCivs, minorId).regionalGrievanceByCiv = {
+      player: {
+        targetCivId: 'player',
+        pressure: Number.NaN,
+        status: 'coalition-talks',
+        lastUpdatedTurn: state.turn,
+        decayBlockedUntilTurn: Number.NaN,
+        causes: [],
+      },
+      'ai-1': {
+        targetCivId: 'ai-1',
+        pressure: 50,
+        status: 'mobilizing',
+        lastUpdatedTurn: state.turn,
+        causes: [],
+      },
+    };
+
+    const budget = getMinorCivMobilizationBudget(state, minorId);
+    expect(budget.targetCivId).toBe('ai-1');
+    expect(budget.pressure).toBe(50);
+
+    const next = processMinorCivRegionalGrievanceTurn(state, minorId);
+    expect(fixtureValue(next.minorCivs[minorId]).regionalGrievanceByCiv?.player?.pressure).toBe(0);
+    expect(fixtureValue(next.minorCivs[minorId]).regionalGrievanceByCiv?.player?.status).toBe('wary');
+  });
 });
+
 

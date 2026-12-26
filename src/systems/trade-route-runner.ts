@@ -171,7 +171,7 @@ export function planRouteRunnerRound(state: GameState, route: TradeRoute): Route
   }
 
   const allowance = caravan.movementPointsLeft;
-  if (allowance < 1) return plan(discovered, 'hold', legTargetCityId, { reason: 'blocked' });
+  if (!Number.isFinite(allowance) || allowance < 1) return plan(discovered, 'hold', legTargetCityId, { reason: 'blocked' });
 
   // One validated step at a time: the entry hands the executor exactly the tile this runner chose,
   // so the executor's own (unit-blind) pathfinding cannot pick a cheaper route straight through
@@ -206,7 +206,7 @@ export function completeRouteLeg(
 ): GameState {
   const route = state.marketplace?.tradeRoutes.find(candidate => candidate.id === routeId);
   const caravan = state.units[caravanId];
-  if (!route || !caravan || caravan.health <= 0 || caravan.transportId || caravan.airBase) return state;
+  if (!route || !caravan || caravan.health <= 0 || caravan.transportId || caravan.airBase || state.civilizations[caravan.owner]?.isEliminated) return state;
 
   if ((caravan.routeDirection ?? 'outbound') === 'outbound') {
     // One atomic load at the supplier. Goods become owned incoming claims, never usable stock yet.
