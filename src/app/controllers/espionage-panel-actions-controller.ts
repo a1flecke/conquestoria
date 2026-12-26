@@ -149,12 +149,25 @@ export function createEspionagePanelActionsController(
         // #1780: a remote mission may only be aimed at what this player has earned: met empires
         // with a found city (or, for a city strike, the found cities themselves).
         const state = deps.session.getState();
+        const pickerViewerId = state.currentPlayer;
+        let pickerState: 'active' | 'resolved' = 'active';
+        const claimPicker = (): boolean => {
+          if (pickerState !== 'active') return false;
+          pickerState = 'resolved';
+          return true;
+        };
         views.targetPicker(deps.uiLayer, {
           missionLabel: getSpyMissionLabel(mission),
           mode: getRemoteMissionTargetMode(mission),
-          targets: getRemoteMissionTargetsForViewer(state, state.currentPlayer, mission),
-          onChoose: target => finishStart(target.civId, target.cityId),
-          onCancel: () => {},
+          targets: getRemoteMissionTargetsForViewer(state, pickerViewerId, mission),
+          onChoose: target => {
+            if (!claimPicker()) return;
+            if (deps.session.getState().currentPlayer !== pickerViewerId) return;
+            finishStart(target.civId, target.cityId);
+          },
+          onCancel: () => {
+            claimPicker();
+          },
         });
       },
       onRecall: (spyId) => {

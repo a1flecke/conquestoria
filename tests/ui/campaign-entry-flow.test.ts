@@ -153,4 +153,46 @@ describe('campaign entry flow', () => {
     }
   });
 
+  it('ignores onCancel while onContinue is in flight and rejects cleanly if showChallengePrompt throws', async () => {
+    const state = makeState('legacy-race', null);
+    let resolvePersist!: () => void;
+    let capturedCancel: (() => void) | undefined;
+    let capturedContinue: ((challenge: 'standard') => Promise<void>) | undefined;
+    const onReady = vi.fn();
+
+    const entry = beginCampaignEntry(
+      { kind: 'import', state },
+      makeInvoker(),
+      {
+        persistStoredChoice: vi.fn(),
+        persistImport: vi.fn(() => new Promise<void>(resolve => { resolvePersist = resolve; })),
+        onReady,
+        showChallengePrompt: (_container, options) => {
+          capturedCancel = options.onCancel;
+          capturedContinue = options.onContinue;
+          return document.createElement('div');
+        },
+      },
+    );
+
+    const continuePromise = capturedContinue!('standard');
+    capturedCancel!();
+    resolvePersist();
+    await continuePromise;
+    await expect(entry).resolves.toBe('entered');
+    expect(onReady).toHaveBeenCalledTimes(1);
+
+    await expect(beginCampaignEntry(
+      { kind: 'import', state },
+      makeInvoker(),
+      {
+        persistStoredChoice: vi.fn(),
+        persistImport: vi.fn(),
+        onReady: vi.fn(),
+        showChallengePrompt: () => {
+          throw new Error('prompt failed to mount');
+        },
+      },
+    )).rejects.toThrow('prompt failed to mount');
+  });
 });

@@ -44,6 +44,8 @@ export function createTurnRequiredChoices(deps: TurnFlowControllerDeps): TurnReq
   const { session, uiLayer, router } = deps;
   const views = deps.panelViews.turnFlow;
 
+  type ChoiceModalState = 'active' | 'resolved';
+
   function closeRequiredChoicePanel(): void {
     const panel = deps.getElementById('required-choice-panel');
     if (!panel) return;
@@ -51,23 +53,40 @@ export function createTurnRequiredChoices(deps: TurnFlowControllerDeps): TurnReq
     deps.setBlockingOverlay(null);
   }
 
+  function closeReligionBoonModal(): void {
+    const modal = deps.getElementById('religion-boon-modal');
+    if (!modal) return;
+    modal.remove();
+    deps.setBlockingOverlay(null);
+  }
+
   // A founded religion has no effects until its owner picks a boon, so ending the turn re-prompts.
   function showReligionBoonIfNeeded(): boolean {
-    const ownReligion = getPendingReligionBoon(session.getState());
+    const stateAtOpen = session.getState();
+    const ownReligion = getPendingReligionBoon(stateAtOpen);
     if (!ownReligion) {
-      deps.getElementById('religion-boon-modal')?.remove();
+      closeReligionBoonModal();
       return false;
     }
     if (deps.getElementById('religion-boon-modal')) return true;
 
+    const openedViewerId = stateAtOpen.currentPlayer;
+    let modalState: ChoiceModalState = 'active';
     views.closePlanningPanels(document);
     deps.setBlockingOverlay('religion-boon');
     views.religionBoon(uiLayer, {
       religionName: ownReligion.name,
       onChooseBoon: (boon) => {
-        session.commit(chooseBoon(session.getState(), ownReligion.id, boon));
-        deps.getElementById('religion-boon-modal')?.remove();
-        deps.setBlockingOverlay(null);
+        if (modalState !== 'active') return;
+        modalState = 'resolved';
+        const liveState = session.getState();
+        const liveReligion = getPendingReligionBoon(liveState);
+        if (liveState.currentPlayer !== openedViewerId || liveReligion?.id !== ownReligion.id) {
+          closeReligionBoonModal();
+          return;
+        }
+        session.commit(chooseBoon(liveState, ownReligion.id, boon));
+        closeReligionBoonModal();
         deps.showNotification(`${ownReligion.name} now grants ${boon}.`, 'success');
       },
     });
@@ -136,12 +155,27 @@ export function createTurnRequiredChoices(deps: TurnFlowControllerDeps): TurnReq
       return false;
     }
 
+    let modalState: ChoiceModalState = 'active';
+    const claimDecision = (): boolean => {
+      if (modalState !== 'active') return false;
+      modalState = 'resolved';
+      return true;
+    };
+
     deps.setBlockingOverlay('required-choice');
     views.requiredChoice(uiLayer, {
       researchChoices,
       cityChoices,
-      onBackToMap: closeRequiredChoicePanel,
+      onBackToMap: () => {
+        if (!claimDecision()) return;
+        closeRequiredChoicePanel();
+      },
       onChooseResearch: (techId) => {
+        if (!claimDecision()) return;
+        if (session.getState().currentPlayer !== civId) {
+          closeRequiredChoicePanel();
+          return;
+        }
         const civ = deps.currentCiv();
         session.commit({
           ...session.getState(),
@@ -154,8 +188,16 @@ export function createTurnRequiredChoices(deps: TurnFlowControllerDeps): TurnReq
         refreshRequiredChoicesAfterAction();
       },
       onChooseCityBuild: (cityId, itemId) => {
+        if (!claimDecision()) return;
+        if (session.getState().currentPlayer !== civId) {
+          closeRequiredChoicePanel();
+          return;
+        }
         const city = session.getState().cities[cityId];
-        if (!city) return;
+        if (!city) {
+          refreshRequiredChoicesAfterAction();
+          return;
+        }
         const result = enqueueCityProduction(session.getState(), cityId, itemId);
         if (!result.ok) {
           deps.showNotification(`${city.name}: ${ENQUEUE_DENIAL_MESSAGES[result.reason]}`, 'warning');
@@ -167,12 +209,17 @@ export function createTurnRequiredChoices(deps: TurnFlowControllerDeps): TurnReq
         refreshRequiredChoicesAfterAction();
       },
       onOpenTech: () => {
+        if (!claimDecision()) return;
         closeRequiredChoicePanel();
         router.open('tech');
       },
       onOpenCity: (cityId) => {
+        if (!claimDecision()) return;
         const city = session.getState().cities[cityId];
-        if (!city) return;
+        if (!city || city.owner !== session.getState().currentPlayer) {
+          closeRequiredChoicePanel();
+          return;
+        }
         closeRequiredChoicePanel();
         deps.openCityPanelForCity(city);
       },

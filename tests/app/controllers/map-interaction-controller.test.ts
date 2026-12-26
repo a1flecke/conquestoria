@@ -845,4 +845,38 @@ describe('MapInteractionController', () => {
       expect(session.getState().units['gen-1']!.generalCommandChargesUsed).toBeUndefined();
     });
   });
+
+  describe('map engagement confirmation single-shot guards', () => {
+    it('ignores duplicate confirm clicks on busy-worker movement confirmation', async () => {
+      const { confirmBusyWorkerTap } = await import('@/app/controllers/map-engagements');
+      const state = makeFixture();
+      placePlayerUnit(state, 'w1', {
+        type: 'worker',
+        position: { q: 0, r: 0 },
+        workerTask: { action: 'build_road', coord: { q: 0, r: 0 } },
+      });
+      const harness = baseDeps(state);
+      const executeMoveSpy = vi.spyOn(harness.deps.selectionController, 'executeAnimatedUnitMove');
+      let capturedConfirm: (() => void) | undefined;
+      const deps = {
+        ...harness.deps,
+        panelViews: {
+          ...harness.deps.panelViews,
+          mapEngagements: {
+            ...harness.deps.panelViews.mapEngagements,
+            workerTaskWarning: (_layer: HTMLElement, opts: { onConfirm: () => void }) => {
+              capturedConfirm = opts.onConfirm;
+              return document.createElement('div');
+            },
+          },
+        },
+      };
+
+      confirmBusyWorkerTap(deps, { unitId: 'w1', coord: { q: 1, r: 0 } });
+      capturedConfirm!();
+      capturedConfirm!();
+
+      expect(executeMoveSpy).toHaveBeenCalledTimes(1);
+    });
+  });
 });

@@ -1153,7 +1153,9 @@ export class RenderLoop implements MapRenderer {
     if (!this.state) return;
     for (const animation of this.unitMovementAnimations) {
       const elapsed = now - animation.startTime;
-      const progress = Math.min(1, elapsed / animation.duration);
+      const progress = animation.duration <= 0
+        ? 1
+        : Math.min(1, Math.max(0, elapsed / animation.duration));
       const frame = getMovementAnimationPosition(animation, progress);
       if (getVisibility(viewerVisibility, animation.to) === 'unexplored') continue;
       const renderCoords = this.state.map.wrapsHorizontally

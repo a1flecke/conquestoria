@@ -86,4 +86,47 @@ describe('createBrowserSaveFileAdapter', () => {
       vi.unstubAllGlobals();
     }
   });
+
+  it('settles with an error and detaches handlers when FileReader.readAsText throws synchronously', async () => {
+    const adapter = createBrowserSaveFileAdapter();
+    const createdReaders: Array<{ onload: unknown; onabort: unknown; onerror: unknown }> = [];
+    class ThrowingFileReader {
+      onload: ((event: ProgressEvent<FileReader>) => void) | null = null;
+      onabort: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      constructor() {
+        createdReaders.push(this);
+      }
+      readAsText(): void {
+        throw new Error('disk unreadable');
+      }
+    }
+    vi.stubGlobal('FileReader', ThrowingFileReader);
+    try {
+      vi.spyOn(document, 'createElement').mockImplementation(((tagName: string) => {
+        const element = Document.prototype.createElement.call(document, tagName);
+        if (tagName === 'input') {
+          const input = element as HTMLInputElement;
+          Object.defineProperty(input, 'files', {
+            value: [new File(['{}'], 'save.json', { type: 'application/json' })],
+          });
+          input.click = () => {
+            input.dispatchEvent(new Event('change'));
+          };
+        }
+        return element;
+      }) as typeof document.createElement);
+
+      await expect(adapter.importText()).resolves.toEqual({
+        status: 'error',
+        message: 'Save file could not be read.',
+      });
+      const createdReader = createdReaders[0];
+      expect(createdReader?.onload).toBeNull();
+      expect(createdReader?.onabort).toBeNull();
+      expect(createdReader?.onerror).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });

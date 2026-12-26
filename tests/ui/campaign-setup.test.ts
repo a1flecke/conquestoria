@@ -807,4 +807,13 @@ describe('campaign-setup keyboard and focus contract (#1459)', () => {
     const live = panel.querySelector('[aria-live="polite"]')!;
     expect(live.textContent).toContain('Leading civilization');
   });
+
+  it('scopes its responsive style tag inside the setup panel instead of leaking into document.head', () => {
+    const headStylesBefore = document.head.querySelectorAll('style').length;
+    const panel = showCampaignSetup(document.body, { settings: settingsStore, onStartSolo: vi.fn(), onCancel: vi.fn() });
+    expect(document.head.querySelectorAll('style').length).toBe(headStylesBefore);
+    expect(panel.querySelectorAll('style').length).toBeGreaterThan(0);
+    panel.remove();
+    expect(document.head.querySelectorAll('style').length).toBe(headStylesBefore);
+  });
 });

@@ -69,11 +69,12 @@ export function createNotificationDelivery(deps: NotificationDeliveryDeps): Noti
       deps.recordBookkeeping(withNotification(state, civId, { message, type, turn, target, cityActions, combatDetails }).state);
     },
     withHappenedTurn<T>(turn: number, fn: () => T): T {
+      const previousTurn = happenedTurn;
       happenedTurn = turn;
       try {
         return fn();
       } finally {
-        happenedTurn = null;
+        happenedTurn = previousTurn;
       }
     },
   };

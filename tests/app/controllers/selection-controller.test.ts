@@ -989,5 +989,41 @@ describe('SelectionController', () => {
         vi.useRealTimers();
       }
     });
+
+    it('releases deferred ceremonies when executeAnimatedUnitMove finishes with a degenerate path', () => {
+      const state = makeFixture();
+      placePlayerUnit(state, 'mover', { type: 'warrior', position: { q: 0, r: 0 }, movementPointsLeft: 1 });
+      document.body.innerHTML = '<div id="info-panel"></div>';
+      const deps = baseDeps(state);
+      const controller = createSelectionController(deps);
+
+      controller.executeAnimatedUnitMove('mover', () => ({
+        ok: true,
+        path: [{ q: 0, r: 0 }],
+        state: deps.session.getState(),
+      } as never));
+
+      expect(deps.ceremonies.beginDeferredAction).toHaveBeenCalledTimes(1);
+      expect(deps.ceremonies.endAction).toHaveBeenCalledTimes(1);
+    });
+
+    it('ignores a pending focus task after a new playthrough starts on the same turn and seat', () => {
+      vi.useFakeTimers();
+      try {
+        const state = makeFixture();
+        state.playthroughId = 'playthrough-1';
+        placePlayerUnit(state, 'u1', { type: 'warrior', position: { q: 0, r: 0 }, movementPointsLeft: 2 });
+        document.body.innerHTML = '<div id="info-panel"></div>';
+        const deps = baseDeps(state);
+        const controller = createSelectionController(deps);
+
+        controller.scheduleSelectNextUnit();
+        deps.session.commit({ ...deps.session.getState(), playthroughId: 'playthrough-2' });
+        vi.advanceTimersByTime(500);
+        expect(deps.selection.getSelectedUnitId()).toBeNull();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
   });
 });

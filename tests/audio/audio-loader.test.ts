@@ -287,4 +287,25 @@ describe('AudioLoader.getLoop()', () => {
     discardLoopSource(await loader.getLoop(WAR));
     expect(globalThis.fetch).toHaveBeenCalledTimes(2);
   });
+
+  it('subtracts prior entry bytes when cacheBuffer replaces an existing cached path', () => {
+    const ctx = new MockAudioContext();
+    const loader = new AudioLoader(ctx as unknown as AudioContext, 800, false);
+    const internals = loader as unknown as {
+      cacheBuffer: (path: string, buffer: AudioBuffer) => void;
+      cachedBytes: number;
+    };
+    // Each 100-frame mono float32 buffer is 400 bytes. Budget holds exactly 2 buffers (800 bytes).
+    const bufA = ctx.createBuffer(1, 100, 44100);
+    const bufB = ctx.createBuffer(1, 100, 44100);
+    const bufA2 = ctx.createBuffer(1, 100, 44100);
+
+    internals.cacheBuffer('a.ogg', bufA);
+    internals.cacheBuffer('b.ogg', bufB);
+    internals.cacheBuffer('a.ogg', bufA2);
+
+    expect(loader.isCached('a.ogg')).toBe(true);
+    expect(loader.isCached('b.ogg')).toBe(true);
+    expect(internals.cachedBytes).toBe(800);
+  });
 });

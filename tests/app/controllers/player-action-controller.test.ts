@@ -1015,4 +1015,55 @@ describe('#910 vassal war ownership', () => {
     controller.ensurePlayerWarState(aiCivId);
     expect(fixtureValue(deps.session.getState().civilizations.player).diplomacy.atWarWith).toEqual([]);
   });
+
+  it('reads live captor espionage state on interrogation and ignores duplicate spy verdict clicks', () => {
+    const { state, aiCivId } = makeFixture('spy-verdict-live-state');
+    const captorEsp = createEspionageCivState();
+    const ownerEsp = createEspionageCivState();
+    ownerEsp.spies['spy-1'] = {
+      id: 'spy-1',
+      owner: aiCivId,
+      name: 'Shadow',
+      unitType: 'spy_scout',
+      targetCivId: 'player',
+      targetCityId: null,
+      position: null,
+      status: 'captured',
+      experience: 0,
+      currentMission: null,
+      cooldownTurns: 0,
+      promotion: undefined,
+      promotionAvailable: false,
+      feedsFalseIntel: false,
+    };
+    state.espionage = { player: captorEsp, [aiCivId]: ownerEsp };
+    let capturedActions: ReadonlyArray<{ label: string; onClick: () => void }> = [];
+    const { deps, controller } = build(state);
+    deps.notifier.choice = vi.fn((_msg, actions) => {
+      capturedActions = actions;
+    });
+
+    controller.showEspionageCaptureChoice('spy-1', aiCivId);
+    // Mutate captor's espionage state after dialog opened (e.g., counter-intelligence updated).
+    const updatedCaptorEsp = {
+      ...deps.session.getState().espionage!.player!,
+      counterIntelligence: { c1: 77 },
+    };
+    deps.session.commit({
+      ...deps.session.getState(),
+      espionage: {
+        ...deps.session.getState().espionage,
+        player: updatedCaptorEsp,
+      },
+    });
+
+    const interrogate = capturedActions.find(action => action.label.startsWith('Interrogate'))!;
+    interrogate.onClick();
+    // Second click on the same verdict dialog must be ignored.
+    interrogate.onClick();
+
+    expect(deps.session.getState().espionage!.player!.counterIntelligence).toEqual({ c1: 77 });
+    expect(Object.keys(deps.session.getState().espionage!.player!.activeInterrogations ?? {})).toEqual(['interro-spy-1']);
+    expect(deps.showNotification).toHaveBeenCalledTimes(1);
+  });
 });

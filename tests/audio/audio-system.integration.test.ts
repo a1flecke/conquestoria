@@ -840,4 +840,44 @@ describe('AudioSystem integration', () => {
     expect(made[3]!.createPlayer).toHaveBeenCalledTimes(1);
     expect(made[2]!.discard).not.toHaveBeenCalled();
   });
+
+  it('still fades out era and accent buses on game:over if handleGameEnded rejects', async () => {
+    const state = makeState();
+    system.start(state, busHelper.bus, () => state);
+    await flushPromises();
+    const internals = system as unknown as {
+      director: { handleGameEnded: (...args: unknown[]) => Promise<void> };
+      mixer: { setBusSource: (...args: unknown[]) => void };
+    };
+    vi.spyOn(internals.director, 'handleGameEnded').mockRejectedValueOnce(new Error('stinger decode failed'));
+    const setBusSource = vi.spyOn(internals.mixer, 'setBusSource');
+
+    busHelper.emit('game:over', { outcome: 'victory' });
+    await flushPromises();
+
+    expect(setBusSource).toHaveBeenCalledWith('era', null, false, null, expect.any(Number));
+    expect(setBusSource).toHaveBeenCalledWith('accent', null, false, null, expect.any(Number));
+  });
+
+  it('installs the fulfilled loop track when the sibling preloadForEra getLoop rejects', async () => {
+    let call = 0;
+    const prepared = Object.create(PreparedStreamedLoop.prototype) as PreparedStreamedLoop;
+    const entry = {
+      discard: vi.fn(),
+      createPlayer: vi.fn(() => ({ onended: null, start: vi.fn(), stop: vi.fn(), dispose: vi.fn() })),
+    };
+    Object.assign(prepared, entry);
+    vi.spyOn(AudioLoader.prototype, 'getLoop').mockImplementation(() => {
+      call += 1;
+      if (call === 1) return Promise.resolve(prepared);
+      return Promise.reject(new Error('accent failed'));
+    });
+
+    const state = makeState();
+    system.start(state, busHelper.bus, () => state);
+    await flushPromises();
+
+    expect(entry.createPlayer).toHaveBeenCalledTimes(1);
+    expect(entry.discard).not.toHaveBeenCalled();
+  });
 });

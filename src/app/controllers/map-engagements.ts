@@ -14,103 +14,151 @@ import { getImprovementDisplayName } from '@/systems/improvement-system';
 import { confirmBusyWorkerMove } from '@/app/map-intents/worker-movement-flow';
 import type { MapInteractionControllerDeps } from './map-interaction-shared';
 
+type EngagementDecisionState = 'active' | 'resolved';
+
 export function confirmWarOnCity(deps: MapInteractionControllerDeps, intent: { readonly attackerId: string; readonly cityId: string; readonly defenderId: string }): void {
   const { session, selection, selectionController, bus, uiLayer } = deps;
-    const selectedId = intent.attackerId;
-    const city = session.getState().cities[intent.cityId];
-    const defender = session.getState().civilizations[intent.defenderId];
-    deps.panelViews.mapEngagements.foreignCityEntry(uiLayer, {
-      cityName: city?.name ?? 'this city',
-      defenderName: defender?.name ?? intent.defenderId,
-      onConfirm: () => {
-        const begun = beginConfirmedForeignCityEntry(session.getState(), selectedId, intent.cityId, bus);
-        session.commit(begun.state);
-        if (!begun.ok) {
-          deps.showNotification(
-            describeFailedCityAssault(begun),
-            'warning',
-          );
-          return;
-        }
-        selection.setPendingIntent({ kind: 'city-capture', choice: begun.pending });
-        const captureCity = session.getState().cities[intent.cityId];
-        if (captureCity) {
-          deps.panelViews.mapEngagements.cityCapture(uiLayer, {
-            cityName: captureCity.name,
-            occupiedPopulation: begun.pending.occupiedPopulation,
-            razeGold: begun.pending.razeGold,
-            onOccupy: () => deps.finalizePendingCityCaptureChoice('occupy'),
-            onRaze: () => deps.finalizePendingCityCaptureChoice('raze'),
-          });
-        }
-        deps.audio.playCue('tap');
-      },
-      onCancel: () => selectionController.selectUnit(selectedId),
-    });
-    return;
+  const selectedId = intent.attackerId;
+  const openedViewerId = session.getState().currentPlayer;
+  const city = session.getState().cities[intent.cityId];
+  const defender = session.getState().civilizations[intent.defenderId];
+  let decisionState: EngagementDecisionState = 'active';
+  const claim = (): boolean => {
+    if (decisionState !== 'active') return false;
+    decisionState = 'resolved';
+    return true;
+  };
+  deps.panelViews.mapEngagements.foreignCityEntry(uiLayer, {
+    cityName: city?.name ?? 'this city',
+    defenderName: defender?.name ?? intent.defenderId,
+    onConfirm: () => {
+      if (!claim()) return;
+      if (session.getState().currentPlayer !== openedViewerId) return;
+      const begun = beginConfirmedForeignCityEntry(session.getState(), selectedId, intent.cityId, bus);
+      session.commit(begun.state);
+      if (!begun.ok) {
+        deps.showNotification(
+          describeFailedCityAssault(begun),
+          'warning',
+        );
+        return;
+      }
+      selection.setPendingIntent({ kind: 'city-capture', choice: begun.pending });
+      const captureCity = session.getState().cities[intent.cityId];
+      if (captureCity) {
+        let captureState: EngagementDecisionState = 'active';
+        const resolveCapture = (action: 'occupy' | 'raze'): void => {
+          if (captureState !== 'active') return;
+          captureState = 'resolved';
+          if (session.getState().currentPlayer !== openedViewerId) return;
+          deps.finalizePendingCityCaptureChoice(action);
+        };
+        deps.panelViews.mapEngagements.cityCapture(uiLayer, {
+          cityName: captureCity.name,
+          occupiedPopulation: begun.pending.occupiedPopulation,
+          razeGold: begun.pending.razeGold,
+          onOccupy: () => resolveCapture('occupy'),
+          onRaze: () => resolveCapture('raze'),
+        });
+      }
+      deps.audio.playCue('tap');
+    },
+    onCancel: () => {
+      if (!claim()) return;
+      if (session.getState().currentPlayer !== openedViewerId) return;
+      selectionController.selectUnit(selectedId);
+    },
+  });
+  return;
 }
 
 export function confirmWarOnMinorCiv(deps: MapInteractionControllerDeps, intent: { readonly attackerId: string; readonly cityId: string; readonly minorCivId: string }, coord: HexCoord): void {
   const { session, selectionController, bus, uiLayer } = deps;
-    const selectedId = intent.attackerId;
-    const city = session.getState().cities[intent.cityId];
-    const minor = session.getState().minorCivs[intent.minorCivId];
-    const definition = MINOR_CIV_DEFINITIONS.find(candidate => candidate.id === minor?.definitionId);
-    deps.panelViews.mapEngagements.foreignCityEntry(uiLayer, {
-      cityName: city?.name ?? 'this city-state',
-      defenderName: definition?.name ?? 'the city-state',
-      onConfirm: () => {
-        const war = setMinorCivWarState(session.getState(), session.getState().currentPlayer, intent.minorCivId, true, bus);
-        if (!war.ok) return;
-        // Publishes immediately: a declared war changes how a foreign stack picks its
-        // lead sprite on the canvas (unit-map-presentation's chooseLead reads
-        // atWarWith), and executeMinorCivConquest below can return early with no
-        // refresh of its own (#787 phase 14, #1015).
-        session.commit(war.state);
-        emitMinorCivQuestTransitions(bus, war.transitions);
-        deps.executeMinorCivConquest(selectedId, coord, intent.minorCivId, intent.cityId);
-      },
-      onCancel: () => selectionController.selectUnit(selectedId),
-    });
-    return;
+  const selectedId = intent.attackerId;
+  const openedViewerId = session.getState().currentPlayer;
+  const city = session.getState().cities[intent.cityId];
+  const minor = session.getState().minorCivs[intent.minorCivId];
+  const definition = MINOR_CIV_DEFINITIONS.find(candidate => candidate.id === minor?.definitionId);
+  let decisionState: EngagementDecisionState = 'active';
+  const claim = (): boolean => {
+    if (decisionState !== 'active') return false;
+    decisionState = 'resolved';
+    return true;
+  };
+  deps.panelViews.mapEngagements.foreignCityEntry(uiLayer, {
+    cityName: city?.name ?? 'this city-state',
+    defenderName: definition?.name ?? 'the city-state',
+    onConfirm: () => {
+      if (!claim()) return;
+      if (session.getState().currentPlayer !== openedViewerId) return;
+      const war = setMinorCivWarState(session.getState(), openedViewerId, intent.minorCivId, true, bus);
+      if (!war.ok) return;
+      // Publishes immediately: a declared war changes how a foreign stack picks its
+      // lead sprite on the canvas (unit-map-presentation's chooseLead reads
+      // atWarWith), and executeMinorCivConquest below can return early with no
+      // refresh of its own (#787 phase 14, #1015).
+      session.commit(war.state);
+      emitMinorCivQuestTransitions(bus, war.transitions);
+      deps.executeMinorCivConquest(selectedId, coord, intent.minorCivId, intent.cityId);
+    },
+    onCancel: () => {
+      if (!claim()) return;
+      if (session.getState().currentPlayer !== openedViewerId) return;
+      selectionController.selectUnit(selectedId);
+    },
+  });
+  return;
 }
 
 export function assaultMinorCiv(deps: MapInteractionControllerDeps, intent: { readonly attackerId: string; readonly coord: HexCoord; readonly minorCivId: string; readonly cityId: string }): void {
   const { session, selectionController } = deps;
-    const mc = session.getState().minorCivs[intent.minorCivId];
-    if (mc && !mc.isDestroyed) {
-      deps.executeMinorCivConquest(intent.attackerId, intent.coord, intent.minorCivId, intent.cityId);
-    } else {
-      deps.audio.playCue('tap');
-      selectionController.scheduleSelectNextUnit();
-    }
-    return;
+  const mc = session.getState().minorCivs[intent.minorCivId];
+  if (mc && !mc.isDestroyed) {
+    deps.executeMinorCivConquest(intent.attackerId, intent.coord, intent.minorCivId, intent.cityId);
+  } else {
+    deps.audio.playCue('tap');
+    selectionController.scheduleSelectNextUnit();
+  }
+  return;
 }
 
 export function confirmBusyWorkerTap(deps: MapInteractionControllerDeps, intent: { readonly unitId: string; readonly coord: HexCoord }): void {
   const { session, selectionController, bus, uiLayer } = deps;
-    const selectedId = intent.unitId;
-    const task = session.getState().units[selectedId]?.workerTask;
-    const taskTile = task ? session.getState().map.tiles[hexKey(task.coord)] : undefined;
-    const isRoadTask = task?.action === 'build_road';
-    deps.panelViews.mapEngagements.workerTaskWarning(uiLayer, {
-      improvementName: task
-        ? (isRoadTask ? 'Road' : getImprovementDisplayName(task.action as ImprovementType))
-        : 'Improvement',
-      turnsLeft: (isRoadTask ? taskTile?.roadTurnsLeft : taskTile?.improvementTurnsLeft) ?? 1,
-      onCancel: () => selectionController.selectUnit(selectedId),
-      onConfirm: () => {
-        selectionController.executeAnimatedUnitMove(selectedId, () => {
-          const moveResult = confirmBusyWorkerMove(session.getState(), selectedId, intent.coord, {
-            actor: 'player',
-            civId: session.getState().currentPlayer,
-            bus,
-          });
-          if (moveResult.ok) session.commit(moveResult.state);
-          return moveResult;
+  const selectedId = intent.unitId;
+  const openedViewerId = session.getState().currentPlayer;
+  const task = session.getState().units[selectedId]?.workerTask;
+  const taskTile = task ? session.getState().map.tiles[hexKey(task.coord)] : undefined;
+  const isRoadTask = task?.action === 'build_road';
+  let decisionState: EngagementDecisionState = 'active';
+  const claim = (): boolean => {
+    if (decisionState !== 'active') return false;
+    decisionState = 'resolved';
+    return true;
+  };
+  deps.panelViews.mapEngagements.workerTaskWarning(uiLayer, {
+    improvementName: task
+      ? (isRoadTask ? 'Road' : getImprovementDisplayName(task.action as ImprovementType))
+      : 'Improvement',
+    turnsLeft: (isRoadTask ? taskTile?.roadTurnsLeft : taskTile?.improvementTurnsLeft) ?? 1,
+    onCancel: () => {
+      if (!claim()) return;
+      if (session.getState().currentPlayer !== openedViewerId) return;
+      selectionController.selectUnit(selectedId);
+    },
+    onConfirm: () => {
+      if (!claim()) return;
+      if (session.getState().currentPlayer !== openedViewerId) return;
+      selectionController.executeAnimatedUnitMove(selectedId, () => {
+        const moveResult = confirmBusyWorkerMove(session.getState(), selectedId, intent.coord, {
+          actor: 'player',
+          civId: openedViewerId,
+          bus,
         });
-        deps.audio.playCue('tap');
-      },
-    });
-    return;
+        if (moveResult.ok) session.commit(moveResult.state);
+        return moveResult;
+      });
+      deps.audio.playCue('tap');
+    },
+  });
+  return;
 }
