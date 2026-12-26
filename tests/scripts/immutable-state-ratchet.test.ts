@@ -13,7 +13,7 @@ import {
   ratchetProblems,
   refreshBaseline,
 } from '../../scripts/immutable-state-ratchet.mjs';
-import { inventoryRootWrites } from '../../scripts/simulation-root-audit.mjs';
+import { inventoryDownstreamWrites, inventoryRootWrites } from '../../scripts/simulation-root-audit.mjs';
 
 // #1976: the writable members still reachable from `GameState` are ratcheted per declaring type, and casts to `Draft`
 // are refused. The measurement runs on tiny temporary projects here; the last test runs it on the repository, which
@@ -61,6 +61,51 @@ it('inventories each direct write through a typed state alias and ignores unrela
     [6, 3, 'Unit', '--unit.hp', 'act', 'needs-ownership-trace'],
     [7, 3, 'Unit', 'delete unit.label', 'act', 'needs-ownership-trace'],
     [8, 3, 'GameState', 'state.units[key] = { hp: 2 }', 'act', 'needs-ownership-trace'],
+  ]);
+});
+
+it('classifies an indirect collection write once and distinguishes draft writes and replacement creation', () => {
+  const root = mkdtempSync(join(tmpdir(), 'simulation-write-audit-'));
+  dirs.push(root);
+  const entry = join(root, 'entry.ts');
+  writeFileSync(entry, `
+    interface GameState { units: Record<string, string[]> }
+    function reward(state: GameState, key: string, port: (state: GameState) => void) {
+      const { units: collection } = state;
+      const alias = collection[key];
+      credit(alias);
+      credit(collection[key]);
+      const draft = { ...collection };
+      draft[key] = ['owned'];
+      const ui: string[] = [];
+      credit(ui);
+      port(state);
+      return { ...state, units: draft };
+    }
+    function credit(items: string[]) { items.push('credit'); }
+  `);
+  const program = ts.createProgram([entry], OPTIONS);
+  expect(ts.getPreEmitDiagnostics(program)).toEqual([]);
+  const result = inventoryDownstreamWrites(program, root, [
+    {
+      path: 'entry.ts', caller: 'reward',
+      inputs: { state: ['published-state-write', 'fixture session input'] },
+      dynamic: { port: 'Callback implementation is supplied by the caller.' },
+    },
+    { path: 'entry.ts', caller: 'credit' },
+  ]);
+  expect(result.filter(row => row.category !== 'replacement').map(row => [
+    row.category, row.expression, row.caller, row.disposition,
+  ])).toEqual([
+    ['direct-write', "draft[key] = ['owned']", 'reward', 'owned-draft-write'],
+    ['dynamic-call', 'port(state)', 'reward', 'unresolved'],
+    ['mutator-call', "items.push('credit')", 'credit', 'published-state-write'],
+  ]);
+  expect(result.filter(row => row.category === 'replacement').map(row => [
+    row.expression, row.disposition,
+  ])).toEqual([
+    ['{ ...collection }', 'replacement-state-creation'],
+    ['{ ...state, units: draft }', 'replacement-state-creation'],
   ]);
 });
 
