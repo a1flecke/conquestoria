@@ -48,6 +48,7 @@ src/audio/natural-wonder-audio-catalog.ts	T8N5TLIGtv6CXVgRptkwXZ
 src/audio/sfx-catalog.ts	87di0uvUCeHUFfP_oj5Ct9 sM-BHWl16tpRR_WnCrYKXH
 src/engine/setup/game-state.ts	G_reBOn9kmDbx8eCDuEQOe Iy5hpu5MvAeH2Rs6b9hwPZ PdKvtRVnkWvaxi0F88urPf WH6RMiMOyoZr4tfI7qk3rT fnzcum_sJVlRi3NQ6BNNQl vS4xMazUFWKQXpFLXkNC5G
 src/engine/ai/opponent-ai-state.ts	-DjkXrJ9dWFKRQJZFOnRTo 6XdSyK5WKtAMOzWTAi4J9S 8FPz_EOe-ETIhPArtndkH4 A6Xfw9IVmIJQef_bVRYR2E Y4tFAvBUh9Hm7YS57gb5fd mAAkWj9OvMBw-IO9gQP8gX
+src/engine/setup/scenario-steps/freight-capital.ts	FIknUpG8KYz7qoI2H6s-wg cFLadgRNZgtBfexd-S67k_ xhemEc2beababT3BI-HtK0*2
 src/engine/turn/hotseat-events.ts	bryoIK4GfxfwIVFX68Ur9s pbXRCMeXDNcWhqurd6cNrf
 src/engine/turn/round-phases/beasts.ts	qAu31wKLX4QmZyvVToaPuT
 src/engine/turn/round-phases/diplomacy-trade.ts	9qvoJQ4YuPcfuLCrbIj5NO AuJ6rXpLe7X40sh9qLa3dh Nz77HIIXu3b1bOFdJ64CgF
@@ -238,7 +239,6 @@ src/systems/wonder-codex/presentation.ts	8Lh1B1QP6fY_-zdVEB7Luv
 src/systems/wonder-codex/video-presentation.ts	menfyoGJGGZdtDIBOrleHr vZooBdkP5oL_abomDrjxwZ
 src/systems/world-pressure-presentation.ts	3gI-9oU7mWV__pyXkiyVXY R7qODTG9T_3BOvrREk4qbG jjKvhXocUB0YZMsduLDq2h
 src/systems/zone-of-control-system.ts	CPtLUfVQ-sz8FWb7HTK4mm
-src/testing/freight-replay-capital.ts	FIknUpG8KYz7qoI2H6s-wg cFLadgRNZgtBfexd-S67k_ xhemEc2beababT3BI-HtK0*2
 src/engine/setup/scenario-steps/camp-step.ts	3HKhelaNWW4mgrWhewBa51
 src/ui/city-districts.ts	LDxxQ7yy0I_CD8siQs4Sqx
 src/ui/city-grid.ts	SYBMk4HKNzTB_r11fAnrIJ

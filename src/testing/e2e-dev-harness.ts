@@ -32,7 +32,8 @@ async function enterRequestedScenario(
     await ctx.enterCampaign(baseline, `Scenario: ${definition.name}`);
     return {};
   }
-  const { getCoastStudySite, getFreightVictoryProgress, mountFreightReplayPanel, resumeFreightReplay } = await import('@/testing/freight-replay-panel');
+  const { getCoastStudySite, getFreightVictoryProgress, mountFreightReplayPanel } = await import('@/testing/freight-replay-panel');
+  const { resumeFreightReplay } = await import('@/app/freight-replay-actions');
   const site = freightStep.kind === 'freight-coast'
     ? getCoastStudySite(freightStep.coast)
     : undefined;

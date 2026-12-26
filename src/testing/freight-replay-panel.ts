@@ -2,61 +2,24 @@ import { requireIndex } from '@/systems/record-entry';
 import './freight-replay-panel.css';
 import type { DevPanelKit } from '@/app/dev-panel-kit';
 import type { VictoryProgressSection } from '@/app/panel-views-port';
-import type { GameSession, SaveRepository } from '@/app/ports';
+import { confirmFreightInvestment, type FreightReplaySaves } from '@/app/freight-replay-actions';
+import type { GameSession } from '@/app/ports';
 import type { EventBus } from '@/kernel/event-bus';
 import type { HexCoord } from '@/kernel/hex';
-import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 import { BUILDINGS } from '@/systems/city-building-catalog';
 import { getProductionDisplayName } from '@/systems/city-production-presentation';
 import { hasDiscoveredCity } from '@/systems/discovery-system';
-import { applyCapitalOffer, getCapitalComparison, type CapitalOffer } from './freight-replay-capital';
+import { getCapitalComparison, type CapitalOffer } from '../engine/setup/scenario-steps/freight-capital';
 import type { FreightStudySite } from '../engine/setup/scenario-steps/freight-study-sites';
 import { FREIGHT_REPLAY } from '../engine/setup/scenario-steps/freight-replay';
 import type { ScenarioState } from '../engine/setup/scenario-types';
 
 export { getCoastStudySite } from '../engine/setup/scenario-steps/freight-study-sites';
 
-function matchesLegacyFreightReplay(candidate: ScenarioState, baseline: ScenarioState): boolean {
-  return candidate.gameId === baseline.gameId
-    && candidate.cities[FREIGHT_REPLAY.west]?.id === FREIGHT_REPLAY.west
-    && candidate.map.tiles['3,6']?.terrain === baseline.map.tiles['3,6']?.terrain;
-}
-
-function restoreFreightReplay(saved: ScenarioState, baseline: ScenarioState, playthroughId: string): ScenarioState {
-  const replay = { ...saved, playthroughId, freightProject: saved.freightProject ?? baseline.freightProject };
-  // Early fixtures kept generated city-state cities after removing their owners.
-  const entries = Object.entries(replay.cities);
-  const cities = entries.filter(([, city]) => !city.owner.startsWith('mc-') || replay.minorCivs[city.owner]);
-  if (cities.length === entries.length) return replay;
-  return normalizeLoadedState({ ...replay, cities: Object.fromEntries(cities) });
-}
-
 /** What the replay needs from the adapters: saved campaigns and the buttons its panel draws. */
 export interface FreightReplayTools {
-  readonly saves: Pick<SaveRepository, 'autoSave' | 'listSaves' | 'loadSaveEntry'>;
+  readonly saves: FreightReplaySaves;
   readonly kit: DevPanelKit;
-}
-
-export async function resumeFreightReplay(
-  saves: FreightReplayTools['saves'], scenarioName: string, baseline: ScenarioState,
-): Promise<ScenarioState> {
-  const loadAutosave = async (id: string) => (await saves.loadSaveEntry({ id, kind: 'autosave' }))?.state;
-  // Both maps share a seed. Give each map a stable autosave group so the latest
-  // save for a different map or campaign cannot hide its progress.
-  const prefix = 'dev-freight-replay-';
-  const playthroughId = `${prefix}${scenarioName}`;
-  const autosaves = (await saves.listSaves({ includeAutoSave: true })).filter(save => save.kind === 'autosave');
-  const ownSave = autosaves.find(save => save.gameId === playthroughId);
-  const resumed = ownSave && await loadAutosave(ownSave.id);
-  if (resumed) return restoreFreightReplay(resumed, baseline, playthroughId);
-
-  // Preserve progress from before these replays had dedicated autosave groups.
-  for (const save of autosaves) {
-    if (save.gameTitle !== baseline.gameTitle || save.gameId?.startsWith(prefix)) continue;
-    const candidate = await loadAutosave(save.id);
-    if (candidate && matchesLegacyFreightReplay(candidate, baseline)) return restoreFreightReplay(candidate, baseline, playthroughId);
-  }
-  return { ...baseline, playthroughId };
 }
 
 type CapitalComparison = NonNullable<ReturnType<typeof getCapitalComparison>>;
@@ -481,12 +444,11 @@ export function mountFreightReplayPanel(
     });
     confirm.addEventListener('click', () => {
       if (!reviewed) return;
-      const result = applyCapitalOffer(session.getState(), viewer, reviewed, bus, site);
+      const result = confirmFreightInvestment({ saves, session, bus }, viewer, reviewed, site);
       reviewed = undefined;
       status.textContent = result.ok ? 'Saving investment…' : result.message;
       if (result.ok) {
-        session.commit(result.state);
-        void saves.autoSave(result.state).then(
+        void result.saved.then(
           () => { if (modal.isConnected) status.textContent = 'Investment confirmed.'; },
           () => { if (modal.isConnected) status.textContent = 'Investment applied. Save failed.'; },
         );
