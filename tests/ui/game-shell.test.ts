@@ -102,10 +102,19 @@ describe('game-shell', () => {
     window.dispatchEvent(new Event('resize'));
     expect(onMapInsetsChange).toHaveBeenLastCalledWith(57, 378);
 
-    // Externally removing the shell tears down its resize listeners instead of leaking them.
+    // Externally removing the shell tears down its resize listeners and document pointerdown listener.
+    const removeListenerSpy = vi.spyOn(document, 'removeEventListener');
+    const empireBtn = shell.querySelector<HTMLButtonElement>('button[data-destination="empire"]')!;
+    empireBtn.click();
+    expect(empireBtn.getAttribute('aria-expanded')).toBe('true');
+
     onMapInsetsChange.mockClear();
     shell.remove();
     window.dispatchEvent(new Event('resize'));
     expect(onMapInsetsChange).not.toHaveBeenCalled();
+    // Clicking outside on document after teardown must not mutate the detached shell's menu state.
+    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    expect(empireBtn.getAttribute('aria-expanded')).toBe('true');
+    removeListenerSpy.mockRestore();
   });
 });

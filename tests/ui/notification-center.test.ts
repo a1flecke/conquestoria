@@ -335,4 +335,57 @@ describe('notification center queue', () => {
     expect(first).toHaveBeenCalledTimes(1);
     expect(second).not.toHaveBeenCalled();
   });
+
+  it('drops stale queued toasts and ignores stale toast clicks after switching to another solo campaign', () => {
+    let activeState = { ...state, playthroughId: 'campaign-a', currentPlayer: 'player' } as unknown as GameState;
+    const center = createNotificationCenter({
+      layer,
+      getState: () => activeState,
+      recordBookkeeping: next => { activeState = next; },
+      isSuppressed: () => false,
+      playCue,
+      onFocusTarget,
+    });
+    const target = { coord: { q: 4, r: 5 } } as unknown as NonNullable<Parameters<typeof center.toast>[2]>;
+
+    center.toast('campaign A active', 'info', target);
+    center.toast('campaign A queued', 'info', target);
+    expect(layer.textContent).toContain('campaign A active');
+
+    // Load a different solo campaign with the same currentPlayer ('player').
+    activeState = { ...activeState, playthroughId: 'campaign-b', currentPlayer: 'player' } as unknown as GameState;
+    const activeToast = layer.querySelector('div')!;
+    activeToast.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(onFocusTarget).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(200);
+    expect(layer.textContent).not.toContain('campaign A queued');
+  });
+
+  it('counts only toasts belonging to the active viewer and campaign in the remaining badge', () => {
+    let activeState = { ...state, playthroughId: 'campaign-a', currentPlayer: 'player' } as unknown as GameState;
+    const center = createNotificationCenter({
+      layer,
+      getState: () => activeState,
+      recordBookkeeping: next => { activeState = next; },
+      isSuppressed: () => false,
+      playCue,
+      onFocusTarget,
+    });
+
+    center.toast('p1 first', 'info');
+    center.toast('p1 second', 'info');
+    activeState = { ...activeState, playthroughId: 'campaign-b', currentPlayer: 'player' } as unknown as GameState;
+    center.toast('campaign B first', 'info');
+
+    // Finish p1's active toast while back on campaign-a: only 1 campaign-a toast waits behind.
+    activeState = { ...activeState, playthroughId: 'campaign-a', currentPlayer: 'player' } as unknown as GameState;
+    center.toast('p1 third', 'info');
+    vi.advanceTimersByTime(6000);
+    vi.advanceTimersByTime(200);
+
+    expect(layer.textContent).toContain('p1 second');
+    expect(layer.textContent).toContain('(1 more)');
+    expect(layer.textContent).not.toContain('(2 more)');
+  });
 });

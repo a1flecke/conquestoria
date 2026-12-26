@@ -11,6 +11,15 @@ import { appendText } from './dom-text';
 /** Game art beside the Codex hero; the sourced photo and its credit below stay as they are. */
 const CODEX_ART_SIZE_PX = 96;
 
+const activeCodexPageCleanup = new WeakMap<Element, () => void>();
+
+/** Cancel any active replay timer owned by a codex page before replacing or closing it. */
+export function teardownWonderCodexPage(pageRoot: Element | null | undefined): void {
+  if (!pageRoot) return;
+  activeCodexPageCleanup.get(pageRoot)?.();
+  activeCodexPageCleanup.delete(pageRoot);
+}
+
 export interface WonderCodexPageOptions {
   mode?: WonderCodexResponsiveMode;
   reducedMotion?: boolean;
@@ -147,6 +156,14 @@ export function createWonderCodexPage(
   }
   appendText(copy, 'h3', page.title, 'margin:0;font-size:24px;letter-spacing:0;');
   appendText(copy, 'p', page.subtitle, 'margin:5px 0 0;font-size:13px;line-height:1.45;color:rgba(248,241,223,0.74);');
+  const cancelReplayTimer = (): void => {
+    if (replayState.kind === 'replaying') {
+      window.clearTimeout(replayState.timer);
+      replayState = { kind: 'steady', mode: replayState.returnMode };
+    }
+  };
+  activeCodexPageCleanup.set(root, cancelReplayTimer);
+
   if (page.kind === 'natural') {
     const replay = createGameButton('Replay animation', 'ghost', { disabled: reducedMotion });
     replay.dataset.codexReplayAnimation = 'true';

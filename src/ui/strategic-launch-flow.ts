@@ -22,11 +22,18 @@ const REPUTATION_DELTAS_BY_KIND = {
   retaliation: { target: -20, witness: -5 },
 } as const;
 
+const activeFlowCleanup = new WeakMap<Element, () => void>();
+
 /** #545 MR8: hot-seat handoff must not carry a previous player's in-progress
  * strike-targeting UI onto the next player's screen -- mirrors
- * closePirateWatersPanels's exact shape. */
+ * closePirateWatersPanels's exact shape, while routing through the active flow's
+ * teardown so the map blast preview is also cleared. */
 export function closeStrategicLaunchFlow(container: ParentNode = document): void {
-  container.querySelector('#strategic-launch-flow')?.remove();
+  const existing = container.querySelector('#strategic-launch-flow');
+  if (!existing) return;
+  const teardown = activeFlowCleanup.get(existing);
+  if (teardown) teardown();
+  else existing.remove();
 }
 
 export function createStrategicLaunchFlow(
@@ -35,7 +42,8 @@ export function createStrategicLaunchFlow(
   actorCivId: string,
   callbacks: StrategicLaunchFlowCallbacks,
 ): HTMLElement {
-  document.getElementById('strategic-launch-flow')?.remove();
+  closeStrategicLaunchFlow(container);
+  closeStrategicLaunchFlow(document);
 
   const root = document.createElement('div');
   root.id = 'strategic-launch-flow';
@@ -51,15 +59,19 @@ export function createStrategicLaunchFlow(
     | { readonly kind: 'closed' };
 
   let stage: StrategicLaunchStage = { kind: 'select-target', selectedTargetId: null };
+  let wasConnected = false;
+  const isMounted = (): boolean => (wasConnected ? root.isConnected : container.contains(root));
 
   function close(): boolean {
     if (stage.kind === 'closed') return false;
     stage = { kind: 'closed' };
+    activeFlowCleanup.delete(root);
     callbacks.onSetPreview(null);
     callbacks.onClose();
     root.remove();
     return true;
   }
+  activeFlowCleanup.set(root, () => { close(); });
 
   function render(): void {
     if (stage.kind === 'closed') return;
@@ -126,7 +138,7 @@ export function createStrategicLaunchFlow(
   }
 
   function selectTarget(city: City): void {
-    if (stage.kind === 'closed') return;
+    if (stage.kind === 'closed' || !isMounted()) return;
     stage = { kind: 'select-target', selectedTargetId: city.id };
     callbacks.onSetPreview(getStrategicLaunchPreviewPresentation(state, city.id));
     render();
@@ -190,7 +202,7 @@ export function createStrategicLaunchFlow(
     const advanceButton = createGameButton('Continue', 'danger');
     advanceButton.dataset.action = 'advance-to-confirm';
     advanceButton.addEventListener('click', () => {
-      if (stage.kind !== 'select-target') return;
+      if (stage.kind !== 'select-target' || !isMounted()) return;
       stage = { kind: 'confirm', targetId: city.id };
       callbacks.onSetPreview(null);
       render();
@@ -220,7 +232,7 @@ export function createStrategicLaunchFlow(
     const backButton = createGameButton('Back', 'ghost');
     backButton.dataset.action = 'back-to-select';
     backButton.addEventListener('click', () => {
-      if (stage.kind !== 'confirm') return;
+      if (stage.kind !== 'confirm' || !isMounted()) return;
       stage = { kind: 'select-target', selectedTargetId: targetId };
       callbacks.onSetPreview(getStrategicLaunchPreviewPresentation(state, targetId));
       render();
@@ -229,7 +241,7 @@ export function createStrategicLaunchFlow(
     const confirmButton = createGameButton('Launch', 'danger');
     confirmButton.dataset.action = 'confirm-launch';
     confirmButton.addEventListener('click', () => {
-      if (stage.kind !== 'confirm') return;
+      if (stage.kind !== 'confirm' || !isMounted()) return;
       if (!close()) return;
       callbacks.onConfirmLaunch(targetId);
     });
@@ -242,5 +254,6 @@ export function createStrategicLaunchFlow(
 
   render();
   container.appendChild(root);
+  wasConnected = root.isConnected;
   return root;
 }

@@ -3,7 +3,15 @@ import { createNotificationDelivery } from '@/app/notification-delivery';
 import type { ChoiceAction, Notifier } from '@/app/ports';
 import type { NotificationCenterDeps } from '@/app/game-shell-panel-views';
 
-type QueuedToast = Pick<NotificationEntry, 'message' | 'type' | 'target'> & { sfxCue?: string; viewerId: string };
+type QueuedToast = Pick<NotificationEntry, 'message' | 'type' | 'target'> & {
+  sfxCue?: string;
+  viewerId: string;
+  campaignKey: string | null;
+};
+
+function campaignKeyOf(state: { readonly playthroughId?: string; readonly gameId?: string }): string | null {
+  return state.playthroughId ?? state.gameId ?? null;
+}
 
 const TOAST_COLORS: Record<NotificationEntry['type'], string> = {
   info: '#e8c170',
@@ -45,6 +53,21 @@ export function createNotificationCenter(deps: NotificationCenterDeps): Notifier
   const queue: QueuedToast[] = [];
   let display: ToastDisplayState = IDLE_TOAST_DISPLAY;
 
+  function matchesActiveSession(
+    entry: { readonly viewerId: string; readonly campaignKey: string | null },
+    state: ReturnType<NotificationCenterDeps['getState']>,
+  ): boolean {
+    return entry.viewerId === state.currentPlayer && entry.campaignKey === campaignKeyOf(state);
+  }
+
+  function countWaitingForActiveSession(state: ReturnType<NotificationCenterDeps['getState']>): number {
+    let count = 0;
+    for (const item of queue) {
+      if (matchesActiveSession(item, state)) count += 1;
+    }
+    return count;
+  }
+
   function dismissToast(element: HTMLElement): void {
     if (display.kind !== 'showing' || display.element !== element) return;
     clearTimeout(display.timer);
@@ -67,36 +90,39 @@ export function createNotificationCenter(deps: NotificationCenterDeps): Notifier
     if (display.kind !== 'showing') return;
     clearTimeout(display.timer);
     const { element, shownAt } = display;
-    const remaining = Math.max(0, toastDurationMs(queue.length) - (Date.now() - shownAt));
+    const waiting = countWaitingForActiveSession(deps.getState());
+    const remaining = Math.max(0, toastDurationMs(waiting) - (Date.now() - shownAt));
     const timer = setTimeout(() => dismissToast(element), remaining);
     display = { kind: 'showing', element, shownAt, timer };
   }
 
   function displayNext(): void {
-    const viewerId = deps.getState().currentPlayer;
+    const state = deps.getState();
     if (deps.isSuppressed()) queue.length = 0;
     let next = queue.shift();
-    while (next && next.viewerId !== viewerId) next = queue.shift();
+    while (next && !matchesActiveSession(next, state)) next = queue.shift();
     if (!next) {
       display = IDLE_TOAST_DISPLAY;
       return;
     }
-    const { viewerId: toastViewerId, target } = next;
+    const { viewerId: toastViewerId, campaignKey: toastCampaignKey, target } = next;
+    const waiting = countWaitingForActiveSession(state);
 
     const notif = document.createElement('div');
     notif.style.cssText = `background:${TOAST_COLORS[next.type]}ee;color:#1a1a2e;padding:10px 14px;border-radius:10px;font-size:12px;cursor:pointer;pointer-events:auto;align-self:flex-start;transition:opacity 0.3s;max-width:90%;`;
     notif.textContent = next.message;
 
-    if (queue.length > 0) {
+    if (waiting > 0) {
       const badge = document.createElement('span');
       badge.style.cssText = 'margin-left:8px;font-size:10px;opacity:0.7;';
-      badge.textContent = `(${queue.length} more)`;
+      badge.textContent = `(${waiting} more)`;
       notif.appendChild(badge);
     }
 
     notif.addEventListener('click', () => {
       if (display.kind !== 'showing' || display.element !== notif) return;
-      if (!deps.isSuppressed() && deps.getState().currentPlayer === toastViewerId) {
+      const liveState = deps.getState();
+      if (!deps.isSuppressed() && matchesActiveSession({ viewerId: toastViewerId, campaignKey: toastCampaignKey }, liveState)) {
         deps.onFocusTarget(target);
       }
       dismissToast(notif);
@@ -105,7 +131,7 @@ export function createNotificationCenter(deps: NotificationCenterDeps): Notifier
     deps.layer.appendChild(notif);
 
     const shownAt = Date.now();
-    const timer = setTimeout(() => dismissToast(notif), toastDurationMs(queue.length));
+    const timer = setTimeout(() => dismissToast(notif), toastDurationMs(waiting));
     display = { kind: 'showing', element: notif, shownAt, timer };
 
     deps.playCue(next.sfxCue);
@@ -118,7 +144,15 @@ export function createNotificationCenter(deps: NotificationCenterDeps): Notifier
     sfxCue?: string,
   ): void {
     if (deps.isSuppressed()) return;
-    queue.push({ message, type, target, sfxCue, viewerId: deps.getState().currentPlayer });
+    const state = deps.getState();
+    queue.push({
+      message,
+      type,
+      target,
+      sfxCue,
+      viewerId: state.currentPlayer,
+      campaignKey: campaignKeyOf(state),
+    });
     if (display.kind === 'idle') displayNext();
     // A toast that was alone when it appeared must not hold the newcomers up for its full six seconds.
     else if (display.kind === 'showing') scheduleCurrentDismiss();

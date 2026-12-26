@@ -28,6 +28,13 @@ export function createContextMenu(
   menu.setAttribute('role', 'menu');
   menu.style.cssText = 'position:relative;margin-top:8px;padding:6px;background:rgba(0,0,0,0.92);border:1px solid rgba(255,255,255,0.18);border-radius:10px;min-width:180px;';
 
+  let wasConnected = false;
+  const isMounted = (): boolean => (wasConnected ? menu.isConnected : container.contains(menu));
+  const guardAction = (action: () => void): () => void => () => {
+    if (interactions?.isInteractionBlocked() || !isMounted()) return;
+    action();
+  };
+
   if (interactions?.isInteractionBlocked()) {
     menu.appendChild(makeMenuButton('No actions available'));
   } else if (target.unitId) {
@@ -36,11 +43,11 @@ export function createContextMenu(
       if (unit.automation?.mode === 'hold-siege') {
         // #974: a standing bombardment order must always be cancellable from the unit it
         // belongs to, not only by moving the unit.
-        menu.appendChild(makeMenuButton('Stop holding siege', () => callbacks.onCancelHoldSiege?.(unit.id)));
+        menu.appendChild(makeMenuButton('Stop holding siege', guardAction(() => callbacks.onCancelHoldSiege?.(unit.id))));
       } else if (unit.automation?.mode === 'auto-explore') {
-        menu.appendChild(makeMenuButton('Cancel auto-explore', () => callbacks.onCancelAutoExplore?.(unit.id)));
+        menu.appendChild(makeMenuButton('Cancel auto-explore', guardAction(() => callbacks.onCancelAutoExplore?.(unit.id))));
       } else {
-        menu.appendChild(makeMenuButton('Auto-explore', () => callbacks.onStartAutoExplore?.(unit.id)));
+        menu.appendChild(makeMenuButton('Auto-explore', guardAction(() => callbacks.onStartAutoExplore?.(unit.id))));
       }
     }
   }
@@ -50,5 +57,6 @@ export function createContextMenu(
   }
 
   container.appendChild(menu);
+  wasConnected = menu.isConnected;
   return menu;
 }

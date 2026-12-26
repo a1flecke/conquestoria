@@ -13,6 +13,7 @@ function trackShellLayout(
   inspector: HTMLElement,
   scenarioTools: HTMLElement,
   onMapInsetsChange: GameShellCallbacks['onMapInsetsChange'],
+  onStop?: () => void,
 ): () => void {
   const viewport = window.visualViewport;
   const isShellConnected = (): boolean => shell.isConnected;
@@ -32,6 +33,7 @@ function trackShellLayout(
     }
     window.removeEventListener('resize', sync);
     viewport?.removeEventListener('resize', sync);
+    onStop?.();
   };
 
   const sync = () => {
@@ -121,11 +123,21 @@ export function createGameShell(container: HTMLElement, callbacks: GameShellCall
 
   container.appendChild(shell);
   const stopObserving = trackShellLayout(
-    container, shell, hud, navigation, inspector, scenarioTools, callbacks.onMapInsetsChange,
+    container,
+    shell,
+    hud,
+    navigation,
+    inspector,
+    scenarioTools,
+    callbacks.onMapInsetsChange,
+    () => {
+      listeners.abort();
+      if (stopLayoutTracking === teardown) stopLayoutTracking = undefined;
+    },
   );
-  stopLayoutTracking = () => {
-    listeners.abort();
+  const teardown = (): void => {
     stopObserving();
   };
+  stopLayoutTracking = teardown;
   return shell;
 }

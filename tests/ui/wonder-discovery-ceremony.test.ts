@@ -215,4 +215,36 @@ describe('wonder-discovery-ceremony', () => {
     vi.advanceTimersByTime(4000);
     expect(overlay.dataset.wonderDiscoveryPhase).toBeUndefined();
   });
+
+  it('cancels the previous ceremony settle timer on replacement and ignores clicks on detached overlays', () => {
+    const firstResolve = vi.fn();
+    const secondResolve = vi.fn();
+    const firstOverlay = createWonderDiscoveryCeremony(
+      document.body,
+      item(),
+      { onResolve: firstResolve },
+      { reducedMotion: false, revealDurationMs: 3600 },
+    );
+    const firstContinue = firstOverlay.querySelector('[data-wonder-discovery-action="continue"]') as HTMLButtonElement;
+
+    const secondOverlay = createWonderDiscoveryCeremony(
+      document.body,
+      item({ name: 'Second Wonder' }),
+      { onResolve: secondResolve },
+      { reducedMotion: false, revealDurationMs: 3600 },
+    );
+
+    vi.advanceTimersByTime(4000);
+    expect(firstOverlay.dataset.wonderDiscoveryPhase).toBeUndefined();
+    expect(secondOverlay.dataset.wonderDiscoveryPhase).toBe('settled');
+
+    firstContinue.click();
+    expect(firstResolve).not.toHaveBeenCalled();
+
+    // External detachment without clicking an action also prevents stale clicks from resolving.
+    const secondContinue = secondOverlay.querySelector('[data-wonder-discovery-action="continue"]') as HTMLButtonElement;
+    secondOverlay.remove();
+    secondContinue.click();
+    expect(secondResolve).not.toHaveBeenCalled();
+  });
 });

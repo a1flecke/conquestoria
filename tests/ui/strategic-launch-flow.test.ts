@@ -219,4 +219,30 @@ describe('closeStrategicLaunchFlow (#545 MR8 hot-seat handoff)', () => {
     expect(onConfirmLaunch).toHaveBeenCalledTimes(1);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it('closeStrategicLaunchFlow clears the map blast preview and runs onClose so hot-seat handoff leaves no stale overlay', () => {
+    const container = document.createElement('div');
+    const onSetPreview = vi.fn();
+    const onConfirmLaunch = vi.fn();
+    const onClose = vi.fn();
+    const root = createStrategicLaunchFlow(container, makeState(), 'p1', {
+      onSetPreview,
+      onConfirmLaunch,
+      onClose,
+    });
+
+    (root.querySelector('[data-target-city-id="target"]') as HTMLElement).click();
+    expect(onSetPreview.mock.calls.at(-1)?.[0]).not.toBeNull();
+    const advanceBtn = root.querySelector('[data-action="advance-to-confirm"]') as HTMLButtonElement;
+
+    closeStrategicLaunchFlow(container);
+    expect(onSetPreview).toHaveBeenLastCalledWith(null);
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    // Stale button references from the closed flow must be inert.
+    onSetPreview.mockClear();
+    advanceBtn.click();
+    expect(onSetPreview).not.toHaveBeenCalled();
+    expect(onConfirmLaunch).not.toHaveBeenCalled();
+  });
 });
