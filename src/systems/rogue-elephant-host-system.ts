@@ -201,10 +201,11 @@ export function breakRogueElephantHostCommand(state: GameState, handlerUnitId: s
   const force = host?.forceId ? state.crisisForces?.[host.forceId] : undefined;
   if (!host || !force) return state;
   const herdIds = force.unitIds.filter(unitId => unitId !== handlerUnitId && state.units[unitId]?.type === 'rogue_elephant');
+  const herdIdSet = new Set(herdIds);
   // The Handler is already gone when combat killed it; removing it here is idempotent either way.
   const withoutHandler = removeUnits(state, [handlerUnitId], { reason: 'destroyed' }).state;
   const units = Object.fromEntries(Object.entries(withoutHandler.units).map(([unitId, unit]) =>
-    [unitId, unit.type === 'rogue_elephant' ? { ...unit, type: 'beast_stampede_herd' as const } : unit]));
+    [unitId, herdIdSet.has(unitId) ? { ...unit, type: 'beast_stampede_herd' as const } : unit]));
   const crisisForces = { ...state.crisisForces, [force.id]: { ...force, unitIds: herdIds } };
   return {
     ...withoutHandler,
@@ -245,7 +246,7 @@ export function resolveRogueElephantHostOutcome(
 ): GameState {
   const host = state.rogueElephantHosts?.[targetCivId];
   const civ = state.civilizations[targetCivId];
-  if (!host || !civ || host.completed) return state;
+  if (!host || !civ || civ.isEliminated || host.completed) return state;
   const rewardGranted = outcome !== 'escaped';
   const gold = rewardGranted ? Math.min(12 * resolveCivilizationEra(civ.techState.completed), 100) : 0;
   return {

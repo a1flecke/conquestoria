@@ -271,4 +271,38 @@ describe('Rogue Elephant Host definitions', () => {
     // Rocket artillery must populate splashHits on CombatResult (for both state application and notifications).
     expect(combat.splashHits?.length).toBeGreaterThan(0);
   });
+
+  it('scopes handler-death conversion to the broken host herd and ignores eliminated civs in resolveRogueElephantHostOutcome', async () => {
+    const { resolveRogueElephantHostOutcome } = await import('@/systems/rogue-elephant-host-system');
+    const state = createNewGame('rome', 'rogue-host-scoped-break', 'small');
+    const targetCivId = state.currentPlayer;
+    owned(owned(state.civilizations, targetCivId), 'techState').completed = TECH_TREE.filter(tech => tech.era <= 4).map(tech => tech.id);
+    const settler = Object.values(state.units).find(unit => unit.owner === targetCivId && unit.type === 'settler')!;
+    const city = foundCity(targetCivId, settler.position, state.map, state.idCounters);
+    state.cities = { [city.id]: city };
+    for (const position of mapNeighbors(state.map, city.position)) {
+      const key = hexKey(position);
+      if (state.map.tiles[key]) owned(state, 'map').tiles[key] = { ...draftOf(state.map.tiles[key]), terrain: 'plains' };
+    }
+    state.units = Object.fromEntries(Object.entries(state.units).filter(([, unit]) =>
+      !mapNeighbors(state.map, city.position).some(position => hexKey(position) === hexKey(unit.position)),
+    ));
+    const warning = startRogueElephantHostWarning(state, targetCivId, 'standard');
+    const active = workingStateOf(processRogueElephantHostTurn({ ...warning, turn: warning.turn + 1 }, targetCivId));
+    const handler = Object.values(active.units).find(unit => unit.type === 'rogue_handler')!;
+    const otherElephant = createUnit('rogue_elephant', 'crisis-force', { q: 0, r: 0 }, active.idCounters);
+    active.units[otherElephant.id] = otherElephant;
+
+    const converted = breakRogueElephantHostCommand(active, handler.id);
+    expect(converted.units[otherElephant.id]?.type).toBe('rogue_elephant');
+
+    const elimState = {
+      ...active,
+      civilizations: {
+        ...active.civilizations,
+        [targetCivId]: { ...active.civilizations[targetCivId]!, isEliminated: true },
+      },
+    };
+    expect(resolveRogueElephantHostOutcome(elimState, targetCivId, 'defeated')).toBe(elimState);
+  });
 });

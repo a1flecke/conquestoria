@@ -448,6 +448,30 @@ describe('processWorldRacesTurn', () => {
     const result = processWorldRacesTurn(state, bus);
     expect(fixtureValue(result.cities['c-a']).buildings).toContain(LAUNCH_BUILDING);
     expect(fixtureValue(result.civilizations['b-civ']).gold).toBe(0);
+    expect(result.builtNationalProjects?.[`b-civ:${LAUNCH_BUILDING}`]).toBeUndefined();
+  });
+
+  it('clamps non-finite or negative productionProgress to zero when refunding a mooted rival launch', () => {
+    const { bus } = withBus();
+    const state = makeState({
+      civilizations: {
+        'a-civ': makeCiv('a-civ', { cities: ['c-a'], gold: 0 }),
+        'b-civ': makeCiv('b-civ', { cities: ['c-b'], gold: 50 }),
+        'c-civ': makeCiv('c-civ', { cities: ['c-c'], gold: 50 }),
+      },
+      cities: {
+        'c-a': makeCity('c-a', 'a-civ', { buildings: [LAUNCH_BUILDING] }),
+        'c-b': makeCity('c-b', 'b-civ', { productionQueue: [LAUNCH_BUILDING], productionProgress: Number.NaN }),
+        'c-c': makeCity('c-c', 'c-civ', { productionQueue: [LAUNCH_BUILDING], productionProgress: -40 }),
+      },
+      builtNationalProjects: {
+        [`a-civ:${LAUNCH_BUILDING}`]: { civId: 'a-civ', cityId: 'c-a', eraBuilt: 11 },
+      },
+    });
+
+    const result = processWorldRacesTurn(state, bus);
+    expect(fixtureValue(result.civilizations['b-civ']).gold).toBe(50);
+    expect(fixtureValue(result.civilizations['c-civ']).gold).toBe(50);
   });
 });
 

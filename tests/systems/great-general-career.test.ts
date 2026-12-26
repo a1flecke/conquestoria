@@ -68,6 +68,19 @@ describe('#887 summarizeGeneralCareer', () => {
     expect(s.status).toBe('fallen');
     expect(s.careerTurns).toBe(8);
   });
+
+  it('ignores non-finite event turns when computing lastActiveTurn and careerTurns', () => {
+    const s = summarizeGeneralCareer(entry({
+      spawnedTurn: 10,
+      careerEvents: [
+        { type: 'spawned', turn: 10 },
+        { type: 'rally-used', turn: Number.NaN, unitsAffected: 1, totalHpRestored: 10 },
+        { type: 'seize-used', turn: 15, unitsRefreshed: 1 },
+      ],
+    }));
+    expect(s.lastActiveTurn).toBe(15);
+    expect(s.careerTurns).toBe(5);
+  });
 });
 
 describe('#887 appendGeneralCareerEvent', () => {

@@ -367,5 +367,38 @@ describe('Stampede recurrence', () => {
 
     expect(advanceStampedePressure(state, eliminatedId)).toBe(state);
     expect(startStampedeWarning(state, eliminatedId, 'standard')).toBe(state);
+
+    const elimOutcomeState = {
+      ...state,
+      civilizations: {
+        ...state.civilizations,
+        player: { ...fixtureValue(state.civilizations.player), isEliminated: true },
+      },
+      stampedes: {
+        player: { targetCivId: 'player', eligibleTurns: 0, activeTurns: 1, cityDamage: 0, civilianDeaths: 0, pillagedTileKeys: [] },
+      },
+    };
+    expect(resolveStampedeOutcome(elimOutcomeState, 'player', 'defeated')).toBe(elimOutcomeState);
+  });
+
+  it('ignores dead and air-based units when finding stampede spawn positions', () => {
+    const state = createNewGame('rome', 'stampede-dead-air-spawn', 'small');
+    const city = foundCity('player', { q: 2, r: 2 }, state.map, state.idCounters);
+    state.cities = { [city.id]: city };
+    owned(state.civilizations, 'player').cities = [city.id];
+    for (const tile of Object.values(owned(state, 'map').tiles)) tile.terrain = 'plains';
+    const sampleUnit = Object.values(state.units)[0]!;
+    state.units = {};
+    for (const neighbor of mapNeighbors(state.map, city.position)) {
+      state.units[`dead-${neighbor.q}-${neighbor.r}`] = {
+        ...sampleUnit,
+        id: `dead-${neighbor.q}-${neighbor.r}`,
+        health: 0,
+        position: neighbor,
+      };
+    }
+    const warning = startStampedeWarning(state, 'player', 'explorer');
+    expect(warning.stampedes?.player?.phase).toBe('warning');
+    expect(Object.values(warning.units).some(u => u.owner === 'crisis-force')).toBe(true);
   });
 });

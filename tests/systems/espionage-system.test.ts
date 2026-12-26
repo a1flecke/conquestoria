@@ -3005,4 +3005,36 @@ describe('Caught in the Act: reveal and Go public (#419 PR 2)', () => {
     expect(expelSpy(fixtureValue(sweepState.espionage![fixture.attackerId]), 'spy-cd', Number.NaN).spies['spy-cd']?.cooldownTurns).toBe(15);
     expect(expelSpy(fixtureValue(sweepState.espionage![fixture.attackerId]), 'spy-cd', -5).spies['spy-cd']?.cooldownTurns).toBe(0);
   });
+
+  it('closes active interrogations cleanly when turnsRemaining is non-finite or spyOwner is eliminated', async () => {
+    const { startInterrogation, processInterrogation } = await import('@/systems/espionage-interrogation');
+    const fixture = makeFixture('espionage-interrogation-round16');
+    const baseEsp = fixtureValue(fixture.base.espionage![fixture.targetId]);
+
+    const nanStarted = startInterrogation(baseEsp, 'spy-nan', fixture.attackerId);
+    const nanEsp: typeof nanStarted = {
+      ...nanStarted,
+      activeInterrogations: {
+        'interro-spy-nan': {
+          ...fixtureValue(nanStarted.activeInterrogations?.['interro-spy-nan']),
+          turnsRemaining: Number.NaN,
+        },
+      },
+    };
+    const nanRes = processInterrogation(nanEsp, 'interro-spy-nan', fixture.base);
+    expect(nanRes.complete).toBe(true);
+    expect(nanRes.state.activeInterrogations?.['interro-spy-nan']).toBeUndefined();
+
+    const elimStarted = startInterrogation(baseEsp, 'spy-elim', fixture.attackerId);
+    const elimState: GameState = {
+      ...fixture.base,
+      civilizations: {
+        ...fixture.base.civilizations,
+        [fixture.attackerId]: { ...fixtureValue(fixture.base.civilizations[fixture.attackerId]), isEliminated: true },
+      },
+    };
+    const elimRes = processInterrogation(elimStarted, 'interro-spy-elim', elimState);
+    expect(elimRes.complete).toBe(true);
+    expect(elimRes.state.activeInterrogations?.['interro-spy-elim']).toBeUndefined();
+  });
 });

@@ -45,6 +45,11 @@ export interface TradeRouteDelivery {
  * completion consequences and emits `tech:completed`, so a trade route can never complete a tech
  * silently.
  */
+function isInactiveOwner(state: Partial<Pick<GameState, 'civilizations' | 'minorCivs'>>, ownerId: string): boolean {
+  return state.civilizations?.[ownerId]?.isEliminated === true
+    || state.minorCivs?.[ownerId]?.isDestroyed === true;
+}
+
 export function applyTradeRouteDeliveries(
   state: GameState,
   deliveries: readonly TradeRouteDelivery[],
@@ -60,7 +65,7 @@ export function applyTradeRouteDeliveries(
 
     if (delivery.recipient === 'owner-research') {
       const civ = delivery.civId ? nextState.civilizations[delivery.civId] : undefined;
-      if (!civ) continue;
+      if (!civ || civ.isEliminated) continue;
       // Bonus science only advances an active research project, exactly as wonders and city-states do;
       // with nothing being researched there is no project to credit.
       if (!civ.techState.currentResearch) continue;
@@ -85,7 +90,7 @@ export function applyTradeRouteDeliveries(
     }
 
     const city = delivery.cityId ? nextState.cities[delivery.cityId] : undefined;
-    if (!city) continue;
+    if (!city || isInactiveOwner(nextState, city.owner)) continue;
     if (delivery.recipient === 'destination-city-food') {
       nextState = {
         ...nextState,

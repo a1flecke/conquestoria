@@ -226,7 +226,16 @@ export function detachCargoForEmbarkedAssault(
 ): EmbarkedAssaultDetachResult {
   const cargo = state.units[cargoUnitId];
   const transport = cargo?.transportId ? state.units[cargo.transportId] : undefined;
-  if (!cargo || !transport || !isTransport(transport) || transport.owner !== cargo.owner || !(transport.cargoUnitIds ?? []).includes(cargo.id)) {
+  if (
+    !cargo
+    || cargo.health <= 0
+    || !transport
+    || transport.health <= 0
+    || state.civilizations[cargo.owner]?.isEliminated
+    || !isTransport(transport)
+    || transport.owner !== cargo.owner
+    || !(transport.cargoUnitIds ?? []).includes(cargo.id)
+  ) {
     return { ok: false, state };
   }
   const { transportId: _transportId, ...attacker } = cargo;

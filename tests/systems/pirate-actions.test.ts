@@ -429,5 +429,35 @@ describe('enclave assault and canonical destruction', () => {
     });
     expect(getPirateContractQuote(state, flotilla.id, 'player', 'ai-1').available).toBe(false);
   });
+
+  it('ignores dead, embarked, or air-based rival naval units when checking earned target sighting', () => {
+    const makeFlotillaState = (unitOverrides: Record<string, unknown>) => {
+      const state = stateFixture();
+      const flotilla = addFaction(state, faction('raiding', {
+        kind: 'deep-sea-flotilla',
+        flagshipUnitId: 'flagship',
+        relocation: { planned: null, lastRelocatedRound: null },
+      }, 5));
+      addUnit(state, 'flagship', 'pirate_mothership', flotilla.id, { q: 4, r: 4 });
+      addCity(state, 'inland-city', 'ai-1', { q: 0, r: 0 });
+      ownedDiplomacy(owned(state.civilizations, 'player')).relationships['ai-1'] = 0;
+      addUnit(state, 'rival-ship', 'trireme', 'ai-1', { q: 8, r: 7 });
+      state.units['rival-ship'] = { ...fixtureValue(state.units['rival-ship']), ...unitOverrides };
+      owned(owned(state.civilizations, 'player'), 'visibility').tiles['8,7'] = 'visible';
+      return { state, factionId: flotilla.id };
+    };
+
+    const live = makeFlotillaState({});
+    expect(getPirateContractQuote(live.state, live.factionId, 'player', 'ai-1').available).toBe(true);
+
+    const dead = makeFlotillaState({ health: 0 });
+    expect(getPirateContractQuote(dead.state, dead.factionId, 'player', 'ai-1').available).toBe(false);
+
+    const embarked = makeFlotillaState({ transportId: 'carrier-1' });
+    expect(getPirateContractQuote(embarked.state, embarked.factionId, 'player', 'ai-1').available).toBe(false);
+
+    const airBased = makeFlotillaState({ airBase: { kind: 'city', cityId: 'c1' } });
+    expect(getPirateContractQuote(airBased.state, airBased.factionId, 'player', 'ai-1').available).toBe(false);
+  });
 });
 

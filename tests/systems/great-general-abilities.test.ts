@@ -1372,17 +1372,24 @@ describe('the AI uses Breach (#939)', () => {
     expect(evaluateBreachOpportunity(makeBreachSiege({ garrison: true, general: 'gen_hannibal' }), 'gen')).toBeNull();
   });
 
-  it('spendHeroicCommandCharge ignores dead, embarked, or air-based generals', () => {
+  it('spendHeroicCommandCharge and heroic commands ignore dead, embarked, or air-based generals', () => {
     const deadState = G();
     deadState.units['gen-1'] = makeGeneral({ health: 0 });
+    deadState.units['w-1'] = makeUnit({ id: 'w-1', position: { q: 1, r: 0 }, health: 40 });
     expect(spendHeroicCommandCharge(deadState, 'gen-1')).toBe(deadState);
+    expect(getHeroicCommandEligibility(deadState, deadState.units['gen-1']!).eligible).toBe(false);
+    expect(issueRally(deadState, 'gen-1')).toBe(deadState);
 
     const embarkedState = G();
     embarkedState.units['gen-1'] = makeGeneral({ transportId: 'ship-1' });
     expect(spendHeroicCommandCharge(embarkedState, 'gen-1')).toBe(embarkedState);
+    expect(getHeroicCommandEligibility(embarkedState, embarkedState.units['gen-1']!).eligible).toBe(false);
 
     const airState = G();
     airState.units['gen-1'] = makeGeneral({ airBase: { kind: 'city', cityId: 'c1' } });
+    airState.units['w-1'] = makeUnit({ id: 'w-1', position: { q: 1, r: 0 }, health: 40 });
     expect(spendHeroicCommandCharge(airState, 'gen-1')).toBe(airState);
+    expect(getHeroicCommandEligibility(airState, airState.units['gen-1']!).eligible).toBe(false);
+    expect(issueRally(airState, 'gen-1')).toBe(airState);
   });
 });

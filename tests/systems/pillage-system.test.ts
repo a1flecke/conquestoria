@@ -355,5 +355,23 @@ describe('pillage-system', () => {
       ownedDiplomacy(owned(state.civilizations, 'player')).vassalage.overlord = 'ai-1';
       expect(applyPillageToState(state, 'raider').reason).toBe('not-at-war');
     });
+
+    it('allows pillaging tiles left behind by eliminated major civs or destroyed minor civs', () => {
+      const deadMajor = atPeace('ai-1');
+      owned(deadMajor.civilizations, 'ai-1').isEliminated = true;
+      expect(isPillageWarSatisfied(deadMajor, 'player', 'ai-1')).toBe(true);
+      expect(applyPillageToState(deadMajor, 'raider').ok).toBe(true);
+
+      const deadMinor = atPeace('mc-sparta');
+      deadMinor.minorCivs = {
+        'mc-sparta': {
+          id: 'mc-sparta',
+          isDestroyed: true,
+          diplomacy: { relationships: {}, treaties: [], events: [], atWarWith: [], treacheryScore: 0, vassalage: { overlord: null, vassals: [], protectionScore: 100, protectionTimers: [], peakCities: 0, peakMilitary: 0 } },
+        },
+      } as unknown as WorkingState['minorCivs'];
+      expect(isPillageWarSatisfied(deadMinor, 'player', 'mc-sparta')).toBe(true);
+      expect(applyPillageToState(deadMinor, 'raider').ok).toBe(true);
+    });
   });
 });

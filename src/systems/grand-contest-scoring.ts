@@ -12,13 +12,18 @@ export function computeContestWealth(input: {
   grossGoldPerTurn: number;
   turnsRemaining: number;
 }): number {
-  const fromTreasury = input.treasury + Math.max(0, input.projectedNetGold) * Math.max(0, input.turnsRemaining);
-  const floor = input.grossGoldPerTurn * GRAND_CONTEST_RULES.wealthFloorIncomeTurns;
+  const treasury = Number.isFinite(input.treasury) ? input.treasury : 0;
+  const projectedNetGold = Number.isFinite(input.projectedNetGold) ? input.projectedNetGold : 0;
+  const grossGoldPerTurn = Number.isFinite(input.grossGoldPerTurn) ? input.grossGoldPerTurn : 0;
+  const turnsRemaining = Number.isFinite(input.turnsRemaining) ? input.turnsRemaining : 0;
+  const fromTreasury = treasury + Math.max(0, projectedNetGold) * Math.max(0, turnsRemaining);
+  const floor = grossGoldPerTurn * GRAND_CONTEST_RULES.wealthFloorIncomeTurns;
   return Math.max(1, Math.floor(Math.max(fromTreasury, floor)));
 }
 
 export function getContestShare(entrant: GrandContestEntrant): number {
-  return entrant.donated / entrant.wealth;
+  if (!Number.isFinite(entrant.donated) || !Number.isFinite(entrant.wealth) || entrant.wealth <= 0) return 0;
+  return Math.max(0, entrant.donated) / entrant.wealth;
 }
 
 const MEDALS_HIGH_TO_LOW: readonly GrandContestMedal[] = ['gold', 'silver', 'bronze'];
@@ -32,8 +37,11 @@ export function getMedalForShare(share: number): GrandContestMedal | null {
  * `getContestShare` makes, so the quoted amount always earns the medal and never asks for one gold too many.
  */
 export function getGoldToReachShare(entrant: GrandContestEntrant, share: number): number {
-  const reaches = (gift: number) => (entrant.donated + gift) / entrant.wealth >= share;
-  let need = Math.max(0, Math.ceil(share * entrant.wealth) - entrant.donated);
+  if (!Number.isFinite(share) || share <= 0) return 0;
+  if (!Number.isFinite(entrant.wealth) || entrant.wealth <= 0 || !Number.isFinite(entrant.donated)) return 0;
+  const donated = Math.max(0, entrant.donated);
+  const reaches = (gift: number) => (donated + gift) / entrant.wealth >= share;
+  let need = Math.max(0, Math.ceil(share * entrant.wealth) - donated);
   while (!reaches(need)) need += 1;
   while (need > 0 && reaches(need - 1)) need -= 1;
   return need;

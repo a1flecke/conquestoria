@@ -101,7 +101,7 @@ function anyLivingCivHasLaunchQueued(state: GameState, kind: WorldRaceKind): boo
 
 function refundAndDequeue(city: City, buildingId: string): { city: City; goldRefund: number; wasHead: boolean } {
   const wasHead = city.productionQueue[0] === buildingId;
-  const invested = wasHead ? city.productionProgress : 0;
+  const invested = wasHead && Number.isFinite(city.productionProgress) ? Math.max(0, city.productionProgress) : 0;
   const goldRefund = Math.floor(invested / 2);
   return {
     city: {
@@ -182,6 +182,7 @@ function processRace(state: GameState, bus: EventBus, kind: WorldRaceKind): Game
       const builtKey = `${civId}:${definition.launchBuildingId}`;
       const builtRecord = builtNationalProjects[builtKey];
       if (builtRecord) {
+        delete builtNationalProjects[builtKey];
         const builtCity = cities[builtRecord.cityId];
         if (builtCity && builtCity.owner === civId && builtCity.buildings.includes(definition.launchBuildingId)) {
           const cost = getProductionCostForCivItem(nextState, civId, builtCity.id, definition.launchBuildingId);
@@ -190,7 +191,6 @@ function processRace(state: GameState, bus: EventBus, kind: WorldRaceKind): Game
             ...cities,
             [builtCity.id]: { ...builtCity, buildings: builtCity.buildings.filter(id => id !== definition.launchBuildingId) },
           };
-          delete builtNationalProjects[builtKey];
           refundGold(civId, goldRefund);
           bus.emit('worldrace:entry-mooted', { kind, civId, cityId: builtCity.id, goldRefund });
         }

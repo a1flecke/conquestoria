@@ -29,7 +29,12 @@ export interface ActiveGrandContestPrize {
   strength: 0.5 | 1;
 }
 
+function isEliminatedCiv(state: Partial<Pick<GameState, 'civilizations'>>, civId: string): boolean {
+  return state.civilizations?.[civId]?.isEliminated === true;
+}
+
 export function getActiveGrandContestPrizes(state: GameState, civId: string): ActiveGrandContestPrize[] {
+  if (!isGrandContestsEnabled(state.settings) || isEliminatedCiv(state, civId)) return [];
   const prizes: ActiveGrandContestPrize[] = [];
   for (const award of state.grandContests?.awards ?? []) {
     if (award.civId !== civId) continue;

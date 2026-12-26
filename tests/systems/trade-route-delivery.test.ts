@@ -106,4 +106,29 @@ describe('#1504 MR07 — recipient-specific delivery', () => {
     expect(fixtureValue(next.cities['dest-city']).productionProgress).toBe(5);
     expect(fixtureValue(next.civilizations.alpha).techState.researchProgress).toBe(40);
   });
+
+  it('skips deliveries to eliminated major civs and destroyed minor civs', () => {
+    const base = makeState();
+    const state: GameState = {
+      ...base,
+      civilizations: {
+        ...base.civilizations,
+        alpha: { ...fixtureValue(base.civilizations.alpha), isEliminated: true },
+      },
+      minorCivs: {
+        'mc-dead': { id: 'mc-dead', isDestroyed: true } as unknown as GameState['minorCivs'][string],
+      },
+      cities: {
+        ...base.cities,
+        'mc-city': { ...fixtureValue(base.cities['dest-city']), id: 'mc-city', owner: 'mc-dead' },
+      },
+    };
+    const next = applyTradeRouteDeliveries(state, [
+      { routeId: 'r1', recipient: 'destination-city-food', cityId: 'dest-city', amount: 5 },
+      { routeId: 'r2', recipient: 'destination-city-production', cityId: 'dest-city', amount: 5 },
+      { routeId: 'r3', recipient: 'owner-research', civId: 'alpha', amount: 5 },
+      { routeId: 'r4', recipient: 'destination-city-food', cityId: 'mc-city', amount: 5 },
+    ]);
+    expect(next).toBe(state);
+  });
 });

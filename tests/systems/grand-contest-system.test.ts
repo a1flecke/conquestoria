@@ -214,4 +214,50 @@ describe('Grand Contest round phase (#1693)', () => {
     expect(processGrandContestsTurn(state, bus)).toBe(state);
     expect(events).toEqual([]);
   });
+
+  it('excludes eliminated entrants from closing awards and suppresses prize-faded events for eliminated civs', () => {
+    const state = createContestGame();
+    const [p1, p2] = majorIds(state);
+    setTechs(state, p1!, EXHIBITION_ONLY_TECHS);
+    setTechs(state, p2!, EXHIBITION_ONLY_TECHS);
+    state.turn = 30;
+    state.grandContests = {
+      ...state.grandContests!,
+      active: {
+        'grand-exhibition': {
+          id: 'grand-exhibition#1',
+          contestId: 'grand-exhibition',
+          edition: 1,
+          openedTurn: 20,
+          closesAfterTurn: 30,
+          entrants: {
+            [p1!]: { civId: p1!, wealth: 100, donated: 80, joinedTurn: 20, lastDonationTurn: 21 },
+            [p2!]: { civId: p2!, wealth: 100, donated: 30, joinedTurn: 20, lastDonationTurn: 22 },
+          },
+          published: {},
+        },
+      },
+      history: { 'harvest-fair': { lastEdition: 1, lastClosedTurn: 10 } },
+      awards: [{
+        contestId: 'harvest-fair',
+        edition: 1,
+        civId: p1!,
+        medal: 'gold',
+        champion: true,
+        awardedTurn: 10,
+        halfwayTurn: 31,
+      }],
+    };
+    state.civilizations[p1!] = { ...state.civilizations[p1!]!, isEliminated: true };
+
+    const bus = new EventBus();
+    const faded: Array<{ civId: string }> = [];
+    bus.on('grand-contest:prize-faded', payload => faded.push({ civId: payload.civId }));
+    const next = processGrandContestsTurn(state, bus);
+
+    const newAwards = next.grandContests!.awards.filter(a => a.contestId === 'grand-exhibition');
+    expect(newAwards).toHaveLength(1);
+    expect(newAwards[0]).toMatchObject({ civId: p2!, medal: 'silver', champion: true });
+    expect(faded.some(e => e.civId === p1!)).toBe(false);
+  });
 });
