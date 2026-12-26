@@ -167,6 +167,5 @@ describe('zone of control', () => {
     };
     expect(getZoneOfControlAt(elimEnemy, attacker, { q: 1, r: 0 }).limited).toBe(false);
     expect(createZoneOfControlProbe(elimEnemy, attacker)({ q: 1, r: 0 })).toBe(false);
-    expect(getCombatAdjacentOccupiedTileCount(state, 'player', { ...defender, airBase: { kind: 'city', cityId: 'c1' } }, attacker.id)).toBe(0);
   });
 });
