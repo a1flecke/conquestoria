@@ -459,5 +459,22 @@ describe('getArsenalStatus (#545 MR6)', () => {
       },
     });
     expect(getActiveArmsControlCap(pactWithElimPartner, 'p1')).toBeNull();
+
+    const expiredPact = makeState({
+      civilizations: {
+        p1: makeCiv({
+          diplomacy: {
+            relationships: {},
+            events: [],
+            atWarWith: [],
+            treacheryScore: 0,
+            vassalage: { overlord: null, vassals: [], protectionScore: 0, protectionTimers: [], peakCities: 0, peakMilitary: 0 },
+            treaties: [{ type: 'arms_control_pact', civA: 'p1', civB: 'p2', turnsRemaining: 0, arsenalCap: 1 }],
+          },
+        }),
+        p2: makeCiv({ id: 'p2' }),
+      },
+    });
+    expect(getActiveArmsControlCap(expiredPact, 'p1')).toBeNull();
   });
 });

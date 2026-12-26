@@ -412,4 +412,22 @@ describe('getStrategicStrikePreviewEffect (#545 MR4 stage-2 preview)', () => {
     expect(resolved.goldLost).toBe(0);
     expect(fixtureValue(resolved.state.civilizations.defender).gold).toBe(-50);
   });
+
+  it('recovers cleanly when an existing tile devastatedUntilTurn is NaN', () => {
+    const base = makeStrikeState();
+    const key = hexKey(TARGET_POS);
+    const corrupted = makeStrikeState({
+      map: {
+        ...base.map,
+        tiles: {
+          ...base.map.tiles,
+          [key]: { ...fixtureValue(base.map.tiles[key]), devastatedUntilTurn: Number.NaN },
+        },
+      },
+    });
+    const resolved = resolveStrategicStrike(corrupted, 'attacker', 'target');
+    if (!resolved.ok) throw new Error(`expected ok, got reason=${resolved.reason}`);
+    expect(Number.isFinite(resolved.state.map.tiles[key]?.devastatedUntilTurn)).toBe(true);
+    expect(resolved.state.map.tiles[key]?.devastatedUntilTurn).toBeGreaterThan(corrupted.turn);
+  });
 });

@@ -21,6 +21,8 @@ export function getScandalPartnerIds(world: ScandalWorld, culpritCivId: string, 
   if (!culprit || culprit.isEliminated) return [];
   const partners = new Set<string>();
   for (const treaty of culprit.diplomacy.treaties) {
+    if (treaty.civA !== culpritCivId && treaty.civB !== culpritCivId) continue;
+    if (treaty.turnsRemaining !== -1 && !(treaty.turnsRemaining > 0)) continue;
     const partner = treaty.civA === culpritCivId ? treaty.civB : treaty.civA;
     if (partner === culpritCivId || partner === excludeCivId) continue;
     const partnerCiv = world.civilizations[partner];

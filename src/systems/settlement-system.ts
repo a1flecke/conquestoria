@@ -47,7 +47,7 @@ export function validateSettlementTerm(
       return { ok: true };
     }
     case 'reparations': {
-      if (!term.fromCivId || !term.toCivId || term.goldAmount === undefined || !Number.isInteger(term.goldAmount) || term.goldAmount <= 0) {
+      if (!term.fromCivId || !term.toCivId || term.goldAmount === undefined || !Number.isSafeInteger(term.goldAmount) || term.goldAmount <= 0) {
         return { ok: false, reason: 'Incomplete reparations term.' };
       }
       if (!parties.has(term.fromCivId) || !parties.has(term.toCivId) || term.fromCivId === term.toCivId) {
@@ -119,6 +119,7 @@ export function validateSettlementOffer(
   // another term, so affordability is independent of the order of the offer.
   const remaining = new Map([[proposerCivId, proposer.gold], [recipientCivId, recipient.gold]]);
   const transferredCityIds = new Set<string>();
+  const releasedVassalIds = new Set<string>();
   const cityCountByCiv = new Map([
     [proposerCivId, getOwnedCityCount(postPeaceState, proposerCivId)],
     [recipientCivId, getOwnedCityCount(postPeaceState, recipientCivId)],
@@ -143,6 +144,11 @@ export function validateSettlementOffer(
         return { ok: false, reason: 'A settlement can include at most one vassalization term.' };
       }
       vassalizeTerms.push(term);
+    } else if (term.kind === 'release_vassal' && term.vassalId) {
+      if (releasedVassalIds.has(term.vassalId)) {
+        return { ok: false, reason: 'That vassal is already included in this settlement.' };
+      }
+      releasedVassalIds.add(term.vassalId);
     }
   }
   for (const term of vassalizeTerms) {

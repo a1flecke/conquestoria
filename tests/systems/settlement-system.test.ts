@@ -367,6 +367,17 @@ describe('settlement system (#988)', () => {
       };
       expect(getPendingSettlementOfferForPair(withExpired, 'attacker', 'defender')).toBeUndefined();
     });
+
+    it('rejects unsafe-integer reparations in validateSettlementTerm', () => {
+      const state = makeWarGoalFixture(new EventBus());
+      const result = validateSettlementTerm(state, 'attacker', 'defender', {
+        kind: 'reparations',
+        fromCivId: 'defender',
+        toCivId: 'attacker',
+        goldAmount: Number.MAX_SAFE_INTEGER + 2,
+      });
+      expect(result.ok).toBe(false);
+    });
   });
 });
 

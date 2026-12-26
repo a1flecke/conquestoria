@@ -61,10 +61,16 @@ export interface RankedContestEntrant {
  * The first entry is champion only if it holds a medal.
  */
 export function rankContestEntrants(contest: ActiveGrandContest): RankedContestEntrant[] {
+  const safeDonated = (entrant: GrandContestEntrant) =>
+    Number.isFinite(entrant.donated) ? Math.max(0, entrant.donated) : 0;
+  const safeTurn = (entrant: GrandContestEntrant) =>
+    entrant.lastDonationTurn !== null && Number.isFinite(entrant.lastDonationTurn)
+      ? entrant.lastDonationTurn
+      : Number.MAX_SAFE_INTEGER;
   const sorted = Object.values(contest.entrants).sort((a, b) =>
     getContestShare(b) - getContestShare(a)
-    || b.donated - a.donated
-    || (a.lastDonationTurn ?? Number.POSITIVE_INFINITY) - (b.lastDonationTurn ?? Number.POSITIVE_INFINITY)
+    || safeDonated(b) - safeDonated(a)
+    || safeTurn(a) - safeTurn(b)
     || (a.civId < b.civId ? -1 : a.civId > b.civId ? 1 : 0));
   return sorted.map((entrant, index) => {
     const share = getContestShare(entrant);

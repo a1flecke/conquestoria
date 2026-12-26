@@ -127,6 +127,7 @@ function pirateMateriallyAffectsHuman(
   if (
     faction.intent?.targetUnitId
     && state.units[faction.intent.targetUnitId]?.owner === humanId
+    && (state.units[faction.intent.targetUnitId]?.health ?? 0) > 0
   ) return true;
   return Object.values(state.pirateFleets ?? {})
     .some(fleet => fleet.targetCivId === humanId && fleet.id === factionId);
@@ -144,7 +145,7 @@ function beastMateriallyAffectsHuman(
     lair.position,
     ...lair.unitIds.flatMap(unitId => {
       const unit = state.units[unitId];
-      return unit && unit.health > 0 ? [unit.position] : [];
+      return unit && unit.health > 0 && !unit.transportId && !unit.airBase ? [unit.position] : [];
     }),
   ];
   return humanAssetPositions(state, humanId)

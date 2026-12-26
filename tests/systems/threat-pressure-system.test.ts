@@ -984,4 +984,40 @@ describe('recordCombatForCiv', () => {
     owned(state.civilizations, 'p1').lastCombatTurnByLandmass = { 'continent-0': Number.NaN };
     expect(computeThreatScore(state, 'p1', 'continent-0')).toBe(baseline);
   });
+
+  it('ignores dead targeted units when deriving pirate threat pressure', () => {
+    const state = makeTestState({ turn: 10 });
+    owned(state.civilizations, 'p1').isHuman = true;
+    state.units['dead-target'] = {
+      id: 'dead-target', type: 'warrior', owner: 'p1', position: { q: 1, r: 0 },
+      health: 0, movementPointsLeft: 0, hasMoved: false, hasActed: false, isResting: false, experience: 0,
+    };
+    state.pirates = {
+      version: 1,
+      factions: {
+        'pirate-99': {
+          id: 'pirate-99',
+          name: 'Corsairs',
+          spawnedRound: 1,
+          behavior: 'raiding',
+          maritimeStage: 1,
+          notoriety: 0,
+          shipIds: [],
+          headquarters: { kind: 'coastal-enclave', position: { q: 2, r: 0 }, integrity: 100, maxIntegrity: 100 },
+          tributeByCiv: {},
+          demandByCiv: {},
+          contract: null,
+          intent: { kind: 'raid', targetUnitId: 'dead-target', plannedRound: 10 },
+          transitionGuards: { emittedEventKeys: [] },
+        },
+      },
+      history: [],
+      pressure: { value: 0, suppression: [] },
+      intelByCiv: {},
+      nextSpawnCheckTurn: 0,
+      activatedTurn: 0,
+      activationWarningDeliveredByCiv: {},
+    } as GameState['pirates'];
+    expect(deriveActiveIndependentThreatIds(state, 'p1')).toEqual([]);
+  });
 });

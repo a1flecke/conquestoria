@@ -76,4 +76,11 @@ describe('war stalemate (#1693)', () => {
     expect(decide(false)).toEqual([]);
     expect(decide(true)).toEqual([{ action: 'request_peace', targetCiv: 'defender' }]);
   });
+
+  it('returns false from isWarStalemated when either civilization is eliminated', () => {
+    const state = aiWar();
+    state.turn += WAR_STALEMATE_ROUNDS;
+    owned(state.civilizations, 'defender').isEliminated = true;
+    expect(isWarStalemated(state, 'attacker', 'defender')).toBe(false);
+  });
 });
