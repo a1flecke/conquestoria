@@ -76,7 +76,9 @@ function isBuildableImprovement(action: WorkerActionType): action is BuildableIm
 
 export function getWorkerChargesRemaining(unit: Unit): number {
   if (unit.type !== 'worker') return 0;
-  return Math.min(MAX_WORKER_CHARGES, unit.chargesRemaining ?? DEFAULT_WORKER_CHARGES);
+  const raw = unit.chargesRemaining ?? DEFAULT_WORKER_CHARGES;
+  if (!Number.isFinite(raw)) return DEFAULT_WORKER_CHARGES;
+  return Math.max(0, Math.min(MAX_WORKER_CHARGES, Math.floor(raw)));
 }
 
 function findNearestOwnedCity(state: GameState, owner: string, coord: HexCoord): City | null {

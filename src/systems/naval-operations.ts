@@ -78,6 +78,10 @@ function nearestPort(state: GameState, position: HexCoord, ports: readonly Naval
   return best;
 }
 
+function isEliminatedCiv(state: Partial<Pick<GameState, 'civilizations'>>, civId: string): boolean {
+  return state.civilizations?.[civId]?.isEliminated === true;
+}
+
 /** The port that is supporting this position right now, or null. */
 export function getNavalSupportSource(
   state: GameState,
@@ -85,6 +89,7 @@ export function getNavalSupportSource(
   position: HexCoord,
   ports: readonly NavalPort[] = getNavalPorts(state, civId),
 ): NavalSupportSource | null {
+  if (isEliminatedCiv(state, civId)) return null;
   let docked: { port: NavalPort; distance: number } | null = null;
   for (const port of ports) {
     const distance = mapDistance(state.map, port.position, position);
@@ -131,7 +136,7 @@ export function getNavalOperationalState(
   unit: Unit,
   ports: readonly NavalPort[] = getNavalPorts(state, unit.owner),
 ): NavalOperationalState {
-  if (unit.health <= 0 || state.civilizations[unit.owner]?.isEliminated) return NOT_PARTICIPATING;
+  if (unit.health <= 0 || unit.transportId || unit.airBase || isEliminatedCiv(state, unit.owner)) return NOT_PARTICIPATING;
   if (!unitParticipatesInNavalOperations(unit)) return NOT_PARTICIPATING;
   const awayTurns = readAwayTurns(unit);
   const status = statusForAwayTurns(awayTurns);

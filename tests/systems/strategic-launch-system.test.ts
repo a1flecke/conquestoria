@@ -131,11 +131,13 @@ function makeLegalityState(overrides: Partial<GameState> = {}): GameState {
 }
 
 describe('getStrategicLaunchLegality', () => {
+  const AT_WAR_WITH_P1 = { ...AT_PEACE, atWarWith: ['p1'] };
+
   it('is legal when arsenal >= 1, platform in range, discovered, and at war', () => {
     const state = makeLegalityState({
       civilizations: {
         p1: makeCiv({ cities: ['c1'], visibility: visibleAt(TARGET_POS), strategicArsenal: 1, diplomacy: AT_WAR_WITH_P2 }),
-        p2: makeCiv({ id: 'p2', cities: [] }),
+        p2: makeCiv({ id: 'p2', cities: [], diplomacy: AT_WAR_WITH_P1 }),
       },
     });
     const result = getStrategicLaunchLegality(state, 'p1', 'target');
@@ -151,7 +153,7 @@ describe('getStrategicLaunchLegality', () => {
     const state = makeLegalityState({
       civilizations: {
         p1: makeCiv({ cities: ['c1'], visibility: visibleAt(TARGET_POS), diplomacy: AT_WAR_WITH_P2 }),
-        p2: makeCiv({ id: 'p2', cities: [] }),
+        p2: makeCiv({ id: 'p2', cities: [], diplomacy: AT_WAR_WITH_P1 }),
       },
     });
     expect(getStrategicLaunchLegality(state, 'p1', 'target')).toEqual({ ok: false, reason: 'no-arsenal' });
@@ -171,7 +173,7 @@ describe('getStrategicLaunchLegality', () => {
     const state = makeLegalityState({
       civilizations: {
         p1: makeCiv({ cities: ['c1'], visibility: { tiles: {}, lastSeen: {} }, strategicArsenal: 1, diplomacy: AT_WAR_WITH_P2 }),
-        p2: makeCiv({ id: 'p2', cities: [] }),
+        p2: makeCiv({ id: 'p2', cities: [], diplomacy: AT_WAR_WITH_P1 }),
       },
     });
     expect(getStrategicLaunchLegality(state, 'p1', 'target')).toEqual({ ok: false, reason: 'target-not-discovered' });
@@ -181,7 +183,7 @@ describe('getStrategicLaunchLegality', () => {
     const state = makeLegalityState({
       civilizations: {
         p1: makeCiv({ cities: ['c1'], visibility: visibleAt(TARGET_POS), strategicArsenal: 1, diplomacy: AT_WAR_WITH_P2 }),
-        p2: makeCiv({ id: 'p2', cities: [] }),
+        p2: makeCiv({ id: 'p2', cities: [], diplomacy: AT_WAR_WITH_P1 }),
       },
       cities: {
         // no silo/sub anywhere -- c1 has no capability-granting building
@@ -197,7 +199,7 @@ describe('getStrategicLaunchLegality', () => {
     const state = makeLegalityState({
       civilizations: {
         p1: makeCiv({ cities: [], visibility: visibleAt(farTarget), strategicArsenal: 1, diplomacy: AT_WAR_WITH_P2 }),
-        p2: makeCiv({ id: 'p2', cities: [] }),
+        p2: makeCiv({ id: 'p2', cities: [], diplomacy: AT_WAR_WITH_P1 }),
       },
       cities: {
         target: { id: 'target', name: 'Target', owner: 'p2', position: farTarget } as any,
@@ -227,7 +229,7 @@ describe('getStrategicLaunchLegality', () => {
     const embarkedState = makeLegalityState({
       civilizations: {
         p1: makeCiv({ cities: [], visibility: visibleAt(TARGET_POS), strategicArsenal: 1, diplomacy: AT_WAR_WITH_P2 }),
-        p2: makeCiv({ id: 'p2', cities: [] }),
+        p2: makeCiv({ id: 'p2', cities: [], diplomacy: AT_WAR_WITH_P1 }),
       },
       cities: {
         target: { id: 'target', name: 'Target', owner: 'p2', position: TARGET_POS } as any,
@@ -254,7 +256,7 @@ describe('getStrategicLaunchLegality', () => {
     const eliminatedActor = makeLegalityState({
       civilizations: {
         p1: makeCiv({ cities: ['c1'], visibility: visibleAt(TARGET_POS), strategicArsenal: 1, diplomacy: AT_WAR_WITH_P2, isEliminated: true }),
-        p2: makeCiv({ id: 'p2', cities: [] }),
+        p2: makeCiv({ id: 'p2', cities: [], diplomacy: AT_WAR_WITH_P1 }),
       },
     });
     expect(getEligibleStrategicLaunchPlatforms(eliminatedActor, 'p1')).toEqual([]);
@@ -263,7 +265,7 @@ describe('getStrategicLaunchLegality', () => {
     const eliminatedTarget = makeLegalityState({
       civilizations: {
         p1: makeCiv({ cities: ['c1'], visibility: visibleAt(TARGET_POS), strategicArsenal: 1, diplomacy: AT_WAR_WITH_P2 }),
-        p2: makeCiv({ id: 'p2', cities: [], isEliminated: true }),
+        p2: makeCiv({ id: 'p2', cities: [], isEliminated: true, diplomacy: AT_WAR_WITH_P1 }),
       },
     });
     expect(getStrategicLaunchLegality(eliminatedTarget, 'p1', 'target')).toEqual({ ok: false, reason: 'unknown-target-city' });
@@ -313,6 +315,17 @@ describe('isStrategicStrikeRetaliation (#545 MR4 §11)', () => {
     });
     expect(getEligibleStrategicLaunchPlatforms(state, 'p1')).toEqual([]);
   });
+
+  it('rejects self or eliminated target in isStrategicStrikeRetaliation', () => {
+    const retaliationState = makeLegalityState({
+      civilizations: {
+        p1: makeCiv({ diplomacy: { ...AT_PEACE, strategicStrikesReceivedFrom: ['p1', 'p2'] } }),
+        p2: makeCiv({ id: 'p2', isEliminated: true }),
+      },
+    });
+    expect(isStrategicStrikeRetaliation(retaliationState, 'p1', 'p1')).toBe(false);
+    expect(isStrategicStrikeRetaliation(retaliationState, 'p1', 'p2')).toBe(false);
+  });
 });
 
 describe('getLegalStrategicLaunchTargets (#545 MR4 §14 stage 2)', () => {
@@ -334,7 +347,7 @@ describe('getLegalStrategicLaunchTargets (#545 MR4 §14 stage 2)', () => {
     const state = makeLegalityState({
       civilizations: {
         p1: makeCiv({ cities: ['c1'], visibility: { tiles: { ...visibleAt(TARGET_POS).tiles, ...visibleAt(atPeacePos).tiles }, lastSeen: {} }, strategicArsenal: 1, diplomacy: AT_WAR_WITH_P2 }),
-        p2: makeCiv({ id: 'p2', cities: [] }),
+        p2: makeCiv({ id: 'p2', cities: [], diplomacy: { ...AT_PEACE, atWarWith: ['p1'] } }),
         p3: makeCiv({ id: 'p3', cities: [] }),
       },
       cities: {

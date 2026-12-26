@@ -114,12 +114,17 @@ export function getRoadSupplyExtension(state: GameState, civId: string, coord: H
   return completedTechs.includes('railway-expansion') ? ROAD_SUPPLY_EXTENSION.rail : ROAD_SUPPLY_EXTENSION.road;
 }
 
+function isEliminatedCiv(state: Partial<Pick<GameState, 'civilizations'>>, civId: string): boolean {
+  return state.civilizations?.[civId]?.isEliminated === true;
+}
+
 export function getPrimarySupplySource(
   state: GameState,
   civId: string,
   coord: HexCoord,
   candidates: CivSupplySourceCandidates = getCivSupplySourceCandidates(state, civId),
 ): SupplySourceRef | null {
+  if (isEliminatedCiv(state, civId)) return null;
   const ranked: Array<SupplySourceRef & { distance: number }> = [];
   const roadExtension = getRoadSupplyExtension(state, civId, coord);
 
@@ -145,6 +150,7 @@ export function getLandSupplySourceCoverage(
   coord: HexCoord,
   candidates: CivSupplySourceCandidates = getCivSupplySourceCandidates(state, civId),
 ): boolean {
+  if (isEliminatedCiv(state, civId)) return false;
   const roadExtension = getRoadSupplyExtension(state, civId, coord);
   for (const city of candidates.cities) {
     if (mapDistance(state.map, city.position, coord) <= LAND_SUPPLY_RADII.city + roadExtension) return true;

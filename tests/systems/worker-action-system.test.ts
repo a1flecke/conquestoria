@@ -645,4 +645,10 @@ describe('applyWorkerAction with allowReplacement', () => {
       expect(basedResult.state).toBe(basedState);
     }
   });
+
+  it('normalizes non-finite, negative, and fractional chargesRemaining in getWorkerChargesRemaining', () => {
+    expect(getWorkerChargesRemaining(worker({ chargesRemaining: Number.NaN }))).toBe(2);
+    expect(getWorkerChargesRemaining(worker({ chargesRemaining: -3 }))).toBe(0);
+    expect(getWorkerChargesRemaining(worker({ chargesRemaining: 1.9 }))).toBe(1);
+  });
 });

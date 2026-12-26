@@ -99,7 +99,8 @@ export function getWarGoalStatus(state: GameState, civId: string, opponentCivId:
 
   let satisfied: boolean;
   if (goal.kind === 'force_vassalage') {
-    satisfied = state.civilizations[opponentCivId]?.diplomacy.vassalage.overlord === civId;
+    const opponent = state.civilizations[opponentCivId];
+    satisfied = Boolean(opponent && !opponent.isEliminated && opponent.diplomacy.vassalage.overlord === civId);
   } else {
     const city = goal.targetCityId ? state.cities[goal.targetCityId] : undefined;
     if (!city) return 'abandoned';
@@ -122,6 +123,7 @@ export function describeWarGoalLabel(state: GameState, civId: string, opponentCi
   const goal = state.civilizations[civId]?.diplomacy.warGoals?.[opponentCivId];
   if (!goal) return null;
   const status = getWarGoalStatus(state, civId, opponentCivId);
+  if (status === 'none') return null;
   const statusLabel = status.charAt(0).toUpperCase() + status.slice(1);
   const kindLabel = goal.kind === 'force_vassalage'
     ? 'Force Vassalage'

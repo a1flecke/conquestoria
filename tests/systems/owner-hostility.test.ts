@@ -36,5 +36,8 @@ describe('isHostileOwnerTo', () => {
     owned(state.civilizations, 'ai-1').isEliminated = false;
     owned(state.civilizations, 'player').isEliminated = true;
     expect(isHostileOwnerTo(state, 'player', 'ai-1')).toBe(false);
+    expect(isHostileOwnerTo(state, 'player', 'barbarian')).toBe(false);
+    expect(isHostileOwnerTo(state, 'barbarian', 'player')).toBe(false);
+    expect(isHostileOwnerTo(state, 'player', 'beasts')).toBe(false);
   });
 });

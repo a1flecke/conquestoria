@@ -30,6 +30,7 @@ export interface PromotableUnit extends UnitCombatRecord {
   readonly type: DefinedUnitType;
   readonly owner: string;
   readonly experience: number;
+  readonly health?: number;
 }
 
 export interface PromotionState {
@@ -48,7 +49,15 @@ export function getAvailablePromotions(unit: Pick<PromotableUnit, 'promotions'>)
 
 /** Choices waiting. Only fighting units of a major civilization ever have one. */
 export function getPendingPromotionCount(state: Pick<PromotionState, 'civilizations'>, unit: PromotableUnit): number {
-  if (UNIT_DEFINITIONS[unit.type].strength <= 0 || !state.civilizations[unit.owner]) return 0;
+  const ownerCiv = state.civilizations[unit.owner];
+  if (
+    UNIT_DEFINITIONS[unit.type].strength <= 0
+    || !ownerCiv
+    || (typeof ownerCiv === 'object' && 'isEliminated' in ownerCiv && ownerCiv.isEliminated === true)
+    || (unit.health !== undefined && unit.health <= 0)
+  ) {
+    return 0;
+  }
   const rank = VETERANCY_TIERS.findIndex(tier => tier.id === getVeterancyTier(unit).id);
   return Math.max(0, rank - (unit.promotions?.length ?? 0));
 }
@@ -89,7 +98,7 @@ export function getPromotionStrength(role: 'attacker' | 'defender', situation: P
     hunter: situation.foeHealth < PROMOTION_HUNTER_HEALTH,
     medic: false,
   };
-  const active = (situation.promotions ?? []).filter(id => applies[id]);
+  const active = [...new Set(situation.promotions ?? [])].filter(id => applies[id]);
   if (active.length === 0) return undefined;
   const bonus = Math.min(PROMOTION_STRENGTH_BONUS_CAP, PROMOTION_STRENGTH_BONUS * active.length);
   const names = active.map(id => getPromotionDefinition(id)?.name ?? id).join(', ');

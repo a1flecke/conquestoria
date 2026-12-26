@@ -14,7 +14,8 @@ export function recordDominationPoliticalReport(
   observerId: string,
   contenderId: string,
 ): GameState {
-  if (!state.civilizations[observerId] || !state.civilizations[contenderId]
+  if (!state.civilizations[observerId] || state.civilizations[observerId].isEliminated
+    || !state.civilizations[contenderId]
     || !isMajorCivOwner(observerId) || !isMajorCivOwner(contenderId)
     || !shouldListMajorCivForViewer(state, observerId, contenderId)) return state;
 
@@ -78,6 +79,7 @@ export function recordDominationDefeat(
     if (observerSources.has(observerId)
       || !isMajorCivOwner(observerId)
       || !after.civilizations[observerId]
+      || after.civilizations[observerId].isEliminated
       || !shouldListMajorCivForViewer(before, observerId, event.civId)
       || !witnessedDecisiveSurvivalLoss(before, after, observerId, event.civId)) continue;
     observerSources.set(observerId, 'witness');
@@ -127,7 +129,7 @@ function witnessedDecisiveSurvivalLoss(
 
   if (getCivilizationLiveness(before, victimId).reason !== 'settler') return false;
   return Object.values(before.units).some(unit => {
-    if (unit.owner !== victimId || unit.type !== 'settler') return false;
+    if (unit.owner !== victimId || unit.type !== 'settler' || unit.health <= 0) return false;
     const host = unit.transportId ? before.units[unit.transportId] : undefined;
     const visibleSettler = isVisible(visibility, unit.position)
       && !isUnitConcealedFrom(before, unit, observerId);

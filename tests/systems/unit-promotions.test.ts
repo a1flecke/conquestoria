@@ -130,4 +130,17 @@ describe('#2346 forecasts keep promotions private', () => {
       expect(hidden?.mult).toBe(1);
     }
   });
+
+  it('returns 0 pending promotions for dead units or eliminated owners and deduplicates duplicate promotion IDs', () => {
+    const veteran = unit('swordsman', 'player', 'vet', { experience: 50 });
+    expect(getPendingPromotionCount({ civilizations: { player: { isEliminated: false } } }, { ...veteran, health: 0 })).toBe(0);
+    expect(getPendingPromotionCount({ civilizations: { player: { isEliminated: true } } }, veteran)).toBe(0);
+
+    const dupStrength = getPromotionStrength('attacker', {
+      promotions: ['vanguard', 'vanguard'],
+      foeHealth: 100,
+      foeInEnemyCity: false,
+    });
+    expect(dupStrength?.multiplier).toBeCloseTo(1.1);
+  });
 });

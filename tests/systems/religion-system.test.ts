@@ -574,5 +574,14 @@ describe('occupation passive pressure (#592)', () => {
     };
     expect(chooseAiBoon(staleUnrestState, civId)).toBe('tithes');
   });
+
+  it('ignores non-finite or non-positive delta in applyCityConversionPoints', async () => {
+    const { applyCityConversionPoints } = await import('@/systems/religion-system');
+    const existing = { religionId: 'religion-other', conversionProgress: { 'religion-a': 20 } };
+
+    expect(applyCityConversionPoints(existing, 'religion-a', Number.NaN)).toEqual({ cityFaith: existing, converted: false });
+    expect(applyCityConversionPoints(existing, 'religion-a', 0)).toEqual({ cityFaith: existing, converted: false });
+    expect(applyCityConversionPoints(existing, 'religion-a', -15)).toEqual({ cityFaith: existing, converted: false });
+  });
 });
 

@@ -145,6 +145,13 @@ describe('getTurnsUntilNextSupplyStage', () => {
   it('in degraded turn 4 (the last degraded turn), 1 turn remains until severe next turn', () => {
     expect(getTurnsUntilNextSupplyStage({ state: 'degraded', hostileUnsupportedTurns: 4, suppliedTurnsSinceRecovery: 0 })).toBe(1);
   });
+
+  it('clamps non-finite or overshot hostileUnsupportedTurns to at least 1 turn', () => {
+    expect(getTurnsUntilNextSupplyStage({ state: 'grace', hostileUnsupportedTurns: 10, suppliedTurnsSinceRecovery: 0 })).toBe(1);
+    expect(getTurnsUntilNextSupplyStage({ state: 'degraded', hostileUnsupportedTurns: 20, suppliedTurnsSinceRecovery: 0 })).toBe(1);
+    expect(getTurnsUntilNextSupplyStage({ state: 'grace', hostileUnsupportedTurns: Number.NaN, suppliedTurnsSinceRecovery: 0 })).toBe(1);
+    expect(getTurnsUntilNextSupplyStage({ state: 'degraded', hostileUnsupportedTurns: Number.NaN, suppliedTurnsSinceRecovery: 0 })).toBe(1);
+  });
 });
 
 describe('#870 territory class -> unsupported-unit consequence (one table, exhaustive)', () => {

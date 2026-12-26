@@ -388,5 +388,36 @@ describe('war goal system (#988)', () => {
       };
       expect(getWarGoalStatus(eliminated, 'attacker', 'defender')).toBe('none');
     });
+
+    it('does not satisfy force_vassalage for an eliminated opponent and returns null label when status is none', async () => {
+      const { describeWarGoalLabel } = await import('@/systems/war-goal-system');
+      const bus = new EventBus();
+      const state = makeWarGoalFixture(bus);
+      let next = declareWarGoal(state, 'attacker', 'defender', 'force_vassalage', undefined, state.turn);
+      next = {
+        ...next,
+        civilizations: {
+          ...next.civilizations,
+          defender: {
+            ...fixtureValue(next.civilizations['defender']),
+            isEliminated: true,
+            diplomacy: {
+              ...fixtureValue(next.civilizations['defender']).diplomacy,
+              vassalage: { ...fixtureValue(next.civilizations['defender']).diplomacy.vassalage, overlord: 'attacker' },
+            },
+          },
+        },
+      };
+      expect(getWarGoalStatus(next, 'attacker', 'defender')).toBe('active');
+
+      const elimAttacker = {
+        ...next,
+        civilizations: {
+          ...next.civilizations,
+          attacker: { ...fixtureValue(next.civilizations['attacker']), isEliminated: true },
+        },
+      };
+      expect(describeWarGoalLabel(elimAttacker, 'attacker', 'defender')).toBeNull();
+    });
   });
 });

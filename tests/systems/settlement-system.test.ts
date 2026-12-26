@@ -344,6 +344,13 @@ describe('settlement system (#988)', () => {
       expect(validateSettlementTerm(state, 'attacker', 'defender', {
         kind: 'reparations', fromCivId: 'attacker', toCivId: 'defender', goldAmount: 25,
       }).ok).toBe(false);
+
+      owned(state.civilizations, 'defender').isEliminated = false;
+      owned(owned(state.civilizations, 'bystander'), 'diplomacy').vassalage.overlord = 'defender';
+      owned(state.civilizations, 'bystander').isEliminated = true;
+      expect(validateSettlementTerm(state, 'attacker', 'defender', {
+        kind: 'release_vassal', vassalId: 'bystander', overlordId: 'defender',
+      }).ok).toBe(false);
     });
   });
 });

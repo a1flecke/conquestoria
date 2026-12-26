@@ -265,7 +265,8 @@ describe('naval operations and saves (#883)', () => {
     expect(getNavalEnduranceStatus(loaded.units['ship-x']!)).toBe('extended');
   });
 
-  it('resolveNavalOperationsForCiv is a no-op for an eliminated civilization', () => {
+  it('resolveNavalOperationsForCiv is a no-op for an eliminated civilization', async () => {
+    const { getNavalSupportSource } = await import('@/systems/naval-operations');
     const state = makeState();
     const farShip = ship({ id: 'ship-far', owner: 'rome', position: { q: 25, r: 5 } });
     const withShip: GameState = {
@@ -282,5 +283,11 @@ describe('naval operations and saves (#883)', () => {
 
     const deadShip = ship({ id: 'ship-dead', owner: 'rome', position: { q: 25, r: 5 }, health: 0 });
     expect(getNavalOperationalState(state, deadShip).participates).toBe(false);
+
+    const embarkedShip = ship({ id: 'ship-embarked', owner: 'rome', position: { q: 25, r: 5 }, transportId: 'carrier-1' });
+    const airBasedShip = ship({ id: 'ship-air', owner: 'rome', position: { q: 25, r: 5 }, airBase: { kind: 'city', cityId: 'c1' } });
+    expect(getNavalOperationalState(state, embarkedShip).participates).toBe(false);
+    expect(getNavalOperationalState(state, airBasedShip).participates).toBe(false);
+    expect(getNavalSupportSource(withShip, 'rome', { q: 5, r: 5 })).toBeNull();
   });
 });

@@ -115,4 +115,35 @@ describe('Domination earned intelligence', () => {
       source: 'witness',
     });
   });
+
+  it('skips eliminated observers and ignores dead settlers when recording domination intel', () => {
+    const before = makeVassalageFixture();
+    const thirdElim = {
+      ...before,
+      civilizations: {
+        ...before.civilizations,
+        third: { ...fixtureValue(before.civilizations.third), isEliminated: true },
+      },
+    };
+    const report = recordDominationPoliticalReport(thirdElim, 'third', 'overlord');
+    expect(report).toBe(thirdElim);
+
+    const vassal = owned(before.civilizations, 'vassal');
+    const formerUnit = before.units[fixtureValue(fixtureValue(vassal).units[0])]!;
+    const cityId = fixtureValue(vassal).cities[0]!;
+    delete before.cities[cityId];
+    for (const unitId of fixtureValue(vassal).units) delete before.units[unitId];
+    const deadSettler = { ...createUnit('settler', 'vassal', formerUnit.position, before.idCounters), health: 0 };
+    before.units[deadSettler.id] = deadSettler;
+    fixtureValue(vassal).cities = [];
+    fixtureValue(vassal).units = [deadSettler.id];
+    owned(owned(before.civilizations, 'third'), 'visibility').tiles[hexKey(deadSettler.position)] = 'visible';
+    const assetless = withoutOwnedAssets(before, 'vassal');
+
+    const recorded = recordDominationDefeat(before, assetless, {
+      civId: 'vassal',
+      eliminatedBy: 'overlord',
+    });
+    expect(recorded.dominationIntel?.third).toBeUndefined();
+  });
 });

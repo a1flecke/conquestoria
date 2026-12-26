@@ -126,6 +126,7 @@ export function resolveFortificationDefense(
   const tile = state.map.tiles[hexKey(defender.position)];
   const defenderDefinition = UNIT_DEFINITIONS[defender.type];
   if (!tile || tile.improvement !== 'fort' || tile.improvementTurnsLeft > 0 || tile.owner !== defender.owner
+    || state.civilizations[defender.owner]?.isEliminated
     || defender.transportId || defender.airBase || defender.health <= 0
     || defenderDefinition.domain === 'naval' || defenderDefinition.domain === 'air' || defenderDefinition.strength <= 0) return { multiplier: 1 };
   const tier = getFortificationTier(state.civilizations[defender.owner]?.techState.completed ?? []);

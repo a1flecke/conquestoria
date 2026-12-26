@@ -165,5 +165,12 @@ describe('#928 governor system', () => {
       expect(assignGovernor(state, 'player', 'city-1').ok).toBe(false);
       expect(removeGovernor(state, 'player', 'city-1').ok).toBe(false);
     });
+
+    it('rejects non-finite freeCapacity in getGovernorAssignmentEligibility', async () => {
+      const { getGovernorAssignmentEligibility } = await import('@/systems/governor-system');
+      const state = makeGovernanceTestState({ cityCount: 1 });
+      const check = getGovernorAssignmentEligibility(state, 'player', 'city-1', Number.NaN);
+      expect(check.ok).toBe(false);
+    });
   });
 });

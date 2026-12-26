@@ -136,4 +136,23 @@ describe('zone of control', () => {
       { label: 'Shore bombardment +10%', kind: 'mult' },
     ]);
   });
+
+  it('returns 0 from getCombatAdjacentOccupiedTileCount when owner is eliminated or defender is dead', () => {
+    const state = createNewGame(undefined, 'zoc-elim-dead', 'small');
+    const defender = { ...createUnit('warrior', 'ai-1', { q: 0, r: 0 }, mkC()), id: 'defender' };
+    const attacker = { ...createUnit('warrior', 'player', { q: 1, r: 0 }, mkC()), id: 'attacker' };
+    const flank = { ...createUnit('archer', 'player', { q: 0, r: 1 }, mkC()), id: 'flank' };
+    state.units = { defender, attacker, flank };
+
+    expect(getCombatAdjacentOccupiedTileCount(state, 'player', { ...defender, health: 0 }, attacker.id)).toBe(0);
+
+    const eliminated = {
+      ...state,
+      civilizations: {
+        ...state.civilizations,
+        player: { ...state.civilizations.player!, isEliminated: true },
+      },
+    };
+    expect(getCombatAdjacentOccupiedTileCount(eliminated, 'player', defender, attacker.id)).toBe(0);
+  });
 });
