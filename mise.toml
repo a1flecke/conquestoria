@@ -19,3 +19,48 @@ run = "scripts/verify-local-dashboard.sh stop"
 [tasks."verify:ui:status"]
 description = "Show status and Local/Tailscale URLs for the local verification dashboard"
 run = "scripts/verify-local-dashboard.sh status"
+
+[tasks."spanner:up"]
+description = "Start local Spanner Omni container (loopback 127.0.0.1 only)"
+run = "scripts/spanner-omni.sh up"
+
+[tasks."spanner:down"]
+description = "Stop local Spanner Omni container (preserves data volume)"
+run = "scripts/spanner-omni.sh down"
+
+[tasks."spanner:status"]
+description = "Show status of local Spanner Omni container"
+run = "scripts/spanner-omni.sh status"
+
+[tasks."spanner:logs"]
+description = "Show logs from local Spanner Omni container"
+run = "scripts/spanner-omni.sh logs"
+
+[tasks."spannercg:up"]
+description = "Start local Spanner Omni and configure SpannerCG (loopback 127.0.0.1 only)"
+depends = ["spanner:up"]
+run = "scripts/spannercg.sh setup"
+
+[tasks."spannercg:setup"]
+description = "Configure local SpannerCG against Spanner Omni on 127.0.0.1"
+run = "scripts/spannercg.sh setup"
+
+[tasks."spannercg:index"]
+description = "Index Conquestoria into local SpannerCG"
+run = "scripts/spannercg.sh index"
+
+[tasks."spannercg:sync"]
+description = "Sync incremental Conquestoria changes into local SpannerCG"
+run = "scripts/spannercg.sh sync"
+
+[tasks."spannercg:serve"]
+description = "Run local SpannerCG MCP server over stdio"
+run = "scripts/spannercg.sh serve"
+
+[tasks."spannercg:status"]
+description = "Check whether local Spanner Omni and SpannerCG are ready"
+run = "scripts/spannercg.sh status"
+
+[tasks."spannercg:config"]
+description = "Print MCP client setup snippets for SpannerCG"
+run = "scripts/spannercg.sh config"

@@ -200,6 +200,7 @@ The wrapper always executes `package.json`, project scripts, configuration, sour
 
 - `./scripts/dev-server.sh start` starts the Vite dev server for this worktree (recorded, per-worktree port, self-expiring); `./scripts/dev-server.sh stop` ends it and `status` lists every dev server on the host. Do not start `yarn dev` by hand (#1564).
 - `./scripts/github-mcp-podman.sh up|down|status|logs|gemini-config` runs the local GitHub MCP server (GitHub's official image in Podman, HTTP on `127.0.0.1` only, no token in the container) for Gemini. Use it instead of `podman run`; stop only a server you started; never put a GitHub token on a command line or run `gh auth token`; never run bulk Podman destruction (`system reset`, `prune`, `rm --all`). See `docs/github-mcp-podman.md`.
+- `mise run spanner:up|down|status|logs` and `mise run spannercg:up|index|sync|status|config` run local Spanner Omni (free local Spanner in Podman, `127.0.0.1` loopback only) and SpannerCG (`scripts/spanner-omni.sh`, `scripts/spannercg.sh`). **Local agents** with `spannercg_*` MCP tools in-session should prefer them for call-chain, symbol, and blast-radius discovery before broad grep sweeps; never hand-start `spanner-omni` or use `--network host`, and stop only what you started. **Cloud/remote/CI agents** (or any session without `spannercg_*` MCP tools) cannot reach local Spanner Omni and must skip SpannerCG immediately without probing localhost, running `mise run spanner*`, or installing `@google-cloud/spannercg`. See `.claude/rules/spanner-code-graph.md` and `docs/spanner-code-graph.md`.
 - `./scripts/run-with-mise.sh yarn build` runs `tsc` and then produces a production bundle with Vite.
 - `./scripts/run-with-mise.sh yarn test` runs the full Vitest suite and hook smoke tests once. It does not type-check; use `yarn build` for TypeScript validation.
 - `./scripts/run-with-mise.sh yarn test:watch` runs Vitest in watch mode during feature work.
@@ -260,6 +261,7 @@ If you touch files in these areas, read the matching rule file before editing:
 - Balance (yields, costs, movement, unrest, logistics, city-states, production, pacing) -> the matching `.claude/rules/balance-*.md` file; each file's `paths:` frontmatter lists the files it governs
 - `src/renderer/sprites/**` -> `.claude/rules/sprites.md`
 - `scripts/github-mcp-podman.sh`, `docs/github-mcp-podman.md`, or anything that runs Podman or the GitHub MCP server -> `.claude/rules/github-mcp-podman.md`
+- `scripts/spanner-omni.sh`, `scripts/spannercg.sh`, `spannercg.json`, `docs/spanner-code-graph.md`, or `mise.toml` spanner tasks -> `.claude/rules/spanner-code-graph.md`
 
 Use `CLAUDE.md` for repo-wide architecture, command, and gameplay conventions.
 

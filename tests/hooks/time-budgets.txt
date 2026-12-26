@@ -66,6 +66,7 @@
 1 run-with-mise-worktree.test.sh
 25 run-with-timeout.test.sh
 1 setup-git-hooks.test.sh
+2 spanner-code-graph.test.sh
 7 stop-local-verification.test.sh
 1 sync-main.test.sh
 1 toolchain-pins.test.sh
