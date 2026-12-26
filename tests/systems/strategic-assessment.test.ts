@@ -264,4 +264,11 @@ describe('buildStrategicAssessment viewer safety (#1236)', () => {
       },
     });
   });
+
+  it('does not classify a city with non-finite population as starving', () => {
+    const state = world();
+    owned(state.cities, 'city-a-first').population = Number.POSITIVE_INFINITY;
+    const assessment = buildStrategicAssessment(state, HUMAN_A);
+    expect(assessment.constraints.some(c => c.kind === 'food' && c.focusCityId === 'city-a-first')).toBe(false);
+  });
 });

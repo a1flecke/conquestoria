@@ -99,7 +99,7 @@ export function processWonderDiscovery(
     const scaledAmount = Math.round(wonder.discoveryBonus.amount * rewardMultiplier);
     switch (wonder.discoveryBonus.type) {
       case 'gold':
-        updateMajorCiv(state, civId, current => ({ ...current, gold: current.gold + scaledAmount }));
+        updateMajorCiv(state, civId, current => ({ ...current, gold: (Number.isFinite(current.gold) ? current.gold : 0) + scaledAmount }));
         break;
       case 'science':
         if (civ.techState.currentResearch) {
@@ -107,7 +107,7 @@ export function processWonderDiscovery(
           updateMajorCiv(state, civId, current => ({ ...current, techState: bonusResult.state }));
         } else {
           // Fallback: convert to gold if no active research
-          updateMajorCiv(state, civId, current => ({ ...current, gold: current.gold + scaledAmount }));
+          updateMajorCiv(state, civId, current => ({ ...current, gold: (Number.isFinite(current.gold) ? current.gold : 0) + scaledAmount }));
         }
         break;
       case 'production': {

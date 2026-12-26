@@ -170,7 +170,7 @@ export function getRogueElephantHostTarget(state: GameState, targetCivId: string
     .map(candidate => ({
       ...candidate,
       defense: Object.values(state.units)
-        .filter(unit => unit.owner === targetCivId && unit.health > 0 && !unit.transportId && !unit.airBase && mapDistance(state.map, unit.position, candidate.position) === 0)
+        .filter(unit => unit.owner === targetCivId && Number.isFinite(unit.health) && unit.health > 0 && !unit.transportId && !unit.airBase && mapDistance(state.map, unit.position, candidate.position) === 0)
         .reduce((total, unit) => total + (unit.combatStrengthOverride ?? UNIT_DEFINITIONS[unit.type].strength) * unit.health / 100, 0),
     }))
     .sort((left, right) => left.defense - right.defense
@@ -183,7 +183,7 @@ export function getRogueElephantHostTarget(state: GameState, targetCivId: string
 export function getRogueElephantHostStatusForViewer(state: GameState, viewerId: string): { text: string } | undefined {
   const host = state.rogueElephantHosts?.[viewerId];
   if (!host || host.targetCivId !== viewerId) return undefined;
-  const chargeTurns = host.recoveredHarnesses && !host.recoveredHarnesses.consumed
+  const chargeTurns = host.recoveredHarnesses && !host.recoveredHarnesses.consumed && Number.isFinite(host.recoveredHarnesses.expiresTurn) && Number.isFinite(state.turn)
     ? Math.max(0, host.recoveredHarnesses.expiresTurn - state.turn)
     : 0;
   const charge = chargeTurns > 0 ? ` Recovered Harnesses: next War Elephant −25% (${chargeTurns} turns).` : '';
@@ -249,9 +249,10 @@ export function resolveRogueElephantHostOutcome(
   if (!host || !civ || civ.isEliminated || host.completed) return state;
   const rewardGranted = outcome !== 'escaped';
   const gold = rewardGranted ? Math.min(12 * resolveCivilizationEra(civ.techState.completed), 100) : 0;
+  const safeGold = Number.isFinite(civ.gold) ? civ.gold : 0;
   return {
     ...state,
-    civilizations: gold > 0 ? { ...state.civilizations, [targetCivId]: { ...civ, gold: civ.gold + gold } } : state.civilizations,
+    civilizations: gold > 0 ? { ...state.civilizations, [targetCivId]: { ...civ, gold: safeGold + gold } } : state.civilizations,
     rogueElephantHosts: {
       ...state.rogueElephantHosts,
       [targetCivId]: {
@@ -277,16 +278,17 @@ export function processRecoveredHarnesses(state: GameState, targetCivId: string)
   const civ = state.civilizations[targetCivId];
   const charge = host?.recoveredHarnesses;
   if (!host || !civ || civ.isEliminated || !charge || charge.consumed) return state;
-  if (state.turn < charge.expiresTurn) {
+  if (Number.isFinite(state.turn) && Number.isFinite(charge.expiresTurn) && state.turn < charge.expiresTurn) {
     const eligible = getTrainableUnitsForCiv(civ.techState.completed, civ.civType, getCivAvailableResources(state, targetCivId))
       .some(unit => unit.type === 'war_elephant');
     if (!eligible || host.recoveredHarnessesEligibleUnitSeen) return state;
     return { ...state, rogueElephantHosts: { ...state.rogueElephantHosts, [targetCivId]: { ...host, recoveredHarnessesEligibleUnitSeen: true } } };
   }
   const gold = host.recoveredHarnessesEligibleUnitSeen ? 0 : 25;
+  const safeGold = Number.isFinite(civ.gold) ? civ.gold : 0;
   return {
     ...state,
-    civilizations: gold > 0 ? { ...state.civilizations, [targetCivId]: { ...civ, gold: civ.gold + gold } } : state.civilizations,
+    civilizations: gold > 0 ? { ...state.civilizations, [targetCivId]: { ...civ, gold: safeGold + gold } } : state.civilizations,
     rogueElephantHosts: { ...state.rogueElephantHosts, [targetCivId]: { ...host, recoveredHarnesses: { ...charge, consumed: true } } },
   };
 }
@@ -297,7 +299,10 @@ export function processRogueElephantHostTurn(state: GameState, targetCivId: stri
   const host = next.rogueElephantHosts?.[targetCivId];
   if (!host) return state;
   const force = host.forceId ? next.crisisForces?.[host.forceId] : undefined;
-  if ((host.phase === 'active' || host.phase === 'dispersing') && (!force || !force.unitIds.some(unitId => (next.units[unitId]?.health ?? 0) > 0))) {
+  if ((host.phase === 'active' || host.phase === 'dispersing') && (!force || !force.unitIds.some(unitId => {
+    const h = next.units[unitId]?.health;
+    return typeof h === 'number' && Number.isFinite(h) && h > 0;
+  }))) {
     return resolveRogueElephantHostOutcome(next, targetCivId, 'defeated');
   }
   if (host.phase === 'dispersing') {

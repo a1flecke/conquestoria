@@ -64,4 +64,16 @@ describe('event-chain-definitions (#990)', () => {
     expect(warChoice).toBe('bailout');
     expect(atPeace).toBe('austerity-reform');
   });
+
+  it('rejects non-finite civ gold in financial-panic eligibility', () => {
+    const { state, civId } = makeCrisisFixture({ turn: 50 });
+    const infNegState = {
+      ...state,
+      civilizations: {
+        ...state.civilizations,
+        [civId]: { ...fixtureValue(state.civilizations[civId]), gold: Number.NEGATIVE_INFINITY },
+      },
+    };
+    expect(EVENT_CHAIN_DEFINITIONS['financial-panic'].isEligible(infNegState, civId)).toBe(false);
+  });
 });

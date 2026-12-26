@@ -131,6 +131,10 @@ describe('quest objective feasibility', () => {
     expect(canReachGoldRequirement(state, 'player', 100, -1)).toBe(false);
     expect(canReachGoldRequirement(state, 'player', 100, Number.NaN)).toBe(false);
 
+    owned(state.civilizations, 'player').gold = Number.POSITIVE_INFINITY;
+    expect(canReachGoldRequirement(state, 'player', 100, 10)).toBe(false);
+    owned(state.civilizations, 'player').gold = 500;
+
     owned(state.civilizations, 'player').isEliminated = true;
     expect(canReachGoldRequirement(state, 'player', 100, 10)).toBe(false);
     expect(estimateCaravanReadyTurns(state, 'player', cityId)).toBe(Number.POSITIVE_INFINITY);

@@ -235,6 +235,7 @@ export function getStampedeStatusForViewer(state: GameState, viewerCivId: string
   const stampede = state.stampedes?.[viewerCivId];
   if (!stampede) return undefined;
   const chargeTurns = stampede.herdingInsight && !stampede.herdingInsight.consumed
+    && Number.isFinite(stampede.herdingInsight.expiresTurn) && Number.isFinite(state.turn)
     ? Math.max(0, stampede.herdingInsight.expiresTurn - state.turn)
     : 0;
   const charge = chargeTurns > 0 ? ` Herding Insight: next eligible unit −20% (${chargeTurns} turns).` : '';
@@ -266,7 +267,7 @@ export function processHerdingInsight(state: GameState, targetCivId: string): Ga
   const civ = state.civilizations[targetCivId];
   const insight = stampede?.herdingInsight;
   if (!stampede || !civ || civ.isEliminated || !insight || insight.consumed) return state;
-  if (state.turn < insight.expiresTurn) {
+  if (Number.isFinite(state.turn) && Number.isFinite(insight.expiresTurn) && state.turn < insight.expiresTurn) {
     const eligibleNow = getTrainableUnitsForCiv(civ.techState.completed, civ.civType, getCivAvailableResources(state, targetCivId))
       .some(unit => unit.type === 'beast_handler' || unit.type === 'war_elephant');
     if (!eligibleNow || stampede.herdingInsightEligibleUnitSeen) return state;

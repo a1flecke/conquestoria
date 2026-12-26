@@ -273,6 +273,14 @@ describe('recordBeastSlain', () => {
     expect(fixtureValue(state.beasts!.lairs['lair-giant_boar']).status).toBe('awake');
   });
 
+  it('sanitizes non-finite slayer gold before awarding hoard gold', () => {
+    const { state, beast, victor } = stateWithSlainBoar();
+    owned(state.civilizations, victor.owner).gold = Number.NaN;
+    const { state: next, slain } = recordBeastSlain(state, beast, victor);
+    expect(slain).toBeDefined();
+    expect(fixtureValue(next.civilizations[victor.owner]).gold).toBe(slain!.goldAwarded);
+  });
+
   it('uses the slayer personal era for hoard rewards, not a distant World Age', () => {
     const { state, beast, victor } = stateWithSlainBoar();
     state.era = 12;

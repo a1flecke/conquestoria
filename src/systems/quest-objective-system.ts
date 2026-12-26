@@ -62,6 +62,7 @@ export function canReachGoldRequirement(
   if (!civ || civ.isEliminated) return false;
   if (!Number.isFinite(requiredGold) || !Number.isFinite(duration) || duration < 0) return false;
   const { netGoldPerTurn } = calculateCivEconomy(state, majorCivId);
+  if (!Number.isFinite(civ.gold) || !Number.isFinite(netGoldPerTurn)) return false;
   return civ.gold + Math.max(0, netGoldPerTurn) * duration >= requiredGold;
 }
 
@@ -224,7 +225,7 @@ function applyProgress(
   goldCost: number = 0,
 ): GameState {
   let nextState = state;
-  if (goldCost > 0) nextState = withMajorCiv(nextState, actorCivId, current => ({ ...current, gold: current.gold - goldCost }));
+  if (goldCost > 0) nextState = withMajorCiv(nextState, actorCivId, current => ({ ...current, gold: Math.max(0, (Number.isFinite(current.gold) ? current.gold : 0) - goldCost) }));
   const activeQuests = requireIndex(nextState.minorCivs, minorCivId).activeQuests;
   const quest = requireIndex(activeQuests, actorCivId);
   nextState = withMinorCiv(nextState, minorCivId, {

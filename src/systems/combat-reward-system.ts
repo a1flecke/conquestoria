@@ -260,7 +260,7 @@ export function collectCombatRewards(
  */
 function checkLastStandHold(unitBefore: Unit, currentTurn: number): boolean {
   const hold = unitBefore.lastStandHold;
-  return hold !== undefined && currentTurn <= hold.expiresTurn;
+  return hold !== undefined && Number.isFinite(currentTurn) && Number.isFinite(hold.expiresTurn) && currentTurn <= hold.expiresTurn;
 }
 
 // #544 MR7: contract §20 says the Hold save "does not protect explicit
@@ -769,7 +769,7 @@ export function applyCombatOutcomeToState(
         ...civilizations,
         [reward.recipientCivId]: {
           ...rewardedCiv,
-          gold: rewardedCiv.gold + reward.goldAwarded,
+          gold: (Number.isFinite(rewardedCiv.gold) ? rewardedCiv.gold : 0) + reward.goldAwarded,
           generalProgress: awardGeneralProgress(rewardedCiv, generalProgressPoints),
         },
       };

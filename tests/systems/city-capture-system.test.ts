@@ -424,6 +424,15 @@ describe('city-capture-system', () => {
     expect(fixtureValue(result.state.cities[cityId]).occupation).toBeUndefined();
   });
 
+  it('sanitizes non-finite captor gold when razing a captured city', () => {
+    const state = makeMajorAssaultState();
+    owned(state.civilizations, 'player').gold = Number.NaN;
+    const result = resolveMajorCityCapture(state, 'athens', 'player', 'raze', state.turn);
+    expect(result.outcome).toBe('razed');
+    expect(Number.isFinite(fixtureValue(result.state.civilizations.player).gold)).toBe(true);
+    expect(fixtureValue(result.state.civilizations.player).gold).toBe(result.goldAwarded);
+  });
+
   it.each(['capture', 'transfer'] as const)('reconciles final-city breakaway reconquest through %s', entry => {
     const { state, cityId, breakawayId } = makeBreakawayFixture({ breakawayStartedTurn: 12 });
     owned(state.units, 'unit-player').position = { q: 0, r: 0 };

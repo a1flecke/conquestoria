@@ -75,7 +75,9 @@ export function getFamineFragility(state: GameState, civId: string): number {
   const bonusEffect = resolveCivDefinition(state, civ.civType)?.bonusEffect;
   const fragileCount = ownedCities.filter(city => {
     const projectedYields = calculateProjectedCityYields(state, city.id, bonusEffect);
-    return projectedYields.food - city.population <= 1;
+    const safeFood = Number.isFinite(projectedYields.food) ? projectedYields.food : 0;
+    const safePop = Number.isFinite(city.population) ? city.population : 0;
+    return safeFood - safePop <= 1;
   }).length;
   return fragileCount / ownedCities.length;
 }
@@ -90,8 +92,10 @@ function maybeStartCrisis(state: GameState, civId: string, bus: EventBus): GameS
   const profile = civ.isHuman ? getChallengeProfileForCiv(state, civId) : OPPONENT_CHALLENGE_PROFILES.standard;
   if (civEra <= profile.crisisGraceMaxEra) return state;
   if (state.turn < profile.crisisGraceMinTurns) return state;
-  if (civ.lastCrisisOnsetTurn !== undefined &&
-      state.turn - civ.lastCrisisOnsetTurn < profile.crisisCooldownTurns) return state;
+  if (civ.lastCrisisOnsetTurn !== undefined
+      && Number.isFinite(civ.lastCrisisOnsetTurn)
+      && Number.isFinite(state.turn)
+      && state.turn - civ.lastCrisisOnsetTurn < profile.crisisCooldownTurns) return state;
   if (civ.isHuman) {
     // #1940: keep human city-crisis concurrency tighter (1 on Explorer/Standard, 2 on Veteran)
     // without altering external barbarian/pirate threat caps that also read maxIndependentCrisesPerHuman.

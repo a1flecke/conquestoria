@@ -1752,4 +1752,18 @@ describe('legendary-wonder-system — one index for every city (#1934)', () => {
     state.legendaryWonderProjects = undefined;
     expectSameAsOneCityAtATime(state);
   });
+
+  it('sanitizes non-finite owner gold when refunding a cancelled legendary wonder project', async () => {
+    const { scrapLegendaryWonderConstruction } = await import('@/systems/legendary-wonder-system');
+    const state = makeLegendaryWonderFixture({ oracleStepsCompleted: 2 });
+    const projectId = Object.keys(state.legendaryWonderProjects ?? {}).find(id => id.includes('oracle-of-delphi'))!;
+    owned(state.legendaryWonderProjects, projectId).phase = 'building';
+    owned(state.legendaryWonderProjects, projectId).investedProduction = 40;
+    owned(state.cities, 'city-river').productionQueue = ['legendary:oracle-of-delphi'];
+    owned(state.cities, 'city-river').productionProgress = 40;
+    owned(state.civilizations, 'player').gold = Number.NaN;
+
+    const cancelled = scrapLegendaryWonderConstruction(state, projectId, 'rival-completed');
+    expect(Number.isFinite(fixtureValue(cancelled.civilizations.player).gold)).toBe(true);
+  });
 });

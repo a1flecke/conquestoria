@@ -523,6 +523,15 @@ describe('city founding territory rules', () => {
     expect(TERRITORY_PRESSURE_BALANCE.frontierFlipProgress).toBe(10);
   });
 
+  it('returns finite territory radius and tile pressure when city population is non-finite', () => {
+    const state = createNewGame(undefined, 'territory-nan-pop');
+    state.cities = {};
+    const city = { ...addCity(state, 'player', 10, 10), population: Number.NaN, maturity: 'outpost' as const, buildings: [] };
+    state.cities[city.id] = city;
+    expect(getCulturalTerritoryRadius(city)).toBe(2);
+    expect(Number.isFinite(calculateCityPressureForTile(state, city, { q: 11, r: 10 }))).toBe(true);
+  });
+
   it('flips a contested frontier tile when accumulated progress reaches the threshold', () => {
     const state = createNewGame(undefined, 'territory-frontier-threshold-flip');
     state.cities = {};

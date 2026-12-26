@@ -38,7 +38,7 @@ import { clamp } from '@/kernel/compare';
 /** The trader committed to this route, if it still exists. */
 export function getRouteRunner(state: GameState, routeId: string): Unit | null {
   return Object.values(state.units).find(
-    unit => unit.committedToRouteId === routeId && unit.health > 0 && !unit.transportId && !unit.airBase,
+    unit => unit.committedToRouteId === routeId && Number.isFinite(unit.health) && unit.health > 0 && !unit.transportId && !unit.airBase,
   ) ?? null;
 }
 

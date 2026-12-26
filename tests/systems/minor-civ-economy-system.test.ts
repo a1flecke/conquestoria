@@ -955,4 +955,16 @@ describe('#954 — cap-respecting unit completion when posture/cap drops mid-pro
     const result = processMinorCivEconomyTurn(state, minorCiv.id);
     expect(fixtureValue(result.state.minorCivs[minorCiv.id]).economy?.posture).not.toBe('mobilizing');
   });
+
+  it('rejects non-finite city population in evaluateMinorCivEmergencyLevy', async () => {
+    const { evaluateMinorCivEmergencyLevy } = await import('@/systems/minor-civ-economy-system');
+    const state = createNewGame(undefined, 'mc-levy-nan-pop', 'small');
+    const minorCiv = ownedFirst(state.minorCivs);
+    setPlayerCivEra(state, 3);
+    owned(state.cities, minorCiv.cityId).population = Number.NaN;
+    minorCiv.regionalGrievanceByCiv = {
+      player: { targetCivId: 'player', pressure: 90, status: 'coalition-talks', lastUpdatedTurn: state.turn, causes: [] },
+    };
+    expect(evaluateMinorCivEmergencyLevy(state, minorCiv.id)).toEqual({ eligible: false, reason: 'population-floor' });
+  });
 });

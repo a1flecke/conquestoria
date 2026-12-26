@@ -662,7 +662,7 @@ function applyAllyBonuses(state: GameState, mc: MinorCivState, def: { allyBonus:
 
     switch (def.allyBonus.type) {
       case 'gold_per_turn':
-        state = withMajorCiv(state, civId, current => ({ ...current, gold: current.gold + def.allyBonus.amount }));
+        state = withMajorCiv(state, civId, current => ({ ...current, gold: (Number.isFinite(current.gold) ? current.gold : 0) + def.allyBonus.amount }));
         break;
       case 'science_per_turn':
         if (civ.techState.currentResearch) {

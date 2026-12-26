@@ -241,7 +241,7 @@ export function getRouteOperatingStatus(
     || route.serviceRoundsRemaining !== undefined
     || route.lastProgressTurn !== undefined;
   const runner = Object.values(state.units).find(
-    unit => unit.committedToRouteId === routeId && unit.health > 0 && !unit.transportId && !unit.airBase,
+    unit => unit.committedToRouteId === routeId && Number.isFinite(unit.health) && unit.health > 0 && !unit.transportId && !unit.airBase,
   );
   if (!runner && settlementAware) return notOperating('no-trader');
   if (runner?.routeDirection === 'positioning') return notOperating('positioning');

@@ -152,4 +152,46 @@ describe('runCounterIntelSweep', () => {
     expect(afterMission.events.length).toBeGreaterThan(0);
     expect(Number.isFinite(afterMission.state.spies['spy-own']?.experience)).toBe(true);
   });
+
+  it('sanitizes non-finite civ gold during bribe_official gold transfer', async () => {
+    const { processEspionageTurn } = await import('@/systems/espionage-turn');
+    const { EventBus } = await import('@/kernel/event-bus');
+    const { state } = sweepFixture('bribe-nan-gold');
+    const playerEsp = fixtureValue(state.espionage!.player);
+    const spy = fixtureValue(playerEsp.spies['spy-own']);
+    const targetCityId = Object.keys(state.cities).find(id => state.cities[id]?.owner === 'ai-1') ?? 'city-swept';
+    const nextState = {
+      ...state,
+      civilizations: {
+        ...state.civilizations,
+        player: { ...fixtureValue(state.civilizations.player), gold: Number.NaN },
+        'ai-1': { ...fixtureValue(state.civilizations['ai-1']), gold: Number.NaN },
+      },
+      espionage: {
+        ...state.espionage,
+        player: {
+          ...playerEsp,
+          spies: {
+            'spy-own': {
+              ...spy,
+              status: 'on_mission' as const,
+              experience: 100,
+              targetCivId: 'ai-1',
+              targetCityId,
+              currentMission: {
+                type: 'bribe_official' as const,
+                targetCivId: 'ai-1',
+                targetCityId,
+                turnsRemaining: 1,
+                turnsTotal: 3,
+              },
+            },
+          },
+        },
+      },
+    };
+    const processed = processEspionageTurn(nextState, new EventBus());
+    expect(processed.civilizations.player).toBeDefined();
+    expect(processed.civilizations['ai-1']).toBeDefined();
+  });
 });

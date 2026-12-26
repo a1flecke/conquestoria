@@ -197,6 +197,13 @@ describe('processWonderDiscovery', () => {
     processWonderDiscovery(state, 'player', 'crystal_caverns');
     expect(fixtureValue(state.civilizations.player).gold).toBe(63);
   });
+
+  it('sanitizes non-finite civ gold when granting a wonder discovery gold bonus', () => {
+    const state = makeGameState();
+    owned(state.civilizations, 'player').gold = Number.NaN;
+    processWonderDiscovery(state, 'player', 'crystal_caverns');
+    expect(fixtureValue(state.civilizations.player).gold).toBe(50);
+  });
 });
 
 describe('Wonder yields in calculateCityYields', () => {

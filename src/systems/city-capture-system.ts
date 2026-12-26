@@ -533,7 +533,7 @@ export function recordCityCaptureCareerEvents(
   const consider = (unit: Unit | undefined): void => {
     if (!unit || unit.owner !== newOwnerId) return;
     const hold = unit.lastStandHold;
-    if (hold?.generalDefinitionId && turn <= hold.expiresTurn) {
+    if (hold?.generalDefinitionId && Number.isFinite(turn) && Number.isFinite(hold.expiresTurn) && turn <= hold.expiresTurn) {
       influencing.add(hold.generalDefinitionId);
     }
     if (unit.seizeGrantedBy?.generalDefinitionId && unit.seizeGrantedBy.turn === turn) {
@@ -764,7 +764,7 @@ export function resolveMajorCityCapture(
     } : {}),
     [newOwnerId]: {
       ...razingCiv,
-      gold: razingCiv.gold + goldAwarded,
+      gold: (Number.isFinite(razingCiv.gold) ? razingCiv.gold : 0) + goldAwarded,
       // #544 MR3: razing is still a genuine capture-from-another-civ (the
       // reconquest branch already returned early above), so it earns the
       // same city-capture General progress bonus as occupying.

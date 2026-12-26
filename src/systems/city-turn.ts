@@ -202,21 +202,25 @@ export function processCity(
   let completedUnit: UnitType | null = null;
 
   // Food and growth
-  const foodSurplus = foodYield - city.population; // each pop eats 1 food
-  let newFood = city.food + Math.max(0, foodSurplus);
-  let newPop = city.population;
-  let newFoodNeeded = city.foodNeeded;
+  const safePop = Number.isFinite(city.population) && city.population >= 1 ? city.population : 1;
+  const safeFood = Number.isFinite(city.food) ? city.food : 0;
+  const safeFoodNeeded = Number.isFinite(city.foodNeeded) && city.foodNeeded > 0 ? city.foodNeeded : 10;
+  const safeFoodYield = Number.isFinite(foodYield) ? foodYield : 0;
+  const foodSurplus = safeFoodYield - safePop; // each pop eats 1 food
+  let newFood = safeFood + Math.max(0, foodSurplus);
+  let newPop = safePop;
+  let newFoodNeeded = safeFoodNeeded;
 
   const growthThreshold = getCityGrowthThreshold(city, productionCost.bonusEffect);
-  if (newFood >= growthThreshold) {
+  if (Number.isFinite(growthThreshold) && newFood >= growthThreshold) {
     newPop++;
     newFood -= growthThreshold;
-    newFoodNeeded = Math.floor(city.foodNeeded * 1.3);
+    newFoodNeeded = Math.floor(safeFoodNeeded * 1.3);
     grew = true;
   }
 
   // Production
-  let newProgress = city.productionProgress;
+  let newProgress = Number.isFinite(city.productionProgress) ? city.productionProgress : 0;
   const newQueue = [...city.productionQueue];
   const newBuildings = [...city.buildings];
   const legacyResourceGrace = new Set(city.legacyResourceGrace ?? []);

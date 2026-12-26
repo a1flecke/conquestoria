@@ -122,7 +122,10 @@ function buildConstraints(state: GameState, viewerCivId: string): StrategicConst
   const projected = cities.map(city => ({ city, yields: calculateProjectedCityYields(state, city.id, bonusEffect) }));
   const constraints: StrategicConstraint[] = [];
 
-  const starving = projected.filter(entry => entry.yields.food - entry.city.population < 0);
+  const starving = projected.filter(entry =>
+    Number.isFinite(entry.yields.food)
+    && Number.isFinite(entry.city.population)
+    && entry.yields.food - entry.city.population < 0);
   const food = pickWorst(starving, e => (e.city.population - e.yields.food) / Math.max(1, e.city.population), e => e.city.id);
   if (food) {
     const deficit = food.city.population - food.yields.food;

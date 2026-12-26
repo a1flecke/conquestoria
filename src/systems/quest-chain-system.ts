@@ -176,7 +176,7 @@ function applyReward(
     diplomacy: modifyRelationship(minorCiv.diplomacy, majorCivId, reward.relationshipBonus),
   });
   const { gold } = reward;
-  if (gold) nextState = withMajorCiv(nextState, majorCivId, current => ({ ...current, gold: current.gold + gold }));
+  if (gold) nextState = withMajorCiv(nextState, majorCivId, current => ({ ...current, gold: (Number.isFinite(current.gold) ? current.gold : 0) + gold }));
   if (reward.freeUnit) {
     const position = findRewardSpawnPosition(nextState, majorCivId, reward.freeUnit);
     if (position) {

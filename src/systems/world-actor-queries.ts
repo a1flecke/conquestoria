@@ -34,5 +34,5 @@ export function hasActiveRecoveredHarnesses(state: GameState, targetCivId: strin
 /** A charge is usable before its expiry turn and exactly once. */
 export function hasActiveHerdingInsight(state: GameState, targetCivId: string): boolean {
   const insight = state.stampedes?.[targetCivId]?.herdingInsight;
-  return Boolean(insight && !insight.consumed && state.turn < insight.expiresTurn);
+  return Boolean(insight && !insight.consumed && Number.isFinite(state.turn) && Number.isFinite(insight.expiresTurn) && state.turn < insight.expiresTurn);
 }

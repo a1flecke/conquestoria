@@ -431,7 +431,7 @@ export function applyCitySiegeOutcome(state: GameState, cityId: string, result: 
     civilizations: ownerCiv && result.goldLost > 0
       ? {
         ...state.civilizations,
-        [city.owner]: { ...ownerCiv, gold: Math.max(0, ownerCiv.gold - result.goldLost) },
+        [city.owner]: { ...ownerCiv, gold: Math.max(0, (Number.isFinite(ownerCiv.gold) ? ownerCiv.gold : 0) - result.goldLost) },
       }
       : state.civilizations,
   };

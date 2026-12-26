@@ -79,8 +79,8 @@ function summarize(kind: GeneralAbilityKind, touched: readonly Unit[], before: G
     return `Seize the Moment: ${plural(touched.length, 'unit')} can act again.`;
   }
   const hold = touched[0]?.lastStandHold;
-  const percent = hold ? Math.round((hold.defenseBonusMultiplier - 1) * 100) : 0;
-  const turns = hold ? Math.max(1, hold.expiresTurn - after.turn) : 0;
+  const percent = hold && Number.isFinite(hold.defenseBonusMultiplier) ? Math.round((hold.defenseBonusMultiplier - 1) * 100) : 0;
+  const turns = hold && Number.isFinite(hold.expiresTurn) && Number.isFinite(after.turn) ? Math.max(1, hold.expiresTurn - after.turn) : 0;
   return `Last Stand: ${plural(touched.length, 'unit')} hold the line, +${percent}% defense for ${plural(turns, 'turn')}.`;
 }
 
@@ -105,7 +105,9 @@ export function describeGeneralAbilityMoment(
   if (kind === 'breach') {
     const city = newlyBreachedCities(before, after)[0];
     if (!city?.breach) return null;
-    const turns = Math.max(1, city.breach.expiresTurn - after.turn + 1);
+    const turns = Number.isFinite(city.breach.expiresTurn) && Number.isFinite(after.turn)
+      ? Math.max(1, city.breach.expiresTurn - after.turn + 1)
+      : 1;
     const result = `Breach the Walls: the walls of ${city.name} stand open for ${plural(turns, 'turn')}.`;
     return {
       kind,

@@ -1425,5 +1425,13 @@ describe('the AI uses Breach (#939)', () => {
     const nanTurnState = { ...state, turn: Number.NaN };
     expect(getHeroicCommandEligibility(nanTurnState, makeGeneral()).eligible).toBe(false);
     expect(spendHeroicCommandCharge(nanTurnState, 'gen-1')).toBe(nanTurnState);
+
+    const { resolveLastStandDefenseBonus } = await import('@/systems/great-general-abilities');
+    const unitWithInfHold = makeUnit({
+      id: 'hold-inf',
+      lastStandHold: { formationId: 'f-1', generalDefinitionId: 'gen_leonidas', defenseBonusMultiplier: 1.35, expiresTurn: Number.POSITIVE_INFINITY },
+    });
+    expect(resolveLastStandDefenseBonus(unitWithInfHold, 10).multiplier).toBe(1);
+    expect(resolveLastStandDefenseBonus(unitWithInfHold, Number.NaN).multiplier).toBe(1);
   });
 });

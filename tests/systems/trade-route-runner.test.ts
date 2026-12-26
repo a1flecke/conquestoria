@@ -199,6 +199,14 @@ describe('#1502 MR05 — travel matches the quote, and the trader repeats', () =
     expect(fromSave.units['trader-1']!.position).toEqual(fromLive.units['trader-1']!.position);
     expect(fromSave.marketplace!.tradeRoutes[0]!.lastProgressTurn).toBe(fromLive.marketplace!.tradeRoutes[0]!.lastProgressTurn);
   });
+
+  it('rejects a committed runner with non-finite health in getRouteRunner and getRouteOperatingStatus', async () => {
+    const { getRouteRunner } = await import('@/systems/trade-route-runner');
+    const state = makeState();
+    owned(state.units, 'trader-1').health = Number.POSITIVE_INFINITY;
+    expect(getRouteRunner(state, 'route-1')).toBeNull();
+    expect(getRouteOperatingStatus(state, 'route-1')).toMatchObject({ paying: false, reason: 'no-trader' });
+  });
 });
 
 describe('#1502 MR05 — pause, resume and cancel-and-return', () => {

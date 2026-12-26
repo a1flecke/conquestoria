@@ -59,10 +59,10 @@ function tickOutbreakCrisis(
 
   // #526 MR7 sabotage_relief: an unexpired sabotage pauses remedy completions entirely
   // (spread below is unaffected); clear it once its window passes so remedy resumes.
-  if (working.sabotage && working.sabotage.untilTurn <= state.turn) {
+  if (working.sabotage && (!Number.isFinite(working.sabotage.untilTurn) || working.sabotage.untilTurn <= state.turn)) {
     working = { ...working, sabotage: undefined };
   }
-  const remedyPaused = working.sabotage !== undefined && working.sabotage.untilTurn > state.turn;
+  const remedyPaused = working.sabotage !== undefined && Number.isFinite(working.sabotage.untilTurn) && working.sabotage.untilTurn > state.turn;
 
   working = pruneExpiredCureImmunity(working, state.turn); // #919 MR1
 
@@ -109,7 +109,8 @@ function tickOutbreakCrisis(
       if (working.remedyCompletionByCity?.[cityId] !== undefined) continue;
       const city = cities[cityId];
       if (!city) continue;
-      cities[cityId] = { ...city, population: Math.max(1, city.population - 1) };
+      const safePop = Number.isFinite(city.population) ? city.population : 1;
+      cities[cityId] = { ...city, population: Math.max(1, safePop - 1) };
     }
     nextState = { ...nextState, cities };
   }
@@ -166,10 +167,10 @@ function tickFamineCrisis(
   let nextState = state;
   const severity = flavor.severityByChallenge[resolvePressureSeverityForCiv(state, crisis.targetCivId)];
 
-  if (working.sabotage && working.sabotage.untilTurn <= state.turn) {
+  if (working.sabotage && (!Number.isFinite(working.sabotage.untilTurn) || working.sabotage.untilTurn <= state.turn)) {
     working = { ...working, sabotage: undefined };
   }
-  const remedyPaused = working.sabotage !== undefined && working.sabotage.untilTurn > state.turn;
+  const remedyPaused = working.sabotage !== undefined && Number.isFinite(working.sabotage.untilTurn) && working.sabotage.untilTurn > state.turn;
 
   working = pruneExpiredCureImmunity(working, state.turn); // #919 MR1
 
@@ -229,7 +230,8 @@ function tickFamineCrisis(
         if (working.remedyCompletionByCity?.[cityId] !== undefined) continue;
         const city = cities[cityId];
         if (!city) continue;
-        cities[cityId] = { ...city, population: Math.max(1, city.population - 1) };
+        const safePop = Number.isFinite(city.population) ? city.population : 1;
+        cities[cityId] = { ...city, population: Math.max(1, safePop - 1) };
       }
       nextState = { ...nextState, cities };
     }

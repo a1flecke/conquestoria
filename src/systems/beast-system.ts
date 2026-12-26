@@ -414,11 +414,12 @@ export function recordBeastSlain(
     beasts: { ...state.beasts, lairs: { ...state.beasts.lairs, [lair.id]: updatedLair } },
   };
   if (slayerCiv && gold > 0) {
+    const safeSlayerGold = Number.isFinite(slayerCiv.gold) ? slayerCiv.gold : 0;
     next = {
       ...next,
       civilizations: {
         ...next.civilizations,
-        [victor.owner]: { ...slayerCiv, gold: slayerCiv.gold + gold },
+        [victor.owner]: { ...slayerCiv, gold: safeSlayerGold + gold },
       },
     };
   }
@@ -438,22 +439,26 @@ export function recordBeastSlain(
     apexGold = baseGold * 2;
     const apexLore = Math.round(baseGold * 1.5);
     // Gold
+    const civBeforeApex = requireIndex(next.civilizations, victor.owner);
+    const safeGoldBeforeApex = Number.isFinite(civBeforeApex.gold) ? civBeforeApex.gold : 0;
     next = {
       ...next,
       civilizations: {
         ...next.civilizations,
-        [victor.owner]: { ...requireIndex(next.civilizations, victor.owner), gold: requireIndex(next.civilizations, victor.owner).gold + apexGold },
+        [victor.owner]: { ...civBeforeApex, gold: safeGoldBeforeApex + apexGold },
       },
     };
     // Lore — with no active research to speed up, it pays its weight in gold (the
     // same fallback the hoard's lore choice uses) instead of evaporating.
+    const civBeforeLore = requireIndex(next.civilizations, victor.owner);
+    const safeGoldBeforeLore = Number.isFinite(civBeforeLore.gold) ? civBeforeLore.gold : 0;
     next = slayerCiv.techState.currentResearch
       ? applyResearchGain(next, victor.owner, apexLore, bus)
       : {
           ...next,
           civilizations: {
             ...next.civilizations,
-            [victor.owner]: { ...requireIndex(next.civilizations, victor.owner), gold: requireIndex(next.civilizations, victor.owner).gold + apexLore },
+            [victor.owner]: { ...civBeforeLore, gold: safeGoldBeforeLore + apexLore },
           },
         };
     // Auto-claim trophy (skip choice panel)

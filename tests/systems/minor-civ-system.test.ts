@@ -1644,4 +1644,23 @@ describe('a city-state answers the hostile it can march against (#2302)', () => 
     owned(state.units, unitId).movementPointsLeft = Number.POSITIVE_INFINITY;
     expect(planPurposefulMinorCivTurn(state, 'mc-sparta').moveOrders).toEqual([]);
   });
+
+  it('sanitizes non-finite major civ gold before applying a gold_per_turn minor-civ ally bonus', () => {
+    const state = createMicroBoard({
+      seed: 'mc-ally-nan-gold', width: 10, height: 10, turn: 10,
+      civs: { player: { units: [] }, 'ai-1': { units: [] } },
+      minorCivs: [{ definitionId: 'samarkand', at: { q: 5, r: 5 } }],
+    });
+    ownedDiplomacy(owned(state.minorCivs, 'mc-samarkand')).relationships.player = 80;
+    owned(state.minorCivs, 'mc-samarkand').chainStatusByCiv.player = {
+      chainId: 'festivals-and-exchange',
+      status: 'allied',
+      statusTurn: state.turn,
+      earnedTurn: state.turn,
+    };
+    owned(state.civilizations, 'player').gold = Number.NaN;
+    const next = processMinorCivTurn(state, bus);
+    expect(Number.isFinite(fixtureValue(next.civilizations.player).gold)).toBe(true);
+    expect(fixtureValue(next.civilizations.player).gold).toBeGreaterThan(0);
+  });
 });

@@ -370,7 +370,7 @@ export function processMinorCivCoalitionsTurn(state: GameState): GameState {
   };
 
   for (const coalition of Object.values(nextState.minorCivCoalitions ?? {})) {
-    if (coalition.status === 'forming' && coalition.cooldownUntilTurn <= nextState.turn) {
+    if (coalition.status === 'forming' && (!Number.isFinite(coalition.cooldownUntilTurn) || coalition.cooldownUntilTurn <= nextState.turn)) {
       nextState = activateCoalitionWar(nextState, coalition);
     } else if (coalition.status === 'active' && !isCoalitionWarOngoing(nextState, coalition)) {
       // Nothing else ends a coalition: an 'active' one whose war is over would keep its members mobilized,
