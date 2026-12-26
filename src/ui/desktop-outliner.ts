@@ -325,10 +325,11 @@ export function createDesktopOutliner(callbacks: DesktopOutlinerCallbacks): Desk
   }
 
   function open(state?: OutlinerGameState): void {
+    const wasHidden = aside.hidden;
     const targetState = state ?? lastState;
     aside.hidden = false;
     if (targetState) render(targetState);
-    callbacks.onVisibilityChange?.(true);
+    if (wasHidden) callbacks.onVisibilityChange?.(true);
   }
 
   function close(): void {

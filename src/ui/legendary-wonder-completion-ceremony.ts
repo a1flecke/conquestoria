@@ -1,10 +1,12 @@
 import type { LegendaryWonderCompletionCeremonyItem } from '@/systems/legendary-wonder-completion-presentation';
 import { createGameButton } from '@/ui/ui-kit';
-import { createWonderVideoView } from '@/ui/wonder-video-view';
+import { createWonderVideoView, teardownWonderVideoView } from '@/ui/wonder-video-view';
 import { createWonderVisualVignette } from '@/ui/wonder-vignette';
 import { markModal } from '@/ui/modal-contract';
 import type { LegendaryWonderCompletionCeremonyAction, LegendaryWonderCompletionCeremonyCallbacks, LegendaryWonderCompletionCeremonyOptions } from '@/app/panel-views-port';
 import { appendText } from './dom-text';
+
+const activeCompletionCleanup = new WeakMap<Element, () => void>();
 
 export function createLegendaryWonderCompletionCeremony(
   container: HTMLElement,
@@ -12,7 +14,12 @@ export function createLegendaryWonderCompletionCeremony(
   callbacks: LegendaryWonderCompletionCeremonyCallbacks,
   options: LegendaryWonderCompletionCeremonyOptions = {},
 ): HTMLElement {
-  container.querySelector('#legendary-wonder-completion-ceremony')?.remove();
+  const existing = container.querySelector('#legendary-wonder-completion-ceremony');
+  if (existing) {
+    const teardown = activeCompletionCleanup.get(existing);
+    if (teardown) teardown();
+    else existing.remove();
+  }
   const reducedMotion = options.reducedMotion ?? false;
   let resolved = false;
 
@@ -75,12 +82,28 @@ export function createLegendaryWonderCompletionCeremony(
   journalButton.dataset.legendaryCompletionAction = 'open-journal';
   actions.append(continueButton, cityButton, journalButton);
 
-  function resolve(action: LegendaryWonderCompletionCeremonyAction): void {
+  let wasConnected = false;
+  const isMounted = (): boolean => (wasConnected ? overlay.isConnected : container.contains(overlay));
+
+  function cleanup(): void {
     if (resolved) return;
     resolved = true;
+    teardownWonderVideoView(visual);
+    activeCompletionCleanup.delete(overlay);
     overlay.remove();
+  }
+
+  function resolve(action: LegendaryWonderCompletionCeremonyAction): void {
+    if (resolved) return;
+    if (!isMounted()) {
+      cleanup();
+      return;
+    }
+    cleanup();
     callbacks.onResolve(action);
   }
+
+  activeCompletionCleanup.set(overlay, cleanup);
 
   skip.addEventListener('click', () => resolve('skip'));
   continueButton.addEventListener('click', () => resolve('continue'));
@@ -100,6 +123,7 @@ export function createLegendaryWonderCompletionCeremony(
   // This ceremony owns Escape (Skip); the shared contract adds the dialog role, name and Tab trap (#1459).
   markModal(overlay, { initialFocus: continueButton });
   container.appendChild(overlay);
+  wasConnected = overlay.isConnected;
   overlay.focus();
 
   return overlay;

@@ -19,15 +19,27 @@ function createEndTurnButton(onEndTurn: PrimaryActionBarCallbacks['onEndTurn']):
   let buttonState: EndTurnButtonState = 'idle';
   const handleClick = async (): Promise<void> => {
     if (buttonState !== 'idle') return;
-    button.focus({ preventScroll: true });
-    const pending = onEndTurn();
-    if (!pending) return;
     buttonState = 'ending';
+    if (button.isConnected) button.focus({ preventScroll: true });
+    let pending: ReturnType<PrimaryActionBarCallbacks['onEndTurn']>;
+    try {
+      pending = onEndTurn();
+    } catch (error) {
+      buttonState = 'idle';
+      console.error('End Turn failed:', error);
+      return;
+    }
+    if (!pending) {
+      buttonState = 'idle';
+      return;
+    }
     button.disabled = true;
     button.setAttribute('aria-busy', 'true');
     label.textContent = 'Ending…';
     try {
       await pending;
+    } catch (error) {
+      console.error('End Turn failed:', error);
     } finally {
       buttonState = 'idle';
       button.disabled = false;
@@ -79,7 +91,7 @@ export function createPrimaryActionBar(
     if (!open) return;
     const { trigger, tasks } = open;
     open = undefined;
-    if (restoreFocus) trigger.focus({ preventScroll: true });
+    if (restoreFocus && trigger.isConnected) trigger.focus({ preventScroll: true });
     tasks.hidden = true;
     trigger.setAttribute('aria-expanded', 'false');
   };

@@ -588,4 +588,52 @@ describe('pause menu keyboard and focus contract (#1459)', () => {
       expect(overlay.querySelector('[data-role="diagnostics-export-status"]')?.textContent).toBe('Diagnostics exported.');
     });
   });
+
+  it('preserves updated audio, supply warning, and superweapon settings across challenge re-renders', () => {
+    const overlay = showPauseMenu(document.body, makeCallbacks());
+
+    const musicSlider = overlay.querySelector<HTMLInputElement>('input[aria-label="Music volume"]')!;
+    musicSlider.value = '0.85';
+    musicSlider.dispatchEvent(new Event('input', { bubbles: true }));
+
+    const criticalBtn = overlay.querySelector<HTMLButtonElement>('[data-supply-warning-option="critical"]')!;
+    criticalBtn.click();
+
+    const offBtn = overlay.querySelector<HTMLButtonElement>('[data-superweapons-option="off"]')!;
+    offBtn.click();
+
+    // Trigger full pause-menu re-render via opponent challenge selection
+    overlay.querySelector<HTMLButtonElement>('[data-opponent-challenge-settings] [data-challenge="explorer"]')!.click();
+
+    const rerendered = document.getElementById('pause-menu')!;
+    expect(rerendered.querySelector<HTMLElement>('[data-audio-percent="musicVolume"]')?.textContent).toBe('85%');
+    expect(rerendered.querySelector<HTMLButtonElement>('[data-supply-warning-option="critical"]')?.getAttribute('aria-pressed')).toBe('true');
+    expect(rerendered.querySelector<HTMLButtonElement>('[data-superweapons-option="off"]')?.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('ignores duplicate Save Game clicks and removes a late save panel if the pause menu closes while opening', async () => {
+    let resolveList!: (saves: Awaited<ReturnType<ReturnType<typeof createFakeSaveRepository>['listSaves']>>) => void;
+    const baseRepo = createFakeSaveRepository();
+    const listSaves = vi.fn(
+      () => new Promise<Awaited<ReturnType<typeof baseRepo.listSaves>>>(resolve => { resolveList = resolve; }),
+    );
+    const saveStorage = { ...baseRepo, listSaves };
+
+    const overlay = showPauseMenu(document.body, makeCallbacks({ saveStorage }));
+    const saveBtn = Array.from(overlay.querySelectorAll<HTMLButtonElement>('button'))
+      .find(btn => btn.textContent === 'Save Game')!;
+
+    saveBtn.click();
+    saveBtn.click();
+    expect(listSaves).toHaveBeenCalledTimes(1);
+    expect(saveBtn.disabled).toBe(true);
+
+    // Close the pause menu before listSaves resolves
+    clickButton('Return to Game');
+    expect(document.getElementById('pause-menu')).toBeNull();
+
+    resolveList([]);
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(document.getElementById('save-panel')).toBeNull();
+  });
 });

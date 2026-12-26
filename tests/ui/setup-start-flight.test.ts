@@ -175,4 +175,40 @@ describe('campaign setup with a pending map load (#1456)', () => {
     expect(onStartSolo).toHaveBeenCalledTimes(1);
     expect(panel.isConnected).toBe(false);
   });
+
+  it('editing campaign title while a map load is pending does not re-enable Start Campaign', async () => {
+    const load = deferred();
+    const onStartSolo = vi.fn(() => load.promise);
+    const panel = chooseCivAndOpenStart(onStartSolo);
+
+    startButton().click();
+    expect(startButton().disabled).toBe(true);
+
+    const titleInput = panel.querySelector<HTMLInputElement>('#campaign-title')!;
+    titleInput.value = 'Renamed Campaign';
+    titleInput.dispatchEvent(new Event('input', { bubbles: true }));
+
+    expect(startButton().disabled).toBe(true);
+    startButton().click();
+    expect(onStartSolo).toHaveBeenCalledTimes(1);
+
+    load.resolve();
+    await settle();
+    expect(panel.isConnected).toBe(false);
+  });
+
+  it('skips onStarted if the setup panel was detached before the pending load resolves', async () => {
+    const { flight, panel } = setup();
+    const onStarted = vi.fn();
+    const load = deferred();
+
+    flight.settle(load.promise, onStarted);
+    expect(flight.isPending()).toBe(true);
+    panel.remove();
+
+    load.resolve();
+    await settle();
+    expect(flight.isPending()).toBe(false);
+    expect(onStarted).not.toHaveBeenCalled();
+  });
 });

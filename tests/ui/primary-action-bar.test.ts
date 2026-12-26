@@ -141,4 +141,25 @@ describe('primary-action-bar', () => {
     expect(council.getAttribute('aria-label')).toBe('Council');
     expect(council.getAttribute('aria-keyshortcuts')).toBe('C');
   });
+
+  it('resets End Turn cleanly without leaking an unhandled rejection when onEndTurn rejects', async () => {
+    let rejectEndTurn!: (error: Error) => void;
+    const onEndTurn = vi.fn(
+      () => new Promise<void>((_resolve, reject) => { rejectEndTurn = reject; }),
+    );
+    const bar = createPrimaryActionBar(callbacks({ onEndTurn }));
+    const endTurnButton = buttonNamed(bar, 'End Turn');
+
+    endTurnButton.click();
+    expect(endTurnButton.disabled).toBe(true);
+    expect(endTurnButton.getAttribute('aria-busy')).toBe('true');
+
+    rejectEndTurn(new Error('turn failed'));
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(endTurnButton.disabled).toBe(false);
+    expect(endTurnButton.hasAttribute('aria-busy')).toBe(false);
+    expect(endTurnButton.textContent).toContain('End Turn');
+  });
 });

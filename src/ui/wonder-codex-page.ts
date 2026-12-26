@@ -2,7 +2,7 @@ import type { WonderCodexAction, WonderCodexPageViewModel, WonderCodexResponsive
 import { getWonderSpectacleRenderMode } from '@/systems/wonder-spectacle/presentation';
 import type { WonderSpectacleRenderMode } from '@/systems/wonder-spectacle/types';
 import { createGameButton } from '@/ui/ui-kit';
-import { createWonderVideoView } from '@/ui/wonder-video-view';
+import { createWonderVideoView, teardownWonderVideoView } from '@/ui/wonder-video-view';
 import { createWonderSpectacleVignette } from '@/ui/wonder-spectacle-vignette';
 import { createWonderVisualVignette } from '@/ui/wonder-vignette';
 import { createLegendaryWonderThumbnail } from '@/ui/legendary-wonder-icon';
@@ -97,13 +97,14 @@ export function createWonderCodexPage(
   root.dataset.codexPage = page.id;
   root.style.cssText = 'min-width:0;display:flex;flex-direction:column;gap:14px;color:#f8f1df;';
 
+  let videoView: HTMLElement | null = null;
   if (page.videoPreview) {
-    const video = createWonderVideoView({
+    videoView = createWonderVideoView({
       preview: page.videoPreview,
       reducedMotion,
       autoplay: 'in-view',
     });
-    root.appendChild(video);
+    root.appendChild(videoView);
   } else {
     const figure = document.createElement('figure');
     figure.style.cssText = 'margin:0;display:grid;gap:6px;';
@@ -161,6 +162,7 @@ export function createWonderCodexPage(
       window.clearTimeout(replayState.timer);
       replayState = { kind: 'steady', mode: replayState.returnMode };
     }
+    teardownWonderVideoView(videoView);
   };
   activeCodexPageCleanup.set(root, cancelReplayTimer);
 

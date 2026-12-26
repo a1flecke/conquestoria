@@ -2,7 +2,7 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import type { WonderVideoPreviewView } from '@/systems/wonder-codex/video-presentation';
-import { createWonderVideoView } from '@/ui/wonder-video-view';
+import { createWonderVideoView, teardownWonderVideoView } from '@/ui/wonder-video-view';
 
 function preview(surface: WonderVideoPreviewView['surface'] = 'codex'): WonderVideoPreviewView {
   return {
@@ -192,6 +192,105 @@ describe('createWonderVideoView', () => {
       expect(element.querySelector('img')?.getAttribute('src')).toBe('/conquestoria/images/wonders/codex/great-volcano.jpg');
     } finally {
       play.mockRestore();
+    }
+  });
+
+  it('does not auto-resume a video after the user explicitly paused it', () => {
+    let observerCallback: ((entries: Array<{ isIntersecting: boolean }>) => void) | null = null;
+    const disconnect = vi.fn();
+    const observe = vi.fn();
+    const OriginalIO = window.IntersectionObserver;
+    class FakeIntersectionObserver {
+      constructor(cb: (entries: Array<{ isIntersecting: boolean }>) => void) {
+        observerCallback = cb;
+      }
+      observe = observe;
+      disconnect = disconnect;
+    }
+    Object.defineProperty(window, 'IntersectionObserver', {
+      configurable: true,
+      writable: true,
+      value: FakeIntersectionObserver,
+    });
+    const pause = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => undefined);
+    const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+    try {
+      const element = createWonderVideoView({ preview: preview(), autoplay: 'in-view' });
+      document.body.appendChild(element);
+      try {
+        observerCallback!([{ isIntersecting: true }]);
+        expect(element.dataset.wonderVideoState).toBe('playing');
+        expect(play).toHaveBeenCalledTimes(1);
+
+        // User explicitly clicks Pause
+        element.querySelector<HTMLButtonElement>('[data-wonder-video-toggle]')?.click();
+        expect(element.dataset.wonderVideoState).toBe('paused');
+
+        // Scrolling out and back into view must not override explicit user pause
+        observerCallback!([{ isIntersecting: false }]);
+        observerCallback!([{ isIntersecting: true }]);
+        expect(element.dataset.wonderVideoState).toBe('paused');
+        expect(play).toHaveBeenCalledTimes(1);
+      } finally {
+        teardownWonderVideoView(element);
+        element.remove();
+      }
+    } finally {
+      pause.mockRestore();
+      play.mockRestore();
+      Object.defineProperty(window, 'IntersectionObserver', {
+        configurable: true,
+        writable: true,
+        value: OriginalIO,
+      });
+    }
+  });
+
+  it('teardownWonderVideoView pauses video, disconnects observer, and ignores late play() rejections', async () => {
+    let rejectPlay!: (error: Error) => void;
+    let observerCallback: ((entries: Array<{ isIntersecting: boolean }>) => void) | null = null;
+    const disconnect = vi.fn();
+    const OriginalIO = window.IntersectionObserver;
+    class FakeIntersectionObserver {
+      constructor(cb: (entries: Array<{ isIntersecting: boolean }>) => void) {
+        observerCallback = cb;
+      }
+      observe = vi.fn();
+      disconnect = disconnect;
+    }
+    Object.defineProperty(window, 'IntersectionObserver', {
+      configurable: true,
+      writable: true,
+      value: FakeIntersectionObserver,
+    });
+    const pause = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => undefined);
+    const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(
+      () => new Promise<void>((_resolve, reject) => { rejectPlay = reject; }),
+    );
+    try {
+      const element = createWonderVideoView({ preview: preview(), autoplay: 'in-view' });
+      document.body.appendChild(element);
+      try {
+        observerCallback!([{ isIntersecting: true }]);
+        teardownWonderVideoView(element);
+        expect(pause).toHaveBeenCalledTimes(1);
+        expect(disconnect).toHaveBeenCalledTimes(1);
+
+        rejectPlay(new Error('aborted on unmount'));
+        await Promise.resolve();
+        await Promise.resolve();
+        expect(element.dataset.wonderVideoState).not.toBe('fallback');
+      } finally {
+        element.remove();
+      }
+    } finally {
+      pause.mockRestore();
+      play.mockRestore();
+      Object.defineProperty(window, 'IntersectionObserver', {
+        configurable: true,
+        writable: true,
+        value: OriginalIO,
+      });
     }
   });
 });
