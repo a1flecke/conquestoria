@@ -5,7 +5,7 @@ import { createNewGame } from '@/engine/setup/game-state';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { PENDING_DIPLOMATIC_REQUEST_TTL_TURNS } from '@/systems/diplomacy-requests';
 import { parseSaveFile, serializeSaveFile } from '@/storage/save-file-transfer';
-import { normalizeLoadedState } from '@/storage/save-manager';
+import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 
 /**
  * A completed round must not hand the next turn a request that has already expired. Loading drops expired requests,

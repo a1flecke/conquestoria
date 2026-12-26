@@ -2,7 +2,7 @@ import type { WorkingState } from '@/core/working-state';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
 import { processTurn } from '@/engine/turn/turn-manager';
-import { normalizeLoadedStateForTest } from '@/storage/save-manager';
+import { normalizeLoadedState as normalizeLoadedStateForTest } from '@/engine/persistence/save-state-normalization';
 import { setMinorCivWarState } from '@/systems/minor-civ-actions';
 import { MINOR_CIV_LEAGUE_RULES } from '@/systems/minor-civ-league-definitions';
 import { getMinorCivLeaguePreference, processMinorCivLeagueTurn } from '@/systems/minor-civ-league-system';

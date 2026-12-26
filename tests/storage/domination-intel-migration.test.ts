@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
-import { normalizeLoadedState } from '@/storage/save-manager';
+import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 
 describe('Domination intelligence migration', () => {
   it('initializes an empty ledger for a pre-MR2 save without inferring historical defeats', () => {

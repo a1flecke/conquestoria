@@ -53,7 +53,7 @@ function maxSuffix(ids: Iterable<string>, pattern: RegExp): number {
  * `scanIdCounters()` derive from this table, so adding a field to
  * `IdCounters` without defining both behaviors fails the build instead of
  * relying on a comment reminder. `normalizeIdCounters`
- * (`src/storage/save-manager.ts`) also iterates this table, so load-time
+ * (`src/engine/persistence/save-state-normalization.ts`) also iterates this table, so load-time
  * merging stays in sync automatically.
  */
 export const ID_COUNTER_SPECS = {

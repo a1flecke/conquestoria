@@ -5,7 +5,7 @@ import { describe, it, expect } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
 import { createNewGame, createHotSeatGame } from '@/engine/setup/game-state';
 import { processTurn } from '@/engine/turn/turn-manager';
-import { normalizeLoadedState } from '@/storage/save-manager';
+import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 import { CURRENT_SAVE_SCHEMA_VERSION } from '@/engine/persistence/save-migrations';
 import type { GameState, HotSeatConfig } from '@/core/types';
 import { buildScenario } from '@/engine/setup/scenario-builder';

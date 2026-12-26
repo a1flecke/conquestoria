@@ -8,7 +8,7 @@ import { declareMajorWar, makeMajorPeace } from '@/systems/diplomacy-system';
 import { acceptVassalage } from '@/systems/diplomacy-vassal-rules';
 import { applyDiplomacyStep } from '@/engine/setup/scenario-steps/diplomacy-step';
 import { normalizeBilateralWar } from '@/engine/persistence/migrations/steps/bilateral-war';
-import { normalizeLoadedState } from '@/storage/save-manager';
+import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 import { assertBilateralWar } from '../helpers/save-state-invariants';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 

@@ -10,7 +10,7 @@ import { makeLivenessGame, withoutOwnedAssets } from './helpers/civilization-liv
 import { makeBreakawayFixture } from './helpers/breakaway-fixture';
 import { makeVassalageFixture } from './helpers/vassalage-fixture';
 import { createBreakawayFromCity } from '@/systems/breakaway-system';
-import { normalizeLoadedState } from '@/storage/save-manager';
+import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 describe('Domination sovereignty facts', () => {

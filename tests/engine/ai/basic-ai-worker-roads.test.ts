@@ -22,7 +22,7 @@ import { processPreparedAITurn } from '@/engine/ai/basic-ai';
 import { assignWorkerDevelopmentJobs, collectWorkerDevelopmentJobs, processWorkerDevelopment, WORKER_PATH_TRIALS } from '@/engine/ai/ai-worker-development';
 import { calculateProjectedCityYields } from '@/systems/city-work-system';
 import { removeUnits } from '@/systems/unit-removal-system';
-import { normalizeLoadedState } from '@/storage/save-manager';
+import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 import { assertSimulationEquivalent } from '../../helpers/deterministic-state';
 import * as pathfinding from '@/systems/unit-pathfinding';
 import { foundCityInState } from '@/systems/city-founding-system';

@@ -34,7 +34,7 @@ import { assertBilateralWar, assertCargoReciprocity, assertAirBaseIntegrity } fr
 import { resolveLandSupplyForCiv } from '@/systems/supply-system';
 import { resolveAirReadinessForCiv } from '@/systems/air-readiness';
 import { declareMajorWar } from '@/systems/diplomacy-war';
-import { normalizeLoadedState } from '@/storage/save-manager';
+import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 import { parseSaveFile, serializeSaveFile } from '@/storage/save-file-transfer';
 import { assertSimulationEquivalent } from '../../helpers/deterministic-state';
 import { withPerfProbe } from '../../perf/perf-probe';

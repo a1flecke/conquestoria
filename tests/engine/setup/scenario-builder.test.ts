@@ -14,7 +14,7 @@ import { getEntitledTradeDestinations } from '@/systems/commerce-projection';
 import { establishTradeRoute } from '@/systems/trade-route-contract';
 import { getCoastStudySite, type FreightCoast } from '@/engine/setup/scenario-steps/freight-study-sites';
 import { processTurn } from '@/engine/turn/turn-manager';
-import { normalizeLoadedState } from '@/storage/save-manager';
+import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 import { simTimeout } from '../../helpers/sim-timeout';
 
 // playthroughId is deliberately unique per build (see GameState field docs in

@@ -10,7 +10,7 @@ import { createHotSeatGame, createNewGame } from '@/engine/setup/game-state';
 import { hexKey } from '@/kernel/hex-utils';
 import { confirmHomeland, getActiveHomelandChoice } from '@/systems/start-placement-system';
 import { parseSaveFile, serializeSaveFile } from '@/storage/save-file-transfer';
-import { normalizeLoadedState } from '@/storage/save-manager';
+import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 import { assertSaveStateInvariants } from '../helpers/save-state-invariants';
 
 function solo(seed = 'choice-1'): GameState {

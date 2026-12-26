@@ -164,7 +164,7 @@ describe('SelectionController onEstablishOutpost (regression)', () => {
     };
     options.onEstablishOutpost('u1');
 
-    expect(saveManager.autoSave).toHaveBeenCalledWith(state);
+    expect(saveManager.autoSave).toHaveBeenCalledWith(state, state);
   });
 
   it('does not establish or save when the unit cannot establish an outpost', () => {

@@ -10,7 +10,7 @@ import { declareMajorWar, makeMajorPeace, applyVassalageWarConsequences, propose
 import { acceptVassalage } from '@/systems/diplomacy-vassal-rules';
 import { releaseVassal } from '@/systems/diplomacy-vassalage';
 import { setMinorCivWarState } from '@/systems/minor-civ-actions';
-import { normalizeLoadedState } from '@/storage/save-manager';
+import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 import { assertBilateralWar } from '../helpers/save-state-invariants';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import { beginCampaignEntry, type CampaignEntryDependencies } from '@/app/campaign-entry-flow';
 import { showLegacyOpponentChallengePrompt } from '@/ui/legacy-opponent-challenge-prompt';
-import { normalizeLoadedState } from '@/storage/save-manager';
+import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 
 function makeState(seed: string, challenge: 'explorer' | 'standard' | 'veteran' | null = 'standard') {
   const state = createNewGame(undefined, seed, 'small');

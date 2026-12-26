@@ -658,7 +658,7 @@ describe('DiplomacyActionsController', () => {
         expect(deps.renderLoop.setGameState).toHaveBeenCalled();
         expect(deps.hud.update).toHaveBeenCalled();
         expect(deps.selectionController.selectUnit).toHaveBeenCalledWith(caravanId);
-        expect(autoSave).toHaveBeenCalledExactlyOnceWith(deps.session.getState());
+        expect(autoSave).toHaveBeenCalledExactlyOnceWith(deps.session.getState(), deps.session.getState());
         expect(deps.showNotification).not.toHaveBeenCalled();
 
         finishSave();

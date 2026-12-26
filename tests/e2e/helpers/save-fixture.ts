@@ -11,7 +11,7 @@ import {
   initializeLegendaryWonderProjectsForCity,
   startLegendaryWonderBuild,
 } from '@/systems/legendary-wonder-system';
-import { normalizeLoadedState } from '@/storage/save-manager';
+import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 import { owned } from '../../helpers/owned-state';
 
 const FIXTURE_PATH = join(__dirname, '..', '..', 'fixtures', 'issue-365-crowded-map-save.json');

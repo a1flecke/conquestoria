@@ -7,7 +7,7 @@ import { simTimeout } from '../helpers/sim-timeout';
 // real db.ts and a transaction-lifecycle IndexedDB double.
 describe('save-manager atomic payload+meta over IndexedDB transactions (#1450)', () => {
   let idb: FakeIdbHandle;
-  let sm: typeof import('@/storage/save-manager');
+  let sm: typeof import('../helpers/saves');
   let makeState: (turn: number, playthroughId?: string) => import('@/core/types').GameState;
 
   beforeEach(async () => {
@@ -20,7 +20,7 @@ describe('save-manager atomic payload+meta over IndexedDB transactions (#1450)',
       setItem: (k: string, v: string) => { store[k] = v; },
       removeItem: (k: string) => { delete store[k]; },
     });
-    sm = await import('@/storage/save-manager');
+    sm = await import('../helpers/saves');
     const { createNewGame } = await import('@/engine/setup/game-state');
     const base = createNewGame(undefined, 'atomicity-seed', 'small');
     makeState = (turn, playthroughId = 'pt-1') => ({ ...structuredClone(base), turn, playthroughId });
@@ -158,7 +158,7 @@ describe('save-manager atomic payload+meta over IndexedDB transactions (#1450)',
  */
 describe('#1988 real-IndexedDB counterparts for mocked save-manager behaviours', () => {
   let idb: FakeIdbHandle;
-  let sm: typeof import('@/storage/save-manager');
+  let sm: typeof import('../helpers/saves');
   let transfer: typeof import('@/storage/save-file-transfer');
   let makeState: (turn: number, playthroughId?: string, gameTitle?: string) => import('@/core/types').GameState;
 
@@ -172,7 +172,7 @@ describe('#1988 real-IndexedDB counterparts for mocked save-manager behaviours',
       setItem: (k: string, v: string) => { store[k] = v; },
       removeItem: (k: string) => { delete store[k]; },
     });
-    sm = await import('@/storage/save-manager');
+    sm = await import('../helpers/saves');
     transfer = await import('@/storage/save-file-transfer');
     const { createNewGame } = await import('@/engine/setup/game-state');
     const base = createNewGame(undefined, 'idb-counterparts-seed', 'small');
@@ -255,15 +255,16 @@ describe('#1988 real-IndexedDB counterparts for mocked save-manager behaviours',
 
   it('save-file-transfer: exports the real IndexedDB autosave and re-imports it cleanly', async () => {
     await sm.autoSave(makeState(12, 'pt-transfer', 'Transfer Empire'));
+    const { createSaveRepository } = await import('@/app/save-repository');
     let exportedText = '';
-    const adapter: Parameters<typeof transfer.exportMostRecentAutoSave>[0] = {
+    const adapter: Parameters<typeof transfer.importSaveFromFile>[0] = {
       exportText: vi.fn(async (_filename: string, text: string) => {
         exportedText = text;
         return { status: 'success' as const };
       }),
       importText: vi.fn(async () => ({ status: 'success' as const, text: exportedText })),
     };
-    const exportResult = await transfer.exportMostRecentAutoSave(adapter);
+    const exportResult = await createSaveRepository(transfer.createSaveStore(async () => adapter)).exportMostRecentAutoSaveToFile();
     expect(exportResult.status).toBe('success');
     expect(exportedText.length).toBeGreaterThan(0);
     const importResult = await transfer.importSaveFromFile(adapter);

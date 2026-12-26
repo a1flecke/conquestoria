@@ -18,7 +18,7 @@ import { createNewGame } from '@/engine/setup/game-state';
 import { EventBus } from '@/kernel/event-bus';
 import { processTurn } from '@/engine/turn/turn-manager';
 import type { GameState } from '@/core/types';
-import { loadGame, saveGame } from '@/storage/save-manager';
+import { loadGame, saveGame } from '../helpers/saves';
 import {
   getAssessmentChangesForViewer,
   readAssessmentDigest,

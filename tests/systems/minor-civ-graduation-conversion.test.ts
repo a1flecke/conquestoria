@@ -19,7 +19,7 @@ import {
   advancePlayerCivToEra, fixtureAlliedWithMajor, fixtureCoastal, fixtureEarlyGameNearYoungPlayer, fixtureLateEra,
   fixtureMilitaristic, fixturePeacefulIsolated, fixtureProsperousMercantile, fixtureThreatenedNoWar,
 } from './helpers/minor-civ-scenario-fixtures';
-import { normalizeLoadedStateForTest } from '@/storage/save-manager';
+import { normalizeLoadedState as normalizeLoadedStateForTest } from '@/engine/persistence/save-state-normalization';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 const BUILDING_IDS = ['barracks', 'marketplace', 'library', 'granary', 'walls', 'temple', 'workshop', 'harbor'];

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/engine/setup/game-state';
 import { processTurn } from '@/engine/turn/turn-manager';
-import { normalizeLoadedState } from '@/storage/save-manager';
+import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 import { foundCityInState } from '@/systems/city-founding-system';
 import { getCivilizationLiveness } from '@/systems/civilization-liveness';
 import { resolveMajorCityCapture, transferCapturedCityOwnership, emitMajorCityCaptureEvents } from '@/systems/city-capture-system';

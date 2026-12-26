@@ -5,7 +5,7 @@ import { createEmptyPirateState, type PirateFactionState } from '@/core/pirate-s
 import type { GameState } from '@/core/types';
 import { finalizationPhase } from '@/engine/turn/round-phases/finalization';
 import { createRoundPhaseContext } from '@/engine/turn/round-phases';
-import { normalizeLoadedState } from '@/storage/save-manager';
+import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 import { createUnit } from '@/systems/unit-lifecycle';
 
 // #1985: a pirate contract, tribute protection and pressure suppression lapse by turn. The pirate round dropped them

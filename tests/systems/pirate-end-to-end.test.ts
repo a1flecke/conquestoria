@@ -8,7 +8,7 @@ import { createNewGame } from '@/engine/setup/game-state';
 import type { Draft } from '@/kernel/immutability';
 import { createEmptyPirateState, type PirateFactionState } from '@/core/pirate-state';
 import type { City, GameState, Unit } from '@/core/types';
-import { normalizeLoadedState } from '@/storage/save-manager';
+import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 import {
   destroyPirateFaction,
   hirePirateFlotilla,

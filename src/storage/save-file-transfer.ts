@@ -1,24 +1,24 @@
-import type { Civilization, GameState } from '@/core/types';
-import { sanitizeHexColor } from '@/kernel/html-safety';
-import type { SaveFileAdapter, SaveFileExportOutcome, SaveFileReadResult, SaveRepository } from '@/app/ports';
+import type { GameState } from '@/core/types';
+import type { SaveFileAdapter, SaveFileExportOutcome, SaveFileReadResult, SaveStore } from '@/app/ports';
 import {
   autoSave,
   clearDiagnosticsJournal,
   clearInvariantJournal,
   deleteSaveEntry,
+  groupSaveEpics,
   hasAutoSave,
-  listSaveEpics,
   listSaves,
-  loadAutoSave,
   loadGame,
   loadMostRecentAutoSaveEntry,
   loadSaveEntry,
   loadSettings,
   readDiagnosticsJournal,
   readInvariantJournal,
+  retireLegacyAutosaveIfRealAutosavesExist,
   rewriteLoadedSaveEntry,
   saveGame,
   saveSettings,
+  withLegacyAutoSave,
   writeDiagnosticsJournal,
 } from '@/storage/save-manager';
 import { isRecord } from '@/kernel/guards';
@@ -64,20 +64,6 @@ export function serializeSaveFile(state: GameState): string {
   return `${JSON.stringify(state)}\n`;
 }
 
-function withSanitizedColors(state: GameState): GameState {
-  const civilizations = Object.fromEntries(Object.entries(state.civilizations).map(([civId, civ]) => {
-    // An imported file is not proof of the type: a record may lack its color, or not be a record at all.
-    const imported: Partial<Civilization> = civ;
-    return [civId, isRecord(imported) && imported.color !== undefined ? { ...civ, color: sanitizeHexColor(imported.color) } : civ];
-  }));
-  const customCivs = state.settings?.customCivilizations;
-  if (!Array.isArray(customCivs)) return { ...state, civilizations };
-  const customCivilizations = customCivs.map(def => (
-    isRecord(def) && 'color' in def ? { ...def, color: sanitizeHexColor(def.color) } : def
-  ));
-  return { ...state, civilizations, settings: { ...state.settings, customCivilizations } };
-}
-
 export function parseSaveFile(raw: string): SaveFileParseResult {
   let parsed: unknown;
   try {
@@ -90,22 +76,8 @@ export function parseSaveFile(raw: string): SaveFileParseResult {
     return { status: 'error', message: 'Invalid save file: missing required game state fields.' };
   }
 
-  return { status: 'success', state: withSanitizedColors(parsed) };
-}
-
-export async function exportMostRecentAutoSave(adapter: SaveFileAdapter): Promise<SaveFileExportOutcome> {
-  let state = await loadAutoSave();
-  if (!state && typeof listSaves === 'function' && typeof loadGame === 'function') {
-    const manualSaves = await listSaves({ includeAutoSave: false });
-    if (manualSaves[0]) {
-      state = await loadGame(manualSaves[0].id);
-    }
-  }
-  if (!state) {
-    return { status: 'error', message: 'No save to export.' };
-  }
-
-  return adapter.exportText(`conquestoria-save-turn${state.turn}.json`, serializeSaveFile(state));
+  // Unsanitized: `src/app/save-repository.ts` cleans an imported file before anything draws it.
+  return { status: 'success', state: parsed };
 }
 
 export async function importSaveFromFile(adapter: SaveFileAdapter): Promise<SaveFileImportResult> {
@@ -117,21 +89,26 @@ export async function importSaveFromFile(adapter: SaveFileAdapter): Promise<Save
   return parseSaveFile(imported.text);
 }
 
-export function createSaveRepository(getFileAdapter: () => Promise<SaveFileAdapter>): SaveRepository {
+export function createSaveStore(getFileAdapter: () => Promise<SaveFileAdapter>): SaveStore {
+  const exportTextFile = async (fileName: string, text: string): Promise<SaveFileExportOutcome> =>
+    (await getFileAdapter()).exportText(fileName, text);
   return {
     autoSave,
     saveGame,
+    loadGame,
     loadSaveEntry,
     loadMostRecentAutoSaveEntry,
+    retireLegacyAutosave: retireLegacyAutosaveIfRealAutosavesExist,
     rewriteLoadedSaveEntry,
     hasAutoSave,
     listSaves,
-    listSaveEpics,
+    withLegacyAutoSave,
+    groupSaveEpics,
     deleteSaveEntry,
     loadSettings,
     saveSettings,
-    exportMostRecentAutoSaveToFile: async () => exportMostRecentAutoSave(await getFileAdapter()),
-    exportTextFile: async (fileName, text) => (await getFileAdapter()).exportText(fileName, text),
+    exportSaveFile: state => exportTextFile(`conquestoria-save-turn${state.turn}.json`, serializeSaveFile(state)),
+    exportTextFile,
     importSaveFromFile: async () => importSaveFromFile(await getFileAdapter()),
     readInvariantJournal,
     clearInvariantJournal,

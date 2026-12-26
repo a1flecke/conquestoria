@@ -6,7 +6,7 @@ import { processTurn } from '@/engine/turn/turn-manager';
 import { createNewGame } from '@/engine/setup/game-state';
 import { foundCity } from '@/systems/city-system';
 import { EventBus } from '@/kernel/event-bus';
-import { normalizeLoadedStateForTest } from '@/storage/save-manager';
+import { normalizeLoadedState as normalizeLoadedStateForTest } from '@/engine/persistence/save-state-normalization';
 import { resolveMajorCityCapture } from '@/systems/city-capture-system';
 import { tagLandmassRegions } from '@/systems/landmass-tagger';
 import { calculateProjectedCityYields } from '@/systems/city-work-system';

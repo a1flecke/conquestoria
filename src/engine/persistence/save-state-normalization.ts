@@ -53,7 +53,7 @@ export type NormalizedGameState = GameState & {
 };
 
 
-export function ensureGameIdentity(state: GameState): GameState {
+function ensureGameIdentity(state: GameState): GameState {
   if (state.gameTitle) return state;
   const civType = state.hotSeat ? 'Hot Seat' : (state.civilizations[state.currentPlayer]?.civType ?? 'Unknown');
   return { ...state, gameTitle: `Recovered ${civType} Campaign` };
@@ -138,7 +138,7 @@ function normalizeCombatNotificationDetails(value: unknown): NotificationEntry['
   return facts.length > 0 ? { facts } : undefined;
 }
 
-export function normalizeNotificationLog(value: unknown, state?: Pick<GameState, 'cities'>): NotificationLog {
+function normalizeNotificationLog(value: unknown, state?: Pick<GameState, 'cities'>): NotificationLog {
   if (!isRecord(value)) return {};
   const allEntries = Object.values(value).flatMap(entries => Array.isArray(entries) ? entries : []);
   let nextId = allEntries.reduce((max, entry) => {
@@ -206,7 +206,7 @@ function normalizeLegendaryWonderAvailability(value: unknown): GameState['legend
   return normalized;
 }
 
-export function normalizeIdCounters(state: GameState): Draft<IdCounters> {
+function normalizeIdCounters(state: GameState): Draft<IdCounters> {
   const scanned = scanIdCounters(state);
   const current = (isRecord(state.idCounters) ? state.idCounters : {}) as Partial<GameState['idCounters']>;
   const positive = (value: unknown): number | null => Number.isInteger(value) && Number(value) > 0 ? Number(value) : null;

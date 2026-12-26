@@ -11,7 +11,7 @@ import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
 import { getUnrestPressureBreakdown } from '@/systems/faction-pressure';
 import { getUnrestRecommendations } from '@/systems/unrest-guidance';
 import { foundCityInState } from '@/systems/city-founding-system';
-import { normalizeLoadedState } from '@/storage/save-manager';
+import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 import { createHotSeatGame } from '@/engine/setup/game-state';
 import type { GameState } from '@/core/types';
 import { EventBus } from '@/kernel/event-bus';

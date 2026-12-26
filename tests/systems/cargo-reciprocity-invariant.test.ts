@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import type { GameState, Unit } from '@/core/types';
 import { normalizeCargoReciprocity } from '@/engine/persistence/migrations/steps/cargo-reciprocity';
-import { normalizeLoadedState } from '@/storage/save-manager';
+import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 import { assertAirBaseIntegrity, assertCargoReciprocity, assertUnitRosters } from '../helpers/save-state-invariants';
 
 /**

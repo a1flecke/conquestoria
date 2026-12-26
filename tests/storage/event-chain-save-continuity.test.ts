@@ -5,7 +5,7 @@ import { processTurn } from '@/engine/turn/turn-manager';
 import { EventBus } from '@/kernel/event-bus';
 import { foundCity } from '@/systems/city-system';
 import { chooseEventChainOption } from '@/systems/event-chain-choices';
-import { normalizeLoadedStateForTest } from '@/storage/save-manager';
+import { normalizeLoadedState as normalizeLoadedStateForTest } from '@/engine/persistence/save-state-normalization';
 import { getEraAdvancementTechs } from '@/systems/tech-definitions';
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';
 import type { GameState, HexCoord } from '@/core/types';

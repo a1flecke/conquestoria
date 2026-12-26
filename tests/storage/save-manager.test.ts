@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { City, GameMap, GameState } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
 import { deterministicCombatSeed } from '@/systems/combat-system';
-import { migrateLegacyCoastalData } from '@/storage/save-manager';
+import { migrateLegacyCoastalData } from '@/engine/persistence/save-state-normalization';
 import { CURRENT_SAVE_SCHEMA_VERSION } from '@/engine/persistence/save-migrations';
 import { owned, ownedPirates } from '../helpers/owned-state';
 
@@ -23,27 +23,9 @@ vi.mock('@/storage/db', () => ({
 }));
 
 import { createDefaultSettings, createNewGame } from '@/engine/setup/game-state';
-import {
-  autoSave,
-  clearInvariantJournal,
-  deleteSaveEntry,
-  hasAutoSave,
-  listSaveEpics,
-  listSaves,
-  loadGame,
-  loadMostRecentAutoSave,
-  loadMostRecentAutoSaveEntry,
-  loadSaveEntry,
-  loadSettings,
-  INVARIANT_JOURNAL_LIMIT,
-  LOCALSTORAGE_BACKUP_MAX_CHARS,
-  normalizeLoadedStateForTest,
-  readInvariantJournal,
-  recordAutosaveInvariantViolations,
-  rewriteLoadedSaveEntry,
-  saveGame,
-  saveSettings,
-} from '@/storage/save-manager';
+import { normalizeLoadedState as normalizeLoadedStateForTest } from '@/engine/persistence/save-state-normalization';
+import { autoSave, listSaveEpics, listSaves, loadGame, loadMostRecentAutoSave, loadMostRecentAutoSaveEntry, loadSaveEntry, rewriteLoadedSaveEntry, saveGame } from '../helpers/saves';
+import { clearInvariantJournal, deleteSaveEntry, hasAutoSave, loadSettings, INVARIANT_JOURNAL_LIMIT, LOCALSTORAGE_BACKUP_MAX_CHARS, readInvariantJournal, recordAutosaveInvariantViolations, saveSettings } from '@/storage/save-manager';
 import { withNotification } from '@/core/notification-log';
 import type { CustomCivDefinition } from '@/core/types';
 import { canSpendUnitAction } from '@/systems/unit-order-state';

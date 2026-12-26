@@ -1,27 +1,11 @@
-import { fixtureValue } from '../helpers/fixture-value';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { SaveFileAdapter } from '@/app/ports';
 import {
-  createSaveRepository,
-  exportMostRecentAutoSave,
   importSaveFromFile,
   parseSaveFile,
   serializeSaveFile,
 } from '@/storage/save-file-transfer';
 import { simTimeout } from '../helpers/sim-timeout';
-
-const mocks = vi.hoisted(() => ({
-  loadAutoSave: vi.fn(),
-  listSaves: vi.fn(),
-  loadGame: vi.fn(),
-}));
-
-vi.mock('@/storage/save-manager', async importOriginal => ({
-  ...await importOriginal<typeof import('@/storage/save-manager')>(),
-  loadAutoSave: mocks.loadAutoSave,
-  listSaves: mocks.listSaves,
-  loadGame: mocks.loadGame,
-}));
 
 function makeState(turn: number = 7): any {
   return {
@@ -55,12 +39,6 @@ function makeAdapter(overrides: Partial<SaveFileAdapter> = {}): SaveFileAdapter 
 }
 
 describe('save-file-transfer', () => {
-  beforeEach(() => {
-    mocks.loadAutoSave.mockReset();
-    mocks.listSaves.mockReset().mockResolvedValue([]);
-    mocks.loadGame.mockReset().mockResolvedValue(undefined);
-  });
-
   it('serializes saves as stable JSON text', () => {
     const text = serializeSaveFile(makeState(9));
     expect(JSON.parse(text).turn).toBe(9);
@@ -151,54 +129,6 @@ describe('save-file-transfer', () => {
     expect(parseSaveFile(JSON.stringify(state)).status).toBe('error');
   });
 
-  it('exports the most recent autosave through the injected adapter', async () => {
-    const adapter = makeAdapter();
-    mocks.loadAutoSave.mockResolvedValue(makeState(14));
-
-    const result = await exportMostRecentAutoSave(adapter);
-
-    expect(result).toEqual({ status: 'success' });
-    expect(adapter.exportText).toHaveBeenCalledWith(
-      'conquestoria-save-turn14.json',
-      serializeSaveFile(makeState(14)),
-    );
-  });
-
-  it('#2056 B4: the repository writes any text file through the adapter, passing its outcome back', async () => {
-    const adapter = makeAdapter({ exportText: vi.fn(async () => ({ status: 'cancelled' as const })) });
-
-    const result = await createSaveRepository(async () => adapter).exportTextFile('conquestoria-playtest-log.json', '{"a":1}');
-
-    expect(result).toEqual({ status: 'cancelled' });
-    expect(adapter.exportText).toHaveBeenCalledWith('conquestoria-playtest-log.json', '{"a":1}');
-  });
-
-  it('returns an error when there is no autosave or manual save to export', async () => {
-    mocks.loadAutoSave.mockResolvedValue(undefined);
-    mocks.listSaves.mockResolvedValue([]);
-
-    await expect(exportMostRecentAutoSave(makeAdapter())).resolves.toEqual({
-      status: 'error',
-      message: 'No save to export.',
-    });
-  });
-
-  it('falls back to exporting the newest manual save when no autosave exists (#1899)', async () => {
-    const adapter = makeAdapter();
-    mocks.loadAutoSave.mockResolvedValue(undefined);
-    mocks.listSaves.mockResolvedValue([{ id: 'slot-1', name: 'Manual', turn: 19 }]);
-    mocks.loadGame.mockResolvedValue(makeState(19));
-
-    const result = await exportMostRecentAutoSave(adapter);
-
-    expect(result).toEqual({ status: 'success' });
-    expect(mocks.loadGame).toHaveBeenCalledWith('slot-1');
-    expect(adapter.exportText).toHaveBeenCalledWith(
-      'conquestoria-save-turn19.json',
-      serializeSaveFile(makeState(19)),
-    );
-  });
-
   it('imports valid save text through the injected adapter', async () => {
     const adapter = makeAdapter({
       importText: vi.fn(async () => ({ status: 'success' as const, text: serializeSaveFile(makeState(21)) })),
@@ -218,26 +148,5 @@ describe('save-file-transfer', () => {
     });
 
     await expect(importSaveFromFile(adapter)).resolves.toEqual({ status: 'cancelled' });
-  });
-
-  it('#1830: sanitizes malicious civ and custom civilization colors on import while preserving valid hex colors', () => {
-    const state = makeState(15);
-    state.civilizations.player.color = '"><img src=x onerror=alert(1)>';
-    state.civilizations.rival = { civType: 'rome', color: '#2d6a4f' };
-    state.settings = {
-      customCivilizations: [
-        { id: 'c1', name: 'Bad', color: 'red; background:url(javascript:alert(1))' },
-        { id: 'c2', name: 'Good', color: '#abc' },
-      ],
-    };
-
-    const parsed = parseSaveFile(JSON.stringify(state));
-    expect(parsed.status).toBe('success');
-    if (parsed.status === 'success') {
-      expect(fixtureValue(parsed.state.civilizations.player).color).toBe('#888888');
-      expect(fixtureValue(parsed.state.civilizations.rival).color).toBe('#2d6a4f');
-      expect(parsed.state.settings?.customCivilizations?.[0]?.color).toBe('#888888');
-      expect(parsed.state.settings?.customCivilizations?.[1]?.color).toBe('#abc');
-    }
   });
 });

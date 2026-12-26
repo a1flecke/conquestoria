@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
-import { normalizeLoadedState } from '@/storage/save-manager';
+import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 import {
   startE2ERuntime,
   type E2ERuntimeDependencies,
