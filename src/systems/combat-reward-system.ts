@@ -163,10 +163,36 @@ function seededRoll(seed: number, victorId: string, defeatedId: string): number 
   return lehmerRng(lehmerFoldByCodePoint(Math.abs(seed), `${victorId}:${defeatedId}`))();
 }
 
+/** #2345: XP for a defeated fighter is measured against the winner, so a rank costs the same in every era. */
+export const VETERANCY_XP_EVEN_FIGHT = 10;
+export const VETERANCY_XP_MIN = 2;
+export const VETERANCY_XP_MAX = 25;
+const VETERANCY_XP_NON_COMBATANT = 3;
+
+/** Base strengths only: terrain and bonuses do not change what a kill is worth. */
+function baseVeterancyExperience(victorType: UnitType, defeatedType: UnitType): number {
+  const defeatedStrength = UNIT_DEFINITIONS[defeatedType].strength;
+  if (defeatedStrength <= 0) return VETERANCY_XP_NON_COMBATANT;
+  const victorStrength = UNIT_DEFINITIONS[victorType].strength;
+  if (victorStrength <= 0) return VETERANCY_XP_EVEN_FIGHT;
+  const relative = Math.round(VETERANCY_XP_EVEN_FIGHT * defeatedStrength / victorStrength);
+  return Math.min(VETERANCY_XP_MAX, Math.max(VETERANCY_XP_MIN, relative));
+}
+
+/**
+ * The XP that Great General progress is measured in: it grows with the defeated unit's own strength,
+ * deliberately not with the fight's difficulty, so #2345 left General pacing unchanged.
+ */
+function generalProgressExperience(defeatedType: UnitType, surprise: CombatRewardSurprise | null): number {
+  const strength = UNIT_DEFINITIONS[defeatedType].strength;
+  const base = strength > 0 ? Math.max(8, Math.round(strength * 0.8)) : VETERANCY_XP_NON_COMBATANT;
+  return base + (surprise?.experienceAwarded ?? 0);
+}
+
 export function calculateDefeatReward(input: DefeatRewardInput): DefeatRewardResult {
   const defeatedStrength = UNIT_DEFINITIONS[input.defeated.type]?.strength ?? 0;
   const defeatedCanFight = defeatedStrength > 0;
-  const baseExperience = defeatedCanFight ? Math.max(8, Math.round(defeatedStrength * 0.8)) : 3;
+  const baseExperience = baseVeterancyExperience(input.victor.type, input.defeated.type);
   const victorHealth = Math.max(0, input.victorHealthAfterCombat ?? input.victor.health);
   const baseHealth = Math.min(100 - victorHealth, defeatedCanFight ? 8 : 3);
   const canReceiveGold = canReceiveCivilizationCombatRewards(input.victor.owner);
@@ -753,7 +779,8 @@ export function applyCombatOutcomeToState(
       const defeatedOwner = isDefeatedAttacker ? attackerBefore.owner : defenderBefore.owner;
       const defeatedStrength = isDefeatedAttacker ? result.attackerStrength : result.defenderStrength;
       const victorStrength = isDefeatedAttacker ? result.defenderStrength : result.attackerStrength;
-      let generalProgressPoints = Math.round(reward.experienceAwarded * GENERAL_PROGRESS_XP_RATIO);
+      const defeatedType = isDefeatedAttacker ? attackerBefore.type : defenderBefore.type;
+      let generalProgressPoints = Math.round(generalProgressExperience(defeatedType, reward.surprise ?? null) * GENERAL_PROGRESS_XP_RATIO);
       if (isMajorCivOwner(defeatedOwner) && victorStrength > 0 && defeatedStrength >= victorStrength * STRONGER_FORCE_MARGIN) {
         generalProgressPoints += GENERAL_PROGRESS_AWARDS.strongerForceVictory;
       }

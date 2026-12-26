@@ -46,6 +46,7 @@ import {
   COMBAT_MAX_STRENGTH_RATIO,
 } from '@/systems/combat-damage';
 import { COMBAT_FATIGUE_HEAL_MULTIPLIER } from '@/systems/unit-healing';
+import { VETERANCY_XP_EVEN_FIGHT, VETERANCY_XP_MAX, VETERANCY_XP_MIN } from '@/systems/combat-reward-system';
 import { CITY_BOMBARDMENT_COEFFICIENT } from '@/systems/city-bombardment-system';
 import { STRATEGIC_STRIKE_GARRISON_MITIGATION, STRATEGIC_STRIKE_GARRISON_UNIT_DAMAGE } from '@/systems/strategic-strike-system';
 import { CITY_BREACH_ASSAULT_MULTIPLIER } from '@/systems/city-breach';
@@ -246,6 +247,9 @@ function combatDamage(): string {
     [code('COMBAT_MAX_HIT'), COMBAT_MAX_HIT, 'No exchange deals more than this to a unit'],
     [code('CITY_RETURN_DAMAGE_MAX'), CITY_RETURN_DAMAGE_MAX, 'Most one city return hit deals an assaulting unit'],
     [code('COMBAT_FATIGUE_HEAL_MULTIPLIER'), COMBAT_FATIGUE_HEAL_MULTIPLIER, 'Share of the usual healing a unit gets when it fought this turn or last turn (#2343)'],
+    [code('VETERANCY_XP_EVEN_FIGHT'), VETERANCY_XP_EVEN_FIGHT, 'XP for defeating a unit of equal base strength (#2345)'],
+    [code('VETERANCY_XP_MIN'), VETERANCY_XP_MIN, 'Least XP for defeating a unit that can fight'],
+    [code('VETERANCY_XP_MAX'), VETERANCY_XP_MAX, 'Most XP for one kill, before any surprise bonus'],
   ];
   return section(
     'Combat damage',

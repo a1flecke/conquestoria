@@ -137,6 +137,9 @@ Source: `src/systems/combat-damage.ts`, `city-siege-system.ts`. Rule: `.claude/r
 | `COMBAT_MAX_HIT` | 100 | No exchange deals more than this to a unit |
 | `CITY_RETURN_DAMAGE_MAX` | 60 | Most one city return hit deals an assaulting unit |
 | `COMBAT_FATIGUE_HEAL_MULTIPLIER` | 0.5 | Share of the usual healing a unit gets when it fought this turn or last turn (#2343) |
+| `VETERANCY_XP_EVEN_FIGHT` | 10 | XP for defeating a unit of equal base strength (#2345) |
+| `VETERANCY_XP_MIN` | 2 | Least XP for defeating a unit that can fight |
+| `VETERANCY_XP_MAX` | 25 | Most XP for one kill, before any surprise bonus |
 
 ## City siege and bombardment
 

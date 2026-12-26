@@ -61,7 +61,7 @@ describe('combat-reward-system', () => {
     const second = calculateDefeatReward({ victor, defeated, seed: 64 });
 
     expect(first).toEqual(second);
-    expect(first.experienceAwarded).toBeGreaterThanOrEqual(8);
+    expect(first.experienceAwarded).toBeGreaterThanOrEqual(10);
     expect(first.healthRestored).toBeGreaterThan(0);
     expect(first.goldAwarded).toBeGreaterThan(0);
   });
@@ -1753,6 +1753,10 @@ describe('applyCombatOutcomeToState', () => {
   });
 });
 
+/** #2345: General progress is still measured in the old XP (8 for a warrior kill), not the unit's XP. */
+const warriorKillProgress = (reward: { surprise?: { experienceAwarded: number } | null }) =>
+  Math.round((8 + (reward.surprise?.experienceAwarded ?? 0)) * 0.5);
+
 describe('applyCombatOutcomeToState — Great General progress (#544 MR3)', () => {
   it('awards the victor civ a small fraction of the kill\'s own XP as General progress', () => {
     const state = makeRewardState();
@@ -1767,7 +1771,7 @@ describe('applyCombatOutcomeToState — Great General progress (#544 MR3)', () =
     const reward = applied.rewards[0];
     expect(fixtureValue(reward).experienceAwarded).toBeGreaterThan(0);
     expect(fixtureValue(applied.state.civilizations.player).generalProgress).toEqual({
-      points: Math.round(fixtureValue(reward).experienceAwarded * 0.5),
+      points: warriorKillProgress(fixtureValue(reward)),
       generalsEarned: 0,
     });
   });
@@ -1784,7 +1788,7 @@ describe('applyCombatOutcomeToState — Great General progress (#544 MR3)', () =
     const applied = applyCombatOutcomeToState(state, result, 64);
 
     const reward = applied.rewards[0];
-    const baseProgress = Math.round(fixtureValue(reward).experienceAwarded * 0.5);
+    const baseProgress = warriorKillProgress(fixtureValue(reward));
     expect(fixtureValue(applied.state.civilizations.player).generalProgress!.points).toBe(baseProgress + 20);
   });
 
@@ -1800,7 +1804,7 @@ describe('applyCombatOutcomeToState — Great General progress (#544 MR3)', () =
     const applied = applyCombatOutcomeToState(state, result, 64);
 
     const reward = applied.rewards[0];
-    const baseProgress = Math.round(fixtureValue(reward).experienceAwarded * 0.5);
+    const baseProgress = warriorKillProgress(fixtureValue(reward));
     expect(fixtureValue(applied.state.civilizations.player).generalProgress!.points).toBe(baseProgress);
   });
 
@@ -1818,7 +1822,7 @@ describe('applyCombatOutcomeToState — Great General progress (#544 MR3)', () =
     const applied = applyCombatOutcomeToState(state, result, 64);
 
     const reward = applied.rewards[0];
-    const baseProgress = Math.round(fixtureValue(reward).experienceAwarded * 0.5);
+    const baseProgress = warriorKillProgress(fixtureValue(reward));
     expect(fixtureValue(applied.state.civilizations.player).generalProgress!.points).toBe(baseProgress);
   });
 
