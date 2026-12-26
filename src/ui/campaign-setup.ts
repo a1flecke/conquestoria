@@ -584,12 +584,15 @@ export function showCampaignSetup(container: HTMLElement, callbacks: CampaignSet
   let customCivilizations: CustomCivDefinition[] = [...(options?.initialCustomCivilizations ?? [])];
   let civDefinitions = getPlayableCivDefinitions({ customCivilizations });
 
+  let startFlight: ReturnType<typeof createSetupStartFlight> | null = null;
+
   const syncCampaignReadiness = (): void => {
     const gameTitle = titleInput.value.trim();
     const selectedDefinition = civDefinitions.find(def => def.id === selectedCivId);
     civSummary.textContent = selectedDefinition
       ? `Leading civilization: ${selectedDefinition.name}`
       : 'No civilization selected yet';
+    if (startFlight?.isPending()) return;
     const isDisabled = !selectedCivId || !gameTitle;
     setButtonDisabled(startButton, isDisabled);
     startButton.dataset.ready = isDisabled ? 'false' : 'true';
@@ -651,6 +654,7 @@ export function showCampaignSetup(container: HTMLElement, callbacks: CampaignSet
   };
 
   chooseCivButton.addEventListener('click', () => {
+    if (startFlight?.isPending()) return;
     openCivPicker();
   });
 
@@ -659,6 +663,7 @@ export function showCampaignSetup(container: HTMLElement, callbacks: CampaignSet
 
   const cancelButton = createGameButton('Cancel', 'ghost');
   cancelButton.addEventListener('click', () => {
+    if (startFlight?.isPending()) return;
     panel.remove();
     callbacks.onCancel();
   });
@@ -666,6 +671,7 @@ export function showCampaignSetup(container: HTMLElement, callbacks: CampaignSet
 
   const startButton = createGameButton('Start Campaign', 'primary', { disabled: true });
   startButton.addEventListener('click', () => {
+    if (startFlight?.isPending()) return;
     if (!selectedCivId) {
       return;
     }
@@ -695,7 +701,7 @@ export function showCampaignSetup(container: HTMLElement, callbacks: CampaignSet
       return;
     }
     try {
-      startFlight.settle(callbacks.onStartSolo({
+      startFlight!.settle(callbacks.onStartSolo({
         civType: selectedCivId,
         mapSize,
         opponentCount: Number(opponentsField.select.value),
@@ -725,9 +731,9 @@ export function showCampaignSetup(container: HTMLElement, callbacks: CampaignSet
   historicalWarning.hidden = true;
   historicalWarning.style.cssText = 'color:#ffb870;font-size:12px;font-weight:bold;margin:0 0 8px;';
   shell.actions.appendChild(historicalWarning);
-  const startFlight = createSetupStartFlight({
+  startFlight = createSetupStartFlight({
     startButton,
-    controls: () => [startButton, cancelButton],
+    controls: () => [startButton, cancelButton, chooseCivButton],
     busyTarget: panel,
     mount: (status, error) => shell.actions.append(status, error),
   });

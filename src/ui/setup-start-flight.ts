@@ -29,6 +29,8 @@ export interface SetupStartFlight {
    * `onStarted` runs once it fulfils; anything else means the start already happened and `onStarted` runs now.
    */
   settle(result: void | PromiseLike<void>, onStarted: () => void): void;
+  /** Whether an async start is currently in flight. */
+  isPending(): boolean;
 }
 
 function isThenable(value: unknown): value is PromiseLike<void> {
@@ -59,13 +61,18 @@ export function createSetupStartFlight(options: SetupStartFlightOptions): SetupS
   });
 
   return {
+    isPending: () => action.isPending(),
     settle(result, onStarted) {
+      if (action.isPending()) return;
       if (!isThenable(result)) {
         onStarted();
         return;
       }
+      const isTargetConnected = (): boolean => options.busyTarget.isConnected;
+      const wasConnected = isTargetConnected();
       void action.run(async () => {
         await result;
+        if (wasConnected && !isTargetConnected()) return;
         onStarted();
       });
     },

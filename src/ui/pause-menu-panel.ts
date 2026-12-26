@@ -444,7 +444,12 @@ function buildMainView(
   const saveBtn = createGameButton('Save Game', 'secondary');
   saveBtn.style.width = '100%';
   saveBtn.style.marginBottom = '8px';
+  type SaveOpenState = 'idle' | 'opening';
+  let saveOpenState: SaveOpenState = 'idle';
   saveBtn.addEventListener('click', () => {
+    if (saveOpenState !== 'idle') return;
+    saveOpenState = 'opening';
+    saveBtn.disabled = true;
     void createSavePanel(container, callbacks.saveStorage, {
       onNewGame: () => {},
       onContinue: () => {},
@@ -452,7 +457,16 @@ function buildMainView(
       // The save panel owns its own dismissal: it closes only after this
       // resolves and surfaces a retryable error if it rejects (#1451).
       onSaveToSlot: (slotId, name) => callbacks.onSave(slotId, name),
-    }, 'save');
+    }, 'save')
+      .then(() => {
+        if (!container.contains(panel)) {
+          container.querySelector('#save-panel')?.remove();
+        }
+      })
+      .finally(() => {
+        saveOpenState = 'idle';
+        if (container.contains(saveBtn)) saveBtn.disabled = false;
+      });
   });
   body.appendChild(saveBtn);
 
@@ -731,8 +745,35 @@ function renderPauseMenu(
   container.appendChild(overlay);
 
   let currentFilter: PauseSectionFilter = viewState.activeFilter ?? 'all';
+  let liveAudioSettings: AudioSettingsSnapshot = { ...callbacks.audioSettings };
+  let liveSupplyWarning = callbacks.supplyWarningPreference;
+  let liveSuperweapons = callbacks.superweaponsPreference;
+  const currentCallbacks = (): PauseMenuCallbacks => ({
+    ...callbacks,
+    audioSettings: { ...liveAudioSettings },
+    supplyWarningPreference: liveSupplyWarning,
+    superweaponsPreference: liveSuperweapons,
+  });
+  const trackedCallbacks: PauseMenuCallbacks = {
+    ...callbacks,
+    get audioSettings(): AudioSettingsSnapshot { return { ...liveAudioSettings }; },
+    get supplyWarningPreference() { return liveSupplyWarning; },
+    get superweaponsPreference() { return liveSuperweapons; },
+    onChangeSupplyWarningPreference: preference => {
+      liveSupplyWarning = preference;
+      callbacks.onChangeSupplyWarningPreference(preference);
+    },
+    onChangeSuperweaponsPreference: preference => {
+      liveSuperweapons = preference;
+      callbacks.onChangeSuperweaponsPreference(preference);
+    },
+    onAudioSettingChange: (key, value) => {
+      liveAudioSettings = { ...liveAudioSettings, [key]: value };
+      callbacks.onAudioSettingChange(key, value);
+    },
+  };
 
-  buildMainView(overlay, body, container, callbacks, {
+  buildMainView(overlay, body, container, trackedCallbacks, {
     announcement: viewState.announcement ?? '',
     activeFilter: currentFilter,
     onFilterChange: filter => {
@@ -745,7 +786,7 @@ function renderPauseMenu(
         : challenge;
       renderPauseMenu(
         container,
-        { ...callbacks, pendingOpponentChallenge },
+        { ...currentCallbacks(), pendingOpponentChallenge },
         {
           announcement: pendingOpponentChallenge
             ? `${OPPONENT_CHALLENGE_COPY[challenge].label} will apply next round`
@@ -764,7 +805,7 @@ function renderPauseMenu(
         : challenge;
       renderPauseMenu(
         container,
-        { ...callbacks, pendingPersonalChallenge },
+        { ...currentCallbacks(), pendingPersonalChallenge },
         {
           announcement: viewState.announcement ?? '',
           personalAnnouncement: pendingPersonalChallenge

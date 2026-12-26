@@ -229,4 +229,23 @@ describe('desktop-outliner', () => {
     expect(outliner.getFilter()).toBe('all');
     expect(outliner.element.querySelector('[data-outliner-city-id="city-rome-busy"]')).not.toBeNull();
   });
+
+  it('refreshes state without emitting duplicate onVisibilityChange(true) when open() is called while already open', () => {
+    const { state, p2 } = buildFixtureState();
+    const onVisibilityChange = vi.fn();
+    const outliner = createDesktopOutliner({
+      onSelectCity: vi.fn(),
+      onSelectUnit: vi.fn(),
+      onVisibilityChange,
+    });
+    document.body.appendChild(outliner.element);
+
+    outliner.open(state);
+    expect(onVisibilityChange).toHaveBeenCalledTimes(1);
+    expect(onVisibilityChange).toHaveBeenLastCalledWith(true);
+
+    outliner.open({ ...state, currentPlayer: p2 });
+    expect(onVisibilityChange).toHaveBeenCalledTimes(1);
+    expect(outliner.element.textContent).toContain('Thebes');
+  });
 });

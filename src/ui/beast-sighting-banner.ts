@@ -34,17 +34,33 @@ export function showBeastSightingBanner(container: HTMLElement, options: BeastSi
   flavorEl.style.cssText = 'font-size:13px;opacity:0.85;margin:0 0 16px;';
   card.appendChild(flavorEl);
 
+  type BannerState = 'active' | 'dismissed';
+  let bannerState: BannerState = 'active';
+  let wasConnected = false;
+  const isMounted = (): boolean => (wasConnected ? overlay.isConnected : container.contains(overlay));
+  const dismiss = (action: () => void): void => {
+    if (bannerState !== 'active') return;
+    if (!isMounted()) {
+      bannerState = 'dismissed';
+      return;
+    }
+    bannerState = 'dismissed';
+    overlay.remove();
+    action();
+  };
+
   const buttonRow = document.createElement('div');
   buttonRow.style.cssText = 'display:flex;gap:8px;justify-content:center;';
   const continueButton = createGameButton('Continue', 'primary');
-  continueButton.addEventListener('click', () => { overlay.remove(); options.onContinue(); });
+  continueButton.addEventListener('click', () => dismiss(options.onContinue));
   buttonRow.appendChild(continueButton);
   const bestiaryButton = createGameButton('Open Bestiary', 'secondary');
-  bestiaryButton.addEventListener('click', () => { overlay.remove(); options.onOpenBestiary(); });
+  bestiaryButton.addEventListener('click', () => dismiss(options.onOpenBestiary));
   buttonRow.appendChild(bestiaryButton);
   card.appendChild(buttonRow);
 
   overlay.appendChild(card);
   container.appendChild(overlay);
+  wasConnected = overlay.isConnected;
   return overlay;
 }

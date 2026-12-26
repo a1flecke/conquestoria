@@ -71,4 +71,29 @@ describe('beast-sighting-banner', () => {
     showBeastSightingBanner(container, BASE_OPTIONS);
     expect(container.querySelectorAll('#beast-sighting-banner')).toHaveLength(1);
   });
+
+  it('fires at most one callback across repeated clicks and ignores clicks on a replaced banner', () => {
+    const firstContinue = vi.fn();
+    const firstBestiary = vi.fn();
+    showBeastSightingBanner(container, { ...BASE_OPTIONS, onContinue: firstContinue, onOpenBestiary: firstBestiary });
+    const oldButtons = Array.from(container.querySelectorAll('button'));
+    const oldContinue = oldButtons.find(b => b.textContent?.includes('Continue'))!;
+
+    const secondContinue = vi.fn();
+    const secondBestiary = vi.fn();
+    showBeastSightingBanner(container, { ...BASE_OPTIONS, onContinue: secondContinue, onOpenBestiary: secondBestiary });
+
+    // Detached first banner button must not invoke its callback.
+    oldContinue.click();
+    expect(firstContinue).not.toHaveBeenCalled();
+
+    const activeButtons = Array.from(container.querySelectorAll('button'));
+    const activeContinue = activeButtons.find(b => b.textContent?.includes('Continue'))!;
+    const activeBestiary = activeButtons.find(b => b.textContent?.includes('Open Bestiary'))!;
+
+    activeContinue.click();
+    activeBestiary.click();
+    expect(secondContinue).toHaveBeenCalledOnce();
+    expect(secondBestiary).not.toHaveBeenCalled();
+  });
 });

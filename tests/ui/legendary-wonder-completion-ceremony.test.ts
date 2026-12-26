@@ -143,4 +143,41 @@ describe('legendary-wonder-completion-ceremony', () => {
     expect(document.querySelector('[data-wonder-video-view]')).toBeNull();
     expect(document.querySelector('[data-vignette-motion="static"]')).toBeTruthy();
   });
+
+  it('pauses active video on dismissal or replacement and ignores clicks after external removal', () => {
+    const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+    const pause = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => undefined);
+    const firstResolve = vi.fn();
+    const secondResolve = vi.fn();
+    try {
+      const first = createLegendaryWonderCompletionCeremony(
+        document.body,
+        item({ videoPreview: videoPreview('legendary-completion') }),
+        { onResolve: firstResolve },
+        { reducedMotion: false },
+      );
+      const firstContinue = first.querySelector<HTMLButtonElement>('[data-legendary-completion-action="continue"]')!;
+
+      // Replacing the ceremony tears down the previous video and detaches the old overlay.
+      createLegendaryWonderCompletionCeremony(
+        document.body,
+        item({ videoPreview: videoPreview('legendary-completion') }),
+        { onResolve: secondResolve },
+        { reducedMotion: false },
+      );
+      expect(pause).toHaveBeenCalledTimes(1);
+
+      // Clicking a button on the detached overlay must not fire the old callback.
+      firstContinue.click();
+      expect(firstResolve).not.toHaveBeenCalled();
+
+      // Dismissing the active ceremony pauses its video too.
+      document.querySelector<HTMLButtonElement>('[data-legendary-completion-action="continue"]')?.click();
+      expect(secondResolve).toHaveBeenCalledWith('continue');
+      expect(pause).toHaveBeenCalledTimes(2);
+    } finally {
+      play.mockRestore();
+      pause.mockRestore();
+    }
+  });
 });

@@ -872,6 +872,7 @@ export function showHotSeatSetup(
     start.id = 'hs-review-start';
     start.style.marginTop = '16px';
     start.addEventListener('click', () => {
+      if (startFlight.isPending()) return;
       if (crowded && start.dataset.confirmed !== 'true') {
         start.dataset.confirmed = 'true';
         start.textContent = 'Start Crowded Historical Game';
@@ -881,11 +882,14 @@ export function showHotSeatSetup(
         startFlight.settle(callbacks.onComplete(review.config, selectedOpponentChallenge), () => panel.remove());
       } catch (error) {
         if (!(error instanceof GameCreationError)) throw error;
-        const message = document.createElement('p');
-        message.dataset.role = 'setup-error';
+        let message = summary.querySelector<HTMLParagraphElement>('[data-role="setup-error"]');
+        if (!message) {
+          message = document.createElement('p');
+          message.dataset.role = 'setup-error';
+          message.style.cssText = 'color:#ffb4ab;font-size:12px;font-weight:bold;margin:10px 0 0;';
+          summary.appendChild(message);
+        }
         message.textContent = error.message;
-        message.style.cssText = 'color:#ffb4ab;font-size:12px;font-weight:bold;margin:10px 0 0;';
-        summary.appendChild(message);
       }
     });
     const startFlight = createSetupStartFlight({

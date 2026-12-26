@@ -7,6 +7,15 @@ export interface WonderVideoViewOptions {
   autoplay?: 'in-view' | 'immediate';
 }
 
+const activeVideoViewCleanup = new WeakMap<Element, () => void>();
+
+/** Pause any active video and disconnect its IntersectionObserver when its host ceremony or panel unmounts. */
+export function teardownWonderVideoView(root: Element | null | undefined): void {
+  if (!root) return;
+  activeVideoViewCleanup.get(root)?.();
+  activeVideoViewCleanup.delete(root);
+}
+
 function createAttributionLink(label: string, sourceUrl: string): HTMLAnchorElement {
   const link = document.createElement('a');
   link.href = sourceUrl;
@@ -119,35 +128,38 @@ export function createWonderVideoView(options: WonderVideoViewOptions): HTMLElem
 
   type WonderVideoLifecycle =
     | { readonly kind: 'paused'; observer: IntersectionObserver | null }
+    | { readonly kind: 'user-paused'; observer: IntersectionObserver | null }
     | { readonly kind: 'playing'; readonly attempt: number; observer: IntersectionObserver | null }
-    | { readonly kind: 'fallback' };
+    | { readonly kind: 'fallback' }
+    | { readonly kind: 'disposed' };
 
   let lifecycle: WonderVideoLifecycle = { kind: 'paused', observer: null };
   let nextPlayAttempt = 0;
 
   const disconnectObserver = (): void => {
-    if (lifecycle.kind === 'fallback' || !lifecycle.observer) return;
+    if (lifecycle.kind === 'fallback' || lifecycle.kind === 'disposed' || !lifecycle.observer) return;
     lifecycle.observer.disconnect();
     lifecycle.observer = null;
   };
 
   const enterFallback = (): void => {
-    if (lifecycle.kind === 'fallback') return;
+    if (lifecycle.kind === 'fallback' || lifecycle.kind === 'disposed') return;
     disconnectObserver();
     lifecycle = { kind: 'fallback' };
+    activeVideoViewCleanup.delete(root);
     renderFallback(root, preview);
   };
 
-  const pauseVideo = (): void => {
-    if (lifecycle.kind === 'fallback') return;
-    lifecycle = { kind: 'paused', observer: lifecycle.observer };
+  const pauseVideo = (byUser = false): void => {
+    if (lifecycle.kind === 'fallback' || lifecycle.kind === 'disposed') return;
+    lifecycle = { kind: byUser ? 'user-paused' : 'paused', observer: lifecycle.observer };
     video.pause();
     root.dataset.wonderVideoState = 'paused';
     toggle.textContent = 'Play';
   };
 
   const playVideo = (): void => {
-    if (lifecycle.kind === 'fallback') return;
+    if (lifecycle.kind === 'fallback' || lifecycle.kind === 'disposed') return;
     const attempt = ++nextPlayAttempt;
     lifecycle = { kind: 'playing', attempt, observer: lifecycle.observer };
     root.dataset.wonderVideoState = 'playing';
@@ -165,11 +177,25 @@ export function createWonderVideoView(options: WonderVideoViewOptions): HTMLElem
     });
   };
 
+  const dispose = (): void => {
+    if (lifecycle.kind === 'disposed') return;
+    const wasFallback = lifecycle.kind === 'fallback';
+    disconnectObserver();
+    video.pause();
+    lifecycle = { kind: 'disposed' };
+    if (!wasFallback) {
+      root.dataset.wonderVideoState = 'paused';
+      toggle.textContent = 'Play';
+    }
+    activeVideoViewCleanup.delete(root);
+  };
+  activeVideoViewCleanup.set(root, dispose);
+
   video.addEventListener('error', enterFallback);
 
   toggle.addEventListener('click', () => {
     if (lifecycle.kind === 'playing') {
-      pauseVideo();
+      pauseVideo(true);
       return;
     }
     playVideo();
@@ -182,19 +208,18 @@ export function createWonderVideoView(options: WonderVideoViewOptions): HTMLElem
   } else if ('IntersectionObserver' in window) {
     let wasConnected = false;
     const observer = new IntersectionObserver(entries => {
-      if (lifecycle.kind === 'fallback') return;
+      if (lifecycle.kind === 'fallback' || lifecycle.kind === 'disposed') return;
       if (root.isConnected) {
         wasConnected = true;
       } else if (wasConnected) {
-        pauseVideo();
-        disconnectObserver();
+        dispose();
         return;
       }
       const isVisible = entries.some(entry => entry.isIntersecting);
       if (isVisible) {
-        if (lifecycle.kind !== 'playing') playVideo();
+        if (lifecycle.kind === 'paused') playVideo();
       } else if (lifecycle.kind === 'playing') {
-        pauseVideo();
+        pauseVideo(false);
       }
     });
     lifecycle.observer = observer;

@@ -1,7 +1,7 @@
 import type { WonderDiscoveryRevealItem } from '@/systems/wonder-discovery-reveal';
 import { getWonderSpectacleRenderMode } from '@/systems/wonder-spectacle/presentation';
 import { createGameButton } from '@/ui/ui-kit';
-import { createWonderVideoView } from '@/ui/wonder-video-view';
+import { createWonderVideoView, teardownWonderVideoView } from '@/ui/wonder-video-view';
 import { createWonderSpectacleVignette } from '@/ui/wonder-spectacle-vignette';
 import { markModal } from '@/ui/modal-contract';
 import type { WonderDiscoveryCeremonyAction, WonderDiscoveryCeremonyCallbacks, WonderDiscoveryCeremonyOptions } from '@/app/panel-views-port';
@@ -105,6 +105,7 @@ export function createWonderDiscoveryCeremony(
       window.clearTimeout(ceremonyState.settleTimer);
     }
     ceremonyState = { kind: 'resolved' };
+    teardownWonderVideoView(visual);
     activeCeremonyCleanup.delete(overlay);
     overlay.remove();
   }
