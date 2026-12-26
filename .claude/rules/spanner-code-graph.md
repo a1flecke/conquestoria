@@ -2,6 +2,7 @@
 paths:
   - "scripts/spanner-omni.sh"
   - "scripts/spannercg.sh"
+  - "scripts/spannercg-auto-sync.sh"
   - "spannercg.json"
   - "docs/spanner-code-graph.md"
   - "mise.toml"
@@ -32,11 +33,11 @@ paths:
 1. **Launch only through `mise` or the managed scripts:** `mise run spanner:up|down|status|logs` and `mise run spannercg:up|setup|index|sync|status|config` (or `./scripts/spanner-omni.sh` / `./scripts/spannercg.sh`). Never hand-start the `spanner-omni` image with `podman run` or `docker run`. *Enforced:* `.claude/hooks/block-unsafe-podman.sh`.
 2. **Stop only what you started.** If `mise run spanner:up` prints `Already running`, leave it running — the user or another local agent owns it. If you started it yourself, stop it with `mise run spanner:down` when finished (the persistent volume is preserved).
 3. **Never touch other containers or prune the engine.** The Podman engine is shared across local agents and the user. Never run `podman system reset|prune`, `podman volume prune`, or `rm|stop|kill --all`. *Enforced:* `.claude/hooks/block-unsafe-podman.sh`.
-4. **Never edit user-level MCP configs** (`~/.gemini/settings.json`, `~/.claude.json`, `~/.codex/*`). Print the snippet with `mise run spannercg:config` and let the user apply it.
+4. **Never edit user-level MCP configs or install/uninstall background `launchd` agents without explicit user authorization** (`~/.gemini/settings.json`, `~/.claude.json`, `~/.codex/*`, `~/Library/LaunchAgents/dev.conquestoria.spannercg-sync.plist`). Print the snippet with `mise run spannercg:config` and let the user apply it.
 5. **Do not widen permissions to make this quieter.** Container lifecycle tasks (`spanner:up`, `spanner:down`, `spannercg:up`) stay outside `permissions.allow`; do not weaken `.claude/hooks/block-unsafe-podman.sh`.
 6. **Keep `mise.toml` `[tools]` lean for CI/cloud.** Do not add `@google-cloud/spannercg` to `[tools]` in `mise.toml`; cloud/CI runners should not download it during `mise install`.
 
 ## Changing the Scripts
 
-- Keep the header comments in `scripts/spanner-omni.sh` and `scripts/spannercg.sh`, `mise.toml`, `docs/spanner-code-graph.md`, and this rule file in step.
+- Keep the header comments in `scripts/spanner-omni.sh`, `scripts/spannercg.sh`, and `scripts/spannercg-auto-sync.sh`, `mise.toml`, `docs/spanner-code-graph.md`, and this rule file in step.
 - After any change, run `./scripts/dev.sh verify-impact` to confirm the required hook and policy-parity checks.

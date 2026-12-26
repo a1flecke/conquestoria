@@ -64,3 +64,23 @@ run = "scripts/spannercg.sh status"
 [tasks."spannercg:config"]
 description = "Print MCP client setup snippets for SpannerCG"
 run = "scripts/spannercg.sh config"
+
+[tasks."spannercg:auto-sync:install"]
+description = "Install macOS launchd agent to sync local SpannerCG when origin/main advances"
+run = "scripts/spannercg-auto-sync.sh install"
+
+[tasks."spannercg:auto-sync:uninstall"]
+description = "Remove macOS launchd agent for local SpannerCG auto-sync"
+run = "scripts/spannercg-auto-sync.sh uninstall"
+
+[tasks."spannercg:auto-sync:status"]
+description = "Show local SpannerCG auto-sync launchd status and last synced SHA"
+run = "scripts/spannercg-auto-sync.sh status"
+
+[tasks."spannercg:auto-sync:run"]
+description = "Run one local SpannerCG auto-sync check against origin/main"
+run = "scripts/spannercg-auto-sync.sh run"
+
+[tasks."spannercg:auto-sync:logs"]
+description = "Show recent local SpannerCG auto-sync logs"
+run = "scripts/spannercg-auto-sync.sh logs"

@@ -24,6 +24,7 @@
 #   SPANNERCG_ENDPOINT     override endpoint (default 127.0.0.1:${SPANNER_OMNI_PORT}; must be loopback)
 #   SPANNERCG_PACKAGE      npm package to run when spannercg is not installed globally (default @google-cloud/spannercg)
 #   SPANNERCG_BIN          explicit path to a pre-installed spannercg binary
+#   SPANNERCG_TARGET_DIR   repository directory to index/sync/census (default: active repo root)
 
 set -euo pipefail
 
@@ -116,22 +117,25 @@ cmd_setup() {
 cmd_index() {
   guard_local_only
   require_omni_running
-  cd "$REPO_ROOT"
-  echo "Indexing Conquestoria ($REPO_ROOT) into local Spanner Omni ($ENDPOINT) ..."
+  local target_dir="${SPANNERCG_TARGET_DIR:-$REPO_ROOT}"
+  cd "$target_dir"
+  echo "Indexing Conquestoria ($target_dir) into local Spanner Omni ($ENDPOINT) ..."
   run_spannercg index --store-source "$@"
 }
 
 cmd_sync() {
   guard_local_only
   require_omni_running
-  cd "$REPO_ROOT"
-  echo "Syncing Conquestoria ($REPO_ROOT) into local Spanner Omni ($ENDPOINT) ..."
+  local target_dir="${SPANNERCG_TARGET_DIR:-$REPO_ROOT}"
+  cd "$target_dir"
+  echo "Syncing Conquestoria ($target_dir) into local Spanner Omni ($ENDPOINT) ..."
   run_spannercg sync "$@"
 }
 
 cmd_census() {
   guard_local_only
-  cd "$REPO_ROOT"
+  local target_dir="${SPANNERCG_TARGET_DIR:-$REPO_ROOT}"
+  cd "$target_dir"
   run_spannercg census "$@"
 }
 
