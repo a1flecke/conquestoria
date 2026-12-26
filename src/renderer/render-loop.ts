@@ -430,9 +430,11 @@ export class RenderLoop implements MapRenderer {
     this.schedule.frameId = requestAnimationFrame(this.tick);
   }
 
-  /** Release camera / asset / runtime-environment subscriptions. Safe to call more than once. */
+  /** Release camera / asset / runtime-environment subscriptions and detach the sprite overlay. Safe to call more than once. */
   dispose(): void {
     this.stop();
+    this.spriteOverlay?.dispose();
+    this.spriteOverlay = null;
     this.pinchUnsubscribe?.();
     this.pinchUnsubscribe = null;
     this.resizeObserverDisconnect?.();
@@ -542,9 +544,18 @@ export class RenderLoop implements MapRenderer {
   }
 
   setGameState(state: GameState): void {
+    const prevKey = this.state ? (this.state.playthroughId ?? this.state.gameId ?? null) : null;
+    const nextKey = state.playthroughId ?? state.gameId ?? null;
+    let retiredCallbacks: Array<() => void> = [];
+    if (prevKey !== null && nextKey !== null && prevKey !== nextKey) {
+      this.unitDeathSnapshots.clear(); this.pirateLandmarkDeathSnapshots.clear(); this.pirateSpriteState.clear();
+      this.airDefenseOverlayEnabledByViewer.clear(); this.supplyOverlayEnabledByViewer.clear();
+      this.supplyOverlayPresentation = { tiles: [], sources: [] }; this.overlayStale = true;
+      retiredCallbacks = this.unitMovementAnimations.flatMap(a => (a.onComplete ? [a.onComplete] : []));
+      this.unitMovementAnimations = [];
+    }
     this.state = state;
     this.freightCourse = getFreightCourseForViewer(state, state.currentPlayer);
-    this.invalidate();
     this.worldPressurePresentation = getWorldPressurePresentationForViewer(state, state.currentPlayer);
     this.herdRoutePresentation = getHerdRoutePresentationForViewer(state, state.currentPlayer);
     this.loyaltyPressurePresentation = getLoyaltyPressurePresentationForViewer(state, state.currentPlayer);
@@ -556,6 +567,10 @@ export class RenderLoop implements MapRenderer {
     // viewer actually has the overlay toggled on.
     if (this.isSupplyOverlayEnabled(state.currentPlayer)) {
       this.supplyOverlayPresentation = getSupplyOverlayPresentationForViewer(state, state.currentPlayer);
+    }
+    this.invalidate();
+    for (const cb of retiredCallbacks) {
+      try { cb(); } catch (error) { console.error('[render-loop] retired movement callback failed:', error); }
     }
   }
 
@@ -709,6 +724,9 @@ export class RenderLoop implements MapRenderer {
    */
   private advance(nowMs: number): void {
     this.timeline.advance(nowMs);
+    if (this.pirateSpriteState.pruneExpired(nowMs)) {
+      this.overlayStale = true;
+    }
     for (const [unitId, snapshot] of this.unitDeathSnapshots) {
       if (snapshot.expiresAtMs <= nowMs) {
         this.unitDeathSnapshots.delete(unitId);
@@ -1139,7 +1157,9 @@ export class RenderLoop implements MapRenderer {
       }
     }
     this.unitMovementAnimations = remaining;
-    for (const callback of completedCallbacks) callback();
+    for (const cb of completedCallbacks) {
+      try { cb(); } catch (error) { console.error('[render-loop] movement completion callback failed:', error); }
+    }
   }
 
   private drawUnitMovementAnimations(

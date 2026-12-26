@@ -458,4 +458,17 @@ describe('SpriteOverlay.sync() — civColor reaches live-fallback unit sprites',
     expect(mount.innerHTML).not.toContain('onerror');
     expect(mount.innerHTML).not.toContain('alert(1)');
   });
+
+  it('dispose() clears pooled sprites, empties active IDs, and removes #sprite-overlay from DOM', () => {
+    const { overlay, mount } = mountOverlay();
+    overlay.sync(cam({ zoom: 1 }), [entity()], MAP, OPTS);
+    expect(mount.querySelector('#sprite-overlay')).not.toBeNull();
+    expect(overlay.getActiveIds().has('u1')).toBe(true);
+
+    overlay.dispose();
+    overlay.dispose(); // idempotent
+
+    expect(mount.querySelector('#sprite-overlay')).toBeNull();
+    expect(overlay.getActiveIds().size).toBe(0);
+  });
 });

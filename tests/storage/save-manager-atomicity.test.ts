@@ -274,4 +274,36 @@ describe('#1988 real-IndexedDB counterparts for mocked save-manager behaviours',
       expect(importResult.state.playthroughId).toBe('pt-transfer');
     }
   });
+
+  it('serializes clearInvariantJournal() behind an in-flight autosave so cleared entries are not resurrected', async () => {
+    const broken = makeState(5, 'pt-journal');
+    const template = Object.values(broken.units).find(unit => unit.owner === broken.currentPlayer)!;
+    const desynced = {
+      ...broken,
+      units: { ...broken.units, 'planted-unit': { ...template, id: 'planted-unit' } },
+    };
+
+    const savePromise = sm.autoSave(desynced);
+    const clearPromise = sm.clearInvariantJournal();
+    await Promise.all([savePromise, clearPromise]);
+
+    expect(await sm.readInvariantJournal()).toEqual([]);
+  });
+
+  it('serializes clearDiagnosticsJournal() behind an in-flight writeDiagnosticsJournal()', async () => {
+    const entry = {
+      seq: 1,
+      recordedAt: 1_700_000_000_000,
+      kind: 'handled-failure' as const,
+      context: 'test',
+      errorName: 'Error',
+      message: 'boom',
+    };
+
+    const writePromise = sm.writeDiagnosticsJournal([entry]);
+    const clearPromise = sm.clearDiagnosticsJournal();
+    await Promise.all([writePromise, clearPromise]);
+
+    expect(await sm.readDiagnosticsJournal()).toEqual([]);
+  });
 });

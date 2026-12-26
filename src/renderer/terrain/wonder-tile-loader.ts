@@ -27,14 +27,30 @@ const WONDER_TILE_ALIAS: Record<string, string> = {
 
 // Cache: tile key → HTMLImageElement
 const cache = new Map<string, HTMLImageElement>();
+const pending = new Map<string, Promise<void>>();
+
+function loadNaturalWonderTile(key: string, svg: string): Promise<void> {
+  if (cache.has(key)) return Promise.resolve();
+  const existing = pending.get(key);
+  if (existing) return existing;
+  const load = loadStaticSvgImage(svg)
+    .then(img => {
+      cache.set(key, img);
+      notifyCanvasAssetReady();
+    })
+    .catch(() => {})
+    .finally(() => {
+      if (pending.get(key) === load) pending.delete(key);
+    });
+  pending.set(key, load);
+  return load;
+}
 
 export async function preloadNaturalWonderTiles(): Promise<void> {
   await Promise.allSettled(
     Object.entries(NATURAL_WONDER_TILES)
       .filter(([key]) => !cache.has(key))
-      .map(([key, svg]) =>
-        loadStaticSvgImage(svg).then(img => { cache.set(key, img); notifyCanvasAssetReady(); }).catch(() => {}),
-      ),
+      .map(([key, svg]) => loadNaturalWonderTile(key, svg)),
   );
 }
 

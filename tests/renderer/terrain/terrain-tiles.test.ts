@@ -1,5 +1,5 @@
 import { fixtureValue } from '../../helpers/fixture-value';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { TERRAIN_TILES } from '@/renderer/terrain/terrain-tiles';
@@ -64,5 +64,37 @@ describe('terrain atlas', () => {
     expect(terrainAtlasRect(64, 2)).toEqual({ x: 2, y: 70, width: 56, height: 64 });
     expect(terrainAtlasRect(64, 3)).toEqual({ x: 62, y: 70, width: 56, height: 64 });
     expect(new Set(Array.from({ length: 32 }, (_, q) => terrainAtlasVariant(q, 0))).size).toBe(4);
+  });
+});
+
+describe('wonder-tile-loader', () => {
+  it('deduplicates concurrent preloadNaturalWonderTiles() calls while loads are in flight', async () => {
+    vi.resetModules();
+    const resolvers: Array<() => void> = [];
+    const loadStaticSvgImage = vi.fn(() => new Promise<HTMLImageElement>(resolve => {
+      resolvers.push(() => resolve({} as HTMLImageElement));
+    }));
+    const notifyCanvasAssetReady = vi.fn();
+    vi.doMock('@/renderer/static-svg-image', () => ({ loadStaticSvgImage }));
+    vi.doMock('@/renderer/canvas-asset-ready', () => ({ notifyCanvasAssetReady }));
+    try {
+      const { NATURAL_WONDER_TILES } = await import('@/renderer/terrain/wonder-tiles');
+      const { preloadNaturalWonderTiles, getNaturalWonderTileImage } = await import('@/renderer/terrain/wonder-tile-loader');
+      const tileCount = Object.keys(NATURAL_WONDER_TILES).length;
+
+      const first = preloadNaturalWonderTiles();
+      const second = preloadNaturalWonderTiles();
+      expect(loadStaticSvgImage).toHaveBeenCalledTimes(tileCount);
+
+      for (const done of resolvers) done();
+      await Promise.all([first, second]);
+
+      expect(notifyCanvasAssetReady).toHaveBeenCalledTimes(tileCount);
+      expect(getNaturalWonderTileImage('mount_olympus')).not.toBeNull();
+    } finally {
+      vi.doUnmock('@/renderer/static-svg-image');
+      vi.doUnmock('@/renderer/canvas-asset-ready');
+      vi.resetModules();
+    }
   });
 });

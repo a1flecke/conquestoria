@@ -80,7 +80,14 @@ export class AnimationSystem {
     const completed = this.animations.filter(anim => now - anim.startTime >= anim.duration);
     if (completed.length === 0) return;
     this.animations = this.animations.filter(anim => !completed.includes(anim));
-    for (const anim of completed) anim.onComplete?.();
+    for (const anim of completed) {
+      if (!anim.onComplete) continue;
+      try {
+        anim.onComplete();
+      } catch (error) {
+        console.error('[animation-system] effect completion callback failed:', error);
+      }
+    }
   }
 
   hasActive(): boolean {
