@@ -278,4 +278,33 @@ describe('legendary wonder tactical effects', () => {
     expect(first.state.legendaryWonderTacticalEffects?.interceptionClaimTurnByCiv.player).toBe(state.turn);
     expect(second.multiplier).toBe(1);
   });
+
+  it('ignores dead or air-based units on adjacent citadels and eliminated wonder owners', () => {
+    const state = createNewGame('rome', 'tactical-dead-citadel', 'small');
+    const defenderPosition = fixtureValue(state.units[fixtureValue(state.civilizations.player).units[0]!]).position;
+    const defender = createUnit('warrior', 'player', defenderPosition, state.idCounters);
+    const sourcePosition = mapNeighbors(state.map, defenderPosition)[0]!;
+    const deadOccupant = { ...createUnit('warrior', 'player', sourcePosition, state.idCounters), health: 0 };
+    const airOccupant = { ...createUnit('warrior', 'player', sourcePosition, state.idCounters), airBase: { kind: 'city' as const, cityId: 'c1' } };
+    state.units[deadOccupant.id] = deadOccupant;
+    state.units[airOccupant.id] = airOccupant;
+    const sourceTile = owned(state, 'map').tiles[hexKey(sourcePosition)]!;
+    sourceTile.owner = 'player'; sourceTile.improvement = 'fort'; sourceTile.improvementTurnsLeft = 0;
+    owned(owned(state.civilizations, 'player'), 'techState').completed.push('fortification-engineering');
+    state.completedLegendaryWonders = { 'test-wonder': { ownerId: 'player', cityId: Object.keys(state.cities)[0]!, turnCompleted: 1 } };
+    const citadelDefinitions: LegendaryWonderDefinition[] = [{
+      ...definitions[0]!,
+      reward: { summary: 'Citadel test', tacticalEffects: [{ kind: 'adjacent-citadel-defense', multiplier: 1.05, stackingGroup: 'citadel', excludedRoles: ['siege'], aiValue: 1 }] },
+    }];
+
+    expect(getTacticalAdjacentCitadelDefense(state, defender, citadelDefinitions).multiplier).toBe(1);
+
+    const liveOccupant = createUnit('warrior', 'player', sourcePosition, state.idCounters);
+    state.units[liveOccupant.id] = liveOccupant;
+    expect(getTacticalAdjacentCitadelDefense(state, defender, citadelDefinitions).multiplier).toBe(1.05);
+
+    owned(state.civilizations, 'player').isEliminated = true;
+    expect(getCompletedLegendaryWonderTacticalEffects(state, 'player', citadelDefinitions)).toEqual([]);
+    expect(getTacticalAdjacentCitadelDefense(state, defender, citadelDefinitions).multiplier).toBe(1);
+  });
 });

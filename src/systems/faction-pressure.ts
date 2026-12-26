@@ -181,7 +181,7 @@ export function getContagionSpread(
   state: GameState,
 ): { pressure: number; nearestCityId: string | null } {
   const city = state.cities[cityId];
-  if (!city) return { pressure: 0, nearestCityId: null };
+  if (!city || state.civilizations[city.owner]?.isEliminated) return { pressure: 0, nearestCityId: null };
   if (canGarrisonCity(cityId, state)) return { pressure: 0, nearestCityId: null };
   if ((city.concessionImmunityUntilTurn ?? 0) > state.turn) return { pressure: 0, nearestCityId: null };
 

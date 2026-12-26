@@ -36,7 +36,7 @@ export const CITY_LEVY_LOCK_TURNS = 5;
 
 
 export function isCityHeldByRecentConquest(city: City, state: Pick<GameState, 'turn'>): boolean {
-  if (city.conquestTurn === undefined) return false;
+  if (city.conquestTurn === undefined || !Number.isFinite(city.conquestTurn) || !Number.isFinite(state.turn)) return false;
   return state.turn - city.conquestTurn < CONQUEST_UNREST_DURATION;
 }
 
@@ -135,7 +135,7 @@ export function normalizeCityLevies(state: GameState): GameState {
   let changed = false;
   const cities = Object.fromEntries(Object.entries(state.cities).map(([cityId, city]) => {
     if (city.levy !== 'light') return [cityId, city];
-    if (isCityHeldByRecentConquest(city, state)) return [cityId, city];
+    if (isCityHeldByRecentConquest(city, state) && !state.civilizations[city.owner]?.isEliminated) return [cityId, city];
     changed = true;
     return [cityId, { ...city, levy: undefined, levyChangedTurn: undefined }];
   }));

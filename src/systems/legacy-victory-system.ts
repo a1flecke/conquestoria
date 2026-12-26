@@ -72,6 +72,7 @@ function getLivingMinorIds(state: GameState): string[] {
 }
 
 function getActiveRoutesForCiv(state: GameState, civId: string) {
+  if (state.civilizations[civId]?.isEliminated) return [];
   return (state.marketplace?.tradeRoutes ?? []).filter(route => {
     if (route.paused || route.cancelPending || route.endpointLost) return false;
     const fromCity = state.cities[route.fromCityId];
@@ -81,7 +82,7 @@ function getActiveRoutesForCiv(state: GameState, civId: string) {
 
 function countAggressiveMajorWars(state: GameState, civId: string): number {
   const civ = state.civilizations[civId];
-  if (!civ) return 0;
+  if (!civ || civ.isEliminated) return 0;
   const majorOpponents = majorCivWarOpponentIds(civ.diplomacy.atWarWith);
   let aggressive = 0;
   for (const oppId of majorOpponents) {
@@ -143,8 +144,12 @@ function evaluateEconomicPath(
   const ownedCitiesCount = Object.values(state.cities).filter(c => c.owner === civId).length;
   const tradeAgreements = civ.diplomacy.treaties.filter(t => {
     if (t.type !== 'trade_agreement') return false;
+    if (t.turnsRemaining !== -1 && !(t.turnsRemaining > 0)) return false;
+    if (t.civA !== civId && t.civB !== civId) return false;
     const partnerId = t.civA === civId ? t.civB : t.civA;
-    return !state.civilizations[partnerId]?.isEliminated;
+    if (partnerId === civId) return false;
+    const partner = state.civilizations[partnerId];
+    return Boolean(partner) && !partner?.isEliminated;
   }).length;
 
   const s1Met = activeRoutes.length >= thresholds.stage1Routes

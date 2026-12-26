@@ -1392,4 +1392,19 @@ describe('the AI uses Breach (#939)', () => {
     expect(getHeroicCommandEligibility(airState, airState.units['gen-1']!).eligible).toBe(false);
     expect(issueRally(airState, 'gen-1')).toBe(airState);
   });
+
+  it('sanitizes non-finite chargesUsed, cooldownUntilTurn, and health in heroic command eligibility and spend', () => {
+    const state = G();
+    const nanCharges = makeGeneral({ generalCommandChargesUsed: Number.NaN });
+    const chargesResult = getHeroicCommandEligibility(state, nanCharges);
+    expect(chargesResult.eligible).toBe(false);
+    expect(chargesResult.chargesRemaining).toBe(0);
+
+    const nanHealth = makeGeneral({ health: Number.NaN });
+    expect(getHeroicCommandEligibility(state, nanHealth).eligible).toBe(false);
+
+    state.units['gen-1'] = makeGeneral({ generalCommandChargesUsed: Number.NaN });
+    const afterSpend = spendHeroicCommandCharge(state, 'gen-1');
+    expect(afterSpend.units['gen-1']?.generalCommandChargesUsed).toBe(1);
+  });
 });

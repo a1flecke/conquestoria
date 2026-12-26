@@ -433,7 +433,8 @@ export function quoteMarketLoad(
     }
   }
   if (offer.tariffPerUnit > 0 && (!offer.tariffRecipientCivId
-    || !state.civilizations[offer.tariffRecipientCivId])) {
+    || !state.civilizations[offer.tariffRecipientCivId]
+    || state.civilizations[offer.tariffRecipientCivId]?.isEliminated)) {
     return { ok: false, reason: 'no-tariff-recipient' };
   }
 

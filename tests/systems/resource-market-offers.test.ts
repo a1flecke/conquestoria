@@ -506,4 +506,32 @@ describe('#1508 MR11 — atomic loading', () => {
     expect(offer.unitPrice).toBeGreaterThan(0);
     expect(getStoredQuantity(refreshed.materialReservesByCiv![SELLER]!, fixture.id)).toBe(3);
   });
+
+  it('rejects quotes whose tariff recipient civilization has been eliminated', () => {
+    const base = world();
+    const withTariff = {
+      ...base,
+      civilizations: {
+        ...base.civilizations,
+        [TREASURY]: { ...base.civilizations[TREASURY]!, isEliminated: true },
+      },
+      commercePermissions: {
+        ...base.commercePermissions!,
+        resourcePolicies: [{
+          civId: SELLER,
+          goodId: COAL,
+          protectedReserve: 0,
+          partnerCivIds: [ALPHA],
+          tariffPerUnit: 2,
+          tariffRecipientCivId: TREASURY,
+        }],
+      },
+    } as GameState;
+
+    const refreshed = refreshMarketOffers(withTariff);
+    expect(quoteMarketLoad(refreshed, ALPHA, SELLER, COAL, 1)).toEqual({
+      ok: false,
+      reason: 'no-tariff-recipient',
+    });
+  });
 });

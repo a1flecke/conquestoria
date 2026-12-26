@@ -2364,5 +2364,16 @@ describe('Imperial Levy (#1338)', () => {
     const appeaseResult = appeaseFaction(eliminated, 'city-1', 'player');
     expect(appeaseResult.ok).toBe(false);
     expect(appeaseResult.state).toBe(eliminated);
+
+    const withLevy: GameState = {
+      ...eliminated,
+      turn: 2,
+      cities: {
+        ...eliminated.cities,
+        'city-1': { ...fixtureValue(eliminated.cities['city-1']), levy: 'light', levyChangedTurn: 2 },
+      },
+    };
+    expect(fixtureValue(normalizeCityLevies(withLevy).cities['city-1']).levy).toBeUndefined();
+    expect(getContagionSpread('city-1', withLevy)).toEqual({ pressure: 0, nearestCityId: null });
   });
 });

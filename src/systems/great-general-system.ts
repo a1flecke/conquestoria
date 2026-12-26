@@ -34,9 +34,10 @@ const INCREMENT_DECAY = 0.95;
 const MIN_INCREMENT = 15;
 
 export function getGeneralThreshold(generalsEarned: number): number {
+  const count = Number.isFinite(generalsEarned) ? Math.max(0, Math.floor(generalsEarned)) : 0;
   let threshold = BASE_THRESHOLD;
   let increment = BASE_INCREMENT;
-  for (let i = 0; i < generalsEarned; i++) {
+  for (let i = 0; i < count; i++) {
     threshold += increment;
     increment = Math.max(MIN_INCREMENT, increment * INCREMENT_DECAY);
   }
@@ -48,6 +49,7 @@ export function addGeneralProgress(
   points: number,
 ): GeneralProgressState {
   const base = current ?? { points: 0, generalsEarned: 0 };
+  if (!Number.isFinite(points) || points <= 0) return base;
   return { ...base, points: base.points + points };
 }
 
@@ -223,6 +225,7 @@ export function getPendingGeneralChoiceForViewer(
   state: GameState,
   viewerId: string,
 ): PendingGeneralCandidateChoice | undefined {
+  if (state.civilizations[viewerId]?.isEliminated) return undefined;
   return (state.pendingGeneralCandidateChoices ?? []).find(choice => choice.civId === viewerId);
 }
 
@@ -257,7 +260,7 @@ export function spawnGeneralForCiv(
   const capitalId = civ?.cities.at(0); // capital = first city by convention
   const capital = capitalId ? state.cities[capitalId] : undefined;
   if (!civ) return state;
-  if (!capital) {
+  if (civ.isEliminated || !capital) {
     return {
       ...state,
       pendingGeneralCandidateChoices: (state.pendingGeneralCandidateChoices ?? [])
