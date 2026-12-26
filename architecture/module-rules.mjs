@@ -270,6 +270,8 @@ export const MODULE_RULES = [
     kind: 'allowed-imports',
     from: `${S}/barbarian-camp-placement`,
     allowed: ['src/core/types', 'src/kernel/ids', 'src/kernel/immutability', 'src/kernel/hex-utils'],
+    // #2358: the shared Lehmer stream replaces the local copy in the next change.
+    pendingAllowed: ['src/kernel/deterministic-rng'],
     why: 'Camp placement is a pure function of the map, cities, camps and a seed; game creation and the crisis hunt both call it, so it must depend on nothing but map geometry.',
   },
   {
