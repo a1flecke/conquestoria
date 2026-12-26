@@ -80,12 +80,20 @@ export function createCityPanelActionsController(
   }
 
   function openGovernancePanel(): void {
-    const civId = deps.session.getState().currentPlayer;
+    const opened = deps.session.getState();
+    const civId = opened.currentPlayer;
+    const openingPlaythroughId = opened.playthroughId;
+    const stillCurrent = (): boolean => {
+      const live = deps.session.getState();
+      return live.currentPlayer === civId && live.playthroughId === openingPlaythroughId;
+    };
     const rerender = () => {
+      if (!stillCurrent()) return;
       views.governance(
         deps.uiLayer,
         getGovernancePresentation(deps.session.getState(), civId),
         (policyId, enabled) => {
+          if (!stillCurrent()) return;
           const result = setGovernancePolicy(deps.session.getState(), civId, policyId, enabled);
           if (!result.success) {
             deps.showNotification(result.message, 'warning');
@@ -96,6 +104,7 @@ export function createCityPanelActionsController(
           rerender();
         },
         (cityId, assign) => {
+          if (!stillCurrent()) return;
           const result = assign
             ? assignGovernor(deps.session.getState(), civId, cityId)
             : removeGovernor(deps.session.getState(), civId, cityId);
@@ -108,6 +117,7 @@ export function createCityPanelActionsController(
           rerender();
         },
         (fromCityId, toCityId) => {
+          if (!stillCurrent()) return;
           const result = moveGovernor(deps.session.getState(), civId, fromCityId, toCityId);
           if (!result.success) {
             deps.showNotification(result.message, 'warning');
@@ -140,7 +150,9 @@ export function createCityPanelActionsController(
     deps.hud.closeDrawer();
     closeVictoryProgressPanel();
     deps.getElementById('victory-progress-panel')?.remove();
-    const viewerId = deps.session.getState().currentPlayer;
+    const opened = deps.session.getState();
+    const viewerId = opened.currentPlayer;
+    const openingPlaythroughId = opened.playthroughId;
     const close = () => closeVictoryProgressPanel();
     const activeSession: ActiveVictoryProgressSession = {
       panel: null,
@@ -152,7 +164,7 @@ export function createCityPanelActionsController(
           closeVictoryProgressPanel();
           return;
         }
-        if (state.currentPlayer !== viewerId) {
+        if (state.currentPlayer !== viewerId || state.playthroughId !== openingPlaythroughId) {
           close();
           return;
         }

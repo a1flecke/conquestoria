@@ -18,7 +18,14 @@ export function notifyCanvasAssetReady(): void {
   pending = true;
   queueMicrotask(() => {
     pending = false;
-    for (const listener of [...listeners]) listener();
+    for (const listener of [...listeners]) {
+      if (!listeners.has(listener)) continue;
+      try {
+        listener();
+      } catch (error) {
+        console.error('[canvas-asset-ready] listener failed:', error);
+      }
+    }
   });
 }
 

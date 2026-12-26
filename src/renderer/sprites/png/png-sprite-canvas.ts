@@ -48,17 +48,21 @@ function loadImage(url: string): Promise<HTMLImageElement> {
   if (existing) return existing;
   const load = new Promise<HTMLImageElement>((resolve, reject) => {
     const img = new Image();
-    const cleanup = (): void => {
+    type LoadState = 'pending' | 'settled';
+    let loadState: LoadState = 'pending';
+    const settle = (cb: () => void): void => {
+      if (loadState !== 'pending') return;
+      loadState = 'settled';
       img.onload = null;
       img.onerror = null;
+      cb();
     };
-    img.onload = () => { cleanup(); resolve(img); };
-    img.onerror = () => { cleanup(); reject(new Error(`PNG sprite failed to load: ${url}`)); };
+    img.onload = () => settle(() => resolve(img));
+    img.onerror = () => settle(() => reject(new Error(`PNG sprite failed to load: ${url}`)));
     try {
       img.src = url;
     } catch (error) {
-      cleanup();
-      reject(error);
+      settle(() => reject(error));
     }
   });
   imageLoads.set(url, load);
@@ -109,8 +113,21 @@ export async function bakePngUnitImage(
 
   return new Promise<HTMLImageElement>((resolve, reject) => {
     const img = new Image(S, S);
-    img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error('baked PNG sprite failed to decode'));
-    img.src = out.toDataURL('image/png');
+    type DecodeState = 'pending' | 'settled';
+    let decodeState: DecodeState = 'pending';
+    const settle = (cb: () => void): void => {
+      if (decodeState !== 'pending') return;
+      decodeState = 'settled';
+      img.onload = null;
+      img.onerror = null;
+      cb();
+    };
+    img.onload = () => settle(() => resolve(img));
+    img.onerror = () => settle(() => reject(new Error('baked PNG sprite failed to decode')));
+    try {
+      img.src = out.toDataURL('image/png');
+    } catch (error) {
+      settle(() => reject(error));
+    }
   });
 }

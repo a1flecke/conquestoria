@@ -666,5 +666,27 @@ describe('CampaignEntryController', () => {
       expect(deps.userSettingsStore.refresh).toHaveBeenCalledTimes(1);
       expect(campaignSetupModule.showCampaignSetup).not.toHaveBeenCalled();
     });
+
+    it('drops a pending save-panel continue load if the player navigates to New Game before it resolves', async () => {
+      const fixture = makeFixture();
+      let resolveLoad!: (entry: Awaited<ReturnType<typeof saveManager.loadMostRecentAutoSaveEntry>>) => void;
+      vi.mocked(saveManager.loadMostRecentAutoSaveEntry).mockReturnValueOnce(
+        new Promise(resolve => { resolveLoad = resolve; }),
+      );
+      const deps = baseDeps(fixture);
+      const controller = createCampaignEntryController(deps);
+      await controller.showStartSavePanel();
+
+      const saveCallbacks = vi.mocked(savePanelModule.createSavePanel).mock.calls[0]![2];
+      const invoker = document.createElement('button');
+
+      const pendingContinue = saveCallbacks.onContinue(invoker);
+      saveCallbacks.onNewGame();
+      resolveLoad({ state: saveManager.normalizeLoadedState(fixture), source: { id: 'autosave:1', kind: 'autosave' } });
+      await pendingContinue;
+
+      expect(gameModeSelectModule.showGameModeSelect).toHaveBeenCalledTimes(1);
+      expect(deps.startGame).not.toHaveBeenCalled();
+    });
   });
 });

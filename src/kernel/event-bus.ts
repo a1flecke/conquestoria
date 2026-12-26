@@ -43,7 +43,8 @@ export class EventBus {
     const set = this.listeners.get(event);
     if (!set) return;
     const errors: unknown[] = [];
-    for (const listener of set) {
+    for (const listener of [...set]) {
+      if (!set.has(listener)) continue;
       try {
         listener(data);
       } catch (error) {

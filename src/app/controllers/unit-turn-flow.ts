@@ -110,6 +110,10 @@ export function createUnitTurnFlow(deps: UnitTurnFlowDeps): UnitTurnFlow {
 
     type ModalDecisionState = 'active' | 'resolved';
     let deleteDecision: ModalDecisionState = 'active';
+    const isSameTurnContext = (live: GameState): boolean =>
+      live.currentPlayer === state.currentPlayer
+      && live.turn === state.turn
+      && live.playthroughId === state.playthroughId;
     deps.setBlockingOverlay('unit-delete-confirmation');
     deps.views.unitDeleteConfirmation(deps.uiLayer, {
       unitName: displayName,
@@ -117,9 +121,12 @@ export function createUnitTurnFlow(deps: UnitTurnFlowDeps): UnitTurnFlow {
       onConfirm: () => {
         if (deleteDecision !== 'active') return;
         deleteDecision = 'resolved';
-        const currentUnit = deps.getState().units[unitId];
-        const deletedName = currentUnit ? UNIT_DEFINITIONS[currentUnit.type].name : UNIT_DEFINITIONS[unit.type].name;
         closeUnitDeleteConfirmation();
+        const current = deps.getState();
+        if (!isSameTurnContext(current)) return;
+        const currentUnit = current.units[unitId];
+        if (!currentUnit || currentUnit.owner !== current.currentPlayer) return;
+        const deletedName = UNIT_DEFINITIONS[currentUnit.type].name;
         // One publication, after visibility is recomputed for the smaller roster.
         deps.batch(() => {
           // #1198: removal itself ends a caravan's route; there is no pre-step to remember.
@@ -141,7 +148,8 @@ export function createUnitTurnFlow(deps: UnitTurnFlowDeps): UnitTurnFlow {
         if (deleteDecision !== 'active') return;
         deleteDecision = 'resolved';
         closeUnitDeleteConfirmation();
-        if (deps.getState().units[unitId]) {
+        const current = deps.getState();
+        if (isSameTurnContext(current) && current.units[unitId]?.owner === current.currentPlayer) {
           deps.selectUnit(unitId);
         }
       },
@@ -159,6 +167,10 @@ export function createUnitTurnFlow(deps: UnitTurnFlowDeps): UnitTurnFlow {
 
     type ModalDecisionState = 'active' | 'resolved';
     let warningDecision: ModalDecisionState = 'active';
+    const isSameTurnContext = (live: GameState): boolean =>
+      live.currentPlayer === state.currentPlayer
+      && live.turn === state.turn
+      && live.playthroughId === state.playthroughId;
     deps.setBlockingOverlay('end-turn-warning');
     deps.views.endTurnWarning(deps.uiLayer, {
       unmovedUnits: unmovedUnits.map(unit => ({
@@ -172,7 +184,7 @@ export function createUnitTurnFlow(deps: UnitTurnFlowDeps): UnitTurnFlow {
         warningDecision = 'resolved';
         closeEndTurnWarningPanel();
         const current = deps.getState();
-        if (current.currentPlayer !== state.currentPlayer || current.turn !== state.turn) return;
+        if (!isSameTurnContext(current)) return;
         const target = getUnmovedUnitsForEndTurn(current, current.currentPlayer).find(unit => unit.id === unitId);
         if (!target) return;
         deps.selectUnit(unitId);
@@ -182,6 +194,7 @@ export function createUnitTurnFlow(deps: UnitTurnFlowDeps): UnitTurnFlow {
         if (warningDecision !== 'active') return;
         warningDecision = 'resolved';
         closeEndTurnWarningPanel();
+        if (!isSameTurnContext(deps.getState())) return;
         deps.endTurn({ allowUnmovedUnits: true });
       },
       onCancel: () => {

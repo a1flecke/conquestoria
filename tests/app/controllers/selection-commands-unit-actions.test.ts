@@ -158,4 +158,62 @@ describe('selection-commands-unit-actions onPillage (#1755 P1)', () => {
     expect(after.units['u-pillager']!.hasActed).toBe(false);
     expect(showNotification).toHaveBeenCalledWith(PILLAGE_BLOCKER_MESSAGES['not-at-war'], 'warning');
   });
+
+  it('guards onReplaceImprovement against non-owner units, duplicate confirms, and stale playthroughs', () => {
+    const state = createNewGame({
+      civType: 'rome',
+      mapSize: 'small',
+      opponentCount: 1,
+      gameTitle: 'replace-guard',
+      seed: 'replace-guard-seed',
+    });
+    state.playthroughId = 'run-replace-1';
+    const tile = Object.values(state.map.tiles).find(t => t.terrain === 'grassland' || t.terrain === 'plains')!;
+    const key = hexKey(tile.coord);
+    owned(state, 'map').tiles[key] = { ...draftOf(tile), owner: 'player', improvement: 'farm', improvementTurnsLeft: 0 };
+    const worker: Unit = {
+      id: 'u-worker',
+      type: 'worker',
+      owner: 'player',
+      position: { ...tile.coord },
+      movementPointsLeft: 2,
+      health: 100,
+      experience: 0,
+      hasMoved: false,
+      hasActed: false,
+      isResting: false,
+    };
+    state.units = { ...state.units, 'u-worker': worker };
+    owned(state.civilizations, 'player').units = [...fixtureValue(state.civilizations.player).units, 'u-worker'];
+
+    const session = createGameSession(state);
+    const workerReplacementConfirm = vi.fn();
+    const selectUnit = vi.fn();
+    const deps = {
+      session,
+      bus: new EventBus(),
+      uiLayer: document.createElement('div'),
+      selection: { getSelectedUnitId: () => 'u-worker' },
+      panelViews: { mapEngagements: { workerReplacementConfirm } },
+      showNotification: vi.fn(),
+    } as unknown as SelectionCommonDeps;
+    const core = { selectUnit, deselectUnit: vi.fn() } as unknown as SelectionCore;
+    const commands = createUnitActionCommands(deps, core, { unitId: 'u-worker' } as never);
+
+    commands.onReplaceImprovement!('mine');
+    expect(workerReplacementConfirm).toHaveBeenCalledTimes(1);
+    const modalCallbacks = workerReplacementConfirm.mock.calls[0]![1] as { onCancel: () => void; onConfirm: () => void };
+
+    // Stale playthrough blocks confirm and settles the modal
+    const nextRun = { ...session.getState(), playthroughId: 'run-replace-2' };
+    session.commit(nextRun);
+    modalCallbacks.onConfirm();
+    expect(session.getState()).toBe(nextRun);
+    expect(selectUnit).not.toHaveBeenCalled();
+
+    // Cancel after settle is a no-op even if original playthrough returns
+    session.commit(state);
+    modalCallbacks.onCancel();
+    expect(selectUnit).not.toHaveBeenCalled();
+  });
 });

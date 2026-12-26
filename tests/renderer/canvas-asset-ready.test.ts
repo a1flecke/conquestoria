@@ -234,4 +234,100 @@ describe('immutable canvas preloads survive campaign restarts', () => {
     expect(revoke).toHaveBeenCalledTimes(count);
     vi.restoreAllMocks();
   });
+
+  it('isolates throwing readiness listeners and skips listeners unsubscribed during dispatch', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const later = vi.fn();
+    const removed = vi.fn();
+    let offRemoved = () => {};
+    const offFirst = onCanvasAssetReady(() => {
+      offRemoved();
+      throw new Error('listener boom');
+    });
+    offRemoved = onCanvasAssetReady(removed);
+    const offLater = onCanvasAssetReady(later);
+    try {
+      notifyCanvasAssetReady();
+      await Promise.resolve();
+      expect(removed).not.toHaveBeenCalled();
+      expect(later).toHaveBeenCalledTimes(1);
+      expect(errorSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      offFirst();
+      offRemoved();
+      offLater();
+      errorSpy.mockRestore();
+    }
+  });
+
+  it('revokes a static SVG Blob URL only once even if both onload and onerror fire', async () => {
+    vi.resetModules();
+    const captured: { onload?: () => void; onerror?: () => void } = {};
+    class ControlledImage {
+      private _onload: (() => void) | null = null;
+      private _onerror: (() => void) | null = null;
+      get onload() { return this._onload; }
+      set onload(fn: (() => void) | null) { this._onload = fn; if (fn) captured.onload = fn; }
+      get onerror() { return this._onerror; }
+      set onerror(fn: (() => void) | null) { this._onerror = fn; if (fn) captured.onerror = fn; }
+      set src(_value: string) {}
+    }
+    vi.stubGlobal('Image', ControlledImage);
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:once');
+    const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    const { loadStaticSvgImage } = await import('../../src/renderer/static-svg-image');
+    const loading = loadStaticSvgImage('<svg id="single-shot"/>');
+    captured.onload?.();
+    captured.onerror?.();
+    await loading;
+    expect(revoke).toHaveBeenCalledTimes(1);
+  });
+
+  it('marks terrain overview missing and releases the sprite queue when atlas image.src throws synchronously', async () => {
+    vi.resetModules();
+    vi.stubGlobal('Image', class {
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      set src(_value: string) { throw new Error('CSP blocked webp'); }
+    });
+    const { getTerrainAtlasTile, usesLegacyTerrainArtwork } = await import('@/renderer/terrain/terrain-atlas');
+    const { spriteLoadQueue, SPRITE_PRIORITY } = await import('@/renderer/sprites/sprite-loader');
+
+    expect(getTerrainAtlasTile('desert', 64, 0, 0)).toBeUndefined();
+    await vi.waitFor(() => expect(usesLegacyTerrainArtwork('desert')).toBe(true));
+
+    const ran = vi.fn();
+    await spriteLoadQueue.schedule(SPRITE_PRIORITY.visible, async () => { ran(); });
+    expect(ran).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not re-notify canvas readiness on repeated preloadRailSegment or preloadNaturalWonderTiles calls', async () => {
+    vi.resetModules();
+    vi.stubGlobal('Image', class {
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      set src(_value: string) { queueMicrotask(() => this.onload?.()); }
+    });
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:cached');
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    const { onCanvasAssetReady } = await import('@/renderer/canvas-asset-ready');
+    const { preloadRailSegment } = await import('@/renderer/improvements/rail-segment-loader');
+    const { preloadNaturalWonderTiles } = await import('@/renderer/terrain/wonder-tile-loader');
+    const listener = vi.fn();
+    const off = onCanvasAssetReady(listener);
+    try {
+      await preloadRailSegment();
+      await preloadNaturalWonderTiles();
+      await Promise.resolve();
+      const callsAfterFirst = listener.mock.calls.length;
+      expect(callsAfterFirst).toBeGreaterThan(0);
+
+      await preloadRailSegment();
+      await preloadNaturalWonderTiles();
+      await Promise.resolve();
+      expect(listener).toHaveBeenCalledTimes(callsAfterFirst);
+    } finally {
+      off();
+    }
+  });
 });
