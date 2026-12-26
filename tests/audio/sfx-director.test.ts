@@ -842,4 +842,19 @@ describe('SfxDirector', () => {
       vi.useRealTimers();
     }
   });
+
+  it('drops a unit:destroyed death cue when the seat changes before its audio finishes decoding', async () => {
+    let finish!: (buffer: AudioBuffer) => void;
+    loader.get.mockImplementation(() => new Promise<AudioBuffer>(resolve => { finish = resolve; }));
+    const units = { u1: makeUnit('u1', 'settler') };
+    const state = stateProvider(units)();
+    director.start(units, busHelper.bus, () => state);
+
+    busHelper.emit('unit:destroyed', { unitId: 'u1', position: { q: 0, r: 0 } });
+    state.currentPlayer = 'next-seat';
+    finish({} as AudioBuffer);
+    await tick();
+
+    expect(mixer.playOneShot).not.toHaveBeenCalled();
+  });
 });

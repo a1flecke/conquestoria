@@ -179,6 +179,22 @@ describe('PirateAudioDirector', () => {
     expect(mixer.stopAmbience).toHaveBeenCalledTimes(1);
     expect(mixer.setAmbienceLoop).toHaveBeenCalledTimes(1);
   });
+
+  it('aborts ambience startup if the playthrough or headquarters visibility changes while decoding', async () => {
+    let resolveBuffer!: (buffer: AudioBuffer) => void;
+    loader.get = vi.fn(() => new Promise<AudioBuffer>(resolve => {
+      resolveBuffer = resolve;
+    }));
+    state = { ...state, playthroughId: 'campaign-1' };
+    const director = new PirateAudioDirector(mixer, loader, playStinger, () => state);
+
+    const pending = director.startHeadquartersAmbience('pirate-1');
+    state = { ...state, playthroughId: 'campaign-2' };
+    resolveBuffer({} as AudioBuffer);
+
+    await expect(pending).resolves.toBe(false);
+    expect(mixer.setAmbienceLoop).not.toHaveBeenCalled();
+  });
 });
 
 describe('pirate audio source manifest', () => {

@@ -68,6 +68,31 @@ describe('NetworkAudioDirector', () => {
 
     expect(playStinger).toHaveBeenCalledTimes(2);
   });
+
+  it('does not silence cues when starting a new campaign or loading an earlier turn', async () => {
+    state.playthroughId = 'campaign-A';
+    state.turn = 80;
+    const director = new NetworkAudioDirector(playStinger, () => state);
+    director.start(bus.bus);
+
+    bus.emit('network:audio-cue', { cue: 'constructive-resolution', viewerIds: ['player'] });
+    expect(playStinger).toHaveBeenCalledTimes(1);
+
+    // Loading an earlier turn in the same campaign must not lock out cues until turn 83.
+    state.turn = 10;
+    bus.emit('network:audio-cue', { cue: 'constructive-resolution', viewerIds: ['player'] });
+    expect(playStinger).toHaveBeenCalledTimes(2);
+
+    // Switching campaigns or calling resetForCampaign clears prior cooldowns.
+    state.playthroughId = 'campaign-B';
+    state.turn = 10;
+    bus.emit('network:audio-cue', { cue: 'constructive-resolution', viewerIds: ['player'] });
+    expect(playStinger).toHaveBeenCalledTimes(3);
+
+    director.resetForCampaign();
+    bus.emit('network:audio-cue', { cue: 'constructive-resolution', viewerIds: ['player'] });
+    expect(playStinger).toHaveBeenCalledTimes(4);
+  });
 });
 
 describe('network audio provenance', () => {

@@ -592,4 +592,67 @@ describe('currentStingerPromise — sequencing contract (Spec 3)', () => {
     await expect(d.playStingerWithDuck('broken.ogg')).rejects.toThrow('decode failed');
     expect(mixer.setSnapshot).toHaveBeenLastCalledWith('peace', expect.any(Number));
   });
+
+  it('clears stale loading state when an adaptive track resolves after snapshot changed, allowing a later reload', async () => {
+    const mixer = makeMixer();
+    let resolveFirstWar!: (buf: AudioBuffer) => void;
+    let resolveSecondWar!: (buf: AudioBuffer) => void;
+    let warCalls = 0;
+    const loader = makeLoader();
+    vi.mocked(loader.getLoop).mockImplementation(() => {
+      warCalls += 1;
+      if (warCalls === 1) return new Promise<AudioBuffer>(r => { resolveFirstWar = r; });
+      return new Promise<AudioBuffer>(r => { resolveSecondWar = r; });
+    });
+    vi.mocked(mixer.playOneShot).mockImplementation(() => new Promise<void>(() => {}));
+
+    const d = new MusicDirector(mixer, loader);
+    d.handlePlayerChanged({
+      civId: civId('rome'), civType: 'rome', era: worldAgeFromNumber(1),
+      atWar: false, unrestCityCount: 0, nearDefeat: false, inBeastTerritory: false,
+    });
+    vi.mocked(mixer.setBusSource).mockClear();
+
+    d.handleWarDeclared({ aggressor: civId('rome'), defender: civId('egypt'), opponentKind: 'major' });
+    // Peace is signed before the war loop finishes loading (note: handlePeaceSigned defers applySnapshot).
+    d.handlePeaceSigned({ remainingWars: 0 });
+    resolveFirstWar({} as AudioBuffer);
+    await flushPromises();
+    expect(mixer.setBusSource).not.toHaveBeenCalledWith('adaptive', expect.anything(), true, expect.anything(), expect.anything());
+
+    // Declaring war again must NOT think the war loop is still loading — it must load and install it.
+    d.handleWarDeclared({ aggressor: civId('rome'), defender: civId('egypt'), opponentKind: 'major' });
+    expect(warCalls).toBe(2);
+    resolveSecondWar({} as AudioBuffer);
+    await flushPromises();
+    expect(mixer.setBusSource).toHaveBeenCalledWith('adaptive', expect.anything(), true, expect.anything(), expect.any(Number));
+  });
+
+  it('still transitions to silent and clears adaptive bus on handleGameEnded when stinger load rejects', async () => {
+    const mixer = makeMixer();
+    const loader = makeLoader();
+    vi.mocked(loader.get).mockRejectedValueOnce(new Error('stinger load failed'));
+    const d = new MusicDirector(mixer, loader);
+    d.initPeaceSnapshot();
+    vi.mocked(mixer.setSnapshot).mockClear();
+    vi.mocked(mixer.setBusSource).mockClear();
+
+    await expect(d.handleGameEnded({ outcome: 'defeat' })).resolves.toBeUndefined();
+    expect(mixer.setSnapshot).toHaveBeenLastCalledWith('silent', expect.any(Number));
+    expect(mixer.setBusSource).toHaveBeenCalledWith('adaptive', null, false, null, expect.any(Number));
+  });
+
+  it('still plays eraAdvance stinger when eraTransitionCue fails to load', async () => {
+    const mixer = makeMixer();
+    const loader = makeLoader();
+    vi.mocked(loader.get)
+      .mockRejectedValueOnce(new Error('transition cue failed'))
+      .mockResolvedValueOnce({} as AudioBuffer);
+    const d = new MusicDirector(mixer, loader);
+    d.initPeaceSnapshot();
+
+    d.handleEraAdvanced({ era: worldAgeFromNumber(2), civType: 'rome' });
+    await d.currentStingerPromise;
+    expect(mixer.playOneShot).toHaveBeenCalledTimes(1);
+  });
 });

@@ -265,7 +265,10 @@ export class StreamedLoopPlayer {
   dispose(): void {
     if (this.phase.kind === 'ended') return;
     this.generation += 1;
-    for (const { node } of [...this.nodes]) this.release(node);
+    for (const { node } of [...this.nodes]) {
+      try { node.stop(); } catch { /* already ended */ }
+      this.release(node);
+    }
     this.finish();
   }
 
@@ -343,6 +346,10 @@ export class StreamedLoopPlayer {
       this.release(node);
       if (this.phase.kind === 'stopping' && this.nodes.size === 0) this.finish();
     };
-    node.start(when, offsetFrames / rate, frames / rate);
+    try {
+      node.start(when, offsetFrames / rate, frames / rate);
+    } catch {
+      this.release(node);
+    }
   }
 }

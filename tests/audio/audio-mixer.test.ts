@@ -493,4 +493,20 @@ describe('AudioMixer streamed sources', () => {
     expect(() => mixer.setBusSource('era', b.prepared, true, null, 100)).not.toThrow();
     expect(b.player.start).toHaveBeenCalledTimes(1);
   });
+
+  it('releases active sources and resolves playOneShot cleanly if source.start() throws synchronously', async () => {
+    const ctx = makeCtx();
+    const origCreate = ctx.createBufferSource.bind(ctx);
+    vi.spyOn(ctx, 'createBufferSource').mockImplementation(() => {
+      const node = origCreate();
+      node.start = () => { throw new DOMException('context closed', 'InvalidStateError'); };
+      return node;
+    });
+    const mixer = makeMixer(ctx);
+
+    await expect(mixer.playOneShot('stinger', makeBuf(ctx))).resolves.toBeUndefined();
+    expect(() => mixer.setBusSource('era', makeBuf(ctx), true, null, 100)).not.toThrow();
+    expect(() => mixer.setAmbienceLoop(makeBuf(ctx), null, 100, 0.3)).not.toThrow();
+    expect(() => mixer.dispose()).not.toThrow();
+  });
 });

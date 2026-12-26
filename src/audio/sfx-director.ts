@@ -290,7 +290,7 @@ export class SfxDirector {
     const unitType = this.unitTypeCache.get(unitId);
     if (unitType && !this.deathPlayed.has(unitId) && this.isVisible(position)) {
       const death = UNIT_SFX[unitType]?.death;
-      if (death) this.playFile(death.file);
+      if (death) this.playFile(death.file, this.viewerOnly());
     }
     this.unitTypeCache.delete(unitId);
     this.deathPlayed.delete(unitId);

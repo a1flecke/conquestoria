@@ -161,6 +161,9 @@ export class MusicDirector {
           || this.resolveSnapshot() !== snapshotAtDispatch
           || resolveEra(this.currentEra) !== eraAtDispatch
         ) {
+          if (this.adaptive.kind === 'loading' && this.adaptive.requestId === requestId) {
+            this.cancelInFlightAdaptiveLoad();
+          }
           discardLoopSource(source);
           return;
         }
@@ -190,8 +193,11 @@ export class MusicDirector {
     // Chain transition-cue → era-advance stingers sequentially
     const generation = this.generation;
     this.currentStingerPromise = this.playStingerWithDuck(STINGER.eraTransitionCue[resolveEra(p.era)].file)
+      .catch(() => {})
       .then(() => {
-        if (generation === this.generation) return this.playStingerWithDuck(STINGER.eraAdvance[resolveEra(p.era)].file);
+        if (generation === this.generation) {
+          return this.playStingerWithDuck(STINGER.eraAdvance[resolveEra(p.era)].file).catch(() => {});
+        }
       });
   }
 
@@ -304,6 +310,7 @@ export class MusicDirector {
       .then(buffer => {
         if (generation === this.generation) return this.mixer.playOneShot('stinger', buffer);
       })
+      .catch(() => {})
       .then(() => {
         if (generation !== this.generation) return;
         this.mixer.setSnapshot('silent', GAME_END_FADE_MS);
