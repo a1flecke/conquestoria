@@ -44,6 +44,12 @@ describe('production-turn equivalents (#2307)', () => {
     expect(value(0, 0.9)).toBeLessThan(0);
   });
 
+  it('an obsolete unit does not trade most of its health for a scratch', () => {
+    // aiRound@e2: a warrior in the fifth era, expected to lose 55 of its 63 health to do 26 to an archer.
+    expect(exchangeValue(unit('warrior', 63), unit('archer', 80), exchange(0, 0.21, 26, 55), 5, VALUE_MODULATION.standard))
+      .toBeLessThan(exchangeValue(unit('archer', 80), unit('warrior', 63), exchange(0, 0, 55, 26), 5, VALUE_MODULATION.standard) / 4);
+  });
+
   it('an exposed tile costs more the likelier death is, and less in company', () => {
     const cost = (killRisk: number, supporters: number) =>
       exposureCost(unit('swordsman'), { damage: 50, killRisk, supporters }, 2, VALUE_MODULATION.standard);

@@ -181,9 +181,13 @@ export function exchangeValue(
   const outcome = (worth: number, death: number, damage: number, health: number) =>
     worth * (death + (1 - death) * HEALTH_SHARE * share(damage, health));
   const { defenderKillChance: kill, attackerDeathChance: death } = forecast;
-  return PTE.initiative * (1 - death)
+  const staked = unitWorth(attacker, era);
+  // A kill earns the whole initiative. Short of one it is at most half of what is staked, or an obsolete unit would be
+  // paid more for striking than it can lose, and throw its health away for a scratch.
+  const initiative = PTE.initiative * kill + Math.min(PTE.initiative, staked / 2) * (1 - kill);
+  return initiative * (1 - death)
     + modulation.aggression * outcome(unitWorth(defender, era), kill, forecast.defenderDamage.expected, defender.health)
-    - modulation.caution * outcome(unitWorth(attacker, era), death, forecast.attackerDamage.expected, attacker.health);
+    - modulation.caution * outcome(staked, death, forecast.attackerDamage.expected, attacker.health);
 }
 
 /** Own combat units this near share the enemy's attention: it cannot kill everyone at once. */
