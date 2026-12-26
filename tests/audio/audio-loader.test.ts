@@ -3,7 +3,7 @@ import { MockAudioContext } from '../helpers/mock-audio-context';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { AudioLoader, discardLoopSource } from '../../src/audio/audio-loader';
-import { PreparedStreamedLoop } from '../../src/audio/streamed-loop';
+import { PreparedStreamedLoop, StreamedLoopTrack } from '../../src/audio/streamed-loop';
 import { FakeStreamContext } from './helpers/fake-stream-context';
 
 function makeLoader() {
@@ -93,6 +93,22 @@ describe('AudioLoader.get()', () => {
 
     expect(globalThis.fetch).toHaveBeenCalledTimes(1);
     expect(a).toBe(b);
+  });
+
+  it('treats non-OK HTTP status as a failed load without decoding or caching the response body', async () => {
+    vi.mocked(globalThis.fetch).mockResolvedValue({
+      ok: false,
+      status: 404,
+      arrayBuffer: async () => new ArrayBuffer(16),
+    } as unknown as Response);
+    const { loader, ctx } = makeLoader();
+    const decodeSpy = vi.spyOn(ctx, 'decodeAudioData');
+
+    const buf = await loader.get('audio/missing-404.ogg');
+
+    expect(buf.length).toBe(1);
+    expect(decodeSpy).not.toHaveBeenCalled();
+    expect(loader.isCached('audio/missing-404.ogg')).toBe(false);
   });
 });
 
@@ -270,12 +286,14 @@ describe('AudioLoader.getLoop()', () => {
     discardLoopSource(source);
   });
 
-  it('does not hand out a stream or start a fallback full-file fetch for a request superseded by clear()', async () => {
+  it('does not hand out a stream, parse Ogg, or start a fallback full-file fetch for a request superseded by clear()', async () => {
     serve(realBytes);
+    const openSpy = vi.spyOn(StreamedLoopTrack, 'open');
     const { loader, ctx } = streamingLoader();
     const pending = loader.getLoop(WAR);
     loader.clear();
     expect(await pending).not.toBeInstanceOf(PreparedStreamedLoop);
+    expect(openSpy).not.toHaveBeenCalled();
     expect(globalThis.fetch).toHaveBeenCalledTimes(1);
     expect(ctx.decodes).toHaveLength(0);
   });

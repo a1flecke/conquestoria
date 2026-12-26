@@ -109,4 +109,33 @@ describe('installGlobalShortcuts', () => {
 
     expect(router.toggle).not.toHaveBeenCalled();
   });
+
+  it('ignores Escape inside a dialog, typing control, or when defaultPrevented, and ignores backtick inside a dialog', () => {
+    const selection = createSelectionStub(() => ({ kind: 'journey', unitId: 'u1' }));
+    const router: PanelRouter = {
+      toggle: vi.fn(), open: vi.fn(), close: vi.fn(), closeGroup: vi.fn(), isOpen: vi.fn(() => false),
+    };
+    const notifier = { toast: vi.fn() } as unknown as Notifier;
+    const target = document.createElement('div');
+    const dialog = document.createElement('div');
+    dialog.setAttribute('role', 'dialog');
+    const dialogBtn = document.createElement('button');
+    dialog.appendChild(dialogBtn);
+    const input = document.createElement('input');
+    target.append(dialog, input);
+
+    installGlobalShortcuts({ target, selection, router, notifier });
+
+    dialogBtn.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    dialogBtn.dispatchEvent(new KeyboardEvent('keydown', { key: '`', bubbles: true, cancelable: true }));
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+
+    const prevented = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    prevented.preventDefault();
+    target.dispatchEvent(prevented);
+
+    expect(selection.setPendingIntent).not.toHaveBeenCalled();
+    expect(notifier.toast).not.toHaveBeenCalled();
+    expect(router.toggle).not.toHaveBeenCalled();
+  });
 });

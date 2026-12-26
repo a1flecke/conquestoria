@@ -51,7 +51,10 @@ export class AudioLoader {
     const generation = this.generation;
 
     const promise = fetch(url)
-      .then(r => r.arrayBuffer())
+      .then(r => {
+        if (r.ok === false) throw new Error('Audio request failed');
+        return r.arrayBuffer();
+      })
       .then(buf => {
         if (generation !== this.generation) throw new Error('Audio load superseded');
         return this.ctx.decodeAudioData(buf);
@@ -120,8 +123,9 @@ export class AudioLoader {
         return response.arrayBuffer();
       })
       .then(buffer => {
+        if (generation !== this.generation) return null;
         const track = StreamedLoopTrack.open(this.ctx, new Uint8Array(buffer), loop);
-        if (generation === this.generation) this.rememberStreamTrack(path, track);
+        this.rememberStreamTrack(path, track);
         return track;
       })
       .finally(() => {

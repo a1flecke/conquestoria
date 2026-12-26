@@ -227,6 +227,59 @@ describe('panel focus manager (#1459)', () => {
     expect(panel.hasAttribute('role')).toBe(false);
     expect(panel.isConnected).toBe(true);
   });
+
+  it('preserves the original opener across same-id in-place panel replacement even when focus fell to body', async () => {
+    const outer = document.createElement('div');
+    outer.id = 'campaign-setup';
+    const innerOpener = document.createElement('button');
+    innerOpener.textContent = 'Open Council';
+    outer.appendChild(innerOpener);
+    markModal(outer, { initialFocus: innerOpener });
+    layer.appendChild(outer);
+    await flushObserver();
+    expect(document.activeElement).toBe(innerOpener);
+
+    const first = addPanel(layer, 'council-panel');
+    await flushObserver();
+
+    // Remove the old panel before inserting its replacement so activeElement drops to body.
+    first.remove();
+    const replacement = addPanel(layer, 'council-panel');
+    await flushObserver();
+
+    replacement.remove();
+    await flushObserver();
+
+    expect(document.activeElement).toBe(innerOpener);
+  });
+
+  it('restores opener focus when activeElement fell back to documentElement', async () => {
+    const panel = addPanel(layer, 'council-panel');
+    await flushObserver();
+
+    const activeElementSpy = vi.spyOn(document, 'activeElement', 'get').mockReturnValue(document.documentElement);
+    const focusSpy = vi.spyOn(opener, 'focus');
+    try {
+      panel.remove();
+      await flushObserver();
+      expect(focusSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      activeElementSpy.mockRestore();
+      focusSpy.mockRestore();
+    }
+  });
+
+  it('ignores modifier-held Escape combinations (Meta/Ctrl/Alt + Escape)', async () => {
+    const panel = addPanel(layer, 'council-panel');
+    await flushObserver();
+
+    for (const mods of [{ metaKey: true }, { ctrlKey: true }, { altKey: true }]) {
+      const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true, ...mods });
+      panel.querySelector('button')!.dispatchEvent(event);
+      expect(event.defaultPrevented).toBe(false);
+      expect(panel.isConnected).toBe(true);
+    }
+  });
   describe('blocking decision dialogs (markModal)', () => {
     function addModal(options: { cancel?: boolean; withInitial?: boolean } = {}) {
       const modal = document.createElement('div');
