@@ -1,4 +1,5 @@
 import type { WorkingState } from '@/core/working-state';
+import { getPromotionCityDamageMultiplier } from '@/systems/unit-promotions';
 import { requireIndex } from '@/systems/record-entry';
 import type { City, CivBonusEffect, GameMap, GameState, HexCoord, Unit } from '@/core/types';
 import { resolveCivDefinition } from '@/systems/civ-registry';
@@ -142,6 +143,7 @@ export function calculateCityAssaultStrengths(
     * (1 + getVeterancyCombatModifier(attacker))
     * (1 + riverAttackPenalty)
     * (attackerDefinition.cityAssaultMultiplier ?? 1)
+    * getPromotionCityDamageMultiplier(attacker)
     * (options.attackerMultiplier ?? 1)
     // #939: open walls (a Siegemaster's Breach) help only the breaching civ's own assault. Applied here so every
     // preview, executor and AI evaluation that goes through this function agrees.

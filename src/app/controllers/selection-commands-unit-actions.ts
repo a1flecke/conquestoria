@@ -2,6 +2,7 @@
  * Unit action commands: network intent, propagandist, found city, worker, preach, rest, skip, delete, fortify, pillage, automation, stack, upgrade, outpost, route, improvement replacement (#1243), split out of `selection-unit-commands.ts`.
  * Callbacks are moved verbatim; each reaches selection through the `SelectionCore` handle.
  */
+import { applyUnitPromotion } from '@/systems/unit-promotions';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { TRAINABLE_UNITS } from '@/systems/city-system';
 import { hexKey } from '@/kernel/hex-utils';
@@ -20,7 +21,7 @@ export function createUnitActionCommands(
   deps: SelectionCommonDeps,
   core: SelectionCore,
   args: SelectionCommandArgs,
-): Pick<SelectedUnitCommands, 'onOpenNetworkIntent' | 'onUsePropagandistAction' | 'onFoundCity' | 'onWorkerAction' | 'onPreach' | 'onRest' | 'onSkipTurn' | 'onDeleteUnit' | 'onFortify' | 'onPillage' | 'onStartAutoExplore' | 'onCancelAutoExplore' | 'onCancelJourney' | 'onOpenStack' | 'onUpgradeUnit' | 'onEstablishOutpost' | 'onEstablishRoute' | 'onReplaceImprovement'> {
+): Pick<SelectedUnitCommands, 'onOpenNetworkIntent' | 'onUsePropagandistAction' | 'onFoundCity' | 'onWorkerAction' | 'onPreach' | 'onRest' | 'onSkipTurn' | 'onDeleteUnit' | 'onFortify' | 'onPillage' | 'onStartAutoExplore' | 'onCancelAutoExplore' | 'onCancelJourney' | 'onOpenStack' | 'onUpgradeUnit' | 'onChoosePromotion' | 'onEstablishOutpost' | 'onEstablishRoute' | 'onReplaceImprovement'> {
   const { session, selection } = deps;
   const { unitId } = args;
 
@@ -105,6 +106,13 @@ export function createUnitActionCommands(
         core.selectUnit(uid);
         deps.showNotification(`Upgraded to ${UNIT_DEFINITIONS[upgrade.targetType].name}!`, 'success');
       }
+    },
+    onChoosePromotion: (uid, promotionId) => {
+      const chosen = applyUnitPromotion(session.getState(), uid, promotionId);
+      if (!chosen.ok) return;
+      session.commit(chosen.state);
+      deps.saves.autoSave(session.getState()).catch(() => {});
+      core.selectUnit(uid);
     },
     onEstablishOutpost: (unitId) => {
       const state = session.getState();

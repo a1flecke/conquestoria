@@ -3,6 +3,7 @@ import type { CombatModifierFact } from '@/core/types/combat';
 import { mapDistance } from '@/kernel/hex-utils';
 import { UNIT_DEFINITIONS } from './unit-definitions';
 import { hasFoughtRecently, healUnit } from './unit-healing';
+import { getPromotionHealBonus, getPromotionStrength, type PromotionSituation } from './unit-promotions';
 import { getLocalCityHealingBonus } from './city-system';
 import { getRestAvailability } from './supply-combat';
 import { getActiveNationalProjectsForCiv } from './national-project-system';
@@ -38,6 +39,7 @@ export interface CombatModifierContext {
   opponentHealth?: number;
   opponentInFriendlyCity?: boolean;
   targetTerrain?: TerrainType;
+  promotion?: PromotionSituation;
 }
 
 export interface CombatModifierResult {
@@ -199,6 +201,14 @@ export function getCombatModifier(
     facts.push({ key: counterFactKey(counter.label), label: counter.label, sourceVisibility: 'public', operation: 'multiplier', value: counterValue, outcome: 'applied' });
   }
 
+  const promotion = ctx.promotion && getPromotionStrength(role, ctx.promotion);
+  if (promotion) {
+    mult *= promotion.multiplier;
+    parts.push({ label: promotion.label, kind: 'mult' });
+    // 'owner': an enemy's forecast neither counts nor names it (`neutraliseSide`).
+    facts.push({ key: 'promotion', label: promotion.label, sourceVisibility: 'owner', operation: 'multiplier', value: promotion.multiplier, outcome: 'applied' });
+  }
+
   return { mult, flat, parts, facts };
 }
 
@@ -339,7 +349,8 @@ export function healUnitForTurn(state: GameState, unit: Unit): Unit {
     localCityHealingBonus: friendlyCity ? getLocalCityHealingBonus(unit.type, friendlyCity.buildings) : 0,
     tacticalFortHealingBonus: getTacticalFortOccupantHealingBonus(state, unit),
   });
-  const healed = healUnit(unit, inFriendlyCity, inFriendlyTerritory, bonus, hasFoughtRecently(unit, state.turn));
+  const healed = healUnit(unit, inFriendlyCity, inFriendlyTerritory,
+    { ...bonus, flat: bonus.flat + getPromotionHealBonus(unit) }, hasFoughtRecently(unit, state.turn));
 
   // Rohan "Riders of the Mark" (#1692 A13): cavalry standing on grassland recover a fixed amount every
   // turn, on top of ordinary healing and even after moving or fighting. Supply still gates it.

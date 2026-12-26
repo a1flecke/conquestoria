@@ -1,4 +1,5 @@
 import type { GameState, Unit } from '@/core/types';
+import { getPromotionCityDamageMultiplier } from '@/systems/unit-promotions';
 import { resolveChallengeForCiv } from '@/systems/opponent-challenge';
 import { getUnitAttackProfile } from '@/systems/attack-targeting';
 import { getVisibility } from '@/systems/fog-of-war';
@@ -142,7 +143,7 @@ export function getCityBombardmentRawDamage(attacker: Unit): number {
   return Math.max(
     1,
     Math.round(UNIT_DEFINITIONS[attacker.type].strength * (attacker.health / 100) * CITY_BOMBARDMENT_COEFFICIENT
-      * getCitySiegeRoleMultiplier(attacker.type)),
+      * getCitySiegeRoleMultiplier(attacker.type) * getPromotionCityDamageMultiplier(attacker)),
   );
 }
 

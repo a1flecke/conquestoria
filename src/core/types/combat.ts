@@ -45,7 +45,12 @@ export interface CombatSpyIdentifications {
   defenderIdentified?: true;
 }
 
+/** #2346: a veteran's chosen specialisations. */
+export type PromotionId = 'vanguard' | 'guardian' | 'pathfinder' | 'siegebreaker' | 'hunter' | 'medic';
+
 /** #2343: what a unit remembers of its fights. Missing means it has not fought recently. */
 export interface UnitCombatRecord {
   readonly lastCombatTurn?: number;
+  /** #2346: private to the owner. Missing means none chosen yet. */
+  readonly promotions?: readonly PromotionId[];
 }

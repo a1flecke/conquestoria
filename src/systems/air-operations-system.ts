@@ -1,4 +1,5 @@
 import { requireIndex } from '@/systems/record-entry';
+import { getPromotionCityDamageMultiplier } from '@/systems/unit-promotions';
 import type { EventBus } from '@/kernel/event-bus';
 import type { AirBaseRef, AirMission, City, CombatResult, GameEvents, GameState, HexCoord, Unit, UnitType } from '@/core/types';
 import { mapHexesInRange, hexKey } from '@/kernel/hex-utils';
@@ -166,7 +167,8 @@ export function selectInterceptor(state: GameState, incoming: Unit, target: { q:
 /** Raw damage an air strike deals a city: strength x health x readiness x siege role (the one formula). */
 function getAirStrikeCityRawDamage(striker: Unit): number {
   return Math.max(1, Math.round(UNIT_DEFINITIONS[striker.type].strength * striker.health / 100
-    * getAirReadinessCombatPenalty(striker).multiplier * getCitySiegeRoleMultiplier(striker.type)));
+    * getAirReadinessCombatPenalty(striker).multiplier * getCitySiegeRoleMultiplier(striker.type)
+    * getPromotionCityDamageMultiplier(striker)));
 }
 
 function getInterceptionStrength(unit: Unit): number {

@@ -183,6 +183,12 @@ export function buildCombatContextForDefender(
       opponentHealth: defender.health,
       opponentInFriendlyCity: defenderInFriendlyCity,
       targetTerrain: state.map.tiles[defenderKey]?.terrain,
+      promotion: {
+        promotions: attacker.promotions,
+        foeHealth: defender.health,
+        battleTerrain: state.map.tiles[defenderKey]?.terrain,
+        foeInEnemyCity: defenderInFriendlyCity,
+      },
     }),
     defenderModifiers: getCombatModifier(defender.type, 'defender', {
       completedTechs: defenderCompletedTechs,
@@ -190,6 +196,12 @@ export function buildCombatContextForDefender(
       fullHP: defender.health >= 100,
       inFriendlyCity: defenderInFriendlyCity,
       opponentType: attacker.type,
+      promotion: {
+        promotions: defender.promotions,
+        foeHealth: attacker.health,
+        battleTerrain: state.map.tiles[defenderKey]?.terrain,
+        foeInEnemyCity: false,
+      },
     }),
     attackerPositioningMultiplier: 1 + flankingTiles * 0.1,
     defenderPositioningMultiplier: 1 + supportTiles * 0.1,

@@ -14,6 +14,7 @@ import { getGeneralCareerForViewer, describeGeneralCareerHighlights } from '@/sy
 import { getHeroicCommandEligibility, SEIZE_GRANT_MOVEMENT_POINTS } from '@/systems/great-general-abilities';
 import { getEffectiveCommandStats } from '@/systems/great-general-system';
 import { createGameButton } from '@/ui/ui-kit';
+import { renderUnitPromotionSection } from '@/ui/unit-promotion-section';
 import { createGeneralPortrait } from '@/ui/general-portrait';
 import { getParadropLaunchState, PARADROP_FAILURE_MESSAGES, getAirAssaultLaunchState, AIR_ASSAULT_FAILURE_MESSAGES } from '@/systems/airborne-system';
 import { getAirReadinessPresentation } from '@/ui/air-readiness-presentation';
@@ -527,6 +528,8 @@ export function renderSelectedUnitInfo(
   // #1692 D4: veterancy is a combat modifier, so a unit that cannot fight (settler, worker, caravan...) does not
   // show "+0% combat · 10 XP to Seasoned".
   if (def.strength > 0) wrapper.appendChild(xpDiv);
+  const promotions = renderUnitPromotionSection(state, unitId, callbacks.onChoosePromotion);
+  if (promotions) wrapper.appendChild(promotions);
 
   if (unit.owner === state.currentPlayer) {
     const unitMaint = calculateCivUnitMaintenance(state, unit.owner);
