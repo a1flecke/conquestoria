@@ -1,3 +1,4 @@
+import { entryOf } from '@/systems/record-entry';
 import { draftOf } from '@/kernel/immutability';
 import { requireIndex } from '@/systems/record-entry';
 import type { EventBus } from '@/kernel/event-bus';
@@ -530,8 +531,8 @@ function advanceStageAndReinforce(state: GameState, bus: EventBus): GameState {
     const hasAnchor = retained.some(unit => unit.type === stageDefinition.anchorHull);
     if (anchorFits && !hasAnchor && retained.length >= targetSize) {
       const weakest = [...retained].sort((a, b) => {
-        const aStage = PIRATE_HULL_DEFINITIONS[a.type as keyof typeof PIRATE_HULL_DEFINITIONS]?.introducedAtStage ?? 0;
-        const bStage = PIRATE_HULL_DEFINITIONS[b.type as keyof typeof PIRATE_HULL_DEFINITIONS]?.introducedAtStage ?? 0;
+        const aStage = entryOf(PIRATE_HULL_DEFINITIONS, a.type)?.introducedAtStage ?? 0;
+        const bStage = entryOf(PIRATE_HULL_DEFINITIONS, b.type)?.introducedAtStage ?? 0;
         return aStage - bStage || a.id.localeCompare(b.id);
       })[0];
       if (weakest) {

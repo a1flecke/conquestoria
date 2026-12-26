@@ -229,7 +229,7 @@ export function planMinorCivGraduations(state: GameState): MinorCivGraduationPla
 
   const livingMajorIds = Object.keys(state.civilizations)
     .filter(civId => getCivilizationLiveness(state, civId).living);
-  if (livingMajorIds.length >= GRADUATION_MAX_LIVING_MAJORS[state.settings?.mapSize ?? 'medium']) {
+  if (livingMajorIds.length >= GRADUATION_MAX_LIVING_MAJORS[state.settings.mapSize]) {
     return skipped('living-major-cap');
   }
   if (countGraduatedCivilizations(state) >= GRADUATION_MAX_PER_GAME) return skipped('graduation-cap');

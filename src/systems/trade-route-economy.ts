@@ -299,7 +299,7 @@ export function settleTradeRouteForCiv(
   let paid = 0;
   const reasons: TradeRouteNonOperatingReason[] = [];
   const deliveries: TradeRouteDelivery[] = [];
-  let changed = false;
+  let changed = false as boolean;
   // One authoritative danger read for the whole pass, so a blockade is not re-derived per route.
   const danger = getTradeDangerFacts(state);
 

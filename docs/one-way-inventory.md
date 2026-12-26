@@ -14,15 +14,22 @@ The target layering is #2056; nothing here replaces it. Progress is tracked in #
 | Knip (unused exports, types, files) | **Empty.** Any new finding fails. | Done. |
 | Immutable-state, layer violations, start placement, campaign gaps | Empty. | Done. |
 | Legacy RNG sites (`.claude/rng-legacy-baseline.txt`) | 1 left. | See "Seeded randomness". |
-| Source lint (`scripts/lint/source-lint-baseline.txt`) | 792 findings, nearly all `no-unnecessary-condition`. | See below. |
+| Source lint (`scripts/lint/source-lint-baseline.txt`) | Empty (#2358). | Keep it empty. |
 | Weak assertions | 524 in 156 test files. | One domain folder per change; each rewrite names the exact value the test means. |
 | Files over 1,000 lines | 17, four over 2,000. | Split by responsibility, the way #1246 and #1249 did; `ui/city-panel.ts` and `ai/basic-ai.ts` first. |
 | `core/types.ts` barrel | 621 production importers. | Move state slices to their domain (#2056 context map). |
 
-**Source lint.** The floating-promise, misused-promise, switch and AI shift-left findings are fixed (#2358). Sprite markup enters `innerHTML` only as `SpriteMarkup` (`src/kernel/trusted-markup.ts`). Hot-seat setup, save, marketplace and diplomacy build DOM nodes (`appendElement`/`appendText` in `src/ui/dom-text.ts`); the city panel templates remain.
-A `no-unnecessary-condition` finding means the type and the code disagree, and either can be
-wrong. Before removing a guard, check whether the value comes from a save: if an older save can omit it, fix the type or
-the migration instead of deleting the guard. Never codemod this list.
+**Source lint.** The baseline is empty, so every finding fails the source lint. Sprite markup enters `innerHTML` only as
+`SpriteMarkup` (`src/kernel/trusted-markup.ts`). A `no-unnecessary-condition` finding means the type and the code
+disagree, and either can be wrong:
+
+- If the value really can be absent, say so in the type: `entryOf` for a table lookup, or a `Partial<…>` / `unknown`
+  view of data that may not match its type. Do not reach for a cast or an inline disable.
+- If it cannot, delete the guard.
+
+The rule is off only where the input does not match the current types: `engine/persistence` (old saves) and
+`systems/state-invariants` (damaged state). Loading fills the collections an older save lacks
+(`fillMissingCivFields`) and drops units of a type the game does not define.
 
 ## Duplicate ways, by priority
 

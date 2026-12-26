@@ -29,7 +29,7 @@ function plainsMap(radius = 5): Draft<GameMap> {
       } as any;
     }
   }
-  return draftOf({ width: 2 * radius + 1, height: 2 * radius + 1, tiles, wrapsHorizontally: false } as GameMap);
+  return draftOf({ width: 2 * radius + 1, height: 2 * radius + 1, tiles, wrapsHorizontally: false, rivers: [] } as GameMap);
 }
 
 function mixedMap(): Draft<GameMap> {
@@ -47,7 +47,7 @@ function mixedMap(): Draft<GameMap> {
   for (const c of ring2) {
     tiles[`${c.q},${c.r}`] = { coord: c, terrain: 'grassland', owner: null, improvement: 'none', improvementTurnsLeft: 0 } as any;
   }
-  return draftOf({ width: 11, height: 11, tiles, wrapsHorizontally: false } as GameMap);
+  return draftOf({ width: 11, height: 11, tiles, wrapsHorizontally: false, rivers: [] } as GameMap);
 }
 
 describe('naval domain (#249)', () => {

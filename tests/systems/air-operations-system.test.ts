@@ -152,7 +152,7 @@ describe('air bases', () => {
   it('rebases a based aircraft to a compatible friendly base within ferry range', () => {
     const rebaseState = {
       ...state,
-      map: { width: 10, height: 10, wrapsHorizontally: false, tiles: {} },
+      map: { width: 10, height: 10, wrapsHorizontally: false, rivers: [], tiles: {} },
       cities: {
         ...state.cities,
         'city-2': { id: 'city-2', owner: 'player', position: { q: 4, r: 2 }, buildings: ['airfield'] },
@@ -308,7 +308,7 @@ describe('air bases', () => {
   it('applies World War II Fighter’s typed bonus only to canonical interception', () => {
     const missionState = completeCivs({
       ...state,
-      map: { width: 10, height: 10, wrapsHorizontally: false, tiles: {} },
+      map: { width: 10, height: 10, wrapsHorizontally: false, rivers: [], tiles: {} },
       units: {
         fighter: { ...biplane, id: 'fighter', type: 'wwii_fighter' as const },
         bomber: { ...biplane, id: 'bomber', type: 'bomber' as const, owner: 'enemy', position: { q: 4, r: 2 } },
@@ -453,7 +453,7 @@ describe('air bases', () => {
     const missionState = completeCivs({
       ...state,
       gameId: 'air-strike-test', turn: 9,
-      map: { width: 10, height: 10, wrapsHorizontally: false, tiles: {} },
+      map: { width: 10, height: 10, wrapsHorizontally: false, rivers: [], tiles: {} },
       units: {
         striker: { ...biplane, id: 'striker', type: 'bomber', position: { q: 2, r: 2 } },
         // Wounded, so the striker survives the interception and goes on to its own exchange (#2342).
@@ -479,7 +479,7 @@ describe('air bases', () => {
     const missionState = completeCivs({
       ...state,
       gameId: 'air-cargo-test', turn: 9,
-      map: { width: 10, height: 10, wrapsHorizontally: false, tiles: {} },
+      map: { width: 10, height: 10, wrapsHorizontally: false, rivers: [], tiles: {} },
       units: {
         striker: { ...biplane, id: 'striker', type: 'bomber', position: { q: 2, r: 2 } },
         cargo: { ...biplane, id: 'cargo', type: 'warrior', owner: 'enemy', position: { q: 4, r: 2 }, airBase: undefined, transportId: 'hull' },
@@ -506,7 +506,7 @@ describe('air bases', () => {
     const missionState = completeCivs({
       ...state,
       gameId: 'air-city-state-test', turn: 9,
-      map: { width: 10, height: 10, wrapsHorizontally: false, tiles: {} },
+      map: { width: 10, height: 10, wrapsHorizontally: false, rivers: [], tiles: {} },
       units: {
         striker: { ...biplane, id: 'striker', type: 'bomber', position: { q: 2, r: 2 } },
       },
@@ -539,7 +539,7 @@ describe('air bases', () => {
     const missionState = completeCivs({
       ...state,
       gameId: 'air-interception-history', turn: 11,
-      map: { width: 10, height: 10, wrapsHorizontally: false, tiles: {} },
+      map: { width: 10, height: 10, wrapsHorizontally: false, rivers: [], tiles: {} },
       units: {
         striker: { ...biplane, id: 'striker', type: 'bomber', health: 1, position: { q: 2, r: 2 } },
         interceptor: { ...biplane, id: 'interceptor', type: 'jet_fighter', owner: 'enemy', position: { q: 4, r: 2 }, airBase: { kind: 'city', cityId: 'enemy-city' }, airMission: 'intercept' },
@@ -571,7 +571,7 @@ describe('air bases', () => {
     const missionState = completeCivs({
       ...state,
       gameId: 'air-city-strike-test', turn: 9,
-      map: { width: 10, height: 10, wrapsHorizontally: false, tiles: {} },
+      map: { width: 10, height: 10, wrapsHorizontally: false, rivers: [], tiles: {} },
       units: {
         striker: { ...biplane, id: 'striker', type: 'bomber', position: { q: 2, r: 2 } },
       },
@@ -598,7 +598,7 @@ describe('air bases', () => {
     const missionState = completeCivs({
       ...state,
       turn: 9,
-      map: { width: 12, height: 12, wrapsHorizontally: false, tiles: {} },
+      map: { width: 12, height: 12, wrapsHorizontally: false, rivers: [], tiles: {} },
       units: { striker: { ...biplane, id: 'striker', position: { q: 2, r: 2 } } },
       cities: {
         'city-1': { id: 'city-1', owner: 'player', position: { q: 2, r: 2 }, buildings: ['airfield'] },
@@ -618,7 +618,7 @@ describe('air bases', () => {
   it('lists only actual hostile, map-present aircraft strike targets for the mission UI', () => {
     const missionState = completeCivs({
       ...state,
-      map: { width: 10, height: 10, wrapsHorizontally: false, tiles: {
+      map: { width: 10, height: 10, wrapsHorizontally: false, rivers: [], tiles: {
         '2,2': {}, '5,2': {}, '6,2': {}, '9,2': {},
       } },
       units: {
@@ -637,7 +637,7 @@ describe('air bases', () => {
   it('does not expose neutral aircraft or use neutral interceptors', () => {
     const missionState = completeCivs({
       ...state,
-      map: { width: 10, height: 10, wrapsHorizontally: false, tiles: {} },
+      map: { width: 10, height: 10, wrapsHorizontally: false, rivers: [], tiles: {} },
       units: {
         striker: { ...biplane, id: 'striker', type: 'bomber' },
         neutral: { ...biplane, id: 'neutral', type: 'warrior', owner: 'neutral', position: { q: 4, r: 2 }, airBase: undefined },
@@ -659,7 +659,7 @@ describe('air bases', () => {
     const minorState = completeCivs({
       ...state,
       turn: 12,
-      map: { width: 12, height: 12, wrapsHorizontally: false, tiles: {} },
+      map: { width: 12, height: 12, wrapsHorizontally: false, rivers: [], tiles: {} },
       units: {
         striker: { ...biplane, id: 'striker', type: 'bomber', position: { q: 2, r: 2 } },
       },
@@ -713,7 +713,7 @@ describe('#2336 air strikes share the bombardment rules', () => {
   function strikeState(cityHp: number, units: Unit[] = [bomber('b1'), bomber('b2'), bomber('b3')]): GameState {
     return completeCivs({
       gameId: 'air-cap', turn: 30,
-      map: { width: 10, height: 10, wrapsHorizontally: false, tiles: {} },
+      map: { width: 10, height: 10, wrapsHorizontally: false, rivers: [], tiles: {} },
       units: Object.fromEntries(units.map(unit => [unit.id, unit])),
       cities: {
         home: { id: 'home', owner: 'player', position: { q: 2, r: 2 }, buildings: ['airfield'] },

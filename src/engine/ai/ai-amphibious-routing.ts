@@ -414,7 +414,7 @@ export function hasReadyAmphibiousCapture(
   const missingRolesFor = (force: Unit[]): string[] => {
     const capabilities = countAIStrategicRoleCapabilities(force, landRoles);
     return Object.entries(landRoles)
-      .filter(([role, count]) => (capabilities[role as keyof typeof capabilities] ?? 0) < (count ?? 0))
+      .filter(([role, count]) => (capabilities[role as keyof typeof capabilities] ?? 0) < (count))
       .map(([role]) => role);
   };
 
@@ -512,5 +512,5 @@ export function canAmphibiousForceAct(plan: AIStrategicPlan, force: readonly Uni
   delete landRoles.transport;
   const capabilities = countAIStrategicRoleCapabilities([...force], landRoles);
   return (plan.objective !== 'capture' || force.some(canUnitOccupyCity)) && Object.entries(landRoles)
-    .every(([role, count]) => (capabilities[role as keyof typeof capabilities] ?? 0) >= (count ?? 0));
+    .every(([role, count]) => (capabilities[role as keyof typeof capabilities] ?? 0) >= (count));
 }

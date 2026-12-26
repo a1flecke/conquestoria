@@ -340,7 +340,7 @@ export function assignUnitsToPortfolio(
         .filter((unit): unit is AIUnitAssignmentCandidate => Boolean(unit));
       const satisfiedCounts = countAIStrategicRoleCapabilities(assignedUnits, plan.requiredRoles);
       const requiredRolesMet = Object.entries(plan.requiredRoles).every(
-        ([role, desired]) => (satisfiedCounts[role as AIStrategicRole] ?? 0) >= Math.max(0, Math.floor(desired ?? 0)),
+        ([role, desired]) => (satisfiedCounts[role as AIStrategicRole] ?? 0) >= Math.max(0, Math.floor(desired)),
       );
       const hasFrontlineOrCapture = requireIndex(assignedSlotsByPlanId, plan.id).some(
         assigned => assigned === 'frontline' || assigned === 'capture',

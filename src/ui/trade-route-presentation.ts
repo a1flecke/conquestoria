@@ -137,7 +137,7 @@ function renderRouteRow(
     cargo.textContent = `Confirmed cargo: ${goods} · paid ${getRouteManifestPaid(route)} · ${direction} · lost if the trader is destroyed`;
     summary.appendChild(cargo);
   }
-  const order = route.procurement?.orders?.[0];
+  const order = route.procurement?.orders[0];
   if (order && !ending) {
     const remaining = getProcurementRemaining(state, fromCity.owner, order);
     const target = document.createElement('span');

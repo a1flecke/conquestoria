@@ -1,3 +1,4 @@
+import { entryOf } from '@/systems/record-entry';
 import { asSpriteMarkup, trustedSpriteMarkup } from '@/kernel/trusted-markup';
 import { requireIndex } from '@/systems/record-entry';
 import { djb2XorUnsigned } from '@/kernel/deterministic-hash';
@@ -21,7 +22,6 @@ import { applyUnitAnchorOffset, getUnitLayoutMetrics } from './unit-map-presenta
 import type { UnitRoleMarker } from './unit-visual-resolver';
 import {
   PIRATE_HEADQUARTERS_SPRITE_CATALOG,
-  type PirateHeadquartersSpriteId,
 } from './sprites/sprite-catalog';
 import { clamp } from '@/kernel/compare';
 
@@ -274,7 +274,7 @@ export class SpriteOverlay {
       case 'building':    return getBuildingSpriteV2(entity.subtype, entity.faction);
       case 'improvement': return getImprovementSpriteV2(entity.subtype); // always null
       case 'landmark':    return getPirateHeadquartersSpriteV2(entity.subtype)
-        ?? PIRATE_HEADQUARTERS_SPRITE_CATALOG[entity.subtype as PirateHeadquartersSpriteId]?.({ svgOnly: false })
+        ?? entryOf(PIRATE_HEADQUARTERS_SPRITE_CATALOG, entity.subtype)?.({ svgOnly: false })
         ?? null;
       default:            return null;
     }

@@ -61,7 +61,7 @@ const DARK_TERRAIN_LABEL_BACKGROUNDS: ReadonlySet<TerrainType> = new Set([
 ]);
 
 export function getTerrainLabel(terrain: TerrainType): string {
-  return TERRAIN_LABELS[terrain] ?? terrain;
+  return TERRAIN_LABELS[terrain];
 }
 
 export function shouldShowTerrainLabel(zoom: number): boolean {
@@ -573,7 +573,7 @@ export function drawRoads(
       // exact: a ghost whose drawn step cannot touch a region is skipped rather than drawn and
       // clipped.
       if (tileMayTouchRegion) {
-        const renderTo = map.wrapsHorizontally ? nearestWrappedCoord(ghostFrom, ghostTo, map.width) : ghostTo;
+        const renderTo = nearestWrappedCoord(ghostFrom, ghostTo, map.width);
         if (!roadSegmentMayTouchAmbientRegions(camera, ghostFrom, renderTo, ambientRegions!)) continue;
       }
       ghosts.push({ from: ghostFrom, to: ghostTo });

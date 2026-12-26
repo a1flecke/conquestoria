@@ -368,9 +368,7 @@ export function calculateProjectedCityYields(
     if (city.idleProduction === 'gold') {
       return { ...yields, production: 0, gold: yields.gold + yields.production };
     }
-    if (city.idleProduction === 'science') {
-      return { ...yields, production: 0, science: yields.science + yields.production };
-    }
+    return { ...yields, production: 0, science: yields.science + yields.production };
   }
 
   return yields;

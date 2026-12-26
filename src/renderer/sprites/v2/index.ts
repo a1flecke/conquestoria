@@ -2,6 +2,7 @@
 // Improvement markers are NOT here — they use Canvas 2D (see hex-renderer.ts).
 // Updated each MR as new sprite types are serialized.
 
+import { entryOf } from '@/systems/record-entry';
 import { svg as archerSvg }       from './archer.svg';
 import { svg as galleySvg }        from './galley.svg';
 import { svg as musketeerSvg }     from './musketeer.svg';
@@ -126,7 +127,6 @@ import { UNIT_SPRITE_CATALOG } from '@/renderer/sprites/sprite-catalog';
 import { derivePalette, NEUTRAL_FACTION_PALETTE } from '../sprite-system';
 import { getPngUnitManifest } from '../png/png-sprite-catalog';
 import { buildPngUnitSpriteHtml, resolvePngTint } from '../png/png-sprite-html';
-import type { UnitType } from '@/core/types';
 
 // ── Unit sprites ─────────────────────────────────────────────────────────────
 
@@ -213,7 +213,7 @@ export function isV2NativeUnit(unitType: string): boolean {
  * units.tsx/UNIT_SPRITE_CATALOG function directly instead of a second, hand-authored copy.
  */
 function buildLiveFallbackUnitSprite(unitType: string, civColor: string): string | null {
-  const spriteFn = UNIT_SPRITE_CATALOG[unitType as UnitType];
+  const spriteFn = entryOf(UNIT_SPRITE_CATALOG, unitType);
   if (!spriteFn) return null; // genuinely unknown type — Canvas handles it, unchanged today
   const palette = civColor ? derivePalette(civColor) : NEUTRAL_FACTION_PALETTE;
   const rawSvg = spriteFn({ palette, svgOnly: true });

@@ -1,3 +1,4 @@
+import { entryOf } from '@/systems/record-entry';
 import type { City, ResourceYield } from '@/core/types';
 import { BUILDINGS } from '@/systems/city-system';
 import { PRODUCTION_ICON_FALLBACK, getKnownBuildingIcon } from '@/systems/city-production-presentation';
@@ -80,7 +81,7 @@ export function createCityDistrictsTab(city: City): HTMLElement {
     }
     if (!def.category) continue;
     const cat = def.category as DistrictCategory;
-    if (!DISTRICT_META[cat]) continue;
+    if (!entryOf(DISTRICT_META, cat)) continue;
     if (!grouped.has(cat)) grouped.set(cat, []);
     grouped.get(cat)!.push(id);
   }

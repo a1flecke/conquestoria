@@ -1,3 +1,4 @@
+import { entryOf } from '@/systems/record-entry';
 import type { GeneralPresentation } from '@/systems/great-general-presentation';
 import { resolveAppAssetUrl } from '@/app/view-models/asset-url';
 import { CREST_FIELDS, GENERAL_GLYPHS } from '@/ui/general-portrait-glyphs';
@@ -39,7 +40,7 @@ function safeColor(value: string): string {
 let clipSequence = 0;
 
 function appendGlyph(svg: SVGElement, presentation: GeneralPresentation): void {
-  const glyph = GENERAL_GLYPHS[presentation.motif];
+  const glyph = entryOf(GENERAL_GLYPHS, presentation.motif);
   if (!glyph) throw new Error(`unknown crest motif: ${presentation.motif}`);
   const secondary = safeColor(presentation.secondary);
   const primary = safeColor(presentation.primary);

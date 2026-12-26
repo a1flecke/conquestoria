@@ -393,7 +393,8 @@ export function eliminateCivilization(
   // this runs on load and a legacy save may predate some of them.
   const savedState: Partial<GameState> = next;
   for (const [minorCivId, minorCiv] of Object.entries(savedState.minorCivs ?? {})) {
-    const d = minorCiv.diplomacy;
+    const partial: Partial<typeof minorCiv> = minorCiv;
+    const d = partial.diplomacy;
     if (d) {
       const saved: Partial<DiplomacyState> = d;
       const { [civId]: _relationship, ...relationships } = saved.relationships ?? {};

@@ -606,7 +606,7 @@ function evaluateAllLegacyPaths(
 
 /** Highest persisted stage achieved by `civId` across all Legacy paths. */
 function getHighestLegacyStageAnyPath(state: GameState, civId: string): LegacyStage {
-  const civRecord = state.legacyVictory?.milestonesByCiv?.[civId];
+  const civRecord = state.legacyVictory?.milestonesByCiv[civId];
   let best: LegacyStage = 0;
   for (const pathId of LEGACY_PATH_IDS) {
     const stage = civRecord?.[pathId]?.highestStage ?? 0;

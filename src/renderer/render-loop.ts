@@ -1054,7 +1054,7 @@ export class RenderLoop implements MapRenderer {
         this.state,
         this.camera,
         viewerId,
-        coord => viewerVisibility !== undefined && getVisibility(viewerVisibility, coord) === 'visible',
+        coord => getVisibility(viewerVisibility, coord) === 'visible',
       );
       drawUnitPresentations(
         this.ctx,
@@ -1200,7 +1200,7 @@ export class RenderLoop implements MapRenderer {
   }
 
   private drawTradeRouteLines(viewerId: string): void {
-    if (!this.state?.marketplace?.tradeRoutes?.length) return;
+    if (!this.state?.marketplace?.tradeRoutes.length) return;
     const playerCiv = this.state.civilizations[viewerId];
     if (!playerCiv) return;
 

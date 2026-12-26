@@ -271,7 +271,7 @@ function buildAudioSettings(callbacks: PauseMenuCallbacks): HTMLElement {
       const enabledKey = row.enabledKey;
       const toggle = document.createElement('input');
       toggle.type = 'checkbox';
-      toggle.checked = Boolean(s[enabledKey] ?? true);
+      toggle.checked = Boolean(s[enabledKey]);
       toggle.setAttribute('aria-label', `${row.label} enabled`);
       Object.assign(toggle.style, {
         width: '20px',

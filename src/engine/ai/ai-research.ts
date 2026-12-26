@@ -449,7 +449,7 @@ export function planAIResearch(
       entry.target, entry.completedAfterPath, knownTechIds, unlockIndex,
     );
     const roleCount = Object.values(capabilities.rolesUnlocked)
-      .reduce((sum, value) => sum + (value ?? 0), 0);
+      .reduce((sum, value) => sum + (value), 0);
     const modernizationFit = context.modernizationDemand / 25
       * (capabilities.militaryPowerSpike + roleCount);
     const activePlanFit = context.forceDemands.reduce((sum, demand) =>

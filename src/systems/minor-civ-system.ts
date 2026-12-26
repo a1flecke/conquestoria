@@ -1114,7 +1114,7 @@ export function applyDiplomaticReaction(
   const def = MINOR_CIV_DEFINITIONS.find(d => d.id === mc.definitionId);
   if (!def) return state;
 
-  const modifier = REACTION_MODIFIERS[reaction]?.[def.archetype] ?? 0;
+  const modifier = REACTION_MODIFIERS[reaction][def.archetype] ?? 0;
   if (modifier === 0) return state;
 
   return {

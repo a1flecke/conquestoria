@@ -14,7 +14,7 @@ import { getBlockingMapEntityKeys } from './unit-movement-legality';
 export type CapitalRoadPolicy = 'any-road' | 'owned-road';
 
 function isLandPassable(tile: GameState['map']['tiles'][string]): boolean {
-  return tile !== undefined && getMovementCostForUnit(tile.terrain, 'land') !== Infinity;
+  return getMovementCostForUnit(tile.terrain, 'land') !== Infinity;
 }
 
 /**

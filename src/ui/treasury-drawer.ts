@@ -59,8 +59,8 @@ export function createTreasuryDrawer(): TreasuryDrawer {
     unitVal.textContent     = `-${economy.unitMaintenance} 💰`;
     const net = economy.netGoldPerTurn;
     netVal.textContent = `${net >= 0 ? '+' : ''}${net} 💰`;
-    const strain = (economy.strainLevel as TreasuryStrainLevel) ?? 'none';
-    netRow.style.color = NET_COLORS[strain] ?? NET_COLORS.none;
+    const strain = economy.strainLevel;
+    netRow.style.color = NET_COLORS[strain];
     treasuryVal.textContent = `${currentGold} 💰`;
   }
 

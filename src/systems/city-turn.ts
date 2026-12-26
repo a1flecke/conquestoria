@@ -404,7 +404,7 @@ export function processCity(
   if (city.productionQueue.length === 0 && city.idleProduction) {
     if (city.idleProduction === 'gold') {
       idleGoldBonus = productionYield;
-    } else if (city.idleProduction === 'science') {
+    } else {
       idleScienceBonus = productionYield;
     }
   }

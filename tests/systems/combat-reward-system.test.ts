@@ -1023,6 +1023,7 @@ describe('applyCombatOutcomeToState', () => {
         'ai-1': { units: ['defender'], cities: ['away'] },
       },
       cities: { home: { id: 'home', owner: 'player' }, away: { id: 'away', owner: 'ai-1' } },
+      map: { tiles: {}, rivers: [] },
     } as unknown as import('@/core/types').GameState;
 
     const result: CombatResult = {
@@ -1054,6 +1055,7 @@ describe('applyCombatOutcomeToState', () => {
         player: { units: ['attacker'] },
         'ai-1': { units: ['defender'] },
       },
+      map: { tiles: {}, rivers: [] },
     } as unknown as import('@/core/types').GameState;
 
     const result: CombatResult = {

@@ -466,7 +466,6 @@ export function applyAiMinorCivGifts(
   );
   let next = state;
   for (const decision of decisions) {
-    if (decision.action !== 'gift_gold') continue;
     const result = performMinorCivGift(next, civId, decision.mcId);
     if (result.ok && keepsCureReserve(result.state, civId, reserve)) next = result.state;
   }

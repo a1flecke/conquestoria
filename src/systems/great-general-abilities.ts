@@ -432,7 +432,7 @@ export interface SeizeTheMomentEligibility {
  * a full movement refresh, and never in addition to movement the unit already had
  * (`issueSeizeTheMoment` grants `Math.max(current, this)`).
  */
-export const SEIZE_GRANT_MOVEMENT_POINTS = 1;
+export const SEIZE_GRANT_MOVEMENT_POINTS: number = 1;
 
 const SEIZE_UNSPENDABLE_GENERIC_REASON = 'No target or open tile in reach.';
 

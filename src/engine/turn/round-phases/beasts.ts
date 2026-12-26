@@ -37,7 +37,7 @@ function runBeasts(state: GameState, context: RoundPhaseContext): GameState {
     // Legacy save migration: place lairs on the first turn after the flag is set by migrateLegacySave.
     // Deferred from load time so 🐾 markers don't appear until the player takes their first action.
     if (newState.beasts.migrationPending) {
-      const mapSize = newState.settings.mapSize ?? 'medium';
+      const mapSize = newState.settings.mapSize;
       const cityPositions = Object.values(newState.cities).map(c => c.position);
       const migrationSeed = (newState.gameId ?? 'legacy') + '-beasts-migration';
       const lairs = placeBeastLairs(newState.map, cityPositions, mapSize, migrationSeed);

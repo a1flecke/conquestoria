@@ -20,7 +20,7 @@ function makeCombatState(): GameState {
       'civ-b': { diplomacy: { atWarWith: ['civ-a'], events: [] }, visibility: { tiles: {} }, techState: { completed: [], currentResearch: null, researchProgress: 0 } },
     },
     map: {
-      width: 10, height: 10, wrapsHorizontally: false,
+      width: 10, height: 10, wrapsHorizontally: false, rivers: [],
       tiles: { '0,0': tile('grassland'), '1,0': tile('ocean') },
     },
   } as unknown as GameState;
@@ -94,7 +94,7 @@ describe('carrier air wing balance (#582)', () => {
         units: { host, fighter, strike, patrol },
         cities: {},
         civilizations: {},
-        map: { width: 10, height: 10, wrapsHorizontally: false, tiles: {} },
+        map: { width: 10, height: 10, wrapsHorizontally: false, rivers: [], tiles: {} },
       } as unknown as GameState;
     };
 
@@ -126,7 +126,7 @@ describe('carrier air wing balance (#582)', () => {
       },
       cities: {},
       civilizations: {},
-      map: { width: 10, height: 10, wrapsHorizontally: false, tiles: { '0,0': tile('ocean'), '2,0': tile('ocean') } },
+      map: { width: 10, height: 10, wrapsHorizontally: false, rivers: [], tiles: { '0,0': tile('ocean'), '2,0': tile('ocean') } },
     } as unknown as GameState;
     const destroyerSub = destroyerState.units['sub']!;
     expect(isSubmarineConcealedFrom(destroyerState, destroyerSub, 'player')).toBe(false);
@@ -144,7 +144,7 @@ describe('carrier air wing balance (#582)', () => {
       cities: {},
       patrolReveals: [{ ownerCivId: 'player', center: { q: 0, r: 0 }, range: 6, expiresAtTurn: 5 }],
       civilizations: {},
-      map: { width: 10, height: 10, wrapsHorizontally: false, tiles: { '0,0': tile('ocean') } },
+      map: { width: 10, height: 10, wrapsHorizontally: false, rivers: [], tiles: { '0,0': tile('ocean') } },
     } as unknown as GameState;
     expect(isSubmarineConcealedFrom(sameTurnState, sameTurnState.units['sub']!, 'player')).toBe(false);
 

@@ -297,7 +297,7 @@ export function showTurnHandoff(
           const doc = container.ownerDocument;
           const active = doc.activeElement;
           if (active === null || active === doc.body || active === doc.documentElement) {
-            const shellRoot = container.closest?.('#game-shell')
+            const shellRoot = container.closest('#game-shell')
               ?? doc.getElementById('game-shell')
               ?? container;
             const focusTarget = shellRoot.querySelector<HTMLElement>(
@@ -359,7 +359,7 @@ export function showTurnHandoff(
     retry.focus();
   };
 
-  const mount = container.ownerDocument.body ?? container;
+  const mount = container.ownerDocument.body;
   mount.appendChild(overlay);
   renderPassTo(state, view.recipient, options.initiallyReady);
 

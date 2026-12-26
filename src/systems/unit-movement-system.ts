@@ -341,7 +341,7 @@ export function executeValidatedUnitMove(
  * any other move. A trader that reaches home simply departs again: ordinary routes run indefinitely.
  */
 export function advanceRouteRunners(state: GameState, bus?: EventBus): GameState {
-  if (!state.marketplace?.tradeRoutes?.length) return state;
+  if (!state.marketplace?.tradeRoutes.length) return state;
   let newState = state;
 
   /**

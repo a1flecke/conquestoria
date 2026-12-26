@@ -101,7 +101,7 @@ function maybeStartCrisis(state: GameState, civId: string, bus: EventBus): GameS
     if (countActiveAiCrises(state) >= AI_CRISIS_WORLD_CAP[state.settings.mapSize]) return state;
   }
   if (deriveActiveIndependentThreatIds(state, civId).length > 0) return state;
-  const ledger = state.opponentAI?.pressureByCiv?.[civId];
+  const ledger = state.opponentAI?.pressureByCiv[civId];
   if (ledger?.lastResolvedThreatTurn !== undefined && ledger.lastResolvedThreatTurn !== null &&
       state.turn - ledger.lastResolvedThreatTurn < EXTERNAL_THREAT_RECENCY_TURNS) return state;
 

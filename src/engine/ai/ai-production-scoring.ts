@@ -323,7 +323,7 @@ export function getVisibleAirDefenseThreatenedCityIds(
       && range !== undefined
       && getVisibility(civ.visibility, unit.position) === 'visible'
       && !isUnitConcealedFrom(state, unit, civId);
-    if (!isVisibleHostileStrikeAircraft || range === undefined) continue;
+    if (!isVisibleHostileStrikeAircraft) continue;
     for (const city of cities) {
       const distance = mapDistance(state.map, unit.position, city.position);
       if (distance <= range) threatenedCityIds.add(city.id);

@@ -19,7 +19,6 @@ export function createSelectionVisibilitySlice(deps: SelectionCommonDeps): {
   refreshCurrentPlayerVisibility(): void;
 } {
   function refreshCurrentPlayerVisibility(): void {
-    if (!deps.currentCiv()?.visibility) return;
 
     // Snapshot unexplored tile keys before the update so we can detect fog-lift transitions
     const currentVisibility = deps.currentCiv()!.visibility!;
@@ -31,9 +30,9 @@ export function createSelectionVisibilitySlice(deps: SelectionCommonDeps): {
 
     // Fire at most one resource-discovered tip per visibility update to avoid
     // flooding the player when a scout reveals several resource tiles at once.
-    const updatedVisibility = deps.currentCiv()?.visibility;
+    const updatedVisibility = deps.currentCiv().visibility;
     for (const key of prevUnexplored) {
-      if ((updatedVisibility ? getVisibility(updatedVisibility, parseHexKey(key)) : 'unexplored') !== 'unexplored') {
+      if (getVisibility(updatedVisibility, parseHexKey(key)) !== 'unexplored') {
         const tile = deps.session.getState().map.tiles[key];
         if (tile?.resource) {
           const fired = fireResourceDiscoveredTip(tile.resource, deps.session.getState(), deps.bus);

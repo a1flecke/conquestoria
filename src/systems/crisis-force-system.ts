@@ -43,7 +43,7 @@ function normalizeForce(
     .sort();
   if (unitIds.length === 0) return null;
 
-  const herdRoutes = Object.fromEntries(Object.entries(record.herdRoutes ?? {}).flatMap(([unitId, route]) => {
+  const herdRoutes = Object.fromEntries(Object.entries<unknown>(record.herdRoutes ?? {}).flatMap(([unitId, route]) => {
     if (!unitIds.includes(unitId) || !route || typeof route !== 'object') return [];
     const candidate = route as Partial<HerdRoute>;
     if (candidate.unitId !== unitId || !Number.isInteger(candidate.committedTurn) || !Array.isArray(candidate.steps) || candidate.steps.length > 2) return [];

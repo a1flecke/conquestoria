@@ -278,7 +278,7 @@ describe('economy maintenance', () => {
       maintenanceGoldPerTurn: 20,
       netGoldPerTurn: -19,
       unpaidMaintenance: 7,
-      strainLevel: 'strained',
+      strainLevel: 'high',
       rushBuyDisabled: true,
       turn: 4,
     }, 'player', 9);

@@ -1,3 +1,4 @@
+import { entryOf } from '@/systems/record-entry';
 import type { Draft } from '@/kernel/immutability';
 import { appendElement, appendText } from '@/ui/dom-text';
 import { requireIndex } from '@/systems/record-entry';
@@ -249,7 +250,7 @@ export function showHotSeatSetup(
         ? 'Every civilization starts on good land, well apart from the others. Homelands are only a soft preference.'
         : 'Each civilization starts at its historical homeland, moved to the nearest livable land. Neighbors may start close together.';
       if (!anywhereFits) {
-        placementDescription.textContent = `${MAP_SCRIPT_LABELS[selectedMapScript as MapScriptKey]?.label ?? 'This map'} (${selectedMapSize}) is too small for separated starts, so Homelands (True Start) is used. Pick a larger size for Anywhere placement.`;
+        placementDescription.textContent = `${entryOf(MAP_SCRIPT_LABELS, selectedMapScript)?.label ?? 'This map'} (${selectedMapSize}) is too small for separated starts, so Homelands (True Start) is used. Pick a larger size for Anywhere placement.`;
       }
     };
     balancedPlacement.addEventListener('click', () => {

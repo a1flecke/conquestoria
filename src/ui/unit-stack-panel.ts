@@ -112,8 +112,8 @@ export function renderUnitStackPanel(
     statusLine.style.cssText = 'font-size:10px;opacity:0.72;margin-top:3px;';
     const tier = getVeterancyTier(unit);
     // Veterancy is a combat modifier; a unit that cannot fight shows none (#1692, as in the unit panel).
-    const veterancy = def.strength > 0 ? ` · ${tier.label} · XP ${unit.experience ?? 0}` : '';
-    statusLine.textContent = `${unitStatus(unit, state.turn)}${veterancy} · ${resolveSuperweaponContentDescription(unit.type, UNIT_DESCRIPTIONS[unit.type] ?? '', state)}`;
+    const veterancy = def.strength > 0 ? ` · ${tier.label} · XP ${unit.experience}` : '';
+    statusLine.textContent = `${unitStatus(unit, state.turn)}${veterancy} · ${resolveSuperweaponContentDescription(unit.type, UNIT_DESCRIPTIONS[unit.type], state)}`;
 
     row.appendChild(nameLine);
     row.appendChild(statusLine);

@@ -14,8 +14,6 @@ export function getNotificationTargetsForEvent(
   state: GameState,
   event: NotificationRoutingEvent,
 ): string[] {
-  if (event.type !== 'territory:tile-flipped') return [];
-
   const targets = new Set<string>();
   if (state.civilizations[event.previousOwner]) targets.add(event.previousOwner);
   if (state.civilizations[event.newOwner]) targets.add(event.newOwner);

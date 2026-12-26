@@ -2357,6 +2357,7 @@ describe('S4b — AI resource-aware production', () => {
       // attached it to the returned state, so it crashed the instant that new code
       // path was actually exercised.
       idCounters: counters,
+      settings: {},
       map,
       units: {},
       cities: { [city.id]: city },
@@ -2483,6 +2484,7 @@ describe('Expedition AI parity', () => {
       // #1064: see makeSingleCivState's comment above -- the local `counters` founded
       // the city but was never attached to the returned state.
       idCounters: counters,
+      settings: {},
       map,
       units: expeditionUnitEntry,
       cities: { [city.id]: city },
@@ -2566,6 +2568,7 @@ describe('#553 MR1-3/4 — idle trade-unit AI parity (caravan, Naval Trader, lan
 
     return completeCivs({
       turn: 5, era: 5, currentPlayer: 'ai-1', gameOver: false, winner: null,
+      settings: {},
       map,
       units: {
         [tradeUnitId]: {

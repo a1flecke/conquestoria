@@ -1412,7 +1412,7 @@ export function chooseTacticalSequence(
   let scratch: GameState = { ...context.state };
   const remaining = new Set(
     context.assignedUnitIds
-      .filter(unitId => scratch.units[unitId]?.owner === context.actorId && !scratch.units[unitId]?.hasActed),
+      .filter(unitId => scratch.units[unitId]?.owner === context.actorId && !scratch.units[unitId].hasActed),
   );
   const actions: AITacticalAction[] = [];
   const cachedRanks = new Map<string, ReturnType<typeof chooseRankedAction>>();

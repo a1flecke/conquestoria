@@ -2,6 +2,7 @@
 // #1514 MR17: strategic AI trade use under the same legality, knowledge and accounting rules as a
 // human. This module only ranks known offers and derives standing policies; it never mutates stock,
 // bypasses consent, or reads the human projection.
+import { getOwnedCityCount } from '@/systems/city-ownership';
 import type { GameState, TradeRoute } from '@/core/types';
 import type { TradeGoodId } from '@/core/types/commerce';
 import {
@@ -160,7 +161,7 @@ export function getAITradeRouteDemand(state: GameState, civId: string): number {
     .filter(unit => unit && isTradeUnitType(unit.type) && !unit.committedToRouteId).length;
   const procurementRoutes = (state.marketplace?.tradeRoutes ?? [])
     .filter(route => state.cities[route.fromCityId]?.owner === civId && route.procurement).length;
-  const targetRoutes = Math.max(1, Math.ceil((civ.cities ?? []).length / 3));
+  const targetRoutes = Math.max(1, Math.ceil(getOwnedCityCount(state, civId) / 3));
   return Math.max(0, Math.min(idleTraders, targetRoutes - procurementRoutes));
 }
 

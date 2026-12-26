@@ -22,7 +22,7 @@ export function getOwnedUnits(
   state: { readonly units: GameState['units'] },
   ownerId: string,
 ): readonly Unit[] {
-  return Object.values(state.units ?? {}).filter(unit => unit.owner === ownerId);
+  return Object.values(state.units).filter(unit => unit.owner === ownerId);
 }
 
 /**
@@ -36,7 +36,7 @@ export function getOwnedUnitCount(
   ownerId: string,
 ): number {
   let count = 0;
-  for (const unit of Object.values(state.units ?? {})) {
+  for (const unit of Object.values(state.units)) {
     if (unit.owner === ownerId) count += 1;
   }
   return count;

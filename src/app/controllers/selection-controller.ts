@@ -234,7 +234,7 @@ export function createSelectionController(deps: SelectionControllerDeps): Select
   function settleFocusAfterMove(unitId: string): void {
     const unit = session.getState().units[unitId];
     if (!unit || unit.owner !== session.getState().currentPlayer) return;
-    if ((unit.movementPointsLeft ?? 0) <= 0) {
+    if ((unit.movementPointsLeft) <= 0) {
       selectNextUnit();
     } else if (selection.getSelectedUnitId() === unitId) {
       selectUnit(unitId);

@@ -83,8 +83,7 @@ export function prefersReducedMotion(): boolean {
 }
 
 export function scanBeastSightings(session: GameSession, unpublished: UnpublishedStateWriter, bus: EventBus): void {
-  const visibility = getCurrentCiv(session)?.visibility;
-  if (!visibility) return;
+  const visibility = getCurrentCiv(session).visibility;
   const state = session.getState();
   const visibleKeys = new Set(
     Object.keys(visibility.tiles).filter(k => isVisible(visibility, parseHexKey(k))),
@@ -151,7 +150,7 @@ export function focusNotificationTarget(
   if (!target) return;
   renderLoop.camera.centerOn(target.coord);
   const visibility = getCurrentCiv(session).visibility;
-  const isCurrentlyVisible = visibility ? getVisibility(visibility, target.coord) === 'visible' : false;
+  const isCurrentlyVisible = getVisibility(visibility, target.coord) === 'visible';
   notifier.toast(formatNotificationTargetFocusMessage(target, isCurrentlyVisible), 'info');
 }
 

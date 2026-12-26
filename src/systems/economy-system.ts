@@ -188,7 +188,7 @@ interface LegacyEconomyStatus {
   netGoldPerTurn?: number;
   projectedGold?: number;
   unpaidMaintenance?: number;
-  strainLevel?: string;
+  strainLevel?: TreasuryStrainLevel;
   rushBuyDisabled?: boolean;
   breakdown?: Partial<EconomyMaintenanceBreakdown>;
   turn?: number;

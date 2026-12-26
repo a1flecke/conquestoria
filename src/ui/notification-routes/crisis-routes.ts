@@ -157,7 +157,7 @@ export function routeEventChainStarted(
   event: GameEvents['eventchain:started'],
   sink: NotificationSink,
 ): void {
-  const name = EVENT_CHAIN_DISPLAY_NAME[event.kind] ?? 'A situation';
+  const name = EVENT_CHAIN_DISPLAY_NAME[event.kind];
   sink(event.civId, `${name}! The Council has a decision for you.`, 'warning');
 }
 
@@ -173,7 +173,7 @@ export function routeEventChainResolved(
   event: GameEvents['eventchain:resolved'],
   sink: NotificationSink,
 ): void {
-  const name = EVENT_CHAIN_DISPLAY_NAME[event.kind] ?? 'The situation';
+  const name = EVENT_CHAIN_DISPLAY_NAME[event.kind];
   const type: NotificationEntry['type'] = event.outcome === 'resolved' ? 'success' : 'info';
   sink(event.civId, `${name} ${EVENT_CHAIN_OUTCOME_MESSAGE[event.outcome]}`, type);
 }

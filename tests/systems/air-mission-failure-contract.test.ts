@@ -31,7 +31,7 @@ const base: Unit = {
 function makeState(units: Record<string, Unit>, extra: Partial<GameState> = {}): WorkingState {
   return completeCivs({
     gameId: 'air-failure-contract', turn: 9,
-    map: { width: 10, height: 10, wrapsHorizontally: false, tiles: {} },
+    map: { width: 10, height: 10, wrapsHorizontally: false, rivers: [], tiles: {} },
     units,
     cities: {
       'city-1': { id: 'city-1', name: 'Home', owner: 'player', position: { q: 2, r: 2 }, buildings: ['airfield'] },

@@ -175,7 +175,7 @@ function projectBattleForecast(
   }
   for (const part of strengths.cityDefense?.parts ?? []) againstYou.push(part.label);
   if (strengths.defenderDefendsPoorly) forYou.push('Bombard units defend poorly (−50%)');
-  if (strengths.exchange?.label) forYou.push(strengths.exchange.label);
+  if (strengths.exchange.label) forYou.push(strengths.exchange.label);
 
   const attackerPositioning = strengths.attackerModifierParts?.find(part => part.label.startsWith('Flanked'));
   if (attackerPositioning) forYou.push(attackerPositioning.label);

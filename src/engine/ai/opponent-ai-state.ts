@@ -170,7 +170,7 @@ function normalizePlan(
             state.units[unitId]?.owner === actorId
             || state.barbarianCamps[actorId]
               && state.units[unitId]?.owner === 'barbarian'
-              && state.opponentAI?.barbarianHomeCampByUnitId?.[unitId] === actorId
+              && state.opponentAI?.barbarianHomeCampByUnitId[unitId] === actorId
           )))]
       : [],
     ...(isFiniteCoord(plan.rallyPoint) ? { rallyPoint: { ...plan.rallyPoint } } : { rallyPoint: undefined }),
@@ -300,7 +300,10 @@ export function normalizeOpponentAIState(state: GameState): GameState {
     ? source.lastFinalizedRound
     : null;
 
-  for (const [actorId, value] of Object.entries(source.majorCivs ?? {})) {
+  // An older save may lack any of these tables.
+  const saved: Partial<typeof source> = source;
+
+  for (const [actorId, value] of Object.entries(saved.majorCivs ?? {})) {
     const civ = state.civilizations[actorId];
     if (!civ || civ.isHuman || !getCivilizationLiveness(state, actorId).living) continue;
     opponentAI.majorCivs[actorId] = normalizePortfolio(state, actorId, value);
@@ -310,26 +313,26 @@ export function normalizeOpponentAIState(state: GameState): GameState {
   // intent is scoped to exactly the same actors a plan portfolio exists for. Entries are
   // only normalized if already present; a civ with none yet is left absent, matching
   // majorCivs' own "no entry until first prepared" convention.
-  for (const [actorId, value] of Object.entries(source.nationalIntentByCiv ?? {})) {
+  for (const [actorId, value] of Object.entries(saved.nationalIntentByCiv ?? {})) {
     const civ = state.civilizations[actorId];
     if (!civ || civ.isHuman || !getCivilizationLiveness(state, actorId).living) continue;
     const intent = normalizeNationalIntentState(value);
     if (intent) opponentAI.nationalIntentByCiv[actorId] = intent;
   }
 
-  for (const [campId, value] of Object.entries(source.barbarianCamps ?? {})) {
+  for (const [campId, value] of Object.entries(saved.barbarianCamps ?? {})) {
     if (!state.barbarianCamps[campId]) continue;
     const plan = normalizePlan(state, campId, value);
     if (plan) opponentAI.barbarianCamps[campId] = plan;
   }
 
-  for (const [unitId, campId] of Object.entries(source.barbarianHomeCampByUnitId ?? {})) {
+  for (const [unitId, campId] of Object.entries(saved.barbarianHomeCampByUnitId ?? {})) {
     if (state.units[unitId]?.owner === 'barbarian' && state.barbarianCamps[campId]) {
       opponentAI.barbarianHomeCampByUnitId[unitId] = campId;
     }
   }
 
-  for (const [minorId, value] of Object.entries(source.minorCivs ?? {})) {
+  for (const [minorId, value] of Object.entries(saved.minorCivs ?? {})) {
     if (!state.minorCivs[minorId] || state.minorCivs[minorId].isDestroyed) continue;
     const plan = normalizePlan(state, minorId, value);
     if (plan) opponentAI.minorCivs[minorId] = plan;

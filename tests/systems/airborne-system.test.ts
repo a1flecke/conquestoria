@@ -61,7 +61,7 @@ function makeParadropFixture(): { state: WorkingState; unitId: string; cityId: s
       },
     },
     map: {
-      width: 20, height: 20, wrapsHorizontally: false,
+      width: 20, height: 20, wrapsHorizontally: false, rivers: [],
       tiles: {
         '0,0': tile('grassland'), '1,1': tile('grassland'), '1,0': tile('grassland'),
         '2,0': tile('grassland'), '2,2': tile('grassland'), '-1,2': tile('ocean'),
@@ -127,7 +127,7 @@ function makeAirAssaultFixture(): { state: WorkingState; unitId: string; cityId:
       },
     },
     map: {
-      width: 20, height: 20, wrapsHorizontally: false,
+      width: 20, height: 20, wrapsHorizontally: false, rivers: [],
       tiles: {
         '0,0': tile('grassland'), '1,1': tile('grassland'), '1,0': tile('grassland'),
         '2,0': tile('grassland'), '2,2': tile('grassland'), '-1,2': tile('ocean'),

@@ -249,7 +249,7 @@ export function getLegendaryWonderPresentationForCity(
   const entries = getLegendaryWonderDefinitions().map(definition => {
     const project = projectByWonder.get(definition.id);
     const completedHere = seededState.completedLegendaryWonders?.[definition.id]?.ownerId === civId
-      && seededState.completedLegendaryWonders?.[definition.id]?.cityId === cityId;
+      && seededState.completedLegendaryWonders[definition.id]?.cityId === cityId;
     const missingRequirements = getMissingRequirements(seededState, civId, cityId, definition.id);
     const canStartBuild = project?.phase === 'ready_to_build'
       && eligibleWonderIds.has(definition.id)

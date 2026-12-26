@@ -310,7 +310,7 @@ export function processIndependentThreatPressure(
       }),
     )].sort();
     for (const landmassId of landmassIds) {
-      let candidate: IndependentThreatSpawnCandidate | null = null;
+      let candidate = null as IndependentThreatSpawnCandidate | null;
       const previousCounter = nextState.idCounters.nextCampId;
       const spawned = processLandResurgence(nextState, humanId, landmassId, bus, {
         spawnPolicy: {
@@ -321,7 +321,7 @@ export function processIndependentThreatPressure(
         },
       });
       if (spawned.idCounters.nextCampId === previousCounter || !candidate) continue;
-      const accepted = candidate as IndependentThreatSpawnCandidate;
+      const accepted = candidate;
       nextState = reserveIndependentThreatForHumans(
         spawned,
         accepted.threatId,

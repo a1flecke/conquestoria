@@ -348,7 +348,9 @@ describe('AudioSystem integration', () => {
     system.start(makeState({ currentPlayer: 'rome' }), busHelper.bus);
     busHelper.emit('era:advanced', { era: 1 });
     const before = ctx.transcript.filter(e => e.op === 'linearRampToValueAtTime').length;
-    busHelper.emit('currentPlayer:changed-after-handoff', { civId: 'egypt' });
+    busHelper.emit('currentPlayer:changed-after-handoff', {
+      civId: 'egypt', civType: 'egypt', era: 1, atWarCount: 0, unrestCityCount: 0, nearDefeat: false, inBeastTerritory: false,
+    });
     const after = ctx.transcript.filter(e => e.op === 'linearRampToValueAtTime').length;
     expect(after).toBeGreaterThan(before);
   });
@@ -456,7 +458,9 @@ describe('AudioSystem integration', () => {
     system.start(makeState({ currentPlayer: 'rome' }), busHelper.bus);
     await flushPromises();
     const startsBefore = ctx.transcript.filter(e => e.op === 'start').length;
-    busHelper.emit('currentPlayer:changed-after-handoff', { civId: 'egypt' });
+    busHelper.emit('currentPlayer:changed-after-handoff', {
+      civId: 'egypt', civType: 'egypt', era: 1, atWarCount: 0, unrestCityCount: 0, nearDefeat: false, inBeastTerritory: false,
+    });
     await flushPromises();
     const startsAfter = ctx.transcript.filter(e => e.op === 'start').length;
     expect(startsAfter - startsBefore).toBe(0);
@@ -685,7 +689,9 @@ describe('AudioSystem integration', () => {
     await system.startNaturalWonderCodexAmbient('coral_reef');
     ctx.clearTranscript();
 
-    busHelper.emit('currentPlayer:changed-after-handoff', { civId: 'egypt' });
+    busHelper.emit('currentPlayer:changed-after-handoff', {
+      civId: 'egypt', civType: 'egypt', era: 1, atWarCount: 0, unrestCityCount: 0, nearDefeat: false, inBeastTerritory: false,
+    });
     busHelper.emit('game:over', { outcome: 'defeat' });
 
     expect(ctx.transcript.some(e => e.op === 'stop')).toBe(true);

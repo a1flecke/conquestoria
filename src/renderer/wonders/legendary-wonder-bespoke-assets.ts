@@ -1,3 +1,4 @@
+import { entryOf } from '@/systems/record-entry';
 import { requireIndex } from '@/systems/record-entry';
 import { markTimeVaryingPaint } from '../paint-clock';
 import { recordRenderOperation } from '../render-operations';
@@ -110,7 +111,7 @@ const BESPOKE_ASSETS: Record<LegendaryWonderBespokeAssetKey, LegendaryWonderBesp
 
 export function resolveLegendaryWonderBespokeAsset(assetKey: string | undefined): LegendaryWonderBespokeAsset | null {
   if (!assetKey) return null;
-  return BESPOKE_ASSETS[assetKey as LegendaryWonderBespokeAssetKey] ?? null;
+  return entryOf(BESPOKE_ASSETS, assetKey) ?? null;
 }
 
 function markBespoke(ctx: CanvasRenderingContext2D, key: LegendaryWonderBespokeAssetKey): void {

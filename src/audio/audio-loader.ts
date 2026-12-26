@@ -1,3 +1,4 @@
+import { assetBaseUrl } from '@/kernel/asset-base-url';
 import type { LoopPoints } from './audio-catalog';
 import { PreparedStreamedLoop, StreamedLoopTrack, type StreamContext } from './streamed-loop';
 
@@ -47,7 +48,7 @@ export class AudioLoader {
     const existing = this.inflight.get(path);
     if (existing) return existing;
 
-    const url = (import.meta.env?.BASE_URL ?? '/') + path;
+    const url = assetBaseUrl() + path;
     const generation = this.generation;
 
     const promise = fetch(url)
@@ -117,7 +118,7 @@ export class AudioLoader {
     const existing = this.streamOpenings.get(path);
     if (existing) return existing;
     const generation = this.generation;
-    const promise = fetch((import.meta.env?.BASE_URL ?? '/') + path)
+    const promise = fetch(assetBaseUrl() + path)
       .then(response => {
         if (response.ok === false) throw new Error('Audio request failed'); // not a verdict about the file itself
         return response.arrayBuffer();
@@ -165,7 +166,7 @@ export class AudioLoader {
       while (next < pending.length && generation === this.generation) {
         const path = pending[next++];
         try {
-          const response = await fetch((import.meta.env?.BASE_URL ?? '/') + path);
+          const response = await fetch(assetBaseUrl() + path);
           // Consume the response; encoded bytes can then be collected. The SW caches its clone.
           await response.arrayBuffer();
         } catch { /* Offline/missing assets remain retryable on demand. */ }

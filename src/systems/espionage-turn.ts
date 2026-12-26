@@ -220,7 +220,7 @@ function pruneDetectedThreats(
  */
 function turnEligibleCapturedSpiesForCiv(state: GameState, civId: string, bus: EventBus): GameState {
   const ownerHasSecurityBureau = (state.civilizations[civId]?.cities ?? [])
-    .some(cityId => state.cities[cityId]?.owner === civId && state.cities[cityId]?.buildings.includes('security-bureau'));
+    .some(cityId => state.cities[cityId]?.owner === civId && state.cities[cityId].buildings.includes('security-bureau'));
   for (const spy of Object.values(requireIndex(state.espionage!, civId).spies)) {
     const captorId = spy.targetCivId;
     if (captorId && state.civilizations[captorId]?.isEliminated) continue;
@@ -299,7 +299,7 @@ function applySpyTurnEvents(
         break;
 
       case 'mission_succeeded': {
-        const result = spy?.targetCivId && spy?.targetCityId
+        const result = spy?.targetCivId && spy.targetCityId
           ? resolveMissionResult(evt.missionType!, spy.targetCivId, spy.targetCityId, state, civId, evt.spyId)
           : {};
         // A double agent's reports home lie (its other missions still work). Only the persisted report is skewed;
@@ -497,7 +497,7 @@ function applySpyTurnEvents(
 
         // forge_documents: apply relationship penalty between two civs
         if (evt.missionType === 'forge_documents' && result.forgeCivA && result.forgeCivB) {
-          const penalty = (result.forgeRelationshipPenalty as number) ?? -25;
+          const penalty = typeof result.forgeRelationshipPenalty === 'number' ? result.forgeRelationshipPenalty : -25;
           const civA = result.forgeCivA as string;
           const civB = result.forgeCivB as string;
           if (state.civilizations[civA]) {

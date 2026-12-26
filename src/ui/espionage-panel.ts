@@ -310,7 +310,7 @@ export function createEspionagePanel(
       btn.style.color = pressed ? '#f6d88b' : '#f5f7fb';
     }
     for (const child of Array.from(panel.children) as HTMLElement[]) {
-      const group = sectionGroupFor(child.dataset?.section);
+      const group = sectionGroupFor(child.dataset.section);
       if (!group) continue;
       child.hidden = selected !== 'all' && group !== selected;
     }

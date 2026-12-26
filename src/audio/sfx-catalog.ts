@@ -672,9 +672,8 @@ export function allSfxEntries(): TrackEntry[] {
   const entries: TrackEntry[] = [];
   const includedEntries = new Set<TrackEntry>();
   for (const sfxMap of Object.values(UNIT_SFX)) {
-    if (!sfxMap) continue;
     for (const entry of Object.values(sfxMap)) {
-      if (entry && !includedEntries.has(entry)) {
+      if (!includedEntries.has(entry)) {
         entries.push(entry);
         includedEntries.add(entry);
       }

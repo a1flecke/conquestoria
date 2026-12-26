@@ -21,6 +21,7 @@ function knownMap(
     width: options.width ?? 40,
     height: 40,
     wrapsHorizontally: options.wrapsHorizontally ?? false,
+    rivers: [],
     tiles: Object.fromEntries(tiles.map(tile => [
       hexKey({ q: tile.q, r: tile.r }),
       {

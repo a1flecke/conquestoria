@@ -526,7 +526,7 @@ function hasRequiredRoles(
     .filter((unit): unit is Unit => !!unit && unit.owner === plan.actorId);
   const available = countAIStrategicRoleCapabilities(units, plan.requiredRoles);
   return Object.entries(plan.requiredRoles).every(([role, desired]) =>
-    (available[role as AIStrategicRole] ?? 0) >= (desired ?? 0));
+    (available[role as AIStrategicRole] ?? 0) >= (desired));
 }
 
 function hasCaptureOrFrontline(

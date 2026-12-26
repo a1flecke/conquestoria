@@ -92,7 +92,7 @@ describe('paradrop balance — representative situations (#543 spec §17)', () =
           },
         },
         map: {
-          width: 20, height: 20, wrapsHorizontally: false,
+          width: 20, height: 20, wrapsHorizontally: false, rivers: [],
           tiles: { '0,0': tile('grassland'), '1,1': tile('grassland'), '2,1': tile('grassland') },
         },
       } as unknown as GameState);
@@ -138,7 +138,7 @@ describe('paradrop balance — representative situations (#543 spec §17)', () =
       units: { 'para-1': paratrooper },
       cities: { 'city-1': { id: 'city-1', owner: 'civ-a', position: { q: 0, r: 0 }, buildings: ['airfield'] } },
       civilizations: { 'civ-a': { diplomacy: { atWarWith: [] }, visibility: { tiles: { '0,0': 'visible', '1,1': 'visible' } } } },
-      map: { width: 10, height: 10, wrapsHorizontally: false, tiles: { '0,0': tile('grassland'), '1,1': tile('grassland') } },
+      map: { width: 10, height: 10, wrapsHorizontally: false, rivers: [], tiles: { '0,0': tile('grassland'), '1,1': tile('grassland') } },
     } as unknown as GameState);
 
     expect(getParadropTargets(state, 'para-1')).toEqual([]);
@@ -206,7 +206,7 @@ describe('air assault balance — representative situations (#543 Phase 2 spec �
           },
         },
         map: {
-          width: 20, height: 20, wrapsHorizontally: false,
+          width: 20, height: 20, wrapsHorizontally: false, rivers: [],
           tiles: { '0,0': tile('grassland'), '1,1': tile('grassland'), '2,1': tile('grassland') },
         },
       } as unknown as GameState);
@@ -242,7 +242,7 @@ describe('air assault balance — representative situations (#543 Phase 2 spec �
       units: { 'inf-1': passenger, 'heli-1': helicopter },
       cities: { 'city-1': { id: 'city-1', owner: 'civ-a', position: { q: 0, r: 0 }, buildings: ['helicopter_base'] } },
       civilizations: { 'civ-a': { diplomacy: { atWarWith: [] }, visibility: { tiles: { '0,0': 'visible', '1,1': 'visible' } } } },
-      map: { width: 10, height: 10, wrapsHorizontally: false, tiles: { '0,0': tile('grassland'), '1,1': tile('grassland') } },
+      map: { width: 10, height: 10, wrapsHorizontally: false, rivers: [], tiles: { '0,0': tile('grassland'), '1,1': tile('grassland') } },
     } as unknown as GameState);
 
     expect(getAirAssaultTargets(state, 'inf-1')).toEqual([]);
@@ -286,7 +286,7 @@ describe('air assault balance — representative situations (#543 Phase 2 spec �
         },
       },
       map: {
-        width: 20, height: 20, wrapsHorizontally: false,
+        width: 20, height: 20, wrapsHorizontally: false, rivers: [],
         tiles: { '0,0': tile('grassland'), '1,1': tile('grassland'), '10,0': tile('grassland'), '11,1': tile('grassland') },
       },
     } as unknown as GameState);

@@ -39,7 +39,7 @@ export function getOwnersWithVisibleTerritory(state: GameState, viewerCivId: str
     const key = requireIndex(keys, index);
     const tile = requireIndex(tiles, key);
     // `hasVisibleCoord(state, viewerCivId, tile.coord)`, keyed through the round's saved coordinate keys.
-    if (tile.owner && !owners.has(tile.owner) && tile.coord && visibilityTiles[coordKey(index, key, tile)] === 'visible') {
+    if (tile.owner && !owners.has(tile.owner) && visibilityTiles[coordKey(index, key, tile)] === 'visible') {
       owners.add(tile.owner);
     }
   }
@@ -74,7 +74,7 @@ export function hasCurrentVisibleEvidence(
 
   if (visibleTerritoryOwners) return visibleTerritoryOwners().has(targetCivId);
   return Object.values(state.map.tiles).some(tile =>
-    tile.owner === targetCivId && tile.coord && hasVisibleCoord(state, viewerCivId, tile.coord),
+    tile.owner === targetCivId && hasVisibleCoord(state, viewerCivId, tile.coord),
   );
 }
 

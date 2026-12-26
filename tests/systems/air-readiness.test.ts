@@ -33,7 +33,7 @@ function makeState(extra: Partial<GameState> = {}): GameState {
   const target = { id: 'target', type: 'warrior', owner: 'enemy', position: { q: 5, r: 2 }, health: 100, experience: 0, movementPointsLeft: 1, hasMoved: false, hasActed: false, isResting: false } as Unit;
   return completeCivs({
     gameId: 'air-readiness', turn: 9,
-    map: { width: 10, height: 10, wrapsHorizontally: false, tiles: {} },
+    map: { width: 10, height: 10, wrapsHorizontally: false, rivers: [], tiles: {} },
     units: { striker: bomber, target, reserve: { ...target, id: 'reserve', position: { q: 9, r: 9 } } },
     cities: {
       'city-1': { id: 'city-1', name: 'Alba', owner: 'player', position: { q: 2, r: 2 }, buildings: ['airfield'] },

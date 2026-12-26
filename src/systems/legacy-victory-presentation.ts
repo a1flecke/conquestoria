@@ -169,7 +169,7 @@ export function projectLegacyVictoryHubForViewer(
     const knownRivalContenders: LegacyContenderAlert[] = [];
     for (const rivalId of livingOtherMajors) {
       if (!hasMetCivilization(state, viewerId, rivalId)) continue;
-      const recordedStage = state.legacyVictory?.milestonesByCiv?.[rivalId]?.[pathId]?.highestStage ?? 0;
+      const recordedStage = state.legacyVictory?.milestonesByCiv[rivalId]?.[pathId]?.highestStage ?? 0;
       if (recordedStage < 2) continue;
       const rivalName = state.civilizations[rivalId]?.name ?? rivalId;
       knownRivalContenders.push({
@@ -229,7 +229,7 @@ export function projectLegacyVictoryHubForViewer(
     if (!hasMetCivilization(state, viewerId, otherId)) continue;
     if (!hasTreatyBetween(state, viewerId, otherId, 'legacy_pact')) continue;
     if (!hasAllianceTreaty(state, viewerId, otherId)) continue;
-    const otherMilestones = state.legacyVictory?.milestonesByCiv?.[otherId];
+    const otherMilestones = state.legacyVictory?.milestonesByCiv[otherId];
     let bestStage: LegacyStage = 0;
     for (const pathId of LEGACY_PATH_IDS) {
       const s = otherMilestones?.[pathId]?.highestStage ?? 0;

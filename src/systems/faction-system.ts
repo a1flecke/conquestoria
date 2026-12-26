@@ -167,7 +167,7 @@ export function processFactionTurn(state: GameState, bus: EventBus): GameState {
           };
         }
       }
-    } else if (updated.unrestLevel === 2) {
+    } else {
       // Revolt: resolve when rebels nearby are defeated AND pressure drops or city garrisoned (#1940)
       const nearbyRebels = Object.values(nextState.units).filter(
         u => u.owner === 'rebels' && mapDistance(nextState.map, u.position, city.position) <= 3,

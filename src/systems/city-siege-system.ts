@@ -215,7 +215,7 @@ export function rollCityReturnDamage(
   attackerStrength: number,
   seed: number,
 ): number {
-  const intrinsicStrength = getCityIntrinsicStrength(city, ownerCiv.techState.completed ?? [], attackerDomain);
+  const intrinsicStrength = getCityIntrinsicStrength(city, ownerCiv.techState.completed, attackerDomain);
   if (attackerStrength + intrinsicStrength === 0) return 0;
   const rng = lehmerRng(seed);
   const ratioRoll = rng();
@@ -341,7 +341,7 @@ export function resolveCitySiegeDamage(input: CitySiegeInput): CitySiegeResult {
 
   const breakdown = getCityDefenseBreakdown({
     cityBuildings: input.city.buildings,
-    defenderCompletedTechs: input.ownerCiv.techState.completed ?? [],
+    defenderCompletedTechs: input.ownerCiv.techState.completed,
     attackerDomain: input.attackerDomain,
   });
   let mitigatedDamage = Math.max(

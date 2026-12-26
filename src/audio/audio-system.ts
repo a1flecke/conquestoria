@@ -408,12 +408,9 @@ export class AudioSystem implements GameAudio {
 
       bus.on('currentPlayer:changed-after-handoff', p => {
         const currentState = this.stateProvider?.();
-        const era = p.era ?? worldAgeFromNumber(currentState?.era ?? 1);
+        const era = p.era;
         this.currentPlayerId = p.civId;
-        this.currentCivType = p.civType
-          ?? this.civTypeById[p.civId]
-          ?? currentState?.civilizations[p.civId]?.civType
-          ?? p.civId;
+        this.currentCivType = p.civType;
         // Reset warCount to exact count from payload so remainingWars stays precise
         this.warCount = p.atWarCount;
         this.naturalWonderDirector.stopAmbient('player-changed');
