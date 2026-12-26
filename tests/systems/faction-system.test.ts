@@ -2375,5 +2375,16 @@ describe('Imperial Levy (#1338)', () => {
     };
     expect(fixtureValue(normalizeCityLevies(withLevy).cities['city-1']).levy).toBeUndefined();
     expect(getContagionSpread('city-1', withLevy)).toEqual({ pressure: 0, nearestCityId: null });
+
+    const { getUnrestReliefRows, getRegionalCapitalReliefAmount, getFederalismReliefAmount } = await import('@/systems/faction-relief');
+    const elimCity = { ...fixtureValue(eliminated.cities['city-1']), buildings: ['courthouse', 'military-administration'] };
+    const positiveRows = [
+      { label: 'Distance from capital', amount: 12 },
+      { label: 'Empire overextension', amount: 12 },
+    ];
+    expect(getUnrestReliefRows(elimCity, eliminated, positiveRows)).toEqual([]);
+    expect(getRegionalCapitalReliefAmount(elimCity, eliminated, positiveRows, elimCity)).toBe(0);
+    expect(getFederalismReliefAmount(elimCity, eliminated, positiveRows, undefined, elimCity)).toBe(0);
   });
 });
+

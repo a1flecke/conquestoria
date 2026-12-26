@@ -240,4 +240,42 @@ describe('event-chain-progression — financial-panic consequences (#990)', () =
     const debtResult = tickEventChainByKind(debtState, chain, new EventBus());
     expect(fixtureValue(debtResult.state.civilizations[civId]).gold).toBe(-25);
   });
+
+  it('ignores eliminated war opponents during reform and sanitizes non-finite gold during bailout', () => {
+    const { state: base, civId } = makeCrisisFixture({ turn: 54, era: 3 });
+    const elimWarState = {
+      ...base,
+      civilizations: {
+        ...base.civilizations,
+        [civId]: {
+          ...fixtureValue(base.civilizations[civId]),
+          diplomacy: { ...fixtureValue(base.civilizations[civId]).diplomacy, atWarWith: ['ai-dead'] },
+        },
+        'ai-dead': { ...fixtureValue(base.civilizations[civId]), id: 'ai-dead', isEliminated: true },
+      },
+    };
+    const reformChain = chainAt(elimWarState, civId, {
+      stageId: 'consequence',
+      nextEvaluationTurn: 54,
+      priorChoices: [{ stageId: 'onset', optionId: 'austerity-reform', turn: 50, actorCivId: civId }],
+    });
+    const reformResult = tickEventChainByKind(elimWarState, reformChain, new EventBus());
+    expect(fixtureValue(reformResult.state.cities.c1).unrestLevel).toBe(0);
+
+    const nanGoldState = {
+      ...base,
+      civilizations: {
+        ...base.civilizations,
+        [civId]: { ...fixtureValue(base.civilizations[civId]), gold: Number.NaN },
+      },
+    };
+    const bailoutChain = chainAt(nanGoldState, civId, {
+      stageId: 'consequence',
+      nextEvaluationTurn: 54,
+      priorChoices: [{ stageId: 'onset', optionId: 'bailout', turn: 50, actorCivId: civId }],
+    });
+    const bailoutResult = tickEventChainByKind(nanGoldState, bailoutChain, new EventBus());
+    expect(fixtureValue(bailoutResult.state.civilizations[civId]).gold).toBe(0);
+  });
 });
+

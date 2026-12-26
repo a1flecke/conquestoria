@@ -175,4 +175,10 @@ describe('Grand Contest donation contract (#1693)', () => {
     }
     expect(GRAND_CONTEST_REFUSAL_COPY['not-yet-entered']).toBe('You can join at the end of this turn.');
   });
+
+  it('refuses donations when civilization gold is non-finite', () => {
+    const state = contestState({ gold: Number.NaN });
+    expect(canDonateToContest(state, state.currentPlayer, 50)).toEqual({ ok: false, reason: 'insufficient-gold' });
+  });
 });
+

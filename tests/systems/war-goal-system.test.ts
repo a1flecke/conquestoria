@@ -419,5 +419,52 @@ describe('war goal system (#988)', () => {
       };
       expect(describeWarGoalLabel(elimAttacker, 'attacker', 'defender')).toBeNull();
     });
+
+    it('recovers non-finite citiesCapturedFromOpponent and skips eliminated bystanders during overreach treachery broadcast', () => {
+      const bus = new EventBus();
+      const state = makeWarGoalFixture(bus);
+      const targetCityId = fixtureValue(state.civilizations['defender']).cities[0];
+      let next = declareWarGoal(state, 'attacker', 'defender', 'conquer_city', targetCityId, state.turn);
+      next = {
+        ...next,
+        civilizations: {
+          ...next.civilizations,
+          attacker: {
+            ...fixtureValue(next.civilizations['attacker']),
+            diplomacy: {
+              ...fixtureValue(next.civilizations['attacker']).diplomacy,
+              warGoals: {
+                defender: {
+                  ...fixtureValue(next.civilizations['attacker']).diplomacy.warGoals!['defender']!,
+                  citiesCapturedFromOpponent: Number.NaN,
+                },
+              },
+            },
+          },
+        },
+      };
+      next = recordWarGoalCityCapture(next, 'attacker', 'defender');
+      expect(fixtureValue(next.civilizations['attacker']).diplomacy.warGoals?.['defender']?.citiesCapturedFromOpponent).toBe(1);
+      next = recordWarGoalCityCapture(next, 'attacker', 'defender');
+      const elimBystanderRelBefore = fixtureValue(next.civilizations['bystander']).diplomacy.relationships['attacker'] ?? 0;
+      next = {
+        ...next,
+        cities: { ...next.cities, [fixtureValue(targetCityId)]: { ...fixtureValue(next.cities[fixtureValue(targetCityId)]), owner: 'attacker' } },
+        civilizations: {
+          ...next.civilizations,
+          bystander: {
+            ...fixtureValue(next.civilizations['bystander']),
+            isEliminated: true,
+            diplomacy: {
+              ...fixtureValue(next.civilizations['bystander']).diplomacy,
+              relationships: { ...fixtureValue(next.civilizations['bystander']).diplomacy.relationships, attacker: elimBystanderRelBefore },
+            },
+          },
+        },
+      };
+      const penalized = applyWarGoalOverreachIfNeeded(next, 'attacker', 'defender', next.turn, bus);
+      expect(fixtureValue(penalized.civilizations['bystander']).diplomacy.relationships['attacker']).toBe(elimBystanderRelBefore);
+    });
   });
 });
+

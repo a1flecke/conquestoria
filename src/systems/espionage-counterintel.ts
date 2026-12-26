@@ -123,7 +123,8 @@ export function applyBuildingCI(
     ciBonus += faded ? 15 : 30;
   }
   if (ciBonus === 0) return civEsp;
-  const current = civEsp.counterIntelligence[cityId] ?? 0;
+  const rawCurrent = civEsp.counterIntelligence[cityId] ?? 0;
+  const current = Number.isFinite(rawCurrent) ? rawCurrent : 0;
   return setCounterIntelligence(civEsp, cityId, current + ciBonus);
 }
 
@@ -335,6 +336,7 @@ export type GoPublicDenialReason = 'not-found' | 'not-owner' | 'not-confirmed' |
 
 /** The one eligibility source for Go public; the panel's offer and the executor both ask it. */
 export function getGoPublicDenial(state: GameState, victimId: string, incidentId: string): GoPublicDenialReason | null {
+  if (isEliminatedCiv(state, victimId)) return 'not-owner';
   const incident = state.espionage?.[victimId]?.attributedIncidents?.[incidentId];
   if (!incident) return 'not-found';
   if (incident.targetCivId !== victimId) return 'not-owner';

@@ -530,5 +530,38 @@ describe('tribute payments and lifecycle (#1334)', () => {
     })).toBe(true);
     expect(isTributeContractLive(makeState(), { demanderId: DEMANDER, payerId: DEMANDER, goldPerRound: 5 })).toBe(false);
   });
+
+  it('guards non-finite strength, bilateral war standing, and non-finite payer treasury', async () => {
+    const { getTributeStrengthDenial, TRIBUTE_GRIEVANCE_ROUNDS } = await import('@/systems/diplomacy-tribute');
+    expect(getTributeStrengthDenial(
+      { midpoint: Number.NaN, uncertaintyUpper: 100, hasUsableObservation: true } as any,
+      { midpoint: 10, uncertaintyUpper: 10, hasUsableObservation: true } as any,
+    )).toBe('not-strong-enough');
+    expect(getTributeStrengthDenial(
+      { midpoint: 100, uncertaintyUpper: 100, hasUsableObservation: true } as any,
+      { midpoint: 10, uncertaintyUpper: Number.NaN, hasUsableObservation: true } as any,
+    )).toBe('not-strong-enough');
+
+    const demand = wire(makeState());
+    const refused = refuseTributeDemand(demand.state, TARGET, demand.request.id, bus());
+    if (!refused.ok) throw new Error('expected refusal');
+    const oneSidedWarLater: GameState = {
+      ...refused.state,
+      turn: refused.state.turn + TRIBUTE_GRIEVANCE_ROUNDS + 5,
+      civilizations: {
+        ...refused.state.civilizations,
+        [TARGET]: {
+          ...fixtureValue(refused.state.civilizations[TARGET]),
+          diplomacy: { ...fixtureValue(refused.state.civilizations[TARGET]).diplomacy, atWarWith: [DEMANDER] },
+        },
+      },
+    };
+    expect(getTributeDemandStanding(oneSidedWarLater, DEMANDER, TARGET)).toBe('spurned');
+
+    const nanTreasury = signed(makeState());
+    owned(nanTreasury.civilizations, TARGET).gold = Number.NaN;
+    expect(settleTributeForCiv(nanTreasury, TARGET, bus()).goldDeltaByCiv).toEqual({});
+  });
 });
+
 

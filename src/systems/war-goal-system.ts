@@ -156,7 +156,10 @@ export function recordWarGoalCityCapture(
           ...civ.diplomacy,
           warGoals: {
             ...civ.diplomacy.warGoals,
-            [previousOwnerCivId]: { ...goal, citiesCapturedFromOpponent: goal.citiesCapturedFromOpponent + 1 },
+            [previousOwnerCivId]: {
+              ...goal,
+              citiesCapturedFromOpponent: (Number.isFinite(goal.citiesCapturedFromOpponent) ? goal.citiesCapturedFromOpponent : 0) + 1,
+            },
           },
         },
       },
@@ -197,7 +200,9 @@ export function applyWarGoalOverreachIfNeeded(
     },
   };
   const allDipStates = Object.fromEntries(
-    Object.entries(next.civilizations).map(([id, c]) => [id, c.diplomacy]),
+    Object.entries(next.civilizations)
+      .filter(([id, c]) => id === civId || !c.isEliminated)
+      .map(([id, c]) => [id, c.diplomacy]),
   );
   const broadcast = broadcastTreacheryPenalty(allDipStates, civId);
   next = {

@@ -113,5 +113,10 @@ describe('embargoes', () => {
       expect(result).toHaveLength(1);
       expect(fixtureValue(result[0]).id).toBe('emb-2');
     });
+
+    it('rejects non-finite civilizationEra in canProposeEmbargo without embargo tech', () => {
+      expect(canProposeEmbargo([], Number.NaN as any, [], 'target', false)).toBe(false);
+    });
   });
 });
+

@@ -468,6 +468,28 @@ describe('#1511 MR14 — luxury service delivery', () => {
       ...base.commercePermissions!.resourcePolicies![0]!,
       serviceAllotments: Number.NaN,
     })).toBe(0);
+    expect(getLuxuryServiceCapacity(destroyedMinorState, 'minor-1', SPICES, {
+      ...base.commercePermissions!.resourcePolicies![0]!,
+      civId: 'minor-1',
+    })).toBe(0);
+
+    const nanCoverageState: GameState = {
+      ...base,
+      luxuryServiceByCiv: {
+        [BUYER]: {
+          coverageByGood: {
+            [SPICES]: { goodId: SPICES, expiresOnTurn: Number.NaN, supplierCivIds: ['old'] },
+          },
+        },
+      },
+    };
+    const healed = grantLuxuryCoverage(nanCoverageState, BUYER, SELLER, SPICES, 4, 8);
+    expect(getLuxuryCoverage(healed, BUYER, SPICES)).toEqual({
+      goodId: SPICES,
+      expiresOnTurn: 14,
+      supplierCivIds: [SELLER],
+    });
   });
 });
+
 

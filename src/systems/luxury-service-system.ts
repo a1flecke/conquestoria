@@ -83,12 +83,13 @@ export function grantLuxuryCoverage(
     return state;
   }
   const current = getLuxuryCoverage(state, civId, goodId);
+  const currentExpires = current && Number.isFinite(current.expiresOnTurn) ? current.expiresOnTurn : 0;
   const cap = state.turn + capTurns;
   const expiresOnTurn = Math.min(
     cap,
-    Math.max(current?.expiresOnTurn ?? 0, state.turn + coverageTurns),
+    Math.max(currentExpires, state.turn + coverageTurns),
   );
-  const activeSuppliers = current && current.expiresOnTurn > state.turn ? current.supplierCivIds : [];
+  const activeSuppliers = current && currentExpires > state.turn ? current.supplierCivIds : [];
   const suppliers = [...new Set([...activeSuppliers, sellerCivId])].sort();
   const existing: LuxuryServiceState = state.luxuryServiceByCiv?.[civId]
     ?? { coverageByGood: {} };
@@ -135,7 +136,7 @@ export function getLuxuryServiceCapacity(
   goodId: TradeGoodId,
   policy?: CommerceResourcePolicy,
 ): number {
-  if (state.civilizations[sellerCivId]?.isEliminated) return 0;
+  if (isInactiveParty(state, sellerCivId)) return 0;
   const good = findTradeGood(goodId);
   const nativeSource = good?.nativeSource;
   if (nativeSource?.kind !== 'resource') return 0;

@@ -3104,4 +3104,40 @@ describe('Caught in the Act: reveal and Go public (#419 PR 2)', () => {
     expect(getSpySuccessChance(-50, -50, 'gather_intel')).toBe(getSpySuccessChance(0, 0, 'gather_intel'));
     expect(getInfiltrationSuccessChance('spy_agent', -50, -50)).toBe(getInfiltrationSuccessChance('spy_agent', 0, 0));
   });
+
+  it('sanitizes non-finite existing CI in applyBuildingCI and rejects eliminated victims in getGoPublicDenial', async () => {
+    const { applyBuildingCI, getGoPublicDenial } = await import('@/systems/espionage-counterintel');
+    const nanCiEsp = { ...createEspionageCivState(), counterIntelligence: { 'city-1': Number.NaN } };
+    const updatedCi = applyBuildingCI('city-1', { buildings: ['intelligence-agency'] }, nanCiEsp, []);
+    expect(updatedCi.counterIntelligence['city-1']).toBe(20);
+
+    const state = {
+      turn: 10,
+      civilizations: {
+        victim: { isEliminated: true },
+        actor: { isEliminated: false },
+      },
+      espionage: {
+        victim: {
+          ...createEspionageCivState(),
+          detectedThreats: {
+            t1: { cityId: 'c1', foreignCivId: 'actor', detectedTurn: 10, expiresOnTurn: 15 },
+          },
+          attributedIncidents: {
+            '10:actor:c1:steal_tech': {
+              id: '10:actor:c1:steal_tech',
+              actorCivId: 'actor',
+              targetCivId: 'victim',
+              cityId: 'c1',
+              missionType: 'steal_tech',
+              landedTurn: 10,
+              tracedTurn: 10,
+            },
+          },
+        },
+      },
+    } as unknown as GameState;
+    expect(getGoPublicDenial(state, 'victim', '10:actor:c1:steal_tech')).toBe('not-owner');
+  });
 });
+

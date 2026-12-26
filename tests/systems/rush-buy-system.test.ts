@@ -293,5 +293,17 @@ describe('rush-buy buys only what the turn would let complete (#1934)', () => {
     expect(dropped).toBeGreaterThan(5);
     expect(disagreements).toEqual([]);
   });
+
+  it('refuses rush-buy without mutating state when buyer gold is non-finite', () => {
+    const { state, cityId } = fixture('rush-nan-gold', { queue: ['swordsman'], stock: 20, gold: 1000 });
+    owned(state.civilizations, 'player').gold = Number.NaN;
+    const result = rushBuyActiveProduction(state, 'player', cityId, new EventBus());
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.reason).toBe('not-enough-gold');
+      expect(result.state).toBe(state);
+    }
+  });
 });
+
 

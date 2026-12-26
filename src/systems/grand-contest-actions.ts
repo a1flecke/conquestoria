@@ -58,7 +58,7 @@ export function canDonateToContest(state: GameState, civId: string, amount: numb
   if (!contest.entrants[civId]) return { ok: false, reason: 'not-yet-entered' };
   if (!Number.isInteger(amount) || amount <= 0) return { ok: false, reason: 'invalid-amount' };
   const civ = requireIndex(state.civilizations, civId);
-  if (amount > civ.gold) return { ok: false, reason: 'insufficient-gold' };
+  if (!Number.isFinite(civ.gold) || amount > civ.gold) return { ok: false, reason: 'insufficient-gold' };
 
   const warnings: DonateWarning[] = [];
   const economicTarget = getShownEconomicTreasuryTargetForViewer(state, civId);
