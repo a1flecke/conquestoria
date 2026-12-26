@@ -1,7 +1,7 @@
 // The diplomacy panel's sections as DOM nodes. They render row data the panel has already made viewer-safe;
 // the panel wires the buttons, which these mark with classes and data attributes.
 import { sanitizeHexColor } from '@/kernel/html-safety';
-import { appendElement, appendText } from '@/ui/dom-text';
+import { appendElement, appendText, appendStyledButton } from '@/ui/dom-text';
 import { createGameButton } from '@/ui/ui-kit';
 import { createMinorCivLeagueDetails } from '@/ui/minor-civ-league-details';
 import type { CivRowData, MinorCivRowData } from './diplomacy-panel-formatting';
@@ -16,20 +16,6 @@ const REJECT = actionStyle('rgba(217,148,74,0.25)', '#d9944a');
 const NEUTRAL = actionStyle('rgba(255,255,255,0.1)', 'rgba(255,255,255,0.2)');
 const HOSTILE = actionStyle('rgba(217,74,74,0.3)', '#d94a4a');
 const answerStyle = (style: string): string => style.replace('min-height:44px;padding:6px 12px;', 'padding:5px 10px;');
-
-function appendStyledButton(
-  parent: HTMLElement,
-  label: string,
-  style: string,
-  attributes: Readonly<Record<string, string>>,
-): HTMLButtonElement {
-  const button = document.createElement('button');
-  button.style.cssText = style;
-  button.textContent = label;
-  for (const [name, value] of Object.entries(attributes)) button.setAttribute(name, value);
-  parent.appendChild(button);
-  return button;
-}
 
 export function appendReligionSummary(panel: HTMLElement, summary: { nameLine: string; statusLine: string }): void {
   const box = appendElement(panel, 'div', 'background:rgba(150,120,217,0.12);border:1px solid rgba(150,120,217,0.35);border-radius:8px;padding:10px 12px;margin-bottom:16px;font-size:12px;');

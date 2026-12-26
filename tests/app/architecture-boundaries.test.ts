@@ -633,7 +633,7 @@ describe('#1008 — city-system decomposition boundaries', () => {
     const presentationConsumers = [
       'src/ui/notification-routes/empire-routes.ts',
       'src/ui/city-panel-building-icon.ts',
-      'src/ui/city-panel.ts',
+      'src/ui/city-panel-production.ts',
       'src/app/controllers/city-panel-actions-controller.ts',
     ];
     for (const file of presentationConsumers) {

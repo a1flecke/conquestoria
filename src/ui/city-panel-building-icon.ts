@@ -2,6 +2,7 @@ import { requireIndex } from '@/systems/record-entry';
 import { escapeHtmlAttr } from '@/kernel/html-safety';
 import { PRODUCTION_ICON_FALLBACK } from '@/systems/city-production-presentation';
 import type { SpriteArt, UnitIconSource } from '@/app/ports';
+import { asSpriteMarkup, type SpriteMarkup } from '@/kernel/trusted-markup';
 import { productionIconHtml } from './legendary-wonder-icon';
 import { djb2XorUnsigned } from '@/kernel/deterministic-hash';
 import type { FactionPalette } from '@/app/view-models/faction-palette';
@@ -43,16 +44,16 @@ const PRODUCTION_ICON_STYLE =
 // gradient or pattern id with another copy that may later be removed.
 let unitIconSerial = 0;
 
-function unitIconHtml(unitType: string, source: UnitIconSource): string {
+function unitIconHtml(unitType: string, source: UnitIconSource): SpriteMarkup {
   const safeUnitType = escapeHtmlAttr(unitType);
   if (source.kind === 'png') {
     // `cq-png-static` holds the first frame: a list of icons does not animate.
-    return `<span data-unit-art="${safeUnitType}" data-unit-art-kind="png" class="cq-png-static" aria-hidden="true" ` +
-      `style="${PRODUCTION_ICON_STYLE}position:relative;">${source.html}</span>`;
+    return asSpriteMarkup(`<span data-unit-art="${safeUnitType}" data-unit-art-kind="png" class="cq-png-static" aria-hidden="true" ` +
+      `style="${PRODUCTION_ICON_STYLE}position:relative;">${source.html}</span>`);
   }
   const svg = namespaceSvgIds(source.svg, `${unitType}-${unitIconSerial++}`)
     .replace(/(<svg\b[^>]*?)\swidth="\d+"\s+height="\d+"/, `$1 width="${PRODUCTION_ICON_SIZE_PX}" height="${PRODUCTION_ICON_SIZE_PX}"`);
-  return `<span data-unit-art="${safeUnitType}" data-unit-art-kind="svg" aria-hidden="true" style="${PRODUCTION_ICON_STYLE}">${svg}</span>`;
+  return asSpriteMarkup(`<span data-unit-art="${safeUnitType}" data-unit-art-kind="svg" aria-hidden="true" style="${PRODUCTION_ICON_STYLE}">${svg}</span>`);
 }
 
 /**
@@ -62,9 +63,9 @@ function unitIconHtml(unitType: string, source: UnitIconSource): string {
  * wonder's art, or the shared emoji). The name is always rendered next to it, so the icon is decorative and hidden from assistive
  * technology.
  */
-export function getProductionItemIconHtml(art: SpriteArt, itemId: string, owner: ProductionIconOwner): string {
+export function getProductionItemIconHtml(art: SpriteArt, itemId: string, owner: ProductionIconOwner): SpriteMarkup {
   const artSvg = art.buildingArtSvg(itemId, owner.palette, PRODUCTION_ICON_SIZE_PX);
-  if (artSvg) return `<span data-building-art="${escapeHtmlAttr(itemId)}" aria-hidden="true" style="${PRODUCTION_ICON_STYLE}">${artSvg}</span>`;
+  if (artSvg) return asSpriteMarkup(`<span data-building-art="${escapeHtmlAttr(itemId)}" aria-hidden="true" style="${PRODUCTION_ICON_STYLE}">${artSvg}</span>`);
   const unitSource = art.unitIcon(itemId, owner.color);
   if (unitSource) return unitIconHtml(itemId, unitSource);
   return productionIconHtml(itemId);
@@ -75,19 +76,19 @@ export function getAnimatedBuildingIconHtml(
   buildingId: string,
   palette: FactionPalette,
   phaseKey: string,
-): string {
+): SpriteMarkup {
   // #620: production art (a plain file URL inside the panel's own inline SVG) with the owner's banner over it.
   const artSvg = art.buildingArtSvg(buildingId, palette, ICON_SIZE_PX);
   if (artSvg) {
-    return `<div class="cq-sprite-wrap cq-v2" data-state="idle" data-kind="building" ` +
-      `style="width:${ICON_SIZE_PX}px;height:${ICON_SIZE_PX}px;flex:none;overflow:hidden;border-radius:6px;">${artSvg}</div>`;
+    return asSpriteMarkup(`<div class="cq-sprite-wrap cq-v2" data-state="idle" data-kind="building" ` +
+      `style="width:${ICON_SIZE_PX}px;height:${ICON_SIZE_PX}px;flex:none;overflow:hidden;border-radius:6px;">${artSvg}</div>`);
   }
 
   const rawSvg = art.buildingSvg(buildingId, palette);
   if (!rawSvg) {
-    return `<div style="width:${ICON_SIZE_PX}px;height:${ICON_SIZE_PX}px;flex:none;` +
+    return asSpriteMarkup(`<div style="width:${ICON_SIZE_PX}px;height:${ICON_SIZE_PX}px;flex:none;` +
       `display:flex;align-items:center;justify-content:center;font-size:20px;">` +
-      `${PRODUCTION_ICON_FALLBACK}</div>`;
+      `${PRODUCTION_ICON_FALLBACK}</div>`);
   }
 
   const hash = Math.abs(djb2XorUnsigned(phaseKey));
@@ -99,7 +100,7 @@ export function getAnimatedBuildingIconHtml(
     .replace(/(<svg\b[^>]*?)\swidth="\d+"\s+height="\d+"/, `$1 width="${ICON_SIZE_PX}" height="${ICON_SIZE_PX}"`);
   const phase = (hash % 100) / 100;
 
-  return `<div class="cq-sprite-wrap cq-v2" data-state="idle" data-kind="building" ` +
+  return asSpriteMarkup(`<div class="cq-sprite-wrap cq-v2" data-state="idle" data-kind="building" ` +
     `style="--phase:${phase};width:${ICON_SIZE_PX}px;height:${ICON_SIZE_PX}px;flex:none;` +
-    `overflow:hidden;border-radius:6px;">${svg}</div>`;
+    `overflow:hidden;border-radius:6px;">${svg}</div>`);
 }
