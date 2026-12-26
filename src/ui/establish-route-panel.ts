@@ -23,11 +23,8 @@ import {
   type TradeRouteRecommendationKind,
 } from '@/systems/trade-route-recommendations';
 import { getEntitledRouteDanger } from '@/systems/trade-danger-adapters';
-import {
-  getMarketOffersForBuyer,
-  getMarketProcurementPolicy,
-  refreshMarketOffers,
-} from '@/systems/resource-market-offers';
+import { getMarketProcurementPolicy } from '@/systems/resource-market-offers';
+import { previewMarketOffers } from '@/app/view-models/market-offer-preview';
 import { ROUTE_CONTROL_NOTIFICATIONS } from '@/systems/trade-route-lifecycle';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { createGameButton, setButtonDisabled } from '@/ui/ui-kit';
@@ -89,11 +86,7 @@ export function openEstablishRoutePanel(
   let selectedCityId: string | null = null;
   let selectedMode: TradeRouteModeId = 'commerce';
   const canCarryImports = getTradeCargoCapacity(unit.type) > 0;
-  // Before any trader loads this round, preview the same snapshot the loader would build.
-  // Rendering the chooser must never publish the snapshot or reset market counters.
-  const marketOffers = canCarryImports
-    ? getMarketOffersForBuyer(refreshMarketOffers(state), viewerCivId)
-    : [];
+  const marketOffers = canCarryImports ? previewMarketOffers(state, viewerCivId) : [];
   interface DraftOrder { goodId: TradeGoodId; targetQuantity: number; maxUnitPrice: number }
   const procurementOrders: DraftOrder[] = [];
   function defaultOrder(good: TradeGoodDefinition): DraftOrder {
