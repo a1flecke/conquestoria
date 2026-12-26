@@ -49,6 +49,7 @@ describe('getRestAvailability', () => {
     expect(getRestActionAvailability({ ...damaged, health: 0 })).toEqual({ available: false });
     expect(getRestActionAvailability({ ...damaged, transportId: 'ship-1' })).toEqual({ available: false });
     expect(getRestActionAvailability({ ...damaged, airBase: { kind: 'city', cityId: 'c1' } })).toEqual({ available: false });
+    expect(getRestActionAvailability({ ...damaged, movementPointsLeft: Number.NaN })).toEqual({ available: false });
 
     const state = {
       currentPlayer: 'player',

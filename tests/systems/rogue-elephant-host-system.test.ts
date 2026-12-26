@@ -304,5 +304,51 @@ describe('Rogue Elephant Host definitions', () => {
       },
     };
     expect(resolveRogueElephantHostOutcome(elimState, targetCivId, 'defeated')).toBe(elimState);
+
+    // Zero-health host units must resolve as defeated instead of keeping the host active.
+    const forceId = active.rogueElephantHosts![targetCivId]!.forceId!;
+    const hostUnitIds = active.crisisForces![forceId]!.unitIds;
+    const deadForceState = {
+      ...active,
+      units: Object.fromEntries(
+        Object.entries(active.units).map(([id, unit]) => hostUnitIds.includes(id) ? [id, { ...unit, health: 0 }] : [id, unit]),
+      ),
+    };
+    const defeated = processRogueElephantHostTurn(deadForceState, targetCivId);
+    expect(defeated.rogueElephantHosts?.[targetCivId]?.phase).toBe('resolved');
+    expect(defeated.rogueElephantHosts?.[targetCivId]?.outcome).toBe('defeated');
+
+    // Eliminated civs do not receive harness expiry gold.
+    const { processRecoveredHarnesses, getRogueElephantHostTarget } = await import('@/systems/rogue-elephant-host-system');
+    const elimHarnessState = {
+      ...defeated,
+      turn: defeated.turn + 10,
+      civilizations: {
+        ...defeated.civilizations,
+        [targetCivId]: { ...defeated.civilizations[targetCivId]!, isEliminated: true },
+      },
+    };
+    expect(processRecoveredHarnesses(elimHarnessState, targetCivId)).toBe(elimHarnessState);
+
+    // Air-based and embarked units do not inflate approach defense.
+    const approachNeighbors = mapNeighbors(state.map, city.position)
+      .filter(pos => {
+        const tile = state.map.tiles[hexKey(pos)];
+        return tile && tile.terrain !== 'ocean' && tile.terrain !== 'coast' && tile.terrain !== 'mountain';
+      })
+      .sort((left, right) => hexKey(left).localeCompare(hexKey(right)));
+    const firstApproach = approachNeighbors[0]!;
+    const airDefState = workingStateOf(state);
+    airDefState.units['based-plane'] = {
+      ...createUnit('warrior', targetCivId, firstApproach, airDefState.idCounters),
+      id: 'based-plane',
+      airBase: { kind: 'city', cityId: city.id },
+    };
+    expect(getRogueElephantHostTarget(airDefState, targetCivId)).toEqual({
+      kind: 'city-approach',
+      cityId: city.id,
+      tileKey: hexKey(firstApproach),
+    });
   });
 });
+

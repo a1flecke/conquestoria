@@ -875,5 +875,19 @@ describe('an upgrade carries only the bonuses its new type would be trained with
       buildProductionCostContext(deadState, 'player', deadCity.id),
       1000,
     ).canUpgrade).toBe(false);
+
+    const { state: nanGoldState, city: nanGoldCity } = upgradeWorld('upgrade-nan-gold', 'horseman');
+    owned(nanGoldState.civilizations, 'player').gold = Number.NaN;
+    const nanEval = evaluateUnitUpgrade(nanGoldState, 'upgrade-unit', 'tank');
+    expect(nanEval.canUpgrade).toBe(false);
+    expect(nanEval.missing.some(req => req.kind === 'gold' && req.available === 0)).toBe(true);
+    expect(canUpgradeUnit(
+      nanGoldState.units['upgrade-unit']!,
+      nanGoldCity.id,
+      nanGoldState.cities,
+      buildProductionCostContext(nanGoldState, 'player', nanGoldCity.id),
+      Number.NaN,
+    ).canUpgrade).toBe(false);
   });
 });
+

@@ -134,6 +134,7 @@ export function getExportableQuantity(
   goodId: TradeGoodId,
   protectedReserve = 0,
 ): number {
+  if (!Number.isFinite(protectedReserve)) return 0;
   const freeNative = getFreeNativeQuantity(ledger, goodId);
   return Math.max(0, freeNative - Math.max(0, protectedReserve));
 }
@@ -144,6 +145,7 @@ export function getStorageHeadroom(
   goodId: TradeGoodId,
   capacity = BASE_STORAGE_PER_GOOD,
 ): number {
+  if (!Number.isFinite(capacity)) return 0;
   return Math.max(0, capacity - getStoredQuantity(ledger, goodId) - getIncomingQuantity(ledger, goodId));
 }
 

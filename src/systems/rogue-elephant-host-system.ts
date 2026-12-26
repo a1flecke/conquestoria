@@ -170,7 +170,7 @@ export function getRogueElephantHostTarget(state: GameState, targetCivId: string
     .map(candidate => ({
       ...candidate,
       defense: Object.values(state.units)
-        .filter(unit => unit.owner === targetCivId && unit.health > 0 && mapDistance(state.map, unit.position, candidate.position) === 0)
+        .filter(unit => unit.owner === targetCivId && unit.health > 0 && !unit.transportId && !unit.airBase && mapDistance(state.map, unit.position, candidate.position) === 0)
         .reduce((total, unit) => total + (unit.combatStrengthOverride ?? UNIT_DEFINITIONS[unit.type].strength) * unit.health / 100, 0),
     }))
     .sort((left, right) => left.defense - right.defense
@@ -276,7 +276,7 @@ export function processRecoveredHarnesses(state: GameState, targetCivId: string)
   const host = state.rogueElephantHosts?.[targetCivId];
   const civ = state.civilizations[targetCivId];
   const charge = host?.recoveredHarnesses;
-  if (!host || !civ || !charge || charge.consumed) return state;
+  if (!host || !civ || civ.isEliminated || !charge || charge.consumed) return state;
   if (state.turn < charge.expiresTurn) {
     const eligible = getTrainableUnitsForCiv(civ.techState.completed, civ.civType, getCivAvailableResources(state, targetCivId))
       .some(unit => unit.type === 'war_elephant');
@@ -297,7 +297,7 @@ export function processRogueElephantHostTurn(state: GameState, targetCivId: stri
   const host = next.rogueElephantHosts?.[targetCivId];
   if (!host) return state;
   const force = host.forceId ? next.crisisForces?.[host.forceId] : undefined;
-  if ((host.phase === 'active' || host.phase === 'dispersing') && (!force || !force.unitIds.some(unitId => next.units[unitId]))) {
+  if ((host.phase === 'active' || host.phase === 'dispersing') && (!force || !force.unitIds.some(unitId => (next.units[unitId]?.health ?? 0) > 0))) {
     return resolveRogueElephantHostOutcome(next, targetCivId, 'defeated');
   }
   if (host.phase === 'dispersing') {
@@ -322,7 +322,8 @@ function advanceDispersingHerds(state: GameState, forceId: string): GameState {
   if (!force) return state;
   let next: GameState = { ...state, units: { ...state.units } };
   for (const unitId of [...force.unitIds].sort()) {
-    if (!next.units[unitId]) continue;
+    const unit = next.units[unitId];
+    if (!unit || unit.health <= 0) continue;
     next = commitHerdRouteForTurn(next, forceId, unitId);
     for (const step of next.crisisForces?.[forceId]?.herdRoutes?.[unitId]?.steps ?? []) {
       const moved = executeUnitMove(next, unitId, step, { actor: 'world' });

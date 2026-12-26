@@ -401,4 +401,43 @@ describe('Stampede recurrence', () => {
     expect(warning.stampedes?.player?.phase).toBe('warning');
     expect(Object.values(warning.units).some(u => u.owner === 'crisis-force')).toBe(true);
   });
+
+  it('skips eliminated civs in processHerdingInsight, dead herds in pillage, and resolves defeated when all herds have zero health', () => {
+    const state = createNewGame('rome', 'stampede-dead-herds-elim', 'small');
+    const city = foundCity('player', { q: 2, r: 2 }, state.map, state.idCounters);
+    state.cities = { [city.id]: city };
+    owned(state.civilizations, 'player').cities = [city.id];
+    for (const tile of Object.values(owned(state, 'map').tiles)) tile.terrain = 'plains';
+    const warning = startStampedeWarning(state, 'player', 'explorer');
+    const herdIds = warning.crisisForces?.[warning.stampedes!.player!.forceId!]?.unitIds ?? [];
+    const firstHerdId = herdIds[0]!;
+    const firstHerd = warning.units[firstHerdId]!;
+    const tileKey = `${firstHerd.position.q},${firstHerd.position.r}`;
+    owned(warning, 'map').tiles[tileKey] = {
+      ...draftOf(warning.map.tiles[tileKey]!), owner: 'player', improvement: 'farm', improvementTurnsLeft: 0,
+    };
+
+    const deadHerdsState: typeof warning = {
+      ...warning,
+      units: Object.fromEntries(
+        Object.entries(warning.units).map(([id, unit]) => herdIds.includes(id) ? [id, { ...unit, health: 0 }] : [id, unit]),
+      ),
+      stampedes: { player: { ...warning.stampedes!.player!, phase: 'active' as const } },
+    };
+    expect(applyStampedePillage(deadHerdsState, 'player', firstHerdId)).toBe(deadHerdsState);
+    const resolved = processStampedeTurn(deadHerdsState, 'player');
+    expect(resolved.stampedes?.player?.phase).toBe('resolved');
+    expect(resolved.stampedes?.player?.outcome).toBe('defeated');
+
+    const elimInsightState = {
+      ...resolved,
+      turn: resolved.turn + 10,
+      civilizations: {
+        ...resolved.civilizations,
+        player: { ...fixtureValue(resolved.civilizations.player), isEliminated: true },
+      },
+    };
+    expect(processHerdingInsight(elimInsightState, 'player')).toBe(elimInsightState);
+  });
 });
+

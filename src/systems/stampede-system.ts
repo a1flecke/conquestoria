@@ -264,7 +264,7 @@ export function processHerdingInsight(state: GameState, targetCivId: string): Ga
   const stampede = state.stampedes?.[targetCivId];
   const civ = state.civilizations[targetCivId];
   const insight = stampede?.herdingInsight;
-  if (!stampede || !civ || !insight || insight.consumed) return state;
+  if (!stampede || !civ || civ.isEliminated || !insight || insight.consumed) return state;
   if (state.turn < insight.expiresTurn) {
     const eligibleNow = getTrainableUnitsForCiv(civ.techState.completed, civ.civType, getCivAvailableResources(state, targetCivId))
       .some(unit => unit.type === 'beast_handler' || unit.type === 'war_elephant');
@@ -289,7 +289,7 @@ export function processHerdingInsight(state: GameState, targetCivId: string): Ga
 export function applyStampedePillage(state: GameState, targetCivId: string, unitId: string): GameState {
   const stampede = state.stampedes?.[targetCivId];
   const unit = state.units[unitId];
-  if (!stampede || stampede.phase === 'resolved' || !unit || unit.owner !== CRISIS_FORCE_OWNER || (stampede.pillagesThisTurn ?? 0) >= 2) return state;
+  if (!stampede || stampede.phase === 'resolved' || !unit || unit.health <= 0 || unit.transportId || unit.airBase || unit.owner !== CRISIS_FORCE_OWNER || (stampede.pillagesThisTurn ?? 0) >= 2) return state;
   const key = hexKey(unit.position);
   const tile = state.map.tiles[key];
   if (!tile || tile.owner !== targetCivId || tile.improvement === 'none' || tile.improvementTurnsLeft !== 0 || stampede.pillagedTileKeys.includes(key)) return state;
@@ -331,7 +331,7 @@ export function processStampedeTurn(state: GameState, targetCivId: string): Game
   let next = stateWithInsight;
   const force = next.crisisForces?.[stampede.forceId];
   if (!force) return next;
-  if (!force.unitIds.some(unitId => next.units[unitId])) {
+  if (!force.unitIds.some(unitId => (next.units[unitId]?.health ?? 0) > 0)) {
     return removeStampedeForce(resolveStampedeOutcome(next, targetCivId, 'defeated'), force.id);
   }
   next = {
@@ -343,7 +343,7 @@ export function processStampedeTurn(state: GameState, targetCivId: string): Game
     for (const step of next.crisisForces?.[force.id]?.herdRoutes?.[unitId]?.steps ?? []) {
       const herd = next.units[unitId];
       const blocker = herd && Object.values(next.units).find(candidate => candidate.id !== unitId
-        && !candidate.transportId && hexKey(candidate.position) === hexKey(step));
+        && candidate.health > 0 && !candidate.transportId && !candidate.airBase && hexKey(candidate.position) === hexKey(step));
       if (herd && blocker && isHostileOwnerTo(next, herd.owner, blocker.owner)) {
         // attack-contract-exempt: world-actor: a crisis herd tramples whatever hostile unit blocks its ordered route
         const combat = resolveCombat(
