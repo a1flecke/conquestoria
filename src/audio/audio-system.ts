@@ -427,13 +427,15 @@ export class AudioSystem implements GameAudio {
         const outcome = p.outcome;
         this.naturalWonderDirector.stopAmbient('game-ended');
         const requestId = ++this.loopLoadRequestId;
-        void this.director.handleGameEnded({ outcome }).then(() => {
-          if (requestId !== this.loopLoadRequestId) return;
-          this.baseTrack = null;
-          this.accentTrack = null;
-          this.mixer.setBusSource('era', null, false, null, GAME_END_FADE_MS);
-          this.mixer.setBusSource('accent', null, false, null, GAME_END_FADE_MS);
-        });
+        void this.director.handleGameEnded({ outcome })
+          .catch(() => {})
+          .then(() => {
+            if (requestId !== this.loopLoadRequestId) return;
+            this.baseTrack = null;
+            this.accentTrack = null;
+            this.mixer.setBusSource('era', null, false, null, GAME_END_FADE_MS);
+            this.mixer.setBusSource('accent', null, false, null, GAME_END_FADE_MS);
+          });
       }),
 
       bus.on('tech:completed', p => {
@@ -586,10 +588,12 @@ export class AudioSystem implements GameAudio {
     // Preserve offline availability of war music without decoding an inaudible loop.
     void this.loader.prefetch([WAR_LAYER[eraId].file]);
 
-    const [base, accent] = await Promise.all([
-      this.baseTrack?.file === baseEntry.file ? null : this.loader.getLoop(baseEntry),
-      this.accentTrack?.file === accentEntry.file ? null : this.loader.getLoop(accentEntry),
+    const [baseResult, accentResult] = await Promise.allSettled([
+      this.baseTrack?.file === baseEntry.file ? Promise.resolve(null) : this.loader.getLoop(baseEntry),
+      this.accentTrack?.file === accentEntry.file ? Promise.resolve(null) : this.loader.getLoop(accentEntry),
     ]);
+    const base = baseResult.status === 'fulfilled' ? baseResult.value : null;
+    const accent = accentResult.status === 'fulfilled' ? accentResult.value : null;
     if (requestId !== this.loopLoadRequestId) {
       // Superseded while loading: nothing was installed, so release what was prepared.
       if (base) discardLoopSource(base);

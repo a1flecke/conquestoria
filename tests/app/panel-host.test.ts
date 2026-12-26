@@ -83,5 +83,35 @@ describe('panel host interaction blocking', () => {
       expect(host.isInteractionBlocked()).toBe(false);
       expect(listener).toHaveBeenCalledTimes(1);
     });
+
+    it('stops notifying remaining unblock listeners if an earlier listener re-blocks the host', () => {
+      const host = createPanelHost(document.createElement('div'));
+      const second = vi.fn();
+      host.onInteractionUnblocked(() => {
+        host.setBlockingOverlay('ceremony');
+      });
+      host.onInteractionUnblocked(second);
+
+      host.setBlockingOverlay('handoff');
+      host.setBlockingOverlay(null);
+
+      expect(host.isInteractionBlocked()).toBe(true);
+      expect(second).not.toHaveBeenCalled();
+    });
+
+    it('isolates a throwing unblock listener so later listeners still run', () => {
+      const host = createPanelHost(document.createElement('div'));
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const second = vi.fn();
+      host.onInteractionUnblocked(() => {
+        throw new Error('listener boom');
+      });
+      host.onInteractionUnblocked(second);
+
+      host.setBlockingOverlay('handoff');
+      expect(() => host.setBlockingOverlay(null)).not.toThrow();
+      expect(second).toHaveBeenCalledTimes(1);
+      errorSpy.mockRestore();
+    });
   });
 });

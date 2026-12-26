@@ -59,7 +59,14 @@ export function createPanelHost(layer: HTMLElement): PanelHost {
       }
       const isBlocked = blockDepth > 0;
       if (wasBlocked && !isBlocked) {
-        for (const listener of listeners) listener();
+        for (const listener of [...listeners]) {
+          if (blockDepth > 0) break;
+          try {
+            listener();
+          } catch (error) {
+            console.error('PanelHost unblock listener failed:', error);
+          }
+        }
       }
     },
     isInteractionBlocked(): boolean {

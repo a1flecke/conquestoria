@@ -64,6 +64,7 @@ export function createSelectionController(deps: SelectionControllerDeps): Select
         readonly unitId: string;
         readonly turn: number;
         readonly viewerId: string;
+        readonly playthroughId: string | undefined;
         readonly mode: 'guided' | 'standard';
       }
     | {
@@ -71,6 +72,7 @@ export function createSelectionController(deps: SelectionControllerDeps): Select
         readonly timer: ReturnType<typeof setTimeout>;
         readonly turn: number;
         readonly viewerId: string;
+        readonly playthroughId: string | undefined;
       };
 
   let guidedMoveUnitId: string | null = null;
@@ -196,16 +198,21 @@ export function createSelectionController(deps: SelectionControllerDeps): Select
     return Boolean(unitId && renderLoop.hasMovingUnit(unitId));
   }
 
-  function animateMovedUnit(unitId: string, path: HexCoord[], onSettled?: () => void): void {
+  function animateMovedUnit(unitId: string, path: HexCoord[], onSettled?: () => void): boolean {
     const movedUnit = session.getState().units[unitId];
-    if (!movedUnit || path.length < 2) return;
+    if (!movedUnit || path.length < 2) return false;
     selection.setRanges([], []);
     deps.clearUnloadState();
     renderLoop.clearHighlights();
-    renderLoop.animateUnitMove({ ...movedUnit, position: requireIndex(path, 0) }, path, () => {
+    let settled = false;
+    const finish = (): void => {
+      if (settled) return;
+      settled = true;
       ceremonies.endAction();
       onSettled?.();
-    });
+    };
+    renderLoop.animateUnitMove({ ...movedUnit, position: requireIndex(path, 0) }, path, finish);
+    return true;
   }
 
   // #1039: after a player move settles, focus jumps to the next actionable own
@@ -261,7 +268,11 @@ export function createSelectionController(deps: SelectionControllerDeps): Select
           if (!activePending || pendingFocusTask !== activePending || renderLoop.hasMovingUnit(unitId)) return;
           cancelPendingFocusTask();
           const current = session.getState();
-          if (current.turn !== stateAtMove.turn || current.currentPlayer !== stateAtMove.currentPlayer) return;
+          if (
+            current.turn !== stateAtMove.turn
+            || current.currentPlayer !== stateAtMove.currentPlayer
+            || current.playthroughId !== stateAtMove.playthroughId
+          ) return;
           if (selection.getSelectedUnitId() === unitId) selectUnit(unitId, { suppressSelectionSfx: true });
         };
         // A guided move can span multiple hexes. Refresh when the last slide
@@ -273,17 +284,27 @@ export function createSelectionController(deps: SelectionControllerDeps): Select
           unitId,
           turn: stateAtMove.turn,
           viewerId: stateAtMove.currentPlayer,
+          playthroughId: stateAtMove.playthroughId,
           mode: 'guided',
         };
         pendingFocusTask = activePending;
-        animateMovedUnit(unitId, moveResult.path, refreshMover);
+        if (!animateMovedUnit(unitId, moveResult.path, refreshMover)) {
+          ceremonies.endAction();
+          refreshMover();
+        }
       } else {
-        animateMovedUnit(unitId, moveResult.path);
+        if (!animateMovedUnit(unitId, moveResult.path)) {
+          ceremonies.endAction();
+        }
         const timer = setTimeout(() => {
           if (pendingFocusTask?.kind !== 'move-settle' || pendingFocusTask.timer !== timer) return;
           pendingFocusTask = null;
           const current = session.getState();
-          if (current.turn !== stateAtMove.turn || current.currentPlayer !== stateAtMove.currentPlayer) return;
+          if (
+            current.turn !== stateAtMove.turn
+            || current.currentPlayer !== stateAtMove.currentPlayer
+            || current.playthroughId !== stateAtMove.playthroughId
+          ) return;
           settleFocusAfterMove(unitId);
         }, MOVE_FOCUS_SETTLE_MS);
         pendingFocusTask = {
@@ -292,6 +313,7 @@ export function createSelectionController(deps: SelectionControllerDeps): Select
           unitId,
           turn: stateAtMove.turn,
           viewerId: stateAtMove.currentPlayer,
+          playthroughId: stateAtMove.playthroughId,
           mode: 'standard',
         };
       }
@@ -324,7 +346,11 @@ export function createSelectionController(deps: SelectionControllerDeps): Select
       if (pendingFocusTask?.kind !== 'select-next-unit' || pendingFocusTask.timer !== timer) return;
       pendingFocusTask = null;
       const current = session.getState();
-      if (current.turn !== stateAtSchedule.turn || current.currentPlayer !== stateAtSchedule.currentPlayer) return;
+      if (
+        current.turn !== stateAtSchedule.turn
+        || current.currentPlayer !== stateAtSchedule.currentPlayer
+        || current.playthroughId !== stateAtSchedule.playthroughId
+      ) return;
       selectNextUnit();
     }, delayMs);
     pendingFocusTask = {
@@ -332,6 +358,7 @@ export function createSelectionController(deps: SelectionControllerDeps): Select
       timer,
       turn: stateAtSchedule.turn,
       viewerId: stateAtSchedule.currentPlayer,
+      playthroughId: stateAtSchedule.playthroughId,
     };
   }
 

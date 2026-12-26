@@ -180,6 +180,11 @@ export class AudioLoader {
   }
 
   private cacheBuffer(path: string, buffer: AudioBuffer): void {
+    const previous = this.cache.get(path);
+    if (previous) {
+      this.cachedBytes -= previous.length * previous.numberOfChannels * 4;
+      this.cache.delete(path);
+    }
     const bytes = buffer.length * buffer.numberOfChannels * 4;
     if (bytes > this.byteBudget) return;
     while (this.cachedBytes + bytes > this.byteBudget && this.cache.size > 0) {

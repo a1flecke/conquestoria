@@ -21,9 +21,16 @@ export function createBrowserSaveFileAdapter(documentRef: Document = document): 
         input.accept = '.json,application/json';
         type ImportPickerState = 'pending' | 'settled';
         let pickerState: ImportPickerState = 'pending';
+        let activeReader: FileReader | null = null;
         const finish = (result: SaveFileReadResult): void => {
           if (pickerState !== 'pending') return;
           pickerState = 'settled';
+          if (activeReader) {
+            activeReader.onload = null;
+            activeReader.onabort = null;
+            activeReader.onerror = null;
+            activeReader = null;
+          }
           resolve(result);
         };
         input.addEventListener('cancel', () => {
@@ -37,6 +44,7 @@ export function createBrowserSaveFileAdapter(documentRef: Document = document): 
           }
 
           const reader = new FileReader();
+          activeReader = reader;
           reader.onload = event => {
             finish({ status: 'success', text: String(event.target?.result ?? '') });
           };
@@ -46,9 +54,17 @@ export function createBrowserSaveFileAdapter(documentRef: Document = document): 
           reader.onerror = () => {
             finish({ status: 'error', message: 'Save file could not be read.' });
           };
-          reader.readAsText(file);
+          try {
+            reader.readAsText(file);
+          } catch {
+            finish({ status: 'error', message: 'Save file could not be read.' });
+          }
         }, { once: true });
-        input.click();
+        try {
+          input.click();
+        } catch {
+          finish({ status: 'error', message: 'Save file picker could not be opened.' });
+        }
       });
     },
   };

@@ -134,4 +134,20 @@ describe('notification delivery contract', () => {
     delivery.deliver('p1', 'after throw', 'info');
     expect(fixtureValue(fixtureValue(state.notificationLog!['p1'])[0]).turn).toBe(6);
   });
+
+  it('nested withHappenedTurn restores the outer turn instead of clearing to live turn', () => {
+    const state = makeState(); // state.turn === 6
+    const { delivery } = make(state);
+    delivery.withHappenedTurn(4, () => {
+      delivery.withHappenedTurn(3, () => {
+        delivery.log('p1', 'inner turn', 'info');
+      });
+      delivery.log('p1', 'outer turn after inner', 'info');
+    });
+    delivery.log('p1', 'live turn after outer', 'info');
+    const log = fixtureValue(state.notificationLog!['p1']);
+    expect(fixtureValue(log[0]).turn).toBe(3);
+    expect(fixtureValue(log[1]).turn).toBe(4);
+    expect(fixtureValue(log[2]).turn).toBe(6);
+  });
 });

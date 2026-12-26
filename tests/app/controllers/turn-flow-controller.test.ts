@@ -1630,6 +1630,72 @@ describe('createTurnFlowController', () => {
       views.unsubscribe();
     });
   });
+
+  describe('required-choice and religion-boon modal lifecycle guards', () => {
+    it('pops the blocking overlay when showReligionBoonIfNeeded clears a stale modal and ignores duplicate boon choices', () => {
+      const state = makeFixture();
+      state.religions = {
+        rel1: {
+          id: 'rel1',
+          name: 'Solar Faith',
+          ownerCivId: 'player',
+          boon: undefined,
+          foundedTurn: 1,
+        },
+      };
+      const uiLayer = document.createElement('div');
+      document.body.appendChild(uiLayer);
+      const host = createPanelHost(uiLayer);
+      let capturedChoose: ((boon: 'tithes') => void) | undefined;
+      const deps = baseDeps(state, {
+        uiLayer,
+        getElementById: id => uiLayer.querySelector<HTMLElement>(`#${id}`),
+        setBlockingOverlay: host.setBlockingOverlay,
+        panelViews: {
+          ...panelViews,
+          turnFlow: {
+            ...panelViews.turnFlow,
+            religionBoon: (container, opts) => {
+              capturedChoose = boon => opts.onChooseBoon(boon);
+              const modal = document.createElement('div');
+              modal.id = 'religion-boon-modal';
+              container.appendChild(modal);
+              return modal;
+            },
+          },
+        },
+      });
+      const turnFlow = createTurnFlowController(deps);
+
+      expect(turnFlow.showReligionBoonIfNeeded()).toBe(true);
+      expect(host.isInteractionBlocked()).toBe(true);
+
+      // If the boon is resolved externally, re-checking must clear both modal and overlay refcount.
+      deps.session.commit({
+        ...deps.session.getState(),
+        religions: {
+          rel1: { ...deps.session.getState().religions!.rel1!, boon: 'tithes' },
+        },
+      });
+      expect(turnFlow.showReligionBoonIfNeeded()).toBe(false);
+      expect(host.isInteractionBlocked()).toBe(false);
+      expect(uiLayer.querySelector('#religion-boon-modal')).toBeNull();
+
+      // Re-open with pending boon and verify duplicate callback invocation commits only once.
+      deps.session.commit({
+        ...deps.session.getState(),
+        religions: {
+          rel1: { ...deps.session.getState().religions!.rel1!, boon: undefined },
+        },
+      });
+      expect(turnFlow.showReligionBoonIfNeeded()).toBe(true);
+      capturedChoose!('tithes');
+      capturedChoose!('tithes');
+      expect(deps.showNotification).toHaveBeenCalledTimes(1);
+      expect(host.isInteractionBlocked()).toBe(false);
+      uiLayer.remove();
+    });
+  });
 });
 
 function session_getState(deps: TurnFlowControllerDeps): GameState {

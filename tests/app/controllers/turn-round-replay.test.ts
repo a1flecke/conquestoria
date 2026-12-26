@@ -128,4 +128,48 @@ describe('createTurnRoundReplay lifecycle guards', () => {
 
     expect(animateUnitMove).toHaveBeenCalledTimes(1);
   });
+
+  it('supersedes an in-flight replayAIMoves when a newer replay starts', async () => {
+    const { createTurnRoundReplay } = await import('@/app/controllers/turn-round-replay');
+    const state = createNewGame({ civType: 'egypt', mapSize: 'small', opponentCount: 1, gameTitle: 'Replay Overlap', seed: 'replay-overlap' });
+    const unit = Object.values(state.units)[0]!;
+    const callbacks: Array<() => void> = [];
+    const animateUnitMove = vi.fn((_u, _path, onDone: () => void) => {
+      callbacks.push(onDone);
+    });
+    const replay = createTurnRoundReplay({
+      session: { getState: () => state } as never,
+      renderLoop: { animateUnitMove } as never,
+      bus: new EventBus(),
+      roundPresentationGate: { isSuppressed: () => false } as never,
+    } as never);
+
+    const first = replay.replayAIMoves([
+      {
+        unit,
+        viewerId: state.currentPlayer,
+        visibleSegments: [
+          [{ q: 0, r: 0 }, { q: 1, r: 0 }],
+          [{ q: 1, r: 0 }, { q: 2, r: 0 }],
+        ],
+      },
+    ]);
+    expect(animateUnitMove).toHaveBeenCalledTimes(1);
+
+    // Start a second replay while the first is still on segment 1.
+    const second = replay.replayAIMoves([
+      {
+        unit,
+        viewerId: state.currentPlayer,
+        visibleSegments: [[{ q: 2, r: 0 }, { q: 3, r: 0 }]],
+      },
+    ]);
+    expect(animateUnitMove).toHaveBeenCalledTimes(2);
+
+    // Completing the first replay's segment 1 must NOT animate its stale segment 2.
+    callbacks[0]!();
+    callbacks[1]!();
+    await Promise.all([first, second]);
+    expect(animateUnitMove).toHaveBeenCalledTimes(2);
+  });
 });

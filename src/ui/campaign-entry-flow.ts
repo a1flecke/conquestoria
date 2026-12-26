@@ -33,25 +33,53 @@ export function beginCampaignEntry(
     return enter(normalized);
   }
 
-  return new Promise<'entered' | 'cancelled'>(resolve => {
+  type EntryFlowState = 'pending' | 'continuing' | 'settled';
+
+  return new Promise<'entered' | 'cancelled'>((resolve, reject) => {
+    let entryState: EntryFlowState = 'pending';
+    const currentState = (): EntryFlowState => entryState;
+    const settle = (outcome: 'entered' | 'cancelled'): void => {
+      if (entryState === 'settled') return;
+      entryState = 'settled';
+      resolve(outcome);
+    };
+
     const savePanel = invoker.closest<HTMLElement>('#save-panel');
     const promptContainer = savePanel?.parentElement ?? document.body;
-    dependencies.showChallengePrompt(promptContainer, {
-      hotSeat: Boolean(normalized.hotSeat),
-      returnFocusTo: invoker,
-      onCancel: () => {
-        resolve('cancelled');
-      },
-      onContinue: async challenge => {
-        const migrated = initializeLegacyOpponentChallenge(normalized, challenge);
-        if (candidate.kind === 'stored') {
-          await dependencies.persistStoredChoice(candidate.loaded.source, migrated);
-        } else {
-          await dependencies.persistImport(migrated);
-        }
-        dependencies.onReady(migrated);
-        resolve('entered');
-      },
-    });
+    try {
+      dependencies.showChallengePrompt(promptContainer, {
+        hotSeat: Boolean(normalized.hotSeat),
+        returnFocusTo: invoker,
+        onCancel: () => {
+          if (currentState() !== 'pending') return;
+          settle('cancelled');
+        },
+        onContinue: async challenge => {
+          if (currentState() !== 'pending') return;
+          entryState = 'continuing';
+          try {
+            const migrated = initializeLegacyOpponentChallenge(normalized, challenge);
+            if (candidate.kind === 'stored') {
+              await dependencies.persistStoredChoice(candidate.loaded.source, migrated);
+            } else {
+              await dependencies.persistImport(migrated);
+            }
+            if (currentState() !== 'continuing') return;
+            dependencies.onReady(migrated);
+            settle('entered');
+          } catch (error) {
+            if (currentState() === 'continuing') {
+              entryState = 'pending';
+            }
+            throw error;
+          }
+        },
+      });
+    } catch (error) {
+      if (currentState() !== 'settled') {
+        entryState = 'settled';
+        reject(error);
+      }
+    }
   });
 }

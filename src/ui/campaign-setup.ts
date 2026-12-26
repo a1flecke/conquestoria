@@ -187,7 +187,7 @@ export function showCampaignSetup(container: HTMLElement, callbacks: CampaignSet
   });
   const mapTypeStyleTag = document.createElement('style');
   mapTypeStyleTag.textContent = `@media (min-width: 480px) { #map-type-row { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; } }`;
-  document.head.appendChild(mapTypeStyleTag);
+  mapSection.content.appendChild(mapTypeStyleTag);
   mapTypeRow.id = 'map-type-row';
   mapSection.content.appendChild(mapTypeRow);
 

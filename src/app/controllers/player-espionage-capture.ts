@@ -15,12 +15,16 @@ export interface PlayerEspionageCapture {
   showEspionageCaptureChoice: PlayerActionController['showEspionageCaptureChoice'];
 }
 
+type VerdictDecisionState = 'active' | 'resolved';
+
 export function createPlayerEspionageCapture(deps: PlayerActionControllerDeps): PlayerEspionageCapture {
   function showEspionageCaptureChoice(spyId: string, spyOwner: string): void {
-    const captorEsp = deps.session.getState().espionage?.[deps.session.getState().currentPlayer];
-    const spy = deps.session.getState().espionage?.[spyOwner]?.spies[spyId];
-    if (!captorEsp || !spy) return;
-    const spyOwnerName = deps.session.getState().civilizations[spyOwner]?.name ?? spyOwner;
+    const initialState = deps.session.getState();
+    const openedViewerId = initialState.currentPlayer;
+    const initialCaptorEsp = initialState.espionage?.[openedViewerId];
+    const spy = initialState.espionage?.[spyOwner]?.spies[spyId];
+    if (!initialCaptorEsp || !spy) return;
+    const spyOwnerName = initialState.civilizations[spyOwner]?.name ?? spyOwner;
 
     // D1: always reveal true identity to captor regardless of disguise
     const captureMessage = `You have captured ${spy.name}, a ${spy.unitType} belonging to ${spyOwnerName}.`;
@@ -29,11 +33,30 @@ export function createPlayerEspionageCapture(deps: PlayerActionControllerDeps): 
     const distanceToCity = spy.infiltrationCityId ? 0 : 1;
     const relPenalty = getSpyCaptureRelationshipPenalty(distanceToCity);
 
+    let verdictState: VerdictDecisionState = 'active';
+    const claimVerdict = (): boolean => {
+      if (verdictState !== 'active') return false;
+      verdictState = 'resolved';
+      return true;
+    };
+    const getLiveCaptureContext = () => {
+      const liveState = deps.session.getState();
+      if (liveState.currentPlayer !== openedViewerId) return null;
+      const liveCaptorEsp = liveState.espionage?.[openedViewerId];
+      const liveOwnerEsp = liveState.espionage?.[spyOwner];
+      const liveSpy = liveOwnerEsp?.spies[spyId];
+      if (!liveCaptorEsp || !liveOwnerEsp || !liveSpy) return null;
+      return { liveState, captorId: openedViewerId, liveCaptorEsp, liveOwnerEsp, liveSpy };
+    };
+
     deps.notifier.choice(captureMessage, [
       {
         label: `Expel (${relPenalty} relations)`,
         onClick: () => {
-          const captorId = deps.session.getState().currentPlayer;
+          if (!claimVerdict()) return;
+          const live = getLiveCaptureContext();
+          if (!live) return;
+          const { captorId } = live;
           let expelledSpyId = spyId;
           // Three writes, one publication (#1015).
           deps.session.batch(() => {
@@ -109,39 +132,54 @@ export function createPlayerEspionageCapture(deps: PlayerActionControllerDeps): 
         label: 'Execute',
         danger: true,
         onClick: () => {
+          if (!claimVerdict()) return;
+          if (!getLiveCaptureContext()) return;
+          let confirmState: VerdictDecisionState = 'active';
+          const claimConfirm = (): boolean => {
+            if (confirmState !== 'active') return false;
+            confirmState = 'resolved';
+            return true;
+          };
           // Second in-panel confirmation -- no window.confirm on mobile
           deps.notifier.choice(
             `Execute ${spy.name}? This cannot be undone and will severely damage relations with ${spyOwnerName}.`,
             [
               {
                 label: 'Cancel',
-                onClick: () => showEspionageCaptureChoice(spyId, spyOwner),
+                onClick: () => {
+                  if (!claimConfirm()) return;
+                  if (!getLiveCaptureContext()) return;
+                  showEspionageCaptureChoice(spyId, spyOwner);
+                },
               },
               {
                 label: 'Confirm Execute',
                 danger: true,
                 onClick: () => {
-                  const captorId = deps.session.getState().currentPlayer;
-                  const executeTurn = deps.session.getState().turn;
+                  if (!claimConfirm()) return;
+                  const live = getLiveCaptureContext();
+                  if (!live) return;
+                  const { captorId, liveState, liveOwnerEsp } = live;
+                  const executeTurn = liveState.turn;
                   deps.session.commit({
-                    ...deps.session.getState(),
+                    ...liveState,
                     espionage: {
-                      ...deps.session.getState().espionage,
-                      [spyOwner]: executeSpy(requireIndex(deps.session.getState().espionage!, spyOwner), spyId),
+                      ...liveState.espionage,
+                      [spyOwner]: executeSpy(liveOwnerEsp, spyId),
                     },
                     // Bilateral: captor's view AND spy owner's view
                     civilizations: {
-                      ...deps.session.getState().civilizations,
+                      ...liveState.civilizations,
                       [captorId]: {
-                        ...requireIndex(deps.session.getState().civilizations, captorId),
+                        ...requireIndex(liveState.civilizations, captorId),
                         diplomacy: recordSpyCaught(modifyRelationship(
-                          requireIndex(deps.session.getState().civilizations, captorId).diplomacy, spyOwner, relPenalty * 2,
+                          requireIndex(liveState.civilizations, captorId).diplomacy, spyOwner, relPenalty * 2,
                         ), spyOwner, executeTurn),
                       },
                       [spyOwner]: {
-                        ...requireIndex(deps.session.getState().civilizations, spyOwner),
+                        ...requireIndex(liveState.civilizations, spyOwner),
                         diplomacy: recordSpyCaught(modifyRelationship(
-                          requireIndex(deps.session.getState().civilizations, spyOwner).diplomacy, captorId, relPenalty * 2,
+                          requireIndex(liveState.civilizations, spyOwner).diplomacy, captorId, relPenalty * 2,
                         ), captorId, executeTurn),
                       },
                     },
@@ -159,18 +197,21 @@ export function createPlayerEspionageCapture(deps: PlayerActionControllerDeps): 
       {
         label: 'Interrogate (4 turns)',
         onClick: () => {
-          const ownerEsp = requireIndex(deps.session.getState().espionage!, spyOwner);
+          if (!claimVerdict()) return;
+          const live = getLiveCaptureContext();
+          if (!live) return;
+          const { captorId, liveState, liveCaptorEsp, liveOwnerEsp, liveSpy } = live;
           deps.session.commit({
-            ...deps.session.getState(),
+            ...liveState,
             espionage: {
-              ...deps.session.getState().espionage,
-              [deps.session.getState().currentPlayer]: startInterrogation(captorEsp, spyId, spyOwner),
+              ...liveState.espionage,
+              [captorId]: startInterrogation(liveCaptorEsp, spyId, spyOwner),
               // Set spy status to 'interrogated' on the spy owner's record
               [spyOwner]: {
-                ...ownerEsp,
+                ...liveOwnerEsp,
                 spies: {
-                  ...ownerEsp.spies,
-                  [spyId]: { ...requireIndex(ownerEsp.spies, spyId), status: 'interrogated' as const },
+                  ...liveOwnerEsp.spies,
+                  [spyId]: { ...liveSpy, status: 'interrogated' as const },
                 },
               },
             },

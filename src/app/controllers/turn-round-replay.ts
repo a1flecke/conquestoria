@@ -54,11 +54,15 @@ export function createTurnRoundReplay(deps: TurnFlowControllerDeps): TurnRoundRe
     return moves;
   }
 
+  let replayGeneration = 0;
+
   async function replayAIMoves(moves: AIMoveRecord[]): Promise<void> {
+    const generation = ++replayGeneration;
     if (roundPresentationGate.isSuppressed()) return;
     const initialState = session.getState();
     const replayViewerId = initialState.currentPlayer;
     const replayGameId = initialState.gameId;
+    const replayPlaythroughId = initialState.playthroughId;
     const replayTurn = initialState.turn;
     const visibleMoves = moves
       .filter(move => move.viewerId === replayViewerId)
@@ -67,9 +71,11 @@ export function createTurnRoundReplay(deps: TurnFlowControllerDeps): TurnRoundRe
       for (const path of visibleSegments.filter(segment => segment.length >= 2)) {
         const latest = session.getState();
         if (
-          roundPresentationGate.isSuppressed()
+          generation !== replayGeneration
+          || roundPresentationGate.isSuppressed()
           || latest.currentPlayer !== replayViewerId
           || latest.gameId !== replayGameId
+          || latest.playthroughId !== replayPlaythroughId
           || latest.turn !== replayTurn
         ) {
           return;
