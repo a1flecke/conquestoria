@@ -1,12 +1,12 @@
-import { fixtureValue } from '../helpers/fixture-value';
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
 import { createGameSession } from '@/app/game-session';
 import type { GameSessionDevHarnessContext } from '@/app/controllers/game-session-controller';
-import { createDevHarness } from '@/testing/e2e-dev-harness';
+import { createDevHarness } from '@/adapters/devtools/e2e-dev-harness';
 import { devPanelKit } from '@/ui/dev-panel-kit';
-import { createFakeSaveRepository } from '../helpers/fake-save-repository';
-import { simTimeout } from '../helpers/sim-timeout';
+import { createFakeSaveRepository } from '../../helpers/fake-save-repository';
+import { simTimeout } from '../../helpers/sim-timeout';
 
 // Entering a scenario builds a whole new game (and loads the scenario modules): 2.6 s solo at load ~15 (#608).
 const SCENARIO_ENTRY_SOLO_MS = 2_700;

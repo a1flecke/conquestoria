@@ -1,6 +1,6 @@
 /**
  * #2056 B4: the buttons and modal contract a developer panel draws with. The UI implements it
- * (`src/ui/dev-panel-kit.ts`) and `src/main.ts` hands it to the dev harness, so `src/testing` never imports `src/ui`.
+ * (`src/ui/dev-panel-kit.ts`) and `src/main.ts` hands it to the dev harness, so `src/adapters/devtools` never imports `src/ui`.
  */
 export interface DevPanelKit {
   button(label: string, variant: 'primary' | 'secondary' | 'ghost'): HTMLButtonElement;

@@ -8,7 +8,7 @@
  * scenario code, and a plain `yarn dev` carries no e2e runtime until a test page asks for it.
  */
 import type { GameSessionDevHarness, GameSessionDevHarnessContext, GameSessionDevEntry } from '@/app/controllers/game-session-controller';
-import type { FreightReplayTools } from '@/testing/freight-replay-panel';
+import type { FreightReplayTools } from '@/adapters/devtools/freight-replay-panel';
 
 async function enterRequestedScenario(
   tools: FreightReplayTools, ctx: GameSessionDevHarnessContext, search: string,
@@ -22,7 +22,7 @@ async function enterRequestedScenario(
     await ctx.enterCampaign(baseline, `Scenario: ${definition.name}`);
     return {};
   }
-  const { getCoastStudySite, getFreightVictoryProgress, mountFreightReplayPanel } = await import('@/testing/freight-replay-panel');
+  const { getCoastStudySite, getFreightVictoryProgress, mountFreightReplayPanel } = await import('@/adapters/devtools/freight-replay-panel');
   const { resumeFreightReplay } = await import('@/app/freight-replay-actions');
   const site = freightStep.kind === 'freight-coast'
     ? getCoastStudySite(freightStep.coast)
@@ -45,9 +45,9 @@ async function enterRequestedScenario(
 }
 
 async function enterRequestedE2EAutosave(ctx: GameSessionDevHarnessContext, search: string): Promise<GameSessionDevEntry | undefined> {
-  const { isExactAutosaveE2ERequest } = await import('@/testing/e2e-mode');
+  const { isExactAutosaveE2ERequest } = await import('@/adapters/devtools/e2e-mode');
   if (!isExactAutosaveE2ERequest(import.meta.env.MODE, search)) return undefined;
-  const { installE2ERuntime } = await import('@/testing/e2e-runtime');
+  const { installE2ERuntime } = await import('@/adapters/devtools/e2e-runtime');
   await installE2ERuntime({
     loadAutosave: ctx.loadAutosave,
     enterSoloCampaign: ctx.enterSoloCampaign,
