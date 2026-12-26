@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 41,
+  "schemaVersion": 42,
   "paths": [
     "autonomyByCiv",
     "autonomyByCiv.*.detections",
@@ -30,6 +30,7 @@
     "beasts.migrationPending",
     "beasts.mode",
     "beasts.sightingsByCiv",
+    "borderConfrontations",
     "cities",
     "cities.*.buildings",
     "cities.*.focus",
@@ -39,6 +40,7 @@
     "cities.*.gridSize",
     "cities.*.id",
     "cities.*.idleProduction",
+    "cities.*.legacyTechGrace",
     "cities.*.maturity",
     "cities.*.name",
     "cities.*.ownedTiles",
