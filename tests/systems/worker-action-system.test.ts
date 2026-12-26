@@ -650,5 +650,15 @@ describe('applyWorkerAction with allowReplacement', () => {
     expect(getWorkerChargesRemaining(worker({ chargesRemaining: Number.NaN }))).toBe(2);
     expect(getWorkerChargesRemaining(worker({ chargesRemaining: -3 }))).toBe(0);
     expect(getWorkerChargesRemaining(worker({ chargesRemaining: 1.9 }))).toBe(1);
+
+    const nanMoveState = state();
+    owned(nanMoveState.units, 'worker-1').movementPointsLeft = Number.NaN;
+    const nanMoveResult = applyWorkerAction(nanMoveState, 'worker-1', 'farm');
+    expect(nanMoveResult.ok).toBe(false);
+    if (!nanMoveResult.ok) {
+      expect(nanMoveResult.reason).toBe('no-movement');
+      expect(nanMoveResult.state).toBe(nanMoveState);
+    }
   });
 });
+

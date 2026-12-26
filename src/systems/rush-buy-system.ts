@@ -96,7 +96,7 @@ export function rushBuyActiveProduction(
 
   const buyer = requireIndex(candidate.civilizations, civId);
   const nextCiv = { ...buyer, gold: buyer.gold - quote.cost, units: [...buyer.units] };
-  if (nextCiv.gold < 0) {
+  if (!Number.isFinite(nextCiv.gold) || nextCiv.gold < 0) {
     return { ok: false, state, reason: 'not-enough-gold', message: `Not enough gold: need ${quote.cost}.` };
   }
 

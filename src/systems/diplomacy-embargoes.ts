@@ -18,7 +18,7 @@ export function canProposeEmbargo(
   isVassal: boolean = false,
 ): boolean {
   if (isVassal) return false;
-  if (civilizationEra < 2 && !completedTechs.some(t => EMBARGO_TECHS.includes(t))) return false;
+  if ((!Number.isFinite(civilizationEra) || civilizationEra < 2) && !completedTechs.some(t => EMBARGO_TECHS.includes(t))) return false;
   const isAllied = treaties.some(t =>
     t.type === 'alliance' && (t.civA === targetCivId || t.civB === targetCivId),
   );

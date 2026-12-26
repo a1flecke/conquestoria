@@ -182,7 +182,9 @@ export function getTributeStrengthDenial(
   theirs: MilitaryStrengthEstimate,
 ): 'unknown-military' | 'not-strong-enough' | null {
   if (!theirs.hasUsableObservation) return 'unknown-military';
-  if (own.midpoint < TRIBUTE_STRENGTH_RATIO * theirs.uncertaintyUpper) return 'not-strong-enough';
+  if (!Number.isFinite(own.midpoint) || !Number.isFinite(theirs.uncertaintyUpper) || own.midpoint < TRIBUTE_STRENGTH_RATIO * theirs.uncertaintyUpper) {
+    return 'not-strong-enough';
+  }
   return null;
 }
 
@@ -254,7 +256,8 @@ export function getTributeDemandStanding(state: GameState, demanderId: string, t
     event.type === type && event.otherCiv === targetId && event.turn >= demandTurn);
   if (since('tribute_accepted') || since('peace_made')) return 'none';
   // A grievance the demander went to war over stands until that war ends in peace.
-  const atWar = isAtWar(requireIndex(state.civilizations, demanderId).diplomacy, targetId);
+  const atWar = isAtWar(requireIndex(state.civilizations, demanderId).diplomacy, targetId)
+    || isAtWar(requireIndex(state.civilizations, targetId).diplomacy, demanderId);
   if (!atWar && state.turn - demandTurn > TRIBUTE_GRIEVANCE_ROUNDS) return 'none';
   if (since('tribute_refused')) return 'spurned';
   const live = (state.pendingDiplomacyRequests ?? []).some(request =>
@@ -405,7 +408,7 @@ export function settleTributeForCiv(state: GameState, civId: string, bus?: Event
   const goldDeltaByCiv: Record<string, number> = {};
   if (!civ) return { state, goldDeltaByCiv };
   let next = state;
-  let remainingTreasury = Math.max(0, Math.floor(civ.gold));
+  let remainingTreasury = Number.isFinite(civ.gold) ? Math.max(0, Math.floor(civ.gold)) : 0;
   for (const treaty of civ.diplomacy.treaties) {
     if (!isTributeTreaty(treaty)) continue;
     const terms = treaty.tribute;

@@ -55,20 +55,24 @@ function resolveFinancialPanicConsequence(
   let nextState = state;
   let minUnrestLevel: 0 | 1 | 2 = 0;
 
+  const safeGold = Number.isFinite(civ.gold) ? civ.gold : 0;
   if (optionId === FINANCIAL_PANIC_OPTIONS.bailout) {
     // Billed now, not at choice time — the commitment was made 4 turns ago;
     // never blocks on insufficient gold (a real loan, not a cash purchase),
     // and always guarantees a clean resolution below.
-    const cost = Math.max(0, Math.min(civ.gold, getFinancialPanicBailoutCost(era)));
-    nextState = { ...nextState, civilizations: { ...nextState.civilizations, [chain.targetCivId]: { ...civ, gold: civ.gold - cost } } };
+    const cost = Math.max(0, Math.min(safeGold, getFinancialPanicBailoutCost(era)));
+    nextState = { ...nextState, civilizations: { ...nextState.civilizations, [chain.targetCivId]: { ...civ, gold: safeGold - cost } } };
   } else if (optionId === FINANCIAL_PANIC_OPTIONS.reform) {
     // Reform holds only through calm — an ongoing major war undermines it.
-    const atWar = majorCivWarOpponentIds(civ.diplomacy.atWarWith).length > 0;
+    const atWar = majorCivWarOpponentIds(civ.diplomacy.atWarWith).some(opponentId => {
+      const opponent = state.civilizations[opponentId];
+      return Boolean(opponent && !opponent.isEliminated);
+    });
     minUnrestLevel = atWar ? FINANCIAL_PANIC_REFORM_WAR_MIN_UNREST_LEVEL : 0;
   } else {
     // Do nothing: free and harmless if the treasury already recovered on its
     // own by evaluation time; costly if it never did.
-    const recovered = civ.gold >= getFinancialPanicGoldThreshold(era);
+    const recovered = safeGold >= getFinancialPanicGoldThreshold(era);
     minUnrestLevel = recovered ? 0 : FINANCIAL_PANIC_DO_NOTHING_MIN_UNREST_LEVEL;
   }
 

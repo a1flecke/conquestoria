@@ -107,6 +107,7 @@ export function getRegionalCapitalReliefAmount(
   regionalCapital: City | null = getRegionalCapitalCity(state, city.owner),
   context?: UnrestEvaluationContext,
 ): number {
+  if (state.civilizations[city.owner]?.isEliminated) return 0;
   const capital = getCapitalCity(state, city.owner);
   const distance = rows.find(row => row.label === 'Distance from capital')?.amount ?? 0;
   const overextension = rows.find(row => row.label === 'Empire overextension')?.amount ?? 0;
@@ -165,7 +166,7 @@ function getBureaucracyReliefAmount(
   regionalCapital: City | null = getRegionalCapitalCity(state, city.owner),
 ): number {
   const civ = state.civilizations[city.owner];
-  if (!civ) return 0;
+  if (!civ || civ.isEliminated) return 0;
   const distance = rows.find(row => row.label === 'Distance from capital')?.amount ?? 0;
   const overextension = rows.find(row => row.label === 'Empire overextension')?.amount ?? 0;
   if (overextension === 0) return 0;
@@ -232,7 +233,7 @@ function getRailwayAdministrationReliefAmount(
   regionalCapital: City | null = getRegionalCapitalCity(state, city.owner),
 ): number {
   const civ = state.civilizations[city.owner];
-  if (!civ) return 0;
+  if (!civ || civ.isEliminated) return 0;
   const distance = rows.find(row => row.label === 'Distance from capital')?.amount ?? 0;
   const overextension = rows.find(row => row.label === 'Empire overextension')?.amount ?? 0;
   if (distance === 0) return 0;
@@ -267,7 +268,7 @@ export function getFederalismReliefAmount(
   regionalCapital: City | null = getRegionalCapitalCity(state, city.owner),
 ): number {
   const civ = state.civilizations[city.owner];
-  if (!civ) return 0;
+  if (!civ || civ.isEliminated) return 0;
   const distance = rows.find(row => row.label === 'Distance from capital')?.amount ?? 0;
   const overextension = rows.find(row => row.label === 'Empire overextension')?.amount ?? 0;
   if (overextension === 0) return 0;
@@ -310,6 +311,7 @@ export function getUnrestReliefRows(
   positiveRows: UnrestPressureRow[],
   context: UnrestEvaluationContext = createUnrestEvaluationContext(),
 ): UnrestPressureRow[] {
+  if (state.civilizations[city.owner]?.isEliminated) return [];
   return UNREST_RELIEF_SOURCES.flatMap(source =>
     source.isActive(city, state, context) ? source.reliefRows(city, state, positiveRows, context) : []);
 }
