@@ -74,6 +74,7 @@ import {
   type EspionageNotificationEventType,
 } from '@/ui/notification-routes/espionage-notification-audience';
 import { worldAgeFromNumber } from '@/systems/era-types';
+import { completeCivs } from '../helpers/complete-civs';
 
 vi.mock('@/systems/discovery-system', () => ({
   hasMetCivilization: (_s: unknown, viewer: string, target: string) => viewer === 'p2' && target === 'p1',
@@ -99,7 +100,7 @@ function makeSink() {
 }
 
 function makeState(partial: Partial<GameState> = {}): GameState {
-  return {
+  return completeCivs({
     turn: 5,
     currentPlayer: 'p3',
     civilizations: {
@@ -110,7 +111,7 @@ function makeState(partial: Partial<GameState> = {}): GameState {
     units: {},
     cities: { c1: { id: 'c1', name: 'Thebes', owner: 'p1', position: { q: 0, r: 0 } } } as any,
     ...partial,
-  } as GameState;
+  } as GameState);
 }
 
 describe('notification routing', () => {

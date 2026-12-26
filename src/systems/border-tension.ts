@@ -58,12 +58,12 @@ export function getBorderTensionCities<C extends TensionCity>(
   const relation = classifyTerritorialRelation(state, intruderCivId, hostCivId);
   if (relation === 'alliance' || relation === 'open-borders' || relation === 'vassalage') return [];
 
-  const cities = (host.cities ?? [])
+  const cities = (host.cities)
     .map(id => state.cities[id])
     .filter((city): city is C => !!city && city.owner === hostCivId && (knowledge.cityKnown?.(city) ?? true));
   if (cities.length === 0) return [];
 
-  const intruders = (intruder.units ?? [])
+  const intruders = (intruder.units)
     .map(id => state.units[id])
     .filter((unit): unit is TensionUnit => {
       if (!unit || unit.owner !== intruderCivId || (UNIT_DEFINITIONS[unit.type]?.strength ?? 0) <= 0) return false;

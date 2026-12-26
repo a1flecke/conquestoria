@@ -8,6 +8,7 @@ import { LEGENDARY_WONDER_DEFINITIONS } from '@/systems/legendary-wonder-definit
 import { processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
 import { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
+import { completeCivs } from '../helpers/complete-civs';
 
 const era10Techs = TECH_TREE.filter(t => t.era === 10);
 
@@ -201,7 +202,7 @@ function makeAiState(opts: {
     unitIds.push(u.id);
   }
 
-  return {
+  return completeCivs({
     turn: 10, era: 10, currentPlayer: 'ai-1', gameOver: false, winner: null,
     map,
     units: existingUnits,
@@ -230,7 +231,7 @@ function makeAiState(opts: {
     legendaryWonderProjects: {},
     builtNationalProjects: {},
     espionage: {},
-  } as unknown as GameState;
+  } as unknown as GameState);
 }
 
 describe('era 10 AI queuing', () => {
@@ -282,7 +283,7 @@ describe('era 10 AI queuing', () => {
     };
     const city1 = foundCity('ai-1', { q: 0, r: 0 }, map, counters);
     const city2 = foundCity('ai-1', { q: 5, r: 0 }, map, counters);
-    const state = {
+    const state = completeCivs({
       turn: 10, era: 10, currentPlayer: 'ai-1', gameOver: false, winner: null,
       map,
       units: {},
@@ -305,7 +306,7 @@ describe('era 10 AI queuing', () => {
       pendingDiplomacyRequests: [], legendaryWonderIntel: {},
       legendaryWonderHistory: { destroyedStrongholds: [], discoveredSites: [] },
       legendaryWonderProjects: {}, builtNationalProjects: {}, espionage: {},
-    } as unknown as GameState;
+    } as unknown as GameState);
 
     const bus = new EventBus();
     const result = processNonHumanMajorRound(state, bus).state;

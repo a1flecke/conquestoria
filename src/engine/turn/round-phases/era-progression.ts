@@ -63,7 +63,7 @@ function runEraProgression(state: GameState, context: RoundPhaseContext): GameSt
       bus.emit('civilization:era-advanced', { civId, previousEra, era });
       // Babylon "Cradle of Knowledge" (#1692 A3): one free technology per era entered. Judged against the
       // round-start baseline, so the free technology can never trigger a second grant in the same round.
-      if (resolveCivDefinition(newState, civ.civType ?? '')?.bonusEffect.type === 'free_tech_on_era' && !civ.isEliminated) {
+      if (resolveCivDefinition(newState, civ.civType)?.bonusEffect.type === 'free_tech_on_era' && !civ.isEliminated) {
         const grant = grantFreeTech(civ.techState);
         if (grant.grantedTech) {
           newState = {

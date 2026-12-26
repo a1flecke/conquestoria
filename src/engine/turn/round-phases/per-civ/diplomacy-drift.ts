@@ -66,22 +66,20 @@ export function recordVassalagePeaks(state: GameState, turn: CivTurn): GameState
   const { civId, currentCivState } = turn;
 
   // Update peak counts (read from state to pick up earlier mutations in this loop)
-  if (currentCivState.diplomacy) {
-    const cityCount = currentCivState.cities.length;
-    const milCount = getVassalageMilitaryCount(state, civId);
-    const { peakCities, peakMilitary } = currentCivState.diplomacy.vassalage;
-    if (cityCount <= peakCities && milCount <= peakMilitary) return state;
-    return withMajorCiv(state, civId, live => ({
-      ...live,
-      diplomacy: {
-        ...live.diplomacy,
-        vassalage: {
-          ...live.diplomacy.vassalage,
-          ...(cityCount > peakCities ? { peakCities: cityCount } : {}),
-          ...(milCount > peakMilitary ? { peakMilitary: milCount } : {}),
-        },
+  const cityCount = currentCivState.cities.length;
+  const milCount = getVassalageMilitaryCount(state, civId);
+  const { peakCities, peakMilitary } = currentCivState.diplomacy.vassalage;
+  if (cityCount <= peakCities && milCount <= peakMilitary) return state;
+  return withMajorCiv(state, civId, live => ({
+    ...live,
+    diplomacy: {
+      ...live.diplomacy,
+      vassalage: {
+        ...live.diplomacy.vassalage,
+        ...(cityCount > peakCities ? { peakCities: cityCount } : {}),
+        ...(milCount > peakMilitary ? { peakMilitary: milCount } : {}),
       },
-    }));
-  }
+    },
+  }));
   return state;
 }

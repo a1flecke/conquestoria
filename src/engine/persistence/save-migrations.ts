@@ -1,5 +1,6 @@
 import type { GameState } from '@/core/types';
 export type { GameState };
+import { fillMissingCivFields } from './migrations/steps/legacy-main-fixups';
 import { CURRENT_SAVE_SCHEMA_VERSION } from './save-schema-version';
 import { ORDERED_MIGRATIONS_BY_VERSION } from './migrations/ordered';
 import { UNCONDITIONAL_PASSES } from './migrations/pipeline';
@@ -79,7 +80,7 @@ export function migrateSaveToCurrent(raw: unknown): GameState {
   }
 
   // 1. Ordered versioned migrations — once each, in order, only below current.
-  let state = structuredClone(raw) as GameState;
+  let state = fillMissingCivFields(structuredClone(raw) as GameState);
   for (let version = sourceVersion + 1; version <= CURRENT_SAVE_SCHEMA_VERSION; version += 1) {
     const migration = ORDERED_MIGRATIONS_BY_VERSION[version];
     if (!migration) {

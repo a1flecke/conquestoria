@@ -65,8 +65,8 @@ function isCompatibleMemberSet(state: GameState, memberIds: readonly string[]): 
       const rightId = requireIndex(memberIds, rightIndex);
       const right = getLivingIndependentMinor(state, rightId);
       if (!right) return false;
-      const leftWars = left.minorCiv.diplomacy.atWarWith ?? [];
-      const rightWars = right.minorCiv.diplomacy.atWarWith ?? [];
+      const leftWars = left.minorCiv.diplomacy.atWarWith;
+      const rightWars = right.minorCiv.diplomacy.atWarWith;
       if (leftWars.includes(rightId) || rightWars.includes(left.minorCiv.id)) return false;
       if (mapDistance(state.map, left.city.position, right.city.position) > MINOR_CIV_LEAGUE_RULES.radius) {
         return false;
@@ -94,7 +94,7 @@ function hasLiveConcernSource(state: GameState, league: MinorCivLeague): boolean
   return league.memberIds.some(memberId => {
     const member = getLivingIndependentMinor(state, memberId);
     if (!member) return false;
-    const targets = new Set<string>(member.minorCiv.diplomacy.atWarWith ?? []);
+    const targets = new Set<string>(member.minorCiv.diplomacy.atWarWith);
     for (const [targetId, grievance] of Object.entries(member.minorCiv.regionalGrievanceByCiv ?? {})) {
       if (grievance.status === 'mobilizing' || grievance.status === 'coalition-talks') targets.add(targetId);
     }

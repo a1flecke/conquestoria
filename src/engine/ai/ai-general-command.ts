@@ -530,11 +530,11 @@ function specialtyNeed(state: GameState, civId: string, specialtyId: string): nu
       return Math.min(far, 4);
     }
     case 'endurance':
-      return Math.min(majorCivWarOpponentIds(civ?.diplomacy?.atWarWith).length * 2, 4);
+      return Math.min(majorCivWarOpponentIds(civ?.diplomacy.atWarWith).length * 2, 4);
     case 'siegemaster': {
       // #939: a Siegemaster's Breach pays off for an army that can hurt a city. Own units whose attack can target a
       // city, capped; only meaningful while at war. Owned state only, never difficulty.
-      if (majorCivWarOpponentIds(civ?.diplomacy?.atWarWith).length === 0) return 0;
+      if (majorCivWarOpponentIds(civ?.diplomacy.atWarWith).length === 0) return 0;
       const siegeUnits = units.filter(u => hasAICombatRole(u.type) && isCityBombardUnit(u.type)).length;
       return Math.min(siegeUnits, 4);
     }

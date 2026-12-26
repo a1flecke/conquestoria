@@ -320,7 +320,7 @@ export function decideBorderWithdrawalAsAI(
   const intruder = state.civilizations[intruderCivId];
   const feasibility = assessBorderWithdrawalFeasibility(state, intruderCivId, hostCivId);
   if (!intruder) return { accepted: false, feasibility };
-  const definition = resolveCivDefinition(state, intruder.civType ?? '');
+  const definition = resolveCivDefinition(state, intruder.civType);
   const era = resolveCivilizationEra(intruder.techState.completed);
   const intel = buildViewerMilitaryIntel(state, intruderCivId);
   const ownStrength = estimatePerceivedCivStrength(intel, intruderCivId, era).midpoint;
@@ -619,7 +619,7 @@ export function getBorderTensionPresentationForViewer(state: GameState, viewerId
   const centers = new Map<string, HexCoord>();
   for (const [otherId, other] of Object.entries(state.civilizations)) {
     if (otherId === viewerId || other.isEliminated) continue;
-    if (viewer.diplomacy && isAtWar(viewer.diplomacy, otherId)) continue;
+    if (isAtWar(viewer.diplomacy, otherId)) continue;
     const approached = visibility
       ? getBorderTensionCities(state, viewerId, otherId, { unitKnown: unit => isVisible(visibility, unit.position) })
       : [];

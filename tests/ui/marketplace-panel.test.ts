@@ -10,6 +10,7 @@ import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
 import { resourceGoodId } from '@/systems/trade-good-definitions';
 import type { ReserveLedger } from '@/core/types/commerce';
 import type { GameState } from '@/core/types';
+import { completeCivs } from '../helpers/complete-civs';
 
 function buildMarketState(overrides: Partial<NonNullable<GameState['marketplace']>> = {}): NonNullable<GameState['marketplace']> {
   return { tradeRoutes: [], ...overrides };
@@ -22,7 +23,7 @@ function buildState(params: {
   cities?: Record<string, unknown>;
   tiles?: Record<string, unknown>;
 }): WorkingState {
-  return {
+  return completeCivs({
     currentPlayer: params.currentPlayer,
     marketplace: buildMarketState(),
     civilizations: {
@@ -54,7 +55,7 @@ function buildState(params: {
       wrapsHorizontally: false,
       rivers: [],
     },
-  } as unknown as WorkingState;
+  } as unknown as WorkingState);
 }
 
 // All unique techs needed to unlock all resources — derived from the catalog so it
@@ -276,7 +277,7 @@ describe('createMarketplacePanel', () => {
   it('hot-seat: two players see only their own tech-known resources', () => {
     // player1 has irrigation (silk); player2 has mining-tech (gems)
     // We open once per player and verify isolation
-    const mkState = (player: string, techs: string[]): GameState => ({
+    const mkState = (player: string, techs: string[]): GameState => (completeCivs({
       currentPlayer: player,
       marketplace: buildMarketState(),
       civilizations: {
@@ -302,7 +303,7 @@ describe('createMarketplacePanel', () => {
         },
       },
       map: { tiles: {}, width: 10, height: 10, wrapsHorizontally: false, rivers: [] },
-    } as unknown as GameState);
+    } as unknown as GameState));
 
     // Player 1 sees silk, not gems
     createMarketplacePanel(container, mkState('p1', ['irrigation']), { onClose: vi.fn() });
@@ -504,7 +505,7 @@ describe('createMarketplacePanel', () => {
       },
     } : {};
 
-    return {
+    return completeCivs({
       turn: 5,
       currentPlayer: 'p1',
       marketplace: buildMarketState(),
@@ -565,7 +566,7 @@ describe('createMarketplacePanel', () => {
           civType: 'rome',
         } as unknown as never,
       },
-    } as unknown as GameState;
+    } as unknown as GameState);
   }
 
   describe('the retired instant market leaves no panel affordance (#1516)', () => {

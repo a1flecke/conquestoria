@@ -20,7 +20,7 @@ function runDiplomacyTrade(state: GameState, context: RoundPhaseContext): GameSt
   // --- Vassal auto-joins overlord's embargoes ---
   if (newState.embargoes) {
     for (const [civId, civ] of Object.entries(newState.civilizations)) {
-      const overlordId = civ.diplomacy?.vassalage.overlord;
+      const overlordId = civ.diplomacy.vassalage.overlord;
       if (!overlordId) continue;
       for (const embargo of newState.embargoes) {
         if (embargo.participants.includes(overlordId) && !embargo.participants.includes(civId)) {

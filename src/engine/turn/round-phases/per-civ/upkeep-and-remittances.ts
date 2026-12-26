@@ -23,7 +23,7 @@ export function settleUpkeepAndRemittances(state: GameState, turn: CivTurn, inco
   income.totalGold -= outpostUpkeep;
 
   // Vassalage tribute (25% of gold income flows to overlord)
-  if (civ.diplomacy?.vassalage.overlord) {
+  if (civ.diplomacy.vassalage.overlord) {
     const tribute = processVassalageTribute(income.totalGold);
     income.totalGold -= tribute.tributeAmount;
     const overlordId = civ.diplomacy.vassalage.overlord;

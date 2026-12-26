@@ -108,8 +108,8 @@ export function commitTreatyAgreement(state: GameState, civAId: string, civBId: 
   const cap = type === 'arms_control_pact' ? computeArmsControlCap(state, civAId, civBId) : undefined;
   const aState = signTreaty(civA.diplomacy, civAId, civBId, type, turns, state.turn, cap);
   const bState = signTreaty(civB.diplomacy, civBId, civAId, type, turns, state.turn, cap);
-  const aBonus = resolveCivDefinition(state, civA.civType ?? '')?.bonusEffect;
-  const bBonus = resolveCivDefinition(state, civB.civType ?? '')?.bonusEffect;
+  const aBonus = resolveCivDefinition(state, civA.civType)?.bonusEffect;
+  const bBonus = resolveCivDefinition(state, civB.civType)?.bonusEffect;
   const relationshipBonus = (aBonus?.type === 'allied_kingdoms' ? aBonus.treatyRelationshipBonus : 0)
     + (bBonus?.type === 'allied_kingdoms' ? bBonus.treatyRelationshipBonus : 0);
   bus.emit('diplomacy:treaty-accepted', { civA: civAId, civB: civBId, treaty: type });

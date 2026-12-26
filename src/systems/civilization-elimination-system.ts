@@ -153,7 +153,7 @@ export function eliminateCivilization(
     const relationships = { ...other.diplomacy.relationships };
     delete relationships[civId];
     const satelliteSurveillanceTargets = { ...other.satelliteSurveillanceTargets };
-    const otherVassalage = { ...defaultVassalage, ...(other.diplomacy.vassalage ?? {}) };
+    const otherVassalage = { ...defaultVassalage, ...(other.diplomacy.vassalage) };
     delete satelliteSurveillanceTargets[civId];
     // #988: no living civ can keep pursuing a war goal against a now-dead one.
     let otherWarGoals = other.diplomacy.warGoals;
@@ -476,7 +476,7 @@ export function reconcileCivilizationLiveness(
     const verdict = getCivilizationLiveness(working, civId);
     if (verdict.reason === 'no-survival-assets') {
       const releasedVassalIds = Object.entries(working.civilizations)
-        .filter(([, civ]) => civ.diplomacy?.vassalage?.overlord === civId)
+        .filter(([, civ]) => civ.diplomacy.vassalage.overlord === civId)
         .map(([id]) => id)
         .sort();
       const victor = eliminatedBy !== null && typeof eliminatedBy === 'object'

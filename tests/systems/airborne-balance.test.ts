@@ -6,6 +6,7 @@ import { TRAINABLE_UNITS } from '@/systems/city-system';
 import { MAP_DIMENSIONS } from '@/engine/setup/game-state';
 import { hexesInRange } from '@/kernel/deterministic-hex-plane';
 import type { GameState, Unit } from '@/core/types';
+import { completeCivs } from '../helpers/complete-civs';
 
 function tile(terrain: string) {
   return { terrain };
@@ -69,7 +70,7 @@ describe('paradrop balance — representative situations (#543 spec §17)', () =
         id: `aa-trial-${i}`, type: 'mobile_aa', owner: 'civ-b', position: { q: 2, r: 1 },
         movementPointsLeft: 2, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
       };
-      const state: GameState = {
+      const state: GameState = completeCivs({
         turn: i + 1,
         gameId: `balance-trial-${i}`,
         idCounters: emptyIdCounters(),
@@ -94,7 +95,7 @@ describe('paradrop balance — representative situations (#543 spec §17)', () =
           width: 20, height: 20, wrapsHorizontally: false,
           tiles: { '0,0': tile('grassland'), '1,1': tile('grassland'), '2,1': tile('grassland') },
         },
-      } as unknown as GameState;
+      } as unknown as GameState);
 
       const result = executeParadrop(state, unitId, { q: 1, r: 1 });
       if (!result.ok) throw new Error('expected ok');
@@ -132,13 +133,13 @@ describe('paradrop balance — representative situations (#543 spec §17)', () =
       id: 'para-1', type: 'paratrooper', owner: 'civ-a', position: { q: 0, r: 0 },
       movementPointsLeft: 0, health: 100, experience: 0, hasMoved: true, hasActed: true, isResting: false,
     };
-    const state = {
+    const state = completeCivs({
       idCounters: emptyIdCounters(),
       units: { 'para-1': paratrooper },
       cities: { 'city-1': { id: 'city-1', owner: 'civ-a', position: { q: 0, r: 0 }, buildings: ['airfield'] } },
       civilizations: { 'civ-a': { diplomacy: { atWarWith: [] }, visibility: { tiles: { '0,0': 'visible', '1,1': 'visible' } } } },
       map: { width: 10, height: 10, wrapsHorizontally: false, tiles: { '0,0': tile('grassland'), '1,1': tile('grassland') } },
-    } as unknown as GameState;
+    } as unknown as GameState);
 
     expect(getParadropTargets(state, 'para-1')).toEqual([]);
   });
@@ -183,7 +184,7 @@ describe('air assault balance — representative situations (#543 Phase 2 spec �
         id: `aa-trial-${i}`, type: 'mobile_aa', owner: 'civ-b', position: { q: 2, r: 1 },
         movementPointsLeft: 2, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
       };
-      const state: GameState = {
+      const state: GameState = completeCivs({
         turn: i + 1,
         gameId: `air-assault-balance-trial-${i}`,
         idCounters: emptyIdCounters(),
@@ -208,7 +209,7 @@ describe('air assault balance — representative situations (#543 Phase 2 spec �
           width: 20, height: 20, wrapsHorizontally: false,
           tiles: { '0,0': tile('grassland'), '1,1': tile('grassland'), '2,1': tile('grassland') },
         },
-      } as unknown as GameState;
+      } as unknown as GameState);
 
       const result = executeAirAssault(state, passengerId, { q: 1, r: 1 });
       if (!result.ok) throw new Error('expected ok');
@@ -236,13 +237,13 @@ describe('air assault balance — representative situations (#543 Phase 2 spec �
       movementPointsLeft: 0, health: 100, experience: 0, hasMoved: true, hasActed: true, isResting: false,
       airBase: { kind: 'city', cityId: 'city-1' },
     };
-    const state = {
+    const state = completeCivs({
       idCounters: emptyIdCounters(),
       units: { 'inf-1': passenger, 'heli-1': helicopter },
       cities: { 'city-1': { id: 'city-1', owner: 'civ-a', position: { q: 0, r: 0 }, buildings: ['helicopter_base'] } },
       civilizations: { 'civ-a': { diplomacy: { atWarWith: [] }, visibility: { tiles: { '0,0': 'visible', '1,1': 'visible' } } } },
       map: { width: 10, height: 10, wrapsHorizontally: false, tiles: { '0,0': tile('grassland'), '1,1': tile('grassland') } },
-    } as unknown as GameState;
+    } as unknown as GameState);
 
     expect(getAirAssaultTargets(state, 'inf-1')).toEqual([]);
   });
@@ -269,7 +270,7 @@ describe('air assault balance — representative situations (#543 Phase 2 spec �
       movementPointsLeft: 5, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
       airBase: { kind: 'city', cityId: 'city-2' },
     };
-    const state = {
+    const state = completeCivs({
       turn: 1,
       idCounters: emptyIdCounters(),
       units: { 'para-1': paratrooper, 'inf-1': infantry, 'heli-1': helicopter },
@@ -288,7 +289,7 @@ describe('air assault balance — representative situations (#543 Phase 2 spec �
         width: 20, height: 20, wrapsHorizontally: false,
         tiles: { '0,0': tile('grassland'), '1,1': tile('grassland'), '10,0': tile('grassland'), '11,1': tile('grassland') },
       },
-    } as unknown as GameState;
+    } as unknown as GameState);
 
     const availableBefore = Object.values(state.units).filter(u => !u.hasActed).length;
 

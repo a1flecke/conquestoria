@@ -76,6 +76,6 @@ export function resolveWorldAge(state: Pick<GameState, 'civilizations' | 'cities
     .map(civId => requireIndex(state.civilizations, civId));
   if (active.length === 0) return worldAgeFromNumber(1);
   const required = Math.floor(active.length / 2) + 1;
-  const eras = active.map(civ => resolveCivilizationEra(civ.techState?.completed ?? []));
+  const eras = active.map(civ => resolveCivilizationEra(civ.techState.completed));
   return worldAgeFromNumber(Math.max(1, ...eras.filter(candidate => eras.filter(era => era >= candidate).length >= required)));
 }

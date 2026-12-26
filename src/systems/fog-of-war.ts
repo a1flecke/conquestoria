@@ -305,7 +305,7 @@ export function applySatelliteSurveillance(
 export function applyMassSurveillanceReveal(state: GameState, viewerCivId: string): GameState {
   const viewer = state.civilizations[viewerCivId];
   const visibility = viewer?.visibility;
-  if (!visibility || !viewer.diplomacy) return state;
+  if (!visibility) return state;
 
   const atWarWith = new Set(viewer.diplomacy.atWarWith);
   if (atWarWith.size === 0) return state;

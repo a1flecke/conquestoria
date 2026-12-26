@@ -63,7 +63,7 @@ export function completeUnitProduction(
     : findCityUnitSpawnTile(next, { ownerId: civId, unitType, stacking: 'same-owner' }, city.position);
   if (!spawnPosition) return { ok: false, reason: 'no-legal-city-spawn-tile' };
   const idCounters = draftOf(next.idCounters);
-  const civDef = resolveCivDefinition(next, civ.civType ?? '');
+  const civDef = resolveCivDefinition(next, civ.civType);
   const unit = createUnit(unitType, civId, spawnPosition, idCounters, civDef?.bonusEffect);
   next = { ...next, idCounters };
 

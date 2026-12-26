@@ -24,6 +24,7 @@ import { BEAST_OWNER } from '@/systems/beast-system';
 import { selectDefenderForAttack } from '@/systems/combat-defense-strength';
 import { assertAirBaseIntegrity, assertNoIllegalBlockingOccupancy } from '../helpers/save-state-invariants';
 import { owned, ownedDiplomacy, ownedPirates } from '../helpers/owned-state';
+import { completeCivs } from '../helpers/complete-civs';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -229,7 +230,7 @@ describe('combat-reward-system', () => {
 function makeRewardState(): WorkingState {
   const attacker = { ...createUnit('warrior', 'player', { q: 0, r: 0 }, mkC()), id: 'attacker', health: 40 };
   const defender = { ...createUnit('warrior', 'ai-1', { q: 1, r: 0 }, mkC()), id: 'defender', health: 1 };
-  return {
+  return completeCivs({
     turn: 3,
     era: 1,
     currentPlayer: 'player',
@@ -287,7 +288,7 @@ function makeRewardState(): WorkingState {
     embargoes: [],
     defensiveLeagues: [],
     idCounters: { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 },
-  } as WorkingState;
+  } as WorkingState);
 }
 
 describe('applyCombatOutcomeToState', () => {
@@ -805,7 +806,7 @@ describe('applyCombatOutcomeToState', () => {
       defenderPosition: { q: 1, r: 0 },
     };
 
-    const applied = applyCombatOutcomeToState(state, result, 64);
+    const applied = applyCombatOutcomeToState(completeCivs(state), result, 64);
 
     expect(fixtureValue(applied.state.minorCivs['mc-test']).diplomacy.events).toContainEqual({
       type: 'military_attacked',
@@ -1036,7 +1037,7 @@ describe('applyCombatOutcomeToState', () => {
       defenderPosition: { q: 1, r: 0 },
     };
 
-    const applied = applyCombatOutcomeToState(minimalState, result, 42);
+    const applied = applyCombatOutcomeToState(completeCivs(minimalState), result, 42);
     const updatedAttacker = applied.state.units['attacker'];
     expect(updatedAttacker?.hasActed).toBe(true);
     expect(updatedAttacker?.movementPointsLeft).toBe(0);
@@ -1067,7 +1068,7 @@ describe('applyCombatOutcomeToState', () => {
       defenderPosition: { q: 1, r: 0 },
     };
 
-    const applied = applyCombatOutcomeToState(minimalState, result, 42);
+    const applied = applyCombatOutcomeToState(completeCivs(minimalState), result, 42);
     expect(applied.state.units['attacker']).toBeUndefined();
     expect(applied.attackerDefeated).toBe(true);
   });

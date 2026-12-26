@@ -8,8 +8,9 @@ import type { NotificationMapTarget } from '@/core/notification-log';
 import { EventBus } from '@/kernel/event-bus';
 import { registerFactionCrisisPresentation } from '@/presentation/register-faction-crisis-presentation';
 import { makePresentationContext } from '../helpers/presentation-context';
+import { completeCivs } from '../helpers/complete-civs';
 
-const state = { turn: 3, currentPlayer: 'player', civilizations: {}, notificationLog: {}, idCounters: {} } as unknown as GameState;
+const state = completeCivs({ turn: 3, currentPlayer: 'player', civilizations: {}, notificationLog: {}, idCounters: {} } as unknown as GameState);
 
 describe('notification center queue', () => {
   let layer: HTMLElement;
@@ -113,7 +114,7 @@ describe('notification center queue', () => {
       state: {
         hotSeat: {} as GameState['hotSeat'],
         idCounters: {} as GameState['idCounters'],
-        civilizations: { player: { isHuman: true }, other: { isHuman: true } } as never,
+        civilizations: completeCivs({ civilizations: { player: { isHuman: true }, other: { isHuman: true } } } as never as GameState).civilizations,
         activeCrises: { hunt: { flavorId: 'beast-awakening', cityIds: [] } } as never,
       },
     });
@@ -215,14 +216,14 @@ describe('notification center queue', () => {
   });
 
   it('deliver logs to the recipient civ and stamps entries made inside withHappenedTurn with that turn', () => {
-    const civState = {
+    const civState = completeCivs({
       turn: 9,
       currentPlayer: 'player',
       hotSeat: undefined,
       civilizations: { player: { isHuman: true } },
       notificationLog: {},
       idCounters: {},
-    } as unknown as GameState;
+    } as unknown as GameState);
     const center = createNotificationCenter({
       layer,
       getState: () => civState,
@@ -240,13 +241,13 @@ describe('notification center queue', () => {
   });
 
   it('log appends without showing a toast or playing a cue (#419 notification fatigue)', () => {
-    const civState = {
+    const civState = completeCivs({
       turn: 9,
       currentPlayer: 'player',
       civilizations: { player: { isHuman: true } },
       notificationLog: {},
       idCounters: {},
-    } as unknown as GameState;
+    } as unknown as GameState);
     const center = createNotificationCenter({
       layer,
       getState: () => civState,

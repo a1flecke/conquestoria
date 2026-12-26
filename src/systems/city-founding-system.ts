@@ -147,7 +147,7 @@ export function applyAutoRoadsForNewCity(state: GameState, cityId: string): { st
   const city = state.cities[cityId];
   const civ = city ? state.civilizations[city.owner] : undefined;
   if (!city || !civ) return { state, roadTiles: [] };
-  if (resolveCivDefinition(state, civ.civType ?? '')?.bonusEffect.type !== 'auto_roads') return { state, roadTiles: [] };
+  if (resolveCivDefinition(state, civ.civType)?.bonusEffect.type !== 'auto_roads') return { state, roadTiles: [] };
 
   const cityKeys = new Set(Object.values(state.cities).map(other => hexKey(other.position)));
   const neighbours = civ.cities

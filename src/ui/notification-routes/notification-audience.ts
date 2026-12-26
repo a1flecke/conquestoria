@@ -20,7 +20,6 @@ export function getNotificationTargetsForEvent(
   if (state.civilizations[event.previousOwner]) targets.add(event.previousOwner);
   if (state.civilizations[event.newOwner]) targets.add(event.newOwner);
   for (const [civId, civ] of Object.entries(state.civilizations)) {
-    if (!civ.visibility) continue;
     const visibility = getVisibility(civ.visibility, event.coord);
     if (visibility === 'visible' || visibility === 'fog') {
       targets.add(civId);

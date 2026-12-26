@@ -87,7 +87,7 @@ export function createTurnPresentation(deps: TurnFlowControllerDeps): TurnPresen
       civType: civ?.civType ?? civId,
       era: worldAgeFromNumber(session.getState().era),
       // The raw count on purpose, city-state wars included: it seeds `AudioSystem`'s own `remainingWars`.
-      atWarCount: civ?.diplomacy?.atWarWith?.length ?? 0,
+      atWarCount: civ?.diplomacy.atWarWith.length ?? 0,
       unrestCityCount: cities.filter(city => city.unrestLevel > 0).length,
       nearDefeat: civ?.nearDefeat ?? false,
       inBeastTerritory: isCivUnitInBeastTerritory(session.getState(), civId),

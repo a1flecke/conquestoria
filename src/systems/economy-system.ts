@@ -531,8 +531,8 @@ export function calculateCivUnitMaintenance(state: GameState, civId: string): Ci
     };
   }
 
-  const cities = (civ.cities ?? []).map(cityId => state.cities[cityId]).filter((city): city is City => Boolean(city));
-  const units = (civ.units ?? []).map(unitId => state.units[unitId]).filter((unit): unit is Unit => Boolean(unit));
+  const cities = (civ.cities).map(cityId => state.cities[cityId]).filter((city): city is City => Boolean(city));
+  const units = (civ.units).map(unitId => state.units[unitId]).filter((unit): unit is Unit => Boolean(unit));
   const exemptUnitIds = new Set<string>();
   const exemptUnits: MaintenanceRow[] = [];
 
@@ -631,7 +631,7 @@ export function projectCivGrossGold(
   const civ = state.civilizations[civId];
   if (!civ) return 0;
 
-  const civDef = resolveCivDefinition(state, civ.civType ?? '');
+  const civDef = resolveCivDefinition(state, civ.civType);
   const blockadedCityIds = new Set(pirateModifiers.blockadedCityIds);
   const empireTechPercents = getEmpireTechPercents(civ.techState.completed);
   let grossGold = 0;

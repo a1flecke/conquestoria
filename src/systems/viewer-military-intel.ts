@@ -51,8 +51,8 @@ export function getContactedCivIds(state: GameState, actorId: string): string[] 
   const actor = state.civilizations[actorId];
   if (!actor) return [];
   const ids = new Set(actor.knownCivilizations ?? []);
-  for (const id of actor.diplomacy.atWarWith ?? []) ids.add(id);
-  for (const treaty of actor.diplomacy.treaties ?? []) {
+  for (const id of actor.diplomacy.atWarWith) ids.add(id);
+  for (const treaty of actor.diplomacy.treaties) {
     if (treaty.civA === actorId) ids.add(treaty.civB);
     if (treaty.civB === actorId) ids.add(treaty.civA);
   }

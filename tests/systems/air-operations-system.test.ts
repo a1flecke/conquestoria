@@ -35,6 +35,7 @@ import { EventBus } from '@/kernel/event-bus';
 import { createEspionageCivState, createSpyFromUnit, setDisguise } from '@/systems/espionage-system';
 import { projectUnitForPlayer } from '@/systems/espionage-stealth';
 import type { GameState, Unit } from '@/core/types';
+import { completeCivs } from '../helpers/complete-civs';
 
 describe('air-operation definitions', () => {
   it('gives every based aircraft its approved base, range, and mission contract', () => {
@@ -214,7 +215,7 @@ describe('air bases', () => {
   });
 
   it('spends a fighter to intercept and selects the strongest eligible defender deterministically', () => {
-    const missionState = {
+    const missionState = completeCivs({
       ...state,
       map: { width: 10, height: 10, wrapsHorizontally: false },
       units: {
@@ -230,7 +231,7 @@ describe('air bases', () => {
         player: { diplomacy: { atWarWith: ['enemy'] } },
         enemy: { diplomacy: { atWarWith: ['player'] } },
       },
-    } as unknown as WorkingState;
+    } as unknown as WorkingState);
 
     expect(startIntercept({ ...missionState, units: { ...missionState.units, fighterA: { ...fixtureValue(missionState.units.fighterA), airMission: undefined } } }, 'fighterA')).toMatchObject({
       ok: true,
@@ -240,7 +241,7 @@ describe('air bases', () => {
   });
 
   it('selects a World War II fighter when its interception bonus beats a stronger base-stat fighter', () => {
-    const missionState = {
+    const missionState = completeCivs({
       ...state,
       map: { width: 10, height: 10, wrapsHorizontally: false },
       units: {
@@ -256,7 +257,7 @@ describe('air bases', () => {
         player: { diplomacy: { atWarWith: ['enemy'] } },
         enemy: { diplomacy: { atWarWith: ['player'] } },
       },
-    } as unknown as WorkingState;
+    } as unknown as WorkingState);
 
     expect(selectInterceptor(missionState, missionState.units.incoming!, { q: 4, r: 2 })?.id).toBe('wwii');
   });
@@ -305,7 +306,7 @@ describe('air bases', () => {
   });
 
   it('applies World War II Fighter’s typed bonus only to canonical interception', () => {
-    const missionState = {
+    const missionState = completeCivs({
       ...state,
       map: { width: 10, height: 10, wrapsHorizontally: false, tiles: {} },
       units: {
@@ -313,7 +314,7 @@ describe('air bases', () => {
         bomber: { ...biplane, id: 'bomber', type: 'bomber' as const, owner: 'enemy', position: { q: 4, r: 2 } },
       },
       civilizations: { player: { techState: { completed: [] } }, enemy: { techState: { completed: [] } } },
-    } as unknown as WorkingState;
+    } as unknown as WorkingState);
     const fighter = missionState.units.fighter!;
     const bomber = missionState.units.bomber!;
 
@@ -333,13 +334,13 @@ describe('air bases', () => {
 
   it('reveals a recon center only for its owner until the next turn', () => {
     const recon = { ...biplane, id: 'recon', type: 'recon_aircraft' as const };
-    const reconState = {
+    const reconState = completeCivs({
       ...state,
       turn: 8,
       map: { width: 10, height: 10, wrapsHorizontally: false },
       units: { recon },
       civilizations: { player: { visibility: { tiles: {} } } },
-    } as unknown as GameState;
+    } as unknown as GameState);
 
     expect(getLegalAirMissionTargets(reconState, 'recon', 'recon')).toContainEqual({ q: 4, r: 2 });
     expect(resolveReconMission(reconState, 'recon', { q: 4, r: 2 })).toMatchObject({
@@ -353,13 +354,13 @@ describe('air bases', () => {
 
   function makePatrolAircraftFixture(): { state: GameState; unitId: string } {
     const patrol = { ...biplane, id: 'patrol', type: 'maritime_patrol_aircraft' as const };
-    const patrolState = {
+    const patrolState = completeCivs({
       ...state,
       turn: 8,
       map: { width: 10, height: 10, wrapsHorizontally: false },
       units: { patrol },
       civilizations: { player: { visibility: { tiles: {} } } },
-    } as unknown as GameState;
+    } as unknown as GameState);
     return { state: patrolState, unitId: 'patrol' };
   }
 
@@ -390,7 +391,7 @@ describe('air bases', () => {
   });
 
   it('resolves a destroyed carrier by removing its sorted based-aircraft roster', () => {
-    const carrierLossState = {
+    const carrierLossState = completeCivs({
       ...state,
       units: {
         carrier: { ...biplane, id: 'carrier', type: 'carrier', airBase: undefined },
@@ -398,7 +399,7 @@ describe('air bases', () => {
         alpha: { ...biplane, id: 'alpha', airBase: { kind: 'carrier', unitId: 'carrier' } },
       },
       civilizations: { player: { units: ['carrier', 'zulu', 'alpha'] } },
-    } as unknown as GameState;
+    } as unknown as GameState);
 
     const result = resolveAirBaseLoss(carrierLossState, { kind: 'carrier', unitId: 'carrier' }, { kind: 'carrier-destroyed' });
 
@@ -434,11 +435,11 @@ describe('air bases', () => {
   });
 
   it('uses a deterministic one-third capture transition for based aircraft', () => {
-    const captureState = {
+    const captureState = completeCivs({
       ...state,
       gameId: 'capture-test', turn: 11,
       civilizations: { player: { units: ['air-1'] }, enemy: { units: [] } },
-    } as unknown as GameState;
+    } as unknown as GameState);
 
     const first = resolveAirBaseLoss(captureState, { kind: 'city', cityId: 'city-1' }, { kind: 'captured', victorId: 'enemy' });
     const second = resolveAirBaseLoss(captureState, { kind: 'city', cityId: 'city-1' }, { kind: 'captured', victorId: 'enemy' });
@@ -449,7 +450,7 @@ describe('air bases', () => {
   });
 
   it('resolves one interceptor exchange before a single air strike target exchange', () => {
-    const missionState = {
+    const missionState = completeCivs({
       ...state,
       gameId: 'air-strike-test', turn: 9,
       map: { width: 10, height: 10, wrapsHorizontally: false, tiles: {} },
@@ -464,7 +465,7 @@ describe('air bases', () => {
         player: { units: ['striker'], techState: { completed: [] }, diplomacy: { atWarWith: ['enemy'], events: [] } },
         enemy: { units: ['interceptor', 'target'], techState: { completed: [] }, diplomacy: { atWarWith: ['player'], events: [] } },
       },
-    } as unknown as WorkingState;
+    } as unknown as WorkingState);
 
     const result = resolveAirStrike(missionState, 'striker', { q: 5, r: 2 });
 
@@ -475,7 +476,7 @@ describe('air bases', () => {
   });
 
   it('ignores embarked cargo when resolving air strike targets and targets the transport hull instead', () => {
-    const missionState = {
+    const missionState = completeCivs({
       ...state,
       gameId: 'air-cargo-test', turn: 9,
       map: { width: 10, height: 10, wrapsHorizontally: false, tiles: {} },
@@ -492,7 +493,7 @@ describe('air bases', () => {
         player: { cities: ['city-1'], units: ['striker'], techState: { completed: [] }, diplomacy: { atWarWith: ['enemy'], treaties: [], events: [] } },
         enemy: { cities: ['enemy-city'], units: ['cargo', 'hull'], techState: { completed: [] }, diplomacy: { atWarWith: ['player'], treaties: [], events: [] } },
       },
-    } as unknown as WorkingState;
+    } as unknown as WorkingState);
 
     const result = resolveAirStrike(missionState, 'striker', { q: 4, r: 2 });
 
@@ -502,7 +503,7 @@ describe('air bases', () => {
   });
 
   it('resolves air strikes against hostile city-states instead of failing with missing-target', () => {
-    const missionState = {
+    const missionState = completeCivs({
       ...state,
       gameId: 'air-city-state-test', turn: 9,
       map: { width: 10, height: 10, wrapsHorizontally: false, tiles: {} },
@@ -523,7 +524,7 @@ describe('air bases', () => {
       civilizations: {
         player: { units: ['striker'], techState: { completed: [] }, diplomacy: { atWarWith: ['mc-1'], events: [] } },
       },
-    } as unknown as WorkingState;
+    } as unknown as WorkingState);
 
     const result = resolveAirStrike(missionState, 'striker', { q: 4, r: 2 });
 
@@ -535,7 +536,7 @@ describe('air bases', () => {
   });
 
   it('records a successful interception only after the interceptor survives and destroys the striker', () => {
-    const missionState = {
+    const missionState = completeCivs({
       ...state,
       gameId: 'air-interception-history', turn: 11,
       map: { width: 10, height: 10, wrapsHorizontally: false, tiles: {} },
@@ -549,7 +550,7 @@ describe('air bases', () => {
         player: { isHuman: true, units: ['striker'], techState: { completed: [] }, visibility: { tiles: { '5,2': 'visible' } }, diplomacy: { atWarWith: ['enemy'], events: [] } },
         enemy: { units: ['interceptor', 'target'], techState: { completed: [] }, diplomacy: { atWarWith: ['player'], events: [] } },
       },
-    } as unknown as WorkingState;
+    } as unknown as WorkingState);
 
     const spy = createSpyFromUnit(createEspionageCivState(), 'target', 'enemy', 'spy_scout', 'air-interception-history');
     missionState.espionage = { enemy: setDisguise(spy.state, 'target', 'archer') };
@@ -567,7 +568,7 @@ describe('air bases', () => {
   });
 
   it('offers visible hostile cities as strike targets and applies city siege damage', () => {
-    const missionState = {
+    const missionState = completeCivs({
       ...state,
       gameId: 'air-city-strike-test', turn: 9,
       map: { width: 10, height: 10, wrapsHorizontally: false, tiles: {} },
@@ -582,7 +583,7 @@ describe('air bases', () => {
         player: { units: ['striker'], cities: ['city-1'], techState: { completed: [] }, visibility: { tiles: { '5,2': 'visible' } }, diplomacy: { atWarWith: ['enemy'], events: [] } },
         enemy: { units: [], cities: ['enemy-city'], techState: { completed: [] }, diplomacy: { atWarWith: ['player'], events: [] } },
       },
-    } as unknown as WorkingState;
+    } as unknown as WorkingState);
 
     expect(getLegalAirMissionTargets(missionState, 'striker', 'strike')).toContainEqual({ q: 5, r: 2 });
     expect(resolveAirStrike(missionState, 'striker', { q: 5, r: 2 })).toMatchObject({
@@ -594,7 +595,7 @@ describe('air bases', () => {
   });
 
   it('#698 records only a successful air strike within six hexes of a camp', () => {
-    const missionState = {
+    const missionState = completeCivs({
       ...state,
       turn: 9,
       map: { width: 12, height: 12, wrapsHorizontally: false, tiles: {} },
@@ -608,14 +609,14 @@ describe('air bases', () => {
         enemy: { units: [], cities: ['enemy-city'], techState: { completed: [] }, diplomacy: { atWarWith: ['player'], events: [] } },
       },
       barbarianCamps: { 'camp-a': { id: 'camp-a', position: { q: 5, r: 5 }, strength: 5, spawnCooldown: 3 } },
-    } as unknown as WorkingState;
+    } as unknown as WorkingState);
 
     expect(resolveAirStrike(missionState, 'striker', { q: 5, r: 2 }).state.barbarianCampPressure)
       .toEqual({ 'camp-a': { airLastObservedTurn: 9 } });
   });
 
   it('lists only actual hostile, map-present aircraft strike targets for the mission UI', () => {
-    const missionState = {
+    const missionState = completeCivs({
       ...state,
       map: { width: 10, height: 10, wrapsHorizontally: false, tiles: {
         '2,2': {}, '5,2': {}, '6,2': {}, '9,2': {},
@@ -628,13 +629,13 @@ describe('air bases', () => {
         distant: { ...biplane, id: 'distant', type: 'warrior', owner: 'enemy', position: { q: 9, r: 2 }, airBase: undefined },
       },
       civilizations: { player: { visibility: { tiles: { '5,2': 'visible' } }, diplomacy: { atWarWith: ['enemy'] } } },
-    } as unknown as WorkingState;
+    } as unknown as WorkingState);
 
     expect(getLegalAirMissionTargets(missionState, 'striker', 'strike')).toEqual([{ q: 5, r: 2 }]);
   });
 
   it('does not expose neutral aircraft or use neutral interceptors', () => {
-    const missionState = {
+    const missionState = completeCivs({
       ...state,
       map: { width: 10, height: 10, wrapsHorizontally: false, tiles: {} },
       units: {
@@ -648,14 +649,14 @@ describe('air bases', () => {
         enemy: { visibility: { tiles: {} }, diplomacy: { atWarWith: ['player'] } },
         neutral: { visibility: { tiles: {} }, diplomacy: { atWarWith: [] } },
       },
-    } as unknown as WorkingState;
+    } as unknown as WorkingState);
 
     expect(getLegalAirMissionTargets(missionState, 'striker', 'strike')).toEqual([{ q: 5, r: 2 }]);
     expect(selectInterceptor(missionState, fixtureValue(missionState.units.striker), { q: 5, r: 2 })).toBeUndefined();
   });
 
   it('#1830: strikes a hostile city-state (minor civ) city and keeps prediction/execution parity', () => {
-    const minorState = {
+    const minorState = completeCivs({
       ...state,
       turn: 12,
       map: { width: 12, height: 12, wrapsHorizontally: false, tiles: {} },
@@ -685,7 +686,7 @@ describe('air bases', () => {
           isDestroyed: false,
         },
       },
-    } as unknown as GameState;
+    } as unknown as GameState);
 
     expect(getLegalAirMissionTargets(minorState, 'striker', 'strike')).toContainEqual({ q: 5, r: 2 });
     const predicted = resolveAirStrike(minorState, 'striker', { q: 5, r: 2 }, 'predict-unintercepted');
@@ -710,7 +711,7 @@ describe('#2336 air strikes share the bombardment rules', () => {
   }) as Unit;
 
   function strikeState(cityHp: number, units: Unit[] = [bomber('b1'), bomber('b2'), bomber('b3')]): GameState {
-    return {
+    return completeCivs({
       gameId: 'air-cap', turn: 30,
       map: { width: 10, height: 10, wrapsHorizontally: false, tiles: {} },
       units: Object.fromEntries(units.map(unit => [unit.id, unit])),
@@ -722,7 +723,7 @@ describe('#2336 air strikes share the bombardment rules', () => {
         player: { units: units.filter(u => u.owner === 'player').map(u => u.id), cities: ['home'], gold: 0, civType: 'generic', techState: { completed: [] }, visibility: { tiles: { '5,2': 'visible' } }, diplomacy: { atWarWith: ['enemy'], events: [] } },
         enemy: { units: [], cities: ['target'], gold: 100, civType: 'generic', techState: { completed: [] }, visibility: { tiles: {} }, diplomacy: { atWarWith: ['player'], events: [] } },
       },
-    } as unknown as GameState;
+    } as unknown as GameState);
   }
 
   const at = { q: 5, r: 2 };

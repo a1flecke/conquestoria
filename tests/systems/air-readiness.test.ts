@@ -18,6 +18,7 @@ import {
 import { buildCombatContextForDefender } from '@/systems/combat-context';
 import { calculateCombatStrengths } from '@/systems/combat-system';
 import { NAVAL_DEPLETED_AT, NAVAL_EXTENDED_AT } from '@/systems/naval-endurance';
+import { completeCivs } from '../helpers/complete-civs';
 
 function aircraft(overrides: Partial<Unit> & { id: string }): Unit {
   return {
@@ -30,7 +31,7 @@ function aircraft(overrides: Partial<Unit> & { id: string }): Unit {
 function makeState(extra: Partial<GameState> = {}): GameState {
   const bomber = aircraft({ id: 'striker' });
   const target = { id: 'target', type: 'warrior', owner: 'enemy', position: { q: 5, r: 2 }, health: 100, experience: 0, movementPointsLeft: 1, hasMoved: false, hasActed: false, isResting: false } as Unit;
-  return {
+  return completeCivs({
     gameId: 'air-readiness', turn: 9,
     map: { width: 10, height: 10, wrapsHorizontally: false, tiles: {} },
     units: { striker: bomber, target, reserve: { ...target, id: 'reserve', position: { q: 9, r: 9 } } },
@@ -45,7 +46,7 @@ function makeState(extra: Partial<GameState> = {}): GameState {
       enemy: { units: ['target', 'reserve'], cities: [], techState: { completed: [] }, diplomacy: { atWarWith: ['player'], events: [], treaties: [], relationships: {} } },
     },
     ...extra,
-  } as unknown as GameState;
+  } as unknown as GameState);
 }
 
 const withUnit = (state: GameState, unit: Unit): GameState => ({ ...state, units: { ...state.units, [unit.id]: unit } });

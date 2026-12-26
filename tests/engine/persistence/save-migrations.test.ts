@@ -578,6 +578,18 @@ describe('save migrations', () => {
     });
   });
 
+  it('gives a city-state saved without the newer diplomacy fields their defaults', () => {
+    const legacySave = createNewGame('rome', 'partial-minor-diplomacy', 'small');
+    legacySave.saveSchemaVersion = 1;
+    const [minorId] = Object.keys(legacySave.minorCivs);
+    expect(minorId).toBeDefined();
+    Reflect.deleteProperty(owned(owned(legacySave.minorCivs, minorId!), 'diplomacy'), 'vassalage');
+
+    const migrated = migrateSaveToCurrent(legacySave);
+
+    expect(migrated.minorCivs[minorId!]!.diplomacy.vassalage.overlord).toBeNull();
+  });
+
   it('tolerates incomplete legacy technology state before later normalization', () => {
     const legacySave = createNewGame('rome', 'partial-tech-state', 'small');
     Reflect.deleteProperty(owned(owned(legacySave.civilizations, 'player'), 'techState'), 'researchQueue');

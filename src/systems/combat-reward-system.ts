@@ -429,7 +429,7 @@ function recordGeneralCareerCombatEvents(
 function applyCombatVictoryProduction(state: GameState, victorCivId: string, position: Unit['position']): GameState {
   const victor = state.civilizations[victorCivId];
   if (!victor) return state;
-  const bonus = resolveCivDefinition(state, victor.civType ?? '')?.bonusEffect;
+  const bonus = resolveCivDefinition(state, victor.civType)?.bonusEffect;
   if (bonus?.type !== 'combat_production' || bonus.productionBonus <= 0) return state;
   let nearest: { city: GameState['cities'][string]; distance: number } | undefined;
   for (const cityId of [...victor.cities].sort()) {

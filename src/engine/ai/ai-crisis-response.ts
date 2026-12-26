@@ -319,7 +319,7 @@ export function getCrisisResponseActions(state: GameState, civId: string): Crisi
   // Capped at one per civ per turn (like the single fund-remedy below) so a bad-luck
   // multi-outbreak turn can't drain the AI's whole treasury in one pass.
   const empireContainedCrisisIds = new Set<string>();
-  if (civ.techState?.completed?.includes('medicine')) {
+  if (civ.techState.completed.includes('medicine')) {
     let best: { crisisId: string; unremediedCount: number } | null = null;
     for (const crisis of crises) {
       if (crisis.archetype !== 'outbreak') continue;

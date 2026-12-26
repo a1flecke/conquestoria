@@ -63,7 +63,7 @@ export function getCurrentCiv(session: GameStateReader): Civilization {
 }
 
 export function getCurrentCivDef(session: GameStateReader): CivDefinition | undefined {
-  return resolveCivDefinition(session.getState(), getCurrentCiv(session).civType ?? '');
+  return resolveCivDefinition(session.getState(), getCurrentCiv(session).civType);
 }
 
 /**

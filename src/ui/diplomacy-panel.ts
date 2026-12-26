@@ -101,7 +101,7 @@ export function createDiplomacyPanel(
     if (!getCivilizationLiveness(state, civId).living) continue;
     if (!shouldListMajorCivForViewer(state, state.currentPlayer, civId)) continue;
 
-    const civDef = resolveCivDefinition(state, civ.civType ?? '');
+    const civDef = resolveCivDefinition(state, civ.civType);
     const relationship = getRelationship(playerDiplomacy, civId);
     const atWar = isAtWar(playerDiplomacy, civId);
     const pendingPeaceRequest = getPendingPeaceRequestForPair(state, state.currentPlayer, civId);

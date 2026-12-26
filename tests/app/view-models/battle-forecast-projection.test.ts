@@ -191,6 +191,7 @@ describe('battle forecast projection (#1135) is viewer-safe', () => {
 // ───────────────────────── #1213 — air-strike forecast ─────────────────────────
 import { buildAirStrikeForecastView, airForecastSignature } from '@/app/view-models/air-strike-forecast-projection';
 import { resolveAirStrike } from '@/systems/air-operations-system';
+import { completeCivs } from '../../helpers/complete-civs';
 
 function airWorld(opts: { target?: 'unit' | 'city'; visibleInterceptor?: boolean; garrison?: boolean; fighter?: boolean } = {}): WorkingState {
   const { target = 'unit', visibleInterceptor = false, garrison = false, fighter = true } = opts;
@@ -207,7 +208,7 @@ function airWorld(opts: { target?: 'unit' | 'city'; visibleInterceptor?: boolean
   if (fighter) units.fighter = air('fighter', 'jet_fighter', 'enemy', { q: 4, r: 2 }, { airBase: { kind: 'city', cityId: 'enemy-base' }, airMission: 'intercept' });
   const tiles: Record<string, 'visible'> = { '5,2': 'visible', '2,2': 'visible' };
   if (visibleInterceptor) tiles['4,2'] = 'visible';
-  return {
+  return completeCivs({
     gameId: 'air-forecast', turn: 9, currentPlayer: 'player',
     map: { width: 10, height: 10, wrapsHorizontally: false, tiles: {}, rivers: [] },
     units,
@@ -221,7 +222,7 @@ function airWorld(opts: { target?: 'unit' | 'city'; visibleInterceptor?: boolean
       enemy: { id: 'enemy', name: 'Enemy', units: Object.keys(units).filter(id => id !== 'striker'), cities: ['enemy-base', ...(target === 'city' ? ['enemy-city'] : [])], techState: { completed: [] }, diplomacy: { atWarWith: ['player'], events: [] } },
     },
     minorCivs: {},
-  } as unknown as WorkingState;
+  } as unknown as WorkingState);
 }
 
 function airView(state: GameState, viewerId = 'player'): BattleForecastView {

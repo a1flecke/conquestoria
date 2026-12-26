@@ -12,7 +12,7 @@ export const registerBeastPresentation: PresentationRegistrar = (bus, ctx) => {
     bus.on('beast:awakened', ({ beastId, position }) => {
       const def = BEAST_DEFINITIONS[beastId];
       for (const [civId, civ] of Object.entries(ctx.session.getState().civilizations)) {
-        if (!civ.visibility || getVisibility(civ.visibility, position) === 'unexplored') continue;
+        if (getVisibility(civ.visibility, position) === 'unexplored') continue;
         ctx.notifier.deliver(civId, def.awakeningFlavor, 'warning', { kind: 'map', coord: position, label: `${def.name} lair` });
       }
     }),

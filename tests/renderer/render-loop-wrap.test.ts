@@ -50,6 +50,7 @@ import {
 import type { PirateHeadquartersMapEntity } from '@/renderer/pirate-headquarters-presentation';
 import type { GameState, Unit } from '@/core/types';
 import { createNewGame } from '@/engine/setup/game-state';
+import { completeCivs } from '../helpers/complete-civs';
 
 interface LineRecordingCtx {
   moveTo: ReturnType<typeof vi.fn>;
@@ -136,7 +137,7 @@ describe('render-loop wrap parity', () => {
   it('draws water-recovery highlights with the amber recovery color', () => {
     rendererMocks.drawHexHighlight.mockReset();
     const loop = new RenderLoop(createCanvas());
-    const state = {
+    const state = completeCivs({
       turn: 1,
       currentPlayer: 'player',
       map: { width: 5, height: 3, wrapsHorizontally: false, tiles: {}, rivers: [] },
@@ -147,7 +148,7 @@ describe('render-loop wrap parity', () => {
       civilizations: {
         player: { color: '#4a90d9', visibility: { tiles: {} } },
       },
-    } as unknown as GameState;
+    } as unknown as GameState);
 
     loop.setGameState(state);
     loop.setHighlights([{ coord: { q: 0, r: 0 }, type: 'water-recovery' }]);
@@ -184,7 +185,7 @@ describe('render-loop wrap parity', () => {
 
   it('refreshes cached overlay providers and toggle state for a hot-seat handoff', () => {
     const loop = new RenderLoop(createCanvas());
-    const state = {
+    const state = completeCivs({
       turn: 1,
       currentPlayer: 'human-a',
       map: { width: 5, height: 3, wrapsHorizontally: false, tiles: {}, rivers: [] },
@@ -199,7 +200,7 @@ describe('render-loop wrap parity', () => {
         'human-a': { color: '#4a90d9', visibility: { tiles: {} } },
         'human-b': { color: '#ef4444', visibility: { tiles: {} } },
       },
-    } as unknown as GameState;
+    } as unknown as GameState);
 
     loop.setGameState(state);
     const cachedProviders = (loop as unknown as { airDefenseOverlayProviders: unknown[] }).airDefenseOverlayProviders;
@@ -220,7 +221,7 @@ describe('render-loop wrap parity', () => {
 
   it('scopes the supply overlay to the current viewer across a hot-seat handoff (#544 MR6 item 85)', () => {
     const loop = new RenderLoop(createCanvas());
-    const state = {
+    const state = completeCivs({
       turn: 1,
       currentPlayer: 'human-a',
       map: { width: 5, height: 3, wrapsHorizontally: false, tiles: {}, rivers: [] },
@@ -245,7 +246,7 @@ describe('render-loop wrap parity', () => {
           visibility: { tiles: { '3,1': 'visible' } },
         },
       },
-    } as unknown as GameState;
+    } as unknown as GameState);
 
     loop.setGameState(state);
     expect(loop.toggleSupplyOverlay()).toBe(true);
@@ -280,7 +281,7 @@ describe('render-loop wrap parity', () => {
   it('draws air-mission highlights with distinct strike and recon colors', () => {
     rendererMocks.drawHexHighlight.mockReset();
     const loop = new RenderLoop(createCanvas());
-    const state = {
+    const state = completeCivs({
       turn: 1,
       currentPlayer: 'player',
       map: { width: 5, height: 3, wrapsHorizontally: false, tiles: {}, rivers: [] },
@@ -289,7 +290,7 @@ describe('render-loop wrap parity', () => {
       cities: {},
       units: {},
       civilizations: { player: { color: '#4a90d9', visibility: { tiles: {} } } },
-    } as unknown as GameState;
+    } as unknown as GameState);
 
     loop.setGameState(state);
     loop.setHighlights([
@@ -311,7 +312,7 @@ describe('render-loop wrap parity', () => {
   it('mirrors movement highlights through the horizontal seam', () => {
     rendererMocks.drawHexHighlight.mockReset();
     const loop = new RenderLoop(createCanvas());
-    const state = {
+    const state = completeCivs({
       turn: 1,
       currentPlayer: 'player',
       map: { width: 5, height: 3, wrapsHorizontally: true, tiles: {}, rivers: [] },
@@ -325,7 +326,7 @@ describe('render-loop wrap parity', () => {
           visibility: { tiles: {} },
         },
       },
-    } as unknown as GameState;
+    } as unknown as GameState);
 
     loop.setGameState(state);
     loop.setHighlights([{ coord: { q: 0, r: 0 }, type: 'move' }]);
@@ -339,7 +340,7 @@ describe('render-loop wrap parity', () => {
   it('mirrors minor-civ territory through the horizontal seam', () => {
     rendererMocks.drawMinorCivTerritory.mockReset();
     const loop = new RenderLoop(createCanvas());
-    const state = {
+    const state = completeCivs({
       turn: 1,
       currentPlayer: 'player',
       map: { width: 5, height: 3, wrapsHorizontally: true, tiles: {}, rivers: [] },
@@ -365,7 +366,7 @@ describe('render-loop wrap parity', () => {
           visibility: { tiles: {} },
         },
       },
-    } as unknown as GameState;
+    } as unknown as GameState);
 
     loop.setGameState(state);
     (loop as unknown as { render: () => void }).render();
@@ -387,14 +388,14 @@ describe('render-loop wrap parity', () => {
   it('passes viewer-scoped pirate headquarters presentation into the map layer', () => {
     rendererMocks.drawPirateHeadquarters.mockReset();
     const loop = new RenderLoop(createCanvas());
-    const state = {
+    const state = completeCivs({
       turn: 1,
       currentPlayer: 'player',
       map: { width: 5, height: 3, wrapsHorizontally: false, tiles: {}, rivers: [] },
       tribalVillages: {}, minorCivs: {}, cities: {}, units: {},
       pirates: { version: 1, factions: {}, history: [], pressure: { value: 0, suppression: [] }, intelByCiv: {}, nextSpawnCheckTurn: 1 },
       civilizations: { player: { color: '#4a90d9', visibility: { tiles: {} } } },
-    } as unknown as GameState;
+    } as unknown as GameState);
 
     loop.setGameState(state);
     loop.setSelectedPirateFactionId('pirate-1');
@@ -420,13 +421,13 @@ describe('render-loop wrap parity', () => {
   it('draws a seam-crossing journey path as a short wrapped step, not a full-map line', () => {
     const { canvas, ctx } = createCanvasWithCtx();
     const loop = new RenderLoop(canvas);
-    const state = {
+    const state = completeCivs({
       turn: 1,
       currentPlayer: 'player',
       map: { width: 5, height: 3, wrapsHorizontally: true, tiles: {}, rivers: [] },
       tribalVillages: {}, minorCivs: {}, cities: {}, units: {},
       civilizations: { player: { color: '#4a90d9', visibility: { tiles: {} } } },
-    } as unknown as GameState;
+    } as unknown as GameState);
 
     loop.setGameState(state);
     loop.setJourneyPath([{ q: 4, r: 1 }, { q: 0, r: 1 }]);
@@ -445,13 +446,13 @@ describe('render-loop wrap parity', () => {
   it('draws the journey path at the visible ghost copy when the camera views the seam', () => {
     const { canvas, ctx } = createCanvasWithCtx();
     const loop = new RenderLoop(canvas);
-    const state = {
+    const state = completeCivs({
       turn: 1,
       currentPlayer: 'player',
       map: { width: 5, height: 3, wrapsHorizontally: true, tiles: {}, rivers: [] },
       tribalVillages: {}, minorCivs: {}, cities: {}, units: {},
       civilizations: { player: { color: '#4a90d9', visibility: { tiles: {} } } },
-    } as unknown as GameState;
+    } as unknown as GameState);
 
     loop.setGameState(state);
     loop.setJourneyPath([{ q: 0, r: 1 }, { q: 1, r: 1 }]);
@@ -469,7 +470,7 @@ describe('render-loop wrap parity', () => {
   it('draws a seam-crossing trade route as a short wrapped line, not a full-map line', () => {
     const { canvas, ctx } = createCanvasWithCtx();
     const loop = new RenderLoop(canvas);
-    const state = {
+    const state = completeCivs({
       turn: 1,
       currentPlayer: 'player',
       map: { width: 5, height: 3, wrapsHorizontally: true, tiles: {}, rivers: [] },
@@ -486,7 +487,7 @@ describe('render-loop wrap parity', () => {
           visibility: { tiles: { '4,1': 'visible', '0,1': 'visible' } },
         },
       },
-    } as unknown as GameState;
+    } as unknown as GameState);
 
     loop.setGameState(state);
     loop.camera.centerOn({ q: 4.5, r: 1 });
@@ -516,7 +517,7 @@ describe('render-loop wrap parity', () => {
       hasActed: false,
       isResting: false,
     };
-    const state = {
+    const state = completeCivs({
       turn: 1,
       currentPlayer: 'player',
       map: { width: 5, height: 3, wrapsHorizontally: false, tiles: {}, rivers: [] },
@@ -530,7 +531,7 @@ describe('render-loop wrap parity', () => {
           visibility: { tiles: { '1,0': 'visible' } },
         },
       },
-    } as unknown as GameState;
+    } as unknown as GameState);
     let callbackSawMoving = true;
 
     loop.setGameState(state);
@@ -554,7 +555,7 @@ describe('render-loop wrap parity', () => {
       movementPointsLeft: 1, health: 100, experience: 0, hasMoved: true,
       hasActed: false, isResting: false,
     } as Unit;
-    const state = {
+    const state = completeCivs({
       turn: 1,
       currentPlayer: 'player',
       map: { width: 5, height: 3, wrapsHorizontally: false, tiles: {}, rivers: [] },
@@ -562,7 +563,7 @@ describe('render-loop wrap parity', () => {
       // '1,0' — the move destination — is NOT in the visibility map, so it reads
       // as 'unexplored'. The slide is not drawn, but the callback must still run.
       civilizations: { player: { color: '#4a90d9', visibility: { tiles: {} } } },
-    } as unknown as GameState;
+    } as unknown as GameState);
     let completed = false;
 
     loop.setGameState(state);
@@ -586,13 +587,13 @@ describe('render-loop wrap parity', () => {
       movementPointsLeft: 1, health: 100, experience: 0, hasMoved: false,
       hasActed: false, isResting: false,
     } as Unit;
-    const state = {
+    const state = completeCivs({
       turn: 1,
       currentPlayer: 'player',
       map: { width: 5, height: 3, wrapsHorizontally: false, tiles: {}, rivers: [] },
       tribalVillages: {}, minorCivs: {}, cities: {}, units: {},
       civilizations: { player: { color: '#4a90d9', visibility: { tiles: { '1,0': 'visible' } } } },
-    } as unknown as GameState;
+    } as unknown as GameState);
     let completed = false;
 
     loop.setGameState(state);
@@ -616,13 +617,13 @@ describe('render-loop wrap parity', () => {
       movementPointsLeft: 1, health: 100, experience: 0, hasMoved: false,
       hasActed: false, isResting: false,
     } as Unit;
-    const state = {
+    const state = completeCivs({
       turn: 1,
       currentPlayer: 'player',
       map: { width: 5, height: 3, wrapsHorizontally: false, tiles: {}, rivers: [] },
       tribalVillages: {}, minorCivs: {}, cities: {}, units: {},
       civilizations: { player: { color: '#4a90d9', visibility: { tiles: { '1,0': 'visible' } } } },
-    } as unknown as GameState;
+    } as unknown as GameState);
 
     loop.setGameState(state);
     loop.camera.isHexVisible = () => true;
@@ -641,7 +642,7 @@ describe('render-loop wrap parity', () => {
       hasActed: false, isResting: false,
     } as Unit;
     const map = { width: 6, height: 3, wrapsHorizontally: true, tiles: {}, rivers: [] } as GameState['map'];
-    const state = { map, units: { [pirate.id]: pirate }, civilizations: {} } as unknown as GameState;
+    const state = completeCivs({ map, units: { [pirate.id]: pirate }, civilizations: {} } as unknown as GameState);
     const animation = {
       unit: pirate,
       path: [{ q: 0, r: 0 }, { q: 5, r: 0 }],
@@ -670,7 +671,7 @@ describe('render-loop wrap parity', () => {
       hasActed: false, isResting: false,
     } as Unit;
     const map = { width: 6, height: 3, wrapsHorizontally: false, tiles: {}, rivers: [] } as GameState['map'];
-    const state = { map, units: { [pirate.id]: pirate }, civilizations: {} } as unknown as GameState;
+    const state = completeCivs({ map, units: { [pirate.id]: pirate }, civilizations: {} } as unknown as GameState);
     const animation = {
       unit: { ...pirate, position: { q: 0, r: 0 } },
       path: [{ q: 0, r: 0 }, { q: 1, r: 0 }], renderPath: [{ q: 0, r: 0 }, { q: 1, r: 0 }],
@@ -693,10 +694,10 @@ describe('render-loop wrap parity', () => {
       hasActed: true, isResting: false,
     } as Unit;
     const map = { width: 6, height: 3, wrapsHorizontally: true, tiles: {}, rivers: [] } as GameState['map'];
-    const state = {
+    const state = completeCivs({
       map, units: { flagship: pirate }, civilizations: {},
       pirates: { factions: { 'pirate-1': { headquarters: { kind: 'deep-sea-flotilla', flagshipUnitId: 'flagship' } } } },
-    } as unknown as GameState;
+    } as unknown as GameState);
     const entity = {
       id: 'pirate-headquarters-pirate-1', factionId: 'pirate-1', subtype: 'deep-sea-flotilla',
       coord: { q: 5, r: 0 }, stage: 5, tier: 3, mode: 'current', behaviorMode: 'blockade',

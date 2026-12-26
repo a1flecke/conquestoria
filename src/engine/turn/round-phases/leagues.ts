@@ -13,7 +13,7 @@ function runLeagues(state: GameState, context: RoundPhaseContext): GameState {
   if (newState.defensiveLeagues) {
     const warPairs: Array<{ civA: string; civB: string }> = [];
     for (const civ of Object.values(newState.civilizations)) {
-      for (const enemyId of civ.diplomacy?.atWarWith ?? []) {
+      for (const enemyId of civ.diplomacy.atWarWith) {
         warPairs.push({ civA: civ.id, civB: enemyId });
       }
     }

@@ -88,7 +88,7 @@ function chooseLead(state: GameState, viewerId: string, stack: Unit[], selectedU
   const viewerDiplomacy = state.civilizations[viewerId]?.diplomacy;
   const hostile = Boolean(owner && (
     isAlwaysHostilePair(viewerId, owner)
-    || viewerDiplomacy?.atWarWith?.includes(owner)
+    || viewerDiplomacy?.atWarWith.includes(owner)
   ));
   if (hostile) return selectDefenderForAttack(stack, state.map) ?? requireIndex(stack, 0);
   return requireIndex([...stack].sort((a, b) => a.id.localeCompare(b.id)), 0);

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { getKnownHostileAirDefenseThreat } from '@/systems/air-defense-system';
 import { getParadropTargets, getAirAssaultTargets } from '@/systems/airborne-system';
 import type { GameState, Unit } from '@/core/types';
+import { completeCivs } from '../helpers/complete-civs';
 
 function tile(terrain: string) {
   return { terrain };
@@ -25,7 +26,7 @@ function makeHotSeatFixture(): GameState {
     movementPointsLeft: 2, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
   };
 
-  return {
+  return completeCivs({
     turn: 5,
     units: { 'para-a': paratrooperA, 'para-b': paratrooperB },
     cities: {
@@ -58,7 +59,7 @@ function makeHotSeatFixture(): GameState {
         '6,0': tile('grassland'), '7,0': tile('grassland'), '8,0': tile('grassland'),
       },
     },
-  } as unknown as GameState;
+  } as unknown as GameState);
 }
 
 describe('hot-seat isolation — paradrop preview data (#543)', () => {
@@ -118,7 +119,7 @@ function makeAirAssaultHotSeatFixture(): GameState {
     airBase: { kind: 'city', cityId: 'city-b' },
   };
 
-  return {
+  return completeCivs({
     turn: 5,
     units: { 'inf-a': infantryA, 'heli-a': helicopterA, 'inf-b': infantryB, 'heli-b': helicopterB },
     cities: {
@@ -149,7 +150,7 @@ function makeAirAssaultHotSeatFixture(): GameState {
         '6,0': tile('grassland'), '7,0': tile('grassland'), '8,0': tile('grassland'),
       },
     },
-  } as unknown as GameState;
+  } as unknown as GameState);
 }
 
 describe('hot-seat isolation — air assault preview data (#543 Phase 2)', () => {

@@ -55,7 +55,7 @@ export function getCivFuelDemandByGood(
   const civ = state.civilizations[civId];
   if (!civ || civ.isEliminated) return {};
   const demand: Record<TradeGoodId, number> = {};
-  for (const cityId of civ.cities ?? []) {
+  for (const cityId of civ.cities) {
     const city = state.cities[cityId];
     if (!city || city.owner !== civId) continue;
     for (const entry of getCityFuelDemands(city)) {
@@ -121,7 +121,7 @@ export function allocateFuelForRound(state: GameState): GameState {
     if (!civ) continue;
     const originalLedger = getCivMaterialLedger(next, civId);
     let ledger = originalLedger;
-    const demands = [...(civ.cities ?? [])]
+    const demands = [...(civ.cities)]
       .sort()
       .flatMap(cityId => {
         const city = next.cities[cityId];
@@ -136,7 +136,7 @@ export function allocateFuelForRound(state: GameState): GameState {
     });
 
     const fallbackByCity = new Map<string, string[]>();
-    for (const cityId of civ.cities ?? []) fallbackByCity.set(cityId, []);
+    for (const cityId of civ.cities) fallbackByCity.set(cityId, []);
     for (const demand of demands) {
       if (demand.units > 0 && getFreeQuantity(ledger, demand.goodId) >= demand.units) {
         const spent = consumeStock(ledger, demand.goodId, demand.units);

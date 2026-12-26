@@ -524,7 +524,7 @@ function rankCapture(
   // so a cornered unit with no better option still attempts it.
   const ownerCiv = context.state.civilizations[city.owner];
   const strengths = ownerCiv
-    ? calculateCityAssaultStrengths(unit, city, ownerCiv.techState.completed ?? [], context.state.map, {
+    ? calculateCityAssaultStrengths(unit, city, ownerCiv.techState.completed, context.state.map, {
         defenderBonus: getCityOwnerBonus(context.state, city),
       })
     : undefined;

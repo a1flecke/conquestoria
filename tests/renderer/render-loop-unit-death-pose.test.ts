@@ -32,6 +32,7 @@ vi.mock('@/renderer/sprites/png/png-sprite-catalog', async (importOriginal) => {
 import { RenderLoop, civTypeToFaction } from '@/renderer/render-loop';
 import { DEATH_STATE_MS } from '@/renderer/pirate-sprite-state';
 import type { CombatResult, GameState, Unit } from '@/core/types';
+import { completeCivs } from '../helpers/complete-civs';
 
 function createMountedCanvas(): HTMLCanvasElement {
   const mount = document.createElement('div');
@@ -54,7 +55,7 @@ const unit = (id: string, type: string, owner: string, position: { q: number; r:
 
 /** The viewing seat ("player") sees only hex 0,0 and 1,0. */
 function worldWith(dead: Unit): GameState {
-  return {
+  return completeCivs({
     turn: 5,
     currentPlayer: 'player',
     map: { width: 10, height: 5, wrapsHorizontally: false, tiles: {}, rivers: [] },
@@ -66,7 +67,7 @@ function worldWith(dead: Unit): GameState {
       player: { color: '#4a90d9', civType: 'egypt', visibility: { tiles: { '0,0': 'visible', '1,0': 'visible' } } },
       rival: { color: '#aa3322', civType: 'rome', visibility: { tiles: {} } },
     },
-  } as unknown as GameState;
+  } as unknown as GameState);
 }
 
 function kill(loop: RenderLoop, dead: Unit, nowMs: number): void {
