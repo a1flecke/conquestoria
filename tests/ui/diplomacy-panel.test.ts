@@ -1217,7 +1217,8 @@ describe('#591 MR4 — diplomacy panel religion summary', () => {
     const { container, state } = makeDiplomacyFixture({ currentPlayer: 'player' });
     const panel = createDiplomacyPanel(container, state, { onAction: () => {}, onClose: () => {}, onSendAid: () => {} });
 
-    expect(panel.querySelector('[data-text="religion-name"]')).toBeNull();
+    expect(panel.textContent).not.toContain('Boon:');
+    expect(panel.textContent).not.toContain('🙏');
   });
 
   it('never shows a rival civ\'s religion as the viewer\'s own', () => {
