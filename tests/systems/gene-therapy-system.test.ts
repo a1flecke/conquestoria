@@ -269,4 +269,29 @@ describe('applyGeneTherapyRecharge', () => {
     expect(fixtureValue(recharged.units.own).geneTherapyReady).toBe(true);
     expect(fixtureValue(recharged.units.foreign).geneTherapyReady).toBe(false);
   });
+
+  it('applyResearchCompletionConsequences and applyResearchGain are no-ops for eliminated civilizations', async () => {
+    const { applyResearchGain } = await import('@/systems/tech-completion-system');
+    const state = makeState(
+      { warrior1: makeUnit({ id: 'warrior1', type: 'warrior', owner: 'p1' }) },
+      ['warrior1'],
+    );
+    const eliminated: GameState = {
+      ...state,
+      civilizations: {
+        ...state.civilizations,
+        p1: {
+          ...fixtureValue(state.civilizations.p1),
+          isEliminated: true,
+          techState: { ...fixtureValue(state.civilizations.p1).techState, currentResearch: 'gathering', researchProgress: 0 },
+        },
+      },
+    };
+    const bus = new EventBus();
+    const emitted: string[] = [];
+    bus.on('tech:completed', ({ techId }) => emitted.push(techId));
+    expect(applyResearchCompletionConsequences(eliminated, 'p1', 'gene-therapy', bus)).toBe(eliminated);
+    expect(applyResearchGain(eliminated, 'p1', 100, bus)).toBe(eliminated);
+    expect(emitted).toEqual([]);
+  });
 });

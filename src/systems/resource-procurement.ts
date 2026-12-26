@@ -71,6 +71,8 @@ export function setRouteProcurement(
 ): GameState {
   const route = state.marketplace?.tradeRoutes.find(candidate => candidate.id === routeId);
   if (!route || !state.marketplace) return state;
+  const originOwner = state.cities[route.fromCityId]?.owner;
+  if (originOwner && state.civilizations[originOwner]?.isEliminated) return state;
   return {
     ...state,
     marketplace: {

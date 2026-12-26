@@ -92,6 +92,7 @@ export function visitVillage(
 ): { outcome: VillageOutcomeType; message: string } {
   const village = state.tribalVillages[villageId];
   if (!village) return { outcome: 'gold', message: '' };
+  if (state.civilizations[unit.owner]?.isEliminated) return { outcome: 'gold', message: '' };
 
   recordLegendaryWonderDiscoverySite(state, unit.owner, villageId, 'tribal-village', village.position);
 
@@ -227,7 +228,8 @@ export function visitVillage(
     }
     case 'illness': {
       const damage = 20 + Math.floor(rng() * 21); // 20-40
-      state.units = { ...state.units, [unit.id]: { ...unit, health: Math.max(1, unit.health - damage) } };
+      const nextHealth = unit.health > 0 ? Math.max(1, unit.health - damage) : unit.health;
+      state.units = { ...state.units, [unit.id]: { ...unit, health: nextHealth } };
       message = `Your unit contracts an illness! -${damage} HP.`;
       break;
     }

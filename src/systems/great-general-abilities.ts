@@ -97,6 +97,7 @@ export function spendHeroicCommandCharge(state: GameState, generalUnitId: string
   const general = state.units[generalUnitId];
   const definition = general ? resolveGeneralDefinition(state, general.generalDefinitionId) : undefined;
   if (!general || !definition) return state;
+  if (state.civilizations[general.owner]?.isEliminated) return state;
 
   const used = (general.generalCommandChargesUsed ?? 0) + 1;
   const withSpend: GameState = {
@@ -158,14 +159,14 @@ export interface RallyPreview {
 
 function getRallyEligibleTargets(state: GameState, general: Unit, definition: GeneralDefinition): RallyTarget[] {
   const civ = state.civilizations[general.owner];
-  if (!civ) return [];
+  if (!civ || civ.isEliminated) return [];
   const { commandRange, commandCapacity } = getEffectiveCommandStats(general, definition);
   const healAmount = resolveGeneralMechanics(definition).rally.healAmount;
 
   const candidates = civ.units
     .map(id => state.units[id])
     .filter((u): u is Unit => Boolean(u))
-    .filter(u => u.id !== general.id && u.owner === general.owner && !u.transportId && !u.airBase)
+    .filter(u => u.id !== general.id && u.owner === general.owner && u.health > 0 && !u.transportId && !u.airBase)
     .filter(u => u.landSupply !== undefined
       && (u.landSupply.state === 'grace' || u.landSupply.state === 'degraded' || u.landSupply.state === 'severe'))
     .filter(u => mapDistance(state.map, general.position, u.position) <= commandRange)

@@ -1381,5 +1381,6 @@ describe('#1509 MR12 — route manifests', () => {
     const delivered = deliverRouteManifest(eliminatedBuyer, 'route-1');
     expect(delivered.delivered).toEqual([]);
     expect(delivered.state).toBe(eliminatedBuyer);
+    expect(setRouteProcurement(eliminatedBuyer, 'route-1', { orders: [] })).toBe(eliminatedBuyer);
   });
 });

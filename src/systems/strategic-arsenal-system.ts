@@ -105,7 +105,7 @@ export function addWarheadToArsenal(state: GameState, civId: string): GameState 
  */
 export function spendStrategicArsenal(state: GameState, civId: string): GameState {
   const civ = state.civilizations[civId];
-  if (!civ) return state;
+  if (!civ || civ.isEliminated) return state;
   return {
     ...state,
     civilizations: {
@@ -148,7 +148,7 @@ export function computeArmsControlCap(state: GameState, civAId: string, civBId: 
  */
 export function getActiveArmsControlCap(state: GameState, civId: string): number | null {
   const civ = state.civilizations[civId];
-  if (!civ) return null;
+  if (!civ || civ.isEliminated) return null;
   const caps = (civ.diplomacy.treaties ?? [])
     .filter(t => t.type === 'arms_control_pact' && (t.civA === civId || t.civB === civId))
     .map(t => t.arsenalCap)

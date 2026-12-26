@@ -75,6 +75,7 @@ export function buildWorldRaceIntelSnapshot(
   state: GameState,
   targetCivId: string,
 ): Partial<Record<WorldRaceKind, { componentBuilt: boolean; launchQueued: boolean; launchProgress: number; launchCost: number }>> | undefined {
+  if (state.civilizations[targetCivId]?.isEliminated) return undefined;
   let snapshot: Partial<Record<WorldRaceKind, { componentBuilt: boolean; launchQueued: boolean; launchProgress: number; launchCost: number }>> | undefined;
   for (const kind of getAllWorldRaceKinds()) {
     const componentBuilt = hasCompletedWorldRaceComponent(state, targetCivId, kind);
@@ -181,7 +182,7 @@ function processRace(state: GameState, bus: EventBus, kind: WorldRaceKind): Game
       const builtRecord = builtNationalProjects[builtKey];
       if (builtRecord) {
         const builtCity = cities[builtRecord.cityId];
-        if (builtCity?.buildings.includes(definition.launchBuildingId)) {
+        if (builtCity && builtCity.owner === civId && builtCity.buildings.includes(definition.launchBuildingId)) {
           const cost = getProductionCostForCivItem(nextState, civId, builtCity.id, definition.launchBuildingId);
           const goldRefund = Math.floor(cost / 2);
           cities = {

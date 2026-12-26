@@ -328,4 +328,19 @@ describe('getIdleCityIds idle-production exclusion', () => {
     const ids = getIdleCityIds(state, playerId);
     expect(ids).toContain(city.id);
   });
+
+  it('rejects enqueue and queue-edit commands for cities of an eliminated civilization', async () => {
+    const { enqueueCityProduction, reorderCityProductionCommand } = await import('@/systems/planning-system');
+    const state = createNewGame(undefined, 'planning-elim-seed', 'small');
+    const playerId = state.currentPlayer;
+    const map = generateMap(20, 20, 'planning-elim-map');
+    const tile = Object.values(map.tiles).find(t => t.terrain === 'grassland')!;
+    const city = { ...foundCity(playerId, tile.coord, map, mkC()), productionQueue: ['warrior', 'scout'] };
+    state.cities = { [city.id]: city };
+    owned(state.civilizations, playerId).cities = [city.id];
+    owned(state.civilizations, playerId).isEliminated = true;
+
+    expect(enqueueCityProduction(state, city.id, 'scout')).toEqual({ ok: false, state, reason: 'city-not-found' });
+    expect(reorderCityProductionCommand(state, city.id, 0, 1, 0)).toEqual({ ok: false, state, reason: 'city-not-found' });
+  });
 });

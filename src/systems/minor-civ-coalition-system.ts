@@ -109,6 +109,7 @@ export function getMinorCivMobilizationBudget(state: GameState, minorCivId: stri
   }
 
   const grievances = Object.values(minorCiv.regionalGrievanceByCiv ?? {})
+    .filter(grievance => !state.civilizations[grievance.targetCivId]?.isEliminated)
     .sort((left, right) => right.pressure - left.pressure || left.targetCivId.localeCompare(right.targetCivId));
   const top = grievances[0];
   const directWarTarget = minorCiv.diplomacy.atWarWith.find(targetId => {
@@ -158,7 +159,8 @@ export function applyRegionalGrievanceForMinorCivConquest(
 ): GameState {
   const conquered = state.minorCivs[conqueredMinorCivId];
   const conqueredCity = conquered ? state.cities[conquered.cityId] : null;
-  if (!conquered || !conqueredCity || !state.civilizations[conquerorId]) return state;
+  const conqueror = state.civilizations[conquerorId];
+  if (!conquered || !conqueredCity || !conqueror || conqueror.isEliminated) return state;
 
   let nextState = state;
   for (const [minorCivId, minorCiv] of Object.entries(state.minorCivs)) {

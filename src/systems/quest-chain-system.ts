@@ -156,7 +156,7 @@ function findRewardSpawnPosition(state: GameState, civId: string, unitType: Unit
   const query = { ownerId: civId, unitType, stacking: 'same-owner' as const };
   for (const cityId of state.civilizations[civId]?.cities ?? []) {
     const city = state.cities[cityId];
-    if (!city) continue;
+    if (!city || city.owner !== civId) continue;
     const position = findLegalSpawnTile(state, query, [city.position, ...spawnNeighbours(state, city.position)]);
     if (position) return position;
   }
@@ -171,7 +171,7 @@ function applyReward(
 ): GameState {
   const minorCiv = state.minorCivs[minorCivId];
   const civ = state.civilizations[majorCivId];
-  if (!minorCiv || !civ) return state;
+  if (!minorCiv || minorCiv.isDestroyed || !civ || civ.isEliminated) return state;
   let nextState = withMinorCiv(state, minorCivId, {
     diplomacy: modifyRelationship(minorCiv.diplomacy, majorCivId, reward.relationshipBonus),
   });

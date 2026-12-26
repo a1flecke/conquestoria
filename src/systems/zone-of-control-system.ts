@@ -13,6 +13,8 @@ function domainOf(unit: Unit): 'land' | 'naval' | 'air' {
 export function isZocEligibleCombatUnit(unit: Unit): boolean {
   const definition = UNIT_DEFINITIONS[unit.type];
   return !unit.transportId
+    && !unit.airBase
+    && unit.health > 0
     && definition.strength > 0
     && domainOf(unit) !== 'air'
     && !UNIT_CLASS_BY_TYPE[unit.type].includes('recon');

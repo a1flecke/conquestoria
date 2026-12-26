@@ -332,6 +332,22 @@ describe('free-unit quest reward placement', () => {
     expect(newUnits(state, after)).toEqual([]);
     expect(fixtureValue(after.minorCivs[fixtureValue(minorCivId)]).diplomacy.relationships.player).toBe(5);
   });
+
+  it('skips stale foreign cities for free-unit spawns and skips rewards for eliminated civs', () => {
+    const { state, minorCivId } = rewardState('quest-free-unit-foreign-city');
+    const playerCityId = fixtureValue(state.civilizations.player).cities[0]!;
+    owned(state.cities, playerCityId).owner = 'ai-1';
+
+    const afterForeign = reward(state, fixtureValue(minorCivId));
+    expect(newUnits(state, afterForeign)).toEqual([]);
+
+    const { state: elimState, minorCivId: elimMcId } = rewardState('quest-elim-reward');
+    const relBefore = fixtureValue(elimState.minorCivs[fixtureValue(elimMcId)]).diplomacy.relationships.player ?? 0;
+    owned(elimState.civilizations, 'player').isEliminated = true;
+    const afterElim = reward(elimState, fixtureValue(elimMcId));
+    expect(newUnits(elimState, afterElim)).toEqual([]);
+    expect(fixtureValue(afterElim.minorCivs[fixtureValue(elimMcId)]).diplomacy.relationships.player ?? 0).toBe(relBefore);
+  });
 });
 
 describe('quest transitions copy only the records they write (#1934)', () => {

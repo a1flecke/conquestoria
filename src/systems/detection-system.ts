@@ -20,6 +20,7 @@ export function processDetection(state: GameState, bus: EventBus): GameState {
   for (const [spyUnitId, spyUnit] of Object.entries(state.units)) {
     if (!isSpyUnitType(spyUnit.type)) continue;
     if (spyUnit.transportId) continue;
+    if (state.civilizations[spyUnit.owner]?.isEliminated) continue;
 
     // Only idle (on-map, traveling) spies can be detected
     const spyRecord = state.espionage?.[spyUnit.owner]?.spies[spyUnitId];

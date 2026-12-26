@@ -65,7 +65,7 @@ export function settleGoldTransfers(
   for (const [civId, delta] of deltas) {
     if (delta === 0) continue;
     const civ = state.civilizations[civId];
-    if (!civ) return null;
+    if (!civ || civ.isEliminated) return null;
     const gold = civ.gold + delta;
     if (gold < 0) return null;
     nextCivilizations[civId] = { ...civ, gold };

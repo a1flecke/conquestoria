@@ -91,4 +91,25 @@ describe('processImprovementTurns', () => {
       kind: 'fort-completed', civId: worker.owner, cityId: city.id, position: tile.coord, turn: state.turn,
     });
   });
+
+  it('clears owner tags without notifying or recording fort facts for eliminated civilizations', () => {
+    const state = createNewGame(undefined, 'fort-elim-completion', 'small');
+    const city = ownedFirst(state.cities);
+    city.owner = 'player';
+    const owner = 'player';
+    owned(state.civilizations, owner).isEliminated = true;
+    const tile = owned(state, 'map').tiles[hexKey(city.ownedTiles[1] ?? city.ownedTiles[0]!)]!;
+    tile.improvement = 'fort';
+    tile.improvementTurnsLeft = 1;
+    tile.improvementOwner = owner;
+    tile.roadTurnsLeft = 1;
+    tile.roadOwner = owner;
+
+    const next = processImprovementTurns(state, new EventBus());
+
+    expect(next.map.tiles[hexKey(tile.coord)]?.improvementOwner).toBeUndefined();
+    expect(next.map.tiles[hexKey(tile.coord)]?.roadOwner).toBeUndefined();
+    expect(next.notificationLog?.[owner] ?? []).toHaveLength(0);
+    expect(next.legendaryWonderHistory?.militaryFacts ?? []).toHaveLength(0);
+  });
 });
