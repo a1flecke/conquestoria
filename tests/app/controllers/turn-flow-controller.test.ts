@@ -10,7 +10,7 @@ import type { GameState, HotSeatPlayer, Religion, Unit } from '@/core/types';
 import { createSelectionStore } from '@/app/selection-store';
 import { createPanelHost } from '@/app/panel-host';
 import { createCeremonyCoordinator } from '@/app/controllers/ceremony-coordinator';
-import { RoundPresentationGate } from '@/presentation/round-presentation-gate';
+import { RoundPresentationGate } from '@/application/presentation/round-presentation-gate';
 import * as saveManager from '@/adapters/storage/save-manager';
 import * as aiRoundScheduler from '@/engine/ai/ai-round-scheduler';
 import * as strategicWarningSystem from '@/systems/strategic-warning-system';

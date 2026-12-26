@@ -31,7 +31,7 @@ import { requireIndex } from '@/systems/record-entry';
 import type { EventBus } from '@/kernel/event-bus';
 import { AdvisorSystem } from '@/app/advisor-system';
 import type { GameState } from '@/core/types';
-import type { RoundPresentationGate } from '@/presentation/round-presentation-gate';
+import type { RoundPresentationGate } from '@/application/presentation/round-presentation-gate';
 import type { GameAudio, GameSession, MapInputDevices, MapRenderer, Notifier, SaveRepository, SelectionStore, SpriteArt, UnpublishedStateWriter } from '@/app/ports';
 import type { PanelViews, PlaytestExportButtonView } from '@/app/panel-views-port';
 import type { UserSettingsStore } from '@/app/user-settings-store';
@@ -47,7 +47,7 @@ import { createHomelandPanelController } from '@/app/controllers/homeland-panel-
 import { createHudController, type HudController } from '@/app/controllers/hud-controller';
 import { createCampaignEntryController, type CampaignEntryController } from '@/app/controllers/campaign-entry-controller';
 import { createGameSessionController, type GameSessionController, type GameSessionDevHarness } from '@/app/controllers/game-session-controller';
-import { registerAllPresentation, type PresentationContext } from '@/presentation/register-all';
+import { registerAllPresentation, type PresentationContext } from '@/application/presentation/register-all';
 import { createPanelHost, type PanelHost } from '@/app/panel-host';
 import { createPanelRouter, type PanelRouter } from '@/app/panel-router';
 import { installPanelFocusManager } from '@/app/panel-focus-manager';

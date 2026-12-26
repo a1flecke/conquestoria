@@ -16,7 +16,7 @@ import { createSelectionStore } from '@/app/selection-store';
 import { createUserSettingsStore } from '@/app/user-settings-store';
 import type { Notifier } from '@/app/ports';
 import { bootstrap, createAppComposition, type AppComposition } from '@/app/bootstrap';
-import { RoundPresentationGate } from '@/presentation/round-presentation-gate';
+import { RoundPresentationGate } from '@/application/presentation/round-presentation-gate';
 import type { GameSession } from '@/app/ports';
 import { createGameSession } from '@/app/game-session';
 // DOM sprite overlay animation stylesheets. The v2 SVG sprites are animated purely by these

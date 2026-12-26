@@ -8,7 +8,7 @@ import { EventBus } from '@/kernel/event-bus';
 import type { GameState, HotSeatPlayer, SoloSetupConfig, HotSeatConfig } from '@/core/types';
 import { createGameSession } from '@/app/game-session';
 import { createPanelHost } from '@/app/panel-host';
-import { RoundPresentationGate } from '@/presentation/round-presentation-gate';
+import { RoundPresentationGate } from '@/application/presentation/round-presentation-gate';
 import { panelViews } from '@/ui/panel-views';
 import * as saveManager from '@/adapters/storage/save-manager';
 import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';

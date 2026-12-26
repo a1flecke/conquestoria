@@ -6,8 +6,8 @@ import { createHotSeatGame } from '@/engine/setup/game-state';
 import { showTurnHandoff } from '@/ui/turn-handoff';
 import { acknowledgeTurnHandoffSummary, generateSummary } from '@/engine/turn/hotseat-events';
 import { EventBus } from '@/kernel/event-bus';
-import { registerGeneralPresentation } from '@/presentation/register-general-presentation';
-import { registerSupplyPresentation } from '@/presentation/register-supply-presentation';
+import { registerGeneralPresentation } from '@/application/presentation/register-general-presentation';
+import { registerSupplyPresentation } from '@/application/presentation/register-supply-presentation';
 import { createNotificationDelivery } from '@/app/notification-delivery';
 import { makePresentationContext } from '../helpers/presentation-context';
 

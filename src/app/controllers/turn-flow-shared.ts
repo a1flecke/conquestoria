@@ -7,7 +7,7 @@ import type { PanelRouter } from '@/app/panel-router';
 import type { PanelViews } from '@/app/panel-views-port';
 import type { CeremonyCoordinator } from '@/app/controllers/ceremony-coordinator';
 import type { UserSettingsStore } from '@/app/user-settings-store';
-import { RoundPresentationGate } from '@/presentation/round-presentation-gate';
+import { RoundPresentationGate } from '@/application/presentation/round-presentation-gate';
 import { type CompletedRoundResult } from '@/engine/turn/completed-round-orchestrator';
 
 /** The narrow slice of `MapRenderer` this controller needs. */

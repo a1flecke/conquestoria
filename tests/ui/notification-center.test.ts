@@ -6,7 +6,7 @@ import { createNotificationCenter, toastDurationMs } from '@/ui/notification-cen
 import type { GameState } from '@/core/types';
 import type { NotificationMapTarget } from '@/core/notification-log';
 import { EventBus } from '@/kernel/event-bus';
-import { registerFactionCrisisPresentation } from '@/presentation/register-faction-crisis-presentation';
+import { registerFactionCrisisPresentation } from '@/application/presentation/register-faction-crisis-presentation';
 import { makePresentationContext } from '../helpers/presentation-context';
 import { completeCivs } from '../helpers/complete-civs';
 

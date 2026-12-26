@@ -2,7 +2,7 @@
 paths:
   - "src/app/**"
   - "src/main.ts"
-  - "src/presentation/**"
+  - "src/application/presentation/**"
 ---
 
 # Session Publication (#1015)

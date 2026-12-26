@@ -32,7 +32,7 @@ import { EventBus } from '@/kernel/event-bus';
 import { createGameSession } from '@/app/game-session';
 import { createSelectionStore } from '@/app/selection-store';
 import { createUserSettingsStore } from '@/app/user-settings-store';
-import { RoundPresentationGate } from '@/presentation/round-presentation-gate';
+import { RoundPresentationGate } from '@/application/presentation/round-presentation-gate';
 import { createAppComposition } from '@/app/bootstrap';
 import type { RenderLoop } from '@/renderer/render-loop';
 import type { AudioSystem } from '@/adapters/audio/audio-system';

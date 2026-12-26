@@ -10,7 +10,7 @@ import { createGameSession } from '@/app/game-session';
 import { createSelectionStore } from '@/app/selection-store';
 import { showVictoryPanel } from '@/ui/victory-panel';
 import type { VictoryPanelOptions } from '@/app/panel-views-port';
-import { RoundPresentationGate } from '@/presentation/round-presentation-gate';
+import { RoundPresentationGate } from '@/application/presentation/round-presentation-gate';
 import { panelViews } from '@/ui/panel-views';
 import type { TurnFlowControllerDeps, TurnFlowRenderer, TurnFlowAudio } from '@/app/controllers/turn-flow-controller';
 import { createModuleBackedSaveRepository } from './module-backed-save-repository';
