@@ -11,6 +11,7 @@ import {
   getNavalOperationalState,
   getNavalOperationsCombatPenalty,
   getNavalOperationsMovementPenalty,
+  getNavalPorts,
   resolveNavalOperationsForCiv,
 } from '@/systems/naval-operations';
 import { resolveLandSupplyForCiv } from '@/systems/supply-system';
@@ -276,5 +277,10 @@ describe('naval operations and saves (#883)', () => {
       },
     };
     expect(resolveNavalOperationsForCiv(withShip, 'rome')).toBe(withShip);
+    expect(getNavalPorts(withShip, 'rome')).toEqual([]);
+    expect(getNavalOperationalState(withShip, farShip).participates).toBe(false);
+
+    const deadShip = ship({ id: 'ship-dead', owner: 'rome', position: { q: 25, r: 5 }, health: 0 });
+    expect(getNavalOperationalState(state, deadShip).participates).toBe(false);
   });
 });

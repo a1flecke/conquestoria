@@ -37,6 +37,7 @@ function livingCivIdsSorted(state: GameState): string[] {
 }
 
 export function hasCompletedWorldRaceComponent(state: GameState, civId: string, kind: WorldRaceKind): boolean {
+  if (state.civilizations[civId]?.isEliminated) return false;
   return hasBuiltProject(state, civId, getWorldRaceDefinition(kind).componentBuildingId);
 }
 

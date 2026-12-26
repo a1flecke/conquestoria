@@ -373,5 +373,20 @@ describe('war goal system (#988)', () => {
       next = makeMajorPeace(next, 'attacker', 'defender', bus);
       expect(fixtureValue(next.civilizations['attacker']).diplomacy.warGoals?.['defender']).toBeUndefined();
     });
+
+    it('getWarGoalStatus returns none when the declaring civilization is eliminated', () => {
+      const bus = new EventBus();
+      const state = makeWarGoalFixture(bus);
+      const targetCityId = fixtureValue(state.civilizations['defender']).cities[0];
+      const next = declareWarGoal(state, 'attacker', 'defender', 'conquer_city', targetCityId, state.turn);
+      const eliminated = {
+        ...next,
+        civilizations: {
+          ...next.civilizations,
+          attacker: { ...fixtureValue(next.civilizations['attacker']), isEliminated: true },
+        },
+      };
+      expect(getWarGoalStatus(eliminated, 'attacker', 'defender')).toBe('none');
+    });
   });
 });

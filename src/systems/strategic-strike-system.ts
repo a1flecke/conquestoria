@@ -170,9 +170,14 @@ export function resolveStrategicStrike(
  * preview can never drift from what a real strike actually does -- but never
  * mutates state, since no strike has been committed yet.
  */
+function isEliminatedTargetCiv(state: Partial<Pick<GameState, 'civilizations'>>, civId: string): boolean {
+  return state.civilizations?.[civId]?.isEliminated === true;
+}
+
 export function getStrategicStrikeBlastRadiusPreview(state: GameState, targetCityId: string): string[] {
   const targetCity = state.cities[targetCityId];
   if (!targetCity) return [];
+  if (isEliminatedTargetCiv(state, targetCity.owner)) return [];
   return mapHexesInRange(state.map, targetCity.position, STRIKE_BLAST_RADIUS)
     .map(hexKey)
     .filter(key => state.map.tiles[key]?.owner === targetCity.owner);
@@ -190,7 +195,7 @@ export function getStrategicStrikePreviewEffect(
   const targetCity = state.cities[targetCityId];
   if (!targetCity) return null;
   const targetCiv = state.civilizations[targetCity.owner];
-  if (!targetCiv) return null;
+  if (!targetCiv || targetCiv.isEliminated) return null;
   const visibility = state.civilizations[viewerCivId]?.visibility;
   const seesTile = viewerCivId === targetCity.owner
     || (visibility !== undefined && getVisibility(visibility, targetCity.position) === 'visible');

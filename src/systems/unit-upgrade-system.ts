@@ -78,7 +78,9 @@ export function evaluateUnitUpgrade(
       hasActed: true as const,
     },
   };
-  if (!unit) return { ...fallback, missing: [{ kind: 'invalid-target' }] };
+  if (!unit || unit.health <= 0 || state.civilizations[unit.owner]?.isEliminated) {
+    return { ...fallback, missing: [{ kind: 'invalid-target' }] };
+  }
 
   const source = definitions.find(candidate => candidate.type === unit.type);
   const target = source?.upgradesTo === requestedTarget

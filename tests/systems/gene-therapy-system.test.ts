@@ -293,5 +293,10 @@ describe('applyGeneTherapyRecharge', () => {
     expect(applyResearchCompletionConsequences(eliminated, 'p1', 'gene-therapy', bus)).toBe(eliminated);
     expect(applyResearchGain(eliminated, 'p1', 100, bus)).toBe(eliminated);
     expect(emitted).toEqual([]);
+
+    expect(applyResearchGain(state, 'p1', 0, bus)).toBe(state);
+    expect(applyResearchGain(state, 'p1', -25, bus)).toBe(state);
+    expect(applyResearchGain(state, 'p1', Number.NaN, bus)).toBe(state);
+    expect(applyResearchGain(state, 'p1', Number.POSITIVE_INFINITY, bus)).toBe(state);
   });
 });

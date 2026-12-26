@@ -625,4 +625,24 @@ describe('applyWorkerAction with allowReplacement', () => {
     expect(result.reason).toBe('missing-unit');
     expect(result.state).toBe(s);
   });
+
+  it('rejects worker actions when the worker is dead or air-based', () => {
+    const deadState = state();
+    owned(deadState.units, 'worker-1').health = 0;
+    const deadResult = applyWorkerAction(deadState, 'worker-1', 'farm');
+    expect(deadResult.ok).toBe(false);
+    if (!deadResult.ok) {
+      expect(deadResult.reason).toBe('missing-unit');
+      expect(deadResult.state).toBe(deadState);
+    }
+
+    const basedState = state();
+    owned(basedState.units, 'worker-1').airBase = { kind: 'city', cityId: 'c1' };
+    const basedResult = applyWorkerAction(basedState, 'worker-1', 'farm');
+    expect(basedResult.ok).toBe(false);
+    if (!basedResult.ok) {
+      expect(basedResult.reason).toBe('invalid-action');
+      expect(basedResult.state).toBe(basedState);
+    }
+  });
 });

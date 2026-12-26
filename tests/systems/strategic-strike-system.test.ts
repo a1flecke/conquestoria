@@ -384,4 +384,17 @@ describe('getStrategicStrikePreviewEffect (#545 MR4 stage-2 preview)', () => {
   it('is null for an unknown city', () => {
     expect(getStrategicStrikePreviewEffect(makeStrikeState(), 'nope', 'attacker')).toBeNull();
   });
+
+  it('returns empty blast preview and null effect preview when the target civilization is eliminated', () => {
+    const state = makeStrikeState();
+    const defender = fixtureValue(state.civilizations.defender);
+    const eliminated = makeStrikeState({
+      civilizations: {
+        ...state.civilizations,
+        defender: { ...defender, isEliminated: true },
+      },
+    });
+    expect(getStrategicStrikeBlastRadiusPreview(eliminated, 'target')).toEqual([]);
+    expect(getStrategicStrikePreviewEffect(eliminated, 'target', 'attacker')).toBeNull();
+  });
 });

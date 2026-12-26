@@ -128,4 +128,26 @@ describe('processTurn victory wiring', () => {
     expect(result.gameOver).toBe(false);
     expect(result.winner).toBeNull();
   });
+
+  it('finalizeScienceVictory does not award victory to an eliminated civilization', async () => {
+    const { finalizeScienceVictory } = await import('@/systems/victory-system');
+    const state = createNewGame('egypt', 'science-victory-eliminated-guard', 'small');
+    owned(state.civilizations, 'player').isEliminated = true;
+    const withEliminatedWinner = {
+      ...state,
+      worldRaces: {
+        'interstellar-colony': {
+          kind: 'interstellar-colony' as const,
+          announcedUnlocked: true as const,
+          announcedLaunchBegun: true as const,
+          winnerCivId: 'player',
+          completedTurn: 10,
+        },
+      },
+    };
+    const bus = new EventBus();
+    const result = finalizeScienceVictory(withEliminatedWinner, bus);
+    expect(result.gameOver).toBe(false);
+    expect(result.winner).toBeNull();
+  });
 });

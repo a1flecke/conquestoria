@@ -92,7 +92,9 @@ export function declareWarGoal(
 
 /** Pure, queryable status -- AI and UI both read this instead of inferring from military power. */
 export function getWarGoalStatus(state: GameState, civId: string, opponentCivId: string): WarGoalStatus {
-  const goal = state.civilizations[civId]?.diplomacy.warGoals?.[opponentCivId];
+  const civ = state.civilizations[civId];
+  if (!civ || civ.isEliminated) return 'none';
+  const goal = civ.diplomacy.warGoals?.[opponentCivId];
   if (!goal) return 'none';
 
   let satisfied: boolean;

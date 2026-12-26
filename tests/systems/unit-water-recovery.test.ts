@@ -95,4 +95,21 @@ describe('land-unit water recovery', () => {
     expect(getLandUnitWaterRecovery(state, 'subject', [{ q: 2, r: 1 }]))
       .toEqual({ kind: 'none', destinations: [] });
   });
+
+  it('returns none for dead, air-based, or eliminated-owner units on water', () => {
+    const deadState = recoveryState();
+    owned(deadState.units, 'subject').health = 0;
+    expect(getLandUnitWaterRecovery(deadState, 'subject', [{ q: 2, r: 1 }]))
+      .toEqual({ kind: 'none', destinations: [] });
+
+    const basedState = recoveryState();
+    owned(basedState.units, 'subject').airBase = { kind: 'city', cityId: 'c1' };
+    expect(getLandUnitWaterRecovery(basedState, 'subject', [{ q: 2, r: 1 }]))
+      .toEqual({ kind: 'none', destinations: [] });
+
+    const eliminatedState = recoveryState();
+    owned(eliminatedState.civilizations, 'player').isEliminated = true;
+    expect(getLandUnitWaterRecovery(eliminatedState, 'subject', [{ q: 2, r: 1 }]))
+      .toEqual({ kind: 'none', destinations: [] });
+  });
 });

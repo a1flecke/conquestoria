@@ -384,6 +384,25 @@ describe('getRoadBuildTarget', () => {
     expect(getRoadBuildTarget(s, 'player')).toBeNull();
   });
 
+  it('returns empty connectivity and null build target for eliminated civilizations', () => {
+    const s = baseState({
+      map: makeMap(3, false, new Set(['1,0'])),
+      cities: {
+        capital: city({ id: 'capital', position: { q: 0, r: 0 } }),
+        outpost: city({ id: 'outpost', position: { q: 2, r: 0 } }),
+      },
+      civilizations: {
+        player: {
+          ...fixtureValue(baseState().civilizations.player),
+          cities: ['capital', 'outpost'],
+          isEliminated: true,
+        },
+      },
+    });
+    expect(getCitiesConnectedToCapital(s, 'player', 'any-road').size).toBe(0);
+    expect(canConnectCityToCapitalByOwnedRoad(s, 'player', 'outpost')).toBe(false);
+  });
+
 });
 
 describe('resolveTileHasRail', () => {

@@ -568,4 +568,24 @@ describe('a foreign route reaches its destination by real movement', () => {
     expect(current.units['trader-1']!.routeDirection).toBe('outbound');
     expect(current.map.tiles[`${current.units['trader-1']!.position.q},${current.units['trader-1']!.position.r}`]!.terrain).toBe('coast');
   });
+
+  it('getRouteRunner ignores dead, embarked, or air-based traders and treats eliminated foreign partners as lost endpoints', async () => {
+    const { getRouteRunner } = await import('@/systems/trade-route-runner');
+    const deadState = makeState();
+    deadState.units['trader-1'] = { ...deadState.units['trader-1']!, health: 0 };
+    expect(getRouteRunner(deadState, 'route-1')).toBeNull();
+
+    const embarkedState = makeState();
+    embarkedState.units['trader-1'] = { ...embarkedState.units['trader-1']!, transportId: 'ship-1' };
+    expect(getRouteRunner(embarkedState, 'route-1')).toBeNull();
+
+    const basedState = makeState();
+    basedState.units['trader-1'] = { ...basedState.units['trader-1']!, airBase: { kind: 'city', cityId: 'alpha-city' } };
+    expect(getRouteRunner(basedState, 'route-1')).toBeNull();
+
+    const eliminatedPartner = workingStateOf(foreignRouteState());
+    owned(eliminatedPartner.civilizations, 'beta').isEliminated = true;
+    const after = advanceRouteRunners(withResetAllowance({ ...eliminatedPartner, turn: eliminatedPartner.turn + 1 }), new EventBus());
+    expect(after.marketplace?.tradeRoutes.find(r => r.id === 'route-1')?.endpointLost).toBe(true);
+  });
 });

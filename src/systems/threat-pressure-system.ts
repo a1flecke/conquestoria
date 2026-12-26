@@ -54,7 +54,7 @@ function humanAssetPositions(state: GameState, humanId: string): HexCoord[] {
       .filter(city => city.owner === humanId)
       .map(city => city.position),
     ...Object.values(state.units)
-      .filter(unit => unit.owner === humanId && !unit.transportId)
+      .filter(unit => unit.owner === humanId && !unit.transportId && !unit.airBase && unit.health > 0)
       .map(unit => unit.position),
     ...mapTileKeys(state.map.tiles).map(key => requireIndex(state.map.tiles, key))
       .filter(tile =>

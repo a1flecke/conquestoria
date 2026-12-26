@@ -23,6 +23,15 @@ const NORMAL_QUEST_OPTIONS: Record<QuestType, QuestObjectiveOption> = {
   sponsor_festival: { type: 'sponsor_festival', description: 'Sponsor a cultural festival' },
 };
 
+function isInactiveQuestParty(
+  state: Partial<Pick<GameState, 'civilizations' | 'minorCivs'>>,
+  minorCivId: string,
+  majorCivId: string,
+): boolean {
+  return state.minorCivs?.[minorCivId]?.isDestroyed === true
+    || state.civilizations?.[majorCivId]?.isEliminated === true;
+}
+
 export function generateQuest(
   archetype: MinorCivArchetype,
   minorCivId: string,
@@ -32,6 +41,9 @@ export function generateQuest(
   rng: () => number,
   counters: Draft<IdCounters>,
 ): Quest | null {
+  if (isInactiveQuestParty(state, minorCivId, majorCivId)) {
+    return null;
+  }
   const weights = QUEST_WEIGHTS[archetype];
   const candidates = (Object.entries(weights) as [QuestType, number][])
     .filter(([, weight]) => weight > 0)

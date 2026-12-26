@@ -92,6 +92,7 @@ export function visitVillage(
 ): { outcome: VillageOutcomeType; message: string } {
   const village = state.tribalVillages[villageId];
   if (!village) return { outcome: 'gold', message: '' };
+  if (unit.health <= 0 || unit.transportId || unit.airBase) return { outcome: 'gold', message: '' };
   if (state.civilizations[unit.owner]?.isEliminated) return { outcome: 'gold', message: '' };
 
   recordLegendaryWonderDiscoverySite(state, unit.owner, villageId, 'tribal-village', village.position);

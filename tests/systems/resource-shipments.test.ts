@@ -157,6 +157,7 @@ function world(options: {
         }
         : {}),
     },
+    minorCivs: {},
     units: {
       'caravan-1': {
         id: 'caravan-1', type: options.unitType ?? 'merchant_wagon', owner: BUYER, position: { q: 4, r: 0 },
@@ -1382,5 +1383,16 @@ describe('#1509 MR12 — route manifests', () => {
     expect(delivered.delivered).toEqual([]);
     expect(delivered.state).toBe(eliminatedBuyer);
     expect(setRouteProcurement(eliminatedBuyer, 'route-1', { orders: [] })).toBe(eliminatedBuyer);
+
+    const deadCaravan = world();
+    deadCaravan.units['caravan-1'] = { ...deadCaravan.units['caravan-1']!, health: 0 };
+    expect(loadRouteManifest(deadCaravan, 'route-1')).toBe(deadCaravan);
+
+    const destroyedMinor = world();
+    destroyedMinor.minorCivs = {
+      ...destroyedMinor.minorCivs,
+      [SELLER]: { id: SELLER, isDestroyed: true } as any,
+    };
+    expect(loadRouteManifest(destroyedMinor, 'route-1')).toBe(destroyedMinor);
   });
 });

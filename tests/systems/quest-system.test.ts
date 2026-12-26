@@ -639,5 +639,18 @@ describe('quest system', () => {
       expect(checkQuestCompletion(expiredQuest, { barbarianCamps: {} })).toBe(false);
       expect(checkQuestCompletion(completedQuest, { barbarianCamps: {} })).toBe(false);
     });
+
+    it('generateQuest returns null when the city-state is destroyed or the major civ is eliminated', () => {
+      const state = createNewGame('egypt', 'quest-dead-guard', 'small');
+      const minorCivId = Object.keys(state.minorCivs)[0]!;
+      const counters = { nextUnitId: 100, nextCityId: 100, nextCampId: 100, nextQuestId: 100 };
+
+      owned(state.minorCivs, minorCivId).isDestroyed = true;
+      expect(generateQuest('mercantile', minorCivId, 'player', 5, state, () => 0.1, counters)).toBeNull();
+
+      owned(state.minorCivs, minorCivId).isDestroyed = false;
+      owned(state.civilizations, 'player').isEliminated = true;
+      expect(generateQuest('mercantile', minorCivId, 'player', 5, state, () => 0.1, counters)).toBeNull();
+    });
   });
 });

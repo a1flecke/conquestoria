@@ -69,7 +69,7 @@ export function finalizeScienceVictory(state: GameState, bus: EventBus): GameSta
     const definition = getWorldRaceDefinition(kind);
     if (!definition.endsGameAs) continue;
     const winnerId = state.worldRaces?.[kind]?.winnerCivId;
-    if (!winnerId) continue;
+    if (!winnerId || state.civilizations[winnerId]?.isEliminated) continue;
     const finished: GameState = { ...state, gameOver: true, winner: winnerId, gameOverReason: definition.endsGameAs };
     bus.emit('victory:resolved', { winnerId, reason: definition.endsGameAs, turn: state.turn });
     return finished;

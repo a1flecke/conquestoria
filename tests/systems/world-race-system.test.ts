@@ -443,6 +443,7 @@ describe('processWorldRacesTurn', () => {
     });
 
     expect(buildWorldRaceIntelSnapshot(state, 'dead-civ')).toBeUndefined();
+    expect(hasCompletedWorldRaceComponent(state, 'dead-civ', 'first-satellite')).toBe(false);
 
     const result = processWorldRacesTurn(state, bus);
     expect(fixtureValue(result.cities['c-a']).buildings).toContain(LAUNCH_BUILDING);

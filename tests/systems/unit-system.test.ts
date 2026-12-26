@@ -1387,4 +1387,12 @@ describe('findPathToCity (#553 MR1/4 — Trade Routes Overhaul)', () => {
     owned(state.civilizations, 'player').isEliminated = true;
     expect(findReadyScoutUnitId(state, 'player')).toBeUndefined();
   });
+
+  it('isUnitAwaitingOrders returns false for dead units at 0 HP', async () => {
+    const { isUnitAwaitingOrders } = await import('@/systems/unit-order-state');
+    const alive = createUnit('warrior', 'player', { q: 1, r: 1 }, mkC());
+    const dead = { ...alive, health: 0 };
+    expect(isUnitAwaitingOrders(alive)).toBe(true);
+    expect(isUnitAwaitingOrders(dead)).toBe(false);
+  });
 });

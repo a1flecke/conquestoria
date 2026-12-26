@@ -204,4 +204,28 @@ describe('settleTradeRouteForCiv — paid once, only for live service', () => {
 
     expect(settleTradeRouteForCiv(state, 'beta').paid).toBe(0);
   });
+
+  it('isRoutePositioning ignores dead/embarked/based runners and getTradeRouteQuote rejects dead traders or eliminated civs', async () => {
+    const { isRoutePositioning } = await import('@/systems/trade-route-economy');
+    const base = makeState();
+    const route = base.marketplace!.tradeRoutes[0]!;
+    const deadState = {
+      ...base,
+      units: {
+        ...base.units,
+        'trader-1': { ...base.units['trader-1']!, routeDirection: 'positioning' as const, health: 0 },
+      },
+    };
+    expect(isRoutePositioning(deadState, route)).toBe(false);
+    expect(getTradeRouteQuote(deadState, { caravanUnitId: 'trader-1', originCityId: 'alpha-city', toCityId: 'alpha-port' })).toBeNull();
+
+    const eliminated = {
+      ...base,
+      civilizations: {
+        ...base.civilizations,
+        alpha: { ...base.civilizations.alpha!, isEliminated: true },
+      },
+    };
+    expect(getTradeRouteQuote(eliminated, { caravanUnitId: 'trader-1', originCityId: 'alpha-city', toCityId: 'alpha-port' })).toBeNull();
+  });
 });
