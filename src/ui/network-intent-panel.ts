@@ -53,7 +53,7 @@ export function getNetworkIntentPanelModel(
     .map(city => ({ cityId: city.id, cityName: city.name }));
 
   return {
-    sourceName: UNIT_DEFINITIONS[source?.type ?? 'cyber_unit']?.name ?? 'Cyber Unit',
+    sourceName: UNIT_DEFINITIONS[source?.type ?? 'cyber_unit'].name,
     currentIntentLabel: getCurrentPlanLabel(state, ownerCivId, sourceUnitId),
     hardenDescription: 'Harden a nearby friendly city (Load 1). The next cyber loss there is cut in half.',
     exploitDescription: 'Exploit a nearby city of a civilization you are at war with (Load 2). Transfers 10% of its gold at the end of its next turn; Cyber Defense Center and Harden reduce it.',

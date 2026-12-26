@@ -23,13 +23,13 @@ export const registerCombatPresentation: PresentationRegistrar = (bus, ctx) => {
       routeCombatSpyIdentified(report, ctx.notifier.deliver);
     }),
     bus.on('unit:obsolete', ({ civId, unitType }) => {
-      const name = UNIT_DEFINITIONS[unitType]?.name ?? unitType;
+      const name = UNIT_DEFINITIONS[unitType].name;
       ctx.notifier.deliver(civId, `Your ${name} is now obsolete — upgrade it in your home city.`, 'info');
     }),
     bus.on('submarine:sighted', ({ unitId, civId }) => {
       const state = ctx.session.getState();
       const unit = state.units[unitId];
-      const name = unit ? (UNIT_DEFINITIONS[unit.type]?.name ?? unit.type) : 'submarine';
+      const name = unit ? (UNIT_DEFINITIONS[unit.type].name) : 'submarine';
       ctx.notifier.deliver(
         civId,
         `You spotted an enemy ${name}.`,
@@ -44,7 +44,7 @@ export const registerCombatPresentation: PresentationRegistrar = (bus, ctx) => {
       // than falling back to currentPlayer.
       const unit = ctx.session.getState().units[unitId];
       if (!unit) return;
-      const type = UNIT_DEFINITIONS[unit.type]?.name ?? unit.type;
+      const type = UNIT_DEFINITIONS[unit.type].name;
       const msg = `Your ${type} was blocked and stopped at (${position.q}, ${position.r}).`;
       ctx.notifier.deliver(unit.owner, msg, 'warning');
     }),

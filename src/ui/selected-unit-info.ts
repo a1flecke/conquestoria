@@ -604,7 +604,7 @@ export function renderSelectedUnitInfo(
     const transport = state.units[unit.transportId];
     const transportStatus = document.createElement('div');
     transportStatus.style.cssText = 'margin-top:8px;font-size:12px;color:#a5f3fc;';
-    transportStatus.textContent = `Aboard ${transport ? UNIT_DEFINITIONS[transport.type]?.name ?? 'Transport' : 'Transport'}`;
+    transportStatus.textContent = `Aboard ${transport ? UNIT_DEFINITIONS[transport.type].name : 'Transport'}`;
     wrapper.appendChild(transportStatus);
     container.appendChild(wrapper);
     return;
@@ -616,7 +616,7 @@ export function renderSelectedUnitInfo(
     cargoDiv.style.cssText = 'margin-top:8px;font-size:12px;color:#bfdbfe;';
     cargoDiv.textContent = cargo.length === 0
       ? 'Cargo: Empty'
-      : `Cargo: Carrying ${cargo.map(cargoUnit => UNIT_DEFINITIONS[cargoUnit.type]?.name ?? cargoUnit.type).join(', ')}`;
+      : `Cargo: Carrying ${cargo.map(cargoUnit => UNIT_DEFINITIONS[cargoUnit.type].name).join(', ')}`;
     wrapper.appendChild(cargoDiv);
   }
 

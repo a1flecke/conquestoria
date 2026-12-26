@@ -590,6 +590,17 @@ describe('save migrations', () => {
     expect(migrated.minorCivs[minorId!]!.diplomacy.vassalage.overlord).toBeNull();
   });
 
+  it('drops a unit whose type the game does not define', () => {
+    const save = createNewGame('rome', 'unknown-unit-type', 'small');
+    const [unitId, keptId] = Object.keys(save.units);
+    owned(save.units, unitId!).type = 'zeppelin-of-doom' as never;
+
+    const loaded = migrateSaveToCurrent(save);
+
+    expect(loaded.units[unitId!]).toBeUndefined();
+    expect(Object.keys(loaded.units)).toContain(keptId);
+  });
+
   it('tolerates incomplete legacy technology state before later normalization', () => {
     const legacySave = createNewGame('rome', 'partial-tech-state', 'small');
     Reflect.deleteProperty(owned(owned(legacySave.civilizations, 'player'), 'techState'), 'researchQueue');

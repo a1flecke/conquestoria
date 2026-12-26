@@ -78,7 +78,7 @@ function hasAdjacentShoreBombardment(state: GameState, owner: string, target: He
   return Object.values(state.units).some(unit => {
     if (unit.owner !== owner || unit.transportId) return false;
     const definition = UNIT_DEFINITIONS[unit.type];
-    if (definition?.domain !== 'naval') return false;
+    if (definition.domain !== 'naval') return false;
     if (!['ranged', 'bombard'].includes(definition.attackProfile?.kind ?? '')) return false;
     const distance = mapDistance(state.map, unit.position, target);
     return distance === 1;
@@ -168,7 +168,7 @@ export function buildCombatContextForDefender(
       ? {
           cityBuildings: defenderCity.buildings,
           defenderCompletedTechs,
-          attackerDomain: UNIT_DEFINITIONS[attacker.type]?.domain ?? 'land',
+          attackerDomain: UNIT_DEFINITIONS[attacker.type].domain ?? 'land',
         }
       : undefined,
     attackerModifiers: getCombatModifier(attacker.type, 'attacker', {

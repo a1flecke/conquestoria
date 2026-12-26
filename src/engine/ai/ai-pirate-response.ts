@@ -34,7 +34,7 @@ export function personalitySafe(state: GameState, civId: string): PersonalityTra
 
 function isCombatWarship(unit: Unit): boolean {
   const definition = UNIT_DEFINITIONS[unit.type];
-  return definition?.domain === 'naval' && definition.strength > 0 && definition.cargoCapacity === undefined;
+  return definition.domain === 'naval' && definition.strength > 0 && definition.cargoCapacity === undefined;
 }
 
 function moveWarshipToward(state: GameState, civId: string, unit: Unit, target: HexCoord, bus: EventBus): GameState {
@@ -77,8 +77,8 @@ function moveWarshipToward(state: GameState, civId: string, unit: Unit, target: 
 }
 
 function isFavorablePirateFight(attacker: Unit, defender: Unit): boolean {
-  const attackerStrength = (UNIT_DEFINITIONS[attacker.type]?.strength ?? 0) * attacker.health / 100;
-  const defenderStrength = (UNIT_DEFINITIONS[defender.type]?.strength ?? 0) * defender.health / 100;
+  const attackerStrength = (UNIT_DEFINITIONS[attacker.type].strength) * attacker.health / 100;
+  const defenderStrength = (UNIT_DEFINITIONS[defender.type].strength) * defender.health / 100;
   return attackerStrength >= defenderStrength * 1.15;
 }
 

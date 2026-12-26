@@ -59,7 +59,7 @@ function canGuard(state: HomeGuardWorld, unitId: string): boolean {
   const unit = state.units[unitId];
   if (!unit || unit.transportId || unit.airBase || unit.committedToRouteId) return false;
   const definition = UNIT_DEFINITIONS[unit.type];
-  if (!definition || definition.strength <= 0 || (definition.domain ?? 'land') !== 'land') return false;
+  if (definition.strength <= 0 || (definition.domain ?? 'land') !== 'land') return false;
   const roles = getAIStrategicRoles(unit.type);
   return roles.includes('frontline') || roles.includes('capture');
 }

@@ -16,8 +16,8 @@ function isCombatLandUnit(unit: Unit): boolean {
   const definition = UNIT_DEFINITIONS[unit.type];
   // domain is optional; absent means land (same convention isCombatWarship
   // in basic-ai.ts relies on for the naval side).
-  return (definition?.domain === undefined || definition.domain === 'land')
-    && (definition?.strength ?? 0) > 0;
+  return (definition.domain === undefined || definition.domain === 'land')
+    && (definition.strength) > 0;
 }
 
 // Returns the set of civ ids that actually own a hostile land unit adjacent

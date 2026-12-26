@@ -39,7 +39,7 @@ export const AIR_WORN_COMBAT_MULTIPLIER = 0.9;
 export const AIR_SPENT_COMBAT_MULTIPLIER = 0.8;
 
 export function unitParticipatesInAirReadiness(unit: Pick<Unit, 'type' | 'owner'>): boolean {
-  return UNIT_DEFINITIONS[unit.type]?.airOperation !== undefined && classifyOwner(unit.owner) === 'major';
+  return UNIT_DEFINITIONS[unit.type].airOperation !== undefined && classifyOwner(unit.owner) === 'major';
 }
 
 function readStrain(unit: Pick<Unit, 'airStrain'>): number {
@@ -95,7 +95,7 @@ export function getAirBaseSupport(state: GameState, unit: Pick<Unit, 'owner' | '
   }
   const carrier = state.units[base.unitId];
   if (!carrier || carrier.owner !== unit.owner) return { recoveryPerRound: 0, reason: 'no-base', baseName: null };
-  const name = UNIT_DEFINITIONS[carrier.type]?.name ?? 'Carrier';
+  const name = UNIT_DEFINITIONS[carrier.type].name;
   const naval = getNavalEnduranceStatus(carrier);
   if (naval === 'depleted') return { recoveryPerRound: 0, reason: 'carrier-depleted', baseName: name };
   if (naval === 'extended') return { recoveryPerRound: AIR_DEGRADED_BASE_RECOVERY, reason: 'carrier-extended', baseName: name };

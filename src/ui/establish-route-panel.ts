@@ -74,7 +74,7 @@ export function openEstablishRoutePanel(
   header.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;';
   const title = document.createElement('h3');
   title.style.cssText = 'font-size:15px;color:#e8c170;margin:0;';
-  const unitDisplayName = UNIT_DEFINITIONS[unit.type]?.name ?? unit.type;
+  const unitDisplayName = UNIT_DEFINITIONS[unit.type].name;
   title.textContent = `Trade Routes (${unitDisplayName})`;
   const closeBtn = createGameButton('✕', 'ghost');
   closeBtn.setAttribute('aria-label', 'Close trade route chooser');

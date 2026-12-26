@@ -75,9 +75,9 @@ function clampNonNegative(value: number): number {
  */
 export function isMilitaryStrengthUnit(type: UnitType): boolean {
   const definition = UNIT_DEFINITIONS[type];
-  if (!definition || definition.strength <= 0) return false;
+  if (definition.strength <= 0) return false;
   if (!isMilitaryUnitType(type)) return false;
-  const classes = UNIT_CLASS_BY_TYPE[type] ?? [];
+  const classes = UNIT_CLASS_BY_TYPE[type];
   if (classes.length > 0 && classes.every(unitClass => unitClass === 'recon')) return false;
   if (definition.attackProfile && definition.attackProfile.targets.length === 0) return false;
   return true;

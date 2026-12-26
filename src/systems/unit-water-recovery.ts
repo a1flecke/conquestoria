@@ -21,7 +21,7 @@ export function getLandUnitWaterRecovery(
   if (!unit || unit.transportId || unit.airBase || unit.health <= 0 || state.civilizations[unit.owner]?.isEliminated) {
     return { kind: 'none', destinations: [] };
   }
-  if ((UNIT_DEFINITIONS[unit.type]?.domain ?? 'land') !== 'land') {
+  if ((UNIT_DEFINITIONS[unit.type].domain ?? 'land') !== 'land') {
     return { kind: 'none', destinations: [] };
   }
   const currentTerrain = state.map.tiles[hexKey(unit.position)]?.terrain;

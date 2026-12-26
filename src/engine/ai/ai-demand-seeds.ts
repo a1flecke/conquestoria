@@ -252,7 +252,7 @@ export function homeGuardDemandSeeds(params: {
 export function countHomeGuardUnits(units: readonly { type: UnitType; transportId?: string }[]): number {
   return units.filter(unit => {
     const definition = UNIT_DEFINITIONS[unit.type];
-    if (!definition || definition.strength <= 0 || (definition.domain ?? 'land') !== 'land') return false;
+    if (definition.strength <= 0 || (definition.domain ?? 'land') !== 'land') return false;
     const roles = getAIStrategicRoles(unit.type);
     return roles.includes('frontline') || roles.includes('capture');
   }).length;

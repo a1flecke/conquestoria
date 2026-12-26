@@ -116,7 +116,7 @@ function neighbors(state: GameState, coord: HexCoord): HexCoord[] {
 }
 
 function isNaval(unit: Unit): boolean {
-  return UNIT_DEFINITIONS[unit.type]?.domain === 'naval';
+  return UNIT_DEFINITIONS[unit.type].domain === 'naval';
 }
 
 function isCombatNaval(unit: Unit): boolean {

@@ -621,7 +621,7 @@ export function createCityPanelView(
             row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-top:6px;gap:8px;';
             const label = document.createElement('span');
             label.style.cssText = 'font-size:12px;';
-            const name = UNIT_DEFINITIONS[unit.type]?.name ?? unit.type;
+            const name = UNIT_DEFINITIONS[unit.type].name;
             label.textContent = ready ? `${name} ready to establish a route` : `${name} can establish a route next turn`;
             row.appendChild(label);
             if (ready && callbacks.onEstablishRoute) {

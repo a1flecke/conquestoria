@@ -33,7 +33,7 @@ export function resolveBoundedSplash(
   defender: Unit,
   finalPrimaryDamage: number,
 ): CombatSplashHit[] {
-  const splash = UNIT_DEFINITIONS[attacker.type]?.splash;
+  const splash = UNIT_DEFINITIONS[attacker.type].splash;
   if (!splash || finalPrimaryDamage <= 0) return [];
   const visibility = state.civilizations[attacker.owner]?.visibility;
   if (!visibility) return [];

@@ -87,8 +87,8 @@ function interceptionView(
 ): BattleInterceptionView | undefined {
   const hit = forecast.ifIntercepted;
   if (!hit) return undefined;
-  const youName = UNIT_DEFINITIONS[striker.type]?.name ?? striker.type;
-  const theirName = UNIT_DEFINITIONS[hit.stage.interceptor.type]?.name ?? hit.stage.interceptor.type;
+  const youName = UNIT_DEFINITIONS[striker.type].name;
+  const theirName = UNIT_DEFINITIONS[hit.stage.interceptor.type].name;
   const s = hit.stage;
   const lines = [
     `If it intercepts, it fights your ${youName} first: your ${youName} would lose about ${s.strikerDamage.expected} HP (${range(s.strikerDamage.min, s.strikerDamage.max)}) and the ${theirName} about ${s.interceptorDamage.expected} HP (${range(s.interceptorDamage.min, s.interceptorDamage.max)}).`,
@@ -109,7 +109,7 @@ function cityView(
   garrisoned: boolean,
 ): BattleForecastView {
   const siegeRole = describeCitySiegeRole(striker.type);
-  const youName = UNIT_DEFINITIONS[striker.type]?.name ?? striker.type;
+  const youName = UNIT_DEFINITIONS[striker.type].name;
   const branch: AirStrikeBranch = forecast.withoutInterception;
   const loss = branch.targetDamage.expected;
   const wasted = loss === 0;
@@ -173,7 +173,7 @@ export function buildAirStrikeForecastView(request: AirStrikeForecastRequest): A
       },
       interception,
     });
-    const targetName = UNIT_DEFINITIONS[defender.type]?.name ?? defender.type;
+    const targetName = UNIT_DEFINITIONS[defender.type].name;
     const hit = interceptionView(striker, `the enemy ${targetName}`, forecast);
     return {
       ok: true,

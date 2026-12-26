@@ -131,7 +131,7 @@ export function getImpassableReason(
   unitType: UnitType,
   terrain: string,
 ): { reason: UnitMovementBlockerCode; message: string } {
-  const domain = UNIT_DEFINITIONS[unitType]?.domain ?? 'land';
+  const domain = UNIT_DEFINITIONS[unitType].domain ?? 'land';
   if (domain === 'naval' && terrain === 'ocean' && !canHullEnterOcean(unitType)) {
     return {
       reason: 'requires-ocean-hull',
@@ -203,7 +203,7 @@ export function validateUnitMove(
   }
 
   const completedTechs = getOwnerCompletedTechs(state, unit.owner);
-  const domain = UNIT_DEFINITIONS[unit.type]?.domain ?? 'land';
+  const domain = UNIT_DEFINITIONS[unit.type].domain ?? 'land';
   const movementContext = {
     unit,
     completedTechs,

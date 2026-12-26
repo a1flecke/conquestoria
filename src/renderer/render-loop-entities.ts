@@ -110,7 +110,7 @@ type TimedMovementAnimation = UnitMovementAnimation & {
 };
 
 function movingUnitDamage(unit: Unit): 0 | 1 | 2 | 3 {
-  if ((UNIT_DEFINITIONS[unit.type]?.strength ?? 0) === 0 || unit.health >= 76) return 0;
+  if ((UNIT_DEFINITIONS[unit.type].strength) === 0 || unit.health >= 76) return 0;
   if (unit.health >= 51) return 1;
   if (unit.health >= 26) return 2;
   return 3;

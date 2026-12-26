@@ -115,7 +115,7 @@ export function resolvePendingIntent(deps: MapInteractionControllerDeps, pending
         const live = session.getState();
         const unit = live.units[journeyUnitId];
         if (unit && unit.owner === live.currentPlayer) {
-          const domain = UNIT_DEFINITIONS[unit.type]?.domain ?? 'land';
+          const domain = UNIT_DEFINITIONS[unit.type].domain ?? 'land';
           const completedTechs = live.civilizations[unit.owner]?.techState.completed ?? [];
           const path = findPath(unit.position, coord, live.map, domain, { unit, completedTechs, deniedOwnerIds: getDeniedTerritoryOwners(live, unit) });
           if (!path || path.length < 2) {
@@ -242,8 +242,8 @@ export function resolvePendingIntent(deps: MapInteractionControllerDeps, pending
             deps.showNotification(result.message, 'warning');
             deps.audio.playCue('error');
           } else {
-            const tName = UNIT_DEFINITIONS[session.getState().units[transportId]?.type ?? 'transport']?.name ?? 'Transport';
-            const cName = UNIT_DEFINITIONS[session.getState().units[cargoUnitId]?.type ?? 'warrior']?.name ?? 'Unit';
+            const tName = UNIT_DEFINITIONS[session.getState().units[transportId]?.type ?? 'transport'].name;
+            const cName = UNIT_DEFINITIONS[session.getState().units[cargoUnitId]?.type ?? 'warrior'].name;
             deps.clearUnloadState();
             session.commit(result.state);
             renderLoop.animateUnitAppear(coord);

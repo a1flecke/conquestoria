@@ -166,7 +166,7 @@ function seededRoll(seed: number, victorId: string, defeatedId: string): number 
 }
 
 export function calculateDefeatReward(input: DefeatRewardInput): DefeatRewardResult {
-  const defeatedStrength = UNIT_DEFINITIONS[input.defeated.type]?.strength ?? 0;
+  const defeatedStrength = UNIT_DEFINITIONS[input.defeated.type].strength;
   const defeatedCanFight = defeatedStrength > 0;
   const baseExperience = baseVeterancyExperience(input.victor.type, input.defeated.type);
   const victorHealth = Math.max(0, input.victorHealthAfterCombat ?? input.victor.health);
@@ -954,9 +954,9 @@ export function applyCombatOutcomeToState(
   const militaryFacts = [];
   if ((defenderActuallyDefeated || defenderCaptured)
     && nextState.units[attackerBefore.id]
-    && (UNIT_DEFINITIONS[defenderBefore.type]?.strength ?? 0) > 0) {
+    && (UNIT_DEFINITIONS[defenderBefore.type].strength) > 0) {
     const role = getUnitRoleDefinition(attackerBefore.type)?.primaryRole;
-    if (role && (UNIT_DEFINITIONS[attackerBefore.type]?.strength ?? 0) > 0) {
+    if (role && (UNIT_DEFINITIONS[attackerBefore.type].strength) > 0) {
       militaryFacts.push({
         id: `combat-win:${state.turn}:${attackerBefore.id}:${defenderBefore.id}:${attackerBefore.id}`,
         kind: 'surviving-combat-win' as const,
@@ -969,9 +969,9 @@ export function applyCombatOutcomeToState(
   }
   if ((attackerActuallyDefeated || attackerCaptured)
     && nextState.units[defenderBefore.id]
-    && (UNIT_DEFINITIONS[attackerBefore.type]?.strength ?? 0) > 0) {
+    && (UNIT_DEFINITIONS[attackerBefore.type].strength) > 0) {
     const role = getUnitRoleDefinition(defenderBefore.type)?.primaryRole;
-    if (role && (UNIT_DEFINITIONS[defenderBefore.type]?.strength ?? 0) > 0) {
+    if (role && (UNIT_DEFINITIONS[defenderBefore.type].strength) > 0) {
       militaryFacts.push({
         id: `combat-win:${state.turn}:${attackerBefore.id}:${defenderBefore.id}:${defenderBefore.id}`,
         kind: 'surviving-combat-win' as const,
@@ -988,7 +988,7 @@ export function applyCombatOutcomeToState(
       tile?.improvement === 'fort'
       && tile.improvementTurnsLeft === 0
       && tile.owner === defenderBefore.owner
-      && (UNIT_DEFINITIONS[defenderBefore.type]?.strength ?? 0) > 0
+      && (UNIT_DEFINITIONS[defenderBefore.type].strength) > 0
     ) {
       militaryFacts.push({
         id: `fortification-repel:${state.turn}:${attackerBefore.id}:${defenderBefore.id}:${defenderBefore.id}`,

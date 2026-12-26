@@ -477,7 +477,7 @@ function objectiveCandidates(
   }
   const knownUnitTypes = [...trainableTypes, ...perception.ownUnits.map(unit => unit.type)];
   const navalMovementPoints = Math.max(2, ...knownUnitTypes.map(type => UNIT_DEFINITIONS[type])
-    .filter(definition => definition?.cargoCapacity)
+    .filter(definition => definition.cargoCapacity)
     .map(definition => definition.movementPoints));
   // A trip only border-obeying units can make (an army) is costed through the borders closed to them, as
   // staffing costs each unit (`travelDeniedOwners`): otherwise an objective walled off by a third civ's closed

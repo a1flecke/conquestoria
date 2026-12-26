@@ -98,7 +98,7 @@ const WATER_TERRAINS = new Set(['ocean', 'coast']);
 export function isTerrainPassableForBeast(unitType: UnitType, terrain: string): boolean {
   const beastDef = getBeastDefinitionByUnitType(unitType);
   if (beastDef?.flying) return !WATER_TERRAINS.has(terrain);
-  const domain = UNIT_DEFINITIONS[unitType]?.domain;
+  const domain = UNIT_DEFINITIONS[unitType].domain;
   if (domain === 'naval') return WATER_TERRAINS.has(terrain);
   return !IMPASSABLE_FOR_LAND_BEASTS.has(terrain);
 }
@@ -109,10 +109,10 @@ export function canUnitAttackBeast(attacker: Unit, target: Unit): BeastAttackEli
   const def = getBeastDefinitionByUnitType(target.type);
   if (!def?.navalOnly || target.owner !== BEAST_OWNER) return { allowed: true };
   const attackerDef = UNIT_DEFINITIONS[attacker.type];
-  const isNaval = attackerDef?.domain === 'naval';
-  const isRanged = attackerDef?.attackProfile?.kind === 'ranged'
-    || attackerDef?.attackProfile?.kind === 'siege'
-    || attackerDef?.attackProfile?.kind === 'bombard';
+  const isNaval = attackerDef.domain === 'naval';
+  const isRanged = attackerDef.attackProfile?.kind === 'ranged'
+    || attackerDef.attackProfile?.kind === 'siege'
+    || attackerDef.attackProfile?.kind === 'bombard';
   if (isNaval || isRanged) return { allowed: true };
   return { allowed: false, reason: `Only ships and ranged units can fight the ${def.name}.` };
 }
@@ -156,7 +156,7 @@ export function processBeasts(
   // Air units and embarked cargo are not ground map occupants — they don't block spawn or beast movement
   for (const u of occupyingUnits) {
     if (u.transportId) continue;
-    if (UNIT_DEFINITIONS[u.type]?.domain !== 'air') occupied.set(hexKey(u.position), u.id);
+    if (UNIT_DEFINITIONS[u.type].domain !== 'air') occupied.set(hexKey(u.position), u.id);
   }
 
   for (const lair of lairs) {

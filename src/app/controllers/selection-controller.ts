@@ -133,7 +133,7 @@ export function createSelectionController(deps: SelectionControllerDeps): Select
 
     // Update journey path overlay
     if (unit.automation?.mode === 'journey') {
-      const domain = UNIT_DEFINITIONS[unit.type]?.domain ?? 'land';
+      const domain = UNIT_DEFINITIONS[unit.type].domain ?? 'land';
       const completedTechs = session.getState().civilizations[unit.owner]?.techState.completed ?? [];
       const path = findPath(unit.position, unit.automation.destination, session.getState().map, domain, { unit, completedTechs, deniedOwnerIds: getDeniedTerritoryOwners(session.getState(), unit) });
       renderLoop.setJourneyPath(path);

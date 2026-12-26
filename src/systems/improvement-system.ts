@@ -220,7 +220,6 @@ export function canBuildImprovement(
   options: WorkerActionEligibilityOptions = {},
 ): boolean {
   const definition = IMPROVEMENT_DEFINITIONS[type];
-  if (!definition) return false;
   if (options.isCityTile) return false;
   if (ownerId && tile.owner !== ownerId) return false;
   // resource_outpost is established only by Expeditions — Workers can never overwrite it

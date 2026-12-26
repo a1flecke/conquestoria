@@ -10,9 +10,9 @@ function hasNearbyDetector(map: GameMap, units: Record<string, Unit>, viewerCivI
     if (u.health <= 0 || u.transportId || u.airBase) continue;
     if (u.owner !== viewerCivId) continue;
     const def = UNIT_DEFINITIONS[u.type];
-    const isDetector = !!def?.spyDetectionChance || isSpyUnitType(u.type);
+    const isDetector = !!def.spyDetectionChance || isSpyUnitType(u.type);
     if (!isDetector) continue;
-    if (mapDistance(map, u.position, spyPosition) <= (def?.visionRange ?? 2)) return true;
+    if (mapDistance(map, u.position, spyPosition) <= (def.visionRange)) return true;
   }
   return false;
 }

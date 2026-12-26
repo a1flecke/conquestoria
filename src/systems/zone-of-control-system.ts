@@ -7,7 +7,7 @@ import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { isHostileOwnerTo } from '@/systems/owner-hostility';
 
 function domainOf(unit: Unit): 'land' | 'naval' | 'air' {
-  return UNIT_DEFINITIONS[unit.type]?.domain ?? 'land';
+  return UNIT_DEFINITIONS[unit.type].domain ?? 'land';
 }
 
 export function isZocEligibleCombatUnit(unit: Unit): boolean {

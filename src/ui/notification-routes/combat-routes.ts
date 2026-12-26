@@ -58,7 +58,7 @@ export function routeCombatResolved(
   const attackerTypeId = facts?.attackerType ?? attacker?.type;
   const defenderTypeId = facts?.defenderType ?? defender?.type;
   if (!defenderTypeId) return;
-  const defenderType = UNIT_DEFINITIONS[defenderTypeId]?.name ?? defenderTypeId;
+  const defenderType = UNIT_DEFINITIONS[defenderTypeId].name;
   const exchangeSuffix = result.exchange ? `. ${result.exchange.label}.` : '';
   const splashSuffix = result.splashHits?.length
     ? ` Rocket saturation damaged ${result.splashHits.length} nearby visible enemy unit${result.splashHits.length === 1 ? '' : 's'}.`
@@ -81,7 +81,7 @@ export function routeCombatResolved(
   if (!attackerOwner || attackerOwner === 'barbarian') return;
   const message = [];
   if (result.exchange && attackerTypeId) {
-    const attackerType = UNIT_DEFINITIONS[attackerTypeId]?.name ?? attackerTypeId;
+    const attackerType = UNIT_DEFINITIONS[attackerTypeId].name;
     message.push(`${attackerType} attack: ${result.exchange.label}.`);
   }
   if (facts?.spyIdentifications?.defenderIdentified) message.push(describeCombatSpyIdentification(defenderTypeId));

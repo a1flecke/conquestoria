@@ -35,7 +35,7 @@ export function isTradeUnitType(type: UnitType): boolean {
  */
 export function getTradeUnitDomain(type: UnitType): TradeUnitDomain | null {
   if (!isTradeUnitType(type)) return null;
-  return (UNIT_DEFINITIONS[type]?.domain ?? 'land') as TradeUnitDomain;
+  return (UNIT_DEFINITIONS[type].domain ?? 'land') as TradeUnitDomain;
 }
 
 /** Is this unit type a trade unit that travels in `domain`? */
@@ -49,5 +49,5 @@ export function isTradeUnitTypeInDomain(type: UnitType, domain: TradeUnitDomain)
  * implemented goods path yet (0).
  */
 export function getTradeCargoCapacity(type: UnitType): number {
-  return Math.max(0, UNIT_DEFINITIONS[type]?.tradeCapacity ?? 0);
+  return Math.max(0, UNIT_DEFINITIONS[type].tradeCapacity ?? 0);
 }

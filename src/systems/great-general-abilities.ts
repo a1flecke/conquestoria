@@ -267,7 +267,7 @@ export interface LastStandPreview {
 }
 
 function isLastStandEligibleUnitType(type: Unit['type']): boolean {
-  return !UNIT_CLASS_BY_TYPE[type]?.includes('civilian');
+  return !UNIT_CLASS_BY_TYPE[type].includes('civilian');
 }
 
 function getLastStandArea(state: GameState, general: Unit, targetHex: HexCoord, commandRange: number): HexCoord[] | null {
@@ -504,7 +504,7 @@ export function getSeizeTheMomentEligibleUnits(
     // gates), and a trader committed to a route is "commissioned", not free to act —
     // its allowance belongs to the route runner (#1502). Neither can spend a grant,
     // so neither is offered one.
-    .filter(u => (UNIT_DEFINITIONS[u.type]?.domain ?? 'land') !== 'air')
+    .filter(u => (UNIT_DEFINITIONS[u.type].domain ?? 'land') !== 'air')
     .filter(u => !u.committedToRouteId)
     .filter(u => mapDistance(state.map, general.position, u.position) <= commandRange)
     .sort((a, b) => a.id.localeCompare(b.id))
@@ -519,7 +519,7 @@ export function getSeizeTheMomentEligibleUnits(
         // type in the same picker (a common case -- Seize is most useful with
         // several units acting together) are visually distinguishable without
         // cross-referencing map position.
-        label: `${UNIT_DEFINITIONS[u.type]?.name ?? u.type} (${u.health} HP)`,
+        label: `${UNIT_DEFINITIONS[u.type].name} (${u.health} HP)`,
         spendable,
         ...(spendable ? {} : { reason }),
       };
@@ -616,7 +616,7 @@ export function issueSeizeTheMoment(
  */
 export function isCityBombardUnit(type: Unit['type']): boolean {
   const profile = getUnitAttackProfile(type);
-  return (UNIT_DEFINITIONS[type]?.domain ?? 'land') !== 'air'
+  return (UNIT_DEFINITIONS[type].domain ?? 'land') !== 'air'
     && (profile.kind === 'bombard' || profile.kind === 'ranged')
     && profile.targets.includes('city');
 }

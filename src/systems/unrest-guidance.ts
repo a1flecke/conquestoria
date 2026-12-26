@@ -68,7 +68,7 @@ function techDone(state: GameState, civId: string, techId: string): boolean {
 const CIVILIAN_UNIT_TYPES = new Set(['settler', 'worker', 'missionary']);
 const MILITARY_UNIT_TYPES = new Set(
   Object.entries(UNIT_DEFINITIONS)
-    .filter(([type, def]) => (def?.strength ?? 0) > 0
+    .filter(([type, def]) => (def.strength) > 0
       && !CIVILIAN_UNIT_TYPES.has(type)
       && !type.startsWith('spy_')
       && !type.startsWith('beast_'))

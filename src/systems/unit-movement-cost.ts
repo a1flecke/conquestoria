@@ -1,4 +1,5 @@
 import { requireIndex } from '@/systems/record-entry';
+import { entryOf } from '@/systems/record-entry';
 import type { GameMap, HexCoord, HexTile, Unit, UnitType, VisibilityMap } from '@/core/types';
 import type { FreightPassage } from '@/core/types/commerce';
 import { hexKey } from '@/kernel/hex-utils';
@@ -46,7 +47,8 @@ export interface UnitMovementContext {
 }
 
 export function canHullEnterOcean(unitType: UnitType): boolean {
-  return UNIT_DEFINITIONS[unitType]?.waterAccess === 'ocean';
+  // A city queue item may be a building id, so the lookup can miss.
+  return entryOf(UNIT_DEFINITIONS, unitType)?.waterAccess === 'ocean';
 }
 
 export function getMovementCostForUnitInContext(
@@ -55,7 +57,7 @@ export function getMovementCostForUnitInContext(
   _context: UnitMovementContext = {},
 ): number {
   const definition = UNIT_DEFINITIONS[unit.type];
-  const domain = definition?.domain ?? 'land';
+  const domain = definition.domain ?? 'land';
 
   if (domain === 'air') return 1;
 
@@ -65,7 +67,7 @@ export function getMovementCostForUnitInContext(
     return 1;
   }
 
-  if (definition?.terrainCostOverrides && terrain in definition.terrainCostOverrides) {
+  if (definition.terrainCostOverrides && terrain in definition.terrainCostOverrides) {
     return requireIndex(definition.terrainCostOverrides, terrain);
   }
   return getMovementCost(terrain);

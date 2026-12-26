@@ -1,4 +1,5 @@
 import type { City, Civilization, GameState, MinorCivState, TradeRoute } from '@/core/types';
+import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { INITIAL_CITY_FOCUS, INITIAL_CITY_MATURITY } from '@/systems/city-maturity-system';
 import { createTechState } from '@/systems/tech-system';
 import { createMarketplaceState } from '@/systems/marketplace-system';
@@ -230,7 +231,8 @@ function fillMissingContainers(state: GameState): GameState {
     ...state,
     cities: mapValues(saved.cities, withCity),
     minorCivs: mapValues(saved.minorCivs, withMinor),
-    units: saved.units ?? {},
+    // A unit of a type the game does not define has no rules to run by. Only a damaged or hand-edited save has one.
+    units: Object.fromEntries(Object.entries(saved.units ?? {}).filter(([, unit]) => !isRecord(unit) || Object.hasOwn(UNIT_DEFINITIONS, unit.type))),
     barbarianCamps: saved.barbarianCamps ?? {},
     embargoes: saved.embargoes ?? [],
     defensiveLeagues: saved.defensiveLeagues ?? [],

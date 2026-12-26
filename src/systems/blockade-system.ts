@@ -37,7 +37,7 @@ export interface MajorCivBlockade {
 export function isCombatWarship(unit: Unit): boolean {
   if (unit.transportId) return false;
   const definition = UNIT_DEFINITIONS[unit.type];
-  return definition?.domain === 'naval' && definition.strength > 0;
+  return definition.domain === 'naval' && definition.strength > 0;
 }
 
 function indexCombatWarshipsByOwner(state: GameState): Map<string, Unit[]> {

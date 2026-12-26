@@ -135,7 +135,7 @@ export function evaluateAITechCapabilities(
   for (const type of unitTypes) {
     const catalogEntry = getTrainableUnit(type);
     const definition = UNIT_DEFINITIONS[type];
-    if (!catalogEntry || !definition) continue;
+    if (!catalogEntry) continue;
     if (!isAvailableAfterResearch(catalogEntry)) continue;
     for (const role of getAIStrategicRoles(type)) {
       rolesUnlocked[role] = (rolesUnlocked[role] ?? 0) + 1;

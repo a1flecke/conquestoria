@@ -66,7 +66,7 @@ export function getBorderTensionCities<C extends TensionCity>(
   const intruders = (intruder.units)
     .map(id => state.units[id])
     .filter((unit): unit is TensionUnit => {
-      if (!unit || unit.owner !== intruderCivId || (UNIT_DEFINITIONS[unit.type]?.strength ?? 0) <= 0) return false;
+      if (!unit || unit.owner !== intruderCivId || (UNIT_DEFINITIONS[unit.type].strength) <= 0) return false;
       return !knowledge.unitKnown || knowledge.unitKnown(unit);
     });
   return cities.filter(city => intruders.some(unit => mapDistance(state.map, unit.position, city.position) <= BORDER_TENSION_RADIUS));

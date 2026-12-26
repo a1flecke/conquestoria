@@ -108,7 +108,7 @@ export type TradeRouteResult =
   | { ok: false; state: GameState; reason: TradeRouteDenialReason };
 
 function tradeDomain(type: UnitType): 'land' | 'naval' | 'air' {
-  return UNIT_DEFINITIONS[type]?.domain ?? 'land';
+  return UNIT_DEFINITIONS[type].domain ?? 'land';
 }
 
 function routesFromCity(state: GameState, cityId: string): number {

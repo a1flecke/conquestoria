@@ -13,7 +13,7 @@ import { UNIT_DEFINITIONS } from './unit-definitions';
  * armed civilian would be un-capturable rather than captured.
  */
 export function isGeneTherapyEligibleUnitType(type: UnitType): boolean {
-  return (UNIT_DEFINITIONS[type]?.strength ?? 0) > 0;
+  return (UNIT_DEFINITIONS[type].strength) > 0;
 }
 
 /**
