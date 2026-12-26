@@ -39,6 +39,7 @@ import {
 } from './tech-yield-system';
 import { getOwnedRoadTileCount, getCitiesConnectedToCapital } from './road-network';
 import { isAtWar } from './diplomacy-queries';
+import { oncePerSize } from '@/kernel/memoize';
 
 /**
  * #1508 MR11: settle one market payment atomically. Every debit is checked against the current
@@ -280,21 +281,11 @@ export interface RushBuyQuote {
   missingMaterials: readonly MaterialFundingRow[];
 }
 
-interface TechEraIndexCache {
-  readonly size: number;
-  readonly index: ReadonlyMap<string, number>;
-}
-
-let techEraByIdCache: TechEraIndexCache | null = null;
+const techErasById = oncePerSize(() => TECH_TREE.length, () => new Map(TECH_TREE.map(tech => [tech.id, tech.era])));
 
 function getTechEraById(techId: string | null | undefined): number {
   if (!techId) return 1;
-  if (techEraByIdCache === null || techEraByIdCache.size !== TECH_TREE.length) {
-    const index = new Map<string, number>();
-    for (const tech of TECH_TREE) index.set(tech.id, tech.era);
-    techEraByIdCache = { size: TECH_TREE.length, index };
-  }
-  return techEraByIdCache.index.get(techId) ?? 1;
+  return techErasById().get(techId) ?? 1;
 }
 
 function getItemUnlockEra(

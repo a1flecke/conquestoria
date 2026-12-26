@@ -12,6 +12,7 @@ import { findTradeGood } from './trade-good-definitions';
 import {
   getResourceSourceKindAt,
   isResourceOutpostSource,
+  getResourceDefinition,
 } from './resource-source-eligibility';
 import { removeUnits } from '@/systems/unit-removal-system';
 import { RESOURCE_OUTPOST_BUILD_TURNS } from '@/systems/improvement-system';
@@ -42,13 +43,6 @@ export { isResourceTileDeniedByHostileOccupation } from './resource-source-eligi
  *
  * Pure function — reads state only, never mutates.
  */
-let resourceDefinitionMap: Map<ResourceType, (typeof RESOURCE_DEFINITIONS)[number]> | undefined;
-
-/** The static catalog by id, built once (#1934); a later duplicate id wins, as `new Map(entries)` always did. */
-function resourceDefinitionsById(): Map<ResourceType, (typeof RESOURCE_DEFINITIONS)[number]> {
-  return (resourceDefinitionMap ??= new Map(RESOURCE_DEFINITIONS.map(d => [d.id, d])));
-}
-
 export function getCivAvailableResources(
   state: GameState,
   civId: string,
@@ -62,7 +56,6 @@ export function getCivAvailableResources(
   if (!civ) return result;
 
   const completedTechs = new Set(civ.techState.completed);
-  const resourceDefMap = resourceDefinitionsById();
   const mapTiles = state.map?.tiles ?? {};
 
   for (const cityId of civ.cities ?? []) {
@@ -79,7 +72,7 @@ export function getCivAvailableResources(
       const resourceId = tile.resource as ResourceType;
       if (result.has(resourceId)) continue;
 
-      const def = resourceDefMap.get(resourceId);
+      const def = getResourceDefinition(resourceId);
       if (!def) continue;
 
       // Tech gate — must have researched the revealing tech.
@@ -107,7 +100,7 @@ export function getCivAvailableResources(
     const resourceId = tile.resource as ResourceType;
     if (result.has(resourceId)) continue;
 
-    const def = resourceDefMap.get(resourceId);
+    const def = getResourceDefinition(resourceId);
     if (!def) continue;
     if (isResourceOutpostSource(state, civId, tile, def)) result.add(resourceId);
   }
@@ -118,7 +111,7 @@ export function getCivAvailableResources(
     if (coverage.expiresOnTurn <= state.turn) continue;
     const good = findTradeGood(goodId);
     if (good?.nativeSource?.kind !== 'resource') continue;
-    const def = resourceDefMap.get(good.nativeSource.resource);
+    const def = getResourceDefinition(good.nativeSource.resource);
     if (!def || !completedTechs.has(def.tech)) continue;
     result.add(def.id);
   }

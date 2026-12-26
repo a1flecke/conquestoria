@@ -18,6 +18,7 @@ import { hexKey } from '@/kernel/hex-utils';
 import { mapResourceOutpostKeys, mapUnitsByHexKey } from './map-tile-keys';
 import { isAtWar } from './diplomacy-queries';
 import { RESOURCE_DEFINITIONS, type ResourceDefinition } from './resource-definitions';
+import { once } from '@/kernel/memoize';
 
 /** How a tile legitimately produces its resource. */
 export type ResourceSourceKind = 'city-center' | 'city-improvement' | 'outpost';
@@ -30,18 +31,14 @@ export interface ResourceSource {
   cityId?: string;
 }
 
-let resourceDefinitionById: Map<ResourceType, ResourceDefinition> | undefined;
+const resourceDefinitionsById = once(() => {
+  const byId = new Map<ResourceType, ResourceDefinition>();
+  for (const candidate of RESOURCE_DEFINITIONS) if (!byId.has(candidate.id)) byId.set(candidate.id, candidate);
+  return byId;
+});
 
 export function getResourceDefinition(resource: ResourceType): ResourceDefinition | undefined {
-  if (!resourceDefinitionById) {
-    resourceDefinitionById = new Map();
-    for (const candidate of RESOURCE_DEFINITIONS) {
-      if (!resourceDefinitionById.has(candidate.id)) {
-        resourceDefinitionById.set(candidate.id, candidate);
-      }
-    }
-  }
-  return resourceDefinitionById.get(resource);
+  return resourceDefinitionsById().get(resource);
 }
 
 /**

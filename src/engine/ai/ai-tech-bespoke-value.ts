@@ -2,6 +2,7 @@ import { ESPIONAGE_TECH_MAX_SPIES } from '@/systems/espionage-catalog';
 import { ESPIONAGE_MODIFIERS } from '@/systems/espionage-modifier-definitions';
 import { CRISIS_INTERACTION_DEFINITIONS } from '@/systems/crisis-interaction-definitions';
 import { isCityMaturityTech } from '@/systems/city-maturity-system';
+import { once } from '@/kernel/memoize';
 
 /**
  * #1316: what the AI believes a technology's effects owned by bespoke gameplay code are worth.
@@ -188,17 +189,13 @@ function deriveCityMaturityEffect(techId: string): BespokeTechEffect[] {
   return isCityMaturityTech(techId) ? [effect(techId, 'city-development', CITY_MATURITY_VALUE, 'counts toward city maturity')] : [];
 }
 
-let derivedByTech: Map<string, BespokeTechEffect[]> | undefined;
-
-function derivedEffects(): Map<string, BespokeTechEffect[]> {
-  if (!derivedByTech) {
-    derivedByTech = new Map();
-    for (const item of [...deriveEspionageModifierEffects(), ...deriveSpySlotEffects(), ...deriveCrisisInterventionEffects(), ...BESPOKE_TECH_EFFECTS]) {
-      derivedByTech.set(item.techId, [...(derivedByTech.get(item.techId) ?? []), item]);
-    }
+const derivedEffects = once(() => {
+  const byTech = new Map<string, BespokeTechEffect[]>();
+  for (const item of [...deriveEspionageModifierEffects(), ...deriveSpySlotEffects(), ...deriveCrisisInterventionEffects(), ...BESPOKE_TECH_EFFECTS]) {
+    byTech.set(item.techId, [...(byTech.get(item.techId) ?? []), item]);
   }
-  return derivedByTech;
-}
+  return byTech;
+});
 
 /** Every bespoke effect recognised for a technology: derived from typed definitions, then the explicit table. */
 export function getBespokeTechEffects(techId: string): BespokeTechEffect[] {

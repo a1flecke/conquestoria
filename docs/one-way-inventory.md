@@ -101,12 +101,15 @@ since the project rules already require the factory.
 
 ### 8. Getting a dependency
 
-Controllers receive `…Deps` objects (the good case). Domain code also keeps about 18 module-level lazy caches, three
+Controllers receive `…Deps` objects (the good case). Domain code also kept about 18 module-level lazy caches, several
 of which invalidate by comparing a remembered size, and takes some services through global setters
 (`setGeoMapDataFetcher`, the invariant sink).
 
 **One way:** services arrive as a parameter or port, constructed only in `main.ts`. Pure derived lookups use one
 `memoize once` helper instead of a `let` and a null check each.
+
+**Done (#2358):** the derived lookups use `once` / `oncePerSize` (`src/kernel/memoize.ts`). Left: the module-level
+setters, and caches that hold images or per-round state, which are not build-once values.
 
 ### 9. Small arithmetic
 

@@ -21,6 +21,7 @@ import { TRAINABLE_UNITS } from './city-unit-catalog';
 import { TECH_TREE } from './tech-definitions';
 import { UNIT_DEFINITIONS } from './unit-definitions';
 import { getRequiredTechIds } from './production-prerequisites';
+import { oncePerSize } from '@/kernel/memoize';
 
 /** The catalogue's own entry types, so this module adds no new importer of the `src/core/types.ts` barrel (#1361). */
 export type TrainableUnit = (typeof TRAINABLE_UNITS)[number];
@@ -58,22 +59,16 @@ export function buildTechUnlockIndex(): TechUnlockIndex {
  * `TECH_TREE.find(tech => tech.unlocksUnits?.includes(type))` returned. Memoized by tree length, which is the same
  * contract as `getTechById`; no caller mutates `unlocksUnits` in place.
  */
-interface UnitUnlockTechCache {
-  readonly size: number;
-  readonly byUnitType: ReadonlyMap<string, TechEntry>;
-}
-
-let unlockTechCache: UnitUnlockTechCache | null = null;
+const unlockTechsByUnitType = oncePerSize(() => TECH_TREE.length, () => {
+  const index = new Map<string, TechEntry>();
+  for (const tech of TECH_TREE) {
+    for (const unitType of tech.unlocksUnits ?? []) {
+      if (!index.has(unitType)) index.set(unitType, tech);
+    }
+  }
+  return index;
+});
 
 export function getUnitUnlockTech(type: UnitTypeKey): TechEntry | undefined {
-  if (unlockTechCache?.size !== TECH_TREE.length) {
-    const index = new Map<string, TechEntry>();
-    for (const tech of TECH_TREE) {
-      for (const unitType of tech.unlocksUnits ?? []) {
-        if (!index.has(unitType)) index.set(unitType, tech);
-      }
-    }
-    unlockTechCache = { size: TECH_TREE.length, byUnitType: index };
-  }
-  return unlockTechCache.byUnitType.get(type);
+  return unlockTechsByUnitType().get(type);
 }
