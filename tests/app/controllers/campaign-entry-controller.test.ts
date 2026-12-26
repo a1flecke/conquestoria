@@ -732,5 +732,63 @@ describe('CampaignEntryController', () => {
 
       expect(deps.startGame).toHaveBeenCalledTimes(1);
     });
+
+    it('releases the active hot-seat entry handoff overlay, presentation gate, and audio mute when superseded by another entry or menu', async () => {
+      const hotSeatState = makeHotSeatFixture();
+      const soloState = makeFixture();
+      const deps = baseDeps(hotSeatState, {
+        userSettingsStore: {
+          getPersisted: () => undefined,
+          refresh: vi.fn().mockResolvedValue({ customCivilizations: [] }),
+          getMasterVolume: () => 0.75,
+          setCustomCivilizations: vi.fn(),
+          getOverrides: () => ({}),
+        },
+      });
+      const controller = createCampaignEntryController(deps);
+      const setBlockingOverlaySpy = vi.spyOn(deps.host, 'setBlockingOverlay');
+
+      controller.enterCampaign(hotSeatState, 'Hot seat entry', true);
+      expect(deps.roundPresentationGate.isSuppressed()).toBe(true);
+      expect(setBlockingOverlaySpy).toHaveBeenCalledWith('turn-handoff');
+      expect(deps.audio.setMasterVolume).toHaveBeenCalledWith(0);
+
+      controller.enterCampaign(soloState, 'Fresh solo');
+
+      expect(deps.roundPresentationGate.isSuppressed()).toBe(false);
+      expect(setBlockingOverlaySpy).toHaveBeenCalledWith(null);
+      expect(deps.audio.setMasterVolume).toHaveBeenCalledWith(0.75);
+      expect(document.querySelector('#turn-handoff-title')).toBeNull();
+    });
+
+    it('ignores a duplicate synchronous hot-seat onComplete call from the same setup session', async () => {
+      const fixture = makeFixture();
+      const deps = baseDeps(fixture);
+      const setBlockingOverlaySpy = vi.spyOn(deps.host, 'setBlockingOverlay');
+      const controller = createCampaignEntryController(deps);
+      let modeCallbacks!: gameModeSelectModule.GameModeSelectCallbacks;
+      vi.mocked(gameModeSelectModule.showGameModeSelect).mockImplementation((_layer, cb) => {
+        modeCallbacks = cb;
+        return document.createElement('div');
+      });
+      let hotSeatCallbacks!: hotseatSetupModule.HotSeatSetupCallbacks;
+      vi.mocked(hotseatSetupModule.showHotSeatSetup).mockImplementation((_layer, cb) => {
+        hotSeatCallbacks = cb;
+      });
+
+      controller.showGameModeSelection();
+      modeCallbacks.onChooseHotSeat('Duplicate HS');
+      await flushMicrotasks();
+
+      const players: HotSeatPlayer[] = [
+        { name: 'Alice', slotId: 'player', civType: fixtureValue(fixture.civilizations['player']).civType, isHuman: true },
+      ];
+      const config: HotSeatConfig = { playerCount: 2, mapSize: 'small', players, mapScript: 'procedural' };
+
+      hotSeatCallbacks.onComplete(config, 'standard');
+      hotSeatCallbacks.onComplete(config, 'standard');
+
+      expect(setBlockingOverlaySpy).toHaveBeenCalledTimes(1);
+    });
   });
 });

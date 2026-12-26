@@ -774,6 +774,7 @@ function viewerShownKey(viewerId: string, messageId: string): string {
 export class AdvisorSystem {
   private bus: EventBus;
   private shownIds = new Set<string>();
+  private lastCampaignKey: string | null = null;
   private recordBookkeeping: (next: GameState) => void;
 
   /**
@@ -787,6 +788,15 @@ export class AdvisorSystem {
   }
 
   check(state: GameState): void {
+    const campaignKey = state.playthroughId ?? state.gameId ?? null;
+    if (this.lastCampaignKey !== null && campaignKey !== null && this.lastCampaignKey !== campaignKey) {
+      // Clear per-seat empire advice while preserving session-wide tutorial steps (bare ids without ':').
+      for (const key of [...this.shownIds]) {
+        if (key.includes(':')) this.shownIds.delete(key);
+      }
+    }
+    if (campaignKey !== null) this.lastCampaignKey = campaignKey;
+
     if (!state.settings.tutorialEnabled && !this.hasAdvisorsEnabled(state)) return;
     let emittedMessage = false;
 
@@ -904,6 +914,8 @@ export function fireResourceDiscoveredTip(
   if (!civ) return false;
 
   if (!state.settings?.advisorsEnabled?.explorer) return false;
+  const explorerDisabledUntil = civ.advisorDisabledUntil?.explorer;
+  if (explorerDisabledUntil !== undefined && explorerDisabledUntil >= state.turn) return false;
 
   SESSION_SHOWN_TIPS.add(tipId);
 
@@ -947,8 +959,11 @@ export function fireResourceDiscoveredTip(
 export function fireFirstBombardmentTip(state: GameState, bus: EventBus): boolean {
   const tipId = 'first-city-bombardment';
   if (SESSION_SHOWN_TIPS.has(tipId)) return false;
-  if (!state.civilizations[state.currentPlayer]) return false;
+  const civ = state.civilizations[state.currentPlayer];
+  if (!civ) return false;
   if (!state.settings?.advisorsEnabled?.warchief) return false;
+  const warchiefDisabledUntil = civ.advisorDisabledUntil?.warchief;
+  if (warchiefDisabledUntil !== undefined && warchiefDisabledUntil >= state.turn) return false;
 
   SESSION_SHOWN_TIPS.add(tipId);
   bus.emit('advisor:message', {

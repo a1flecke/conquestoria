@@ -1801,6 +1801,74 @@ describe('createTurnFlowController', () => {
       expect(deps.session.getState()).toBe(next);
       expect(deps.session.getState().civilizations.player?.techState.currentResearch).toBeNull();
     });
+
+    it('unblocks endTurn in a new campaign after the previous campaign was left veiled mid-handoff', async () => {
+      const hotSeat = makeHotSeatFixture();
+      hotSeat.playthroughId = 'hs-old';
+      const deps = baseDeps(hotSeat, {
+        saves: {
+          autoSave: vi.fn(() => new Promise<void>(() => {})),
+        },
+        panelViews: {
+          ...panelViews,
+          turnFlow: {
+            ...panelViews.turnFlow,
+            handoff: () => ({
+              setReady: vi.fn(),
+              setRecipient: vi.fn(),
+              setError: vi.fn(),
+              remove: vi.fn(),
+            }),
+          },
+        },
+      });
+      const turnFlow = createTurnFlowController(deps);
+
+      await turnFlow.beginHotSeatHandoff(hotSeat.hotSeat!, false);
+
+      const solo = makeFixture();
+      solo.playthroughId = 'solo-fresh';
+      clearRequiredChoices(solo, 'player');
+      const saveSpy = vi.fn().mockResolvedValue(undefined);
+      deps.saves.autoSave = saveSpy;
+      deps.session.commit(solo);
+
+      await turnFlow.endTurn({ allowUnmovedUnits: true });
+
+      expect(deps.session.getState().turn).toBe(solo.turn + 1);
+      expect(saveSpy).toHaveBeenCalledTimes(1);
+    });
+
+    it('aborts endTurn when playthroughId changes while awaiting retryUnsavedSoloRound', async () => {
+      const first = makeFixture();
+      first.playthroughId = 'solo-a';
+      clearRequiredChoices(first, 'player');
+      let resolveRetrySave!: () => void;
+      const autoSave = vi.fn()
+        .mockRejectedValueOnce(new Error('disk full'))
+        .mockImplementationOnce(() => new Promise<void>(resolve => { resolveRetrySave = resolve; }));
+      const deps = baseDeps(first, {
+        saves: { autoSave },
+      });
+      const turnFlow = createTurnFlowController(deps);
+
+      await turnFlow.endTurn({ allowUnmovedUnits: true });
+      expect(autoSave).toHaveBeenCalledTimes(1);
+
+      const second = makeFixture();
+      second.playthroughId = 'solo-b';
+      clearRequiredChoices(second, 'player');
+
+      const retryEndTurn = turnFlow.endTurn({ allowUnmovedUnits: true });
+      await vi.waitFor(() => expect(autoSave).toHaveBeenCalledTimes(2));
+
+      deps.session.commit(second);
+      resolveRetrySave();
+      await retryEndTurn;
+
+      expect(deps.session.getState()).toBe(second);
+      expect(deps.session.getState().turn).toBe(second.turn);
+    });
   });
 });
 
