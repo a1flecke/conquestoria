@@ -636,4 +636,59 @@ describe('pause menu keyboard and focus contract (#1459)', () => {
     await new Promise(resolve => setTimeout(resolve, 0));
     expect(document.getElementById('save-panel')).toBeNull();
   });
+
+  it('removes a late save panel if the user switches to New Game confirm view while opening, and recovers on storage rejection', async () => {
+    let resolveList!: (saves: Awaited<ReturnType<ReturnType<typeof createFakeSaveRepository>['listSaves']>>) => void;
+    const baseRepo = createFakeSaveRepository();
+    const listSaves = vi.fn()
+      .mockImplementationOnce(
+        () => new Promise<Awaited<ReturnType<typeof baseRepo.listSaves>>>(resolve => { resolveList = resolve; }),
+      )
+      .mockRejectedValueOnce(new Error('storage offline'));
+    const saveStorage = { ...baseRepo, listSaves };
+
+    const overlay = showPauseMenu(document.body, makeCallbacks({ saveStorage }));
+    clickButton('Save Game');
+    clickButton('New Game…');
+    expect(overlay.textContent).toContain('Start a new game?');
+
+    resolveList([]);
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(document.getElementById('save-panel')).toBeNull();
+
+    // Return to main view and trigger a storage rejection on Save Game — must be handled and re-enable button.
+    clickButton('Cancel');
+    const saveBtn = Array.from(overlay.querySelectorAll<HTMLButtonElement>('button'))
+      .find(btn => btn.textContent === 'Save Game')!;
+    saveBtn.click();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(saveBtn.disabled).toBe(false);
+    expect(document.getElementById('save-panel')).toBeNull();
+  });
+
+  it('ignores programmatic Discard/Cancel events while Save & Start autosave is pending', async () => {
+    let resolveAutoSave!: () => void;
+    const autoSave = vi.fn(() => new Promise<void>(resolve => { resolveAutoSave = resolve; }));
+    const onNewGame = vi.fn();
+    const overlay = showPauseMenu(document.body, makeCallbacks({ autoSave, onNewGame }));
+
+    clickButton('New Game…');
+    const discardBtn = Array.from(overlay.querySelectorAll<HTMLButtonElement>('button'))
+      .find(btn => btn.textContent === 'Discard & Start New Game')!;
+    const cancelBtn = Array.from(overlay.querySelectorAll<HTMLButtonElement>('button'))
+      .find(btn => btn.textContent === 'Cancel')!;
+
+    clickButton('Save & Start New Game');
+    expect(autoSave).toHaveBeenCalledTimes(1);
+
+    // Programmatic click/dispatch while autosave is pending must not dismiss or switch views.
+    discardBtn.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    cancelBtn.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(onNewGame).not.toHaveBeenCalled();
+    expect(overlay.textContent).toContain('Start a new game?');
+
+    resolveAutoSave();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(onNewGame).toHaveBeenCalledTimes(1);
+  });
 });

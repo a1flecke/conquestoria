@@ -1800,4 +1800,48 @@ describe('save-panel touch targets and live search (#1932)', () => {
     resolveContinue();
     await new Promise(resolve => setTimeout(resolve, 0));
   });
+
+  it('removes the Continue button in start mode after deleting the last autosave', async () => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    mocks.hasAutoSave.mockReset()
+      .mockResolvedValueOnce(true)
+      .mockResolvedValueOnce(false);
+    mocks.deleteSaveEntry.mockReset().mockResolvedValue(undefined);
+    mocks.listSaveEpics.mockReset()
+      .mockResolvedValueOnce([{
+        gameId: 'game-auto',
+        title: 'Lone Autosave',
+        latestTurn: 3,
+        latestPlayed: '2026-05-10T01:00:00Z',
+        gameMode: 'solo' as const,
+        saves: [{
+          id: 'autosave:game-auto:3',
+          name: 'Autosave Turn 3',
+          civType: 'rome',
+          turn: 3,
+          lastPlayed: '2026-05-10T01:00:00Z',
+          kind: 'autosave' as const,
+          gameMode: 'solo' as const,
+          gameId: 'game-auto',
+          gameTitle: 'Lone Autosave',
+        }],
+      }])
+      .mockResolvedValueOnce([]);
+
+    await createSavePanel(container, storage, {
+      onNewGame: () => {},
+      onContinue: () => {},
+      onLoadEntry: () => {},
+    });
+
+    expect(document.querySelector('#btn-continue')).not.toBeNull();
+    (document.querySelector('[data-role="open-epic"]') as HTMLButtonElement).click();
+    (document.querySelector('[data-role="delete-slot"][data-slot-id="autosave:game-auto:3"]') as HTMLButtonElement).click();
+    (document.querySelector('[data-role="confirm-delete-slot"][data-slot-id="autosave:game-auto:3"]') as HTMLButtonElement).click();
+    await new Promise(resolve => setTimeout(resolve, 0));
+
+    expect(document.querySelector('#btn-continue')).toBeNull();
+    expect(document.body.textContent).toContain('No saved games yet');
+  });
 });

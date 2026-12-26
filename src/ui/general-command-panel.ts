@@ -32,20 +32,31 @@ function finalCommandNotice(panel: HTMLElement, identity?: GeneralIdentity): voi
   panel.appendChild(notice);
 }
 
+function isPanelMounted(container: HTMLElement, panel: HTMLElement, wasConnected: boolean): boolean {
+  return wasConnected ? panel.isConnected : container.contains(panel);
+}
+
 /** `disableConfirm` (review fix): true when there is nothing for Confirm to
  * actually do (e.g. Rally/Last Stand previewed zero eligible targets) --
  * disabling it here is UI-layer defense-in-depth alongside the state-layer
  * guards in issueRally/issueSeizeTheMoment/issueLastStand that already
  * refuse to spend a charge on a no-op; this just stops the player from
  * clicking a Confirm that both know will do nothing. */
-function confirmCancelRow(panel: HTMLElement, onConfirm: () => void, onCancel: () => void, disableConfirm = false): void {
+function confirmCancelRow(
+  container: HTMLElement,
+  panel: HTMLElement,
+  onConfirm: () => void,
+  onCancel: () => void,
+  disableConfirm = false,
+): void {
+  const wasConnected = panel.isConnected;
   let fired = false;
   const row = document.createElement('div');
   row.style.cssText = 'display:flex;gap:8px;margin-top:12px;';
 
   const confirmButton = createGameButton('Confirm', 'primary', { disabled: disableConfirm });
   confirmButton.addEventListener('click', () => {
-    if (fired || disableConfirm) return;
+    if (fired || disableConfirm || !isPanelMounted(container, panel, wasConnected)) return;
     fired = true;
     panel.remove();
     onConfirm();
@@ -54,7 +65,7 @@ function confirmCancelRow(panel: HTMLElement, onConfirm: () => void, onCancel: (
 
   const cancelButton = createGameButton('Cancel', 'ghost');
   cancelButton.addEventListener('click', () => {
-    if (fired) return;
+    if (fired || !isPanelMounted(container, panel, wasConnected)) return;
     fired = true;
     panel.remove();
     onCancel();
@@ -93,7 +104,7 @@ export function createRallyPanel(
     panel.appendChild(row);
   }
 
-  confirmCancelRow(panel, onConfirm, onCancel, preview.targets.length === 0);
+  confirmCancelRow(container, panel, onConfirm, onCancel, preview.targets.length === 0);
   return panel;
 }
 
@@ -107,6 +118,7 @@ export function createSeizeThePanelMoment(
   identity?: GeneralIdentity,
 ): HTMLElement {
   const panel = panelShell(container, 'seize-the-moment-panel');
+  const wasConnected = panel.isConnected;
 
   identityHeader(panel, 'Seize the Moment', identity);
 
@@ -177,7 +189,7 @@ export function createSeizeThePanelMoment(
   for (const checkbox of checkboxes) checkbox.addEventListener('change', syncSelection);
   syncSelection();
   confirmButton.addEventListener('click', () => {
-    if (fired || checkboxes.every(cb => !cb.checked)) return;
+    if (fired || !isPanelMounted(container, panel, wasConnected) || checkboxes.every(cb => !cb.checked)) return;
     fired = true;
     const selected = checkboxes.filter(cb => cb.checked).map(cb => cb.dataset.unitId!);
     panel.remove();
@@ -187,7 +199,7 @@ export function createSeizeThePanelMoment(
 
   const cancelButton = createGameButton('Cancel', 'ghost');
   cancelButton.addEventListener('click', () => {
-    if (fired) return;
+    if (fired || !isPanelMounted(container, panel, wasConnected)) return;
     fired = true;
     panel.remove();
     onCancel();
@@ -212,6 +224,7 @@ export function createBreachPanel(
   identity?: GeneralIdentity,
 ): HTMLElement {
   const panel = panelShell(container, 'breach-panel');
+  const wasConnected = panel.isConnected;
   identityHeader(panel, 'Breach the Walls', identity);
 
   const first = previews[0];
@@ -255,7 +268,7 @@ export function createBreachPanel(
   for (const radio of radios) radio.addEventListener('change', syncConfirm);
   confirmButton.addEventListener('click', () => {
     const chosen = radios.find(r => r.checked);
-    if (fired || !chosen) return;
+    if (fired || !isPanelMounted(container, panel, wasConnected) || !chosen) return;
     fired = true;
     panel.remove();
     onConfirm(chosen.dataset.cityId!);
@@ -264,7 +277,7 @@ export function createBreachPanel(
 
   const cancelButton = createGameButton('Cancel', 'ghost');
   cancelButton.addEventListener('click', () => {
-    if (fired) return;
+    if (fired || !isPanelMounted(container, panel, wasConnected)) return;
     fired = true;
     panel.remove();
     onCancel();
@@ -307,6 +320,6 @@ export function createLastStandPanel(
     panel.appendChild(row);
   }
 
-  confirmCancelRow(panel, onConfirm, onCancel, preview.targets.length === 0);
+  confirmCancelRow(container, panel, onConfirm, onCancel, preview.targets.length === 0);
   return panel;
 }

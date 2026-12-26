@@ -41,14 +41,18 @@ export function createGuardedAsyncAction(options: GuardedAsyncActionOptions): Gu
     run: async task => {
       if (actionState !== 'idle') return false;
       actionState = 'pending';
-      const controls = options.controls();
-      const priorDisabled = controls.map(control => control.disabled);
-      controls.forEach(control => { control.disabled = true; });
-      options.busyTarget.setAttribute('aria-busy', 'true');
-      options.error.hidden = true;
-      options.error.textContent = '';
-      options.status.textContent = options.pendingMessage;
+      let controls: HTMLButtonElement[] = [];
+      let priorDisabled: boolean[] = [];
+      let locked = false;
       try {
+        controls = options.controls();
+        priorDisabled = controls.map(control => control.disabled);
+        controls.forEach(control => { control.disabled = true; });
+        locked = true;
+        options.busyTarget.setAttribute('aria-busy', 'true');
+        options.error.hidden = true;
+        options.error.textContent = '';
+        options.status.textContent = options.pendingMessage;
         await task();
         options.status.textContent = '';
         options.busyTarget.setAttribute('aria-busy', 'false');
@@ -59,7 +63,9 @@ export function createGuardedAsyncAction(options: GuardedAsyncActionOptions): Gu
           options.diagnosticsContext ?? 'guarded-async-action',
           options.diagnosticsKind ?? 'handled-failure',
         );
-        controls.forEach((control, index) => { control.disabled = requireIndex(priorDisabled, index); });
+        if (locked) {
+          controls.forEach((control, index) => { control.disabled = requireIndex(priorDisabled, index); });
+        }
         options.status.textContent = '';
         options.busyTarget.setAttribute('aria-busy', 'false');
         options.error.textContent = typeof options.failureMessage === 'function'

@@ -208,13 +208,14 @@ export async function createSavePanel(
   // be set. Declared above start actions so New Game / Continue / Import also respect an in-flight delete/save.
   let mutation: SavePanelMutation = { kind: 'idle' };
 
+  const isPanelMounted = (): boolean => panel.isConnected;
   type StartActionState = 'idle' | 'starting';
   let startActionState: StartActionState = 'idle';
   const runStartAction = async (
     invoker: HTMLButtonElement,
     action: () => Promise<void> | void,
   ): Promise<void> => {
-    if (invoker.disabled || startActionState !== 'idle' || mutation.kind !== 'idle') return;
+    if (!isPanelMounted() || invoker.disabled || startActionState !== 'idle' || mutation.kind !== 'idle') return;
     startActionState = 'starting';
     invoker.disabled = true;
     invoker.setAttribute('aria-busy', 'true');
@@ -223,7 +224,7 @@ export async function createSavePanel(
       await action();
     } catch (error) {
       reportHandledFailure(error, 'save-panel:load-campaign');
-      if (panel.isConnected) {
+      if (isPanelMounted()) {
         setStatus('Could not load this campaign. Please try again.');
       }
     } finally {
@@ -237,7 +238,7 @@ export async function createSavePanel(
 
   // Bind events
   panel.querySelector('#btn-new-game')?.addEventListener('click', () => {
-    if (startActionState !== 'idle' || mutation.kind !== 'idle') return;
+    if (!isPanelMounted() || startActionState !== 'idle' || mutation.kind !== 'idle') return;
     panel.remove();
     callbacks.onNewGame();
   });
@@ -360,7 +361,7 @@ export async function createSavePanel(
     confirmButton: HTMLButtonElement,
     deletion: { id: string; kind: 'manual' | 'autosave' },
   ): Promise<void> => {
-    if (mutation.kind !== 'idle' || startActionState !== 'idle') return;
+    if (!isPanelMounted() || mutation.kind !== 'idle' || startActionState !== 'idle') return;
     const region = confirmButton.closest<HTMLElement>('[data-role="delete-confirm"]');
     if (!region) return;
 
@@ -383,7 +384,7 @@ export async function createSavePanel(
         await storage.deleteSaveEntry(deletion.id, deletion.kind);
       } catch {
         // Keep the row, surface a retryable error, and never imply success.
-        if (panel.isConnected) {
+        if (isPanelMounted()) {
           if (error) {
             error.textContent = 'Could not delete this save. Please try again.';
             error.hidden = false;
@@ -400,19 +401,23 @@ export async function createSavePanel(
       try {
         if (mode === 'start') {
           const refreshedEpics = await storage.listSaveEpics();
-          if (!panel.isConnected) return;
+          const refreshedHasAuto = deletion.kind === 'autosave' ? await storage.hasAutoSave() : true;
+          if (!isPanelMounted()) return;
+          if (deletion.kind === 'autosave' && !refreshedHasAuto) {
+            panel.querySelector('#btn-continue')?.remove();
+          }
           epics.splice(0, epics.length, ...refreshedEpics);
           const refreshedActive = activeGameId ? epics.find(epic => epic.gameId === activeGameId) : null;
           if (refreshedActive) renderEpicDetail(refreshedActive);
           else renderEpicList(epics);
           return;
         }
-        if (!panel.isConnected) return;
+        if (!isPanelMounted()) return;
         panel.remove();
         await createSavePanel(container, storage, callbacks, mode);
       } catch (refreshError) {
         reportHandledFailure(refreshError, 'save-panel:refresh-after-delete', 'save-failure');
-        if (panel.isConnected) {
+        if (isPanelMounted()) {
           setStatus('Save deleted, but the list could not be refreshed.');
         }
       }

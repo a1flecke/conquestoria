@@ -81,6 +81,7 @@ export function createCustomCivPanel(
   callbacks: CustomCivPanelCallbacks,
   options: CustomCivPanelOptions = {},
 ): HTMLElement {
+  container.querySelector('#custom-civ-panel')?.remove();
   const panel = document.createElement('div');
   panel.id = 'custom-civ-panel';
   panel.style.position = 'absolute';
@@ -189,6 +190,7 @@ export function createCustomCivPanel(
     button.style.background = 'rgba(255,255,255,0.08)';
     button.style.color = '#f4f1e8';
     button.addEventListener('click', () => {
+      if (submissionState !== 'idle' || !isMounted()) return;
       state.primaryTrait = trait.id;
       syncUi();
     });
@@ -214,6 +216,7 @@ export function createCustomCivPanel(
     button.style.background = 'rgba(255,255,255,0.08)';
     button.style.color = '#f4f1e8';
     button.addEventListener('click', () => {
+      if (submissionState !== 'idle' || !isMounted()) return;
       const alreadySelected = state.temperamentTraits.includes(trait.id);
       if (alreadySelected) {
         state.temperamentTraits = state.temperamentTraits.filter(entry => entry !== trait.id);
@@ -268,9 +271,19 @@ export function createCustomCivPanel(
   cancelButton.style.color = '#f4f1e8';
   type SaveSubmissionState = 'idle' | 'saving' | 'closed';
   let submissionState: SaveSubmissionState = 'idle';
+  let wasConnectedAtMount = false;
+  const isMounted = (): boolean => (wasConnectedAtMount ? panel.isConnected : container.contains(panel));
+  const setFormControlsLocked = (locked: boolean): void => {
+    civNameInput.disabled = locked;
+    leaderNameInput.disabled = locked;
+    colorInput.disabled = locked;
+    cityNamesInput.disabled = locked;
+    for (const button of primaryButtons.values()) button.disabled = locked;
+    for (const button of temperamentButtons.values()) button.disabled = locked;
+  };
 
   cancelButton.addEventListener('click', () => {
-    if (submissionState !== 'idle') return;
+    if (submissionState !== 'idle' || !isMounted()) return;
     submissionState = 'closed';
     callbacks.onCancel();
   });
@@ -324,12 +337,14 @@ export function createCustomCivPanel(
     }
 
     if (submissionState !== 'idle') {
+      setFormControlsLocked(true);
       saveButton.disabled = true;
       cancelButton.disabled = true;
       saveButton.dataset.ready = 'false';
       return;
     }
 
+    setFormControlsLocked(false);
     cancelButton.disabled = false;
     try {
       const definition = buildDefinition();
@@ -357,24 +372,28 @@ export function createCustomCivPanel(
   }
 
   civNameInput.addEventListener('input', () => {
+    if (submissionState !== 'idle' || !isMounted()) return;
     state.civName = civNameInput.value;
     syncUi();
   });
   leaderNameInput.addEventListener('input', () => {
+    if (submissionState !== 'idle' || !isMounted()) return;
     state.leaderName = leaderNameInput.value;
     syncUi();
   });
   colorInput.addEventListener('input', () => {
+    if (submissionState !== 'idle' || !isMounted()) return;
     state.color = colorInput.value;
     syncUi();
   });
   cityNamesInput.addEventListener('input', () => {
+    if (submissionState !== 'idle' || !isMounted()) return;
     state.cityNamesText = cityNamesInput.value;
     syncUi();
   });
 
   const handleSave = async (): Promise<void> => {
-    if (submissionState !== 'idle') return;
+    if (submissionState !== 'idle' || !isMounted()) return;
     let definition: CustomCivDefinition;
     try {
       definition = buildDefinition();
@@ -384,6 +403,7 @@ export function createCustomCivPanel(
       return;
     }
     submissionState = 'saving';
+    setFormControlsLocked(true);
     saveButton.disabled = true;
     cancelButton.disabled = true;
     saveButton.dataset.ready = 'false';
@@ -393,6 +413,10 @@ export function createCustomCivPanel(
       await callbacks.onSave(definition);
       submissionState = 'closed';
     } catch {
+      if (!isMounted()) {
+        submissionState = 'closed';
+        return;
+      }
       submissionState = 'idle';
       panel.removeAttribute('aria-busy');
       saveButton.textContent = 'Save Civilization';
@@ -409,5 +433,6 @@ export function createCustomCivPanel(
   syncUi();
   markModal(panel, { cancel: cancelButton, initialFocus: civNameInput });
   container.appendChild(panel);
+  wasConnectedAtMount = panel.isConnected;
   return panel;
 }
