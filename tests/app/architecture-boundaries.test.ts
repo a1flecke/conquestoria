@@ -11,7 +11,7 @@ import * as citySystem from '@/systems/city-system';
 import * as espionageSystem from '@/systems/espionage-system';
 import * as diplomacySystem from '@/systems/diplomacy-system';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import {
   findAttackContractViolations,
   findResolveCombatStateArgViolations,
@@ -1559,6 +1559,37 @@ describe('#1013 — the import graph cannot drift silently', () => {
         if (scenario.error) {
           expect(result.status).not.toBe(0);
           expect(result.stderr).toContain(scenario.error);
+        } else {
+          expect(result.status, result.stderr).toBe(0);
+        }
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    });
+    it.each([
+      { name: 'a moved file keeps its exception', files: { 'src/moved/large.ts': 3 }, exceptions: { 'src/moved/large.ts': 3 } },
+      { name: 'a moved file cannot raise it', files: { 'src/moved/large.ts': 4 }, exceptions: { 'src/moved/large.ts': 4 }, error: 'src/moved/large.ts: exception increased' },
+      { name: 'a differently named file cannot inherit it', files: { 'src/moved/other.ts': 3 }, exceptions: { 'src/moved/other.ts': 3 }, error: 'src/moved/other.ts: exception increased' },
+      { name: 'the old file must be gone', files: { 'src/large.ts': 1, 'src/moved/large.ts': 3 }, exceptions: { 'src/moved/large.ts': 3 }, error: 'src/moved/large.ts: exception increased' },
+      { name: 'an old exception still listed is not inherited', files: { 'src/large.ts': 3, 'src/moved/large.ts': 3 }, exceptions: { 'src/large.ts': 3, 'src/moved/large.ts': 3 }, error: 'src/moved/large.ts: exception increased' },
+      { name: 'one exception moves to one file only', files: { 'src/a/large.ts': 3, 'src/b/large.ts': 3 }, exceptions: { 'src/a/large.ts': 3, 'src/b/large.ts': 3 }, error: 'src/b/large.ts: exception increased' },
+    ])('source-size policy on a rename: $name', ({ files, exceptions, error }) => {
+      const dir = mkdtempSync(join(tmpdir(), 'source-size-rename-'));
+      try {
+        for (const folder of ['scripts', 'docs', 'src']) mkdirSync(join(dir, folder));
+        const audit = join(dir, 'scripts/maintainability-audit.mjs');
+        writeFileSync(audit, readFileSync(script));
+        const previous = join(dir, 'previous.json');
+        writeFileSync(previous, JSON.stringify({ limit: 2, exceptions: { 'src/large.ts': 3 } }));
+        writeFileSync(join(dir, 'docs/source-size-ratchet.json'), JSON.stringify({ limit: 2, exceptions }));
+        for (const [path, lines] of Object.entries(files)) {
+          mkdirSync(dirname(join(dir, path)), { recursive: true });
+          writeFileSync(join(dir, path), 'a\n'.repeat(lines));
+        }
+        const result = spawnSync(process.execPath, [audit, '--source-size-check', '--previous-source-size-policy', previous], { encoding: 'utf8' });
+        if (error) {
+          expect(result.status).toBe(1);
+          expect(result.stderr).toContain(error);
         } else {
           expect(result.status, result.stderr).toBe(0);
         }
