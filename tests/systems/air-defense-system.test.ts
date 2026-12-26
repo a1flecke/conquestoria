@@ -11,6 +11,7 @@ import {
   type ResolvedAirDefenseProvider,
 } from '@/systems/air-defense-system';
 import { owned } from '../helpers/owned-state';
+import { completeCivs } from '../helpers/complete-civs';
 
 function provider(overrides: Partial<ResolvedAirDefenseProvider> = {}): ResolvedAirDefenseProvider {
   return {
@@ -26,7 +27,7 @@ function provider(overrides: Partial<ResolvedAirDefenseProvider> = {}): Resolved
 }
 
 function state(): WorkingState {
-  return {
+  return completeCivs({
     turn: 1,
     era: 9,
     map: {
@@ -45,7 +46,7 @@ function state(): WorkingState {
       defender: { id: 'defender', name: 'Defender', civType: 'rome', color: '#fff', secondaryColor: '#000', cities: ['alpha'], units: [], techState: { completed: [], currentResearch: null, researchProgress: 0 }, visibility: { tiles: {}, lastSeen: {} }, diplomacy: { atWarWith: ['attacker'], relationships: {} }, resources: { food: 0, production: 0, gold: 0, science: 0, culture: 0 } },
     },
     barbarianCamps: {}, minorCivs: {}, tutorial: { completedSteps: [] }, currentPlayer: 'attacker', gameOver: false, winner: null, settings: { musicVolume: 0.5, soundVolume: 0.5, musicEnabled: true, soundEnabled: true }, tribalVillages: {}, discoveredWonders: {}, wonderDiscoverers: {}, builtNationalProjects: {}, idCounters: { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 }, embargoes: [], defensiveLeagues: [],
-  } as unknown as WorkingState;
+  } as unknown as WorkingState);
 }
 
 const defender = { id: 'defender-unit', owner: 'defender', type: 'rifleman', position: { q: 1, r: 0 } } as Unit;

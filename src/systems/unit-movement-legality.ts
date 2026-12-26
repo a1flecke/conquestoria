@@ -128,7 +128,7 @@ function getBlockingMapEntitiesByOwner(
     }
   }
   if (isBlockingCampForOwner(ownerId)) {
-    for (const camp of Object.values(state.barbarianCamps ?? {})) {
+    for (const camp of Object.values(state.barbarianCamps)) {
       const key = hexKey(camp.position);
       if (!blockers.has(key)) {
         blockers.set(key, { reason: 'barbarian-camp', entityId: camp.id });

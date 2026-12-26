@@ -18,14 +18,12 @@ function runDiplomacyTrade(state: GameState, context: RoundPhaseContext): GameSt
   newState = processVassalageTurn(newState, bus);
 
   // --- Vassal auto-joins overlord's embargoes ---
-  if (newState.embargoes) {
-    for (const [civId, civ] of Object.entries(newState.civilizations)) {
-      const overlordId = civ.diplomacy.vassalage.overlord;
-      if (!overlordId) continue;
-      for (const embargo of newState.embargoes) {
-        if (embargo.participants.includes(overlordId) && !embargo.participants.includes(civId)) {
-          newState = { ...newState, embargoes: joinEmbargo(newState.embargoes, embargo.id, civId) };
-        }
+  for (const [civId, civ] of Object.entries(newState.civilizations)) {
+    const overlordId = civ.diplomacy.vassalage.overlord;
+    if (!overlordId) continue;
+    for (const embargo of newState.embargoes) {
+      if (embargo.participants.includes(overlordId) && !embargo.participants.includes(civId)) {
+        newState = { ...newState, embargoes: joinEmbargo(newState.embargoes, embargo.id, civId) };
       }
     }
   }
@@ -36,7 +34,7 @@ function runDiplomacyTrade(state: GameState, context: RoundPhaseContext): GameSt
   }
 
   // --- S6a: terminate routes to embargoed civs ---
-  if (newState.embargoes && newState.marketplace) {
+  if (newState.marketplace) {
     newState = scrubEmbargoedRoutes(newState, bus);
     newState = { ...newState, embargoes: cleanupEmbargoes(newState.embargoes) };
   }

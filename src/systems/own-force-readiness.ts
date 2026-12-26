@@ -116,7 +116,7 @@ export function getOwnForceReadiness(state: GameState, viewerCivId: string): Own
   let limitedExcludingSupply = 0;
 
   // One pass over the unit table; no pathfinding, no map access, no clone.
-  for (const unit of Object.values(state.units ?? {})) {
+  for (const unit of Object.values(state.units)) {
     if (!isEligible(unit, viewerCivId)) continue;
     eligible += 1;
     const kinds = limitationsOf(state, unit);

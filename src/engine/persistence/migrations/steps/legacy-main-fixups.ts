@@ -1,4 +1,5 @@
-import type { Civilization, GameState, MinorCivState, TradeRoute } from '@/core/types';
+import type { City, Civilization, GameState, MinorCivState, TradeRoute } from '@/core/types';
+import { INITIAL_CITY_FOCUS, INITIAL_CITY_MATURITY } from '@/systems/city-maturity-system';
 import { createTechState } from '@/systems/tech-system';
 import { createMarketplaceState } from '@/systems/marketplace-system';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
@@ -196,12 +197,56 @@ export function migrateLegacyMainFixups(state: GameState): GameState {
   return next;
 }
 
+/** Collections game code iterates without guards, on the state and on each city and city-state. */
+function fillMissingContainers(state: GameState): GameState {
+  const saved: Partial<GameState> = state;
+  const withCity = (city: City): City => {
+    if (!isRecord(city)) return city;
+    const partial: Partial<City> = city;
+    return {
+      ...partial,
+      buildings: partial.buildings ?? [],
+      productionQueue: partial.productionQueue ?? [],
+      ownedTiles: partial.ownedTiles ?? [],
+      workedTiles: partial.workedTiles ?? [],
+      focus: partial.focus ?? INITIAL_CITY_FOCUS,
+      maturity: partial.maturity ?? INITIAL_CITY_MATURITY,
+    } as City;
+  };
+  const withMinor = (minor: MinorCivState): MinorCivState => {
+    if (!isRecord(minor)) return minor;
+    const partial: Partial<MinorCivState> = minor;
+    return {
+      ...partial,
+      activeQuests: partial.activeQuests ?? {},
+      chainStatusByCiv: partial.chainStatusByCiv ?? {},
+      questCooldownUntilByCiv: partial.questCooldownUntilByCiv ?? {},
+      lastNotifiedStatusByCiv: partial.lastNotifiedStatusByCiv ?? {},
+    } as MinorCivState;
+  };
+  const mapValues = <T>(record: Record<string, T> | undefined, change: (value: T) => T): Record<string, T> =>
+    Object.fromEntries(Object.entries(record ?? {}).map(([id, value]) => [id, change(value)]));
+  return {
+    ...state,
+    cities: mapValues(saved.cities, withCity),
+    minorCivs: mapValues(saved.minorCivs, withMinor),
+    units: saved.units ?? {},
+    barbarianCamps: saved.barbarianCamps ?? {},
+    embargoes: saved.embargoes ?? [],
+    defensiveLeagues: saved.defensiveLeagues ?? [],
+    tribalVillages: saved.tribalVillages ?? {},
+    discoveredWonders: saved.discoveredWonders ?? {},
+    wonderDiscoverers: saved.wonderDiscoverers ?? {},
+  };
+}
+
 /**
  * Runs before every other load step. Game code reads these civilization fields without guards (the types say they are
  * always there), and migrations call that code, so a truncated or very old civilization gets empty defaults first.
  * `diplomacy.vassalage` is left to the vassalage repair, which derives it from the rest of the save.
  */
-export function fillMissingCivFields(state: GameState): GameState {
+export function fillMissingCivFields(input: GameState): GameState {
+  const state = fillMissingContainers(input);
   if (!isRecord(state.civilizations)) return state;
   const civIds = Object.keys(state.civilizations);
   const civilizations = Object.fromEntries(Object.entries(state.civilizations).map(([id, civ]) => {

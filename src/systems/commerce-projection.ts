@@ -37,7 +37,7 @@ export interface EntitledTradeDestination {
 
 function ownerDisplayName(state: GameState, civId: string): string {
   return state.civilizations[civId]?.name
-    ?? state.minorCivs?.[civId]?.definitionId
+    ?? state.minorCivs[civId]?.definitionId
     ?? civId;
 }
 

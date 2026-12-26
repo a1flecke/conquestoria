@@ -328,7 +328,7 @@ export function createDiplomacyPanel(
   }
 
   // Minor civs data
-  const mcEntries = Object.entries(state.minorCivs ?? {}).filter(([, mc]) => !mc.isDestroyed);
+  const mcEntries = Object.entries(state.minorCivs).filter(([, mc]) => !mc.isDestroyed);
   const minorCivRows: MinorCivRowData[] = [];
   mcEntries.forEach(([mcId, mc], mcIdx) => {
     if (!hasDiscoveredMinorCiv(state, state.currentPlayer, mcId)) return;

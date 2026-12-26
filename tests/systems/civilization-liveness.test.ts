@@ -8,6 +8,7 @@ import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { getCivilizationLiveness, getMajorCiv, requireMajorCiv, updateMajorCiv, withMajorCiv } from '@/systems/civilization-liveness';
 import { makeLivenessGame, withoutOwnedAssets } from './helpers/civilization-liveness-fixture';
+import { completeCivs } from '../helpers/complete-civs';
 
 function aiSettlerState(): { state: WorkingState; settlerId: string } {
   const state = makeLivenessGame();
@@ -60,9 +61,9 @@ describe('getCivilizationLiveness', () => {
 
   it('treats incomplete legacy entity maps as having no survival assets', () => {
     const { state } = aiSettlerState();
-    const incomplete = {
+    const incomplete = completeCivs({
       civilizations: state.civilizations,
-    } as unknown as GameState;
+    } as unknown as GameState);
 
     expect(getCivilizationLiveness(incomplete, 'ai-1'))
       .toEqual({ living: false, reason: 'no-survival-assets' });

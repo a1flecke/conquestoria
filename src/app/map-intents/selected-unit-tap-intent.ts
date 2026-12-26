@@ -97,7 +97,7 @@ export function resolveSelectedUnitTapIntent(
     return { kind: 'move' };
   }
 
-  const campAtTarget = Object.values(state.barbarianCamps ?? {}).find(camp => hexKey(camp.position) === targetKey);
+  const campAtTarget = Object.values(state.barbarianCamps).find(camp => hexKey(camp.position) === targetKey);
   if (campAtTarget && unit.owner !== 'barbarian') {
     return canReachCampAssault(state, unitId, targetCoord)
       ? { kind: 'assault-camp', campId: campAtTarget.id }

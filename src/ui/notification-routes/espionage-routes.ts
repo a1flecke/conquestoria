@@ -276,7 +276,7 @@ function getLockoutCounterHint(
 ): string | null {
   if (event.effect.kind !== 'production-lockout' || !event.cityId) return null;
   const city = state.cities[event.cityId];
-  if (!city || city.owner !== event.targetCivId || !city.productionQueue?.length) return null;
+  if (!city || city.owner !== event.targetCivId || !city.productionQueue.length) return null;
   const quote = getRushBuyQuote(state, event.targetCivId, event.cityId);
   if (quote.available) return `You can break the lock now by rush-buying the current item for ${quote.cost} gold.`;
   return quote.message ? `Rush-buy is not available: ${quote.message}` : null;

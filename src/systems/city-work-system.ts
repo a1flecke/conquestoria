@@ -152,8 +152,8 @@ function pickBalancedTiles(available: WorkableCityTile[], population: number): H
 /** The food a city makes before any citizen works a tile: its centre, buildings and civilization bonus. */
 function cityFoodWithoutWorkedTiles(state: GameState, cityId: string): number {
   const city = requireIndex(state.cities, cityId);
-  const ownerBonus = resolveCivDefinition(state, state.civilizations?.[city.owner]?.civType ?? '')?.bonusEffect;
-  const completedTechs = state.civilizations?.[city.owner]?.techState.completed ?? [];
+  const ownerBonus = resolveCivDefinition(state, state.civilizations[city.owner]?.civType ?? '')?.bonusEffect;
+  const completedTechs = state.civilizations[city.owner]?.techState.completed ?? [];
   const hostsCompletedLegendaryWonder = Object.values(state.completedLegendaryWonders ?? {})
     .some(wonder => wonder.cityId === cityId);
   const resilienceBonus = (city.resilienceBonusUntilTurn ?? 0) > state.turn ? 1 : 0;
@@ -329,10 +329,10 @@ function projectCityOutput(
   // the HUD all called this without one, so they showed yields the turn did not apply (Shire food, Russian
   // tundra, German production...). An explicit argument still wins, for callers pricing a hypothetical owner.
   const ownerBonus = bonusEffect
-    ?? resolveCivDefinition(state, state.civilizations?.[city.owner]?.civType ?? '')?.bonusEffect;
+    ?? resolveCivDefinition(state, state.civilizations[city.owner]?.civType ?? '')?.bonusEffect;
 
   const projectedCity = projectWorkedCity(state, cityId);
-  const completedTechs = state.civilizations?.[projectedCity.owner]?.techState.completed ?? [];
+  const completedTechs = state.civilizations[projectedCity.owner]?.techState.completed ?? [];
   const hostsCompletedLegendaryWonder = Object.values(state.completedLegendaryWonders ?? {})
     .some(w => w.cityId === cityId);
   const baseYields = calculateCityYields(projectedCity, state.map, ownerBonus, completedTechs, { hostsCompletedLegendaryWonder }, state.turn);

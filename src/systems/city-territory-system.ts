@@ -617,7 +617,7 @@ export function normalizeWorkClaimsForCity(state: GameState, cityId: string): He
   const city = state.cities[cityId];
   if (!city) return [];
   const own: CanonicalWorkedTile[] = [];
-  for (const coord of city.workedTiles ?? []) {
+  for (const coord of city.workedTiles) {
     const canonical = canonicalizeCityCoord(coord, state.map);
     own.push({ coord: canonical, key: hexKey(canonical) });
   }
@@ -626,7 +626,7 @@ export function normalizeWorkClaimsForCity(state: GameState, cityId: string): He
   const claimsByTile = new Map<string, ClaimCandidate[]>();
   for (const tile of own) claimsByTile.set(tile.key, []);
   for (const claimant of Object.values(state.cities)) {
-    for (const coord of claimant.workedTiles ?? []) {
+    for (const coord of claimant.workedTiles) {
       const canonical = canonicalizeCityCoord(coord, state.map);
       const candidates = claimsByTile.get(hexKey(canonical));
       if (candidates) candidates.push({ city: claimant, coord: canonical });
@@ -663,7 +663,7 @@ export function normalizeWorkClaimsForCity(state: GameState, cityId: string): He
 export function buildCityWorkClaimIndex(state: GameState, onlyKeys?: ReadonlySet<string>): CityWorkClaimIndex {
   const index: CityWorkClaimIndex = {};
   for (const city of Object.values(state.cities)) {
-    for (const coord of city.workedTiles ?? []) {
+    for (const coord of city.workedTiles) {
       const canonical = canonicalizeCityCoord(coord, state.map);
       const key = hexKey(canonical);
       if (onlyKeys && !onlyKeys.has(key)) continue;
@@ -743,7 +743,7 @@ export function normalizeCityWorkClaims(state: GameState): CityWorkClaimNormaliz
 
   for (const city of cityList) {
     const canonicalTiles: CanonicalWorkedTile[] = [];
-    for (const coord of city.workedTiles ?? []) {
+    for (const coord of city.workedTiles) {
       const canonical = canonicalizeCityCoord(coord, state.map);
       const key = hexKey(canonical);
       canonicalTiles.push({ coord: canonical, key });
@@ -805,7 +805,7 @@ export function normalizeCityWorkClaims(state: GameState): CityWorkClaimNormaliz
       seen.add(key);
       normalized.push(coord);
     }
-    if (!sameWorkedTileJson(normalized, city.workedTiles ?? [])) {
+    if (!sameWorkedTileJson(normalized, city.workedTiles)) {
       cities[city.id] = { ...city, workedTiles: normalized };
       changedCityIds.add(city.id);
     }

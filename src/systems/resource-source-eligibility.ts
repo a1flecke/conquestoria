@@ -77,7 +77,7 @@ export function isResourceTileDeniedByHostileOccupation(
     }
     return false;
   }
-  return Object.values(state.units ?? {}).some(unit => {
+  return Object.values(state.units).some(unit => {
     if (unit.transportId || unit.owner === civId || hexKey(unit.position) !== coordKey) {
       return false;
     }
@@ -164,7 +164,7 @@ export function listResourceSources(
     const city = state.cities[cityId];
     if (!city || city.owner !== civId) continue;
     const cityKey = hexKey(city.position);
-    for (const coord of city.ownedTiles ?? []) {
+    for (const coord of city.ownedTiles) {
       const tile = state.map.tiles[hexKey(coord)];
       if (!tile?.resource) continue;
       const definition = getResourceDefinition(tile.resource as ResourceType);

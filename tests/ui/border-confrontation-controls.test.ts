@@ -1,4 +1,5 @@
 import { workingStateOf } from '@/core/working-state';
+import { completeCivs } from '../helpers/complete-civs';
 import { owned, withOwnedState } from '../helpers/owned-state';
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
@@ -105,7 +106,7 @@ describe('border-confrontation controls (#1766)', () => {
   it('mounts the live section inside the Diplomacy panel', () => {
     const container = document.createElement('div');
     document.body.append(container);
-    createDiplomacyPanel(container, viewerState(HOST), callbacks() as never);
+    createDiplomacyPanel(container, completeCivs(viewerState(HOST)), callbacks() as never);
     expect(container.querySelector('[data-role="border-confrontation-controls"]')).not.toBeNull();
     expect(container.querySelector('.diplo-action')).not.toBeNull();
   });

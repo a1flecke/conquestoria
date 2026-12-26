@@ -142,7 +142,7 @@ function getHuntDispatchCandidates(state: GameState, civId: string, weight: numb
     const spawnKind = getCrisisFlavor(crisis.flavorId)?.hunt?.spawnKind;
     const score = PIRATE_FLEET_DISPATCH_BASE_SCORE * weight;
     if (spawnKind === 'barbarian-camp') {
-      const camp = state.barbarianCamps?.[entityId];
+      const camp = state.barbarianCamps[entityId];
       if (camp && isVisible(visibility, camp.position)) {
         candidates.push({ kind: 'hunt-camp', sourceId: crisis.id, targetCampId: camp.id, score });
       }

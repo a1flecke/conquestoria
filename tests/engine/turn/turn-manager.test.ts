@@ -1,4 +1,5 @@
 import { isWholeState } from '../../helpers/whole-state';
+import { completeCivs } from '../../helpers/complete-civs';
 import { deepFreeze } from '@/systems/published-state-freeze';
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { draftOf, type Draft } from '@/kernel/immutability';
@@ -1716,7 +1717,7 @@ describe('processTurn', () => {
     state.opponentAI = undefined;
 
     const before = raider.health;
-    const result = processTurn(state, new EventBus());
+    const result = processTurn(completeCivs(state), new EventBus());
 
     expect(result.units.raider?.health ?? 0).toBeLessThan(before);
   });
@@ -1745,7 +1746,7 @@ describe('processTurn', () => {
     const bus = new EventBus();
     const onCounterFire = vi.fn();
     bus.on('city:counter-fire', onCounterFire);
-    processTurn(state, bus);
+    processTurn(completeCivs(state), bus);
 
     expect(onCounterFire).toHaveBeenCalledWith(expect.objectContaining({ cityId: 'town', source: 'barbarian' }));
   });
@@ -1781,7 +1782,7 @@ describe('processTurn', () => {
     const bus = new EventBus();
     const onCounterFire = vi.fn();
     bus.on('city:counter-fire', onCounterFire);
-    processTurn(state, bus);
+    processTurn(completeCivs(state), bus);
 
     expect(onCounterFire).not.toHaveBeenCalled();
   });
@@ -1826,7 +1827,7 @@ describe('processTurn', () => {
     const combatResults: ReturnType<typeof resolveCombat>[] = [];
     bus.on('combat:resolved', event => combatResults.push(event.result));
 
-    processTurn(state, bus);
+    processTurn(completeCivs(state), bus);
 
     expect(combatResults).toContainEqual(expectedWithContext);
   });

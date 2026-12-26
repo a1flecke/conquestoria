@@ -82,7 +82,7 @@ export interface WonderCodexViewOptions {
 }
 
 function isNaturalVisible(state: GameState, viewerId: string, wonderId: string): boolean {
-  return (state.wonderDiscoverers?.[wonderId] ?? []).includes(viewerId);
+  return (state.wonderDiscoverers[wonderId] ?? []).includes(viewerId);
 }
 
 function ownedProject(state: GameState, viewerId: string, wonderId: string): LegendaryWonderProject | undefined {

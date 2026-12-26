@@ -744,7 +744,7 @@ export class RenderLoop implements MapRenderer {
 
     // Draw hex map
     const villagePositions = new Set(
-      Object.values(this.state.tribalVillages ?? {}).map(v => `${v.position.q},${v.position.r}`),
+      Object.values(this.state.tribalVillages).map(v => `${v.position.q},${v.position.r}`),
     );
     const beastLairGlyphs = this.state.beasts
       ? new Map(
@@ -829,26 +829,24 @@ export class RenderLoop implements MapRenderer {
     drawStampedeRouteOverlay(this.ctx, this.camera, this.herdRoutePresentation.routes);
 
     // Draw minor civ territory
-    if (this.state.minorCivs) {
-      for (const mc of Object.values(this.state.minorCivs)) {
-        if (mc.isDestroyed) continue;
-        const city = this.state.cities[mc.cityId];
-        if (!city) continue;
-        const def = MINOR_CIV_DEFINITIONS.find(d => d.id === mc.definitionId);
-        if (!def) continue;
-        drawMinorCivTerritory(
-          this.ctx,
-          city.position,
-          def.color,
-          this.camera,
-          this.state.map.width,
-          this.state.map.wrapsHorizontally,
-          viewerVisibility,
-          viewerId,
-          mc.id,
-          this.state.map.height,
-        );
-      }
+    for (const mc of Object.values(this.state.minorCivs)) {
+      if (mc.isDestroyed) continue;
+      const city = this.state.cities[mc.cityId];
+      if (!city) continue;
+      const def = MINOR_CIV_DEFINITIONS.find(d => d.id === mc.definitionId);
+      if (!def) continue;
+      drawMinorCivTerritory(
+        this.ctx,
+        city.position,
+        def.color,
+        this.camera,
+        this.state.map.width,
+        this.state.map.wrapsHorizontally,
+        viewerVisibility,
+        viewerId,
+        mc.id,
+        this.state.map.height,
+      );
     }
 
     // Draw movement/attack highlights (behind units and cities)
@@ -937,7 +935,7 @@ export class RenderLoop implements MapRenderer {
         colorLookup[id] = civ.color;
       }
       // Add minor civ colors
-      for (const mc of Object.values(this.state.minorCivs ?? {})) {
+      for (const mc of Object.values(this.state.minorCivs)) {
         const def = MINOR_CIV_DEFINITIONS.find(d => d.id === mc.definitionId);
         if (def) colorLookup[mc.id] = def.color;
       }

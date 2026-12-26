@@ -248,7 +248,7 @@ function buildKnownPerception(state: GameState, owner: string, routing: AIOperat
     map: routing.maps.get(state)?.get(owner)?.map ?? freshKnownMap(routing, state, owner),
     units,
     cities: Object.fromEntries(Object.entries(state.cities).filter(([, city]) => city.owner === owner || visible(city.position))),
-    barbarianCamps: Object.fromEntries(Object.entries(state.barbarianCamps ?? {}).filter(([, camp]) => visible(camp.position))),
+    barbarianCamps: Object.fromEntries(Object.entries(state.barbarianCamps).filter(([, camp]) => visible(camp.position))),
     pirates: state.pirates ? {
       ...state.pirates,
       factions: Object.fromEntries(Object.entries(state.pirates.factions).filter(([, faction]) =>

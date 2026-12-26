@@ -1,4 +1,5 @@
 import type { Draft } from '@/kernel/immutability';
+import { completeCivs } from '../helpers/complete-civs';
 import { describe, it, expect } from 'vitest';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { foundCity } from '@/systems/city-system';
@@ -135,9 +136,10 @@ describe('generateQuest uses and increments counters.nextQuestId', () => {
         },
       },
       units: {},
+      civilizations: {},
     } as any;
 
-    const quest = generateQuest('militaristic', 'mc-test', 'player', 1, state, rng, c);
+    const quest = generateQuest('militaristic', 'mc-test', 'player', 1, completeCivs(state), rng, c);
     if (quest) {
       expect(quest.id).toBe('quest-4');
       expect(c.nextQuestId).toBe(5);

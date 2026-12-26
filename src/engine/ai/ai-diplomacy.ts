@@ -259,14 +259,14 @@ export function wantsCityStateConquest(
   posture: NationalIntentPosture,
 ): boolean {
   const civ = state.civilizations[civId];
-  const minorCiv = state.minorCivs?.[minorCivId];
+  const minorCiv = state.minorCivs[minorCivId];
   const target = minorCiv ? state.cities[minorCiv.cityId] : undefined;
   if (!civ || civ.isHuman || !minorCiv || minorCiv.isDestroyed || !target) return false;
   if (personality.warLikelihood + posture.warDeclarationBias < CITY_STATE_CONQUEST_AGGRESSION) return false;
   if (resolveCivilizationEra(civ.techState.completed) < CITY_STATE_CONQUEST_MIN_ERA) return false;
   if (majorCivWarOpponentIds(civ.diplomacy.atWarWith).length > 0) return false;
   if (!hasDiscoveredMinorCiv(state, civId, minorCivId)) return false;
-  if (minorCiv.chainStatusByCiv?.[civId]?.status === 'allied') return false;
+  if (minorCiv.chainStatusByCiv[civId]?.status === 'allied') return false;
   if ((minorCiv.diplomacy.relationships[civId] ?? 0) > CITY_STATE_CONQUEST_MAX_RELATIONSHIP) return false;
   const near = civ.cities.some(cityId => {
     const city = state.cities[cityId];
@@ -373,7 +373,7 @@ export function applyAiMinorCivPeace(
 ): GameState {
   const keepWarWith = activeCityStateWar(state, civId, primaryPlanMadeProgress);
   let next = state;
-  for (const minorCivId of Object.keys(next.minorCivs ?? {}).sort()) {
+  for (const minorCivId of Object.keys(next.minorCivs).sort()) {
     if (keepWarWith === minorCivId || !isMinorCivAtWar(next, civId, minorCivId)) continue;
     const result = setMinorCivWarState(next, civId, minorCivId, false, bus);
     if (result.ok) next = result.state;
@@ -396,7 +396,7 @@ export function applyAiMinorCivReparations(
   const civ = state.civilizations[civId];
   if (!civ || civ.isHuman) return state;
   const reserve = getAiCrisisRemedyReserve(state, civId);
-  const targetId = Object.keys(state.minorCivs ?? {})
+  const targetId = Object.keys(state.minorCivs)
     .filter(minorCivId => {
       const status = requireIndex(state.minorCivs, minorCivId).regionalGrievanceByCiv?.[civId]?.status;
       return (status === 'mobilizing' || status === 'coalition-talks')
@@ -426,7 +426,7 @@ function keepsCureReserve(next: GameState, civId: string, reserve: number): bool
 export function applyAiMinorCivQuestPayments(state: GameState, civId: string, bus: EventBus): GameState {
   const reserve = getAiCrisisRemedyReserve(state, civId);
   let next = state;
-  for (const minorCivId of Object.keys(next.minorCivs ?? {}).sort()) {
+  for (const minorCivId of Object.keys(next.minorCivs).sort()) {
     const quest = requireIndex(next.minorCivs, minorCivId).activeQuests[civId];
     const action = quest?.target.type === 'gift_gold'
       ? performMinorCivGift(next, civId, minorCivId)
@@ -452,7 +452,7 @@ export function applyAiMinorCivGifts(
   posture: NationalIntentPosture,
 ): GameState {
   const candidates: Record<string, MinorCivState> = {};
-  for (const minorCivId of Object.keys(state.minorCivs ?? {}).sort()) {
+  for (const minorCivId of Object.keys(state.minorCivs).sort()) {
     const minorCiv = requireIndex(state.minorCivs, minorCivId);
     if (minorCiv.activeQuests[civId]?.target.type === 'gift_gold') continue;
     if (!hasDiscoveredMinorCiv(state, civId, minorCivId)) continue;

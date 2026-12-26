@@ -12,6 +12,7 @@ import {
   setMarketProcurementPolicy,
 } from '@/systems/resource-market-offers';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
+import { completeCivs } from '../helpers/complete-civs';
 
 /**
  * Same shape as the projection fixture: alpha's own cities at (0,0)/(2,0), a discovered beta city at
@@ -35,7 +36,7 @@ function makeState(overrides: { explored?: string[]; unitPosition?: { q: number;
   const alphaTiles: Record<string, string> = { '0,0': 'visible' };
   for (const key of explored) alphaTiles[key] = 'fog';
 
-  return {
+  return completeCivs({
     turn: 4, era: 1, currentPlayer: 'alpha',
     map: { tiles, width: 6, height: 3, wrapsHorizontally: false, rivers: [] },
     idCounters: { nextUnitId: 10, nextCityId: 10, nextCampId: 10, nextQuestId: 10, nextRouteId: 1 },
@@ -83,7 +84,7 @@ function makeState(overrides: { explored?: string[]; unitPosition?: { q: number;
     wonderDiscoverers: {}, legendaryWonderHistory: { destroyedStrongholds: [], discoveredSites: [] },
     legendaryWonderIntel: {}, legendaryWonderProjects: {},
     settings: { mapSize: 'small', opponentCount: 2, advisorsEnabled: {}, councilTalkLevel: 'normal' },
-  } as unknown as WorkingState;
+  } as unknown as WorkingState);
 }
 
 function withSupplierOffers(state: WorkingState, supplier: string, ...goods: TradeGoodId[]): GameState {

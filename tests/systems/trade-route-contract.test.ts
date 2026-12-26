@@ -13,6 +13,7 @@ import {
 } from '@/systems/trade-route-contract';
 import { getRouteModeId } from '@/systems/trade-route-modes';
 import { owned } from '../helpers/owned-state';
+import { completeCivs } from '../helpers/complete-civs';
 
 /**
  * A flat corridor map: origin `alpha-city` at (0,0), domestic `alpha-port` at (2,0), a known
@@ -77,7 +78,7 @@ function makeState(overrides: {
     vassalage: { overlord: null, vassals: [], protectionScore: 100, protectionTimers: [], peakCities: 0, peakMilitary: 0 },
   });
 
-  return {
+  return completeCivs({
     turn: 4,
     era: 1,
     currentPlayer,
@@ -132,7 +133,7 @@ function makeState(overrides: {
     legendaryWonderHistory: { destroyedStrongholds: [], discoveredSites: [] },
     legendaryWonderIntel: {}, legendaryWonderProjects: {},
     settings: { mapSize: 'small', opponentCount: 2, advisorsEnabled: {}, councilTalkLevel: 'normal' },
-  } as unknown as GameState;
+  } as unknown as GameState);
 }
 
 const request = (overrides: Partial<Parameters<typeof getTradeRouteEligibility>[1]> = {}) => ({

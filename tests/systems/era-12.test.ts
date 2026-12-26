@@ -10,6 +10,7 @@ import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { EventBus } from '@/kernel/event-bus';
 import type { GameState, Unit, City } from '@/core/types';
+import { completeCivs } from '../helpers/complete-civs';
 
 const era12Techs = TECH_TREE.filter(t => t.era === 12);
 
@@ -156,12 +157,12 @@ function makeCombatState(units: Record<string, Partial<Unit>>, civUnits: Record<
       ...partial,
     } as Unit;
   }
-  return {
+  return completeCivs({
     turn: 1, era: 12, currentPlayer: 'p1', civilizations,
     units: fullUnits, cities,
     map: { tiles: {}, width: 10, height: 10, wrapsHorizontally: false },
     idCounters: { unit: 0, city: 0 },
-  } as unknown as GameState;
+  } as unknown as GameState);
 }
 
 describe('geneTherapyReady — combat survival', () => {
@@ -466,7 +467,7 @@ function makeProcessTurnState(overrides: {
       ...partial,
     } as Unit;
   }
-  return {
+  return completeCivs({
     turn: 1, era: 12, currentPlayer: 'p1',
     civilizations: {
       p1: {
@@ -511,7 +512,7 @@ function makeProcessTurnState(overrides: {
     idCounters: { unit: 10, city: 10 },
     minorCivs: {},
     barbarianCamps: {},
-  } as unknown as GameState;
+  } as unknown as GameState);
 }
 
 describe('cyber unit gold drain (Task 5)', () => {
@@ -582,14 +583,14 @@ describe('cyber unit gold drain — theft and war-gate (Task 2 fixes)', () => {
       cyberUnitPos: { q: 2, r: 0 },
       p1Buildings: [],
     });
-    const atPeaceState = {
+    const atPeaceState = completeCivs({
       ...state,
       civilizations: {
         ...state.civilizations,
         p1: { ...state.civilizations['p1'], diplomacy: { ...fixtureValue(state.civilizations['p1']).diplomacy, atWarWith: [] } },
         p2: { ...state.civilizations['p2'], diplomacy: { ...fixtureValue(state.civilizations['p2']).diplomacy, atWarWith: [] } },
       },
-    } as unknown as GameState;
+    } as unknown as GameState);
     const bus = new EventBus();
     const events: any[] = [];
     bus.on('city:cyber-drained', e => events.push(e));
@@ -726,7 +727,7 @@ describe('gene therapy charge on research completion (Task 1)', () => {
         settler1: { type: 'settler', owner: 'p1', position: { q: 1, r: 0 } },
       },
     });
-    const state = {
+    const state = completeCivs({
       ...base,
       civilizations: {
         ...base.civilizations,
@@ -735,7 +736,7 @@ describe('gene therapy charge on research completion (Task 1)', () => {
           techState: { ...fixtureValue(base.civilizations.p1).techState, currentResearch: 'gene-therapy', researchProgress: 1780 },
         },
       },
-    } as unknown as GameState;
+    } as unknown as GameState);
     const bus = new EventBus();
     const result = processTurn(state, bus);
     expect(result.units['warrior1']?.geneTherapyReady).toBe(true);
@@ -744,7 +745,7 @@ describe('gene therapy charge on research completion (Task 1)', () => {
 
   it('parity: an AI civ (isHuman:false) also gets its units charged on gene-therapy completion', () => {
     const base = makeProcessTurnState({});
-    const state = {
+    const state = completeCivs({
       ...base,
       units: {
         ...base.units,
@@ -762,7 +763,7 @@ describe('gene therapy charge on research completion (Task 1)', () => {
           techState: { ...fixtureValue(base.civilizations.p2).techState, currentResearch: 'gene-therapy', researchProgress: 1780 },
         },
       },
-    } as unknown as GameState;
+    } as unknown as GameState);
     const bus = new EventBus();
     const result = processTurn(state, bus);
     expect(result.units['warriorAI']?.geneTherapyReady).toBe(true);

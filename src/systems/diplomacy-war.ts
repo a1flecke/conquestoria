@@ -138,7 +138,7 @@ function isDestroyedMinorDefender(state: Partial<Pick<GameState, 'minorCivs'>>, 
 /** Effect-level bilateral war; forced joins may involve a city-state. */
 export function addWarPair(state: GameState, attackerId: string, defenderId: string, voluntary: boolean, bus?: EventBus): GameState {
   const attacker = state.civilizations[attackerId];
-  const defender = state.civilizations[defenderId] ?? state.minorCivs?.[defenderId];
+  const defender = state.civilizations[defenderId] ?? state.minorCivs[defenderId];
   if (
     !attacker
     || !defender

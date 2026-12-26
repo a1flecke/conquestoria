@@ -4,6 +4,7 @@ import type { GameState } from '@/core/types';
 import { getEntitledTradeDestinations } from '@/systems/commerce-projection';
 import { establishTradeRoute } from '@/systems/trade-route-contract';
 import { processTradeRouteIncome } from '@/systems/trade-route-economy';
+import { completeCivs } from '../helpers/complete-civs';
 
 /**
  * Two majors, a city-state, and a hidden rival:
@@ -31,7 +32,7 @@ function makeState(overrides: { explored?: string[]; agreement?: boolean } = {})
   const alphaTiles: Record<string, string> = { '0,0': 'visible' };
   for (const key of explored) alphaTiles[key] = 'fog';
 
-  return {
+  return completeCivs({
     turn: 4, era: 1, currentPlayer: 'alpha',
     map: { tiles, width: 6, height: 3, wrapsHorizontally: false, rivers: [] },
     idCounters: { nextUnitId: 10, nextCityId: 10, nextCampId: 10, nextQuestId: 10, nextRouteId: 1 },
@@ -91,7 +92,7 @@ function makeState(overrides: { explored?: string[]; agreement?: boolean } = {})
     wonderDiscoverers: {}, legendaryWonderHistory: { destroyedStrongholds: [], discoveredSites: [] },
     legendaryWonderIntel: {}, legendaryWonderProjects: {},
     settings: { mapSize: 'small', opponentCount: 2, advisorsEnabled: {}, councilTalkLevel: 'normal' },
-  } as unknown as GameState;
+  } as unknown as GameState);
 }
 
 describe('getEntitledTradeDestinations — knowledge safety', () => {

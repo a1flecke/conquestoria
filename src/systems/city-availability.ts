@@ -120,7 +120,7 @@ export function getTrainableUnitsForCity(
   const coastal = isCityCoastal(city, map);
   return getTrainableUnitsForCiv(completedTechs, civType, availableResources, canFundSuccessor)
     .filter(unit => !unit.coastalRequired || coastal)
-    .filter(unit => !unit.trainedFromBuilding || (city.buildings ?? []).includes(unit.trainedFromBuilding))
+    .filter(unit => !unit.trainedFromBuilding || (city.buildings).includes(unit.trainedFromBuilding))
     .filter(unit => unit.type !== 'missionary' || followsOwnFaith);
 }
 

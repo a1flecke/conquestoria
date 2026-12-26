@@ -547,7 +547,7 @@ function normalizeRegionalCooldown(value: unknown, state: GameState): MinorCivRe
 
 export function normalizeMinorCivCoalitionState(state: GameState): GameState {
   const nextState = workingStateOf(state);
-  for (const [minorCivId, minorCiv] of Object.entries(nextState.minorCivs ?? {})) {
+  for (const [minorCivId, minorCiv] of Object.entries(nextState.minorCivs)) {
     const grievanceByCiv: Record<string, MinorCivRegionalGrievance> = {};
     for (const [targetCivId, grievance] of Object.entries(minorCiv.regionalGrievanceByCiv ?? {})) {
       const normalized = normalizeGrievance(grievance, nextState);

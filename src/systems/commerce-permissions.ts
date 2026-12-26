@@ -135,7 +135,7 @@ export function holdsTerritory(state: GameState, civId: string): boolean {
 }
 
 function isEmbargoedBetween(state: GameState, civA: string, civB: string): boolean {
-  return (state.embargoes ?? []).some(embargo =>
+  return (state.embargoes).some(embargo =>
     (embargo.targetCivId === civB && embargo.participants.includes(civA))
     || (embargo.targetCivId === civA && embargo.participants.includes(civB)),
   );
@@ -155,7 +155,7 @@ export function getCommercialPassagePermission(
   if (fromCivId === toCivId) return { allowed: true };
 
   // --- Minor-civilization adapter: their own contact/relationship model, never a major-civ treaty.
-  const minor = state.minorCivs?.[toCivId];
+  const minor = state.minorCivs[toCivId];
   if (minor) {
     if (minor.isDestroyed || !holdsTerritory(state, toCivId)) return { allowed: false, reason: 'partner-eliminated' };
     if (isMinorCivAtWar(state, fromCivId, toCivId)) return { allowed: false, reason: 'at-war' };

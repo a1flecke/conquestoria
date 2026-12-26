@@ -8,6 +8,7 @@ import {
 } from '@/systems/resource-acquisition-system';
 import { calculateCityYields, getCityWorkedResourceEffects } from '@/systems/resource-system';
 import type { GameState, ResourceYield } from '@/core/types';
+import { completeCivs } from '../helpers/complete-civs';
 
 // ── Shared helpers ────────────────────────────────────────────────────────────
 
@@ -76,7 +77,7 @@ function makeState(overrides: {
 
   const ownedTiles = tileIsCity ? [cityPos] : [cityPos, tileCoord];
 
-  return {
+  return completeCivs({
     map: { width: 10, height: 10, tiles, wrapsHorizontally: false, rivers: [] },
     cities: {
       'city-1': {
@@ -94,7 +95,7 @@ function makeState(overrides: {
         techState: makeTechState(completed),
       } as unknown as never,
     },
-  } as unknown as WorkingState;
+  } as unknown as WorkingState);
 }
 
 /** State with two off-center tiles having different resources */
@@ -126,7 +127,7 @@ function makeMultiResourceState(resources: Array<{
     if (!completed.includes(r.tech)) completed.push(r.tech);
   });
 
-  return {
+  return completeCivs({
     map: { width: 10, height: 10, tiles, wrapsHorizontally: false, rivers: [] },
     cities: {
       'city-1': {
@@ -144,7 +145,7 @@ function makeMultiResourceState(resources: Array<{
         techState: makeTechState(completed),
       } as unknown as never,
     },
-  } as unknown as GameState;
+  } as unknown as GameState);
 }
 
 // ── Catalog test ─────────────────────────────────────────────────────────────
@@ -184,7 +185,7 @@ describe('getCivHappinessFromResources', () => {
       resource: 'silk', improvement: 'plantation', improvementTurnsLeft: 0,
       hasRiver: false, wonder: null, owner: null,
     });
-    const state: GameState = {
+    const state: GameState = completeCivs({
       map: {
         width: 10, height: 10, wrapsHorizontally: false, rivers: [],
         tiles: {
@@ -210,7 +211,7 @@ describe('getCivHappinessFromResources', () => {
           techState: makeTechState(['irrigation']),
         } as unknown as never,
       },
-    } as unknown as GameState;
+    } as unknown as GameState);
 
     expect(getCivHappinessFromResources(state, 'player')).toBe(1);
   });

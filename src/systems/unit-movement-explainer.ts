@@ -94,7 +94,7 @@ export function projectMovementKnowledgeForViewer(state: GameState, viewerId: st
   }
 
   const barbarianCamps: WorkingState['barbarianCamps'] = {};
-  for (const [id, camp] of Object.entries(state.barbarianCamps ?? {})) {
+  for (const [id, camp] of Object.entries(state.barbarianCamps)) {
     if (explored(camp.position)) barbarianCamps[id] = camp;
   }
 

@@ -3,6 +3,7 @@ import { drawUnitGlyph, drawUnits } from '@/renderer/unit-renderer';
 import type { GameState, Unit, VisibilityMap } from '@/core/types';
 import type { Camera } from '@/app/view-models/camera';
 import { spriteCache } from '@/renderer/sprites/sprite-loader';
+import { completeCivs } from '../helpers/complete-civs';
 
 function createContext(): CanvasRenderingContext2D {
   return {
@@ -29,7 +30,7 @@ describe('unit renderer wrap parity', () => {
   it('does not shrink a sprite when it belongs to a stack', () => {
     const ctx = createContext();
     const sprite = {} as HTMLImageElement;
-    const state = { civilizations: {} } as unknown as GameState;
+    const state = completeCivs({ civilizations: {} } as unknown as GameState);
     const stacked = {
       id: 'stacked', owner: 'player', type: 'warrior', position: { q: 0, r: 0 },
       movementPointsLeft: 2, health: 100, experience: 0, hasMoved: false,
@@ -66,6 +67,7 @@ describe('unit renderer wrap parity', () => {
     };
     const state = {
       map: { width: 5, height: 3, wrapsHorizontally: true, tiles: {}, rivers: [] },
+      civilizations: {},
     } as unknown as GameState;
     const camera = {
       zoom: 1,
@@ -74,7 +76,7 @@ describe('unit renderer wrap parity', () => {
       worldToScreen: (x: number, y: number) => ({ x, y }),
     } as unknown as Camera;
 
-    drawUnits(ctx, units, camera, visibility, state, 'player', { player: '#4a90d9' });
+    drawUnits(ctx, units, camera, visibility, completeCivs(state), 'player', { player: '#4a90d9' });
 
     expect(ctx.fillText).toHaveBeenCalledWith('⚔️', expect.any(Number), expect.any(Number));
   });
@@ -110,6 +112,7 @@ describe('unit renderer wrap parity', () => {
     const visibility: VisibilityMap = { tiles: { '1,1': 'visible' } };
     const state = {
       map: { width: 5, height: 3, wrapsHorizontally: false, tiles: {}, rivers: [] },
+      civilizations: {},
     } as unknown as GameState;
     const camera = {
       zoom: 1,
@@ -118,7 +121,7 @@ describe('unit renderer wrap parity', () => {
       worldToScreen: (x: number, y: number) => ({ x, y }),
     } as unknown as Camera;
 
-    drawUnits(ctx, units, camera, visibility, state, 'player', { player: '#4a90d9' });
+    drawUnits(ctx, units, camera, visibility, completeCivs(state), 'player', { player: '#4a90d9' });
 
     expect(ctx.fillText).toHaveBeenCalledWith('×2', expect.any(Number), expect.any(Number));
     expect(ctx.fillText).toHaveBeenCalledWith('⚔️', expect.any(Number), expect.any(Number));
@@ -137,10 +140,10 @@ describe('fortified unit badge', () => {
   }
 
   function makeState(): GameState {
-    return {
+    return completeCivs({
       map: { width: 10, height: 10, wrapsHorizontally: false, tiles: {}, rivers: [] },
       civilizations: {},
-    } as unknown as GameState;
+    } as unknown as GameState);
   }
 
   it('draws a 🛡️ badge for a fortified unit', () => {
@@ -189,10 +192,10 @@ describe('unit role markers', () => {
   }
 
   function makeState(): GameState {
-    return {
+    return completeCivs({
       map: { width: 10, height: 10, wrapsHorizontally: false, tiles: {}, rivers: [] },
       civilizations: {},
-    } as unknown as GameState;
+    } as unknown as GameState);
   }
 
   it('draws a chevron marker for barbarian units', () => {
@@ -279,10 +282,10 @@ describe('moving unit rendering', () => {
         experience: 0, hasMoved: false, hasActed: false, isResting: false,
       },
     };
-    const state = {
+    const state = completeCivs({
       map: { width: 10, height: 10, wrapsHorizontally: false, tiles: {}, rivers: [] },
       civilizations: {},
-    } as unknown as GameState;
+    } as unknown as GameState);
     const camera = {
       zoom: 0.2,
       hexSize: 48,

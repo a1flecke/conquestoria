@@ -1019,9 +1019,10 @@ describe('applyCombatOutcomeToState', () => {
     const minimalState = {
       units: { attacker, defender },
       civilizations: {
-        player: { units: ['attacker'] },
-        'ai-1': { units: ['defender'] },
+        player: { units: ['attacker'], cities: ['home'] },
+        'ai-1': { units: ['defender'], cities: ['away'] },
       },
+      cities: { home: { id: 'home', owner: 'player' }, away: { id: 'away', owner: 'ai-1' } },
     } as unknown as import('@/core/types').GameState;
 
     const result: CombatResult = {

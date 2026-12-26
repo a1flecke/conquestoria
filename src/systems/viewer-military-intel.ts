@@ -199,7 +199,7 @@ export function collectPerceivedCities(
     }
   }
   if (options.includeObservedMinorCities) {
-    for (const minor of Object.values(state.minorCivs ?? {})) {
+    for (const minor of Object.values(state.minorCivs)) {
       if (!minor.isDestroyed) recordVisibleCity(state.cities[minor.cityId]);
     }
   }

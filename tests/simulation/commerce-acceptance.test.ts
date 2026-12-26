@@ -20,6 +20,7 @@ import {
 } from '@/systems/trade-good-definitions';
 import { getFuelRunway } from '@/systems/resource-fuel-system';
 import { getLuxuryServiceCoverageTurns } from '@/systems/luxury-service-system';
+import { completeCivs } from '../helpers/complete-civs';
 
 /**
  * #1515 MR18 — the section 8 acceptance matrix, end to end.
@@ -146,7 +147,7 @@ function world(options: {
   const balances = () => ({
     balances: { [IRON]: { native, imported: 0 } }, reservations: [], incoming: [],
   });
-  return {
+  return completeCivs({
     turn: 10,
     currentPlayer: BUYER,
     cities,
@@ -164,7 +165,7 @@ function world(options: {
       ...(options.blockade ? { raider: { balances: {}, reservations: [], incoming: [] } } : {}),
     },
     gameOver: false, winner: null,
-  } as unknown as GameState;
+  } as unknown as GameState);
 }
 
 function routeOf(state: GameState, id = 'route-1'): TradeRoute {

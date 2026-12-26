@@ -187,14 +187,14 @@ export function eliminateCivilization(
     };
   }
 
-  next.embargoes = (next.embargoes ?? [])
+  next.embargoes = (next.embargoes)
     .filter(embargo => embargo.targetCivId !== civId)
     .map(embargo => ({
       ...embargo,
       participants: embargo.participants.filter(id => id !== civId),
     }))
     .filter(embargo => embargo.participants.length > 0);
-  next.defensiveLeagues = (next.defensiveLeagues ?? [])
+  next.defensiveLeagues = (next.defensiveLeagues)
     .map(league => ({ ...league, members: league.members.filter(id => id !== civId) }))
     .filter(league => league.members.length >= 2);
   next.pendingDiplomacyRequests = (next.pendingDiplomacyRequests ?? [])

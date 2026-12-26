@@ -1449,7 +1449,7 @@ function processAITurnInternal(
   const isCurrentVassal = Boolean(currentDiplomacy?.vassalage.overlord);
 
   // AI embargo: join embargoes proposed by met allied civs against met targets
-  if (!isCurrentVassal && currentDiplomacy && newState.embargoes) {
+  if (!isCurrentVassal && currentDiplomacy) {
     for (const embargo of newState.embargoes) {
       if (embargo.participants.includes(civId) || embargo.targetCivId === civId) continue;
       const proposerId = embargo.participants[0];
@@ -1470,7 +1470,7 @@ function processAITurnInternal(
   }
 
   // AI league: accept league invitations only from met civilizations
-  if (!isCurrentVassal && currentDiplomacy && newState.defensiveLeagues) {
+  if (!isCurrentVassal && currentDiplomacy) {
     for (const league of newState.defensiveLeagues) {
       if (league.members.includes(civId) || league.members.length === 0) continue;
       if (!league.members.every(memberId => hasMetCivilization(newState, civId, memberId))) continue;
@@ -1513,13 +1513,11 @@ function processAITurnInternal(
   }
 
   // --- Minor civ diplomacy ---
-  if (newState.minorCivs) {
-    newState = applyAiMinorCivPeace(newState, civId, bus, strategicTurn.primaryPlanMadeProgress);
-    newState = applyAiCityStateWar(newState, civId, personality, posture, bus);
-    newState = applyAiMinorCivReparations(newState, civId, personality, posture);
-    newState = applyAiMinorCivGifts(newState, civId, personality, posture);
-    civ = requireIndex(newState.civilizations, civId);
-  }
+  newState = applyAiMinorCivPeace(newState, civId, bus, strategicTurn.primaryPlanMadeProgress);
+  newState = applyAiCityStateWar(newState, civId, personality, posture, bus);
+  newState = applyAiMinorCivReparations(newState, civId, personality, posture);
+  newState = applyAiMinorCivGifts(newState, civId, personality, posture);
+  civ = requireIndex(newState.civilizations, civId);
 
   if (shouldAiStationDefensiveSpy(newState, civId)) {
     const capital = getCapitalCity(newState, civId);

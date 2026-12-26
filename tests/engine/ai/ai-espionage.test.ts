@@ -31,6 +31,7 @@ import { completeUnitProduction } from '@/systems/unit-production-completion';
 import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
 import { assertNoIllegalBlockingOccupancy } from '../../helpers/save-state-invariants';
 import { owned, ownedDiplomacy } from '../../helpers/owned-state';
+import { completeCivs } from '../../helpers/complete-civs';
 
 function runAiTurn(state: GameState, civId: string, bus: EventBus): GameState {
   const living = getLivingNonHumanMajorIds(state);
@@ -43,7 +44,7 @@ function runAiTurn(state: GameState, civId: string, bus: EventBus): GameState {
 }
 
 function makeAiTestState(): WorkingState {
-  return {
+  return completeCivs({
     turn: 15,
     era: 2,
     currentPlayer: 'ai-egypt',
@@ -109,7 +110,7 @@ function makeAiTestState(): WorkingState {
       'ai-egypt': { ...createEspionageCivState(), maxSpies: 2 }, // espionage-scouting + espionage-informants
     },
     idCounters: { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 },
-  } as unknown as WorkingState;
+  } as unknown as WorkingState);
 }
 
 describe('AI espionage decisions', () => {

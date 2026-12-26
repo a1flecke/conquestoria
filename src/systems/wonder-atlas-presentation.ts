@@ -117,7 +117,7 @@ function legendaryWonderEntry(
 }
 
 export function getWonderAtlasEntries(state: GameState, viewerId: string): WonderAtlasEntry[] {
-  const naturalEntries = Object.entries(state.wonderDiscoverers ?? {})
+  const naturalEntries = Object.entries(state.wonderDiscoverers)
     .filter(([, discoverers]) => discoverers.includes(viewerId))
     .map(([wonderId]) => naturalWonderEntry(state, wonderId))
     .filter((entry): entry is NaturalWonderAtlasEntry => entry !== null);

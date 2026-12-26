@@ -22,6 +22,6 @@ export function resolveNaturalWonderAudioFocus(
   const wonderId = presentation.tile.wonder;
   if (!wonderId) return null;
   if (!getWonderDefinition(wonderId)) return null;
-  if (!(state.wonderDiscoverers?.[wonderId] ?? []).includes(viewerId)) return null;
+  if (!(state.wonderDiscoverers[wonderId] ?? []).includes(viewerId)) return null;
   return { wonderId };
 }

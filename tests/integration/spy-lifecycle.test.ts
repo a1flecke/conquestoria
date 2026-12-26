@@ -12,9 +12,10 @@ import {
 import { createProductionCostContext, processCity, getTrainableUnitsForCiv } from '@/systems/city-system';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { owned } from '../helpers/owned-state';
+import { completeCivs } from '../helpers/complete-civs';
 
 function makeBaseState(): WorkingState {
-  return {
+  return completeCivs({
     turn: 5,
     era: 1,
     currentPlayer: 'player',
@@ -119,7 +120,7 @@ function makeBaseState(): WorkingState {
       player: { ...createEspionageCivState(), maxSpies: 2 },
     },
     idCounters: { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 },
-  } as unknown as WorkingState;
+  } as unknown as WorkingState);
 }
 
 describe('spy lifecycle integration', () => {

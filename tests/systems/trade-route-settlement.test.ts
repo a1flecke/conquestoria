@@ -8,6 +8,7 @@ import { settleTradeRouteForCiv, getRouteOperatingStatus } from '@/systems/trade
 import { getEntitledTradeDestinations } from '@/systems/commerce-projection';
 import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';
 import { applyTradeRouteDeliveries } from '@/systems/trade-route-delivery';
+import { completeCivs } from '../helpers/complete-civs';
 
 /**
  * The #1501 golden fixture, driven through the real round functions: a route is created, the runner
@@ -32,7 +33,7 @@ function makeRouteState(overrides: {
   }
   const visibility = { tiles: Object.fromEntries(Object.keys(tiles).map(key => [key, 'fog'])), fogMap: {} };
 
-  return {
+  return completeCivs({
     turn: 7, era: 1, currentPlayer: 'alpha',
     map: { tiles, width: 5, height: 2, wrapsHorizontally: false, rivers: [] },
     idCounters: { nextUnitId: 10, nextCityId: 10, nextCampId: 10, nextQuestId: 10, nextRouteId: 2 },
@@ -69,7 +70,7 @@ function makeRouteState(overrides: {
     legendaryWonderHistory: { destroyedStrongholds: [], discoveredSites: [] },
     legendaryWonderIntel: {}, legendaryWonderProjects: {},
     settings: { mapSize: 'small', opponentCount: 1, advisorsEnabled: {}, councilTalkLevel: 'normal' },
-  } as unknown as GameState;
+  } as unknown as GameState);
 }
 
 describe('#1501 golden fixture — the route advances and is paid once', () => {
@@ -291,14 +292,14 @@ describe('#1503 MR06 — a trader lost in combat stops payment exactly once, who
       id: 'attacker', type: 'warrior' as const, owner: 'killer', position: { q: 0, r: 0 },
       health: 100, committedToRouteId: undefined, routeDirection: undefined,
     };
-    return {
+    return completeCivs({
       ...state,
       units: { ...state.units, attacker },
       civilizations: {
         ...state.civilizations,
         killer: { ...template, id: 'killer', name: 'Killer', isHuman: killerIsHuman, cities: [], units: ['attacker'] },
       },
-    } as GameState;
+    } as GameState);
   }
 
   // The one combat-outcome function every executor funnels through (the player controller, the AI turn

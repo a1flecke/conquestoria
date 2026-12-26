@@ -146,7 +146,7 @@ export function resolveUnitVisual(
 ): UnitVisual {
   const role = getRole(unit);
   const color = colorLookup[unit.owner]
-    ?? state.civilizations?.[unit.owner]?.color
+    ?? state.civilizations[unit.owner]?.color
     ?? (role === 'barbarian' ? '#8b4513'
       : role === 'beast' ? '#7a1f2b'
       : role === 'pirate' ? '#7f1d1d'

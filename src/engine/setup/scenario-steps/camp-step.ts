@@ -9,7 +9,7 @@ export function applyCampStep(state: GameState, step: CampStep): GameState {
 
   if (!step.unsafe) {
     const occupantUnit = Object.values(state.units).find(unit => hexKey(unit.position) === key);
-    const occupantCamp = Object.values(state.barbarianCamps ?? {}).find(camp => hexKey(camp.position) === key);
+    const occupantCamp = Object.values(state.barbarianCamps).find(camp => hexKey(camp.position) === key);
     if (occupantUnit || occupantCamp) {
       throw new ScenarioError(`Tile ${key} already occupied (pass unsafe: true to override)`);
     }

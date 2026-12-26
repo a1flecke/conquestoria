@@ -8,6 +8,7 @@ import {
   getTradeRouteModeEligibility,
 } from '@/systems/trade-route-modes';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
+import { completeCivs } from '../helpers/complete-civs';
 
 /**
  * #1504 MR07: the definition-driven route-mode catalog.
@@ -30,7 +31,7 @@ function makeState(overrides: { treaty?: boolean; tech?: string[] } = {}): GameS
     diplomacy: diplomacy(id, other), knownCivilizations: [], visibility: { tiles: {}, fogMap: {} },
   });
 
-  return {
+  return completeCivs({
     turn: 10, era: 1, currentPlayer: 'alpha',
     map: { tiles: {}, width: 20, height: 20, wrapsHorizontally: false, rivers: [] },
     cities: {
@@ -40,7 +41,7 @@ function makeState(overrides: { treaty?: boolean; tech?: string[] } = {}): GameS
     civilizations: { alpha: civ('alpha', 'beta', 'alpha-city'), beta: civ('beta', 'alpha', 'beta-city') },
     units: {}, minorCivs: {}, barbarianCamps: {}, marketplace: undefined,
     settings: { mapSize: 'small', opponentCount: 1, advisorsEnabled: {}, councilTalkLevel: 'normal' },
-  } as unknown as GameState;
+  } as unknown as GameState);
 }
 
 const context = (state: GameState, destinationCityId: string) =>
