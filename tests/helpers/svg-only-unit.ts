@@ -7,7 +7,7 @@ import type * as PngCatalog from '@/renderer/sprites/png/png-sprite-catalog';
  *   vi.mock('@/renderer/sprites/png/png-sprite-catalog', async importOriginal =>
  *     (await import('<path>/helpers/svg-only-unit')).hidePngArt(await importOriginal()));
  */
-export const SVG_ONLY_SAMPLE_UNIT = 'attack_helicopter';
+const SVG_ONLY_SAMPLE_UNIT = 'attack_helicopter';
 
 export function hidePngArt(actual: typeof PngCatalog, sample: string = SVG_ONLY_SAMPLE_UNIT): typeof PngCatalog {
   const hidden = (unitType: string): boolean => unitType === sample;
