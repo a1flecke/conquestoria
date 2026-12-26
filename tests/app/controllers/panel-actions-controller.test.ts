@@ -1989,5 +1989,48 @@ describe('PanelActionsController', () => {
       expect(deps.uiLayer.querySelector('#victory-progress-panel')).toBeNull();
       expect(deps.uiLayer.querySelector('#marketplace-panel')).toBeNull();
     });
+
+    it('ignores a stale espionage remote target picker choice after playthroughId changes', () => {
+      const { state, aiCivId } = makeFixture('espionage-picker-stale-pt');
+      state.playthroughId = 'campaign-a';
+      owned(owned(state.civilizations, 'player'), 'techState').completed = ['satellite-surveillance'];
+      const spy = {
+        id: 'spy-1', owner: 'player', name: 'Agent 1', unitType: 'spy_scout' as const,
+        targetCivId: null, targetCityId: null, position: null,
+        status: 'idle' as const, experience: 0, currentMission: null,
+        cooldownTurns: 0, promotion: undefined, promotionAvailable: false, feedsFalseIntel: false,
+      };
+      state.espionage = {
+        player: { spies: { 'spy-1': spy }, maxSpies: 1, counterIntelligence: {} },
+      };
+      let capturedChoose: Parameters<typeof panelViews.espionage.targetPicker>[1]['onChoose'] | undefined;
+      const promptSpy = vi.spyOn(window, 'prompt').mockReturnValue('satellite_surveillance');
+      try {
+        const { deps, controller } = build(state, {
+          panelViews: {
+            ...panelViews,
+            espionage: {
+              ...panelViews.espionage,
+              targetPicker: (_layer, opts) => {
+                capturedChoose = opts.onChoose;
+                return document.createElement('div');
+              },
+            },
+          },
+        });
+        controller.openEspionagePanel();
+        const options = mockedCallArg<{ onStartMission: (spyId: string) => void }>(createEspionagePanel, 0, 1);
+        options.onStartMission('spy-1');
+        expect(capturedChoose).toBeDefined();
+
+        const next = { ...deps.session.getState(), playthroughId: 'campaign-b' };
+        deps.session.commit(next);
+        capturedChoose!({ civId: aiCivId, civName: 'Rival', cityId: 'ai-city-1', cityName: 'Rival Capital' });
+
+        expect(deps.session.getState()).toBe(next);
+      } finally {
+        promptSpy.mockRestore();
+      }
+    });
   });
 });

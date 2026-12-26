@@ -150,6 +150,8 @@ export function createEspionagePanelActionsController(
         // with a found city (or, for a city strike, the found cities themselves).
         const state = deps.session.getState();
         const pickerViewerId = state.currentPlayer;
+        const pickerTurn = state.turn;
+        const pickerPlaythroughId = state.playthroughId;
         let pickerState: 'active' | 'resolved' = 'active';
         const claimPicker = (): boolean => {
           if (pickerState !== 'active') return false;
@@ -162,7 +164,12 @@ export function createEspionagePanelActionsController(
           targets: getRemoteMissionTargetsForViewer(state, pickerViewerId, mission),
           onChoose: target => {
             if (!claimPicker()) return;
-            if (deps.session.getState().currentPlayer !== pickerViewerId) return;
+            const live = deps.session.getState();
+            if (
+              live.currentPlayer !== pickerViewerId
+              || live.turn !== pickerTurn
+              || live.playthroughId !== pickerPlaythroughId
+            ) return;
             finishStart(target.civId, target.cityId);
           },
           onCancel: () => {

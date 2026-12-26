@@ -49,6 +49,7 @@ export class TouchHandler {
   private camera: Camera;
   private callbacks: InputCallbacks;
   private canvas: HTMLCanvasElement;
+  private canInteract: () => boolean;
 
   private gesture: TouchGestureState = IDLE_TOUCH_GESTURE;
   private pinchListeners = new Set<() => void>();
@@ -67,14 +68,23 @@ export class TouchHandler {
     }
     this.gesture = next;
     if ((previous.kind === 'pinching') !== (next.kind === 'pinching')) {
-      for (const listener of [...this.pinchListeners]) listener();
+      for (const listener of [...this.pinchListeners]) {
+        if (!this.pinchListeners.has(listener)) continue;
+        listener();
+      }
     }
   }
 
-  constructor(canvas: HTMLCanvasElement, camera: Camera, callbacks: InputCallbacks) {
+  constructor(
+    canvas: HTMLCanvasElement,
+    camera: Camera,
+    callbacks: InputCallbacks,
+    options: { canInteract?: () => boolean } = {},
+  ) {
     this.canvas = canvas;
     this.camera = camera;
     this.callbacks = callbacks;
+    this.canInteract = options.canInteract ?? (() => true);
 
     canvas.addEventListener('touchstart', this.onTouchStart, { passive: false });
     canvas.addEventListener('touchmove', this.onTouchMove, { passive: false });
@@ -100,6 +110,7 @@ export class TouchHandler {
         if (this.gesture.kind !== 'tap-candidate' || this.gesture.timerId !== timerId) return;
         const { startPos: heldStart, lastPos } = this.gesture;
         this.transition({ kind: 'long-pressed', lastPos });
+        if (!this.canInteract()) return;
         const coord = this.camera.screenToHex(heldStart.x, heldStart.y);
         this.callbacks.onHexLongPress(coord);
       }, LONG_PRESS_MS);
@@ -165,6 +176,7 @@ export class TouchHandler {
     e.preventDefault();
     const previous = this.gesture;
     this.settleRemainingTouches(e.touches);
+    if (!this.canInteract()) return;
 
     // Still a candidate: the long-press timer has not run. The gesture's own timestamps decide what it was.
     if (previous.kind === 'tap-candidate' && e.touches.length === 0 && e.changedTouches.length === 1) {

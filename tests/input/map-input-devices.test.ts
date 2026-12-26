@@ -25,7 +25,7 @@ describe('mapInputDevices', () => {
 
     expect(devices.touch).toHaveBeenCalledTimes(1);
     const [touchInstance, ...touchArgs] = devices.touch.mock.calls[0] ?? [];
-    expect(touchArgs).toEqual([canvas, camera, callbacks]);
+    expect(touchArgs).toEqual([canvas, camera, callbacks, { canInteract }]);
     expect(pinch).toBe(touchInstance);
     expect(devices.mouse).toHaveBeenCalledWith(canvas, camera, callbacks, { canInteract });
   });

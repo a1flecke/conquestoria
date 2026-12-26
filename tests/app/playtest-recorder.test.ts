@@ -419,4 +419,21 @@ describe('createPlaytestRecorder (#1244)', () => {
     expect(turns).toHaveLength(1);
     expect(fixtureValue(turns[0]).panelOpens).toEqual({});
   });
+
+  it('snapshots the closing turn row from the previous state rather than the incoming turn or new game', () => {
+    const firstTurn = at(twoCityWorld(false), 1, HUMAN_A);
+    owned(firstTurn.civilizations, HUMAN_A).gold = 42;
+    const nextGame = at(twoCityWorld(false), 1, HUMAN_A);
+    nextGame.gameId = 'second-campaign';
+    owned(nextGame.civilizations, HUMAN_A).gold = 999;
+
+    const session = fakeSession(firstTurn);
+    const recorder = make(session);
+    session.publish(firstTurn);
+    session.publish(nextGame);
+
+    const closedRow = fixtureValue(fixtureValue(recorder.buildExport().games[0]).seats[HUMAN_A]).turns[0];
+    expect(fixtureValue(closedRow).closed).toBe(true);
+    expect(fixtureValue(closedRow).goldAtEnd).toBe(42);
+  });
 });

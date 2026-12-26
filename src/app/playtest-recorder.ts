@@ -220,10 +220,10 @@ export function createPlaytestRecorder(deps: PlaytestRecorderDeps): PlaytestReco
     };
   }
 
-  function closeOpenRow(): void {
+  function closeOpenRow(closingState: GameState | undefined): void {
     if (!openRow || !current) return;
     const memory = seatMemory(current, openRow.seat);
-    memory.turns.push(finalizeRow(openRow, true, lastState));
+    memory.turns.push(finalizeRow(openRow, true, closingState));
     openRow = undefined;
   }
 
@@ -281,6 +281,7 @@ export function createPlaytestRecorder(deps: PlaytestRecorderDeps): PlaytestReco
   }
 
   function onState(state: GameState): void {
+    const previousState = lastState;
     lastState = state;
     const seat = state.currentPlayer;
     if (!state.civilizations[seat]?.isHuman) return;
@@ -288,14 +289,14 @@ export function createPlaytestRecorder(deps: PlaytestRecorderDeps): PlaytestReco
     const gameId = state.gameId ?? 'unidentified-game';
     let recording = current;
     if (!recording || recording.gameId !== gameId) {
-      closeOpenRow();
+      closeOpenRow(previousState);
       recording = { gameId, seats: new Map() };
       current = recording;
       games.push(recording);
     }
 
     if (!openRow || openRow.seat !== seat || openRow.turn !== state.turn) {
-      closeOpenRow();
+      closeOpenRow(previousState);
       openRow = beginRow(state, recording, seat);
       return;
     }

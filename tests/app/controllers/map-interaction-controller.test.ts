@@ -964,5 +964,46 @@ describe('MapInteractionController', () => {
       expect(harness.session.getState().units['foreign-u']?.automation).toBeUndefined();
       expect(harness.selection.getPendingIntent()).toEqual({ kind: 'none' });
     });
+
+    it('clears a stale unload pending intent when the transport no longer belongs to the current viewer', () => {
+      const state = makeFixture();
+      const harness = baseDeps(state);
+      const controller = createMapInteractionController(harness.deps);
+      harness.selection.setPendingIntent({ kind: 'unload', transportId: 'missing-transport', cargoUnitId: 'cargo-1', range: [{ q: 1, r: 0 }] });
+
+      controller.handleHexTap({ q: 1, r: 0 });
+
+      expect(harness.deps.clearUnloadState).toHaveBeenCalledTimes(1);
+      expect(harness.selection.getPendingIntent()).toEqual({ kind: 'none' });
+      expect(harness.deps.showNotification).not.toHaveBeenCalled();
+    });
+
+    it('deselects a paratrooper destroyed on the drop instead of leaving stale selection active', async () => {
+      const airborne = await import('@/systems/airborne-system');
+      const state = makeFixture();
+      placePlayerUnit(state, 'para-1', { type: 'paratrooper', position: { q: 0, r: 0 } });
+      makeVisible(state, { q: 1, r: 0 });
+      const { 'para-1': _removed, ...unitsWithoutPara } = state.units;
+      const killedState: GameState = { ...state, units: unitsWithoutPara };
+      const spy = vi.spyOn(airborne, 'executeParadrop').mockReturnValueOnce({
+        ok: true,
+        state: killedState,
+        flak: { damage: 100, providerId: 'flak-1', providerLabel: 'Flak' },
+      });
+      try {
+        const harness = baseDeps(state);
+        const deselectSpy = vi.spyOn(harness.deps.selectionController, 'deselectUnit');
+        const controller = createMapInteractionController(harness.deps);
+        harness.selection.setSelectedUnitId('para-1');
+        harness.selection.setPendingIntent({ kind: 'paradrop', unitId: 'para-1' });
+
+        controller.handleHexTap({ q: 1, r: 0 });
+
+        expect(deselectSpy).toHaveBeenCalledTimes(1);
+        expect(harness.selection.getSelectedUnitId()).toBeNull();
+      } finally {
+        spy.mockRestore();
+      }
+    });
   });
 });

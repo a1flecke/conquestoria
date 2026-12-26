@@ -299,4 +299,26 @@ describe('wonder-discovery-queue', () => {
     expect(requestMapHighlight).not.toHaveBeenCalled();
     expect(openAtlas).not.toHaveBeenCalled();
   });
+
+  it('still releases the blocking overlay when onRevealStarted throws synchronously', async () => {
+    const overlays: Array<string | null> = [];
+    const queue = createWonderDiscoveryRevealQueue({
+      container: document.body,
+      views: panelViews.ceremonies,
+      isInteractionBlocked: () => false,
+      present: () => Promise.resolve('continue'),
+      requestMapHighlight: vi.fn(),
+      openAtlas: vi.fn(),
+      reducedMotion: () => false,
+      onRevealStarted: () => { throw new Error('audio failed'); },
+      setBlockingOverlay: id => overlays.push(id),
+    });
+
+    queue.enqueue(item('great_volcano', 2));
+    queue.notifyActionSettled();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(overlays).toEqual(['wonder-discovery-ceremony', null]);
+  });
 });

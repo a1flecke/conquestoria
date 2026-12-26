@@ -69,6 +69,7 @@ export function createGameSession(initial?: GameState): GameSessionHandle {
 
   const publish = (): void => {
     for (const listener of [...listeners]) {
+      if (!listeners.has(listener)) continue;
       try {
         listener(getState());
       } catch (error) {
