@@ -2,12 +2,72 @@ import { owned } from '../../helpers/owned-state';
 import { expect, type CDPSession, type Page } from '@playwright/test';
 import { join } from 'node:path';
 import { createNewGame } from '../../../src/engine/setup/game-state';
+import type { HexCoord, HexTile } from '../../../src/core/types';
+import { hexKey, mapDistance, mapNeighbors } from '../../../src/kernel/hex-utils';
+import { createVisibilityMap, updateVisibility } from '../../../src/systems/fog-of-war';
+import { loadGeoMapData, setGeoMapDataFetcher } from '../../../src/systems/geo-map-data';
+import { createUnit } from '../../../src/systems/unit-lifecycle';
+import newWorldData from '../../../src/systems/geo-data/new-world-map.json';
+import { clickVisibleHex } from './canvas-interaction';
 import { rendererRssMb } from './campaign-start-perf';
 import { continueCrowdedCampaign, installIdleCampaignFixture, readSpriteLoads } from './renderer-idle-perf';
 
 interface PaintSample {
   timestamp: number;
   duration: number;
+  inputToPaint?: number;
+}
+
+export type TerrainFixture = 'wrapped' | 'regional' | 'crossing' | 'new-world-shore';
+type MovementFixture = { save: string; id: string; start: HexCoord; targets: readonly HexCoord[] };
+
+async function buildMovementFixture(fixture: 'crossing' | 'new-world-shore'): Promise<MovementFixture> {
+  const coastal = fixture === 'new-world-shore';
+  if (coastal) {
+    setGeoMapDataFetcher(async () => newWorldData);
+    await loadGeoMapData('new-world');
+  }
+  const state = createNewGame({
+    civType: 'rome', seed: `terrain-${fixture}-2378`, mapSize: 'large',
+    mapScript: coastal ? 'new-world' : 'procedural', opponentCount: 2,
+    gameTitle: `Terrain diagnostic: ${fixture}`,
+  });
+  const { map } = state;
+  const occupied = new Set(Object.values(state.units).map(unit => hexKey(unit.position)));
+  const tileAt = (coord: HexCoord) => map.tiles[hexKey(coord)];
+  const available = (tile: HexTile | undefined) => tile && !occupied.has(hexKey(tile.coord))
+    && (coastal ? tile.terrain === 'coast' : ['grassland', 'plains'].includes(tile.terrain));
+  const rivers = map.rivers ?? [];
+  const coastStarts = coastal ? Object.values(map.tiles).filter(tile => available(tile))
+    .sort((a, b) => mapDistance(map, rivers[0]!.from, a.coord) - mapDistance(map, rivers[0]!.from, b.coord)) : [];
+  const links = coastal
+    ? coastStarts.flatMap(({ coord }) => mapNeighbors(map, coord).map(to => ({ from: coord, to })))
+    : rivers;
+  for (const { from, to } of links) {
+    if (!available(tileAt(from)) || !available(tileAt(to))) continue;
+    const end = mapNeighbors(map, to).find(coord => mapDistance(map, from, coord) === 2 && available(tileAt(coord)));
+    if (!end) continue;
+    const viewer = owned(state.civilizations, state.currentPlayer);
+    const unit = createUnit(coastal ? 'galley' : 'scout', viewer.id, from, state.idCounters);
+    const settler = viewer.units.map(id => state.units[id]).find(piece => piece?.type === 'settler');
+    if (!settler) throw new Error('A turn-one review save requires a surviving settler');
+    for (const id of viewer.units) delete state.units[id];
+    state.units[unit.id] = unit;
+    state.units[settler.id] = settler;
+    viewer.units = [unit.id, settler.id];
+    if (!coastal) {
+      for (const coord of [from, to, end]) owned(state.map.tiles, hexKey(coord)).hasRoad = true;
+    }
+    viewer.visibility = { tiles: { ...updateVisibility(createVisibilityMap(), [unit], map).visibility.tiles } };
+    if (coastal) {
+      // The coastal review needs the geographic estuary and both sides of the shelf charted.
+      for (const key of Object.keys(map.tiles)) owned(viewer, 'visibility').tiles[key] = 'visible';
+    }
+    delete state.opponentChallenge;
+    delete state.saveSchemaVersion;
+    return { save: JSON.stringify(state), id: unit.id, start: from, targets: [to, end] };
+  }
+  throw new Error(`No usable movement path for the ${fixture} fixture`);
 }
 
 function largeWrappedCampaign(): string {
@@ -16,6 +76,13 @@ function largeWrappedCampaign(): string {
     opponentCount: 4, gameTitle: 'Wrapped terrain diagnostic',
   });
   const viewer = owned(state.civilizations, state.currentPlayer);
+  const occupied = new Set(Object.values(state.units).map(unit => hexKey(unit.position)));
+  const seam = Object.values(state.map.tiles).filter(tile => ['grassland', 'plains'].includes(tile.terrain)
+    && !occupied.has(hexKey(tile.coord))
+    && mapNeighbors(state.map, tile.coord).some(coord => state.map.tiles[hexKey(coord)]?.terrain === 'coast'))
+    .sort((a, b) => a.coord.q - b.coord.q)[0];
+  if (!seam || !viewer.units[0]) throw new Error('The wrapped review needs a coastal start on the seam');
+  owned(state.units, viewer.units[0]).position = seam.coord;
   for (const key of Object.keys(state.map.tiles)) owned(viewer, 'visibility').tiles[key] = 'visible';
   delete state.opponentChallenge;
   delete state.saveSchemaVersion;
@@ -33,13 +100,15 @@ async function driveMap(page: Page, cdp: CDPSession): Promise<void> {
     cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
   const frame = () => page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => resolve())));
   await touch('touchStart', [{ x, y, id: 0 }]);
+  const panDistance = Math.min(264, box.width * 0.42);
   for (let step = 1; step <= 24; step++) {
-    await touch('touchMove', [{ x: x - step * 11, y: y - step * 3, id: 0 }]);
+    await touch('touchMove', [{ x: x - step * panDistance / 24, y: y - step * 3, id: 0 }]);
   }
   await touch('touchEnd', []);
   for (let step = 0; step < 20; step++) await frame();
 
-  const pinch = (radius: number) => [{ x: x - radius, y, id: 0 }, { x: x + radius, y, id: 1 }];
+  const scale = Math.min(1, box.width / 360);
+  const pinch = (radius: number) => [{ x: x - radius * scale, y, id: 0 }, { x: x + radius * scale, y, id: 1 }];
   await touch('touchStart', pinch(140));
   for (let step = 1; step <= 32; step++) {
     const radius = step <= 16 ? 140 - step * 6 : 44 + (step - 16) * 6;
@@ -56,51 +125,112 @@ export async function captureTerrain(page: Page, directory: string, name: string
   const y = box.y + box.height / 2;
   await page.mouse.move(x, y);
   const capture = async (suffix: string) => {
-    await canvas.screenshot({ path: join(directory, `${name}-${suffix}.png`), scale: 'css' });
+    await page.screenshot({ path: join(directory, `${name}-${suffix}.png`), scale: 'css' });
   };
   await capture('normal');
-  for (let step = 0; step < 8; step++) await page.mouse.wheel(0, -100);
+  for (let step = 0; step < 12; step++) await page.mouse.wheel(0, -100);
   await capture('close');
-  for (let step = 0; step < 22; step++) await page.mouse.wheel(0, 100);
+  for (let step = 0; step < 24; step++) await page.mouse.wheel(0, 100);
   await capture('overview');
 }
 
 export async function measureTerrainMotion(
-  page: Page, appUrl: string, fixture: 'wrapped' | 'regional', capture?: { directory: string; name: string },
+  page: Page, appUrl: string, fixture: TerrainFixture,
 ) {
-  await installIdleCampaignFixture(page, { fixtureText: fixture === 'wrapped' ? largeWrappedCampaign() : undefined });
+  const movement = fixture === 'crossing' || fixture === 'new-world-shore' ? await buildMovementFixture(fixture) : undefined;
+  await installIdleCampaignFixture(page, {
+    fixtureText: fixture === 'wrapped' ? largeWrappedCampaign() : movement?.save,
+  });
+  await installPaintSamples(page);
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Performance.enable');
+  try {
+    await continueCrowdedCampaign(page, appUrl, { hasRequiredChoice: fixture === 'regional' });
+    const playableMs = await page.evaluate(() => performance.now());
+    await expect.poll(async () => (await readSpriteLoads(page)).outstanding).toBe(0);
+    const idleBefore = await cdp.send('Performance.getMetrics');
+    const redrawBefore = await readPaintCounts(page);
+    await page.waitForTimeout(1_000);
+    const idleAfter = await cdp.send('Performance.getMetrics');
+    const redrawAfter = await readPaintCounts(page);
+    await page.evaluate(() => { Reflect.get(window, '__terrainMotionSamples').length = 0; });
+    await driveMap(page, cdp);
+    const samples: PaintSample[] = await page.evaluate(() => Reflect.get(window, '__terrainMotionSamples'));
+    expect(samples.length, 'map paints after gesture input').toBeGreaterThan(15);
+    const slowFrames = samples.slice(1).filter((sample, i) => sample.timestamp - samples[i]!.timestamp > 33.4).length;
+    const inputDelays = samples.flatMap(sample => sample.inputToPaint === undefined ? [] : [sample.inputToPaint]);
+    expect(inputDelays.length, 'gesture events followed by a map paint').toBeGreaterThan(15);
+    const metric = (sample: typeof idleAfter, name: string) => sample.metrics.find(value => value.name === name)!.value;
+    return {
+      fixture, playableMs, paintCount: samples.length, slowFrames,
+      p95PaintMs: p95(samples.map(sample => sample.duration)),
+      p95InputToPaintMs: p95(inputDelays),
+      idlePaints: redrawAfter.count - redrawBefore.count,
+      idleRafCallbacks: redrawAfter.raf - redrawBefore.raf,
+      idleTaskMs: (metric(idleAfter, 'TaskDuration') - metric(idleBefore, 'TaskDuration')) * 1000,
+      settledJsHeapMiB: metric(idleAfter, 'JSHeapUsedSize') / (1024 * 1024),
+      rendererRssMiB: rendererRssMb(process.pid),
+    };
+  } finally {
+    await cdp.detach();
+  }
+}
+
+function p95(values: number[]): number {
+  return values.sort((a, b) => a - b)[Math.ceil(values.length * 0.95) - 1]!;
+}
+
+async function readPaintCounts(page: Page): Promise<{ count: number; ambient: number; raf: number }> {
+  return page.evaluate(() => ({ ...window.__issue1439RendererRedraws!, raf: Reflect.get(window, '__terrainMotionRafCount') }));
+}
+
+async function installPaintSamples(page: Page): Promise<void> {
   await page.addInitScript(() => {
     const samples: PaintSample[] = [];
+    let inputAt: number | undefined;
+    let rafCount = 0;
+    addEventListener('touchmove', event => { inputAt ??= event.timeStamp; }, { capture: true, passive: true });
+    Reflect.set(window, '__terrainMotionRafCount', rafCount);
     const nativeRaf = window.requestAnimationFrame.bind(window);
     window.requestAnimationFrame = callback => nativeRaf(timestamp => {
+      Reflect.set(window, '__terrainMotionRafCount', ++rafCount);
       const before = window.__issue1439RendererRedraws?.count;
       const start = performance.now();
       callback(timestamp);
       if (window.__issue1439RendererRedraws?.count !== before) {
-        samples.push({ timestamp, duration: performance.now() - start });
+        const end = performance.now();
+        samples.push({ timestamp, duration: end - start, inputToPaint: inputAt === undefined ? undefined : end - inputAt });
+        inputAt = undefined;
       }
     });
     Reflect.set(window, '__terrainMotionSamples', samples);
   });
+}
+
+export async function reviewTerrainFixture(
+  page: Page, appUrl: string, fixture: TerrainFixture, capture?: { directory: string; name: string },
+  steps?: 1 | 2,
+) {
+  const movement = fixture === 'crossing' || fixture === 'new-world-shore' ? await buildMovementFixture(fixture) : undefined;
+  await installIdleCampaignFixture(page, {
+    fixtureText: fixture === 'wrapped' ? largeWrappedCampaign() : movement?.save,
+  });
+  await installPaintSamples(page);
   await continueCrowdedCampaign(page, appUrl, { hasRequiredChoice: fixture === 'regional' });
-  const playableMs = await page.evaluate(() => performance.now());
   await expect.poll(async () => (await readSpriteLoads(page)).outstanding).toBe(0);
-  const cdp = await page.context().newCDPSession(page);
-  await page.evaluate(() => { Reflect.get(window, '__terrainMotionSamples').length = 0; });
-  try {
-    await driveMap(page, cdp);
-  } finally {
-    await cdp.detach();
-  }
-  const samples: PaintSample[] = await page.evaluate(() => Reflect.get(window, '__terrainMotionSamples'));
-  expect(samples.length, 'map paints after gesture input').toBeGreaterThan(15);
-  const durations = samples.map(sample => sample.duration).sort((a, b) => a - b);
-  const slowFrames = samples.slice(1).filter((sample, i) => sample.timestamp - samples[i]!.timestamp > 33.4).length;
-  const rendererRssMiB = rendererRssMb(process.pid);
   if (capture) await captureTerrain(page, capture.directory, capture.name);
-  return {
-    fixture, playableMs, paintCount: samples.length, slowFrames,
-    p95PaintMs: durations[Math.ceil(durations.length * 0.95) - 1]!,
-    rendererRssMiB,
-  };
+  if (!movement || !steps) return;
+
+  const sprite = page.locator(`#unit-sprites > [data-entity-id="${movement.id}"]`).first();
+  await expect(sprite).toBeVisible();
+  const start = await sprite.evaluate(el => (el as HTMLElement).style.left + (el as HTMLElement).style.top);
+  await clickVisibleHex(page, movement.start);
+  await page.waitForTimeout(350); // exclude selection paints before the move
+  const before = await readPaintCounts(page);
+  const target = movement.targets[steps - 1]!;
+  await clickVisibleHex(page, target);
+  await expect.poll(() => sprite.evaluate(el => (el as HTMLElement).style.left + (el as HTMLElement).style.top)).not.toBe(start);
+  await page.waitForTimeout(900); // cover the whole movement window, including the terminal paint
+  const after = await readPaintCounts(page);
+  return { fixture, start: movement.start, target, steps, paints: after.count - before.count, ambient: after.ambient - before.ambient };
 }

@@ -1,11 +1,12 @@
 import { owned } from '../helpers/owned-state';
 import { expect, test } from '@playwright/test';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { arch, release } from 'node:os';
 import { join } from 'node:path';
 import type { GameState } from '../../src/core/types';
 import { TERRAIN_TILES } from '../../src/renderer/terrain/terrain-tiles';
 import { continueCrowdedCampaign, installIdleCampaignFixture, measureIdleCampaign } from './helpers/renderer-idle-perf';
-import { captureTerrain, measureTerrainMotion } from './helpers/terrain-motion-perf';
+import { captureTerrain, measureTerrainMotion, reviewTerrainFixture } from './helpers/terrain-motion-perf';
 
 /**
  * #1439 phase 1 renderer idle-cost diagnostic. This spec is OPT-IN: it is
@@ -55,29 +56,94 @@ test('#1439 idle campaign cost with motion allowed', async ({ page }, testInfo) 
   });
 });
 
-test('#1918 terrain motion on wrapped and regional campaigns', async ({ browser, baseURL }, testInfo) => {
-  test.setTimeout(180_000);
+test('#2378 terrain motion on representative campaigns', async ({ browser, baseURL }, testInfo) => {
   const candidate = process.env.CONQUESTORIA_PERF_BASE_URL ?? baseURL!;
   const control = process.env.CONQUESTORIA_TERRAIN_COMPARE_URL;
   const builds = control ? [['control', control], ['candidate', candidate]] as const : [['candidate', candidate]] as const;
-  const repetitions = Number(process.env.CONQUESTORIA_TERRAIN_SAMPLES ?? 3);
-  const captureDirectory = process.env.CONQUESTORIA_TERRAIN_CAPTURES;
-  expect(repetitions).toBeGreaterThanOrEqual(1);
+  const repetitions = Number(process.env.CONQUESTORIA_TERRAIN_SAMPLES ?? 5);
+  const directory = process.env.CONQUESTORIA_TERRAIN_CAPTURES;
+  const requested = process.env.CONQUESTORIA_TERRAIN_FIXTURE;
+  const fixtures = (['wrapped', 'regional', 'new-world-shore', 'crossing'] as const)
+    .filter(fixture => !requested || fixture === requested);
+  const results: Array<Awaited<ReturnType<typeof measureTerrainMotion>> & {
+    build: string; cache: string; sample: number;
+  }> = [];
+  expect(Number.isSafeInteger(repetitions) && repetitions > 0).toBe(true);
+  expect(fixtures.length, 'CONQUESTORIA_TERRAIN_FIXTURE must name a supported fixture').toBeGreaterThan(0);
+  test.setTimeout(25_000 * repetitions * builds.length * fixtures.length);
   for (let i = 0; i < repetitions; i++) {
-    for (const fixture of ['wrapped', 'regional'] as const) {
-      for (const [build, appUrl] of builds) {
-        const page = await browser.newPage({
+    for (const fixture of fixtures) {
+      const order = i % 2 === 0 ? builds : [...builds].reverse();
+      for (const [build, appUrl] of order) {
+        const context = await browser.newContext({
           viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2, hasTouch: true,
           reducedMotion: 'reduce', serviceWorkers: 'block',
         });
         try {
-          const capture = captureDirectory && i === 0 ? { directory: captureDirectory, name: `${build}-${fixture}` } : undefined;
-          const result = { build, sample: i + 1, ...await measureTerrainMotion(page, appUrl, fixture, capture) };
-          console.log(`[terrain-motion] ${JSON.stringify(result)}`);
-          await testInfo.attach(`${build}-${fixture}-${i + 1}`, { body: JSON.stringify(result), contentType: 'application/json' });
+          for (const cache of ['cold', 'warm'] as const) {
+            const page = await context.newPage();
+            const result = { build, cache, sample: i + 1, ...await measureTerrainMotion(page, appUrl, fixture) };
+            results.push(result);
+            console.log(`[terrain-motion] ${JSON.stringify(result)}`);
+            await testInfo.attach(`${build}-${fixture}-${cache}-${i + 1}`, { body: JSON.stringify(result), contentType: 'application/json' });
+            if (cache === 'cold') {
+              // Repeat the same Continue flow against a warm HTTP cache. The first
+              // run migrated its save and installed a newer slot in IndexedDB.
+              const cdp = await context.newCDPSession(page);
+              await cdp.send('Storage.clearDataForOrigin', {
+                origin: new URL(appUrl).origin, storageTypes: 'indexeddb,local_storage',
+              });
+              await cdp.detach();
+            }
+            await page.close();
+          }
         } finally {
-          await page.close();
+          await context.close();
         }
+      }
+    }
+  }
+  if (directory) {
+    mkdirSync(directory, { recursive: true });
+    writeFileSync(join(directory, 'terrain-motion.json'), JSON.stringify({
+      host: { arch: arch(), release: release(), browser: browser.version() },
+      viewport: { width: 1280, height: 800, dpr: 2 },
+      results,
+    }, null, 2));
+  }
+});
+
+test('#2378 captures the live terrain on desktop and phone', async ({ browser, baseURL }) => {
+  const directory = process.env.CONQUESTORIA_TERRAIN_CAPTURES;
+  test.skip(!directory, 'Set CONQUESTORIA_TERRAIN_CAPTURES to save screenshots');
+  test.setTimeout(180_000);
+  for (const [device, width, height, dpr] of [['desktop', 1280, 800, 1], ['phone', 390, 844, 3]] as const) {
+    for (const fixture of ['wrapped', 'regional', 'crossing', 'new-world-shore'] as const) {
+      const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: dpr, hasTouch: device === 'phone',
+        reducedMotion: 'reduce', serviceWorkers: 'block' });
+      try {
+        await reviewTerrainFixture(page, process.env.CONQUESTORIA_PERF_BASE_URL ?? baseURL!, fixture,
+          { directory: directory!, name: `${device}-${fixture}` });
+      } finally {
+        await page.close();
+      }
+    }
+  }
+});
+
+test('#2378 counts painted frames during scout and galley moves', async ({ browser, baseURL }, testInfo) => {
+  test.setTimeout(90_000);
+  for (const fixture of ['crossing', 'new-world-shore'] as const) {
+    for (const steps of [1, 2] as const) {
+      const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, reducedMotion: 'no-preference',
+        serviceWorkers: 'block' });
+      try {
+        const result = await reviewTerrainFixture(page, baseURL!, fixture, undefined, steps);
+        expect(result?.paints).toBeGreaterThan(0);
+        console.log(`[terrain-move] ${JSON.stringify(result)}`);
+        await testInfo.attach(`${fixture}-${steps}`, { body: JSON.stringify(result), contentType: 'application/json' });
+      } finally {
+        await page.close();
       }
     }
   }
