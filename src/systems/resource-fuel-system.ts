@@ -53,7 +53,7 @@ export function getCivFuelDemandByGood(
   civId: string,
 ): Record<TradeGoodId, number> {
   const civ = state.civilizations[civId];
-  if (!civ) return {};
+  if (!civ || civ.isEliminated) return {};
   const demand: Record<TradeGoodId, number> = {};
   for (const cityId of civ.cities ?? []) {
     const city = state.cities[cityId];
@@ -77,7 +77,8 @@ export function setFuelConservationPolicy(
   civId: string,
   policy: FuelConservationPolicy,
 ): GameState {
-  if (state.civilizations[civId]?.isEliminated) return state;
+  const civ = state.civilizations[civId];
+  if (!civ || civ.isEliminated) return state;
   return {
     ...state,
     fuelConservationByCiv: { ...(state.fuelConservationByCiv ?? {}), [civId]: policy },

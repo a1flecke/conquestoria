@@ -27,6 +27,14 @@ export function isLuxuryServiceGood(goodId: TradeGoodId): boolean {
     candidate.id === nativeSource.resource && candidate.type === 'luxury');
 }
 
+function isInactiveParty(
+  state: Partial<Pick<GameState, 'civilizations' | 'minorCivs'>>,
+  partyId: string,
+): boolean {
+  return state.civilizations?.[partyId]?.isEliminated === true
+    || state.minorCivs?.[partyId]?.isDestroyed === true;
+}
+
 function coverageMap(state: GameState, civId: string): Readonly<Record<TradeGoodId, LuxuryCoverage>> {
   return state.luxuryServiceByCiv?.[civId]?.coverageByGood ?? {};
 }
@@ -36,6 +44,7 @@ export function getLuxuryCoverage(
   civId: string,
   goodId: TradeGoodId,
 ): LuxuryCoverage | undefined {
+  if (isInactiveParty(state, civId)) return undefined;
   return coverageMap(state, civId)[goodId];
 }
 
@@ -45,7 +54,7 @@ export function isLuxuryCovered(
   goodId: TradeGoodId,
   graceTurns = 0,
 ): boolean {
-  if (state.civilizations[civId]?.isEliminated) return false;
+  if (isInactiveParty(state, civId)) return false;
   const coverage = getLuxuryCoverage(state, civId, goodId);
   return Boolean(coverage && coverage.expiresOnTurn > state.turn + Math.max(0, graceTurns));
 }
@@ -68,12 +77,15 @@ export function grantLuxuryCoverage(
   coverageTurns: number,
   capTurns: number,
 ): GameState {
-  if (state.civilizations[civId]?.isEliminated || state.civilizations[sellerCivId]?.isEliminated) return state;
+  if (isInactiveParty(state, civId) || isInactiveParty(state, sellerCivId)) return state;
+  if (!Number.isFinite(coverageTurns) || !Number.isFinite(capTurns) || coverageTurns <= 0 || capTurns <= 0) {
+    return state;
+  }
   const current = getLuxuryCoverage(state, civId, goodId);
-  const cap = state.turn + Math.max(0, capTurns);
+  const cap = state.turn + capTurns;
   const expiresOnTurn = Math.min(
     cap,
-    Math.max(current?.expiresOnTurn ?? 0, state.turn + Math.max(0, coverageTurns)),
+    Math.max(current?.expiresOnTurn ?? 0, state.turn + coverageTurns),
   );
   const activeSuppliers = current && current.expiresOnTurn > state.turn ? current.supplierCivIds : [];
   const suppliers = [...new Set([...activeSuppliers, sellerCivId])].sort();
@@ -100,9 +112,10 @@ export function getSupplierServiceContracts(
   sellerCivId: string,
   goodId: TradeGoodId,
 ): string[] {
+  if (isInactiveParty(state, sellerCivId)) return [];
   const buyers: string[] = [];
   for (const [buyerCivId, service] of Object.entries(state.luxuryServiceByCiv ?? {})) {
-    if (state.civilizations[buyerCivId]?.isEliminated) continue;
+    if (isInactiveParty(state, buyerCivId)) continue;
     const coverage = service.coverageByGood[goodId];
     if (!coverage || coverage.expiresOnTurn <= state.turn) continue;
     if (coverage.supplierCivIds.includes(sellerCivId)) buyers.push(buyerCivId);

@@ -384,4 +384,21 @@ describe('unique detection unit detection rates', () => {
       expect(next.espionage?.['ai-egypt']?.recentDetections ?? []).toEqual([]);
     }
   });
+
+  it('skips dead or air-based spies and detector units', () => {
+    for (let i = 0; i < 30; i++) {
+      const deadSpyState = buildDetectionState(`seed-dead-spy-${i}`, { detectionUnit: 'shadow_warden' });
+      deadSpyState.turn = i + 1;
+      owned(deadSpyState.units, 'unit-spy-1').health = 0;
+      const nextDeadSpy = processDetection(deadSpyState, new EventBus());
+      expect(nextDeadSpy.espionage?.['ai-egypt']?.recentDetections ?? []).toEqual([]);
+
+      const deadDetectorState = buildDetectionState(`seed-dead-det-${i}`, { detectionUnit: 'shadow_warden' });
+      deadDetectorState.turn = i + 1;
+      owned(deadDetectorState.cities, 'city-enemy').position = { q: 8, r: 0 };
+      owned(deadDetectorState.units, 'unit-hound-1').health = 0;
+      const nextDeadDetector = processDetection(deadDetectorState, new EventBus());
+      expect(nextDeadDetector.espionage?.['ai-egypt']?.recentDetections ?? []).toEqual([]);
+    }
+  });
 });

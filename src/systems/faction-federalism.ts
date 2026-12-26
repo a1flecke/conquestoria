@@ -25,6 +25,7 @@ const FEDERALISM_REMITTANCE_LOSS_FRACTION = 0.2;
  * that deficit reduced by enabling the stance.
  */
 export function getFederalismRemittanceLoss(totalGoldThisTurn: number): number {
+  if (!Number.isFinite(totalGoldThisTurn)) return 0;
   return Math.floor(Math.max(0, totalGoldThisTurn) * FEDERALISM_REMITTANCE_LOSS_FRACTION);
 }
 // One lock, not separate min-duration/cooldown timers, covers both

@@ -7,7 +7,7 @@ import { isUnitConcealedFrom } from './concealment';
 
 function hasNearbyDetector(map: GameMap, units: Record<string, Unit>, viewerCivId: string, spyPosition: { q: number; r: number }): boolean {
   for (const u of Object.values(units)) {
-    if (u.transportId) continue;
+    if (u.health <= 0 || u.transportId || u.airBase) continue;
     if (u.owner !== viewerCivId) continue;
     const def = UNIT_DEFINITIONS[u.type];
     const isDetector = !!def?.spyDetectionChance || isSpyUnitType(u.type);
@@ -31,7 +31,7 @@ export function projectUnitForPlayer(
   viewerCivId: string,
   detectorUnits = state.units,
 ): Unit | undefined {
-  if (unit.transportId) return undefined;
+  if (unit.health <= 0 || unit.transportId) return undefined;
   if (unit.owner === viewerCivId) return unit;
   if (isUnitConcealedFrom(state, unit, viewerCivId)) return undefined;
 

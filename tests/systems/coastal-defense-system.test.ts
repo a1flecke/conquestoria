@@ -134,4 +134,29 @@ describe('resolveCoastalBatteryCounterfire', () => {
     expect(result.event?.attackerDied).toBe(false);
     expect(result.state.units.frigate).toMatchObject({ health: 1, geneTherapyReady: false });
   });
+
+  it('ignores dead or off-map attackers, non-finite damage, and eliminated city owners', () => {
+    const deadAttackerState = makeState();
+    deadAttackerState.units.ship = { ...fixtureValue(deadAttackerState.units.ship), health: 0 };
+    const deadResult = resolveCoastalBatteryCounterfire(deadAttackerState, {
+      cityId: 'port', attackerUnitId: 'ship', attackerDomain: 'naval', cityDamage: 40, source: 'ai',
+    });
+    expect(deadResult.damage).toBe(0);
+    expect(deadResult.state).toBe(deadAttackerState);
+
+    const nanDamageState = makeState();
+    const nanResult = resolveCoastalBatteryCounterfire(nanDamageState, {
+      cityId: 'port', attackerUnitId: 'ship', attackerDomain: 'naval', cityDamage: Number.NaN, source: 'ai',
+    });
+    expect(nanResult.damage).toBe(0);
+    expect(nanResult.state).toBe(nanDamageState);
+
+    const elimOwnerState = makeState();
+    elimOwnerState.civilizations = { player: { id: 'player', isEliminated: true } } as unknown as GameState['civilizations'];
+    const elimResult = resolveCoastalBatteryCounterfire(elimOwnerState, {
+      cityId: 'port', attackerUnitId: 'ship', attackerDomain: 'naval', cityDamage: 40, source: 'ai',
+    });
+    expect(elimResult.damage).toBe(0);
+    expect(elimResult.state).toBe(elimOwnerState);
+  });
 });

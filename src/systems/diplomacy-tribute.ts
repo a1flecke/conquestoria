@@ -104,7 +104,9 @@ export function isTributeTreaty(treaty: Treaty): treaty is Treaty & { tribute: T
     && treaty.tribute !== undefined
     && typeof treaty.tribute.demanderId === 'string'
     && typeof treaty.tribute.payerId === 'string'
-    && Number.isFinite(treaty.tribute.goldPerRound);
+    && treaty.tribute.demanderId !== treaty.tribute.payerId
+    && Number.isFinite(treaty.tribute.goldPerRound)
+    && treaty.tribute.goldPerRound > 0;
 }
 
 function hasVassalLink(state: GameState, civA: string, civB: string): boolean {

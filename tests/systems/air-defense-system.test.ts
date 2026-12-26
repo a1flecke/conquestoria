@@ -267,4 +267,22 @@ describe('getKnownHostileAirDefenseThreat (#543 paradrop flak preview)', () => {
     expect(known.facts).toContainEqual(expect.objectContaining({ label: 'SAM Site', outcome: 'applied', value: 12 }));
     expect(known.facts).toContainEqual(expect.objectContaining({ label: 'Anti-Air Battery', outcome: 'superseded', value: 8 }));
   });
+
+  it('ignores dead or air-based AA units and eliminated owners', () => {
+    const deadUnitState = state();
+    deadUnitState.cities = {};
+    deadUnitState.units['aa-dead'] = {
+      id: 'aa-dead', owner: 'defender', type: 'mobile_aa', position: { q: 1, r: 0 }, health: 0,
+    } as Unit;
+    deadUnitState.units['aa-airbased'] = {
+      id: 'aa-airbased', owner: 'defender', type: 'mobile_aa', position: { q: 1, r: 0 }, health: 100,
+      airBase: { kind: 'city', cityId: 'alpha' },
+    } as Unit;
+    expect(civHasAirDefenseCoverage(deadUnitState, 'defender')).toBe(false);
+
+    const elimState = state();
+    owned(elimState.civilizations, 'defender').isEliminated = true;
+    expect(civHasAirDefenseCoverage(elimState, 'defender')).toBe(false);
+    expect(resolveAirDefenseCoverage(elimState, defender, 'defender').flatDefenseModifier).toBe(0);
+  });
 });

@@ -66,7 +66,7 @@ export function getUnrestPressureBreakdown(
   if (!city) return [];
   const owner = city.owner;
   const civ = state.civilizations[owner];
-  if (!civ) return [];
+  if (!civ || civ.isEliminated) return [];
 
   const rows: UnrestPressureRow[] = [];
 

@@ -19,7 +19,7 @@ export function processDetection(state: GameState, bus: EventBus): GameState {
 
   for (const [spyUnitId, spyUnit] of Object.entries(state.units)) {
     if (!isSpyUnitType(spyUnit.type)) continue;
-    if (spyUnit.transportId) continue;
+    if (spyUnit.health <= 0 || spyUnit.transportId || spyUnit.airBase) continue;
     if (state.civilizations[spyUnit.owner]?.isEliminated) continue;
 
     // Only idle (on-map, traveling) spies can be detected
@@ -36,7 +36,7 @@ export function processDetection(state: GameState, bus: EventBus): GameState {
     // 1. Scout Hound detection
     for (const detectUnit of Object.values(state.units)) {
       if (detectUnit.owner === spyUnit.owner) continue;
-      if (detectUnit.transportId) continue;
+      if (detectUnit.health <= 0 || detectUnit.transportId || detectUnit.airBase) continue;
       if (state.civilizations[detectUnit.owner]?.isEliminated) continue;
       const def = UNIT_DEFINITIONS[detectUnit.type];
       if (!def?.spyDetectionChance) continue;

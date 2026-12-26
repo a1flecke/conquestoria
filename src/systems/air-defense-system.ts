@@ -18,21 +18,34 @@ interface UnfilteredCoverage { flatDefenseModifier: number; facts: CombatModifie
 interface CoverageCache { revision: string; values: Map<string, UnfilteredCoverage>; }
 const coverageCache = new WeakMap<GameState, CoverageCache>();
 
+function isEliminatedCiv(state: Partial<Pick<GameState, 'civilizations'>>, civId: string): boolean {
+  return state.civilizations?.[civId]?.isEliminated === true;
+}
+
+function eliminatedCivRevision(state: Partial<Pick<GameState, 'civilizations'>>): string {
+  return Object.entries(state.civilizations ?? {})
+    .filter(([, civ]) => civ.isEliminated === true)
+    .map(([id]) => id)
+    .sort()
+    .join(',');
+}
+
 function coverageRevision(state: GameState): string {
   const cities = Object.values(state.cities)
     .map(city => `${city.id}:${city.owner}:${city.position.q},${city.position.r}:${[...(city.buildings ?? [])].sort().join(',')}`)
     .sort();
-  const units = Object.values(state.units).map(unit => `${unit.id}:${unit.owner}:${unit.type}:${unit.position.q},${unit.position.r}:${unit.transportId ?? ''}`).sort();
+  const units = Object.values(state.units).map(unit => `${unit.id}:${unit.owner}:${unit.type}:${unit.position.q},${unit.position.r}:${unit.transportId ?? ''}:${unit.health <= 0 ? 0 : 1}:${unit.airBase ? 1 : 0}`).sort();
   const completedWonders = Object.entries(state.completedLegendaryWonders ?? {})
     .map(([id, completion]) => `${id}:${completion.ownerId}`)
     .sort();
-  return `${state.map.width}:${state.map.wrapsHorizontally}:${cities.join('|')}:${units.join('|')}:${completedWonders.join('|')}`;
+  return `${state.map.width}:${state.map.wrapsHorizontally}:${cities.join('|')}:${units.join('|')}:${completedWonders.join('|')}:${eliminatedCivRevision(state)}`;
 }
 
 function known(state: GameState, provider: ResolvedAirDefenseProvider, viewerId: string): boolean {
   return provider.ownerId === viewerId || getVisibility(state.civilizations[viewerId]?.visibility ?? { tiles: {} }, provider.position) === 'visible';
 }
 function providersForOwner(state: GameState, ownerId: string): ResolvedAirDefenseProvider[] {
+  if (isEliminatedCiv(state, ownerId)) return [];
   const cityProviders = Object.values(state.cities).flatMap(city => {
     if (city.owner !== ownerId) return [];
     // Render/presentation fixtures may deliberately use partial city records. A missing
@@ -53,7 +66,7 @@ function providersForOwner(state: GameState, ownerId: string): ResolvedAirDefens
   });
   const unitProviders = Object.values(state.units).flatMap(unit => {
     const capability = UNIT_DEFINITIONS[unit.type].airDefenseProvider;
-    return unit.owner === ownerId && !unit.transportId && capability ? [{ id: `unit:${unit.id}:${unit.type}`, label: UNIT_DEFINITIONS[unit.type].name, position: { ...unit.position }, ownerId, ...capability }] : [];
+    return unit.owner === ownerId && !(unit.health <= 0) && !unit.transportId && !unit.airBase && capability ? [{ id: `unit:${unit.id}:${unit.type}`, label: UNIT_DEFINITIONS[unit.type].name, position: { ...unit.position }, ownerId, ...capability }] : [];
   });
   return [...cityProviders, ...unitProviders];
 }

@@ -6,6 +6,8 @@ import { hexKey } from '@/kernel/hex-utils';
 import { EventBus } from '@/kernel/event-bus';
 import {
   TRADE_ROUTE_DENIAL_MESSAGES,
+  getEligibleTradeOrigins,
+  getTradeRouteAssignmentReadiness,
   getTradeRouteEligibility,
   establishTradeRoute,
 } from '@/systems/trade-route-contract';
@@ -396,5 +398,17 @@ describe('trade-route contract — domains and wrapping', () => {
     owned(state.units, 'trader-1').position = { q: 1, r: 0 };
 
     expect(getTradeRouteEligibility(state, request({ toCityId: 'beta-city' })).ok).toBe(true);
+  });
+
+  it('rejects dead traders and eliminated owners in origin and readiness queries', () => {
+    const deadState = makeState();
+    owned(deadState.units, 'trader-1').health = 0;
+    expect(getEligibleTradeOrigins(deadState, 'trader-1')).toEqual([]);
+    expect(getTradeRouteAssignmentReadiness(deadState, 'trader-1', 'alpha')).toEqual({ ok: false, reason: 'unit-unavailable' });
+
+    const elimState = makeState();
+    owned(elimState.civilizations, 'alpha').isEliminated = true;
+    expect(getEligibleTradeOrigins(elimState, 'trader-1')).toEqual([]);
+    expect(getTradeRouteAssignmentReadiness(elimState, 'trader-1', 'alpha')).toEqual({ ok: false, reason: 'unit-unavailable' });
   });
 });

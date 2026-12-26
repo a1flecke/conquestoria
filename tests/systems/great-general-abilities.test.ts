@@ -1371,4 +1371,18 @@ describe('the AI uses Breach (#939)', () => {
     expect(chooseGeneralCommandAction(makeBreachSiege({ garrison: true }), 'gen')?.ability).toBe('breach');
     expect(evaluateBreachOpportunity(makeBreachSiege({ garrison: true, general: 'gen_hannibal' }), 'gen')).toBeNull();
   });
+
+  it('spendHeroicCommandCharge ignores dead, embarked, or air-based generals', () => {
+    const deadState = G();
+    deadState.units['gen-1'] = makeGeneral({ health: 0 });
+    expect(spendHeroicCommandCharge(deadState, 'gen-1')).toBe(deadState);
+
+    const embarkedState = G();
+    embarkedState.units['gen-1'] = makeGeneral({ transportId: 'ship-1' });
+    expect(spendHeroicCommandCharge(embarkedState, 'gen-1')).toBe(embarkedState);
+
+    const airState = G();
+    airState.units['gen-1'] = makeGeneral({ airBase: { kind: 'city', cityId: 'c1' } });
+    expect(spendHeroicCommandCharge(airState, 'gen-1')).toBe(airState);
+  });
 });

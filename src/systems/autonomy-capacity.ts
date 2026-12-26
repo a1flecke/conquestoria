@@ -41,7 +41,12 @@ export function getAutonomyCapacity(state: GameState, civId: string): AutonomyCa
   };
 }
 
+function isEliminatedCiv(state: Partial<Pick<GameState, 'civilizations'>>, civId: string): boolean {
+  return state.civilizations?.[civId]?.isEliminated === true;
+}
+
 export function getAutonomyLoad(state: GameState, civId: string): AutonomyLoad {
+  if (isEliminatedCiv(state, civId)) return { total: 0, unrestricted: 0, byCategory: {} };
   const completed = state.civilizations[civId]?.techState.completed ?? [];
   const plans = Object.values(state.autonomyByCiv?.[civId]?.plans ?? {})
     .filter(plan => plan.status !== 'canceled' && plan.status !== 'completed');

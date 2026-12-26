@@ -40,7 +40,7 @@ import { transferCapturedCityOwnership } from '@/systems/city-capture-system';
 import type { OperationLandedEvent } from '@/core/types/espionage-incident';
 import { buildOperationEffect, isOperationMission } from '@/systems/espionage-missions';
 import { EXPOSE_SCANDAL_PENALTY } from '@/systems/espionage-scandal';
-import { autoExposeConfirmedIncidents, getGoPublicDenial, getOperationAttribution, goPublicAboutIncident, recordOperationIncident, traceOperationIncidents } from '@/systems/espionage-counterintel';
+import { autoExposeConfirmedIncidents, getGoPublicDenial, getOperationAttribution, getSpyCaptureRelationshipPenalty, goPublicAboutIncident, recordOperationIncident, traceOperationIncidents } from '@/systems/espionage-counterintel';
 import { getEspionagePanelData } from '@/ui/espionage-panel';
 import { routeIncidentTraced, routeOperationLanded, routeWentPublic } from '@/ui/notification-routes/espionage-routes';
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';
@@ -2986,5 +2986,23 @@ describe('Caught in the Act: reveal and Go public (#419 PR 2)', () => {
     const unembedded = unembedSpy(fixtureValue(sweepState.espionage![fixture.targetId]), 'spy-emb');
     expect(unembedded.spies['spy-emb']?.status).toBe('cooldown');
     expect(unembedded.spies['spy-emb']?.position).toBeNull();
+
+    const stationedEnemySpy = { ...cooldownSpy, id: 'spy-stat', status: 'stationed' as const };
+    const elimSweepState: GameState = {
+      ...sweepState,
+      civilizations: {
+        ...sweepState.civilizations,
+        [fixture.attackerId]: { ...fixtureValue(sweepState.civilizations[fixture.attackerId]), isEliminated: true },
+      },
+      espionage: {
+        ...sweepState.espionage,
+        [fixture.attackerId]: { ...attackerEsp, spies: { 'spy-stat': stationedEnemySpy } },
+      },
+    };
+    expect(attemptSweep(fixtureValue(elimSweepState.espionage![fixture.targetId]), 'spy-emb', 'seed-sweep', elimSweepState).detectedSpyIds).toEqual([]);
+    expect(setCounterIntelligence(baseEsp, 'city-1', Number.NaN)).toBe(baseEsp);
+    expect(getSpyCaptureRelationshipPenalty(Number.NaN)).toBe(0);
+    expect(expelSpy(fixtureValue(sweepState.espionage![fixture.attackerId]), 'spy-cd', Number.NaN).spies['spy-cd']?.cooldownTurns).toBe(15);
+    expect(expelSpy(fixtureValue(sweepState.espionage![fixture.attackerId]), 'spy-cd', -5).spies['spy-cd']?.cooldownTurns).toBe(0);
   });
 });

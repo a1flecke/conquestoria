@@ -22,6 +22,10 @@ function isPlanSurgedThisTurn(state: GameState, plan: { surgeResolutionTurn?: nu
   return plan.surgeResolutionTurn === state.turn;
 }
 
+function isEliminatedCiv(state: Partial<Pick<GameState, 'civilizations'>>, civId: string): boolean {
+  return state.civilizations?.[civId]?.isEliminated === true;
+}
+
 export function getNetworkCityYieldBonus(
   state: GameState,
   cityId: string,
@@ -30,7 +34,7 @@ export function getNetworkCityYieldBonus(
   let production = 0;
   let science = 0;
   const city = state.cities[cityId];
-  if (!city) return { production, science };
+  if (!city || isEliminatedCiv(state, city.owner)) return { production, science };
   for (const autonomy of Object.values(state.autonomyByCiv ?? {})) {
     for (const plan of Object.values(autonomy.plans)) {
       if (plan.ownerCivId !== city.owner || plan.status !== 'active' || !hasLiveCitySource(state, plan)
@@ -54,7 +58,7 @@ export function getNetworkCityYieldBonus(
 /** The plan's two earliest route ids are deliberately stable across reloads and hot-seat turns. */
 export function getNetworkRouteGoldBonus(state: GameState, route: TradeRoute): number {
   const city = state.cities[route.fromCityId];
-  if (!city || !isActiveOwnedPlanForCity(state, city.owner, city.id, 'logistics-routing')) return 0;
+  if (!city || isEliminatedCiv(state, city.owner) || !isActiveOwnedPlanForCity(state, city.owner, city.id, 'logistics-routing')) return 0;
   const eligibleRoutes = (state.marketplace?.tradeRoutes ?? [])
     .filter(candidate => candidate.fromCityId === city.id)
     .sort((a, b) => a.id.localeCompare(b.id));
@@ -71,7 +75,7 @@ export function getNetworkRouteGoldBonus(state: GameState, route: TradeRoute): n
 
 export function getNetworkUnitVisionBonus(state: GameState, unitId: string): number {
   const unit = state.units[unitId];
-  if (!unit) return 0;
+  if (!unit || unit.health <= 0 || unit.transportId || unit.airBase || isEliminatedCiv(state, unit.owner)) return 0;
   let bonus = state.completedLegendaryWonders?.['lunar-gateway']?.ownerId === unit.owner
     && unit.type === 'combat_drone' ? 1 : 0;
   for (const plan of Object.values(state.autonomyByCiv?.[unit.owner]?.plans ?? {})) {

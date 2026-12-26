@@ -201,6 +201,29 @@ describe('getVisibleUnitsForPlayer', () => {
     const visible = getVisibleUnitsForPlayer(state.units, state, 'player');
     expect(visible['basilisk']).toBeUndefined();
   });
+
+  it('hides dead units and ignores dead or air-based detectors when projecting disguised spies', () => {
+    const map = { width: 40, height: 30, tiles: {}, wrapsHorizontally: false } as any;
+    const spyUnit = { id: 'spy-1', type: 'spy_scout', owner: 'ai-1', position: { q: 5, r: 3 }, health: 100, movementPointsLeft: 2, hasActed: false } as any;
+    const deadUnit = { id: 'dead-1', type: 'warrior', owner: 'ai-1', position: { q: 5, r: 4 }, health: 0, movementPointsLeft: 0, hasActed: false } as any;
+    const deadDetector = { id: 'hound-dead', type: 'scout_hound', owner: 'player', position: { q: 5, r: 3 }, health: 0, movementPointsLeft: 2, hasActed: false } as any;
+    const airDetector = { id: 'hound-air', type: 'scout_hound', owner: 'player', position: { q: 5, r: 3 }, health: 100, movementPointsLeft: 2, hasActed: false, airBase: { kind: 'city', cityId: 'c1' } } as any;
+    const state = {
+      map,
+      units: { 'spy-1': spyUnit, 'dead-1': deadUnit, 'hound-dead': deadDetector, 'hound-air': airDetector },
+      espionage: {
+        'ai-1': {
+          ...createEspionageCivState(),
+          spies: { 'spy-1': { id: 'spy-1', owner: 'ai-1', status: 'idle', disguiseAs: 'warrior' } },
+        },
+      },
+      civilizations: {},
+    } as any;
+
+    const visible = getVisibleUnitsForPlayer(state.units, state, 'player');
+    expect(visible['dead-1']).toBeUndefined();
+    expect(visible['spy-1']?.type).toBe('warrior');
+  });
 });
 
 describe('setDisguise', () => {

@@ -58,4 +58,20 @@ describe('network combat coordination', () => {
     owned(state.civilizations, 'player').isEliminated = true;
     expect(getNetworkCombatCoordination(state, fixtureValue(state.units[fixtureValue(targetId)]), 'attack')).toEqual({ strengthBonus: 0, planId: null });
   });
+
+  it('grants no formation bonus when the source or a linked unit is dead', () => {
+    const state = createNewGame('rome', 'network-dead', 'small');
+    const [sourceId, targetId] = fixtureValue(state.civilizations.player).units;
+    state.units[fixtureValue(sourceId)] = { ...fixtureValue(state.units[fixtureValue(sourceId)]), type: 'cyber_unit', position: { q: 0, r: 0 }, health: 0 };
+    state.units[fixtureValue(targetId)] = { ...fixtureValue(state.units[fixtureValue(targetId)]), position: { q: 1, r: 0 }, health: 100 };
+    ownedAutonomy(state, 'player').plans.swarm = {
+      id: 'swarm', ownerCivId: 'player', definitionId: 'swarm-strike', source: { kind: 'unit', unitId: fixtureValue(sourceId) },
+      target: { kind: 'formation', unitIds: [fixtureValue(targetId)] }, status: 'active', createdTurn: 1, nextResolutionTurn: 1, warnedTurn: null,
+    };
+    expect(getNetworkCombatCoordination(state, fixtureValue(state.units[fixtureValue(targetId)]), 'attack')).toEqual({ strengthBonus: 0, planId: null });
+
+    state.units[fixtureValue(sourceId)] = { ...fixtureValue(state.units[fixtureValue(sourceId)]), health: 100 };
+    state.units[fixtureValue(targetId)] = { ...fixtureValue(state.units[fixtureValue(targetId)]), health: 0 };
+    expect(getNetworkCombatCoordination(state, fixtureValue(state.units[fixtureValue(targetId)]), 'attack')).toEqual({ strengthBonus: 0, planId: null });
+  });
 });

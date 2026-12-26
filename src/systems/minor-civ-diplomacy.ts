@@ -46,6 +46,7 @@ export function isMinorCivAtWar(
 ): boolean {
   const majorCiv = state.civilizations[majorCivId];
   const minorCiv = state.minorCivs[minorCivId];
+  if (majorCiv?.isEliminated || minorCiv?.isDestroyed) return false;
   return Boolean(
     majorCiv?.diplomacy.atWarWith.includes(minorCivId)
     || minorCiv?.diplomacy.atWarWith.includes(majorCivId),
@@ -58,12 +59,13 @@ export function isMinorCivHostileToOwner(
   ownerId: string,
 ): boolean {
   if (minorCivId === ownerId) return false;
+  const minor = state.minorCivs[minorCivId];
+  if (minor?.isDestroyed || state.civilizations[ownerId]?.isEliminated) return false;
   if (isAlwaysHostilePair(minorCivId, ownerId)) return true;
   if (state.civilizations[ownerId] && isMinorCivAtWar(state, ownerId, minorCivId)) {
     return true;
   }
 
-  const minor = state.minorCivs[minorCivId];
   if (!minor) return false;
   return Object.entries(minor.chainStatusByCiv ?? {}).some(([allyId, status]) =>
     status.status === 'allied'

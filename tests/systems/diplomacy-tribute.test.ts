@@ -17,6 +17,7 @@ import {
   getLiveTributeBetween,
   getTributeDemandEligibility,
   getTributeDemandStanding,
+  isTributeTreaty,
   refuseTributeDemand,
   settleTributeForCiv,
 } from '@/systems/diplomacy-tribute';
@@ -507,6 +508,25 @@ describe('tribute payments and lifecycle (#1334)', () => {
       },
     };
     expect(getTributeDemandStanding(eliminatedDemander, DEMANDER, TARGET)).toBe('none');
+  });
+
+  it('isTributeTreaty rejects non-positive goldPerRound and self-tribute treaties', () => {
+    expect(isTributeTreaty({
+      type: 'tribute', civA: DEMANDER, civB: TARGET, turnsRemaining: 5,
+      tribute: { demanderId: DEMANDER, payerId: TARGET, goldPerRound: 0 },
+    })).toBe(false);
+    expect(isTributeTreaty({
+      type: 'tribute', civA: DEMANDER, civB: TARGET, turnsRemaining: 5,
+      tribute: { demanderId: DEMANDER, payerId: TARGET, goldPerRound: -4 },
+    })).toBe(false);
+    expect(isTributeTreaty({
+      type: 'tribute', civA: DEMANDER, civB: DEMANDER, turnsRemaining: 5,
+      tribute: { demanderId: DEMANDER, payerId: DEMANDER, goldPerRound: 5 },
+    })).toBe(false);
+    expect(isTributeTreaty({
+      type: 'tribute', civA: DEMANDER, civB: TARGET, turnsRemaining: 5,
+      tribute: { demanderId: DEMANDER, payerId: TARGET, goldPerRound: 5 },
+    })).toBe(true);
   });
 });
 
