@@ -1,6 +1,5 @@
-import { loadStaticSvgImage } from '@/renderer/static-svg-image';
+import { createStaticImageSlot } from '@/renderer/static-image-slot';
 // Plantation improvement marker — Canvas 2D drawImage, no animation.
-import { notifyCanvasAssetReady } from '@/renderer/canvas-asset-ready';
 
 const SVG = `<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" stroke-linecap="round">
   <ellipse cx="24" cy="44" rx="16" ry="3" fill="rgba(0,0,0,0.18)"/>
@@ -13,12 +12,8 @@ const SVG = `<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" stroke-
   <line x1="26" y1="28" x2="32" y2="32" stroke="#5e3f24" stroke-width="0.8"/>
 </svg>`;
 
-let cached: HTMLImageElement | null = null;
+const slot = createStaticImageSlot(SVG);
 
-export async function preloadPlantationMarker(): Promise<void> {
-  const img = await loadStaticSvgImage(SVG);
-  cached = img;
-  notifyCanvasAssetReady();
-}
+export const preloadPlantationMarker = slot.preload;
 
-export function getPlantationMarkerImage(): HTMLImageElement | null { return cached; }
+export const getPlantationMarkerImage = slot.get;

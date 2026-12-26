@@ -1,5 +1,4 @@
-import { loadStaticSvgImage } from '@/renderer/static-svg-image';
-import { notifyCanvasAssetReady } from '@/renderer/canvas-asset-ready';
+import { createStaticImageSlot } from '@/renderer/static-image-slot';
 
 // City-map badge for a city losing loyalty to another civilization's faith (#1620).
 // Replaces the shared 🙏 "Faith" glyph, which did not distinguish "religion present"
@@ -32,16 +31,10 @@ export const LOYALTY_PRESSURE_BADGE_SVG = `<svg viewBox="0 0 48 48" xmlns="http:
         fill="none" stroke="#12303d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>`;
 
-let cached: HTMLImageElement | null = null;
+const slot = createStaticImageSlot(LOYALTY_PRESSURE_BADGE_SVG);
 
 /** Rasterise the badge once, up front (never per frame). */
-export async function preloadLoyaltyPressureBadgeMarker(): Promise<void> {
-  if (cached) return;
-  cached = await loadStaticSvgImage(LOYALTY_PRESSURE_BADGE_SVG);
-  notifyCanvasAssetReady();
-}
+export const preloadLoyaltyPressureBadgeMarker = slot.preload;
 
 /** The cached badge, or null while loading / after a failed load (caller keeps the emoji fallback). */
-export function getLoyaltyPressureBadgeMarkerImage(): HTMLImageElement | null {
-  return cached;
-}
+export const getLoyaltyPressureBadgeMarkerImage = slot.get;

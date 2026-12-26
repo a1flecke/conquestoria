@@ -1,6 +1,5 @@
-import { loadStaticSvgImage } from '@/renderer/static-svg-image';
+import { createStaticImageSlot } from '@/renderer/static-image-slot';
 // Watermill improvement marker — Canvas 2D drawImage, no animation.
-import { notifyCanvasAssetReady } from '@/renderer/canvas-asset-ready';
 
 const SVG = `<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" stroke-linecap="round">
   <ellipse cx="24" cy="44" rx="16" ry="3" fill="rgba(0,0,0,0.18)"/>
@@ -14,12 +13,8 @@ const SVG = `<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" stroke-
   <circle cx="24" cy="22" r="2.5" fill="#d4a13c" stroke="#1f1a14" stroke-width="0.8"/>
 </svg>`;
 
-let cached: HTMLImageElement | null = null;
+const slot = createStaticImageSlot(SVG);
 
-export async function preloadWatermillMarker(): Promise<void> {
-  const img = await loadStaticSvgImage(SVG);
-  cached = img;
-  notifyCanvasAssetReady();
-}
+export const preloadWatermillMarker = slot.preload;
 
-export function getWatermillMarkerImage(): HTMLImageElement | null { return cached; }
+export const getWatermillMarkerImage = slot.get;

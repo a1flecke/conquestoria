@@ -1,10 +1,9 @@
-import { loadStaticSvgImage } from '@/renderer/static-svg-image';
+import { createStaticImageSlot } from '@/renderer/static-image-slot';
 // Standalone SVG marker for a claimed resource outpost.
 // Rendered directly on the hex map canvas — no faction palette, no JSX
 // wrapper. Replaces the '🚩' emoji placeholder in hex-renderer.ts.
 // Reads as a claimed outpost at 24-32 px; faction-neutral amber flag so
 // it is visually distinct from a unit's heraldic <Banner>.
-import { notifyCanvasAssetReady } from '@/renderer/canvas-asset-ready';
 
 const RESOURCE_OUTPOST_SVG = `<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
   <ellipse cx="23" cy="43" rx="14" ry="3" fill="rgba(0,0,0,0.22)"/>
@@ -21,14 +20,8 @@ const RESOURCE_OUTPOST_SVG = `<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/
   </g>
 </svg>`;
 
-let cachedImage: HTMLImageElement | null = null;
+const slot = createStaticImageSlot(RESOURCE_OUTPOST_SVG);
 
-export async function preloadOutpostMarker(): Promise<void> {
-  const img = await loadStaticSvgImage(RESOURCE_OUTPOST_SVG);
-  cachedImage = img;
-  notifyCanvasAssetReady();
-}
+export const preloadOutpostMarker = slot.preload;
 
-export function getOutpostMarkerImage(): HTMLImageElement | null {
-  return cachedImage;
-}
+export const getOutpostMarkerImage = slot.get;

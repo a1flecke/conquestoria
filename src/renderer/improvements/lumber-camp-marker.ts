@@ -1,6 +1,5 @@
-import { loadStaticSvgImage } from '@/renderer/static-svg-image';
+import { createStaticImageSlot } from '@/renderer/static-image-slot';
 // Lumber camp improvement marker — Canvas 2D drawImage, no animation.
-import { notifyCanvasAssetReady } from '@/renderer/canvas-asset-ready';
 
 const SVG = `<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" stroke-linecap="round">
   <ellipse cx="24" cy="44" rx="16" ry="3" fill="rgba(0,0,0,0.18)"/>
@@ -18,12 +17,8 @@ const SVG = `<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" stroke-
   <rect x="10" y="6" width="14" height="5" rx="2" fill="#5e3f24" stroke="#1f1a14" stroke-width="1"/>
 </svg>`;
 
-let cached: HTMLImageElement | null = null;
+const slot = createStaticImageSlot(SVG);
 
-export async function preloadLumberCampMarker(): Promise<void> {
-  const img = await loadStaticSvgImage(SVG);
-  cached = img;
-  notifyCanvasAssetReady();
-}
+export const preloadLumberCampMarker = slot.preload;
 
-export function getLumberCampMarkerImage(): HTMLImageElement | null { return cached; }
+export const getLumberCampMarkerImage = slot.get;
