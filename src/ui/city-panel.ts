@@ -420,7 +420,7 @@ export function createCityPanelView(
   const landmarkPreview = getLegendaryLandmarkPreviewViewForCity(state, state.currentPlayer, city.id);
 
   const productionContext: CityProductionContext = {
-    city, state, callbacks, art: callbacks.art, iconOwner: productionIconOwner,
+    city, state, art: callbacks.art, iconOwner: productionIconOwner,
     productionPerTurn: yields.production, getCost: getDisplayedCost, activeLegendaryEntry,
   };
 
@@ -502,7 +502,10 @@ export function createCityPanelView(
     });
   }
   appendIdleSelector(listContent, productionContext);
-  appendCurrentProduction(listContent, productionContext);
+  const rushBuy = callbacks.onRushBuyActiveProduction;
+  appendCurrentProduction(listContent, productionContext, rushBuy
+    ? occurrence => rerenderPanel(rushBuy(city.id, occurrence))
+    : undefined);
   appendProductionQueue(listContent, productionContext);
   if (cityWonderProject) {
     appendText(listContent, 'div', `Wonder carryover: ${cityWonderProject.transferableProduction}`, 'margin-bottom:12px;font-size:12px;opacity:0.75;');
@@ -916,13 +919,6 @@ export function createCityPanelView(
         const nextState = callbacks.onMoveQueueItem?.(city.id, index, index + 1);
         rerenderPanel(nextState);
       }
-    });
-  });
-
-  panel.querySelectorAll<HTMLElement>('[data-rush-buy]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const nextState = callbacks.onRushBuyActiveProduction?.(city.id);
-      rerenderPanel(nextState);
     });
   });
 

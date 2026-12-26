@@ -21,6 +21,7 @@ import { getClaimedTrophyGoldPerTurn } from './beast-system';
 import { getReligionTithesGold } from './religion-system';
 import { UNIT_DEFINITIONS } from './unit-definitions';
 import { resolveCivDefinition } from './civ-registry';
+import { getMajorCiv } from './civilization-liveness';
 import { buildProductionCostContext, getProductionCostForCivItem } from './production-cost-context';
 
 import { getCityMaterialProjection } from './city-production-materials';
@@ -270,16 +271,13 @@ function queuedItemDenial(state: GameState, civId: string, civType: string, city
   return trainable || graced ? null : 'no-longer-available';
 }
 
-export interface RushBuyQuote {
-  available: boolean;
-  itemId: string | null;
+export type RushBuyQuote = {
   cost: number;
-  reason: RushBuyDisabledReason | null;
-  message: string | null;
   status: EconomyProjection;
-  /** #1506 MR09: exact rows this active item still lacks; empty when the recipe is fully held. */
-  missingMaterials: readonly MaterialFundingRow[];
-}
+} & (
+  | { available: true; itemId: string; occurrence: number; reason: null; message: null; missingMaterials: readonly [] }
+  | { available: false; itemId: string | null; reason: RushBuyDisabledReason; message: string; missingMaterials: readonly MaterialFundingRow[] }
+);
 
 const techErasById = oncePerSize(() => TECH_TREE.length, () => new Map(TECH_TREE.map(tech => [tech.id, tech.era])));
 
@@ -863,7 +861,7 @@ export function getRushBuyQuote(
   precomputedOwnerStatus?: EconomyProjection,
 ): RushBuyQuote {
   const city = state.cities[cityId];
-  const civ = state.civilizations[civId];
+  const civ = getMajorCiv(state.civilizations, civId);
   // #1125: `calculateCivEconomy` is a pure function of `(state, civId)` -- no
   // per-city input at all -- so a caller checking several of one civ's cities
   // against the SAME unchanged `state` (the AI treasury batch loop) can compute
@@ -877,7 +875,8 @@ export function getRushBuyQuote(
     return { available: false, itemId: null, cost: 0, reason: 'invalid-active-item', message: 'This production item cannot be bought.', status: ownerStatus, missingMaterials: [] };
   }
 
-  if (city.owner !== civId) {
+  // This owned city supplies the survival asset. Elimination still disqualifies its owner.
+  if (city.owner !== civId || civ.isEliminated) {
     return { available: false, itemId: null, cost: 0, reason: 'not-owner', message: 'Only the owner can buy production.', status: ownerStatus, missingMaterials: [] };
   }
 
@@ -947,7 +946,16 @@ export function getRushBuyQuote(
     };
   }
 
-  return { available: true, itemId, cost: rushCost, reason: null, message: null, status: ownerStatus, missingMaterials: [] };
+  return {
+    available: true,
+    itemId,
+    occurrence: city.productionMaterials?.activeOccurrence ?? 0,
+    cost: rushCost,
+    reason: null,
+    message: null,
+    status: ownerStatus,
+    missingMaterials: [],
+  };
 }
 
 export function formatGoldHudText(status: EconomyStatus | EconomyProjection, currentGold: number): string {

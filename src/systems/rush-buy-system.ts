@@ -51,7 +51,7 @@ export interface RushBuyOptions {
    * longer matches must not purchase the next identical queued item. Omit only for a caller that
    * has just read the city in the same synchronous step.
    */
-  expectedOccurrence?: number;
+  expectedOccurrence: number;
 }
 
 export function rushBuyActiveProduction(
@@ -59,26 +59,14 @@ export function rushBuyActiveProduction(
   civId: string,
   cityId: string,
   bus: EventBus,
-  options: RushBuyOptions = {},
+  options?: RushBuyOptions,
 ): RushBuyResult {
   const quote = getRushBuyQuote(state, civId, cityId);
-  if (!quote.available || !quote.itemId) {
-    return {
-      ok: false,
-      state,
-      reason: quote.reason ?? 'invalid-active-item',
-      message: quote.message ?? 'This production item cannot be bought.',
-    };
+  if (!quote.available) {
+    return { ok: false, state, reason: quote.reason, message: quote.message };
   }
 
-  const city = state.cities[cityId];
-  const civ = state.civilizations[civId];
-  if (!city || !civ || civ.isEliminated || city.owner !== civId) {
-    return { ok: false, state, reason: 'not-owner', message: 'Only the owner can buy production.' };
-  }
-
-  const occurrence = city.productionMaterials?.activeOccurrence ?? 0;
-  if (options.expectedOccurrence !== undefined && options.expectedOccurrence !== occurrence) {
+  if (options && options.expectedOccurrence !== quote.occurrence) {
     return {
       ok: false,
       state,

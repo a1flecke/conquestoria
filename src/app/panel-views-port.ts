@@ -296,7 +296,7 @@ export interface CityPanelCallbacks {
    *  selected-unit-info.ts's Establish Route button. */
   onEstablishRoute?: (caravanId: string) => void;
   onSetIdleProduction?: (cityId: string, mode: 'gold' | 'science' | null) => GameState | void;
-  onRushBuyActiveProduction?: (cityId: string) => GameState | void;
+  onRushBuyActiveProduction?: (cityId: string, expectedOccurrence: number) => GameState | void;
   /** #1338: place or end the light Imperial Levy on a city held by recent conquest. */
   onSetCityLevy?: (cityId: string, enabled: boolean) => GameState | void;
   onAppeaseFaction?: (cityId: string) => GameState | void;

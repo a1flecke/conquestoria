@@ -1105,7 +1105,7 @@ describe('city-panel navigation', () => {
     expect(rendered).toContain('Net treasury:');
     expect(rendered).toContain('Buy now: 25 gold');
     clickElement(panel.querySelector('[data-rush-buy]'));
-    expect(onRushBuyActiveProduction).toHaveBeenCalledWith(city.id);
+    expect(onRushBuyActiveProduction).toHaveBeenCalledWith(city.id, 0);
   });
 
   it('production-decision arc: the active item shows an honest estimate label and a queue-head loss warning only when something is stored', () => {
@@ -2932,8 +2932,8 @@ describe('city-panel unrest recommendations — #919 MR3', () => {
 
     const panel = createCityPanel(container, city, state, {
       ...cb(),
-      onRushBuyActiveProduction: cityId => {
-        const result = rushBuyActiveProduction(state, state.currentPlayer, cityId, new EventBus());
+      onRushBuyActiveProduction: (cityId, expectedOccurrence) => {
+        const result = rushBuyActiveProduction(state, state.currentPlayer, cityId, new EventBus(), { expectedOccurrence });
         return result.ok ? result.state : state;
       },
     });

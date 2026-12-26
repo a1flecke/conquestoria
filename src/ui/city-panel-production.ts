@@ -1,5 +1,4 @@
 // The city panel's production area: fuel, idle conversion, the item being built and the queue behind it.
-// The panel wires the buttons by their data attributes.
 import { appendElement, appendMarkup, appendStyledButton, appendText, appendSlot } from '@/ui/dom-text';
 import { requireIndex } from '@/systems/record-entry';
 import { getProductionDisplayName } from '@/systems/city-production-presentation';
@@ -13,14 +12,13 @@ import type { getLegendaryWonderPresentationForCity } from '@/systems/legendary-
 import type { SpriteArt } from '@/app/ports';
 import { getProductionItemIconHtml, type ProductionIconOwner } from './city-panel-building-icon';
 import { describeHeadChangeLoss, describeProductionDecision } from './production-decision-copy';
-import { type City, type CityPanelCallbacks, type GameState, getRushBuyReasonText } from './city-panel-helpers';
+import { type City, type GameState, getRushBuyReasonText } from './city-panel-helpers';
 
 type WonderEntry = ReturnType<typeof getLegendaryWonderPresentationForCity>[number];
 
 export interface CityProductionContext {
   readonly city: City;
   readonly state: GameState;
-  readonly callbacks: CityPanelCallbacks;
   readonly art: SpriteArt;
   readonly iconOwner: ProductionIconOwner;
   readonly productionPerTurn: number;
@@ -71,8 +69,12 @@ function materialRowsFor({ city, state }: CityProductionContext): NonNullable<Re
   return city.owner === state.currentPlayer ? getCityMaterialQueueRows(state, city.owner, city.id) ?? [] : [];
 }
 
-export function appendCurrentProduction(parent: HTMLElement, context: CityProductionContext): void {
-  const { city, state, callbacks, art, iconOwner, productionPerTurn, getCost, activeLegendaryEntry } = context;
+export function appendCurrentProduction(
+  parent: HTMLElement,
+  context: CityProductionContext,
+  onRushBuy?: (expectedOccurrence: number) => void,
+): void {
+  const { city, state, art, iconOwner, productionPerTurn, getCost, activeLegendaryEntry } = context;
   if (city.productionQueue.length === 0) return;
   const currentItem = requireIndex(city.productionQueue, 0);
   const totalCost = getCost(currentItem);
@@ -157,7 +159,7 @@ export function appendCurrentProduction(parent: HTMLElement, context: CityProduc
 
   const rushQuote = getRushBuyQuote(state, city.owner, city.id);
   const rushReason = getRushBuyReasonText(rushQuote.reason);
-  const rushDisabled = !rushQuote.available || !callbacks.onRushBuyActiveProduction;
+  const rushDisabled = !rushQuote.available || !onRushBuy;
   const rushRow = appendElement(card, 'div', 'display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap;');
   const rushColors = rushDisabled
     ? 'background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);color:rgba(255,255,255,0.45);cursor:not-allowed;'
@@ -166,6 +168,9 @@ export function appendCurrentProduction(parent: HTMLElement, context: CityProduc
     `min-height:44px;padding:7px 10px;border-radius:6px;font-size:12px;font-weight:bold;${rushColors}`,
     { type: 'button', 'data-rush-buy': 'active', title: rushReason ?? '' });
   rushButton.disabled = rushDisabled;
+  if (rushQuote.available && onRushBuy) {
+    rushButton.addEventListener('click', () => onRushBuy(rushQuote.occurrence));
+  }
   if (rushReason) appendSlot(rushRow, 'span', 'rush-reason', rushReason, 'font-size:11px;color:#d9a25c;');
 
   if (notes.rushNote) appendText(card, 'div', notes.rushNote, 'font-size:11px;opacity:0.85;margin-top:6px;').dataset.rushNote = 'true';
