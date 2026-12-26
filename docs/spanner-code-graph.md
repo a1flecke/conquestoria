@@ -26,7 +26,14 @@ mise run spannercg:index
 mise run spannercg:config
 ```
 
-To keep the graph fresh after pulling or committing changes:
+To keep the graph fresh automatically as PRs land on `origin/main` (macOS `launchd` agent, checks every 15 minutes using an isolated cache clone and skips if Spanner Omni is stopped or `origin/main` has not moved):
+
+```bash
+mise run spannercg:auto-sync:install
+mise run spannercg:auto-sync:status
+```
+
+Or sync manually at any time:
 
 ```bash
 mise run spannercg:sync
@@ -54,6 +61,11 @@ mise run spanner:down
 | `mise run spannercg:serve` | `scripts/spannercg.sh serve` | Runs the SpannerCG MCP server over `stdio` for local MCP clients. |
 | `mise run spannercg:status` | `scripts/spannercg.sh status` | Fast check for `spannercg.json`, CLI availability, and `127.0.0.1:15000` reachability. |
 | `mise run spannercg:config` | `scripts/spannercg.sh config` | Prints copy-pasteable MCP configuration snippets without modifying user config files. |
+| `mise run spannercg:auto-sync:install` | `scripts/spannercg-auto-sync.sh install` | Installs and loads a macOS `launchd` agent (`dev.conquestoria.spannercg-sync`) that checks `origin/main` every 15 minutes and runs an incremental sync only when the SHA advances and Spanner Omni is running. |
+| `mise run spannercg:auto-sync:uninstall` | `scripts/spannercg-auto-sync.sh uninstall` | Unloads and removes the macOS `launchd` agent. |
+| `mise run spannercg:auto-sync:status` | `scripts/spannercg-auto-sync.sh status` | Shows whether the `launchd` agent is loaded, the last synced SHA, Spanner Omni reachability, and log path. |
+| `mise run spannercg:auto-sync:run` | `scripts/spannercg-auto-sync.sh run` | Runs one auto-sync check immediately against `origin/main`. |
+| `mise run spannercg:auto-sync:logs` | `scripts/spannercg-auto-sync.sh logs` | Prints recent lines from the auto-sync log. |
 
 ## Security model
 

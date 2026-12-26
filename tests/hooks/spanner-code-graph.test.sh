@@ -7,6 +7,7 @@ set -eu
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 OMNI="$ROOT/scripts/spanner-omni.sh"
 CG="$ROOT/scripts/spannercg.sh"
+AUTO="$ROOT/scripts/spannercg-auto-sync.sh"
 CONFIG="$ROOT/spannercg.json"
 MISE="$ROOT/mise.toml"
 
@@ -14,8 +15,10 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 
 [ -x "$OMNI" ] || fail "scripts/spanner-omni.sh must be executable"
 [ -x "$CG" ] || fail "scripts/spannercg.sh must be executable"
+[ -x "$AUTO" ] || fail "scripts/spannercg-auto-sync.sh must be executable"
 bash -n "$OMNI" || fail "syntax error in scripts/spanner-omni.sh"
 bash -n "$CG" || fail "syntax error in scripts/spannercg.sh"
+bash -n "$AUTO" || fail "syntax error in scripts/spannercg-auto-sync.sh"
 echo "ok 1: scripts are executable and syntactically valid"
 
 # 2. spannercg.json is valid JSON with repoId + exclude and no cloud coordinates.
@@ -102,11 +105,37 @@ echo "$run_line" | grep -q -- '--listen-addresses 0\.0\.0\.0' || fail "missing c
 echo "ok 5: spanner-omni.sh invokes podman with loopback-only ports and named volume"
 
 # 6. mise.toml defines the spanner and spannercg tasks and does NOT add spannercg to [tools].
-for task in spanner:up spanner:down spanner:status spanner:logs spannercg:up spannercg:setup spannercg:index spannercg:sync spannercg:serve spannercg:status spannercg:config; do
+for task in spanner:up spanner:down spanner:status spanner:logs spannercg:up spannercg:setup spannercg:index spannercg:sync spannercg:serve spannercg:status spannercg:config spannercg:auto-sync:install spannercg:auto-sync:uninstall spannercg:auto-sync:status spannercg:auto-sync:run spannercg:auto-sync:logs; do
   grep -qF "[tasks.\"$task\"]" "$MISE" || fail "mise.toml missing task $task"
 done
 grep -q 'spannercg' <(sed -n '/^\[tools\]/,/^\[/p' "$MISE") \
   && fail "mise.toml [tools] must stay lean for CI/cloud and not install spannercg"
 echo "ok 6: mise.toml exposes spanner/spannercg tasks without bloating [tools]"
+
+# 7. spannercg-auto-sync.sh: cloud/CI refusal, skip when Spanner Omni is down, SHA-gated sync, and plist generation.
+set +e
+out_auto_ci="$(env -u CI -u GITHUB_ACTIONS -u CODESPACES -u CLOUD_SHELL CI=true "$AUTO" run 2>&1)"
+code_auto_ci=$?
+set -e
+[ "$code_auto_ci" -ne 0 ] || fail "spannercg-auto-sync.sh must refuse when CI=true"
+echo "$out_auto_ci" | grep -qi 'cloud/CI' || fail "auto-sync CI refusal must explain cloud/CI"
+
+# Unused high port -> skips cleanly with exit 0.
+out_down="$(env -u CI -u GITHUB_ACTIONS -u CODESPACES -u CLOUD_SHELL SPANNER_OMNI_PORT=19999 SPANNERCG_SYNC_DIR="$TMP_DIR/sync-down" "$AUTO" run 2>&1)"
+echo "$out_down" | grep -qi 'not running; skipping' || fail "auto-sync must skip cleanly when Spanner Omni is not running: $out_down"
+
+# Plist generation validates interval and writes expected label/script without touching ~/Library.
+PLIST_OUT="$TMP_DIR/test.plist"
+set +e
+env -u CI -u GITHUB_ACTIONS -u CODESPACES -u CLOUD_SHELL SPANNERCG_SYNC_INTERVAL=10 SPANNERCG_SYNC_PLIST="$PLIST_OUT" "$AUTO" write-plist >/dev/null 2>&1
+code_bad_int=$?
+set -e
+[ "$code_bad_int" -ne 0 ] || fail "write-plist must reject intervals under 60s"
+
+env -u CI -u GITHUB_ACTIONS -u CODESPACES -u CLOUD_SHELL SPANNERCG_SYNC_INTERVAL=900 SPANNERCG_SYNC_PLIST="$PLIST_OUT" SPANNERCG_SYNC_DIR="$TMP_DIR/sync-state" "$AUTO" write-plist
+grep -q '<string>dev.conquestoria.spannercg-sync</string>' "$PLIST_OUT" || fail "plist missing label"
+grep -q 'spannercg-auto-sync.sh' "$PLIST_OUT" || fail "plist missing script path"
+grep -q '<integer>900</integer>' "$PLIST_OUT" || fail "plist missing interval"
+echo "ok 7: spannercg-auto-sync.sh enforces cloud/CI guard, down-skip, and plist generation"
 
 echo "spanner-code-graph.test.sh: all scenarios passed"

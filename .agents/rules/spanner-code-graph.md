@@ -1,6 +1,6 @@
 ---
 trigger: glob
-globs: "**/scripts/spanner-omni.sh, **/scripts/spannercg.sh, **/spannercg.json, **/docs/spanner-code-graph.md, **/mise.toml, **/.claude/hooks/block-unsafe-podman.sh, **/tests/hooks/block-unsafe-podman.test.sh"
+globs: "**/scripts/spanner-omni.sh, **/scripts/spannercg.sh, **/scripts/spannercg-auto-sync.sh, **/spannercg.json, **/docs/spanner-code-graph.md, **/mise.toml, **/.claude/hooks/block-unsafe-podman.sh, **/tests/hooks/block-unsafe-podman.test.sh"
 description: "Canonical Conquestoria rules for local Spanner Omni and SpannerCG (code graph) via mise."
 ---
 
