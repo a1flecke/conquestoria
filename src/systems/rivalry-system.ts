@@ -161,7 +161,7 @@ export function deriveRivalryFacts(state: GameState, civId: string, opponentCivI
 
 function recencyWeight(fact: RivalryFact, currentTurn: number): number {
   const weight = HOSTILE_FACT_WEIGHT[fact.type];
-  if (!weight) return 0;
+  if (!weight || !Number.isFinite(currentTurn) || !Number.isFinite(fact.turn)) return 0;
   const age = currentTurn - fact.turn;
   if (age > 80) return weight * 0.25;
   if (age > 40) return weight * 0.5;
@@ -187,6 +187,7 @@ export function classifyRivalry(
   opponentCivId: string,
   facts: RivalryFact[],
 ): RivalryStatus {
+  if (civId === opponentCivId) return 'none';
   const peak = peakIntensity(facts);
   if (peak < RIVAL_INTENSITY_THRESHOLD) return 'none';
 

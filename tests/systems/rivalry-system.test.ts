@@ -329,5 +329,13 @@ describe('rivalry-system (#989)', () => {
       },
     };
     expect(deriveRivalryFacts(state, 'attacker', 'attacker')).toEqual([]);
+    expect(classifyRivalry(state, 'attacker', 'attacker', [
+      { type: 'capital-captured', turn: 1 },
+      { type: 'repeated-wars', turn: 2, warCount: 2 },
+    ])).toBe('none');
+    expect(classifyRivalry(state, 'attacker', 'defender', [
+      { type: 'capital-captured', turn: Number.NaN },
+      { type: 'repeated-wars', turn: Number.NaN, warCount: 2 },
+    ])).toBe('cooling');
   });
 });

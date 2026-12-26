@@ -889,4 +889,20 @@ describe('a fleet defends its haven only against ships it can reach (#2302)', ()
   it('ignores one in water it cannot sail to', () => {
     expect(choosePersistentPirateIntent(haven({ q: 7, r: 7 }), 'pirate-1')?.targetUnitId).not.toBe('intruder');
   });
+
+  it('ignores dead warships as transport escorts and skips eliminated civs as raid targets', () => {
+    const state = stateWithMap(oceanGrid());
+    const transport = unit('t1', 'transport', 'player', { q: 5, r: 5 });
+    const deadEscort = { ...unit('w1', 'frigate', 'player', { q: 5, r: 6 }), health: 0 };
+    addUnit(state, transport);
+    addUnit(state, deadEscort);
+    expect(isTransportEscorted(state, transport)).toBe(false);
+
+    addUnit(state, unit('corsair', 'pirate_corsair', 'pirate-1', { q: 2, r: 5 }));
+    ownedPirates(state).factions['pirate-1'] = faction('pirate-1', 'raiding', {
+      kind: 'coastal-enclave', position: { q: 1, r: 5 }, integrity: 100, maxIntegrity: 100,
+    }, ['corsair']);
+    owned(state.civilizations, 'player').isEliminated = true;
+    expect(choosePirateIntent(state, 'pirate-1')?.targetCivId).not.toBe('player');
+  });
 });

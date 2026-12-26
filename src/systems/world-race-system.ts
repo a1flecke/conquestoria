@@ -53,11 +53,12 @@ export function getWorldRaceLaunchStatus(state: GameState, civId: string, kind: 
     if (!city || city.owner !== civId || !city.productionQueue.includes(definition.launchBuildingId)) continue;
     const cost = getProductionCostForCivItem(state, civId, cityId, definition.launchBuildingId);
     const isHead = city.productionQueue[0] === definition.launchBuildingId;
+    const progress = isHead && Number.isFinite(city.productionProgress) ? Math.max(0, city.productionProgress) : 0;
     return {
       queued: true,
       hostCityId: cityId,
       hostCityName: city.name,
-      progress: isHead ? city.productionProgress : 0,
+      progress,
       cost,
     };
   }

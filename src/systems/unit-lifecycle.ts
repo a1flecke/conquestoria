@@ -71,11 +71,12 @@ export function resetUnitTurn(unit: Unit): Unit {
   const severeSupplyPenalty = unit.landSupply?.state === 'severe' ? 1 : 0;
   // #883: a depleted fleet loses one movement point the same way, from the same one allowance.
   const navalPenalty = getNavalOperationsMovementPenalty(unit);
+  const movementBonus = unit.movementBonus !== undefined && Number.isFinite(unit.movementBonus) ? unit.movementBonus : 0;
   const base: Unit = {
     ...rest,
     movementPointsLeft: Math.max(
       1,
-      UNIT_DEFINITIONS[unit.type].movementPoints + (unit.movementBonus ?? 0) - severeSupplyPenalty - navalPenalty,
+      UNIT_DEFINITIONS[unit.type].movementPoints + movementBonus - severeSupplyPenalty - navalPenalty,
     ),
     hasMoved: false,
     hasActed: false,

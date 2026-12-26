@@ -6,6 +6,7 @@ import type { City, GameState, HexTile } from '@/core/types';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import {
   canConnectCityToCapitalByOwnedRoad,
+  chooseRoadBuilderUnit,
   getCitiesConnectedToCapital,
   getOwnedRoadTileCount,
   getRoadBuildTarget,
@@ -401,6 +402,29 @@ describe('getRoadBuildTarget', () => {
     });
     expect(getCitiesConnectedToCapital(s, 'player', 'any-road').size).toBe(0);
     expect(canConnectCityToCapitalByOwnedRoad(s, 'player', 'outpost')).toBe(false);
+    expect(getOwnedRoadTileCount(s, 'player')).toBe(0);
+    expect(getRoadBuildTarget(s, 'player')).toBeNull();
+  });
+
+  it('ignores dead workers in chooseRoadBuilderUnit', () => {
+    const s = baseState({
+      map: makeMap(3, false, new Set()),
+      cities: {
+        capital: city({ id: 'capital', position: { q: 0, r: 0 } }),
+        outpost: city({ id: 'outpost', position: { q: 2, r: 0 } }),
+      },
+      civilizations: {
+        player: { ...fixtureValue(baseState().civilizations.player), cities: ['capital', 'outpost'], units: ['dead-worker'] },
+      },
+      units: {
+        'dead-worker': {
+          id: 'dead-worker', type: 'worker', owner: 'player', position: { q: 0, r: 0 },
+          movementPointsLeft: 2, health: 0, experience: 0, hasMoved: false, hasActed: false,
+          chargesRemaining: 2, isResting: false,
+        },
+      },
+    });
+    expect(chooseRoadBuilderUnit(s, 'player')).toBeNull();
   });
 
 });
