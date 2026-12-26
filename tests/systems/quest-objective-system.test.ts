@@ -118,4 +118,21 @@ describe('quest objective feasibility', () => {
     // Pricing both items as one pool of work makes the ETA disagree with the turn's carry cap.
     expect(estimateCaravanReadyTurns(state, 'player', city.id)).toBe(2);
   });
+
+  it('rejects eliminated civilizations and non-finite inputs in quest feasibility helpers', () => {
+    const { state, city } = objectiveState('quest-elim-guards');
+    const cityId = fixtureValue(city).id;
+    fixtureValue(city).owner = 'player';
+    owned(state.civilizations, 'player').cities = [cityId];
+    owned(state.civilizations, 'player').gold = 500;
+    owned(owned(state.civilizations, 'player'), 'techState').completed.push('trade-routes');
+
+    expect(canReachGoldRequirement(state, 'player', Number.NaN, 10)).toBe(false);
+    expect(canReachGoldRequirement(state, 'player', 100, -1)).toBe(false);
+    expect(canReachGoldRequirement(state, 'player', 100, Number.NaN)).toBe(false);
+
+    owned(state.civilizations, 'player').isEliminated = true;
+    expect(canReachGoldRequirement(state, 'player', 100, 10)).toBe(false);
+    expect(estimateCaravanReadyTurns(state, 'player', cityId)).toBe(Number.POSITIVE_INFINITY);
+  });
 });

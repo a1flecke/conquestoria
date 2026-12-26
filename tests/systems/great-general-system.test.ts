@@ -950,4 +950,26 @@ describe('#885 save/load — no shape change, content-patch semantics', () => {
     expect(next).toBe(state);
     expect(next.pendingGeneralCandidateChoices ?? []).toEqual([]);
   });
+
+  it('handles non-finite threshold/progress inputs and suppresses eliminated civ choice and spawn', () => {
+    expect(getGeneralThreshold(Number.POSITIVE_INFINITY)).toBe(100);
+    expect(getGeneralThreshold(Number.NaN)).toBe(100);
+    expect(getGeneralThreshold(-3)).toBe(100);
+
+    const base = { points: 45, generalsEarned: 1 };
+    expect(addGeneralProgress(base, Number.NaN)).toEqual(base);
+    expect(addGeneralProgress(base, Number.POSITIVE_INFINITY)).toEqual(base);
+    expect(addGeneralProgress(base, -10)).toEqual(base);
+
+    const state = createNewGame({ civType: 'rome', mapSize: 'small', opponentCount: 1, gameTitle: 't', seed: 's-elim-spawn' });
+    state.pendingGeneralCandidateChoices = [
+      { civId: 'player', candidateDefinitionIds: ['gen_caesar'], triggerEventLabel: 'battle' },
+    ];
+    owned(state.civilizations, 'player').isEliminated = true;
+    expect(getPendingGeneralChoiceForViewer(state, 'player')).toBeUndefined();
+
+    const afterSpawn = spawnGeneralForCiv(state, 'player', 'gen_caesar');
+    expect(afterSpawn.pendingGeneralCandidateChoices).toEqual([]);
+    expect(Object.values(afterSpawn.units).filter(u => u.type === 'great_general')).toHaveLength(0);
+  });
 });

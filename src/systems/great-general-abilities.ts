@@ -37,12 +37,14 @@ export function getHeroicCommandEligibility(
 ): HeroicCommandEligibility {
   const definition = resolveGeneralDefinition(state, general.generalDefinitionId);
   const maxCharges = definition ? resolveGeneralMechanics(definition).maxCommandCharges : 0;
-  const chargesUsed = general.generalCommandChargesUsed ?? 0;
+  const rawChargesUsed = general.generalCommandChargesUsed ?? 0;
+  const chargesUsed = Number.isFinite(rawChargesUsed) ? Math.max(0, rawChargesUsed) : maxCharges;
   const chargesRemaining = Math.max(0, maxCharges - chargesUsed);
-  const cooldownUntil = general.generalCommandCooldownUntilTurn ?? 0;
+  const rawCooldownUntil = general.generalCommandCooldownUntilTurn ?? 0;
+  const cooldownUntil = Number.isFinite(rawCooldownUntil) ? rawCooldownUntil : 0;
   const cooldownTurnsRemaining = Math.max(0, cooldownUntil - state.turn);
 
-  if ((general.health !== undefined && general.health <= 0) || general.airBase) {
+  if ((general.health !== undefined && (!Number.isFinite(general.health) || general.health <= 0)) || general.airBase) {
     return {
       eligible: false,
       reason: 'This General is not on the map to issue commands.',
@@ -106,10 +108,11 @@ export function spendHeroicCommandCharge(state: GameState, generalUnitId: string
   const general = state.units[generalUnitId];
   const definition = general ? resolveGeneralDefinition(state, general.generalDefinitionId) : undefined;
   if (!general || !definition) return state;
-  if (general.health <= 0 || general.transportId || general.airBase) return state;
+  if (!Number.isFinite(general.health) || general.health <= 0 || general.transportId || general.airBase) return state;
   if (state.civilizations[general.owner]?.isEliminated) return state;
 
-  const used = (general.generalCommandChargesUsed ?? 0) + 1;
+  const priorUsed = general.generalCommandChargesUsed ?? 0;
+  const used = (Number.isFinite(priorUsed) ? Math.max(0, priorUsed) : 0) + 1;
   const withSpend: GameState = {
     ...state,
     units: {

@@ -161,5 +161,11 @@ describe('defensive leagues', () => {
       const league: DefensiveLeague = { id: 'l-1', members: ['civ-a', 'civ-b'], formedTurn: 5 };
       expect(shouldApplyLeaveLeagueTreachery(league, 'outsider', [{ civA: 'civ-a', civB: 'enemy' }])).toBe(false);
     });
+
+    it('ignores self-war pairs and rejects NaN relationship in canProposeLeague', () => {
+      const league: DefensiveLeague = { id: 'l-1', members: ['civ-a', 'civ-b'], formedTurn: 5 };
+      expect(shouldApplyLeaveLeagueTreachery(league, 'civ-a', [{ civA: 'civ-b', civB: 'civ-b' }])).toBe(false);
+      expect(canProposeLeague(['writing'], [], null, false, { 'civ-b': Number.NaN }, 'civ-b')).toBe(false);
+    });
   });
 });

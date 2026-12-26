@@ -19,7 +19,10 @@ export function canProposeLeague(
   if (isVassal) return false;
   if (currentLeague) return false;
   if (!completedTechs.some(t => WRITING_TECHS.includes(t))) return false;
-  if (targetCivId && relationships && (relationships[targetCivId] ?? 0) <= 0) return false;
+  if (targetCivId && relationships) {
+    const relationship = relationships[targetCivId] ?? 0;
+    if (!Number.isFinite(relationship) || relationship <= 0) return false;
+  }
   return true;
 }
 
@@ -94,7 +97,7 @@ export function shouldApplyLeaveLeagueTreachery(
   if (!league.members.includes(leavingCivId)) return false;
   const remaining = league.members.filter(m => m !== leavingCivId);
   return remaining.some(member =>
-    warPairs.some(w => w.civA === member || w.civB === member),
+    warPairs.some(w => w.civA !== w.civB && (w.civA === member || w.civB === member)),
   );
 }
 

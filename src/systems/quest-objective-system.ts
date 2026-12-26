@@ -59,7 +59,8 @@ export function canReachGoldRequirement(
   duration: number,
 ): boolean {
   const civ = state.civilizations[majorCivId];
-  if (!civ) return false;
+  if (!civ || civ.isEliminated) return false;
+  if (!Number.isFinite(requiredGold) || !Number.isFinite(duration) || duration < 0) return false;
   const { netGoldPerTurn } = calculateCivEconomy(state, majorCivId);
   return civ.gold + Math.max(0, netGoldPerTurn) * duration >= requiredGold;
 }
@@ -122,7 +123,7 @@ function queueTurnsThroughCaravan(state: GameState, cityId: string, productionPe
 export function estimateCaravanReadyTurns(state: GameState, majorCivId: string, cityId: string): number {
   const city = state.cities[cityId];
   const civ = state.civilizations[majorCivId];
-  if (!city || city.owner !== majorCivId || !civ) return Number.POSITIVE_INFINITY;
+  if (!city || city.owner !== majorCivId || !civ || civ.isEliminated) return Number.POSITIVE_INFINITY;
 
   const availableResources = getCivAvailableResources(state, majorCivId);
   const trainable = getTrainableUnitsForCity(
@@ -154,7 +155,7 @@ function hasRouteCapacity(state: GameState, cityId: string): boolean {
 function idleCaravanCanReachDestination(state: GameState, majorCivId: string, destinationId: string): boolean {
   return requireIndex(state.civilizations, majorCivId).units
     .map(unitId => state.units[unitId])
-    .filter(unit => unit?.type === 'caravan' && !unit.committedToRouteId)
+    .filter(unit => unit?.type === 'caravan' && unit.health > 0 && !unit.transportId && !unit.airBase && !unit.committedToRouteId)
     .some(caravan => Boolean(caravan && canEstablishRoute(state, caravan, destinationId).ok));
 }
 
@@ -167,7 +168,8 @@ export function canPursueMinorCivTradeRoute(
   const civ = state.civilizations[majorCivId];
   const minorCiv = state.minorCivs[minorCivId];
   const destination = minorCiv ? state.cities[minorCiv.cityId] : undefined;
-  if (!civ || !minorCiv || !destination || minorCiv.isDestroyed) return false;
+  if (!civ || civ.isEliminated || !minorCiv || !destination || minorCiv.isDestroyed) return false;
+  if (!Number.isFinite(duration) || duration < 0) return false;
   if (!civ.techState.completed.includes('trade-routes')) return false;
   if (!hasDiscoveredMinorCiv(state, majorCivId, minorCivId)) return false;
   if (isMinorCivAtWar(state, majorCivId, minorCivId)) return false;
@@ -177,7 +179,7 @@ export function canPursueMinorCivTradeRoute(
 
   for (const cityId of civ.cities) {
     const city = state.cities[cityId];
-    if (!city || !hasRouteCapacity(state, cityId)) continue;
+    if (!city || city.owner !== majorCivId || !hasRouteCapacity(state, cityId)) continue;
     const landmassConnection = areTaggedLandmassesConnected(state.map, city.position, destination.position);
     if (landmassConnection === false) continue;
     if (landmassConnection === undefined
@@ -196,6 +198,8 @@ function eligibleHostileUnits(
   const visibility = state.civilizations[majorCivId]?.visibility;
   if (!visibility) return [];
   return Object.values(state.units)
+    .filter(unit => unit.health > 0 && !unit.transportId && !unit.airBase)
+    .filter(unit => !state.civilizations[unit.owner]?.isEliminated)
     .filter(unit => isQuestHostileOwner(state, majorCivId, unit.owner))
     .filter(unit => mapDistance(state.map, unit.position, issuerPosition) <= radius)
     .filter(unit => getVisibility(visibility, unit.position) === 'visible')
@@ -207,8 +211,9 @@ function getIssuerContext(context: QuestGenerationContext) {
   const { state, minorCivId, majorCivId } = context;
   const minorCiv = state.minorCivs[minorCivId];
   const issuerCity = minorCiv ? state.cities[minorCiv.cityId] : undefined;
-  if (!minorCiv || !issuerCity || minorCiv.isDestroyed || !state.civilizations[majorCivId]) return null;
-  return { minorCiv, issuerCity, duration: context.duration ?? 20, tuning: ERA_QUEST_TUNING[questEra(resolveCivilizationEra(state.civilizations[majorCivId].techState.completed))] };
+  const majorCiv = state.civilizations[majorCivId];
+  if (!minorCiv || !issuerCity || minorCiv.isDestroyed || !majorCiv || majorCiv.isEliminated) return null;
+  return { minorCiv, issuerCity, duration: context.duration ?? 20, tuning: ERA_QUEST_TUNING[questEra(resolveCivilizationEra(majorCiv.techState.completed))] };
 }
 
 function applyProgress(
@@ -272,11 +277,14 @@ const giftGoldHandler: QuestObjectiveHandler = {
       && canReachGoldRequirement(state, majorCivId, quest.target.amount, remainingTurns);
   },
   applyAction(state, minorCivId, quest, action) {
+    const actor = state.civilizations[action.actorCivId];
     return quest.target.type === 'gift_gold'
       && action.type === 'gift_gold'
       && action.minorCivId === minorCivId
       && action.amount === quest.target.amount
-      && (state.civilizations[action.actorCivId]?.gold ?? 0) >= quest.target.amount
+      && Boolean(actor)
+      && !actor?.isEliminated
+      && (actor?.gold ?? 0) >= quest.target.amount
       ? applyProgress(state, minorCivId, action.actorCivId, quest.target.amount)
       : null;
   },
@@ -366,10 +374,13 @@ const sponsorFestivalHandler: QuestObjectiveHandler = {
       && canReachGoldRequirement(state, majorCivId, quest.target.amount, remainingTurns);
   },
   applyAction(state, minorCivId, quest, action) {
+    const actor = state.civilizations[action.actorCivId];
     return quest.target.type === 'sponsor_festival'
       && action.type === 'sponsor_festival'
       && action.minorCivId === minorCivId
-      && (state.civilizations[action.actorCivId]?.gold ?? 0) >= quest.target.amount
+      && Boolean(actor)
+      && !actor?.isEliminated
+      && (actor?.gold ?? 0) >= quest.target.amount
       && hasAccessibleLuxury(state, action.actorCivId)
       ? applyProgress(state, minorCivId, action.actorCivId, quest.target.amount)
       : null;

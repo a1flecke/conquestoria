@@ -138,7 +138,8 @@ export function allocateFuelForRound(state: GameState): GameState {
     const fallbackByCity = new Map<string, string[]>();
     for (const cityId of civ.cities) fallbackByCity.set(cityId, []);
     for (const demand of demands) {
-      if (demand.units > 0 && getFreeQuantity(ledger, demand.goodId) >= demand.units) {
+      if (demand.units <= 0) continue;
+      if (getFreeQuantity(ledger, demand.goodId) >= demand.units) {
         const spent = consumeStock(ledger, demand.goodId, demand.units);
         if (spent.ok) {
           ledger = spent.ledger;

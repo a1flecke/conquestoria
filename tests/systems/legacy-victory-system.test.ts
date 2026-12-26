@@ -325,4 +325,50 @@ describe('Legacy Victory System (#1125)', () => {
     const econ = evaluateLegacyPath(state, playerId, 'economic');
     expect(econ.liveStage).toBe(0);
   });
+
+  it('ignores expired, self, and unrelated trade agreements in economic path criteria', () => {
+    const state = createBaseTwoMajorState();
+    const playerId = state.currentPlayer;
+    const rivalId = Object.keys(state.civilizations).find(id => id !== playerId)!;
+    const playerCities = addOwnedCities(state, playerId, 1, 8);
+    const rivalCities = addOwnedCities(state, rivalId, 1, 14);
+    owned(state.civilizations, playerId).gold = 0;
+    state.civilizations[playerId] = {
+      ...state.civilizations[playerId]!,
+      diplomacy: {
+        ...state.civilizations[playerId]!.diplomacy,
+        treaties: [
+          { type: 'trade_agreement', civA: playerId, civB: rivalId, turnsRemaining: 0 },
+          { type: 'trade_agreement', civA: playerId, civB: playerId, turnsRemaining: -1 },
+          { type: 'trade_agreement', civA: 'ai-9', civB: rivalId, turnsRemaining: -1 },
+        ],
+      },
+    };
+    state.marketplace = {
+      ...state.marketplace!,
+      tradeRoutes: [
+        {
+          id: 'r1',
+          fromCityId: playerCities[0]!,
+          toCityId: rivalCities[0]!,
+          foreignCivId: rivalId,
+          goldPerTrip: 20,
+          turnsPerTrip: 1,
+        },
+        {
+          id: 'r2',
+          fromCityId: playerCities[0]!,
+          toCityId: rivalCities[0]!,
+          foreignCivId: rivalId,
+          goldPerTrip: 20,
+          turnsPerTrip: 1,
+        },
+      ],
+    };
+
+    const econ = evaluateLegacyPath(state, playerId, 'economic');
+    const agreementCriterion = econ.criteria.find(c => c.id === 'reserve-or-agreements');
+    expect(agreementCriterion?.met ?? false).toBe(false);
+    expect(agreementCriterion?.currentText ?? '0g / 0 agreements').toContain('0 agreements');
+  });
 });

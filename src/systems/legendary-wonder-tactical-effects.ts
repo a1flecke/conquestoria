@@ -10,6 +10,7 @@ export function getCompletedLegendaryWonderTacticalEffects(
   civId: string,
   definitions: readonly LegendaryWonderDefinition[] = getLegendaryWonderDefinitions(),
 ): LegendaryWonderTacticalEffect[] {
+  if (state.civilizations[civId]?.isEliminated) return [];
   const definitionsById = new Map(definitions.map(definition => [definition.id, definition]));
   return Object.entries(state.completedLegendaryWonders ?? {})
     .filter(([, completion]) => completion.ownerId === civId)
@@ -101,7 +102,7 @@ export function getTacticalFortOccupantHealingBonus(
   const tile = state.map.tiles[hexKey(unit.position)];
   const definition = UNIT_DEFINITIONS[unit.type];
   if (!tile || tile.owner !== unit.owner || tile.improvement !== 'fort' || tile.improvementTurnsLeft > 0
-    || unit.transportId || definition.domain === 'naval' || definition.domain === 'air' || definition.strength <= 0) {
+    || unit.health <= 0 || unit.transportId || unit.airBase || definition.domain === 'naval' || definition.domain === 'air' || definition.strength <= 0) {
     return 0;
   }
   return getCompletedLegendaryWonderTacticalEffects(state, unit.owner, definitions)
@@ -120,13 +121,13 @@ export function getTacticalAdjacentCitadelDefense(
 ): TacticalCitadelDefenseResult {
   const defenderDefinition = UNIT_DEFINITIONS[defender.type];
   const role = getUnitRoleDefinition(defender.type)?.primaryRole;
-  if (defender.transportId || defenderDefinition.domain === 'naval' || defenderDefinition.domain === 'air'
+  if (defender.health <= 0 || defender.transportId || defender.airBase || defenderDefinition.domain === 'naval' || defenderDefinition.domain === 'air'
     || defenderDefinition.strength <= 0 || !role) return { multiplier: 1 };
   const hasOccupiedCitadel = mapNeighbors(state.map, defender.position).some(position => {
     const tile = state.map.tiles[hexKey(position)];
     if (!tile || tile.owner !== defender.owner || tile.improvement !== 'fort' || tile.improvementTurnsLeft > 0) return false;
     if (getFortificationTier(state.civilizations[defender.owner]?.techState.completed ?? []).id !== 'citadel') return false;
-    return Object.values(state.units).some(unit => unit.owner === defender.owner && !unit.transportId && hexKey(unit.position) === hexKey(position));
+    return Object.values(state.units).some(unit => unit.owner === defender.owner && unit.health > 0 && !unit.transportId && !unit.airBase && hexKey(unit.position) === hexKey(position));
   });
   if (!hasOccupiedCitadel) return { multiplier: 1 };
 
