@@ -1,6 +1,5 @@
 # Existing source lint findings. See scripts/lint/README.md.
 src/engine/ai/ai-amphibious-routing.ts	33fYCqME2v5f2UTgxnDiV1 X-jOlxrfS1ZmwD2eLDxM1S
-src/engine/ai/ai-camp-clearing.ts	H0xI0pbIoHNnMPFw8pfWPr
 src/engine/ai/ai-crisis-response.ts	5HwoAQ1PLfAg7-f_bugIxo 8-jV1bZ1l7FDuHux5iJuhk*2 TRh8dRiVcvdAAIbSt4-1E5 nEVQNeSQNgRixkP277bgn8
 src/engine/ai/ai-demand-seeds.ts	M_5iNcf925EWMC-utiq1Vo
 src/engine/ai/ai-diplomacy.ts	0hnDGwZUyz7yBu83qq1629 1KjekJk16lSGxkqmB1ltcv CpqKN6SAkfLBOYiqe8ElFG DwnsGIyBjRiDvA19CFl9yc*2 bJ3tyXCYNIBNkLX7rdC7o5 lloDzS1_pXqsypC8Oee5CB vxWR4stBO35EX5C6OFSAVc
@@ -15,7 +14,6 @@ src/engine/ai/ai-prepared-turn.ts	WRETx2PPgBkCtT2zWdwUWQ bXgpi18w7gvHoy64ScVIOT 
 src/engine/ai/ai-production-scoring.ts	i2jka8UJJ6F63cQYKyG7mU
 src/engine/ai/ai-research.ts	AjZaa3rCeS9mXkPkLZz1u8
 src/engine/ai/ai-spy-decisions.ts	w_4Ztt06a2UN-G7bYqg2Ut
-src/engine/ai/ai-standing-journeys.ts	nbak7GRuZUkc_g3kDCufFM
 src/engine/ai/ai-strategic-doctrine.ts	1rWPXxr3ShgSQxjlaNoqVn D_5Wl-uf0VF_6HObvVjhI0 W98osnGTWJVW9gAzSh7mU7
 src/engine/ai/ai-tactics.ts	B4l_Q8RaiHKX2AqeroGIBF HZyHDDcBn5DH9fUvbF6us8 jP4FUA6jovY88_ZTvXLpnU
 src/engine/ai/ai-tech-evaluation.ts	GiyB_6a1nMfJDb69MwH661
@@ -68,7 +66,7 @@ src/renderer/hex-renderer.ts	EcDzgg0rykTXifHueG9JH5 nqIaNeD93o2wqYvMqlq0Ln
 src/renderer/render-loop-entities.ts	J8soD710BD9iFOXx_ukj3s O1U1LdfNQc1bFbShvHzFwN
 src/renderer/render-loop.ts	22gnPeOp-257oYKMbCgXMN 8iGyUhhUC9MIyS2qKiuZj_ LmYOsdu-nFVsxnysc3QmAz Mls44iS9uM6S3Q9Ks6IeUi MrbGx1Q4-vgYIXMuxBv_8D X6osWqZQjKgH6Q-thK9Q5S XRjgh63FEzKtJCYQ3m9yVJ eUQbnlA82ncDnsrnIJLCy1 uscu4Ns0qRGL-rYld2qCDO xL9_IlyC276cHFOrYELKqL
 src/renderer/render-visibility.ts	kR7WCtH-AXgCUDKXJ85lEr
-src/renderer/sprite-overlay.ts	1BzblEP9nTGeE1v9jLIB83 n0EXlQlCN7Q8J0v4lRdddT sUnCq96DEi43aRSTdzwHiF
+src/renderer/sprite-overlay.ts	1BzblEP9nTGeE1v9jLIB83 n0EXlQlCN7Q8J0v4lRdddT
 src/renderer/sprites/buildings.tsx	EPhmrBhGigehRCGi-GdQBV
 src/renderer/sprites/sprite-loader.ts	PwpOGPvg9vDRtWRw1OvlsE
 src/renderer/sprites/sprite-system.tsx	EPhmrBhGigehRCGi-GdQBV
@@ -242,9 +240,6 @@ src/systems/world-pressure-presentation.ts	3gI-9oU7mWV__pyXkiyVXY R7qODTG9T_3BOv
 src/systems/zone-of-control-system.ts	CPtLUfVQ-sz8FWb7HTK4mm
 src/testing/freight-replay-capital.ts	FIknUpG8KYz7qoI2H6s-wg cFLadgRNZgtBfexd-S67k_ xhemEc2beababT3BI-HtK0*2
 src/engine/setup/scenario-steps/camp-step.ts	3HKhelaNWW4mgrWhewBa51
-src/ui/beast-sighting-banner.ts	ova11ZGdqEaHLekmtqxdoh
-src/ui/beast-slay-ceremony.ts	ova11ZGdqEaHLekmtqxdoh
-src/ui/bestiary-panel.ts	KduNZk6HRTIDNgaJci3nnQ
 src/ui/city-districts.ts	LDxxQ7yy0I_CD8siQs4Sqx
 src/ui/city-grid.ts	SYBMk4HKNzTB_r11fAnrIJ
 src/ui/city-panel-helpers.ts	20eN51exNK_lda69P1JSPs ELOKBxIXHCCOlIIboQKexL

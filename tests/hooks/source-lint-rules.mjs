@@ -31,6 +31,17 @@ const cases = [
     good: "export { compareIds } from '@/kernel/compare';",
   },
   {
+    rule: 'no-unsanitized/property',
+    bad: 'declare const svg: string; document.body.innerHTML = svg;',
+    good: `declare function trustedSpriteMarkup(markup: string): string; declare const svg: string;
+      document.body.innerHTML = trustedSpriteMarkup(svg);`,
+  },
+  {
+    rule: 'no-restricted-syntax',
+    bad: 'export function trustedSpriteMarkup(markup: string) { return markup; }',
+    good: "export { trustedSpriteMarkup } from '@/kernel/trusted-markup';",
+  },
+  {
     rule: '@typescript-eslint/switch-exhaustiveness-check',
     bad: `function resolve(mode: 'first' | 'second') {
       switch (mode) { case 'first': return 1; }

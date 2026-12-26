@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { asSpriteMarkup } from '@/kernel/trusted-markup';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { showBeastSightingBanner } from '@/ui/beast-sighting-banner';
 import { spriteArt } from '../helpers/sprite-art';
@@ -25,7 +26,7 @@ describe('beast-sighting-banner', () => {
   });
 
   it('draws the art it is handed (#2056 B4), and draws nothing for a beast without art', () => {
-    const unitSvg = vi.fn<SpriteArt['unitSvg']>(() => '<svg data-test-art="boar"></svg>');
+    const unitSvg = vi.fn<SpriteArt['unitSvg']>(() => asSpriteMarkup('<svg data-test-art="boar"></svg>'));
     showBeastSightingBanner(container, { ...BASE_OPTIONS, art: { ...spriteArt, unitSvg } });
     expect(unitSvg).toHaveBeenCalledWith('beast_boar', NEUTRAL_FACTION_PALETTE);
     expect(container.querySelector('[data-test-art="boar"]')).not.toBeNull();

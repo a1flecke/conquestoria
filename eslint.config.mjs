@@ -20,7 +20,7 @@ const htmlInterpolation = {
 
 // #2358: these each have one home. A second declaration is how ten copies of `compareIds` happened.
 const sharedHelper = {
-  selector: 'FunctionDeclaration[id.name=/^(appendText|canonicalMapCoord|capitalise|clamp|clampFinite|compareIds|copyCoord|countLabel|getPersonality|isFiniteCoord|isFiniteNumber|isNonNegativeInteger|isNonNegativeInt|isObject|isPlainRecord|isRecord|sameCoord)$/]',
+  selector: 'FunctionDeclaration[id.name=/^(appendText|canonicalMapCoord|capitalise|clamp|clampFinite|compareIds|copyCoord|countLabel|getPersonality|isFiniteCoord|isFiniteNumber|isNonNegativeInteger|isNonNegativeInt|isObject|isPlainRecord|isRecord|sameCoord|trustedSpriteMarkup)$/]',
   message: 'This helper already has one home: import it (src/kernel/*, or search for its declaration).',
 };
 
@@ -56,7 +56,7 @@ export default defineConfig([
         'ts-nocheck': true,
       }],
       'no-restricted-syntax': ['error', doubleAssertion, htmlInterpolation, sharedHelper],
-      'no-unsanitized/property': 'error',
+      'no-unsanitized/property': ['error', { escape: { methods: ['trustedSpriteMarkup'] } }],
       'no-unsanitized/method': 'error',
       'conquestoria/ai-shift-left': 'error',
       'conquestoria/no-unseeded-random': 'error',
@@ -67,7 +67,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['src/kernel/guards.ts', 'src/kernel/compare.ts', 'src/kernel/text.ts', 'src/kernel/hex-utils.ts', 'src/ui/dom-text.ts', 'src/engine/ai/ai-personality.ts'],
+    files: ['src/kernel/guards.ts', 'src/kernel/compare.ts', 'src/kernel/text.ts', 'src/kernel/hex-utils.ts', 'src/kernel/trusted-markup.ts', 'src/ui/dom-text.ts', 'src/engine/ai/ai-personality.ts'],
     rules: { 'no-restricted-syntax': ['error', doubleAssertion, htmlInterpolation] },
   },
   {

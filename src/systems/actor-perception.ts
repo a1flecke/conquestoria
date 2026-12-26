@@ -6,7 +6,7 @@
  * Constructors: `buildMajorCivPerception`, `buildKnownPathMap` and `seenHostileUnits` (`src/engine/ai/`) for a major
  * civilization, `perceiveLocally` below for the rest. A brand exists only for the compiler, never at run time or in a save.
  */
-import type { City, GameMap, HexCoord, LastSeenHealthBand, ResourceType, Unit, UnitType } from '@/core/types';
+import type { BarbarianCamp, City, GameMap, HexCoord, LastSeenHealthBand, ResourceType, Unit, UnitType } from '@/core/types';
 import { mapDistance } from '@/kernel/hex-utils';
 
 declare const perceivedBy: unique symbol;
@@ -42,6 +42,8 @@ export interface MajorCivPerception {
   readonly turn: number;
   readonly ownCities: readonly City[];
   readonly ownUnits: readonly Unit[];
+  /** Barbarian camps on tiles this civ has explored. */
+  readonly knownCamps: readonly BarbarianCamp[];
   readonly knownCities: readonly PerceivedCity[];
   readonly units: readonly PerceivedUnit[];
   readonly cityStateIntel: { readonly cities: readonly PerceivedCity[]; readonly units: readonly PerceivedUnit[] };

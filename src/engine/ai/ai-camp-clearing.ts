@@ -1,7 +1,6 @@
 import { landmassOf, nearestOnLandmass } from './ai-nearest-on-landmass';
 import { requireIndex } from '@/systems/record-entry';
 import type { HexCoord } from '@/kernel/hex';
-import { getVisibility } from '@/systems/fog-of-war';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { EXPANSION_SEARCH_RADIUS } from './ai-expansion-sites';
@@ -31,7 +30,6 @@ const CAMP_CLEARING_STRATEGIC_VALUE = 50;
  */
 export function campClearingCandidate(
   state: Readonly<GameState>,
-  actor: Readonly<GameState['civilizations'][string]>,
   perception: MajorCivView,
   trainableTypes: readonly UnitType[],
   knownMap: KnownMap,
@@ -43,8 +41,7 @@ export function campClearingCandidate(
   const trainableClearers = trainableTypes.filter(canClear);
   if (ownedClearers.length === 0 && trainableClearers.length === 0) return null;
   const cityPositions = perception.ownCities.map(city => city.position);
-  const nearest = Object.values(state.barbarianCamps)
-    .filter(camp => getVisibility(actor.visibility, camp.position) !== 'unexplored')
+  const nearest = perception.knownCamps
     .map(camp => {
       const anchor = nearestOnLandmass(knownMap, cityPositions, camp.position) ?? requireIndex(cityPositions, 0);
       const campDistance = mapDistance(state.map, anchor, camp.position);

@@ -1,4 +1,5 @@
 import type { SpriteArt } from '@/app/ports';
+import { asSpriteMarkup } from '@/kernel/trusted-markup';
 import { buildBuildingArtPanelSvg } from '../buildings/building-art-sprite';
 import { BUILDING_SPRITE_CATALOG, UNIT_SPRITE_CATALOG } from './sprite-catalog';
 import { getUnitIconSource } from './unit-icon-source';
@@ -12,8 +13,10 @@ const isBuildingSprite = (buildingId: string): boolean => Object.prototype.hasOw
  * art only through the `SpriteArt` port. Lookups are own-property checks, so an id such as `__proto__` has no art.
  */
 export const spriteArt: SpriteArt = {
-  unitSvg: (unitType, palette) =>
-    isUnitSprite(unitType) ? UNIT_SPRITE_CATALOG[unitType]({ palette, svgOnly: true }) || null : null,
+  unitSvg: (unitType, palette) => {
+    const svg = isUnitSprite(unitType) ? UNIT_SPRITE_CATALOG[unitType]({ palette, svgOnly: true }) : null;
+    return svg ? asSpriteMarkup(svg) : null;
+  },
   unitIcon: getUnitIconSource,
   buildingSvg: (buildingId, palette) => {
     const sprite = isBuildingSprite(buildingId) ? BUILDING_SPRITE_CATALOG[buildingId] : undefined;

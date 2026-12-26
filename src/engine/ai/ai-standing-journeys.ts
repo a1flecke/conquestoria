@@ -1,4 +1,5 @@
 import type { KnownMap } from '@/systems/actor-perception';
+import { getOwnedCities } from '@/systems/city-ownership';
 import type { HexCoord } from '@/kernel/hex';
 import { advanceJourney } from '@/systems/unit-journey';
 import { planHomeGuardStations } from './ai-home-guard';
@@ -138,7 +139,7 @@ export function startPathfinderJourneys(
 function legHome(state: GameState, civId: string, unitId: string, knownMap: () => KnownMap): HexCoord | null {
   const unit = entryOf(state.units, unitId);
   if (!unit) return null;
-  const nearestFirst = Object.values(state.cities).filter(city => city.owner === civId)
+  const nearestFirst = getOwnedCities(state, civId)
     .map(city => ({ city, distance: mapDistance(state.map, unit.position, city.position) }))
     // straight-line: pre-sort; the loop keeps the first city with a known route
     .sort((left, right) => left.distance - right.distance || left.city.id.localeCompare(right.city.id));

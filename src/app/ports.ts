@@ -9,6 +9,7 @@
  * Composition-root rules: CLAUDE.md ("`src/main.ts` is a composition root only") and
  * `tests/app/architecture-boundaries.test.ts`.
  */
+import type { SpriteMarkup } from '@/kernel/trusted-markup';
 import type { CombatResult, GameState, HexCoord, SaveSlotMeta, Unit } from '@/core/types';
 import type { NormalizedGameState } from '@/engine/persistence/save-state-normalization';
 import type { NotificationEntry } from '@/core/notification-log';
@@ -350,7 +351,7 @@ export interface SaveRepository {
  */
 export interface SpriteArt {
   /** A unit's catalogued SVG sprite, drawn in `palette`. */
-  unitSvg(unitType: string, palette: FactionPalette): string | null;
+  unitSvg(unitType: string, palette: FactionPalette): SpriteMarkup | null;
   /** A unit's production icon in its owner's colour (`ownerColor` null for a neutral owner): its PNG sheet or its SVG. */
   unitIcon(unitType: string, ownerColor: string | null): UnitIconSource | null;
   /** A building's catalogued SVG sprite, drawn in `palette`. */
