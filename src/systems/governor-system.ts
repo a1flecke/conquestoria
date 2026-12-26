@@ -70,8 +70,8 @@ export function getGovernorAssignmentEligibility(
     return { ok: false, message: `${city.name} cannot receive a new governor until turn ${getGovernorLockedUntilTurn(state, civId, cityId)}.` };
   }
   const free = freeCapacity ?? getGovernanceFreeCapacity(state, civId);
-  if (GOVERNOR_LOAD_COST > free) {
-    return { ok: false, message: `Not enough governance capacity to assign a governor (needs ${GOVERNOR_LOAD_COST}, have ${free} free).` };
+  if (!Number.isFinite(free) || GOVERNOR_LOAD_COST > free) {
+    return { ok: false, message: `Not enough governance capacity to assign a governor (needs ${GOVERNOR_LOAD_COST}, have ${Number.isFinite(free) ? free : 0} free).` };
   }
   return { ok: true };
 }

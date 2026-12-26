@@ -268,6 +268,29 @@ describe('evaluateMinorCivGraduationEligibility (#497)', () => {
       expect(result.eligible && result.signals.alliedPatronCount).toBe(1);
       expect(result.eligible && result.signals.tradePartnerCount).toBe(2);
     });
+
+    it('excludes endpointLost trade routes and eliminated major civilizations from graduation signals', () => {
+      const { state, minorCivId, minorCiv } = eligibleFixture();
+      minorCiv.chainStatusByCiv.player = { chainId: 'trade-partnership', status: 'allied', statusTurn: 1, earnedTurn: 1 };
+      const minorCivCity = state.cities[minorCiv.cityId]!;
+      const addMajorCity = (owner: string, id: string): string => {
+        state.cities[id] = { ...structuredClone(minorCivCity), id, owner };
+        owned(state.civilizations, owner).cities.push(id);
+        return id;
+      };
+      const playerCityId = addMajorCity('player', 'city-player-1');
+      const aiCityId = addMajorCity('ai-1', 'city-ai-1');
+      owned(state.civilizations, 'player').isEliminated = true;
+      owned(state, 'marketplace').tradeRoutes = [
+        { id: 'r1', fromCityId: playerCityId, toCityId: minorCiv.cityId, goldPerTrip: 1, turnsPerTrip: 1 },
+        { id: 'r2', fromCityId: aiCityId, toCityId: minorCiv.cityId, goldPerTrip: 1, turnsPerTrip: 1, endpointLost: true },
+      ];
+
+      const result = evaluateMinorCivGraduationEligibility(state, minorCivId);
+
+      expect(result.eligible && result.signals.alliedPatronCount).toBe(0);
+      expect(result.eligible && result.signals.tradePartnerCount).toBe(0);
+    });
   });
 
   describe('malformed or missing source state', () => {

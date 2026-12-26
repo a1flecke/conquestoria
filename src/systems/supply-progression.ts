@@ -90,10 +90,12 @@ export function resolveSupplyRecoveryForUnit(
  */
 export function getTurnsUntilNextSupplyStage(status: UnitLandSupplyStatus): number | null {
   if (status.state === 'grace') {
-    return OVEREXTENSION_STAGE_TURNS.graceEndsAfter - status.hostileUnsupportedTurns + 1;
+    if (!Number.isFinite(status.hostileUnsupportedTurns)) return 1;
+    return Math.max(1, OVEREXTENSION_STAGE_TURNS.graceEndsAfter - status.hostileUnsupportedTurns + 1);
   }
   if (status.state === 'degraded') {
-    return OVEREXTENSION_STAGE_TURNS.degradedEndsAfter - status.hostileUnsupportedTurns + 1;
+    if (!Number.isFinite(status.hostileUnsupportedTurns)) return 1;
+    return Math.max(1, OVEREXTENSION_STAGE_TURNS.degradedEndsAfter - status.hostileUnsupportedTurns + 1);
   }
   return null;
 }

@@ -4,6 +4,10 @@ import { isSuperweaponsEnabled } from '@/systems/superweapons-flag';
 
 const MANHATTAN_PROJECT_ID = 'manhattan_project';
 
+function isEliminatedCiv(state: Partial<Pick<GameState, 'civilizations'>>, civId: string): boolean {
+  return state.civilizations?.[civId]?.isEliminated === true;
+}
+
 /**
  * Manhattan Project is a milestone national project (#545 -- see this
  * building's definition in city-system.ts) -- once built it never expires,
@@ -11,6 +15,7 @@ const MANHATTAN_PROJECT_ID = 'manhattan_project';
  * a separate persisted flag that could drift out of sync.
  */
 export function hasManhattanProject(state: GameState, civId: string): boolean {
+  if (isEliminatedCiv(state, civId)) return false;
   return state.builtNationalProjects?.[`${civId}:${MANHATTAN_PROJECT_ID}`] !== undefined;
 }
 
@@ -74,7 +79,8 @@ export function getStrategicArsenalCapacity(state: GameState, civId: string): nu
  * absent means zero, never undefined-propagates to a caller.
  */
 export function getStrategicArsenal(civ: Civilization): number {
-  return civ.strategicArsenal ?? 0;
+  const raw = civ.strategicArsenal ?? 0;
+  return Number.isFinite(raw) ? Math.max(0, Math.floor(raw)) : 0;
 }
 
 /**
@@ -150,9 +156,14 @@ export function getActiveArmsControlCap(state: GameState, civId: string): number
   const civ = state.civilizations[civId];
   if (!civ || civ.isEliminated) return null;
   const caps = (civ.diplomacy.treaties ?? [])
-    .filter(t => t.type === 'arms_control_pact' && (t.civA === civId || t.civB === civId))
+    .filter(t => {
+      if (t.type !== 'arms_control_pact') return false;
+      if (t.civA !== civId && t.civB !== civId) return false;
+      const otherId = t.civA === civId ? t.civB : t.civA;
+      return otherId !== civId && !isEliminatedCiv(state, otherId);
+    })
     .map(t => t.arsenalCap)
-    .filter((cap): cap is number => cap !== undefined);
+    .filter((cap): cap is number => cap !== undefined && Number.isFinite(cap) && cap >= 0);
   return caps.length > 0 ? Math.min(...caps) : null;
 }
 

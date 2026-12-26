@@ -136,4 +136,11 @@ describe('#987 governance policy system', () => {
     expect(result.ok).toBe(false);
     expect(result.state).toBe(state);
   });
+
+  it('rejects non-finite freeCapacity in getGovernancePolicyEligibility', async () => {
+    const { getGovernancePolicyEligibility } = await import('@/systems/governance-policy-system');
+    const state = makeGovernanceTestState();
+    const check = getGovernancePolicyEligibility(state, 'player', 'conscription-levy', true, Number.NaN);
+    expect(check.ok).toBe(false);
+  });
 });

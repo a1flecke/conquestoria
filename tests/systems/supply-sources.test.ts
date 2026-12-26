@@ -245,5 +245,12 @@ describe('getRoadSupplyExtension / road-rail bounded coverage extension (#544 MR
     expect(getRoadSupplyExtension(eliminated, 'rome', { q: 4, r: 0 })).toBe(0);
     expect(getLandSupplySourceCoverage(eliminated, 'rome', { q: 0, r: 0 })).toBe(false);
     expect(getPrimarySupplySource(eliminated, 'rome', { q: 0, r: 0 })).toBeNull();
+    const explicitCandidates = {
+      cities: [{ id: 'c1', owner: 'rome', position: { q: 0, r: 0 } } as City],
+      fortCoords: [],
+      fortRadius: 2,
+    };
+    expect(getLandSupplySourceCoverage(eliminated, 'rome', { q: 0, r: 0 }, explicitCandidates)).toBe(false);
+    expect(getPrimarySupplySource(eliminated, 'rome', { q: 0, r: 0 }, explicitCandidates)).toBeNull();
   });
 });

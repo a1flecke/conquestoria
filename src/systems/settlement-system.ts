@@ -73,8 +73,12 @@ export function validateSettlementTerm(
     }
     case 'release_vassal': {
       if (!term.vassalId) return { ok: false, reason: 'Incomplete vassal-release term.' };
-      const overlordId = state.civilizations[term.vassalId]?.diplomacy.vassalage.overlord;
-      if (!overlordId || !parties.has(term.vassalId) || !parties.has(overlordId)) {
+      const vassal = state.civilizations[term.vassalId];
+      const overlordId = vassal?.diplomacy.vassalage.overlord;
+      if (!vassal || !overlordId || vassal.isEliminated || state.civilizations[overlordId]?.isEliminated) {
+        return { ok: false, reason: 'That civilization is not a vassal of the other negotiating party.' };
+      }
+      if (!parties.has(term.vassalId) || !parties.has(overlordId)) {
         return { ok: false, reason: 'That civilization is not a vassal of the other negotiating party.' };
       }
       return { ok: true };

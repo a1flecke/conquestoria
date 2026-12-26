@@ -50,19 +50,26 @@ function isInActiveCoalition(state: GameState, minorCivId: string): boolean {
 function countTradePartners(state: GameState, minorCiv: MinorCivState): number {
   const partners = new Set<string>();
   for (const route of state.marketplace?.tradeRoutes ?? []) {
+    if (route.endpointLost) continue;
     const otherCityId = route.fromCityId === minorCiv.cityId ? route.toCityId
       : route.toCityId === minorCiv.cityId ? route.fromCityId
         : null;
     if (otherCityId === null) continue;
     const partner = state.cities[otherCityId]?.owner;
-    if (partner && isMajorCivOwner(partner) && state.civilizations[partner]) partners.add(partner);
+    if (partner && isMajorCivOwner(partner) && state.civilizations[partner] && !state.civilizations[partner].isEliminated) {
+      partners.add(partner);
+    }
   }
   return partners.size;
 }
 
-function countAlliedPatrons(minorCiv: MinorCivState): number {
+function countAlliedPatrons(state: GameState, minorCiv: MinorCivState): number {
   return Object.entries(minorCiv.chainStatusByCiv ?? {})
-    .filter(([civId, status]) => isMajorCivOwner(civId) && status.status === 'allied')
+    .filter(([civId, status]) => (
+      isMajorCivOwner(civId)
+      && status.status === 'allied'
+      && !state.civilizations[civId]?.isEliminated
+    ))
     .length;
 }
 
@@ -113,7 +120,7 @@ export function evaluateMinorCivGraduationEligibility(
     populationCeiling,
     buildingCount,
     tradePartnerCount: countTradePartners(state, minorCiv),
-    alliedPatronCount: countAlliedPatrons(minorCiv),
+    alliedPatronCount: countAlliedPatrons(state, minorCiv),
     leagueMember: league !== null,
   };
   return { eligible: true, minorCivId, signals };

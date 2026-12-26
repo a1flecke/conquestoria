@@ -162,4 +162,16 @@ describe('findFortificationCandidate', () => {
 
     expect(findFortificationCandidate(state, 'owner')).toBeNull();
   });
+
+  it('returns multiplier 1 from resolveFortificationDefense when the defending civilization is eliminated', () => {
+    const state = placementState();
+    owned(state, 'map').tiles['0,1'] = draftOf(tile(0, 1, 'owner', 'fort'));
+    state.civilizations = {
+      owner: { isEliminated: true, techState: { completed: ['fortresses'] } },
+    } as unknown as GameState['civilizations'];
+    const defender = { id: 'def', owner: 'owner', type: 'warrior', health: 100, position: { q: 0, r: 1 } } as never;
+    const attacker = { id: 'atk', owner: 'enemy', type: 'warrior', health: 100, position: { q: 1, r: 1 } } as never;
+
+    expect(resolveFortificationDefense(state, defender, attacker)).toEqual({ multiplier: 1 });
+  });
 });

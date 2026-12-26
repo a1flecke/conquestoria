@@ -168,6 +168,9 @@ export function applyCityConversionPoints(
   religionId: string,
   delta: number,
 ): { cityFaith: CityFaith; converted: boolean } {
+  if (!Number.isFinite(delta) || delta <= 0) {
+    return { cityFaith: faith ?? { religionId }, converted: false };
+  }
   const currentPoints = getCityConversionPoints(faith, religionId);
   const nextPoints = currentPoints + delta;
   const converted = nextPoints >= CONVERSION_THRESHOLD;

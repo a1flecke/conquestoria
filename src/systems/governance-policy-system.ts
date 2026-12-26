@@ -56,8 +56,8 @@ export function getGovernancePolicyEligibility(
   }
   if (enabled) {
     const free = freeCapacity ?? getGovernanceFreeCapacity(state, civId);
-    if (definition.loadCost > free) {
-      return { ok: false, message: `Not enough governance capacity to adopt ${definition.name} (needs ${definition.loadCost}, have ${free} free).` };
+    if (!Number.isFinite(free) || definition.loadCost > free) {
+      return { ok: false, message: `Not enough governance capacity to adopt ${definition.name} (needs ${definition.loadCost}, have ${Number.isFinite(free) ? free : 0} free).` };
     }
   }
   return { ok: true };

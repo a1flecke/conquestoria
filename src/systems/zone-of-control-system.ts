@@ -62,6 +62,10 @@ export function createZoneOfControlProbe(
   return destination => mapNeighbors(state.map, destination).some(neighbor => sourceKeys.has(hexKey(neighbor)));
 }
 
+function isEliminatedCiv(state: Partial<Pick<GameState, 'civilizations'>>, civId: string): boolean {
+  return state.civilizations?.[civId]?.isEliminated === true;
+}
+
 export function getCombatAdjacentOccupiedTileCount(
   state: Readonly<GameState>,
   ownerId: string,
@@ -69,6 +73,7 @@ export function getCombatAdjacentOccupiedTileCount(
   excludedUnitId?: string,
   project?: (unit: Unit) => Unit | undefined,
 ): number {
+  if (isEliminatedCiv(state, ownerId) || defender.health <= 0) return 0;
   const neighbors = mapNeighbors(state.map, defender.position);
   const keys = new Set(neighbors.map(hexKey));
   const occupied = new Set<string>();

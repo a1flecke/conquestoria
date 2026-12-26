@@ -93,7 +93,8 @@ export function visitVillage(
   const village = state.tribalVillages[villageId];
   if (!village) return { outcome: 'gold', message: '' };
   if (unit.health <= 0 || unit.transportId || unit.airBase) return { outcome: 'gold', message: '' };
-  if (state.civilizations[unit.owner]?.isEliminated) return { outcome: 'gold', message: '' };
+  const civ = state.civilizations[unit.owner];
+  if (!civ || civ.isEliminated) return { outcome: 'gold', message: '' };
 
   recordLegendaryWonderDiscoverySite(state, unit.owner, villageId, 'tribal-village', village.position);
 
@@ -101,8 +102,7 @@ export function visitVillage(
   delete state.tribalVillages[villageId];
 
   const outcome = rollVillageOutcome(rng());
-  const civ = state.civilizations[unit.owner];
-  const rewardMultiplier = civ?.civType === 'spain' ? 1.25 : 1;
+  const rewardMultiplier = civ.civType === 'spain' ? 1.25 : 1;
   let message = '';
 
   switch (outcome) {
@@ -114,7 +114,7 @@ export function visitVillage(
     }
     case 'food': {
       const amount = Math.round((15 + Math.floor(rng() * 16)) * rewardMultiplier); // 15-30
-      const citiesOwned = civ?.cities ?? [];
+      const citiesOwned = civ.cities;
       let nearestCity = null;
       let nearestDist = Infinity;
       for (const cityId of citiesOwned) {
@@ -140,7 +140,7 @@ export function visitVillage(
     }
     case 'science': {
       const amount = Math.round((4 + Math.floor(rng() * 5)) * rewardMultiplier); // 4-8
-      if (civ?.techState.currentResearch) {
+      if (civ.techState.currentResearch) {
         const tech = getCurrentResearchTech(civ.techState);
         const cappedAmount = capVillageResearchBonus(civ.techState, amount);
         const bonusResult = applyResearchBonus(civ.techState, cappedAmount);
@@ -170,7 +170,6 @@ export function visitVillage(
       break;
     }
     case 'free_tech': {
-      if (!civ) break;
       const availableTechs = TECH_TREE.filter(t =>
         !civ.techState.completed.includes(t.id) &&
         t.prerequisites.every(p => civ.techState.completed.includes(p)),

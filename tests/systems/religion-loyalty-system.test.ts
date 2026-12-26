@@ -445,4 +445,26 @@ describe('#593 MR6 — currentPlayer correctness for badge/row visibility', () =
     const afterGarrisonedTurn = processLoyaltyTurn(captured, bus);
     expect(afterGarrisonedTurn.cityFaith?.[p2City]?.loyaltyProgress).toBeUndefined();
   });
+
+  it('rejects non-finite or negative setLoyaltyPoints and blocks executeLoyaltyDefection for human, eliminated, or destroyed owners', () => {
+    const { state, p1, p2, p1City, p2City, mcId, mcCity } = makeLoyaltyFixture();
+    const bus = new EventBus();
+    expect(setLoyaltyPoints(state, p2City, p1, Number.NaN, p2)).toBe(state);
+    expect(setLoyaltyPoints(state, p2City, p1, -10, p2)).toBe(state);
+
+    // Human-owned city cannot be defected via direct executeLoyaltyDefection call.
+    expect(executeLoyaltyDefection(state, bus, p1City, p2)).toBe(state);
+
+    const elimOwner = {
+      ...state,
+      civilizations: { ...state.civilizations, [p2]: { ...fixtureValue(state.civilizations[p2]), isEliminated: true } },
+    };
+    expect(executeLoyaltyDefection(elimOwner, bus, p2City, p1)).toBe(elimOwner);
+
+    const destroyedMinor = {
+      ...state,
+      minorCivs: { ...state.minorCivs, [mcId]: { ...fixtureValue(state.minorCivs[mcId]), isDestroyed: true } },
+    };
+    expect(executeLoyaltyDefection(destroyedMinor, bus, mcCity, p2)).toBe(destroyedMinor);
+  });
 });

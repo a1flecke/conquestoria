@@ -82,6 +82,7 @@ export function setLoyaltyPoints(
   points: number,
   sinceOwnerId: string,
 ): GameState {
+  if (!Number.isFinite(points) || points < 0) return state;
   const faith = state.cityFaith?.[cityId];
   if (!faith) return state;
   return {
@@ -112,6 +113,11 @@ export function executeLoyaltyDefection(
   const pressuringOwner = state.civilizations[pressuringCivId];
   if (!city || city.owner === pressuringCivId || !pressuringOwner || pressuringOwner.isEliminated) return state;
   const fromCivId = city.owner;
+  if (
+    state.civilizations[fromCivId]?.isHuman
+    || state.civilizations[fromCivId]?.isEliminated
+    || state.minorCivs[fromCivId]?.isDestroyed
+  ) return state;
 
   let next = state;
   if (next.minorCivs[fromCivId]) {

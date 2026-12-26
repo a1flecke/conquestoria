@@ -101,8 +101,9 @@ export function isStrategicStrikeRetaliation(
   actorCivId: string,
   targetCivId: string,
 ): boolean {
+  if (actorCivId === targetCivId) return false;
   const actorCiv = state.civilizations[actorCivId];
-  if (!actorCiv || actorCiv.isEliminated) return false;
+  if (!actorCiv || actorCiv.isEliminated || state.civilizations[targetCivId]?.isEliminated) return false;
   return (actorCiv.diplomacy.strategicStrikesReceivedFrom ?? []).includes(targetCivId);
 }
 

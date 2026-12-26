@@ -15,11 +15,12 @@ export function getReservedNationalProjectKeys(
   state: GameState,
   civId: string,
 ): Set<string> {
+  const civ = state.civilizations[civId];
+  if (civ?.isEliminated) return new Set();
   const keys = new Set(
     Object.keys(state.builtNationalProjects ?? {})
       .filter(key => key.startsWith(`${civId}:`)),
   );
-  const civ = state.civilizations[civId];
   for (const cityId of civ?.cities ?? []) {
     const city = state.cities[cityId];
     if (!city || city.owner !== civId) continue;
@@ -51,6 +52,7 @@ export function normalizeNationalProjects(state: GameState): GameState {
     const building = BUILDINGS[buildingId];
     const city = state.cities[record.cityId];
     const valid = keyCivId === record.civId
+      && !state.civilizations[record.civId]?.isEliminated
       && building?.nationalProject
       && building.uniquePerEmpire
       && city?.owner === record.civId
@@ -177,8 +179,10 @@ function computePerCityGold(buildingId: string, state: GameState, civId: string)
 }
 
 export function getNationalProjectCivYieldBonus(state: GameState, civId: string): Partial<ResourceYield> {
-  const currentEra = state.civilizations[civId]
-    ? resolveCivilizationEra(state.civilizations[civId].techState.completed)
+  const civ = state.civilizations[civId];
+  if (civ?.isEliminated) return {};
+  const currentEra = civ
+    ? resolveCivilizationEra(civ.techState.completed)
     : state.era;
   let totals: Partial<ResourceYield> = {};
   for (const [key, record] of Object.entries(state.builtNationalProjects ?? {})) {
