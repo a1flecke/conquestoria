@@ -3,7 +3,7 @@
 #
 # Enforces the .claude/settings.json protections:
 #   - deny any access to ~/.gemini/.env and ~/.gemini/oauth_creds.json (Gemini credentials)
-#   - force_ask on writes/edits to ~/.gemini/settings.json (the user's Gemini MCP client config)
+#   - force_ask on writes/edits to user-level MCP client configs (~/.gemini/config/mcp_config.json, ~/.gemini/settings.json, ~/.claude.json, ~/.codex/config.toml)
 
 set -u
 
@@ -44,8 +44,8 @@ case "$TOOL_NAME" in
       fi
     fi
     case "$NORMALIZED_PATH" in
-      */.gemini/settings.json)
-        jq -n --arg reason "Modifying '$FILE_PATH' (the user's Gemini client config, which holds MCP server settings) requires explicit human authorization in this conversation (see .claude/rules/github-mcp-podman.md)." \
+      */.gemini/settings.json|*/.gemini/config/mcp_config.json|*/.claude.json|*/.codex/config.toml)
+        jq -n --arg reason "Modifying '$FILE_PATH' (user-level agent MCP client config) requires explicit human authorization in this conversation (see .claude/rules/github-mcp-podman.md and .claude/rules/spanner-code-graph.md)." \
           '{decision: "force_ask", reason: $reason}'
         exit 0
         ;;

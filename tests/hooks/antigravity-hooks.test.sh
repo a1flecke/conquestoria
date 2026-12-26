@@ -66,6 +66,10 @@ expect_decision pre-file-op.sh '{"toolCall":{"name":"read_file","args":{"Path":"
 expect_decision pre-file-op.sh '{"toolCall":{"name":"view_file","args":{"AbsolutePath":"/Users/tester/.gemini/oauth_creds.json"}}}' deny "deny reading Gemini oauth credentials"
 expect_decision pre-file-op.sh '{"toolCall":{"name":"edit_file","args":{"Path":"~/.gemini/settings.json"}}}' force_ask "force_ask editing the Gemini settings.json"
 expect_decision pre-file-op.sh '{"toolCall":{"name":"read_file","args":{"Path":"~/.gemini/settings.json"}}}' allow "allow reading the Gemini settings.json"
+expect_decision pre-file-op.sh '{"toolCall":{"name":"edit_file","args":{"Path":"~/.gemini/config/mcp_config.json"}}}' force_ask "force_ask editing Antigravity mcp_config.json"
+expect_decision pre-file-op.sh '{"toolCall":{"name":"read_file","args":{"Path":"~/.gemini/config/mcp_config.json"}}}' allow "allow reading Antigravity mcp_config.json"
+expect_decision pre-file-op.sh '{"toolCall":{"name":"write_file","args":{"Path":"~/.claude.json"}}}' force_ask "force_ask writing Claude user config"
+expect_decision pre-file-op.sh '{"toolCall":{"name":"edit_file","args":{"Path":"~/.codex/config.toml"}}}' force_ask "force_ask editing Codex config.toml"
 expect_decision pre-file-op.sh '{"toolCall":{"name":"write_file","args":{"Path":"~/.gemini/antigravity/scratch/notes.md"}}}' allow "allow Antigravity's own state under ~/.gemini"
 
 # --- 7. pre-run-command.sh -------------------------------------------------------
