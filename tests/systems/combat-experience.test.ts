@@ -31,7 +31,7 @@ describe('#2345 experience depends on how hard the fight was', () => {
   });
 
   it.each([['warrior', 1], ['musketeer', 5], ['infantry', 9], ['main_battle_tank', 11]] as const)(
-    'a %s (era %i) reaches Elite after five even wins, not four', (type) => {
+    'a %s (era %i) reaches Elite after five even wins, not four', (type, _era) => {
       const xp = baseXp(type, type);
       expect(getVeterancyTier({ ...unit(type, 'player', 'u'), experience: xp * 4 }).id).not.toBe('elite');
       expect(getVeterancyTier({ ...unit(type, 'player', 'u'), experience: xp * 5 }).id).toBe('elite');
