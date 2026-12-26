@@ -13,24 +13,17 @@ import {
   processEspionageTurn,
   startDebrief,
 } from '@/systems/espionage-system';
-import { startMissionState } from '../helpers/espionage-mission';
+import { makeSpyFixture, type InactiveSpy, startMissionState } from '../helpers/espionage-mission';
 
 // A turned spy used to be inert: `feedsFalseIntel` was never read, and the owner's only tool was a free, instant
 // "verify agent" button that appeared on the turned spy alone (so it gave the secret away). A double agent's reports
 // now lie, any stationed spy can be debriefed, and a debrief that exposes the agent strikes the false reports.
 
-function spy(id: string, overrides: Partial<Spy> = {}): Spy {
-  return {
-    id, owner: 'player', name: `Agent ${id}`, unitType: 'spy_scout',
-    targetCivId: null, targetCityId: null, position: null,
-    status: 'idle', experience: 0, currentMission: null,
-    cooldownTurns: 0, promotion: undefined, promotionAvailable: false,
-    feedsFalseIntel: false,
-    ...overrides,
-  };
+function spy(id: string, overrides: Partial<InactiveSpy> = {}): Spy {
+  return makeSpyFixture(id, 'player', overrides);
 }
 
-function fixture(spyOverrides: Partial<Spy> = {}) {
+function fixture(spyOverrides: Partial<InactiveSpy> = {}) {
   let state = createNewGame(undefined, 'double-agent-reports', 'small');
   const targetCivId = Object.keys(state.civilizations).find(id => id !== 'player')!;
   const startPos = fixtureValue(state.units[fixtureValue(fixtureValue(state.civilizations[targetCivId]).units[0])]).position;

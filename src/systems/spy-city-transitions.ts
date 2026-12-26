@@ -1,4 +1,5 @@
 import type { GameState, Spy } from '@/core/types';
+import { returnSpyHome } from './espionage-record';
 
 /**
  * #1934: what a city's change of hands or removal does to the spies working inside it, applied by the step that makes
@@ -28,17 +29,7 @@ export function withdrawOwnSpiesFromCity(state: GameState, cityId: string, newOw
   const spies = { ...civEspionage.spies };
   for (const spy of inCity) {
     const { debriefUntilTurn: _abandonedDebrief, ...rest } = spy;
-    spies[spy.id] = {
-      ...rest,
-      status: 'cooldown',
-      cooldownTurns: 5,
-      targetCivId: null,
-      targetCityId: null,
-      infiltrationCityId: null,
-      cityVisionTurnsLeft: 0,
-      currentMission: null,
-      position: null,
-    };
+    spies[spy.id] = returnSpyHome(rest, 5);
   }
   return { ...state, espionage: { ...state.espionage, [newOwnerId]: { ...civEspionage, spies } } };
 }
@@ -57,16 +48,7 @@ export function recallSpiesFromRemovedCity(state: GameState, cityId: string): Ga
     const spies = { ...civEspionage.spies };
     for (const spy of inCity) {
       const { debriefUntilTurn: _abandonedDebrief, ...rest } = spy;
-      spies[spy.id] = {
-        ...rest,
-        status: 'idle',
-        targetCivId: null,
-        targetCityId: null,
-        infiltrationCityId: null,
-        cityVisionTurnsLeft: 0,
-        currentMission: null,
-        position: null,
-      };
+      spies[spy.id] = returnSpyHome(rest);
     }
     espionage = { ...espionage, [civId]: { ...civEspionage, spies } };
   }

@@ -21,9 +21,13 @@ function worldWithCity(): { state: WorkingState; cityId: string } {
 
 function plantSpy(state: WorkingState, owner: string, spyId: string, cityId: string, status: Spy['status']): void {
   const { state: esp, spy } = createSpyFromUnit(fixtureValue(state.espionage![owner]), spyId, owner, 'spy_scout', spyId);
+  const targeted = { ...spy, targetCivId: 'ai-1', targetCityId: cityId, infiltrationCityId: cityId };
+  const assigned: Spy = status === 'on_mission'
+    ? { ...targeted, status, currentMission: { type: 'scout_area', turnsRemaining: 1, turnsTotal: 1, targetCivId: 'ai-1', targetCityId: cityId } }
+    : { ...targeted, status };
   state.espionage![owner] = {
     ...esp,
-    spies: { ...esp.spies, [spy.id]: { ...spy, status, targetCivId: 'ai-1', targetCityId: cityId, infiltrationCityId: cityId } },
+    spies: { ...esp.spies, [spy.id]: assigned },
   };
 }
 

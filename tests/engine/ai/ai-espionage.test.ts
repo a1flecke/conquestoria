@@ -1,3 +1,4 @@
+import { makeSpyFixture, type InactiveSpy, type SpyFixtureOverrides } from '../../helpers/espionage-mission';
 import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../../helpers/fixture-value';
 // tests/engine/ai/ai-espionage.test.ts
@@ -574,6 +575,7 @@ describe('AI espionage decisions', () => {
             ...fixtureValue(fixtureValue(aiEsp).spies['spy-mobile']),
             id: 'spy-embedded',
             status: 'embedded',
+            currentMission: null,
             targetCityId: 'city-egypt-1',
           },
         },
@@ -589,12 +591,12 @@ describe('AI espionage decisions', () => {
 });
 
 describe('AI mission start consumes the typed start-mission result (#1222)', () => {
-  function stateWithSpy(spyOverrides: Record<string, unknown>): GameState {
+  function stateWithSpy(spyOverrides: Partial<InactiveSpy>): GameState {
     const state = makeAiTestState();
     owned(owned(state.civilizations, 'ai-egypt'), 'techState').completed = ['espionage-scouting', 'espionage-informants'];
     let aiEsp: EspionageCivState = { ...createEspionageCivState(), maxSpies: 1 };
     ({ state: aiEsp } = createSpyFromUnit(aiEsp, 'spy-1', 'ai-egypt', 'spy_agent', 'seed-1222'));
-    aiEsp = { ...aiEsp, spies: { 'spy-1': { ...fixtureValue(aiEsp.spies['spy-1']), currentMission: null, ...spyOverrides } } };
+    aiEsp = { ...aiEsp, spies: { 'spy-1': { ...fixtureValue(aiEsp.spies['spy-1']), status: 'idle', currentMission: null, ...spyOverrides } } };
     state.espionage = { ...state.espionage, 'ai-egypt': aiEsp };
     return state;
   }
@@ -635,7 +637,7 @@ describe('AI mission start events (#1693)', () => {
   function missionState(options: {
     techs?: string[];
     civType?: string;
-    spies: Array<{ id: string; overrides: Record<string, unknown> }>;
+    spies: Array<{ id: string; overrides: SpyFixtureOverrides }>;
   }): GameState {
     const state = makeAiTestState();
     owned(owned(state.civilizations, 'ai-egypt'), 'techState').completed =
@@ -653,7 +655,9 @@ describe('AI mission start events (#1693)', () => {
         ...aiEsp,
         spies: {
           ...aiEsp.spies,
-          [spy.id]: { ...fixtureValue(aiEsp.spies[spy.id]), currentMission: null, ...spy.overrides },
+          [spy.id]: makeSpyFixture(spy.id, 'ai-egypt', {
+            ...fixtureValue(aiEsp.spies[spy.id]), status: 'idle', currentMission: null, ...spy.overrides,
+          }),
         },
       };
     }
@@ -798,7 +802,7 @@ describe('AI mission start events (#1693)', () => {
       spies: [{
         id: 'spy-busy',
         overrides: {
-          status: 'stationed',
+          status: 'on_mission',
           infiltrationCityId: 'city-player-1',
           targetCivId: 'player',
           targetCityId: 'city-player-1',
@@ -862,7 +866,7 @@ describe('AI capture verdict', () => {
       spies: {
         'spy-p1': {
           ...fixtureValue(playerEsp.spies['spy-p1']),
-          status: 'captured',
+          status: 'captured', currentMission: null,
           targetCivId: 'ai-egypt',
           targetCityId: 'city-egypt-1',
         },
@@ -894,7 +898,7 @@ describe('AI capture verdict', () => {
       spies: {
         'spy-expel': {
           ...fixtureValue(playerEsp.spies['spy-expel']),
-          status: 'captured',
+          status: 'captured', currentMission: null,
           targetCivId: 'ai-egypt',
           targetCityId: 'city-egypt-1',
           infiltrationCityId: null,
@@ -1157,7 +1161,7 @@ describe('AI counter-intelligence sweeps', () => {
       ...aiEsp,
       spies: {
         'spy-guard': {
-          ...fixtureValue(aiEsp.spies['spy-guard']), experience: 100, status: 'embedded',
+          ...fixtureValue(aiEsp.spies['spy-guard']), experience: 100, status: 'embedded', currentMission: null,
           targetCivId: 'ai-egypt', targetCityId: 'city-egypt-1', position: { q: 5, r: 3 },
         },
       },
@@ -1168,7 +1172,7 @@ describe('AI counter-intelligence sweeps', () => {
       ...playerEsp,
       spies: {
         'spy-in': {
-          ...fixtureValue(playerEsp.spies['spy-in']), status: 'stationed', infiltrationCityId: 'city-egypt-1',
+          ...fixtureValue(playerEsp.spies['spy-in']), status: 'stationed', currentMission: null, infiltrationCityId: 'city-egypt-1',
           targetCivId: 'ai-egypt', targetCityId: 'city-egypt-1', position: { q: 5, r: 3 },
         },
       },
@@ -1212,7 +1216,7 @@ describe('AI counter-intelligence sweeps', () => {
 // captured once that spy is back at work, and it decides from that owner-known fact only, never from whether the
 // spy really was turned.
 describe('AI debriefs a spy that came back from capture', () => {
-  function stationedAiSpy(overrides: Partial<EspionageCivState['spies'][string]>): GameState {
+  function stationedAiSpy(overrides: Partial<InactiveSpy>): GameState {
     const state = makeAiTestState();
     state.turn = 30;
     let aiEsp: EspionageCivState = { ...createEspionageCivState(), maxSpies: 2 };
@@ -1221,7 +1225,7 @@ describe('AI debriefs a spy that came back from capture', () => {
       ...aiEsp,
       spies: {
         'spy-out': {
-          ...fixtureValue(aiEsp.spies['spy-out']), status: 'stationed', infiltrationCityId: 'city-player-1',
+          ...fixtureValue(aiEsp.spies['spy-out']), status: 'stationed', currentMission: null, infiltrationCityId: 'city-player-1',
           targetCivId: 'player', targetCityId: 'city-player-1', position: { q: 0, r: 0 },
           ...overrides,
         },

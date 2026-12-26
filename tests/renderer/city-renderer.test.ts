@@ -423,6 +423,7 @@ describe('drawCities — explicit city render pass contract', () => {
       targetCivId: null,
       targetCityId: city.id,
       status: 'embedded',
+      currentMission: null,
       infiltrationCityId: null,
     };
 

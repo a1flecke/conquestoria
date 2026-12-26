@@ -1615,7 +1615,7 @@ function processAITurnInternal(
       const infiltrationMissions = rankAiMissions(newState, civId).filter(m => m !== 'scout_area');
       if (infiltrationMissions.length > 0) {
         for (const spy of Object.values(civEspForMission.spies)) {
-          if (spy.status !== 'stationed' || !spy.infiltrationCityId || spy.currentMission) continue;
+          if (spy.status !== 'stationed' || !spy.infiltrationCityId) continue;
           const city = newState.cities[spy.infiltrationCityId];
           if (!city) continue;
           for (const missionType of infiltrationMissions) {
@@ -1801,7 +1801,7 @@ function processAITurnInternal(
                 ...victimOwnerEsp,
                 spies: {
                   ...victimOwnerEsp.spies,
-                  [capturedSpy.id]: { ...capturedSpy, status: 'interrogated' as const },
+                  [capturedSpy.id]: { ...capturedSpy, status: 'interrogated', currentMission: null },
                 },
               },
             },

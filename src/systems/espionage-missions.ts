@@ -163,8 +163,9 @@ export function startMission(
   const denial = getMissionStartDenial(state, spyId, missionType, targetCivId, targetCityId);
   if (denial) return { ok: false, state, reason: denial };
   const spy = requireIndex(state.spies, spyId);
-  const effectiveTargetCivId = (targetCivId ?? spy.targetCivId) as string;
-  const effectiveTargetCityId = (targetCityId ?? spy.targetCityId) as string;
+  const effectiveTargetCivId = targetCivId ?? spy.targetCivId;
+  const effectiveTargetCityId = targetCityId ?? spy.targetCityId;
+  if (!effectiveTargetCivId || !effectiveTargetCityId) return { ok: false, state, reason: 'target-missing' };
 
   let duration = getMissionDuration(missionType);
   if (civBonusEffect?.type === 'espionage_growth') {

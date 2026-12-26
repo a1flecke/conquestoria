@@ -32,7 +32,7 @@ import {
   } from '@/systems/espionage-system';
 import type { EspionageModifierQuery, TurnCapturedSpyCommand } from '@/systems/espionage-system';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
-import { startMissionState } from '../helpers/espionage-mission';
+import { makeSpyFixture as makeTestSpy, startMissionState } from '../helpers/espionage-mission';
 import { expectHotSeatDifferential, expectViewerSafety, type ViewerSurface } from '../helpers/viewer-safety';
 import { createNewGame } from '@/engine/setup/game-state';
 import { foundCity } from '@/systems/city-system';
@@ -46,18 +46,6 @@ import { routeIncidentTraced, routeOperationLanded, routeWentPublic } from '@/ap
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
-
-// MR1: legacy fixture helper for tests that need a spy in state without going through city production
-function makeTestSpy(id: string, owner: string, overrides: Partial<Spy> = {}): Spy {
-  return {
-    id, owner, name: `Agent ${id}`, unitType: 'spy_scout',
-    targetCivId: null, targetCityId: null, position: null,
-    status: 'idle', experience: 0, currentMission: null,
-    cooldownTurns: 0, promotion: undefined, promotionAvailable: false,
-    feedsFalseIntel: false,
-    ...overrides,
-  };
-}
 
 function addSpy(esp: EspionageCivState, spy: Spy): EspionageCivState {
   return { ...esp, spies: { ...esp.spies, [spy.id]: spy } };
@@ -693,11 +681,18 @@ describe('missions', () => {
       });
       const s2 = addSpy(createEspionageCivState(), spy);
       const s3 = startMissionState(s2, spy.id, 'scout_area'); // 1 turn
-      const { state: s4, events } = processSpyTurn(s3, 'turn-seed-1');
-      expect(fixtureValue(s4.spies[spy.id]).status).not.toBe('on_mission');
-      expect(fixtureValue(s4.spies[spy.id]).currentMission).toBeNull();
-      expect(events.length).toBeGreaterThan(0);
-      expect(events.some(e => e.type === 'mission_succeeded' || e.type === 'mission_failed')).toBe(true);
+      const changedAssignment = addSpy(s3, {
+        ...fixtureValue(s3.spies[spy.id]), targetCivId: 'other-civ', targetCityId: 'other-city',
+      });
+      const { state: s4, events } = processSpyTurn(changedAssignment, 'turn-seed-1');
+      expect(fixtureValue(s4.spies[spy.id])).toMatchObject({
+        status: 'stationed', currentMission: null, targetCivId: 'ai-egypt', targetCityId: 'city-1',
+      });
+      expect(events).toEqual([{
+        type: 'mission_succeeded', spyId: spy.id,
+        mission: { type: 'scout_area', targetCivId: 'ai-egypt', targetCityId: 'city-1', turnsRemaining: 0, turnsTotal: 1 },
+      }]);
+      expect(processSpyTurn(s4, 'turn-seed-2').events).toEqual([]);
     });
 
     it('grants experience on successful mission', () => {
@@ -1756,9 +1751,6 @@ describe('informational mission report persistence (post-#442 audit fix)', () =>
       const acquired: Acquired[] = [];
       let failed = false;
       bus.on('espionage:intel-report-acquired', evt => acquired.push(evt));
-      // Failure resolves to spy_captured or spy_expelled, not a 'mission_failed' bus
-      // event (that SpyTurnEvent variant exists in the type union but is never actually
-      // pushed by processSpyTurn's failure branch — see the capture/expulsion roll).
       bus.on('espionage:spy-captured', () => { failed = true; });
       bus.on('espionage:spy-expelled', () => { failed = true; });
       const result = processEspionageTurn(state, bus);

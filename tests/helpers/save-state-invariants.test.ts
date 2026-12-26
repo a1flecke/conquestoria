@@ -1075,7 +1075,10 @@ describe('#994 assertNoIllegalBlockingOccupancy', () => {
       const spyUnit = createUnit('spy_agent', 'ai-1', fixtureValue(city).position, state.idCounters);
       state.units = { [spyUnit.id]: spyUnit };
       const { state: espionage } = draftOf(createSpyFromUnit(createEspionageCivState(), spyUnit.id, 'ai-1', 'spy_agent', 'occ-parked'));
-      espionage.spies[spyUnit.id] = { ...fixtureValue(espionage.spies[spyUnit.id]), status };
+      const spy = fixtureValue(espionage.spies[spyUnit.id]);
+      espionage.spies[spyUnit.id] = status === 'on_mission'
+        ? { ...spy, status, currentMission: { type: 'scout_area', turnsRemaining: 1, turnsTotal: 1, targetCivId: 'player', targetCityId: cityId } }
+        : { ...spy, status, currentMission: null };
       state.espionage = { ...state.espionage, 'ai-1': espionage };
       expect(() => assertNoIllegalBlockingOccupancy(state), status).toThrow(/foreign-city/);
     }
@@ -1348,7 +1351,7 @@ describe('#1006 assertSaveStateInvariants (aggregate)', () => {
         ...fixtureValue(state.espionage!.player),
         spies: {
           ...fixtureValue(state.espionage!.player).spies,
-          [spy.id]: { ...spy, status: 'embedded', targetCityId: cityId, position: { ...fixtureValue(city).position } },
+          [spy.id]: { ...spy, status: 'embedded', currentMission: null, targetCityId: cityId, position: { ...fixtureValue(city).position } },
         },
       },
     };

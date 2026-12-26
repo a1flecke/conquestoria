@@ -1,3 +1,5 @@
+import { fixtureValue } from '../../helpers/fixture-value';
+import { makeSpyFixture, type SpyFixtureOverrides } from '../../helpers/espionage-mission';
 // @vitest-environment jsdom
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { describe, it, vi, afterEach } from 'vitest';
@@ -7,7 +9,7 @@ import { createGameSession } from '@/application/game-session';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { createEspionageCivState, createSpyFromUnit, setDisguise } from '@/systems/espionage-system';
 import { hexKey } from '@/kernel/hex-utils';
-import type { GameState, HexCoord, Spy } from '@/core/types';
+import type { GameState, HexCoord } from '@/core/types';
 import {
   createPlayerActionController,
   type PlayerActionControllerDeps,
@@ -103,15 +105,8 @@ function placeUnit(state: WorkingState, type: Parameters<typeof createUnit>[0], 
   owned(state.civilizations, owner).units.push(id);
 }
 
-function placeSpy(state: WorkingState, owner: string, id: string, overrides: Partial<Spy> = {}): void {
-  const spy: Spy = {
-    id, owner, name: `Agent ${id}`, unitType: 'spy_scout',
-    targetCivId: null, targetCityId: null, position: null,
-    status: 'stationed', experience: 0, currentMission: null,
-    cooldownTurns: 0, promotion: undefined, promotionAvailable: false,
-    feedsFalseIntel: false,
-    ...overrides,
-  };
+function placeSpy(state: WorkingState, owner: string, id: string, overrides: SpyFixtureOverrides = {}): void {
+  const spy = makeSpyFixture(id, owner, { status: 'stationed', ...overrides });
   const existing = state.espionage?.[owner] ?? createEspionageCivState();
   state.espionage = { ...state.espionage, [owner]: { ...existing, spies: { ...existing.spies, [id]: spy } } };
 }
@@ -150,17 +145,20 @@ describe('what the player-action controller tells a seat is viewer-safe (differe
       viewerId: 'player',
       hidden: [
         edit('the spy was on a different mission', w => {
-          owned(w.state.espionage, AI).spies['spy-1']!.currentMission = { type: 'steal_tech', turnsRemaining: 3 } as never;
-          owned(w.state.espionage, AI).spies['spy-1']!.status = 'on_mission';
+          const espionage = owned(w.state.espionage, AI);
+          espionage.spies['spy-1'] = {
+            ...fixtureValue(espionage.spies['spy-1']), status: 'on_mission',
+            currentMission: { type: 'steal_tech', turnsRemaining: 3, turnsTotal: 4, targetCivId: 'player', targetCityId: 'somewhere' },
+          };
         }),
         edit('the spy was more experienced', w => { owned(w.state.espionage, AI).spies['spy-1']!.experience = 90; }),
         edit('the spy was aimed at a different city', w => { owned(w.state.espionage, AI).spies['spy-1']!.targetCityId = 'elsewhere'; }),
         edit('the spy was feeding false intelligence', w => { owned(w.state.espionage, AI).spies['spy-1']!.feedsFalseIntel = true; }),
         edit('the spy was disguised', w => {
           const record = w.state.espionage![AI]!;
-          const idle = { ...record, spies: { ...record.spies, 'spy-1': { ...record.spies['spy-1']!, status: 'idle' as const } } };
+          const idle = { ...record, spies: { ...record.spies, 'spy-1': { ...record.spies['spy-1']!, status: 'idle' as const, currentMission: null } } };
           const disguised = setDisguise(idle, 'spy-1', 'archer');
-          w.state.espionage![AI] = { ...disguised, spies: { ...disguised.spies, 'spy-1': { ...disguised.spies['spy-1']!, status: 'stationed' as const } } };
+          w.state.espionage![AI] = { ...disguised, spies: { ...disguised.spies, 'spy-1': { ...disguised.spies['spy-1']!, status: 'stationed' as const, currentMission: null } } };
         }),
         edit('the spy owner has a private grudge against a third civ', w => {
           ownedDiplomacy(owned(w.state.civilizations, AI)).relationships.player = w.state.civilizations[AI]!.diplomacy.relationships.player ?? 0;

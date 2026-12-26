@@ -39,6 +39,7 @@ const UNCONDITIONAL_ORDER: readonly string[] = [
   'barbarian-camp-pressure',                // compatibility
   'legendary-wonder-military-facts',        // repair
   'legendary-wonder-tactical-effects',      // repair
+  'spy-missions',                           // repair
 ];
 
 export type UnconditionalPass =

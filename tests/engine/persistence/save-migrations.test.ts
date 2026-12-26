@@ -12,6 +12,8 @@ import {
   UnsupportedSaveSchemaVersionError,
 } from '@/engine/persistence/save-migrations';
 import { CURRENT_SAVE_SCHEMA_VERSION as LEAF_SCHEMA_VERSION } from '@/engine/persistence/save-schema-version';
+import { processSpyTurn } from '@/systems/espionage-system';
+import { makeSpyFixture, startMissionState } from '../../helpers/espionage-mission';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { canEstablishRoute } from '@/systems/trade-caravan-system';
 import { getRouteThroughputBonus } from '@/systems/trade-route-economy';
@@ -65,6 +67,46 @@ describe('save migration registry integrity (#1004)', () => {
 });
 
 describe('save migrations', () => {
+  it('loads a running spy mission and releases agents with inconsistent mission records', () => {
+    const save = createNewGame('rome', 'spy-mission-save', 'small');
+    const player = owned(save.espionage, 'player');
+    const stationed = makeSpyFixture('active', 'player', {
+      status: 'stationed', targetCivId: 'ai-1', targetCityId: 'foreign-city', infiltrationCityId: 'foreign-city',
+    });
+    const started = startMissionState({ ...player, spies: { active: stationed } }, 'active', 'gather_intel');
+    const active = fixtureValue(started.spies.active);
+    const raw = JSON.parse(JSON.stringify({
+      ...save,
+      espionage: {
+        ...save.espionage,
+        player: {
+          ...started,
+          spies: {
+            active,
+            missing: { ...active, id: 'missing', currentMission: null },
+            incomplete: { ...active, id: 'incomplete', currentMission: { type: 'gather_intel' } },
+            stale: { ...stationed, id: 'stale', currentMission: active.currentMission },
+          },
+        },
+      },
+    })) as unknown;
+
+    const loaded = migrateSaveToCurrent(raw);
+    const espionage = fixtureValue(loaded.espionage?.player);
+    expect(espionage.spies.active).toEqual(active);
+    for (const id of ['missing', 'incomplete']) {
+      expect(espionage.spies[id]).toMatchObject({
+        status: 'idle', targetCityId: null, infiltrationCityId: null, currentMission: null,
+      });
+    }
+    expect(espionage.spies.stale).toEqual({ ...stationed, id: 'stale' });
+    expect(migrateSaveToCurrent(loaded)).toEqual(loaded);
+
+    const tick = processSpyTurn(espionage, 'spy-mission-save');
+    expect(tick.state.spies.active).toMatchObject({ status: 'on_mission', currentMission: { turnsRemaining: 2 } });
+    expect(tick.events).toEqual([]);
+  });
+
   it('#701 initializes and normalizes crisis-force records idempotently', () => {
     const save = createNewGame('rome', 'crisis-force-migration', 'small');
     save.saveSchemaVersion = 14;

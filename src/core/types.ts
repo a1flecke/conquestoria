@@ -1304,16 +1304,14 @@ export type SpyPromotion = 'infiltrator' | 'handler' | 'sentinel';
 // handler:     bonus to influence missions (incite, forge, fund_rebels, counter_esp)
 // sentinel:    bonus to counter-intelligence and detection avoidance
 
-export interface Spy {
+export type Spy = {
   readonly id: string;
   readonly owner: string;
   readonly name: string;
   readonly targetCivId: string | null;
   readonly targetCityId: string | null;
   readonly position: HexCoord | null;       // null when idle at home
-  readonly status: SpyStatus;
   readonly experience: number;              // 0-100
-  readonly currentMission: SpyMission | null;
   readonly cooldownTurns: number;           // turns until spy can act again after expulsion
   readonly promotion?: SpyPromotion;          // set once, permanent
   readonly promotionAvailable: boolean;       // true when XP >= 60 and no promotion yet (unused for now, for future UI)
@@ -1337,7 +1335,8 @@ export interface Spy {
   readonly cooldownMode?: 'stay_low' | 'passive_observe';
   readonly stolenTechFrom?: Readonly<Record<string, readonly string[]>>; // civId -> techIds already stolen
   readonly lastSweepTurn?: number;              // turn the spy last ran a sweep (prevents double-sweep)
-}
+} & ({ readonly status: 'on_mission'; readonly currentMission: SpyMission }
+  | { readonly status: Exclude<SpyStatus, 'on_mission'>; readonly currentMission: null });
 
 export interface DetectedSpyThreat {
   readonly cityId: string;

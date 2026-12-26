@@ -27,6 +27,7 @@ export { DEBRIEF_DENIAL_MESSAGES, DEBRIEF_TURNS, getDebriefDenial } from './espi
 export type { DebriefDenialReason } from './espionage-catalog';
 import { getInfiltrationSuccessChance } from './espionage-probability';
 import { setCounterIntelligence } from './espionage-counterintel';
+import { returnSpyHome } from './espionage-record';
 
 /**
  * Spy lifecycle transitions (#1009): creation, disguise, embed/unembed, recall,
@@ -40,10 +41,10 @@ export function createSpyFromUnit(
   owner: string,
   unitType: UnitType,
   seed: string,
-): { state: EspionageCivState; spy: Draft<Spy> } {
+): { state: EspionageCivState; spy: Draft<Extract<Spy, { currentMission: null }>> } {
   const rng = createRng(seed);
   const nameIndex = Math.floor(rng() * SPY_NAMES.length);
-  const spy: Draft<Spy> = {
+  const spy = {
     id: unitId,
     owner,
     name: `Agent ${SPY_NAMES[nameIndex]}`,
@@ -62,7 +63,7 @@ export function createSpyFromUnit(
     infiltrationCityId: null,
     cityVisionTurnsLeft: 0,
     stolenTechFrom: {},
-  };
+  } satisfies Draft<Extract<Spy, { currentMission: null }>>;
   return {
     state: { ...state, spies: { ...state.spies, [unitId]: spy } },
     spy,
@@ -156,16 +157,7 @@ export function recallSpy(
     ...state,
     spies: {
       ...state.spies,
-      [spyId]: {
-        ...rest,
-        status: 'idle',
-        targetCivId: null,
-        targetCityId: null,
-        infiltrationCityId: null,
-        cityVisionTurnsLeft: 0,
-        position: null,
-        currentMission: null,
-      },
+      [spyId]: returnSpyHome(rest),
     },
   };
 }

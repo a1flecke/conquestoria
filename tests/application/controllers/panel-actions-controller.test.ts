@@ -1,3 +1,4 @@
+import { makeSpyFixture, type SpyFixtureOverrides } from '../../helpers/espionage-mission';
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { draftOf } from '@/kernel/immutability';
 import { fixtureValue } from '../../helpers/fixture-value';
@@ -18,7 +19,7 @@ import type { CityPanelCallbacks } from '@/application/panel-views-port';
 import { createEspionageCivState, DEBRIEF_DENIAL_MESSAGES, DEBRIEF_TURNS, START_MISSION_FAILURE_MESSAGES, SWEEP_DENIAL_MESSAGES } from '@/systems/espionage-system';
 import type { PirateFocusTarget } from '@/systems/pirate-presentation';
 import type { NotificationMapTarget } from '@/core/notification-log';
-import type { CouncilTalkLevel, GameState, HexCoord, Spy } from '@/core/types';
+import type { CouncilTalkLevel, GameState, HexCoord } from '@/core/types';
 import { GRAND_CONTEST_REFUSAL_COPY } from '@/systems/grand-contest-actions';
 import { entrant, ERA_8_TECHS, setActiveContest, setGold, setTechs } from '../../helpers/grand-contest-fixture';
 import {
@@ -105,15 +106,8 @@ function makeCity(id: string, overrides: Partial<NonNullable<GameState['cities']
 }
 
 /** Places a real player-owned spy in `state.espionage`, for espionage-panel tests. */
-function placeSpy(state: WorkingState, spyId: string, overrides: Partial<Spy> = {}): void {
-  const spy: Spy = {
-    id: spyId, owner: 'player', name: `Agent ${spyId}`, unitType: 'spy_scout',
-    targetCivId: null, targetCityId: null, position: null,
-    status: 'idle', experience: 0, currentMission: null,
-    cooldownTurns: 0, promotion: undefined, promotionAvailable: false,
-    feedsFalseIntel: false,
-    ...overrides,
-  };
+function placeSpy(state: WorkingState, spyId: string, overrides: SpyFixtureOverrides = {}): void {
+  const spy = makeSpyFixture(spyId, 'player', overrides);
   const existing = state.espionage?.player ?? createEspionageCivState();
   state.espionage = { ...state.espionage, player: { ...existing, spies: { ...existing.spies, [spyId]: spy } } };
 }
@@ -1441,7 +1435,10 @@ describe('PanelActionsController', () => {
 
     it('onRecall commits the recalled spy and publishes through session subscribers', () => {
       const { state } = makeFixture('espionage-recall-publish');
-      placeSpy(state, 'spy-1', { status: 'on_mission' });
+      placeSpy(state, 'spy-1', {
+        status: 'on_mission', targetCivId: 'ai-1', targetCityId: 'foreign-city',
+        currentMission: { type: 'scout_area', turnsRemaining: 1, turnsTotal: 1, targetCivId: 'ai-1', targetCityId: 'foreign-city' },
+      });
       const { deps, controller } = build(state);
       const listener = vi.fn();
       deps.session.subscribe(listener);
@@ -1654,7 +1651,7 @@ describe('PanelActionsController', () => {
           ...current,
           espionage: {
             ...current.espionage,
-            player: { ...fixtureValue(esp), spies: { ...fixtureValue(esp).spies, 'spy-1': { ...fixtureValue(fixtureValue(esp).spies['spy-1']), status: 'idle' } } },
+            player: { ...fixtureValue(esp), spies: { ...fixtureValue(esp).spies, 'spy-1': { ...fixtureValue(fixtureValue(esp).spies['spy-1']), status: 'idle', currentMission: null } } },
           },
         });
         // Watch publications only from here: the recall above is the test's own write.

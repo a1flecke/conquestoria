@@ -1,3 +1,4 @@
+import { makeSpyFixture as makeTestSpy } from '../helpers/espionage-mission';
 import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../../helpers/fixture-value';
 // tests/adapters/ui/espionage-panel.test.ts
@@ -11,18 +12,6 @@ import {
 import { createEspionageCivState } from '@/systems/espionage-system';
 import type { EspionageCivState, GameState, Spy } from '@/core/types';
 import { owned, ownedDiplomacy } from '../../helpers/owned-state';
-
-// MR1: legacy fixture helper — spies are now created via city production, not recruitSpy
-function makeTestSpy(id: string, owner: string, overrides: Partial<Spy> = {}): Spy {
-  return {
-    id, owner, name: `Agent ${id}`, unitType: 'spy_scout',
-    targetCivId: null, targetCityId: null, position: null,
-    status: 'idle', experience: 0, currentMission: null,
-    cooldownTurns: 0, promotion: undefined, promotionAvailable: false,
-    feedsFalseIntel: false,
-    ...overrides,
-  };
-}
 
 function addSpy(esp: EspionageCivState, spy: Spy): EspionageCivState {
   return { ...esp, spies: { ...esp.spies, [spy.id]: spy } };

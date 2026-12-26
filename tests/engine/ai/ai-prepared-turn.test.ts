@@ -190,8 +190,8 @@ describe('prepared major-civilization planning', () => {
         ...aiEsp,
         spies: {
           ...aiEsp.spies,
-          'fielded-spy-1': { ...fixtureValue(aiEsp.spies['fielded-spy-1']), status: 'stationed' },
-          'fielded-spy-2': { ...fixtureValue(aiEsp.spies['fielded-spy-2']), status: 'stationed' },
+          'fielded-spy-1': { ...fixtureValue(aiEsp.spies['fielded-spy-1']), status: 'stationed', currentMission: null },
+          'fielded-spy-2': { ...fixtureValue(aiEsp.spies['fielded-spy-2']), status: 'stationed', currentMission: null },
         },
       };
 

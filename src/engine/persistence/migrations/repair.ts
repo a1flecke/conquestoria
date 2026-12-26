@@ -13,6 +13,7 @@ import { normalizeBilateralWar } from './steps/bilateral-war';
 import { normalizeCargoReciprocity } from './steps/cargo-reciprocity';
 import { repairDominationIntel } from './steps/domination-intel';
 import { normalizeTributeContracts } from './steps/tribute-contracts';
+import { repairSpyMissions } from './steps/spy-missions';
 
 /**
  * #1023 — corruption repair / defensive sanitation: unconditional, every load.
@@ -115,6 +116,11 @@ export const CORRUPTION_REPAIRS: readonly CorruptionRepair[] = [
     id: 'tribute-contracts',
     reason: 'Drops standalone tribute contracts without valid terms, with an out-of-range payment or term, duplicated, or recorded on only one civ; a phantom contract would charge gold or block a demand. No payment or consent is created on load.',
     apply: normalizeTributeContracts,
+  },
+  {
+    id: 'spy-missions',
+    reason: 'Recalls spies with incomplete active missions and clears leftover mission payloads on inactive spies, so a malformed save cannot leave an agent stuck or award an unearned result.',
+    apply: repairSpyMissions,
   },
   {
     id: 'domination-intel',
