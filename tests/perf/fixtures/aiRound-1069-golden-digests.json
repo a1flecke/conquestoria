@@ -1,7 +1,7 @@
 {
   "e1": {
     "state": {
-      "__whole": "b112e972bb2a",
+      "__whole": "ad6e3c769721",
       "autonomyByCiv": "95313c912b48",
       "barbarianCampPressure": "44136fa355b3",
       "barbarianCamps": "34850e7edaca",
@@ -42,7 +42,7 @@
       "nationalProjectChoices": "44136fa355b3",
       "networkCivicPressureByCity": "44136fa355b3",
       "notificationLog": "44136fa355b3",
-      "opponentAI": "4c69a38b065d",
+      "opponentAI": "509efa7cdf7a",
       "opponentChallenge": "cb2842d6687d",
       "pendingDiplomacyRequests": "3d6149682e7e",
       "pendingEvents": "44136fa355b3",
@@ -52,7 +52,7 @@
       "religions": "44136fa355b3",
       "resurgentCampCooldownByCivLandmass": "44136fa355b3",
       "rogueElephantHosts": "44136fa355b3",
-      "saveSchemaVersion": "3d914f9348c9",
+      "saveSchemaVersion": "73475cb40a56",
       "settings": "666ce98eb188",
       "stampedes": "44136fa355b3",
       "startPlacementMode": "61eb5aa337d3",
@@ -68,7 +68,7 @@
   },
   "e2": {
     "state": {
-      "__whole": "2badfb4820f4",
+      "__whole": "9b88027c91cc",
       "autonomyByCiv": "95313c912b48",
       "barbarianCampPressure": "44136fa355b3",
       "barbarianCamps": "2ba8cbcb88c7",
@@ -109,7 +109,7 @@
       "nationalProjectChoices": "44136fa355b3",
       "networkCivicPressureByCity": "44136fa355b3",
       "notificationLog": "44136fa355b3",
-      "opponentAI": "b960fb9c393a",
+      "opponentAI": "c36247281a5f",
       "opponentChallenge": "cb2842d6687d",
       "pendingDiplomacyRequests": "33422d6a8ffb",
       "pendingEvents": "44136fa355b3",
@@ -119,7 +119,7 @@
       "religions": "44136fa355b3",
       "resurgentCampCooldownByCivLandmass": "44136fa355b3",
       "rogueElephantHosts": "44136fa355b3",
-      "saveSchemaVersion": "3d914f9348c9",
+      "saveSchemaVersion": "73475cb40a56",
       "settings": "666ce98eb188",
       "stampedes": "44136fa355b3",
       "startPlacementMode": "61eb5aa337d3",

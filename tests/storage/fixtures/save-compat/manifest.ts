@@ -592,6 +592,23 @@ const SPLIT_LANDMASS_V40_CASE: SaveCompatCase = {
   },
 };
 
+/** Schema 42 — a schema-41 city part-way through a unit whose tech moved an era later keeps it. */
+const ERA_NINE_QUEUE_V41_CASE: SaveCompatCase = {
+  sourceVersion: 41,
+  label: 'schema 41 — Mechanized Infantry and Mobile AA queued under their old techs',
+  kind: 'well-formed',
+  focus: ['retimed units', 'production queue'],
+  build: () => {
+    const state = buildBaselineSave('save-compat-era-nine-queue-v41').state;
+    owned(state.cities, baselineCityId(state, 'player')).productionQueue = ['mechanized_infantry', 'mobile_aa'];
+    return downgradeToVersion(state, 41);
+  },
+  afterMigrate: migrated => {
+    const city = migrated.cities[baselineCityId(migrated, 'player')]!;
+    if (!city.legacyTechGrace?.includes('mobile_aa')) throw new Error('the queued Mobile AA was not grandfathered');
+  },
+};
+
 function baselineCityId(state: GameState, owner: string): string {
   const city = Object.values(state.cities).find(candidate => candidate.owner === owner);
   if (!city) throw new Error(`no city owned by ${owner}`);
@@ -642,6 +659,7 @@ export const SAVE_COMPAT_MATRIX: readonly SaveCompatCase[] = [
   PARKED_SPY_V38_CASE,
   STRANDED_FLOTILLA_V39_CASE,
   SPLIT_LANDMASS_V40_CASE,
+  ERA_NINE_QUEUE_V41_CASE,
   REAL_ARCHIVED_SAVE_CASE,
   HOT_SEAT_CASE,
   ...MALFORMED_CASES,

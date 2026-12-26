@@ -37,6 +37,16 @@ export function migrateRetimedKnight(state: GameState): GameState {
 }
 
 
+/** #2344: Mechanized Infantry and Mobile AA moved to era 10. Grandfathers the queued ones. */
+export function migrateRetimedEraNineUnits(state: GameState): GameState {
+  const cities = Object.fromEntries(Object.entries(state.cities).map(([cityId, city]) => {
+    const moved = city.productionQueue.filter(item => item === 'mechanized_infantry' || item === 'mobile_aa');
+    if (moved.length === 0) return [cityId, city];
+    return [cityId, { ...city, legacyTechGrace: [...(city.legacyTechGrace ?? []), ...moved] }];
+  }));
+  return { ...state, cities };
+}
+
 // #678: Biplane moved from Air Superiority to Aviation. Existing queued Biplanes were
 // legal under the old roster, so retain the player's queue position by replacing only
 // entries that the new obsolescence rule makes illegal. This is deliberately

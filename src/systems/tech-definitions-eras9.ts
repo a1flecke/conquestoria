@@ -8,12 +8,12 @@ const ERA_9_TECHS: Tech[] = [
     unlocksUnits: ['tank', 'anti_tank_gun'], unlocksBuildings: ['tank_depot'], era: 9 },
   { id: 'armored-tactics', name: 'Armored Tactics', track: 'military', cost: 1740,
     prerequisites: ['tank-warfare', 'general-mobilization'],
-    unlocks: ['Combined-arms doctrine; tanks gain +5 strength; modern line infantry replaces machine gunners; Motorized Transport and a Tank Depot enable Mechanized Infantry'],
-    unlocksUnits: ['infantry', 'mechanized_infantry'], unlocksBuildings: ['mobilization_act'], era: 9 },
+    unlocks: ['Combined-arms doctrine; tanks gain +5 strength; modern line infantry replaces machine gunners'],
+    unlocksUnits: ['infantry'], unlocksBuildings: ['mobilization_act'], era: 9 },
   { id: 'air-superiority', name: 'Air Superiority', track: 'military', cost: 1740,
     prerequisites: ['aviation', 'general-mobilization'],
-    unlocks: ['World War II fighters protect nearby forces and intercept enemy aircraft; anti-aircraft batteries and Mobile AA protect ground forces'],
-    unlocksUnits: ['wwii_fighter', 'mobile_aa', 'air_freighter', 'paratrooper'],
+    unlocks: ['World War II fighters protect nearby forces and intercept enemy aircraft; anti-aircraft batteries protect ground forces'],
+    unlocksUnits: ['wwii_fighter', 'air_freighter', 'paratrooper'],
     unlocksBuildings: ['anti_air_battery', 'air_force_command'], era: 9 },
 
   // ECONOMY (2)
