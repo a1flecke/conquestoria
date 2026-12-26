@@ -175,4 +175,31 @@ describe('raider presentation', () => {
 
     expect(ctx.deliver).not.toHaveBeenCalled();
   });
+
+  it('resets barbarian camp notification deduplication when switching to a new campaign', () => {
+    const bus = new EventBus();
+    let currentState = {
+      playthroughId: 'campaign-a',
+      units: { 'unit-1': { position: { q: 0, r: 0 }, type: 'warrior' } },
+      civilizations: { p1: { visibility: { tiles: { '0,0': 'visible' } } } },
+    };
+    const baseCtx = makePresentationContext({ state: currentState as never });
+    const ctx = {
+      ...baseCtx,
+      session: {
+        ...baseCtx.session,
+        getState: () => currentState as never,
+        getStateIfPresent: () => currentState as never,
+      },
+    };
+
+    registerRaiderPresentation(bus, ctx);
+    bus.emit('barbarian:spawned', { campId: 'camp-1', unitId: 'unit-1' });
+    expect(ctx.deliver).toHaveBeenCalledTimes(1);
+
+    // Same campId in a new campaign must notify again rather than inheriting suppression.
+    currentState = { ...currentState, playthroughId: 'campaign-b' };
+    bus.emit('barbarian:spawned', { campId: 'camp-1', unitId: 'unit-1' });
+    expect(ctx.deliver).toHaveBeenCalledTimes(2);
+  });
 });

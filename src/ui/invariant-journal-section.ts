@@ -72,6 +72,14 @@ export function buildInvariantJournalSection(
   let viewState: JournalViewState = 'loading';
   let viewGeneration = 0;
   let entries: readonly InvariantJournalEntryView[] = [];
+  let wasConnected = false;
+  const recordConnection = (): void => {
+    if (section.isConnected) wasConnected = true;
+  };
+  const isDetached = (): boolean => {
+    recordConnection();
+    return wasConnected && !section.isConnected;
+  };
 
   const showFallbackText = (text: string): void => {
     content.querySelector('[data-invariant-journal-fallback]')?.remove();
@@ -84,8 +92,10 @@ export function buildInvariantJournalSection(
     area.style.cssText = 'width:100%;box-sizing:border-box;margin-top:8px;font:12px monospace;'
       + 'background:rgba(0,0,0,0.3);color:#f4f1e8;border:1px solid rgba(255,255,255,0.2);';
     content.appendChild(area);
-    area.focus();
-    area.select();
+    if (section.isConnected) {
+      area.focus();
+      area.select();
+    }
   };
 
   const renderList = (): void => {
@@ -111,15 +121,15 @@ export function buildInvariantJournalSection(
     const copyBtn = createGameButton('Copy log for bug report', 'secondary');
     copyBtn.dataset.invariantJournalAction = 'copy';
     copyBtn.addEventListener('click', () => {
-      if (viewState !== 'list' || viewGeneration !== listGeneration) return;
+      if (viewState !== 'list' || viewGeneration !== listGeneration || isDetached()) return;
       const text = formatInvariantJournalReport(entries);
       copyText(text).then(
         () => {
-          if (viewState !== 'list' || viewGeneration !== listGeneration) return;
+          if (viewState !== 'list' || viewGeneration !== listGeneration || isDetached()) return;
           status.textContent = 'Copied. Paste it into your bug report.';
         },
         () => {
-          if (viewState !== 'list' || viewGeneration !== listGeneration) return;
+          if (viewState !== 'list' || viewGeneration !== listGeneration || isDetached()) return;
           status.textContent = 'Your browser blocked copying. Select the text below and copy it yourself.';
           showFallbackText(text);
         },
@@ -128,7 +138,7 @@ export function buildInvariantJournalSection(
     const clearBtn = createGameButton('Clear log…', 'ghost');
     clearBtn.dataset.invariantJournalAction = 'clear';
     clearBtn.addEventListener('click', () => {
-      if (viewState !== 'list' || viewGeneration !== listGeneration) return;
+      if (viewState !== 'list' || viewGeneration !== listGeneration || isDetached()) return;
       renderClearConfirmation();
     });
     row.append(copyBtn, clearBtn);
@@ -150,25 +160,25 @@ export function buildInvariantJournalSection(
     const cancelBtn = createGameButton('Cancel', 'ghost');
     cancelBtn.dataset.invariantJournalAction = 'cancel-clear';
     cancelBtn.addEventListener('click', () => {
-      if (viewState !== 'confirming-clear' || viewGeneration !== confirmGeneration) return;
+      if (viewState !== 'confirming-clear' || viewGeneration !== confirmGeneration || isDetached()) return;
       renderList();
       status.textContent = '';
     });
     confirmBtn.addEventListener('click', () => {
-      if (viewState !== 'confirming-clear' || viewGeneration !== confirmGeneration) return;
+      if (viewState !== 'confirming-clear' || viewGeneration !== confirmGeneration || isDetached()) return;
       viewState = 'clearing';
       const clearGeneration = ++viewGeneration;
       confirmBtn.disabled = true;
       cancelBtn.disabled = true;
       deps.clearJournal().then(
         () => {
-          if (viewState !== 'clearing' || viewGeneration !== clearGeneration) return;
+          if (viewState !== 'clearing' || viewGeneration !== clearGeneration || isDetached()) return;
           entries = [];
           renderList();
           status.textContent = 'Save-check log cleared.';
         },
         () => {
-          if (viewState !== 'clearing' || viewGeneration !== clearGeneration) return;
+          if (viewState !== 'clearing' || viewGeneration !== clearGeneration || isDetached()) return;
           renderList();
           status.textContent = 'Could not clear the log. Try again.';
         },
@@ -176,19 +186,19 @@ export function buildInvariantJournalSection(
     });
     row.append(confirmBtn, cancelBtn);
     content.appendChild(row);
-    cancelBtn.focus();
+    if (section.isConnected) cancelBtn.focus();
   }
 
   const initialGeneration = ++viewGeneration;
   content.appendChild(styledText('p', 'Loading…', 'margin:0;font-size:12px;opacity:0.7;'));
   deps.readJournal().then(
     loaded => {
-      if (viewState !== 'loading' || viewGeneration !== initialGeneration) return;
+      if (viewState !== 'loading' || viewGeneration !== initialGeneration || isDetached()) return;
       entries = loaded;
       renderList();
     },
     () => {
-      if (viewState !== 'loading' || viewGeneration !== initialGeneration) return;
+      if (viewState !== 'loading' || viewGeneration !== initialGeneration || isDetached()) return;
       viewState = 'error';
       viewGeneration += 1;
       content.textContent = '';

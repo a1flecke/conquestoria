@@ -94,6 +94,17 @@ import {
 
 export type { CityPanelCallbacks, CityPanelView };
 
+const activeCityPanelCleanup = new WeakMap<Element, () => void>();
+
+/** Close any mounted city panel through its teardown so its timers are cancelled (#1830). */
+export function closeCityPanel(container: ParentNode = document): void {
+  const existing = container.querySelector('#city-panel');
+  if (!existing) return;
+  const teardown = activeCityPanelCleanup.get(existing);
+  if (teardown) teardown();
+  else existing.remove();
+}
+
 export function createCityPanel(
   container: HTMLElement,
   city: City,
@@ -654,8 +665,10 @@ export function createCityPanelView(
   };
   const teardownPanel = () => {
     cancelFrustrationTimer();
+    activeCityPanelCleanup.delete(panel);
     panel.remove();
   };
+  activeCityPanelCleanup.set(panel, teardownPanel);
 
   // Insert 📍 Find missing resources button into the locked section header
   if (lockedItems.some(item => item.missingResources.length > 0)) {
