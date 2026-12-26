@@ -126,12 +126,12 @@ export interface AiPromotionState extends PromotionState {
 export function applyAiPromotions<S extends AiPromotionState>(state: S, civId: string): S {
   const ownCities = Object.values(state.cities).filter(city => city.owner === civId);
   let next = state;
-  for (const unit of Object.values(state.units)) {
+  for (const [unitId, unit] of Object.entries(state.units)) {
     if (unit.owner !== civId) continue;
     const inOwnCity = ownCities.some(city => city.position.q === unit.position.q && city.position.r === unit.position.r);
     for (let waiting = getPendingPromotionCount(next, unit); waiting > 0; waiting--) {
-      const choice = chooseAiPromotion(next.units[unit.id]!, inOwnCity);
-      const applied = choice && applyUnitPromotion(next, unit.id, choice, civId);
+      const choice = chooseAiPromotion(next.units[unitId]!, inOwnCity);
+      const applied = choice && applyUnitPromotion(next, unitId, choice, civId);
       if (!applied || !applied.ok) break;
       next = applied.state;
     }

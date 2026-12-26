@@ -46,6 +46,7 @@ import {
   COMBAT_MAX_STRENGTH_RATIO,
 } from '@/systems/combat-damage';
 import { COMBAT_FATIGUE_HEAL_MULTIPLIER } from '@/systems/unit-healing';
+import { PROMOTION_CITY_DAMAGE_MULTIPLIER, PROMOTION_HUNTER_HEALTH, PROMOTION_MEDIC_HEAL, PROMOTION_STRENGTH_BONUS, PROMOTION_STRENGTH_BONUS_CAP } from '@/systems/unit-promotions';
 import { VETERANCY_XP_EVEN_FIGHT, VETERANCY_XP_MAX, VETERANCY_XP_MIN } from '@/systems/combat-experience';
 import { CITY_BOMBARDMENT_COEFFICIENT } from '@/systems/city-bombardment-system';
 import { STRATEGIC_STRIKE_GARRISON_MITIGATION, STRATEGIC_STRIKE_GARRISON_UNIT_DAMAGE } from '@/systems/strategic-strike-system';
@@ -250,6 +251,11 @@ function combatDamage(): string {
     [code('VETERANCY_XP_EVEN_FIGHT'), VETERANCY_XP_EVEN_FIGHT, 'XP for defeating a unit of equal base strength (#2345)'],
     [code('VETERANCY_XP_MIN'), VETERANCY_XP_MIN, 'Least XP for defeating a unit that can fight'],
     [code('VETERANCY_XP_MAX'), VETERANCY_XP_MAX, 'Most XP for one kill, before any surprise bonus'],
+    [code('PROMOTION_STRENGTH_BONUS'), PROMOTION_STRENGTH_BONUS, 'Strength one matching promotion adds (#2346)'],
+    [code('PROMOTION_STRENGTH_BONUS_CAP'), PROMOTION_STRENGTH_BONUS_CAP, 'Most that matching promotions add together'],
+    [code('PROMOTION_CITY_DAMAGE_MULTIPLIER'), PROMOTION_CITY_DAMAGE_MULTIPLIER, 'Siegebreaker damage to cities'],
+    [code('PROMOTION_MEDIC_HEAL'), PROMOTION_MEDIC_HEAL, 'Extra healing from Field Medic, before the recent-combat slowdown'],
+    [code('PROMOTION_HUNTER_HEALTH'), PROMOTION_HUNTER_HEALTH, 'Hunter applies to foes below this health'],
   ];
   return section(
     'Combat damage',
