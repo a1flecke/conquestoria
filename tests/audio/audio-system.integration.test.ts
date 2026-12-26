@@ -911,4 +911,55 @@ describe('AudioSystem integration', () => {
     await flushPromises();
     expect(play).toHaveBeenCalledTimes(2);
   });
+
+  it('coordinates shared mixer ambience ownership between natural wonders and pirate headquarters', async () => {
+    const state = makeState({
+      civilizations: {
+        rome: {
+          ...makeState().civilizations.rome!,
+          visibility: { tiles: { '2,2': 'visible' }, lastSeen: {} },
+        },
+      },
+      pirates: {
+        factions: {
+          'pirate-1': {
+            id: 'pirate-1',
+            name: 'Red Wake',
+            behavior: 'raiding',
+            maritimeStage: 3,
+            headquarters: { kind: 'coastal-enclave', position: { q: 2, r: 2 }, integrity: 100, maxIntegrity: 100 },
+          },
+        },
+        intelByCiv: { rome: { 'pirate-1': { factionId: 'pirate-1', level: 'sighted' } } },
+      } as unknown as GameState['pirates'],
+    });
+    const internals = system as unknown as {
+      loader: { get: (path: string) => Promise<AudioBuffer> };
+      mixer: { setAmbienceLoop: (...args: unknown[]) => void; stopAmbience: (fadeMs: number) => void };
+    };
+    const fakeBuf = ctx.createBuffer(1, 10, 44100);
+    internals.loader.get = vi.fn().mockResolvedValue(fakeBuf);
+    const setAmbience = vi.spyOn(internals.mixer, 'setAmbienceLoop');
+    const stopAmbience = vi.spyOn(internals.mixer, 'stopAmbience');
+
+    system.start(state, busHelper.bus, () => state);
+    stopAmbience.mockClear();
+
+    // Start natural wonder ambience; stopping idle pirate ambience must not kill it.
+    await expect(system.startNaturalWonderCodexAmbient('coral_reef')).resolves.toBe(true);
+    system.stopPirateAmbience('focus-changed');
+    expect(stopAmbience).not.toHaveBeenCalled();
+
+    // Pirate HQ takes over ambience; stopping idle natural wonder ambience must not kill pirate ambience.
+    await expect(system.startPirateHeadquartersAmbience('pirate-1')).resolves.toBe(true);
+    system.stopNaturalWonderAmbient('panel-closed');
+    expect(stopAmbience).not.toHaveBeenCalled();
+
+    // Switching back to natural wonder relinquishes pirate state so re-focusing pirate-1 restarts its loop.
+    setAmbience.mockClear();
+    await expect(system.startNaturalWonderCodexAmbient('coral_reef')).resolves.toBe(true);
+    expect(setAmbience).toHaveBeenCalledTimes(1);
+    await expect(system.startPirateHeadquartersAmbience('pirate-1')).resolves.toBe(true);
+    expect(setAmbience).toHaveBeenCalledTimes(2);
+  });
 });

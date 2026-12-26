@@ -129,22 +129,23 @@ export class MusicDirector {
     this.updateAdaptiveBusSource();
   }
 
-  /** Switch the Adaptive bus source to match the resolved snapshot. */
-  private updateAdaptiveBusSource(): void {
+  private resolveAdaptiveEntry(): TrackEntry | null {
     const era = resolveEra(this.currentEra);
     const snapshot = this.resolveSnapshot();
-    let entry: TrackEntry | null = null;
-    if (snapshot === 'unrest')               entry = UNREST_LAYER[era];
-    else if (snapshot === 'at-war')          entry = WAR_LAYER[era];
-    else if (snapshot === 'brink-of-defeat') entry = DEFEAT_LAYER[era];
-    else if (snapshot === 'beast-territory') entry = BEAST_TERRITORY_LAYER;
+    if (snapshot === 'unrest') return UNREST_LAYER[era];
+    if (snapshot === 'at-war') return WAR_LAYER[era];
+    if (snapshot === 'brink-of-defeat') return DEFEAT_LAYER[era];
+    if (snapshot === 'beast-territory') return BEAST_TERRITORY_LAYER;
+    return null;
+  }
 
+  /** Switch the Adaptive bus source to match the resolved snapshot. */
+  private updateAdaptiveBusSource(): void {
+    const entry = this.resolveAdaptiveEntry();
     const file = entry?.file ?? null;
     if (file === this.currentAdaptiveFile()) return;
     if (entry) {
       const captured = entry;
-      const snapshotAtDispatch = snapshot;
-      const eraAtDispatch = era;
       const requestId = ++this.nextAdaptiveRequestId;
       this.adaptive = {
         kind: 'loading',
@@ -153,13 +154,13 @@ export class MusicDirector {
         requestId,
       };
       void this.loader.getLoop(captured).then(source => {
-        // Stale-check: if the snapshot changed while the load was in flight, skip the source swap.
-        // This prevents the wrong adaptive layer from being set after a rapid state transition.
+        // Stale-check: if the desired adaptive file changed while the load was in flight, skip the swap.
+        // Comparing the desired entry file (rather than era alone) preserves era-invariant tracks such as
+        // beast-territory when an era advances mid-load.
         if (
           this.adaptive.kind !== 'loading'
           || this.adaptive.requestId !== requestId
-          || this.resolveSnapshot() !== snapshotAtDispatch
-          || resolveEra(this.currentEra) !== eraAtDispatch
+          || this.resolveAdaptiveEntry()?.file !== captured.file
         ) {
           if (this.adaptive.kind === 'loading' && this.adaptive.requestId === requestId) {
             this.cancelInFlightAdaptiveLoad();
@@ -205,6 +206,7 @@ export class MusicDirector {
     era: number,
     canPlay: () => boolean = () => true,
   ): void {
+    if (!canPlay()) return;
     this.currentEra = era;
     this.currentStingerPromise = this.playStingerWithDuck(
       STINGER.eraTransitionCue[resolveEra(era)].file,

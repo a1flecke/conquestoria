@@ -47,13 +47,14 @@ export class AudioSystem implements GameAudio {
   private strategicWarningAudioKeys = new Set<string>();
   private viewerStingerTurns = new Map<string, number>();
   private unrouteSfx: (() => void) | null = null;
+  private ambienceOwner: 'natural-wonder' | 'pirate' | null = null;
 
   constructor(private readonly ctx: AudioContext) {
     this.loader = new AudioLoader(ctx);
     this.mixer = new AudioMixer(ctx);
     this.director = new MusicDirector(this.mixer, this.loader);
     this.naturalWonderDirector = new NaturalWonderAudioDirector(
-      this.mixer,
+      this.createAmbienceSink('natural-wonder'),
       this.loader,
       path => this.director.playStingerWithDuck(path),
       undefined,
@@ -61,7 +62,7 @@ export class AudioSystem implements GameAudio {
     );
     this.sfxDirector = new SfxDirector(this.mixer, this.loader);
     this.pirateAudioDirector = new PirateAudioDirector(
-      this.mixer,
+      this.createAmbienceSink('pirate'),
       this.loader,
       path => this.director.playStingerWithDuck(path),
       () => this.requireState(),
@@ -77,6 +78,24 @@ export class AudioSystem implements GameAudio {
       () => this.requireState(),
       () => this.isPresentationSuppressed(),
     );
+  }
+
+  private createAmbienceSink(
+    owner: 'natural-wonder' | 'pirate',
+  ): Pick<AudioMixer, 'setAmbienceLoop' | 'stopAmbience'> {
+    return {
+      setAmbienceLoop: (buffer, loop, fadeMs, volume) => {
+        if (owner === 'natural-wonder') this.pirateAudioDirector.relinquishAmbience();
+        else this.naturalWonderDirector.relinquishAmbience();
+        this.ambienceOwner = owner;
+        this.mixer.setAmbienceLoop(buffer, loop, fadeMs, volume);
+      },
+      stopAmbience: fadeMs => {
+        if (this.ambienceOwner !== owner) return;
+        this.ambienceOwner = null;
+        this.mixer.stopAmbience(fadeMs);
+      },
+    };
   }
 
   private requireState(): GameState {
@@ -242,6 +261,7 @@ export class AudioSystem implements GameAudio {
     this.loopLoadRequestId += 1;
     this.strategicWarningAudioKeys.clear();
     this.viewerStingerTurns.clear();
+    this.ambienceOwner = null;
     this.started = false;
   }
 

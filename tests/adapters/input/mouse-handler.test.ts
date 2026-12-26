@@ -115,4 +115,28 @@ describe('MouseHandler (#1830)', () => {
     expect(callbacks.onHexTap).not.toHaveBeenCalled();
     mh.destroy();
   });
+
+  it('ignores a mousedown started while blocked even if interaction unblocks before mouseup, and resets on visibilitychange hidden', () => {
+    const canvas = document.createElement('canvas');
+    const camera = makeSpyCamera();
+    const callbacks: InputCallbacks = { onHexTap: vi.fn(), onHexLongPress: vi.fn() };
+    let allowed = false;
+    const mh = new MouseHandler(canvas, camera, callbacks, { canInteract: () => allowed });
+
+    canvas.dispatchEvent(new MouseEvent('mousedown', { button: 0, buttons: 1, clientX: 80, clientY: 90 }));
+    allowed = true;
+    canvas.dispatchEvent(new MouseEvent('mouseup', { button: 0, buttons: 0, clientX: 80, clientY: 90 }));
+    expect(callbacks.onHexTap).not.toHaveBeenCalled();
+
+    const hiddenSpy = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+    try {
+      canvas.dispatchEvent(new MouseEvent('mousedown', { button: 0, buttons: 1, clientX: 40, clientY: 50 }));
+      document.dispatchEvent(new Event('visibilitychange'));
+      canvas.dispatchEvent(new MouseEvent('mouseup', { button: 0, buttons: 0, clientX: 40, clientY: 50 }));
+      expect(callbacks.onHexTap).not.toHaveBeenCalled();
+    } finally {
+      hiddenSpy.mockRestore();
+      mh.destroy();
+    }
+  });
 });
