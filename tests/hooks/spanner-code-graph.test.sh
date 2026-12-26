@@ -59,7 +59,14 @@ for good_ep in "127.0.0.1:15000" "localhost:15001" "[::1]:15000"; do
     || fail "spannercg.sh config must accept loopback endpoint $good_ep"
   echo "$out" | grep -q 'Claude Code' || fail "config output missing Claude Code instructions"
   echo "$out" | grep -q 'Antigravity' || fail "config output missing Antigravity instructions"
+  echo "$out" | grep -q 'agy plugin install' || fail "config output missing Antigravity plugin install command"
+  echo "$out" | grep -q '~/.gemini/config/mcp_config.json' || fail "config output missing Antigravity mcp_config.json path"
+  echo "$out" | grep -q 'Gemini CLI' || fail "config output missing Gemini CLI instructions"
   echo "$out" | grep -q 'OpenAI Codex' || fail "config output missing Codex instructions"
+  echo "$out" | grep -q 'codex mcp add spannercg' || fail "config output missing Codex direct MCP add fallback"
+  echo "$out" | grep -q 'npx' || fail "config output missing global npx MCP command"
+  echo "$out" | grep -qi 'new session' || fail "config output missing restart/new session reminder"
+  echo "$out" | grep -q '"args": \["run", "spannercg:serve"\]' && fail "config output must not emit repo-bound mise args for global MCP"
 done
 echo "ok 4: spannercg.sh enforces loopback-only endpoints and prints MCP config snippets"
 

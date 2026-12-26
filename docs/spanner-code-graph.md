@@ -22,9 +22,37 @@ mise run spannercg:up
 # 2. Index Conquestoria into the local code graph
 mise run spannercg:index
 
-# 3. Print MCP client setup snippets for Claude Code, Antigravity/Gemini, or Codex
+# 3. Print MCP / plugin setup commands for Claude Code, Antigravity, Gemini CLI, or Codex
+#    (this only prints instructions — run the snippet for your agent yourself, then start a new session)
 mise run spannercg:config
 ```
+
+### Connecting local agents (one-time per harness)
+
+Agents never edit user-level MCP configs on your behalf. Run the setup for each local agent you use, then **start a new session / restart the agent** so it registers the `spannercg_*` MCP tools:
+
+- **Claude Code:**
+  ```bash
+  claude plugin marketplace add cloudspannerecosystem/spannercg
+  claude plugin install spannercg@spannercg
+  ```
+- **Antigravity:** install the plugin (`agy plugin install https://github.com/cloudspannerecosystem/spannercg/plugin`) or merge `spannercg` into **`~/.gemini/config/mcp_config.json`** (not `~/.gemini/settings.json`):
+  ```json
+  {
+    "mcpServers": {
+      "spannercg": {
+        "command": "npx",
+        "args": ["-y", "@google-cloud/spannercg", "serve", "--mcp"]
+      }
+    }
+  }
+  ```
+- **Gemini CLI:** merge the same `mcpServers.spannercg` block into `~/.gemini/settings.json`.
+- **OpenAI Codex:** install the plugin (`codex plugin marketplace add cloudspannerecosystem/spannercg` then `codex plugin add spannercg@spannercg`), or register the MCP server directly into `~/.codex/config.toml`:
+  ```bash
+  codex mcp add spannercg -- npx -y @google-cloud/spannercg serve --mcp
+  codex mcp list
+  ```
 
 To keep the graph fresh automatically as PRs land on `origin/main` (macOS `launchd` agent, checks every 15 minutes using an isolated cache clone and skips if Spanner Omni is stopped or `origin/main` has not moved):
 
@@ -73,7 +101,7 @@ mise run spanner:down
 - **Loopback-only client guard.** `scripts/spannercg.sh` validates that `SPANNERCG_ENDPOINT` targets `127.0.0.1`, `localhost`, or `[::1]`.
 - **Minimal container privileges.** No `--privileged`, no host namespaces, no container-engine socket mounts, and no `/` or `$HOME` mounts — only the named volume `spanner-omni-data` mounted at `/spanner`.
 - **No cloud credentials or machine paths in git.** `spannercg.json` contains only `repoId` and `exclude` patterns. Local SpannerCG settings live in `~/.config/spannercg/` outside the repository.
-- **No silent edits to user config.** `mise run spannercg:config` prints snippets for you to apply; agents are blocked from silently editing `~/.gemini/settings.json`.
+- **No silent edits to user config.** `mise run spannercg:config` prints snippets for you to apply; agents are blocked from silently editing user MCP configs (`~/.gemini/config/mcp_config.json`, `~/.gemini/settings.json`, `~/.claude.json`, `~/.codex/config.toml`).
 
 ## Configuration overrides
 
@@ -101,6 +129,7 @@ All overrides are optional environment variables:
 | `did not answer within 60s` | First startup pulls the Spanner Omni image and initializes storage. Check `mise run spanner:logs` or re-run with `SPANNER_OMNI_WAIT_SECONDS=120 mise run spanner:up`. |
 | `cloud/CI environment detected` | Local Spanner Omni is intentionally disabled when `CI`, `GITHUB_ACTIONS`, `CODESPACES`, or `CLOUD_SHELL` is set. |
 | Address already in use on `15000` | Choose another loopback port: `SPANNER_OMNI_PORT=15001 mise run spannercg:up`. |
+| Local agent has no `spannercg_*` tools | Run the one-time setup from `mise run spannercg:config` for that harness, then **start a new session / restart the agent** (existing sessions do not hot-reload MCP tools). For Antigravity, check `~/.gemini/config/mcp_config.json` (not `~/.gemini/settings.json`). If a macOS GUI app cannot find `npx` on its minimal `PATH`, set `"command"` to the full path from `which npx` (or install `@google-cloud/spannercg` globally). |
 
 ## Using this with agents
 

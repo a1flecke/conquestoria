@@ -15,7 +15,7 @@
 #
 # Security:
 #   - Connects ONLY to a loopback endpoint (127.0.0.1 / localhost / [::1]) by default.
-#   - Never writes or edits ~/.gemini/settings.json, ~/.claude*, or ~/.codex*.
+#   - Never writes or edits ~/.gemini/config/mcp_config.json, ~/.gemini/settings.json, ~/.claude*, or ~/.codex*.
 #   - Refuses to run in cloud/CI environments (CI, GITHUB_ACTIONS, CODESPACES,
 #     CLOUD_SHELL) so remote agents do not waste tokens or time probing localhost.
 #
@@ -197,22 +197,37 @@ cmd_config() {
   cat <<EOF
 SpannerCG local MCP setup (connects only to loopback $ENDPOINT):
 
-1. Start local Spanner Omni and configure SpannerCG:
+1. Start local Spanner Omni, configure SpannerCG (~/.config/spannercg/), and index Conquestoria:
      mise run spannercg:up
      mise run spannercg:index
+   Optional (macOS): auto-sync every 15 min when origin/main advances:
+     mise run spannercg:auto-sync:install
 
-2. Connect your local coding agent (choose your harness; agents never edit user config):
+2. Connect your local coding agent (run this yourself; agents never edit user MCP configs):
 
    Claude Code (plugin):
      claude plugin marketplace add cloudspannerecosystem/spannercg
      claude plugin install spannercg@spannercg
 
-   Antigravity / Gemini CLI (merge into ~/.gemini/settings.json under "mcpServers"):
+   Antigravity (plugin — recommended):
+     agy plugin install https://github.com/cloudspannerecosystem/spannercg/plugin
+
+   Antigravity (manual global MCP — merge into ~/.gemini/config/mcp_config.json under "mcpServers"):
      {
        "mcpServers": {
          "spannercg": {
-           "command": "mise",
-           "args": ["run", "spannercg:serve"]
+           "command": "npx",
+           "args": ["-y", "$PACKAGE", "serve", "--mcp"]
+         }
+       }
+     }
+
+   Gemini CLI (merge into ~/.gemini/settings.json under "mcpServers"):
+     {
+       "mcpServers": {
+         "spannercg": {
+           "command": "npx",
+           "args": ["-y", "$PACKAGE", "serve", "--mcp"]
          }
        }
      }
@@ -221,8 +236,17 @@ SpannerCG local MCP setup (connects only to loopback $ENDPOINT):
      codex plugin marketplace add cloudspannerecosystem/spannercg
      codex plugin add spannercg@spannercg
 
-Note: Cloud/remote agents do not have access to 127.0.0.1 on this machine and
-should skip SpannerCG without probing it.
+   OpenAI Codex (direct MCP — writes ~/.codex/config.toml; works without plugin support):
+     codex mcp add spannercg -- npx -y $PACKAGE serve --mcp
+     codex mcp list
+
+3. Restart or start a new session in each agent so it discovers and registers the
+   spannercg_* MCP tools (already-running sessions do not pick up newly added servers).
+
+Note: If a macOS GUI app cannot find 'npx' on its minimal default PATH, point "command"
+at the absolute path from 'which npx' (or install globally via 'npm install -g $PACKAGE'
+and use 'which spannercg'). Cloud/remote agents do not have access to 127.0.0.1 on this
+machine and should skip SpannerCG without probing it.
 EOF
 }
 
