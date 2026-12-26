@@ -5,9 +5,13 @@ import { isSpyUnitType } from './spy-unit-types';
 import { mapDistance } from '@/kernel/hex-utils';
 import { isUnitConcealedFrom } from './concealment';
 
+function isIncapacitatedUnit(unit: Unit): boolean {
+  return typeof unit.health === 'number' && (!Number.isFinite(unit.health) || unit.health <= 0);
+}
+
 function hasNearbyDetector(map: GameMap, units: Record<string, Unit>, viewerCivId: string, spyPosition: { q: number; r: number }): boolean {
   for (const u of Object.values(units)) {
-    if (!Number.isFinite(u.health) || u.health <= 0 || u.transportId || u.airBase) continue;
+    if (isIncapacitatedUnit(u) || u.transportId || u.airBase) continue;
     if (u.owner !== viewerCivId) continue;
     const def = UNIT_DEFINITIONS[u.type];
     const isDetector = !!def.spyDetectionChance || isSpyUnitType(u.type);
@@ -31,7 +35,7 @@ export function projectUnitForPlayer(
   viewerCivId: string,
   detectorUnits = state.units,
 ): Unit | undefined {
-  if (!Number.isFinite(unit.health) || unit.health <= 0 || unit.transportId) return undefined;
+  if (isIncapacitatedUnit(unit) || unit.transportId) return undefined;
   if (unit.owner === viewerCivId) return unit;
   if (isUnitConcealedFrom(state, unit, viewerCivId)) return undefined;
 
