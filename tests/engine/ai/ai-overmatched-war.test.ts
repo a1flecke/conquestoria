@@ -3,7 +3,7 @@ import { isOvermatchedWar, rememberOvermatchedWar } from '@/engine/ai/ai-overmat
 import { createNewGame } from '@/engine/setup/game-state';
 import type { AIStrategicPlan, GameState } from '@/core/types';
 import { declareMajorWar, makeMajorPeace } from '@/systems/diplomacy-war';
-import { parseSaveFile, serializeSaveFile } from '@/storage/save-file-transfer';
+import { parseSaveFile, serializeSaveFile } from '@/adapters/storage/save-file-transfer';
 import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 
 const AI = 'ai-1';

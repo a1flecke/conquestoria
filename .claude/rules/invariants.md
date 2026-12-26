@@ -5,7 +5,7 @@ paths:
   - "src/core/**"
   - "src/engine/**"
   - "src/engine/ai/**"
-  - "src/storage/**"
+  - "src/adapters/storage/**"
 ---
 # Cross-System `GameState` Invariants (#1003)
 

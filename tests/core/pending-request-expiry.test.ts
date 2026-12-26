@@ -4,7 +4,7 @@ import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/engine/setup/game-state';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { PENDING_DIPLOMATIC_REQUEST_TTL_TURNS } from '@/systems/diplomacy-requests';
-import { parseSaveFile, serializeSaveFile } from '@/storage/save-file-transfer';
+import { parseSaveFile, serializeSaveFile } from '@/adapters/storage/save-file-transfer';
 import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 
 /**

@@ -5,7 +5,7 @@ import { createNewGame } from '@/engine/setup/game-state';
 import { resolveHotSeatPostSimulation } from '@/engine/turn/hotseat-outcome';
 import { processTurn } from '@/engine/turn/turn-manager';
 import type { GameState } from '@/core/types';
-import { parseSaveFile, serializeSaveFile } from '@/storage/save-file-transfer';
+import { parseSaveFile, serializeSaveFile } from '@/adapters/storage/save-file-transfer';
 import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 import { foundCity } from '@/systems/city-system';
 import { acceptDiplomaticRequest, applyDiplomaticAction } from '@/systems/diplomacy-system';

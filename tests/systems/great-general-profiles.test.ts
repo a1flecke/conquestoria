@@ -307,8 +307,8 @@ describe('#886 — profile content stays out of AI and persistence paths', () =>
     }
   });
 
-  it('no file under src/storage references the profiles module (no save/migration coupling)', () => {
-    for (const file of [...tsFilesUnder('src/storage'), ...tsFilesUnder('src/engine/persistence')]) {
+  it('no file under src/adapters/storage references the profiles module (no save/migration coupling)', () => {
+    for (const file of [...tsFilesUnder('src/adapters/storage'), ...tsFilesUnder('src/engine/persistence')]) {
       expect(readFileSync(file, 'utf8'), file).not.toContain(IMPORT_SPECIFIER);
     }
   });

@@ -24,7 +24,7 @@ import {
   type SelectionControllerRenderer,
 } from '@/app/controllers/selection-controller';
 import * as resourceAcquisition from '@/systems/resource-acquisition-system';
-import * as saveManager from '@/storage/save-manager';
+import * as saveManager from '@/adapters/storage/save-manager';
 import * as selectedUnitInfo from '@/ui/selected-unit-info';
 import { createModuleBackedSaveRepository } from '../../helpers/module-backed-save-repository';
 import { panelViews } from '@/ui/panel-views';
@@ -32,8 +32,8 @@ import { panelViews } from '@/ui/panel-views';
 vi.mock('@/ui/selected-unit-info', () => ({
   renderSelectedUnitInfo: vi.fn(),
 }));
-vi.mock('@/storage/save-manager', async () => {
-  const actual = await vi.importActual<typeof saveManager>('@/storage/save-manager');
+vi.mock('@/adapters/storage/save-manager', async () => {
+  const actual = await vi.importActual<typeof saveManager>('@/adapters/storage/save-manager');
   return { ...actual, autoSave: vi.fn().mockResolvedValue(undefined) };
 });
 

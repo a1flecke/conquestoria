@@ -3,7 +3,7 @@ import type { SaveFileAdapter, SaveStore, StoredSaveEntry } from '@/app/ports';
 import { createSaveRepository } from '@/app/save-repository';
 import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 import { createNewGame } from '@/engine/setup/game-state';
-import { createSaveStore, serializeSaveFile } from '@/storage/save-file-transfer';
+import { createSaveStore, serializeSaveFile } from '@/adapters/storage/save-file-transfer';
 import { fixtureValue } from '../helpers/fixture-value';
 import { simTimeout } from '../helpers/sim-timeout';
 

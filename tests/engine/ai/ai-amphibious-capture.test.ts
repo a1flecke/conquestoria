@@ -29,7 +29,7 @@ import { TECH_TREE } from '@/systems/tech-definitions';
 import { findPath } from '@/systems/unit-pathfinding';
 import { createUnit, resetUnitTurn } from '@/systems/unit-lifecycle';
 import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
-import { parseSaveFile, serializeSaveFile } from '@/storage/save-file-transfer';
+import { parseSaveFile, serializeSaveFile } from '@/adapters/storage/save-file-transfer';
 import { assertSimulationEquivalent } from '../../helpers/deterministic-state';
 import { assertAirBaseIntegrity, assertBilateralWar, assertCargoReciprocity } from '../../helpers/save-state-invariants';
 import { owned, ownedAll, ownedDiplomacy, ownedOpponentAI } from '../../helpers/owned-state';

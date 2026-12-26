@@ -21,7 +21,7 @@ import { processTurn } from '@/engine/turn/turn-manager';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { checkDominationVictory } from '@/systems/victory-system';
 import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
-import { parseSaveFile, serializeSaveFile } from '@/storage/save-file-transfer';
+import { parseSaveFile, serializeSaveFile } from '@/adapters/storage/save-file-transfer';
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';
 import { assertBilateralWar } from '../helpers/save-state-invariants';
 import { withoutOwnedAssets } from '../systems/helpers/civilization-liveness-fixture';

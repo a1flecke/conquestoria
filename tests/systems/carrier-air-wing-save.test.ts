@@ -2,7 +2,7 @@ import { owned, withOwnedState } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
 import { resolvePatrolMission, getLegalAirMissionTargets, getAirBaseRoster, getAirBaseCapacity } from '@/systems/air-operations-system';
 import { isSubmarineConcealedFrom } from '@/systems/concealment';
-import { serializeSaveFile, parseSaveFile } from '@/storage/save-file-transfer';
+import { serializeSaveFile, parseSaveFile } from '@/adapters/storage/save-file-transfer';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/engine/setup/game-state';

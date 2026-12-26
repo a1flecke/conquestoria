@@ -35,7 +35,7 @@ import { resolveLandSupplyForCiv } from '@/systems/supply-system';
 import { resolveAirReadinessForCiv } from '@/systems/air-readiness';
 import { declareMajorWar } from '@/systems/diplomacy-war';
 import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
-import { parseSaveFile, serializeSaveFile } from '@/storage/save-file-transfer';
+import { parseSaveFile, serializeSaveFile } from '@/adapters/storage/save-file-transfer';
 import { assertSimulationEquivalent } from '../../helpers/deterministic-state';
 import { withPerfProbe } from '../../perf/perf-probe';
 import { assignUnitsToPortfolio } from '@/engine/ai/ai-unit-assignment';

@@ -49,11 +49,11 @@ describe('#1232 verification impact map', () => {
   });
 
   it('unions multiple files without duplicating evidence', () => {
-    const payload = impact('--changed', 'M:src/engine/ai/basic-ai.ts', '--changed', 'M:src/storage/save-manager.ts');
+    const payload = impact('--changed', 'M:src/engine/ai/basic-ai.ts', '--changed', 'M:src/adapters/storage/save-manager.ts');
     const list = ids(payload);
     expect(list).toContain('src-rules');
     expect(list).toContain('ai-playability');
-    expect(list).toContain('perf-report'); // src/storage/** is in performance-budgets frontmatter
+    expect(list).toContain('perf-report'); // src/adapters/storage/** is in performance-budgets frontmatter
     expect(list).toContain('build-tauri'); // save import/export per AGENTS.md
     expect(new Set(list).size).toBe(list.length);
   });
@@ -178,7 +178,7 @@ describe('#1232 verification impact map', () => {
   });
 
   it('reuses one proof when two rules require it, and pairs every durable runner with its :status readback', () => {
-    const payload = impact('--changed', 'M:src/engine/ai/ai-round-scheduler.ts', '--changed', 'M:src/storage/save-manager.ts');
+    const payload = impact('--changed', 'M:src/engine/ai/ai-round-scheduler.ts', '--changed', 'M:src/adapters/storage/save-manager.ts');
     expect(ids(payload).filter(id => id === 'perf-report')).toHaveLength(1);
     const tools = impact('--changed', 'M:scripts/edit-check.mjs', '--changed', 'M:package.json');
     expect(ids(tools).filter(id => id === 'durable-full')).toHaveLength(1);

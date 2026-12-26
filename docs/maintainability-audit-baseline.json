@@ -53,11 +53,11 @@
   },
   {
    "pair": "adapters -> kernel",
-   "count": 1
+   "count": 3
   },
   {
    "pair": "adapters -> systems",
-   "count": 7
+   "count": 8
   },
   {
    "pair": "app -> core",
@@ -109,7 +109,7 @@
   },
   {
    "pair": "main.ts -> adapters",
-   "count": 5
+   "count": 6
   },
   {
    "pair": "main.ts -> app",
@@ -130,10 +130,6 @@
   {
    "pair": "main.ts -> renderer",
    "count": 3
-  },
-  {
-   "pair": "main.ts -> storage",
-   "count": 1
   },
   {
    "pair": "main.ts -> ui",
@@ -162,14 +158,6 @@
   {
    "pair": "renderer -> systems",
    "count": 62
-  },
-  {
-   "pair": "storage -> kernel",
-   "count": 2
-  },
-  {
-   "pair": "storage -> systems",
-   "count": 1
   },
   {
    "pair": "systems -> core",

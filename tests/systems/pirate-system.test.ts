@@ -3,7 +3,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import { owned, ownedAll, ownedOpponentAI, ownedPirates } from '../helpers/owned-state';
 
-vi.mock('@/storage/db', () => ({
+vi.mock('@/adapters/storage/db', () => ({
   dbGet: vi.fn(),
   dbPut: vi.fn(),
   dbDelete: vi.fn(),

@@ -14,7 +14,7 @@ import { ALLIANCE_TECHS } from '@/systems/diplomacy-actions';
 import { DIPLOMATIC_ACTION_DENIAL_MESSAGES, DIPLOMATIC_REQUEST_DENIAL_MESSAGES } from '@/systems/diplomacy-system';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { getMarketProcurementPolicy, refreshMarketOffers, setMarketProcurementPolicy } from '@/systems/resource-market-offers';
-import * as saveManager from '@/storage/save-manager';
+import * as saveManager from '@/adapters/storage/save-manager';
 import type { City, GameState, HexCoord } from '@/core/types';
 import {
   createDiplomacyActionsController,

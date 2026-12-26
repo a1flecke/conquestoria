@@ -10,7 +10,7 @@ import { createGameSession } from '@/app/game-session';
 import { createPanelHost } from '@/app/panel-host';
 import { RoundPresentationGate } from '@/presentation/round-presentation-gate';
 import { panelViews } from '@/ui/panel-views';
-import * as saveManager from '@/storage/save-manager';
+import * as saveManager from '@/adapters/storage/save-manager';
 import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 import * as savePanelModule from '@/ui/save-panel';
 import * as legacyPrompt from '@/ui/legacy-opponent-challenge-prompt';
@@ -25,8 +25,8 @@ import {
 } from '@/app/controllers/campaign-entry-controller';
 import { createModuleBackedSaveRepository } from '../../helpers/module-backed-save-repository';
 
-vi.mock('@/storage/save-manager', async () => {
-  const actual = await vi.importActual<typeof saveManager>('@/storage/save-manager');
+vi.mock('@/adapters/storage/save-manager', async () => {
+  const actual = await vi.importActual<typeof saveManager>('@/adapters/storage/save-manager');
   return {
     ...actual,
     autoSave: vi.fn().mockResolvedValue(undefined),

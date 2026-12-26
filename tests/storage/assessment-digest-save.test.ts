@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const dbState = new Map<string, unknown>();
 
-vi.mock('@/storage/db', () => ({
+vi.mock('@/adapters/storage/db', () => ({
   dbGet: vi.fn(async (key: string) => dbState.get(key)),
   dbPut: vi.fn(async (key: string, value: unknown) => { dbState.set(key, value); }),
   dbDelete: vi.fn(async (key: string) => { dbState.delete(key); }),

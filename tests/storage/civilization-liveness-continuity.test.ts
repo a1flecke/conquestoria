@@ -26,7 +26,7 @@ import { executeUnitMove, resolveUnitMoveIntent } from '@/systems/unit-movement-
 import { emitAccessLossNotices } from '@/systems/territorial-access';
 import { getCapitalCityId } from '@/systems/capital-system';
 import { getActiveHumanPlayers } from '@/engine/turn/turn-cycling';
-import { serializeSaveFile, parseSaveFile } from '@/storage/save-file-transfer';
+import { serializeSaveFile, parseSaveFile } from '@/adapters/storage/save-file-transfer';
 import { hexKey } from '@/kernel/hex-utils';
 import { getWrappedHexNeighbors } from '@/kernel/deterministic-hex-plane';
 import { TECH_TREE } from '@/systems/tech-definitions';

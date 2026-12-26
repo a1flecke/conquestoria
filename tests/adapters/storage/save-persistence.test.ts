@@ -1,13 +1,13 @@
 import type { WorkingState } from '@/core/working-state';
 import { draftOf } from '@/kernel/immutability';
-import { fixtureValue } from '../helpers/fixture-value';
+import { fixtureValue } from '../../helpers/fixture-value';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createHotSeatGame, createNewGame } from '@/engine/setup/game-state';
 import { resolveCivDefinition } from '@/systems/civ-registry';
-import { owned, ownedDiplomacy, ownedFirst } from '../helpers/owned-state';
+import { owned, ownedDiplomacy, ownedFirst } from '../../helpers/owned-state';
 const dbState = new Map<string, unknown>();
 
-vi.mock('@/storage/db', () => ({
+vi.mock('@/adapters/storage/db', () => ({
   dbGet: vi.fn(async (key: string) => dbState.get(key)),
   dbPut: vi.fn(async (key: string, value: unknown) => { dbState.set(key, value); }),
   dbDelete: vi.fn(async (key: string) => { dbState.delete(key); }),
@@ -18,8 +18,8 @@ vi.mock('@/storage/db', () => ({
 }));
 
 import { migrateLegacyNamingState, normalizeLoadedState as normalizeLoadedStateForTest } from '@/engine/persistence/save-state-normalization';
-import { loadGame, saveGame } from '../helpers/saves';
-import { parseSaveFile, serializeSaveFile } from '@/storage/save-file-transfer';
+import { loadGame, saveGame } from '../../helpers/saves';
+import { parseSaveFile, serializeSaveFile } from '@/adapters/storage/save-file-transfer';
 import type { CustomCivDefinition, GameState, MinorCivRelationshipStatus } from '@/core/types';
 import type { CommerceMarketState } from '@/core/types/commerce';
 import { foundCity } from '@/systems/city-system';

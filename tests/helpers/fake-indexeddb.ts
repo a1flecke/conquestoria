@@ -3,7 +3,7 @@ import { fixtureValue } from './fixture-value';
  * Minimal IndexedDB double that models the TRANSACTION lifecycle, which a Map
  * mock cannot: a request's `onsuccess` fires first, the transaction commits
  * (`oncomplete`) or aborts (`onabort`) later, and an abort rolls every request
- * of that transaction back. Only the surface src/storage/db.ts uses.
+ * of that transaction back. Only the surface src/adapters/storage/db.ts uses.
  */
 export interface FakeIdbFaults {
   /** Abort the tx right after the request with this 0-based index succeeds. */

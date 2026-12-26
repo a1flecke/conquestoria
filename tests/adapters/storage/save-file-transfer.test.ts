@@ -4,8 +4,8 @@ import {
   importSaveFromFile,
   parseSaveFile,
   serializeSaveFile,
-} from '@/storage/save-file-transfer';
-import { simTimeout } from '../helpers/sim-timeout';
+} from '@/adapters/storage/save-file-transfer';
+import { simTimeout } from '../../helpers/sim-timeout';
 
 function makeState(turn: number = 7): any {
   return {

@@ -2,7 +2,7 @@
 paths:
   - "src/systems/minor-civ-*.ts"
   - "src/engine/turn/round-phases/minor-civ*"
-  - "src/storage/save-manager.ts"
+  - "src/adapters/storage/save-manager.ts"
   - "tests/systems/minor-civ-*"
   - "tests/systems/helpers/minor-civ-*"
   - "tests/systems/helpers/pacing-reference-economy.ts"

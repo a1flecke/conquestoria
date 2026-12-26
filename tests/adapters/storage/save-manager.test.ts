@@ -1,18 +1,18 @@
 import { workingStateOf } from '@/core/working-state';
-import { fixtureValue } from '../helpers/fixture-value';
+import { fixtureValue } from '../../helpers/fixture-value';
 import { fc } from '@fast-check/vitest';
-import { assertSimulationEquivalent } from '../helpers/deterministic-state';
+import { assertSimulationEquivalent } from '../../helpers/deterministic-state';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { City, GameMap, GameState } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
 import { deterministicCombatSeed } from '@/systems/combat-system';
 import { migrateLegacyCoastalData } from '@/engine/persistence/save-state-normalization';
 import { CURRENT_SAVE_SCHEMA_VERSION } from '@/engine/persistence/save-migrations';
-import { owned, ownedPirates } from '../helpers/owned-state';
+import { owned, ownedPirates } from '../../helpers/owned-state';
 
 const dbState = new Map<string, unknown>();
 
-vi.mock('@/storage/db', () => ({
+vi.mock('@/adapters/storage/db', () => ({
   dbGet: vi.fn(async (key: string) => dbState.get(key)),
   dbPut: vi.fn(async (key: string, value: unknown) => { dbState.set(key, value); }),
   dbDelete: vi.fn(async (key: string) => { dbState.delete(key); }),
@@ -24,14 +24,14 @@ vi.mock('@/storage/db', () => ({
 
 import { createDefaultSettings, createNewGame } from '@/engine/setup/game-state';
 import { normalizeLoadedState as normalizeLoadedStateForTest } from '@/engine/persistence/save-state-normalization';
-import { autoSave, listSaveEpics, listSaves, loadGame, loadMostRecentAutoSave, loadMostRecentAutoSaveEntry, loadSaveEntry, rewriteLoadedSaveEntry, saveGame } from '../helpers/saves';
-import { clearInvariantJournal, deleteSaveEntry, hasAutoSave, loadSettings, INVARIANT_JOURNAL_LIMIT, LOCALSTORAGE_BACKUP_MAX_CHARS, readInvariantJournal, recordAutosaveInvariantViolations, saveSettings } from '@/storage/save-manager';
+import { autoSave, listSaveEpics, listSaves, loadGame, loadMostRecentAutoSave, loadMostRecentAutoSaveEntry, loadSaveEntry, rewriteLoadedSaveEntry, saveGame } from '../../helpers/saves';
+import { clearInvariantJournal, deleteSaveEntry, hasAutoSave, loadSettings, INVARIANT_JOURNAL_LIMIT, LOCALSTORAGE_BACKUP_MAX_CHARS, readInvariantJournal, recordAutosaveInvariantViolations, saveSettings } from '@/adapters/storage/save-manager';
 import { withNotification } from '@/core/notification-log';
 import type { CustomCivDefinition } from '@/core/types';
 import { canSpendUnitAction } from '@/systems/unit-order-state';
 import { getUnitMovementBudget } from '@/systems/unit-movement-legality';
-import { makeAutoExploreFixture } from '../systems/helpers/auto-explore-fixture';
-import { dbGet } from '@/storage/db';
+import { makeAutoExploreFixture } from '../../systems/helpers/auto-explore-fixture';
+import { dbGet } from '@/adapters/storage/db';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { foundCityInState } from '@/systems/city-founding-system';
 import { EventBus } from '@/kernel/event-bus';
@@ -995,7 +995,7 @@ describe('save-manager autosave listing', () => {
   });
 
   it('serializes concurrent saveSettings writes so an older write cannot overwrite a newer setting', async () => {
-    const { dbPut } = await import('@/storage/db');
+    const { dbPut } = await import('@/adapters/storage/db');
     const first = createDefaultSettings('small', { councilTalkLevel: 'quiet' });
     const second = createDefaultSettings('small', { councilTalkLevel: 'chaos' });
     let releaseFirst!: () => void;
@@ -1319,7 +1319,7 @@ describe('autosave invariant journal (#1995)', () => {
 
   it('an autosave still succeeds when the journal cannot be written', async () => {
     const state = desyncedState('journal-write-fails');
-    const db = await import('@/storage/db');
+    const db = await import('@/adapters/storage/db');
     vi.mocked(db.dbPut).mockRejectedValueOnce(new Error('quota exceeded'));
 
     await expect(autoSave(state)).resolves.toBeUndefined();
@@ -1393,7 +1393,7 @@ describe('autosave invariant journal (#1995)', () => {
       gameId: state.playthroughId ?? state.gameId,
     });
 
-    const db = await import('@/storage/db');
+    const db = await import('@/adapters/storage/db');
     let keysCalls = 0;
     const origGetAllKeys = vi.mocked(db.dbGetAllKeys).getMockImplementation()!;
     vi.mocked(db.dbGetAllKeys).mockImplementation(async () => {

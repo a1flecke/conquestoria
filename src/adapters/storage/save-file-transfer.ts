@@ -20,7 +20,7 @@ import {
   saveSettings,
   withLegacyAutoSave,
   writeDiagnosticsJournal,
-} from '@/storage/save-manager';
+} from '@/adapters/storage/save-manager';
 import { isRecord } from '@/kernel/guards';
 
 export type SaveFileParseResult =

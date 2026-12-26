@@ -10,7 +10,7 @@ import { hexKey } from '@/kernel/hex-utils';
 import { executeUnitMove } from '@/systems/unit-movement-system';
 import { loadUnitOntoTransport, unloadUnitFromTransport } from '@/systems/transport-system';
 import { removePlayerUnitFromState } from '@/systems/unit-lifecycle-system';
-import { serializeSaveFile, parseSaveFile } from '@/storage/save-file-transfer';
+import { serializeSaveFile, parseSaveFile } from '@/adapters/storage/save-file-transfer';
 import { assertSaveStateInvariants } from '../helpers/save-state-invariants';
 
 /**

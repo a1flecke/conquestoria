@@ -9,7 +9,7 @@ import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { hexDistance } from '@/kernel/deterministic-hex-plane';
 import { foundCity } from '@/systems/city-system';
 import { EventBus } from '@/kernel/event-bus';
-import { parseSaveFile, serializeSaveFile } from '@/storage/save-file-transfer';
+import { parseSaveFile, serializeSaveFile } from '@/adapters/storage/save-file-transfer';
 import { normalizeLoadedState as normalizeLoadedStateForTest } from '@/engine/persistence/save-state-normalization';
 import { getEraAdvancementTechs, TECH_TREE } from '@/systems/tech-definitions';
 import { getEffectiveTechCost } from '@/systems/tech-system';
