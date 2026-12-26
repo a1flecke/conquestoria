@@ -54,6 +54,11 @@ export function getRushBuyReasonText(reason: RushBuyDisabledReason | null): stri
       return 'This city lacks the building that trains this unit.';
     case 'no-longer-available':
       return 'Your empire cannot build this here.';
+    case 'not-enough-materials':
+      return 'Not enough materials for this item.';
+    case 'stale-occurrence':
+      return 'The city’s active production changed. Try again.';
+    case null:
     default:
       return null;
   }

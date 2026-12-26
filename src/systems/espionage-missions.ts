@@ -58,6 +58,28 @@ export function isOperationEffectFullyActive(
       const civ = targetCivId ? state.civilizations[targetCivId] : undefined;
       return (civ?.researchPenaltyTurns ?? 0) >= MISINFORMATION_RESEARCH_PENALTY_TURNS;
     }
+    // Every other mission can always be run again.
+    case 'arms_smuggling':
+    case 'assassinate_advisor':
+    case 'bribe_official':
+    case 'counter_espionage':
+    case 'election_interference':
+    case 'expose_scandal':
+    case 'flip_loyalty':
+    case 'forge_documents':
+    case 'fund_rebels':
+    case 'gather_intel':
+    case 'identify_resources':
+    case 'incite_unrest':
+    case 'intercept_courier':
+    case 'monitor_diplomacy':
+    case 'monitor_troops':
+    case 'sabotage_production':
+    case 'sabotage_relief':
+    case 'satellite_surveillance':
+    case 'scout_area':
+    case 'signals_intercept':
+    case 'steal_tech':
     default:
       return false;
   }

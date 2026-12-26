@@ -504,6 +504,7 @@ export function getSpyActions(state: GameState, spyId: string): SpyAction[] {
     case 'embedded':
       // Unembed and Sweep are rendered directly in renderSpyCard, not via getSpyActions
       break;
+    case 'interrogated':
     case 'captured':
     case 'cooldown':
     case 'on_mission':

@@ -183,7 +183,12 @@ export function processWonderEffects(state: WorkingState, rng: () => number): Er
         }
         break;
       }
-      // vision and combat_bonus are read-only — handled at call sites
+      // Read-only effects are applied where they are read (tile yields, combat, visibility).
+      case 'vision':
+      case 'combat_bonus':
+      case 'adjacent_yield_bonus':
+      case 'none':
+        break;
     }
   }
 

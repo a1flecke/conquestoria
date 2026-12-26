@@ -72,6 +72,12 @@ describe('#1506 MR09 task 9 — city material truth', () => {
     expect(text).toContain('Production-only effort');
   });
 
+  it('says why rush buy is unavailable while materials are short', () => {
+    const panel = render(materialState(9, ['swordsman']));
+
+    expect(panel.querySelector('[data-text="rush-reason"]')?.textContent).toBe('Not enough materials for this item.');
+  });
+
   it('keeps the ordinary estimate when the recipe is funded', () => {
     const state = materialState(10, ['swordsman']);
     const panel = render(state);

@@ -86,6 +86,18 @@ function getPassageHelp(model: CapitalComparison): string {
     case 'corridor-not-explored':
     case 'unsupported-domain':
       return 'Survey more of the coast to find a navigable route between the ports.';
+    case 'domestic-destination-required':
+    case 'foreign-destination-required':
+    case 'minor-civ-unavailable':
+    case 'naval-trader-required':
+    case 'no-origin':
+    case 'not-a-trader':
+    case 'not-your-turn':
+    case 'not-your-unit':
+    case 'origin-is-destination':
+    case 'partner-eliminated':
+    case 'requires-technology':
+    case undefined:
     default:
       return model.openRounds !== undefined ? 'Opening this passage would leave the trip just as long.' : 'A coal route through this passage is unavailable.';
   }

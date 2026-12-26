@@ -2795,6 +2795,24 @@ describe('renderSelectedUnitInfo - upgrade button building gate', () => {
     expect(texts.some(t => t.startsWith('Upgrade'))).toBe(false);
     expect(collectAllText(container).join(' ')).toContain('Stealth Airbase');
   });
+
+  it('names the material that is short instead of calling the target unavailable', () => {
+    const state = makeJetFighterState([]);
+    owned(state.units, 'bomber-1').type = 'knight';
+    owned(owned(state.civilizations, 'player'), 'techState').completed = [
+      'animal-husbandry', 'bronze-working', 'iron-forging', 'rifle-tactics', 'professional-army',
+    ];
+    state.materialReservesByCiv = {
+      player: { balances: { 'resource:iron': { native: 2, imported: 0 } }, reservations: [], incoming: [], lastAccruedTurn: -1 },
+    };
+    const container = new MockElement('div');
+
+    renderSelectedUnitInfo(container as unknown as HTMLElement, state, 'bomber-1', { onUpgradeUnit: () => {} });
+
+    const text = collectAllText(container).join(' ');
+    expect(text).toContain('Gather 8 more iron');
+    expect(text).not.toContain('Upgrade target is unavailable');
+  });
 });
 
 describe('renderSelectedUnitInfo - transport actions', () => {

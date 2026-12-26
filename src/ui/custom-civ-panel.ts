@@ -8,7 +8,7 @@ import { markModal } from '@/ui/modal-contract';
 import { createSetupSection } from '@/ui/setup-shell';
 
 export interface CustomCivPanelCallbacks {
-  onSave: (def: CustomCivDefinition) => void;
+  onSave: (def: CustomCivDefinition) => void | Promise<void>;
   onCancel: () => void;
 }
 
@@ -360,7 +360,10 @@ export function createCustomCivPanel(
   saveButton.addEventListener('click', () => {
     const definition = buildDefinition();
     validateCustomCivDefinition(definition);
-    callbacks.onSave(definition);
+    void Promise.resolve(callbacks.onSave(definition)).catch(() => {
+      validationMessage.style.color = '#f2c572';
+      validationMessage.textContent = 'Could not save this civilization. Try again.';
+    });
   });
 
   syncUi();

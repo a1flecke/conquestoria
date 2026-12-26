@@ -563,6 +563,7 @@ function huntEntityExists(state: GameState, crisis: ActiveCrisis, flavor: Crisis
       const fleet = state.pirateFleets?.[entityId];
       return !!fleet && !!state.units[fleet.unitId];
     }
+    case undefined:
     default: return false;
   }
 }

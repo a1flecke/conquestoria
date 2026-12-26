@@ -492,7 +492,10 @@ export function createNewGame(
       map = loadLoadedGeoMap('new-world', actualSize, dims, false);
       startPositions = placeStartsOrThrow(map, civTypeIds, 'new-world', actualSize, startPlacementMode, gameSeed, startStyle);
       break;
-    default: // 'balanced', 'single-continent', 'procedural' and old saves
+    case 'balanced':
+    case 'single-continent':
+    case 'procedural':
+    default: // old saves can omit the script
       ({ map, startPositions } = generateMapWithStarts(mapScript, dims, gameSeed, civTypeIds, actualSize, startStyle));
       break;
   }
@@ -702,7 +705,10 @@ export function createHotSeatGame(
       map = loadLoadedGeoMap('new-world', config.mapSize, dims, false);
       startPositions = placeStartsOrThrow(map, civTypeIds, 'new-world', config.mapSize, startPlacementMode, gameSeed, startStyle);
       break;
-    default: // 'balanced', 'single-continent', 'procedural' and old saves
+    case 'balanced':
+    case 'single-continent':
+    case 'procedural':
+    default: // old saves can omit the script
       ({ map, startPositions } = generateMapWithStarts(mapScript, dims, gameSeed, civTypeIds, config.mapSize, startStyle));
       break;
   }

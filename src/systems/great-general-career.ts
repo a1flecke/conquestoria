@@ -104,6 +104,9 @@ export function summarizeGeneralCareer(entry: GeneralHistoryEntry): GeneralCaree
       case 'seize-used': seizeUses += 1; break;
       case 'last-stand-issued': lastStandUses += 1; break;
       case 'final-command': finalCommandUsed = true; break;
+      case 'spawned':
+      case 'retired':
+      case 'killed':
       default: break;
     }
   }
