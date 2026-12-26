@@ -33,6 +33,7 @@ import { syncTransportCargoPositions } from '@/systems/transport-system';
 import { recordBeastSlain, type BeastSlainPayload } from '@/systems/beast-system';
 import { normalizedExperience } from '@/systems/veterancy-tiers';
 import { baseVeterancyExperience, generalProgressExperience } from '@/systems/combat-experience';
+import { getPendingPromotionCount } from '@/systems/unit-promotions';
 import { getUnitRoleDefinition } from '@/systems/combat-role-definitions';
 import { resolveCivDefinition } from '@/systems/civ-registry';
 import { appendLegendaryWonderMilitaryFacts } from '@/systems/legendary-wonder-history';
@@ -732,11 +733,16 @@ export function applyCombatOutcomeToState(
   for (const reward of rewards) {
     const rewardedUnit = units[reward.recipientUnitId];
     if (rewardedUnit) {
-      units[reward.recipientUnitId] = {
+      const veteran = {
         ...rewardedUnit,
         experience: normalizedExperience(rewardedUnit) + reward.experienceAwarded,
         health: Math.min(100, rewardedUnit.health + reward.healthRestored),
       };
+      units[reward.recipientUnitId] = veteran;
+      // #2346: the same notification that reports the reward says a choice has opened.
+      if (getPendingPromotionCount(state, veteran) > getPendingPromotionCount(state, rewardedUnit)) {
+        reward.message += ' · Promotion available';
+      }
     }
 
     const rewardedCiv = civilizations[reward.recipientCivId];

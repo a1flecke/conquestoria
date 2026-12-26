@@ -116,6 +116,7 @@ import { getCapitalCity, getCapitalCityId } from '@/systems/capital-system';
 import { classifyOwner, isAlwaysHostilePair } from '@/kernel/owner-kind';
 import { buildDiplomaticStrengthEstimates } from '@/systems/diplomatic-strength';
 import { processMajorCivStrategicTurn } from './ai-major-turn';
+import { applyAiPromotions } from '@/systems/unit-promotions';
 import { chooseIdleDepletedShipReturn } from './ai-tactics';
 import { restWoundedIdleUnits } from './ai-idle-rest';
 import { retirePeacetimeSurplusUnits } from './ai-force-lifecycle';
@@ -561,6 +562,7 @@ function processAITurnInternal(
   let newState = initializeLegendaryWonderProjectsForAllCities(state);
   const initialCiv = newState.civilizations[civId];
   if (!initialCiv) return newState;
+  newState = applyAiPromotions(newState, civId);
     let civ = initialCiv;
 
   const personality = getPersonality(newState, civ.civType ?? 'generic');

@@ -5,6 +5,7 @@
  * port, and the panels implement them. Split from `ports.ts` to keep both files focused; this module imports from
  * `ports.ts`, never the reverse.
  */
+import type { PromotionId } from '@/core/types/combat';
 import type {
   AirBaseRef, BuildableImprovementType, City, CityFocus, DisguiseType, GameOverReason, GameState, GeneralDefinition, HexCoord,
   ReligionBoon, ResourceType, TradeRouteModeId, UnitType, WorkerActionType,
@@ -781,6 +782,8 @@ export interface CargoBoardItem {
 }
 
 export interface SelectedUnitInfoCallbacks {
+  /** #2346: the owner picks a waiting veteran promotion. */
+  onChoosePromotion?: (unitId: string, promotionId: PromotionId) => void;
   onClose?: () => void;
   onFocusMove?: () => boolean;
   /** #544 MR2: reopens the first-time supply tutorial message on demand. */
