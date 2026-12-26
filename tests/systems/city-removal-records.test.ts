@@ -16,9 +16,13 @@ function worldWithSpiesInCity(): { state: GameState; cityId: string } {
   owned(state.civilizations, 'ai-1').cities.push(city.id);
   const plant = (owner: string, spyId: string, status: Spy['status']) => {
     const { state: esp, spy } = createSpyFromUnit(fixtureValue(state.espionage![owner]), spyId, owner, 'spy_scout', spyId);
+    const targeted = { ...spy, targetCivId: 'ai-1', targetCityId: city.id, infiltrationCityId: city.id };
+    const assigned: Spy = status === 'on_mission'
+      ? { ...targeted, status, currentMission: { type: 'scout_area', turnsRemaining: 1, turnsTotal: 1, targetCivId: 'ai-1', targetCityId: city.id } }
+      : { ...targeted, status };
     state.espionage![owner] = {
       ...esp,
-      spies: { ...esp.spies, [spy.id]: { ...spy, status, targetCivId: 'ai-1', targetCityId: city.id, infiltrationCityId: city.id } },
+      spies: { ...esp.spies, [spy.id]: assigned },
     };
   };
   plant('player', 'spy-stationed', 'stationed');

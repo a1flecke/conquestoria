@@ -104,6 +104,7 @@ wrote is a bug in the writer, not a reason to keep the repair.**
 | `cargo-reciprocity` | Repairs transport/cargo and carrier-aircraft links the load/unload/rebase helpers never break: a dangling or one-sided transportId, an over-capacity or wrong-owner manifest, a transport listed as cargo, and a based aircraft whose air base is gone (removed, like the game does on air-base loss) (#1000). | — |
 | `vassalage` | Repairs one-sided, self-referential, duplicated and dangling vassalage roles; an impossible role silently breaks protection obligations and independence checks. | 27 |
 | `tribute-contracts` | Drops standalone tribute contracts without valid terms, with an out-of-range payment or term, duplicated, or recorded on only one civ; a phantom contract would charge gold or block a demand. No payment or consent is created on load. | — |
+| `spy-missions` | Recalls spies with incomplete active missions and clears leftover mission payloads on inactive spies, so a malformed save cannot leave an agent stuck or award an unearned result. | — |
 | `domination-intel` | Drops malformed earned-Domination records from a current-version external save without reconstructing unearned history. | 29 |
 
 ## Dual registrations
@@ -151,3 +152,4 @@ as a refactor.
 18. `barbarian-camp-pressure` (compatibility)
 19. `legendary-wonder-military-facts` (repair)
 20. `legendary-wonder-tactical-effects` (repair)
+21. `spy-missions` (repair)

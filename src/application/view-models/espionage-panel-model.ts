@@ -496,7 +496,7 @@ export function getSpyActions(state: GameState, spyId: string): SpyAction[] {
       if (getDebriefDenial(civEsp, spyId) === null) {
         actions.push('debrief_agent');
       }
-      if (!spy.currentMission && spy.debriefUntilTurn === undefined && (spy.targetCivId || hasRemoteMission)) {
+      if (spy.debriefUntilTurn === undefined && (spy.targetCivId || hasRemoteMission)) {
         actions.push('start_mission');
       }
       actions.push('recall');

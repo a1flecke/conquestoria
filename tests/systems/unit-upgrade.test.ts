@@ -1,4 +1,5 @@
-import type { Draft } from '@/kernel/immutability';
+import { makeSpyFixture, type SpyFixtureOverrides } from '../helpers/espionage-mission';
+import { draftOf, type Draft } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import {
@@ -690,14 +691,8 @@ describe('applyUnitUpgradeToState', () => {
 
 // ─── Obsolescence helpers ───────────────────────────────────────────────────
 
-function makeTestSpy(overrides: Partial<Draft<Spy>> = {}): Draft<Spy> {
-  return {
-    id: 'spy1', owner: 'player', name: 'Agent Fox',
-    unitType: 'spy_scout', targetCivId: null, targetCityId: null,
-    position: null, status: 'embedded', experience: 0,
-    currentMission: null, cooldownTurns: 0, promotionAvailable: false,
-    ...overrides,
-  };
+function makeTestSpy(overrides: SpyFixtureOverrides = {}): Draft<Spy> {
+  return draftOf(makeSpyFixture('spy1', 'player', { name: 'Agent Fox', status: 'embedded', ...overrides }));
 }
 
 // Minimal GameState where espionage-informants completes this turn.
@@ -707,7 +702,13 @@ function makeObsolescenceState(overrides: {
   spyStatus?: 'embedded' | 'stationed' | 'on_mission';
 } = {}): GameState {
   const civId = 'player';
-  const spy = makeTestSpy({ status: overrides.spyStatus ?? 'embedded' });
+  const status = overrides.spyStatus ?? 'embedded';
+  const spy = status === 'on_mission'
+    ? makeTestSpy({
+      status, targetCivId: 'rival', targetCityId: 'rival-capital',
+      currentMission: { type: 'scout_area', turnsRemaining: 1, turnsTotal: 1, targetCivId: 'rival', targetCityId: 'rival-capital' },
+    })
+    : makeTestSpy({ status });
   const mapUnit = {
     id: 'u1', type: 'spy_scout' as const, owner: civId,
     position: { q: 0, r: 0 }, health: 100, movementPointsLeft: 2,

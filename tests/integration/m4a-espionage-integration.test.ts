@@ -12,19 +12,7 @@ import {
   finishDebrief,
   } from '@/systems/espionage-system';
 import type { HexCoord, HexTile, Spy } from '@/core/types';
-import { startMissionState } from '../helpers/espionage-mission';
-
-// MR1: legacy fixture helper — spies are now created via city production, not recruitSpy
-function makeTestSpy(id: string, owner: string, overrides: Partial<Spy> = {}): Spy {
-  return {
-    id, owner, name: `Agent ${id}`, unitType: 'spy_scout',
-    targetCivId: null, targetCityId: null, position: null,
-    status: 'idle', experience: 0, currentMission: null,
-    cooldownTurns: 0, promotion: undefined, promotionAvailable: false,
-    feedsFalseIntel: false,
-    ...overrides,
-  };
-}
+import { makeSpyFixture as makeTestSpy, startMissionState } from '../helpers/espionage-mission';
 
 function addSpy(esp: EspionageCivState, spy: Spy): EspionageCivState {
   return { ...esp, spies: { ...esp.spies, [spy.id]: spy } };
@@ -186,13 +174,12 @@ describe('espionage integration', () => {
       state.espionage = initializeEspionage(state);
       const spy = makeTestSpy('spy-1', 'player', {
         status: 'on_mission', targetCivId: 'ai-egypt', targetCityId: 'city-egypt-1', position: { q: 5, r: 3 },
+        currentMission: {
+          type: 'gather_intel', turnsRemaining: 1, turnsTotal: 3,
+          targetCivId: 'ai-egypt', targetCityId: 'city-egypt-1',
+        },
       });
       state.espionage['player'] = addSpy(owned(state.espionage, 'player'), spy);
-      // Force spy to on_mission with 1 turn left
-      fixtureValue(owned(state.espionage, 'player').spies[spy.id]).currentMission = {
-        type: 'gather_intel', turnsRemaining: 1, turnsTotal: 3,
-        targetCivId: 'ai-egypt', targetCityId: 'city-egypt-1',
-      };
       // Set high counter-intel to force failure
       owned(state.espionage, 'ai-egypt').counterIntelligence['city-egypt-1'] = 100;
 

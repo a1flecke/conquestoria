@@ -1,3 +1,4 @@
+import { makeSpyFixture, type SpyFixtureOverrides } from '../../helpers/espionage-mission';
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { draftOf } from '@/kernel/immutability';
 import { fixtureValue } from '../../helpers/fixture-value';
@@ -16,7 +17,7 @@ import { applyPillageToState } from '@/systems/pillage-system';
 import { getEmbarkedAssaultTarget } from '@/systems/transport-system';
 import { isMinorCivAtWar } from '@/systems/minor-civ-diplomacy';
 import { makeReligionFixture } from '../../systems/helpers/religion-fixture';
-import type { GameEvents, GameState, HexCoord, Spy } from '@/core/types';
+import type { GameEvents, GameState, HexCoord } from '@/core/types';
 import type { ExecuteUnitMoveResult } from '@/systems/unit-movement-system';
 import {
   createPlayerActionController,
@@ -63,15 +64,8 @@ function makeCity(id: string, overrides: Partial<NonNullable<GameState['cities']
   };
 }
 
-function placeSpy(state: WorkingState, civId: string, spyId: string, overrides: Partial<Spy> = {}): void {
-  const spy: Spy = {
-    id: spyId, owner: civId, name: `Agent ${spyId}`, unitType: 'spy_scout',
-    targetCivId: null, targetCityId: null, position: null,
-    status: 'idle', experience: 0, currentMission: null,
-    cooldownTurns: 0, promotion: undefined, promotionAvailable: false,
-    feedsFalseIntel: false,
-    ...overrides,
-  };
+function placeSpy(state: WorkingState, civId: string, spyId: string, overrides: SpyFixtureOverrides = {}): void {
+  const spy = makeSpyFixture(spyId, civId, overrides);
   const existing = state.espionage?.[civId] ?? createEspionageCivState();
   state.espionage = { ...state.espionage, [civId]: { ...existing, spies: { ...existing.spies, [spyId]: spy } } };
 }

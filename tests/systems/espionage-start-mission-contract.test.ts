@@ -1,6 +1,7 @@
+import { makeSpyFixture, type SpyFixtureOverrides } from '../helpers/espionage-mission';
 import { fixtureValue } from '../helpers/fixture-value';
-import { describe, it, expect } from 'vitest';
-import type { EspionageCivState, GameState, Spy, SpyMissionType } from '@/core/types';
+import { describe, it, expect, expectTypeOf } from 'vitest';
+import type { EspionageCivState, GameState, Spy, SpyMission, SpyMissionType } from '@/core/types';
 import { getRemoteMissionTargetDenial } from '@/systems/espionage-remote-targets';
 import {
   createEspionageCivState,
@@ -13,15 +14,8 @@ import type { StartMissionFailureReason } from '@/systems/espionage-system';
 
 // #1222: startMission is a typed command, not a function that throws on stale state.
 
-function makeSpy(id: string, overrides: Partial<Spy> = {}): Spy {
-  return {
-    id, owner: 'player', name: `Agent ${id}`, unitType: 'spy_scout',
-    targetCivId: null, targetCityId: null, position: null,
-    status: 'idle', experience: 0, currentMission: null,
-    cooldownTurns: 0, promotion: undefined, promotionAvailable: false,
-    feedsFalseIntel: false,
-    ...overrides,
-  };
+function makeSpy(id: string, overrides: SpyFixtureOverrides = {}): Spy {
+  return makeSpyFixture(id, 'player', overrides);
 }
 
 function withSpy(spy: Spy): EspionageCivState {
@@ -32,6 +26,13 @@ function withSpy(spy: Spy): EspionageCivState {
 const STATIONED = { status: 'stationed', targetCivId: 'ai-egypt', targetCityId: 'city-egypt-1' } as const;
 
 describe('startMission typed contract (#1222)', () => {
+  it('requires a mission payload exactly while a spy is on a mission', () => {
+    type SpyBase = Omit<Spy, 'status' | 'currentMission'>;
+    expectTypeOf<SpyBase & { status: 'on_mission'; currentMission: null }>().not.toExtend<Spy>();
+    expectTypeOf<SpyBase & { status: 'idle'; currentMission: SpyMission }>().not.toExtend<Spy>();
+    expectTypeOf<SpyBase & { status: 'on_mission'; currentMission: SpyMission }>().toExtend<Spy>();
+  });
+
   it('binds placed missions to the station, even with explicit stale target arguments', () => {
     const state = withSpy(makeSpy('spy-1', { ...STATIONED, infiltrationCityId: STATIONED.targetCityId }));
     for (const [civ, city] of [['ai-egypt', 'other-city'], ['other-civ', 'city-egypt-1']]) {
@@ -77,7 +78,10 @@ describe('startMission typed contract (#1222)', () => {
   });
 
   it('refuses a remote mission for a spy that is already busy', () => {
-    const state = withSpy(makeSpy('spy-1', { status: 'on_mission', targetCivId: 'ai-egypt', targetCityId: 'city-egypt-1' }));
+    const state = withSpy(makeSpy('spy-1', {
+      ...STATIONED, status: 'on_mission',
+      currentMission: { type: 'scout_area', turnsRemaining: 1, turnsTotal: 1, targetCivId: STATIONED.targetCivId, targetCityId: STATIONED.targetCityId },
+    }));
 
     const result = startMission(state, 'spy-1', 'cyber_attack', undefined, 'ai-egypt', 'city-egypt-1');
 
@@ -145,7 +149,13 @@ describe('startMission typed contract (#1222)', () => {
       const missions: SpyMissionType[] = ['gather_intel', 'scout_area', 'cyber_attack', 'signals_intercept', 'steal_tech'];
       for (const status of statuses) {
         for (const mission of missions) {
-          const state = withSpy(makeSpy('spy-1', { status, targetCivId: 'ai-egypt', targetCityId: 'city-egypt-1' }));
+          const spy = status === 'on_mission'
+            ? makeSpy('spy-1', {
+              ...STATIONED, status,
+              currentMission: { type: 'scout_area', turnsRemaining: 1, turnsTotal: 1, targetCivId: STATIONED.targetCivId, targetCityId: STATIONED.targetCityId },
+            })
+            : makeSpy('spy-1', { ...STATIONED, status });
+          const state = withSpy(spy);
           const denial = getMissionStartDenial(state, 'spy-1', mission);
           const result = startMission(state, 'spy-1', mission);
           expect(result.ok, `${status}/${mission}`).toBe(denial === null);

@@ -1,3 +1,4 @@
+import { makeSpyFixture as makeTestSpy } from '../helpers/espionage-mission';
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
@@ -16,17 +17,6 @@ import { getEspionagePanelData } from '@/adapters/ui/espionage-panel';
 import { processTurn } from '@/engine/turn/turn-manager';
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
-
-function makeTestSpy(id: string, owner: string, overrides: Partial<Spy> = {}): Spy {
-  return {
-    id, owner, name: `Agent ${id}`, unitType: 'spy_scout',
-    targetCivId: null, targetCityId: null, position: null,
-    status: 'idle', experience: 0, currentMission: null,
-    cooldownTurns: 0, promotion: undefined, promotionAvailable: false,
-    feedsFalseIntel: false,
-    ...overrides,
-  };
-}
 
 function makeMinimalGameState(overrides: Partial<GameState> = {}): WorkingState {
   return {
@@ -185,7 +175,7 @@ describe('attemptInfiltration', () => {
 
   it('throws if spy is not idle', () => {
     const base = spyFromUnit(createEspionageCivState(), 'unit-1', 'player', 'spy_scout');
-    const civEsp = { ...base, spies: { ...base.spies, 'unit-1': { ...fixtureValue(base.spies['unit-1']), status: 'stationed' as Spy['status'] } } };
+    const civEsp = { ...base, spies: { ...base.spies, 'unit-1': { ...fixtureValue(base.spies['unit-1']), status: 'stationed' as const, currentMission: null } } };
     expect(() => attemptInfiltration(civEsp, 'unit-1', 'spy_scout', 'city-1', { q: 0, r: 0 }, 0, 'seed')).toThrow();
   });
 });

@@ -212,7 +212,7 @@ export function createPlayerEspionageCapture(deps: PlayerActionControllerDeps): 
                 ...liveOwnerEsp,
                 spies: {
                   ...liveOwnerEsp.spies,
-                  [spyId]: { ...liveSpy, status: 'interrogated' as const },
+                  [spyId]: { ...liveSpy, status: 'interrogated', currentMission: null },
                 },
               },
             },

@@ -1,4 +1,5 @@
 import type { Result } from '@/kernel/result';
+import { returnSpyHome } from './espionage-record';
 import { requireIndex } from '@/systems/record-entry';
 import type { City, DetectedSpyThreat, EspionageCivState, EspionageState, GameState } from '@/core/types';
 import type { DiplomacyState } from '@/core/types/diplomacy';
@@ -151,15 +152,7 @@ export function expelSpy(
     spies: {
       ...state.spies,
       [spyId]: {
-        ...rest,
-        status: 'cooldown',
-        cooldownTurns: normalizedCooldown,
-        infiltrationCityId: null,
-        cityVisionTurnsLeft: 0,
-        targetCivId: null,
-        targetCityId: null,
-        position: null,
-        currentMission: null,
+        ...returnSpyHome(rest, normalizedCooldown),
         stolenTechFrom: {},
         disguiseAs: null,
       },

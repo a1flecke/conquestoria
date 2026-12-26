@@ -23,7 +23,7 @@ function sweepFixture(seed: string, sweeperExperience = 100): { state: GameState
     ...enemyEsp,
     spies: {
       'spy-enemy': {
-        ...fixtureValue(fixtureValue(enemyEsp.spies)['spy-enemy']), status: 'stationed', infiltrationCityId: cityId,
+        ...fixtureValue(fixtureValue(enemyEsp.spies)['spy-enemy']), status: 'stationed', currentMission: null, infiltrationCityId: cityId,
         targetCivId: 'player', targetCityId: cityId, position: { q: 0, r: 0 },
       },
     },

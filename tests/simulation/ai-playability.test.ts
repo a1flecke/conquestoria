@@ -47,7 +47,7 @@ function seedMissionReadyAiSpy(state: WorkingState): GameState {
     spies: {
       ...created.state.spies,
       'unit-1693-spy': {
-        ...created.state.spies['unit-1693-spy']!,
+        ...created.spy,
         status: 'stationed',
         targetCivId: target.owner,
         targetCityId: target.id,

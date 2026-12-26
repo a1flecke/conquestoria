@@ -211,7 +211,7 @@ describe('attemptSweep', () => {
     ({ state: enemyEsp } = createSpyFromUnit(enemyEsp, 'spy-enemy', 'ai', 'spy_scout', 'seed2'));
     enemyEsp = {
       ...enemyEsp,
-      spies: { 'spy-enemy': { ...fixtureValue(enemyEsp.spies['spy-enemy']), infiltrationCityId: 'city-1', status: 'stationed' as const } },
+      spies: { 'spy-enemy': { ...fixtureValue(enemyEsp.spies['spy-enemy']), infiltrationCityId: 'city-1', status: 'stationed', currentMission: null } },
     };
 
     const fakeGameState = { espionage: { player: ownerEsp, ai: enemyEsp } } as unknown as GameState;
@@ -242,7 +242,7 @@ describe('attemptSweep', () => {
     ({ state: enemyEsp } = createSpyFromUnit(enemyEsp, 'spy-enemy', 'ai', 'spy_scout', 'seed2'));
     enemyEsp = {
       ...enemyEsp,
-      spies: { 'spy-enemy': { ...fixtureValue(enemyEsp.spies['spy-enemy']), infiltrationCityId: 'city-2', status: 'stationed' as const } },
+      spies: { 'spy-enemy': { ...fixtureValue(enemyEsp.spies['spy-enemy']), infiltrationCityId: 'city-2', status: 'stationed', currentMission: null } },
     };
 
     const fakeGameState = { espionage: { player: ownerEsp, ai: enemyEsp } } as unknown as GameState;
@@ -265,8 +265,8 @@ describe('attemptSweep', () => {
     enemyEsp = {
       ...enemyEsp,
       spies: {
-        'spy-captured': { ...fixtureValue(enemyEsp.spies['spy-captured']), infiltrationCityId: 'city-1', status: 'captured' as const },
-        'spy-idle': { ...fixtureValue(enemyEsp.spies['spy-idle']), infiltrationCityId: 'city-1', status: 'idle' as const },
+        'spy-captured': { ...fixtureValue(enemyEsp.spies['spy-captured']), infiltrationCityId: 'city-1', status: 'captured', currentMission: null },
+        'spy-idle': { ...fixtureValue(enemyEsp.spies['spy-idle']), infiltrationCityId: 'city-1', status: 'idle', currentMission: null },
       },
     };
 
