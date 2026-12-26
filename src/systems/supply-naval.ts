@@ -20,6 +20,7 @@ export function getNavalShoreSupplyAssignments(state: GameState, civId: string):
   const ships = Object.values(state.units)
     .filter(unit =>
       unit.owner === civId
+      && Number.isFinite(unit.health)
       && unit.health > 0
       && !unit.transportId
       && !unit.airBase
@@ -29,6 +30,7 @@ export function getNavalShoreSupplyAssignments(state: GameState, civId: string):
 
   const candidateUnits = Object.values(state.units).filter(unit =>
     unit.owner === civId
+    && Number.isFinite(unit.health)
     && unit.health > 0
     && !unit.transportId
     && !unit.airBase

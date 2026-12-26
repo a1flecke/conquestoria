@@ -341,4 +341,23 @@ describe('foundCityInState — colonial-charter founding production bonus', () =
       expect(tile.roadOwner).toBeUndefined();
     }
   });
+
+  it('rejects dead, non-finite-health, air-based, or non-finite-movement settlers in foundCityInState', () => {
+    const base = setUpSeamContinent('founding-invalid-settler', false);
+    const dead = structuredClone(base.state);
+    owned(dead.units, base.settlerId).health = 0;
+    expect(() => foundCityInState(dead, base.settlerId, new EventBus())).toThrow();
+
+    const nanHp = structuredClone(base.state);
+    owned(nanHp.units, base.settlerId).health = Number.NaN;
+    expect(() => foundCityInState(nanHp, base.settlerId, new EventBus())).toThrow();
+
+    const airBased = structuredClone(base.state);
+    owned(airBased.units, base.settlerId).airBase = { kind: 'city', cityId: 'c1' };
+    expect(() => foundCityInState(airBased, base.settlerId, new EventBus())).toThrow();
+
+    const nanMp = structuredClone(base.state);
+    owned(nanMp.units, base.settlerId).movementPointsLeft = Number.NaN;
+    expect(() => foundCityInState(nanMp, base.settlerId, new EventBus())).toThrow();
+  });
 });

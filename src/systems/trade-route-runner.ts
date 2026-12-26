@@ -206,7 +206,7 @@ export function completeRouteLeg(
 ): GameState {
   const route = state.marketplace?.tradeRoutes.find(candidate => candidate.id === routeId);
   const caravan = state.units[caravanId];
-  if (!route || !caravan || caravan.health <= 0 || caravan.transportId || caravan.airBase || state.civilizations[caravan.owner]?.isEliminated) return state;
+  if (!route || !caravan || !Number.isFinite(caravan.health) || caravan.health <= 0 || caravan.transportId || caravan.airBase || state.civilizations[caravan.owner]?.isEliminated) return state;
 
   if ((caravan.routeDirection ?? 'outbound') === 'outbound') {
     // One atomic load at the supplier. Goods become owned incoming claims, never usable stock yet.

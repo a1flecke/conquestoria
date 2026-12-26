@@ -123,5 +123,10 @@ describe('getNavalShoreSupplyAssignments', () => {
       civilizations: { rome: { id: 'rome', isEliminated: true } },
     } as unknown as GameState;
     expect(getNavalShoreSupplyAssignments(elimState, 'rome').size).toBe(0);
+
+    const infShip = makeUnit('s-inf', { type: 'transport', position: { q: 0, r: 0 }, health: Number.POSITIVE_INFINITY });
+    const infSoldier = makeUnit('u-inf', { position: { q: 0, r: 1 }, health: Number.POSITIVE_INFINITY });
+    expect(getNavalShoreSupplyAssignments({ units: { 's-inf': infShip, 'u-live': liveUnit }, map: { width: 20, wrapsHorizontally: false } } as unknown as GameState, 'rome').size).toBe(0);
+    expect(getNavalShoreSupplyAssignments({ units: { s1: liveShip, 'u-inf': infSoldier }, map: { width: 20, wrapsHorizontally: false } } as unknown as GameState, 'rome').size).toBe(0);
   });
 });

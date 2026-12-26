@@ -349,6 +349,18 @@ describe('Rogue Elephant Host definitions', () => {
       cityId: city.id,
       tileKey: hexKey(firstApproach),
     });
+
+    const { getRogueElephantCommandFact, hasActiveRecoveredHarnesses } = await import('@/systems/world-actor-queries');
+    const hostElephant = Object.values(active.units).find(unit => unit.type === 'rogue_elephant' && hostUnitIds.includes(unit.id))!;
+    const badHandlerState = {
+      ...active,
+      units: {
+        ...active.units,
+        [handler.id]: { ...handler, position: hostElephant.position, health: Number.POSITIVE_INFINITY },
+      },
+    };
+    expect(getRogueElephantCommandFact(badHandlerState, hostElephant.id)).toBeUndefined();
+    expect(hasActiveRecoveredHarnesses({ ...defeated, turn: Number.NaN }, targetCivId)).toBe(false);
   });
 });
 

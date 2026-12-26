@@ -285,14 +285,14 @@ export function canLoadUnitOntoTransport(
   transportId: string,
 ): TransportCheckResult {
   const unit = state.units[unitId];
-  if (!unit) return failure('missing-unit', 'Unit not found');
+  if (!unit || (typeof unit.health === 'number' && (!Number.isFinite(unit.health) || unit.health <= 0))) return failure('missing-unit', 'Unit not found');
   const transport = state.units[transportId];
-  if (!transport) return failure('missing-transport', 'Transport not found');
+  if (!transport || (typeof transport.health === 'number' && (!Number.isFinite(transport.health) || transport.health <= 0))) return failure('missing-transport', 'Transport not found');
   if (!isTransport(transport)) return failure('not-transport', 'Choose a Transport');
   if (!isLandUnit(unit)) return failure('not-land-unit', 'Only land units can load onto a Transport');
   if (unit.owner !== transport.owner) return failure('wrong-owner', 'Use a friendly Transport');
-  if (unit.transportId) return failure('already-loaded', 'Unit is already aboard a Transport');
-  if (unit.hasActed || unit.movementPointsLeft <= 0) return failure('no-action', 'Unit needs movement left to load');
+  if (unit.transportId || unit.airBase) return failure('already-loaded', 'Unit is already aboard a Transport');
+  if (unit.hasActed || !Number.isFinite(unit.movementPointsLeft) || unit.movementPointsLeft <= 0) return failure('no-action', 'Unit needs movement left to load');
   if (!isAdjacentLoad(state, unit, transport)) return failure('not-adjacent-to-shore', 'Load next to a friendly Transport');
 
   const used = getTransportCargoUsed(state, transportId);

@@ -60,7 +60,7 @@ export function processTradeRouteIncome(routes: readonly TradeRoute[], state?: G
 /** True while the route's trader is still travelling to the route's origin (#1500). */
 export function isRoutePositioning(state: GameState, route: TradeRoute): boolean {
   const runner = Object.values(state.units).find(
-    unit => unit.committedToRouteId === route.id && unit.health > 0 && !unit.transportId && !unit.airBase,
+    unit => unit.committedToRouteId === route.id && Number.isFinite(unit.health) && unit.health > 0 && !unit.transportId && !unit.airBase,
   );
   return runner?.routeDirection === 'positioning';
 }
@@ -146,7 +146,7 @@ export function getTradeRouteQuote(
   const destination = state.cities[request.toCityId];
   if (!origin || !destination) return null;
   const unit = state.units[request.caravanUnitId];
-  if (unit && (unit.health <= 0 || unit.transportId || unit.airBase)) return null;
+  if (unit && ((typeof unit.health === 'number' && (!Number.isFinite(unit.health) || unit.health <= 0)) || unit.transportId || unit.airBase)) return null;
   const ownerCivId = unit?.owner ?? origin.owner;
   if (
     state.civilizations[ownerCivId]?.isEliminated

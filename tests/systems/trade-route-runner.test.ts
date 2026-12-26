@@ -684,6 +684,12 @@ describe('a foreign route reaches its destination by real movement', () => {
     expect(isAtRouteServicePoint(nanHealthState, { ...baseTrader, health: Number.NaN }, 'alpha-city')).toBe(false);
     manifestDeadState.units['trader-1'] = { ...manifestDeadState.units['trader-1']!, health: Number.NaN, routeDirection: 'outbound' };
     expect(removeRouteById(manifestDeadState, 'route-1', undefined, 'cancelled').units['trader-1']?.routeDirection).toBe('outbound');
+
+    const infRunnerState = makeState();
+    infRunnerState.units['trader-1'] = { ...infRunnerState.units['trader-1']!, health: Number.POSITIVE_INFINITY };
+    expect(completeRouteLeg(infRunnerState, 'route-1', 'trader-1')).toBe(infRunnerState);
+    infRunnerState.units['inf-free'] = { ...baseTrader, id: 'inf-free', committedToRouteId: undefined, health: Number.POSITIVE_INFINITY };
+    expect(getUncommittedTradeUnits(infRunnerState, 'alpha')).toEqual([]);
   });
 });
 

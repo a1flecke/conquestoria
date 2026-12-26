@@ -36,8 +36,12 @@ export function foundCityInState(
   const settler = state.units[settlerId];
   if (!settler) throw new Error('Settler not found');
   if (settler.type !== 'settler') throw new Error('Unit cannot found a city');
+  if (typeof settler.health === 'number' && (!Number.isFinite(settler.health) || settler.health <= 0)) {
+    throw new Error('Settler is not alive');
+  }
+  if (settler.airBase) throw new Error('Settler cannot found a city while air-based');
   if (settler.hasActed) throw new Error('Settler has already acted');
-  if (settler.movementPointsLeft <= 0) {
+  if (!Number.isFinite(settler.movementPointsLeft) || settler.movementPointsLeft <= 0) {
     throw new Error('Settler has no movement remaining');
   }
   const civilization = state.civilizations[settler.owner];

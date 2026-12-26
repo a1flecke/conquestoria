@@ -19,7 +19,8 @@ export function getRogueElephantCommandFact(
     const force = state.crisisForces?.[host.forceId];
     if (!force?.unitIds.includes(elephantUnitId)) continue;
     const handler = force.unitIds.map(unitId => state.units[unitId])
-      .find((unit): unit is NonNullable<typeof unit> => unit?.type === 'rogue_handler' && unit.health > 0);
+      .find((unit): unit is NonNullable<typeof unit> =>
+        unit?.type === 'rogue_handler' && Number.isFinite(unit.health) && unit.health > 0 && !unit.transportId && !unit.airBase);
     if (handler && mapDistance(state.map, handler.position, elephant.position) <= 2) return { percent: 20, handlerUnitId: handler.id };
   }
   return undefined;
@@ -27,7 +28,7 @@ export function getRogueElephantCommandFact(
 
 export function hasActiveRecoveredHarnesses(state: GameState, targetCivId: string): boolean {
   const charge = state.rogueElephantHosts?.[targetCivId]?.recoveredHarnesses;
-  return Boolean(charge && !charge.consumed && state.turn < charge.expiresTurn);
+  return Boolean(charge && !charge.consumed && Number.isFinite(state.turn) && Number.isFinite(charge.expiresTurn) && state.turn < charge.expiresTurn);
 }
 
 /** A charge is usable before its expiry turn and exactly once. */

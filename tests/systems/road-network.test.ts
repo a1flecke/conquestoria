@@ -427,6 +427,32 @@ describe('getRoadBuildTarget', () => {
     expect(chooseRoadBuilderUnit(s, 'player')).toBeNull();
   });
 
+  it('ignores non-finite-health and non-finite-movement workers in chooseRoadBuilderUnit', () => {
+    const s = baseState({
+      map: makeMap(3, false, new Set()),
+      cities: {
+        capital: city({ id: 'capital', position: { q: 0, r: 0 } }),
+        outpost: city({ id: 'outpost', position: { q: 2, r: 0 } }),
+      },
+      civilizations: {
+        player: { ...fixtureValue(baseState().civilizations.player), cities: ['capital', 'outpost'], units: ['inf-hp', 'inf-mp'] },
+      },
+      units: {
+        'inf-hp': {
+          id: 'inf-hp', type: 'worker', owner: 'player', position: { q: 0, r: 0 },
+          movementPointsLeft: 2, health: Number.POSITIVE_INFINITY, experience: 0, hasMoved: false, hasActed: false,
+          chargesRemaining: 2, isResting: false,
+        },
+        'inf-mp': {
+          id: 'inf-mp', type: 'worker', owner: 'player', position: { q: 0, r: 0 },
+          movementPointsLeft: Number.POSITIVE_INFINITY, health: 100, experience: 0, hasMoved: false, hasActed: false,
+          chargesRemaining: 2, isResting: false,
+        },
+      },
+    });
+    expect(chooseRoadBuilderUnit(s, 'player')).toBeNull();
+  });
+
 });
 
 describe('resolveTileHasRail', () => {

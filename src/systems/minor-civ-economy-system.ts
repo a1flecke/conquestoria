@@ -422,8 +422,11 @@ export function evaluateMinorCivEconomyPosture(state: GameState, minorCivId: str
   }
 
   const grievances = Object.values(minorCiv.regionalGrievanceByCiv ?? {});
+  const hasLiveWar = minorCiv.diplomacy.atWarWith.some(
+    enemyId => !state.civilizations[enemyId]?.isEliminated && !state.minorCivs[enemyId]?.isDestroyed,
+  );
   if (
-    minorCiv.diplomacy.atWarWith.length > 0
+    hasLiveWar
     || hasImmediateCityThreat(state, minorCivId)
     || isWithinThreatStandDown(state, economy)
   ) {

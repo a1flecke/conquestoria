@@ -904,5 +904,8 @@ describe('a fleet defends its haven only against ships it can reach (#2302)', ()
     }, ['corsair']);
     owned(state.civilizations, 'player').isEliminated = true;
     expect(choosePirateIntent(state, 'pirate-1')?.targetCivId).not.toBe('player');
+
+    state.units.w1 = { ...deadEscort, health: Number.POSITIVE_INFINITY };
+    expect(isTransportEscorted(state, transport)).toBe(false);
   });
 });

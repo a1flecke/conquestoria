@@ -54,7 +54,7 @@ function humanAssetPositions(state: GameState, humanId: string): HexCoord[] {
       .filter(city => city.owner === humanId)
       .map(city => city.position),
     ...Object.values(state.units)
-      .filter(unit => unit.owner === humanId && !unit.transportId && !unit.airBase && unit.health > 0)
+      .filter(unit => unit.owner === humanId && !unit.transportId && !unit.airBase && Number.isFinite(unit.health) && unit.health > 0)
       .map(unit => unit.position),
     ...mapTileKeys(state.map.tiles).map(key => requireIndex(state.map.tiles, key))
       .filter(tile =>
@@ -127,6 +127,7 @@ function pirateMateriallyAffectsHuman(
   if (
     faction.intent?.targetUnitId
     && state.units[faction.intent.targetUnitId]?.owner === humanId
+    && Number.isFinite(state.units[faction.intent.targetUnitId]?.health ?? 0)
     && (state.units[faction.intent.targetUnitId]?.health ?? 0) > 0
   ) return true;
   return Object.values(state.pirateFleets ?? {})
@@ -145,7 +146,7 @@ function beastMateriallyAffectsHuman(
     lair.position,
     ...lair.unitIds.flatMap(unitId => {
       const unit = state.units[unitId];
-      return unit && unit.health > 0 && !unit.transportId && !unit.airBase ? [unit.position] : [];
+      return unit && Number.isFinite(unit.health) && unit.health > 0 && !unit.transportId && !unit.airBase ? [unit.position] : [];
     }),
   ];
   return humanAssetPositions(state, humanId)

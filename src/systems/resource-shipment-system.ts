@@ -88,7 +88,7 @@ export function loadRouteManifest(
   }
 
   const caravan = Object.values(state.units).find(
-    unit => unit.committedToRouteId === routeId && unit.health > 0 && !unit.transportId && !unit.airBase,
+    unit => unit.committedToRouteId === routeId && Number.isFinite(unit.health) && unit.health > 0 && !unit.transportId && !unit.airBase,
   );
   if (!caravan) return state;
   const capacity = getRouteCargoCapacity(caravan.type);

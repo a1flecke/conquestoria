@@ -191,7 +191,7 @@ export function isTileDeniedBy(deniedOwnerIds: ReadonlySet<string>, tile: Pick<H
 export function findUnitsStrandedByAccessLoss(before: GameState, after: GameState): Record<string, string[]> {
   const stranded: Record<string, string[]> = {};
   for (const [unitId, unit] of Object.entries(after.units)) {
-    if (unit.transportId || unit.airBase || unit.health <= 0 || Number.isNaN(unit.health)) continue;
+    if (unit.transportId || unit.airBase || (typeof unit.health === 'number' && (!Number.isFinite(unit.health) || unit.health <= 0))) continue;
     const wasThere = before.units[unitId];
     if (!wasThere || wasThere.owner !== unit.owner || hexKey(wasThere.position) !== hexKey(unit.position)) continue;
     if (!BORDER_OBEDIENCE[classifyBorderMover(unit)]) continue;

@@ -630,4 +630,13 @@ describe('planMinorCivGraduations (#497)', () => {
 
     expect(plan.rolls[0]!.score).toBeCloseTo(0.15, 10);
   });
+
+  it('ignores stale atWarWith entries referencing eliminated major civs', () => {
+    const { state, minorCiv, minorCivId } = plannerFixture();
+    owned(state.civilizations, 'ai-2').isEliminated = true;
+    ownedDiplomacy(minorCiv).atWarWith = ['ai-2'];
+
+    const evaluation = evaluateMinorCivGraduationEligibility(state, minorCivId);
+    expect(evaluation.eligible).toBe(true);
+  });
 });

@@ -140,4 +140,29 @@ describe('quest objective feasibility', () => {
     fixtureValue(city).productionProgress = Number.NaN;
     expect(Number.isFinite(estimateCaravanReadyTurns(state, 'player', cityId))).toBe(true);
   });
+
+  it('ignores non-finite-health hostile units in quest objective target selection', () => {
+    const { state, minorCivId, city } = objectiveState('quest-inf-hostile');
+    const infUnit = {
+      id: 'inf-barb',
+      type: 'warrior' as const,
+      owner: 'barbarian',
+      position: { q: fixtureValue(city).position.q + 1, r: fixtureValue(city).position.r },
+      movementPointsLeft: 2,
+      health: Number.POSITIVE_INFINITY,
+      experience: 0,
+      hasMoved: false,
+      hasActed: false,
+      isResting: false,
+    };
+    state.units = { [infUnit.id]: infUnit };
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles[hexKey(infUnit.position)] = 'visible';
+
+    const target = createQuestTarget({ state, minorCivId, majorCivId: 'player', currentTurn: state.turn }, {
+      type: 'defeat_units',
+      radius: 10,
+      description: 'Defeat nearby hostiles',
+    });
+    expect(target).toBeNull();
+  });
 });

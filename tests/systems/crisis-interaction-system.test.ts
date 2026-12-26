@@ -285,6 +285,9 @@ describe('canSendAid', () => {
   it('rejects with not-enough-gold when the actor cannot afford the cost, still reporting the cost', () => {
     const { state, crisisId, goldCost } = sendAidState({ actorGold: 0 });
     expect(canSendAid(state, 'civA', crisisId)).toEqual({ ok: false, reason: 'not-enough-gold', goldCost });
+
+    const nanAid = sendAidState({ actorGold: Number.NaN });
+    expect(canSendAid(nanAid.state, 'civA', nanAid.crisisId)).toEqual({ ok: false, reason: 'not-enough-gold', goldCost: nanAid.goldCost });
   });
 });
 

@@ -728,4 +728,15 @@ describe('forest concealment', () => {
       globalThis.structuredClone = originalClone;
     }
   });
+
+  it('skips units with non-finite health when computing visibility', () => {
+    const map = createWrappedGrasslandMap(6, 6);
+    const result = updateVisibility(
+      createVisibilityMap(),
+      [{ id: 'inf', type: 'scout', owner: 'player', position: { q: 2, r: 2 }, movementPointsLeft: 2, health: Number.POSITIVE_INFINITY, experience: 0, hasMoved: false, hasActed: false, isResting: false }],
+      map,
+      [],
+    );
+    expect(result.visibility.tiles['2,2']).toBeUndefined();
+  });
 });

@@ -26,6 +26,7 @@ export function getUncommittedTradeUnits(state: GameState, owner: string): Unit[
   return Object.values(state.units)
     .filter(unit =>
       unit.owner === owner
+      && Number.isFinite(unit.health)
       && unit.health > 0
       && !unit.transportId
       && !unit.airBase

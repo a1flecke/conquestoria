@@ -492,6 +492,8 @@ describe('pirate spawn selection and creation', () => {
     owned(flotillaState.units, 'dead-ship').health = 0;
     addCombatUnit(flotillaState, 'based-plane', 'player', { q: 6, r: 6 });
     owned(flotillaState.units, 'based-plane').airBase = { kind: 'city', cityId: 'c1' };
+    addCombatUnit(flotillaState, 'inf-ship', 'player', { q: 6, r: 6 });
+    owned(flotillaState.units, 'inf-ship').health = Number.POSITIVE_INFINITY;
     expect(getFlotillaCandidates(flotillaState).map(c => c.position)).toEqual([{ q: 6, r: 6 }]);
   });
 

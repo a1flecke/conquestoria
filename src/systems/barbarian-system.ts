@@ -688,7 +688,14 @@ export function processPurposefulBarbarians(state: GameState): PurposefulBarbari
       : 'standard'];
 
     for (const unit of assigned) {
-      if (unit.movementPointsLeft <= 0 || unit.hasActed) continue;
+      if (
+        (typeof unit.health === 'number' && (!Number.isFinite(unit.health) || unit.health <= 0))
+        || !Number.isFinite(unit.movementPointsLeft)
+        || unit.movementPointsLeft <= 0
+        || unit.hasActed
+      ) {
+        continue;
+      }
       const withdrawing = plan.phase === 'withdrawing' || unit.health < profile.retreatHealthPercent;
       // #1089: Warlord accumulating force below its mobilization threshold stays at camp --
       // "defend the camp while mobilizing" (the campThreat branch above already overrides
@@ -771,19 +778,21 @@ export function processBarbarians(
 
   // --- Camp processing: cooldowns and spawning ---
   for (const camp of camps) {
-    const newCooldown = camp.spawnCooldown - 1;
+    const safeStrength = Number.isFinite(camp.strength) ? Math.max(0, camp.strength) : 1;
+    const safeCooldown = Number.isFinite(camp.spawnCooldown) ? camp.spawnCooldown : 1;
+    const newCooldown = safeCooldown - 1;
 
     if (newCooldown <= 0) {
       spawnedUnits.push({ campId: camp.id, position: { ...camp.position } });
       updatedCamps.push({
         ...camp,
         spawnCooldown: 4 + Math.floor(rng() * 3),
-        strength: Math.min(MAX_BARBARIAN_CAMP_STRENGTH, camp.strength + 1),
+        strength: Math.min(MAX_BARBARIAN_CAMP_STRENGTH, safeStrength + 1),
       });
     } else {
       updatedCamps.push({
         ...camp,
-        strength: Math.min(MAX_BARBARIAN_CAMP_STRENGTH, camp.strength),
+        strength: Math.min(MAX_BARBARIAN_CAMP_STRENGTH, safeStrength),
         spawnCooldown: newCooldown,
       });
     }
@@ -804,7 +813,13 @@ export function processBarbarians(
   }
 
   for (const barbUnit of barbarianUnits) {
-    if (barbUnit.movementPointsLeft <= 0) continue;
+    if (
+      (typeof barbUnit.health === 'number' && (!Number.isFinite(barbUnit.health) || barbUnit.health <= 0))
+      || !Number.isFinite(barbUnit.movementPointsLeft)
+      || barbUnit.movementPointsLeft <= 0
+    ) {
+      continue;
+    }
 
     // Find the nearest player unit within chase range
     let nearestTarget: Unit | null = null;

@@ -1002,5 +1002,11 @@ describe('#871 cargo unload obeys closed borders', () => {
       units: { ...ready.units, 'warrior-1': { ...ready.units['warrior-1']!, movementPointsLeft: Number.POSITIVE_INFINITY } },
     };
     expect(canUnloadUnitFromTransport(infMpCargo, 'transport-1', 'warrior-1', { q: 1, r: -1 }).ok).toBe(false);
+
+    const baseLoad = state();
+    expect(canLoadUnitOntoTransport({ ...baseLoad, units: { ...baseLoad.units, 'warrior-1': { ...baseLoad.units['warrior-1']!, health: 0 } } }, 'warrior-1', 'transport-1').ok).toBe(false);
+    expect(canLoadUnitOntoTransport({ ...baseLoad, units: { ...baseLoad.units, 'warrior-1': { ...baseLoad.units['warrior-1']!, airBase: { kind: 'city', cityId: 'c1' } } } }, 'warrior-1', 'transport-1').ok).toBe(false);
+    expect(canLoadUnitOntoTransport({ ...baseLoad, units: { ...baseLoad.units, 'warrior-1': { ...baseLoad.units['warrior-1']!, movementPointsLeft: Number.NaN } } }, 'warrior-1', 'transport-1').ok).toBe(false);
+    expect(canLoadUnitOntoTransport({ ...baseLoad, units: { ...baseLoad.units, 'transport-1': { ...baseLoad.units['transport-1']!, health: Number.POSITIVE_INFINITY } } }, 'warrior-1', 'transport-1').ok).toBe(false);
   });
 });

@@ -85,7 +85,12 @@ export function airDistance(state: GameState, from: { q: number; r: number }, to
 
 export function getLegalRebaseDestinations(state: GameState, unitId: string): AirBaseRef[] {
   const aircraft = state.units[unitId];
-  if (!aircraft || aircraft.hasActed || !UNIT_DEFINITIONS[aircraft.type].airOperation?.missions.includes('rebase')) return [];
+  if (
+    !aircraft
+    || (typeof aircraft.health === 'number' && (!Number.isFinite(aircraft.health) || aircraft.health <= 0))
+    || aircraft.hasActed
+    || !UNIT_DEFINITIONS[aircraft.type].airOperation?.missions.includes('rebase')
+  ) return [];
   return reachableBases(state, unitId);
 }
 
@@ -99,7 +104,14 @@ function reachableBases(state: GameState, unitId: string): AirBaseRef[] {
     ...Object.keys(state.cities).map(cityId => ({ kind: 'city' as const, cityId })),
     // #582: any carrier-family hull, not just plain 'carrier' -- same
     // carrierDeckCapacity-driven check as getAirBaseKind above.
-    ...Object.values(state.units).filter(candidate => UNIT_DEFINITIONS[candidate.type].carrierDeckCapacity != null).map(candidate => ({ kind: 'carrier' as const, unitId: candidate.id })),
+    ...Object.values(state.units)
+      .filter(candidate => (
+        UNIT_DEFINITIONS[candidate.type].carrierDeckCapacity != null
+        && !candidate.transportId
+        && !candidate.airBase
+        && !(typeof candidate.health === 'number' && (!Number.isFinite(candidate.health) || candidate.health <= 0))
+      ))
+      .map(candidate => ({ kind: 'carrier' as const, unitId: candidate.id })),
   ];
   return candidates.filter(base => {
     if (unit.airBase && isSameAirBase(base, unit.airBase)) return false;

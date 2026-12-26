@@ -932,9 +932,10 @@ export function getRushBuyQuote(
     return { available: false, itemId, cost: 0, reason: 'invalid-active-item', message: 'This production item cannot be bought.', status: ownerStatus, missingMaterials: [] };
   }
 
-  const remainingProduction = Math.max(1, cost - city.productionProgress);
+  const safeProgress = Number.isFinite(city.productionProgress) ? Math.max(0, city.productionProgress) : 0;
+  const remainingProduction = Math.max(1, cost - safeProgress);
   const rushCost = Math.ceil(remainingProduction * ECONOMY_RULES.rushBuyMultiplier);
-  if (civ.gold < rushCost) {
+  if (!Number.isFinite(civ.gold) || civ.gold < rushCost) {
     return {
       available: false,
       itemId,

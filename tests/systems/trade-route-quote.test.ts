@@ -227,5 +227,15 @@ describe('settleTradeRouteForCiv — paid once, only for live service', () => {
       },
     };
     expect(getTradeRouteQuote(eliminated, { caravanUnitId: 'trader-1', originCityId: 'alpha-city', toCityId: 'alpha-port' })).toBeNull();
+
+    const infState = {
+      ...base,
+      units: {
+        ...base.units,
+        'trader-1': { ...base.units['trader-1']!, routeDirection: 'positioning' as const, health: Number.POSITIVE_INFINITY },
+      },
+    };
+    expect(isRoutePositioning(infState, route)).toBe(false);
+    expect(getTradeRouteQuote(infState, { caravanUnitId: 'trader-1', originCityId: 'alpha-city', toCityId: 'alpha-port' })).toBeNull();
   });
 });

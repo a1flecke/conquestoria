@@ -945,4 +945,14 @@ describe('#954 — cap-respecting unit completion when posture/cap drops mid-pro
     expect(createDefaultMinorCivEconomyState({ turn: Number.NaN }).lastProcessedTurn).toBe(0);
     expect(createDefaultMinorCivEconomyState({ turn: Number.POSITIVE_INFINITY }).lastProcessedTurn).toBe(0);
   });
+
+  it('does not enter mobilizing posture for a stale atWarWith entry referencing an eliminated major civ', () => {
+    const state = createNewGame(undefined, 'mc-stale-elim-war-posture', 'small');
+    const minorCiv = ownedFirst(state.minorCivs);
+    owned(state.civilizations, 'ai-1').isEliminated = true;
+    ownedDiplomacy(minorCiv).atWarWith = ['ai-1'];
+
+    const result = processMinorCivEconomyTurn(state, minorCiv.id);
+    expect(fixtureValue(result.state.minorCivs[minorCiv.id]).economy?.posture).not.toBe('mobilizing');
+  });
 });

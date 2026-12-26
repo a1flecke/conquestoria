@@ -951,6 +951,13 @@ describe('appeaseFaction', () => {
     const second = appeaseFaction(laterState, 'city-1', 'player');
     expect(second.ok).toBe(true);
   });
+
+  it('rejects appeaseFaction and concedeToMovement when civ gold is non-finite', () => {
+    const state = makeState({ unrestLevel: 2, unrestTurns: 3 });
+    owned(state.civilizations, 'player').gold = Number.NaN;
+    expect(appeaseFaction(state, 'city-1', 'player').ok).toBe(false);
+    expect(concedeToMovement(state, 'city-1', 'player').ok).toBe(false);
+  });
 });
 
 describe('faction-system constant exports and era-gating', () => {

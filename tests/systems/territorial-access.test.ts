@@ -519,5 +519,9 @@ describe('#871 viewer-safe presentation (omniscient legality, redacted explanati
     removeBoth({ ...before, state: after }, 'player', 'rival', 'open_borders');
 
     expect(findUnitsStrandedByAccessLoss(before.state, after)).toEqual({});
+
+    before.state.units[fallenId] = { ...before.state.units[fallenId]!, health: Number.POSITIVE_INFINITY };
+    after.units[fallenId] = { ...after.units[fallenId]!, health: Number.POSITIVE_INFINITY };
+    expect(findUnitsStrandedByAccessLoss(before.state, after)).toEqual({});
   });
 });

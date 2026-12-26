@@ -106,4 +106,19 @@ describe('stampede route system', () => {
 
     expect(getHerdRoutePresentationForViewer(committed, 'player').routes).toEqual([]);
   });
+
+  it('ignores dead and air-based units in herd avoidance and route legality', () => {
+    const state = routeState();
+    const template = Object.values(state.units).find(unit => unit.type === 'warrior')!;
+    state.units['dead-fort'] = { ...template, id: 'dead-fort', owner: 'player', position: { q: 2, r: 1 }, isFortified: true, health: 0 };
+    state.units['air-fort'] = { ...template, id: 'air-fort', owner: 'player', position: { q: 1, r: 1 }, isFortified: true, airBase: { kind: 'city', cityId: 'c1' } };
+    expect(getHerdAvoidanceScore(state, { q: 2, r: 0 })).toBe(0);
+
+    for (const tile of Object.values(owned(state, 'map').tiles)) tile.terrain = 'ocean';
+    owned(state, 'map').tiles['1,0'] = { ...draftOf(state.map.tiles['1,0']!), terrain: 'plains' };
+    owned(state, 'map').tiles['2,0'] = { ...draftOf(state.map.tiles['2,0']!), terrain: 'plains' };
+    state.units['dead-blocker'] = { ...template, id: 'dead-blocker', owner: 'player', position: { q: 2, r: 0 }, health: 0 };
+    state.units['air-blocker'] = { ...template, id: 'air-blocker', owner: 'player', position: { q: 2, r: 0 }, airBase: { kind: 'city', cityId: 'c1' } };
+    expect(planHerdRoute(state, 'stampede-1', 'herd-1').steps[0]).toEqual({ q: 2, r: 0 });
+  });
 });

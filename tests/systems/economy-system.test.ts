@@ -882,5 +882,12 @@ describe('late-era unit and building upkeep scaling (#1830)', () => {
     const nanState = makeState();
     owned(nanState.civilizations, 'player').gold = Number.NaN;
     expect(settleGoldTransfers(nanState, { player: 10 }, { 'ai-1': 10 })).toBeNull();
+
+    city(nanState).productionQueue = ['warrior'];
+    city(nanState).productionProgress = Number.NaN;
+    const rushQuote = getRushBuyQuote(nanState, 'player', 'capital');
+    expect(rushQuote.available).toBe(false);
+    expect(rushQuote.reason).toBe('not-enough-gold');
+    expect(Number.isFinite(rushQuote.cost)).toBe(true);
   });
 });
