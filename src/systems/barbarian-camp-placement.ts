@@ -1,22 +1,12 @@
 // src/systems/barbarian-camp-placement.ts
 // #1248: where a barbarian camp may stand — a pure placement over the map, the existing cities/camps and a
 // numeric seed. Game creation and the crisis-driven hunt both place camps; neither needs the barbarian turn
-// (combat selection, quest transitions, pressure). Moved verbatim from barbarian-system.ts, including the
-// local Lehmer `lcg` (multiplier 48271, NOT seededLcg's different recurrence — swapping them would move every
-// camp), which barbarian-system.ts still draws from for its own turn.
+// (combat selection, quest transitions, pressure). Moved from barbarian-system.ts.
 import type { Draft } from '@/kernel/immutability';
 import type { BarbarianCamp, GameMap, HexCoord } from '@/core/types';
 import type { IdCounters } from '@/kernel/ids';
+import { lehmerRng } from '@/kernel/deterministic-rng';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
-
-// Seeded LCG — avoids Math.random() per project rules
-export function lcg(seed: number): () => number {
-  let s = seed;
-  return () => {
-    s = (s * 48271) % 2147483647;
-    return s / 2147483647;
-  };
-}
 
 export function spawnBarbarianCamp(
   map: GameMap,
@@ -31,7 +21,7 @@ export function spawnBarbarianCamp(
   // already excludes every starting unit's tile.
   occupiedHexKeys?: ReadonlySet<string>,
 ): BarbarianCamp | null {
-  const rng = lcg(seed);
+  const rng = lehmerRng(seed);
   const existingPositions = new Set(existingCamps.map(c => hexKey(c.position)));
 
   const candidates = Object.values(map.tiles).filter(tile => {

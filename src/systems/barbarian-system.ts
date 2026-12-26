@@ -25,7 +25,7 @@ import { resolveNeutralPressureEra } from './era-resolution';
 import { perceiveLocally } from './actor-perception';
 import { getActiveCampPressure, observeCampPressure } from './barbarian-pressure';
 import { selectBarbarianReinforcement } from './barbarian-force-composer';
-import { lcg } from './barbarian-camp-placement';
+import { lehmerRng } from '@/kernel/deterministic-rng';
 import { createSimulationRng } from '@/kernel/simulation-rng';
 import {
   findPredatorHuntTarget,
@@ -379,7 +379,7 @@ export function processPurposefulBarbarians(state: GameState): PurposefulBarbari
   }
 
   // #982: one shared stream drives every camp's tick this turn (processBarbarians'
-  // own internal lcg() advances sequentially per camp) -- was `turn*31337`
+  // own internal lehmerRng() advances sequentially per camp) -- was `turn*31337`
   // alone, no gameId, shared by every campaign at a given turn.
   const campTick = processBarbarians(camps, state.map, [], Math.floor(createSimulationRng(state, { domain: 'barbarian-tick', eventId: 'barbarian-tick' })() * 2147483647));
   const spawnedUnits: PurposefulBarbarianProcessResult['spawnedUnits'] = [];
@@ -756,7 +756,7 @@ export function processBarbarians(
   barbarianUnits?: Unit[],
   playerCities?: Array<{ id: string; position: HexCoord; owner: string }>,
 ): BarbarianProcessResult {
-  const rng = lcg(seed ^ 0xdeadbeef);
+  const rng = lehmerRng(seed ^ 0xdeadbeef);
   const updatedCamps: BarbarianCamp[] = [];
   const spawnedUnits: Array<{ campId: string; position: HexCoord }> = [];
   const moveOrders: BarbarianMoveOrder[] = [];

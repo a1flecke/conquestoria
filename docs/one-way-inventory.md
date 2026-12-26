@@ -13,7 +13,7 @@ The target layering is #2056; nothing here replaces it. Progress is tracked in #
 |---|---|---|
 | Knip (unused exports, types, files) | **Empty.** Any new finding fails. | Done. |
 | Immutable-state, layer violations, start placement, campaign gaps | Empty. | Done. |
-| Legacy RNG sites (`.claude/rng-legacy-baseline.txt`) | 2 left. | See "Seeded randomness". |
+| Legacy RNG sites (`.claude/rng-legacy-baseline.txt`) | 1 left. | See "Seeded randomness". |
 | Source lint (`scripts/lint/source-lint-baseline.txt`) | 792 findings, nearly all `no-unnecessary-condition`. | See below. |
 | Weak assertions | 524 in 156 test files. | One domain folder per change; each rewrite names the exact value the test means. |
 | Files over 1,000 lines | 17, four over 2,000. | Split by responsibility, the way #1246 and #1249 did; `ui/city-panel.ts` and `ai/basic-ai.ts` first. |
@@ -45,9 +45,8 @@ not counting sprites. The largest:
 Also: destroying a lost carrier's incoming claims is written out in both `unit-removal-system.ts` and
 `resource-shipment-system.ts`.
 
-**Done (#2358):** the helpers above except `lcg`, and the other identical groups the comparison found, now have one
-home. Source lint refuses a second declaration of the generic ones. Left on purpose: `lcg` (see "Seeded randomness");
-four ID builders that only look alike, because their template strings differ; and the carrier-claim loop above, which
+**Done (#2358):** the helpers above, and the other identical groups the comparison found, now have one
+home. Source lint refuses a second declaration of the generic ones. Left on purpose: four ID builders that only look alike, because their template strings differ; and the carrier-claim loop above, which
 is a block inside two larger functions.
 
 ### 2. How a command reports failure
@@ -87,13 +86,11 @@ genuinely mean any entry.
 ### 6. Seeded randomness
 
 `createSimulationRng` is the sanctioned stream, but AI network and tactics code and world setup seed `createRng`
-directly, and the Lehmer recurrence was written out five times (now `lehmerRng`, apart from the copy in
-`barbarian-camp-placement`).
+directly, and the Lehmer recurrence was written out five times (now `lehmerRng`).
 
 **One way:** every new draw uses `createSimulationRng`. Existing streams keep their recurrence: moving one changes
 outcomes for running games and needs to be a deliberate balance change. `lehmerRng` is not `seededLcg`.
-**Left to do:** allow camp placement to import `kernel/deterministic-rng` (a rules-only change, which must merge first),
-then delete its copy.
+Camp placement and the barbarian turn draw from `lehmerRng` too.
 
 ### 7. Building UI
 
