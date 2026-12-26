@@ -325,4 +325,28 @@ describe('unit-turn-flow', () => {
     expect(document.querySelector('#end-turn-warning-panel')).toBeNull();
     expect(overlayStates).toEqual([]);
   });
+
+  it('resolves delete confirmation and end-turn warning callbacks at most once so overlays cannot double-pop', () => {
+    const { flow, calls, overlayStates } = makeFlow(makeState());
+
+    flow.showDeleteUnitConfirmation('unit-scout');
+    const deleteBtn = Array.from(document.querySelectorAll('button')).find(b => b.textContent === 'Delete Unit')!;
+    const cancelDeleteBtn = Array.from(document.querySelectorAll('button')).find(b => b.textContent === 'Cancel')!;
+    deleteBtn.click();
+    cancelDeleteBtn.click();
+    deleteBtn.click();
+
+    expect(calls.showNotification).toHaveBeenCalledTimes(1);
+    expect(overlayStates).toEqual(['unit-delete-confirmation', null]);
+
+    flow.showEndTurnUnitWarningIfNeeded();
+    const endTurnBtn = Array.from(document.querySelectorAll('button')).find(b => b.textContent === 'End Turn Anyway')!;
+    const cancelWarnBtn = Array.from(document.querySelectorAll('button')).find(b => b.textContent === 'Cancel')!;
+    endTurnBtn.click();
+    cancelWarnBtn.click();
+    endTurnBtn.click();
+
+    expect(calls.endTurn).toHaveBeenCalledTimes(1);
+    expect(overlayStates).toEqual(['unit-delete-confirmation', null, 'end-turn-warning', null]);
+  });
 });

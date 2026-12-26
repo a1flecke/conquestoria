@@ -137,4 +137,23 @@ describe('AnimationSystem camera tracking', () => {
     expect(onComplete).toHaveBeenCalledTimes(1);
     expect(ctx.arc).toHaveBeenCalledTimes(1);
   });
+
+  it('completes zero-duration effects cleanly without passing NaN to canvas arc()', () => {
+    const animations = new AnimationSystem();
+    const camera = makeCamera();
+    const coord = { q: 1, r: 1 };
+    camera.centerOn(coord);
+    const ctx = mockCtx();
+    const onComplete = vi.fn();
+    animations.add('combat-flash', 0, { coord }, onComplete);
+    const now = performance.now();
+
+    animations.update(ctx, camera, FLAT_MAP, now);
+
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(ctx.arc).toHaveBeenCalledTimes(1);
+    for (const arg of ctx.arc.mock.calls[0]!) {
+      expect(Number.isNaN(arg)).toBe(false);
+    }
+  });
 });

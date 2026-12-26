@@ -68,6 +68,9 @@ export function buildInvariantJournalSection(
   status.style.cssText = 'min-height:1.3em;margin:8px 0 0;font-size:12px;color:#d9c58b;';
   section.appendChild(status);
 
+  type JournalViewState = 'loading' | 'list' | 'confirming-clear' | 'clearing' | 'error';
+  let viewState: JournalViewState = 'loading';
+  let viewGeneration = 0;
   let entries: readonly InvariantJournalEntryView[] = [];
 
   const showFallbackText = (text: string): void => {
@@ -86,6 +89,8 @@ export function buildInvariantJournalSection(
   };
 
   const renderList = (): void => {
+    viewState = 'list';
+    const listGeneration = ++viewGeneration;
     content.textContent = '';
     if (entries.length === 0) {
       content.appendChild(styledText('p', 'No problems recorded. Your autosaves passed every check.',
@@ -106,10 +111,15 @@ export function buildInvariantJournalSection(
     const copyBtn = createGameButton('Copy log for bug report', 'secondary');
     copyBtn.dataset.invariantJournalAction = 'copy';
     copyBtn.addEventListener('click', () => {
+      if (viewState !== 'list' || viewGeneration !== listGeneration) return;
       const text = formatInvariantJournalReport(entries);
       copyText(text).then(
-        () => { status.textContent = 'Copied. Paste it into your bug report.'; },
         () => {
+          if (viewState !== 'list' || viewGeneration !== listGeneration) return;
+          status.textContent = 'Copied. Paste it into your bug report.';
+        },
+        () => {
+          if (viewState !== 'list' || viewGeneration !== listGeneration) return;
           status.textContent = 'Your browser blocked copying. Select the text below and copy it yourself.';
           showFallbackText(text);
         },
@@ -117,12 +127,17 @@ export function buildInvariantJournalSection(
     });
     const clearBtn = createGameButton('Clear log…', 'ghost');
     clearBtn.dataset.invariantJournalAction = 'clear';
-    clearBtn.addEventListener('click', renderClearConfirmation);
+    clearBtn.addEventListener('click', () => {
+      if (viewState !== 'list' || viewGeneration !== listGeneration) return;
+      renderClearConfirmation();
+    });
     row.append(copyBtn, clearBtn);
     content.appendChild(row);
   };
 
   function renderClearConfirmation(): void {
+    viewState = 'confirming-clear';
+    const confirmGeneration = ++viewGeneration;
     content.textContent = '';
     status.textContent = '';
     content.appendChild(styledText('p',
@@ -135,19 +150,25 @@ export function buildInvariantJournalSection(
     const cancelBtn = createGameButton('Cancel', 'ghost');
     cancelBtn.dataset.invariantJournalAction = 'cancel-clear';
     cancelBtn.addEventListener('click', () => {
+      if (viewState !== 'confirming-clear' || viewGeneration !== confirmGeneration) return;
       renderList();
       status.textContent = '';
     });
     confirmBtn.addEventListener('click', () => {
+      if (viewState !== 'confirming-clear' || viewGeneration !== confirmGeneration) return;
+      viewState = 'clearing';
+      const clearGeneration = ++viewGeneration;
       confirmBtn.disabled = true;
       cancelBtn.disabled = true;
       deps.clearJournal().then(
         () => {
+          if (viewState !== 'clearing' || viewGeneration !== clearGeneration) return;
           entries = [];
           renderList();
           status.textContent = 'Save-check log cleared.';
         },
         () => {
+          if (viewState !== 'clearing' || viewGeneration !== clearGeneration) return;
           renderList();
           status.textContent = 'Could not clear the log. Try again.';
         },
@@ -158,13 +179,18 @@ export function buildInvariantJournalSection(
     cancelBtn.focus();
   }
 
+  const initialGeneration = ++viewGeneration;
   content.appendChild(styledText('p', 'Loading…', 'margin:0;font-size:12px;opacity:0.7;'));
   deps.readJournal().then(
     loaded => {
+      if (viewState !== 'loading' || viewGeneration !== initialGeneration) return;
       entries = loaded;
       renderList();
     },
     () => {
+      if (viewState !== 'loading' || viewGeneration !== initialGeneration) return;
+      viewState = 'error';
+      viewGeneration += 1;
       content.textContent = '';
       content.appendChild(styledText('p', 'Could not read the save-check log on this device.',
         'margin:0;font-size:12px;color:#f0a060;'));

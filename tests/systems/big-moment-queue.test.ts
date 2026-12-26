@@ -244,4 +244,24 @@ describe('big-moment-queue (#993)', () => {
     await Promise.resolve();
     expect(presented).toEqual(['old', 'new-1', 'new-2']);
   });
+
+  it('pumps the next queued moment without unhandled rejection when a presentation rejects', async () => {
+    const presented: string[] = [];
+    const queue = createBigMomentQueue<Moment>({
+      isInteractionBlocked: () => false,
+      keyFor: item => item.id,
+      present: item => {
+        presented.push(item.id);
+        return item.id === 'broken' ? Promise.reject(new Error('mount failed')) : Promise.resolve();
+      },
+    });
+
+    queue.enqueue({ id: 'broken' });
+    queue.enqueue({ id: 'next' });
+    queue.notifyActionSettled();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(presented).toEqual(['broken', 'next']);
+  });
 });

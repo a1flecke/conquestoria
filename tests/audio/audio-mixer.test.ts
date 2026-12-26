@@ -479,4 +479,18 @@ describe('AudioMixer streamed sources', () => {
     expect(a.player.stop).not.toHaveBeenCalled(); // already ended: nothing left to fade
     expect(b.player.start).toHaveBeenCalledTimes(1);
   });
+
+  it('installs a replacement bus source even if stopping the previous source throws InvalidStateError', () => {
+    const ctx = makeCtx();
+    const mixer = makeMixer(ctx);
+    const a = fakeStream();
+    a.player.stop.mockImplementation(() => {
+      throw new DOMException('already stopped', 'InvalidStateError');
+    });
+    const b = fakeStream();
+
+    mixer.setBusSource('era', a.prepared, true, null, 100);
+    expect(() => mixer.setBusSource('era', b.prepared, true, null, 100)).not.toThrow();
+    expect(b.player.start).toHaveBeenCalledTimes(1);
+  });
 });

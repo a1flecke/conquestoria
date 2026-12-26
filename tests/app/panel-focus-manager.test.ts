@@ -337,5 +337,24 @@ describe('panel focus manager (#1459)', () => {
       expect(press('Tab', middle).defaultPrevented).toBe(true);
       expect(document.activeElement).toBe(confirm);
     });
+
+    it('restores opener focus for an anonymous modal (empty id) even when unrelated id-less siblings stay mounted', async () => {
+      const sibling = document.createElement('div');
+      layer.appendChild(sibling);
+      await flushObserver();
+
+      const modal = document.createElement('div');
+      const closeBtn = document.createElement('button');
+      closeBtn.textContent = 'Close';
+      modal.appendChild(closeBtn);
+      markModal(modal, { cancel: closeBtn, initialFocus: closeBtn });
+      layer.appendChild(modal);
+      await flushObserver();
+      expect(document.activeElement).toBe(closeBtn);
+
+      modal.remove();
+      await flushObserver();
+      expect(document.activeElement).toBe(opener);
+    });
   });
 });

@@ -59,7 +59,9 @@ export class AnimationSystem {
   /** Draw every live effect at its current progress. Pure with respect to the queue. */
   draw(ctx: CanvasRenderingContext2D, camera: Camera, map: AnimationMapContext, now: number): void {
     for (const anim of this.animations) {
-      const progress = Math.min(1, (now - anim.startTime) / anim.duration);
+      const progress = anim.duration <= 0
+        ? 1
+        : Math.min(1, Math.max(0, (now - anim.startTime) / anim.duration));
       const renderCoords = map.wrapsHorizontally
         ? getHorizontalWrapRenderCoords(anim.data.coord, map.width, camera)
         : [anim.data.coord];

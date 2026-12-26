@@ -157,4 +157,34 @@ describe('db transaction lifecycle (#1450)', () => {
     await expect(freshDb.dbGetAllKeys()).rejects.toThrow(/blocked/i);
     await expect(freshDb.dbGetAllKeys()).resolves.toEqual([]);
   });
+
+  it('closes an orphaned IDBDatabase handle if onsuccess fires late after onblocked', async () => {
+    vi.resetModules();
+    const closeSpy = vi.fn();
+    let triggerLateSuccess!: () => void;
+    const factory = {
+      open() {
+        const req: {
+          result: unknown;
+          error: Error | null;
+          onsuccess: (() => void) | null;
+          onerror: (() => void) | null;
+          onupgradeneeded: (() => void) | null;
+          onblocked: (() => void) | null;
+        } = { result: null, error: null, onsuccess: null, onerror: null, onupgradeneeded: null, onblocked: null };
+        triggerLateSuccess = () => {
+          req.result = { close: closeSpy };
+          req.onsuccess?.();
+        };
+        setTimeout(() => req.onblocked?.(), 0);
+        return req;
+      },
+    } as unknown as IDBFactory;
+    vi.stubGlobal('indexedDB', factory);
+    const freshDb = await import('@/storage/db');
+
+    await expect(freshDb.dbGetAllKeys()).rejects.toThrow(/blocked/i);
+    triggerLateSuccess();
+    expect(closeSpy).toHaveBeenCalledTimes(1);
+  });
 });

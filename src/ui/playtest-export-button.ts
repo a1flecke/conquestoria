@@ -23,15 +23,32 @@ export function createPlaytestExportButton(
   status.style.cssText = 'font-size:12px;color:#f4f1e8;background:rgba(15,15,25,0.85);padding:2px 6px;border-radius:4px;';
   status.hidden = true;
 
+  type ExportButtonState = 'idle' | 'exporting';
+  let exportState: ExportButtonState = 'idle';
+
   button.addEventListener('click', () => {
-    void callbacks.onExport().then(result => {
-      status.hidden = false;
-      status.textContent = result.status === 'success'
-        ? 'Playtest log saved on this device.'
-        : result.status === 'cancelled'
-          ? 'Export cancelled.'
-          : `Export failed: ${result.message}`;
-    });
+    if (exportState !== 'idle') return;
+    exportState = 'exporting';
+    button.disabled = true;
+    button.setAttribute('aria-busy', 'true');
+    void callbacks.onExport()
+      .then(result => {
+        status.hidden = false;
+        status.textContent = result.status === 'success'
+          ? 'Playtest log saved on this device.'
+          : result.status === 'cancelled'
+            ? 'Export cancelled.'
+            : `Export failed: ${result.message}`;
+      })
+      .catch(() => {
+        status.hidden = false;
+        status.textContent = 'Export failed: could not save playtest log.';
+      })
+      .finally(() => {
+        exportState = 'idle';
+        button.disabled = false;
+        button.removeAttribute('aria-busy');
+      });
   });
 
   wrapper.appendChild(button);

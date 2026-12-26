@@ -60,4 +60,27 @@ describe('createPlaytestExportButton (#1244)', () => {
 
     expect(container.querySelectorAll('[data-role="playtest-export"]')).toHaveLength(1);
   });
+
+  it('locks against duplicate clicks while exporting and recovers inline on rejection', async () => {
+    const container = document.createElement('div');
+    let rejectExport!: (err: Error) => void;
+    const onExport = vi.fn(() => new Promise<PlaytestExportResult>((_res, rej) => { rejectExport = rej; }));
+    createPlaytestExportButton(container, { onExport });
+    const button = container.querySelector('button')!;
+    const status = container.querySelector('[role="status"]') as HTMLElement;
+
+    button.click();
+    button.disabled = false;
+    button.click();
+    expect(onExport).toHaveBeenCalledTimes(1);
+    expect(button.getAttribute('aria-busy')).toBe('true');
+
+    rejectExport(new Error('disk full'));
+    await flush();
+
+    expect(button.disabled).toBe(false);
+    expect(button.getAttribute('aria-busy')).toBeNull();
+    expect(status.hidden).toBe(false);
+    expect(status.textContent).toContain('Export failed');
+  });
 });

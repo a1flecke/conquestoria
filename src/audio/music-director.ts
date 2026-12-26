@@ -166,6 +166,10 @@ export class MusicDirector {
         }
         this.mixer.setBusSource('adaptive', source, true, captured.loop, ADAPTIVE_CROSSFADE_MS);
         this.adaptive = { kind: 'playing', file: captured.file };
+      }).catch(() => {
+        if (this.adaptive.kind === 'loading' && this.adaptive.requestId === requestId) {
+          this.cancelInFlightAdaptiveLoad();
+        }
       });
     } else {
       // peace/silent — silence adaptive bus (snapshot gain is 0 anyway, but

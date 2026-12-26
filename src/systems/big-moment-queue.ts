@@ -67,6 +67,8 @@ export function createBigMomentQueue<TItem>(options: BigMomentQueueOptions<TItem
     phase = { kind: 'presenting', epoch: playEpoch, actionSettled: phase.actionSettled };
     try {
       await options.present(item);
+    } catch {
+      // Recover so one failed ceremony cannot stall subsequent queued moments.
     } finally {
       const live = currentPhase();
       if (live.kind === 'presenting' && live.epoch === playEpoch) {

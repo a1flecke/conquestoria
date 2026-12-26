@@ -68,11 +68,13 @@ export function routeSfxComponents(
 function playTransportFile(path: string): void {
   const routed = activeComponents;
   if (!routed) return;
-  void routed.loader.get(path).then(buffer => {
-    if (activeComponents?.generation === routed.generation && !routed.isPresentationSuppressed()) {
-      return routed.mixer.playOneShot('sfx', buffer);
-    }
-  });
+  void routed.loader.get(path)
+    .then(buffer => {
+      if (activeComponents?.generation === routed.generation && !routed.isPresentationSuppressed()) {
+        return routed.mixer.playOneShot('sfx', buffer);
+      }
+    })
+    .catch(() => {});
 }
 
 function getOutput(): { context: AudioContext; destination: AudioNode } {

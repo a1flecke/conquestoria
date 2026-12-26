@@ -112,4 +112,18 @@ describe('legacy SFX presentation routing', () => {
       vi.useRealTimers();
     }
   });
+
+  it('swallows rejected OGG transport decode promises without unhandled rejections', async () => {
+    const loader = { get: vi.fn().mockRejectedValueOnce(new Error('decode failed')) } as unknown as AudioLoader;
+    const mixer = { playOneShot: vi.fn() } as unknown as AudioMixer;
+    const dispose = routeSfxComponents(mixer, loader);
+    try {
+      SFX.transportLoad();
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(mixer.playOneShot).not.toHaveBeenCalled();
+    } finally {
+      dispose();
+    }
+  });
 });

@@ -283,7 +283,8 @@ export function showTurnHandoff(
     start.style.width = '100%';
     start.addEventListener('click', () => {
       if (start.disabled || view.kind !== 'summary' || view.opening) return;
-      view = { ...view, opening: true };
+      const openingView = { ...view, opening: true } as const;
+      view = openingView;
       setButtonDisabled(start, true);
       start.textContent = 'Opening turn…';
       openError.replaceChildren();
@@ -291,7 +292,7 @@ export function showTurnHandoff(
       void Promise.resolve()
         .then(() => options.onReady(summary))
         .then(() => {
-          if (view.kind === 'removed') return;
+          if (view !== openingView) return;
           remove();
           const doc = container.ownerDocument;
           const active = doc.activeElement;
@@ -307,8 +308,8 @@ export function showTurnHandoff(
         })
         .catch((error: unknown) => {
           reportHandledFailure(error, 'turn-handoff:start-turn');
-          if (view.kind !== 'summary') return;
-          view = { ...view, opening: false };
+          if (view !== openingView) return;
+          view = { ...openingView, opening: false };
           openError.textContent = 'Could not open the turn. Please try again.';
           openError.hidden = false;
           start.textContent = 'Try Again';

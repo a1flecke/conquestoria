@@ -1596,4 +1596,48 @@ describe('save-panel touch targets and live search (#1932)', () => {
     resolveExport({ status: 'success' });
     await vi.waitFor(() => expect(exportBtn.disabled).toBe(false));
   });
+
+  it('ignores Escape while delete is in flight and does not resurrect a detached save-mode panel after delete finishes', async () => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    mocks.hasAutoSave.mockReset().mockResolvedValue(false);
+    mocks.listSaves.mockReset().mockResolvedValue([{
+      id: 'slot-1',
+      name: 'Manual Save',
+      civType: 'egypt',
+      turn: 9,
+      lastPlayed: '2026-04-08T12:00:00.000Z',
+      kind: 'manual',
+      gameMode: 'solo',
+      gameTitle: 'Desert Run',
+    }]);
+    let resolveDelete!: () => void;
+    mocks.deleteSaveEntry.mockReset().mockImplementationOnce(
+      () => new Promise<void>(resolve => { resolveDelete = resolve; }),
+    );
+
+    await createSavePanel(container, storage, {
+      onNewGame: () => {},
+      onContinue: () => {},
+      onLoadEntry: () => {},
+      onSaveToSlot: () => {},
+    }, 'save');
+
+    (document.querySelector('[data-role="delete-slot"][data-slot-id="slot-1"]') as HTMLButtonElement).click();
+    (document.querySelector('[data-role="confirm-delete-slot"][data-slot-id="slot-1"]') as HTMLButtonElement).click();
+    const panel = document.getElementById('save-panel')!;
+
+    // Escape must not remove the delete-confirm region while deletion is in flight.
+    panel.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    expect(panel.querySelector('[data-role="delete-confirm"]')).not.toBeNull();
+
+    // Closing the panel while delete is still in flight must not resurrect a fresh save panel when delete resolves.
+    (document.querySelector('[data-role="cancel-save"]') as HTMLButtonElement).click();
+    expect(document.getElementById('save-panel')).toBeNull();
+
+    resolveDelete();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(document.getElementById('save-panel')).toBeNull();
+  });
 });

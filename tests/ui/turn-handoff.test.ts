@@ -338,4 +338,26 @@ describe('turn handoff', () => {
     expect(document.querySelector('#turn-handoff')).toBeNull();
     expect(document.activeElement).toBe(externalButton);
   });
+
+  it('ignores a late onReady settlement after setError supersedes the opening view', async () => {
+    const { state, layer } = makeFixture();
+    let resolveReady!: () => void;
+    const onReady = vi.fn(() => new Promise<void>(resolve => { resolveReady = resolve; }));
+
+    const controller = showTurnHandoff(layer, state, 'player-2', 'Bob', {
+      initiallyReady: true,
+      onReady,
+    });
+    document.querySelector<HTMLButtonElement>('#handoff-confirm')!.click();
+    document.querySelector<HTMLButtonElement>('#handoff-start')!.click();
+    await Promise.resolve();
+
+    controller.setError('Save failed.', { onRetry: vi.fn(), onReturnToSaves: vi.fn() });
+    resolveReady();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(document.querySelector('#turn-handoff')).not.toBeNull();
+    expect(document.querySelector('[data-action="retry-handoff"]')).not.toBeNull();
+  });
 });

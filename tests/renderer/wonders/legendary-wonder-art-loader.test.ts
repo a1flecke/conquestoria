@@ -84,6 +84,27 @@ describe('legendary wonder art loader (#613)', () => {
     await retry;
     expect(getLegendaryWonderArtImage('suez-canal')).not.toBeNull();
   });
+
+  it('ignores stale image settlements after resetLegendaryWonderArtForTests()', async () => {
+    const {
+      preloadLegendaryWonderArt,
+      getLegendaryWonderArtImage,
+      resetLegendaryWonderArtForTests,
+    } = await load();
+    const first = preloadLegendaryWonderArt();
+    const staleImages = [...images];
+    resetLegendaryWonderArtForTests();
+
+    const second = preloadLegendaryWonderArt();
+    const freshImages = images.slice(staleImages.length);
+    for (const stale of staleImages) stale.onload?.();
+    await first;
+    expect(getLegendaryWonderArtImage('crystal-palace')).toBeNull();
+
+    for (const fresh of freshImages) fresh.onload?.();
+    await second;
+    expect(getLegendaryWonderArtImage('crystal-palace')).not.toBeNull();
+  });
 });
 
 describe('resolveAppAssetUrl', () => {

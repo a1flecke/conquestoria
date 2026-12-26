@@ -273,6 +273,20 @@ describe('MusicDirector', () => {
     expect(mixer.setBusSource).not.toHaveBeenCalledWith('adaptive', stream, expect.anything(), expect.anything(), expect.anything());
   });
 
+  it('clears the in-flight adaptive load state on rejection so a subsequent trigger retries', async () => {
+    vi.mocked(loader.getLoop)
+      .mockRejectedValueOnce(new Error('network error'))
+      .mockResolvedValueOnce(fakeBuffer);
+
+    director.setCrisisActiveForCurrentPlayer(true);
+    await flushPromises();
+    expect(mixer.setBusSource).not.toHaveBeenCalledWith('adaptive', fakeBuffer, expect.anything(), expect.anything(), expect.anything());
+
+    director.setCrisisActiveForCurrentPlayer(true);
+    await flushPromises();
+    expect(mixer.setBusSource).toHaveBeenCalledWith('adaptive', fakeBuffer, true, expect.anything(), expect.any(Number));
+  });
+
   // --- handleGameEnded ---
   it('releases the adaptive layer after the game-over stinger', async () => {
     director.handleWarDeclared({ aggressor: 'rome', defender: 'egypt', opponentKind: 'major' });

@@ -629,10 +629,15 @@ function buildConfirmView(
   saveAndStart.style.marginBottom = '8px';
   body.appendChild(saveAndStart);
 
+  type ConfirmViewState = 'active' | 'resolved';
+  let confirmState: ConfirmViewState = 'active';
+
   const discardAndStart = createGameButton('Discard & Start New Game', 'danger');
   discardAndStart.style.width = '100%';
   discardAndStart.style.marginBottom = '8px';
   discardAndStart.addEventListener('click', () => {
+    if (confirmState !== 'active') return;
+    confirmState = 'resolved';
     panel.remove();
     callbacks.onNewGame();
   });
@@ -640,7 +645,11 @@ function buildConfirmView(
 
   const cancelBtn = createGameButton('Cancel', 'ghost');
   cancelBtn.style.width = '100%';
-  cancelBtn.addEventListener('click', () => buildMainView(panel, body, container, callbacks, options));
+  cancelBtn.addEventListener('click', () => {
+    if (confirmState !== 'active') return;
+    confirmState = 'resolved';
+    buildMainView(panel, body, container, callbacks, options);
+  });
   body.appendChild(cancelBtn);
   // Escape answers "Cancel" and focus starts on it, never on a destructive choice.
   markModal(panel, { cancel: cancelBtn, initialFocus: cancelBtn });
@@ -673,8 +682,10 @@ function buildConfirmView(
     diagnosticsKind: 'save-failure',
   });
   saveAndStart.addEventListener('click', () => {
+    if (confirmState !== 'active') return;
     void autosaveAction.run(() => callbacks.autoSave()).then(saved => {
-      if (!saved) return;
+      if (!saved || confirmState !== 'active' || !container.contains(panel)) return;
+      confirmState = 'resolved';
       panel.remove();
       callbacks.onNewGame();
     });

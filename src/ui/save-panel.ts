@@ -405,6 +405,7 @@ export async function createSavePanel(
         else renderEpicList(epics);
         return;
       }
+      if (!panel.isConnected) return;
       panel.remove();
       await createSavePanel(container, storage, callbacks, mode);
     } finally {
@@ -417,6 +418,7 @@ export async function createSavePanel(
     const region = panel.querySelector<HTMLElement>('[data-role="delete-confirm"]');
     if (!region) return;
     event.preventDefault();
+    if (mutation.kind !== 'idle') return;
     cancelDeleteConfirmation(region);
   });
 
@@ -430,17 +432,20 @@ export async function createSavePanel(
     const role = target.dataset.role;
 
     if (role === 'open-epic' && gameId) {
+      if (mutation.kind !== 'idle' || startActionState !== 'idle') return;
       const epic = epics.find(candidate => candidate.gameId === gameId);
       if (epic) renderEpicDetail(epic);
       return;
     }
 
     if (role === 'back-to-epics') {
+      if (mutation.kind !== 'idle' || startActionState !== 'idle') return;
       renderEpicList(epics);
       return;
     }
 
     if (role === 'load-slot' && slotId && slotKind) {
+      if (mutation.kind !== 'idle') return;
       await runStartAction(
         target,
         () => callbacks.onLoadEntry({ id: slotId, kind: slotKind }, target),
@@ -454,6 +459,7 @@ export async function createSavePanel(
     }
 
     if (role === 'delete-slot' && slotId && slotKind) {
+      if (mutation.kind !== 'idle' || startActionState !== 'idle') return;
       const card = target.closest<HTMLElement>('[data-save-slot-card="true"]');
       if (!card) return;
       openDeleteConfirmation(card, {
@@ -467,6 +473,7 @@ export async function createSavePanel(
     }
 
     if (role === 'cancel-delete-slot') {
+      if (mutation.kind !== 'idle') return;
       const region = target.closest<HTMLElement>('[data-role="delete-confirm"]');
       if (region) cancelDeleteConfirmation(region);
       return;
