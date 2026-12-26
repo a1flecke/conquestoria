@@ -14,7 +14,7 @@ import { simTimeout } from '../helpers/sim-timeout';
 describe('AI production continuity evidence: fallback disabled control', () => {
   // 24.8 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('reports no conversion and strictly more wasted output than the real behaviour would', () => {
-    const evidence = summarizeProductionContinuity(runContinuityCampaign());
+    const evidence = summarizeProductionContinuity(runContinuityCampaign(30));
     expect(evidence.reduce((sum, e) => sum + e.convertingCityRounds, 0)).toBe(0);
     expect(evidence.reduce((sum, e) => sum + e.wastedCityRounds, 0)).toBeGreaterThan(0);
     if (process.env.CONTINUITY_REPORT === '1') {

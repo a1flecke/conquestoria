@@ -16,11 +16,48 @@ import { isPlainRecord } from '@/kernel/guards';
 
 const TECH_BY_ID = new Map(TECH_TREE.map(t => [t.id, t] as const));
 
+/** Objects found JSON-safe whose whole subtree is frozen: they can never change, so no later check visits them. */
+const verifiedFrozen = new WeakSet<object>();
+
+type JsonVerdict = 'unsafe' | 'safe' | 'safe-for-good';
+
+/**
+ * The same verdict as the walk in `assertJsonSerializableAndFinite`, which names what is wrong. Tests run this after
+ * every accepted action, and an action's result shares nearly all of its frozen input (#2305).
+ */
+function inspectJson(value: unknown): JsonVerdict {
+  if (value === null || value === undefined) return 'safe-for-good';
+  if (typeof value === 'number') return Number.isFinite(value) ? 'safe-for-good' : 'unsafe';
+  if (typeof value === 'string' || typeof value === 'boolean') return 'safe-for-good';
+  if (typeof value !== 'object') return 'unsafe';
+  if (verifiedFrozen.has(value)) return 'safe-for-good';
+  let lasting = Object.isFrozen(value);
+  if (Array.isArray(value)) {
+    for (let i = 0; i < value.length; i += 1) {
+      const verdict = inspectJson(value[i]);
+      if (verdict === 'unsafe') return verdict;
+      if (verdict === 'safe') lasting = false;
+    }
+  } else {
+    if (!isPlainRecord(value)) return 'unsafe';
+    for (const key in value) {
+      if (!Object.hasOwn(value, key)) continue;
+      const verdict = inspectJson(value[key]);
+      if (verdict === 'unsafe') return verdict;
+      if (verdict === 'safe') lasting = false;
+    }
+  }
+  if (!lasting) return 'safe';
+  verifiedFrozen.add(value);
+  return 'safe-for-good';
+}
+
 /**
  * Deeply validates that `GameState` contains only JSON-serializable plain objects,
  * arrays, and finite primitives (no NaN, Infinity, Map, Set, Date, or class instances).
  */
 export function assertJsonSerializableAndFinite(state: GameState): void {
+  if (inspectJson(state) !== 'unsafe') return;
   const problems: string[] = [];
 
   function walk(value: unknown, path: string): void {

@@ -5,18 +5,19 @@ let cached: readonly CampaignRoundSample[] | undefined;
 
 /**
  * The one bounded campaign the fallback evidence is measured on (fixed seed; no wall-clock input). Played once per test
- * file and shared (#2305); each file has its own module instance, so the control's mocked campaign stays its own.
+ * file and shared (#2305); each file has its own module instance, so the control's mocked campaign stays its own, and
+ * asks for fewer rounds: it only has to show that the evidence changes.
  */
-export function runContinuityCampaign(): readonly CampaignRoundSample[] {
-  return (cached ??= playContinuityCampaign());
+export function runContinuityCampaign(turns = 60): readonly CampaignRoundSample[] {
+  return (cached ??= playContinuityCampaign(turns));
 }
 
-function playContinuityCampaign(): CampaignRoundSample[] {
+function playContinuityCampaign(turns: number): CampaignRoundSample[] {
   const samples: CampaignRoundSample[] = [];
   runAICampaign({
     seed: 'continuity-baseline',
     challenge: 'standard',
-    turns: 60,
+    turns,
     mapSize: 'small',
     humanCount: 1,
     aiCount: 2,
