@@ -118,4 +118,65 @@ describe('required-choice-panel', () => {
     expect(onOpenTech).toHaveBeenCalledOnce();
     expect(onOpenCity.mock.calls).toEqual([['city-2'], ['city-1']]);
   });
+
+  it('cancels a mounted city panel frustration timer when closePlanningPanels tears it down', async () => {
+    vi.useFakeTimers();
+    try {
+      const { createNewGame } = await import('@/engine/setup/game-state');
+      const { createCityPanel } = await import('@/ui/city-panel');
+      const { SESSION_SHOWN_TIPS } = await import('@/app/advisor-system');
+      const { spriteArt } = await import('../helpers/sprite-art');
+      SESSION_SHOWN_TIPS.clear();
+      const state = createNewGame(undefined, 'close-planning-city-timer', 'small');
+      const civ = state.civilizations[state.currentPlayer]!;
+      const city = Object.values(state.cities).find(c => c.owner === state.currentPlayer)
+        ?? {
+          id: 'c1',
+          name: 'Roma',
+          owner: state.currentPlayer,
+          position: { q: 1, r: 1 },
+          population: 2,
+          food: 0,
+          foodNeeded: 20,
+          production: 0,
+          buildings: [],
+          currentProduction: null,
+          productionQueue: [],
+          territory: [{ q: 1, r: 1 }],
+          ownedTiles: [{ q: 1, r: 1 }],
+          workedTiles: [{ q: 1, r: 1 }],
+          hp: 100,
+          maxHp: 100,
+          defense: 10,
+          unrestLevel: 0,
+        };
+      const withCity = {
+        ...state,
+        cities: { ...state.cities, [city.id]: city },
+        civilizations: {
+          ...state.civilizations,
+          [state.currentPlayer]: {
+            ...civ,
+            cities: civ.cities.includes(city.id) ? civ.cities : [...civ.cities, city.id],
+            techState: { ...civ.techState, completed: ['bronze_working', 'iron_working', 'horseback_riding'] },
+          },
+        },
+      };
+      const onTip = vi.fn();
+      createCityPanel(document.body, city as never, withCity as never, {
+        art: spriteArt,
+        onBuild: vi.fn(),
+        onOpenWonderPanel: vi.fn(),
+        onClose: vi.fn(),
+        onTip,
+      });
+
+      closePlanningPanels(document);
+      expect(document.getElementById('city-panel')).toBeNull();
+      vi.advanceTimersByTime(6000);
+      expect(onTip).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

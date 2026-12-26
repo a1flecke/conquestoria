@@ -186,4 +186,23 @@ describe('buildInvariantJournalSection (#1995)', () => {
     await flush();
     expect(section.querySelector('[data-invariant-journal-status]')?.textContent).toBe('Save-check log cleared.');
   });
+
+  it('skips async DOM updates and fallback textarea focus after the section is detached', async () => {
+    let rejectCopy!: (error: Error) => void;
+    const copyText = vi.fn(() => new Promise<void>((_resolve, reject) => { rejectCopy = reject; }));
+    const deps = makeDeps(ENTRIES, {
+      copyText,
+    });
+    const section = await mount(deps);
+
+    const copyBtn = section.querySelector<HTMLButtonElement>('[data-invariant-journal-action="copy"]')!;
+    copyBtn.click();
+    section.remove();
+
+    rejectCopy(new Error('denied'));
+    await flush();
+
+    expect(section.querySelector('[data-invariant-journal-fallback]')).toBeNull();
+    expect(section.querySelector('[data-invariant-journal-status]')?.textContent).toBe('');
+  });
 });

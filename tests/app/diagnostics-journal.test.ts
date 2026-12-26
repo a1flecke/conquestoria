@@ -276,6 +276,91 @@ describe('diagnostics-journal (#1997)', () => {
     expect(journal.getEntries()).toEqual([]);
   });
 
+  it('defers persistence while hydrate() is in flight so pre-hydration records do not overwrite stored history', async () => {
+    let resolveRead!: (items: readonly DiagnosticsJournalEntry[]) => void;
+    const storedEntry: DiagnosticsJournalEntry = {
+      seq: 1,
+      recordedAt: 1_000,
+      kind: 'save-failure',
+      context: 'prior-session',
+      errorName: 'Error',
+      message: 'prior stored failure',
+      buildId: 'test',
+    };
+    const read = vi.fn(() => new Promise<readonly DiagnosticsJournalEntry[]>(resolve => {
+      resolveRead = resolve;
+    }));
+    const write = vi.fn(async () => {});
+    const journal = createDiagnosticsJournal({
+      buildId: 'test',
+      clock: () => 2_000,
+      storage: {
+        read,
+        write,
+        clear: vi.fn(async () => {}),
+      },
+    });
+
+    const hydratePromise = journal.hydrate();
+    journal.record('handled-failure', 'early-boot', new Error('early boot failure'));
+
+    // Must not overwrite storage before hydrate() finishes reading prior entries.
+    await journal.flush();
+    expect(write).not.toHaveBeenCalled();
+
+    resolveRead([storedEntry]);
+    await hydratePromise;
+    await journal.flush();
+
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(write).toHaveBeenCalledWith([
+      storedEntry,
+      expect.objectContaining({
+        seq: 2,
+        context: 'early-boot',
+        message: 'early boot failure',
+      }),
+    ]);
+  });
+
+  it('skips queued pre-clear persist writes after clear() bumps the generation', async () => {
+    let resolveFirstWrite!: () => void;
+    let writeCount = 0;
+    const write = vi.fn(() => {
+      writeCount += 1;
+      if (writeCount === 1) {
+        return new Promise<void>(resolve => {
+          resolveFirstWrite = resolve;
+        });
+      }
+      return Promise.resolve();
+    });
+    const clear = vi.fn(async () => {});
+    const journal = createDiagnosticsJournal({
+      buildId: 'test',
+      clock: () => 3_000,
+      storage: {
+        read: vi.fn(async () => []),
+        write,
+        clear,
+      },
+    });
+
+    journal.record('handled-failure', 'first', new Error('first'));
+    await Promise.resolve();
+    journal.record('handled-failure', 'second', new Error('second'));
+    const clearPromise = journal.clear();
+
+    resolveFirstWrite();
+    await clearPromise;
+    await journal.flush();
+
+    // Only the first already-running write should have invoked storage.write; the queued second snapshot is skipped.
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(clear).toHaveBeenCalledTimes(1);
+    expect(journal.getEntries()).toEqual([]);
+  });
+
   it('forces a save failure and a throwing listener and exports both in the diagnostics bundle', async () => {
     document.body.innerHTML = '<canvas id="game-canvas"></canvas><div id="ui-layer"></div>';
     const canvas = document.getElementById('game-canvas') as HTMLCanvasElement;

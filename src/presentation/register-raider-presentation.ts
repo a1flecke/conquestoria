@@ -10,13 +10,20 @@ import type { PresentationRegistrar } from '@/presentation/register-all';
 
 export const registerRaiderPresentation: PresentationRegistrar = (bus, ctx) => {
   const notifiedBarbarianCampsPerCiv = new Map<string, Set<string>>();
+  let lastCampaignKey: string | null = null;
 
   const unsubscribers = [
     bus.on('barbarian:spawned', ({ campId, unitId }) => {
-      const unit = ctx.session.getState().units[unitId];
+      const state = ctx.session.getState();
+      const campaignKey = state.playthroughId ?? state.gameId ?? null;
+      if (lastCampaignKey !== null && campaignKey !== null && lastCampaignKey !== campaignKey) {
+        notifiedBarbarianCampsPerCiv.clear();
+      }
+      if (campaignKey !== null) lastCampaignKey = campaignKey;
+      const unit = state.units[unitId];
       if (!unit) return;
       routeBarbarianSpawned(
-        ctx.session.getState(),
+        state,
         unit.position,
         campId,
         unit.type,

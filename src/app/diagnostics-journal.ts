@@ -198,9 +198,13 @@ export function createDiagnosticsJournal(deps: DiagnosticsJournalDeps): Diagnost
   function enqueuePersist(): void {
     const storage = deps.storage;
     if (!storage) return;
+    const generationAtEnqueue = clearGeneration;
     const snapshot = [...entries];
     persistChain = persistChain
-      .then(() => storage.write(snapshot))
+      .then(() => {
+        if (generationAtEnqueue !== clearGeneration) return;
+        return storage.write(snapshot);
+      })
       .catch(() => {
         // Diagnostics persistence is best-effort and must never crash gameplay or recurse.
       });
@@ -225,7 +229,10 @@ export function createDiagnosticsJournal(deps: DiagnosticsJournalDeps): Diagnost
           const normalized = normalizeDiagnosticsEntry(item);
           if (normalized) validStored.push(normalized);
         }
-        if (validStored.length === 0) return;
+        if (validStored.length === 0) {
+          if (entries.length > 0) enqueuePersist();
+          return;
+        }
         const maxStoredSeq = validStored.reduce((max, item) => Math.max(max, item.seq), 0);
         // Re-number any in-memory entries recorded before hydration finished so seq stays monotonic.
         const rebasedInMemory = entries.map((item, index) => ({
@@ -239,6 +246,9 @@ export function createDiagnosticsJournal(deps: DiagnosticsJournalDeps): Diagnost
         }
       } catch {
         // Storage unavailable (e.g. private browsing / blocked IDB); keep in-memory ring buffer.
+        if (generationAtStart === clearGeneration && entries.length > 0) {
+          enqueuePersist();
+        }
       } finally {
         hydrateInFlight = null;
       }
@@ -282,7 +292,9 @@ export function createDiagnosticsJournal(deps: DiagnosticsJournalDeps): Diagnost
     }
 
     entries = [...entries, entry].slice(-maxEntries);
-    enqueuePersist();
+    if (!hydrateInFlight) {
+      enqueuePersist();
+    }
     return entry;
   }
 
