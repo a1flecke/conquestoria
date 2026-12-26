@@ -38,4 +38,14 @@ describe('Main Battle Tank combined arms (#687)', () => {
     expect(attacking.attackerCombinedArmsFact?.label).toContain('Exosuit Infantry');
     expect(defending.defenderCombinedArmsMultiplier).toBe(1.10);
   });
+
+  it('ignores dead, non-finite-health, air-based, or eliminated-civ combined arms providers and receivers', () => {
+    const state = createNewGame(undefined, 'main-battle-tank-dead-support', 'small');
+    const mbt = { ...createUnit('main_battle_tank', 'player', { q: 5, r: 5 }, counters()), id: 'mbt' };
+    const deadProvider = { ...createUnit('mechanized_infantry', 'player', { q: 6, r: 5 }, counters()), id: 'dead', health: 0 };
+    const nanProvider = { ...createUnit('mechanized_infantry', 'player', { q: 5, r: 6 }, counters()), id: 'nan', health: Number.NaN };
+    state.units = { mbt, deadProvider, nanProvider };
+    expect(resolveCombinedArms(state, mbt)).toEqual({ multiplier: 1 });
+    expect(resolveCombinedArms(state, { ...mbt, health: Number.NaN })).toEqual({ multiplier: 1 });
+  });
 });

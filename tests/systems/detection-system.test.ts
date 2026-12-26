@@ -239,6 +239,19 @@ describe('scout_hound detection', () => {
     expect(detections).toBe(0);
   });
 
+  it('ignores spies and scout hounds with non-finite health', () => {
+    let detections = 0;
+    for (let i = 0; i < 40; i++) {
+      const state = buildDetectionState(`seed-nan-hound-${i}`, { scoutHound: true });
+      state.turn = i + 1;
+      owned(state.units, 'unit-hound-1').health = Number.NaN;
+      owned(state.cities, 'city-enemy').position = { q: 8, r: 0 };
+      const next = processDetection(state, new EventBus());
+      detections += next.espionage?.['ai-egypt']?.recentDetections?.length ?? 0;
+    }
+    expect(detections).toBe(0);
+  });
+
   it('scout_hound within vision range detects spy at ~35% rate', () => {
     let detections = 0;
     for (let i = 0; i < 200; i++) {

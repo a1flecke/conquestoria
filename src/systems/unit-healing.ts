@@ -70,6 +70,7 @@ export function restUnit(unit: Unit): Unit {
 
 /** The units with `ids`, stamped as having fought on `turn`. Missing ids are skipped. */
 export function markUnitsFought<T extends Readonly<Record<string, Unit>>>(units: T, ids: Iterable<string>, turn: number): T {
+  if (!Number.isFinite(turn)) return units;
   let next: Record<string, Unit> | undefined;
   for (const id of ids) {
     const unit = units[id];

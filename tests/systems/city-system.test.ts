@@ -3094,4 +3094,10 @@ describe('Era 2-4 building cost-to-yield progression (#1942)', () => {
     };
     expect(civHasCoastalCity(next, 'player')).toBe(false);
   });
+
+  it('getNationalProjectBuildDenial denies non-finite era instead of bypassing the build window', async () => {
+    const { getNationalProjectBuildDenial } = await import('@/systems/city-availability');
+    const npBuilding = Object.values(BUILDINGS).find(b => b.nationalProject !== undefined)!;
+    expect(getNationalProjectBuildDenial(npBuilding, Number.NaN as any, 'player', new Set())).toBe('build-window-expired');
+  });
 });

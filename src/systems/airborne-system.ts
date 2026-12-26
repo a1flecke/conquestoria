@@ -52,8 +52,8 @@ export const PARADROP_FAILURE_MESSAGES: Record<ParadropFailureReason, string> = 
 export function getParadropLaunchState(state: GameState, unitId: string): ParadropLaunchState {
   const unit = state.units[unitId];
   const capability = unit && UNIT_DEFINITIONS[unit.type].paradrop;
-  if (!unit || !capability) return { ok: false, reason: 'not-airborne-unit' };
-  if (unit.hasActed || unit.movementPointsLeft <= 0) return { ok: false, reason: 'already-acted' };
+  if (!unit || !capability || !Number.isFinite(unit.health) || unit.health <= 0) return { ok: false, reason: 'not-airborne-unit' };
+  if (unit.hasActed || !Number.isFinite(unit.movementPointsLeft) || unit.movementPointsLeft <= 0) return { ok: false, reason: 'already-acted' };
   const launchCity = findLaunchCity(state, unit);
   const baseKind = launchCity && getAirBaseKind(state, { kind: 'city', cityId: launchCity.id });
   if (!launchCity || !baseKind || !capability.baseKinds.includes(baseKind as never)) {
@@ -168,13 +168,14 @@ function findLaunchCity(state: GameState, unit: Unit) {
 function pickAirAssaultHelicopter(state: GameState, cityId: string, baseKind: string): Unit | undefined {
   return getAirBaseRoster(state, { kind: 'city', cityId })
     .find(candidate => candidate.owner === state.cities[cityId]?.owner
+      && Number.isFinite(candidate.health) && candidate.health > 0
       && !candidate.hasActed && UNIT_DEFINITIONS[candidate.type].airAssault?.baseKinds.includes(baseKind as never));
 }
 
 export function getAirAssaultLaunchState(state: GameState, unitId: string): { ok: true; helicopterId: string } | { ok: false; reason: AirAssaultFailureReason } {
   const unit = state.units[unitId];
-  if (!unit || !UNIT_DEFINITIONS[unit.type].airAssaultPassengerEligible) return { ok: false, reason: 'not-eligible-passenger' };
-  if (unit.hasActed || unit.movementPointsLeft <= 0) return { ok: false, reason: 'already-acted' };
+  if (!unit || !UNIT_DEFINITIONS[unit.type].airAssaultPassengerEligible || !Number.isFinite(unit.health) || unit.health <= 0) return { ok: false, reason: 'not-eligible-passenger' };
+  if (unit.hasActed || !Number.isFinite(unit.movementPointsLeft) || unit.movementPointsLeft <= 0) return { ok: false, reason: 'already-acted' };
   const launchCity = findLaunchCity(state, unit);
   // Deliberately NOT getAirBaseKind here: that helper returns only the
   // single highest-priority kind for a city ('airfield' beats

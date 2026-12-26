@@ -49,7 +49,8 @@ export function getCityIntrinsicStrength(
   defenderCompletedTechs: readonly string[],
   attackerDomain: 'land' | 'naval' | 'air',
 ): number {
-  const base = CITY_BASE_STRENGTH + city.population * CITY_STRENGTH_PER_POPULATION;
+  const population = Number.isFinite(city.population) ? Math.max(0, city.population) : 0;
+  const base = CITY_BASE_STRENGTH + population * CITY_STRENGTH_PER_POPULATION;
   const breakdown = getCityDefenseBreakdown({
     cityBuildings: city.buildings,
     defenderCompletedTechs,
@@ -73,7 +74,7 @@ export function getCityIntrinsicStrength(
 export const CITY_HP_DEFENSE_FLOOR = 0.4;
 
 export function cityHpDefenseScale(city: City): number {
-  const hp = city.hp ?? CITY_HP_MAX;
+  const hp = city.hp !== undefined && Number.isFinite(city.hp) ? city.hp : CITY_HP_MAX;
   const clamped = clamp(hp, 0, CITY_HP_MAX);
   return CITY_HP_DEFENSE_FLOOR + (1 - CITY_HP_DEFENSE_FLOOR) * (clamped / CITY_HP_MAX);
 }

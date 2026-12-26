@@ -246,6 +246,7 @@ describe('vassalage', () => {
 
       expect(checkIndependenceThreshold(10, -5, 100)).toBe(true);
       expect(checkIndependenceThreshold(Number.NaN, 10, 100)).toBe(false);
+      expect(canOfferVassalage(1, Number.NaN, 1, 5, Number.NaN as any)).toBe(false);
     });
 
     it('processVassalageTurn drops protection timers for eliminated attackers without failing protection', async () => {

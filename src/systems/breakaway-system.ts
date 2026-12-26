@@ -105,15 +105,16 @@ export function getReabsorbQuote(state: GameState, ownerId: string, breakawayId:
   let cost: number;
   if (meta.status === 'secession') {
     const meter = meta.reunification ?? 0;
-    if (meter < REUNIFICATION_OFFER_THRESHOLD) return { ok: false, reason: 'not-ready' };
+    if (!Number.isFinite(meter) || meter < REUNIFICATION_OFFER_THRESHOLD) return { ok: false, reason: 'not-ready' };
     cost = Math.max(0, Math.ceil(100 - meter)) * REUNIFICATION_GOLD_PER_POINT;
   } else {
-    if ((owner.diplomacy.relationships[breakawayId] ?? 0) < REABSORB_RELATIONSHIP_MINIMUM) {
+    const relationship = owner.diplomacy.relationships[breakawayId] ?? 0;
+    if (!Number.isFinite(relationship) || relationship < REABSORB_RELATIONSHIP_MINIMUM) {
       return { ok: false, reason: 'relationship-too-low' };
     }
     cost = REABSORB_GOLD_COST;
   }
-  if (owner.gold < cost) return { ok: false, reason: 'gold-too-low', cost };
+  if (!Number.isFinite(owner.gold) || owner.gold < cost) return { ok: false, reason: 'gold-too-low', cost };
   return { ok: true, cost };
 }
 

@@ -1393,7 +1393,7 @@ describe('the AI uses Breach (#939)', () => {
     expect(issueRally(airState, 'gen-1')).toBe(airState);
   });
 
-  it('sanitizes non-finite chargesUsed, cooldownUntilTurn, and health in heroic command eligibility and spend', () => {
+  it('sanitizes non-finite chargesUsed, cooldownUntilTurn, and health in heroic command eligibility and spend', async () => {
     const state = G();
     const nanCharges = makeGeneral({ generalCommandChargesUsed: Number.NaN });
     const chargesResult = getHeroicCommandEligibility(state, nanCharges);
@@ -1415,5 +1415,11 @@ describe('the AI uses Breach (#939)', () => {
     } as Unit;
     owned(rallyState.civilizations, 'player').units = ['gen-1', 'u-inf'];
     expect(getRallyPreview(rallyState, 'gen-1').targets).toEqual([]);
+
+    const { createCityBreach, isCityBreachExpired } = await import('@/systems/city-breach');
+    const breach = createCityBreach('player', 'siegemaster', Number.NaN, Number.POSITIVE_INFINITY);
+    expect(Number.isFinite(breach.expiresTurn)).toBe(true);
+    expect(isCityBreachExpired({ expiresTurn: Number.NaN }, 10)).toBe(true);
+    expect(isCityBreachExpired({ expiresTurn: Number.POSITIVE_INFINITY }, 10)).toBe(true);
   });
 });

@@ -43,10 +43,18 @@ describe('capital system', () => {
     expect(getCapitalCity(state, 'player')).toBeNull();
   });
 
-  it('returns no capital for a missing civilization or empty city list', () => {
+  it('returns no capital for a missing, eliminated, or empty-city civilization', () => {
     const state = createNewGame(undefined, 'capital-empty', 'small');
-    owned(state.civilizations, 'player').cities = [];
+    const settler = Object.values(state.units).find(unit => unit.owner === 'player' && unit.type === 'settler')!;
+    const city = foundCity('player', settler.position, state.map, state.idCounters);
+    state.cities[city.id] = city;
+    owned(state.civilizations, 'player').cities = [city.id];
+    owned(state.civilizations, 'player').isEliminated = true;
+    expect(getCapitalCityId(state, 'player')).toBeNull();
+    expect(getCapitalCity(state, 'player')).toBeNull();
 
+    owned(state.civilizations, 'player').isEliminated = false;
+    owned(state.civilizations, 'player').cities = [];
     expect(getCapitalCity(state, 'player')).toBeNull();
     expect(getCapitalCity(state, 'missing')).toBeNull();
   });

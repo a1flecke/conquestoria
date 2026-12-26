@@ -188,7 +188,7 @@ export function getLastBorderDemandTurn(state: GameState, civA: string, civB: st
   const scan = (holderId: string, otherId: string) => {
     for (const event of state.civilizations[holderId]?.diplomacy.events ?? []) {
       if (event.type === 'border_withdrawal_demanded' && event.otherCiv === otherId
-        && (latest === null || event.turn > latest)) latest = event.turn;
+        && Number.isFinite(event.turn) && (latest === null || event.turn > latest)) latest = event.turn;
     }
   };
   scan(civA, civB);
@@ -228,7 +228,7 @@ export function getBorderConfrontationEligibility(
   if (pendingWithdrawalBetween(state, hostCivId, intruderCivId)
     || getActiveBorderPromise(state, hostCivId, intruderCivId)) return deny('active-confrontation');
   const last = getLastBorderDemandTurn(state, hostCivId, intruderCivId);
-  if (last !== null && state.turn - last < BORDER_CONFRONTATION_COOLDOWN_TURNS) return deny('cooldown');
+  if (last !== null && (!Number.isFinite(state.turn) || state.turn - last < BORDER_CONFRONTATION_COOLDOWN_TURNS)) return deny('cooldown');
 
   const knowledge = options.knowledge ?? demanderKnowledge(state, hostCivId);
   if (!hasBorderTension(state, hostCivId, intruderCivId, knowledge)) return deny('no-border-tension');

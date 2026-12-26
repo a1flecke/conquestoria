@@ -32,10 +32,13 @@ export function createCityBreach(
   turn: number,
   durationTurns: number,
 ): { byCivId: string; generalDefinitionId: string; expiresTurn: number } {
-  return { byCivId: civId, generalDefinitionId, expiresTurn: turn + Math.max(1, durationTurns) - 1 };
+  const safeTurn = Number.isFinite(turn) ? Math.floor(turn) : 0;
+  const safeDuration = Number.isFinite(durationTurns) ? Math.max(1, Math.floor(durationTurns)) : 1;
+  return { byCivId: civId, generalDefinitionId, expiresTurn: safeTurn + safeDuration - 1 };
 }
 
 /** Whether a breach's last turn has been played at `turn` (the sweep in `city-siege-system.ts` removes it then). */
 export function isCityBreachExpired(breach: { readonly expiresTurn: number }, turn: number): boolean {
-  return turn >= breach.expiresTurn;
+  if (!Number.isFinite(breach.expiresTurn)) return true;
+  return Number.isFinite(turn) && turn >= breach.expiresTurn;
 }

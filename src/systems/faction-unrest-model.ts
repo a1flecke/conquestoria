@@ -71,9 +71,12 @@ export function createUnrestEvaluationContext(): UnrestEvaluationContext {
  */
 export function canGarrisonCity(cityId: string, state: GameState): boolean {
   const city = state.cities[cityId];
-  if (!city) return false;
+  if (!city || state.civilizations[city.owner]?.isEliminated) return false;
   return Object.values(state.units).some(
-    u => u.owner === city.owner && mapDistance(state.map, u.position, city.position) === 0,
+    u => u.owner === city.owner
+      && Number.isFinite(u.health) && u.health > 0
+      && !u.transportId
+      && mapDistance(state.map, u.position, city.position) === 0,
   );
 }
 
@@ -86,5 +89,6 @@ export function getUnrestYieldMultiplier(city: City): number {
 }
 
 export function isCityProductionLocked(city: City): boolean {
-  return city.unrestLevel === 2 || (city.productionDisabledTurns ?? 0) > 0;
+  const disabledTurns = city.productionDisabledTurns ?? 0;
+  return city.unrestLevel === 2 || (Number.isFinite(disabledTurns) && disabledTurns > 0);
 }

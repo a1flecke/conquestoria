@@ -309,6 +309,11 @@ describe('resolveUnitCityBombardment', () => {
     airState.units.cruiser = { ...fixtureValue(airState.units.cruiser), airBase: { kind: 'city', cityId: 'home' } };
     expect(canUnitBombardCity(airState, fixtureValue(airState.units.cruiser), fixtureValue(airState.cities.port)))
       .toEqual({ ok: false, reason: 'not-bombard-capable' });
+    const nanState = makeState();
+    owned(nanState.units, 'cruiser').health = Number.NaN;
+    expect(canUnitBombardCity(nanState, fixtureValue(nanState.units.cruiser), fixtureValue(nanState.cities.port)))
+      .toEqual({ ok: false, reason: 'not-bombard-capable' });
+    expect(previewUnitCityBombardment(nanState, fixtureValue(nanState.units.cruiser), fixtureValue(nanState.cities.port)).hpLoss).toBeGreaterThanOrEqual(0);
   });
 });
 

@@ -120,7 +120,7 @@ export function enqueueTreatyProposal(
   turnsRemaining: number,
   bus?: EventBus,
 ): GameState {
-  if (fromCivId === toCivId) return state;
+  if (fromCivId === toCivId || !Number.isFinite(turnsRemaining)) return state;
   if (state.civilizations[fromCivId]?.isEliminated || state.civilizations[toCivId]?.isEliminated) return state;
   const requests = state.pendingDiplomacyRequests ?? [];
   if (requests.some(request => request.type === 'treaty'
@@ -203,7 +203,7 @@ function isEliminatedCiv(state: Partial<Pick<GameState, 'civilizations'>>, civId
 export function isDiplomaticRequestLive(state: GameState, request: PendingDiplomaticRequest): boolean {
   if (request.fromCivId === request.toCivId) return false;
   if (isEliminatedCiv(state, request.fromCivId) || isEliminatedCiv(state, request.toCivId)) return false;
-  return Number.isInteger(request.turnIssued) && request.turnIssued >= 0 && request.turnIssued <= state.turn
+  return Number.isFinite(state.turn) && Number.isInteger(request.turnIssued) && request.turnIssued >= 0 && request.turnIssued <= state.turn
     && state.turn - request.turnIssued < PENDING_DIPLOMATIC_REQUEST_TTL_TURNS;
 }
 

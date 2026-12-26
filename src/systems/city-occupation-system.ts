@@ -2,6 +2,7 @@ import type { City, GameState } from '@/core/types';
 
 export function getOccupiedCityMood(city: City): 0 | 1 | 2 {
   const turnsRemaining = city.occupation?.turnsRemaining ?? 0;
+  if (!Number.isFinite(turnsRemaining)) return 0;
   if (turnsRemaining >= 6) return 2;
   if (turnsRemaining >= 1) return 1;
   return 0;
@@ -23,7 +24,9 @@ export function tickOccupiedCities(state: GameState): GameState {
       }
 
       changed = true;
-      const turnsRemaining = city.occupation.turnsRemaining - 1;
+      const turnsRemaining = Number.isFinite(city.occupation.turnsRemaining)
+        ? city.occupation.turnsRemaining - 1
+        : 0;
       if (turnsRemaining <= 0) {
         return [cityId, { ...city, occupation: undefined }];
       }

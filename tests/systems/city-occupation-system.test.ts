@@ -75,4 +75,14 @@ describe('city-occupation-system', () => {
     expect(getOccupiedCityMood(fixtureValue(afterFive.cities.athens))).toBe(1);
     expect(fixtureValue(afterTen.cities.athens).occupation).toBeUndefined();
   });
+
+  it('treats non-finite occupation turnsRemaining as cleared instead of persisting forever', () => {
+    const infState = makeOccupiedCityState(Number.POSITIVE_INFINITY);
+    expect(getOccupiedCityMood(fixtureValue(infState.cities.athens))).toBe(0);
+    expect(fixtureValue(tickOccupiedCities(infState).cities.athens).occupation).toBeUndefined();
+
+    const nanState = makeOccupiedCityState(Number.NaN);
+    expect(getOccupiedCityMood(fixtureValue(nanState.cities.athens))).toBe(0);
+    expect(fixtureValue(tickOccupiedCities(nanState).cities.athens).occupation).toBeUndefined();
+  });
 });

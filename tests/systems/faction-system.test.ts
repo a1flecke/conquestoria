@@ -2385,6 +2385,36 @@ describe('Imperial Levy (#1338)', () => {
     expect(getUnrestReliefRows(elimCity, eliminated, positiveRows)).toEqual([]);
     expect(getRegionalCapitalReliefAmount(elimCity, eliminated, positiveRows, elimCity)).toBe(0);
     expect(getFederalismReliefAmount(elimCity, eliminated, positiveRows, undefined, elimCity)).toBe(0);
+
+    const { canGarrisonCity, isCityProductionLocked } = await import('@/systems/faction-unrest-model');
+    const levyWithInfLock: GameState = {
+      ...base,
+      turn: 5,
+      cities: {
+        ...base.cities,
+        'city-1': { ...fixtureValue(base.cities['city-1']), conquestTurn: 1, levyChangedTurn: Number.POSITIVE_INFINITY },
+      },
+    };
+    expect(getSetCityLevyDenial(levyWithInfLock, { cityId: 'city-1', actorId: 'player', enabled: true })).toBeNull();
+    expect(isCityProductionLocked({ ...fixtureValue(base.cities['city-1']), unrestLevel: 0, productionDisabledTurns: Number.POSITIVE_INFINITY })).toBe(false);
+    const deadGarrisonState: GameState = {
+      ...base,
+      units: {
+        dead: {
+          id: 'dead',
+          type: 'warrior',
+          owner: 'player',
+          position: fixtureValue(base.cities['city-1']).position,
+          health: Number.NaN,
+          movementPointsLeft: 2,
+          experience: 0,
+          hasMoved: false,
+          hasActed: false,
+          isResting: false,
+        },
+      },
+    };
+    expect(canGarrisonCity('city-1', deadGarrisonState)).toBe(false);
   });
 });
 

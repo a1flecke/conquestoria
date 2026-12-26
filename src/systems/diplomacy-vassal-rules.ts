@@ -27,7 +27,7 @@ export function getVassalageMilitaryCount(state: GameState, civId: string): numb
   if (state.civilizations[civId]?.isEliminated) return 0;
   return (state.civilizations[civId]?.units ?? []).filter(id => {
     const unit = state.units[id];
-    return unit?.owner === civId && unit.health > 0 && hasAICombatRole(unit.type);
+    return unit?.owner === civId && Number.isFinite(unit.health) && unit.health > 0 && hasAICombatRole(unit.type);
   }).length;
 }
 
@@ -70,8 +70,9 @@ export function canOfferVassalage(
   /** The acting civilization's own technology-derived era. Never World Age. */
   civilizationEra: CivilizationEra,
 ): boolean {
-  if (civilizationEra < 2) return false;
-  if (peakCities < 2) return false;
+  if (!Number.isFinite(civilizationEra) || civilizationEra < 2) return false;
+  if (!Number.isFinite(peakCities) || peakCities < 2) return false;
+  if (!Number.isFinite(currentCities) || !Number.isFinite(currentMilitary) || !Number.isFinite(peakMilitary)) return false;
   const citiesBelow = currentCities < peakCities * 0.5;
   const militaryBelow = currentMilitary < peakMilitary * 0.5;
   return citiesBelow || militaryBelow;

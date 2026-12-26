@@ -740,8 +740,9 @@ describe('diplomacy-system', () => {
       expect(fixtureValue(next.civilizations['ai-1']).diplomacy.treaties).toHaveLength(0);
     });
 
-    it('dedupes: same pair+type proposal is not enqueued twice', () => {
+    it('dedupes: same pair+type proposal is not enqueued twice and rejects non-finite turnsRemaining', () => {
       const state = makeTreatyState();
+      expect(enqueueTreatyProposal(state, 'ai-1', 'player', 'non_aggression_pact', Number.NaN)).toBe(state);
       let next = enqueueTreatyProposal(state, 'ai-1', 'player', 'open_borders', -1);
       next = enqueueTreatyProposal(next, 'player', 'ai-1', 'open_borders', -1);
       expect(next.pendingDiplomacyRequests).toHaveLength(1);

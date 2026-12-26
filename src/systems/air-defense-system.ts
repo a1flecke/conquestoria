@@ -34,7 +34,7 @@ function coverageRevision(state: GameState): string {
   const cities = Object.values(state.cities)
     .map(city => `${city.id}:${city.owner}:${city.position.q},${city.position.r}:${[...(city.buildings ?? [])].sort().join(',')}`)
     .sort();
-  const units = Object.values(state.units).map(unit => `${unit.id}:${unit.owner}:${unit.type}:${unit.position.q},${unit.position.r}:${unit.transportId ?? ''}:${unit.health <= 0 ? 0 : 1}:${unit.airBase ? 1 : 0}`).sort();
+  const units = Object.values(state.units).map(unit => `${unit.id}:${unit.owner}:${unit.type}:${unit.position.q},${unit.position.r}:${unit.transportId ?? ''}:${unit.health <= 0 || Number.isNaN(unit.health) || unit.health === Number.POSITIVE_INFINITY ? 0 : 1}:${unit.airBase ? 1 : 0}`).sort();
   const completedWonders = Object.entries(state.completedLegendaryWonders ?? {})
     .map(([id, completion]) => `${id}:${completion.ownerId}`)
     .sort();
@@ -66,7 +66,8 @@ function providersForOwner(state: GameState, ownerId: string): ResolvedAirDefens
   });
   const unitProviders = Object.values(state.units).flatMap(unit => {
     const capability = UNIT_DEFINITIONS[unit.type].airDefenseProvider;
-    return unit.owner === ownerId && !(unit.health <= 0) && !unit.transportId && !unit.airBase && capability ? [{ id: `unit:${unit.id}:${unit.type}`, label: UNIT_DEFINITIONS[unit.type].name, position: { ...unit.position }, ownerId, ...capability }] : [];
+    const deadOrInvalid = unit.health <= 0 || Number.isNaN(unit.health) || unit.health === Number.POSITIVE_INFINITY;
+    return unit.owner === ownerId && !deadOrInvalid && !unit.transportId && !unit.airBase && capability ? [{ id: `unit:${unit.id}:${unit.type}`, label: UNIT_DEFINITIONS[unit.type].name, position: { ...unit.position }, ownerId, ...capability }] : [];
   });
   return [...cityProviders, ...unitProviders];
 }

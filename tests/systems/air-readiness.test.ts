@@ -215,4 +215,33 @@ describe('air readiness (#884)', () => {
     expect(res.ok).toBe(true);
     expect(strainOf(res.state, 'p')).toBe(1);
   });
+
+  it('treats dead carriers as no-base and skips dead aircraft or eliminated civs on recovery', async () => {
+    const { getAirBaseSupport } = await import('@/systems/air-readiness');
+    const carrier = {
+      id: 'carrier-dead',
+      type: 'carrier',
+      owner: 'player',
+      position: { q: 1, r: 1 },
+      health: 0,
+      movementPointsLeft: 2,
+      experience: 0,
+      hasMoved: false,
+      hasActed: false,
+      isResting: false,
+    } as any;
+    const plane = aircraft({ id: 'plane-1', airStrain: 4, airBase: { kind: 'carrier', unitId: 'carrier-dead' } });
+    const state = makeState({ units: { 'carrier-dead': carrier, 'plane-1': plane } as any });
+    expect(getAirBaseSupport(state, plane)).toEqual({ recoveryPerRound: 0, reason: 'no-base', baseName: null });
+
+    const deadPlane = aircraft({ id: 'plane-dead', health: Number.NaN, airStrain: 4 });
+    const withDeadPlane = makeState({ units: { 'plane-dead': deadPlane } as any });
+    expect(resolveAirReadinessForCiv(withDeadPlane, 'player')).toBe(withDeadPlane);
+
+    const elimState = makeState({
+      units: { 'plane-live': aircraft({ id: 'plane-live', airStrain: 4 }) } as any,
+      civilizations: { player: { id: 'player', isEliminated: true } } as any,
+    });
+    expect(resolveAirReadinessForCiv(elimState, 'player')).toBe(elimState);
+  });
 });
