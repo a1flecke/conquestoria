@@ -31,6 +31,7 @@ export function isAtWar(state: DiplomacyState, civId: string): boolean {
  * records disagree. Treaty order and direction (`civA`/`civB`) never matter.
  */
 export function hasTreatyBetween(state: Pick<GameState, 'civilizations'>, civA: string, civB: string, type: TreatyType): boolean {
+  if (civA === civB) return false;
   const recordedBy = (holderId: string): boolean =>
     (state.civilizations[holderId]?.diplomacy.treaties ?? []).some(treaty =>
       treaty.type === type

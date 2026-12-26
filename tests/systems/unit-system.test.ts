@@ -1364,11 +1364,16 @@ describe('findPathToCity (#553 MR1/4 — Trade Routes Overhaul)', () => {
     expect(via).toEqual(direct);
   });
 
-  it('healUnit and canHeal do not treat dead units at 0 HP as healable', async () => {
-    const { canHeal } = await import('@/systems/unit-healing');
+  it('healUnit and canHeal do not treat dead units at 0 HP as healable and guard non-finite bonuses and restUnit', async () => {
+    const { canHeal, restUnit } = await import('@/systems/unit-healing');
     const dead = { ...createUnit('warrior', 'player', { q: 0, r: 0 }, mkC()), health: 0 };
     expect(canHeal(dead)).toBe(false);
     expect(healUnit(dead, true, true)).toBe(dead);
+    expect(restUnit(dead)).toBe(dead);
+
+    const wounded = { ...createUnit('warrior', 'player', { q: 0, r: 0 }, mkC()), health: 50 };
+    expect(healUnit(wounded, true, true, { flat: Number.NaN, mult: 1 }).health).toBe(70);
+    expect(healUnit(wounded, true, true, { flat: 0, mult: -2 }).health).toBe(50);
   });
 
   it('findReadyScoutUnitId ignores eliminated civs and dead, embarked, air-based, or foreign units', async () => {

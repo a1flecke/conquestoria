@@ -588,4 +588,36 @@ describe('a foreign route reaches its destination by real movement', () => {
     const after = advanceRouteRunners(withResetAllowance({ ...eliminatedPartner, turn: eliminatedPartner.turn + 1 }), new EventBus());
     expect(after.marketplace?.tradeRoutes.find(r => r.id === 'route-1')?.endpointLost).toBe(true);
   });
+
+  it('guards trade economy, travel queries, completeRouteLeg, and getRouteDiplomacy against invalid inputs and dead/eliminated entities', async () => {
+    const { calculateTradeRouteGold, getEffectiveGoldPerTurn } = await import('@/systems/trade-route-economy');
+    const { getUncommittedTradeUnits, getForeignOccupiedHexKeys } = await import('@/systems/trade-route-travel');
+    const { completeRouteLeg } = await import('@/systems/trade-route-runner');
+    const { getRouteDiplomacy } = await import('@/systems/trade-route-lifecycle');
+
+    expect(calculateTradeRouteGold(Number.NaN, -3)).toBe(2);
+    expect(getEffectiveGoldPerTurn({ id: 'r1', fromCityId: 'a', toCityId: 'b', goldPerTrip: 12, turnsPerTrip: 0 })).toBe(12);
+    expect(getEffectiveGoldPerTurn({ id: 'r2', fromCityId: 'a', toCityId: 'b', goldPerTrip: Number.NaN, turnsPerTrip: Number.NaN }, Number.NaN)).toBe(1);
+
+    const state = makeState();
+    const baseTrader = state.units['trader-1']!;
+    state.units['dead-caravan'] = { ...baseTrader, id: 'dead-caravan', committedToRouteId: undefined, health: 0 };
+    state.units['embarked-caravan'] = { ...baseTrader, id: 'embarked-caravan', committedToRouteId: undefined, transportId: 'ship-1' };
+    state.units['foreign-dead'] = { ...baseTrader, id: 'foreign-dead', owner: 'beta', health: 0, position: { q: 2, r: 0 } };
+    state.units['foreign-air'] = { ...baseTrader, id: 'foreign-air', owner: 'beta', airBase: { kind: 'city', cityId: 'beta-city' }, position: { q: 2, r: 1 } };
+    expect(getUncommittedTradeUnits(state, 'alpha')).toEqual([]);
+    const occupied = getForeignOccupiedHexKeys(state, baseTrader);
+    expect(occupied.has('2,0')).toBe(false);
+    expect(occupied.has('2,1')).toBe(false);
+
+    const deadRunnerState = makeState();
+    deadRunnerState.units['trader-1'] = { ...deadRunnerState.units['trader-1']!, health: 0 };
+    expect(completeRouteLeg(deadRunnerState, 'route-1', 'trader-1')).toBe(deadRunnerState);
+
+    const elimWarState = workingStateOf(foreignRouteState());
+    ownedDiplomacy(owned(elimWarState.civilizations, 'alpha')).atWarWith = ['beta'];
+    ownedDiplomacy(owned(elimWarState.civilizations, 'beta')).atWarWith = ['alpha'];
+    owned(elimWarState.civilizations, 'beta').isEliminated = true;
+    expect(getRouteDiplomacy(elimWarState, 'alpha', 'beta').atWar).toBe(false);
+  });
 });

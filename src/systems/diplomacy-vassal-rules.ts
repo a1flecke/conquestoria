@@ -145,14 +145,16 @@ export function endVassalage(
 }
 
 export function processVassalageTribute(vassalGoldIncome: number): { tributeAmount: number } {
-  return { tributeAmount: Math.floor(Math.max(0, vassalGoldIncome) * VASSALAGE_TRIBUTE_RATE) };
+  const safeIncome = Number.isFinite(vassalGoldIncome) ? Math.max(0, vassalGoldIncome) : 0;
+  return { tributeAmount: Math.floor(safeIncome * VASSALAGE_TRIBUTE_RATE) };
 }
 
 export function processProtectionTimers(state: DiplomacyState): DiplomacyState {
-  let protectionScore = state.vassalage.protectionScore;
+  let protectionScore = Number.isFinite(state.vassalage.protectionScore) ? state.vassalage.protectionScore : 100;
   const remainingTimers: Array<{ attackerCivId: string; turnsRemaining: number }> = [];
 
   for (const timer of state.vassalage.protectionTimers) {
+    if (!Number.isFinite(timer.turnsRemaining)) continue;
     const newTurns = timer.turnsRemaining - 1;
     if (newTurns <= 0) {
       protectionScore = Math.max(0, protectionScore - VASSALAGE_PROTECTION_PENALTY);
@@ -176,11 +178,13 @@ export function checkIndependenceThreshold(
   overlordStrength: number,
   protectionScore: number,
 ): boolean {
-  if (protectionScore <= 20) return true;
-  const protectionLost = 100 - protectionScore;
+  const safeScore = Number.isFinite(protectionScore) ? protectionScore : 100;
+  if (safeScore <= 20) return true;
+  const protectionLost = 100 - safeScore;
   const thresholdReduction = Math.floor(protectionLost / 20) * 0.1;
   const threshold = 0.6 - thresholdReduction;
-  if (overlordStrength === 0) return true;
+  if (!Number.isFinite(overlordStrength) || overlordStrength <= 0) return true;
+  if (!Number.isFinite(vassalStrength)) return false;
   return (vassalStrength / overlordStrength) >= threshold;
 }
 

@@ -24,9 +24,10 @@ export function applyTreachery(
   action: string,
 ): DiplomacyState {
   const amount = TREACHERY_AMOUNTS[action] ?? 0;
+  const baseScore = Number.isFinite(state.treacheryScore) ? Math.max(0, state.treacheryScore) : 0;
   return {
     ...state,
-    treacheryScore: Math.min(100, state.treacheryScore + amount),
+    treacheryScore: Math.min(100, baseScore + amount),
   };
 }
 
@@ -37,7 +38,9 @@ export function broadcastTreacheryPenalty(
   const betrayer = allDipStates[betrayerCivId];
   if (!betrayer) return allDipStates;
 
-  const penalty = -Math.floor(betrayer.treacheryScore / 4);
+  const safeScore = Number.isFinite(betrayer.treacheryScore) ? Math.max(0, betrayer.treacheryScore) : 0;
+  const penalty = -Math.floor(safeScore / 4);
+  if (penalty === 0) return allDipStates;
   const result = { ...allDipStates };
 
   for (const [civId, dip] of Object.entries(result)) {
@@ -51,7 +54,8 @@ export function broadcastTreacheryPenalty(
 }
 
 export function decayTreachery(state: DiplomacyState, turn: number): DiplomacyState {
-  if (turn % 5 !== 0 || state.treacheryScore <= 0) return state;
+  if (!Number.isFinite(turn) || turn <= 0 || turn % 5 !== 0) return state;
+  if (!Number.isFinite(state.treacheryScore) || state.treacheryScore <= 0) return state;
   return {
     ...state,
     treacheryScore: Math.max(0, state.treacheryScore - 1),

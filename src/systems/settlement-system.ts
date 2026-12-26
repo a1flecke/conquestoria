@@ -229,6 +229,7 @@ export function getPendingSettlementOfferForPair(
 ): PendingDiplomaticRequest | undefined {
   return (state.pendingDiplomacyRequests ?? []).find(
     request => request.type === 'settlement'
+      && isDiplomaticRequestLive(state, request)
       && ((request.fromCivId === civA && request.toCivId === civB) || (request.fromCivId === civB && request.toCivId === civA)),
   );
 }

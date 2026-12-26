@@ -16,11 +16,16 @@ export function getRouteDiplomacy(state: GameState, ownerCivId: string, foreignC
       relationship: minorCiv.diplomacy.relationships[ownerCivId] ?? 0,
     };
   }
-  const diplomacy = state.civilizations[ownerCivId]?.diplomacy;
-  const foreignDiplomacy = state.civilizations[foreignCivId]?.diplomacy;
+  const ownerCiv = state.civilizations[ownerCivId];
+  const foreignCiv = state.civilizations[foreignCivId];
+  const diplomacy = ownerCiv?.diplomacy;
+  const foreignDiplomacy = foreignCiv?.diplomacy;
+  const eitherEliminated = Boolean(ownerCiv?.isEliminated || foreignCiv?.isEliminated);
   return {
-    atWar: (diplomacy ? isAtWar(diplomacy, foreignCivId) : false)
-      || (foreignDiplomacy ? isAtWar(foreignDiplomacy, ownerCivId) : false),
+    atWar: !eitherEliminated && (
+      (diplomacy ? isAtWar(diplomacy, foreignCivId) : false)
+      || (foreignDiplomacy ? isAtWar(foreignDiplomacy, ownerCivId) : false)
+    ),
     relationship: diplomacy ? getRelationship(diplomacy, foreignCivId) : 0,
   };
 }
