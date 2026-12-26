@@ -21,7 +21,7 @@ import { createUnit } from '@/systems/unit-lifecycle';
 import { moveIdleSpies } from './ai-spy-travel';
 import { applyAutoExploreOrder } from '@/systems/auto-explore-system';
 import { chooseNavalReconnaissanceOrder, getIdleExplorerUnitIds, computeAdministrativeExploreLeash } from './ai-exploration';
-import { startPathfinderJourneys, startRecoveryJourneys, startSideSettlerJourney, stationHomeGuards } from './ai-standing-journeys';
+import { startJourneyHome, startPathfinderJourneys, startRecoveryJourneys, startSideSettlerJourney, stationHomeGuards } from './ai-standing-journeys';
 import { planSideSettlementOrder } from './ai-side-settlement';
 import { executeUnitMove, isWorkerBusy } from '@/systems/unit-movement-system';
 import {
@@ -120,7 +120,7 @@ import { applyAiPromotions } from '@/systems/unit-promotions';
 import { chooseIdleDepletedShipReturn } from './ai-tactics';
 import { restWoundedIdleUnits } from './ai-idle-rest';
 import { retirePeacetimeSurplusUnits } from './ai-force-lifecycle';
-import { actWhenCornered } from './ai-cornered-unit';
+import { strikeOpportunities } from './ai-opportunity-strikes';
 import { processAIResettlement } from './ai-resettlement';
 import { getCivilizationLiveness } from '@/systems/civilization-liveness';
 import {
@@ -859,11 +859,14 @@ function processAITurnInternal(
   // own auto-explore button drives) re-issues the move every subsequent round on its own.
   // This loop only INITIATES exploration; it must never re-apply an order to a unit
   // already exploring, or that unit gets moved twice in the same round.
-  const homeGuard = stationHomeGuards(newState, civId, new Set([
+  const plannedUnitIds = new Set([
     ...Object.values(preparedForTurn.assignments.assignmentsByPlanId).flat(),
     ...preparedForTurn.assignments.recoveryUnitIds,
     ...Object.keys(preparedForTurn.portfolio.upgradeRoutesByUnitId),
-  ]));
+  ]);
+  newState = strikeOpportunities(newState, civId, new Set([...plannedUnitIds, ...assignedThisRound]), bus);
+  civ = requireIndex(newState.civilizations, civId);
+  const homeGuard = stationHomeGuards(newState, civId, plannedUnitIds);
   newState = homeGuard.state;
   const homeGuardUnitIds = homeGuard.guardUnitIds;
 
@@ -890,8 +893,7 @@ function processAITurnInternal(
 
   // #1934: a badly wounded unit no plan owns rests instead of exploring (or walking on as an explorer).
   newState = restWoundedIdleUnits(newState, civId, new Set([
-    ...Object.values(preparedForTurn.assignments.assignmentsByPlanId).flat(), ...preparedForTurn.assignments.recoveryUnitIds,
-    ...Object.keys(preparedForTurn.portfolio.upgradeRoutesByUnitId), ...assignedThisRound, ...homeGuardUnitIds,
+    ...plannedUnitIds, ...assignedThisRound, ...homeGuardUnitIds,
     ...homewardShipIds, ...journeyingPathfinderIds,
   ])).state;
   civ = requireIndex(newState.civilizations, civId);
@@ -921,7 +923,7 @@ function processAITurnInternal(
     };
     const explored = applyAutoExploreOrder(newState, unitId, { bus, leash: computeAdministrativeExploreLeash(newState, unitId) ?? undefined });
     if (explored) newState = explored.state;
-    if (explored?.ok === false && explored.reason === 'no-target') newState = actWhenCornered(newState, civId, unitId, bus);
+    if (explored?.ok === false && explored.reason === 'no-target') newState = startJourneyHome(newState, civId, unitId);
   }
   civ = requireIndex(newState.civilizations, civId);
 

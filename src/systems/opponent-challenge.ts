@@ -7,6 +7,7 @@ export interface OpponentChallengeProfile {
   retreatHealthPercent: number;
   tacticalTopK: number;
   seededSuboptimalChance: number;
+  /** How far below its best action a mistake may fall, in Production-Turn Equivalents (`ai-value-model.ts`). */
   seededMistakeScoreBand: number;
   maxIndependentCrisesPerHuman: number;
   recoveryRounds: number;
@@ -75,7 +76,7 @@ export const OPPONENT_CHALLENGE_PROFILES: Record<OpponentChallenge, OpponentChal
     retreatHealthPercent: 55,
     tacticalTopK: 3,
     seededSuboptimalChance: 0.3,
-    seededMistakeScoreBand: 12,
+    seededMistakeScoreBand: 0.5,
     maxIndependentCrisesPerHuman: 1,
     recoveryRounds: 3,
     planReconsiderRounds: 3,
@@ -100,7 +101,7 @@ export const OPPONENT_CHALLENGE_PROFILES: Record<OpponentChallenge, OpponentChal
     retreatHealthPercent: 40,
     tacticalTopK: 2,
     seededSuboptimalChance: 0.1,
-    seededMistakeScoreBand: 8,
+    seededMistakeScoreBand: 0.3,
     maxIndependentCrisesPerHuman: 2,
     recoveryRounds: 2,
     planReconsiderRounds: 2,

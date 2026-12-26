@@ -150,7 +150,7 @@ function legHome(state: GameState, civId: string, unitId: string, knownMap: () =
   return null;
 }
 
-/** #1934: sends one land unit home (`ai-cornered-unit.ts`); it stays where it is when it knows no way. */
+/** #1934: sends home one land unit that has no fight worth taking and no safe tile to explore; it stays where it is when it knows no way. */
 export function startJourneyHome(state: GameState, civId: string, unitId: string): GameState {
   const leg = legHome(state, civId, unitId, () => buildKnownPathMap(state, civId));
   return leg ? withJourney(state, unitId, leg) : state;

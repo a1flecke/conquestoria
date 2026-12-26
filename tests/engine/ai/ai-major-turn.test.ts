@@ -333,8 +333,9 @@ describe('processMajorCivStrategicTurn', () => {
     const rear = addUnit(state, 'returning-rear', 'swordsman', AI, { q: 0, r: 0 });
     const front = addUnit(state, 'front', 'swordsman', AI, { q: 2, r: 3 }, { hasActed: true, movementPointsLeft: 0 });
     if (condition !== 'safe') {
-      addUnit(state, 'regroup-threat', 'archer', HUMAN, condition === 'concealed-threat' ? { q: 2, r: 1 } : { q: 1, r: 3 });
-      if (condition === 'hidden-threat') owned(owned(state.civilizations, AI), 'visibility').tiles['1,3'] = 'fog';
+      // Strong enough to make the tile it covers dangerous to a healthy swordsman, as an archer is not.
+      addUnit(state, 'regroup-threat', 'rifleman', HUMAN, condition === 'concealed-threat' ? { q: 2, r: 1 } : { q: 1, r: 4 });
+      if (condition === 'hidden-threat') owned(owned(state.civilizations, AI), 'visibility').tiles['1,4'] = 'fog';
       if (condition === 'concealed-threat') {
         owned(state.civilizations, HUMAN).civType = 'lothlorien';
         owned(state, 'map').tiles['2,1']!.terrain = 'forest';
@@ -361,7 +362,7 @@ describe('processMajorCivStrategicTurn', () => {
     addUnit(state, 'blocked-support', 'catapult', AI, { q: 0, r: 1 }, condition === 'acted-support' ? { hasActed: true, movementPointsLeft: 0 } : {});
     if (condition === 'threatened-step') {
       owned(state, 'map').tiles['1,4']!.terrain = 'grassland';
-      addUnit(state, 'lane-threat', 'archer', HUMAN, { q: 1, r: 4 });
+      addUnit(state, 'lane-threat', 'rifleman', HUMAN, { q: 1, r: 4 });
     }
     const plan = { ...fixture.plan, assignedUnitIds: [fixture.unitId, 'blocked-support'], supportRoles: { siege: 1 } };
     const result = runStrategicTurn(state, prepared(state, plan), new EventBus());
