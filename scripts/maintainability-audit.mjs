@@ -26,7 +26,7 @@
 // maintainability-baseline.
 
 import { readdirSync, readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
-import { dirname, relative, resolve } from 'node:path';
+import { basename, dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -100,8 +100,15 @@ function checkSourceSize() {
     if (!previousPath || previousPath.startsWith('--')) throw new Error('--previous-source-size-policy requires a path');
     const previous = readSizePolicy(resolve(previousPath));
     if (policy.limit > previous.limit) problems.push('source-size limit increased');
+    const vacated = new Set(Object.keys(previous.exceptions)
+      .filter(path => !Object.hasOwn(policy.exceptions, path) && !actualPaths.has(path)));
     for (const [path, limit] of Object.entries(policy.exceptions)) {
-      if (!Object.hasOwn(previous.exceptions, path) || limit > previous.exceptions[path]) problems.push(`${path}: exception increased or added`);
+      const movedFrom = Object.hasOwn(previous.exceptions, path)
+        ? undefined
+        : [...vacated].find(old => basename(old) === basename(path) && limit <= previous.exceptions[old]);
+      vacated.delete(movedFrom);
+      const allowed = previous.exceptions[movedFrom ?? path] ?? 0;
+      if (limit > allowed) problems.push(`${path}: exception increased or added`);
     }
   }
   return problems;
