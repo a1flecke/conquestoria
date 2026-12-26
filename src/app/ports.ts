@@ -443,7 +443,7 @@ export interface MapRenderer {
 /** The stingers a notification may ask for, which the audio catalog must define. */
 export type { CrisisToastCue, WonderLossToastCue } from '@/ui/notification-routes/notification-sink';
 
-/** #2056 B4: the sound effects the application plays, by name (`src/audio/sfx.ts` defines each). */
+/** #2056 B4: the sound effects the application plays, by name (`src/adapters/audio/sfx.ts` defines each). */
 export type SoundCue =
   | 'tap' | 'select' | 'error' | 'notification' | 'endTurn' | 'foundCity' | 'research'
   | 'combat' | 'bombard' | 'strategicStrike' | 'barbarianResurgence'
@@ -465,7 +465,7 @@ export type PirateAmbientStopReason =
   | 'game-ended' | 'muted' | 'system-disposed';
 
 /**
- * #2056 B4: the game's audio as the application drives it. `AudioSystem` (src/audio) implements it and `main.ts`
+ * #2056 B4: the game's audio as the application drives it. `AudioSystem` (src/adapters/audio) implements it and `main.ts`
  * constructs that; controllers, registrars and the composition see only this.
  */
 export interface GameAudio {

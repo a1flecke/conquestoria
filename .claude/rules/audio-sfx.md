@@ -1,8 +1,8 @@
 ---
 paths:
-  - "src/audio/**"
+  - "src/adapters/audio/**"
   - "public/audio/**"
-  - "tests/audio/**"
+  - "tests/adapters/audio/**"
   - "scripts/*sfx*"
   - "scripts/music-lyria/**"
   - "docs/audio/**"
@@ -19,7 +19,7 @@ A new or changed `UnitType` is checked against its own capabilities, not a roste
 
 | Contract | Mechanism |
 |---|---|
-| Every unit has the cues its capabilities need | `getUnitSfxRequirement` (`tests/audio/helpers/sfx-coverage-policy.ts`) derives them from `UNIT_DEFINITIONS` (strength, `attackProfile.kind`/`targets`) and `UNIT_ROLE_DEFINITIONS` (a role that counters nothing is self-defence only). `tests/audio/sfx-coverage.test.ts` fails with the unit and missing class. Never add a fixed count or a hand-kept roster. |
+| Every unit has the cues its capabilities need | `getUnitSfxRequirement` (`tests/adapters/audio/helpers/sfx-coverage-policy.ts`) derives them from `UNIT_DEFINITIONS` (strength, `attackProfile.kind`/`targets`) and `UNIT_ROLE_DEFINITIONS` (a role that counters nothing is self-defence only). `tests/adapters/audio/sfx-coverage.test.ts` fails with the unit and missing class. Never add a fixed count or a hand-kept roster. |
 | The mapping mirrors what `SfxDirector` plays | attacker: `ranged-loose ?? siege-fire ?? attack-swing`; defender (its own entry): `attack-impact ?? ranged-impact ?? siege-impact`; removed: `death`. Non-offensive units (missionary, recon/patrol aircraft, balloon, scouts, spies, traders) get **death only** — never fabricate an attack cue. |
 | Sharing a file is deliberate | Point several units at the SAME entry object (`sfx-catalog.ts` family consts). Every file played by >1 unit must fit inside one `INTENTIONAL_SFX_FAMILIES` entry; a stale family also fails. A bespoke batch (#425–#427, #714–#719) replaces one unit's mapping, not the family. |
 | No placeholder aliases | no two catalog files may be byte-identical; `air-move-step.ogg` must differ from every other locomotion cue. |

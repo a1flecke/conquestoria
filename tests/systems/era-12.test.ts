@@ -5,7 +5,7 @@ import { TECH_TREE } from '@/systems/tech-definitions';
 import { ERA_NAMES } from '@/ui/tech-panel';
 import { BUILDINGS, TRAINABLE_UNITS } from '@/systems/city-system';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
-import { UNIT_SFX } from '@/audio/sfx-catalog';
+import { UNIT_SFX } from '@/adapters/audio/sfx-catalog';
 import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { EventBus } from '@/kernel/event-bus';

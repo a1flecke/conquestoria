@@ -146,7 +146,7 @@
       "ciMarker": "RUN_PIRATE_SFX_DETERMINISM=1",
       "localMarkers": ["RUN_PIRATE_SFX_DETERMINISM"],
       "localCost": "12 s median on CI, a skip unless the pirate audio generator's inputs changed",
-      "localCover": "RUN_PIRATE_SFX_DETERMINISM=1 on tests/audio/pirate-sfx-generator.test.ts when changing the generator",
+      "localCover": "RUN_PIRATE_SFX_DETERMINISM=1 on tests/adapters/audio/pirate-sfx-generator.test.ts when changing the generator",
       "ciRecord": "0 failures in 192 runs",
       "why": "Path-gated on CI and skipped locally by its own guard; no failures."
     }

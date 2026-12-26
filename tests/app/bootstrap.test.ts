@@ -4,7 +4,7 @@ import { EventBus } from '@/kernel/event-bus';
 import * as registerAllModule from '@/presentation/register-all';
 import { bootstrap, createAppComposition, type AppServices, type AppCompositionDeps } from '@/app/bootstrap';
 import type { RenderLoop } from '@/renderer/render-loop';
-import type { AudioSystem } from '@/audio/audio-system';
+import type { AudioSystem } from '@/adapters/audio/audio-system';
 import type { Notifier } from '@/app/ports';
 import { RoundPresentationGate } from '@/presentation/round-presentation-gate';
 import { createGameSession } from '@/app/game-session';

@@ -41,7 +41,7 @@ def originals_root(explicit: str | None) -> Path:
     raw = explicit or os.environ.get('MUSIC_ORIGINALS_DIR') or '~/conquestoria-art-originals/audio'
     root = Path(raw).expanduser().resolve()
     # Any checkout of the game counts, not just this worktree.
-    if any((folder / 'src/audio/audio-catalog.ts').exists() for folder in (root, *root.parents)):
+    if any((folder / 'src/adapters/audio/audio-catalog.ts').exists() for folder in (root, *root.parents)):
         raise UsageError(f'{root} is inside a Conquestoria checkout; keep generated audio outside the repository')
     return root
 

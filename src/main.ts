@@ -11,7 +11,7 @@ import { warmCampaignAssets } from '@/renderer/campaign-asset-warmup';
 import { getSaveFileAdapter } from '@/adapters/platform/save-file-adapter';
 import { registerConquestoriaServiceWorker } from '@/adapters/platform/service-worker';
 import { initializeDesktopMenu } from '@/adapters/platform/desktop-menu';
-import { AudioSystem } from '@/audio/audio-system';
+import { AudioSystem } from '@/adapters/audio/audio-system';
 import { createSelectionStore } from '@/app/selection-store';
 import { createUserSettingsStore } from '@/app/user-settings-store';
 import type { Notifier } from '@/app/ports';

@@ -99,7 +99,7 @@ function hashToSeed(source: string): number {
  * Out of scope, deliberately (see #1021's non-goals):
  * - `createPlaythroughId` (`src/engine/setup/game-state.ts`) -- intentionally
  *   `Date.now()`-salted per-playthrough identity, not simulation state.
- * - `src/audio/sfx.ts` -- UI/audio randomness, not simulation state.
+ * - `src/adapters/audio/sfx.ts` -- UI/audio randomness, not simulation state.
  * - `src/engine/worldgen/map-generator.ts` (and `river-system.ts`, which it calls)
  *   -- already correctly seeded from the campaign seed string; map
  *   generation happens once, before `gameId` derives from the same seed

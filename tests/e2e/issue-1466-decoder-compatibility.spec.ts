@@ -45,7 +45,7 @@ test('only a decoder whose windows are exact may stream; everything else falls b
   await openPage(page);
   const rows = (await page.evaluate(async (matrix) => {
     const base = '/conquestoria/';
-    const { StreamedLoopTrack, DEFAULT_STREAM_OPTIONS } = await import(/* @vite-ignore */ `${base}src/audio/streamed-loop.ts`);
+    const { StreamedLoopTrack, DEFAULT_STREAM_OPTIONS } = await import(/* @vite-ignore */ `${base}src/adapters/audio/streamed-loop.ts`);
     const ctx = new AudioContext({ sampleRate: 48000 });
     const out: MatrixRow[] = [];
     try {
@@ -124,8 +124,8 @@ test('a decoder that trims every window is detected, and the loader serves the w
   await openPage(page);
   const result = await page.evaluate(async () => {
     const base = '/conquestoria/';
-    const { AudioLoader } = await import(/* @vite-ignore */ `${base}src/audio/audio-loader.ts`);
-    const { PreparedStreamedLoop } = await import(/* @vite-ignore */ `${base}src/audio/streamed-loop.ts`);
+    const { AudioLoader } = await import(/* @vite-ignore */ `${base}src/adapters/audio/audio-loader.ts`);
+    const { PreparedStreamedLoop } = await import(/* @vite-ignore */ `${base}src/adapters/audio/streamed-loop.ts`);
     const ctx = new AudioContext({ sampleRate: 48000 });
     const original = ctx.decodeAudioData.bind(ctx);
     const unhandled: string[] = [];
@@ -160,9 +160,9 @@ test('refused plans, malformed files, failed requests and superseded loads all y
   await openPage(page);
   const result = await page.evaluate(async () => {
     const base = '/conquestoria/';
-    const { StreamedLoopTrack } = await import(/* @vite-ignore */ `${base}src/audio/streamed-loop.ts`);
-    const { AudioLoader } = await import(/* @vite-ignore */ `${base}src/audio/audio-loader.ts`);
-    const { PreparedStreamedLoop } = await import(/* @vite-ignore */ `${base}src/audio/streamed-loop.ts`);
+    const { StreamedLoopTrack } = await import(/* @vite-ignore */ `${base}src/adapters/audio/streamed-loop.ts`);
+    const { AudioLoader } = await import(/* @vite-ignore */ `${base}src/adapters/audio/audio-loader.ts`);
+    const { PreparedStreamedLoop } = await import(/* @vite-ignore */ `${base}src/adapters/audio/streamed-loop.ts`);
     const ctx = new AudioContext({ sampleRate: 48000 });
     const bytes = new Uint8Array(await (await fetch(`${base}audio/era/era1-base.ogg`)).arrayBuffer());
     const isPlayable = (source: unknown): boolean =>

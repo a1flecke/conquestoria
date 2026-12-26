@@ -29,7 +29,7 @@ import { buildMovePresentationByViewer } from '@/systems/viewer-event-presentati
 import { buildUnitMapPresentations } from '@/renderer/unit-map-presentation';
 import { getNotificationsForPlayer } from '@/core/notification-log';
 import { perturbHiddenStateForViewer } from '../helpers/hidden-state';
-import { PirateAudioDirector } from '@/audio/pirate-audio-director';
+import { PirateAudioDirector } from '@/adapters/audio/pirate-audio-director';
 import type { AIStrategicPlan } from '@/core/types/ai';
 
 /**

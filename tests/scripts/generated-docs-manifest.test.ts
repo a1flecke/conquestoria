@@ -18,7 +18,7 @@ import {
  * checked in at all: it is written on demand to `.verification/`.
  */
 export const GENERATED_DOCS: Readonly<Record<string, string>> = {
-  'docs/audio/unit-sfx-manifest.md': 'tests/audio/sfx-coverage.test.ts',
+  'docs/audio/unit-sfx-manifest.md': 'tests/adapters/audio/sfx-coverage.test.ts',
   'docs/balance-knobs.md': 'tests/systems/balance-knobs-doc.test.ts',
   'docs/save-compatibility.md': 'tests/storage/save-migration-registries.test.ts',
   'docs/tech-strategic-choice-audit.md': 'tests/systems/tech-strategic-audit.test.ts',

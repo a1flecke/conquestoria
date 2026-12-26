@@ -1,6 +1,6 @@
 ---
 trigger: glob
-globs: "**/src/audio/**, **/public/audio/**"
+globs: "**/src/adapters/audio/**, **/public/audio/**"
 description: "Canonical Conquestoria audio and unit SFX coverage rules."
 ---
 

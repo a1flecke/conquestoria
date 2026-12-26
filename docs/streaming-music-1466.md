@@ -8,9 +8,9 @@ live PCM for music is a few seconds, not minutes. Short SFX are unchanged.
 
 | Piece | File | Job |
 |---|---|---|
-| Ogg/Vorbis packet parser | `src/audio/ogg-vorbis.ts` | Reads packets, block sizes (from the setup header's mode table) and per-packet output lengths; re-pages any packet range into a valid standalone Ogg with a pre-roll packet so the decoder's overlap-add state is exact. |
-| Window planner | `src/audio/stream-plan.ts` | Cuts the loop into ~6 s cores, each with a 0.5 s decoded lead-in, aligned to the resampler's input period so the browser's 44.1→48 kHz resample grid matches the whole-file decode. Returns `null` when it cannot be exact. |
-| Runtime | `src/audio/streamed-loop.ts` | `StreamedLoopTrack` (open/verify/prepare) and `StreamedLoopPlayer` (decodes ahead with a 4 s lookahead, schedules cores end to end with `AudioBufferSourceNode.start(when, offset, duration)` on the audio clock, releases nodes as they end). |
+| Ogg/Vorbis packet parser | `src/adapters/audio/ogg-vorbis.ts` | Reads packets, block sizes (from the setup header's mode table) and per-packet output lengths; re-pages any packet range into a valid standalone Ogg with a pre-roll packet so the decoder's overlap-add state is exact. |
+| Window planner | `src/adapters/audio/stream-plan.ts` | Cuts the loop into ~6 s cores, each with a 0.5 s decoded lead-in, aligned to the resampler's input period so the browser's 44.1→48 kHz resample grid matches the whole-file decode. Returns `null` when it cannot be exact. |
+| Runtime | `src/adapters/audio/streamed-loop.ts` | `StreamedLoopTrack` (open/verify/prepare) and `StreamedLoopPlayer` (decodes ahead with a 4 s lookahead, schedules cores end to end with `AudioBufferSourceNode.start(when, offset, duration)` on the audio clock, releases nodes as they end). |
 | Integration | `audio-loader.ts` `getLoop`, `audio-mixer.ts` `setBusSource`, `audio-system.ts`, `music-director.ts` | A streamed loop is a bus source like any buffer: same gain ramps, crossfades, mute/volume, stinger duck/restore, request-generation guards (a stale prepared stream is `discard()`ed). |
 
 `getLoop` falls back to the previous whole-buffer path for any file that cannot be streamed exactly, any parse or
@@ -35,7 +35,7 @@ shorter than its core"). Loops that do not start at 0, or whose end exceeds the 
 `tests/e2e/issue-1466-decoder-compatibility.spec.ts` asserts the contract rather than the engine names: a track may
 only be accepted when every window decodes to the planned length and equals the whole-file decode, and every refused
 track must still arrive from `AudioLoader.getLoop` as a decoded buffer. Run it on all three Playwright engines with
-`./scripts/dev.sh web-smoke-cross-engine` (Chromium, WebKit and Firefox). Chromium's `src/audio` unit tests and
+`./scripts/dev.sh web-smoke-cross-engine` (Chromium, WebKit and Firefox). Chromium's `src/adapters/audio` unit tests and
 `tests/e2e/issue-1466-streamed-music.spec.ts` remain the Chromium-only precision proof.
 
 On Windows/Linux Chromium the decoder is the same bundled one, and Chrome on iOS is WKWebView, so the table is
@@ -97,10 +97,10 @@ thread inside `decodeAudioData`. A pump tick every 500 ms checks the lookahead; 
 |---|---|
 | Windowed decode equals the whole-file decode on Chromium | `tests/e2e/issue-1466-streamed-music.spec.ts` (all windows of three assets, maxAbs < 1e-6) |
 | Windows tile the loop and render identically to the buffer loop | same spec, `OfflineAudioContext` render over ten-plus joins and two wraps (maxAbs < 1e-5) |
-| A decoder whose windows are not exact is refused and the buffer is served | `tests/audio/streamed-loop.test.ts` (trimmed-window and disagreeing-sample cases) and the cross-engine spec |
-| Unsupported plan, malformed bytes, failed request, superseded load | cross-engine spec (`refused plans… all yield a safe source`) and `tests/audio/audio-loader.test.ts` |
-| Player clock: lookahead, late decode, stop during decode, dispose, retry/failure | `tests/audio/streamed-loop.test.ts` (fake clock) |
-| Bus integration: crossfade, mute/volume, stinger duck/restore, stale discard | `tests/audio/audio-mixer.test.ts`, `tests/audio/music-director.test.ts`, `tests/audio/audio-system.integration.test.ts` |
+| A decoder whose windows are not exact is refused and the buffer is served | `tests/adapters/audio/streamed-loop.test.ts` (trimmed-window and disagreeing-sample cases) and the cross-engine spec |
+| Unsupported plan, malformed bytes, failed request, superseded load | cross-engine spec (`refused plans… all yield a safe source`) and `tests/adapters/audio/audio-loader.test.ts` |
+| Player clock: lookahead, late decode, stop during decode, dispose, retry/failure | `tests/adapters/audio/streamed-loop.test.ts` (fake clock) |
+| Bus integration: crossfade, mute/volume, stinger duck/restore, stale discard | `tests/adapters/audio/audio-mixer.test.ts`, `tests/adapters/audio/music-director.test.ts`, `tests/adapters/audio/audio-system.integration.test.ts` |
 | WKWebView/Tauri engine falls back | WKWebView harness run against the dev server on this host (Safari 26.6.2 / macOS 26 arm64): `prepare()` false for all three assets; without the frame-count check `era2-war.ogg` window 14 threw |
 
 ## Reproduce
