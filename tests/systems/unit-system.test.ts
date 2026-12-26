@@ -1393,11 +1393,12 @@ describe('findPathToCity (#553 MR1/4 — Trade Routes Overhaul)', () => {
     expect(findReadyScoutUnitId(state, 'player')).toBeUndefined();
   });
 
-  it('isUnitAwaitingOrders returns false for dead units at 0 HP', async () => {
-    const { isUnitAwaitingOrders } = await import('@/systems/unit-order-state');
+  it('isUnitAwaitingOrders returns false for dead units at 0 HP and canSpendUnitAction rejects non-finite movementPointsLeft', async () => {
+    const { isUnitAwaitingOrders, canSpendUnitAction } = await import('@/systems/unit-order-state');
     const alive = createUnit('warrior', 'player', { q: 1, r: 1 }, mkC());
     const dead = { ...alive, health: 0 };
     expect(isUnitAwaitingOrders(alive)).toBe(true);
     expect(isUnitAwaitingOrders(dead)).toBe(false);
+    expect(canSpendUnitAction({ hasActed: false, movementPointsLeft: Number.NaN }, 1)).toBe(false);
   });
 });

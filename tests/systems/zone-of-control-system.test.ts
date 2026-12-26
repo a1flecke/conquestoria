@@ -154,5 +154,16 @@ describe('zone of control', () => {
       },
     };
     expect(getCombatAdjacentOccupiedTileCount(eliminated, 'player', defender, attacker.id)).toBe(0);
+    expect(getCombatAdjacentOccupiedTileCount(state, 'player', { ...defender, transportId: 'ship-1' }, attacker.id)).toBe(0);
+
+    const elimEnemy = {
+      ...state,
+      civilizations: {
+        ...state.civilizations,
+        'ai-1': { ...state.civilizations['ai-1']!, isEliminated: true },
+      },
+    };
+    expect(getZoneOfControlAt(elimEnemy, attacker, { q: 1, r: 0 }).limited).toBe(false);
+    expect(createZoneOfControlProbe(elimEnemy, attacker)({ q: 1, r: 0 })).toBe(false);
   });
 });

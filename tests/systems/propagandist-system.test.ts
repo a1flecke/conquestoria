@@ -266,4 +266,18 @@ describe("a Seize the Moment grant does not refresh the once-per-turn civic acti
     });
     expect(usePropagandistAction(nextRound, 'propagandist', 'undermine', 'enemy')).toMatchObject({ ok: true });
   });
+
+  it('normalizes non-finite spyUnrestBonus on both rally and undermine', () => {
+    const rallyState = stateWithCities();
+    owned(rallyState.cities, 'own').spyUnrestBonus = Number.NaN;
+    const rallied = usePropagandistAction(rallyState, 'propagandist', 'rally', 'own');
+    expect(rallied).toMatchObject({ ok: true });
+    expect(fixtureValue(rallied.state.cities.own).spyUnrestBonus).toBe(0);
+
+    const undermineState = stateWithCities();
+    owned(undermineState.cities, 'enemy').spyUnrestBonus = Number.NaN;
+    const undermined = usePropagandistAction(undermineState, 'propagandist', 'undermine', 'enemy');
+    expect(undermined).toMatchObject({ ok: true });
+    expect(fixtureValue(undermined.state.cities.enemy).spyUnrestBonus).toBe(10);
+  });
 });

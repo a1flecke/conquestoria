@@ -330,4 +330,11 @@ describe('fortifyUnitInState / unfortifyUnitInState', () => {
 
     expect(next).toBe(state);
   });
+
+  it('resetUnitTurn guards non-finite movementBonus instead of producing NaN movementPointsLeft', async () => {
+    const { resetUnitTurn } = await import('@/systems/unit-lifecycle');
+    const unit = { ...createUnit('warrior', 'player', { q: 0, r: 0 }, mkC()), movementBonus: Number.NaN };
+    const reset = resetUnitTurn(unit);
+    expect(reset.movementPointsLeft).toBe(2);
+  });
 });

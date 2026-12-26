@@ -30,10 +30,11 @@ export function getZoneOfControlAt(
   mover: Unit,
   destination: HexCoord,
 ): ZoneOfControlResult {
-  if (!isZocEligibleCombatUnit(mover)) return { limited: false, sourceUnitIds: [] };
+  if (!isZocEligibleCombatUnit(mover) || isEliminatedCiv(state, mover.owner)) return { limited: false, sourceUnitIds: [] };
   const neighbors = mapNeighbors(state.map, destination);
   const sourceUnitIds = Object.values(state.units)
     .filter(candidate => isZocEligibleCombatUnit(candidate)
+      && !isEliminatedCiv(state, candidate.owner)
       && domainOf(candidate) === domainOf(mover)
       && isHostileOwnerTo(state, mover.owner, candidate.owner)
       && neighbors.some(neighbor => neighbor.q === candidate.position.q && neighbor.r === candidate.position.r))
@@ -50,11 +51,12 @@ export function createZoneOfControlProbe(
   state: Readonly<GameState>,
   mover: Unit,
 ): (destination: HexCoord) => boolean {
-  if (!isZocEligibleCombatUnit(mover)) return () => false;
+  if (!isZocEligibleCombatUnit(mover) || isEliminatedCiv(state, mover.owner)) return () => false;
   const moverDomain = domainOf(mover);
   const sourceKeys = new Set<string>();
   for (const candidate of Object.values(state.units)) {
     if (isZocEligibleCombatUnit(candidate)
+      && !isEliminatedCiv(state, candidate.owner)
       && domainOf(candidate) === moverDomain
       && isHostileOwnerTo(state, mover.owner, candidate.owner)) sourceKeys.add(hexKey(candidate.position));
   }
@@ -73,7 +75,7 @@ export function getCombatAdjacentOccupiedTileCount(
   excludedUnitId?: string,
   project?: (unit: Unit) => Unit | undefined,
 ): number {
-  if (isEliminatedCiv(state, ownerId) || defender.health <= 0) return 0;
+  if (isEliminatedCiv(state, ownerId) || defender.health <= 0 || defender.transportId) return 0;
   const neighbors = mapNeighbors(state.map, defender.position);
   const keys = new Set(neighbors.map(hexKey));
   const occupied = new Set<string>();

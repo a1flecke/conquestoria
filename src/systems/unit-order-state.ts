@@ -56,7 +56,7 @@ export function canSpendUnitAction(
   unit: Pick<Unit, 'hasActed' | 'movementPointsLeft' | 'seizeGrantedBy'>,
   turn: number,
 ): boolean {
-  if (unit.movementPointsLeft <= 0) return false;
+  if (!Number.isFinite(unit.movementPointsLeft) || unit.movementPointsLeft <= 0) return false;
   if (!unit.hasActed) return true;
   return isSeizeGrantSpendable(unit, turn);
 }

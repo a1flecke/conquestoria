@@ -168,7 +168,8 @@ function applyAmbientFaithDrift(state: GameState): GameState {
     if (!religion) continue;
     const religionOwner = state.civilizations[religion.ownerCivId];
     if (!religionOwner || religionOwner.isEliminated) continue;
-    const current = mc.diplomacy.relationships[religion.ownerCivId] ?? 0;
+    const rawCurrent = mc.diplomacy.relationships[religion.ownerCivId] ?? 0;
+    const current = Number.isFinite(rawCurrent) ? rawCurrent : 0;
     if (current >= AMBIENT_FAITH_DRIFT_CAP) continue;
     const updated = Math.min(AMBIENT_FAITH_DRIFT_CAP, current + AMBIENT_FAITH_DRIFT_PER_TURN);
     next = {
@@ -230,7 +231,9 @@ export function processLoyaltyTurn(state: GameState, bus: EventBus): GameState {
       && existingProgress.toCivId === pressure.pressuringCivId
       && existingProgress.sinceOwnerId === liveCity.owner,
     );
-    const currentPoints = progressMatches ? existingProgress!.points : 0;
+    const currentPoints = progressMatches && Number.isFinite(existingProgress!.points)
+      ? Math.max(0, existingProgress!.points)
+      : 0;
 
     const tick = getLoyaltyTickAmount(next, liveCity, pressure.religion);
     const newPoints = Math.min(threshold, currentPoints + tick);

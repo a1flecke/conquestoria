@@ -469,6 +469,9 @@ describe('processWorldRacesTurn', () => {
       },
     });
 
+    expect(getWorldRaceLaunchStatus(state, 'b-civ', 'first-satellite').progress).toBe(0);
+    expect(getWorldRaceLaunchStatus(state, 'c-civ', 'first-satellite').progress).toBe(0);
+
     const result = processWorldRacesTurn(state, bus);
     expect(fixtureValue(result.civilizations['b-civ']).gold).toBe(50);
     expect(fixtureValue(result.civilizations['c-civ']).gold).toBe(50);

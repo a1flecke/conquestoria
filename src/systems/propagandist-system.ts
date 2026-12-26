@@ -50,11 +50,12 @@ export function usePropagandistAction(
   const owner = state.civilizations[unit.owner];
   if (owner?.isEliminated) return { ok: false, state, reason: 'wrong-owner' };
   const targetOwner = state.civilizations[city.owner];
+  const currentSpyUnrest = Number.isFinite(city.spyUnrestBonus) ? Math.max(0, city.spyUnrestBonus) : 0;
   if (action === 'rally') {
     if (city.owner !== unit.owner) return { ok: false, state, reason: 'wrong-owner' };
     const rallyDelta = PRESSURE_DELTA
       + (owner?.techState.completed.includes('digital-democracy') ? DIGITAL_DEMOCRACY_RALLY_BONUS : 0);
-    const nextCity = { ...city, spyUnrestBonus: Math.max(0, city.spyUnrestBonus - rallyDelta) };
+    const nextCity = { ...city, spyUnrestBonus: Math.max(0, currentSpyUnrest - rallyDelta) };
     return {
       ok: true,
       state: {
@@ -76,7 +77,7 @@ export function usePropagandistAction(
   const targetHasContemplativeTechnology = targetOwner.techState.completed.includes('contemplative-technology');
   const undermineDelta = Math.max(0, PRESSURE_DELTA
     - (targetHasContemplativeTechnology ? CONTEMPLATIVE_TECHNOLOGY_UNDERMINE_REDUCTION : 0));
-  const nextCity = { ...city, spyUnrestBonus: Math.min(MAX_SPY_UNREST, city.spyUnrestBonus + undermineDelta) };
+  const nextCity = { ...city, spyUnrestBonus: Math.min(MAX_SPY_UNREST, currentSpyUnrest + undermineDelta) };
   return {
     ok: true,
     state: {

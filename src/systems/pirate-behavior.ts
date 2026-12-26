@@ -138,7 +138,8 @@ function contractAllowsTarget(state: GameState, factionId: string, ownerId: stri
 }
 
 function isEligibleVictim(state: GameState, factionId: string, ownerId: string): boolean {
-  return Boolean(state.civilizations[ownerId])
+  const civ = state.civilizations[ownerId];
+  return Boolean(civ && !civ.isEliminated)
     && !isProtected(state, factionId, ownerId)
     && contractAllowsTarget(state, factionId, ownerId)
     // #1693: aiming a raid at a human is where the faction starts counting against that human's pressure cap.
@@ -168,7 +169,9 @@ function nearestByPosition<T extends { id: string; position: HexCoord }>(
 function factionReferencePosition(state: GameState, factionId: string): HexCoord | null {
   const faction = state.pirates?.factions[factionId];
   if (!faction) return null;
-  const units = faction.shipIds.map(id => state.units[id]).filter((unit): unit is Unit => Boolean(unit));
+  const units = faction.shipIds
+    .map(id => state.units[id])
+    .filter((unit): unit is Unit => Boolean(unit && unit.health > 0 && !unit.transportId && !unit.airBase));
   if (units.length > 0) return requireIndex([...units].sort((a, b) => a.id.localeCompare(b.id)), 0).position;
   return faction.headquarters.kind === 'coastal-enclave' ? faction.headquarters.position : null;
 }
@@ -177,7 +180,9 @@ function isTransportEscortedBy(state: GameState, transport: Unit, units: readonl
   if (!isTransport(transport)) return false;
   return units.some(candidate =>
     candidate.id !== transport.id
+    && candidate.health > 0
     && !candidate.transportId
+    && !candidate.airBase
     && candidate.owner === transport.owner
     && isCombatNaval(candidate)
     && mapDistance(state.map, candidate.position, transport.position) <= 1,

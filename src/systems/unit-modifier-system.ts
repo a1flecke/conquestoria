@@ -88,7 +88,7 @@ function sourceIsActive(
   }
   if (source.kind === 'unit') return source.id === unitType ? 1 : undefined;
   const np = activeNationalProjects.find(p => p.id === source.id);
-  if (!np || np.fadeMultiplier <= 0) return undefined;
+  if (!np || !Number.isFinite(np.fadeMultiplier) || np.fadeMultiplier <= 0) return undefined;
   return np.fadeMultiplier;
 }
 
@@ -234,12 +234,12 @@ export function getHealingBonus(ctx: HealingModifierContext): HealingModifierRes
   let mult = 1;
   const parts: ModifierPart[] = [];
 
-  if (ctx.inFriendlyCity && ctx.localCityHealingBonus) {
+  if (ctx.inFriendlyCity && ctx.localCityHealingBonus !== undefined && Number.isFinite(ctx.localCityHealingBonus) && ctx.localCityHealingBonus > 0) {
     flat += ctx.localCityHealingBonus;
     parts.push({ label: formatPart('Local infrastructure', 'flat', ctx.localCityHealingBonus), kind: 'flat' });
   }
 
-  if (ctx.tacticalFortHealingBonus) {
+  if (ctx.tacticalFortHealingBonus !== undefined && Number.isFinite(ctx.tacticalFortHealingBonus) && ctx.tacticalFortHealingBonus > 0) {
     flat += ctx.tacticalFortHealingBonus;
     parts.push({ label: formatPart('Legendary Fort', 'flat', ctx.tacticalFortHealingBonus), kind: 'flat' });
   }

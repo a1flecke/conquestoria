@@ -467,4 +467,30 @@ describe('#593 MR6 — currentPlayer correctness for badge/row visibility', () =
     };
     expect(executeLoyaltyDefection(destroyedMinor, bus, mcCity, p2)).toBe(destroyedMinor);
   });
+
+  it('recovers from non-finite loyaltyProgress.points and minor-civ relationship values in processLoyaltyTurn', () => {
+    const { state, p1, p2, p2City, mcId, mcCity } = makeLoyaltyFixture();
+    const bus = new EventBus();
+    const corrupted = withFaith(p1, p2City, state);
+    corrupted.cityFaith = {
+      ...corrupted.cityFaith,
+      [p2City]: {
+        ...corrupted.cityFaith![p2City]!,
+        loyaltyProgress: { toCivId: p1, points: Number.NaN, sinceOwnerId: p2 },
+      },
+      [mcCity]: { religionId: corrupted.cityFaith![p2City]!.religionId },
+    };
+    corrupted.minorCivs[mcId] = {
+      ...fixtureValue(corrupted.minorCivs[mcId]),
+      diplomacy: {
+        ...fixtureValue(corrupted.minorCivs[mcId]).diplomacy,
+        relationships: { [p1]: Number.NaN },
+      },
+    };
+
+    const next = processLoyaltyTurn(corrupted, bus);
+    expect(next.cityFaith![p2City]!.loyaltyProgress).toEqual({ toCivId: p1, points: 10, sinceOwnerId: p2 });
+    expect(Number.isFinite(fixtureValue(next.minorCivs[mcId]).diplomacy.relationships[p1]!)).toBe(true);
+    expect(fixtureValue(next.minorCivs[mcId]).diplomacy.relationships[p1]).toBeGreaterThan(0);
+  });
 });

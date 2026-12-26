@@ -165,6 +165,7 @@ export function resolveTileHasRail(
 }
 
 export function getOwnedRoadTileCount(state: GameState, civId: string): number {
+  if (state.civilizations[civId]?.isEliminated) return 0;
   let count = 0;
   const tiles = state.map.tiles;
   for (const key of mapTileKeys(tiles)) {
@@ -183,7 +184,7 @@ export function getOwnedRoadTileCount(state: GameState, civId: string): number {
  */
 export function getRoadBuildTarget(state: GameState, civId: string): HexCoord | null {
   const civ = state.civilizations[civId];
-  if (!civ) return null;
+  if (!civ || civ.isEliminated) return null;
   const completedTechs = civ.techState.completed;
   if (!completedTechs.includes('road-building')) return null;
 
@@ -243,15 +244,19 @@ export function chooseRoadBuilderUnit(
     .filter(unit =>
       unit.owner === civId
       && unit.type === 'worker'
+      && unit.health > 0
       && !unit.hasActed
       && unit.movementPointsLeft > 0
       && !unit.transportId
+      && !unit.airBase
       && !isWorkerBusy(state, unit.id)
       && getWorkerChargesRemaining(unit) > 0)
     .map(worker => {
       const blockedHexKeys = getBlockingMapEntityKeys(state, worker);
       for (const unit of Object.values(state.units)) {
-        if (!unit.transportId && unit.owner !== worker.owner) blockedHexKeys.add(hexKey(unit.position));
+        if (unit.health > 0 && !unit.transportId && !unit.airBase && unit.owner !== worker.owner) {
+          blockedHexKeys.add(hexKey(unit.position));
+        }
       }
       const path = findPath(worker.position, target, state.map, 'land', {
         unit: worker, completedTechs: state.civilizations[civId]?.techState.completed ?? [],

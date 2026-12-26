@@ -831,4 +831,29 @@ describe('#2337 counters hold when charged', () => {
     expect(rate).toBeGreaterThanOrEqual(min);
     expect(rate).toBeLessThanOrEqual(max);
   });
+
+  it('ignores non-finite national project fadeMultiplier and non-finite/negative healing bonuses', () => {
+    const combat = getCombatModifier('warrior', 'attacker', {
+      completedTechs: [],
+      activeNationalProjects: [{ id: 'grand_arsenal', fadeMultiplier: Number.NaN }],
+      fullHP: true,
+      inFriendlyCity: false,
+      opponentType: 'warrior',
+    });
+    expect(Number.isFinite(combat.flat)).toBe(true);
+    expect(Number.isFinite(combat.mult)).toBe(true);
+
+    const healing = getHealingBonus({
+      completedTechs: [],
+      activeNationalProjects: [],
+      inFriendlyCity: true,
+      inFriendlyTerritory: true,
+      withinRangeOfFriendlyCity3: true,
+      withinRangeOfNeuralRehabilitationCenter: false,
+      localCityHealingBonus: Number.NaN,
+      tacticalFortHealingBonus: -10,
+    });
+    expect(healing.flat).toBe(0);
+    expect(healing.parts).toEqual([]);
+  });
 });
