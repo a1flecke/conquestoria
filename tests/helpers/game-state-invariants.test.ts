@@ -53,6 +53,44 @@ describe('assertGameStateInvariants unified oracle (#1957)', () => {
     expect(() => assertJsonSerializableAndFinite(state)).toThrow(GameStateInvariantError);
   });
 
+  it('names every value a save cannot hold, by path, however deep it is', () => {
+    class Coin { readonly value = 1; }
+    const state = createNewGame(undefined, 'oracle-path-seed', 'small');
+    const player = owned(state.civilizations, 'player') as unknown as Record<string, unknown>;
+    player.probe = { list: [1, undefined, null, 'a', true, Number.POSITIVE_INFINITY], held: new Coin(), made: () => 1 };
+    let message = '';
+    try { assertJsonSerializableAndFinite(state); } catch (error) { message = (error as Error).message; }
+    expect(message).toContain('non-finite number Infinity at "civilizations.player.probe.list[5]"');
+    expect(message).toContain('non-plain object (Coin) at "civilizations.player.probe.held"');
+    expect(message).toContain('unsupported value type "function" at "civilizations.player.probe.made"');
+  });
+
+  it('accepts a record with no prototype and reads only its own keys', () => {
+    const state = createNewGame(undefined, 'oracle-proto-seed', 'small');
+    const player = owned(state.civilizations, 'player') as unknown as Record<string, unknown>;
+    player.probe = Object.assign(Object.create(null) as Record<string, unknown>, { gold: 3 });
+    expect(() => assertJsonSerializableAndFinite(state)).not.toThrow();
+  });
+
+  it('re-checks an object that is frozen itself but still holds something mutable', () => {
+    const state = createNewGame(undefined, 'oracle-shallow-seed', 'small');
+    const player = owned(state.civilizations, 'player') as unknown as Record<string, unknown>;
+    const inner = { gold: 3 };
+    player.probe = Object.freeze({ inner });
+    expect(() => assertJsonSerializableAndFinite(state)).not.toThrow();
+    inner.gold = Number.NaN;
+    expect(() => assertJsonSerializableAndFinite(state)).toThrow(GameStateInvariantError);
+  });
+
+  it('keeps refusing a frozen value it has already refused', () => {
+    const state = createNewGame(undefined, 'oracle-refused-seed', 'small');
+    const player = owned(state.civilizations, 'player') as unknown as Record<string, unknown>;
+    player.probe = Object.freeze({ gold: Number.NaN });
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      expect(() => assertJsonSerializableAndFinite(state)).toThrow(GameStateInvariantError);
+    }
+  });
+
   it('catches research-queue prerequisite violations (#1755)', () => {
     const state = createNewGame(undefined, 'oracle-tech-seed', 'small');
     // Queue an advanced tech whose prerequisites are not satisfied
