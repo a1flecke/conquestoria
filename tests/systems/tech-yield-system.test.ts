@@ -604,4 +604,18 @@ describe('MR7: getConnectedCityTechGold (courier-network / colonial-railways / t
   it('electric-telegraph contributes nothing without the tech', () => {
     expect(getConnectedCityTechGold(['courier-network'], 12)).toBe(12);
   });
+
+  it('clamps non-finite and negative counts across tech yield helpers', () => {
+    expect(getRoadTileTechGold(['postal-service'], -5)).toBe(0);
+    expect(getRoadTileTechGold(['postal-service'], Number.NaN)).toBe(0);
+    expect(getConnectedCityTechGold(['courier-network', 'electric-telegraph'], -3)).toBe(0);
+    expect(getConnectedCityTechGold(['courier-network', 'electric-telegraph'], Number.NaN)).toBe(0);
+    expect(getCivLuxuryTechGold(['distillation'], -2)).toBe(0);
+    expect(getCivLuxuryTechGold(['distillation'], Number.NaN)).toBe(0);
+    expect(getCivWonderTechGold(['digital-art'], -2)).toBe(0);
+    expect(getCivWonderTechGold(['digital-art'], Number.NaN)).toBe(0);
+    expect(getCivRoutePartnerTechGold(['globalization'], -2)).toBe(0);
+    expect(getCivRoutePartnerTechGold(['globalization'], Number.NaN)).toBe(0);
+    expect(getMaintenanceDiscountMultiplier(['green-architecture'], Number.NaN)).toBe(1);
+  });
 });

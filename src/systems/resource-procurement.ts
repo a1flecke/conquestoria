@@ -29,6 +29,7 @@ export function getGoodCargoSpace(
   quantity: number,
   definitions: readonly TradeGoodDefinition[] = RESOURCE_BACKED_GOODS,
 ): number {
+  if (!Number.isFinite(quantity)) return 0;
   const definition = findTradeGood(goodId, definitions);
   return Math.max(0, Math.floor(quantity)) * (definition?.cargoSpacePerUnit ?? 1);
 }
@@ -39,6 +40,7 @@ export function getProcurementRemaining(
   civId: string,
   order: Pick<ResourceProcurementOrder, 'goodId' | 'targetQuantity'>,
 ): number {
+  if (!Number.isFinite(order.targetQuantity)) return 0;
   // Luxury service is coverage, not stock: buy one renewal only when the delivered window is close
   // enough to expire that a normal route round trip plus grace can still arrive in time.
   if (isLuxuryServiceGood(order.goodId)) {

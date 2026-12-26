@@ -417,4 +417,29 @@ describe('manhattan_project milestone permanence (#545)', () => {
     expect(getNationalProjectCivYieldBonus(state, 'p1')).toEqual({});
     expect(normalizeNationalProjects(state).builtNationalProjects?.['p1:circular_manufacturing_network']).toBeUndefined();
   });
+
+  it('treats non-finite eras as expired in getNationalProjectMultiplier and expireNationalProjects', async () => {
+    const { getNationalProjectMultiplier, expireNationalProjects } = await import('@/systems/national-project-system');
+    expect(getNationalProjectMultiplier(Number.NaN, 1)).toBe(0);
+    expect(getNationalProjectMultiplier(2, Number.NaN)).toBe(0);
+
+    const state = makeState({
+      era: 2,
+      cities: {
+        c1: {
+          id: 'c1', name: 'Rome', owner: 'p1', position: { q: 0, r: 0 },
+          population: 5, food: 0, foodNeeded: 10,
+          buildings: ['grand_bazaar'],
+          productionQueue: [], productionProgress: 0,
+          ownedTiles: [], workedTiles: [], focus: 'balanced', maturity: 'town',
+        } as any,
+      },
+      builtNationalProjects: {
+        'p1:grand_bazaar': { civId: 'p1', cityId: 'c1', eraBuilt: Number.NaN },
+      },
+    });
+    const res = expireNationalProjects(state);
+    expect(res.expired).toEqual([{ civId: 'p1', cityId: 'c1', buildingId: 'grand_bazaar' }]);
+    expect(res.state.builtNationalProjects?.['p1:grand_bazaar']).toBeUndefined();
+  });
 });

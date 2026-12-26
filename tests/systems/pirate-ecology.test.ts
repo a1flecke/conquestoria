@@ -468,4 +468,30 @@ describe('pirate spawn selection and creation', () => {
     expect(fixtureValue(second.pirates!.factions['pirate-1']).name)
       .not.toBe(fixtureValue(second.pirates!.factions['pirate-2']).name);
   });
+
+  it('ignores dead/air-based units, eliminated civs, and inactive trade routes in pressure and candidate checks', () => {
+    const state = stateWithMap(mapWith([
+      [0, 0, 'plains'], [0, 1, 'coast'],
+      [6, 6, 'ocean'], [10, 10, 'ocean'],
+    ], 14, 14));
+    addCity(state, 'c1', 'player', { q: 0, r: 0 });
+    addCity(state, 'c2', 'ai-1', { q: 1, r: 0 });
+    state.marketplace = {
+      tradeRoutes: [
+        { id: 'r-paused', fromCityId: 'c1', toCityId: 'c2', goldPerTrip: 5, turnsPerTrip: 2, paused: true },
+        { id: 'r-cancel', fromCityId: 'c1', toCityId: 'c2', goldPerTrip: 5, turnsPerTrip: 2, cancelPending: true },
+        { id: 'r-lost', fromCityId: 'c1', toCityId: 'c2', goldPerTrip: 5, turnsPerTrip: 2, endpointLost: true },
+      ],
+    };
+    const baseline = calculatePiratePressureGain(state, 1);
+    owned(state.civilizations, 'player').isEliminated = true;
+    expect(calculatePiratePressureGain(state, 1)).toBe(baseline);
+
+    const flotillaState = stateWithMap(mapWith([[6, 6, 'ocean']]));
+    addCombatUnit(flotillaState, 'dead-ship', 'player', { q: 6, r: 6 });
+    owned(flotillaState.units, 'dead-ship').health = 0;
+    addCombatUnit(flotillaState, 'based-plane', 'player', { q: 6, r: 6 });
+    owned(flotillaState.units, 'based-plane').airBase = { kind: 'city', cityId: 'c1' };
+    expect(getFlotillaCandidates(flotillaState).map(c => c.position)).toEqual([{ q: 6, r: 6 }]);
+  });
 });

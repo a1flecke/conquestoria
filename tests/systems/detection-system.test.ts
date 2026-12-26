@@ -401,4 +401,10 @@ describe('unique detection unit detection rates', () => {
       expect(nextDeadDetector.espionage?.['ai-egypt']?.recentDetections ?? []).toEqual([]);
     }
   });
+
+  it('clamps non-finite and negative cityPopulation in getPassiveDetectionChance', () => {
+    expect(getPassiveDetectionChance(Number.NaN)).toBeCloseTo(0.033);
+    expect(getPassiveDetectionChance(Number.POSITIVE_INFINITY)).toBeCloseTo(0.033);
+    expect(getPassiveDetectionChance(-10)).toBeCloseTo(0.033);
+  });
 });

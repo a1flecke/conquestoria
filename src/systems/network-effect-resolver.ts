@@ -38,15 +38,18 @@ function updatePlan(state: GameState, ownerCivId: string, plan: NetworkPlan): Ga
 function findHardenPlanForCity(
   state: GameState,
   cityId: string,
+  cityOwner: string,
 ): { ownerCivId: string; plan: NetworkPlan } | null {
-  const matches = Object.entries(state.autonomyByCiv ?? {})
-    .flatMap(([ownerCivId, autonomy]) => Object.values(autonomy.plans)
-      .filter(plan => plan.definitionId === 'harden'
-        && plan.status === 'active'
-        && plan.target.kind === 'city'
-        && plan.target.cityId === cityId
-        && (plan.effectState?.hardenCharges ?? 0) > 0)
-      .map(plan => ({ ownerCivId, plan })))
+  if (state.civilizations[cityOwner]?.isEliminated) return null;
+  const autonomy = state.autonomyByCiv?.[cityOwner];
+  if (!autonomy) return null;
+  const matches = Object.values(autonomy.plans)
+    .filter(plan => plan.definitionId === 'harden'
+      && plan.status === 'active'
+      && plan.target.kind === 'city'
+      && plan.target.cityId === cityId
+      && (plan.effectState?.hardenCharges ?? 0) > 0)
+    .map(plan => ({ ownerCivId: cityOwner, plan }))
     .sort((left, right) => left.plan.id.localeCompare(right.plan.id));
   return matches[0] ?? null;
 }
@@ -60,12 +63,18 @@ export function resolveNetworkPlanAtTargetEnd(
   if (!found || found.plan.definitionId !== 'exploit' || found.plan.target.kind !== 'city') {
     return { state, creditsByOwner: {}, events: [] };
   }
+  if (state.civilizations[found.ownerCivId]?.isEliminated) {
+    return { state, creditsByOwner: {}, events: [] };
+  }
   const city = state.cities[found.plan.target.cityId];
-  if (!city) return { state, creditsByOwner: {}, events: [] };
+  if (!city || city.owner === found.ownerCivId || state.civilizations[city.owner]?.isEliminated) {
+    return { state, creditsByOwner: {}, events: [] };
+  }
   const definition = getNetworkPlanDefinition('exploit');
   if (definition.effect.kind !== 'city-gold-transfer') return { state, creditsByOwner: {}, events: [] };
 
-  const raw = Math.floor(Math.max(0, context.baseCityGold) * definition.effect.normalPercent / 100);
+  const baseCityGold = Number.isFinite(context.baseCityGold) ? Math.max(0, context.baseCityGold) : 0;
+  const raw = Math.floor(baseCityGold * definition.effect.normalPercent / 100);
   const hasCdc = city.buildings.includes('cyber_defense_center');
   if (raw > 0 && hasCdc && !found.plan.effectState?.cdcDelayApplied) {
     const delayedPlan: NetworkPlan = {
@@ -81,7 +90,7 @@ export function resolveNetworkPlanAtTargetEnd(
 
   let nextState = state;
   let mitigated = hasCdc ? Math.floor(raw / 2) : raw;
-  const harden = raw > 0 ? findHardenPlanForCity(nextState, city.id) : null;
+  const harden = raw > 0 ? findHardenPlanForCity(nextState, city.id, city.owner) : null;
   if (harden) {
     mitigated = Math.floor(mitigated / 2);
     nextState = updatePlan(nextState, harden.ownerCivId, {

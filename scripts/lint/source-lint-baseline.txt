@@ -129,7 +129,6 @@ src/systems/unit-movement-system.ts	XtcIK0n2fr63FgV7lju7-b
 src/systems/unit-ownership.ts	s4xgemJgKV1rDJrHj4CPaV wguKzyaMyVVYHwzewED_VY
 src/systems/unit-production-completion.ts	fJjwcOlizwiwk9qcDFbRUr
 src/systems/unit-removal-system.ts	VLjAdSIdilIH5V5aIyclm3 rqbHvnW2T-qhf0LASkG4aI
-src/systems/veterancy-tiers.ts	1Dmud0OH4rqc0kX3YmKCiB
 src/systems/viewer-intel.ts	W7b3t61FizsGXjwGMmReku vF5GubySeedNR5y-eYvUkk
 src/systems/wonder-codex/video-presentation.ts	menfyoGJGGZdtDIBOrleHr vZooBdkP5oL_abomDrjxwZ
 src/ui/city-districts.ts	LDxxQ7yy0I_CD8siQs4Sqx

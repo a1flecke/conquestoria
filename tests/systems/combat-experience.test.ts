@@ -41,6 +41,15 @@ describe('#2345 experience depends on how hard the fight was', () => {
     expect(baseXp('warrior', 'settler')).toBe(3);
     expect(baseXp('settler', 'warrior')).toBe(10);
   });
+
+  it('normalizes non-finite experience to 0 (recruit tier)', async () => {
+    const { normalizedExperience, getExperienceToNextTier, getVeterancyCombatModifier } = await import('@/systems/veterancy-tiers');
+    const broken = { ...unit('warrior', 'player', 'u-nan'), experience: Number.NaN };
+    expect(normalizedExperience(broken)).toBe(0);
+    expect(getVeterancyTier(broken).id).toBe('recruit');
+    expect(getVeterancyCombatModifier(broken)).toBe(0);
+    expect(getExperienceToNextTier(broken)).toBe(10);
+  });
 });
 
 describe('#2345 Great General progress does not change', () => {

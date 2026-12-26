@@ -32,7 +32,7 @@ import { getMovementBlockerReason } from '@/systems/unit-movement-explainer';
 import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
 import { advanceRouteRunners, executeUnitMove } from '@/systems/unit-movement-system';
 import { deliverRouteManifest, loadRouteManifest } from '@/systems/resource-shipment-system';
-import { setRouteProcurement } from '@/systems/resource-procurement';
+import { getGoodCargoSpace, getProcurementRemaining, setRouteProcurement } from '@/systems/resource-procurement';
 import { removeUnits } from '@/systems/unit-removal-system';
 import { removeRouteById } from '@/systems/trade-route-lifecycle';
 import { getReserveBalance, getIncomingQuantity } from '@/systems/resource-reserve-system';
@@ -1395,5 +1395,9 @@ describe('#1509 MR12 — route manifests', () => {
       [SELLER]: { id: SELLER, isDestroyed: true } as any,
     };
     expect(loadRouteManifest(destroyedMinor, 'route-1')).toBe(destroyedMinor);
+    expect(getGoodCargoSpace(IRON, Number.NaN)).toBe(0);
+    expect(getGoodCargoSpace(IRON, Number.POSITIVE_INFINITY)).toBe(0);
+    expect(getProcurementRemaining(world(), BUYER, { goodId: IRON, targetQuantity: Number.NaN })).toBe(0);
+    expect(getProcurementRemaining(world(), BUYER, { goodId: IRON, targetQuantity: Number.POSITIVE_INFINITY })).toBe(0);
   });
 });

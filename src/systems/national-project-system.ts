@@ -5,6 +5,7 @@ import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { getGrandContestCivBonus } from './grand-contest-prizes';
 
 export function getNationalProjectMultiplier(currentEra: number, eraBuilt: number): 0 | 0.5 | 1 {
+  if (!Number.isFinite(currentEra) || !Number.isFinite(eraBuilt)) return 0;
   const delta = currentEra - eraBuilt;
   if (delta >= 3) return 0;
   if (delta === 2) return 0.5;
@@ -226,7 +227,7 @@ export function expireNationalProjects(
     if (BUILDINGS[buildingId]?.nationalProject?.milestone) continue; // permanent — see #591 MR4
     const civ = state.civilizations[record.civId];
     const currentEra = civ ? resolveCivilizationEra(civ.techState.completed) : fallbackEra;
-    if (currentEra - record.eraBuilt >= 3) {
+    if (!Number.isFinite(currentEra) || !Number.isFinite(record.eraBuilt) || currentEra - record.eraBuilt >= 3) {
       toExpire.push({ civId: record.civId, cityId: record.cityId, buildingId });
     }
   }

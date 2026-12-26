@@ -115,7 +115,9 @@ function reconcileReadiness(state: GameState, league: MinorCivLeague): MinorCivL
   if (league.readiness.kind === 'concern') return { kind: 'cooling', sinceTurn: state.turn };
   if (league.readiness.kind === 'cooling') {
     const coolingTurns = MINOR_CIV_LEAGUE_TIMING[resolveOpponentChallenge(state)].coolingTurns;
-    return state.turn - league.readiness.sinceTurn >= coolingTurns ? { kind: 'quiet' } : league.readiness;
+    return !Number.isFinite(league.readiness.sinceTurn) || state.turn - league.readiness.sinceTurn >= coolingTurns
+      ? { kind: 'quiet' }
+      : league.readiness;
   }
   return league.readiness;
 }
@@ -389,6 +391,7 @@ export function processMinorCivLeagueTurn(state: GameState): GameState {
 }
 
 export function getMinorCivLeagueForMember(state: GameState, minorCivId: string): MinorCivLeague | null {
+  if (state.minorCivs[minorCivId]?.isDestroyed) return null;
   return orderedLeagues(state.minorCivLeagues?.leagues ?? {})
     .find(league => league.memberIds.includes(minorCivId)) ?? null;
 }
