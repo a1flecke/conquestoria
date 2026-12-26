@@ -436,4 +436,44 @@ describe('createPlaytestRecorder (#1244)', () => {
     expect(fixtureValue(closedRow).closed).toBe(true);
     expect(fixtureValue(closedRow).goldAtEnd).toBe(42);
   });
+
+  it('does not attribute panel opens or Council clicks to an open human row while another seat is active', async () => {
+    const base = twoCityWorld(true);
+    const session = fakeSession(base);
+    const recorder = make(session);
+
+    session.publish(at(base, 1, HUMAN_A));
+    // Non-human state published mid-turn: openRow stays on HUMAN_A, but DOM events must not leak AI data into HUMAN_A.
+    session.publish(at(base, 1, AI_A));
+
+    const council = document.createElement('div');
+    council.id = 'council-panel';
+    const action = document.createElement('button');
+    action.dataset.cardId = 'constraint-food';
+    council.appendChild(action);
+    uiLayer.appendChild(council);
+    await flush();
+    action.click();
+
+    const row = fixtureValue(fixtureValue(recorder.buildExport().games[0]).seats[HUMAN_A]).turns[0];
+    expect(fixtureValue(row).panelOpens).toEqual({});
+    expect(fixtureValue(row).council.cardsShown).toBe(0);
+    expect(fixtureValue(row).council.actionsTaken).toEqual([]);
+  });
+
+  it('starts a separate game recording when turn regresses (same-seed restart or earlier save load)', () => {
+    const first = at(twoCityWorld(false), 5, HUMAN_A);
+    const second = at(twoCityWorld(false), 1, HUMAN_A);
+    second.gameId = first.gameId;
+
+    const session = fakeSession(first);
+    const recorder = make(session);
+    session.publish(first);
+    session.publish(second);
+
+    const games = recorder.buildExport().games;
+    expect(games).toHaveLength(2);
+    expect(fixtureValue(fixtureValue(games[0]).seats[HUMAN_A]).turns.map(t => t.turn)).toEqual([5]);
+    expect(fixtureValue(fixtureValue(games[1]).seats[HUMAN_A]).turns.map(t => t.turn)).toEqual([1]);
+  });
 });

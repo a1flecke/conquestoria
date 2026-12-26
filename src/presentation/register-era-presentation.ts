@@ -22,7 +22,9 @@ export const registerEraPresentation: PresentationRegistrar = (bus, ctx) => {
         `${civ.name} has entered Era ${era}. Your technology now sets your civilization's era.`,
         'success',
       );
-      if (civId === ctx.session.getState().currentPlayer) ctx.playCue('notification');
+      if (civId === ctx.session.getState().currentPlayer && !ctx.isPresentationSuppressed()) {
+        ctx.playCue('notification');
+      }
     }),
   ];
 

@@ -287,8 +287,9 @@ export function createPlaytestRecorder(deps: PlaytestRecorderDeps): PlaytestReco
     if (!state.civilizations[seat]?.isHuman) return;
 
     const gameId = state.gameId ?? 'unidentified-game';
+    const turnRegressed = openRow !== undefined && state.turn < openRow.turn;
     let recording = current;
-    if (!recording || recording.gameId !== gameId) {
+    if (!recording || recording.gameId !== gameId || turnRegressed) {
       closeOpenRow(previousState);
       recording = { gameId, seats: new Map() };
       current = recording;
@@ -305,10 +306,11 @@ export function createPlaytestRecorder(deps: PlaytestRecorderDeps): PlaytestReco
 
   function recordPanelOpen(panelId: string): void {
     if (!openRow) return;
+    const state = session.getState();
+    if (state.currentPlayer !== openRow.seat) return;
     openRow.panelOpens[panelId] = (openRow.panelOpens[panelId] ?? 0) + 1;
     if (panelId !== 'council' || !lastState) return;
-    const state = session.getState();
-    const agenda = buildCouncilAgenda(state, state.currentPlayer);
+    const agenda = buildCouncilAgenda(state, openRow.seat);
     const cards = [...agenda.doNow, ...agenda.soon, ...agenda.toWin, ...agenda.drama];
     openRow.council.cardsShown += cards.length;
     for (const card of cards) {
@@ -331,6 +333,7 @@ export function createPlaytestRecorder(deps: PlaytestRecorderDeps): PlaytestReco
 
   const onClick = (event: Event): void => {
     if (!openRow || !(event.target instanceof Element)) return;
+    if (session.getState().currentPlayer !== openRow.seat) return;
     const button = event.target.closest('#council-panel button[data-card-id]');
     const cardId = button instanceof HTMLElement ? button.dataset.cardId : undefined;
     if (cardId) openRow.council.actionsTaken.push(cardId);

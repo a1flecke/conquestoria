@@ -63,6 +63,25 @@ describe('era presentation', () => {
     expect(timesCuePlayed(ctx, 'notification')).toBe(1);
   });
 
+  it('suppresses the era-advanced notification cue while presentation is suppressed', () => {
+    const bus = new EventBus();
+    const ctx = {
+      ...makePresentationContext({
+        state: {
+          currentPlayer: 'p1',
+          civilizations: { p1: civ({ name: 'Rome' }) } as never,
+        },
+      }),
+      isPresentationSuppressed: () => true,
+    };
+
+    registerEraPresentation(bus, ctx);
+    bus.emit('civilization:era-advanced', { civId: 'p1', previousEra: civilizationEraFromNumber(2), era: civilizationEraFromNumber(3) });
+
+    expect(ctx.deliver).toHaveBeenCalledWith('p1', expect.stringContaining('Era 3'), 'success');
+    expect(timesCuePlayed(ctx, 'notification')).toBe(0);
+  });
+
   it('disposing removes every subscription this registrar added', () => {
     const bus = new EventBus();
     const ctx = makePresentationContext({

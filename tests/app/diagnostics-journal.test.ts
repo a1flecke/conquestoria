@@ -580,4 +580,48 @@ describe('#1998 intent journal & deterministic replay from a diagnostics bundle'
     expect(source).toContain('replayIntentWindow(REPLAY_WINDOW)');
     expect(source).toContain('assertSimulationEquivalent(result.finalState, EXPECTED_END_STATE)');
   });
+
+  it('persists entries recorded after clear() even while an earlier hydrate() read is still pending', async () => {
+    let resolveRead!: (items: readonly DiagnosticsJournalEntry[]) => void;
+    const write = vi.fn(async () => {});
+    const journal = createDiagnosticsJournal({
+      buildId: 'test',
+      clock: () => 5_000,
+      storage: {
+        read: vi.fn(() => new Promise<readonly DiagnosticsJournalEntry[]>(resolve => {
+          resolveRead = resolve;
+        })),
+        write,
+        clear: vi.fn(async () => {}),
+      },
+    });
+
+    const staleHydrate = journal.hydrate();
+    await journal.clear();
+    journal.record('handled-failure', 'after-clear', new Error('must persist'));
+    await journal.flush();
+
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(write).toHaveBeenCalledWith([
+      expect.objectContaining({ context: 'after-clear', message: 'must persist' }),
+    ]);
+
+    resolveRead([]);
+    await staleHydrate;
+    expect(journal.getEntries()).toHaveLength(1);
+  });
+
+  it('IntentJournal resets its rolling window when captureRoundBase receives an earlier turn', () => {
+    const journal = createIntentJournal<{ turn: number; currentPlayer: string }>({ maxRounds: 5 });
+    journal.captureRoundBase({ turn: 8, currentPlayer: 'player' });
+    journal.recordIntent({ turn: 8, currentPlayer: 'player' }, { kind: 'end-turn' });
+    journal.captureRoundBase({ turn: 9, currentPlayer: 'player' });
+
+    // Loading an earlier save (turn 3 < turn 9) must start a fresh replay window instead of splicing timelines.
+    journal.captureRoundBase({ turn: 3, currentPlayer: 'player' });
+    const window = journal.exportReplayWindow()!;
+    expect(journal.getRoundCount()).toBe(1);
+    expect(window.baseTurn).toBe(3);
+    expect(window.intents).toEqual([]);
+  });
 });
