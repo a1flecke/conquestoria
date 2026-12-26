@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { simTimeout } from '../../../helpers/sim-timeout';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -116,7 +117,8 @@ describe('military visual identity (#621)', () => {
         seen.set(key, m.id);
       }
     }
-  });
+    // Hashes every sheet, mask and master on disk: 2.98 s in the shard profile, under 0.4 s once the files are cached.
+  }, simTimeout(1_500));
 
   it.each(MILITARY_IDENTITY_UNITS.map(id => [id] as const))('%s: has a walk row and an attack row that differ from idle', id => {
     const m = getPngUnitManifest(id)!;
