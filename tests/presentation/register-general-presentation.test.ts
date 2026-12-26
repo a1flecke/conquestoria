@@ -9,7 +9,7 @@ import type { GeneralAbilityMoment } from '@/systems/great-general-ability-prese
 describe('general presentation', () => {
   it('resets the treasurer advisor message and re-checks advisors on a gold village outcome', () => {
     const bus = new EventBus();
-    const ctx = makePresentationContext();
+    const ctx = makePresentationContext({ state: { currentPlayer: 'p1' } });
 
     registerGeneralPresentation(bus, ctx);
     bus.emit('village:visited', { civId: 'p1', position: { q: 0, r: 0 }, outcome: 'gold', message: 'Found gold!' });
@@ -37,6 +37,28 @@ describe('general presentation', () => {
     bus.emit('advisor:message', { advisor: 'builder', message: 'Build a Granary', icon: '🏗️' });
 
     expect(ctx.showNotification).toHaveBeenCalledWith('🏗️ Build a Granary', 'info');
+  });
+
+  it('does not reset/check advisors for another civ village visit or while presentation is suppressed', () => {
+    const bus = new EventBus();
+    let suppressed = false;
+    const ctx = {
+      ...makePresentationContext({ state: { currentPlayer: 'p1' } }),
+      isPresentationSuppressed: () => suppressed,
+    };
+
+    registerGeneralPresentation(bus, ctx);
+    bus.emit('village:visited', { civId: 'ai-1', position: { q: 0, r: 0 }, outcome: 'gold', message: 'AI gold' });
+    expect(ctx.resetAdvisorMessage).not.toHaveBeenCalled();
+    expect(ctx.checkAdvisors).not.toHaveBeenCalled();
+    expect(ctx.deliver).toHaveBeenCalledWith('ai-1', 'AI gold', 'success');
+
+    suppressed = true;
+    bus.emit('village:visited', { civId: 'p1', position: { q: 0, r: 0 }, outcome: 'gold', message: 'Suppressed gold' });
+    bus.emit('advisor:message', { advisor: 'builder', message: 'Hidden tip', icon: '🏗️' });
+    expect(ctx.resetAdvisorMessage).not.toHaveBeenCalled();
+    expect(ctx.checkAdvisors).not.toHaveBeenCalled();
+    expect(ctx.showNotification).not.toHaveBeenCalled();
   });
 
   it('routes a strategic warning to its viewer', () => {

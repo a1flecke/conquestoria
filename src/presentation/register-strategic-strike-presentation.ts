@@ -52,7 +52,7 @@ export const registerStrategicStrikePresentation: PresentationRegistrar = (bus, 
       const isWitness = !isParty
         && hasMetCivilization(state, viewer, actorCivId)
         && hasMetCivilization(state, viewer, recipientCivId);
-      if (isParty || isWitness) ctx.playCue('strategicStrike');
+      if (!ctx.isPresentationSuppressed() && (isParty || isWitness)) ctx.playCue('strategicStrike');
     }),
   ];
 

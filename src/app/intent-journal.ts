@@ -82,7 +82,10 @@ export function createIntentJournal<TState extends IntentJournalStateSnapshot = 
 
   function captureRoundBase(state: TState): void {
     const latest = buckets[buckets.length - 1];
-    if (latest && latest.turn === state.turn && latest.intents.length === 0) {
+    if (latest && state.turn < latest.turn) {
+      buckets = [];
+      nextSeq = 1;
+    } else if (latest && latest.turn === state.turn && latest.intents.length === 0) {
       return;
     }
     buckets.push({

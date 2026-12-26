@@ -12,14 +12,17 @@ import type { PresentationRegistrar } from '@/presentation/register-all';
 export const registerGeneralPresentation: PresentationRegistrar = (bus, ctx) => {
   const unsubscribers = [
     bus.on('village:visited', ({ civId, outcome, message }) => {
-      if (outcome === 'gold') ctx.resetAdvisorMessage('treasurer_village_gold');
-      if (outcome === 'science') ctx.resetAdvisorMessage('scholar_village_science');
-      if (outcome === 'free_tech') ctx.resetAdvisorMessage('scholar_village_tech');
-      ctx.checkAdvisors();
+      if (civId === ctx.session.getState().currentPlayer && !ctx.isPresentationSuppressed()) {
+        if (outcome === 'gold') ctx.resetAdvisorMessage('treasurer_village_gold');
+        if (outcome === 'science') ctx.resetAdvisorMessage('scholar_village_science');
+        if (outcome === 'free_tech') ctx.resetAdvisorMessage('scholar_village_tech');
+        ctx.checkAdvisors();
+      }
       ctx.notifier.deliver(civId, message, outcome === 'ambush' || outcome === 'illness' ? 'warning' : 'success');
     }),
     // viewer-scoped by design: advisors run for the active player only (#551).
     bus.on('advisor:message', ({ message, icon }) => {
+      if (ctx.isPresentationSuppressed()) return;
       ctx.showNotification(`${icon} ${message}`, 'info');
     }),
     bus.on('ai:strategic-warning', event => {

@@ -250,7 +250,9 @@ export function createDiagnosticsJournal(deps: DiagnosticsJournalDeps): Diagnost
           enqueuePersist();
         }
       } finally {
-        hydrateInFlight = null;
+        if (generationAtStart === clearGeneration) {
+          hydrateInFlight = null;
+        }
       }
     })();
     hydrateInFlight = run;
@@ -362,6 +364,7 @@ export function createDiagnosticsJournal(deps: DiagnosticsJournalDeps): Diagnost
 
   async function clear(): Promise<void> {
     clearGeneration += 1;
+    hydrateInFlight = null;
     hydrated = true;
     entries = [];
     const storage = deps.storage;

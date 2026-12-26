@@ -204,4 +204,25 @@ describe('strategic strike presentation (#545 MR4/MR5)', () => {
     expect(ctx.deliver).toHaveBeenCalledWith('p2', expect.stringContaining('Rome'), 'warning');
     expect(timesCuePlayed(ctx, 'strategicStrike')).toBe(0); // p1 (the active viewer) hasn't met either civ
   });
+
+  it('suppresses the strategicStrike SFX while presentation is suppressed during hidden round processing', () => {
+    const bus = new EventBus();
+    const ctx = {
+      ...makePresentationContext({
+        state: {
+          currentPlayer: 'p1',
+          map: { tiles: {} } as never,
+          cities: { target: { name: 'Rome', owner: 'p1' } } as never,
+          civilizations: { p1: makeCiv('p1', { isHuman: true }), 'ai-1': makeCiv('ai-1') },
+        },
+      }),
+      isPresentationSuppressed: () => true,
+    };
+
+    registerStrategicStrikePresentation(bus, ctx);
+    bus.emit('city:strategic-strike', { cityId: 'target', recipientCivId: 'p1', actorCivId: 'ai-1', goldLost: 50 });
+
+    expect(ctx.deliver).toHaveBeenCalledWith('p1', expect.stringContaining('Rome'), 'warning');
+    expect(timesCuePlayed(ctx, 'strategicStrike')).toBe(0);
+  });
 });
