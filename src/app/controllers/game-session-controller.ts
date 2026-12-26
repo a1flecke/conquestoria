@@ -36,7 +36,7 @@ import type { HudController } from '@/app/controllers/hud-controller';
 import type { CampaignEntryController } from '@/app/controllers/campaign-entry-controller';
 import type { CeremonyCoordinator } from '@/app/controllers/ceremony-coordinator';
 import type { City, GameState, HexCoord } from '@/core/types';
-import { RoundPresentationGate } from '@/presentation/round-presentation-gate';
+import { RoundPresentationGate } from '@/application/presentation/round-presentation-gate';
 import { hexToPixel } from '@/kernel/hex-utils';
 import { fortifyUnitInState, unfortifyUnitInState } from '@/systems/unit-lifecycle-system';
 import { installGlobalShortcuts } from '@/app/global-shortcuts';

@@ -8,28 +8,28 @@
    "src/app/panel-router.ts"
   ],
   [
-   "src/presentation/register-all.ts",
-   "src/presentation/register-beast-presentation.ts",
-   "src/presentation/register-city-presentation.ts",
-   "src/presentation/register-civilization-presentation.ts",
-   "src/presentation/register-combat-presentation.ts",
-   "src/presentation/register-diplomacy-presentation.ts",
-   "src/presentation/register-era-presentation.ts",
-   "src/presentation/register-espionage-presentation.ts",
-   "src/presentation/register-event-chain-presentation.ts",
-   "src/presentation/register-faction-crisis-presentation.ts",
-   "src/presentation/register-general-presentation.ts",
-   "src/presentation/register-grand-contest-presentation.ts",
-   "src/presentation/register-network-presentation.ts",
-   "src/presentation/register-raider-presentation.ts",
-   "src/presentation/register-religion-presentation.ts",
-   "src/presentation/register-rogue-elephant-host-presentation.ts",
-   "src/presentation/register-stampede-presentation.ts",
-   "src/presentation/register-strategic-strike-presentation.ts",
-   "src/presentation/register-supply-presentation.ts",
-   "src/presentation/register-trade-presentation.ts",
-   "src/presentation/register-wonder-presentation.ts",
-   "src/presentation/register-world-race-presentation.ts"
+   "src/application/presentation/register-all.ts",
+   "src/application/presentation/register-beast-presentation.ts",
+   "src/application/presentation/register-city-presentation.ts",
+   "src/application/presentation/register-civilization-presentation.ts",
+   "src/application/presentation/register-combat-presentation.ts",
+   "src/application/presentation/register-diplomacy-presentation.ts",
+   "src/application/presentation/register-era-presentation.ts",
+   "src/application/presentation/register-espionage-presentation.ts",
+   "src/application/presentation/register-event-chain-presentation.ts",
+   "src/application/presentation/register-faction-crisis-presentation.ts",
+   "src/application/presentation/register-general-presentation.ts",
+   "src/application/presentation/register-grand-contest-presentation.ts",
+   "src/application/presentation/register-network-presentation.ts",
+   "src/application/presentation/register-raider-presentation.ts",
+   "src/application/presentation/register-religion-presentation.ts",
+   "src/application/presentation/register-rogue-elephant-host-presentation.ts",
+   "src/application/presentation/register-stampede-presentation.ts",
+   "src/application/presentation/register-strategic-strike-presentation.ts",
+   "src/application/presentation/register-supply-presentation.ts",
+   "src/application/presentation/register-trade-presentation.ts",
+   "src/application/presentation/register-wonder-presentation.ts",
+   "src/application/presentation/register-world-race-presentation.ts"
   ],
   [
    "src/systems/minor-civ-league-definitions.ts",
@@ -60,6 +60,10 @@
    "count": 18
   },
   {
+   "pair": "app -> application",
+   "count": 4
+  },
+  {
    "pair": "app -> core",
    "count": 2
   },
@@ -72,16 +76,24 @@
    "count": 34
   },
   {
-   "pair": "app -> presentation",
-   "count": 4
-  },
-  {
    "pair": "app -> systems",
    "count": 332
   },
   {
    "pair": "app -> ui",
    "count": 2
+  },
+  {
+   "pair": "application -> app",
+   "count": 2
+  },
+  {
+   "pair": "application -> systems",
+   "count": 23
+  },
+  {
+   "pair": "application -> ui",
+   "count": 18
   },
   {
    "pair": "engine -> core",
@@ -104,11 +116,11 @@
    "count": 5
   },
   {
-   "pair": "main.ts -> kernel",
+   "pair": "main.ts -> application",
    "count": 1
   },
   {
-   "pair": "main.ts -> presentation",
+   "pair": "main.ts -> kernel",
    "count": 1
   },
   {
@@ -118,18 +130,6 @@
   {
    "pair": "main.ts -> ui",
    "count": 4
-  },
-  {
-   "pair": "presentation -> app",
-   "count": 2
-  },
-  {
-   "pair": "presentation -> systems",
-   "count": 23
-  },
-  {
-   "pair": "presentation -> ui",
-   "count": 18
   },
   {
    "pair": "renderer -> app",

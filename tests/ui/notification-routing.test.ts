@@ -1829,7 +1829,7 @@ describe('espionage notification audience contract (#1201)', () => {
     // Auto-updating source: a new `bus.on('espionage:…', event => { route…` registration
     // without a contract entry fails this even though only production knows the list.
     const src = readFileSync(
-      resolve(__dirname, '../../src/presentation/register-espionage-presentation.ts'),
+      resolve(__dirname, '../../src/application/presentation/register-espionage-presentation.ts'),
       'utf8',
     );
     const routed = [...src.matchAll(/bus\.on\('(espionage:[^']+)',\s*event\s*=>\s*\{\s*route/g)].map(m => m[1]!);

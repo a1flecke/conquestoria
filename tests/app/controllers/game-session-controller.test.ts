@@ -7,7 +7,7 @@ import type { GameState } from '@/core/types';
 import { createGameSession } from '@/app/game-session';
 import { createSelectionStore } from '@/app/selection-store';
 import { createPanelHost } from '@/app/panel-host';
-import { RoundPresentationGate } from '@/presentation/round-presentation-gate';
+import { RoundPresentationGate } from '@/application/presentation/round-presentation-gate';
 import * as saveManager from '@/adapters/storage/save-manager';
 import * as loyaltyPressureBadgeMarker from '@/renderer/improvements/loyalty-pressure-badge-marker';
 import { warmCampaignAssets } from '@/renderer/campaign-asset-warmup';

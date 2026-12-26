@@ -5,7 +5,7 @@ import { fixtureValue } from '../../helpers/fixture-value';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import { projectUnitForPlayer } from '@/systems/espionage-stealth';
-import { registerCombatPresentation } from '@/presentation/register-combat-presentation';
+import { registerCombatPresentation } from '@/application/presentation/register-combat-presentation';
 import { createNotificationDelivery } from '@/app/notification-delivery';
 import { makePresentationContext } from '../../helpers/presentation-context';
 import { EventBus } from '@/kernel/event-bus';

@@ -429,7 +429,7 @@ describe('#1002 — player-facing modules stay behind the viewer projection', ()
   }
 
   const playerFacingFiles = [
-    ...['src/ui', 'src/presentation', 'src/renderer', 'src/adapters/input', 'src/app'].flatMap(dir => walk(resolve(repoRoot, dir))),
+    ...['src/ui', 'src/application/presentation', 'src/renderer', 'src/adapters/input', 'src/app'].flatMap(dir => walk(resolve(repoRoot, dir))),
     resolve(repoRoot, 'src/main.ts'),
   ].map(file => file.slice(repoRoot.length + 1));
 

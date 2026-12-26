@@ -26,7 +26,7 @@ import type { PanelHost } from '@/app/panel-host';
 import type { PanelViews } from '@/app/panel-views-port';
 import type { UserSettingsStore } from '@/app/user-settings-store';
 import type { TurnFlowController } from '@/app/controllers/turn-flow-controller';
-import { RoundPresentationGate } from '@/presentation/round-presentation-gate';
+import { RoundPresentationGate } from '@/application/presentation/round-presentation-gate';
 import { createNewGame, createHotSeatGame } from '@/engine/setup/game-state';
 import { applyPersistedUserSettings, applyCouncilTalkLevelOverride } from '@/app/settings-merge';
 import { acknowledgeTurnHandoffSummary } from '@/engine/turn/hotseat-events';

@@ -1,6 +1,6 @@
 ---
 trigger: glob
-globs: "**/src/ui/**, **/src/renderer/**, **/src/app/**, **/src/presentation/**, **/src/adapters/input/**, **/src/main.ts, **/tests/e2e/**"
+globs: "**/src/ui/**, **/src/renderer/**, **/src/app/**, **/src/application/presentation/**, **/src/adapters/input/**, **/src/main.ts, **/tests/e2e/**"
 description: "Canonical Conquestoria UI panel, renderer invalidation, sprite, session publication, and input reliability rules."
 ---
 
@@ -10,12 +10,12 @@ Before editing UI, renderer, presentation, app controller, input, or E2E interac
   - Activate the `button-styling` skill (`.claude/skills/button-styling/SKILL.md`) before creating or editing buttons in `src/ui/`.
 - For any `*forecast*` file in `src/` or `tests/`:
   - `.claude/rules/battle-forecast.md`
-- For `src/ui/notification-*.ts`, `src/ui/notification-routes/**`, `src/presentation/**`:
+- For `src/ui/notification-*.ts`, `src/ui/notification-routes/**`, `src/application/presentation/**`:
   - `.claude/rules/notification-routes.md`
 - For `src/renderer/**`:
   - `.claude/rules/renderer-invalidation.md`
   - `.claude/rules/sprites.md` (for `src/renderer/sprites/**`, `terrain/**`, `improvements/**`, `hex-renderer.ts`).
-- For `src/app/**`, `src/presentation/**`, `src/main.ts`:
+- For `src/app/**`, `src/application/presentation/**`, `src/main.ts`:
   - `.claude/rules/session-publication.md`
   - `.claude/rules/action-contracts.md` (for `src/app/controllers/**`).
 - For `src/adapters/input/**`, `src/ui/**`, `src/app/controllers/**`, `tests/e2e/**`:
