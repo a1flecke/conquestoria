@@ -513,8 +513,8 @@ export function deleteAutoSave(): Promise<void> {
 
 // --- Settings ---
 
-export async function saveSettings(settings: GameState['settings']): Promise<void> {
-  await dbPut(SETTINGS_KEY, settings);
+export function saveSettings(settings: GameState['settings']): Promise<void> {
+  return serializeSaveWrite(() => dbPut(SETTINGS_KEY, settings));
 }
 
 export async function loadSettings(): Promise<GameState['settings'] | undefined> {

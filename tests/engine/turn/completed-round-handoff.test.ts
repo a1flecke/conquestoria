@@ -111,4 +111,33 @@ describe('completed-round handoff transaction', () => {
       .resolves.toMatchObject({ status: 'ready', state: { turn: initial.turn + 1 } });
     expect(persistState).toHaveBeenCalledTimes(1);
   });
+
+  it('recovers cleanly to allow retry when persistState throws synchronously', async () => {
+    const initial = createNewGame(undefined, 'handoff-sync-throw-retry', 'small');
+    let attempts = 0;
+    const persistState = vi.fn(() => {
+      attempts += 1;
+      if (attempts === 1) throw new Error('sync storage failure');
+      return Promise.resolve();
+    });
+    const transaction = createCompletedRoundHandoffTransaction({
+      initialState: initial,
+      runCompletedRound: () => ({
+        ok: true as const,
+        state: { ...initial, turn: initial.turn + 1 },
+        events: new GameEventBuffer(),
+      }),
+      prepareCompletedState: state => ({ ...state, currentPlayer: 'player' }),
+      eventTarget: new EventBus(),
+      adoptState: vi.fn(),
+      persistState,
+    });
+
+    await expect(transaction.runCompletedRoundSimulation())
+      .resolves.toMatchObject({ status: 'persistence-failed', state: { turn: initial.turn + 1 } });
+    await expect(transaction.persistCompletedRoundHandoff())
+      .resolves.toMatchObject({ status: 'ready', state: { turn: initial.turn + 1 } });
+
+    expect(persistState).toHaveBeenCalledTimes(2);
+  });
 });

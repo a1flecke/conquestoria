@@ -92,11 +92,13 @@ export function openSettlementOfferPanel(
     panel.appendChild(sectionHeader);
     for (const city of demandableCities) {
       addCheckbox(city.name, checked => {
-        const term: SettlementTerm = { kind: 'transfer_city', cityId: city.id, fromCivId: opponentCivId, toCivId: viewerId };
-        if (checked) pendingTerms.push(term);
-        else {
-          const idx = pendingTerms.findIndex(t => t.kind === 'transfer_city' && t.cityId === city.id);
-          if (idx >= 0) pendingTerms.splice(idx, 1);
+        const idx = pendingTerms.findIndex(t => t.kind === 'transfer_city' && t.cityId === city.id);
+        if (checked) {
+          if (idx < 0) {
+            pendingTerms.push({ kind: 'transfer_city', cityId: city.id, fromCivId: opponentCivId, toCivId: viewerId });
+          }
+        } else if (idx >= 0) {
+          pendingTerms.splice(idx, 1);
         }
       });
     }
@@ -128,11 +130,13 @@ export function openSettlementOfferPanel(
     }
   });
   addCheckbox('Demand gold reparations', checked => {
+    const idx = pendingTerms.findIndex(t => t.kind === 'reparations');
     if (checked) {
-      pendingTerms.push({ kind: 'reparations', fromCivId: opponentCivId, toCivId: viewerId, goldAmount: Number(reparationsAmount.value) });
-    } else {
-      const idx = pendingTerms.findIndex(t => t.kind === 'reparations');
-      if (idx >= 0) pendingTerms.splice(idx, 1);
+      const term: SettlementTerm = { kind: 'reparations', fromCivId: opponentCivId, toCivId: viewerId, goldAmount: Number(reparationsAmount.value) };
+      if (idx >= 0) pendingTerms[idx] = term;
+      else pendingTerms.push(term);
+    } else if (idx >= 0) {
+      pendingTerms.splice(idx, 1);
     }
   });
   const reparationsRow = document.createElement('div');
@@ -150,11 +154,13 @@ export function openSettlementOfferPanel(
     vassalageSection.textContent = 'Force Vassalage';
     panel.appendChild(vassalageSection);
     addCheckbox(`Demand ${opponent.name} become your vassal`, checked => {
-      const term: SettlementTerm = { kind: 'vassalize', vassalId: opponentCivId, overlordId: viewerId };
-      if (checked) pendingTerms.push(term);
-      else {
-        const idx = pendingTerms.findIndex(t => t.kind === 'vassalize');
-        if (idx >= 0) pendingTerms.splice(idx, 1);
+      const idx = pendingTerms.findIndex(t => t.kind === 'vassalize');
+      if (checked) {
+        if (idx < 0) {
+          pendingTerms.push({ kind: 'vassalize', vassalId: opponentCivId, overlordId: viewerId });
+        }
+      } else if (idx >= 0) {
+        pendingTerms.splice(idx, 1);
       }
     });
   }
@@ -163,8 +169,10 @@ export function openSettlementOfferPanel(
 
   type PanelDecisionState = 'active' | 'resolved';
   let decisionState: PanelDecisionState = 'active';
+  let wasConnectedAtMount = false;
   const dismiss = (): boolean => {
-    if (decisionState !== 'active') return false;
+    const mounted = wasConnectedAtMount ? panel.isConnected : container.contains(panel);
+    if (decisionState !== 'active' || !mounted) return false;
     decisionState = 'resolved';
     panel.remove();
     return true;
@@ -189,4 +197,5 @@ export function openSettlementOfferPanel(
 
   markModal(panel, { cancel: cancelBtn, initialFocus: cancelBtn });
   container.appendChild(panel);
+  wasConnectedAtMount = panel.isConnected;
 }

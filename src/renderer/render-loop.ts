@@ -338,23 +338,20 @@ export class RenderLoop implements MapRenderer {
     this.queueUnitMovement(unit, path, onComplete, false);
   }
 
-  private queueUnitMovement(
-    unit: Unit,
-    path: HexCoord[],
-    onComplete: (() => void) | undefined,
-    detachedFromState: boolean,
-  ): void {
+  private disposed = false;
+
+  private queueUnitMovement(unit: Unit, path: HexCoord[], onComplete: (() => void) | undefined, detachedFromState: boolean): void {
+    const superseded = this.unitMovementAnimations.filter(a => a.unit.id === unit.id).flatMap(a => (a.onComplete ? [a.onComplete] : []));
+    this.unitMovementAnimations = this.unitMovementAnimations.filter(a => a.unit.id !== unit.id);
     if (!this.state || path.length < 2) {
+      if (superseded.length > 0) this.invalidate();
+      for (const cb of superseded) { try { cb(); } catch (error) { console.error('[render-loop] superseded movement callback failed:', error); } }
       onComplete?.();
       return;
     }
-    this.unitMovementAnimations.push({
-      ...createMovementAnimation(unit, path, this.state.map),
-      startTime: performance.now(),
-      onComplete,
-      detachedFromState,
-    });
+    this.unitMovementAnimations.push({ ...createMovementAnimation(unit, path, this.state.map), startTime: performance.now(), onComplete, detachedFromState });
     this.invalidate();
+    for (const cb of superseded) { try { cb(); } catch (error) { console.error('[render-loop] superseded movement callback failed:', error); } }
   }
 
   /**
@@ -432,7 +429,10 @@ export class RenderLoop implements MapRenderer {
 
   /** Release camera / asset / runtime-environment subscriptions and detach the sprite overlay. Safe to call more than once. */
   dispose(): void {
+    this.disposed = true;
     this.stop();
+    this.timeline.clear();
+    this.pirateSpriteState.clear();
     this.spriteOverlay?.dispose();
     this.spriteOverlay = null;
     this.pinchUnsubscribe?.();
@@ -550,6 +550,7 @@ export class RenderLoop implements MapRenderer {
     if (prevKey !== null && nextKey !== null && prevKey !== nextKey) {
       this.unitDeathSnapshots.clear(); this.pirateLandmarkDeathSnapshots.clear(); this.pirateSpriteState.clear(); this.timeline.clear();
       this.airDefenseOverlayEnabledByViewer.clear(); this.supplyOverlayEnabledByViewer.clear(); this.highlights = []; this.journeyPath = null;
+      this.selectedUnitId = null; this.keyboardCursor = null;
       this.supplyOverlayPresentation = { tiles: [], sources: [] }; this.strategicLaunchPreview = null; this.selectedPirateFactionId = null; this.overlayStale = true;
       retiredCallbacks = this.unitMovementAnimations.flatMap(a => (a.onComplete ? [a.onComplete] : []));
       this.unitMovementAnimations = [];
@@ -575,7 +576,7 @@ export class RenderLoop implements MapRenderer {
   }
 
   start(): void {
-    if (this.schedule.kind === 'running') return;
+    if (this.disposed || this.schedule.kind === 'running') return;
     this.schedule = { kind: 'running', frameId: null, wakeTimer: null };
     this.paintFrame();
   }

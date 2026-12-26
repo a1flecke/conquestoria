@@ -33,8 +33,10 @@ export function openWarGoalPanel(
   panel.setAttribute('aria-labelledby', title.id);
   type WarGoalDecisionState = 'active' | 'resolved';
   let decisionState: WarGoalDecisionState = 'active';
+  let wasConnectedAtMount = false;
   const dismiss = (): boolean => {
-    if (decisionState !== 'active') return false;
+    const mounted = wasConnectedAtMount ? panel.isConnected : container.contains(panel);
+    if (decisionState !== 'active' || !mounted) return false;
     decisionState = 'resolved';
     panel.remove();
     return true;
@@ -106,4 +108,5 @@ export function openWarGoalPanel(
   }
 
   container.appendChild(panel);
+  wasConnectedAtMount = panel.isConnected;
 }

@@ -43,9 +43,21 @@ export function openWarConferencePanel(
   title.style.cssText = 'font-size:15px;color:#e8c170;margin:0;';
   title.textContent = presentation.name;
   panel.setAttribute('aria-labelledby', title.id);
+  type ConferenceState = 'active' | 'resolved';
+  let conferenceState: ConferenceState = 'active';
+  let wasConnectedAtMount = false;
+  const dismiss = (): boolean => {
+    const mounted = wasConnectedAtMount ? panel.isConnected : container.contains(panel);
+    if (conferenceState !== 'active' || !mounted) return false;
+    conferenceState = 'resolved';
+    panel.remove();
+    return true;
+  };
   const closeBtn = createGameButton('✕', 'ghost');
   closeBtn.setAttribute('aria-label', 'Close war conference');
-  closeBtn.addEventListener('click', () => panel.remove());
+  closeBtn.addEventListener('click', () => {
+    dismiss();
+  });
   header.appendChild(title);
   header.appendChild(closeBtn);
   panel.appendChild(header);
@@ -101,7 +113,7 @@ export function openWarConferencePanel(
     btnRow.style.cssText = 'display:flex;gap:8px;margin-top:16px;';
     negotiateBtn = createGameButton('Build Settlement Offer', 'primary');
     negotiateBtn.addEventListener('click', () => {
-      panel.remove();
+      if (!dismiss()) return;
       openSettlementOfferPanel(container, state, opponentCivId, onProposeSettlement);
     });
     btnRow.appendChild(negotiateBtn);
@@ -110,4 +122,5 @@ export function openWarConferencePanel(
 
   markModal(panel, { cancel: closeBtn, initialFocus: negotiateBtn ?? closeBtn });
   container.appendChild(panel);
+  wasConnectedAtMount = panel.isConnected;
 }
