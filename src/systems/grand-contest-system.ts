@@ -50,6 +50,7 @@ export function processGrandContestsTurn(state: GameState, bus: EventBus): GameS
 function emitPrizeFades(before: GameState, after: GameState, bus: EventBus): void {
   const comingTurn = { ...after, turn: after.turn + 1 };
   (before.grandContests?.awards ?? []).forEach((award, index) => {
+    if (after.civilizations[award.civId]?.isEliminated) return;
     const was = getGrandContestPrizeStrength(before, award);
     const now = getGrandContestPrizeStrength(comingTurn, requireIndex(after.grandContests!.awards, index));
     if (now >= was) return;
@@ -112,7 +113,13 @@ function tickContest(
 
 function closeContest(state: GameState, contest: ActiveGrandContest, bus: EventBus): GameState {
   const gc = state.grandContests!;
-  const ranked = rankContestEntrants(contest);
+  const livingEntrants = Object.fromEntries(
+    Object.entries(contest.entrants).filter(([civId]) => {
+      const civ = state.civilizations[civId];
+      return civ !== undefined && !civ.isEliminated;
+    }),
+  );
+  const ranked = rankContestEntrants({ ...contest, entrants: livingEntrants });
   const { [contest.id]: _closed, ...stillActive } = gc.active;
   // The calendar as it stands once this edition is over: the fade dates are measured against it.
   const closedState = withGrandContests(state, {

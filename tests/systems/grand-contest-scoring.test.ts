@@ -77,4 +77,14 @@ describe('Grand Contest scoring (#1693)', () => {
     const ranked = rankContestEntrants(contest(entrant('a', 1000, 50, 1), entrant('b', 1000, 0)));
     expect(ranked.some(r => r.champion)).toBe(false);
   });
+
+  it('guards non-finite and non-positive inputs without infinite loops or NaN', () => {
+    expect(computeContestWealth({ treasury: Number.NaN, projectedNetGold: Number.POSITIVE_INFINITY, grossGoldPerTurn: Number.NaN, turnsRemaining: -5 })).toBe(1);
+    expect(getContestShare(entrant('a', 0, 100))).toBe(0);
+    expect(getContestShare(entrant('a', 100, Number.NaN))).toBe(0);
+    expect(getGoldToReachShare(entrant('a', 0, 0), 0.25)).toBe(0);
+    expect(getGoldToReachShare(entrant('a', 100, Number.NaN), 0.25)).toBe(0);
+    expect(getGoldToReachShare(entrant('a', 100, 0), Number.NaN)).toBe(0);
+    expect(getGoldToReachShare(entrant('a', 100, 0), -0.1)).toBe(0);
+  });
 });

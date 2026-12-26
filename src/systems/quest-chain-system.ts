@@ -258,10 +258,13 @@ function completeQuest(
 
 export function applyQuestGameplayAction(state: GameState, action: QuestAction): ChainTransitionResult {
   if (action.turn !== state.turn) return { state, transitions: [] };
+  if (state.civilizations[action.actorCivId]?.isEliminated) return { state, transitions: [] };
   let nextState = state;
   const transitions: ChainTransition[] = [];
   for (const minorCivId of Object.keys(state.minorCivs ?? {}).sort()) {
-    const quest = nextState.minorCivs[minorCivId]?.activeQuests[action.actorCivId];
+    const minorCiv = nextState.minorCivs[minorCivId];
+    if (!minorCiv || minorCiv.isDestroyed) continue;
+    const quest = minorCiv.activeQuests[action.actorCivId];
     if (!quest || quest.status !== 'active') continue;
     const appliedState = applyQuestObjectiveAction(nextState, minorCivId, quest, action);
     if (!appliedState) continue;
@@ -285,7 +288,7 @@ export function reconcileMinorCivQuestTurn(
   currentTurn: number,
 ): ChainTransitionResult {
   const minorCiv = state.minorCivs[minorCivId];
-  if (!minorCiv) return { state, transitions: [] };
+  if (!minorCiv || minorCiv.isDestroyed || state.civilizations[majorCivId]?.isEliminated) return { state, transitions: [] };
   const quest = minorCiv.activeQuests[majorCivId];
   if (quest?.expiresOnTurn !== null && quest?.expiresOnTurn !== undefined && currentTurn > quest.expiresOnTurn) {
     const nextState = withMinorCiv(state, minorCivId, {
@@ -368,6 +371,7 @@ export function isMinorCivAllianceActive(state: GameState, majorCivId: string, m
   return Boolean(
     minorCiv
     && !minorCiv.isDestroyed
+    && !state.civilizations[majorCivId]?.isEliminated
     && !isMinorCivAtWar(state, majorCivId, minorCivId)
     && minorCiv.chainStatusByCiv[majorCivId]?.status === 'allied',
   );

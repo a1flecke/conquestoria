@@ -156,7 +156,11 @@ export function processStampedeScheduling(state: GameState): GameState {
 }
 
 function findStampedeSpawnPositions(state: GameState, targetCivId: string, herdCount: number) {
-  const occupied = new Set(Object.values(state.units).filter(unit => !unit.transportId).map(unit => hexKey(unit.position)));
+  const occupied = new Set(
+    Object.values(state.units)
+      .filter(unit => unit.health > 0 && !unit.transportId && !unit.airBase)
+      .map(unit => hexKey(unit.position)),
+  );
   const cityCenters = new Set(Object.values(state.cities).map(city => hexKey(city.position)));
   // A herd never appears on a camp or pirate stronghold (#994: world actors consult the canonical blocker set).
   const blocked = getBlockingMapEntityKeysForOwner(state, CRISIS_FORCE_OWNER);
@@ -207,7 +211,7 @@ export function resolveStampedeOutcome(
 ): GameState {
   const stampede = state.stampedes?.[targetCivId];
   const civ = state.civilizations[targetCivId];
-  if (!stampede || !civ || stampede.phase === 'resolved' || stampede.rewardGranted) return state;
+  if (!stampede || !civ || civ.isEliminated || stampede.phase === 'resolved' || stampede.rewardGranted) return state;
   const rewardGranted = outcome !== 'survived';
   const rewardGold = rewardGranted ? Math.min(10 * resolveCivilizationEra(civ.techState.completed), 80) : 0;
   return {

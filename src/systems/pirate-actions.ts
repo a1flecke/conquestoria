@@ -216,7 +216,7 @@ export function refreshPirateTributeDemand(
 
 function hasEarnedTargetSighting(state: GameState, employerId: string, targetId: string): boolean {
   const employer = state.civilizations[employerId];
-  if (!employer || !(targetId in employer.diplomacy.relationships)) return false;
+  if (!employer || employer.isEliminated || !(targetId in employer.diplomacy.relationships)) return false;
   const visibility = employer.visibility;
   const knownCoastalCity = Object.values(state.cities).some(city => {
     if (city.owner !== targetId || !isCoastalCity(state, city.id)) return false;
@@ -227,6 +227,9 @@ function hasEarnedTargetSighting(state: GameState, employerId: string, targetId:
   if (knownCoastalCity) return true;
   return Object.values(state.units).some(unit =>
     unit.owner === targetId
+    && unit.health > 0
+    && !unit.transportId
+    && !unit.airBase
     && UNIT_DEFINITIONS[unit.type]?.domain === 'naval'
     && isVisible(visibility, unit.position),
   );

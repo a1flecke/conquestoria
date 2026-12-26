@@ -94,7 +94,7 @@ export function summarizeGeneralCareer(entry: GeneralHistoryEntry): GeneralCaree
   let lastActiveTurn = entry.spawnedTurn;
 
   for (const e of events) {
-    lastActiveTurn = Math.max(lastActiveTurn, e.turn);
+    if (Number.isFinite(e.turn)) lastActiveTurn = Math.max(lastActiveTurn, e.turn);
     switch (e.type) {
       case 'battle-influenced': combatIds.add(e.combatId); break;
       case 'city-captured': capturedCityIds.add(e.cityId); break;
@@ -114,13 +114,14 @@ export function summarizeGeneralCareer(entry: GeneralHistoryEntry): GeneralCaree
   const status: GeneralCareerSummary['status'] =
     entry.outcome === 'died' ? 'fallen' : entry.outcome === 'retired' ? 'retired' : 'active';
   const endTurn = entry.retiredTurn ?? entry.diedTurn ?? lastActiveTurn;
+  const span = endTurn - entry.spawnedTurn;
 
   return {
     generalDefinitionId: entry.generalDefinitionId,
     spawnedTurn: entry.spawnedTurn,
     lastActiveTurn,
     status,
-    careerTurns: Math.max(0, endTurn - entry.spawnedTurn),
+    careerTurns: Number.isFinite(span) ? Math.max(0, span) : 0,
     battlesInfluenced: combatIds.size,
     citiesCaptured: capturedCityIds.size,
     uniqueCitiesDefended: defendedCityIds.size,

@@ -104,7 +104,7 @@ export function checkLeagueDissolution(
 ): DefensiveLeague[] {
   return leagues.filter(league => {
     for (const pair of atWarPairs) {
-      if (league.members.includes(pair.civA) && league.members.includes(pair.civB)) {
+      if (pair.civA !== pair.civB && league.members.includes(pair.civA) && league.members.includes(pair.civB)) {
         return false;
       }
     }

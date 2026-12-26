@@ -33,7 +33,7 @@ export interface HeroicCommandEligibility {
  */
 export function getHeroicCommandEligibility(
   state: Pick<GameState, 'turn' | 'generatedGenerals'>,
-  general: Pick<Unit, 'generalDefinitionId' | 'generalNoCommandThisTurn' | 'generalCommandChargesUsed' | 'generalCommandCooldownUntilTurn' | 'transportId'>,
+  general: Pick<Unit, 'generalDefinitionId' | 'generalNoCommandThisTurn' | 'generalCommandChargesUsed' | 'generalCommandCooldownUntilTurn' | 'transportId'> & Partial<Pick<Unit, 'health' | 'airBase'>>,
 ): HeroicCommandEligibility {
   const definition = resolveGeneralDefinition(state, general.generalDefinitionId);
   const maxCharges = definition ? resolveGeneralMechanics(definition).maxCommandCharges : 0;
@@ -42,6 +42,15 @@ export function getHeroicCommandEligibility(
   const cooldownUntil = general.generalCommandCooldownUntilTurn ?? 0;
   const cooldownTurnsRemaining = Math.max(0, cooldownUntil - state.turn);
 
+  if ((general.health !== undefined && general.health <= 0) || general.airBase) {
+    return {
+      eligible: false,
+      reason: 'This General is not on the map to issue commands.',
+      chargesRemaining,
+      isFinalCharge: false,
+      cooldownTurnsRemaining,
+    };
+  }
   if (general.transportId) {
     return {
       eligible: false,

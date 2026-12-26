@@ -108,6 +108,7 @@ describe('Grand Contest prizes (#1693)', () => {
     const [p1] = majorIds(state);
     withAwards(state, [award(p1!, 'grand-exhibition', 'gold', true)]);
     state.settings = { ...state.settings, grandContests: 'off' };
+    expect(getActiveGrandContestPrizes(state, p1!)).toEqual([]);
     expect(getGrandContestCivBonus(state, p1!)).toEqual({ food: 0, production: 0, happiness: 0, 'unit-xp': 0 });
   });
 
@@ -116,6 +117,7 @@ describe('Grand Contest prizes (#1693)', () => {
     const [p1] = majorIds(state);
     withAwards(state, [award(p1!, 'grand-exhibition', 'gold', true)]);
     state.civilizations[p1!] = { ...state.civilizations[p1!]!, isEliminated: true };
+    expect(getActiveGrandContestPrizes(state, p1!)).toEqual([]);
     expect(getGrandContestCivBonus(state, p1!)).toEqual({ food: 0, production: 0, happiness: 0, 'unit-xp': 0 });
   });
 

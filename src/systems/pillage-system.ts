@@ -51,10 +51,16 @@ function isMajorSideAtWar(
   return Boolean(civ?.diplomacy && isAtWar(civ.diplomacy, otherId));
 }
 
+function isInactiveTileOwner(state: Partial<Pick<GameState, 'civilizations' | 'minorCivs'>>, tileOwner: string, kind: 'major' | 'minor'): boolean {
+  if (kind === 'minor') return state.minorCivs?.[tileOwner]?.isDestroyed === true;
+  return state.civilizations?.[tileOwner]?.isEliminated === true;
+}
+
 export function isPillageWarSatisfied(state: GameState, unitOwner: string, tileOwner: string | null): boolean {
   if (tileOwner === null || tileOwner === unitOwner) return true;
   const kind = classifyOwner(tileOwner);
   if (kind !== 'major' && kind !== 'minor') return true;
+  if (isInactiveTileOwner(state, tileOwner, kind)) return true;
   const pillager = state.civilizations[unitOwner];
   if (!pillager) return true;
   if (isAtWar(pillager.diplomacy, tileOwner)) return true;

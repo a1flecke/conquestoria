@@ -47,6 +47,10 @@ const INTERROGATION_REVEAL_CHANCES: Record<InterrogationIntelType, number> = {
   tech_hint: 0.08,
 };
 
+function isEliminatedCiv(state: Partial<Pick<GameState, 'civilizations'>>, civId: string): boolean {
+  return state.civilizations?.[civId]?.isEliminated === true;
+}
+
 export function processInterrogation(
   captorEsp: EspionageCivState,
   seed: string,
@@ -58,6 +62,11 @@ export function processInterrogation(
   let complete = false;
 
   for (const [id, record] of Object.entries(records)) {
+    if (!Number.isFinite(record.turnsRemaining) || isEliminatedCiv(gameState, record.spyOwner)) {
+      delete records[id];
+      complete = true;
+      continue;
+    }
     const newIntel: InterrogationIntel[] = [];
 
     for (const [intelType, chance] of Object.entries(INTERROGATION_REVEAL_CHANCES) as [InterrogationIntelType, number][]) {

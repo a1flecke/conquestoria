@@ -491,4 +491,49 @@ describe('quest transitions copy only the records they write (#1934)', () => {
       expect(result.state.map, name).toBe(fixture.state.map);
     }
   });
+
+  it('ignores eliminated major civs and destroyed minor civs in quest actions, reconciliation, and alliance queries', async () => {
+    const { isMinorCivAllianceActive } = await import('@/systems/quest-chain-system');
+    const { state, minorCivId, minorCiv } = chainState('quest-elim-and-destroyed');
+    fixtureValue(minorCiv).activeQuests.player = normalGiftQuest(state.turn, 5);
+    fixtureValue(minorCiv).chainStatusByCiv.player = {
+      chainId: 'festivals-and-exchange',
+      status: 'allied',
+      statusTurn: state.turn,
+      earnedTurn: state.turn,
+    };
+
+    const destroyedMinorState: GameState = {
+      ...state,
+      minorCivs: {
+        ...state.minorCivs,
+        [fixtureValue(minorCivId)]: { ...fixtureValue(state.minorCivs[fixtureValue(minorCivId)]), isDestroyed: true },
+      },
+    };
+    const destroyedAction = applyQuestGameplayAction(destroyedMinorState, {
+      type: 'gift_gold', actorCivId: 'player', minorCivId: fixtureValue(minorCivId), amount: 25, turn: state.turn,
+    });
+    expect(destroyedAction.state).toBe(destroyedMinorState);
+    expect(destroyedAction.transitions).toEqual([]);
+    const destroyedReconcile = reconcileMinorCivQuestTurn(destroyedMinorState, fixtureValue(minorCivId), 'player', state.turn + 30);
+    expect(destroyedReconcile.state).toBe(destroyedMinorState);
+    expect(destroyedReconcile.transitions).toEqual([]);
+
+    const eliminatedMajorState: GameState = {
+      ...state,
+      civilizations: {
+        ...state.civilizations,
+        player: { ...fixtureValue(state.civilizations.player), isEliminated: true },
+      },
+    };
+    expect(isMinorCivAllianceActive(eliminatedMajorState, fixtureValue(minorCivId), 'player')).toBe(false);
+    const elimAction = applyQuestGameplayAction(eliminatedMajorState, {
+      type: 'gift_gold', actorCivId: 'player', minorCivId: fixtureValue(minorCivId), amount: 25, turn: state.turn,
+    });
+    expect(elimAction.state).toBe(eliminatedMajorState);
+    expect(elimAction.transitions).toEqual([]);
+    const elimReconcile = reconcileMinorCivQuestTurn(eliminatedMajorState, fixtureValue(minorCivId), 'player', state.turn + 30);
+    expect(elimReconcile.state).toBe(eliminatedMajorState);
+    expect(elimReconcile.transitions).toEqual([]);
+  });
 });

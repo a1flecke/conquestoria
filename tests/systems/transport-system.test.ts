@@ -954,7 +954,7 @@ describe('#871 cargo unload obeys closed borders', () => {
     expect(canUnloadUnitFromTransport(ready, 'transport-1', 'worker-1', { q: 1, r: -1 }).ok).toBe(true);
   });
 
-  it('rejects dead cargo, dead transport, and eliminated owner in getEmbarkedAssaultTarget', () => {
+  it('rejects dead cargo, dead transport, and eliminated owner in getEmbarkedAssaultTarget', async () => {
     const loaded = loadUnitOntoTransport(state(), 'warrior-1', 'transport-1');
     if (!loaded.ok) throw new Error('setup: expected load to succeed');
     const ready = workingStateOf({
@@ -984,5 +984,10 @@ describe('#871 cargo unload obeys closed borders', () => {
       civilizations: { ...ready.civilizations, player: { ...ready.civilizations.player!, isEliminated: true } },
     };
     expect(getEmbarkedAssaultTarget(elimOwner, 'warrior-1', { q: 1, r: -1 })).toEqual({ ok: false, reason: 'no-target' });
+
+    const { detachCargoForEmbarkedAssault } = await import('@/systems/transport-system');
+    expect(detachCargoForEmbarkedAssault(deadCargo, 'warrior-1')).toEqual({ ok: false, state: deadCargo });
+    expect(detachCargoForEmbarkedAssault(deadTransport, 'warrior-1')).toEqual({ ok: false, state: deadTransport });
+    expect(detachCargoForEmbarkedAssault(elimOwner, 'warrior-1')).toEqual({ ok: false, state: elimOwner });
   });
 });

@@ -1105,4 +1105,32 @@ describe('#1992 — peace-request lifecycle, model-checked', () => {
     const dip = createDiplomacyState(['player', 'ai-1'], 'player');
     expect(signTreaty(dip, 'player', 'player', 'open_borders', 10, 1)).toBe(dip);
   });
+
+  it('prunes self-targeted or eliminated-civ diplomatic requests and ignores self-war pairs in checkLeagueDissolution', async () => {
+    const { checkLeagueDissolution } = await import('@/systems/diplomacy-leagues');
+    const base = makeWarState();
+    const withStaleRequests: GameState = {
+      ...base,
+      civilizations: {
+        ...base.civilizations,
+        'ai-1': { ...fixtureValue(base.civilizations['ai-1']), isEliminated: true },
+      },
+      pendingDiplomacyRequests: [
+        { id: 'self-req', type: 'peace', fromCivId: 'player', toCivId: 'player', turnIssued: base.turn },
+        { id: 'elim-req', type: 'peace', fromCivId: 'ai-1', toCivId: 'player', turnIssued: base.turn },
+      ],
+    };
+    const pruned = pruneExpiredDiplomaticRequests(withStaleRequests);
+    expect(pruned.pendingDiplomacyRequests).toEqual([]);
+
+    const league = {
+      id: 'league-1',
+      name: 'Test League',
+      members: ['player', 'ai-1'],
+      formedTurn: 1,
+      leaderCivId: 'player',
+    };
+    expect(checkLeagueDissolution([league as never], [{ civA: 'player', civB: 'player' }])).toHaveLength(1);
+    expect(checkLeagueDissolution([league as never], [{ civA: 'player', civB: 'ai-1' }])).toHaveLength(0);
+  });
 });
