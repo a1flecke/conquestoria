@@ -119,16 +119,25 @@ export function showCombatPreview(deps: MapInteractionControllerDeps, intent: { 
       if (hostileStackSize > 1) {
         notes.push({ text: `${defDef.name} defends this stack. ${hostileStackSize} enemy units present.`, emphasis: 'info' });
       }
+      const openedState = session.getState();
+      const isSameTurnContext = (): boolean => {
+        const live = session.getState();
+        return live.currentPlayer === openedState.currentPlayer
+          && live.turn === openedState.turn
+          && live.playthroughId === openedState.playthroughId;
+      };
       let previewState: 'active' | 'resolved' = 'active';
       deps.panelViews.mapPreviews.battleForecast(panel, { view, notes }, {
         onCancel: () => {
           if (previewState !== 'active') return;
           previewState = 'resolved';
+          if (!isSameTurnContext()) return;
           selectionController.deselectUnit();
         },
         onAttack: () => {
           if (previewState !== 'active') return;
           previewState = 'resolved';
+          if (!isSameTurnContext()) return;
           // Read live: the player may have changed selection between the
           // preview rendering and this confirmation.
           const attackerId = selection.getSelectedUnitId();
@@ -180,9 +189,20 @@ export function showAssaultPreview(deps: MapInteractionControllerDeps, intent: {
     const panel = deps.getElementById('info-panel');
     if (panel) {
       panel.style.display = 'block';
+      const openedState = session.getState();
+      const isSameTurnContext = (): boolean => {
+        const live = session.getState();
+        return live.currentPlayer === openedState.currentPlayer
+          && live.turn === openedState.turn
+          && live.playthroughId === openedState.playthroughId;
+      };
       let previewState: 'active' | 'resolved' = 'active';
       const resolveWithSelectedUnit = (action: (selectedId: string) => void): void => {
         if (previewState !== 'active') return;
+        if (!isSameTurnContext()) {
+          previewState = 'resolved';
+          return;
+        }
         const selectedId = selection.getSelectedUnitId();
         if (!selectedId) return;
         previewState = 'resolved';
@@ -201,6 +221,7 @@ export function showAssaultPreview(deps: MapInteractionControllerDeps, intent: {
         onCancel: () => {
           if (previewState !== 'active') return;
           previewState = 'resolved';
+          if (!isSameTurnContext()) return;
           selectionController.deselectUnit();
         },
         onBombard: () => {
@@ -265,14 +286,26 @@ export function showCampAssaultPreview(deps: MapInteractionControllerDeps, inten
       panel.innerHTML = '';
       panel.appendChild(previewDiv);
 
+      const openedState = session.getState();
+      const isSameTurnContext = (): boolean => {
+        const live = session.getState();
+        return live.currentPlayer === openedState.currentPlayer
+          && live.turn === openedState.turn
+          && live.playthroughId === openedState.playthroughId;
+      };
       let previewState: 'active' | 'resolved' = 'active';
       cancelBtn.addEventListener('click', () => {
         if (previewState !== 'active') return;
         previewState = 'resolved';
+        if (!isSameTurnContext()) return;
         selectionController.deselectUnit();
       });
       attackBtn.addEventListener('click', () => {
         if (previewState !== 'active') return;
+        if (!isSameTurnContext()) {
+          previewState = 'resolved';
+          return;
+        }
         const selectedId = selection.getSelectedUnitId();
         if (!selectedId) return;
         previewState = 'resolved';

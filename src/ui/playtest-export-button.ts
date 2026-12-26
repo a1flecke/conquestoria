@@ -31,8 +31,15 @@ export function createPlaytestExportButton(
     exportState = 'exporting';
     button.disabled = true;
     button.setAttribute('aria-busy', 'true');
-    void callbacks.onExport()
+    let exportPromise: ReturnType<PlaytestExportButtonCallbacks['onExport']>;
+    try {
+      exportPromise = Promise.resolve(callbacks.onExport());
+    } catch (err) {
+      exportPromise = Promise.reject(err);
+    }
+    void exportPromise
       .then(result => {
+        if (wrapper.parentNode !== container) return;
         status.hidden = false;
         status.textContent = result.status === 'success'
           ? 'Playtest log saved on this device.'
@@ -41,13 +48,16 @@ export function createPlaytestExportButton(
             : `Export failed: ${result.message}`;
       })
       .catch(() => {
+        if (wrapper.parentNode !== container) return;
         status.hidden = false;
         status.textContent = 'Export failed: could not save playtest log.';
       })
       .finally(() => {
         exportState = 'idle';
-        button.disabled = false;
-        button.removeAttribute('aria-busy');
+        if (wrapper.parentNode === container) {
+          button.disabled = false;
+          button.removeAttribute('aria-busy');
+        }
       });
   });
 

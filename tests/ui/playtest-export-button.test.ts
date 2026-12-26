@@ -83,4 +83,39 @@ describe('createPlaytestExportButton (#1244)', () => {
     expect(status.hidden).toBe(false);
     expect(status.textContent).toContain('Export failed');
   });
+
+  it('recovers inline and unlocks the button when onExport throws synchronously', async () => {
+    const container = document.createElement('div');
+    const onExport = vi.fn(() => { throw new Error('sync storage failure'); });
+    createPlaytestExportButton(container, { onExport });
+    const button = container.querySelector('button')!;
+    const status = container.querySelector('[role="status"]') as HTMLElement;
+
+    expect(() => button.click()).not.toThrow();
+    await flush();
+
+    expect(onExport).toHaveBeenCalledTimes(1);
+    expect(button.disabled).toBe(false);
+    expect(button.getAttribute('aria-busy')).toBeNull();
+    expect(status.hidden).toBe(false);
+    expect(status.textContent).toBe('Export failed: could not save playtest log.');
+  });
+
+  it('skips status DOM updates when the button was replaced while an export was in flight', async () => {
+    const container = document.createElement('div');
+    let resolveFirst!: (res: PlaytestExportResult) => void;
+    createPlaytestExportButton(container, {
+      onExport: () => new Promise<PlaytestExportResult>(resolve => { resolveFirst = resolve; }),
+    });
+    const firstButton = container.querySelector('button')!;
+    const firstStatus = container.querySelector('[role="status"]') as HTMLElement;
+
+    firstButton.click();
+    createPlaytestExportButton(container, { onExport: async () => ({ status: 'success' }) });
+    resolveFirst({ status: 'success' });
+    await flush();
+
+    expect(firstStatus.hidden).toBe(true);
+    expect(firstStatus.textContent).toBe('');
+  });
 });

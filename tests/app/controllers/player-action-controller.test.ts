@@ -264,8 +264,55 @@ describe('PlayerActionController', () => {
 
       controller.performPreach(missionary.id, otherCity);
 
+      expect(deps.selectionController.deselectUnit).toHaveBeenCalledTimes(1);
       expect(deps.setBlockingOverlay).not.toHaveBeenCalled();
       expect(deps.uiLayer.querySelectorAll('#unit-delete-confirmation-panel')).toHaveLength(1);
+    });
+
+    it('pops blocking overlay only once if preach acknowledgment confirm/cancel fire twice', () => {
+      const { state: baseState, civId, templeCity, otherCity } = makeReligionFixture();
+      const bus = new EventBus();
+      let state = workingStateOf(foundReligion(baseState, civId, templeCity, bus));
+      state = {
+        ...state,
+        civilizations: {
+          ...state.civilizations,
+          [civId]: {
+            ...fixtureValue(state.civilizations[civId]),
+            visibility: { tiles: { [hexKey(fixtureValue(state.cities[otherCity]).position)]: 'visible' } },
+          },
+        },
+      };
+      const missionary = createUnit('missionary', civId, fixtureValue(state.cities[otherCity]).position, state.idCounters);
+      missionary.chargesRemaining = 1;
+      state.units[missionary.id] = missionary;
+      owned(state.civilizations, civId).units.push(missionary.id);
+      state.currentPlayer = civId;
+
+      let capturedConfirm: (() => void) | undefined;
+      let capturedCancel: (() => void) | undefined;
+      const { deps, controller } = build(state, {
+        bus,
+        panelViews: {
+          ...panelViews,
+          unitTurn: {
+            ...panelViews.unitTurn,
+            unitDeleteConfirmation: (_layer, opts) => {
+              capturedConfirm = opts.onConfirm;
+              capturedCancel = opts.onCancel;
+              return document.createElement('div');
+            },
+          },
+        },
+      });
+
+      controller.performPreach(missionary.id, otherCity);
+      capturedConfirm!();
+      capturedCancel!();
+
+      expect(deps.setBlockingOverlay).toHaveBeenCalledWith('unit-delete-confirmation');
+      expect(deps.setBlockingOverlay).toHaveBeenCalledWith(null);
+      expect(deps.setBlockingOverlay).toHaveBeenCalledTimes(2);
     });
   });
 
@@ -1065,5 +1112,106 @@ describe('#910 vassal war ownership', () => {
     expect(deps.session.getState().espionage!.player!.counterIntelligence).toEqual({ c1: 77 });
     expect(Object.keys(deps.session.getState().espionage!.player!.activeInterrogations ?? {})).toEqual(['interro-spy-1']);
     expect(deps.showNotification).toHaveBeenCalledTimes(1);
+  });
+
+  it('holdSiege does not attach hold-siege automation when bombardment fails', () => {
+    const { state, aiCivId } = makeFixture('hold-siege-failed-bombard');
+    placeUnit(state, 'catapult', 'siege-1', { q: 0, r: 0 });
+    state.cities['far-city'] = makeCity('far-city', { owner: aiCivId, position: { q: 8, r: 0 }, population: 3 });
+    owned(state.civilizations, aiCivId).cities = ['far-city'];
+    const { deps, controller } = build(state);
+
+    controller.holdSiege('siege-1', 'far-city');
+
+    expect(deps.session.getState().units['siege-1']?.automation).toBeUndefined();
+  });
+
+  it('city capture modal ignores duplicate clicks and rejects callbacks after playthrough changes', () => {
+    const { state, aiCivId } = makeFixture('capture-choice-single-shot');
+    state.playthroughId = 'pt-1';
+    placeUnit(state, 'warrior', 'attacker-1', { q: 0, r: 0 });
+    state.cities['target-city'] = makeCity('target-city', { owner: aiCivId, position: { q: 1, r: 0 }, population: 4 });
+    owned(state.civilizations, aiCivId).cities = ['target-city'];
+
+    let capturedOccupy: (() => void) | undefined;
+    const { deps, controller } = build(state, {
+      panelViews: {
+        ...panelViews,
+        mapEngagements: {
+          ...panelViews.mapEngagements,
+          cityCapture: (_layer, opts) => {
+            capturedOccupy = opts.onOccupy;
+            return document.createElement('div');
+          },
+        },
+      },
+    });
+
+    expect(controller.beginPlayerCityAssault('attacker-1', 'target-city')).toBe('pending');
+    // Stale playthrough click must be ignored.
+    deps.session.commit({ ...deps.session.getState(), playthroughId: 'pt-2' });
+    capturedOccupy!();
+    expect(deps.turnFlow.finalizePendingCityCaptureChoice).not.toHaveBeenCalled();
+
+    // Fresh assault accepts only the first choice and ignores duplicate clicks.
+    const { state: state2, aiCivId: ai2 } = makeFixture('capture-choice-single-shot-2');
+    state2.playthroughId = 'pt-2';
+    placeUnit(state2, 'warrior', 'attacker-2', { q: 0, r: 0 });
+    state2.cities['target-city-2'] = makeCity('target-city-2', { owner: ai2, position: { q: 1, r: 0 }, population: 4 });
+    owned(state2.civilizations, ai2).cities = ['target-city-2'];
+    let liveOccupy: (() => void) | undefined;
+    let liveRaze: (() => void) | undefined;
+    const second = build(state2, {
+      panelViews: {
+        ...panelViews,
+        mapEngagements: {
+          ...panelViews.mapEngagements,
+          cityCapture: (_layer, opts) => {
+            liveOccupy = opts.onOccupy;
+            liveRaze = opts.onRaze;
+            return document.createElement('div');
+          },
+        },
+      },
+    });
+    expect(second.controller.beginPlayerCityAssault('attacker-2', 'target-city-2')).toBe('pending');
+    liveOccupy!();
+    liveRaze!();
+    expect(second.deps.turnFlow.finalizePendingCityCaptureChoice).toHaveBeenCalledTimes(1);
+    expect(second.deps.turnFlow.finalizePendingCityCaptureChoice).toHaveBeenCalledWith('occupy', undefined);
+  });
+
+  it('combat-flash completion skips selectNextUnit when viewer, turn, or playthrough changed', () => {
+    const { state, aiCivId } = makeFixture('combat-flash-stale');
+    state.playthroughId = 'pt-1';
+    const counters = { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 };
+    const attacker = { ...createUnit('warrior', 'player', { q: 0, r: 0 }, counters), id: 'attacker-1' };
+    const defender = { ...createUnit('warrior', aiCivId, { q: 1, r: 0 }, counters), id: 'defender-1' };
+    const pSettler = { ...createUnit('settler', 'player', { q: 0, r: 1 }, counters), id: 'p-settler', hasActed: true, movementPointsLeft: 0 };
+    const aiSettler = { ...createUnit('settler', aiCivId, { q: 2, r: 1 }, counters), id: 'ai-settler', hasActed: true, movementPointsLeft: 0 };
+    state.units = { [attacker.id]: attacker, [defender.id]: defender, [pSettler.id]: pSettler, [aiSettler.id]: aiSettler };
+    owned(state.civilizations, 'player').units = [attacker.id, pSettler.id];
+    owned(state.civilizations, aiCivId).units = [defender.id, aiSettler.id];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [aiCivId];
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles[hexKey(defender.position)] = 'visible';
+
+    let flashDone: (() => void) | undefined;
+    const { deps, controller } = build(state, {
+      renderLoop: {
+        camera: { centerOn: vi.fn() },
+        setGameState: vi.fn(),
+        playEffect: vi.fn((_effect, _dur, _opts, onDone) => {
+          flashDone = onDone;
+          return 'fx-1';
+        }),
+      },
+    });
+
+    controller.executeAttack('attacker-1', hexKey(defender.position));
+    expect(flashDone).toBeDefined();
+
+    deps.session.commit({ ...deps.session.getState(), playthroughId: 'pt-2' });
+    flashDone!();
+    expect(deps.selectionController.selectNextUnit).not.toHaveBeenCalled();
   });
 });

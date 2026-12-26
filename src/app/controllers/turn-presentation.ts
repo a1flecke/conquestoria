@@ -58,6 +58,8 @@ export function createTurnPresentation(deps: TurnFlowControllerDeps): TurnPresen
         : state.gameOverReason === 'science'
           ? 'Science Victory'
           : outcome.outcome === 'victory' ? 'Domination Victory' : 'Campaign Defeat';
+    type VictoryActionState = 'pending' | 'settled';
+    let victoryActionState: VictoryActionState = 'pending';
     ceremonies.enqueueVictory({
       winnerName: outcome.winnerName,
       victoryType,
@@ -68,6 +70,8 @@ export function createTurnPresentation(deps: TurnFlowControllerDeps): TurnPresen
       standings: outcome.standings,
       turn: state.turn,
       onNewGame: () => {
+        if (victoryActionState !== 'pending') return;
+        victoryActionState = 'settled';
         deps.getElementById('victory-panel')?.remove();
         deps.showGameModeSelection();
       },

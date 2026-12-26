@@ -1695,6 +1695,89 @@ describe('createTurnFlowController', () => {
       expect(host.isInteractionBlocked()).toBe(false);
       uiLayer.remove();
     });
+
+    it('invokes victory onNewGame only once if the button callback fires twice', () => {
+      const state = makeFixture();
+      state.gameOver = true;
+      state.winner = 'player';
+      let capturedNewGame: (() => void) | undefined;
+      const deps = baseDeps(state);
+      vi.spyOn(deps.ceremonies, 'enqueueVictory').mockImplementation(spec => {
+        capturedNewGame = spec.onNewGame;
+      });
+
+      expect(createTurnFlowController(deps).handleVictoryIfNeeded()).toBe(true);
+      capturedNewGame!();
+      capturedNewGame!();
+
+      expect(deps.showGameModeSelection).toHaveBeenCalledTimes(1);
+    });
+
+    it('ignores a stale hot-seat handoff ready callback and autosave completion after playthrough changes', async () => {
+      const state = makeHotSeatFixture();
+      state.playthroughId = 'hs-campaign-1';
+      let resolveSave!: () => void;
+      const setReady = vi.fn();
+      let capturedOnReady: ((summary: Parameters<NonNullable<Parameters<typeof panelViews.turnFlow.handoff>[4]>['onReady']>[0]) => Promise<void> | void) | undefined;
+      const deps = baseDeps(state, {
+        saves: {
+          autoSave: vi.fn(() => new Promise<void>(resolve => { resolveSave = resolve; })),
+        },
+        panelViews: {
+          ...panelViews,
+          turnFlow: {
+            ...panelViews.turnFlow,
+            handoff: (_layer, _s, _nextId, _nextName, opts) => {
+              capturedOnReady = opts.onReady;
+              return {
+                setReady,
+                setRecipient: vi.fn(),
+                setError: vi.fn(),
+                remove: vi.fn(),
+              };
+            },
+          },
+        },
+      });
+      const turnFlow = createTurnFlowController(deps);
+
+      await turnFlow.beginHotSeatHandoff(state.hotSeat!, false);
+      // Switch to another campaign while the intermediate handoff autosave is still pending.
+      deps.session.commit({ ...deps.session.getState(), playthroughId: 'hs-campaign-2' });
+      resolveSave();
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(setReady).not.toHaveBeenCalled();
+
+      // Even if a stale ready callback fires, it must not enter a viewer turn in campaign 2.
+      await capturedOnReady!({ turn: state.turn, items: [], highlightCount: 0, hasStrategicWarning: false } as never);
+      expect(deps.setBlockingOverlay).not.toHaveBeenCalledWith(null);
+    });
+
+    it('does not emit game:saved for a previous campaign when solo autoSave resolves after playthrough changes', async () => {
+      const state = makeFixture();
+      state.playthroughId = 'solo-1';
+      clearRequiredChoices(state, 'player');
+      let resolveSave!: () => void;
+      const savedEvents: unknown[] = [];
+      const deps = baseDeps(state, {
+        saves: {
+          autoSave: vi.fn(() => new Promise<void>(resolve => { resolveSave = resolve; })),
+        },
+      });
+      deps.bus.on('game:saved', payload => { savedEvents.push(payload); });
+      const turnFlow = createTurnFlowController(deps);
+
+      const endTurnPromise = turnFlow.endTurn({ allowUnmovedUnits: true });
+      await vi.waitFor(() => expect(deps.saves.autoSave).toHaveBeenCalledTimes(1));
+
+      deps.session.commit({ ...deps.session.getState(), playthroughId: 'solo-2' });
+      resolveSave();
+      await endTurnPromise;
+
+      expect(savedEvents).toHaveLength(0);
+    });
   });
 });
 

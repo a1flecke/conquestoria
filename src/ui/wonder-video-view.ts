@@ -152,8 +152,14 @@ export function createWonderVideoView(options: WonderVideoViewOptions): HTMLElem
     lifecycle = { kind: 'playing', attempt, observer: lifecycle.observer };
     root.dataset.wonderVideoState = 'playing';
     toggle.textContent = 'Pause';
-    // Older engines return nothing from play(); wrapping it handles both shapes.
-    void Promise.resolve(video.play()).catch(() => {
+    // Older engines return nothing from play(), and some throw synchronously; handle all shapes.
+    let playAttempt: Promise<void>;
+    try {
+      playAttempt = Promise.resolve(video.play());
+    } catch (err) {
+      playAttempt = Promise.reject(err);
+    }
+    void playAttempt.catch(() => {
       if (lifecycle.kind !== 'playing' || lifecycle.attempt !== attempt) return;
       enterFallback();
     });
