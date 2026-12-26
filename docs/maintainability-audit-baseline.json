@@ -65,7 +65,7 @@
   },
   {
    "pair": "app -> kernel",
-   "count": 33
+   "count": 34
   },
   {
    "pair": "app -> presentation",
@@ -85,11 +85,11 @@
   },
   {
    "pair": "audio -> kernel",
-   "count": 1
+   "count": 2
   },
   {
    "pair": "audio -> systems",
-   "count": 9
+   "count": 10
   },
   {
    "pair": "engine -> core",
@@ -101,7 +101,7 @@
   },
   {
    "pair": "engine -> systems",
-   "count": 928
+   "count": 929
   },
   {
    "pair": "main.ts -> adapters",
@@ -161,7 +161,7 @@
   },
   {
    "pair": "renderer -> systems",
-   "count": 61
+   "count": 62
   },
   {
    "pair": "storage -> kernel",
@@ -205,7 +205,7 @@
   },
   {
    "pair": "ui -> systems",
-   "count": 318
+   "count": 320
   }
  ]
 }
