@@ -302,6 +302,13 @@ export class SpriteOverlay {
       for (const memberId of entry.memberIds) this._activeIds.add(memberId);
     }
   }
+
+  /** Clear pooled sprite nodes and detach #sprite-overlay from the DOM. Safe to call more than once. */
+  dispose(): void {
+    this.clearPool();
+    this._activeIds.clear();
+    this.container.remove();
+  }
 }
 
 /** The PNG sprite behind a pooled element, or null for an SVG sprite (the element says which player built it). */

@@ -136,6 +136,27 @@ export class PirateSpriteStateController {
     return earliest;
   }
 
+  /**
+   * Drop every timed transient whose window has elapsed. Returns true when at least one
+   * entry was removed so callers can mark the overlay stale and let the idle scheduler sleep
+   * even when the entity was killed, fogged, or off-screen and never read through resolve().
+   */
+  pruneExpired(nowMs: number): boolean {
+    let pruned = false;
+    for (const [entityId, transient] of this.transients) {
+      if (transient.expiresAtMs !== undefined && transient.expiresAtMs <= nowMs) {
+        this.transients.delete(entityId);
+        pruned = true;
+      }
+    }
+    return pruned;
+  }
+
+  /** Drop every transient visual state (e.g. when switching campaigns). */
+  clear(): void {
+    this.transients.clear();
+  }
+
   resolve(entityId: string, persistent: PersistentVisualState, nowMs: number): PirateSpriteVisualState {
     const transient = this.transients.get(entityId);
     if (transient?.expiresAtMs !== undefined && transient.expiresAtMs <= nowMs) {

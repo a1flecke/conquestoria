@@ -156,4 +156,26 @@ describe('AnimationSystem camera tracking', () => {
       expect(Number.isNaN(arg)).toBe(false);
     }
   });
+
+  it('still invokes subsequent completed effect callbacks if an earlier callback throws', () => {
+    const animations = new AnimationSystem();
+    const coord = { q: 1, r: 1 };
+    const secondComplete = vi.fn();
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const start = performance.now();
+      animations.add('combat-flash', 100, { coord }, () => {
+        throw new Error('boom');
+      });
+      animations.add('disembark-flash', 100, { coord }, secondComplete);
+
+      animations.advance(start + 200);
+
+      expect(secondComplete).toHaveBeenCalledTimes(1);
+      expect(animations.hasActive()).toBe(false);
+      expect(errorSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      errorSpy.mockRestore();
+    }
+  });
 });

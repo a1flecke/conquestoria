@@ -134,4 +134,24 @@ describe('resolveTransientState', () => {
     expect(controller.resolveTransientState('merchant-wagon-1', 1_100)).toBe('work');
     expect(controller.resolveTransientState('merchant-wagon-1', 1_000 + 10_000)).toBe('idle');
   });
+
+  it('pruneExpired drops elapsed timed transients while preserving active and untimed entries', () => {
+    const controller = new PirateSpriteStateController();
+    controller.apply({ type: 'hurt', entityId: 'short-lived' }, 1_000);
+    controller.apply({ type: 'attack', entityId: 'longer-lived' }, 1_000);
+    controller.apply({ type: 'relocation-started', entityId: 'relocating-hq' }, 1_000);
+
+    expect(controller.pruneExpired(1_000 + HURT_STATE_MS - 1)).toBe(false);
+    expect(controller.pruneExpired(1_000 + HURT_STATE_MS)).toBe(true);
+    expect(controller.resolveTransientState('short-lived', 1_000 + HURT_STATE_MS)).toBe('idle');
+    expect(controller.resolveTransientState('longer-lived', 1_000 + HURT_STATE_MS)).toBe('attack');
+    expect(controller.nextExpiryMs()).toBe(2_500);
+
+    expect(controller.pruneExpired(2_500)).toBe(true);
+    expect(controller.nextExpiryMs()).toBeNull();
+    expect(controller.resolveTransientState('relocating-hq', 5_000)).toBe('walk');
+
+    controller.clear();
+    expect(controller.resolveTransientState('relocating-hq', 5_000)).toBe('idle');
+  });
 });

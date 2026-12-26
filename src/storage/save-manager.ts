@@ -272,11 +272,7 @@ export interface InvariantJournalEntry {
   readonly violations: readonly { readonly invariant: string; readonly count: number }[];
 }
 
-/**
- * Check a saved state and append what it breaks to the device-local journal (IndexedDB, never sent anywhere).
- * Returns the entry, or `null` for a consistent state, which writes nothing.
- */
-export async function recordAutosaveInvariantViolations(
+async function recordAutosaveInvariantViolationsNow(
   state: GameState,
   recordedAt: number = Date.now(),
 ): Promise<InvariantJournalEntry | null> {
@@ -293,6 +289,17 @@ export async function recordAutosaveInvariantViolations(
   const journal = Array.isArray(existing) ? existing : [];
   await dbPut(INVARIANT_JOURNAL_KEY, [...journal, entry].slice(-INVARIANT_JOURNAL_LIMIT));
   return entry;
+}
+
+/**
+ * Check a saved state and append what it breaks to the device-local journal (IndexedDB, never sent anywhere).
+ * Returns the entry, or `null` for a consistent state, which writes nothing.
+ */
+export function recordAutosaveInvariantViolations(
+  state: GameState,
+  recordedAt: number = Date.now(),
+): Promise<InvariantJournalEntry | null> {
+  return serializeSaveWrite(() => recordAutosaveInvariantViolationsNow(state, recordedAt));
 }
 
 /** An invariant name as the registry spells them (kebab-case); anything else in a stored entry is dropped on read. */
@@ -330,8 +337,8 @@ export async function readInvariantJournal(): Promise<InvariantJournalEntry[]> {
 }
 
 /** Delete every journal entry. Saves are untouched. */
-export async function clearInvariantJournal(): Promise<void> {
-  await dbDelete(INVARIANT_JOURNAL_KEY);
+export function clearInvariantJournal(): Promise<void> {
+  return serializeSaveWrite(() => dbDelete(INVARIANT_JOURNAL_KEY));
 }
 
 // --- Diagnostics journal (#1997) ---
@@ -343,12 +350,13 @@ export async function readDiagnosticsJournal(): Promise<DiagnosticsJournalEntry[
   return Array.isArray(stored) ? (stored as DiagnosticsJournalEntry[]) : [];
 }
 
-export async function writeDiagnosticsJournal(entries: readonly DiagnosticsJournalEntry[]): Promise<void> {
-  await dbPut(DIAGNOSTICS_JOURNAL_KEY, [...entries]);
+export function writeDiagnosticsJournal(entries: readonly DiagnosticsJournalEntry[]): Promise<void> {
+  const snapshot = [...entries];
+  return serializeSaveWrite(() => dbPut(DIAGNOSTICS_JOURNAL_KEY, snapshot));
 }
 
-export async function clearDiagnosticsJournal(): Promise<void> {
-  await dbDelete(DIAGNOSTICS_JOURNAL_KEY);
+export function clearDiagnosticsJournal(): Promise<void> {
+  return serializeSaveWrite(() => dbDelete(DIAGNOSTICS_JOURNAL_KEY));
 }
 
 // --- Auto-save ---
@@ -384,7 +392,7 @@ async function autoSaveNow(resolved: GameState, audited: GameState): Promise<voi
   // round that broke it). It runs in every build: this module is loaded by Node-side e2e specs, where `import.meta`
   // cannot be read. The save is durable before the check runs, and nothing the check does can fail it.
   try {
-    await recordAutosaveInvariantViolations(audited);
+    await recordAutosaveInvariantViolationsNow(audited);
   } catch (error) {
     console.warn('[save] autosave invariant check could not be recorded:', error instanceof Error ? error.name : typeof error);
   }

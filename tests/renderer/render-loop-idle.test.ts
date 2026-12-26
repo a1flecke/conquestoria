@@ -504,4 +504,100 @@ describe('idle-aware render scheduling (#1439)', () => {
       loop.stop();
     });
   });
+
+  it('returns to true idle after an unread combat transient expires (no permanent 1ms wake loop)', () => {
+    const { loop, paints } = makeLoop();
+    loop.start();
+    // Both attacker and defender are absent from state.units (e.g. fogged or killed without a death snapshot).
+    loop.applyCombatVisual({
+      attackerId: 'missing-attacker',
+      defenderId: 'missing-defender',
+      attackerSurvived: false,
+      defenderSurvived: false,
+    } as never, performance.now());
+    drain();
+    expect(frames).toHaveLength(0);
+
+    vi.advanceTimersByTime(2_000);
+    expect(frames).toHaveLength(1);
+    runFrame();
+    const settledPaints = paints();
+    expect(frames).toHaveLength(0);
+
+    // Without pruning expired transients in advance(), armWakeTimer() would keep firing every 1ms forever.
+    vi.advanceTimersByTime(10_000);
+    expect(frames).toHaveLength(0);
+    expect(paints()).toBe(settledPaints);
+    loop.stop();
+  });
+
+  it('clears transient overlays, combat transients, and movement animations on campaign switch', () => {
+    const { loop } = makeLoop();
+    const campaignA = { ...state(), playthroughId: 'campaign-a' } as GameState;
+    const campaignB = { ...state(), playthroughId: 'campaign-b' } as GameState;
+    loop.setGameState(campaignA);
+    loop.start();
+    loop.toggleAirDefenseOverlay();
+    loop.toggleSupplyOverlay();
+    expect(loop.isAirDefenseOverlayEnabled('player')).toBe(true);
+    expect(loop.isSupplyOverlayEnabled('player')).toBe(true);
+
+    const movedDone = vi.fn();
+    loop.animateUnitMove(campaignA.units.u1!, [{ q: 0, r: 0 }, { q: 1, r: 0 }], movedDone);
+    loop.applyCombatVisual({
+      attackerId: 'missing-attacker',
+      defenderId: 'missing-defender',
+      attackerSurvived: true,
+      defenderSurvived: true,
+    } as never, performance.now());
+    expect(loop.hasMovingUnit('u1')).toBe(true);
+
+    loop.setGameState(campaignB);
+    expect(movedDone).toHaveBeenCalledTimes(1);
+    expect(loop.hasMovingUnit('u1')).toBe(false);
+    expect(loop.isAirDefenseOverlayEnabled('player')).toBe(false);
+    expect(loop.isSupplyOverlayEnabled('player')).toBe(false);
+
+    drain();
+    expect(frames).toHaveLength(0);
+    // No stale combat transient timers should wake the loop in campaign B.
+    vi.advanceTimersByTime(5_000);
+    expect(frames).toHaveLength(0);
+    loop.stop();
+  });
+
+  it('still completes remaining movement animations when an earlier movement callback throws', () => {
+    const { loop } = makeLoop();
+    const s = state();
+    loop.setGameState({
+      ...s,
+      units: {
+        ...s.units,
+        u2: { id: 'u2', owner: 'player', type: 'warrior', position: { q: 0, r: 0 }, health: 100 },
+      },
+    } as unknown as GameState);
+    loop.start();
+    const secondDone = vi.fn();
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      loop.animateUnitMove(s.units.u1!, [{ q: 0, r: 0 }, { q: 1, r: 0 }], () => {
+        throw new Error('stale movement callback');
+      });
+      loop.animateUnitMove(
+        { id: 'u2', owner: 'player', type: 'warrior', position: { q: 0, r: 0 }, health: 100 } as never,
+        [{ q: 0, r: 0 }, { q: 1, r: 0 }],
+        secondDone,
+      );
+      frames = [];
+      vi.advanceTimersByTime(5_000);
+
+      expect(secondDone).toHaveBeenCalledTimes(1);
+      expect(loop.hasMovingUnit('u1')).toBe(false);
+      expect(loop.hasMovingUnit('u2')).toBe(false);
+      expect(errorSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      errorSpy.mockRestore();
+      loop.stop();
+    }
+  });
 });
