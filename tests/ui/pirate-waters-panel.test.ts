@@ -34,7 +34,7 @@ describe('Pirate Waters panel', () => {
     const container = document.createElement('div');
     const callbacks = {
       onClose: vi.fn(), onSelectFaction: vi.fn(), onFocus: vi.fn(),
-      onPayTribute: vi.fn(() => ({ success: true })), onHireFlotilla: vi.fn(), onOpenAssault: vi.fn(),
+      onPayTribute: vi.fn(() => ({ ok: true })), onHireFlotilla: vi.fn(), onOpenAssault: vi.fn(),
     };
     const panel = createPirateWatersPanel(container, presentation(), callbacks as any);
 
@@ -116,7 +116,7 @@ describe('Pirate Waters panel', () => {
         data = presentation();
         data.factions[0].tributeQuote = { available: false, reason: 'Tribute protection is already active.', cost: 40 };
         render();
-        return { success: true };
+        return { ok: true };
       },
       onHireFlotilla: vi.fn(), onOpenAssault: vi.fn(),
     } as any);
@@ -166,7 +166,7 @@ describe('Pirate Waters panel', () => {
         data.factions[1].contractTargets = [];
         data.factions[1].contractUnavailableReason = 'This flotilla is already under contract.';
         render();
-        return { success: true };
+        return { ok: true };
       },
       onOpenAssault: vi.fn(),
     } as any);

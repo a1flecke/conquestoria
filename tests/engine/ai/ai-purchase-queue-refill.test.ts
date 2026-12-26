@@ -101,7 +101,7 @@ describe('AI refills a queue its own purchase emptied (#1688)', () => {
     const original = rushBuy.rushBuyActiveProduction;
     const spy = vi.spyOn(rushBuy, 'rushBuyActiveProduction').mockImplementation((...args) => {
       const result = original(...args);
-      if (result.success) purchases.push(args[2]);
+      if (result.ok) purchases.push(args[2]);
       return result;
     });
     let after: GameState;

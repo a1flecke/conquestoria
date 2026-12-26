@@ -292,7 +292,7 @@ describe('#1507 MR10 — frozen active soft terms', () => {
       new EventBus(),
       { expectedOccurrence: fixtureValue(activated.cities[cityId]).productionMaterials!.activeOccurrence },
     );
-    expect(result.success).toBe(true);
+    expect(result.ok).toBe(true);
     expect(fixtureValue(result.state.cities[cityId]).buildings).toContain('factory');
     expect(fixtureValue(result.state.materialReservesByCiv!.player).balances[coal]).toEqual({ native: 0, imported: 0 });
   });

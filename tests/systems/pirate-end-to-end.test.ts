@@ -176,7 +176,7 @@ describe('deterministic pirate campaign lifecycle', () => {
     const faction = ownedPirates(actionState).factions[factionId];
     fixtureValue(faction).demandByCiv.player = { demandedRound: actionState.turn, lastReminderRound: null, quotedCost: 15 };
     const tribute = payPirateTribute(actionState, factionId, 'player');
-    expect(tribute.success).toBe(true);
+    expect(tribute.ok).toBe(true);
     actionState = workingStateOf(tribute.state);
     expect(fixtureValue(fixtureValue(actionState.pirates!.factions[factionId]).tributeByCiv.player).protectedUntilRound)
       .toBe(actionState.turn + 15);
@@ -203,7 +203,7 @@ describe('deterministic pirate campaign lifecycle', () => {
     owned(owned(actionState.civilizations, 'player'), 'visibility').tiles['2,2'] = 'fog';
 
     const hired = hirePirateFlotilla(actionState, factionId, 'player', 'ai-1');
-    expect(hired.success).toBe(true);
+    expect(hired.ok).toBe(true);
     const raid = recordPirateContractRaid(hired.state, factionId, 'e2e-raid');
     expect(fixtureValue(raid.state.pirates!.factions[factionId]).contract?.successfulRaidCount).toBe(1);
     expect(recordPirateContractRaid(raid.state, factionId, 'e2e-raid').state).toBe(raid.state);

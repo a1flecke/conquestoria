@@ -128,7 +128,7 @@ describe('the panel only promises what the real turn delivers', () => {
 
     expect(panel.querySelector<HTMLButtonElement>('[data-rush-buy]')!.disabled).toBe(true);
     const result = rushBuyActiveProduction(state, 'player', CITY, new EventBus());
-    expect(result.success).toBe(false);
+    expect(result.ok).toBe(false);
     expect(panel.querySelector('[data-rush-note]')).toBeNull();
   });
 
@@ -136,8 +136,8 @@ describe('the panel only promises what the real turn delivers', () => {
     const { state, city } = game('pt-buy');
     city.productionQueue = [slowItem(state), 'warrior'];
     const bought = rushBuyActiveProduction(state, 'player', CITY, new EventBus());
-    expect(bought.success).toBe(true);
-    if (!bought.success) return;
+    expect(bought.ok).toBe(true);
+    if (!bought.ok) return;
     expect(bought.state.cities[CITY]!.productionQueue).toEqual(['warrior']);
     expect(fixtureValue(bought.state.civilizations.player).gold).toBeLessThan(5000);
   });

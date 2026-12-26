@@ -145,7 +145,7 @@ export function applyPirateAiResponse(state: GameState, civId: string, bus: Even
   for (const faction of presentation.factions) {
     if (blockadingFactionIds.has(faction.factionId) && faction.tributeQuote.available) {
       const tribute = payPirateTribute(nextState, faction.factionId, civId);
-      if (tribute.success) nextState = tribute.state;
+      if (tribute.ok) nextState = tribute.state;
     }
   }
 
@@ -154,7 +154,7 @@ export function applyPirateAiResponse(state: GameState, civId: string, bus: Even
     const target = faction.contractTargets.find(candidate => civ.diplomacy.atWarWith.includes(candidate.civId));
     if (!target || requireIndex(nextState.civilizations, civId).gold < target.cost * 2) continue;
     const hired = hirePirateFlotilla(nextState, faction.factionId, civId, target.civId);
-    if (hired.success) {
+    if (hired.ok) {
       nextState = hired.state;
       break;
     }
@@ -213,7 +213,7 @@ export function applyPirateAiResponse(state: GameState, civId: string, bus: Even
     );
     if (assaultFaction) {
       const assault = assaultPirateEnclave(nextState, assaultFaction.factionId, unitId);
-      if (assault.success) nextState = assault.state;
+      if (assault.ok) nextState = assault.state;
       continue;
     }
 

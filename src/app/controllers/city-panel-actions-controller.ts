@@ -95,7 +95,7 @@ export function createCityPanelActionsController(
         (policyId, enabled) => {
           if (!stillCurrent()) return;
           const result = setGovernancePolicy(deps.session.getState(), civId, policyId, enabled);
-          if (!result.success) {
+          if (!result.ok) {
             deps.showNotification(result.message, 'warning');
             return;
           }
@@ -108,7 +108,7 @@ export function createCityPanelActionsController(
           const result = assign
             ? assignGovernor(deps.session.getState(), civId, cityId)
             : removeGovernor(deps.session.getState(), civId, cityId);
-          if (!result.success) {
+          if (!result.ok) {
             deps.showNotification(result.message, 'warning');
             return;
           }
@@ -119,7 +119,7 @@ export function createCityPanelActionsController(
         (fromCityId, toCityId) => {
           if (!stillCurrent()) return;
           const result = moveGovernor(deps.session.getState(), civId, fromCityId, toCityId);
-          if (!result.success) {
+          if (!result.ok) {
             deps.showNotification(result.message, 'warning');
             return;
           }
@@ -447,7 +447,7 @@ export function createCityPanelActionsController(
           deps.bus,
           { expectedOccurrence: targetCity.productionMaterials?.activeOccurrence ?? 0 },
         );
-        if (!result.success) {
+        if (!result.ok) {
           deps.showNotification(result.message, 'warning');
           return deps.session.getState();
         }
@@ -478,7 +478,7 @@ export function createCityPanelActionsController(
       },
       onQuarantineCrisis: (crisisId, cityId) => {
         const result = applyQuarantine(deps.session.getState(), crisisId, cityId);
-        if (!result.success) {
+        if (!result.ok) {
           deps.showNotification(result.message, 'warning');
           return deps.session.getState();
         }
@@ -488,7 +488,7 @@ export function createCityPanelActionsController(
       },
       onRemedyCrisis: (crisisId, cityId) => {
         const result = applyRemedy(deps.session.getState(), crisisId, cityId);
-        if (!result.success) {
+        if (!result.ok) {
           deps.showNotification(result.message, 'warning');
           return deps.session.getState();
         }
@@ -498,7 +498,7 @@ export function createCityPanelActionsController(
       },
       onEmpireContainment: (crisisId) => {
         const result = applyEmpireContainment(deps.session.getState(), crisisId, deps.bus);
-        if (!result.success) {
+        if (!result.ok) {
           deps.showNotification(result.message, 'warning');
           return deps.session.getState();
         }

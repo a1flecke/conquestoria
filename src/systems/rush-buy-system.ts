@@ -42,8 +42,8 @@ export function completesFromOwnProduction(state: GameState, civId: string, city
 }
 
 export type RushBuyResult =
-  | { success: true; state: GameState; itemId: string; label: string; cost: number; status: EconomyProjection }
-  | { success: false; state: GameState; reason: RushBuyDisabledReason; message: string };
+  | { ok: true; state: GameState; itemId: string; label: string; cost: number; status: EconomyProjection }
+  | { ok: false; state: GameState; reason: RushBuyDisabledReason; message: string };
 
 export interface RushBuyOptions {
   /**
@@ -64,7 +64,7 @@ export function rushBuyActiveProduction(
   const quote = getRushBuyQuote(state, civId, cityId);
   if (!quote.available || !quote.itemId) {
     return {
-      success: false,
+      ok: false,
       state,
       reason: quote.reason ?? 'invalid-active-item',
       message: quote.message ?? 'This production item cannot be bought.',
@@ -74,13 +74,13 @@ export function rushBuyActiveProduction(
   const city = state.cities[cityId];
   const civ = state.civilizations[civId];
   if (!city || !civ || civ.isEliminated || city.owner !== civId) {
-    return { success: false, state, reason: 'not-owner', message: 'Only the owner can buy production.' };
+    return { ok: false, state, reason: 'not-owner', message: 'Only the owner can buy production.' };
   }
 
   const occurrence = city.productionMaterials?.activeOccurrence ?? 0;
   if (options.expectedOccurrence !== undefined && options.expectedOccurrence !== occurrence) {
     return {
-      success: false,
+      ok: false,
       state,
       reason: 'stale-occurrence',
       message: 'The city’s active production changed. Try again.',
@@ -92,7 +92,7 @@ export function rushBuyActiveProduction(
   const materialSpend = spendActiveMaterialRecipe(state, cityId);
   if (!materialSpend.ok) {
     return {
-      success: false,
+      ok: false,
       state,
       reason: 'not-enough-materials',
       message: 'Not enough materials to buy this item.',
@@ -103,13 +103,13 @@ export function rushBuyActiveProduction(
 
   const completion = completeCityProductionItem(candidateCity, quote.itemId);
   if (!completion.completedBuilding && !completion.completedUnit) {
-    return { success: false, state, reason: 'invalid-active-item', message: 'This production item cannot be bought.' };
+    return { ok: false, state, reason: 'invalid-active-item', message: 'This production item cannot be bought.' };
   }
 
   const buyer = requireIndex(candidate.civilizations, civId);
   const nextCiv = { ...buyer, gold: buyer.gold - quote.cost, units: [...buyer.units] };
   if (nextCiv.gold < 0) {
-    return { success: false, state, reason: 'not-enough-gold', message: `Not enough gold: need ${quote.cost}.` };
+    return { ok: false, state, reason: 'not-enough-gold', message: `Not enough gold: need ${quote.cost}.` };
   }
 
   let nextState: GameState = {
@@ -132,7 +132,7 @@ export function rushBuyActiveProduction(
     // Placement/basing is part of the same transaction: a refusal returns the original state.
     const made = completeUnitProduction(nextState, { civId, cityId, unitType: completion.completedUnit });
     if (!made.ok) {
-      return { success: false, state, reason: 'invalid-active-item', message: 'This unit cannot be completed here right now.' };
+      return { ok: false, state, reason: 'invalid-active-item', message: 'This unit cannot be completed here right now.' };
     }
     nextState = made.state;
     // The purchased head is a real occurrence transition: fund the promoted head.
@@ -160,7 +160,7 @@ export function rushBuyActiveProduction(
   };
 
   return {
-    success: true,
+    ok: true,
     state: nextState,
     itemId: quote.itemId,
     label: getProductionLabel(quote.itemId),

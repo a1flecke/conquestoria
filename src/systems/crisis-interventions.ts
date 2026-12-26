@@ -9,24 +9,24 @@ export function applyQuarantine(
   state: GameState,
   crisisId: string,
   cityId: string,
-): { success: boolean; state: GameState; message: string } {
+): { ok: boolean; state: GameState; message: string } {
   const crisis = state.activeCrises?.[crisisId];
-  if (!crisis) return { success: false, state, message: 'No such crisis.' };
+  if (!crisis) return { ok: false, state, message: 'No such crisis.' };
   const civ = state.civilizations[crisis.targetCivId];
-  if (!civ || civ.isEliminated) return { success: false, state, message: 'No such civilization.' };
+  if (!civ || civ.isEliminated) return { ok: false, state, message: 'No such civilization.' };
   const city = state.cities[cityId];
   if (!city || !crisis.cityIds.includes(cityId) || city.owner !== crisis.targetCivId) {
-    return { success: false, state, message: 'That city is not affected by this crisis.' };
+    return { ok: false, state, message: 'That city is not affected by this crisis.' };
   }
   if (crisis.quarantinedCityIds?.includes(cityId)) {
-    return { success: false, state, message: 'Already quarantined.' };
+    return { ok: false, state, message: 'Already quarantined.' };
   }
   const updated: ActiveCrisis = {
     ...crisis,
     quarantinedCityIds: [...(crisis.quarantinedCityIds ?? []), cityId],
   };
   return {
-    success: true,
+    ok: true,
     message: 'Quarantined — spread stopped.',
     state: { ...state, activeCrises: { ...(state.activeCrises ?? {}), [crisisId]: updated } },
   };
@@ -36,34 +36,34 @@ export function applyRemedy(
   state: GameState,
   crisisId: string,
   cityId: string,
-): { success: boolean; state: GameState; message: string } {
+): { ok: boolean; state: GameState; message: string } {
   const crisis = state.activeCrises?.[crisisId];
-  if (!crisis) return { success: false, state, message: 'No such crisis.' };
+  if (!crisis) return { ok: false, state, message: 'No such crisis.' };
   const city = state.cities[cityId];
-  if (!city) return { success: false, state, message: 'No such city.' };
+  if (!city) return { ok: false, state, message: 'No such city.' };
   if (!crisis.cityIds.includes(cityId) || city.owner !== crisis.targetCivId) {
-    return { success: false, state, message: 'That city is not affected by this crisis.' };
+    return { ok: false, state, message: 'That city is not affected by this crisis.' };
   }
   if (crisis.sabotage !== undefined && crisis.sabotage.untilTurn > state.turn) {
-    return { success: false, state, message: 'Relief efforts are being sabotaged — resolve that first.' };
+    return { ok: false, state, message: 'Relief efforts are being sabotaged — resolve that first.' };
   }
   if (crisis.remedyCompletionByCity?.[cityId] !== undefined) {
-    return { success: false, state, message: 'A remedy is already underway in this city.' };
+    return { ok: false, state, message: 'A remedy is already underway in this city.' };
   }
   const civ = state.civilizations[crisis.targetCivId];
   if (!civ || civ.isEliminated) {
-    return { success: false, state, message: 'No such civilization.' };
+    return { ok: false, state, message: 'No such civilization.' };
   }
   const cost = getCityAppeaseCost(city);
   if (civ.gold < cost) {
-    return { success: false, state, message: `Not enough gold — funding a remedy costs ${cost}.` };
+    return { ok: false, state, message: `Not enough gold — funding a remedy costs ${cost}.` };
   }
   const updated: ActiveCrisis = {
     ...crisis,
     remedyCompletionByCity: { ...(crisis.remedyCompletionByCity ?? {}), [cityId]: state.turn + 2 },
   };
   return {
-    success: true,
+    ok: true,
     message: `Remedy underway — cured in 2 turns for ${cost} gold.`,
     state: {
       ...state,
@@ -82,33 +82,33 @@ export function applyEmpireContainment(
   state: GameState,
   crisisId: string,
   bus: EventBus,
-): { success: boolean; state: GameState; message: string } {
+): { ok: boolean; state: GameState; message: string } {
   const crisis = state.activeCrises?.[crisisId];
-  if (!crisis) return { success: false, state, message: 'No such crisis.' };
+  if (!crisis) return { ok: false, state, message: 'No such crisis.' };
   if (crisis.archetype !== 'outbreak') {
-    return { success: false, state, message: 'Only disease outbreaks can be contained empire-wide.' };
+    return { ok: false, state, message: 'Only disease outbreaks can be contained empire-wide.' };
   }
   const civ = state.civilizations[crisis.targetCivId];
-  if (!civ || civ.isEliminated) return { success: false, state, message: 'No such civilization.' };
+  if (!civ || civ.isEliminated) return { ok: false, state, message: 'No such civilization.' };
   if (!civ.techState.completed.includes('medicine')) {
-    return { success: false, state, message: 'A nationwide remedy requires the Medicine technology.' };
+    return { ok: false, state, message: 'A nationwide remedy requires the Medicine technology.' };
   }
   if (crisis.sabotage !== undefined && crisis.sabotage.untilTurn > state.turn) {
-    return { success: false, state, message: 'Relief efforts are being sabotaged — resolve that first.' };
+    return { ok: false, state, message: 'Relief efforts are being sabotaged — resolve that first.' };
   }
   const targetCityIds = crisis.cityIds.filter(id => (
     state.cities[id]?.owner === crisis.targetCivId
     && crisis.remedyCompletionByCity?.[id] === undefined
   ));
   if (targetCityIds.length === 0) {
-    return { success: false, state, message: 'Every affected city already has a remedy underway.' };
+    return { ok: false, state, message: 'Every affected city already has a remedy underway.' };
   }
   const goldCost = targetCityIds.reduce((sum, id) => {
     const c = state.cities[id];
     return sum + (c ? getCityAppeaseCost(c) : 0);
   }, 0);
   if (civ.gold < goldCost) {
-    return { success: false, state, message: `Not enough gold — a nationwide remedy costs ${goldCost}.` };
+    return { ok: false, state, message: `Not enough gold — a nationwide remedy costs ${goldCost}.` };
   }
 
   const remedyCompletionByCity = { ...(crisis.remedyCompletionByCity ?? {}) };
@@ -122,7 +122,7 @@ export function applyEmpireContainment(
     crisisId, civId: crisis.targetCivId, cityCount: targetCityIds.length, goldCost,
   });
   return {
-    success: true,
+    ok: true,
     message: `Nationwide remedy underway in ${targetCityIds.length} cities for ${goldCost} gold.`,
     state: {
       ...state,

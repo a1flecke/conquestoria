@@ -18,7 +18,7 @@ export function governorVariant(snapshot: GameState): GameState {
     if (civ.isEliminated) continue;
     for (const id of civ.cities) {
       const assigned = assignGovernor(state, civ.id, id);
-      if (!assigned.success) continue;
+      if (!assigned.ok) continue;
       state = assigned.state;
       owned(owned(state.civilizations, civ.id), 'governorAssignmentChangedTurn')[id] = state.turn - GOVERNOR_REASSIGNMENT_LOCK_TURNS;
       break;
@@ -41,7 +41,7 @@ export const governors: CorpusActionFamily = {
         execute() {
           const result = to ? moveGovernor(state, actorId, id, to)
             : action === 'assign' ? assignGovernor(state, actorId, id) : removeGovernor(state, actorId, id);
-          if (!result.success) {
+          if (!result.ok) {
             expect(result.state === state).toBe(true);
             if (action === 'assign' && !eligible.ok) expect(result.message).toBe(eligible.message);
           } else {
@@ -52,7 +52,7 @@ export const governors: CorpusActionFamily = {
               expect(canToggleGovernor(result.state, actorId, to)).toBe(false);
             }
           }
-          return { ok: result.success, state: result.state, reason: result.message };
+          return { ok: result.ok, state: result.state, reason: result.message };
         },
       });
       probes.push(probe('assign', eligible.ok), probe('remove', removable));

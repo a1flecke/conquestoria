@@ -60,7 +60,7 @@ describe('event-chain save/reload continuity (#990)', () => {
       let s = state;
       const chainId = Object.keys(s.activeEventChains ?? {})[0]!;
       const result = chooseEventChainOption(s, chainId, 'do-nothing', civId, bus);
-      s = result.success ? result.state : s;
+      s = result.ok ? result.state : s;
       const consequenceTurn = fixtureValue(s.activeEventChains![chainId]).nextEvaluationTurn;
       while (s.turn <= consequenceTurn) s = processTurn(s, bus);
       return s;

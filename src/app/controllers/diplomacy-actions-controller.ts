@@ -324,7 +324,7 @@ export function createDiplomacyActionsController(deps: DiplomacyActionsControlle
     const targetCity = deps.session.getState().cities[cityId];
     if (!targetCity) return deps.session.getState();
     const result = appeaseFaction(deps.session.getState(), cityId, deps.session.getState().currentPlayer);
-    if (!result.success) {
+    if (!result.ok) {
       deps.showNotification(result.message, 'warning');
       return deps.session.getState();
     }
@@ -337,7 +337,7 @@ export function createDiplomacyActionsController(deps: DiplomacyActionsControlle
     const targetCity = deps.session.getState().cities[cityId];
     if (!targetCity) return deps.session.getState();
     const result = concedeToMovement(deps.session.getState(), cityId, deps.session.getState().currentPlayer);
-    if (!result.success) {
+    if (!result.ok) {
       deps.showNotification(result.message, 'warning');
       return deps.session.getState();
     }

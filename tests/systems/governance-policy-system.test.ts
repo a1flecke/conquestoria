@@ -21,20 +21,20 @@ describe('#987 governance policy system', () => {
   it('enabling a policy adds its named row to getUnrestPressureBreakdown, disabling removes it', () => {
     const state = makeGovernanceTestState();
     const enabled = setGovernancePolicy(state, 'player', 'conscription-levy', true);
-    expect(enabled.success).toBe(true);
+    expect(enabled.ok).toBe(true);
     const rowsOn = getUnrestPressureBreakdown('city-1', enabled.state);
     expect(rowsOn).toContainEqual({ label: 'Conscription Levy', amount: 3 });
 
     const disabled = setGovernancePolicy(enabled.state, 'player', 'conscription-levy', false);
     // still within the lock window, so disabling must be rejected
-    expect(disabled.success).toBe(false);
+    expect(disabled.ok).toBe(false);
   });
 
   it('a relief policy (negative pressureAmount) reduces total pressure via its own row', () => {
     const state = makeGovernanceTestState();
     const before = getUnrestPressureBreakdown('city-1', state).reduce((s, r) => s + r.amount, 0);
     const toggled = setGovernancePolicy(state, 'player', 'local-autonomy-writ', true);
-    expect(toggled.success).toBe(true);
+    expect(toggled.ok).toBe(true);
     const after = getUnrestPressureBreakdown('city-1', toggled.state).reduce((s, r) => s + r.amount, 0);
     expect(after).toBe(before - 3);
   });
@@ -53,7 +53,7 @@ describe('#987 governance policy system', () => {
     expect(distanceBefore).toBeGreaterThan(0);
 
     const toggled = setGovernancePolicy(state, 'player', 'conscription-levy', true);
-    expect(toggled.success).toBe(true);
+    expect(toggled.ok).toBe(true);
     const after = getUnrestPressureBreakdown('city-7', toggled.state);
     expect(after.find(r => r.label === 'Empire overextension')?.amount).toBe(overextensionBefore);
     expect(after.find(r => r.label === 'Distance from capital')?.amount).toBe(distanceBefore);
@@ -62,13 +62,13 @@ describe('#987 governance policy system', () => {
   it('rejects enabling the same state twice and rejects disabling an inactive policy', () => {
     const state = makeGovernanceTestState();
     const noop = setGovernancePolicy(state, 'player', 'conscription-levy', false);
-    expect(noop.success).toBe(false);
+    expect(noop.ok).toBe(false);
   });
 
   it('rejects an unknown civilization', () => {
     const state = makeGovernanceTestState();
     const result = setGovernancePolicy(state, 'ghost', 'conscription-levy', true);
-    expect(result.success).toBe(false);
+    expect(result.ok).toBe(false);
   });
 
   it('allows enabling every policy once capacity headroom covers all of their load costs', () => {
@@ -78,7 +78,7 @@ describe('#987 governance policy system', () => {
     let current = state;
     for (const policyId of ['conscription-levy', 'free-trade-charter', 'local-autonomy-writ'] as const) {
       const result = setGovernancePolicy(current, 'player', policyId, true);
-      expect(result.success).toBe(true);
+      expect(result.ok).toBe(true);
       current = result.state;
     }
     expect(isGovernancePolicyActive(current, 'player', 'local-autonomy-writ')).toBe(true);
@@ -95,14 +95,14 @@ describe('#987 governance policy system', () => {
       civOverrides: { governancePolicies: { 'conscription-levy': true } },
     });
     const result = setGovernancePolicy(state, 'player', 'free-trade-charter', true);
-    expect(result.success).toBe(false);
+    expect(result.ok).toBe(false);
     expect(result.message).toMatch(/capacity/i);
   });
 
   it('locks a policy for GOVERNANCE_POLICY_LOCK_TURNS turns after toggling, per-policy independently', () => {
     const state = makeGovernanceTestState();
     const toggled = setGovernancePolicy(state, 'player', 'conscription-levy', true);
-    expect(toggled.success).toBe(true);
+    expect(toggled.ok).toBe(true);
     expect(canToggleGovernancePolicy(toggled.state, 'player', 'conscription-levy')).toBe(false);
     // A different policy is not locked by the first one's toggle.
     expect(canToggleGovernancePolicy(toggled.state, 'player', 'free-trade-charter')).toBe(true);
@@ -120,7 +120,7 @@ describe('#987 governance policy system', () => {
     const state = makeGovernanceTestState();
     const first = setGovernancePolicy(state, 'player', 'conscription-levy', true);
     const second = setGovernancePolicy(first.state, 'player', 'conscription-levy', false);
-    expect(second.success).toBe(false);
+    expect(second.ok).toBe(false);
     expect(isGovernancePolicyActive(first.state, 'player', 'conscription-levy')).toBe(true);
   });
 
@@ -133,7 +133,7 @@ describe('#987 governance policy system', () => {
     expect(isGovernancePolicyActive(state, 'player', 'conscription-levy')).toBe(false);
     expect(canToggleGovernancePolicy(state, 'player', 'conscription-levy')).toBe(false);
     const result = setGovernancePolicy(state, 'player', 'conscription-levy', false);
-    expect(result.success).toBe(false);
+    expect(result.ok).toBe(false);
     expect(result.state).toBe(state);
   });
 });

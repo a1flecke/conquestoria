@@ -184,7 +184,7 @@ export function createWorldThreatPanelActionsController(
           return;
         }
         const result = confirmPirateHeadquartersAssault(live, pending);
-        if (!result.success) {
+        if (!result.ok) {
           closeAssaultPanel();
           deps.showNotification(result.reason ?? 'The assault is no longer available.', 'warning');
           if (deps.session.getState().units[unitId]) deps.selectionController.selectUnit(unitId);

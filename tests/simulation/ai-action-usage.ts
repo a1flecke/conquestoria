@@ -178,7 +178,6 @@ export function captureAIUsage<T>(
     });
   }
   const ok = (value: { ok: boolean }) => value.ok;
-  const success = (value: { success: boolean }) => value.success;
   const changed = (after: GameState, before: GameState) => after !== before;
   try {
     wrap(scheduler, 'processNonHumanMajorRound', invoke => {
@@ -249,8 +248,8 @@ export function captureAIUsage<T>(
       return result;
     });
     watch(rush, 'rushBuyActiveProduction', 'rush', (result, _state, civId) => {
-      if (result.success) onPurchase?.(civId, result.cost);
-      return result.success;
+      if (result.ok) onPurchase?.(civId, result.cost);
+      return result.ok;
     });
     watch(donations, 'donateToContest', 'donate', (result, _state, civId, amount) => {
       if (result.ok) onDonation?.(civId, amount);
@@ -268,9 +267,9 @@ export function captureAIUsage<T>(
     watch(settlement, 'proposeSettlement', 'settlement', (after, before, from, to, terms) =>
       after !== before || settlement.validateSettlementOffer(before, from, to, terms).ok);
     watch(outposts, 'performEstablishOutpost', 'outpost', changed);
-    watch(policies, 'setGovernancePolicy', 'policy', success);
-    watch(governors, 'assignGovernor', 'governor', success);
-    watch(governors, 'moveGovernor', 'relocate', success);
+    watch(policies, 'setGovernancePolicy', 'policy', ok);
+    watch(governors, 'assignGovernor', 'governor', ok);
+    watch(governors, 'moveGovernor', 'relocate', ok);
     watch(missions, 'startMissionForCiv', 'mission', ok);
     watch(espionage, 'goPublicAboutIncident', 'publish', ok);
     watch(trade, 'establishQuestAwareRoute', 'route', ok);

@@ -439,8 +439,8 @@ describe('rush buy', () => {
 
     const result = rushBuyActiveProduction(state, 'player', 'capital', bus);
 
-    expect(result.success).toBe(true);
-    if (!result.success) return;
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
     expect(fixtureValue(result.state.cities.capital).buildings).toContain('tribal_muster_ground');
     expect(result.state.builtNationalProjects?.['player:tribal_muster_ground']).toMatchObject({ civId: 'player', cityId: 'capital' });
     expect(built).toHaveBeenCalledWith(expect.objectContaining({ civId: 'player', cityId: 'capital', buildingId: 'tribal_muster_ground' }));
@@ -460,8 +460,8 @@ describe('rush buy', () => {
 
     const result = rushBuyActiveProduction(state, 'player', 'capital', bus);
 
-    expect(result.success).toBe(true);
-    if (!result.success) return;
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
     expect(result.cost).toBe(25);
     expect(fixtureValue(result.state.civilizations.player).gold).toBe(75);
     expect(fixtureValue(result.state.cities.capital).buildings).toContain('workshop');
@@ -481,8 +481,8 @@ describe('rush buy', () => {
 
     const result = rushBuyActiveProduction(state, 'player', 'capital', bus);
 
-    expect(result.success).toBe(true);
-    if (!result.success) return;
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
     const trainedUnitIds = fixtureValue(result.state.civilizations.player).units;
     expect(trainedUnitIds).toHaveLength(1);
     expect(fixtureValue(result.state.units[fixtureValue(trainedUnitIds[0])]).type).toBe('warrior');
@@ -502,8 +502,8 @@ describe('rush buy', () => {
 
     const result = rushBuyActiveProduction(state, 'player', 'capital', new EventBus());
 
-    expect(result.success).toBe(true);
-    if (!result.success) return;
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
     const unit = result.state.units[fixtureValue(fixtureValue(result.state.civilizations.player).units[0])];
     expect(fixtureValue(unit).type).toBe('missionary');
     expect(fixtureValue(unit).chargesRemaining ?? 0).toBeGreaterThan(0);
@@ -517,8 +517,8 @@ describe('rush buy', () => {
 
     const result = rushBuyActiveProduction(state, 'player', 'capital', new EventBus());
 
-    expect(result.success).toBe(true);
-    if (!result.success) return;
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
     expect(fixtureValue(result.state.units[fixtureValue(fixtureValue(result.state.civilizations.player).units[0])]).experience).toBeGreaterThanOrEqual(10);
   });
 

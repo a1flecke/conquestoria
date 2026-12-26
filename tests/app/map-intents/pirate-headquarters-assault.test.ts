@@ -67,7 +67,7 @@ describe('pirate headquarters assault input flow', () => {
       units: { ...state.units, attacker: { ...fixtureValue(state.units.attacker), hasActed: true } },
     };
     const stale = confirmPirateHeadquartersAssault(staleState, pending);
-    expect(stale.success).toBe(false);
+    expect(stale.ok).toBe(false);
     expect(stale.state).toBe(staleState);
     expect(stale.reason).toMatch(/action/i);
   });
@@ -76,10 +76,10 @@ describe('pirate headquarters assault input flow', () => {
     const state = fixture();
     const pending = preparePirateHeadquartersAssault(state, 'pirate-1', 'attacker');
     const first = confirmPirateHeadquartersAssault(state, pending);
-    expect(first.success).toBe(true);
+    expect(first.ok).toBe(true);
 
     const second = confirmPirateHeadquartersAssault(first.state, pending);
-    expect(second.success).toBe(false);
+    expect(second.ok).toBe(false);
     expect(second.state).toBe(first.state);
     const headquarters = fixtureValue(first.state.pirates!.factions['pirate-1']).headquarters;
     expect(headquarters.kind).toBe('coastal-enclave');

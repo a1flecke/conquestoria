@@ -60,8 +60,8 @@ export function applyEventChainChoice(
 }
 
 export type ChooseEventChainOptionResult =
-  | { success: true; state: GameState }
-  | { success: false; state: GameState; message: string };
+  | { ok: true; state: GameState }
+  | { ok: false; state: GameState; message: string };
 
 /** The player-facing command. `actorCivId` must be the chain's own
  * `targetCivId` — a chain is a first-person decision about your own
@@ -74,21 +74,21 @@ export function chooseEventChainOption(
   bus: EventBus,
 ): ChooseEventChainOptionResult {
   const chain = state.activeEventChains?.[chainId];
-  if (!chain) return { success: false, state, message: 'No such event.' };
+  if (!chain) return { ok: false, state, message: 'No such event.' };
   if (chain.targetCivId !== actorCivId) {
-    return { success: false, state, message: 'This is not your decision to make.' };
+    return { ok: false, state, message: 'This is not your decision to make.' };
   }
   if (state.civilizations[actorCivId]?.isEliminated) {
-    return { success: false, state, message: 'Civilization is eliminated.' };
+    return { ok: false, state, message: 'Civilization is eliminated.' };
   }
-  if (!chain.pendingChoice) return { success: false, state, message: 'No decision is pending.' };
+  if (!chain.pendingChoice) return { ok: false, state, message: 'No decision is pending.' };
   if (!chain.pendingChoice.optionIds.includes(optionId)) {
-    return { success: false, state, message: 'Not a valid option.' };
+    return { ok: false, state, message: 'Not a valid option.' };
   }
 
   const updated = applyEventChainChoice(state, chain, optionId, actorCivId, bus, false);
   return {
-    success: true,
+    ok: true,
     state: { ...state, activeEventChains: { ...(state.activeEventChains ?? {}), [chainId]: updated } },
   };
 }

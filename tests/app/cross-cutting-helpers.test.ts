@@ -374,7 +374,7 @@ describe('applyPirateActionResult', () => {
     const state = makeFixture();
     const deps = makeDeps(state);
 
-    applyPirateActionResult(deps, { success: false, state, reason: 'Not enough gold.', events: [] }, 'Should not show');
+    applyPirateActionResult(deps, { ok: false, state, reason: 'Not enough gold.', events: [] }, 'Should not show');
 
     expect(deps.showNotification).toHaveBeenCalledWith('Not enough gold.', 'warning');
     expect(deps.renderLoop.setGameState).not.toHaveBeenCalled();
@@ -385,7 +385,7 @@ describe('applyPirateActionResult', () => {
     const state = makeFixture();
     const deps = makeDeps(state);
 
-    applyPirateActionResult(deps, { success: false, state, reason: null, events: [] }, 'Should not show');
+    applyPirateActionResult(deps, { ok: false, state, reason: null, events: [] }, 'Should not show');
 
     expect(deps.showNotification).toHaveBeenCalledWith('That pirate action is no longer available.', 'warning');
   });
@@ -397,7 +397,7 @@ describe('applyPirateActionResult', () => {
     const emit = vi.spyOn(deps.bus, 'emit');
 
     applyPirateActionResult(deps, {
-      success: true,
+      ok: true,
       state: nextState,
       reason: null,
       events: [{ type: 'tribute-paid', factionId: 'faction-1', civId: 'player', cost: 50 }],
@@ -416,7 +416,7 @@ describe('applyPirateActionResult', () => {
     const emit = vi.spyOn(deps.bus, 'emit');
 
     applyPirateActionResult(deps, {
-      success: true,
+      ok: true,
       state,
       reason: null,
       events: [{ type: 'contract-accepted', factionId: 'faction-1', employerId: 'player', targetId: 'ai-1', cost: 100 }],

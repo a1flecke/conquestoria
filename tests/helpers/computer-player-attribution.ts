@@ -400,7 +400,7 @@ export function captureComputerPlayerAttribution<T>(
     const rushSpy = vi.spyOn(rush, 'rushBuyActiveProduction').mockImplementation((state, civId, cityId, bus) => {
       const headBefore = state.cities[cityId]?.productionQueue[0];
       const res = rushOrig(state, civId, cityId, bus);
-      if (!inPredictedLookahead && res.success && headBefore && state.civilizations[civId]?.isHuman === false) {
+      if (!inPredictedLookahead && res.ok && headBefore && state.civilizations[civId]?.isHuman === false) {
         purchased.push({
           civId,
           cityId,

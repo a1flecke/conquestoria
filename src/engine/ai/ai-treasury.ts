@@ -167,7 +167,7 @@ export function applyAIGoldSpending(state: GameState, civId: string, bus: EventB
     // would otherwise happen. A purchase production makes redundant forfeits the turn's output.
     if (completesFromOwnProduction(nextState, civId, cityId)) continue;
     const result = rushBuyActiveProduction(nextState, civId, cityId, bus);
-    if (result.success) {
+    if (result.ok) {
       nextState = result.state;
       cachedMaintenance = null;
       // #1320: `result.status` is the whole-civ projection rushBuyActiveProduction

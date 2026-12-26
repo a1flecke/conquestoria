@@ -3529,7 +3529,7 @@ describe('#927 Rung 6 — AI Federal Autonomy', () => {
     expect(fixtureValue(state.civilizations['ai-1']).federalismEnabled).toBe(true);
 
     const disabled = setFederalismStance(state, 'ai-1', false);
-    expect(disabled.success).toBe(false); // still locked immediately after enabling
+    expect(disabled.ok).toBe(false); // still locked immediately after enabling
 
     const afterLockExpires = {
       ...state,
@@ -3540,7 +3540,7 @@ describe('#927 Rung 6 — AI Federal Autonomy', () => {
       },
     };
     const disabledLater = setFederalismStance(afterLockExpires, 'ai-1', false);
-    expect(disabledLater.success).toBe(true);
+    expect(disabledLater.ok).toBe(true);
     const nextAiTurn = runAiTurn(disabledLater.state, 'ai-1', new EventBus());
     // Re-enabling is immediately locked again by the same toggle, so the AI
     // cannot thrash it back on the very next turn.
@@ -3672,10 +3672,10 @@ describe('AI governor moves', () => {
     let governed: GameState = state;
     for (const cityId of ['ai1-capital', 'ai1-calm']) {
       const assigned = assignGovernor(governed, 'ai-1', cityId);
-      if (!assigned.success) throw new Error(assigned.message);
+      if (!assigned.ok) throw new Error(assigned.message);
       governed = assigned.state;
     }
-    if (assignGovernor(governed, 'ai-1', 'ai1-troubled').success) throw new Error('fixture left a free slot');
+    if (assignGovernor(governed, 'ai-1', 'ai1-troubled').ok) throw new Error('fixture left a free slot');
     return { ...governed, turn: governed.turn + GOVERNOR_REASSIGNMENT_LOCK_TURNS };
   }
   // The capital stays in enough unrest (18, 24 without its governor) to keep its own governor.
