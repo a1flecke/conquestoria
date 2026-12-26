@@ -18,6 +18,7 @@ import { canAirAssault, canParadrop, executeAirAssault, executeParadrop } from '
 import { canUnloadUnitFromTransport, unloadUnitFromTransport } from '@/systems/transport-system';
 import { deepFreeze } from '@/systems/published-state-freeze';
 import { assertRejectedByEveryExecutor } from '../helpers/rejected-action-bypass';
+import { completeCivs } from '../helpers/complete-civs';
 
 function tile(terrain: string) {
   return { terrain };
@@ -56,7 +57,7 @@ function sharedFixture(): { state: GameState } {
     movementPointsLeft: 3, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
   };
 
-  const state = {
+  const state = completeCivs({
     units: {
       'mover-1': mover, 'para-1': paratrooper, 'inf-1': passenger, 'heli-1': helicopter,
       'cargo-1': cargo, 'transport-1': transport,
@@ -87,7 +88,7 @@ function sharedFixture(): { state: GameState } {
         '2,0': tile('grassland'), '3,0': tile('ocean'),
       },
     },
-  } as unknown as GameState;
+  } as unknown as GameState);
 
   return { state };
 }

@@ -42,6 +42,7 @@ import {
 } from '../helpers/engineering-passage-evaluation';
 import { recordAuthoredQualifications, replayAuthoredPassageRound } from '../helpers/engineering-passage-round';
 import { owned, ownedAll, ownedDiplomacy } from '../helpers/owned-state';
+import { completeCivs } from '../helpers/complete-civs';
 
 /**
  * #1509 MR12 — one load at the supplier, one delivery at home.
@@ -137,7 +138,7 @@ function world(options: {
   const routes = options.secondRoute
     ? [firstRoute, { ...firstRoute, id: 'route-2' }]
     : [firstRoute];
-  return {
+  return completeCivs({
     turn: 10,
     idCounters: emptyIdCounters(),
     currentPlayer: BUYER,
@@ -232,7 +233,7 @@ function world(options: {
     },
     gameOver: false,
     winner: null,
-  } as unknown as WorkingState;
+  } as unknown as WorkingState);
 }
 
 function routeOf(state: GameState, id = 'route-1'): TradeRoute {

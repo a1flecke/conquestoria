@@ -50,13 +50,13 @@ export function buildProductionCostContext(
     // An unknown or non-major owner (a razed civ id, a minor civ) gets the
     // neutral context rather than a half-built one silently attributed to it.
     return createProductionCostContext({
-      city: hostCity ? { buildings: hostCity.buildings ?? [] } : null,
+      city: hostCity ? { buildings: hostCity.buildings } : null,
     });
   }
   const completedTechs = civ.techState.completed;
   // #1507 MR10: an active occurrence prices from its frozen soft term. A missing snapshot on an
   // older save freezes normal cost rather than letting a later offer discount retroactively.
-  const activeItemId = hostCity?.productionQueue?.[0] ?? null;
+  const activeItemId = hostCity?.productionQueue[0] ?? null;
   const softTerms = hostCity?.productionMaterials?.softTerms;
   const activeSoftDiscount = activeItemId
     ? softTerms
@@ -66,7 +66,7 @@ export function buildProductionCostContext(
       : 1
     : null;
   return {
-    city: hostCity ? { buildings: hostCity.buildings ?? [] } : null,
+    city: hostCity ? { buildings: hostCity.buildings } : null,
     bonusEffect: resolveCivDefinition(state, civ.civType)?.bonusEffect,
     era: resolveCivilizationEra(completedTechs),
     // Copied, not aliased: the context outlives a single call in every caller

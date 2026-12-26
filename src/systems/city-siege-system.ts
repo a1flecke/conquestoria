@@ -51,7 +51,7 @@ export function getCityIntrinsicStrength(
 ): number {
   const base = CITY_BASE_STRENGTH + city.population * CITY_STRENGTH_PER_POPULATION;
   const breakdown = getCityDefenseBreakdown({
-    cityBuildings: city.buildings ?? [],
+    cityBuildings: city.buildings,
     defenderCompletedTechs,
     attackerDomain,
   });
@@ -121,7 +121,7 @@ export function getCityOwnerBonus(state: GameState, city: Pick<City, 'owner'>): 
 /** Gondor "White City": a walled city is harder to storm. Bombardment and counter-fire are unchanged. */
 export function getFortifiedCityDefenseMultiplier(city: City, defenderBonus: CivBonusEffect | undefined): number {
   if (defenderBonus?.type !== 'fortified_defense') return 1;
-  return (city.buildings ?? []).includes('walls') ? 1 + defenderBonus.defenseBonus : 1;
+  return (city.buildings).includes('walls') ? 1 + defenderBonus.defenseBonus : 1;
 }
 
 // Mirrors calculateCombatStrengths' attacker-side formula exactly (combat-system.ts) --
@@ -187,7 +187,7 @@ export function getCityCounterFireDamage(
   seed: number,
 ): number {
   if (hasGarrison) return 0;
-  if (!(city.buildings ?? []).includes('walls')) return 0;
+  if (!(city.buildings).includes('walls')) return 0;
 
   return rollCityReturnDamage(city, ownerCiv, attackerDomain, attackerStrength, seed);
 }
@@ -278,7 +278,7 @@ export const MINOR_CIV_SIEGE_OWNER: CitySiegeOwner = {
 export function resolveCitySiegeOwner(state: GameState, ownerId: string): CitySiegeOwner | undefined {
   const major = state.civilizations[ownerId];
   if (major) return major;
-  if (state.minorCivs?.[ownerId]) return MINOR_CIV_SIEGE_OWNER;
+  if (state.minorCivs[ownerId]) return MINOR_CIV_SIEGE_OWNER;
   return undefined;
 }
 
@@ -339,7 +339,7 @@ export function resolveCitySiegeDamage(input: CitySiegeInput): CitySiegeResult {
   }
 
   const breakdown = getCityDefenseBreakdown({
-    cityBuildings: input.city.buildings ?? [],
+    cityBuildings: input.city.buildings,
     defenderCompletedTechs: input.ownerCiv.techState.completed ?? [],
     attackerDomain: input.attackerDomain,
   });
@@ -529,7 +529,7 @@ export function isCityHpRegenerating(state: GameState, city: City): boolean {
   if (isBombardmentSuppressingRegen(city, state.turn)) return false;
 
   const ownerDiplomacy = state.civilizations[city.owner]?.diplomacy
-    ?? state.minorCivs?.[city.owner]?.diplomacy;
+    ?? state.minorCivs[city.owner]?.diplomacy;
   const distanceFn = (a: HexCoord, b: HexCoord) => mapDistance(state.map, a, b);
   return !hasHostileUnitNearCity(
     state.units,

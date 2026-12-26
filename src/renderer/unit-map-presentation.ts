@@ -98,7 +98,7 @@ function chooseLead(state: GameState, viewerId: string, stack: Unit[], selectedU
 export function getFaction(state: GameState, ownerId: string): string {
   if (isPirateOwner(ownerId)) return 'pirates';
   if (isCrisisForceOwner(ownerId)) return 'crisis';
-  const civilization = state.civilizations?.[ownerId];
+  const civilization = state.civilizations[ownerId];
   return civilization ? civTypeToFaction(civilization.civType) : ownerId;
 }
 

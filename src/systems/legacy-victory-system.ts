@@ -65,7 +65,7 @@ function getLivingOtherMajors(state: GameState, civId: string): string[] {
 }
 
 function getLivingMinorIds(state: GameState): string[] {
-  return Object.entries(state.minorCivs ?? {})
+  return Object.entries(state.minorCivs)
     .filter(([, mc]) => !mc.isDestroyed)
     .map(([id]) => id)
     .sort(compareIds);
@@ -280,7 +280,7 @@ function evaluateCulturalPath(
     if (def) wonderEras.add(def.era);
   }
 
-  const naturalWondersDiscovered = Object.values(state.wonderDiscoverers ?? {})
+  const naturalWondersDiscovered = Object.values(state.wonderDiscoverers)
     .filter(discoverers => discoverers.includes(civId)).length;
 
   const ownedCities = Object.values(state.cities).filter(c => c.owner === civId);
@@ -440,7 +440,7 @@ function evaluateDiplomaticPath(
   const livingMinorSet = new Set(livingMinors);
   const atWarWithMinor = civ.diplomacy.atWarWith.some(id => livingMinorSet.has(id));
 
-  const league = getLeagueForCiv(state.defensiveLeagues ?? [], civId);
+  const league = getLeagueForCiv(state.defensiveLeagues, civId);
   const leagueMembers = new Set(league?.members ?? []);
 
   let majorAccordPartners = 0;
@@ -457,7 +457,7 @@ function evaluateDiplomaticPath(
   let alliedMinors = 0;
   for (const minorId of livingMinors) {
     const minor = state.minorCivs[minorId];
-    if (minor?.chainStatusByCiv?.[civId]?.status === 'allied') {
+    if (minor?.chainStatusByCiv[civId]?.status === 'allied') {
       alliedMinors += 1;
     }
   }

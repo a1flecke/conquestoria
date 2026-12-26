@@ -83,7 +83,7 @@ export interface CityMaturityApplicationResult {
 
 export function applyCityMaturity(city: City, completedTechs: readonly string[]): CityMaturityApplicationResult {
   const current = resolveCityMaturity(city.population, completedTechs);
-  const previous = city.maturity ?? INITIAL_CITY_MATURITY;
+  const previous = city.maturity;
   return {
     city: { ...city, maturity: current },
     previous,

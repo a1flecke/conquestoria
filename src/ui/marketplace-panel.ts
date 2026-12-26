@@ -179,7 +179,7 @@ export function createMarketplacePanel(
   // protected reserve is subtracted from native free stock before any offer is derived.
   const partnerCivIds = [
     ...Object.keys(state.civilizations),
-    ...Object.keys(state.minorCivs ?? {}),
+    ...Object.keys(state.minorCivs),
   ].filter(id => id !== state.currentPlayer
     && getCommercialPassagePermission(state, state.currentPlayer, id).allowed)
     .sort();

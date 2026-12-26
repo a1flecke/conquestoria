@@ -50,7 +50,7 @@ export function getActiveCampPressure(
 
 export function normalizeBarbarianCampPressure(state: GameState): GameState {
   const normalized: Record<string, BarbarianCampPressure> = {};
-  for (const campId of Object.keys(state.barbarianCamps ?? {}).sort()) {
+  for (const campId of Object.keys(state.barbarianCamps).sort()) {
     const pressure = state.barbarianCampPressure?.[campId];
     if (!pressure) continue;
     const next: Draft<BarbarianCampPressure> = {};
@@ -112,7 +112,7 @@ export function recordCampPressureFromAirStrike(
 ): GameState {
   if (!airBasePosition(state, striker)) return state;
   let nextState = state;
-  for (const camp of Object.values(state.barbarianCamps ?? {})) {
+  for (const camp of Object.values(state.barbarianCamps)) {
     if (mapDistance(state.map, camp.position, target) <= 6) {
       nextState = recordCampPressure(nextState, camp.id, 'air', state.turn);
     }

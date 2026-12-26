@@ -22,7 +22,7 @@ export function isNavalRouteRunner(unit: Unit): boolean {
 
 /** Uncommitted trade units owned by `owner`, sorted deterministically by unit id. */
 export function getUncommittedTradeUnits(state: GameState, owner: string): Unit[] {
-  return Object.values(state.units ?? {})
+  return Object.values(state.units)
     .filter(unit =>
       unit.owner === owner
       && unit.health > 0

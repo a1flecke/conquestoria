@@ -64,7 +64,7 @@ export function getCivAvailableResources(
 
     const cityKey = hexKey(city.position);
 
-    for (const coord of city.ownedTiles ?? []) {
+    for (const coord of city.ownedTiles) {
       const key = hexKey(coord);
       const tile = mapTiles[key];
       if (!tile?.resource) continue;

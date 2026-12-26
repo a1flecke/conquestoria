@@ -32,7 +32,7 @@ function buildingFuelDemand(building: Building | undefined) {
 }
 
 export function getCityFuelDemands(city: City): CityFuelDemand[] {
-  return (city.buildings ?? []).flatMap(buildingId => {
+  return (city.buildings).flatMap(buildingId => {
     const demand = buildingFuelDemand(BUILDINGS[buildingId]);
     if (!demand) return [];
     const powered = demand.poweredYields?.production ?? requireIndex(BUILDINGS, buildingId).yields.production;

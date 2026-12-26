@@ -369,7 +369,7 @@ function evaluateLegendaryWonderStep(state: GameState, project: LegendaryWonderP
 
   switch (step.type) {
     case 'discover_wonder':
-      return Object.values(state.wonderDiscoverers ?? {})
+      return Object.values(state.wonderDiscoverers)
         .filter(discoverers => discoverers.includes(project.ownerId))
         .length >= (step.targetCount ?? 1);
     case 'trade_route':

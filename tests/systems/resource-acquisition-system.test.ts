@@ -11,6 +11,7 @@ import {
 } from '@/systems/resource-acquisition-system';
 import type { GameState } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
+import { completeCivs } from '../helpers/complete-civs';
 
 // Minimal GameState builder — only the fields getCivAvailableResources reads.
 function makeTechState(completed: string[] = []) {
@@ -90,7 +91,7 @@ function makeState(overrides: {
 
   const ownedTiles = tileIsCity ? [cityPos] : [cityPos, tileCoord];
 
-  return {
+  return completeCivs({
     map: { width: 10, height: 10, tiles, wrapsHorizontally: false, rivers: [] },
     cities: cityMissing ? {} : {
       'city-1': {
@@ -119,7 +120,7 @@ function makeState(overrides: {
         techState: makeTechState(completed),
       } as unknown as never,
     },
-  } as unknown as WorkingState;
+  } as unknown as WorkingState);
 }
 
 describe('getCivAvailableResources', () => {
@@ -336,7 +337,7 @@ describe('getCivAvailableResources', () => {
 
   it('handles multiple resources across multiple tiles', () => {
     // Build a state manually with two off-center resource tiles
-    const state: GameState = {
+    const state: GameState = completeCivs({
       map: {
         width: 10,
         height: 10,
@@ -375,7 +376,7 @@ describe('getCivAvailableResources', () => {
           techState: makeTechState(['irrigation', 'animal-husbandry']),
         } as unknown as never,
       },
-    } as unknown as GameState;
+    } as unknown as GameState);
 
     const result = getCivAvailableResources(state, 'player');
     expect(result.has('silk')).toBe(true);
@@ -513,7 +514,7 @@ describe('outpost pass (Pillar 2)', () => {
       wonder: null,
     };
 
-    return {
+    return completeCivs({
       map: {
         width: 20, height: 20,
         wrapsHorizontally: false,
@@ -553,7 +554,7 @@ describe('outpost pass (Pillar 2)', () => {
           techState: { completed: opts.playerTech, currentResearch: null, researchQueue: [], researchProgress: 0, trackPriorities: {} },
         },
       },
-    } as unknown as GameState;
+    } as unknown as GameState);
   }
 
   it('grants the resource when outpost is complete (improvementTurnsLeft === 0)', () => {
@@ -645,7 +646,7 @@ function makeStateWithExpedition(opts: {
 
   const unitId = 'unit-test-expedition';
 
-  const state = {
+  const state = completeCivs({
     map: {
       width: 20, height: 20, wrapsHorizontally: false, rivers: [],
       tiles: {
@@ -683,7 +684,7 @@ function makeStateWithExpedition(opts: {
         hasMoved: false, hasActed: false, isResting: false,
       },
     },
-  } as unknown as GameState;
+  } as unknown as GameState);
 
   return { state, unitId };
 }
@@ -823,7 +824,7 @@ describe('performEstablishOutpost', () => {
 
 describe('#1516 MR19 — the instant access market is retired', () => {
   it('a legacy purchased entry no longer grants availability; the ordered migration owns it', () => {
-    const state = {
+    const state = completeCivs({
       turn: 10,
       map: { width: 10, height: 10, tiles: {}, wrapsHorizontally: false, rivers: [] },
       cities: {},
@@ -838,7 +839,7 @@ describe('#1516 MR19 — the instant access market is retired', () => {
         tradeRoutes: [],
         purchasedResources: [{ civId: 'player', resource: 'silk', expiresOnTurn: 15 }],
       },
-    } as unknown as GameState;
+    } as unknown as GameState);
 
     expect(getCivAvailableResources(state, 'player').has('silk')).toBe(false);
   });

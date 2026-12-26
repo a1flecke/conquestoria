@@ -122,7 +122,7 @@ export function placeMinorCivs(
   const cityPositions = Object.values(state.cities).map(c => c.position);
   // Camps are placed before city-states at game creation, and the city (and its garrison) must not
   // land on one: a unit on a camp tile is an illegal blocking occupancy (#1648).
-  const campPositions = Object.values(state.barbarianCamps ?? {}).map(camp => camp.position);
+  const campPositions = Object.values(state.barbarianCamps).map(camp => camp.position);
 
   // Get passable tiles
   const candidates = Object.values(state.map.tiles)
@@ -395,7 +395,7 @@ function chooseMinorStep(
 }
 
 function isAlliedDefenseTarget(state: GameState, mc: MinorCivState, unit: Unit): boolean {
-  return Object.entries(mc.chainStatusByCiv ?? {}).some(([allyId, status]) => {
+  return Object.entries(mc.chainStatusByCiv).some(([allyId, status]) => {
     if (status.status !== 'allied') return false;
     const ally = state.civilizations[allyId];
     if (!ally?.diplomacy.atWarWith.includes(unit.owner)) return false;

@@ -11,6 +11,7 @@ import { removeUnits } from '@/systems/unit-removal-system';
 import { settleTradeRouteForCiv } from '@/systems/trade-route-economy';
 import { getMarketOffersForBuyer, quoteMarketLoad, refreshMarketOffers } from '@/systems/resource-market-offers';
 import { validateTradeGoodDefinitions } from '@/systems/trade-good-definitions';
+import { completeCivs } from '../helpers/complete-civs';
 
 /**
  * #1515 MR18 — the extension contract, end to end.
@@ -88,7 +89,7 @@ function world(goodId: TradeGoodDefinition['id'], options: {
   buyer.units = ['caravan-1'];
   const seller = civ(SELLER, BUYER);
   seller.cities = [SELLER_CITY];
-  return {
+  return completeCivs({
     turn: 10,
     currentPlayer: BUYER,
     cities: { [BUYER_CITY]: city(BUYER_CITY, BUYER, 0), [SELLER_CITY]: city(SELLER_CITY, SELLER, 4) },
@@ -117,7 +118,7 @@ function world(goodId: TradeGoodDefinition['id'], options: {
       [BUYER]: { balances: {}, reservations: [], incoming: [] },
     },
     gameOver: false, winner: null,
-  } as unknown as WorkingState;
+  } as unknown as WorkingState);
 }
 
 function imported(state: GameState, goodId: TradeGoodDefinition['id']): number {

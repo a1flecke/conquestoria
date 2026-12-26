@@ -38,7 +38,7 @@ export function getCivilizationLiveness(
   if (civilization.isEliminated === true) {
     return { living: false, reason: 'eliminated' };
   }
-  if (Object.values(state.cities ?? {}).some(city => city.owner === civId)) {
+  if (Object.values(state.cities).some(city => city.owner === civId)) {
     return { living: true, reason: 'city' };
   }
   if (getOwnedUnits(state, civId).some(unit => isSurvivingSettler(state, unit))) {

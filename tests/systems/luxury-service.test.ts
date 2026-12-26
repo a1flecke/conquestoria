@@ -17,6 +17,7 @@ import { getCivAvailableResources, getCivHappinessFromResources } from '@/system
 import { quoteMarketLoad, refreshMarketOffers } from '@/systems/resource-market-offers';
 import { getCityWorkedResourceEffects } from '@/systems/resource-system';
 import { resourceGoodId } from '@/systems/trade-good-definitions';
+import { completeCivs } from '../helpers/complete-civs';
 
 /**
  * #1511 MR14 — delivered luxury coverage, distinct-luxury happiness, and bounded supplier service.
@@ -106,7 +107,7 @@ function world(options: { buyerLuxuries?: string[]; serviceAllotments?: number; 
     tiles[`${coord.q},${coord.r}`] = tile(coord, resource, BUYER);
     buyerOwned.push(coord);
   }
-  return {
+  return completeCivs({
     turn: 10,
     currentPlayer: BUYER,
     cities: {
@@ -158,7 +159,7 @@ function world(options: { buyerLuxuries?: string[]; serviceAllotments?: number; 
     },
     gameOver: false,
     winner: null,
-  } as unknown as WorkingState;
+  } as unknown as WorkingState);
 }
 
 function routeOf(state: GameState): TradeRoute {
@@ -207,7 +208,7 @@ describe('#1511 MR14 — luxury service delivery', () => {
     } as GameState;
     expect(getCivHappinessFromResources(twoSpiceSources, BUYER)).toBe(1);
 
-    const withSilk = {
+    const withSilk = completeCivs({
       ...twoSpiceSources,
       cities: {
         ...twoSpiceSources.cities,
@@ -227,7 +228,7 @@ describe('#1511 MR14 — luxury service delivery', () => {
           techState: { ...twoSpiceSources.civilizations[BUYER]!.techState, completed: ['cartography', 'trade-routes', 'irrigation'] },
         },
       },
-    } as GameState;
+    } as GameState);
     expect(getCivHappinessFromResources(withSilk, BUYER)).toBe(2);
   });
 
@@ -280,7 +281,7 @@ describe('#1511 MR14 — luxury service delivery', () => {
 
   it('refuses a second buyer when the supplier has only one service slot, but renews the served buyer', () => {
     let state = grantLuxuryCoverage(world({ sources: 2, serviceAllotments: 1 }), BUYER, SELLER, SPICES, 4, 8);
-    state = {
+    state = completeCivs({
       ...state,
       civilizations: {
         ...state.civilizations,
@@ -300,7 +301,7 @@ describe('#1511 MR14 — luxury service delivery', () => {
           serviceAllotments: 1,
         }],
       },
-    } as GameState;
+    } as GameState);
     state = refreshMarketOffers(state);
     state = {
       ...state,

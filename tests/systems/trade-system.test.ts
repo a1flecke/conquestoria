@@ -31,6 +31,7 @@ import { hasAITradeRole } from '@/systems/unit-strategic-roles';
 import { createNewGame } from '@/engine/setup/game-state';
 import { foundCity } from '@/systems/city-system';
 import { owned, ownedAutonomy, ownedDiplomacy } from '../helpers/owned-state';
+import { completeCivs } from '../helpers/complete-civs';
 
 // Shared fixture — used by S5 and S6a describe blocks
 function makeTile(q: number, r: number) {
@@ -73,7 +74,7 @@ function makeMinimalState(overrides: Partial<{
   const treaties: any[] = [];
   if (hasAgreement) treaties.push({ type: 'trade_agreement', civA: 'player', civB: 'enemy', turnsRemaining: -1, goldPerTurn: 2 });
   if (overrides.openBorders) treaties.push({ type: 'open_borders', civA: 'player', civB: 'enemy', turnsRemaining: -1 });
-  return {
+  return completeCivs({
     turn: 1,
     era: 1,
     currentPlayer: 'player',
@@ -110,7 +111,7 @@ function makeMinimalState(overrides: Partial<{
     tribalVillages: {}, discoveredWonders: {}, wonderDiscoverers: {}, legendaryWonderHistory: { destroyedStrongholds: [], discoveredSites: [] },
     legendaryWonderIntel: {}, legendaryWonderProjects: {},
     settings: { mapSize: 'small', opponentCount: 1, advisorsEnabled: {} as any, councilTalkLevel: 'normal' },
-  } as any;
+  } as any);
 }
 
 /** The unit is committed to the one route that establishing it created, by that route's exact id. */
@@ -1356,7 +1357,7 @@ describe('trade-system', () => {
       // The trader's owner must hold both endpoints: a foreign corridor needs commercial passage,
       // which the later permission slice owns — the movement executor enforces territorial access
       // exactly as it does for every other unit (#1502).
-      const state = {
+      const state = completeCivs({
         ...base,
         cities: {
           ...base.cities,
@@ -1369,7 +1370,7 @@ describe('trade-system', () => {
           enemy: { ...base.civilizations['enemy'], cities: ['city1', 'city2'], units: ['caravan1'] },
         },
         units: { ...base.units, caravan1: { ...base.units['caravan1'], owner: 'enemy' } },
-      } as GameState;
+      } as GameState);
 
       const result = advanceRouteRunners(state);
       expect(result.units['caravan1']!.position.q).toBeGreaterThan(0);

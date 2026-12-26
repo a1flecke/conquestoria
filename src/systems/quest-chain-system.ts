@@ -261,7 +261,7 @@ export function applyQuestGameplayAction(state: GameState, action: QuestAction):
   if (state.civilizations[action.actorCivId]?.isEliminated) return { state, transitions: [] };
   let nextState = state;
   const transitions: ChainTransition[] = [];
-  for (const minorCivId of Object.keys(state.minorCivs ?? {}).sort()) {
+  for (const minorCivId of Object.keys(state.minorCivs).sort()) {
     const minorCiv = nextState.minorCivs[minorCivId];
     if (!minorCiv || minorCiv.isDestroyed) continue;
     const quest = minorCiv.activeQuests[action.actorCivId];

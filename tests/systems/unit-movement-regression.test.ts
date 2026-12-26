@@ -1,4 +1,5 @@
 import { fixtureValue } from '../helpers/fixture-value';
+import { completeCivs } from '../helpers/complete-civs';
 import { describe, it, expect } from 'vitest';
 import { executeUnitMove } from '@/systems/unit-movement-system';
 import { createUnit } from '@/systems/unit-lifecycle';
@@ -61,7 +62,7 @@ describe('Unit Movement Regression', () => {
     const initialMovementPoints = fixtureValue(unitBefore).movementPointsLeft;
     expect(initialMovementPoints).toBe(2);
 
-    const moveResult = executeUnitMove(state as GameState, 'unit-1', destPos, { actor: 'player', civId: 'player' });
+    const moveResult = executeUnitMove(completeCivs(state as GameState), 'unit-1', destPos, { actor: 'player', civId: 'player' });
 
     expect(moveResult.ok).toBe(true);
     if (!moveResult.ok) return;
@@ -122,7 +123,7 @@ describe('Unit Movement Regression', () => {
     const initialMovementPoints = fixtureValue(unitBefore).movementPointsLeft;
     expect(initialMovementPoints).toBe(2);
 
-    const moveResult = executeUnitMove(state as GameState, 'unit-2', destPos, { actor: 'player', civId: 'player' });
+    const moveResult = executeUnitMove(completeCivs(state as GameState), 'unit-2', destPos, { actor: 'player', civId: 'player' });
 
     expect(moveResult.ok).toBe(true);
     if (!moveResult.ok) return;

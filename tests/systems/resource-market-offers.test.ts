@@ -21,6 +21,7 @@ import { resourceGoodId, type TradeGoodDefinition } from '@/systems/trade-good-d
 import { getReserveBalance, getStoredQuantity } from '@/systems/resource-reserve-system';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { completeCivs } from '../helpers/complete-civs';
 
 /**
  * #1508 MR11 — the posted-price resource market.
@@ -168,7 +169,7 @@ function world(options: WorldOptions = {}): GameState {
       partnerCivIds: [ALPHA],
     });
   }
-  return {
+  return completeCivs({
     turn: 10,
     currentPlayer: SELLER,
     cities,
@@ -196,7 +197,7 @@ function world(options: WorldOptions = {}): GameState {
     },
     gameOver: false,
     winner: null,
-  } as unknown as GameState;
+  } as unknown as GameState);
 }
 
 function market(state: GameState): CommerceMarketState {

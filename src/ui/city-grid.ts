@@ -80,7 +80,7 @@ function renderWorkedLandSection(root: HTMLElement, city: City, options: CityMan
   help.textContent = 'Workers have 2 charges by default. They build Farms (+2 food), Mines (+2 production, +1 gold), Lumber Camps (+2 production on forest/jungle), and Watermills (+1 food, +1 production on river land).';
   section.appendChild(help);
 
-  const workedKeys = new Set((city.workedTiles ?? []).map(coord => hexKey(coord)));
+  const workedKeys = new Set((city.workedTiles).map(coord => hexKey(coord)));
   const workedCount = Math.min(city.population, workedKeys.size);
   const unassigned = Math.max(0, city.population - workedCount);
   const hasOpenCitizen = workedCount < city.population;

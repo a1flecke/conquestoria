@@ -28,7 +28,7 @@ export function getMinorCivPresentationForPlayer(
   minorCivId: string,
   unknownName: string = 'City-State',
 ): MinorCivPresentation {
-  const mc = (state as GameState).minorCivs?.[minorCivId];
+  const mc = (state as GameState).minorCivs[minorCivId];
   const def = mc ? MINOR_CIV_DEFINITIONS.find(d => d.id === mc.definitionId) : undefined;
   const known = mc ? hasDiscoveredMinorCiv(state as GameState, viewerCivId, minorCivId) : false;
 

@@ -1,4 +1,5 @@
 import { workingStateOf } from '@/core/working-state';
+import { completeCivs } from '../helpers/complete-civs';
 import { draftOf } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
@@ -513,7 +514,7 @@ describe('#948 — minor-civ population ceiling', () => {
     owned(nextState.civilizations, 'player').cities = ['pressure-source'];
     setPlayerCivEra(nextState, 3);
 
-    const resumed = processMinorCivEconomyTurn(nextState, fixtureValue(minorCiv).id);
+    const resumed = processMinorCivEconomyTurn(completeCivs(nextState), fixtureValue(minorCiv).id);
 
     expect(fixtureValue(resumed.state.cities[fixtureValue(city).id]).population).toBe(7);
   });
@@ -607,7 +608,7 @@ describe('#948 — long-run city-state population bound', () => {
           },
         };
       }
-      const result = processMinorCivEconomyTurn(nextState, fixtureValue(minorCiv).id);
+      const result = processMinorCivEconomyTurn(completeCivs(nextState), fixtureValue(minorCiv).id);
       nextState = workingStateOf(result.state);
       const ceiling = getMinorCivPopulationCeiling(nextState, fixtureValue(minorCiv).id);
       const pop = fixtureValue(nextState.cities[fixtureValue(city).id]).population;

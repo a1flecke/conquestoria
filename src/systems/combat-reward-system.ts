@@ -861,7 +861,7 @@ export function applyCombatOutcomeToState(
   // the kill, so every executor gets it here (the player and AI turn used to be the only ones); only a major
   // killer is paid, because the reward lands in `civilizations[owner].gold`.
   let campDestroyed: CombatOutcomeApplication['campDestroyed'];
-  if (defenderActuallyDefeated && isMajorCivOwner(attackerBefore.owner) && nextState.civilizations[attackerBefore.owner] && nextState.barbarianCamps) {
+  if (defenderActuallyDefeated && isMajorCivOwner(attackerBefore.owner) && nextState.civilizations[attackerBefore.owner]) {
     const camp = applyCampDestructionAtTarget(nextState, attackerBefore.owner, defenderBefore.position, state.turn);
     if (camp.campId) {
       nextState = camp.state;
@@ -1027,9 +1027,7 @@ export function applyCombatOutcomeToState(
     : attackerActuallyDefeated || attackerCaptured
       ? defenderBefore.owner
       : undefined;
-  const liveness = state.cities
-    ? reconcileCivilizationLiveness(state, afterVassalage, eliminatedBy)
-    : { state: afterVassalage, transitions: [] };
+  const liveness = reconcileCivilizationLiveness(state, afterVassalage, eliminatedBy);
   // A bus means a real execution: a caravan lost in this fight announces its ended route here, once,
   // for every executor (#1198). A hypothetical fight (AI lookahead) passes no bus and stays silent.
   emitEndedTradeRoutes(bus, endedRoutes);

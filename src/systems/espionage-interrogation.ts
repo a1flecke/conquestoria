@@ -103,7 +103,7 @@ function resolveInterrogationIntel(
   state: GameState,
   rng: () => number,
 ): InterrogationIntel | null {
-  const spyCiv = state.civilizations?.[spyOwner];
+  const spyCiv = state.civilizations[spyOwner];
   if (!spyCiv || spyCiv.isEliminated) return null;
 
   switch (type) {
@@ -115,7 +115,7 @@ function resolveInterrogationIntel(
       return { type, data: { spyId: spy.id, spyName: spy.name, status: spy.status, location: spy.infiltrationCityId ?? null } };
     }
     case 'city_location': {
-      const cities = spyCiv.cities.map(id => state.cities?.[id]).filter(Boolean);
+      const cities = spyCiv.cities.map(id => state.cities[id]).filter(Boolean);
       const ownedCities = cities.filter((c): c is NonNullable<typeof c> => Boolean(c && c.owner === spyOwner));
       if (ownedCities.length === 0) return null;
       const city = requireIndex(ownedCities, Math.floor(rng() * ownedCities.length));
@@ -128,7 +128,7 @@ function resolveInterrogationIntel(
       return { type, data: { cityId: city.id, cityName: city.name, queue: [...city.productionQueue] } };
     }
     case 'wonder_in_progress': {
-      const wonderCities = spyCiv.cities.map(id => state.cities?.[id])
+      const wonderCities = spyCiv.cities.map(id => state.cities[id])
         .filter(c => c?.owner === spyOwner && c.productionQueue[0]?.startsWith('legendary:'));
       if (wonderCities.length === 0) return null;
       const city = requireIndex(wonderCities, Math.floor(rng() * wonderCities.length));

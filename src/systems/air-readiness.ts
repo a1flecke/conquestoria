@@ -90,7 +90,7 @@ export function getAirBaseSupport(state: GameState, unit: Pick<Unit, 'owner' | '
     return {
       recoveryPerRound: damaged ? AIR_DEGRADED_BASE_RECOVERY : AIR_RECOVERY_PER_ROUND,
       reason: damaged ? 'damaged-base' : 'healthy',
-      baseName: city.name ?? 'its airfield',
+      baseName: city.name,
     };
   }
   const carrier = state.units[base.unitId];

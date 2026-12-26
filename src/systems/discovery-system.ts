@@ -15,7 +15,7 @@ export function hasExploredCoord(state: GameState, viewerCivId: string, coord: H
 }
 
 export function hasDiscoveredMinorCiv(state: GameState, viewerCivId: string, minorCivId: string): boolean {
-  const mc = state.minorCivs?.[minorCivId];
+  const mc = state.minorCivs[minorCivId];
   if (!mc || mc.isDestroyed) return false;
   const city = state.cities[mc.cityId];
   if (!city) return false;

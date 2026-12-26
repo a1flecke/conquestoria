@@ -27,7 +27,7 @@ export interface WorkedResourceEffect {
  */
 function getEffectivelyWorkedTiles(city: City, map: GameMap): Array<{ q: number; r: number }> {
   const centerKey = hexKey(canonicalizeCityCoord(city.position, map));
-  return (city.workedTiles ?? [])
+  return (city.workedTiles)
     .map(coord => canonicalizeCityCoord(coord, map))
     .filter(coord => hexKey(coord) !== centerKey)
     .slice(0, city.population);

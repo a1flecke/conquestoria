@@ -213,7 +213,7 @@ export function getTradeRouteEligibility(state: GameState, request: TradeRouteRe
   if (destination.owner !== unit.owner) {
     const passage = getCommercialPassagePermission(state, unit.owner, destination.owner);
     if (!passage.allowed) return refuse(passage.reason);
-    const isMinor = Boolean(state.minorCivs?.[destination.owner]);
+    const isMinor = Boolean(state.minorCivs[destination.owner]);
     const relationship = state.civilizations[unit.owner]?.diplomacy.relationships[destination.owner] ?? 0;
     if (!isMinor && relationship < 0) return refuse('relations-too-hostile');
   }

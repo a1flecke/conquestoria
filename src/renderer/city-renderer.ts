@@ -172,7 +172,7 @@ function createCityRenderItems(
   const projectedKeys = new Set(projections.map(projection => `${projection.position.q},${projection.position.r}`));
   for (const projection of projections) {
     const city = projection.liveCityId ? state.cities[projection.liveCityId] : undefined;
-    const mcState = projection.isLive && projection.owner.startsWith('mc-') ? state.minorCivs?.[projection.owner] : null;
+    const mcState = projection.isLive && projection.owner.startsWith('mc-') ? state.minorCivs[projection.owner] : null;
     const mcDef = mcState ? MINOR_CIV_DEFINITIONS.find(definition => definition.id === mcState.definitionId) : null;
     const ownerColor = mcDef?.color
       ?? state.civilizations[projection.owner]?.color

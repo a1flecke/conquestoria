@@ -149,7 +149,7 @@ function executeMinorCityCapture(
     || attacker.owner !== civId
     || !canUnitOccupyCity(attacker)
     || mapDistance(state.map, attacker.position, city.position) !== 1
-    || !state.minorCivs?.[city.owner]
+    || !state.minorCivs[city.owner]
     || getUnitIdsAtCoord(
       buildUnitOccupancy(state.units),
       city.position,

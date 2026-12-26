@@ -51,7 +51,7 @@ interface AdvisorMessage {
  * its archetype label: two "cultural" city-states give production, and a militaristic ally gives units.
  */
 function hasActiveAllyGiving(state: GameState, bonusType: MinorCivDefinition['allyBonus']['type']): boolean {
-  return Object.values(state.minorCivs ?? {}).some(mc =>
+  return Object.values(state.minorCivs).some(mc =>
     hasDiscoveredMinorCiv(state, state.currentPlayer, mc.id)
     && isMinorCivAllianceActive(state, state.currentPlayer, mc.id)
     && MINOR_CIV_DEFINITIONS.find(def => def.id === mc.definitionId)?.allyBonus.type === bonusType,
@@ -336,7 +336,7 @@ const ADVISOR_MESSAGES: AdvisorMessage[] = [
       return playerDip.atWarWith.some(enemyId => {
         const hasRoute = tradeRoutes.some(r => r.foreignCivId === enemyId);
         if (!hasRoute) return false;
-        const alreadyEmbargoed = (state.embargoes ?? []).some(
+        const alreadyEmbargoed = (state.embargoes).some(
           e => e.targetCivId === enemyId && e.participants.includes(state.currentPlayer),
         );
         return !alreadyEmbargoed;
@@ -355,7 +355,7 @@ const ADVISOR_MESSAGES: AdvisorMessage[] = [
       if (hostile < 2) return false;
       const hasFriendly = Object.values(playerDip.relationships).some(r => r > 20);
       if (!hasFriendly) return false;
-      const inLeague = (state.defensiveLeagues ?? []).some(l => l.members.includes(state.currentPlayer));
+      const inLeague = (state.defensiveLeagues).some(l => l.members.includes(state.currentPlayer));
       return !inLeague;
     },
   },
@@ -584,7 +584,7 @@ const ADVISOR_MESSAGES: AdvisorMessage[] = [
     icon: '🤝',
     message: 'A nearby city-state could be a valuable ally. Consider their quest.',
     trigger: (state: GameState) =>
-      Object.values(state.minorCivs ?? {}).some(mc =>
+      Object.values(state.minorCivs).some(mc =>
         hasDiscoveredMinorCiv(state, state.currentPlayer, mc.id)
         && mc.activeQuests[state.currentPlayer]?.status === 'active'
       ),
@@ -602,7 +602,7 @@ const ADVISOR_MESSAGES: AdvisorMessage[] = [
     icon: '⚠️',
     message: 'Our aggression against city-states is making others wary.',
     trigger: (state: GameState) =>
-      Object.values(state.minorCivs ?? {}).some(mc =>
+      Object.values(state.minorCivs).some(mc =>
         hasDiscoveredMinorCiv(state, state.currentPlayer, mc.id) && (mc.diplomacy.relationships[state.currentPlayer] ?? 0) < -30
       ),
   },
@@ -613,7 +613,7 @@ const ADVISOR_MESSAGES: AdvisorMessage[] = [
     icon: '⚔️',
     message: 'An undefended city-state could be easy pickings...',
     trigger: (state: GameState) =>
-      Object.values(state.minorCivs ?? {}).some(mc =>
+      Object.values(state.minorCivs).some(mc =>
         hasDiscoveredMinorCiv(state, state.currentPlayer, mc.id) && getOwnedUnitCount(state, mc.id) === 0
       ),
   },
@@ -623,7 +623,7 @@ const ADVISOR_MESSAGES: AdvisorMessage[] = [
     icon: '🏴',
     message: 'City-state guerrillas are harassing our borders!',
     trigger: (state: GameState) =>
-      Object.values(state.minorCivs ?? {}).some(mc =>
+      Object.values(state.minorCivs).some(mc =>
         !mc.isDestroyed && isMinorCivAtWar(state, state.currentPlayer, mc.id) && getOwnedUnitCount(state, mc.id) > 1
       ),
   },

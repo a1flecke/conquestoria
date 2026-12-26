@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
 import { getTradeRouteRecommendations } from '@/systems/trade-route-recommendations';
 import { getEntitledTradeDestinations } from '@/systems/commerce-projection';
+import { completeCivs } from '../helpers/complete-civs';
 
 /**
  * #1504 MR07: recommendations are a bounded *view* over the entitled projection.
@@ -65,7 +66,7 @@ function makeState(overrides: {
     }
   }
 
-  return {
+  return completeCivs({
     turn: 4, era: 1, currentPlayer: 'alpha',
     map: { tiles, width: 6, height: 3, wrapsHorizontally: false, rivers: [] },
     idCounters: { nextUnitId: 30, nextCityId: 30, nextCampId: 30, nextQuestId: 30, nextRouteId: 1 },
@@ -91,7 +92,7 @@ function makeState(overrides: {
     wonderDiscoverers: {}, legendaryWonderHistory: { destroyedStrongholds: [], discoveredSites: [] },
     legendaryWonderIntel: {}, legendaryWonderProjects: {},
     settings: { mapSize: 'small', opponentCount: 2, advisorsEnabled: {}, councilTalkLevel: 'normal' },
-  } as unknown as GameState;
+  } as unknown as GameState);
 }
 
 describe('#1504 MR07 — route recommendations are a bounded view over the entitled catalog', () => {

@@ -119,7 +119,7 @@ export function scrubStaleForeignRoutes(state: GameState, bus: EventBus | undefi
 }
 
 export function scrubEmbargoedRoutes(state: GameState, bus: EventBus | undefined): GameState {
-  if (!state.embargoes || state.embargoes.length === 0 || !state.marketplace) return state;
+  if (state.embargoes.length === 0 || !state.marketplace) return state;
 
   let newState = state;
   const routes = state.marketplace.tradeRoutes;

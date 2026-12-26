@@ -53,7 +53,7 @@ export function getNavalPorts(state: GameState, civId: string): NavalPort[] {
       cityId: city.id,
       cityName: city.name,
       position: city.position,
-      radius: NAVAL_PORT_RADIUS + ((city.buildings ?? []).includes('harbor') ? NAVAL_HARBOR_RADIUS_BONUS : 0),
+      radius: NAVAL_PORT_RADIUS + ((city.buildings).includes('harbor') ? NAVAL_HARBOR_RADIUS_BONUS : 0),
     }));
 }
 

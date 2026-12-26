@@ -10,6 +10,7 @@ import {
 import { recallSpiesFromRemovedCity, withdrawOwnSpiesFromCity } from '@/systems/spy-city-transitions';
 import { EventBus } from '@/kernel/event-bus';
 import type { GameState, Spy } from '@/core/types';
+import { completeCivs } from '../helpers/complete-civs';
 
 describe('relational penalty by distance', () => {
   it('returns 0 when spy is more than 5 hexes from any city', () => {
@@ -98,7 +99,7 @@ describe('interrogation', () => {
     ({ state: civEsp } = createSpyFromUnit(civEsp, 'unit-1', 'player', 'spy_scout', 'seed'));
     let state = startInterrogation(civEsp, 'unit-1', 'player');
     for (let i = 0; i < 4; i++) {
-      state = processInterrogation(state, `interro-seed-${i}`, {} as any).state;
+      state = processInterrogation(state, `interro-seed-${i}`, { civilizations: {}, cities: {}, units: {} } as any).state;
     }
     expect(Object.values(state.activeInterrogations ?? {})).toHaveLength(0);
   });
@@ -107,7 +108,7 @@ describe('interrogation', () => {
     let civEsp: EspionageCivState = { ...createEspionageCivState(), maxSpies: 1 };
     ({ state: civEsp } = createSpyFromUnit(civEsp, 'unit-1', 'player', 'spy_scout', 'seed'));
     let state = startInterrogation(civEsp, 'unit-1', 'player');
-    state = processInterrogation(state, 'seed-1', {} as any).state;
+    state = processInterrogation(state, 'seed-1', { civilizations: {}, cities: {}, units: {} } as any).state;
     const record = Object.values(state.activeInterrogations ?? {})[0];
     expect(record?.turnsRemaining).toBe(3);
   });
@@ -118,7 +119,7 @@ describe('interrogation', () => {
     let state = startInterrogation(civEsp, 'unit-1', 'player');
     let complete = false;
     for (let i = 0; i < 4; i++) {
-      const result = processInterrogation(state, `s-${i}`, {} as any);
+      const result = processInterrogation(state, `s-${i}`, { civilizations: {}, cities: {}, units: {} } as any);
       state = result.state;
       complete = result.complete;
     }
@@ -278,7 +279,7 @@ describe('attemptSweep', () => {
 });
 
 function makeIntelGameState(spyOwner: string): GameState {
-  return {
+  return completeCivs({
     turn: 10,
     era: 1,
     currentPlayer: 'captor',
@@ -334,7 +335,7 @@ function makeIntelGameState(spyOwner: string): GameState {
       [spyOwner]: createEspionageCivState(),
       captor: createEspionageCivState(),
     },
-  } as unknown as GameState;
+  } as unknown as GameState);
 }
 
 describe('intel extraction', () => {
@@ -405,7 +406,7 @@ describe('processEspionageTurn embedded spy cleanup', () => {
     let ownerEsp: EspionageCivState = { ...createEspionageCivState(), maxSpies: 1 };
     ({ state: ownerEsp } = createSpyFromUnit(ownerEsp, 'spy-1', 'player', 'spy_scout', 'seed'));
     ownerEsp = embedSpy(ownerEsp, 'spy-1', 'city-1', { q: 0, r: 0 });
-    return {
+    return completeCivs({
       turn: 3,
       era: 1,
       currentPlayer: 'player',
@@ -445,7 +446,7 @@ describe('processEspionageTurn embedded spy cleanup', () => {
       discoveredWonders: {},
       wonderDiscoverers: {},
       espionage: { player: ownerEsp },
-    } as unknown as GameState;
+    } as unknown as GameState);
   }
 
   it('keeps embedded spy when own city still exists and is owned by same civ', () => {

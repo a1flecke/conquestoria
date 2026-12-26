@@ -64,7 +64,7 @@ function countTradePartners(state: GameState, minorCiv: MinorCivState): number {
 }
 
 function countAlliedPatrons(state: GameState, minorCiv: MinorCivState): number {
-  return Object.entries(minorCiv.chainStatusByCiv ?? {})
+  return Object.entries(minorCiv.chainStatusByCiv)
     .filter(([civId, status]) => (
       isMajorCivOwner(civId)
       && status.status === 'allied'
@@ -83,13 +83,13 @@ export function evaluateMinorCivGraduationEligibility(
   state: GameState,
   minorCivId: string,
 ): MinorCivGraduationEligibility {
-  const minorCiv = state.minorCivs?.[minorCivId];
+  const minorCiv = state.minorCivs[minorCivId];
   if (!minorCiv) return ineligible(minorCivId, 'missing-minor-civ');
   if (minorCiv.isDestroyed) return ineligible(minorCivId, 'destroyed');
   if (!MINOR_CIV_DEFINITIONS.some(definition => definition.id === minorCiv.definitionId)) {
     return ineligible(minorCivId, 'unknown-definition');
   }
-  const city = state.cities?.[minorCiv.cityId];
+  const city = state.cities[minorCiv.cityId];
   if (!city) return ineligible(minorCivId, 'city-missing');
   if (city.owner !== minorCivId) return ineligible(minorCivId, 'city-not-owned');
 
@@ -231,7 +231,7 @@ export function planMinorCivGraduations(state: GameState): MinorCivGraduationPla
   if (countGraduatedCivilizations(state) >= GRADUATION_MAX_PER_GAME) return skipped('graduation-cap');
   if (isDominationImminent(state, livingMajorIds)) return skipped('domination-imminent');
 
-  const evaluations = Object.keys(state.minorCivs ?? {}).sort(compareIds)
+  const evaluations = Object.keys(state.minorCivs).sort(compareIds)
     .map(minorCivId => evaluateMinorCivGraduationEligibility(state, minorCivId));
   const rolls: MinorCivGraduationRoll[] = [];
   for (const evaluation of evaluations) {

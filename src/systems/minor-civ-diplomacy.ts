@@ -67,7 +67,7 @@ export function isMinorCivHostileToOwner(
   }
 
   if (!minor) return false;
-  return Object.entries(minor.chainStatusByCiv ?? {}).some(([allyId, status]) =>
+  return Object.entries(minor.chainStatusByCiv).some(([allyId, status]) =>
     status.status === 'allied'
     && !state.civilizations[allyId]?.isEliminated
     && state.civilizations[allyId]?.diplomacy.atWarWith.includes(ownerId));

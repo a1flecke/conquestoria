@@ -26,7 +26,7 @@ export function resolveWonderAtlasIntent(
     return { type: 'none' };
   }
 
-  const discoverers = state.wonderDiscoverers?.[wonderId] ?? [];
+  const discoverers = state.wonderDiscoverers[wonderId] ?? [];
   if (!discoverers.includes(viewerId)) {
     return { type: 'none' };
   }

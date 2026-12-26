@@ -10,6 +10,7 @@ import {
 import { refreshMarketOffers, setCommerceResourcePolicy } from '@/systems/resource-market-offers';
 import { resourceGoodId } from '@/systems/trade-good-definitions';
 import { owned, ownedDiplomacy } from '../../helpers/owned-state';
+import { completeCivs } from '../../helpers/complete-civs';
 
 const IRON = resourceGoodId('iron');
 const COAL = resourceGoodId('coal');
@@ -83,7 +84,7 @@ function world(options: { war?: boolean; offers?: boolean } = {}): GameState {
     protectedReserve: 0,
     partnerCivIds: [AI],
   }));
-  return {
+  return completeCivs({
     turn: 10, currentPlayer: AI, cities, civilizations: civs,
     units: {
       trader: {
@@ -102,7 +103,7 @@ function world(options: { war?: boolean; offers?: boolean } = {}): GameState {
       [THREAT]: { balances: {}, reservations: [], incoming: [] },
     },
     gameOver: false, winner: null,
-  } as unknown as GameState;
+  } as unknown as GameState);
 }
 
 describe('#1514 MR17 — strategic AI trade', () => {

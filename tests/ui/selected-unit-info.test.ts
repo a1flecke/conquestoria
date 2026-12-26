@@ -301,6 +301,7 @@ describe('land-supply status line (#544)', () => {
     state.cities = {
       c1: { id: 'c1', owner: 'player', name: 'Memphis', position: { q: 16, r: 15 } } as GameState['cities'][string],
     };
+    completeCivs(state);
     const container = new MockElement('div');
     renderSelectedUnitInfo(container as unknown as HTMLElement, state, 'u1', {});
     expect(collectAllText(container).join(' ')).toContain('Move toward Memphis to recover');
