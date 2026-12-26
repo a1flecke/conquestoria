@@ -14,12 +14,12 @@ The target layering is #2056; nothing here replaces it. Progress is tracked in #
 | Knip (unused exports, types, files) | **Empty.** Any new finding fails. | Done. |
 | Immutable-state, layer violations, start placement, campaign gaps | Empty. | Done. |
 | Legacy RNG sites (`.claude/rng-legacy-baseline.txt`) | 2 left. | See "Seeded randomness". |
-| Source lint (`scripts/lint/source-lint-baseline.txt`) | 802 findings, nearly all `no-unnecessary-condition`. | See below. |
+| Source lint (`scripts/lint/source-lint-baseline.txt`) | 792 findings, nearly all `no-unnecessary-condition`. | See below. |
 | Weak assertions | 524 in 156 test files. | One domain folder per change; each rewrite names the exact value the test means. |
 | Files over 1,000 lines | 17, four over 2,000. | Split by responsibility, the way #1246 and #1249 did; `ui/city-panel.ts` and `ai/basic-ai.ts` first. |
 | `core/types.ts` barrel | 621 production importers. | Move state slices to their domain (#2056 context map). |
 
-**Source lint.** The floating-promise, misused-promise, switch and AI shift-left findings are fixed (#2358). Sprite markup enters `innerHTML` only as `SpriteMarkup` (`src/kernel/trusted-markup.ts`). The panel HTML templates remain: hot-seat setup, save, marketplace, city and diplomacy.
+**Source lint.** The floating-promise, misused-promise, switch and AI shift-left findings are fixed (#2358). Sprite markup enters `innerHTML` only as `SpriteMarkup` (`src/kernel/trusted-markup.ts`). Hot-seat setup, save and marketplace build DOM nodes (`appendElement`/`appendText` in `src/ui/dom-text.ts`); the city and diplomacy panel templates remain.
 A `no-unnecessary-condition` finding means the type and the code disagree, and either can be
 wrong. Before removing a guard, check whether the value comes from a save: if an older save can omit it, fix the type or
 the migration instead of deleting the guard. Never codemod this list.
