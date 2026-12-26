@@ -214,4 +214,30 @@ describe('event-chain-progression — financial-panic consequences (#990)', () =
     expect(record).toBeNull();
     expect(fixtureValue(nextState.cities.c1).unrestLevel).toBe(0);
   });
+
+  it('resolves as invalid for an eliminated civ and never credits gold when bailout resolves in debt', () => {
+    const { state: base, civId } = makeCrisisFixture({ turn: 54, era: 3 });
+    const elimState = {
+      ...base,
+      civilizations: { ...base.civilizations, [civId]: { ...fixtureValue(base.civilizations[civId]), isEliminated: true } },
+    };
+    const chain = chainAt(elimState, civId, {
+      stageId: 'consequence',
+      nextEvaluationTurn: 54,
+      priorChoices: [{ stageId: 'onset', optionId: 'emergency-bailout', turn: 50, actorCivId: civId }],
+    });
+    const bus = new EventBus();
+    const events: Array<{ outcome: string }> = [];
+    bus.on('eventchain:resolved', e => events.push(e));
+    const elimResult = tickEventChainByKind(elimState, chain, bus);
+    expect(elimResult.record).toBeNull();
+    expect(events[0]?.outcome).toBe('invalid');
+
+    const debtState = {
+      ...base,
+      civilizations: { ...base.civilizations, [civId]: { ...fixtureValue(base.civilizations[civId]), gold: -25 } },
+    };
+    const debtResult = tickEventChainByKind(debtState, chain, new EventBus());
+    expect(fixtureValue(debtResult.state.civilizations[civId]).gold).toBe(-25);
+  });
 });

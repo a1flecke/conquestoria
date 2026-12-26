@@ -101,7 +101,13 @@ export function findFortificationCandidate(state: GameState, ownerId: string): {
     if (unit.airBase || unit.health <= 0 || state.civilizations[unit.owner]?.isEliminated) return false;
     if (unit.owner === ownerId || unit.transportId || UNIT_DEFINITIONS[unit.type].strength <= 0) return false;
     const diplomacy = state.civilizations[ownerId]?.diplomacy;
-    if (unit.owner !== 'barbarian' && (!diplomacy || !isAtWar(diplomacy, unit.owner))) return false;
+    const isHostileWorldActor = unit.owner === 'barbarian'
+      || unit.owner === 'rebels'
+      || unit.owner === 'beasts'
+      || unit.owner === 'pirate'
+      || unit.owner.startsWith('pirate-')
+      || unit.owner === 'crisis-force';
+    if (!isHostileWorldActor && (!diplomacy || !isAtWar(diplomacy, unit.owner))) return false;
     return isVisible(ownerVisibility, unit.position);
   });
   if (threats.length === 0) return null;

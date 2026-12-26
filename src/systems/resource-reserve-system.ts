@@ -317,7 +317,8 @@ export function consumeStock(
     const grant = reservation.migrationGrantImported ?? 0;
     // Restricted assistance first, then the reservation's ordinary imported split, then native.
     const grantSpend = Math.min(grant, amount);
-    const importedSpend = Math.min(reservation.allocation.imported, amount - grantSpend);
+    const ordinaryImported = Math.max(0, reservation.allocation.imported - grant);
+    const importedSpend = Math.min(ordinaryImported, amount - grantSpend);
     const nativeSpend = amount - grantSpend - importedSpend;
     if (nativeSpend > reservation.allocation.native) return refuse(ledger, 'insufficient-free-stock');
 
@@ -349,7 +350,9 @@ export function consumeStock(
 
   const freeImported = getFreeImportedQuantity(ledger, goodId);
   const freeNative = getFreeNativeQuantity(ledger, goodId);
-  if (freeImported + freeNative < amount) return refuse(ledger, 'insufficient-free-stock');
+  if (freeImported < 0 || freeNative < 0 || freeImported + freeNative < amount) {
+    return refuse(ledger, 'insufficient-free-stock');
+  }
   const fromImported = Math.min(freeImported, amount);
   const fromNative = amount - fromImported;
   if (fromNative > freeNative) return refuse(ledger, 'insufficient-free-stock');

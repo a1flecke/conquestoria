@@ -36,7 +36,8 @@ export const STRATEGIC_STRIKE_GARRISON_MITIGATION = 0.5;
 export const STRATEGIC_STRIKE_GARRISON_UNIT_DAMAGE = 50;
 
 function getStrikeGoldLoss(gold: number, hasGarrison: boolean): number {
-  return Math.round(gold * SACK_GOLD_LOSS_FRACTION * (hasGarrison ? STRATEGIC_STRIKE_GARRISON_MITIGATION : 1));
+  const safeGold = Number.isFinite(gold) ? Math.max(0, gold) : 0;
+  return Math.round(safeGold * SACK_GOLD_LOSS_FRACTION * (hasGarrison ? STRATEGIC_STRIKE_GARRISON_MITIGATION : 1));
 }
 
 function getGarrisonedStrikeHpLoss(currentHp: number): number {

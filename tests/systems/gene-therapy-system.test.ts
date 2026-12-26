@@ -299,4 +299,20 @@ describe('applyGeneTherapyRecharge', () => {
     expect(applyResearchGain(state, 'p1', Number.NaN, bus)).toBe(state);
     expect(applyResearchGain(state, 'p1', Number.POSITIVE_INFINITY, bus)).toBe(state);
   });
+
+  it('does not save strength-0 civilians with stale geneTherapyReady and skips dead units on charge/recharge', async () => {
+    const { surviveLethalHitWithGeneTherapy } = await import('@/systems/gene-therapy-system');
+    const armedSettler = makeUnit({ id: 'settler1', type: 'settler', owner: 'p1', geneTherapyReady: true });
+    expect(surviveLethalHitWithGeneTherapy(armedSettler)).toBeNull();
+
+    const state = makeState(
+      {
+        dead1: makeUnit({ id: 'dead1', type: 'warrior', owner: 'p1', health: 0 }),
+        dead2: makeUnit({ id: 'dead2', type: 'warrior', owner: 'p1', health: 0, geneTherapyReady: false }),
+      },
+      ['dead1', 'dead2'],
+    );
+    expect(chargeUnitsOnGeneTherapyResearch(state, 'p1')).toBe(state);
+    expect(applyGeneTherapyRecharge(state, 'p1')).toBe(state);
+  });
 });

@@ -174,4 +174,17 @@ describe('findFortificationCandidate', () => {
 
     expect(resolveFortificationDefense(state, defender, attacker)).toEqual({ multiplier: 1 });
   });
+
+  it('recognizes visible hostile world actors such as rebels as frontier fortification threats', () => {
+    const state = placementState();
+    owned(state, 'map').tiles['1,1'] = draftOf(tile(1, 1, 'enemy'));
+    state.civilizations = {
+      owner: { isEliminated: false, techState: { completed: ['fortresses'] }, visibility: { tiles: { '1,1': 'visible' } }, diplomacy: { atWarWith: [] } },
+    } as unknown as GameState['civilizations'];
+    state.units = {
+      rebel1: { id: 'rebel1', owner: 'rebels', type: 'warrior', health: 100, position: { q: 1, r: 1 } },
+    } as unknown as GameState['units'];
+
+    expect(findFortificationCandidate(state, 'owner')).toMatchObject({ coord: { q: 0, r: 1 } });
+  });
 });

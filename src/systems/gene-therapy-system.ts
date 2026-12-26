@@ -23,7 +23,7 @@ export function isGeneTherapyEligibleUnitType(type: UnitType): boolean {
  * it, or `null` when it has no charge and dies.
  */
 export function surviveLethalHitWithGeneTherapy(unit: Unit): Unit | null {
-  if (unit.geneTherapyReady !== true) return null;
+  if (unit.geneTherapyReady !== true || !isGeneTherapyEligibleUnitType(unit.type)) return null;
   return { ...unit, health: 1, movementPointsLeft: 0, hasMoved: true, hasActed: true, geneTherapyReady: false };
 }
 
@@ -37,7 +37,7 @@ export function chargeUnitsOnGeneTherapyResearch(state: GameState, civId: string
   let units: WorkingState['units'] | null = null;
   for (const unitId of civ.units) {
     const unit = state.units[unitId];
-    if (!unit || unit.owner !== civId) continue;
+    if (!unit || unit.owner !== civId || unit.health <= 0) continue;
     if (!isGeneTherapyEligibleUnitType(unit.type)) continue;
     units ??= { ...state.units };
     units[unitId] = { ...unit, geneTherapyReady: true };
@@ -72,7 +72,7 @@ export function applyGeneTherapyRecharge(
   let units: WorkingState['units'] | null = null;
   for (const unitId of unitIds ?? civ.units) {
     const unit = state.units[unitId];
-    if (!unit || unit.owner !== civId || unit.geneTherapyReady !== false || unit.transportId) continue;
+    if (!unit || unit.owner !== civId || unit.health <= 0 || unit.geneTherapyReady !== false || unit.transportId) continue;
     // The eligibility predicate guards every writer of this flag: a strength-0 civilian
     // must never re-arm, whatever a buggy writer (or a hand-edited save) left behind.
     if (!isGeneTherapyEligibleUnitType(unit.type)) continue;

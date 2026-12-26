@@ -379,6 +379,38 @@ describe('#1509 MR09 — locked reservation provenance (live commitments)', () =
     expect(rest.consumed).toEqual({ imported: 2, native: 2 });
     expect(getStoredQuantity(rest.ledger, iron)).toBe(0);
   });
+
+  it('spends a migration-grant reservation in one full spend without double-debiting imported stock', () => {
+    const base: ReserveLedger = {
+      balances: { [iron]: { native: 5, imported: 5 } },
+      reservations: [],
+      incoming: [],
+    };
+    const granted = reserveStock(base, {
+      id: 'migration:city-a:full', goodId: iron, ownerCivId: 'alpha', amount: 10,
+      reason: 'migration-grant', migrationGrantImported: 4,
+      consumer: { ownerCivId: 'alpha', cityId: 'city-a', occurrence: 1, itemId: 'swordsman' },
+    });
+    if (!granted.ok) throw new Error('grant reservation must succeed');
+
+    const full = consumeStock(granted.ledger, iron, 10, { reservationId: 'migration:city-a:full' });
+    expect(full.ok).toBe(true);
+    if (!full.ok) return;
+    expect(full.consumed).toEqual({ imported: 5, native: 5 });
+    expect(getReserveBalance(full.ledger, iron)).toEqual({ native: 0, imported: 0 });
+    expect(validateReserveLedger(full.ledger)).toEqual([]);
+
+    const corrupt: ReserveLedger = {
+      balances: { [iron]: { native: 10, imported: 0 } },
+      reservations: [{
+        id: 'over-imp', goodId: iron, ownerCivId: 'alpha', amount: 2, reason: 'active-production',
+        allocation: { native: 0, imported: 2 },
+        consumer: { ownerCivId: 'alpha', cityId: 'city-a', occurrence: 1, itemId: 'swordsman' },
+      }],
+      incoming: [],
+    };
+    expect(consumeStock(corrupt, iron, 5)).toMatchObject({ ok: false, reason: 'insufficient-free-stock' });
+  });
 });
 
 describe('#1505 MR08 — the MR09 starting-stock seed', () => {

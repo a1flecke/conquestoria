@@ -971,4 +971,17 @@ describe('recordCombatForCiv', () => {
     const withThreat = processIndependentThreatPressure(withLiveUnit, new EventBus());
     expect(withThreat.opponentAI?.pressureByCiv['p1']?.activeIndependentThreatIds ?? []).toEqual([]);
   });
+
+  it('clamps future or non-finite lastCombatTurnByLandmass to zero idle turns in computeThreatScore', () => {
+    const state = makeTestState({ turn: 10 });
+    owned(state.civilizations, 'p1').isHuman = true;
+    owned(state.civilizations, 'p1').lastCombatTurnByLandmass = { 'continent-0': 10 };
+    const baseline = computeThreatScore(state, 'p1', 'continent-0');
+
+    owned(state.civilizations, 'p1').lastCombatTurnByLandmass = { 'continent-0': 99 };
+    expect(computeThreatScore(state, 'p1', 'continent-0')).toBe(baseline);
+
+    owned(state.civilizations, 'p1').lastCombatTurnByLandmass = { 'continent-0': Number.NaN };
+    expect(computeThreatScore(state, 'p1', 'continent-0')).toBe(baseline);
+  });
 });

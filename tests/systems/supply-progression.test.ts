@@ -115,6 +115,23 @@ describe('resolveSupplyRecoveryForUnit', () => {
     const result = resolveSupplyRecoveryForUnit(degraded, false, false, false);
     expect(result).toBe(degraded);
   });
+
+  it('sanitizes non-finite counters in advanceOverextensionStage and resolveSupplyRecoveryForUnit', () => {
+    const advanced = advanceOverextensionStage(
+      { state: 'grace', hostileUnsupportedTurns: Number.NaN, suppliedTurnsSinceRecovery: 0 },
+      'hostile',
+      false,
+    );
+    expect(advanced).toEqual({ state: 'grace', hostileUnsupportedTurns: 1, suppliedTurnsSinceRecovery: 0 });
+
+    const recovered = resolveSupplyRecoveryForUnit(
+      { state: 'degraded', hostileUnsupportedTurns: 3, suppliedTurnsSinceRecovery: Number.NaN },
+      true,
+      false,
+      false,
+    );
+    expect(recovered).toEqual({ state: 'full', hostileUnsupportedTurns: 0, suppliedTurnsSinceRecovery: 0 });
+  });
 });
 
 describe('getTurnsUntilNextSupplyStage', () => {

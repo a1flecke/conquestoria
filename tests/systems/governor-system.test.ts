@@ -172,5 +172,13 @@ describe('#928 governor system', () => {
       const check = getGovernorAssignmentEligibility(state, 'player', 'city-1', Number.NaN);
       expect(check.ok).toBe(false);
     });
+
+    it('treats non-finite governorAssignmentChangedTurn as unlocked', () => {
+      const state = makeGovernanceTestState({
+        cityCount: 1,
+        civOverrides: { governorAssignmentChangedTurn: { 'city-1': Number.NaN } },
+      });
+      expect(canToggleGovernor(state, 'player', 'city-1')).toBe(true);
+    });
   });
 });

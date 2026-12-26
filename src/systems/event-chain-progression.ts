@@ -41,7 +41,7 @@ function resolveFinancialPanicConsequence(
   bus: EventBus,
 ): { record: ActiveEventChain | null; state: GameState } {
   const civ = state.civilizations[chain.targetCivId];
-  if (!civ) {
+  if (!civ || civ.isEliminated) {
     bus.emit('eventchain:resolved', {
       chainId: chain.id, kind: chain.kind, civId: chain.targetCivId, outcome: 'invalid', priorChoices: chain.priorChoices,
     });
@@ -59,7 +59,7 @@ function resolveFinancialPanicConsequence(
     // Billed now, not at choice time — the commitment was made 4 turns ago;
     // never blocks on insufficient gold (a real loan, not a cash purchase),
     // and always guarantees a clean resolution below.
-    const cost = Math.min(civ.gold, getFinancialPanicBailoutCost(era));
+    const cost = Math.max(0, Math.min(civ.gold, getFinancialPanicBailoutCost(era)));
     nextState = { ...nextState, civilizations: { ...nextState.civilizations, [chain.targetCivId]: { ...civ, gold: civ.gold - cost } } };
   } else if (optionId === FINANCIAL_PANIC_OPTIONS.reform) {
     // Reform holds only through calm — an ongoing major war undermines it.
