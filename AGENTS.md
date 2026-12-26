@@ -186,7 +186,7 @@ change without explicit user authorization.
 ## Project Structure & Module Organization
 Core game code lives in `src/`. Use the existing domain split: `src/core/` for shared state and turn flow, `src/systems/` for gameplay rules, `src/renderer/` for Canvas rendering, `src/ui/` for DOM panels, `src/adapters/input/` for controls, `src/engine/ai/` for opponents, `src/audio/` for sound, and `src/storage/` for saves. Static assets and PWA files live in `public/`. Tests live in `tests/` and generally mirror `src/` paths, for example `src/engine/worldgen/map-generator.ts` pairs with `tests/engine/worldgen/map-generator.test.ts`.
 
-Platform and distribution-specific code lives outside the gameplay core. Use `src/platform/` for browser-vs-Tauri capability boundaries and `src-tauri/` for the macOS shell, bundle config, capabilities, icons, and Rust entrypoint. Shared systems, renderer, UI panels, save format, and storage logic must stay distribution-neutral.
+Platform and distribution-specific code lives outside the gameplay core. Use `src/adapters/platform/` for browser-vs-Tauri capability boundaries and `src-tauri/` for the macOS shell, bundle config, capabilities, icons, and Rust entrypoint. Shared systems, renderer, UI panels, save format, and storage logic must stay distribution-neutral.
 
 ## Build, Test, and Development Commands
 All automated coding agents must use the repository wrapper
@@ -227,7 +227,7 @@ Systems call canonical helpers directly and follow the import boundaries in `arc
 
 Keep gameplay state serializable plain objects, not class instances. Use axial hex coordinates `(q, r)` throughout gameplay code and convert to pixels only inside renderer code. Canvas 2D renders the hex map; DOM/CSS handles UI panels. Mobile-first and offline-first assumptions still apply.
 
-Dual-release rule: GitHub Pages/PWA and macOS/Tauri are distribution layers around one shared game. Do not fork gameplay, UI rules, renderer behavior, or save format for macOS. Release-specific behavior must enter shared code through a small capability interface in `src/platform/`; shared modules must not directly import Tauri APIs or branch on Tauri/macOS globals. If a native-only feature is requested, first decide whether it belongs in the platform layer, a shared capability interface, or a deferred desktop-specific feature.
+Dual-release rule: GitHub Pages/PWA and macOS/Tauri are distribution layers around one shared game. Do not fork gameplay, UI rules, renderer behavior, or save format for macOS. Release-specific behavior must enter shared code through a small capability interface in `src/adapters/platform/`; shared modules must not directly import Tauri APIs or branch on Tauri/macOS globals. If a native-only feature is requested, first decide whether it belongs in the platform layer, a shared capability interface, or a deferred desktop-specific feature.
 
 Commerce rules and extension recipes live in `docs/commerce.md`. The instant marketplace, global world price, and fashion cycle are retired; the seller offer → quote → load → manifest → home-delivery pipeline is the only purchase path.
 
@@ -388,7 +388,7 @@ After editing `.claude/hooks/**`, `.claude/settings.json`, `tests/hooks/**`, `sc
 
 - `./scripts/run-with-mise.sh yarn test:hooks`
 
-When touching `src/platform/**`, `src-tauri/**`, Vite distribution config, service worker registration, or save import/export:
+When touching `src/adapters/platform/**`, `src-tauri/**`, Vite distribution config, service worker registration, or save import/export:
 
 - run `scripts/check-src-rule-violations.sh` for any changed `src/` files
 - run the mirrored platform/storage/UI tests

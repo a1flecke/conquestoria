@@ -5,7 +5,7 @@ test('smoke contexts do not start a PWA worker during app startup', async ({ pag
   const scopes = await page.evaluate(async () => {
     // Await the production registration path so an empty list cannot pass merely
     // because startup has not reached registration yet.
-    const src = '/conquestoria/src/platform/service-worker.ts';
+    const src = '/conquestoria/src/adapters/platform/service-worker.ts';
     const { registerConquestoriaServiceWorker } = await import(/* @vite-ignore */ src);
     await registerConquestoriaServiceWorker();
     return (await navigator.serviceWorker.getRegistrations()).map(registration => registration.scope);

@@ -44,7 +44,7 @@
     {
       "id": "build-tauri",
       "commands": ["./scripts/run-with-mise.sh yarn build:tauri"],
-      "why": "AGENTS.md → when touching src/platform/**, src-tauri/**, Vite distribution config, service worker registration, or save import/export, run the Tauri frontend build."
+      "why": "AGENTS.md → when touching src/adapters/platform/**, src-tauri/**, Vite distribution config, service worker registration, or save import/export, run the Tauri frontend build."
     },
     {
       "id": "macos-app",
@@ -231,7 +231,7 @@
     },
     {
       "id": "dual-release",
-      "match": ["src/platform/**", "src-tauri/**", "src/storage/**", "src/engine/persistence/**", "vite.config.*"],
+      "match": ["src/adapters/platform/**", "src-tauri/**", "src/storage/**", "src/engine/persistence/**", "vite.config.*"],
       "require": ["build-tauri"],
       "why": "AGENTS.md → platform/Tauri/Vite distribution config/save import-export changes."
     },

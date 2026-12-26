@@ -105,7 +105,7 @@
   },
   {
    "pair": "main.ts -> adapters",
-   "count": 1
+   "count": 4
   },
   {
    "pair": "main.ts -> app",
@@ -118,10 +118,6 @@
   {
    "pair": "main.ts -> kernel",
    "count": 1
-  },
-  {
-   "pair": "main.ts -> platform",
-   "count": 3
   },
   {
    "pair": "main.ts -> presentation",

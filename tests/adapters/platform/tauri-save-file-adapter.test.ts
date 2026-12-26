@@ -17,7 +17,7 @@ vi.mock('@tauri-apps/plugin-fs', () => ({
   readTextFile: mocks.readTextFile,
 }));
 
-import { createTauriSaveFileAdapter } from '@/platform/tauri-save-file-adapter';
+import { createTauriSaveFileAdapter } from '@/adapters/platform/tauri-save-file-adapter';
 
 describe('createTauriSaveFileAdapter', () => {
   beforeEach(() => {

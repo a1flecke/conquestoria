@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import tauriConfig from '../../src-tauri/tauri.conf.json';
+import tauriConfig from '../../../src-tauri/tauri.conf.json';
 
 describe('tauri config', () => {
   it('runs frontend commands without requiring mise on CI runners', () => {

@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({
   setAsAppMenu: vi.fn(),
 }));
 
-vi.mock('@/platform/distribution', () => ({
+vi.mock('@/adapters/platform/distribution', () => ({
   isTauriDistribution: mocks.isTauriDistribution,
 }));
 
@@ -16,7 +16,7 @@ vi.mock('@tauri-apps/api/menu', () => ({
   },
 }));
 
-import { initializeDesktopMenu } from '@/platform/desktop-menu';
+import { initializeDesktopMenu } from '@/adapters/platform/desktop-menu';
 
 describe('initializeDesktopMenu', () => {
   beforeEach(() => {
