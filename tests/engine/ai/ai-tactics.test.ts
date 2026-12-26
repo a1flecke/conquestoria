@@ -15,6 +15,9 @@ import {
   unitNeedsShipping,
   type AITacticalContext,
 } from '@/engine/ai/ai-tactics';
+import { exposureAt } from '@/engine/ai/ai-tactics-ranking';
+import { createThreatMap } from '@/engine/ai/ai-threat-map';
+import { cityWorth, exchangeValue, exposureCost, PTE, VALUE_MODULATION } from '@/engine/ai/ai-value-model';
 import { createNewGame } from '@/engine/setup/game-state';
 import { EventBus } from '@/kernel/event-bus';
 import { applyPirateAiResponse } from '@/engine/ai/ai-pirate-response';
@@ -306,7 +309,7 @@ describe('naval blockade tactical hooks (#1333)', () => {
     const reachable = addCity(state, 'same-sea-port', AI, { q: 13, r: 1 });
     for (const [id, position] of Object.entries({
       'enemy-1': { q: 3, r: 5 }, 'enemy-2': { q: 4, r: 5 }, 'enemy-3': { q: 13, r: 0 }, 'enemy-4': { q: 14, r: 0 },
-    })) addUnit(state, id, 'frigate', HUMAN, position, { movementPointsLeft: 0 });
+    })) addUnit(state, id, 'galley', HUMAN, position, { movementPointsLeft: 0 }); // a fight one frigate can take on
     const relief = addUnit(state, 'relief', 'frigate', AI, { q: 6, r: 0 }, { movementPointsLeft: 4 });
     const plan = makePlan({ kind: 'unit', id: 'enemy-1', lastKnownPosition: { q: 0, r: 0 } }, [relief.id]);
     expect([...getMajorCivBlockadeCityIds(state)].sort()).toEqual(['other-sea-port', 'same-sea-port']);
@@ -577,11 +580,13 @@ describe('AI tactical action ranking', () => {
       state.era,
       state,
     );
-    const expectedDamageRatio = Math.min(2, forecast.defenderDamage.expected / bomber.health);
-    const deathRisk = Math.min(2, forecast.attackerDamage.expected / fighter.health);
+    const exchange = exchangeValue(fighter, bomber, forecast, 1, VALUE_MODULATION.veteran);
+    const survivor = { ...fighter, health: Math.max(1, fighter.health - forecast.attackerDamage.expected) };
+    const threats = createThreatMap(state, AI, createOperationalRouting()).at(state);
+    const exposure = exposureCost(survivor, { ...threats.danger(fighter.position, survivor), supporters: 0 }, 1, VALUE_MODULATION.veteran);
 
     expect(forecast.strengths.exchange.kind).toBe('evasion');
-    expect(candidate?.score).toBeCloseTo(500 + 30 + expectedDamageRatio * 25 - deathRisk * 40, 5);
+    expect(candidate?.score).toBeCloseTo(exchange + PTE.planTarget - exposure * (1 - forecast.defenderKillChance), 5);
   });
 
   it('does not opportunistically attack beasts when beast contests are disabled', () => {
@@ -1215,7 +1220,7 @@ describe('AI tactical action ranking', () => {
       .find(candidate => candidate.action.kind === 'capture-city')?.score;
 
     expect(score).toBeGreaterThan(0);
-    expect(score).toBeLessThan(Math.round(winProbability * 600));
+    expect(score).toBeLessThan(winProbability * cityWorth(city));
   });
 
   it('still offers a low-odds capture as a candidate, never refuses outright (#522)', () => {
@@ -1373,7 +1378,7 @@ describe('AI tactical action ranking', () => {
 
     // Every move action present should be ordinary positioning, not an escort move
     // specifically scored above the baseline the plan's own rankMoves would produce.
-    expect(actions.filter(candidate => candidate.action.kind === 'move' && candidate.score >= 400 * 0.3))
+    expect(actions.filter(candidate => candidate.action.kind === 'move' && candidate.score >= PTE.submarineEscort * 0.3))
       .toEqual([]);
   });
 
@@ -1401,13 +1406,14 @@ describe('AI tactical action ranking', () => {
 
     const q1 = actions.find(a => a.action.kind === 'move' && a.action.destination.q === 1 && a.action.destination.r === 0);
     expect(q1).toBeDefined();
-    const q1Progress = currentTargetDistance - hexDistance({ q: 1, r: 0 }, target);
-    expect(q1!.score).toBe(300 + q1Progress * 30 + 30); // concealed: +30 stealth bonus
+    // What the march is worth once the danger of the tile is taken out.
+    const march = (score: number, at: HexCoord) =>
+      score + exposureAt(context(state, plan), sub, at) - PTE.advance - (currentTargetDistance - hexDistance(at, target)) * PTE.tile;
+    expect(march(q1!.score, { q: 1, r: 0 })).toBeCloseTo(PTE.concealed, 6);
 
     const q4 = actions.find(a => a.action.kind === 'move' && a.action.destination.q === 4 && a.action.destination.r === 0);
     expect(q4).toBeDefined();
-    const q4Progress = currentTargetDistance - hexDistance({ q: 4, r: 0 }, target);
-    expect(q4!.score).toBe(300 + q4Progress * 30); // revealed by the frigate: no stealth bonus
+    expect(march(q4!.score, { q: 4, r: 0 })).toBeCloseTo(0, 6); // revealed by the frigate: no stealth bonus
   });
 
   it('does not apply the stealth positioning bonus to non-submarine units', () => {
@@ -1429,7 +1435,7 @@ describe('AI tactical action ranking', () => {
     const q1 = actions.find(a => a.action.kind === 'move' && a.action.destination.q === 1 && a.action.destination.r === 0);
     expect(q1).toBeDefined();
     const q1Progress = currentTargetDistance - hexDistance({ q: 1, r: 0 }, target);
-    expect(q1!.score).toBe(300 + q1Progress * 30); // no stealth bonus for a non-submarine
+    expect(q1!.score).toBe(PTE.advance + q1Progress * PTE.tile); // no stealth bonus for a non-submarine
   });
 
   it('does not escort against a strike aircraft hidden by fog', () => {
@@ -1447,7 +1453,7 @@ describe('AI tactical action ranking', () => {
     const actions = rankUnitTacticalActions(context(state, plan), mobileAa.id);
 
     expect(actions.some(candidate => candidate.action.kind === 'move'
-      && candidate.score >= 550)).toBe(false);
+      && candidate.score >= PTE.airDefenceEscort)).toBe(false);
   });
 
   it('moves as far as legal movement permits instead of advancing one hex', () => {
@@ -2756,14 +2762,14 @@ describe('fog-of-war and territorial access for land routing and civilian pathin
     const plan = makePlan({ kind: 'region', id: 'settle', anchor: { q: 5, r: 0 } }, [settler.id], { objective: 'expand' });
 
     const hiddenActions = rankUnitTacticalActions(context(state, plan), settler.id);
-    // Without a known land path, rankCivilianAndTransportActions does not emit the 645 settler path-step move.
-    expect(hiddenActions.some(entry => entry.score === 645)).toBe(false);
+    // Without a known land path, rankCivilianAndTransportActions does not emit the settler path-step move.
+    expect(hiddenActions.some(entry => entry.score === PTE.settlerStep)).toBe(false);
 
-    // Once the bridge is explored, the settler emits the 645 path-step move toward (5,0).
+    // Once the bridge is explored, the settler emits the path-step move toward (5,0).
     owned(owned(state.civilizations, AI), 'visibility').tiles['2,0'] = 'visible';
     owned(owned(state.civilizations, AI), 'visibility').tiles['3,0'] = 'visible';
     const visibleActions = rankUnitTacticalActions(context(state, plan), settler.id);
-    expect(visibleActions[0]!.score).toBe(645);
+    expect(visibleActions[0]!.score).toBe(PTE.settlerStep);
     expect(visibleActions[0]!.action).toEqual({
       kind: 'move',
       unitId: settler.id,

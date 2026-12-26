@@ -1,6 +1,5 @@
 /**
- * #2306: what an AI civilization's units do with one round, on boards with one clear answer. The AI only fights with a
- * unit a plan has taken on, so its city stands near the fight; the unit far from home is its own puzzle.
+ * #2306: what an AI civilization's units do with one round, on boards with one clear answer.
  */
 import type { UnitType } from '@/core/types';
 import {
@@ -94,7 +93,6 @@ const puzzles: Puzzle[] = [
       pieces: [piece('mine', type, 'ai-1', at(5, 5)), piece('prey', prey, 'player', at(6, 5))],
     }),
     solved: run => unitOf(run.after, 'prey')?.owner !== 'player',
-    gap: 'found by #2306: with only a civilian in sight no plan takes the unit on, so it explores past the prey',
   }))),
   // Two blows kill what one cannot.
   ...(['warrior', 'spearman', 'swordsman'] as const).map((type): Puzzle => ({
@@ -172,7 +170,7 @@ const puzzles: Puzzle[] = [
         pieces: [
           piece('mine', 'swordsman', 'ai-1', at(5, 5)), piece('mine2', 'swordsman', 'ai-1', at(5, 6)),
           piece('mine3', 'swordsman', 'ai-1', at(4, 6)), piece('general', 'great_general', 'ai-1', at(5, 5)),
-          piece('foe', 'rifleman', 'player', at(6, 5)), piece('foe2', 'rifleman', 'player', at(5, 7)),
+          piece('foe', 'warrior', 'player', at(6, 5)), piece('foe2', 'warrior', 'player', at(5, 7)),
         ],
       });
       state.units['general'] = { ...state.units['general']!, generalDefinitionId: 'gen_hannibal' };
@@ -209,7 +207,7 @@ const puzzles: Puzzle[] = [
         player: { ...THEIR_HOME, ...WAR }, ai: HOME,
         pieces: [
           piece('mine', 'swordsman', 'ai-1', at(5, 5)), piece('general', 'great_general', 'ai-1', at(5, 5)),
-          piece('foe', 'rifleman', 'player', at(6, 5), 60),
+          piece('foe', 'warrior', 'player', at(6, 5)),
         ],
       });
       state.units['general'] = { ...state.units['general']!, generalDefinitionId: 'gen_hannibal' };
@@ -271,7 +269,6 @@ const puzzles: Puzzle[] = [
       pieces: [piece('mine', type, 'ai-1', at(5, 5)), piece('foe', 'warrior', 'player', at(6, 5), 10)],
     }),
     solved: run => gone(run, 'foe'),
-    gap: 'found by #2306: a unit outside every plan is sent to explore and walks away from the enemy',
   })),
   // A unit with nothing in reach still does something.
   ...(['warrior', 'swordsman', 'scout'] as const).map((type): Puzzle => ({
@@ -285,25 +282,79 @@ const puzzles: Puzzle[] = [
   })),
 ];
 
+/** Sunk, or taken as a prize. */
+const lost = (run: PuzzleRun, id: string): boolean => unitOf(run.after, id)?.owner !== run.before.units[id]?.owner;
+
+/** #2307: tiles where the enemy's next turn would kill the unit, seen from one round away. */
+const traps: Puzzle[] = [
+  ...(['horseman', 'knight', 'cavalry'] as const).map((type): Puzzle => ({
+    name: `a ${type} beside three riflemen does not stay to be killed`,
+    turn: 'major',
+    board: () => scene({
+      player: { ...THEIR_HOME, ...WAR }, ai: { cities: [at(8, 5)] },
+      pieces: [
+        piece('mine', type, 'ai-1', at(5, 5)),
+        piece('foe', 'rifleman', 'player', at(4, 5)), piece('foe2', 'rifleman', 'player', at(4, 4)),
+        piece('foe3', 'rifleman', 'player', at(4, 6)),
+      ],
+    }),
+    solved: run => distanceTo(run, 'mine', at(4, 5)) > 1 && untouched(run, 'foe'),
+  })),
+  ...(['knight', 'horseman'] as const).map((type): Puzzle => ({
+    name: `a ${type} leaves the bait in front of three riflemen alone`,
+    turn: 'major',
+    board: () => scene({
+      player: { ...THEIR_HOME, ...WAR }, ai: { cities: [at(8, 5)] },
+      pieces: [
+        piece('mine', type, 'ai-1', at(5, 5)), piece('bait', 'pikeman', 'player', at(4, 5)),
+        piece('gun', 'rifleman', 'player', at(3, 5)), piece('gun2', 'rifleman', 'player', at(3, 6)),
+        piece('gun3', 'rifleman', 'player', at(4, 4)),
+      ],
+    }),
+    solved: run => untouched(run, 'bait'),
+  })),
+  {
+    name: 'the last garrison holds its city against any odds',
+    turn: 'major',
+    board: () => scene({
+      player: { ...THEIR_HOME, ...WAR }, ai: { cities: [at(5, 5)] },
+      pieces: [
+        piece('mine', 'warrior', 'ai-1', at(5, 5)),
+        piece('foe', 'rifleman', 'player', at(7, 5)), piece('foe2', 'rifleman', 'player', at(7, 4)),
+      ],
+    }),
+    solved: run => distanceTo(run, 'mine', at(5, 5)) === 0,
+  },
+  {
+    name: 'an open city is worth taking under the guns of its relief',
+    turn: 'major',
+    rounds: 3, // two to mobilize
+    board: () => scene({
+      player: { cities: [at(5, 5)], ...WAR }, ai: { cities: [at(8, 5)] },
+      pieces: [
+        piece('mine', 'swordsman', 'ai-1', at(6, 5)),
+        piece('foe', 'rifleman', 'player', at(3, 5)), piece('foe2', 'rifleman', 'player', at(3, 6)),
+      ],
+    }),
+    solved: run => Object.values(run.after.cities).every(city => city.owner === 'ai-1'),
+  },
+];
+
 /** Coastal water from column 3 to 7, with a home shore on either side. */
 const SEA = Object.fromEntries(
   [3, 4, 5, 6, 7].flatMap(q => Array.from({ length: 10 }, (_, r) => [`${q},${r}`, { terrain: 'coast' as const }])),
 );
 const SHORES = { player: { ...WAR, cities: [at(1, 1)] }, ai: { cities: [at(2, 5)] } };
 
-/** A galley or transport at sea is no threat to a city, so no plan takes the warship on. */
-const IDLE_FLEET = 'found by #2306: a warship outside every plan sails away from an enemy ship beside it';
-
 const naval: Puzzle[] = [
   ...(['galley', 'trireme', 'frigate', 'destroyer', 'battleship'] as const).map((type): Puzzle => ({
-    name: `${type} sinks the wounded galley beside it`,
+    name: `${type} sinks or takes the wounded galley beside it`,
     turn: 'major',
     board: () => scene({
       tiles: SEA, ...SHORES,
       pieces: [piece('mine', type, 'ai-1', at(4, 5)), piece('foe', 'galley', 'player', at(5, 5), 10)],
     }),
-    solved: run => gone(run, 'foe'),
-    gap: IDLE_FLEET,
+    solved: run => lost(run, 'foe'),
   })),
   ...(['frigate', 'destroyer'] as const).map((type): Puzzle => ({
     name: `${type} attacks the enemy transport it has caught`,
@@ -312,8 +363,7 @@ const naval: Puzzle[] = [
       tiles: SEA, ...SHORES,
       pieces: [piece('mine', type, 'ai-1', at(4, 5)), piece('foe', 'transport', 'player', at(5, 5), 50)],
     }),
-    solved: run => hurt(run, 'foe'),
-    gap: IDLE_FLEET,
+    solved: run => lost(run, 'foe') || hurt(run, 'foe'),
   })),
   ...(['galley', 'frigate'] as const).map((type): Puzzle => ({
     name: `${type} leaves a ship at peace alone`,
@@ -331,8 +381,7 @@ const naval: Puzzle[] = [
       tiles: SEA, ...SHORES,
       pieces: [piece('mine', 'submarine', 'ai-1', at(4, 5)), piece('foe', 'frigate', 'player', at(5, 5), 20)],
     }),
-    solved: run => hurt(run, 'foe'),
-    gap: IDLE_FLEET,
+    solved: run => lost(run, 'foe') || hurt(run, 'foe'),
   },
   {
     name: 'a frigate takes no action against a submarine it cannot detect',
@@ -400,5 +449,6 @@ const air: Puzzle[] = [
 ];
 
 describePuzzles('major tactics puzzles', puzzles);
+describePuzzles('trap puzzles', traps);
 describePuzzles('naval and amphibious puzzles', naval);
 describePuzzles('air and airborne puzzles', air);

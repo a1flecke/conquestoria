@@ -55,7 +55,7 @@ import type { ResourceType } from '@/core/types';
 import { makeVassalageFixture } from '../../systems/helpers/vassalage-fixture';
 import { assertBilateralWar } from '../../helpers/save-state-invariants';
 import { buildKnownPathMap, findLandFrontier } from '@/engine/ai/ai-path-knowledge';
-import { actWhenCornered } from '@/engine/ai/ai-cornered-unit';
+import { strikeOpportunities } from '@/engine/ai/ai-opportunity-strikes';
 import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
 import { withReportTurn } from '../../helpers/domination-intel';
 import { owned, ownedAll, ownedDiplomacy, ownedFirst, ownedOpponentAI } from '../../helpers/owned-state';
@@ -3034,17 +3034,20 @@ describe('AI naval warship movement', () => {
     expect(finalDist).toBeGreaterThanOrEqual(initialDist);
   });
 
-  it('does not run the removed opportunistic naval attack', () => {
+  // #2307: a ship no plan owns takes a fight already in its reach when that is worth having. It never sails after one.
+  it.each([
+    ['galley', 30, true],
+    ['battleship', 100, false],
+  ] as const)('judges a fight with the %s beside it at health %i on its worth: %s', (type, health, fights) => {
     const state = makeNavalWarshipState();
-    // Move enemy galley adjacent to AI galley
-    state.units['enemy-galley'] = { ...fixtureValue(state.units['enemy-galley']), position: { q: 3, r: 0 } };
+    state.units['enemy-galley'] = { ...fixtureValue(state.units['enemy-galley']), type, health, position: { q: 3, r: 0 } };
     const bus = new EventBus();
     const combatEvents: unknown[] = [];
     bus.on('combat:resolved', payload => combatEvents.push(payload));
 
     runAiTurn(state, 'ai-1', bus);
 
-    expect(combatEvents).toHaveLength(0);
+    expect(combatEvents.length > 0).toBe(fights);
   });
 });
 
@@ -3848,7 +3851,7 @@ describe('a unit with no plan, no safe tile to explore and an enemy beside it (#
 
   it('attacks when the odds are good', () => {
     const { state } = cornered('warrior', 1);
-    const after = actWhenCornered(state, 'ai-1', 'cannon', new EventBus());
+    const after = strikeOpportunities(state, 'ai-1', new Set(), new EventBus());
     expect(after.units['foe-0']?.health ?? 0).toBeLessThan(100);
     expect(after.units['cannon']?.automation).toBeUndefined();
   });

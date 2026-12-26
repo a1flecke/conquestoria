@@ -3,6 +3,7 @@ import type { AirBaseRef, GameState, HexCoord, Unit, WorkerActionType } from './
 import type { KnownMap } from '@/systems/actor-perception';
 import type { AIStrategicPlan } from '@/core/types/ai';
 import type { AIOperationalRouting } from './ai-operational-routing';
+import type { AIThreatMap } from './ai-threat-map';
 import { getObservedUnitForViewer } from '@/systems/viewer-intel';
 import { estimateCombatEraForViewer } from '@/systems/era-resolution';
 import { resolveUnitVsUnitAttack } from '@/systems/attack-targeting';
@@ -68,6 +69,8 @@ export interface AITacticalContext {
    * reads the routing cache). Never reuse one for a state that is updated in place.
    */
   shippingKnownMap?: KnownMapSource;
+  /** #2307: the enemy's reach, worked out once for a ranking call or a whole look-ahead. */
+  threats?: AIThreatMap;
 }
 
 export type KnownMapSource = (state: GameState) => KnownMap;
