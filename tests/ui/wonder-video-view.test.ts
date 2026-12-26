@@ -177,4 +177,21 @@ describe('createWonderVideoView', () => {
       });
     }
   });
+
+  it('enters fallback cleanly when video.play() throws synchronously', async () => {
+    const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(() => {
+      throw new Error('NotAllowedError');
+    });
+    try {
+      const element = createWonderVideoView({ preview: preview(), autoplay: 'immediate' });
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(element.dataset.wonderVideoState).toBe('fallback');
+      expect(element.querySelector('video')).toBeNull();
+      expect(element.querySelector('img')?.getAttribute('src')).toBe('/conquestoria/images/wonders/codex/great-volcano.jpg');
+    } finally {
+      play.mockRestore();
+    }
+  });
 });

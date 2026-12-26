@@ -42,7 +42,10 @@ function showAirStrikeForecast(deps: MapInteractionControllerDeps, unitId: strin
   const signature = airForecastSignature(forecast.view);
   const stillCurrent = () => {
     const live = session.getState();
-    return live.currentPlayer === viewerId && live.turn === state.turn && live.units[unitId]?.owner === viewerId;
+    return live.currentPlayer === viewerId
+      && live.turn === state.turn
+      && live.playthroughId === state.playthroughId
+      && live.units[unitId]?.owner === viewerId;
   };
   let spent = false;
   deps.panelViews.mapPreviews.battleForecast(panel, {
@@ -101,18 +104,19 @@ export function resolvePendingIntent(deps: MapInteractionControllerDeps, pending
     switch (pending0.kind) {
       case 'journey': {
         const journeyUnitId = pending0.unitId;
-        const unit = session.getState().units[journeyUnitId];
-        if (unit) {
+        const live = session.getState();
+        const unit = live.units[journeyUnitId];
+        if (unit && unit.owner === live.currentPlayer) {
           const domain = UNIT_DEFINITIONS[unit.type]?.domain ?? 'land';
-          const completedTechs = session.getState().civilizations[unit.owner]?.techState.completed ?? [];
-          const path = findPath(unit.position, coord, session.getState().map, domain, { unit, completedTechs, deniedOwnerIds: getDeniedTerritoryOwners(session.getState(), unit) });
+          const completedTechs = live.civilizations[unit.owner]?.techState.completed ?? [];
+          const path = findPath(unit.position, coord, live.map, domain, { unit, completedTechs, deniedOwnerIds: getDeniedTerritoryOwners(live, unit) });
           if (!path || path.length < 2) {
             deps.showNotification('No path to that destination.', 'warning');
           } else {
             session.commit({
-              ...session.getState(),
+              ...live,
               units: {
-                ...session.getState().units,
+                ...live.units,
                 [journeyUnitId]: { ...unit, automation: { mode: 'journey', destination: coord } },
               },
             });
@@ -245,22 +249,35 @@ export function resolvePendingIntent(deps: MapInteractionControllerDeps, pending
         const generalUnitId = pending0.unitId;
         selection.setPendingIntent({ kind: 'none' });
         const opened = session.getState();
-        const { currentPlayer, turn } = opened;
+        const { currentPlayer, turn, playthroughId } = opened;
         if (opened.units[generalUnitId]?.owner !== currentPlayer) return;
         const preview = getLastStandPreview(opened, generalUnitId, coord);
+        type LastStandDecisionState = 'pending' | 'settled';
+        let decisionState: LastStandDecisionState = 'pending';
         deps.panelViews.generalCommands.lastStand(
           uiLayer,
           preview,
           () => {
+            if (decisionState !== 'pending') return;
+            decisionState = 'settled';
             const before = session.getState();
-            if (before.currentPlayer !== currentPlayer || before.turn !== turn || before.units[generalUnitId]?.owner !== currentPlayer) return;
+            if (
+              before.currentPlayer !== currentPlayer
+              || before.turn !== turn
+              || before.playthroughId !== playthroughId
+              || before.units[generalUnitId]?.owner !== currentPlayer
+            ) {
+              return;
+            }
             const after = issueLastStand(before, generalUnitId, coord);
             session.commit(after);
             const moment = describeGeneralAbilityMoment('last-stand', before, after, generalUnitId);
             if (moment) bus.emit('general:command-used', { moment });
             selectionController.selectUnit(generalUnitId);
           },
-          () => {},
+          () => {
+            decisionState = 'settled';
+          },
           getGeneralIdentityForUnit(session.getState(), generalUnitId),
         );
         return;

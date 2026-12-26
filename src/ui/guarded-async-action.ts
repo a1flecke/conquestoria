@@ -66,7 +66,9 @@ export function createGuardedAsyncAction(options: GuardedAsyncActionOptions): Gu
           ? options.failureMessage(error)
           : options.failureMessage;
         options.error.hidden = false;
-        options.focusOnError()?.focus();
+        if (options.busyTarget.isConnected) {
+          options.focusOnError()?.focus();
+        }
         return false;
       } finally {
         actionState = 'idle';

@@ -328,6 +328,7 @@ export async function createSavePanel(
     const invoker = event.currentTarget as HTMLButtonElement;
     void runStartAction(invoker, async () => {
       const result = await storage.importSaveFromFile();
+      if (!panel.isConnected) return;
       if (result.status === 'cancelled') {
         return;
       }
@@ -396,18 +397,25 @@ export async function createSavePanel(
         return;
       }
 
-      if (mode === 'start') {
-        const refreshedEpics = await storage.listSaveEpics();
+      try {
+        if (mode === 'start') {
+          const refreshedEpics = await storage.listSaveEpics();
+          if (!panel.isConnected) return;
+          epics.splice(0, epics.length, ...refreshedEpics);
+          const refreshedActive = activeGameId ? epics.find(epic => epic.gameId === activeGameId) : null;
+          if (refreshedActive) renderEpicDetail(refreshedActive);
+          else renderEpicList(epics);
+          return;
+        }
         if (!panel.isConnected) return;
-        epics.splice(0, epics.length, ...refreshedEpics);
-        const refreshedActive = activeGameId ? epics.find(epic => epic.gameId === activeGameId) : null;
-        if (refreshedActive) renderEpicDetail(refreshedActive);
-        else renderEpicList(epics);
-        return;
+        panel.remove();
+        await createSavePanel(container, storage, callbacks, mode);
+      } catch (refreshError) {
+        reportHandledFailure(refreshError, 'save-panel:refresh-after-delete', 'save-failure');
+        if (panel.isConnected) {
+          setStatus('Save deleted, but the list could not be refreshed.');
+        }
       }
-      if (!panel.isConnected) return;
-      panel.remove();
-      await createSavePanel(container, storage, callbacks, mode);
     } finally {
       mutation = { kind: 'idle' };
     }

@@ -878,5 +878,91 @@ describe('MapInteractionController', () => {
 
       expect(executeMoveSpy).toHaveBeenCalledTimes(1);
     });
+
+    it('rejects Last Stand confirmation after a playthrough change and ignores duplicate confirm clicks', () => {
+      const state = makeFixture();
+      state.playthroughId = 'pt-1';
+      document.body.innerHTML = '<div id="info-panel"></div>';
+      state.units['gen-1'] = {
+        ...createUnit('great_general', 'player', { q: 0, r: 0 }, idCounters),
+        id: 'gen-1', owner: 'player', position: { q: 0, r: 0 }, generalDefinitionId: 'gen_hannibal',
+      };
+      owned(state.civilizations, 'player').units.push('gen-1');
+      placePlayerUnit(state, 'u1', { position: { q: 1, r: 0 } });
+      makeVisible(state, { q: 0, r: 0 });
+      makeVisible(state, { q: 1, r: 0 });
+      const harness = baseDeps(state);
+      const moments: unknown[] = [];
+      harness.deps.bus.on('general:command-used', ({ moment }) => { moments.push(moment); });
+      const controller = createMapInteractionController(harness.deps);
+      const findConfirm = () =>
+        Array.from(harness.deps.uiLayer.querySelectorAll<HTMLButtonElement>('button')).find(b => b.textContent === 'Confirm')!;
+      harness.selection.setPendingIntent({ kind: 'last-stand-target', unitId: 'gen-1', range: [{ q: 0, r: 0 }, { q: 1, r: 0 }] });
+
+      controller.handleHexTap({ q: 1, r: 0 });
+      const staleConfirm = findConfirm();
+      harness.session.commit({ ...harness.session.getState(), playthroughId: 'pt-2' });
+      staleConfirm.click();
+      expect(moments).toHaveLength(0);
+
+      // Fresh tap in the new playthrough accepts once and ignores duplicate confirm clicks.
+      harness.selection.setPendingIntent({ kind: 'last-stand-target', unitId: 'gen-1', range: [{ q: 0, r: 0 }, { q: 1, r: 0 }] });
+      controller.handleHexTap({ q: 1, r: 0 });
+      const liveConfirm = findConfirm();
+      liveConfirm.click();
+      liveConfirm.click();
+      expect(moments).toHaveLength(1);
+    });
+
+    it('ignores battle forecast Attack confirmation after turn or playthrough changes', async () => {
+      const { showCombatPreview } = await import('@/app/controllers/map-previews');
+      const state = makeFixture();
+      state.playthroughId = 'pt-1';
+      document.body.innerHTML = '<div id="info-panel"></div>';
+      const aiCivId = Object.keys(state.civilizations).find(id => id !== 'player')!;
+      placePlayerUnit(state, 'u1', { position: { q: 0, r: 0 } });
+      const defender = { ...createUnit('warrior', aiCivId, { q: 1, r: 0 }, idCounters), id: 'enemy-1' };
+      state.units[defender.id] = defender;
+      owned(state.civilizations, aiCivId).units.push(defender.id);
+      makeVisible(state, { q: 1, r: 0 });
+
+      let capturedAttack: (() => void) | undefined;
+      const harness = baseDeps(state, {
+        panelViews: {
+          ...panelViews,
+          mapPreviews: {
+            ...panelViews.mapPreviews,
+            battleForecast: (_panel, _input, callbacks) => {
+              capturedAttack = callbacks.onAttack;
+            },
+          },
+        },
+      });
+      harness.selection.setSelectedUnitId('u1');
+      showCombatPreview(harness.deps, { attackerId: 'u1', defenderId: 'enemy-1' }, hexKey({ q: 1, r: 0 }), { q: 1, r: 0 });
+
+      harness.session.commit({ ...harness.session.getState(), playthroughId: 'pt-2' });
+      capturedAttack!();
+
+      expect(harness.deps.executeAttack).not.toHaveBeenCalled();
+    });
+
+    it('refuses a pending journey tap if the unit is no longer owned by the active viewer', () => {
+      const state = makeFixture();
+      const aiCivId = Object.keys(state.civilizations).find(id => id !== 'player')!;
+      state.units['foreign-u'] = {
+        ...createUnit('warrior', aiCivId, { q: 0, r: 0 }, idCounters),
+        id: 'foreign-u',
+      };
+      owned(state.civilizations, aiCivId).units.push('foreign-u');
+      const harness = baseDeps(state);
+      const controller = createMapInteractionController(harness.deps);
+      harness.selection.setPendingIntent({ kind: 'journey', unitId: 'foreign-u' });
+
+      controller.handleHexTap({ q: 1, r: 0 });
+
+      expect(harness.session.getState().units['foreign-u']?.automation).toBeUndefined();
+      expect(harness.selection.getPendingIntent()).toEqual({ kind: 'none' });
+    });
   });
 });

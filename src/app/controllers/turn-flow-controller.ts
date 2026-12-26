@@ -53,8 +53,10 @@ export function createTurnFlowController(deps: TurnFlowControllerDeps): TurnFlow
 
   /** From a handoff starting until a seat is revealed or the game concludes. */
   let handoffVeiled = false;
+  let handoffGeneration = 0;
 
   function enterViewerTurn(nextSlotId: string): void {
+    handoffGeneration++;
     handoffVeiled = false;
     centerOnCurrentPlayer();
     session.commit(session.getState());
@@ -93,6 +95,10 @@ export function createTurnFlowController(deps: TurnFlowControllerDeps): TurnFlow
   ): Promise<void> {
     const preSimulationState = session.getState();
     const previousHumanId = preSimulationState.currentPlayer;
+    const handoffGen = ++handoffGeneration;
+    const openingPlaythroughId = preSimulationState.playthroughId;
+    const isCurrentHandoff = (): boolean =>
+      handoffGen === handoffGeneration && session.getState().playthroughId === openingPlaythroughId;
     handoffVeiled = true;
     let resolvedNextSlotId = completesRound
       ? null
@@ -118,7 +124,7 @@ export function createTurnFlowController(deps: TurnFlowControllerDeps): TurnFlow
         initiallyReady: false,
         preparingLabel: 'Preparing next turn…',
         onReady: async summary => {
-          if (readyState !== 'pending' || !resolvedNextSlotId) return;
+          if (readyState !== 'pending' || !resolvedNextSlotId || !isCurrentHandoff()) return;
           readyState = 'started';
           const acknowledgement = acknowledgeTurnHandoffSummary(
             session.getState(),
@@ -133,6 +139,7 @@ export function createTurnFlowController(deps: TurnFlowControllerDeps): TurnFlow
           } catch {
             acknowledgementFailed = true;
           }
+          if (!isCurrentHandoff()) return;
           enterViewerTurn(resolvedNextSlotId);
           if (acknowledgement.playStrategicWarningAudio) {
             bus.emit('ai:strategic-warning-audio', {
@@ -149,6 +156,8 @@ export function createTurnFlowController(deps: TurnFlowControllerDeps): TurnFlow
 
     /** A handoff that ends in the game's conclusion: unmute and unsuppress before the shared conclusion screen. */
     const concludeHandoff = (): void => {
+      if (!isCurrentHandoff()) return;
+      handoffGeneration++;
       handoffVeiled = false;
       roundPresentationGate.resume();
       audio.setMasterVolume(userSettingsStore.getMasterVolume());
@@ -172,10 +181,13 @@ export function createTurnFlowController(deps: TurnFlowControllerDeps): TurnFlow
     };
 
     const persistIntermediateHandoff = (): Promise<void> => runHandoffStep(async () => {
+      if (!isCurrentHandoff()) return;
       try {
         await deps.saves.autoSave(session.getState());
+        if (!isCurrentHandoff()) return;
         controller.setReady(session.getState());
       } catch {
+        if (!isCurrentHandoff()) return;
         controller.setError(
           'The turn handoff could not be saved. Retry saving before opening the next turn.',
           {
@@ -208,6 +220,7 @@ export function createTurnFlowController(deps: TurnFlowControllerDeps): TurnFlow
         resolveHotSeatPostSimulation(state, previousHumanId).state,
       eventTarget: bus,
       adoptState: state => {
+        if (!isCurrentHandoff()) return;
         unpublished.adopt(state, 'viewer-not-yet-revealed');
       },
       persistState: state => deps.saves.autoSave(state),
@@ -219,7 +232,9 @@ export function createTurnFlowController(deps: TurnFlowControllerDeps): TurnFlow
     });
 
     const persistCompletedHandoff = (): Promise<void> => runHandoffStep(async () => {
+      if (!isCurrentHandoff()) return;
       const outcome = await transaction.persistCompletedRoundHandoff();
+      if (!isCurrentHandoff()) return;
       if (outcome.status === 'ready') {
         if (outcome.state.gameOver) {
           controller.remove();
@@ -241,10 +256,12 @@ export function createTurnFlowController(deps: TurnFlowControllerDeps): TurnFlow
     });
 
     const simulate = (): Promise<void> => runHandoffStep(async () => {
+      if (!isCurrentHandoff()) return;
       const outcome = await notifier.withHappenedTurn(
         preSimulationState.turn,
         () => transaction.runCompletedRoundSimulation(),
       );
+      if (!isCurrentHandoff()) return;
       if (outcome.status === 'simulation-failed') {
         controller.setError(
           'The round could not be completed. Your turn is unchanged and was not autosaved.',
@@ -282,20 +299,27 @@ export function createTurnFlowController(deps: TurnFlowControllerDeps): TurnFlow
 
   async function persistSoloRound(): Promise<boolean> {
     const state = session.getState();
-    unsavedSoloRound = { playthroughId: state.playthroughId };
+    const pendingRecord = { playthroughId: state.playthroughId };
+    unsavedSoloRound = pendingRecord;
     try {
       await deps.saves.autoSave(state);
     } catch (err) {
       reportHandledFailure(err, 'turn-flow:solo-autosave', 'save-failure');
       console.error('[endTurn] completed round could not be saved:', err);
-      deps.showNotification(
-        `Turn ${state.turn} could not be saved. End Turn will retry the save before the next round.`,
-        'warning',
-      );
+      if (session.getState().playthroughId === state.playthroughId) {
+        deps.showNotification(
+          `Turn ${state.turn} could not be saved. End Turn will retry the save before the next round.`,
+          'warning',
+        );
+      }
       return false;
     }
-    unsavedSoloRound = null;
-    bus.emit('game:saved', { turn: state.turn });
+    if (unsavedSoloRound === pendingRecord) {
+      unsavedSoloRound = null;
+    }
+    if (session.getState().playthroughId === state.playthroughId) {
+      bus.emit('game:saved', { turn: state.turn });
+    }
     return true;
   }
 
@@ -310,6 +334,7 @@ export function createTurnFlowController(deps: TurnFlowControllerDeps): TurnFlow
   }
 
   async function presentSoloRound(result: Extract<ReturnType<typeof runCurrentCompletedRound>, { ok: true }>, roundTurn: number): Promise<void> {
+    const openingPlaythroughId = result.state.playthroughId;
     beginNetworkPlansForCurrentViewer();
     const soloMoves = captureAIMoves(() => {
       notifier.withHappenedTurn(roundTurn, () => {
@@ -328,6 +353,7 @@ export function createTurnFlowController(deps: TurnFlowControllerDeps): TurnFlow
 
     renderLoop.setGameState(session.getState());
     await replayAIMoves(soloMoves);
+    if (session.getState().playthroughId !== openingPlaythroughId) return;
     deps.updateHUD();
     deps.maybeShowPendingHoardChoice();
     deps.maybeShowPendingGeneralChoice();
@@ -386,9 +412,11 @@ export function createTurnFlowController(deps: TurnFlowControllerDeps): TurnFlow
           await presentSoloRound(result, roundTurn);
         } catch (err) {
           console.error('[endTurn] presenting the completed round failed:', err);
+          if (session.getState().playthroughId !== result.state.playthroughId) return;
           session.commit(session.getState());
           deps.showNotification(`Turn ${session.getState().turn} began, but part of its display failed.`, 'warning');
         }
+        if (session.getState().playthroughId !== result.state.playthroughId) return;
         await persistSoloRound();
       }
     } catch (err) {

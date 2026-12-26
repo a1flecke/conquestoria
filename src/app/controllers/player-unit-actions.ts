@@ -94,16 +94,23 @@ export function createPlayerUnitActions(deps: PlayerActionControllerDeps): Playe
 
     deps.session.commit(result.state);
 
-    // #787 phase 12 (#794): same existing-panel guard as unit-turn-flow.ts's
-    // showDeleteUnitConfirmation -- both call sites share this panel/overlay id.
-    if (result.unitConsumed && deps.uiLayer.querySelector('#unit-delete-confirmation-panel')) return;
-
     const message = result.converted
       ? `${cityName} has converted to your faith!`
       : `You preached in ${cityName}.`;
 
     if (result.unitConsumed) {
       deps.selectionController.deselectUnit();
+      // #787 phase 12 (#794): same existing-panel guard as unit-turn-flow.ts's
+      // showDeleteUnitConfirmation -- both call sites share this panel/overlay id.
+      if (deps.uiLayer.querySelector('#unit-delete-confirmation-panel')) return;
+      type PreachAckState = 'pending' | 'settled';
+      let ackState: PreachAckState = 'pending';
+      const closePreachConfirmation = (): void => {
+        if (ackState !== 'pending') return;
+        ackState = 'settled';
+        deps.uiLayer.querySelector('#unit-delete-confirmation-panel')?.remove();
+        deps.setBlockingOverlay(null);
+      };
       deps.setBlockingOverlay('unit-delete-confirmation');
       deps.panelViews.unitTurn.unitDeleteConfirmation(deps.uiLayer, {
         unitName: unit ? UNIT_DEFINITIONS[unit.type].name : 'Missionary',
@@ -112,14 +119,8 @@ export function createPlayerUnitActions(deps: PlayerActionControllerDeps): Playe
         confirmLabel: 'OK',
         hideCancel: true,
         tone: 'neutral',
-        onConfirm: () => {
-          deps.uiLayer.querySelector('#unit-delete-confirmation-panel')?.remove();
-          deps.setBlockingOverlay(null);
-        },
-        onCancel: () => {
-          deps.uiLayer.querySelector('#unit-delete-confirmation-panel')?.remove();
-          deps.setBlockingOverlay(null);
-        },
+        onConfirm: closePreachConfirmation,
+        onCancel: closePreachConfirmation,
       });
     } else {
       deps.selectionController.selectUnit(unitId);

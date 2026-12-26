@@ -1640,4 +1640,70 @@ describe('save-panel touch targets and live search (#1932)', () => {
     await Promise.resolve();
     expect(document.getElementById('save-panel')).toBeNull();
   });
+
+  it('ignores an importSaveFromFile result if the save panel was removed while the picker was open', async () => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    mocks.hasAutoSave.mockReset().mockResolvedValue(false);
+    mocks.listSaveEpics.mockReset().mockResolvedValue([]);
+    let resolveImport!: (res: { status: 'success'; state: unknown }) => void;
+    mocks.importSaveFromFile.mockReset().mockImplementationOnce(
+      () => new Promise(resolve => { resolveImport = resolve as typeof resolveImport; }),
+    );
+    const onImportSave = vi.fn();
+
+    await createSavePanel(container, storage, {
+      onNewGame: () => {},
+      onContinue: () => {},
+      onLoadEntry: () => {},
+      onImportSave,
+    });
+
+    (document.querySelector('#btn-import-save') as HTMLButtonElement).click();
+    document.getElementById('save-panel')?.remove();
+    resolveImport({ status: 'success', state: {} });
+    await new Promise(resolve => setTimeout(resolve, 0));
+
+    expect(onImportSave).not.toHaveBeenCalled();
+  });
+
+  it('handles a post-delete listSaveEpics failure cleanly without leaving deletion locked', async () => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    mocks.hasAutoSave.mockReset().mockResolvedValue(false);
+    mocks.deleteSaveEntry.mockReset().mockResolvedValue(undefined);
+    mocks.listSaveEpics.mockReset()
+      .mockResolvedValueOnce([{
+        gameId: 'game-1',
+        title: 'Desert Run',
+        latestTurn: 9,
+        latestPlayed: '2026-04-08T12:00:00.000Z',
+        gameMode: 'solo' as const,
+        saves: [{
+          id: 'slot-1',
+          name: 'Manual Save',
+          civType: 'egypt',
+          turn: 9,
+          lastPlayed: '2026-04-08T12:00:00.000Z',
+          kind: 'manual' as const,
+          gameMode: 'solo' as const,
+          gameTitle: 'Desert Run',
+        }],
+      }])
+      .mockRejectedValueOnce(new Error('indexeddb unavailable'));
+
+    await createSavePanel(container, storage, {
+      onNewGame: () => {},
+      onContinue: () => {},
+      onLoadEntry: () => {},
+    });
+
+    (document.querySelector('[data-role="open-epic"]') as HTMLButtonElement).click();
+    (document.querySelector('[data-role="delete-slot"][data-slot-id="slot-1"]') as HTMLButtonElement).click();
+    (document.querySelector('[data-role="confirm-delete-slot"][data-slot-id="slot-1"]') as HTMLButtonElement).click();
+    await new Promise(resolve => setTimeout(resolve, 0));
+
+    expect(mocks.deleteSaveEntry).toHaveBeenCalledTimes(1);
+    expect(document.querySelector('#save-panel-status')?.textContent).toBe('Save deleted, but the list could not be refreshed.');
+  });
 });

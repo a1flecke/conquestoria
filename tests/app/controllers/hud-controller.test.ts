@@ -239,6 +239,21 @@ describe('HudController', () => {
     expect(document.querySelector('[data-research-output-kind="final"]')?.textContent).not.toBe(outgoingScience);
   });
 
+  it('dismisses an open research breakdown when playthroughId changes even if viewer and science output match', () => {
+    const state = makeFixture();
+    state.playthroughId = 'playthrough-1';
+    const deps = baseDeps(state);
+    const hud = createHudController(deps);
+
+    hud.update();
+    (document.querySelector('[data-action="open-research-breakdown"]') as HTMLButtonElement).click();
+    expect(document.querySelector('[data-role="research-breakdown"]')).not.toBeNull();
+
+    deps.session.commit({ ...deps.session.getState(), playthroughId: 'playthrough-2' });
+    hud.update();
+    expect(document.querySelector('[data-role="research-breakdown"]')).toBeNull();
+  });
+
   it('starts hidden and stays hidden after update() when the civ has no air-defense coverage', () => {
     const state = makeFixture();
     const deps = baseDeps(state);

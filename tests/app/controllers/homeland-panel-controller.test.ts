@@ -168,4 +168,22 @@ describe('homeland panel controller', () => {
     [...document.querySelectorAll('button')].find(b => b.textContent?.includes('Done'))!.click();
     expect(document.getElementById('homeland-panel')).toBeNull();
   });
+
+  it('closes the homeland panel and rejects stale option buttons when a new solo campaign starts', () => {
+    const first = world();
+    first.playthroughId = 'playthrough-A';
+    const { controller, session } = setup(first);
+    expect(controller.openHomelandChoiceIfActive()).toBe(true);
+    const staleButton = document.querySelector<HTMLButtonElement>('[data-homeland-option="1"] button')!;
+    expect(document.getElementById('homeland-panel')).not.toBeNull();
+
+    const second = world();
+    second.playthroughId = 'playthrough-B';
+    const secondInitialPos = settler(second).position;
+    session.commit(second);
+
+    expect(document.getElementById('homeland-panel')).toBeNull();
+    staleButton.click();
+    expect(settler(session.getState()).position).toEqual(secondInitialPos);
+  });
 });

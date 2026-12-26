@@ -68,9 +68,9 @@ export function createPlayerCombatActions(deps: PlayerActionControllerDeps, cros
    * the same ensurePlayerWarState the assault path uses, so bombarding can never start a war
    * more quietly than storming would.
    */
-  function bombardCity(attackerId: string, cityId: string): void {
+  function runBombardCity(attackerId: string, cityId: string): boolean {
     const city = deps.session.getState().cities[cityId];
-    if (!city) return;
+    if (!city) return false;
     cross.ensurePlayerWarState(city.owner);
 
     const bombardment = resolveUnitCityBombardment(deps.session.getState(), {
@@ -80,7 +80,7 @@ export function createPlayerCombatActions(deps: PlayerActionControllerDeps, cros
     });
     if (!bombardment.ok) {
       deps.showNotification('That bombardment is no longer possible.', 'warning');
-      return;
+      return false;
     }
 
     deps.session.commit(bombardment.state);
@@ -100,6 +100,11 @@ export function createPlayerCombatActions(deps: PlayerActionControllerDeps, cros
 
     deps.selectionController.refreshSelectedUnitAfterCombat();
     deps.selectionController.selectNextUnit();
+    return true;
+  }
+
+  function bombardCity(attackerId: string, cityId: string): void {
+    runBombardCity(attackerId, cityId);
   }
 
   /**
@@ -108,12 +113,12 @@ export function createPlayerCombatActions(deps: PlayerActionControllerDeps, cros
    * a reason the moment bombarding stops being possible.
    */
   function holdSiege(attackerId: string, cityId: string): void {
-    bombardCity(attackerId, cityId);
+    if (!runBombardCity(attackerId, cityId)) return;
     const state = deps.session.getState();
     const unit = state.units[attackerId];
     const city = state.cities[cityId];
     // The unit may have died to counter-fire, or the city may already be gone.
-    if (!unit || !city) return;
+    if (!unit || !city || unit.owner !== state.currentPlayer) return;
 
     deps.session.commit({
       ...state,
@@ -179,12 +184,31 @@ export function createPlayerCombatActions(deps: PlayerActionControllerDeps, cros
       return 'resolved';
     }
 
+    const openingState = deps.session.getState();
+    const openingViewerId = openingState.currentPlayer;
+    const openingTurn = openingState.turn;
+    const openingPlaythroughId = openingState.playthroughId;
+    type CaptureDecisionState = 'pending' | 'settled';
+    let captureState: CaptureDecisionState = 'pending';
+    const resolveCapture = (disposition: 'occupy' | 'raze'): void => {
+      if (captureState !== 'pending') return;
+      captureState = 'settled';
+      const live = deps.session.getState();
+      if (
+        live.currentPlayer !== openingViewerId
+        || live.turn !== openingTurn
+        || live.playthroughId !== openingPlaythroughId
+      ) {
+        return;
+      }
+      deps.turnFlow.finalizePendingCityCaptureChoice(disposition, attackerBonus);
+    };
     deps.panelViews.mapEngagements.cityCapture(deps.uiLayer, {
       cityName: city.name,
       occupiedPopulation: begun.pending.occupiedPopulation,
       razeGold: begun.pending.razeGold,
-      onOccupy: () => deps.turnFlow.finalizePendingCityCaptureChoice('occupy', attackerBonus),
-      onRaze: () => deps.turnFlow.finalizePendingCityCaptureChoice('raze', attackerBonus),
+      onOccupy: () => resolveCapture('occupy'),
+      onRaze: () => resolveCapture('raze'),
     });
     return 'pending';
   }
@@ -432,8 +456,22 @@ export function createPlayerCombatActions(deps: PlayerActionControllerDeps, cros
       return;
     }
 
+    const postCombatState = deps.session.getState();
+    const flashContext = {
+      currentPlayer: postCombatState.currentPlayer,
+      turn: postCombatState.turn,
+      playthroughId: postCombatState.playthroughId,
+    };
     // `attacker` was captured before applyCombatOutcomeToState — safe even if attacker was destroyed
-    deps.renderLoop.playEffect('combat-flash', 400, { coord: attacker.position }, () => deps.selectionController.selectNextUnit());
+    deps.renderLoop.playEffect('combat-flash', 400, { coord: attacker.position }, () => {
+      const live = deps.session.getState();
+      if (
+        live.currentPlayer !== flashContext.currentPlayer
+        || live.turn !== flashContext.turn
+        || live.playthroughId !== flashContext.playthroughId
+      ) return;
+      deps.selectionController.selectNextUnit();
+    });
   }
 
   return { executeMinorCivConquest, bombardCity, holdSiege, beginPlayerCityAssault, beginPlayerCampAssault, executeAttack };

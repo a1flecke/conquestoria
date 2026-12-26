@@ -71,6 +71,7 @@ export interface HudControllerDeps {
 interface ActiveResearchBreakdown {
   readonly element: HTMLElement;
   readonly civId: string;
+  readonly playthroughId: string | undefined;
   readonly signature: string;
 }
 
@@ -125,6 +126,7 @@ export function createHudController(deps: HudControllerDeps): HudController {
       // hot-seat-private research details.
       if (researchBreakdown && (
         researchBreakdown.civId !== civ.id
+        || researchBreakdown.playthroughId !== state.playthroughId
         || researchBreakdown.signature !== researchSignature
       )) {
         dismissResearchBreakdown();
@@ -185,6 +187,7 @@ export function createHudController(deps: HudControllerDeps): HudController {
         researchBreakdown = {
           element,
           civId: latestCiv.id,
+          playthroughId: latestState.playthroughId,
           signature: getResearchBreakdownSignature(latestCiv.id, latestResearchId, latestOutput),
         };
         deps.getDrawerMountRoot().appendChild(element);

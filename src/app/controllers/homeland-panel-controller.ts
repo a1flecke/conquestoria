@@ -29,8 +29,8 @@ const PANEL_ID = 'homeland-panel';
 export function createHomelandPanelController(deps: HomelandPanelControllerDeps): HomelandPanelController {
   const { session, uiLayer } = deps;
 
-  /** The seat the open panel was drawn for: another seat's choice is never shown to a different viewer. */
-  let shownFor: string | null = null;
+  /** The seat and playthrough the open panel was drawn for: another seat's or campaign's choice is never shown. */
+  let shownFor: { readonly civId: string; readonly playthroughId: string | undefined } | null = null;
 
   function close(): void {
     deps.getElementById(PANEL_ID)?.remove();
@@ -40,19 +40,25 @@ export function createHomelandPanelController(deps: HomelandPanelControllerDeps)
   function render(): boolean {
     const state = session.getState();
     const civId = state.currentPlayer;
+    const playthroughId = state.playthroughId;
     const choice = getActiveHomelandChoice(state, civId);
     if (!choice) {
       close();
       return false;
     }
-    shownFor = civId;
+    shownFor = { civId, playthroughId };
+    type HomelandDecisionState = 'pending' | 'settled';
+    let decisionState: HomelandDecisionState = 'pending';
     deps.panelViews.turnFlow.homelandChoice(uiLayer, choice, {
       onChoose: (index) => {
-        if (session.getState().currentPlayer !== civId) {
+        if (decisionState !== 'pending') return;
+        decisionState = 'settled';
+        const live = session.getState();
+        if (live.currentPlayer !== civId || live.playthroughId !== playthroughId) {
           close();
           return;
         }
-        const result = confirmHomeland(session.getState(), civId, index);
+        const result = confirmHomeland(live, civId, index);
         if (!result.ok) {
           deps.showNotification(result.message, 'warning');
           render();
@@ -63,17 +69,25 @@ export function createHomelandPanelController(deps: HomelandPanelControllerDeps)
         render();
       },
       onClose: () => {
-        if (shownFor === civId) shownFor = null;
+        decisionState = 'settled';
+        if (shownFor?.civId === civId && shownFor.playthroughId === playthroughId) shownFor = null;
       },
     });
     return true;
   }
 
-  // The choice ends with the first city, the turn, or a change of seat: the panel must not outlive it, and must never
-  // be left up for a different viewer even when that viewer has a choice of their own.
+  // The choice ends with the first city, the turn, a campaign change, or a change of seat: the panel must not outlive
+  // it, and must never be left up for a different viewer or campaign even when that viewer has a choice of their own.
   session.subscribe(state => {
     if (!deps.getElementById(PANEL_ID)) return;
-    if (state.currentPlayer !== shownFor || !getActiveHomelandChoice(state, state.currentPlayer)) close();
+    if (
+      !shownFor
+      || state.currentPlayer !== shownFor.civId
+      || state.playthroughId !== shownFor.playthroughId
+      || !getActiveHomelandChoice(state, state.currentPlayer)
+    ) {
+      close();
+    }
   });
 
   // The automatic offer is made once per seat per campaign, so a player who closed the panel is not nagged by every

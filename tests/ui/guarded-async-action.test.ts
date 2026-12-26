@@ -192,4 +192,38 @@ describe('#1992 — guarded async action, model-checked', () => {
     });
     expect(counterexample && formatCounterexample(counterexample, op => op)).toBeNull();
   });
+
+  it('does not move focus when busyTarget is detached before the task rejects', async () => {
+    document.body.replaceChildren();
+    const region = document.createElement('div');
+    const button = document.createElement('button');
+    const status = document.createElement('div');
+    const error = document.createElement('div');
+    error.hidden = true;
+    region.append(button, status, error);
+    document.body.appendChild(region);
+
+    let focusCalls = 0;
+    const action = createGuardedAsyncAction({
+      controls: () => [button],
+      busyTarget: region,
+      status,
+      error,
+      pendingMessage: PENDING,
+      failureMessage: FAILURE,
+      focusOnError: () => {
+        focusCalls += 1;
+        return button;
+      },
+    });
+
+    let rejectTask!: (err: Error) => void;
+    const resultPromise = action.run(() => new Promise<void>((_res, rej) => { rejectTask = rej; }));
+    region.remove();
+    rejectTask(new Error('detached fail'));
+
+    expect(await resultPromise).toBe(false);
+    expect(focusCalls).toBe(0);
+    expect(action.isPending()).toBe(false);
+  });
 });
