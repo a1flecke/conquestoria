@@ -17,7 +17,7 @@ export const PROMOTION_MEDIC_HEAL = 5;
 export const PROMOTION_HUNTER_HEALTH = 60;
 const ROUGH_TERRAIN: ReadonlySet<string> = new Set(['hills', 'forest', 'jungle', 'swamp']);
 
-export const PROMOTION_DEFINITIONS: readonly { id: PromotionId; name: string; effect: string }[] = [
+const PROMOTION_DEFINITIONS: readonly { id: PromotionId; name: string; effect: string }[] = [
   { id: 'vanguard', name: 'Vanguard', effect: '+10% strength when attacking' },
   { id: 'guardian', name: 'Guardian', effect: '+10% strength when defending' },
   { id: 'pathfinder', name: 'Pathfinder', effect: '+10% strength when the fight is over hills, forest, jungle or swamp' },
