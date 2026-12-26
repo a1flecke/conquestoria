@@ -310,7 +310,7 @@ describe('GameSessionController', () => {
 
       visibility.mockReturnValue('hidden');
       document.dispatchEvent(new Event('visibilitychange'));
-      expect(saveManager.autoSave).toHaveBeenCalledWith(deps.session.getState());
+      expect(saveManager.autoSave).toHaveBeenCalledWith(deps.session.getState(), deps.session.getState());
       visibility.mockRestore();
     });
 

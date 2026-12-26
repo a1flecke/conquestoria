@@ -10,7 +10,7 @@ import { hexDistance } from '@/kernel/deterministic-hex-plane';
 import { foundCity } from '@/systems/city-system';
 import { EventBus } from '@/kernel/event-bus';
 import { parseSaveFile, serializeSaveFile } from '@/storage/save-file-transfer';
-import { normalizeLoadedStateForTest } from '@/storage/save-manager';
+import { normalizeLoadedState as normalizeLoadedStateForTest } from '@/engine/persistence/save-state-normalization';
 import { getEraAdvancementTechs, TECH_TREE } from '@/systems/tech-definitions';
 import { getEffectiveTechCost } from '@/systems/tech-system';
 import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
@@ -1581,7 +1581,7 @@ describe('a city-state that grows this round settles its borders this round', ()
     const ownedBefore = Object.values(state.map.tiles).filter(tile => tile.owner === minorCiv.id).length;
 
     const next = minorCivsPhase.run(structuredClone(state), createRoundPhaseContext(state, new EventBus()));
-    const { normalizeLoadedState } = await import('@/storage/save-manager');
+    const { normalizeLoadedState } = await import('@/engine/persistence/save-state-normalization');
     const reloaded = normalizeLoadedState(JSON.parse(JSON.stringify(next))) as GameState;
 
     expect(next.cities[city.id]!.population).toBe(4);

@@ -13,7 +13,7 @@ vi.mock('@/storage/db', () => ({
 }));
 
 import { vi } from 'vitest';
-import { normalizeLoadedStateForTest } from '@/storage/save-manager';
+import { normalizeLoadedState as normalizeLoadedStateForTest } from '@/engine/persistence/save-state-normalization';
 
 function makeLegacyState(): GameState {
   const tiles: Draft<Record<string, HexTile>> = {

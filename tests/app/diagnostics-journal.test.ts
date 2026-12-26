@@ -192,7 +192,7 @@ describe('diagnostics-journal (#1997)', () => {
     vi.resetModules();
 
     try {
-      const saveManager = await import('@/storage/save-manager');
+      const saveManager = await import('../helpers/saves');
       const storage = {
         read: saveManager.readDiagnosticsJournal,
         write: saveManager.writeDiagnosticsJournal,

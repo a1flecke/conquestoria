@@ -10,7 +10,7 @@ import { MIN_MAJOR_CIV_START_DISTANCE, getStartPositionDistance } from '@/system
 import { getStartFood, isFertileStart, MIN_START_FOOD } from '@/systems/start-fertility';
 import { placeCivilizationStarts } from '@/systems/start-placement-system';
 import { createStartViabilityIndex } from '@/systems/start-viability';
-import { normalizeLoadedStateForTest } from '@/storage/save-manager';
+import { normalizeLoadedState as normalizeLoadedStateForTest } from '@/engine/persistence/save-state-normalization';
 import { simTimeout } from '../helpers/sim-timeout';
 import { initializeScenario } from '../simulation/ai-playability-fixture';
 import { hexKey } from '@/kernel/hex-utils';

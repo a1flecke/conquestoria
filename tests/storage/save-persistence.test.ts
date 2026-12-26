@@ -17,7 +17,8 @@ vi.mock('@/storage/db', () => ({
   }),
 }));
 
-import { loadGame, migrateLegacyNamingState, normalizeLoadedStateForTest, saveGame } from '@/storage/save-manager';
+import { migrateLegacyNamingState, normalizeLoadedState as normalizeLoadedStateForTest } from '@/engine/persistence/save-state-normalization';
+import { loadGame, saveGame } from '../helpers/saves';
 import { parseSaveFile, serializeSaveFile } from '@/storage/save-file-transfer';
 import type { CustomCivDefinition, GameState, MinorCivRelationshipStatus } from '@/core/types';
 import type { CommerceMarketState } from '@/core/types/commerce';

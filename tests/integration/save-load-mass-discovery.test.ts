@@ -6,7 +6,7 @@ import { processTurn } from '@/engine/turn/turn-manager';
 import { runCompletedRound } from '@/engine/turn/completed-round-orchestrator';
 import { processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
 import { processImprovementTurns } from '@/systems/improvement-turn-system';
-import { normalizeLoadedState } from '@/storage/save-manager';
+import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 import type { GameState } from '@/core/types';
 import { hasMetCivilization, withCivilizationContactsFromVisibility } from '@/systems/discovery-system';
 import { shouldListMajorCivForViewer } from '@/systems/viewer-intel';

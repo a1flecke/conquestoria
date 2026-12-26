@@ -24,7 +24,7 @@ import { processPiratesForCompletedRound, PIRATE_ROUND_TRACE } from '@/systems/p
 import { createEmptyOpponentAIState } from '@/systems/empty-opponent-ai-state';
 import { PIRATE_NOTORIETY, PIRATE_SIEGE_BLOCKADE_TURNS } from '@/systems/pirate-definitions';
 import { getEraAdvancementTechs } from '@/systems/tech-definitions';
-import { normalizeLoadedStateForTest } from '@/storage/save-manager';
+import { normalizeLoadedState as normalizeLoadedStateForTest } from '@/engine/persistence/save-state-normalization';
 
 function completedTechsForEra(era: number): string[] {
   return Array.from({ length: Math.max(0, era - 1) }, (_, index) => index + 2)

@@ -20,7 +20,7 @@ import {
 } from '@/systems/minor-civ-graduation-rules';
 import { createSimulationRng } from '@/kernel/simulation-rng';
 import { resolveWorldAge } from '@/systems/tech-definitions';
-import { normalizeLoadedStateForTest } from '@/storage/save-manager';
+import { normalizeLoadedState as normalizeLoadedStateForTest } from '@/engine/persistence/save-state-normalization';
 import { advancePlayerCivToEra, fixturePeacefulIsolated } from './helpers/minor-civ-scenario-fixtures';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 

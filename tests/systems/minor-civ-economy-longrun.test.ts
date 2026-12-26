@@ -3,7 +3,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
 import { processTurn } from '@/engine/turn/turn-manager';
-import { normalizeLoadedStateForTest } from '@/storage/save-manager';
+import { normalizeLoadedState as normalizeLoadedStateForTest } from '@/engine/persistence/save-state-normalization';
 import { conquestMinorCiv } from '@/systems/minor-civ-system';
 import { simTimeout } from '../helpers/sim-timeout';
 import { DEEP_SWEEPS } from '../helpers/deep-sweeps';

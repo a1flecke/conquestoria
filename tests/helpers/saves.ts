@@ -1,0 +1,31 @@
+// Storage as the game uses it: `src/app/save-repository.ts` over the real store, under the store's function names.
+// Explicit exports below replace the store's unrepaired ones of the same name.
+import { createSaveRepository } from '@/app/save-repository';
+import { createSaveStore } from '@/storage/save-file-transfer';
+
+// Listed one by one so an export nothing uses still shows up as unused.
+export {
+  clearDiagnosticsJournal, clearInvariantJournal, deleteAutoSave, deleteGame, deleteSaveEntry, groupSaveEpics, hasAutoSave,
+  INVARIANT_JOURNAL_LIMIT, loadSettings, LOCALSTORAGE_BACKUP_MAX_CHARS, readDiagnosticsJournal, readInvariantJournal,
+  recordAutosaveInvariantViolations, renameSave, saveSettings, writeDiagnosticsJournal,
+} from '@/storage/save-manager';
+
+const saves = createSaveRepository(createSaveStore(async () => ({
+  exportText: async () => ({ status: 'cancelled' as const }),
+  importText: async () => ({ status: 'cancelled' as const }),
+})));
+
+export const { autoSave, saveGame, rewriteLoadedSaveEntry, loadSaveEntry, loadMostRecentAutoSaveEntry, listSaves, listSaveEpics } = saves;
+
+export async function loadGame(slotId: string) {
+  const kind = slotId === 'autosave' || slotId.startsWith('autosave:') ? 'autosave' : 'manual';
+  return (await saves.loadSaveEntry({ id: slotId, kind }))?.state;
+}
+
+export async function loadMostRecentAutoSave() {
+  return (await saves.loadMostRecentAutoSaveEntry())?.state;
+}
+
+export async function loadAutoSave() {
+  return loadMostRecentAutoSave();
+}

@@ -6,7 +6,7 @@ import { runCompletedRound } from '@/engine/turn/completed-round-orchestrator';
 import { processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
 import { processImprovementTurns } from '@/systems/improvement-turn-system';
 import { migrateSaveToCurrent, CURRENT_SAVE_SCHEMA_VERSION } from '@/engine/persistence/save-migrations';
-import { normalizeLoadedState } from '@/storage/save-manager';
+import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 import { serializeSaveFile, parseSaveFile } from '@/storage/save-file-transfer';
 import type { GameState } from '@/core/types';
 import { assertSaveStateInvariants } from '../helpers/save-state-invariants';

@@ -6,7 +6,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { preloadGeoMapData } from '../helpers/geo-map-data';
 import { createNewGame } from '@/engine/setup/game-state';
 import type { CustomCivDefinition, GameState } from '@/core/types';
-import { migrateLegacyNamingState } from '@/storage/save-manager';
+import { migrateLegacyNamingState } from '@/engine/persistence/save-state-normalization';
 import { createModuleBackedSaveRepository } from '../helpers/module-backed-save-repository';
 import { createCouncilPanel } from '@/ui/council-panel';
 import { createCivSelectPanel } from '@/ui/civ-select';

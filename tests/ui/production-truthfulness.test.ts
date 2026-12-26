@@ -16,7 +16,7 @@ import { getProductionDecision } from '@/systems/production-decision';
 import { reorderCityProduction } from '@/systems/planning-system';
 import { rushBuyActiveProduction } from '@/systems/rush-buy-system';
 import { parseSaveFile, serializeSaveFile } from '@/storage/save-file-transfer';
-import { normalizeLoadedState } from '@/storage/save-manager';
+import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 import { owned } from '../helpers/owned-state';
 
 /**

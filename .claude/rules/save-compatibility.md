@@ -1,6 +1,7 @@
 ---
 paths:
   - "src/storage/**"
+  - "src/app/save-repository.ts"
   - "src/engine/persistence/**"
   - "src/engine/setup/game-state.ts"
   - "src/systems/city-territory-system.ts"
@@ -13,6 +14,12 @@ paths:
 
 Split out of `game-systems.md` (#2005). Why each rule exists: `docs/rules-rationale/game-systems.md` → "Save
 compatibility".
+
+## Storage only stores; the orchestrator repairs (#2056)
+
+- `src/storage` reads and writes what it is given and imports no repair. `src/app/save-repository.ts` repairs before
+  every write and after every read, sanitizes imported files, and retires the pre-slot autosave only after a newer one
+  has repaired. A new save path goes through it. Tests of real save behaviour use `tests/helpers/saves.ts`.
 
 ## Game creation must produce load-canonical state
 
@@ -81,7 +88,7 @@ Adding, removing, renaming, retyping, or changing the optionality of any seriali
 
 ## A pirate intel record can be valid with no observed headquarters (#1099)
 
-- `normalizePirateIntel` (`save-manager.ts`) drops an entry only when it has neither a valid headquarters nor a
+- `normalizePirateIntel` (`pirate-state-normalization.ts`) drops an entry only when it has neither a valid headquarters nor a
   non-empty `observedUnitIds` (`'rumor'` keeps its `approximateRegion` requirement). Any new validation must accept
   every shape `refreshPirateIntel` can produce.
 - Enforced by "preserves a ship-only pirate sighting ... (#1099)" in `tests/storage/save-manager.test.ts`, across two

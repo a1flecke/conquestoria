@@ -27,7 +27,7 @@ import { commitVassalageAgreement, releaseVassal, resolveIndependence } from '@/
 import { makeSovereigntyFixture } from '../helpers/sovereignty-fixture';
 import { assertSaveStateInvariants, assertActiveWarHistoryIntegrity } from '../helpers/save-state-invariants';
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';
-import { normalizeLoadedState } from '@/storage/save-manager';
+import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 import { enqueueSettlementOffer, acceptSettlementOffer } from '@/systems/settlement-system';
 import { enqueuePeaceRequest } from '@/systems/diplomacy-requests';
 import { TECH_TREE } from '@/systems/tech-definitions';

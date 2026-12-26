@@ -11,6 +11,7 @@ import { createPanelHost } from '@/app/panel-host';
 import { RoundPresentationGate } from '@/presentation/round-presentation-gate';
 import { panelViews } from '@/ui/panel-views';
 import * as saveManager from '@/storage/save-manager';
+import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 import * as savePanelModule from '@/ui/save-panel';
 import * as legacyPrompt from '@/ui/legacy-opponent-challenge-prompt';
 import * as gameModeSelectModule from '@/ui/game-mode-select';
@@ -265,6 +266,7 @@ describe('CampaignEntryController', () => {
       vi.mocked(saveManager.loadMostRecentAutoSaveEntry).mockResolvedValue({
         state: loadedState as never,
         source: { id: 'auto', kind: 'autosave' },
+        fromBackup: false,
       });
 
       await campaignEntry.showStartSavePanel();
@@ -296,6 +298,7 @@ describe('CampaignEntryController', () => {
       vi.mocked(saveManager.loadSaveEntry).mockResolvedValue({
         state: loadedState as never,
         source: { id: 'slot-1', kind: 'manual' },
+        fromBackup: false,
       });
 
       await campaignEntry.showStartSavePanel();
@@ -682,7 +685,7 @@ describe('CampaignEntryController', () => {
 
       const pendingContinue = saveCallbacks.onContinue(invoker);
       saveCallbacks.onNewGame();
-      resolveLoad({ state: saveManager.normalizeLoadedState(fixture), source: { id: 'autosave:1', kind: 'autosave' } });
+      resolveLoad({ state: normalizeLoadedState(fixture), source: { id: 'autosave:1', kind: 'autosave' }, fromBackup: false });
       await pendingContinue;
 
       expect(gameModeSelectModule.showGameModeSelect).toHaveBeenCalledTimes(1);

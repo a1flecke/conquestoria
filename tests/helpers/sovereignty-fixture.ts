@@ -3,7 +3,7 @@ import { owned } from './owned-state';
 import { createHotSeatGame } from '@/engine/setup/game-state';
 import { EventBus } from '@/kernel/event-bus';
 import { foundCityInState } from '@/systems/city-founding-system';
-import { normalizeLoadedState } from '@/storage/save-manager';
+import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 import { assertSaveStateInvariants } from './save-state-invariants';
 
 export const SOVEREIGN_IDS = ['player-1', 'player-2', 'player-3', 'player-4'] as const;

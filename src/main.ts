@@ -1,6 +1,7 @@
 import { EventBus } from '@/kernel/event-bus';
 import { RenderLoop } from '@/renderer/render-loop';
-import { createSaveRepository } from '@/storage/save-file-transfer';
+import { createSaveStore } from '@/storage/save-file-transfer';
+import { createSaveRepository } from '@/app/save-repository';
 import { spriteArt } from '@/renderer/sprites/sprite-art';
 import { mapInputDevices } from '@/input/map-input-devices';
 import { panelViews } from '@/ui/panel-views';
@@ -41,7 +42,7 @@ const session: GameSession = sessionHandle;
  */
 const selection = createSelectionStore();
 /** Owns persisted A/V settings + master volume, moved out of module scope (#787 phase 4). */
-const saves = createSaveRepository(getSaveFileAdapter);
+const saves = createSaveRepository(createSaveStore(getSaveFileAdapter));
 const userSettingsStore = createUserSettingsStore({ load: saves.loadSettings });
 /**
  * The single source of player-facing notifications (#787 phase 4).

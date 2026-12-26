@@ -1,16 +1,18 @@
-import type { SaveRepository } from '@/app/ports';
+import type { LoadedSaveEntry, SaveRepository } from '@/app/ports';
 import * as saveManager from '@/storage/save-manager';
 
+// A pass-through to the (usually mocked) store functions, without repair: for controller tests. Tests of real save
+// behaviour use `./saves`, which composes the store the way the game does.
 export function createModuleBackedSaveRepository(): SaveRepository {
   return {
-    autoSave: state => saveManager.autoSave(state),
+    autoSave: state => saveManager.autoSave(state, state),
     saveGame: (slotId, name, state) => saveManager.saveGame(slotId, name, state),
-    loadSaveEntry: source => saveManager.loadSaveEntry(source),
-    loadMostRecentAutoSaveEntry: () => saveManager.loadMostRecentAutoSaveEntry(),
+    loadSaveEntry: source => saveManager.loadSaveEntry(source) as Promise<LoadedSaveEntry | undefined>,
+    loadMostRecentAutoSaveEntry: () => saveManager.loadMostRecentAutoSaveEntry() as Promise<LoadedSaveEntry | undefined>,
     rewriteLoadedSaveEntry: (source, state) => saveManager.rewriteLoadedSaveEntry(source, state),
     hasAutoSave: () => saveManager.hasAutoSave(),
-    listSaves: options => saveManager.listSaves(options),
-    listSaveEpics: () => saveManager.listSaveEpics(),
+    listSaves: async options => (await saveManager.listSaves(options)).saves,
+    listSaveEpics: async () => saveManager.groupSaveEpics((await saveManager.listSaves({ includeAutoSave: true })).saves),
     deleteSaveEntry: (entryId, kind) => saveManager.deleteSaveEntry(entryId, kind),
     loadSettings: () => saveManager.loadSettings(),
     saveSettings: settings => saveManager.saveSettings(settings),

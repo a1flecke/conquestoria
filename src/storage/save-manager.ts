@@ -1,25 +1,11 @@
 import { dbGet, dbPut, dbDelete, dbGetAllKeys, dbBatch, type DbWriteOp } from './db';
-import {
-  ensureGameIdentity,
-  normalizeLoadedState,
-  type GameState,
-  type NormalizedGameState,
-  type SaveSlotMeta,
-} from '../engine/persistence/save-state-normalization';
+import type { GameState, SaveSlotMeta } from '../engine/persistence/save-state-normalization';
 import { isRecord, isNonNegativeInteger } from '@/kernel/guards';
 import { collectGameStateViolations } from '@/systems/state-invariants';
-import type { DiagnosticsJournalEntry, LoadedSaveEntry, SaveEntrySource, SaveEpic } from '@/app/ports';
+import type { DiagnosticsJournalEntry, SaveEntrySource, SaveEpic, StoredSaveEntry, StoredSaveListing } from '@/app/ports';
 
-export {
-  type NormalizedGameState,
-  normalizeNotificationLog,
-  normalizeIdCounters,
-  migrateLegacyCoastalData,
-  normalizeLoadedState,
-  normalizeLoadedState as normalizeLoadedStateForTest,
-  migrateLegacyNamingState,
-} from '../engine/persistence/save-state-normalization';
-export { normalizePirateState } from '../engine/persistence/pirate-state-normalization';
+// Reads and writes only (#2056). Repairing a state is the caller's job: `src/app/save-repository.ts` runs it before
+// every write and after every read, so what arrives here is stored as given and what leaves is exactly what was stored.
 
 const SAVE_PREFIX = 'save:';
 const META_PREFIX = 'meta:';
@@ -37,22 +23,21 @@ export const LOCALSTORAGE_BACKUP_MAX_CHARS = 2_400_000;
 
 
 function buildSaveMeta(slotId: string, name: string, state: GameState, kind: 'manual' | 'autosave'): SaveSlotMeta {
-  const resolved = ensureGameIdentity(state);
   return {
     id: slotId,
     name,
-    civType: resolved.hotSeat ? 'hotseat' : (resolved.civilizations[resolved.currentPlayer]?.civType ?? 'generic'),
-    turn: resolved.turn,
+    civType: state.hotSeat ? 'hotseat' : (state.civilizations[state.currentPlayer]?.civType ?? 'generic'),
+    turn: state.turn,
     lastPlayed: new Date().toISOString(),
     kind,
-    gameMode: resolved.hotSeat ? 'hotseat' : 'solo',
-    playerCount: resolved.hotSeat?.playerCount,
-    playerNames: resolved.hotSeat?.players.filter(p => p.isHuman).map(p => p.name),
+    gameMode: state.hotSeat ? 'hotseat' : 'solo',
+    playerCount: state.hotSeat?.playerCount,
+    playerNames: state.hotSeat?.players.filter(p => p.isHuman).map(p => p.name),
     // playthroughId, not gameId -- SaveSlotMeta.gameId is a save-identity/
     // grouping key (see groupSaveEpics below), not a determinism seed.
     // Falls back to gameId for saves predating the playthroughId field.
-    gameId: resolved.playthroughId ?? resolved.gameId,
-    gameTitle: resolved.gameTitle,
+    gameId: state.playthroughId ?? state.gameId,
+    gameTitle: state.gameTitle,
   };
 }
 
@@ -129,22 +114,28 @@ async function listPersistedMetas(): Promise<SaveSlotMeta[]> {
   return (await listPersistedMetasWithKeys()).metas;
 }
 
-async function loadLegacyAutoSave(): Promise<NormalizedGameState | undefined> {
+/** The pre-slot autosave: the IndexedDB key, or else the localStorage mirror (`fromBackup`). */
+async function loadLegacyAutoSave(): Promise<Omit<StoredSaveEntry, 'source'> | undefined> {
   const idbSave = await dbGet<GameState>(LEGACY_AUTO_SAVE_KEY);
   if (idbSave) {
-    return normalizeLoadedState(idbSave);
+    return { state: idbSave, fromBackup: false };
   }
 
   try {
     const raw = localStorage.getItem(LOCALSTORAGE_AUTOSAVE_KEY);
     if (raw) {
-      return normalizeLoadedState(JSON.parse(raw) as GameState);
+      return { state: JSON.parse(raw) as GameState, fromBackup: true };
     }
   } catch {
     console.warn('[save] localStorage fallback parse failed');
   }
 
   return undefined;
+}
+
+async function loadLegacyAutoSaveEntry(): Promise<StoredSaveEntry | undefined> {
+  const legacy = await loadLegacyAutoSave();
+  return legacy ? { ...legacy, source: { id: LEGACY_AUTO_SAVE_KEY, kind: 'autosave' } } : undefined;
 }
 
 async function syncLocalStorageBackup(state: GameState | undefined): Promise<void> {
@@ -242,8 +233,7 @@ async function loadMostRecentPersistedAutosave(): Promise<GameState | undefined>
     return undefined;
   }
 
-  const state = await dbGet<GameState>(getSaveStorageKey(newestMeta.id, 'autosave'));
-  return state ? normalizeLoadedState(state) : undefined;
+  return dbGet<GameState>(getSaveStorageKey(newestMeta.id, 'autosave'));
 }
 
 async function retireLegacyAutosaveIfRealAutosavesExistNow(): Promise<boolean> {
@@ -261,7 +251,7 @@ async function retireLegacyAutosaveIfRealAutosavesExistNow(): Promise<boolean> {
   return true;
 }
 
-function retireLegacyAutosaveIfRealAutosavesExist(): Promise<boolean> {
+export function retireLegacyAutosaveIfRealAutosavesExist(): Promise<boolean> {
   return serializeSaveWrite(() => retireLegacyAutosaveIfRealAutosavesExistNow());
 }
 
@@ -363,12 +353,12 @@ export async function clearDiagnosticsJournal(): Promise<void> {
 
 // --- Auto-save ---
 
-export function autoSave(state: GameState): Promise<void> {
-  return serializeSaveWrite(() => autoSaveNow(state));
+/** Writes `state` as this turn's autosave and checks `audited`, the state the game was holding, for invariants. */
+export function autoSave(state: GameState, audited: GameState): Promise<void> {
+  return serializeSaveWrite(() => autoSaveNow(state, audited));
 }
 
-async function autoSaveNow(state: GameState): Promise<void> {
-  const resolved = normalizeLoadedState(state);
+async function autoSaveNow(resolved: GameState, audited: GameState): Promise<void> {
   // playthroughId (not gameId) disambiguates separate playthroughs sharing
   // the same seed -- gameId alone would collide two same-seeded games'
   // autosave slots into one.
@@ -394,7 +384,7 @@ async function autoSaveNow(state: GameState): Promise<void> {
   // round that broke it). It runs in every build: this module is loaded by Node-side e2e specs, where `import.meta`
   // cannot be read. The save is durable before the check runs, and nothing the check does can fail it.
   try {
-    await recordAutosaveInvariantViolations(state);
+    await recordAutosaveInvariantViolations(audited);
   } catch (error) {
     console.warn('[save] autosave invariant check could not be recorded:', error instanceof Error ? error.name : typeof error);
   }
@@ -402,36 +392,24 @@ async function autoSaveNow(state: GameState): Promise<void> {
   await syncLocalStorageBackup(resolved);
 }
 
-export async function loadSaveEntry(source: SaveEntrySource): Promise<LoadedSaveEntry | undefined> {
+export async function loadSaveEntry(source: SaveEntrySource): Promise<StoredSaveEntry | undefined> {
   if (source.kind === 'autosave' && source.id === LEGACY_AUTO_SAVE_KEY) {
-    const state = await loadLegacyAutoSave();
-    return state ? { state, source: { ...source } } : undefined;
+    const legacy = await loadLegacyAutoSave();
+    return legacy ? { ...legacy, source: { ...source } } : undefined;
   }
 
   const state = await dbGet<GameState>(getSaveStorageKey(source.id, source.kind));
   return state
-    ? { state: normalizeLoadedState(state), source: { ...source } }
+    ? { state, source: { ...source }, fromBackup: false }
     : undefined;
 }
 
-export async function loadMostRecentAutoSaveEntry(): Promise<LoadedSaveEntry | undefined> {
+export async function loadMostRecentAutoSaveEntry(): Promise<StoredSaveEntry | undefined> {
   const newestMeta = await getMostRecentAutosaveMeta();
   if (newestMeta) {
-    const loaded = await loadSaveEntry({ id: newestMeta.id, kind: 'autosave' });
-    if (!loaded) {
-      const legacyState = await loadLegacyAutoSave();
-      return legacyState
-        ? { state: legacyState, source: { id: LEGACY_AUTO_SAVE_KEY, kind: 'autosave' } }
-        : undefined;
-    }
-    await retireLegacyAutosaveIfRealAutosavesExist();
-    return loaded;
+    return await loadSaveEntry({ id: newestMeta.id, kind: 'autosave' }) ?? loadLegacyAutoSaveEntry();
   }
-
-  const state = await loadLegacyAutoSave();
-  return state
-    ? { state, source: { id: LEGACY_AUTO_SAVE_KEY, kind: 'autosave' } }
-    : undefined;
+  return loadLegacyAutoSaveEntry();
 }
 
 export function rewriteLoadedSaveEntry(
@@ -447,7 +425,7 @@ async function rewriteLoadedSaveEntryNow(
   source: SaveEntrySource,
   state: GameState,
 ): Promise<void> {
-  const resolved = normalizeLoadedState(structuredClone(state));
+  const resolved = state;
 
   if (source.kind === 'autosave' && source.id === LEGACY_AUTO_SAVE_KEY) {
     await dbPut(LEGACY_AUTO_SAVE_KEY, resolved);
@@ -467,14 +445,6 @@ async function rewriteLoadedSaveEntryNow(
       await syncLocalStorageBackup(resolved);
     }
   }
-}
-
-export async function loadMostRecentAutoSave(): Promise<GameState | undefined> {
-  return (await loadMostRecentAutoSaveEntry())?.state;
-}
-
-export async function loadAutoSave(): Promise<GameState | undefined> {
-  return loadMostRecentAutoSave();
 }
 
 export async function hasAutoSave(): Promise<boolean> {
@@ -520,24 +490,14 @@ export async function loadSettings(): Promise<GameState['settings'] | undefined>
 
 export function saveGame(slotId: string, name: string, state: GameState): Promise<void> {
   return serializeSaveWrite(async () => {
-    const resolved = normalizeLoadedState(state);
-    const meta = buildSaveMeta(slotId, name, resolved, 'manual');
+    const meta = buildSaveMeta(slotId, name, state, 'manual');
     // Overwriting a slot replaces payload and meta together or not at all.
-    await dbBatch(savePairPutOps(getSaveStorageKey(slotId, 'manual'), slotId, resolved, meta));
+    await dbBatch(savePairPutOps(getSaveStorageKey(slotId, 'manual'), slotId, state, meta));
   });
 }
 
-export async function loadGame(slotId: string): Promise<GameState | undefined> {
-  if (isAutoSaveId(slotId)) {
-    if (slotId === LEGACY_AUTO_SAVE_KEY) {
-      return loadLegacyAutoSave();
-    }
-    const save = await dbGet<GameState>(getSaveStorageKey(slotId, 'autosave'));
-    return save ? normalizeLoadedState(save) : undefined;
-  }
-
-  const save = await dbGet<GameState>(getSaveStorageKey(slotId, 'manual'));
-  return save ? normalizeLoadedState(save) : undefined;
+export async function loadGame(slotId: string): Promise<StoredSaveEntry | undefined> {
+  return loadSaveEntry({ id: slotId, kind: isAutoSaveId(slotId) ? 'autosave' : 'manual' });
 }
 
 export function deleteSaveEntry(entryId: string, kind: 'manual' | 'autosave'): Promise<void> {
@@ -562,35 +522,36 @@ export async function deleteGame(slotId: string): Promise<void> {
   await deleteSaveEntry(slotId, 'manual');
 }
 
-export async function listSaves(options: { includeAutoSave?: boolean } = {}): Promise<SaveSlotMeta[]> {
+/**
+ * The stored save listing. `legacy` is set when the pre-slot autosave belongs in it too: it has no stored listing row,
+ * so the caller repairs its state and passes it to `withLegacyAutoSave`.
+ */
+export async function listSaves(options: { includeAutoSave?: boolean } = {}): Promise<StoredSaveListing> {
   const { metas, keySet } = await listPersistedMetasWithKeys();
   const visibleManualSaves = metas.filter(
     meta => meta.kind !== 'autosave' && keySet.has(getSaveStorageKey(meta.id, 'manual')),
   );
 
   if (!options.includeAutoSave) {
-    return visibleManualSaves;
+    return { saves: visibleManualSaves };
   }
 
   const loadableAutosaves = await listLoadableAutosaveMetas();
   if (loadableAutosaves.length > 0) {
     await retireLegacyAutosaveIfRealAutosavesExist();
-    return [...loadableAutosaves, ...visibleManualSaves].sort(compareSaveMeta);
+    return { saves: [...loadableAutosaves, ...visibleManualSaves].sort(compareSaveMeta) };
   }
 
-  const legacyAuto = await loadLegacyAutoSave();
-  if (!legacyAuto) {
-    return visibleManualSaves;
-  }
-
-  return [
-    buildSaveMeta(LEGACY_AUTO_SAVE_KEY, `Autosave Turn ${legacyAuto.turn}`, legacyAuto, 'autosave'),
-    ...visibleManualSaves,
-  ].sort(compareSaveMeta);
+  const legacy = await loadLegacyAutoSaveEntry();
+  return legacy ? { saves: visibleManualSaves, legacy } : { saves: visibleManualSaves };
 }
 
-export async function listSaveEpics(): Promise<SaveEpic[]> {
-  return groupSaveEpics(await listSaves({ includeAutoSave: true }));
+/** `saves` with a listing row for the pre-slot autosave holding `state`. */
+export function withLegacyAutoSave(saves: readonly SaveSlotMeta[], state: GameState): SaveSlotMeta[] {
+  return [
+    buildSaveMeta(LEGACY_AUTO_SAVE_KEY, `Autosave Turn ${state.turn}`, state, 'autosave'),
+    ...saves,
+  ].sort(compareSaveMeta);
 }
 
 export function renameSave(slotId: string, newName: string): Promise<void> {

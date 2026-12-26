@@ -319,6 +319,35 @@ export interface DiagnosticsJournalEntry {
   readonly seed?: string;
 }
 
+/** A save exactly as stored: not yet repaired. `fromBackup` marks the localStorage mirror. */
+export interface StoredSaveEntry {
+  readonly state: GameState;
+  readonly source: SaveEntrySource;
+  readonly fromBackup: boolean;
+}
+
+export interface StoredSaveListing {
+  readonly saves: SaveSlotMeta[];
+  /** The pre-slot autosave, when it belongs in the list and so needs a row built from its repaired state. */
+  readonly legacy?: StoredSaveEntry;
+}
+
+/** Storage without repair (#2056). `src/app/save-repository.ts` wraps it into the `SaveRepository` the game uses. */
+export interface SaveStore extends Pick<SaveRepository,
+  | 'saveGame' | 'rewriteLoadedSaveEntry' | 'hasAutoSave' | 'deleteSaveEntry' | 'loadSettings' | 'saveSettings'
+  | 'exportTextFile' | 'importSaveFromFile' | 'readInvariantJournal' | 'clearInvariantJournal'
+  | 'readDiagnosticsJournal' | 'writeDiagnosticsJournal' | 'clearDiagnosticsJournal'> {
+  autoSave(state: GameState, audited: GameState): Promise<void>;
+  loadGame(slotId: string): Promise<StoredSaveEntry | undefined>;
+  loadSaveEntry(source: SaveEntrySource): Promise<StoredSaveEntry | undefined>;
+  loadMostRecentAutoSaveEntry(): Promise<StoredSaveEntry | undefined>;
+  retireLegacyAutosave(): Promise<boolean>;
+  listSaves(options?: { includeAutoSave?: boolean }): Promise<StoredSaveListing>;
+  withLegacyAutoSave(saves: readonly SaveSlotMeta[], state: GameState): SaveSlotMeta[];
+  groupSaveEpics(saves: SaveSlotMeta[]): SaveEpic[];
+  exportSaveFile(state: GameState): Promise<SaveFileExportOutcome>;
+}
+
 export interface SaveRepository {
   autoSave(state: GameState): Promise<void>;
   saveGame(slotId: string, name: string, state: GameState): Promise<void>;

@@ -12,7 +12,7 @@ import { runCampaignRound } from '@/app/controllers/turn-round-replay';
 import type { GameState } from '@/core/types';
 import type { SaveEntrySource } from '@/app/ports';
 import { processTurn } from '@/engine/turn/turn-manager';
-import * as saveManager from '@/storage/save-manager';
+import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 import { isUnitConcealedFrom } from '@/systems/concealment';
 import { collectGameStateViolations, formatGameStateViolations } from '@/systems/state-invariants';
 import { getTradeRouteQuote } from '@/systems/trade-route-economy';
@@ -46,7 +46,7 @@ describe('#1125 freight replay', () => {
         },
       },
     };
-    const saved = saveManager.normalizeLoadedState(legacy);
+    const saved = normalizeLoadedState(legacy);
     expect(fixtureValue(saved.map.tiles['0,9']).owner).toBe('mc-zanzibar');
     const loadSaveEntry = vi.fn(async (source: SaveEntrySource) => ({ state: saved, source }));
     const saves = {
@@ -76,7 +76,7 @@ describe('#1125 freight replay', () => {
   ])('$name delivers coal through ordinary rounds ($choice)', ({ name, trip, choice }) => {
     const definition = SCENARIOS[name];
     expect(definition).toBeDefined();
-    let state: GameState = saveManager.normalizeLoadedState(buildScenario(fixtureValue(definition)));
+    let state: GameState = normalizeLoadedState(buildScenario(fixtureValue(definition)));
     expect(Object.keys(state.cities).sort()).toEqual(['strait-north', 'strait-supplier', 'strait-west']);
     const buyer = state.currentPlayer;
     const home = Object.values(state.cities).find(city => city.buildings.includes('factory'))!;
@@ -258,8 +258,8 @@ describe('every registered scenario is a legitimately reachable state', () => {
       // game, scenario or not -- so this checks for no data LOSS, not byte
       // equality. Same civ/unit/city ids, and every gameplay-relevant field a
       // scenario step could have set survives the round trip untouched.
-      const normalized = saveManager.normalizeLoadedState(structuredClone(state));
-      expect(() => saveManager.normalizeLoadedState(structuredClone(state))).not.toThrow();
+      const normalized = normalizeLoadedState(structuredClone(state));
+      expect(() => normalizeLoadedState(structuredClone(state))).not.toThrow();
       expect(Object.keys(normalized.civilizations)).toEqual(Object.keys(state.civilizations));
       expect(Object.keys(normalized.units)).toEqual(Object.keys(state.units));
       expect(Object.keys(normalized.cities)).toEqual(Object.keys(state.cities));

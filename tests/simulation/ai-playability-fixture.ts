@@ -31,7 +31,7 @@ import { createUnit } from '@/systems/unit-lifecycle';
 import { baseNewAirUnit } from '@/systems/air-operations-system';
 import { CRISIS_FORCE_OWNER } from '@/kernel/owner-kind';
 import { serializeSaveFile, parseSaveFile } from '@/storage/save-file-transfer';
-import { normalizeLoadedState } from '@/storage/save-manager';
+import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 import { assertAirBaseIntegrity, assertBeastLairIntegrity, assertBilateralWar, assertCargoReciprocity, assertCityRosters, assertEliminatedCivHasNoLiveEntities, assertNoIllegalBlockingOccupancy, assertUnitRosters } from '../helpers/save-state-invariants';
 import {
   buildCampaignRoundSample,

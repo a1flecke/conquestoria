@@ -6,7 +6,7 @@ import { processTurn } from '@/engine/turn/turn-manager';
 import type { GameState } from '@/core/types';
 import { processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
 import { parseSaveFile, serializeSaveFile } from '@/storage/save-file-transfer';
-import { normalizeLoadedState } from '@/storage/save-manager';
+import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 import { eliminateCivilization } from '@/systems/civilization-elimination-system';
 import { processImprovementTurns } from '@/systems/improvement-turn-system';
 import { applyStrategicWarningTransitions } from '@/systems/strategic-warning-system';

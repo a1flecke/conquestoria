@@ -21,7 +21,7 @@ import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
 import { minorCivsPhase } from '@/engine/turn/round-phases/minor-civs';
 import { createRoundPhaseContext } from '@/engine/turn/round-phases';
 import { EventBus } from '@/kernel/event-bus';
-import { normalizeLoadedStateForTest } from '@/storage/save-manager';
+import { normalizeLoadedState as normalizeLoadedStateForTest } from '@/engine/persistence/save-state-normalization';
 import { parseSaveFile, serializeSaveFile } from '@/storage/save-file-transfer';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { applyPillageToState } from '@/systems/pillage-system';

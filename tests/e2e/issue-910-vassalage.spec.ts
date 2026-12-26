@@ -5,7 +5,7 @@ import { makeVassalageFixture } from '../systems/helpers/vassalage-fixture';
 import { applyDiplomaticAction } from '@/systems/diplomacy-system';
 import { EventBus } from '@/kernel/event-bus';
 import { getAvailableTechs } from '@/systems/tech-system';
-import { normalizeLoadedState } from '@/storage/save-manager';
+import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 import { installAutosave } from './helpers/save-fixture';
 import { openPrimaryPanel } from './helpers/primary-action-bar';
 import { owned, ownedAll } from '../helpers/owned-state';

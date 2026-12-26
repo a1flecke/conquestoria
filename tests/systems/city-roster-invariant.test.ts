@@ -20,7 +20,7 @@ import {
 import { applyCitySiegeOutcome } from '@/systems/city-siege-system';
 import { canFoundCityAt } from '@/systems/city-territory-system';
 import { applyCityStep } from '@/engine/setup/scenario-steps/city-step';
-import { normalizeLoadedState } from '@/storage/save-manager';
+import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 import {
   createBreakawayFromCity,
   tryReabsorbBreakaway,
