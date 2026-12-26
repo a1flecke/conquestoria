@@ -262,6 +262,8 @@ function isBarbarianPlanAimedAt(state: GameState, plan: AIStrategicPlan, viewerI
     case 'resource': return state.map.tiles[hexKey(plan.target.position)]?.owner === viewerId;
     case 'city': return state.cities[plan.target.id]?.owner === viewerId;
     case 'unit': return state.units[plan.target.id]?.owner === viewerId;
+    case 'camp':
+    case 'region':
     default: return false;
   }
 }

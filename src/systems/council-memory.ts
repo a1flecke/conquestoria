@@ -156,6 +156,7 @@ function getEntryPriority(entry: CouncilMemoryEntry): number {
     case 'pending':
     case undefined:
       return 1;
+    case 'obsolete':
     default:
       return 0;
   }

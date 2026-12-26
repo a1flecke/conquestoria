@@ -41,6 +41,12 @@ export function classifyCareerEventImportance(event: GeneralCareerEvent): number
       return 3;
     case 'battle-influenced':
       return event.reasons.length >= 2 ? 2 : 1;
+    case 'spawned':
+    case 'retired':
+    case 'killed':
+    case 'rally-used':
+    case 'seize-used':
+    case 'last-stand-issued':
     default:
       return 0;
   }
@@ -63,6 +69,12 @@ export function describeMoment(event: GeneralCareerEvent): string | null {
       return 'gave their final command';
     case 'battle-influenced':
       return event.reasons.length >= 2 ? 'turned a desperate battle' : 'helped win a hard-fought battle';
+    case 'spawned':
+    case 'retired':
+    case 'killed':
+    case 'rally-used':
+    case 'seize-used':
+    case 'last-stand-issued':
     default:
       return null;
   }

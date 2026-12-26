@@ -86,6 +86,10 @@ function individualDraft(event: PirateNotificationEvent): {
         message: 'A pirate faction has been destroyed.', type: 'success',
         review: { kind: 'pirate-history', historyId: event.historyId ?? '' },
       };
+    case 'sighting':
+    case 'raid':
+    case 'relocated':
+    case 'behavior-changed':
     default:
       return { message: 'Pirate activity reported.', type: 'info', review: activeReview };
   }

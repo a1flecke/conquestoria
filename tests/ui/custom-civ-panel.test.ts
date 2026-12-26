@@ -67,6 +67,16 @@ describe('custom-civ-panel', () => {
     expect(saved.temperamentTraits.length).toBeGreaterThanOrEqual(1);
   });
 
+  it('says so when saving fails, and keeps the editor open', async () => {
+    const onSave = vi.fn().mockRejectedValue(new Error('storage full'));
+    const panel = createCustomCivPanel(document.body, { onSave, onCancel: () => {} });
+    fillRequiredFields(panel);
+
+    (panel.querySelector('[data-action="save-custom-civ"]') as HTMLButtonElement).click();
+    await vi.waitFor(() => expect(panel.textContent).toContain('Could not save this civilization. Try again.'));
+    expect(panel.isConnected).toBe(true);
+  });
+
   it('calls onCancel when cancel is clicked', () => {
     const onCancel = vi.fn();
     const panel = createCustomCivPanel(document.body, { onSave: () => {}, onCancel });

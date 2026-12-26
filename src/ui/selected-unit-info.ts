@@ -1244,6 +1244,8 @@ export function renderSelectedUnitInfo(
           case 'friendly-city': return 'Move into one of your cities';
           case 'action-already-spent': return 'Wait until next turn';
           case 'air-base': return `Air base unavailable: ${requirement.reason.replace(/-/g, ' ')}`;
+          case 'material': return `Gather ${requirement.missing} more ${requirement.goodId.replace('resource:', '')}`;
+          case 'invalid-target': return 'Upgrade target is unavailable';
           default: return 'Upgrade target is unavailable';
         }
       };

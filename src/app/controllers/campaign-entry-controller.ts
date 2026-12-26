@@ -61,6 +61,11 @@ export function createCampaignEntryController(deps: CampaignEntryControllerDeps)
   const views = deps.panelViews.campaignEntry;
   let entryFlowGeneration = 0;
 
+  /** Entry continues while the screen is already up, so a later failure is journalled rather than thrown. */
+  function reportEntryFailure(entry: Promise<void> | null): void {
+    entry?.catch(error => reportHandledFailure(error, 'campaign-entry:enter'));
+  }
+
   function enterCampaign(
     state: GameState,
     message: string,
@@ -113,7 +118,7 @@ export function createCampaignEntryController(deps: CampaignEntryControllerDeps)
           }
           deps.roundPresentationGate.resume();
           deps.host.setBlockingOverlay(null);
-          deps.startGame();
+          reportEntryFailure(deps.startGame());
           deps.audio.setMasterVolume(deps.userSettingsStore.getMasterVolume());
           if (acknowledgement.playStrategicWarningAudio) {
             deps.bus.emit('ai:strategic-warning-audio', {
@@ -179,7 +184,7 @@ export function createCampaignEntryController(deps: CampaignEntryControllerDeps)
           {
             persistStoredChoice: deps.saves.rewriteLoadedSaveEntry,
             persistImport: deps.saves.autoSave,
-            onReady: state => enterCampaign(state, `Welcome back! Turn ${state.turn}`),
+            onReady: state => reportEntryFailure(enterCampaign(state, `Welcome back! Turn ${state.turn}`)),
           },
         );
       },
@@ -192,7 +197,7 @@ export function createCampaignEntryController(deps: CampaignEntryControllerDeps)
           {
             persistStoredChoice: deps.saves.rewriteLoadedSaveEntry,
             persistImport: deps.saves.autoSave,
-            onReady: state => enterCampaign(state, `Game loaded! Turn ${state.turn}`),
+            onReady: state => reportEntryFailure(enterCampaign(state, `Game loaded! Turn ${state.turn}`)),
           },
         );
       },
@@ -203,10 +208,10 @@ export function createCampaignEntryController(deps: CampaignEntryControllerDeps)
           {
             persistStoredChoice: deps.saves.rewriteLoadedSaveEntry,
             persistImport: deps.saves.autoSave,
-            onReady: readyState => enterCampaign(
+            onReady: readyState => reportEntryFailure(enterCampaign(
               readyState,
               `Save imported! Turn ${readyState.turn}`,
-            ),
+            )),
           },
         );
       },
@@ -324,7 +329,7 @@ export function createCampaignEntryController(deps: CampaignEntryControllerDeps)
                   opponentChallenge: config.opponentChallenge,
                 });
                 deps.unpublished.adopt(applyCouncilTalkLevelOverride(newGame, currentSettings.councilTalkLevel), 'pre-world-entry');
-                deps.startGame();
+                reportEntryFailure(deps.startGame());
               };
               return startAfterGeoMapData(setupGeneration, config.mapScript, start);
             },
@@ -347,11 +352,11 @@ export function createCampaignEntryController(deps: CampaignEntryControllerDeps)
               const start = (): void => {
                 const newGame = createHotSeatGame(config, undefined, title, opponentChallenge ?? 'standard');
                 deps.unpublished.adopt(applyCouncilTalkLevelOverride(newGame, currentSettings.councilTalkLevel), 'pre-world-entry');
-                enterCampaign(
+                reportEntryFailure(enterCampaign(
                   deps.session.getState(),
                   `Hot seat game started! ${config.players.filter(p => p.isHuman).length} players`,
                   true,
-                );
+                ));
               };
               return startAfterGeoMapData(setupGeneration, config.mapScript, start);
             },
