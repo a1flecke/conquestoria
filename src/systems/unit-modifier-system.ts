@@ -343,7 +343,7 @@ export function healUnitForTurn(state: GameState, unit: Unit): Unit {
 
   // Rohan "Riders of the Mark" (#1692 A13): cavalry standing on grassland recover a fixed amount every
   // turn, on top of ordinary healing and even after moving or fighting. Supply still gates it.
-  const civBonus = resolveCivDefinition(state, civ.civType ?? '')?.bonusEffect;
+  const civBonus = resolveCivDefinition(state, civ.civType)?.bonusEffect;
   const grasslandHeal = civBonus?.type === 'grassland_cavalry_heal'
     && tile?.terrain === 'grassland'
     && UNIT_CLASS_BY_TYPE[unit.type].includes('mounted')
