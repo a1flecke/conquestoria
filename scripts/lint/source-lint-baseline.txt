@@ -243,7 +243,7 @@ src/engine/setup/scenario-steps/camp-step.ts	3HKhelaNWW4mgrWhewBa51
 src/ui/city-districts.ts	LDxxQ7yy0I_CD8siQs4Sqx
 src/ui/city-grid.ts	SYBMk4HKNzTB_r11fAnrIJ
 src/ui/city-panel-helpers.ts	20eN51exNK_lda69P1JSPs ELOKBxIXHCCOlIIboQKexL
-src/ui/city-panel.ts	-lQbZnxQtZZUUQruFaEq2b 80Si5lZuzPGmVcJMGbT7ZW AXah5TY6qcVVkBJGYraPnp F8U36NXJycGJETkxVTw9Fs Uj_KqgKi-IAO4HSDHN1GFV Z0elHPTRUzmTKBp0jnfSiU _NaADKe-1F5Mn9jPJEJCjL brF4qIOmIjf87pcJrJnjjV lH2_iC0oGVhKQO5nPU-oNw nENVTWH8PIkKyhdXOIsIT5 t2L0R-X_IzDTjMq4jonKvF vNhXqtb7UYahbUj0i48yOd zzHtkNnvcN8zeSIhDznNFx
+src/ui/city-panel.ts	AXah5TY6qcVVkBJGYraPnp F8U36NXJycGJETkxVTw9Fs Uj_KqgKi-IAO4HSDHN1GFV Z0elHPTRUzmTKBp0jnfSiU _NaADKe-1F5Mn9jPJEJCjL brF4qIOmIjf87pcJrJnjjV lH2_iC0oGVhKQO5nPU-oNw nENVTWH8PIkKyhdXOIsIT5 vNhXqtb7UYahbUj0i48yOd zzHtkNnvcN8zeSIhDznNFx
 src/ui/diplomacy-panel.ts	dBhxCnsVwd0fKRFV-nic-e m_oJMcu8MBLoR_1inDkXuK
 src/ui/espionage-panel.ts	ojkknhntUlv6ke8wqE_BfC
 src/ui/establish-route-panel.ts	74WZm-9TKmDywyu3SqAUct j95xvtEeHJmqoR6rMKHuVx

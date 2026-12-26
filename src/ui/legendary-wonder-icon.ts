@@ -1,3 +1,4 @@
+import { asSpriteMarkup, type SpriteMarkup } from '@/kernel/trusted-markup';
 import { getProductionIconForItem } from '@/systems/city-production-presentation';
 import { legendaryWonderIdFromQueueItem } from '@/systems/legendary-wonder-production';
 import { resolveAppAssetUrl } from '@/app/view-models/asset-url';
@@ -12,11 +13,11 @@ export const LEGENDARY_WONDER_ICON_SIZE_PX = 28;
  * (the shared emoji inside it) that `hydrateLegendaryWonderIcons` swaps for the art after the panel's HTML is inserted;
  * everything else is exactly the emoji it always was. The id in the attribute is catalog-validated, never raw save data.
  */
-export function productionIconHtml(itemId: string): string {
+export function productionIconHtml(itemId: string): SpriteMarkup {
   const emoji = getProductionIconForItem(itemId);
   const wonderId = legendaryWonderIdFromQueueItem(itemId);
-  if (!wonderId || !getLegendaryWonderArtPath(wonderId)) return emoji;
-  return `<span data-wonder-thumb="${wonderId}">${emoji}</span>`;
+  if (!wonderId || !getLegendaryWonderArtPath(wonderId)) return asSpriteMarkup(emoji);
+  return asSpriteMarkup(`<span data-wonder-thumb="${wonderId}">${emoji}</span>`);
 }
 
 /** Replaces each `[data-wonder-thumb]` placeholder under `root` with the wonder's art; a missing art leaves the emoji. */

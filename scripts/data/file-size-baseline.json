@@ -18,7 +18,7 @@
     "src/systems/legendary-wonder-definitions.ts": 1073,
     "src/systems/legendary-wonder-system.ts": 1249,
     "src/systems/minor-civ-system.ts": 1118,
-    "src/ui/city-panel.ts": 2152,
+    "src/ui/city-panel.ts": 1087,
     "src/ui/selected-unit-info.ts": 1283
   }
 }
