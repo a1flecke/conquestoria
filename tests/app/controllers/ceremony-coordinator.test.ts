@@ -683,6 +683,56 @@ describe('ceremony coordinator', () => {
       expect(host.isInteractionBlocked()).toBe(false);
       expect(onNewGame).not.toHaveBeenCalled();
     });
+
+    it('clearForNewGame immediately releases active modal and wonder overlays and prevents stale resolutions from popping a new game overlay', async () => {
+      const layer = document.createElement('div');
+      const host = createPanelHost(layer);
+      let staleMedalResolve!: () => void;
+      let staleWonderResolve!: (action: WonderDiscoveryCeremonyAction) => void;
+      const coordinator = createCeremonyCoordinator({
+        views: {
+          ...panelViews.ceremonies,
+          grandContestMedal: vi.fn((_container, _item, callbacks) => {
+            staleMedalResolve = callbacks.onResolve;
+            return document.createElement('div');
+          }),
+        },
+        host,
+        reducedMotion: () => false,
+        requestMapHighlight: vi.fn(),
+        playDiscoveryAudio: vi.fn(),
+        openAtlas: vi.fn(),
+        openCity: vi.fn(),
+        openJournal: vi.fn(),
+        presentWonderDiscovery: () => new Promise<WonderDiscoveryCeremonyAction>(resolve => {
+          staleWonderResolve = resolve;
+        }),
+      });
+
+      coordinator.enqueueGrandContestMedal(medal());
+      expect(host.isInteractionBlocked()).toBe(true);
+
+      coordinator.clearForNewGame();
+      expect(host.isInteractionBlocked()).toBe(false);
+
+      host.setBlockingOverlay('new-game-panel');
+      staleMedalResolve();
+      await Promise.resolve();
+      expect(host.isInteractionBlocked()).toBe(true);
+      host.setBlockingOverlay(null);
+
+      coordinator.enqueueWonderDiscovery(wonderItem());
+      expect(host.isInteractionBlocked()).toBe(true);
+
+      coordinator.clearForNewGame();
+      expect(host.isInteractionBlocked()).toBe(false);
+
+      host.setBlockingOverlay('second-new-game-panel');
+      staleWonderResolve('continue');
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(host.isInteractionBlocked()).toBe(true);
+    });
   });
 });
 

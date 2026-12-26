@@ -62,6 +62,13 @@ export interface CampaignEntryControllerDeps {
 export function createCampaignEntryController(deps: CampaignEntryControllerDeps): CampaignEntryController {
   const views = deps.panelViews.campaignEntry;
   let entryFlowGeneration = 0;
+  let activeEntryHandoffCleanup: (() => void) | null = null;
+
+  function releaseActiveEntryHandoff(): void {
+    const cleanup = activeEntryHandoffCleanup;
+    activeEntryHandoffCleanup = null;
+    cleanup?.();
+  }
 
   /** Entry continues while the screen is already up, so a later failure is journalled rather than thrown. */
   function reportEntryFailure(entry: Promise<void> | null): void {
@@ -73,6 +80,7 @@ export function createCampaignEntryController(deps: CampaignEntryControllerDeps)
     message: string,
     persistBeforeReady: boolean = false,
   ): Promise<void> | null {
+    releaseActiveEntryHandoff();
     const flowGeneration = ++entryFlowGeneration;
     deps.getElementById('save-panel')?.remove();
     deps.unpublished.adopt(applyPersistedUserSettings(state, deps.userSettingsStore.getPersisted()), 'pre-world-entry');
@@ -94,7 +102,20 @@ export function createCampaignEntryController(deps: CampaignEntryControllerDeps)
     deps.host.setBlockingOverlay('turn-handoff');
     deps.roundPresentationGate.suppress();
     let readyState: 'pending' | 'started' = 'pending';
-    const controller = deps.panelViews.turnFlow.handoff(
+    let handoffReleased = false;
+    let controller!: ReturnType<typeof deps.panelViews.turnFlow.handoff>;
+    const releaseHandoffResources = (removeOverlayDom: boolean): void => {
+      if (handoffReleased) return;
+      handoffReleased = true;
+      if (activeEntryHandoffCleanup === cleanupSuperseded) activeEntryHandoffCleanup = null;
+      if (removeOverlayDom) controller.remove();
+      deps.roundPresentationGate.resume();
+      deps.host.setBlockingOverlay(null);
+      deps.audio.setMasterVolume(deps.userSettingsStore.getMasterVolume());
+    };
+    const cleanupSuperseded = (): void => releaseHandoffResources(true);
+    activeEntryHandoffCleanup = cleanupSuperseded;
+    controller = deps.panelViews.turnFlow.handoff(
       deps.uiLayer,
       deps.session.getState(),
       deps.session.getState().currentPlayer,
@@ -119,10 +140,8 @@ export function createCampaignEntryController(deps: CampaignEntryControllerDeps)
             // Entry persistence already succeeded; acknowledgement may safely retry later.
           }
           if (entryFlowGeneration !== flowGeneration) return;
-          deps.roundPresentationGate.resume();
-          deps.host.setBlockingOverlay(null);
+          releaseHandoffResources(false);
           reportEntryFailure(deps.startGame());
-          deps.audio.setMasterVolume(deps.userSettingsStore.getMasterVolume());
           if (acknowledgement.playStrategicWarningAudio) {
             deps.bus.emit('ai:strategic-warning-audio', {
               viewerId,
@@ -152,7 +171,7 @@ export function createCampaignEntryController(deps: CampaignEntryControllerDeps)
             {
               onRetry: () => void persist(),
               onReturnToSaves: () => {
-                deps.roundPresentationGate.resume();
+                releaseHandoffResources(true);
                 deps.reloadPage();
               },
             },
@@ -184,6 +203,7 @@ export function createCampaignEntryController(deps: CampaignEntryControllerDeps)
   }
 
   async function showStartSavePanel(): Promise<void> {
+    releaseActiveEntryHandoff();
     const savePanelGeneration = ++entryFlowGeneration;
     await views.savePanel(deps.uiLayer, deps.saves, {
       onNewGame: () => {
@@ -303,6 +323,7 @@ export function createCampaignEntryController(deps: CampaignEntryControllerDeps)
   }
 
   function showGameModeSelection(): void {
+    releaseActiveEntryHandoff();
     const modeGeneration = ++entryFlowGeneration;
     let modeTransition: 'idle' | 'loading' | 'completed' = 'idle';
     let modePanel: HTMLElement;
@@ -385,6 +406,8 @@ export function createCampaignEntryController(deps: CampaignEntryControllerDeps)
             settings: deps.saves,
             onComplete: (config, opponentChallenge) => {
               const start = (): void => {
+                if (entryFlowGeneration !== setupGeneration) return;
+                entryFlowGeneration += 1;
                 const newGame = createHotSeatGame(config, undefined, title, opponentChallenge ?? 'standard');
                 deps.unpublished.adopt(applyCouncilTalkLevelOverride(newGame, currentSettings.councilTalkLevel), 'pre-world-entry');
                 reportEntryFailure(enterCampaign(

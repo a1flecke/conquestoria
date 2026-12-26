@@ -25,6 +25,7 @@ export function createLegendaryWonderCompletionQueue(
   options: LegendaryWonderCompletionQueueOptions,
 ): LegendaryWonderCompletionQueue {
   let resetGeneration = 0;
+  let releaseActiveOverlay: (() => void) | null = null;
   const present = options.present ?? ((item: LegendaryWonderCompletionCeremonyItem) => new Promise<LegendaryWonderCompletionCeremonyAction>(resolve => {
     options.views.legendaryWonderCompletion(
       options.container,
@@ -39,6 +40,14 @@ export function createLegendaryWonderCompletionQueue(
     keyFor,
     present: async item => {
       const generation = resetGeneration;
+      let overlayReleased = false;
+      const releaseOverlay = (): void => {
+        if (overlayReleased) return;
+        overlayReleased = true;
+        if (releaseActiveOverlay === releaseOverlay) releaseActiveOverlay = null;
+        options.setBlockingOverlay?.(null);
+      };
+      releaseActiveOverlay = releaseOverlay;
       options.setBlockingOverlay?.('legendary-wonder-completion-ceremony');
       let action: LegendaryWonderCompletionCeremonyAction = 'continue';
 
@@ -47,7 +56,7 @@ export function createLegendaryWonderCompletionQueue(
       } catch {
         action = 'continue';
       } finally {
-        options.setBlockingOverlay?.(null);
+        releaseOverlay();
       }
 
       if (generation !== resetGeneration) return;
@@ -63,6 +72,7 @@ export function createLegendaryWonderCompletionQueue(
     ...queue,
     reset() {
       resetGeneration += 1;
+      releaseActiveOverlay?.();
       queue.reset();
     },
   };

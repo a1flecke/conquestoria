@@ -51,13 +51,22 @@ export function createTurnFlowController(deps: TurnFlowControllerDeps): TurnFlow
     }
   }
 
-  /** From a handoff starting until a seat is revealed or the game concludes. */
-  let handoffVeiled = false;
+  /** From a handoff starting until a seat is revealed, the game concludes, or another campaign replaces it. */
+  let veiledHandoff: { readonly playthroughId: string | undefined } | null = null;
   let handoffGeneration = 0;
+
+  function isHandoffVeiledForCurrentCampaign(): boolean {
+    if (!veiledHandoff) return false;
+    if (veiledHandoff.playthroughId !== session.getState().playthroughId) {
+      veiledHandoff = null;
+      return false;
+    }
+    return true;
+  }
 
   function enterViewerTurn(nextSlotId: string): void {
     handoffGeneration++;
-    handoffVeiled = false;
+    veiledHandoff = null;
     centerOnCurrentPlayer();
     session.commit(session.getState());
     deps.scanBeastSightings();
@@ -99,7 +108,7 @@ export function createTurnFlowController(deps: TurnFlowControllerDeps): TurnFlow
     const openingPlaythroughId = preSimulationState.playthroughId;
     const isCurrentHandoff = (): boolean =>
       handoffGen === handoffGeneration && session.getState().playthroughId === openingPlaythroughId;
-    handoffVeiled = true;
+    veiledHandoff = { playthroughId: openingPlaythroughId };
     let resolvedNextSlotId = completesRound
       ? null
       : getNextActiveHumanPlayerId(preSimulationState, previousHumanId);
@@ -158,7 +167,7 @@ export function createTurnFlowController(deps: TurnFlowControllerDeps): TurnFlow
     const concludeHandoff = (): void => {
       if (!isCurrentHandoff()) return;
       handoffGeneration++;
-      handoffVeiled = false;
+      veiledHandoff = null;
       roundPresentationGate.resume();
       audio.setMasterVolume(userSettingsStore.getMasterVolume());
       deps.setBlockingOverlay(null);
@@ -364,8 +373,10 @@ export function createTurnFlowController(deps: TurnFlowControllerDeps): TurnFlow
   }
 
   async function performEndTurn(options: { allowUnmovedUnits?: boolean } = {}): Promise<void> {
-    if (handoffVeiled) return;
+    if (isHandoffVeiledForCurrentCampaign()) return;
+    const openingPlaythroughId = session.getState().playthroughId;
     if (unsavedSoloRound && !(await retryUnsavedSoloRound())) return;
+    if (session.getState().playthroughId !== openingPlaythroughId) return;
     if (session.getState().gameOver) return;
     if (selection.getPendingIntent().kind === 'city-capture') {
       deps.showNotification('Choose whether to occupy or raze the captured city before ending the turn.', 'info');

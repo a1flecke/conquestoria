@@ -24,6 +24,7 @@ function keyFor(item: WonderDiscoveryRevealItem): string {
 
 export function createWonderDiscoveryRevealQueue(options: WonderDiscoveryRevealQueueOptions): WonderDiscoveryRevealQueue {
   let resetGeneration = 0;
+  let releaseActiveOverlay: (() => void) | null = null;
   const present = options.present ?? ((item: WonderDiscoveryRevealItem) => new Promise<WonderDiscoveryCeremonyAction>(resolve => {
     options.views.wonderDiscovery(
       options.container,
@@ -38,6 +39,14 @@ export function createWonderDiscoveryRevealQueue(options: WonderDiscoveryRevealQ
     keyFor,
     present: async item => {
       const generation = resetGeneration;
+      let overlayReleased = false;
+      const releaseOverlay = (): void => {
+        if (overlayReleased) return;
+        overlayReleased = true;
+        if (releaseActiveOverlay === releaseOverlay) releaseActiveOverlay = null;
+        options.setBlockingOverlay?.(null);
+      };
+      releaseActiveOverlay = releaseOverlay;
       options.setBlockingOverlay?.('wonder-discovery-ceremony');
       let reducedMotion = false;
       let action: WonderDiscoveryCeremonyAction = 'continue';
@@ -49,7 +58,7 @@ export function createWonderDiscoveryRevealQueue(options: WonderDiscoveryRevealQ
       } catch {
         action = 'continue';
       } finally {
-        options.setBlockingOverlay?.(null);
+        releaseOverlay();
       }
 
       if (generation !== resetGeneration) return;
@@ -64,6 +73,7 @@ export function createWonderDiscoveryRevealQueue(options: WonderDiscoveryRevealQ
     ...queue,
     reset() {
       resetGeneration += 1;
+      releaseActiveOverlay?.();
       queue.reset();
     },
   };

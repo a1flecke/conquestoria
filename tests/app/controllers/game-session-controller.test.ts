@@ -468,6 +468,79 @@ describe('GameSessionController', () => {
       deps.session.commit({ ...deps.session.getState(), playthroughId: 'campaign-b' });
       expect(hide).toHaveBeenCalledTimes(1);
     });
+
+    it('closes the desktop outliner when switching campaigns with the same currentPlayer', () => {
+      const close = vi.fn();
+      const first = { ...makeFixture(), playthroughId: 'outliner-campaign-a' };
+      const deps = baseDeps(first, {
+        panelViews: {
+          ...panelViews,
+          shell: {
+            ...panelViews.shell,
+            gameShell: (layer, opts) => {
+              const shell = panelViews.shell.gameShell(layer, opts);
+              opts.onOutlinerReady?.({
+                toggle: vi.fn(() => true),
+                close,
+                render: vi.fn(),
+                isOpen: vi.fn(() => true),
+              });
+              return shell;
+            },
+          },
+        },
+      });
+      const gameSession = createGameSessionController(deps);
+      gameSession.createUI();
+      void gameSession.startGame().catch(() => {});
+      close.mockClear();
+
+      deps.session.commit({ ...deps.session.getState(), playthroughId: 'outliner-campaign-b' });
+
+      expect(close).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not show a failed hidden-tab save warning from a previous campaign after switching campaigns', async () => {
+      const first = { ...makeFixture(), playthroughId: 'bg-save-a' };
+      const deps = baseDeps(first);
+      void createGameSessionController(deps).startGame();
+      vi.mocked(saveManager.autoSave).mockClear();
+      vi.mocked(saveManager.autoSave).mockRejectedValueOnce(new Error('quota'));
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const visibility = vi.spyOn(document, 'visibilityState', 'get');
+
+      visibility.mockReturnValue('hidden');
+      document.dispatchEvent(new Event('visibilitychange'));
+      await Promise.resolve();
+      await Promise.resolve();
+
+      deps.session.commit({ ...deps.session.getState(), playthroughId: 'bg-save-b' });
+      visibility.mockReturnValue('visible');
+      document.dispatchEvent(new Event('visibilitychange'));
+
+      expect(deps.showNotification).not.toHaveBeenCalledWith(expect.stringContaining('could not be saved'), 'warning');
+      visibility.mockRestore();
+      warn.mockRestore();
+    });
+
+    it('ignores settle and journey keyboard shortcuts when the selected unit belongs to another civilization', () => {
+      const state = makeFixture();
+      const enemyUnit = Object.values(state.units).find(u => u.owner !== state.currentPlayer);
+      expect(enemyUnit).toBeDefined();
+      const enemySettlerId = enemyUnit!.id;
+      owned(state.units, enemySettlerId).type = 'settler';
+
+      const deps = baseDeps(state);
+      const gameSession = createGameSessionController(deps);
+      void gameSession.startGame();
+      deps.selection.setSelectedUnitId(enemySettlerId);
+
+      deps.documentRef.dispatchEvent(new KeyboardEvent('keydown', { key: 'b', bubbles: true }));
+      deps.documentRef.dispatchEvent(new KeyboardEvent('keydown', { key: 'g', bubbles: true }));
+
+      expect(deps.foundCityAction).not.toHaveBeenCalled();
+      expect(deps.selection.getPendingIntent()).toEqual({ kind: 'none' });
+    });
   });
 
   describe('init', () => {

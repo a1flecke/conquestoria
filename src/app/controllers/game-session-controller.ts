@@ -156,10 +156,12 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
     outliner: GameShellOutliner | undefined;
     subscriptionInstalled: boolean;
     viewer: string | undefined;
+    campaignKey: string | undefined;
   } = {
     outliner: undefined,
     subscriptionInstalled: false,
     viewer: undefined,
+    campaignKey: undefined,
   };
 
   function toggleDesktopOutliner(): boolean {
@@ -314,12 +316,17 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
 
     if (!outlinerState.subscriptionInstalled) {
       deps.session.subscribe(next => {
-        if (outlinerState.viewer !== undefined && next.currentPlayer !== outlinerState.viewer) {
+        const nextCampaignKey = next.playthroughId ?? next.gameId ?? '';
+        const viewerChanged = outlinerState.viewer !== undefined && next.currentPlayer !== outlinerState.viewer;
+        const campaignChanged = outlinerState.campaignKey !== undefined && nextCampaignKey !== outlinerState.campaignKey;
+        if (viewerChanged || campaignChanged) {
           outlinerState.viewer = next.currentPlayer;
+          outlinerState.campaignKey = nextCampaignKey;
           outlinerState.outliner?.close();
           return;
         }
         outlinerState.viewer = next.currentPlayer;
+        outlinerState.campaignKey = nextCampaignKey;
         if (outlinerState.outliner?.isOpen()) {
           outlinerState.outliner.render(next);
         }
@@ -377,7 +384,7 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
       type BackgroundSaveState =
         | { readonly kind: 'idle' }
         | { readonly kind: 'requested'; readonly state: ReturnType<typeof deps.session.getState> }
-        | { readonly kind: 'failed-hidden' };
+        | { readonly kind: 'failed-hidden'; readonly playthroughId: string | undefined };
       let backgroundSave: BackgroundSaveState = { kind: 'idle' };
       const saveInBackground = (reason: 'hidden' | 'pagehide'): void => {
         const state = deps.session.getState();
@@ -386,7 +393,9 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
         deps.saves.autoSave(state).catch((error: unknown) => {
           console.warn(`[save] background autosave (${reason}) failed:`, error instanceof Error ? error.message : error);
           if (backgroundSave.kind === 'requested' && backgroundSave.state === state) {
-            backgroundSave = reason === 'hidden' ? { kind: 'failed-hidden' } : { kind: 'idle' };
+            backgroundSave = reason === 'hidden'
+              ? { kind: 'failed-hidden', playthroughId: state.playthroughId }
+              : { kind: 'idle' };
           }
         });
       };
@@ -394,8 +403,11 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
         if (document.visibilityState === 'hidden') {
           saveInBackground('hidden');
         } else if (backgroundSave.kind === 'failed-hidden') {
+          const failedPlaythroughId = backgroundSave.playthroughId;
           backgroundSave = { kind: 'idle' };
-          deps.showNotification('Progress could not be saved while the game was in the background. Save your game from the menu.', 'warning');
+          if (failedPlaythroughId === deps.session.getState().playthroughId) {
+            deps.showNotification('Progress could not be saved while the game was in the background. Save your game from the menu.', 'warning');
+          }
         }
       });
       window.addEventListener('pagehide', () => saveInBackground('pagehide'));
@@ -437,8 +449,9 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
         onSettle: () => {
           const selectedUnitId = deps.selection.getSelectedUnitId();
           if (!selectedUnitId) return;
-          const unit = deps.session.getState().units[selectedUnitId];
-          if (!unit || unit.type !== 'settler') return;
+          const state = deps.session.getState();
+          const unit = state.units[selectedUnitId];
+          if (!unit || unit.type !== 'settler' || unit.owner !== state.currentPlayer) return;
           deps.foundCityAction();
         },
         onNextUnit: () => deps.selectionController.selectNextUnit(),
@@ -446,6 +459,9 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
         onStartJourney: () => {
           const selectedUnitId = deps.selection.getSelectedUnitId();
           if (!selectedUnitId) return;
+          const state = deps.session.getState();
+          const unit = state.units[selectedUnitId];
+          if (!unit || unit.owner !== state.currentPlayer) return;
           deps.selection.setPendingIntent({ kind: 'journey', unitId: selectedUnitId });
           deps.showNotification('Tap a destination for this unit. Press Escape to cancel.', 'info');
         },

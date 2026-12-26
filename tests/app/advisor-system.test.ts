@@ -1279,3 +1279,66 @@ describe('the undefended-city warning uses the garrison a capture respects', () 
     expect(messages).not.toContain(NO_GARRISON);
   });
 });
+
+describe('campaign-scoped advisor dedupe and disabled-advisor tip gating', () => {
+  afterEach(() => {
+    SESSION_SHOWN_TIPS.clear();
+  });
+
+  it('re-arms per-seat non-tutorial advisor messages when switching to a new campaign while keeping tutorial steps session-wide', () => {
+    const bus = new EventBus();
+    const advisor = new AdvisorSystem(bus, () => {});
+    const messages: Array<{ advisor: string; message: string }> = [];
+    bus.on('advisor:message', message => messages.push({ advisor: message.advisor, message: message.message }));
+
+    const campaignA = makeState({ playthroughId: 'adv-campaign-a' });
+    owned(campaignA, 'settings').advisorsEnabled = {
+      builder: false, explorer: false, chancellor: true, warchief: false,
+      treasurer: false, scholar: false, spymaster: false, artisan: false,
+    };
+    ownedDiplomacy(owned(campaignA.civilizations, 'player')).atWarWith = ['ai-1'];
+
+    // First check emits the tutorial 'welcome' step; second emits the chancellor war warning.
+    advisor.check(campaignA);
+    advisor.check(campaignA);
+    expect(messages.filter(m => m.message.includes('Welcome, leader'))).toHaveLength(1);
+    expect(messages.filter(m => m.advisor === 'chancellor' && m.message.includes('war'))).toHaveLength(1);
+
+    // Switching to campaign B clears per-seat warnings without re-firing the already-shown tutorial step.
+    const campaignB = makeState({ playthroughId: 'adv-campaign-b' });
+    owned(campaignB, 'settings').advisorsEnabled = {
+      builder: false, explorer: false, chancellor: true, warchief: false,
+      treasurer: false, scholar: false, spymaster: false, artisan: false,
+    };
+    ownedDiplomacy(owned(campaignB.civilizations, 'player')).atWarWith = ['ai-1'];
+
+    advisor.check(campaignB);
+    expect(messages.filter(m => m.message.includes('Welcome, leader'))).toHaveLength(1);
+    expect(messages.filter(m => m.advisor === 'chancellor' && m.message.includes('war'))).toHaveLength(2);
+  });
+
+  it('silences fireResourceDiscoveredTip and fireFirstBombardmentTip while the advisor is disabled for the current turn', () => {
+    const bus = new EventBus();
+    const messages: unknown[] = [];
+    bus.on('advisor:message', msg => messages.push(msg));
+
+    const state = makeState({ turn: 10 });
+    owned(state, 'settings').advisorsEnabled = {
+      builder: false, explorer: true, chancellor: false, warchief: true,
+      treasurer: false, scholar: false, spymaster: false, artisan: false,
+    };
+    owned(state.civilizations, 'player').advisorDisabledUntil = { explorer: 12, warchief: 10 };
+
+    expect(fireResourceDiscoveredTip('iron', state, bus)).toBe(false);
+    expect(fireFirstBombardmentTip(state, bus)).toBe(false);
+    expect(messages).toHaveLength(0);
+    expect(SESSION_SHOWN_TIPS.has('resource-discovered-iron')).toBe(false);
+    expect(SESSION_SHOWN_TIPS.has('first-city-bombardment')).toBe(false);
+
+    // Once the disable window expires, both tips fire normally.
+    state.turn = 13;
+    expect(fireResourceDiscoveredTip('iron', state, bus)).toBe(true);
+    expect(fireFirstBombardmentTip(state, bus)).toBe(true);
+    expect(messages).toHaveLength(2);
+  });
+});

@@ -160,6 +160,8 @@ export function createCeremonyCoordinator(deps: CeremonyCoordinatorDeps): Ceremo
     setBlockingOverlay: id => deps.host.setBlockingOverlay(id),
   });
 
+  const activeOverlayReleasers = new Set<() => void>();
+
   const presentModalOverlay = (
     overlayId: string,
     mount: (finish: (afterUnblock?: () => void) => void) => void,
@@ -171,18 +173,22 @@ export function createCeremonyCoordinator(deps: CeremonyCoordinatorDeps): Ceremo
     const release = (afterUnblock?: () => void): void => {
       if (overlayState !== 'active') return;
       overlayState = 'released';
+      activeOverlayReleasers.delete(releaseStale);
       deps.host.setBlockingOverlay(null);
       if (openingGeneration === gameGeneration) {
         afterUnblock?.();
       }
       resolve();
     };
+    const releaseStale = (): void => release();
+    activeOverlayReleasers.add(releaseStale);
     deps.host.setBlockingOverlay(overlayId);
     try {
       mount(release);
     } catch (error) {
       if (currentOverlayState() === 'active') {
         overlayState = 'released';
+        activeOverlayReleasers.delete(releaseStale);
         deps.host.setBlockingOverlay(null);
       }
       reject(error);
@@ -335,6 +341,8 @@ export function createCeremonyCoordinator(deps: CeremonyCoordinatorDeps): Ceremo
     clearForNewGame() {
       gameGeneration += 1;
       lifecycle = 'ready';
+      for (const release of [...activeOverlayReleasers]) release();
+      activeOverlayReleasers.clear();
       // reset(), not clear(): a fresh game's own wonder/chain/victory moments
       // must never be silently blocked by dedupe keys the previous game's
       // history left behind (a real hazard for `victory`'s fixed key
