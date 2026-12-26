@@ -13,7 +13,7 @@ import { createSelectionStore } from '@/app/selection-store';
 import { createUserSettingsStore } from '@/app/user-settings-store';
 import { createFakeSaveRepository } from '../helpers/fake-save-repository';
 import { spriteArt } from '../helpers/sprite-art';
-import { mapInputDevices } from '@/input/map-input-devices';
+import { mapInputDevices } from '@/adapters/input/map-input-devices';
 import { panelViews } from '@/ui/panel-views';
 import { createPlaytestExportButton } from '@/ui/playtest-export-button';
 

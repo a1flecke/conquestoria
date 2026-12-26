@@ -429,7 +429,7 @@ describe('#1002 — player-facing modules stay behind the viewer projection', ()
   }
 
   const playerFacingFiles = [
-    ...['src/ui', 'src/presentation', 'src/renderer', 'src/input', 'src/app'].flatMap(dir => walk(resolve(repoRoot, dir))),
+    ...['src/ui', 'src/presentation', 'src/renderer', 'src/adapters/input', 'src/app'].flatMap(dir => walk(resolve(repoRoot, dir))),
     resolve(repoRoot, 'src/main.ts'),
   ].map(file => file.slice(repoRoot.length + 1));
 
@@ -458,7 +458,7 @@ describe('#1002 — player-facing modules stay behind the viewer projection', ()
       "  return r.ok ? '' : r.message;",
       '};',
     ].join('\n');
-    expect(findViewerBoundaryViolations('src/input/quick-move.ts', tapHandler).map(v => v.rule))
+    expect(findViewerBoundaryViolations('src/adapters/input/quick-move.ts', tapHandler).map(v => v.rule))
       .toEqual(['raw-movement-resolver', 'raw-movement-resolver']);
 
     // Comments describing the rule are not violations; systems code is out of scope.

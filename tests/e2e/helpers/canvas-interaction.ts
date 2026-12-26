@@ -55,7 +55,7 @@ async function dismissCurrentNotification(page: Page): Promise<void> {
  * Resolve the hex, hit-test it and, when the live canvas owns the point, deliver the whole touch tap, all in one
  * page task. Playwright's touchscreen tap is two CDP messages, and Chromium stamps each touch event when it handles
  * the message, so on a loaded host the page can see a tap held for hundreds of milliseconds. Past
- * `LONG_PRESS_MS` (`src/input/touch-handler.ts`) that is a long press, and the tap the test meant never happens
+ * `LONG_PRESS_MS` (`src/adapters/input/touch-handler.ts`) that is a long press, and the tap the test meant never happens
  * (the #1932 short-phone flake). Inside one task the gesture's stamps are taken together, no timer can run between
  * its events, and no layout or camera change can land between hit-testing the point and touching it. The pointer
  * events a real touch fires go first, because `pointerdown` listeners (menu and drawer dismissal) rely on them.

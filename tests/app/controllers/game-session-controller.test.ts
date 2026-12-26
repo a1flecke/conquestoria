@@ -21,7 +21,7 @@ import {
 } from '@/app/controllers/game-session-controller';
 import type { VictoryProgressSection } from '@/ui/victory-progress-panel';
 import { createModuleBackedSaveRepository } from '../../helpers/module-backed-save-repository';
-import { mapInputDevices } from '@/input/map-input-devices';
+import { mapInputDevices } from '@/adapters/input/map-input-devices';
 import { panelViews } from '@/ui/panel-views';
 import { owned } from '../../helpers/owned-state';
 

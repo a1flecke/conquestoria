@@ -33,7 +33,7 @@ time per 5s wall window) while drawing nothing that changes.
    air-defense providers, and (only when the viewer has it enabled) the supply
    overlay presentation.
 2. **Camera changes**, through three distinct paths:
-   - public field writes: `camera.x/y/zoom/vx/vy` (src/input/touch-handler.ts
+   - public field writes: `camera.x/y/zoom/vx/vy` (src/adapters/input/touch-handler.ts
      sets `vx/vy` for the fling; zoom via `setZoom`), plus `pan`,
      `smoothZoom`, `centerOn`, `setViewport`, `setMinZoomForMap`;
    - `renderLoop.camera.centerOn(...)` from many controllers

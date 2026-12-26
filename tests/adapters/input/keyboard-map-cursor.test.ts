@@ -5,7 +5,7 @@ import {
   installKeyboardMapCursor,
   stepCursor,
   type KeyboardMapCursorDeps,
-} from '@/input/keyboard-map-cursor';
+} from '@/adapters/input/keyboard-map-cursor';
 import type { GameState, HexCoord, HexTile } from '@/core/types';
 
 function tile(q: number, r: number, terrain: HexTile['terrain'] = 'grassland'): HexTile {

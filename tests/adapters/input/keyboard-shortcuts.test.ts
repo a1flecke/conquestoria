@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { installKeyboardShortcuts, type KeyboardShortcutCallbacks } from '@/input/keyboard-shortcuts';
+import { installKeyboardShortcuts, type KeyboardShortcutCallbacks } from '@/adapters/input/keyboard-shortcuts';
 
 function fire(key: string) {
   document.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));

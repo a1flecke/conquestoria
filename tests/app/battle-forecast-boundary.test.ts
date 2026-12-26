@@ -7,7 +7,7 @@ describe('#1135 — player surfaces reach the battle forecast only through its v
   const rawImport = "import { forecastCombat } from '@/systems/battle-forecast';\n";
 
   it('rejects a UI, input or controller module importing the omniscient forecast', () => {
-    for (const file of ['src/ui/some-panel.ts', 'src/input/tap.ts', 'src/app/controllers/map-interaction-controller.ts']) {
+    for (const file of ['src/ui/some-panel.ts', 'src/adapters/input/tap.ts', 'src/app/controllers/map-interaction-controller.ts']) {
       expect(findViewerBoundaryViolations(file, rawImport).map(v => v.rule)).toContain('raw-battle-forecast');
     }
   });
@@ -22,7 +22,7 @@ describe('#1213 — the air-strike forecast follows the same boundary and is nev
   const rawImport = "import { forecastAirStrike } from '@/systems/air-strike-forecast';\n";
 
   it('rejects UI, input or controller modules importing the omniscient air-strike forecast', () => {
-    for (const file of ['src/ui/some-panel.ts', 'src/input/tap.ts', 'src/app/controllers/map-interaction-controller.ts']) {
+    for (const file of ['src/ui/some-panel.ts', 'src/adapters/input/tap.ts', 'src/app/controllers/map-interaction-controller.ts']) {
       expect(findViewerBoundaryViolations(file, rawImport).map(v => v.rule)).toContain('raw-battle-forecast');
     }
   });

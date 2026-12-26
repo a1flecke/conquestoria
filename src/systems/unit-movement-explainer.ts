@@ -39,7 +39,7 @@ export function getPlayerMovementRange(
  * It lives in its own module rather than `unit-movement-queries.ts` because it depends on
  * `unit-movement-validation.ts`, whose transitive deps (`unit-occupancy` →
  * `air-operations-system` → the `unit-system` barrel) would form an import cycle if this were
- * re-exported through that barrel. The `src/input` call sites and its tests import it from
+ * re-exported through that barrel. The `src/adapters/input` call sites and its tests import it from
  * here directly.
  */
 
