@@ -487,6 +487,8 @@ describe('war goal system (#988)', () => {
       const secondTargetId = fixtureValue(infGoalState.civilizations['defender']).cities[1]!;
       const redeclared = declareWarGoal(infGoalState, 'attacker', 'defender', 'conquer_city', secondTargetId, infGoalState.turn);
       expect(fixtureValue(redeclared.civilizations['attacker']).diplomacy.warGoals?.['defender']?.citiesCapturedFromOpponent).toBe(0);
+
+      expect(declareWarGoal(infGoalState, 'attacker', 'defender', 'conquer_city', secondTargetId, Number.NaN)).toBe(infGoalState);
     });
   });
 });

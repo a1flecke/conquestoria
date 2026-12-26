@@ -112,6 +112,8 @@ function isProvisionalSecession(
   const civ = requireIndex(state.civilizations, civId);
   const breakaway = civ.breakaway;
   if (!breakaway || breakaway.status !== 'secession'
+    || !Number.isFinite(state.turn)
+    || !Number.isFinite(breakaway.establishesOnTurn)
     || state.turn >= breakaway.establishesOnTurn
     || context.cityCounts.get(civId) !== 1) return false;
 
@@ -123,5 +125,6 @@ function isProvisionalSecession(
   const originBreakaway = origin.breakaway;
   return !originBreakaway
     || originBreakaway.status === 'established'
+    || !Number.isFinite(originBreakaway.establishesOnTurn)
     || state.turn >= originBreakaway.establishesOnTurn;
 }

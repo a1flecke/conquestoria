@@ -98,7 +98,7 @@ export function findFortificationCandidate(state: GameState, ownerId: string): {
   if (!completedTechs.includes('fortresses')) return null;
   const ownerVisibility = civ.visibility;
   const threats = Object.values(state.units).filter(unit => {
-    if (unit.airBase || unit.health <= 0 || state.civilizations[unit.owner]?.isEliminated) return false;
+    if (unit.airBase || (typeof unit.health === 'number' && (!Number.isFinite(unit.health) || unit.health <= 0)) || state.civilizations[unit.owner]?.isEliminated) return false;
     if (unit.owner === ownerId || unit.transportId || UNIT_DEFINITIONS[unit.type].strength <= 0) return false;
     const diplomacy = state.civilizations[ownerId]?.diplomacy;
     const unitCiv = state.civilizations[unit.owner];

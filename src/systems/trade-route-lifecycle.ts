@@ -49,7 +49,7 @@ export function removeRouteById(
   if (route.manifest) {
     const updatedUnits = { ...state.units };
     for (const [unitId, unit] of Object.entries(state.units)) {
-      if (unit.committedToRouteId !== routeId || unit.health <= 0) continue;
+      if (unit.committedToRouteId !== routeId || (typeof unit.health === 'number' && (!Number.isFinite(unit.health) || unit.health <= 0))) continue;
       updatedUnits[unitId] = { ...unit, routeDirection: 'inbound' };
     }
     return {

@@ -1421,5 +1421,9 @@ describe('the AI uses Breach (#939)', () => {
     expect(Number.isFinite(breach.expiresTurn)).toBe(true);
     expect(isCityBreachExpired({ expiresTurn: Number.NaN }, 10)).toBe(true);
     expect(isCityBreachExpired({ expiresTurn: Number.POSITIVE_INFINITY }, 10)).toBe(true);
+
+    const nanTurnState = { ...state, turn: Number.NaN };
+    expect(getHeroicCommandEligibility(nanTurnState, makeGeneral()).eligible).toBe(false);
+    expect(spendHeroicCommandCharge(nanTurnState, 'gen-1')).toBe(nanTurnState);
   });
 });

@@ -989,5 +989,18 @@ describe('#871 cargo unload obeys closed borders', () => {
     expect(detachCargoForEmbarkedAssault(deadCargo, 'warrior-1')).toEqual({ ok: false, state: deadCargo });
     expect(detachCargoForEmbarkedAssault(deadTransport, 'warrior-1')).toEqual({ ok: false, state: deadTransport });
     expect(detachCargoForEmbarkedAssault(elimOwner, 'warrior-1')).toEqual({ ok: false, state: elimOwner });
+
+    const nanCargo: GameState = {
+      ...ready,
+      units: { ...ready.units, 'warrior-1': { ...ready.units['warrior-1']!, health: Number.NaN } },
+    };
+    expect(getEmbarkedAssaultTarget(nanCargo, 'warrior-1', { q: 1, r: -1 })).toEqual({ ok: false, reason: 'no-target' });
+    expect(detachCargoForEmbarkedAssault(nanCargo, 'warrior-1')).toEqual({ ok: false, state: nanCargo });
+
+    const infMpCargo: GameState = {
+      ...ready,
+      units: { ...ready.units, 'warrior-1': { ...ready.units['warrior-1']!, movementPointsLeft: Number.POSITIVE_INFINITY } },
+    };
+    expect(canUnloadUnitFromTransport(infMpCargo, 'transport-1', 'warrior-1', { q: 1, r: -1 }).ok).toBe(false);
   });
 });

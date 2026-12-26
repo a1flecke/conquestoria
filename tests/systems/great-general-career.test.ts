@@ -222,6 +222,7 @@ describe('#887 the AI never reads the career ledger', () => {
       outcome: 'retired',
       careerEvents: [{ type: 'rally-used', turn: 12, unitsAffected: 1, totalHpRestored: 10 }],
     });
+    expect(summary.spawnedTurn).toBe(0);
     expect(summary.lastActiveTurn).toBe(12);
     expect(summary.careerTurns).toBe(12);
   });

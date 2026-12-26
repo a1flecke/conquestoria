@@ -503,6 +503,9 @@ describe('#1511 MR14 — luxury service delivery', () => {
     expect(isLuxuryCovered(infCoverageState, BUYER, SPICES)).toBe(false);
     expect(isLuxuryCovered(healed, BUYER, SPICES, Number.NEGATIVE_INFINITY)).toBe(false);
     expect(getSupplierServiceContracts(infCoverageState, SELLER, SPICES)).toEqual([]);
+
+    const nanTurnState: GameState = { ...base, turn: Number.NaN };
+    expect(grantLuxuryCoverage(nanTurnState, BUYER, SELLER, SPICES, 5, 10)).toBe(nanTurnState);
   });
 });
 

@@ -1755,4 +1755,36 @@ describe('raiders pick prey they can march to (#2302)', () => {
 
     expect(fixtureValue(planned.opponentAI.barbarianCamps['camp-1']).target).toMatchObject({ kind: 'unit', id: home.id });
   });
+
+  it('destroyCamp and applyCampDestruction sanitize non-finite strength/gold and skip gold for eliminated civs', () => {
+    const state = createMicroBoard({
+      seed: 'camp-reward-guards', width: 10, height: 8,
+      civs: { player: { units: [] }, 'ai-1': { units: [] } },
+      camps: [{ id: 'camp-nan', at: { q: 3, r: 3 } }],
+    });
+    const camp = fixtureValue(state.barbarianCamps['camp-nan']);
+    expect(destroyCamp({ ...camp, strength: Number.NaN })).toBe(15);
+    expect(destroyCamp({ ...camp, strength: -5 })).toBe(15);
+
+    const nanGoldState = {
+      ...state,
+      civilizations: {
+        ...state.civilizations,
+        player: { ...fixtureValue(state.civilizations.player), gold: Number.NaN },
+      },
+    };
+    const res = applyCampDestruction(nanGoldState, 'player', 'camp-nan', 1);
+    expect(Number.isFinite(fixtureValue(res.state.civilizations.player).gold)).toBe(true);
+    expect(fixtureValue(res.state.civilizations.player).gold).toBe(res.reward);
+
+    const elimState = {
+      ...state,
+      civilizations: {
+        ...state.civilizations,
+        player: { ...fixtureValue(state.civilizations.player), gold: 50, isEliminated: true },
+      },
+    };
+    const elimRes = applyCampDestruction(elimState, 'player', 'camp-nan', 1);
+    expect(fixtureValue(elimRes.state.civilizations.player).gold).toBe(50);
+  });
 });

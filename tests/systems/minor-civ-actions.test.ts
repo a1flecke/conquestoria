@@ -315,4 +315,61 @@ describe('minor-civ actions leave their input untouched', () => {
     expect(peace.ok).toBe(true);
     expect(fixtureValue(peace.state.minorCivs[id]).diplomacy.atWarWith).not.toContain(vassalId);
   });
+
+  it('rejects non-finite gift/festival amounts and non-finite turn on reparations', () => {
+    const base = createNewGame(undefined, 'minor-actions-r29', 'small');
+    const id = Object.keys(base.minorCivs)[0]!;
+    const giftState = {
+      ...base,
+      civilizations: {
+        ...base.civilizations,
+        player: { ...fixtureValue(base.civilizations.player), gold: 500 },
+      },
+      minorCivs: {
+        ...base.minorCivs,
+        [id]: {
+          ...fixtureValue(base.minorCivs[id]),
+          activeQuests: {
+            player: {
+              id: 'q-nan-gift',
+              minorCivId: id,
+              majorCivId: 'player',
+              type: 'gift_gold',
+              target: { type: 'gift_gold', amount: Number.NaN },
+              reward: { relationship: 10 },
+              issuedTurn: 1,
+              expiresTurn: 20,
+            } as never,
+          },
+        },
+      },
+    };
+    expect(performMinorCivGift(giftState, 'player', id).ok).toBe(false);
+
+    const festState = {
+      ...giftState,
+      minorCivs: {
+        ...giftState.minorCivs,
+        [id]: {
+          ...fixtureValue(giftState.minorCivs[id]),
+          activeQuests: {
+            player: {
+              id: 'q-nan-fest',
+              minorCivId: id,
+              majorCivId: 'player',
+              type: 'sponsor_festival',
+              target: { type: 'sponsor_festival', amount: Number.NaN },
+              reward: { relationship: 10 },
+              issuedTurn: 1,
+              expiresTurn: 20,
+            } as never,
+          },
+        },
+      },
+    };
+    expect(performMinorCivFestival(festState, 'player', id).ok).toBe(false);
+
+    const nanTurnState = { ...giftState, turn: Number.NaN };
+    expect(performMinorCivReparations(nanTurnState, 'player', id).ok).toBe(false);
+  });
 });

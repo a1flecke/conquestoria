@@ -165,7 +165,7 @@ export function applyRegionalGrievanceForMinorCivConquest(
   const conquered = state.minorCivs[conqueredMinorCivId];
   const conqueredCity = conquered ? state.cities[conquered.cityId] : null;
   const conqueror = state.civilizations[conquerorId];
-  if (!conquered || !conqueredCity || !conqueror || conqueror.isEliminated) return state;
+  if (!conquered || !conqueredCity || !conqueror || conqueror.isEliminated || !Number.isFinite(state.turn)) return state;
 
   let nextState = state;
   for (const [minorCivId, minorCiv] of Object.entries(state.minorCivs)) {

@@ -213,5 +213,10 @@ describe('findFortificationCandidate', () => {
         attacker,
       ),
     ).toEqual({ multiplier: 1 });
+
+    state.units = {
+      enemyNan: { id: 'enemyNan', owner: 'enemy', type: 'warrior', health: Number.NaN, position: { q: 1, r: 1 } },
+    } as unknown as GameState['units'];
+    expect(findFortificationCandidate(state, 'owner')).toBeNull();
   });
 });

@@ -120,7 +120,7 @@ export function summarizeGeneralCareer(entry: GeneralHistoryEntry): GeneralCaree
 
   return {
     generalDefinitionId: entry.generalDefinitionId,
-    spawnedTurn: entry.spawnedTurn,
+    spawnedTurn,
     lastActiveTurn,
     status,
     careerTurns: Number.isFinite(span) ? Math.max(0, span) : 0,

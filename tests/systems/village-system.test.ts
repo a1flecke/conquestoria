@@ -405,7 +405,7 @@ describe('rollVillageOutcome', () => {
     expect(scienceCount).toBeGreaterThanOrEqual(230);
   });
 
-  it('visitVillage ignores dead, embarked, and air-based units without consuming the village', () => {
+  it('visitVillage ignores dead, embarked, and air-based units without consuming the village', async () => {
     const state = createNewGame(undefined, 'village-inactive-unit', 'small') as WorkingState;
     state.tribalVillages['v-guard'] = { id: 'v-guard', position: { q: 2, r: 2 } };
     const baseUnit = createUnit('scout', 'player', { q: 2, r: 2 }, { nextUnitId: 100, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
@@ -430,5 +430,17 @@ describe('rollVillageOutcome', () => {
     expect(goldOutcome.outcome).toBe('gold');
     expect(Number.isFinite(fixtureValue(state.civilizations.player).gold)).toBe(true);
     expect(fixtureValue(state.civilizations.player).gold).toBeGreaterThan(0);
+
+    state.tribalVillages['v-tech'] = { id: 'v-tech', position: { q: 2, r: 2 } };
+    const { TECH_TREE } = await import('@/systems/tech-definitions');
+    const completed = fixtureValue(state.civilizations.player).techState.completed;
+    const firstAvailable = TECH_TREE.find(t => !completed.includes(t.id) && t.prerequisites.every(p => completed.includes(p)))!;
+    owned(state.civilizations, 'player').techState.currentResearch = firstAvailable.id;
+    owned(state.civilizations, 'player').techState.researchProgress = Number.NaN;
+    let callIdx = 0;
+    const freeTechOutcome = visitVillage(state, 'v-tech', baseUnit, () => (callIdx++ === 0 ? 0.845 : 0));
+    expect(freeTechOutcome.outcome).toBe('free_tech');
+    expect(fixtureValue(state.civilizations.player).techState.completed).toContain(firstAvailable.id);
+    expect(Number.isFinite(fixtureValue(state.civilizations.player).techState.researchProgress)).toBe(true);
   });
 });

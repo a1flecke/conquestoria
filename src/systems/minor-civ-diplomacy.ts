@@ -80,11 +80,12 @@ export function isMinorCivHostileToOwner(
 
 /** Starting either a voluntary or forced war permanently ends the current quest promise. */
 export function endMinorCivQuestForWar(minor: MinorCivState, majorCivId: string, turn: number): { minor: MinorCivState; brokenChainId?: string } {
+  const safeTurn = Number.isFinite(turn) ? Math.max(0, turn) : 0;
   const chainStatusByCiv = { ...minor.chainStatusByCiv };
   const status = chainStatusByCiv[majorCivId];
   let brokenChainId: string | undefined;
   if (status?.status === 'allied') {
-    chainStatusByCiv[majorCivId] = { chainId: status.chainId, status: 'broken', statusTurn: turn, earnedTurn: status.earnedTurn };
+    chainStatusByCiv[majorCivId] = { chainId: status.chainId, status: 'broken', statusTurn: safeTurn, earnedTurn: status.earnedTurn };
     brokenChainId = status.chainId;
   } else if (status?.status === 'pending') {
     delete chainStatusByCiv[majorCivId];
@@ -92,6 +93,6 @@ export function endMinorCivQuestForWar(minor: MinorCivState, majorCivId: string,
   const activeQuests = { ...minor.activeQuests };
   delete activeQuests[majorCivId];
   return { minor: { ...minor, chainStatusByCiv, activeQuests,
-    questCooldownUntilByCiv: { ...minor.questCooldownUntilByCiv, [majorCivId]: turn + 3 },
+    questCooldownUntilByCiv: { ...minor.questCooldownUntilByCiv, [majorCivId]: safeTurn + 3 },
   }, ...(brokenChainId ? { brokenChainId } : {}) };
 }

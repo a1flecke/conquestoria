@@ -42,8 +42,18 @@ export function getHeroicCommandEligibility(
   const chargesRemaining = Math.max(0, maxCharges - chargesUsed);
   const rawCooldownUntil = general.generalCommandCooldownUntilTurn ?? 0;
   const cooldownUntil = Number.isFinite(rawCooldownUntil) ? rawCooldownUntil : 0;
-  const cooldownTurnsRemaining = Math.max(0, cooldownUntil - state.turn);
+  const safeTurn = Number.isFinite(state.turn) ? state.turn : 0;
+  const cooldownTurnsRemaining = Math.max(0, cooldownUntil - safeTurn);
 
+  if (!Number.isFinite(state.turn)) {
+    return {
+      eligible: false,
+      reason: 'Command timing is unavailable.',
+      chargesRemaining,
+      isFinalCharge: false,
+      cooldownTurnsRemaining: 0,
+    };
+  }
   if ((general.health !== undefined && (!Number.isFinite(general.health) || general.health <= 0)) || general.airBase) {
     return {
       eligible: false,
@@ -107,7 +117,7 @@ export function getHeroicCommandEligibility(
 export function spendHeroicCommandCharge(state: GameState, generalUnitId: string): GameState {
   const general = state.units[generalUnitId];
   const definition = general ? resolveGeneralDefinition(state, general.generalDefinitionId) : undefined;
-  if (!general || !definition) return state;
+  if (!general || !definition || !Number.isFinite(state.turn)) return state;
   if (!Number.isFinite(general.health) || general.health <= 0 || general.transportId || general.airBase) return state;
   if (state.civilizations[general.owner]?.isEliminated) return state;
 

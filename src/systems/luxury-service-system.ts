@@ -82,7 +82,7 @@ export function grantLuxuryCoverage(
   coverageTurns: number,
   capTurns: number,
 ): GameState {
-  if (civId === sellerCivId || isInactiveParty(state, civId) || isInactiveParty(state, sellerCivId)) return state;
+  if (civId === sellerCivId || isInactiveParty(state, civId) || isInactiveParty(state, sellerCivId) || !Number.isFinite(state.turn)) return state;
   if (!Number.isFinite(coverageTurns) || !Number.isFinite(capTurns) || coverageTurns <= 0 || capTurns <= 0) {
     return state;
   }

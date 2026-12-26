@@ -58,7 +58,7 @@ export function declareWarGoal(
   targetCityId: string | undefined,
   turn: number,
 ): GameState {
-  if (!canDeclareWarGoal(state, civId, opponentCivId, kind, targetCityId).ok) return state;
+  if (!Number.isFinite(turn) || !canDeclareWarGoal(state, civId, opponentCivId, kind, targetCityId).ok) return state;
   const civ = requireIndex(state.civilizations, civId);
   // #988: redeclaring a goal against an opponent this civ ALREADY holds a
   // goal against (escalating war aims mid-war is legitimate) carries the

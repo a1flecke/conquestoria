@@ -24,7 +24,13 @@ const JOURNEY_REPLANS = 3;
 /** The unit standing on `coord`, other than `exceptId`. */
 function unitAt(state: GameState, coord: HexCoord, exceptId: string): Unit | undefined {
   const key = hexKey(coord);
-  return Object.values(state.units).find(unit => unit.id !== exceptId && !unit.transportId && hexKey(unit.position) === key);
+  return Object.values(state.units).find(
+    unit => unit.id !== exceptId
+      && !unit.transportId
+      && !unit.airBase
+      && !(typeof unit.health === 'number' && (!Number.isFinite(unit.health) || unit.health <= 0))
+      && hexKey(unit.position) === key,
+  );
 }
 
 /** A journey's route over the map, around the tiles it may never enter and the tiles in `blocked`. */
@@ -153,7 +159,12 @@ export function advanceJourney(
     }
     for (const step of path.slice(1)) {
       const mover = entryOf(newState.units, unitId);
-      if (!mover || mover.movementPointsLeft <= 0) return newState;
+      if (
+        !mover
+        || (typeof mover.health === 'number' && (!Number.isFinite(mover.health) || mover.health <= 0))
+        || !Number.isFinite(mover.movementPointsLeft)
+        || mover.movementPointsLeft <= 0
+      ) return newState;
       // Ask before stepping (#1934): a step the unit cannot afford this turn ends the walk without an attempt.
       const resolution = resolveUnitMoveIntent(newState, unitId, step, { actor: 'automation', civId, bus });
       const movement = resolution.ok ? executeValidatedUnitMove(newState, resolution.command) : resolution;

@@ -585,5 +585,27 @@ describe('occupation passive pressure (#592)', () => {
     expect(getCityConversionPoints({ religionId: 'religion-other', conversionProgress: { 'religion-a': Number.NaN } }, 'religion-a')).toBe(0);
     expect(getCityConversionPoints({ religionId: 'religion-other', conversionProgress: { 'religion-a': Number.POSITIVE_INFINITY } }, 'religion-a')).toBe(0);
   });
+
+  it('rejects non-finite state.turn in foundReligion and ignores eliminated war opponents in chooseAiBoon', async () => {
+    const { chooseAiBoon } = await import('@/systems/religion-system');
+    const { state: base, civId, templeCity } = makeReligionFixture();
+    const bus = new EventBus();
+    const nanTurn = { ...base, turn: Number.NaN };
+    expect(foundReligion(nanTurn, civId, templeCity, bus)).toBe(nanTurn);
+
+    const enemyId = Object.keys(base.civilizations).find(id => id !== civId)!;
+    const elimEnemyWar = {
+      ...base,
+      civilizations: {
+        ...base.civilizations,
+        [civId]: {
+          ...fixtureValue(base.civilizations[civId]),
+          diplomacy: { ...fixtureValue(base.civilizations[civId]).diplomacy, atWarWith: [enemyId] },
+        },
+        [enemyId]: { ...fixtureValue(base.civilizations[enemyId]), isEliminated: true },
+      },
+    };
+    expect(chooseAiBoon(elimEnemyWar, civId)).toBe('tithes');
+  });
 });
 

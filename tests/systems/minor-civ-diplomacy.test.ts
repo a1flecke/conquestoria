@@ -69,7 +69,7 @@ describe('minor civ war/peace bilateral updates', () => {
     expect(fixtureValue(playerCiv).diplomacy.atWarWith).not.toContain(mcId);
   });
 
-  it('returns false for war and hostility when the minor civ is destroyed or the major civ is eliminated', () => {
+  it('returns false for war and hostility when the minor civ is destroyed or the major civ is eliminated', async () => {
     const state = createNewGame(undefined, 'mc-destroyed-test', 'small');
     const mcId = Object.keys(state.minorCivs)[0]!;
     replaceMinorCiv(state, mcId, { diplomacy: declareWar(fixtureValue(state.minorCivs[mcId]).diplomacy, 'player', state.turn) });
@@ -81,5 +81,15 @@ describe('minor civ war/peace bilateral updates', () => {
     replaceMinorCiv(state, mcId, { isDestroyed: false });
     owned(state.civilizations, 'player').isEliminated = true;
     expect(isMinorCivHostileToOwner(state, mcId, 'player')).toBe(false);
+
+    const { endMinorCivQuestForWar } = await import('@/systems/minor-civ-diplomacy');
+    const minor = fixtureValue(state.minorCivs[mcId]);
+    const ended = endMinorCivQuestForWar(
+      { ...minor, chainStatusByCiv: { player: { chainId: 'c1', status: 'allied', statusTurn: 1, earnedTurn: 1 } } },
+      'player',
+      Number.NaN,
+    );
+    expect(ended.minor.chainStatusByCiv.player?.statusTurn).toBe(0);
+    expect(ended.minor.questCooldownUntilByCiv.player).toBe(3);
   });
 });

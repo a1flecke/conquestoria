@@ -120,7 +120,7 @@ export function enqueueTreatyProposal(
   turnsRemaining: number,
   bus?: EventBus,
 ): GameState {
-  if (fromCivId === toCivId || !Number.isFinite(turnsRemaining)) return state;
+  if (fromCivId === toCivId || !Number.isFinite(turnsRemaining) || !Number.isFinite(state.turn)) return state;
   if (state.civilizations[fromCivId]?.isEliminated || state.civilizations[toCivId]?.isEliminated) return state;
   const requests = state.pendingDiplomacyRequests ?? [];
   if (requests.some(request => request.type === 'treaty'
@@ -170,7 +170,7 @@ export function enqueuePeaceRequest(
   toCivId: string,
   bus?: EventBus,
 ): GameState {
-  if (fromCivId === toCivId) return state;
+  if (fromCivId === toCivId || !Number.isFinite(state.turn)) return state;
   if (state.civilizations[fromCivId]?.isEliminated || state.civilizations[toCivId]?.isEliminated) return state;
   const requests = state.pendingDiplomacyRequests ?? [];
   if (

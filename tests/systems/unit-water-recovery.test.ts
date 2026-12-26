@@ -107,6 +107,11 @@ describe('land-unit water recovery', () => {
     expect(getLandUnitWaterRecovery(basedState, 'subject', [{ q: 2, r: 1 }]))
       .toEqual({ kind: 'none', destinations: [] });
 
+    const nanHealthState = recoveryState();
+    owned(nanHealthState.units, 'subject').health = Number.NaN;
+    expect(getLandUnitWaterRecovery(nanHealthState, 'subject', [{ q: 2, r: 1 }]))
+      .toEqual({ kind: 'none', destinations: [] });
+
     const eliminatedState = recoveryState();
     owned(eliminatedState.civilizations, 'player').isEliminated = true;
     expect(getLandUnitWaterRecovery(eliminatedState, 'subject', [{ q: 2, r: 1 }]))

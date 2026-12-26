@@ -37,7 +37,8 @@ import { canPillageTile } from './pillage-system';
 import { isOnAnotherLandmass } from './landmass-tagger';
 
 export function destroyCamp(camp: BarbarianCamp): number {
-  return 15 + camp.strength * 2;
+  const strength = Number.isFinite(camp.strength) ? Math.max(0, camp.strength) : 0;
+  return 15 + strength * 2;
 }
 
 export function applyCampDestruction(
@@ -63,7 +64,12 @@ export function applyCampDestruction(
       { civId, campId, position: camp.position, turn },
     ],
   };
-  updateMajorCiv(nextState, civId, current => ({ ...current, gold: current.gold + reward }));
+  if (!nextState.civilizations[civId]?.isEliminated) {
+    updateMajorCiv(nextState, civId, current => ({
+      ...current,
+      gold: (Number.isFinite(current.gold) ? current.gold : 0) + reward,
+    }));
+  }
 
   const progress = applyQuestGameplayAction(nextState, {
     type: 'camp_destroyed', actorCivId: civId, campId, position: camp.position, turn,

@@ -80,9 +80,12 @@ export function processRelationshipDrift(
     if (unitsNearBorder[civId]) {
       newState = modifyRelationship(newState, civId, -2);
     } else {
-      const current = newState.relationships[civId] ?? 0;
+      const raw = newState.relationships[civId] ?? 0;
+      const current = Number.isFinite(raw) ? raw : 0;
       if (current < 30) {
         newState.relationships[civId] = Math.min(30, current + 1);
+      } else if (!Number.isFinite(raw)) {
+        newState.relationships[civId] = 0;
       }
     }
   }
