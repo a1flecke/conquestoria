@@ -21,7 +21,7 @@ function hasContactMemory(state: GameState, viewerCivId: string, targetCivId: st
   if (target.breakaway?.originOwnerId === viewerCivId) return true;
   if (viewer.breakaway?.originOwnerId === targetCivId) return true;
   if (viewer.diplomacy.atWarWith.includes(targetCivId)) return true;
-  return viewer.diplomacy.treaties.some(t => t.civA === targetCivId || t.civB === targetCivId) ?? false;
+  return viewer.diplomacy.treaties.some(t => t.civA === targetCivId || t.civB === targetCivId);
 }
 
 /**

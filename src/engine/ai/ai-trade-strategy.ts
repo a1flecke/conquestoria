@@ -160,7 +160,7 @@ export function getAITradeRouteDemand(state: GameState, civId: string): number {
     .filter(unit => unit && isTradeUnitType(unit.type) && !unit.committedToRouteId).length;
   const procurementRoutes = (state.marketplace?.tradeRoutes ?? [])
     .filter(route => state.cities[route.fromCityId]?.owner === civId && route.procurement).length;
-  const targetRoutes = Math.max(1, Math.ceil((civ.cities).length / 3));
+  const targetRoutes = Math.max(1, Math.ceil((civ.cities ?? []).length / 3));
   return Math.max(0, Math.min(idleTraders, targetRoutes - procurementRoutes));
 }
 

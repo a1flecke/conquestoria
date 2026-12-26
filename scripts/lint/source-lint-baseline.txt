@@ -16,6 +16,7 @@ src/engine/ai/ai-research.ts	AjZaa3rCeS9mXkPkLZz1u8
 src/engine/ai/ai-strategic-doctrine.ts	1rWPXxr3ShgSQxjlaNoqVn D_5Wl-uf0VF_6HObvVjhI0 W98osnGTWJVW9gAzSh7mU7
 src/engine/ai/ai-tactics.ts	B4l_Q8RaiHKX2AqeroGIBF jP4FUA6jovY88_ZTvXLpnU
 src/engine/ai/ai-tech-evaluation.ts	GiyB_6a1nMfJDb69MwH661
+src/engine/ai/ai-trade-strategy.ts	o8MAvaUiq3rA7bt4tfFpOp
 src/engine/ai/ai-unit-assignment.ts	R5fs2qnLTMu6d69dSLytSI
 src/engine/ai/basic-ai.ts	-ecHNJXVsLhwWViLIBZm6b 096lhGfoUBQbetjQJa7SsM 4fuD23KMgXsb75CMKgjAac Cdo1DfCB1_6jL25T6vhx5y EwA2hrnU3gkHbwOJOrsTdk FY2iH8VVzn1EWElao2SLxo Ovlu8XhGFLvUevyfQ6BLwv PteG8TvjLysXSnP2PsFrsu Vu7wknGbK2h0twawa6EH-t Z_NQhQCqrhi6bkRxNhU9Jm eNkfyhqfq1c6HtxcdnrCk6 tEB8CvURXOSn7TmygxBkGf
 src/app/advisor-system.ts	0OP7zhGGR2TEyuxr7pjK48*2 9ZCnhQG_Citvn_YdkI3wCk CANJ3H9_dlLPKBJAUi0v_b*2 QLxgYu6oF_gBpgzmindQny*4 TDDxeS5KqlbYNsToB7RMO8 nJYJVN33ctsQIP6OO3KyqL
