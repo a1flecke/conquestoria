@@ -15,16 +15,13 @@ import type { FreightStudySite } from './freight-study-sites';
 import { FREIGHT_REPLAY } from './freight-replay';
 import type { ScenarioState } from '../scenario-types';
 
-export type CapitalChoice = 'passage' | 'Harbor';
-
-export interface CapitalOffer {
-  choice: CapitalChoice;
+export type CapitalOffer = {
   round: number;
   cost: number;
-  currentRounds?: number;
-  openRounds?: number;
-  occurrence?: number;
-}
+} & (
+  | { choice: 'passage'; currentRounds?: number; openRounds?: number; occurrence?: never }
+  | { choice: 'Harbor'; currentRounds?: never; openRounds?: never; occurrence: number }
+);
 
 function openPassage(state: ScenarioState, replay: FreightStudySite): ScenarioState {
   const key = hexKey(replay.passage);
@@ -97,7 +94,7 @@ export function getCapitalComparison(state: ScenarioState, viewer: string, repla
     ? { choice: 'passage', round: state.turn, cost: replay.passageCost, currentRounds, openRounds }
     : undefined;
   const harbor: CapitalOffer | undefined = north && harborQuote?.available && harborQuote.itemId === 'harbor' && harborQuote.cost <= freeGold
-    ? { choice: 'Harbor', round: state.turn, cost: harborQuote.cost, occurrence: north.productionMaterials?.activeOccurrence ?? 0 }
+    ? { choice: 'Harbor', round: state.turn, cost: harborQuote.cost, occurrence: harborQuote.occurrence }
     : undefined;
   const reserves = state.materialReservesByCiv?.[viewer];
   const coalId = resourceGoodId('coal');
@@ -142,7 +139,7 @@ export function applyCapitalOffer(
     || current.occurrence !== expected.occurrence) {
     return { ok: false, reason: 'terms-changed', message: 'Terms changed. Review the current offer.' };
   }
-  if (expected.choice === 'Harbor' && replay.north) {
+  if (current.choice === 'Harbor' && replay.north) {
     const purchase = rushBuyActiveProduction(state, viewer, replay.north, bus, { expectedOccurrence: current.occurrence });
     return purchase.ok ? { ok: true, state: purchase.state }
       : { ok: false, reason: 'purchase-refused', message: purchase.message };
