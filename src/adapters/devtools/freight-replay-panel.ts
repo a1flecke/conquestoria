@@ -9,12 +9,12 @@ import type { HexCoord } from '@/kernel/hex';
 import { BUILDINGS } from '@/systems/city-building-catalog';
 import { getProductionDisplayName } from '@/systems/city-production-presentation';
 import { hasDiscoveredCity } from '@/systems/discovery-system';
-import { getCapitalComparison, type CapitalOffer } from '../engine/setup/scenario-steps/freight-capital';
-import type { FreightStudySite } from '../engine/setup/scenario-steps/freight-study-sites';
-import { FREIGHT_REPLAY } from '../engine/setup/scenario-steps/freight-replay';
-import type { ScenarioState } from '../engine/setup/scenario-types';
+import { getCapitalComparison, type CapitalOffer } from '@/engine/setup/scenario-steps/freight-capital';
+import type { FreightStudySite } from '@/engine/setup/scenario-steps/freight-study-sites';
+import { FREIGHT_REPLAY } from '@/engine/setup/scenario-steps/freight-replay';
+import type { ScenarioState } from '@/engine/setup/scenario-types';
 
-export { getCoastStudySite } from '../engine/setup/scenario-steps/freight-study-sites';
+export { getCoastStudySite } from '@/engine/setup/scenario-steps/freight-study-sites';
 
 /** What the replay needs from the adapters: saved campaigns and the buttons its panel draws. */
 export interface FreightReplayTools {

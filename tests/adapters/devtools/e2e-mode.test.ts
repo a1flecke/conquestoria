@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isExactAutosaveE2ERequest } from '@/testing/e2e-mode';
+import { isExactAutosaveE2ERequest } from '@/adapters/devtools/e2e-mode';
 
 describe('isExactAutosaveE2ERequest', () => {
   it.each([

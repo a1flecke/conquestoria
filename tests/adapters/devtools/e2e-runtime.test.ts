@@ -4,7 +4,7 @@ import { normalizeLoadedState } from '@/engine/persistence/save-state-normalizat
 import {
   startE2ERuntime,
   type E2ERuntimeDependencies,
-} from '@/testing/e2e-runtime';
+} from '@/adapters/devtools/e2e-runtime';
 
 function dependencies(
   state = createNewGame(undefined, 'e2e-runtime'),

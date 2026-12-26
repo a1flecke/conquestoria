@@ -77,7 +77,7 @@ export interface GameSessionDevEntry {
 
 /**
  * The developer and browser-test entries (#846 scenarios, the e2e autosave), implemented in
- * `src/testing/e2e-dev-harness.ts` and injected by `main.ts` so this controller never imports test code
+ * `src/adapters/devtools/e2e-dev-harness.ts` and injected by `main.ts` so this controller never imports test code
  * (#2056 B4). Resolves to `undefined` when the page asked for neither.
  */
 export interface GameSessionDevHarness {

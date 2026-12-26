@@ -9,7 +9,7 @@ import { buildScenario } from '@/engine/setup/scenario-builder';
 // a developer might type resolves through the same SCENARIOS registry the
 // Vitest suite uses, and (2) an unknown name is a clear, catchable error
 // rather than a silent no-op -- matching the `throw new Error(...)` in the
-// dev harness (`src/testing/e2e-dev-harness.ts`, #2056 B4).
+// dev harness (`src/adapters/devtools/e2e-dev-harness.ts`, #2056 B4).
 describe('scenario loader contract', () => {
   it('SCENARIOS has at least the two representative bug scenarios', () => {
     expect(Object.keys(SCENARIOS)).toEqual(

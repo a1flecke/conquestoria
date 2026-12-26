@@ -49,7 +49,7 @@ const CORPUS_FINGERPRINT_GLOBS = [
   'src/systems/**/*.{ts,json}',
   'src/engine/ai/**/*.{ts,json}',
   'src/storage/**/*.{ts,json}',
-  'src/testing/**/*.{ts,json}',
+  'src/adapters/devtools/**/*.{ts,json}',
   'tests/helpers/state-corpus.ts',
   'tests/helpers/state-machine-fuzzer.ts',
   'tests/helpers/fixture-value.ts',
