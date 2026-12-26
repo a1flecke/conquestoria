@@ -256,7 +256,7 @@ describe('processCyberDrain', () => {
     expect(processCyberDrain(state, 'p1', 10)).toEqual({ remainingGold: 10, creditsByOwner: {}, events: [] });
   });
 
-  it('guards non-finite incomeSoFar so NaN cannot corrupt remainingGold or creditsByOwner', () => {
+  it('guards non-finite incomeSoFar (including early returns) and recognizes bilateral war', () => {
     const state = makeState({
       cities: [makeCity({ id: 'city-p1', owner: 'p1', position: { q: 1, r: 0 } })],
       units: [makeCyberUnit({ id: 'cu1', owner: 'p2', position: { q: 2, r: 0 } })],
@@ -264,5 +264,20 @@ describe('processCyberDrain', () => {
     const result = processCyberDrain(state, 'p1', Number.NaN);
     expect(result.remainingGold).toBe(0);
     expect(result.creditsByOwner.p2).toBe(0);
+
+    const eliminated = {
+      ...state,
+      civilizations: { ...state.civilizations, p1: { ...fixtureValue(state.civilizations['p1']), isEliminated: true } },
+    };
+    expect(processCyberDrain(eliminated, 'p1', Number.NaN).remainingGold).toBe(0);
+
+    const oneSidedWar = {
+      ...state,
+      civilizations: {
+        ...state.civilizations,
+        p1: { ...fixtureValue(state.civilizations['p1']), diplomacy: { ...fixtureValue(state.civilizations['p1']).diplomacy, atWarWith: [] } },
+      },
+    };
+    expect(processCyberDrain(oneSidedWar, 'p1', 10).creditsByOwner.p2).toBe(2);
   });
 });

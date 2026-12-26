@@ -170,8 +170,9 @@ describe('road build gating', () => {
     expect(fixtureValue(blocked.state.units['worker-1']).chargesRemaining).toBe(2);
   });
 
-  it('blocks city-center tiles', () => {
+  it('blocks city-center tiles and tiles with non-finite roadTurnsLeft', () => {
     expect(getRoadBlockerReason(tile({}), ['road-building'], 'player', true)).toBe('city-center');
+    expect(getRoadBlockerReason(tile({ roadTurnsLeft: Number.NaN }), ['road-building'], 'player')).toBe('already-has-road');
   });
 });
 

@@ -61,7 +61,7 @@ export function votePetition(
   memberRelationships: Record<string, number>,
 ): boolean {
   const votes = Object.values(memberRelationships);
-  const yesVotes = votes.filter(r => r > 10).length;
+  const yesVotes = votes.filter(r => Number.isFinite(r) && r > 10).length;
   return yesVotes > votes.length / 2;
 }
 

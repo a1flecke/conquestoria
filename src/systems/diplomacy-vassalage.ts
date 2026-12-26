@@ -170,7 +170,8 @@ export function processVassalageTurn(state: GameState, bus: EventBus): GameState
     if (!overlord.isHuman) next = defendVassal(next, overlordId, vassalId, bus);
     civ = requireIndex(next.civilizations, vassalId);
     const timers = civ.diplomacy.vassalage.protectionTimers.filter(timer =>
-      civ.diplomacy.atWarWith.includes(timer.attackerCivId)
+      getCivilizationLiveness(next, timer.attackerCivId).living
+      && civ.diplomacy.atWarWith.includes(timer.attackerCivId)
       && !requireIndex(next.civilizations, overlordId).diplomacy.atWarWith.includes(timer.attackerCivId));
     const ticked = processProtectionTimers({ ...civ.diplomacy, vassalage: { ...civ.diplomacy.vassalage, protectionTimers: timers } });
     next = withDiplomacy(next, vassalId, ticked);

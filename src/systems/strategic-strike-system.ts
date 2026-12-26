@@ -130,10 +130,11 @@ export function resolveStrategicStrike(
 
   let garrison: { unitId: string; hpLost: number; observedByActor: boolean } | null = null;
   if (garrisonUnit) {
-    const health = getGarrisonHealthAfterStrike(garrisonUnit.health);
+    const safeGarrisonHealth = Number.isFinite(garrisonUnit.health) ? garrisonUnit.health : 1;
+    const health = getGarrisonHealthAfterStrike(safeGarrisonHealth);
     const actorVisibility = state.civilizations[actorCivId]?.visibility;
     const observedByActor = actorVisibility !== undefined && getVisibility(actorVisibility, targetCity.position) === 'visible';
-    garrison = { unitId: garrisonUnit.id, hpLost: garrisonUnit.health - health, observedByActor };
+    garrison = { unitId: garrisonUnit.id, hpLost: Math.max(0, safeGarrisonHealth - health), observedByActor };
     nextState = { ...nextState, units: { ...nextState.units, [garrisonUnit.id]: { ...garrisonUnit, health } } };
   }
 
@@ -206,7 +207,8 @@ export function getStrategicStrikePreviewEffect(
     ? getCityGarrisonUnit(state.units, targetCity, unit => !!projectUnitForPlayer(unit, state, viewerCivId))
     : undefined;
   const hasGarrison = garrisonUnit !== undefined;
-  const currentHp = targetCity.hp ?? 100;
+  const rawHp = targetCity.hp ?? 100;
+  const currentHp = Number.isFinite(rawHp) ? Math.max(0, rawHp) : 100;
   return {
     hasGarrison,
     goldLost: getStrikeGoldLoss(targetCiv.gold, hasGarrison),

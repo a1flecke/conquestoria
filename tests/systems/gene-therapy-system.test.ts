@@ -309,8 +309,10 @@ describe('applyGeneTherapyRecharge', () => {
       {
         dead1: makeUnit({ id: 'dead1', type: 'warrior', owner: 'p1', health: 0 }),
         dead2: makeUnit({ id: 'dead2', type: 'warrior', owner: 'p1', health: 0, geneTherapyReady: false }),
+        nan1: makeUnit({ id: 'nan1', type: 'warrior', owner: 'p1', health: Number.NaN }),
+        nan2: makeUnit({ id: 'nan2', type: 'warrior', owner: 'p1', health: Number.NaN, geneTherapyReady: false }),
       },
-      ['dead1', 'dead2'],
+      ['dead1', 'dead2', 'nan1', 'nan2'],
     );
     expect(chargeUnitsOnGeneTherapyResearch(state, 'p1')).toBe(state);
     expect(applyGeneTherapyRecharge(state, 'p1')).toBe(state);

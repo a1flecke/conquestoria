@@ -582,6 +582,8 @@ describe('occupation passive pressure (#592)', () => {
     expect(applyCityConversionPoints(existing, 'religion-a', Number.NaN)).toEqual({ cityFaith: existing, converted: false });
     expect(applyCityConversionPoints(existing, 'religion-a', 0)).toEqual({ cityFaith: existing, converted: false });
     expect(applyCityConversionPoints(existing, 'religion-a', -15)).toEqual({ cityFaith: existing, converted: false });
+    expect(getCityConversionPoints({ religionId: 'religion-other', conversionProgress: { 'religion-a': Number.NaN } }, 'religion-a')).toBe(0);
+    expect(getCityConversionPoints({ religionId: 'religion-other', conversionProgress: { 'religion-a': Number.POSITIVE_INFINITY } }, 'religion-a')).toBe(0);
   });
 });
 

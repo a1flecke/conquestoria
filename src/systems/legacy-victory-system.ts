@@ -139,12 +139,13 @@ function evaluateEconomicPath(
     }
   }
 
-  const netGold = getEconomyStatusForCiv(state, civId).netGoldPerTurn;
-  const treasury = civ.gold;
+  const rawNetGold = getEconomyStatusForCiv(state, civId).netGoldPerTurn;
+  const netGold = Number.isFinite(rawNetGold) ? rawNetGold : 0;
+  const treasury = Number.isFinite(civ.gold) ? civ.gold : 0;
   const ownedCitiesCount = Object.values(state.cities).filter(c => c.owner === civId).length;
   const tradeAgreements = civ.diplomacy.treaties.filter(t => {
     if (t.type !== 'trade_agreement') return false;
-    if (t.turnsRemaining !== -1 && !(t.turnsRemaining > 0)) return false;
+    if (t.turnsRemaining !== -1 && !(Number.isFinite(t.turnsRemaining) && t.turnsRemaining > 0)) return false;
     if (t.civA !== civId && t.civB !== civId) return false;
     const partnerId = t.civA === civId ? t.civB : t.civA;
     if (partnerId === civId) return false;

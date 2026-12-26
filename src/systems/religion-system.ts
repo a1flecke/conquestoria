@@ -92,7 +92,9 @@ export function chooseAiBoon(state: GameState, civId: string): ReligionBoon {
   const cities = (civ?.cities ?? [])
     .map(id => state.cities[id])
     .filter((c): c is City => Boolean(c && c.owner === civId));
-  const avgUnrest = cities.length ? cities.reduce((sum, c) => sum + c.unrestLevel, 0) / cities.length : 0;
+  const avgUnrest = cities.length
+    ? cities.reduce((sum, c) => sum + (Number.isFinite(c.unrestLevel) ? c.unrestLevel : 0), 0) / cities.length
+    : 0;
   if (avgUnrest >= 1) return 'serenity';
   if (atWar) return 'fervor';
   return 'tithes';
@@ -156,7 +158,8 @@ export function getStrongestPressure(state: GameState, cityId: string): Religion
 // #592 MR5: reads one religion's bucket from the per-religion progress ledger (see
 // CityFaith.conversionProgress doc comment in types.ts).
 export function getCityConversionPoints(faith: CityFaith | undefined, religionId: string): number {
-  return faith?.conversionProgress?.[religionId] ?? 0;
+  const raw = faith?.conversionProgress?.[religionId];
+  return raw !== undefined && Number.isFinite(raw) ? Math.max(0, raw) : 0;
 }
 
 // Adds `delta` points to religionId's own bucket in cityFaith.conversionProgress,

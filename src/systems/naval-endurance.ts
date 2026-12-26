@@ -46,6 +46,7 @@ export function readAwayTurns(unit: Pick<Unit, 'navalOps'>): number {
 }
 
 export function statusForAwayTurns(awayTurns: number): NavalOperationalStatus {
+  if (!Number.isFinite(awayTurns)) return 'ready';
   if (awayTurns >= NAVAL_DEPLETED_AT) return 'depleted';
   if (awayTurns >= NAVAL_EXTENDED_AT) return 'extended';
   return 'ready';

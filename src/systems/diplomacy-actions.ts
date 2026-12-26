@@ -100,17 +100,20 @@ export function checkDiplomaticActionOffer(
   if (action === 'declare_war') return atWar ? deny('already-at-war') : { ok: true };
   if (atWar) return deny('at-war');
 
+  const safeEra = Number.isFinite(civilizationEra) ? civilizationEra : 0;
   switch (action) {
     case 'non_aggression_pact':
-      if (!(civilizationEra >= 2 || completedTechs.some(t => NAP_TECHS.includes(t)))) return deny('not-yet-unlocked');
+      if (!(safeEra >= 2 || completedTechs.some(t => NAP_TECHS.includes(t)))) return deny('not-yet-unlocked');
       return hasTreaty('non_aggression_pact') ? deny('already-in-force') : { ok: true };
-    case 'trade_agreement':
-      if (!(civilizationEra >= 3 || completedTechs.some(t => TRADE_TECHS.includes(t)))) return deny('not-yet-unlocked');
-      if (!(getRelationship(state, targetCivId) > 0)) return deny('relationship-too-low');
+    case 'trade_agreement': {
+      if (!(safeEra >= 3 || completedTechs.some(t => TRADE_TECHS.includes(t)))) return deny('not-yet-unlocked');
+      const rel = getRelationship(state, targetCivId);
+      if (!(Number.isFinite(rel) && rel > 0)) return deny('relationship-too-low');
       return hasTreaty('trade_agreement') ? deny('already-in-force') : { ok: true };
+    }
     case 'open_borders':
     case 'alliance':
-      if (!(civilizationEra >= 4 || completedTechs.some(t => ALLIANCE_TECHS.includes(t)))) return deny('not-yet-unlocked');
+      if (!(safeEra >= 4 || completedTechs.some(t => ALLIANCE_TECHS.includes(t)))) return deny('not-yet-unlocked');
       return hasTreaty(action) ? deny('already-in-force') : { ok: true };
     case 'legacy_pact':
       if (!hasTreaty('alliance')) return deny('requires-alliance');

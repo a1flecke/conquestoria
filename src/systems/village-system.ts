@@ -79,7 +79,8 @@ function capVillageResearchBonus(techState: TechState, amount: number): number {
   const tech = getCurrentResearchTech(techState);
   if (!tech) return amount;
 
-  const remaining = getEffectiveTechCost(tech, techState.completed) - techState.researchProgress;
+  const progress = Number.isFinite(techState.researchProgress) ? techState.researchProgress : 0;
+  const remaining = getEffectiveTechCost(tech, techState.completed) - progress;
   if (remaining <= 1) return amount;
   return Math.min(amount, remaining - 1);
 }
@@ -92,7 +93,7 @@ export function visitVillage(
 ): { outcome: VillageOutcomeType; message: string } {
   const village = state.tribalVillages[villageId];
   if (!village) return { outcome: 'gold', message: '' };
-  if (unit.health <= 0 || unit.transportId || unit.airBase) return { outcome: 'gold', message: '' };
+  if (!Number.isFinite(unit.health) || unit.health <= 0 || unit.transportId || unit.airBase) return { outcome: 'gold', message: '' };
   const civ = state.civilizations[unit.owner];
   if (!civ || civ.isEliminated) return { outcome: 'gold', message: '' };
 
@@ -108,7 +109,7 @@ export function visitVillage(
   switch (outcome) {
     case 'gold': {
       const amount = Math.round((25 + Math.floor(rng() * 26)) * rewardMultiplier); // 25-50
-      updateMajorCiv(state, unit.owner, current => ({ ...current, gold: current.gold + amount }));
+      updateMajorCiv(state, unit.owner, current => ({ ...current, gold: (Number.isFinite(current.gold) ? current.gold : 0) + amount }));
       message = `The villagers share their wealth! +${amount} gold.`;
       break;
     }
@@ -128,12 +129,12 @@ export function visitVillage(
         }
       }
       if (nearestCity) {
-        replaceCity(state, nearestCity.id, { food: nearestCity.food + amount });
+        replaceCity(state, nearestCity.id, { food: (Number.isFinite(nearestCity.food) ? nearestCity.food : 0) + amount });
         message = `The villagers share food with ${nearestCity.name}! +${amount} food.`;
       } else {
         // Fallback: gold
         const goldAmount = Math.round((25 + Math.floor(rng() * 26)) * rewardMultiplier);
-        updateMajorCiv(state, unit.owner, current => ({ ...current, gold: current.gold + goldAmount }));
+        updateMajorCiv(state, unit.owner, current => ({ ...current, gold: (Number.isFinite(current.gold) ? current.gold : 0) + goldAmount }));
         message = `The villagers share their wealth! +${goldAmount} gold.`;
       }
       break;
@@ -156,7 +157,7 @@ export function visitVillage(
       } else {
         // Fallback: gold
         const fallbackGold = Math.round(25 * rewardMultiplier);
-        updateMajorCiv(state, unit.owner, current => ({ ...current, gold: current.gold + fallbackGold }));
+        updateMajorCiv(state, unit.owner, current => ({ ...current, gold: (Number.isFinite(current.gold) ? current.gold : 0) + fallbackGold }));
         message = `The villagers share their wealth! +${fallbackGold} gold.`;
       }
       break;
@@ -192,7 +193,7 @@ export function visitVillage(
       } else {
         // Fallback: gold
         const fallbackGold = Math.round(50 * rewardMultiplier);
-        updateMajorCiv(state, unit.owner, current => ({ ...current, gold: current.gold + fallbackGold }));
+        updateMajorCiv(state, unit.owner, current => ({ ...current, gold: (Number.isFinite(current.gold) ? current.gold : 0) + fallbackGold }));
         message = `The villagers share their wealth! +${fallbackGold} gold.`;
       }
       break;

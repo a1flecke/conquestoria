@@ -173,12 +173,16 @@ describe('#928 governor system', () => {
       expect(check.ok).toBe(false);
     });
 
-    it('treats non-finite governorAssignmentChangedTurn as unlocked', () => {
+    it('treats non-finite governorAssignmentChangedTurn as unlocked and rejects same-city moves', () => {
       const state = makeGovernanceTestState({
         cityCount: 1,
-        civOverrides: { governorAssignmentChangedTurn: { 'city-1': Number.NaN } },
+        civOverrides: { governorAssignments: { 'city-1': true }, governorAssignmentChangedTurn: { 'city-1': Number.NaN } },
       });
       expect(canToggleGovernor(state, 'player', 'city-1')).toBe(true);
+      const sameCity = moveGovernor(state, 'player', 'city-1', 'city-1');
+      expect(sameCity.ok).toBe(false);
+      expect(sameCity.state).toBe(state);
+      expect(sameCity.message).toMatch(/already has this governor/i);
     });
   });
 });

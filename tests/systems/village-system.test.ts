@@ -421,5 +421,14 @@ describe('rollVillageOutcome', () => {
 
     expect(visitVillage(state, 'v-guard', { ...baseUnit, owner: 'barbarian' }, () => 0.1).message).toBe('');
     expect(state.tribalVillages['v-guard']).toEqual({ id: 'v-guard', position: { q: 2, r: 2 } });
+
+    expect(visitVillage(state, 'v-guard', { ...baseUnit, health: Number.NaN }, () => 0.1).message).toBe('');
+    expect(state.tribalVillages['v-guard']).toEqual({ id: 'v-guard', position: { q: 2, r: 2 } });
+
+    owned(state.civilizations, 'player').gold = Number.NaN;
+    const goldOutcome = visitVillage(state, 'v-guard', baseUnit, () => 0.1);
+    expect(goldOutcome.outcome).toBe('gold');
+    expect(Number.isFinite(fixtureValue(state.civilizations.player).gold)).toBe(true);
+    expect(fixtureValue(state.civilizations.player).gold).toBeGreaterThan(0);
   });
 });

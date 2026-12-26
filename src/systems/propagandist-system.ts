@@ -35,7 +35,7 @@ export function usePropagandistAction(
   cityId: string,
 ): PropagandistActionResult {
   const unit = state.units[unitId];
-  if (!unit || unit.health <= 0) return { ok: false, state, reason: 'missing-unit' };
+  if (!unit || !Number.isFinite(unit.health) || unit.health <= 0) return { ok: false, state, reason: 'missing-unit' };
   if (unit.type !== 'propagandist' || unit.transportId || unit.airBase) return { ok: false, state, reason: 'invalid-unit' };
   if (unit.hasActed) return { ok: false, state, reason: 'already-acted' };
   // #544 contract §19 item 67: "no refresh of once-per-turn special abilities". Seize the
@@ -48,13 +48,13 @@ export function usePropagandistAction(
   if (mapDistance(state.map, unit.position, city.position) > ACTION_RANGE) return { ok: false, state, reason: 'out-of-range' };
 
   const owner = state.civilizations[unit.owner];
-  if (owner?.isEliminated) return { ok: false, state, reason: 'wrong-owner' };
+  if (!owner || owner.isEliminated) return { ok: false, state, reason: 'wrong-owner' };
   const targetOwner = state.civilizations[city.owner];
   const currentSpyUnrest = Number.isFinite(city.spyUnrestBonus) ? Math.max(0, city.spyUnrestBonus) : 0;
   if (action === 'rally') {
     if (city.owner !== unit.owner) return { ok: false, state, reason: 'wrong-owner' };
     const rallyDelta = PRESSURE_DELTA
-      + (owner?.techState.completed.includes('digital-democracy') ? DIGITAL_DEMOCRACY_RALLY_BONUS : 0);
+      + (owner.techState.completed.includes('digital-democracy') ? DIGITAL_DEMOCRACY_RALLY_BONUS : 0);
     const nextCity = { ...city, spyUnrestBonus: Math.max(0, currentSpyUnrest - rallyDelta) };
     return {
       ok: true,
@@ -71,7 +71,7 @@ export function usePropagandistAction(
     };
   }
   if (city.owner === unit.owner) return { ok: false, state, reason: 'wrong-owner' };
-  if (!owner || !targetOwner || targetOwner.isEliminated || !isAtWar(owner.diplomacy, city.owner) || !isAtWar(targetOwner.diplomacy, unit.owner)) {
+  if (!targetOwner || targetOwner.isEliminated || !isAtWar(owner.diplomacy, city.owner) || !isAtWar(targetOwner.diplomacy, unit.owner)) {
     return { ok: false, state, reason: 'not-at-war' };
   }
   const targetHasContemplativeTechnology = targetOwner.techState.completed.includes('contemplative-technology');

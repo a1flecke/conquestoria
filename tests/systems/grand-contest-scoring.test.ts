@@ -87,6 +87,8 @@ describe('Grand Contest scoring (#1693)', () => {
     expect(getGoldToReachShare(entrant('a', 100, 0), Number.NaN)).toBe(0);
     expect(getGoldToReachShare(entrant('a', 100, 0), -0.1)).toBe(0);
     expect(getGoldToReachShare(entrant('a', 1e16, 0), 1e6)).toBe(Number.MAX_SAFE_INTEGER);
+    expect(getMedalForShare(Number.POSITIVE_INFINITY)).toBeNull();
+    expect(getMedalForShare(Number.NaN)).toBeNull();
 
     const ranked = rankContestEntrants(contest(
       entrant('b', 1000, Number.NaN),

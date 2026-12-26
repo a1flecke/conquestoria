@@ -142,6 +142,10 @@ export function moveGovernor(
   fromCityId: string,
   toCityId: string,
 ): GovernorAssignmentResult {
+  if (fromCityId === toCityId) {
+    const cityName = state.cities[toCityId]?.name ?? 'This city';
+    return { ok: false, state, message: `${cityName} already has this governor.` };
+  }
   const removed = removeGovernor(state, civId, fromCityId);
   if (!removed.ok) return removed;
   const assigned = assignGovernor(removed.state, civId, toCityId);

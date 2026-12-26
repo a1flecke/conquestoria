@@ -67,10 +67,14 @@ export function isMinorCivHostileToOwner(
   }
 
   if (!minor) return false;
-  return Object.entries(minor.chainStatusByCiv).some(([allyId, status]) =>
-    status.status === 'allied'
-    && !state.civilizations[allyId]?.isEliminated
-    && state.civilizations[allyId]?.diplomacy.atWarWith.includes(ownerId));
+  const ownerCiv = state.civilizations[ownerId];
+  return Object.entries(minor.chainStatusByCiv).some(([allyId, status]) => {
+    if (status.status !== 'allied') return false;
+    const ally = state.civilizations[allyId];
+    if (!ally || ally.isEliminated) return false;
+    return ally.diplomacy.atWarWith.includes(ownerId)
+      || Boolean(ownerCiv?.diplomacy.atWarWith.includes(allyId));
+  });
 }
 
 

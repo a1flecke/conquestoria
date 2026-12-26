@@ -18,7 +18,7 @@ export function getGrandContestPrizeStrength(state: GameState, award: GrandConte
   const laterEditionOpen = Object.values(gc?.active ?? {})
     .some(contest => contest.contestId === award.contestId && contest.edition > award.edition);
   if (lastEdition > award.edition || laterEditionOpen) return 0;
-  return state.turn < award.halfwayTurn ? 1 : 0.5;
+  return Number.isFinite(award.halfwayTurn) && state.turn < award.halfwayTurn ? 1 : 0.5;
 }
 
 export interface ActiveGrandContestPrize {
@@ -29,12 +29,9 @@ export interface ActiveGrandContestPrize {
   strength: 0.5 | 1;
 }
 
-function isEliminatedCiv(state: Partial<Pick<GameState, 'civilizations'>>, civId: string): boolean {
-  return state.civilizations?.[civId]?.isEliminated === true;
-}
-
 export function getActiveGrandContestPrizes(state: GameState, civId: string): ActiveGrandContestPrize[] {
-  if (!isGrandContestsEnabled(state.settings) || isEliminatedCiv(state, civId)) return [];
+  const civ = state.civilizations[civId];
+  if (!isGrandContestsEnabled(state.settings) || !civ || civ.isEliminated === true) return [];
   const prizes: ActiveGrandContestPrize[] = [];
   for (const award of state.grandContests?.awards ?? []) {
     if (award.civId !== civId) continue;

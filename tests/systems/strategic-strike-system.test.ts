@@ -429,5 +429,13 @@ describe('getStrategicStrikePreviewEffect (#545 MR4 stage-2 preview)', () => {
     if (!resolved.ok) throw new Error(`expected ok, got reason=${resolved.reason}`);
     expect(Number.isFinite(resolved.state.map.tiles[key]?.devastatedUntilTurn)).toBe(true);
     expect(resolved.state.map.tiles[key]?.devastatedUntilTurn).toBeGreaterThan(corrupted.turn);
+
+    const nanCityHp = makeStrikeState({
+      units: { garrison: { id: 'garrison', type: 'warrior', owner: 'defender', position: TARGET_POS, health: 80 } as any },
+      cities: {
+        target: { ...fixtureValue(base.cities.target), hp: Number.NaN },
+      },
+    });
+    expect(getStrategicStrikePreviewEffect(nanCityHp, 'target', 'attacker')?.cityHpAfter).toBe(50);
   });
 });

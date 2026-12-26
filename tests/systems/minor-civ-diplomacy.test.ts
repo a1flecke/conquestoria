@@ -26,6 +26,11 @@ describe('minor civ war/peace bilateral updates', () => {
     ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith.push(aiId);
     expect(isMinorCivHostileToOwner(state, mcId, aiId)).toBe(true);
 
+    // Bilateral: even if only aiId records war with the minor civ's ally, the minor civ is hostile to aiId.
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [];
+    ownedDiplomacy(owned(state.civilizations, aiId)).atWarWith.push('player');
+    expect(isMinorCivHostileToOwner(state, mcId, aiId)).toBe(true);
+
     owned(state.civilizations, 'player').isEliminated = true;
     expect(isMinorCivHostileToOwner(state, mcId, aiId)).toBe(false);
   });

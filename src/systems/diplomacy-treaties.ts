@@ -71,7 +71,7 @@ export function tickTreaties(state: DiplomacyState): DiplomacyState {
   for (const treaty of state.treaties) {
     if (treaty.turnsRemaining === -1) {
       remaining.push(treaty);
-    } else if (treaty.turnsRemaining > 1) {
+    } else if (Number.isFinite(treaty.turnsRemaining) && treaty.turnsRemaining > 1) {
       remaining.push({ ...treaty, turnsRemaining: treaty.turnsRemaining - 1 });
     }
   }
@@ -86,7 +86,8 @@ export function tickTreaties(state: DiplomacyState): DiplomacyState {
  */
 export function hasArmsControlTreaty(state: GameState, civId: string): boolean {
   if (!isSuperweaponsEnabled(state)) return false;
-  if (state.civilizations[civId]?.isEliminated) return false;
+  const civ = state.civilizations[civId];
+  if (!civ || civ.isEliminated) return false;
   return state.builtNationalProjects?.[`${civId}:arms_control_treaty`] !== undefined;
 }
 

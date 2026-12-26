@@ -197,6 +197,16 @@ describe('Propagandist action economy', () => {
     owned(eliminatedTarget.civilizations, 'ai-1').isEliminated = true;
     expect(usePropagandistAction(eliminatedTarget, 'propagandist', 'undermine', 'enemy'))
       .toMatchObject({ ok: false, reason: 'not-at-war', state: eliminatedTarget });
+
+    const nanHealth = stateWithCities();
+    owned(nanHealth.units, 'propagandist').health = Number.NaN;
+    expect(usePropagandistAction(nanHealth, 'propagandist', 'rally', 'own'))
+      .toMatchObject({ ok: false, reason: 'missing-unit', state: nanHealth });
+
+    const ghostOwner = stateWithCities();
+    delete ghostOwner.civilizations.player;
+    expect(usePropagandistAction(ghostOwner, 'propagandist', 'rally', 'own'))
+      .toMatchObject({ ok: false, reason: 'wrong-owner', state: ghostOwner });
   });
 });
 

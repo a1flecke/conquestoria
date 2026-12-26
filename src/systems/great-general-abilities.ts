@@ -129,7 +129,7 @@ export function spendHeroicCommandCharge(state: GameState, generalUnitId: string
 
   // #887 MR1: the charge that reaches the (specialty-resolved) lifetime max IS
   // the Final Command; retirement follows at end of this owner's turn.
-  if (used === resolveGeneralMechanics(definition).maxCommandCharges) {
+  if (used >= resolveGeneralMechanics(definition).maxCommandCharges) {
     return appendGeneralCareerEvent(withSpend, general.owner, general.generalDefinitionId, {
       type: 'final-command',
       turn: state.turn,
@@ -179,7 +179,7 @@ function getRallyEligibleTargets(state: GameState, general: Unit, definition: Ge
   const candidates = civ.units
     .map(id => state.units[id])
     .filter((u): u is Unit => Boolean(u))
-    .filter(u => u.id !== general.id && u.owner === general.owner && u.health > 0 && !u.transportId && !u.airBase)
+    .filter(u => u.id !== general.id && u.owner === general.owner && Number.isFinite(u.health) && u.health > 0 && !u.transportId && !u.airBase)
     .filter(u => u.landSupply !== undefined
       && (u.landSupply.state === 'grace' || u.landSupply.state === 'degraded' || u.landSupply.state === 'severe'))
     .filter(u => mapDistance(state.map, general.position, u.position) <= commandRange)

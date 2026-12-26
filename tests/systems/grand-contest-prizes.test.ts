@@ -206,4 +206,14 @@ describe('Grand Contest prizes (#1693)', () => {
     const after = calculateCivResearchOutput(withAwards(structuredClone(base), [award(p1!, 'grand-exhibition', 'gold')]), p1!).finalScience;
     expect(after - before).toBe(3);
   });
+
+  it('decays prizes with non-finite halfwayTurn and returns no prizes for unknown civs', async () => {
+    const { getGrandContestPrizeStrength } = await import('@/systems/grand-contest-prizes');
+    const state = createContestGame();
+    const [p1] = majorIds(state);
+    const infAward = { ...award(p1!, 'grand-exhibition', 'gold'), halfwayTurn: Number.POSITIVE_INFINITY };
+    expect(getGrandContestPrizeStrength(state, infAward)).toBe(0.5);
+    withAwards(state, [award('ghost-civ', 'grand-exhibition', 'gold')]);
+    expect(getActiveGrandContestPrizes(state, 'ghost-civ')).toEqual([]);
+  });
 });

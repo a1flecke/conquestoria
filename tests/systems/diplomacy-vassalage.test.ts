@@ -247,5 +247,36 @@ describe('vassalage', () => {
       expect(checkIndependenceThreshold(10, -5, 100)).toBe(true);
       expect(checkIndependenceThreshold(Number.NaN, 10, 100)).toBe(false);
     });
+
+    it('processVassalageTurn drops protection timers for eliminated attackers without failing protection', async () => {
+      const { processVassalageTurn } = await import('@/systems/diplomacy-vassalage');
+      const state = createNewGame(undefined, 'vassal-turn-dead-attacker', 'small');
+      const [overlordId, vassalId] = Object.keys(state.civilizations) as [string, string];
+      const deadEnemyId = 'ai-dead-timer';
+      state.civilizations[deadEnemyId] = {
+        ...fixtureValue(state.civilizations[vassalId]),
+        id: deadEnemyId,
+        cities: [],
+        units: [],
+        isEliminated: true,
+        diplomacy: makeDipState(),
+      };
+      owned(state.civilizations, overlordId).isHuman = true;
+      ownedDiplomacy(owned(state.civilizations, overlordId)).vassalage.vassals = [vassalId];
+      ownedDiplomacy(owned(state.civilizations, vassalId)).vassalage.overlord = overlordId;
+      ownedDiplomacy(owned(state.civilizations, vassalId)).vassalage.protectionScore = 40;
+      ownedDiplomacy(owned(state.civilizations, vassalId)).atWarWith = [deadEnemyId];
+      ownedDiplomacy(owned(state.civilizations, vassalId)).vassalage.protectionTimers = [
+        { attackerCivId: deadEnemyId, turnsRemaining: 1 },
+      ];
+
+      const bus = new EventBus();
+      const failures: unknown[] = [];
+      bus.on('diplomacy:protection-failed', payload => failures.push(payload));
+      const next = processVassalageTurn(state, bus);
+      expect(failures).toEqual([]);
+      expect(fixtureValue(next.civilizations[vassalId]).diplomacy.vassalage.protectionScore).toBe(40);
+      expect(fixtureValue(next.civilizations[vassalId]).diplomacy.vassalage.protectionTimers).toEqual([]);
+    });
   });
 });

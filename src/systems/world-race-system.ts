@@ -37,7 +37,8 @@ function livingCivIdsSorted(state: GameState): string[] {
 }
 
 export function hasCompletedWorldRaceComponent(state: GameState, civId: string, kind: WorldRaceKind): boolean {
-  if (state.civilizations[civId]?.isEliminated) return false;
+  const civ = state.civilizations[civId];
+  if (!civ || civ.isEliminated) return false;
   return hasBuiltProject(state, civId, getWorldRaceDefinition(kind).componentBuildingId);
 }
 
@@ -77,7 +78,8 @@ export function buildWorldRaceIntelSnapshot(
   state: GameState,
   targetCivId: string,
 ): Partial<Record<WorldRaceKind, { componentBuilt: boolean; launchQueued: boolean; launchProgress: number; launchCost: number }>> | undefined {
-  if (state.civilizations[targetCivId]?.isEliminated) return undefined;
+  const targetCiv = state.civilizations[targetCivId];
+  if (!targetCiv || targetCiv.isEliminated) return undefined;
   let snapshot: Partial<Record<WorldRaceKind, { componentBuilt: boolean; launchQueued: boolean; launchProgress: number; launchCost: number }>> | undefined;
   for (const kind of getAllWorldRaceKinds()) {
     const componentBuilt = hasCompletedWorldRaceComponent(state, targetCivId, kind);
@@ -143,11 +145,12 @@ function processRace(state: GameState, bus: EventBus, kind: WorldRaceKind): Game
       changed = true;
 
       const winnerCiv = requireIndex(nextState.civilizations, winnerCivId);
+      const safeWinnerGold = Number.isFinite(winnerCiv.gold) ? winnerCiv.gold : 0;
       nextState = {
         ...nextState,
         civilizations: {
           ...nextState.civilizations,
-          [winnerCivId]: { ...winnerCiv, gold: winnerCiv.gold + definition.winnerReward.goldBonus },
+          [winnerCivId]: { ...winnerCiv, gold: safeWinnerGold + definition.winnerReward.goldBonus },
         },
       };
       bus.emit('worldrace:completed', { kind, winnerCivId, hostCityId: record.cityId, turn: state.turn });
@@ -160,11 +163,13 @@ function processRace(state: GameState, bus: EventBus, kind: WorldRaceKind): Game
 
     function refundGold(civId: string, amount: number): void {
       if (amount <= 0) return;
+      const recipient = requireIndex(nextState.civilizations, civId);
+      const safeGold = Number.isFinite(recipient.gold) ? recipient.gold : 0;
       nextState = {
         ...nextState,
         civilizations: {
           ...nextState.civilizations,
-          [civId]: { ...requireIndex(nextState.civilizations, civId), gold: requireIndex(nextState.civilizations, civId).gold + amount },
+          [civId]: { ...recipient, gold: safeGold + amount },
         },
       };
     }

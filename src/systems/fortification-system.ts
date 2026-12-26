@@ -101,13 +101,16 @@ export function findFortificationCandidate(state: GameState, ownerId: string): {
     if (unit.airBase || unit.health <= 0 || state.civilizations[unit.owner]?.isEliminated) return false;
     if (unit.owner === ownerId || unit.transportId || UNIT_DEFINITIONS[unit.type].strength <= 0) return false;
     const diplomacy = state.civilizations[ownerId]?.diplomacy;
+    const unitCiv = state.civilizations[unit.owner];
     const isHostileWorldActor = unit.owner === 'barbarian'
       || unit.owner === 'rebels'
       || unit.owner === 'beasts'
       || unit.owner === 'pirate'
       || unit.owner.startsWith('pirate-')
       || unit.owner === 'crisis-force';
-    if (!isHostileWorldActor && (!diplomacy || !isAtWar(diplomacy, unit.owner))) return false;
+    const atWar = Boolean(diplomacy && isAtWar(diplomacy, unit.owner))
+      || Boolean(unitCiv && isAtWar(unitCiv.diplomacy, ownerId));
+    if (!isHostileWorldActor && !atWar) return false;
     return isVisible(ownerVisibility, unit.position);
   });
   if (threats.length === 0) return null;
@@ -131,9 +134,9 @@ export function resolveFortificationDefense(
 ): FortificationDefense {
   const tile = state.map.tiles[hexKey(defender.position)];
   const defenderDefinition = UNIT_DEFINITIONS[defender.type];
-  if (!tile || tile.improvement !== 'fort' || tile.improvementTurnsLeft > 0 || tile.owner !== defender.owner
+  if (!tile || tile.improvement !== 'fort' || !Number.isFinite(tile.improvementTurnsLeft) || tile.improvementTurnsLeft > 0 || tile.owner !== defender.owner
     || state.civilizations[defender.owner]?.isEliminated
-    || defender.transportId || defender.airBase || defender.health <= 0
+    || defender.transportId || defender.airBase || defender.health <= 0 || Number.isNaN(defender.health) || defender.health === Number.POSITIVE_INFINITY
     || defenderDefinition.domain === 'naval' || defenderDefinition.domain === 'air' || defenderDefinition.strength <= 0) return { multiplier: 1 };
   const tier = getFortificationTier(state.civilizations[defender.owner]?.techState.completed ?? []);
   const penetration = UNIT_DEFINITIONS[attacker.type].fortificationPenetration ?? 1;

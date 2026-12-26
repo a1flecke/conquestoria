@@ -57,7 +57,7 @@ export function validateSettlementTerm(
         return { ok: false, reason: 'Both civilizations must still be active.' };
       }
       const payer = state.civilizations[term.fromCivId];
-      if (!payer || payer.gold < term.goldAmount) {
+      if (!payer || !Number.isFinite(payer.gold) || payer.gold < term.goldAmount) {
         return { ok: false, reason: 'The paying civilization cannot afford this.' };
       }
       return { ok: true };
@@ -137,7 +137,7 @@ export function validateSettlementOffer(
       cityCountByCiv.set(term.toCivId, (cityCountByCiv.get(term.toCivId) ?? 0) + 1);
     } else if (term.kind === 'reparations' && term.fromCivId && term.goldAmount) {
       const available = remaining.get(term.fromCivId) ?? 0;
-      if (term.goldAmount > available) return { ok: false, reason: 'The paying civilization cannot afford this.' };
+      if (!Number.isFinite(available) || term.goldAmount > available) return { ok: false, reason: 'The paying civilization cannot afford this.' };
       remaining.set(term.fromCivId, available - term.goldAmount);
     } else if (term.kind === 'vassalize') {
       if (vassalizeTerms.length > 0) {
@@ -170,12 +170,13 @@ function applySettlementTerm(state: GameState, term: SettlementTerm, turn: numbe
       const payer = state.civilizations[term.fromCivId!];
       const payee = state.civilizations[term.toCivId!];
       if (!payer || !payee) return state;
+      const safePayeeGold = Number.isFinite(payee.gold) ? payee.gold : 0;
       return {
         ...state,
         civilizations: {
           ...state.civilizations,
           [term.fromCivId!]: { ...payer, gold: payer.gold - term.goldAmount! },
-          [term.toCivId!]: { ...payee, gold: payee.gold + term.goldAmount! },
+          [term.toCivId!]: { ...payee, gold: safePayeeGold + term.goldAmount! },
         },
       };
     }

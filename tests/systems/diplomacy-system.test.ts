@@ -1174,5 +1174,17 @@ describe('#1992 — peace-request lifecycle, model-checked', () => {
     };
     expect(addWarPair(peaceElim, 'player', 'ai-1', true)).toBe(peaceElim);
     expect(hasTreatyBetween(peaceElim, 'player', 'player', 'alliance')).toBe(false);
+
+    const { tickTreaties } = await import('@/systems/diplomacy-treaties');
+    const infTreatyDip = {
+      ...baseDip,
+      treaties: [{ type: 'non_aggression_pact' as const, civA: 'player', civB: 'ai-1', turnsRemaining: Number.POSITIVE_INFINITY }],
+    };
+    expect(tickTreaties(infTreatyDip).treaties).toEqual([]);
+    expect(hasArmsControlTreaty({
+      ...warBase,
+      settings: { ...warBase.settings, superweapons: 'on' },
+      builtNationalProjects: { 'ghost-civ:arms_control_treaty': { civId: 'ghost-civ', cityId: 'c1', eraBuilt: 9 } },
+    }, 'ghost-civ')).toBe(false);
   });
 });
