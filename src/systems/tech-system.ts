@@ -1,6 +1,7 @@
 import type { Draft } from '@/kernel/immutability';
 import type { Tech, TechState } from '@/core/types';
 import { TECH_TREE } from './tech-definitions';
+import { oncePerSize } from '@/kernel/memoize';
 
 export { TECH_TREE };
 
@@ -169,21 +170,15 @@ export function applyResearchBonus(state: TechState, scienceBonus: number): Rese
 // A Map, not `TECH_TREE.find`: callers look techs up inside loops over a civ's completed techs (a research-count quest step, the
 // city panel's wonder presentation), which made one call (completed x catalogue) comparisons. The tree is static; the length
 // check rebuilds the index if a caller ever extends the array in place.
-interface TechIndexCache {
-  readonly size: number;
-  readonly index: ReadonlyMap<string, Tech>;
-}
-
-let techIndexCache: TechIndexCache | null = null;
+const techsById = oncePerSize(() => TECH_TREE.length, () => {
+  const index = new Map<string, Tech>();
+  // First match wins, exactly as `find` did if an id were ever duplicated.
+  for (const tech of TECH_TREE) if (!index.has(tech.id)) index.set(tech.id, tech);
+  return index;
+});
 
 export function getTechById(id: string): Tech | undefined {
-  if (techIndexCache === null || techIndexCache.size !== TECH_TREE.length) {
-    const index = new Map<string, Tech>();
-    // First match wins, exactly as `find` did if an id were ever duplicated.
-    for (const tech of TECH_TREE) if (!index.has(tech.id)) index.set(tech.id, tech);
-    techIndexCache = { size: TECH_TREE.length, index };
-  }
-  return techIndexCache.index.get(id);
+  return techsById().get(id);
 }
 
 /**

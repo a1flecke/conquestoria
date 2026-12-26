@@ -12,6 +12,7 @@ import { TECH_TREE_ERAS_11 } from './tech-definitions-eras11';
 import { TECH_TREE_ERAS_12 } from './tech-definitions-eras12';
 import { TECH_TREE_ERAS_13 } from './tech-definitions-eras13';
 import { getEraAdvancementFraction as getProfileEraAdvancementFraction, requireEraPacingProfile } from './era-pacing-profiles';
+import { oncePerSize } from '@/kernel/memoize';
 
 
 export const TECH_TREE: Tech[] = [
@@ -36,19 +37,13 @@ export function getEraAdvancementFraction(era: number): number {
 }
 
 /** What an era check reads of the tree, worked out once: the era of a civ is asked many times a round (#2303). */
-let eraIndex: { size: number; maxEra: number; advancementIds: ReadonlyMap<number, readonly string[]> } | null = null;
-
-function getEraIndex() {
-  if (eraIndex?.size !== TECH_TREE.length) {
-    const eras = [...new Set(TECH_TREE.map(tech => tech.era))];
-    eraIndex = {
-      size: TECH_TREE.length,
-      maxEra: Math.max(1, ...eras),
-      advancementIds: new Map(eras.map(era => [era, getEraAdvancementTechs(era).map(tech => tech.id)])),
-    };
-  }
-  return eraIndex;
-}
+const getEraIndex = oncePerSize(() => TECH_TREE.length, () => {
+  const eras = [...new Set(TECH_TREE.map(tech => tech.era))];
+  return {
+    maxEra: Math.max(1, ...eras),
+    advancementIds: new Map(eras.map(era => [era, getEraAdvancementTechs(era).map(tech => tech.id)])),
+  };
+});
 
 function reachesEra(completed: ReadonlySet<string>, era: number): boolean {
   const advancementIds = getEraIndex().advancementIds.get(era) ?? [];

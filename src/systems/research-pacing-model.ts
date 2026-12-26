@@ -6,6 +6,7 @@ import { TECH_TREE } from '@/systems/tech-definitions';
 import { getAuthoredTechPacingScope } from '@/systems/tech-pacing-scope';
 import { getFrontierPacingProfile, requireEraPacingProfile, type EraPacingProfile } from '@/systems/era-pacing-profiles';
 import { clamp } from '@/kernel/compare';
+import { once } from '@/kernel/memoize';
 
 export interface ResearchOutputProfile { name: string; outputPerTurn: number; }
 export interface MetadataComplexityOptions { min?: number; max?: number; }
@@ -182,10 +183,11 @@ export function getUnitUsefulLifetimeWarnings(options: UnitUsefulLifetimeOptions
 
   return warnings.sort();
 }
-let chainedBuildingIdsCache: Set<string> | null = null;
+const chainedBuildingIds = once(() => new Set(
+  Object.values(BUILDINGS).filter(building => (building.requiresBuildings?.length ?? 0) > 0).flatMap(building => building.requiresBuildings ?? []),
+));
 function buildingChainsFrom(buildingId: string): boolean {
-  chainedBuildingIdsCache ??= new Set(Object.values(BUILDINGS).filter(building => (building.requiresBuildings?.length ?? 0) > 0).flatMap(building => building.requiresBuildings ?? []));
-  return chainedBuildingIdsCache.has(buildingId);
+  return chainedBuildingIds().has(buildingId);
 }
 export function resolveEraRelativeCostBand(tech: Tech, techs: Tech[] = TECH_TREE): PacingBand {
   void techs;

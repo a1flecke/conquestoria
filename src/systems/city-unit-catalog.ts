@@ -1,6 +1,7 @@
 import type { Building, TrainableUnitEntry, UnitType } from '@/core/types';
 import { getTerminalCombatUnitReasons } from './combat-role-definitions';
 import { hardRecipe, withDerivedResourceRequired } from './trade-good-definitions';
+import { oncePerSize } from '@/kernel/memoize';
 
 /**
  * The static trainable-unit catalog plus the unit-type meta-lists that classify
@@ -149,20 +150,14 @@ export const TRAINABLE_UNITS: Array<TrainableUnitEntry & { pacing?: Building['pa
 // material recipe), so pricing a city's build list was (items x catalogue). Callers that price inside a
 // loop should use this accessor. First match wins, exactly as `find` did, and the length check rebuilds
 // the index when a caller extends the catalogue in place.
-interface TrainableUnitIndexCache {
-  readonly size: number;
-  readonly index: ReadonlyMap<string, TrainableUnitEntry & { pacing?: Building['pacing'] }>;
-}
-
-let trainableUnitIndexCache: TrainableUnitIndexCache | null = null;
+const trainableUnitsByType = oncePerSize(() => TRAINABLE_UNITS.length, () => {
+  const index = new Map<string, TrainableUnitEntry & { pacing?: Building['pacing'] }>();
+  for (const unit of TRAINABLE_UNITS) if (!index.has(unit.type)) index.set(unit.type, unit);
+  return index;
+});
 
 export function getTrainableUnit(type: string): (TrainableUnitEntry & { pacing?: Building['pacing'] }) | undefined {
-  if (trainableUnitIndexCache === null || trainableUnitIndexCache.size !== TRAINABLE_UNITS.length) {
-    const index = new Map<string, TrainableUnitEntry & { pacing?: Building['pacing'] }>();
-    for (const unit of TRAINABLE_UNITS) if (!index.has(unit.type)) index.set(unit.type, unit);
-    trainableUnitIndexCache = { size: TRAINABLE_UNITS.length, index };
-  }
-  return trainableUnitIndexCache.index.get(type);
+  return trainableUnitsByType().get(type);
 }
 
 /**
