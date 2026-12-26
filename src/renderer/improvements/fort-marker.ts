@@ -1,4 +1,4 @@
-import { loadStaticSvgImage } from '@/renderer/static-svg-image';
+import { createStaticImageSlot, type StaticImageSlot } from '@/renderer/static-image-slot';
 import { recordRenderOperation } from '../render-operations';
 // Fort / Citadel tile-improvement markers.
 //
@@ -20,7 +20,6 @@ import { recordRenderOperation } from '../render-operations';
 // `.claude/rules/sprites.md`): forts belong to a tile, not to a civ's heraldry,
 // and the earthy palette keeps them legible on every terrain. The only accent is
 // a neutral amber pennant, matching the outpost marker's amber flag.
-import { notifyCanvasAssetReady } from '@/renderer/canvas-asset-ready';
 
 export type FortMarkerTier = 'fort' | 'citadel';
 
@@ -93,24 +92,17 @@ export const FORT_MARKER_SVG_BY_TIER: Record<FortMarkerTier, string> = {
   citadel: CITADEL_MARKER_SVG,
 };
 
-const cachedImages: Record<FortMarkerTier, HTMLImageElement | null> = {
-  fort: null,
-  citadel: null,
+const slots: Record<FortMarkerTier, StaticImageSlot> = {
+  fort: createStaticImageSlot(FORT_MARKER_SVG),
+  citadel: createStaticImageSlot(CITADEL_MARKER_SVG),
 };
 
-function loadOne(tier: FortMarkerTier): Promise<void> {
-  return loadStaticSvgImage(FORT_MARKER_SVG_BY_TIER[tier]).then(img => {
-    cachedImages[tier] = img;
-    notifyCanvasAssetReady();
-  });
-}
-
 export async function preloadFortMarker(): Promise<void> {
-  await Promise.all([loadOne('fort'), loadOne('citadel')]);
+  await Promise.all([slots.fort.preload(), slots.citadel.preload()]);
 }
 
 export function getFortMarkerImage(tier: FortMarkerTier): HTMLImageElement | null {
-  return cachedImages[tier];
+  return slots[tier].get();
 }
 
 /** Deterministic Canvas fallback — used when the SVG image has not loaded (or in
@@ -153,7 +145,7 @@ export function drawFortMarker(
 ): void {
   recordRenderOperation(ctx, `fort-marker:${tier}`);
 
-  const img = cachedImages[tier];
+  const img = slots[tier].get();
   const canDrawImage = img != null && typeof (ctx as Partial<CanvasRenderingContext2D>).drawImage === 'function';
   if (canDrawImage) {
     const w = size * (tier === 'citadel' ? 0.98 : 0.82);

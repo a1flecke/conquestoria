@@ -1,4 +1,3 @@
-import { loadStaticSvgImage } from '@/renderer/static-svg-image';
 // Map badges marking a city under an active world-pressure crisis (#618, builds on #594 MR7's
 // famine badge). Rendered directly on the hex map canvas by drawCityWorldPressureBadgePass —
 // no faction palette, no animation, viewBox 0 0 48 48, same dark disc as every city badge.
@@ -18,7 +17,7 @@ import { loadStaticSvgImage } from '@/renderer/static-svg-image';
 // `diplomatic-networks` (world-pressure-presentation.ts), so encoding it on an always-visible
 // map badge would leak that gated detail.
 import type { CrisisArchetype } from '@/core/types';
-import { notifyCanvasAssetReady } from '@/renderer/canvas-asset-ready';
+import { createStaticImageSlot, type StaticImageSlot } from '@/renderer/static-image-slot';
 
 const DISC = '<circle cx="24" cy="24" r="21" fill="rgba(20,24,30,0.86)"/>';
 
@@ -57,20 +56,16 @@ export const CRISIS_BADGE_SVG: Record<CrisisArchetype, string> = {
 </svg>`,
 };
 
-const cachedImages = new Map<CrisisArchetype, HTMLImageElement>();
-
-async function preloadOne(archetype: CrisisArchetype): Promise<void> {
-  const img = await loadStaticSvgImage(CRISIS_BADGE_SVG[archetype]);
-  cachedImages.set(archetype, img);
-  notifyCanvasAssetReady();
-}
+const slots = new Map<string, StaticImageSlot>(
+  Object.entries(CRISIS_BADGE_SVG).map(([archetype, svg]) => [archetype, createStaticImageSlot(svg)]),
+);
 
 /** Rasterise every archetype's badge once, up front (never per frame). One failure does not block the rest. */
 export async function preloadCrisisBadgeMarkers(): Promise<void> {
-  await Promise.allSettled((Object.keys(CRISIS_BADGE_SVG) as CrisisArchetype[]).map(preloadOne));
+  await Promise.allSettled([...slots.values()].map(slot => slot.preload()));
 }
 
 /** The cached badge, or null while loading / for an archetype this build has no badge for. */
 export function getCrisisBadgeMarkerImage(archetype: string): HTMLImageElement | null {
-  return cachedImages.get(archetype as CrisisArchetype) ?? null;
+  return slots.get(archetype)?.get() ?? null;
 }

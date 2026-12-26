@@ -1,23 +1,8 @@
-import { loadStaticSvgImage } from '@/renderer/static-svg-image';
-import { notifyCanvasAssetReady } from '@/renderer/canvas-asset-ready';
+import { createStaticImageSlot } from '@/renderer/static-image-slot';
 import { getRailSegmentSvg } from './rail-segment-marker';
 
-let cachedImage: HTMLImageElement | null = null;
-let pendingLoad: Promise<void> | null = null;
+const slot = createStaticImageSlot(getRailSegmentSvg());
 
-export function preloadRailSegment(): Promise<void> {
-  if (cachedImage) return Promise.resolve();
-  if (pendingLoad) return pendingLoad;
-  const load = loadStaticSvgImage(getRailSegmentSvg()).then(img => {
-    cachedImage = img;
-    notifyCanvasAssetReady();
-  }).finally(() => {
-    if (pendingLoad === load) pendingLoad = null;
-  });
-  pendingLoad = load;
-  return load;
-}
+export const preloadRailSegment = slot.preload;
 
-export function getRailSegmentImage(): HTMLImageElement | null {
-  return cachedImage;
-}
+export const getRailSegmentImage = slot.get;
