@@ -226,4 +226,39 @@ describe('#1992 — guarded async action, model-checked', () => {
     expect(focusCalls).toBe(0);
     expect(action.isPending()).toBe(false);
   });
+
+  it('resets pending state and reports failure if options.controls() throws synchronously', async () => {
+    document.body.replaceChildren();
+    const region = document.createElement('div');
+    const button = document.createElement('button');
+    const status = document.createElement('div');
+    const error = document.createElement('div');
+    error.hidden = true;
+    region.append(button, status, error);
+    document.body.appendChild(region);
+
+    let shouldThrow = true;
+    const action = createGuardedAsyncAction({
+      controls: () => {
+        if (shouldThrow) throw new Error('DOM query failed');
+        return [button];
+      },
+      busyTarget: region,
+      status,
+      error,
+      pendingMessage: PENDING,
+      failureMessage: FAILURE,
+      focusOnError: () => button,
+    });
+
+    expect(await action.run(() => Promise.resolve())).toBe(false);
+    expect(action.isPending()).toBe(false);
+    expect(error.hidden).toBe(false);
+    expect(error.textContent).toBe(FAILURE);
+
+    // Subsequent run must succeed rather than being wedged in pending state.
+    shouldThrow = false;
+    expect(await action.run(() => Promise.resolve())).toBe(true);
+    expect(action.isPending()).toBe(false);
+  });
 });

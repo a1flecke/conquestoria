@@ -1705,6 +1705,58 @@ describe('Diplomacy panel status filters and viewer-safe counts (#1932)', () => 
       vi.useRealTimers();
     }
   });
+
+  it('reopening tears down an existing diplomacy panel with its armed timer and guards detached/repeated action clicks', () => {
+    vi.useFakeTimers();
+    try {
+      const { container, state } = makeDiplomacyFixture({ currentPlayer: 'player' });
+      document.body.appendChild(container);
+      try {
+        const otherCivId = Object.keys(state.civilizations).find(id => id !== 'player')!;
+        owned(state.civilizations, 'player').knownCivilizations = [otherCivId];
+        ownedDiplomacy(owned(state.civilizations, 'player')).treaties = [
+          { type: 'non_aggression_pact', civA: 'player', civB: otherCivId, turnsRemaining: 10 },
+        ];
+        const firstClose = vi.fn();
+        const firstBreak = vi.fn();
+        const firstPanel = createDiplomacyPanel(container, state, {
+          onAction: () => {},
+          onClose: firstClose,
+          onBreakTreaty: firstBreak,
+        });
+        const firstBreakBtn = firstPanel.querySelector<HTMLButtonElement>('.diplo-break-treaty')!;
+        const firstCloseBtn = firstPanel.querySelector<HTMLButtonElement>('#diplo-close')!;
+        firstBreakBtn.click();
+        expect(vi.getTimerCount()).toBe(1);
+
+        // Reopening replaces the previous panel and cancels its armed 3s break-treaty timer immediately.
+        const secondClose = vi.fn();
+        const secondPanel = createDiplomacyPanel(container, state, {
+          onAction: () => {},
+          onClose: secondClose,
+          onBreakTreaty: vi.fn(),
+        });
+        expect(container.querySelectorAll('#diplomacy-panel')).toHaveLength(1);
+        expect(vi.getTimerCount()).toBe(0);
+
+        // Clicking retained buttons from the replaced panel must be ignored.
+        firstBreakBtn.click();
+        firstCloseBtn.click();
+        expect(firstBreak).not.toHaveBeenCalled();
+        expect(firstClose).not.toHaveBeenCalled();
+
+        // Double-clicking the active close button fires onClose only once.
+        const secondCloseBtn = secondPanel.querySelector<HTMLButtonElement>('#diplo-close')!;
+        secondCloseBtn.click();
+        secondCloseBtn.click();
+        expect(secondClose).toHaveBeenCalledTimes(1);
+      } finally {
+        container.remove();
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
 
 describe('War goal, settlement offer, and war conference modal UX (#1932)', () => {

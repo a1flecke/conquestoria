@@ -429,11 +429,14 @@ function buildMainView(
   options: PauseMenuMainViewOptions,
 ): void {
   body.textContent = '';
+  let viewActive = true;
 
   const resumeBtn = createGameButton('Return to Game', 'secondary');
   resumeBtn.style.width = '100%';
   resumeBtn.style.marginBottom = '8px';
   resumeBtn.addEventListener('click', () => {
+    if (!viewActive || !container.contains(panel)) return;
+    viewActive = false;
     panel.remove();
     callbacks.onResume();
   });
@@ -444,12 +447,19 @@ function buildMainView(
   const saveBtn = createGameButton('Save Game', 'secondary');
   saveBtn.style.width = '100%';
   saveBtn.style.marginBottom = '8px';
+  const saveOpenError = document.createElement('p');
+  saveOpenError.dataset.role = 'save-open-error';
+  saveOpenError.setAttribute('role', 'alert');
+  saveOpenError.hidden = true;
+  Object.assign(saveOpenError.style, { margin: '0 0 8px', fontSize: '12px', color: '#f0a060' });
   type SaveOpenState = 'idle' | 'opening';
   let saveOpenState: SaveOpenState = 'idle';
   saveBtn.addEventListener('click', () => {
-    if (saveOpenState !== 'idle') return;
+    if (!viewActive || saveOpenState !== 'idle' || !container.contains(saveBtn)) return;
     saveOpenState = 'opening';
     saveBtn.disabled = true;
+    saveOpenError.hidden = true;
+    saveOpenError.textContent = '';
     void createSavePanel(container, callbacks.saveStorage, {
       onNewGame: () => {},
       onContinue: () => {},
@@ -459,21 +469,28 @@ function buildMainView(
       onSaveToSlot: (slotId, name) => callbacks.onSave(slotId, name),
     }, 'save')
       .then(() => {
-        if (!container.contains(panel)) {
+        if (!viewActive || !container.contains(saveBtn)) {
           container.querySelector('#save-panel')?.remove();
         }
+      })
+      .catch(() => {
+        if (!viewActive || !container.contains(saveOpenError)) return;
+        saveOpenError.textContent = 'Could not open saved games. Please try again.';
+        saveOpenError.hidden = false;
       })
       .finally(() => {
         saveOpenState = 'idle';
         if (container.contains(saveBtn)) saveBtn.disabled = false;
       });
   });
-  body.appendChild(saveBtn);
+  body.append(saveBtn, saveOpenError);
 
   const bestiaryBtn = createGameButton('Bestiary', 'secondary');
   bestiaryBtn.style.width = '100%';
   bestiaryBtn.style.marginBottom = '8px';
   bestiaryBtn.addEventListener('click', () => {
+    if (!viewActive || !container.contains(panel)) return;
+    viewActive = false;
     panel.remove();
     callbacks.onOpenBestiary();
   });
@@ -481,7 +498,11 @@ function buildMainView(
 
   const newGameBtn = createGameButton('New Game…', 'secondary');
   newGameBtn.style.width = '100%';
-  newGameBtn.addEventListener('click', () => buildConfirmView(panel, body, container, callbacks, options));
+  newGameBtn.addEventListener('click', () => {
+    if (!viewActive || !container.contains(panel)) return;
+    viewActive = false;
+    buildConfirmView(panel, body, container, callbacks, options);
+  });
   body.appendChild(newGameBtn);
 
   if (callbacks.onExportDiagnostics) {
@@ -649,21 +670,10 @@ function buildConfirmView(
   const discardAndStart = createGameButton('Discard & Start New Game', 'danger');
   discardAndStart.style.width = '100%';
   discardAndStart.style.marginBottom = '8px';
-  discardAndStart.addEventListener('click', () => {
-    if (confirmState !== 'active') return;
-    confirmState = 'resolved';
-    panel.remove();
-    callbacks.onNewGame();
-  });
   body.appendChild(discardAndStart);
 
   const cancelBtn = createGameButton('Cancel', 'ghost');
   cancelBtn.style.width = '100%';
-  cancelBtn.addEventListener('click', () => {
-    if (confirmState !== 'active') return;
-    confirmState = 'resolved';
-    buildMainView(panel, body, container, callbacks, options);
-  });
   body.appendChild(cancelBtn);
   // Escape answers "Cancel" and focus starts on it, never on a destructive choice.
   markModal(panel, { cancel: cancelBtn, initialFocus: cancelBtn });
@@ -695,8 +705,19 @@ function buildConfirmView(
     diagnosticsContext: 'pause-menu:autosave-before-new-game',
     diagnosticsKind: 'save-failure',
   });
+  discardAndStart.addEventListener('click', () => {
+    if (confirmState !== 'active' || autosaveAction.isPending() || !container.contains(panel)) return;
+    confirmState = 'resolved';
+    panel.remove();
+    callbacks.onNewGame();
+  });
+  cancelBtn.addEventListener('click', () => {
+    if (confirmState !== 'active' || autosaveAction.isPending() || !container.contains(panel)) return;
+    confirmState = 'resolved';
+    buildMainView(panel, body, container, callbacks, options);
+  });
   saveAndStart.addEventListener('click', () => {
-    if (confirmState !== 'active') return;
+    if (confirmState !== 'active' || autosaveAction.isPending() || !container.contains(panel)) return;
     void autosaveAction.run(() => callbacks.autoSave()).then(saved => {
       if (!saved || confirmState !== 'active' || !container.contains(panel)) return;
       confirmState = 'resolved';

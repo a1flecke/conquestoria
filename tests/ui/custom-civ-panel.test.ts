@@ -167,6 +167,30 @@ describe('custom-civ-panel', () => {
     await Promise.resolve();
     expect(onSave).toHaveBeenCalledTimes(2);
   });
+
+  it('locks form inputs and trait buttons during save and ignores late rejection after panel removal', async () => {
+    let rejectSave!: (error: Error) => void;
+    const onSave = vi.fn(() => new Promise<void>((_res, rej) => { rejectSave = rej; }));
+    const panel = createCustomCivPanel(document.body, { onSave, onCancel: vi.fn() });
+    fillRequiredFields(panel);
+
+    const civNameInput = panel.querySelector<HTMLInputElement>('[data-field="civ-name"]')!;
+    const saveButton = panel.querySelector<HTMLButtonElement>('[data-action="save-custom-civ"]')!;
+    const primaryButtons = Array.from(panel.querySelectorAll<HTMLButtonElement>('[data-section="primary-trait"] button'));
+
+    saveButton.click();
+    expect(civNameInput.disabled).toBe(true);
+    expect(primaryButtons.every(btn => btn.disabled)).toBe(true);
+
+    // Detaching the panel while saving must prevent a late rejection from re-enabling detached controls.
+    panel.remove();
+    rejectSave(new Error('Storage full'));
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(saveButton.disabled).toBe(true);
+    expect(civNameInput.disabled).toBe(true);
+  });
 });
 
 function fillRequiredFields(panel: HTMLElement): void {
