@@ -1313,6 +1313,19 @@ describe('issueBreach (#939)', () => {
     expect(getLastStandPreview(withOffMap, 'gen', genPos).targets.map(t => t.unitId)).not.toContain('cargo');
     expect(getLastStandPreview(withOffMap, 'gen', genPos).targets.map(t => t.unitId)).not.toContain('plane');
     expect(getLastStandPreview(withOffMap, 'gen', genPos).targets.map(t => t.unitId)).toContain('ground');
+
+    const withDead: GameState = {
+      ...withOffMap,
+      units: { ...withOffMap.units, ground: { ...withOffMap.units.ground!, health: 0 } },
+    };
+    expect(getRallyPreview(withDead, 'gen').targets).toEqual([]);
+
+    const eliminatedOwner: GameState = {
+      ...withOffMap,
+      civilizations: { ...withOffMap.civilizations, player: { ...withOffMap.civilizations.player!, isEliminated: true } },
+    };
+    expect(spendHeroicCommandCharge(eliminatedOwner, 'gen')).toBe(eliminatedOwner);
+    expect(getRallyPreview(eliminatedOwner, 'gen').targets).toEqual([]);
   });
 });
 

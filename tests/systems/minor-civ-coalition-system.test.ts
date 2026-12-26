@@ -197,6 +197,12 @@ describe('coalition war activation and grievance lifecycle (Round 3)', () => {
     owned(owned(state.minorCivs, minorId), 'diplomacy').atWarWith = ['ai-1'];
     owned(state.civilizations, 'ai-1').isEliminated = true;
     expect(getMinorCivMobilizationBudget(state, minorId).targetCivId).toBeNull();
+
+    owned(state.minorCivs, minorId).regionalGrievanceByCiv = {
+      'ai-1': { targetCivId: 'ai-1', pressure: 95, status: 'coalition-talks', lastUpdatedTurn: state.turn, causes: [] },
+    };
+    expect(getMinorCivMobilizationBudget(state, minorId).targetCivId).toBeNull();
+    expect(applyRegionalGrievanceForMinorCivConquest(state, minorId, 'ai-1')).toBe(state);
   });
 });
 

@@ -324,7 +324,7 @@ describe('settlement system (#988)', () => {
       expect(proposeSettlement(state, 'attacker', 'defender', fractional, bus)).toBe(state);
     });
 
-    it('rejects self-targeted and eliminated-civilization settlement offers in enqueueSettlementOffer', () => {
+    it('rejects self-targeted and eliminated-civilization settlement offers in enqueueSettlementOffer', async () => {
       const bus = new EventBus();
       const proposed = vi.fn();
       bus.on('diplomacy:settlement-proposed', proposed);
@@ -334,6 +334,16 @@ describe('settlement system (#988)', () => {
       owned(state.civilizations, 'defender').isEliminated = true;
       expect(enqueueSettlementOffer(state, 'attacker', 'defender', [], bus)).toBe(state);
       expect(proposed).not.toHaveBeenCalled();
+
+      const { validateSettlementTerm } = await import('@/systems/settlement-system');
+      const attackerCityId = Object.keys(state.cities).find(id => state.cities[id]?.owner === 'attacker')!;
+      expect(validateSettlementTerm(state, 'attacker', 'defender', {
+        kind: 'transfer_city', cityId: attackerCityId, fromCivId: 'attacker', toCivId: 'defender',
+      }).ok).toBe(false);
+      owned(state.civilizations, 'attacker').gold = 100;
+      expect(validateSettlementTerm(state, 'attacker', 'defender', {
+        kind: 'reparations', fromCivId: 'attacker', toCivId: 'defender', goldAmount: 25,
+      }).ok).toBe(false);
     });
   });
 });

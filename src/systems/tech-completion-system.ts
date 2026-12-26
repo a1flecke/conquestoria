@@ -14,6 +14,7 @@ export function applyResearchCompletionConsequences(
   techId: string,
   bus?: EventBus,
 ): GameState {
+  if (state.civilizations[civId]?.isEliminated) return state;
   let nextState = techId === 'gene-therapy'
     ? chargeUnitsOnGeneTherapyResearch(state, civId)
     : state;
@@ -70,7 +71,7 @@ function settleCompletedTech(
 /** A one-off science grant to a civ's current research; a tech it finishes is settled by `settleCompletedTech`. */
 export function applyResearchGain(state: GameState, civId: string, amount: number, bus?: EventBus): GameState {
   const civ = state.civilizations[civId];
-  if (!civ) return state;
+  if (!civ || civ.isEliminated) return state;
   const result = applyResearchBonus(civ.techState, amount);
   const next: GameState = {
     ...state,

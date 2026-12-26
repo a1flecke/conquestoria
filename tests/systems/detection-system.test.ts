@@ -374,4 +374,14 @@ describe('unique detection unit detection rates', () => {
       expect(nextElim.espionage?.['ai-egypt']?.recentDetections ?? []).toEqual([]);
     }
   });
+
+  it('skips spies owned by an eliminated civilization', () => {
+    for (let i = 0; i < 30; i++) {
+      const state = buildDetectionState(`seed-elim-spy-owner-${i}`, { detectionUnit: 'shadow_warden' });
+      state.turn = i + 1;
+      owned(state.civilizations, 'player').isEliminated = true;
+      const next = processDetection(state, new EventBus());
+      expect(next.espionage?.['ai-egypt']?.recentDetections ?? []).toEqual([]);
+    }
+  });
 });

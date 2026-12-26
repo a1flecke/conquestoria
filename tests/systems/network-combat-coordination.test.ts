@@ -50,5 +50,12 @@ describe('network combat coordination', () => {
     state.units[fixtureValue(sourceId)] = { ...fixtureValue(state.units[fixtureValue(sourceId)]), transportId: undefined };
     state.units[fixtureValue(targetId)] = { ...fixtureValue(state.units[fixtureValue(targetId)]), transportId: 'ship-2' };
     expect(getNetworkCombatCoordination(state, fixtureValue(state.units[fixtureValue(targetId)]), 'attack')).toEqual({ strengthBonus: 0, planId: null });
+
+    state.units[fixtureValue(targetId)] = { ...fixtureValue(state.units[fixtureValue(targetId)]), transportId: undefined, airBase: { kind: 'city', cityId: 'c1' } };
+    expect(getNetworkCombatCoordination(state, fixtureValue(state.units[fixtureValue(targetId)]), 'attack')).toEqual({ strengthBonus: 0, planId: null });
+
+    state.units[fixtureValue(targetId)] = { ...fixtureValue(state.units[fixtureValue(targetId)]), airBase: undefined };
+    owned(state.civilizations, 'player').isEliminated = true;
+    expect(getNetworkCombatCoordination(state, fixtureValue(state.units[fixtureValue(targetId)]), 'attack')).toEqual({ strengthBonus: 0, planId: null });
   });
 });

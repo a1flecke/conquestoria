@@ -147,3 +147,23 @@ it('allows separate independent vassals under one overlord without nesting or du
   expect(fixtureValue(after.civilizations.overlord).diplomacy.vassalage.overlord).toBeNull();
   expect(fixtureValue(after.civilizations.overlord).diplomacy.treaties.filter(t => t.type === 'vassalage')).toHaveLength(2);
 });
+
+it('getVassalageMilitaryCount returns 0 for eliminated civs and excludes dead units', async () => {
+  const { getVassalageMilitaryCount } = await import('@/systems/diplomacy-vassal-rules');
+  const state = makeVassalageFixture();
+  const baseCount = getVassalageMilitaryCount(state, 'overlord');
+  expect(baseCount).toBeGreaterThan(0);
+
+  const firstCombatUnitId = fixtureValue(state.civilizations.overlord).units.find(id => state.units[id]?.owner === 'overlord')!;
+  const withDeadUnit: GameState = {
+    ...state,
+    units: { ...state.units, [firstCombatUnitId]: { ...fixtureValue(state.units[firstCombatUnitId]), health: 0 } },
+  };
+  expect(getVassalageMilitaryCount(withDeadUnit, 'overlord')).toBe(baseCount - 1);
+
+  const eliminated: GameState = {
+    ...state,
+    civilizations: { ...state.civilizations, overlord: { ...fixtureValue(state.civilizations.overlord), isEliminated: true } },
+  };
+  expect(getVassalageMilitaryCount(eliminated, 'overlord')).toBe(0);
+});

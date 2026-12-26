@@ -51,7 +51,8 @@ export type EnqueueResult =
 export function enqueueCityProduction(state: GameState, cityId: string, itemId: string): EnqueueResult {
   const refuse = (reason: EnqueueDenialReason): EnqueueResult => ({ ok: false, state, reason });
   const city = state.cities[cityId];
-  if (!city || !state.civilizations[city.owner]) return refuse('city-not-found');
+  const owner = city ? state.civilizations[city.owner] : undefined;
+  if (!city || !owner || owner.isEliminated) return refuse('city-not-found');
   // Legendary wonders enter a queue only through `startLegendaryWonderBuild`, which runs the wonder system's own
   // eligibility; a bare `legendary:` string has none.
   if (itemId.startsWith('legendary:')) return refuse('legendary-wonder');
@@ -182,7 +183,8 @@ function queueCommandContext(
   expectedRevision: number,
 ): { city: City; materialsRevision: number } | QueueCommandDenialReason {
   const city = state.cities[cityId];
-  if (!city || !state.civilizations[city.owner]) return 'city-not-found';
+  const owner = city ? state.civilizations[city.owner] : undefined;
+  if (!city || !owner || owner.isEliminated) return 'city-not-found';
   const materialsRevision = city.productionMaterials?.queueRevision ?? 0;
   if (expectedRevision !== materialsRevision) return 'stale-revision';
   return { city, materialsRevision };

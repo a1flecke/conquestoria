@@ -37,6 +37,9 @@ export function validateSettlementTerm(
       if (!parties.has(term.fromCivId) || !parties.has(term.toCivId) || term.fromCivId === term.toCivId) {
         return { ok: false, reason: 'A city transfer must be between the two negotiating civilizations.' };
       }
+      if (state.civilizations[term.fromCivId]?.isEliminated || state.civilizations[term.toCivId]?.isEliminated) {
+        return { ok: false, reason: 'Both civilizations must still be active.' };
+      }
       const city = state.cities[term.cityId];
       if (!city || city.owner !== term.fromCivId) {
         return { ok: false, reason: 'That city is not held by the ceding civilization.' };
@@ -49,6 +52,9 @@ export function validateSettlementTerm(
       }
       if (!parties.has(term.fromCivId) || !parties.has(term.toCivId) || term.fromCivId === term.toCivId) {
         return { ok: false, reason: 'Reparations must be between the two negotiating civilizations.' };
+      }
+      if (state.civilizations[term.fromCivId]?.isEliminated || state.civilizations[term.toCivId]?.isEliminated) {
+        return { ok: false, reason: 'Both civilizations must still be active.' };
       }
       const payer = state.civilizations[term.fromCivId];
       if (!payer || payer.gold < term.goldAmount) {

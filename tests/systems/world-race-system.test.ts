@@ -412,5 +412,41 @@ describe('processWorldRacesTurn', () => {
     expect(fixtureValue(result.cities['c-a']).productionQueue).toEqual([LAUNCH_BUILDING]);
     expect(fixtureValue(result.civilizations['b-civ']).gold).toBe(0);
   });
+
+  it('omits eliminated civs from buildWorldRaceIntelSnapshot and never strips a conquered city launch building', () => {
+    const { bus } = withBus();
+    const state = makeState({
+      turn: 5,
+      worldRaces: {
+        'first-satellite': {
+          kind: 'first-satellite',
+          announcedUnlocked: true,
+          announcedLaunchBegun: true,
+          winnerCivId: 'a-civ',
+          completedTurn: 3,
+        },
+      },
+      civilizations: {
+        'a-civ': makeCiv('a-civ', { cities: ['c-a'], gold: 0 }),
+        'b-civ': makeCiv('b-civ', { cities: [], gold: 0 }),
+        'dead-civ': makeCiv('dead-civ', { cities: ['c-dead'], isEliminated: true }),
+      },
+      cities: {
+        'c-a': makeCity('c-a', 'a-civ', { buildings: [LAUNCH_BUILDING] }),
+        'c-dead': makeCity('c-dead', 'dead-civ', { buildings: [COMPONENT_BUILDING] }),
+      },
+      builtNationalProjects: {
+        [`a-civ:${LAUNCH_BUILDING}`]: { civId: 'a-civ', cityId: 'c-a', eraBuilt: 11 },
+        [`b-civ:${LAUNCH_BUILDING}`]: { civId: 'b-civ', cityId: 'c-a', eraBuilt: 11 },
+        [`dead-civ:${COMPONENT_BUILDING}`]: { civId: 'dead-civ', cityId: 'c-dead', eraBuilt: 10 },
+      },
+    });
+
+    expect(buildWorldRaceIntelSnapshot(state, 'dead-civ')).toBeUndefined();
+
+    const result = processWorldRacesTurn(state, bus);
+    expect(fixtureValue(result.cities['c-a']).buildings).toContain(LAUNCH_BUILDING);
+    expect(fixtureValue(result.civilizations['b-civ']).gold).toBe(0);
+  });
 });
 

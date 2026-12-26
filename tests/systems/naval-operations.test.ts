@@ -263,4 +263,18 @@ describe('naval operations and saves (#883)', () => {
     expect(loaded.units['ship-x']!.navalOps).toEqual({ awayTurns: 9 });
     expect(getNavalEnduranceStatus(loaded.units['ship-x']!)).toBe('extended');
   });
+
+  it('resolveNavalOperationsForCiv is a no-op for an eliminated civilization', () => {
+    const state = makeState();
+    const farShip = ship({ id: 'ship-far', owner: 'rome', position: { q: 25, r: 5 } });
+    const withShip: GameState = {
+      ...state,
+      units: { ...state.units, [farShip.id]: farShip },
+      civilizations: {
+        ...state.civilizations,
+        rome: { ...state.civilizations.rome!, isEliminated: true, units: [farShip.id] },
+      },
+    };
+    expect(resolveNavalOperationsForCiv(withShip, 'rome')).toBe(withShip);
+  });
 });

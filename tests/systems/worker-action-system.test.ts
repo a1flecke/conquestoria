@@ -615,4 +615,14 @@ describe('applyWorkerAction with allowReplacement', () => {
     const result = applyWorkerAction(s, 'worker-1', 'farm');
     expect(result.ok).toBe(false);
   });
+
+  it('rejects worker actions when the owning civilization is eliminated', () => {
+    const s = state();
+    owned(s.civilizations, 'player').isEliminated = true;
+    const result = applyWorkerAction(s, 'worker-1', 'farm');
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.reason).toBe('missing-unit');
+    expect(result.state).toBe(s);
+  });
 });

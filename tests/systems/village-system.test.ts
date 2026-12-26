@@ -341,6 +341,24 @@ describe('visitVillage', () => {
     expect(fixtureValue(state.cities[foreignCityId]).food).toBe(10);
     expect(fixtureValue(state.civilizations.player).gold).toBeGreaterThan(goldBefore);
   });
+
+  it('ignores village visits from eliminated civilizations and does not resurrect 0-HP units on illness', () => {
+    const elimState = makeGameState();
+    owned(elimState.civilizations, 'player').isEliminated = true;
+    const elimUnit = ownedFirst(elimState.units, u => u.owner === 'player');
+    elimState.tribalVillages = { 'v-elim': { id: 'v-elim', position: { ...elimUnit.position } } };
+    const resElim = visitVillage(elimState, 'v-elim', elimUnit, () => 0.1);
+    expect(resElim.message).toBe('');
+    expect(elimState.tribalVillages['v-elim']).toEqual({ id: 'v-elim', position: elimUnit.position });
+
+    const state = makeGameState();
+    const deadUnit = ownedFirst(state.units, u => u.owner === 'player');
+    deadUnit.health = 0;
+    state.tribalVillages = { 'v-ill': { id: 'v-ill', position: { ...deadUnit.position } } };
+    const resIll = visitVillage(state, 'v-ill', deadUnit, () => 0.96);
+    expect(resIll.outcome).toBe('illness');
+    expect(state.units[deadUnit.id]?.health).toBe(0);
+  });
 });
 
 describe('rollVillageOutcome', () => {

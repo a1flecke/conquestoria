@@ -412,11 +412,27 @@ describe('getArsenalStatus (#545 MR6)', () => {
     expect(getStrategicArsenalCapacity(state, 'p1')).toBe(1);
 
     const eliminated = makeState({
-      civilizations: { p1: makeCiv({ cities: ['c-foreign'], strategicArsenal: 0, isEliminated: true }) },
+      civilizations: {
+        p1: makeCiv({
+          cities: ['c-foreign'],
+          strategicArsenal: 2,
+          isEliminated: true,
+          diplomacy: {
+            relationships: {},
+            events: [],
+            atWarWith: [],
+            treacheryScore: 0,
+            vassalage: { overlord: null, vassals: [], protectionScore: 0, protectionTimers: [], peakCities: 0, peakMilitary: 0 },
+            treaties: [{ type: 'arms_control_pact', civA: 'p1', civB: 'p2', turnsRemaining: -1, arsenalCap: 1 }],
+          },
+        }),
+      },
       builtNationalProjects: { 'p1:manhattan_project': { civId: 'p1', cityId: 'c-foreign', eraBuilt: 10 } },
       cities: { 'c-foreign': staleCity },
     });
     expect(getStrategicArsenalCapacity(eliminated, 'p1')).toBe(0);
     expect(addWarheadToArsenal(eliminated, 'p1')).toBe(eliminated);
+    expect(spendStrategicArsenal(eliminated, 'p1')).toBe(eliminated);
+    expect(getActiveArmsControlCap(eliminated, 'p1')).toBeNull();
   });
 });

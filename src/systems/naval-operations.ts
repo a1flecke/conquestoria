@@ -176,6 +176,7 @@ export function getNavalOperationalState(
  * `hasActed` before the owner's next `resetUnitTurn`, exactly like land supply's attack proxy.
  */
 export function resolveNavalOperationsForCiv(state: GameState, civId: string): GameState {
+  if (state.civilizations[civId]?.isEliminated) return state;
   const ports = getNavalPorts(state, civId);
   let units: WorkingState['units'] | null = null;
 

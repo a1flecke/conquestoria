@@ -28,7 +28,8 @@ export function processImprovementTurns(state: GameState, bus: EventBus): GameSt
       type: tile.improvement,
     });
     next = clearCompletedWorkerTasksForImprovement(next, tile.coord);
-    if (owner && completedTile.improvement === 'fort') {
+    const ownerActive = Boolean(owner && !next.civilizations[owner]?.isEliminated);
+    if (ownerActive && owner && completedTile.improvement === 'fort') {
       const city = Object.values(next.cities).find(candidate =>
         candidate.owner === owner
         && candidate.ownedTiles.some(coord => hexKey(coord) === hexKey(completedTile.coord)),
@@ -45,16 +46,18 @@ export function processImprovementTurns(state: GameState, bus: EventBus): GameSt
       }
     }
     if (owner) {
-      next = withNotification(next, owner, {
-        message: `${label} completed!`,
-        type: 'success',
-        turn: next.turn,
-        target: {
-          kind: 'map',
-          coord: { ...completedTile.coord },
-          label,
-        },
-      }).state;
+      if (ownerActive) {
+        next = withNotification(next, owner, {
+          message: `${label} completed!`,
+          type: 'success',
+          turn: next.turn,
+          target: {
+            kind: 'map',
+            coord: { ...completedTile.coord },
+            label,
+          },
+        }).state;
+      }
       tiles[key] = { ...completedTile, improvementOwner: undefined };
     }
   }
@@ -73,16 +76,18 @@ export function processImprovementTurns(state: GameState, bus: EventBus): GameSt
     bus.emit('road:completed', { coord: { ...tile.coord } });
     next = clearCompletedWorkerTasksForRoad(next, tile.coord);
     if (roadOwner) {
-      next = withNotification(next, roadOwner, {
-        message: 'Road completed!',
-        type: 'success',
-        turn: next.turn,
-        target: {
-          kind: 'map',
-          coord: { ...completedTile.coord },
-          label: 'Road',
-        },
-      }).state;
+      if (!next.civilizations[roadOwner]?.isEliminated) {
+        next = withNotification(next, roadOwner, {
+          message: 'Road completed!',
+          type: 'success',
+          turn: next.turn,
+          target: {
+            kind: 'map',
+            coord: { ...completedTile.coord },
+            label: 'Road',
+          },
+        }).state;
+      }
       tiles[key] = { ...completedTile, roadOwner: undefined };
     }
   }

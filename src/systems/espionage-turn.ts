@@ -221,6 +221,7 @@ function turnEligibleCapturedSpiesForCiv(state: GameState, civId: string, bus: E
     .some(cityId => state.cities[cityId]?.owner === civId && state.cities[cityId]?.buildings.includes('security-bureau'));
   for (const spy of Object.values(requireIndex(state.espionage!, civId).spies)) {
     const captorId = spy.targetCivId;
+    if (captorId && state.civilizations[captorId]?.isEliminated) continue;
     const captorTechs = captorId ? state.civilizations[captorId]?.techState.completed ?? [] : [];
     const canTurnCapturedSpy = captorTechs.includes('counter-intelligence') || captorTechs.includes('digital-surveillance');
     if (spy.status !== 'captured' || spy.turnedBy || !captorId || !canTurnCapturedSpy) continue;

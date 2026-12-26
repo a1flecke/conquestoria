@@ -24,9 +24,10 @@ export const VASSALAGE_PROTECTION_TURNS = 3;
 export const VASSALAGE_PROTECTION_PENALTY = 20;
 
 export function getVassalageMilitaryCount(state: GameState, civId: string): number {
+  if (state.civilizations[civId]?.isEliminated) return 0;
   return (state.civilizations[civId]?.units ?? []).filter(id => {
     const unit = state.units[id];
-    return unit?.owner === civId && hasAICombatRole(unit.type);
+    return unit?.owner === civId && unit.health > 0 && hasAICombatRole(unit.type);
   }).length;
 }
 

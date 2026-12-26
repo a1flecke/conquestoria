@@ -25,6 +25,9 @@ describe('minor civ war/peace bilateral updates', () => {
     };
     ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith.push(aiId);
     expect(isMinorCivHostileToOwner(state, mcId, aiId)).toBe(true);
+
+    owned(state.civilizations, 'player').isEliminated = true;
+    expect(isMinorCivHostileToOwner(state, mcId, aiId)).toBe(false);
   });
 
   it('declaring war on MC updates both MC and player diplomacy', () => {

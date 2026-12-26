@@ -15,11 +15,13 @@ import { owned, ownedDiplomacy } from '../helpers/owned-state';
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
 describe('zone of control', () => {
-  it('excludes recon, civilians, and air while accepting ordinary combat units', () => {
+  it('excludes recon, civilians, air, dead units, and based units while accepting ordinary combat units', () => {
     expect(isZocEligibleCombatUnit(createUnit('warrior', 'player', { q: 0, r: 0 }, mkC()))).toBe(true);
     expect(isZocEligibleCombatUnit(createUnit('scout', 'player', { q: 0, r: 0 }, mkC()))).toBe(false);
     expect(isZocEligibleCombatUnit(createUnit('worker', 'player', { q: 0, r: 0 }, mkC()))).toBe(false);
     expect(isZocEligibleCombatUnit(createUnit('biplane', 'player', { q: 0, r: 0 }, mkC()))).toBe(false);
+    expect(isZocEligibleCombatUnit({ ...createUnit('warrior', 'player', { q: 0, r: 0 }, mkC()), health: 0 })).toBe(false);
+    expect(isZocEligibleCombatUnit({ ...createUnit('warrior', 'player', { q: 0, r: 0 }, mkC()), airBase: { kind: 'city', cityId: 'c1' } })).toBe(false);
   });
 
   it('finds a hostile same-domain source across the horizontal wrap', () => {

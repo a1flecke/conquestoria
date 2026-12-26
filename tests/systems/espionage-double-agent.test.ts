@@ -243,4 +243,27 @@ describe('capture and turning', () => {
       feedsFalseIntel: true,
     });
   });
+
+  it('does not turn a captured spy when the captor civilization is eliminated', () => {
+    const { state, targetCivId } = fixture({ status: 'captured', capturedOnTurn: 4 });
+    const captor = fixtureValue(state.civilizations[targetCivId]);
+    const eliminatedCaptorState: GameState = {
+      ...state,
+      turn: 5,
+      civilizations: {
+        ...state.civilizations,
+        [targetCivId]: {
+          ...captor,
+          isEliminated: true,
+          techState: { ...captor.techState, completed: [...captor.techState.completed, 'counter-intelligence'] },
+        },
+      },
+    };
+    const bus = new EventBus();
+    let detectedCount = 0;
+    bus.on('espionage:spy-detected', () => { detectedCount += 1; });
+    const next = processEspionageTurn(eliminatedCaptorState, bus);
+    expect(fixtureValue(fixtureValue(next.espionage!.player).spies['spy-1']).turnedBy).toBeUndefined();
+    expect(detectedCount).toBe(0);
+  });
 });
