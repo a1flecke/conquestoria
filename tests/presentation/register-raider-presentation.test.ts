@@ -202,4 +202,33 @@ describe('raider presentation', () => {
     bus.emit('barbarian:spawned', { campId: 'camp-1', unitId: 'unit-1' });
     expect(ctx.deliver).toHaveBeenCalledTimes(2);
   });
+
+  it('plays barbarianResurgence SFX only when the affected civ is the active viewer', () => {
+    const bus = new EventBus();
+    const ctx = makePresentationContext({ state: { currentPlayer: 'p2' } });
+
+    registerRaiderPresentation(bus, ctx);
+    bus.emit('threat:barbarian-resurgence', { civId: 'p1', landmassId: 'l1', campId: 'camp-1', position: { q: 0, r: 0 }, isBanditLord: false });
+    expect(ctx.playCue).not.toHaveBeenCalled();
+
+    bus.emit('threat:barbarian-resurgence', { civId: 'p2', landmassId: 'l1', campId: 'camp-2', position: { q: 1, r: 0 }, isBanditLord: false });
+    expect(ctx.playCue).toHaveBeenCalledWith('barbarianResurgence');
+  });
+
+  it('delivers unit:hold-siege-ended to the besieging unit owner rather than currentPlayer', () => {
+    const bus = new EventBus();
+    const ctx = makePresentationContext({
+      state: {
+        currentPlayer: 'p1',
+        units: { 'unit-p2': { owner: 'p2' } } as never,
+        civilizations: { p1: humanCiv(), p2: humanCiv() } as never,
+      },
+    });
+
+    registerRaiderPresentation(bus, ctx);
+    bus.emit('unit:hold-siege-ended', { unitId: 'unit-p2', cityId: 'city-a', reason: 'The city is gone.' });
+
+    expect(ctx.deliver).toHaveBeenCalledWith('p2', 'Siege ended: The city is gone.', 'info');
+    expect(ctx.deliver).not.toHaveBeenCalledWith('p1', expect.anything(), expect.anything());
+  });
 });

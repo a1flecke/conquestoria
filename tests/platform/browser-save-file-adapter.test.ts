@@ -37,6 +37,27 @@ describe('createBrowserSaveFileAdapter', () => {
     }
   });
 
+  it('returns an error outcome and immediately revokes the blob URL if anchor.click throws', async () => {
+    const adapter = createBrowserSaveFileAdapter();
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:save-fail');
+    const revokeObjectURL = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    vi.spyOn(document, 'createElement').mockImplementation(((tagName: string) => {
+      const element = Document.prototype.createElement.call(document, tagName);
+      if (tagName === 'a') {
+        element.click = () => {
+          throw new Error('download blocked');
+        };
+      }
+      return element;
+    }) as typeof document.createElement);
+
+    await expect(adapter.exportText('save.json', '{"turn":1}')).resolves.toEqual({
+      status: 'error',
+      message: 'Save file could not be written.',
+    });
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:save-fail');
+  });
+
   it('reports browser picker cancellation', async () => {
     const adapter = createBrowserSaveFileAdapter();
     const inputs: HTMLInputElement[] = [];

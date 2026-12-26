@@ -107,15 +107,27 @@ describe('city presentation', () => {
     expect(timesCuePlayed(ctx, 'nationalProjectBuilt')).toBe(0);
   });
 
-  it('announces an expired national project and plays its SFX', () => {
+  it('announces an expired national project and plays its SFX only for the active viewer', () => {
     const bus = new EventBus();
-    const ctx = makePresentationContext({ state: { cities: { 'city-a': city() } as never } });
+    const ctx = makePresentationContext({ state: { currentPlayer: 'p1', cities: { 'city-a': city() } as never } });
 
     registerCityPresentation(bus, ctx);
     bus.emit('city:national-project-expired', { civId: 'p1', cityId: 'city-a', buildingId: 'grand_bazaar' });
 
     expect(ctx.deliver).toHaveBeenCalledWith('p1', expect.stringContaining('expired'), 'warning');
     expect(timesCuePlayed(ctx, 'nationalProjectExpired')).toBe(1);
+  });
+
+  it('does not play national project built or expired SFX cues for a non-active civ', () => {
+    const bus = new EventBus();
+    const ctx = makePresentationContext({ state: { currentPlayer: 'p2', cities: { 'city-a': city({ owner: 'p1' }) } as never } });
+
+    registerCityPresentation(bus, ctx);
+    bus.emit('city:building-complete', { cityId: 'city-a', buildingId: 'grand_bazaar' });
+    bus.emit('city:national-project-expired', { civId: 'p1', cityId: 'city-a', buildingId: 'grand_bazaar' });
+
+    expect(timesCuePlayed(ctx, 'nationalProjectBuilt')).toBe(0);
+    expect(timesCuePlayed(ctx, 'nationalProjectExpired')).toBe(0);
   });
 
   it('announces a dropped production item', () => {

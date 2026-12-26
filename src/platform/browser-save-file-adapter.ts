@@ -3,15 +3,22 @@ import type { SaveFileAdapter, SaveFileExportOutcome, SaveFileReadResult } from 
 export function createBrowserSaveFileAdapter(documentRef: Document = document): SaveFileAdapter {
   return {
     async exportText(filename: string, text: string): Promise<SaveFileExportOutcome> {
-      const blob = new Blob([text], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const anchor = documentRef.createElement('a');
-      anchor.href = url;
-      anchor.download = filename;
-      anchor.click();
-      // Defer revocation so Safari/WebKit can start streaming the blob download before the URL is freed.
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      return { status: 'success' };
+      let url: string | null = null;
+      try {
+        const blob = new Blob([text], { type: 'application/json' });
+        url = URL.createObjectURL(blob);
+        const anchor = documentRef.createElement('a');
+        anchor.href = url;
+        anchor.download = filename;
+        anchor.click();
+        // Defer revocation so Safari/WebKit can start streaming the blob download before the URL is freed.
+        const createdUrl = url;
+        setTimeout(() => URL.revokeObjectURL(createdUrl), 1000);
+        return { status: 'success' };
+      } catch {
+        if (url) URL.revokeObjectURL(url);
+        return { status: 'error', message: 'Save file could not be written.' };
+      }
     },
 
     async importText(): Promise<SaveFileReadResult> {

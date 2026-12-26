@@ -8,7 +8,9 @@ import { getEffectiveGoldPerTurn, getRouteTechGoldBonus } from '@/systems/trade-
 export const registerTradePresentation: PresentationRegistrar = (bus, ctx) => {
   const unsubscribers = [
     bus.on('trade:route-delivered', ({ unitId }) => {
-      ctx.requestDeliveryVisual(unitId);
+      if (!ctx.isPresentationSuppressed()) {
+        ctx.requestDeliveryVisual(unitId);
+      }
     }),
     bus.on('trade:route-created', ({ route }) => {
       const state = ctx.session.getState();

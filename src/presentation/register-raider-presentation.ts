@@ -37,7 +37,9 @@ export const registerRaiderPresentation: PresentationRegistrar = (bus, ctx) => {
         ? `${banditLordName ?? 'A bandit lord'} has united the raiders and threatens your lands!`
         : 'Barbarian forces are resurgent on your lands!';
       ctx.notifier.deliver(civId, message, 'warning');
-      ctx.playCue('barbarianResurgence');
+      if (civId === ctx.session.getState().currentPlayer) {
+        ctx.playCue('barbarianResurgence');
+      }
     }),
     bus.on('barbarian:city-attacked', ({ cityId, hpLost }) => {
       const state = ctx.session.getState();
@@ -77,11 +79,13 @@ export const registerRaiderPresentation: PresentationRegistrar = (bus, ctx) => {
       ctx.notifier.deliver(recipientCivId, message, attackerDied ? 'success' : 'info');
     }),
     // #974: an automation that stops silently is worse than no automation.
-    bus.on('unit:hold-siege-ended', ({ reason }) => {
+    // Deliver to the unit's actual owner (not currentPlayer) so hot-seat seats never cross-notify.
+    bus.on('unit:hold-siege-ended', ({ unitId, reason }) => {
       const state = ctx.session.getState();
-      const viewer = state.currentPlayer;
-      if (!state.civilizations[viewer]?.isHuman) return;
-      ctx.notifier.deliver(viewer, `Siege ended: ${reason}`, 'info');
+      const unit = state.units[unitId];
+      if (!unit) return;
+      if (!state.civilizations[unit.owner]?.isHuman) return;
+      ctx.notifier.deliver(unit.owner, `Siege ended: ${reason}`, 'info');
     }),
     bus.on('city:bombarded', ({ cityId, recipientCivId, source, hpLost, domain }) => {
       const state = ctx.session.getState();
