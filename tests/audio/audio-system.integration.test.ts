@@ -768,7 +768,7 @@ describe('AudioSystem integration', () => {
     expect(loader.get).toHaveBeenCalledWith(CRISIS_SFX['hunt-onset'].file);
     state.currentPlayer = 'egypt';
     busHelper.emit('currentPlayer:changed-after-handoff', {
-      civId: 'egypt', atWarCount: 0, unrestCityCount: 0, nearDefeat: false, inBeastTerritory: false,
+      civId: 'egypt', civType: 'egypt', era: 1, atWarCount: 0, unrestCityCount: 0, nearDefeat: false, inBeastTerritory: false,
     });
     finishLoad(ctx.createBuffer(1, 44100, 44100));
     await result;
