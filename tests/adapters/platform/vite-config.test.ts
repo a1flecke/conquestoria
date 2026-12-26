@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Plugin, UserConfig } from 'vite';
-import viteConfig from '../../vite.config';
+import viteConfig from '../../../vite.config';
 
 function resolveConfig(mode: string, tauriPlatform?: string): UserConfig {
   if (typeof viteConfig !== 'function') {

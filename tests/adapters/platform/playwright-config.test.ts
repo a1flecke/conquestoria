@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import playwrightConfig, { resolvePlaywrightDevCommand, resolvePlaywrightProjects } from '../../playwright.config';
+import playwrightConfig, { resolvePlaywrightDevCommand, resolvePlaywrightProjects } from '../../../playwright.config';
 
 describe('playwright config', () => {
   it('starts the dev server without requiring mise on CI runners', () => {

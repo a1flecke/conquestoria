@@ -20,7 +20,7 @@ export const ADAPTER_GROUPS = [
   { name: 'input', path: ['^src/adapters/input/'], pathNot: [] },
   { name: 'audio', path: ['^src/adapters/audio/', '^src/audio/'], pathNot: [] },
   { name: 'storage', path: ['^src/adapters/storage/', '^src/storage/(db|save-manager|save-file-transfer|settings-merge)\\.ts$'], pathNot: [] },
-  { name: 'platform', path: ['^src/adapters/platform/', '^src/platform/'], pathNot: [] },
+  { name: 'platform', path: ['^src/adapters/platform/'], pathNot: [] },
   { name: 'devtools', path: ['^src/adapters/devtools/', '^src/testing/(e2e-[^/]+|freight-[^/]+)\\.ts$'], pathNot: [] },
 ];
 

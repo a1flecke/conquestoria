@@ -110,7 +110,7 @@ describe('#1232 verification impact map', () => {
       'ai-long-horizon': 'M:tests/simulation/long-horizon/campaign-matrix.ts',
       'performance-paths': 'M:src/engine/turn/turn-manager.ts',
       'wonder-content': 'M:src/systems/wonder-definitions.ts',
-      'dual-release': 'M:src/platform/browser-save-file-adapter.ts',
+      'dual-release': 'M:src/adapters/platform/browser-save-file-adapter.ts',
       'macos-app-package': 'M:src-tauri/tauri.conf.json',
       'audio-sfx': 'M:public/audio/sfx/example.ogg',
       'docs-lifecycle': 'M:docs/superpowers/plans/README.md',

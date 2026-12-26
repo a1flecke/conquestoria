@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createBrowserSaveFileAdapter } from '@/platform/browser-save-file-adapter';
+import { createBrowserSaveFileAdapter } from '@/adapters/platform/browser-save-file-adapter';
 
 describe('createBrowserSaveFileAdapter', () => {
   beforeEach(() => {

@@ -1,10 +1,10 @@
-import { fixtureValue } from '../helpers/fixture-value';
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import vm from 'node:vm';
-import { registerConquestoriaServiceWorker } from '@/platform/service-worker';
-import { precacheBuildAssets } from '../../scripts/version-sw-cache.mjs';
+import { registerConquestoriaServiceWorker } from '@/adapters/platform/service-worker';
+import { precacheBuildAssets } from '../../../scripts/version-sw-cache.mjs';
 
 describe('registerConquestoriaServiceWorker', () => {
   it('registers the GitHub Pages service worker for web builds', async () => {
@@ -123,7 +123,7 @@ function loadServiceWorkerListeners(
   };
   sandbox.self = sandbox;
   vm.createContext(sandbox);
-  const source = readFileSync(resolve(__dirname, '../../public/sw.js'), 'utf-8');
+  const source = readFileSync(resolve(__dirname, '../../../public/sw.js'), 'utf-8');
   vm.runInContext(precacheBuildAssets(source, options.buildAssets ?? []), sandbox);
   return listeners as SwListeners;
 }
@@ -162,7 +162,7 @@ describe('public/sw.js — activate handler cache versioning', () => {
   it('does not delete a cache that already matches the current CACHE_NAME', async () => {
     // Read the real CACHE_NAME out of the source instead of hardcoding it, so this
     // test doesn't silently drift from public/sw.js's actual current value.
-    const source = readFileSync(resolve(__dirname, '../../public/sw.js'), 'utf-8');
+    const source = readFileSync(resolve(__dirname, '../../../public/sw.js'), 'utf-8');
     const match = source.match(/const CACHE_NAME = '([^']+)'/);
     expect(match).toBeTruthy();
     const currentCacheName = match![1];
@@ -178,7 +178,7 @@ describe('public/sw.js — activate handler cache versioning', () => {
   });
 
   it('install handler precaches into the current CACHE_NAME', async () => {
-    const source = readFileSync(resolve(__dirname, '../../public/sw.js'), 'utf-8');
+    const source = readFileSync(resolve(__dirname, '../../../public/sw.js'), 'utf-8');
     const match = source.match(/const CACHE_NAME = '([^']+)'/);
     const currentCacheName = match![1];
 
@@ -194,7 +194,7 @@ describe('public/sw.js — activate handler cache versioning', () => {
   });
 
   it('precaches every declared Era 13 network stinger for offline play', () => {
-    const source = readFileSync(resolve(__dirname, '../../public/sw.js'), 'utf-8');
+    const source = readFileSync(resolve(__dirname, '../../../public/sw.js'), 'utf-8');
     for (const cue of ['constructive-resolution', 'hostile-warning', 'hostile-consequence', 'surge', 'recovery']) {
       expect(source).toContain(`/conquestoria/audio/stinger/network/${cue}.ogg`);
     }

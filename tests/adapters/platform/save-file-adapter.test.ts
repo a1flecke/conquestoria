@@ -6,19 +6,19 @@ const mocks = vi.hoisted(() => ({
   createTauriSaveFileAdapter: vi.fn(),
 }));
 
-vi.mock('@/platform/distribution', () => ({
+vi.mock('@/adapters/platform/distribution', () => ({
   isTauriDistribution: mocks.isTauriDistribution,
 }));
 
-vi.mock('@/platform/browser-save-file-adapter', () => ({
+vi.mock('@/adapters/platform/browser-save-file-adapter', () => ({
   createBrowserSaveFileAdapter: mocks.createBrowserSaveFileAdapter,
 }));
 
-vi.mock('@/platform/tauri-save-file-adapter', () => ({
+vi.mock('@/adapters/platform/tauri-save-file-adapter', () => ({
   createTauriSaveFileAdapter: mocks.createTauriSaveFileAdapter,
 }));
 
-import { getSaveFileAdapter } from '@/platform/save-file-adapter';
+import { getSaveFileAdapter } from '@/adapters/platform/save-file-adapter';
 
 describe('getSaveFileAdapter', () => {
   const browserAdapter = {

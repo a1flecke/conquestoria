@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolveDistribution, shouldRegisterServiceWorker } from '@/platform/distribution';
+import { resolveDistribution, shouldRegisterServiceWorker } from '@/adapters/platform/distribution';
 
 describe('distribution platform detection', () => {
   it('defaults to the web distribution', () => {

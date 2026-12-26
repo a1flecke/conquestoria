@@ -101,5 +101,5 @@ See `CLAUDE.md` for the full rules index and architecture details. Key invariant
 - **Deterministic RNG**: Never use `Math.random()` in `src/`; use seeded simulation RNG (`createSimulationRng()`).
 - **Type safety**: Never bypass TypeScript with `as unknown as`, `@ts-ignore`, or `@ts-expect-error` in `src/`.
 - **UI & rendering**: Canvas 2D renders the hex map; DOM/CSS handles UI panels using `textContent`/`createTextNode()` (never `innerHTML` with interpolated game strings) and `createGameButton()` for buttons. `src/main.ts` is a composition root only.
-- **Dual-release boundary**: Shared gameplay, UI, renderer, and save code stay distribution-neutral; browser-vs-Tauri differences belong behind `src/platform/`.
+- **Dual-release boundary**: Shared gameplay, UI, renderer, and save code stay distribution-neutral; browser-vs-Tauri differences belong behind `src/adapters/platform/`.
 - **Tests**: Mirror `src/` under `tests/` (`*.test.ts`). Add a failing regression test for the exact behavior before changing production code.
