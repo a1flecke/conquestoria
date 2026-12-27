@@ -30,6 +30,7 @@ import {
   isQuestObjectiveComplete,
   isQuestTargetFeasible,
 } from './quest-objective-system';
+import { withUnit } from '@/systems/unit-record';
 
 export type ChainTransition =
   | { type: 'issued'; majorCivId: string; minorCivId: string; quest: Quest }
@@ -182,7 +183,7 @@ function applyReward(
     if (position) {
       const idCounters = draftOf(nextState.idCounters);
       const unit = createUnitForCiv(nextState, reward.freeUnit, majorCivId, position, idCounters);
-      nextState = { ...nextState, idCounters, units: { ...nextState.units, [unit.id]: unit } };
+      nextState = { ...withUnit(nextState, unit), idCounters };
       nextState = withMajorCiv(nextState, majorCivId, current => ({ ...current, units: [...current.units, unit.id] }));
     }
   }

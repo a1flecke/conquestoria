@@ -24,6 +24,7 @@ import { createUnit } from '@/systems/unit-lifecycle';
 import { findSpyReturnTile } from '@/systems/unit-spawn-placement';
 import { removeUnits } from '@/systems/unit-removal-system';
 import type { PanelActionsCommonDeps, PanelActionsCrossCalls } from './panel-actions-shared';
+import { withUnit } from '@/systems/unit-record';
 
 export interface EspionagePanelActionsController {
   openEspionagePanel(): void;
@@ -222,9 +223,8 @@ export function createEspionagePanelActionsController(
         };
         const { [spyId]: _old, ...rest } = ownerEsp!.spies;
         deps.session.commit({
-          ...deps.session.getState(),
+          ...withUnit(deps.session.getState(), newUnit),
           idCounters,
-          units: { ...deps.session.getState().units, [newUnit.id]: newUnit },
           civilizations: {
             ...deps.session.getState().civilizations,
             [currentPlayer]: { ...player, units: [...player.units, newUnit.id] },
@@ -273,9 +273,8 @@ export function createEspionagePanelActionsController(
         const rekeyed = { ...requireIndex(unembedded.spies, spyId), id: newUnit.id };
         const { [spyId]: _old, ...rest } = unembedded.spies;
         deps.session.commit({
-          ...deps.session.getState(),
+          ...withUnit(deps.session.getState(), newUnit),
           idCounters,
-          units: { ...deps.session.getState().units, [newUnit.id]: newUnit },
           civilizations: {
             ...deps.session.getState().civilizations,
             [currentPlayer]: { ...requireIndex(deps.session.getState().civilizations, currentPlayer), units: [...requireIndex(deps.session.getState().civilizations, currentPlayer).units, newUnit.id] },

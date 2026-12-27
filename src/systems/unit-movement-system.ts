@@ -45,6 +45,7 @@ import { buildMovePresentationByViewer } from '@/systems/viewer-event-presentati
 import { isNavalTransportUnit, syncTransportCargoPositions } from '@/systems/transport-system';
 import { syncCarrierBasedAircraft } from '@/systems/air-base-state';
 import { settleTechsCompletedSince } from './tech-completion-system';
+import { withUnit } from '@/systems/unit-record';
 
 export interface WonderDiscoveryResult {
   wonderId: string;
@@ -179,13 +180,7 @@ export function executeValidatedUnitMove(
   }
   const actualTo = moved.position;
   const presentationByViewer = buildMovePresentationByViewer(state, unit, executedPath);
-  let nextState: GameState = {
-    ...state,
-    units: {
-      ...state.units,
-      [unitId]: moved,
-    },
-  };
+  let nextState: GameState = withUnit(state, moved);
   // #1807 one-shot: a reposition spends the Seize grant's attack permission. This is the
   // grant's only `.spent` write — every attack path already zeroes the granted movement
   // itself — and it is what keeps §19's budget "reposition, or make another legal attack"
@@ -194,13 +189,7 @@ export function executeValidatedUnitMove(
   // battle/capture attribution reads it whether or not it is spent.
   const grant = unit.seizeGrantedBy;
   if (grant && grant.turn === state.turn && grant.spent !== true) {
-    nextState = {
-      ...nextState,
-      units: {
-        ...nextState.units,
-        [unitId]: { ...moved, seizeGrantedBy: { ...grant, spent: true } },
-      },
-    };
+    nextState = withUnit(nextState, { ...moved, seizeGrantedBy: { ...grant, spent: true } });
   }
   nextState = recordFreightPassageTravel(nextState, moved, executedPath);
   // #1693: every naval transport hull carries its cargo, not only the plain 'transport'. Testing the type name

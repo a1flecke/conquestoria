@@ -53,6 +53,7 @@ import {
   recordFalseReport,
 } from './espionage-spy-lifecycle';
 import { createSimulationRng } from '@/kernel/simulation-rng';
+import { withUnit } from '@/systems/unit-record';
 
 /**
  * Espionage turn orchestration (#1009): the per-civ spy tick (`processSpyTurn`)
@@ -492,7 +493,7 @@ function applySpyTurnEvents(
           if (isLegalSpawnTile(state, ARMS_SMUGGLING_SPAWN, pos)) {
             const idCounters = draftOf(state.idCounters);
             const hostileUnit = createUnit(ARMS_SMUGGLING_SPAWN.unitType, ARMS_SMUGGLING_SPAWN.ownerId, pos, idCounters);
-            state = { ...state, idCounters, units: { ...state.units, [hostileUnit.id]: hostileUnit } };
+            state = { ...withUnit(state, hostileUnit), idCounters };
             bus.emit('unit:created', { unit: hostileUnit });
           }
         }

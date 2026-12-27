@@ -19,6 +19,7 @@ import { createUnit } from '@/systems/unit-lifecycle';
 import { UNIT_CLASS_BY_TYPE } from '@/systems/unit-modifier-definitions';
 import { findCityUnitSpawnTile } from '@/systems/unit-spawn-placement';
 import { getTrainedMovementBonus } from '@/systems/unit-trained-movement-bonus';
+import { withUnit } from '@/systems/unit-record';
 
 /**
  * #1202 — the one place a finished trainable unit enters `GameState`.
@@ -106,7 +107,7 @@ export function completeUnitProduction(
     if (!based.ok) return { ok: false, reason: based.reason };
     next = based.state;
   } else {
-    next = { ...next, units: { ...next.units, [unit.id]: unit } };
+    next = withUnit(next, unit);
   }
   const owner = requireIndex(next.civilizations, civId);
   next = { ...next, civilizations: { ...next.civilizations, [civId]: { ...owner, units: [...owner.units, unit.id] } } };

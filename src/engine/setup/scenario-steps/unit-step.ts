@@ -4,6 +4,7 @@ import { createUnit } from '@/systems/unit-lifecycle';
 import { resolveCivDefinition } from '@/systems/civ-registry';
 import { hexKey } from '@/kernel/hex-utils';
 import { ScenarioError, type UnitStep } from '@/engine/setup/scenario-types';
+import { withUnit } from '@/systems/unit-record';
 
 export function applyUnitStep(state: GameState, step: UnitStep): GameState {
   const civ = state.civilizations[step.civId];
@@ -24,9 +25,8 @@ export function applyUnitStep(state: GameState, step: UnitStep): GameState {
   const unit: Unit = { ...createUnit(step.type, step.civId, step.position, idCounters, civDef?.bonusEffect), ...step.overrides };
 
   return {
-    ...state,
+    ...withUnit(state, unit),
     idCounters,
-    units: { ...state.units, [unit.id]: unit },
     civilizations: {
       ...state.civilizations,
       [step.civId]: { ...civ, units: [...civ.units, unit.id] },

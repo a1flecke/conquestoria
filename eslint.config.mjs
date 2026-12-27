@@ -31,6 +31,12 @@ const handRolledResult = {
   message: 'Declare this with Result or Refused from @/kernel/result.',
 };
 
+// #2358: one record is replaced by one updater, so no caller can write a unit under another unit's id.
+const handWrittenUnitWrite = {
+  selector: 'Property[key.name="units"] > ObjectExpression[properties.length=2][properties.0.argument.property.name="units"][properties.1.computed=true]',
+  message: 'Use withUnit(state, unit) from @/systems/unit-record.',
+};
+
 export default defineConfig([
   { ignores: ['**/.verification/**', '**/dist/**'] },
   {
@@ -63,7 +69,7 @@ export default defineConfig([
         'ts-ignore': true,
         'ts-nocheck': true,
       }],
-      'no-restricted-syntax': ['error', doubleAssertion, htmlInterpolation, sharedHelper, handRolledResult],
+      'no-restricted-syntax': ['error', doubleAssertion, htmlInterpolation, sharedHelper, handRolledResult, handWrittenUnitWrite],
       'no-unsanitized/property': ['error', { escape: { methods: ['trustedSpriteMarkup'] } }],
       'no-unsanitized/method': 'error',
       'conquestoria/adapter-commands': 'error',
@@ -77,7 +83,7 @@ export default defineConfig([
   },
   {
     files: ['src/kernel/guards.ts', 'src/kernel/compare.ts', 'src/kernel/text.ts', 'src/kernel/hex-utils.ts', 'src/kernel/trusted-markup.ts', 'src/adapters/ui/dom-text.ts', 'src/engine/ai/ai-personality.ts'],
-    rules: { 'no-restricted-syntax': ['error', doubleAssertion, htmlInterpolation, handRolledResult] },
+    rules: { 'no-restricted-syntax': ['error', doubleAssertion, htmlInterpolation, handRolledResult, handWrittenUnitWrite] },
   },
   {
     // #1995: the GameState invariant oracle inspects state that may break its own types (a corrupt save or a buggy
@@ -93,12 +99,20 @@ export default defineConfig([
     // #2358: loading reads saves written by older versions (or edited by hand), so the current types do not describe
     // its input, and a guard they call redundant is what makes an old save load.
     files: ['src/engine/persistence/**/*.ts'],
-    rules: { '@typescript-eslint/no-unnecessary-condition': 'off' },
+    rules: {
+      '@typescript-eslint/no-unnecessary-condition': 'off',
+      // A saved unit's own id is unchecked here, so a migration writes it back under the key it was read from.
+      'no-restricted-syntax': ['error', doubleAssertion, htmlInterpolation, sharedHelper, handRolledResult],
+    },
+  },
+  {
+    files: ['src/systems/unit-record.ts'],
+    rules: { 'no-restricted-syntax': ['error', doubleAssertion, htmlInterpolation, sharedHelper, handRolledResult] },
   },
   {
     files: ['src/engine/ai/ai-production.ts'],
     rules: {
-      'no-restricted-syntax': ['error', doubleAssertion, htmlInterpolation, sharedHelper, handRolledResult, {
+      'no-restricted-syntax': ['error', doubleAssertion, htmlInterpolation, sharedHelper, handRolledResult, handWrittenUnitWrite, {
         selector: 'BinaryExpression[operator=/^(===|!==|==|!=)$/] > Literal[value="warhead"]',
         message: 'Score buildings via the generic production rules instead of branching on the warhead ID.',
       }, {

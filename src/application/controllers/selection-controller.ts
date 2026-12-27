@@ -28,6 +28,7 @@ import { createSelectionVisibilitySlice } from './selection-visibility';
 import { renderUnitInfoWithCommands } from './selection-unit-commands';
 import { executeBoardTransport } from './selection-commands-transport';
 import type { SelectionCommonDeps, SelectionCore } from './selection-shared';
+import { withUnit } from '@/systems/unit-record';
 
 export type { SelectionControllerRenderer } from './selection-shared';
 export type SelectionControllerDeps = SelectionCommonDeps;
@@ -262,10 +263,7 @@ export function createSelectionController(deps: SelectionControllerDeps): Select
       if (movingUnit?.automation?.mode === 'journey') {
         const movedUnit = session.getState().units[unitId];
         if (movedUnit) {
-          session.commit({
-            ...session.getState(),
-            units: { ...session.getState().units, [unitId]: { ...movedUnit, automation: undefined } },
-          });
+          session.commit(withUnit(session.getState(), { ...movedUnit, automation: undefined }));
         }
         renderLoop.setJourneyPath(null);
       }

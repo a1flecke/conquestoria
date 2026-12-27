@@ -20,6 +20,7 @@ import { projectUnitForPlayer } from '@/systems/espionage-stealth';
 import { resolveChallengeForCiv, resolvePressureSeverityForCiv } from '@/systems/opponent-challenge';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { hexKey, mapHexesInRange } from '@/kernel/hex-utils';
+import { withUnit } from '@/systems/unit-record';
 
 // #545 spec §7: "an overwhelming, deterministic rawDamage value (large enough to
 // floor almost any target)". Worst realistic stacked city defense against an 'air'
@@ -119,7 +120,7 @@ export function resolveStrategicStrike(
     const actorVisibility = state.civilizations[actorCivId]?.visibility;
     const observedByActor = actorVisibility !== undefined && getVisibility(actorVisibility, targetCity.position) === 'visible';
     garrison = { unitId: garrisonUnit.id, hpLost: Math.max(0, safeGarrisonHealth - health), observedByActor };
-    nextState = { ...nextState, units: { ...nextState.units, [garrisonUnit.id]: { ...garrisonUnit, health } } };
+    nextState = withUnit(nextState, { ...garrisonUnit, health });
   }
 
   const goldLost = getStrikeGoldLoss(targetCiv.gold, hasGarrison);

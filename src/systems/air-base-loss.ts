@@ -6,6 +6,7 @@ import { mapDistance } from '@/kernel/hex-utils';
 import { UNIT_DEFINITIONS } from './unit-definitions';
 import { withNewOwner } from './unit-trained-movement-bonus';
 import { removeUnits } from '@/systems/unit-removal-system';
+import { withUnit } from '@/systems/unit-record';
 
 /**
  * Air bases and what happens to their aircraft when one is lost: rosters, capacity, compatible
@@ -137,13 +138,7 @@ export function resolveAirBaseLoss(
       const destination = reachableBases(nextState, unit.id)[0];
       if (destination) {
         const position = getAirBasePosition(nextState, destination)!;
-        nextState = {
-          ...nextState,
-          units: {
-            ...nextState.units,
-            [unit.id]: { ...requireIndex(nextState.units, unit.id), airBase: destination, position: { ...position } },
-          },
-        };
+        nextState = withUnit(nextState, { ...requireIndex(nextState.units, unit.id), airBase: destination, position: { ...position } });
         outcomes.push({ aircraftId: unit.id, outcome: 'evacuated' });
       } else {
         const removed = removeAirUnits(nextState, new Set([unit.id]));
@@ -166,10 +161,7 @@ export function resolveAirBaseLoss(
           : roll === 1 ? 'destroyed' : 'captured';
       if (resolution === 'evacuated') {
         const position = getAirBasePosition(nextState, destination!)!;
-        nextState = {
-          ...nextState,
-          units: { ...nextState.units, [unit.id]: { ...requireIndex(nextState.units, unit.id), airBase: destination!, position: { ...position } } },
-        };
+        nextState = withUnit(nextState, { ...requireIndex(nextState.units, unit.id), airBase: destination!, position: { ...position } });
       } else if (resolution === 'destroyed') {
         nextState = removeAirUnits(nextState, new Set([unit.id]));
       } else {
@@ -177,8 +169,7 @@ export function resolveAirBaseLoss(
         const { airStrain: _capturedStrain, ...current } = requireIndex(nextState.units, unit.id);
         const previousOwner = current.owner;
         nextState = {
-          ...nextState,
-          units: { ...nextState.units, [unit.id]: withNewOwner(nextState, current, cause.victorId) },
+          ...withUnit(nextState, withNewOwner(nextState, current, cause.victorId)),
           civilizations: Object.fromEntries(Object.entries(nextState.civilizations).map(([civId, civilization]) => [
             civId,
             civId === previousOwner

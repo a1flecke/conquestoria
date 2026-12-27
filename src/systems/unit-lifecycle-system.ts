@@ -6,6 +6,7 @@ import {
 } from '@/systems/civilization-elimination-system';
 import { removeUnits } from '@/systems/unit-removal-system';
 import { getUnmovedUnits } from '@/systems/unit-order-state';
+import { withUnit } from '@/systems/unit-record';
 
 export function skipUnitForTurn(unit: Unit): Unit {
   return {
@@ -22,13 +23,7 @@ export function skipUnitInState(state: GameState, civId: string, unitId: string)
     return state;
   }
 
-  return {
-    ...state,
-    units: {
-      ...state.units,
-      [unitId]: skipUnitForTurn(unit),
-    },
-  };
+  return withUnit(state, skipUnitForTurn(unit));
 }
 
 export function removePlayerUnitFromState(
@@ -65,18 +60,12 @@ export function fortifyUnitInState(state: GameState, civId: string, unitId: stri
     return state;
   }
 
-  return {
-    ...state,
-    units: {
-      ...state.units,
-      [unitId]: {
+  return withUnit(state, {
         ...unit,
         isFortified: true,
         hasActed: true,
         movementPointsLeft: 0,
-      },
-    },
-  };
+      });
 }
 
 export function unfortifyUnitInState(state: GameState, civId: string, unitId: string): GameState {
@@ -86,11 +75,5 @@ export function unfortifyUnitInState(state: GameState, civId: string, unitId: st
   }
 
   const { isFortified: _removed, ...rest } = unit;
-  return {
-    ...state,
-    units: {
-      ...state.units,
-      [unitId]: rest,
-    },
-  };
+  return withUnit(state, rest);
 }

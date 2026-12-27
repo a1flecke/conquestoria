@@ -29,6 +29,7 @@ import { resolveAirStrike, resolveReconMission, resolvePatrolMission, rebaseAirc
 import { resolveUnitCityBombardment } from '@/systems/city-bombardment-system';
 import { applyCampDestructionAtTarget } from '@/systems/barbarian-system';
 import { removeUnits } from '@/systems/unit-removal-system';
+import { withUnit } from '@/systems/unit-record';
 
 export type AITacticalAction =
   | { kind: 'attack'; unitId: string; targetUnitId: string }
@@ -219,19 +220,13 @@ export function applyPredictedAction(
         if (!detached.ok) return state;
         return applyPredictedAction(detached.state, context, action);
       }
-      const movedState: GameState = {
-        ...state,
-        units: {
-          ...state.units,
-          [unit.id]: {
+      const movedState: GameState = withUnit(state, {
             ...unit,
             position: { ...city.position },
             hasMoved: true,
             hasActed: true,
             movementPointsLeft: 0,
-          },
-        },
-      };
+          });
       return resolveMajorCityCapture(
         movedState,
         city.id,
@@ -243,13 +238,7 @@ export function applyPredictedAction(
     case 'assault-camp': {
       const camp = state.barbarianCamps[action.campId];
       if (!camp) return state;
-      const actedState: GameState = {
-        ...state,
-        units: {
-          ...state.units,
-          [unit.id]: { ...unit, hasMoved: true, hasActed: true, movementPointsLeft: 0 },
-        },
-      };
+      const actedState: GameState = withUnit(state, { ...unit, hasMoved: true, hasActed: true, movementPointsLeft: 0 });
       return applyCampDestructionAtTarget(actedState, context.actorId, camp.position, actedState.turn).state;
     }
     case 'load': {

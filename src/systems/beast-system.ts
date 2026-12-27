@@ -12,6 +12,7 @@ import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { applyResearchGain } from './tech-completion-system';
 import { isOnAnotherLandmass } from './landmass-tagger';
 import { lehmerRng } from '@/kernel/deterministic-rng';
+import { withUnit } from '@/systems/unit-record';
 export const BEAST_OWNER = 'beasts';
 
 export const LAIR_COUNTS = { small: 3, medium: 5, large: 7 } as const;
@@ -473,17 +474,14 @@ export function recordBeastSlain(
     const topTier = requireIndex(VETERANCY_TIERS, VETERANCY_TIERS.length - 1);
     const hero = next.units[victor.id];
     if (hero) {
-      next = {
-        ...next,
-        units: { ...next.units, [victor.id]: { ...hero, experience: Math.max(hero.experience, topTier.minExperience) } },
-      };
+      next = withUnit(next, { ...hero, experience: Math.max(hero.experience, topTier.minExperience) });
     }
   }
 
   // Victory Feast: the slaying unit is fully healed
   const victorUnit = next.units[victor.id];
   if (victorUnit) {
-    next = { ...next, units: { ...next.units, [victor.id]: { ...victorUnit, health: 100 } } };
+    next = withUnit(next, { ...victorUnit, health: 100 });
   }
 
   const goldAwarded = isApex ? apexGold : gold;

@@ -1,3 +1,5 @@
+import { createSmallGameBoard } from '../helpers/micro-board';
+import { withUnit } from '@/systems/unit-record';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
@@ -336,5 +338,27 @@ describe('fortifyUnitInState / unfortifyUnitInState', () => {
     const unit = { ...createUnit('warrior', 'player', { q: 0, r: 0 }, mkC()), movementBonus: Number.NaN };
     const reset = resetUnitTurn(unit);
     expect(reset.movementPointsLeft).toBe(2);
+  });
+});
+
+describe('withUnit', () => {
+  it('replaces one unit and leaves the input and every other record alone', () => {
+    const state = createSmallGameBoard({ seed: 'with-unit' });
+    const [first, second] = Object.values(state.units);
+    const before = structuredClone(state);
+    const hurt = { ...fixtureValue(first), health: 7 };
+
+    const next = withUnit(state, hurt);
+
+    expect(next.units[hurt.id]).toBe(hurt);
+    expect(next.units[fixtureValue(second).id]).toBe(second);
+    expect({ ...next, units: state.units }).toEqual(state);
+    expect(state).toEqual(before);
+  });
+
+  it('adds a unit under its own id', () => {
+    const state = createSmallGameBoard({ seed: 'with-unit' });
+    const recruit = { ...fixtureValue(Object.values(state.units)[0]), id: 'unit-new' };
+    expect(Object.keys(withUnit(state, recruit).units)).toEqual([...Object.keys(state.units), 'unit-new']);
   });
 });

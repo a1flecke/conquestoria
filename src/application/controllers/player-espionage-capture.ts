@@ -10,6 +10,7 @@ import { modifyRelationship, recordSpyCaught } from '@/systems/diplomacy-state';
 import { getSpyCaptureRelationshipPenalty, expelSpy, executeSpy, startInterrogation } from '@/systems/espionage-system';
 import { getCapitalCity } from '@/systems/capital-system';
 import type { PlayerActionController, PlayerActionControllerDeps } from './player-action-shared';
+import { withUnit } from '@/systems/unit-record';
 
 export interface PlayerEspionageCapture {
   showEspionageCaptureChoice: PlayerActionController['showEspionageCaptureChoice'];
@@ -71,9 +72,8 @@ export function createPlayerEspionageCapture(deps: PlayerActionControllerDeps): 
               const idCounters = draftOf(deps.session.getState().idCounters);
               const newUnit = createUnit(spy.unitType, spyOwner, homeTile, idCounters);
               deps.session.commit({
-                ...deps.session.getState(),
+                ...withUnit(deps.session.getState(), newUnit),
                 idCounters,
-                units: { ...deps.session.getState().units, [newUnit.id]: newUnit },
                 civilizations: {
                   ...deps.session.getState().civilizations,
                   [spyOwner]: {

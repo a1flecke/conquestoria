@@ -84,7 +84,7 @@ describe('Unit Movement Regression', () => {
     const state: Partial<GameState> = {
       turn: 1,
       units: {
-        'unit-2': createUnit('warrior', 'player', startPos, mkC()),
+        'unit-1': createUnit('warrior', 'player', startPos, mkC()),
       },
       civilizations: {
         'player': {
@@ -92,7 +92,7 @@ describe('Unit Movement Regression', () => {
           name: 'Zulu',
           civType: 'zulu',
           color: 'red',
-          units: ['unit-2'],
+          units: ['unit-1'],
           cities: [],
           isHuman: true,
           score: 0,
@@ -119,15 +119,15 @@ describe('Unit Movement Regression', () => {
       tribalVillages: {},
     };
 
-    const unitBefore = state.units!['unit-2'];
+    const unitBefore = state.units!['unit-1'];
     const initialMovementPoints = fixtureValue(unitBefore).movementPointsLeft;
     expect(initialMovementPoints).toBe(2);
 
-    const moveResult = executeUnitMove(completeCivs(state as GameState), 'unit-2', destPos, { actor: 'player', civId: 'player' });
+    const moveResult = executeUnitMove(completeCivs(state as GameState), 'unit-1', destPos, { actor: 'player', civId: 'player' });
 
     expect(moveResult.ok).toBe(true);
     if (!moveResult.ok) return;
-    const unitAfter = moveResult.state.units!['unit-2'];
+    const unitAfter = moveResult.state.units!['unit-1'];
     const expectedPathCost = 1 * tileCost;
 
     expect(fixtureValue(unitAfter).movementPointsLeft).toBe(initialMovementPoints - expectedPathCost);

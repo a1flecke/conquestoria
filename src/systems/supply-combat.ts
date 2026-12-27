@@ -1,6 +1,7 @@
 import type { GameState, Unit, UnitLandSupplyStatus } from '@/core/types';
 import { canHeal, restUnit } from './unit-healing';
 import { entryOf } from './record-entry';
+import { withUnit } from '@/systems/unit-record';
 
 export const OVEREXTENDED_COMBAT_MULTIPLIER = 0.9; // contract §29: -10%, data-driven
 
@@ -72,5 +73,5 @@ export function applyRestOrder(state: GameState, id: string):
   const rest = getRestActionAvailability(unit);
   if (!rest.available) return { ok: false, state, reason: rest.reason };
   const resting = restUnit(unit);
-  return { ok: true, state: { ...state, units: { ...state.units, [id]: resting } }, unit: resting };
+  return { ok: true, state: withUnit(state, resting), unit: resting };
 }

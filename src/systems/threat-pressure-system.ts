@@ -17,6 +17,7 @@ import { createSimulationRng } from '@/kernel/simulation-rng';
 import { isPiratePressureEligible } from './world-pressure-eligibility';
 import { resolveCivilizationEra } from './tech-definitions';
 import { buildUnitOccupancy } from './unit-occupancy';
+import { withUnit } from '@/systems/unit-record';
 
 export const PIRATE_OWNER = 'pirate';
 
@@ -590,9 +591,8 @@ export function createPirateFleetNear(
   };
 
   const updatedState: GameState = {
-    ...state,
+    ...withUnit(state, pirateUnit),
     idCounters,
-    units: { ...state.units, [pirateUnit.id]: pirateUnit },
     pirateFleets: { ...(state.pirateFleets ?? {}), [fleetId]: fleet },
   };
 

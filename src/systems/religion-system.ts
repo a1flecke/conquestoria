@@ -14,6 +14,7 @@ import { getCapitalCityId } from './capital-system';
 import { mapDistance } from '@/kernel/hex-utils';
 import { hasDiscoveredCity } from './discovery-system';
 import { removeUnits } from '@/systems/unit-removal-system';
+import { withUnit } from '@/systems/unit-record';
 
 function pickReligionName(civType: string, rng: () => number): string {
   const pool = NAME_CANDIDATES[civType] ?? NEUTRAL_NAME_CANDIDATES;
@@ -410,13 +411,7 @@ export function preach(state: GameState, unitId: string, cityId: string, bus: Ev
 
   const afterAction: GameState = unitConsumed
     ? removeUnits(state, [unitId], { reason: 'consumed' }).state
-    : {
-      ...state,
-      units: {
-        ...state.units,
-        [unitId]: { ...unit, chargesRemaining, missionaryCooldownUntilTurn: state.turn + MISSIONARY_ACTION_COOLDOWN_TURNS },
-      },
-    };
+    : withUnit(state, { ...unit, chargesRemaining, missionaryCooldownUntilTurn: state.turn + MISSIONARY_ACTION_COOLDOWN_TURNS });
 
   bus.emit('religion:preached', { cityId, unitId, civId: unit.owner, points: pointsGranted, unitConsumed });
 

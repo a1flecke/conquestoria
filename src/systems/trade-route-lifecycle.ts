@@ -8,6 +8,7 @@ import type { GameState } from '@/core/types';
 import { isAtWar, getRelationship } from '@/systems/diplomacy-queries';
 import { isMinorCivAtWar } from './minor-civ-diplomacy';
 import { getCommercialPassagePermission, hasRouteOnlyAllowance } from './commerce-permissions';
+import { withUnit } from '@/systems/unit-record';
 
 export function getRouteDiplomacy(state: GameState, ownerCivId: string, foreignCivId: string) {
   const minorCiv = state.minorCivs[foreignCivId];
@@ -369,10 +370,10 @@ export function applyRouteControl(
   if (action === 'cancel-and-return') {
     // Stop commerce now: an outbound trader turns for home on this round's remaining movement.
     // A positioning trader is already walking to the origin, which is also its home.
-    for (const [unitId, unit] of Object.entries(nextState.units)) {
+    for (const unit of Object.values(nextState.units)) {
       if (unit.committedToRouteId !== routeId) continue;
       if ((unit.routeDirection ?? 'outbound') === 'outbound') {
-        nextState = { ...nextState, units: { ...nextState.units, [unitId]: { ...unit, routeDirection: 'inbound' } } };
+        nextState = withUnit(nextState, { ...unit, routeDirection: 'inbound' });
       }
     }
     events.push({ type: 'trade:route-cancelled', data: { routeId, fromCityId: route.fromCityId, toCityId: route.toCityId } });

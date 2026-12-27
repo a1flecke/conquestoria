@@ -28,6 +28,7 @@ import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
 import { emitMinorCivLeagueNotices } from '@/systems/minor-civ-league-presentation';
 import { getCurrentCivDef } from '@/application/cross-cutting-helpers';
 import type { PlayerActionController, PlayerActionControllerDeps } from './player-action-shared';
+import { withUnit } from '@/systems/unit-record';
 
 export interface PlayerCombatActions {
   executeMinorCivConquest: PlayerActionController['executeMinorCivConquest'];
@@ -51,7 +52,7 @@ export function createPlayerCombatActions(deps: PlayerActionControllerDeps, cros
     deps.session.commit(movement.state);
     const movedUnit = movement.state.units[unitId];
     const stateAfterMove = movedUnit
-      ? { ...movement.state, units: { ...movement.state.units, [unitId]: { ...movedUnit, movementPointsLeft: 0 } } }
+      ? withUnit(movement.state, { ...movedUnit, movementPointsLeft: 0 })
       : movement.state;
     const conquered = conquestMinorCiv(stateAfterMove, minorCivId, stateAfterMove.currentPlayer);
     deps.session.commit(conquered.state);
@@ -120,13 +121,7 @@ export function createPlayerCombatActions(deps: PlayerActionControllerDeps, cros
     // The unit may have died to counter-fire, or the city may already be gone.
     if (!unit || !city || unit.owner !== state.currentPlayer) return;
 
-    deps.session.commit({
-      ...state,
-      units: {
-        ...state.units,
-        [attackerId]: { ...unit, automation: { mode: 'hold-siege', cityId, startedTurn: state.turn } },
-      },
-    });
+    deps.session.commit(withUnit(state, { ...unit, automation: { mode: 'hold-siege', cityId, startedTurn: state.turn } }));
     deps.showNotification(`Your unit will keep bombarding ${city.name}.`, 'info');
   }
 
@@ -253,13 +248,7 @@ export function createPlayerCombatActions(deps: PlayerActionControllerDeps, cros
     }
 
     const banditLordName = camp.banditLordName;
-    deps.session.commit({
-      ...state,
-      units: {
-        ...state.units,
-        [attackerId]: { ...attacker, hasActed: true, hasMoved: true, movementPointsLeft: 0 },
-      },
-    });
+    deps.session.commit(withUnit(state, { ...attacker, hasActed: true, hasMoved: true, movementPointsLeft: 0 }));
 
     const destroyedCamp = applyCampDestructionAtTarget(
       deps.session.getState(),

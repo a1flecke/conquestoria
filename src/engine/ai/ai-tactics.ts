@@ -883,10 +883,7 @@ function scorePostMovePositioning(
   destination: HexCoord,
 ): number {
   const projectedUnit = { ...unit, position: destination };
-  const projectedState: GameState = {
-    ...context.state,
-    units: { ...context.state.units, [unit.id]: projectedUnit },
-  };
+  const projectedState: GameState = withUnit(context.state, projectedUnit);
   return getAttackTargets(projectedState, projectedUnit, {
     viewerId: context.actorId,
     requireVisibility: true,
@@ -1383,6 +1380,7 @@ export function reconcilePlannedAction(
 }
 
 import { applyPredictedAction, observedDefender, shippingAnswer, type AITacticalAction, type AITacticalContext, type KnownMapSource } from './ai-tactics-prediction';
+import { withUnit } from '@/systems/unit-record';
 export { applyPredictedAction, type AITacticalAction, type AITacticalContext } from './ai-tactics-prediction';
 
 /** Mandatory actions first, then the force's acting order, then worth. */

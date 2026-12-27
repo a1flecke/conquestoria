@@ -20,6 +20,7 @@ import { withNotification } from '@/core/notification-log';
 import { isHostileOwnerTo } from '@/systems/owner-hostility';
 import { removeUnits } from '@/systems/unit-removal-system';
 import { surviveLethalHitWithGeneTherapy } from '@/systems/gene-therapy-system';
+import { withUnit } from '@/systems/unit-record';
 
 // `foreign-city` / `barbarian-camp` / `pirate-enclave` mirror the canonical
 // hostile-structure blocker reasons from `getBlockingMapEntityAt` (#970): an
@@ -307,7 +308,7 @@ function resolveAirborneLanding(state: GameState, unit: Unit, destination: HexCo
 
   // Interception second, against the (possibly flak-weakened) unit at its
   // destination, reusing #539's mechanism unchanged.
-  let nextState: GameState = { ...state, units: { ...state.units, [unit.id]: workingUnit } };
+  let nextState: GameState = withUnit(state, workingUnit);
   const interceptor = selectInterceptor(nextState, workingUnit, destination);
   let interception: { interceptorId: string; result: CombatResult } | undefined;
   if (interceptor) {
@@ -324,13 +325,7 @@ function resolveAirborneLanding(state: GameState, unit: Unit, destination: HexCo
     );
     nextState = applyCombatOutcomeToState(nextState, result, seed, bus).state;
     if (nextState.units[interceptor.id]) {
-      nextState = {
-        ...nextState,
-        units: {
-          ...nextState.units,
-          [interceptor.id]: withAirStrain({ ...requireIndex(nextState.units, interceptor.id), interceptedTurn: state.turn }, 'interception'),
-        },
-      };
+      nextState = withUnit(nextState, withAirStrain({ ...requireIndex(nextState.units, interceptor.id), interceptedTurn: state.turn }, 'interception'));
     }
     interception = { interceptorId: interceptor.id, result };
     if (!nextState.units[unit.id]) {
@@ -352,10 +347,7 @@ export function executeParadrop(state: GameState, unitId: string, destination: H
   }
 
   const survivor = requireIndex(landing.state.units, unitId);
-  const landedState: GameState = {
-    ...landing.state,
-    units: { ...landing.state.units, [unitId]: { ...survivor, movementPointsLeft: 0, hasMoved: true, hasActed: true } },
-  };
+  const landedState: GameState = withUnit(landing.state, { ...survivor, movementPointsLeft: 0, hasMoved: true, hasActed: true });
   return { ok: true, state: notifyAirborneOutcome(landedState, unit, destination, { flak: landing.flak, interception: landing.interception, destroyed: false }, 'landed'), flak: landing.flak, interception: landing.interception };
 }
 
@@ -371,13 +363,7 @@ export function executeAirAssault(state: GameState, unitId: string, destination:
   // The helicopter flew the mission regardless of the passenger's fate --
   // lock it out unconditionally, on top of whatever resolveAirborneLanding
   // already did to the passenger/interceptor.
-  const lockedHelicopterState: GameState = {
-    ...landing.state,
-    units: {
-      ...landing.state.units,
-      [helicopterId]: { ...requireIndex(landing.state.units, helicopterId), movementPointsLeft: 0, hasMoved: true, hasActed: true },
-    },
-  };
+  const lockedHelicopterState: GameState = withUnit(landing.state, { ...requireIndex(landing.state.units, helicopterId), movementPointsLeft: 0, hasMoved: true, hasActed: true });
 
   if (!landing.survived) {
     return {
@@ -388,10 +374,7 @@ export function executeAirAssault(state: GameState, unitId: string, destination:
   }
 
   const survivor = requireIndex(lockedHelicopterState.units, unitId);
-  const landedState: GameState = {
-    ...lockedHelicopterState,
-    units: { ...lockedHelicopterState.units, [unitId]: { ...survivor, movementPointsLeft: 0, hasMoved: true, hasActed: true } },
-  };
+  const landedState: GameState = withUnit(lockedHelicopterState, { ...survivor, movementPointsLeft: 0, hasMoved: true, hasActed: true });
   return {
     ok: true,
     state: notifyAirborneOutcome(landedState, unit, destination, { flak: landing.flak, interception: landing.interception, destroyed: false }, 'was flown in by helicopter'),

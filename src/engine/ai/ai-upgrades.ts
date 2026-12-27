@@ -29,6 +29,7 @@ import { getAIStrategicRoles, hasAICombatRole } from '@/systems/unit-strategic-r
 import { isAIHostileOwner } from './ai-hostility';
 import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
 import { draftOf } from '@/kernel/immutability';
+import { withUnit } from '@/systems/unit-record';
 
 export interface ProcessAIUpgradesResult {
   state: GameState;
@@ -411,7 +412,7 @@ export function processAIUpgrades(
   for (const unitId of Object.keys(portfolio.upgradeRoutesByUnitId)) {
     const unit = working.units[unitId];
     if (unit?.automation?.mode !== 'auto-explore') continue;
-    working = { ...working, units: { ...working.units, [unitId]: { ...unit, automation: undefined } } };
+    working = withUnit(working, { ...unit, automation: undefined });
   }
   return { state: working, upgradedUnitIds, routedUnitIds };
 }

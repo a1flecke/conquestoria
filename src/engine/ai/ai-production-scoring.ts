@@ -23,6 +23,7 @@ import { buildMajorCivPerceivedUnits } from './ai-perception';
 import { getChallengeProfileForCiv } from '@/systems/opponent-challenge';
 import { getOwnedCities } from '@/systems/city-ownership';
 import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
+import { withUnit } from '@/systems/unit-record';
 
 export function projectedUnitMaintenanceImpact(
   state: GameState,
@@ -38,8 +39,7 @@ export function projectedUnitMaintenanceImpact(
   const unit = createUnit(type, civId, city.position, counters);
   unit.id = `forecast:${cityId}:${type}`;
   const projected: GameState = {
-    ...state,
-    units: { ...state.units, [unit.id]: unit },
+    ...withUnit(state, unit),
     civilizations: {
       ...state.civilizations,
       [civId]: {

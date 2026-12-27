@@ -20,6 +20,7 @@ import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
 import type { MapInteractionControllerDeps } from './map-interaction-shared';
 import { describeForeignOwner } from './map-interaction-shared';
 import type { ResolvablePendingIntent } from '@/application/map-intents/map-tap-intent';
+import { withUnit } from '@/systems/unit-record';
 
 function showAirStrikeForecast(deps: MapInteractionControllerDeps, unitId: string, coord: HexCoord, notice?: string): void {
   const { session, selection, selectionController, bus } = deps;
@@ -121,13 +122,7 @@ export function resolvePendingIntent(deps: MapInteractionControllerDeps, pending
           if (!path || path.length < 2) {
             deps.showNotification('No path to that destination.', 'warning');
           } else {
-            session.commit({
-              ...live,
-              units: {
-                ...live.units,
-                [journeyUnitId]: { ...unit, automation: { mode: 'journey', destination: coord } },
-              },
-            });
+            session.commit(withUnit(live, { ...unit, automation: { mode: 'journey', destination: coord } }));
             selectionController.selectUnit(journeyUnitId);
             deps.showNotification('Journey set. Your unit will advance each turn.', 'info');
           }

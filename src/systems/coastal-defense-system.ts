@@ -1,6 +1,7 @@
 import type { GameState } from '@/core/types';
 import { removeUnits } from '@/systems/unit-removal-system';
 import { surviveLethalHitWithGeneTherapy } from '@/systems/gene-therapy-system';
+import { withUnit } from '@/systems/unit-record';
 
 export type CoastalBatterySource = 'player' | 'ai' | 'barbarian' | 'pirate';
 
@@ -70,7 +71,7 @@ export function resolveCoastalBatteryCounterfire(
   const attackerDied = lethal && !geneTherapySurvivor;
   const nextState: GameState = attackerDied
     ? removeUnits({ ...state, cities }, [attacker.id], { reason: 'destroyed' }).state
-    : { ...state, cities, units: { ...state.units, [attacker.id]: geneTherapySurvivor ?? { ...attacker, health: attacker.health - damage } } };
+    : { ...withUnit(state, geneTherapySurvivor ?? { ...attacker, health: attacker.health - damage }), cities };
 
   return {
     state: nextState,

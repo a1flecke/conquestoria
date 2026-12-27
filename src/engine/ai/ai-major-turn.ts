@@ -70,6 +70,7 @@ import { processAIUpgrades } from './ai-upgrades';
 import { createOperationalRouting, getOperationalRoute, type AIOperationalRouting } from './ai-operational-routing';
 import { getEncirclingRoute } from './ai-encirclement';
 import { targetAnchor } from '@/engine/ai/ai-target-anchor';
+import { withUnit } from '@/systems/unit-record';
 
 export interface ProcessMajorCivStrategicTurnResult {
   state: GameState;
@@ -301,13 +302,7 @@ function executeAction(
       ) {
         return { state, succeeded: false, followUps: [] };
       }
-      const withMovedUnit: GameState = {
-        ...state,
-        units: {
-          ...state.units,
-          [action.unitId]: { ...attacker, hasMoved: true, hasActed: true, movementPointsLeft: 0 },
-        },
-      };
+      const withMovedUnit: GameState = withUnit(state, { ...attacker, hasMoved: true, hasActed: true, movementPointsLeft: 0 });
       const destroyed = applyCampDestructionAtTarget(withMovedUnit, civId, camp.position, withMovedUnit.turn);
       if (!destroyed.campId) return { state, succeeded: false, followUps: [] };
       emitMinorCivQuestTransitions(bus, destroyed.questTransitions);
@@ -410,13 +405,7 @@ function executeAction(
         return { state, succeeded: false, followUps: [] };
       }
       return {
-        state: {
-          ...state,
-          units: {
-            ...state.units,
-            [unit.id]: restUnit(unit),
-          },
-        },
+        state: withUnit(state, restUnit(unit)),
         succeeded: true,
         followUps: [],
       };
@@ -430,17 +419,11 @@ function executeAction(
       // aircraft that holds is idle; marking it acted kept a fighter that was spent once spent for good (#1934).
       if (unit.airBase) return { state, succeeded: true, followUps: [] };
       return {
-        state: {
-          ...state,
-          units: {
-            ...state.units,
-            [unit.id]: {
+        state: withUnit(state, {
               ...unit,
               hasActed: true,
               movementPointsLeft: 0,
-            },
-          },
-        },
+            }),
         succeeded: true,
         followUps: [],
       };

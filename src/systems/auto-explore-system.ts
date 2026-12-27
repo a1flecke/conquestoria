@@ -11,6 +11,7 @@ import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
 import { executeUnitMove, type ExecuteUnitMoveResult } from '@/systems/unit-movement-system';
 import { getDeniedTerritoryOwners, isTileDeniedBy } from '@/systems/territorial-access';
 import { getObservedUnitForViewer } from '@/systems/viewer-intel';
+import { withUnit } from '@/systems/unit-record';
 
 export interface AutoExploreOrder {
   unitId: string;
@@ -293,7 +294,7 @@ export function applyAutoExploreOrder(
     return {
       ok: false,
       reason: 'no-target',
-      state: { ...state, units: { ...state.units, [unitId]: unitWithoutAutomation } },
+      state: withUnit(state, unitWithoutAutomation),
     };
   }
 
@@ -310,20 +311,14 @@ export function applyAutoExploreOrder(
   const movedUnit = result.state.units[unitId];
   let nextState = result.state;
   if (movedUnit) {
-    nextState = {
-      ...result.state,
-      units: {
-        ...result.state.units,
-        [unitId]: {
+    nextState = withUnit(result.state, {
           ...movedUnit,
           automation: {
             mode: 'auto-explore',
             startedTurn: unit.automation.startedTurn,
             lastTargets: [...unit.automation.lastTargets, hexKey(order.to)].slice(-4),
           },
-        },
-      },
-    };
+        });
   }
   return { ...result, state: nextState };
 }

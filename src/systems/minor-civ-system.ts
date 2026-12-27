@@ -76,6 +76,7 @@ import { isGeographicMapScript } from '@/systems/geo-map-data';
 import { createUnitForCiv, withNewOwner } from './unit-trained-movement-bonus';
 import { applyResearchGain } from './tech-completion-system';
 import { isOnAnotherLandmass } from './landmass-tagger';
+import { withUnit } from '@/systems/unit-record';
 
 const PLACEMENT_COUNTS: Record<string, [number, number]> = {
   small: [2, 4],
@@ -700,7 +701,7 @@ function applyAllyBonuses(state: GameState, mc: MinorCivState, def: { allyBonus:
             if (!spawnPosition) continue;
             const idCounters = draftOf(state.idCounters);
             const freeUnit = createUnitForCiv(state, def.allyBonus.unitType, civId, spawnPosition, idCounters);
-            state = { ...state, idCounters, units: { ...state.units, [freeUnit.id]: freeUnit } };
+            state = { ...withUnit(state, freeUnit), idCounters };
             state = withMajorCiv(state, civId, current => ({ ...current, units: [...current.units, freeUnit.id] }));
             break;
           }
@@ -751,9 +752,8 @@ function processGarrison(state: GameState, mc: MinorCivState): GameState {
           const idCounters = draftOf(state.idCounters);
           const garrison = createUnit('warrior', mc.id, city.position, idCounters);
           return {
-            ...withGarrison({ units: [garrison.id], garrisonCooldown: 3 }),
+            ...withUnit(withGarrison({ units: [garrison.id], garrisonCooldown: 3 }), garrison),
             idCounters,
-            units: { ...state.units, [garrison.id]: garrison },
           };
         }
       }
@@ -878,9 +878,8 @@ export function processGuerrilla(state: GameState, mc: MinorCivState, bus: Event
   const idCounters = draftOf(state.idCounters);
   const guerrilla = createUnit('warrior', mc.id, city.position, idCounters);
   state = {
-    ...state,
+    ...withUnit(state, guerrilla),
     idCounters,
-    units: { ...state.units, [guerrilla.id]: guerrilla },
     minorCivs: { ...state.minorCivs, [mc.id]: { ...mc, units: [...mc.units, guerrilla.id] } },
   };
 

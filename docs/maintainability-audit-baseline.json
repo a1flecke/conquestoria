@@ -73,7 +73,7 @@
   },
   {
    "pair": "application -> systems",
-   "count": 379
+   "count": 385
   },
   {
    "pair": "engine -> core",
@@ -85,7 +85,7 @@
   },
   {
    "pair": "engine -> systems",
-   "count": 931
+   "count": 945
   },
   {
    "pair": "main.ts -> adapters",

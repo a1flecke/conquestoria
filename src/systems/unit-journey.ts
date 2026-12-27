@@ -14,6 +14,7 @@ import { getSeenForeignOccupiedKeys } from './unit-movement-validation';
 import { getDeniedTerritoryOwners } from './territorial-access';
 import { getBlockingMapEntityKeys } from './unit-movement-legality';
 import { entryOf, requireIndex } from '@/systems/record-entry';
+import { withUnit } from '@/systems/unit-record';
 
 /** Refusals fresh movement next turn clears; anything else in the way of the first step ends a journey. */
 const JOURNEY_WAITS_FOR_MOVEMENT: ReadonlySet<string> = new Set(['insufficient-movement', 'already-acted']);
@@ -126,7 +127,7 @@ export function advanceJourney(
     const blockedUnit = entryOf(newState.units, unitId);
     if (!blockedUnit) return newState;
     bus.emit('unit:journey-blocked', { unitId, position: { ...blockedUnit.position } });
-    return { ...newState, units: { ...newState.units, [unitId]: { ...blockedUnit, automation: undefined } } };
+    return withUnit(newState, { ...blockedUnit, automation: undefined });
   };
   // The first tile another unit held on the unit's way, while it had not moved: the head-on case gives way there.
   let heldAtStart: HexCoord | null = null;
@@ -180,7 +181,7 @@ export function advanceJourney(
       newState = movement.state;
       if (hexKey(step) === hexKey(destination)) {
         const arrived = entryOf(newState.units, unitId);
-        return arrived ? { ...newState, units: { ...newState.units, [unitId]: { ...arrived, automation: undefined } } } : newState;
+        return arrived ? withUnit(newState, { ...arrived, automation: undefined }) : newState;
       }
     }
     if (shortOfHolder) return newState;

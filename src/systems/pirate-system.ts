@@ -66,6 +66,7 @@ import {
 } from './viewer-event-presentation';
 import { removeUnits } from '@/systems/unit-removal-system';
 import { isPirateContractInForce, isPirateTributeInForce } from './pirate-lapse';
+import { withUnit } from '@/systems/unit-record';
 
 export const PIRATE_ROUND_TRACE = [
   'normalize',
@@ -368,7 +369,7 @@ function processPurposefulMovementAndCombat(
       let unit = nextState.units[unitId];
       if (!unit || relocated.has(unitId)) continue;
       unit = resetUnitTurn(unit);
-      nextState = { ...nextState, units: { ...nextState.units, [unitId]: unit } };
+      nextState = withUnit(nextState, unit);
 
       let attack = intent?.mode !== 'withdraw'
         ? attackTarget(nextState, unit, intent?.targetUnitId, bus)
@@ -811,10 +812,7 @@ export function processPiratesForCompletedRound(
             // Boolean(state.units[id]) or an equivalent existence check, so a stale id
             // here is safe, not a new pattern this counter-fire path introduces.
           } else {
-            nextState = {
-              ...nextState,
-              units: { ...nextState.units, [targetShip.id]: { ...targetShip, health: healthAfter } },
-            };
+            nextState = withUnit(nextState, { ...targetShip, health: healthAfter });
           }
           bus.emit('city:counter-fire', {
             cityId: city.id,

@@ -32,6 +32,7 @@ import { getAttackTargets } from '@/systems/attack-targeting';
 import { canUnitBombardCity, resolveUnitCityBombardment } from '@/systems/city-bombardment-system';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { OPPONENT_CHALLENGE_PROFILES, resolveOpponentChallenge } from '@/systems/opponent-challenge';
+import { withUnit } from '@/systems/unit-record';
 
 /**
  * #544 MR5: one candidate action a General could take this turn, already
@@ -433,7 +434,7 @@ export function processAIGeneralCommand(
         ...unit, movementPointsLeft: Math.max(unit.movementPointsLeft, SEIZE_GRANT_MOVEMENT_POINTS),
         seizeGrantedBy: { generalDefinitionId: general.generalDefinitionId!, turn: working.turn },
       };
-      const stateWithGrant = { ...working, units: { ...working.units, [unit.id]: probe } };
+      const stateWithGrant = withUnit(working, probe);
       const planned = options?.plannedAttack?.(stateWithGrant, unit.id);
       if (planned !== undefined) return planned;
       return getAttackTargets(stateWithGrant, probe, { viewerId: civId })

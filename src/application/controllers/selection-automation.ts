@@ -9,6 +9,7 @@
  */
 import { applyAutoExploreOrder } from '@/systems/auto-explore-system';
 import type { SelectionCommonDeps, SelectionCore } from './selection-shared';
+import { withUnit } from '@/systems/unit-record';
 
 export interface SelectionAutomationSlice {
   startAutoExplore(unitId: string): void;
@@ -33,7 +34,7 @@ export function createSelectionAutomationSlice(
         lastTargets: unit.automation?.mode === 'auto-explore' ? unit.automation.lastTargets : [],
       },
     };
-    deps.session.commit({ ...deps.session.getState(), units: { ...deps.session.getState().units, [unitId]: withAutomation } });
+    deps.session.commit(withUnit(deps.session.getState(), withAutomation));
 
     if (withAutomation.movementPointsLeft > 0 && !withAutomation.hasActed) {
       const armed = deps.session.getState();
@@ -50,7 +51,7 @@ export function createSelectionAutomationSlice(
     const unit = deps.session.getState().units[unitId];
     if (!unit?.automation) return;
     const { automation: _removed, ...withoutAutomation } = unit;
-    deps.session.commit({ ...deps.session.getState(), units: { ...deps.session.getState().units, [unitId]: withoutAutomation } });
+    deps.session.commit(withUnit(deps.session.getState(), withoutAutomation));
     if (deps.selection.getSelectedUnitId() === unitId) {
       core.selectUnit(unitId);
     }
@@ -59,10 +60,7 @@ export function createSelectionAutomationSlice(
   function cancelJourney(unitId: string): void {
     const unit = deps.session.getState().units[unitId];
     if (!unit?.automation) return;
-    deps.session.commit({
-      ...deps.session.getState(),
-      units: { ...deps.session.getState().units, [unitId]: { ...unit, automation: undefined } },
-    });
+    deps.session.commit(withUnit(deps.session.getState(), { ...unit, automation: undefined }));
     deps.renderLoop.setJourneyPath(null);
     if (deps.selection.getSelectedUnitId() === unitId) {
       core.selectUnit(unitId);
