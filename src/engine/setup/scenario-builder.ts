@@ -57,10 +57,7 @@ function refreshVisibilityAndContacts(state: GameState): GameState {
   }
   for (const civId of Object.keys(state.civilizations)) {
     const refreshed = refreshLastSeenPresentationsForCiv(state, civId);
-    state = {
-      ...state,
-      civilizations: { ...state.civilizations, [civId]: requireIndex(refreshed.civilizations, civId) },
-    };
+    state = withMajorCiv(state, civId, () => requireIndex(refreshed.civilizations, civId));
     state = withCivilizationContactsFromVisibility(state, civId).state;
   }
   return state;

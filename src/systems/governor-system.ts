@@ -1,5 +1,6 @@
 import type { GameState } from '../core/types';
 import { getGovernanceFreeCapacity, GOVERNOR_LOAD_COST } from './governance-capacity';
+import { withMajorCiv } from '@/systems/civilization-liveness';
 
 /**
  * #928 — governors are an abstract, capped administrative slot, NOT a unit
@@ -84,17 +85,11 @@ export function assignGovernor(state: GameState, civId: string, cityId: string):
   return {
     ok: true,
     message: `Governor assigned to ${city.name}.`,
-    state: {
-      ...state,
-      civilizations: {
-        ...state.civilizations,
-        [civId]: {
-          ...civ,
-          governorAssignments: { ...civ.governorAssignments, [cityId]: true },
-          governorAssignmentChangedTurn: { ...civ.governorAssignmentChangedTurn, [cityId]: state.turn },
-        },
-      },
-    },
+    state: withMajorCiv(state, civId, current => ({
+      ...current,
+      governorAssignments: { ...current.governorAssignments, [cityId]: true },
+      governorAssignmentChangedTurn: { ...current.governorAssignmentChangedTurn, [cityId]: state.turn },
+    })),
   };
 }
 
@@ -116,17 +111,11 @@ export function removeGovernor(state: GameState, civId: string, cityId: string):
   return {
     ok: true,
     message: `Governor removed from ${city.name}.`,
-    state: {
-      ...state,
-      civilizations: {
-        ...state.civilizations,
-        [civId]: {
-          ...civ,
-          governorAssignments: remainingAssignments,
-          governorAssignmentChangedTurn: { ...civ.governorAssignmentChangedTurn, [cityId]: state.turn },
-        },
-      },
-    },
+    state: withMajorCiv(state, civId, current => ({
+      ...current,
+      governorAssignments: remainingAssignments,
+      governorAssignmentChangedTurn: { ...current.governorAssignmentChangedTurn, [cityId]: state.turn },
+    })),
   };
 }
 

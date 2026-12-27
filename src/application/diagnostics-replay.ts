@@ -9,6 +9,7 @@ import { processTurn } from '@/engine/turn/turn-manager';
 import { enqueueCityProduction, enqueueResearch } from '@/systems/planning-system';
 import { executeUnitMove } from '@/systems/unit-movement-system';
 import type { DiagnosticsReplayWindow, RecordedIntent } from '@/application/intent-journal';
+import { withMajorCiv } from '@/systems/civilization-liveness';
 
 type ReplayGameState = Parameters<typeof processTurn>[0];
 
@@ -56,16 +57,10 @@ export function applyRecordedIntent(
         return { state, applied: false, reason: `unknown-civ:${intent.civId}` };
       }
       const nextTechState = enqueueResearch(civ.techState, intent.techId);
-      const nextState: ReplayGameState = {
-        ...state,
-        civilizations: {
-          ...state.civilizations,
-          [intent.civId]: {
-            ...civ,
-            techState: nextTechState,
-          },
-        },
-      };
+      const nextState: ReplayGameState = withMajorCiv(state, intent.civId, current => ({
+        ...current,
+        techState: nextTechState,
+      }));
       return { state: nextState, applied: true };
     }
     case 'end-turn': {

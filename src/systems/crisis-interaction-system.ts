@@ -9,6 +9,7 @@ import {
   resolveInteractionTechRequired,
   applyInteractionReputation,
 } from './crisis-interaction-definitions';
+import { withMajorCiv } from '@/systems/civilization-liveness';
 
 // Re-exported for existing callers (main.ts, crisis-system.ts, tests) -- the actual
 // definitions live in crisis-interaction-definitions.ts, a leaf module with no
@@ -96,27 +97,14 @@ export function applySendAid(
   if (!check.ok) return state;
 
   const crisis = requireIndex(state.activeCrises!, crisisId);
-  const actor = requireIndex(state.civilizations, actorCivId);
   const city = getSendAidCity(state, crisis)!;
 
-  let nextState: GameState = {
-    ...state,
-    civilizations: {
-      ...state.civilizations,
-      [actorCivId]: { ...actor, gold: actor.gold - check.goldCost },
-    },
-  };
+  let nextState: GameState = withMajorCiv(state, actorCivId, current => ({ ...current, gold: current.gold - check.goldCost }));
 
   if (crisis.archetype === 'catastrophe') {
     const targetCiv = nextState.civilizations[crisis.targetCivId];
     if (targetCiv) {
-      nextState = {
-        ...nextState,
-        civilizations: {
-          ...nextState.civilizations,
-          [crisis.targetCivId]: { ...targetCiv, gold: targetCiv.gold + check.goldCost },
-        },
-      };
+      nextState = withMajorCiv(nextState, crisis.targetCivId, current => ({ ...current, gold: current.gold + check.goldCost }));
     }
   }
 

@@ -23,6 +23,7 @@ import { chooseEventChainOption } from '@/systems/event-chain-choices';
 import { parseEventChainCardId } from '@/systems/event-chain-presentation';
 import { findReadyScoutUnitId } from '@/systems/scout-readiness';
 import type { PanelActionsCommonDeps, PanelActionsCrossCalls } from './panel-actions-shared';
+import { withMajorCiv } from '@/systems/civilization-liveness';
 
 export interface KnowledgePanelActionsController {
   openPacingDebugPanel(): void;
@@ -300,10 +301,7 @@ export function createKnowledgePanelActionsController(
           deps.showNotification(message, 'warning');
           return;
         }
-        deps.session.commit({
-          ...deps.session.getState(),
-          civilizations: { ...deps.session.getState().civilizations, [deps.session.getState().currentPlayer]: { ...civ, techState: nextTechState } },
-        });
+        deps.session.commit(withMajorCiv(deps.session.getState(), deps.session.getState().currentPlayer, current => ({ ...current, techState: nextTechState })));
         deps.showNotification(`Queued research: ${getTechById(techId)?.name ?? techId}`, 'info');
         // Return fresh state so the open panel reopens from the committed object,
         // not the pre-click reference it captured (#915).
@@ -313,13 +311,7 @@ export function createKnowledgePanelActionsController(
         const civ = deps.currentCiv();
         const nextTechState = moveQueuedResearch(civ.techState, fromIndex, toIndex);
         if (nextTechState !== civ.techState) {
-          deps.session.commit({
-            ...deps.session.getState(),
-            civilizations: {
-              ...deps.session.getState().civilizations,
-              [deps.session.getState().currentPlayer]: { ...civ, techState: nextTechState },
-            },
-          });
+          deps.session.commit(withMajorCiv(deps.session.getState(), deps.session.getState().currentPlayer, current => ({ ...current, techState: nextTechState })));
         }
         return deps.session.getState();
       },
@@ -327,13 +319,7 @@ export function createKnowledgePanelActionsController(
         const civ = deps.currentCiv();
         const nextTechState = removeQueuedResearch(civ.techState, index);
         if (nextTechState !== civ.techState) {
-          deps.session.commit({
-            ...deps.session.getState(),
-            civilizations: {
-              ...deps.session.getState().civilizations,
-              [deps.session.getState().currentPlayer]: { ...civ, techState: nextTechState },
-            },
-          });
+          deps.session.commit(withMajorCiv(deps.session.getState(), deps.session.getState().currentPlayer, current => ({ ...current, techState: nextTechState })));
         }
         return deps.session.getState();
       },

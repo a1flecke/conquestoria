@@ -21,7 +21,7 @@ import { getClaimedTrophyGoldPerTurn } from './beast-system';
 import { getReligionTithesGold } from './religion-system';
 import { UNIT_DEFINITIONS } from './unit-definitions';
 import { resolveCivDefinition } from './civ-registry';
-import { getMajorCiv } from './civilization-liveness';
+import { getMajorCiv, withMajorCiv } from './civilization-liveness';
 import { buildProductionCostContext, getProductionCostForCivItem } from './production-cost-context';
 
 import { getCityMaterialProjection } from './city-production-materials';
@@ -806,14 +806,10 @@ export function applyEconomyTurn(
 
   const status = calculateCivEconomy(state, civId, { grossGoldPerTurn, pirateModifiers });
   return {
-    ...state,
-    civilizations: {
-      ...state.civilizations,
-      [civId]: {
-        ...civ,
-        gold: status.projectedGold,
-      },
-    },
+    ...withMajorCiv(state, civId, current => ({
+      ...current,
+      gold: status.projectedGold,
+    })),
     economyStatusByCiv: {
       ...(state.economyStatusByCiv ?? {}),
       [civId]: toResolvedEconomyStatus(status),

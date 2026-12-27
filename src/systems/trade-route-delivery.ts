@@ -14,6 +14,7 @@ import { EventBus } from '@/kernel/event-bus';
 import { applyResearchBonus } from '@/systems/tech-system';
 import { applyResearchCompletionConsequences } from '@/systems/tech-completion-system';
 import { withCity } from '@/systems/city-record';
+import { withMajorCiv } from '@/systems/civilization-liveness';
 
 /** The non-gold recipients a route mode can name. */
 export type TradeRouteDeliveryRecipient =
@@ -71,10 +72,7 @@ export function applyTradeRouteDeliveries(
       // with nothing being researched there is no project to credit.
       if (!civ.techState.currentResearch) continue;
       const result = applyResearchBonus(civ.techState, amount);
-      nextState = {
-        ...nextState,
-        civilizations: { ...nextState.civilizations, [civ.id]: { ...civ, techState: result.state } },
-      };
+      nextState = withMajorCiv(nextState, civ.id, current => ({ ...current, techState: result.state }));
       if (result.completedTech) {
         // A delivery can finish a technology; run the real completion path rather than leaving the
         // project at 100% silently. With no bus, the state consequences still apply.

@@ -2,6 +2,7 @@ import type { AIStrategicPlan } from '@/core/types/ai';
 import type { GameState } from './ai-perception';
 import { isAtWar } from '@/systems/diplomacy-queries';
 import { entryOf } from '@/systems/record-entry';
+import { withMajorCiv } from '@/systems/civilization-liveness';
 
 /** The declarer's own diplomatic history, beside the `war_declared` it explains. */
 const OVERMATCHED_WAR_EVENT = 'overmatched_war_begun';
@@ -21,13 +22,7 @@ export function rememberOvermatchedWar(
   const civ = entryOf(state.civilizations, civId);
   if (!civ || !plan?.reasonCodes.includes('overmatched-rival')) return state;
   const event = { type: OVERMATCHED_WAR_EVENT, turn: state.turn, otherCiv: rivalId, weight: 1 };
-  return {
-    ...state,
-    civilizations: {
-      ...state.civilizations,
-      [civId]: { ...civ, diplomacy: { ...civ.diplomacy, events: [...civ.diplomacy.events, event] } },
-    },
-  };
+  return withMajorCiv(state, civId, current => ({ ...current, diplomacy: { ...current.diplomacy, events: [...current.diplomacy.events, event] } }));
 }
 
 /** Whether `civId` is still in the war it began on an overmatched `rivalId`. Peace ends it; a later war is a new one. */

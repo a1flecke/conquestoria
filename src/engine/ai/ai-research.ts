@@ -32,6 +32,7 @@ import { weightTechChoice } from './ai-personality';
 import { NATIONAL_INTENT_POSTURE, type NationalIntentPosture } from './ai-national-intent-posture';
 import { simulateResearchQueueTiming, wouldDiscardResearchOverflow } from '@/systems/tech-progression';
 import { clamp } from '@/kernel/compare';
+import { withMajorCiv } from '@/systems/civilization-liveness';
 
 export interface AIResearchPlanningContext {
   techState: TechState;
@@ -628,10 +629,7 @@ function queueNextResearchIfScienceWouldBeDiscarded(
   const techState = enqueueResearch(civ.techState, decision.frontierTechId);
   if (techState === civ.techState) return result;
   return {
-    state: {
-      ...result.state,
-      civilizations: { ...result.state.civilizations, [civId]: { ...civ, techState } },
-    },
+    state: withMajorCiv(result.state, civId, current => ({ ...current, techState })),
     startedTechId: result.startedTechId,
   };
 }
@@ -664,13 +662,7 @@ function selectAIResearch(
   const activated = activateNextQueuedResearch(civ.techState);
   if (activated.currentResearch) {
     return {
-      state: {
-        ...state,
-        civilizations: {
-          ...state.civilizations,
-          [civId]: { ...civ, techState: activated },
-        },
-      },
+      state: withMajorCiv(state, civId, current => ({ ...current, techState: activated })),
       startedTechId: activated.currentResearch,
     };
   }
@@ -682,13 +674,7 @@ function selectAIResearch(
   if (!decision) {
     if (activated === civ.techState) return { state, startedTechId: null };
     return {
-      state: {
-        ...state,
-        civilizations: {
-          ...state.civilizations,
-          [civId]: { ...civ, techState: activated },
-        },
-      },
+      state: withMajorCiv(state, civId, current => ({ ...current, techState: activated })),
       startedTechId: null,
     };
   }
@@ -697,11 +683,7 @@ function selectAIResearch(
   const portfolio = majorCivs?.[civId] ?? prepared.portfolio;
   return {
     state: {
-      ...state,
-      civilizations: {
-        ...state.civilizations,
-        [civId]: { ...civ, techState },
-      },
+      ...withMajorCiv(state, civId, current => ({ ...current, techState })),
       opponentAI: state.opponentAI && majorCivs
         ? {
             ...state.opponentAI,

@@ -13,6 +13,7 @@ import { applyResearchGain } from './tech-completion-system';
 import { isOnAnotherLandmass } from './landmass-tagger';
 import { lehmerRng } from '@/kernel/deterministic-rng';
 import { withUnit } from '@/systems/unit-record';
+import { withMajorCiv } from '@/systems/civilization-liveness';
 export const BEAST_OWNER = 'beasts';
 
 export const LAIR_COUNTS = { small: 3, medium: 5, large: 7 } as const;
@@ -416,13 +417,7 @@ export function recordBeastSlain(
   };
   if (slayerCiv && gold > 0) {
     const safeSlayerGold = Number.isFinite(slayerCiv.gold) ? slayerCiv.gold : 0;
-    next = {
-      ...next,
-      civilizations: {
-        ...next.civilizations,
-        [victor.owner]: { ...slayerCiv, gold: safeSlayerGold + gold },
-      },
-    };
+    next = withMajorCiv(next, victor.owner, current => ({ ...current, gold: safeSlayerGold + gold }));
   }
   if (isChoiceTier && slayerCiv) {
     next = {
@@ -442,26 +437,14 @@ export function recordBeastSlain(
     // Gold
     const civBeforeApex = requireIndex(next.civilizations, victor.owner);
     const safeGoldBeforeApex = Number.isFinite(civBeforeApex.gold) ? civBeforeApex.gold : 0;
-    next = {
-      ...next,
-      civilizations: {
-        ...next.civilizations,
-        [victor.owner]: { ...civBeforeApex, gold: safeGoldBeforeApex + apexGold },
-      },
-    };
+    next = withMajorCiv(next, victor.owner, current => ({ ...current, gold: safeGoldBeforeApex + apexGold }));
     // Lore — with no active research to speed up, it pays its weight in gold (the
     // same fallback the hoard's lore choice uses) instead of evaporating.
     const civBeforeLore = requireIndex(next.civilizations, victor.owner);
     const safeGoldBeforeLore = Number.isFinite(civBeforeLore.gold) ? civBeforeLore.gold : 0;
     next = slayerCiv.techState.currentResearch
       ? applyResearchGain(next, victor.owner, apexLore, bus)
-      : {
-          ...next,
-          civilizations: {
-            ...next.civilizations,
-            [victor.owner]: { ...civBeforeLore, gold: safeGoldBeforeLore + apexLore },
-          },
-        };
+      : withMajorCiv(next, victor.owner, current => ({ ...current, gold: safeGoldBeforeLore + apexLore }));
     // Auto-claim trophy (skip choice panel)
     next = {
       ...next,
@@ -570,7 +553,7 @@ export function applyHoardChoice(
   };
 
   if (choice === 'gold') {
-    next = { ...next, civilizations: { ...next.civilizations, [civId]: { ...civ, gold: civ.gold + preview.gold } } };
+    next = withMajorCiv(next, civId, current => ({ ...current, gold: current.gold + preview.gold }));
   } else if (choice === 'lore') {
     if (civ.techState.currentResearch) {
       next = applyResearchGain(next, civId, preview.lore, bus);
@@ -579,7 +562,7 @@ export function applyHoardChoice(
       // is no project to credit, so the prize pays its weight in gold — the same
       // fallback a village or a natural-wonder discovery uses — instead of banking
       // progress that startResearch later wipes (a chosen prize must never evaporate).
-      next = { ...next, civilizations: { ...next.civilizations, [civId]: { ...civ, gold: civ.gold + preview.lore } } };
+      next = withMajorCiv(next, civId, current => ({ ...current, gold: current.gold + preview.lore }));
     }
   } else {
     next = {

@@ -208,16 +208,10 @@ export function refreshLastSeenPresentationsForCiv(
     }
   }
 
-  return {
-    ...state,
-    civilizations: {
-      ...state.civilizations,
-      [viewerId]: {
-        ...civ,
-        visibility: { ...civ.visibility, lastSeen },
-      },
-    },
-  };
+  return withMajorCiv(state, viewerId, current => ({
+    ...current,
+    visibility: { ...current.visibility, lastSeen },
+  }));
 }
 
 /**
@@ -298,13 +292,7 @@ export function rememberTilesLearnedSecondHand(
     lastSeen = { ...lastSeen, [key]: createLastSeenTilePresentation(state, viewerId, { ...tile, coord: { ...coord } }) };
   }
   if (tiles === civ.visibility.tiles) return state;
-  return {
-    ...state,
-    civilizations: {
-      ...state.civilizations,
-      [viewerId]: { ...civ, visibility: { ...civ.visibility, tiles, lastSeen } },
-    },
-  };
+  return withMajorCiv(state, viewerId, current => ({ ...current, visibility: { ...current.visibility, tiles, lastSeen } }));
 }
 
 /**
@@ -328,13 +316,7 @@ export function seeTilesWithOtherEyes(
     tiles[key] = 'visible';
     lastSeen[key] = createLastSeenTilePresentation(state, viewerId, { ...tile, coord: { ...coord } });
   }
-  return {
-    ...state,
-    civilizations: {
-      ...state.civilizations,
-      [viewerId]: { ...civ, visibility: { ...civ.visibility, tiles, lastSeen } },
-    },
-  };
+  return withMajorCiv(state, viewerId, current => ({ ...current, visibility: { ...current.visibility, tiles, lastSeen } }));
 }
 
 export function updateAndRefreshVisibility(state: GameState, civId: string): GameState {
@@ -353,13 +335,7 @@ export function updateAndRefreshVisibility(state: GameState, civId: string): Gam
     unit => getVisionBonus(unit.type, civ.techState.completed, activeNPs),
     getCivCityVisionBonus(state, civId),
   );
-  let next: GameState = {
-    ...state,
-    civilizations: {
-      ...state.civilizations,
-      [civId]: { ...civ, visibility: update.visibility },
-    },
-  };
+  let next: GameState = withMajorCiv(state, civId, current => ({ ...current, visibility: update.visibility }));
   next = refreshLastSeenPresentationsForCiv(next, civId, update);
   next = applyReconReveals(next, civId);
   return next;

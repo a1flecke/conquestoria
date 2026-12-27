@@ -8,6 +8,7 @@ import { grantFreeTech } from '@/systems/tech-system';
 import { applyResearchCompletionConsequences } from '@/systems/tech-completion-system';
 import type { RoundPhase, RoundPhaseContext } from './types';
 import { withCity } from '@/systems/city-record';
+import { withMajorCiv } from '@/systems/civilization-liveness';
 
 /**
  * Era bookkeeping after the round's production: the world age moves when the check says so (`era:advanced`);
@@ -61,10 +62,7 @@ function runEraProgression(state: GameState, context: RoundPhaseContext): GameSt
       if (resolveCivDefinition(newState, civ.civType)?.bonusEffect.type === 'free_tech_on_era' && !civ.isEliminated) {
         const grant = grantFreeTech(civ.techState);
         if (grant.grantedTech) {
-          newState = {
-            ...newState,
-            civilizations: { ...newState.civilizations, [civId]: { ...civ, techState: grant.state } },
-          };
+          newState = withMajorCiv(newState, civId, current => ({ ...current, techState: grant.state }));
           bus.emit('tech:completed', { civId, techId: grant.grantedTech });
           newState = applyResearchCompletionConsequences(newState, civId, grant.grantedTech, bus);
         }

@@ -15,6 +15,7 @@ import { resolveCivDefinition } from './civ-registry';
 import { calculateProjectedCityYields } from './city-work-system';
 import { getOwnedCities, getOwnedCityCount } from './city-ownership';
 import { resolveCivilizationEra } from './tech-definitions';
+import { withMajorCiv } from '@/systems/civilization-liveness';
 
 export const CRISIS_PRESSURE_FLOOR = 2.0;
 export const EXTERNAL_THREAT_RECENCY_TURNS = 5;
@@ -142,16 +143,12 @@ function maybeStartCrisis(state: GameState, civId: string, bus: EventBus): GameS
     cityIds: [target.id], tileKeys: [], startedTurn: state.turn, stage: 'active', turnsInStage: 0,
   };
   const nextState: GameState = {
-    ...state,
+    ...withMajorCiv(state, civId, current => ({
+      ...current,
+      lastCrisisOnsetTurn: state.turn,
+      recentCrisisHistory: [...history, flavor.id].slice(-4),
+    })),
     activeCrises: { ...(state.activeCrises ?? {}), [crisisId]: crisis },
-    civilizations: {
-      ...state.civilizations,
-      [civId]: {
-        ...civ,
-        lastCrisisOnsetTurn: state.turn,
-        recentCrisisHistory: [...history, flavor.id].slice(-4),
-      },
-    },
   };
   bus.emit('crisis:started', { crisisId, flavorId: flavor.id, civId, cityIds: [target.id] });
   return nextState;

@@ -3,6 +3,7 @@ import { EventBus } from '@/kernel/event-bus';
 import { TRAINABLE_UNITS } from '@/systems/city-system';
 import { chargeUnitsOnGeneTherapyResearch } from '@/systems/gene-therapy-system';
 import { applyResearchBonus } from '@/systems/tech-system';
+import { withMajorCiv } from '@/systems/civilization-liveness';
 
 /**
  * Applies shared consequences after a caller emits `tech:completed`. The state consequences always apply; the
@@ -74,10 +75,7 @@ export function applyResearchGain(state: GameState, civId: string, amount: numbe
   const civ = state.civilizations[civId];
   if (!civ || civ.isEliminated) return state;
   const result = applyResearchBonus(civ.techState, amount);
-  const next: GameState = {
-    ...state,
-    civilizations: { ...state.civilizations, [civId]: { ...civ, techState: result.state } },
-  };
+  const next: GameState = withMajorCiv(state, civId, current => ({ ...current, techState: result.state }));
   if (!result.completedTech) return next;
   return settleCompletedTech(next, civId, result.completedTech, bus, {
     carriedProgress: result.carriedProgress,

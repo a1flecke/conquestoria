@@ -19,6 +19,7 @@ import {
 } from './event-chain-definitions';
 import { applyEventChainChoice } from './event-chain-choices';
 import { withCity } from '@/systems/city-record';
+import { withMajorCiv } from '@/systems/civilization-liveness';
 
 /** Applies the stage's own `defaultOptionId` when a human decision-maker
  * hasn't chosen within the pending-choice window. Returns the chain unchanged
@@ -63,7 +64,7 @@ function resolveFinancialPanicConsequence(
     // never blocks on insufficient gold (a real loan, not a cash purchase),
     // and always guarantees a clean resolution below.
     const cost = Math.max(0, Math.min(safeGold, getFinancialPanicBailoutCost(era)));
-    nextState = { ...nextState, civilizations: { ...nextState.civilizations, [chain.targetCivId]: { ...civ, gold: safeGold - cost } } };
+    nextState = withMajorCiv(nextState, chain.targetCivId, current => ({ ...current, gold: safeGold - cost }));
   } else if (optionId === FINANCIAL_PANIC_OPTIONS.reform) {
     // Reform holds only through calm — an ongoing major war undermines it.
     const atWar = majorCivWarOpponentIds(civ.diplomacy.atWarWith).some(opponentId => {

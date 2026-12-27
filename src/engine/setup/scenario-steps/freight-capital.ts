@@ -15,6 +15,7 @@ import { getNavalRouteTripRounds } from '@/systems/trade-route-travel';
 import type { FreightStudySite } from './freight-study-sites';
 import { FREIGHT_REPLAY } from './freight-replay';
 import type { ScenarioState } from '../scenario-types';
+import { withMajorCiv } from '@/systems/civilization-liveness';
 
 export type CapitalOffer = {
   round: number;
@@ -145,9 +146,8 @@ export function applyCapitalOffer(
       : { ok: false, reason: 'purchase-refused', message: purchase.message };
   }
   const opened = openPassage(state, replay);
-  const civ = requireIndex(opened.civilizations, viewer);
   return {
     ok: true,
-    state: { ...opened, civilizations: { ...opened.civilizations, [viewer]: { ...civ, gold: civ.gold - current.cost } } },
+    state: withMajorCiv(opened, viewer, live => ({ ...live, gold: live.gold - current.cost })),
   };
 }

@@ -1,6 +1,5 @@
 import type { Result } from '@/kernel/result';
 import { draftOf } from '@/kernel/immutability';
-import { requireIndex } from '@/systems/record-entry';
 import { getGrandContestCivBonus } from './grand-contest-prizes';
 import type { EventBus } from '@/kernel/event-bus';
 import type { GameState, Spy, Unit, UnitType } from '@/core/types';
@@ -20,6 +19,7 @@ import { UNIT_CLASS_BY_TYPE } from '@/systems/unit-modifier-definitions';
 import { findCityUnitSpawnTile } from '@/systems/unit-spawn-placement';
 import { getTrainedMovementBonus } from '@/systems/unit-trained-movement-bonus';
 import { withUnit } from '@/systems/unit-record';
+import { requireMajorCiv, withMajorCiv } from '@/systems/civilization-liveness';
 
 /**
  * #1202 — the one place a finished trainable unit enters `GameState`.
@@ -109,8 +109,8 @@ export function completeUnitProduction(
   } else {
     next = withUnit(next, unit);
   }
-  const owner = requireIndex(next.civilizations, civId);
-  next = { ...next, civilizations: { ...next.civilizations, [civId]: { ...owner, units: [...owner.units, unit.id] } } };
+  requireMajorCiv(next.civilizations, civId, 'completeUnitProduction');
+  next = withMajorCiv(next, civId, current => ({ ...current, units: [...current.units, unit.id] }));
 
   let spy: Spy | undefined;
   const civEspionage = next.espionage?.[civId];

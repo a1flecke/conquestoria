@@ -21,6 +21,7 @@ import { resolveChallengeForCiv, resolvePressureSeverityForCiv } from '@/systems
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { hexKey, mapHexesInRange } from '@/kernel/hex-utils';
 import { withUnit } from '@/systems/unit-record';
+import { withMajorCiv } from '@/systems/civilization-liveness';
 
 // #545 spec §7: "an overwhelming, deterministic rawDamage value (large enough to
 // floor almost any target)". Worst realistic stacked city defense against an 'air'
@@ -125,14 +126,7 @@ export function resolveStrategicStrike(
 
   const goldLost = getStrikeGoldLoss(targetCiv.gold, hasGarrison);
   if (goldLost > 0) {
-    const updatedCiv = requireIndex(nextState.civilizations, targetCiv.id);
-    nextState = {
-      ...nextState,
-      civilizations: {
-        ...nextState.civilizations,
-        [targetCiv.id]: { ...updatedCiv, gold: Math.max(0, updatedCiv.gold - goldLost) },
-      },
-    };
+    nextState = withMajorCiv(nextState, targetCiv.id, current => ({ ...current, gold: Math.max(0, current.gold - goldLost) }));
   }
 
   const fallout = applyStrategicFallout(nextState, targetCity.position, targetCiv.id);

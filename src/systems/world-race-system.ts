@@ -16,6 +16,7 @@ import type { WorldRaceKind } from '@/core/types/world';
 import { beginCityMaterialOccurrence } from '@/systems/city-production-materials';
 import { getWorldRaceDefinition, getAllWorldRaceKinds } from '@/systems/world-race-definitions';
 import { getProductionCostForCivItem } from '@/systems/production-cost-context';
+import { withMajorCiv } from '@/systems/civilization-liveness';
 
 export interface WorldRaceLaunchStatus {
   queued: boolean;
@@ -146,13 +147,7 @@ function processRace(state: GameState, bus: EventBus, kind: WorldRaceKind): Game
 
       const winnerCiv = requireIndex(nextState.civilizations, winnerCivId);
       const safeWinnerGold = Number.isFinite(winnerCiv.gold) ? winnerCiv.gold : 0;
-      nextState = {
-        ...nextState,
-        civilizations: {
-          ...nextState.civilizations,
-          [winnerCivId]: { ...winnerCiv, gold: safeWinnerGold + definition.winnerReward.goldBonus },
-        },
-      };
+      nextState = withMajorCiv(nextState, winnerCivId, current => ({ ...current, gold: safeWinnerGold + definition.winnerReward.goldBonus }));
       bus.emit('worldrace:completed', { kind, winnerCivId, hostCityId: record.cityId, turn: state.turn });
     }
   }
@@ -165,13 +160,7 @@ function processRace(state: GameState, bus: EventBus, kind: WorldRaceKind): Game
       if (amount <= 0) return;
       const recipient = requireIndex(nextState.civilizations, civId);
       const safeGold = Number.isFinite(recipient.gold) ? recipient.gold : 0;
-      nextState = {
-        ...nextState,
-        civilizations: {
-          ...nextState.civilizations,
-          [civId]: { ...recipient, gold: safeGold + amount },
-        },
-      };
+      nextState = withMajorCiv(nextState, civId, current => ({ ...current, gold: safeGold + amount }));
     }
 
     for (const civId of livingCivIdsSorted(nextState)) {

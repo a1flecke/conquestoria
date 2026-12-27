@@ -1,6 +1,6 @@
 import type { WorkingState } from '@/core/working-state';
 import { requireIndex } from '@/systems/record-entry';
-import { getMajorCiv } from '@/systems/civilization-liveness';
+import { getMajorCiv, withMajorCiv } from '@/systems/civilization-liveness';
 import type {
   City,
   Civilization,
@@ -687,18 +687,14 @@ export function scrapLegendaryWonderConstruction(
     ? 'lost_race'
     : reason === 'resource-count-quest-lost' ? 'questing' : 'ready_to_build';
   const result: GameState = {
-    ...withCity(state, {
+    ...withMajorCiv(withCity(state, {
         ...city,
         productionQueue: city.productionQueue.filter(item => item !== queueItem),
         productionProgress: active ? 0 : city.productionProgress,
-      }),
-    civilizations: {
-      ...state.civilizations,
-      [project.ownerId]: {
-        ...requireIndex(state.civilizations, project.ownerId),
-        gold: (Number.isFinite(requireIndex(state.civilizations, project.ownerId).gold) ? requireIndex(state.civilizations, project.ownerId).gold : 0) + refundGold,
-      },
-    },
+      }), project.ownerId, current => ({
+      ...current,
+      gold: (Number.isFinite(current.gold) ? current.gold : 0) + refundGold,
+    })),
     legendaryWonderProjects: {
       ...state.legendaryWonderProjects,
       [projectId]: { ...project, phase, investedProduction: 0, transferableProduction: 0 },

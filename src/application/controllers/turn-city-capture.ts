@@ -1,9 +1,9 @@
-import { requireIndex } from '@/systems/record-entry';
 /** Occupy / raze resolution after a player assault. */
 import type { CivBonusEffect } from '@/core/types';
 import { finalizePlayerCityAssaultChoice } from '@/application/city-assault-flow';
 import { emitMajorCityCaptureEvents } from '@/systems/city-capture-system';
 import type { TurnFlowController, TurnFlowControllerDeps } from './turn-flow-shared';
+import { withMajorCiv } from '@/systems/civilization-liveness';
 
 export interface TurnCityCapture {
   finalizePendingCityCaptureChoice: TurnFlowController['finalizePendingCityCaptureChoice'];
@@ -43,16 +43,10 @@ export function createTurnCityCapture(deps: TurnFlowControllerDeps): TurnCityCap
       if (result.outcome === 'occupied') {
         const capturingCiv = deps.currentCiv();
         if (attackerBonus?.type === 'naval_raiding') {
-          session.update(state => ({
-            ...state,
-            civilizations: {
-              ...state.civilizations,
-              [capturingCiv.id]: {
-                ...requireIndex(state.civilizations, capturingCiv.id),
-                gold: requireIndex(state.civilizations, capturingCiv.id).gold + 30,
-              },
-            },
-          }));
+          session.update(state => withMajorCiv(state, capturingCiv.id, current => ({
+            ...current,
+            gold: current.gold + 30,
+          })));
           deps.showNotification('Viking raid spoils! +30 gold', 'success');
         }
         deps.showNotification(`We have captured ${cityName}!`, 'success');

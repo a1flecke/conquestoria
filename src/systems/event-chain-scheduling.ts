@@ -15,6 +15,7 @@ import {
   getEventChainDefinition,
 } from './event-chain-definitions';
 import { applyEventChainChoice } from './event-chain-choices';
+import { withMajorCiv } from '@/systems/civilization-liveness';
 
 export function countActiveEventChainsForCiv(state: GameState, civId: string): number {
   return Object.values(state.activeEventChains ?? {}).filter(c => c.targetCivId === civId).length;
@@ -73,9 +74,8 @@ function maybeStartEventChain(state: GameState, civId: string, bus: EventBus): G
   };
 
   let nextState: GameState = {
-    ...state,
+    ...withMajorCiv(state, civId, current => ({ ...current, lastEventChainOnsetTurn: state.turn })),
     activeEventChains: { ...(state.activeEventChains ?? {}), [chainId]: chain },
-    civilizations: { ...state.civilizations, [civId]: { ...civ, lastEventChainOnsetTurn: state.turn } },
   };
   bus.emit('eventchain:started', { chainId, kind: chain.kind, civId, cityIds: chain.cityIds });
 

@@ -6,6 +6,7 @@ import { applyResearchCompletionConsequences } from '@/systems/tech-completion-s
 import { processEspionageTurn, processInterrogation, applyBuildingCI } from '@/systems/espionage-system';
 import { processDetection } from '@/systems/detection-system';
 import type { RoundPhase, RoundPhaseContext } from './types';
+import { withMajorCiv } from '@/systems/civilization-liveness';
 
 /**
  * Espionage for the round. Missions resolve (#1201: `processEspionageTurn` owns their consequences, including
@@ -47,16 +48,10 @@ function runEspionage(state: GameState, context: RoundPhaseContext): GameState {
           const progressGain = techCost > 0 ? Math.floor(bonus * techCost) : 0;
           if (progressGain > 0) {
             const researchResult = applyResearchBonus(cap.techState, progressGain);
-            newState = {
-              ...newState,
-              civilizations: {
-                ...newState.civilizations,
-                [captorId]: {
-                  ...cap,
-                  techState: researchResult.state,
-                },
-              },
-            };
+            newState = withMajorCiv(newState, captorId, current => ({
+              ...current,
+              techState: researchResult.state,
+            }));
             if (researchResult.completedTech) {
               bus.emit('tech:completed', {
                 civId: captorId,

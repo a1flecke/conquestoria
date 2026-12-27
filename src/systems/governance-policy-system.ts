@@ -2,6 +2,7 @@ import type { GameState } from '../core/types';
 import type { GovernancePolicyId } from './governance-types';
 import { getGovernancePolicyDefinition } from './governance-policy-definitions';
 import { getGovernanceFreeCapacity } from './governance-capacity';
+import { withMajorCiv } from '@/systems/civilization-liveness';
 
 // One lock, both directions — same anti-thrash rationale as
 // FEDERALISM_LOCK_TURNS (faction-system.ts): stops a rapid on/off cycle from
@@ -83,16 +84,10 @@ export function setGovernancePolicy(
   return {
     ok: true,
     message: enabled ? `${definition.name} adopted.` : `${definition.name} repealed.`,
-    state: {
-      ...state,
-      civilizations: {
-        ...state.civilizations,
-        [civId]: {
-          ...civ,
-          governancePolicies: { ...civ.governancePolicies, [policyId]: enabled },
-          governancePolicyChangedTurn: { ...civ.governancePolicyChangedTurn, [policyId]: state.turn },
-        },
-      },
-    },
+    state: withMajorCiv(state, civId, current => ({
+      ...current,
+      governancePolicies: { ...current.governancePolicies, [policyId]: enabled },
+      governancePolicyChangedTurn: { ...current.governancePolicyChangedTurn, [policyId]: state.turn },
+    })),
   };
 }

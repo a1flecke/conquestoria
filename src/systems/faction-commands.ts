@@ -4,6 +4,7 @@
 import type { GameState, City } from '../core/types';
 import { TECH_TREE, resolveCivilizationEra } from './tech-definitions';
 import { withCity } from '@/systems/city-record';
+import { withMajorCiv } from '@/systems/civilization-liveness';
 
 const GOLD_APPEASE_COST_PER_POP = 15;
 
@@ -68,19 +69,13 @@ export function concedeToMovement(
   return {
     ok: true,
     message: `${city.name} granted a charter for ${cost} gold — immune to unrest for ${CONCESSION_IMMUNITY_TURNS} turns.`,
-    state: {
-      ...withCity(state, {
-          ...city,
-          unrestLevel: 0,
-          unrestTurns: 0,
-          spyUnrestBonus: 0,
-          concessionImmunityUntilTurn: state.turn + CONCESSION_IMMUNITY_TURNS,
-        }),
-      civilizations: {
-        ...state.civilizations,
-        [civId]: { ...civ, gold: civ.gold - cost },
-      },
-    },
+    state: withMajorCiv(withCity(state, {
+      ...city,
+      unrestLevel: 0,
+      unrestTurns: 0,
+      spyUnrestBonus: 0,
+      concessionImmunityUntilTurn: state.turn + CONCESSION_IMMUNITY_TURNS,
+    }), civId, current => ({ ...current, gold: current.gold - cost })),
   };
 }
 
@@ -110,18 +105,12 @@ export function appeaseFaction(
   return {
     ok: true,
     message: `${city.name} appeased for ${cost} gold.`,
-    state: {
-      ...withCity(state, {
-          ...city,
-          spyUnrestBonus: 0,
-          unrestTurns: Math.max(0, city.unrestTurns - 2),
-          unrestLevel: city.unrestLevel === 2 ? 1 : city.unrestLevel,
-          appeasedOnTurn: state.turn,
-        }),
-      civilizations: {
-        ...state.civilizations,
-        [civId]: { ...civ, gold: civ.gold - cost },
-      },
-    },
+    state: withMajorCiv(withCity(state, {
+      ...city,
+      spyUnrestBonus: 0,
+      unrestTurns: Math.max(0, city.unrestTurns - 2),
+      unrestLevel: city.unrestLevel === 2 ? 1 : city.unrestLevel,
+      appeasedOnTurn: state.turn,
+    }), civId, current => ({ ...current, gold: current.gold - cost })),
   };
 }

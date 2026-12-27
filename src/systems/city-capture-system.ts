@@ -57,6 +57,7 @@ import { releaseRecordsOfRemovedCity } from './city-removal-records';
 import { surviveLethalHitWithGeneTherapy } from '@/systems/gene-therapy-system';
 import { withUnit } from '@/systems/unit-record';
 import { withCity } from '@/systems/city-record';
+import { withMajorCiv } from '@/systems/civilization-liveness';
 
 /**
  * #988/#991: every combat capture (occupy or raze) counts toward the
@@ -229,16 +230,10 @@ function assaultFailure(
 function awardDefenseProgress(state: GameState, defenderCivId: string): GameState {
   const defenderCiv = state.civilizations[defenderCivId];
   if (!defenderCiv) return state;
-  return {
-    ...state,
-    civilizations: {
-      ...state.civilizations,
-      [defenderCivId]: {
-        ...defenderCiv,
-        generalProgress: awardGeneralProgress(defenderCiv, GENERAL_PROGRESS_AWARDS.successfulDefense),
-      },
-    },
-  };
+  return withMajorCiv(state, defenderCivId, current => ({
+    ...current,
+    generalProgress: awardGeneralProgress(current, GENERAL_PROGRESS_AWARDS.successfulDefense),
+  }));
 }
 
 export function beginMajorCityAssault(

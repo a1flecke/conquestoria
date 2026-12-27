@@ -8,6 +8,7 @@ import { hexKey, mapDistance, mapHexesInRange, mapNeighbors, wrapHexCoord } from
 import { UNIT_DEFINITIONS } from './unit-definitions';
 import { getWonderVisionBonus } from './wonder-system';
 import { resolveCivDefinition } from './civ-registry';
+import { withMajorCiv } from '@/systems/civilization-liveness';
 
 export function createVisibilityMap(): Draft<VisibilityMap> {
   return { tiles: {}, lastSeen: {} };
@@ -252,16 +253,10 @@ export function applyReconReveals(state: GameState, viewerCivId: string): GameSt
   }
 
   if (!tiles) return state;
-  return {
-    ...state,
-    civilizations: {
-      ...state.civilizations,
-      [viewerCivId]: {
-        ...civ,
-        visibility: { ...visibility, tiles },
-      },
-    },
-  };
+  return withMajorCiv(state, viewerCivId, current => ({
+    ...current,
+    visibility: { ...visibility, tiles },
+  }));
 }
 
 export function applySatelliteSurveillance(
@@ -282,19 +277,13 @@ export function applySatelliteSurveillance(
   }
   if (!nextTiles) return state;
 
-  return {
-    ...state,
-    civilizations: {
-      ...state.civilizations,
-      [viewerCivId]: {
-        ...viewer,
-        visibility: {
-          ...visibility,
-          tiles: nextTiles,
-        },
-      },
+  return withMajorCiv(state, viewerCivId, current => ({
+    ...current,
+    visibility: {
+      ...visibility,
+      tiles: nextTiles,
     },
-  };
+  }));
 }
 
 /**
@@ -323,19 +312,13 @@ export function applyMassSurveillanceReveal(state: GameState, viewerCivId: strin
   }
   if (!nextTiles) return state;
 
-  return {
-    ...state,
-    civilizations: {
-      ...state.civilizations,
-      [viewerCivId]: {
-        ...viewer,
-        visibility: {
-          ...visibility,
-          tiles: nextTiles,
-        },
-      },
+  return withMajorCiv(state, viewerCivId, current => ({
+    ...current,
+    visibility: {
+      ...visibility,
+      tiles: nextTiles,
     },
-  };
+  }));
 }
 
 export function isForestConcealedUnit(
