@@ -14,6 +14,7 @@ import {
   type TileWorkClaim,
 } from './city-territory-system';
 import { sameCoord } from '@/kernel/compare';
+import { withCity } from '@/systems/city-record';
 
 export interface WorkableCityTile {
   coord: HexCoord;
@@ -317,7 +318,7 @@ export function projectWorkedCity(state: GameState, cityId: string): City {
   const assigned = city.focus === 'custom'
     ? { ...city, workedTiles: keepValidWorkedTiles(state, cityId) }
     : { ...city, focus: city.focus, workedTiles: pickWorkedTilesForFocus(state, cityId, city.focus) };
-  const workedTiles = normalizeWorkClaimsForCity({ ...state, cities: { ...state.cities, [cityId]: assigned } }, cityId);
+  const workedTiles = normalizeWorkClaimsForCity(withCity(state, assigned), cityId);
   return { ...assigned, workedTiles };
 }
 

@@ -21,6 +21,7 @@ import { lehmerRng } from '@/kernel/deterministic-rng';
 import { computeRatioDamage, limitHit } from './combat-damage';
 import { clamp } from '@/kernel/compare';
 import { withUnit } from '@/systems/unit-record';
+import { withCity } from '@/systems/city-record';
 // Retuned from the design doc's original 5/3 (#522 pre-merge review): a population-1
 // unwalled outpost at 5+1*3=8 put a warrior (strength 10, the cheapest and most common
 // early-capture unit) at only a ~55-57% win rate against the "trivially weak" reference
@@ -427,8 +428,7 @@ export function applyCitySiegeOutcome(state: GameState, cityId: string, result: 
 
   const ownerCiv = state.civilizations[city.owner];
   return {
-    ...state,
-    cities: { ...state.cities, [cityId]: { ...city, hp: result.newHp } },
+    ...withCity(state, { ...city, hp: result.newHp }),
     civilizations: ownerCiv && result.goldLost > 0
       ? {
         ...state.civilizations,

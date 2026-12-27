@@ -30,6 +30,7 @@ import { resolveUnitCityBombardment } from '@/systems/city-bombardment-system';
 import { applyCampDestructionAtTarget } from '@/systems/barbarian-system';
 import { removeUnits } from '@/systems/unit-removal-system';
 import { withUnit } from '@/systems/unit-record';
+import { withCity } from '@/systems/city-record';
 
 export type AITacticalAction =
   | { kind: 'attack'; unitId: string; targetUnitId: string }
@@ -289,10 +290,9 @@ export function applyPredictedAction(
         if (tile) tiles[key] = { ...tile, owner: context.actorId };
       }
       const next: GameState = {
-        ...state,
+        ...withCity(state, city),
         idCounters,
         map: { ...state.map, tiles },
-        cities: { ...state.cities, [city.id]: city },
         civilizations: {
           ...state.civilizations,
           [context.actorId]: {

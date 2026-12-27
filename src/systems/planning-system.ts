@@ -15,6 +15,7 @@ import { getCapitalCityId } from '@/systems/capital-system';
 import { advanceCityMaterialRevision, beginCityMaterialOccurrence } from './city-production-materials';
 import { evaluateMaterialFunding, getMaterialRecipe } from './resource-material-costs';
 import { getCivMaterialLedger } from './resource-material-state';
+import { withCity } from '@/systems/city-record';
 
 export const MAX_CITY_QUEUE_ITEMS = 4;
 const MAX_RESEARCH_QUEUE_ITEMS = 3;
@@ -76,13 +77,7 @@ export function enqueueCityProduction(state: GameState, cityId: string, itemId: 
   // becomes the active occurrence; a refusal is the `Waiting for materials` projection, never an
   // enqueue denial. A successful edit advances the revision even when it only appends to the tail.
   const becomesActive = city.productionQueue.length === 0;
-  let next: GameState = {
-    ...state,
-    cities: {
-      ...state.cities,
-      [cityId]: { ...city, productionQueue: [...city.productionQueue, itemId] },
-    },
-  };
+  let next: GameState = withCity(state, { ...city, productionQueue: [...city.productionQueue, itemId] });
   next = advanceCityMaterialRevision(next, cityId);
   if (becomesActive) next = beginCityMaterialOccurrence(next, cityId);
   return { ok: true, state: next };
@@ -210,10 +205,7 @@ export function reorderCityProductionCommand(
   if (fromIndex === toIndex) return { ok: true, state };
 
   const headTransition = fromIndex === 0 || toIndex === 0;
-  let next: GameState = {
-    ...state,
-    cities: { ...state.cities, [cityId]: reorderCityProduction(city, fromIndex, toIndex) },
-  };
+  let next: GameState = withCity(state, reorderCityProduction(city, fromIndex, toIndex));
   next = advanceCityMaterialRevision(next, cityId);
   if (headTransition) next = beginCityMaterialOccurrence(next, cityId);
   return { ok: true, state: next };
@@ -234,10 +226,7 @@ export function removeCityProductionCommand(
   }
 
   const headTransition = index === 0;
-  let next: GameState = {
-    ...state,
-    cities: { ...state.cities, [cityId]: removeCityProductionItem(city, index) },
-  };
+  let next: GameState = withCity(state, removeCityProductionItem(city, index));
   next = advanceCityMaterialRevision(next, cityId);
   if (headTransition) next = beginCityMaterialOccurrence(next, cityId);
   return { ok: true, state: next };

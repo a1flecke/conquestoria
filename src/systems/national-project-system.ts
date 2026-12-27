@@ -3,6 +3,7 @@ import { BUILDINGS } from '@/systems/city-system';
 import { getOwnedCityCount } from './city-ownership';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { getGrandContestCivBonus } from './grand-contest-prizes';
+import { withCity } from '@/systems/city-record';
 
 export function getNationalProjectMultiplier(currentEra: number, eraBuilt: number): 0 | 0.5 | 1 {
   if (!Number.isFinite(currentEra) || !Number.isFinite(eraBuilt)) return 0;
@@ -284,12 +285,8 @@ export function removeNationalProjectsHostedBy(state: GameState, cityId: string)
     if (nationalProjectChoices && key in nationalProjectChoices) delete nationalProjectChoices[key];
   }
   const city = state.cities[cityId];
-  return {
-    ...state,
-    builtNationalProjects,
-    ...(nationalProjectChoices ? { nationalProjectChoices } : {}),
-    cities: city ? { ...state.cities, [cityId]: { ...city, buildings: city.buildings.filter(id => !lostBuildingIds.has(id)) } } : state.cities,
-  };
+  const next: GameState = { ...state, builtNationalProjects, ...(nationalProjectChoices ? { nationalProjectChoices } : {}) };
+  return city ? withCity(next, { ...city, buildings: city.buildings.filter(id => !lostBuildingIds.has(id)) }) : next;
 }
 
 export interface CivWideCityYieldBonus {

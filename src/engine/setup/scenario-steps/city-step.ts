@@ -7,6 +7,7 @@ import { recalculateTerritory } from '@/systems/city-territory-system';
 import { initializeLegendaryWonderProjectsForCity } from '@/systems/legendary-wonder-system';
 import { hexKey } from '@/kernel/hex-utils';
 import { ScenarioError, type CityStep } from '@/engine/setup/scenario-types';
+import { withCity } from '@/systems/city-record';
 
 export function applyCityStep(state: GameState, step: CityStep): GameState {
   const civ = state.civilizations[step.civId];
@@ -36,9 +37,8 @@ export function applyCityStep(state: GameState, step: CityStep): GameState {
   };
 
   let nextState: GameState = {
-    ...state,
+    ...withCity(state, city),
     idCounters,
-    cities: { ...state.cities, [city.id]: city },
     civilizations: {
       ...state.civilizations,
       [step.civId]: { ...civ, cities: [...civ.cities, city.id] },

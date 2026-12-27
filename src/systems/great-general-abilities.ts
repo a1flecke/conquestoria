@@ -16,6 +16,7 @@ import { isHostileOwnerTo } from '@/systems/owner-hostility';
 import { createCityBreach, isCityBreachedBy } from '@/systems/city-breach';
 import { getEmbarkedAssaultTargets } from '@/systems/transport-system';
 import { withUnit } from '@/systems/unit-record';
+import { withCity } from '@/systems/city-record';
 
 export interface HeroicCommandEligibility {
   eligible: boolean;
@@ -700,12 +701,6 @@ export function issueBreach(state: GameState, generalUnitId: string, cityId: str
   if (preview.denial !== undefined) return state;
   const general = requireIndex(state.units, generalUnitId);
   const city = requireIndex(state.cities, cityId);
-  const withBreach: GameState = {
-    ...state,
-    cities: {
-      ...state.cities,
-      [cityId]: { ...city, breach: createCityBreach(general.owner, general.generalDefinitionId!, state.turn, preview.durationTurns) },
-    },
-  };
+  const withBreach: GameState = withCity(state, { ...city, breach: createCityBreach(general.owner, general.generalDefinitionId!, state.turn, preview.durationTurns) });
   return spendHeroicCommandCharge(withBreach, generalUnitId);
 }

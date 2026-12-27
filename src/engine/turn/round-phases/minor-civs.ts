@@ -4,6 +4,7 @@ import { processMinorCivTurn, checkCampEvolution, registerEvolvedCamp } from '@/
 import { buildTerritoryTileFlippedEvents, getCityTerritoryClaimInputs, recalculateTerritory } from '@/systems/city-territory-system';
 import type { RoundPhase, RoundPhaseContext } from './types';
 import { withUnit } from '@/systems/unit-record';
+import { withCity } from '@/systems/city-record';
 
 /**
  * City-states take their turn and their borders follow any growth, then a barbarian camp that has grown evolves into a
@@ -29,10 +30,9 @@ function runMinorCivs(state: GameState, context: RoundPhaseContext): GameState {
   const evolution = checkCampEvolution(newState, newState.turn);
   if (evolution) {
     newState = {
-      ...withUnit(newState, evolution.newGarrison),
+      ...withCity(withUnit(newState, evolution.newGarrison), evolution.newCity),
       idCounters: evolution.idCounters,
       barbarianCamps: withoutEntry(newState.barbarianCamps, evolution.removeCampId),
-      cities: { ...newState.cities, [evolution.newCity.id]: evolution.newCity },
     };
     newState = registerEvolvedCamp(newState, evolution);
     // The raiders that joined it are no longer barbarians, so the barbarian AI no longer tracks their home camp.

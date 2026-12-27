@@ -54,6 +54,7 @@ import {
 } from './espionage-spy-lifecycle';
 import { createSimulationRng } from '@/kernel/simulation-rng';
 import { withUnit } from '@/systems/unit-record';
+import { withCity } from '@/systems/city-record';
 
 /**
  * Espionage turn orchestration (#1009): the per-civ spy tick (`processSpyTurn`)
@@ -331,8 +332,7 @@ function applySpyTurnEvents(
               )
               : state.legendaryWonderProjects;
             state = {
-              ...state,
-              cities: { ...state.cities, [targetCityId]: { ...tc, productionProgress } },
+              ...withCity(state, { ...tc, productionProgress }),
               ...(updatedProjects ? { legendaryWonderProjects: updatedProjects } : {}),
             };
           }
@@ -374,10 +374,7 @@ function applySpyTurnEvents(
         if (missionType === 'cyber_attack' && result.productionDisabledTurns) {
           const targetCity = state.cities[targetCityId];
           if (targetCity) {
-            state = {
-              ...state,
-              cities: { ...state.cities, [targetCity.id]: { ...targetCity, productionDisabledTurns: result.productionDisabledTurns as number } },
-            };
+            state = withCity(state, { ...targetCity, productionDisabledTurns: result.productionDisabledTurns as number });
           }
         }
 
@@ -402,10 +399,7 @@ function applySpyTurnEvents(
         if ((missionType === 'incite_unrest' || missionType === 'fund_rebels' || missionType === 'election_interference') && result.unrestInjected) {
           const tc = state.cities[targetCityId];
           if (tc) {
-            state = {
-              ...state,
-              cities: { ...state.cities, [targetCityId]: { ...tc, spyUnrestBonus: Math.min(50, tc.spyUnrestBonus + (result.unrestInjected as number)) } },
-            };
+            state = withCity(state, { ...tc, spyUnrestBonus: Math.min(50, tc.spyUnrestBonus + (result.unrestInjected as number)) });
           }
         }
 

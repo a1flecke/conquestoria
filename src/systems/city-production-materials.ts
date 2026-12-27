@@ -30,6 +30,7 @@ import {
 import { getCivMaterialLedger } from './resource-material-state';
 import { selectSoftMaterialTerms } from './soft-material-terms';
 import { withCivMaterialLedger } from '@/systems/resource-material-state';
+import { withCity } from '@/systems/city-record';
 
 export interface CityMaterialProjection {
   itemId: string | null;
@@ -137,10 +138,6 @@ function releaseCommitment(ledger: ReserveLedger, commitment: ActiveMaterialComm
     if (released.ok) next = released.ledger;
   }
   return next;
-}
-
-function withCity(state: GameState, city: City): GameState {
-  return { ...state, cities: { ...state.cities, [city.id]: city } };
 }
 
 /**

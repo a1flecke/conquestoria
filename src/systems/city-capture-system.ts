@@ -56,6 +56,7 @@ import { handOverCity } from './city-handover';
 import { releaseRecordsOfRemovedCity } from './city-removal-records';
 import { surviveLethalHitWithGeneTherapy } from '@/systems/gene-therapy-system';
 import { withUnit } from '@/systems/unit-record';
+import { withCity } from '@/systems/city-record';
 
 /**
  * #988/#991: every combat capture (occupy or raze) counts toward the
@@ -548,12 +549,8 @@ function reconquerBreakawayCity(
     tile.owner === breakawayId ? { ...tile, owner: ownerId } : tile,
   ]));
   return {
-    ...state,
+    ...withCity(state, { ...city, owner: ownerId, unrestLevel: 1 as const, unrestTurns: 0 }),
     map: { ...state.map, tiles },
-    cities: {
-      ...state.cities,
-      [cityId]: { ...city, owner: ownerId, unrestLevel: 1 as const, unrestTurns: 0 },
-    },
     civilizations: {
       ...state.civilizations,
       [ownerId]: { ...owner, cities: owner.cities.includes(cityId) ? owner.cities : [...owner.cities, cityId] },
@@ -647,11 +644,7 @@ export function resolveMajorCityCapture(
     };
 
     const nextState: GameState = {
-      ...released,
-      cities: {
-        ...released.cities,
-        [cityId]: occupiedCity,
-      },
+      ...withCity(released, occupiedCity),
       civilizations: {
         ...released.civilizations,
         ...(previousOwner ? {
@@ -858,10 +851,7 @@ export function transferCapturedCityOwnership(
   }
 
   const nextState: GameState = {
-    ...releasedState,
-    cities: {
-      ...releasedState.cities,
-      [cityId]: {
+    ...withCity(releasedState, {
         ...releasedCity,
         owner: newOwnerId,
         conquestTurn: turn,
@@ -871,8 +861,7 @@ export function transferCapturedCityOwnership(
         unrestLevel: 0,
         unrestTurns: 0,
         spyUnrestBonus: 0,
-      },
-    },
+      }),
     civilizations: {
       ...releasedState.civilizations,
       ...(previousOwner ? {

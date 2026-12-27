@@ -27,6 +27,7 @@ import {
   getLowestCityScienceBonus,
   hasFoodFromScienceTech,
 } from './tech-yield-system';
+import { withCity } from '@/systems/city-record';
 
 export type ResearchOutputDisplayRowKind = 'city-gross' | 'coordination' | 'empire-bonus' | 'temporary-penalty' | 'final';
 
@@ -378,11 +379,7 @@ export function getMarginalCivResearchGain(
   // cross-couple other cities' raw science, avoid rescanning the whole empire.
   if (baseline && !baseline.networkGovernanceBonusActive && !baseline.hasActiveCitySourcedNetworkPlan) {
     const projectedState: GameState = {
-      ...state,
-      cities: {
-        ...state.cities,
-        [cityId]: { ...city, buildings: [...city.buildings, buildingId] },
-      },
+      ...withCity(state, { ...city, buildings: [...city.buildings, buildingId] }),
       ...(isUniqueNationalProject
         ? {
             builtNationalProjects: {
@@ -452,11 +449,7 @@ export function getMarginalCivResearchGain(
     : calculateCivResearchOutput(state, civId).finalScience;
 
   const projectedState: GameState = {
-    ...state,
-    cities: {
-      ...state.cities,
-      [cityId]: { ...city, buildings: [...city.buildings, buildingId] },
-    },
+    ...withCity(state, { ...city, buildings: [...city.buildings, buildingId] }),
     ...(isUniqueNationalProject
       ? {
           builtNationalProjects: {

@@ -18,6 +18,7 @@ import {
   getFinancialPanicGoldThreshold,
 } from './event-chain-definitions';
 import { applyEventChainChoice } from './event-chain-choices';
+import { withCity } from '@/systems/city-record';
 
 /** Applies the stage's own `defaultOptionId` when a human decision-maker
  * hasn't chosen within the pending-choice window. Returns the chain unchanged
@@ -84,7 +85,7 @@ function resolveFinancialPanicConsequence(
       // Reset unrestTurns alongside the level bump, matching every unrest-level
       // transition elsewhere in faction-system.ts — a level change always starts
       // a fresh turns-at-level count.
-      nextState = { ...nextState, cities: { ...nextState.cities, [city.id]: { ...city, unrestLevel: minUnrestLevel, unrestTurns: 0 } } };
+      nextState = withCity(nextState, { ...city, unrestLevel: minUnrestLevel, unrestTurns: 0 });
     }
   }
 

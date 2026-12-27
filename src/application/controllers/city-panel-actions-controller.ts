@@ -31,6 +31,7 @@ import { applyEmpireContainment, applyQuarantine, applyRemedy } from '@/systems/
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { evaluateUnitUpgrade } from '@/systems/unit-upgrade-system';
 import { controlTradeRoute, createPanelMountProbe, type PanelActionsCommonDeps, type PanelActionsCrossCalls } from './panel-actions-shared';
+import { withCity } from '@/systems/city-record';
 
 type VictoryProgressProjector = (state: GameState, viewerId: string) => VictoryProgressSection | undefined;
 
@@ -460,7 +461,7 @@ export function createCityPanelActionsController(
       onSetIdleProduction: (cityId, mode) => {
         const targetCity = deps.session.getState().cities[cityId];
         if (!targetCity) return;
-        deps.session.commit({ ...deps.session.getState(), cities: { ...deps.session.getState().cities, [cityId]: setIdleProduction(targetCity, mode) } });
+        deps.session.commit(withCity(deps.session.getState(), setIdleProduction(targetCity, mode)));
         return deps.session.getState();
       },
       onRushBuyActiveProduction: (cityId, expectedOccurrence) => {

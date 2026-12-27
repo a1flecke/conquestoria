@@ -34,6 +34,7 @@ import { getAirMissionDenial, getAirReadinessCombatPenalty, withAirStrain } from
 import type { AirBaseFailureReason, AirOperationFailureReason, AirStrikeFailureReason } from './air-mission-failure';
 import { buildCombatSpyIdentifications } from './viewer-event-presentation';
 import { withUnit } from '@/systems/unit-record';
+import { withCity } from '@/systems/city-record';
 
 export { AIR_MISSION_FAILURE_MESSAGES } from './air-mission-failure';
 export type {
@@ -324,13 +325,7 @@ export function resolveAirStrike(
     nextState = applyCitySiegeOutcome(nextState, currentCity.id, cityResult);
     if (cityResult.hpLost > 0) {
       // #2336: aircraft, ships and guns share one per-turn cap, and any hit pauses city repair.
-      nextState = {
-        ...nextState,
-        cities: {
-          ...nextState.cities,
-          [currentCity.id]: { ...requireIndex(nextState.cities, currentCity.id), bombardment: recordBombardment(currentCity, state.turn, cityResult.hpLost) },
-        },
-      };
+      nextState = withCity(nextState, { ...requireIndex(nextState.cities, currentCity.id), bombardment: recordBombardment(currentCity, state.turn, cityResult.hpLost) });
     }
     if (nextState.units[unitId]) nextState = withUnit(nextState, withAirStrain({ ...nextState.units[unitId], movementPointsLeft: 0, hasMoved: true, hasActed: true, lastCombatTurn: state.turn }, 'strike'));
     return { ok: true, state: recordCampPressureFromAirStrike(nextState, striker, target), interception, cityResult: { cityId: currentCity.id, result: cityResult } };

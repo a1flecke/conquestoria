@@ -24,6 +24,7 @@ import { getChallengeProfileForCiv } from '@/systems/opponent-challenge';
 import { getOwnedCities } from '@/systems/city-ownership';
 import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
 import { withUnit } from '@/systems/unit-record';
+import { withCity } from '@/systems/city-record';
 
 export function projectedUnitMaintenanceImpact(
   state: GameState,
@@ -204,12 +205,8 @@ function withBuilding(state: GameState, cityId: string, buildingId: string): Gam
       }
     : state.builtNationalProjects;
   return {
-    ...state,
+    ...withCity(state, { ...city, buildings: [...city.buildings, buildingId] }),
     builtNationalProjects,
-    cities: {
-      ...state.cities,
-      [cityId]: { ...city, buildings: [...city.buildings, buildingId] },
-    },
   };
 }
 

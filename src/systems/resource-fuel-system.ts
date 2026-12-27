@@ -15,6 +15,7 @@ import { getCivilizationLiveness, getMajorCiv } from './civilization-liveness';
 import { getCivMaterialLedger } from './resource-material-state';
 import { consumeStock, creditImportedStock, getFreeQuantity, getIncomingQuantity } from './resource-reserve-system';
 import { findTradeGood } from './trade-good-definitions';
+import { withCity } from '@/systems/city-record';
 
 export type FuelConservationPolicy = 'balanced' | 'conserve';
 
@@ -93,18 +94,12 @@ function withCityFallback(state: GameState, city: City, fallback: readonly strin
   if (current.length === fallback.length && current.every((id, index) => id === fallback[index])) {
     return state;
   }
-  return {
-    ...state,
-    cities: {
-      ...state.cities,
-      [city.id]: {
+  return withCity(state, {
         ...city,
         ...(fallback.length > 0
           ? { fuelFallbackBuildingIds: [...fallback] }
           : { fuelFallbackBuildingIds: undefined }),
-      },
-    },
-  };
+      });
 }
 
 /**
