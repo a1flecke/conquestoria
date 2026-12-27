@@ -182,8 +182,8 @@ const migratedCases = [
   [transitions, 'session array mutation', 'src/main.ts', 'session.getState()\n  .cities[id].buildQueue["splice"](0, 1);', 'const queue = session.getState().cities[id].buildQueue.slice(1);'],
   [transitions, 'removed session method', 'src/main.ts', 'session["setStateWithoutRefresh"](next);', '// setStateWithoutRefresh was removed.\nsession.commit(next);'],
   [transitions, 'unpublished adoption', 'src/main.ts', 'deps.unpublished["adopt"](next, "pre-world-entry");', 'session.commit(next);'],
-  [transitions, 'unpublished owner', 'src/app/controllers/campaign-entry-controller.ts', null, 'unpublished.adopt(next, "viewer-not-yet-revealed");'],
-  [transitions, 'unpublished notification owner', 'src/app/bootstrap.ts', null, 'unpublished.adopt(next, "presentation-bookkeeping");'],
+  [transitions, 'unpublished owner', 'src/application/controllers/campaign-entry-controller.ts', null, 'unpublished.adopt(next, "viewer-not-yet-revealed");'],
+  [transitions, 'unpublished notification owner', 'src/application/bootstrap.ts', null, 'unpublished.adopt(next, "presentation-bookkeeping");'],
   [transitions, 'aliased low-level mover', 'src/main.ts', 'import { moveUnit as step } from "@/systems/unit-low-level-move"; step(unit, target, 1);', 'executeValidatedUnitMove(intent);'],
   [transitions, 'marked world actor move', 'src/main.ts', null, 'moveUnit(unit, target, 1); // movement-contract-exempt: ocean-only raider step'],
   [transitions, 'combat action gate', 'src/systems/city-capture-system.ts', 'if (attacker["hasActed"]) return;', 'if (!canSpendUnitAction(attacker, turn)) return;'],
@@ -200,13 +200,13 @@ const migratedCases = [
   [transitions, 'filter-rebuild unit removal', 'src/main.ts', 'const units = Object.fromEntries(Object.entries(state.units)\n  .filter(keep));', 'const entries = Object.entries(state.units).filter(keep);'],
   [transitions, 'unit removal owner', 'src/systems/unit-removal-system.ts', null, 'delete units[id];'],
   [transitions, 'unit save repair', 'src/engine/persistence/migrations/steps/generated-generals.ts', null, 'delete units[id];'],
-  [transitions, 'manual publication', 'src/app/controllers/player-action-controller.ts', 'deps.hud["update"]();', 'const ports = { updateHUD: () => deps.hud.update() };'],
-  [transitions, 'deferred solo publication order', 'src/app/controllers/turn-flow-controller.ts',
+  [transitions, 'manual publication', 'src/application/controllers/player-action-controller.ts', 'deps.hud["update"]();', 'const ports = { updateHUD: () => deps.hud.update() };'],
+  [transitions, 'deferred solo publication order', 'src/application/controllers/turn-flow-controller.ts',
     'async function end() { deps.updateHUD(); await replayAIMoves(moves); renderLoop.setGameState(state); }',
     'async function end() { renderLoop.setGameState(state); await replayAIMoves(moves); deps.updateHUD(); }'],
-  [transitions, 'deferred solo publication count', 'src/app/controllers/turn-flow-controller.ts', 'renderLoop.setGameState(state);'],
-  [transitions, 'deferred solo publication cannot vanish', 'src/app/controllers/turn-flow-controller.ts', 'await replayAIMoves(moves);'],
-  [transitions, 'deferred solo publication rejects extra pushes', 'src/app/controllers/turn-flow-controller.ts',
+  [transitions, 'deferred solo publication count', 'src/application/controllers/turn-flow-controller.ts', 'renderLoop.setGameState(state);'],
+  [transitions, 'deferred solo publication cannot vanish', 'src/application/controllers/turn-flow-controller.ts', 'await replayAIMoves(moves);'],
+  [transitions, 'deferred solo publication rejects extra pushes', 'src/application/controllers/turn-flow-controller.ts',
     'async function end() { renderLoop.setGameState(state); await replayAIMoves(moves); deps.updateHUD(); deps.updateHUD(); }'],
   [seeds, 'hand-rolled LCG multiplier', 'src/systems/tech-system.ts', 'const seed = 48271 * state.turn;', 'const rng = createSimulationRng(state, key);'],
   [seeds, 'truncated entity ID', 'src/systems/tech-system.ts', 'const seed = unit.id["charCodeAt"](0);', 'const seed = lehmerFoldByCodePoint(0, unit.id);'],
@@ -277,12 +277,12 @@ const adapterCommandCases = [
 test('adapters may not import a function that returns a new game state', async () => {
   for (const [name, code] of adapterCommandCases) {
     assert.ok((await ruleIds(code, 'src/ui/city-grid.ts')).includes('conquestoria/adapter-commands'), name);
-    assert.ok(!(await ruleIds(code, 'src/app/scenario-loader.ts')).includes('conquestoria/adapter-commands'), `${name}, in app`);
+    assert.ok(!(await ruleIds(code, 'src/application/scenario-loader.ts')).includes('conquestoria/adapter-commands'), `${name}, in app`);
   }
   const allowed = [
     "import { getVisibility } from '@/systems/fog-of-war'; export const read = getVisibility;",
     "import type { createNewGame } from '@/engine/setup/game-state'; export type Make = typeof createNewGame;",
-    "import { previewMarketOffers } from '@/app/view-models/market-offer-preview'; export const offers = previewMarketOffers;",
+    "import { previewMarketOffers } from '@/application/view-models/market-offer-preview'; export const offers = previewMarketOffers;",
   ];
   for (const code of allowed) {
     assert.ok(!(await ruleIds(code, 'src/ui/city-grid.ts')).includes('conquestoria/adapter-commands'), code);

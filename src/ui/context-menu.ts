@@ -1,6 +1,6 @@
 import type { GameState } from '@/core/types';
-import type { UiInteractionState } from '@/app/ui-interaction-state';
-import type { ContextMenuCallbacks, ContextMenuTarget } from '@/app/panel-views-port';
+import type { UiInteractionState } from '@/application/ui-interaction-state';
+import type { ContextMenuCallbacks, ContextMenuTarget } from '@/application/panel-views-port';
 
 function makeMenuButton(label: string, onClick?: () => void): HTMLButtonElement {
   const button = document.createElement('button');

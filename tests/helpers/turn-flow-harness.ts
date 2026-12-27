@@ -6,13 +6,13 @@ import { EventBus } from '@/kernel/event-bus';
 import { foundCity } from '@/systems/city-system';
 import { getAvailableTechs } from '@/systems/tech-system';
 import type { GameState } from '@/core/types';
-import { createGameSession } from '@/app/game-session';
-import { createSelectionStore } from '@/app/selection-store';
+import { createGameSession } from '@/application/game-session';
+import { createSelectionStore } from '@/application/selection-store';
 import { showVictoryPanel } from '@/ui/victory-panel';
-import type { VictoryPanelOptions } from '@/app/panel-views-port';
+import type { VictoryPanelOptions } from '@/application/panel-views-port';
 import { RoundPresentationGate } from '@/application/presentation/round-presentation-gate';
 import { panelViews } from '@/ui/panel-views';
-import type { TurnFlowControllerDeps, TurnFlowRenderer, TurnFlowAudio } from '@/app/controllers/turn-flow-controller';
+import type { TurnFlowControllerDeps, TurnFlowRenderer, TurnFlowAudio } from '@/application/controllers/turn-flow-controller';
 import { createModuleBackedSaveRepository } from './module-backed-save-repository';
 import { owned } from './owned-state';
 

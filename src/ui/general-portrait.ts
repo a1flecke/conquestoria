@@ -1,6 +1,6 @@
 import { entryOf } from '@/systems/record-entry';
 import type { GeneralPresentation } from '@/systems/great-general-presentation';
-import { resolveAppAssetUrl } from '@/app/view-models/asset-url';
+import { resolveAppAssetUrl } from '@/application/view-models/asset-url';
 import { CREST_FIELDS, GENERAL_GLYPHS } from '@/ui/general-portrait-glyphs';
 
 /**

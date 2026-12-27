@@ -9,7 +9,7 @@ import type { Unit } from '@/core/types';
  * may legally stand". Passage (`territorial-access.ts`, #871) and support (#870)
  * are different questions -- alliance or Open Borders land is NOT friendly for
  * healing, and this module must never import a treaty or territory reader
- * (pinned by `tests/app/architecture-boundaries.test.ts`).
+ * (pinned by `tests/application/architecture-boundaries.test.ts`).
  */
 
 // --- Healing constants ---

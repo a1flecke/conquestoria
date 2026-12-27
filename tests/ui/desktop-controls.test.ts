@@ -4,7 +4,7 @@ import { vi } from 'vitest';
 import { createContextMenu } from '@/ui/context-menu';
 import { renderSelectedUnitInfo } from '@/ui/selected-unit-info';
 import { createTooltipLayer } from '@/ui/tooltip-layer';
-import type { UiInteractionState } from '@/app/ui-interaction-state';
+import type { UiInteractionState } from '@/application/ui-interaction-state';
 import { makeDesktopControlFixture } from './helpers/desktop-controls-fixture';
 import { owned } from '../helpers/owned-state';
 

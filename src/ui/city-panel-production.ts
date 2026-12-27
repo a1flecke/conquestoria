@@ -9,7 +9,7 @@ import { getIdleProductionDecision, getProductionDecision, getQueueMoveConsequen
 import { getCityMaterialProjection } from '@/systems/city-production-materials';
 import { getCityMaterialQueueRows, getMaterialGoodPresentation } from '@/systems/resource-reserve-presentation';
 import type { getLegendaryWonderPresentationForCity } from '@/systems/legendary-wonder-presentation';
-import type { SpriteArt } from '@/app/ports';
+import type { SpriteArt } from '@/application/ports';
 import { getProductionItemIconHtml, type ProductionIconOwner } from './city-panel-building-icon';
 import { describeHeadChangeLoss, describeProductionDecision } from './production-decision-copy';
 import { type City, type GameState, getRushBuyReasonText } from './city-panel-helpers';

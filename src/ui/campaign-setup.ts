@@ -21,11 +21,11 @@ import { createOpponentChallengeSelector } from '@/ui/opponent-challenge-selecto
 import { selectAIRoster } from '@/systems/ai-roster-selection';
 import { getMaxCivilizationsForSetup } from '@/systems/geo-start-capacity';
 import { START_STYLE_DESCRIPTIONS, START_STYLE_LABELS, START_STYLE_ORDER } from '@/ui/start-style-copy';
-import type { CampaignSetupCallbacks, CampaignSetupOptions } from '@/app/campaign-entry-panel-views';
+import type { CampaignSetupCallbacks, CampaignSetupOptions } from '@/application/campaign-entry-panel-views';
 import { replaceSetupOverlay } from '@/ui/setup-overlays';
 import { clamp } from '@/kernel/compare';
 
-export type { CampaignSetupCallbacks, CampaignSetupOptions } from '@/app/campaign-entry-panel-views';
+export type { CampaignSetupCallbacks, CampaignSetupOptions } from '@/application/campaign-entry-panel-views';
 
 
 

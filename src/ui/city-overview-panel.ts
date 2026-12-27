@@ -8,7 +8,7 @@ import { getTopUnrestLever } from '@/systems/unrest-guidance';
 import { unrestRecommendationCopy } from '@/ui/unrest-guidance-copy';
 import { createGameButton } from '@/ui/ui-kit';
 import { getProductionDisplayName, getProductionIconForItem } from '@/systems/city-production-presentation';
-import type { CityOverviewPanelCallbacks } from '@/app/panel-views-port';
+import type { CityOverviewPanelCallbacks } from '@/application/panel-views-port';
 
 type SortKey = 'name' | 'population' | 'unrest' | 'production';
 type FilterKey = 'all' | 'idle' | 'unrest';

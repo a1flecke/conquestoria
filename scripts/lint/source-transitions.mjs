@@ -12,12 +12,12 @@ const restrictedCalls = new Map([
 ]);
 const actionGatePaths = new Set([
   'src/systems/attack-targeting.ts', 'src/systems/city-bombardment-system.ts', 'src/systems/city-interaction.ts',
-  'src/systems/city-capture-system.ts', 'src/app/controllers/player-combat-actions.ts', 'src/systems/pirate-actions.ts',
+  'src/systems/city-capture-system.ts', 'src/application/controllers/player-combat-actions.ts', 'src/systems/pirate-actions.ts',
 ]);
-const turnFlow = 'src/app/controllers/turn-flow-controller.ts';
+const turnFlow = 'src/application/controllers/turn-flow-controller.ts';
 const unpublishedOwners = new Set([
-  'src/app/game-session.ts', 'src/app/controllers/campaign-entry-controller.ts', turnFlow, 'src/app/cross-cutting-helpers.ts',
-  'src/app/bootstrap.ts',
+  'src/application/game-session.ts', 'src/application/controllers/campaign-entry-controller.ts', turnFlow, 'src/application/cross-cutting-helpers.ts',
+  'src/application/bootstrap.ts',
 ]);
 const arrayMutators = new Set(['push', 'splice', 'pop', 'shift', 'unshift', 'sort', 'reverse', 'fill', 'copyWithin']);
 
@@ -68,9 +68,9 @@ export const sourceTransitions = {
     const { sourceCode } = context;
     const { program, esTreeNodeToTSNodeMap } = sourceCode.parserServices;
     const checker = program.getTypeChecker();
-    const allowSessionWrite = path === 'src/app/game-session.ts' || path === 'src/app/ports.ts';
+    const allowSessionWrite = path === 'src/application/game-session.ts' || path === 'src/application/ports.ts';
     const allowRemoval = path === 'src/systems/unit-removal-system.ts' || path.startsWith('src/adapters/storage/') || path.startsWith('src/engine/persistence/');
-    const inController = path.startsWith('src/app/controllers/');
+    const inController = path.startsWith('src/application/controllers/');
     const pushes = { renderer: [], hud: [], replay: [] };
     const report = (node, messageId) => context.report({ node, messageId });
 

@@ -24,12 +24,12 @@ import {
 } from '@/systems/trade-route-recommendations';
 import { getEntitledRouteDanger } from '@/systems/trade-danger-adapters';
 import { getMarketProcurementPolicy } from '@/systems/resource-market-offers';
-import { previewMarketOffers } from '@/app/view-models/market-offer-preview';
+import { previewMarketOffers } from '@/application/view-models/market-offer-preview';
 import { ROUTE_CONTROL_NOTIFICATIONS } from '@/systems/trade-route-lifecycle';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { createGameButton, setButtonDisabled } from '@/ui/ui-kit';
 import { markModal } from '@/ui/modal-contract';
-import type { EstablishRouteHandler, RouteProcurementDraft } from '@/app/panel-views-port';
+import type { EstablishRouteHandler, RouteProcurementDraft } from '@/application/panel-views-port';
 import { clamp } from '@/kernel/compare';
 
 /**

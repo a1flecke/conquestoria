@@ -1,4 +1,4 @@
-import type { LoadedSaveEntry, SaveRepository } from '@/app/ports';
+import type { LoadedSaveEntry, SaveRepository } from '@/application/ports';
 import * as saveManager from '@/adapters/storage/save-manager';
 
 // A pass-through to the (usually mocked) store functions, without repair: for controller tests. Tests of real save

@@ -15,7 +15,7 @@ import {
   getStrategicLaunchPreviewPresentation,
   type StrategicLaunchPreviewPresentation,
 } from '@/systems/strategic-launch-preview-presentation';
-import type { StrategicLaunchFlowCallbacks } from '@/app/panel-views-port';
+import type { StrategicLaunchFlowCallbacks } from '@/application/panel-views-port';
 
 const REPUTATION_DELTAS_BY_KIND = {
   unprovoked: { target: -60, witness: -25 },

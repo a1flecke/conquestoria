@@ -1,6 +1,6 @@
 import { open, save } from '@tauri-apps/plugin-dialog';
 import { readTextFile, writeTextFile } from '@tauri-apps/plugin-fs';
-import type { SaveFileAdapter, SaveFileExportOutcome, SaveFileReadResult } from '@/app/ports';
+import type { SaveFileAdapter, SaveFileExportOutcome, SaveFileReadResult } from '@/application/ports';
 
 const SAVE_FILTER = [{ name: 'Conquestoria Save', extensions: ['json'] }];
 

@@ -1,7 +1,7 @@
 import { createGeneralPortrait } from '@/ui/general-portrait';
 import { markModal } from '@/ui/modal-contract';
 import { createGameButton } from '@/ui/ui-kit';
-import type { GeneralRetirementCeremonyOptions } from '@/app/panel-views-port';
+import type { GeneralRetirementCeremonyOptions } from '@/application/panel-views-port';
 
 const CEREMONY_ID = 'general-retirement-ceremony';
 

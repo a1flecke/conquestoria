@@ -62,7 +62,7 @@ describe('the strategic constraint kind inventory (#1357)', () => {
 
   it('the history reader and the playtest recorder derive from the inventory instead of listing kinds', () => {
     expect(read('src/systems/assessment-history.ts')).toContain('STRATEGIC_CONSTRAINT_KINDS');
-    const recorder = read('src/app/playtest-recorder.ts');
+    const recorder = read('src/application/playtest-recorder.ts');
     for (const kind of STRATEGIC_CONSTRAINT_KINDS) expect(recorder, kind).not.toContain(`'${kind}'`);
     expect(recorder).not.toMatch(/blockade|levy/i);
   });

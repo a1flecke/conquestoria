@@ -90,7 +90,7 @@
    "issueStates": {},
    "liveReferences": [
     "src/systems/opponent-challenge.ts",
-    "src/app/view-models/espionage-panel-model.ts"
+    "src/application/view-models/espionage-panel-model.ts"
    ]
   },
   "docs/superpowers/specs/2026-08-15-gamesession-state-mutation-audit-design.md": {
@@ -123,7 +123,7 @@
    "reason": "Federal Autonomy design brief cited by hud-controller.ts (rung 6 of the unrest relief ladder).",
    "issueStates": {},
    "liveReferences": [
-    "src/app/controllers/hud-controller.ts"
+    "src/application/controllers/hud-controller.ts"
    ]
   },
   "docs/superpowers/specs/2026-09-13-issue-1066-amphibious-objective-routing-design.md": {

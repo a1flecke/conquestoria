@@ -17,7 +17,7 @@ import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { evaluateProductionPrerequisites } from '@/systems/production-prerequisites';
 import { getUnitRolePresentation } from '@/ui/unit-role-presentation';
 import { createSlotIndex } from './dom-slot-index';
-import type { TechPanelCallbacks } from '@/app/panel-views-port';
+import type { TechPanelCallbacks } from '@/application/panel-views-port';
 import { capitalise } from '@/kernel/text';
 import { clamp } from '@/kernel/compare';
 

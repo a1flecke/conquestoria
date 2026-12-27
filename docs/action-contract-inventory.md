@@ -53,7 +53,7 @@ Re-derive the executor lists with `git grep -n "<executor>(" -- src`; the table 
 
 ## What this changes, and what it does not
 
-- Instant resource purchases were retired. Physical shipments are covered in `docs/commerce.md` and `tests/app/architecture/retired-market.test.ts`.
+- Instant resource purchases were retired. Physical shipments are covered in `docs/commerce.md` and `tests/application/architecture/retired-market.test.ts`.
 - **Movement** is the only family converted to a *branded validated-command* type (#1045). Every other
   canonical row reaches the same guarantee with a repository-native shape: the executor re-runs the same `can*`
   / `evaluate*` function and returns a typed `ok:false` before writing. That is what the rule asks for; a generic

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { Camera } from '@/app/view-models/camera';
+import { Camera } from '@/application/view-models/camera';
 import { drawBorderTensionOverlay } from '@/renderer/border-tension-overlay-renderer';
 
 function makeCtx(): CanvasRenderingContext2D {

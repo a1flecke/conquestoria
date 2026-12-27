@@ -1,4 +1,4 @@
-import type { SpriteArt } from '@/app/ports';
+import type { SpriteArt } from '@/application/ports';
 import { asSpriteMarkup } from '@/kernel/trusted-markup';
 import { buildBuildingArtPanelSvg } from '../buildings/building-art-sprite';
 import { BUILDING_SPRITE_CATALOG, UNIT_SPRITE_CATALOG } from './sprite-catalog';

@@ -1,8 +1,8 @@
 import { requireIndex } from '@/systems/record-entry';
-import { Camera } from '@/app/view-models/camera';
-import type { InputCallbacks } from '@/app/ports';
+import { Camera } from '@/application/view-models/camera';
+import type { InputCallbacks } from '@/application/ports';
 
-export type { InputCallbacks } from '@/app/ports';
+export type { InputCallbacks } from '@/application/ports';
 
 /**
  * How long a still touch must be held to be a long press. One threshold, measured in event time: a touch released

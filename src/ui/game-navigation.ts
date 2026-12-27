@@ -1,4 +1,4 @@
-import type { PanelId } from '@/app/panel-registry';
+import type { PanelId } from '@/application/panel-registry';
 
 type TaskId = PanelId | 'next-unit' | 'icon-legend' | 'supply-overlay' | 'outliner' | 'pause-menu';
 

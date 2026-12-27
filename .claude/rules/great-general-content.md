@@ -2,7 +2,7 @@
 paths:
   - "src/**/*general*"
   - "src/ui/selected-unit-info*.ts"
-  - "src/app/controllers/map-pending-intent.ts"
+  - "src/application/controllers/map-pending-intent.ts"
   - "src/adapters/audio/sfx-catalog.ts"
   - "tests/**/*general*"
   - "scripts/generate-general-command-sfx.sh"

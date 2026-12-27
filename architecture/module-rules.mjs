@@ -121,7 +121,7 @@ export const MODULE_RULES = [
     id: 'faction-modules-not-in-presentation-layers',
     kind: 'forbidden-import',
     from: FACTION_MODULES,
-    to: ['src/ui/**', 'src/app/**', 'src/renderer/**', 'src/application/presentation/**', 'src/adapters/input/**'],
+    to: ['src/ui/**', 'src/application/**', 'src/renderer/**', 'src/adapters/input/**'],
     why: 'Faction rules are simulation: presentation layers depend on them, never the other way round.',
   },
   {
@@ -149,7 +149,7 @@ export const MODULE_RULES = [
     id: 'resource-catalog-is-a-leaf',
     kind: 'forbidden-import',
     from: `${S}/resource-definitions`,
-    to: ['src/systems/**', 'src/kernel/hex-utils', 'src/kernel/binary-heap', 'src/kernel/deterministic-hex-plane', 'src/kernel/simulation-rng', 'src/kernel/deterministic-hash', 'src/kernel/deterministic-rng', 'src/ui/**', 'src/app/**', 'src/renderer/**'],
+    to: ['src/systems/**', 'src/kernel/hex-utils', 'src/kernel/binary-heap', 'src/kernel/deterministic-hex-plane', 'src/kernel/simulation-rng', 'src/kernel/deterministic-hash', 'src/kernel/deterministic-rng', 'src/ui/**', 'src/application/**', 'src/renderer/**'],
     why: 'The resource catalog and its derived tables (BASE_PRICES, RESOURCE_ICONS, RESOURCE_TECH) are data every layer reads; a system or UI dependency would make renderers and map generation depend on trade logic again.',
   },
   {
@@ -163,7 +163,7 @@ export const MODULE_RULES = [
     id: 'trade-modules-not-in-presentation-layers',
     kind: 'forbidden-import',
     from: TRADE_MODULES,
-    to: ['src/ui/**', 'src/app/**', 'src/renderer/**', 'src/application/presentation/**', 'src/adapters/input/**'],
+    to: ['src/ui/**', 'src/application/**', 'src/renderer/**', 'src/adapters/input/**'],
     why: 'Trade rules are simulation: presentation depends on them, never the reverse.',
   },
   {
@@ -184,14 +184,14 @@ export const MODULE_RULES = [
     id: 'notification-sink-is-a-type-leaf',
     kind: 'forbidden-import',
     from: `${NR}/notification-sink`,
-    to: ['src/systems/**', 'src/kernel/hex-utils', 'src/kernel/binary-heap', 'src/kernel/deterministic-hex-plane', 'src/kernel/simulation-rng', 'src/kernel/deterministic-hash', 'src/kernel/deterministic-rng', 'src/ui/**', 'src/app/**', 'src/renderer/**', 'src/application/presentation/**'],
+    to: ['src/systems/**', 'src/kernel/hex-utils', 'src/kernel/binary-heap', 'src/kernel/deterministic-hex-plane', 'src/kernel/simulation-rng', 'src/kernel/deterministic-hash', 'src/kernel/deterministic-rng', 'src/ui/**', 'src/application/**', 'src/renderer/**'],
     why: 'Every router writes through NotificationSink; the type must stay a leaf (only the notification-log shapes) so it can never pull a domain into the others.',
   },
   {
     id: 'notification-audience-is-a-leaf',
     kind: 'forbidden-import',
     from: `${NR}/notification-audience`,
-    to: ['src/ui/**', 'src/app/**', 'src/renderer/**', 'src/application/presentation/**'],
+    to: ['src/ui/**', 'src/application/**', 'src/renderer/**'],
     why: 'getNotificationTargetsForEvent is the one audience authority; it sits below every router and must not depend on the routers or any UI that consumes it.',
   },
   {
@@ -212,7 +212,7 @@ export const MODULE_RULES = [
     id: 'notification-routers-below-presentation-and-app',
     kind: 'forbidden-import',
     from: `${NR}/**`,
-    to: ['src/app/**', 'src/renderer/**', 'src/adapters/input/**', 'src/application/presentation/**'],
+    to: ['src/application/**', 'src/renderer/**', 'src/adapters/input/**'],
     why: 'Routers decide who is told what; presentation registrars and controllers call them. A router reaching up would let delivery wiring leak into recipient rules.',
   },
   {
@@ -361,8 +361,8 @@ export const MODULE_RULES = [
   {
     id: 'playtest-recorder-has-one-importer',
     kind: 'only-imported-by',
-    target: 'src/app/playtest-recorder',
-    importers: ['src/app/bootstrap'],
+    target: 'src/application/playtest-recorder',
+    importers: ['src/application/bootstrap'],
     why: 'The #1244 playtest recorder is an observer built only behind ?playtest=1 at the composition root. No system, AI, core, UI or renderer module may import it: a simulation that depends on the recorder (or a second construction site) is exactly the analytics-in-the-game coupling the recorder is designed to avoid.',
   },
   {
@@ -400,7 +400,7 @@ export const MODULE_RULES = [
     importers: ['src/engine/worldgen/map-generator', `${S}/start-placement-system`, `${S}/homeland-options`],
     why: 'Start placement has one selection (design 2026-11-25): separation is a constraint and the weakest start is maximised. The major-civilization placers and the homeland-choice alternates (Phase C, which the start outcome matrix also covers) own it; any other caller would be a placer outside the start-outcome matrix, which is how an Arctic-islet start shipped while five placers each had their own rules.',
   },
-  // --- #1981 migrations out of tests/app/architecture-boundaries.test.ts ---
+  // --- #1981 migrations out of tests/application/architecture-boundaries.test.ts ---
   {
     id: 'unit-low-level-move-only-imported-by-executors',
     kind: 'only-imported-by',
@@ -447,9 +447,9 @@ export const MODULE_RULES = [
     kind: 'forbidden-import',
     from: `${S}/big-moment-queue`,
     to: [
-      'src/app/controllers/wonder-discovery-queue',
-      'src/app/controllers/legendary-wonder-completion-queue',
-      'src/app/controllers/ceremony-coordinator',
+      'src/application/controllers/wonder-discovery-queue',
+      'src/application/controllers/legendary-wonder-completion-queue',
+      'src/application/controllers/ceremony-coordinator',
       'src/ui/event-chain-conclusion-ceremony',
       'src/ui/victory-panel',
       `${S}/event-chain-presentation`,
@@ -461,7 +461,7 @@ export const MODULE_RULES = [
   {
     id: 'turn-flow-does-not-bypass-ceremony-for-victory',
     kind: 'forbidden-import',
-    from: ['src/app/controllers/turn-flow-controller', 'src/app/controllers/turn-presentation'],
+    from: ['src/application/controllers/turn-flow-controller', 'src/application/controllers/turn-presentation'],
     to: 'src/ui/victory-panel',
     why: 'Victory presentation must route through ceremonies.enqueueVictory rather than importing showVictoryPanel directly (#993, #1981).',
   },

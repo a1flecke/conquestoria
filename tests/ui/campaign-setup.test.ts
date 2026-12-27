@@ -12,7 +12,7 @@ import type { CustomCivDefinition } from '@/core/types';
 import { createDefaultSettings } from '@/engine/setup/game-state';
 // Static imports prevent module compilation from eating into the 5000ms test timeout.
 // AdvisorSystem (796 lines) would otherwise be compiled inside each of the 3 advisor tests.
-import { AdvisorSystem } from '@/app/advisor-system';
+import { AdvisorSystem } from '@/application/advisor-system';
 import { EventBus } from '@/kernel/event-bus';
 
 let storedSettings = createDefaultSettings('small');

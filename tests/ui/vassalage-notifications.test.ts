@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
 import { registerDiplomacyPresentation } from '@/application/presentation/register-diplomacy-presentation';
-import { createNotificationDelivery } from '@/app/notification-delivery';
+import { createNotificationDelivery } from '@/application/notification-delivery';
 import { makePresentationContext } from '../helpers/presentation-context';
 import { makeVassalageFixture } from '../systems/helpers/vassalage-fixture';
 

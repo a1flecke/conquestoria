@@ -6,7 +6,7 @@ import { openPrimaryPanel } from './helpers/primary-action-bar';
 // #1237: the Council shows the empire assessment, and every button it renders reaches a working panel.
 // The crowded-map save has one city; it is made to starve (its land turned to desert) and the civ is
 // while the Council still has a real constraint to show. `open-tech` and `open-victory-progress`
-// dispatch is covered by tests/app/controllers/panel-actions-controller.test.ts.
+// dispatch is covered by tests/application/controllers/panel-actions-controller.test.ts.
 
 const FIXTURE_TEXT = readFileSync(
   join(__dirname, '..', 'fixtures', 'issue-365-crowded-map-save.json'),

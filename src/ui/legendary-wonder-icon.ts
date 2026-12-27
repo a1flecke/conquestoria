@@ -1,8 +1,8 @@
 import { asSpriteMarkup, type SpriteMarkup } from '@/kernel/trusted-markup';
 import { getProductionIconForItem } from '@/systems/city-production-presentation';
 import { legendaryWonderIdFromQueueItem } from '@/systems/legendary-wonder-production';
-import { resolveAppAssetUrl } from '@/app/view-models/asset-url';
-import { getLegendaryWonderArtPath } from '@/app/view-models/legendary-wonder-art';
+import { resolveAppAssetUrl } from '@/application/view-models/asset-url';
+import { getLegendaryWonderArtPath } from '@/application/view-models/legendary-wonder-art';
 
 // The one UI-layer entry to a legendary wonder's production art: panels import from here.
 

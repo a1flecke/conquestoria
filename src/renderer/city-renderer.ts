@@ -7,7 +7,7 @@ import { getGrandContestTrophyMapEntries, type GrandContestTrophyMapEntry } from
 import type { WorldPressurePresentation } from '@/systems/world-pressure-presentation';
 import type { LoyaltyPressurePresentation } from '@/systems/loyalty-pressure-presentation';
 import type { ReligionBadgePresentation } from '@/systems/religion-badge-presentation';
-import { Camera } from '@/app/view-models/camera';
+import { Camera } from '@/application/view-models/camera';
 import { getHorizontalWrapRenderCoords } from './wrap-rendering';
 import { LOD_SPRITE_ZOOM_THRESHOLD } from './sprites/sprite-system';
 import {

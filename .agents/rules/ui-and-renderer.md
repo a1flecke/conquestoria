@@ -1,6 +1,6 @@
 ---
 trigger: glob
-globs: "**/src/ui/**, **/src/renderer/**, **/src/app/**, **/src/application/presentation/**, **/src/adapters/input/**, **/src/main.ts, **/tests/e2e/**"
+globs: "**/src/ui/**, **/src/renderer/**, **/src/application/**, **/src/application/presentation/**, **/src/adapters/input/**, **/src/main.ts, **/tests/e2e/**"
 description: "Canonical Conquestoria UI panel, renderer invalidation, sprite, session publication, and input reliability rules."
 ---
 
@@ -15,9 +15,9 @@ Before editing UI, renderer, presentation, app controller, input, or E2E interac
 - For `src/renderer/**`:
   - `.claude/rules/renderer-invalidation.md`
   - `.claude/rules/sprites.md` (for `src/renderer/sprites/**`, `terrain/**`, `improvements/**`, `hex-renderer.ts`).
-- For `src/app/**`, `src/application/presentation/**`, `src/main.ts`:
+- For `src/application/**`, `src/application/presentation/**`, `src/main.ts`:
   - `.claude/rules/session-publication.md`
-  - `.claude/rules/action-contracts.md` (for `src/app/controllers/**`).
-- For `src/adapters/input/**`, `src/ui/**`, `src/app/controllers/**`, `tests/e2e/**`:
+  - `.claude/rules/action-contracts.md` (for `src/application/controllers/**`).
+- For `src/adapters/input/**`, `src/ui/**`, `src/application/controllers/**`, `tests/e2e/**`:
   - `.claude/rules/input-reliability.md`
   - `.claude/rules/action-contracts.md` (for `src/adapters/input/**`).

@@ -2,8 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { createLegendaryWonderThumbnail } from '@/ui/legendary-wonder-icon';
 import { legendaryWonderIdFromQueueItem } from '@/systems/legendary-wonder-production';
-import { LEGENDARY_WONDER_ART_IDS } from '@/app/view-models/legendary-wonder-art';
-import { resolveAppAssetUrl } from '@/app/view-models/asset-url';
+import { LEGENDARY_WONDER_ART_IDS } from '@/application/view-models/legendary-wonder-art';
+import { resolveAppAssetUrl } from '@/application/view-models/asset-url';
 
 describe('legendaryWonderIdFromQueueItem (#613)', () => {
   it('strips exactly one legendary: prefix', () => {

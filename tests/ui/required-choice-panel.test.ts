@@ -124,7 +124,7 @@ describe('required-choice-panel', () => {
     try {
       const { createNewGame } = await import('@/engine/setup/game-state');
       const { createCityPanel } = await import('@/ui/city-panel');
-      const { SESSION_SHOWN_TIPS } = await import('@/app/advisor-system');
+      const { SESSION_SHOWN_TIPS } = await import('@/application/advisor-system');
       const { spriteArt } = await import('../helpers/sprite-art');
       SESSION_SHOWN_TIPS.clear();
       const state = createNewGame(undefined, 'close-planning-city-timer', 'small');

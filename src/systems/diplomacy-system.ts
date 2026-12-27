@@ -11,7 +11,7 @@ import { requireIndex } from '@/systems/record-entry';
  *
  * Domain map (dependency direction is downward only; `diplomacy-system.ts` is
  * the sole module that may import from all of them, and none may import it --
- * pinned by `tests/app/architecture-boundaries.test.ts`):
+ * pinned by `tests/application/architecture-boundaries.test.ts`):
  *
  *   diplomacy-system      integration: propose/apply/accept/reject + barrel
  *     diplomacy-vassalage   GameState vassalage commands, per-turn tick

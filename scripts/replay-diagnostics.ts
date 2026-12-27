@@ -9,8 +9,8 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { DiagnosticsBundle } from '../src/app/diagnostics-journal';
-import { replayIntentWindow } from '../src/app/diagnostics-replay';
+import type { DiagnosticsBundle } from '../src/application/diagnostics-journal';
+import { replayIntentWindow } from '../src/application/diagnostics-replay';
 
 export function generateReplayFixtureSource(bundle: DiagnosticsBundle, label: string): string {
   if (!bundle.replayWindow) {
@@ -23,8 +23,8 @@ export function generateReplayFixtureSource(bundle: DiagnosticsBundle, label: st
   return [
     "import { describe, expect, it } from 'vitest';",
     "import type { GameState } from '@/core/types';",
-    "import type { DiagnosticsReplayWindow } from '@/app/intent-journal';",
-    "import { replayIntentWindow } from '@/app/diagnostics-replay';",
+    "import type { DiagnosticsReplayWindow } from '@/application/intent-journal';",
+    "import { replayIntentWindow } from '@/application/diagnostics-replay';",
     "import { assertSimulationEquivalent } from '../helpers/deterministic-state';",
     '',
     `const REPLAY_WINDOW: DiagnosticsReplayWindow = ${serializedWindow};`,

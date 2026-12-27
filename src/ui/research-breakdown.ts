@@ -1,5 +1,5 @@
 import type { ResearchOutputBreakdown, ResearchOutputDisplayRowKind } from '@/systems/research-output-system';
-import type { ResearchBreakdownOptions } from '@/app/hud-panel-views';
+import type { ResearchBreakdownOptions } from '@/application/hud-panel-views';
 import { createGameButton } from '@/ui/ui-kit';
 
 const ROW_LABELS: Record<ResearchOutputDisplayRowKind, string> = {

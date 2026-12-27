@@ -4,7 +4,7 @@ import { requireIndex } from '@/systems/record-entry';
  * `declareMajorWar` / `makeMajorPeace` (#995); the single-side `declareWar` /
  * `makePeace` are building blocks whose only sanctioned callers are the
  * minor-civ war paths (`minor-civ-actions.ts`, `minor-civ-coalition-system.ts`)
- * -- `tests/app/architecture-boundaries.test.ts` pins that import list and
+ * -- `tests/application/architecture-boundaries.test.ts` pins that import list and
  * `scripts/check-src-rule-violations.sh` blocks a new call site.
  *
  * Every major-war pair goes through `addWarPair` / `removeMajorWarPair`, the

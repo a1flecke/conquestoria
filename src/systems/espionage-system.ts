@@ -14,7 +14,7 @@
  * - `espionage-presentation.ts`   viewer-facing read-only query surface (UI)
  *
  * Dependency direction (enforced by
- * `tests/app/architecture-boundaries.test.ts`):
+ * `tests/application/architecture-boundaries.test.ts`):
  *
  *   catalog → probability → missions → turn
  *   catalog → state

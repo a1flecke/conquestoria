@@ -3,9 +3,9 @@ import type { GameState } from '@/core/types';
 import { generateSummary } from '@/engine/turn/hotseat-events';
 import { resolveCivDefinition } from '@/systems/civ-registry';
 import { getCivilizationLiveness } from '@/systems/civilization-liveness';
-import { reportHandledFailure } from '@/app/diagnostics-journal';
+import { reportHandledFailure } from '@/application/diagnostics-journal';
 import { createGameButton, setButtonDisabled } from '@/ui/ui-kit';
-import type { TurnHandoffController, TurnHandoffOptions } from '@/app/panel-views-port';
+import type { TurnHandoffController, TurnHandoffOptions } from '@/application/panel-views-port';
 import { appendText } from './dom-text';
 
 let activeHandoffController: TurnHandoffController | null = null;

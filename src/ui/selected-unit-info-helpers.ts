@@ -18,7 +18,7 @@ export type { AirBaseRef, BuildableImprovementType, DisguiseType, GameState, Uni
 export type {
   SelectedUnitInfoCallbacks,
   SelectedUnitInfoPresentation,
-} from '@/app/panel-views-port';
+} from '@/application/panel-views-port';
 
 export function makeButton(label: string, color: string, onClick?: () => void): HTMLButtonElement {
   const button = document.createElement('button');

@@ -1,7 +1,7 @@
 import { requireIndex } from '@/systems/record-entry';
 import type { HexCoord } from '@/kernel/hex';
 import { hexKey, hexToPixel, wrapHexCoord } from '@/kernel/hex-utils';
-import type { Camera } from '@/app/view-models/camera';
+import type { Camera } from '@/application/view-models/camera';
 import type { PaintBounds } from './paint-clock';
 
 /**

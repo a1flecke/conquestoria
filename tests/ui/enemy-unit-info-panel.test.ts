@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
-import type { EnemyUnitInfoView } from '@/app/panel-views-port';
+import type { EnemyUnitInfoView } from '@/application/panel-views-port';
 import { renderEnemyUnitInfo } from '@/ui/enemy-unit-info-panel';
 
 function view(overrides: Partial<EnemyUnitInfoView> = {}): EnemyUnitInfoView {

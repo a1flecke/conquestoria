@@ -1,14 +1,14 @@
 import { requireIndex } from '@/systems/record-entry';
 import type { GameState, HexCoord, Unit, VisibilityMap } from '@/core/types';
-import { Camera } from '@/app/view-models/camera';
-import type { MapRenderer } from '@/app/ports';
+import { Camera } from '@/application/view-models/camera';
+import type { MapRenderer } from '@/application/ports';
 import { drawHexMap, drawRivers, drawRoads, drawMinorCivTerritory, drawHexHighlight, drawKeyboardCursor, shouldShowTerrainLabel } from './hex-renderer';
 import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
 import { drawFogOfWar } from './fog-renderer';
 import { selectTerrainAtlasTier, type TerrainAtlasTier } from './terrain/terrain-atlas';
 import { drawUnitPresentations } from './unit-renderer';
 import { drawCities, getVisibleCityBadgeSlots, getVisibleHexViewportCopies } from './city-renderer';
-import type { CityBadgeSlot, CityBadgeSlotLayout } from '@/app/view-models/city-badge-slots';
+import type { CityBadgeSlot, CityBadgeSlotLayout } from '@/application/view-models/city-badge-slots';
 import { AnimationSystem, type EffectAnimationData, type EffectAnimationType } from './animation-system';
 import { drawBreachedCityMarkers, drawLastStandHoldMarkers, FINAL_COMMAND_GOLD, type GeneralAbilityEffectType } from './general-ability-effects';
 import type { GeneralAbilityMoment } from '@/systems/great-general-ability-presentation';
@@ -17,7 +17,7 @@ import { beginPaintTracking, paintAmbientRegion, paintWasTimeVarying, type Paint
 import { hexToPixel, hexKey, isInMapBounds } from '@/kernel/hex-utils';
 import { collectVisibleMapTiles, getHorizontalWrapRenderCoords, nearestWrappedCoord } from './wrap-rendering';
 import { getVisibility } from '@/systems/fog-of-war';
-import { getFreightCourseForViewer, type FreightCoursePresentation } from '@/app/view-models/tile-presentation';
+import { getFreightCourseForViewer, type FreightCoursePresentation } from '@/application/view-models/tile-presentation';
 import { createMovementAnimation, getMovementAnimationPosition, getMovingUnitIds, type UnitMovementAnimation } from './unit-movement-animation';
 import { resolveUnitVisual } from './unit-visual-resolver';
 import { drawUnitGlyph } from './unit-renderer';

@@ -7,7 +7,7 @@ paths:
   - "src/core/pirate-state.ts"
   - "src/core/notification-log.ts"
   - "src/systems/*-types.ts"
-  - "src/app/ports.ts"
+  - "src/application/ports.ts"
   - "scripts/immutable-state-ratchet.mjs"
   - "scripts/data/immutable-state-baseline.json"
 ---
@@ -69,7 +69,7 @@ from `GameState` is `readonly` all the way down, and the writable forms are an o
 - The runtime freeze (#1996, `session-publication.md`) stays for what types cannot see: `Object.assign` (TypeScript
   accepts a readonly target), casts, and `any` from parsed JSON. The same test proves each throws.
 
-## Readers and writers (`src/app/ports.ts`)
+## Readers and writers (`src/application/ports.ts`)
 - `GameSession` is `GameStateReader` (`getState`, `getStateIfPresent`, `subscribe`) plus `GameStateWriter` (`commit`,
   `update`, `batch`). A consumer that only shows state depends on the reader: presentation registrars
   (`PresentationContext.session`), the playtest recorder, `saveTradeRouteChange`, `getCurrentCiv`. Give a new

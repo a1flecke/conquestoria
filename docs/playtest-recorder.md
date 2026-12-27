@@ -24,7 +24,7 @@ save dialog).
   recorder's own start**, never as wall-clock times.
 - No imports from `src/systems`: the recorder is an app-layer observer holding a read-only session port
   (`getState` + `subscribe`, never `commit`). `architecture/module-rules.mjs` pins that only
-  `src/app/bootstrap.ts` may import it (`playtest-recorder-has-one-importer`).
+  `src/application/bootstrap.ts` may import it (`playtest-recorder-has-one-importer`).
 - No names. Seats are identified by their seat id (`player`, `player-1`, …), never a player's typed name.
 
 ## How it observes (one seam per fact)
@@ -82,7 +82,7 @@ save dialog).
 }
 ```
 
-A change to this shape bumps `schemaVersion`; `tests/app/playtest-recorder.test.ts` pins the row's key set.
+A change to this shape bumps `schemaVersion`; `tests/application/playtest-recorder.test.ts` pins the row's key set.
 
 ## Reading a log
 
@@ -100,8 +100,8 @@ other `schemaVersion`; a recorder change that bumps the version needs the report
 
 ## Tests
 
-`tests/app/playtest-recorder.test.ts` (fake session, fake clock, canonical predicates, hot seat, export shape),
-`tests/ui/playtest-export-button.test.ts`, the flag-off/on composition cases in `tests/app/bootstrap.test.ts`,
+`tests/application/playtest-recorder.test.ts` (fake session, fake clock, canonical predicates, hot seat, export shape),
+`tests/ui/playtest-export-button.test.ts`, the flag-off/on composition cases in `tests/application/bootstrap.test.ts`,
 and the browser spec `tests/e2e/issue-1244-playtest-recorder.spec.ts` (flag off shows nothing; flag on plays two
 real turns, uses the Council and exports through the real download path). Set `PLAYTEST_SAMPLE_OUT=<path>` when
 running that spec to keep the exported file.

@@ -1,5 +1,5 @@
 import type { HexTile } from './unit-map-presentation';
-import type { HexHighlight } from '@/app/view-models/hex-highlight';
+import type { HexHighlight } from '@/application/view-models/hex-highlight';
 
 export type { HexHighlight };
 

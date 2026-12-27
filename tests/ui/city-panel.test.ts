@@ -6,7 +6,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createCityPanel, createCityPanelView } from '../helpers/city-panel';
 import { getProductionIconForItem, PRODUCTION_ICON_FALLBACK } from '@/systems/city-production-presentation';
 import { getUnpaintedBuildingId } from '../helpers/unpainted-buildings';
-import { SESSION_SHOWN_TIPS } from '@/app/advisor-system';
+import { SESSION_SHOWN_TIPS } from '@/application/advisor-system';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { EventBus } from '@/kernel/event-bus';
 import { ECONOMY_RULES, getRushBuyQuote } from '@/systems/economy-system';

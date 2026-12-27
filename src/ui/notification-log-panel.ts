@@ -1,7 +1,7 @@
 import { requireIndex } from '@/systems/record-entry';
 import type { NotificationEntry } from '@/core/notification-log';
 import { createGameButton } from '@/ui/ui-kit';
-import type { NotificationLogPanelOptions } from '@/app/panel-views-port';
+import type { NotificationLogPanelOptions } from '@/application/panel-views-port';
 
 type JournalFilter = 'all' | 'this-turn' | 'alerts';
 

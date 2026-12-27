@@ -4,7 +4,7 @@ import { clickVisibleHex } from './helpers/canvas-interaction';
 import { openPrimaryPanel, requestEndTurn, revealPrimaryTask } from './helpers/primary-action-bar';
 import { buildScenario } from '../../src/engine/setup/scenario-builder';
 import { SCENARIOS } from '../../src/engine/setup/scenarios';
-import { buildSelectedUnitHighlights } from '../../src/app/map-intents/selected-unit-highlights';
+import { buildSelectedUnitHighlights } from '../../src/application/map-intents/selected-unit-highlights';
 import { mapDistance } from '../../src/kernel/hex-utils';
 
 function turnLabel(page: Page, turn: number) {

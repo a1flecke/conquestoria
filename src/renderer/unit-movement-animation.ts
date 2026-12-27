@@ -2,7 +2,7 @@ import { requireIndex } from '@/systems/record-entry';
 import type { GameMap, HexCoord, Unit } from '@/core/types';
 import type { UnitMotionState } from '@/renderer/unit-visual-resolver';
 import { nearestWrappedCoord } from '@/renderer/wrap-rendering';
-import { getMovementDurationMs } from '@/app/view-models/unit-movement-timing';
+import { getMovementDurationMs } from '@/application/view-models/unit-movement-timing';
 import { clamp } from '@/kernel/compare';
 
 export interface UnitMovementAnimation {

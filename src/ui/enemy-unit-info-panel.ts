@@ -1,4 +1,4 @@
-import type { EnemyUnitInfoCallbacks, EnemyUnitInfoView } from '@/app/panel-views-port';
+import type { EnemyUnitInfoCallbacks, EnemyUnitInfoView } from '@/application/panel-views-port';
 import { createGameButton } from '@/ui/ui-kit';
 
 /**

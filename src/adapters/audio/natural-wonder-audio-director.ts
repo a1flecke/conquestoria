@@ -1,4 +1,4 @@
-import type { NaturalWonderAmbientStopReason } from '@/app/ports';
+import type { NaturalWonderAmbientStopReason } from '@/application/ports';
 import type { AudioLoader } from './audio-loader';
 import type { AudioMixer } from './audio-mixer';
 import { getCompleteNaturalWonderAudioEntry } from './natural-wonder-audio-catalog';
@@ -15,7 +15,7 @@ const DEFAULT_TIMERS: NaturalWonderAudioTimerFns = {
   clearTimeout: id => clearTimeout(id as ReturnType<typeof setTimeout>),
 };
 
-export type { NaturalWonderAmbientStopReason } from '@/app/ports';
+export type { NaturalWonderAmbientStopReason } from '@/application/ports';
 
 type NaturalWonderAmbientState =
   | { readonly kind: 'idle' }

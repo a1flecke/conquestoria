@@ -2,7 +2,7 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { showPauseMenu } from '@/ui/pause-menu-panel';
-import type { AudioSettingsSnapshot } from '@/app/game-shell-panel-views';
+import type { AudioSettingsSnapshot } from '@/application/game-shell-panel-views';
 import { MODAL_ATTR, MODAL_CANCEL_ATTR, MODAL_INITIAL_FOCUS_ATTR } from '@/ui/modal-contract';
 import { createFakeSaveRepository } from '../helpers/fake-save-repository';
 

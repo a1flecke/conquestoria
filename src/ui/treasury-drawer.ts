@@ -1,6 +1,6 @@
 import type { EconomyProjection } from '@/systems/economy-system';
 import type { TreasuryStrainLevel } from '@/core/types';
-import type { TreasuryDrawer } from '@/app/hud-panel-views';
+import type { TreasuryDrawer } from '@/application/hud-panel-views';
 
 const NET_COLORS: Record<TreasuryStrainLevel, string> = {
   none:     '#4ade80',

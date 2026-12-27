@@ -1,5 +1,5 @@
 import { workingStateOf, type WorkingState } from '@/core/working-state';
-import type { GameSession } from '@/app/ports';
+import type { GameSession } from '@/application/ports';
 import type { GameState } from '@/core/types';
 
 /**

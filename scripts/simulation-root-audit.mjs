@@ -5,7 +5,7 @@ import ts from 'typescript';
 
 const ROOTS = [
   'src/main.ts',
-  'src/app/bootstrap.ts',
+  'src/application/bootstrap.ts',
   'src/engine/turn/turn-manager.ts',
   'src/engine/turn/round-phases/index.ts',
 ];

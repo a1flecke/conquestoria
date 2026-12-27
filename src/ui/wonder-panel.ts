@@ -16,7 +16,7 @@ import {
   type StartWonderAction,
   type WonderCardMode,
 } from '@/ui/wonder-panel-view';
-import type { WonderPanelCallbacks } from '@/app/panel-views-port';
+import type { WonderPanelCallbacks } from '@/application/panel-views-port';
 import { appendText } from './dom-text';
 
 function appendProjectSection(

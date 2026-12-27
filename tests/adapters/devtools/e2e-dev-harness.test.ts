@@ -1,8 +1,8 @@
 import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
-import { createGameSession } from '@/app/game-session';
-import type { GameSessionDevHarnessContext } from '@/app/controllers/game-session-controller';
+import { createGameSession } from '@/application/game-session';
+import type { GameSessionDevHarnessContext } from '@/application/controllers/game-session-controller';
 import { createDevHarness } from '@/adapters/devtools/e2e-dev-harness';
 import { devPanelKit } from '@/ui/dev-panel-kit';
 import { createFakeSaveRepository } from '../../helpers/fake-save-repository';

@@ -1,5 +1,5 @@
-import type { BattleForecastView } from '@/app/view-models/battle-forecast-projection';
-import type { BattleForecastCardCallbacks, BattleForecastCardInput } from '@/app/panel-views-port';
+import type { BattleForecastView } from '@/application/view-models/battle-forecast-projection';
+import type { BattleForecastCardCallbacks, BattleForecastCardInput } from '@/application/panel-views-port';
 import { capitalise } from '@/kernel/text';
 
 /**

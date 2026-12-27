@@ -1,13 +1,13 @@
 ---
 paths:
-  - "src/app/**"
+  - "src/application/**"
   - "src/main.ts"
   - "src/application/presentation/**"
 ---
 
 # Session Publication (#1015)
 
-`GameSession` (`src/app/ports.ts`) owns the one game state. **Publishing** — telling the
+`GameSession` (`src/application/ports.ts`) owns the one game state. **Publishing** — telling the
 renderer, HUD and any open panel that the state changed — is the session's job, not the
 caller's. Before #1015 a handler had to remember to write the state silently *and then*
 push it to the renderer and HUD by hand; 68 call sites did, inconsistently (even inside one
@@ -37,7 +37,7 @@ left the player looking at stale data.
 | `presentation-bookkeeping` | `bootstrap.ts` (the notifier's and `AdvisorSystem`'s `recordBookkeeping`) | The notification log, hot-seat handoff queue and Council callback ledger record what was already shown; either writer can run during a publication, a hot-seat handoff or a deferred end-turn round. The toast or advisor message is the presentation (#1996). |
 
 The set of reasons and the exact `(file, reason)` inventory are pinned in
-`tests/app/architecture-boundaries.test.ts` ("#1015"). Adding a reason or an owner is a
+`tests/application/architecture-boundaries.test.ts` ("#1015"). Adding a reason or an owner is a
 design decision made *there*, with the PR saying why publishing is wrong — not a call-site
 convenience. The `conquestoria/source-transitions` lint rule blocks `setStateWithoutRefresh` and calls to
 `unpublished.adopt` outside the owners in production source.

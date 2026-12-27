@@ -5,7 +5,7 @@ import { buildScenario } from '@/engine/setup/scenario-builder';
 import { ScenarioError, type ScenarioDefinition, type ScenarioStep } from '@/engine/setup/scenario-types';
 import { hexKey } from '@/kernel/hex-utils';
 import { getBlockingMapEntityAt } from '@/systems/unit-movement-legality';
-import { getFreightCourseForViewer } from '@/app/view-models/tile-presentation';
+import { getFreightCourseForViewer } from '@/application/view-models/tile-presentation';
 import type { GameState } from '@/core/types';
 import { EventBus } from '@/kernel/event-bus';
 import { applyCapitalOffer, getCapitalComparison } from '@/engine/setup/scenario-steps/freight-capital';

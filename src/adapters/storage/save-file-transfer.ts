@@ -1,5 +1,5 @@
 import type { GameState } from '@/core/types';
-import type { SaveFileAdapter, SaveFileExportOutcome, SaveFileReadResult, SaveStore } from '@/app/ports';
+import type { SaveFileAdapter, SaveFileExportOutcome, SaveFileReadResult, SaveStore } from '@/application/ports';
 import {
   autoSave,
   clearDiagnosticsJournal,
@@ -76,7 +76,7 @@ export function parseSaveFile(raw: string): SaveFileParseResult {
     return { status: 'error', message: 'Invalid save file: missing required game state fields.' };
   }
 
-  // Unsanitized: `src/app/save-repository.ts` cleans an imported file before anything draws it.
+  // Unsanitized: `src/application/save-repository.ts` cleans an imported file before anything draws it.
   return { status: 'success', state: parsed };
 }
 

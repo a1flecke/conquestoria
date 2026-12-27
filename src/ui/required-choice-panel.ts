@@ -1,7 +1,7 @@
 import { createGameButton } from '@/ui/ui-kit';
 import { markModal } from '@/ui/modal-contract';
 import { closeCityPanel } from '@/ui/city-panel';
-import type { RequiredChoiceConfig } from '@/app/panel-views-port';
+import type { RequiredChoiceConfig } from '@/application/panel-views-port';
 
 function buildSectionTitle(text: string): HTMLHeadingElement {
   const heading = document.createElement('h3');

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { resolveAppAssetUrl } from '@/app/view-models/asset-url';
-import { LEGENDARY_WONDER_ART_IDS } from '@/app/view-models/legendary-wonder-art';
+import { resolveAppAssetUrl } from '@/application/view-models/asset-url';
+import { LEGENDARY_WONDER_ART_IDS } from '@/application/view-models/legendary-wonder-art';
 
 interface StubImage { src: string; onload: (() => void) | null; onerror: (() => void) | null }
 

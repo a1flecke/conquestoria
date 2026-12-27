@@ -3,7 +3,7 @@ import { createGameButton } from '@/ui/ui-kit';
 import { createWonderVideoView, teardownWonderVideoView } from '@/ui/wonder-video-view';
 import { createWonderVisualVignette } from '@/ui/wonder-vignette';
 import { markModal } from '@/ui/modal-contract';
-import type { LegendaryWonderCompletionCeremonyAction, LegendaryWonderCompletionCeremonyCallbacks, LegendaryWonderCompletionCeremonyOptions } from '@/app/panel-views-port';
+import type { LegendaryWonderCompletionCeremonyAction, LegendaryWonderCompletionCeremonyCallbacks, LegendaryWonderCompletionCeremonyOptions } from '@/application/panel-views-port';
 import { appendText } from './dom-text';
 
 const activeCompletionCleanup = new WeakMap<Element, () => void>();

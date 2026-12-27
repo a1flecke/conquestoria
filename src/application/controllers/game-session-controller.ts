@@ -1,0 +1,590 @@
+import { requireIndex } from '@/systems/record-entry';
+/**
+ * Owns app startup and the main game loop's one-time setup: `init`,
+ * `createUI`, `startGame`, the `inputInitialized` construct-once guard, and
+ * the window resize listener (#787 phase 10).
+ *
+ * `router`, `notifier`, and several sibling controllers are constructed
+ * elsewhere in `main.ts` with forward-reference cycles this controller sits
+ * inside (`createUI`'s callbacks call `router.open(...)` before `router`
+ * itself is assigned; `init()` constructs the real `Notifier` and must
+ * publish it back to every other main.ts-local consumer that already holds
+ * a lazy getter for it). Both are resolved with `main.ts`'s existing
+ * deferred-but-eager pattern: `router` arrives as a thin wrapper closing
+ * over the outer `let`, and `notifier` is published back via `setNotifier`
+ * rather than this controller owning the binding itself (main.ts keeps
+ * that `let`, matching Phase 10b's decision to defer the rest of the
+ * composition-root move).
+ *
+ * Pure `@/systems/*` and `@/core/*` helpers are imported directly. Every
+ * adapter (UI, platform, renderer, input, storage, audio) arrives as a dep
+ * behind a port (#2056 B4), as do sibling controllers and the main.ts-local
+ * functions this phase does NOT move.
+ */
+import type { EventBus } from '@/kernel/event-bus';
+import type { AdvisorSystem } from '@/application/advisor-system';
+import type { GameAudio, GameSession, InputCallbacks, MapInputDevices, MapRenderer, Notifier, SaveFileExportOutcome, SaveRepository, SelectionStore } from '@/application/ports';
+import type { PanelViews, VictoryProgressSection } from '@/application/panel-views-port';
+import type { GameShellOutliner } from '@/application/game-shell-panel-views';
+import type { PanelHost } from '@/application/panel-host';
+import type { PanelRouter } from '@/application/panel-router';
+import type { UserSettingsStore } from '@/application/user-settings-store';
+import type { TurnFlowController } from '@/application/controllers/turn-flow-controller';
+import type { MapInteractionController } from '@/application/controllers/map-interaction-controller';
+import type { SelectionController } from '@/application/controllers/selection-controller';
+import type { HudController } from '@/application/controllers/hud-controller';
+import type { CampaignEntryController } from '@/application/controllers/campaign-entry-controller';
+import type { CeremonyCoordinator } from '@/application/controllers/ceremony-coordinator';
+import type { City, GameState, HexCoord } from '@/core/types';
+import { RoundPresentationGate } from '@/application/presentation/round-presentation-gate';
+import { hexToPixel } from '@/kernel/hex-utils';
+import { fortifyUnitInState, unfortifyUnitInState } from '@/systems/unit-lifecycle-system';
+import { installGlobalShortcuts } from '@/application/global-shortcuts';
+import { resolveOpponentChallenge, setPendingOpponentChallenge, resolveChallengeForCiv, setPendingChallengeForCiv } from '@/systems/opponent-challenge';
+import { resolveSuperweaponsFlag } from '@/systems/superweapons-flag';
+
+/** The narrow slice of `MapRenderer` this controller needs. */
+export type GameSessionRenderer = Pick<MapRenderer, 'setGameState' | 'setTouchHandler' | 'start' | 'resizeCanvas' | 'toggleSupplyOverlay' | 'isSupplyOverlayEnabled' | 'setKeyboardCursor' | 'visibleHexCopies' | 'cityBadgeSlots'> & {
+  readonly camera: MapRenderer['camera'];
+};
+
+/** The narrow slice of `GameAudio` this controller needs. */
+export type GameSessionAudio = Pick<
+  GameAudio,
+  'start' | 'setMasterVolume' | 'routeSoundEffects' | 'playCue' | 'setMusicVolume' | 'setSfxVolume'
+  | 'setStingerVolume' | 'setMusicEnabled' | 'setSfxEnabled' | 'setStingerEnabled' | 'playNotificationStinger'
+>;
+
+/** What the dev harness may do to enter a campaign; every capability is the controller's own. */
+export interface GameSessionDevHarnessContext {
+  readonly session: GameSession;
+  readonly bus: EventBus;
+  readonly uiLayer: HTMLElement;
+  readonly getElementById: (id: string) => HTMLElement | null;
+  readonly loadAutosave: SaveRepository['loadMostRecentAutoSaveEntry'];
+  readonly enterCampaign: (state: GameState, title: string) => Promise<void>;
+  readonly enterSoloCampaign: (state: GameState) => Promise<void>;
+  readonly centerOn: (coord: HexCoord) => void;
+  readonly selectUnit: (unitId: string) => void;
+  readonly getVisibleHexCopies: MapRenderer['visibleHexCopies'];
+  readonly getCityBadgeSlots: MapRenderer['cityBadgeSlots'];
+}
+
+/** A campaign the harness entered; `victoryProgress` adds a scenario's own section to the Victory panel. */
+export interface GameSessionDevEntry {
+  readonly victoryProgress?: GameSessionController['getVictoryProgressSection'];
+}
+
+/**
+ * The developer and browser-test entries (#846 scenarios, the e2e autosave), implemented in
+ * `src/adapters/devtools/e2e-dev-harness.ts` and injected by `main.ts` so this controller never imports test code
+ * (#2056 B4). Resolves to `undefined` when the page asked for neither.
+ */
+export interface GameSessionDevHarness {
+  enterRequestedCampaign(ctx: GameSessionDevHarnessContext, search: string): Promise<GameSessionDevEntry | undefined>;
+}
+
+export interface GameSessionController {
+  init(): Promise<void>;
+  createUI(): void;
+  startGame(): Promise<void>;
+  getVictoryProgressSection(state: GameState, viewerId: string): VictoryProgressSection | undefined;
+}
+
+export interface GameSessionControllerDeps {
+  readonly session: GameSession;
+  readonly saves: SaveRepository;
+  readonly selection: SelectionStore;
+  readonly renderLoop: GameSessionRenderer;
+  /** #2056 B4: starts loading the map art a campaign needs (the renderer's `warmCampaignAssets`, from `main.ts`). */
+  readonly warmMapAssets: (state: GameState) => Promise<void>;
+  /** #2056 B4: touch, mouse and keyboard on the map, from `main.ts`. */
+  readonly inputDevices: MapInputDevices;
+  readonly panelViews: Pick<PanelViews, 'shell'>;
+  /** #2056 B4: the platform's one-time startup (offline service worker, desktop menu), from `main.ts`. Never rejects. */
+  readonly initializePlatform: () => Promise<void>;
+  readonly audio: GameSessionAudio;
+  readonly bus: EventBus;
+  readonly canvas: HTMLCanvasElement;
+  readonly uiLayer: HTMLDivElement;
+  readonly documentRef: Document;
+  readonly host: Pick<PanelHost, 'isInteractionBlocked'>;
+  /** Lazy wrapper over the outer `let router` -- see file docblock. */
+  readonly router: PanelRouter;
+  readonly roundPresentationGate: RoundPresentationGate;
+  readonly advisorSystem: Pick<AdvisorSystem, 'check'>;
+  readonly userSettingsStore: Pick<UserSettingsStore, 'getMasterVolume' | 'setMasterVolume' | 'refresh'>;
+  readonly turnFlow: Pick<
+    TurnFlowController,
+    'centerOnCurrentPlayer' | 'maybeShowCouncilInterrupt' | 'endTurn'
+    | 'emitCurrentPlayerAudioSnapshot' | 'showRequiredChoicesIfNeeded'
+  >;
+  readonly mapInteraction: Pick<MapInteractionController, 'handleHexTap' | 'handleHexLongPress'>;
+  readonly selectionController: Pick<SelectionController, 'selectNextUnit' | 'selectUnit'>;
+  readonly hud: HudController;
+  readonly campaignEntry: Pick<CampaignEntryController, 'showStartSavePanel' | 'showGameModeSelection' | 'enterCampaignForE2E' | 'enterCampaign'>;
+  /** #993: `startGame()` clears any previous game's ceremony/victory backlog before presenting this `GameState` -- see its own call site comment. */
+  readonly ceremonies: Pick<CeremonyCoordinator, 'clearForNewGame'>;
+  readonly getElementById: (id: string) => HTMLElement | null;
+  readonly showNotification: (message: string, type?: 'info' | 'success' | 'warning') => void;
+  /** Phase 13's future home -- passed as a dep until `PlayerActionController` exists. */
+  readonly foundCityAction: () => void;
+  /** Phase 10b's future home -- passed as a dep until it gets a controller. */
+  readonly maybeShowPendingHoardChoice: () => void;
+  /** #544 MR3: mirrors maybeShowPendingHoardChoice's shape/call site exactly. */
+  readonly maybeShowPendingGeneralChoice: () => void;
+  /**
+   * Installs a state the notifier derived by appending to the log or the hot-seat handoff queue
+   * (#1996). Wired by `bootstrap.ts` to the `presentation-bookkeeping` silent write.
+   */
+  readonly recordNotificationBookkeeping: (next: GameState) => void;
+  /** Publishes the `Notifier` `init()` constructs back to main.ts's own `let notifier`. */
+  readonly setNotifier: (notifier: Notifier) => void;
+  readonly focusNotificationTarget: (target: Parameters<Notifier['toast']>[2]) => void;
+  readonly openCityPanelForCity?: (city: City) => void;
+  /** #1997: export the local diagnostics bundle (save + journal + build ID). */
+  readonly exportDiagnostics?: () => Promise<SaveFileExportOutcome>;
+  /** Absent in production builds; see `GameSessionDevHarness`. */
+  readonly devHarness?: () => Promise<GameSessionDevHarness>;
+}
+
+export function createGameSessionController(deps: GameSessionControllerDeps): GameSessionController {
+  const views = deps.panelViews.shell;
+  let inputInitialized = false;
+  let projectScenarioProgress: GameSessionController['getVictoryProgressSection'] | undefined;
+  const outlinerState: {
+    outliner: GameShellOutliner | undefined;
+    subscriptionInstalled: boolean;
+    viewer: string | undefined;
+    campaignKey: string | undefined;
+  } = {
+    outliner: undefined,
+    subscriptionInstalled: false,
+    viewer: undefined,
+    campaignKey: undefined,
+  };
+
+  function toggleDesktopOutliner(): boolean {
+    if (!outlinerState.outliner) return false;
+    return outlinerState.outliner.toggle(deps.session.getState());
+  }
+
+  function createUI(): void {
+    views.gameShell(deps.uiLayer, {
+      onOpenCouncil: () => deps.router.open('council'),
+      onOpenTech: () => deps.router.open('tech'),
+      onOpenCity: () => deps.router.open('city-overview'),
+      onOpenEspionage: () => deps.router.open('espionage'),
+      onOpenDiplomacy: () => deps.router.open('diplomacy'),
+      onOpenMarketplace: () => deps.router.open('marketplace'),
+      onEndTurn: () => deps.turnFlow.endTurn(),
+      onNextUnit: () => deps.selectionController.selectNextUnit(),
+      onOpenNotificationLog: () => deps.router.toggle('notification-log'),
+      onOpenPirateWaters: () => deps.router.open('pirate-waters'),
+      onToggleIconLegend: () => {
+        const existing = deps.getElementById('icon-legend');
+        const legendButton = deps.getElementById('btn-icon-legend');
+        if (existing && existing.style.display !== 'none') {
+          // Already visible — hide it
+          existing.style.display = 'none';
+          legendButton?.setAttribute('aria-expanded', 'false');
+          return;
+        }
+        // Stale or absent — remove old, rebuild fresh with current techs
+        existing?.remove();
+        const viewerTechs = new Set<string>(
+          deps.session.getState().civilizations[deps.session.getState().currentPlayer]?.techState.completed ?? []
+        );
+        const overlay = views.iconLegend(viewerTechs);
+        deps.uiLayer.appendChild(overlay);
+        legendButton?.setAttribute('aria-expanded', 'true');
+      },
+      onOpenWonderAtlas: () => deps.router.open('wonder-atlas'),
+      onOpenVictoryProgress: () => deps.router.open('victory-progress'),
+      onOpenHallOfFame: () => deps.router.open('hall-of-fame'),
+      supplyOverlayEnabled: deps.renderLoop.isSupplyOverlayEnabled(),
+      onToggleSupplyOverlay: () => deps.renderLoop.toggleSupplyOverlay(),
+      outlinerOpen: false,
+      onToggleOutliner: () => toggleDesktopOutliner(),
+      onSelectOutlinerCity: (cityId, position) => {
+        deps.renderLoop.camera.centerOn(position);
+        const state = deps.session.getState();
+        if (cityId in state.cities && requireIndex(state.cities, cityId).owner === state.currentPlayer) {
+          deps.openCityPanelForCity?.(requireIndex(state.cities, cityId));
+        }
+      },
+      onSelectOutlinerUnit: (unitId, position) => {
+        deps.selectionController.selectUnit(unitId);
+        deps.renderLoop.camera.centerOn(position);
+      },
+      onOutlinerReady: outliner => {
+        outlinerState.outliner = outliner;
+      },
+      onMapInsetsChange: (bottom, right) => deps.hud.setMapViewportInsets(bottom, right),
+      onOpenMenu: () => {
+        views.pauseMenu(deps.uiLayer, {
+          saveStorage: deps.saves,
+          turn: deps.session.getState().turn,
+          civName: requireIndex(deps.session.getState().civilizations, deps.session.getState().currentPlayer).name,
+          onResume: () => {},
+          onSave: async (slotId, name) => {
+            await deps.saves.saveGame(slotId, name, deps.session.getState());
+            deps.showNotification('Game saved.', 'info');
+          },
+          onNewGame: () => deps.campaignEntry.showGameModeSelection(),
+          autoSave: () => deps.saves.autoSave(deps.session.getState()),
+          saveHealth: {
+            readJournal: () => deps.saves.readInvariantJournal(),
+            clearJournal: () => deps.saves.clearInvariantJournal(),
+          },
+          onExportDiagnostics: deps.exportDiagnostics
+            ? async () => {
+              const result = await deps.exportDiagnostics!();
+              if (result.status === 'success') {
+                deps.showNotification('Diagnostics exported.', 'info');
+              } else if (result.status === 'error') {
+                deps.showNotification(result.message, 'warning');
+              }
+              return result;
+            }
+            : undefined,
+          onOpenBestiary: () => deps.router.open('bestiary'),
+          opponentChallenge: resolveOpponentChallenge(deps.session.getState()),
+          pendingOpponentChallenge: deps.session.getState().pendingOpponentChallenge,
+          onOpponentChallengeChange: (challenge) => {
+            deps.session.commit(setPendingOpponentChallenge(deps.session.getState(), challenge));
+          },
+          personalChallenge: resolveChallengeForCiv(deps.session.getState(), deps.session.getState().currentPlayer),
+          pendingPersonalChallenge: deps.session.getState().civilizations[deps.session.getState().currentPlayer]?.pendingChallenge,
+          onPersonalChallengeChange: (challenge) => {
+            deps.session.commit(setPendingChallengeForCiv(deps.session.getState(), deps.session.getState().currentPlayer, challenge));
+          },
+          // Spec 3: per-channel audio settings
+          audioSettings: {
+            masterVolume:   deps.userSettingsStore.getMasterVolume(),   // tracked in memory across menu reopens
+            musicVolume:    deps.session.getState().settings.musicVolume,
+            sfxVolume:      deps.session.getState().settings.sfxVolume,
+            stingerVolume:  deps.session.getState().settings.stingerVolume  ?? 1.0,
+            musicEnabled:   deps.session.getState().settings.musicEnabled,
+            soundEnabled:   deps.session.getState().settings.soundEnabled,
+            stingerEnabled: deps.session.getState().settings.stingerEnabled ?? true,
+          },
+          onAudioSettingChange: (key, value) => {
+            // Apply to audio system immediately — no restart needed
+            switch (key) {
+              case 'masterVolume':
+                deps.userSettingsStore.setMasterVolume(value as number);
+                deps.audio.setMasterVolume(value as number);
+                return; // master not in GameSettings — skip the settings write below
+              case 'musicVolume':    deps.audio.setMusicVolume(value as number);   break;
+              case 'sfxVolume':      deps.audio.setSfxVolume(value as number);     break;
+              case 'stingerVolume':  deps.audio.setStingerVolume(value as number); break;
+              case 'musicEnabled':   deps.audio.setMusicEnabled(value as boolean); break;
+              case 'soundEnabled':   deps.audio.setSfxEnabled(value as boolean);   break;
+              case 'stingerEnabled': deps.audio.setStingerEnabled(value as boolean); break;
+            }
+            // Persist all non-master settings to GameSettings (saved on next save).
+            // #1199: publish through the session. Writing a nested settings field in
+            // place is not a write — subscribers were never told it changed.
+            deps.session.update(state => ({
+              ...state,
+              settings: { ...state.settings, [key]: value },
+            }));
+          },
+          // #544 MR2: end-turn supply-warning delivery filter
+          supplyWarningPreference: deps.session.getState().settings.supplyWarningPreference ?? 'all',
+          onChangeSupplyWarningPreference: (preference) => {
+            const state = deps.session.getState();
+            deps.session.commit({
+              ...state,
+              settings: { ...state.settings, supplyWarningPreference: preference },
+            });
+          },
+          // #545 MR7: mid-game superweapons toggle
+          superweaponsPreference: resolveSuperweaponsFlag(deps.session.getState().settings),
+          onChangeSuperweaponsPreference: (preference) => {
+            const state = deps.session.getState();
+            // Publishes: the HUD's strategic-arsenal button is gated on this flag (#1015).
+            deps.session.commit({
+              ...state,
+              settings: { ...state.settings, superweapons: preference },
+            });
+          },
+        });
+      },
+    });
+
+    if (!outlinerState.subscriptionInstalled) {
+      deps.session.subscribe(next => {
+        const nextCampaignKey = next.playthroughId ?? next.gameId ?? '';
+        const viewerChanged = outlinerState.viewer !== undefined && next.currentPlayer !== outlinerState.viewer;
+        const campaignChanged = outlinerState.campaignKey !== undefined && nextCampaignKey !== outlinerState.campaignKey;
+        if (viewerChanged || campaignChanged) {
+          outlinerState.viewer = next.currentPlayer;
+          outlinerState.campaignKey = nextCampaignKey;
+          outlinerState.outliner?.close();
+          return;
+        }
+        outlinerState.viewer = next.currentPlayer;
+        outlinerState.campaignKey = nextCampaignKey;
+        if (outlinerState.outliner?.isOpen()) {
+          outlinerState.outliner.render(next);
+        }
+      });
+      outlinerState.subscriptionInstalled = true;
+    }
+
+    deps.hud.placeAirDefenseButton();
+  }
+
+  function startGame(): Promise<void> {
+    // #993: this is the single choke point every "begin actively presenting
+    // this GameState" path funnels through -- a brand-new game, a loaded
+    // save, and hot-seat re-entry into the next player's turn all call this.
+    // A ceremony (or victory) backlog left mid-flight by whatever was on
+    // screen before this call must never resurface once this GameState takes
+    // over the UI -- see ceremony-coordinator.ts's own docblock for the
+    // confirmed bug this closes (neither the victory panel's nor the pause
+    // menu's "New Game" ever cleared it before this).
+    deps.ceremonies.clearForNewGame();
+    deps.hud.ensureDrawerMounted();
+
+    // Warm the map's art without blocking: the map draws emoji and flat colours while it loads.
+    const spritesReady = deps.warmMapAssets(deps.session.getState());
+
+    // Set the wrapping zoom floor before centering. A bounded map has no repeated copies.
+    const { map } = deps.session.getState();
+    const camera = deps.renderLoop.camera;
+    const wrapSpan = map.wrapsHorizontally ? hexToPixel({ q: map.width, r: 0 }, camera.hexSize).x : undefined;
+    camera.setMinZoomForMap(wrapSpan);
+    deps.turnFlow.centerOnCurrentPlayer();
+
+    // #1199: publish the brand-new/loaded state through the session, never a
+    // controller hand-push. bootstrap.ts subscribes the renderer (then the HUD)
+    // before startGame can run, so this is the same renderer-before-HUD refresh.
+    deps.session.commit(deps.session.getState());
+    deps.turnFlow.maybeShowCouncilInterrupt();
+    deps.maybeShowPendingHoardChoice();
+    deps.maybeShowPendingGeneralChoice();
+
+    // Auto-save immediately so closing before turn 1 doesn't lose the game
+    deps.saves.autoSave(deps.session.getState()).catch(() => {});
+
+    // Input (only set up once)
+    if (!inputInitialized) {
+      // #1692: the game otherwise saves only at creation and at end of turn, so a reload or a mobile
+      // browser evicting the hidden tab lost everything done this turn. Writes are serialized in
+      // save-manager and keyed by turn, so this replaces the turn's own autosave and cannot land
+      // after a later one.
+      //
+      // #1881: a hidden-tab save is the durable one (the tab is still alive, so the write can
+      // commit). `pagehide` only gets a best-effort attempt for state no earlier save was asked to
+      // persist, because browsers abort in-flight IndexedDB transactions during teardown; it can
+      // never be the safety net. A failed hidden save is reported when the player returns.
+      type BackgroundSaveState =
+        | { readonly kind: 'idle' }
+        | { readonly kind: 'requested'; readonly state: ReturnType<typeof deps.session.getState> }
+        | { readonly kind: 'failed-hidden'; readonly playthroughId: string | undefined };
+      let backgroundSave: BackgroundSaveState = { kind: 'idle' };
+      const saveInBackground = (reason: 'hidden' | 'pagehide'): void => {
+        const state = deps.session.getState();
+        if (backgroundSave.kind === 'requested' && backgroundSave.state === state) return;
+        backgroundSave = { kind: 'requested', state };
+        deps.saves.autoSave(state).catch((error: unknown) => {
+          console.warn(`[save] background autosave (${reason}) failed:`, error instanceof Error ? error.message : error);
+          if (backgroundSave.kind === 'requested' && backgroundSave.state === state) {
+            backgroundSave = reason === 'hidden'
+              ? { kind: 'failed-hidden', playthroughId: state.playthroughId }
+              : { kind: 'idle' };
+          }
+        });
+      };
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') {
+          saveInBackground('hidden');
+        } else if (backgroundSave.kind === 'failed-hidden') {
+          const failedPlaythroughId = backgroundSave.playthroughId;
+          backgroundSave = { kind: 'idle' };
+          if (failedPlaythroughId === deps.session.getState().playthroughId) {
+            deps.showNotification('Progress could not be saved while the game was in the background. Save your game from the menu.', 'warning');
+          }
+        }
+      });
+      window.addEventListener('pagehide', () => saveInBackground('pagehide'));
+      deps.canvas.addEventListener('pointerdown', () => { if (deps.hud.isDrawerOpen()) deps.hud.closeDrawer(); });
+
+      const callbacks: InputCallbacks = {
+        onHexTap: deps.mapInteraction.handleHexTap,
+        onHexLongPress: deps.mapInteraction.handleHexLongPress,
+      };
+      const pinch = deps.inputDevices.installPointer(deps.canvas, deps.renderLoop.camera, callbacks, {
+        canInteract: () => !deps.host.isInteractionBlocked(),
+      });
+      deps.renderLoop.setTouchHandler(pinch);
+      deps.inputDevices.installKeyboardShortcuts(deps.documentRef, {
+        onOpenCouncil: () => deps.router.open('council'),
+        onOpenTech: () => deps.router.open('tech'),
+        onEndTurn: () => { void deps.turnFlow.endTurn(); },
+        getSelectedUnitId: () => deps.selection.getSelectedUnitId(),
+        onCenterUnit: () => {
+          const selectedUnitId = deps.selection.getSelectedUnitId();
+          if (!selectedUnitId) return;
+          const unit = deps.session.getState().units[selectedUnitId];
+          if (unit) deps.renderLoop.camera.centerOn(unit.position);
+        },
+        onFortify: () => {
+          const selectedUnitId = deps.selection.getSelectedUnitId();
+          if (!selectedUnitId) return;
+          const unit = deps.session.getState().units[selectedUnitId];
+          if (!unit || unit.hasActed || unit.owner !== deps.session.getState().currentPlayer) return;
+          if (unit.isFortified) {
+            deps.session.commit(unfortifyUnitInState(deps.session.getState(), deps.session.getState().currentPlayer, selectedUnitId));
+            deps.showNotification('Unit unfortified.', 'info');
+          } else {
+            deps.session.commit(fortifyUnitInState(deps.session.getState(), deps.session.getState().currentPlayer, selectedUnitId));
+            deps.showNotification('Unit fortified. +25% defense until unfortified or moved.', 'info');
+          }
+          deps.selectionController.selectUnit(selectedUnitId);
+        },
+        onSettle: () => {
+          const selectedUnitId = deps.selection.getSelectedUnitId();
+          if (!selectedUnitId) return;
+          const state = deps.session.getState();
+          const unit = state.units[selectedUnitId];
+          if (!unit || unit.type !== 'settler' || unit.owner !== state.currentPlayer) return;
+          deps.foundCityAction();
+        },
+        onNextUnit: () => deps.selectionController.selectNextUnit(),
+        onToggleOutliner: () => { toggleDesktopOutliner(); },
+        onStartJourney: () => {
+          const selectedUnitId = deps.selection.getSelectedUnitId();
+          if (!selectedUnitId) return;
+          const state = deps.session.getState();
+          const unit = state.units[selectedUnitId];
+          if (!unit || unit.owner !== state.currentPlayer) return;
+          deps.selection.setPendingIntent({ kind: 'journey', unitId: selectedUnitId });
+          deps.showNotification('Tap a destination for this unit. Press Escape to cancel.', 'info');
+        },
+      }, {
+        canHandle: () => !deps.host.isInteractionBlocked(),
+      });
+      // #1459: keyboard access to the map. Enter reuses the pointer's tap path.
+      const cursorStatus = views.keyboardCursorStatus(deps.uiLayer);
+      const mapCursor = deps.inputDevices.installKeyboardMapCursor({
+        target: deps.documentRef,
+        getState: () => deps.session.getState(),
+        getSelectedUnitId: () => deps.selection.getSelectedUnitId(),
+        getViewCenter: () => deps.renderLoop.camera.screenToHex(deps.renderLoop.camera.width / 2, deps.renderLoop.camera.height / 2),
+        isInteractionBlocked: () => deps.host.isInteractionBlocked(),
+        onTap: coord => deps.mapInteraction.handleHexTap(coord),
+        onCursorChange: coord => {
+          deps.renderLoop.setKeyboardCursor(coord);
+          if (coord === null) {
+            cursorStatus.hide();
+          } else if (!deps.renderLoop.camera.isHexVisible(coord)) {
+            deps.renderLoop.camera.centerOn(coord);
+          }
+        },
+        announce: text => cursorStatus.announce(text),
+      });
+      // Hot seat & campaign load: a new viewer or a new/loaded campaign must not inherit the previous cursor position or caption.
+      const cursorCampaignKey = (state: GameState): string => state.playthroughId ?? state.gameId ?? '';
+      let cursorScope = {
+        viewer: deps.session.getState().currentPlayer,
+        campaignKey: cursorCampaignKey(deps.session.getState()),
+      };
+      deps.session.subscribe(next => {
+        const nextCampaignKey = cursorCampaignKey(next);
+        if (next.currentPlayer === cursorScope.viewer && nextCampaignKey === cursorScope.campaignKey) return;
+        cursorScope = { viewer: next.currentPlayer, campaignKey: nextCampaignKey };
+        mapCursor.hide();
+      });
+      inputInitialized = true;
+    }
+
+    deps.audio.start(
+      deps.session.getState(),
+      deps.bus,
+      () => deps.session.getState(),
+      () => deps.roundPresentationGate.isSuppressed(),
+    );
+    deps.audio.setMasterVolume(deps.userSettingsStore.getMasterVolume());
+    deps.audio.routeSoundEffects();
+    deps.turnFlow.emitCurrentPlayerAudioSnapshot(deps.session.getState().currentPlayer);
+
+    // Initial advisor check
+    deps.advisorSystem.check(deps.session.getState());
+    deps.turnFlow.showRequiredChoicesIfNeeded();
+
+    // Start render loop
+    deps.renderLoop.start();
+    return spritesReady;
+  }
+
+  async function init(): Promise<void> {
+    await deps.initializePlatform();
+
+    window.addEventListener('resize', () => deps.renderLoop.resizeCanvas());
+
+    createUI();
+    // #notifications is created by the game shell inside createUI(), so notifier
+    // can only be constructed here, not eagerly at module scope (#787 phase 4).
+    const notifier = views.notificationCenter({
+      layer: deps.getElementById('notifications') as HTMLElement,
+      getState: () => deps.session.getState(),
+      recordBookkeeping: deps.recordNotificationBookkeeping,
+      isSuppressed: () => deps.roundPresentationGate.isSuppressed(),
+      playCue: (cue) => {
+        // A bespoke toast cue replaces the generic chime.
+        if (cue) {
+          void deps.audio.playNotificationStinger(cue).catch(() => {});
+        } else {
+          deps.audio.playCue('notification');
+        }
+      },
+      onFocusTarget: deps.focusNotificationTarget,
+    });
+    deps.setNotifier(notifier);
+    // Needs the real `notifier`, so deferred here alongside it rather than
+    // installed eagerly at module scope (#787 phase 5).
+    installGlobalShortcuts({ target: window, selection: deps.selection, router: deps.router, notifier });
+    await deps.userSettingsStore.refresh();
+
+    if (import.meta.env.MODE === 'e2e') {
+      // Browser tests use the live camera transform without accessing game state or the camera.
+      window.__CONQUESTORIA_E2E_GET_VISIBLE_HEX_COPIES__ = coord => deps.renderLoop.visibleHexCopies(coord);
+    }
+
+    // #846 / #2056: a developer scenario or an e2e autosave entry, when the page asks for one. The
+    // harness is handed over only in a dev or e2e build (`main.ts`), so production never loads it.
+    if (deps.devHarness) {
+      const harness = await deps.devHarness();
+      const entry = await harness.enterRequestedCampaign({
+        session: deps.session,
+        bus: deps.bus,
+        uiLayer: deps.uiLayer,
+        getElementById: deps.getElementById,
+        loadAutosave: deps.saves.loadMostRecentAutoSaveEntry,
+        enterCampaign: async (state, title) => { await deps.campaignEntry.enterCampaign(state, title); },
+        enterSoloCampaign: state => deps.campaignEntry.enterCampaignForE2E(state),
+        centerOn: coord => deps.renderLoop.camera.centerOn(coord),
+        selectUnit: id => deps.selectionController.selectUnit(id),
+        getVisibleHexCopies: coord => deps.renderLoop.visibleHexCopies(coord),
+        getCityBadgeSlots: (cityId, slot) => deps.renderLoop.cityBadgeSlots(cityId, slot),
+      }, window.location.search);
+      if (entry) {
+        projectScenarioProgress = entry.victoryProgress;
+        return;
+      }
+    }
+
+    await deps.campaignEntry.showStartSavePanel();
+  }
+
+  return {
+    init,
+    createUI,
+    startGame,
+    getVictoryProgressSection: (state, viewerId) => projectScenarioProgress?.(state, viewerId),
+  };
+}

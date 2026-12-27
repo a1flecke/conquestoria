@@ -12,7 +12,7 @@ const DOMAIN_PATHS = [
   '^src/core/(pirate-state|autonomy-state|notification-log|working-state)\\.ts$',
 ];
 
-const APPLICATION_PATHS = ['^src/application/', '^src/app/', '^src/ui/notification-routes/'];
+const APPLICATION_PATHS = ['^src/application/', '^src/ui/notification-routes/'];
 
 export const ADAPTER_GROUPS = [
   { name: 'ui', path: ['^src/adapters/ui/', '^src/ui/'], pathNot: ['^src/ui/notification-routes/'] },

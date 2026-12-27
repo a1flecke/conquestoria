@@ -1,8 +1,8 @@
 import type { GrandContestMedalMomentItem } from '@/systems/grand-contest-presentation';
 import { createGameButton } from '@/ui/ui-kit';
 import { markModal } from '@/ui/modal-contract';
-import type { GrandContestMedalCeremonyCallbacks } from '@/app/panel-views-port';
-import { GRAND_CONTEST_MEDAL_CEREMONY_ID } from '@/app/panel-dom-ids';
+import type { GrandContestMedalCeremonyCallbacks } from '@/application/panel-views-port';
+import { GRAND_CONTEST_MEDAL_CEREMONY_ID } from '@/application/panel-dom-ids';
 import { appendText } from './dom-text';
 import { once } from '@/kernel/once';
 

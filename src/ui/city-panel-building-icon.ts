@@ -1,11 +1,11 @@
 import { requireIndex } from '@/systems/record-entry';
 import { escapeHtmlAttr } from '@/kernel/html-safety';
 import { PRODUCTION_ICON_FALLBACK } from '@/systems/city-production-presentation';
-import type { SpriteArt, UnitIconSource } from '@/app/ports';
+import type { SpriteArt, UnitIconSource } from '@/application/ports';
 import { asSpriteMarkup, type SpriteMarkup } from '@/kernel/trusted-markup';
 import { productionIconHtml } from './legendary-wonder-icon';
 import { djb2XorUnsigned } from '@/kernel/deterministic-hash';
-import type { FactionPalette } from '@/app/view-models/faction-palette';
+import type { FactionPalette } from '@/application/view-models/faction-palette';
 
 export function namespaceSvgIds(svg: string, suffix: string): string {
   const ids = new Set<string>();

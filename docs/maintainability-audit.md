@@ -13,7 +13,7 @@ issues.
 |---|---|---|
 | Measured report (ranking, line counts, fan-in, cycles) | `./scripts/dev.sh maintainability-report` → `.verification/maintainability-audit-report.md` | **no** (#2004): its numbers change with most edits, so a committed copy was stale by the next PR. Run it when you need the numbers. |
 | `docs/maintainability-audit-baseline.json` | `./scripts/dev.sh maintainability-baseline` | yes (the drift baseline) |
-| Drift check | `./scripts/dev.sh maintainability-check` | run by `tests/app/architecture-boundaries.test.ts` ("#1013") |
+| Drift check | `./scripts/dev.sh maintainability-check` | run by `tests/application/architecture-boundaries.test.ts` ("#1013") |
 
 Use the fixed `dev.sh` tasks (no arguments): `run-with-mise.sh node <file>` is deliberately not pre-approved.
 `maintainability-baseline` rewrites the checked-in baseline, so review the diff before committing.
@@ -78,7 +78,7 @@ Two modules answering the same question differently is the highest-value find
 
 ## Structural guard
 
-`tests/app/architecture-boundaries.test.ts` ("#1013") spawns
+`tests/application/architecture-boundaries.test.ts` ("#1013") spawns
 `scripts/maintainability-audit.mjs --check` and fails when the runtime-cycle,
 all-edge-cycle, or cross-layer-edge sets differ from
 `docs/maintainability-audit-baseline.json`. It also proves `--json` is

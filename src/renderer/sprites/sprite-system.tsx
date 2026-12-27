@@ -1,7 +1,7 @@
-import type { FactionPalette } from '@/app/view-models/faction-palette';
+import type { FactionPalette } from '@/application/view-models/faction-palette';
 
 // The faction palette is presentation data the DOM panels share; the sprite kit re-exports it for its own components.
-export { derivePalette, NEUTRAL_FACTION_PALETTE, type FactionPalette } from '@/app/view-models/faction-palette';
+export { derivePalette, NEUTRAL_FACTION_PALETTE, type FactionPalette } from '@/application/view-models/faction-palette';
 
 export const LOD_SPRITE_ZOOM_THRESHOLD = 0.4;
 

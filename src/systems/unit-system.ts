@@ -13,7 +13,7 @@
 // New code imports the owning module. This file re-exports the same names so an
 // out-of-tree branch written against the old surface still compiles, but nothing
 // in `src/` or `tests/` may import it any more --
-// `tests/app/architecture-boundaries.test.ts` ("#1010 — unit-system facade")
+// `tests/application/architecture-boundaries.test.ts` ("#1010 — unit-system facade")
 // fails on any importer and on any export beyond the list below, so the facade
 // can shrink but never regrow. Delete it once no branch depends on it.
 //

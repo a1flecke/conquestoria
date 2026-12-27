@@ -5,7 +5,7 @@
  * An opener with optional parameters forwards `...args`, so the factory sees exactly the arguments
  * the controller passed (an omitted optional stays omitted, not an explicit `undefined`).
  */
-import type { PanelViews } from '@/app/panel-views-port';
+import type { PanelViews } from '@/application/panel-views-port';
 import { createPacingDebugPanel } from '@/ui/pacing-debug-panel';
 import { createBestiaryPanel } from '@/ui/bestiary-panel';
 import { createHallOfFamePanel } from '@/ui/hall-of-fame-panel';

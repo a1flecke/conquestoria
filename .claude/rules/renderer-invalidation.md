@@ -1,7 +1,7 @@
 ---
 paths:
   - "src/renderer/**"
-  - "src/app/**"
+  - "src/application/**"
   - "src/main.ts"
   - "tests/renderer/**"
   - "tests/e2e/issue-1439-*"

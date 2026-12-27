@@ -1,4 +1,4 @@
-import type { CityActionPreviewCallbacks, CityActionPreviewInput } from '@/app/panel-views-port';
+import type { CityActionPreviewCallbacks, CityActionPreviewInput } from '@/application/panel-views-port';
 
 /**
  * #966: the city assault/attack preview, extracted out of `map-interaction-controller.ts`.

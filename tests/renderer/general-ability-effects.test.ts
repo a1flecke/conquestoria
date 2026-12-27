@@ -2,7 +2,7 @@ import type { WorkingState } from '@/core/working-state';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import type { Unit } from '@/core/types';
-import { Camera } from '@/app/view-models/camera';
+import { Camera } from '@/application/view-models/camera';
 import {
   drawBreachedCityMarkers,
   drawGeneralAbilityEffect,

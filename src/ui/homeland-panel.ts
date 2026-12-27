@@ -1,7 +1,7 @@
 import type { HomelandBand, HomelandChoice } from '@/core/types/homeland';
 import { markModal } from '@/ui/modal-contract';
 import { createGameButton } from '@/ui/ui-kit';
-import type { HomelandPanelHandlers } from '@/app/panel-views-port';
+import type { HomelandPanelHandlers } from '@/application/panel-views-port';
 
 /**
  * The turn-1 homeland choice (#1837, phase C): the homelands a player may settle, each a card with what the land is

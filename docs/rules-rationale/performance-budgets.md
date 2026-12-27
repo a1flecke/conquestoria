@@ -7,7 +7,7 @@ item. A snapshot: code and tests are authoritative.
 
 `runCompletedRound` hands the caller's state to the first phase and keeps it as `beforeRound`; neither it nor anything
 under it copies the whole state (#1976). Pinned by `tests/engine/turn/completed-round-orchestrator.test.ts`,
-`tests/app/controllers/turn-round-replay.test.ts`, `tests/engine/turn/round-phases-structure.test.ts`, `tests/systems/fog-of-war.test.ts` and
+`tests/application/controllers/turn-round-replay.test.ts`, `tests/engine/turn/round-phases-structure.test.ts`, `tests/systems/fog-of-war.test.ts` and
 `tests/perf/algorithmic-budgets.test.ts`.
 
 **No step writes its input (#1976).** Before `GameState` was readonly, each step cloned its input so that its own

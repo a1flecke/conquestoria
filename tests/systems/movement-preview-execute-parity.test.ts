@@ -21,7 +21,7 @@ import { getBlockingMapEntityAt } from '@/systems/unit-movement-legality';
 import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
 import { resolveUnitMoveIntent } from '@/systems/unit-movement-system';
 import { resolveCityInteraction } from '@/systems/city-interaction';
-import { resolveSelectedUnitTapIntent } from '@/app/map-intents/selected-unit-tap-intent';
+import { resolveSelectedUnitTapIntent } from '@/application/map-intents/selected-unit-tap-intent';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { assertPreviewExecutable } from '../helpers/preview-execute-parity';
 import { ownedFirst, ownedPirates } from '../helpers/owned-state';

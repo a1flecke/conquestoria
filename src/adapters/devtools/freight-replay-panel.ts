@@ -1,9 +1,9 @@
 import { requireIndex } from '@/systems/record-entry';
 import './freight-replay-panel.css';
-import type { DevPanelKit } from '@/app/dev-panel-kit';
-import type { VictoryProgressSection } from '@/app/panel-views-port';
-import { confirmFreightInvestment, type FreightReplaySaves } from '@/app/freight-replay-actions';
-import type { GameSession } from '@/app/ports';
+import type { DevPanelKit } from '@/application/dev-panel-kit';
+import type { VictoryProgressSection } from '@/application/panel-views-port';
+import { confirmFreightInvestment, type FreightReplaySaves } from '@/application/freight-replay-actions';
+import type { GameSession } from '@/application/ports';
 import type { EventBus } from '@/kernel/event-bus';
 import type { HexCoord } from '@/kernel/hex';
 import { BUILDINGS } from '@/systems/city-building-catalog';

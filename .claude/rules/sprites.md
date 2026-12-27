@@ -56,7 +56,7 @@ detail and history: `docs/rules-rationale/sprites.md`.
 - **Every city-panel production list draws icons through `getProductionItemIconHtml(art, itemId, owner)`**, with the
   *city owner's* `{ palette, color }` (hot seat: never the viewer's). Never `getProductionIconForItem`
   (`city-panel-production-art.test.ts`, `unit-icon-source.test.ts`).
-- **`src/ui` draws sprite art only through the `SpriteArt` port** (`src/app/ports.ts`; the renderer's `spriteArt`,
+- **`src/ui` draws sprite art only through the `SpriteArt` port** (`src/application/ports.ts`; the renderer's `spriteArt`,
   handed in from `main.ts`), never by importing `src/renderer` (#2056 B4; the layer check refuses `ui → renderer`).
 
 ## DOM-Overlay Live Fallback For Uncovered Unit Sprites

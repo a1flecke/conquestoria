@@ -1,6 +1,6 @@
 import { markModal } from '@/ui/modal-contract';
 import { createGameButton } from '@/ui/ui-kit';
-import type { VictoryPanelOptions } from '@/app/panel-views-port';
+import type { VictoryPanelOptions } from '@/application/panel-views-port';
 
 export function showVictoryPanel(container: HTMLElement, options: VictoryPanelOptions): void {
   container.querySelector('#victory-panel')?.remove();

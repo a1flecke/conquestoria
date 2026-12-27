@@ -1,4 +1,4 @@
-import type { DevPanelKit } from '@/app/dev-panel-kit';
+import type { DevPanelKit } from '@/application/dev-panel-kit';
 import { markModal } from '@/ui/modal-contract';
 import { createFloatingButton, createGameButton, setButtonDisabled, VARIANT_STYLES } from '@/ui/ui-kit';
 

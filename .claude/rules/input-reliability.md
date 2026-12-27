@@ -2,9 +2,9 @@
 paths:
   - "src/adapters/input/**"
   - "src/ui/**"
-  - "src/app/controllers/**"
-  - "src/app/game-session.ts"
-  - "src/app/campaign-entry-flow.ts"
+  - "src/application/controllers/**"
+  - "src/application/game-session.ts"
+  - "src/application/campaign-entry-flow.ts"
   - "src/systems/diplomacy-requests.ts"
   - "tests/helpers/model-check.ts"
   - "tests/e2e/**"
@@ -75,7 +75,7 @@ paths:
 ## Keyboard and focus: declare, don't re-implement (#1459)
 
 - A registry panel or blocking decision dialog does not write its own focus entry, Tab trap, focus
-  restore or Escape handling. `installPanelFocusManager` (`src/app/panel-focus-manager.ts`) applies one
+  restore or Escape handling. `installPanelFocusManager` (`src/application/panel-focus-manager.ts`) applies one
   contract to every `PANEL_REGISTRY` panel; a new panel is covered by adding its registry entry.
 - A new blocking decision dialog opts in with `markModal(root, { cancel, initialFocus })`
   (`src/ui/modal-contract.ts`): `initialFocus` is the **safe** choice (never the destructive
