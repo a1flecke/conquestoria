@@ -60,7 +60,8 @@ export function mergePreparedForceDemands(
     existing.desired += desired;
     existing.assigned += assigned;
     existing.missing = Math.max(0, existing.desired - existing.assigned);
-    existing.priority = Math.max(existing.priority, addition.priority);
+    // #2308: urgency comes with a shortage. A seed that has what it asks for lends none to somebody else's.
+    if (desired > assigned) existing.priority = Math.max(existing.priority, addition.priority);
     existing.shortfallBySource = mergeShortfalls([
       ...existing.shortfallBySource,
       { source: addition.source, cause: 'role', missing: Math.max(0, desired - assigned) },

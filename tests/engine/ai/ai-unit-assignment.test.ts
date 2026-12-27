@@ -579,6 +579,27 @@ describe('AI unit assignment', () => {
     });
   });
 
+  it('a staffed defence lends no urgency to another plan\'s missing soldier (#2308)', () => {
+    const demandFor = (defenders: number) => assignUnitsToPortfolio({
+      portfolio: {
+        ...createEmptyMajorCivPortfolio(),
+        primaryPlan: plan('capture-rival', 'capture', { frontline: 1 }),
+        defensePlansByCityId: { home: defense('defend-home', { frontline: defenders }) },
+      },
+      units: [unit('guard', 'warrior', { 'defend-home': 0, 'capture-rival': 4 })],
+      profile: { maxPrimaryForce: 4, retreatHealthPercent: 30 },
+      defenseThreatScoreByPlanId: { 'defend-home': 60 },
+      eliminationDefensePlanIds: ['defend-home'],
+      onlyImmediateDefenderUnitIds: [],
+      requiresEmbarkationByPlanId: {},
+    }).forceDemands.find(demand => demand.role === 'frontline');
+
+    // The guard fills the defence, so what is missing is the march's soldier, at the march's priority.
+    expect(demandFor(1)).toMatchObject({ desired: 2, assigned: 1, missing: 1, priority: 100 });
+    // A defence that is itself short keeps its emergency.
+    expect(demandFor(2)).toMatchObject({ desired: 3, assigned: 1, missing: 2, priority: 1000 });
+  });
+
   it('keeps a city\'s held garrison out of an offensive plan, so the plan asks production for a soldier (#1934)', () => {
     const result = assignUnitsToPortfolio({
       portfolio: { ...createEmptyMajorCivPortfolio(), primaryPlan: plan('capture', 'capture', { frontline: 1 }) },
