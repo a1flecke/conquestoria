@@ -172,7 +172,7 @@ describe('describeGeneralAbilityMoment (#889)', () => {
       },
     };
     const moment = describeGeneralAbilityMoment('last-stand', before, after, 'gen-1');
-    expect(moment).not.toBeNull();
-    expect(moment!.summary).not.toContain('NaN');
+    expect(moment?.kind).toBe('last-stand');
+    expect(moment?.summary).not.toContain('NaN');
   });
 });
