@@ -8,7 +8,7 @@ import { expect, type CDPSession, type Page, type TestInfo } from '@playwright/t
  * Measures the campaign mount duration, the idle main-thread TaskDuration over
  * a fixed observation window (Chrome DevTools Protocol), and the canvas redraw
  * count during that same window. The renderer currently repaints unconditionally
- * on every animation frame (see src/renderer/render-loop.ts tick()), so an idle
+ * on every animation frame (see src/adapters/renderer/render-loop.ts tick()), so an idle
  * crowded campaign still costs a full repaint per frame; a later
  * invalidation-aware scheduler must make the redraw count (and ideally
  * TaskDuration) fall while keeping the mount and all visual state correct.

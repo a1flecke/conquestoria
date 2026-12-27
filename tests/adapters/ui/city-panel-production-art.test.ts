@@ -4,9 +4,9 @@ import { spriteArt } from '../../helpers/sprite-art';
 import { describe, it, expect, vi } from 'vitest';
 import { createCityPanel } from '../../helpers/city-panel';
 import { TECH_TREE } from '@/systems/tech-definitions';
-import { derivePalette } from '@/renderer/sprites/sprite-system';
-import { BUILDING_ART_IDS } from '@/renderer/buildings/building-art-catalog';
-import { getPngUnitManifest } from '@/renderer/sprites/png/png-sprite-catalog';
+import { derivePalette } from '@/adapters/renderer/sprites/sprite-system';
+import { BUILDING_ART_IDS } from '@/adapters/renderer/buildings/building-art-catalog';
+import { getPngUnitManifest } from '@/adapters/renderer/sprites/png/png-sprite-catalog';
 import { getProductionItemIconHtml } from '@/adapters/ui/city-panel-building-icon';
 import { TRAINABLE_UNITS } from '@/systems/city-system';
 import { makeWonderPanelFixture } from './helpers/wonder-panel-fixture';
@@ -15,7 +15,7 @@ import { simTimeout } from '../../helpers/sim-timeout';
 import { owned } from '../../helpers/owned-state';
 
 // Every unit has painted art now; hide one this city offers, so the SVG path stays tested (see the helper).
-vi.mock('@/renderer/sprites/png/png-sprite-catalog', async importOriginal =>
+vi.mock('@/adapters/renderer/sprites/png/png-sprite-catalog', async importOriginal =>
   (await import('../../helpers/svg-only-unit')).hidePngArt(await importOriginal(), 'settler'));
 
 // #620 / #1535: every production list in the city panel shows a building's art or a unit's real sprite, not its emoji.

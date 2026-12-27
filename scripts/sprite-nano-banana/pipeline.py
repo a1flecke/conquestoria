@@ -943,11 +943,11 @@ def scaffold_spec(
 
 
 def get_status(repo_root: Path = REPO) -> dict:
-    catalog_text = (repo_root / 'src' / 'renderer' / 'sprites' / 'png' / 'png-sprite-catalog.ts').read_text(encoding='utf-8')
+    catalog_text = (repo_root / 'src' / 'adapters' / 'renderer' / 'sprites' / 'png' / 'png-sprite-catalog.ts').read_text(encoding='utf-8')
     m = re.search(r'const STRIP_UNITS: readonly PngUnitSprite\[\] = \[([^\]]*)\];', catalog_text)
     shipped = sorted(item.strip() for item in (m.group(1) if m else '').split(',') if item.strip())
 
-    all_catalog = (repo_root / 'src' / 'renderer' / 'sprites' / 'sprite-catalog.ts').read_text(encoding='utf-8')
+    all_catalog = (repo_root / 'src' / 'adapters' / 'renderer' / 'sprites' / 'sprite-catalog.ts').read_text(encoding='utf-8')
     unit_block = all_catalog.split('export const UNIT_SPRITE_CATALOG')[1].split('export const BUILDING_SPRITE_CATALOG')[0]
     all_units = sorted(set(re.findall(r'^\s+([a-z0-9_]+)\s*:', unit_block, re.M)))
 

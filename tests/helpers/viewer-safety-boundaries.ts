@@ -37,7 +37,7 @@ interface RuleSpec {
   allow: Readonly<Record<string, string>>;
 }
 
-const PLAYER_FACING = ['src/adapters/ui/', 'src/application/', 'src/renderer/', 'src/adapters/input/', 'src/main.ts'];
+const PLAYER_FACING = ['src/adapters/ui/', 'src/application/', 'src/adapters/renderer/', 'src/adapters/input/', 'src/main.ts'];
 
 export const VIEWER_BOUNDARY_RULES: readonly RuleSpec[] = [
   {
@@ -51,7 +51,7 @@ export const VIEWER_BOUNDARY_RULES: readonly RuleSpec[] = [
     rule: 'ai-modules',
     // src/application orchestrates the simulation (it legitimately runs the AI round); it is not a
     // rendering surface, so this rule governs only the modules that draw or interpret input.
-    scope: ['src/adapters/ui/', 'src/application/notification-routes/', 'src/application/presentation/', 'src/renderer/', 'src/adapters/input/'],
+    scope: ['src/adapters/ui/', 'src/application/notification-routes/', 'src/application/presentation/', 'src/adapters/renderer/', 'src/adapters/input/'],
     pattern: /from\s+['"]@\/engine\/ai\//,
     allow: {},
   },

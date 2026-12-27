@@ -1,13 +1,13 @@
 import { EventBus } from '@/kernel/event-bus';
-import { RenderLoop } from '@/renderer/render-loop';
+import { RenderLoop } from '@/adapters/renderer/render-loop';
 import { createSaveStore } from '@/adapters/storage/save-file-transfer';
 import { createSaveRepository } from '@/application/save-repository';
-import { spriteArt } from '@/renderer/sprites/sprite-art';
+import { spriteArt } from '@/adapters/renderer/sprites/sprite-art';
 import { mapInputDevices } from '@/adapters/input/map-input-devices';
 import { panelViews } from '@/adapters/ui/panel-views';
 import { createPlaytestExportButton } from '@/adapters/ui/playtest-export-button';
 import { registerMinorCivNotificationListeners } from '@/adapters/ui/minor-civ-notification-listeners';
-import { warmCampaignAssets } from '@/renderer/campaign-asset-warmup';
+import { warmCampaignAssets } from '@/adapters/renderer/campaign-asset-warmup';
 import { getSaveFileAdapter } from '@/adapters/platform/save-file-adapter';
 import { registerConquestoriaServiceWorker } from '@/adapters/platform/service-worker';
 import { initializeDesktopMenu } from '@/adapters/platform/desktop-menu';

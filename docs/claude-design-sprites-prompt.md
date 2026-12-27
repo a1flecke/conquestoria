@@ -47,7 +47,7 @@ before *every* batch, not just when starting the arc.
 1. Run the audit script (below) to get the live alias list — don't trust a roster pasted into an
    old prompt or issue body.
 2. For every alias it reports, check whether the comment already on that catalog line names a
-   different issue (`grep -B2 "<unit_id>:" src/renderer/sprites/sprite-catalog.ts`). If so, that
+   different issue (`grep -B2 "<unit_id>:" src/adapters/renderer/sprites/sprite-catalog.ts`). If so, that
    issue owns it — don't add it to #769 without reconciling first (ask before assuming).
 3. Only units with no other stated owner are genuinely #769's to batch — and even then, ask before
    silently folding a newly-discovered drift unit into an existing batch (see the
@@ -64,7 +64,7 @@ body) and exits non-zero while any alias remains. As of batch 5 shipping (2026-0
 total, all owned elsewhere and out of #769's scope: `beast_handler`/`war_elephant`/`cuirassier`
 (owned by #708) and `armored_car`/`mechanized_infantry`/`battleship` (owned by #709/#711). #769
 itself has 0 remaining — its scope is fully shipped. Cross-check its output against:
-- `tests/renderer/sprites/sprite-catalog.test.ts` → `describe('#769 pending sprite-alias audit
+- `tests/adapters/renderer/sprites/sprite-catalog.test.ts` → `describe('#769 pending sprite-alias audit
   baseline', ...)` — the mechanically-enforced remaining-scope list for #769 specifically. A unit
   is only "done" when its row is deleted here — that deletion is the proof, not a checkbox in prose.
 - Issue #769's body, for the batch grouping of whatever's left.
@@ -101,8 +101,8 @@ Project: Conquestoria, a family-friendly strategy game. Units appear at 40–120
 </context>
 
 <reference_files>
-1. https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/renderer/sprites/sprite-system.tsx
-2. https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/renderer/sprites/units.tsx
+1. https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/adapters/renderer/sprites/sprite-system.tsx
+2. https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/adapters/renderer/sprites/units.tsx
 3. https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/assets/sprite-animations-v2.css
 4. https://raw.githubusercontent.com/a1flecke/conquestoria/main/docs/sprite-design-system.md
 </reference_files>
@@ -148,8 +148,8 @@ Project: Conquestoria. These sprites appear at 40–120px on a hex map. Each nee
 </context>
 
 <reference_files>
-1. https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/renderer/sprites/sprite-system.tsx
-2. https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/renderer/sprites/units.tsx
+1. https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/adapters/renderer/sprites/sprite-system.tsx
+2. https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/adapters/renderer/sprites/units.tsx
 3. https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/assets/sprite-animations-v2.css
 4. https://raw.githubusercontent.com/a1flecke/conquestoria/main/docs/sprite-design-system.md
 5. https://raw.githubusercontent.com/a1flecke/conquestoria/main/design/conquestoria-sprites/lib/units-v2.jsx
@@ -199,14 +199,14 @@ You are a senior strategy-game landmark artist. Produce an exact visual referenc
 </role>
 
 <context>
-Project: Conquestoria. These are stationary legendary-wonder landmarks rendered as small Canvas glyphs beside their host city. They must read at mobile map scale through one strong silhouette and a few structural details. The established renderer already owns construction ghosts, fog, known-rival presentation, low zoom, and reduced motion. This brief supplies art direction for Canvas draw functions in `src/renderer/wonders/legendary-wonder-bespoke-assets.ts`; it does not create a parallel SVG loader or DOM sprite path.
+Project: Conquestoria. These are stationary legendary-wonder landmarks rendered as small Canvas glyphs beside their host city. They must read at mobile map scale through one strong silhouette and a few structural details. The established renderer already owns construction ghosts, fog, known-rival presentation, low zoom, and reduced motion. This brief supplies art direction for Canvas draw functions in `src/adapters/renderer/wonders/legendary-wonder-bespoke-assets.ts`; it does not create a parallel SVG loader or DOM sprite path.
 </context>
 
 <reference_files>
 1. https://raw.githubusercontent.com/a1flecke/conquestoria/main/docs/sprite-design-system.md
-2. https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/renderer/sprites/sprite-system.tsx
-3. https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/renderer/wonders/legendary-wonder-bespoke-assets.ts
-4. https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/renderer/wonders/legendary-wonder-renderer.ts
+2. https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/adapters/renderer/sprites/sprite-system.tsx
+3. https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/adapters/renderer/wonders/legendary-wonder-bespoke-assets.ts
+4. https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/adapters/renderer/wonders/legendary-wonder-renderer.ts
 </reference_files>
 
 <design_system>
@@ -256,16 +256,16 @@ The normal six-faction DOM map overlay uses native-v2 sprites. The old catalog f
 
 <reference_files>
 1. https://raw.githubusercontent.com/a1flecke/conquestoria/main/design/conquestoria-sprites/lib/units-v2.jsx
-2. https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/renderer/sprites/v2/index.ts
+2. https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/adapters/renderer/sprites/v2/index.ts
 3. https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/assets/sprite-animations-v2.css
 4. https://raw.githubusercontent.com/a1flecke/conquestoria/main/scripts/serialize-sprites.mjs
-5. https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/renderer/sprites/units.tsx
-6. https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/renderer/sprites/sprite-catalog.ts
+5. https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/adapters/renderer/sprites/units.tsx
+6. https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/adapters/renderer/sprites/sprite-catalog.ts
 7. https://raw.githubusercontent.com/a1flecke/conquestoria/main/docs/sprite-design-system.md
 </reference_files>
 
 <design_system>
-Use `SpriteFrameV2`, `_P2`, and `_fa2(faction)` from `units-v2.jsx`. Add `TrebuchetV2Sprite`, `RocketArtilleryV2Sprite`, `BattleshipV2Sprite`, and `MissileCruiserV2Sprite`, each to `Object.assign(window, ...)`. Use only existing body-plan kinds: `kind="ranged"` with variants `trebuchet` and `rocket-artillery`, and `kind="naval"` with variants `battleship` and `missile-cruiser`. Then add each component to `UNIT_SPRITES` in `scripts/serialize-sprites.mjs`, serialize it, and register the generated module in `src/renderer/sprites/v2/index.ts`.
+Use `SpriteFrameV2`, `_P2`, and `_fa2(faction)` from `units-v2.jsx`. Add `TrebuchetV2Sprite`, `RocketArtilleryV2Sprite`, `BattleshipV2Sprite`, and `MissileCruiserV2Sprite`, each to `Object.assign(window, ...)`. Use only existing body-plan kinds: `kind="ranged"` with variants `trebuchet` and `rocket-artillery`, and `kind="naval"` with variants `battleship` and `missile-cruiser`. Then add each component to `UNIT_SPRITES` in `scripts/serialize-sprites.mjs`, serialize it, and register the generated module in `src/adapters/renderer/sprites/v2/index.ts`.
 
 Use flat geometric forms, warm hand-made 2.5D composition, and major outlines in `#1f1a14`. Render grounded historical/industrial realism through the project material palette: physical wood, stone, steel, water, wheels, hulls, and machinery should be clear at 40px. Do not add magic, fantasy runes, real-world flags, national markings, gradients, blur, photorealism, text, logos, hard-coded faction colors, donor reuse, or a single-polygon icon in place of named physical forms. Use `_P2` materials and only `f.dark`, `f.mid`, `f.bright`, and `f.trim` for a small faction pennant/identifier.
 

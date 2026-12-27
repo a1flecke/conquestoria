@@ -69,7 +69,7 @@ function stripComments(source: string): string {
 }
 
 it('controllers depend on ports, not on RenderLoop/AudioSystem/document', () => {
-  // #787 phase 11: the plan's original regex (`.not.toMatch(/from '@\/renderer\/render-loop'/)`)
+  // #787 phase 11: the plan's original regex (`.not.toMatch(/from '@\/adapters\/renderer\/render-loop'/)`)
   // also doesn't distinguish `import type { RenderLoop } from ...` from a
   // value import of the same path -- every one of these files legitimately
   // has a *type-only* RenderLoop/AudioSystem import for a narrow `Pick<>`
@@ -80,7 +80,7 @@ it('controllers depend on ports, not on RenderLoop/AudioSystem/document', () => 
   for (const file of readdirSync(dir).filter(f => f.endsWith('.ts'))) {
     const source = readFileSync(resolve(dir, file), 'utf8');
     for (const line of source.split('\n')) {
-      if (line.includes("from '@/renderer/render-loop'") || line.includes("from '@/adapters/audio/audio-system'")) {
+      if (line.includes("from '@/adapters/renderer/render-loop'") || line.includes("from '@/adapters/audio/audio-system'")) {
         expect(line, `${file}: ${line}`).toMatch(/^import type /);
       }
     }
@@ -429,7 +429,7 @@ describe('#1002 — player-facing modules stay behind the viewer projection', ()
   }
 
   const playerFacingFiles = [
-    ...['src/adapters/ui', 'src/application', 'src/renderer', 'src/adapters/input'].flatMap(dir => walk(resolve(repoRoot, dir))),
+    ...['src/adapters/ui', 'src/application', 'src/adapters/renderer', 'src/adapters/input'].flatMap(dir => walk(resolve(repoRoot, dir))),
     resolve(repoRoot, 'src/main.ts'),
   ].map(file => file.slice(repoRoot.length + 1));
 
@@ -447,7 +447,7 @@ describe('#1002 — player-facing modules stay behind the viewer projection', ()
 
     // A renderer importing an AI module to decorate enemy armies.
     const overlay = "import { planTheaterOffensive } from '@/engine/ai/ai-theater-planner';\n";
-    expect(findViewerBoundaryViolations('src/renderer/war-overlay.ts', overlay))
+    expect(findViewerBoundaryViolations('src/adapters/renderer/war-overlay.ts', overlay))
       .toEqual([expect.objectContaining({ rule: 'ai-modules' })]);
 
     // An input handler surfacing the omniscient movement resolver's copy.

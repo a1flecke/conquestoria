@@ -20,9 +20,9 @@ export const sourcePresentation = {
     const path = sourcePath(context);
     const { sourceCode } = context;
     const needsButtonStyle = (path.startsWith('src/adapters/ui/') || path.startsWith('src/application/notification-routes/')) && !buttonOwners.has(path);
-    const isSprite = path.startsWith('src/renderer/sprites/');
-    const isOverlay = path === 'src/renderer/sprite-overlay.ts';
-    const isFallback = path === 'src/renderer/sprites/v2/index.ts';
+    const isSprite = path.startsWith('src/adapters/renderer/sprites/');
+    const isOverlay = path === 'src/adapters/renderer/sprite-overlay.ts';
+    const isFallback = path === 'src/adapters/renderer/sprites/v2/index.ts';
     const buttons = [];
     const styleLines = new Set();
     const report = (node, messageId) => context.report({ node, messageId });

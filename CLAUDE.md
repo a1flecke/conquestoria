@@ -144,7 +144,7 @@ When planning interactive UI or queue work, use `docs/superpowers/plans/README.m
 - Canvas 2D renders the hex map; DOM/CSS handles all UI panels
 - Mobile-first: touch input is primary, mouse/keyboard secondary
 - Offline-first: Service Worker caches everything, IndexedDB stores saves
-- Sprites: JSX→SVG→HTMLImageElement pipeline; unit/building sprites in `src/renderer/sprites/`; terrain tiles in `src/renderer/terrain/`; improvement markers in `src/renderer/improvements/`; wonder graphics in `src/renderer/wonders/`
+- Sprites: JSX→SVG→HTMLImageElement pipeline; unit/building sprites in `src/adapters/renderer/sprites/`; terrain tiles in `src/adapters/renderer/terrain/`; improvement markers in `src/adapters/renderer/improvements/`; wonder graphics in `src/adapters/renderer/wonders/`
 - Terrain tiles: 4 SVG variants per terrain type, variant chosen by `Math.abs(q*7 + r*13) % 4`; fallback to flat `TERRAIN_COLORS` while loading
 - `src/main.ts` is a composition root only. New app behavior goes in `src/application/controllers/` (depending on `src/application/ports.ts`) or a `src/application/presentation/register-*.ts` registrar. A new panel is one `PANEL_REGISTRY` entry; a new notification is one handler in the matching registrar; a new persisted save field is one numbered migration in `save-migrations.ts`. Enforced by `tests/application/architecture-boundaries.test.ts`.
 

@@ -3,7 +3,7 @@
 // See issue #769. Run: bash scripts/run-with-mise.sh yarn node scripts/audit-sprite-aliases.mjs
 import { readFileSync } from 'node:fs';
 
-const CATALOG_PATH = new URL('../src/renderer/sprites/sprite-catalog.ts', import.meta.url);
+const CATALOG_PATH = new URL('../src/adapters/renderer/sprites/sprite-catalog.ts', import.meta.url);
 
 // Legendary beasts intentionally have real, bespoke, descriptively-named sprites whose
 // function name doesn't match their unit id (e.g. beast_boar -> GiantBoarSprite). Verified

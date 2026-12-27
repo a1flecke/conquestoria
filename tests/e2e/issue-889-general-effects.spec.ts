@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 // #889: a Great General command is a visible moment, not a silent state change. Real campaign (the dev-only
 // great-general-abilities-basic scenario), real panels, real canvas, keyboard only (the General is reached with the
 // map cursor from #1459): confirming a command states its result and the panel reflects the spent charge.
-// What the effect looks like on the canvas is covered at the drawing level (tests/renderer/general-ability-effects.test.ts).
+// What the effect looks like on the canvas is covered at the drawing level (tests/adapters/renderer/general-ability-effects.test.ts).
 
 async function openScenario(page: Page): Promise<void> {
   await page.setViewportSize({ width: 1280, height: 900 });

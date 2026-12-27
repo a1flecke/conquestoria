@@ -58,7 +58,7 @@ const CEREMONIES: readonly CeremonyCase[] = [
     escapeResolves: true,
     mount: `
       const { showBeastSlayCeremony } = await import('${BASE}/adapters/ui/beast-slay-ceremony.ts');
-      const { spriteArt } = await import('${BASE}/renderer/sprites/sprite-art.ts');
+      const { spriteArt } = await import('${BASE}/adapters/renderer/sprites/sprite-art.ts');
       showBeastSlayCeremony(layer, {
         beastName: 'Great Boar', unitType: 'warrior', slayerName: 'Rome', rewardLines: ['+25 gold', '+10 science'],
         art: spriteArt,

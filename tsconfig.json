@@ -18,7 +18,7 @@
     "sourceMap": true,
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "jsx": "react-jsx",
-    "jsxImportSource": "@/renderer/sprites",
+    "jsxImportSource": "@/adapters/renderer/sprites",
     "types": ["vitest/globals", "node"],
     "paths": {
       "@/*": ["./src/*"]

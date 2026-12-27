@@ -3,10 +3,10 @@
 ## Developer Instructions (do not copy into Claude Design)
 
 **Output files:**
-- `src/renderer/sprites/v2/beast_dragon.svg.ts` — the HTML+SVG string
+- `src/adapters/renderer/sprites/v2/beast_dragon.svg.ts` — the HTML+SVG string
 - `src/assets/dragon-animations.css` — companion CSS
 
-**After getting output:** paste both outputs here. Claude Code will save them, wire `beast_dragon` into `src/renderer/sprites/v2/index.ts`, and add `import '@/assets/dragon-animations.css';` to `src/main.ts`.
+**After getting output:** paste both outputs here. Claude Code will save them, wire `beast_dragon` into `src/adapters/renderer/sprites/v2/index.ts`, and add `import '@/assets/dragon-animations.css';` to `src/main.ts`.
 
 **Reference files** (Claude Design will fetch these directly):
 
@@ -32,10 +32,10 @@ export const svg: Record<string, string> = {
 `data-state` and `data-damage` are updated at runtime by `SpriteOverlay.sync()`. CSS animations are driven by attributes, NOT by JavaScript.
 
 **Reference files**: Fetch and read all four URLs before writing anything:
-1. https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/renderer/sprites/v2/beast_roc.svg.ts — canonical beast-winged rig reference; internalize the wrapper structure, wing groups, and wound groups
+1. https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/adapters/renderer/sprites/v2/beast_roc.svg.ts — canonical beast-winged rig reference; internalize the wrapper structure, wing groups, and wound groups
 2. https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/assets/roc-animations.css — companion CSS pattern for beast-winged; produce a matching CSS for the dragon
 3. https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/assets/sprite-animations-v2.css — shared animation library; the `[data-kind="beast-winged"]` rules control wing-flap and hover-bob automatically
-4. https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/renderer/sprites/v2/beast_wolf.svg.ts — additional v2 format reference for wound groups
+4. https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/adapters/renderer/sprites/v2/beast_wolf.svg.ts — additional v2 format reference for wound groups
 </context>
 
 <design_system>
@@ -90,7 +90,7 @@ Follow the exact CSS pattern in `roc-animations.css`.
 ## SPRITE — Ancient Dragon (`beast_dragon`, `data-kind="beast-winged"`)
 
 **Unit key**: `beast_dragon`
-**TypeScript file**: `src/renderer/sprites/v2/beast_dragon.svg.ts`
+**TypeScript file**: `src/adapters/renderer/sprites/v2/beast_dragon.svg.ts`
 **CSS file**: `src/assets/dragon-animations.css`
 
 ### Concept

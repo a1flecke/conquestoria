@@ -4,8 +4,8 @@ import { join } from 'node:path';
 import { chromium, type Page } from '@playwright/test';
 import { createNewGame } from '../../../src/engine/setup/game-state';
 import { allSfxEntries } from '../../../src/adapters/audio/sfx-catalog';
-import { TERRAIN_TILES } from '../../../src/renderer/terrain/terrain-tiles';
-import { NATURAL_WONDER_TILES } from '../../../src/renderer/terrain/wonder-tiles';
+import { TERRAIN_TILES } from '../../../src/adapters/renderer/terrain/terrain-tiles';
+import { NATURAL_WONDER_TILES } from '../../../src/adapters/renderer/terrain/wonder-tiles';
 import { rendererRssMb } from './campaign-start-perf';
 
 /** Opt-in #1439 investigation. No production hooks, thresholds, strong image/buffer references,

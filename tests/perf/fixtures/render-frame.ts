@@ -34,11 +34,11 @@ import { getVisibility } from '@/systems/fog-of-war';
 import { buildScenario } from '@/engine/setup/scenario-builder';
 import type { ScenarioDefinition, ScenarioStep } from '@/engine/setup/scenario-types';
 import { Camera } from '@/application/view-models/camera';
-import { drawFogOfWar } from '@/renderer/fog-renderer';
-import { drawCities } from '@/renderer/city-renderer';
-import { drawHexMap, drawRivers, drawRoads } from '@/renderer/hex-renderer';
-import { buildUnitMapPresentations } from '@/renderer/unit-map-presentation';
-import { drawUnitPresentations } from '@/renderer/unit-renderer';
+import { drawFogOfWar } from '@/adapters/renderer/fog-renderer';
+import { drawCities } from '@/adapters/renderer/city-renderer';
+import { drawHexMap, drawRivers, drawRoads } from '@/adapters/renderer/hex-renderer';
+import { buildUnitMapPresentations } from '@/adapters/renderer/unit-map-presentation';
+import { drawUnitPresentations } from '@/adapters/renderer/unit-renderer';
 import { RecordingCanvasContext, type RenderWorkCounts } from '../recording-canvas';
 
 const RENDER_SEED = 'perf-render-1072';

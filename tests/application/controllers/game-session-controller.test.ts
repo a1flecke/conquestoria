@@ -9,8 +9,8 @@ import { createSelectionStore } from '@/application/selection-store';
 import { createPanelHost } from '@/application/panel-host';
 import { RoundPresentationGate } from '@/application/presentation/round-presentation-gate';
 import * as saveManager from '@/adapters/storage/save-manager';
-import * as loyaltyPressureBadgeMarker from '@/renderer/improvements/loyalty-pressure-badge-marker';
-import { warmCampaignAssets } from '@/renderer/campaign-asset-warmup';
+import * as loyaltyPressureBadgeMarker from '@/adapters/renderer/improvements/loyalty-pressure-badge-marker';
+import { warmCampaignAssets } from '@/adapters/renderer/campaign-asset-warmup';
 import type { HudController } from '@/application/controllers/hud-controller';
 import {
   createGameSessionController,

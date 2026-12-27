@@ -395,7 +395,7 @@ export type UnitIconSource =
   | { readonly kind: 'svg'; readonly svg: string };
 
 /**
- * #2056 B4: the map canvas as the application drives it. `RenderLoop` (src/renderer) implements it and `main.ts`
+ * #2056 B4: the map canvas as the application drives it. `RenderLoop` (src/adapters/renderer) implements it and `main.ts`
  * constructs that; controllers and the composition see only this. Each setter invalidates the canvas
  * (`.claude/rules/renderer-invalidation.md`), so a caller never asks for a repaint.
  */

@@ -40,8 +40,8 @@ function makeSandbox(): Sandbox {
     'scripts/sprite-puppet/strips_export.py',
     'scripts/sprite-puppet/puppet.py',
     'scripts/portrait-pixelate/portrait_pixelate.py',
-    'src/renderer/sprites/png/png-sprite-catalog.ts',
-    'src/renderer/sprites/sprite-catalog.ts',
+    'src/adapters/renderer/sprites/png/png-sprite-catalog.ts',
+    'src/adapters/renderer/sprites/sprite-catalog.ts',
     'src/engine/setup/scenarios.ts',
     'tests/engine/setup/scenarios.test.ts',
     'tests/e2e/issue-1627-strip-units.spec.ts',
@@ -373,7 +373,7 @@ print('SUMMARY_JSON:' + json.dumps({
     expect(summary.decision).toBe('shipped');
     expect(summary.calls).toBe(7); // 5 sheets + 1 master retry + 1 attack retry
     expect(summary.firstTouched).toEqual([
-      'src/renderer/sprites/png/png-sprite-catalog.ts',
+      'src/adapters/renderer/sprites/png/png-sprite-catalog.ts',
       'src/engine/setup/scenarios.ts',
       'tests/engine/setup/scenarios.test.ts',
       'tests/e2e/issue-1627-strip-units.spec.ts',
@@ -385,7 +385,7 @@ print('SUMMARY_JSON:' + json.dumps({
     // Check shipped assets, manifest, provenance, and wired files in the sandbox.
     expect(existsSync(join(root, 'public/images/units/testbiped/sheet.png'))).toBe(true);
     expect(existsSync(join(root, 'public/images/units/testbiped/mask.png'))).toBe(true);
-    expect(existsSync(join(root, 'src/renderer/sprites/png/generated/testbiped.manifest.ts'))).toBe(true);
+    expect(existsSync(join(root, 'src/adapters/renderer/sprites/png/generated/testbiped.manifest.ts'))).toBe(true);
 
     const prov = JSON.parse(readFileSync(join(root, 'design/png-sprites/previews/testbiped/provenance.json'), 'utf8')) as {
       status: string;
@@ -401,7 +401,7 @@ print('SUMMARY_JSON:' + json.dumps({
     expect(Object.keys(prov.sheet_prompts).sort()).toEqual(['a', 'b', 'c', 'd', 'e']);
     expect(prov.signed_off_on).toMatch(/^\d{4}-\d{2}-\d{2}$/);
 
-    const catalog = readFileSync(join(root, 'src/renderer/sprites/png/png-sprite-catalog.ts'), 'utf8');
+    const catalog = readFileSync(join(root, 'src/adapters/renderer/sprites/png/png-sprite-catalog.ts'), 'utf8');
     expect(catalog).toContain("import { sprite as testbiped } from './generated/testbiped.manifest';");
     expect(catalog).toMatch(/STRIP_UNITS.*testbiped/);
 

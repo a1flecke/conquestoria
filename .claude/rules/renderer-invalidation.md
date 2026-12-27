@@ -1,9 +1,9 @@
 ---
 paths:
-  - "src/renderer/**"
+  - "src/adapters/renderer/**"
   - "src/application/**"
   - "src/main.ts"
-  - "tests/renderer/**"
+  - "tests/adapters/renderer/**"
   - "tests/e2e/issue-1439-*"
   - "docs/renderer-idle-redraw-audit.md"
 ---
@@ -32,10 +32,10 @@ free-floating "refresh" call the author has to remember. Background and measurem
 | Contract | Mechanism |
 |---|---|
 | Every camera write publishes | `Camera` fields are accessors; `camera-observable.test.ts` |
-| A `RenderLoop` method that changes a canvas input calls `this.invalidate()` | AST scan in `tests/renderer/render-loop-invalidation-boundary.test.ts` |
+| A `RenderLoop` method that changes a canvas input calls `this.invalidate()` | AST scan in `tests/adapters/renderer/render-loop-invalidation-boundary.test.ts` |
 | Only `RenderLoop` constructs the camera and the effect queue | same file, plus the `effect-timeline-has-one-importer` rule in `architecture/module-rules.mjs` |
-| Every canvas image cache announces readiness | `canvas-asset-ready.test.ts` fails any `src/renderer` module that creates an `Image` without importing the signal |
-| Time-varying visuals report to the scheduler | `paint-clock-boundary.test.ts` fails any `src/renderer` module that does arithmetic on `nowMs` without importing `paint-clock` |
+| Every canvas image cache announces readiness | `canvas-asset-ready.test.ts` fails any `src/adapters/renderer` module that creates an `Image` without importing the signal |
+| Time-varying visuals report to the scheduler | `paint-clock-boundary.test.ts` fails any `src/adapters/renderer` module that does arithmetic on `nowMs` without importing `paint-clock` |
 | An ambient-only frame equals a full paint | `tests/e2e/issue-1439-ambient-paint.spec.ts` (frozen clock, pixel-identical to a full paint; fails if a bound is too small) and `render-loop-idle.test.ts` (any real input, effect or movement forces a full paint) |
 | The loop really is idle, and wakes on input | `tests/e2e/issue-1439-renderer-idle.spec.ts` (deterministic redraw counts, no CPU thresholds) |
 

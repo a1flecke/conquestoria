@@ -4,8 +4,8 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { simTimeout } from '../helpers/sim-timeout';
-import { ATTACK_STATE_MS, DEATH_STATE_MS, HURT_STATE_MS } from '@/renderer/pirate-sprite-state';
-import { PNG_STRIP_FEET_LINE } from '@/renderer/sprites/png/png-sprite-layout';
+import { ATTACK_STATE_MS, DEATH_STATE_MS, HURT_STATE_MS } from '@/adapters/renderer/pirate-sprite-state';
+import { PNG_STRIP_FEET_LINE } from '@/adapters/renderer/sprites/png/png-sprite-layout';
 
 // #1627: `strips.py export` repacks an approved strip preview into the files the game plays. It runs in a throwaway copy of the
 // scripts on a small synthetic preview, so the real design/ and public/ trees are never touched. Every preview frame is a flat

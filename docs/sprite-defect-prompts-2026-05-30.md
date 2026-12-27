@@ -5,7 +5,7 @@
 | Original Defect | Status | How |
 |----------------|--------|-----|
 | Work-state preview button (S5) | ✅ Resolved | Preview has Idle/Walk/Work; animations verified |
-| V2 rollout (18 original units) | ✅ Resolved | All 18 in `design/conquestoria-sprites/lib/units-v2.jsx`; serialized to `src/renderer/sprites/v2/` |
+| V2 rollout (18 original units) | ✅ Resolved | All 18 in `design/conquestoria-sprites/lib/units-v2.jsx`; serialized to `src/adapters/renderer/sprites/v2/` |
 | PikemanV2 forward-thrust keyframe | ✅ Resolved | `cq2-attack-pike-thrust` in game CSS; `variant="pike"` wires it via `data-kind-variant` |
 | Wonder sprites (S6) | ✅ Resolved | 4 legendary + 4 natural integrated in PR #307 |
 
@@ -14,13 +14,13 @@
 ## ACTIVE DEFECT 1 — V2 sprites needed for S4b + S5 units (10 units)
 
 **Background**: The V2 sprite system serializes design-project React components into
-static HTML strings (`src/renderer/sprites/v2/<name>.svg.ts`). The serialize script
+static HTML strings (`src/adapters/renderer/sprites/v2/<name>.svg.ts`). The serialize script
 (`scripts/serialize-sprites.mjs`) already handles all 18 original units. The 10 units
 added in S4b and S5 are missing from both the design library and the serialize list.
 
 **How the game wires V2 sprites**: The serialize script reads from
 `design/conquestoria-sprites/lib/units-v2.jsx`, renders each component to static markup,
-and writes `src/renderer/sprites/v2/<name>.svg.ts`. The game then imports these files
+and writes `src/adapters/renderer/sprites/v2/<name>.svg.ts`. The game then imports these files
 wherever inline animated SVG is needed (unit detail panels, ceremony screens, etc.).
 
 **Critical**: Read the existing PikemanV2Sprite in `design/conquestoria-sprites/lib/units-v2.jsx`
@@ -102,9 +102,9 @@ procedural canvas landmark) and the remaining legendary wonder IDs in the game.
 
 **Reference files** (fetch before starting):
 ```
-https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/renderer/terrain/wonder-tiles.ts
-https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/renderer/terrain/wonder-tile-loader.ts
-https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/renderer/sprites/wonders.tsx
+https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/adapters/renderer/terrain/wonder-tiles.ts
+https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/adapters/renderer/terrain/wonder-tile-loader.ts
+https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/adapters/renderer/sprites/wonders.tsx
 https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/systems/wonder-visual-catalog.ts
 ```
 

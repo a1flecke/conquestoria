@@ -2,7 +2,7 @@ import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { spriteArt } from '../../helpers/sprite-art';
 import { namespaceSvgIds, getAnimatedBuildingIconHtml } from '@/adapters/ui/city-panel-building-icon';
-import { NEUTRAL_FACTION_PALETTE } from '@/renderer/sprites/sprite-system';
+import { NEUTRAL_FACTION_PALETTE } from '@/adapters/renderer/sprites/sprite-system';
 import { getUnpaintedBuildingId, getUnpaintedBuildingIds } from '../../helpers/unpainted-buildings';
 
 describe('namespaceSvgIds', () => {

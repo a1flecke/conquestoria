@@ -16,7 +16,7 @@ const APPLICATION_PATHS = ['^src/application/'];
 
 export const ADAPTER_GROUPS = [
   { name: 'ui', path: ['^src/adapters/ui/'], pathNot: [] },
-  { name: 'renderer', path: ['^src/adapters/renderer/', '^src/renderer/'], pathNot: [] },
+  { name: 'renderer', path: ['^src/adapters/renderer/'], pathNot: [] },
   { name: 'input', path: ['^src/adapters/input/'], pathNot: [] },
   { name: 'audio', path: ['^src/adapters/audio/'], pathNot: [] },
   { name: 'storage', path: ['^src/adapters/storage/'], pathNot: [] },

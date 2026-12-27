@@ -1,7 +1,7 @@
 ---
 paths:
   - "src/adapters/ui/**"
-  - "src/renderer/**"
+  - "src/adapters/renderer/**"
   - "src/main.ts"
 ---
 

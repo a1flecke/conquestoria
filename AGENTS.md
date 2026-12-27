@@ -184,7 +184,7 @@ stash/drop state, alter credentials, publish/deploy, or approve/merge a remote
 change without explicit user authorization.
 
 ## Project Structure & Module Organization
-Core game code lives in `src/`. Use the existing domain split: `src/core/` for shared state and turn flow, `src/systems/` for gameplay rules, `src/renderer/` for Canvas rendering, `src/adapters/ui/` for DOM panels, `src/adapters/input/` for controls, `src/engine/ai/` for opponents, `src/adapters/audio/` for sound, and `src/adapters/storage/` for saves. Static assets and PWA files live in `public/`. Tests live in `tests/` and generally mirror `src/` paths, for example `src/engine/worldgen/map-generator.ts` pairs with `tests/engine/worldgen/map-generator.test.ts`.
+Core game code lives in `src/`. Use the existing domain split: `src/core/` for shared state and turn flow, `src/systems/` for gameplay rules, `src/adapters/renderer/` for Canvas rendering, `src/adapters/ui/` for DOM panels, `src/adapters/input/` for controls, `src/engine/ai/` for opponents, `src/adapters/audio/` for sound, and `src/adapters/storage/` for saves. Static assets and PWA files live in `public/`. Tests live in `tests/` and generally mirror `src/` paths, for example `src/engine/worldgen/map-generator.ts` pairs with `tests/engine/worldgen/map-generator.test.ts`.
 
 Platform and distribution-specific code lives outside the gameplay core. Use `src/adapters/platform/` for browser-vs-Tauri capability boundaries and `src-tauri/` for the macOS shell, bundle config, capabilities, icons, and Rust entrypoint. Shared systems, renderer, UI panels, save format, and storage logic must stay distribution-neutral.
 
@@ -245,7 +245,7 @@ If you touch files in these areas, read the matching rule file before editing:
 - Civilization elimination -> `.claude/rules/civ-elimination.md`
 - `src/engine/turn/round-phases/**`, `src/engine/turn/turn-manager.ts` -> `.claude/rules/round-phases.md`
 - `public/sw.js`, `scripts/version-sw-cache.mjs` -> `.claude/rules/service-worker.md`
-- `src/adapters/ui/**`, `src/renderer/**`, `src/main.ts` -> `.claude/rules/ui-panels.md`
+- `src/adapters/ui/**`, `src/adapters/renderer/**`, `src/main.ts` -> `.claude/rules/ui-panels.md`
 - `src/systems/**`, `src/core/**`, `src/engine/**` for mechanic-completeness, wonder-race, and storage rules -> `.claude/rules/strategy-game-mechanics.md`
 - `src/**` -> `.claude/rules/end-to-end-wiring.md`
 - `docs/superpowers/specs/**`, `docs/superpowers/plans/**`, or any spec-driven implementation -> `.claude/rules/spec-fidelity.md`
@@ -257,9 +257,9 @@ If you touch files in these areas, read the matching rule file before editing:
 - `scripts/run-with-mise.sh`, Yarn version, peer dependencies, `vite.config.ts` -> `.claude/rules/toolchain.md`
 - Local test selections and CI shards -> `.claude/rules/test-selection.md`
 - `src/adapters/input/**`, primary action controls/controllers, or `tests/e2e/**` interaction helpers -> `.claude/rules/input-reliability.md`
-- `src/renderer/**` -> `.claude/rules/renderer-invalidation.md`
+- `src/adapters/renderer/**` -> `.claude/rules/renderer-invalidation.md`
 - Balance (yields, costs, movement, unrest, logistics, city-states, production, pacing) -> the matching `.claude/rules/balance-*.md` file; each file's `paths:` frontmatter lists the files it governs
-- `src/renderer/sprites/**` -> `.claude/rules/sprites.md`
+- `src/adapters/renderer/sprites/**` -> `.claude/rules/sprites.md`
 - `scripts/github-mcp-podman.sh`, `docs/github-mcp-podman.md`, or anything that runs Podman or the GitHub MCP server -> `.claude/rules/github-mcp-podman.md`
 - `scripts/spanner-omni.sh`, `scripts/spannercg.sh`, `spannercg.json`, `docs/spanner-code-graph.md`, or `mise.toml` spanner tasks -> `.claude/rules/spanner-code-graph.md`
 
@@ -454,7 +454,7 @@ When adding or changing legendary wonder rules:
 ## Commit & Pull Request Guidelines
 Recent history uses concise Conventional Commit style, often with scopes, for example `fix(m5): wire marketplace supply/demand from game state` or `docs: triage open issues`. Keep commit subjects imperative and specific. PRs should explain gameplay impact, list tests run, link the relevant issue or milestone, and include screenshots when UI or rendering changes are visible.
 
-When adding a new unit or building type with a sprite, add one line to `UNIT_SPRITE_CATALOG` or `BUILDING_SPRITE_CATALOG` in `src/renderer/sprites/sprite-catalog.ts` in the same PR — the catalog coverage test enforces this.
+When adding a new unit or building type with a sprite, add one line to `UNIT_SPRITE_CATALOG` or `BUILDING_SPRITE_CATALOG` in `src/adapters/renderer/sprites/sprite-catalog.ts` in the same PR — the catalog coverage test enforces this.
 
 ## Spec Fidelity
 When working from `docs/superpowers/specs/` or `docs/superpowers/plans/`, preserve the exact gameplay contract unless the user explicitly changes it. Do not broaden gated mission effects, relax resolution conditions, or leave bonus-effect fields partially wired. Review branch work against both `origin/main...HEAD` and the local uncommitted delta, not just untracked files, before claiming review coverage.

@@ -14,16 +14,16 @@ Four v2 DOM sprite prompts for the MR6 beasts. Each file is self-contained and r
 
 | Beast | Prompt file | Output TS file | Output CSS file |
 |-------|-------------|----------------|-----------------|
-| Sea Serpent | `beast-sea-serpent.md` | `src/renderer/sprites/v2/beast_sea_serpent.svg.ts` | `src/assets/sea-serpent-animations.css` |
-| Dune Wurm | `beast-wurm.md` | `src/renderer/sprites/v2/beast_wurm.svg.ts` | `src/assets/wurm-animations.css` |
-| Storm Roc | `beast-roc.md` | `src/renderer/sprites/v2/beast_roc.svg.ts` | `src/assets/roc-animations.css` |
-| Swamp Hydra | `beast-hydra.md` | `src/renderer/sprites/v2/beast_hydra.svg.ts` | `src/assets/hydra-animations.css` |
+| Sea Serpent | `beast-sea-serpent.md` | `src/adapters/renderer/sprites/v2/beast_sea_serpent.svg.ts` | `src/assets/sea-serpent-animations.css` |
+| Dune Wurm | `beast-wurm.md` | `src/adapters/renderer/sprites/v2/beast_wurm.svg.ts` | `src/assets/wurm-animations.css` |
+| Storm Roc | `beast-roc.md` | `src/adapters/renderer/sprites/v2/beast_roc.svg.ts` | `src/assets/roc-animations.css` |
+| Swamp Hydra | `beast-hydra.md` | `src/adapters/renderer/sprites/v2/beast_hydra.svg.ts` | `src/assets/hydra-animations.css` |
 
 ## Reference files
 
 Claude Design will fetch these directly — no uploads needed:
 
-- `https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/renderer/sprites/v2/beast_wolf.svg.ts`
+- `https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/adapters/renderer/sprites/v2/beast_wolf.svg.ts`
 - `https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/assets/wolf-animations.css`
 - `https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/assets/sprite-animations-v2.css`
 - `https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/assets/basilisk-animations.css`
@@ -36,4 +36,4 @@ Once you have both the HTML string and the CSS from Claude Design, return to Cla
 
 Claude Code will save both files, add the CSS import to `src/main.ts`, and proceed to the next beast.
 
-After all four beasts are done, Claude Code will wire them into `src/renderer/sprites/v2/index.ts` (MR6 plan Task 0e).
+After all four beasts are done, Claude Code will wire them into `src/adapters/renderer/sprites/v2/index.ts` (MR6 plan Task 0e).

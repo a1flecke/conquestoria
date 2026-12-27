@@ -1,7 +1,7 @@
 /*
  * PNG spritesheet unit player (the raster counterpart of sprite-animations-v2.css).
  *
- * DOM contract (built by src/renderer/sprites/png/png-sprite-html.ts, driven by applyPngPlayback in png-sprite-playback.ts):
+ * DOM contract (built by src/adapters/renderer/sprites/png/png-sprite-html.ts, driven by applyPngPlayback in png-sprite-playback.ts):
  *   .cq-png                           the element the overlay updates (data-state, --phase, and the clip variables below)
  *     .cq-png-base                    the painted sheet (tint region already grey)
  *     .cq-png-tint                    civ colour, cut to the mask sheet and multiplied onto the base

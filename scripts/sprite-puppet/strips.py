@@ -1455,7 +1455,7 @@ def main() -> None:
     ap.add_argument('--preview', help='export: the built preview directory (default design/png-sprites/previews/<id>)')
     ap.add_argument('--scale', type=float, default=0.75, help='export: scale of every cell (default 0.75)')
     ap.add_argument('--public', help='export: where sheet.png and mask.png go (default public/images/units/<id>)')
-    ap.add_argument('--generated', help='export: where <id>.manifest.ts goes (default src/renderer/sprites/png/generated)')
+    ap.add_argument('--generated', help='export: where <id>.manifest.ts goes (default src/adapters/renderer/sprites/png/generated)')
     ap.add_argument('--max-kb', type=float, help='export: disk budget for sheet and mask')
     ap.add_argument('--max-mib', type=float, help='export: decoded-memory budget for sheet and mask')
     args = ap.parse_args()
@@ -1472,7 +1472,7 @@ def main() -> None:
             where(args.preview, REPO / 'design' / 'png-sprites' / 'previews' / spec['id']),
             args.scale,
             where(args.public, REPO / 'public' / 'images' / 'units' / spec['id']),
-            where(args.generated, REPO / 'src' / 'renderer' / 'sprites' / 'png' / 'generated'),
+            where(args.generated, REPO / 'src' / 'adapters' / 'renderer' / 'sprites' / 'png' / 'generated'),
             args.max_kb if args.max_kb is not None else exporter.MAX_DISK_KB,
             args.max_mib if args.max_mib is not None else exporter.MAX_DECODED_MIB,
         )

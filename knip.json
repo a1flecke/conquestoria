@@ -2,8 +2,8 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "entry": [
     "src/main.ts!",
-    "src/renderer/sprites/jsx-runtime.ts",
-    "src/renderer/sprites/jsx-dev-runtime.ts",
+    "src/adapters/renderer/sprites/jsx-runtime.ts",
+    "src/adapters/renderer/sprites/jsx-dev-runtime.ts",
     "scripts/*.{mjs,ts,js}",
     "scripts/*/*.{mjs,ts,js}",
     "architecture/*.{mjs,ts,mts}",
@@ -51,7 +51,7 @@
     "vmmap"
   ],
   "ignoreUnresolved": [
-    "@/renderer/sprites"
+    "@/adapters/renderer/sprites"
   ],
   "ignoreExportsUsedInFile": {
     "interface": true,

@@ -10,7 +10,7 @@ paths:
   - "src/systems/city-removal-records.ts"
   - "src/systems/breakaway-system.ts"
   - "src/adapters/ui/*wonder*"
-  - "src/renderer/wonders/**"
+  - "src/adapters/renderer/wonders/**"
   - "tests/**/*wonder*"
   - "tests/systems/wonder-codex/**"
   - "tests/systems/city-territory-system.test.ts"

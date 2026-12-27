@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { listPngUnitManifests } from '@/renderer/sprites/png/png-sprite-catalog';
+import { listPngUnitManifests } from '@/adapters/renderer/sprites/png/png-sprite-catalog';
 
 // docs/asset-rights-ledger.md states how many assets each AI generator produced. It is a hand-written record, so this
 // pins its counts to the provenance files: adding or removing a generated asset without updating the ledger fails here.

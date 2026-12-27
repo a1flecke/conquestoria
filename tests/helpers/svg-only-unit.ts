@@ -1,10 +1,10 @@
-import type * as PngCatalog from '@/renderer/sprites/png/png-sprite-catalog';
+import type * as PngCatalog from '@/adapters/renderer/sprites/png/png-sprite-catalog';
 
 /**
  * Every unit type now ships painted PNG art (#1627), but the SVG fallback path is still live code. A test of that path
  * hides one unit's PNG manifest (by default the sample below) with:
  *
- *   vi.mock('@/renderer/sprites/png/png-sprite-catalog', async importOriginal =>
+ *   vi.mock('@/adapters/renderer/sprites/png/png-sprite-catalog', async importOriginal =>
  *     (await import('<path>/helpers/svg-only-unit')).hidePngArt(await importOriginal()));
  */
 const SVG_ONLY_SAMPLE_UNIT = 'attack_helicopter';
