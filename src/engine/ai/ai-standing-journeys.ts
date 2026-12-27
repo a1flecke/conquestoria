@@ -74,12 +74,13 @@ export function startSideSettlerJourney(
 /**
  * #1704 (A2): before anything explores, station the home guard. A city with no unit in it gets the nearest free land
  * combat unit (an exploring unit is recalled); a unit standing guard does not explore. Returns every unit that stands
- * or walks guard.
+ * or walks guard. `orderedUnitIds` are the soldiers the army has already ordered this round (`planHomeGuardStations`).
  */
 export function stationHomeGuards(
   state: GameState,
   civId: string,
   claimedUnitIds: ReadonlySet<string>,
+  orderedUnitIds: ReadonlySet<string> = new Set(),
 ): { state: GameState; guardUnitIds: Set<string> } {
   // #1934: a guard is sent only where it has a way: over this civ's known map, around the territory it may not enter
   // and the cities and camps it knows it may not walk through. Fog-safe; the known map is built once, if needed.
@@ -96,7 +97,7 @@ export function stationHomeGuards(
   const homeGuard = planHomeGuardStations(state, civId, claimedUnitIds,
     (unitId, destination) => routeTo(unitId, destination) !== null, position => heldHexKeys.has(hexKey(position)),
     // #1934: at war with a major civ every city holds its guard; otherwise only one an enemy can strike (#2133).
-    position => atWar || isStruckBy(state, warStrikers, position));
+    position => atWar || isStruckBy(state, warStrikers, position), orderedUnitIds);
   let next = state;
   for (const order of homeGuard.orders) {
     const city = entryOf(next.cities, order.cityId);
@@ -149,10 +150,23 @@ function legHome(state: GameState, civId: string, unitId: string, knownMap: () =
   return null;
 }
 
-/** #1934: sends home one land unit that has no fight worth taking and no safe tile to explore; it stays where it is when it knows no way. */
-export function startJourneyHome(state: GameState, civId: string, unitId: string): GameState {
-  const leg = legHome(state, civId, unitId, () => buildKnownPathMap(state, civId));
-  return leg ? withJourney(state, unitId, leg) : state;
+/**
+ * #1934: sends home a land unit that has no fight worth taking and no safe tile to explore; it stays where it is when it
+ * knows no way. #2308: in a war dozens are asked one after another, so the known map is built again only once the ground
+ * or what the civ sees of it has changed.
+ */
+export function createJourneysHome(civId: string): (state: GameState, unitId: string) => GameState {
+  let last: { map: GameState['map']; visibility: unknown; known: KnownMap } | undefined;
+  const knownMapOf = (state: GameState): KnownMap => {
+    const { map } = state;
+    const visibility = getMajorCiv(state.civilizations, civId)?.visibility;
+    if (last?.map !== map || last.visibility !== visibility) last = { map, visibility, known: buildKnownPathMap(state, civId) };
+    return last.known;
+  };
+  return (state, unitId) => {
+    const leg = legHome(state, civId, unitId, () => knownMapOf(state));
+    return leg ? withJourney(state, unitId, leg) : state;
+  };
 }
 
 /**

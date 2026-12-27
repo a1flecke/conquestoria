@@ -3,14 +3,11 @@
  * ends at once and no actor moves.
  */
 import type { BeastId, BeastLair, GameState, HexCoord, UnitType } from '@/core/types';
-import type { PirateFactionState } from '@/core/pirate-state';
-import type { Draft } from '@/kernel/immutability';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { startStampedeWarning } from '@/systems/stampede-system';
 import { techsThrough } from '../../../helpers/midgame-boards';
-import { ownedPirates } from '../../../helpers/owned-state';
 import {
-  at, describePuzzles, distanceTo, gone, hurt, moved, piece, scene, unitOf, unitsOwnedBy, untouched,
+  at, describePuzzles, distanceTo, gone, hurt, moved, piece, pirateFleet, PIRATES, scene, unitOf, unitsOwnedBy, untouched,
   type Puzzle, type PuzzleRun, type SceneOptions,
 } from './puzzle-harness';
 
@@ -168,15 +165,7 @@ const sea = (from: number, to: number) => Object.fromEntries(
     .flatMap(q => Array.from({ length: 10 }, (_, r) => [`${q},${r}`, { terrain: 'coast' as const }])),
 );
 function fleet(flagship: UnitType, pieces: ReturnType<typeof piece>[]) {
-  const state = world({ tiles: sea(3, 8), pieces: [piece('flag', flagship, 'pirate-1', at(5, 5)), ...pieces] });
-  const faction: Draft<PirateFactionState> = {
-    id: 'pirate-1', name: 'pirate-1', spawnedRound: 1, behavior: 'raiding', maritimeStage: 3, notoriety: 2,
-    shipIds: ['flag'],
-    headquarters: { kind: 'deep-sea-flotilla', flagshipUnitId: 'flag', relocation: { planned: null, lastRelocatedRound: null } },
-    tributeByCiv: {}, demandByCiv: {}, contract: null, intent: null, transitionGuards: { emittedEventKeys: [] },
-  };
-  ownedPirates(state).factions[faction.id] = faction;
-  return state;
+  return pirateFleet(world({ tiles: sea(3, 8), pieces: [piece('flag', flagship, PIRATES, at(5, 5)), ...pieces] }), 'flag');
 }
 const SHIPS = ['pirate_galley', 'pirate_corsair', 'pirate_frigate'] as const;
 
@@ -207,7 +196,7 @@ const pirates: Puzzle[] = [
   ...SHIPS.map((ship): Puzzle => ({
     name: `a ${ship} leaves a transport of its own faction alone`,
     turn: 'world',
-    board: () => fleet(ship, [piece('friend', 'pirate_galley', 'pirate-1', at(6, 5), 30)]),
+    board: () => fleet(ship, [piece('friend', 'pirate_galley', PIRATES, at(6, 5), 30)]),
     solved: run => untouched(run, 'friend'),
   })),
 ];

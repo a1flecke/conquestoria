@@ -5,12 +5,14 @@ paths:
   - "tests/simulation/arena/**"
 ---
 
-# AI Value Model And Threat Map (#2307)
+# AI Value Model, Threat Map And Joint Tactics (#2307, #2308)
 
-- **One currency.** Every tactical score in `ai-tactics.ts` and `ai-tactics-air.ts` is in production-turn equivalents
-  (PTE): the turns an ordinary city of the era needs to make the thing gained or lost. A line unit is worth about six.
-  The numbers live in `PTE` (`ai-value-model.ts`); never write a bare score in a ranker, and say in the constant's
-  comment what it buys. Unit worth comes from its cost and strength, so a new unit needs no entry.
+## Worth and danger
+
+- **One currency.** Every tactical score is in production-turn equivalents (PTE): the turns an ordinary city of the era
+  needs to make the thing gained or lost. A line unit is worth about six. The numbers live in `PTE`
+  (`ai-value-model.ts`); never write a bare score in a ranker, and say in the constant's comment what it buys. Unit worth
+  comes from its cost and strength, so a new unit needs no entry.
 - **Danger is a forecast, not a head count.** `createThreatMap(...).at(state)` answers what the enemy's next turn would
   do to a unit on a tile: expected damage, kill risk, and who is near to help. Use it (`exposureAt`) wherever a ranker
   leaves a unit on a tile. Never count visible enemies.
@@ -20,7 +22,37 @@ paths:
   city. Do not raise a score to make a unit act earlier. A capture at good odds is `atOnce`.
 - **Difficulty** only weighs a fight and its risk (`VALUE_MODULATION`) and widens the mistake band
   (`seededMistakeScoreBand`, also in PTE). It never changes what is legal, or where a unit can go.
-- **A unit no plan owns** still takes a fight in its reach that is worth having (`ai-opportunity-strikes.ts`). It never
-  leaves its tile to look for one.
 - **After changing a value,** run `yarn test:ai-micro-arena` and the puzzles. Sixty games separate only large
   differences: check a tuned value on seeds it was not tuned on before you claim a gain.
+
+## The army acts as one
+
+`coordinateTactics` (`ai-tactical-coordinator.ts`) runs before any plan gives its orders, for all of a civilization's
+units but those the caller holds back. No plan orders a unit again that it has ordered, and a plan counts its own units'
+part as its work. In turn: scouts fly, the best attack on the board is made and looked for again, a city that needs a
+guard gets one, a convoy loads or lands, the army marches, and aircraft move to a base from where they reach the front.
+
+- **Judge a fight as a whole.** Never add a rule that lets one unit attack by itself: it is a chain of one blow.
+  `bestChain` (`ai-kill-chain.ts`) weighs up to eight blows on one tile by what they bring together: kills, the city or
+  camp, the way they open, and what each unit risks afterwards, less what it would risk by staying out (`quiet`). A new
+  way to hurt an enemy is a new blow beside `strike`, `bombard` and `walkIn`.
+- **The search is bounded per target,** whatever the size of the war: `BEAM_WIDTH` chains (one on Explorer), eight
+  units, two tiles each. After an order only the targets within `BEARING_RADIUS` of it are searched again. Pinned by
+  `ai-kill-chain.test.ts`, `ai-tactical-coordinator.test.ts` and GUARD 13 in `algorithmic-budgets.test.ts`.
+- **An army closes on a city when it would outlast the defence it knows of** (`planAssault`, `battleOdds`), and gathers
+  a turn away until then. Force, city and pace are read off the board each round: nothing is stored, so a loaded game
+  plays on the same way.
+- **In a war with another civilization every city keeps one soldier** (`chooseGuards`, `ai-city-watch.ts`): its cheapest,
+  or the soonest one within two turns' walk. The army marches with the rest, and takes a guard along only when it would
+  not outlast the defence without it. A city an enemy could walk into next turn comes first (`cityPosts`). A guard may
+  still fight, from the city or where that ends the threat (`postOf`). With no enemy city known the home guard's rules
+  apply, and `stationHomeGuards` never calls home a soldier the army has ordered.
+- **Orders go through `TurnUnderway.order`** (`ai-coordinated-turn.ts`), and so through the same executor as a plan's.
+  These modules never write the game state themselves. A refused order changes nothing, but a tile that refuses a move is
+  shut for the turn (`AIOperationalRouting.shut`): somebody out of sight stands there, and whoever was refused chooses
+  again. Without that, one submarine that stays put holds a convoy for good.
+- **Attack what is in view; fear what is remembered.** Targets come from `seenFoes`. Danger and the odds of an assault
+  also count the land units it has lost sight of (`rememberedFoes`), where it last saw them.
+- **Soldiers at sea are guarded first** (`ai-landing.ts`). While any are aboard, warships wait for the convoy's orders,
+  and a convoy lands only where the force would outlast what stands there.
+- Breaching walls stays with `ai-general-command.ts`, which acts before the guns fire.

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   carryKnownPathMaps,
   createOperationalRouting,
+  getKnownMoves,
   getKnownOperationalRange,
   getKnownPathMap,
   knownBlockedHexKeys,
@@ -10,7 +11,9 @@ import {
 } from '@/engine/ai/ai-operational-routing';
 import { buildKnownPathMap } from '@/engine/ai/ai-path-knowledge';
 import { createNewGame } from '@/engine/setup/game-state';
-import type { GameState } from '@/core/types';
+import type { GameState, HexCoord } from '@/core/types';
+import { hexKey } from '@/kernel/hex-utils';
+import { at, piece, scene, type Piece } from './puzzles/puzzle-harness';
 
 const AI = 'ai-1';
 
@@ -149,3 +152,51 @@ describe('carryKnownPathMaps incremental lookahead carry (#2252)', () => {
   });
 });
 
+
+describe('getKnownMoves (#2308)', () => {
+  const board = (pieces: Piece[]) => scene({
+    player: { cities: [at(0, 0)], atWarWith: [AI] }, ai: { cities: [at(9, 9)] },
+    pieces: [piece('mine', 'warrior', AI, at(5, 5)), ...pieces],
+  });
+  const moves = (state: GameState) => {
+    const { reachable, actable } = getKnownMoves(state, state.units['mine']!, createOperationalRouting());
+    const keys = (tiles: readonly HexCoord[]) => new Set(tiles.map(hexKey));
+    return { reachable: keys(reachable), actable: keys(actable) };
+  };
+
+  it('lets a unit stop where another of its owner stands, and never where anybody else does', () => {
+    const held = moves(board([piece('mate', 'warrior', AI, at(4, 5)), piece('foe', 'warrior', 'player', at(6, 5))]));
+    expect(held.reachable.has('4,5')).toBe(true);
+    expect(held.actable.has('4,5')).toBe(true);
+    expect(held.reachable.has('6,5')).toBe(false);
+  });
+
+  it('keeps apart the tiles where the unit arrives with movement left', () => {
+    const { reachable, actable } = moves(board([]));
+    expect(actable.has('4,5')).toBe(true);
+    // Its last point of movement gets it here, and leaves none to act with.
+    const spent = [...reachable].filter(key => !actable.has(key));
+    expect(spent.length).toBeGreaterThan(0);
+    // Beside an enemy it stops.
+    const beside = moves(board([piece('foe', 'warrior', 'player', at(3, 5))]));
+    expect(beside.reachable.has('4,5')).toBe(true);
+    expect(beside.actable.has('4,5')).toBe(false);
+  });
+
+  it('answers as if an enemy the unit cannot see were not there', () => {
+    const state = board([piece('foe', 'warrior', 'player', at(3, 5))]);
+    const civ = state.civilizations[AI]!;
+    state.civilizations[AI] = { ...civ, visibility: { ...civ.visibility, tiles: { ...civ.visibility.tiles, '3,5': 'fog' } } };
+    expect(moves(state)).toEqual(moves(board([])));
+  });
+
+  it('never offers the tile of a city or camp it knows of', () => {
+    const state = scene({
+      player: { cities: [at(4, 5)], atWarWith: [AI] }, ai: { cities: [at(9, 9)] }, camps: [{ at: at(6, 4) }],
+      pieces: [piece('mine', 'warrior', AI, at(5, 5))],
+    });
+    const { reachable } = moves(state);
+    expect(reachable.has('4,5')).toBe(false);
+    expect(reachable.has('6,4')).toBe(false);
+  });
+});

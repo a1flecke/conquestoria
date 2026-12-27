@@ -14,6 +14,7 @@ import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
 import { canAttackUnitDomain, getUnitAttackProfile } from '@/systems/attack-targeting';
 import { forecastCombat } from '@/systems/battle-forecast';
 import { buildObservedCombatContext } from '@/systems/combat-context';
+import { selectDefenderForAttack } from '@/systems/combat-defense-strength';
 import { isUnitConcealedFrom } from '@/systems/concealment';
 import { estimateCombatEraForViewer } from '@/systems/era-resolution';
 import { projectUnitForPlayer } from '@/systems/espionage-stealth';
@@ -30,6 +31,11 @@ import { SUPPORT_RADIUS } from './ai-value-model';
 /** A tile is safe to hold when a kill there is this unlikely and a strike leaves this much of the unit's health. */
 const SAFE_KILL_RISK = 0.05;
 const SAFE_DAMAGE_SHARE = 0.4;
+/**
+ * #2308: how often an enemy that must first walk to a tile strikes there. One already in range has no better target;
+ * one that must come over has others to choose from, and leaves its own post to do it.
+ */
+const COMES_OVER = 0.7;
 
 export interface Danger {
   /** Health the unit is expected to lose, over every strike that can land. */
@@ -46,17 +52,27 @@ export interface ThreatField {
   isSafeScreeningHex(hex: HexCoord, unit: Unit): boolean;
   /** Own combat units other than `unit` near enough to `hex` to share the enemy's attention. */
   supporters(hex: HexCoord, unit: Unit): number;
+  /** The own unit that would answer a blow at `hex` in place of `unit`, if one stands there already. */
+  shield(hex: HexCoord, unit: Unit): Unit | undefined;
+  /** #2308: the enemies that could stand beside `hex` next turn with a move left to use there. */
+  arrivals(hex: HexCoord): readonly Unit[];
 }
 
 export interface AIThreatMap {
   /** The same enemies as they stand in `state`: the live state, or a scratch state the look-ahead made from it. */
   at(state: GameState): ThreatField;
+  /** #2308: the same enemies once a fight has left some of them with this much health, 0 for a dead one. */
+  after(health: ReadonlyMap<string, number>): AIThreatMap;
 }
 
-/** An enemy as this civ sees it: a disguised agent is the unit it pretends to be. */
-interface Threat { id: string; seen: Unit }
+/** An enemy as this civ sees it: a disguised agent is the unit it pretends to be. A remembered one stays as recalled. */
+interface Threat { id: string; seen: Unit; recalled?: true }
 interface Hit { damage: number; spread: number; killChance: number }
+/** A hit that lands only if the enemy comes for it: 1 for one that need not move. */
+interface Strike extends Hit { resolve: number }
 interface OwnUnits { ids: Map<string, string[]>; fighters: Unit[] }
+/** A tile an enemy can walk to, with the movement it has left there. */
+interface Step { tile: HexCoord; left: number }
 
 const SAFE: Danger = { damage: 0, killRisk: 0 };
 
@@ -75,40 +91,42 @@ function seenThreats(state: GameState, actorId: string): Threat[] {
   });
 }
 
-export function createThreatMap(origin: GameState, actorId: string, routing: AIOperationalRouting): AIThreatMap {
+/** `remembered` adds enemies the civ has lost sight of (`rememberedFoes`) to those it sees. */
+export function createThreatMap(
+  origin: GameState,
+  actorId: string,
+  routing: AIOperationalRouting,
+  remembered: readonly Unit[] = [],
+): AIThreatMap {
   let threats: Threat[] | undefined;
-  const reaches = new Map<string, ReadonlyMap<string, HexCoord>>();
+  const reaches = new Map<string, ReadonlyMap<string, Step>>();
   const hits = new Map<string, Hit>();
-  const fields = new WeakMap<GameState['units'], ThreatField>();
   const own = new WeakMap<GameState['units'], OwnUnits>();
 
   /** The tiles an enemy could stand on after moving, its own first. Ground this civ has never seen counts as open. */
-  const reachOf = (enemy: Unit): ReadonlyMap<string, HexCoord> => {
-    let reach = reaches.get(enemy.id);
-    if (reach) return reach;
+  const reachOf = (enemy: Unit): ReadonlyMap<string, Step> => {
+    const known = reaches.get(enemy.id);
+    if (known) return known;
     const map = hasExploredVisibility(origin, actorId) ? getKnownPathMap(origin, actorId, routing) : origin.map;
     // Its technologies are its own secret, so none are assumed.
     const params = movementStepCostParamsForType(enemy.type, 'land', { owner: enemy.owner });
-    const budget = UNIT_DEFINITIONS[enemy.type].movementPoints;
-    const left = new Map([[hexKey(enemy.position), budget]]);
-    const found = new Map([[hexKey(enemy.position), enemy.position]]);
+    const reach = new Map<string, Step>([[hexKey(enemy.position), { tile: enemy.position, left: UNIT_DEFINITIONS[enemy.type].movementPoints }]]);
     const queue: HexCoord[] = [enemy.position];
     for (let index = 0; index < queue.length; index += 1) {
       const from = requireIndex(queue, index);
-      const remaining = left.get(hexKey(from)) ?? 0;
+      const remaining = reach.get(hexKey(from))?.left ?? 0;
       if (remaining <= 0) continue;
       for (const to of mapNeighbors(map, from)) {
         const key = hexKey(to);
         const cost = map.tiles[key] ? getMovementStepCostFor(params, map, from, to) : 1;
         // A unit with a point left may always take one step, as the movement range allows.
-        const after = index === 0 && cost !== Infinity ? Math.max(0, remaining - cost) : remaining - cost;
-        if (after < 0 || after <= (left.get(key) ?? -1)) continue;
-        left.set(key, after);
-        found.set(key, to);
+        const left = index === 0 && cost !== Infinity ? Math.max(0, remaining - cost) : remaining - cost;
+        if (left < 0 || left <= (reach.get(key)?.left ?? -1)) continue;
+        reach.set(key, { tile: to, left });
         queue.push(to);
       }
     }
-    reaches.set(enemy.id, reach = found);
+    reaches.set(enemy.id, reach);
     return reach;
   };
 
@@ -133,7 +151,7 @@ export function createThreatMap(origin: GameState, actorId: string, routing: AIO
     if (span === 0 || span > UNIT_DEFINITIONS[enemy.type].movementPoints + range) return [];
     const target = hexKey(hex);
     const held = ownUnits(state).ids;
-    return [...reachOf(enemy)].flatMap(([key, tile]) => {
+    return [...reachOf(enemy)].flatMap(([key, { tile }]) => {
       if (key === target || mapDistance(state.map, tile, hex) > range) return [];
       return held.get(key)?.some(id => id !== unit.id) ? [] : [tile];
     });
@@ -154,19 +172,26 @@ export function createThreatMap(origin: GameState, actorId: string, routing: AIO
     return hit;
   };
 
-  const measure = (state: GameState, hex: HexCoord, unit: Unit): Danger => {
-    const melee: Array<{ hit: Hit; tiles: HexCoord[] }> = [];
-    const landing: Hit[] = [];
-    for (const { id, seen } of threats ??= seenThreats(origin, actorId)) {
-      const now = state.units[id];
-      if (!now) continue;
-      const enemy = { ...seen, health: now.health };
+  /** The enemies still alive in `state`, each with the health it has left there. */
+  const livingIn = (state: GameState, fought: ReadonlyMap<string, number>): Unit[] => {
+    threats ??= [...seenThreats(origin, actorId), ...remembered.map(seen => ({ id: seen.id, seen, recalled: true as const }))];
+    return threats.flatMap(({ id, seen, recalled }) => {
+      const health = fought.get(id) ?? (recalled ? seen : state.units[id])?.health;
+      return health ? [{ ...seen, health }] : [];
+    });
+  };
+
+  const measure = (state: GameState, hex: HexCoord, unit: Unit, enemies: readonly Unit[]): Danger => {
+    const melee: Array<{ hit: Strike; tiles: HexCoord[] }> = [];
+    const landing: Strike[] = [];
+    for (const enemy of enemies) {
       if (!canAttackUnitDomain(enemy, unit)) continue;
       const tiles = strikingTiles(state, enemy, hex, unit);
       const [from] = tiles;
       if (!from) continue;
-      const hit = hitOf(state, enemy, from, hex, unit);
-      if (getUnitAttackProfile(enemy.type).range > 1) landing.push(hit);
+      const { range } = getUnitAttackProfile(enemy.type);
+      const hit = { ...hitOf(state, enemy, from, hex, unit), resolve: mapDistance(state.map, enemy.position, hex) <= range ? 1 : COMES_OVER };
+      if (range > 1) landing.push(hit);
       else melee.push({ hit, tiles });
     }
     // Each unit beside the tile needs a tile of its own: in a pass, only one of them gets there.
@@ -178,18 +203,21 @@ export function createThreatMap(origin: GameState, actorId: string, routing: AIO
     const together = spread > 0
       ? Math.min(1, Math.max(0, (total + spread - unit.health) / (2 * spread)))
       : Number(total >= unit.health);
+    const resolve = total > 0 ? landing.reduce((sum, hit) => sum + hit.resolve * hit.damage, 0) / total : 1;
     return {
-      damage: Math.min(unit.health, total),
-      killRisk: landing.length === 1 ? requireIndex(landing, 0).killChance : Math.max(together, ...landing.map(hit => hit.killChance)),
+      damage: resolve * Math.min(unit.health, total),
+      killRisk: resolve * (landing.length === 1 ? requireIndex(landing, 0).killChance : Math.max(together, ...landing.map(hit => hit.killChance))),
     };
   };
 
-  const fieldFor = (state: GameState): ThreatField => {
+  const fieldFor = (state: GameState, fought: ReadonlyMap<string, number>): ThreatField => {
     const answers = new Map<string, Danger>();
+    let enemies: readonly Unit[] | undefined;
+    const living = (): readonly Unit[] => enemies ??= livingIn(state, fought);
     const danger = (hex: HexCoord, unit: Unit): Danger => {
       const key = `${unit.id}|${unit.health}|${hexKey(hex)}`;
       let answer = answers.get(key);
-      if (!answer) answers.set(key, answer = measure(state, hex, unit));
+      if (!answer) answers.set(key, answer = measure(state, hex, unit, living()));
       return answer;
     };
     return {
@@ -202,14 +230,28 @@ export function createThreatMap(origin: GameState, actorId: string, routing: AIO
       },
       supporters: (hex, unit) => ownUnits(state).fighters.filter(other => other.id !== unit.id
         && mapDistance(state.map, other.position, hex) <= SUPPORT_RADIUS).length,
+      shield: (hex, unit) => {
+        const key = hexKey(hex);
+        const { ids, fighters } = ownUnits(state);
+        if (!ids.has(key)) return undefined;
+        return selectDefenderForAttack(fighters.filter(other => other.id !== unit.id && hexKey(other.position) === key), state.map);
+      },
+      arrivals: hex => living().filter(enemy =>
+        mapDistance(state.map, enemy.position, hex) <= UNIT_DEFINITIONS[enemy.type].movementPoints
+        && [...reachOf(enemy).values()].some(({ tile, left }) => left > 0 && mapDistance(state.map, tile, hex) === 1)),
     };
   };
 
-  return {
-    at(state) {
-      let field = fields.get(state.units);
-      if (!field) fields.set(state.units, field = fieldFor(state));
-      return field;
-    },
+  const mapAfter = (fought: ReadonlyMap<string, number>): AIThreatMap => {
+    const fields = new WeakMap<GameState['units'], ThreatField>();
+    return {
+      at(state) {
+        let field = fields.get(state.units);
+        if (!field) fields.set(state.units, field = fieldFor(state, fought));
+        return field;
+      },
+      after: health => mapAfter(new Map([...fought, ...health])),
+    };
   };
+  return mapAfter(new Map());
 }

@@ -25,7 +25,7 @@ import {
 } from '@/engine/ai/ai-prepared-turn';
 import { EventBus } from '@/kernel/event-bus';
 import { createEmptyMajorCivPlanPortfolio } from '@/systems/empty-opponent-ai-state';
-import type { City, GameEvents, GameState, HexCoord } from '@/core/types';
+import type { City, GameEvents, GameState, HexCoord, UnitType } from '@/core/types';
 import { BUILDINGS, foundCity } from '@/systems/city-system';
 import { resolveCivDefinition } from '@/systems/civ-registry';
 import { appeaseFaction, getCityAppeaseCost } from '@/systems/faction-commands';
@@ -56,7 +56,6 @@ import type { ResourceType } from '@/core/types';
 import { makeVassalageFixture } from '../../systems/helpers/vassalage-fixture';
 import { assertBilateralWar } from '../../helpers/save-state-invariants';
 import { buildKnownPathMap, findLandFrontier } from '@/engine/ai/ai-path-knowledge';
-import { strikeOpportunities } from '@/engine/ai/ai-opportunity-strikes';
 import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
 import { withReportTurn } from '../../helpers/domination-intel';
 import { owned, ownedAll, ownedDiplomacy, ownedFirst, ownedOpponentAI } from '../../helpers/owned-state';
@@ -1853,20 +1852,17 @@ describe('processAITurn', () => {
     assertBilateralWar(twice);
   });
 
-  it('does not bypass plan progression to capture an exposed city', () => {
-    const state = makeAdjacentExposedCityState({ population: 5 });
-    const bus = new EventBus();
-    const moves: GameEvents['unit:move'][] = [];
-    bus.on('unit:move', event => moves.push(event));
-
-    const result = runAiTurn(state, 'ai-1', bus);
-
-    expect(fixtureValue(result.cities['city-player']).owner).toBe('player');
-    expect(moves).toHaveLength(0);
-  });
-
-  it('does not emit capture transitions without a plan-authorized capture', () => {
-    const state = makeAdjacentExposedCityState({ population: 5 });
+  // #2308: the army walks into a city that stands open, whatever its plan has got to.
+  it.each([
+    ['takes an exposed city beside its army at war, and says so', true],
+    ['leaves it and its land alone at peace', false],
+  ] as const)('%s', (_name, atWar) => {
+    const state = workingStateOf(makeAdjacentExposedCityState({ population: 5 }));
+    if (!atWar) {
+      for (const [civId, other] of [['ai-1', 'player'], ['player', 'ai-1']] as const) {
+        Object.assign(ownedDiplomacy(owned(state.civilizations, civId)), { atWarWith: [], relationships: { [other]: 20 } });
+      }
+    }
     owned(state, 'map').tiles[hexKey({ q: 1, r: 0 })] = {
       ...draftOf(fixtureValue(state.map.tiles[hexKey({ q: 1, r: 0 })])),
       terrain: 'grassland',
@@ -1875,12 +1871,16 @@ describe('processAITurn', () => {
       improvementTurnsLeft: 0,
     };
     const bus = new EventBus();
-    const territoryEvents: GameEvents['territory:tile-flipped'][] = [];
-    bus.on('territory:tile-flipped', event => territoryEvents.push(event));
+    const captures: GameEvents['city:captured'][] = [];
+    const flips: GameEvents['territory:tile-flipped'][] = [];
+    bus.on('city:captured', event => captures.push(event));
+    bus.on('territory:tile-flipped', event => flips.push(event));
 
-    runAiTurn(state, 'ai-1', bus);
+    const result = runAiTurn(state, 'ai-1', bus);
 
-    expect(territoryEvents).toEqual([]);
+    expect(fixtureValue(result.cities['city-player']).owner).toBe(atWar ? 'ai-1' : 'player');
+    expect(captures).toHaveLength(atWar ? 1 : 0);
+    expect(flips.length > 0).toBe(atWar);
   });
 
   it('does not throw on a fresh game', () => {
@@ -3032,10 +3032,12 @@ describe('AI naval warship movement', () => {
     expect(finalDist).toBeGreaterThanOrEqual(initialDist);
   });
 
-  // #2307: a ship no plan owns takes a fight already in its reach when that is worth having. It never sails after one.
+  // #2307, #2308: a ship no plan owns takes a fight from where it stands when that is worth having. It never sails after one.
   it.each([
     ['galley', 30, true],
-    ['battleship', 100, false],
+    ['trireme', 100, false],
+    // It cannot get away from this one, so it fires before it goes down.
+    ['battleship', 100, true],
   ] as const)('judges a fight with the %s beside it at health %i on its worth: %s', (type, health, fights) => {
     const state = makeNavalWarshipState();
     state.units['enemy-galley'] = { ...fixtureValue(state.units['enemy-galley']), type, health, position: { q: 3, r: 0 } };
@@ -3818,7 +3820,7 @@ describe('#1064 idle-unit auto-explore', () => {
 
 describe('a unit with no plan, no safe tile to explore and an enemy beside it (#1934)', () => {
   // corpus-rome: a cannon at full health stood beside one barbarian warrior for 28 rounds.
-  function cornered(foe: Parameters<typeof createUnit>[0], foeCount: number) {
+  function cornered(own: UnitType, foe: UnitType, foeCount: number) {
     const state = createSmallGameBoard({ seed: 'cornered-cannon' });
     const civ = owned(state.civilizations, 'ai-1');
     const seen = owned(owned(civ, 'visibility'), 'tiles');
@@ -3834,9 +3836,9 @@ describe('a unit with no plan, no safe tile to explore and an enemy beside it (#
     civ.cities = [city.id];
     const guard = { ...createUnit('warrior', 'ai-1', home, state.idCounters), id: 'guard' };
     const at = mapHexesInRange(state.map, home, 6).find(coord => mapDistance(state.map, coord, home) === 6)!;
-    const cannon = { ...createUnit('cannon', 'ai-1', at, state.idCounters), id: 'cannon' };
-    state.units = { guard, cannon };
-    civ.units = ['guard', 'cannon'];
+    const mine = { ...createUnit(own, 'ai-1', at, state.idCounters), id: 'mine' };
+    state.units = { guard, mine };
+    civ.units = ['guard', 'mine'];
     const beside = mapNeighbors(state.map, at)
       .sort((left, right) => mapDistance(state.map, right, home) - mapDistance(state.map, left, home));
     for (let index = 0; index < foeCount; index++) {
@@ -3848,20 +3850,20 @@ describe('a unit with no plan, no safe tile to explore and an enemy beside it (#
   }
 
   it('attacks when the odds are good', () => {
-    const { state } = cornered('warrior', 1);
-    const after = strikeOpportunities(state, 'ai-1', new Set(), new EventBus());
+    const { state } = cornered('cannon', 'warrior', 1);
+    const after = runAiTurn(state, 'ai-1', new EventBus());
     expect(after.units['foe-0']?.health ?? 0).toBeLessThan(100);
-    expect(after.units['cannon']?.automation).toBeUndefined();
+    expect(after.units['mine']?.automation).toBeUndefined();
   });
 
   it('heads home when they are not', () => {
-    const { state, home } = cornered('tank', 2);
+    const { state, home } = cornered('swordsman', 'tank', 1);
     const after = runAiTurn(state, 'ai-1', new EventBus());
     expect(after.units['foe-0']?.health).toBe(100);
-    const cannon = fixtureValue(after.units['cannon']);
-    expect(cannon.automation?.mode).toBe('journey');
-    const goal = cannon.automation?.mode === 'journey' ? cannon.automation.destination : cannon.position;
-    expect(mapDistance(state.map, goal, home)).toBeLessThan(mapDistance(state.map, cannon.position, home));
+    const mine = fixtureValue(after.units['mine']);
+    expect(mine.automation?.mode).toBe('journey');
+    const goal = mine.automation?.mode === 'journey' ? mine.automation.destination : mine.position;
+    expect(mapDistance(state.map, goal, home)).toBeLessThan(mapDistance(state.map, mine.position, home));
   });
 });
 

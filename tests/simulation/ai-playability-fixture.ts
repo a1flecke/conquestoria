@@ -294,8 +294,11 @@ function targetWasPerceived(
   if (plan.target.kind === 'city' && state.cities[plan.target.id]?.owner === actorId) {
     return true;
   }
-  if (plan.target.kind === 'unit' && state.units[plan.target.id]?.owner === actorId) {
-    return true;
+  if (plan.target.kind === 'unit') {
+    // #2308: a dead target proves nothing: the actor may have killed it in plain view this very round, and lost sight of
+    // the tile since. Its plan is looked at again when the actor's next turn begins.
+    const target = state.units[plan.target.id];
+    if (!target || target.owner === actorId) return true;
   }
   if (getVisibility(actor.visibility, position) === 'visible') return true;
   const remembered = actor.visibility.lastSeen?.[hexKey(position)];

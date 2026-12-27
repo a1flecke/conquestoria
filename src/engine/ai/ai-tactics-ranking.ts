@@ -8,8 +8,10 @@ import { hexKey } from '@/kernel/hex-utils';
 import { getUnitAttackProfile } from '@/systems/attack-targeting';
 import { forecastCombat, type CombatForecast } from '@/systems/battle-forecast';
 import { buildObservedCombatContext } from '@/systems/combat-context';
+import { selectDefenderForAttack } from '@/systems/combat-defense-strength';
 import { estimateCombatEraForViewer } from '@/systems/era-resolution';
 import { resolveOpponentChallenge } from '@/systems/opponent-challenge';
+import { entryOf } from '@/systems/record-entry';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { createOperationalRouting } from './ai-operational-routing';
 import type { AITacticalAction, AITacticalContext } from './ai-tactics-prediction';
@@ -126,13 +128,37 @@ export function withThreats<Context extends ValueContext>(context: Context): Con
   return { ...context, threats: context.threats ?? createThreatMap(state, actorId, routing ?? createOperationalRouting()) };
 }
 
-/** What ending the turn at `hex` is expected to cost `unit`, in PTE. */
-export function exposureAt(context: ValueContext, unit: Unit, hex: HexCoord): number {
+/** What ending the turn alone at `hex` is expected to cost `unit`, in PTE. */
+function loneExposure(context: ValueContext, unit: Unit, hex: HexCoord): number {
   const threats = threatsOf(context);
   const danger = threats.danger(hex, unit);
   if (danger.damage <= 0) return 0;
   const { era, modulation } = valuationOf(context);
-  return exposureCost(unit, { ...danger, supporters: threats.supporters(hex, unit) }, era, modulation);
+  // A ship that sinks takes everyone aboard with it.
+  const cargo = (unit.cargoUnitIds ?? []).reduce((sum, id) => {
+    const passenger = entryOf(context.state.units, id);
+    return sum + (passenger ? unitWorth(passenger, era) : 0);
+  }, 0);
+  return exposureCost(unit, { ...danger, supporters: threats.supporters(hex, unit) }, era, modulation)
+    + modulation.caution * danger.killRisk * cargo;
+}
+
+/**
+ * What ending the turn at `hex` is expected to cost the civ, in PTE. Units may share a tile, and then only the
+ * strongest answers a blow (#2308): a weaker newcomer is in danger once that one falls, and a stronger one takes the
+ * blow in its place, which spares it. `company` is who stands there with it: left out, whoever is there now; `null`,
+ * nobody.
+ */
+export function exposureAt(context: ValueContext, unit: Unit, hex: HexCoord, company?: Unit | null): number {
+  const alone = loneExposure(context, unit, hex);
+  const threats = threatsOf(context);
+  const shield = company === undefined ? threats.shield(hex, unit) : company;
+  if (alone <= 0 || !shield) return alone;
+  const here = { ...unit, position: hex };
+  if (selectDefenderForAttack([here, shield], context.state.map) === here) {
+    return alone - loneExposure(context, shield, hex) * (1 - threats.danger(hex, unit).killRisk);
+  }
+  return alone * threats.danger(hex, shield).killRisk;
 }
 
 /**

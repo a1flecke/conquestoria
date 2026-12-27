@@ -12,7 +12,7 @@ import type { AITacticalContext } from './ai-tactics-prediction';
  * operational range plus the fighter's), `'unit'` when only some other hostile unit is in the fighter's range.
  */
 export function observedInterceptThreat(
-  { state, actorId }: AITacticalContext,
+  { state, actorId }: Pick<AITacticalContext, 'state' | 'actorId'>,
   position: HexCoord,
   range: number,
 ): 'strike-aircraft' | 'unit' | null {

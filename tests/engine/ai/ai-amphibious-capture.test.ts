@@ -700,11 +700,12 @@ describe('#1875 an unstaffed crisis response does not take over an invasion', ()
         expect(state.units.ship!.position).not.toEqual(shipStart);
         expect(state.units.invader!.transportId ?? hexKey(state.units.invader!.position)).not.toBe('0,0');
       }
+      // The tank stands at home for as long as the invasion is under way.
+      if (state.cities[CITY]!.owner === HUMAN) expect(state.units['home-tank']!.position).toEqual({ q: 0, r: 0 });
       assertCargoReciprocity(state);
       assertBilateralWar(state);
     }
     expect(state.cities[CITY]!.owner).toBe(AI);
-    expect(state.units['home-tank']!.position).toEqual({ q: 0, r: 0 });
   });
 
   it('answers a crisis it can staff while keeping the overseas convoy advancing in a secondary theater (#2254)', () => {

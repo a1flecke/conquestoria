@@ -1,6 +1,8 @@
+import type { Unit } from '@/core/types';
 import type { HexCoord } from '@/kernel/hex';
 import { requireIndex, entryOf } from '@/systems/record-entry';
 import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
+import { getMovementCostForUnitInContext } from '@/systems/unit-movement-cost';
 
 interface SeaMap {
   readonly width: number;
@@ -28,6 +30,27 @@ export function knownSeaKeys(map: SeaMap, start: HexCoord): ReadonlySet<string> 
     }
   }
   return sea;
+}
+
+/**
+ * #2308: the steps from the nearest of `from` to every water tile of `map` that a hull of this type can sail to. A
+ * coastal hull never crosses open ocean. Every step at sea costs the same, so these are also the steps back.
+ */
+export function sailingSteps(map: SeaMap, hull: Unit['type'], from: readonly HexCoord[]): ReadonlyMap<string, number> {
+  const steps = new Map(from.map(hex => [hexKey(hex), 0]));
+  const queue = [...from];
+  for (let index = 0; index < queue.length; index += 1) {
+    const hex = requireIndex(queue, index);
+    const next = (steps.get(hexKey(hex)) ?? 0) + 1;
+    for (const neighbor of mapNeighbors(map, hex)) {
+      const key = hexKey(neighbor);
+      const terrain = entryOf(map.tiles, key)?.terrain;
+      if (steps.has(key) || terrain === undefined || getMovementCostForUnitInContext({ type: hull }, terrain) === Infinity) continue;
+      steps.set(key, next);
+      queue.push(neighbor);
+    }
+  }
+  return steps;
 }
 
 /** Is `target` on this sea, or a coastal tile beside it? */

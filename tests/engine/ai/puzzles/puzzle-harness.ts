@@ -9,11 +9,16 @@
 import { describe, expect, it } from 'vitest';
 import { processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
 import type { GameState, HexCoord, Unit, UnitType } from '@/core/types';
-import type { WorkingState } from '@/core/working-state';
+import type { PirateFactionState } from '@/core/pirate-state';
+import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { EventBus, type EventMap } from '@/kernel/event-bus';
 import { mapDistance } from '@/kernel/hex-utils';
+import type { Draft } from '@/kernel/immutability';
+import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
 import { createMicroBoard, type MicroBoardOptions, type MicroCiv } from '../../../helpers/micro-board';
+import { ownedPirates } from '../../../helpers/owned-state';
+import { assertCargoReciprocity } from '../../../helpers/save-state-invariants';
 
 export interface PuzzleRun {
   readonly before: GameState;
@@ -107,6 +112,37 @@ export function scene(options: SceneOptions = {}): WorkingState {
   for (const { id, health } of pieces) {
     if (health !== undefined) state.units[id] = { ...state.units[id]!, health };
   }
+  return state;
+}
+
+/** Puts soldiers aboard a ship, as if they had embarked on an earlier turn. A `scene` starts them on land. */
+export function embarked(state: WorkingState, ship: string, soldiers: readonly string[]): WorkingState {
+  const hull = state.units[ship]!;
+  state.units[ship] = { ...hull, cargoUnitIds: [...soldiers] };
+  for (const id of soldiers) state.units[id] = { ...state.units[id]!, transportId: ship, position: { ...hull.position } };
+  assertCargoReciprocity(state);
+  return state;
+}
+
+/** Shows `civId` the whole board but the `fog` tiles. What it has seen it still knows once its units move away. */
+export function surveyed(state: WorkingState, civId: string, fog: readonly string[] = []): WorkingState {
+  const civ = state.civilizations[civId]!;
+  const tiles = Object.fromEntries(Object.keys(state.map.tiles).map(key => [key, fog.includes(key) ? 'fog' as const : 'visible' as const]));
+  state.civilizations[civId] = { ...civ, visibility: { ...civ.visibility, tiles } };
+  return workingStateOf(refreshLastSeenPresentationsForCiv(state, civId));
+}
+
+/** The owner of the pirate ships on a board. */
+export const PIRATES = 'pirate-1';
+
+/** Gives the pirate ship `flagship` a faction to sail it, out raiding. */
+export function pirateFleet(state: WorkingState, flagship: string): WorkingState {
+  const faction: Draft<PirateFactionState> = {
+    id: PIRATES, name: PIRATES, spawnedRound: 1, behavior: 'raiding', maritimeStage: 3, notoriety: 2, shipIds: [flagship],
+    headquarters: { kind: 'deep-sea-flotilla', flagshipUnitId: flagship, relocation: { planned: null, lastRelocatedRound: null } },
+    tributeByCiv: {}, demandByCiv: {}, contract: null, intent: null, transitionGuards: { emittedEventKeys: [] },
+  };
+  ownedPirates(state).factions[PIRATES] = faction;
   return state;
 }
 

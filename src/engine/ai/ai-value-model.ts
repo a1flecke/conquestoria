@@ -10,7 +10,6 @@
  */
 import type { City, Unit, UnitType } from '@/core/types';
 import type { OpponentChallenge } from '@/core/types/ai';
-import type { CombatForecast } from '@/systems/battle-forecast';
 import { TRAINABLE_UNITS } from '@/systems/city-unit-catalog';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
@@ -46,6 +45,14 @@ export const PTE = {
   cityDefence: 3,
   /** Bringing a plan a turn nearer, whatever the distance covered. */
   advance: 2,
+  /** Each turn a unit runs ahead of the force it should arrive with: it would fight alone. */
+  aheadOfForce: 4,
+  /** A movement point of the way left, to tell apart tiles as many turns away. */
+  approachPoint: 0.05,
+  /** Ending a march near another unit of the force. Counted for two of them. */
+  company: 0.1,
+  /** Moving at all, so a unit rests where no other tile is better. */
+  stir: 0.01,
   /** Each tile of the route covered. */
   tile: 0.5,
   /** Each turn the nearest support falls behind. */
@@ -169,11 +176,19 @@ export const VALUE_MODULATION: Readonly<Record<OpponentChallenge, ValueModulatio
   veteran: { aggression: 1.1, caution: 1 },
 };
 
+/** What the value of an exchange depends on: a whole forecast, or one blow of a chain. */
+export interface ExchangeOdds {
+  defenderDamage: { expected: number };
+  attackerDamage: { expected: number };
+  defenderKillChance: number;
+  attackerDeathChance: number;
+}
+
 /** The expected gain and loss of one exchange, in PTE: what it takes from the enemy less what it takes from the unit. */
 export function exchangeValue(
   attacker: Pick<Unit, 'type' | 'health'>,
   defender: Pick<Unit, 'type' | 'health'>,
-  forecast: Pick<CombatForecast, 'defenderDamage' | 'attackerDamage' | 'defenderKillChance' | 'attackerDeathChance'>,
+  forecast: ExchangeOdds,
   era: number,
   modulation: ValueModulation,
 ): number {

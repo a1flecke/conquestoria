@@ -17,6 +17,7 @@ import {
 } from './ai-playability-fixture';
 import type { CampaignRoundSample } from './campaign-sample';
 import { scoreAIQuality } from './ai-quality-scorecard';
+import { embarked, piece, scene, surveyed } from '../engine/ai/puzzles/puzzle-harness';
 import { createMicroBoard } from '../helpers/micro-board';
 import { techsThrough } from '../helpers/midgame-boards';
 import { owned, ownedAll, ownedDiplomacy, ownedFirst } from '../helpers/owned-state';
@@ -77,6 +78,7 @@ const SHORT_SCENARIOS: AISimulationOptions[] = [
 const SEEDED = [
   'rally-opportunity-1989', 'idle-rest-opportunity-1934', 'intercept-opportunity-1934', 'trade-route-opportunity-1934',
   'vassalage-settlement-opportunity-1934', 'war-opportunity-2305', 'playability-era-9', 'mission-metrics-1693',
+  'air-assault-opportunity-2308', 'breach-opportunity-2308', 'recon-opportunity-2308', 'patrol-opportunity-2308',
 ] as const;
 
 /** One AI round on a MicroBoard, with the AI's use of every action recorded. */
@@ -216,6 +218,75 @@ describe('purposeful AI playability simulation', () => {
     matrix.record(SEEDED[5], usage);
     expect(usage.war.successes).toBeGreaterThan(0);
     expect(after.civilizations['ai-1']!.diplomacy.atWarWith).toContain('player');
+  });
+
+  // #2308: a helicopter or a scout aircraft at the front, a general before a walled city and a patrol over a convoy each
+  // need pieces that a short campaign never brings together.
+  /** The AI's city on `board` with `building`, and `aircraft` based in it. */
+  function based(board: WorkingState, building: string, aircraft: string): WorkingState {
+    const home = ownedFirst(board.cities, city => city.owner === 'ai-1');
+    home.buildings.push(building);
+    owned(board.units, aircraft).airBase = { kind: 'city', cityId: home.id };
+    return board;
+  }
+
+  it('flies soldiers over the water to the city its army besieges through a real AI round', () => {
+    const board = based(scene({
+      width: 10, height: 12, tiles: Object.fromEntries(Array.from({ length: 10 }, (_, q) => [`${q},6`, { terrain: 'coast' as const }])),
+      player: { cities: [at(5, 1)], atWarWith: ['ai-1'] }, ai: { cities: [at(5, 8)] },
+      pieces: [
+        piece('lift', 'attack_helicopter', 'ai-1', at(5, 8)), piece('troops', 'infantry', 'ai-1', at(5, 8)),
+        piece('siege', 'infantry', 'ai-1', at(5, 3)), piece('guard', 'rifleman', 'player', at(5, 1)),
+      ],
+    }), 'helicopter_base', 'lift');
+    const { after, usage } = aiRound(board);
+    matrix.record(SEEDED[8], usage);
+    expect(usage.airAssault).toEqual({ attempts: 1, successes: 1, denials: 0 });
+    expect(after.units['troops']!.position.r).toBeLessThan(6);
+  });
+
+  it('has a general breach the walls its army stands at through a real AI round', () => {
+    const board = scene({
+      player: { cities: [at(5, 5)], atWarWith: ['ai-1'] }, ai: { cities: [at(8, 5)] },
+      pieces: [
+        piece('gun', 'catapult', 'ai-1', at(7, 5)), piece('soldier', 'swordsman', 'ai-1', at(6, 5)),
+        piece('general', 'great_general', 'ai-1', at(6, 5)), piece('guard', 'warrior', 'player', at(5, 5)),
+      ],
+    });
+    ownedFirst(board.cities, city => city.owner === 'player').buildings.push('walls');
+    owned(board.units, 'general').generalDefinitionId = 'gen_mehmed';
+    const { after, usage } = aiRound(board);
+    matrix.record(SEEDED[9], usage);
+    expect(usage.breach).toEqual({ attempts: 1, successes: 1, denials: 0 });
+    expect(Object.values(after.cities).some(city => city.breach !== undefined)).toBe(true);
+  });
+
+  it('scouts an enemy city out of view from the air through a real AI round', () => {
+    const city = at(5, 2);
+    const seen = surveyed(scene({
+      player: { cities: [city], atWarWith: ['ai-1'] }, ai: { cities: [at(5, 7)] }, pieces: [piece('scout', 'recon_aircraft', 'ai-1', at(5, 7))],
+    }), 'ai-1');
+    const board = based(surveyed(seen, 'ai-1', [hexKey(city)]), 'airfield', 'scout');
+    const { after, usage } = aiRound(board);
+    matrix.record(SEEDED[10], usage);
+    expect(usage.recon).toEqual({ attempts: 1, successes: 1, denials: 0 });
+    expect(after.civilizations['ai-1']!.visibility.tiles[hexKey(city)]).toBe('visible');
+  });
+
+  it('flies a patrol over its soldiers at sea through a real AI round', () => {
+    const board = based(embarked(surveyed(scene({
+      width: 14, height: 11,
+      tiles: Object.fromEntries([4, 5, 6, 7, 8, 9].flatMap(q => Array.from({ length: 11 }, (_, r) => [`${q},${r}`, { terrain: 'coast' as const }]))),
+      player: { cities: [at(12, 5)], atWarWith: ['ai-1'] }, ai: { cities: [at(2, 5)] },
+      pieces: [
+        piece('patrol', 'maritime_patrol_aircraft', 'ai-1', at(2, 5)), piece('boat', 'troop_transport', 'ai-1', at(5, 5)),
+        piece('one', 'infantry', 'ai-1', at(3, 5)), piece('two', 'infantry', 'ai-1', at(3, 4)),
+      ],
+    }), 'ai-1'), 'boat', ['one', 'two']), 'airfield', 'patrol');
+    const { after, usage } = aiRound(board);
+    matrix.record(SEEDED[11], usage);
+    expect(usage.patrol).toEqual({ attempts: 1, successes: 1, denials: 0 });
+    expect(after.patrolReveals).toContainEqual(expect.objectContaining({ ownerCivId: 'ai-1', center: at(5, 5) }));
   });
 
   it('covers every inventory row with an AI executor', () => {

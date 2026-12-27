@@ -19,7 +19,7 @@ import { isAIHostileOwner } from './ai-hostility';
 import { getKnownPerceivedUnits } from './ai-operational-routing';
 import { buildMajorCivPerceivedUnits } from './ai-perception';
 import { hasArmorWithin, seenHostileUnits } from './ai-seen-hostiles';
-import type { AITacticalContext } from './ai-tactics-prediction';
+import type { AITacticalAction, AITacticalContext } from './ai-tactics-prediction';
 import { ranked, targetPosition, worthOf, type RankedAITacticalAction } from './ai-tactics-ranking';
 import { PTE } from './ai-value-model';
 
@@ -111,67 +111,49 @@ export function rankAirSupport(
   return actions;
 }
 
-export function rankParadrop(
-  context: AITacticalContext,
-  unit: Unit,
-): RankedAITacticalAction[] {
-  if (!UNIT_DEFINITIONS[unit.type].paradrop || unit.hasActed) return [];
-  const targets = getParadropTargets(context.state, unit.id);
-  return targets.map(destination => {
-    const threat = getKnownHostileAirDefenseThreat(context.state, unit, destination, context.actorId);
-    const objectiveDistance = mapDistance(context.state.map, destination, targetPosition(context.plan));
-    // A drop is a way to move: worth a march, more near the plan's target and less under known flak, so an isolated
-    // drop never outranks an ordinary advance.
-    const riskDiscount = threat.flatDefenseModifier * PTE.flakPerPoint;
-    const objectiveBonus = dropNearness(objectiveDistance);
-    return ranked({ kind: 'paradrop', unitId: unit.id, destination }, Math.max(0, PTE.drop + objectiveBonus - riskDiscount));
-  });
-  // No canParadrop re-check here (unlike rankCapture's pattern this was
-  // originally modeled on): getParadropTargets IS canParadrop's own source
-  // of truth for every one of these tiles (canParadrop's cross-check calls
-  // this exact function), so re-validating each candidate individually is
-  // a provable no-op -- confirmed by the "parity with canParadrop" test --
-  // that costs O(targets) extra full target-list rebuilds (each an
-  // O(units in game) occupancy scan) in this AI hot path, called every
-  // turn per eligible unit per AI civ. canParadrop itself still exists and
-  // still guards the single-tile player/executor call sites.
+/** A tile where a soldier can be set down this turn, and what the flight costs, in PTE. */
+export interface AirLanding {
+  readonly hex: HexCoord;
+  readonly action: Extract<AITacticalAction, { kind: 'paradrop' | 'air-assault' }>;
+  readonly cost: number;
 }
 
-export function rankAirAssault(
-  context: AITacticalContext,
-  unit: Unit,
-): RankedAITacticalAction[] {
-  if (!UNIT_DEFINITIONS[unit.type].airAssaultPassengerEligible || unit.hasActed) return [];
-  const launchState = getAirAssaultLaunchState(context.state, unit.id);
-  if (!launchState.ok) return [];
-  const targets = getAirAssaultTargets(context.state, unit.id);
-  if (targets.length === 0) return [];
+/**
+ * What it costs, in PTE, to spend a helicopter's turn on lifting a unit. Paradrop has no equivalent because a
+ * Paratrooper's only job is the drop. It is a price only for the base's last helicopter, while a known hostile armor
+ * unit sits within its own operational range (something it could otherwise strike, or that threatens the launch city).
+ */
+function liftCost({ state, actorId }: Pick<AITacticalContext, 'state' | 'actorId'>, helicopterId: string): number {
+  const helicopter = requireIndex(state.units, helicopterId);
+  const isOnlyHelicopter = getAirBaseRoster(state, helicopter.airBase!)
+    .filter(candidate => UNIT_DEFINITIONS[candidate.type].airAssault !== undefined).length <= 1;
+  const range = UNIT_DEFINITIONS[helicopter.type].airOperation!.operationalRange;
+  return isOnlyHelicopter && hasArmorWithin(state.map, seenHostileUnits(state, actorId), helicopter.position, range)
+    ? PTE.helicopterSpent : 0;
+}
 
-  // Opportunity-cost discount: Paradrop has no equivalent because a
-  // Paratrooper's only job is the drop. This spends a real combat piece's
-  // turn, so discount when it's the base's only available helicopter and
-  // a known hostile armor unit sits within its own operational range
-  // (i.e. something it could otherwise strike, or that threatens the
-  // launch city it's defending by sitting there).
-  const helicopter = requireIndex(context.state.units, launchState.helicopterId);
-  const helicopterDef = UNIT_DEFINITIONS[helicopter.type];
-  const roster = getAirBaseRoster(context.state, helicopter.airBase!);
-  const isOnlyHelicopter = roster.filter(candidate => UNIT_DEFINITIONS[candidate.type].airAssault !== undefined).length <= 1;
-  const range = helicopterDef.airOperation!.operationalRange;
-  const nearbyKnownArmorThreat = isOnlyHelicopter
-    && hasArmorWithin(context.state.map, seenHostileUnits(context.state, context.actorId), helicopter.position, range);
-  const opportunityCostPenalty = nearbyKnownArmorThreat ? PTE.helicopterSpent : 0;
+/**
+ * Where `unit` can land from the air this turn: by parachute, or in a helicopter. The two target lists are what
+ * `canParadrop` and `canAirAssault` themselves ask, so no tile is checked a second time: that costs a scan of every
+ * unit in the game for each tile.
+ */
+export function airLandings(context: Pick<AITacticalContext, 'state' | 'actorId'>, unit: Unit): AirLanding[] {
+  const { state, actorId } = context;
+  const flak = (hex: HexCoord): number => getKnownHostileAirDefenseThreat(state, unit, hex, actorId).flatDefenseModifier * PTE.flakPerPoint;
+  const drops: AirLanding[] = getParadropTargets(state, unit.id)
+    .map(hex => ({ hex, action: { kind: 'paradrop', unitId: unit.id, destination: hex }, cost: flak(hex) }));
+  const launch = getAirAssaultLaunchState(state, unit.id);
+  if (!launch.ok) return drops;
+  const lift = liftCost(context, launch.helicopterId);
+  return [...drops, ...getAirAssaultTargets(state, unit.id)
+    .map((hex): AirLanding => ({ hex, action: { kind: 'air-assault', unitId: unit.id, destination: hex }, cost: lift + flak(hex) }))];
+}
 
-  return targets.map(destination => {
-    const threat = getKnownHostileAirDefenseThreat(context.state, unit, destination, context.actorId);
-    const objectiveDistance = mapDistance(context.state.map, destination, targetPosition(context.plan));
-    const riskDiscount = threat.flatDefenseModifier * PTE.flakPerPoint;
-    const objectiveBonus = dropNearness(objectiveDistance);
-    return ranked({ kind: 'air-assault', unitId: unit.id, destination }, Math.max(0, PTE.drop + objectiveBonus - riskDiscount - opportunityCostPenalty));
-  });
-  // No canAirAssault re-check here, same reasoning as rankParadrop's
-  // comment above it: getAirAssaultTargets IS canAirAssault's own source
-  // of truth for these tiles.
+/** A landing is a way to move: worth a march, more near the plan's target, so an isolated one never outranks an ordinary advance. */
+export function rankAirLandings(context: AITacticalContext, unit: Unit): RankedAITacticalAction[] {
+  const target = targetPosition(context.plan);
+  return airLandings(context, unit).map(({ hex, action, cost }) =>
+    ranked(action, Math.max(0, PTE.drop + dropNearness(mapDistance(context.state.map, hex, target)) - cost)));
 }
 
 export function rankPatrol(

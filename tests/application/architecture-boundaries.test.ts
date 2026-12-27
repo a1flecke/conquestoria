@@ -1364,6 +1364,7 @@ describe('unit placement — every createUnit call site is reviewed against the 
    */
   const REVIEWED_CREATE_UNIT_CALLERS: Record<string, string> = {
     'src/engine/ai/ai-capture-force.ts': 'a forecast attacker and the seen garrison, priced and never placed (#1934)',
+    'src/engine/ai/ai-known-foes.ts': 'an enemy it remembers, for a forecast only and never placed (#2308)',
     'src/engine/ai/ai-production-scoring.ts': 'a forecast unit in a projected copy of the state, never committed',
     'src/engine/ai/basic-ai.ts': 'an expelled spy returns home through findSpyReturnTile',
     'src/application/controllers/espionage-panel-actions-controller.ts': 'exfiltrate / recall return through findSpyReturnTile',
