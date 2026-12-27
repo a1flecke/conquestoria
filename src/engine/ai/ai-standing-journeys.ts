@@ -3,7 +3,7 @@ import { getOwnedCities } from '@/systems/city-ownership';
 import type { HexCoord } from '@/kernel/hex';
 import { advanceJourney } from '@/systems/unit-journey';
 import { planHomeGuardStations } from './ai-home-guard';
-import { isStruckBy, visibleWarStrikers } from './ai-founding-safety';
+import { isStruckBy, knownWarStrikers } from './ai-founding-safety';
 import { entryOf } from '@/kernel/record-entry';
 import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
 import { findPath } from '@/systems/unit-pathfinding';
@@ -36,7 +36,7 @@ function withJourney(state: GameState, unitId: string, destination: HexCoord): G
  * #1934: the believed land route of `unitId` to `destination` over this civ's known map, around the territory it may
  * not enter and the cities and camps it knows it may not walk through. Fog-safe. Null when the civ knows no way.
  */
-function knownRoute(state: GameState, civId: string, unitId: string, destination: HexCoord, knownMap: KnownMap): HexCoord[] | null {
+export function knownRoute(state: GameState, civId: string, unitId: string, destination: HexCoord, knownMap: KnownMap): HexCoord[] | null {
   const unit = entryOf(state.units, unitId);
   if (!unit) return null;
   return findPath(unit.position, destination, knownMap, 'land', {
@@ -92,7 +92,7 @@ export function stationHomeGuards(
     return routes.get(key) ?? null;
   };
   const heldHexKeys = visibleForeignUnitKeys(state, civId);
-  const warStrikers = visibleWarStrikers(state, civId);
+  const warStrikers = knownWarStrikers(state, civId);
   const atWar = majorCivWarOpponentIds(getMajorCiv(state.civilizations, civId)?.diplomacy.atWarWith ?? []).length > 0;
   const homeGuard = planHomeGuardStations(state, civId, claimedUnitIds,
     (unitId, destination) => routeTo(unitId, destination) !== null, position => heldHexKeys.has(hexKey(position)),

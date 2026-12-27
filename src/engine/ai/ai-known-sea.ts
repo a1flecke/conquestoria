@@ -58,6 +58,16 @@ export function isOnSea(map: SeaMap, sea: ReadonlySet<string>, target: HexCoord)
   return sea.has(hexKey(target)) || mapNeighbors(map, target).some(neighbor => sea.has(hexKey(neighbor)));
 }
 
+/** The first of `targets` on each known sea, so that a costly question about a whole fleet is asked once for each. */
+export function firstOnEachSea<T extends { readonly position: HexCoord }>(map: SeaMap, targets: readonly T[]): T[] {
+  const seas: Array<ReadonlySet<string>> = [];
+  return targets.filter(({ position }) => {
+    if (seas.some(sea => isOnSea(map, sea, position))) return false;
+    seas.push(knownSeaKeys(map, position));
+    return true;
+  });
+}
+
 /**
  * #1934: the target a ship should sail for: the nearest one on its own known sea. Nearest by straight line alone sent
  * ships after a target across a strip of land, which they could never reach, past one on the water they were on.

@@ -63,6 +63,8 @@ export const STANDING_DEMANDS: Readonly<Record<StandingDemandId, StandingDemandD
   'remembered-armor': { cap: oneUnit },
   'observed-air': { cap: oneUnit },
   'remembered-air': { cap: oneUnit },
+  // `asked` is the enemy warships known, already bounded by the difficulty's primary force.
+  'observed-fleet': { cap: ({ asked }) => asked },
 };
 
 export const planSource = (planId: string): DemandSource => ({ kind: 'plan', planId });

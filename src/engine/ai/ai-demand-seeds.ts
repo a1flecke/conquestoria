@@ -5,6 +5,8 @@ import { HOME_GUARD_ROAMERS, HOME_GUARD_SOFT_CAP } from './ai-home-guard';
 import { hasAITradeProcurementNeed } from './ai-trade-strategy';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { UNIT_CLASS_BY_TYPE } from '@/systems/unit-modifier-definitions';
+import type { HexCoord } from '@/kernel/hex';
+import { mapDistance } from '@/kernel/hex-utils';
 import type { MajorCivView } from '@/systems/actor-perception';
 import type { AIForceDemand } from './ai-unit-assignment';
 import {
@@ -15,6 +17,8 @@ import { hasQueuedAISpy } from './ai-production';
 import { isAIHostileOwner } from './ai-hostility';
 import { OPPONENT_CHALLENGE_PROFILES, resolveOpponentChallenge } from '@/systems/opponent-challenge';
 import { clamp } from '@/kernel/compare';
+import { classifyOwner } from '@/kernel/owner-kind';
+import { getMajorCiv } from '@/systems/civilization-liveness';
 
 export interface PreparedForceDemandSeed {
   role: AIForceDemand['role'];
@@ -356,6 +360,35 @@ export function observedAirDefenseDemand(
   const id = visible.length > 0 ? 'observed-air' : 'remembered-air';
   const desired = STANDING_DEMANDS[id].cap({ cityCount: perception.ownCities.length, asked: 1 });
   return [{ role: 'air-defense', source: standingSource(id), priority: visible.length > 0 ? 180 : 80, desired, assigned }];
+}
+
+/** An enemy warship this near a city comes before the transports that would sail past it. */
+const FLEET_AT_THE_DOOR = 4;
+
+/**
+ * #2309: the warships of the civs `perception` is at war with that it sees or remembers. Its army cannot answer them:
+ * they shell its ports and sink its convoys, and before this nothing but pirates ever made it build a warship.
+ */
+export function knownEnemyWarships(state: Readonly<GameState>, perception: MajorCivView): Array<{ position: HexCoord; urgency: number }> {
+  const atWarWith = getMajorCiv(state.civilizations, perception.actorId)?.diplomacy.atWarWith ?? [];
+  return perception.units.flatMap(({ owner, type, position, confidence }) =>
+    position && type && atWarWith.includes(owner) && classifyOwner(owner) === 'major'
+      && UNIT_DEFINITIONS[type].domain === 'naval' && UNIT_DEFINITIONS[type].strength > 0 ? [{ position, urgency: perception.ownCities.some(city => mapDistance(state.map, city.position, position) <= FLEET_AT_THE_DOOR)
+        ? 400 : confidence === 'visible' ? 180 : 80 }] : []);
+}
+
+/** One warship for each known enemy one, up to a third of the difficulty's primary force. */
+export function observedFleetDemand(
+  perception: MajorCivView,
+  fleet: readonly { urgency: number }[],
+  profile: ReturnType<typeof getPreparedAssignmentProfile>,
+): PreparedForceDemandSeed[] {
+  const desired = STANDING_DEMANDS['observed-fleet'].cap({
+    cityCount: perception.ownCities.length, asked: Math.min(fleet.length, Math.max(1, Math.floor(profile.maxPrimaryForce / 3))),
+  });
+  const assigned = perception.ownUnits.filter(unit => !unit.transportId
+    && canUnitFulfillAIStrategicRole(unit.type, 'naval-combat')).length;
+  return [{ role: 'naval-combat', source: standingSource('observed-fleet'), priority: Math.max(...fleet.map(ship => ship.urgency)), desired, assigned }];
 }
 
 /**

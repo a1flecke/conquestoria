@@ -87,7 +87,8 @@ import {
   canUnitFulfillAIStrategicRole, countAIStrategicRoleCapabilities, getAIStrategicRoles, hasAICombatRole,
 } from '@/systems/unit-strategic-roles';
 import { isAIHostileOwner } from './ai-hostility';
-import { canThreatenCity, isFoundingSiteExposed, visibleWarStrikers } from './ai-founding-safety';
+import { firstOnEachSea } from './ai-known-sea';
+import { canThreatenCity, isFoundingSiteExposed, knownWarStrikers } from './ai-founding-safety';
 import {
   resolveOpponentChallenge,
 } from '@/systems/opponent-challenge';
@@ -164,7 +165,9 @@ import {
   incrementalDemandSeed,
   mergePreparedForceDemands,
   observedAirDefenseDemand,
+  knownEnemyWarships,
   observedArmorDemand,
+  observedFleetDemand,
   spyProcurementDemand,
   tradeProcurementDemand,
 } from './ai-demand-seeds';
@@ -239,7 +242,7 @@ function objectiveCandidates(
         mapDistance(state.map, anchor, currentExpandTargetRaw.anchor) <= EXPANSION_SEARCH_RADIUS)
     : false;
   // #2133: at war, a site an enemy in sight can strike this turn is no site; the settler goes to a safer one.
-  const warStrikers = visibleWarStrikers(state, civId);
+  const warStrikers = knownWarStrikers(state, civId);
   const exposed = (site: HexCoord) => isFoundingSiteExposed(state, civId, site, warStrikers);
   const currentExpandTarget = currentExpandTargetRaw
     && currentExpandTargetInReach
@@ -1301,7 +1304,7 @@ export function prepareMajorCivStrategicPlan(
       && canUnitFulfillAIStrategicRole(unit.type, 'naval-combat')
       && crisisDispatch.navalTargets.some(target => Number.isFinite(pathTurns(unit, target.position)))).length
     : 0;
-  const forceDemands = crisisProduction
+  const demandsAtSea = crisisProduction
     && !demandsWithHomeGuard.some(demand => demand.role === 'naval-combat' && demand.missing > 0)
     ? mergePreparedForceDemands(
       demandsWithHomeGuard,
@@ -1310,6 +1313,19 @@ export function prepareMajorCivStrategicPlan(
       ? { ...demand, eligibleUnitTypesByCity: crisisProduction }
       : demand)
     : demandsWithHomeGuard;
+  // #2309: an enemy fleet is answered with warships, from a port whose ships could reach it.
+  const enemyWarships = knownEnemyWarships(state, perception);
+  const fleetDemand = enemyWarships.length > 0 ? observedFleetDemand(perception, enemyWarships, assignmentProfile) : [];
+  const fleetProduction = fleetDemand.some(({ desired = 0, assigned = 0 }) => desired > assigned)
+    && !demandsAtSea.some(demand => demand.role === 'naval-combat' && demand.missing > 0)
+    ? reachableCrisisProduction(state, perception,
+      firstOnEachSea(knownMap, enemyWarships).map(({ position }) => ({ position, score: 0 })), pathTurns)
+    : undefined;
+  const forceDemands = fleetProduction
+    ? mergePreparedForceDemands(demandsAtSea, fleetDemand).map(demand => demand.role === 'naval-combat'
+      ? { ...demand, eligibleUnitTypesByCity: fleetProduction }
+      : demand)
+    : demandsAtSea;
   const preparedAssignments = {
     ...assignments,
     forceDemands,

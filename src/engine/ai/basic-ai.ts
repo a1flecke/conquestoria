@@ -15,7 +15,7 @@ import { chooseMissionaryStep } from './ai-missionaries';
 import { preach } from '@/systems/religion-system';
 import { foundCityInState } from '@/systems/city-founding-system';
 import { canFoundCityAt } from '@/systems/city-territory-system';
-import { isFoundingSiteExposed, visibleWarStrikers } from './ai-founding-safety';
+import { isFoundingSiteExposed, knownWarStrikers } from './ai-founding-safety';
 import { getOwnedCities, getOwnedCityCount } from '@/systems/city-ownership';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';
@@ -117,6 +117,7 @@ import { getCapitalCity, getCapitalCityId } from '@/systems/capital-system';
 import { classifyOwner, isAlwaysHostilePair } from '@/kernel/owner-kind';
 import { buildDiplomaticStrengthEstimates } from '@/systems/diplomatic-strength';
 import { processMajorCivStrategicTurn } from './ai-major-turn';
+import { escortSettlers } from './ai-settler-escort';
 import { coordinateTactics } from './ai-tactical-coordinator';
 import { applyAiPromotions } from '@/systems/unit-promotions';
 import { chooseIdleDepletedShipReturn } from './ai-tactics';
@@ -660,7 +661,7 @@ function processAITurnInternal(
   // #1866: a journey spends the turn's whole movement, so a settler reaches its site with none left. It founds next
   // turn where it stands; it is not idle, and must not be sent on to whatever site is best this round.
   const settlersWaitingToFound = new Set<string>();
-  const warStrikers = visibleWarStrikers(newState, civId);
+  const warStrikers = knownWarStrikers(newState, civId);
   for (const settler of settlers) {
     const enRouteJourney = settler.automation?.mode === 'journey'
       && hexKey(settler.position) !== hexKey(settler.automation.destination);
@@ -785,9 +786,12 @@ function processAITurnInternal(
 
   // #2308: the army, its ships and its aircraft move first, as one. No later step sends a unit they have ordered
   // anywhere, and no plan orders it again; one that stands in a city counts as its guard, and one may be told to rest.
-  const coordinated = coordinateTactics(newState, civId, preparedForTurn, new Set([
+  const heldUnitIds = new Set([
     ...recoveryUnitIds, ...preparedForTurn.assignments.recoveryUnitIds, ...Object.keys(preparedForTurn.portfolio.upgradeRoutesByUnitId),
-  ]), bus);
+  ]);
+  const { state: escorted, escortIds } = escortSettlers(newState, civId, preparedForTurn, heldUnitIds, bus);
+  const coordinated = coordinateTactics(escorted, civId, preparedForTurn, new Set([...heldUnitIds, ...escortIds]), bus);
+  for (const id of escortIds) coordinated.claim(id);
   newState = coordinated.state;
   civ = requireMajorCiv(newState.civilizations, civId, 'processAITurnInternal');
 

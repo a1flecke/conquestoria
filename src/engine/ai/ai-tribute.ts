@@ -13,6 +13,8 @@
 import type { GameState, HexCoord } from '@/core/types';
 import { getTributeDemandEligibility, getTributeDemandStanding, getTributeStrengthDenial } from '@/systems/diplomacy-tribute';
 import { estimatePerceivedCivStrength, type ViewerMilitaryIntel } from '@/systems/diplomatic-strength';
+import { classifyOwner } from '@/kernel/owner-kind';
+import { isAtWar } from '@/systems/diplomacy-queries';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { hexKey, mapDistance, mapHexesInRange } from '@/kernel/hex-utils';
 import { getMovementCost } from '@/systems/unit-movement-cost';
@@ -107,14 +109,19 @@ export function chooseWarScoutTarget(
     }
     return walkable.has(hexKey(coord));
   };
-  const era = resolveCivilizationEra(requireMajorCiv(state.civilizations, civId, 'chooseWarScoutTarget').techState.completed);
+  const civ = requireMajorCiv(state.civilizations, civId, 'chooseWarScoutTarget');
+  const era = resolveCivilizationEra(civ.techState.completed);
   const own = estimatePerceivedCivStrength(perception, civId, era);
-  for (const targetCivId of [...warTargetIds].sort()) {
+  // #2309 (#2210): the rivals this civ wants to fight first, then every other one it has met and at peace with it whose
+  // army it knows nothing of. Without that look an army could stand across the border and count as no army at all.
+  const others = perception.knownCivIds.filter(id => classifyOwner(id) === 'major' && !warTargetIds.has(id)
+    && !isAtWar(civ.diplomacy, id) && !estimatePerceivedCivStrength(perception, id, era).hasUsableObservation);
+  for (const targetCivId of [...[...warTargetIds].sort(), ...others.sort()]) {
     if (getTributeDemandStanding(state, civId, targetCivId) === 'spurned') continue;
     const eligibility = getTributeDemandEligibility(state, civId, targetCivId, { intel: perception });
     // #2210: before the era a demand needs, the army still has to be seen: an early war on an overmatched rival is
     // judged by the same margin. `too-early` is answered before the army is looked at, so it is asked here.
-    const unseen = !eligibility.ok && (eligibility.reason === 'unknown-military' || (eligibility.reason === 'too-early'
+    const unseen = !warTargetIds.has(targetCivId) || !eligibility.ok && (eligibility.reason === 'unknown-military' || (eligibility.reason === 'too-early'
       && getTributeStrengthDenial(own, estimatePerceivedCivStrength(perception, targetCivId, era)) === 'unknown-military'));
     if (!unseen) continue;
     // #1922: every city of the rival the civ can place, nearest first. Only the nearest used to be tried, so a rival whose

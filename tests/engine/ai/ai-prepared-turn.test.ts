@@ -878,11 +878,11 @@ describe('prepared major-civilization planning', () => {
         expect(journeyTo(prepareMajorCivStrategicPlan(state, fixtureValue(civ).id), 'war-scout')).toBeUndefined();
       });
 
-      it('does not scout a rival it has no wish to fight', () => {
+      it('goes to look at a met rival\'s army even with no wish to fight it (#2309)', () => {
         const { state, civ } = unseenArmyState('war-scout-friend', 60);
         expect(getPersonalityWarTargets(state, fixtureValue(civ).id, buildMajorCivPerception(state, fixtureValue(civ).id),
           resolveCivDefinition(state, fixtureValue(civ).civType)!.personality, NATIONAL_INTENT_POSTURE.develop).has('player')).toBe(false);
-        expect(journeyTo(prepareMajorCivStrategicPlan(state, fixtureValue(civ).id), 'war-scout')).toBeUndefined();
+        expect(journeyTo(prepareMajorCivStrategicPlan(state, fixtureValue(civ).id), 'war-scout')).toBeDefined();
       });
 
       it('asks for a scout when it has none, though no unexplored land is left', () => {

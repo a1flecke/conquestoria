@@ -124,8 +124,10 @@ export function prepareReconnaissance(input: ReconnaissanceInput): PreparedRecon
   // The free scout with the shortest walk goes to look, even off a journey to the frontier; none goes while one already
   // stands within sight of the city or is on its way there. #2210: "nearest" was as the crow flies, so where the way
   // led round water the scouts traded the errand every few rounds and none arrived.
+  const watches = (position: HexCoord): boolean =>
+    warScout !== null && mapDistance(state.map, position, warScout.cityPosition) <= WAR_SCOUT_SIGHT_RANGE;
   const warScoutJourneys = warScout && !freeScouts.some(unit =>
-    mapDistance(state.map, unit.position, warScout.cityPosition) <= WAR_SCOUT_SIGHT_RANGE
+    watches(unit.position)
     || (unit.automation?.mode === 'journey' && hexKey(unit.automation.destination) === hexKey(warScout.destination)))
     ? freeScouts
       .flatMap(unit => {
@@ -165,7 +167,8 @@ export function prepareReconnaissance(input: ReconnaissanceInput): PreparedRecon
     if (frontier) {
       return mapDistance(state.map, unit.position, frontier) > EXPLORE_TARGET_SEARCH_RADIUS ? send(frontier) : [];
     }
-    return send(scoutHome(unit.position));
+    // #2309: one that is watching a rival whose army nobody has seen stays and watches.
+    return watches(unit.position) ? [] : send(scoutHome(unit.position));
   });
 
   return {

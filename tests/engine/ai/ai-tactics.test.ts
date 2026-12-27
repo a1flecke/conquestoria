@@ -2002,8 +2002,7 @@ describe('#1064 settler movement', () => {
     expect(settlerBehindOwnSoldiers(2).wayRound).not.toBeNull();
   });
 
-  // Known defect, fixed under #2309: make this a plain `it` there.
-  it.fails('takes the way round instead of waiting behind them', () => {
+  it('takes the way round instead of waiting behind them', () => {
     expect(settlerBehindOwnSoldiers(2).chosen).toMatchObject({ kind: 'move', unitId: 'settler-1' });
   });
 

@@ -9,15 +9,15 @@
  *
  * Only civs the actor is at war with count. Barbarians roam everywhere from the first turn; their camps are already
  * kept off the site list (`knownCampKeys`), and counting every passing raider would stop expansion outright.
- * Fog-safe: only units the actor sees now, and not concealed from it.
+ * Fog-safe: only units the actor sees now or remembers, as they appear to it.
  */
 import type { HexCoord } from '@/kernel/hex';
 import { getUnitAttackProfile } from '@/systems/attack-targeting';
 import { isCityBombardmentCapable } from '@/systems/city-bombardment-system';
 import { canUnitOccupyCity } from '@/systems/city-capture-system';
 import { isPositionCoastal } from '@/systems/city-lifecycle';
-import { isUnitConcealedFrom } from '@/systems/concealment';
-import { isVisible } from '@/systems/fog-of-war';
+import { collectPerceivedUnits } from '@/systems/viewer-military-intel';
+import { entryOf } from '@/systems/record-entry';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { getMajorCiv } from '@/systems/civilization-liveness';
@@ -25,7 +25,7 @@ import { hasAICombatRole } from '@/systems/unit-strategic-roles';
 
 // The world and unit-type contracts, read off the functions this file already calls rather than from the
 // `@/core/types` compatibility barrel (shrink-only, #1361).
-type GameState = Parameters<typeof isUnitConcealedFrom>[0];
+type GameState = Parameters<typeof collectPerceivedUnits>[0];
 type UnitType = Parameters<typeof getUnitAttackProfile>[0];
 
 /**
@@ -60,26 +60,22 @@ export interface WarStriker {
   reach: number;
 }
 
-/** Units of civs `civId` is at war with that it sees now and that could take or bombard a city. */
-export function visibleWarStrikers(state: Readonly<GameState>, civId: string): WarStriker[] {
+/**
+ * Units of civs `civId` is at war with that could take or bombard a city: those it sees now, and those it has lost sight
+ * of within the intel window, where it last saw them. #2309: with only the first, a settler turned away from an archer
+ * beside its site, forgot it one tile back, and came again four times.
+ */
+export function knownWarStrikers(state: Readonly<GameState>, civId: string): WarStriker[] {
   const civ = getMajorCiv(state.civilizations, civId);
   if (!civ || civ.diplomacy.atWarWith.length === 0) return [];
   const enemies = new Set(civ.diplomacy.atWarWith);
-  const strikers: WarStriker[] = [];
-  for (const unit of Object.values(state.units)) {
-    if (unit.transportId || !enemies.has(unit.owner)) continue;
-    if (!isVisible(civ.visibility, unit.position) || isUnitConcealedFrom(state, unit, civId)) continue;
-    const definition = UNIT_DEFINITIONS[unit.type];
-    if (definition.strength <= 0) continue;
-    if (!canUnitOccupyCity({ type: unit.type }) && !isCityBombardmentCapable({ type: unit.type, owner: unit.owner })) continue;
-    strikers.push({
-      owner: unit.owner,
-      type: unit.type,
-      position: unit.position,
-      reach: definition.movementPoints + getUnitAttackProfile(unit.type).range,
-    });
-  }
-  return strikers;
+  return collectPerceivedUnits(state, civId, owner => enemies.has(owner)).flatMap(({ id, owner, type, position, confidence }) => {
+    if (!type || !position || (confidence === 'visible' && entryOf(state.units, id)?.transportId)) return [];
+    const definition = UNIT_DEFINITIONS[type];
+    if (definition.strength <= 0) return [];
+    if (!canUnitOccupyCity({ type }) && !isCityBombardmentCapable({ type, owner })) return [];
+    return [{ owner, type, position, reach: definition.movementPoints + getUnitAttackProfile(type).range }];
+  });
 }
 
 /** Whether one of `strikers` can strike a city standing on `position` this turn. */
@@ -103,7 +99,7 @@ export function isFoundingSiteExposed(
   state: Readonly<GameState>,
   civId: string,
   site: HexCoord,
-  strikers: readonly WarStriker[] = visibleWarStrikers(state, civId),
+  strikers: readonly WarStriker[] = knownWarStrikers(state, civId),
 ): boolean {
   if (!isStruckBy(state, strikers, site)) return false;
   const key = hexKey(site);
