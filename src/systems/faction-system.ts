@@ -22,6 +22,7 @@ import {
   canGarrisonCity,
   createUnrestEvaluationContext,
 } from './faction-unrest-model';
+import { withCity } from '@/systems/city-record';
 
 // --- Rebel spawning ---
 //
@@ -68,13 +69,7 @@ function spawnRebelUnits(city: City, state: GameState): Pick<GameState, 'units' 
 function clearEraOneUnrestForCity(state: GameState, cityId: string): GameState {
   const city = state.cities[cityId];
   if (!city || (city.unrestLevel === 0 && city.unrestTurns === 0 && city.spyUnrestBonus === 0)) return state;
-  return {
-    ...state,
-    cities: {
-      ...state.cities,
-      [cityId]: { ...city, unrestLevel: 0, unrestTurns: 0, spyUnrestBonus: 0 },
-    },
-  };
+  return withCity(state, { ...city, unrestLevel: 0, unrestTurns: 0, spyUnrestBonus: 0 });
 }
 
 export function processFactionTurn(state: GameState, bus: EventBus): GameState {
@@ -98,16 +93,7 @@ export function processFactionTurn(state: GameState, bus: EventBus): GameState {
     // Clear expired conquestTurn
     if (city.conquestTurn !== undefined &&
         (nextState.turn - city.conquestTurn) >= CONQUEST_UNREST_DURATION) {
-      nextState = {
-        ...nextState,
-        cities: {
-          ...nextState.cities,
-          // #1338: a city that is no longer held by recent conquest must not retain
-          // an Imperial Levy. Clearing the marker here (the authoritative state) is
-          // what makes the levy's eligibility self-enforcing.
-          [cityId]: { ...city, conquestTurn: undefined, levy: undefined, levyChangedTurn: undefined },
-        },
-      };
+      nextState = withCity(nextState, { ...city, conquestTurn: undefined, levy: undefined, levyChangedTurn: undefined });
     }
 
     const currentCity = nextState.cities[cityId];
@@ -124,10 +110,7 @@ export function processFactionTurn(state: GameState, bus: EventBus): GameState {
       const immune = (updated.concessionImmunityUntilTurn ?? 0) > nextState.turn;
       if (pressure > UNREST_TRIGGER_PRESSURE && !immune) {
         updated = { ...updated, unrestLevel: 1, unrestTurns: 0 };
-        nextState = {
-          ...nextState,
-          cities: { ...nextState.cities, [cityId]: updated },
-        };
+        nextState = withCity(nextState, updated);
         bus.emit('faction:unrest-started', { cityId, owner: city.owner });
         const contagion = getContagionSpread(cityId, nextState);
         if (contagion.pressure > 0 && contagion.nearestCityId) {
@@ -142,29 +125,20 @@ export function processFactionTurn(state: GameState, bus: EventBus): GameState {
       const garrisoned = canGarrisonCity(cityId, nextState);
       if (pressure <= UNREST_TRIGGER_PRESSURE || garrisoned) {
         updated = { ...updated, unrestLevel: 0, unrestTurns: 0 };
-        nextState = {
-          ...nextState,
-          cities: { ...nextState.cities, [cityId]: updated },
-        };
+        nextState = withCity(nextState, updated);
         bus.emit('faction:unrest-resolved', { cityId, owner: city.owner });
       } else {
         updated = { ...updated, unrestTurns: updated.unrestTurns + 1 };
         if (updated.unrestTurns >= REVOLT_UNREST_TURNS) {
           updated = { ...updated, unrestLevel: 2, unrestTurns: 0 };
-          nextState = {
-            ...nextState,
-            cities: { ...nextState.cities, [cityId]: updated },
-          };
+          nextState = withCity(nextState, updated);
           nextState = {
             ...nextState,
             ...spawnRebelUnits(updated, nextState),
           };
           bus.emit('faction:revolt-started', { cityId, owner: city.owner });
         } else {
-          nextState = {
-            ...nextState,
-            cities: { ...nextState.cities, [cityId]: updated },
-          };
+          nextState = withCity(nextState, updated);
         }
       }
     } else {
@@ -174,17 +148,11 @@ export function processFactionTurn(state: GameState, bus: EventBus): GameState {
       );
       if (nearbyRebels.length === 0 && (pressure <= UNREST_TRIGGER_PRESSURE || canGarrisonCity(cityId, nextState))) {
         updated = { ...updated, unrestLevel: 0, unrestTurns: 0 };
-        nextState = {
-          ...nextState,
-          cities: { ...nextState.cities, [cityId]: updated },
-        };
+        nextState = withCity(nextState, updated);
         bus.emit('faction:unrest-resolved', { cityId, owner: city.owner });
       } else {
         updated = { ...updated, unrestTurns: updated.unrestTurns + 1 };
-        nextState = {
-          ...nextState,
-          cities: { ...nextState.cities, [cityId]: updated },
-        };
+        nextState = withCity(nextState, updated);
         if (updated.unrestTurns >= BREAKAWAY_REVOLT_TURNS) {
           nextState = createBreakawayFromCity(nextState, cityId, bus);
         }

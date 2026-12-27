@@ -28,6 +28,7 @@ import {
 import { announceUnitProduction, completeUnitProduction } from '@/systems/unit-production-completion';
 import { beginCityMaterialOccurrence, consumeCityMaterialCommitment, getCityMaterialProjection, syncCityMaterialCommitment } from '@/systems/city-production-materials';
 import type { CivTurn, CivIncome } from './types';
+import { withCity } from '@/systems/city-record';
 
 interface CityYieldContext {
   /** National projects and Grand Contest prizes: the same figure the city projection shows (#2045). */
@@ -140,7 +141,7 @@ function applyCityTurnResult(state: GameState, turn: CivTurn, cityId: string, re
   const { civId, civ } = turn;
 
     const maturityResult = applyCityMaturity(result.city, civ.techState.completed);
-    newState = { ...newState, cities: { ...newState.cities, [cityId]: maturityResult.city } };
+    newState = withCity(newState, maturityResult.city);
 
     // cyberMarketDisruption tick: 1 gold penalty per turn remaining, then expire
     {
@@ -149,7 +150,7 @@ function applyCityTurnResult(state: GameState, turn: CivTurn, cityId: string, re
         income.totalGold = Math.max(0, income.totalGold - 1);
         const remaining = disruptedCity.cyberMarketDisruption.turnsRemaining - 1;
         const cyberMarketDisruption = remaining > 0 ? { turnsRemaining: remaining } : undefined;
-        newState = { ...newState, cities: { ...newState.cities, [cityId]: { ...disruptedCity, cyberMarketDisruption } } };
+        newState = withCity(newState, { ...disruptedCity, cyberMarketDisruption });
       }
     }
     if (maturityResult.changed && maturityResult.previous !== maturityResult.current) {

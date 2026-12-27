@@ -45,6 +45,7 @@ import {
 } from '@/systems/civilization-elimination-system';
 import { surviveLethalHitWithGeneTherapy } from '@/systems/gene-therapy-system';
 import { lehmerRng } from '@/kernel/deterministic-rng';
+import { withCity } from '@/systems/city-record';
 
 /** Age-of-Sail through ironclad — boarding-action flavor. Everything else
  * (destroyer onward) uses modern "disabled and captured" phrasing. Same
@@ -440,10 +441,7 @@ function applyCombatVictoryProduction(state: GameState, victorCivId: string, pos
   }
   if (!nearest) return state;
   const { city } = nearest;
-  return {
-    ...state,
-    cities: { ...state.cities, [city.id]: { ...city, productionProgress: city.productionProgress + bonus.productionBonus } },
-  };
+  return withCity(state, { ...city, productionProgress: city.productionProgress + bonus.productionBonus });
 }
 
 /**

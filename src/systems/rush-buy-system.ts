@@ -21,6 +21,7 @@ import {
   type EconomyProjection,
   type RushBuyDisabledReason,
 } from './economy-system';
+import { withCity } from '@/systems/city-record';
 
 /**
  * #1415: true when the city's own production finishes its active item this turn
@@ -103,12 +104,8 @@ export function rushBuyActiveProduction(
   }
 
   let nextState: GameState = {
-    ...candidate,
+    ...withCity(candidate, completion.city),
     idCounters: { ...candidate.idCounters },
-    cities: {
-      ...candidate.cities,
-      [cityId]: completion.city,
-    },
     civilizations: {
       ...candidate.civilizations,
       [civId]: nextCiv,

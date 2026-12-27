@@ -22,6 +22,7 @@ import { initializeLegendaryWonderProjectsForCity } from '@/systems/legendary-wo
 import { getFoundingBonusProduction } from '@/systems/tech-yield-definitions';
 import { removeUnits } from '@/systems/unit-removal-system';
 import { findPath } from '@/systems/unit-pathfinding';
+import { withCity } from '@/systems/city-record';
 
 export interface FoundCityInStateResult {
   state: GameState;
@@ -84,11 +85,7 @@ export function foundCityInState(
   const recoveredFromNearDefeat = nextCivilization.nearDefeat === true
     && existingOwnedCityIds.length >= 1;
   nextState = {
-    ...nextState,
-    cities: {
-      ...nextState.cities,
-      [city.id]: city,
-    },
+    ...withCity(nextState, city),
     civilizations: {
       ...nextState.civilizations,
       [settler.owner]: {

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { City, Civilization, GameState, MinorCivState } from '@/core/types';
+import { withCity } from '@/systems/city-record';
 import { getOwnedCities, getOwnedCityCount } from '@/systems/city-ownership';
 
 function cityFixture(id: string, owner: string): City {
@@ -148,5 +149,26 @@ describe('city-ownership', () => {
         expect(getOwnedCityCount(state, ownerId)).toBe(0);
       }
     });
+  });
+});
+
+describe('withCity', () => {
+  it('replaces one city and leaves the input and every other record alone', () => {
+    const second = cityFixture('c2', 'ai-1');
+    const state = stateFixture({ cities: { c1: cityFixture('c1', 'player'), c2: second } });
+    const before = structuredClone(state);
+    const grown = { ...cityFixture('c1', 'player'), population: 4 };
+
+    const next = withCity(state, grown);
+
+    expect(next.cities.c1).toBe(grown);
+    expect(next.cities.c2).toBe(second);
+    expect({ ...next, cities: state.cities }).toEqual(state);
+    expect(state).toEqual(before);
+  });
+
+  it('adds a city under its own id', () => {
+    const state = stateFixture({ cities: { c1: cityFixture('c1', 'player') } });
+    expect(Object.keys(withCity(state, cityFixture('c-new', 'player')).cities)).toEqual(['c1', 'c-new']);
   });
 });

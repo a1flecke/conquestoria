@@ -99,7 +99,7 @@ Module layering is in `system-module-maps.md`; a read other domains need belongs
 ## Immutable Turn Processing
 - Systems that process a turn return a new `GameState`; never write `state.cities[id] = …`, `state.units[id] = …`,
   `state.civilizations[id] = …` or nested fields. Enforced by the source rule and `check-src-edit.sh`.
-- Spread-copy (`{ ...state, cities: { ...state.cities, [id]: { ...city, field } } }`); chain updates by threading
+- Replace one record with `withCity(state, { ...city, field })`, `withUnit` or `withMajorCiv`; chain with
   `let nextState = state;`. Spawn helpers return the new `units` map.
 
 ## Diplomacy Lifecycle

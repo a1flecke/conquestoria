@@ -13,6 +13,7 @@ import { executeUnitMove } from '@/systems/unit-movement-system';
 import { ScenarioError, type ScenarioState } from '@/engine/setup/scenario-types';
 import { applyCityStep } from './city-step';
 import { applyUnitStep } from './unit-step';
+import { withCity } from '@/systems/city-record';
 
 const BUYER = 'player';
 const SELLER = 'ai-1';
@@ -155,8 +156,5 @@ export function configureFreightReplay(initial: ScenarioState, shortDetour: bool
   const harbor = enqueueCityProduction(funded, NORTH, 'harbor');
   if (!harbor.ok) throw new ScenarioError(harbor.reason);
   const productionProgress = getProductionCostForCivItem(harbor.state, BUYER, NORTH, 'harbor') - 18;
-  return {
-    ...harbor.state,
-    cities: { ...harbor.state.cities, [NORTH]: { ...requireIndex(harbor.state.cities, NORTH), productionProgress } },
-  };
+  return withCity(harbor.state, { ...requireIndex(harbor.state.cities, NORTH), productionProgress });
 }

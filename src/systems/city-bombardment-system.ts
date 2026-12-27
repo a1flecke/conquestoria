@@ -29,6 +29,7 @@ import { surviveLethalHitWithGeneTherapy } from '@/systems/gene-therapy-system';
 import { canSpendUnitAction } from '@/systems/unit-order-state';
 import { isBasedAirUnit } from '@/systems/air-base-state';
 import { withUnit } from '@/systems/unit-record';
+import { withCity } from '@/systems/city-record';
 
 export type CityBombardmentSource = 'player' | 'ai';
 
@@ -263,13 +264,7 @@ export function resolveUnitCityBombardment(
   let nextState = applyCitySiegeOutcome(battery.state, city.id, siege);
   const bombardedCity = nextState.cities[city.id];
   if (bombardedCity) {
-    nextState = {
-      ...nextState,
-      cities: {
-        ...nextState.cities,
-        [city.id]: { ...bombardedCity, bombardment: recordBombardment(city, state.turn, siege.hpLost) },
-      },
-    };
+    nextState = withCity(nextState, { ...bombardedCity, bombardment: recordBombardment(city, state.turn, siege.hpLost) });
   }
 
   // Walls answer an adjacent bombardier regardless of garrison: `hasGarrison: false` is

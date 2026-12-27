@@ -33,6 +33,7 @@ import { resolveCivDefinition } from '@/systems/civ-registry';
 import { getCivAvailableResources } from '@/systems/resource-acquisition-system';
 import { getActiveResourceSourceCount } from '@/systems/resource-acquisition-system';
 import { beginCityMaterialOccurrence, syncCityMaterialCommitment } from '@/systems/city-production-materials';
+import { withCity } from '@/systems/city-record';
 
 export type LegendaryWonderBlocker =
   | { kind: 'quest-incomplete'; incompleteStepIds: string[] }
@@ -686,15 +687,11 @@ export function scrapLegendaryWonderConstruction(
     ? 'lost_race'
     : reason === 'resource-count-quest-lost' ? 'questing' : 'ready_to_build';
   const result: GameState = {
-    ...state,
-    cities: {
-      ...state.cities,
-      [city.id]: {
+    ...withCity(state, {
         ...city,
         productionQueue: city.productionQueue.filter(item => item !== queueItem),
         productionProgress: active ? 0 : city.productionProgress,
-      },
-    },
+      }),
     civilizations: {
       ...state.civilizations,
       [project.ownerId]: {

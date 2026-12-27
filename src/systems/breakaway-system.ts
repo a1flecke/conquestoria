@@ -19,6 +19,7 @@ import {
   reconcileCivilizationLiveness,
 } from '@/systems/civilization-elimination-system';
 import { clamp } from '@/kernel/compare';
+import { withCity } from '@/systems/city-record';
 
 export const BREAKAWAY_ESTABLISHMENT_TURNS = 50;
 /** An established breakaway can still be talked back, once relations reach the most that peace alone gives (+30). */
@@ -260,15 +261,11 @@ export function createBreakawayFromCity(
   }
 
   const nextState: GameState = {
-    ...withBreakaway,
+    ...withCity(withBreakaway, updatedCity),
     units: updatedUnits,
     map: {
       ...released.map,
       tiles: updatedMapTiles,
-    },
-    cities: {
-      ...released.cities,
-      [cityId]: updatedCity,
     },
   };
 
@@ -467,14 +464,10 @@ export function reconquerBreakawayCity(
   }
 
   return {
-    ...state,
+    ...withCity(state, updatedCity),
     map: {
       ...state.map,
       tiles: updatedMapTiles,
-    },
-    cities: {
-      ...state.cities,
-      [cityId]: updatedCity,
     },
     civilizations: {
       ...state.civilizations,

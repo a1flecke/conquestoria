@@ -251,6 +251,7 @@ import {
   strategicArsenalValueScore, submarineThreatScore, unrestReliefScore, worldRaceScore,
   type ProductionPassMemo, type UnrestReliefBaseline,
 } from './ai-production-scoring';
+import { withCity } from '@/systems/city-record';
 
 export { economyValue };
 
@@ -776,10 +777,7 @@ function fillEmptyAIQueues(
       idleMode ??= chooseAIIdleProductionMode(nextState, civId);
       converted[city.id] = idleMode;
       if (current.idleProduction !== idleMode) {
-        const converting: GameState = {
-          ...nextState,
-          cities: { ...nextState.cities, [city.id]: setIdleProduction(current, idleMode) },
-        };
+        const converting: GameState = withCity(nextState, setIdleProduction(current, idleMode));
         carryReserveContext(nextState, converting, baselineMemo);
         nextState = converting;
       }
@@ -919,10 +917,7 @@ export function applyAIProductionWithReport(
         const mode = chooseAIIdleProductionMode(nextState, civId);
         converted[cityId] = mode;
         if (requireIndex(nextState.cities, cityId).idleProduction !== mode) {
-          nextState = {
-            ...nextState,
-            cities: { ...nextState.cities, [cityId]: setIdleProduction(requireIndex(nextState.cities, cityId), mode) },
-          };
+          nextState = withCity(nextState, setIdleProduction(requireIndex(nextState.cities, cityId), mode));
         }
       }
 

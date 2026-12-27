@@ -3,6 +3,7 @@ import { requireIndex } from '@/systems/record-entry';
 import type { City, GameState } from '@/core/types';
 import { CONQUEST_UNREST_DURATION } from './faction-unrest-model';
 import { FEDERALISM_TECH_ID } from './faction-federalism';
+import { withCity } from '@/systems/city-record';
 
 /**
  * #1338: the light-only Imperial Levy.
@@ -112,17 +113,11 @@ export function setCityLevy(state: GameState, command: SetCityLevyCommand): SetC
   const city = requireIndex(state.cities, command.cityId);
   return {
     ok: true,
-    state: {
-      ...state,
-      cities: {
-        ...state.cities,
-        [command.cityId]: {
+    state: withCity(state, {
           ...city,
           levy: command.enabled ? 'light' : undefined,
           levyChangedTurn: state.turn,
-        },
-      },
-    },
+        }),
   };
 }
 

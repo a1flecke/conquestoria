@@ -42,6 +42,7 @@ import { getMinorCivLeaguePreference } from '@/systems/minor-civ-league-system';
 import { getBlockingMapEntityKeysForOwner } from '@/systems/unit-movement-legality';
 import { isRecord } from '@/kernel/guards';
 import { withUnit } from '@/systems/unit-record';
+import { withCity } from '@/systems/city-record';
 
 export const MINOR_CIV_ECONOMY_TUNING = {
   explorer: {
@@ -733,13 +734,10 @@ function performMinorCivEmergencyLevy(
   }
 
   const city = requireIndex(state.cities, requireIndex(state.minorCivs, minorCivId).cityId);
-  let nextState: GameState = {
-    ...withUnit(spawned.state, { ...requireIndex(spawned.state.units, spawned.unitId), health: MINOR_CIV_LEVY_UNIT_HEALTH }),
-    cities: {
-      ...spawned.state.cities,
-      [city.id]: { ...requireIndex(spawned.state.cities, city.id), population: city.population - MINOR_CIV_LEVY_POPULATION_COST },
-    },
-  };
+  let nextState: GameState = withCity(
+    withUnit(spawned.state, { ...requireIndex(spawned.state.units, spawned.unitId), health: MINOR_CIV_LEVY_UNIT_HEALTH }),
+    { ...requireIndex(spawned.state.cities, city.id), population: city.population - MINOR_CIV_LEVY_POPULATION_COST },
+  );
   nextState = updateMinorEconomy(nextState, minorCivId, {
     levyCooldownUntilTurn: nextState.turn + MINOR_CIV_LEVY_COOLDOWN_TURNS,
     localRecoveryUntilTurn: nextState.turn + tuning.recoveryTurns,
@@ -841,13 +839,7 @@ export function processMinorCivEconomyTurn(
     const chosen = chooseMinorCivQueueItem(nextState, minorCivId);
     queue = chosen ? [chosen] : [];
     madeQueueDecision = true;
-    nextState = {
-      ...nextState,
-      cities: {
-        ...nextState.cities,
-        [city.id]: { ...currentCity, productionQueue: queue },
-      },
-    };
+    nextState = withCity(nextState, { ...currentCity, productionQueue: queue });
   }
 
   // #954 (M5, #490 audit): a unit already queued can legally sit at the head across several
@@ -869,17 +861,11 @@ export function processMinorCivEconomyTurn(
     if (liveUnitsBeforeCompletion >= liveCap) {
       const remainingQueue = queueHeadAfterDecision.slice(1);
       const cityBeforeDrop = requireIndex(nextState.cities, city.id);
-      nextState = {
-        ...nextState,
-        cities: {
-          ...nextState.cities,
-          [city.id]: {
+      nextState = withCity(nextState, {
             ...cityBeforeDrop,
             productionQueue: remainingQueue,
             productionProgress: remainingQueue.length === 0 ? 0 : cityBeforeDrop.productionProgress,
-          },
-        },
-      };
+          });
     }
   }
 
@@ -927,10 +913,7 @@ export function processMinorCivEconomyTurn(
       availableResources,
     }),
   );
-  nextState = {
-    ...nextState,
-    cities: { ...nextState.cities, [city.id]: processed.city },
-  };
+  nextState = withCity(nextState, processed.city);
 
   let completed: MinorCivEconomyTurnResult['completed'];
   if (processed.completedUnit) {

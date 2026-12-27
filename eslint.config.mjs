@@ -36,6 +36,10 @@ const handWrittenUnitWrite = {
   selector: 'Property[key.name="units"] > ObjectExpression[properties.length=2][properties.0.argument.property.name="units"][properties.1.computed=true]',
   message: 'Use withUnit(state, unit) from @/systems/unit-record.',
 };
+const handWrittenCityWrite = {
+  selector: 'Property[key.name="cities"] > ObjectExpression[properties.length=2][properties.0.argument.property.name="cities"][properties.1.computed=true]',
+  message: 'Use withCity(state, city) from @/systems/city-record.',
+};
 
 export default defineConfig([
   { ignores: ['**/.verification/**', '**/dist/**'] },
@@ -69,7 +73,7 @@ export default defineConfig([
         'ts-ignore': true,
         'ts-nocheck': true,
       }],
-      'no-restricted-syntax': ['error', doubleAssertion, htmlInterpolation, sharedHelper, handRolledResult, handWrittenUnitWrite],
+      'no-restricted-syntax': ['error', doubleAssertion, htmlInterpolation, sharedHelper, handRolledResult, handWrittenUnitWrite, handWrittenCityWrite],
       'no-unsanitized/property': ['error', { escape: { methods: ['trustedSpriteMarkup'] } }],
       'no-unsanitized/method': 'error',
       'conquestoria/adapter-commands': 'error',
@@ -83,7 +87,7 @@ export default defineConfig([
   },
   {
     files: ['src/kernel/guards.ts', 'src/kernel/compare.ts', 'src/kernel/text.ts', 'src/kernel/hex-utils.ts', 'src/kernel/trusted-markup.ts', 'src/adapters/ui/dom-text.ts', 'src/engine/ai/ai-personality.ts'],
-    rules: { 'no-restricted-syntax': ['error', doubleAssertion, htmlInterpolation, handRolledResult, handWrittenUnitWrite] },
+    rules: { 'no-restricted-syntax': ['error', doubleAssertion, htmlInterpolation, handRolledResult, handWrittenUnitWrite, handWrittenCityWrite] },
   },
   {
     // #1995: the GameState invariant oracle inspects state that may break its own types (a corrupt save or a buggy
@@ -106,13 +110,13 @@ export default defineConfig([
     },
   },
   {
-    files: ['src/systems/unit-record.ts'],
+    files: ['src/systems/unit-record.ts', 'src/systems/city-record.ts'],
     rules: { 'no-restricted-syntax': ['error', doubleAssertion, htmlInterpolation, sharedHelper, handRolledResult] },
   },
   {
     files: ['src/engine/ai/ai-production.ts'],
     rules: {
-      'no-restricted-syntax': ['error', doubleAssertion, htmlInterpolation, sharedHelper, handRolledResult, handWrittenUnitWrite, {
+      'no-restricted-syntax': ['error', doubleAssertion, htmlInterpolation, sharedHelper, handRolledResult, handWrittenUnitWrite, handWrittenCityWrite, {
         selector: 'BinaryExpression[operator=/^(===|!==|==|!=)$/] > Literal[value="warhead"]',
         message: 'Score buildings via the generic production rules instead of branching on the warhead ID.',
       }, {

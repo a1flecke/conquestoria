@@ -3,6 +3,7 @@ import type { GameState } from '@/core/types';
 import { isAtWar } from '@/systems/diplomacy-queries';
 import { mapDistance } from '@/kernel/hex-utils';
 import { withUnit } from '@/systems/unit-record';
+import { withCity } from '@/systems/city-record';
 
 export type PropagandistAction = 'rally' | 'undermine';
 export type PropagandistActionFailure =
@@ -58,10 +59,7 @@ export function usePropagandistAction(
     const nextCity = { ...city, spyUnrestBonus: Math.max(0, currentSpyUnrest - rallyDelta) };
     return {
       ok: true,
-      state: {
-        ...withUnit(state, { ...unit, hasActed: true, movementPointsLeft: 0, specialActionUsedTurn: state.turn }),
-        cities: { ...state.cities, [cityId]: nextCity },
-      },
+      state: withUnit(withCity(state, nextCity), { ...unit, hasActed: true, movementPointsLeft: 0, specialActionUsedTurn: state.turn }),
       message: `${city.name} rallies against unrest.`,
     };
   }
@@ -75,10 +73,7 @@ export function usePropagandistAction(
   const nextCity = { ...city, spyUnrestBonus: Math.min(MAX_SPY_UNREST, currentSpyUnrest + undermineDelta) };
   return {
     ok: true,
-    state: {
-      ...withUnit(state, { ...unit, hasActed: true, movementPointsLeft: 0, specialActionUsedTurn: state.turn }),
-      cities: { ...state.cities, [cityId]: nextCity },
-    },
+    state: withUnit(withCity(state, nextCity), { ...unit, hasActed: true, movementPointsLeft: 0, specialActionUsedTurn: state.turn }),
     message: `${city.name} faces a visible misinformation campaign.`,
   };
 }

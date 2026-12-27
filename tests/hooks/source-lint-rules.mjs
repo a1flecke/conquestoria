@@ -34,6 +34,13 @@ const cases = [
   },
   {
     rule: 'no-restricted-syntax',
+    bad: `declare const state: { cities: Record<string, { id: string }> }; declare const city: { id: string };
+      export const next = { ...state, cities: { ...state.cities, [city.id]: city } };`,
+    good: `import type { City, GameState } from '@/core/types'; import { withCity } from '@/systems/city-record';
+      declare const state: GameState; declare const city: City; export const next = withCity(state, city);`,
+  },
+  {
+    rule: 'no-restricted-syntax',
     bad: 'export function compareIds(a: string, b: string) { return a.localeCompare(b); }',
     good: "export { compareIds } from '@/kernel/compare';",
   },

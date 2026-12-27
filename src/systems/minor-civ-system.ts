@@ -77,6 +77,7 @@ import { createUnitForCiv, withNewOwner } from './unit-trained-movement-bonus';
 import { applyResearchGain } from './tech-completion-system';
 import { isOnAnotherLandmass } from './landmass-tagger';
 import { withUnit } from '@/systems/unit-record';
+import { withCity } from '@/systems/city-record';
 
 const PLACEMENT_COUNTS: Record<string, [number, number]> = {
   small: [2, 4],
@@ -675,13 +676,7 @@ function applyAllyBonuses(state: GameState, mc: MinorCivState, def: { allyBonus:
           .map(id => state.cities[id])
           .find(c => c && c.productionQueue.length > 0);
         if (cityWithQueue) {
-          state = {
-            ...state,
-            cities: {
-              ...state.cities,
-              [cityWithQueue.id]: { ...cityWithQueue, productionProgress: cityWithQueue.productionProgress + def.allyBonus.amount },
-            },
-          };
+          state = withCity(state, { ...cityWithQueue, productionProgress: cityWithQueue.productionProgress + def.allyBonus.amount });
         }
         break;
       }

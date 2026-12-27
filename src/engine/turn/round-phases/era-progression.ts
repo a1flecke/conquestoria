@@ -7,6 +7,7 @@ import { resolveCivDefinition } from '@/systems/civ-registry';
 import { grantFreeTech } from '@/systems/tech-system';
 import { applyResearchCompletionConsequences } from '@/systems/tech-completion-system';
 import type { RoundPhase, RoundPhaseContext } from './types';
+import { withCity } from '@/systems/city-record';
 
 /**
  * Era bookkeeping after the round's production: the world age moves when the check says so (`era:advanced`);
@@ -37,20 +38,14 @@ function runEraProgression(state: GameState, context: RoundPhaseContext): GameSt
         return bldg?.nationalProject && owner && resolveCivilizationEra(owner.techState.completed) > bldg.nationalProject.homeEra + 1;
       });
       if (staleNPs.length === 0) continue;
-      newState = {
-        ...newState,
-        cities: {
-          ...newState.cities,
-          [cityId]: {
+      newState = withCity(newState, {
             ...city,
             productionQueue: city.productionQueue.filter((item: string) => {
               const bldg = BUILDINGS[item];
               const owner = newState.civilizations[city.owner];
               return !(bldg?.nationalProject && owner && resolveCivilizationEra(owner.techState.completed) > bldg.nationalProject.homeEra + 1);
             }),
-          },
-        },
-      };
+          });
       for (const buildingId of staleNPs) {
         bus.emit('city:national-project-dequeued', { civId: city.owner, cityId, buildingId });
       }
