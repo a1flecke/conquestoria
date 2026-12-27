@@ -57,6 +57,11 @@ export function renderUnitStackPanel(
   wrapper.dataset.unitStackPanel = 'true';
   wrapper.style.cssText = 'background:rgba(0,0,0,0.88);border-radius:12px;padding:12px 16px;border-left:4px solid #e8c170;display:flex;flex-direction:column;gap:8px;';
 
+  let panelState: 'active' | 'closed' = 'active';
+  let wasConnected = false;
+  const isWrapperActive = (): boolean =>
+    panelState === 'active' && (wasConnected ? wrapper.isConnected : container.contains(wrapper));
+
   const topRow = document.createElement('div');
   topRow.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;';
 
@@ -69,7 +74,11 @@ export function renderUnitStackPanel(
   closeButton.textContent = '✕';
   closeButton.setAttribute('aria-label', 'Close unit stack');
   closeButton.style.cssText = 'min-height:44px;min-width:44px;cursor:pointer;font-size:18px;opacity:0.75;background:transparent;border:none;color:white;';
-  closeButton.addEventListener('click', () => callbacks.onClose?.());
+  closeButton.addEventListener('click', () => {
+    if (!isWrapperActive()) return;
+    panelState = 'closed';
+    callbacks.onClose?.();
+  });
   topRow.appendChild(closeButton);
   wrapper.appendChild(topRow);
 
@@ -77,7 +86,10 @@ export function renderUnitStackPanel(
     const cityButton = makeButton();
     cityButton.dataset.stackAction = 'open-city';
     cityButton.textContent = `Open ${city.name}`;
-    cityButton.addEventListener('click', () => callbacks.onOpenCity?.(city.id));
+    cityButton.addEventListener('click', () => {
+      if (!isWrapperActive()) return;
+      callbacks.onOpenCity?.(city.id);
+    });
     wrapper.appendChild(cityButton);
   }
 
@@ -115,9 +127,13 @@ export function renderUnitStackPanel(
 
     row.appendChild(nameLine);
     row.appendChild(statusLine);
-    row.addEventListener('click', () => callbacks.onSelectUnit(unit.id));
+    row.addEventListener('click', () => {
+      if (!isWrapperActive()) return;
+      callbacks.onSelectUnit(unit.id);
+    });
     wrapper.appendChild(row);
   }
 
   container.appendChild(wrapper);
+  wasConnected = wrapper.isConnected;
 }

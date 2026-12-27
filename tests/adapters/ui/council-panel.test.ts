@@ -479,4 +479,47 @@ describe('council-panel visual structure', () => {
     expect(fixtureValue(filterButtons[0]).getAttribute('aria-pressed')).toBe('true');
     expect(visibleSections()).toEqual(expect.arrayContaining(['do-now', 'soon', 'to-win', 'council-drama', 'memory', 'disagreements']));
   });
+
+  it('ignores retained close, talk-level, filter, and card-action clicks after close or replacement', () => {
+    const onClose = vi.fn();
+    const onTalkLevelChange = vi.fn();
+    const onCardAction = vi.fn();
+    const { state, container } = makeCouncilFixture();
+
+    const firstPanel = createCouncilPanel(container, state, {
+      onClose,
+      onTalkLevelChange,
+      onCardAction,
+    });
+    const closeBtn = firstPanel.querySelector<HTMLButtonElement>('header button')!;
+    const chaosBtn = firstPanel.querySelector<HTMLButtonElement>('button[data-talk-level="chaos"]')!;
+    const filterBtn = firstPanel.querySelector<HTMLButtonElement>('button[data-council-filter="do-now"]')!;
+    const scoutBtn = Array.from(firstPanel.querySelectorAll('button')).find(b => b.textContent === 'Scout')!;
+
+    closeBtn.click();
+    closeBtn.click();
+    chaosBtn.click();
+    filterBtn.click();
+    scoutBtn.click();
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onTalkLevelChange).not.toHaveBeenCalled();
+    expect(onCardAction).not.toHaveBeenCalled();
+    expect(chaosBtn.getAttribute('aria-pressed')).toBe('false');
+    expect(filterBtn.getAttribute('aria-pressed')).toBe('false');
+
+    const secondCallbacks = { onClose: vi.fn(), onTalkLevelChange: vi.fn(), onCardAction: vi.fn() };
+    const secondPanel = createCouncilPanel(container, state, secondCallbacks);
+    const staleScoutBtn = Array.from(secondPanel.querySelectorAll('button')).find(b => b.textContent === 'Scout')!;
+    const thirdPanel = createCouncilPanel(container, state, {
+      onClose: vi.fn(),
+      onTalkLevelChange: vi.fn(),
+      onCardAction: vi.fn(),
+    });
+    expect(container.querySelectorAll('#council-panel')).toHaveLength(1);
+    expect(container.contains(thirdPanel)).toBe(true);
+
+    staleScoutBtn.click();
+    expect(secondCallbacks.onCardAction).not.toHaveBeenCalled();
+  });
 });

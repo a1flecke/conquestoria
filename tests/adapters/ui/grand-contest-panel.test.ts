@@ -181,4 +181,41 @@ describe('Grand Contest panel (#1693)', () => {
     expect(bars[0]!.getAttribute('aria-valuenow')).toBe('12');
     expect(bars[1]!.getAttribute('aria-valuenow')).toBe('30');
   });
+
+  it('ignores retained close and donation controls after close or panel replacement', () => {
+    const checkDonation = vi.fn(() => okCheck());
+    const { container, panel, onDonate, onClose } = mount(view(), checkDonation);
+    const closeBtn = button(panel, 'close-grand-contest');
+    const quickBtn = button(panel, 'contest-quick-donate', 0);
+    const input = panel.querySelector<HTMLInputElement>('[data-role="contest-custom-amount"]')!;
+    const giveBtn = button(panel, 'contest-custom-donate');
+
+    closeBtn.click();
+    closeBtn.click();
+    quickBtn.click();
+    input.value = '50';
+    giveBtn.click();
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(checkDonation).not.toHaveBeenCalled();
+    expect(onDonate).not.toHaveBeenCalled();
+
+    const staleCheck = vi.fn(() => okCheck());
+    const staleDonate = vi.fn();
+    const stalePanel = createGrandContestPanel(container, view(), {
+      checkDonation: staleCheck,
+      onDonate: staleDonate,
+      onClose: vi.fn(),
+    });
+    const staleQuick = button(stalePanel, 'contest-quick-donate', 0);
+    createGrandContestPanel(container, view({ turnsLeft: 4 }), {
+      checkDonation: () => okCheck(),
+      onDonate: vi.fn(),
+      onClose: vi.fn(),
+    });
+
+    staleQuick.click();
+    expect(staleCheck).not.toHaveBeenCalled();
+    expect(staleDonate).not.toHaveBeenCalled();
+  });
 });

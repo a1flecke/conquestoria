@@ -173,10 +173,16 @@ export function createCouncilPanel(
   callbacks: CouncilPanelCallbacks,
 ): HTMLDivElement {
   container.querySelector('#council-panel')?.remove();
+  document.getElementById('council-panel')?.remove();
 
   const panel = document.createElement('div');
   panel.id = 'council-panel';
   panel.style.cssText = 'position:absolute;inset:12px 12px 96px 12px;z-index:30;padding:16px 18px;border-radius:14px;background:rgba(15,15,25,0.96);color:#f4f1e8;overflow:auto;font-family:system-ui,sans-serif;';
+
+  let panelState: 'active' | 'closed' = 'active';
+  let wasConnected = false;
+  const isPanelActive = (): boolean =>
+    panelState === 'active' && (wasConnected ? panel.isConnected : container.contains(panel));
 
   // --- Header ---
   const header = document.createElement('header');
@@ -190,7 +196,12 @@ export function createCouncilPanel(
   const closeButton = createGameButton('✕', 'close');
   closeButton.setAttribute('aria-label', 'Close council');
   closeButton.style.fontSize = '18px';
-  closeButton.addEventListener('click', () => callbacks.onClose());
+  closeButton.addEventListener('click', () => {
+    if (!isPanelActive()) return;
+    panelState = 'closed';
+    panel.remove();
+    callbacks.onClose();
+  });
   header.appendChild(closeButton);
 
   panel.appendChild(header);
@@ -210,6 +221,7 @@ export function createCouncilPanel(
     button.setAttribute('aria-pressed', String(isActive));
     button.style.cssText = `min-height:44px;padding:0 14px;border-radius:999px;border:none;cursor:pointer;font-size:12px;font-weight:bold;text-transform:capitalize;background:${isActive ? '#e8c170' : 'rgba(255,255,255,0.08)'};color:${isActive ? '#1a1a2e' : '#f4f1e8'};`;
     button.addEventListener('click', () => {
+      if (!isPanelActive()) return;
       // Immediate visual feedback (don't wait for state-driven re-render)
       for (const b of buttons) {
         const active = b === button;
@@ -246,6 +258,7 @@ export function createCouncilPanel(
   let activeFilter: CouncilSectionFilter = 'all';
 
   const applySectionFilter = (nextFilter: CouncilSectionFilter): void => {
+    if (!isPanelActive()) return;
     activeFilter = nextFilter;
     for (const btn of filterButtons) {
       const isActive = btn.dataset.councilFilter === activeFilter;
@@ -275,12 +288,19 @@ export function createCouncilPanel(
   }
   panel.appendChild(filterBar);
 
+  const onCardAction = callbacks.onCardAction
+    ? (cardId: string, action?: CouncilCardAction) => {
+        if (!isPanelActive()) return;
+        callbacks.onCardAction?.(cardId, action);
+      }
+    : undefined;
+
   // --- Agenda buckets ---
   if (changes.length > 0) sections.push(createSinceLastTurnSection(changes));
-  sections.push(createBucket('do-now', 'Do Now', agenda.doNow, requireIndex(BUCKET_COLORS, 'Do Now'), callbacks.onCardAction));
-  sections.push(createBucket('soon', 'Soon', agenda.soon, requireIndex(BUCKET_COLORS, 'Soon'), callbacks.onCardAction));
-  sections.push(createBucket('to-win', 'To Win', agenda.toWin, requireIndex(BUCKET_COLORS, 'To Win'), callbacks.onCardAction));
-  sections.push(createBucket('council-drama', 'Council Drama', agenda.drama, requireIndex(BUCKET_COLORS, 'Council Drama'), callbacks.onCardAction));
+  sections.push(createBucket('do-now', 'Do Now', agenda.doNow, requireIndex(BUCKET_COLORS, 'Do Now'), onCardAction));
+  sections.push(createBucket('soon', 'Soon', agenda.soon, requireIndex(BUCKET_COLORS, 'Soon'), onCardAction));
+  sections.push(createBucket('to-win', 'To Win', agenda.toWin, requireIndex(BUCKET_COLORS, 'To Win'), onCardAction));
+  sections.push(createBucket('council-drama', 'Council Drama', agenda.drama, requireIndex(BUCKET_COLORS, 'Council Drama'), onCardAction));
 
   // --- Memory ---
   sections.push(createMemorySection(
@@ -299,5 +319,6 @@ export function createCouncilPanel(
   for (const sec of sections) panel.appendChild(sec);
 
   container.appendChild(panel);
+  wasConnected = panel.isConnected;
   return panel;
 }

@@ -20,10 +20,16 @@ export function createRequiredChoicePanel(
   config: RequiredChoiceConfig,
 ): HTMLElement {
   container.querySelector('#required-choice-panel')?.remove();
+  document.getElementById('required-choice-panel')?.remove();
 
   const panel = document.createElement('div');
   panel.id = 'required-choice-panel';
   panel.style.cssText = 'position:absolute;inset:0;background:rgba(12,12,24,0.96);z-index:40;padding:16px;overflow:auto;';
+
+  let panelState: 'active' | 'closed' = 'active';
+  let wasConnected = false;
+  const isPanelActive = (): boolean =>
+    panelState === 'active' && (wasConnected ? panel.isConnected : container.contains(panel));
 
   const title = document.createElement('h2');
   title.textContent = 'Choose Your Next Step';
@@ -37,7 +43,11 @@ export function createRequiredChoicePanel(
 
   const backToMap = createGameButton('Back to map', 'ghost');
   backToMap.style.marginBottom = '16px';
-  backToMap.addEventListener('click', config.onBackToMap);
+  backToMap.addEventListener('click', () => {
+    if (!isPanelActive()) return;
+    panelState = 'closed';
+    config.onBackToMap();
+  });
   panel.appendChild(backToMap);
 
   // Only a section with a decision in it is shown (#1692): the other one used to print
@@ -51,7 +61,10 @@ export function createRequiredChoicePanel(
       button.type = 'button';
       button.textContent = `${choice.label} · ${choice.turns} turns`;
       button.style.cssText = 'display:block;width:100%;text-align:left;margin-bottom:2px;padding:10px;min-height:44px;border-radius:8px;border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.08);color:inherit;';
-      button.addEventListener('click', () => config.onChooseResearch(choice.techId));
+      button.addEventListener('click', () => {
+        if (!isPanelActive()) return;
+        config.onChooseResearch(choice.techId);
+      });
       researchSection.appendChild(button);
       const detail = document.createElement('div');
       detail.dataset.researchDetail = choice.techId;
@@ -60,7 +73,10 @@ export function createRequiredChoicePanel(
       researchSection.appendChild(detail);
     });
     const openTechButton = createGameButton('Open Research', 'secondary');
-    openTechButton.addEventListener('click', () => config.onOpenTech());
+    openTechButton.addEventListener('click', () => {
+      if (!isPanelActive()) return;
+      config.onOpenTech();
+    });
     researchSection.appendChild(openTechButton);
     panel.appendChild(researchSection);
   }
@@ -78,13 +94,19 @@ export function createRequiredChoicePanel(
       buildButton.type = 'button';
       buildButton.textContent = `${choice.cityName}: ${choice.label} · ${choice.turns} turns`;
       buildButton.style.cssText = 'flex:1 1 12rem;text-align:left;padding:10px;min-height:44px;border-radius:8px;border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.08);color:inherit;';
-      buildButton.addEventListener('click', () => config.onChooseCityBuild(choice.cityId, choice.itemId));
+      buildButton.addEventListener('click', () => {
+        if (!isPanelActive()) return;
+        config.onChooseCityBuild(choice.cityId, choice.itemId);
+      });
       row.appendChild(buildButton);
 
       const openCityButton = createGameButton(`Build in ${choice.cityName}`, 'secondary');
       openCityButton.style.maxWidth = '100%';
       openCityButton.style.overflowWrap = 'anywhere';
-      openCityButton.addEventListener('click', () => config.onOpenCity(choice.cityId));
+      openCityButton.addEventListener('click', () => {
+        if (!isPanelActive()) return;
+        config.onOpenCity(choice.cityId);
+      });
       row.appendChild(openCityButton);
 
       citySection.appendChild(row);
@@ -94,5 +116,6 @@ export function createRequiredChoicePanel(
 
   markModal(panel, { cancel: backToMap, initialFocus: backToMap });
   container.appendChild(panel);
+  wasConnected = panel.isConnected;
   return panel;
 }

@@ -179,4 +179,63 @@ describe('required-choice-panel', () => {
       vi.useRealTimers();
     }
   });
+
+  it('ignores retained buttons after Back to map or panel replacement', () => {
+    const callbacks = {
+      onChooseResearch: vi.fn(),
+      onChooseCityBuild: vi.fn(),
+      onOpenTech: vi.fn(),
+      onOpenCity: vi.fn(),
+      onBackToMap: vi.fn(),
+    };
+    const panel = createRequiredChoicePanel(document.body, {
+      researchChoices: [{ techId: 'fire', label: 'Fire', turns: 4 }],
+      cityChoices: [{ cityId: 'city-1', cityName: 'Roma', itemId: 'warrior', label: 'Warrior', turns: 3 }],
+      ...callbacks,
+    });
+    const find = (root: HTMLElement, text: string) =>
+      Array.from(root.querySelectorAll('button')).find(b => b.textContent === text)!;
+
+    find(panel, 'Back to map').click();
+    find(panel, 'Back to map').click();
+    find(panel, 'Fire · 4 turns').click();
+    find(panel, 'Open Research').click();
+    find(panel, 'Roma: Warrior · 3 turns').click();
+    find(panel, 'Build in Roma').click();
+
+    expect(callbacks.onBackToMap).toHaveBeenCalledTimes(1);
+    expect(callbacks.onChooseResearch).not.toHaveBeenCalled();
+    expect(callbacks.onOpenTech).not.toHaveBeenCalled();
+    expect(callbacks.onChooseCityBuild).not.toHaveBeenCalled();
+    expect(callbacks.onOpenCity).not.toHaveBeenCalled();
+
+    const staleCallbacks = {
+      onChooseResearch: vi.fn(),
+      onChooseCityBuild: vi.fn(),
+      onOpenTech: vi.fn(),
+      onOpenCity: vi.fn(),
+      onBackToMap: vi.fn(),
+    };
+    const stalePanel = createRequiredChoicePanel(document.body, {
+      researchChoices: [{ techId: 'fire', label: 'Fire', turns: 4 }],
+      cityChoices: [{ cityId: 'city-1', cityName: 'Roma', itemId: 'warrior', label: 'Warrior', turns: 3 }],
+      ...staleCallbacks,
+    });
+    createRequiredChoicePanel(document.body, {
+      researchChoices: [{ techId: 'wheel', label: 'Wheel', turns: 5 }],
+      cityChoices: [],
+      onChooseResearch: vi.fn(),
+      onChooseCityBuild: vi.fn(),
+      onOpenTech: vi.fn(),
+      onOpenCity: vi.fn(),
+      onBackToMap: vi.fn(),
+    });
+
+    find(stalePanel, 'Fire · 4 turns').click();
+    find(stalePanel, 'Build in Roma').click();
+    find(stalePanel, 'Back to map').click();
+    expect(staleCallbacks.onChooseResearch).not.toHaveBeenCalled();
+    expect(staleCallbacks.onOpenCity).not.toHaveBeenCalled();
+    expect(staleCallbacks.onBackToMap).not.toHaveBeenCalled();
+  });
 });
