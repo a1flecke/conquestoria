@@ -2,7 +2,7 @@ import { published } from '@/kernel/event-bus';
 import { workingStateOf } from '@/core/working-state';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
 import { assertBilateralWar } from '@/engine/state-invariants/entity-invariants';
 import {
@@ -12,10 +12,9 @@ import {
   proposeSettlement,
   enqueueSettlementOffer,
   acceptSettlementOffer,
-  getPendingSettlementOfferForPair,
 } from '@/systems/settlement-system';
 import { isAtWar } from '@/systems/diplomacy-queries';
-import { enqueuePeaceRequest } from '@/systems/diplomacy-requests';
+import { enqueuePeaceRequest, getPendingWarResolutionRequestForPair, PENDING_DIPLOMATIC_REQUEST_TTL_TURNS } from '@/systems/diplomacy-requests';
 import { makeWarGoalFixture } from './helpers/war-goal-fixture';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import type { SettlementTerm } from '@/core/types';
@@ -188,7 +187,7 @@ describe('settlement system (#988)', () => {
       const state = makeWarGoalFixture(bus, { defenderHuman: true });
       const next = proposeSettlement(state, 'attacker', 'defender', [], bus);
       expect(isAtWar(fixtureValue(next.civilizations['attacker']).diplomacy, 'defender')).toBe(true);
-      expect(getPendingSettlementOfferForPair(next, 'attacker', 'defender')).toMatchObject({ fromCivId: 'attacker', toCivId: 'defender' });
+      expect(getPendingWarResolutionRequestForPair(next, 'attacker', 'defender')).toMatchObject({ type: 'settlement', fromCivId: 'attacker', toCivId: 'defender' });
     });
   });
 
@@ -228,12 +227,22 @@ describe('settlement system (#988)', () => {
   });
 
   describe('enqueueSettlementOffer', () => {
-    it('does not double-enqueue against an already-pending request for the same pair', () => {
+    it('replaces an expired peace request while a live one still blocks settlement', () => {
       const bus = new EventBus();
-      const state = makeWarGoalFixture(bus);
+      const proposed = vi.fn();
+      bus.on('diplomacy:settlement-proposed', proposed);
+      const state = makeWarGoalFixture(bus, { defenderHuman: true });
       const withPeace = published(bus, enqueuePeaceRequest(state, 'attacker', 'defender'));
-      const next = published(bus, enqueueSettlementOffer(withPeace, 'attacker', 'defender', []));
-      expect(next).toBe(withPeace);
+      expect(proposeSettlement(withPeace, 'attacker', 'defender', [], bus)).toBe(withPeace);
+      expect(proposed).not.toHaveBeenCalled();
+
+      const expired = { ...withPeace, turn: state.turn + PENDING_DIPLOMATIC_REQUEST_TTL_TURNS };
+      const next = proposeSettlement(expired, 'attacker', 'defender', [], bus);
+      expect(next.pendingDiplomacyRequests).toEqual([{
+        id: `settlement:attacker:defender:${expired.turn}`, type: 'settlement', terms: [],
+        fromCivId: 'attacker', toCivId: 'defender', turnIssued: expired.turn,
+      }]);
+      expect(proposed).toHaveBeenCalledExactlyOnceWith({ fromCivId: 'attacker', toCivId: 'defender', termCount: 0 });
     });
   });
 
@@ -244,19 +253,33 @@ describe('settlement system (#988)', () => {
       const cityId = fixtureValue(state.civilizations['defender']).cities[0];
       const terms: SettlementTerm[] = [{ kind: 'transfer_city', cityId, fromCivId: 'defender', toCivId: 'attacker' }];
       state = workingStateOf(published(bus, enqueueSettlementOffer(state, 'attacker', 'defender', terms)));
-      const request = getPendingSettlementOfferForPair(state, 'attacker', 'defender')!;
+      const request = fixtureValue(getPendingWarResolutionRequestForPair(state, 'attacker', 'defender'));
       const next = acceptSettlementOffer(state, 'defender', request.id, bus);
       expect(fixtureValue(next.cities[fixtureValue(cityId)]).owner).toBe('attacker');
-      expect(getPendingSettlementOfferForPair(next, 'attacker', 'defender')).toBeUndefined();
+      expect(getPendingWarResolutionRequestForPair(next, 'attacker', 'defender')).toBeUndefined();
     });
 
     it('is a no-op if a non-recipient tries to accept', () => {
       const bus = new EventBus();
       let state = makeWarGoalFixture(bus);
       state = workingStateOf(published(bus, enqueueSettlementOffer(state, 'attacker', 'defender', [])));
-      const request = getPendingSettlementOfferForPair(state, 'attacker', 'defender')!;
+      const request = fixtureValue(getPendingWarResolutionRequestForPair(state, 'attacker', 'defender'));
       const next = acceptSettlementOffer(state, 'bystander', request.id, bus);
       expect(next).toBe(state);
+    });
+
+    it('refuses acceptance on the expiry turn without removing the offer or emitting an event', () => {
+      const bus = new EventBus();
+      const emit = vi.spyOn(bus, 'emit');
+      const state = makeWarGoalFixture(bus);
+      const queued = enqueueSettlementOffer(state, 'attacker', 'defender', []).state;
+      const request = fixtureValue(queued.pendingDiplomacyRequests?.[0]);
+      const expired = { ...queued, turn: state.turn + PENDING_DIPLOMATIC_REQUEST_TTL_TURNS };
+      emit.mockClear();
+
+      expect(acceptSettlementOffer(expired, 'defender', request.id, bus)).toBe(expired);
+      expect(emit).not.toHaveBeenCalled();
+      assertBilateralWar(expired);
     });
   });
 
@@ -353,7 +376,6 @@ describe('settlement system (#988)', () => {
         kind: 'release_vassal', vassalId: 'bystander', overlordId: 'defender',
       }).ok).toBe(false);
 
-      const { getPendingSettlementOfferForPair } = await import('@/systems/settlement-system');
       const withExpired = {
         ...state,
         turn: 50,
@@ -366,7 +388,7 @@ describe('settlement system (#988)', () => {
           settlementTerms: [],
         }],
       };
-      expect(getPendingSettlementOfferForPair(withExpired, 'attacker', 'defender')).toBeUndefined();
+      expect(getPendingWarResolutionRequestForPair(withExpired, 'attacker', 'defender')).toBeUndefined();
     });
 
     it('rejects unsafe-integer reparations in validateSettlementTerm', async () => {

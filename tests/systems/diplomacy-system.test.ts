@@ -3,7 +3,7 @@ import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { getRelationship, isAtWar, hasAllianceTreaty, hasTreatyBetween } from '@/systems/diplomacy-queries';
-import { enqueuePeaceRequest, getPendingPeaceRequestForPair, enqueueTreatyProposal, pruneExpiredDiplomaticRequests } from '@/systems/diplomacy-requests';
+import { enqueuePeaceRequest, getPendingWarResolutionRequestForPair, enqueueTreatyProposal, pruneExpiredDiplomaticRequests, PENDING_DIPLOMATIC_REQUEST_TTL_TURNS } from '@/systems/diplomacy-requests';
 import { createDiplomacyState, modifyRelationship, processRelationshipDrift, decayEvents } from '@/systems/diplomacy-state';
 import { acceptDiplomaticRequest, applyDiplomaticAction, getAvailableActions, rejectDiplomaticRequest } from '@/systems/diplomacy-system';
 import { TRADE_TECHS, ALLIANCE_TECHS, NAP_TECHS } from '@/systems/diplomacy-actions';
@@ -491,7 +491,31 @@ describe('diplomacy-system', () => {
       const second = enqueuePeaceRequest(first, 'player', 'ai-1').state;
 
       expect(second.pendingDiplomacyRequests).toHaveLength(1);
-      expect(getPendingPeaceRequestForPair(second, 'player', 'ai-1')).toEqual(first.pendingDiplomacyRequests?.[0]);
+      expect(getPendingWarResolutionRequestForPair(second, 'player', 'ai-1')).toEqual(first.pendingDiplomacyRequests?.[0]);
+    });
+
+    it.each(['peace', 'settlement'] as const)('lets the AI send fresh peace when a queued %s reaches its expiry turn', type => {
+      const state = makeWarState();
+      const bus = new EventBus();
+      const requested: unknown[] = [];
+      bus.on('diplomacy:peace-requested', event => requested.push(event));
+      const queued = { id: 'old-offer', type, fromCivId: 'player', toCivId: 'ai-1', turnIssued: state.turn };
+      const expiryTurn = state.turn + PENDING_DIPLOMATIC_REQUEST_TTL_TURNS;
+      const live = { ...state, turn: expiryTurn - 1, pendingDiplomacyRequests: [queued] };
+
+      const duplicate = applyDiplomaticAction(live, 'ai-1', 'player', 'request_peace', bus);
+      expect(duplicate).toEqual({ ok: false, state: live, reason: 'war-resolution-pending' });
+      expect(duplicate.state).toBe(live);
+      expect(requested).toEqual([]);
+
+      const expired = { ...live, turn: expiryTurn };
+      const replacement = applyDiplomaticAction(expired, 'ai-1', 'player', 'request_peace', bus);
+      expect(replacement.ok).toBe(true);
+      expect(replacement.state.pendingDiplomacyRequests).toEqual([
+        { id: `peace:ai-1:player:${expiryTurn}`, type: 'peace', fromCivId: 'ai-1', toCivId: 'player', turnIssued: expiryTurn },
+      ]);
+      expect(expired.pendingDiplomacyRequests).toEqual([queued]);
+      expect(requested).toEqual([{ fromCivId: 'ai-1', toCivId: 'player' }]);
     });
 
     it('accepts a peace request only for the addressed civ and clears pair requests', () => {

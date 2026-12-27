@@ -57,9 +57,10 @@ import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import {
   enqueuePeaceRequest,
   enqueueTreatyProposal,
+  getPendingWarResolutionRequestForPair,
   isDiplomaticRequestLive,
-  isWarResolutionRequestPair,
   removeDiplomaticRequest,
+  removeWarResolutionRequestsForPair,
 } from '@/systems/diplomacy-requests';
 import {
   canPetitionIndependence,
@@ -137,16 +138,7 @@ export function proposeTreatyAgreement(state: GameState, fromCivId: string, toCi
     }
     bus.emit('diplomacy:peace-made', { civA: fromCivId, civB: toCivId });
     const peaced = makeMajorPeace(state, fromCivId, toCivId, bus);
-    return cancelInvalidNetworkPlans({
-      ...peaced,
-      // Same pair-level war-resolution-request cleanup acceptDiplomaticRequest
-      // does on commit -- an immediate AI-consented peace must not leave the
-      // other side's now-moot "incoming peace/settlement request" rotting in
-      // the panel.
-      pendingDiplomacyRequests: (peaced.pendingDiplomacyRequests ?? []).filter(
-        candidate => !isWarResolutionRequestPair(candidate, fromCivId, toCivId),
-      ),
-    }).state;
+    return cancelInvalidNetworkPlans(removeWarResolutionRequestsForPair(peaced, fromCivId, toCivId)).state;
   }
   if (hasTreatyBetween(state, fromCivId, toCivId, kind)) return state;
   if (target.isHuman) return published(bus, enqueueTreatyProposal(state, fromCivId, toCivId, kind, kind === 'non_aggression_pact' ? 10 : -1));
@@ -229,7 +221,11 @@ export function resolveDiplomaticAction(
   if (action === 'declare_war' && actor.diplomacy.vassalage.vassals.includes(targetCivId)) return deny('vassal-restricted');
 
   if (isOfferedDiplomaticAction(action)) {
-    return checkDiplomaticActionOffer(actor.diplomacy, targetCivId, getDiplomacyActionContext(state, actorId), action);
+    const offer = checkDiplomaticActionOffer(actor.diplomacy, targetCivId, getDiplomacyActionContext(state, actorId), action);
+    // A human recipient needs the queue slot. An immediate AI answer can end the war and clear it.
+    if (offer.ok && action === 'request_peace' && target.isHuman
+      && getPendingWarResolutionRequestForPair(state, actorId, targetCivId)) return deny('war-resolution-pending');
+    return offer;
   }
 
   // Actions outside the offer table keep their own canonical predicate; the executor below calls the same one.
@@ -429,12 +425,9 @@ export function acceptDiplomaticRequest(
 
   bus.emit('diplomacy:peace-made', { civA: request.fromCivId, civB: request.toCivId });
   const peaced = makeMajorPeace(state, request.fromCivId, request.toCivId, bus);
-  return accepted(cancelInvalidNetworkPlans({
-    ...peaced,
-    pendingDiplomacyRequests: (peaced.pendingDiplomacyRequests ?? []).filter(
-      candidate => !isWarResolutionRequestPair(candidate, request.fromCivId, request.toCivId),
-    ),
-  }).state);
+  return accepted(cancelInvalidNetworkPlans(
+    removeWarResolutionRequestsForPair(peaced, request.fromCivId, request.toCivId),
+  ).state);
 }
 
 export function rejectDiplomaticRequest(

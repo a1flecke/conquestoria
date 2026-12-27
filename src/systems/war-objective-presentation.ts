@@ -12,7 +12,7 @@ import type { CouncilCardAction } from '@/core/types/council';
 import type { WarGoalKind, WarGoalStatus } from '@/core/types/diplomacy';
 import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
 import { hasMetCivilization } from '@/systems/discovery-system';
-import { isWarResolutionRequestPair } from '@/systems/diplomacy-requests';
+import { getPendingWarResolutionRequestForPair } from '@/systems/diplomacy-requests';
 import { canDeclareWarGoal, describeWarGoalLabel, getWarGoalStatus, WAR_GOAL_KINDS } from '@/systems/war-goal-system';
 import { getOwnForceReadiness, type ForceLimitationKind, type OwnForceReadiness } from '@/systems/own-force-readiness';
 
@@ -133,7 +133,6 @@ function describe(
 export function getWarObjectiveOpportunities(state: GameState, viewerCivId: string): WarObjectiveOpportunity[] {
   const viewer = state.civilizations[viewerCivId];
   if (!viewer) return [];
-  const requests = state.pendingDiplomacyRequests ?? [];
   const result: WarObjectiveOpportunity[] = [];
   // Computed at most once per call, and only when a stage that can use it is reached.
   let limitsText: string | null | undefined;
@@ -154,7 +153,7 @@ export function getWarObjectiveOpportunities(state: GameState, viewerCivId: stri
     // A live peace/settlement request already sits between the pair: advising "consider a settlement"
     // would point at an action the lifecycle refuses to duplicate, and the Diplomacy panel owns the answer.
     if ((stage === 'satisfied' || stage === 'exceeded')
-      && requests.some(request => isWarResolutionRequestPair(request, viewerCivId, opponentCivId))) continue;
+      && getPendingWarResolutionRequestForPair(state, viewerCivId, opponentCivId)) continue;
 
     const usesLimits = stage === 'active' || stage === 'satisfied' || stage === 'exceeded';
     const limits = usesLimits ? limitsFor() : null;
