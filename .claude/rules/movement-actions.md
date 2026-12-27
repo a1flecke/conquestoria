@@ -37,8 +37,8 @@ re-established for a different executor four times (#843, #845, #965, #970). Lon
 | Convenience | `executeUnitMove(state, unitId, to, options)` | resolve → execute |
 
 - **Previews, AI and executors all consult `resolveUnitMoveIntent`**; nothing recomputes movement legality or cost.
-  The range BFS (`getMovementRangeDetails`) is derived from the same primitives (`getMovementStepCost`,
-  `getBlockingMapEntityAt`), and a test pins that it agrees with the resolver.
+  The range BFS (`getMovementRangeDetails`) uses the same primitives, and a test pins that it agrees with the resolver.
+- **The resolver routes round the units and zones of control the owner can see, never the unseen**, which stop the move.
 - **Modules (#1010):** `unit-movement-cost.ts` (step cost; pure map + mover, never `GameState`),
   `unit-movement-legality.ts` (the one source of map-entity blockers), `unit-pathfinding.ts` (A* over a deterministic
   `BinaryHeap`; byte-identical routes pinned by `referenceFindPath`), `unit-movement-validation.ts` (the omniscient

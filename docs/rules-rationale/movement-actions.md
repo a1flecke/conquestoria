@@ -21,6 +21,16 @@ The movement-range BFS (`getMovementRangeDetails`) is a performance-motivated pr
 a parallel reimplementation; a regression test pins that its reachable set agrees with the
 resolver.
 
+**Routes and zones of control.** The range counts zones, so it offers a tile when some way to it is open; `findPath`
+does not, so among equally short routes it could pick one through a visible enemy's zone, and the unit stopped a step
+short with its turn spent. When a zone the owner can see covers an intermediate tile of the plain route, the resolver
+now searches once more with those zone tiles in `blockedHexKeys` and `maxCost` set to the movement points left. If
+nothing arrives, the unit walks the plain route and is stopped, as before. A route with no such zone is never searched
+again, so it stays byte-identical. The planned route depends only on what the owner can see: an unseen zone stops the
+unit on the way, and an unseen unit on the chosen route refuses the move (`occupied`) rather than sending it another
+way. A player's unit is led round over explored tiles only, because a longer route into the unexplored is refused.
+World actors have no visibility map and keep the plain route.
+
 **Where these live (#1010 / #1025):** the movement subsystem is decomposed into
 `unit-movement-cost.ts` (the step-cost model — pure map+mover, never reads `GameState`),
 `unit-movement-legality.ts` (the single source of truth for map-entity blockers —

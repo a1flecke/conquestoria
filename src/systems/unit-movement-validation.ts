@@ -1,9 +1,9 @@
 import { requireIndex } from '@/systems/record-entry';
-import type { GameState, HexCoord, UnitType } from '@/core/types';
+import type { GameState, HexCoord, Unit, UnitType, VisibilityMap } from '@/core/types';
 import type { EventBus } from '@/kernel/event-bus';
 import { getVisibility } from '@/systems/fog-of-war';
 import { isUnitConcealedFrom } from '@/systems/concealment';
-import { hexKey, mapDistance } from '@/kernel/hex-utils';
+import { hexKey, mapDistance, mapHexesInRange } from '@/kernel/hex-utils';
 import { buildUnitOccupancy, getUnitIdsAtCoord } from '@/systems/unit-occupancy';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import {
@@ -15,8 +15,9 @@ import {
 } from '@/systems/unit-movement-cost';
 import { getBlockingMapEntitiesByHex, getBlockingMapEntityMessage, getUnitMovementBudget, type UnitMovementBlockerCode, type BlockingMapEntity } from '@/systems/unit-movement-legality';
 import { isSpyUnitType } from '@/systems/spy-unit-types';
-import { findPath } from '@/systems/unit-pathfinding';
+import { findPath, minimumStepCost } from '@/systems/unit-pathfinding';
 import { getDeniedTerritoryOwners, isTileDeniedBy, TERRITORIAL_ACCESS_MESSAGE } from '@/systems/territorial-access';
+import { getZoneOfControlKeys } from '@/systems/zone-of-control-system';
 
 export function isWorkerTaskInProgress(tile: GameState['map']['tiles'][string] | undefined, task: NonNullable<GameState['units'][string]['workerTask']>): boolean {
   if (!tile) return false;
@@ -251,11 +252,58 @@ export function validateUnitMove(
     const detour = findPath(from, target, state.map, domain, {
       ...movementContext, blockedHexKeys, deniedOwnerIds: deniedOwners,
     });
-    if (!detour || crossesHostile(detour)) {
-      return movementFailure(from, target, path, 'occupied', 'An enemy unit is blocking the way.');
-    }
+    if (!detour) return movementFailure(from, target, path, 'occupied', 'An enemy unit is blocking the way.');
     path = detour;
   }
+
+  const visibility = options.actor === 'world'
+    ? undefined
+    : state.civilizations[options.civId]?.visibility;
+  const isPlayerControlledMove = options.actor !== 'automation'
+    && options.actor !== 'ai'
+    && options.actor !== 'world';
+  const budget = getUnitMovementBudget(unit, state.turn);
+  const distance = mapDistance(state.map, from, target);
+  const costOf = (route: readonly HexCoord[]): number => {
+    let total = 0;
+    for (let i = 1; i < route.length; i++) {
+      total += getMovementStepCostFor(costParams, state.map, requireIndex(route, i - 1), requireIndex(route, i));
+    }
+    return total;
+  };
+
+  // The range offers a tile when some way to it is free of zones of control, and the search above knows nothing of
+  // them. So a route that a zone the owner can see would end early gives way to the cheapest one that arrives. As
+  // above, an unseen enemy changes nothing here: it stops the unit on the way. The first route is the
+  // cheapest there is, so when it is over budget no other can replace it.
+  if (options.actor !== 'world' && visibility && path.length > 2 && costOf(path) <= budget) {
+    const zoneKeys = getZoneOfControlKeys(state, unit, source => isUnitSeen(state, source, unit.owner, visibility));
+    if (path.slice(1, -1).some(coord => zoneKeys.has(hexKey(coord)))) {
+      const avoidedKeys = new Set([
+        ...blockedHexKeys, ...zoneKeys, ...getSeenForeignOccupiedKeys(state, unit.owner, options.civId, occupancy),
+      ]);
+      // A player's unit is refused a longer route into the unexplored, so none is offered.
+      if (isPlayerControlledMove) {
+        const reach = Math.floor(budget / minimumStepCost(domain, completedTechs));
+        for (const coord of mapHexesInRange(state.map, from, reach)) {
+          if (getVisibility(visibility, coord) === 'unexplored') avoidedKeys.add(hexKey(coord));
+        }
+      }
+      const openRoute = findPath(from, target, state.map, domain, {
+        ...movementContext, blockedHexKeys: avoidedKeys, deniedOwnerIds: deniedOwners, maxCost: budget,
+      });
+      if (openRoute) {
+        path = openRoute;
+      } else if (distance === 1 && budget >= 1 && costOf([from, target]) < Infinity) {
+        path = [from, target]; // a forced march, as the range offers it
+      }
+    }
+  }
+  // Every choice above rests on what the owner can see, so whoever still stands on the route is hidden.
+  if (crossesHostile(path)) {
+    return movementFailure(from, target, path, 'occupied', 'An enemy unit is blocking the way.');
+  }
+
   let blockedPathEntity: BlockingMapEntity | undefined;
   for (const coord of path.slice(1)) {
     if (isTileDeniedBy(deniedOwners, state.map.tiles[hexKey(coord)])) {
@@ -279,12 +327,6 @@ export function validateUnitMove(
     );
   }
 
-  const visibility = options.actor === 'world'
-    ? undefined
-    : state.civilizations[options.civId]?.visibility;
-  const isPlayerControlledMove = options.actor !== 'automation'
-    && options.actor !== 'ai'
-    && options.actor !== 'world';
   if (
     isPlayerControlledMove
     && visibility
@@ -294,18 +336,12 @@ export function validateUnitMove(
     return movementFailure(from, target, path, 'unexplored', 'Move one step at a time into unexplored territory.');
   }
 
-  const budget = getUnitMovementBudget(unit, state.turn);
-  let cost = 0;
-  for (let i = 1; i < path.length; i++) {
-    cost += getMovementStepCostFor(costParams, state.map, requireIndex(path, i - 1), requireIndex(path, i));
-  }
-
-  const distance = mapDistance(state.map, from, target);
+  let cost = costOf(path);
   // #1934: the range offers a neighbour as a forced march whatever entering it costs, but the cheapest path to it can
   // be a detour (corpus-tiber: a road beside a mountain across a river), which is no single step. Take the step itself
   // when the detour is over budget and the step is enterable. A neighbour reached only by a passage approach keeps it.
   const directCost = distance === 1 && path.length > 2 && cost > budget && budget >= 1
-    ? getMovementStepCostFor(costParams, state.map, from, target) : Infinity;
+    ? costOf([from, target]) : Infinity;
   if (directCost !== Infinity) {
     path = [from, target];
     cost = directCost;
@@ -319,6 +355,11 @@ export function validateUnitMove(
   }
 
   return { ok: true, from, to: target, path, cost };
+}
+
+/** Whether `visibility` shows this unit now and it is not concealed from `moverOwner`: the units a route may react to. */
+function isUnitSeen(state: GameState, other: Unit, moverOwner: string, visibility: VisibilityMap): boolean {
+  return getVisibility(visibility, other.position) === 'visible' && !isUnitConcealedFrom(state, other, moverOwner);
 }
 
 /**
@@ -338,9 +379,7 @@ export function getSeenForeignOccupiedKeys(
   for (const [key, ids] of Object.entries(occupancy.unitIdsByHex)) {
     if (ids.some(id => {
       const other = state.units[id];
-      return !!other && other.owner !== moverOwner
-        && getVisibility(visibility, other.position) === 'visible'
-        && !isUnitConcealedFrom(state, other, moverOwner);
+      return !!other && other.owner !== moverOwner && isUnitSeen(state, other, moverOwner, visibility);
     })) keys.add(key);
   }
   return keys;

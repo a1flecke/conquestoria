@@ -8,6 +8,7 @@ import {
   createZoneOfControlProbe,
   getCombatAdjacentOccupiedTileCount,
   getZoneOfControlAt,
+  getZoneOfControlKeys,
   isZocEligibleCombatUnit,
 } from '@/systems/zone-of-control-system';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
@@ -52,7 +53,7 @@ describe('zone of control', () => {
     expect(getMovementRangeDetails(state, scout.id).zocLimited).toEqual([]);
   });
 
-  it('#1934: the per-mover probe answers exactly what getZoneOfControlAt answers, on every tile', () => {
+  it('#1934: the per-mover probe and key set answer exactly what getZoneOfControlAt answers, on every tile', () => {
     const state = createNewGame(undefined, 'zoc-probe', 'small');
     const at = (id: string, type: Parameters<typeof createUnit>[0], owner: string, q: number, r: number) =>
       ({ ...createUnit(type, owner, { q, r }, mkC()), id });
@@ -76,10 +77,14 @@ describe('zone of control', () => {
     for (const moverId of ['warrior', 'scout', 'galley', 'biplane', 'enemy', 'raider']) {
       const mover = state.units[moverId]!;
       const probe = createZoneOfControlProbe(state, mover);
+      const keys = getZoneOfControlKeys(state, mover, () => true);
+      const keysOfOne = getZoneOfControlKeys(state, mover, source => source.id === 'enemyArcher');
       for (let q = 0; q < 12; q++) {
         for (let r = 0; r < 12; r++) {
-          const expected = getZoneOfControlAt(state, mover, { q, r }).limited;
+          const { limited: expected, sourceUnitIds } = getZoneOfControlAt(state, mover, { q, r });
           expect(probe({ q, r }), `${moverId} at ${q},${r}`).toBe(expected);
+          expect(keys.has(`${q},${r}`), `${moverId} at ${q},${r}`).toBe(expected);
+          expect(keysOfOne.has(`${q},${r}`), `${moverId} at ${q},${r}`).toBe(sourceUnitIds.includes('enemyArcher'));
           if (expected) limited++;
         }
       }
