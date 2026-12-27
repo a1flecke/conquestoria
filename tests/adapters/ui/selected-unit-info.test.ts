@@ -3161,6 +3161,9 @@ describe('renderSelectedUnitInfo — Cyber Unit intent launcher', () => {
   });
 
   it('shows an actionable Rally button for a nearby friendly city under civic pressure', () => {
+    type CivicCommand = NonNullable<SelectedUnitInfoCallbacks['onUsePropagandistAction']>;
+    expectTypeOf<'free-form denial'>().not.toExtend<ReturnType<CivicCommand>>();
+
     const state = createNewGame(undefined, 'propagandist-rally-launcher', 'small');
     state.currentPlayer = 'player';
     state.units = {
@@ -3183,6 +3186,13 @@ describe('renderSelectedUnitInfo — Cyber Unit intent launcher', () => {
     expect(rally).toBeDefined();
     rally?.click();
     expect(onUsePropagandistAction).toHaveBeenCalledWith('propagandist', 'rally', 'own');
+    onUsePropagandistAction.mockReturnValueOnce('invalid-unit');
+    rally?.click();
+    expect(collectAllText(container)).toContain('Only a deployed Propagandist can use a civic action.');
+
+    owned(state.units, 'propagandist').health = 0;
+    renderSelectedUnitInfo(container as unknown as HTMLElement, state, 'propagandist', { onUsePropagandistAction });
+    expect(findButtons(container).find(button => button.textContent === 'Rally Own')).toBeUndefined();
   });
 
   it('offers Rally for a friendly city just across the wrapping edge', () => {
