@@ -6,6 +6,7 @@
  * vassalage-transition modules (war -> vassal-rules -> leagues/state).
  * GameState-level vassalage commands are in `diplomacy-vassalage.ts`.
  */
+import type { Result } from '@/kernel/result';
 import type { GameState } from '@/core/types';
 import type { DiplomacyState, Treaty, DefensiveLeague } from '@/core/types/diplomacy';
 import type { CivilizationEra } from '@/systems/era-types';
@@ -31,7 +32,7 @@ export function getVassalageMilitaryCount(state: GameState, civId: string): numb
   }).length;
 }
 
-export type VassalageEligibility = { ok: true } | { ok: false; reason: string };
+export type VassalageEligibility = Result<object, string>;
 
 export function getVassalageEligibility(state: GameState, vassalId: string, overlordId: string): VassalageEligibility {
   const vassal = state.civilizations[vassalId];

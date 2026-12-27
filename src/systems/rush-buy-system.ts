@@ -1,3 +1,4 @@
+import type { Result } from '@/kernel/result';
 import { requireIndex } from '@/systems/record-entry';
 // src/systems/rush-buy-system.ts
 // #1248: buying the active production item with gold. The *quote* (what it costs, whether it may be bought) is a
@@ -44,9 +45,7 @@ export function completesFromOwnProduction(state: GameState, civId: string, city
   return projection.progress + projection.productionPerTurn >= projection.cost;
 }
 
-export type RushBuyResult =
-  | { ok: true; state: GameState; itemId: string; label: string; cost: number; status: EconomyProjection }
-  | { ok: false; state: GameState; reason: RushBuyDisabledReason; message: string };
+export type RushBuyResult = Result<{ state: GameState; itemId: string; label: string; cost: number; status: EconomyProjection }, RushBuyDisabledReason, { state: GameState; message: string }>;
 
 export interface RushBuyOptions {
   /**

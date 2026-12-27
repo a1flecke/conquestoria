@@ -12,6 +12,7 @@
 //
 // Nothing here mutates state, reads a save, or renders. `resourceRequired` on the catalogs is a
 // derived compatibility projection of the same data, never a second editable list.
+import type { Result } from '@/kernel/result';
 import type { MaterialCostRow, TradeGoodId } from '@/core/types/commerce';
 import { BUILDINGS } from './city-building-catalog';
 import { TRAINABLE_UNITS, getTrainableUnit } from './city-unit-catalog';
@@ -220,9 +221,7 @@ export interface MaterialConsumption {
   native: number;
 }
 
-export type ConsumeMaterialRecipeResult =
-  | { ok: true; ledger: ReserveLedger; consumed: readonly MaterialConsumption[] }
-  | { ok: false; ledger: ReserveLedger; reason: ReserveRefusalReason; goodId: TradeGoodId };
+export type ConsumeMaterialRecipeResult = Result<{ ledger: ReserveLedger; consumed: readonly MaterialConsumption[] }, ReserveRefusalReason, { ledger: ReserveLedger; goodId: TradeGoodId }>;
 
 /**
  * Spend every row or none. `reservationIds` must name the reservation that holds each row for an

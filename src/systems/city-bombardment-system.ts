@@ -1,3 +1,4 @@
+import type { Result } from '@/kernel/result';
 import type { GameState, Unit } from '@/core/types';
 import { getPromotionCityDamageMultiplier } from '@/systems/unit-promotions';
 import { resolveChallengeForCiv } from '@/systems/opponent-challenge';
@@ -67,9 +68,7 @@ export type CityBombardmentFailure =
   | 'not-visible'
   | 'no-damage';
 
-export type CityBombardmentLegality =
-  | { ok: true; distance: number }
-  | { ok: false; reason: Exclude<CityBombardmentFailure, 'missing-attacker-or-city' | 'missing-city-owner' | 'no-damage'> };
+export type CityBombardmentLegality = Result<{ distance: number }, Exclude<CityBombardmentFailure, 'missing-attacker-or-city' | 'missing-city-owner' | 'no-damage'>>;
 
 /**
  * Whether `attacker` may bombard `city` right now.
@@ -117,17 +116,7 @@ export function canUnitBombardCity(
   return { ok: true, distance };
 }
 
-export type CityBombardmentResult =
-  | {
-      ok: true;
-      state: GameState;
-      hpLost: number;
-      counterFireDamage: number;
-      attackerDied: boolean;
-      cityEvent?: CityBombardmentEvent;
-      batteryEvent?: CoastalBatteryCounterfireEvent;
-    }
-  | { ok: false; state: GameState; reason: CityBombardmentFailure };
+export type CityBombardmentResult = Result<{ state: GameState; hpLost: number; counterFireDamage: number; attackerDied: boolean; cityEvent?: CityBombardmentEvent; batteryEvent?: CoastalBatteryCounterfireEvent }, CityBombardmentFailure, { state: GameState }>;
 
 function consumeAttackAction(state: GameState, attackerId: string): GameState {
   const current = state.units[attackerId];

@@ -1,3 +1,4 @@
+import type { Result } from '@/kernel/result';
 import { requireIndex } from '@/systems/record-entry';
 import type { City, DetectedSpyThreat, EspionageCivState, EspionageState, GameState } from '@/core/types';
 import type { DiplomacyState } from '@/core/types/diplomacy';
@@ -349,9 +350,7 @@ export function getGoPublicDenial(state: GameState, victimId: string, incidentId
   return null;
 }
 
-export type GoPublicResult =
-  | { ok: true; state: GameState; culpritCivId: string; partnerCivIds: string[]; missionType: OperationIncident['missionType'] }
-  | { ok: false; reason: GoPublicDenialReason };
+export type GoPublicResult = Result<{ state: GameState; culpritCivId: string; partnerCivIds: string[]; missionType: OperationIncident['missionType'] }, GoPublicDenialReason>;
 
 /**
  * Tell the world who struck you. Reuses expose_scandal's penalty and partner cap exactly (no new numbers), once per

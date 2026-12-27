@@ -59,9 +59,10 @@ home. Source lint refuses a second declaration of the generic ones. Left on purp
 **One way:** a kernel `Result<T, Code> = { ok: true; value: T } | { ok: false; reason: Code }`, as #2056 describes.
 `null` stays only for "there is no such thing" lookups.
 
-**Done (#2358):** the `success:` commands (crisis, event-chain, faction, federalism, policy, governor, pirate and
-rush-buy) report `ok`. Left: the shared `Result` type itself, and the `allowed` / `available` / `accepted` flags,
-which are mostly eligibility previews rather than command results.
+**Done (#2358):** the `success:` commands report `ok`, and `Result<Done, Reason, Context>` / `Refused<Reason>`
+(`src/kernel/result.ts`) declare every refusal that carries a `reason`; source lint refuses a hand-written one. Left:
+refusals with no reason or only a message (event-chain, governor, start placement, supply rest orders), and the
+`allowed` / `available` / `accepted` flags, which are mostly eligibility previews rather than command results.
 
 ### 3. How a command changes the world and announces it
 

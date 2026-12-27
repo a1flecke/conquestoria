@@ -1,3 +1,4 @@
+import type { Result } from '@/kernel/result';
 import type { City, GameState, HexCoord, UnitType } from '@/core/types';
 import { BUILDINGS } from '@/systems/city-system';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
@@ -56,9 +57,7 @@ export type StrategicLaunchLegalityFailure =
   | 'not-at-war'
   | 'no-eligible-platform';
 
-export type StrategicLaunchLegalityResult =
-  | { ok: true; platform: StrategicLaunchPlatform }
-  | { ok: false; reason: StrategicLaunchLegalityFailure };
+export type StrategicLaunchLegalityResult = Result<{ platform: StrategicLaunchPlatform }, StrategicLaunchLegalityFailure>;
 
 /**
  * #545 spec §6: a strike is legal iff the actor has strategicArsenal >= 1, has an

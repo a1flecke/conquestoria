@@ -1,3 +1,4 @@
+import type { Result } from '@/kernel/result';
 import type { Draft } from '@/kernel/immutability';
 import { requireIndex } from '@/systems/record-entry';
 import type {
@@ -188,9 +189,7 @@ export function checkAndApplyPromotion(
   return { ...spy, promotion, promotionAvailable: false };
 }
 
-export type DebriefResult =
-  | { ok: true; state: EspionageCivState }
-  | { ok: false; state: EspionageCivState; reason: DebriefDenialReason };
+export type DebriefResult = Result<{ state: EspionageCivState }, DebriefDenialReason, { state: EspionageCivState }>;
 
 /**
  * Start a debrief: the spy stops working for `DEBRIEF_TURNS` turns, then the espionage turn checks whether it was

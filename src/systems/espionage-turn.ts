@@ -1,3 +1,4 @@
+import type { Result } from '@/kernel/result';
 import { withEspionageCiv } from '@/systems/espionage-record';
 import { draftOf } from '@/kernel/immutability';
 import { requireIndex } from '@/systems/record-entry';
@@ -1186,9 +1187,7 @@ export const SWEEP_DENIAL_MESSAGES: Record<SweepDenialReason, string> = {
   'already-swept': 'This spy has already run a sweep this turn.',
 };
 
-export type SweepResult =
-  | { ok: true; state: GameState; expelledSpyIds: string[] }
-  | { ok: false; reason: SweepDenialReason };
+export type SweepResult = Result<{ state: GameState; expelledSpyIds: string[] }, SweepDenialReason>;
 
 /**
  * A counter-intelligence sweep by a spy guarding one of the sweeper's cities, for the player's panel and

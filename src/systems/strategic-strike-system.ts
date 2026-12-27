@@ -1,3 +1,4 @@
+import type { Result } from '@/kernel/result';
 import { requireIndex } from '@/systems/record-entry';
 import type { GameState, HexCoord } from '@/core/types';
 import type { OpponentChallenge } from '@/core/types/ai';
@@ -63,24 +64,7 @@ const STRIKE_DEVASTATION_TURNS_BY_CHALLENGE: Record<OpponentChallenge, number> =
 
 export type StrategicStrikeFailure = StrategicLaunchLegalityFailure;
 
-export type StrategicStrikeResult =
-  | {
-    ok: true;
-    state: GameState;
-    platform: StrategicLaunchPlatform;
-    cityResult: CitySiegeResult;
-    /** Gold lost by the defending civ, applied by this resolver -- see this file's
-     * header comment on resolveStrategicStrike for why this is not cityResult.goldLost. */
-    goldLost: number;
-    /** #2340: what the strike did to the defending unit in the city, if there was one. */
-    garrison: { unitId: string; hpLost: number; observedByActor: boolean } | null;
-    /** Every tile key this strike marked devastatedUntilTurn (#545 spec §8). Empty
-     * when the defending civ owned no tile within blast radius (shouldn't happen in
-     * practice -- the target city's own tile is always owned by its civ -- but never
-     * silently omitted). */
-    devastatedTileKeys: string[];
-  }
-  | { ok: false; reason: StrategicStrikeFailure };
+export type StrategicStrikeResult = Result<{ state: GameState; platform: StrategicLaunchPlatform; cityResult: CitySiegeResult; goldLost: number; garrison: { unitId: string; hpLost: number; observedByActor: boolean } | null; devastatedTileKeys: string[] }, StrategicStrikeFailure>;
 
 /**
  * #545 spec §7: resolves a strategic strike against `targetCityId` on behalf of

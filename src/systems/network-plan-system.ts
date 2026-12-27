@@ -1,3 +1,4 @@
+import type { Result } from '@/kernel/result';
 import { requireIndex } from '@/systems/record-entry';
 import type {
   NetworkPlan,
@@ -28,11 +29,7 @@ export interface NetworkPlanRequest {
 }
 
 export type NetworkPlanValidation =
-  | { ok: true }
-  | {
-      ok: false;
-      reason:
-        | 'autonomy-not-activated'
+  Result<object, | 'autonomy-not-activated'
         | 'missing-owner'
         | 'missing-source'
         | 'invalid-source'
@@ -46,8 +43,7 @@ export type NetworkPlanValidation =
         | 'same-type-target-already-assigned'
         | 'ordinary-load-exceeds-capacity'
         | 'network-recovering'
-        | 'missing-plan';
-    };
+        | 'missing-plan'>;
 
 export interface NetworkPlanMutationResult {
   state: GameState;

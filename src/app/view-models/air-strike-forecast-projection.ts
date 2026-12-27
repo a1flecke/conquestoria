@@ -1,3 +1,4 @@
+import type { Result } from '@/kernel/result';
 import type { City, GameState, HexCoord, Unit } from '@/core/types';
 import { UNIT_DEFINITIONS, describeCitySiegeRole } from '@/systems/unit-definitions';
 import { buildObservedCombatContext } from '@/systems/combat-context';
@@ -51,9 +52,7 @@ export type AirStrikeForecastRequest = {
  * `resolveAirStrike` would return for the same command, and `message` is its one copy. The forecast has no
  * failure words of its own.
  */
-export type AirStrikeForecastResult =
-  | { ok: true; view: BattleForecastView }
-  | { ok: false; reason: AirMissionFailureReason; message: string };
+export type AirStrikeForecastResult = Result<{ view: BattleForecastView }, AirMissionFailureReason, { message: string }>;
 
 function refusal(reason: AirMissionFailureReason): { ok: false; reason: AirMissionFailureReason; message: string } {
   return { ok: false, reason, message: AIR_MISSION_FAILURE_MESSAGES[reason] };

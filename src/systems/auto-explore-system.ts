@@ -1,3 +1,4 @@
+import type { Refused } from '@/kernel/result';
 import type { EventBus } from '@/kernel/event-bus';
 import type { GameState, HexCoord } from '@/core/types';
 import { getVisibility } from '@/systems/fog-of-war';
@@ -280,7 +281,7 @@ export function applyAutoExploreOrder(
   state: GameState,
   unitId: string,
   options: { bus?: EventBus; leash?: AutoExploreLeash } = {},
-): (ExecuteUnitMoveResult & { state: GameState }) | { ok: false; reason: 'no-target'; state: GameState } | null {
+): (ExecuteUnitMoveResult & { state: GameState }) | (Refused<'no-target'> & { state: GameState }) | null {
   const unit = state.units[unitId];
   if (!unit?.automation || unit.automation.mode !== 'auto-explore') {
     return null;

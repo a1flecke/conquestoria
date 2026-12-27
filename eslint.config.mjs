@@ -25,6 +25,12 @@ const sharedHelper = {
   message: 'This helper already has one home: import it (src/kernel/*, or search for its declaration).',
 };
 
+// #2358: a refusal with a reason has one shape, `Result` in src/kernel/result.ts.
+const handRolledResult = {
+  selector: 'TSUnionType > TSTypeLiteral:has(TSPropertySignature[key.name="reason"]:not([optional=true])):has(TSPropertySignature[key.name="ok"] Literal[value=false])',
+  message: 'Declare this with Result or Refused from @/kernel/result.',
+};
+
 export default defineConfig([
   { ignores: ['**/.verification/**', '**/dist/**'] },
   {
@@ -57,7 +63,7 @@ export default defineConfig([
         'ts-ignore': true,
         'ts-nocheck': true,
       }],
-      'no-restricted-syntax': ['error', doubleAssertion, htmlInterpolation, sharedHelper],
+      'no-restricted-syntax': ['error', doubleAssertion, htmlInterpolation, sharedHelper, handRolledResult],
       'no-unsanitized/property': ['error', { escape: { methods: ['trustedSpriteMarkup'] } }],
       'no-unsanitized/method': 'error',
       'conquestoria/adapter-commands': 'error',
@@ -71,7 +77,7 @@ export default defineConfig([
   },
   {
     files: ['src/kernel/guards.ts', 'src/kernel/compare.ts', 'src/kernel/text.ts', 'src/kernel/hex-utils.ts', 'src/kernel/trusted-markup.ts', 'src/ui/dom-text.ts', 'src/engine/ai/ai-personality.ts'],
-    rules: { 'no-restricted-syntax': ['error', doubleAssertion, htmlInterpolation] },
+    rules: { 'no-restricted-syntax': ['error', doubleAssertion, htmlInterpolation, handRolledResult] },
   },
   {
     // #1995: the GameState invariant oracle inspects state that may break its own types (a corrupt save or a buggy
@@ -92,7 +98,7 @@ export default defineConfig([
   {
     files: ['src/engine/ai/ai-production.ts'],
     rules: {
-      'no-restricted-syntax': ['error', doubleAssertion, htmlInterpolation, sharedHelper, {
+      'no-restricted-syntax': ['error', doubleAssertion, htmlInterpolation, sharedHelper, handRolledResult, {
         selector: 'BinaryExpression[operator=/^(===|!==|==|!=)$/] > Literal[value="warhead"]',
         message: 'Score buildings via the generic production rules instead of branching on the warhead ID.',
       }, {

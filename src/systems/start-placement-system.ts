@@ -1,3 +1,4 @@
+import type { Result } from '@/kernel/result';
 import { withMajorCiv } from '@/systems/civilization-liveness';
 import { requireIndex } from '@/systems/record-entry';
 import { fnv1a32 } from '@/kernel/deterministic-hash';
@@ -38,20 +39,7 @@ export interface StartAssignment {
   usedFallback: boolean;
 }
 
-export type StartPlacementResult =
-  | {
-      ok: true;
-      positions: HexCoord[];
-      assignments: StartAssignment[];
-      minimumDistance: number | null;
-      fallbackCivilizationTypeIds: string[];
-    }
-  | {
-      ok: false;
-      reason: 'insufficient-separated-sites';
-      requested: number;
-      available: number;
-    };
+export type StartPlacementResult = Result<{ positions: HexCoord[]; assignments: StartAssignment[]; minimumDistance: number | null; fallbackCivilizationTypeIds: string[] }, 'insufficient-separated-sites', { requested: number; available: number }>;
 
 export interface StartPlacementInput {
   map: GameMap;
@@ -295,9 +283,7 @@ const CONFIRM_HOMELAND_MESSAGES: Record<ConfirmHomelandDenial, string> = {
   occupied: 'Another civilization stands there, so that homeland cannot be taken.',
 };
 
-export type ConfirmHomelandResult =
-  | { ok: true; state: GameState }
-  | { ok: false; reason: ConfirmHomelandDenial; message: string };
+export type ConfirmHomelandResult = Result<{ state: GameState }, ConfirmHomelandDenial, { message: string }>;
 
 function deny(reason: ConfirmHomelandDenial): ConfirmHomelandResult {
   return { ok: false, reason, message: CONFIRM_HOMELAND_MESSAGES[reason] };

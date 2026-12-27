@@ -1,10 +1,11 @@
+import type { Result } from '@/kernel/result';
 import type { AutonomyPostureId, NetworkPlan } from '@/core/autonomy-state';
 import type { GameState } from '@/core/types';
 import { getAutonomyCapacity, getAutonomyLoad } from './autonomy-capacity';
 
 export interface AutonomySurgeResult {
   state: GameState;
-  validation: { ok: true } | { ok: false; reason: 'missing-plan' | 'surge-unavailable' | 'ordinary-load-exceeds-capacity' };
+  validation: Result<object, 'missing-plan' | 'surge-unavailable' | 'ordinary-load-exceeds-capacity'>;
 }
 
 const SURGE_RULES: Readonly<Record<AutonomyPostureId, { allowance: number; recoveryRounds: number }>> = {

@@ -1,3 +1,4 @@
+import type { Result } from '@/kernel/result';
 import { requireIndex } from '@/systems/record-entry';
 import type { ActiveCrisis, City, GameState } from '@/core/types';
 import type { EventBus } from '@/kernel/event-bus';
@@ -49,8 +50,7 @@ export function canSendAid(
   state: GameState,
   actorCivId: string,
   crisisId: string,
-): { ok: true; goldCost: number }
-  | { ok: false; reason: SendAidFailureReason; goldCost?: number; techId?: string } {
+): Result<{ goldCost: number }, SendAidFailureReason, { goldCost?: number; techId?: string }> {
   if (resolveWorldPressureFlags(state.settings).aiCrisisInteractions === 'off') {
     return { ok: false, reason: 'flag-off' };
   }

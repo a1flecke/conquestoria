@@ -1,3 +1,4 @@
+import type { Result } from '@/kernel/result';
 import { mapTileKeys } from './map-tile-keys';
 import type { GameState, HexCoord, Unit } from '@/core/types';
 import { mapDistance, hexKey, mapNeighbors } from '@/kernel/hex-utils';
@@ -29,9 +30,7 @@ export function getFortificationTier(completedTechs: readonly string[]): Fortifi
   return completedTechs.includes('fortification-engineering') ? CITADEL_TIER : FORT_TIER;
 }
 
-export type FortificationPlacement =
-  | { ok: true; isFrontier: boolean }
-  | { ok: false; reason: 'missing-tile' | 'outside-territory' | 'city-center' | 'invalid-terrain' | 'already-improved' | 'adjacent-fort' | 'empire-cap' };
+export type FortificationPlacement = Result<{ isFrontier: boolean }, 'missing-tile' | 'outside-territory' | 'city-center' | 'invalid-terrain' | 'already-improved' | 'adjacent-fort' | 'empire-cap'>;
 
 export interface FortificationPlacementOptions {
   allowReplacement?: boolean;

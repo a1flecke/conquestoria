@@ -1,3 +1,4 @@
+import type { Result } from '@/kernel/result';
 import { autonomyForCivilizations } from '@/core/autonomy-state';
 import { requireIndex } from '@/systems/record-entry';
 import type { BreakawayMetadata, Civilization, GameState } from '@/core/types';
@@ -85,9 +86,7 @@ export const REABSORB_DENIAL_MESSAGES: Record<ReabsorbDenialReason, string> = {
   'no-city': 'The breakaway holds no city.',
 };
 
-export type ReabsorbQuote =
-  | { ok: true; cost: number }
-  | { ok: false; reason: ReabsorbDenialReason; cost?: number };
+export type ReabsorbQuote = Result<{ cost: number }, ReabsorbDenialReason, { cost?: number }>;
 
 /**
  * The one legality and price of bringing a breakaway home by offer, read by the diplomacy panel, the AI and the

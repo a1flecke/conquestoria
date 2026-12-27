@@ -1,3 +1,4 @@
+import type { Result } from '@/kernel/result';
 import { requireIndex } from '@/systems/record-entry';
 import type { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
@@ -8,7 +9,7 @@ import { recordGoalDeclared } from '@/systems/war-history-system';
 
 export const WAR_GOAL_KINDS: readonly WarGoalKind[] = ['conquer_city', 'liberate_city', 'force_vassalage'];
 
-export type WarGoalEligibility = { ok: true } | { ok: false; reason: string };
+export type WarGoalEligibility = Result<object, string>;
 
 export function canDeclareWarGoal(
   state: GameState,

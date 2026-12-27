@@ -1,3 +1,4 @@
+import type { Result } from '@/kernel/result';
 import { draftOf } from '@/kernel/immutability';
 import { requireIndex } from '@/systems/record-entry';
 /**
@@ -99,13 +100,9 @@ export interface TradeRouteRequest {
   procurement?: TradeRoute['procurement'];
 }
 
-export type TradeRouteEligibility =
-  | { ok: true; originCityId: string; destinationCityId: string; domestic: boolean }
-  | { ok: false; reason: TradeRouteDenialReason };
+export type TradeRouteEligibility = Result<{ originCityId: string; destinationCityId: string; domestic: boolean }, TradeRouteDenialReason>;
 
-export type TradeRouteResult =
-  | { ok: true; state: GameState; route: TradeRoute }
-  | { ok: false; state: GameState; reason: TradeRouteDenialReason };
+export type TradeRouteResult = Result<{ state: GameState; route: TradeRoute }, TradeRouteDenialReason, { state: GameState }>;
 
 function tradeDomain(type: UnitType): 'land' | 'naval' | 'air' {
   return UNIT_DEFINITIONS[type].domain ?? 'land';
@@ -146,9 +143,7 @@ export function getEligibleTradeOrigins(state: GameState, caravanUnitId: string)
   return candidateOrigins(state, unit);
 }
 
-type TradeRouteAssignmentReadiness =
-  | { ok: true; unit: Unit }
-  | { ok: false; reason: 'unit-missing' | 'not-a-trader' | 'not-your-unit' | 'not-your-turn' | 'already-committed' | 'unit-unavailable' };
+type TradeRouteAssignmentReadiness = Result<{ unit: Unit }, 'unit-missing' | 'not-a-trader' | 'not-your-unit' | 'not-your-turn' | 'already-committed' | 'unit-unavailable'>;
 
 /** Check the trader before choosing an origin or destination. */
 export function getTradeRouteAssignmentReadiness(

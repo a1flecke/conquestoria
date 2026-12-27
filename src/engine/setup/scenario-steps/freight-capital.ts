@@ -1,3 +1,4 @@
+import type { Result } from '@/kernel/result';
 import { requireIndex } from '@/systems/record-entry';
 import type { EventBus } from '@/kernel/event-bus';
 import { getCommercialPassagePermission } from '@/systems/commerce-permissions';
@@ -126,8 +127,7 @@ export function getCapitalComparison(state: ScenarioState, viewer: string, repla
   };
 }
 
-type CapitalResult = { ok: true; state: ScenarioState }
-  | { ok: false; reason: 'terms-changed' | 'purchase-refused'; message: string };
+type CapitalResult = Result<{ state: ScenarioState }, 'terms-changed' | 'purchase-refused', { message: string }>;
 
 export function applyCapitalOffer(
   state: ScenarioState, viewer: string, expected: CapitalOffer, bus: EventBus, replay: FreightStudySite = FREIGHT_REPLAY,

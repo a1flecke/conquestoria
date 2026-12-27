@@ -1,3 +1,4 @@
+import type { Result } from '@/kernel/result';
 import { requireIndex } from '@/systems/record-entry';
 import type { EventBus } from '@/kernel/event-bus';
 import type { CombatResult, GameState, HexCoord, Unit } from '@/core/types';
@@ -29,9 +30,7 @@ export type ParadropFailureReason =
   | 'out-of-range' | 'unexplored' | 'impassable-terrain'
   | 'destination-occupied' | 'foreign-city' | 'barbarian-camp' | 'pirate-enclave' | 'closed-border';
 
-export type ParadropLaunchState =
-  | { ok: true }
-  | { ok: false; reason: ParadropFailureReason };
+export type ParadropLaunchState = Result<object, ParadropFailureReason>;
 
 export const PARADROP_FAILURE_MESSAGES: Record<ParadropFailureReason, string> = {
   'not-airborne-unit': 'This unit cannot paradrop.',
@@ -109,7 +108,7 @@ export function getParadropTargets(state: GameState, unitId: string): HexCoord[]
   return candidates.filter(coord => isLegalAirborneLandingTile(state, unit, coord, occupancy, blockingKeys, deniedOwnerIds));
 }
 
-export function canParadrop(state: GameState, unitId: string, destination: HexCoord): { ok: true } | { ok: false; reason: ParadropFailureReason } {
+export function canParadrop(state: GameState, unitId: string, destination: HexCoord): Result<object, ParadropFailureReason> {
   const launchState = getParadropLaunchState(state, unitId);
   if (!launchState.ok) return launchState;
   const unit = requireIndex(state.units, unitId);
@@ -172,7 +171,7 @@ function pickAirAssaultHelicopter(state: GameState, cityId: string, baseKind: st
       && !candidate.hasActed && UNIT_DEFINITIONS[candidate.type].airAssault?.baseKinds.includes(baseKind as never));
 }
 
-export function getAirAssaultLaunchState(state: GameState, unitId: string): { ok: true; helicopterId: string } | { ok: false; reason: AirAssaultFailureReason } {
+export function getAirAssaultLaunchState(state: GameState, unitId: string): Result<{ helicopterId: string }, AirAssaultFailureReason> {
   const unit = state.units[unitId];
   if (!unit || !UNIT_DEFINITIONS[unit.type].airAssaultPassengerEligible || !Number.isFinite(unit.health) || unit.health <= 0) return { ok: false, reason: 'not-eligible-passenger' };
   if (unit.hasActed || !Number.isFinite(unit.movementPointsLeft) || unit.movementPointsLeft <= 0) return { ok: false, reason: 'already-acted' };
@@ -212,7 +211,7 @@ export function getAirAssaultTargets(state: GameState, unitId: string): HexCoord
   return candidates.filter(coord => isLegalAirborneLandingTile(state, unit, coord, occupancy, blockingKeys, deniedOwnerIds));
 }
 
-export function canAirAssault(state: GameState, unitId: string, destination: HexCoord): { ok: true; helicopterId: string } | { ok: false; reason: AirAssaultFailureReason } {
+export function canAirAssault(state: GameState, unitId: string, destination: HexCoord): Result<{ helicopterId: string }, AirAssaultFailureReason> {
   const launchState = getAirAssaultLaunchState(state, unitId);
   if (!launchState.ok) return launchState;
   const unit = requireIndex(state.units, unitId);
@@ -237,9 +236,7 @@ export function canAirAssault(state: GameState, unitId: string, destination: Hex
   return { ok: true, helicopterId: launchState.helicopterId };
 }
 
-export type ParadropResult =
-  | { ok: true; state: GameState; flak?: { damage: number; providerId: string; providerLabel: string }; interception?: { interceptorId: string; result: CombatResult } }
-  | { ok: false; state: GameState; reason: ParadropFailureReason };
+export type ParadropResult = Result<{ state: GameState; flak?: { damage: number; providerId: string; providerLabel: string }; interception?: { interceptorId: string; result: CombatResult } }, ParadropFailureReason, { state: GameState }>;
 
 type ParadropOutcome = {
   flak?: { damage: number; providerId: string; providerLabel: string };
@@ -362,9 +359,7 @@ export function executeParadrop(state: GameState, unitId: string, destination: H
   return { ok: true, state: notifyAirborneOutcome(landedState, unit, destination, { flak: landing.flak, interception: landing.interception, destroyed: false }, 'landed'), flak: landing.flak, interception: landing.interception };
 }
 
-export type AirAssaultResult =
-  | { ok: true; state: GameState; helicopterId: string; flak?: { damage: number; providerId: string; providerLabel: string }; interception?: { interceptorId: string; result: CombatResult } }
-  | { ok: false; state: GameState; reason: AirAssaultFailureReason };
+export type AirAssaultResult = Result<{ state: GameState; helicopterId: string; flak?: { damage: number; providerId: string; providerLabel: string }; interception?: { interceptorId: string; result: CombatResult } }, AirAssaultFailureReason, { state: GameState }>;
 
 export function executeAirAssault(state: GameState, unitId: string, destination: HexCoord, bus?: EventBus): AirAssaultResult {
   const check = canAirAssault(state, unitId, destination);

@@ -1,3 +1,4 @@
+import type { Result } from '@/kernel/result';
 import type { EventBus } from '@/kernel/event-bus';
 import type { CombatResult, GameState } from '@/core/types';
 import {
@@ -12,9 +13,11 @@ import {
 
 export type PendingCityCaptureChoice = PendingMajorCityCapture;
 
-export type PlayerCityAssaultChoiceResult =
-  | { ok: true; state: GameState; pending: PendingCityCaptureChoice }
-  | { ok: false; state: GameState; reason: MajorCityAssaultFailureReason; attackerHpLost?: number };
+export type PlayerCityAssaultChoiceResult = Result<
+  { state: GameState; pending: PendingCityCaptureChoice },
+  MajorCityAssaultFailureReason,
+  { state: GameState; attackerHpLost?: number }
+>;
 
 /** The one player-facing line for a failed city assault. */
 export function describeFailedCityAssault(failure: { reason: MajorCityAssaultFailureReason; attackerHpLost?: number }): string {

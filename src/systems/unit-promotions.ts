@@ -2,6 +2,7 @@
  * Veteran promotions (#2346): one choice for each rank above Recruit a unit holds. Waiting choices are derived
  * (`rank index - promotions held`), never stored.
  */
+import type { Result } from '@/kernel/result';
 import type { PromotionId, UnitCombatRecord } from '@/core/types/combat';
 import { getUnitRoleDefinition } from '@/systems/combat-role-definitions';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
@@ -64,7 +65,7 @@ export function getPendingPromotionCount(state: Pick<PromotionState, 'civilizati
 
 export type PromotionDenial = 'unknown-unit' | 'not-owner' | 'unknown-promotion' | 'already-taken' | 'none-waiting';
 
-export type PromotionResult<S> = { ok: true; state: S } | { ok: false; reason: PromotionDenial };
+export type PromotionResult<S> = Result<{ state: S }, PromotionDenial>;
 
 export function applyUnitPromotion<S extends PromotionState>(
   state: S, unitId: string, promotionId: PromotionId, actorCivId: string = state.currentPlayer,

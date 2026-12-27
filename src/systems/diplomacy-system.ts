@@ -1,3 +1,4 @@
+import type { Result } from '@/kernel/result';
 import { requireIndex } from '@/systems/record-entry';
 /**
  * Diplomacy integration layer + public command surface.
@@ -183,9 +184,7 @@ function getDiplomacyActionContext(state: GameState, civId: string): DiplomacyAc
   };
 }
 
-export type DiplomaticActionEligibility =
-  | { ok: true }
-  | { ok: false; reason: DiplomaticActionDenialReason };
+export type DiplomaticActionEligibility = Result<object, DiplomaticActionDenialReason>;
 
 /**
  * The single answer to "may `actorId` do `action` to `targetCivId` right now, and if not why" (#1221).
@@ -274,9 +273,7 @@ export function getAvailableDiplomaticActions(
   return OFFERED_DIPLOMATIC_ACTIONS.filter(action => resolveDiplomaticAction(state, actorId, targetCivId, action).ok);
 }
 
-export type DiplomaticActionResult =
-  | { ok: true; state: GameState }
-  | { ok: false; state: GameState; reason: DiplomaticActionDenialReason };
+export type DiplomaticActionResult = Result<{ state: GameState }, DiplomaticActionDenialReason, { state: GameState }>;
 
 /**
  * Executes a diplomatic action after re-running `resolveDiplomaticAction` against the current state (#1221).
@@ -372,9 +369,7 @@ export const DIPLOMATIC_REQUEST_DENIAL_MESSAGES: Record<DiplomaticRequestDenialR
   'request-no-longer-valid': 'That proposal is no longer valid, so nothing was signed.',
 };
 
-export type DiplomaticRequestResult =
-  | { ok: true; state: GameState }
-  | { ok: false; state: GameState; reason: DiplomaticRequestDenialReason };
+export type DiplomaticRequestResult = Result<{ state: GameState }, DiplomaticRequestDenialReason, { state: GameState }>;
 
 /**
  * Accepts a pending request addressed to `actingCivId`.
