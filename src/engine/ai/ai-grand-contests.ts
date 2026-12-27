@@ -12,6 +12,7 @@ import { getContestShare, getGoldToReachShare, getMedalForShare } from '@/system
 import { getShownEconomicTreasuryTargetForViewer } from '@/systems/legacy-victory-presentation';
 import { evaluateAILegacyPlan } from './ai-legacy-pursuit';
 import { getAIPendingPurchaseCost, getAITreasuryReserve } from './ai-treasury';
+import { requireMajorCiv } from '@/systems/civilization-liveness';
 
 type GameState = Parameters<typeof donateToContest>[0];
 
@@ -56,7 +57,7 @@ function ambitionShare(state: GameState, civId: string): number {
  * and only for a civ with gold to spare, because each is a rush-buy quote.
  */
 function spareGold(state: GameState, civId: string): number {
-  const civ = requireIndex(state.civilizations, civId);
+  const civ = requireMajorCiv(state.civilizations, civId, 'spareGold');
   const economicStage3Achieved =
     (state.legacyVictory?.milestonesByCiv[civId]?.economic?.highestStage ?? 0) >= 3;
   const economicReserve = !economicStage3Achieved

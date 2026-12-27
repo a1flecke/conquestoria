@@ -46,7 +46,7 @@ import { isNavalTransportUnit, syncTransportCargoPositions } from '@/systems/tra
 import { syncCarrierBasedAircraft } from '@/systems/air-base-state';
 import { settleTechsCompletedSince } from './tech-completion-system';
 import { withUnit } from '@/systems/unit-record';
-import { withMajorCiv } from '@/systems/civilization-liveness';
+import { withMajorCiv, requireMajorCiv } from '@/systems/civilization-liveness';
 
 export interface WonderDiscoveryResult {
   wonderId: string;
@@ -136,7 +136,7 @@ function assertPostMoveInvariants(
   });
   if (wasInOwnerRoster) {
     invariant(
-      hasOwnKey(state.civilizations, movedUnit.owner) && requireIndex(state.civilizations, movedUnit.owner).units.includes(unitId),
+      state.civilizations[movedUnit.owner]?.units.includes(unitId) === true,
       'executeValidatedUnitMove: owner roster lost moved unit',
       { unitId, owner: movedUnit.owner },
     );
@@ -158,8 +158,7 @@ export function executeValidatedUnitMove(
 ): ExecuteUnitMoveResult {
   const { unitId, options } = command;
   const unit = requireIndex(state.units, unitId);
-  const wasInOwnerRoster = hasOwnKey(state.civilizations, unit.owner)
-    && requireIndex(state.civilizations, unit.owner).units.includes(unitId);
+  const wasInOwnerRoster = state.civilizations[unit.owner]?.units.includes(unitId) === true;
   const from = { ...unit.position };
   const movePath = command.path;
   let moved = unit;
@@ -257,7 +256,7 @@ export function executeValidatedUnitMove(
   const movementCompletedTechs = nextState.civilizations[options.civId]?.techState.completed ?? [];
   const movementActiveNPs = getActiveNationalProjectsForCiv(nextState, options.civId);
   const visibilityResult = updateVisibility(
-    requireIndex(nextState.civilizations, options.civId).visibility,
+    requireMajorCiv(nextState.civilizations, options.civId, 'executeValidatedUnitMove').visibility,
     getFreeStandingOwnedUnits(nextState, options.civId),
     nextState.map,
     getCivCityPositions(nextState, options.civId),

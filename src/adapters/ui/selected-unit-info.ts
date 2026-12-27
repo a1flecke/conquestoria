@@ -76,6 +76,7 @@ import {
   makeButton,
   nextTierLabel,
 } from './selected-unit-info-helpers';
+import { requireMajorCiv } from '@/systems/civilization-liveness';
 
 export {
   type SelectedUnitInfoCallbacks,
@@ -1105,7 +1106,7 @@ export function renderSelectedUnitInfo(
   // each action re-checks `unit.owner === state.currentPlayer` itself (see
   // the auto-explore block above), so this one must too.
   if (isSuperweaponsEnabled(state) && unit.type === 'missile_submarine' && unit.owner === state.currentPlayer) {
-    const arsenal = getStrategicArsenal(requireIndex(state.civilizations, unit.owner));
+    const arsenal = getStrategicArsenal(requireMajorCiv(state.civilizations, unit.owner, 'renderSelectedUnitInfo'));
     const launchButton = createGameButton('Prepare Strategic Launch', 'danger', { disabled: arsenal < 1 });
     launchButton.dataset.action = 'prepare-strategic-launch';
     launchButton.addEventListener('click', () => callbacks.onPrepareStrategicLaunch?.(unit.id));

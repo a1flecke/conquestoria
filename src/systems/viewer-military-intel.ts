@@ -1,4 +1,3 @@
-import { requireIndex } from '@/systems/record-entry';
 /**
  * Viewer-scoped military intel (#1334): what one civilization legitimately knows about the units and cities of the
  * civilizations it has met, built only from its own visibility and trusted last-seen snapshots.
@@ -18,6 +17,7 @@ import { getObservedUnitForViewer } from './viewer-intel';
 import { isRecord } from '@/kernel/guards';
 import { copyCoord } from '@/kernel/hex-utils';
 import { healthBand } from '@/systems/last-seen-presentation';
+import { requireMajorCiv } from '@/systems/civilization-liveness';
 
 /** A last-seen snapshot that passed the trust check (observed, finite turn and coordinates). */
 export type TrustedLastSeenSnapshot = LastSeenTilePresentation & { observedTurn: number; source: 'observed' };
@@ -185,7 +185,7 @@ export function collectPerceivedCities(
     else knownCities.push(known);
   };
   for (const civId of contacted) {
-    for (const cityId of requireIndex(state.civilizations, civId).cities) {
+    for (const cityId of requireMajorCiv(state.civilizations, civId, 'collectPerceivedCities').cities) {
       recordVisibleCity(state.cities[cityId]);
     }
     if (options.includeRumoredSeat && !knownCities.some(city => city.owner === civId)) {

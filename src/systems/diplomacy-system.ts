@@ -1,7 +1,6 @@
 import { announced } from '@/kernel/event-bus';
 import { published } from '@/kernel/event-bus';
 import type { Result } from '@/kernel/result';
-import { requireIndex } from '@/systems/record-entry';
 /**
  * Diplomacy integration layer + public command surface.
  *
@@ -44,7 +43,7 @@ import { resolveCivDefinition } from '@/systems/civ-registry';
 import { hasMetCivilization } from '@/systems/discovery-system';
 import { hasKnownStrategicCapability, hasManhattanProject } from '@/systems/strategic-arsenal-system';
 import { evaluatePeaceConsent, evaluateTreatyConsent, evaluateTributeConsent, type AgreementKind } from '@/systems/treaty-consent';
-import { getCivilizationLiveness } from '@/systems/civilization-liveness';
+import { getCivilizationLiveness, requireMajorCiv } from '@/systems/civilization-liveness';
 import { getRelationship, isAtWar, hasTreatyBetween } from '@/systems/diplomacy-queries';
 import { commitTreatyAgreement, hasArmsControlTreaty } from '@/systems/diplomacy-treaties';
 import {
@@ -296,7 +295,7 @@ export function applyDiplomaticAction(
   const eligibility = resolveDiplomaticAction(state, actorId, targetCivId, action);
   if (!eligibility.ok) return { ok: false, state, reason: eligibility.reason };
 
-  const target = requireIndex(state.civilizations, targetCivId);
+  const target = requireMajorCiv(state.civilizations, targetCivId, 'applyDiplomaticAction');
   const done = (next: GameState): DiplomaticActionResult => ({ ok: true, state: next });
 
   switch (action) {

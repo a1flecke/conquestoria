@@ -20,7 +20,7 @@ import {
 } from '@/systems/civilization-elimination-system';
 import { clamp } from '@/kernel/compare';
 import { withCity } from '@/systems/city-record';
-import { withMajorCiv } from '@/systems/civilization-liveness';
+import { withMajorCiv, requireMajorCiv } from '@/systems/civilization-liveness';
 
 export const BREAKAWAY_ESTABLISHMENT_TURNS = 50;
 /** An established breakaway can still be talked back, once relations reach the most that peace alone gives (+30). */
@@ -202,7 +202,7 @@ export function createBreakawayFromCity(
 
   // The new civilization meets only the living: an eliminated civ is never re-seeded a relationship
   // (#1001), and every living civ gets an entry for the newcomer (Diplomacy Lifecycle).
-  const livingCivIds = Object.keys(released.civilizations).filter(id => !requireIndex(released.civilizations, id).isEliminated);
+  const livingCivIds = Object.keys(released.civilizations).filter(id => !requireMajorCiv(released.civilizations, id, 'createBreakawayFromCity').isEliminated);
   const newCivIds = [...livingCivIds, breakawayId];
   const breakawayDiplomacy = createDiplomacyState(newCivIds, breakawayId);
   breakawayDiplomacy.relationships[previousOwner.id] = -80;
@@ -235,7 +235,7 @@ export function createBreakawayFromCity(
       diplomacy: { ...civ.diplomacy, relationships: { ...civ.diplomacy.relationships, [breakawayId]: 0 } },
     };
   }
-  const previousOwnerAfterRelease = requireIndex(released.civilizations, previousOwner.id);
+  const previousOwnerAfterRelease = requireMajorCiv(released.civilizations, previousOwner.id, 'createBreakawayFromCity');
   updatedCivilizations[previousOwner.id] = {
     ...previousOwnerAfterRelease,
     cities: previousOwnerAfterRelease.cities.filter(id => id !== cityId),
@@ -321,7 +321,7 @@ export function processBreakawayTurn(state: GameState, bus: EventBus): GameState
       continue;
     }
 
-    next = withBreakaway(next, civId, { ...requireIndex(next.civilizations, civId).breakaway!, status: 'established' });
+    next = withBreakaway(next, civId, { ...requireMajorCiv(next.civilizations, civId, 'processBreakawayTurn').breakaway!, status: 'established' });
     bus.emit('faction:breakaway-established', {
       civId,
       originOwnerId: meta.originOwnerId,
@@ -354,8 +354,8 @@ function reunifyBreakaway(
   cost: number,
   bus?: EventBus,
 ): GameState {
-  const owner = requireIndex(stateBefore.civilizations, ownerId);
-  const breakaway = requireIndex(stateBefore.civilizations, breakawayId);
+  const owner = requireMajorCiv(stateBefore.civilizations, ownerId, 'reunifyBreakaway');
+  const breakaway = requireMajorCiv(stateBefore.civilizations, breakawayId, 'reunifyBreakaway');
   // #1506 MR09: each city leaves the breakaway's control, so its material commitment is released against
   // the breakaway's ledger first; the origin owner funds the inherited work from its own ledger below.
   let state = stateBefore;

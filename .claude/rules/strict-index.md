@@ -27,4 +27,5 @@ capture code spread `civilizations[newOwner]` for a barbarian owner and injected
   `requireMajorCiv(civs, id, context)` (throws, for a caller whose id is known-major) `withMajorCiv`
   (returns the state with an existing major civ replaced, never creating a partial one) and `updateMajorCiv` (the same
   on a `WorkingState` the caller owns), in `src/systems/civilization-liveness.ts`.
+  `requireIndex` and `entryOf` on a civilization table are refused by the source lint.
   `src/core` must not import them (that adds `core -> systems` edges to the maintainability baseline); it guards locally.

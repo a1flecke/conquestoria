@@ -123,7 +123,7 @@ import { restWoundedIdleUnits } from './ai-idle-rest';
 import { retirePeacetimeSurplusUnits } from './ai-force-lifecycle';
 import { strikeOpportunities } from './ai-opportunity-strikes';
 import { processAIResettlement } from './ai-resettlement';
-import { getCivilizationLiveness, withMajorCiv } from '@/systems/civilization-liveness';
+import { getCivilizationLiveness, withMajorCiv, requireMajorCiv } from '@/systems/civilization-liveness';
 import {
   blocksSpyProcurement,
   prepareMajorCivStrategicPlan,
@@ -566,7 +566,7 @@ function processAITurnInternal(
   const personality = getPersonality(newState, civ.civType);
   const abandonment = abandonLostLegendaryWonderRace(newState, civId);
   newState = abandonment.state;
-  civ = requireIndex(newState.civilizations, civId);
+  civ = requireMajorCiv(newState.civilizations, civId, 'processAITurnInternal');
   for (const event of abandonment.lostEvents) {
     bus.emit('wonder:legendary-lost', event);
   }
@@ -582,7 +582,7 @@ function processAITurnInternal(
   const beforeResettlement = newState;
   newState = processAIResettlement(newState, civId, bus);
   if (newState !== beforeResettlement) preparedForTurn = undefined;
-  civ = requireIndex(newState.civilizations, civId);
+  civ = requireMajorCiv(newState.civilizations, civId, 'processAITurnInternal');
 
   preparedForTurn ??= prepareMajorCivStrategicPlan(newState, civId);
   // #1087: single per-turn posture lookup, threaded into every reconciled diplomacy call
@@ -610,7 +610,7 @@ function processAITurnInternal(
       newState = withUnit(newState, { ...unit, automation: undefined });
     }
   }
-  civ = requireIndex(newState.civilizations, civId);
+  civ = requireMajorCiv(newState.civilizations, civId, 'processAITurnInternal');
 
   // City work focus (#1116 follow-up): unlike minor-civ economy processing
   // (`assignCityFocus(..., posture === 'mobilizing' ? 'production' : ...)` in
@@ -635,14 +635,14 @@ function processAITurnInternal(
     if (city.focus === desiredFocus) continue;
     newState = assignCityFocus(newState, cityId, desiredFocus).state;
   }
-  civ = requireIndex(newState.civilizations, civId);
+  civ = requireMajorCiv(newState.civilizations, civId, 'processAITurnInternal');
 
   // #1338: a bounded Imperial Levy policy on cities held by recent conquest. Uses
   // the one canonical command and only this civ's own/current information. Only
   // recently-conquered cities are inspected, so this adds no per-round scan cost to
   // an already-settled empire.
   newState = applyAiCityLevyPolicy(newState, civId);
-  civ = requireIndex(newState.civilizations, civId);
+  civ = requireMajorCiv(newState.civilizations, civId, 'processAITurnInternal');
 
   // Strategic movement is plan-driven, while settlement remains a shared
   // administrative action using the canonical mutation helper.
@@ -674,13 +674,13 @@ function processAITurnInternal(
     if (isFoundingSiteExposed(newState, civId, settler.position, warStrikers)) continue;
     if (!settler.hasActed && settler.movementPointsLeft > 0) {
       newState = foundCityInState(newState, settler.id, bus).state;
-      civ = requireIndex(newState.civilizations, civId);
+      civ = requireMajorCiv(newState.civilizations, civId, 'processAITurnInternal');
     } else {
       settlersWaitingToFound.add(settler.id);
     }
   }
   newState = sendIdleSettlerToSite(newState, civId, preparedForTurn, new Set([...recoveryUnitIds, ...settlersWaitingToFound]));
-  civ = requireIndex(newState.civilizations, civId);
+  civ = requireMajorCiv(newState.civilizations, civId, 'processAITurnInternal');
 
   // Boon choice (#591 MR4) is administrative, not plan-driven -- an AI civ with a
   // founded-but-boonless religion decides immediately, every turn it hasn't yet.
@@ -712,13 +712,13 @@ function processAITurnInternal(
       if (movement.ok) newState = movement.state;
     }
   }
-  civ = requireIndex(newState.civilizations, civId);
+  civ = requireMajorCiv(newState.civilizations, civId, 'processAITurnInternal');
 
   // Workers are administrative: strategic military plans have no worker role.
   // Crisis dispatch keeps first access; ordinary development plans worthwhile
   // destinations and reserves each site once, while preserving busy construction.
   newState = processWorkerDevelopment(newState, civId, bus, crisisRestoreWorkerIds);
-  civ = requireIndex(newState.civilizations, civId);
+  civ = requireMajorCiv(newState.civilizations, civId, 'processAITurnInternal');
 
   const applyAdministrativePillage = (onlyUnassigned: boolean): void => {
     const currentCiv = newState.civilizations[civId];
@@ -742,7 +742,7 @@ function processAITurnInternal(
       publish(bus, result.events);
       if (result.ok) newState = result.state;
     }
-    civ = requireIndex(newState.civilizations, civId);
+    civ = requireMajorCiv(newState.civilizations, civId, 'applyAdministrativePillage');
   };
 
   // #541 / #1901: pillage for unassigned raiders before auto-explore moves them off the tile,
@@ -780,7 +780,7 @@ function processAITurnInternal(
         if (movement.ok) newState = movement.state;
       }
     }
-    civ = requireIndex(newState.civilizations, civId);
+    civ = requireMajorCiv(newState.civilizations, civId, 'processAITurnInternal');
   }
 
   // Cargo handling is administrative rather than a competing strategic chase path: put cargo ashore onto
@@ -824,7 +824,7 @@ function processAITurnInternal(
       const result = unloadUnitFromTransport(newState, transport.id, current.id, destination);
       if (result.ok) {
         newState = result.state;
-        civ = requireIndex(newState.civilizations, civId);
+        civ = requireMajorCiv(newState.civilizations, civId, 'processAITurnInternal');
         unloaded = true;
       }
     }
@@ -838,7 +838,7 @@ function processAITurnInternal(
     // administrative duty left is to put ashore cargo that no plan owns.
     newState = releaseUnplannedCargo(newState, civId, transport.id, assignedThisRound, recoveryUnitIds);
     newState = withdrawExposedTransport(newState, civId, transport.id, bus);
-    civ = requireIndex(newState.civilizations, civId);
+    civ = requireMajorCiv(newState.civilizations, civId, 'processAITurnInternal');
   }
 
   // #1064 (design section 2.5): passive knowledge never reaches MIN_CITY_CENTER_DISTANCE
@@ -861,7 +861,7 @@ function processAITurnInternal(
     ...Object.keys(preparedForTurn.portfolio.upgradeRoutesByUnitId),
   ]);
   newState = strikeOpportunities(newState, civId, new Set([...plannedUnitIds, ...assignedThisRound]), bus);
-  civ = requireIndex(newState.civilizations, civId);
+  civ = requireMajorCiv(newState.civilizations, civId, 'processAITurnInternal');
   const homeGuard = stationHomeGuards(newState, civId, plannedUnitIds);
   newState = homeGuard.state;
   const homeGuardUnitIds = homeGuard.guardUnitIds;
@@ -880,19 +880,19 @@ function processAITurnInternal(
   }
   // #1934: and a wounded land unit no plan owns walks home when it cannot heal where it stands.
   newState = startRecoveryJourneys(newState, civId, new Set(preparedForTurn.assignments.recoveryUnitIds)).state;
-  civ = requireIndex(newState.civilizations, civId);
+  civ = requireMajorCiv(newState.civilizations, civId, 'processAITurnInternal');
 
   const pathfinders = startPathfinderJourneys(newState, civId, preparedForTurn.pathfinderJourneys ?? [], assignedThisRound, bus);
   newState = pathfinders.state;
   const journeyingPathfinderIds = pathfinders.journeyingUnitIds;
-  civ = requireIndex(newState.civilizations, civId);
+  civ = requireMajorCiv(newState.civilizations, civId, 'processAITurnInternal');
 
   // #1934: a badly wounded unit no plan owns rests instead of exploring (or walking on as an explorer).
   newState = restWoundedIdleUnits(newState, civId, new Set([
     ...plannedUnitIds, ...assignedThisRound, ...homeGuardUnitIds,
     ...homewardShipIds, ...journeyingPathfinderIds,
   ])).state;
-  civ = requireIndex(newState.civilizations, civId);
+  civ = requireMajorCiv(newState.civilizations, civId, 'processAITurnInternal');
   const idleExplorerIds = getIdleExplorerUnitIds(civ, newState.units, preparedForTurn)
     .filter(unitId => !homeGuardUnitIds.has(unitId) && !homewardShipIds.has(unitId) && !journeyingPathfinderIds.has(unitId));
   const reconnaissance = preparedForTurn.seekNavalReconnaissance && civ.diplomacy.atWarWith.length === 0
@@ -915,7 +915,7 @@ function processAITurnInternal(
     if (explored) newState = explored.state;
     if (explored?.ok === false && explored.reason === 'no-target') newState = startJourneyHome(newState, civId, unitId);
   }
-  civ = requireIndex(newState.civilizations, civId);
+  civ = requireMajorCiv(newState.civilizations, civId, 'processAITurnInternal');
 
   const strategicTurn = processMajorCivStrategicTurn(
     newState,
@@ -928,15 +928,15 @@ function processAITurnInternal(
   applyAdministrativePillage(false);
   newState = processAIResourceMarketplace(newState, civId);
   newState = applyAIExportPolicies(newState, civId);
-  civ = requireIndex(newState.civilizations, civId);
+  civ = requireMajorCiv(newState.civilizations, civId, 'processAITurnInternal');
   const administrativePerception = preparedForTurn.perception;
 
   newState = applyPirateAiResponse(newState, civId, bus);
-  civ = requireIndex(newState.civilizations, civId);
+  civ = requireMajorCiv(newState.civilizations, civId, 'processAITurnInternal');
 
   // Pursue assigned economic chain steps before discretionary spending.
   newState = applyAiMinorCivQuestPayments(newState, civId, bus);
-  civ = requireIndex(newState.civilizations, civId);
+  civ = requireMajorCiv(newState.civilizations, civId, 'processAITurnInternal');
 
   // --- Handle trade-unit route establishment (all trade-role types: caravan +
   // Trade Routes Overhaul (#553 MR1/4) Naval Trader line) ---
@@ -989,7 +989,7 @@ function processAITurnInternal(
         ?? routeResult.route;
       bus.emit('trade:route-created', { route: currentRoute });
       establishedThisTurn++;
-      civ = requireIndex(newState.civilizations, civId);
+      civ = requireMajorCiv(newState.civilizations, civId, 'processAITurnInternal');
       break;
     }
   }
@@ -1000,7 +1000,7 @@ function processAITurnInternal(
       unit?.type === 'expedition' && !unit.hasActed && !unit.hasMoved)) {
     if (canEstablishOutpost(newState, expedition.id)) {
       newState = performEstablishOutpost(newState, expedition.id);
-      civ = requireIndex(newState.civilizations, civId);
+      civ = requireMajorCiv(newState.civilizations, civId, 'processAITurnInternal');
     }
   }
 
@@ -1013,7 +1013,7 @@ function processAITurnInternal(
     personality,
   );
   newState = research.state;
-  civ = requireIndex(newState.civilizations, civId);
+  civ = requireMajorCiv(newState.civilizations, civId, 'processAITurnInternal');
   if (research.startedTechId) {
     bus.emit('tech:started', { civId, techId: research.startedTechId });
   }
@@ -1049,7 +1049,7 @@ function processAITurnInternal(
       const toggled = setFederalismStance(newState, civId, true);
       if (toggled.ok) newState = toggled.state;
     }
-    civ = requireIndex(newState.civilizations, civId);
+    civ = requireMajorCiv(newState.civilizations, civId, 'processAITurnInternal');
   }
 
   // #987: AI governance policies. Table-driven over GOVERNANCE_POLICY_DEFINITIONS —
@@ -1075,7 +1075,7 @@ function processAITurnInternal(
         if (toggled.ok) newState = toggled.state;
       }
     }
-    civ = requireIndex(newState.civilizations, civId);
+    civ = requireMajorCiv(newState.civilizations, civId, 'processAITurnInternal');
   }
 
   // #928: AI governor assignment. Cities are considered in descending pressure order so scarce capacity
@@ -1103,7 +1103,7 @@ function processAITurnInternal(
       const moved = moveGovernor(newState, civId, move.fromCityId, move.toCityId);
       if (moved.ok) newState = moved.state;
     }
-    civ = requireIndex(newState.civilizations, civId);
+    civ = requireMajorCiv(newState.civilizations, civId, 'processAITurnInternal');
   }
 
   for (const cityId of civ.cities) {
@@ -1153,7 +1153,7 @@ function processAITurnInternal(
     productionDemands,
     personality,
   );
-  civ = requireIndex(newState.civilizations, civId);
+  civ = requireMajorCiv(newState.civilizations, civId, 'processAITurnInternal');
   // #1688: gold spending runs after production, and a purchase completes the queue's only item. Refill every
   // queue a purchase emptied in this same turn, or `processCity` discards that city's output for the round.
   const headsBeforeSpending = civ.cities.flatMap(cityId => {
@@ -1173,7 +1173,7 @@ function processAITurnInternal(
   // #1693: a Grand Contest gift comes from gold left after purchases, never ahead of them: after this round's
   // purchases and after the refill, so the gift also keeps the price of each city's next head.
   newState = applyAIGrandContestDonations(newState, civId, bus);
-  civ = requireIndex(newState.civilizations, civId);
+  civ = requireMajorCiv(newState.civilizations, civId, 'processAITurnInternal');
 
   // --- Handle diplomacy ---
   newState = updateAndRefreshVisibility(newState, civId);
@@ -1182,7 +1182,7 @@ function processAITurnInternal(
   for (const contact of contacted.contacts) {
     bus.emit('civilization:first-contact', contact);
   }
-  civ = requireIndex(newState.civilizations, civId);
+  civ = requireMajorCiv(newState.civilizations, civId, 'processAITurnInternal');
   const perception = administrativePerception;
   // #1027: computed once here and reused for every diplomacy-era-gated call
   // below (`evaluateDiplomacy`, the direct `getAvailableActions` re-check).
@@ -1302,7 +1302,7 @@ function processAITurnInternal(
     for (const breakawayId of Object.keys(newState.civilizations).sort()) {
       if (newState.civilizations[breakawayId]?.breakaway?.originOwnerId !== civId) continue;
       const quote = getReabsorbQuote(newState, civId, breakawayId);
-      if (quote.ok && requireIndex(newState.civilizations, civId).gold - quote.cost >= AI_REUNIFICATION_GOLD_RESERVE) {
+      if (quote.ok && requireMajorCiv(newState.civilizations, civId, 'processAITurnInternal').gold - quote.cost >= AI_REUNIFICATION_GOLD_RESERVE) {
         decisions.push({ action: 'reabsorb_breakaway', targetCiv: breakawayId });
       }
     }
@@ -1410,7 +1410,7 @@ function processAITurnInternal(
       newState, civId, opponentId, terms,
       bus,
       {
-        relationship: getRelationship(requireIndex(newState.civilizations, civId).diplomacy, opponentId),
+        relationship: getRelationship(requireMajorCiv(newState.civilizations, civId, 'processAITurnInternal').diplomacy, opponentId),
         targetVisibleStrength: theirStrength,
         proposerVisibleStrength: ownStrength,
       },
@@ -1418,7 +1418,7 @@ function processAITurnInternal(
   }
 
   // AI vassalage: offer vassalage if very weak
-  const currentVassalCandidate = requireIndex(newState.civilizations, civId);
+  const currentVassalCandidate = requireMajorCiv(newState.civilizations, civId, 'processAITurnInternal');
   const currentCities = getOwnedCityCount(newState, civId);
   const currentMilitary = getVassalageMilitaryCount(newState, civId);
   const eligibleOverlords = Object.fromEntries(Object.entries(otherStrengths).filter(([id]) =>
@@ -1507,7 +1507,7 @@ function processAITurnInternal(
   newState = applyAiCityStateWar(newState, civId, personality, posture, bus);
   newState = applyAiMinorCivReparations(newState, civId, personality, posture);
   newState = applyAiMinorCivGifts(newState, civId, personality, posture);
-  civ = requireIndex(newState.civilizations, civId);
+  civ = requireMajorCiv(newState.civilizations, civId, 'processAITurnInternal');
 
   if (shouldAiStationDefensiveSpy(newState, civId)) {
     const capital = getCapitalCity(newState, civId);
@@ -1540,7 +1540,7 @@ function processAITurnInternal(
     newState = moveIdleSpies(newState, civId, administrativePerception.knownCities, bus);
 
     // 2) Attempt infiltration when a spy stands next to an enemy city
-    const spyIdsThisTurn = requireIndex(newState.civilizations, civId).units.filter(
+    const spyIdsThisTurn = requireMajorCiv(newState.civilizations, civId, 'processAITurnInternal').units.filter(
       id => newState.units[id] && isSpyUnitType(newState.units[id].type),
     );
     for (const spyUnitId of spyIdsThisTurn) {
@@ -1730,12 +1730,12 @@ function processAITurnInternal(
             civilizations: {
               ...newState.civilizations,
               [civId]: {
-                ...requireIndex(newState.civilizations, civId),
-                diplomacy: recordSpyCaught(modifyRelationship(requireIndex(newState.civilizations, civId).diplomacy, victimCivId, relPenalty), victimCivId, newState.turn),
+                ...requireMajorCiv(newState.civilizations, civId, 'processAITurnInternal'),
+                diplomacy: recordSpyCaught(modifyRelationship(requireMajorCiv(newState.civilizations, civId, 'processAITurnInternal').diplomacy, victimCivId, relPenalty), victimCivId, newState.turn),
               },
               [victimCivId]: {
-                ...requireIndex(newState.civilizations, victimCivId),
-                diplomacy: recordSpyCaught(modifyRelationship(requireIndex(newState.civilizations, victimCivId).diplomacy, civId, relPenalty), civId, newState.turn),
+                ...requireMajorCiv(newState.civilizations, victimCivId, 'processAITurnInternal'),
+                diplomacy: recordSpyCaught(modifyRelationship(requireMajorCiv(newState.civilizations, victimCivId, 'processAITurnInternal').diplomacy, civId, relPenalty), civId, newState.turn),
               },
             },
           };
@@ -1757,12 +1757,12 @@ function processAITurnInternal(
             civilizations: {
               ...newState.civilizations,
               [civId]: {
-                ...requireIndex(newState.civilizations, civId),
-                diplomacy: recordSpyCaught(modifyRelationship(requireIndex(newState.civilizations, civId).diplomacy, victimCivId, relPenalty * 2), victimCivId, newState.turn),
+                ...requireMajorCiv(newState.civilizations, civId, 'processAITurnInternal'),
+                diplomacy: recordSpyCaught(modifyRelationship(requireMajorCiv(newState.civilizations, civId, 'processAITurnInternal').diplomacy, victimCivId, relPenalty * 2), victimCivId, newState.turn),
               },
               [victimCivId]: {
-                ...requireIndex(newState.civilizations, victimCivId),
-                diplomacy: recordSpyCaught(modifyRelationship(requireIndex(newState.civilizations, victimCivId).diplomacy, civId, relPenalty * 2), civId, newState.turn),
+                ...requireMajorCiv(newState.civilizations, victimCivId, 'processAITurnInternal'),
+                diplomacy: recordSpyCaught(modifyRelationship(requireMajorCiv(newState.civilizations, victimCivId, 'processAITurnInternal').diplomacy, civId, relPenalty * 2), civId, newState.turn),
               },
             },
           };

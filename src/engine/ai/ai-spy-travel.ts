@@ -9,6 +9,7 @@ import { createOperationalRouting, getKnownOperationalRange, getOperationalRoute
 import type { GameState } from './ai-perception';
 import type { MajorCivView } from '@/systems/actor-perception';
 import { withUnit } from '@/systems/unit-record';
+import { requireMajorCiv } from '@/systems/civilization-liveness';
 
 /** Route searches an idle spy may spend finding a city it can walk to. */
 const SPY_TARGET_ROUTE_CHECKS = 6;
@@ -21,7 +22,7 @@ export function moveIdleSpies(
   bus: EventBus,
 ): GameState {
   let current = state;
-  const unitIds = requireIndex(state.civilizations, civId).units;
+  const unitIds = requireMajorCiv(state.civilizations, civId, 'moveIdleSpies').units;
   // #1934: call back a spy a save left exploring from before spies stopped being sent.
   for (const unitId of unitIds) {
     const unit = current.units[unitId];

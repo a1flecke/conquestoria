@@ -1,6 +1,6 @@
 import { draftOf } from '@/kernel/immutability';
 import { requireIndex, withoutEntry } from '@/systems/record-entry';
-import { withMajorCiv } from '@/systems/civilization-liveness';
+import { withMajorCiv, requireMajorCiv } from '@/systems/civilization-liveness';
 import type {
   GameState,
   HexCoord,
@@ -99,7 +99,7 @@ function issueChainStep(
 ): ChainTransitionResult {
   const minorCiv = requireIndex(state.minorCivs, minorCivId);
   const step = chain.steps[stepIndex];
-  const variant = getQuestStepVariant(chain, stepIndex, resolveCivilizationEra(requireIndex(state.civilizations, majorCivId).techState.completed));
+  const variant = getQuestStepVariant(chain, stepIndex, resolveCivilizationEra(requireMajorCiv(state.civilizations, majorCivId, 'issueChainStep').techState.completed));
   for (const option of [variant.preferred, ...variant.fallbacks]) {
     const target = createQuestTarget(
       { state, minorCivId, majorCivId, currentTurn, duration: step.duration },
@@ -306,7 +306,7 @@ export function reconcileMinorCivQuestTurn(
     if (!isQuestTargetFeasible(state, majorCivId, minorCivId, quest, remainingTurns)) {
       const chain = getQuestChain(quest.chainId);
       if (!chain) return { state, transitions: [] };
-      const variant = getQuestStepVariant(chain, quest.stepIndex, resolveCivilizationEra(requireIndex(state.civilizations, majorCivId).techState.completed));
+      const variant = getQuestStepVariant(chain, quest.stepIndex, resolveCivilizationEra(requireMajorCiv(state.civilizations, majorCivId, 'reconcileMinorCivQuestTurn').techState.completed));
       for (const option of [variant.preferred, ...variant.fallbacks]) {
         const target = createQuestTarget(
           { state, minorCivId, majorCivId, currentTurn, duration: Math.max(1, remainingTurns) },

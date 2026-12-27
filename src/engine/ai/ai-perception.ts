@@ -30,6 +30,7 @@ import {
   getTrustedLastSeenSnapshots,
 } from '@/systems/viewer-military-intel';
 import { getOwnHuntFoeUnitIds, isAIHostileOwner } from './ai-hostility';
+import { requireMajorCiv } from '@/systems/civilization-liveness';
 
 const KNOWN_RESOURCE_TYPES = new Set<string>(
   RESOURCE_DEFINITIONS.map(definition => definition.id),
@@ -59,7 +60,7 @@ function createRelevantOwnerPredicate(
   actorId: string,
   contactedSet: ReadonlySet<string>,
 ): (ownerId: string) => boolean {
-  const actor = requireIndex(state.civilizations, actorId);
+  const actor = requireMajorCiv(state.civilizations, actorId, 'createRelevantOwnerPredicate');
   // The foe of a hunt aimed at this civ may be a beast the AI otherwise ignores; it must still be seen,
   // or a plan against it could never confirm its target.
   const huntFoeOwners = new Set([...getOwnHuntFoeUnitIds(state, actorId)].map(id => state.units[id]?.owner).filter(Boolean));

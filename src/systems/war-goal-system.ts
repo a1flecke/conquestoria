@@ -1,12 +1,11 @@
 import type { PendingEvent, CommandOutcome } from '@/kernel/event-bus';
 import type { Result } from '@/kernel/result';
-import { requireIndex } from '@/systems/record-entry';
 import type { GameState } from '@/core/types';
 import type { WarGoal, WarGoalKind, WarGoalStatus } from '@/core/types/diplomacy';
 import { isAtWar } from '@/systems/diplomacy-queries';
 import { applyTreachery, broadcastTreacheryPenalty } from '@/systems/diplomacy-treachery';
 import { recordGoalDeclared } from '@/systems/war-history-system';
-import { withMajorCiv } from '@/systems/civilization-liveness';
+import { withMajorCiv, requireMajorCiv } from '@/systems/civilization-liveness';
 
 export const WAR_GOAL_KINDS: readonly WarGoalKind[] = ['conquer_city', 'liberate_city', 'force_vassalage'];
 
@@ -61,7 +60,7 @@ export function declareWarGoal(
   turn: number,
 ): GameState {
   if (!Number.isFinite(turn) || !canDeclareWarGoal(state, civId, opponentCivId, kind, targetCityId).ok) return state;
-  const civ = requireIndex(state.civilizations, civId);
+  const civ = requireMajorCiv(state.civilizations, civId, 'declareWarGoal');
   // #988: redeclaring a goal against an opponent this civ ALREADY holds a
   // goal against (escalating war aims mid-war is legitimate) carries the
   // existing overreach bookkeeping forward rather than resetting it -- a

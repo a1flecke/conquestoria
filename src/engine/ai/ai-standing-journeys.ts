@@ -4,7 +4,7 @@ import type { HexCoord } from '@/kernel/hex';
 import { advanceJourney } from '@/systems/unit-journey';
 import { planHomeGuardStations } from './ai-home-guard';
 import { isStruckBy, visibleWarStrikers } from './ai-founding-safety';
-import { entryOf, requireIndex } from '@/systems/record-entry';
+import { entryOf } from '@/systems/record-entry';
 import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
 import { findPath } from '@/systems/unit-pathfinding';
 import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
@@ -16,6 +16,7 @@ import { getRestAvailability } from '@/systems/supply-combat';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { mapDistance } from '@/kernel/hex-utils';
 import { withUnit } from '@/systems/unit-record';
+import { getMajorCiv, requireMajorCiv } from '@/systems/civilization-liveness';
 
 type GameState = Parameters<typeof advanceJourney>[0];
 type EventBus = Parameters<typeof advanceJourney>[5];
@@ -40,7 +41,7 @@ function knownRoute(state: GameState, civId: string, unitId: string, destination
   if (!unit) return null;
   return findPath(unit.position, destination, knownMap, 'land', {
     unit,
-    completedTechs: entryOf(state.civilizations, civId)?.techState.completed ?? [],
+    completedTechs: getMajorCiv(state.civilizations, civId)?.techState.completed ?? [],
     deniedOwnerIds: getDeniedTerritoryOwners({ ...state, map: knownMap }, unit),
     blockedHexKeys: knownStructureBlockedHexKeys(state, unit),
   });
@@ -52,7 +53,7 @@ function knownRoute(state: GameState, civId: string, unitId: string, destination
  * was refused before the unit moved, so it never saw why, and was ordered again every round.
  */
 function legInSight(state: GameState, civId: string, route: HexCoord[] | null, heldHexKeys: ReadonlySet<string>): HexCoord | null {
-  const visibility = entryOf(state.civilizations, civId)?.visibility;
+  const visibility = getMajorCiv(state.civilizations, civId)?.visibility;
   return visibility
     ? lastStepInSight(route, coord => getVisibility(visibility, coord) === 'visible', coord => !heldHexKeys.has(hexKey(coord)))
     : null;
@@ -91,7 +92,7 @@ export function stationHomeGuards(
   };
   const heldHexKeys = visibleForeignUnitKeys(state, civId);
   const warStrikers = visibleWarStrikers(state, civId);
-  const atWar = majorCivWarOpponentIds(entryOf(state.civilizations, civId)?.diplomacy.atWarWith ?? []).length > 0;
+  const atWar = majorCivWarOpponentIds(getMajorCiv(state.civilizations, civId)?.diplomacy.atWarWith ?? []).length > 0;
   const homeGuard = planHomeGuardStations(state, civId, claimedUnitIds,
     (unitId, destination) => routeTo(unitId, destination) !== null, position => heldHexKeys.has(hexKey(position)),
     // #1934: at war with a major civ every city holds its guard; otherwise only one an enemy can strike (#2133).
@@ -126,7 +127,7 @@ export function startPathfinderJourneys(
     if (!scout || scout.owner !== civId || claimedUnitIds.has(unitId)) continue;
     next = withJourney(next, unitId, destination);
     if (scout.movementPointsLeft > 0 && !scout.hasActed) {
-      next = advanceJourney(next, unitId, destination, civId, requireIndex(next.civilizations, civId).techState.completed, bus);
+      next = advanceJourney(next, unitId, destination, civId, requireMajorCiv(next.civilizations, civId, 'startPathfinderJourneys').techState.completed, bus);
     }
     journeyingUnitIds.add(unitId);
   }

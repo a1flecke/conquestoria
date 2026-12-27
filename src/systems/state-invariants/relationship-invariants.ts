@@ -10,7 +10,7 @@ import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { isBasedAirUnit } from '@/systems/air-base-state';
 import { buildUnitOccupancy } from '@/systems/unit-occupancy';
 import { validateReserveLedger } from '@/systems/resource-reserve-system';
-import { getCivilizationLiveness } from '@/systems/civilization-liveness';
+import { getCivilizationLiveness, requireMajorCiv } from '@/systems/civilization-liveness';
 import { assertEliminatedCivHasNoLiveEntities, scanOpponentAIPortfolioDanglingUnitRefs } from './eliminated-civ-areas';
 import { invariantViolated, majorCivIds, ownerKind } from './invariant-support';
 
@@ -49,7 +49,7 @@ export function assertVassalageReciprocity(state: GameState): void {
       problems.push(`"${civId}" claims overlord "${overlord}" which is an unknown civ "${overlord}"`);
       continue;
     }
-    const overlordVassals = requireIndex(state.civilizations, overlord).diplomacy?.vassalage?.vassals ?? [];
+    const overlordVassals = requireMajorCiv(state.civilizations, overlord, 'assertVassalageReciprocity').diplomacy?.vassalage?.vassals ?? [];
     if (!overlordVassals.includes(civId)) {
       problems.push(`"${civId}" claims overlord "${overlord}" but "${overlord}" does not list "${civId}" as a vassal`);
     }
@@ -69,7 +69,7 @@ export function assertVassalageReciprocity(state: GameState): void {
         problems.push(`"${civId}" lists vassal "${vassalId}" which is an unknown civ "${vassalId}"`);
         continue;
       }
-      const vassalOverlord = requireIndex(state.civilizations, vassalId).diplomacy?.vassalage?.overlord;
+      const vassalOverlord = requireMajorCiv(state.civilizations, vassalId, 'assertVassalageReciprocity').diplomacy?.vassalage?.overlord;
       if (vassalOverlord !== civId) {
         problems.push(`"${civId}" lists "${vassalId}" as a vassal but "${vassalId}" does not have "${civId}" as its overlord`);
         continue;
@@ -80,7 +80,7 @@ export function assertVassalageReciprocity(state: GameState): void {
       if (overlordOfOverlord != null) {
         problems.push(`"${civId}" is an overlord of "${vassalId}" but itself has an overlord ("${overlordOfOverlord}")`);
       }
-      const vassalsOfVassal = requireIndex(state.civilizations, vassalId).diplomacy?.vassalage?.vassals ?? [];
+      const vassalsOfVassal = requireMajorCiv(state.civilizations, vassalId, 'assertVassalageReciprocity').diplomacy?.vassalage?.vassals ?? [];
       if (vassalsOfVassal.length > 0) {
         problems.push(`"${vassalId}" is a vassal of "${civId}" but itself has vassals: ${vassalsOfVassal.join(', ')}`);
       }
@@ -136,7 +136,7 @@ export function assertTreatyReciprocity(state: GameState): void {
       }
       seen.add(pairKey);
 
-      const otherTreaties = requireIndex(state.civilizations, treaty.civB).diplomacy?.treaties ?? [];
+      const otherTreaties = requireMajorCiv(state.civilizations, treaty.civB, 'assertTreatyReciprocity').diplomacy?.treaties ?? [];
       const hasMirror = otherTreaties.some(t => t.civA === treaty.civB && t.civB === civId && t.type === treaty.type);
       if (!hasMirror) {
         problems.push(`"${treaty.civB}" has no matching ${treaty.type} treaty back to "${civId}"`);

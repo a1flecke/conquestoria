@@ -1,7 +1,7 @@
 import { requireIndex } from '@/systems/record-entry';
 import type { GameState, HexCoord, Unit } from '@/core/types';
 import { classifyOwner } from '@/kernel/owner-kind';
-import { getCivilizationLiveness } from './civilization-liveness';
+import { getCivilizationLiveness, requireMajorCiv } from './civilization-liveness';
 import { resolveCivilizationEra } from './tech-definitions';
 import { mapDistance } from '@/kernel/hex-utils';
 
@@ -54,7 +54,7 @@ export function resolveNeutralPressureEra(
       .map(city => city.owner),
   );
   const candidates = [...nearbyOwnerIds]
-    .map(civId => ({ civId, era: resolveCivilizationEra(requireIndex(state.civilizations, civId).techState.completed) }))
+    .map(civId => ({ civId, era: resolveCivilizationEra(requireMajorCiv(state.civilizations, civId, 'resolveNeutralPressureEra').techState.completed) }))
     .sort((left, right) => left.era - right.era || left.civId.localeCompare(right.civId));
   if (candidates.length === 0) return null;
   return requireIndex(candidates, Math.floor((candidates.length - 1) / 2)).era;

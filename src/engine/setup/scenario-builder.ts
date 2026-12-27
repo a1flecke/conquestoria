@@ -1,5 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
-import { withMajorCiv } from '@/systems/civilization-liveness';
+import { withMajorCiv, requireMajorCiv } from '@/systems/civilization-liveness';
 /**
  * Folds a ScenarioDefinition into a GameState by starting from the canonical
  * createNewGame/createHotSeatGame constructor, then applying each step
@@ -45,7 +44,7 @@ function applyStep(state: GameState, step: ScenarioStep): GameState {
 
 function refreshVisibilityAndContacts(state: GameState): GameState {
   for (const civId of Object.keys(state.civilizations)) {
-    const civ = requireIndex(state.civilizations, civId);
+    const civ = requireMajorCiv(state.civilizations, civId, 'refreshVisibilityAndContacts');
     const civUnits = civ.units
       .map(unitId => state.units[unitId])
       .filter((unit): unit is Unit => unit != null);
@@ -57,7 +56,7 @@ function refreshVisibilityAndContacts(state: GameState): GameState {
   }
   for (const civId of Object.keys(state.civilizations)) {
     const refreshed = refreshLastSeenPresentationsForCiv(state, civId);
-    state = withMajorCiv(state, civId, () => requireIndex(refreshed.civilizations, civId));
+    state = withMajorCiv(state, civId, () => requireMajorCiv(refreshed.civilizations, civId, 'refreshVisibilityAndContacts'));
     state = withCivilizationContactsFromVisibility(state, civId).state;
   }
   return state;

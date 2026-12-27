@@ -1,6 +1,5 @@
-import { requireIndex } from '@/systems/record-entry';
 import type { GameState, Tech } from '@/core/types';
-import { getCivilizationLiveness } from './civilization-liveness';
+import { getCivilizationLiveness, requireMajorCiv } from './civilization-liveness';
 import { civilizationEraFromNumber, worldAgeFromNumber } from './era-types';
 import type { CivilizationEra, WorldAge } from './era-types';
 import { TECH_TREE_ERAS_1_4 } from './tech-definitions-eras1-4';
@@ -73,7 +72,7 @@ export function resolveCivilizationEra(completedTechIds: readonly string[]): Civ
 export function resolveWorldAge(state: Pick<GameState, 'civilizations' | 'cities' | 'units'>): WorldAge {
   const active = Object.keys(state.civilizations)
     .filter(civId => getCivilizationLiveness(state, civId).living)
-    .map(civId => requireIndex(state.civilizations, civId));
+    .map(civId => requireMajorCiv(state.civilizations, civId, 'resolveWorldAge'));
   if (active.length === 0) return worldAgeFromNumber(1);
   const required = Math.floor(active.length / 2) + 1;
   const eras = active.map(civ => resolveCivilizationEra(civ.techState.completed));

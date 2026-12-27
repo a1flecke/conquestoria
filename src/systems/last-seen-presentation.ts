@@ -1,5 +1,5 @@
 import { entryOf, requireIndex } from '@/systems/record-entry';
-import { withMajorCiv } from '@/systems/civilization-liveness';
+import { withMajorCiv, getMajorCiv } from '@/systems/civilization-liveness';
 import type {
   City,
   GameState,
@@ -280,7 +280,7 @@ export function rememberTilesLearnedSecondHand(
   viewerId: string,
   coords: readonly HexCoord[],
 ): GameState {
-  const civ = entryOf(state.civilizations, viewerId);
+  const civ = getMajorCiv(state.civilizations, viewerId);
   if (!civ) return state;
   let tiles = civ.visibility.tiles;
   let lastSeen = civ.visibility.lastSeen ?? {};
@@ -305,7 +305,7 @@ export function seeTilesWithOtherEyes(
   viewerId: string,
   coords: readonly HexCoord[],
 ): GameState {
-  const civ = entryOf(state.civilizations, viewerId);
+  const civ = getMajorCiv(state.civilizations, viewerId);
   if (!civ) return state;
   const tiles = { ...civ.visibility.tiles };
   const lastSeen = { ...(civ.visibility.lastSeen ?? {}) };

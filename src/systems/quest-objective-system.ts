@@ -1,5 +1,5 @@
 import { requireIndex } from '@/systems/record-entry';
-import { withMajorCiv } from '@/systems/civilization-liveness';
+import { withMajorCiv, requireMajorCiv } from '@/systems/civilization-liveness';
 import type { GameState, HexCoord, Quest, QuestAction, QuestTarget, QuestType } from '@/core/types';
 import { calculateCivEconomy } from './economy-system';
 import { getCivAvailableResources } from './resource-acquisition-system';
@@ -155,7 +155,7 @@ function hasRouteCapacity(state: GameState, cityId: string): boolean {
 }
 
 function idleCaravanCanReachDestination(state: GameState, majorCivId: string, destinationId: string): boolean {
-  return requireIndex(state.civilizations, majorCivId).units
+  return requireMajorCiv(state.civilizations, majorCivId, 'idleCaravanCanReachDestination').units
     .map(unitId => state.units[unitId])
     .filter(unit => unit?.type === 'caravan' && Number.isFinite(unit.health) && unit.health > 0 && !unit.transportId && !unit.airBase && !unit.committedToRouteId)
     .some(caravan => Boolean(caravan && canEstablishRoute(state, caravan, destinationId).ok));
@@ -239,7 +239,7 @@ const destroyCampHandler: QuestObjectiveHandler = {
     if (option.type !== 'destroy_camp') return null;
     const issuer = getIssuerContext(context);
     if (!issuer) return null;
-    const visibility = requireIndex(context.state.civilizations, context.majorCivId).visibility;
+    const visibility = requireMajorCiv(context.state.civilizations, context.majorCivId, 'quest target').visibility;
     const camp = Object.values(context.state.barbarianCamps)
       .filter(candidate => mapDistance(context.state.map, candidate.position, issuer.issuerCity.position) <= option.radius)
       .filter(candidate => getVisibility(visibility, candidate.position) === 'visible')

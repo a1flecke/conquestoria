@@ -10,11 +10,11 @@ import { getUnloadDestinations, unloadUnitFromTransport } from '@/systems/transp
 import { findPath } from '@/systems/unit-pathfinding';
 import { createOperationalRouting, knownBlockedHexKeys } from './ai-operational-routing';
 import { executeUnitMove } from '@/systems/unit-movement-system';
-import { getCivilizationLiveness } from '@/systems/civilization-liveness';
+import { getCivilizationLiveness, requireMajorCiv } from '@/systems/civilization-liveness';
 import { sameCoord } from '@/kernel/compare';
 
 function planningMap(state: GameState, civId: string, settler: Unit): GameMap {
-  const visibility = requireIndex(state.civilizations, civId).visibility;
+  const visibility = requireMajorCiv(state.civilizations, civId, 'planningMap').visibility;
   const tiles = Object.fromEntries(Object.entries(state.map.tiles).filter(([key, tile]) =>
     key === hexKey(settler.position) || getVisibility(visibility, tile.coord) === 'visible'));
   return { ...state.map, tiles };
@@ -30,7 +30,7 @@ function visibleFoundingSites(state: GameState, civId: string, settler: Unit): H
 
 function visibleEscapeSites(state: GameState, civId: string, settler: Unit): HexCoord[] {
   const map = planningMap(state, civId, settler);
-  const visibility = requireIndex(state.civilizations, civId).visibility;
+  const visibility = requireMajorCiv(state.civilizations, civId, 'visibleEscapeSites').visibility;
   const cities = Object.values(state.cities).filter(city =>
     getVisibility(visibility, city.position) !== 'unexplored');
   const minCityDist = (coord: HexCoord): number => (
@@ -54,7 +54,7 @@ function visibleEscapeSites(state: GameState, civId: string, settler: Unit): Hex
 
 function processEmbarkedSettler(state: GameState, civId: string, settler: Unit): GameState {
   if (!settler.transportId) return state;
-  const visibility = requireIndex(state.civilizations, civId).visibility;
+  const visibility = requireMajorCiv(state.civilizations, civId, 'processEmbarkedSettler').visibility;
   const destinations = getUnloadDestinations(state, settler.transportId, settler.id)
     .filter(destination => getVisibility(visibility, destination) === 'visible')
     .sort((left, right) => hexKey(left).localeCompare(hexKey(right)));

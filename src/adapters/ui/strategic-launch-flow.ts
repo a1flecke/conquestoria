@@ -1,4 +1,3 @@
-import { requireIndex } from '@/systems/record-entry';
 import type { City, GameState } from '@/core/types';
 import { markModal } from '@/adapters/ui/modal-contract';
 import { createGameButton } from '@/adapters/ui/ui-kit';
@@ -16,6 +15,7 @@ import {
   type StrategicLaunchPreviewPresentation,
 } from '@/systems/strategic-launch-preview-presentation';
 import type { StrategicLaunchFlowCallbacks } from '@/application/panel-views-port';
+import { requireMajorCiv } from '@/systems/civilization-liveness';
 
 const REPUTATION_DELTAS_BY_KIND = {
   unprovoked: { target: -60, witness: -25 },
@@ -151,7 +151,7 @@ export function createStrategicLaunchFlow(
     const devastatedCount = presentation.tiles.length;
     const isRetaliation = isStrategicStrikeRetaliation(state, actorCivId, city.owner);
     const deltas = isRetaliation ? REPUTATION_DELTAS_BY_KIND.retaliation : REPUTATION_DELTAS_BY_KIND.unprovoked;
-    const arsenalAfter = Math.max(0, getStrategicArsenal(requireIndex(state.civilizations, actorCivId)) - 1);
+    const arsenalAfter = Math.max(0, getStrategicArsenal(requireMajorCiv(state.civilizations, actorCivId, 'renderImpactPreview')) - 1);
     const effect = getStrategicStrikePreviewEffect(state, city.id, actorCivId);
 
     const lines = [

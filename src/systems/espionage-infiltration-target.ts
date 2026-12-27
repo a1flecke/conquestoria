@@ -1,7 +1,7 @@
-import { requireIndex } from '@/systems/record-entry';
 import type { City, EspionageCivState, GameState, Unit } from '@/core/types';
 import { mapDistance } from '@/kernel/hex-utils';
 import { isSpyUnitType } from './spy-unit-types';
+import { requireMajorCiv } from '@/systems/civilization-liveness';
 
 /**
  * The city a spy unit on the map can infiltrate from where it stands: a city of another major
@@ -36,7 +36,7 @@ export function getInfiltrationTargetCity(
   const candidates = Object.values(state.cities)
     .filter(city => city.owner !== spy.owner
       && state.civilizations[city.owner] !== undefined
-      && !requireIndex(state.civilizations, city.owner).isEliminated
+      && !requireMajorCiv(state.civilizations, city.owner, 'getInfiltrationTargetCity').isEliminated
       && mapDistance(state.map, city.position, spy.position) === 1)
     .sort((left, right) => left.id.localeCompare(right.id));
   return candidates[0] ?? null;

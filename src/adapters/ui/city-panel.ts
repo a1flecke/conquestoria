@@ -1,4 +1,3 @@
-import { requireIndex } from '@/systems/record-entry';
 import {
   getAvailableBuildings,
   BUILDINGS,
@@ -91,6 +90,7 @@ import {
   type ResourceType,
   mountCityUpgradeSection,
 } from './city-panel-helpers';
+import { requireMajorCiv } from '@/systems/civilization-liveness';
 
 export type { CityPanelCallbacks, CityPanelView };
 
@@ -164,7 +164,7 @@ export function createCityPanelView(
   const occupiedMoodText = occupiedMood === 2 ? 'Very Unhappy' : occupiedMood === 1 ? 'Unhappy' : '';
 
   // Resource bonus sections: happiness (empire-wide) and yield (per-city)
-  const currentCiv = requireIndex(state.civilizations, city.owner);
+  const currentCiv = requireMajorCiv(state.civilizations, city.owner, 'createCityPanelView');
   const playerResources = getCivAvailableResources(state, city.owner);
   const happinessResources = RESOURCE_DEFINITIONS.filter(
     d => getResourceAccessBenefit(d).kind === 'happiness' && playerResources.has(d.id as never),
@@ -204,7 +204,7 @@ export function createCityPanelView(
   const maintenanceTooltip = formatMaintenanceTooltip(economyStatus);
   // Build placeholders for dynamic data; style attributes with pure numbers (progress%) are safe
   const buildingIconPalette = state.civilizations[city.owner]?.color
-    ? derivePalette(requireIndex(state.civilizations, city.owner).color)
+    ? derivePalette(requireMajorCiv(state.civilizations, city.owner, 'createCityPanelView').color)
     : NEUTRAL_FACTION_PALETTE;
   // Every production-list icon wears the city owner's colour (hot seat: the owner of this city, not the viewer).
   const productionIconOwner = { palette: buildingIconPalette, color: state.civilizations[city.owner]?.color ?? null };

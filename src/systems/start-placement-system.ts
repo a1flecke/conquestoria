@@ -1,5 +1,5 @@
 import type { Result } from '@/kernel/result';
-import { withMajorCiv } from '@/systems/civilization-liveness';
+import { withMajorCiv, requireMajorCiv } from '@/systems/civilization-liveness';
 import { requireIndex } from '@/systems/record-entry';
 import { fnv1a32 } from '@/kernel/deterministic-hash';
 import type {
@@ -338,7 +338,7 @@ export function confirmHomeland(state: GameState, civId: string, index: number):
     [starters.settler.id]: move(starters.settler),
     [starters.warrior.id]: move(starters.warrior),
   };
-  const civ = requireIndex(state.civilizations, civId);
+  const civ = requireMajorCiv(state.civilizations, civId, 'confirmHomeland');
   const civUnits = civ.units.map(id => units[id]).filter((unit): unit is Unit => unit != null);
   const visibility = updateVisibility(createVisibilityMap(), civUnits, state.map).visibility;
   const civilizations: GameState['civilizations'] = {

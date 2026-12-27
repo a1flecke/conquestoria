@@ -490,7 +490,7 @@ function canCaptureCityNow(
     return false;
   }
   if (getVisibility(
-    requireIndex(context.state.civilizations, context.actorId).visibility,
+    requireMajorCiv(context.state.civilizations, context.actorId, 'canCaptureCityNow').visibility,
     city.position,
   ) !== 'visible') {
     return false;
@@ -564,7 +564,7 @@ function rankCampAssault(
   const camp = context.state.barbarianCamps[context.plan.target.id];
   if (!camp) return [];
   if (getVisibility(
-    requireIndex(context.state.civilizations, context.actorId).visibility,
+    requireMajorCiv(context.state.civilizations, context.actorId, 'rankCampAssault').visibility,
     camp.position,
   ) !== 'visible') {
     return [];
@@ -1147,7 +1147,7 @@ function rankReactivePursuitMoves(
     || unit.transportId
     || getUnitAttackProfile(unit.type).kind !== 'melee'
   ) return [];
-  const visibility = requireIndex(context.state.civilizations, context.actorId).visibility;
+  const visibility = requireMajorCiv(context.state.civilizations, context.actorId, 'rankReactivePursuitMoves').visibility;
   const threat = getRangedAttackersThreateningUnit(context.state, unit)
     .filter(candidate =>
       isAIHostileOwner(context.state, context.actorId, candidate.owner)
@@ -1381,6 +1381,7 @@ export function reconcilePlannedAction(
 
 import { applyPredictedAction, observedDefender, shippingAnswer, type AITacticalAction, type AITacticalContext, type KnownMapSource } from './ai-tactics-prediction';
 import { withUnit } from '@/systems/unit-record';
+import { requireMajorCiv } from '@/systems/civilization-liveness';
 export { applyPredictedAction, type AITacticalAction, type AITacticalContext } from './ai-tactics-prediction';
 
 /** Mandatory actions first, then the force's acting order, then worth. */

@@ -1,4 +1,3 @@
-import { requireIndex } from '@/systems/record-entry';
 /**
  * Who a remote-capable espionage mission may be aimed at (#1780).
  *
@@ -24,6 +23,7 @@ import { hasDiscoveredCity, hasMetCivilization } from './discovery-system';
 import { missionRequiresPlacedSpy } from './espionage-catalog';
 import { startMission, type StartMissionResult } from './espionage-missions';
 import { createEspionageCivState } from './espionage-state';
+import { requireMajorCiv } from '@/systems/civilization-liveness';
 
 export type RemoteMissionTargetMode = 'empire' | 'city';
 
@@ -74,7 +74,7 @@ export function getRemoteMissionTargetsForViewer(
   const targets: RemoteMissionTarget[] = [];
   for (const civId of Object.keys(state.civilizations).sort()) {
     if (!isTargetableCiv(state, viewerCivId, civId)) continue;
-    const civName = requireIndex(state.civilizations, civId).name;
+    const civName = requireMajorCiv(state.civilizations, civId, 'getRemoteMissionTargetsForViewer').name;
     if (mode === 'empire') {
       const city = anchorCity(state, viewerCivId, civId);
       if (city) targets.push({ civId, civName, cityId: city.id, cityName: city.name });

@@ -5,6 +5,7 @@ import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { getTransportCapacity, getUnitCargoSize, isNavalTransportUnit } from '@/systems/transport-system';
 import { getAirBaseCapacity, getAirBaseRoster } from '@/systems/air-operations-system';
 import { invariantViolated, majorCivIds, ownerKind } from './invariant-support';
+import { requireMajorCiv } from '@/systems/civilization-liveness';
 
 /**
  * #1006 — shared cross-system structural invariants asserted by the
@@ -59,7 +60,7 @@ export function assertBilateralWar(state: GameState): void {
         problems.push(`${civId} is at war with unknown major civ "${otherId}"`);
         continue;
       }
-      const reciprocal = requireIndex(state.civilizations, otherId).diplomacy?.atWarWith ?? [];
+      const reciprocal = requireMajorCiv(state.civilizations, otherId, 'assertBilateralWar').diplomacy?.atWarWith ?? [];
       if (!reciprocal.includes(civId)) {
         problems.push(`one-sided war: ${civId} lists "${otherId}" but ${otherId} does not list "${civId}"`);
       }
@@ -84,7 +85,7 @@ export function assertCityRosters(state: GameState): void {
     if (kind === 'other') {
       problems.push(`city "${cityId}" owner "${city.owner}" is neither a civilization nor a minor civ`);
     } else if (kind === 'civ') {
-      if (!requireIndex(state.civilizations, city.owner).cities.includes(cityId)) {
+      if (!requireMajorCiv(state.civilizations, city.owner, 'assertCityRosters').cities.includes(cityId)) {
         problems.push(`city "${cityId}" is owned by ${city.owner} but not in that civ's roster`);
       }
     } else if (requireIndex(state.minorCivs, city.owner).cityId !== cityId) {
@@ -139,7 +140,7 @@ export function assertUnitRosters(state: GameState): void {
   for (const [unitId, unit] of Object.entries(state.units)) {
     const kind = ownerKind(state, unit.owner);
     if (kind === 'other') continue;
-    const roster = kind === 'civ' ? requireIndex(state.civilizations, unit.owner).units : requireIndex(state.minorCivs, unit.owner).units;
+    const roster = kind === 'civ' ? requireMajorCiv(state.civilizations, unit.owner, 'assertUnitRosters').units : requireIndex(state.minorCivs, unit.owner).units;
     if (!roster.includes(unitId)) {
       problems.push(`unit "${unitId}" is owned by ${unit.owner} but not in that owner's roster`);
     }

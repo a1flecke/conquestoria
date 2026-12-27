@@ -21,7 +21,7 @@ import { resolveCivDefinition } from '@/systems/civ-registry';
 import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
 import { hasDiscoveredMinorCiv } from '@/systems/discovery-system';
 import { shouldListMajorCivForViewer } from '@/systems/viewer-intel';
-import { getCivilizationLiveness } from '@/systems/civilization-liveness';
+import { getCivilizationLiveness, requireMajorCiv } from '@/systems/civilization-liveness';
 import {
   getMinorCivEconomyPresentationForPlayer,
   getMinorCivPresentationForPlayer,
@@ -78,7 +78,7 @@ export function createDiplomacyPanel(
   panel.id = 'diplomacy-panel';
   panel.style.cssText = 'position:absolute;top:0;left:0;right:0;bottom:0;background:rgba(15,15,25,0.95);z-index:30;overflow-y:auto;padding:16px;padding-bottom:80px;';
 
-  const playerCiv = requireIndex(state.civilizations, state.currentPlayer);
+  const playerCiv = requireMajorCiv(state.civilizations, state.currentPlayer, 'createDiplomacyPanel');
   const playerDiplomacy = playerCiv.diplomacy;
   // Anchor surface for the later interaction buttons (spec §Visibility) -- viewer-safe,
   // single read path, never state.activeCrises directly.

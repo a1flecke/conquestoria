@@ -56,7 +56,7 @@ export function getCivilizationLiveness(
 type CivRecord = Readonly<Record<string, Civilization>>;
 
 /** The major civilization `id`, or undefined for any other owner kind, a stale id or an inherited key. */
-export function getMajorCiv(civilizations: CivRecord, id: string): Civilization | undefined {
+export function getMajorCiv<C>(civilizations: Readonly<Record<string, C>>, id: string): C | undefined {
   if (!isMajorCivOwner(id) || !Object.hasOwn(civilizations, id)) return undefined;
   return civilizations[id];
 }

@@ -491,9 +491,6 @@ describe('unit-movement-system', () => {
   it('does not block a barbarian unit from its own camp', () => {
     const mover = createUnit('warrior', 'barbarian', { q: 0, r: 0 }, mkC());
     mover.id = 'raider';
-    // movementState derives its civilizations map from the units passed in, so a
-    // barbarian-owned mover already gets a valid `state.civilizations.barbarian` entry --
-    // no manual civ construction needed here.
     const state = movementState(mover, [
       tile({ q: 0, r: 0 }),
       tile({ q: 1, r: 0 }),
@@ -502,7 +499,7 @@ describe('unit-movement-system', () => {
       id: 'camp-1', position: { q: 1, r: 0 }, strength: 10, spawnCooldown: 3,
     };
 
-    const result = executeUnitMove(state, 'raider', { q: 1, r: 0 }, { actor: 'automation', civId: 'barbarian' });
+    const result = executeUnitMove(state, 'raider', { q: 1, r: 0 }, { actor: 'world' });
 
     expect(result.ok).toBe(true);
     if (!result.ok) return;

@@ -17,7 +17,8 @@ import type { KnownMap, MajorCivView } from '@/systems/actor-perception';
 import {
   isLandPathfinderHull, isNavalReconnaissanceHull,
 } from '@/systems/unit-strategic-roles';
-import { entryOf, requireIndex } from '@/systems/record-entry';
+import { entryOf } from '@/systems/record-entry';
+import { requireMajorCiv } from '@/systems/civilization-liveness';
 
 type GameState = Parameters<typeof chooseWarScoutTarget>[0];
 type UnitType = Parameters<typeof isLandPathfinderHull>[0];
@@ -46,9 +47,9 @@ export interface PreparedReconnaissance {
 
 export function prepareReconnaissance(input: ReconnaissanceInput): PreparedReconnaissance {
   const { state, civId, perception, knownMap, assignedOrRecovering } = input;
-  const visibility = requireIndex(state.civilizations, civId).visibility;
+  const visibility = requireMajorCiv(state.civilizations, civId, 'prepareReconnaissance').visibility;
   const isUnexploredByCiv = (coord: HexCoord) => getVisibility(visibility, coord) === 'unexplored';
-  const completedTechs = requireIndex(state.civilizations, civId).techState.completed;
+  const completedTechs = requireMajorCiv(state.civilizations, civId, 'prepareReconnaissance').techState.completed;
   const cityPositions = perception.ownCities.map(city => city.position);
   const queues = (matches: (type: UnitType) => boolean) =>
     perception.ownCities.some(city => city.productionQueue.some(item => matches(item as UnitType)));

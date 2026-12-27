@@ -13,6 +13,7 @@ import { getGrandContestPrizeStrength } from './grand-contest-prizes';
 import { computeContestWealth, rankContestEntrants } from './grand-contest-scoring';
 import { isGrandContestsEnabled } from './grand-contests-flag';
 import { runStagedLifecycleTurn, type StagedLifecycleAccessor } from './staged-lifecycle-engine';
+import { requireMajorCiv } from '@/systems/civilization-liveness';
 
 /**
  * #1693 Grand Contests, once per completed round (the `grand-contests` round phase, after the economy has settled
@@ -80,7 +81,7 @@ function enrolEligibleCivs(state: GameState, contest: ActiveGrandContest): Activ
     if (entrants[civId] || !getGrandContestEligibility(state, civId, contest.contestId).eligible) continue;
     const projection = calculateCivEconomy(state, civId);
     const wealth = computeContestWealth({
-      treasury: requireIndex(state.civilizations, civId).gold,
+      treasury: requireMajorCiv(state.civilizations, civId, 'enrolEligibleCivs').gold,
       projectedNetGold: projection.netGoldPerTurn,
       grossGoldPerTurn: projection.grossGoldPerTurn,
       turnsRemaining: contest.closesAfterTurn - state.turn,
