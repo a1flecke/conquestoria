@@ -1,3 +1,4 @@
+import type { PendingEvent, CommandOutcome } from '@/kernel/event-bus';
 import { draftOf } from '@/kernel/immutability';
 import type { Civilization, GameState, GeneralProgressState, GeneratedGeneralIdentity, PendingGeneralCandidateChoice, Unit } from '@/core/types';
 import { GENERAL_DEFINITIONS, resolveGeneralDefinition, type GeneralDefinition } from '@/systems/great-general-definitions';
@@ -15,7 +16,6 @@ import {
   summarizeGeneralCareer,
   type GeneralCareerSummary,
 } from '@/systems/great-general-career';
-import type { EventBus } from '@/kernel/event-bus';
 import { removeUnits } from '@/systems/unit-removal-system';
 import { clamp } from '@/kernel/compare';
 
@@ -429,9 +429,10 @@ export function describeGeneralCareerEnd(
  * civ per round in turn-manager.ts's existing end-of-round per-civ loop,
  * after the General has already acted normally for the whole turn.
  */
-export function retireGeneralsAtTurnEnd(state: GameState, civId: string, bus?: EventBus): GameState {
+export function retireGeneralsAtTurnEnd(state: GameState, civId: string): CommandOutcome<GameState> {
+  const events: PendingEvent[] = [];
   const civ = state.civilizations[civId];
-  if (!civ) return state;
+  if (!civ) return { state: state, events };
 
   const retiring = civ.units
     .map(id => state.units[id])
@@ -440,7 +441,7 @@ export function retireGeneralsAtTurnEnd(state: GameState, civId: string, bus?: E
       const definition = resolveGeneralDefinition(state, u.generalDefinitionId);
       return definition && (u.generalCommandChargesUsed ?? 0) >= resolveGeneralMechanics(definition).maxCommandCharges;
     });
-  if (retiring.length === 0) return state;
+  if (retiring.length === 0) return { state: state, events };
 
   let generalHistory = civ.generalHistory ?? [];
   for (const general of retiring) {
@@ -476,13 +477,13 @@ export function retireGeneralsAtTurnEnd(state: GameState, civId: string, bus?: E
     // next turn and find a General simply gone with no explanation. Mirrors
     // the optional-bus, emit-if-present convention already used by
     // beginConfirmedForeignCityEntry's diplomacy:war-declared emit.
-    bus?.emit('general:retired', { civId, generalName: definition.name, message: endOfCareerLine, generalDefinitionId: definition.id });
+    events.push({ type: 'general:retired', data: { civId, generalName: definition.name, message: endOfCareerLine, generalDefinitionId: definition.id } });
   }
 
   // The career ledger (`generalHistory`) intentionally outlives the unit; only the live unit leaves.
-  return removeUnits(
+  return { state: removeUnits(
     { ...state, civilizations: { ...state.civilizations, [civId]: { ...civ, generalHistory } } },
     retiring.map(general => general.id),
     { reason: 'consumed' },
-  ).state;
+  ).state, events };
 }

@@ -206,12 +206,12 @@ describe('Legacy Victory System (#1125)', () => {
       'great-pyramid': { ownerId: playerId, cityId: playerCities[0]!, turnCompleted: 15 },
     };
 
-    const afterTurn1 = updateLegacyMilestones(state, bus);
+    const afterTurn1 = published(bus, updateLegacyMilestones(state));
     expect(emitted).toEqual([{ pathId: 'cultural', stage: 1 }]);
     expect(getLegacyWonderProductionMultiplier(afterTurn1, playerId)).toBe(1.15);
 
     // Repeated call on same state does not re-emit
-    const afterTurn2 = updateLegacyMilestones(afterTurn1, bus);
+    const afterTurn2 = published(bus, updateLegacyMilestones(afterTurn1));
     expect(emitted).toHaveLength(1);
     expect(afterTurn2).toBe(afterTurn1);
 

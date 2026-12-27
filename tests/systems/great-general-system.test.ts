@@ -1,3 +1,4 @@
+import { published } from '@/kernel/event-bus';
 import { draftOf } from '@/kernel/immutability';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
@@ -661,19 +662,19 @@ describe('#544 MR4 — retireGeneralsAtTurnEnd', () => {
   }
 
   it('removes the General once all charges are used', () => {
-    const result = retireGeneralsAtTurnEnd(setup(3), 'player');
+    const result = retireGeneralsAtTurnEnd(setup(3), 'player').state;
     expect(result.units['gen-1']).toBeUndefined();
     expect(fixtureValue(result.civilizations.player).units).not.toContain('gen-1');
   });
 
   it('leaves a General with charges remaining untouched', () => {
-    const result = retireGeneralsAtTurnEnd(setup(2), 'player');
+    const result = retireGeneralsAtTurnEnd(setup(2), 'player').state;
     expect(result.units['gen-1']).toBeDefined();
   });
 
   it('writes outcome, retiredTurn, endOfCareerLine, and heroicCommandsUsed to generalHistory', () => {
     const state = { ...setup(3), turn: 7 };
-    const result = retireGeneralsAtTurnEnd(state, 'player');
+    const result = retireGeneralsAtTurnEnd(state, 'player').state;
     const entry = fixtureValue(result.civilizations.player).generalHistory!.find(e => e.unitId === 'gen-1')!;
     expect(entry.outcome).toBe('retired');
     expect(entry.retiredTurn).toBe(7);
@@ -683,7 +684,7 @@ describe('#544 MR4 — retireGeneralsAtTurnEnd', () => {
 
   it('is a no-op for a civ with no Generals', () => {
     const state = createNewGame({ civType: 'rome', mapSize: 'small', opponentCount: 1, gameTitle: 't', seed: 'retire-2' });
-    expect(retireGeneralsAtTurnEnd(state, 'player')).toBe(state);
+    expect(retireGeneralsAtTurnEnd(state, 'player').state).toBe(state);
   });
 
   it('#887 MR1: appends a terminal `retired` career event (charges-expended) exactly once', () => {
@@ -692,7 +693,7 @@ describe('#544 MR4 — retireGeneralsAtTurnEnd', () => {
       { unitId: 'gen-1', generalDefinitionId: 'gen_caesar', spawnedTurn: 1, careerEvents: [{ type: 'spawned', turn: 1 }] },
     ];
 
-    const result = retireGeneralsAtTurnEnd(state, 'player');
+    const result = retireGeneralsAtTurnEnd(state, 'player').state;
 
     const entry = fixtureValue(result.civilizations.player).generalHistory!.find(e => e.unitId === 'gen-1')!;
     expect(entry.careerEvents).toEqual([
@@ -704,7 +705,7 @@ describe('#544 MR4 — retireGeneralsAtTurnEnd', () => {
   it('#544 MR4 review fix: emits general:retired with the General\'s name when bus is provided', () => {
     const state = { ...setup(3), turn: 7 };
     const emit = vi.fn();
-    retireGeneralsAtTurnEnd(state, 'player', { emit } as unknown as EventBus);
+    published({ emit } as unknown as EventBus, retireGeneralsAtTurnEnd(state, 'player'));
     expect(emit).toHaveBeenCalledWith('general:retired', expect.objectContaining({
       civId: 'player',
       generalName: expect.any(String),
@@ -714,20 +715,20 @@ describe('#544 MR4 — retireGeneralsAtTurnEnd', () => {
   it('#889: general:retired carries the definition id so presentation resolves the same identity, and fires exactly once per retirement', () => {
     const state = { ...setup(3), turn: 7 };
     const emit = vi.fn();
-    const after = retireGeneralsAtTurnEnd(state, 'player', { emit } as unknown as EventBus);
+    const after = published({ emit } as unknown as EventBus, retireGeneralsAtTurnEnd(state, 'player'));
     const retired = emit.mock.calls.filter(([name]) => name === 'general:retired');
     expect(retired).toHaveLength(1);
     const payload = retired[0]![1] as { generalDefinitionId?: string; generalName: string };
     const history = fixtureValue(after.civilizations.player).generalHistory!.find(entry => entry.outcome === 'retired')!;
     expect(payload.generalDefinitionId).toBe(history.generalDefinitionId);
     // Nothing left to retire: a second end-of-turn pass must not announce it again.
-    retireGeneralsAtTurnEnd(after, 'player', { emit } as unknown as EventBus);
+    published({ emit } as unknown as EventBus, retireGeneralsAtTurnEnd(after, 'player'));
     expect(emit.mock.calls.filter(([name]) => name === 'general:retired')).toHaveLength(1);
   });
 
   it('#544 MR4 review fix: is safe to call with no bus at all (bus is optional)', () => {
     const state = { ...setup(3), turn: 7 };
-    expect(() => retireGeneralsAtTurnEnd(state, 'player')).not.toThrow();
+    expect(() => retireGeneralsAtTurnEnd(state, 'player').state).not.toThrow();
   });
 
   it('#888 — retires a General backed by a generated identity and names it in the end-of-career line', () => {
@@ -750,7 +751,7 @@ describe('#544 MR4 — retireGeneralsAtTurnEnd', () => {
     owned(state.civilizations, 'player').units = ['gen-1'];
     owned(state.civilizations, 'player').generalHistory = [{ unitId: 'gen-1', generalDefinitionId: genId, spawnedTurn: 4 }];
 
-    const result = retireGeneralsAtTurnEnd(state, 'player');
+    const result = retireGeneralsAtTurnEnd(state, 'player').state;
 
     expect(result.units['gen-1']).toBeUndefined();
     const entry = fixtureValue(result.civilizations.player).generalHistory!.find(e => e.unitId === 'gen-1')!;
@@ -908,7 +909,7 @@ describe('#885 specialty-resolved effective command stats + retirement', () => {
       { unitId: 'g', generalDefinitionId: 'gen_shaka', spawnedTurn: 1 },
       { unitId: 'g2', generalDefinitionId: 'gen_shaka', spawnedTurn: 1 },
     ];
-    const after = retireGeneralsAtTurnEnd(state, 'player');
+    const after = retireGeneralsAtTurnEnd(state, 'player').state;
     expect(after.units['g']).toBeDefined();     // 3/4 charges -> still active
     expect(after.units['g2']).toBeUndefined();  // 4/4 -> retired
   });

@@ -1,6 +1,6 @@
+import type { PendingEvent, CommandOutcome } from '@/kernel/event-bus';
 import { requireIndex } from '@/systems/record-entry';
 // Unified 3-stage Legacy Victory evaluation, milestone tracking, rewards, and resolution (#1125).
-import type { EventBus } from '@/kernel/event-bus';
 import type { Draft } from '@/kernel/immutability';
 import {
   LEGACY_PATH_IDS,
@@ -619,8 +619,9 @@ function getHighestLegacyStageAnyPath(state: GameState, civId: string): LegacySt
  * Updates persisted Legacy milestones for all living major civs and emits
  * `'legacy:stage-reached'` exactly once per (civId, pathId, stage) transition.
  */
-export function updateLegacyMilestones(state: GameState, bus: EventBus): GameState {
-  if (state.gameOver || !hasCompetitiveFoundingRecords(state)) return state;
+export function updateLegacyMilestones(state: GameState): CommandOutcome<GameState> {
+  const events: PendingEvent[] = [];
+  if (state.gameOver || !hasCompetitiveFoundingRecords(state)) return { state: state, events };
 
   const livingMajors = Object.entries(state.civilizations)
     .filter(([id, civ]) => isMajorCivOwner(id) && !civ.isEliminated)
@@ -655,23 +656,23 @@ export function updateLegacyMilestones(state: GameState, bus: EventBus): GameSta
       // Emit transition event for the newly reached stage (1, 2, or 3).
       const reachedStage = evaluation.liveStage;
       if (reachedStage !== 0) {
-        bus.emit('legacy:stage-reached', {
+        events.push({ type: 'legacy:stage-reached', data: {
           civId,
           pathId,
           stage: reachedStage,
           turn: state.turn,
-        });
+        } });
       }
     }
   }
 
-  if (!changed || !nextMilestonesByCiv) return state;
-  return {
+  if (!changed || !nextMilestonesByCiv) return { state: state, events };
+  return { state: {
     ...state,
     legacyVictory: {
       milestonesByCiv: nextMilestonesByCiv,
     },
-  };
+  }, events };
 }
 
 /**

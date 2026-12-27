@@ -44,7 +44,7 @@ vi.mock('@/systems/strategic-warning-system', async () => {
 
 vi.mock('@/systems/supply-warning-system', async () => {
   const actual = await vi.importActual<typeof supplyWarningSystem>('@/systems/supply-warning-system');
-  return { ...actual, applySupplyWarningTransitions: vi.fn(actual.applySupplyWarningTransitions) };
+  return { ...actual, supplyWarningNotices: vi.fn(actual.supplyWarningNotices) };
 });
 
 vi.mock('@/systems/city-capture-system', async () => {
@@ -826,7 +826,7 @@ describe('createTurnFlowController', () => {
       const state = makeFixture();
       const deps = baseDeps(state);
       const turnFlow = createTurnFlowController(deps);
-      const postprocess = vi.mocked(supplyWarningSystem.applySupplyWarningTransitions);
+      const postprocess = vi.mocked(supplyWarningSystem.supplyWarningNotices);
       postprocess.mockClear();
 
       turnFlow.runCurrentCompletedRound(state);

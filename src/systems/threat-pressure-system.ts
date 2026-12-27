@@ -1,3 +1,5 @@
+import { published } from '@/kernel/event-bus';
+import type { PendingEvent, CommandOutcome } from '@/kernel/event-bus';
 import { requireIndex } from '@/systems/record-entry';
 import type { BarbarianCamp, City, PirateFleet, GameState, GameMap, HexCoord } from '@/core/types';
 import { getBlockingMapEntityKeysForOwner } from './unit-movement-legality';
@@ -312,14 +314,14 @@ export function processIndependentThreatPressure(
     for (const landmassId of landmassIds) {
       let candidate = null as IndependentThreatSpawnCandidate | null;
       const previousCounter = nextState.idCounters.nextCampId;
-      const spawned = processLandResurgence(nextState, humanId, landmassId, bus, {
+      const spawned = published(bus, processLandResurgence(nextState, humanId, landmassId, {
         spawnPolicy: {
           canStart: (candidateState, nextCandidate) => {
             candidate = nextCandidate;
             return spawnPolicy.canStart(candidateState, nextCandidate);
           },
         },
-      });
+      }));
       if (spawned.idCounters.nextCampId === previousCounter || !candidate) continue;
       const accepted = candidate;
       nextState = reserveIndependentThreatForHumans(
@@ -431,15 +433,15 @@ export function processLandResurgence(
   state: GameState,
   civId: string,
   landmassId: string,
-  bus: EventBus,
   options: { spawnPolicy?: IndependentThreatSpawnPolicy } = {},
-): GameState {
+): CommandOutcome<GameState> {
+  const events: PendingEvent[] = [];
   const cooldownKey = `${civId}:${landmassId}`;
   const cooldownUntil = state.resurgentCampCooldownByCivLandmass?.[cooldownKey] ?? 0;
-  if (state.turn < cooldownUntil) return state;
+  if (state.turn < cooldownUntil) return { state: state, events };
 
   const score = computeThreatScore(state, civId, landmassId);
-  if (score < LAND_RESURGENCE_THRESHOLD) return state;
+  if (score < LAND_RESURGENCE_THRESHOLD) return { state: state, events };
 
   // Count active resurgent camps on landmass
   const resurgentCount = Object.values(state.barbarianCamps).filter(c => {
@@ -447,7 +449,7 @@ export function processLandResurgence(
     const tile = state.map.tiles[hexKey(c.position)];
     return tile?.regionKey === landmassId;
   }).length;
-  if (resurgentCount >= RESURGENCE_CAP) return state;
+  if (resurgentCount >= RESURGENCE_CAP) return { state: state, events };
 
   const landmassTiles = Object.values(state.map.tiles).filter(t => t.regionKey === landmassId);
   const allCamps = Object.values(state.barbarianCamps);
@@ -478,7 +480,7 @@ export function processLandResurgence(
     return true;
   });
 
-  if (candidates.length === 0) return state;
+  if (candidates.length === 0) return { state: state, events };
 
   const chosen = requireIndex(candidates, Math.floor(rng() * candidates.length));
   const isBanditLord = score >= BANDIT_LORD_THRESHOLD;
@@ -499,7 +501,7 @@ export function processLandResurgence(
     position: { ...chosen.coord },
     affectedHumanIds,
   })) {
-    return state;
+    return { state: state, events };
   }
   const camp: BarbarianCamp = {
     id: campId,
@@ -520,16 +522,16 @@ export function processLandResurgence(
     },
   };
 
-  bus.emit('threat:barbarian-resurgence', {
+  events.push({ type: 'threat:barbarian-resurgence', data: {
     civId,
     landmassId,
     campId,
     position: chosen.coord,
     isBanditLord,
     banditLordName: camp.banditLordName,
-  });
+  } });
 
-  return updatedState;
+  return { state: updatedState, events };
 }
 
 // ── Pirate hunt fleet ─────────────────────────────────────────────────────────

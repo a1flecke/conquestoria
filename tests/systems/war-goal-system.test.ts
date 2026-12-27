@@ -1,3 +1,4 @@
+import { published } from '@/kernel/event-bus';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
@@ -121,13 +122,13 @@ describe('war goal system (#988)', () => {
       next = recordWarGoalCityCapture(next, 'attacker', 'defender');
       next = recordWarGoalCityCapture(next, 'attacker', 'defender');
       next = { ...next, cities: { ...next.cities, [fixtureValue(targetCityId)]: { ...fixtureValue(next.cities[fixtureValue(targetCityId)]), owner: 'attacker' } } };
-      next = applyWarGoalOverreachIfNeeded(next, 'attacker', 'defender', next.turn, bus);
+      next = published(bus, applyWarGoalOverreachIfNeeded(next, 'attacker', 'defender', next.turn));
       expect(fixtureValue(next.civilizations['attacker']).diplomacy.warGoals?.['defender']?.overreachPenaltyApplied).toBe(true);
       const beforeRedeclareTreachery = fixtureValue(next.civilizations['attacker']).diplomacy.treacheryScore;
 
       next = declareWarGoal(next, 'attacker', 'defender', 'force_vassalage', undefined, next.turn);
       expect(fixtureValue(next.civilizations['attacker']).diplomacy.warGoals?.['defender']?.overreachPenaltyApplied).toBe(true);
-      next = applyWarGoalOverreachIfNeeded(next, 'attacker', 'defender', next.turn, bus);
+      next = published(bus, applyWarGoalOverreachIfNeeded(next, 'attacker', 'defender', next.turn));
       expect(fixtureValue(next.civilizations['attacker']).diplomacy.treacheryScore).toBe(beforeRedeclareTreachery);
     });
   });
@@ -268,12 +269,12 @@ describe('war goal system (#988)', () => {
         cities: { ...next.cities, [fixtureValue(targetCityId)]: { ...fixtureValue(next.cities[fixtureValue(targetCityId)]), owner: 'attacker' } },
       };
       const beforeTreachery = fixtureValue(next.civilizations['attacker']).diplomacy.treacheryScore;
-      next = applyWarGoalOverreachIfNeeded(next, 'attacker', 'defender', next.turn, bus);
+      next = published(bus, applyWarGoalOverreachIfNeeded(next, 'attacker', 'defender', next.turn));
       expect(fixtureValue(next.civilizations['attacker']).diplomacy.treacheryScore).toBeGreaterThan(beforeTreachery);
       expect(fixtureValue(next.civilizations['attacker']).diplomacy.warGoals?.['defender']?.overreachPenaltyApplied).toBe(true);
 
       const beforeSecondApplication = fixtureValue(next.civilizations['attacker']).diplomacy.treacheryScore;
-      next = applyWarGoalOverreachIfNeeded(next, 'attacker', 'defender', next.turn, bus);
+      next = published(bus, applyWarGoalOverreachIfNeeded(next, 'attacker', 'defender', next.turn));
       expect(fixtureValue(next.civilizations['attacker']).diplomacy.treacheryScore).toBe(beforeSecondApplication);
     });
 
@@ -287,7 +288,7 @@ describe('war goal system (#988)', () => {
         ...next,
         cities: { ...next.cities, [fixtureValue(targetCityId)]: { ...fixtureValue(next.cities[fixtureValue(targetCityId)]), owner: 'attacker' } },
       };
-      const result = applyWarGoalOverreachIfNeeded(next, 'attacker', 'defender', next.turn, bus);
+      const result = published(bus, applyWarGoalOverreachIfNeeded(next, 'attacker', 'defender', next.turn));
       expect(result).toBe(next);
     });
 
@@ -304,7 +305,7 @@ describe('war goal system (#988)', () => {
         civilizations: { ...next.civilizations, attacker: { ...fixtureValue(next.civilizations['attacker']), isEliminated: true } },
       };
       expect(recordWarGoalCityCapture(next, 'attacker', 'defender')).toBe(next);
-      expect(applyWarGoalOverreachIfNeeded(next, 'attacker', 'defender', next.turn, bus)).toBe(next);
+      expect(published(bus, applyWarGoalOverreachIfNeeded(next, 'attacker', 'defender', next.turn))).toBe(next);
     });
   });
 
@@ -462,7 +463,7 @@ describe('war goal system (#988)', () => {
           },
         },
       };
-      const penalized = applyWarGoalOverreachIfNeeded(next, 'attacker', 'defender', next.turn, bus);
+      const penalized = published(bus, applyWarGoalOverreachIfNeeded(next, 'attacker', 'defender', next.turn));
       expect(fixtureValue(penalized.civilizations['bystander']).diplomacy.relationships['attacker']).toBe(elimBystanderRelBefore);
 
       const infGoalState: typeof next = {

@@ -1,3 +1,4 @@
+import { published } from '@/kernel/event-bus';
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { draftOf, type Draft } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
@@ -202,7 +203,7 @@ describe('processLandResurgence', () => {
   it('spawns a resurgent camp when score ≥ 2.5 and cooldown passed', () => {
     const state = makeResurgenceState();
     const bus = { emit: () => {} } as any;
-    const updated = processLandResurgence(state, 'p1', 'continent-0', bus);
+    const updated = published(bus, processLandResurgence(state, 'p1', 'continent-0'));
     const resurgentCamps = Object.values(updated.barbarianCamps).filter(c => c.resurgent);
     expect(resurgentCamps.length).toBeGreaterThan(0);
   });
@@ -213,7 +214,7 @@ describe('processLandResurgence', () => {
     Object.values(owned(state, 'map').tiles).forEach(t => { if (t.owner === 'p1') t.owner = null; });
     owned(state.civilizations, 'p1').lastCombatTurnByLandmass = { 'continent-0': 5 };
     const bus = { emit: () => {} } as any;
-    const updated = processLandResurgence(state, 'p1', 'continent-0', bus);
+    const updated = published(bus, processLandResurgence(state, 'p1', 'continent-0'));
     const resurgentCamps = Object.values(updated.barbarianCamps).filter(c => c.resurgent);
     expect(resurgentCamps.length).toBe(0);
   });
@@ -222,7 +223,7 @@ describe('processLandResurgence', () => {
     const state = makeResurgenceState();
     state.resurgentCampCooldownByCivLandmass = { 'p1:continent-0': 35 }; // cooldown until turn 35
     const bus = { emit: () => {} } as any;
-    const updated = processLandResurgence(state, 'p1', 'continent-0', bus);
+    const updated = published(bus, processLandResurgence(state, 'p1', 'continent-0'));
     const resurgentCamps = Object.values(updated.barbarianCamps).filter(c => c.resurgent);
     expect(resurgentCamps.length).toBe(0);
   });
@@ -230,7 +231,7 @@ describe('processLandResurgence', () => {
   it('camp strength scales with era', () => {
     const state = makeResurgenceState();
     const bus = { emit: () => {} } as any;
-    const updated = processLandResurgence(state, 'p1', 'continent-0', bus);
+    const updated = published(bus, processLandResurgence(state, 'p1', 'continent-0'));
     const camp = Object.values(updated.barbarianCamps).find(c => c.resurgent);
     expect(camp?.strength).toBeGreaterThanOrEqual(6); // era-2 minimum
     expect(camp?.strength).toBeLessThanOrEqual(10);   // era-2 maximum
@@ -253,7 +254,7 @@ describe('processLandResurgence', () => {
     }
     const bus = { emit: () => {} } as any;
 
-    const updated = processLandResurgence(state, 'p1', 'continent-0', bus);
+    const updated = published(bus, processLandResurgence(state, 'p1', 'continent-0'));
 
     const resurgentCamps = Object.values(updated.barbarianCamps).filter(c => c.resurgent);
     expect(resurgentCamps.length).toBe(0);
@@ -265,7 +266,7 @@ describe('processLandResurgence', () => {
     const events: string[] = [];
     const bus = { emit: (event: string) => events.push(event) } as any;
 
-    const updated = processLandResurgence(state, 'p1', 'continent-0', bus, {
+    const updated = published(bus, processLandResurgence(state, 'p1', 'continent-0', {
       spawnPolicy: {
         canStart: (_candidateState, candidate) => {
           expect(candidate.threatId).toBe(`barbarian:camp-${state.idCounters.nextCampId}`);
@@ -273,7 +274,7 @@ describe('processLandResurgence', () => {
           return false;
         },
       },
-    });
+    }));
 
     expect(updated).toBe(state);
     expect(state.idCounters).toEqual(beforeCounters);

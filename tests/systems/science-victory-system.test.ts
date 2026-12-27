@@ -1,3 +1,4 @@
+import { published } from '@/kernel/event-bus';
 import type { WorkingState } from '@/core/working-state';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
@@ -23,7 +24,7 @@ function makeState(overrides: Partial<GameState> = {}): GameState {
 describe('finalizeScienceVictory (#986)', () => {
   it('does nothing when no world race has a recorded winner', () => {
     const state = makeState();
-    const result = finalizeScienceVictory(state, new EventBus());
+    const result = finalizeScienceVictory(state).state;
     expect(result).toBe(state);
     expect(result.gameOver).toBe(false);
   });
@@ -32,7 +33,7 @@ describe('finalizeScienceVictory (#986)', () => {
     const state = makeState({
       worldRaces: { 'first-satellite': { kind: 'first-satellite', winnerCivId: 'p1', completedTurn: 500 } },
     });
-    const result = finalizeScienceVictory(state, new EventBus());
+    const result = finalizeScienceVictory(state).state;
     expect(result).toBe(state);
     expect(result.gameOver).toBe(false);
   });
@@ -45,7 +46,7 @@ describe('finalizeScienceVictory (#986)', () => {
     const bus = new EventBus();
     bus.on('victory:resolved', event => events.push(event));
 
-    const result = finalizeScienceVictory(state, bus);
+    const result = published(bus, finalizeScienceVictory(state));
 
     expect(result.gameOver).toBe(true);
     expect(result.winner).toBe('p2');
@@ -60,7 +61,7 @@ describe('finalizeScienceVictory (#986)', () => {
       gameOverReason: 'domination',
       worldRaces: { 'interstellar-colony': { kind: 'interstellar-colony', winnerCivId: 'p2', completedTurn: 500 } },
     });
-    const result = finalizeScienceVictory(state, new EventBus());
+    const result = finalizeScienceVictory(state).state;
     expect(result).toBe(state);
     expect(result.winner).toBe('p1');
     expect(result.gameOverReason).toBe('domination');
@@ -73,7 +74,7 @@ describe('finalizeScienceVictory (#986)', () => {
         'interstellar-colony': { kind: 'interstellar-colony', winnerCivId: 'p2', completedTurn: 500 },
       },
     });
-    const result = finalizeScienceVictory(state, new EventBus());
+    const result = finalizeScienceVictory(state).state;
     expect(result.gameOver).toBe(true);
     expect(result.winner).toBe('p2');
     expect(result.gameOverReason).toBe('science');

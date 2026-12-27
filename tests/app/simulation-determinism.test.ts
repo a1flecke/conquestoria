@@ -1,3 +1,4 @@
+import { published } from '@/kernel/event-bus';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
@@ -108,7 +109,7 @@ function advanceRound(state: GameState): GameState {
     improvements: (s, b) => processImprovementTurns(s, b),
     majors: (s, b) => processNonHumanMajorRound(s, b).state,
     world: (s, b) => processTurn(s, b),
-    postprocess: (before, s, b) => applyStrategicWarningTransitions(before, s, b),
+    postprocess: (before, s, b) => published(b, applyStrategicWarningTransitions(before, s)),
   });
   if (!result.ok) throw result.error;
   return result.state;

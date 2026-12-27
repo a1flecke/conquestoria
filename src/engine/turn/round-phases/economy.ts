@@ -1,5 +1,6 @@
+import { publish } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
-import { applyEconomyTurn, emitEconomyStrainIfNeeded } from '@/systems/economy-system';
+import { applyEconomyTurn, economyStrainNotices } from '@/systems/economy-system';
 import type { PirateEconomyModifiers } from '@/systems/economy-system';
 import { getMajorCivBlockadeCityIds } from '@/systems/blockade-system';
 import { getCivilizationLiveness } from '@/systems/civilization-liveness';
@@ -28,7 +29,7 @@ function runEconomy(state: GameState, context: RoundPhaseContext): GameState {
     if (!getCivilizationLiveness(newState, civId).living) continue;
     newState = applyEconomyTurn(newState, civId, grossGoldByCiv[civId] ?? 0, modifiers);
     const economyStatus = newState.economyStatusByCiv?.[civId];
-    if (economyStatus) emitEconomyStrainIfNeeded(previousEconomyStatusByCiv[civId], economyStatus, bus, civId);
+    if (economyStatus) publish(bus, economyStrainNotices(previousEconomyStatusByCiv[civId], economyStatus, civId));
   }
   return newState;
 }

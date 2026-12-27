@@ -1,3 +1,4 @@
+import { published } from '@/kernel/event-bus';
 import { owned } from '../../helpers/owned-state';
 // @vitest-environment jsdom
 
@@ -37,7 +38,7 @@ describe('#889 General retirement lifecycle', () => {
     const bus = new EventBus();
     const ctx = makePresentationContext({ state });
     registerGeneralPresentation(bus, { ...ctx, ceremonies: coordinator, session: { ...ctx.session, getState: () => state } });
-    const after = retireGeneralsAtTurnEnd(state, state.currentPlayer, bus);
+    const after = published(bus, retireGeneralsAtTurnEnd(state, state.currentPlayer));
     return { layer, host, ctx, after };
   }
 

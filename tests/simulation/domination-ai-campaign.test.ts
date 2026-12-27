@@ -1,3 +1,4 @@
+import { published } from '@/kernel/event-bus';
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
@@ -183,7 +184,7 @@ function runCampaign(start: GameState, reloadAtSaveRound: boolean): CampaignResu
         return result.state;
       },
       world: (current, bus) => processTurn(current, bus),
-      postprocess: applyStrategicWarningTransitions,
+      postprocess: (beforeRound, current, bus) => published(bus, applyStrategicWarningTransitions(beforeRound, current)),
     });
     if (!completed.ok) throw completed.error;
     state = completed.state;

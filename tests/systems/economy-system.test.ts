@@ -1,3 +1,4 @@
+import { publish } from '@/kernel/event-bus';
 import type { WorkingState } from '@/core/working-state';
 import { draftOf, type Draft } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
@@ -11,7 +12,7 @@ import {
   calculateCivUnitMaintenance,
   calculateMaintenance,
   ECONOMY_RULES,
-  emitEconomyStrainIfNeeded,
+  economyStrainNotices,
   formatGoldHudText,
   getBuildingUpkeep,
   getEconomyStatusForCiv,
@@ -325,8 +326,8 @@ describe('economy maintenance', () => {
     const listener = vi.fn();
     bus.on('economy:treasury-strain', listener);
 
-    emitEconomyStrainIfNeeded(undefined, status, bus, 'player');
-    emitEconomyStrainIfNeeded(status, status, bus, 'player');
+    publish(bus, economyStrainNotices(undefined, status, 'player'));
+    publish(bus, economyStrainNotices(status, status, 'player'));
 
     expect(status.strainLevel).toBe('critical');
     expect(status.unpaidMaintenance).toBeGreaterThan(0);
