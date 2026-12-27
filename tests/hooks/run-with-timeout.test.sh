@@ -4,6 +4,7 @@
 set -eu
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+. "$ROOT/tests/hooks/lib/process-running.sh" || exit 1
 RUNNER="$ROOT/scripts/run-with-timeout.mjs"
 
 [ -f "$RUNNER" ] || {
@@ -59,7 +60,7 @@ sleeper_pid="$(cat "$sleeper_dir/pid" 2>/dev/null || true)"
   echo "the timed-out child never recorded its pid"
   exit 1
 }
-! kill -0 "$sleeper_pid" 2>/dev/null || {
+! process_running "$sleeper_pid" || {
   echo "the timed-out child ($sleeper_pid) is still running after the runner returned"
   exit 1
 }
