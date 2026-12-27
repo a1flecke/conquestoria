@@ -15,6 +15,7 @@ import { getVisibility } from '@/systems/fog-of-war';
 import { isHostileOwnerTo } from '@/systems/owner-hostility';
 import { createCityBreach, isCityBreachedBy } from '@/systems/city-breach';
 import { getEmbarkedAssaultTargets } from '@/systems/transport-system';
+import { withUnit } from '@/systems/unit-record';
 
 export interface HeroicCommandEligibility {
   eligible: boolean;
@@ -123,19 +124,13 @@ export function spendHeroicCommandCharge(state: GameState, generalUnitId: string
 
   const priorUsed = general.generalCommandChargesUsed ?? 0;
   const used = (Number.isFinite(priorUsed) ? Math.max(0, priorUsed) : 0) + 1;
-  const withSpend: GameState = {
-    ...state,
-    units: {
-      ...state.units,
-      [generalUnitId]: {
+  const withSpend: GameState = withUnit(state, {
         ...general,
         generalCommandChargesUsed: used,
         generalCommandCooldownUntilTurn: state.turn + resolveGeneralMechanics(definition).cooldownTurns,
         hasActed: true,
         movementPointsLeft: 0,
-      },
-    },
-  };
+      });
 
   // #887 MR1: the charge that reaches the (specialty-resolved) lifetime max IS
   // the Final Command; retirement follows at end of this owner's turn.
@@ -452,7 +447,7 @@ function canSeizeCandidateSpendGrant(
     movementPointsLeft: SEIZE_GRANT_MOVEMENT_POINTS,
     seizeGrantedBy: { generalDefinitionId: definition.id, turn: state.turn },
   };
-  const probeState: GameState = { ...state, units: { ...state.units, [unit.id]: probe } };
+  const probeState: GameState = withUnit(state, probe);
   if (unit.transportId) {
     if (getEmbarkedAssaultTargets(probeState, unit.id, { viewerId: unit.owner }).length > 0) {
       return { spendable: true };

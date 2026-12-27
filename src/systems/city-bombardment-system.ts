@@ -28,6 +28,7 @@ import { isCityBreachedBy } from '@/systems/city-breach';
 import { surviveLethalHitWithGeneTherapy } from '@/systems/gene-therapy-system';
 import { canSpendUnitAction } from '@/systems/unit-order-state';
 import { isBasedAirUnit } from '@/systems/air-base-state';
+import { withUnit } from '@/systems/unit-record';
 
 export type CityBombardmentSource = 'player' | 'ai';
 
@@ -121,10 +122,7 @@ export type CityBombardmentResult = Result<{ state: GameState; hpLost: number; c
 function consumeAttackAction(state: GameState, attackerId: string): GameState {
   const current = state.units[attackerId];
   if (!current) return state;
-  return {
-    ...state,
-    units: { ...state.units, [attackerId]: { ...current, hasActed: true, movementPointsLeft: 0, lastCombatTurn: state.turn } },
-  };
+  return withUnit(state, { ...current, hasActed: true, movementPointsLeft: 0, lastCombatTurn: state.turn });
 }
 
 /** Raw damage before any city defense mitigation. */
@@ -299,15 +297,12 @@ export function resolveUnitCityBombardment(
       const healthAfter = current.health - counterFireDamage;
       const geneTherapySurvivor = healthAfter <= 0 ? surviveLethalHitWithGeneTherapy(current) : null;
       if (geneTherapySurvivor) {
-        nextState = { ...nextState, units: { ...nextState.units, [attacker.id]: geneTherapySurvivor } };
+        nextState = withUnit(nextState, geneTherapySurvivor);
       } else if (healthAfter <= 0) {
         attackerDied = true;
         nextState = removeUnits(nextState, [attacker.id], { reason: 'destroyed' }).state;
       } else {
-        nextState = {
-          ...nextState,
-          units: { ...nextState.units, [attacker.id]: { ...current, health: healthAfter } },
-        };
+        nextState = withUnit(nextState, { ...current, health: healthAfter });
       }
     }
   }

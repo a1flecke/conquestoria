@@ -18,6 +18,7 @@ import {
 } from '@/systems/great-general-career';
 import { removeUnits } from '@/systems/unit-removal-system';
 import { clamp } from '@/kernel/compare';
+import { withUnit } from '@/systems/unit-record';
 
 /**
  * Threshold formula (contract §13 — "data-driven and not yet locked", this
@@ -294,9 +295,8 @@ export function spawnGeneralForCiv(
   };
 
   return {
-    ...state,
+    ...withUnit(state, newUnit),
     idCounters,
-    units: { ...state.units, [newUnit.id]: newUnit },
     civilizations: {
       ...state.civilizations,
       [civId]: {

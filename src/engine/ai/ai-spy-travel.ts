@@ -8,6 +8,7 @@ import { takeFeasible } from './ai-feasible-shortlist';
 import { createOperationalRouting, getKnownOperationalRange, getOperationalRoute } from './ai-operational-routing';
 import type { GameState } from './ai-perception';
 import type { MajorCivView } from '@/systems/actor-perception';
+import { withUnit } from '@/systems/unit-record';
 
 /** Route searches an idle spy may spend finding a city it can walk to. */
 const SPY_TARGET_ROUTE_CHECKS = 6;
@@ -25,7 +26,7 @@ export function moveIdleSpies(
   for (const unitId of unitIds) {
     const unit = current.units[unitId];
     if (!unit || !isSpyUnitType(unit.type) || unit.automation?.mode !== 'auto-explore') continue;
-    current = { ...current, units: { ...current.units, [unitId]: { ...unit, automation: undefined } } };
+    current = withUnit(current, { ...unit, automation: undefined });
   }
 
   const idleSpies = unitIds.flatMap(id => {

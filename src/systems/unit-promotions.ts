@@ -8,6 +8,7 @@ import { getUnitRoleDefinition } from '@/systems/combat-role-definitions';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { UNIT_CLASS_BY_TYPE } from '@/systems/unit-modifier-definitions';
 import { getVeterancyTier, VETERANCY_TIERS } from '@/systems/veterancy-tiers';
+import { withUnit } from '@/systems/unit-record';
 
 type DefinedUnitType = keyof typeof UNIT_DEFINITIONS;
 
@@ -28,6 +29,7 @@ const PROMOTION_DEFINITIONS: readonly { id: PromotionId; name: string; effect: s
 ];
 
 export interface PromotableUnit extends UnitCombatRecord {
+  readonly id: string;
   readonly type: DefinedUnitType;
   readonly owner: string;
   readonly experience: number;
@@ -78,7 +80,7 @@ export function applyUnitPromotion<S extends PromotionState>(
   if (getPendingPromotionCount(state, unit) === 0) return { ok: false, reason: 'none-waiting' };
   return {
     ok: true,
-    state: { ...state, units: { ...state.units, [unitId]: { ...unit, promotions: [...(unit.promotions ?? []), promotionId] } } },
+    state: withUnit(state, { ...unit, promotions: [...(unit.promotions ?? []), promotionId] }),
   };
 }
 

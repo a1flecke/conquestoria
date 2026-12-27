@@ -25,6 +25,7 @@ import { getFortificationPlacement } from './fortification-system';
 import { removeUnits } from '@/systems/unit-removal-system';
 import { resolveCivDefinition } from '@/systems/civ-registry';
 import { isCityCenterTile } from '@/systems/city-territory-system';
+import { withUnit } from '@/systems/unit-record';
 
 export const DEFAULT_WORKER_CHARGES = 2;
 export const MAX_WORKER_CHARGES = 5;
@@ -136,9 +137,8 @@ export function applyWorkerAction(
     };
 
     let nextRoadState: GameState = {
-      ...state,
+      ...withUnit(state, updatedRoadUnit),
       map: { ...state.map, tiles: { ...state.map.tiles, [key]: nextTile } },
-      units: { ...state.units, [unitId]: updatedRoadUnit },
     };
 
     const roadEvents: WorkerActionEvent[] = [
@@ -254,7 +254,7 @@ export function applyWorkerAction(
   };
 
   let nextState: GameState = {
-    ...state,
+    ...withUnit(state, updatedUnit),
     map: {
       ...state.map,
       tiles: {
@@ -263,10 +263,6 @@ export function applyWorkerAction(
       },
     },
     cities: nextCities,
-    units: {
-      ...state.units,
-      [unitId]: updatedUnit,
-    },
   };
 
   const workerConsumed = chargesAfter === 0;

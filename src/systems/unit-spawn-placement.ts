@@ -7,6 +7,7 @@ import { isCityCoastal } from './city-lifecycle';
 import { getCapitalCityId } from './capital-system';
 import { syncTransportCargoPositions } from './transport-system';
 import { buildUnitOccupancy, getUnitIdsAtCoord, type UnitOccupancyIndex } from './unit-occupancy';
+import { withUnit } from '@/systems/unit-record';
 
 /**
  * Where may a unit that does not exist yet be put on the map? The creation-time twin of the
@@ -222,7 +223,7 @@ export function settleStrandedUnits(state: GameState, unitIds: readonly string[]
     const home = getCapitalCityId(next, unit.owner);
     const destination = findStrandedUnitExit(next, unit, unit.position, home ? next.cities[home]?.position : undefined);
     if (!destination) continue;
-    next = { ...next, units: { ...next.units, [unitId]: { ...unit, position: { ...destination } } } };
+    next = withUnit(next, { ...unit, position: { ...destination } });
     if ((unit.cargoUnitIds?.length ?? 0) > 0) next = syncTransportCargoPositions(next, unitId);
   }
   return next;

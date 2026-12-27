@@ -2,6 +2,7 @@ import type { Result } from '@/kernel/result';
 import type { GameState } from '@/core/types';
 import { isAtWar } from '@/systems/diplomacy-queries';
 import { mapDistance } from '@/kernel/hex-utils';
+import { withUnit } from '@/systems/unit-record';
 
 export type PropagandistAction = 'rally' | 'undermine';
 export type PropagandistActionFailure =
@@ -58,13 +59,8 @@ export function usePropagandistAction(
     return {
       ok: true,
       state: {
-        ...state,
+        ...withUnit(state, { ...unit, hasActed: true, movementPointsLeft: 0, specialActionUsedTurn: state.turn }),
         cities: { ...state.cities, [cityId]: nextCity },
-        // The action is spent like every other in-place action (fortify, rest, worker
-        // action, spy disguise): movement legality never re-reads hasActed, so the
-        // executor must consume the unit's remaining movement together with its action
-        // or the unit gets to act and then still move this turn.
-        units: { ...state.units, [unitId]: { ...unit, hasActed: true, movementPointsLeft: 0, specialActionUsedTurn: state.turn } },
       },
       message: `${city.name} rallies against unrest.`,
     };
@@ -80,9 +76,8 @@ export function usePropagandistAction(
   return {
     ok: true,
     state: {
-      ...state,
+      ...withUnit(state, { ...unit, hasActed: true, movementPointsLeft: 0, specialActionUsedTurn: state.turn }),
       cities: { ...state.cities, [cityId]: nextCity },
-      units: { ...state.units, [unitId]: { ...unit, hasActed: true, movementPointsLeft: 0, specialActionUsedTurn: state.turn } },
     },
     message: `${city.name} faces a visible misinformation campaign.`,
   };

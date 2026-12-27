@@ -20,6 +20,7 @@ import { syncTransportCargoPositions } from '@/systems/transport-system';
 import { lehmerRng } from '@/kernel/deterministic-rng';
 import { computeRatioDamage, limitHit } from './combat-damage';
 import { clamp } from '@/kernel/compare';
+import { withUnit } from '@/systems/unit-record';
 // Retuned from the design doc's original 5/3 (#522 pre-merge review): a population-1
 // unwalled outpost at 5+1*3=8 put a warrior (strength 10, the cheapest and most common
 // early-capture unit) at only a ~55-57% win rate against the "trivially weak" reference
@@ -418,7 +419,7 @@ export function applyCitySiegeOutcome(state: GameState, cityId: string, result: 
         spawnNeighbours(next, city.position),
       );
       if (!water) continue;
-      next = { ...next, units: { ...next.units, [shipId]: { ...ship, position: { ...water } } } };
+      next = withUnit(next, { ...ship, position: { ...water } });
       if (ship.cargoUnitIds?.length) next = syncTransportCargoPositions(next, shipId);
     }
     return next;

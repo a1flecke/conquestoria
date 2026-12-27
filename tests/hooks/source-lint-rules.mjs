@@ -27,6 +27,13 @@ async function ruleIds(source, path = 'src/main.ts') {
 const cases = [
   {
     rule: 'no-restricted-syntax',
+    bad: `declare const state: { units: Record<string, { id: string }> }; declare const unit: { id: string };
+      export const next = { ...state, units: { ...state.units, [unit.id]: unit } };`,
+    good: `import type { GameState, Unit } from '@/core/types'; import { withUnit } from '@/systems/unit-record';
+      declare const state: GameState; declare const unit: Unit; export const next = withUnit(state, unit);`,
+  },
+  {
+    rule: 'no-restricted-syntax',
     bad: 'export function compareIds(a: string, b: string) { return a.localeCompare(b); }',
     good: "export { compareIds } from '@/kernel/compare';",
   },

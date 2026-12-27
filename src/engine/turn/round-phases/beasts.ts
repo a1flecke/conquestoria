@@ -23,6 +23,7 @@ import { createSimulationRng } from '@/kernel/simulation-rng';
 import { resolveCombatEra, resolveNeutralPressureEra } from '@/systems/era-resolution';
 import { classifyOwner } from '@/kernel/owner-kind';
 import type { RoundPhase, RoundPhaseContext } from './types';
+import { withUnit } from '@/systems/unit-record';
 
 /**
  * Legendary beasts, when the mode is on: legacy saves get their lairs placed on the first tick, beasts get their
@@ -94,7 +95,7 @@ function runBeasts(state: GameState, context: RoundPhaseContext): GameState {
       const def = BEAST_DEFINITIONS[spawn.beastId];
       const idCounters = draftOf(newState.idCounters);
       const beast = createUnit(def.unitType, BEAST_OWNER, spawn.position, idCounters);
-      newState = { ...newState, idCounters, units: { ...newState.units, [beast.id]: beast } };
+      newState = { ...withUnit(newState, beast), idCounters };
       bus.emit('unit:created', { unit: beast }); // register with SfxDirector's unitTypeCache
       const lair = updatedLairs[spawn.lairId];
       if (lair) updatedLairs = { ...updatedLairs, [spawn.lairId]: { ...lair, unitIds: [...lair.unitIds, beast.id] } };
@@ -130,13 +131,13 @@ function runBeasts(state: GameState, context: RoundPhaseContext): GameState {
     for (const move of beastResult.moveOrders) {
       const beast = newState.units[move.unitId];
       if (beast) {
-        newState = { ...newState, units: { ...newState.units, [move.unitId]: { ...beast, position: { ...move.toCoord }, movementPointsLeft: beast.movementPointsLeft - 1 } } };
+        newState = withUnit(newState, { ...beast, position: { ...move.toCoord }, movementPointsLeft: beast.movementPointsLeft - 1 });
       }
     }
     for (const regen of beastResult.regenOrders) {
       const beast = newState.units[regen.unitId];
       if (beast) {
-        newState = { ...newState, units: { ...newState.units, [regen.unitId]: { ...beast, health: Math.min(100, beast.health + regen.amount) } } };
+        newState = withUnit(newState, { ...beast, health: Math.min(100, beast.health + regen.amount) });
       }
     }
 

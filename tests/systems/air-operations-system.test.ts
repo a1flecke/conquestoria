@@ -219,8 +219,8 @@ describe('air bases', () => {
       ...state,
       map: { width: 10, height: 10, wrapsHorizontally: false },
       units: {
-        fighterA: { ...biplane, id: 'fighter-a', type: 'jet_fighter', health: 80, airMission: 'intercept' },
-        fighterB: { ...biplane, id: 'fighter-b', type: 'jet_fighter', health: 100, airMission: 'intercept' },
+        'fighter-a': { ...biplane, id: 'fighter-a', type: 'jet_fighter', health: 80, airMission: 'intercept' },
+        'fighter-b': { ...biplane, id: 'fighter-b', type: 'jet_fighter', health: 100, airMission: 'intercept' },
         incoming: { ...biplane, id: 'incoming', owner: 'enemy', position: { q: 4, r: 2 }, airBase: { kind: 'city', cityId: 'enemy-city' } },
       },
       cities: {
@@ -233,9 +233,9 @@ describe('air bases', () => {
       },
     } as unknown as WorkingState);
 
-    expect(startIntercept({ ...missionState, units: { ...missionState.units, fighterA: { ...fixtureValue(missionState.units.fighterA), airMission: undefined } } }, 'fighterA')).toMatchObject({
+    expect(startIntercept({ ...missionState, units: { ...missionState.units, 'fighter-a': { ...fixtureValue(missionState.units['fighter-a']), airMission: undefined } } }, 'fighter-a')).toMatchObject({
       ok: true,
-      state: { units: { fighterA: { airMission: 'intercept', hasActed: true } } },
+      state: { units: { 'fighter-a': { airMission: 'intercept', hasActed: true } } },
     });
     expect(selectInterceptor(missionState, missionState.units.incoming!, { q: 4, r: 2 })?.id).toBe('fighter-b');
   });

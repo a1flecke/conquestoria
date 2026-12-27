@@ -35,6 +35,7 @@ import {
 } from './trade-route-travel';
 import { hexKey } from '@/kernel/hex-utils';
 import { clamp } from '@/kernel/compare';
+import { withUnit } from '@/systems/unit-record';
 
 /** The trader committed to this route, if it still exists. */
 export function getRouteRunner(state: GameState, routeId: string): Unit | null {
@@ -184,10 +185,10 @@ export function planRouteRunnerRound(state: GameState, route: TradeRoute): Route
   });
 }
 
-function withUnit(state: GameState, unitId: string, patch: Partial<Unit>): GameState {
+function patchTrader(state: GameState, unitId: string, patch: Partial<Unit>): GameState {
   const unit = state.units[unitId];
   if (!unit) return state;
-  return { ...state, units: { ...state.units, [unitId]: { ...unit, ...patch } } };
+  return withUnit(state, { ...unit, ...patch });
 }
 
 /**
@@ -213,7 +214,7 @@ export function completeRouteLeg(
     // One atomic load at the supplier. Goods become owned incoming claims, never usable stock yet.
     const loaded = loadRouteManifest(state, routeId, definitions);
     bus?.emit('trade:route-delivered', { unitId: caravanId, routeId, toCityId: route.toCityId });
-    return withUnit(loaded, caravanId, { routeDirection: 'inbound' });
+    return patchTrader(loaded, caravanId, { routeDirection: 'inbound' });
   }
 
   // The only place a manifest becomes usable stock: arrival at the home endpoint. Cancellation and
@@ -228,7 +229,7 @@ export function completeRouteLeg(
 
   if (caravan.routeDirection === 'positioning') {
     // Reached its origin without having served yet: commerce starts on the next leg.
-    return withUnit(stateAfterDelivery, caravanId, { routeDirection: 'outbound' });
+    return patchTrader(stateAfterDelivery, caravanId, { routeDirection: 'outbound' });
   }
 
   const currentRoute = stateAfterDelivery.marketplace?.tradeRoutes.find(candidate => candidate.id === routeId)
@@ -255,5 +256,5 @@ export function completeRouteLeg(
       tradeRoutes: stateAfterDelivery.marketplace!.tradeRoutes.map(candidate => candidate.id === routeId ? refreshed : candidate),
     },
   };
-  return withUnit(nextState, caravanId, { routeDirection: 'outbound' });
+  return patchTrader(nextState, caravanId, { routeDirection: 'outbound' });
 }

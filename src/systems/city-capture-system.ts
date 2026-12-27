@@ -55,6 +55,7 @@ import { removeNationalProjectsHostedBy } from './national-project-system';
 import { handOverCity } from './city-handover';
 import { releaseRecordsOfRemovedCity } from './city-removal-records';
 import { surviveLethalHitWithGeneTherapy } from '@/systems/gene-therapy-system';
+import { withUnit } from '@/systems/unit-record';
 
 /**
  * #988/#991: every combat capture (occupy or raze) counts toward the
@@ -292,20 +293,14 @@ export function beginMajorCityAssault(
     }
     const from = { ...attacker.position };
     const to = { ...city.position };
-    nextState = {
-      ...nextState,
-      units: {
-        ...nextState.units,
-        [attackerId]: {
+    nextState = withUnit(nextState, {
           ...requireIndex(nextState.units, attackerId),
           position: to,
           movementPointsLeft: 0,
           hasMoved: true,
           hasActed: true,
           hasCapturedCityThisTurn: true,
-        },
-      },
-    };
+        });
     options.bus?.emit('unit:move', {
       unitId: attackerId,
       from,
@@ -369,17 +364,11 @@ export function beginMajorCityAssault(
         }
         // Gene Therapy turns the walls' lethal answer into a 1 HP survival (the charge is spent); the assault then
         // resolves exactly as after any non-lethal counter-fire, so the turn is not spent before the roll.
-        nextState = {
-          ...nextState,
-          units: {
-            ...nextState.units,
-            [attackerId]: {
+        nextState = withUnit(nextState, {
               ...requireIndex(nextState.units, attackerId),
               health: geneTherapySurvivor ? 1 : healthAfter,
               ...(geneTherapySurvivor ? { geneTherapyReady: false } : {}),
-            },
-          },
-        };
+            });
       }
       const assaultResult = resolveCityAssault(strengths.attackerStrength, strengths.intrinsicStrength, assaultSeed);
       if (!assaultResult.attackerWins) {
@@ -388,23 +377,14 @@ export function beginMajorCityAssault(
           const repulseSeed = Math.floor(createSimulationRng(state, { domain: 'city-assault-repulse', actorId: attackerId, targetId: cityId })() * 2147483647);
           const repulsed = requireIndex(nextState.units, attackerId);
           const damage = rollCityReturnDamage(city, ownerCiv, 'land', strengths.attackerStrength, repulseSeed);
-          nextState = {
-            ...nextState,
-            units: { ...nextState.units, [attackerId]: { ...repulsed, health: Math.max(1, repulsed.health - damage) } },
-          };
+          nextState = withUnit(nextState, { ...repulsed, health: Math.max(1, repulsed.health - damage) });
         }
-        nextState = {
-          ...nextState,
-          units: {
-            ...nextState.units,
-            [attackerId]: {
+        nextState = withUnit(nextState, {
               ...requireIndex(nextState.units, attackerId),
               hasMoved: true,
               hasActed: true,
               movementPointsLeft: 0,
-            },
-          },
-        };
+            });
         nextState = awardDefenseProgress(nextState, city.owner);
         return {
           ok: false,
@@ -430,19 +410,13 @@ export function beginMajorCityAssault(
       return assaultFailure(state, 'illegal-movement');
     }
     nextState = movement.state;
-    nextState = {
-      ...nextState,
-      units: {
-        ...nextState.units,
-        [attackerId]: {
+    nextState = withUnit(nextState, {
           ...requireIndex(nextState.units, attackerId),
           movementPointsLeft: 0,
           hasMoved: true,
           hasActed: true,
           hasCapturedCityThisTurn: true,
-        },
-      },
-    };
+        });
   }
 
   return {
@@ -838,7 +812,7 @@ function moveForeignOccupantsOut(state: GameState, cityId: string): GameState {
     const home = getCapitalCityId(next, unit.owner);
     const destination = findStrandedUnitExit(next, unit, city.position, home ? next.cities[home]?.position : undefined);
     if (!destination) continue;
-    next = { ...next, units: { ...next.units, [unitId]: { ...unit, position: { ...destination } } } };
+    next = withUnit(next, { ...unit, position: { ...destination } });
     if ((unit.cargoUnitIds?.length ?? 0) > 0) next = syncTransportCargoPositions(next, unitId);
   }
   return next;

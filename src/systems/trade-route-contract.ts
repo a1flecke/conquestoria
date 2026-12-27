@@ -29,6 +29,7 @@ import {
   getRouteCapacity,
   getTradeRouteQuote,
 } from '@/systems/trade-route-economy';
+import { withUnit } from '@/systems/unit-record';
 
 /** Why a trade assignment was refused. Copy names no civilization. */
 export type TradeRouteDenialReason =
@@ -278,19 +279,15 @@ export function establishTradeRoute(
   const atOrigin = isAtRouteServicePoint(state, unit, origin.id);
 
   const nextState: GameState = {
-    ...state,
-    idCounters,
-    marketplace: { ...marketState, tradeRoutes: [...marketState.tradeRoutes, route] },
-    units: {
-      ...state.units,
-      [request.caravanUnitId]: {
+    ...withUnit(state, {
         ...unit,
         committedToRouteId: route.id,
         routeDirection: atOrigin ? 'outbound' : 'positioning',
         movementPointsLeft: 0,
         hasActed: true,
-      },
-    },
+      }),
+    idCounters,
+    marketplace: { ...marketState, tradeRoutes: [...marketState.tradeRoutes, route] },
   };
 
   bus?.emit('trade:route-created', { route });

@@ -41,6 +41,7 @@ import {
 import { getMinorCivLeaguePreference } from '@/systems/minor-civ-league-system';
 import { getBlockingMapEntityKeysForOwner } from '@/systems/unit-movement-legality';
 import { isRecord } from '@/kernel/guards';
+import { withUnit } from '@/systems/unit-record';
 
 export const MINOR_CIV_ECONOMY_TUNING = {
   explorer: {
@@ -598,9 +599,8 @@ function createMinorCivUnit(
 
   return {
     state: {
-      ...state,
+      ...withUnit(state, unit),
       idCounters,
-      units: { ...state.units, [unit.id]: unit },
       minorCivs: {
         ...state.minorCivs,
         [minorCivId]: {
@@ -734,11 +734,7 @@ function performMinorCivEmergencyLevy(
 
   const city = requireIndex(state.cities, requireIndex(state.minorCivs, minorCivId).cityId);
   let nextState: GameState = {
-    ...spawned.state,
-    units: {
-      ...spawned.state.units,
-      [spawned.unitId]: { ...requireIndex(spawned.state.units, spawned.unitId), health: MINOR_CIV_LEVY_UNIT_HEALTH },
-    },
+    ...withUnit(spawned.state, { ...requireIndex(spawned.state.units, spawned.unitId), health: MINOR_CIV_LEVY_UNIT_HEALTH }),
     cities: {
       ...spawned.state.cities,
       [city.id]: { ...requireIndex(spawned.state.cities, city.id), population: city.population - MINOR_CIV_LEVY_POPULATION_COST },

@@ -15,6 +15,7 @@ import { knownStructureBlockedHexKeys } from './ai-operational-routing';
 import { getRestAvailability } from '@/systems/supply-combat';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { mapDistance } from '@/kernel/hex-utils';
+import { withUnit } from '@/systems/unit-record';
 
 type GameState = Parameters<typeof advanceJourney>[0];
 type EventBus = Parameters<typeof advanceJourney>[5];
@@ -27,10 +28,7 @@ type EventBus = Parameters<typeof advanceJourney>[5];
 function withJourney(state: GameState, unitId: string, destination: HexCoord): GameState {
   const unit = entryOf(state.units, unitId);
   if (!unit) return state;
-  return {
-    ...state,
-    units: { ...state.units, [unitId]: { ...unit, automation: { mode: 'journey', destination: { ...destination } } } },
-  };
+  return withUnit(state, { ...unit, automation: { mode: 'journey', destination: { ...destination } } });
 }
 
 /**

@@ -6,6 +6,7 @@ import { resolveUnitCityBombardment } from '@/systems/city-bombardment-system';
 import { resolveCityInteraction } from '@/systems/city-interaction';
 import { advanceJourney } from '@/systems/unit-journey';
 import type { CivTurn } from './types';
+import { withUnit } from '@/systems/unit-record';
 
 /**
  * #974 Hold Siege: one turn's worth of a standing bombardment order.
@@ -25,10 +26,7 @@ export function applyHoldSiegeOrder(
   const clear = (reason: string) => {
     const current = nextState.units[unitId];
     if (current) {
-      nextState = {
-        ...nextState,
-        units: { ...nextState.units, [unitId]: { ...current, automation: undefined } },
-      };
+      nextState = withUnit(nextState, { ...current, automation: undefined });
     }
     bus.emit('unit:hold-siege-ended', { unitId, cityId, reason });
   };

@@ -26,6 +26,7 @@ import {
 } from '@/systems/city-siege-system';
 import { removeUnits } from '@/systems/unit-removal-system';
 import type { RoundPhase, RoundPhaseContext } from './types';
+import { withUnit } from '@/systems/unit-record';
 
 /**
  * Barbarians. Their units get their movement back, `processPurposefulBarbarians` plans for every camp, raiders
@@ -59,9 +60,8 @@ function runBarbarians(state: GameState, context: RoundPhaseContext): GameState 
     const idCounters = draftOf(newState.idCounters);
     const raider = createUnit(spawn.unitType ?? 'warrior', 'barbarian', spawn.position, idCounters);
     newState = {
-      ...newState,
+      ...withUnit(newState, raider),
       idCounters,
-      units: { ...newState.units, [raider.id]: raider },
       opponentAI: newState.opponentAI && {
         ...newState.opponentAI,
         barbarianHomeCampByUnitId: { ...newState.opponentAI.barbarianHomeCampByUnitId, [raider.id]: spawn.campId },
@@ -164,10 +164,7 @@ function runBarbarians(state: GameState, context: RoundPhaseContext): GameState 
           // barbarianHomeCampByUnitId self-prunes stale entries for dead units on the
           // next processing pass (barbarian-system.ts) -- no further cleanup needed here.
         } else {
-          newState = {
-            ...newState,
-            units: { ...newState.units, [order.attackerUnitId]: { ...attackerUnit, health: healthAfter } },
-          };
+          newState = withUnit(newState, { ...attackerUnit, health: healthAfter });
         }
         bus.emit('city:counter-fire', {
           cityId: order.cityId,

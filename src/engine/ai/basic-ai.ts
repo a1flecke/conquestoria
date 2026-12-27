@@ -182,6 +182,7 @@ import {
   shouldAiStationDefensiveSpy,
 } from './ai-spy-decisions';
 import { getPersonality } from './ai-personality';
+import { withUnit } from '@/systems/unit-record';
 
 export {
   applyPirateAiResponse,
@@ -610,10 +611,7 @@ function processAITurnInternal(
   for (const unitId of assignedThisRound) {
     const unit = newState.units[unitId];
     if (unit?.automation?.mode === 'auto-explore' || unit?.automation?.mode === 'journey') {
-      newState = {
-        ...newState,
-        units: { ...newState.units, [unitId]: { ...unit, automation: undefined } },
-      };
+      newState = withUnit(newState, { ...unit, automation: undefined });
     }
   }
   civ = requireIndex(newState.civilizations, civId);
@@ -913,16 +911,10 @@ function processAITurnInternal(
     // Administrative exploration supports nearby settlement sites. Naval reconnaissance
     // has its own availability rules and never puts a warship on the standing land order.
     if (!current || current.hasActed || UNIT_DEFINITIONS[current.type].domain === 'naval') continue;
-    newState = {
-      ...newState,
-      units: {
-        ...newState.units,
-        [current.id]: {
+    newState = withUnit(newState, {
           ...current,
           automation: { mode: 'auto-explore', startedTurn: newState.turn, lastTargets: [] },
-        },
-      },
-    };
+        });
     const explored = applyAutoExploreOrder(newState, unitId, { bus, leash: computeAdministrativeExploreLeash(newState, unitId) ?? undefined });
     if (explored) newState = explored.state;
     if (explored?.ok === false && explored.reason === 'no-target') newState = startJourneyHome(newState, civId, unitId);
@@ -1589,10 +1581,7 @@ function processAITurnInternal(
         });
       } else {
         // Failed but not caught: the spy lies low where it stands, next to the city.
-        newState = {
-          ...newState,
-          units: { ...newState.units, [spyUnitId]: { ...spyUnit, hasActed: true, movementPointsLeft: 0 } },
-        };
+        newState = withUnit(newState, { ...spyUnit, hasActed: true, movementPointsLeft: 0 });
       }
     }
 
@@ -1719,9 +1708,8 @@ function processAITurnInternal(
             const newUnit = createUnit(capturedSpy.unitType, victimCivId, homeTile, idCounters);
             expelledSpyId = newUnit.id;
             newState = {
-              ...newState,
+              ...withUnit(newState, newUnit),
               idCounters,
-              units: { ...newState.units, [newUnit.id]: newUnit },
               civilizations: {
                 ...newState.civilizations,
                 [victimCivId]: {

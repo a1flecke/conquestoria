@@ -27,6 +27,7 @@ import { resolveCivDefinition } from './civ-registry';
 import { calculateProjectedCityYields } from './city-work-system';
 import { resolveCivilizationEra } from './tech-definitions';
 import { cureImmunityWindow } from './crisis-effects';
+import { withUnit } from '@/systems/unit-record';
 
 // ── Outbreak resolver ────────────────────────────────────────────────────────
 
@@ -489,9 +490,8 @@ function spawnBeastHunt(
   const existingBeasts = state.beasts ?? { mode: 'wild' as const, lairs: {}, sightingsByCiv: {} };
 
   const nextState: GameState = {
-    ...state,
+    ...withUnit(state, beastUnit),
     idCounters,
-    units: { ...state.units, [beastUnit.id]: beastUnit },
     beasts: { ...existingBeasts, lairs: { ...existingBeasts.lairs, [lairId]: lair } },
   };
   return {
