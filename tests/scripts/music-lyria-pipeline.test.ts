@@ -15,9 +15,16 @@ beforeAll(() => {
 afterEach(closeMockServers);
 
 describe.skipIf(!haveDeps)('Lyria music pipeline', { timeout: simTimeout(8000) }, () => {
-  it('tries Vertex first, falls back for a song, loops it on the phrase and approves that same cut', async () => {
+  // One full-length take takes most of this file's time, so the two tests that need it share it.
+  const produceTake = async () => {
     const { calls, originals, run } = await setup((call) => (call.backend === 'vertex' ? NOT_FOUND : audioReply()));
-    const { code, out } = await run('produce', 'era6_war', '--takes', '1');
+    return { calls, originals, run, produced: await run('produce', 'era6_war', '--takes', '1') };
+  };
+  let shared: ReturnType<typeof produceTake> | undefined;
+  const producedTake = () => (shared ??= produceTake());
+
+  it('tries Vertex first, falls back for a song and loops it on the phrase', async () => {
+    const { calls, produced: { code, out } } = await producedTake();
     expect(code).toBe(0);
     expect(calls.map((call) => `${call.backend} ${call.payload.model}`)).toEqual(['vertex lyria-4', 'aistudio lyria-4']);
     const take = out.takes?.[0];
@@ -27,9 +34,13 @@ describe.skipIf(!haveDeps)('Lyria music pipeline', { timeout: simTimeout(8000) }
     expect(take?.lufs).toBeLessThanOrEqual(-15.5);
     expect(take?.true_peak_db).toBeLessThanOrEqual(-1);
     expect(take?.files.map((file) => existsSync(file))).toEqual([true, true]);
+  });
+
+  it('approves the cut that was produced', async () => {
+    const { originals, run, produced } = await producedTake();
     const approved = await run('approve', 'era6_war', '1');
     expect(approved.code).toBe(0);
-    expect(approved.out.loop_end).toBe(take?.seconds);
+    expect(approved.out.loop_end).toBe(produced.out.takes?.[0]?.seconds);
     expect(existsSync(join(originals, 'era6_war/approved/era6_war.ogg'))).toBe(true);
   });
 
