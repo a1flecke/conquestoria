@@ -97,11 +97,11 @@ describe('#1361 — moved type contracts have exactly one owner', () => {
       const leaks = findBarrelLeaks({
         'src/core/types.ts': barrel,
         'src/systems/a.ts': "import type { Moved } from '@/core/types';\nexport const a: Moved | null = null;",
-        'src/ui/b.ts': "import type { Other, Moved } from '../core/types';\nexport const b: [Other, Moved] | null = null;",
+        'src/adapters/ui/b.ts': "import type { Other, Moved } from '../../core/types';\nexport const b: [Other, Moved] | null = null;",
       }, moved);
       expect(leaks).toEqual([
+        'src/adapters/ui/b imports Moved from the barrel',
         'src/systems/a imports Moved from the barrel',
-        'src/ui/b imports Moved from the barrel',
       ]);
     });
 

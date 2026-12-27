@@ -9,7 +9,7 @@ import { resolveCultureFamily, type GeneralCultureFamily } from '@/systems/great
  * the Hall of Fame view-model) printed `definition.portraitIcon`, a single emoji shared by
  * several Generals (🦅 was Caesar, Cuauhtémoc and Frederick; 🛡️ and ⚔️ were shared by three
  * each). A surface that needs a General's look now asks `getGeneralPresentation(definition)`
- * and renders the result with `createGeneralPortrait` (`src/ui/general-portrait.ts`).
+ * and renders the result with `createGeneralPortrait` (`src/adapters/ui/general-portrait.ts`).
  *
  * What this is, honestly: an original, locally drawn heraldic CREST (a shield/round/diamond/banner field in two colours
  * with one geometric emblem). Where a vetted portrait image exists (`great-general-portraits.ts`) it is drawn inside that

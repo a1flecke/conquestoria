@@ -1,6 +1,6 @@
 /**
  * The Network panel's view model (#2056 B4): the plan catalog, capacity status and posture line that both the panel
- * and the HUD's network button read. DOM-free; the panel itself is `src/ui/network-panel.ts`.
+ * and the HUD's network button read. DOM-free; the panel itself is `src/adapters/ui/network-panel.ts`.
  */
 import type { NetworkPlanDefinitionId } from '@/core/autonomy-state';
 import type { GameState } from '@/core/types';

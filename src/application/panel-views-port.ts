@@ -1,7 +1,7 @@
 /**
  * #2056 B4: the panel port. The panels the application opens, one group per controller family. The UI adapter
- * implements them (`src/ui/panel-views.ts`) and `src/main.ts` hands them in, so controllers construct no DOM panel
- * themselves and never import `src/ui`. The callback and option types live here, on the application side of the
+ * implements them (`src/adapters/ui/panel-views.ts`) and `src/main.ts` hands them in, so controllers construct no DOM panel
+ * themselves and never import `src/adapters/ui`. The callback and option types live here, on the application side of the
  * port, and the panels implement them. Split from `ports.ts` to keep both files focused; this module imports from
  * `ports.ts`, never the reverse.
  */

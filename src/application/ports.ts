@@ -375,7 +375,7 @@ export interface SaveRepository {
 
 /**
  * #2056 B4: the sprite art the DOM panels draw (bestiary, beast banners, the city panel's production icons). The
- * renderer owns the sprite catalogs and implements this; `main.ts` hands it in, so `src/ui` never imports the renderer.
+ * renderer owns the sprite catalogs and implements this; `main.ts` hands it in, so `src/adapters/ui` never imports the renderer.
  * Every method returns null for an id with no art of that kind, and the panel keeps its emoji.
  */
 export interface SpriteArt {

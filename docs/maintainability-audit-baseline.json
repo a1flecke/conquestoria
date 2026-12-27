@@ -4,6 +4,12 @@
  "runtimeCycles": [],
  "allEdgeCycles": [
   [
+   "src/adapters/ui/border-confrontation-controls.ts",
+   "src/adapters/ui/diplomacy-panel.ts",
+   "src/adapters/ui/tribute-controls.ts",
+   "src/adapters/ui/vassalage-controls.ts"
+  ],
+  [
    "src/application/panel-registry.ts",
    "src/application/panel-router.ts"
   ],
@@ -34,30 +40,24 @@
   [
    "src/systems/minor-civ-league-definitions.ts",
    "src/systems/minor-civ-league-system.ts"
-  ],
-  [
-   "src/ui/border-confrontation-controls.ts",
-   "src/ui/diplomacy-panel.ts",
-   "src/ui/tribute-controls.ts",
-   "src/ui/vassalage-controls.ts"
   ]
  ],
  "crossLayerEdges": [
   {
    "pair": "adapters -> application",
-   "count": 8
+   "count": 27
   },
   {
    "pair": "adapters -> engine",
-   "count": 3
+   "count": 7
   },
   {
    "pair": "adapters -> kernel",
-   "count": 5
+   "count": 37
   },
   {
    "pair": "adapters -> systems",
-   "count": 18
+   "count": 314
   },
   {
    "pair": "application -> core",
@@ -89,7 +89,7 @@
   },
   {
    "pair": "main.ts -> adapters",
-   "count": 7
+   "count": 11
   },
   {
    "pair": "main.ts -> application",
@@ -102,10 +102,6 @@
   {
    "pair": "main.ts -> renderer",
    "count": 3
-  },
-  {
-   "pair": "main.ts -> ui",
-   "count": 4
   },
   {
    "pair": "renderer -> application",
@@ -126,22 +122,6 @@
   {
    "pair": "systems -> kernel",
    "count": 307
-  },
-  {
-   "pair": "ui -> application",
-   "count": 19
-  },
-  {
-   "pair": "ui -> engine",
-   "count": 4
-  },
-  {
-   "pair": "ui -> kernel",
-   "count": 32
-  },
-  {
-   "pair": "ui -> systems",
-   "count": 296
   }
  ]
 }

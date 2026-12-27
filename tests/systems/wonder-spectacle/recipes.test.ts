@@ -17,7 +17,7 @@ import {
   getDuplicateRecipeIds,
   getMissingNaturalWonderRecipeIds,
 } from '@/systems/wonder-spectacle/validation';
-import { SVG_WONDER_SPECTACLE_PRIMITIVES } from '@/ui/wonder-spectacle-vignette';
+import { SVG_WONDER_SPECTACLE_PRIMITIVES } from '@/adapters/ui/wonder-spectacle-vignette';
 
 function sorted(values: string[]): string[] {
   return [...values].sort((a, b) => a.localeCompare(b));

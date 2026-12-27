@@ -34,7 +34,7 @@ import * as airOperations from '@/systems/air-operations-system';
 import { AIR_MISSION_FAILURE_MESSAGES } from '@/systems/air-operations-system';
 import { createEspionageCivState, createSpyFromUnit, setDisguise } from '@/systems/espionage-system';
 import { createModuleBackedSaveRepository } from '../../helpers/module-backed-save-repository';
-import { panelViews } from '@/ui/panel-views';
+import { panelViews } from '@/adapters/ui/panel-views';
 import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 
 const idCounters = { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 };

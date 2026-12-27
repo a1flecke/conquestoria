@@ -6,7 +6,7 @@ import { fixtureValue } from '../../helpers/fixture-value';
  * choosing, being told when a choice is refused, and the panel leaving once the choice is over.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { panelViews } from '@/ui/panel-views';
+import { panelViews } from '@/adapters/ui/panel-views';
 import type { GameState } from '@/core/types';
 import { createGameSession } from '@/application/game-session';
 import { createHotSeatGame, createNewGame } from '@/engine/setup/game-state';

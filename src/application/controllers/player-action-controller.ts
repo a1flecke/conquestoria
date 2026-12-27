@@ -46,7 +46,7 @@
  * other five functions are; it is `executeAttack`'s own post-kill hook into
  * a beast-hoard-choice flow that also has other, unrelated callers.
  *
- * Everything this file calls that is a pure `@/systems/*`, `@/ui/*` helper
+ * Everything this file calls that is a pure `@/systems/*`, `@/adapters/ui/*` helper
  * is imported directly, matching the precedent set by every prior controller
  * in this arc. `ensurePlayerWarState`, `beginPlayerCityAssault`, and
  * `finalizePendingCityCaptureChoice` (the latter via `deps.turnFlow`) are

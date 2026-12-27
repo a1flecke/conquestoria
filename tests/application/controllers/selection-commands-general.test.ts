@@ -9,7 +9,7 @@ import { foundCity } from '@/systems/city-system';
 import { createGeneralCommands } from '@/application/controllers/selection-commands-general';
 import type { SelectionCommonDeps, SelectionCore } from '@/application/controllers/selection-shared';
 import type { GeneralAbilityMoment } from '@/systems/great-general-ability-presentation';
-import { panelViews } from '@/ui/panel-views';
+import { panelViews } from '@/adapters/ui/panel-views';
 import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 
 // #889: a player-issued command is announced on the bus once, after the state is committed, and only when it did something.

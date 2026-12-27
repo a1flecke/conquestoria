@@ -43,7 +43,7 @@ detail and history: `docs/rules-rationale/sprites.md`.
   PNG in `public/images/wonders/art/`, `design/wonder-art/<id>.provenance.json`, the id in the catalog and in the
   pinned lists of `legendary-wonder-art.test.ts` and `issue-613-wonder-art.spec.ts`, delete its `TODO(art)` and any
   legacy building placeholder. The canvas drawing stays as the fallback.
-- Build URLs with `resolveAppAssetUrl`; panels go through `src/ui/legendary-wonder-icon.ts` only; `under-construction`
+- Build URLs with `resolveAppAssetUrl`; panels go through `src/adapters/ui/legendary-wonder-icon.ts` only; `under-construction`
   never draws finished art; art appears only where the name is already shown; a failed load keeps the fallback.
 
 ## Building Production Art (#620)
@@ -56,7 +56,7 @@ detail and history: `docs/rules-rationale/sprites.md`.
 - **Every city-panel production list draws icons through `getProductionItemIconHtml(art, itemId, owner)`**, with the
   *city owner's* `{ palette, color }` (hot seat: never the viewer's). Never `getProductionIconForItem`
   (`city-panel-production-art.test.ts`, `unit-icon-source.test.ts`).
-- **`src/ui` draws sprite art only through the `SpriteArt` port** (`src/application/ports.ts`; the renderer's `spriteArt`,
+- **`src/adapters/ui` draws sprite art only through the `SpriteArt` port** (`src/application/ports.ts`; the renderer's `spriteArt`,
   handed in from `main.ts`), never by importing `src/renderer` (#2056 B4; the layer check refuses `ui → renderer`).
 
 ## DOM-Overlay Live Fallback For Uncovered Unit Sprites

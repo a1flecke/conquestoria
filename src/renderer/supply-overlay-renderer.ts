@@ -25,7 +25,7 @@ const SOURCE_COLOR: Record<'city' | 'fort' | 'ship', string> = {
  * Colorblind note: `full` and `stable-unsupported` are hue-distinct but both
  * read as muted yellow-green under deuteranopia. Same accommodation this
  * codebase already uses for `paradrop-target`/`air-assault-target`
- * highlights: the unit panel's status line (src/ui/selected-unit-info.ts)
+ * highlights: the unit panel's status line (src/adapters/ui/selected-unit-info.ts)
  * spells out "Full Supply" vs. "Stable but Unsupported" in words, so color
  * is never the only signal.
  */

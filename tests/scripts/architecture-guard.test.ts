@@ -14,7 +14,7 @@ import {
 
 const GUARD_TEXT = ['data src/', 'baseline architecture/known.json violation-set'].join('\n');
 
-const entry = (from: string) => ({ rule: { name: 'layer', severity: 'error' }, from, to: 'src/ui/x.ts' });
+const entry = (from: string) => ({ rule: { name: 'layer', severity: 'error' }, from, to: 'src/adapters/ui/x.ts' });
 
 describe('#2056 G0: the architecture guard', () => {
   describe('guard paths', () => {

@@ -28,7 +28,7 @@ import {
 } from '@/application/controllers/selection-controller';
 import { subscribeRecordingViews } from '../../helpers/session-subscribers';
 import { createModuleBackedSaveRepository } from '../../helpers/module-backed-save-repository';
-import { panelViews } from '@/ui/panel-views';
+import { panelViews } from '@/adapters/ui/panel-views';
 import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 
 function makeFixture(): WorkingState {

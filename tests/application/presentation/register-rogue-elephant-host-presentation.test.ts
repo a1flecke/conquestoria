@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
 import { registerRogueElephantHostPresentation } from '@/application/presentation/register-rogue-elephant-host-presentation';
 import { makePresentationContext } from '../../helpers/presentation-context';
-import { make, makeState } from '../../ui/helpers/notification-state';
+import { make, makeState } from '../../adapters/ui/helpers/notification-state';
 
 describe('Rogue Elephant Host presentation', () => {
   it('queues a warning only for the targeted hot-seat player', () => {

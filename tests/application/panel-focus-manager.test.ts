@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installPanelFocusManager } from '@/application/panel-focus-manager';
 import type { PanelRegistry } from '@/application/panel-registry';
-import { markModal } from '@/ui/modal-contract';
+import { markModal } from '@/adapters/ui/modal-contract';
 
 const registry = {
   council: { domId: 'council-panel', group: 'main', open: vi.fn() },

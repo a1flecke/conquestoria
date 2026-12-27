@@ -76,7 +76,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['src/kernel/guards.ts', 'src/kernel/compare.ts', 'src/kernel/text.ts', 'src/kernel/hex-utils.ts', 'src/kernel/trusted-markup.ts', 'src/ui/dom-text.ts', 'src/engine/ai/ai-personality.ts'],
+    files: ['src/kernel/guards.ts', 'src/kernel/compare.ts', 'src/kernel/text.ts', 'src/kernel/hex-utils.ts', 'src/kernel/trusted-markup.ts', 'src/adapters/ui/dom-text.ts', 'src/engine/ai/ai-personality.ts'],
     rules: { 'no-restricted-syntax': ['error', doubleAssertion, htmlInterpolation, handRolledResult] },
   },
   {

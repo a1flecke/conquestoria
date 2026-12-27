@@ -56,7 +56,7 @@ Production is locked through `isCityProductionLocked`, read by `city-production.
    Wonders and unfunded items cannot be bought. So a lockout is already answerable at a steep, intended price.
 5. **Two disruption timers are single-slot and refresh, not stack.** `productionDisabledTurns` is assigned (not added) and
    `researchPenaltyTurns` is assigned. A second success refreshes to the full duration. There is no stacking risk, but there is no cap on refresh frequency beyond the 45%/55% success roll, the spy's risk and the mission duration.
-6. **The attacker gets no payoff moment either.** A grep of `src/ui`, `src/application/presentation` and `src/application` finds nothing that reacts to a
+6. **The attacker gets no payoff moment either.** A grep of `src/adapters/ui`, `src/application/presentation` and `src/application` finds nothing that reacts to a
    successful mission, so a player who spends a spy for two turns on `cyber_attack` sees no "it worked" notice. (Grep only; the spy panel may
    still show the spy returning to idle. PR 1 starts by pinning what the attacker currently sees.)
 7. **The Cyber Defense Center is described as blocking only cyber-unit drain** (`city-building-catalog.ts`) while it also carries spy-mission
@@ -167,7 +167,7 @@ Three reviewable PRs (the five candidate phases collapse because nothing here ne
 
 **PR 1: Caught in the Act notices (information; no new rule).**
 Likely files: `src/core/types.ts` (event), `src/systems/espionage-notification-audience.ts`, `src/systems/espionage-turn.ts` (emit from the existing consequence),
-`src/systems/espionage-attribution.ts` (new, pure), `src/application/presentation/register-espionage-presentation.ts`, `src/ui/city-panel.ts`, the research readout, `src/systems/strategic-assessment.ts`,
+`src/systems/espionage-attribution.ts` (new, pure), `src/application/presentation/register-espionage-presentation.ts`, `src/adapters/ui/city-panel.ts`, the research readout, `src/systems/strategic-assessment.ts`,
 `docs/action-contract-inventory.md`.
 Assertions:
 - the six missions notify the target exactly once on success, never on failure, never twice across repeated turns (transition-owned);

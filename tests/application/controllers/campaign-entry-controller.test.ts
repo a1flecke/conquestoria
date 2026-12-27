@@ -9,14 +9,14 @@ import type { GameState, HotSeatPlayer, SoloSetupConfig, HotSeatConfig } from '@
 import { createGameSession } from '@/application/game-session';
 import { createPanelHost } from '@/application/panel-host';
 import { RoundPresentationGate } from '@/application/presentation/round-presentation-gate';
-import { panelViews } from '@/ui/panel-views';
+import { panelViews } from '@/adapters/ui/panel-views';
 import * as saveManager from '@/adapters/storage/save-manager';
 import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
-import * as savePanelModule from '@/ui/save-panel';
-import * as legacyPrompt from '@/ui/legacy-opponent-challenge-prompt';
-import * as gameModeSelectModule from '@/ui/game-mode-select';
-import * as campaignSetupModule from '@/ui/campaign-setup';
-import * as hotseatSetupModule from '@/ui/hotseat-setup';
+import * as savePanelModule from '@/adapters/ui/save-panel';
+import * as legacyPrompt from '@/adapters/ui/legacy-opponent-challenge-prompt';
+import * as gameModeSelectModule from '@/adapters/ui/game-mode-select';
+import * as campaignSetupModule from '@/adapters/ui/campaign-setup';
+import * as hotseatSetupModule from '@/adapters/ui/hotseat-setup';
 import * as geoMapData from '@/systems/geo-map-data';
 import { readGeoMapDataFromDisk, useDiskGeoMapDataFetcher } from '../../helpers/geo-map-data';
 import {
@@ -36,23 +36,23 @@ vi.mock('@/adapters/storage/save-manager', async () => {
   };
 });
 
-vi.mock('@/ui/save-panel', async () => {
-  const actual = await vi.importActual<typeof savePanelModule>('@/ui/save-panel');
+vi.mock('@/adapters/ui/save-panel', async () => {
+  const actual = await vi.importActual<typeof savePanelModule>('@/adapters/ui/save-panel');
   return { ...actual, createSavePanel: vi.fn().mockResolvedValue(undefined) };
 });
 
-vi.mock('@/ui/game-mode-select', async () => {
-  const actual = await vi.importActual<typeof gameModeSelectModule>('@/ui/game-mode-select');
+vi.mock('@/adapters/ui/game-mode-select', async () => {
+  const actual = await vi.importActual<typeof gameModeSelectModule>('@/adapters/ui/game-mode-select');
   return { ...actual, showGameModeSelect: vi.fn(() => document.createElement('div')) };
 });
 
-vi.mock('@/ui/campaign-setup', async () => {
-  const actual = await vi.importActual<typeof campaignSetupModule>('@/ui/campaign-setup');
+vi.mock('@/adapters/ui/campaign-setup', async () => {
+  const actual = await vi.importActual<typeof campaignSetupModule>('@/adapters/ui/campaign-setup');
   return { ...actual, showCampaignSetup: vi.fn() };
 });
 
-vi.mock('@/ui/hotseat-setup', async () => {
-  const actual = await vi.importActual<typeof hotseatSetupModule>('@/ui/hotseat-setup');
+vi.mock('@/adapters/ui/hotseat-setup', async () => {
+  const actual = await vi.importActual<typeof hotseatSetupModule>('@/adapters/ui/hotseat-setup');
   return { ...actual, showHotSeatSetup: vi.fn() };
 });
 
@@ -66,8 +66,8 @@ vi.mock('@/systems/geo-map-data', async () => {
   };
 });
 
-vi.mock('@/ui/legacy-opponent-challenge-prompt', async () => {
-  const actual = await vi.importActual<typeof legacyPrompt>('@/ui/legacy-opponent-challenge-prompt');
+vi.mock('@/adapters/ui/legacy-opponent-challenge-prompt', async () => {
+  const actual = await vi.importActual<typeof legacyPrompt>('@/adapters/ui/legacy-opponent-challenge-prompt');
   return {
     ...actual,
     // Resolves beginCampaignEntry's pending promise immediately via cancel —

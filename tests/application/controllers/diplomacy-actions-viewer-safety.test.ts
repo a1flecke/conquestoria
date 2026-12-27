@@ -2,7 +2,7 @@
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import type { PendingDiplomaticRequest } from '@/core/types/diplomacy';
 import { describe, it, vi, afterEach } from 'vitest';
-import { panelViews } from '@/ui/panel-views';
+import { panelViews } from '@/adapters/ui/panel-views';
 import { createNewGame } from '@/engine/setup/game-state';
 import { EventBus } from '@/kernel/event-bus';
 import { createGameSession } from '@/application/game-session';

@@ -161,7 +161,7 @@ describe('#2005 — agent rule context budget', () => {
   it('matches globs the way rule loading does', () => {
     expect(globToRegExp('src/**').test('src/systems/a.ts')).toBe(true);
     expect(globToRegExp('tests/**/*general*').test('tests/general.test.ts')).toBe(true);
-    expect(globToRegExp('tests/**/*general*').test('tests/ui/general-portrait.test.ts')).toBe(true);
+    expect(globToRegExp('tests/**/*general*').test('tests/adapters/ui/general-portrait.test.ts')).toBe(true);
     expect(globToRegExp('src/systems/*wonder*').test('src/systems/wonder-codex/sources.ts')).toBe(false);
     expect(globToRegExp('scripts/*sfx*').test('scripts/generate-unit-sfx.sh')).toBe(true);
   });

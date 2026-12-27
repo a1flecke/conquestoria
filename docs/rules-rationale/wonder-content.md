@@ -50,7 +50,7 @@ These came out of MR10 (#469), where four legendary wonders had `requiredTechs` 
 
 - **`getLegendaryWonderPresentationForCity` sorts entries by `visibleState` priority (ready > building > recovered > questing > near > blocked > completed), then by `era` ascending, then by name** before `wonder-panel.ts`'s `recommendedEntries` slices the top 3. This is intentional, not incidental array order — when two wonders are equally "near" or "questing," the lower-era (more attainable) one is recommended first.
   - Concretely: adding new low-era wonders can legitimately bump a higher-era wonder that was previously in the top-3 out of "recommended," if both land in the same `visibleState` tier. This happened in MR11 — a pre-existing `wonder-panel.test.ts` test hardcoded "Grand Canal (era 4) appears in the recommended section," and 3 new era-1/2 wonders (also `near`, missing 2 requirements each) legitimately outranked it. This is the sort working as designed, not a bug — do not "fix" it by changing the sort.
-  - When adding a wonder: search `tests/ui/wonder-panel.test.ts` (and any other test asserting a specific wonder shows up in a bounded "top N" / "recommended" list) for hardcoded assumptions your new lower-era wonder(s) might now outrank. Neutralize your new wonder(s) in that test's fixture (mark completed-elsewhere so they don't compete) rather than changing the ranking logic to preserve an old assertion.
+  - When adding a wonder: search `tests/adapters/ui/wonder-panel.test.ts` (and any other test asserting a specific wonder shows up in a bounded "top N" / "recommended" list) for hardcoded assumptions your new lower-era wonder(s) might now outrank. Neutralize your new wonder(s) in that test's fixture (mark completed-elsewhere so they don't compete) rather than changing the ranking logic to preserve an old assertion.
 
 ## Codex Images: one pipeline, generated art, no shared stand-ins (#609)
 
@@ -79,5 +79,5 @@ or replaced codex art goes through `scripts/codex-image/codex_image.py`, never b
 - [ ] `research_count` steps: write descriptions as "Complete N more X" — baseline handling is automatic, no code change needed.
 - [ ] Natural wonders only: if the `validTerrain` is a terrain no existing wonder uses, run the claim/work tests above before assuming the yield is earnable.
 - [ ] Codex content: if you add fact sources or codex entries, update the ledger doc (`docs/wonder-codex-source-ledger.md`) in the same change — see "Codex Source Ledger Sync" above.
-- [ ] Search `tests/ui/wonder-panel.test.ts` for hardcoded "appears in recommended/top-N" assumptions your new wonder(s) might displace — see "Recommended-List Ranking Is Era-Ascending Within A State Tier" above.
+- [ ] Search `tests/adapters/ui/wonder-panel.test.ts` for hardcoded "appears in recommended/top-N" assumptions your new wonder(s) might displace — see "Recommended-List Ranking Is Era-Ascending Within A State Tier" above.
 - [ ] Run `yarn test` — the four generic tests above will fail loudly if any of the above is missed.

@@ -24,7 +24,7 @@ import {
 } from '@/application/controllers/turn-flow-controller';
 import { subscribeRecordingViews } from '../../helpers/session-subscribers';
 import { baseDeps, clearRequiredChoices, fakeRenderer, idCounters, makeFixture } from '../../helpers/turn-flow-harness';
-import { panelViews } from '@/ui/panel-views';
+import { panelViews } from '@/adapters/ui/panel-views';
 import { owned } from '../../helpers/owned-state';
 
 vi.mock('@/adapters/storage/save-manager', async () => {

@@ -10,7 +10,7 @@ paths:
   - "src/engine/ai/ai-known-borders.ts"
   - "src/engine/ai/ai-major-turn.ts"
   - "src/engine/ai/ai-tactics.ts"
-  - "src/ui/selected-unit-info*.ts"
+  - "src/adapters/ui/selected-unit-info*.ts"
   - "tests/systems/territorial-access*"
   - "tests/systems/supply-*"
   - "tests/systems/naval-*"

@@ -1,6 +1,6 @@
 /**
  * #1090: dev-only correlation from a player-facing `StrategicWarning` back to the canonical
- * AI trace it came from. Never imported by `src/ui/` or `src/application/presentation/` -- enforced by
+ * AI trace it came from. Never imported by `src/adapters/ui/` or `src/application/presentation/` -- enforced by
  * `tests/systems/ai-decision-debug.test.ts`'s structural grep. This module reads live
  * `opponentAI` state directly (the omniscient view), so any caller must be a developer
  * console/overlay, never a player-facing surface.

@@ -7,7 +7,7 @@ import {
   getGeneralPresentation,
 } from '@/systems/great-general-presentation';
 import { CULTURE_FAMILIES, generateFallbackGeneralCandidates } from '@/systems/great-general-fallback-content';
-import { CREST_FIELDS, GENERAL_GLYPHS } from '@/ui/general-portrait-glyphs';
+import { CREST_FIELDS, GENERAL_GLYPHS } from '@/adapters/ui/general-portrait-glyphs';
 import { createNewGame } from '@/engine/setup/game-state';
 import type { GeneralDefinition, Unit } from '@/core/types';
 

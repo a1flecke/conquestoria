@@ -1,7 +1,7 @@
 ---
 paths:
   - "src/**/*general*"
-  - "src/ui/selected-unit-info*.ts"
+  - "src/adapters/ui/selected-unit-info*.ts"
   - "src/application/controllers/map-pending-intent.ts"
   - "src/adapters/audio/sfx-catalog.ts"
   - "tests/**/*general*"
@@ -20,7 +20,7 @@ Two separate layers, do not merge them:
 | Layer | File | Purpose |
 |---|---|---|
 | `descriptor` (one line) | `src/systems/great-general-definitions.ts` | Compact chooser / HUD surfaces. Keep it a single sentence. |
-| `GeneralProfile` (rich) | `src/systems/great-general-profiles.ts` | Biography, facts, context, source notes. Rendered in one collapsed `<details>` in `src/ui/selected-unit-info.ts` (`summary` + facts + `context` + `From: {loreWork}`; **`sources` never shown**). #887 Hall of Fame is a further planned consumer. Never rendered in a compact/always-visible panel. |
+| `GeneralProfile` (rich) | `src/systems/great-general-profiles.ts` | Biography, facts, context, source notes. Rendered in one collapsed `<details>` in `selected-unit-info.ts` (`summary` + facts + `context` + `From: {loreWork}`; **`sources` never shown**). #887 Hall of Fame is a further planned consumer. Never rendered in a compact/always-visible panel. |
 
 Do **not** move biography prose into `descriptor`, and do not delete the concise
 `descriptor` when adding a profile.

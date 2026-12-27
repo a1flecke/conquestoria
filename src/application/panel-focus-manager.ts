@@ -19,7 +19,7 @@ import { requireIndex } from '@/systems/record-entry';
  *
  * Blocking decision dialogs (end-turn warning, delete confirmation, required
  * choices) are not registry panels. They opt in with `markModal`
- * (src/ui/modal-contract.ts) and additionally get `aria-modal`, a Tab trap,
+ * (src/adapters/ui/modal-contract.ts) and additionally get `aria-modal`, a Tab trap,
  * focus on their declared safe control, and Escape that activates their declared
  * cancel control. A modal with no cancel control (a required choice) ignores
  * Escape, so a decision the player must make is never dismissed by accident. They

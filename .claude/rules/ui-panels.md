@@ -1,6 +1,6 @@
 ---
 paths:
-  - "src/ui/**"
+  - "src/adapters/ui/**"
   - "src/renderer/**"
   - "src/main.ts"
 ---
@@ -59,8 +59,8 @@ cities; per-turn yields). For the city panel and HUD, also:
 - Persistent intel UI renders from viewer-safe snapshots, never from the richer source object.
 
 ## No Bare Buttons
-- Build buttons with `createGameButton(label, variant)` (`src/ui/ui-kit.ts`; invoke the `button-styling` skill first),
-  or give a `createElement('button')` in `src/ui/` both `background` and `color` in its style. Exceptions: `ui-kit.ts`,
+- Build buttons with `createGameButton(label, variant)` (`src/adapters/ui/ui-kit.ts`; invoke the `button-styling` skill first),
+  or give a `createElement('button')` in `src/adapters/ui/` both `background` and `color` in its style. Exceptions: `ui-kit.ts`,
   `primary-action-bar.ts`. The `check-src-edit` hook flags a bare one; fix it before continuing. `min-height: 44px`.
 
 ## Cities[0] Is Never The Answer (Extended)

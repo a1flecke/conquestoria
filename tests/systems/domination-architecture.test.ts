@@ -18,9 +18,9 @@ describe('domination architecture boundaries', () => {
     const forbidden = /@\/systems\/(domination-sovereignty|victory-system)/;
     for (const path of [
       'src/application/advisor-system.ts',
-      'src/ui/vassalage-controls.ts',
-      'src/ui/victory-panel.ts',
-      'src/ui/victory-progress-panel.ts',
+      'src/adapters/ui/vassalage-controls.ts',
+      'src/adapters/ui/victory-panel.ts',
+      'src/adapters/ui/victory-progress-panel.ts',
       'src/systems/domination-presentation.ts',
     ]) {
       expect(read(path), path).not.toMatch(forbidden);

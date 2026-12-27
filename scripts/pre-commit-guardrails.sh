@@ -31,7 +31,7 @@ has_ui_changes=0
 
 for file in $staged_files; do
   case "$file" in
-    src/ui/*.ts|src/application/notification-routes/*.ts|src/main.ts)
+    src/adapters/ui/*.ts|src/application/notification-routes/*.ts|src/main.ts)
       has_ui_changes=1
       ;;
   esac
@@ -39,7 +39,7 @@ done
 
 for file in $staged_files; do
   case "$file" in
-    src/ui/*.ts|src/application/notification-routes/*.ts)
+    src/adapters/ui/*.ts|src/application/notification-routes/*.ts)
       mirrored_test="tests/${file#src/}"
       mirrored_test="${mirrored_test%.ts}.test.ts"
       if [ -f "$mirrored_test" ] && ! printf '%s\n' "$staged_files" | grep -Fxq "$mirrored_test"; then
@@ -49,7 +49,7 @@ for file in $staged_files; do
   esac
 done
 
-cached_ui_diff="$(git diff --cached --unified=0 -- src/ui src/application/notification-routes src/main.ts || true)"
+cached_ui_diff="$(git diff --cached --unified=0 -- src/adapters/ui src/application/notification-routes src/main.ts || true)"
 
 if [ "$has_ui_changes" -eq 1 ] && printf '%s' "$cached_ui_diff" | grep -Eq 'onQueue|onMoveQueue|onRemoveQueue|data-queue-action|productionQueue|researchQueue'; then
   warn "Queue-related UI code changed. Verify add/reorder/remove updates the visible panel immediately and that ETA/order text is asserted in tests."

@@ -17,7 +17,7 @@ import {
   rememberCouncilDecision,
   shouldEmitCouncilCallback,
 } from '@/systems/council-memory';
-import { makeCouncilFixture } from '../ui/helpers/council-fixture';
+import { makeCouncilFixture } from '../adapters/ui/helpers/council-fixture';
 import { deepFreeze } from '@/systems/published-state-freeze';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });

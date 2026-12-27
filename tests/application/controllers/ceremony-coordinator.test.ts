@@ -8,7 +8,7 @@ import type { WorldRaceConclusionMomentItem } from '@/systems/world-race-present
 import type { GrandContestMedalMomentItem } from '@/systems/grand-contest-presentation';
 import { getWonderVisualDefinition } from '@/systems/wonder-visual-catalog';
 import { createPanelHost } from '@/application/panel-host';
-import { panelViews } from '@/ui/panel-views';
+import { panelViews } from '@/adapters/ui/panel-views';
 import { createCeremonyCoordinator, type CeremonyCoordinatorDeps } from '@/application/controllers/ceremony-coordinator';
 import type { GeneralRetirementMomentItem } from '@/systems/great-general-presentation';
 import { exploreScripts, formatCounterexample, minimalCounterexample, type Decide } from '../../helpers/model-check';

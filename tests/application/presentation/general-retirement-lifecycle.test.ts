@@ -10,9 +10,9 @@ import { registerGeneralPresentation } from '@/application/presentation/register
 import { getHallOfFameForViewer } from '@/systems/great-general-hall-of-fame';
 import { retireGeneralsAtTurnEnd } from '@/systems/great-general-system';
 import type { Unit } from '@/core/types';
-import { createGeneralPortrait } from '@/ui/general-portrait';
+import { createGeneralPortrait } from '@/adapters/ui/general-portrait';
 import { makePresentationContext } from '../../helpers/presentation-context';
-import { panelViews } from '@/ui/panel-views';
+import { panelViews } from '@/adapters/ui/panel-views';
 
 describe('#889 General retirement lifecycle', () => {
   function retireCaesar() {

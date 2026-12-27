@@ -1,7 +1,7 @@
 ---
 paths:
   - "src/adapters/input/**"
-  - "src/ui/**"
+  - "src/adapters/ui/**"
   - "src/application/controllers/**"
   - "src/application/game-session.ts"
   - "src/application/campaign-entry-flow.ts"
@@ -78,15 +78,15 @@ paths:
   restore or Escape handling. `installPanelFocusManager` (`src/application/panel-focus-manager.ts`) applies one
   contract to every `PANEL_REGISTRY` panel; a new panel is covered by adding its registry entry.
 - A new blocking decision dialog opts in with `markModal(root, { cancel, initialFocus })`
-  (`src/ui/modal-contract.ts`): `initialFocus` is the **safe** choice (never the destructive
+  (`src/adapters/ui/modal-contract.ts`): `initialFocus` is the **safe** choice (never the destructive
   confirm), `cancel` is what Escape activates, and a decision that must be made (required choice)
-  declares no `cancel`. `tests/ui/modal-contract.test.ts` lists the current dialogs.
+  declares no `cancel`. `tests/adapters/ui/modal-contract.test.ts` lists the current dialogs.
 - Anything a pointer can click is a real control. A `div`/`span` with a click handler cannot be focused or
   activated from the keyboard (it shipped in the civilization cards, the whole city panel and several close marks);
   build a `<button type="button">` (inner blocks as `<span style="display:block">`), give a toggle `aria-pressed`,
   and give an icon-only button an `aria-label`. A container that keeps a pointer click as a *shortcut* must hold a
   real button doing the same job and say so with `data-pointer-shortcut`.
-  `tests/ui/pointer-only-controls.test.ts` fails on the source shapes; `findPointerOnlyControls`
+  `tests/adapters/ui/pointer-only-controls.test.ts` fails on the source shapes; `findPointerOnlyControls`
   (`tests/e2e/helpers/a11y-audit.ts`) checks the rendered screen.
 - A pre-game screen, setup wizard stage, pause/menu overlay or one-shot decision is a modal screen: `markModal` it
   before it is appended (a wizard that re-renders one panel re-declares title, Back control and focus target per

@@ -429,7 +429,7 @@ describe('#1002 — player-facing modules stay behind the viewer projection', ()
   }
 
   const playerFacingFiles = [
-    ...['src/ui', 'src/application', 'src/renderer', 'src/adapters/input'].flatMap(dir => walk(resolve(repoRoot, dir))),
+    ...['src/adapters/ui', 'src/application', 'src/renderer', 'src/adapters/input'].flatMap(dir => walk(resolve(repoRoot, dir))),
     resolve(repoRoot, 'src/main.ts'),
   ].map(file => file.slice(repoRoot.length + 1));
 
@@ -442,7 +442,7 @@ describe('#1002 — player-facing modules stay behind the viewer projection', ()
       "  return intent === 'dominate' ? 'Your rival is pursuing conquest.' : '';",
       '}',
     ].join('\n');
-    expect(findViewerBoundaryViolations('src/ui/rival-panel.ts', rivalPanel))
+    expect(findViewerBoundaryViolations('src/adapters/ui/rival-panel.ts', rivalPanel))
       .toEqual([expect.objectContaining({ rule: 'ai-internals', line: 3 })]);
 
     // A renderer importing an AI module to decorate enemy armies.
@@ -462,7 +462,7 @@ describe('#1002 — player-facing modules stay behind the viewer projection', ()
       .toEqual(['raw-movement-resolver', 'raw-movement-resolver']);
 
     // Comments describing the rule are not violations; systems code is out of scope.
-    expect(findViewerBoundaryViolations('src/ui/notes.ts', '// never read state.opponentAI here\n')).toEqual([]);
+    expect(findViewerBoundaryViolations('src/adapters/ui/notes.ts', '// never read state.opponentAI here\n')).toEqual([]);
     expect(findViewerBoundaryViolations('src/systems/strategic-warning-system.ts', rivalPanel)).toEqual([]);
   });
 
@@ -632,8 +632,8 @@ describe('#1008 — city-system decomposition boundaries', () => {
     const repoRoot = resolve(__dirname, '../..');
     const presentationConsumers = [
       'src/application/notification-routes/empire-routes.ts',
-      'src/ui/city-panel-building-icon.ts',
-      'src/ui/city-panel-production.ts',
+      'src/adapters/ui/city-panel-building-icon.ts',
+      'src/adapters/ui/city-panel-production.ts',
       'src/application/controllers/city-panel-actions-controller.ts',
     ];
     for (const file of presentationConsumers) {
@@ -813,7 +813,7 @@ describe('#1009 — espionage-system decomposition boundaries', () => {
     expect(defsOf(/export function turnCapturedSpy\(/)).toEqual(['systems/espionage-counterintel.ts']);
   });
 
-  it('src/ui and the notification routes may only reach the viewer-facing espionage read surface', () => {
+  it('src/adapters/ui and the notification routes may only reach the viewer-facing espionage read surface', () => {
     const repoRoot = resolve(__dirname, '../..');
     function walk(dir: string): string[] {
       return readdirSync(dir, { withFileTypes: true }).flatMap(e => {
@@ -822,7 +822,7 @@ describe('#1009 — espionage-system decomposition boundaries', () => {
       });
     }
     const offenders: string[] = [];
-    for (const file of ['src/ui', 'src/application/notification-routes'].flatMap(dir => walk(resolve(repoRoot, dir)))) {
+    for (const file of ['src/adapters/ui', 'src/application/notification-routes'].flatMap(dir => walk(resolve(repoRoot, dir)))) {
       const source = readFileSync(file, 'utf8');
       for (const m of ESPIONAGE_MODULES) {
         if (m === 'espionage-presentation') continue;
@@ -835,8 +835,8 @@ describe('#1009 — espionage-system decomposition boundaries', () => {
       }
     }
     expect(offenders, offenders.join('\n')).toEqual([]);
-    const panel = readFileSync(resolve(repoRoot, 'src/ui/espionage-panel.ts'), 'utf8');
-    expect(panel).toContain("from '../systems/espionage-presentation'");
+    const panel = readFileSync(resolve(repoRoot, 'src/adapters/ui/espionage-panel.ts'), 'utf8');
+    expect(panel).toContain("from '@/systems/espionage-presentation'");
   });
 });
 
@@ -1631,13 +1631,13 @@ describe('#1013 — the import graph cannot drift silently', () => {
 
     it('a new edge inside an already-listed layer pair fails (pairs are compared with their counts)', () => {
       const files = {
-        'src/ui/panel.ts': "import { x } from '../systems/x';\nexport const p = x;",
-        'src/ui/other.ts': "import { x } from '../systems/x';\nexport const o = x;",
+        'src/adapters/ui/panel.ts': "import { x } from '../../systems/x';\nexport const p = x;",
+        'src/adapters/ui/other.ts': "import { x } from '../../systems/x';\nexport const o = x;",
         'src/systems/x.ts': 'export const x = 1;',
       };
-      const result = runAuditIn(files, { ...none, crossLayerEdges: [{ pair: 'ui -> systems', count: 1 }] });
+      const result = runAuditIn(files, { ...none, crossLayerEdges: [{ pair: 'adapters -> systems', count: 1 }] });
       expect(result.status).toBe(1);
-      expect(result.stderr).toContain('NEW cross-layer edge: ui -> systems (2 runtime edges)');
+      expect(result.stderr).toContain('NEW cross-layer edge: adapters -> systems (2 runtime edges)');
     });
 
     it('a matching baseline passes', () => {
@@ -1778,7 +1778,7 @@ describe('#1220 — a production queue grows through exactly one validated enque
 
   it('the Build tab and the idle-city recommendation read the same list the enqueue validates against', () => {
     const planning = files.find(file => file.path === 'src/systems/planning-system.ts')!.source;
-    const panel = files.find(file => file.path === 'src/ui/city-panel.ts')!.source;
+    const panel = files.find(file => file.path === 'src/adapters/ui/city-panel.ts')!.source;
     expect(strip(planning).match(/getQueueableProductionForCity\(/g)?.length).toBeGreaterThanOrEqual(2);
     expect(strip(panel)).toMatch(/getQueueableProductionForCity\(/);
   });
@@ -1827,7 +1827,7 @@ describe('#1221 — a diplomatic action runs only after the one eligibility the 
   });
 
   it('the diplomacy panel shows the executor-derived offer list, not the raw state-less offer table', () => {
-    const panel = read('src/ui/diplomacy-panel.ts');
+    const panel = read('src/adapters/ui/diplomacy-panel.ts');
     expect(panel).toMatch(/getAvailableDiplomaticActions\(/);
     expect(stripComments(panel)).not.toMatch(/\bgetAvailableActions\b/);
   });

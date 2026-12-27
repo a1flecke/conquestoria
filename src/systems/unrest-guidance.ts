@@ -25,7 +25,7 @@ import { isCityGoverned, canToggleGovernor } from './governor-system';
 
 // #919 MR3 — "given this city's pressure breakdown, what should the player do?"
 // This module is the single source of truth for that answer, and it returns
-// STRUCTURED DATA WITH NO DISPLAY STRINGS. The UI layer (src/ui/unrest-guidance-copy.ts)
+// STRUCTURED DATA WITH NO DISPLAY STRINGS. The UI layer (src/adapters/ui/unrest-guidance-copy.ts)
 // owns every player-visible sentence, icon, and screen name. Keeping the split lets the
 // same recommendation drive the cities-overview one-liner and the per-city panel
 // sub-lines without duplicating eligibility logic.

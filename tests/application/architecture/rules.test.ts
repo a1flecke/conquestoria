@@ -131,7 +131,7 @@ describe('#1241 — the import-seam kind fails when it should (fixture graphs)',
   it('globs: * stays inside a path segment, ** crosses directories', () => {
     expect(matchesModule('src/systems/crisis-*', 'src/systems/crisis-effects')).toBe(true);
     expect(matchesModule('src/systems/crisis-*', 'src/systems/sub/crisis-effects')).toBe(false);
-    expect(matchesModule('src/ui/**', 'src/ui/panels/deep/x')).toBe(true);
-    expect(matchesModule('src/ui/**', 'src/uix/y')).toBe(false);
+    expect(matchesModule('src/adapters/ui/**', 'src/adapters/ui/panels/deep/x')).toBe(true);
+    expect(matchesModule('src/adapters/ui/**', 'src/uix/y')).toBe(false);
   });
 });

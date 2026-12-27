@@ -4,7 +4,7 @@ import { EventBus } from '@/kernel/event-bus';
 import { createGameSession } from '@/application/game-session';
 import type { GameSessionDevHarnessContext } from '@/application/controllers/game-session-controller';
 import { createDevHarness } from '@/adapters/devtools/e2e-dev-harness';
-import { devPanelKit } from '@/ui/dev-panel-kit';
+import { devPanelKit } from '@/adapters/ui/dev-panel-kit';
 import { createFakeSaveRepository } from '../../helpers/fake-save-repository';
 import { simTimeout } from '../../helpers/sim-timeout';
 

@@ -77,7 +77,7 @@ export const MODULE_RULES = [
   {
     id: 'crisis-internals-not-in-ui-or-renderer',
     kind: 'forbidden-import',
-    from: ['src/ui/**', `${NR}/**`, 'src/renderer/**'],
+    from: ['src/adapters/ui/**', `${NR}/**`, 'src/renderer/**'],
     to: CRISIS_MODULES,
     why: 'UI and renderer reach crisis behaviour through the crisis-system barrel or a controller, so the implementation modules stay free to be re-split.',
   },
@@ -121,7 +121,7 @@ export const MODULE_RULES = [
     id: 'faction-modules-not-in-presentation-layers',
     kind: 'forbidden-import',
     from: FACTION_MODULES,
-    to: ['src/ui/**', 'src/application/**', 'src/renderer/**', 'src/adapters/input/**'],
+    to: ['src/adapters/ui/**', 'src/application/**', 'src/renderer/**', 'src/adapters/input/**'],
     why: 'Faction rules are simulation: presentation layers depend on them, never the other way round.',
   },
   {
@@ -149,7 +149,7 @@ export const MODULE_RULES = [
     id: 'resource-catalog-is-a-leaf',
     kind: 'forbidden-import',
     from: `${S}/resource-definitions`,
-    to: ['src/systems/**', 'src/kernel/hex-utils', 'src/kernel/binary-heap', 'src/kernel/deterministic-hex-plane', 'src/kernel/simulation-rng', 'src/kernel/deterministic-hash', 'src/kernel/deterministic-rng', 'src/ui/**', 'src/application/**', 'src/renderer/**'],
+    to: ['src/systems/**', 'src/kernel/hex-utils', 'src/kernel/binary-heap', 'src/kernel/deterministic-hex-plane', 'src/kernel/simulation-rng', 'src/kernel/deterministic-hash', 'src/kernel/deterministic-rng', 'src/adapters/ui/**', 'src/application/**', 'src/renderer/**'],
     why: 'The resource catalog and its derived tables (BASE_PRICES, RESOURCE_ICONS, RESOURCE_TECH) are data every layer reads; a system or UI dependency would make renderers and map generation depend on trade logic again.',
   },
   {
@@ -163,7 +163,7 @@ export const MODULE_RULES = [
     id: 'trade-modules-not-in-presentation-layers',
     kind: 'forbidden-import',
     from: TRADE_MODULES,
-    to: ['src/ui/**', 'src/application/**', 'src/renderer/**', 'src/adapters/input/**'],
+    to: ['src/adapters/ui/**', 'src/application/**', 'src/renderer/**', 'src/adapters/input/**'],
     why: 'Trade rules are simulation: presentation depends on them, never the reverse.',
   },
   {
@@ -184,14 +184,14 @@ export const MODULE_RULES = [
     id: 'notification-sink-is-a-type-leaf',
     kind: 'forbidden-import',
     from: `${NR}/notification-sink`,
-    to: ['src/systems/**', 'src/kernel/hex-utils', 'src/kernel/binary-heap', 'src/kernel/deterministic-hex-plane', 'src/kernel/simulation-rng', 'src/kernel/deterministic-hash', 'src/kernel/deterministic-rng', 'src/ui/**', 'src/application/**', 'src/renderer/**'],
+    to: ['src/systems/**', 'src/kernel/hex-utils', 'src/kernel/binary-heap', 'src/kernel/deterministic-hex-plane', 'src/kernel/simulation-rng', 'src/kernel/deterministic-hash', 'src/kernel/deterministic-rng', 'src/adapters/ui/**', 'src/application/**', 'src/renderer/**'],
     why: 'Every router writes through NotificationSink; the type must stay a leaf (only the notification-log shapes) so it can never pull a domain into the others.',
   },
   {
     id: 'notification-audience-is-a-leaf',
     kind: 'forbidden-import',
     from: `${NR}/notification-audience`,
-    to: ['src/ui/**', 'src/application/**', 'src/renderer/**'],
+    to: ['src/adapters/ui/**', 'src/application/**', 'src/renderer/**'],
     why: 'getNotificationTargetsForEvent is the one audience authority; it sits below every router and must not depend on the routers or any UI that consumes it.',
   },
   {
@@ -377,7 +377,7 @@ export const MODULE_RULES = [
   {
     id: 'playtest-export-button-has-one-importer',
     kind: 'only-imported-by',
-    target: 'src/ui/playtest-export-button',
+    target: 'src/adapters/ui/playtest-export-button',
     importers: ['src/main'],
     why: 'The export button is the recorder\'s only visible trace and must exist only when the composition builds the recorder. The entry point hands it to createAppComposition alone; any other importer could show it with the flag off.',
   },
@@ -447,7 +447,7 @@ export const MODULE_RULES = [
   {
     id: 'event-chain-engine-not-in-ui-or-renderer',
     kind: 'forbidden-import',
-    from: ['src/ui/**', `${NR}/**`, 'src/renderer/**'],
+    from: ['src/adapters/ui/**', `${NR}/**`, 'src/renderer/**'],
     to: EVENT_CHAIN_ENGINE_MODULES,
     why: 'UI and renderer consume event-chain-presentation, never internal event-chain engine modules (#990, #1981).',
   },
@@ -459,8 +459,8 @@ export const MODULE_RULES = [
       'src/application/controllers/wonder-discovery-queue',
       'src/application/controllers/legendary-wonder-completion-queue',
       'src/application/controllers/ceremony-coordinator',
-      'src/ui/event-chain-conclusion-ceremony',
-      'src/ui/victory-panel',
+      'src/adapters/ui/event-chain-conclusion-ceremony',
+      'src/adapters/ui/victory-panel',
       `${S}/event-chain-presentation`,
       `${S}/wonder-discovery-reveal`,
       `${S}/legendary-wonder-completion-presentation`,
@@ -471,7 +471,7 @@ export const MODULE_RULES = [
     id: 'turn-flow-does-not-bypass-ceremony-for-victory',
     kind: 'forbidden-import',
     from: ['src/application/controllers/turn-flow-controller', 'src/application/controllers/turn-presentation'],
-    to: 'src/ui/victory-panel',
+    to: 'src/adapters/ui/victory-panel',
     why: 'Victory presentation must route through ceremonies.enqueueVictory rather than importing showVictoryPanel directly (#993, #1981).',
   },
   {

@@ -213,11 +213,11 @@ const migratedCases = [
   [seeds, 'truncated entity ID', 'src/systems/tech-system.ts', 'const seed = unit.id["charCodeAt"](0);', 'const seed = lehmerFoldByCodePoint(0, unit.id);'],
   [seeds, 'canonical hash exemption', 'src/kernel/deterministic-hash.ts', null, 'const seed = source.charCodeAt(0) * 48271;'],
   [seeds, 'campaign identity in turn seeds', 'src/engine/ai/basic-ai.ts', 'const rng = createRng(`turn-${state["turn"]}`);', 'const rng = createRng(`turn-${state.gameId}-${state.turn}`);'],
-  [presentation, 'raw color in HTML style', 'src/ui/diplomacy-panel.ts', 'const html = `<div style="background:${row["color"]}"></div>`;', 'const html = `<div style="background:${sanitizeHexColor(row.color)}"></div>`;'],
-  [presentation, 'raw SVG fill color', 'src/ui/diplomacy-panel.ts', 'const svg = `<path fill="${civColor}"/>`;', 'const svg = `<path fill="${safeColor}"/>`;'],
-  [presentation, 'bare button', 'src/ui/diplomacy-panel.ts', 'const button = document["createElement"]("button"); button.textContent = "Done";', 'const button = document.createElement("button");\nbutton.style.color = "red";'],
+  [presentation, 'raw color in HTML style', 'src/adapters/ui/diplomacy-panel.ts', 'const html = `<div style="background:${row["color"]}"></div>`;', 'const html = `<div style="background:${sanitizeHexColor(row.color)}"></div>`;'],
+  [presentation, 'raw SVG fill color', 'src/adapters/ui/diplomacy-panel.ts', 'const svg = `<path fill="${civColor}"/>`;', 'const svg = `<path fill="${safeColor}"/>`;'],
+  [presentation, 'bare button', 'src/adapters/ui/diplomacy-panel.ts', 'const button = document["createElement"]("button"); button.textContent = "Done";', 'const button = document.createElement("button");\nbutton.style.color = "red";'],
   [presentation, 'bare button in a notification route', 'src/application/notification-routes/map-routes.ts', 'const button = document["createElement"]("button"); button.textContent = "Done";', 'const button = document.createElement("button");\nbutton.style.color = "red";'],
-  [presentation, 'button factory ownership', 'src/ui/ui-kit.ts', null, 'const button = document.createElement("button");'],
+  [presentation, 'button factory ownership', 'src/adapters/ui/ui-kit.ts', null, 'const button = document.createElement("button");'],
   [presentation, 'placeholder return', 'src/main.ts', 'const result = {\n count: [], // calculated later\n};', 'const result = {\n count: calculate(), // calculated here\n};'],
   [presentation, 'sprite overlay width', 'src/renderer/sprite-overlay.ts', 'style.cssText = `width: 128px;`;', 'style.cssText = `width:${camera.hexSize * SPRITE_OVERLAY_WORLD_SIZE_FACTOR}px;`;'],
   [presentation, 'responsive SVG dimensions', 'src/renderer/sprites/v2/index.ts', 'const svg = `<svg width="128">`;', 'const svg = `<svg width="100%">`;'],
@@ -278,7 +278,7 @@ const adapterCommandCases = [
 
 test('adapters may not import a function that returns a new game state', async () => {
   for (const [name, code] of adapterCommandCases) {
-    assert.ok((await ruleIds(code, 'src/ui/city-grid.ts')).includes('conquestoria/adapter-commands'), name);
+    assert.ok((await ruleIds(code, 'src/adapters/ui/city-grid.ts')).includes('conquestoria/adapter-commands'), name);
     assert.ok(!(await ruleIds(code, 'src/application/scenario-loader.ts')).includes('conquestoria/adapter-commands'), `${name}, in app`);
   }
   const allowed = [
@@ -287,7 +287,7 @@ test('adapters may not import a function that returns a new game state', async (
     "import { previewMarketOffers } from '@/application/view-models/market-offer-preview'; export const offers = previewMarketOffers;",
   ];
   for (const code of allowed) {
-    assert.ok(!(await ruleIds(code, 'src/ui/city-grid.ts')).includes('conquestoria/adapter-commands'), code);
+    assert.ok(!(await ruleIds(code, 'src/adapters/ui/city-grid.ts')).includes('conquestoria/adapter-commands'), code);
   }
 });
 

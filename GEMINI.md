@@ -68,7 +68,7 @@ Several agents (Claude, Codex, Antigravity) share this host concurrently across 
 
 - **Path-scoped rules (`.agents/rules/*.md`)**: Glob-triggered pointers that automatically direct you to the canonical `.claude/rules/*.md` files for every area you touch. Read the pointed canonical rule files before editing.
 - **Skills (`.agents/skills/*/SKILL.md`)**:
-  - `button-styling` — `createGameButton()` design system for `src/ui/` (symlinked to `.claude/skills/button-styling/SKILL.md`).
+  - `button-styling` — `createGameButton()` design system for `src/adapters/ui/` (symlinked to `.claude/skills/button-styling/SKILL.md`).
   - `generate-sprite-prompt` — visual asset prompt workflow (symlinked to `.claude/skills/generate-sprite-prompt/SKILL.md`).
   - `work-issue` — end-to-end issue implementation workflow in an isolated worktree (symlinked to `.claude/skills/work-issue/SKILL.md`).
   - `ship` — validate, rebase, push, and open/update a PR without merging or approving (agent-only; see its `parity-exemption`).

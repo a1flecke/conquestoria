@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { buildCouncilAgenda, getCouncilInterrupt } from '@/systems/council-system';
 import { formatCityReference } from '@/systems/player-facing-labels';
 import { foundCity } from '@/systems/city-system';
-import { makeCouncilFixture } from '../ui/helpers/council-fixture';
+import { makeCouncilFixture } from '../adapters/ui/helpers/council-fixture';
 import { owned } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });

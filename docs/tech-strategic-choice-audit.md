@@ -130,7 +130,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `irrigation` | 2 | economy | KEEP | 3 | era-only | - | systems/tile-yield |
 | `currency` | 3 | economy | KEEP | 3 | unlock-valued | - | systems/city-maturity-system, systems/diplomacy-actions, systems/diplomacy-embargoes |
 | `mining-tech` | 3 | economy | KEEP | 2 | effect-valued | Mines yield +1 production | - |
-| `trade-routes` | 4 | economy | KEEP | 3 | unlock-valued | - | systems/crisis-interaction-definitions, systems/diplomacy-actions, systems/quest-objective-system, ui/city-panel |
+| `trade-routes` | 4 | economy | KEEP | 3 | unlock-valued | - | adapters/ui/city-panel, systems/crisis-interaction-definitions, systems/diplomacy-actions, systems/quest-objective-system |
 | `banking` | 4 | economy | KEEP | 3 | unlock+effect-valued | +1 gold per trade route between coastal cities | systems/diplomacy-actions, systems/diplomacy-embargoes |
 | `fire` | 1 | science | KEEP | 0 | era-only | - | - |
 | `writing` | 1 | science | KEEP | 3 | unlock-valued | - | systems/diplomacy-leagues |
@@ -139,7 +139,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `engineering` | 3 | science | KEEP | 3 | unlock-valued | - | systems/city-maturity-system |
 | `philosophy` | 3 | science | KEEP | 3 | unlock-valued | - | application/notification-routes/empire-routes, systems/unrest-guidance |
 | `astronomy` | 4 | science | KEEP | 3 | unlock-valued | - | - |
-| `medicine` | 4 | science | KEEP | 3 | era-only | - | engine/ai/ai-crisis-response, systems/city-maturity-system, systems/crisis-interaction-definitions, systems/crisis-interventions, ui/city-panel-status-sections |
+| `medicine` | 4 | science | KEEP | 3 | era-only | - | adapters/ui/city-panel-status-sections, engine/ai/ai-crisis-response, systems/city-maturity-system, systems/crisis-interaction-definitions, systems/crisis-interventions |
 | `tribal-council` | 1 | civics | KEEP | 0 | era-only | - | - |
 | `code-of-laws` | 1 | civics | KEEP | 3 | unlock-valued | - | systems/unrest-guidance |
 | `early-empire` | 2 | civics | KEEP | 3 | era-only | - | systems/city-maturity-system |
@@ -212,7 +212,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `foundations` | 2 | construction | KEEP | 2 | effect-valued | +1 production in cities with a workshop | systems/city-maturity-system |
 | `aqueducts` | 3 | construction | KEEP | 2 | effect-valued | +1 food and +1 production in cities with an aqueduct | systems/city-maturity-system |
 | `arches` | 3 | construction | KEEP | 2 | effect-valued | +1 production in cities with walls | systems/city-maturity-system |
-| `fortresses` | 4 | construction | KEEP | 3 | era-only | - | systems/fortification-system, systems/improvement-system, ui/selected-unit-info |
+| `fortresses` | 4 | construction | KEEP | 3 | era-only | - | adapters/ui/selected-unit-info, systems/fortification-system, systems/improvement-system |
 | `city-planning` | 4 | construction | KEEP | 2 | effect-valued | +1 food and +1 gold in cities with 5 or more buildings | systems/city-maturity-system |
 | `drums` | 1 | communication | KEEP | 0 | era-only | - | - |
 | `smoke-signals` | 1 | communication | KEEP | 0 | era-only | - | - |
@@ -282,7 +282,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `improved-agriculture` | 6 | agriculture | KEEP | 3 | effect-valued | +1 food on worked grassland tiles; Granaries add +1 food | - |
 | `tobacco-trade` | 6 | agriculture | KEEP | 2 | effect-valued | +2 gold per plantation improvement | - |
 | `surgical-school` | 6 | medicine | KEEP | 3 | unlock+effect-valued | healing +2 (all units; always; inFriendlyCity) | - |
-| `epidemic-control` | 6 | medicine | KEEP | 3 | era-only | - | systems/crisis-effects, systems/crisis-progression, ui/city-panel-status-sections |
+| `epidemic-control` | 6 | medicine | KEEP | 3 | era-only | - | adapters/ui/city-panel-status-sections, systems/crisis-effects, systems/crisis-progression |
 | `enlightenment` | 6 | philosophy | KEEP | 2 | effect-valued | +1 science per two population in cities | - |
 | `social-contract` | 6 | philosophy | KEEP | 2 | effect-valued | +2 gold per city with a market | - |
 | `baroque-music` | 6 | arts | KEEP | 2 | unlock+effect-valued | +2 gold per concert hall | - |
@@ -295,7 +295,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `aqueduct-expansion` | 6 | construction | KEEP | 2 | effect-valued | +2 food in all cities with aqueduct | - |
 | `newspaper-press` | 6 | communication | KEEP | 2 | effect-valued | +2 science in cities with 4 or more buildings | - |
 | `courier-network` | 6 | communication | KEEP | 3 | era-only | - | systems/tech-yield-system |
-| `counter-espionage` | 6 | espionage | KEEP | 3 | unlock-valued | - | systems/espionage-modifier-definitions, systems/unrest-guidance, ui/unrest-guidance-copy |
+| `counter-espionage` | 6 | espionage | KEEP | 3 | unlock-valued | - | adapters/ui/unrest-guidance-copy, systems/espionage-modifier-definitions, systems/unrest-guidance |
 | `propaganda` | 6 | espionage | KEEP | 3 | era-only | - | systems/espionage-catalog |
 | `ecumenical-council` | 6 | spirituality | KEEP | 2 | effect-valued | +2 gold per city with a temple empire-wide | - |
 | `missionary-zeal` | 6 | spirituality | KEEP | 3 | era-only | - | systems/religion-system, systems/unit-production-completion |
@@ -363,7 +363,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `social-justice` | 8 | spirituality | KEEP | 2 | effect-valued | +1 food and +1 gold per city with a religion building | - |
 | `tank-warfare` | 9 | military | KEEP | 3 | unlock-valued | - | - |
 | `armored-tactics` | 9 | military | KEEP | 3 | unlock+effect-valued | combatStrength +5 (units:tank/main_battle_tank; always; none) | - |
-| `air-superiority` | 9 | military | KEEP | 3 | unlock-valued | - | systems/combat-role-definitions, ui/unit-role-presentation |
+| `air-superiority` | 9 | military | KEEP | 3 | unlock-valued | - | adapters/ui/unit-role-presentation, systems/combat-role-definitions |
 | `petroleum-industry` | 9 | economy | KEEP | 3 | unlock-valued | - | systems/improvement-system |
 | `fordist-manufacturing` | 9 | economy | KEEP | 3 | unlock-valued | - | - |
 | `quantum-theory` | 9 | science | KEEP | 2 | unlock+effect-valued | +2 science in cities with a university | - |
@@ -421,7 +421,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `highway-network` | 10 | construction | KEEP | 3 | unlock+effect-valued | +1 gold per route in cities with a caravanserai | - |
 | `television` | 10 | communication | KEEP | 2 | unlock+effect-valued | +2 gold in cities with a television station | - |
 | `electronic-computing` | 10 | communication | KEEP | 2 | effect-valued | +3 science in cities with a signals bureau | - |
-| `signals-intelligence` | 10 | espionage | KEEP | 3 | unlock-valued | - | systems/espionage-counterintel, systems/espionage-modifier-definitions, ui/espionage-panel-reports |
+| `signals-intelligence` | 10 | espionage | KEEP | 3 | unlock-valued | - | adapters/ui/espionage-panel-reports, systems/espionage-counterintel, systems/espionage-modifier-definitions |
 | `cold-war-networks` | 10 | espionage | KEEP | 2 | unlock+effect-valued | +2 gold in cities with a security bureau | systems/espionage-catalog |
 | `digital-surveillance` | 10 | espionage | KEEP | 3 | era-only | - | application/view-models/espionage-panel-model, systems/espionage-counterintel, systems/espionage-turn |
 | `liberation-theology` | 10 | spirituality | KEEP | 2 | effect-valued | +1 food in cities with a temple | - |
