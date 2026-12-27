@@ -1,7 +1,5 @@
-import { mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { dirname, join, relative } from 'node:path';
-import { afterAll, describe, expect, it } from 'vitest';
+import { readdirSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
 import {
   compileModuleRule,
   globToPath,
@@ -12,48 +10,16 @@ import {
 } from '../../../architecture/module-rule-compiler.mjs';
 import { MODULE_RULES, type ModuleRule } from '../../../architecture/module-rules.mjs';
 import { baselineProblems, cruiseSource, loadCruiseOptions } from '../../../scripts/architecture/dependency-check.mjs';
+import { TYPE_ONLY, cruiseFixtureTree, type Tree } from '../../helpers/cruise-fixture-tree';
 import { simTimeout } from '../../helpers/sim-timeout';
 
 const CRUISE_SOLO_MS = 5_000;
-const TYPE_ONLY = 'type:';
 const WHY = 'fixture rule: states a real design reason for the constraint';
 
-type Tree = Record<string, string[]>;
 type Edge = { from: string; to: string };
 
-const roots: string[] = [];
-afterAll(() => roots.forEach((root) => rmSync(root, { recursive: true, force: true })));
-
-const specifier = (from: string, to: string, alias: boolean) => {
-  const target = to.replace(/\.tsx?$/, '');
-  if (alias) return `@/${target.slice('src/'.length)}`;
-  const path = relative(dirname(from), target);
-  return path.startsWith('.') ? path : `./${path}`;
-};
-
-async function cruiseTree(tree: Tree, rules: readonly ModuleRule[], alias = (_index: number) => true) {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'module-rules-')));
-  roots.push(root);
-  writeFileSync(join(root, 'tsconfig.json'), JSON.stringify({ compilerOptions: { moduleResolution: 'bundler', module: 'ESNext', paths: { '@/*': ['./src/*'] } } }));
-  const files = new Set([...Object.keys(tree), ...Object.values(tree).flat().map((entry) => entry.replace(TYPE_ONLY, ''))]);
-  for (const file of files) {
-    mkdirSync(join(root, dirname(file)), { recursive: true });
-    const lines = (tree[file] ?? []).map((entry, index) => {
-      const typeOnly = entry.startsWith(TYPE_ONLY);
-      const target = specifier(file, typeOnly ? entry.slice(TYPE_ONLY.length) : entry, alias(index));
-      return typeOnly ? `import type { Marker } from '${target}';` : `import '${target}';`;
-    });
-    writeFileSync(join(root, file), `${lines.join('\n')}\nexport type Marker = number;\n`);
-  }
-  const options = await loadCruiseOptions();
-  const result = await cruiseSource({
-    ...options,
-    baseDir: root,
-    tsConfig: { fileName: join(root, 'tsconfig.json') },
-    ruleSet: { forbidden: rules.map(compileModuleRule) },
-  });
-  return result.summary.violations.map((violation) => ({ rule: violation.rule.name, from: violation.from, to: violation.to }));
-}
+const cruiseTree = (tree: Tree, rules: readonly ModuleRule[], alias?: (index: number) => boolean) =>
+  cruiseFixtureTree(tree, rules.map(compileModuleRule), alias);
 
 const concrete = (glob: string, tag: string) => `${glob.replaceAll('**', tag).replaceAll('*', tag)}.ts`;
 
@@ -83,7 +49,7 @@ describe('#2056 A2: module rules compiled into dependency-cruiser', () => {
       id: 'hex-plane-is-internal',
       kind: 'only-imported-by',
       target: 'src/kernel/deterministic-hex-plane',
-      importers: ['src/kernel/hex-utils', 'src/systems/map-validation', 'src/systems/river-system'],
+      importers: ['src/kernel/hex-utils', 'src/domain/world/map-validation.queries', 'src/domain/world/rivers.commands'],
       why: 'Gameplay must honor horizontal wrapping and map bounds through the map API.',
     };
     const options = await loadCruiseOptions();

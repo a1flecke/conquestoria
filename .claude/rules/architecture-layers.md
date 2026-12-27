@@ -6,6 +6,7 @@ paths:
   - "scripts/architecture/**"
   - "scripts/lint/adapter-commands.mjs"
   - "tests/application/architecture/dependency-rules.test.ts"
+  - "tests/application/architecture/context-rules.test.ts"
   - "tests/scripts/architecture-guard.test.ts"
   - ".github/workflows/architecture-guard.yml"
   - ".github/zizmor.yml"
@@ -33,12 +34,19 @@ The target five-layer architecture and its delivery plan are in GitHub issue #20
 - `./scripts/dev.sh architecture` runs the check, and `tests/application/architecture/dependency-rules.test.ts` runs it inside
   `yarn test`. `./scripts/dev.sh verify-impact` says when it is required.
 
-## Domain contexts: proposed map (#2056 C0)
-- `architecture/context-map.json` proposes which bounded context each `src/systems` file belongs to. `contexts` is
-  ordered lowest first and `dependsOn` names only lower contexts; `leaving` lists files that belong in another layer;
-  `backlog` lists every import that points up the order, with a suggested `cut`. `src/core/` is the shared state for now.
-- Nothing enforces it yet: files have not moved and no import fails because of it. `./scripts/dev.sh
-  architecture-contexts` measures it against the source and lists any difference.
+## Domain contexts (#2056 Phase C)
+- `architecture/context-map.json` says which bounded context each domain file belongs to. `contexts` is ordered lowest
+  first and `dependsOn` names only lower contexts; `backlog` lists every import that points up the order, with a
+  suggested `cut`. `src/core/` is the shared state for now. `./scripts/dev.sh architecture-contexts` compares the map
+  with the source.
+- Contexts move one at a time from `src/systems/` to `src/domain/<context>/` (`world` has). Once a context has moved,
+  `architecture/context-rules.mjs` enforces:
+  - Other code imports it only through its `index.ts`. `src/core/types*` may import its `*.types.ts`. Tests may import
+    the file they test.
+  - It imports only the contexts in its `dependsOn`, wherever those still live.
+  - Every file is named for its one role: `<name>.<role>.ts`, with role `types`, `catalog`, `queries`, `rules`,
+    `commands`, `turn` or `view`. Types, catalogs, queries and views never import rules, commands or turn files.
+- Export from `index.ts` only what other code uses; knip reports the rest.
 
 ## Adapters call no commands (#2056 B6)
 - The source lint rule `conquestoria/adapter-commands` rejects an adapter that imports a domain or engine function
