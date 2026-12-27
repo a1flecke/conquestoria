@@ -104,13 +104,13 @@ test('crowded save keeps one bounded city, one stack, and no building overlay la
   await expect(page.locator('#building-sprites .cq-sprite-label')).toHaveCount(0);
   await expect(page.locator('#improvement-sprites > *')).toHaveCount(0);
   const stackCopies = page.locator('#unit-sprites > [data-member-ids*="issue-365-lead"]');
-  expect(await stackCopies.count()).toBeGreaterThan(0);
+  // Unit sprites and terrain labels appear when the renderer paints, not when the canvas does, so wait for them.
+  await expect(stackCopies).not.toHaveCount(0);
   expect(await stackCopies.evaluateAll(elements => (
     new Set(elements.map(element => (element as HTMLElement).dataset.entityId)).size
   ))).toBe(1);
 
-  const terrainDraws = await page.evaluate(() => window.__issue365TerrainDraws ?? []);
-  expect(terrainDraws.length).toBeGreaterThan(0);
+  await expect.poll(() => page.evaluate(() => window.__issue365TerrainDraws?.length ?? 0)).toBeGreaterThan(0);
 
   await page.screenshot({ path: testInfo.outputPath('issue-365-desktop.png'), fullPage: true });
 });
@@ -121,7 +121,9 @@ test('moving a member out of the crowded stack preserves its rendered size', asy
   await installFixture(page);
   await continueFixture(page);
 
-  const stack = await getOnScreenCopy(page, '#unit-sprites > [data-member-ids*="issue-365-lead"]');
+  const stackSelector = '#unit-sprites > [data-member-ids*="issue-365-lead"]';
+  await expect(page.locator(stackSelector)).not.toHaveCount(0);
+  const stack = await getOnScreenCopy(page, stackSelector);
   const before = stack.box;
 
   await clickVisibleHex(page, fixtureValue(FIXTURE.units['issue-365-lead']).position);
