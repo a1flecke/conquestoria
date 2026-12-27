@@ -171,12 +171,18 @@ export interface MovementRangeDetails {
   zocLimited: HexCoord[];
 }
 
+/** The range with what the unit can still do when it gets there. */
+export interface ActionRangeDetails extends MovementRangeDetails {
+  /** Reachable tiles where it arrives with movement left, so it can still act this turn. */
+  actable: HexCoord[];
+}
+
 export function getMovementRangeDetails(
   state: Readonly<GameState>,
   unitId: string,
-): MovementRangeDetails {
+): ActionRangeDetails {
   const unit = state.units[unitId];
-  if (!unit || unit.airBase) return { reachable: [], zocLimited: [] };
+  if (!unit || unit.airBase) return { reachable: [], zocLimited: [], actable: [] };
   const civ = state.civilizations[unit.owner];
   const costParams = movementStepCostParamsForType(unit.type, 'land', {
     owner: unit.owner,
@@ -199,6 +205,7 @@ export function getMovementRangeDetails(
   const zoneOfControlAt = createZoneOfControlProbe(state, unit);
   const reachable: HexCoord[] = [];
   const zocLimited: HexCoord[] = [];
+  const actable = new Map<string, HexCoord>();
   const visited = new Map<string, number>();
   const queue: Array<{ coord: HexCoord; remaining: number }> = [];
   const startKey = hexKey(unit.position);
@@ -254,9 +261,10 @@ export function getMovementRangeDetails(
       reachable.push(neighbor);
       if (zoc) zocLimited.push(neighbor);
       if (!terminal && effectiveRemaining > 0) {
+        actable.set(key, neighbor);
         queue.push({ coord: neighbor, remaining: effectiveRemaining });
       }
     }
   }
-  return { reachable, zocLimited };
+  return { reachable, zocLimited, actable: [...actable.values()] };
 }

@@ -6,7 +6,7 @@ import { isCityCoastal } from './city-system';
 import { UNIT_DEFINITIONS } from './unit-definitions';
 import { getActiveNationalProjectsForCiv } from './national-project-system';
 import { getCombatModifier } from './unit-modifier-system';
-import { getCombatAdjacentOccupiedTileCount } from './zone-of-control-system';
+import { createCombatAdjacentTileCount, type CombatAdjacentTileCount } from './zone-of-control-system';
 import { getObservedUnitForViewer } from './viewer-intel';
 import { getNetworkCombatCoordination } from './network-combat-coordination';
 import { resolveAirDefenseCoverage } from './air-defense-system';
@@ -55,18 +55,19 @@ function neutraliseSide(context: CombatContext, side: 'attacker' | 'defender'): 
 
 /** Build predictive combat numbers from the actor's own modifiers and observable enemy forces. */
 export function buildObservedCombatContext(
-  state: GameState, viewerId: string, attacker: Unit, defender: Unit, options?: CombatContextOptions,
+  state: GameState, viewerId: string, attacker: Unit, defender: Unit, options: CombatContextOptions = {},
 ): CombatContext {
-  let context = buildCombatContextForDefender(state, attacker, defender, options);
+  const tilesBeside = createCombatAdjacentTileCount(state, defender);
+  let context = combatContextOf(state, attacker, defender, options, tilesBeside);
   const observe = (unit: Unit) => getObservedUnitForViewer(state, viewerId, unit);
   if (attacker.owner !== viewerId) {
-    const count = getCombatAdjacentOccupiedTileCount(state, attacker.owner, defender, attacker.id, observe);
+    const count = tilesBeside(attacker.owner, attacker.id, observe);
     context = neutraliseSide(context, 'attacker');
     context.attackerPositioningMultiplier = 1 + count * 0.1;
     context.attackerPositioningPart = count ? { label: `Flanked +${count * 10}%`, kind: 'mult' } : undefined;
   }
   if (defender.owner !== viewerId) {
-    const count = getCombatAdjacentOccupiedTileCount(state, defender.owner, defender, defender.id, observe);
+    const count = tilesBeside(defender.owner, defender.id, observe);
     context = neutraliseSide(context, 'defender');
     context.defenderPositioningMultiplier = 1 + count * 0.1;
     context.defenderPositioningPart = count ? { label: `Supported +${count * 10}%`, kind: 'mult' } : undefined;
@@ -116,21 +117,28 @@ export function buildCombatContextForDefender(
   defender: Unit,
   options: CombatContextOptions = {},
 ): CombatContext {
+  return combatContextOf(state, attacker, defender, options, createCombatAdjacentTileCount(state, defender));
+}
+
+function combatContextOf(
+  state: GameState,
+  attacker: Unit,
+  defender: Unit,
+  options: CombatContextOptions,
+  tilesBeside: CombatAdjacentTileCount,
+): CombatContext {
   const defenderKey = hexKey(defender.position);
-  const defenderCity = Object.values(state.cities).find(
-    city => hexKey(city.position) === defenderKey,
-  );
-  const attackerKey = hexKey(attacker.position);
-  const attackerCity = Object.values(state.cities).find(
-    city => hexKey(city.position) === attackerKey,
-  );
+  const cities = Object.values(state.cities);
+  const cityAt = ({ q, r }: HexCoord) => cities.find(city => city.position.q === q && city.position.r === r);
+  const defenderCity = cityAt(defender.position);
+  const attackerCity = cityAt(attacker.position);
 
   const attackerCompletedTechs = state.civilizations[attacker.owner]?.techState.completed ?? [];
   const defenderCompletedTechs = state.civilizations[defender.owner]?.techState.completed ?? [];
   const defenderInFriendlyCity = !!defenderCity && defenderCity.owner === defender.owner;
   const attackerInFriendlyCity = !!attackerCity && attackerCity.owner === attacker.owner;
-  const flankingTiles = getCombatAdjacentOccupiedTileCount(state, attacker.owner, defender, attacker.id);
-  const supportTiles = getCombatAdjacentOccupiedTileCount(state, defender.owner, defender, defender.id);
+  const flankingTiles = tilesBeside(attacker.owner, attacker.id);
+  const supportTiles = tilesBeside(defender.owner, defender.id);
   const shoreSupport = options.amphibiousAssault && hasAdjacentShoreBombardment(state, attacker.owner, defender.position);
   const amphibiousParts = options.amphibiousAssault
     ? [
@@ -163,7 +171,9 @@ export function buildCombatContextForDefender(
       state,
       state.civilizations[defender.owner]?.civType ?? '',
     )?.bonusEffect,
-    airDefenseCoverage: resolveAirDefenseCoverage(state, defender, attacker.owner),
+    // Nothing else reads it: only an aircraft flies into an air defence.
+    airDefenseCoverage: UNIT_DEFINITIONS[attacker.type].domain === 'air'
+      ? resolveAirDefenseCoverage(state, defender, attacker.owner) : undefined,
     defenderCity: defenderCity
       ? {
           cityBuildings: defenderCity.buildings,

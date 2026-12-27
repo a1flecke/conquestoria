@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { GameMap, Unit } from '@/core/types';
-import { forecastCombat, classifyBattleOutcome, forecastExpectedCombatResult } from '@/systems/battle-forecast';
+import { forecastCombat, classifyBattleOutcome, forecastExpectedCombatResult, sampleCombat } from '@/systems/battle-forecast';
 import {
   calculateCombatStrengths, computeExchangeDamage, deterministicCombatSeed, resolveCombat, resolveCombatStrengths,
 } from '@/systems/combat-system';
@@ -69,6 +69,29 @@ describe('battle forecast (#1135) uses the real combat math', () => {
     expect(JSON.stringify([knight, spearman])).toBe(before);
     expect(random).not.toHaveBeenCalled();
     random.mockRestore();
+  });
+});
+
+describe('the outcomes of one fight, equally likely (#2308)', () => {
+  const hurt = { ...spearman, health: 30 };
+  const samples = sampleCombat(knight, hurt, map, undefined, 3);
+  const share = (happens: (sample: { attackerDamage: number; defenderDamage: number }) => boolean) => samples.filter(happens).length / samples.length;
+
+  it('kill as often as the forecast says', () => {
+    const forecast = forecastCombat(knight, hurt, map, undefined, 3);
+    expect(forecast.defenderKillChance).toBeGreaterThan(0);
+    expect(share(sample => sample.defenderDamage >= hurt.health)).toBeCloseTo(forecast.defenderKillChance, 10);
+    expect(share(sample => sample.attackerDamage >= knight.health)).toBeCloseTo(forecast.attackerDeathChance, 10);
+  });
+
+  it('are not capped at the health that is left, so blows can be laid over each other', () => {
+    expect(Math.max(...samples.map(sample => sample.defenderDamage))).toBeGreaterThan(hurt.health);
+  });
+
+  it('are one outcome when a side cannot fight', () => {
+    const settler = unit({ id: 'x', type: 'settler', owner: 'enemy', position: { q: 2, r: 1 } });
+    expect(sampleCombat(knight, settler, map)).toEqual([{ attackerDamage: 0, defenderDamage: 100 }]);
+    expect(sampleCombat(unit({ id: 'w', type: 'worker' }), spearman, map)).toEqual([{ attackerDamage: 100, defenderDamage: 0 }]);
   });
 });
 

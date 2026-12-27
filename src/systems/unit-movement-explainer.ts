@@ -15,7 +15,7 @@ import { getMovementRangeDetails, type MovementBlockerReason, type MovementRange
 export function getPlayerMovementRange(
   state: GameState,
   unitId: string,
-  range = getMovementRangeDetails(state, unitId),
+  range: MovementRangeDetails = getMovementRangeDetails(state, unitId),
 ): MovementRangeDetails {
   const unit = state.units[unitId];
   if (!unit) return { reachable: [], zocLimited: [] };

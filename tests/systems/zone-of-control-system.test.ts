@@ -6,7 +6,7 @@ import { buildCombatContextForDefender } from '@/systems/combat-context';
 import { calculateCombatStrengths } from '@/systems/combat-system';
 import {
   createZoneOfControlProbe,
-  getCombatAdjacentOccupiedTileCount,
+  createCombatAdjacentTileCount,
   getZoneOfControlAt,
   getZoneOfControlKeys,
   isZocEligibleCombatUnit,
@@ -100,7 +100,7 @@ describe('zone of control', () => {
     const flank = { ...createUnit('archer', 'player', { q: 0, r: 1 }, mkC()), id: 'flank' };
     state.units = { defender, attacker, stacked, flank };
 
-    expect(getCombatAdjacentOccupiedTileCount(state, 'player', defender, attacker.id)).toBe(2);
+    expect(createCombatAdjacentTileCount(state, defender)('player', attacker.id)).toBe(2);
   });
 
   it('applies flanking and defensive support once per eligible occupied tile', () => {
@@ -142,14 +142,14 @@ describe('zone of control', () => {
     ]);
   });
 
-  it('returns 0 from getCombatAdjacentOccupiedTileCount when owner is eliminated or defender is dead', () => {
+  it('counts no tile beside a defender when owner is eliminated or defender is dead', () => {
     const state = createNewGame(undefined, 'zoc-elim-dead', 'small');
     const defender = { ...createUnit('warrior', 'ai-1', { q: 0, r: 0 }, mkC()), id: 'defender' };
     const attacker = { ...createUnit('warrior', 'player', { q: 1, r: 0 }, mkC()), id: 'attacker' };
     const flank = { ...createUnit('archer', 'player', { q: 0, r: 1 }, mkC()), id: 'flank' };
     state.units = { defender, attacker, flank };
 
-    expect(getCombatAdjacentOccupiedTileCount(state, 'player', { ...defender, health: 0 }, attacker.id)).toBe(0);
+    expect(createCombatAdjacentTileCount(state, { ...defender, health: 0 })('player', attacker.id)).toBe(0);
 
     const eliminated = {
       ...state,
@@ -158,9 +158,9 @@ describe('zone of control', () => {
         player: { ...state.civilizations.player!, isEliminated: true },
       },
     };
-    expect(getCombatAdjacentOccupiedTileCount(eliminated, 'player', defender, attacker.id)).toBe(0);
-    expect(getCombatAdjacentOccupiedTileCount(state, 'player', { ...defender, transportId: 'ship-1' }, attacker.id)).toBe(0);
-    expect(getCombatAdjacentOccupiedTileCount(state, 'player', { ...defender, health: Number.NaN }, attacker.id)).toBe(0);
+    expect(createCombatAdjacentTileCount(eliminated, defender)('player', attacker.id)).toBe(0);
+    expect(createCombatAdjacentTileCount(state, { ...defender, transportId: 'ship-1' })('player', attacker.id)).toBe(0);
+    expect(createCombatAdjacentTileCount(state, { ...defender, health: Number.NaN })('player', attacker.id)).toBe(0);
     expect(isZocEligibleCombatUnit({ ...attacker, health: Number.POSITIVE_INFINITY })).toBe(false);
 
     const elimEnemy = {

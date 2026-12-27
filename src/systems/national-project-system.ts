@@ -136,12 +136,13 @@ export function getActiveNationalProjectsForCiv(
 ): Array<{ id: string; fadeMultiplier: number }> {
   const civ = state.civilizations[civId];
   if (civ?.isEliminated) return [];
+  const built = Object.entries(state.builtNationalProjects ?? {}).filter(([, record]) => record.civId === civId);
+  if (built.length === 0) return [];
   const currentEra = civ
     ? resolveCivilizationEra(civ.techState.completed)
     : state.era;
   const result: Array<{ id: string; fadeMultiplier: number }> = [];
-  for (const [key, record] of Object.entries(state.builtNationalProjects ?? {})) {
-    if (record.civId !== civId) continue;
+  for (const [key, record] of built) {
     const fadeMultiplier = getNationalProjectMultiplier(currentEra, record.eraBuilt);
     if (fadeMultiplier === 0) continue;
     const buildingId = key.split(':').slice(1).join(':');
