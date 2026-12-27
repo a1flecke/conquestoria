@@ -121,7 +121,7 @@ import { coordinateTactics } from './ai-tactical-coordinator';
 import { applyAiPromotions } from '@/systems/unit-promotions';
 import { chooseIdleDepletedShipReturn } from './ai-tactics';
 import { restWoundedIdleUnits } from './ai-idle-rest';
-import { retirePeacetimeSurplusUnits } from './ai-force-lifecycle';
+import { retireSurplusUnits } from './ai-force-lifecycle';
 import { processAIResettlement } from './ai-resettlement';
 import { getCivilizationLiveness, withMajorCiv, requireMajorCiv } from '@/systems/civilization-liveness';
 import {
@@ -1799,7 +1799,7 @@ function processAITurnInternal(
     }
   }
 
-  newState = retirePeacetimeSurplusUnits(newState, civId, preparedForTurn, bus);
+  newState = retireSurplusUnits(newState, civId, preparedForTurn, bus);
   newState = fortifyIdleAIGarrisons(newState, civId);
 
   // Update AI visibility

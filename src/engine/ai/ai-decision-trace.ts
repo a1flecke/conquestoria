@@ -28,7 +28,7 @@ export function orderCauseKeys(cause: AIUnitOrderCause | undefined): string[] {
   return cause.kind === 'demand' ? demandSourceKeys(cause) : ['faith-missionary-spread'];
 }
 
-export type AIProductionAttributionTrigger = 'empty-queue' | 'purchase-refill' | 'waiting-replacement';
+export type AIProductionAttributionTrigger = 'empty-queue' | 'purchase-refill' | 'waiting-replacement' | 'urgent-defense';
 
 export interface AIEnqueuedProductionAttribution {
   readonly cityId: string;
