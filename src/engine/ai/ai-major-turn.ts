@@ -76,6 +76,8 @@ export interface ProcessMajorCivStrategicTurnResult {
   actions: AITacticalAction[];
   traces: AIDecisionTrace[];
   primaryPlanMadeProgress: boolean;
+  /** Units modernized or walking to a city for it. */
+  upgradingUnitIds: readonly string[];
 }
 
 function actionMatches(
@@ -929,7 +931,7 @@ export function processMajorCivStrategicTurn(
     || !working.civilizations[prepared.civId]
     || preparedPlans.some(plan => plan.actorId !== prepared.civId)
   ) {
-    return { state: working, actions: [], traces: [], primaryPlanMadeProgress: false };
+    return { state: working, actions: [], traces: [], primaryPlanMadeProgress: false, upgradingUnitIds: [] };
   }
 
   working = normalizeOpponentAIState(working);
@@ -947,13 +949,14 @@ export function processMajorCivStrategicTurn(
       },
     },
   };
-  working = processAIUpgrades(
+  const upgrades = processAIUpgrades(
     working,
     prepared.civId,
     prepared,
     bus,
     options,
-  ).state;
+  );
+  working = upgrades.state;
   const plans = [
     ...Object.values(prepared.portfolio.defensePlansByCityId)
       .sort((left, right) => left.id.localeCompare(right.id)),
@@ -1054,5 +1057,5 @@ export function processMajorCivStrategicTurn(
     });
   }
 
-  return { state: working, actions: appliedActions, traces, primaryPlanMadeProgress };
+  return { state: working, actions: appliedActions, traces, primaryPlanMadeProgress, upgradingUnitIds: [...upgrades.upgradedUnitIds, ...upgrades.routedUnitIds] };
 }

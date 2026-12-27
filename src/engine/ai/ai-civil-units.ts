@@ -8,7 +8,7 @@ import { executeUnitMove, isWorkerBusy } from '@/systems/unit-movement-system';
 import { applyWorkerAction } from '@/systems/worker-action-system';
 import { getCrisisRestoreAssignments } from './ai-crisis-response';
 import { chooseMissionaryStep } from './ai-missionaries';
-import { ownCiv, type AITurn, type GameState, type Unit } from './ai-turn-agenda';
+import { ownCiv, type AITurn, type AITurnStep, type GameState, type Unit, type UnitHolder } from './ai-turn-agenda';
 import { processWorkerDevelopment } from './ai-worker-development';
 
 /** Boon choice (#591 MR4) is administrative: a religion founded but boonless decides at once. */
@@ -31,7 +31,8 @@ export function chooseReligionBoon(state: GameState, { civId }: AITurn): GameSta
 // — the same mutation the human restore_land UI flow calls.
 export function directWorkers(state: GameState, { civId, bus, units }: AITurn): GameState {
   let next = state;
-  const crisisRestoreAssignments = getCrisisRestoreAssignments(next, civId);
+  const crisisRestoreAssignments = getCrisisRestoreAssignments(next, civId)
+    .filter(({ workerUnitId }) => units.holderOf(workerUnitId) === 'worker');
   const crisisRestoreWorkerIds = new Set(crisisRestoreAssignments.map(assignment => assignment.workerUnitId));
   for (const assignment of crisisRestoreAssignments) {
     const worker = next.units[assignment.workerUnitId];
@@ -46,12 +47,13 @@ export function directWorkers(state: GameState, { civId, bus, units }: AITurn): 
       if (movement.ok) next = movement.state;
     }
   }
-  units.hold(crisisRestoreWorkerIds, 'crisis-work');
 
   // Workers are administrative: strategic military plans have no worker role.
   // Crisis dispatch keeps first access; ordinary development plans worthwhile
   // destinations and reserves each site once, while preserving busy construction.
-  return processWorkerDevelopment(next, civId, bus, crisisRestoreWorkerIds);
+  return processWorkerDevelopment(next, civId, bus, new Set([
+    ...crisisRestoreWorkerIds, ...ownCiv(next, civId).units.filter(id => units.holderOf(id) !== 'worker'),
+  ]));
 }
 
 // #592 MR5: missionary dispatch is administrative, same rationale as worker dispatch
@@ -60,7 +62,7 @@ export function directWorkers(state: GameState, { civId, bus, units }: AITurn): 
 // tactical dispatch. Idle missionaries move toward the highest-priority eligible target
 // (own cities not yet following the civ's own faith first, then friendly minor-civ
 // cities) and preach once in range — mirroring the worker move-then-act pattern above.
-export function sendMissionaries(state: GameState, { civId, bus }: AITurn): GameState {
+export function sendMissionaries(state: GameState, { civId, bus, units }: AITurn): GameState {
   let next = state;
   const civ = ownCiv(next, civId);
   if (!Object.values(next.religions ?? {}).some(r => r.ownerCivId === civId)) return next;
@@ -68,7 +70,7 @@ export function sendMissionaries(state: GameState, { civId, bus }: AITurn): Game
     .map(id => next.units[id])
     .filter((unit): unit is Unit =>
       !!unit
-      && unit.type === 'missionary'
+      && units.holderOf(unit.id) === 'missionary'
       && !unit.transportId
       && !unit.hasActed
       && (unit.chargesRemaining ?? 0) > 0
@@ -90,11 +92,16 @@ export function sendMissionaries(state: GameState, { civId, bus }: AITurn): Game
   return next;
 }
 
-/**
- * #541 / #1901: unassigned raiders pillage before exploration moves them off the tile; a plan's own units only once
- * their fighting is done.
- */
-export function pillageUnderfoot(state: GameState, { civId, bus, units }: AITurn, onlyUnassigned: boolean): GameState {
+/** #541 / #1901: raiders nobody has a use for pillage before exploration moves them off the tile. */
+export const pillageWithIdleUnits: AITurnStep = (state, turn) => pillageUnderfoot(state, turn, ['raider']);
+
+/** Whoever has fought or marched and can still act pillages where it ended up. */
+export const pillageAfterFighting: AITurnStep = (state, turn) =>
+  pillageUnderfoot(state, turn, ['raider', 'plan', 'army', 'escort', 'home-guard']);
+
+function pillageUnderfoot(
+  state: GameState, { civId, bus, units }: AITurn, holders: readonly UnitHolder[],
+): GameState {
   let next = state;
   const currentCiv = next.civilizations[civId];
   if (!currentCiv) return next;
@@ -105,7 +112,7 @@ export function pillageUnderfoot(state: GameState, { civId, bus, units }: AITurn
       && !unit.hasActed
       && !unit.transportId
       && UNIT_DEFINITIONS[unit.type].strength > 0
-      && (!onlyUnassigned || !units.isHeldBy(unit.id, 'plan')));
+    );
   for (const unit of candidates) {
     const current = next.units[unit.id];
     if (!current || current.hasActed || current.transportId) continue;
@@ -113,6 +120,7 @@ export function pillageUnderfoot(state: GameState, { civId, bus, units }: AITurn
     if (!tile) continue;
     if (tile.owner && !isAtWar(currentCiv.diplomacy, tile.owner)) continue;
     if (!canPillageTile(tile, civId)) continue;
+    if (units.claim([current.id], 'raider').length === 0 && !holders.includes(units.holderOf(current.id) ?? 'raider')) continue;
     const result = applyPillageToState(next, current.id);
     publish(bus, result.events);
     if (result.ok) next = result.state;

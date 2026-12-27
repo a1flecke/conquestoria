@@ -3,7 +3,6 @@ import { foundCityInState } from '@/systems/city-founding-system';
 import { canFoundCityAt } from '@/systems/city-territory-system';
 import { getCivilizationLiveness } from '@/domain/civs';
 import { isFoundingSiteExposed, knownWarStrikers } from './ai-founding-safety';
-import type { PreparedMajorCivPlan } from './ai-prepared-turn';
 import { planSideSettlementOrder } from './ai-side-settlement';
 import { startSideSettlerJourney } from './ai-standing-journeys';
 import type { AITurn, GameState, Unit } from './ai-turn-agenda';
@@ -24,7 +23,6 @@ export function resettlingUnitIds(state: GameState, civId: string): Set<string> 
 /** Founds a city with every settler that has reached its place, and sends an idle one to the best site known. */
 export function foundCities(state: GameState, { civId, bus, prepared, units }: AITurn): GameState {
   let next = state;
-  const recoveryUnitIds = units.heldBy('resettlement');
   // Strategic movement is plan-driven, while settlement remains a shared
   // administrative action using the canonical mutation helper.
   // Skip settlers that are assigned to an active expand plan or en route on a journey to a
@@ -37,10 +35,9 @@ export function foundCities(state: GameState, { civId, bus, prepared, units }: A
     .filter((unit): unit is Unit => unit.owner === civId
       && unit.type === 'settler'
       && !unit.transportId
-      && !recoveryUnitIds.has(unit.id));
+      && units.holderOf(unit.id) !== 'resettlement');
   // #1866: a journey spends the turn's whole movement, so a settler reaches its site with none left. It founds next
   // turn where it stands; it is not idle, and must not be sent on to whatever site is best this round.
-  const settlersWaitingToFound = new Set<string>();
   const warStrikers = knownWarStrikers(next, civId);
   for (const settler of settlers) {
     const enRouteJourney = settler.automation?.mode === 'journey'
@@ -56,24 +53,11 @@ export function foundCities(state: GameState, { civId, bus, prepared, units }: A
     if (!settler.hasActed && settler.movementPointsLeft > 0) {
       next = foundCityInState(next, settler.id, bus).state;
     } else {
-      settlersWaitingToFound.add(settler.id);
+      units.claim([settler.id], 'founding');
     }
   }
-  units.hold(settlersWaitingToFound, 'founding');
-  return sendIdleSettlerToSite(next, civId, prepared, units.heldBy('resettlement', 'founding'));
-}
-
-/** #1693: `planSideSettlementOrder` (ai-side-settlement.ts) as the `journey` standing order, walked in sight. */
-function sendIdleSettlerToSite(
-  state: GameState,
-  civId: string,
-  prepared: PreparedMajorCivPlan,
-  recoveryUnitIds: ReadonlySet<string>,
-): GameState {
-  const order = planSideSettlementOrder(state, civId, prepared.settlementSite, new Set([
-    ...Object.values(prepared.assignments.assignmentsByPlanId).flat(),
-    ...prepared.assignments.recoveryUnitIds,
-    ...recoveryUnitIds,
-  ]));
-  return startSideSettlerJourney(state, civId, order);
+  const order = planSideSettlementOrder(next, civId, prepared.settlementSite, units.held());
+  if (order) units.claim([order.unitId], 'founding');
+  // #1693: the `journey` standing order, walked in sight.
+  return startSideSettlerJourney(next, civId, order);
 }

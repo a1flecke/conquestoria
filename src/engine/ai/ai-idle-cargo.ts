@@ -30,8 +30,7 @@ function releaseUnplannedCargo(
   state: GameState,
   civId: string,
   transportId: string,
-  plannedUnitIds: ReadonlySet<string>,
-  recoveryUnitIds: ReadonlySet<string>,
+  heldUnitIds: ReadonlySet<string>,
 ): GameState {
   let next = state;
   const preference = (coord: { q: number; r: number }) => {
@@ -39,7 +38,7 @@ function releaseUnplannedCargo(
     return owner === civId ? 0 : owner === null ? 1 : 2;
   };
   for (const cargo of getTransportCargo(next, transportId)) {
-    if (plannedUnitIds.has(cargo.id) || recoveryUnitIds.has(cargo.id)) continue;
+    if (heldUnitIds.has(cargo.id)) continue;
     const destination = [...getUnloadDestinations(next, transportId, cargo.id)]
       .sort((a, b) => preference(a) - preference(b) || hexKey(a).localeCompare(hexKey(b)))[0];
     if (!destination) continue;
@@ -68,7 +67,6 @@ function withdrawExposedTransport(state: GameState, civId: string, transportId: 
  * the transport already touches, and release cargo no plan owns (#1693). It never loads.
  */
 export function unloadIdleTransports(state: GameState, { civId, bus, units }: AITurn): GameState {
-  const recoveryUnitIds = units.heldBy('resettlement');
   let next = state;
   const civ = ownCiv(next, civId);
   const transportHostileOwners = new Set<string>([
@@ -91,16 +89,15 @@ export function unloadIdleTransports(state: GameState, { civId, bus, units }: AI
     .map(id => next.units[id])
     .filter((unit): unit is Unit =>
       !!unit
-      && !recoveryUnitIds.has(unit.id)
       && UNIT_DEFINITIONS[unit.type].domain === 'naval'
       && UNIT_DEFINITIONS[unit.type].cargoCapacity !== undefined);
   for (const transport of idleTransports) {
     // Planned transports keep their cargo for tactical landing and embarked assaults (#1901).
-    if (units.isHeldBy(transport.id, 'plan', 'army')) continue;
+    if (units.claim([transport.id], 'transport').length === 0) continue;
     let unloaded = false;
     for (const cargo of getTransportCargo(next, transport.id)) {
       const current = next.units[cargo.id];
-      if (!current || recoveryUnitIds.has(current.id) || current.hasActed || current.movementPointsLeft <= 0) continue;
+      if (!current || units.holderOf(current.id) === 'resettlement' || current.hasActed || current.movementPointsLeft <= 0) continue;
       const destination = getUnloadDestinations(next, transport.id, current.id)
         .find(coord => {
           const owner = next.map.tiles[hexKey(coord)]?.owner;
@@ -110,6 +107,7 @@ export function unloadIdleTransports(state: GameState, { civId, bus, units }: AI
       const result = unloadUnitFromTransport(next, transport.id, current.id, destination);
       if (result.ok) {
         next = result.state;
+        units.claim([current.id], 'transport');
         unloaded = true;
       }
     }
@@ -121,7 +119,9 @@ export function unloadIdleTransports(state: GameState, { civId, bus, units }: AI
     // turn: one late-era AI ended with 144 expeditions, 92 transports and 75 workers idle in port.
     // Loading is the purposeful amphibious plan's job (`ai-tactics` 'load'); here the only
     // administrative duty left is to put ashore cargo that no plan owns.
-    next = releaseUnplannedCargo(next, civId, transport.id, units.heldBy('plan'), recoveryUnitIds);
+    const aboard = next;
+    next = releaseUnplannedCargo(next, civId, transport.id, units.heldBy('plan', 'army', 'resettlement'));
+    units.claim(getTransportCargo(aboard, transport.id).map(({ id }) => id).filter(id => next.units[id]?.transportId === undefined), 'transport');
     next = withdrawExposedTransport(next, civId, transport.id, bus);
   }
   return next;

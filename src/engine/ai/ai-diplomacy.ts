@@ -4,15 +4,14 @@ import type { GameState, PersonalityTraits, MinorCivState } from '@/core/types';
 import type { AIStrategicPlan } from '@/core/types/ai';
 import type { DiplomacyState, DiplomaticAction, WarGoalStatus } from '@/core/types/diplomacy';
 import {
-  type CivilizationEra,
   getRelationship,
   isAtWar,
   isMinorCivAtWar,
-  type MajorCivView,
   OPPONENT_CHALLENGE_PROFILES,
   requireMajorCiv,
   resolveOpponentChallenge,
 } from '@/domain/civs';
+import type { CivilizationEra, MajorCivView } from '@/domain/civs';
 import { getAvailableActions } from '@/systems/diplomacy-system';
 import { canOfferVassalage } from '@/systems/diplomacy-vassal-rules';
 import { shouldDeclareWar } from './ai-personality';
@@ -21,7 +20,6 @@ import type { MilitaryStrengthEstimate } from '@/systems/diplomatic-strength';
 import { hasDiscoveredMinorCiv } from '@/systems/discovery-system';
 import { performMinorCivFestival, performMinorCivGift, performMinorCivReparations, setMinorCivWarState } from '@/systems/minor-civ-actions';
 import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
-import { getAiCrisisRemedyReserve } from './ai-crisis-response';
 import { canUnitFulfillAIStrategicRole, getAIStrategicRoles, hasAICombatRole } from '@/systems/unit-strategic-roles';
 import { createOperationalRouting, getOperationalRoute } from './ai-operational-routing';
 import { classifyOwner, majorCivWarOpponentIds } from '@/kernel/owner-kind';
@@ -39,6 +37,7 @@ import { isNavalTransportUnit } from '@/systems/transport-system';
 import { getKnownSharedBorderOwners } from './ai-known-borders';
 import { getTributeDemandStanding } from '@/systems/diplomacy-tribute';
 import { isWarStalemated, WAR_STALEMATE_ROUNDS } from '@/systems/war-history-system';
+import { openGoldBudget, type GoldPurpose } from './ai-gold-budget';
 
 export interface DiplomaticDecision {
   action: DiplomaticAction;
@@ -411,7 +410,6 @@ export function applyAiMinorCivReparations(
 ): GameState {
   const civ = state.civilizations[civId];
   if (!civ || civ.isHuman) return state;
-  const reserve = getAiCrisisRemedyReserve(state, civId);
   const targetId = Object.keys(state.minorCivs)
     .filter(minorCivId => {
       const status = requireIndex(state.minorCivs, minorCivId).regionalGrievanceByCiv?.[civId]?.status;
@@ -422,7 +420,7 @@ export function applyAiMinorCivReparations(
       || a.localeCompare(b))[0];
   if (!targetId) return state;
   const result = performMinorCivReparations(state, civId, targetId);
-  return result.ok && keepsCureReserve(result.state, civId, reserve) ? result.state : state;
+  return result.ok && leavesEnough(result.state, civId, 'reparations') ? result.state : state;
 }
 
 /**
@@ -434,13 +432,12 @@ export function applyAiMinorCivReparations(
  * (`getAiCrisisRemedyReserve`). A quarantined outbreak halves every yield of its city until it is
  * cured, so a city-state's request waits until the cure is paid for.
  */
-function keepsCureReserve(next: GameState, civId: string, reserve: number): boolean {
-  return requireMajorCiv(next.civilizations, civId, 'keepsCureReserve').gold >= reserve;
+function leavesEnough(paid: GameState, civId: string, purpose: GoldPurpose): boolean {
+  return openGoldBudget(civId).spare(paid, purpose) >= 0;
 }
 
 /** Pays the civ's assigned city-state gift and festival quests, in a stable order. */
 export function applyAiMinorCivQuestPayments(state: GameState, civId: string, bus: EventBus): GameState {
-  const reserve = getAiCrisisRemedyReserve(state, civId);
   let next = state;
   for (const minorCivId of Object.keys(next.minorCivs).sort()) {
     const quest = requireIndex(next.minorCivs, minorCivId).activeQuests[civId];
@@ -449,7 +446,7 @@ export function applyAiMinorCivQuestPayments(state: GameState, civId: string, bu
       : quest?.target.type === 'sponsor_festival'
         ? performMinorCivFestival(next, civId, minorCivId)
         : null;
-    if (!action?.ok || !keepsCureReserve(action.state, civId, reserve)) continue;
+    if (!action?.ok || !leavesEnough(action.state, civId, 'quest')) continue;
     next = action.state;
     emitMinorCivQuestTransitions(bus, action.transitions);
   }
@@ -476,14 +473,13 @@ export function applyAiMinorCivGifts(
     candidates[minorCivId] = minorCiv;
   }
 
-  const reserve = getAiCrisisRemedyReserve(state, civId);
   const decisions = evaluateMinorCivDiplomacy(
     personality, candidates, civId, requireMajorCiv(state.civilizations, civId, 'applyAiMinorCivGifts').gold, posture,
   );
   let next = state;
   for (const decision of decisions) {
     const result = performMinorCivGift(next, civId, decision.mcId);
-    if (result.ok && keepsCureReserve(result.state, civId, reserve)) next = result.state;
+    if (result.ok && leavesEnough(result.state, civId, 'gift')) next = result.state;
   }
   return next;
 }
