@@ -43,7 +43,6 @@ const counts = {
 describe('asset rights ledger', () => {
   it.each(Object.entries(counts))('%s: the ledger count matches the provenance records', (family, count) => {
     const row = ledger.split('\n').find(line => line.startsWith(`| ${family} |`));
-    expect(row, `no ledger row for "${family}"`).toBeDefined();
     expect(row!.split('|')[2]!.trim(), `${family} count`).toBe(String(count));
   });
 

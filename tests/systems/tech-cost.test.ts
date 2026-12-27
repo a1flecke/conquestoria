@@ -47,8 +47,6 @@ describe('tech-panel ETA estimates use the effective cost', () => {
 
     const nodeWithout = viewWithout.nodes.find(n => n.tech.id === 'genomics');
     const nodeWith = viewWith.nodes.find(n => n.tech.id === 'genomics');
-    expect(nodeWithout?.turnsToResearch).not.toBeNull();
-    expect(nodeWith?.turnsToResearch).not.toBeNull();
     expect(nodeWith!.turnsToResearch!).toBeLessThan(nodeWithout!.turnsToResearch!);
   });
 });

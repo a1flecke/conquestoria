@@ -86,9 +86,7 @@ function makeGeneratedIdentity(overrides: Partial<GeneratedGeneralIdentity> = {}
 
 describe('#886 — GENERAL_PROFILES catalog coverage', () => {
   it('has a profile for every authored General definition', () => {
-    for (const id of authoredIds) {
-      expect(getGeneralProfile(id), `no profile for authored General "${id}"`).toBeDefined();
-    }
+    expect(authoredIds.filter(id => !getGeneralProfile(id))).toEqual([]);
   });
 
   it('has no profile keys that are not authored General ids', () => {
@@ -167,9 +165,7 @@ describe('#886 — historical profiles carry real provenance', () => {
         expect(src.accessed).toMatch(/^\d{4}-\d{2}-\d{2}$/);
         expect(Number.isNaN(Date.parse(src.accessed))).toBe(false);
 
-        let parsed: URL | undefined;
-        expect(() => { parsed = new URL(src.sourceUrl); }).not.toThrow();
-        expect(parsed!.protocol).toBe('https:');
+        expect(new URL(src.sourceUrl).protocol).toBe('https:');
       }
     });
 
@@ -217,9 +213,7 @@ describe('#886 — lore profiles do not masquerade as history', () => {
         expect(src.title.trim().length).toBeGreaterThan(0);
         expect(src.publisher.trim().length).toBeGreaterThan(0);
         expect(src.accessed).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-        let parsed: URL | undefined;
-        expect(() => { parsed = new URL(src.sourceUrl); }).not.toThrow();
-        expect(parsed!.protocol).toBe('https:');
+        expect(new URL(src.sourceUrl).protocol).toBe('https:');
       }
       const urls = profile.sources.map(sn => sn.sourceUrl);
       expect(new Set(urls).size).toBe(urls.length);

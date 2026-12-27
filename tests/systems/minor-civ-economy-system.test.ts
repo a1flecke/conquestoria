@@ -895,7 +895,6 @@ describe('#954 — cap-respecting unit completion when posture/cap drops mid-pro
     const result = processMinorCivEconomyTurn(state, fixtureValue(minorCiv).id);
     const newUnit = Object.values(result.state.units).find(unit => !beforeUnitIds.has(unit.id));
 
-    expect(newUnit).toBeDefined();
     expect(fixtureValue(result.state.minorCivs[fixtureValue(minorCiv).id]).units).toContain(newUnit!.id);
     expect(result.completed).toMatchObject({ itemId: 'warrior', itemClass: 'unit' });
   });

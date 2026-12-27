@@ -88,7 +88,7 @@ describe('#1027 — diplomacy action gates must use the acting civ\'s own era', 
     const state = laggardWorldState('diplomacy-era-type');
     const civ = state.civilizations[LAGGARD];
     // @ts-expect-error World Age must never gate diplomacy (#1027, now structural via #1016/#1017)
-    expect(getAvailableActions(civ.diplomacy, 'ai-1', { completedTechs: civ.techState.completed, civilizationEra: state.era, hasArmsControlTreaty: false })).toBeDefined();
+    expect(getAvailableActions(civ.diplomacy, 'ai-1', { completedTechs: civ.techState.completed, civilizationEra: state.era, hasArmsControlTreaty: false })).toBeInstanceOf(Array);
   });
 
   it('NAP: unavailable below civ era 2 with no bypass tech, even at high World Age', () => {

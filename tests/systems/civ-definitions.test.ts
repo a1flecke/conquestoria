@@ -17,7 +17,6 @@ describe('civ-definitions', () => {
 
   it('getCivDefinition returns correct civ by id', () => {
     const egypt = getCivDefinition('egypt');
-    expect(egypt).toBeDefined();
     expect(egypt!.name).toBe('Egypt');
     expect(egypt!.bonusEffect.type).toBe('faster_wonders');
   });
@@ -75,7 +74,6 @@ describe('civ-definitions', () => {
   // M4a new civs
   it('france has culture_pressure bonus', () => {
     const france = getCivDefinition('france');
-    expect(france).toBeDefined();
     expect(france!.name).toBe('France');
     expect(france!.bonusEffect.type).toBe('culture_pressure');
     expect(france!.personality.traits).toContain('diplomatic');
@@ -83,14 +81,12 @@ describe('civ-definitions', () => {
 
   it('germany has industrial_efficiency bonus', () => {
     const germany = getCivDefinition('germany');
-    expect(germany).toBeDefined();
     expect(germany!.name).toBe('Germany');
     expect(germany!.bonusEffect.type).toBe('industrial_efficiency');
   });
 
   it('gondor has fortified_defense bonus', () => {
     const gondor = getCivDefinition('gondor');
-    expect(gondor).toBeDefined();
     expect(gondor!.name).toBe('Gondor');
     expect(gondor!.bonusEffect.type).toBe('fortified_defense');
     expect(gondor!.personality.traits).toContain('diplomatic');
@@ -98,7 +94,6 @@ describe('civ-definitions', () => {
 
   it('rohan has grassland_cavalry_heal bonus', () => {
     const rohan = getCivDefinition('rohan');
-    expect(rohan).toBeDefined();
     expect(rohan!.name).toBe('Rohan');
     expect(rohan!.bonusEffect.type).toBe('grassland_cavalry_heal');
   });
@@ -106,57 +101,49 @@ describe('civ-definitions', () => {
   // M4b1 new civs
   it('has russia with tundra_bonus', () => {
     const russia = getCivDefinition('russia');
-    expect(russia).toBeDefined();
     expect(russia!.name).toBe('Russia');
     expect(russia!.bonusEffect.type).toBe('tundra_bonus');
   });
 
   it('has ottoman with siege_bonus', () => {
     const ottoman = getCivDefinition('ottoman');
-    expect(ottoman).toBeDefined();
     expect(ottoman!.bonusEffect.type).toBe('siege_bonus');
   });
 
   it('has shire with peaceful_growth', () => {
     const shire = getCivDefinition('shire');
-    expect(shire).toBeDefined();
     expect(shire!.bonusEffect.type).toBe('peaceful_growth');
   });
 
   it('has isengard with forest_industry', () => {
     const isengard = getCivDefinition('isengard');
-    expect(isengard).toBeDefined();
     expect(isengard!.bonusEffect.type).toBe('forest_industry');
   });
 
   it('has spain with wonder_rewards', () => {
     const spain = getCivDefinition('spain');
-    expect(spain).toBeDefined();
     expect(spain!.bonusEffect.type).toBe('wonder_rewards');
   });
 
   it('has viking with naval_raiding', () => {
     const viking = getCivDefinition('viking');
-    expect(viking).toBeDefined();
     expect(viking!.bonusEffect.type).toBe('naval_raiding');
   });
 
   it('has prydain with homeland_defense', () => {
     const prydain = getCivDefinition('prydain');
-    expect(prydain).toBeDefined();
     expect(prydain!.bonusEffect.type).toBe('homeland_defense');
   });
 
   it('has annuvin with espionage_growth', () => {
     const annuvin = getCivDefinition('annuvin');
-    expect(annuvin).toBeDefined();
     expect(annuvin!.bonusEffect.type).toBe('espionage_growth');
   });
 
   it('includes the three M4d civilizations', () => {
-    expect(getCivDefinition('lothlorien')).toBeDefined();
-    expect(getCivDefinition('narnia')).toBeDefined();
-    expect(getCivDefinition('atlantis')).toBeDefined();
+    expect(getCivDefinition('lothlorien')?.bonusEffect.type).toBe('forest_guardians');
+    expect(getCivDefinition('narnia')?.bonusEffect.type).toBe('allied_kingdoms');
+    expect(getCivDefinition('atlantis')?.bonusEffect.type).toBe('coastal_science');
   });
 
   it('keeps Lothlorien forest concealment and Atlantis naval power in the M4d roster', () => {
@@ -179,21 +166,17 @@ describe('civ-definitions', () => {
 
   it('includes Wakanda with espionage growth bonus and identity data', () => {
     const wakanda = getCivDefinition('wakanda');
-    expect(wakanda).toBeTruthy();
     expect(wakanda!.name).toBe('Wakanda');
     expect(wakanda!.bonusEffect).toEqual({ type: 'espionage_growth', experienceBonus: 1 });
     expect(wakanda!.leaderName).toBe('TChalla');
-    expect(wakanda!.cityNames).toBeDefined();
     expect(wakanda!.cityNames!.length).toBeGreaterThanOrEqual(6);
   });
 
   it('includes Avalon with wonder rewards bonus and identity data', () => {
     const avalon = getCivDefinition('avalon');
-    expect(avalon).toBeTruthy();
     expect(avalon!.name).toBe('Avalon');
     expect(avalon!.bonusEffect).toEqual({ type: 'wonder_rewards', rewardMultiplier: 1.25 });
     expect(avalon!.leaderName).toBe('Arthur');
-    expect(avalon!.cityNames).toBeDefined();
     expect(avalon!.cityNames!.length).toBeGreaterThanOrEqual(6);
   });
 

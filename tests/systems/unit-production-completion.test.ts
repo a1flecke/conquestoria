@@ -83,11 +83,10 @@ function fixtureFor(type: UnitType, seed = 'unit-lifecycle'): Fixture {
 
 /** What must hold right after production, per category. Throws when it does not. */
 function assertCompanionCreated(category: Category, state: GameState, unit: Unit, civId: string, cityId: string): void {
-  expect(state.units[unit.id], 'the unit exists').toBeDefined();
   expect(fixtureValue(state.civilizations[civId]).units, 'it is on its owner roster').toContain(unit.id);
   switch (category) {
     case 'spy':
-      expect(state.espionage?.[civId]?.spies[unit.id], 'a spy has its espionage record').toBeDefined();
+      expect(Object.keys(state.espionage?.[civId]?.spies ?? {}), 'a spy has its espionage record').toContain(unit.id);
       break;
     case 'air-based':
       expect(fixtureValue(state.units[unit.id]).airBase, 'an aircraft is based').toEqual({ kind: 'city', cityId });
@@ -121,9 +120,8 @@ describe('completeUnitProduction (#1202) — every trainable unit, through the o
     state.units[foreign.id] = foreign;
     owned(state.civilizations, foreignCivId).units.push(foreign.id);
     const occupied = new Set(Object.values(state.units).map(unit => hexKey(unit.position)));
-    const exit = mapNeighbors(state.map, fixtureValue(city).position).find(coord =>
-      Boolean(state.map.tiles[hexKey(coord)]) && !occupied.has(hexKey(coord)));
-    expect(exit, 'fixture needs a free neighbour').toBeDefined();
+    const exit = fixtureValue(mapNeighbors(state.map, fixtureValue(city).position).find(coord =>
+      Boolean(state.map.tiles[hexKey(coord)]) && !occupied.has(hexKey(coord))));
     owned(state, 'map').tiles[hexKey(exit!)] = { ...draftOf(state.map.tiles[hexKey(exit!)]!), terrain: 'grassland', elevation: 'lowland' };
 
     const completion = completeUnitProduction(state, { civId, cityId, unitType: 'warrior' });
@@ -164,9 +162,9 @@ describe('completeUnitProduction (#1202) — every trainable unit, through the o
     expect(completion.unit.type).toBe(type);
     expect(completion.unit.owner).toBe(civId);
     assertCompanionCreated(category, completion.state, completion.unit, civId, cityId);
-    expect(() => assertUnitRosters(completion.state)).not.toThrow();
-    expect(() => assertCargoReciprocity(completion.state)).not.toThrow();
-    expect(() => assertAirBaseIntegrity(completion.state)).not.toThrow();
+    assertUnitRosters(completion.state);
+    assertCargoReciprocity(completion.state);
+    assertAirBaseIntegrity(completion.state);
 
     // Footprint: only declared top-level keys changed. A unit whose production writes anything else is a new
     // lifecycle category and must be added to FOOTPRINT (and given a companion contract) before it ships.
@@ -220,9 +218,9 @@ describe('removing a produced unit (#1202 × #1198) — one representative per l
   const expectClean = (state: GameState, unitId: string, civId: string): void => {
     expect(state.units[unitId]).toBeUndefined();
     expect(fixtureValue(state.civilizations[civId]).units).not.toContain(unitId);
-    expect(() => assertUnitRosters(state)).not.toThrow();
-    expect(() => assertCargoReciprocity(state)).not.toThrow();
-    expect(() => assertAirBaseIntegrity(state)).not.toThrow();
+    assertUnitRosters(state);
+    assertCargoReciprocity(state);
+    assertAirBaseIntegrity(state);
   };
 
   it.each(['ordinary', 'settler', 'missionary', 'air-based'] as Category[])('%s: removal leaves every index clean', category => {
@@ -236,7 +234,7 @@ describe('removing a produced unit (#1202 × #1198) — one representative per l
     expectClean(killed, unit.id, civId);
     expect(killed.espionage?.[civId]?.spies[unit.id], 'the dead spy keeps no record').toBeUndefined();
     const embedded = removeUnits(state, [unit.id], { reason: 'consumed' }).state;
-    expect(embedded.espionage?.[civId]?.spies[unit.id], 'an embedded spy IS its record').toBeDefined();
+    expect(Object.keys(embedded.espionage?.[civId]?.spies ?? {}), 'an embedded spy IS its record').toContain(unit.id);
   });
 
   it('trade: removing a committed caravan ends its route', () => {
@@ -292,7 +290,7 @@ describe('removing a produced unit (#1202 × #1198) — one representative per l
         [air.unit.id]: { ...air.unit, airBase: { kind: 'carrier', unitId: carrier.id }, position: { ...carrier.position } },
       },
     };
-    expect(() => assertAirBaseIntegrity(withJet)).not.toThrow();
+    assertAirBaseIntegrity(withJet);
     const next = removeUnits(withJet, [carrier.id], { reason: 'destroyed' }).state;
     expectClean(next, carrier.id, civId);
     expect(next.units[air.unit.id]).toBeUndefined();
@@ -321,7 +319,7 @@ describe('the guard is not vacuous (#1202)', () => {
     if (!completion.ok) throw new Error(completion.reason);
     // 'consumed' deliberately keeps the record -- the same state a forgotten cleanup would leave.
     const leaked = removeUnits(completion.state, [completion.unit.id], { reason: 'consumed' }).state;
-    expect(leaked.espionage?.[civId]?.spies[completion.unit.id]).toBeDefined();
+    expect(Object.keys(leaked.espionage?.[civId]?.spies ?? {})).toContain(completion.unit.id);
     const clean = removeUnits(completion.state, [completion.unit.id], { reason: 'destroyed' }).state;
     expect(clean.espionage?.[civId]?.spies[completion.unit.id]).toBeUndefined();
   });

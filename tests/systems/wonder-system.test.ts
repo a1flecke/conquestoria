@@ -128,7 +128,7 @@ describe('placeWonders across the horizontal wrap seam', () => {
     // Hills at q=7: wrapped distance 6 from the start at q=1 — the boundary case stays legal.
     const map = makeSeamMap({ q: 7, r: 3 });
     placeWonders(map, [START], 'small', 'wonder-seam-compliant');
-    expect(fixtureValue(map.tiles['7,3']).wonder).not.toBeNull();
+    expect(fixtureValue(map.tiles['7,3']).wonder).toMatch(/\S/);
   });
 
   it('keeps every placed wonder at least 6 seam tiles from every start position', () => {
@@ -276,7 +276,7 @@ describe('Wonder Effects', () => {
   it('eruption effect can destroy adjacent improvements', () => {
     const state = makeGameState();
     const volcanicTile = Object.values(owned(state, 'map').tiles).find(t => t.terrain === 'volcanic');
-    if (!volcanicTile) return; // skip if no volcanic terrain in test map
+    if (!volcanicTile) throw new Error('fixture precondition failed: volcanicTile');
 
     volcanicTile.wonder = 'great_volcano';
 
@@ -322,7 +322,7 @@ describe('Wonder Effects', () => {
     expect(state.discoveredWonders['crystal_caverns']).toBeUndefined();
 
     const volcanicTile = Object.values(owned(state, 'map').tiles).find(t => t.terrain === 'volcanic');
-    if (!volcanicTile) return;
+    if (!volcanicTile) throw new Error('fixture precondition failed: volcanicTile');
     volcanicTile.wonder = 'great_volcano';
     let targetKey: string | null = null;
     for (const n of hexNeighbors(volcanicTile.coord)) {
@@ -335,7 +335,7 @@ describe('Wonder Effects', () => {
         break;
       }
     }
-    if (!targetKey) return;
+    if (!targetKey) throw new Error('fixture precondition failed: targetKey');
     processWonderEffects(state, () => 0.01);
     expect(fixtureValue(state.map.tiles[targetKey]).improvement).toBe('none');
     expect(fixtureValue(state.map.tiles[targetKey]).improvementOwner).toBeUndefined();

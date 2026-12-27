@@ -598,7 +598,7 @@ describe('#966 cityHpDefenseScale / getEffectiveCityAssaultDefense', () => {
   it('makes a bombarded city meaningfully easier to storm without trivializing it', () => {
     // pop 15 + walls + star fort + fortification engineering + professional army:
     // base 32 -> x1.25 walls -> x1.10 professional army = 44, +5 star fort +5 fort-eng = 54
-    const { city, ownerCiv } = makeCityAndCiv({
+    const { city } = makeCityAndCiv({
       population: 15, buildings: ['walls', 'star_fort'], hp: 100,
     });
     const techs = ['fortification-engineering', 'professional-army'];
@@ -612,7 +612,6 @@ describe('#966 cityHpDefenseScale / getEffectiveCityAssaultDefense', () => {
     const archerOdds = 15 / (15 + wrecked);
     expect(tankOdds).toBeGreaterThan(0.65);
     expect(archerOdds).toBeLessThan(0.5);
-    expect(ownerCiv).toBeDefined();
   });
 
   it('leaves counter-fire keyed to undamaged intrinsic strength (surgical scope)', () => {

@@ -157,7 +157,7 @@ describe('#1505 MR08 — reserve balances and provenance', () => {
   it('a destroyed shipment credits no stock, and a delivered claim cannot be delivered twice', () => {
     const ledger = seeded(0);
     const claimed = claimIncomingStock(ledger, { id: 'm1', goodId: iron, ownerCivId: 'alpha', amount: 4 });
-    if (!claimed.ok) return;
+    if (!claimed.ok) throw new Error('fixture precondition failed: claimed.ok');
 
     const destroyed = destroyIncomingStock(claimed.ledger, 'm1');
     expect(destroyed.ok).toBe(true);
@@ -166,7 +166,7 @@ describe('#1505 MR08 — reserve balances and provenance', () => {
     expect(deliverIncomingStock(destroyed.ledger, 'm1')).toMatchObject({ ok: false, reason: 'unknown-reservation' });
 
     const delivered = deliverIncomingStock(claimed.ledger, 'm1');
-    if (!delivered.ok) return;
+    if (!delivered.ok) throw new Error('fixture precondition failed: delivered.ok');
     expect(deliverIncomingStock(delivered.ledger, 'm1')).toMatchObject({ ok: false });
     expect(getStoredQuantity(delivered.ledger, iron)).toBe(4);
   });

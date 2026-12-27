@@ -218,20 +218,17 @@ describe('explicit upgrade chains', () => {
     for (const unit of TRAINABLE_UNITS) {
       if (!unit.upgradesTo) continue;
       const target = TRAINABLE_UNITS.find(candidate => candidate.type === unit.upgradesTo);
-      expect(target, `${unit.type} -> ${unit.upgradesTo}`).toBeDefined();
       if (!target?.techRequired) continue; // ungated target — always available, no gap possible
       if (!unit.obsoletedByTech) {
         // No obsoleting tech (e.g. steamship -> troop_transport): the source unit never
         // disappears, so the target just needs to unlock no later — same rule as below.
-        expect(TECH_ERA_BY_ID.get(target.techRequired), `${unit.type} upgrade tech`).toBeDefined();
+        expect(TECH_ERA_BY_ID.get(target.techRequired), `${unit.type} upgrade tech`).toBeGreaterThan(0);
         continue;
       }
       // Most pairs unlock/obsolete on the exact same tech; a few (e.g. steamship's civilian
       // line -> troop_transport) unlock the target earlier, which is fine — no upgrade gap.
       const obsoletingEra = TECH_ERA_BY_ID.get(unit.obsoletedByTech);
       const targetEra = TECH_ERA_BY_ID.get(target.techRequired);
-      expect(targetEra, `${unit.type} upgrade tech era`).toBeDefined();
-      expect(obsoletingEra, `${unit.type} obsoleting tech era`).toBeDefined();
       expect(targetEra!, `${unit.type} upgrade tech`).toBeLessThanOrEqual(obsoletingEra!);
     }
   });

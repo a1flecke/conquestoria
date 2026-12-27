@@ -165,7 +165,7 @@ describe('#1515 MR18 — commerce extension contract', () => {
   it('runs a non-deposit producer good through the same pipeline', () => {
     let state = refreshMarketOffers(world(TOOLS.id), DEFINITIONS);
     const offer = getMarketOffersForBuyer(state, BUYER, DEFINITIONS).find(candidate => candidate.goodId === TOOLS.id);
-    expect(offer).toBeDefined();
+    expect(offer?.goodId).toBe(TOOLS.id);
     expect(quoteMarketLoad(state, BUYER, SELLER, TOOLS.id, 2, DEFINITIONS).ok).toBe(true);
 
     state = leg(state);

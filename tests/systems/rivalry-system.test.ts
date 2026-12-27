@@ -159,7 +159,7 @@ describe('rivalry-system (#989)', () => {
       state = workingStateOf(eliminateCivilization(state, 'defender', 'attacker').state);
       const profile = getRivalryProfile(state, 'attacker', 'defender');
       expect(profile.status).toBe('respected-foe');
-      expect(() => JSON.stringify(profile)).not.toThrow();
+      expect(JSON.parse(JSON.stringify(profile))).toEqual(profile);
     });
 
     it('an old, undecayed-at-peak rivalry with no recent activity cools rather than staying an active rival forever', () => {
@@ -252,7 +252,6 @@ describe('rivalry-system (#989)', () => {
       state = workingStateOf(makeMajorPeace(state, 'attacker', 'defender'));
       state = workingStateOf(declareMajorWar(state, 'attacker', 'defender'));
       const presentation = getRivalryForViewer(state, 'attacker', 'defender');
-      expect(presentation).not.toBeNull();
       expect(presentation!.status).toBe('rival');
       expect(presentation!.facts.length).toBeGreaterThan(0);
       expect(presentation!.facts.every(f => typeof f.turn === 'number' && f.text.length > 0)).toBe(true);

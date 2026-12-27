@@ -76,7 +76,7 @@ describe('unit-lifecycle-system', () => {
 
     expect(next.units[fixtureValue(unitId)]).toBeUndefined();
     expect(fixtureValue(next.civilizations[playerId]).units).not.toContain(unitId);
-    expect(state.units[fixtureValue(unitId)]).toBeDefined();
+    expect(state.units[fixtureValue(unitId)]?.id).toBe(unitId);
     expect(fixtureValue(state.civilizations[playerId]).units).toContain(unitId);
   });
 
@@ -88,7 +88,7 @@ describe('unit-lifecycle-system', () => {
     const next = removePlayerUnitFromState(state, playerId, fixtureValue(enemyUnitId));
 
     expect(next).toBe(state);
-    expect(state.units[fixtureValue(enemyUnitId)]).toBeDefined();
+    expect(state.units[fixtureValue(enemyUnitId)]?.id).toBe(enemyUnitId);
   });
 
   it('cleans up matching spy records when deleting a spy unit', () => {
@@ -141,14 +141,13 @@ describe('unit-lifecycle-system', () => {
     state.units[transport.id] = transport;
     state.units[cargo.id] = cargo;
     owned(state.civilizations, civId).units.push(transport.id, cargo.id);
-    expect(() => assertCargoReciprocity(state)).not.toThrow();
+    assertCargoReciprocity(state);
 
     const next = removePlayerUnitFromState(state, civId, cargo.id);
 
     expect(next.units[cargo.id]).toBeUndefined();
-    expect(next.units[transport.id]).toBeDefined();
     expect(next.units[transport.id]!.cargoUnitIds ?? []).not.toContain(cargo.id);
-    expect(() => assertCargoReciprocity(next)).not.toThrow();
+    assertCargoReciprocity(next);
   });
 
   it('deleting a carrier removes its based aircraft with it, exactly as losing it in combat does (air-base-integrity holds)', () => {
@@ -160,14 +159,14 @@ describe('unit-lifecycle-system', () => {
     state.units[carrier.id] = carrier;
     state.units[jet.id] = jet;
     owned(state.civilizations, civId).units.push(carrier.id, jet.id);
-    expect(() => assertAirBaseIntegrity(state)).not.toThrow();
+    assertAirBaseIntegrity(state);
 
     const next = removePlayerUnitFromState(state, civId, carrier.id);
 
     expect(next.units[carrier.id]).toBeUndefined();
     expect(next.units[jet.id]).toBeUndefined();
     expect(fixtureValue(next.civilizations[civId]).units).not.toContain(jet.id);
-    expect(() => assertAirBaseIntegrity(next)).not.toThrow();
+    assertAirBaseIntegrity(next);
   });
 
   // #1198: disbanding a caravan ends its route inside the removal itself. The UI used to remember to end the
@@ -205,7 +204,7 @@ describe('unit-lifecycle-system', () => {
     const next = removePlayerUnitFromState(state, civId, jet.id);
 
     expect(next.units[jet.id]).toBeUndefined();
-    for (const id of others) expect(next.units[id]).toBeDefined();
+    expect(Object.keys(next.units).sort()).toEqual([...others].sort());
   });
 
   it('finalizes a cityless civilization when its last settler is voluntarily deleted', () => {

@@ -395,7 +395,8 @@ describe('getCivResourceYieldBonus', () => {
 describe('save compatibility', () => {
   it('test 30: effect is static data on RESOURCE_DEFINITIONS, not stored in GameState', () => {
     const state = makeState({ tileResource: null });
-    expect(() => getCivHappinessFromResources(state, 'player')).not.toThrow();
-    expect(() => sumWorkedEffects(state, fixtureValue(state.civilizations.player).techState.completed)).not.toThrow();
+    expect(getCivHappinessFromResources(state, 'player')).toBe(0);
+    expect(sumWorkedEffects(state, fixtureValue(state.civilizations.player).techState.completed))
+      .toEqual({ food: 0, production: 0, gold: 0, science: 0 });
   });
 });

@@ -80,7 +80,8 @@ describe('executeSpy', () => {
     ({ state: civEsp } = createSpyFromUnit(civEsp, 'unit-1', 'player', 'spy_scout', 'seed1'));
     ({ state: civEsp } = createSpyFromUnit(civEsp, 'unit-2', 'player', 'spy_scout', 'seed2'));
     const result = executeSpy(civEsp, 'unit-1');
-    expect(result.spies['unit-2']).toBeDefined();
+    expect(Object.keys(result.spies)).toContain('unit-2');
+    expect(result.spies['unit-2']).toEqual(civEsp.spies['unit-2']);
   });
 });
 
@@ -353,10 +354,8 @@ describe('intel extraction', () => {
       state = result.state;
       cityIntel = result.newIntel.find(x => x.type === 'city_location');
     }
-    // The spy civ has one city; if city_location was revealed it must be city-1
-    if (cityIntel) {
-      expect(cityIntel.data.cityId).toBe('city-1');
-    }
+    // The spy civ has one city
+    expect(cityIntel?.data.cityId).toBe('city-1');
   });
 
   it('tech_hint intel references a tech the spy civ has completed', () => {
@@ -373,11 +372,8 @@ describe('intel extraction', () => {
       state = result.state;
       techIntel = result.newIntel.find(x => x.type === 'tech_hint');
     }
-    if (techIntel) {
-      const spyCivTechs = ['fire', 'writing'];
-      expect(spyCivTechs).toContain(techIntel.data.techId);
-      expect(techIntel.data.researchBonus).toBe(0.05);
-    }
+    expect(['fire', 'writing']).toContain(techIntel?.data.techId);
+    expect(techIntel?.data.researchBonus).toBe(0.05);
   });
 
   it('extractedIntel accumulates across turns', () => {

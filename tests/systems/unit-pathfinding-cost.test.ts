@@ -104,7 +104,6 @@ describe('#1042 — findPath optimises true movement cost', () => {
 
     const path = findPath({ q: 0, r: 0 }, { q: 3, r: 0 }, map, 'land', { unit: warrior });
 
-    expect(path).not.toBeNull();
     // Must NOT walk the two mountains on r=0.
     expect(keysOf(path!)).not.toContain(hexKey({ q: 1, r: 0 }));
     expect(keysOf(path!)).not.toContain(hexKey({ q: 2, r: 0 }));
@@ -153,7 +152,6 @@ describe('#1042 — findPath optimises true movement cost', () => {
     const map = roadDetourMap();
     const warrior = createUnit('warrior', 'player', { q: 0, r: 0 }, mkCtx());
     const path = findPathToCity({ q: 0, r: 0 }, { q: 3, r: 0 }, map, 'land', { unit: warrior });
-    expect(path).not.toBeNull();
     expect(keysOf(path!)).not.toContain(hexKey({ q: 1, r: 0 }));
     expect(pathCost('warrior', map, path!)).toBe(4);
   });
@@ -161,7 +159,6 @@ describe('#1042 — findPath optimises true movement cost', () => {
   it('5. a road-count-blind caller (unitType only, no Unit) is still cost-aware', () => {
     const map = roadDetourMap();
     const path = findPath({ q: 0, r: 0 }, { q: 3, r: 0 }, map, 'land', { unitType: 'warrior' });
-    expect(path).not.toBeNull();
     expect(keysOf(path!)).not.toContain(hexKey({ q: 1, r: 0 }));
   });
 
@@ -228,7 +225,6 @@ describe('#1042 — findPath optimises true movement cost', () => {
       { q: 0, r: 0 }, { q: 3, r: 0 }, map, 'land',
       { unitType: 'missionary', completedTechs },
     );
-    expect(path).not.toBeNull();
     expect(keysOf(path!)).not.toContain(hexKey({ q: 1, r: 0 }));
   });
 
@@ -329,7 +325,6 @@ describe('#1042 — findPath route cost equals the Dijkstra optimum (admissible 
       const start = { q: 0, r: 0 };
       const goal = { q: map.width - 1, r: 0 };
       const path = findPath(start, goal, map, 'land', { unitType: 'warrior', completedTechs: techs });
-      expect(path).not.toBeNull();
       let cost = 0;
       for (let i = 1; i < path!.length; i++) cost += getMovementStepCostFor(params, map, path![i - 1]!, path![i]!);
       expect(cost).toBeCloseTo(dijkstraCost(params, map, start, goal), 5);

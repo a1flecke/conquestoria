@@ -45,19 +45,16 @@ describe('era 11 tech tree', () => {
 
   it('helicopter-warfare tech exists and unlocks attack_helicopter', () => {
     const tech = era11Techs.find(t => t.id === 'helicopter-warfare');
-    expect(tech, 'helicopter-warfare not found').toBeDefined();
     expect(tech!.unlocksUnits).toContain('attack_helicopter');
   });
 
   it('nuclear-submarines tech exists and unlocks missile_submarine', () => {
     const tech = era11Techs.find(t => t.id === 'nuclear-submarines');
-    expect(tech, 'nuclear-submarines not found').toBeDefined();
     expect(tech!.unlocksUnits).toContain('missile_submarine');
   });
 
   it('space-exploration tech unlocks space_center', () => {
     const tech = era11Techs.find(t => t.id === 'space-exploration');
-    expect(tech).toBeDefined();
     expect(tech!.unlocksBuildings).toContain('space_center');
   });
 });
@@ -101,7 +98,6 @@ describe('era 11 missile_submarine unit', () => {
 
   it('missile_submarine has coastalRequired: true in TRAINABLE_UNITS', () => {
     const entry = TRAINABLE_UNITS.find(u => u.type === 'missile_submarine');
-    expect(entry, 'missile_submarine entry not found in TRAINABLE_UNITS').toBeDefined();
     expect(entry!.coastalRequired).toBe(true);
   });
 });
@@ -109,7 +105,6 @@ describe('era 11 missile_submarine unit', () => {
 describe('era 11 national projects', () => {
   it('arms_control_treaty exists and has uniquePerEmpire', () => {
     const np = BUILDINGS.arms_control_treaty;
-    expect(np, 'arms_control_treaty not found').toBeDefined();
     expect(fixtureValue(np).uniquePerEmpire).toBe(true);
     expect(fixtureValue(np).nationalProject?.homeEra).toBe(11);
   });
@@ -122,7 +117,6 @@ describe('era 11 national projects', () => {
 
   it('green_revolution_program exists with homeEra 11', () => {
     const np = BUILDINGS.green_revolution_program;
-    expect(np).toBeDefined();
     expect(fixtureValue(np).nationalProject?.homeEra).toBe(11);
   });
 
@@ -134,7 +128,6 @@ describe('era 11 national projects', () => {
 
   it('strategic_air_command exists with homeEra 11', () => {
     const np = BUILDINGS.strategic_air_command;
-    expect(np).toBeDefined();
     expect(fixtureValue(np).nationalProject?.homeEra).toBe(11);
   });
 
@@ -148,7 +141,7 @@ describe('era 11 national projects', () => {
 describe('era 11 apollo-program wonder', () => {
   it('apollo-program wonder exists', () => {
     const w = LEGENDARY_WONDER_DEFINITIONS.find(w => w.id === 'apollo-program');
-    expect(w, 'apollo-program wonder not found').toBeDefined();
+    expect(w).toMatchObject({ era: 11, requiredTechs: ['space-exploration'] });
   });
 
   it('apollo-program has era 11', () => {
@@ -312,7 +305,6 @@ describe('era 11 AI queuing', () => {
 describe('era 11 balance regressions', () => {
   it('stagflation-response tech has no movementBonus field', () => {
     const tech = TECH_TREE.find(t => t.id === 'stagflation-response');
-    expect(tech, 'stagflation-response tech not found').toBeDefined();
     expect((tech as any).movementBonus).toBeUndefined();
   });
 });

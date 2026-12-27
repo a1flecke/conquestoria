@@ -83,7 +83,6 @@ describe('getTradeRouteQuote — one quote for preview and execution', () => {
   it('derives timing from the trader’s own path and its real movement allowance', () => {
     const quote = getTradeRouteQuote(makeState(), { caravanUnitId: 'trader-1', originCityId: 'alpha-city', toCityId: 'alpha-port' })!;
 
-    expect(quote).not.toBeNull();
     // Three flat hexes and a 3-movement caravan (#1502 MR05): the whole leg is walked in one round.
     expect(quote.legRounds).toBe(1);
     expect(quote.roundTripRounds).toBe(2);

@@ -10,10 +10,8 @@ const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1
 
 describe('playtest bugfixes', () => {
   it('archer unit exists and is gated by archery tech (#34)', () => {
-    expect(UNIT_DEFINITIONS.archer).toBeDefined();
     expect(UNIT_DEFINITIONS.archer.strength).toBeGreaterThan(0);
     const trainable = TRAINABLE_UNITS.find(u => u.type === 'archer');
-    expect(trainable).toBeDefined();
     expect(trainable!.techRequired).toBe('archery');
   });
 

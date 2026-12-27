@@ -53,7 +53,7 @@ describe('governance opportunity (#1373)', () => {
   it('is absent in Era 1, when unrest and therefore governance do nothing yet (#1692 G2)', () => {
     const state = makeGovernanceTestState();
     expect(isGovernanceUnlocked(state, 'player')).toBe(true);
-    expect(getGovernanceOpportunity(state, 'player')).not.toBeNull();
+    expect(getGovernanceOpportunity(state, 'player')?.why).toMatch(/capacity/);
 
     const eraOne = {
       ...state,

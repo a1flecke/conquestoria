@@ -44,22 +44,14 @@ describe('spawnBarbarianCamp', () => {
 
   it('creates a camp on a valid land tile', () => {
     const camp = spawnBarbarianCamp(map, [], [], 42, mkC());
-    expect(camp).not.toBeNull();
-    if (camp) {
-      const tile = map.tiles[hexKey(camp.position)];
-      expect(tile).toBeDefined();
-      expect(fixtureValue(tile).terrain).not.toBe('ocean');
-      expect(fixtureValue(tile).terrain).not.toBe('mountain');
-    }
+    const tile = map.tiles[hexKey(camp!.position)];
+    expect(['ocean', 'coast', 'mountain']).not.toContain(fixtureValue(tile).terrain);
   });
 
   it('avoids spawning near cities', () => {
     const cityPositions = [{ q: 15, r: 15 }];
     const camp = spawnBarbarianCamp(map, cityPositions, [], 99, mkC());
-    if (camp) {
-      const dist = hexDistance(camp.position, { q: 15, r: 15 });
-      expect(dist).toBeGreaterThan(5);
-    }
+    expect(hexDistance(camp!.position, { q: 15, r: 15 })).toBeGreaterThan(5);
   });
 
   it('rejects a candidate that is only far by raw distance but adjacent across the wrap seam (issue #520)', () => {
@@ -530,7 +522,6 @@ describe('processPurposefulBarbarians', () => {
     const result = processPurposefulBarbarians(state);
 
     const spawn = result.spawnedUnits.find(candidate => candidate.campId === 'camp-a-alt-4');
-    expect(spawn).toBeDefined();
     expect(hexKey(spawn!.position)).not.toBe(hexKey({ q: 4, r: 5 }));
   });
 
@@ -786,8 +777,6 @@ describe('processPurposefulBarbarians', () => {
     const result = processPurposefulBarbarians(state);
     const pillageOrder = result.pillageOrders.find(order => order.unitId === 'raider')!;
     const moveOrder = result.moveOrders.find(order => order.unitId === 'raider')!;
-    expect(pillageOrder).toBeDefined();
-    expect(moveOrder).toBeDefined();
 
     // Simulate turn-manager.ts's fixed order: pillage first, then attempt the move.
     const pillaged = applyPillageToState(state, pillageOrder.unitId);
@@ -1075,7 +1064,6 @@ describe('processPurposefulBarbarians', () => {
 
       const result = processPurposefulBarbarians(state);
       const move = result.moveOrders.find(order => order.unitId === raider.id);
-      expect(move).toBeDefined();
       expect(`${move!.toCoord.q},${move!.toCoord.r}`).not.toBe('6,5');
       expect(`${move!.toCoord.q},${move!.toCoord.r}`).not.toBe('6,4');
     });
@@ -1128,7 +1116,6 @@ describe('barbarian camp evolution', () => {
     const next = minorCivsPhase.run(structuredClone(state), createRoundPhaseContext(state, new EventBus()));
 
     const cityState = Object.values(next.minorCivs).find(mc => mc.units.includes(raider.id))!;
-    expect(cityState).toBeDefined();
     // A raider that became a city-state soldier is not left on the barbarian AI's books.
     expect(next.opponentAI!.barbarianHomeCampByUnitId[raider.id]).toBeUndefined();
     // The new city's territory is its own straight away, so it can work it.
@@ -1140,6 +1127,9 @@ describe('barbarian camp evolution', () => {
 
   it('evolves camp at strength 8+', () => {
     const state = createSmallGameBoard({ seed: 'evolve-test' });
+    // A camp within 6 tiles of a city or a waiting settler never evolves.
+    state.units = {};
+    state.cities = {};
     // Clear existing camps so only our test camp is checked
     state.barbarianCamps = {};
     state.barbarianCamps['camp-evolve'] = {
@@ -1150,10 +1140,8 @@ describe('barbarian camp evolution', () => {
     };
 
     const result = checkCampEvolution(state, 50);
-    if (result) {
-      expect(result.newMinorCiv).toBeDefined();
-      expect(result.removeCampId).toBe('camp-evolve');
-    }
+    expect(result?.removeCampId).toBe('camp-evolve');
+    expect(MINOR_CIV_DEFINITIONS.map(definition => definition.id)).toContain(result?.newMinorCiv.definitionId);
   });
 
   it('starts an evolved minor civilization at the local pressure tier rather than distant World Age', () => {
@@ -1367,7 +1355,6 @@ describe('barbarian camp evolution — definition reservation (#1647)', () => {
 
     const result = checkCampEvolution(state, state.turn);
 
-    expect(result).not.toBeNull();
     expect(result!.newMinorCiv.id).not.toBe(conqueredId);
     expect(result!.newMinorCiv.definitionId).not.toBe(historical.definitionId);
     expect(state.minorCivs[conqueredId]).toEqual(before);
@@ -1392,7 +1379,7 @@ describe('barbarian camp evolution — definition reservation (#1647)', () => {
     expect(Object.keys(next.minorCivs)).toHaveLength(Object.keys(state.minorCivs).length + 1);
     const rosters = Object.values(next.minorCivs).flatMap(minorCiv => minorCiv.units);
     expect(new Set(rosters).size).toBe(rosters.length);
-    for (const unitId of unitIds) expect(next.units[unitId]).toBeDefined();
+    for (const unitId of unitIds) expect(next.units[unitId]?.id).toBe(unitId);
   });
 
   it('keeps every living city-state definition reserved', () => {
@@ -1415,7 +1402,6 @@ describe('barbarian camp evolution — definition reservation (#1647)', () => {
 
     const result = checkCampEvolution(state, state.turn);
 
-    expect(result).not.toBeNull();
     expect(result!.newMinorCiv.definitionId).not.toBe(historical.definitionId);
     expect(usedDefinitionIds.has(result!.newMinorCiv.definitionId)).toBe(false);
     expect(result!.newMinorCiv.id).not.toBe(conqueredId);
@@ -1431,7 +1417,7 @@ describe('barbarian camp evolution — definition reservation (#1647)', () => {
 
     expect(checkCampEvolution(state, 10)).toBeNull();
     expect(state).toEqual(before);
-    expect(state.barbarianCamps.camp).toBeDefined();
+    expect(Object.keys(state.barbarianCamps)).toContain('camp');
   });
 
   it('publishes economy and league grace before an evolved camp can be saved', () => {
@@ -1445,8 +1431,7 @@ describe('barbarian camp evolution — definition reservation (#1647)', () => {
     const id = evolved[0];
     const completed = { ...next, turn: next.turn + 1 };
     const loaded = normalizeLoadedStateForTest(JSON.parse(JSON.stringify(completed)));
-    expect(fixtureValue(completed.minorCivs[fixtureValue(id)]).economy).toBeDefined();
-    expect(fixtureValue(completed.minorCivs[fixtureValue(id)]).economy).toEqual(fixtureValue(loaded.minorCivs[fixtureValue(id)]).economy);
+    expect(fixtureValue(fixtureValue(completed.minorCivs[fixtureValue(id)]).economy)).toEqual(fixtureValue(loaded.minorCivs[fixtureValue(id)]).economy);
     expect(completed.minorCivLeagues?.eligibleAfterTurnByMinorCiv[fixtureValue(id)]).toBeGreaterThan(completed.turn);
     expect(completed.minorCivLeagues?.eligibleAfterTurnByMinorCiv[fixtureValue(id)])
       .toBe(loaded.minorCivLeagues?.eligibleAfterTurnByMinorCiv[fixtureValue(id)]);
@@ -1465,7 +1450,7 @@ describe('barbarian camp evolution — definition reservation (#1647)', () => {
 
     const next = minorCivsPhase.run(structuredClone(state), createRoundPhaseContext(state, bus));
 
-    expect(next.barbarianCamps.camp).toBeDefined();
+    expect(Object.keys(next.barbarianCamps)).toContain('camp');
     expect(next.minorCivs).toEqual(minorCivsBefore);
     expect(evolved).toEqual([]);
   });
@@ -1484,9 +1469,7 @@ describe('barbarian camp evolution — definition reservation (#1647)', () => {
     expect(reloaded.cities[historical.cityId]!.owner).toBe('player');
     const beforeEvolution = checkCampEvolution(state, state.turn);
     const afterEvolution = checkCampEvolution(reloaded, reloaded.turn);
-    expect(beforeEvolution).not.toBeNull();
-    expect(afterEvolution).not.toBeNull();
-    expect(afterEvolution?.newMinorCiv.definitionId).toBe(beforeEvolution?.newMinorCiv.definitionId);
+    expect(afterEvolution!.newMinorCiv.definitionId).toBe(beforeEvolution!.newMinorCiv.definitionId);
     expect(afterEvolution?.newMinorCiv.definitionId).not.toBe(historical.definitionId);
   });
 
@@ -1533,7 +1516,6 @@ describe('processBarbarians — city targeting', () => {
     const map = flatMap();
     const barb = createUnit('warrior', 'barbarian', { q: 5, r: 5 }, mkC());
     const result = processBarbarians([], map, [], seed, [barb]);
-    expect(result.cityAttackOrders).toBeDefined();
     expect(result.cityAttackOrders).toHaveLength(0);
   });
 

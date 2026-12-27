@@ -383,8 +383,6 @@ describe('air bases', () => {
       expect(unit.movementPointsLeft).toBe(0);
       const reconEntry = result.state.reconReveals?.find(r => r.ownerCivId === unit.owner && r.expiresAtTurn === patrolState.turn);
       const patrolEntry = result.state.patrolReveals?.find(r => r.ownerCivId === unit.owner && r.expiresAtTurn === patrolState.turn);
-      expect(reconEntry).toBeDefined();
-      expect(patrolEntry).toBeDefined();
       expect(reconEntry!.center).toEqual(patrolEntry!.center);
       expect(reconEntry!.range).toBe(patrolEntry!.range);
     });

@@ -27,7 +27,6 @@ describe('#910 live formation', () => {
     bus.on('diplomacy:treaty-accepted', acceptedEvent);
     const pending = offer(makeVassalageFixture(), bus);
     const request = pending.pendingDiplomacyRequests![0];
-    expect(request).toBeDefined();
     const accepted = acceptDiplomaticRequest(pending, 'overlord', fixtureValue(request).id, bus).state;
     expect(fixtureValue(accepted.civilizations.vassal).diplomacy.vassalage.overlord).toBe('overlord');
     expect(fixtureValue(accepted.civilizations.overlord).diplomacy.vassalage.vassals).toEqual(['vassal']);

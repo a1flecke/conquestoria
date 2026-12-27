@@ -418,17 +418,17 @@ describe('#1007 algorithmic budgets', () => {
 
   it('GUARD 11 sabotage proof — doubled economy-projection work fails', () => {
     const e2 = S('aiRound@e2');
-    for (const key of AI_ROUND_PROJECTION_KEYS) {
-      if ((e2[key] ?? 0) > 0) {
-        expect(() =>
-          expectCounterBudgets(
-            { ...e2, [key]: (e2[key] ?? 0) * 2 },
-            base.budgets.aiRound!,
-            AI_ROUND_PROJECTION_KEYS,
-            'AI round projection',
-          ),
-        ).toThrow();
-      }
+    const exercised = AI_ROUND_PROJECTION_KEYS.filter(key => (e2[key] ?? 0) > 0);
+    expect(exercised, 'the fixture must exercise this work').not.toEqual([]);
+    for (const key of exercised) {
+      expect(() =>
+        expectCounterBudgets(
+          { ...e2, [key]: (e2[key] ?? 0) * 2 },
+          base.budgets.aiRound!,
+          AI_ROUND_PROJECTION_KEYS,
+          'AI round projection',
+        ),
+      ).toThrow();
     }
   });
 
@@ -451,17 +451,17 @@ describe('#1007 algorithmic budgets', () => {
 
   it('GUARD 12 sabotage proof — doubled road/BFS work fails', () => {
     const e2 = S('aiRound@e2');
-    for (const key of ROAD_KEYS) {
-      if ((e2[key] ?? 0) > 0) {
-        expect(() =>
-          expectCounterBudgets(
-            { ...e2, [key]: (e2[key] ?? 0) * 2 },
-            base.budgets.aiRound!,
-            ROAD_KEYS,
-            'AI round road/BFS',
-          ),
-        ).toThrow();
-      }
+    const exercised = ROAD_KEYS.filter(key => (e2[key] ?? 0) > 0);
+    expect(exercised, 'the fixture must exercise this work').not.toEqual([]);
+    for (const key of exercised) {
+      expect(() =>
+        expectCounterBudgets(
+          { ...e2, [key]: (e2[key] ?? 0) * 2 },
+          base.budgets.aiRound!,
+          ROAD_KEYS,
+          'AI round road/BFS',
+        ),
+      ).toThrow();
     }
   });
 

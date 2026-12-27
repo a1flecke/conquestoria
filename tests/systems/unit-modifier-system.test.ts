@@ -64,7 +64,6 @@ describe('UNIT_CLASS_BY_TYPE completeness', () => {
 
   it('every UnitType in UNIT_DEFINITIONS has a non-empty class list', () => {
     for (const type of Object.keys(UNIT_DEFINITIONS) as UnitType[]) {
-      expect(UNIT_CLASS_BY_TYPE[type]).toBeDefined();
       expect(UNIT_CLASS_BY_TYPE[type].length).toBeGreaterThan(0);
     }
   });

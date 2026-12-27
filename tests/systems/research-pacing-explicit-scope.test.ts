@@ -43,7 +43,7 @@ describe('explicit research pacing scope (#1319)', () => {
 
   it('resolves an explicit scope for every authored tech, with no default', () => {
     for (const tech of TECH_TREE) {
-      expect(() => resolveTechPacingMetadata(tech), tech.id).not.toThrow();
+      expect(['city', 'military', 'empire'], tech.id).toContain(resolveTechPacingMetadata(tech).scope);
     }
     expect(untagged.filter(tech => getAuthoredTechPacingScope(tech.id) === undefined).map(t => t.id)).toEqual([]);
   });

@@ -114,7 +114,7 @@ describe('last-seen-presentation', () => {
 
     const next = refreshLastSeenPresentationsForCiv(state, 'player');
 
-    expect(fixtureValue(next.civilizations.player).visibility.lastSeen?.['0,0']).toBeDefined();
+    expect(Object.keys(fixtureValue(next.civilizations.player).visibility.lastSeen ?? {})).toContain('0,0');
     expect(fixtureValue(next.civilizations['ai-1']).visibility.lastSeen?.['0,0']).toBeUndefined();
   });
 
@@ -282,9 +282,8 @@ describe('updateAndRefreshVisibility', () => {
       .filter(([, v]) => v === 'visible')
       .map(([k]) => k);
     expect(visibleKeys.length).toBeGreaterThan(0);
-    for (const key of visibleKeys) {
-      expect(fixtureValue(next.civilizations.player).visibility.lastSeen?.[key]).toBeDefined();
-    }
+    const { lastSeen } = fixtureValue(next.civilizations.player).visibility;
+    expect(visibleKeys.filter(key => !lastSeen?.[key])).toEqual([]);
   });
 
   it('preserves existing fog snapshots and does not clear them', () => {
@@ -419,7 +418,7 @@ describe('refreshLastSeenPresentationsForCiv with the visibility update (#1934)'
 
     const refreshed = refreshLastSeenPresentationsForCiv(next, 'player', update);
 
-    expect(refreshed.civilizations.player!.visibility.lastSeen?.[far]).toBeDefined();
+    expect(Object.keys(refreshed.civilizations.player!.visibility.lastSeen ?? {})).toContain(far);
     expect(refreshed).toEqual(refreshLastSeenPresentationsForCiv(next, 'player'));
   });
 
@@ -504,7 +503,7 @@ describe('seeTilesWithOtherEyes', () => {
     const seen = seeTilesWithOtherEyes(state, 'player', [coord]);
     const visibility = seen.civilizations.player!.visibility;
     expect(visibility.tiles[hexKey(coord)]).toBe('visible');
-    expect(visibility.lastSeen?.[hexKey(coord)]).toBeDefined();
+    expect(Object.keys(visibility.lastSeen ?? {})).toContain(hexKey(coord));
 
     const faded = updateVisibility(visibility, getOwnedUnits(seen, 'player'), seen.map,
       Object.values(seen.cities).filter(city => city.owner === 'player').map(city => city.position)).visibility;

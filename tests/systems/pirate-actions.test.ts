@@ -168,7 +168,7 @@ describe('pirate tribute', () => {
     const next = breakPirateTributeOnAttack(state, current.id, 'player');
 
     expect(fixtureValue(next.pirates!.factions[current.id]).tributeByCiv.player).toBeUndefined();
-    expect(fixtureValue(next.pirates!.factions[other.id]).tributeByCiv.player).toBeDefined();
+    expect(fixtureValue(next.pirates!.factions[other.id]).tributeByCiv.player).toEqual({ paidRound: 10, protectedUntilRound: 30 });
   });
 
   it('creates one demand only for positive projected income and reminds no more often than every eight rounds', () => {

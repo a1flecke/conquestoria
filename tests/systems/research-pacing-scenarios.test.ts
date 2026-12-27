@@ -99,7 +99,6 @@ describe('research pacing scenarios', () => {
       const completed = new Set(output.completedTechIds);
       for (const techId of completed) {
         const tech = techById.get(techId);
-        expect(tech, techId).toBeDefined();
         expect(tech!.era).toBeLessThanOrEqual(output.era);
         expect(tech!.prerequisites.every(prerequisite => completed.has(prerequisite))).toBe(true);
       }
@@ -112,6 +111,7 @@ describe('research pacing scenarios', () => {
   });
 
   it('validates every authored era, standard band gate, tall ceiling, wide floor, and continuity ratio', () => {
-    expect(() => validateResearchPacingScenarios()).not.toThrow();
+    expect(getResearchScenarioOutputs().length).toBeGreaterThan(0);
+    validateResearchPacingScenarios(); // throws, naming the scenario, on any mismatch
   });
 });

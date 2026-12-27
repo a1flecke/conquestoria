@@ -55,7 +55,6 @@ describe('expanded tech tree', () => {
 
   it('supports cross-track prerequisites', () => {
     const ironForging = TECH_TREE.find(t => t.id === 'iron-forging');
-    expect(ironForging).toBeDefined();
     expect(ironForging!.prerequisites).toContain('mining-tech');
   });
 
@@ -84,7 +83,7 @@ describe('expanded tech tree', () => {
     state.completed.push('radio-broadcast');
     const available = getAvailableTechs(state);
 
-    expect(available.find(t => t.id === 'mass-media')).toBeDefined();
+    expect(available.map(t => t.id)).toContain('mass-media');
   });
 });
 
@@ -120,7 +119,7 @@ describe('getAvailableTechs', () => {
   it('unlocks techs when prerequisites are met', () => {
     const state = createTechState();
     const withPrereq = TECH_TREE.find(t => t.prerequisites.length > 0);
-    if (!withPrereq) return;
+    if (!withPrereq) throw new Error('fixture precondition failed: withPrereq');
 
     let available = getAvailableTechs(state);
     expect(available.find(t => t.id === withPrereq.id)).toBeUndefined();
@@ -129,7 +128,7 @@ describe('getAvailableTechs', () => {
       state.completed.push(prereq);
     }
     available = getAvailableTechs(state);
-    expect(available.find(t => t.id === withPrereq.id)).toBeDefined();
+    expect(available.map(t => t.id)).toContain(withPrereq.id);
   });
 
   it('keeps early available techs deterministic for panel guidance', () => {

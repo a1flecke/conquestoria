@@ -383,7 +383,7 @@ describe('getActiveCrisisForCiv', () => {
 
   it('filters by archetype when provided', () => {
     const { state } = opportunisticWarState();
-    expect(getActiveCrisisForCiv(state, 'civB', 'outbreak')).toBeDefined();
+    expect(fixtureValue(getActiveCrisisForCiv(state, 'civB', 'outbreak'))).toEqual(getActiveCrisisForCiv(state, 'civB'));
     expect(getActiveCrisisForCiv(state, 'civB', 'catastrophe')).toBeUndefined();
   });
 });

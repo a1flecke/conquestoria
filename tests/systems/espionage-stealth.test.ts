@@ -37,7 +37,6 @@ describe('getVisibleUnitsForPlayer', () => {
   it('spy without disguise is visible to enemy as spy unit', () => {
     const state = makeStealthState();
     const visible = getVisibleUnitsForPlayer(state.units, state, 'ai-egypt');
-    expect(visible['unit-1']).toBeDefined();
     expect(fixtureValue(visible['unit-1']).type).toBe('spy_scout');
     expect(fixtureValue(visible['unit-1']).owner).toBe('player');
   });
@@ -150,7 +149,7 @@ describe('getVisibleUnitsForPlayer', () => {
 
     const visible = getVisibleUnitsForPlayer(state.units, state, 'player');
 
-    expect(visible.transport).toBeDefined();
+    expect(visible.transport?.id).toBe('transport');
     expect(visible.cargo).toBeUndefined();
   });
 
@@ -165,7 +164,7 @@ describe('getVisibleUnitsForPlayer', () => {
 
     const visible = getVisibleUnitsForPlayer(state.units, state, 'player');
     expect(visible['basilisk']).toBeUndefined();
-    expect(visible['viewer']).toBeDefined();
+    expect(visible['viewer']).toEqual(farViewer);
   });
 
   it('reveals a concealed basilisk when the viewer has an adjacent unit', () => {
@@ -178,7 +177,7 @@ describe('getVisibleUnitsForPlayer', () => {
     const state = { map, units: { basilisk, viewer: adjViewer }, espionage: {}, civilizations: {} } as any;
 
     const visible = getVisibleUnitsForPlayer(state.units, state, 'player');
-    expect(visible['basilisk']).toBeDefined();
+    expect(visible['basilisk']).toEqual(basilisk);
   });
 
   it('does not count transported cargo as an adjacent revealer (only the ship itself counts)', () => {

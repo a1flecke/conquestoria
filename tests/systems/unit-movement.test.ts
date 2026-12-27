@@ -11,7 +11,9 @@ import { EventBus } from '@/kernel/event-bus';
 import { createHotSeatGame } from '@/engine/setup/game-state';
 import { processTurn } from '@/engine/turn/turn-manager';
 import type { GameMap } from '@/core/types';
-import { hexKey } from '@/kernel/hex-utils';
+import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
+import { foundCity } from '@/systems/city-system';
+import { owned } from '../helpers/owned-state';
 import { explainerState } from './helpers/movement-explainer-fixture';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
@@ -216,53 +218,35 @@ describe('trade-winds tech naval movement bonus', () => {
       ],
     }, withTech ? 'trade-winds-with' : 'trade-winds-without');
 
-    // Find a p1 city that has a coastal owned tile
-    const p1CoastalCity = Object.values(base.cities).find(city => {
-      if (city.owner !== 'p1') return false;
-      return city.ownedTiles.some(coord => {
-        const key = `${coord.q},${coord.r}`;
-        const t = base.map.tiles[key]?.terrain;
-        return t === 'coast' || t === 'ocean';
-      });
-    });
-    if (!p1CoastalCity) return null; // skip — no coastal city in this seed
+    // Found p1's city on a land tile with ocean or coast beside it.
+    const isWater = (coord: { q: number; r: number }): boolean =>
+      ['coast', 'ocean'].includes(base.map.tiles[hexKey(coord)]?.terrain ?? '');
+    const shore = fixtureValue(Object.values(base.map.tiles).find(tile =>
+      ['grassland', 'plains'].includes(tile.terrain) && mapNeighbors(base.map, tile.coord).some(isWater)));
+    const p1CoastalCity = foundCity('p1', shore.coord, base.map, base.idCounters);
+    owned(base.civilizations, 'p1').cities.push(p1CoastalCity.id);
 
     const updatedCities = {
       ...base.cities,
       [p1CoastalCity.id]: { ...p1CoastalCity, productionQueue: ['galley'], productionProgress: 999 },
     };
-    const updatedCivs = withTech
-      ? {
-          ...base.civilizations,
-          p1: {
-            ...fixtureValue(base.civilizations['p1']),
-            techState: {
-              ...fixtureValue(base.civilizations['p1']).techState,
-              completed: [...fixtureValue(base.civilizations['p1']).techState.completed, 'trade-winds'],
-            },
-          },
-        }
-      : base.civilizations;
+    owned(owned(base.civilizations, 'p1'), 'techState').completed = ['galleys', ...(withTech ? ['trade-winds'] : [])];
 
-    return { ...base, cities: updatedCities, civilizations: updatedCivs };
+    return { ...base, cities: updatedCities };
   }
 
   it('galley trained with trade-winds researched gets +1 movement (movementBonus=1)', () => {
     const state = makeTradeWindsState(true);
-    if (!state) return; // no coastal city in this map seed — skip
     const next = processTurn(state, new EventBus());
-    const newGalley = Object.values(next.units).find(u => u.owner === 'p1' && u.type === 'galley');
-    if (!newGalley) return; // may have been dropped by production eligibility check
+    const newGalley = fixtureValue(Object.values(next.units).find(u => u.owner === 'p1' && u.type === 'galley'));
     expect(newGalley.movementBonus).toBe(1);
     expect(newGalley.movementPointsLeft).toBe((UNIT_DEFINITIONS.galley?.movementPoints ?? 2) + 1);
   });
 
   it('galley trained WITHOUT trade-winds has no movement bonus', () => {
     const state = makeTradeWindsState(false);
-    if (!state) return;
     const next = processTurn(state, new EventBus());
-    const newGalley = Object.values(next.units).find(u => u.owner === 'p1' && u.type === 'galley');
-    if (!newGalley) return;
+    const newGalley = fixtureValue(Object.values(next.units).find(u => u.owner === 'p1' && u.type === 'galley'));
     expect(newGalley.movementBonus).toBeUndefined();
   });
 });

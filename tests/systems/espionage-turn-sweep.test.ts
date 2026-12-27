@@ -94,7 +94,7 @@ describe('runCounterIntelSweep', () => {
     const second = runCounterIntelSweep(first.state, 'player', 'spy-own');
 
     expect(second).toEqual({ ok: false, reason: 'already-swept' });
-    expect(SWEEP_DENIAL_MESSAGES['already-swept']).toBeTruthy();
+    expect(SWEEP_DENIAL_MESSAGES['already-swept']).toMatch(/\S/);
   });
 
   it('refuses a spy that is not embedded at home', () => {

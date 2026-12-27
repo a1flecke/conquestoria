@@ -137,7 +137,6 @@ describe('composeBarbarianForce', () => {
     } as const;
     const selected = selectBarbarianReinforcement(context);
 
-    expect(selected).toBeDefined();
     expect(getBarbarianReinforcementCandidates(context)).toContain(selected);
     expect(selectBarbarianReinforcement(context)).toBe(selected);
   });

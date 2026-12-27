@@ -543,7 +543,6 @@ describe('executeParadrop — interception', () => {
     const { state, unitId } = makeHostileParadropFixture();
     const result = executeParadrop(withInterceptor(state), unitId, { q: 1, r: 1 });
     if (!result.ok) throw new Error('expected ok');
-    expect(result.interception).toBeDefined();
     expect(result.interception!.interceptorId).toBe('interceptor-1');
   });
 
@@ -555,7 +554,7 @@ describe('executeParadrop — interception', () => {
     } as unknown as GameState);
     const result = executeParadrop(hidden, unitId, { q: 1, r: 1 });
     if (!result.ok) throw new Error('expected ok');
-    expect(result.interception).toBeDefined();
+    expect(result.interception?.interceptorId).toBe('interceptor-1');
   });
 
   it('is deterministic under a fixed seed (same inputs, same outcome, run twice)', () => {
@@ -581,7 +580,6 @@ describe('executeParadrop — interception', () => {
     const result = executeParadrop(withInterceptor(state, 20), unitId, { q: 1, r: 1 });
     if (!result.ok) throw new Error('expected ok');
     const survivor = result.state.units[unitId];
-    expect(survivor).toBeDefined();
     expect(survivor!.position).toEqual({ q: 1, r: 1 });
   });
 

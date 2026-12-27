@@ -189,7 +189,7 @@ describe('typed air mission failure results (#1223)', () => {
     const result = baseNewAirUnit(full, 'city-1', fresh);
     expectRefusal(result, full, 'base-full');
     const check: AirBaseCheck = { ok: false, reason: 'base-full' };
-    expect(AIR_MISSION_FAILURE_MESSAGES[check.reason]).toBeTruthy();
+    expect(AIR_MISSION_FAILURE_MESSAGES[check.reason]).toBe('That base has no free slot for another aircraft.');
   });
 
   describe('hidden state does not leak through a refusal', () => {

@@ -123,7 +123,6 @@ describe('#1041 war weariness counts major-civ wars only', () => {
     expect(rows.find(r => r.label === 'War weariness')?.amount).toBe(8);
 
     const makePeace = getUnrestRecommendations(cityId, state).find(r => r.kind === 'make-peace');
-    expect(makePeace).toBeDefined();
     expect((makePeace?.params as { warCivIds: string[] }).warCivIds).toEqual([otherMajorId]);
 
     expect(generateSummary(state, 'player').atWarWith).toEqual([otherMajorId]);

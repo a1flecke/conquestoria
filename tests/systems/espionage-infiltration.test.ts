@@ -133,7 +133,6 @@ describe('attemptInfiltration', () => {
   it('era2+ success: stationed, removeUnitFromMap true, city vision 5, infiltrationCityId set', () => {
     const civEsp = spyFromUnit(createEspionageCivState(), 'unit-1', 'player', 'spy_informant');
     const result = tryUntil(civEsp, 'spy_informant', r => r.removeUnitFromMap);
-    expect(result).not.toBeNull();
     expect(fixtureValue(result!.civEsp.spies['unit-1']).status).toBe('stationed');
     expect(fixtureValue(result!.civEsp.spies['unit-1']).infiltrationCityId).toBe('city-enemy-1');
     expect(fixtureValue(result!.civEsp.spies['unit-1']).cityVisionTurnsLeft).toBe(5);
@@ -146,18 +145,15 @@ describe('attemptInfiltration', () => {
   it('era1 spy_scout success: stationed off the map, infiltrationCityId set, cityVisionTurnsLeft 5, era1ScoutResult defined', () => {
     const civEsp = spyFromUnit(createEspionageCivState(), 'unit-1', 'player', 'spy_scout');
     const result = tryUntil(civEsp, 'spy_scout', r => r.removeUnitFromMap && !r.caught && r.era1ScoutResult !== undefined);
-    expect(result).not.toBeNull();
     expect(result!.removeUnitFromMap).toBe(true);
     expect(fixtureValue(result!.civEsp.spies['unit-1']).status).toBe('stationed');
     expect(fixtureValue(result!.civEsp.spies['unit-1']).infiltrationCityId).toBe('city-enemy-1');
     expect(fixtureValue(result!.civEsp.spies['unit-1']).cityVisionTurnsLeft).toBe(5);
-    expect(result!.era1ScoutResult).toBeDefined();
   });
 
   it('failure (not caught): spy status cooldown, stays on map', () => {
     const civEsp = spyFromUnit(createEspionageCivState(), 'unit-1', 'player', 'spy_scout');
     const result = tryUntil(civEsp, 'spy_scout', r => !r.removeUnitFromMap && !r.caught && r.era1ScoutResult === undefined);
-    expect(result).not.toBeNull();
     expect(fixtureValue(result!.civEsp.spies['unit-1']).status).toBe('cooldown');
     expect(fixtureValue(result!.civEsp.spies['unit-1']).cooldownTurns).toBeGreaterThan(0);
   });
@@ -166,7 +162,6 @@ describe('attemptInfiltration', () => {
   it('caught: caught flag true, removeUnitFromMap false so caller handles deletion', () => {
     const civEsp = spyFromUnit(createEspionageCivState(), 'unit-1', 'player', 'spy_scout');
     const result = tryUntil(civEsp, 'spy_scout', r => r.caught);
-    expect(result).not.toBeNull();
     expect(result!.caught).toBe(true);
     // removeUnitFromMap is false — caller must delete the unit based on caught flag
     expect(result!.removeUnitFromMap).toBe(false);
@@ -435,7 +430,6 @@ describe('mission success % in panel data', () => {
   it('getEspionagePanelData includes missionSuccessChances for stationed infiltrated spy', () => {
     const state = makeStationedSpyState();
     const data = getEspionagePanelData(state);
-    expect(data.missionSuccessChances).toBeDefined();
     expect(Object.keys(data.missionSuccessChances ?? {}).length).toBeGreaterThan(0);
     // player has 'writing' tech which gates stage-1 only; gather_intel is stage-2, so might be absent
     // at minimum some chance should be present

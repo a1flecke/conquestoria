@@ -29,8 +29,9 @@ describe('minor-civ scenario fixtures are valid at creation (#1648)', () => {
     // The slowest fixture took 3.8 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
     it(`${name}: the whole shared invariant set holds before any turn runs`, () => {
       for (const seed of [...CONSUMER_SEEDS(name), ...SWEEP_SEEDS]) {
-        const { state } = build(seed);
-        expect(() => assertSaveStateInvariants(state, `${name} @ ${seed}`), `${name} @ ${seed}`).not.toThrow();
+        const { state, minorCivId } = build(seed);
+        expect(state.minorCivs[minorCivId]?.isDestroyed, `${name} @ ${seed}`).toBe(false);
+        assertSaveStateInvariants(state, `${name} @ ${seed}`);
       }
     }, simTimeout(1_877));
   }
@@ -41,7 +42,7 @@ describe('minor-civ scenario fixtures are valid at creation (#1648)', () => {
       const campKeys = new Set(Object.values(state.barbarianCamps).map(camp => hexKey(camp.position)));
       expect(campKeys.size, seed).toBe(Object.keys(state.barbarianCamps).length);
       for (const camp of Object.values(state.barbarianCamps)) {
-        expect(state.map.tiles[hexKey(camp.position)], `${seed} ${camp.id}`).toBeDefined();
+        expect(state.map.tiles[hexKey(camp.position)]?.coord, `${seed} ${camp.id}`).toEqual(camp.position);
       }
       for (const unit of Object.values(state.units)) {
         expect(campKeys.has(hexKey(unit.position)), `${seed} ${unit.id}`).toBe(false);

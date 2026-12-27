@@ -86,7 +86,7 @@ describe('#1001 ELIMINATED_CIV_AREAS covers every GameState key', () => {
 
   it('every area has a why, and teardown areas have a scan', () => {
     for (const [key, area] of AREA_ENTRIES) {
-      expect(area.why, `${key} needs a rationale`).toBeTruthy();
+      expect(area.why, `${key} needs a rationale`).toMatch(/\S/);
       if (area.kind === 'teardown') expect(typeof area.scan, `${key} teardown needs a scan`).toBe('function');
     }
     expect(TEARDOWN_AREAS.length).toBeGreaterThan(10);
@@ -239,10 +239,9 @@ describe('#1001 every teardown area is actually asserted', () => {
 
   for (const area of TEARDOWN_AREAS) {
     it(`${area}: a planted eliminated-civ reference is caught`, () => {
-      const planter = planters[area];
-      expect(planter, `no planter fixture for teardown area "${area}"`).toBeTruthy();
+      const planter = fixtureValue(planters[area]);
       const state = baseEliminatedState(`elim-plant-${area}`);
-      planter!(state);
+      planter(state);
       let message = '';
       try { assertEliminatedCivHasNoLiveEntities(state); } catch (e) { message = (e as Error).message; }
       expect(message, `${area} planter did not trip the validator`).toContain(`[${area}]`);
@@ -255,7 +254,7 @@ describe('#1001 historical records survive elimination', () => {
     let state = withCities(newGame('elim-historical'));
     for (let i = 0; i < 3; i++) state = workingStateOf(processTurn(state, new EventBus()));
     state = workingStateOf(eliminate(state, 'ai-1'));
-    expect(() => assertEliminatedCivHasNoLiveEntities(state)).not.toThrow(); // real teardown is clean first
+    assertEliminatedCivHasNoLiveEntities(state); // real teardown is clean first
 
     state.discoveredWonders = { 'great-library': 'ai-1' };
     state.wonderDiscoverers = { 'great-library': ['ai-1', 'player'] };
@@ -263,12 +262,12 @@ describe('#1001 historical records survive elimination', () => {
     state.religions = { 'religion-ai-1': { id: 'religion-ai-1', name: 'Old Faith', ownerCivId: 'ai-1', foundedTurn: 8 } as never };
     state.dominationIntel = { player: { defeatsByCivId: { 'ai-1': { civId: 'ai-1', civName: 'Gone', observedTurn: 3, defeatedById: 'player', source: 'participant' } }, reportsByContenderId: {} } };
 
-    expect(() => assertEliminatedCivHasNoLiveEntities(state)).not.toThrow();
+    assertEliminatedCivHasNoLiveEntities(state);
     // ...and the records are still there.
     expect(state.discoveredWonders['great-library']).toBe('ai-1');
     expect(fixtureValue(state.completedLegendaryWonders['colossus']).ownerId).toBe('ai-1');
-    expect(state.religions['religion-ai-1']).toBeDefined();
-    expect(fixtureValue(state.dominationIntel['player']).defeatsByCivId['ai-1']).toBeDefined();
+    expect(state.religions['religion-ai-1']?.ownerCivId).toBe('ai-1');
+    expect(fixtureValue(state.dominationIntel['player']).defeatsByCivId['ai-1']?.civId).toBe('ai-1');
   });
 });
 
@@ -289,7 +288,7 @@ describe('#1001 long post-elimination simulation', () => {
     for (let i = 0; i < 6; i++) state = workingStateOf(processTurn(state, new EventBus()));
 
     state = workingStateOf(eliminate(state, 'ai-1'));
-    expect(() => assertEliminatedCivHasNoLiveEntities(state)).not.toThrow();
+    assertEliminatedCivHasNoLiveEntities(state);
 
     for (let turn = 0; turn < 25; turn++) {
       state = workingStateOf(processTurn(state, new EventBus()));
@@ -313,7 +312,7 @@ describe('#1001 long post-elimination simulation', () => {
 
     const parsed = parseSaveFile(serializeSaveFile(state));
     if (parsed.status !== 'success') throw new Error(`reload failed: ${parsed.message}`);
-    expect(() => assertEliminatedCivHasNoLiveEntities(parsed.state)).not.toThrow();
+    assertEliminatedCivHasNoLiveEntities(parsed.state);
     expect(fixtureValue(parsed.state.civilizations['ai-1']).isEliminated).toBe(true);
     expect(fixtureValue(parsed.state.civilizations['ai-2']).isEliminated).toBe(true);
   }, 30_000);

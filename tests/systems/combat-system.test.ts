@@ -425,7 +425,7 @@ describe('resolveCombat', () => {
   it('defender on hills takes less damage than on plains (same seed)', () => {
     const hillsTile = Object.values(map.tiles).find(t => t.terrain === 'hills');
     const plainsTile = Object.values(map.tiles).find(t => t.terrain === 'plains');
-    if (!hillsTile || !plainsTile) return;
+    if (!hillsTile || !plainsTile) throw new Error('fixture precondition failed: hillsTile || !plainsTile');
 
     const attacker = createUnit('warrior', 'p1', { q: 10, r: 10 }, mkC());
     const hillsDefender = createUnit('warrior', 'p2', hillsTile.coord, mkC());
@@ -441,7 +441,7 @@ describe('resolveCombat', () => {
 
   it('prydain homeland defense reduces damage on owned tiles', () => {
     const plainsTile = Object.values(map.tiles).find(t => t.terrain === 'plains');
-    if (!plainsTile) return;
+    if (!plainsTile) throw new Error('fixture precondition failed: plainsTile');
 
     const ownedMap = draftOf(map);
     ownedMap.tiles[hexKey(plainsTile.coord)]!.owner = 'p2';
@@ -713,7 +713,6 @@ describe('combat doctrine catalog (#537)', () => {
     expect(airBombardDefinitions.length).toBeGreaterThan(0);
     for (const definition of airBombardDefinitions) {
       const doctrine = definition.airInterceptionDefense;
-      expect(doctrine, definition.type).toBeDefined();
       const multiplier = doctrine?.kind === 'turret-fire'
         ? doctrine.counterDamageMultiplier
         : doctrine?.incomingDamageMultiplier;

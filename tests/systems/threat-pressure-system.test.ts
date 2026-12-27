@@ -82,7 +82,6 @@ describe('landmass tagging', () => {
     );
     expect(landTiles.length).toBeGreaterThan(0);
     for (const tile of landTiles) {
-      expect(tile.regionKey, `tile at ${tile.coord.q},${tile.coord.r} missing regionKey`).toBeDefined();
       expect(tile.regionKey).toMatch(/^(continent|island)-\d+$/);
     }
   });

@@ -47,7 +47,6 @@ describe('era 12 tech tree', () => {
 
   it('cyber-warfare unlocks cyber_unit', () => {
     const tech = era12Techs.find(t => t.id === 'cyber-warfare');
-    expect(tech).toBeDefined();
     expect(tech!.unlocksUnits).toContain('cyber_unit');
   });
 
@@ -93,7 +92,6 @@ describe('era 12 units — spec stats', () => {
 
   it('cyber_unit in TRAINABLE_UNITS gated by cyber-warfare, no trainedFromBuilding', () => {
     const entry = TRAINABLE_UNITS.find(u => u.type === 'cyber_unit');
-    expect(entry).toBeDefined();
     expect(entry!.techRequired).toBe('cyber-warfare');
     expect(entry!.trainedFromBuilding).toBeUndefined();
     expect(entry!.cost).toBe(338);
@@ -107,15 +105,11 @@ describe('era 12 units — spec stats', () => {
 
 describe('era 12 units — SFX catalog', () => {
   it('stealth_bomber has ranged-loose, ranged-impact, and death SFX', () => {
-    const sfx = UNIT_SFX['stealth_bomber'];
-    expect(sfx).toBeDefined();
-    expect(sfx!['ranged-loose']).toBeDefined();
-    expect(sfx!['ranged-impact']).toBeDefined();
-    expect(sfx!['death']).toBeDefined();
+    expect(Object.keys(UNIT_SFX['stealth_bomber'] ?? {}).sort()).toEqual(['death', 'ranged-impact', 'ranged-loose']);
   });
 
   it('cyber_unit has death SFX', () => {
-    expect(UNIT_SFX['cyber_unit']?.['death']).toBeDefined();
+    expect(Object.keys(UNIT_SFX['cyber_unit'] ?? {})).toEqual(['death']);
   });
 });
 
@@ -124,9 +118,7 @@ describe('ERA_NAMES', () => {
     expect(ERA_NAMES[12]).toBe('Information Age');
   });
   it('ERA_NAMES[8] through [11] are all defined', () => {
-    for (const era of [8, 9, 10, 11]) {
-      expect(ERA_NAMES[era], `ERA_NAMES[${era}] missing`).toBeDefined();
-    }
+    expect([8, 9, 10, 11].map(era => ERA_NAMES[era])).toEqual(['Nationalist', 'Progressive', 'Cold War', 'Space Race']);
   });
 });
 
@@ -180,7 +172,6 @@ describe('geneTherapyReady — combat survival', () => {
       attackerPosition: { q: 0, r: 0 }, defenderPosition: { q: 1, r: 0 },
     };
     const applied = applyCombatOutcomeToState(state, result, 42);
-    expect(applied.state.units['a1']).toBeDefined();
     expect(fixtureValue(applied.state.units['a1']).health).toBe(1);
     expect(fixtureValue(applied.state.units['a1']).geneTherapyReady).toBe(false);
     expect(applied.attackerDefeated).toBe(false);
@@ -340,7 +331,6 @@ describe('#544 MR4 — Last Stand Hold save', () => {
       splashHits: [{ unitId: 'splash-target', damage: 999 }],
     };
     const applied = applyCombatOutcomeToState(state, result, 42);
-    expect(applied.state.units['splash-target']).toBeDefined();
     expect(fixtureValue(applied.state.units['splash-target']).health).toBe(1);
   });
 
@@ -365,7 +355,7 @@ describe('#544 MR4 — Last Stand Hold save', () => {
     };
     const applied = applyCombatOutcomeToState(state, result, 42);
     expect(fixtureValue(applied.state.units['a6']).geneTherapyReady).toBe(false);
-    expect(fixtureValue(applied.state.units['a6']).lastStandHold).toBeDefined();
+    expect(fixtureValue(applied.state.units['a6']).lastStandHold).toEqual({ formationId: 'f5', defenseBonusMultiplier: 1.15, expiresTurn: 2 });
   });
 
   it('review addition: the Hold save also pre-empts naval prize-capture -- a defeated attacker under Last Stand survives at 1 HP under its ORIGINAL owner instead of being captured by the enemy', () => {
@@ -409,7 +399,6 @@ describe('cyber_unit capture', () => {
       attackerPosition: { q: 1, r: 0 }, defenderPosition: { q: 0, r: 0 },
     };
     const applied = applyCombatOutcomeToState(state, result, 42);
-    expect(applied.state.units['cu1']).toBeDefined();
     expect(fixtureValue(applied.state.units['cu1']).owner).toBe('p2');
     expect(applied.defenderDefeated).toBe(false);
     expect(fixtureValue(applied.state.civilizations['p1']).units).not.toContain('cu1');
@@ -430,7 +419,6 @@ describe('cyber_unit capture', () => {
       attackerPosition: { q: 0, r: 0 }, defenderPosition: { q: 1, r: 0 },
     };
     const applied = applyCombatOutcomeToState(state, result, 42);
-    expect(applied.state.units['cu2']).toBeDefined();
     expect(fixtureValue(applied.state.units['cu2']).owner).toBe('p2');
     expect(applied.attackerDefeated).toBe(false);
     expect(fixtureValue(applied.state.civilizations['p1']).units).not.toContain('cu2');
@@ -671,7 +659,6 @@ describe('gene therapy pre-charge (Task 5)', () => {
     const bus = new EventBus();
     const result = processTurn(stateWithQueue, bus);
     const newWarrior = Object.values(result.units).find(u => u.type === 'warrior' && u.owner === 'p1');
-    expect(newWarrior).toBeDefined();
     expect(newWarrior!.geneTherapyReady).toBe(true);
   });
 
@@ -692,7 +679,6 @@ describe('gene therapy pre-charge (Task 5)', () => {
     const bus = new EventBus();
     const result = processTurn(stateWithQueue, bus);
     const newWarrior = Object.values(result.units).find(u => u.type === 'warrior' && u.owner === 'p1');
-    expect(newWarrior).toBeDefined();
     expect(newWarrior!.geneTherapyReady).toBeUndefined();
   });
 
@@ -713,7 +699,6 @@ describe('gene therapy pre-charge (Task 5)', () => {
     const bus = new EventBus();
     const result = processTurn(stateWithQueue, bus);
     const newWarrior = Object.values(result.units).find(u => u.type === 'warrior' && u.owner === 'p1');
-    expect(newWarrior).toBeDefined();
     expect(newWarrior!.geneTherapyReady).toBe(false);
   });
 });

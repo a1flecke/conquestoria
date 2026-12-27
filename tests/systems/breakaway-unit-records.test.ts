@@ -58,7 +58,7 @@ describe('breakaway secession carries owner-keyed unit records with its units', 
     expect(spy?.owner).toBe('ai-1');
     expect(fixtureValue(after.civilizations['ai-1']).units).toContain(spyId);
     expect(fixtureValue(after.civilizations[`breakaway-${cityId}`]).units).not.toContain(spyId);
-    expect(after.espionage?.['ai-1']?.spies[spyId]).toBeDefined();
+    expect(Object.keys(after.espionage?.['ai-1']?.spies ?? {})).toContain(spyId);
     expect(hexDistance(spy!.position, cityPosition)).toBe(1);
   });
 
@@ -67,10 +67,9 @@ describe('breakaway secession carries owner-keyed unit records with its units', 
   it('a loyal spy in the territory never ends up stacked with a unit that seceded', () => {
     const { state, cityId, spyId } = breakawayWithOwnedRecords('breakaway-spy-stack');
     const city = fixtureValue(state.cities[cityId]);
-    const territoryTile = city.ownedTiles.find(coord => hexKey(coord) !== hexKey(city.position)
+    const territoryTile = fixtureValue(city.ownedTiles.find(coord => hexKey(coord) !== hexKey(city.position)
       && state.map.tiles[hexKey(coord)]?.terrain !== 'ocean' && state.map.tiles[hexKey(coord)]?.terrain !== 'coast'
-      && state.map.tiles[hexKey(coord)]?.terrain !== 'mountain')!;
-    expect(territoryTile, 'the city owns a land tile besides its centre').toBeDefined();
+      && state.map.tiles[hexKey(coord)]?.terrain !== 'mountain'));
     state.units[spyId] = { ...fixtureValue(state.units[spyId]), position: { ...territoryTile } };
     const warrior = createUnit('warrior', 'ai-1', territoryTile, state.idCounters);
     state.units[warrior.id] = warrior;
@@ -147,8 +146,8 @@ describe('breakaway secession carries owner-keyed unit records with its units', 
     for (const id of eliminated) expect(fixtureValue(after.civilizations[breakawayId]).diplomacy.relationships[id]).toBeUndefined();
     for (const [id, civ] of Object.entries(after.civilizations)) {
       if (id === breakawayId || civ.isEliminated) continue;
-      expect(civ.diplomacy.relationships[breakawayId], id).toBeDefined();
-      expect(fixtureValue(after.civilizations[breakawayId]).diplomacy.relationships[id], id).toBeDefined();
+      expect(Object.keys(civ.diplomacy.relationships), id).toContain(breakawayId);
+      expect(Object.keys(fixtureValue(after.civilizations[breakawayId]).diplomacy.relationships)).toContain(id);
     }
   });
 

@@ -466,7 +466,7 @@ describe('city-capture-system', () => {
     expect(getCivilizationLiveness(next, breakawayId)).toEqual({ living: true, reason: 'settler' });
     expect(fixtureValue(next.civilizations[breakawayId]).cities).toEqual([]);
     expect(fixtureValue(next.civilizations[breakawayId]).units).toEqual(['unit-breakaway']);
-    expect(fixtureValue(next.civilizations.player).diplomacy.relationships[breakawayId]).toBeDefined();
+    expect(Object.keys(fixtureValue(next.civilizations.player).diplomacy.relationships)).toContain(breakawayId);
     expect(reconcileCivilizationLiveness(next, next).transitions).toEqual([]);
     assertSaveStateInvariants(next, `breakaway settler ${entry}`);
     expect(state).toEqual(before);
@@ -744,7 +744,6 @@ describe('city-capture-system', () => {
     const result = resolveMajorCityCapture(state, 'athens', 'player', 'occupy', 1);
     const captured = result.state.cities.athens;
 
-    expect(captured).toBeDefined();
     // Population halves (4 → 2), workers must be assigned to valid tiles
     expect(captured!.workedTiles.length).toBeGreaterThan(0);
     // Every worked tile must be in the city's ownedTiles
@@ -876,7 +875,7 @@ describe('city-capture-system', () => {
       expect(result.state.units.attacker!.health).toBeLessThan(before);
       expect(result.state.units.attacker!.hasActed).toBe(true);
       expect(result.state.units.attacker!.movementPointsLeft).toBe(0);
-      expect(result.state.cities.athens).toBeDefined(); // still owned by defender
+      expect(result.state.cities.athens?.owner).toBe(state.cities.athens!.owner); // still owned by defender
     });
 
     it('a gene-therapy-ready attacker survives lethal wall counter-fire at 1 HP and spends the charge', () => {
@@ -1222,7 +1221,7 @@ describe('#887 MR1 — recordCityCaptureCareerEvents (city-captured attribution)
     owned(state.civilizations, 'player').generalHistory = [];
     state.units.captor = { ...fixtureValue(state.units.captor), seizeGrantedBy: { generalDefinitionId: 'gen_sun_tzu', turn: 5 } };
 
-    expect(() => recordCityCaptureCareerEvents(state, 'athens', 'Athens', 'player', 'captor')).not.toThrow();
+    expect(recordCityCaptureCareerEvents(state, 'athens', 'Athens', 'player', 'captor')).toEqual(state);
   });
 });
 
@@ -1267,7 +1266,7 @@ describe('a wonder follows its city (#1755 W1)', () => {
 
   it('razing the city destroys the wonder: its former owner stops drawing the bonus and it can be rebuilt', () => {
     const { state, cityId } = worldWithWonderCity();
-    expect(state.completedLegendaryWonders?.['great-pyramid']).toBeDefined();
+    expect(state.completedLegendaryWonders?.['great-pyramid']?.cityId).toBe(cityId);
 
     const razed = resolveMajorCityCapture(state, cityId, 'player', 'raze', 10).state;
 
@@ -1320,13 +1319,13 @@ describe('a spy never stays infiltrated in a city its own civ takes (#1934)', ()
     expect(fixtureValue(next.espionage!.player).spies['spy-1']).toMatchObject({
       status: 'cooldown', infiltrationCityId: null, targetCivId: null, currentMission: null,
     });
-    expect(() => assertEspionageSpyIntegrity(next)).not.toThrow();
+    assertEspionageSpyIntegrity(next);
   });
 
   it('an occupying capture withdraws the captor\'s spy too', () => {
     const next = resolveMajorCityCapture(captureWorldWithCaptorSpy(), 'athens', 'player', 'occupy', 10).state;
     expect(fixtureValue(next.cities.athens).owner).toBe('player');
     expect(fixtureValue(fixtureValue(next.espionage!.player).spies['spy-1']).status).toBe('cooldown');
-    expect(() => assertEspionageSpyIntegrity(next)).not.toThrow();
+    assertEspionageSpyIntegrity(next);
   });
 });

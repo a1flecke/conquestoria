@@ -860,7 +860,7 @@ describe('#927 Bureaucracy unrest relief', () => {
     };
 
     const playerRows = getUnrestPressureBreakdown('city-1', state);
-    expect(playerRows.find(r => r.label === 'Bureaucratic administration')).toBeDefined();
+    expect(playerRows.map(r => r.label)).toContain('Bureaucratic administration');
 
     const aiRows = getUnrestPressureBreakdown('ai1-city-1', state);
     expect(aiRows).toContainEqual({ label: 'Empire overextension', amount: 9 });
@@ -1373,7 +1373,6 @@ describe('unrest pressure breakdown (#552)', () => {
     };
     const rows = getUnrestPressureBreakdown('city-1', revolting, 0);
     const contagionRow = rows.find(r => r.label === 'Uprising contagion');
-    expect(contagionRow).toBeDefined();
     expect(contagionRow!.amount).toBeGreaterThan(0);
   });
 
@@ -1382,7 +1381,6 @@ describe('unrest pressure breakdown (#552)', () => {
     const withTemple = addBuilding(state, 'city-1', 'temple');
     const rows = getUnrestPressureBreakdown('city-1', withTemple, 0);
     const row = rows.find(r => r.label === 'Happiness buildings');
-    expect(row).toBeDefined();
     expect(row!.amount).toBe(-2);
   });
 
@@ -1396,7 +1394,6 @@ describe('unrest pressure breakdown (#552)', () => {
       };
       const rows = getUnrestPressureBreakdown('city-1', withFaith, 0);
       const row = rows.find(r => r.label === 'Religious serenity');
-      expect(row).toBeDefined();
       expect(row!.amount).toBe(-2);
     });
 
@@ -2130,7 +2127,7 @@ describe('#927 Rung 6 (final) — Federal Autonomy', () => {
         civilizations: { ...state.civilizations, 'ai-1': { ...fixtureValue(state.civilizations['ai-1']), cities: Object.keys(aiCities) } },
       };
 
-      expect(getUnrestPressureBreakdown('city-1', state).find(r => r.label === 'Federal Autonomy')).toBeDefined();
+      expect(getUnrestPressureBreakdown('city-1', state).map(r => r.label)).toContain('Federal Autonomy');
       const aiRows = getUnrestPressureBreakdown('ai1-city-1', state);
       expect(aiRows).toContainEqual({ label: 'Empire overextension', amount: 9 });
       expect(aiRows.find(r => r.label === 'Federal Autonomy')).toBeUndefined();
@@ -2159,7 +2156,7 @@ describe('#919 MR2 — save compatibility and hot-seat', () => {
       cityPosition: { q: 9, r: 0 }, capitalPosition: { q: 0, r: 0 }, era: 2,
     });
     const withCh = addBuilding(state, 'city-1', 'courthouse');
-    expect(() => processFactionTurn(withCh, bus)).not.toThrow();
+    expect(fixtureValue(processFactionTurn(withCh, bus).cities['city-1']).buildings).toContain('courthouse');
     expect(computeUnrestPressure('city-1', withCh, 0))
       .toBeLessThan(computeUnrestPressure('city-1', state, 0));
   });

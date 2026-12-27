@@ -67,7 +67,7 @@ describe('unit upgrade-chain integrity', () => {
 
     describe(`${entry.type} -> ${entry.upgradesTo}`, () => {
       it('upgrade target exists', () => {
-        expect(UNIT_DEFINITIONS[entry.upgradesTo!]).toBeDefined();
+        expect(UNIT_DEFINITIONS[entry.upgradesTo!].type).toBe(entry.upgradesTo);
       });
 
       it('upgrade target is available no later than the obsoleting tech (no upgrade gap)', () => {
@@ -75,8 +75,6 @@ describe('unit upgrade-chain integrity', () => {
         if (!targetEntry?.techRequired) return; // ungated target — always available, no gap possible
         const obsoletingEra = TECH_ERA_BY_ID.get(entry.obsoletedByTech!);
         const targetEra = TECH_ERA_BY_ID.get(targetEntry.techRequired);
-        expect(targetEra).toBeDefined();
-        expect(obsoletingEra).toBeDefined();
         expect(targetEra!).toBeLessThanOrEqual(obsoletingEra!);
       });
 
@@ -98,8 +96,7 @@ describe('unit upgrade-chain integrity', () => {
   it('documented exemption list matches an actual pair in the roster', () => {
     for (const key of TEMPORARY_STRENGTH_EXEMPTIONS) {
       const [from, to] = key.split('->') as [UnitType, UnitType];
-      const entry = TRAINABLE_UNITS.find(u => u.type === from && u.upgradesTo === to);
-      expect(entry, key).toBeDefined();
+      expect(TRAINABLE_UNITS.find(u => u.type === from)?.upgradesTo, key).toBe(to);
     }
   });
 });

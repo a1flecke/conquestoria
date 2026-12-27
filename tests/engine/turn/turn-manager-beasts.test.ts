@@ -25,10 +25,7 @@ function completedTechsForEra(era: number): string[] {
 describe('turn-manager beast wiring', () => {
   it('eventually spawns a beast unit from an awakened lair and emits beast:awakened', () => {
     const state = createNewGame('rome', 'beast-turn-seed', 'small', 'Beast Turn Test');
-    if (!state.beasts || Object.keys(state.beasts.lairs).length === 0) {
-      // Small maps may have no valid habitat tiles for this seed — skip rather than fail
-      return;
-    }
+    if (!state.beasts || Object.keys(state.beasts.lairs).length === 0) throw new Error('fixture seed placed no beast lair');
     // Preset era to the minimum awakenEra of placed lairs so the test doesn't
     // depend on which beasts the seeded shuffle placed (roster size changes as
     // new beast types are added, shifting the shuffle order).

@@ -188,7 +188,7 @@ describe('settlement system (#988)', () => {
       const state = makeWarGoalFixture(bus, { defenderHuman: true });
       const next = proposeSettlement(state, 'attacker', 'defender', [], bus);
       expect(isAtWar(fixtureValue(next.civilizations['attacker']).diplomacy, 'defender')).toBe(true);
-      expect(getPendingSettlementOfferForPair(next, 'attacker', 'defender')).toBeDefined();
+      expect(getPendingSettlementOfferForPair(next, 'attacker', 'defender')).toMatchObject({ fromCivId: 'attacker', toCivId: 'defender' });
     });
   });
 

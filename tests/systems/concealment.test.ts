@@ -297,8 +297,7 @@ describe('submarine/destroyer content honesty', () => {
   });
 
   it('BUILDINGS still has an entry for coastal_battery and radar_station (sanity)', () => {
-    expect(BUILDINGS.coastal_battery).toBeDefined();
-    expect(BUILDINGS.radar_station).toBeDefined();
+    expect(Object.keys(BUILDINGS)).toEqual(expect.arrayContaining(['coastal_battery', 'radar_station']));
   });
 });
 

@@ -149,7 +149,6 @@ describe('resolveStrategicStrike (#545 MR3 §7)', () => {
     const result = resolveStrategicStrike(state, 'attacker', 'target');
     if (!result.ok) throw new Error(`expected ok, got reason=${result.reason}`);
     expect(result.cityResult.outcome).not.toBe('destroyed');
-    expect(result.state.cities.target).toBeDefined();
     expect(fixtureValue(result.state.cities.target).hp).toBe(1);
   });
 

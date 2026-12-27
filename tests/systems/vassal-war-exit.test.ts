@@ -74,7 +74,7 @@ describe('#1054 vassal leaves a war when its overlord makes peace', () => {
     expect(atWar(state, fixtureValue(O), fixtureValue(E))).toBe(false);
     expect(atWar(state, fixtureValue(V), fixtureValue(E))).toBe(false); // #1054: vassal follows the overlord out
     expect(atWar(state, fixtureValue(E), fixtureValue(V))).toBe(false); // bilateral
-    expect(() => assertBilateralWar(state)).not.toThrow();
+    assertBilateralWar(state);
   });
 
   it('works when the vassal belongs to the OTHER peace party', () => {
@@ -90,7 +90,7 @@ describe('#1054 vassal leaves a war when its overlord makes peace', () => {
 
     expect(atWar(state, fixtureValue(V), fixtureValue(E))).toBe(false);
     expect(atWar(state, fixtureValue(E), fixtureValue(V))).toBe(false);
-    expect(() => assertBilateralWar(state)).not.toThrow();
+    assertBilateralWar(state);
   });
 
   it('the AI-consent peace path (proposeTreatyAgreement) also frees the vassal', () => {
@@ -106,7 +106,7 @@ describe('#1054 vassal leaves a war when its overlord makes peace', () => {
 
     expect(atWar(state, fixtureValue(O), fixtureValue(E))).toBe(false); // consent granted
     expect(atWar(state, fixtureValue(V), fixtureValue(E))).toBe(false);
-    expect(() => assertBilateralWar(state)).not.toThrow();
+    assertBilateralWar(state);
   });
 
   it('the human-accepted peace-request path (acceptDiplomaticRequest) also frees the vassal', () => {
@@ -119,12 +119,11 @@ describe('#1054 vassal leaves a war when its overlord makes peace', () => {
     const bus = new EventBus();
     state = published(bus, enqueuePeaceRequest(state, fixtureValue(E), fixtureValue(O)));
     const req = state.pendingDiplomacyRequests!.find(r => r.type === 'peace');
-    expect(req).toBeDefined();
     state = acceptDiplomaticRequest(state, fixtureValue(O), req!.id, bus).state;
 
     expect(atWar(state, fixtureValue(O), fixtureValue(E))).toBe(false);
     expect(atWar(state, fixtureValue(V), fixtureValue(E))).toBe(false);
-    expect(() => assertBilateralWar(state)).not.toThrow();
+    assertBilateralWar(state);
   });
 
   it('emits diplomacy:vassal-auto-peace for each freed vassal', () => {
@@ -154,7 +153,7 @@ describe('#1054 vassal leaves a war when its overlord makes peace', () => {
       expect(atWar(state, fixtureValue(V), fixtureValue(E))).toBe(false); // freed
       expect(atWar(state, fixtureValue(V), fixtureValue(F))).toBe(true);  // O still at war with F — untouched
       expect(atWar(state, fixtureValue(O), fixtureValue(F))).toBe(true);
-      expect(() => assertBilateralWar(state)).not.toThrow();
+      assertBilateralWar(state);
     });
 
     it('an unrelated overlord war (no vassal involved) is untouched', () => {
@@ -208,7 +207,7 @@ describe('#1054 vassal leaves a war when its overlord makes peace', () => {
     const reloaded = normalizeLoadedState(JSON.parse(JSON.stringify(state)) as GameState);
     expect(atWar(reloaded, fixtureValue(V), fixtureValue(E))).toBe(false);
     expect(atWar(reloaded, fixtureValue(E), fixtureValue(V))).toBe(false);
-    expect(() => assertBilateralWar(reloaded)).not.toThrow();
+    assertBilateralWar(reloaded);
   });
 
   it('hot seat: reconciliation is simulation-authoritative and the notice reaches only the vassal seat', () => {
@@ -238,7 +237,7 @@ describe('#1054 vassal leaves a war when its overlord makes peace', () => {
     expect(atWar(state, V, enemyId)).toBe(false);
     expect(atWar(state, enemyId, V)).toBe(false);
     expect(notices).toEqual([{ civId: V }]); // only the vassal seat
-    expect(() => assertBilateralWar(state)).not.toThrow();
+    assertBilateralWar(state);
   });
 
   // Sol review finding A: `applyVassalageWarConsequences` builds the full
@@ -272,7 +271,7 @@ describe('#1054 vassal leaves a war when its overlord makes peace', () => {
         expect(atWar(state, fixtureValue(x), fixtureValue(y)), `${x} should not be at war with ${y}`).toBe(false);
         expect(atWar(state, fixtureValue(y), fixtureValue(x)), `${y} should not be at war with ${x}`).toBe(false);
       }
-      expect(() => assertBilateralWar(state)).not.toThrow();
+      assertBilateralWar(state);
     });
 
     it('notifies each freed vassal naming its OWN overlord', () => {
@@ -332,7 +331,7 @@ describe('#1054 vassal leaves a war when its overlord makes peace', () => {
       expect(fixtureValue(state.minorCivs[mcId]).diplomacy.atWarWith).not.toContain(O);
       expect(fixtureValue(state.minorCivs[mcId]).diplomacy.atWarWith).not.toContain(V);
       expect(seen).toEqual([V]);
-      expect(() => assertBilateralWar(state)).not.toThrow();
+      assertBilateralWar(state);
     });
   });
 
@@ -351,7 +350,7 @@ describe('#1054 vassal leaves a war when its overlord makes peace', () => {
 
     state = makeMajorPeace(state, fixtureValue(V), fixtureValue(E), new EventBus()); // agency restored
     expect(atWar(state, fixtureValue(V), fixtureValue(E))).toBe(false);
-    expect(() => assertBilateralWar(state)).not.toThrow();
+    assertBilateralWar(state);
   });
 
   it('a two-vassal overlord frees both vassals', () => {
@@ -367,6 +366,6 @@ describe('#1054 vassal leaves a war when its overlord makes peace', () => {
 
     expect(atWar(state, fixtureValue(V1), fixtureValue(E))).toBe(false);
     expect(atWar(state, fixtureValue(V2), fixtureValue(E))).toBe(false);
-    expect(() => assertBilateralWar(state)).not.toThrow();
+    assertBilateralWar(state);
   });
 });

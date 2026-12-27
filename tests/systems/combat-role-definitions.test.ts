@@ -11,7 +11,6 @@ describe('combat role definitions', () => {
   it('classifies every trainable unit with readable, typed metadata', () => {
     for (const unit of TRAINABLE_UNITS) {
       const definition = getUnitRoleDefinition(unit.type);
-      expect(definition, unit.type).toBeDefined();
       expect(definition!.roleSummary.trim(), unit.type).not.toBe('');
       expect(definition!.roleSummary.trim().split(/\s+/).length, unit.type).toBeLessThanOrEqual(18);
       expect(definition!.aiRoles.length, unit.type).toBeGreaterThan(0);

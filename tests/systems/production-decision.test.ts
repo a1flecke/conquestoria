@@ -209,7 +209,7 @@ describe('getProductionDecision (production-decision arc)', () => {
     city(state).productionQueue = ['warrior'];
     expect(getProductionDecision(state, 'player', CITY)).toBeNull(); // someone else's city: no peeking
     expect(projectActiveProduction(state, 'player', CITY)).toBeNull();
-    expect(getProductionDecision(state, CIV, CITY)).not.toBeNull();
+    expect(getProductionDecision(state, CIV, CITY)).toMatchObject({ cityId: CITY, itemId: 'warrior' });
   });
 
   it('is pure and deterministic', () => {

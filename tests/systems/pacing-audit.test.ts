@@ -21,7 +21,6 @@ describe('pacing-audit', () => {
 
   it('reports recommended cost and outlier signals', () => {
     const row = buildPacingAudit().find(candidate => candidate.id === 'herbalist');
-    expect(row).toBeDefined();
     expect(row?.recommendedCost).toBeGreaterThan(0);
     expect(typeof row?.outlier).toBe('boolean');
     expect(typeof row?.outlierReason).toBe('string');
@@ -71,7 +70,6 @@ describe('tech pacing audit', () => {
   it('reports the legacy one-city baseline separately from the all-era research report', () => {
     const bronze = buildPacingAudit().find(row => row.id === 'bronze-working');
 
-    expect(bronze).toBeDefined();
     expect(bronze?.contentType).toBe('tech');
     expect(bronze?.researchProfile).toBe('opening-baseline');
     expect(bronze?.liveBaselineTurns).toBe(bronze?.estimatedTurns);

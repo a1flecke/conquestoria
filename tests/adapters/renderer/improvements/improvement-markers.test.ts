@@ -38,9 +38,7 @@ describe('improvement marker modules', () => {
     for (const path of markerPaths) {
       const mod = await import(path);
       const getKey = Object.keys(mod).find(k => k.startsWith('get') && k.endsWith('MarkerImage'));
-      if (getKey) {
-        expect(mod[getKey](), `${path}.${getKey}() should be null before preload`).toBeNull();
-      }
+      expect(mod[getKey ?? 'missing getter'](), `${path}.${getKey}() should be null before preload`).toBeNull();
     }
   });
 });

@@ -16,7 +16,7 @@ describe('#496 final arc — canonical compact integration', () => {
     const league = Object.values(scheduled.minorCivLeagues!.leagues)[0];
 
     expect(league?.memberIds).toEqual([firstId, secondId].sort());
-    expect(processTurn(scheduled, new EventBus()).minorCivLeagues?.leagues[league!.id]).toBeDefined();
+    expect(processTurn(scheduled, new EventBus()).minorCivLeagues?.leagues[league!.id]?.memberIds).toEqual(league!.memberIds);
   });
 
   it('preserves a warning-boundary result through JSON save/reload and makes peace cool immediately', () => {

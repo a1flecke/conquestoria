@@ -49,9 +49,11 @@ describe('civ-registry', () => {
     };
 
     const resolved = resolveCivDefinition(state, 'rome');
-    expect(resolved).toBeTruthy();
-    expect(resolved?.bonusEffect).toBeDefined();
-    expect(resolved?.personality).toBeDefined();
+    expect(resolved).toMatchObject({
+      id: 'rome',
+      bonusEffect: { type: 'auto_roads' },
+      personality: { traits: ['aggressive', 'expansionist'] },
+    });
   });
 
   it('returns undefined for unknown civ IDs', () => {
@@ -64,8 +66,7 @@ describe('civ-registry', () => {
 
   it('includes custom civs in the playable civ list', () => {
     const defs = getPlayableCivDefinitions({ customCivilizations: [customCiv] });
-    expect(defs.find(d => d.id === 'custom-sunfolk')).toBeTruthy();
-    expect(defs.find(d => d.id === 'rome')).toBeTruthy();
+    expect(defs.map(d => d.id)).toEqual(expect.arrayContaining(['custom-sunfolk', 'rome']));
   });
 
   it('rejects duplicate custom civ ids in one registry payload', () => {

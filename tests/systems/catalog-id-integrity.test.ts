@@ -51,11 +51,9 @@ describe('catalog-id-integrity', () => {
     });
 
     it('every nationalProject source id exists as a national-project building', () => {
-      for (const modifier of UNIT_MODIFIERS) {
-        if (modifier.source.kind !== 'nationalProject') continue;
-        const building = BUILDINGS[modifier.source.id];
-        expect(building?.nationalProject).toBeDefined();
-      }
+      const sourceIds = UNIT_MODIFIERS.flatMap(({ source }) => source.kind === 'nationalProject' ? [source.id] : []);
+      expect(sourceIds.length).toBeGreaterThan(0);
+      expect(sourceIds.filter(id => !BUILDINGS[id]?.nationalProject)).toEqual([]);
     });
 
     it('every unitTypes entry exists in UNIT_DEFINITIONS', () => {

@@ -252,7 +252,6 @@ describe('completed-round pirate coordinator', () => {
       new EventBus(),
     );
 
-    expect(result.state.pirates!.factions['pirate-1']).toBeDefined();
     expect(fixtureValue(result.state.pirates!.factions['pirate-1']).headquarters).toMatchObject({
       kind: 'deep-sea-flotilla',
       flagshipUnitId: 'strong-a',
@@ -330,9 +329,8 @@ describe('completed-round pirate coordinator', () => {
     const advanced = result.state.pirates!.factions[current.id]!;
 
     expect(result.state.units['a-galley']).toBeUndefined();
-    expect(advanced.intent).not.toBeNull();
     expect(advanced.shipIds).toContain(advanced.intent!.leaderUnitId);
-    expect(result.state.units[advanced.intent!.leaderUnitId!]).toBeDefined();
+    expect(result.state.units[advanced.intent!.leaderUnitId!]?.id).toBe(advanced.intent!.leaderUnitId);
   });
 
   it('reinforces a deep-sea flotilla only with ocean-going hulls, each on water it can sail', () => {
@@ -679,7 +677,6 @@ describe('pirate naval siege (#522)', () => {
 
     const result = processPiratesForCompletedRound(state, new EventBus());
 
-    expect(result.state.cities.port).toBeDefined();
     expect(result.state.cities.port!.hp).toBe(1);
     expect(result.events.some(event => event.type === 'city-razed')).toBe(false);
   });
@@ -738,7 +735,6 @@ describe('pirate naval siege (#522)', () => {
 
     const result = processPiratesForCompletedRound(state, new EventBus());
 
-    expect(result.state.cities.port).toBeDefined();
     expect(result.state.cities.port!.hp).toBe(1);
   });
 
@@ -795,9 +791,8 @@ describe('pirate naval siege (#522)', () => {
 
     // 'ai-1' has only this one city, so the last-city guard forces a sack, never a
     // destroy -- pirates can pressure and plunder an AI civ but never eliminate it.
-    expect(result.state.cities.port).toBeDefined();
     expect(result.state.cities.port!.hp).toBe(1);
-    expect(result.economyModifiers).toBeDefined();
+    expect(result.economyModifiers).toEqual({ plunderByCiv: { 'ai-1': 12 }, blockadedCityIds: ['port'] });
   });
 
   it('applies counter-fire to a besieging ship attacking a walled, ungarrisoned city (#522)', () => {

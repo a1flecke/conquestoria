@@ -89,7 +89,6 @@ describe('quest system', () => {
       };
       owned(owned(state.civilizations, 'player'), 'visibility').tiles[hexKey(state.barbarianCamps.camp1.position)] = 'visible';
       const quest = generateQuest('militaristic', fixtureValue(minorCivId), 'player', 1, state, () => 0.1, mkC());
-      expect(quest).toBeDefined();
       expect(quest!.type).toBe('destroy_camp');
       expect(quest!.status).toBe('active');
       expect(quest!.turnIssued).toBe(1);
@@ -98,7 +97,6 @@ describe('quest system', () => {
     it('generates gift_gold quest for mercantile archetype', () => {
       const { state, minorCivId } = questState('normal-gift-quest');
       const quest = generateQuest('mercantile', fixtureValue(minorCivId), 'player', 5, state, () => 0.1, mkC());
-      expect(quest).toBeDefined();
       expect(quest!.type).toBe('gift_gold');
       expect((quest!.target as any).amount).toBe(25);
     });
@@ -108,7 +106,6 @@ describe('quest system', () => {
       state.era = 3;
       owned(owned(state.civilizations, 'player'), 'techState').completed = completedTechsForEra(3);
       const quest = generateQuest('mercantile', fixtureValue(minorCivId), 'player', 5, state, () => 0.1, mkC());
-      expect(quest).toBeDefined();
       expect((quest!.target as any).amount).toBe(75);
     });
 
@@ -125,14 +122,12 @@ describe('quest system', () => {
     it('sets expiry 20 turns from issued turn', () => {
       const { state, minorCivId } = questState('normal-expiry-quest');
       const quest = generateQuest('mercantile', fixtureValue(minorCivId), 'player', 10, state, () => 0.1, mkC());
-      expect(quest).toBeDefined();
       expect(quest!.expiresOnTurn).toBe(30);
     });
 
     it('leaves chain metadata undefined for a normal quest', () => {
       const { state, minorCivId } = questState('normal-metadata-quest');
       const quest = generateQuest('mercantile', fixtureValue(minorCivId), 'player', 1, state, () => 0.1, mkC());
-      expect(quest).toBeDefined();
       expect(quest!.chainId).toBeUndefined();
       expect(quest!.stepIndex).toBeUndefined();
     });
@@ -333,7 +328,6 @@ describe('quest system', () => {
       owned(owned(state.civilizations, 'player'), 'visibility').tiles[hexKey(fixtureValue(state.barbarianCamps.far).position)] = 'visible';
       owned(owned(state.civilizations, 'player'), 'visibility').tiles[hexKey(fixtureValue(state.barbarianCamps.near).position)] = 'visible';
       const quest = generateQuest('militaristic', fixtureValue(minorCivId), 'player', 1, state, () => 0.1, mkC());
-      expect(quest).toBeDefined();
       expect((quest!.target as any).campId).toBe('near');
     });
   });

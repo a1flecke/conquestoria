@@ -13,10 +13,10 @@ describe('minor civ integration', () => {
   it('combat with MC unit resolves correctly', () => {
     const state = createNewGame(undefined, 'mc-int-combat', 'small');
     const mcEntries = Object.entries(state.minorCivs);
-    if (mcEntries.length === 0) return;
+    if (mcEntries.length === 0) throw new Error('fixture precondition failed: mcEntries.length === 0');
 
     const [, mc] = fixtureValue(mcEntries[0]);
-    if (mc.units.length === 0) return;
+    if (mc.units.length === 0) throw new Error('fixture precondition failed: mc.units.length === 0');
 
     const mcUnit = state.units[fixtureValue(mc.units[0])];
     const playerUnit: Unit = {
@@ -42,11 +42,10 @@ describe('minor civ integration', () => {
   it('conquesting a minor civ transfers city', () => {
     const state = createNewGame(undefined, 'mc-int-conq', 'small');
     const mcEntries = Object.entries(state.minorCivs);
-    if (mcEntries.length === 0) return;
+    if (mcEntries.length === 0) throw new Error('fixture precondition failed: mcEntries.length === 0');
 
     const [mcId, mc] = fixtureValue(mcEntries[0]);
     const city = state.cities[mc.cityId];
-    expect(city).toBeDefined();
     expect(fixtureValue(city).owner).toBe(mcId);
     ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [mcId];
 
@@ -72,9 +71,9 @@ describe('minor civ integration', () => {
     expect(state.turn).toBe(6);
     for (const mc of Object.values(state.minorCivs)) {
       if (mc.isDestroyed) continue;
-      expect(state.cities[mc.cityId]).toBeDefined();
+      expect(state.cities[mc.cityId]?.owner).toBe(mc.id);
       for (const uid of mc.units) {
-        expect(state.units[uid]).toBeDefined();
+        expect(state.units[uid]?.owner).toBe(mc.id);
       }
     }
   });

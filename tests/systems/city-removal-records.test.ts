@@ -47,7 +47,7 @@ describe('releaseRecordsOfRemovedCity: spies (#1934)', () => {
         status: 'idle', targetCivId: null, targetCityId: null, infiltrationCityId: null, currentMission: null, position: null,
       });
     }
-    expect(() => assertEspionageSpyIntegrity(next)).not.toThrow();
+    assertEspionageSpyIntegrity(next);
   });
 
   it('leaves spies working in other cities alone', () => {

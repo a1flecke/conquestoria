@@ -58,7 +58,6 @@ describe('foundCityInState', () => {
       const city = result.state.cities[result.cityId];
 
       expect(state).toEqual(before);
-      expect(city).toBeDefined();
       expect(fixtureValue(city).owner).toBe(civId);
       expect(result.state.units[settlerId]).toBeUndefined();
       expect(fixtureValue(result.state.civilizations[civId]).units).not.toContain(settlerId);
@@ -306,7 +305,7 @@ describe('foundCityInState — colonial-charter founding production bonus', () =
     expect(result.state.idCounters.nextCityId).toBe(beforeNextCityId + 1);
     expect(Object.keys(state.cities)).toHaveLength(beforeCityCount);
     expect(state.cities[result.cityId]).toBeUndefined();
-    expect(state.units[settlerId]).toBeDefined();
+    expect(state.units[settlerId]?.id).toBe(settlerId);
     expect(result.state.units[settlerId]).toBeUndefined();
     expect(fixtureValue(state.civilizations.player).cities).toEqual(beforeCivCities);
     expect(fixtureValue(result.state.civilizations.player).cities).toContain(result.cityId);

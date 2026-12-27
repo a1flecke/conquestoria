@@ -170,7 +170,7 @@ describe('deterministic pirate campaign lifecycle', () => {
       new EventBus(),
     );
     expect(replayContinuation.state.pirates).toEqual(firstContinuation.state.pirates);
-    expect(firstContinuation.trace).toBeDefined();
+    expect(replayContinuation.trace).toEqual(fixtureValue(firstContinuation.trace));
 
     let actionState = workingStateOf(loaded);
     const faction = ownedPirates(actionState).factions[factionId];

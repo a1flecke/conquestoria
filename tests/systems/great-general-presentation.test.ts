@@ -56,8 +56,8 @@ describe('Great General presentation identity (#889)', () => {
     ];
     for (const def of all) {
       const p = getGeneralPresentation(def);
-      expect(GENERAL_GLYPHS[p.motif], `${def.id} motif ${p.motif}`).toBeDefined();
-      expect(CREST_FIELDS[p.shape], `${def.id} shape ${p.shape}`).toBeDefined();
+      expect(Object.keys(GENERAL_GLYPHS), def.id).toContain(p.motif);
+      expect(Object.keys(CREST_FIELDS), def.id).toContain(p.shape);
       expect(p.primary).toMatch(HEX);
       expect(p.secondary).toMatch(HEX);
       expect(p.fallbackIcon.length, 'the legacy emoji stays as the graceful fallback').toBeGreaterThan(0);
@@ -88,7 +88,7 @@ describe('Great General presentation identity (#889)', () => {
   it('an unknown culture degrades to the generic crest instead of failing', () => {
     const p = getGeneralPresentation(generated('no-such-civ', 2));
     expect(p.source).toBe('generated');
-    expect(GENERAL_GLYPHS[p.motif]).toBeDefined();
+    expect(Object.keys(GENERAL_GLYPHS)).toContain(p.motif);
   });
 
   it('era tiers are 1-4 and monotonic across every era the game has', () => {

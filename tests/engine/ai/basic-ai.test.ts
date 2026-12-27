@@ -50,7 +50,8 @@ function runAiTurn(state: GameState, civId: string, bus: EventBus): WorkingState
   return workingStateOf(processPreparedAITurn(working, prepared, bus).state);
 }
 import { getEraAdvancementTechs } from '@/systems/tech-definitions';
-import { getCivAvailableResources } from '@/systems/resource-acquisition-system';
+import { getAIStrategicRoles } from '@/systems/unit-strategic-roles';
+import { generateAIProductionCandidates } from '@/engine/ai/ai-production';
 import type { ResourceType } from '@/core/types';
 import { makeVassalageFixture } from '../../systems/helpers/vassalage-fixture';
 import { assertBilateralWar } from '../../helpers/save-state-invariants';
@@ -2400,22 +2401,15 @@ describe('S4b — AI resource-aware production', () => {
     expect(city.productionQueue).not.toContain('axeman');
   });
 
-  it('AI queues axeman when copper is available', () => {
-    // Resources are determined by tiles with the resource + mine improvement
-    // This test verifies the AI uses the resource-gated unit list
-    const state = makeSingleCivState({
-      completedTechs: ['stone-weapons'],
-      resources: ['copper'],
-    });
-    const bus = new EventBus();
-    const newState = runAiTurn(state, 'ai-1', bus);
-    // We just verify it doesn't crash and doesn't queue a blocked item
-    const city = Object.values(newState.cities).find(c => c.owner === 'ai-1')!;
-    if (city.productionQueue.includes('axeman')) {
-      // If axeman was chosen, copper must be available
-      const resources = getCivAvailableResources(state, 'ai-1');
-      expect(resources.has('copper')).toBe(true);
-    }
+  it('AI considers an axeman only when copper is available', () => {
+    const considered = (resources: ResourceType[]) => {
+      const state = makeSingleCivState({ completedTechs: ['stone-weapons'], resources });
+      const cityId = fixtureValue(fixtureValue(state.civilizations['ai-1']).cities[0]);
+      const demand = { role: fixtureValue(getAIStrategicRoles('axeman')[0]), desired: 1, assigned: 0, missing: 1, priority: 100, shortfallBySource: shortOf(['primary']) };
+      return generateAIProductionCandidates(state, 'ai-1', cityId, [demand], { aggression: 0.5, expansion: 0.5, diplomacy: 0.5, research: 0.5, economy: 0.5 } as never).map(candidate => candidate.itemId);
+    };
+    expect(considered(['copper'])).toContain('axeman');
+    expect(considered([])).not.toContain('axeman');
   });
 
   it('AI does not queue resource-blocked building', () => {

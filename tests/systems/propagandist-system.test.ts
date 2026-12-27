@@ -231,7 +231,7 @@ describe("a Seize the Moment grant does not refresh the once-per-turn civic acti
     // #1807: a grant never clears hasActed, so it cannot refresh the generic action either.
     // The grant marker is the precondition that keeps the refusal below meaningful.
     expect(fixtureValue(seized.units.propagandist).hasActed).toBe(true);
-    expect(fixtureValue(seized.units.propagandist).seizeGrantedBy).toBeDefined();
+    expect(fixtureValue(seized.units.propagandist).seizeGrantedBy?.turn).toBe(seized.turn);
     return seized;
   }
 

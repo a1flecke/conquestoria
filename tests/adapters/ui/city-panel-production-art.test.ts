@@ -253,14 +253,15 @@ describe('getProductionItemIconHtml', () => {
   });
 
   it('numbers the ids inside an SVG unit icon so repeated icons stay independent', () => {
-    const svgWithIds = TRAINABLE_UNITS
-      .map(unit => unit.type)
-      .find(type => !getPngUnitManifest(type) && /\bid="/.test(getProductionItemIconHtml(spriteArt, type, red)));
-    if (!svgWithIds) return; // no unit sprite uses an id today: nothing to collide
-    const first = getProductionItemIconHtml(spriteArt, svgWithIds, red);
-    const second = getProductionItemIconHtml(spriteArt, svgWithIds, red);
-    const idsOf = (html: string) => Array.from(html.matchAll(/\bid="([^"]+)"/g)).map(m => m[1]);
-    for (const id of idsOf(first)) expect(idsOf(second)).not.toContain(id);
+    // No unit sprite in the catalog carries an id today, so the art here is a stand-in that does.
+    const svg = '<svg width="192" height="192"><linearGradient id="glow"/><path fill="url(#glow)"/></svg>';
+    const art = { ...spriteArt, unitIcon: () => ({ kind: 'svg' as const, svg }) };
+    const idOf = (html: string) => fixtureValue(/\bid="([^"]+)"/.exec(html)?.[1]);
+    const first = getProductionItemIconHtml(art, 'warrior', red);
+    const second = getProductionItemIconHtml(art, 'warrior', red);
+    expect(idOf(first)).not.toBe(idOf(second));
+    expect(first).toContain(`url(#${idOf(first)})`);
+    expect(second).toContain(`url(#${idOf(second)})`);
   });
 
   it('uses the neutral look for an owner with no colour rather than a hard-coded civ', () => {

@@ -163,7 +163,6 @@ describe('mapUnitsByHexKey and getRoundCivResourcesBucket (#1956)', () => {
     withMapTileKeyCache(() => {
       const first = mapUnitsByHexKey(units);
       const second = mapUnitsByHexKey(units);
-      expect(first).not.toBeNull();
       expect(second).toBe(first);
       expect(first!.get('1,2')?.map(u => u.id)).toEqual(['u1', 'u2']);
       expect(first!.get('4,5')?.map(u => u.id)).toEqual(['u3']);

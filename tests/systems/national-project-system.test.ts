@@ -323,7 +323,7 @@ describe('expireNationalProjects', () => {
     });
     const { state: next, expired } = expireNationalProjects(state, 20);
     expect(expired).toHaveLength(0);
-    expect(next.builtNationalProjects?.['p1:sacred_council']).toBeDefined();
+    expect(next.builtNationalProjects?.['p1:sacred_council']).toEqual({ civId: 'p1', cityId: 'city1', eraBuilt: 3 });
     expect(fixtureValue(next.cities['city1']).buildings).toContain('sacred_council');
   });
 });
@@ -346,7 +346,7 @@ describe('manhattan_project milestone permanence (#545)', () => {
     const { state: nextState, expired } = expireNationalProjects(state, 13);
 
     expect(expired).toHaveLength(0);
-    expect(nextState.builtNationalProjects?.['p1:manhattan_project']).toBeDefined();
+    expect(nextState.builtNationalProjects?.['p1:manhattan_project']).toEqual({ civId: 'p1', cityId: 'c1', eraBuilt: 10 });
   });
 
   it('clears Circular Manufacturing material choice when its host city loses the project or normalizes stale choices', async () => {

@@ -55,7 +55,6 @@ describe('describeGeneralAbilityMoment (#889)', () => {
     const after = issueRally(before, 'gen-1');
     const moment = describeGeneralAbilityMoment('rally', before, after, 'gen-1');
 
-    expect(moment).not.toBeNull();
     expect(moment!.kind).toBe('rally');
     expect(moment!.affectedCount).toBe(2);
     expect(moment!.summary).toMatch(/^Rally: 2 units steadied, \d+ HP restored\.$/);

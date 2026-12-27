@@ -29,8 +29,7 @@ describe('minor civ definitions', () => {
   it('all definitions have valid color and bonus', () => {
     for (const d of MINOR_CIV_DEFINITIONS) {
       expect(d.color).toMatch(/^#[0-9a-fA-F]{6}$/);
-      expect(d.allyBonus).toBeDefined();
-      expect(d.allyBonus.type).toBeDefined();
+      expect(['free_unit', 'gold_per_turn', 'science_per_turn', 'production_per_turn']).toContain(d.allyBonus.type);
     }
   });
 

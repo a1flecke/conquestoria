@@ -214,7 +214,6 @@ describe('#1506 MR09 task 8 — city material queue rows', () => {
     state = workingStateOf(enqueued.state);
 
     const rows = getCityMaterialQueueRows(state, 'player', base.a);
-    expect(rows).not.toBeNull();
     expect(rows).toHaveLength(1);
     expect(rows![0]).toMatchObject({
       index: 0,

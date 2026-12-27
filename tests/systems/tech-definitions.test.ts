@@ -148,15 +148,12 @@ describe('tech definitions', () => {
     const techMap = new Map(TECH_TREE.map(t => [t.id, t]));
     // Agriculture: Crop Rotation requires Irrigation (economy)
     const cropRotation = techMap.get('crop-rotation');
-    expect(cropRotation).toBeDefined();
     expect(cropRotation!.prerequisites).toContain('irrigation');
     // Maritime: Galleys requires Sailing (exploration)
     const galleys = techMap.get('galleys');
-    expect(galleys).toBeDefined();
     expect(galleys!.prerequisites).toContain('sailing');
     // Metallurgy: Bronze Casting requires Bronze Working (military)
     const bronzeCasting = techMap.get('bronze-casting');
-    expect(bronzeCasting).toBeDefined();
     expect(bronzeCasting!.prerequisites).toContain('bronze-working');
   });
 
@@ -169,9 +166,7 @@ describe('tech definitions', () => {
   });
 
   it('contains the late-era tech prerequisites for the remaining M4 wonder scaffolding', () => {
-    expect(TECH_TREE.find(t => t.id === 'mass-media')).toBeDefined();
-    expect(TECH_TREE.find(t => t.id === 'global-logistics')).toBeDefined();
-    expect(TECH_TREE.find(t => t.id === 'nuclear-theory')).toBeDefined();
+    expect(TECH_TREE.map(t => t.id)).toEqual(expect.arrayContaining(['mass-media', 'global-logistics', 'nuclear-theory']));
   });
 
   it('era-5 advancement is exactly the 30 new era-5 techs (MR10 re-homed digital-surveillance out)', () => {
@@ -367,7 +362,6 @@ describe('opening research pacing data', () => {
 
   it('keeps Bronze Working at the high end of the first-unlock band', () => {
     const bronze = TECH_TREE.find(tech => tech.id === 'bronze-working');
-    expect(bronze).toBeDefined();
     expect(getResearchOutputProfileForTech(bronze!)).toEqual({ name: 'opening-baseline', outputPerTurn: 1 });
     expect(bronze!.cost).toBe(85);
   });
@@ -389,7 +383,6 @@ describe('opening research pacing data', () => {
     for (const { techId, resourceName } of EXPECTED_REVEALS) {
       it(`${techId} includes "Reveal ${resourceName} resource" in unlocks`, () => {
         const tech = TECH_TREE.find(t => t.id === techId);
-        expect(tech, `tech "${techId}" not found`).toBeDefined();
         const hasReveal = tech?.unlocks.some(u => u === `Reveal ${resourceName} resource`);
         expect(
           hasReveal,
@@ -412,7 +405,6 @@ describe('opening research pacing data', () => {
     for (const { techId, resourceName } of S2A_REVEALS) {
       it(`${techId} includes "Reveal ${resourceName} resource" in unlocks`, () => {
         const tech = TECH_TREE.find(t => t.id === techId);
-        expect(tech, `tech "${techId}" not found`).toBeDefined();
         const hasReveal = tech?.unlocks.some(u => u === `Reveal ${resourceName} resource`);
         expect(
           hasReveal,

@@ -113,7 +113,7 @@ describe('a city that changes hands without a battle leaves no foreign units ins
     expect(result.outcome).toBe('razed');
     expect(result.state.cities[cityId]).toBeUndefined();
     const plane = result.state.units[planeId];
-    if (plane?.airBase?.kind === 'city') expect(result.state.cities[plane.airBase.cityId]).toBeDefined();
+    expect(plane?.airBase).not.toEqual({ kind: 'city', cityId });
     assertSaveStateInvariants(result.state, 'after the raze');
   });
 
@@ -136,7 +136,7 @@ describe('a city that changes hands without a battle leaves no foreign units ins
 
     expect(after.cities[cityId]).toBeUndefined();
     const plane = after.units[planeId];
-    if (plane?.airBase?.kind === 'city') expect(after.cities[plane.airBase.cityId]).toBeDefined();
+    expect(plane?.airBase).not.toEqual({ kind: 'city', cityId });
     expect(after.units[ship.id]?.position).toEqual(water);
     assertSaveStateInvariants(after, 'after the siege');
   });

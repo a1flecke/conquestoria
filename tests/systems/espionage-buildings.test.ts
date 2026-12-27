@@ -8,26 +8,22 @@ import type { GameState, Spy } from '@/core/types';
 
 describe('espionage building definitions', () => {
   it('safehouse is defined with espionage category', () => {
-    expect(BUILDINGS['safehouse']).toBeDefined();
     expect(fixtureValue(BUILDINGS['safehouse']).category).toBe('espionage');
   });
 
   it('intelligence-agency is defined with espionage category', () => {
-    expect(BUILDINGS['intelligence-agency']).toBeDefined();
     expect(fixtureValue(BUILDINGS['intelligence-agency']).techRequired).toBe('political-intelligence');
     expect(fixtureValue(BUILDINGS['intelligence-agency']).productionCost).toBe(108);
     expect(fixtureValue(BUILDINGS['intelligence-agency']).defensiveEspionageAiValue).toBe(40);
   });
 
   it('security-bureau is defined with espionage category', () => {
-    expect(BUILDINGS['security-bureau']).toBeDefined();
     expect(fixtureValue(BUILDINGS['security-bureau']).techRequired).toBe('cold-war-networks');
     expect(fixtureValue(BUILDINGS['security-bureau']).productionCost).toBe(120);
     expect(fixtureValue(BUILDINGS['security-bureau']).defensiveEspionageAiValue).toBe(40);
   });
 
   it('cyber_defense_center carries a generic defensive-espionage AI value (#1335)', () => {
-    expect(BUILDINGS['cyber_defense_center']).toBeDefined();
     expect(fixtureValue(BUILDINGS['cyber_defense_center']).category).toBe('espionage');
     expect(fixtureValue(BUILDINGS['cyber_defense_center']).defensiveEspionageAiValue).toBe(40);
   });

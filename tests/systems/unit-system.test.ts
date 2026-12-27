@@ -152,7 +152,7 @@ describe('Supercarrier (#582)', () => {
   it('Carrier upgrades into Supercarrier and is no longer terminal', () => {
     const entry = TRAINABLE_UNITS.find(u => u.type === 'carrier')!;
     expect(entry.upgradesTo).toBe('supercarrier');
-    expect(entry.obsoletedByTech).toBeDefined();
+    expect(entry.obsoletedByTech).toBe('ocean-robotics');
   });
 });
 
@@ -834,7 +834,7 @@ describe('getMovementRange', () => {
       Math.abs(t.coord.q - landTile.coord.q) + Math.abs(t.coord.r - landTile.coord.r) <= 2
     );
     const enemyTile = neighborTiles.find(t => hexKey(t.coord) !== hexKey(landTile.coord));
-    if (!enemyTile) return;
+    if (!enemyTile) throw new Error('fixture precondition failed: enemyTile');
 
     const enemyKey = hexKey(enemyTile.coord);
     const unitPositions: Record<string, string> = {
@@ -898,13 +898,10 @@ describe('getMovementRange', () => {
     )!;
     const unit = createUnit('warrior', 'p1', landTile.coord, mkC());
     const range = getMovementRange(unit, map, {});
-    for (const hex of range) {
-      const tile = map.tiles[hexKey(hex)];
-      if (tile) {
-        expect(tile.terrain).not.toBe('ocean');
-        expect(tile.terrain).not.toBe('mountain');
-      }
-    }
+    const terrains = range.map(hex => fixtureValue(map.tiles[hexKey(hex)]).terrain);
+    expect(terrains).not.toEqual([]);
+    expect(terrains).not.toContain('ocean');
+    expect(terrains).not.toContain('mountain');
   });
 });
 
@@ -1065,23 +1062,17 @@ describe('findPath', () => {
     const landTiles = Object.values(map.tiles).filter(
       t => t.terrain === 'grassland' || t.terrain === 'plains'
     );
-    if (landTiles.length < 2) return;
+    if (landTiles.length < 2) throw new Error('fixture precondition failed: landTiles.length < 2');
 
     const path = findPath(fixtureValue(landTiles[0]).coord, fixtureValue(landTiles[1]).coord, map);
-    if (path) {
-      expect(path.length).toBeGreaterThanOrEqual(2);
-      expect(path[0]).toEqual(fixtureValue(landTiles[0]).coord);
-      expect(path[path.length - 1]).toEqual(fixtureValue(landTiles[1]).coord);
-    }
+    expect(path?.[0]).toEqual(fixtureValue(landTiles[0]).coord);
+    expect(path?.at(-1)).toEqual(fixtureValue(landTiles[1]).coord);
   });
 
   it('returns null for unreachable destination', () => {
     const landTile = Object.values(map.tiles).find(t => t.terrain === 'grassland')!;
     const oceanTile = Object.values(map.tiles).find(t => t.terrain === 'ocean')!;
-    if (landTile && oceanTile) {
-      const path = findPath(landTile.coord, oceanTile.coord, map);
-      expect(path).toBeNull();
-    }
+    expect(findPath(landTile.coord, oceanTile.coord, map)).toBeNull();
   });
 
   it('finds the shortest wrapped path across the map edge', () => {
@@ -1175,7 +1166,7 @@ describe('resetUnitTurn', () => {
 
     expect(reset.hasActed).toBe(true);
     expect(reset.movementPointsLeft).toBe(0);
-    expect(reset.workerTask).toBeDefined();
+    expect(reset.workerTask).toEqual(workerWithTask.workerTask);
   });
 
   it('restores worker movement once workerTask is cleared', () => {
@@ -1344,7 +1335,6 @@ describe('findPathToCity (#553 MR1/4 — Trade Routes Overhaul)', () => {
   it('naval domain reaches a coastal city by docking at its nearest ocean/coast neighbor', () => {
     const map = makeCoastalMap();
     const path = findPathToCity({ q: 0, r: 0 }, { q: 2, r: 0 }, map, 'naval');
-    expect(path).not.toBeNull();
     // Final step must be the city's own tile, even though that tile is grassland.
     expect(path![path!.length - 1]).toEqual({ q: 2, r: 0 });
   });
@@ -1353,7 +1343,6 @@ describe('findPathToCity (#553 MR1/4 — Trade Routes Overhaul)', () => {
     const map = makeCoastalMap();
     map.tiles[hexKey({ q: 2, r: 0 })] = { ...map.tiles[hexKey({ q: 2, r: 0 })]!, terrain: 'coast' };
     const path = findPathToCity({ q: 0, r: 0 }, { q: 2, r: 0 }, map, 'naval');
-    expect(path).not.toBeNull();
     expect(path![path!.length - 1]).toEqual({ q: 2, r: 0 });
   });
 

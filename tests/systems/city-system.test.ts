@@ -29,12 +29,24 @@ import type { City, GameMap, GameState, HexCoord, ResourceType, UnitType } from 
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { UNIT_DESCRIPTIONS } from '@/systems/unit-descriptions';
 import { generateMap } from '@/engine/worldgen/map-generator';
-import { hexKey } from '@/kernel/hex-utils';
+import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import { createNewGame } from '@/engine/setup/game-state';
 import { civilizationEraFromNumber } from '@/systems/era-types';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
+
+/** A grassland or plains tile with real water next to it. Throws if the seed has none, so no test can skip itself. */
+function coastalSite(map: ReturnType<typeof generateMap>) {
+  for (const nearTile of Object.values(map.tiles)) {
+    if (nearTile.terrain !== 'grassland' && nearTile.terrain !== 'plains') continue;
+    const waterTile = mapNeighbors(map, nearTile.coord)
+      .map(coord => map.tiles[hexKey(coord)])
+      .find(tile => tile?.terrain === 'ocean' || tile?.terrain === 'coast');
+    if (waterTile) return { nearTile, waterTile };
+  }
+  throw new Error('fixture map has no coastal grassland or plains');
+}
 
 describe('Era 13 production catalog', () => {
   it('ships twelve buildings and four national projects unlocked by Era 13 technologies', () => {
@@ -386,19 +398,13 @@ describe('getAvailableBuildings', () => {
 
   it('includes dock for coastal cities with fishing tech', () => {
     const map = generateMap(30, 30, 'coastal-test');
-    const waterTile = Object.values(map.tiles).find(t => t.terrain === 'ocean' || t.terrain === 'coast')!;
-    const nearTile = Object.values(map.tiles).find(t =>
-      (t.terrain === 'grassland' || t.terrain === 'plains') &&
-      Math.abs(t.coord.q - waterTile.coord.q) <= 1 &&
-      Math.abs(t.coord.r - waterTile.coord.r) <= 1
-    );
-    if (!nearTile) return; // skip if map seed has no coastal grassland
+    const { nearTile, waterTile } = coastalSite(map);
     const city = {
       ...foundCity('p1', nearTile.coord, map, mkC()),
       ownedTiles: [nearTile.coord, waterTile.coord],
     };
     const available = getAvailableBuildings(city, ['fishing'], map);
-    expect(available.find(b => b.id === 'dock')).toBeDefined();
+    expect(available.map(b => b.id)).toEqual(expect.arrayContaining(['dock']));
   });
 
   it('offers Coastal Battery only to a coastal Naval Armor city', () => {
@@ -442,13 +448,7 @@ describe('getAvailableBuildings', () => {
 
   it('excludes dock from coastal city without fishing tech', () => {
     const map = generateMap(30, 30, 'coastal-test');
-    const waterTile = Object.values(map.tiles).find(t => t.terrain === 'ocean' || t.terrain === 'coast')!;
-    const nearTile = Object.values(map.tiles).find(t =>
-      (t.terrain === 'grassland' || t.terrain === 'plains') &&
-      Math.abs(t.coord.q - waterTile.coord.q) <= 1 &&
-      Math.abs(t.coord.r - waterTile.coord.r) <= 1
-    );
-    if (!nearTile) return; // skip if map seed has no coastal tile
+    const { nearTile, waterTile } = coastalSite(map);
     const city = {
       ...foundCity('p1', nearTile.coord, map, mkC()),
       ownedTiles: [nearTile.coord, waterTile.coord],
@@ -474,19 +474,13 @@ describe('getAvailableBuildings', () => {
 
   it('includes harbor for coastal cities with harbor-tech', () => {
     const map = generateMap(30, 30, 'coastal-test');
-    const waterTile = Object.values(map.tiles).find(t => t.terrain === 'ocean' || t.terrain === 'coast')!;
-    const nearTile = Object.values(map.tiles).find(t =>
-      (t.terrain === 'grassland' || t.terrain === 'plains') &&
-      Math.abs(t.coord.q - waterTile.coord.q) <= 1 &&
-      Math.abs(t.coord.r - waterTile.coord.r) <= 1
-    );
-    if (!nearTile) return; // skip if seed has no coastal grassland
+    const { nearTile, waterTile } = coastalSite(map);
     const city = {
       ...foundCity('p1', nearTile.coord, map, mkC()),
       ownedTiles: [nearTile.coord, waterTile.coord],
     };
     const available = getAvailableBuildings(city, ['harbor-tech'], map);
-    expect(available.find(b => b.id === 'harbor')).toBeDefined();
+    expect(available.map(b => b.id)).toEqual(expect.arrayContaining(['harbor']));
   });
 
   it('offers stable and cavalry-academy before tank-warfare completes', () => {
@@ -494,8 +488,7 @@ describe('getAvailableBuildings', () => {
     const landTile = Object.values(map.tiles).find(t => t.terrain === 'grassland')!;
     const city = foundCity('p1', landTile.coord, map, mkC());
     const available = getAvailableBuildings(city, ['horseback-riding'], map);
-    expect(available.find(b => b.id === 'stable')).toBeDefined();
-    expect(available.find(b => b.id === 'cavalry-academy')).toBeDefined();
+    expect(available.map(b => b.id)).toEqual(expect.arrayContaining(['stable', 'cavalry-academy']));
   });
 
   it('hides stable and cavalry-academy once tank-warfare completes', () => {
@@ -521,7 +514,7 @@ describe('getAvailableBuildings', () => {
     const city = { ...foundCity('p1', landTile.coord, map, mkC()), buildings: ['temple'] };
     // era 10 is far past sacred_council's homeEra(3) + 1 = 4 -- a normal NP would drop out.
     const available = getAvailableBuildings(city, ['philosophy'], map, undefined, civilizationEraFromNumber(10));
-    expect(available.find(b => b.id === 'sacred_council')).toBeDefined();
+    expect(available.map(b => b.id)).toEqual(expect.arrayContaining(['sacred_council']));
   });
 
   it('#591 MR4: sacred_council requires a temple even though it also requires philosophy tech', () => {
@@ -737,9 +730,7 @@ describe('#443 — excluded buildings never obsolete (negative regression)', () 
     const city = foundCity('p1', landTile.coord, map, mkC());
     const allTechs = TECH_TREE.map(t => t.id);
     const available = getAvailableBuildings(city, allTechs, map, new Set<ResourceType>(['copper', 'iron', 'horses', 'stone']));
-    expect(available.find(b => b.id === 'armory')).toBeDefined();
-    expect(available.find(b => b.id === 'war-academy')).toBeDefined();
-    expect(available.find(b => b.id === 'safehouse')).toBeDefined();
+    expect(available.map(b => b.id)).toEqual(expect.arrayContaining(['armory', 'war-academy', 'safehouse']));
   });
 });
 
@@ -1089,13 +1080,7 @@ describe('processCity', () => {
 
   it('processCity completes harbor normally for coastal city', () => {
     const map = generateMap(30, 30, 'coastal-test');
-    const waterTile = Object.values(map.tiles).find(t => t.terrain === 'ocean' || t.terrain === 'coast')!;
-    const nearTile = Object.values(map.tiles).find(t =>
-      (t.terrain === 'grassland' || t.terrain === 'plains') &&
-      Math.abs(t.coord.q - waterTile.coord.q) <= 1 &&
-      Math.abs(t.coord.r - waterTile.coord.r) <= 1
-    );
-    if (!nearTile) return; // skip if seed has no coastal grassland
+    const { nearTile, waterTile } = coastalSite(map);
     let city = {
       ...foundCity('p1', nearTile.coord, map, mkC()),
       ownedTiles: [nearTile.coord, waterTile.coord],
@@ -1809,7 +1794,6 @@ describe('expanded buildings', () => {
 
   it('all buildings have a category', () => {
     for (const building of Object.values(BUILDINGS)) {
-      expect(building.category).toBeDefined();
       expect(['production', 'food', 'science', 'economy', 'military', 'culture', 'espionage']).toContain(building.category);
     }
   });
@@ -1864,25 +1848,20 @@ describe('building intrinsic yield regression', () => {
 describe('Paratrooper trainable-unit contract (#543)', () => {
   it('is trainable, tech-gated on Air Superiority + Armored Tactics, with a production icon', () => {
     const entry = TRAINABLE_UNITS.find(u => u.type === 'paratrooper');
-    expect(entry).toBeDefined();
     expect(entry!.techRequired).toBe('air-superiority');
     expect(entry!.requiredTechs).toEqual(['armored-tactics']);
     expect(entry!.upgradesTo).toBeUndefined();
-    expect(PRODUCTION_ICONS.paratrooper).toBeDefined();
+    expect(PRODUCTION_ICONS.paratrooper).toMatch(/\S/);
   });
 });
 
 describe('PRODUCTION_ICONS coverage', () => {
   it('has an entry for every building in BUILDINGS', () => {
-    for (const buildingId of Object.keys(BUILDINGS)) {
-      expect(PRODUCTION_ICONS[buildingId], `missing icon for building "${buildingId}"`).toBeTruthy();
-    }
+    expect(Object.keys(BUILDINGS).filter(id => !PRODUCTION_ICONS[id])).toEqual([]);
   });
 
   it('has an entry for every unit in TRAINABLE_UNITS', () => {
-    for (const unit of TRAINABLE_UNITS) {
-      expect(PRODUCTION_ICONS[unit.type], `missing icon for unit "${unit.type}"`).toBeTruthy();
-    }
+    expect(TRAINABLE_UNITS.filter(unit => !PRODUCTION_ICONS[unit.type]).map(unit => unit.type)).toEqual([]);
   });
 
   it('every icon is a non-empty string', () => {
@@ -1898,15 +1877,11 @@ describe('PRODUCTION_ICONS coverage', () => {
       'biotech_lab', 'broadcast_tower', 'precision_farm', 'gene_therapy_clinic',
       'telemedicine_hub', 'automated_port', 'smart_grid', 'fintech_hub',
     ];
-    for (const id of era12BuildingIds) {
-      expect(BUILDINGS[id], `BUILDINGS['${id}'] missing`).toBeDefined();
-      expect(PRODUCTION_ICONS[id], `PRODUCTION_ICONS['${id}'] missing`).toBeDefined();
-    }
+    expect(era12BuildingIds.filter(id => BUILDINGS[id]?.id !== id || !PRODUCTION_ICONS[id])).toEqual([]);
   });
 
   it('#919 MR2: courthouse is a well-formed culture building with an icon', () => {
     const c = BUILDINGS['courthouse'];
-    expect(c).toBeDefined();
     expect(fixtureValue(c).category).toBe('culture');
     expect(fixtureValue(c).techRequired).toBe('magistracy');
     expect(fixtureValue(c).productionCost).toBe(55);
@@ -2351,13 +2326,11 @@ describe('S4b — unit definitions completeness', () => {
 
   for (const type of NEW_UNITS) {
     it(`UNIT_DEFINITIONS has entry for ${type}`, () => {
-      expect(UNIT_DEFINITIONS[type]).toBeDefined();
       expect(UNIT_DEFINITIONS[type].strength).toBeGreaterThan(0);
       expect(UNIT_DEFINITIONS[type].movementPoints).toBeGreaterThan(0);
     });
 
     it(`UNIT_DESCRIPTIONS has entry for ${type}`, () => {
-      expect(UNIT_DESCRIPTIONS[type]).toBeDefined();
       expect(UNIT_DESCRIPTIONS[type].length).toBeGreaterThan(0);
     });
   }
@@ -2371,24 +2344,17 @@ describe('S4b — new buildings', () => {
 
   for (const id of NEW_BUILDING_IDS) {
     it(`BUILDINGS['${id}'] exists and has required fields`, () => {
-      expect(BUILDINGS[id]).toBeDefined();
       expect(fixtureValue(BUILDINGS[id]).id).toBe(id);
       expect(fixtureValue(BUILDINGS[id]).name.length).toBeGreaterThan(0);
       expect(fixtureValue(BUILDINGS[id]).productionCost).toBeGreaterThan(0);
       expect(fixtureValue(BUILDINGS[id]).resourceRequired?.length).toBeGreaterThan(0);
     });
-
-    it(`PRODUCTION_ICONS has entry for building '${id}'`, () => {
-      expect(PRODUCTION_ICONS[id]).toBeDefined();
-    });
   }
 
   const NEW_UNIT_TYPES = ['axeman', 'spearman', 'horseman', 'cavalry', 'knight', 'crossbowman', 'catapult', 'ballista'];
-  for (const type of NEW_UNIT_TYPES) {
-    it(`PRODUCTION_ICONS has entry for unit '${type}'`, () => {
-      expect(PRODUCTION_ICONS[type]).toBeDefined();
-    });
-  }
+  it('every new unit is trainable (the PRODUCTION_ICONS check above covers all trainable units)', () => {
+    expect(TRAINABLE_UNITS.map(unit => unit.type)).toEqual(expect.arrayContaining(NEW_UNIT_TYPES));
+  });
 
   it('bronze-workshop: plannable with stone-weapons when copper access is missing (#1506)', () => {
     const map = generateMap(30, 30, 'bldg-test');
@@ -3051,7 +3017,7 @@ describe('getTrainableUnit indexed catalogue lookup (#1604)', () => {
   });
 
   it('sees an entry appended to the catalogue after the index was built, and forgets it when removed', () => {
-    expect(getTrainableUnit('warrior')).toBeDefined();
+    expect(getTrainableUnit('warrior')?.type).toBe('warrior');
     // `beast_dragon` is a real UnitType that is deliberately not in TRAINABLE_UNITS.
     const synthetic: (typeof TRAINABLE_UNITS)[number] = { type: 'beast_dragon', name: 'Test Only Unit', cost: 1 };
     const appended = TRAINABLE_UNITS.length;

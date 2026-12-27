@@ -37,10 +37,10 @@ function readLocalAsset(localPath: string): Buffer {
 
 describe('wonder-codex sources', () => {
   it('resolves every content fact and image source', () => {
-    for (const entry of getAllWonderCodexContent()) {
-      for (const sourceId of entry.factSourceIds) expect(getFactSource(sourceId)).toBeTruthy();
-      expect(getImageSource(entry.imageSourceId)).toBeTruthy();
-    }
+    const content = getAllWonderCodexContent();
+    expect(content.length).toBeGreaterThan(0);
+    expect(content.flatMap(entry => entry.factSourceIds).filter(id => !getFactSource(id))).toEqual([]);
+    expect(content.map(entry => entry.imageSourceId).filter(id => !getImageSource(id))).toEqual([]);
   });
 
   it('has complete source metadata and existing local image files', () => {
@@ -110,7 +110,7 @@ describe('wonder-codex sources', () => {
       expect(source.sizeBytes).toBeLessThanOrEqual(HARD_VIDEO_ASSET_REVIEW_BYTES);
       expect(source.mimeType).toBe('video/mp4');
       expect(source.fallbackImageSourceId).toMatch(/^image-/);
-      expect(getImageSource(source.fallbackImageSourceId)).toBeTruthy();
+      expect(getImageSource(source.fallbackImageSourceId)?.id).toBe(source.fallbackImageSourceId);
       expect(existsSync(resolve(repoRoot, 'public', source.localPath.replace(/^\/+/, '')))).toBe(true);
       expect(source.sizeBytes).toBe(readLocalAsset(source.localPath).byteLength);
     }
@@ -156,7 +156,6 @@ describe('wonder-codex sources', () => {
     for (const entry of getAllWonderCodexContent()) {
       const imageSource = getImageSource(entry.imageSourceId);
       const factSourceCell = entry.factSourceIds.map(sourceId => `\`${sourceId}\``).join(', ');
-      expect(imageSource).toBeTruthy();
       expect(ledger).toContain(`| \`${entry.id}\` |`);
       expect(ledger).toContain(`| \`${entry.id}\` | ${factSourceCell} | \`${entry.imageSourceId}\` |`);
       expect(ledger).toContain(imageSource!.localPath);

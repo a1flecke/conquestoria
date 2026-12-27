@@ -179,7 +179,7 @@ describe('#1502 MR05 — travel matches the quote, and the trader repeats', () =
       const inbound = walkUntilArrival(state, 'alpha-city');
       state = workingStateOf(inbound.state);
 
-      expect(state.units['trader-1']).toBeDefined();
+      expect(state.units['trader-1']?.id).toBe('trader-1');
       expect(state.marketplace!.tradeRoutes).toHaveLength(1);
       paidRounds += outbound.rounds + inbound.rounds;
     }

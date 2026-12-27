@@ -3070,7 +3070,7 @@ describe('renderSelectedUnitInfo — unit upkeep display', () => {
   it('does not show upkeep line for enemy units', () => {
     const state = createNewGame(undefined, 'upkeep-enemy-test', 'small');
     const aiCivId = Object.keys(state.civilizations).find(id => id !== 'player');
-    if (!aiCivId) return;
+    if (!aiCivId) throw new Error('fixture precondition failed: aiCivId');
     const unit = createUnit('warrior', aiCivId, { q: 0, r: 0 }, state.idCounters);
     state.units[unit.id] = unit;
     owned(state.civilizations, aiCivId).units = [unit.id];

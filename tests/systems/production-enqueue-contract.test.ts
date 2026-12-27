@@ -86,7 +86,6 @@ describe('#1220 enqueueCityProduction revalidates the Build tab eligibility', { 
   it('a coastal-only item is refused inland and accepted on the coast (the gate the old enqueue left to the caller)', () => {
     const coastalOnly = Object.values(BUILDINGS).find(b => b.coastalRequired && !b.nationalProject && !b.requiresBuildings?.length
       && b.techRequired && ALL_TECHS.includes(b.techRequired))!;
-    expect(coastalOnly).toBeDefined();
     const inland = surround(makeLegendaryWonderFixture({ completedTechs: ALL_TECHS }), 'plains');
     const coast = surround(makeLegendaryWonderFixture({ completedTechs: ALL_TECHS }), 'ocean');
     const refused = enqueueCityProduction(inland, CITY, coastalOnly.id);
@@ -168,8 +167,7 @@ describe('#1220 enqueueCityProduction revalidates the Build tab eligibility', { 
     const second = { ...fixtureValue(state.cities[CITY]), id: 'city-second', name: 'city-second', position: { q: 4, r: 1 }, productionQueue: [], ownedTiles: [{ q: 4, r: 1 }] };
     state.cities['city-second'] = second;
     owned(state.civilizations, 'player').cities = [...fixtureValue(state.civilizations.player).cities, 'city-second'];
-    expect(project, 'the fixture must offer a unique national project for this test to mean anything').toBeDefined();
-    if (!project) return;
+    if (!project) throw new Error('fixture precondition failed: project');
     const queued = enqueueCityProduction(state, CITY, project.id);
     expect(queued.ok).toBe(true);
     if (!queued.ok) return;
@@ -182,10 +180,9 @@ describe('#1220 enqueueCityProduction revalidates the Build tab eligibility', { 
 
   it('the enqueue is for the city owner: it never reads currentPlayer, so hot seat cannot cross-queue by accident', () => {
     const state = surround(makeLegendaryWonderFixture({ completedTechs: ALL_TECHS }), 'plains');
-    const rivalUnit = getQueueableProductionForCity(state, 'city-rival')?.units[0]?.type;
-    expect(rivalUnit, 'the rival city must have something it can queue').toBeDefined();
-    const asPlayerTurn = enqueueCityProduction({ ...state, currentPlayer: 'player' }, 'city-rival', rivalUnit!);
-    const asRivalTurn = enqueueCityProduction({ ...state, currentPlayer: 'rival' }, 'city-rival', rivalUnit!);
+    const rivalUnit = fixtureValue(getQueueableProductionForCity(state, 'city-rival')?.units[0]?.type);
+    const asPlayerTurn = enqueueCityProduction({ ...state, currentPlayer: 'player' }, 'city-rival', rivalUnit);
+    const asRivalTurn = enqueueCityProduction({ ...state, currentPlayer: 'rival' }, 'city-rival', rivalUnit);
     expect(asPlayerTurn.ok).toBe(true);
     expect(asRivalTurn.ok).toBe(true);
     // Whose turn it is changes nothing about the outcome: the city's owner decides what is available.

@@ -264,7 +264,6 @@ describe('recordBeastSlain', () => {
     const { state, beast, victor } = stateWithSlainBoar();
     const goldBefore = fixtureValue(state.civilizations[victor.owner]).gold;
     const { state: next, slain } = recordBeastSlain(state, beast, victor);
-    expect(slain).toBeDefined();
     expect(fixtureValue(next.beasts!.lairs['lair-giant_boar']).status).toBe('slain');
     expect(fixtureValue(next.beasts!.lairs['lair-giant_boar']).slainBy).toBe(victor.owner);
     expect(fixtureValue(next.civilizations[victor.owner]).gold).toBe(goldBefore + slain!.goldAwarded);
@@ -361,7 +360,6 @@ describe('hoard choices', () => {
     const { state, beast, victor } = stateWithSlainBasilisk();
     const goldBefore = fixtureValue(state.civilizations[victor.owner]).gold;
     const { state: next, slain } = recordBeastSlain(state, beast, victor);
-    expect(slain).toBeDefined();
     expect(slain!.goldAwarded).toBe(0);
     expect(fixtureValue(next.civilizations[victor.owner]).gold).toBe(goldBefore);
     expect(next.beasts!.pendingHoardChoices).toEqual([{ lairId: 'lair-emerald_basilisk', civId: victor.owner }]);
@@ -464,7 +462,7 @@ describe('pack spawning', () => {
   it('spawns up to packSize wolves on awakening, never stacking', () => {
     const map = generateMap(40, 30, 'beast-test-seed');
     const tundraTile = Object.values(map.tiles).find(t => t.terrain === 'tundra');
-    if (!tundraTile) return;
+    if (!tundraTile) throw new Error('fixture precondition failed: tundraTile');
     const lair = makeLair({ id: 'lair-dire_wolf', beastId: 'dire_wolf', position: tundraTile.coord });
     for (let seed = 1; seed <= 60; seed++) {
       const result = processBeasts([lair], map, [], [], 1, 'wild', seed);
@@ -612,7 +610,6 @@ describe('apex reward (tier 4)', () => {
     const progressBefore = fixtureValue(withResearch.civilizations[civId]).techState.researchProgress;
     const { state: next, slain } = recordBeastSlain(withResearch, dragon, victor);
 
-    expect(slain).toBeDefined();
     // gold awarded is positive (gold ×2 formula)
     expect(slain!.goldAwarded).toBeGreaterThan(0);
     // gold deposited in treasury
@@ -640,7 +637,6 @@ describe('apex reward (tier 4)', () => {
 
     const { state: next, slain } = recordBeastSlain(baseState, dragon, victor);
 
-    expect(slain).toBeDefined();
     // Apex lore is Math.round(baseGold * 1.5) and the awarded gold is baseGold * 2,
     // so the lore's weight is three quarters of the awarded gold.
     const loreWeight = Math.round((slain!.goldAwarded / 2) * 1.5);

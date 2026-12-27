@@ -9,11 +9,9 @@ import {
 
 describe('minor-civ league definitions', () => {
   it('references only real building definitions for every charter', () => {
-    for (const charter of Object.values(MINOR_CIV_LEAGUE_CHARTERS)) {
-      for (const buildingId of charter.preferredBuildingIds) {
-        expect(BUILDINGS[buildingId]).toBeDefined();
-      }
-    }
+    const preferred = Object.values(MINOR_CIV_LEAGUE_CHARTERS).flatMap(charter => charter.preferredBuildingIds);
+    expect(preferred.length).toBeGreaterThan(0);
+    expect(preferred.filter(id => BUILDINGS[id]?.id !== id)).toEqual([]);
   });
 
   it('awards the peaceful score bonus once when an explicit ID and yield category both match', () => {

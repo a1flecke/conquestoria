@@ -249,11 +249,10 @@ describe('processWorldRacesTurn', () => {
     expect(result.builtNationalProjects?.[`z-civ:${LAUNCH_BUILDING}`]).toBeUndefined();
     expect(fixtureValue(result.civilizations['z-civ']).gold).toBe(Math.floor(cost / 2));
     const mooted = events.find(e => e.type === 'worldrace:entry-mooted');
-    expect(mooted).toBeDefined();
     expect((mooted!.payload as { civId: string }).civId).toBe('z-civ');
     // The winner's own building is untouched.
     expect(fixtureValue(result.cities['c-a']).buildings).toContain(LAUNCH_BUILDING);
-    expect(result.builtNationalProjects?.[`a-civ:${LAUNCH_BUILDING}`]).toBeDefined();
+    expect(result.builtNationalProjects?.[`a-civ:${LAUNCH_BUILDING}`]?.civId).toBe('a-civ');
   });
 
   it('dequeues and refunds a still-in-progress rival once a winner exists', () => {
