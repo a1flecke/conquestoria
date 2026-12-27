@@ -436,7 +436,9 @@ export function assignUnitsToPortfolio(
       existing.desired += desired;
       existing.assigned += assigned;
       existing.missing = existing.desired - existing.assigned;
-      existing.priority = Math.max(existing.priority, planPriority(plan, context));
+      // #2308: urgency comes with a shortage. A last city's staffed defence made the march's missing soldier an
+      // emergency, bought at any price round after round while no workshop or settler could be paid for.
+      if (desired > assigned) existing.priority = Math.max(existing.priority, planPriority(plan, context));
       existing.shortfallBySource = [
         ...existing.shortfallBySource, { source: planSource(plan.id), cause: 'role', missing: desired - assigned },
       ];

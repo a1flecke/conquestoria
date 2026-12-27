@@ -1184,6 +1184,18 @@ describe('prepared major-civilization planning', () => {
     }));
   });
 
+  it('takes its urgency only from a source that is short: a full seed adds none (#2308)', () => {
+    const march = {
+      role: 'frontline' as const, desired: 1, assigned: 0, missing: 1, priority: 100, shortfallBySource: shortOf(['capture-rival']),
+    };
+    const overflow = { role: 'frontline' as const, source: demandSource('defense-overflow:city-4'), priority: 600, desired: 1 };
+
+    expect(mergePreparedForceDemands([march], [{ ...overflow, assigned: 1 }]))
+      .toMatchObject([{ desired: 2, assigned: 1, missing: 1, priority: 100 }]);
+    expect(mergePreparedForceDemands([march], [{ ...overflow, assigned: 0 }]))
+      .toMatchObject([{ desired: 2, assigned: 0, missing: 2, priority: 600 }]);
+  });
+
   it('lifts a plan demand’s city restriction once a seed adds to it: any city may serve the seed (#1934)', () => {
     const [frontline] = mergePreparedForceDemands([{
       role: 'frontline', desired: 1, assigned: 0, missing: 1, priority: 560,
@@ -2030,11 +2042,15 @@ describe('prepared major-civilization planning', () => {
       },
     };
 
-    const demand = prepareMajorCivStrategicPlan(state, civ.id).forceDemands
+    const reserve = () => prepareMajorCivStrategicPlan(state, civ.id).forceDemands
       .find(candidate => demandSourceKeys(candidate).includes('domination-threat:ai-2'));
 
-    expect(demand).toMatchObject({ role: 'frontline', priority: 220 });
-    expect(demandSourceKeys(demand!)).toContain('domination-threat:ai-2');
+    // #2308: the free warrior is the reserve, so the one still missing is the home guard's and as urgent as that.
+    expect(reserve()).toMatchObject({ role: 'frontline', missing: 1, priority: 60 });
+
+    civ.units = civ.units.filter(id => state.units[id]?.type !== 'warrior');
+    state.units = Object.fromEntries(Object.entries(state.units).filter(([id, unit]) => unit.owner !== civ.id || civ.units.includes(id)));
+    expect(reserve()).toMatchObject({ role: 'frontline', priority: 220 });
 
     // #1693: the reserve is one free frontline unit, not one more every round.
     const seed = { role: 'frontline' as const, source: demandSource('domination-threat:ai-2'), priority: 220 };
