@@ -11,6 +11,12 @@ import {
   prunedBaseline,
   unusedSelectorProblems,
 } from '../../../scripts/architecture/dependency-check.mjs';
+import {
+  contextGraphReport,
+  contextMapShapeProblems,
+  readContextMap,
+  type ContextMap,
+} from '../../../scripts/architecture/context-graph.mjs';
 import { simTimeout } from '../../helpers/sim-timeout';
 
 const CRUISE_SOLO_MS = 5_000;
@@ -84,5 +90,65 @@ describe('#2056 A1: dependency-cruiser layer rules', () => {
       const rule = { name: 'ghost', from: { path: '^src/ghost/' }, to: { path: '^src/adapters/ui/' } };
       expect(unusedSelectorProblems([rule], ['src/adapters/ui/panel.ts'])).toEqual(['ghost: its from matches no source file']);
     });
+  });
+});
+
+describe('#2056 C0: proposed domain context map', () => {
+  const edge = (from: string, to: string) => ({ from, to });
+  const map = (overrides: Partial<ContextMap> = {}): ContextMap => ({
+    sharedState: 'src/core/',
+    contexts: [
+      { name: 'low', holds: 'reads', dependsOn: [], files: ['low.ts'] },
+      { name: 'high', holds: 'commands', dependsOn: ['low'], files: ['high.ts'] },
+    ],
+    leaving: [{ to: 'kernel', files: ['helper.ts'] }],
+    backlog: [{ from: 'low', to: 'high', imports: [{ from: 'low.ts', to: 'high.ts', cut: 'read-down' }] }],
+    ...overrides,
+  });
+  const files = ['low.ts', 'high.ts', 'helper.ts'];
+  const edges = [edge('high.ts', 'low.ts'), edge('low.ts', 'high.ts'), edge('low.ts', 'high.ts'), edge('low.ts', 'helper.ts')];
+
+  it('the checked-in map is acyclic, assigns each file once and lists only upward pairs as backlog', () => {
+    expect(contextMapShapeProblems(readContextMap())).toEqual([]);
+  });
+
+  it('counts each import once and separates downward from upward pairs', () => {
+    const report = contextGraphReport(map(), files, edges);
+    expect(report.imports).toBe(2);
+    expect(report.pairs).toBe(2);
+    expect(report.twoWay.map((pair) => `${pair.from}>${pair.to}`)).toEqual(['low>high']);
+    expect(report.contexts.map(({ name, dependsOn, usedBy }) => [name, dependsOn, usedBy])).toEqual([['low', 0, 1], ['high', 1, 0]]);
+    expect(report.drift).toEqual([]);
+  });
+
+  it('reports every way the map can differ from the source', () => {
+    expect(contextGraphReport(map(), ['low.ts', 'high.ts', 'new.ts'], []).drift).toEqual([
+      'new.ts: in no context',
+      'helper.ts: listed but not a domain file',
+      'high -> low: declared but unused',
+      'low.ts -> high.ts: backlog import no longer exists',
+    ]);
+    const undeclared = map({ backlog: [], contexts: map().contexts.map((context) => ({ ...context, dependsOn: [] })) });
+    expect(contextGraphReport(undeclared, files, edges).drift).toEqual([
+      'high -> low: undeclared dependency',
+      'low.ts -> high.ts: upward import missing from the backlog',
+    ]);
+  });
+
+  it('rejects a cyclic, ambiguous or misfiled map', () => {
+    const broken = map({
+      contexts: [
+        { name: 'low', holds: 'reads', dependsOn: ['high', 'ghost'], files: ['low.ts'] },
+        { name: 'high', holds: 'commands', dependsOn: [], files: ['high.ts', 'low.ts'] },
+      ],
+      backlog: [{ from: 'high', to: 'low', imports: [{ from: 'high.ts', to: 'low.ts', cut: 'ignore' }] }],
+    });
+    expect(contextMapShapeProblems(broken)).toEqual([
+      'low.ts: assigned twice',
+      'low: depends on high, which is not below it',
+      'low: unknown context ghost',
+      'backlog high -> low: points down, so it belongs in dependsOn',
+      'backlog high.ts -> low.ts: unknown cut ignore',
+    ]);
   });
 });

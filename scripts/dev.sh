@@ -71,6 +71,7 @@ tasks (output is saved to .verification/logs/<task>.log; the last 60 lines are p
   weak-assertions-refresh yarn weak-assertions:refresh (lowers and drops entries of scripts/data/weak-assertion-baseline.json; never raises one)
   architecture       yarn architecture (read-only: dependency-cruiser layer rules against architecture/dependency-known-violations.json)
   architecture-prune yarn architecture:prune (removes fixed violations from that baseline; never adds one)
+  architecture-contexts  yarn node scripts/architecture/context-graph.mjs (read-only: domain imports grouped by architecture/context-map.json)
   src-rules          yarn lint:src (full-tree source rule sweep)
   lint-src           yarn lint:src (full-tree type-aware lint)
   log <task> [N]    last N lines (default 200, max 5000) of that task's saved log
@@ -84,7 +85,7 @@ deny() {
 
 is_task() {
   case "$1" in
-    build|typecheck|check|test|test-all|test-regular|hooks|install|setup-hooks|verify-pr|verify-pr-status|verify-status|verify-status-json|verify-metrics|verify-metrics-json|durable|durable-status|ai-fast|ai-playability|ai-playability-status|ai-long|ai-long-status|web-smoke|web-smoke-cross-engine|macos-app|docs-lifecycle|verify-impact|yarn-parity|known-gap-owners|known-gap-owners-refresh|maintainability-check|maintainability-report|maintainability-baseline|file-size-check|file-size-refresh|strict-index|immutable-state|immutable-state-refresh|knip|knip-refresh|weak-assertions|weak-assertions-refresh|architecture|architecture-prune|src-rules|lint-src) return 0 ;;
+    build|typecheck|check|test|test-all|test-regular|hooks|install|setup-hooks|verify-pr|verify-pr-status|verify-status|verify-status-json|verify-metrics|verify-metrics-json|durable|durable-status|ai-fast|ai-playability|ai-playability-status|ai-long|ai-long-status|web-smoke|web-smoke-cross-engine|macos-app|docs-lifecycle|verify-impact|yarn-parity|known-gap-owners|known-gap-owners-refresh|maintainability-check|maintainability-report|maintainability-baseline|file-size-check|file-size-refresh|strict-index|immutable-state|immutable-state-refresh|knip|knip-refresh|weak-assertions|weak-assertions-refresh|architecture|architecture-prune|architecture-contexts|src-rules|lint-src) return 0 ;;
     *) return 1 ;;
   esac
 }
@@ -175,6 +176,7 @@ execute() {
     weak-assertions-refresh) bash "$MISE" yarn weak-assertions:refresh ;;
     architecture) bash "$MISE" yarn architecture ;;
     architecture-prune) bash "$MISE" yarn architecture:prune ;;
+    architecture-contexts) bash "$MISE" yarn node scripts/architecture/context-graph.mjs ;;
     src-rules|lint-src) bash "$MISE" yarn lint:src ;;
   esac
 }

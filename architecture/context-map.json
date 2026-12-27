@@ -1,0 +1,1390 @@
+{
+  "sharedState": "src/core/",
+  "contexts": [
+    {
+      "name": "world",
+      "holds": "terrain, rivers, landmasses, geographic data, start-site quality",
+      "dependsOn": [],
+      "files": [
+        "src/systems/earth-start-anchors.ts",
+        "src/systems/geo-latitude.ts",
+        "src/systems/geo-map-data.ts",
+        "src/systems/geo-map-loader.ts",
+        "src/systems/geo-start-capacity-data.ts",
+        "src/systems/geo-start-capacity.ts",
+        "src/systems/geographic-start-anchors.ts",
+        "src/systems/landmass-tagger.ts",
+        "src/systems/map-tile-keys.ts",
+        "src/systems/map-validation.ts",
+        "src/systems/new-world-start-anchors.ts",
+        "src/systems/old-world-start-anchors.ts",
+        "src/systems/river-system.ts",
+        "src/systems/start-fertility.ts",
+        "src/systems/start-preferences.ts",
+        "src/systems/start-quality.ts",
+        "src/systems/start-site-selection.ts",
+        "src/systems/start-spacing.ts",
+        "src/systems/start-style.ts",
+        "src/systems/start-viability.ts",
+        "src/systems/terrain-yields.ts"
+      ]
+    },
+    {
+      "name": "civs",
+      "holds": "who exists and how they stand to each other: civ definitions, registry, liveness, difficulty, city and unit ownership reads, war and hostility reads",
+      "dependsOn": [],
+      "files": [
+        "src/systems/actor-perception.ts",
+        "src/systems/ai-objective-target.ts",
+        "src/systems/capital-system.ts",
+        "src/systems/city-ownership.ts",
+        "src/systems/civ-definitions.ts",
+        "src/systems/civ-registry.ts",
+        "src/systems/civilization-liveness.ts",
+        "src/systems/civilization-status-presentation.ts",
+        "src/systems/custom-civ-system.ts",
+        "src/systems/diplomacy-queries.ts",
+        "src/systems/empty-opponent-ai-state.ts",
+        "src/systems/era-types.ts",
+        "src/systems/minor-civ-diplomacy.ts",
+        "src/systems/opponent-challenge.ts",
+        "src/systems/owner-hostility.ts",
+        "src/systems/player-facing-labels.ts",
+        "src/systems/unit-ownership.ts",
+        "src/systems/world-pressure-eligibility.ts",
+        "src/systems/world-pressure-flags.ts"
+      ]
+    },
+    {
+      "name": "research",
+      "holds": "tech tree, eras, research progress",
+      "dependsOn": [
+        "civs"
+      ],
+      "files": [
+        "src/systems/era-pacing-profiles.ts",
+        "src/systems/era-resolution.ts",
+        "src/systems/research-coordination-system.ts",
+        "src/systems/tech-definitions-eras1-4.ts",
+        "src/systems/tech-definitions-eras10.ts",
+        "src/systems/tech-definitions-eras11.ts",
+        "src/systems/tech-definitions-eras12.ts",
+        "src/systems/tech-definitions-eras13.ts",
+        "src/systems/tech-definitions-eras5-7.ts",
+        "src/systems/tech-definitions-eras8.ts",
+        "src/systems/tech-definitions-eras9.ts",
+        "src/systems/tech-definitions.ts",
+        "src/systems/tech-pacing-scope.ts",
+        "src/systems/tech-system.ts",
+        "src/systems/tech-yield-definitions.ts"
+      ]
+    },
+    {
+      "name": "resources",
+      "holds": "resource and trade-good catalogs, access, reserves, stockpiles, tile improvements",
+      "dependsOn": [
+        "world",
+        "civs",
+        "research"
+      ],
+      "files": [
+        "src/systems/improvement-system.ts",
+        "src/systems/late-resource-placement.ts",
+        "src/systems/resource-acquisition-system.ts",
+        "src/systems/resource-definitions.ts",
+        "src/systems/resource-fuel-system.ts",
+        "src/systems/resource-material-state.ts",
+        "src/systems/resource-reserve-system.ts",
+        "src/systems/resource-source-eligibility.ts",
+        "src/systems/trade-good-definitions.ts"
+      ]
+    },
+    {
+      "name": "networks",
+      "holds": "digital networks, autonomy, network plans",
+      "dependsOn": [
+        "civs",
+        "research"
+      ],
+      "files": [
+        "src/systems/autonomy-activation.ts",
+        "src/systems/autonomy-capacity.ts",
+        "src/systems/autonomy-postures.ts",
+        "src/systems/network-effect-resolver.ts",
+        "src/systems/network-infrastructure-plans.ts",
+        "src/systems/network-plan-definitions.ts",
+        "src/systems/network-plan-system.ts",
+        "src/systems/network-viewer-intel.ts"
+      ]
+    },
+    {
+      "name": "roster",
+      "holds": "static unit facts: definitions, roles, modifiers, veterancy, camp eligibility",
+      "dependsOn": [
+        "networks"
+      ],
+      "files": [
+        "src/systems/barbarian-roster.ts",
+        "src/systems/combat-role-definitions.ts",
+        "src/systems/network-combat-coordination.ts",
+        "src/systems/spy-unit-types.ts",
+        "src/systems/trade-role-targeting.ts",
+        "src/systems/unit-definitions.ts",
+        "src/systems/unit-descriptions.ts",
+        "src/systems/unit-modifier-definitions.ts",
+        "src/systems/veterancy-tiers.ts"
+      ]
+    },
+    {
+      "name": "visibility",
+      "holds": "fog, contact, concealment, last-seen snapshots, what a viewer may know",
+      "dependsOn": [
+        "world",
+        "civs",
+        "roster"
+      ],
+      "files": [
+        "src/systems/concealment.ts",
+        "src/systems/detection-system.ts",
+        "src/systems/discovery-system.ts",
+        "src/systems/espionage-stealth.ts",
+        "src/systems/fog-of-war.ts",
+        "src/systems/last-seen-presentation.ts",
+        "src/systems/viewer-event-presentation.ts",
+        "src/systems/viewer-intel.ts",
+        "src/systems/viewer-military-intel.ts"
+      ]
+    },
+    {
+      "name": "superweapons",
+      "holds": "strategic arsenal, launches, strikes",
+      "dependsOn": [
+        "civs",
+        "research",
+        "roster",
+        "visibility"
+      ],
+      "files": [
+        "src/systems/strategic-arsenal-summary-presentation.ts",
+        "src/systems/strategic-arsenal-system.ts",
+        "src/systems/strategic-launch-execution-system.ts",
+        "src/systems/strategic-launch-preview-presentation.ts",
+        "src/systems/strategic-launch-system.ts",
+        "src/systems/strategic-strike-system.ts",
+        "src/systems/superweapon-content-honesty.ts",
+        "src/systems/superweapons-flag.ts"
+      ]
+    },
+    {
+      "name": "production",
+      "holds": "what can be built and what it costs: building and unit catalogs, prerequisites, material costs, pacing",
+      "dependsOn": [
+        "civs",
+        "research",
+        "resources",
+        "roster"
+      ],
+      "files": [
+        "src/systems/city-building-catalog.ts",
+        "src/systems/city-local-infrastructure.ts",
+        "src/systems/city-production-cost.ts",
+        "src/systems/city-production-materials.ts",
+        "src/systems/city-production-presentation.ts",
+        "src/systems/city-unit-catalog.ts",
+        "src/systems/legendary-wonder-production.ts",
+        "src/systems/pacing-model.ts",
+        "src/systems/production-prerequisites.ts",
+        "src/systems/research-pacing-model.ts",
+        "src/systems/resource-advantages.ts",
+        "src/systems/resource-material-costs.ts",
+        "src/systems/soft-material-terms.ts",
+        "src/systems/tech-unlock-index.ts"
+      ]
+    },
+    {
+      "name": "cities",
+      "holds": "city state, growth, work, territory, queues, planning, national projects",
+      "dependsOn": [
+        "world",
+        "civs",
+        "research",
+        "resources",
+        "networks",
+        "superweapons",
+        "production"
+      ],
+      "files": [
+        "src/systems/city-availability.ts",
+        "src/systems/city-lifecycle.ts",
+        "src/systems/city-maturity-system.ts",
+        "src/systems/city-name-system.ts",
+        "src/systems/city-occupation-system.ts",
+        "src/systems/city-production-eligibility.ts",
+        "src/systems/city-system.ts",
+        "src/systems/city-territory-system.ts",
+        "src/systems/city-turn.ts",
+        "src/systems/city-work-system.ts",
+        "src/systems/national-project-system.ts",
+        "src/systems/planning-system.ts",
+        "src/systems/production-cost-context.ts",
+        "src/systems/production-decision.ts",
+        "src/systems/resource-reserve-presentation.ts",
+        "src/systems/resource-system.ts",
+        "src/systems/tech-completion-system.ts",
+        "src/systems/tech-progression.ts",
+        "src/systems/tech-yield-system.ts",
+        "src/systems/tile-yield.ts"
+      ]
+    },
+    {
+      "name": "wonders",
+      "holds": "natural and legendary wonders, codex, spectacle",
+      "dependsOn": [
+        "civs",
+        "research",
+        "resources",
+        "roster",
+        "visibility",
+        "production",
+        "cities"
+      ],
+      "files": [
+        "src/systems/approved-legendary-wonder-roster.ts",
+        "src/systems/legendary-wonder-completion-presentation.ts",
+        "src/systems/legendary-wonder-definitions.ts",
+        "src/systems/legendary-wonder-history.ts",
+        "src/systems/legendary-wonder-intel-presentation.ts",
+        "src/systems/legendary-wonder-intel.ts",
+        "src/systems/legendary-wonder-landmark-catalog.ts",
+        "src/systems/legendary-wonder-landmark-presentation.ts",
+        "src/systems/legendary-wonder-landmark-types.ts",
+        "src/systems/legendary-wonder-landmark-validation.ts",
+        "src/systems/legendary-wonder-map-presentation.ts",
+        "src/systems/legendary-wonder-ownership.ts",
+        "src/systems/legendary-wonder-presentation.ts",
+        "src/systems/legendary-wonder-system.ts",
+        "src/systems/legendary-wonder-tactical-effects.ts",
+        "src/systems/wonder-atlas-presentation.ts",
+        "src/systems/wonder-codex/content.ts",
+        "src/systems/wonder-codex/legendary-content.ts",
+        "src/systems/wonder-codex/natural-content.ts",
+        "src/systems/wonder-codex/presentation.ts",
+        "src/systems/wonder-codex/related.ts",
+        "src/systems/wonder-codex/sources.ts",
+        "src/systems/wonder-codex/types.ts",
+        "src/systems/wonder-codex/video-presentation.ts",
+        "src/systems/wonder-codex/video-sources.ts",
+        "src/systems/wonder-definitions.ts",
+        "src/systems/wonder-discovery-reveal.ts",
+        "src/systems/wonder-presentation-formatting.ts",
+        "src/systems/wonder-spectacle/presentation.ts",
+        "src/systems/wonder-spectacle/recipes.ts",
+        "src/systems/wonder-spectacle/types.ts",
+        "src/systems/wonder-spectacle/validation.ts",
+        "src/systems/wonder-system.ts",
+        "src/systems/wonder-visual-catalog.ts"
+      ]
+    },
+    {
+      "name": "units",
+      "holds": "movement, pathfinding, placement, removal, transport, healing, roads, worker actions",
+      "dependsOn": [
+        "world",
+        "civs",
+        "resources",
+        "networks",
+        "roster",
+        "visibility",
+        "cities",
+        "wonders"
+      ],
+      "files": [
+        "src/systems/air-base-loss.ts",
+        "src/systems/air-base-state.ts",
+        "src/systems/air-readiness.ts",
+        "src/systems/auto-explore-system.ts",
+        "src/systems/improvement-turn-system.ts",
+        "src/systems/movement-safety.ts",
+        "src/systems/naval-endurance.ts",
+        "src/systems/naval-operations.ts",
+        "src/systems/road-network.ts",
+        "src/systems/road-system.ts",
+        "src/systems/territorial-access.ts",
+        "src/systems/transport-system.ts",
+        "src/systems/unit-healing.ts",
+        "src/systems/unit-journey.ts",
+        "src/systems/unit-lifecycle.ts",
+        "src/systems/unit-low-level-move.ts",
+        "src/systems/unit-modifier-system.ts",
+        "src/systems/unit-movement-cost.ts",
+        "src/systems/unit-movement-explainer.ts",
+        "src/systems/unit-movement-legality.ts",
+        "src/systems/unit-movement-queries.ts",
+        "src/systems/unit-movement-system.ts",
+        "src/systems/unit-movement-validation.ts",
+        "src/systems/unit-occupancy.ts",
+        "src/systems/unit-order-state.ts",
+        "src/systems/unit-pathfinding.ts",
+        "src/systems/unit-promotions.ts",
+        "src/systems/unit-removal-system.ts",
+        "src/systems/unit-spawn-placement.ts",
+        "src/systems/unit-strategic-roles.ts",
+        "src/systems/unit-system.ts",
+        "src/systems/unit-trained-movement-bonus.ts",
+        "src/systems/unit-water-recovery.ts",
+        "src/systems/worker-action-system.ts",
+        "src/systems/zone-of-control-system.ts"
+      ]
+    },
+    {
+      "name": "diplomacy",
+      "holds": "treaties, war and peace, vassalage, leagues, borders, war history, commerce permissions",
+      "dependsOn": [
+        "civs",
+        "research",
+        "resources",
+        "networks",
+        "roster",
+        "visibility",
+        "superweapons",
+        "cities",
+        "units"
+      ],
+      "files": [
+        "src/systems/border-confrontation.ts",
+        "src/systems/border-tension.ts",
+        "src/systems/border-withdrawal-consent.ts",
+        "src/systems/commerce-permissions.ts",
+        "src/systems/diplomacy-actions.ts",
+        "src/systems/diplomacy-embargoes.ts",
+        "src/systems/diplomacy-leagues.ts",
+        "src/systems/diplomacy-requests.ts",
+        "src/systems/diplomacy-state.ts",
+        "src/systems/diplomacy-system.ts",
+        "src/systems/diplomacy-treachery.ts",
+        "src/systems/diplomacy-treaties.ts",
+        "src/systems/diplomacy-tribute.ts",
+        "src/systems/diplomacy-vassal-rules.ts",
+        "src/systems/diplomacy-vassalage.ts",
+        "src/systems/diplomacy-war.ts",
+        "src/systems/diplomatic-strength.ts",
+        "src/systems/rivalry-system.ts",
+        "src/systems/settlement-consent.ts",
+        "src/systems/treaty-consent.ts",
+        "src/systems/war-goal-system.ts",
+        "src/systems/war-history-system.ts"
+      ]
+    },
+    {
+      "name": "economy",
+      "holds": "gold and science output, marketplace, trade routes, shipments, blockades",
+      "dependsOn": [
+        "civs",
+        "research",
+        "resources",
+        "networks",
+        "roster",
+        "visibility",
+        "production",
+        "cities",
+        "wonders",
+        "units",
+        "diplomacy"
+      ],
+      "files": [
+        "src/systems/blockade-system.ts",
+        "src/systems/commerce-projection.ts",
+        "src/systems/economy-system.ts",
+        "src/systems/luxury-service-system.ts",
+        "src/systems/marketplace-system.ts",
+        "src/systems/research-output-system.ts",
+        "src/systems/resource-market-offers.ts",
+        "src/systems/resource-procurement.ts",
+        "src/systems/resource-shipment-system.ts",
+        "src/systems/trade-caravan-system.ts",
+        "src/systems/trade-danger-adapters.ts",
+        "src/systems/trade-route-classification.ts",
+        "src/systems/trade-route-contract.ts",
+        "src/systems/trade-route-delivery.ts",
+        "src/systems/trade-route-economy.ts",
+        "src/systems/trade-route-lifecycle.ts",
+        "src/systems/trade-route-modes.ts",
+        "src/systems/trade-route-recommendations.ts",
+        "src/systems/trade-route-runner.ts",
+        "src/systems/trade-route-travel.ts"
+      ]
+    },
+    {
+      "name": "victory",
+      "holds": "domination, legacy, science, world races, grand contests",
+      "dependsOn": [
+        "civs",
+        "research",
+        "visibility",
+        "production",
+        "cities",
+        "wonders",
+        "diplomacy",
+        "economy"
+      ],
+      "files": [
+        "src/systems/domination-intel.ts",
+        "src/systems/domination-knowledge.ts",
+        "src/systems/domination-presentation.ts",
+        "src/systems/domination-rules.ts",
+        "src/systems/domination-sovereignty.ts",
+        "src/systems/domination-types.ts",
+        "src/systems/grand-contest-actions.ts",
+        "src/systems/grand-contest-calendar.ts",
+        "src/systems/grand-contest-definitions.ts",
+        "src/systems/grand-contest-eligibility.ts",
+        "src/systems/grand-contest-presentation.ts",
+        "src/systems/grand-contest-prizes.ts",
+        "src/systems/grand-contest-scoring.ts",
+        "src/systems/grand-contest-system.ts",
+        "src/systems/grand-contests-flag.ts",
+        "src/systems/legacy-victory-definitions.ts",
+        "src/systems/legacy-victory-presentation.ts",
+        "src/systems/legacy-victory-rewards.ts",
+        "src/systems/legacy-victory-system.ts",
+        "src/systems/science-victory-presentation.ts",
+        "src/systems/victory-system.ts",
+        "src/systems/world-race-definitions.ts",
+        "src/systems/world-race-presentation.ts",
+        "src/systems/world-race-system.ts"
+      ]
+    },
+    {
+      "name": "combat",
+      "holds": "attacks, forecasts, air operations, supply, sieges, bombardment, forts, pillage",
+      "dependsOn": [
+        "world",
+        "civs",
+        "research",
+        "resources",
+        "roster",
+        "visibility",
+        "cities",
+        "wonders",
+        "units",
+        "victory"
+      ],
+      "files": [
+        "src/systems/air-defense-system.ts",
+        "src/systems/air-mission-failure.ts",
+        "src/systems/air-operations-system.ts",
+        "src/systems/air-strike-forecast.ts",
+        "src/systems/airborne-system.ts",
+        "src/systems/attack-targeting.ts",
+        "src/systems/battle-forecast.ts",
+        "src/systems/city-bombardment-system.ts",
+        "src/systems/city-breach.ts",
+        "src/systems/city-siege-system.ts",
+        "src/systems/coastal-defense-system.ts",
+        "src/systems/combat-context.ts",
+        "src/systems/combat-damage.ts",
+        "src/systems/combat-defense-strength.ts",
+        "src/systems/combat-experience.ts",
+        "src/systems/combat-system.ts",
+        "src/systems/combined-arms-system.ts",
+        "src/systems/fortification-system.ts",
+        "src/systems/gene-therapy-system.ts",
+        "src/systems/pillage-system.ts",
+        "src/systems/supply-combat.ts",
+        "src/systems/supply-naval.ts",
+        "src/systems/supply-overlay-presentation.ts",
+        "src/systems/supply-participation.ts",
+        "src/systems/supply-progression.ts",
+        "src/systems/supply-sources.ts",
+        "src/systems/supply-system.ts",
+        "src/systems/supply-territory.ts",
+        "src/systems/supply-warning-system.ts"
+      ]
+    },
+    {
+      "name": "minor-civs",
+      "holds": "city-states, their leagues, graduation, quests",
+      "dependsOn": [
+        "world",
+        "civs",
+        "research",
+        "resources",
+        "roster",
+        "visibility",
+        "cities",
+        "units",
+        "diplomacy",
+        "economy",
+        "victory",
+        "combat"
+      ],
+      "files": [
+        "src/systems/city-state-graduation-flag.ts",
+        "src/systems/minor-civ-actions.ts",
+        "src/systems/minor-civ-coalition-system.ts",
+        "src/systems/minor-civ-definitions.ts",
+        "src/systems/minor-civ-economy-system.ts",
+        "src/systems/minor-civ-graduation-conversion.ts",
+        "src/systems/minor-civ-graduation-rules.ts",
+        "src/systems/minor-civ-graduation.ts",
+        "src/systems/minor-civ-league-definitions.ts",
+        "src/systems/minor-civ-league-presentation.ts",
+        "src/systems/minor-civ-league-system.ts",
+        "src/systems/minor-civ-presentation.ts",
+        "src/systems/minor-civ-system.ts",
+        "src/systems/quest-aware-trade-system.ts",
+        "src/systems/quest-chain-definitions.ts",
+        "src/systems/quest-chain-system.ts",
+        "src/systems/quest-objective-system.ts",
+        "src/systems/quest-presentation.ts",
+        "src/systems/quest-system.ts"
+      ]
+    },
+    {
+      "name": "governance",
+      "holds": "unrest, religion, loyalty, policies, governors, levies",
+      "dependsOn": [
+        "civs",
+        "research",
+        "resources",
+        "visibility",
+        "cities",
+        "units",
+        "diplomacy",
+        "economy",
+        "victory",
+        "minor-civs"
+      ],
+      "files": [
+        "src/systems/city-levy-system.ts",
+        "src/systems/civ-happiness.ts",
+        "src/systems/faction-commands.ts",
+        "src/systems/faction-federalism.ts",
+        "src/systems/faction-pressure.ts",
+        "src/systems/faction-relief.ts",
+        "src/systems/faction-system.ts",
+        "src/systems/faction-unrest-model.ts",
+        "src/systems/governance-capacity.ts",
+        "src/systems/governance-policy-definitions.ts",
+        "src/systems/governance-policy-system.ts",
+        "src/systems/governance-presentation.ts",
+        "src/systems/governance-types.ts",
+        "src/systems/governor-system.ts",
+        "src/systems/loyalty-pressure-presentation.ts",
+        "src/systems/religion-badge-presentation.ts",
+        "src/systems/religion-definitions.ts",
+        "src/systems/religion-loyalty-system.ts",
+        "src/systems/religion-system.ts"
+      ]
+    },
+    {
+      "name": "generals",
+      "holds": "Great Generals: roster, careers, abilities",
+      "dependsOn": [
+        "civs",
+        "research",
+        "roster",
+        "visibility",
+        "units",
+        "combat"
+      ],
+      "files": [
+        "src/systems/great-general-abilities.ts",
+        "src/systems/great-general-ability-presentation.ts",
+        "src/systems/great-general-career.ts",
+        "src/systems/great-general-definitions.ts",
+        "src/systems/great-general-fallback-content.ts",
+        "src/systems/great-general-hall-of-fame.ts",
+        "src/systems/great-general-portraits.ts",
+        "src/systems/great-general-presentation.ts",
+        "src/systems/great-general-profiles.ts",
+        "src/systems/great-general-specialties.ts",
+        "src/systems/great-general-system.ts"
+      ]
+    },
+    {
+      "name": "threats",
+      "holds": "barbarians, pirates, beasts, stampedes, crises, event chains, villages",
+      "dependsOn": [
+        "world",
+        "civs",
+        "research",
+        "resources",
+        "roster",
+        "visibility",
+        "cities",
+        "wonders",
+        "units",
+        "diplomacy",
+        "economy",
+        "combat",
+        "minor-civs",
+        "governance"
+      ],
+      "files": [
+        "src/systems/barbarian-archetype.ts",
+        "src/systems/barbarian-camp-placement.ts",
+        "src/systems/barbarian-force-composer.ts",
+        "src/systems/barbarian-pressure.ts",
+        "src/systems/barbarian-system.ts",
+        "src/systems/beast-definitions.ts",
+        "src/systems/beast-presentation.ts",
+        "src/systems/beast-system.ts",
+        "src/systems/crisis-effects.ts",
+        "src/systems/crisis-flavor-definitions.ts",
+        "src/systems/crisis-force-system.ts",
+        "src/systems/crisis-interaction-definitions.ts",
+        "src/systems/crisis-interaction-system.ts",
+        "src/systems/crisis-interventions.ts",
+        "src/systems/crisis-lifecycle.ts",
+        "src/systems/crisis-progression.ts",
+        "src/systems/crisis-scheduling.ts",
+        "src/systems/crisis-system.ts",
+        "src/systems/event-chain-choices.ts",
+        "src/systems/event-chain-definitions.ts",
+        "src/systems/event-chain-lifecycle.ts",
+        "src/systems/event-chain-presentation.ts",
+        "src/systems/event-chain-progression.ts",
+        "src/systems/event-chain-scheduling.ts",
+        "src/systems/hunt-crisis-linkage.ts",
+        "src/systems/pirate-actions.ts",
+        "src/systems/pirate-behavior.ts",
+        "src/systems/pirate-definitions.ts",
+        "src/systems/pirate-ecology.ts",
+        "src/systems/pirate-lapse.ts",
+        "src/systems/pirate-notifications.ts",
+        "src/systems/pirate-presentation.ts",
+        "src/systems/pirate-system.ts",
+        "src/systems/rogue-elephant-host-system.ts",
+        "src/systems/staged-lifecycle-engine.ts",
+        "src/systems/stampede-route-system.ts",
+        "src/systems/stampede-system.ts",
+        "src/systems/threat-pressure-system.ts",
+        "src/systems/village-system.ts",
+        "src/systems/world-actor-queries.ts",
+        "src/systems/world-pressure-presentation.ts"
+      ]
+    },
+    {
+      "name": "espionage",
+      "holds": "spies, missions, counter-intelligence, cyber warfare",
+      "dependsOn": [
+        "civs",
+        "networks",
+        "roster",
+        "visibility",
+        "cities",
+        "units",
+        "diplomacy",
+        "economy",
+        "victory",
+        "threats"
+      ],
+      "files": [
+        "src/systems/cyber-warfare-system.ts",
+        "src/systems/espionage-catalog.ts",
+        "src/systems/espionage-counterintel.ts",
+        "src/systems/espionage-infiltration-target.ts",
+        "src/systems/espionage-interrogation.ts",
+        "src/systems/espionage-missions.ts",
+        "src/systems/espionage-modifier-definitions.ts",
+        "src/systems/espionage-presentation.ts",
+        "src/systems/espionage-probability.ts",
+        "src/systems/espionage-record.ts",
+        "src/systems/espionage-remote-targets.ts",
+        "src/systems/espionage-scandal.ts",
+        "src/systems/espionage-spy-lifecycle.ts",
+        "src/systems/espionage-state.ts",
+        "src/systems/espionage-system.ts",
+        "src/systems/espionage-turn.ts",
+        "src/systems/propagandist-system.ts",
+        "src/systems/spy-city-transitions.ts"
+      ]
+    },
+    {
+      "name": "completion",
+      "holds": "what happens when a build, purchase or upgrade finishes",
+      "dependsOn": [
+        "civs",
+        "research",
+        "resources",
+        "roster",
+        "superweapons",
+        "production",
+        "cities",
+        "wonders",
+        "units",
+        "economy",
+        "victory",
+        "combat",
+        "governance",
+        "threats",
+        "espionage"
+      ],
+      "files": [
+        "src/systems/building-production-completion.ts",
+        "src/systems/rush-buy-system.ts",
+        "src/systems/unit-production-completion.ts",
+        "src/systems/unit-upgrade-system.ts"
+      ]
+    },
+    {
+      "name": "conquest",
+      "holds": "what follows when a city, unit or whole civ is won, lost or founded",
+      "dependsOn": [
+        "civs",
+        "research",
+        "networks",
+        "roster",
+        "visibility",
+        "production",
+        "cities",
+        "wonders",
+        "units",
+        "diplomacy",
+        "victory",
+        "combat",
+        "minor-civs",
+        "generals",
+        "threats",
+        "espionage"
+      ],
+      "files": [
+        "src/systems/breakaway-system.ts",
+        "src/systems/city-capture-system.ts",
+        "src/systems/city-founding-system.ts",
+        "src/systems/city-handover.ts",
+        "src/systems/city-interaction.ts",
+        "src/systems/city-removal-records.ts",
+        "src/systems/civilization-elimination-system.ts",
+        "src/systems/combat-reward-system.ts",
+        "src/systems/settlement-system.ts",
+        "src/systems/unit-lifecycle-system.ts"
+      ]
+    },
+    {
+      "name": "council",
+      "holds": "advisor agenda, strategic assessment, cross-context guidance",
+      "dependsOn": [
+        "civs",
+        "research",
+        "resources",
+        "roster",
+        "visibility",
+        "cities",
+        "wonders",
+        "units",
+        "diplomacy",
+        "economy",
+        "victory",
+        "combat",
+        "minor-civs",
+        "governance",
+        "threats"
+      ],
+      "files": [
+        "src/systems/assessment-history.ts",
+        "src/systems/council-memory.ts",
+        "src/systems/council-system.ts",
+        "src/systems/governance-opportunity-presentation.ts",
+        "src/systems/own-force-readiness.ts",
+        "src/systems/scout-readiness.ts",
+        "src/systems/strategic-assessment.ts",
+        "src/systems/strategic-constraint-presentation.ts",
+        "src/systems/strategic-opportunity-presentation.ts",
+        "src/systems/strategic-warning-system.ts",
+        "src/systems/unrest-guidance.ts",
+        "src/systems/war-objective-presentation.ts"
+      ]
+    }
+  ],
+  "leaving": [
+    {
+      "to": "kernel",
+      "files": [
+        "src/systems/invariant.ts",
+        "src/systems/min-cost-assignment.ts",
+        "src/systems/published-state-freeze.ts",
+        "src/systems/record-entry.ts",
+        "src/systems/weighted-pick.ts"
+      ]
+    },
+    {
+      "to": "engine",
+      "files": [
+        "src/systems/ai-decision-debug.ts",
+        "src/systems/ai-roster-selection.ts",
+        "src/systems/homeland-options.ts",
+        "src/systems/start-placement-system.ts",
+        "src/systems/state-invariants/content-invariants.ts",
+        "src/systems/state-invariants/development-oracle.ts",
+        "src/systems/state-invariants/eliminated-civ-areas.ts",
+        "src/systems/state-invariants/entity-invariants.ts",
+        "src/systems/state-invariants/index.ts",
+        "src/systems/state-invariants/invariant-support.ts",
+        "src/systems/state-invariants/relationship-invariants.ts"
+      ]
+    },
+    {
+      "to": "application",
+      "files": [
+        "src/systems/big-moment-queue.ts",
+        "src/systems/geo-map-asset-fetcher.ts",
+        "src/systems/pacing-audit.ts"
+      ]
+    }
+  ],
+  "backlog": [
+    {
+      "from": "world",
+      "to": "cities",
+      "imports": [
+        {
+          "from": "src/systems/start-viability.ts",
+          "to": "src/systems/city-territory-system.ts",
+          "cut": "read-down"
+        }
+      ]
+    },
+    {
+      "from": "resources",
+      "to": "production",
+      "imports": [
+        {
+          "from": "src/systems/resource-fuel-system.ts",
+          "to": "src/systems/city-building-catalog.ts",
+          "cut": "read-down"
+        }
+      ]
+    },
+    {
+      "from": "resources",
+      "to": "units",
+      "imports": [
+        {
+          "from": "src/systems/resource-acquisition-system.ts",
+          "to": "src/systems/unit-removal-system.ts",
+          "cut": "compose-up"
+        }
+      ]
+    },
+    {
+      "from": "resources",
+      "to": "combat",
+      "imports": [
+        {
+          "from": "src/systems/improvement-system.ts",
+          "to": "src/systems/fortification-system.ts",
+          "cut": "read-down"
+        }
+      ]
+    },
+    {
+      "from": "roster",
+      "to": "production",
+      "imports": [
+        {
+          "from": "src/systems/combat-role-definitions.ts",
+          "to": "src/systems/production-prerequisites.ts",
+          "cut": "read-down"
+        }
+      ]
+    },
+    {
+      "from": "roster",
+      "to": "threats",
+      "imports": [
+        {
+          "from": "src/systems/unit-definitions.ts",
+          "to": "src/systems/pirate-definitions.ts",
+          "cut": "read-down"
+        }
+      ]
+    },
+    {
+      "from": "visibility",
+      "to": "cities",
+      "imports": [
+        {
+          "from": "src/systems/last-seen-presentation.ts",
+          "to": "src/systems/national-project-system.ts",
+          "cut": "read-down"
+        }
+      ]
+    },
+    {
+      "from": "visibility",
+      "to": "wonders",
+      "imports": [
+        {
+          "from": "src/systems/fog-of-war.ts",
+          "to": "src/systems/wonder-system.ts",
+          "cut": "port"
+        }
+      ]
+    },
+    {
+      "from": "visibility",
+      "to": "units",
+      "imports": [
+        {
+          "from": "src/systems/last-seen-presentation.ts",
+          "to": "src/systems/road-network.ts",
+          "cut": "read-down"
+        },
+        {
+          "from": "src/systems/last-seen-presentation.ts",
+          "to": "src/systems/unit-modifier-system.ts",
+          "cut": "port"
+        }
+      ]
+    },
+    {
+      "from": "visibility",
+      "to": "threats",
+      "imports": [
+        {
+          "from": "src/systems/concealment.ts",
+          "to": "src/systems/beast-system.ts",
+          "cut": "read-down"
+        }
+      ]
+    },
+    {
+      "from": "superweapons",
+      "to": "cities",
+      "imports": [
+        {
+          "from": "src/systems/strategic-launch-system.ts",
+          "to": "src/systems/city-system.ts",
+          "cut": "read-down"
+        }
+      ]
+    },
+    {
+      "from": "superweapons",
+      "to": "combat",
+      "imports": [
+        {
+          "from": "src/systems/strategic-strike-system.ts",
+          "to": "src/systems/city-siege-system.ts",
+          "cut": "compose-up"
+        }
+      ]
+    },
+    {
+      "from": "superweapons",
+      "to": "threats",
+      "imports": [
+        {
+          "from": "src/systems/strategic-launch-execution-system.ts",
+          "to": "src/systems/crisis-interaction-definitions.ts",
+          "cut": "compose-up"
+        }
+      ]
+    },
+    {
+      "from": "production",
+      "to": "cities",
+      "imports": [
+        {
+          "from": "src/systems/pacing-model.ts",
+          "to": "src/systems/city-system.ts",
+          "cut": "read-down"
+        },
+        {
+          "from": "src/systems/research-pacing-model.ts",
+          "to": "src/systems/city-system.ts",
+          "cut": "read-down"
+        },
+        {
+          "from": "src/systems/soft-material-terms.ts",
+          "to": "src/systems/national-project-system.ts",
+          "cut": "read-down"
+        }
+      ]
+    },
+    {
+      "from": "production",
+      "to": "wonders",
+      "imports": [
+        {
+          "from": "src/systems/legendary-wonder-production.ts",
+          "to": "src/systems/legendary-wonder-definitions.ts",
+          "cut": "read-down"
+        }
+      ]
+    },
+    {
+      "from": "cities",
+      "to": "wonders",
+      "imports": [
+        {
+          "from": "src/systems/tile-yield.ts",
+          "to": "src/systems/wonder-definitions.ts",
+          "cut": "read-down"
+        },
+        {
+          "from": "src/systems/tile-yield.ts",
+          "to": "src/systems/wonder-system.ts",
+          "cut": "read-down"
+        }
+      ]
+    },
+    {
+      "from": "cities",
+      "to": "economy",
+      "imports": [
+        {
+          "from": "src/systems/production-decision.ts",
+          "to": "src/systems/economy-system.ts",
+          "cut": "compose-up"
+        }
+      ]
+    },
+    {
+      "from": "cities",
+      "to": "victory",
+      "imports": [
+        {
+          "from": "src/systems/national-project-system.ts",
+          "to": "src/systems/grand-contest-prizes.ts",
+          "cut": "read-down"
+        }
+      ]
+    },
+    {
+      "from": "cities",
+      "to": "combat",
+      "imports": [
+        {
+          "from": "src/systems/tech-completion-system.ts",
+          "to": "src/systems/gene-therapy-system.ts",
+          "cut": "compose-up"
+        }
+      ]
+    },
+    {
+      "from": "cities",
+      "to": "governance",
+      "imports": [
+        {
+          "from": "src/systems/production-decision.ts",
+          "to": "src/systems/faction-unrest-model.ts",
+          "cut": "read-down"
+        }
+      ]
+    },
+    {
+      "from": "cities",
+      "to": "threats",
+      "imports": [
+        {
+          "from": "src/systems/production-cost-context.ts",
+          "to": "src/systems/world-actor-queries.ts",
+          "cut": "read-down"
+        }
+      ]
+    },
+    {
+      "from": "wonders",
+      "to": "economy",
+      "imports": [
+        {
+          "from": "src/systems/legendary-wonder-system.ts",
+          "to": "src/systems/trade-route-classification.ts",
+          "cut": "read-down"
+        }
+      ]
+    },
+    {
+      "from": "wonders",
+      "to": "combat",
+      "imports": [
+        {
+          "from": "src/systems/legendary-wonder-tactical-effects.ts",
+          "to": "src/systems/fortification-system.ts",
+          "cut": "read-down"
+        }
+      ]
+    },
+    {
+      "from": "wonders",
+      "to": "governance",
+      "imports": [
+        {
+          "from": "src/systems/legendary-wonder-presentation.ts",
+          "to": "src/systems/faction-unrest-model.ts",
+          "cut": "read-down"
+        }
+      ]
+    },
+    {
+      "from": "units",
+      "to": "economy",
+      "imports": [
+        {
+          "from": "src/systems/unit-movement-system.ts",
+          "to": "src/systems/resource-shipment-system.ts",
+          "cut": "compose-up"
+        },
+        {
+          "from": "src/systems/unit-movement-system.ts",
+          "to": "src/systems/trade-route-runner.ts",
+          "cut": "compose-up"
+        }
+      ]
+    },
+    {
+      "from": "units",
+      "to": "combat",
+      "imports": [
+        {
+          "from": "src/systems/naval-operations.ts",
+          "to": "src/systems/supply-sources.ts",
+          "cut": "read-down"
+        },
+        {
+          "from": "src/systems/transport-system.ts",
+          "to": "src/systems/attack-targeting.ts",
+          "cut": "read-down"
+        },
+        {
+          "from": "src/systems/unit-modifier-system.ts",
+          "to": "src/systems/supply-combat.ts",
+          "cut": "read-down"
+        },
+        {
+          "from": "src/systems/worker-action-system.ts",
+          "to": "src/systems/fortification-system.ts",
+          "cut": "read-down"
+        }
+      ]
+    },
+    {
+      "from": "units",
+      "to": "threats",
+      "imports": [
+        {
+          "from": "src/systems/unit-movement-system.ts",
+          "to": "src/systems/village-system.ts",
+          "cut": "compose-up"
+        }
+      ]
+    },
+    {
+      "from": "units",
+      "to": "espionage",
+      "imports": [
+        {
+          "from": "src/systems/unit-removal-system.ts",
+          "to": "src/systems/espionage-spy-lifecycle.ts",
+          "cut": "compose-up"
+        }
+      ]
+    },
+    {
+      "from": "diplomacy",
+      "to": "minor-civs",
+      "imports": [
+        {
+          "from": "src/systems/diplomacy-war.ts",
+          "to": "src/systems/minor-civ-definitions.ts",
+          "cut": "read-down"
+        },
+        {
+          "from": "src/systems/diplomacy-war.ts",
+          "to": "src/systems/minor-civ-league-system.ts",
+          "cut": "compose-up"
+        }
+      ]
+    },
+    {
+      "from": "diplomacy",
+      "to": "conquest",
+      "imports": [
+        {
+          "from": "src/systems/diplomacy-system.ts",
+          "to": "src/systems/breakaway-system.ts",
+          "cut": "compose-up"
+        }
+      ]
+    },
+    {
+      "from": "economy",
+      "to": "victory",
+      "imports": [
+        {
+          "from": "src/systems/trade-route-economy.ts",
+          "to": "src/systems/legacy-victory-rewards.ts",
+          "cut": "port"
+        }
+      ]
+    },
+    {
+      "from": "economy",
+      "to": "governance",
+      "imports": [
+        {
+          "from": "src/systems/economy-system.ts",
+          "to": "src/systems/city-levy-system.ts",
+          "cut": "port"
+        },
+        {
+          "from": "src/systems/economy-system.ts",
+          "to": "src/systems/religion-system.ts",
+          "cut": "port"
+        },
+        {
+          "from": "src/systems/research-output-system.ts",
+          "to": "src/systems/faction-unrest-model.ts",
+          "cut": "port"
+        }
+      ]
+    },
+    {
+      "from": "economy",
+      "to": "threats",
+      "imports": [
+        {
+          "from": "src/systems/blockade-system.ts",
+          "to": "src/systems/pirate-behavior.ts",
+          "cut": "read-down"
+        },
+        {
+          "from": "src/systems/economy-system.ts",
+          "to": "src/systems/beast-system.ts",
+          "cut": "port"
+        },
+        {
+          "from": "src/systems/research-output-system.ts",
+          "to": "src/systems/crisis-system.ts",
+          "cut": "port"
+        }
+      ]
+    },
+    {
+      "from": "victory",
+      "to": "threats",
+      "imports": [
+        {
+          "from": "src/systems/grand-contest-system.ts",
+          "to": "src/systems/staged-lifecycle-engine.ts",
+          "cut": "read-down"
+        }
+      ]
+    },
+    {
+      "from": "combat",
+      "to": "generals",
+      "imports": [
+        {
+          "from": "src/systems/combat-context.ts",
+          "to": "src/systems/great-general-abilities.ts",
+          "cut": "port"
+        },
+        {
+          "from": "src/systems/supply-system.ts",
+          "to": "src/systems/great-general-system.ts",
+          "cut": "port"
+        }
+      ]
+    },
+    {
+      "from": "combat",
+      "to": "threats",
+      "imports": [
+        {
+          "from": "src/systems/air-operations-system.ts",
+          "to": "src/systems/barbarian-pressure.ts",
+          "cut": "compose-up"
+        },
+        {
+          "from": "src/systems/attack-targeting.ts",
+          "to": "src/systems/beast-system.ts",
+          "cut": "read-down"
+        },
+        {
+          "from": "src/systems/combat-system.ts",
+          "to": "src/systems/world-actor-queries.ts",
+          "cut": "read-down"
+        }
+      ]
+    },
+    {
+      "from": "combat",
+      "to": "conquest",
+      "imports": [
+        {
+          "from": "src/systems/air-operations-system.ts",
+          "to": "src/systems/combat-reward-system.ts",
+          "cut": "compose-up"
+        },
+        {
+          "from": "src/systems/airborne-system.ts",
+          "to": "src/systems/combat-reward-system.ts",
+          "cut": "compose-up"
+        },
+        {
+          "from": "src/systems/city-siege-system.ts",
+          "to": "src/systems/city-removal-records.ts",
+          "cut": "compose-up"
+        }
+      ]
+    },
+    {
+      "from": "minor-civs",
+      "to": "conquest",
+      "imports": [
+        {
+          "from": "src/systems/minor-civ-system.ts",
+          "to": "src/systems/combat-reward-system.ts",
+          "cut": "compose-up"
+        }
+      ]
+    },
+    {
+      "from": "governance",
+      "to": "conquest",
+      "imports": [
+        {
+          "from": "src/systems/faction-system.ts",
+          "to": "src/systems/breakaway-system.ts",
+          "cut": "compose-up"
+        },
+        {
+          "from": "src/systems/religion-loyalty-system.ts",
+          "to": "src/systems/city-capture-system.ts",
+          "cut": "compose-up"
+        }
+      ]
+    },
+    {
+      "from": "threats",
+      "to": "conquest",
+      "imports": [
+        {
+          "from": "src/systems/pirate-system.ts",
+          "to": "src/systems/combat-reward-system.ts",
+          "cut": "compose-up"
+        },
+        {
+          "from": "src/systems/stampede-system.ts",
+          "to": "src/systems/combat-reward-system.ts",
+          "cut": "compose-up"
+        }
+      ]
+    },
+    {
+      "from": "espionage",
+      "to": "conquest",
+      "imports": [
+        {
+          "from": "src/systems/espionage-turn.ts",
+          "to": "src/systems/city-capture-system.ts",
+          "cut": "compose-up"
+        }
+      ]
+    }
+  ]
+}
