@@ -113,6 +113,13 @@ export function eliminateCivilization(
   for (const [hostId, host] of Object.entries(next.rogueElephantHosts ?? {})) {
     if (host.targetCivId === civId) delete next.rogueElephantHosts![hostId];
   }
+  // #2308 — a pirate fleet sent after the dead civ sails off. One whose ship has already sunk leaves only its record.
+  for (const [fleetId, fleet] of Object.entries(next.pirateFleets ?? {})) {
+    if (fleet.targetCivId !== civId) continue;
+    removedUnits.add(fleet.unitId);
+    delete next.pirateFleets![fleetId];
+  }
+  if (next.beasts) next.beasts = { ...next.beasts, sightingsByCiv: withoutEntry(next.beasts.sightingsByCiv, civId) };
   for (const [frontierKey, frontier] of Object.entries(next.territoryFrontiers ?? {})) {
     if (frontier.holderCivId === civId || frontier.challengerCivId === civId) delete next.territoryFrontiers![frontierKey];
   }
