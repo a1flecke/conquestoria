@@ -374,24 +374,24 @@ export function captureComputerPlayerAttribution<T>(
     });
     spies.push(predSpy);
 
-    const prodSpy = vi.spyOn(aiProduction, 'applyAIProduction').mockImplementation((state, civId, demands, personality) => {
-      const { state: nextState, report } = aiProduction.applyAIProductionWithReport(state, civId, demands, personality);
+    const produce = aiProduction.applyAIProductionWithReport;
+    const prodSpy = vi.spyOn(aiProduction, 'applyAIProductionWithReport').mockImplementation((state, civId, demands, personality) => {
+      const result = produce(state, civId, demands, personality);
       if (!inPredictedLookahead && state.civilizations[civId]?.isHuman === false) {
-        recordEnqueued(civId, state.turn, report.enqueued);
+        recordEnqueued(civId, state.turn, result.report.enqueued);
       }
-      return nextState;
+      return result;
     });
     spies.push(prodSpy);
 
-    const refillSpy = vi.spyOn(aiProduction, 'refillAIQueuesEmptiedByPurchase').mockImplementation(
+    const refill = aiProduction.refillAIQueuesEmptiedByPurchaseWithReport;
+    const refillSpy = vi.spyOn(aiProduction, 'refillAIQueuesEmptiedByPurchaseWithReport').mockImplementation(
       (state, civId, emptied, demands, personality) => {
-        const { state: nextState, enqueued: refilled } = aiProduction.refillAIQueuesEmptiedByPurchaseWithReport(
-          state, civId, emptied, demands, personality,
-        );
+        const result = refill(state, civId, emptied, demands, personality);
         if (!inPredictedLookahead && state.civilizations[civId]?.isHuman === false) {
-          recordEnqueued(civId, state.turn, refilled);
+          recordEnqueued(civId, state.turn, result.enqueued);
         }
-        return nextState;
+        return result;
       },
     );
     spies.push(refillSpy);

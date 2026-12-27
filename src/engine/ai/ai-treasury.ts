@@ -33,7 +33,7 @@ import { openGoldBudget, soldierPurpose } from './ai-gold-budget';
  *
  * Deliberately NOT emergency-aware and NOT personality-weighted: the queue
  * item being rushed was already the AI's own best-scored production choice
- * (`applyAIProduction`), including its emergency-defense scoring -- rushing
+ * (`applyAIProductionWithReport`), including its emergency-defense scoring -- rushing
  * it faster inherits that priority for free. Difficulty-invariant: every
  * challenge tier and personality gets the identical rule, matching
  * `getRushBuyQuote`'s own legality (no challenge-profile input).

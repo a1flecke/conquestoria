@@ -74,7 +74,7 @@ describe('war stalemate (#1693)', () => {
       0, false, false, NATIONAL_INTENT_POSTURE.develop, { defender: 'active' },
     ).filter(decision => decision.action === 'request_peace');
     expect(decide(false)).toEqual([]);
-    expect(decide(true)).toEqual([{ action: 'request_peace', targetCiv: 'defender' }]);
+    expect(decide(true)).toEqual([expect.objectContaining({ action: 'request_peace', targetCiv: 'defender' })]);
   });
 
   it('returns false from isWarStalemated when either civilization is eliminated', () => {

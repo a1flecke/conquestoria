@@ -195,9 +195,9 @@ export function captureAIUsage<T>(
       try { return invoke(); } finally { active = prior; }
     });
     // Observe before the treasury pass, so removing that entire pass still leaves the evidence.
-    if (onProduction) wrap(production, 'applyAIProduction', (invoke, _state, civId) => {
+    if (onProduction) wrap(production, 'applyAIProductionWithReport', (invoke, _state, civId) => {
       const planned = invoke();
-      if (active) onProduction(planned, civId);
+      if (active) onProduction(planned.state, civId);
       return planned;
     });
     // #1934: the standing orders (an AI journey's walk) are AI decisions made outside its scheduler turn.

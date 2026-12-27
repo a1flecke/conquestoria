@@ -13,6 +13,7 @@ import { estimateCombatEraForViewer, resolveCivilizationEra } from '@/domain/res
 import { resolveOpponentChallenge } from '@/domain/civs';
 import { entryOf } from '@/kernel/record-entry';
 import { createOperationalRouting } from './ai-operational-routing';
+import { sumOf, type AITerms } from './ai-decision-why';
 import type { AITacticalAction, AITacticalContext } from './ai-tactics-prediction';
 import { createThreatMap, type ThreatField } from './ai-threat-map';
 import { exchangeValue, exposureCost, PTE, unitWorth, VALUE_MODULATION, type ValueModulation } from './ai-value-model';
@@ -22,6 +23,8 @@ export interface RankedAITacticalAction {
   action: AITacticalAction;
   /** Production-Turn Equivalents (`ai-value-model.ts`). */
   score: number;
+  /** What `score` is the sum of. */
+  terms: AITerms;
   mandatory: boolean;
   /** Waits for nobody: an open city is entered before the guns spend themselves on it. */
   atOnce?: true;
@@ -40,7 +43,7 @@ export function targetPosition(plan: AIStrategicPlan): HexCoord {
   }
 }
 
-function actionId(action: AITacticalAction): string {
+export function actionId(action: AITacticalAction): string {
   switch (action.kind) {
     case 'attack':
       return `attack:${action.unitId}:${action.targetUnitId}`;
@@ -80,15 +83,18 @@ function actionId(action: AITacticalAction): string {
   }
 }
 
+/** `terms` are in PTE. An action is worth their sum, and their names are what its trace says about it. */
 export function ranked(
   action: AITacticalAction,
-  score: number,
+  terms: AITerms,
   mandatory = false,
 ): RankedAITacticalAction {
+  const score = sumOf(terms);
   return {
     id: actionId(action),
     action,
     score: Number.isFinite(score) ? score : -Number.MAX_VALUE,
+    terms,
     mandatory,
   };
 }
@@ -169,16 +175,18 @@ export function strikeWorth(
   unit: Unit,
   defender: Unit,
   distance: number,
-): { worth: number; forecast: CombatForecast } {
+): { terms: AITerms; forecast: CombatForecast } {
   const { state, actorId } = context;
   const forecast = forecastCombat(unit, defender, state.map, buildObservedCombatContext(state, actorId, unit, defender),
     estimateCombatEraForViewer(state, actorId, defender.owner), state);
   const { era, modulation } = valuationOf(context);
   const survivor = { ...unit, health: Math.max(1, unit.health - forecast.attackerDamage.expected) };
-  const worth = exchangeValue(unit, defender, forecast, era, modulation)
-    + (distance > getUnitAttackProfile(defender.type).range ? PTE.unanswered : 0)
-    - exposureAt(context, survivor, unit.position) * (1 - forecast.defenderKillChance);
-  return { worth, forecast };
+  const terms = {
+    'the exchange of blows': exchangeValue(unit, defender, forecast, era, modulation),
+    'an enemy that cannot answer': distance > getUnitAttackProfile(defender.type).range ? PTE.unanswered : 0,
+    'danger afterwards': -exposureAt(context, survivor, unit.position) * (1 - forecast.defenderKillChance),
+  };
+  return { terms, forecast };
 }
 
 /**

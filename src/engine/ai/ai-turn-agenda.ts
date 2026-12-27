@@ -1,7 +1,7 @@
-import type { City, Civilization, GameState, PersonalityTraits, Unit, UnitType } from '@/core/types';
 import type { EventBus } from '@/kernel/event-bus';
 import { requireMajorCiv } from '@/domain/civs';
 import type { AIDecisionTrace } from './ai-decision-trace';
+import type { City, Civilization, GameState, PersonalityTraits, Unit, UnitType } from './ai-game-records';
 import type { CoordinatedOrders } from './ai-major-turn';
 import type { NationalIntentPosture } from './ai-national-intent-posture';
 import type { PreparedMajorCivPlan } from './ai-prepared-turn';

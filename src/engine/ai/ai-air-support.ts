@@ -19,6 +19,7 @@ import { sailingSteps } from './ai-known-sea';
 import { getKnownMoves, getKnownPathMap } from './ai-operational-routing';
 import { exposureAt } from './ai-tactics-ranking';
 import { PTE } from './ai-value-model';
+import { because, sumOf, type AITerms } from './ai-decision-why';
 
 type Mission = 'recon' | 'patrol' | 'strike';
 
@@ -67,7 +68,8 @@ export function lookAhead(
         .at(0);
       const flown = place && turn.order(mission === 'recon'
         ? { kind: 'air-recon', unitId: unit.id, target: { ...place } }
-        : { kind: 'patrol', unitId: unit.id, center: { ...place } });
+        : { kind: 'patrol', unitId: unit.id, center: { ...place } },
+      because(mission === 'recon' ? { 'a look at the target': PTE.recon } : { 'the sea watched': PTE.patrol }));
       if (flown) turn.advance(updateAndRefreshVisibility(turn.state, civId));
     }
   };
@@ -99,17 +101,21 @@ export function baseForward(
     const sea = sailingSteps(known, carrier.type, [carrier.position]);
     const stations = goals.flatMap(goal => mapHexesInRange(map, goal, range)).filter(hex => sea.has(hexKey(hex)));
     const steps = sailingSteps(known, carrier.type, stations);
+    const termsAt = (hex: HexCoord): AITerms => ({
+      'turns from where its aircraft reach': -PTE.advance * (steps.get(hexKey(hex)) ?? Infinity) / UNIT_DEFINITIONS[carrier.type].movementPoints,
+      'danger there': -exposureAt(context, carrier, hex),
+      'the move itself': hexKey(hex) === hexKey(carrier.position) ? 0 : -PTE.stir,
+    });
     const best = [carrier.position, ...getKnownMoves(turn.state, carrier, context.routing).reachable]
-      .map((hex, index) => ({
-        hex, worth: -PTE.advance * (steps.get(hexKey(hex)) ?? Infinity) / UNIT_DEFINITIONS[carrier.type].movementPoints
-          - exposureAt(context, carrier, hex) - (index > 0 ? PTE.stir : 0),
-      }))
+      .map(hex => ({ hex, worth: sumOf(termsAt(hex)) }))
       .filter(tile => Number.isFinite(tile.worth))
       .sort((left, right) => right.worth - left.worth || hexKey(left.hex).localeCompare(hexKey(right.hex)))
       .at(0);
     if (!best) continue;
     turn.claim(id);
-    if (hexKey(best.hex) !== hexKey(carrier.position)) turn.order({ kind: 'move', unitId: id, destination: best.hex });
+    if (hexKey(best.hex) !== hexKey(carrier.position)) {
+      turn.order({ kind: 'move', unitId: id, destination: best.hex }, because(termsAt(best.hex)));
+    }
   }
 
   for (const unit of idle()) {
@@ -121,6 +127,6 @@ export function baseForward(
       })
       .sort((left, right) => left.away - right.away)
       .at(0);
-    if (nearest) turn.order({ kind: 'air-rebase', unitId: unit.id, base: nearest.base });
+    if (nearest) turn.order({ kind: 'air-rebase', unitId: unit.id, base: nearest.base }, because({ 'a base that reaches the front': PTE.advance }));
   }
 }

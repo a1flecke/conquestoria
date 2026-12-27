@@ -23,6 +23,7 @@ import type { AITacticalAction } from './ai-tactics-prediction';
 import { exposureAt, valuationOf, type ValueContext } from './ai-tactics-ranking';
 import type { AIThreatMap } from './ai-threat-map';
 import { PTE, SUPPORT_RADIUS } from './ai-value-model';
+import { because, gainOver, sumOf, type AIDecisionWhy, type AITerms } from './ai-decision-why';
 
 /** The force must outlast the defence by this much before it closes in, and by this much to stay once it has. */
 const COMMIT_ODDS = 1.2;
@@ -247,8 +248,13 @@ export function assaultDelay(context: BattleContext, assault: Assault | null): D
   };
 }
 
-/** How `unit` serves the assault best this turn: near the city, no nearer than the force, and out of harm's way. */
-function bestMove(context: BattleContext, assault: Assault, { unit, turns: waiting }: AssaultMember): AITacticalAction | null {
+/**
+ * How `unit` serves the assault best this turn: near the city, no nearer than the force, and out of harm's way. `null`
+ * when that is where it stands.
+ */
+function bestMove(
+  context: BattleContext, assault: Assault, { unit, turns: waiting }: AssaultMember,
+): { readonly action: AITacticalAction; readonly why: AIDecisionWhy } | null {
   const { state } = context;
   // The pace holds a unit back but never sends it back.
   const pace = Math.min(assault.pace, waiting);
@@ -256,25 +262,30 @@ function bestMove(context: BattleContext, assault: Assault, { unit, turns: waiti
     const mate = member.unit.id === unit.id ? undefined : entryOf(state.units, member.unit.id);
     return mate ? [mate.position] : [];
   });
-  const worth = (hex: HexCoord, turns: number): number => {
+  const termsAt = (hex: HexCoord, turns: number, cost: number): AITerms => {
     const company = mates.filter(mate => mapDistance(state.map, mate, hex) <= SUPPORT_RADIUS).length;
     const way = assault.wayFrom(unit, hex);
-    return PTE.company * Math.min(2, company)
-      - PTE.advance * Math.max(turns, assault.pace)
-      - PTE.aheadOfForce * Math.max(0, pace - turns)
-      - (Number.isFinite(way) ? PTE.approachPoint * way : 0)
-      - exposureAt(context, unit, hex);
+    return {
+      'comrades beside it': PTE.company * Math.min(2, company),
+      'turns from the assault': -PTE.advance * Math.max(turns, assault.pace),
+      'running ahead of the force': -PTE.aheadOfForce * Math.max(0, pace - turns),
+      'the way left': Number.isFinite(way) ? -PTE.approachPoint * way : 0,
+      'danger there': -exposureAt(context, unit, hex),
+      'the move itself': -cost,
+    };
   };
-  let best: { action: AITacticalAction | null; worth: number } = { action: null, worth: worth(unit.position, waiting) };
+  const staying = termsAt(unit.position, waiting, 0);
+  let best: { action: AITacticalAction | null; terms: AITerms; worth: number } = { action: null, terms: staying, worth: sumOf(staying) };
   const steps = getKnownMoves(state, unit, context.routing).reachable
     .map(hex => ({ hex, action: { kind: 'move' as const, unitId: unit.id, destination: hex }, cost: PTE.stir }));
   for (const { hex, action, cost } of [...steps, ...airLandings(context, unit)]) {
     const turns = assault.turnsFrom(unit, hex);
     if (!Number.isFinite(turns)) continue;
-    const value = worth(hex, turns) - cost;
-    if (value > best.worth) best = { action, worth: value };
+    const terms = termsAt(hex, turns, cost);
+    const worth = sumOf(terms);
+    if (worth > best.worth) best = { action, terms, worth };
   }
-  return best.action;
+  return best.action && { action: best.action, why: because(gainOver(best.terms, staying)) };
 }
 
 /**
@@ -283,9 +294,9 @@ function bestMove(context: BattleContext, assault: Assault, { unit, turns: waiti
  */
 export function marchAssault(contextFor: (state: GameState) => BattleContext, turn: TurnUnderway, assault: Assault): void {
   const send = (member: AssaultMember): void => {
-    const action = bestMove(contextFor(turn.state), assault, member);
+    const best = bestMove(contextFor(turn.state), assault, member);
     // Somebody out of sight may stand where it would go. That tile is shut now, and it goes elsewhere.
-    if (action && !turn.order(action) && action.kind === 'move') send(member);
+    if (best && !turn.order(best.action, best.why) && best.action.kind === 'move') send(member);
   };
   const reach = ({ unit }: AssaultMember) => getUnitAttackProfile(unit.type).range;
   const order = [...assault.members].reverse().sort((left, right) => reach(left) - reach(right));

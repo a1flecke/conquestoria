@@ -66,7 +66,7 @@ describe('applyAiMinorCivGifts', () => {
   it('gifts a discovered, peaceful city-state through the shared gift action', () => {
     const state = makeGiftFixture({ discovered: true });
 
-    const next = applyAiMinorCivGifts(state, 'player', DIPLOMATIC, POSTURE);
+    const next = applyAiMinorCivGifts(state, 'player', DIPLOMATIC, POSTURE, () => {});
 
     expect(fixtureValue(next.civilizations.player).gold).toBe(75);
     expect(fixtureValue(next.minorCivs['mc-sparta']).diplomacy.relationships.player).toBe(20);
@@ -76,7 +76,7 @@ describe('applyAiMinorCivGifts', () => {
   it('never gifts a city-state the civ has not discovered', () => {
     const state = makeGiftFixture({ discovered: false });
 
-    const next = applyAiMinorCivGifts(state, 'player', DIPLOMATIC, POSTURE);
+    const next = applyAiMinorCivGifts(state, 'player', DIPLOMATIC, POSTURE, () => {});
 
     expect(fixtureValue(next.civilizations.player).gold).toBe(100);
     expect(fixtureValue(next.minorCivs['mc-sparta']).diplomacy.relationships.player).toBe(10);
@@ -85,7 +85,7 @@ describe('applyAiMinorCivGifts', () => {
   it('never gifts a city-state the civ is at war with', () => {
     const state = makeGiftFixture({ discovered: true, atWar: true });
 
-    const next = applyAiMinorCivGifts(state, 'player', DIPLOMATIC, POSTURE);
+    const next = applyAiMinorCivGifts(state, 'player', DIPLOMATIC, POSTURE, () => {});
 
     expect(fixtureValue(next.civilizations.player).gold).toBe(100);
     expect(fixtureValue(next.minorCivs['mc-sparta']).diplomacy.relationships.player).toBe(10);
@@ -95,7 +95,7 @@ describe('applyAiMinorCivGifts', () => {
     const state = makeGiftFixture({ discovered: true });
     owned(state.civilizations, 'player').gold = 24;
 
-    const next = applyAiMinorCivGifts(state, 'player', DIPLOMATIC, POSTURE);
+    const next = applyAiMinorCivGifts(state, 'player', DIPLOMATIC, POSTURE, () => {});
 
     expect(fixtureValue(next.civilizations.player).gold).toBe(24);
   });
@@ -131,7 +131,7 @@ describe('city-state spending waits for a pending crisis cure', () => {
     const state = withPendingCure(makeGiftFixture({ discovered: true }));
     owned(state.civilizations, 'player').gold = cureReserveOf(state) + 24;
 
-    const next = applyAiMinorCivGifts(state, 'player', DIPLOMATIC, POSTURE);
+    const next = applyAiMinorCivGifts(state, 'player', DIPLOMATIC, POSTURE, () => {});
 
     expect(fixtureValue(next.civilizations.player).gold).toBe(cureReserveOf(state) + 24);
   });
@@ -140,7 +140,7 @@ describe('city-state spending waits for a pending crisis cure', () => {
     const state = withPendingCure(makeGiftFixture({ discovered: true }));
     owned(state.civilizations, 'player').gold = cureReserveOf(state) + 25;
 
-    const next = applyAiMinorCivGifts(state, 'player', DIPLOMATIC, POSTURE);
+    const next = applyAiMinorCivGifts(state, 'player', DIPLOMATIC, POSTURE, () => {});
 
     expect(fixtureValue(next.civilizations.player).gold).toBe(cureReserveOf(state));
   });
@@ -150,11 +150,11 @@ describe('city-state spending waits for a pending crisis cure', () => {
     owned(state.minorCivs, 'mc-sparta').activeQuests.player = goldQuest(75);
     owned(state.civilizations, 'player').gold = cureReserveOf(state) + 74;
 
-    const held = applyAiMinorCivQuestPayments(state, 'player', new EventBus());
+    const held = applyAiMinorCivQuestPayments(state, 'player', new EventBus(), () => {});
     expect(fixtureValue(held.civilizations.player).gold).toBe(cureReserveOf(state) + 74);
 
     owned(state.civilizations, 'player').gold = cureReserveOf(state) + 75;
-    const paid = applyAiMinorCivQuestPayments(state, 'player', new EventBus());
+    const paid = applyAiMinorCivQuestPayments(state, 'player', new EventBus(), () => {});
     expect(fixtureValue(paid.civilizations.player).gold).toBe(cureReserveOf(state));
   });
 
@@ -163,7 +163,7 @@ describe('city-state spending waits for a pending crisis cure', () => {
     owned(state.minorCivs, 'mc-sparta').activeQuests.player = goldQuest(75);
     owned(state.civilizations, 'player').gold = 75;
 
-    const paid = applyAiMinorCivQuestPayments(state, 'player', new EventBus());
+    const paid = applyAiMinorCivQuestPayments(state, 'player', new EventBus(), () => {});
 
     expect(fixtureValue(paid.civilizations.player).gold).toBe(0);
   });

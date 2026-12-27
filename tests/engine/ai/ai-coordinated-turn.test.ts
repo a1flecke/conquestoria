@@ -1,3 +1,4 @@
+import { because } from '@/engine/ai/ai-decision-why';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
 import { beginCoordinatedTurn } from '@/engine/ai/ai-coordinated-turn';
@@ -22,7 +23,7 @@ describe('a coordinated turn under way (#2308)', () => {
   it('carries out an order, remembers the board before and after it, and claims the unit', () => {
     const start = board();
     const turn = beginCoordinatedTurn(start, ME, new EventBus(), createOperationalRouting());
-    expect(turn.order({ kind: 'move', unitId: 'mine', destination: at(6, 5) })).toBe(true);
+    expect(turn.order({ kind: 'move', unitId: 'mine', destination: at(6, 5) }, because({ 'a test': 1 }))).toBe(true);
     expect(fixtureValue(turn.state.units['mine']).position).toEqual(at(6, 5));
     expect([...turn.unitIds]).toEqual(['mine']);
     expect(turn.steps).toHaveLength(1);
@@ -36,8 +37,8 @@ describe('a coordinated turn under way (#2308)', () => {
   it('changes nothing when the rules refuse an order', () => {
     const start = board();
     const turn = beginCoordinatedTurn(start, ME, new EventBus(), createOperationalRouting());
-    expect(turn.order({ kind: 'move', unitId: 'mine', destination: at(0, 0) })).toBe(false);
-    expect(turn.order({ kind: 'attack', unitId: 'mine', targetUnitId: 'foe' })).toBe(false);
+    expect(turn.order({ kind: 'move', unitId: 'mine', destination: at(0, 0) }, because({ 'a test': 1 }))).toBe(false);
+    expect(turn.order({ kind: 'attack', unitId: 'mine', targetUnitId: 'foe' }, because({ 'a test': 1 }))).toBe(false);
     expect(turn.state).toBe(start);
     expect(turn.steps).toEqual([]);
     expect(turn.unitIds.size).toBe(0);
@@ -53,7 +54,7 @@ describe('a coordinated turn under way (#2308)', () => {
     expect(before).toContain('6,5');
     // Somebody the civilization does not see stands on the tile: the board it knows stays the same.
     turn.advance({ ...start, units: { ...start.units, lurker: { ...fixtureValue(start.units['foe']), id: 'lurker', position: at(6, 5) } } });
-    expect(turn.order({ kind: 'move', unitId: 'mine', destination: at(6, 5) })).toBe(false);
+    expect(turn.order({ kind: 'move', unitId: 'mine', destination: at(6, 5) }, because({ 'a test': 1 }))).toBe(false);
     expect(reach()).toEqual(before.filter(key => key !== '6,5'));
   });
 
@@ -70,7 +71,7 @@ describe('a coordinated turn under way (#2308)', () => {
     const turn = beginCoordinatedTurn(board(), ME, new EventBus(), createOperationalRouting());
     const { foe: _gone, ...units } = turn.state.units;
     turn.advance({ ...turn.state, units });
-    turn.order({ kind: 'move', unitId: 'mine', destination: at(4, 5) });
+    turn.order({ kind: 'move', unitId: 'mine', destination: at(4, 5) }, because({ 'a test': 1 }));
     expect(turn.state.units['foe']).toBeUndefined();
     expect(fixtureValue(turn.state.units['mine']).position).toEqual(at(4, 5));
   });

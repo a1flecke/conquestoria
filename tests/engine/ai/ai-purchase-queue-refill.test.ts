@@ -1,7 +1,7 @@
 import { owned } from '../../helpers/owned-state';
 import { describe, expect, it, vi } from 'vitest';
 import { processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
-import { refillAIQueuesEmptiedByPurchase } from '@/engine/ai/ai-production';
+import { refillAIQueuesEmptiedByPurchase } from '../../helpers/ai-production';
 import { applyAIGoldSpending } from '@/engine/ai/ai-treasury';
 import { createNewGame } from '@/engine/setup/game-state';
 import { EventBus } from '@/kernel/event-bus';

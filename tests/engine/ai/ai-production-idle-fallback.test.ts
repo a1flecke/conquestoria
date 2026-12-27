@@ -2,12 +2,8 @@ import { shortOf } from '../../helpers/force-demand';
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import {
-  applyAIProduction,
-  applyAIProductionWithReport,
-  chooseAIIdleProductionMode,
-  generateAIProductionCandidates,
-} from '@/engine/ai/ai-production';
+import { applyAIProductionWithReport, chooseAIIdleProductionMode, generateAIProductionCandidates } from '@/engine/ai/ai-production';
+import { applyAIProduction } from '../../helpers/ai-production';
 import { EventBus } from '@/kernel/event-bus';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { BUILDINGS } from '@/systems/city-system';

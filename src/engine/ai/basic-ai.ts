@@ -13,7 +13,7 @@ import {
 } from './ai-civil-units';
 import { applyAiMinorCivQuestPayments } from './ai-diplomacy';
 import type { AIDecisionTrace } from './ai-decision-trace';
-import { conductDiplomacy } from './ai-diplomacy-turn';
+import { conductDiplomacy, recordFor } from './ai-diplomacy-turn';
 import { applyAiGoPublic } from './ai-espionage-grudges';
 import {
   infiltrateCities, judgeCapturedSpies, startSpyMissions, stationDefensiveSpy, sweepCities,
@@ -164,7 +164,7 @@ export const AI_AGENDA: readonly AgendaItem[] = [
   { name: 'exports', run: (state, { civId }) => applyAIExportPolicies(state, civId) },
   { name: 'pirates', run: answerPirates, orders: DONE_WITH_THEIR_ORDERS },
   // Pursue assigned economic chain steps before discretionary spending.
-  { name: 'quest-payments', run: (state, { civId, bus }) => applyAiMinorCivQuestPayments(state, civId, bus) },
+  { name: 'quest-payments', run: (state, turn) => applyAiMinorCivQuestPayments(state, turn.civId, turn.bus, recordFor(state, turn)) },
   { name: 'trade-routes', run: establishTradeRoutes, orders: ['trader'] },
   { name: 'outposts', run: establishOutposts, orders: ['outpost', ...DONE_WITH_THEIR_ORDERS] },
   { name: 'research', run: chooseResearch },
