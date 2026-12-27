@@ -44,14 +44,14 @@ const reason = (state: GameState) => {
 };
 
 function demanded(state: GameState): { state: GameState; requestId: string } {
-  const result = demandWithdrawal(state, HOST, INTRUDER, bus());
+  const result = demandWithdrawal(state, HOST, INTRUDER);
   if (!result.ok) throw new Error(`demand denied: ${result.reason}`);
   return { state: result.state, requestId: result.request.id };
 }
 
 function promised(state: GameState): GameState {
   const demand = demanded(state);
-  const accepted = acceptWithdrawalDemand(demand.state, INTRUDER, demand.requestId, bus());
+  const accepted = acceptWithdrawalDemand(demand.state, INTRUDER, demand.requestId);
   if (!accepted.ok) throw new Error(`accept denied: ${accepted.reason}`);
   return accepted.state;
 }
@@ -170,7 +170,7 @@ describe('border-confrontation promise lifecycle (#1766)', () => {
 
   it('refusing costs relations immediately and never charges treachery', () => {
     const demand = demanded(makeBorderConfrontationState());
-    const refused = refuseWithdrawalDemand(demand.state, INTRUDER, demand.requestId, bus());
+    const refused = refuseWithdrawalDemand(demand.state, INTRUDER, demand.requestId);
     expect(refused.ok).toBe(true);
     if (!refused.ok) return;
     expect(fixtureValue(refused.state.borderConfrontations?.[0]).status).toBe('refused');
@@ -194,7 +194,7 @@ describe('border-confrontation promise lifecycle (#1766)', () => {
   it('rejects a stale answer rather than trusting the rendered request', () => {
     const demand = demanded(makeBorderConfrontationState());
     const atWar = declareMajorWar(demand.state, HOST, INTRUDER, bus());
-    const accepted = acceptWithdrawalDemand(atWar, INTRUDER, demand.requestId, bus());
+    const accepted = acceptWithdrawalDemand(atWar, INTRUDER, demand.requestId);
     expect(accepted.ok).toBe(false);
     expect(getActiveBorderPromise(atWar, HOST, INTRUDER)).toBeUndefined();
   });
@@ -338,8 +338,8 @@ describe('border-confrontation persistence (#1766)', () => {
     expect(reason(expired)).toBe('ok');
 
     // Refusing an expired request fails cleanly without imposing refusal penalties.
-    const refused = refuseWithdrawalDemand(expired, INTRUDER, demand.requestId, bus());
-    expect(refused).toEqual({ ok: false, state: expired, reason: 'request-no-longer-valid' });
+    const refused = refuseWithdrawalDemand(expired, INTRUDER, demand.requestId);
+    expect(refused).toEqual({ ok: false, state: expired, reason: 'request-no-longer-valid', events: [] });
     expect(fixtureValue(refused.state.civilizations[HOST]).diplomacy.relationships[INTRUDER] ?? 0).toBe(relHostBefore);
     expect(fixtureValue(refused.state.civilizations[INTRUDER]).diplomacy.relationships[HOST] ?? 0).toBe(relIntruderBefore);
   });

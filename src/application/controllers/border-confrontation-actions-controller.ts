@@ -6,6 +6,7 @@
  * The controller only orchestrates: legality, the AI answer, the promise lifecycle and its consequences all live in
  * the canonical `@/systems/border-confrontation` domain.
  */
+import { announced } from '@/kernel/event-bus';
 import type { EventBus } from '@/kernel/event-bus';
 import type { GameSession } from '@/application/ports';
 import { DIPLOMATIC_ACTION_DENIAL_MESSAGES } from '@/systems/diplomacy-actions';
@@ -64,7 +65,7 @@ export function createBorderConfrontationActionsController(
 
   function handleAcceptWithdrawalDemand(requestId: string): void {
     const before = deps.session.getState();
-    const result = acceptWithdrawalDemand(before, before.currentPlayer, requestId, deps.bus);
+    const result = announced(deps.bus, acceptWithdrawalDemand(before, before.currentPlayer, requestId));
     if (!result.ok) {
       deps.showNotification('This demand is no longer available.', 'warning');
       deps.openDiplomacyPanel();
@@ -83,7 +84,7 @@ export function createBorderConfrontationActionsController(
 
   function handleRefuseWithdrawalDemand(requestId: string): void {
     const before = deps.session.getState();
-    const result = refuseWithdrawalDemand(before, before.currentPlayer, requestId, deps.bus);
+    const result = announced(deps.bus, refuseWithdrawalDemand(before, before.currentPlayer, requestId));
     if (!result.ok) {
       deps.showNotification('This demand is no longer available.', 'warning');
       deps.openDiplomacyPanel();

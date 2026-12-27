@@ -1,6 +1,5 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import { migrateSaveToCurrent, CURRENT_SAVE_SCHEMA_VERSION } from '@/engine/persistence/save-migrations';
 import { normalizeTributeContracts } from '@/engine/persistence/migrations/steps/tribute-contracts';
@@ -12,20 +11,19 @@ import { assertTreatyReciprocity } from '../helpers/save-state-invariants';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 // #1334: tribute state is additive (a new treaty type and a new request type), repaired on every load; no schema bump.
-const bus = () => new EventBus();
 const reload = (state: GameState, version = CURRENT_SAVE_SCHEMA_VERSION): GameState =>
   migrateSaveToCurrent(JSON.parse(JSON.stringify({ ...state, saveSchemaVersion: version })));
 
 function pending(): GameState {
-  const result = demandTribute(makeTributeState(), DEMANDER, TARGET, bus());
+  const result = demandTribute(makeTributeState(), DEMANDER, TARGET);
   if (!result.ok) throw new Error(result.reason);
   return result.state;
 }
 
 function active(): GameState {
-  const demand = demandTribute(makeTributeState(), DEMANDER, TARGET, bus());
+  const demand = demandTribute(makeTributeState(), DEMANDER, TARGET);
   if (!demand.ok) throw new Error(demand.reason);
-  const accepted = acceptTributeDemand(demand.state, TARGET, demand.request.id, bus());
+  const accepted = acceptTributeDemand(demand.state, TARGET, demand.request.id);
   if (!accepted.ok) throw new Error(accepted.reason);
   return accepted.state;
 }
@@ -43,7 +41,7 @@ describe('tribute persistence (#1334)', () => {
     const restored = reload(state, version);
     expect(restored.pendingDiplomacyRequests).toEqual(state.pendingDiplomacyRequests);
     const request = restored.pendingDiplomacyRequests![0];
-    const accepted = acceptTributeDemand(restored, TARGET, fixtureValue(request).id, bus());
+    const accepted = acceptTributeDemand(restored, TARGET, fixtureValue(request).id);
     expect(accepted.ok).toBe(true);
   });
 
@@ -55,7 +53,7 @@ describe('tribute persistence (#1334)', () => {
     for (let i = 0; i < TRIBUTE_DURATION_ROUNDS + 3; i++) {
       if (i === 4) state = reload(state);
       for (const civId of [DEMANDER, TARGET]) {
-        const settled = settleTributeForCiv(state, civId, bus());
+        const settled = settleTributeForCiv(state, civId);
         state = settled.state;
         for (const [id, delta] of Object.entries(settled.goldDeltaByCiv)) {
           state = { ...state, civilizations: { ...state.civilizations, [id]: { ...fixtureValue(state.civilizations[id]), gold: fixtureValue(state.civilizations[id]).gold + delta } } };

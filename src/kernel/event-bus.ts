@@ -64,13 +64,19 @@ export class EventBus {
   }
 }
 
-/** Publishes a command's events in the order it listed them. */
-export function publish(bus: EventBus, events: readonly PendingEvent[]): void {
-  for (const event of events) bus.emit(event.type, event.data);
+/** Publishes a command's events in the order it listed them. A caller with no bus announces nothing. */
+export function publish(bus: EventBus | undefined, events: readonly PendingEvent[]): void {
+  for (const event of events) bus?.emit(event.type, event.data);
 }
 
 /** Publishes a command's events and hands back its state, for a caller that still announces as it goes. */
-export function published<State>(bus: EventBus, outcome: CommandOutcome<State>): State {
+export function published<State>(bus: EventBus | undefined, outcome: CommandOutcome<State>): State {
   publish(bus, outcome.events);
   return outcome.state;
+}
+
+/** `published` for a command whose result carries more than the state: publishes, then hands the result back. */
+export function announced<Outcome extends Readonly<{ events: readonly PendingEvent[] }>>(bus: EventBus | undefined, outcome: Outcome): Outcome {
+  publish(bus, outcome.events);
+  return outcome;
 }
