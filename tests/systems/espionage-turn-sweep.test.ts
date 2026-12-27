@@ -191,7 +191,7 @@ describe('runCounterIntelSweep', () => {
       },
     };
     const processed = processEspionageTurn(nextState, new EventBus());
-    expect(processed.civilizations.player).toBeDefined();
-    expect(processed.civilizations['ai-1']).toBeDefined();
+    expect(processed.civilizations.player?.id).toBe('player');
+    expect(processed.civilizations['ai-1']?.id).toBe('ai-1');
   });
 });

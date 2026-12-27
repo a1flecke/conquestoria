@@ -277,7 +277,7 @@ describe('recordBeastSlain', () => {
     const { state, beast, victor } = stateWithSlainBoar();
     owned(state.civilizations, victor.owner).gold = Number.NaN;
     const { state: next, slain } = recordBeastSlain(state, beast, victor);
-    expect(slain).toBeDefined();
+    expect(slain?.goldAwarded).toBeGreaterThan(0);
     expect(fixtureValue(next.civilizations[victor.owner]).gold).toBe(slain!.goldAwarded);
   });
 
