@@ -11,6 +11,7 @@
  * group; there are no peer-controller cross-calls, so the `cross` handle is
  * accepted only for factory symmetry with the other groups.
  */
+import { publish } from '@/kernel/event-bus';
 import { getPirateWatersPresentation } from '@/systems/pirate-presentation';
 import { hirePirateFlotilla, payPirateTribute } from '@/systems/pirate-actions';
 import { confirmPirateHeadquartersAssault, preparePirateHeadquartersAssault } from '@/app/map-intents/pirate-headquarters-assault';
@@ -395,11 +396,12 @@ export function createWorldThreatPanelActionsController(
         onDonate: amount => {
           const live = currentDonationState();
           if (!live) return;
-          const result = donateToContest(live, viewerId, amount, deps.bus);
+          const result = donateToContest(live, viewerId, amount);
           if (!result.ok) {
             deps.showNotification(GRAND_CONTEST_REFUSAL_COPY[result.reason], 'warning');
             return;
           }
+          publish(deps.bus, result.events);
           deps.session.commit(result.state);
           deps.showNotification(`You gave ${amount} gold to the ${view.contestName}.`, 'success');
           render();

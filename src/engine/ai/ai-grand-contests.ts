@@ -1,3 +1,4 @@
+import { publish } from '@/kernel/event-bus';
 import { requireIndex } from '@/systems/record-entry';
 // #1693 Grand Contests: how an AI civilization gives gold to the open contest.
 import type { EventBus } from '@/kernel/event-bus';
@@ -103,6 +104,8 @@ export function applyAIGrandContestDonations(state: GameState, civId: string, bu
   const gift = need <= spare ? need : bestMedalGiftWithin(entrant, spare);
   if (gift <= 0) return state;
 
-  const result = donateToContest(state, civId, gift, bus);
-  return result.ok ? result.state : state;
+  const result = donateToContest(state, civId, gift);
+  if (!result.ok) return state;
+  publish(bus, result.events);
+  return result.state;
 }

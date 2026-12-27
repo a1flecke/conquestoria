@@ -1,3 +1,4 @@
+import { publish } from '@/kernel/event-bus';
 import { workingStateOf } from '@/core/working-state';
 import { owned } from './owned-state';
 import { expect } from 'vitest';
@@ -49,7 +50,8 @@ export const donations: CorpusActionFamily = {
           const bus = new EventBus();
           const events: unknown[] = [];
           bus.on('grand-contest:donated', event => { events.push(event); });
-          const result = donateToContest(state, actorId, amount, bus);
+          const result = donateToContest(state, actorId, amount);
+          if (result.ok) publish(bus, result.events);
           if (!result.ok) {
             expect(result).toEqual(check);
             expect(events).toEqual([]);

@@ -2,6 +2,7 @@
  * Unit action commands: network intent, propagandist, found city, worker, preach, rest, skip, delete, fortify, pillage, automation, stack, upgrade, outpost, route, improvement replacement (#1243), split out of `selection-unit-commands.ts`.
  * Callbacks are moved verbatim; each reaches selection through the `SelectionCore` handle.
  */
+import { publish } from '@/kernel/event-bus';
 import { applyUnitPromotion } from '@/systems/unit-promotions';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { TRAINABLE_UNITS } from '@/systems/city-system';
@@ -73,12 +74,13 @@ export function createUnitActionCommands(
         deps.ensurePlayerWarState(tile.owner);
       }
 
-      const result = applyPillageToState(session.getState(), uid, deps.bus);
+      const result = applyPillageToState(session.getState(), uid);
       if (!result.ok) {
         // #1755: a refusal is typed and explained, never a silent no-op (the war may be impossible, e.g. a vassal).
         deps.showNotification(PILLAGE_BLOCKER_MESSAGES[result.reason ?? 'nothing-to-pillage'], 'warning');
         return;
       }
+      publish(deps.bus, result.events);
       session.commit(result.state);
       deps.showNotification(
         result.goldAwarded! > 0 ? `Pillaged ${targetLabel} for ${result.goldAwarded} gold.` : `Pillaged ${targetLabel}.`,

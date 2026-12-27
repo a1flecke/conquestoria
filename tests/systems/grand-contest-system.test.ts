@@ -52,7 +52,7 @@ describe('Grand Contest round phase (#1693)', () => {
     const [p1] = majorIds(state);
     exhibitionWith(state, state.turn + 6, [p1!, 2000, 0]);
     setGold(state, p1!, 1000);
-    const donated = donateToContest(state, p1!, 600, new EventBus());
+    const donated = donateToContest(state, p1!, 600);
     if (!donated.ok) throw new Error(donated.reason);
     expect(donated.state.grandContests!.active[KEY]!.published[p1!]).toBeUndefined();
     const next = processGrandContestsTurn(donated.state, new EventBus());

@@ -73,6 +73,9 @@ work (the bus appears as a parameter about 220 times in domain, engine and AI co
 events. Commands become pure, previews and AI search need no throwaway bus, and tests assert on returned data.
 **Risk:** emission order is observable, so move one command family at a time behind its existing tests.
 
+**Started (#2358):** a command returns `events: readonly PendingEvent[]` and its caller calls `publish(bus, events)`
+(`src/kernel/event-bus.ts`), at the point where the command used to emit. Done: pillage and Grand Contest donation.
+
 ### 4. How state is updated
 
 Hand-written nested spreads (`units` about 65, `cities` 29, `civilizations` 22), `updateMajorCiv`, `replaceCity` on a

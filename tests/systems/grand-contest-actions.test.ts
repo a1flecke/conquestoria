@@ -1,8 +1,7 @@
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { describe, expect, it } from 'vitest';
-import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/engine/setup/game-state';
-import type { GameEvents, } from '@/core/types';
+import type { } from '@/core/types';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import { withEconomicStage } from '../helpers/grand-contest-fixture';
 import { evaluateLegacyPath, getEconomicStage3TreasuryThreshold } from '@/systems/legacy-victory-system';
@@ -50,12 +49,6 @@ function contestState(options: Options = {}): WorkingState {
 function stageState(partners: 1 | 2): WorkingState {
   const state = contestState();
   return workingStateOf(withEconomicStage(state, state.currentPlayer, partners));
-}
-
-function recordDonations(bus: EventBus): GameEvents['grand-contest:donated'][] {
-  const seen: GameEvents['grand-contest:donated'][] = [];
-  bus.on('grand-contest:donated', e => seen.push(e));
-  return seen;
 }
 
 describe('Grand Contest donation contract (#1693)', () => {
@@ -106,7 +99,7 @@ describe('Grand Contest donation contract (#1693)', () => {
   it('donating debits the treasury exactly and raises donated and lastDonationTurn', () => {
     const state = contestState({ gold: 1000 });
     const civId = state.currentPlayer;
-    const result = donateToContest(state, civId, 250, new EventBus());
+    const result = donateToContest(state, civId, 250);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.state.civilizations[civId]!.gold).toBe(750);
@@ -119,7 +112,7 @@ describe('Grand Contest donation contract (#1693)', () => {
 
   it('donating does not change published', () => {
     const state = contestState();
-    const result = donateToContest(state, state.currentPlayer, 500, new EventBus());
+    const result = donateToContest(state, state.currentPlayer, 500);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.state.grandContests!.active[CONTEST_KEY]!.published)
@@ -136,7 +129,7 @@ describe('Grand Contest donation contract (#1693)', () => {
       .toEqual({ ok: true, contestId: 'grand-exhibition', warnings: ['economic-victory-threshold'] });
     expect(canDonateToContest(state, civId, 100))
       .toEqual({ ok: true, contestId: 'grand-exhibition', warnings: [] });
-    expect(donateToContest(state, civId, 101, new EventBus()).ok).toBe(true);
+    expect(donateToContest(state, civId, 101).ok).toBe(true);
   });
 
   it('no warning for a civ at economic stage 1', () => {
@@ -149,15 +142,15 @@ describe('Grand Contest donation contract (#1693)', () => {
       .toEqual({ ok: true, contestId: 'grand-exhibition', warnings: [] });
   });
 
-  it('emits grand-contest:donated exactly once per successful donation and never on refusal', () => {
+  it('returns one grand-contest:donated event per successful donation and none on refusal', () => {
     const state = contestState({ gold: 1000 });
-    const bus = new EventBus();
-    const seen = recordDonations(bus);
-    const result = donateToContest(state, state.currentPlayer, 100, bus);
-    expect(seen).toEqual([{ civId: state.currentPlayer, contestId: 'grand-exhibition', edition: 1, amount: 100 }]);
-    expect(donateToContest(state, state.currentPlayer, 5000, bus)).toEqual({ ok: false, reason: 'insufficient-gold' });
-    expect(donateToContest(contestState({ flag: 'off' }), state.currentPlayer, 100, bus).ok).toBe(false);
-    expect(seen).toHaveLength(1);
+    const result = donateToContest(state, state.currentPlayer, 100);
+    expect(result).toMatchObject({ ok: true, events: [{
+      type: 'grand-contest:donated',
+      data: { civId: state.currentPlayer, contestId: 'grand-exhibition', edition: 1, amount: 100 },
+    }] });
+    expect(donateToContest(state, state.currentPlayer, 5000)).toEqual({ ok: false, reason: 'insufficient-gold' });
+    expect(donateToContest(contestState({ flag: 'off' }), state.currentPlayer, 100).ok).toBe(false);
     expect(result.ok).toBe(true);
   });
 
@@ -201,7 +194,7 @@ describe('Grand Contest donation contract (#1693)', () => {
         },
       },
     };
-    const result = donateToContest(state, civId, 100, new EventBus());
+    const result = donateToContest(state, civId, 100);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.state.grandContests!.active[CONTEST_KEY]!.entrants[civId]!.donated).toBe(100);

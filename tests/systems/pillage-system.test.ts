@@ -2,7 +2,6 @@ import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createUnit } from '@/systems/unit-lifecycle';
-import { EventBus } from '@/kernel/event-bus';
 import {
   applyPillageToState,
   canPillageTile,
@@ -11,7 +10,7 @@ import {
   isPillageWarSatisfied,
   PILLAGE_BLOCKER_MESSAGES,
 } from '@/systems/pillage-system';
-import type { GameEvents, HexTile } from '@/core/types';
+import type { HexTile } from '@/core/types';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
@@ -236,65 +235,35 @@ describe('pillage-system', () => {
   // happened, so the confirmed outcome is announced from here for player, AI
   // and barbarians alike. A canceled or rejected pillage never announces one.
   describe('pillage:resolved (#657)', () => {
-    function collect(): { bus: EventBus; events: GameEvents['pillage:resolved'][] } {
-      const bus = new EventBus();
-      const events: GameEvents['pillage:resolved'][] = [];
-      bus.on('pillage:resolved', payload => events.push(payload));
-      return { bus, events };
-    }
-
-    it('emits exactly one confirmed event for an improvement pillage', () => {
+    it('returns exactly one confirmed event for an improvement pillage', () => {
       const state = makePillageState({ improvement: 'farm', owner: 'ai-1' });
-      const { bus, events } = collect();
 
-      applyPillageToState(state, 'raider', bus);
-
-      expect(events).toEqual([{
-        coord: { q: 1, r: 0 },
-        improvement: 'farm',
-        roadPillaged: false,
-        pillagerOwnerId: 'player',
+      expect(applyPillageToState(state, 'raider').events).toEqual([{
+        type: 'pillage:resolved',
+        data: { coord: { q: 1, r: 0 }, improvement: 'farm', roadPillaged: false, pillagerOwnerId: 'player' },
       }]);
     });
 
     it('reports a road-only pillage with a null improvement', () => {
       const state = makePillageState({ improvement: 'none', owner: 'ai-1', hasRoad: true });
-      const { bus, events } = collect();
 
-      applyPillageToState(state, 'raider', bus);
-
-      expect(events).toEqual([{
-        coord: { q: 1, r: 0 },
-        improvement: null,
-        roadPillaged: true,
-        pillagerOwnerId: 'player',
+      expect(applyPillageToState(state, 'raider').events).toEqual([{
+        type: 'pillage:resolved',
+        data: { coord: { q: 1, r: 0 }, improvement: null, roadPillaged: true, pillagerOwnerId: 'player' },
       }]);
     });
 
-    it('emits nothing when the pillage is rejected', () => {
+    it('returns no event when the pillage is rejected', () => {
       const state = makePillageState({ improvement: 'farm', owner: 'player' });
-      const { bus, events } = collect();
 
-      const result = applyPillageToState(state, 'raider', bus);
-
-      expect(result.ok).toBe(false);
-      expect(events).toEqual([]);
+      expect(applyPillageToState(state, 'raider')).toMatchObject({ ok: false, events: [] });
     });
 
-    it('emits nothing when a unit has already acted', () => {
+    it('returns no event when a unit has already acted', () => {
       const state = makePillageState({ improvement: 'farm', owner: 'ai-1' });
       state.units.raider = { ...fixtureValue(state.units.raider), hasActed: true };
-      const { bus, events } = collect();
 
-      applyPillageToState(state, 'raider', bus);
-
-      expect(events).toEqual([]);
-    });
-
-    it('stays silent when no bus is supplied', () => {
-      const state = makePillageState({ improvement: 'farm', owner: 'ai-1' });
-      const result = applyPillageToState(state, 'raider');
-      expect(result.ok).toBe(true);
+      expect(applyPillageToState(state, 'raider').events).toEqual([]);
     });
   });
 
