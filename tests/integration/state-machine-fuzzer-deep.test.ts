@@ -11,7 +11,7 @@ import { aircraftVariant, airStrike, airSupport } from '../helpers/corpus-aircra
 import { airAssault, airborneVariant, paradrop } from '../helpers/corpus-airborne';
 import { productionCompletion, transport, transportVariants } from '../helpers/corpus-transport';
 import { commands, donations, commandVariants, contestVariant } from '../helpers/corpus-commands';
-import { governors, governorVariant } from '../helpers/corpus-governors';
+import { governors, governorVariants } from '../helpers/corpus-governors';
 import { autoExplore, journeys } from '../helpers/corpus-automation';
 import { tradeAssignment, routeControls, tradeVariant, routeVariants } from '../helpers/corpus-trade';
 import { checkSeatPrivacy } from '../helpers/seat-privacy';
@@ -197,11 +197,12 @@ describe.each(corpusCases)('generated campaign $seed (#1985)', scenario => {
         ...runCorpusActionFamilies(skirmish, context + ' (skirmish)', familyTally, [unitAttack, cityAssault]),
         ...runCorpusActionFamilies(veterans, context + ' (upgrades)', familyTally, [unitUpgrade]),
       ]).toEqual([]);
-      const appointed = governorVariant(state);
+      for (const governed of governorVariants(state)) {
+        assertGameStateInvariants(governed, context + ' (governors)');
+        expect(runCorpusActionFamilies(governed, context + ' (governors)', familyTally, [governors])).toEqual([]);
+      }
       const merchants = tradeVariant(state);
-      assertGameStateInvariants(appointed, context + ' (governors)');
       assertGameStateInvariants(merchants, context + ' (caravans)');
-      expect(runCorpusActionFamilies(appointed, context + ' (governors)', familyTally, [governors])).toEqual([]);
       expect(runCorpusActionFamilies(merchants, context + ' (caravans)', familyTally, [tradeAssignment])).toEqual([]);
       for (const routed of routeVariants(merchants)) {
         assertGameStateInvariants(routed, context + ' (routes)');

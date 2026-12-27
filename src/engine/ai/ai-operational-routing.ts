@@ -49,6 +49,8 @@ export interface AIOperationalRouting {
   concealableForeign: WeakMap<GameState, Map<string, boolean>>;
   /** #2252: per `state.units` record, spatial occupancy built once across tactical queries on that record. */
   unitOccupancy: WeakMap<GameState['units'], ReturnType<typeof buildUnitOccupancy>>;
+  /** #2308: tiles that refused a move this turn. Somebody out of sight stands there, and nobody is sent there again. */
+  shut: Set<string>;
   /** The known-map session open on this routing, if any (`withKnownMapSession`). */
   session?: KnownMapSession;
 }
@@ -64,6 +66,8 @@ interface KnownPerception {
   known: GameState;
   /** How many units of `known` stand on each tile, counting only units on the map (not aboard, not based). */
   occupancy: ReadonlyMap<string, number>;
+  /** The tiles among those where a unit of another owner stands. */
+  foreign: ReadonlySet<string>;
 }
 
 interface KnownMapSession {
@@ -126,6 +130,7 @@ export function createOperationalRouting(): AIOperationalRouting {
     perceivedUnits: new WeakMap(),
     concealableForeign: new WeakMap(),
     unitOccupancy: new WeakMap(),
+    shut: new Set(),
   };
 }
 
@@ -215,6 +220,26 @@ export function getKnownOperationalRange(state: GameState, unit: Unit, routing: 
   });
 }
 
+/** Where a unit can go this turn, as its owner knows the ground. */
+export interface KnownMoves {
+  /** Tiles it can end its move on. Another unit of its owner may stand there: a tile holds a whole force. */
+  readonly reachable: readonly HexCoord[];
+  /** Those it gets to with movement left, so it can still act there this turn. */
+  readonly actable: readonly HexCoord[];
+}
+
+/** #2308: `getKnownOperationalRange` for a force that moves as one, with what each unit can still do on arrival. */
+export function getKnownMoves(state: GameState, unit: Unit, routing: AIOperationalRouting): KnownMoves {
+  const { known, foreign } = knownPerception(state, unit.owner, routing);
+  const structures = cachedStructureBlockedHexKeys(state, unit, routing);
+  const open = (coord: HexCoord): boolean => {
+    const key = hexKey(coord);
+    return !foreign.has(key) && !structures.has(key) && !routing.shut.has(key);
+  };
+  const { reachable, actable } = getMovementRangeDetails(known, unit.id);
+  return { reachable: reachable.filter(open), actable: actable.filter(open) };
+}
+
 /**
  * #1934: the state as `owner` perceives it, which reads nothing of the unit asking: built once per state and owner
  * and shared by every unit's range question about that state, like the known map it holds. Valid while no state it is
@@ -257,12 +282,14 @@ function buildKnownPerception(state: GameState, owner: string, routing: AIOperat
     } : state.pirates,
   };
   const occupancy = new Map<string, number>();
+  const foreign = new Set<string>();
   for (const other of Object.values(units)) {
     if (other.transportId || other.airBase) continue;
     const key = hexKey(other.position);
     occupancy.set(key, (occupancy.get(key) ?? 0) + 1);
+    if (other.owner !== owner) foreign.add(key);
   }
-  return { known, occupancy };
+  return { known, occupancy, foreign };
 }
 
 export function getKnownPathMap(state: GameState, owner: string, routing: AIOperationalRouting): KnownMap {
@@ -370,6 +397,7 @@ export function carryKnownPathMaps(
     toPerception.set(owner, {
       known: { ...prevPerception.known, units: nextUnits },
       occupancy: nextOccupancy,
+      foreign: prevPerception.foreign,
     });
   }
 }
@@ -440,10 +468,13 @@ function computeStructureBlockedHexKeys(
     const tile = state.map.tiles[key];
     if (tile && getVisibility(visibility, tile.coord) === 'visible') blocked.add(key);
   }
-  for (const [key, snapshot] of Object.entries(visibility?.lastSeen ?? {})) {
-    if (getVisibility(visibility, snapshot.coord) === 'fog'
+  // Every tile the civ has ever seen is asked, once per state. Few hold a city, so that comes first.
+  const lastSeen = visibility?.lastSeen ?? {};
+  for (const key in lastSeen) {
+    const snapshot = lastSeen[key];
+    if (snapshot?.city && getVisibility(visibility, snapshot.coord) === 'fog'
       && isTrustedObservedLastSeenTile(snapshot)
-      && snapshot.city && isBlockingCityFor(state, unit, snapshot.city)) blocked.add(key);
+      && isBlockingCityFor(state, unit, snapshot.city)) blocked.add(key);
   }
   return blocked;
 }

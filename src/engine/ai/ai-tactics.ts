@@ -51,7 +51,7 @@ import { buildKnownPathMap } from './ai-path-knowledge';
 import { chooseNavalHomeRoute, nearestTargetBySea } from './ai-naval-homeward';
 import { getEncirclingRoute } from './ai-encirclement';
 import { landHomewardStep } from './ai-land-homeward';
-import { rankAirAssault, rankAirStrikes, rankAirSupport, rankParadrop, rankPatrol } from './ai-tactics-air';
+import { rankAirLandings, rankAirStrikes, rankAirSupport, rankPatrol } from './ai-tactics-air';
 import {
   actingOrder, exposureAt, ranked, sortRanked, strikeWorth, targetPosition, threatsOf, valuationOf, withThreats, worthOf,
   type RankedAITacticalAction,
@@ -1274,8 +1274,7 @@ function rankUnitTacticalActionsWith(
     ...rankCivilianAndTransportActions(context, unit),
     ...rankAirStrikes(context, unit),
     ...rankAirSupport(context, unit),
-    ...rankParadrop(context, unit),
-    ...rankAirAssault(context, unit),
+    ...rankAirLandings(context, unit),
     ...rankPatrol(context, unit),
     ...rankAttacks(context, unit),
     ...rankCapture(context, unit),

@@ -9,9 +9,27 @@ import { deepFreeze } from '@/systems/published-state-freeze';
 import { fixtureValue } from './fixture-value';
 import type { CorpusActionFamily, CorpusProbe } from './corpus-action-families';
 
+/** Every empire with the offices that give it room for a governor. Left to chance, a 40-round world may hold none (#2308). */
+function staffedEmpires(snapshot: GameState): GameState {
+  const state = structuredClone(snapshot);
+  for (const civ of Object.values(state.civilizations)) {
+    const seat = civ.cities[0];
+    if (civ.isEliminated || !seat) continue;
+    const { buildings } = owned(state.cities, seat);
+    for (const office of ['courthouse', 'regional_capital']) if (!buildings.includes(office)) buildings.push(office);
+  }
+  return state;
+}
+
+/** The empires ready to appoint a governor, and the same ones with an appointment to change. */
+export function governorVariants(snapshot: GameState): GameState[] {
+  const ready = staffedEmpires(snapshot);
+  return [ready, governorVariant(ready)];
+}
+
 // Model a prior appointment whose commitment has just elapsed. Keep the
 // campaign's actual governance load, including any other appointments.
-export function governorVariant(snapshot: GameState): GameState {
+function governorVariant(snapshot: GameState): GameState {
   let state = structuredClone(snapshot);
   if (state.turn < GOVERNOR_REASSIGNMENT_LOCK_TURNS) return state;
   for (const civ of Object.values(state.civilizations)) {

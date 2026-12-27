@@ -69,6 +69,17 @@ describe('planHomeGuardStations (#1704 A2)', () => {
     expect(planHomeGuardStations(world, 'civ-1', new Set(), unitId => !unreachable.has(unitId)).orders).toEqual([]);
   });
 
+  it('sends nobody the army has ordered this round, and counts one that stands in a city as its guard (#2308)', () => {
+    const world = makeGuardWorld(false);
+    owned(world.civilizations, 'civ-1').units.push('guard-far');
+    world.units['guard-far'] = { type: 'warrior', position: { q: 2, r: 15 } };
+    const plan = (ordered: string[]) => planHomeGuardStations(world, 'civ-1', new Set(), undefined, undefined, () => true, new Set(ordered));
+    expect(plan(['guard-middle']).orders).toEqual([{ unitId: 'guard-far', cityId: 'city-unguarded' }]);
+    expect(plan(['guard-middle', 'guard-seam', 'guard-far']).orders).toEqual([]);
+    world.units['guard-seam'] = { type: 'warrior', position: { q: 2, r: 5 } };
+    expect(plan(['guard-seam'])).toEqual({ stationedUnitIds: ['guard-seam'], orders: [] });
+  });
+
   it('sends the unit kept roaming to a city an enemy can strike this turn (#2133)', () => {
     // lh-late-era-medium: ai-3's only soldier roamed seven tiles off while an ai-1 tank razed its new city. The roamer
     // finds the next city site; a city about to be struck needs it more. An unthreatened city still keeps it roaming.

@@ -1,15 +1,35 @@
 /**
  * #2306: what an AI civilization's units do with one round, on boards with one clear answer.
  */
-import type { UnitType } from '@/core/types';
+import type { HexCoord, UnitType } from '@/core/types';
 import {
-  at, describePuzzles, distanceTo, gone, hurt, moved, piece, scene, unitOf, unitsOwnedBy, untouched, type Puzzle, type PuzzleRun,
+  at, describePuzzles, distanceTo, embarked, gone, hurt, moved, piece, pirateFleet, PIRATES, scene, surveyed, unitOf, unitsOwnedBy,
+  untouched, type Piece, type Puzzle, type PuzzleRun,
 } from './puzzle-harness';
 
 const WAR = { atWarWith: ['ai-1'] };
 const HOME = { cities: [at(3, 5)] };
 const FAR_HOME = { cities: [at(8, 8)] };
 const THEIR_HOME = { cities: [at(1, 1)] };
+
+/** Who holds the city at `hex` when the puzzle ends. */
+const holderOf = (run: PuzzleRun, hex: HexCoord): string | undefined =>
+  Object.values(run.after.cities).find(({ position }) => position.q === hex.q && position.r === hex.r)?.owner;
+
+/** #2210: a city on a hill, reached from the east only along a lane one tile wide, with the sea on both sides of it. */
+const HILL = at(3, 5);
+const besieged = (guard: UnitType, guns: readonly UnitType[]) => scene({
+  tiles: {
+    ...Object.fromEntries([4, 5, 6].flatMap(q => [0, 1, 2, 3, 4, 6, 7, 8, 9].map(r => [`${q},${r}`, { terrain: 'coast' as const }]))),
+    '3,5': { terrain: 'hills', elevation: 'highland' },
+  },
+  player: { ...WAR, cities: [HILL, at(0, 1)] }, ai: { cities: [at(9, 5)] },
+  pieces: [
+    piece('guard', guard, 'player', HILL),
+    piece('first', 'swordsman', 'ai-1', at(7, 5)), piece('second', 'swordsman', 'ai-1', at(8, 5)),
+    ...guns.map((type, index) => piece(`gun${index}`, type, 'ai-1', at(8, 4 + index))),
+  ],
+});
 
 const usedCommand = (run: PuzzleRun, kind: string): boolean => run.events.some(event =>
   event.type === 'general:ai-command-used' && (event.data as { moment: { kind: string } }).moment.kind === kind);
@@ -260,6 +280,22 @@ const puzzles: Puzzle[] = [
     }),
     solved: run => hurt(run, 'foe'),
   })),
+  // One attacker at a time cannot outpace the healing a city gives its defender: the lane has to bring more to bear.
+  ...([['two swordsmen', 'warrior', []], ['swordsmen and archers', 'pikeman', ['archer', 'archer']],
+    ['swordsmen and a catapult', 'swordsman', ['catapult']]] as const).map(([army, guard, guns]): Puzzle => ({
+    name: `${army} take a hill city from its ${guard} along a lane one tile wide`,
+    turn: 'major',
+    rounds: 9,
+    board: () => besieged(guard, guns),
+    solved: run => holderOf(run, HILL) === 'ai-1',
+  })),
+  {
+    name: 'two swordsmen do not wear themselves out on a pikeman who holds that hill',
+    turn: 'major',
+    rounds: 9,
+    board: () => besieged('pikeman', []),
+    solved: run => untouched(run, 'first') && untouched(run, 'second'),
+  },
   // A unit no plan has taken on.
   ...(['warrior', 'swordsman'] as const).map((type): Puzzle => ({
     name: `${type} far from home still finishes the wounded enemy beside it`,
@@ -396,17 +432,44 @@ const naval: Puzzle[] = [
   ...(['warrior', 'swordsman', 'musketeer'] as const).map((type): Puzzle => ({
     name: `a transport beside a hostile shore puts its ${type} ashore`,
     turn: 'major',
-    board: () => {
-      const state = scene({
-        tiles: SEA, player: { ...WAR, cities: [at(9, 5)] }, ai: { cities: [at(1, 5)] },
-        pieces: [piece('boat', 'transport', 'ai-1', at(7, 5)), piece('marine', type, 'ai-1', at(7, 5))],
-      });
-      state.units['boat'] = { ...state.units['boat']!, cargoUnitIds: ['marine'] };
-      state.units['marine'] = { ...state.units['marine']!, transportId: 'boat' };
-      return state;
-    },
+    board: () => embarked(scene({
+      tiles: SEA, player: { ...WAR, cities: [at(9, 5)] }, ai: { cities: [at(1, 5)] },
+      pieces: [piece('boat', 'transport', 'ai-1', at(7, 5)), piece('marine', type, 'ai-1', at(7, 5))],
+    }), 'boat', ['marine']),
     solved: run => unitOf(run.after, 'marine') !== undefined && unitOf(run.after, 'marine')!.transportId === undefined,
   })),
+];
+
+/** #1877: two soldiers aboard a transport, a strait to cross to an enemy city, and a warship that could sink them. */
+const OVERSEAS = at(12, 5);
+function crossing(raider: Piece, escort: readonly Piece[], aboard = ['one', 'two']) {
+  const state = surveyed(scene({
+    width: 14, height: 11,
+    tiles: Object.fromEntries([4, 5, 6, 7, 8, 9].flatMap(q => Array.from({ length: 11 }, (_, r) => [`${q},${r}`, { terrain: 'coast' as const }]))),
+    player: { ...WAR, cities: [OVERSEAS] }, ai: { cities: [at(1, 5)] },
+    pieces: [
+      piece('boat', 'transport', 'ai-1', at(4, 5)), piece('one', 'swordsman', 'ai-1', at(3, 5)), piece('two', 'swordsman', 'ai-1', at(3, 4)),
+      piece('home', 'warrior', 'ai-1', at(1, 5)), raider, ...escort,
+    ],
+  }), 'ai-1');
+  if (raider.owner === PIRATES) pirateFleet(state, raider.id);
+  return aboard.length > 0 ? embarked(state, 'boat', aboard) : state;
+}
+const convoys: Puzzle[] = [
+  ...([['pirate_frigate', PIRATES], ['frigate', 'player']] as const).flatMap(([type, owner]) => ([true, false] as const).map((aboard): Puzzle => ({
+    name: `soldiers ${aboard ? 'at sea' : 'on the shore'} cross behind their warship past a ${type}, and the transport lives`,
+    turn: 'major',
+    rounds: 4,
+    board: () => crossing(piece('raider', type, owner, at(8, 2)), [piece('escort', 'frigate', 'ai-1', at(4, 7))], aboard ? undefined : []),
+    solved: run => holderOf(run, OVERSEAS) === 'ai-1' && !lost(run, 'boat') && !lost(run, 'one') && !lost(run, 'two'),
+  }))),
+  {
+    name: 'soldiers with no warship to guard them leave a transport that a pirate is about to sink',
+    turn: 'major',
+    rounds: 2,
+    board: () => crossing(piece('raider', 'pirate_frigate', PIRATES, at(8, 2)), []),
+    solved: run => !lost(run, 'one') && !lost(run, 'two'),
+  },
 ];
 
 /** A board where the named AI units are based at the AI city, which has an airfield. */
@@ -436,19 +499,22 @@ const air: Puzzle[] = [
     solved: run => hurt(run, 'foe'),
   })),
   {
+    // A rifleman holds the city and water lies before it, so the one way there this turn is through the air.
     name: 'a paratrooper drops beside an enemy city its side is attacking',
     turn: 'major',
-    rounds: 2,
     board: () => airScene(['airborne-warfare'], {
-      player: { ...WAR, cities: [at(5, 2)] }, ai: { cities: [at(5, 6)] },
-      pieces: [piece('para', 'paratrooper', 'ai-1', at(5, 6)), piece('spot', 'swordsman', 'ai-1', at(5, 4))],
+      width: 10, height: 12, tiles: Object.fromEntries(Array.from({ length: 10 }, (_, q) => [`${q},6`, { terrain: 'coast' as const }])),
+      player: { ...WAR, cities: [at(5, 1)] }, ai: { cities: [at(5, 8)] },
+      pieces: [
+        piece('para', 'paratrooper', 'ai-1', at(5, 8)), piece('spot', 'infantry', 'ai-1', at(5, 3)), piece('guard', 'rifleman', 'player', at(5, 1)),
+      ],
     }).state,
-    solved: run => distanceTo(run, 'para', at(5, 2)) <= 2,
-    gap: 'found by #2306: the capture plan takes the marching unit on and leaves the paratrooper at home',
+    solved: run => distanceTo(run, 'para', at(5, 1)) <= 3,
   },
 ];
 
 describePuzzles('major tactics puzzles', puzzles);
 describePuzzles('trap puzzles', traps);
 describePuzzles('naval and amphibious puzzles', naval);
+describePuzzles('convoy puzzles', convoys);
 describePuzzles('air and airborne puzzles', air);

@@ -81,6 +81,9 @@ const HOME_GUARD_REACH_CHECKS = 4;
  * `mustHold` says a city may not give up its guard, even to keep a unit roaming. #2133: an enemy the civ sees can strike
  * it this turn (lh-late-era-medium: ai-3's only soldier roamed seven tiles off while an ai-1 tank razed its new city).
  * #1934: the civ is at war with a major civ (lh-veteran-small: the unit kept roaming walked out of a guarded city).
+ *
+ * #2308: `orderedUnitIds` are soldiers the army has given their orders this round. One that stands in a city is its
+ * guard; none is sent anywhere, or it would walk home from a siege at the start of every round and march back again.
  */
 export function planHomeGuardStations(
   state: HomeGuardWorld,
@@ -89,6 +92,7 @@ export function planHomeGuardStations(
   canReach: (unitId: string, destination: HexCoord) => boolean = () => true,
   isHeld: (cityPosition: HexCoord) => boolean = () => false,
   mustHold: (cityPosition: HexCoord) => boolean = () => false,
+  orderedUnitIds: ReadonlySet<string> = new Set(),
 ): HomeGuardStations {
   const civ = state.civilizations[civId];
   if (!civ) return { stationedUnitIds: [], orders: [] };
@@ -112,7 +116,7 @@ export function planHomeGuardStations(
     }
   }
 
-  const free = guards.filter(unitId => !stationedUnitIds.includes(unitId));
+  const free = guards.filter(unitId => !stationedUnitIds.includes(unitId) && !orderedUnitIds.has(unitId));
   const orders: HomeGuardStations['orders'] = [];
   for (const city of unguarded) {
     // #1934: no guard can enter a city another civ's unit stands in; it waits for that unit to leave. lh-veteran-large:

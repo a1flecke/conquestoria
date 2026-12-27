@@ -3,6 +3,7 @@ import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { beginCoordinatedTurn } from '@/engine/ai/ai-coordinated-turn';
 import { nextPlanPhase, processMajorCivStrategicTurn } from '@/engine/ai/ai-major-turn';
 import { buildMajorCivPerception } from '@/engine/ai/ai-perception';
 import type { PreparedMajorCivPlan } from '@/engine/ai/ai-prepared-turn';
@@ -2053,5 +2054,58 @@ describe('a capture force gathers before it advances (#1934)', () => {
 
     const leader = result.state.units.leader!;
     expect(hexDistance(leader.position, { q: 0, r: 2 })).toBeLessThan(5);
+  });
+});
+
+describe('units the tactical coordinator has ordered already (#2308)', () => {
+  const CITY = { q: 5, r: 0 };
+  function handOver(order: (turn: ReturnType<typeof beginCoordinatedTurn>) => void) {
+    const state = makeState();
+    const city = addCity(state, 'target-city', HUMAN, CITY);
+    addUnit(state, 'planned', 'swordsman', AI, { q: 1, r: 0 });
+    addUnit(state, 'other', 'swordsman', AI, { q: 1, r: 1 });
+    const board = refreshLastSeenPresentationsForCiv(state, AI);
+    const plan = makePlan({ kind: 'city', id: city.id, lastKnownPosition: city.position }, ['planned'], { phase: 'advancing' });
+    const bus = new EventBus();
+    const turn = beginCoordinatedTurn(board, AI, bus, createOperationalRouting());
+    order(turn);
+    const result = processMajorCivStrategicTurn(turn.state, prepared(board, plan), bus, { coordinated: turn });
+    return { state, turn, result, plan: fixtureValue(result.state.opponentAI?.majorCivs[AI]?.primaryPlan ?? undefined) };
+  }
+
+  it('get no second order from their plan, which counts what they did as its own progress', () => {
+    const { state, turn, result, plan } = handOver(underway => {
+      expect(underway.order({ kind: 'move', unitId: 'planned', destination: { q: 2, r: 0 } })).toBe(true);
+    });
+    expect(fixtureValue(turn.state.units['planned']).movementPointsLeft).toBeGreaterThan(0);
+    expect(result.actions).toEqual([]);
+    expect(fixtureValue(result.state.units['planned']).position).toEqual({ q: 2, r: 0 });
+    expect(plan).toMatchObject({ phase: 'advancing', lastProgressTurn: state.turn, assignedUnitIds: ['planned'] });
+    expect(result.primaryPlanMadeProgress).toBe(true);
+  });
+
+  it('are no progress for a plan they do not belong to', () => {
+    const { result, plan } = handOver(underway => {
+      underway.claim('planned');
+      underway.order({ kind: 'move', unitId: 'other', destination: { q: 2, r: 0 } });
+    });
+    expect(result.actions).toEqual([]);
+    expect(plan.lastProgressTurn).toBe(19);
+    expect(result.primaryPlanMadeProgress).toBe(false);
+  });
+
+  it('leave their plan to consolidate the city they took, and not to give it up', () => {
+    const state = makeState();
+    const city = addCity(state, 'target-city', HUMAN, CITY);
+    addUnit(state, 'planned', 'swordsman', AI, { q: 4, r: 0 });
+    const board = refreshLastSeenPresentationsForCiv(state, AI);
+    const plan = makePlan({ kind: 'city', id: city.id, lastKnownPosition: city.position }, ['planned'], { phase: 'advancing' });
+    const turn = beginCoordinatedTurn(board, AI, new EventBus(), createOperationalRouting());
+    expect(turn.order({ kind: 'capture-city', unitId: 'planned', cityId: city.id })).toBe(true);
+    expect(fixtureValue(turn.state.cities[city.id]).owner).toBe(AI);
+    const after = (coordinated?: typeof turn) => processMajorCivStrategicTurn(turn.state, prepared(board, plan), new EventBus(),
+      coordinated ? { coordinated } : {}).state.opponentAI?.majorCivs[AI]?.primaryPlan?.phase;
+    expect(after(turn)).toBe('consolidating');
+    expect(after()).toBe('abandoned');
   });
 });

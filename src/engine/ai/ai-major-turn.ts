@@ -72,6 +72,13 @@ import { getEncirclingRoute } from './ai-encirclement';
 import { targetAnchor } from '@/engine/ai/ai-target-anchor';
 import { withUnit } from '@/systems/unit-record';
 
+/** What the tactical coordinator already did this round (#2308). A plan counts what its own units did as its work. */
+export interface CoordinatedOrders {
+  /** Units it moved, or keeps where they stand. No plan orders them again. */
+  readonly unitIds: ReadonlySet<string>;
+  readonly steps: ReadonlyArray<{ readonly action: AITacticalAction; readonly before: GameState; readonly after: GameState }>;
+}
+
 export interface ProcessMajorCivStrategicTurnResult {
   state: GameState;
   actions: AITacticalAction[];
@@ -205,7 +212,7 @@ function executeEmbarkedCityCapture(
   return { state: capture.state, succeeded: capture.state !== state, followUps: [] };
 }
 
-function executeAction(
+export function executeAction(
   state: GameState,
   action: AITacticalAction,
   civId: string,
@@ -916,7 +923,7 @@ export function processMajorCivStrategicTurn(
   working: GameState,
   prepared: PreparedMajorCivPlan,
   bus: EventBus,
-  options: { excludedUnitIds?: ReadonlySet<string> } = {},
+  options: { excludedUnitIds?: ReadonlySet<string>; coordinated?: CoordinatedOrders } = {},
 ): ProcessMajorCivStrategicTurnResult {
   const preparedPlans = [
     ...(prepared.portfolio.primaryPlan
@@ -966,6 +973,7 @@ export function processMajorCivStrategicTurn(
   const appliedActions: AITacticalAction[] = [];
   const traces: AIDecisionTrace[] = [];
   const routing = createOperationalRouting();
+  const coordinated = options.coordinated ?? { unitIds: new Set<string>(), steps: [] };
   let primaryPlanMadeProgress = false;
 
   for (const originalPlan of plans) {
@@ -984,8 +992,9 @@ export function processMajorCivStrategicTurn(
         working.opponentAI?.majorCivs[prepared.civId]
           ?.upgradeRoutesByUnitId[unitId],
       ));
-    const assignedUnitIds = formationUnitIds.filter(unitId => !working.units[unitId]?.hasActed);
-    if (!targetStillValid(working, originalPlan)) {
+    const done = coordinated.steps.filter(({ action }) => requestedUnitIds.includes(action.unitId) || formationUnitIds.includes(action.unitId));
+    const assignedUnitIds = formationUnitIds.filter(unitId => coordinated.unitIds.has(unitId) || !working.units[unitId]?.hasActed);
+    if (done.length === 0 && !targetStillValid(working, originalPlan)) {
       working = writeUpdatedPlan(working, {
         ...originalPlan,
         phase: 'abandoned',
@@ -993,7 +1002,7 @@ export function processMajorCivStrategicTurn(
       });
       continue;
     }
-    if (assignedUnitIds.length === 0) continue;
+    if (assignedUnitIds.length === 0 && done.length === 0) continue;
     const planActionStart = appliedActions.length;
     const tacticalPlan = executionPlan(working, originalPlan, formationUnitIds);
     const preparingOffense = isOffensivePlan(originalPlan)
@@ -1005,12 +1014,12 @@ export function processMajorCivStrategicTurn(
       state: working,
       actorId: prepared.civId,
       plan: tacticalPlan,
-      assignedUnitIds: formationUnitIds,
+      assignedUnitIds: formationUnitIds.filter(unitId => !coordinated.unitIds.has(unitId)),
       allowOffensiveActions: !preparingOffense,
       routing,
     };
     const selectedActions = chooseTacticalSequence(tacticalContext);
-    let madeProgress = false;
+    let madeProgress = done.some(({ action, before, after }) => actionAdvancesPlan(before, after, tacticalPlan, action, routing));
     for (const planned of selectedActions) {
       const latestContext = {
         ...tacticalContext,
@@ -1034,7 +1043,7 @@ export function processMajorCivStrategicTurn(
       working = executed.state;
       appliedActions.push(action, ...executed.followUps);
     }
-    const planActions = appliedActions.slice(planActionStart);
+    const planActions = [...done.map(({ action }) => action), ...appliedActions.slice(planActionStart)];
     if (originalPlan.id === prepared.portfolio.primaryPlan?.id) primaryPlanMadeProgress = madeProgress;
     const phase = nextPlanPhase(
       working,

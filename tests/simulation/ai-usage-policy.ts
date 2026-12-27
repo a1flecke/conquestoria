@@ -12,8 +12,9 @@ const common: Family[] = [
 const later: Family[] = ['assault', 'pillage', 'upgrade', 'peace'];
 // Dedicated one-round campaigns in the playability runs guarantee these opportunities: a wounded army for Rally, an idle
 // caravan for a trade route, and a decisive vassalage war for a settlement (#1934). A long campaign meets the last two
-// only by chance, and one unrelated change moved the matrix's single route and single settlement away.
-const seeded: Family[] = ['rally', 'route', 'settlement'];
+// only by chance, and one unrelated change moved the matrix's single route and single settlement away. The other four
+// need a helicopter, a Siegemaster general or a scout aircraft at the front (#2308).
+const seeded: Family[] = ['rally', 'route', 'settlement', 'airAssault', 'breach', 'recon', 'patrol'];
 const required: Record<Matrix, Family[]> = {
   short: [...common, ...seeded],
   extended: [...common, ...later, ...seeded],
@@ -30,9 +31,7 @@ export const AI_ACTION_FAMILIES: readonly Family[] = required.long;
 // owns AI decision gaps. #1973 owns missing opportunities in test fixtures.
 // The scheduler's forced Seize scenario separately requires a spent grant.
 const AI_DOES_NOT_USE: Partial<Record<Family, `#${number}`>> = {
-  airAssault: '#1934',
   reorder: '#1934', reabsorb: '#1934',
-  breach: '#1973', recon: '#1934', patrol: '#1934',
   publish: '#1973', procurement: '#1934',
 };
 

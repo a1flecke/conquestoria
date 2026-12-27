@@ -30,6 +30,14 @@ describe('threat map (#2307)', () => {
     expect(danger(state, at(7, 5))).toEqual({ damage: 0, killRisk: 0 });
   });
 
+  it('expects a blow from an enemy already in range, and discounts one that must come over (#2308)', () => {
+    const next = (coord: HexCoord) => danger(board([piece('mine', 'warrior', ME, at(9, 5)), piece('foe', 'swordsman', 'player', coord)]), at(5, 5));
+    const beside = next(at(4, 5));
+    const near = next(at(3, 5));
+    expect(near.damage).toBeCloseTo(0.7 * beside.damage);
+    expect(near.killRisk).toBeLessThanOrEqual(beside.killRisk);
+  });
+
   it('walks over the ground: water keeps the enemy out', () => {
     const water = Object.fromEntries(Array.from({ length: 10 }, (_, r) => [`4,${r}`, { terrain: 'coast' as const }]));
     const pieces = [piece('mine', 'warrior', ME, at(9, 5)), piece('foe', 'swordsman', 'player', at(3, 5))];
@@ -89,11 +97,63 @@ describe('threat map (#2307)', () => {
     }
   });
 
+  it('answers for a fight that has not happened yet, and leaves the map as it was (#2308)', () => {
+    const state = board([
+      piece('mine', 'warrior', ME, at(5, 5)),
+      piece('foe', 'swordsman', 'player', at(4, 5)), piece('foe2', 'swordsman', 'player', at(4, 4)),
+    ]);
+    const map = createThreatMap(state, ME, createOperationalRouting());
+    const facing = (threats: typeof map, board: GameState = state) => threats.at(board).danger(at(5, 5), mine(state));
+    const both = facing(map);
+    const { foe: _dead, ...left } = state.units;
+    const one = facing(map, { ...state, units: left });
+    expect(facing(map.after(new Map([['foe', 0]])))).toEqual(one);
+    const hurt = facing(map.after(new Map([['foe', 20]])));
+    expect(hurt.damage).toBeGreaterThan(one.damage);
+    expect(hurt.damage).toBeLessThan(both.damage);
+    expect(facing(map)).toEqual(both);
+  });
+
   it('counts own combat units near a tile, not workers and not the unit itself', () => {
     const state = board([
       piece('mine', 'warrior', ME, at(5, 5)), piece('friend', 'archer', ME, at(6, 5)),
       piece('worker', 'worker', ME, at(5, 6)), piece('far', 'archer', ME, at(9, 5)),
     ]);
     expect(field(state).supporters(at(5, 5), mine(state))).toBe(1);
+  });
+
+  it('counts an enemy the civilization only remembers, where and as it recalls it (#2308)', () => {
+    const state = board([piece('mine', 'warrior', ME, at(5, 5)), piece('foe', 'swordsman', 'player', at(0, 9))], {}, ['0,9']);
+    const recalled = { ...fixtureValue(state.units['foe']), position: at(4, 5) };
+    const known = createThreatMap(state, ME, createOperationalRouting(), [recalled]).at(state);
+    expect(danger(state, at(5, 5)).damage).toBe(0);
+    expect(known.danger(at(5, 5), mine(state)).damage).toBeGreaterThan(0);
+  });
+
+  it('names the enemies that could come up to a tile next turn with a move left to use there (#2308)', () => {
+    const arriving = (foe: Piece) => field(board([piece('mine', 'warrior', ME, at(9, 5)), foe])).arrivals(at(5, 5)).map(({ id }) => id);
+    expect(arriving(piece('foe', 'swordsman', 'player', at(4, 5)))).toEqual(['foe']);
+    expect(arriving(piece('foe', 'swordsman', 'player', at(3, 5)))).toEqual(['foe']);
+    // Two steps leave a swordsman nothing to act with; a rider still has a move.
+    expect(arriving(piece('foe', 'swordsman', 'player', at(2, 5)))).toEqual([]);
+    expect(arriving(piece('foe', 'horseman', 'player', at(2, 5)))).toEqual(['foe']);
+    const woods = Object.fromEntries(Array.from({ length: 10 }, (_, r) => [`4,${r}`, { terrain: 'forest' as const }]));
+    const wooded = board([piece('mine', 'warrior', ME, at(9, 5)), piece('foe', 'swordsman', 'player', at(3, 5))], { tiles: woods });
+    expect(field(wooded).arrivals(at(5, 5))).toEqual([]);
+  });
+
+  it('does not expect one that a fight has killed to come (#2308)', () => {
+    const state = board([piece('mine', 'warrior', ME, at(9, 5)), piece('foe', 'swordsman', 'player', at(3, 5))]);
+    const map = createThreatMap(state, ME, createOperationalRouting());
+    expect(map.at(state).arrivals(at(5, 5))).toHaveLength(1);
+    expect(map.after(new Map([['foe', 0]])).at(state).arrivals(at(5, 5))).toEqual([]);
+  });
+
+  it('names the unit that would take a blow in another\'s place (#2308)', () => {
+    const state = board([
+      piece('mine', 'warrior', ME, at(5, 5)), piece('hurt', 'warrior', ME, at(6, 5), 20), piece('strong', 'swordsman', ME, at(6, 5)),
+    ]);
+    expect(field(state).shield(at(6, 5), mine(state))?.id).toBe('strong');
+    expect(field(state).shield(at(5, 5), mine(state))).toBeUndefined();
   });
 });

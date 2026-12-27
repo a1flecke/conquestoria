@@ -22,7 +22,7 @@ import { createUnit } from '@/systems/unit-lifecycle';
 import { moveIdleSpies } from './ai-spy-travel';
 import { applyAutoExploreOrder } from '@/systems/auto-explore-system';
 import { chooseNavalReconnaissanceOrder, getIdleExplorerUnitIds, computeAdministrativeExploreLeash } from './ai-exploration';
-import { startJourneyHome, startPathfinderJourneys, startRecoveryJourneys, startSideSettlerJourney, stationHomeGuards } from './ai-standing-journeys';
+import { createJourneysHome, startPathfinderJourneys, startRecoveryJourneys, startSideSettlerJourney, stationHomeGuards } from './ai-standing-journeys';
 import { planSideSettlementOrder } from './ai-side-settlement';
 import { executeUnitMove, isWorkerBusy } from '@/systems/unit-movement-system';
 import {
@@ -117,11 +117,11 @@ import { getCapitalCity, getCapitalCityId } from '@/systems/capital-system';
 import { classifyOwner, isAlwaysHostilePair } from '@/kernel/owner-kind';
 import { buildDiplomaticStrengthEstimates } from '@/systems/diplomatic-strength';
 import { processMajorCivStrategicTurn } from './ai-major-turn';
+import { coordinateTactics } from './ai-tactical-coordinator';
 import { applyAiPromotions } from '@/systems/unit-promotions';
 import { chooseIdleDepletedShipReturn } from './ai-tactics';
 import { restWoundedIdleUnits } from './ai-idle-rest';
 import { retirePeacetimeSurplusUnits } from './ai-force-lifecycle';
-import { strikeOpportunities } from './ai-opportunity-strikes';
 import { processAIResettlement } from './ai-resettlement';
 import { getCivilizationLiveness, withMajorCiv, requireMajorCiv } from '@/systems/civilization-liveness';
 import {
@@ -783,6 +783,14 @@ function processAITurnInternal(
     civ = requireMajorCiv(newState.civilizations, civId, 'processAITurnInternal');
   }
 
+  // #2308: the army, its ships and its aircraft move first, as one. No later step sends a unit they have ordered
+  // anywhere, and no plan orders it again; one that stands in a city counts as its guard, and one may be told to rest.
+  const coordinated = coordinateTactics(newState, civId, preparedForTurn, new Set([
+    ...recoveryUnitIds, ...preparedForTurn.assignments.recoveryUnitIds, ...Object.keys(preparedForTurn.portfolio.upgradeRoutesByUnitId),
+  ]), bus);
+  newState = coordinated.state;
+  civ = requireMajorCiv(newState.civilizations, civId, 'processAITurnInternal');
+
   // Cargo handling is administrative rather than a competing strategic chase path: put cargo ashore onto
   // hostile land the transport already touches, and release cargo no plan owns (#1693). It never loads.
   const transportHostileOwners = new Set<string>([
@@ -810,7 +818,7 @@ function processAITurnInternal(
       && UNIT_DEFINITIONS[unit.type].cargoCapacity !== undefined);
   for (const transport of idleTransports) {
     // Planned transports keep their cargo for tactical landing and embarked assaults (#1901).
-    if (assignedThisRound.has(transport.id)) continue;
+    if (assignedThisRound.has(transport.id) || coordinated.unitIds.has(transport.id)) continue;
     let unloaded = false;
     for (const cargo of getTransportCargo(newState, transport.id)) {
       const current = newState.units[cargo.id];
@@ -860,9 +868,7 @@ function processAITurnInternal(
     ...preparedForTurn.assignments.recoveryUnitIds,
     ...Object.keys(preparedForTurn.portfolio.upgradeRoutesByUnitId),
   ]);
-  newState = strikeOpportunities(newState, civId, new Set([...plannedUnitIds, ...assignedThisRound]), bus);
-  civ = requireMajorCiv(newState.civilizations, civId, 'processAITurnInternal');
-  const homeGuard = stationHomeGuards(newState, civId, plannedUnitIds);
+  const homeGuard = stationHomeGuards(newState, civId, plannedUnitIds, coordinated.unitIds);
   newState = homeGuard.state;
   const homeGuardUnitIds = homeGuard.guardUnitIds;
 
@@ -870,7 +876,7 @@ function processAITurnInternal(
   // reaches ships a plan owns). One late-era submarine otherwise sat one hex outside port range for 140 rounds.
   const homewardShipIds = new Set<string>();
   for (const unitId of civ.units) {
-    if (assignedThisRound.has(unitId)) continue;
+    if (assignedThisRound.has(unitId) || coordinated.unitIds.has(unitId)) continue;
     const homeward = chooseIdleDepletedShipReturn(newState, unitId);
     if (homeward?.kind !== 'withdraw') continue;
     const move = executeUnitMove(newState, unitId, homeward.destination, { actor: 'ai', civId, bus });
@@ -894,7 +900,8 @@ function processAITurnInternal(
   ])).state;
   civ = requireMajorCiv(newState.civilizations, civId, 'processAITurnInternal');
   const idleExplorerIds = getIdleExplorerUnitIds(civ, newState.units, preparedForTurn)
-    .filter(unitId => !homeGuardUnitIds.has(unitId) && !homewardShipIds.has(unitId) && !journeyingPathfinderIds.has(unitId));
+    .filter(unitId => !homeGuardUnitIds.has(unitId) && !homewardShipIds.has(unitId) && !journeyingPathfinderIds.has(unitId)
+      && !coordinated.unitIds.has(unitId));
   const reconnaissance = preparedForTurn.seekNavalReconnaissance && civ.diplomacy.atWarWith.length === 0
     ? chooseNavalReconnaissanceOrder(newState, idleExplorerIds)
     : null;
@@ -902,6 +909,7 @@ function processAITurnInternal(
     const move = executeUnitMove(newState, reconnaissance.unitId, reconnaissance.to, { actor: 'ai', civId, bus });
     if (move.ok) newState = move.state;
   }
+  const sendHome = createJourneysHome(civId);
   for (const unitId of idleExplorerIds) {
     const current = newState.units[unitId];
     // Administrative exploration supports nearby settlement sites. Naval reconnaissance
@@ -913,7 +921,7 @@ function processAITurnInternal(
         });
     const explored = applyAutoExploreOrder(newState, unitId, { bus, leash: computeAdministrativeExploreLeash(newState, unitId) ?? undefined });
     if (explored) newState = explored.state;
-    if (explored?.ok === false && explored.reason === 'no-target') newState = startJourneyHome(newState, civId, unitId);
+    if (explored?.ok === false && explored.reason === 'no-target') newState = sendHome(newState, unitId);
   }
   civ = requireMajorCiv(newState.civilizations, civId, 'processAITurnInternal');
 
@@ -921,7 +929,7 @@ function processAITurnInternal(
     newState,
     preparedForTurn,
     bus,
-    { excludedUnitIds: recoveryUnitIds },
+    { excludedUnitIds: recoveryUnitIds, coordinated },
   );
   newState = strategicTurn.state;
   // Plan-assigned combat units that moved onto a pillageable tile without spending their action may now pillage (#1901).

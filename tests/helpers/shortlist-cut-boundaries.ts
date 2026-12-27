@@ -30,8 +30,10 @@ const MARKER = /\/\/\s*shortlist-cut:\s*(\S.*)$/;
 
 /** The reviewed cuts whose later test is not a feasibility test, by file. */
 export const EXPECTED_SHORTLIST_CUT_MARKERS: Readonly<Record<string, number>> = {
+  'src/engine/ai/ai-assault.ts': 1,
   'src/engine/ai/ai-decision-trace.ts': 1,
   'src/engine/ai/ai-expansion-sites.ts': 1,
+  'src/engine/ai/ai-landing.ts': 1,
   'src/engine/ai/ai-objective-scoring.ts': 1,
   'src/engine/ai/ai-plan-portfolio.ts': 1,
   'src/engine/ai/ai-reconnaissance.ts': 1,
