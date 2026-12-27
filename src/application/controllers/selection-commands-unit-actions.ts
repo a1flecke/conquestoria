@@ -9,6 +9,7 @@ import { TRAINABLE_UNITS } from '@/systems/city-system';
 import { hexKey } from '@/kernel/hex-utils';
 import { handleFriendlyUnitStackTap } from '@/application/map-intents/unit-stack-selection';
 import { usePropagandistAction } from '@/systems/propagandist-system';
+import { canInspectCityForViewer } from '@/systems/viewer-intel';
 import { fortifyUnitInState, unfortifyUnitInState } from '@/systems/unit-lifecycle-system';
 import { getPillagePreview, applyPillageToState, PILLAGE_BLOCKER_MESSAGES } from '@/systems/pillage-system';
 import { getImprovementDisplayName } from '@/systems/improvement-system';
@@ -29,11 +30,12 @@ export function createUnitActionCommands(
   return {
     onOpenNetworkIntent: uid => deps.openNetworkIntentPanel(uid),
     onUsePropagandistAction: (uid, action, cityId) => {
-      const result = usePropagandistAction(session.getState(), uid, action, cityId);
-      if (!result.ok) {
-        deps.showNotification('That civic action is no longer available.', 'warning');
-        return;
+      const state = session.getState();
+      if (state.units[uid]?.owner !== state.currentPlayer || !canInspectCityForViewer(state, state.currentPlayer, cityId)) {
+        return 'unavailable-to-viewer';
       }
+      const result = usePropagandistAction(state, uid, action, cityId);
+      if (!result.ok) return result.reason;
       session.commit(result.state);
       deps.showNotification(result.message, action === 'rally' ? 'success' : 'warning');
       core.selectUnit(uid);

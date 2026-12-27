@@ -12,7 +12,47 @@ import type { PlayerActionControllerDeps } from '@/application/controllers/playe
 import type { SelectionCommonDeps, SelectionCore } from '@/application/controllers/selection-shared';
 import { hexKey } from '@/kernel/hex-utils';
 import { PILLAGE_BLOCKER_MESSAGES } from '@/systems/pillage-system';
+import { foundCity } from '@/systems/city-lifecycle';
+import { getPropagandistOffersForViewer } from '@/systems/propagandist-system';
+import { createUnit } from '@/systems/unit-lifecycle';
 import { owned, ownedDiplomacy } from '../../helpers/owned-state';
+
+describe('selection-commands-unit-actions onUsePropagandistAction', () => {
+  it('refuses a stale Rally offer after embarkation without committing or emitting', () => {
+    const state = createNewGame('rome', 'propagandist-stale-offer', 'small');
+    const actorId = state.currentPlayer;
+    const city = foundCity(actorId, { q: 1, r: 1 }, state.map, state.idCounters);
+    city.spyUnrestBonus = 10;
+    const unit = createUnit('propagandist', actorId, city.position, state.idCounters);
+    state.cities[city.id] = city;
+    state.units[unit.id] = unit;
+    const [offer] = getPropagandistOffersForViewer(state, actorId, unit.id);
+    expect(offer).toMatchObject({ action: 'rally', cityId: city.id });
+
+    unit.transportId = 'ship';
+    const session = createGameSession(state);
+    const bus = new EventBus();
+    const emit = vi.spyOn(bus, 'emit');
+    const showNotification = vi.fn();
+    const selectUnit = vi.fn();
+    const publishState = vi.fn();
+    session.subscribe(publishState);
+    const commands = createUnitActionCommands(
+      { session, bus, showNotification } as unknown as SelectionCommonDeps,
+      { selectUnit } as unknown as SelectionCore,
+      { unitId: unit.id },
+    );
+    const before = session.getState();
+    const { action, cityId } = fixtureValue(offer);
+
+    expect(commands.onUsePropagandistAction?.(unit.id, action, cityId)).toBe('invalid-unit');
+    expect(session.getState()).toBe(before);
+    expect(publishState).not.toHaveBeenCalled();
+    expect(emit).not.toHaveBeenCalled();
+    expect(showNotification).not.toHaveBeenCalled();
+    expect(selectUnit).not.toHaveBeenCalled();
+  });
+});
 
 function makeMinorCivPillageFixture(seed = 'pillage-minor-ctrl'): {
   state: GameState;

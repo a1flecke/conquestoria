@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import type { City, Unit } from '@/core/types';
 import { usePropagandistActionsForAI } from '@/engine/ai/ai-propagandist';
+import { owned } from '../../helpers/owned-state';
 
 function city(id: string, owner: string, q: number): City {
   return { id, name: id, owner, position: { q, r: 0 }, population: 2, food: 0, foodNeeded: 10, buildings: [], productionQueue: [], productionProgress: 0, ownedTiles: [], workedTiles: [], focus: 'balanced', maturity: 'village', unrestLevel: 0, unrestTurns: 0, spyUnrestBonus: 0, idleProduction: null };
@@ -20,6 +21,7 @@ describe('AI Propagandist use', () => {
     };
     state.civilizations['ai-1'] = { ...fixtureValue(state.civilizations['ai-1']), units: [unit.id, 'ai-settler'], cities: [], diplomacy: { ...fixtureValue(state.civilizations['ai-1']).diplomacy, atWarWith: ['player'] } };
     state.civilizations.player = { ...fixtureValue(state.civilizations.player), cities: ['enemy'], diplomacy: { ...fixtureValue(state.civilizations.player).diplomacy, atWarWith: ['ai-1'] } };
+    owned(owned(state.civilizations, 'ai-1'), 'visibility').tiles['1,0'] = 'visible';
 
     const result = usePropagandistActionsForAI(state, 'ai-1');
 
@@ -27,7 +29,7 @@ describe('AI Propagandist use', () => {
     expect(fixtureValue(result.units['ai-prop']).hasActed).toBe(true);
   });
 
-  it('rallies its own city when a nearby foreign city is not a legal war target', () => {
+  it.each(['neutral', 'eliminated', 'out of sight'])('rallies its own city when a nearby foreign city is %s', status => {
     const state = createNewGame('rome', 'ai-propagandist-rally', 'small');
     const neutral = city('neutral', 'player', 1);
     const own = { ...city('own', 'ai-1', -1), spyUnrestBonus: 20 };
@@ -36,6 +38,14 @@ describe('AI Propagandist use', () => {
     state.units = { [unit.id]: unit };
     state.civilizations['ai-1'] = { ...fixtureValue(state.civilizations['ai-1']), units: [unit.id], cities: ['own'] };
     state.civilizations.player = { ...fixtureValue(state.civilizations.player), cities: ['neutral'] };
+    const actor = owned(state.civilizations, 'ai-1');
+    const target = owned(state.civilizations, 'player');
+    actor.visibility.tiles['1,0'] = status === 'out of sight' ? 'fog' : 'visible';
+    if (status !== 'neutral') {
+      actor.diplomacy.atWarWith = ['player'];
+      target.diplomacy.atWarWith = ['ai-1'];
+    }
+    target.isEliminated = status === 'eliminated';
 
     const result = usePropagandistActionsForAI(state, 'ai-1');
 

@@ -12,7 +12,7 @@ import type {
 } from '@/core/types';
 import type { TurnSummary } from '@/engine/turn/hotseat-events';
 import type { LandUnitWaterRecovery } from '@/systems/unit-water-recovery';
-import type { PropagandistAction } from '@/systems/propagandist-system';
+import type { PropagandistAction, PropagandistActionDenial } from '@/systems/propagandist-system';
 import type { UiInteractionState } from '@/application/ui-interaction-state';
 import type { NotificationCityAction, NotificationEntry, NotificationMapTarget, PirateNotificationReview } from '@/core/notification-log';
 import type { CouncilCardAction, CouncilTalkLevel } from '@/core/types/council';
@@ -838,7 +838,7 @@ export interface SelectedUnitInfoCallbacks {
   onOpenPirateAssault?: (factionId: string, unitId: string) => void;
   /** Opens the persistent-network intent surface for an activated Cyber Unit. */
   onOpenNetworkIntent?: (unitId: string) => void;
-  onUsePropagandistAction?: (unitId: string, action: PropagandistAction, cityId: string) => void;
+  onUsePropagandistAction?: (unitId: string, action: PropagandistAction, cityId: string) => PropagandistActionDenial | void;
   onStartIntercept?: (unitId: string) => void;
   getAirRebaseDestinations?: (unitId: string) => Array<{ base: AirBaseRef; label: string }>;
   onRebaseAircraft?: (unitId: string, base: AirBaseRef) => void;

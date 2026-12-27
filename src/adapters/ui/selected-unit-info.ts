@@ -38,7 +38,7 @@ import {
 } from '@/systems/improvement-system';
 import { DEFAULT_WORKER_CHARGES, getWorkerChargesRemaining } from '@/systems/worker-action-system';
 import { getRoadBlockerReason, formatRoadBlockerReason } from '@/systems/road-system';
-import { hexKey, mapDistance } from '@/kernel/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { isVisible } from '@/systems/fog-of-war';
 import { canFoundCityAt, formatCityFoundingBlockerMessage, getCityFoundingBlockers } from '@/systems/city-territory-system';
 import { getTradeRouteAssignmentReadiness, isTradeTraderType, resolveTradeOrigin, TRADE_ROUTE_DENIAL_MESSAGES } from '@/systems/trade-route-contract';
@@ -50,7 +50,7 @@ import {
   getLandUnitWaterRecoveryPanelMessage,
 } from '@/systems/unit-water-recovery';
 import { isAutonomyActivated } from '@/systems/network-plan-system';
-import { isAtWar } from '@/systems/diplomacy-queries';
+import { getPropagandistOffersForViewer, PROPAGANDIST_ACTION_DENIAL_MESSAGES } from '@/systems/propagandist-system';
 import { getAirBaseCapacity, getAirBaseRoster } from '@/systems/air-operations-system';
 import { getPillagePreview } from '@/systems/pillage-system';
 import { getUnitRolePresentation } from '@/adapters/ui/unit-role-presentation';
@@ -1199,38 +1199,23 @@ export function renderSelectedUnitInfo(
     ));
   }
 
-  if (
-    unit.type === 'propagandist'
-    && unit.owner === state.currentPlayer
-    && !unit.hasActed
-    // The ability's own once-per-turn gate: Seize the Moment clears `hasActed` to grant an
-    // extra action, and the executor refuses a second Rally/Undermine anyway, so the panel
-    // must not offer one the click will only refuse (#544 §19 item 67).
-    && unit.specialActionUsedTurn !== state.turn
-    && callbacks.onUsePropagandistAction
-  ) {
-    const nearbyCities = Object.values(state.cities)
-      .filter(city => mapDistance(state.map, unit.position, city.position) <= 1)
-      .sort((left, right) => left.id.localeCompare(right.id));
-    for (const city of nearbyCities) {
-      if (city.owner === unit.owner && city.spyUnrestBonus > 0) {
-        actionsDiv.appendChild(makeButton(
-          `Rally ${city.name}`,
-          '#2563eb',
-          () => callbacks.onUsePropagandistAction!(unitId, 'rally', city.id),
-        ));
-        continue;
+  const useCivicAction = callbacks.onUsePropagandistAction;
+  if (useCivicAction) {
+    const offers = getPropagandistOffersForViewer(state, state.currentPlayer, unitId);
+    if (offers.length > 0) {
+      const feedback = document.createElement('div');
+      feedback.setAttribute('role', 'status');
+      for (const { action, cityId, cityName } of offers) {
+        const button = action === 'rally'
+          ? createGameButton(`Rally ${cityName}`, 'secondary')
+          : createGameButton(`Undermine ${cityName}`, 'danger');
+        button.addEventListener('click', () => {
+          const denial = useCivicAction(unitId, action, cityId);
+          feedback.textContent = denial ? PROPAGANDIST_ACTION_DENIAL_MESSAGES[denial] : '';
+        });
+        actionsDiv.appendChild(button);
       }
-      const owner = state.civilizations[unit.owner];
-      const targetOwner = state.civilizations[city.owner];
-      if (city.owner !== unit.owner && owner && targetOwner
-        && isAtWar(owner.diplomacy, city.owner) && isAtWar(targetOwner.diplomacy, unit.owner)) {
-        actionsDiv.appendChild(makeButton(
-          `Undermine ${city.name}`,
-          '#9b2c2c',
-          () => callbacks.onUsePropagandistAction!(unitId, 'undermine', city.id),
-        ));
-      }
+      actionsDiv.appendChild(feedback);
     }
   }
 
