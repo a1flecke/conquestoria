@@ -100,16 +100,28 @@ export function showGameModeSelect(container: HTMLElement, callbacks: GameModeSe
   });
   modeSection.content.appendChild(modeGrid);
 
+  type ModeSelectState = 'active' | 'resolved';
+  let modeState: ModeSelectState = 'active';
+  let wasConnected = false;
+  const isMounted = (): boolean => (wasConnected ? shell.surface.isConnected : container.contains(shell.surface));
+  const isModeSelectActive = (): boolean => modeState === 'active' && isMounted();
+
   const getSoloTitle = (): string => titleInput.value.trim() || 'New Campaign';
   const soloButton = createModeButton('Solo', 'Lead one civilization against AI rivals.', 'choose-solo-mode');
-  soloButton.addEventListener('click', () => callbacks.onChooseSolo(getSoloTitle()));
+  soloButton.addEventListener('click', () => {
+    if (!isModeSelectActive()) return;
+    modeState = 'resolved';
+    callbacks.onChooseSolo(getSoloTitle());
+  });
   modeGrid.appendChild(soloButton);
 
   const hotSeatButton = createModeButton('Hot Seat', 'Pass the device between human players sharing one world.', 'choose-hotseat-mode');
   hotSeatButton.addEventListener('click', () => {
+    if (!isModeSelectActive()) return;
     const title = titleInput.value.trim();
     titleInput.setCustomValidity(title ? '' : 'Campaign title is required');
     if (!titleInput.reportValidity()) return;
+    modeState = 'resolved';
     callbacks.onChooseHotSeat(title);
   });
   modeGrid.appendChild(hotSeatButton);
@@ -126,6 +138,8 @@ export function showGameModeSelect(container: HTMLElement, callbacks: GameModeSe
 
   const backButton = createActionButton('Back', 'cancel-mode-select');
   backButton.addEventListener('click', () => {
+    if (!isModeSelectActive()) return;
+    modeState = 'resolved';
     shell.surface.remove();
     callbacks.onCancel?.();
   });
@@ -136,5 +150,6 @@ export function showGameModeSelect(container: HTMLElement, callbacks: GameModeSe
   // underneath is not reachable), Escape is Back.
   markModal(shell.surface, { cancel: backButton, initialFocus: titleInput });
   container.appendChild(shell.surface);
+  wasConnected = shell.surface.isConnected;
   return shell.surface;
 }

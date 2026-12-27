@@ -238,11 +238,19 @@ export function createCivSelectPanel(
   });
   shell.actions.appendChild(actionBar);
 
+  type CivSelectState = 'active' | 'resolved';
+  let pickerState: CivSelectState = 'active';
+  let wasConnected = false;
+  const isMounted = (): boolean => (wasConnected ? panel.isConnected : container.contains(panel));
+  const isPickerActive = (): boolean => pickerState === 'active' && isMounted();
+
   let cancelButton: HTMLButtonElement | null = null;
   if (callbacks.onCancel) {
     cancelButton = createGameButton('Back', 'ghost');
     cancelButton.dataset.action = 'cancel-civ-select';
     cancelButton.addEventListener('click', () => {
+      if (!isPickerActive()) return;
+      pickerState = 'resolved';
       panel.remove();
       callbacks.onCancel?.();
     });
@@ -256,7 +264,10 @@ export function createCivSelectPanel(
   if (callbacks.onCreateCustomCiv) {
     const createCustomButton = createGameButton('Create Custom Civilization', 'secondary');
     createCustomButton.dataset.action = 'create-custom-civ';
-    createCustomButton.addEventListener('click', () => callbacks.onCreateCustomCiv?.());
+    createCustomButton.addEventListener('click', () => {
+      if (!isPickerActive()) return;
+      callbacks.onCreateCustomCiv?.();
+    });
     actionBar.appendChild(createCustomButton);
   }
 
@@ -265,6 +276,7 @@ export function createCivSelectPanel(
   actionBar.appendChild(startButton);
 
   randomButton.addEventListener('click', () => {
+    if (!isPickerActive()) return;
     const available = civDefinitions.filter(civ => !disabledCivs.includes(civ.id));
     if (available.length === 0) return;
     const pickRng = createRng(`civ-pick-${Date.now()}`);
@@ -280,7 +292,8 @@ export function createCivSelectPanel(
   });
 
   startButton.addEventListener('click', () => {
-    if (!selectedCiv) return;
+    if (!isPickerActive() || !selectedCiv) return;
+    pickerState = 'resolved';
     panel.remove();
     callbacks.onSelect(selectedCiv);
   });
@@ -289,6 +302,8 @@ export function createCivSelectPanel(
     cancel: cancelButton ?? undefined,
     initialFocus: cards.find(card => !(card as HTMLButtonElement).disabled) ?? randomButton,
   });
+  container.querySelector('#civ-select')?.remove();
   container.appendChild(panel);
+  wasConnected = panel.isConnected;
   return panel;
 }
