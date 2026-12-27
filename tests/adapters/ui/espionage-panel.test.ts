@@ -1,4 +1,4 @@
-import { makeSpyFixture as makeTestSpy } from '../helpers/espionage-mission';
+import { makeSpyFixture as makeTestSpy } from '../../helpers/espionage-mission';
 import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../../helpers/fixture-value';
 // tests/adapters/ui/espionage-panel.test.ts
