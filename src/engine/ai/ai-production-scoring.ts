@@ -1,5 +1,6 @@
 import type { ResearchScoringBaseline } from '@/systems/research-output-system';
 import { draftOf } from '@/kernel/immutability';
+import type { City } from '@/core/types';
 import type { GameState, TrainableUnitEntry } from './ai-perception';
 import { BUILDINGS, TRAINABLE_UNITS } from '@/systems/city-system';
 import { getAllWorldRaceKinds, getWorldRaceDefinition } from '@/systems/world-race-definitions';
@@ -26,6 +27,7 @@ import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
 import { withUnit } from '@/systems/unit-record';
 import { withCity } from '@/systems/city-record';
 import { withMajorCiv } from '@/systems/civilization-liveness';
+import type { VictoryDirective } from './ai-victory-director';
 
 export function projectedUnitMaintenanceImpact(
   state: GameState,
@@ -424,6 +426,36 @@ function isPermanentScienceBuilding(buildingId: string): boolean {
   );
 }
 
+/** Which foundations a city still lacks: a school, and something that earns gold (#2309). */
+export function missingFoundations(city: City): { readonly science: boolean; readonly gold: boolean } {
+  return {
+    science: !city.buildings.some(isPermanentScienceBuilding),
+    gold: !city.buildings.some(id => (BUILDINGS[id]?.yields.gold ?? 0) > 0),
+  };
+}
+
+/** Nobody threatens the city, as far as its owner knows, so it can afford to build for later. */
+function isCitySafeToGrow(
+  state: GameState,
+  civId: string,
+  cityId: string,
+  hasEmergencyDemand: boolean,
+  airDefenseThreatenedCityIds: ReadonlySet<string>,
+  perceivedUnits: ReturnType<typeof buildMajorCivPerceivedUnits>,
+): boolean {
+  const city = state.cities[cityId];
+  if (!city || city.owner !== civId) return false;
+  if (hasEmergencyDemand || airDefenseThreatenedCityIds.has(cityId)) return false;
+  if (state.opponentAI?.majorCivs[civId]?.defensePlansByCityId[cityId]) return false;
+  return !perceivedUnits.some(unit =>
+    unit.confidence !== 'rumored'
+    && unit.type !== null
+    && unit.position !== null
+    && isAIHostileOwner(state, civId, unit.owner)
+    && UNIT_DEFINITIONS[unit.type].strength > 0
+    && mapDistance(state.map, unit.position, city.position) <= FOUNDATIONAL_SCIENCE_THREAT_RADIUS);
+}
+
 /**
  * #2271: an unthreatened capital with no permanent science building can otherwise spend 60+ turns
  * filling routine unit demands (score ~192-240 for missing=1, ~380-400 for missing=2) while
@@ -436,17 +468,15 @@ function computeCityFoundationalScienceBonus(
   state: GameState,
   civId: string,
   cityId: string,
-  hasEmergencyDemand: boolean,
-  airDefenseThreatenedCityIds: ReadonlySet<string>,
-  perceivedUnits: ReturnType<typeof buildMajorCivPerceivedUnits>,
+  cityIsSafe: boolean,
   cityScience: Readonly<Record<string, number>>,
   availableTechs: ReadonlyArray<{ readonly id: string; readonly cost: number }>,
 ): number {
   const civ = state.civilizations[civId];
   const [capitalId] = civ?.cities ?? [];
-  if (!civ || capitalId !== cityId) return 0;
+  if (!civ || capitalId !== cityId || !cityIsSafe) return 0;
   const city = state.cities[cityId];
-  if (!city || city.owner !== civId) return 0;
+  if (!city) return 0;
   if (city.buildings.some(isPermanentScienceBuilding)) return 0;
   if (availableTechs.length === 0) return 0;
   const currentTech = civ.techState.currentResearch
@@ -455,17 +485,6 @@ function computeCityFoundationalScienceBonus(
   const targetTechCost = currentTech?.cost ?? Math.min(...availableTechs.map(tech => tech.cost));
   const totalCityScience = Object.values(cityScience).reduce((sum, science) => sum + science, 0);
   if (targetTechCost / Math.max(1, totalCityScience) < FOUNDATIONAL_SCIENCE_MIN_TECH_TURNS) return 0;
-  if (hasEmergencyDemand || airDefenseThreatenedCityIds.has(cityId)) return 0;
-  if (state.opponentAI?.majorCivs[civId]?.defensePlansByCityId[cityId]) return 0;
-  const hasNearbyHostileCombatant = perceivedUnits.some(unit =>
-    unit.confidence !== 'rumored'
-    && unit.type !== null
-    && unit.position !== null
-    && isAIHostileOwner(state, civId, unit.owner)
-    && UNIT_DEFINITIONS[unit.type].strength > 0
-    && mapDistance(state.map, unit.position, city.position) <= FOUNDATIONAL_SCIENCE_THREAT_RADIUS,
-  );
-  if (hasNearbyHostileCombatant) return 0;
   return FOUNDATIONAL_SCIENCE_CAPITAL_BONUS;
 }
 
@@ -477,13 +496,16 @@ export function createCityProductionSignals(
   airDefenseThreatenedCityIds: ReadonlySet<string>,
   cityScience: Readonly<Record<string, number>>,
   availableTechs: ReadonlyArray<{ readonly id: string; readonly cost: number }>,
-): { hasSubmarineThreat: boolean; foundationalScienceBonus: number } {
+): { hasSubmarineThreat: boolean; foundationalScienceBonus: number; cityIsSafe: boolean } {
   const perceivedUnits = buildMajorCivPerceivedUnits(state, civId);
+  const cityIsSafe = isCitySafeToGrow(
+    state, civId, cityId, hasEmergencyDemand, airDefenseThreatenedCityIds, perceivedUnits,
+  );
   return {
+    cityIsSafe,
     hasSubmarineThreat: hasRememberedHostileSubmarineSighting(state, civId, perceivedUnits),
     foundationalScienceBonus: computeCityFoundationalScienceBonus(
-      state, civId, cityId, hasEmergencyDemand, airDefenseThreatenedCityIds,
-      perceivedUnits, cityScience, availableTechs,
+      state, civId, cityId, cityIsSafe, cityScience, availableTechs,
     ),
   };
 }
@@ -508,6 +530,8 @@ export interface ProductionPassMemo {
   baseline?: ResearchScoringBaseline;
   reserveContext?: ReserveCheckContext;
   unrestBaseline?: UnrestReliefBaseline;
+  /** Which victory the civ steers for (#2309): the same for every city, and no order placed in the pass changes it. */
+  directive?: VictoryDirective;
 }
 
 export function resetMemoIfStateChanged(state: GameState, memo: ProductionPassMemo): void {

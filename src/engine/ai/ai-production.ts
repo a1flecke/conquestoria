@@ -8,7 +8,8 @@ import {
 } from '@/systems/city-system';
 import { estimateCityBuildOutput } from '@/systems/city-work-system';
 import { resolveCompletionCarry } from '@/systems/city-turn';
-import { evaluateAILegacyPlan, getAILegacyProductionMultiplier } from './ai-legacy-pursuit';
+import { resolveCivilizationEra } from '@/systems/tech-definitions';
+import { directTowardVictory, victoryGrowthScore } from './ai-victory-director';
 import {
   getEconomyStatusForCiv,
 } from '@/systems/economy-system';
@@ -75,6 +76,11 @@ export interface AIProductionCandidate {
   strategicArsenalValueScore: number;
   unrestReliefScore: number;
   worldRaceScore: number;
+  /**
+   * What a first school or market is worth to a city whose civilization is behind its era, and what a building adds to
+   * the victory it steers for (#2271, #2309).
+   */
+  growthScore: number;
   fulfilledRole?: AIStrategicRole;
   readonly cause?: AIUnitOrderCause;
   /** Stored production that a useful, fundable alternative could keep in this city. */
@@ -247,7 +253,7 @@ function isEmergencyDemand(demand: AIForceDemand | undefined, cityId: string): b
 import {
   airDefenseThreatScore, carrierCompositionScore, createCityProductionSignals,
   carryReserveContext, defensiveEspionageScore, resetMemoIfStateChanged, reserveContextFor, unrestBaselineFor,
-  economyValue, foundationalScienceBuildingScore, getVisibleAirDefenseThreatenedCityIds,
+  economyValue, foundationalScienceBuildingScore, getVisibleAirDefenseThreatenedCityIds, missingFoundations,
   projectedBuildingMaintenanceImpact, projectedUnitMaintenanceImpact, reserveAllows,
   strategicArsenalValueScore, submarineThreatScore, unrestReliefScore, worldRaceScore,
   type ProductionPassMemo, type UnrestReliefBaseline,
@@ -385,7 +391,7 @@ function generateWithResidual(
   });
   const airDefenseThreatenedCityIds = getVisibleAirDefenseThreatenedCityIds(state, civId);
   const hasEmergencyDemand = demands.some(entry => entry.missing > 0 && isEmergencyDemand(entry, cityId));
-  const { hasSubmarineThreat, foundationalScienceBonus } = createCityProductionSignals(
+  const { hasSubmarineThreat, foundationalScienceBonus, cityIsSafe } = createCityProductionSignals(
     state, civId, cityId, hasEmergencyDemand, airDefenseThreatenedCityIds,
     researchBaseline.cityScience, getAvailableTechs(civ.techState),
   );
@@ -486,6 +492,7 @@ function generateWithResidual(
       strategicArsenalValueScore: 0,
       unrestReliefScore: 0,
       worldRaceScore: 0,
+      growthScore: 0,
       fulfilledRole: fulfilled.role,
       cause: { kind: 'demand', shortfallBySource: fulfilled.shortfallBySource },
       score,
@@ -537,6 +544,7 @@ function generateWithResidual(
           strategicArsenalValueScore: 0,
           unrestReliefScore: 0,
           worldRaceScore: 0,
+          growthScore: 0,
           cause: { kind: 'faith-spread' },
           score,
         });
@@ -546,8 +554,17 @@ function generateWithResidual(
 
   const challenge = state.opponentChallenge;
   const researchWeight = challenge === 'veteran' ? 1.85 : challenge === 'standard' ? 1.5 : 1.25;
+  const directive = cityIsSafe && offered.buildings.length > 0
+    ? (baselineMemo ? baselineMemo.directive ??= directTowardVictory(state, civId, personality) : directTowardVictory(state, civId, personality))
+    : null;
+  const foundations = missingFoundations(city);
+  const civOutput = {
+    science: Object.values(researchBaseline.cityScience).reduce((sum, science) => sum + science, 0),
+    gold: reserveContext.status.grossGoldIncome,
+  };
   for (const building of offered.buildings) {
-    const researchValueScore = getMarginalCivResearchGain(state, civId, cityId, building.id, researchBaseline) * researchWeight;
+    const researchGain = getMarginalCivResearchGain(state, civId, cityId, building.id, researchBaseline);
+    const researchValueScore = researchGain * researchWeight;
     const economyScore = economyValue(building.id, researchValueScore, challenge);
     const maintenanceImpact = projectedBuildingMaintenanceImpact(state, civId, cityId, building.id);
     if (!reserveAllows(state, civId, maintenanceImpact, false, economyScore, reserveContext)) continue;
@@ -570,6 +587,17 @@ function generateWithResidual(
     const buildingFoundationalScienceScore = foundationalScienceBuildingScore(
       foundationalScienceBonus, building.id, researchValueScore, fundableNow,
     );
+    // A national project or a one-off is chosen on its own worth.
+    const buildingGrowthScore = directive && fundableNow && !building.nationalProject && !building.consumedOnCompletion
+      ? victoryGrowthScore(directive, resolveCivilizationEra(civ.techState.completed), civOutput, {
+          science: foundations.science ? researchGain : 0,
+          gold: foundations.gold ? building.yields.gold - maintenanceImpact : 0,
+        }, productionTurns)
+      : 0;
+    const buildingPathScore = directive
+      ? 2 * (researchValueScore * (directive.scienceWeight - 1) + Math.max(0, building.yields.gold) * 1.5 * (directive.goldWeight - 1))
+      : 0;
+    const growthScore = Math.max(buildingFoundationalScienceScore, buildingGrowthScore) + buildingPathScore;
     // #1512 MR15: do not endlessly expand fuel-dependent industry into a known shortage. A funded
     // runway keeps the normal score; a shortage applies a bounded penalty so unfueled alternatives
     // remain competitive.
@@ -587,7 +615,7 @@ function generateWithResidual(
       + buildingStrategicArsenalScore
       + buildingUnrestReliefScore
       + buildingWorldRaceScore
-      + buildingFoundationalScienceScore
+      + growthScore
       - productionTurns * 1.5
       - maintenanceRisk * 3
       - fuelPenalty;
@@ -613,6 +641,7 @@ function generateWithResidual(
       strategicArsenalValueScore: buildingStrategicArsenalScore,
       unrestReliefScore: buildingUnrestReliefScore,
       worldRaceScore: buildingWorldRaceScore,
+      growthScore,
       score,
     });
   }
@@ -663,7 +692,7 @@ export function generateAIProductionCandidates(
   // not yet buy materials or plan around a waiting head — that is the procurement policy slice — so
   // proposing an item it cannot enqueue would only stall a city.
   const offered = getQueueableProductionForCity(state, cityId);
-  const filtered = offered
+  return offered
     ? (() => {
         const allowed = new Set<string>([
           ...offered.buildings.map(building => building.id),
@@ -672,12 +701,6 @@ export function generateAIProductionCandidates(
         return candidates.filter(candidate => allowed.has(candidate.itemId));
       })()
     : candidates;
-  const legacyPlan = evaluateAILegacyPlan(state, civId, personality);
-  if (!legacyPlan) return filtered;
-  return filtered.map(candidate => {
-    const mult = getAILegacyProductionMultiplier(legacyPlan, candidate.itemId);
-    return mult === 1 ? candidate : { ...candidate, score: candidate.score * mult };
-  });
 }
 
 export type AIIdleProductionMode = 'gold' | 'science';
@@ -844,6 +867,9 @@ export function refillAIQueuesEmptiedByPurchase(
 const isSoldierItem = (itemId: string | undefined): boolean =>
   itemId !== undefined && Object.hasOwn(UNIT_DEFINITIONS, itemId) && isLandSoldierType(itemId as UnitType);
 
+/** A defender that takes longer than this to train comes too late to be worth the work it would push aside. */
+const URGENT_DEFENDER_MAX_TURNS = 15;
+
 /**
  * #2309: a city in danger with nobody in it trains a defender before whatever it was building. A city's queue was left
  * alone while anything stood in it, so a library went up while the enemy walked in. The work under way is lost with its
@@ -863,7 +889,8 @@ function promoteUrgentDefenders(
     if (!residual.some(entry => entry.missing > 0 && isEmergencyDemand(entry, cityId))) continue;
     if (!isCityUnheld(nextState, city) || completesFromOwnProduction(nextState, civId, cityId)) continue;
     const defender = generateWithResidual(nextState, civId, cityId, residual, personality)
-      .find(candidate => candidate.fundableNow && candidate.emergencyDefenseScore > 0 && isSoldierItem(candidate.itemId));
+      .find(candidate => candidate.fundableNow && candidate.emergencyDefenseScore > 0
+        && candidate.productionTurns <= URGENT_DEFENDER_MAX_TURNS && isSoldierItem(candidate.itemId));
     if (!defender) continue;
     let waiting = city.productionQueue.indexOf(defender.itemId);
     let queued = nextState;

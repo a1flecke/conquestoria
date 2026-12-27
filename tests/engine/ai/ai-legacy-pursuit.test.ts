@@ -3,7 +3,6 @@ import { describe, it, expect } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import {
   evaluateAILegacyPlan,
-  getAILegacyProductionMultiplier,
   getPersonalityLegacyAffinities,
 } from '@/engine/ai/ai-legacy-pursuit';
 
@@ -24,12 +23,6 @@ describe('AI Legacy Victory Pursuit & Counterplay (#1125)', () => {
       diplomacyFocus: 0.9,
     });
     expect(diplomat.diplomatic).toBeGreaterThan(diplomat.economic);
-  });
-
-  it('nudges production weights for Economic and Cultural preferred paths', () => {
-    expect(getAILegacyProductionMultiplier({ preferredPath: 'economic', pathScores: { economic: 2, cultural: 1, diplomatic: 1 }, stage2Threats: [] }, 'marketplace')).toBe(1.35);
-    expect(getAILegacyProductionMultiplier({ preferredPath: 'cultural', pathScores: { economic: 1, cultural: 2, diplomatic: 1 }, stage2Threats: [] }, 'legendary:great-pyramid')).toBe(1.35);
-    expect(getAILegacyProductionMultiplier({ preferredPath: 'diplomatic', pathScores: { economic: 1, cultural: 1, diplomatic: 2 }, stage2Threats: [] }, 'marketplace')).toBe(1);
   });
 
   it('only detects Stage-2 rival threats for civilizations the AI has actually met', () => {

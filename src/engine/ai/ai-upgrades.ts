@@ -137,6 +137,23 @@ function treasuryReserve(state: GameState, civId: string): number {
   );
 }
 
+/**
+ * What it costs to modernize the cheapest soldier standing in one of the civilization's cities, or 0 with none waiting.
+ * Gold buys no new soldier while an old one could be made as good for less (#2309).
+ */
+export function getPendingUpgradeCost(state: GameState, civId: string): number {
+  const civ = state.civilizations[civId];
+  if (!civ) return 0;
+  const availableResources = getCivAvailableResources(state, civId);
+  const costs = civ.units.flatMap(unitId => {
+    const unit = state.units[unitId];
+    if (!unit || !hasAICombatRole(unit.type) || !cityAtUnit(state, civId, unit)) return [];
+    const target = getCanonicalUpgradeTarget(unit, civ.techState.completed, undefined, availableResources);
+    return target ? [evaluateUnitUpgrade(state, unitId, target).cost] : [];
+  });
+  return costs.length > 0 ? Math.min(...costs) : 0;
+}
+
 function updatePortfolio(
   state: GameState,
   civId: string,

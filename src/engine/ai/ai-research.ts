@@ -27,6 +27,7 @@ import type { AIForceDemand } from './ai-unit-assignment';
 import type { PreparedMajorCivPlan } from './ai-prepared-turn';
 import { evaluateAITechCapabilities, type AITechCapabilities } from './ai-tech-evaluation';
 import { buildTechUnlockIndex, type TechUnlockIndex } from '@/systems/tech-unlock-index';
+import { directTowardVictory, techServesVictoryPath, type VictoryPath } from './ai-victory-director';
 import { weightTechChoice } from './ai-personality';
 import { NATIONAL_INTENT_POSTURE, type NationalIntentPosture } from './ai-national-intent-posture';
 import { simulateResearchQueueTiming, wouldDiscardResearchOverflow } from '@/systems/tech-progression';
@@ -68,6 +69,8 @@ export interface AIResearchPlanningContext {
   techs?: readonly Tech[];
   /** Whose units count as buildable when looking for needs only research can answer; omitted for a generic civ. */
   civType?: string;
+  /** Which victory the civ steers for (#2309); omitted for a generic civ. */
+  victoryPath?: VictoryPath | null;
 }
 
 export interface AIResearchScoreComponents {
@@ -85,6 +88,8 @@ export interface AIResearchScoreComponents {
   unrestReliefTechBonus: number;
   scienceStarvationTechBonus: number;
   blockedNeedTechBonus: number;
+  /** #2309: a step on the way to the victory this civilization steers for. */
+  victoryPathTechBonus: number;
 }
 
 // #919 MR2: pull toward a tech unlocking any UNREST_RELIEF_SOURCES building when the
@@ -153,15 +158,19 @@ function scienceStarvationTechBonus(
  */
 const BLOCKED_NEED_TECH_AI_BONUS = 18;
 
+/** #2309: about one other need, so a civilization walks its path but still turns aside for what it lacks. */
+const VICTORY_PATH_TECH_AI_BONUS = 6;
+
 /** What the empire lacks that a technology can supply. */
 interface ResearchNeeds {
   reliefCityIdsByBuildingId: Readonly<Record<string, readonly string[]>>;
   scienceDeficientCityCount: number;
   blockedRoles: ReadonlySet<AIStrategicRole>;
+  victoryPath: VictoryPath | null;
 }
 
 type ResearchNeedBonuses = Pick<AIResearchScoreComponents,
-  'unrestReliefTechBonus' | 'scienceStarvationTechBonus' | 'blockedNeedTechBonus'>;
+  'unrestReliefTechBonus' | 'scienceStarvationTechBonus' | 'blockedNeedTechBonus' | 'victoryPathTechBonus'>;
 
 function needBonuses(tech: Tech, capabilities: AITechCapabilities, needs: ResearchNeeds): ResearchNeedBonuses {
   return {
@@ -170,6 +179,7 @@ function needBonuses(tech: Tech, capabilities: AITechCapabilities, needs: Resear
     blockedNeedTechBonus: [...needs.blockedRoles].some(role => (capabilities.rolesUnlocked[role] ?? 0) > 0)
       ? BLOCKED_NEED_TECH_AI_BONUS
       : 0,
+    victoryPathTechBonus: techServesVictoryPath(tech, needs.victoryPath) ? VICTORY_PATH_TECH_AI_BONUS : 0,
   };
 }
 
@@ -183,7 +193,8 @@ function preliminaryValue(tech: Tech, capabilities: AITechCapabilities, needs: R
     + Object.values(capabilities.rolesUnlocked).reduce((sum, value) => sum + value, 0)
     + bonuses.unrestReliefTechBonus
     + bonuses.scienceStarvationTechBonus
-    + bonuses.blockedNeedTechBonus;
+    + bonuses.blockedNeedTechBonus
+    + bonuses.victoryPathTechBonus;
 }
 
 export interface AIResearchDecision {
@@ -425,6 +436,7 @@ export function planAIResearch(
       ...(context.techState.currentResearch ? [context.techState.currentResearch] : []),
       ...context.techState.researchQueue,
     ], context.civType),
+    victoryPath: context.victoryPath ?? null,
   };
   // #1604: one reverse-index build per plan, reused by every candidate evaluation below (and by the search helpers).
   const unlockIndex = buildTechUnlockIndex();
@@ -498,6 +510,7 @@ export function planAIResearch(
       + scoreComponents.unrestReliefTechBonus
       + scoreComponents.scienceStarvationTechBonus
       + scoreComponents.blockedNeedTechBonus
+      + scoreComponents.victoryPathTechBonus
       - estimatedResearchTurns * 0.75
       - scoreComponents.resourceMismatchPenalty
       - scoreComponents.situationalityPenalty;
@@ -513,6 +526,7 @@ export function planAIResearch(
         ...(scoreComponents.unrestReliefTechBonus > 0 ? ['unrest-relief'] : []),
         ...(scoreComponents.scienceStarvationTechBonus > 0 ? ['science-starvation'] : []),
         ...(scoreComponents.blockedNeedTechBonus > 0 ? ['blocked-need'] : []),
+        ...(scoreComponents.victoryPathTechBonus > 0 ? ['victory-path'] : []),
       ],
     };
   }).sort((left, right) =>
@@ -593,6 +607,7 @@ function buildResearchPlanningContext(
     pressuredReliefCityIdsByBuildingId,
     scienceDeficientCityCount,
     civType: civ.civType,
+    victoryPath: directTowardVictory(state, civId, personality).path,
   };
 }
 

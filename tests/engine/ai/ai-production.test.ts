@@ -1158,6 +1158,7 @@ describe('#919 MR2 — AI values unrest relief (Courthouse)', () => {
     const reconstruct = (c: typeof chP, includeRelief: boolean) =>
       c.economyScore * 2 + c.personalityScore + c.citySpecializationScore
       + c.defensiveEspionageScore + c.airDefenseThreatScore + c.strategicArsenalValueScore
+      + c.growthScore
       + (includeRelief ? c.unrestReliefScore : 0)
       - c.productionTurns * 1.5 - c.maintenanceRisk * 3;
     expect(reconstruct(chP, true)).toBeCloseTo(chP.score, 6);
@@ -1998,9 +1999,9 @@ describe('foundational science building bootstrap (#2271)', () => {
     expect(BUILDINGS[queued!]).toBeUndefined();
   });
 
-  it('resumes routine unit production once the capital already has a permanent science building', () => {
+  it('resumes routine unit production once the capital has a school and a market', () => {
     const state = lateEraCapitalState();
-    owned(state.cities, 'city-a').buildings.push('library');
+    owned(state.cities, 'city-a').buildings.push('library', 'marketplace');
 
     const after = applyAIProduction(state, 'ai-1', [demand('frontline', 1, 100, ['primary'])], aggressive);
     const queued = fixtureValue(after.cities['city-a']).productionQueue[0];

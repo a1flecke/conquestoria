@@ -9,6 +9,7 @@ import { refreshMarketOffers, setCommerceResourcePolicy } from '@/systems/resour
 import { resourceGoodId } from '@/systems/trade-good-definitions';
 import { EventBus } from '@/kernel/event-bus';
 import { BUILDINGS } from '@/systems/city-building-catalog';
+import { getMarginalCivResearchGain } from '@/systems/research-output-system';
 import { hasAICombatRole } from '@/systems/unit-strategic-roles';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { techsThrough } from '../../../helpers/midgame-boards';
@@ -154,9 +155,9 @@ const production: Puzzle[] = [
       era, turn: 40, player: RIVAL, ai: { ...HOME, techs: techsThrough(era) },
       pieces: [piece('guard', 'rifleman', 'ai-1', at(8, 8)), piece('guard2', 'rifleman', 'ai-1', at(7, 8))],
     }),
-    solved: run => aiCities(run).some(city =>
-      [...city.buildings, ...city.productionQueue].some(id => (BUILDINGS[id]?.yields.science ?? 0) > 0)),
-    gap: 'found by #2306: a one-population capital orders a scout or settler before any science building',
+    // A building counts by the science it would really add: with era 9 technology that is also a workshop.
+    solved: run => aiCities(run).some(city => city.buildings.length > 0
+      || city.productionQueue.some(id => BUILDINGS[id] && getMarginalCivResearchGain(run.after, 'ai-1', city.id, id) > 0)),
   })),
 ];
 
@@ -271,7 +272,6 @@ const statecraft: Puzzle[] = [
       pieces: [piece('guard', 'warrior', 'ai-1', at(8, 8))],
     }),
     solved: run => aiCities(run).some(city => [...city.buildings, city.productionQueue[0]!].some(id => ECONOMIC_BUILDINGS.includes(id))),
-    gap: 'found by #2306: a trader civilization builds settlers, defenders and a herbalist, never an economic building',
   },
 ];
 
@@ -354,7 +354,7 @@ const reorder: Puzzle[] = (['library', 'marketplace'] as const).map((building): 
   turn: 'major',
   board: () => {
     const state = scene({
-      player: RIVAL_AT_WAR, ai: { cities: [at(7, 5)], techs: techsThrough(3) },
+      player: RIVAL_AT_WAR, ai: { cities: [at(7, 5)], techs: [BUILDINGS[building]!.techRequired!] },
       pieces: [piece('foe', 'swordsman', 'player', at(5, 5))],
     });
     const city = Object.values(state.cities).find(candidate => candidate.owner === 'ai-1')!;

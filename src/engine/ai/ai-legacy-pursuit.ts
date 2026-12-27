@@ -77,29 +77,3 @@ export function evaluateAILegacyPlan(
     stage2Threats,
   };
 }
-
-/**
- * Production weight multiplier nudging AI cities toward their preferred Legacy path
- * (e.g., markets/harbors/banks for Economic; Legendary Wonders for Cultural).
- */
-export function getAILegacyProductionMultiplier(
-  plan: AILegacyPlan | null,
-  itemId: string,
-): number {
-  if (!plan) return 1;
-  if (plan.preferredPath === 'economic') {
-    if (
-      itemId === 'marketplace'
-      || itemId === 'harbor'
-      || itemId === 'bank'
-      || itemId === 'stock_exchange'
-      || itemId === 'caravanserai'
-    ) {
-      return 1.35;
-    }
-  }
-  if (plan.preferredPath === 'cultural' && itemId.startsWith('legendary:')) {
-    return 1.35;
-  }
-  return 1;
-}
