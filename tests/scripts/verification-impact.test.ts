@@ -351,12 +351,18 @@ function ciOnlyProblems(
 
 describe('#2126 CI-only jobs', () => {
   const entries = () => (JSON.parse(readFileSync(CONFIG, 'utf8')) as { ciOnly: CiOnlyEntry[] }).ciOnly;
-  const realInputs = () => ({
-    workflow: readRepo('.github/workflows/deploy.yml'),
-    pushCode: pushGateCode(),
-    shards: (JSON.parse(readRepo('scripts/ci-test-shards.json')) as { shards: Record<string, string[]> }).shards,
-    slow: slowTestFiles(),
-  });
+  // A profile run regenerates the shard file, so it alone may find a renamed slow test that no shard lists yet.
+  const awaitsAllocation = (file: string, shards: Record<string, string[]>) =>
+    process.env.CI_SHARD_PROFILE === '1' && existsSync(resolve(ROOT, file)) && !Object.values(shards).flat().includes(file);
+  const realInputs = () => {
+    const { shards } = JSON.parse(readRepo('scripts/ci-test-shards.json')) as { shards: Record<string, string[]> };
+    return {
+      workflow: readRepo('.github/workflows/deploy.yml'),
+      pushCode: pushGateCode(),
+      shards,
+      slow: slowTestFiles().filter(file => !awaitsAllocation(file, shards)),
+    };
+  };
 
   it('pins the route the local push gate takes, so the scan below reads the code it runs', () => {
     const scripts = JSON.parse(readRepo('package.json')).scripts as Record<string, string>;
