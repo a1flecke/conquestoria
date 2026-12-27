@@ -16,7 +16,7 @@ import { techsThrough } from '../../../helpers/midgame-boards';
 import { createMicroBoard } from '../../../helpers/micro-board';
 import { owned, ownedDiplomacy } from '../../../helpers/owned-state';
 import {
-  at, describePuzzles, moved, piece, scene, unitOf, unitsOwnedBy, type Piece, type Puzzle, type PuzzleRun,
+  at, describePuzzles, moved, piece, scene, surveyed, unitOf, unitsOwnedBy, type Piece, type Puzzle, type PuzzleRun,
 } from './puzzle-harness';
 
 const RIVAL = { cities: [at(1, 1)] };
@@ -364,6 +364,87 @@ const reorder: Puzzle[] = (['library', 'marketplace'] as const).map((building): 
   solved: orderedDefender,
 }));
 
+/** Two shores and the sea between them: the human city on the western one, the AI's on the eastern one. */
+const STRAIT = Object.fromEntries([5, 6, 7, 8].flatMap(q =>
+  Array.from({ length: 11 }, (_, r) => [`${q},${r}`, { terrain: 'coast' as TerrainType }])));
+const acrossTheStrait = (options: { techs?: string[]; war?: boolean; pieces: Piece[] }) => acquainted(scene({
+  width: 14, height: 11, turn: 40, tiles: STRAIT,
+  player: { cities: [at(4, 5)], ...(options.war ? { atWarWith: ['ai-1'] } : {}) },
+  ai: { cities: [at(9, 5)], techs: options.techs ?? [] },
+  pieces: options.pieces,
+}));
+
+/** The two civilizations have met, and the AI has seen the whole board once. */
+function acquainted(state: ReturnType<typeof scene>) {
+  owned(state.civilizations, 'ai-1').knownCivilizations = ['player'];
+  owned(state.civilizations, 'player').knownCivilizations = ['ai-1'];
+  return surveyed(state, 'ai-1');
+}
+
+const war: Puzzle[] = [
+  // #2210: a rival whose army nobody has looked at.
+  ...([2, 9] as const).map((row): Puzzle => ({
+    name: `a scout goes to look at the rival city in row ${row} before anybody speaks of war`,
+    turn: 'major',
+    rounds: 4,
+    board: () => acquainted(scene({
+      width: 20, height: 12, turn: 40, player: { cities: [at(3, row)] }, ai: { cities: [at(14, 5)] },
+      pieces: [piece('scout', 'scout', 'ai-1', at(13, 5)), piece('guard', 'warrior', 'ai-1', at(14, 5))],
+    })),
+    solved: run => (aiCiv(run).visibility.lastSeen?.[`3,${row}`]?.observedTurn ?? 0) > run.before.turn,
+  })),
+  // #1866: an army with no way over is no reason for a war, and no way to win one.
+  ...(['swordsman', 'rifleman', 'knight'] as const).map((type): Puzzle => ({
+    name: `an army of ${type}s without a ship declares no war across the sea`,
+    turn: 'major',
+    rounds: 6,
+    board: () => acrossTheStrait({ pieces: many(5, type, 'ai-1', i => [9 + i % 2, 3 + i]) }),
+    solved: run => aiCiv(run).diplomacy.atWarWith.length === 0,
+  })),
+  ...(['swordsman', 'rifleman', 'knight'] as const).map((type): Puzzle => ({
+    name: `an army of ${type}s without a ship offers an end to a war across the sea`,
+    turn: 'major',
+    rounds: 2,
+    board: () => acrossTheStrait({ war: true, pieces: many(5, type, 'ai-1', i => [9 + i % 2, 3 + i]) }),
+    solved: run => happened(run, 'diplomacy:peace-requested') || aiCiv(run).diplomacy.atWarWith.length === 0,
+  })),
+  ...(['trireme', 'frigate'] as const).map((type): Puzzle => ({
+    name: `a port with an enemy ${type} off its shore puts a warship in its queue`,
+    turn: 'major',
+    rounds: 12,
+    board: () => acrossTheStrait({
+      war: true, techs: ['galleys', 'triremes'],
+      pieces: [piece('foe', type, 'player', at(7, 5)), piece('a', 'swordsman', 'ai-1', at(9, 5)), piece('b', 'swordsman', 'ai-1', at(10, 5))],
+    }),
+    solved: run => [...raised(run).map(unit => unit.type), ...aiCities(run).flatMap(city => city.productionQueue)]
+      .some(id => UNIT_DEFINITIONS[id as UnitType]?.domain === 'naval' && UNIT_DEFINITIONS[id as UnitType].strength > 0),
+  })),
+  ...(['warrior', 'swordsman', 'rifleman'] as const).map((type): Puzzle => ({
+    name: `a civilization at war with fourteen ${type}s and one city trains no more of them`,
+    turn: 'major',
+    rounds: 8,
+    board: () => scene({
+      width: 20, height: 12, turn: 40, player: { cities: [at(2, 5)], atWarWith: ['ai-1'] }, ai: { cities: [at(16, 5)] },
+      pieces: many(14, type, 'ai-1', i => [14 + i % 5, 2 + Math.floor(i / 5) * 3]),
+    }),
+    solved: run => !raised(run).some(unit => isAICombatUnit(unit.type)),
+  })),
+  ...(['swordsman', 'rifleman', 'knight'] as const).map((type): Puzzle => ({
+    name: `at war a ${type} goes with the settler, and the new city has a guard`,
+    turn: 'major',
+    rounds: 10,
+    board: () => surveyed(scene({
+      width: 20, height: 12, turn: 40, player: { cities: [at(2, 5)], atWarWith: ['ai-1'] }, ai: { cities: [at(15, 5)] },
+      pieces: [
+        piece('settler', 'settler', 'ai-1', at(15, 5)), piece('escort', type, 'ai-1', at(15, 5)),
+        piece('guard', type, 'ai-1', at(15, 5)), piece('theirs', 'warrior', 'player', at(2, 5)),
+      ],
+    }), 'ai-1'),
+    solved: run => aiCities(run).length === 2 && aiCities(run).slice(1).every(city =>
+      unitsOwnedBy(run.after, 'ai-1').some(unit => hexKey(unit.position) === hexKey(city.position) && isAICombatUnit(unit.type))),
+  })),
+];
+
 describePuzzles('founding puzzles', founding);
 describePuzzles('research puzzles', research);
 describePuzzles('production puzzles', production);
@@ -373,3 +454,4 @@ describePuzzles('land and unit upkeep puzzles', land);
 describePuzzles('reunification puzzles', reunion);
 describePuzzles('statecraft puzzles', statecraft);
 describePuzzles('queue order puzzles', reorder);
+describePuzzles('war and reach puzzles', war);

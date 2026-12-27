@@ -90,9 +90,7 @@ describe('isFoundingSiteExposed (#2133)', () => {
       .toEqual([expect.objectContaining({ type: 'tank', owner: 'player' })]);
   });
 
-  // Known defect, fixed under #2309: make this a plain `it` there. (If the fix keeps the settler's destination instead of
-  // remembering the enemy, replace it with a test that the settler does not turn back and forth.)
-  it.fails('still names the site the round after that enemy passes from sight', () => {
+  it('still names the site the round after that enemy passes from sight', () => {
     const { next, site } = strikerLostFromSight(4);
     expect(isFoundingSiteExposed(next, 'ai-1', site)).toBe(true);
   });

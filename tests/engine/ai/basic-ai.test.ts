@@ -2406,7 +2406,7 @@ describe('S4b — AI resource-aware production', () => {
       const state = makeSingleCivState({ completedTechs: ['stone-weapons'], resources });
       const cityId = fixtureValue(fixtureValue(state.civilizations['ai-1']).cities[0]);
       const demand = { role: fixtureValue(getAIStrategicRoles('axeman')[0]), desired: 1, assigned: 0, missing: 1, priority: 100, shortfallBySource: shortOf(['primary']) };
-      return generateAIProductionCandidates(state, 'ai-1', cityId, [demand], { aggression: 0.5, expansion: 0.5, diplomacy: 0.5, research: 0.5, economy: 0.5 } as never).map(candidate => candidate.itemId);
+      return generateAIProductionCandidates(state, 'ai-1', cityId, [demand], fixtureValue(resolveCivDefinition(state, 'rome')).personality).map(candidate => candidate.itemId);
     };
     expect(considered(['copper'])).toContain('axeman');
     expect(considered([])).not.toContain('axeman');

@@ -226,7 +226,8 @@ export type StandingDemandId =
   | 'observed-armor'
   | 'remembered-armor'
   | 'observed-air'
-  | 'remembered-air';
+  | 'remembered-air'
+  | 'observed-fleet';
 
 /** Who asked for a unit. */
 export type DemandSource =

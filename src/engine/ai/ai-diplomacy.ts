@@ -15,7 +15,7 @@ import { isMinorCivAtWar } from '@/systems/minor-civ-diplomacy';
 import { performMinorCivFestival, performMinorCivGift, performMinorCivReparations, setMinorCivWarState } from '@/systems/minor-civ-actions';
 import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
 import { getAiCrisisRemedyReserve } from './ai-crisis-response';
-import { getAIStrategicRoles, hasAICombatRole } from '@/systems/unit-strategic-roles';
+import { canUnitFulfillAIStrategicRole, getAIStrategicRoles, hasAICombatRole } from '@/systems/unit-strategic-roles';
 import { createOperationalRouting, getOperationalRoute } from './ai-operational-routing';
 import { classifyOwner, majorCivWarOpponentIds } from '@/kernel/owner-kind';
 import { getVisibility } from '@/systems/fog-of-war';
@@ -27,6 +27,9 @@ import { hasArmsControlTreaty } from '@/systems/diplomacy-treaties';
 import { hasMetCivilization } from '@/systems/discovery-system';
 import { buildDiplomaticStrengthEstimates } from '@/systems/diplomatic-strength';
 import { hasKnownStrategicCapability } from '@/systems/strategic-arsenal-system';
+import { getTrainableUnitsForCiv } from '@/systems/city-availability';
+import { civHasCoastalCity } from '@/systems/city-lifecycle';
+import { isNavalTransportUnit } from '@/systems/transport-system';
 import { getKnownSharedBorderOwners } from './ai-known-borders';
 import { getTributeDemandStanding } from '@/systems/diplomacy-tribute';
 import { isWarStalemated, WAR_STALEMATE_ROUNDS } from '@/systems/war-history-system';
@@ -65,6 +68,11 @@ export interface DiplomaticContext {
   hasLocatedCity?: boolean;
   /** All located cities of the rival are on known landmasses separate from ours. */
   overseasOnly?: boolean;
+  /**
+   * #2309: every located city of the rival lies across water, and this civ has no ship to carry an army there and could
+   * train none. A war it cannot fight is not declared, and one it is in is offered an end.
+   */
+  outOfReach?: boolean;
 }
 
 function perceivedWarAdvantage(
@@ -80,7 +88,8 @@ function perceivedWarAdvantage(
 }
 
 function hasWarTheater(context: DiplomaticContext): boolean {
-  return context.hasLocatedCity !== false || context.hasBorderPressure || context.sharesKnownBorder === true;
+  if (context.hasBorderPressure || context.sharesKnownBorder === true) return true;
+  return context.hasLocatedCity !== false && context.outOfReach !== true;
 }
 
 /**
@@ -133,7 +142,9 @@ export function evaluateDiplomacy(
       // declared goal, the legacy relationship-only heuristic is unchanged.
       // #1693: a war that has stopped producing captures is ended from either side, goal or not.
       const stalemated = contextByCiv[civId]?.warStalemated === true;
-      const seeksPeace = stalemated || (goalStatus === 'none'
+      // #2309: so is one this civ has no way to carry to the enemy, unless the enemy has come to it.
+      const cannotFight = contextByCiv[civId]?.outOfReach === true && !contextByCiv[civId].hasBorderPressure;
+      const seeksPeace = stalemated || cannotFight || (goalStatus === 'none'
         ? (outmatched || relationship > -20)
         : (goalStatus !== 'active' || outmatched));
       if (seeksPeace) {
@@ -588,6 +599,10 @@ export function buildDiplomacyContexts(
   // Region keys are fixed map geometry. Only look them up for already located cities.
   const ownRegions = new Set(ownCities.map(city => state.map.tiles[hexKey(city.position)]?.regionKey).filter(Boolean));
   const contexts: Record<string, Required<DiplomaticContext>> = {};
+  let crosses: boolean | undefined;
+  const canCrossWater = () => crosses ??= ownUnits.some(isNavalTransportUnit) || (civHasCoastalCity(state, civId)
+    && getTrainableUnitsForCiv(civ.techState.completed, civ.civType).some(({ type }) =>
+      canUnitFulfillAIStrategicRole(type, 'transport')));
   for (const otherId of perception.knownCivIds) {
     const otherCities = perception.knownCities.filter(city => city.owner === otherId && city.position !== null);
     const otherUnits = perception.units.filter(unit => unit.owner === otherId && unit.position !== null);
@@ -604,6 +619,7 @@ export function buildDiplomacyContexts(
       hasBorderPressure,
       hasLocatedCity: otherCities.length > 0,
       overseasOnly,
+      outOfReach: overseasOnly && !canCrossWater(),
       targetHasKnownStrategicCapability: hasKnownStrategicCapability(state, civId, otherId),
       sharesKnownBorder: sharedKnownBorders.has(otherId),
       warStalemated: isWarStalemated(state, civId, otherId),

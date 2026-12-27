@@ -43,7 +43,7 @@ import { estimateCombatEraForViewer } from '@/systems/era-resolution';
 import { canUnitBombardCity, previewUnitCityBombardment } from '@/systems/city-bombardment-system';
 import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
 import {
-  carryKnownPathMaps, createOperationalRouting, getCachedUnitOccupancy, getKnownOperationalRange, getKnownPathMap,
+  carryKnownPathMaps, createOperationalRouting, getCachedUnitOccupancy, getKnownMoves, getKnownOperationalRange, getKnownPathMap,
   getKnownPerceivedUnits, getOperationalRoute, getPickupShore, isKnownStructureBlocked, knownBlockedHexKeys,
   liveBlockingEntityHexKeys, planTransportShips, withKnownMapSession, type AIOperationalRouting,
 } from './ai-operational-routing';
@@ -753,13 +753,20 @@ function rankCivilianAndTransportActions(
     // Legality still wins over belief: canFoundCityAt is the canonical rule, so a site
     // the civ merely BELIEVED legal is refused here rather than founded. #2133: and at war, not where an enemy in
     // sight would strike the city this turn; the plan picks a safer site next round.
-    if (canFoundCityAt(context.state, unit.position) && !isFoundingSiteExposed(context.state, context.actorId, unit.position)) {
-      return [ranked({ kind: 'found-city', unitId: unit.id, destination: unit.position }, PTE.foundCity)];
-    }
+    const canFoundHere = canFoundCityAt(context.state, unit.position) && !isFoundingSiteExposed(context.state, context.actorId, unit.position);
+    const foundHere = () => [ranked({ kind: 'found-city', unitId: unit.id, destination: unit.position }, PTE.foundCity)];
+    // #2309: where its escort waits on the site ahead, it goes on to it, so that the new city has a guard.
+    const site = hexKey(targetPosition(context.plan));
+    const isAwaited = hexKey(unit.position) !== site && Object.values(context.state.units).some(other =>
+      other.owner === context.actorId && !other.transportId && hexKey(other.position) === site && hasAICombatRole(other.type));
+    if (canFoundHere && !isAwaited) return foundHere();
     // #1064: MIN_CITY_CENTER_DISTANCE is 4, so a settler trained in a city can never
     // found where it spawns. Without this step it would idle forever.
     const completedTechs = context.state.civilizations[context.actorId]?.techState.completed ?? [];
-    const blockedHexKeys = knownBlockedHexKeys(context.state, unit, context.routing ?? createOperationalRouting()).keys;
+    // #2309: its own side's units are no obstacle: the soldier that went ahead to guard the site used to keep it out.
+    const routing = context.routing ?? createOperationalRouting();
+    const ownKeys = new Set(Object.values(context.state.units).filter(other => other.owner === context.actorId).map(other => hexKey(other.position)));
+    const blockedHexKeys = new Set([...knownBlockedHexKeys(context.state, unit, routing).keys].filter(key => !ownKeys.has(key)));
     const path = findPath(
       unit.position,
       targetPosition(context.plan),
@@ -774,12 +781,15 @@ function rankCivilianAndTransportActions(
     );
     if (path && path.length > 1) {
       const nextStep = requireIndex(path, 1);
-      const reachableKeys = new Set(movementRange(context.state, context.actorId, unit, context.routing).map(hexKey));
+      const reachableKeys = new Set((hasExploredVisibility(context.state, context.actorId)
+        ? getKnownMoves(context.state, unit, routing).reachable
+        : movementRange(context.state, context.actorId, unit, routing)).map(hexKey));
       if (reachableKeys.has(hexKey(nextStep)) && !blockedHexKeys.has(hexKey(nextStep))) {
         return [ranked({ kind: 'move', unitId: unit.id, destination: nextStep },
               PTE.settlerStep - exposureAt(context, unit, nextStep))];
       }
     }
+    if (canFoundHere) return foundHere();
     // #1866: a settler with no land route to its site boards a ship like any other passenger (below). Returning
     // nothing here left an overseas settler standing beside its transport for the rest of the game.
   }
