@@ -1,3 +1,4 @@
+import { publish } from '@/kernel/event-bus';
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from './fixture-value';
 import type { DiplomaticAction, GameState, HexCoord } from '@/core/types';
@@ -95,7 +96,8 @@ function applyFuzzAction(state: GameState, action: FuzzAction, bus: EventBus): G
     case 'pillage': {
       const unit = state.units[action.unitId];
       if (!unit || unit.owner !== action.civId) return state;
-      const res = applyPillageToState(state, action.unitId, bus);
+      const res = applyPillageToState(state, action.unitId);
+      publish(bus, res.events);
       return res.ok ? res.state : state;
     }
 

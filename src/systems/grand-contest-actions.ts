@@ -1,6 +1,6 @@
 import type { Result } from '@/kernel/result';
 import { requireIndex } from '@/systems/record-entry';
-import type { EventBus } from '@/kernel/event-bus';
+import type { PendingEvent } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import type { ActiveGrandContest, GrandContestId } from '@/core/types/grand-contests';
 import { getGrandContestEligibility } from './grand-contest-eligibility';
@@ -26,7 +26,7 @@ export type DonateWarning = 'economic-victory-threshold';
 
 export type DonateCheck = Result<{ contestId: GrandContestId; warnings: DonateWarning[] }, DonateRefusal>;
 
-export type DonateResult = Result<{ state: GameState }, DonateRefusal>;
+export type DonateResult = Result<{ state: GameState; events: readonly PendingEvent[] }, DonateRefusal>;
 
 export const GRAND_CONTEST_REFUSAL_COPY: Record<DonateRefusal, string> = {
   'feature-off': 'Grand Contests are not running in this game.',
@@ -67,7 +67,7 @@ export function canDonateToContest(state: GameState, civId: string, amount: numb
   return { ok: true, contestId: contest.contestId, warnings };
 }
 
-export function donateToContest(state: GameState, civId: string, amount: number, bus: EventBus): DonateResult {
+export function donateToContest(state: GameState, civId: string, amount: number): DonateResult {
   const check = canDonateToContest(state, civId, amount);
   if (!check.ok) return check;
   const contest = getOpenGrandContest(state)!;
@@ -94,6 +94,9 @@ export function donateToContest(state: GameState, civId: string, amount: number,
       },
     },
   };
-  bus.emit('grand-contest:donated', { civId, contestId: contest.contestId, edition: contest.edition, amount });
-  return { ok: true, state: nextState };
+  const events: PendingEvent[] = [{
+    type: 'grand-contest:donated',
+    data: { civId, contestId: contest.contestId, edition: contest.edition, amount },
+  }];
+  return { ok: true, state: nextState, events };
 }

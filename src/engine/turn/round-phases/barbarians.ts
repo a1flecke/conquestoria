@@ -1,3 +1,4 @@
+import { publish } from '@/kernel/event-bus';
 import { draftOf } from '@/kernel/immutability';
 import type { GameState } from '@/core/types';
 import { resetUnitTurn, createUnit } from '@/systems/unit-lifecycle';
@@ -73,7 +74,8 @@ function runBarbarians(state: GameState, context: RoundPhaseContext): GameState 
   // queues a pillageOrder spends its turn pillaging and waits until next turn
   // to emit its withdrawal moveOrder (#541, #2251).
   for (const order of barbResult.pillageOrders) {
-    const result = applyPillageToState(newState, order.unitId, bus);
+    const result = applyPillageToState(newState, order.unitId);
+    publish(bus, result.events);
     if (result.ok) newState = result.state;
   }
 

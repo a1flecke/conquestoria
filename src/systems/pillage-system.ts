@@ -1,5 +1,5 @@
 import type { GameState, HexTile, ImprovementType, Unit } from '@/core/types';
-import type { EventBus } from '@/kernel/event-bus';
+import type { PendingEvent } from '@/kernel/event-bus';
 import { IMPROVEMENT_BUILD_TURNS } from '@/systems/improvement-system';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { hexKey } from '@/kernel/hex-utils';
@@ -128,6 +128,8 @@ export interface PillageResult {
   goldAwarded?: number;
   improvementPillaged?: ImprovementType | null;
   roadPillaged?: boolean;
+  /** Announcements for the caller to publish; empty when the pillage was refused. */
+  events: readonly PendingEvent[];
 }
 
 /** Burns whatever is on the pillaging unit's tile (finished improvement
@@ -136,14 +138,13 @@ export interface PillageResult {
  * consequence) is the caller's responsibility — this is a pure state
  * transition, reused identically by the player UI, AI civs, and barbarians.
  *
- * When a `bus` is supplied the confirmed outcome is announced as
- * `pillage:resolved` right here, so the player, AI and barbarian paths all
- * present the same event and a canceled/rejected pillage never emits one
- * (#657). The state transition itself stays independent of presentation. */
-export function applyPillageToState(state: GameState, unitId: string, bus?: EventBus): PillageResult {
+ * A confirmed pillage returns one `pillage:resolved` event, so the player, AI
+ * and barbarian paths all publish the same announcement and a rejected pillage
+ * has none (#657). */
+export function applyPillageToState(state: GameState, unitId: string): PillageResult {
   const preview = getPillagePreview(state, unitId);
-  if (!preview.ok) return { ...preview, state };
-  if (preview.requiresWar) return { ok: false, state, reason: 'not-at-war' };
+  if (!preview.ok) return { ...preview, state, events: [] };
+  if (preview.requiresWar) return { ok: false, state, reason: 'not-at-war', events: [] };
   const { unit, tileKey, tile, hasRoad, gold: goldAwarded, improvement: improvementPillaged } = preview;
   const hasFinishedImprovement = improvementPillaged !== null;
 
@@ -178,12 +179,9 @@ export function applyPillageToState(state: GameState, unitId: string, bus?: Even
     units,
   };
 
-  bus?.emit('pillage:resolved', {
-    coord: { ...unit.position },
-    improvement: improvementPillaged,
-    roadPillaged: hasRoad,
-    pillagerOwnerId: unit.owner,
-  });
-
-  return { ok: true, state: nextState, goldAwarded, improvementPillaged, roadPillaged: hasRoad };
+  const events: PendingEvent[] = [{
+    type: 'pillage:resolved',
+    data: { coord: { ...unit.position }, improvement: improvementPillaged, roadPillaged: hasRoad, pillagerOwnerId: unit.owner },
+  }];
+  return { ok: true, state: nextState, goldAwarded, improvementPillaged, roadPillaged: hasRoad, events };
 }

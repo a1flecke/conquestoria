@@ -6,6 +6,11 @@ export interface EventMap {}
 
 type Listener<T> = (data: T) => void;
 
+/** An event a command wants announced. The command returns it; its caller publishes it (#2358). */
+export type PendingEvent = {
+  [K in keyof EventMap]: Readonly<{ type: K; data: EventMap[K] }>;
+}[keyof EventMap];
+
 export class EventBus {
   private listeners = new Map<string, Set<Listener<any>>>();
 
@@ -54,4 +59,9 @@ export class EventBus {
     if (errors.length === 1) throw errors[0];
     if (errors.length > 1) throw new AggregateError(errors, `${errors.length} listeners of '${String(event)}' failed`);
   }
+}
+
+/** Publishes a command's events in the order it listed them. */
+export function publish(bus: EventBus, events: readonly PendingEvent[]): void {
+  for (const event of events) bus.emit(event.type, event.data);
 }

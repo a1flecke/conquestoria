@@ -438,8 +438,8 @@ export function captureComputerPlayerAttribution<T>(
     spies.push(validMoveSpy);
 
     const pillageOrig = pillage.applyPillageToState;
-    const pillageSpy = vi.spyOn(pillage, 'applyPillageToState').mockImplementation((state, unitId, bus) => {
-      const res = pillageOrig(state, unitId, bus);
+    const pillageSpy = vi.spyOn(pillage, 'applyPillageToState').mockImplementation((state, unitId) => {
+      const res = pillageOrig(state, unitId);
       if (!res.ok) {
         recordRefusal(state, state.units[unitId]?.owner, unitId, 'pillage', res.reason ?? 'pillage-denied', true);
       }

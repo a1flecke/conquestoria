@@ -1,3 +1,4 @@
+import { publish } from '@/kernel/event-bus';
 import { withEspionageCiv } from '@/systems/espionage-record';
 import { draftOf } from '@/kernel/immutability';
 import { requireIndex } from '@/systems/record-entry';
@@ -743,7 +744,8 @@ function processAITurnInternal(
       if (!tile) continue;
       if (tile.owner && !isAtWar(currentCiv.diplomacy, tile.owner)) continue;
       if (!canPillageTile(tile, civId)) continue;
-      const result = applyPillageToState(newState, current.id, bus);
+      const result = applyPillageToState(newState, current.id);
+      publish(bus, result.events);
       if (result.ok) newState = result.state;
     }
     civ = requireIndex(newState.civilizations, civId);
