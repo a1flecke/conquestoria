@@ -1,6 +1,10 @@
+import { readFileSync } from 'node:fs';
+import { contextRules } from './architecture/context-rules.mjs';
 import { ADAPTER_GROUPS, LAYERS } from './architecture/layers.mjs';
 import { compileModuleRule } from './architecture/module-rule-compiler.mjs';
 import { MODULE_RULES } from './architecture/module-rules.mjs';
+
+const contextMap = JSON.parse(readFileSync(new URL('./architecture/context-map.json', import.meta.url), 'utf8'));
 
 const selector = (group) => (group.pathNot.length > 0 ? { path: group.path, pathNot: group.pathNot } : { path: group.path });
 
@@ -35,7 +39,7 @@ const cycleRule = {
 };
 
 export default {
-  forbidden: [...layerRules, ...adapterSiblingRules, cycleRule, ...MODULE_RULES.map(compileModuleRule)],
+  forbidden: [...layerRules, ...adapterSiblingRules, cycleRule, ...contextRules(contextMap), ...MODULE_RULES.map(compileModuleRule)],
   options: {
     tsPreCompilationDeps: true,
     tsConfig: { fileName: 'tsconfig.json' },

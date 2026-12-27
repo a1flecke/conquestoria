@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { contextRules } from '../../../architecture/context-rules.mjs';
 import { ADAPTER_GROUPS, LAYERS, adapterGroupsOf, layersOf } from '../../../architecture/layers.mjs';
 import { MODULE_RULES } from '../../../architecture/module-rules.mjs';
 import {
@@ -37,7 +38,7 @@ describe('#2056 A1: dependency-cruiser layer rules', () => {
       LAYERS.filter((higher) => higher.rank > lower.rank).map((higher) => `layer-${lower.name}-not-to-${higher.name}`),
     );
     const siblings = ADAPTER_GROUPS.map((group) => `adapter-${group.name}-not-to-other-adapters`);
-    expect(names).toEqual([...upward, ...siblings, 'no-runtime-cycles', ...MODULE_RULES.map((rule) => rule.id)]);
+    expect(names).toEqual([...upward, ...siblings, 'no-runtime-cycles', ...contextRules(readContextMap()).map((rule) => rule.name), ...MODULE_RULES.map((rule) => rule.id)]);
   });
 
   it('detects cycles on the real graph once the type-only filter is lifted, so the cycle rule is wired', async () => {
