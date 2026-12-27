@@ -80,22 +80,30 @@ function isEliminatedCiv(state: Partial<Pick<GameState, 'civilizations'>>, civId
   return state.civilizations?.[civId]?.isEliminated === true;
 }
 
-export function getCombatAdjacentOccupiedTileCount(
-  state: Readonly<GameState>,
-  ownerId: string,
-  defender: Unit,
-  excludedUnitId?: string,
-  project?: (unit: Unit) => Unit | undefined,
-): number {
-  if (isEliminatedCiv(state, ownerId) || !Number.isFinite(defender.health) || defender.health <= 0 || defender.transportId) return 0;
+/** On how many tiles beside a defender `ownerId` has a unit that lends its weight to the fight. */
+export type CombatAdjacentTileCount = (ownerId: string, excludedUnitId?: string, project?: (unit: Unit) => Unit | undefined) => number;
+
+/**
+ * The count for one `defender`. A forecast asks up to three times (#2308), so the units on the map are looked through
+ * once for all of them, and their tiles are compared without building a key for each.
+ */
+export function createCombatAdjacentTileCount(state: Readonly<GameState>, defender: Unit): CombatAdjacentTileCount {
+  if (!Number.isFinite(defender.health) || defender.health <= 0 || defender.transportId) return () => 0;
   const neighbors = mapNeighbors(state.map, defender.position);
-  const keys = new Set(neighbors.map(hexKey));
-  const occupied = new Set<string>();
+  const beside: Array<{ unit: Unit; tile: HexCoord }> = [];
   for (const unit of Object.values(state.units)) {
-    const key = hexKey(unit.position);
-    if (unit.id === excludedUnitId || !keys.has(key)) continue;
-    const candidate = project ? project(unit) : unit;
-    if (candidate?.owner === ownerId && isZocEligibleCombatUnit(candidate)) occupied.add(key);
+    const { q, r } = unit.position;
+    const tile = neighbors.find(neighbor => neighbor.q === q && neighbor.r === r);
+    if (tile) beside.push({ unit, tile });
   }
-  return occupied.size;
+  return (ownerId, excludedUnitId, project) => {
+    if (isEliminatedCiv(state, ownerId)) return 0;
+    const occupied = new Set<HexCoord>();
+    for (const { unit, tile } of beside) {
+      if (unit.id === excludedUnitId) continue;
+      const candidate = project ? project(unit) : unit;
+      if (candidate?.owner === ownerId && isZocEligibleCombatUnit(candidate)) occupied.add(tile);
+    }
+    return occupied.size;
+  };
 }

@@ -21,30 +21,9 @@ import { getTacticalSamRadius } from './legendary-wonder-tactical-effects';
 
 export interface ResolvedAirDefenseProvider extends AirDefenseCoverageProvider {}
 interface UnfilteredCoverage { flatDefenseModifier: number; facts: CombatModifierFact[]; providers: ResolvedAirDefenseProvider[]; }
-interface CoverageCache { revision: string; values: Map<string, UnfilteredCoverage>; }
-const coverageCache = new WeakMap<GameState, CoverageCache>();
 
 function isEliminatedCiv(state: Partial<Pick<GameState, 'civilizations'>>, civId: string): boolean {
   return state.civilizations?.[civId]?.isEliminated === true;
-}
-
-function eliminatedCivRevision(state: Partial<Pick<GameState, 'civilizations'>>): string {
-  return Object.entries(state.civilizations ?? {})
-    .filter(([, civ]) => civ.isEliminated === true)
-    .map(([id]) => id)
-    .sort()
-    .join(',');
-}
-
-function coverageRevision(state: GameState): string {
-  const cities = Object.values(state.cities)
-    .map(city => `${city.id}:${city.owner}:${city.position.q},${city.position.r}:${[...buildingsOf(city)].sort().join(',')}`)
-    .sort();
-  const units = Object.values(state.units).map(unit => `${unit.id}:${unit.owner}:${unit.type}:${unit.position.q},${unit.position.r}:${unit.transportId ?? ''}:${unit.health <= 0 || Number.isNaN(unit.health) || unit.health === Number.POSITIVE_INFINITY ? 0 : 1}:${unit.airBase ? 1 : 0}`).sort();
-  const completedWonders = Object.entries(state.completedLegendaryWonders ?? {})
-    .map(([id, completion]) => `${id}:${completion.ownerId}`)
-    .sort();
-  return `${state.map.width}:${state.map.wrapsHorizontally}:${cities.join('|')}:${units.join('|')}:${completedWonders.join('|')}:${eliminatedCivRevision(state)}`;
 }
 
 function known(state: GameState, provider: ResolvedAirDefenseProvider, viewerId: string): boolean {
@@ -114,10 +93,8 @@ export function selectStrongestAirDefenseProviders(providers: ResolvedAirDefense
   return { flatDefenseModifier: ordered.filter(provider => ids.has(provider.id)).reduce((total, provider) => total + provider.defenseModifier, 0), facts: ordered.map(provider => ({ key: `air-defense:${provider.id}`, label: provider.label, sourceVisibility: 'owner', operation: 'flat', value: provider.defenseModifier, outcome: ids.has(provider.id) ? 'applied' : 'superseded' })), providers: ordered };
 }
 export function resolveAirDefenseCoverage(state: GameState, defender: Unit, viewerId: string): AirDefenseCoverageResult {
-  const key = `${defender.owner}:${defender.position.q},${defender.position.r}:${UNIT_DEFINITIONS[defender.type].domain ?? 'land'}`;
-  const revision = coverageRevision(state); let cache = coverageCache.get(state);
-  if (!cache || cache.revision !== revision) { cache = { revision, values: new Map() }; coverageCache.set(state, cache); }
-  let result = cache.values.get(key); if (!result) { result = selectStrongestAirDefenseProviders(providersFor(state, defender)); cache.values.set(key, result); }
+  // Worked out afresh: the few providers there are take less to find than to tell that the board has not changed.
+  const result = selectStrongestAirDefenseProviders(providersFor(state, defender));
   const visible = new Set(result.providers.filter(provider => known(state, provider, viewerId)).map(provider => provider.id));
   return { flatDefenseModifier: result.flatDefenseModifier, facts: result.facts.filter(fact => visible.has(fact.key.slice('air-defense:'.length))), providers: result.providers.filter(provider => visible.has(provider.id)).map(provider => ({ ...provider, position: { ...provider.position } })) };
 }

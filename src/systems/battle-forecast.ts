@@ -105,6 +105,25 @@ export function sampleExchangeGrid(
   return samples;
 }
 
+/**
+ * Every outcome of one exchange, equally likely, with the damage it rolls (#2308). Not capped at the health a unit has
+ * left, so blows that follow one another can be laid over each other. A side with no strength loses outright.
+ */
+export function sampleCombat(
+  attacker: Unit,
+  defender: Unit,
+  map: GameMap,
+  context?: CombatContext,
+  era?: number,
+  state?: GameState,
+): Array<{ attackerDamage: number; defenderDamage: number }> {
+  const strengths = resolveCombatStrengths(attacker, defender, map, context, state);
+  const { attackerStrength, defenderStrength } = strengths;
+  if (defenderStrength === 0) return [{ attackerDamage: 0, defenderDamage: defender.health }];
+  if (attackerStrength === 0) return [{ attackerDamage: attacker.health, defenderDamage: 0 }];
+  return sampleExchangeGrid(strengths, attackerStrength, defenderStrength, attacker, defender, map, context, era);
+}
+
 export function forecastCombat(
   attacker: Unit,
   defender: Unit,
