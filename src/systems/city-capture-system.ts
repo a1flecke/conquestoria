@@ -1,3 +1,4 @@
+import { published } from '@/kernel/event-bus';
 import type { Result } from '@/kernel/result';
 import { requireIndex } from '@/systems/record-entry';
 import type { EventBus } from '@/kernel/event-bus';
@@ -77,7 +78,7 @@ function applyCaptureBookkeeping(
   bus?: EventBus,
 ): GameState {
   const withWarGoal = recordWarGoalCityCapture(state, capturingCivId, previousOwnerId);
-  const withOverreach = applyWarGoalOverreachIfNeeded(withWarGoal, capturingCivId, previousOwnerId, turn, bus);
+  const withOverreach = published(bus, applyWarGoalOverreachIfNeeded(withWarGoal, capturingCivId, previousOwnerId, turn));
   const wasCapital = getCapitalCityId(beforeState, previousOwnerId) === cityId;
   return recordCityCaptured(withOverreach, cityId, cityName, previousOwnerId, capturingCivId, turn, wasCapital);
 }

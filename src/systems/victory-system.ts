@@ -1,3 +1,5 @@
+import { published } from '@/kernel/event-bus';
+import type { PendingEvent, CommandOutcome } from '@/kernel/event-bus';
 import { requireIndex } from '@/systems/record-entry';
 import type { GameState } from '@/core/types';
 import type { EventBus } from '@/kernel/event-bus';
@@ -44,13 +46,14 @@ export function getDominationResolutionBlocker(
   return requestIds.length > 0 ? { kind: 'independence', requestIds } : null;
 }
 
-export function finalizeDominationVictory(state: GameState, bus: EventBus): GameState {
-  if (state.gameOver) return state;
+export function finalizeDominationVictory(state: GameState): CommandOutcome<GameState> {
+  const events: PendingEvent[] = [];
+  if (state.gameOver) return { state: state, events };
   const victorId = checkDominationVictory(state);
-  if (!victorId || getDominationResolutionBlocker(state, victorId)) return state;
+  if (!victorId || getDominationResolutionBlocker(state, victorId)) return { state: state, events };
   const finished: GameState = { ...state, gameOver: true, winner: victorId, gameOverReason: 'domination' };
-  bus.emit('victory:resolved', { winnerId: victorId, reason: 'domination', turn: state.turn });
-  return finished;
+  events.push({ type: 'victory:resolved', data: { winnerId: victorId, reason: 'domination', turn: state.turn } });
+  return { state: finished, events };
 }
 
 
@@ -63,8 +66,9 @@ export function finalizeDominationVictory(state: GameState, bus: EventBus): Game
  * already-resolved fact off state and turn it into the terminal transition exactly
  * once.
  */
-export function finalizeScienceVictory(state: GameState, bus: EventBus): GameState {
-  if (state.gameOver) return state;
+export function finalizeScienceVictory(state: GameState): CommandOutcome<GameState> {
+  const events: PendingEvent[] = [];
+  if (state.gameOver) return { state: state, events };
   for (const kind of getAllWorldRaceKinds()) {
     const definition = getWorldRaceDefinition(kind);
     if (!definition.endsGameAs) continue;
@@ -72,10 +76,10 @@ export function finalizeScienceVictory(state: GameState, bus: EventBus): GameSta
     const winnerCiv = winnerId ? state.civilizations[winnerId] : undefined;
     if (!winnerId || !winnerCiv || winnerCiv.isEliminated) continue;
     const finished: GameState = { ...state, gameOver: true, winner: winnerId, gameOverReason: definition.endsGameAs };
-    bus.emit('victory:resolved', { winnerId, reason: definition.endsGameAs, turn: state.turn });
-    return finished;
+    events.push({ type: 'victory:resolved', data: { winnerId, reason: definition.endsGameAs, turn: state.turn } });
+    return { state: finished, events };
   }
-  return state;
+  return { state: state, events };
 }
 
 /**
@@ -85,7 +89,7 @@ export function finalizeScienceVictory(state: GameState, bus: EventBus): GameSta
  */
 export function finalizeLegacyVictory(state: GameState, bus: EventBus): GameState {
   if (state.gameOver) return state;
-  const withMilestones = updateLegacyMilestones(state, bus);
+  const withMilestones = published(bus, updateLegacyMilestones(state));
   const resolved = checkLegacyVictory(withMilestones);
   if (!resolved) return withMilestones;
   const winners = resolved.winners.length > 1 ? [...resolved.winners] : undefined;

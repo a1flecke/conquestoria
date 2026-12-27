@@ -1,3 +1,4 @@
+import { published } from '@/kernel/event-bus';
 import type { WorkingState } from '@/core/working-state';
 import type { GameState } from '@/core/types';
 import { EventBus } from '@/kernel/event-bus';
@@ -36,7 +37,7 @@ export function recoverUnitsAtTurnEnd(state: GameState, turn: CivTurn, bus: Even
   // nothing removed it earlier this round) and "retires at end of turn"
   // (this is that end-of-turn point). bus is passed through so the
   // retirement notification actually reaches the player.
-  newState = retireGeneralsAtTurnEnd(newState, civId, bus);
+  newState = published(bus, retireGeneralsAtTurnEnd(newState, civId));
   return newState;
 }
 

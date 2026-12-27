@@ -145,8 +145,7 @@ describe('processTurn victory wiring', () => {
         },
       },
     };
-    const bus = new EventBus();
-    const result = finalizeScienceVictory(withEliminatedWinner, bus);
+    const result = finalizeScienceVictory(withEliminatedWinner).state;
     expect(result.gameOver).toBe(false);
     expect(result.winner).toBeNull();
 
@@ -159,7 +158,7 @@ describe('processTurn victory wiring', () => {
         },
       },
     };
-    const ghostResult = finalizeScienceVictory(withGhostWinner, bus);
+    const ghostResult = finalizeScienceVictory(withGhostWinner).state;
     expect(ghostResult.gameOver).toBe(false);
     expect(ghostResult.winner).toBeNull();
   });

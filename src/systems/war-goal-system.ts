@@ -1,6 +1,6 @@
+import type { PendingEvent, CommandOutcome } from '@/kernel/event-bus';
 import type { Result } from '@/kernel/result';
 import { requireIndex } from '@/systems/record-entry';
-import type { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import type { WarGoal, WarGoalKind, WarGoalStatus } from '@/core/types/diplomacy';
 import { isAtWar } from '@/systems/diplomacy-queries';
@@ -179,14 +179,14 @@ export function applyWarGoalOverreachIfNeeded(
   state: GameState,
   civId: string,
   opponentCivId: string,
-  turn: number,
-  bus?: EventBus,
-): GameState {
+  turn: number
+): CommandOutcome<GameState> {
+  const events: PendingEvent[] = [];
   const civ = state.civilizations[civId];
-  if (!civ || civ.isEliminated) return state;
+  if (!civ || civ.isEliminated) return { state: state, events };
   const goal = civ.diplomacy.warGoals?.[opponentCivId];
-  if (!goal || goal.overreachPenaltyApplied) return state;
-  if (getWarGoalStatus(state, civId, opponentCivId) !== 'exceeded') return state;
+  if (!goal || goal.overreachPenaltyApplied) return { state: state, events };
+  if (getWarGoalStatus(state, civId, opponentCivId) !== 'exceeded') return { state: state, events };
 
   const withTreachery = applyTreachery(civ.diplomacy, 'war_goal_overreach');
   let next: GameState = {
@@ -214,6 +214,6 @@ export function applyWarGoalOverreachIfNeeded(
       Object.entries(next.civilizations).map(([id, c]) => [id, { ...c, diplomacy: broadcast[id] ?? c.diplomacy }]),
     ),
   };
-  bus?.emit('diplomacy:war-goal-exceeded', { civId, opponentCivId, turn });
-  return next;
+  events.push({ type: 'diplomacy:war-goal-exceeded', data: { civId, opponentCivId, turn } });
+  return { state: next, events };
 }

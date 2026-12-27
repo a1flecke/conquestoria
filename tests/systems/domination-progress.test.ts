@@ -1,3 +1,4 @@
+import { published } from '@/kernel/event-bus';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
@@ -20,8 +21,8 @@ describe('Domination progress adapter', () => {
     const events: unknown[] = [];
     bus.on('victory:resolved', event => events.push(event));
 
-    const finished = finalizeDominationVictory(state, bus);
-    finalizeDominationVictory(finished, bus);
+    const finished = published(bus, finalizeDominationVictory(state));
+    published(bus, finalizeDominationVictory(finished));
 
     expect(events).toEqual([{ winnerId: 'player', reason: 'domination', turn: state.turn }]);
   });
@@ -89,7 +90,7 @@ describe('Domination progress adapter', () => {
       kind: 'independence',
       requestIds: ['independence:vassal:overlord'],
     });
-    expect(finalizeDominationVictory(candidate, bus)).toBe(candidate);
+    expect(published(bus, finalizeDominationVictory(candidate))).toBe(candidate);
 
     candidate.pendingDiplomacyRequests = [{
       id: 'unrelated-peace',
@@ -99,7 +100,7 @@ describe('Domination progress adapter', () => {
       turnIssued: candidate.turn,
     }];
     expect(getDominationResolutionBlocker(candidate, 'overlord')).toBeNull();
-    expect(finalizeDominationVictory(candidate, bus)).toMatchObject({
+    expect(published(bus, finalizeDominationVictory(candidate))).toMatchObject({
       gameOver: true,
       winner: 'overlord',
       gameOverReason: 'domination',

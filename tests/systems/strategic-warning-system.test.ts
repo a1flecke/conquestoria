@@ -1,3 +1,4 @@
+import { published } from '@/kernel/event-bus';
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { draftOf, type Draft } from '@/kernel/immutability';
@@ -622,7 +623,7 @@ describe('strategic warning transition derivation', () => {
     const warnings: unknown[] = [];
     bus.on('ai:strategic-warning', warning => warnings.push(warning));
 
-    const applied = applyStrategicWarningTransitions(before, after, bus);
+    const applied = published(bus, applyStrategicWarningTransitions(before, after));
 
     expect(warnings).toHaveLength(1);
     expect(warnings.filter((warning: any) => warning.playAudio)).toHaveLength(1);
@@ -874,7 +875,7 @@ describe('#1002 strategic warnings through the shared viewer-safety harness', ()
       isSuppressed: () => false, toast: message => toasts.push(message),
     });
     bus.on('ai:strategic-warning', event => routeStrategicWarning(event, delivery.deliver));
-    applyStrategicWarningTransitions(world.before, after, bus);
+    published(bus, applyStrategicWarningTransitions(world.before, after));
     // The handoff queue lives in the state the delivery recorded, not in the round's result (#1996).
     expect(toasts).toEqual([]);
     expect(generateSummary(after, HUMAN_A).events).toEqual([]);

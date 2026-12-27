@@ -1,7 +1,7 @@
+import type { PendingEvent, CommandOutcome } from '@/kernel/event-bus';
 import { requireIndex } from '@/systems/record-entry';
 import type { GameEvents, GameState, HexCoord, ResourceType } from '@/core/types';
 import type { AIStrategicPlan } from '@/core/types/ai';
-import type { EventBus } from '@/kernel/event-bus';
 import { createEmptyOpponentAIState } from '@/systems/empty-opponent-ai-state';
 import { draftOf } from '@/kernel/immutability';
 import { getVisibility } from '@/systems/fog-of-war';
@@ -499,9 +499,9 @@ export function deriveStrategicWarningTransitions(
 
 export function applyStrategicWarningTransitions(
   beforeRound: Readonly<GameState>,
-  finalState: GameState,
-  bus: EventBus,
-): GameState {
+  finalState: GameState
+): CommandOutcome<GameState> {
+  const events: PendingEvent[] = [];
   const opponentAI = draftOf(
     finalState.opponentAI ?? createEmptyOpponentAIState(),
   );
@@ -532,6 +532,6 @@ export function applyStrategicWarningTransitions(
     warnings.push(...viewerWarnings);
   }
   const nextState = { ...finalState, opponentAI };
-  for (const warning of warnings) bus.emit('ai:strategic-warning', warning);
-  return nextState;
+  for (const warning of warnings) events.push({ type: 'ai:strategic-warning', data: warning });
+  return { state: nextState, events };
 }

@@ -1,4 +1,4 @@
-import type { EventBus } from '@/kernel/event-bus';
+import type { PendingEvent } from '@/kernel/event-bus';
 import type { GameSettings, GameState, LandSupplyState } from '@/core/types';
 import { getCivilizationLiveness } from '@/systems/civilization-liveness';
 import { unitParticipatesInLandSupply } from '@/systems/supply-participation';
@@ -70,17 +70,18 @@ export function deriveSupplyWarningTransitions(
   return warnings;
 }
 
-export function applySupplyWarningTransitions(
+export function supplyWarningNotices(
   beforeRound: Readonly<GameState>,
   finalState: GameState,
-  bus: EventBus,
-): void {
+): PendingEvent[] {
+  const events: PendingEvent[] = [];
   for (const viewerId of Object.values(finalState.civilizations)
     .filter(civ => civ.isHuman && getCivilizationLiveness(finalState, civ.id).living)
     .map(civ => civ.id)
     .sort()) {
     for (const warning of deriveSupplyWarningTransitions(beforeRound, finalState, viewerId)) {
-      bus.emit('supply:warning', warning);
+      events.push({ type: 'supply:warning', data: warning });
     }
   }
+  return events;
 }

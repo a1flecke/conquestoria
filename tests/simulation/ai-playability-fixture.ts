@@ -1,3 +1,4 @@
+import { published } from '@/kernel/event-bus';
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { processNonHumanMajorRound, type ProcessNonHumanRoundOptions } from '@/engine/ai/ai-round-scheduler';
 import type { AIDecisionTrace } from '@/engine/ai/ai-decision-trace';
@@ -847,7 +848,7 @@ export function runAICampaign(options: AICampaignOptions): AICampaignResult {
         return next;
       },
       postprocess: (beforeRound, current, eventBus) =>
-        applyStrategicWarningTransitions(beforeRound, current, eventBus),
+        published(eventBus, applyStrategicWarningTransitions(beforeRound, current)),
     });
     metrics.gameRoundDurationsMs.push(performance.now() - gameRoundStart);
     metrics.majorAIDurationsMs.push(majorAIMs);

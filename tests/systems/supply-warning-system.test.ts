@@ -1,7 +1,8 @@
+import { publish } from '@/kernel/event-bus';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import { EventBus } from '@/kernel/event-bus';
-import { deriveSupplyWarningTransitions, applySupplyWarningTransitions } from '@/systems/supply-warning-system';
+import { deriveSupplyWarningTransitions, supplyWarningNotices } from '@/systems/supply-warning-system';
 import type { GameState } from '@/core/types';
 import { owned } from '../helpers/owned-state';
 
@@ -119,7 +120,7 @@ describe('deriveSupplyWarningTransitions', () => {
   });
 });
 
-describe('applySupplyWarningTransitions', () => {
+describe('supplyWarningNotices', () => {
   it('emits one supply:warning event per meaningful transition, for humans only', () => {
     const base = createNewGame(undefined, 'supply-warning-apply', 'small');
     base.currentPlayer = 'player';
@@ -129,7 +130,7 @@ describe('applySupplyWarningTransitions', () => {
     const bus = new EventBus();
     const received: unknown[] = [];
     bus.on('supply:warning', event => received.push(event));
-    applySupplyWarningTransitions(before, after, bus);
+    publish(bus, supplyWarningNotices(before, after));
     expect(received).toEqual([{ viewerId: 'player', unitIds: [unitId], kind: 'losing-full', playAudio: true }]);
   });
 });

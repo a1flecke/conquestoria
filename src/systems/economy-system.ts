@@ -1,3 +1,4 @@
+import type { PendingEvent } from '@/kernel/event-bus';
 import type {
   City,
   EconomyMaintenanceBreakdown,
@@ -7,7 +8,6 @@ import type {
   Unit,
   UnitType,
 } from '@/core/types';
-import type { EventBus } from '@/kernel/event-bus';
 import { BUILDINGS, isBuildingObsolete, TRAINABLE_UNITS } from './city-system';
 import { getTrainableUnit } from './city-unit-catalog';
 import { isSpyUnitType } from './spy-unit-types';
@@ -821,27 +821,29 @@ export function applyEconomyTurn(
   };
 }
 
-export function emitEconomyStrainIfNeeded(
+export function economyStrainNotices(
   previous: EconomyStatus | undefined,
   current: EconomyStatus,
-  bus: EventBus,
   civId: string,
-): void {
-  if (current.strainLevel === 'none') return;
+): PendingEvent[] {
+  if (current.strainLevel === 'none') return [];
   const previousStatus = normalizeEconomyStatus(previous as LegacyEconomyStatus | undefined, civId, current.turn);
   if (
     previousStatus.strainLevel === current.strainLevel
     && previousStatus.unpaidMaintenance === current.unpaidMaintenance
     && previousStatus.turn === current.turn
   ) {
-    return;
+    return [];
   }
-  bus.emit('economy:treasury-strain', {
-    civId,
-    level: current.strainLevel,
-    netGoldPerTurn: current.netGoldPerTurn,
-    unpaidMaintenance: current.unpaidMaintenance,
-  });
+  return [{
+    type: 'economy:treasury-strain',
+    data: {
+      civId,
+      level: current.strainLevel,
+      netGoldPerTurn: current.netGoldPerTurn,
+      unpaidMaintenance: current.unpaidMaintenance,
+    },
+  }];
 }
 
 export function getEconomyStatusForCiv(state: GameState, civId: string): EconomyStatus {

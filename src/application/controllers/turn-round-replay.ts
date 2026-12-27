@@ -1,3 +1,5 @@
+import { published } from '@/kernel/event-bus';
+import { publish } from '@/kernel/event-bus';
 import { requireIndex } from '@/systems/record-entry';
 /** Completed-round run and AI-move capture and replay. */
 import type { GameState } from '@/core/types';
@@ -8,7 +10,7 @@ import { processImprovementTurns } from '@/systems/improvement-turn-system';
 import { processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { applyStrategicWarningTransitions } from '@/systems/strategic-warning-system';
-import { applySupplyWarningTransitions } from '@/systems/supply-warning-system';
+import { supplyWarningNotices } from '@/systems/supply-warning-system';
 import type { TurnFlowController, TurnFlowControllerDeps, AIMoveRecord } from './turn-flow-shared';
 
 export interface TurnRoundReplay {
@@ -23,9 +25,9 @@ export function runCampaignRound(state: GameState, bus: TurnFlowControllerDeps['
     majors: (current, eventBus) => processNonHumanMajorRound(current, eventBus).state,
     world: (current, eventBus) => processTurn(current, eventBus),
     postprocess: (beforeRound, current, eventBus) => {
-      const afterStrategic = applyStrategicWarningTransitions(beforeRound, current, eventBus);
+      const afterStrategic = published(eventBus, applyStrategicWarningTransitions(beforeRound, current));
       const afterCompacts = reconcileMinorCivLeagues(afterStrategic);
-      applySupplyWarningTransitions(beforeRound, afterCompacts, eventBus);
+      publish(eventBus, supplyWarningNotices(beforeRound, afterCompacts));
       emitMinorCivLeagueNotices(beforeRound, afterCompacts, eventBus);
       return afterCompacts;
     },

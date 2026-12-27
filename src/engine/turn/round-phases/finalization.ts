@@ -1,3 +1,4 @@
+import { published } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import { finalizeDominationVictory, finalizeLegacyVictory, finalizeScienceVictory } from '@/systems/victory-system';
 import { applyPendingOpponentChallenge } from '@/systems/opponent-challenge';
@@ -47,8 +48,8 @@ function runFinalization(state: GameState, context: RoundPhaseContext): GameStat
   // #1985: likewise a pirate contract, tribute protection or pressure suppression that ends with the new turn.
   const pirates = pruneLapsedPirateRecords(newState.pirates, newState.turn);
   if (pirates !== newState.pirates) newState = { ...newState, pirates };
-  newState = finalizeDominationVictory(newState, bus);
-  newState = finalizeScienceVictory(newState, bus);
+  newState = published(bus, finalizeDominationVictory(newState));
+  newState = published(bus, finalizeScienceVictory(newState));
   newState = finalizeLegacyVictory(newState, bus);
   newState = finalizeSoloDefeat(newState);
   bus.emit('turn:start', { turn: newState.turn, playerId: newState.currentPlayer });
