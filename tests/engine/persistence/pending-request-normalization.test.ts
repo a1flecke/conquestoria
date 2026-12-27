@@ -258,16 +258,14 @@ describe('every canonical writer round-trips through save/load (#1370)', () => {
       return { state, request, writer: 'enqueueSettlementOffer' };
     },
     tribute: () => {
-      const bus = new EventBus();
       const before = makeTributeWorld();
-      const result = demandTribute(before, TRIBUTE_DEMANDER, TRIBUTE_TARGET, bus);
+      const result = demandTribute(before, TRIBUTE_DEMANDER, TRIBUTE_TARGET);
       if (!result.ok) throw new Error(`canonical tribute demand refused: ${result.reason}`);
       const request = result.request;
       return { state: result.state, request, writer: 'demandTribute' };
     },
     withdrawal: () => {
-      const bus = new EventBus();
-      const result = demandWithdrawal(makeBorderConfrontationState(), BORDER_HOST, BORDER_INTRUDER, bus);
+      const result = demandWithdrawal(makeBorderConfrontationState(), BORDER_HOST, BORDER_INTRUDER);
       if (!result.ok) throw new Error(`canonical withdrawal demand refused: ${result.reason}`);
       return { state: result.state, request: result.request, writer: 'demandWithdrawal' };
     },
@@ -341,13 +339,13 @@ describe('identity-on-game-written-state: every kind survives normalizeVassalage
       }
       case 'tribute': {
         const before = makeTributeWorld();
-        const result = demandTribute(before, TRIBUTE_DEMANDER, TRIBUTE_TARGET, bus);
+        const result = demandTribute(before, TRIBUTE_DEMANDER, TRIBUTE_TARGET);
         if (!result.ok) throw new Error(`canonical tribute demand refused: ${result.reason}`);
         state = result.state;
         break;
       }
       case 'withdrawal': {
-        const result = demandWithdrawal(makeBorderConfrontationState(), BORDER_HOST, BORDER_INTRUDER, bus);
+        const result = demandWithdrawal(makeBorderConfrontationState(), BORDER_HOST, BORDER_INTRUDER);
         if (!result.ok) throw new Error(`canonical withdrawal demand refused: ${result.reason}`);
         state = result.state;
         break;
@@ -421,7 +419,7 @@ describe('per-subfamily coverage drives the full inventory through the canonical
    */
   it('tribute demand preserves every immutable term field across a round-trip', () => {
     const before = makeTributeWorld();
-    const result = demandTribute(before, TRIBUTE_DEMANDER, TRIBUTE_TARGET, new EventBus());
+    const result = demandTribute(before, TRIBUTE_DEMANDER, TRIBUTE_TARGET);
     if (!result.ok) throw new Error(`tribute demand refused: ${result.reason}`);
     const tribute = result.request.tribute;
     if (!tribute) throw new Error('canonical tribute demand produced a request without tribute terms');

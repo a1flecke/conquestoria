@@ -1,3 +1,4 @@
+import { announced } from '@/kernel/event-bus';
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
@@ -34,7 +35,7 @@ import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 const bus = () => new EventBus();
 const wire = (state: GameState) => {
-  const result = demandTribute(state, DEMANDER, TARGET, bus());
+  const result = demandTribute(state, DEMANDER, TARGET);
   if (!result.ok) throw new Error(`demand denied: ${result.reason}`);
   return result;
 };
@@ -45,7 +46,7 @@ const reason = (state: GameState) => {
 
 function signed(state: GameState): WorkingState {
   const demand = wire(state);
-  const accepted = acceptTributeDemand(demand.state, TARGET, demand.request.id, bus());
+  const accepted = acceptTributeDemand(demand.state, TARGET, demand.request.id);
   if (!accepted.ok) throw new Error(`accept denied: ${accepted.reason}`);
   return workingStateOf(accepted.state);
 }
@@ -56,7 +57,7 @@ function round(state: GameState): { state: GameState; paid: number } {
   const before = fixtureValue(next.civilizations[TARGET]).gold;
   let paid = 0;
   for (const civId of [DEMANDER, TARGET]) {
-    const settled = settleTributeForCiv(next, civId, bus());
+    const settled = settleTributeForCiv(next, civId);
     next = settled.state;
     for (const [id, delta] of Object.entries(settled.goldDeltaByCiv)) {
       next = { ...next, civilizations: { ...next.civilizations, [id]: { ...fixtureValue(next.civilizations[id]), gold: fixtureValue(next.civilizations[id]).gold + delta } } };
@@ -176,7 +177,7 @@ describe('tribute demand eligibility (#1334)', () => {
     const state = makeState();
     const demand = wire(state);
     expect(reason(demand.state)).toBe('pending-demand');
-    const refused = refuseTributeDemand(demand.state, TARGET, demand.request.id, bus());
+    const refused = refuseTributeDemand(demand.state, TARGET, demand.request.id);
     if (!refused.ok) throw new Error('refusal failed');
     // Refusal cost 10 relations, which is still above the floor from a 0 start.
     expect(reason(refused.state)).toBe('cooldown');
@@ -197,7 +198,7 @@ describe('tribute demand, acceptance and refusal (#1334)', () => {
     const proposed = demand.request.tribute!;
     const advanced = { ...demand.state };
     advanced.civilizations = { ...advanced.civilizations, [DEMANDER]: { ...fixtureValue(advanced.civilizations[DEMANDER]), techState: { ...fixtureValue(advanced.civilizations[DEMANDER]).techState, completed: techsThroughEra(8) } } };
-    const accepted = acceptTributeDemand(advanced, TARGET, demand.request.id, bus());
+    const accepted = acceptTributeDemand(advanced, TARGET, demand.request.id);
     expect(accepted.ok).toBe(true);
     if (!accepted.ok) return;
     const contract = getLiveTributeBetween(accepted.state, DEMANDER, TARGET)!;
@@ -223,7 +224,7 @@ describe('tribute demand, acceptance and refusal (#1334)', () => {
   it('refusal creates no contract, no war, and exactly one relationship consequence on each side', () => {
     const state = makeState();
     const demand = wire(state);
-    const refused = refuseTributeDemand(demand.state, TARGET, demand.request.id, bus());
+    const refused = refuseTributeDemand(demand.state, TARGET, demand.request.id);
     expect(refused.ok).toBe(true);
     if (!refused.ok) return;
     const s = refused.state;
@@ -238,16 +239,16 @@ describe('tribute demand, acceptance and refusal (#1334)', () => {
 
   it('only the addressed civilization can answer, and a request cannot be answered twice', () => {
     const demand = wire(makeState());
-    expect(acceptTributeDemand(demand.state, DEMANDER, demand.request.id, bus())).toMatchObject({ ok: false, reason: 'request-not-found' });
-    const accepted = acceptTributeDemand(demand.state, TARGET, demand.request.id, bus());
+    expect(acceptTributeDemand(demand.state, DEMANDER, demand.request.id)).toMatchObject({ ok: false, reason: 'request-not-found' });
+    const accepted = acceptTributeDemand(demand.state, TARGET, demand.request.id);
     if (!accepted.ok) throw new Error('accept failed');
-    expect(acceptTributeDemand(accepted.state, TARGET, demand.request.id, bus())).toMatchObject({ ok: false });
+    expect(acceptTributeDemand(accepted.state, TARGET, demand.request.id)).toMatchObject({ ok: false });
   });
 
   it('returns a typed stale denial when war begins before the answer, leaving the request for the target to decline', () => {
     const demand = wire(makeState());
     const atWar = declareMajorWar(demand.state, DEMANDER, TARGET);
-    const result = acceptTributeDemand(atWar, TARGET, demand.request.id, bus());
+    const result = acceptTributeDemand(atWar, TARGET, demand.request.id);
     expect(result).toMatchObject({ ok: false, reason: 'request-no-longer-valid' });
     expect(result.state).toBe(atWar);
   });
@@ -277,7 +278,7 @@ describe('tribute demand standing: what the target did with the demand (#1934)',
   const later = (state: GameState, rounds: number): GameState => ({ ...state, turn: state.turn + rounds });
   const refusedState = () => {
     const demand = wire(makeState());
-    const refused = refuseTributeDemand(demand.state, TARGET, demand.request.id, bus());
+    const refused = refuseTributeDemand(demand.state, TARGET, demand.request.id);
     if (!refused.ok) throw new Error('refusal failed');
     return refused.state;
   };
@@ -361,7 +362,7 @@ describe('tribute payments and lifecycle (#1334)', () => {
 
   it('charges only the payer\'s copy: processing the demander\'s turn never pays', () => {
     const state = signed(makeState());
-    const demanderSide = settleTributeForCiv(state, DEMANDER, bus());
+    const demanderSide = settleTributeForCiv(state, DEMANDER);
     expect(demanderSide.goldDeltaByCiv).toEqual({});
   });
 
@@ -370,7 +371,7 @@ describe('tribute payments and lifecycle (#1334)', () => {
     expect(getLiveTributeBetween(state, DEMANDER, TARGET)).toBeUndefined();
     expect(fixtureValue(state.civilizations[DEMANDER]).diplomacy.treaties.filter(t => t.type === 'tribute')).toHaveLength(0);
     expect(fixtureValue(state.civilizations[TARGET]).diplomacy.treaties.filter(t => t.type === 'tribute')).toHaveLength(0);
-    expect(settleTributeForCiv(state, TARGET, bus()).goldDeltaByCiv).toEqual({});
+    expect(settleTributeForCiv(state, TARGET).goldDeltaByCiv).toEqual({});
   });
 
   it('removes a stale contract found at settlement (war flags set without the treaty strip) once, with no payment', () => {
@@ -381,12 +382,12 @@ describe('tribute payments and lifecycle (#1334)', () => {
     const ended: string[] = [];
     const b = bus();
     b.on('diplomacy:tribute-ended', e => ended.push(e.reason));
-    const settled = settleTributeForCiv(state, TARGET, b);
+    const settled = announced(b, settleTributeForCiv(state, TARGET));
     expect(settled.goldDeltaByCiv).toEqual({});
     expect(ended).toEqual(['war']);
     expect(fixtureValue(settled.state.civilizations[DEMANDER]).diplomacy.treaties.filter(t => t.type === 'tribute')).toHaveLength(0);
     expect(fixtureValue(settled.state.civilizations[TARGET]).diplomacy.treaties.filter(t => t.type === 'tribute')).toHaveLength(0);
-    expect(settleTributeForCiv(settled.state, DEMANDER, b).goldDeltaByCiv).toEqual({});
+    expect(announced(b, settleTributeForCiv(settled.state, DEMANDER)).goldDeltaByCiv).toEqual({});
     expect(ended).toHaveLength(1);
   });
 
@@ -401,7 +402,7 @@ describe('tribute payments and lifecycle (#1334)', () => {
     const ended: string[] = [];
     const b = bus();
     b.on('diplomacy:tribute-ended', e => ended.push(e.reason));
-    const settled = settleTributeForCiv(state, TARGET, b);
+    const settled = announced(b, settleTributeForCiv(state, TARGET));
     expect(settled.goldDeltaByCiv).toEqual({});
     expect(ended).toEqual(['vassalage']);
     expect(getLiveTributeBetween(settled.state, DEMANDER, TARGET)).toBeUndefined();
@@ -460,7 +461,7 @@ describe('tribute payments and lifecycle (#1334)', () => {
     });
     owned(state.civilizations, TARGET).gold = perRound + 2;
 
-    const settled = settleTributeForCiv(state, TARGET, bus());
+    const settled = settleTributeForCiv(state, TARGET);
     expect(settled.goldDeltaByCiv[TARGET]).toBe(-(perRound + 2));
     expect(settled.goldDeltaByCiv[DEMANDER]).toBe(perRound);
     expect(settled.goldDeltaByCiv[thirdCivId]).toBe(2);
@@ -471,7 +472,7 @@ describe('tribute payments and lifecycle (#1334)', () => {
   it('refuseTributeDemand rejects an expired request without inflicting relationship penalties or refusal events', () => {
     const demand = wire(makeState());
     const expired: GameState = { ...demand.state, turn: demand.state.turn + PENDING_DIPLOMATIC_REQUEST_TTL_TURNS };
-    const result = refuseTributeDemand(expired, TARGET, demand.request.id, bus());
+    const result = refuseTributeDemand(expired, TARGET, demand.request.id);
     expect(result).toMatchObject({ ok: false, reason: 'request-no-longer-valid' });
     expect(result.state).toBe(expired);
     expect(fixtureValue(result.state.civilizations[DEMANDER]).diplomacy.relationships[TARGET]).toBe(0);
@@ -543,7 +544,7 @@ describe('tribute payments and lifecycle (#1334)', () => {
     )).toBe('not-strong-enough');
 
     const demand = wire(makeState());
-    const refused = refuseTributeDemand(demand.state, TARGET, demand.request.id, bus());
+    const refused = refuseTributeDemand(demand.state, TARGET, demand.request.id);
     if (!refused.ok) throw new Error('expected refusal');
     const oneSidedWarLater: GameState = {
       ...refused.state,
@@ -560,7 +561,7 @@ describe('tribute payments and lifecycle (#1334)', () => {
 
     const nanTreasury = signed(makeState());
     owned(nanTreasury.civilizations, TARGET).gold = Number.NaN;
-    expect(settleTributeForCiv(nanTreasury, TARGET, bus()).goldDeltaByCiv).toEqual({});
+    expect(settleTributeForCiv(nanTreasury, TARGET).goldDeltaByCiv).toEqual({});
 
     const infEventState = makeState();
     owned(owned(infEventState.civilizations, DEMANDER), 'diplomacy').events.push({

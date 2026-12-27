@@ -3,7 +3,6 @@ import { completeCivs } from '../../helpers/complete-civs';
 import { owned, withOwnedState } from '../../helpers/owned-state';
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
-import { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import { BORDER_WITHDRAWAL_PROMISE_TURNS, acceptWithdrawalDemand, demandWithdrawal } from '@/systems/border-confrontation';
 import { BORDER_CONFRONTATION_DENIAL_MESSAGES } from '@/systems/border-confrontation';
@@ -34,9 +33,9 @@ function viewerState(viewerId: string): GameState {
 
 function promisedState(viewerId: string): GameState {
   const state = viewerState(viewerId);
-  const demand = demandWithdrawal(state, HOST, INTRUDER, new EventBus());
+  const demand = demandWithdrawal(state, HOST, INTRUDER);
   if (!demand.ok) throw new Error(demand.reason);
-  const accepted = withOwnedState(acceptWithdrawalDemand(demand.state, INTRUDER, demand.request.id, new EventBus()));
+  const accepted = withOwnedState(acceptWithdrawalDemand(demand.state, INTRUDER, demand.request.id));
   if (!accepted.ok) throw new Error(accepted.reason);
   accepted.state.currentPlayer = viewerId;
   return accepted.state;
@@ -66,7 +65,7 @@ describe('border-confrontation controls (#1766)', () => {
 
   it('gives the approached player a readable demand with the deadline consequence and both answers', () => {
     const state = viewerState(HOST);
-    const demand = withOwnedState(demandWithdrawal(state, HOST, INTRUDER, new EventBus()));
+    const demand = withOwnedState(demandWithdrawal(state, HOST, INTRUDER));
     if (!demand.ok) throw new Error(demand.reason);
     demand.state.currentPlayer = INTRUDER;
     const { host, buttons, cbs } = mount(demand.state, HOST);
@@ -113,7 +112,7 @@ describe('border-confrontation controls (#1766)', () => {
 
   it('disarms the first confirmation button when the player switches to the other choice', () => {
     const state = viewerState(HOST);
-    const demand = withOwnedState(demandWithdrawal(state, HOST, INTRUDER, new EventBus()));
+    const demand = withOwnedState(demandWithdrawal(state, HOST, INTRUDER));
     if (!demand.ok) throw new Error(demand.reason);
     demand.state.currentPlayer = INTRUDER;
     const { buttons, cbs } = mount(demand.state, HOST);

@@ -1,3 +1,4 @@
+import { announced } from '@/kernel/event-bus';
 import { published } from '@/kernel/event-bus';
 import type { Result } from '@/kernel/result';
 import { requireIndex } from '@/systems/record-entry';
@@ -322,23 +323,23 @@ export function applyDiplomaticAction(
     case 'arms_control_pact':
       return done(proposeTreatyAgreement(state, actorId, targetCivId, action, bus));
     case 'demand_tribute': {
-      const demand = demandTribute(state, actorId, targetCivId, bus);
+      const demand = announced(bus, demandTribute(state, actorId, targetCivId));
       if (!demand.ok) return { ok: false, state, reason: demand.reason };
       // A human target answers later through the request flow; an AI answers now from its own perception.
       if (target.isHuman) return done(demand.state);
       const answered = decideTributeAsAI(demand.state, targetCivId, actorId).accepted
-        ? acceptTributeDemand(demand.state, targetCivId, demand.request.id, bus)
-        : refuseTributeDemand(demand.state, targetCivId, demand.request.id, bus);
+        ? announced(bus, acceptTributeDemand(demand.state, targetCivId, demand.request.id))
+        : announced(bus, refuseTributeDemand(demand.state, targetCivId, demand.request.id));
       return done(answered.ok ? answered.state : demand.state);
     }
     case 'demand_withdrawal': {
-      const demand = demandWithdrawal(state, actorId, targetCivId, bus);
+      const demand = announced(bus, demandWithdrawal(state, actorId, targetCivId));
       if (!demand.ok) return { ok: false, state, reason: demand.reason };
       // A human target answers later through the request flow; an AI answers now from its own perception.
       if (target.isHuman) return done(demand.state);
       const answered = decideBorderWithdrawalAsAI(demand.state, targetCivId, actorId).accepted
-        ? acceptWithdrawalDemand(demand.state, targetCivId, demand.request.id, bus)
-        : refuseWithdrawalDemand(demand.state, targetCivId, demand.request.id, bus);
+        ? announced(bus, acceptWithdrawalDemand(demand.state, targetCivId, demand.request.id))
+        : announced(bus, refuseWithdrawalDemand(demand.state, targetCivId, demand.request.id));
       return done(answered.ok ? answered.state : demand.state);
     }
     case 'reabsorb_breakaway': {
@@ -402,12 +403,12 @@ export function acceptDiplomaticRequest(
   }
 
   if (request.type === 'tribute') {
-    const result = acceptTributeDemand(state, actingCivId, requestId, bus);
+    const result = announced(bus, acceptTributeDemand(state, actingCivId, requestId));
     return result.ok ? accepted(result.state) : refuse('request-no-longer-valid');
   }
 
   if (request.type === 'withdrawal') {
-    const result = acceptWithdrawalDemand(state, actingCivId, requestId, bus);
+    const result = announced(bus, acceptWithdrawalDemand(state, actingCivId, requestId));
     return result.ok ? accepted(result.state) : refuse('request-no-longer-valid');
   }
 
@@ -460,7 +461,7 @@ export function rejectDiplomaticRequest(
   // internal drop (an expired or invalid request) and has no diplomatic consequence.
   if (request.type === 'tribute') {
     if (!bus) return removeDiplomaticRequest(state, requestId);
-    const refused = refuseTributeDemand(state, actingCivId, requestId, bus);
+    const refused = announced(bus, refuseTributeDemand(state, actingCivId, requestId));
     return refused.ok ? refused.state : state;
   }
 
@@ -468,7 +469,7 @@ export function rejectDiplomaticRequest(
   // bus (an expired or structurally invalid demand) carries no diplomatic consequence.
   if (request.type === 'withdrawal') {
     if (!bus) return removeDiplomaticRequest(state, requestId);
-    const refused = refuseWithdrawalDemand(state, actingCivId, requestId, bus);
+    const refused = announced(bus, refuseWithdrawalDemand(state, actingCivId, requestId));
     return refused.ok ? refused.state : state;
   }
 

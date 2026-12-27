@@ -1,3 +1,5 @@
+import { published } from '@/kernel/event-bus';
+import type { PendingEvent, CommandOutcome } from '@/kernel/event-bus';
 import type { Result } from '@/kernel/result';
 import { requireIndex } from '@/systems/record-entry';
 /**
@@ -354,7 +356,7 @@ function appendRecord(state: GameState, record: BorderConfrontation): GameState 
   return { ...state, borderConfrontations: [...(state.borderConfrontations ?? []), record] };
 }
 
-export type BorderWithdrawalDemandResult = Result<{ state: GameState; request: PendingDiplomaticRequest }, BorderConfrontationDenialReason, { state: GameState }>;
+export type BorderWithdrawalDemandResult = Result<{ state: GameState; request: PendingDiplomaticRequest; events: readonly PendingEvent[] }, BorderConfrontationDenialReason, { state: GameState; events: readonly PendingEvent[] }>;
 
 /**
  * Makes the demand: legality is re-resolved here (never trusted from a preview), and a pending request is addressed to
@@ -365,14 +367,14 @@ export function demandWithdrawal(
   state: GameState,
   hostCivId: string,
   intruderCivId: string,
-  bus?: EventBus,
   options: BorderConfrontationEligibilityOptions = {},
 ): BorderWithdrawalDemandResult {
+  const events: PendingEvent[] = [];
   const eligibility = getBorderConfrontationEligibility(state, hostCivId, intruderCivId, {
     ...options,
     mode: 'propose',
   });
-  if (!eligibility.ok) return { ok: false, state, reason: eligibility.reason };
+  if (!eligibility.ok) return { ok: false, state, reason: eligibility.reason, events };
 
   const request: PendingDiplomaticRequest = {
     id: `withdrawal:${hostCivId}:${intruderCivId}:${state.turn}`,
@@ -385,11 +387,11 @@ export function demandWithdrawal(
   let next: GameState = { ...state, pendingDiplomacyRequests: [...(state.pendingDiplomacyRequests ?? []), request] };
   next = withDiplomaticEvent(next, hostCivId, 'border_withdrawal_demanded', intruderCivId);
   next = withDiplomaticEvent(next, intruderCivId, 'border_withdrawal_demanded', hostCivId);
-  bus?.emit('diplomacy:withdrawal-demanded', { hostCivId, intruderCivId, requestId: request.id });
-  return { ok: true, state: next, request };
+  events.push({ type: 'diplomacy:withdrawal-demanded', data: { hostCivId, intruderCivId, requestId: request.id } });
+  return { ok: true, state: next, request, events };
 }
 
-export type BorderWithdrawalResponseResult = Result<{ state: GameState }, 'request-not-found' | 'request-no-longer-valid', { state: GameState }>;
+export type BorderWithdrawalResponseResult = Result<{ state: GameState; events: readonly PendingEvent[] }, 'request-not-found' | 'request-no-longer-valid', { state: GameState; events: readonly PendingEvent[] }>;
 
 function findWithdrawalRequest(
   state: GameState,
@@ -407,14 +409,14 @@ function findWithdrawalRequest(
 export function acceptWithdrawalDemand(
   state: GameState,
   actingCivId: string,
-  requestId: string,
-  bus?: EventBus,
+  requestId: string
 ): BorderWithdrawalResponseResult {
+  const events: PendingEvent[] = [];
   const request = findWithdrawalRequest(state, actingCivId, requestId);
-  if (!request) return { ok: false, state, reason: 'request-not-found' };
-  if (!isDiplomaticRequestLive(state, request)) return { ok: false, state, reason: 'request-no-longer-valid' };
+  if (!request) return { ok: false, state, reason: 'request-not-found', events };
+  if (!isDiplomaticRequestLive(state, request)) return { ok: false, state, reason: 'request-no-longer-valid', events };
   const eligibility = getBorderConfrontationEligibility(state, request.fromCivId, request.toCivId, { mode: 'respond' });
-  if (!eligibility.ok) return { ok: false, state, reason: 'request-no-longer-valid' };
+  if (!eligibility.ok) return { ok: false, state, reason: 'request-no-longer-valid', events };
 
   const record: BorderConfrontation = {
     id: request.id,
@@ -425,12 +427,12 @@ export function acceptWithdrawalDemand(
     status: 'promised',
   };
   const next = appendRecord(removeDiplomaticRequest(state, requestId), record);
-  bus?.emit('diplomacy:withdrawal-promised', {
+  events.push({ type: 'diplomacy:withdrawal-promised', data: {
     hostCivId: record.hostCivId,
     intruderCivId: record.intruderCivId,
     deadlineTurn: record.deadlineTurn!,
-  });
-  return { ok: true, state: next };
+  } });
+  return { ok: true, state: next, events };
 }
 
 /**
@@ -440,15 +442,15 @@ export function acceptWithdrawalDemand(
 export function refuseWithdrawalDemand(
   state: GameState,
   actingCivId: string,
-  requestId: string,
-  bus?: EventBus,
+  requestId: string
 ): BorderWithdrawalResponseResult {
+  const events: PendingEvent[] = [];
   const request = findWithdrawalRequest(state, actingCivId, requestId);
-  if (!request) return { ok: false, state, reason: 'request-not-found' };
-  if (!isDiplomaticRequestLive(state, request)) return { ok: false, state, reason: 'request-no-longer-valid' };
+  if (!request) return { ok: false, state, reason: 'request-not-found', events };
+  if (!isDiplomaticRequestLive(state, request)) return { ok: false, state, reason: 'request-no-longer-valid', events };
   const host = state.civilizations[request.fromCivId];
   const intruder = state.civilizations[request.toCivId];
-  if (!host || !intruder) return { ok: false, state, reason: 'request-no-longer-valid' };
+  if (!host || !intruder) return { ok: false, state, reason: 'request-no-longer-valid', events };
 
   const record: BorderConfrontation = {
     id: request.id,
@@ -465,15 +467,15 @@ export function refuseWithdrawalDemand(
     modifyRelationship(requireIndex(next.civilizations, request.toCivId).diplomacy, request.fromCivId, -BORDER_WITHDRAWAL_REFUSAL_RELATIONSHIP_PENALTY));
   next = withDiplomaticEvent(next, request.fromCivId, 'border_withdrawal_refused', request.toCivId);
   next = withDiplomaticEvent(next, request.toCivId, 'border_withdrawal_refused', request.fromCivId);
-  bus?.emit('diplomacy:withdrawal-refused', { hostCivId: request.fromCivId, intruderCivId: request.toCivId });
-  return { ok: true, state: next };
+  events.push({ type: 'diplomacy:withdrawal-refused', data: { hostCivId: request.fromCivId, intruderCivId: request.toCivId } });
+  return { ok: true, state: next, events };
 }
 
 function invalidatePromise(
   state: GameState,
-  record: BorderConfrontation,
-  bus?: EventBus,
-): GameState {
+  record: BorderConfrontation
+): CommandOutcome<GameState> {
+  const events: PendingEvent[] = [];
   const invalidated: BorderConfrontation = { ...record, status: 'invalidated', resolvedTurn: state.turn };
   const next: GameState = {
     ...state,
@@ -482,8 +484,8 @@ function invalidatePromise(
       invalidated,
     ],
   };
-  bus?.emit('diplomacy:withdrawal-invalidated', { hostCivId: record.hostCivId, intruderCivId: record.intruderCivId });
-  return next;
+  events.push({ type: 'diplomacy:withdrawal-invalidated', data: { hostCivId: record.hostCivId, intruderCivId: record.intruderCivId } });
+  return { state: next, events };
 }
 
 /** Applies a relationship delta symmetrically: each civ's own opinion of the other moves once. */
@@ -501,9 +503,9 @@ function applyMutualRelationship(state: GameState, civA: string, civB: string, d
 function resolvePromise(
   state: GameState,
   record: BorderConfrontation,
-  outcome: 'fulfilled' | 'broken',
-  bus?: EventBus,
-): GameState {
+  outcome: 'fulfilled' | 'broken'
+): CommandOutcome<GameState> {
+  const events: PendingEvent[] = [];
   let next = applyMutualRelationship(
     state,
     record.hostCivId,
@@ -546,11 +548,11 @@ function resolvePromise(
       resolved,
     ],
   };
-  bus?.emit(outcome === 'fulfilled' ? 'diplomacy:withdrawal-fulfilled' : 'diplomacy:withdrawal-broken', {
+  events.push({ type: outcome === 'fulfilled' ? 'diplomacy:withdrawal-fulfilled' : 'diplomacy:withdrawal-broken', data: {
     hostCivId: record.hostCivId,
     intruderCivId: record.intruderCivId,
-  });
-  return next;
+  } });
+  return { state: next, events };
 }
 
 /**
@@ -568,11 +570,11 @@ export function reconcileBorderConfrontations(state: GameState, bus?: EventBus):
     const moot = !hostLiving || !intruderLiving
       || relation === 'war' || relation === 'alliance' || relation === 'open-borders' || relation === 'vassalage';
     if (moot) {
-      next = invalidatePromise(next, record, bus);
+      next = published(bus, invalidatePromise(next, record));
       continue;
     }
     if (record.deadlineTurn !== undefined && next.turn >= record.deadlineTurn) {
-      next = resolvePromise(next, record, hasBorderTension(next, record.hostCivId, record.intruderCivId) ? 'broken' : 'fulfilled', bus);
+      next = published(bus, resolvePromise(next, record, hasBorderTension(next, record.hostCivId, record.intruderCivId) ? 'broken' : 'fulfilled'));
     }
   }
   const retained = getBorderConfrontations(next).filter(record =>

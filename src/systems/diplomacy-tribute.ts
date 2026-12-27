@@ -13,8 +13,8 @@
  * (`getTributeDemandStanding`) that lets an AI go to war from much further away (#1934). A war, a vassalage, or an elimination between the pair ends the contract; the
  * contract is always read through `isTributeContractLive`, so a stale mirror can never charge.
  */
+import type { PendingEvent } from '@/kernel/event-bus';
 import type { Result } from '@/kernel/result';
-import type { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import type { PendingDiplomaticRequest, Treaty, TributeTerms } from '@/core/types/diplomacy';
 import { getCivilizationLiveness } from './civilization-liveness';
@@ -266,7 +266,7 @@ export function getTributeDemandStanding(state: GameState, demanderId: string, t
   return state.turn - demandTurn >= PENDING_DIPLOMATIC_REQUEST_TTL_TURNS ? 'spurned' : 'none';
 }
 
-export type TributeDemandResult = Result<{ state: GameState; request: PendingDiplomaticRequest }, TributeDenialReason, { state: GameState }>;
+export type TributeDemandResult = Result<{ state: GameState; request: PendingDiplomaticRequest; events: readonly PendingEvent[] }, TributeDenialReason, { state: GameState; events: readonly PendingEvent[] }>;
 
 function withEvent(state: GameState, civId: string, type: string, otherCiv: string): GameState {
   const civ = requireIndex(state.civilizations, civId);
@@ -291,11 +291,11 @@ export function demandTribute(
   state: GameState,
   demanderId: string,
   targetId: string,
-  bus?: EventBus,
   options: TributeEligibilityOptions = {},
 ): TributeDemandResult {
+  const events: PendingEvent[] = [];
   const eligibility = getTributeDemandEligibility(state, demanderId, targetId, { ...options, mode: 'propose' });
-  if (!eligibility.ok) return { ok: false, state, reason: eligibility.reason };
+  if (!eligibility.ok) return { ok: false, state, reason: eligibility.reason, events };
   const { terms } = eligibility;
   const request: PendingDiplomaticRequest = {
     id: `tribute:${demanderId}:${targetId}:${state.turn}`,
@@ -311,11 +311,11 @@ export function demandTribute(
   next = withEvent(next, targetId, 'tribute_demanded', demanderId);
   // The pair's shared events do not say which side asked; only the demander's own record carries this one.
   next = withEvent(next, demanderId, TRIBUTE_DEMAND_ISSUED_EVENT, targetId);
-  bus?.emit('diplomacy:tribute-demanded', { demanderId, targetId, goldPerRound: terms.goldPerRound, rounds: terms.rounds });
-  return { ok: true, state: next, request };
+  events.push({ type: 'diplomacy:tribute-demanded', data: { demanderId, targetId, goldPerRound: terms.goldPerRound, rounds: terms.rounds } });
+  return { ok: true, state: next, request, events };
 }
 
-export type TributeResponseResult = Result<{ state: GameState }, 'request-not-found' | 'request-no-longer-valid', { state: GameState }>;
+export type TributeResponseResult = Result<{ state: GameState; events: readonly PendingEvent[] }, 'request-not-found' | 'request-no-longer-valid', { state: GameState; events: readonly PendingEvent[] }>;
 
 function findTributeRequest(state: GameState, actingCivId: string, requestId: string): PendingDiplomaticRequest | undefined {
   const request = (state.pendingDiplomacyRequests ?? []).find(candidate => candidate.id === requestId);
@@ -323,30 +323,32 @@ function findTributeRequest(state: GameState, actingCivId: string, requestId: st
 }
 
 /** Accepting creates the bounded contract with the *proposed* terms, after revalidating the structural facts. */
-export function acceptTributeDemand(state: GameState, actingCivId: string, requestId: string, bus?: EventBus): TributeResponseResult {
+export function acceptTributeDemand(state: GameState, actingCivId: string, requestId: string): TributeResponseResult {
+  const events: PendingEvent[] = [];
   const request = findTributeRequest(state, actingCivId, requestId);
-  if (!request || !request.tribute) return { ok: false, state, reason: 'request-not-found' };
-  if (!isDiplomaticRequestLive(state, request)) return { ok: false, state, reason: 'request-no-longer-valid' };
+  if (!request || !request.tribute) return { ok: false, state, reason: 'request-not-found', events };
+  if (!isDiplomaticRequestLive(state, request)) return { ok: false, state, reason: 'request-no-longer-valid', events };
   const eligibility = getTributeDemandEligibility(state, request.fromCivId, request.toCivId, { mode: 'respond' });
-  if (!eligibility.ok) return { ok: false, state, reason: 'request-no-longer-valid' };
+  if (!eligibility.ok) return { ok: false, state, reason: 'request-no-longer-valid', events };
 
   const { rounds, ...terms } = request.tribute;
   const committed = commitTributeAgreement(removeDiplomaticRequest(state, requestId), terms, rounds);
   if (requireIndex(committed.civilizations, terms.demanderId).diplomacy.treaties === requireIndex(state.civilizations, terms.demanderId).diplomacy.treaties) {
-    return { ok: false, state, reason: 'request-no-longer-valid' };
+    return { ok: false, state, reason: 'request-no-longer-valid', events };
   }
-  bus?.emit('diplomacy:tribute-accepted', { demanderId: terms.demanderId, payerId: terms.payerId, goldPerRound: terms.goldPerRound, rounds });
-  return { ok: true, state: committed };
+  events.push({ type: 'diplomacy:tribute-accepted', data: { demanderId: terms.demanderId, payerId: terms.payerId, goldPerRound: terms.goldPerRound, rounds } });
+  return { ok: true, state: committed, events };
 }
 
 /**
  * Refusing costs relations once (applied to each civ's own view of the other) and is recorded in history. It does not
  * declare war: any later war is the demander's separate decision through the ordinary declare-war path.
  */
-export function refuseTributeDemand(state: GameState, actingCivId: string, requestId: string, bus?: EventBus): TributeResponseResult {
+export function refuseTributeDemand(state: GameState, actingCivId: string, requestId: string): TributeResponseResult {
+  const events: PendingEvent[] = [];
   const request = findTributeRequest(state, actingCivId, requestId);
-  if (!request) return { ok: false, state, reason: 'request-not-found' };
-  if (!isDiplomaticRequestLive(state, request)) return { ok: false, state, reason: 'request-no-longer-valid' };
+  if (!request) return { ok: false, state, reason: 'request-not-found', events };
+  if (!isDiplomaticRequestLive(state, request)) return { ok: false, state, reason: 'request-no-longer-valid', events };
   let next = removeDiplomaticRequest(state, requestId);
   const demander = next.civilizations[request.fromCivId];
   const payer = next.civilizations[request.toCivId];
@@ -362,14 +364,15 @@ export function refuseTributeDemand(state: GameState, actingCivId: string, reque
     next = withEvent(next, request.fromCivId, 'tribute_refused', request.toCivId);
     next = withEvent(next, request.toCivId, 'tribute_refused', request.fromCivId);
   }
-  bus?.emit('diplomacy:tribute-refused', { demanderId: request.fromCivId, payerId: request.toCivId });
-  return { ok: true, state: next };
+  events.push({ type: 'diplomacy:tribute-refused', data: { demanderId: request.fromCivId, payerId: request.toCivId } });
+  return { ok: true, state: next, events };
 }
 
 export interface TributeSettlement {
   state: GameState;
   /** Gold to add to each civ's gross credit this round (negative for the payer). */
   goldDeltaByCiv: Record<string, number>;
+  events: readonly PendingEvent[];
 }
 
 function removeTributeBetween(state: GameState, terms: TributeTerms): GameState {
@@ -398,10 +401,11 @@ function removeTributeBetween(state: GameState, terms: TributeTerms): GameState 
  * payer's treasury and never creates debt or extends the term. A contract that is no longer live is removed from both
  * civs and reported once, with no payment.
  */
-export function settleTributeForCiv(state: GameState, civId: string, bus?: EventBus): TributeSettlement {
+export function settleTributeForCiv(state: GameState, civId: string): TributeSettlement {
+  const events: PendingEvent[] = [];
   const civ = state.civilizations[civId];
   const goldDeltaByCiv: Record<string, number> = {};
-  if (!civ) return { state, goldDeltaByCiv };
+  if (!civ) return { state, goldDeltaByCiv, events };
   let next = state;
   let remainingTreasury = Number.isFinite(civ.gold) ? Math.max(0, Math.floor(civ.gold)) : 0;
   for (const treaty of civ.diplomacy.treaties) {
@@ -413,7 +417,7 @@ export function settleTributeForCiv(state: GameState, civId: string, bus?: Event
       const reason = !getCivilizationLiveness(next, terms.demanderId).living || !getCivilizationLiveness(next, terms.payerId).living
         ? 'eliminated'
         : hasVassalLink(next, terms.demanderId, terms.payerId) ? 'vassalage' : 'war';
-      bus?.emit('diplomacy:tribute-ended', { demanderId: terms.demanderId, payerId: terms.payerId, reason });
+      events.push({ type: 'diplomacy:tribute-ended', data: { demanderId: terms.demanderId, payerId: terms.payerId, reason } });
       continue;
     }
     if (terms.payerId !== civId) continue;
@@ -424,8 +428,8 @@ export function settleTributeForCiv(state: GameState, civId: string, bus?: Event
       goldDeltaByCiv[terms.demanderId] = (goldDeltaByCiv[terms.demanderId] ?? 0) + payment;
     }
     if (treaty.turnsRemaining <= 1) {
-      bus?.emit('diplomacy:tribute-ended', { demanderId: terms.demanderId, payerId: terms.payerId, reason: 'expired' });
+      events.push({ type: 'diplomacy:tribute-ended', data: { demanderId: terms.demanderId, payerId: terms.payerId, reason: 'expired' } });
     }
   }
-  return { state: next, goldDeltaByCiv };
+  return { state: next, goldDeltaByCiv, events };
 }
