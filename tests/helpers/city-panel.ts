@@ -1,7 +1,7 @@
-import { createCityPanel as createRealCityPanel, createCityPanelView as createRealCityPanelView } from '@/ui/city-panel';
-import type { CityPanelCallbacks, CityPanelView } from '@/ui/city-panel';
+import { createCityPanel as createRealCityPanel, createCityPanelView as createRealCityPanelView } from '@/adapters/ui/city-panel';
+import type { CityPanelCallbacks, CityPanelView } from '@/adapters/ui/city-panel';
 import type { City, GameState } from '@/core/types';
-import type { CityPanelTab } from '@/ui/city-panel-helpers';
+import type { CityPanelTab } from '@/adapters/ui/city-panel-helpers';
 import { spriteArt } from './sprite-art';
 
 /**

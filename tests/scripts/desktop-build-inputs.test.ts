@@ -122,7 +122,7 @@ describe('verify:impact asks for the macOS app check', () => {
 
   it('for the files that can hold a packaging input, and no other', () => {
     expect(['src-tauri/Cargo.lock', 'package.json', 'yarn.lock', 'mise.toml', 'scripts/macos-app-check.mjs'].filter(path => !requiredFor(path))).toEqual([]);
-    expect(['.github/workflows/deploy.yml', 'src/ui/city-panel.ts', 'src/adapters/platform/distribution.ts', 'public/sw.js', 'docs/roadmap.md'].filter(requiredFor)).toEqual([]);
+    expect(['.github/workflows/deploy.yml', 'src/adapters/ui/city-panel.ts', 'src/adapters/platform/distribution.ts', 'public/sw.js', 'docs/roadmap.md'].filter(requiredFor)).toEqual([]);
   }, simTimeout(1095)); // ten process starts: 2.2 s in the default-suite profile, above the 5 s default's headroom
 
   it('because no CI job builds the app', () => {

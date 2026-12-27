@@ -9,7 +9,7 @@ import { createPanelHost } from '@/application/panel-host';
 import { createPanelRouter } from '@/application/panel-router';
 import type { PanelDescriptor, PanelId, PanelRegistry } from '@/application/panel-registry';
 import { createTurnFlowController } from '@/application/controllers/turn-flow-controller';
-import { showBeastSightingBanner } from '@/ui/beast-sighting-banner';
+import { showBeastSightingBanner } from '@/adapters/ui/beast-sighting-banner';
 import { spriteArt } from '../../helpers/sprite-art';
 import { baseDeps, clearRequiredChoices, makeFixture } from '../../helpers/turn-flow-harness';
 
@@ -18,7 +18,7 @@ import { baseDeps, clearRequiredChoices, makeFixture } from '../../helpers/turn-
  *
  * The earlier regressions listed DOM ids by hand and mocked `closeGroup`, so they restated the fix:
  * a panel added to the registry tomorrow, or to no list at all, would pass. Here the surfaces come from
- * the real registry source and from every id a `src/ui` module creates, the router is the real one, and
+ * the real registry source and from every id a `src/adapters/ui` module creates, the router is the real one, and
  * a panel nobody classified fails by name.
  */
 
@@ -46,10 +46,10 @@ function handoffRemovedIds(): string[] {
 
 function uiModuleIds(): Map<string, string> {
   const ids = new Map<string, string>();
-  const dir = resolve(__dirname, '../../../src/ui');
+  const dir = resolve(__dirname, '../../../src/adapters/ui');
   for (const file of readdirSync(dir).filter(name => name.endsWith('.ts'))) {
     const source = readFileSync(resolve(dir, file), 'utf8');
-    for (const match of source.matchAll(/\.id = '([a-z0-9-]+)'/g)) ids.set(fixtureValue(match[1]), `src/ui/${file}`);
+    for (const match of source.matchAll(/\.id = '([a-z0-9-]+)'/g)) ids.set(fixtureValue(match[1]), `src/adapters/ui/${file}`);
   }
   return ids;
 }
@@ -156,7 +156,7 @@ describe('hot-seat veil teardown (#1014 follow-up: derived, not hand-listed)', (
   });
 
   /**
-   * Every panel-shaped id a `src/ui` module creates must be accounted for: registered (so the router
+   * Every panel-shaped id a `src/adapters/ui` module creates must be accounted for: registered (so the router
    * closes it), removed by the controller, or listed here with the reason it cannot be open across a
    * handoff. A new panel that is none of these fails here by name instead of leaking to the next seat.
    */
@@ -185,7 +185,7 @@ describe('hot-seat veil teardown (#1014 follow-up: derived, not hand-listed)', (
     'tech-track-sidebar': 'a child of the registered tech panel, removed with it',
   };
 
-  it('every panel-shaped id a src/ui module creates is registered, torn down, or justified', () => {
+  it('every panel-shaped id a src/adapters/ui module creates is registered, torn down, or justified', () => {
     const covered = new Set<string>([
       ...registry.map(entry => entry.domId),
       ...removedByController,
@@ -197,7 +197,7 @@ describe('hot-seat veil teardown (#1014 follow-up: derived, not hand-listed)', (
       .map(([id, file]) => `${id} (${file})`);
     expect(
       unclassified,
-      'These panels are created in src/ui but are neither in PANEL_REGISTRY (bootstrap.ts), removed by '
+      'These panels are created in src/adapters/ui but are neither in PANEL_REGISTRY (bootstrap.ts), removed by '
         + 'closePanelsForHandoff, nor justified in SAFE_ACROSS_HANDOFF. A hot-seat handoff would carry them to the '
         + 'next seat. Register the panel (one entry closes it structurally) rather than listing it here.',
     ).toEqual([]);

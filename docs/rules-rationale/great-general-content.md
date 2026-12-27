@@ -11,7 +11,7 @@ A General's *look* is a third layer, separate from `descriptor` and `GeneralProf
 | Layer | File | Purpose |
 |---|---|---|
 | presentation identity | `src/systems/great-general-presentation.ts` (`getGeneralPresentation`, `getGeneralIdentityForUnit`) | Which crest (emblem, field shape, two colours, era pips) a General is drawn with. Pure data derived from the definition, never persisted. |
-| crest art | `src/ui/general-portrait-glyphs.ts` + `src/ui/general-portrait.ts` (`createGeneralPortrait`) | Original geometric vector emblems drawn for this game, rendered with `createElementNS` (never `innerHTML`). |
+| crest art | `src/adapters/ui/general-portrait-glyphs.ts` + `src/adapters/ui/general-portrait.ts` (`createGeneralPortrait`) | Original geometric vector emblems drawn for this game, rendered with `createElementNS` (never `innerHTML`). |
 
 - **Every surface asks the one resolver.** The candidate chooser, the selected-unit panel, the command previews (Rally / Seize / Last
   Stand, incl. the Final Command notice) and the Hall of Fame (view-model `presentation`, then the card) all render

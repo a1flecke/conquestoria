@@ -131,7 +131,7 @@ river, ships or a skyline gets the setting instead of the landmark (Hoover Dam a
 the shape you want ("bowed in a curved arch", "biplane fills most of the image") and keep the base small.
 
 **Hard rules:** never hard-code `/images/…` — build the URL with `resolveAppAssetUrl` (`src/application/view-models/asset-url.ts`); panels get the art
-through `src/ui/legendary-wonder-icon.ts` (the one UI-layer entry; do not import `src/renderer/wonders/*` from another panel);
+through `src/adapters/ui/legendary-wonder-icon.ts` (the one UI-layer entry; do not import `src/renderer/wonders/*` from another panel);
 `under-construction` never draws finished art; art appears only where the wonder's name is already shown to the viewer; a failed load
 must leave the canvas fallback in effect and be retried by the next `preloadLegendaryWonderArt()`.
 
@@ -160,7 +160,7 @@ file is missing or fails to load (a catalog test fails if it goes).
   the SVG catalog, or the first frame of the PNG sheet for a unit with a manifest, held still by `.cq-png-static`; SVG ids are numbered per icon);
   anything else through `productionIconHtml` (a legendary wonder's art, or the `PRODUCTION_ICONS` emoji). Icons are decorative (`aria-hidden`, the
   name is always beside them). A new production list in the city panel uses this helper, never `getProductionIconForItem`. Pinned by
-  `tests/ui/city-panel-production-art.test.ts` and `tests/renderer/sprites/unit-icon-source.test.ts` (catalog-driven: every trainable unit must
+  `tests/adapters/ui/city-panel-production-art.test.ts` and `tests/renderer/sprites/unit-icon-source.test.ts` (catalog-driven: every trainable unit must
   resolve to a source).
 
 ---

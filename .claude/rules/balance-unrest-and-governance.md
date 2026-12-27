@@ -9,7 +9,7 @@ paths:
   - "src/engine/ai/ai-research.ts"
   - "src/engine/ai/ai-tech-bespoke-value.ts"
   - "src/engine/ai/basic-ai.ts"
-  - "src/ui/governance-panel.ts"
+  - "src/adapters/ui/governance-panel.ts"
   - "tests/systems/faction-*"
   - "tests/systems/governance-*"
   - "tests/systems/governor-*"

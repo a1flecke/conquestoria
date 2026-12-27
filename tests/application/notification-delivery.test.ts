@@ -4,7 +4,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { createNotificationDelivery } from '@/application/notification-delivery';
 import { deepFreeze } from '@/systems/published-state-freeze';
 import type { GameState } from '@/core/types';
-import { makeState, make } from '../ui/helpers/notification-state';
+import { makeState, make } from '../adapters/ui/helpers/notification-state';
 
 describe('notification delivery contract', () => {
   it('never writes the published state: it hands a new one to recordBookkeeping (#1996)', () => {

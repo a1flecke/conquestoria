@@ -10,9 +10,9 @@ cd "$(dirname "$0")/.."
   tests/systems/village-system.test.ts \
   tests/systems/council-system.test.ts \
   tests/systems/playtest-fixes.test.ts \
-  tests/ui/wonder-panel.test.ts \
-  tests/ui/council-panel.test.ts \
-  tests/ui/legendary-wonder-notifications.test.ts \
+  tests/adapters/ui/wonder-panel.test.ts \
+  tests/adapters/ui/council-panel.test.ts \
+  tests/adapters/ui/legendary-wonder-notifications.test.ts \
   tests/systems/barbarian-system.test.ts \
   tests/engine/ai/basic-ai.test.ts \
   tests/engine/turn/turn-manager.test.ts \

@@ -91,7 +91,7 @@ async function getOnScreenCopy(
 
 test('crowded save keeps one bounded city, one stack, and no building overlay labels', async ({ page }, testInfo) => {
   // continueFixture()'s "Continue Campaign" click awaits a real async save
-  // (see the "Saving..." busy state in src/ui/legacy-opponent-challenge-prompt.ts)
+  // (see the "Saving..." busy state in src/adapters/ui/legacy-opponent-challenge-prompt.ts)
   // before the dialog closes -- the same class of CI-runner-slowness flake
   // CAMPAIGN_READY_TIMEOUT_MS and HANDOFF_CLOSE_TIMEOUT_MS already exist to
   // absorb in tests/e2e/issue-910-vassalage.spec.ts.

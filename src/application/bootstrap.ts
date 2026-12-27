@@ -87,7 +87,7 @@ export interface AppServices {
   readonly presentationContext: PresentationContext;
   /**
    * #2056 B4: registers the UI adapter's own bus listeners (the minor-civ notifications), after presentation and
-   * before the session initializes. `src/main.ts` supplies it, so the application layer never imports `src/ui`.
+   * before the session initializes. `src/main.ts` supplies it, so the application layer never imports `src/adapters/ui`.
    */
   readonly registerUiListeners: () => void;
   readonly gameSession: Pick<GameSessionController, 'init'>;

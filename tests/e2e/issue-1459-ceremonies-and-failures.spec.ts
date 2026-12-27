@@ -26,7 +26,7 @@ const CEREMONIES: readonly CeremonyCase[] = [
     id: 'wonder-discovery-ceremony',
     escapeResolves: true,
     mount: `
-      const { createWonderDiscoveryCeremony } = await import('${BASE}/ui/wonder-discovery-ceremony.ts');
+      const { createWonderDiscoveryCeremony } = await import('${BASE}/adapters/ui/wonder-discovery-ceremony.ts');
       const { getWonderVisualDefinition } = await import('${BASE}/systems/wonder-visual-catalog.ts');
       createWonderDiscoveryCeremony(layer, {
         title: 'Natural Wonder Discovered', wonderId: 'great_volcano', civId: 'player', coord: { q: 2, r: 3 },
@@ -41,7 +41,7 @@ const CEREMONIES: readonly CeremonyCase[] = [
     id: 'legendary-wonder-completion-ceremony',
     escapeResolves: true,
     mount: `
-      const { createLegendaryWonderCompletionCeremony } = await import('${BASE}/ui/legendary-wonder-completion-ceremony.ts');
+      const { createLegendaryWonderCompletionCeremony } = await import('${BASE}/adapters/ui/legendary-wonder-completion-ceremony.ts');
       const { getWonderVisualDefinition } = await import('${BASE}/systems/wonder-visual-catalog.ts');
       createLegendaryWonderCompletionCeremony(layer, {
         title: 'Legendary Wonder Completed', civId: 'player', cityId: 'city-river', wonderId: 'oracle-of-delphi',
@@ -57,7 +57,7 @@ const CEREMONIES: readonly CeremonyCase[] = [
     id: 'beast-slay-ceremony',
     escapeResolves: true,
     mount: `
-      const { showBeastSlayCeremony } = await import('${BASE}/ui/beast-slay-ceremony.ts');
+      const { showBeastSlayCeremony } = await import('${BASE}/adapters/ui/beast-slay-ceremony.ts');
       const { spriteArt } = await import('${BASE}/renderer/sprites/sprite-art.ts');
       showBeastSlayCeremony(layer, {
         beastName: 'Great Boar', unitType: 'warrior', slayerName: 'Rome', rewardLines: ['+25 gold', '+10 science'],
@@ -71,7 +71,7 @@ const CEREMONIES: readonly CeremonyCase[] = [
     id: 'event-chain-conclusion-ceremony',
     escapeResolves: true,
     mount: `
-      const { createEventChainConclusionCeremony } = await import('${BASE}/ui/event-chain-conclusion-ceremony.ts');
+      const { createEventChainConclusionCeremony } = await import('${BASE}/adapters/ui/event-chain-conclusion-ceremony.ts');
       createEventChainConclusionCeremony(layer, {
         civId: 'player', chainId: 'chain-1', kind: 'financial-panic', title: 'Financial Panic',
         optionLabel: 'Emergency Bailout', optionDescription: 'Pay a gold sum now to guarantee the treasury crisis passes quietly.',
@@ -83,7 +83,7 @@ const CEREMONIES: readonly CeremonyCase[] = [
     id: 'world-race-conclusion-ceremony',
     escapeResolves: true,
     mount: `
-      const { createWorldRaceConclusionCeremony } = await import('${BASE}/ui/world-race-conclusion-ceremony.ts');
+      const { createWorldRaceConclusionCeremony } = await import('${BASE}/adapters/ui/world-race-conclusion-ceremony.ts');
       createWorldRaceConclusionCeremony(layer, {
         kind: 'first-satellite', displayName: 'First Satellite', turn: 42, won: false, winnerName: null,
         rewardSummary: 'National prestige and a wave of new trade contracts follow the launch.',
@@ -96,7 +96,7 @@ const CEREMONIES: readonly CeremonyCase[] = [
     id: 'grand-contest-medal-ceremony',
     escapeResolves: true,
     mount: `
-      const { createGrandContestMedalCeremony } = await import('${BASE}/ui/grand-contest-medal-ceremony.ts');
+      const { createGrandContestMedalCeremony } = await import('${BASE}/adapters/ui/grand-contest-medal-ceremony.ts');
       createGrandContestMedalCeremony(layer, {
         civId: 'player', contestId: 'grand-exhibition', edition: 1, contestName: 'Grand Exhibition', icon: '🏛️',
         champion: true, headline: 'Gold medal and champion of the Grand Exhibition',

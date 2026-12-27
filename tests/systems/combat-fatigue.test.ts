@@ -13,7 +13,7 @@ import { foundCity } from '@/systems/city-system';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { healUnitForTurn } from '@/systems/unit-modifier-system';
-import { renderSelectedUnitInfo } from '@/ui/selected-unit-info';
+import { renderSelectedUnitInfo } from '@/adapters/ui/selected-unit-info';
 
 const HOME = { q: 0, r: 0 };
 const FRONT = { q: 1, r: 0 };

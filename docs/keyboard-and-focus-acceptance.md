@@ -14,8 +14,8 @@ How it is verified (Chromium, no pointer after the page loads, except where note
 | `tests/e2e/issue-1459-hotseat-later-stages.spec.ts` | Hot seat after the names: civilization pick, pass-the-device, personal difficulty, review, handoff, start |
 | `tests/e2e/issue-1459-ceremonies-and-failures.spec.ts` | Wonder discovery and completion, beast slay, event-chain, world-race and Grand Contest medal ceremonies mounted in a running campaign; a failing save and a failing map load, each retried by keyboard |
 | `tests/e2e/issue-1459-hotseat-handoff.spec.ts` | The hot-seat handoff is a keyboard-complete dialog that hides the game from assistive technology |
-| `tests/ui/pointer-only-controls.test.ts` | Source guard: no clickable `div`/`span` |
-| `tests/ui/modal-contract.test.ts`, `tests/application/panel-focus-manager.test.ts` | What each dialog declares; focus restore across stacked screens |
+| `tests/adapters/ui/pointer-only-controls.test.ts` | Source guard: no clickable `div`/`span` |
+| `tests/adapters/ui/modal-contract.test.ts`, `tests/application/panel-focus-manager.test.ts` | What each dialog declares; focus restore across stacked screens |
 
 Each browser spec runs the same checks on every screen (`tests/e2e/helpers/a11y-audit.ts`):
 focus lands inside the screen; Tab and Shift+Tab never leave it; **axe-core** reports nothing
@@ -56,11 +56,11 @@ view is off it). It scrolls the camera when it leaves the screen. A caption (`ro
 | Select a unit / inspect a tile / move / attack | `N`, map cursor + `Enter` (shared tap path, so shared legality) | keyboard-only spec (move) |
 | End turn | `E` or the End Turn button; the warning dialog is keyboard-complete | keyboard-only spec |
 | Open / close a panel | toolbar button, `Escape`; focus enters, returns to the opener | ingame spec for 9 panels |
-| City: queue production, switch section, cycle city, close | build items, section buttons (`aria-pressed`), `Previous`/`Next city`, `Close city panel`; also `Cities` overview -> `Open <city>` | ingame spec, `tests/ui/city-panel-keyboard.test.ts` |
+| City: queue production, switch section, cycle city, close | build items, section buttons (`aria-pressed`), `Previous`/`Next city`, `Close city panel`; also `Cities` overview -> `Open <city>` | ingame spec, `tests/adapters/ui/city-panel-keyboard.test.ts` |
 | Decision dialogs (end-turn warning, delete, worker warnings, required choices, boon, city capture, Great General and beast-hoard choices, foreign-city entry, Great General commands) | focus on the safe control, Tab trapped, `Escape` = Cancel where one exists | `modal-contract.test.ts`; end-turn warning also by the keyboard-only spec |
 | Ceremonies (wonder discovery/completion, beast slay, event-chain and world-race conclusions, Grand Contest medals) | already focus themselves and answer `Escape`; now also named dialogs with a Tab trap | `modal-contract.test.ts` declares the contract; ceremonies spec drives it in a browser |
 | Pause menu: resume, settings, new game | `Return to Game` first, `Escape` returns, the new-game confirmation starts on `Cancel`; every settings block is a named group | ingame spec |
-| Manual save, failed-save recovery, reload | pause menu -> `Save Game` -> name -> `Save`; reload; `Continue` | ingame spec (success path); failure path by `tests/ui/save-panel.test.ts` |
+| Manual save, failed-save recovery, reload | pause menu -> `Save Game` -> name -> `Save`; reload; `Continue` | ingame spec (success path); failure path by `tests/adapters/ui/save-panel.test.ts` |
 | Hot-seat handoff | focus starts inside; the whole UI layer is `inert` + `aria-hidden`; `I'm <player>` then `Start Turn` by keyboard; focus is not stranded after | handoff spec |
 
 ## What the audit found, and fixed
@@ -91,7 +91,7 @@ start on `Cancel`.
 ## Focus rules
 
 - A registry panel (`PANEL_REGISTRY`) or a screen/dialog marked with `markModal`
-  (`src/ui/modal-contract.ts`) is handled by `installPanelFocusManager`
+  (`src/adapters/ui/modal-contract.ts`) is handled by `installPanelFocusManager`
   (`src/application/panel-focus-manager.ts`): focus moves in when it opens, returns to the control that
   opened it when it closes (unless the player has since moved focus), and `role="dialog"` plus a
   name from its heading are applied. A multi-stage wizard (hot-seat setup) re-declares its title,

@@ -41,7 +41,7 @@ import type { OperationLandedEvent } from '@/core/types/espionage-incident';
 import { buildOperationEffect, isOperationMission } from '@/systems/espionage-missions';
 import { EXPOSE_SCANDAL_PENALTY } from '@/systems/espionage-scandal';
 import { autoExposeConfirmedIncidents, getGoPublicDenial, getOperationAttribution, getSpyCaptureRelationshipPenalty, goPublicAboutIncident, recordOperationIncident, traceOperationIncidents } from '@/systems/espionage-counterintel';
-import { getEspionagePanelData } from '@/ui/espionage-panel';
+import { getEspionagePanelData } from '@/adapters/ui/espionage-panel';
 import { routeIncidentTraced, routeOperationLanded, routeWentPublic } from '@/application/notification-routes/espionage-routes';
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';

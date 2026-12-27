@@ -18,13 +18,13 @@ import {
 } from '../../helpers/viewer-safety';
 import { owned, ownedAll } from '../../helpers/owned-state';
 
-vi.mock('@/ui/espionage-panel', async () => {
-  const actual = await vi.importActual<typeof import('@/ui/espionage-panel')>('@/ui/espionage-panel');
+vi.mock('@/adapters/ui/espionage-panel', async () => {
+  const actual = await vi.importActual<typeof import('@/adapters/ui/espionage-panel')>('@/adapters/ui/espionage-panel');
   return { ...actual, createEspionagePanel: vi.fn(() => document.createElement('div')) };
 });
 
-import { createEspionagePanel } from '@/ui/espionage-panel';
-import { panelViews } from '@/ui/panel-views';
+import { createEspionagePanel } from '@/adapters/ui/espionage-panel';
+import { panelViews } from '@/adapters/ui/panel-views';
 
 /**
  * #1002 differential cover for the remote-mission target picker (#1780).

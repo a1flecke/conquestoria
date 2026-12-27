@@ -3,8 +3,8 @@ paths:
   - "src/systems/minor-civ-graduation*"
   - "src/engine/turn/round-phases/minor-civ-graduation.ts"
   - "src/systems/diplomacy-war.ts"
-  - "src/ui/campaign-setup.ts"
-  - "src/ui/hotseat-setup.ts"
+  - "src/adapters/ui/campaign-setup.ts"
+  - "src/adapters/ui/hotseat-setup.ts"
   - "src/application/notification-routes/world-routes.ts"
   - "tests/**/*graduation*"
 ---

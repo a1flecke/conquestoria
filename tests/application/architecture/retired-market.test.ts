@@ -64,7 +64,7 @@ describe('#1516 MR19 — the retired market has no live consumer', () => {
   });
 
   it('the live marketplace panel advertises no purchase affordance or containment copy', () => {
-    const panel = readFileSync(join(SRC, 'ui/marketplace-panel.ts'), 'utf8');
+    const panel = readFileSync(join(SRC, 'adapters/ui/marketplace-panel.ts'), 'utf8');
     expect(panel).not.toContain('data-buy-resource-btn');
     expect(panel).not.toContain('resource-imports-rebuilding');
     expect(panel).not.toContain('Buy Resource');

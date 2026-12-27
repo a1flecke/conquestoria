@@ -11,7 +11,7 @@ import { createPanelRouter } from '@/application/panel-router';
 import type { PanelContext, PanelRegistry } from '@/application/panel-registry';
 import { calculateCivResearchOutput } from '@/systems/research-output-system';
 import { getUnmovedUnitsForEndTurn } from '@/systems/unit-lifecycle-system';
-import { panelViews } from '@/ui/panel-views';
+import { panelViews } from '@/adapters/ui/panel-views';
 import { setActiveContest } from '../../helpers/grand-contest-fixture';
 import {
   createHudController,

@@ -46,7 +46,7 @@ describe('#2056 A1: dependency-cruiser layer rules', () => {
       expect(layerAssignmentProblems(['src/unmapped.ts'])).toEqual([
         expect.stringMatching(/^src\/unmapped\.ts: belongs to 0 layers/),
       ]);
-      expect(layerAssignmentProblems(['src/ui/panel.ts', 'src/systems/combat.ts', 'src/main.ts'])).toEqual([]);
+      expect(layerAssignmentProblems(['src/adapters/ui/panel.ts', 'src/systems/combat.ts', 'src/main.ts'])).toEqual([]);
     });
 
     it('places notification routes in the application layer, not the ui adapter', () => {
@@ -56,16 +56,16 @@ describe('#2056 A1: dependency-cruiser layer rules', () => {
     });
 
     it('reports a new violation and a fixed violation still listed in the baseline', () => {
-      const known = violation('layer-domain-not-to-adapters', 'src/systems/a.ts', 'src/ui/b.ts');
-      const fresh = violation('layer-domain-not-to-adapters', 'src/systems/c.ts', 'src/ui/d.ts');
+      const known = violation('layer-domain-not-to-adapters', 'src/systems/a.ts', 'src/adapters/ui/b.ts');
+      const fresh = violation('layer-domain-not-to-adapters', 'src/systems/c.ts', 'src/adapters/ui/d.ts');
       expect(baselineProblems([known, fresh], [known])).toEqual([expect.stringMatching(/^new violation .*src\/systems\/c\.ts/)]);
       expect(baselineProblems([], [known])).toEqual([expect.stringMatching(/^fixed but still in the baseline .*src\/systems\/a\.ts/)]);
     });
 
     it('pruning removes fixed entries and never adds a current violation', () => {
-      const known = violation('layer-domain-not-to-adapters', 'src/systems/a.ts', 'src/ui/b.ts');
-      const fixed = violation('layer-domain-not-to-adapters', 'src/systems/e.ts', 'src/ui/f.ts');
-      const fresh = violation('layer-domain-not-to-adapters', 'src/systems/c.ts', 'src/ui/d.ts');
+      const known = violation('layer-domain-not-to-adapters', 'src/systems/a.ts', 'src/adapters/ui/b.ts');
+      const fixed = violation('layer-domain-not-to-adapters', 'src/systems/e.ts', 'src/adapters/ui/f.ts');
+      const fresh = violation('layer-domain-not-to-adapters', 'src/systems/c.ts', 'src/adapters/ui/d.ts');
       expect(prunedBaseline([known, fresh], [known, fixed])).toEqual([known]);
     });
 
@@ -81,8 +81,8 @@ describe('#2056 A1: dependency-cruiser layer rules', () => {
     });
 
     it('reports a rule whose from or to selects no source file', () => {
-      const rule = { name: 'ghost', from: { path: '^src/ghost/' }, to: { path: '^src/ui/' } };
-      expect(unusedSelectorProblems([rule], ['src/ui/panel.ts'])).toEqual(['ghost: its from matches no source file']);
+      const rule = { name: 'ghost', from: { path: '^src/ghost/' }, to: { path: '^src/adapters/ui/' } };
+      expect(unusedSelectorProblems([rule], ['src/adapters/ui/panel.ts'])).toEqual(['ghost: its from matches no source file']);
     });
   });
 });

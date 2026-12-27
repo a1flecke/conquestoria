@@ -9,7 +9,7 @@ const isUnitSprite = (unitType: string): unitType is keyof typeof UNIT_SPRITE_CA
 const isBuildingSprite = (buildingId: string): boolean => Object.prototype.hasOwnProperty.call(BUILDING_SPRITE_CATALOG, buildingId);
 
 /**
- * The renderer's sprite catalogs, as the DOM panels see them (#2056 B4). `main.ts` passes this in; `src/ui` reaches the
+ * The renderer's sprite catalogs, as the DOM panels see them (#2056 B4). `main.ts` passes this in; `src/adapters/ui` reaches the
  * art only through the `SpriteArt` port. Lookups are own-property checks, so an id such as `__proto__` has no art.
  */
 export const spriteArt: SpriteArt = {

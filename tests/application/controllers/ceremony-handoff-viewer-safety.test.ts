@@ -9,7 +9,7 @@ import type { GrandContestMedalMomentItem } from '@/systems/grand-contest-presen
 import { getWonderVisualDefinition } from '@/systems/wonder-visual-catalog';
 import { createPanelHost } from '@/application/panel-host';
 import { createCeremonyCoordinator } from '@/application/controllers/ceremony-coordinator';
-import { panelViews } from '@/ui/panel-views';
+import { panelViews } from '@/adapters/ui/panel-views';
 import {
   expectHotSeatDifferential,
   expectViewerSafety,

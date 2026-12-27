@@ -131,11 +131,11 @@ describe('#2056 A2: module rules compiled into dependency-cruiser', () => {
 
   describe('each kind fails when it should and only then (generated trees)', () => {
     it('forbidden-import reports a runtime and a type-only edge alike', async () => {
-      const rule: ModuleRule = { id: 'ui-not-core', kind: 'forbidden-import', from: 'src/ui/**', to: 'src/systems/core', why: WHY };
-      const tree = { 'src/ui/panel.ts': ['src/systems/core.ts'], 'src/ui/typed.ts': [`${TYPE_ONLY}src/systems/core.ts`], 'src/systems/other.ts': ['src/systems/core.ts'] };
+      const rule: ModuleRule = { id: 'ui-not-core', kind: 'forbidden-import', from: 'src/adapters/ui/**', to: 'src/systems/core', why: WHY };
+      const tree = { 'src/adapters/ui/panel.ts': ['src/systems/core.ts'], 'src/adapters/ui/typed.ts': [`${TYPE_ONLY}src/systems/core.ts`], 'src/systems/other.ts': ['src/systems/core.ts'] };
       expect(await cruiseTree(tree, [rule])).toEqual([
-        { rule: 'ui-not-core', from: 'src/ui/panel.ts', to: 'src/systems/core.ts' },
-        { rule: 'ui-not-core', from: 'src/ui/typed.ts', to: 'src/systems/core.ts' },
+        { rule: 'ui-not-core', from: 'src/adapters/ui/panel.ts', to: 'src/systems/core.ts' },
+        { rule: 'ui-not-core', from: 'src/adapters/ui/typed.ts', to: 'src/systems/core.ts' },
       ]);
     }, simTimeout(CRUISE_SOLO_MS));
 
@@ -237,8 +237,8 @@ describe('#2056 A2: module rules compiled into dependency-cruiser', () => {
     it('globs: * stays inside a path segment, ** crosses directories, and only .ts/.tsx files match', () => {
       expect(matchesGlob('src/systems/crisis-*', 'src/systems/crisis-effects.ts')).toBe(true);
       expect(matchesGlob('src/systems/crisis-*', 'src/systems/sub/crisis-effects.ts')).toBe(false);
-      expect(matchesGlob('src/ui/**', 'src/ui/panels/deep/x.tsx')).toBe(true);
-      expect(matchesGlob('src/ui/**', 'src/uix/y.ts')).toBe(false);
+      expect(matchesGlob('src/adapters/ui/**', 'src/adapters/ui/panels/deep/x.tsx')).toBe(true);
+      expect(matchesGlob('src/adapters/ui/**', 'src/uix/y.ts')).toBe(false);
       expect(matchesGlob('src/core/types', 'src/core/types/ids.ts')).toBe(false);
     });
 

@@ -9,7 +9,7 @@ paths:
   - "src/systems/city-siege-system.ts"
   - "src/systems/city-removal-records.ts"
   - "src/systems/breakaway-system.ts"
-  - "src/ui/*wonder*"
+  - "src/adapters/ui/*wonder*"
   - "src/renderer/wonders/**"
   - "tests/**/*wonder*"
   - "tests/systems/wonder-codex/**"
@@ -75,7 +75,7 @@ the *current* roster, so a new wonder is checked automatically. The examples and
 
 - **`getLegendaryWonderPresentationForCity` sorts by `visibleState` tier, then `era` ascending, then name** before
   `wonder-panel.ts` takes the top 3. A new low-era wonder may legitimately push a higher-era one out of "recommended".
-  Do not change the sort; neutralise the new wonder in the test fixture (`tests/ui/wonder-panel.test.ts` or any
+  Do not change the sort; neutralise the new wonder in the test fixture (`tests/adapters/ui/wonder-panel.test.ts` or any
   bounded top-N assertion).
 
 ## Codex Images: one pipeline, generated art, no shared stand-ins (#609)
@@ -97,5 +97,5 @@ the *current* roster, so a new wonder is checked automatically. The examples and
 - [ ] `research_count` steps: "Complete N more X".
 - [ ] Natural wonders on a new terrain: run the claim/work tests first.
 - [ ] Codex content: update `docs/wonder-codex-source-ledger.md` in the same change ("Codex Source Ledger Sync").
-- [ ] Check `tests/ui/wonder-panel.test.ts` for top-N assumptions your wonder displaces ("Recommended-List Ranking").
+- [ ] Check `tests/adapters/ui/wonder-panel.test.ts` for top-N assumptions your wonder displaces ("Recommended-List Ranking").
 - [ ] Run `yarn test`.

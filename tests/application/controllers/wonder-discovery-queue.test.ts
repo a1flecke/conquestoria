@@ -6,7 +6,7 @@ import type { WonderDiscoveryRevealItem } from '@/systems/wonder-discovery-revea
 import { getWonderVisualDefinition } from '@/systems/wonder-visual-catalog';
 import type { WonderDiscoveryCeremonyAction } from '@/application/panel-views-port';
 import { createWonderDiscoveryRevealQueue } from '@/application/controllers/wonder-discovery-queue';
-import { panelViews } from '@/ui/panel-views';
+import { panelViews } from '@/adapters/ui/panel-views';
 
 function item(wonderId: string, q: number): WonderDiscoveryRevealItem {
   return {

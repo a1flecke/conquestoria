@@ -11,7 +11,7 @@ import { estimateTurnsToComplete } from '@/systems/pacing-model';
 import { enqueueResearch } from '@/systems/planning-system';
 import { calculateCivResearchOutput } from '@/systems/research-output-system';
 import { getEffectiveTechCost, getTechById, startResearch, TECH_TREE } from '@/systems/tech-system';
-import { createTechPanel, formatTechNodeEta } from '@/ui/tech-panel';
+import { createTechPanel, formatTechNodeEta } from '@/adapters/ui/tech-panel';
 import { simTimeout } from '../helpers/sim-timeout';
 import { owned } from '../helpers/owned-state';
 

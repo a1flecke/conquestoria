@@ -310,7 +310,7 @@ describe('#2253 simulation-only corpus fingerprint', () => {
     expect(files.some(file => file.startsWith('src/engine/ai/'))).toBe(true);
     expect(files).toContain('yarn.lock');
 
-    for (const nonSimPrefix of ['src/ui/', 'src/renderer/', 'src/adapters/audio/', 'src/adapters/input/', 'src/adapters/platform/', 'src/application/']) {
+    for (const nonSimPrefix of ['src/adapters/ui/', 'src/renderer/', 'src/adapters/audio/', 'src/adapters/input/', 'src/adapters/platform/', 'src/application/']) {
       expect(files.some(file => file.startsWith(nonSimPrefix)), `${nonSimPrefix} must not invalidate corpus cache`).toBe(false);
     }
 
@@ -319,7 +319,7 @@ describe('#2253 simulation-only corpus fingerprint', () => {
       ['yarn.lock', 'lock-v1'],
     ]);
     const before = computeCorpusFingerprint(['src/engine/ai/ai-tactics.ts', 'yarn.lock'], file => fakeContents.get(file) ?? '');
-    fakeContents.set('src/ui/hud.ts', 'edited-ui-button');
+    fakeContents.set('src/adapters/ui/hud.ts', 'edited-ui-button');
     const afterUiEdit = computeCorpusFingerprint(['src/engine/ai/ai-tactics.ts', 'yarn.lock'], file => fakeContents.get(file) ?? '');
     expect(afterUiEdit).toBe(before);
 

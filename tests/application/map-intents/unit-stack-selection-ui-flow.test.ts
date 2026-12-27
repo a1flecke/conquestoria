@@ -3,8 +3,8 @@
 import { describe, expect, it } from 'vitest';
 import type { GameState, Unit } from '@/core/types';
 import { handleFriendlyUnitStackTap } from '@/application/map-intents/unit-stack-selection';
-import { renderSelectedUnitInfo } from '@/ui/selected-unit-info';
-import { renderUnitStackPanel } from '@/ui/unit-stack-panel';
+import { renderSelectedUnitInfo } from '@/adapters/ui/selected-unit-info';
+import { renderUnitStackPanel } from '@/adapters/ui/unit-stack-panel';
 
 function unit(id: string, type: Unit['type']): Unit {
   return {

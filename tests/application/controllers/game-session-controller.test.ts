@@ -19,10 +19,10 @@ import {
   type GameSessionAudio,
   type GameSessionDevHarness,
 } from '@/application/controllers/game-session-controller';
-import type { VictoryProgressSection } from '@/ui/victory-progress-panel';
+import type { VictoryProgressSection } from '@/adapters/ui/victory-progress-panel';
 import { createModuleBackedSaveRepository } from '../../helpers/module-backed-save-repository';
 import { mapInputDevices } from '@/adapters/input/map-input-devices';
-import { panelViews } from '@/ui/panel-views';
+import { panelViews } from '@/adapters/ui/panel-views';
 import { owned } from '../../helpers/owned-state';
 
 vi.mock('@/adapters/storage/save-manager', async () => {

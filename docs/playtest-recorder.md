@@ -101,7 +101,7 @@ other `schemaVersion`; a recorder change that bumps the version needs the report
 ## Tests
 
 `tests/application/playtest-recorder.test.ts` (fake session, fake clock, canonical predicates, hot seat, export shape),
-`tests/ui/playtest-export-button.test.ts`, the flag-off/on composition cases in `tests/application/bootstrap.test.ts`,
+`tests/adapters/ui/playtest-export-button.test.ts`, the flag-off/on composition cases in `tests/application/bootstrap.test.ts`,
 and the browser spec `tests/e2e/issue-1244-playtest-recorder.spec.ts` (flag off shows nothing; flag on plays two
 real turns, uses the Council and exports through the real download path). Set `PLAYTEST_SAMPLE_OUT=<path>` when
 running that spec to keep the exported file.

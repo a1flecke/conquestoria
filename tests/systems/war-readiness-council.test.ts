@@ -12,7 +12,7 @@ import { declareWarGoal } from '@/systems/war-goal-system';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { AI_A, AI_B, HUMAN_A, HUMAN_B, setNationalIntent } from '../helpers/viewer-knowledge-fixtures';
 import { addCity, pickSites, twoCityWorld } from '../helpers/assessment-fixtures';
-import { createCouncilPanel } from '@/ui/council-panel';
+import { createCouncilPanel } from '@/adapters/ui/council-panel';
 import { expectHotSeatDifferential, expectViewerSafety } from '../helpers/viewer-safety';
 import { perturbHiddenStateForViewer } from '../helpers/hidden-state';
 import { owned } from '../helpers/owned-state';

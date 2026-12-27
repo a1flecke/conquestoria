@@ -12,7 +12,7 @@ import {
   createPlayerActionController,
   type PlayerActionControllerDeps,
 } from '@/application/controllers/player-action-controller';
-import { panelViews } from '@/ui/panel-views';
+import { panelViews } from '@/adapters/ui/panel-views';
 import {
   expectViewerSafety,
   type ViewerSurface,

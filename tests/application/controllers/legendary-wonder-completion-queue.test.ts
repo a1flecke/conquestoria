@@ -4,7 +4,7 @@ import { getWonderVisualDefinition } from '@/systems/wonder-visual-catalog';
 import type { LegendaryWonderCompletionCeremonyItem } from '@/systems/legendary-wonder-completion-presentation';
 import type { LegendaryWonderCompletionCeremonyAction } from '@/application/panel-views-port';
 import { createLegendaryWonderCompletionQueue } from '@/application/controllers/legendary-wonder-completion-queue';
-import { panelViews } from '@/ui/panel-views';
+import { panelViews } from '@/adapters/ui/panel-views';
 
 function item(overrides: Partial<LegendaryWonderCompletionCeremonyItem> = {}): LegendaryWonderCompletionCeremonyItem {
   return {

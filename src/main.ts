@@ -4,9 +4,9 @@ import { createSaveStore } from '@/adapters/storage/save-file-transfer';
 import { createSaveRepository } from '@/application/save-repository';
 import { spriteArt } from '@/renderer/sprites/sprite-art';
 import { mapInputDevices } from '@/adapters/input/map-input-devices';
-import { panelViews } from '@/ui/panel-views';
-import { createPlaytestExportButton } from '@/ui/playtest-export-button';
-import { registerMinorCivNotificationListeners } from '@/ui/minor-civ-notification-listeners';
+import { panelViews } from '@/adapters/ui/panel-views';
+import { createPlaytestExportButton } from '@/adapters/ui/playtest-export-button';
+import { registerMinorCivNotificationListeners } from '@/adapters/ui/minor-civ-notification-listeners';
 import { warmCampaignAssets } from '@/renderer/campaign-asset-warmup';
 import { getSaveFileAdapter } from '@/adapters/platform/save-file-adapter';
 import { registerConquestoriaServiceWorker } from '@/adapters/platform/service-worker';
@@ -116,7 +116,7 @@ const composition: AppComposition = createAppComposition({
   devHarness: import.meta.env.DEV || import.meta.env.MODE === 'e2e'
     ? async () => {
       const { createDevHarness } = await import('@/adapters/devtools/e2e-dev-harness');
-      const { devPanelKit } = await import('@/ui/dev-panel-kit');
+      const { devPanelKit } = await import('@/adapters/ui/dev-panel-kit');
       return createDevHarness({ saves, kit: devPanelKit });
     }
     : undefined,

@@ -4,7 +4,7 @@ import { registerDiplomacyPresentation } from '@/application/presentation/regist
 import { makePresentationContext } from '../../helpers/presentation-context';
 
 // Minimal civ shape matching the pattern already used in
-// tests/ui/notification-routing.test.ts for opportunistic-war's witness gate.
+// tests/adapters/ui/notification-routing.test.ts for opportunistic-war's witness gate.
 function civ(overrides: { knownCivilizations?: string[] } = {}) {
   return {
     id: 'x',

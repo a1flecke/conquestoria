@@ -3,7 +3,7 @@ import { draftOf } from '@/kernel/immutability';
 import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { panelViews } from '@/ui/panel-views';
+import { panelViews } from '@/adapters/ui/panel-views';
 import { createNewGame } from '@/engine/setup/game-state';
 import { EventBus } from '@/kernel/event-bus';
 import { createGameSession } from '@/application/game-session';
@@ -39,10 +39,10 @@ function placeCity(state: WorkingState, id: string, owner: string, position: Hex
   return city;
 }
 
-vi.mock('@/ui/establish-route-panel', () => ({
+vi.mock('@/adapters/ui/establish-route-panel', () => ({
   openEstablishRoutePanel: vi.fn(),
 }));
-import { openEstablishRoutePanel } from '@/ui/establish-route-panel';
+import { openEstablishRoutePanel } from '@/adapters/ui/establish-route-panel';
 import { createModuleBackedSaveRepository } from '../../helpers/module-backed-save-repository';
 import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 

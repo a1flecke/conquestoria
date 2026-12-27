@@ -12,7 +12,7 @@ import {
   resolveMissionResult,
   processEspionageTurn,
 } from '@/systems/espionage-system';
-import { getEspionagePanelData } from '@/ui/espionage-panel';
+import { getEspionagePanelData } from '@/adapters/ui/espionage-panel';
 import { processTurn } from '@/engine/turn/turn-manager';
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
@@ -334,7 +334,7 @@ describe('D4 occupancy: one spy per city', () => {
 // #26: hot-seat: getEspionagePanelData uses currentPlayer, not hardcoded 'player'
 describe('hot-seat: panel data uses currentPlayer', () => {
   it('returns data for currentPlayer civ even when it is not "player"', async () => {
-    const { getEspionagePanelData } = await import('@/ui/espionage-panel');
+    const { getEspionagePanelData } = await import('@/adapters/ui/espionage-panel');
     const state = makeMinimalGameState({ currentPlayer: 'enemy' });
     const spy = makeTestSpy('spy-e1', 'enemy', { status: 'idle' });
     state.espionage!.enemy = { ...createEspionageCivState(), maxSpies: 2, spies: { 'spy-e1': spy } };
@@ -529,4 +529,4 @@ describe('AI parity — steal-tech dedup', () => {
   });
 });
 
-// DOM test for mission success % lives in tests/ui/espionage-panel.test.ts (jsdom env required)
+// DOM test for mission success % lives in tests/adapters/ui/espionage-panel.test.ts (jsdom env required)

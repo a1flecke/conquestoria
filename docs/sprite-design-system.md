@@ -117,7 +117,7 @@ Live render surfaces:
   back to the `PRODUCTION_ICONS` emoji while sprites load; a queued legendary wonder with production art (#613) draws that art,
   and any other legendary wonder keeps the construction emoji.
   Canvas-rasterized, always static (see sprite-loader.ts's two-pipeline note below).
-- **City panel Buildings list** — `src/ui/city-panel-building-icon.ts`'s
+- **City panel Buildings list** — `src/adapters/ui/city-panel-building-icon.ts`'s
   `getAnimatedBuildingIconHtml()` (fed the renderer's art through the `SpriteArt` port, #2056 B4) renders every *built* building as a small (36px) animated
   `.cq-v2` DOM sprite next to its row, picking up `sprite-animations-v2.css` idle animation for
   free. Falls back to `PRODUCTION_ICON_FALLBACK` (🏗️) for the ~70 of 74 legendary-wonder ids with
@@ -288,7 +288,7 @@ Era 8–9: `eiffel-tower`, `brooklyn-bridge`, `trans-siberian-railway`, `panama-
 |---|---|---|
 | Map wonder badge | the PNG, drawn inside the aura; **the canvas drawing is the fallback** (offline, 404, still loading) | `drawLegendaryWonderLandmarkGlyph` + `legendary-wonder-art-loader.ts` |
 | Map city production badge | the PNG for a queued `legendary:<id>`; other wonders keep the construction emoji | `drawCityProductionBadgePass` |
-| City panel chooser / "Producing" / queue rows | a 28 px `<img>` in place of the shared wonder emoji | `src/ui/legendary-wonder-icon.ts` (`productionIconHtml` + `hydrateLegendaryWonderIcons`) |
+| City panel chooser / "Producing" / queue rows | a 28 px `<img>` in place of the shared wonder emoji | `src/adapters/ui/legendary-wonder-icon.ts` (`productionIconHtml` + `hydrateLegendaryWonderIcons`) |
 | Wonder panel project cards, Codex page hero | the same art beside the title / hero; the Codex keeps its credited source photo | `createLegendaryWonderThumbnail` via `legendary-wonder-icon.ts` |
 
 Behaviour worth knowing: the art is static, so these six wonders no longer play their canvas glints (`metadata.motion`) while the

@@ -8,7 +8,7 @@ import { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { createUnitTurnFlow, type UnitTurnFlowDeps } from '@/application/controllers/unit-turn-flow';
-import { panelViews } from '@/ui/panel-views';
+import { panelViews } from '@/adapters/ui/panel-views';
 import { createGameSession } from '@/application/game-session';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });

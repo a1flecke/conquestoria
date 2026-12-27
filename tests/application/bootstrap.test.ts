@@ -14,8 +14,8 @@ import { createUserSettingsStore } from '@/application/user-settings-store';
 import { createFakeSaveRepository } from '../helpers/fake-save-repository';
 import { spriteArt } from '../helpers/sprite-art';
 import { mapInputDevices } from '@/adapters/input/map-input-devices';
-import { panelViews } from '@/ui/panel-views';
-import { createPlaytestExportButton } from '@/ui/playtest-export-button';
+import { panelViews } from '@/adapters/ui/panel-views';
+import { createPlaytestExportButton } from '@/adapters/ui/playtest-export-button';
 
 vi.mock('@/application/presentation/register-all', async () => {
   const actual = await vi.importActual<typeof registerAllModule>('@/application/presentation/register-all');

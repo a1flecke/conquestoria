@@ -24,7 +24,7 @@
  * This module exists so the pre-split public surface stays importable by the
  * many existing callers (the espionage test suites in particular). It
  * re-exports only that public surface; new production code should import the
- * specific domain module, and `src/ui/**` should import
+ * specific domain module, and `src/adapters/ui/**` should import
  * `espionage-presentation.ts` instead of reaching for the mutation modules.
  */
 export { MISSION_BASE_SUCCESS, ESPIONAGE_TECH_MAX_SPIES, getAvailableMissions, getMissionDuration, missionRequiresPlacedSpy } from './espionage-catalog';

@@ -1,18 +1,18 @@
 ---
 name: button-styling
-description: Use when creating or editing any button in src/ui/. Enforces the createGameButton design system so all buttons have consistent visual styling and 44px touch targets.
+description: Use when creating or editing any button in src/adapters/ui/. Enforces the createGameButton design system so all buttons have consistent visual styling and 44px touch targets.
 paths:
-  - "src/ui/**"
+  - "src/adapters/ui/**"
 ---
 
 # Button Styling — Conquestoria Design System
 
-Every button in `src/ui/` must use `createGameButton()` from `src/ui/ui-kit.ts`. Do not call `document.createElement('button')` directly in UI files except inside `ui-kit.ts` itself or `primary-action-bar.ts` (which has a custom icon+label design).
+Every button in `src/adapters/ui/` must use `createGameButton()` from `src/adapters/ui/ui-kit.ts`. Do not call `document.createElement('button')` directly in UI files except inside `ui-kit.ts` itself or `primary-action-bar.ts` (which has a custom icon+label design).
 
 ## Import
 
 ```ts
-import { createGameButton } from '@/ui/ui-kit';
+import { createGameButton } from '@/adapters/ui/ui-kit';
 ```
 
 ## API
@@ -110,4 +110,4 @@ All variants enforce `min-height: 44px; min-width: 44px`. Do not override these 
 
 ## Hook enforcement
 
-The `check-src-edit` PostToolUse hook will flag any `createElement('button')` in `src/ui/` that lacks an adjacent style assignment. Fix the violation before continuing.
+The `check-src-edit` PostToolUse hook will flag any `createElement('button')` in `src/adapters/ui/` that lacks an adjacent style assignment. Fix the violation before continuing.

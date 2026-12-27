@@ -4,8 +4,8 @@ import type { SelectionStore, SoundCue } from '@/application/ports';
 import type { PresentationContext } from '@/application/presentation/register-all';
 import { NO_LAND_UNIT_WATER_RECOVERY } from '@/systems/unit-water-recovery';
 import type { NotificationSink } from '@/application/notification-routes/notification-sink';
-import { showBeastSightingBanner } from '@/ui/beast-sighting-banner';
-import { showBeastSlayCeremony } from '@/ui/beast-slay-ceremony';
+import { showBeastSightingBanner } from '@/adapters/ui/beast-sighting-banner';
+import { showBeastSlayCeremony } from '@/adapters/ui/beast-slay-ceremony';
 import { spriteArt } from './sprite-art';
 
 function makeSelectionStoreDouble(): SelectionStore {

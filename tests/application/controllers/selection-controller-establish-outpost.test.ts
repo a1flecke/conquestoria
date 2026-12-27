@@ -4,7 +4,7 @@ import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
 //
 // Isolated from selection-controller.test.ts because this file mocks
-// `@/ui/selected-unit-info` module-wide (vi.mock hoists to the top of the
+// `@/adapters/ui/selected-unit-info` module-wide (vi.mock hoists to the top of the
 // file) to capture the ~30 callbacks `selectUnit` wires into it -- doing
 // that in the same file as tests asserting real DOM rendering would break
 // those tests.
@@ -25,11 +25,11 @@ import {
 } from '@/application/controllers/selection-controller';
 import * as resourceAcquisition from '@/systems/resource-acquisition-system';
 import * as saveManager from '@/adapters/storage/save-manager';
-import * as selectedUnitInfo from '@/ui/selected-unit-info';
+import * as selectedUnitInfo from '@/adapters/ui/selected-unit-info';
 import { createModuleBackedSaveRepository } from '../../helpers/module-backed-save-repository';
-import { panelViews } from '@/ui/panel-views';
+import { panelViews } from '@/adapters/ui/panel-views';
 
-vi.mock('@/ui/selected-unit-info', () => ({
+vi.mock('@/adapters/ui/selected-unit-info', () => ({
   renderSelectedUnitInfo: vi.fn(),
 }));
 vi.mock('@/adapters/storage/save-manager', async () => {

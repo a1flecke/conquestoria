@@ -20,7 +20,7 @@ import { requireIndex } from '@/systems/record-entry';
  * `createCityPanel`'s `onAppeaseFaction`/`onConcedeToMovement` callbacks
  * depend on it.
  *
- * Everything this file calls that is a pure `@/systems/*` or `@/ui/*` helper
+ * Everything this file calls that is a pure `@/systems/*` or `@/adapters/ui/*` helper
  * is imported directly, matching the precedent set by every prior controller
  * in this arc. Only concrete platform services, sibling controllers, and the
  * main.ts-local `openDiplomacyPanel` function are threaded through as deps.

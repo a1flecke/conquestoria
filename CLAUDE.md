@@ -121,7 +121,7 @@ A PostToolUse hook (`.claude/hooks/check-src-edit.sh`) checks TypeScript edits u
 ## Skills
 
 Project skills live in `.claude/skills/<name>/SKILL.md`, the only layout Claude Code discovers (https://code.claude.com/docs/en/skills). Each is shared with the other agents through an `.agents/skills/<name>/SKILL.md` symlink; an agent-only skill records why in a `parity-exemption` frontmatter line. The `skill-parity` rule in `scripts/check-agent-policy-parity.mjs` enforces both (#2007):
-- `.claude/skills/button-styling/SKILL.md` — `createGameButton()` API reference; invoke before writing any button in `src/ui/`
+- `.claude/skills/button-styling/SKILL.md` — `createGameButton()` API reference; invoke before writing any button in `src/adapters/ui/`
 - `.claude/skills/work-issue/SKILL.md` — implement a GitHub issue end-to-end in a worktree through verification and a PR (never merging)
 - `.claude/skills/generate-sprite-prompt/SKILL.md` — invoke whenever the user asks to add sprites, terrain tiles, animations, improvement markers, or wonder graphics, or asks you to generate a Claude Design prompt for any visual asset
 

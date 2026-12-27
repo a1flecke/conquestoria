@@ -9,7 +9,7 @@ import { buildBuildingArtSvg } from '@/renderer/buildings/building-art-sprite';
 import { BUILDING_SPRITE_CATALOG } from '@/renderer/sprites/sprite-catalog';
 import { derivePalette } from '@/renderer/sprites/sprite-system';
 import { BUILDINGS } from '@/systems/city-system';
-import { getAnimatedBuildingIconHtml } from '@/ui/city-panel-building-icon';
+import { getAnimatedBuildingIconHtml } from '@/adapters/ui/city-panel-building-icon';
 import { getUnpaintedBuildingId } from '../../helpers/unpainted-buildings';
 
 const ROOT = resolve(__dirname, '../../..');

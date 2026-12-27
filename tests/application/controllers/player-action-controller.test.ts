@@ -34,7 +34,7 @@ function fakeFailedMove(message: string): ExecuteUnitMoveResult {
 vi.mock('@/application/controllers/unit-turn-flow', () => ({ createUnitTurnFlow: vi.fn(() => ({ mocked: 'unit-turn-flow' })) }));
 
 import { createUnitTurnFlow } from '@/application/controllers/unit-turn-flow';
-import { panelViews } from '@/ui/panel-views';
+import { panelViews } from '@/adapters/ui/panel-views';
 
 function mockedCallArg<T = unknown>(mockFn: unknown, callIndex: number, argIndex: number): T {
   return fixtureValue((mockFn as ReturnType<typeof vi.fn>).mock.calls[callIndex])[argIndex] as T;

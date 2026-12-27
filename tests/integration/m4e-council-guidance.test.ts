@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
 import { describe, expect, it } from 'vitest';
-import { createCouncilPanel } from '@/ui/council-panel';
-import { makeCouncilFixture } from '../ui/helpers/council-fixture';
+import { createCouncilPanel } from '@/adapters/ui/council-panel';
+import { makeCouncilFixture } from '../adapters/ui/helpers/council-fixture';
 
 describe('m4e council guidance', () => {
   it('answers what to do next and why without leaking hidden cities or civs', () => {
