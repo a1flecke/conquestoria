@@ -7,6 +7,7 @@ import { isTrustedObservedLastSeenTile } from '@/systems/last-seen-presentation'
 import { mapTileCoordKeys, mapTileKeys } from '@/systems/map-tile-keys';
 import { entryOf, requireIndex } from '@/systems/record-entry';
 import { getSeenForeignOccupiedKeys } from '@/systems/unit-movement-validation';
+import { getMajorCiv } from '@/systems/civilization-liveness';
 
 /** Terrain and ownership actually observed by this actor, shared by planning and tactics. */
 export function buildKnownPathMap(state: Readonly<GameState>, civId: string): KnownMap {
@@ -177,7 +178,7 @@ export function visibleForeignUnitKeys(state: GameState, civId: string): Set<str
 
 /** #1693: the barbarian camps this civ has explored. It remembers a camp like a city, in sight or not. */
 export function knownCampKeys(state: GameState, civId: string): Set<string> {
-  const visibility = entryOf(state.civilizations, civId)?.visibility;
+  const visibility = getMajorCiv(state.civilizations, civId)?.visibility;
   if (!visibility) return new Set();
   return new Set(Object.values(state.barbarianCamps)
     .filter(camp => getVisibility(visibility, camp.position) !== 'unexplored')

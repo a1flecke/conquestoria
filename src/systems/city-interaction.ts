@@ -1,5 +1,4 @@
 import type { City, GameState, Unit } from '@/core/types';
-import { requireIndex } from '@/systems/record-entry';
 import { canUnitAttackTarget } from '@/systems/attack-targeting';
 import { canUnitOccupyCity } from '@/systems/city-capture-system';
 import { canSpendUnitAction } from '@/systems/unit-order-state';
@@ -10,6 +9,7 @@ import { calculateCityAssaultStrengths, getCityIntrinsicStrength, getCityOwnerBo
 import { mapDistance, hexKey } from '@/kernel/hex-utils';
 import { isHostileOwnerTo } from '@/systems/owner-hostility';
 import { UNIT_DEFINITIONS, describeCitySiegeRole } from '@/systems/unit-definitions';
+import { requireMajorCiv } from '@/systems/civilization-liveness';
 
 /**
  * #966: the single source of truth for "what can this unit do to this city".
@@ -133,7 +133,7 @@ export function resolveCityInteraction(
   available.push({
     kind: 'capture',
     winProbability: strengths.winProbability,
-    failureHpLoss: getFailedAssaultHpLossRange(city, requireIndex(state.civilizations, city.owner), unit, strengths.attackerStrength),
+    failureHpLoss: getFailedAssaultHpLossRange(city, requireMajorCiv(state.civilizations, city.owner, 'resolveCityInteraction'), unit, strengths.attackerStrength),
     attackerStrength: strengths.attackerStrength,
     defenseBefore: getCityIntrinsicStrength(city, techs, 'land'),
     defenseAfter: strengths.intrinsicStrength,

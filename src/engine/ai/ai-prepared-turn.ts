@@ -46,7 +46,7 @@ import { copyObjectiveTarget } from '@/systems/ai-objective-target';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { findPath } from '@/systems/unit-pathfinding';
 import { findCityUnitSpawnTile } from '@/systems/unit-spawn-placement';
-import { getCivilizationLiveness, getMajorCiv } from '@/systems/civilization-liveness';
+import { getCivilizationLiveness, getMajorCiv, requireMajorCiv } from '@/systems/civilization-liveness';
 import { getAvailableActions } from '@/systems/diplomacy-system';
 import { hasArmsControlTreaty } from '@/systems/diplomacy-treaties';
 import { buildDominationKnowledge } from '@/systems/domination-knowledge';
@@ -194,7 +194,7 @@ function objectiveCandidates(
   posture: NationalIntentPosture,
   personalityWarTargets: ReadonlySet<string>,
 ): { candidates: AIObjectiveCandidate[]; settlementOnly: AIObjectiveCandidate[] } {
-  const actor = entryOf(state.civilizations, civId);
+  const actor = getMajorCiv(state.civilizations, civId);
   const operationalAnchors = perception.ownCities.length > 0
     ? perception.ownCities.map(city => city.position)
     : perception.ownUnits
@@ -897,7 +897,7 @@ export function prepareMajorCivStrategicPlan(
   civId: string,
 ): PreparedMajorCivPlan {
   const state = planningSnapshot as GameState;
-  const civ = requireIndex(state.civilizations, civId);
+  const civ = requireMajorCiv(state.civilizations, civId, 'prepareMajorCivStrategicPlan');
   const actorEra = resolveCivilizationEra(civ.techState.completed);
   const perception = buildMajorCivPerception(state, civId);
   const knownMap = buildKnownPathMap(state, civId);

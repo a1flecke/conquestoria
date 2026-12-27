@@ -11,7 +11,7 @@ import { getSpyCaptureRelationshipPenalty, expelSpy, executeSpy, startInterrogat
 import { getCapitalCity } from '@/systems/capital-system';
 import type { PlayerActionController, PlayerActionControllerDeps } from './player-action-shared';
 import { withUnit } from '@/systems/unit-record';
-import { withMajorCiv } from '@/systems/civilization-liveness';
+import { withMajorCiv, requireMajorCiv } from '@/systems/civilization-liveness';
 
 export interface PlayerEspionageCapture {
   showEspionageCaptureChoice: PlayerActionController['showEspionageCaptureChoice'];
@@ -101,15 +101,15 @@ export function createPlayerEspionageCapture(deps: PlayerActionControllerDeps): 
               civilizations: {
                 ...deps.session.getState().civilizations,
                 [captorId]: {
-                  ...requireIndex(deps.session.getState().civilizations, captorId),
+                  ...requireMajorCiv(deps.session.getState().civilizations, captorId, 'expel captured spy'),
                   diplomacy: recordSpyCaught(modifyRelationship(
-                    requireIndex(deps.session.getState().civilizations, captorId).diplomacy, spyOwner, relPenalty,
+                    requireMajorCiv(deps.session.getState().civilizations, captorId, 'expel captured spy').diplomacy, spyOwner, relPenalty,
                   ), spyOwner, expelTurn),
                 },
                 [spyOwner]: {
-                  ...requireIndex(deps.session.getState().civilizations, spyOwner),
+                  ...requireMajorCiv(deps.session.getState().civilizations, spyOwner, 'expel captured spy'),
                   diplomacy: recordSpyCaught(modifyRelationship(
-                    requireIndex(deps.session.getState().civilizations, spyOwner).diplomacy, captorId, relPenalty,
+                    requireMajorCiv(deps.session.getState().civilizations, spyOwner, 'expel captured spy').diplomacy, captorId, relPenalty,
                   ), captorId, expelTurn),
                 },
               },
@@ -169,15 +169,15 @@ export function createPlayerEspionageCapture(deps: PlayerActionControllerDeps): 
                     civilizations: {
                       ...liveState.civilizations,
                       [captorId]: {
-                        ...requireIndex(liveState.civilizations, captorId),
+                        ...requireMajorCiv(liveState.civilizations, captorId, 'execute captured spy'),
                         diplomacy: recordSpyCaught(modifyRelationship(
-                          requireIndex(liveState.civilizations, captorId).diplomacy, spyOwner, relPenalty * 2,
+                          requireMajorCiv(liveState.civilizations, captorId, 'execute captured spy').diplomacy, spyOwner, relPenalty * 2,
                         ), spyOwner, executeTurn),
                       },
                       [spyOwner]: {
-                        ...requireIndex(liveState.civilizations, spyOwner),
+                        ...requireMajorCiv(liveState.civilizations, spyOwner, 'execute captured spy'),
                         diplomacy: recordSpyCaught(modifyRelationship(
-                          requireIndex(liveState.civilizations, spyOwner).diplomacy, captorId, relPenalty * 2,
+                          requireMajorCiv(liveState.civilizations, spyOwner, 'execute captured spy').diplomacy, captorId, relPenalty * 2,
                         ), captorId, executeTurn),
                       },
                     },

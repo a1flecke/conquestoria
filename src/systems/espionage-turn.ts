@@ -3,7 +3,7 @@ import type { Result } from '@/kernel/result';
 import { returnSpyHome, withEspionageCiv } from '@/systems/espionage-record';
 import { draftOf } from '@/kernel/immutability';
 import { requireIndex } from '@/systems/record-entry';
-import { getMajorCiv, withMajorCiv } from '@/systems/civilization-liveness';
+import { getMajorCiv, withMajorCiv, requireMajorCiv } from '@/systems/civilization-liveness';
 import type {
   EspionageCivState,
   GameEvents,
@@ -282,7 +282,7 @@ function applySpyTurnEvents(
         if (missionType === 'steal_tech' && result.stolenTechId) {
           const stolenId = result.stolenTechId as string;
           let completedStolenTech = false;
-          const thief = requireIndex(state.civilizations, civId);
+          const thief = requireMajorCiv(state.civilizations, civId, 'applySpyTurnEvents');
           if (!thief.techState.completed.includes(stolenId)) {
             state = withMajorCiv(state, civId, current => ({
               ...current, techState: { ...current.techState, completed: [...current.techState.completed, stolenId] },
@@ -543,8 +543,8 @@ function applySpyTurnEvents(
                 civilizations: {
                   ...state.civilizations,
                   [targetCivId]: {
-                    ...requireIndex(state.civilizations, targetCivId),
-                    diplomacy: modifyRelationship(requireIndex(state.civilizations, targetCivId).diplomacy, partnerId, EXPOSE_SCANDAL_PENALTY),
+                    ...requireMajorCiv(state.civilizations, targetCivId, 'applySpyTurnEvents'),
+                    diplomacy: modifyRelationship(requireMajorCiv(state.civilizations, targetCivId, 'applySpyTurnEvents').diplomacy, partnerId, EXPOSE_SCANDAL_PENALTY),
                   },
                   [partnerId]: {
                     ...state.civilizations[partnerId],

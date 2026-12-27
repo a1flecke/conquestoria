@@ -1,4 +1,3 @@
-import { requireIndex } from '@/systems/record-entry';
 import type {
   GameState,
   PersonalityTraits,
@@ -32,7 +31,7 @@ import { weightTechChoice } from './ai-personality';
 import { NATIONAL_INTENT_POSTURE, type NationalIntentPosture } from './ai-national-intent-posture';
 import { simulateResearchQueueTiming, wouldDiscardResearchOverflow } from '@/systems/tech-progression';
 import { clamp } from '@/kernel/compare';
-import { withMajorCiv } from '@/systems/civilization-liveness';
+import { withMajorCiv, requireMajorCiv } from '@/systems/civilization-liveness';
 
 export interface AIResearchPlanningContext {
   techState: TechState;
@@ -560,7 +559,7 @@ function buildResearchPlanningContext(
   personality: PersonalityTraits,
   sciencePerTurn: number,
 ): AIResearchPlanningContext {
-  const civ = requireIndex(state.civilizations, civId);
+  const civ = requireMajorCiv(state.civilizations, civId, 'buildResearchPlanningContext');
   const resources = getCivAvailableResources(state, civId);
   const coastalEmpire = civHasCoastalCity(state, civId);
   // City identities are scoped to the relief source whose rows they can cut. This

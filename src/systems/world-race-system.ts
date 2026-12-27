@@ -16,7 +16,7 @@ import type { WorldRaceKind } from '@/core/types/world';
 import { beginCityMaterialOccurrence } from '@/systems/city-production-materials';
 import { getWorldRaceDefinition, getAllWorldRaceKinds } from '@/systems/world-race-definitions';
 import { getProductionCostForCivItem } from '@/systems/production-cost-context';
-import { withMajorCiv } from '@/systems/civilization-liveness';
+import { withMajorCiv, requireMajorCiv } from '@/systems/civilization-liveness';
 
 export interface WorldRaceLaunchStatus {
   queued: boolean;
@@ -145,7 +145,7 @@ function processRace(state: GameState, bus: EventBus, kind: WorldRaceKind): Game
       race = { ...race, winnerCivId, completedTurn: state.turn };
       changed = true;
 
-      const winnerCiv = requireIndex(nextState.civilizations, winnerCivId);
+      const winnerCiv = requireMajorCiv(nextState.civilizations, winnerCivId, 'processRace');
       const safeWinnerGold = Number.isFinite(winnerCiv.gold) ? winnerCiv.gold : 0;
       nextState = withMajorCiv(nextState, winnerCivId, current => ({ ...current, gold: safeWinnerGold + definition.winnerReward.goldBonus }));
       bus.emit('worldrace:completed', { kind, winnerCivId, hostCityId: record.cityId, turn: state.turn });
@@ -158,7 +158,7 @@ function processRace(state: GameState, bus: EventBus, kind: WorldRaceKind): Game
 
     function refundGold(civId: string, amount: number): void {
       if (amount <= 0) return;
-      const recipient = requireIndex(nextState.civilizations, civId);
+      const recipient = requireMajorCiv(nextState.civilizations, civId, 'refundGold');
       const safeGold = Number.isFinite(recipient.gold) ? recipient.gold : 0;
       nextState = withMajorCiv(nextState, civId, current => ({ ...current, gold: safeGold + amount }));
     }

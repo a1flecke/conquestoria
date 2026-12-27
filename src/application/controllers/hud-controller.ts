@@ -1,4 +1,3 @@
-import { requireIndex } from '@/systems/record-entry';
 /**
  * Owns the HUD readout, the treasury drawer, the anti-aircraft-overlay
  * toggle button, and the map viewport bottom inset the primary action bar's
@@ -42,6 +41,7 @@ import {
 import { getCivilizationStatusForViewer } from '@/systems/civilization-status-presentation';
 import { hasRequiredTurnChoices } from './turn-required-choices';
 import { buildGrandContestMedalCase, getGrandContestBadge } from '@/systems/grand-contest-presentation';
+import { requireMajorCiv } from '@/systems/civilization-liveness';
 
 /** The narrow slice of `MapRenderer` this controller needs. */
 export type HudRenderer = Pick<MapRenderer, 'isAirDefenseOverlayEnabled' | 'toggleAirDefenseOverlay' | 'resizeCanvas'>;
@@ -101,7 +101,7 @@ export function createHudController(deps: HudControllerDeps): HudController {
   return {
     update(): void {
       const state = deps.session.getState();
-      const civ = requireIndex(state.civilizations, state.currentPlayer);
+      const civ = requireMajorCiv(state.civilizations, state.currentPlayer, 'HUD update');
       if (lastScope !== null && (lastScope.civId !== civ.id || lastScope.playthroughId !== state.playthroughId)) {
         drawer?.close();
       }

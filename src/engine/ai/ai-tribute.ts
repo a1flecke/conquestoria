@@ -20,7 +20,8 @@ import { findPath } from '@/systems/unit-pathfinding';
 import { tilesReachingByLand } from './ai-amphibious-routing';
 import { takeFeasible } from './ai-feasible-shortlist';
 import type { KnownMap, MajorCivView } from '@/systems/actor-perception';
-import { entryOf, requireIndex } from '@/systems/record-entry';
+import { entryOf } from '@/systems/record-entry';
+import { requireMajorCiv } from '@/systems/civilization-liveness';
 
 export function chooseTributeDemandTarget(
   state: GameState,
@@ -106,7 +107,7 @@ export function chooseWarScoutTarget(
     }
     return walkable.has(hexKey(coord));
   };
-  const era = resolveCivilizationEra(requireIndex(state.civilizations, civId).techState.completed);
+  const era = resolveCivilizationEra(requireMajorCiv(state.civilizations, civId, 'chooseWarScoutTarget').techState.completed);
   const own = estimatePerceivedCivStrength(perception, civId, era);
   for (const targetCivId of [...warTargetIds].sort()) {
     if (getTributeDemandStanding(state, civId, targetCivId) === 'spurned') continue;

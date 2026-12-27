@@ -1,7 +1,6 @@
 import { published } from '@/kernel/event-bus';
 import type { PendingEvent, CommandOutcome } from '@/kernel/event-bus';
 import type { Result } from '@/kernel/result';
-import { requireIndex } from '@/systems/record-entry';
 /**
  * Border confrontations (#1766): a civ whose cities are approached by another civ's armed units can demand a
  * withdrawal, and the intruder answers with either a timed promise or a refusal.
@@ -26,7 +25,7 @@ import { requireIndex } from '@/systems/record-entry';
 import type { EventBus } from '@/kernel/event-bus';
 import type { GameState, Unit } from '@/core/types';
 import type { BorderConfrontation, PendingDiplomaticRequest } from '@/core/types/diplomacy';
-import { getCivilizationLiveness } from './civilization-liveness';
+import { getCivilizationLiveness, requireMajorCiv } from './civilization-liveness';
 import { resolveCivDefinition } from './civ-registry';
 import { hasExploredCoord, hasMetCivilization } from './discovery-system';
 import { isVisible } from './fog-of-war';
@@ -462,9 +461,9 @@ export function refuseWithdrawalDemand(
   };
   let next: GameState = appendRecord(removeDiplomaticRequest(state, requestId), record);
   next = withDiplomacy(next, request.fromCivId,
-    modifyRelationship(requireIndex(next.civilizations, request.fromCivId).diplomacy, request.toCivId, -BORDER_WITHDRAWAL_REFUSAL_RELATIONSHIP_PENALTY));
+    modifyRelationship(requireMajorCiv(next.civilizations, request.fromCivId, 'refuseWithdrawalDemand').diplomacy, request.toCivId, -BORDER_WITHDRAWAL_REFUSAL_RELATIONSHIP_PENALTY));
   next = withDiplomacy(next, request.toCivId,
-    modifyRelationship(requireIndex(next.civilizations, request.toCivId).diplomacy, request.fromCivId, -BORDER_WITHDRAWAL_REFUSAL_RELATIONSHIP_PENALTY));
+    modifyRelationship(requireMajorCiv(next.civilizations, request.toCivId, 'refuseWithdrawalDemand').diplomacy, request.fromCivId, -BORDER_WITHDRAWAL_REFUSAL_RELATIONSHIP_PENALTY));
   next = withDiplomaticEvent(next, request.fromCivId, 'border_withdrawal_refused', request.toCivId);
   next = withDiplomaticEvent(next, request.toCivId, 'border_withdrawal_refused', request.fromCivId);
   events.push({ type: 'diplomacy:withdrawal-refused', data: { hostCivId: request.fromCivId, intruderCivId: request.toCivId } });

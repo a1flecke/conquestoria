@@ -42,6 +42,7 @@ import { fortifyUnitInState, unfortifyUnitInState } from '@/systems/unit-lifecyc
 import { installGlobalShortcuts } from '@/application/global-shortcuts';
 import { resolveOpponentChallenge, setPendingOpponentChallenge, resolveChallengeForCiv, setPendingChallengeForCiv } from '@/systems/opponent-challenge';
 import { resolveSuperweaponsFlag } from '@/systems/superweapons-flag';
+import { requireMajorCiv } from '@/systems/civilization-liveness';
 
 /** The narrow slice of `MapRenderer` this controller needs. */
 export type GameSessionRenderer = Pick<MapRenderer, 'setGameState' | 'setTouchHandler' | 'start' | 'resizeCanvas' | 'toggleSupplyOverlay' | 'isSupplyOverlayEnabled' | 'setKeyboardCursor' | 'visibleHexCopies' | 'cityBadgeSlots'> & {
@@ -225,7 +226,7 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
         views.pauseMenu(deps.uiLayer, {
           saveStorage: deps.saves,
           turn: deps.session.getState().turn,
-          civName: requireIndex(deps.session.getState().civilizations, deps.session.getState().currentPlayer).name,
+          civName: requireMajorCiv(deps.session.getState().civilizations, deps.session.getState().currentPlayer, 'open menu').name,
           onResume: () => {},
           onSave: async (slotId, name) => {
             await deps.saves.saveGame(slotId, name, deps.session.getState());

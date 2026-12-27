@@ -18,7 +18,7 @@ import { isPiratePressureEligible } from './world-pressure-eligibility';
 import { resolveCivilizationEra } from './tech-definitions';
 import { buildUnitOccupancy } from './unit-occupancy';
 import { withUnit } from '@/systems/unit-record';
-import { withMajorCiv } from '@/systems/civilization-liveness';
+import { withMajorCiv, requireMajorCiv } from '@/systems/civilization-liveness';
 
 export const PIRATE_OWNER = 'pirate';
 
@@ -305,7 +305,7 @@ export function processIndependentThreatPressure(
   };
   for (const humanId of humanIds) {
     const landmassIds = [...new Set(
-      requireIndex(nextState.civilizations, humanId).cities.flatMap(cityId => {
+      requireMajorCiv(nextState.civilizations, humanId, 'processIndependentThreatPressure').cities.flatMap(cityId => {
         const city = nextState.cities[cityId];
         const regionKey = city
           ? nextState.map.tiles[hexKey(city.position)]?.regionKey

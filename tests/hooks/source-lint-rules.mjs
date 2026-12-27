@@ -49,6 +49,14 @@ const cases = [
   },
   {
     rule: 'no-restricted-syntax',
+    bad: `import type { GameState } from '@/core/types'; import { requireIndex } from '@/systems/record-entry';
+      declare const state: GameState; declare const id: string; export const civ = requireIndex(state.civilizations, id);`,
+    good: `import type { GameState } from '@/core/types'; import { requireMajorCiv } from '@/systems/civilization-liveness';
+      declare const state: GameState; declare const id: string;
+      export const civ = requireMajorCiv(state.civilizations, id, 'example');`,
+  },
+  {
+    rule: 'no-restricted-syntax',
     bad: 'export function compareIds(a: string, b: string) { return a.localeCompare(b); }',
     good: "export { compareIds } from '@/kernel/compare';",
   },

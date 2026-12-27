@@ -27,6 +27,7 @@ import { buildCombatPresentation } from '@/systems/viewer-event-presentation';
 import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
 import { isAIHostileOwner } from './ai-hostility';
 import { getPersonality } from './ai-personality';
+import { requireMajorCiv } from '@/systems/civilization-liveness';
 
 export function personalitySafe(state: GameState, civId: string): PersonalityTraits {
   return getPersonality(state, state.civilizations[civId]?.civType ?? 'generic');
@@ -152,7 +153,7 @@ export function applyPirateAiResponse(state: GameState, civId: string, bus: Even
   const afterTribute = getPirateWatersPresentation(nextState, civId);
   for (const faction of afterTribute.factions) {
     const target = faction.contractTargets.find(candidate => civ.diplomacy.atWarWith.includes(candidate.civId));
-    if (!target || requireIndex(nextState.civilizations, civId).gold < target.cost * 2) continue;
+    if (!target || requireMajorCiv(nextState.civilizations, civId, 'applyPirateAiResponse').gold < target.cost * 2) continue;
     const hired = hirePirateFlotilla(nextState, faction.factionId, civId, target.civId);
     if (hired.ok) {
       nextState = hired.state;
@@ -162,7 +163,7 @@ export function applyPirateAiResponse(state: GameState, civId: string, bus: Even
 
   const currentPresentation = getPirateWatersPresentation(nextState, civId);
   const knownPirateUnitIds = knownPirateResponseUnitIds(nextState, civId, currentPresentation.factions);
-  const warshipIds = requireIndex(nextState.civilizations, civId).units.filter(unitId => {
+  const warshipIds = requireMajorCiv(nextState.civilizations, civId, 'applyPirateAiResponse').units.filter(unitId => {
     const unit = nextState.units[unitId];
     return Boolean(unit && isCombatWarship(unit) && !unit.hasActed && unit.movementPointsLeft > 0);
   });

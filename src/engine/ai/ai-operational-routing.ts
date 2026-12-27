@@ -17,6 +17,7 @@ import { buildKnownPathMap } from './ai-path-knowledge';
 import type { KnownMap, PerceivedUnit } from '@/systems/actor-perception';
 import { findNearestDockingShore, waterNavigableBy, waterReachingLandmass } from './ai-amphibious-routing';
 import { entryOf } from '@/systems/record-entry';
+import { getMajorCiv } from '@/systems/civilization-liveness';
 
 /** Added operational searches, shared across every plan and lookahead in one civ turn. */
 export const MAX_OPERATIONAL_ROUTE_QUERIES = 32;
@@ -493,7 +494,7 @@ export function knownStructureBlockedHexKeys(
 
 function buildKnownBlockedHexKeys(state: GameState, unit: Unit, routing?: AIOperationalRouting): Set<string> {
   const blocked = new Set(cachedStructureBlockedHexKeys(state, unit, routing));
-  const visibility = entryOf(state.civilizations, unit.owner)?.visibility;
+  const visibility = getMajorCiv(state.civilizations, unit.owner)?.visibility;
   if (!visibility) return blocked;
   for (const other of Object.values(state.units)) {
     // Friendly troops may be passed through by the canonical executor, even though
@@ -584,7 +585,7 @@ export function getOperationalRoute(
   const { map } = knowledge;
   const { keys: blocked, sorted: sortedBlocked } = knownBlockedHexKeys(state, unit, routing);
   const denied = getDeniedTerritoryOwners({ ...state, map }, unit);
-  const completedTechs = entryOf(state.civilizations, unit.owner)?.techState.completed ?? [];
+  const completedTechs = getMajorCiv(state.civilizations, unit.owner)?.techState.completed ?? [];
   const key = JSON.stringify([
     unit.owner, unit.id, unit.type, hexKey(unit.position), hexKey(target), knowledge.id,
     sortedBlocked, [...denied].sort(), completedTechs, ...(alsoClosed ? [[...alsoClosed].sort()] : []),

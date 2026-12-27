@@ -24,6 +24,7 @@ import {
 } from './resource-material-costs';
 import { getCivMaterialLedger } from './resource-material-state';
 import { selectSoftMaterialTerms } from './soft-material-terms';
+import { requireMajorCiv } from '@/systems/civilization-liveness';
 
 export type UpgradeMissingRequirement =
   | { kind: 'friendly-city' }
@@ -349,8 +350,8 @@ export function applyUnitUpgradeToState(
     next.materialReservesByCiv = { ...(next.materialReservesByCiv ?? {}), [unit.owner]: spent.ledger };
   }
   next.civilizations[unit.owner] = {
-    ...requireIndex(next.civilizations, unit.owner),
-    gold: requireIndex(next.civilizations, unit.owner).gold - evaluation.cost,
+    ...requireMajorCiv(next.civilizations, unit.owner, 'applyUnitUpgradeToState'),
+    gold: requireMajorCiv(next.civilizations, unit.owner, 'applyUnitUpgradeToState').gold - evaluation.cost,
   };
   const upgraded = applyUpgrade(next, requireIndex(next.units, unitId), targetType);
   next.units = { ...next.units, [unitId]: upgraded };

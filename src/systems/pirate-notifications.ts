@@ -1,6 +1,7 @@
 import { requireIndex } from '@/systems/record-entry';
 import { withNotification, type PirateNotificationReview } from '@/core/notification-log';
 import type { GameState } from '@/core/types';
+import { requireMajorCiv } from '@/systems/civilization-liveness';
 
 export type PirateNotificationEvent = {
   type: 'sighting' | 'raid' | 'relocated' | 'behavior-changed'
@@ -135,7 +136,7 @@ export function deliverPirateActivationWarnings(state: GameState): GameState {
   let nextState = state;
   const delivered = { ...state.pirates.activationWarningDeliveredByCiv };
   for (const civId of Object.keys(state.civilizations)) {
-    if (requireIndex(state.civilizations, civId).isEliminated || delivered[civId]) continue;
+    if (requireMajorCiv(state.civilizations, civId, 'deliverPirateActivationWarnings').isEliminated || delivered[civId]) continue;
     nextState = withNotification(nextState, civId, {
       message: 'Rumors spread of organized pirate waters beyond the coast.',
       type: 'warning',

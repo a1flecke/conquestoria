@@ -1,7 +1,7 @@
 import { requireIndex } from '@/systems/record-entry';
 import type { GameState } from '@/core/types';
 import { isMajorCivOwner } from '@/kernel/owner-kind';
-import { getCivilizationLiveness } from './civilization-liveness';
+import { getCivilizationLiveness, requireMajorCiv } from './civilization-liveness';
 import type { DominationActorFact } from './domination-types';
 import { compareIds } from '@/kernel/compare';
 
@@ -39,7 +39,7 @@ function buildContext(state: GameState): SovereigntyContext {
 
   const validOverlordByVassal = new Map<string, string>();
   for (const vassalId of ids) {
-    const overlordId = requireIndex(state.civilizations, vassalId).diplomacy.vassalage.overlord;
+    const overlordId = requireMajorCiv(state.civilizations, vassalId, 'domination context').diplomacy.vassalage.overlord;
     if (overlordId && isValidDirectVassalage(state, vassalId, overlordId, livenessById)) {
       validOverlordByVassal.set(vassalId, overlordId);
     }
@@ -109,7 +109,7 @@ function isProvisionalSecession(
   civId: string,
   context: SovereigntyContext,
 ): boolean {
-  const civ = requireIndex(state.civilizations, civId);
+  const civ = requireMajorCiv(state.civilizations, civId, 'isProvisionalSecession');
   const breakaway = civ.breakaway;
   if (!breakaway || breakaway.status !== 'secession'
     || !Number.isFinite(state.turn)

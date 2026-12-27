@@ -19,7 +19,7 @@ import { deterministicCombatSeed, resolveCombat } from '@/systems/combat-system'
 import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';
 import { UNIT_CLASS_BY_TYPE } from '@/systems/unit-modifier-definitions';
 import { isHostileOwnerTo } from '@/systems/owner-hostility';
-import { getCivilizationLiveness } from '@/systems/civilization-liveness';
+import { getCivilizationLiveness, requireMajorCiv } from '@/systems/civilization-liveness';
 import { removeUnits } from '@/systems/unit-removal-system';
 import { getBlockingMapEntityKeysForOwner } from '@/systems/unit-movement-legality';
 
@@ -187,7 +187,7 @@ export function startStampedeWarning(state: GameState, targetCivId: string, seve
   const forceId = `stampede-${targetCivId}-${state.turn}`;
   const unitIds = positions.slice(0, profile.herdCount).map(position => {
     const herd = createUnit('beast_stampede_herd', CRISIS_FORCE_OWNER, position, idCounters);
-    herd.combatStrengthOverride = 28 + 4 * (Math.max(3, resolveCivilizationEra(requireIndex(state.civilizations, targetCivId).techState.completed)) - 3);
+    herd.combatStrengthOverride = 28 + 4 * (Math.max(3, resolveCivilizationEra(requireMajorCiv(state.civilizations, targetCivId, 'startStampedeWarning').techState.completed)) - 3);
     units[herd.id] = herd;
     return herd.id;
   });
@@ -355,7 +355,7 @@ export function processStampedeTurn(state: GameState, targetCivId: string): Game
           next.map,
           deterministicCombatSeed(next.gameId, next.turn, herd.id, blocker.id),
           undefined,
-          resolveCivilizationEra(requireIndex(next.civilizations, targetCivId).techState.completed),
+          resolveCivilizationEra(requireMajorCiv(next.civilizations, targetCivId, 'processStampedeTurn').techState.completed),
           next,
         );
         const applied = applyCombatOutcomeToState(next, combat, deterministicCombatSeed(next.gameId, next.turn, herd.id, blocker.id));

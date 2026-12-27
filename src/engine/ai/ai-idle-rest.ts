@@ -16,6 +16,7 @@ import { hexKey } from '@/kernel/hex-utils';
 import { getRestAvailability } from '@/systems/supply-combat';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { restUnit } from '@/systems/unit-healing';
+import { getMajorCiv } from '@/systems/civilization-liveness';
 
 type Unit = Parameters<typeof restUnit>[0];
 
@@ -37,7 +38,7 @@ export function planIdleRests(world: IdleRestWorld, civId: string, unavailableUn
   const ownCityKeys = new Set(Object.values(world.cities)
     .filter(city => city.owner === civId)
     .map(city => hexKey(city.position)));
-  return (entryOf(world.civilizations, civId)?.units ?? []).filter(unitId => {
+  return (getMajorCiv(world.civilizations, civId)?.units ?? []).filter(unitId => {
     if (unavailableUnitIds.has(unitId)) return false;
     const unit = entryOf(world.units, unitId);
     if (!unit || unit.owner !== civId || unit.hasActed || unit.health >= IDLE_REST_BELOW_HEALTH) return false;

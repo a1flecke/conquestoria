@@ -20,6 +20,7 @@ import { createSlotIndex } from './dom-slot-index';
 import type { TechPanelCallbacks } from '@/application/panel-views-port';
 import { capitalise } from '@/kernel/text';
 import { clamp } from '@/kernel/compare';
+import { requireMajorCiv } from '@/systems/civilization-liveness';
 
 function getUnlockLines(tech: Tech, completedTechs?: readonly string[]): string[] {
   const lines = [...tech.unlocks];
@@ -391,7 +392,7 @@ export function createTechPanel(
   panel.dataset.layout = 'tech-dependency-panel';
   panel.style.cssText = 'position:absolute;top:0;left:0;right:0;bottom:0;background:rgba(15,15,25,0.95);z-index:30;overflow-y:auto;padding:16px;padding-bottom:80px;color:white;';
 
-  const civ = requireIndex(state.civilizations, state.currentPlayer);
+  const civ = requireMajorCiv(state.civilizations, state.currentPlayer, 'createTechPanel');
   const researchOutput = calculateCivResearchOutput(state, civ.id);
   const sciencePerTurn = Math.max(1, researchOutput.finalScience);
   const queueTiming = simulateResearchQueueTiming(civ.techState, sciencePerTurn);

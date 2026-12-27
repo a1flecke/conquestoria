@@ -1,4 +1,3 @@
-import { requireIndex } from '@/systems/record-entry';
 // src/systems/resource-source-eligibility.ts
 // #1505 MR08: the one place that says "this tile is a legitimate source of this resource".
 //
@@ -19,6 +18,7 @@ import { mapResourceOutpostKeys, mapUnitsByHexKey } from './map-tile-keys';
 import { isAtWar } from './diplomacy-queries';
 import { RESOURCE_DEFINITIONS, type ResourceDefinition } from './resource-definitions';
 import { once } from '@/kernel/memoize';
+import { requireMajorCiv } from '@/systems/civilization-liveness';
 
 /** How a tile legitimately produces its resource. */
 export type ResourceSourceKind = 'city-center' | 'city-improvement' | 'outpost';
@@ -65,7 +65,7 @@ export function isResourceTileDeniedByHostileOccupation(
     return Boolean(
       civ?.diplomacy && isAtWar(civ.diplomacy, unit.owner)
       || state.civilizations[unit.owner]?.diplomacy
-        && isAtWar(requireIndex(state.civilizations, unit.owner).diplomacy, civId),
+        && isAtWar(requireMajorCiv(state.civilizations, unit.owner, 'isHostileOccupant').diplomacy, civId),
     );
   };
   const indexed = mapUnitsByHexKey(state.units);

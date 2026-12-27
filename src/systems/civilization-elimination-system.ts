@@ -1,12 +1,12 @@
 import { workingStateOf } from '@/core/working-state';
-import { requireIndex, withoutEntry } from '@/systems/record-entry';
+import { withoutEntry } from '@/systems/record-entry';
 import { replaceMinorCiv } from '@/systems/minor-civ-diplomacy';
 import type { GameState, LegendaryWonderTacticalEffectState, MinorCivState } from '@/core/types';
 import type { AIStrategicPlan, MajorCivPlanPortfolio } from '@/core/types/ai';
 import type { DiplomacyState } from '@/core/types/diplomacy';
 import type { EventBus } from '@/kernel/event-bus';
 import { cancelInvalidNetworkPlans } from '@/systems/network-plan-system';
-import { getCivilizationLiveness } from './civilization-liveness';
+import { getCivilizationLiveness, requireMajorCiv } from './civilization-liveness';
 import { getOwnedUnits } from '@/systems/unit-ownership';
 import { recordDominationDefeat } from './domination-intel';
 import { recordParticipantEliminated } from './war-history-system';
@@ -131,12 +131,12 @@ export function eliminateCivilization(
 
   next = workingStateOf(removeUnits(next, removedUnits, { reason: 'eliminated' }).state);
   next.civilizations[civId] = {
-    ...requireIndex(next.civilizations, civId),
+    ...requireMajorCiv(next.civilizations, civId, 'eliminateCivilization'),
     cities: [],
     units: [],
     isEliminated: true,
     nearDefeat: false,
-    diplomacy: { ...requireIndex(next.civilizations, civId).diplomacy,
+    diplomacy: { ...requireMajorCiv(next.civilizations, civId, 'eliminateCivilization').diplomacy,
       relationships: {},
       atWarWith: [],
       treaties: [],
@@ -144,7 +144,7 @@ export function eliminateCivilization(
       // #988: a dead civ pursues no war goal -- its own declared purposes
       // against everyone else are moot the instant it is eliminated.
       warGoals: {},
-      vassalage: { ...defaultVassalage, ...requireIndex(next.civilizations, civId).diplomacy.vassalage, overlord: null, vassals: [], protectionScore: 100, protectionTimers: [] },
+      vassalage: { ...defaultVassalage, ...requireMajorCiv(next.civilizations, civId, 'eliminateCivilization').diplomacy.vassalage, overlord: null, vassals: [], protectionScore: 100, protectionTimers: [] },
     },
   };
 

@@ -1,10 +1,10 @@
-import { requireIndex } from '@/systems/record-entry';
 import type { GameState, Unit } from '@/core/types';
 import { isAtWar } from './diplomacy-queries';
 import { mapDistance } from '@/kernel/hex-utils';
 import { isCityCoastal } from './city-lifecycle';
 import { UNIT_DEFINITIONS } from './unit-definitions';
 import { derivePirateBlockades } from './pirate-behavior';
+import { requireMajorCiv } from '@/systems/civilization-liveness';
 
 /**
  * Canonical naval-blockade facts (#1333).
@@ -72,7 +72,7 @@ export function deriveMajorCivBlockades(state: GameState): MajorCivBlockade[] {
     if (!isCityCoastal(city, state.map)) continue;
     for (const blockaderCivId of blockaderCivIds) {
       if (blockaderCivId === city.owner) continue;
-      if (!isAtWar(requireIndex(state.civilizations, blockaderCivId).diplomacy, city.owner)
+      if (!isAtWar(requireMajorCiv(state.civilizations, blockaderCivId, 'deriveMajorCivBlockades').diplomacy, city.owner)
         && !isAtWar(cityOwner.diplomacy, blockaderCivId)) continue;
       const ships = warshipsByOwner.get(blockaderCivId) ?? [];
       const nearby = ships.filter(ship => mapDistance(state.map, ship.position, city.position) <= MAJOR_CIV_BLOCKADE_RADIUS);

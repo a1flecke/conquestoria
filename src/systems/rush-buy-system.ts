@@ -22,7 +22,7 @@ import {
   type RushBuyDisabledReason,
 } from './economy-system';
 import { withCity } from '@/systems/city-record';
-import { withMajorCiv } from '@/systems/civilization-liveness';
+import { withMajorCiv, requireMajorCiv } from '@/systems/civilization-liveness';
 
 /**
  * #1415: true when the city's own production finishes its active item this turn
@@ -98,7 +98,7 @@ export function rushBuyActiveProduction(
     return { ok: false, state, reason: 'invalid-active-item', message: 'This production item cannot be bought.' };
   }
 
-  const buyer = requireIndex(candidate.civilizations, civId);
+  const buyer = requireMajorCiv(candidate.civilizations, civId, 'rushBuyActiveProduction');
   const nextCiv = { ...buyer, gold: buyer.gold - quote.cost, units: [...buyer.units] };
   if (!Number.isFinite(nextCiv.gold) || nextCiv.gold < 0) {
     return { ok: false, state, reason: 'not-enough-gold', message: `Not enough gold: need ${quote.cost}.` };

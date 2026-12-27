@@ -16,7 +16,7 @@ import { removeUnits } from '@/systems/unit-removal-system';
 import { getVisibility, isVisible } from './fog-of-war';
 import { surviveLethalHitWithGeneTherapy } from '@/systems/gene-therapy-system';
 import { isPirateTributeInForce } from '@/systems/pirate-lapse';
-import { withMajorCiv } from '@/systems/civilization-liveness';
+import { withMajorCiv, requireMajorCiv } from '@/systems/civilization-liveness';
 
 export interface PirateActionQuote {
   available: boolean;
@@ -483,8 +483,8 @@ export function destroyPirateFaction(state: GameState, input: DestroyPirateFacti
     civilizations: majorDestroyer ? {
       ...nextState.civilizations,
       [majorDestroyer]: {
-        ...requireIndex(nextState.civilizations, majorDestroyer),
-        gold: requireIndex(nextState.civilizations, majorDestroyer).gold + bountyAwarded,
+        ...requireMajorCiv(nextState.civilizations, majorDestroyer, 'destroyPirateFaction'),
+        gold: requireMajorCiv(nextState.civilizations, majorDestroyer, 'destroyPirateFaction').gold + bountyAwarded,
       },
     } : nextState.civilizations,
     pirates: { ...pirates, factions, intelByCiv, history: [...pirates.history, ...contractEntry, destroyedEntry] },

@@ -1,7 +1,7 @@
-import { requireIndex } from '@/systems/record-entry';
 import type { EspionageCivState, GameState } from '@/core/types';
 import type { Draft } from '@/kernel/immutability';
 import { ESPIONAGE_TECH_MAX_SPIES } from './espionage-catalog';
+import { requireMajorCiv } from '@/systems/civilization-liveness';
 
 /**
  * Espionage state factory and initialization (#1009). Plain serializable
@@ -32,7 +32,7 @@ export function initializeEspionage(state: GameState): Record<string, EspionageC
     // Calculate max spies based on completed espionage techs
     let maxSpies = 0;
     for (const [techId, spyCount] of Object.entries(ESPIONAGE_TECH_MAX_SPIES)) {
-      if (requireIndex(state.civilizations, civId).techState.completed.includes(techId)) {
+      if (requireMajorCiv(state.civilizations, civId, 'initializeEspionage').techState.completed.includes(techId)) {
         maxSpies = Math.max(maxSpies, spyCount);
       }
     }

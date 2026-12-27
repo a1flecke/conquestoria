@@ -13,7 +13,7 @@ import { applyResearchGain } from './tech-completion-system';
 import { isOnAnotherLandmass } from './landmass-tagger';
 import { lehmerRng } from '@/kernel/deterministic-rng';
 import { withUnit } from '@/systems/unit-record';
-import { withMajorCiv } from '@/systems/civilization-liveness';
+import { withMajorCiv, requireMajorCiv } from '@/systems/civilization-liveness';
 export const BEAST_OWNER = 'beasts';
 
 export const LAIR_COUNTS = { small: 3, medium: 5, large: 7 } as const;
@@ -435,12 +435,12 @@ export function recordBeastSlain(
     apexGold = baseGold * 2;
     const apexLore = Math.round(baseGold * 1.5);
     // Gold
-    const civBeforeApex = requireIndex(next.civilizations, victor.owner);
+    const civBeforeApex = requireMajorCiv(next.civilizations, victor.owner, 'recordBeastSlain');
     const safeGoldBeforeApex = Number.isFinite(civBeforeApex.gold) ? civBeforeApex.gold : 0;
     next = withMajorCiv(next, victor.owner, current => ({ ...current, gold: safeGoldBeforeApex + apexGold }));
     // Lore — with no active research to speed up, it pays its weight in gold (the
     // same fallback the hoard's lore choice uses) instead of evaporating.
-    const civBeforeLore = requireIndex(next.civilizations, victor.owner);
+    const civBeforeLore = requireMajorCiv(next.civilizations, victor.owner, 'recordBeastSlain');
     const safeGoldBeforeLore = Number.isFinite(civBeforeLore.gold) ? civBeforeLore.gold : 0;
     next = slayerCiv.techState.currentResearch
       ? applyResearchGain(next, victor.owner, apexLore, bus)

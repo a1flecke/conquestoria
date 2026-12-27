@@ -8,6 +8,7 @@ import { modifyRelationship } from './diplomacy-state';
 import { EXPOSE_SCANDAL_PENALTY, getScandalPartnerIds } from './espionage-scandal';
 import { createRng } from '@/kernel/deterministic-rng';
 import { clamp } from '@/kernel/compare';
+import { requireMajorCiv } from '@/systems/civilization-liveness';
 
 /**
  * Counterintelligence and capture consequences (#1009): sweeps, CI scores, CI
@@ -358,12 +359,12 @@ export function goPublicAboutIncident(state: GameState, victimId: string, incide
   const civilizations = { ...state.civilizations };
   for (const partnerId of partnerCivIds) {
     civilizations[incident.actorCivId] = {
-      ...requireIndex(civilizations, incident.actorCivId),
-      diplomacy: modifyRelationship(requireIndex(civilizations, incident.actorCivId).diplomacy, partnerId, EXPOSE_SCANDAL_PENALTY),
+      ...requireMajorCiv(civilizations, incident.actorCivId, 'goPublicAboutIncident'),
+      diplomacy: modifyRelationship(requireMajorCiv(civilizations, incident.actorCivId, 'goPublicAboutIncident').diplomacy, partnerId, EXPOSE_SCANDAL_PENALTY),
     };
     civilizations[partnerId] = {
-      ...requireIndex(civilizations, partnerId),
-      diplomacy: modifyRelationship(requireIndex(civilizations, partnerId).diplomacy, incident.actorCivId, EXPOSE_SCANDAL_PENALTY),
+      ...requireMajorCiv(civilizations, partnerId, 'goPublicAboutIncident'),
+      diplomacy: modifyRelationship(requireMajorCiv(civilizations, partnerId, 'goPublicAboutIncident').diplomacy, incident.actorCivId, EXPOSE_SCANDAL_PENALTY),
     };
   }
   return {

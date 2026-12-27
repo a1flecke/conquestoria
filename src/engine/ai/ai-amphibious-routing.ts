@@ -21,6 +21,7 @@ import {
 } from '@/systems/transport-system';
 import { countAIStrategicRoleCapabilities } from '@/systems/unit-strategic-roles';
 import { entryOf, requireIndex } from '@/systems/record-entry';
+import { requireMajorCiv } from '@/systems/civilization-liveness';
 
 export interface RegionCrossing {
   targetRegionKey: string;
@@ -374,7 +375,7 @@ export function hasReadyAmphibiousCapture(
   if (plan.target.kind !== 'city') return false;
   const destination = plan.target.lastKnownPosition;
   const travelLimit = getWarTravelTurnLimit(plan);
-  const completedTechs = requireIndex(state.civilizations, plan.actorId).techState.completed;
+  const completedTechs = requireMajorCiv(state.civilizations, plan.actorId, 'hasReadyAmphibiousCapture').techState.completed;
   const units = [...new Set(plan.assignedUnitIds)].map(id => state.units[id])
     .filter((unit): unit is Unit => !!unit && unit.owner === plan.actorId && unit.health > 0);
   const troops = units.filter(unit => (UNIT_DEFINITIONS[unit.type].domain ?? 'land') === 'land');

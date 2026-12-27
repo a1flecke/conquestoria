@@ -31,6 +31,7 @@ import { getKnownSharedBorderOwners } from './ai-known-borders';
 import { getTributeDemandStanding } from '@/systems/diplomacy-tribute';
 import { isWarStalemated, WAR_STALEMATE_ROUNDS } from '@/systems/war-history-system';
 import type { MajorCivView } from '@/systems/actor-perception';
+import { requireMajorCiv } from '@/systems/civilization-liveness';
 
 export interface DiplomaticDecision {
   action: DiplomaticAction;
@@ -307,7 +308,7 @@ function minorCivPlanTarget(state: GameState, plan: AIStrategicPlan): string | u
 function hasRoutedCaptureUnit(state: GameState, plan: AIStrategicPlan, requireStaging = false): boolean {
   if (plan.target.kind !== 'city') return false;
   const destination = plan.target.lastKnownPosition;
-  const visibility = requireIndex(state.civilizations, plan.actorId).visibility;
+  const visibility = requireMajorCiv(state.civilizations, plan.actorId, 'hasRoutedCaptureUnit').visibility;
   if (requireStaging && getVisibility(visibility, destination) !== 'visible') return false;
   const routing = createOperationalRouting();
   return plan.assignedUnitIds.some(unitId => {
@@ -336,7 +337,7 @@ export function applyAiCityStateWar(
   if (!targetId || !canStartAiCityStateConquest(state, civId, targetId, personality, posture)) return state;
   // After a settlement, another route from afar is the same bet. Wait until an
   // assigned capture unit has reached the approach and can see the way into the city.
-  const settledBefore = requireIndex(state.civilizations, civId).diplomacy.events.some(event =>
+  const settledBefore = requireMajorCiv(state.civilizations, civId, 'applyAiCityStateWar').diplomacy.events.some(event =>
     event.type === 'peace_made' && event.otherCiv === targetId);
   if (!hasRoutedCaptureUnit(state, plan, settledBefore)) return state;
   const result = setMinorCivWarState(state, civId, targetId, true, bus);
@@ -354,7 +355,7 @@ function activeCityStateWar(state: GameState, civId: string, madeProgress: boole
   const reconsideration = plan.reconsiderAfterTurn - plan.createdTurn;
   if (madeProgress || (plan.lastProgressTurn > plan.createdTurn
     && state.turn - plan.lastProgressTurn < reconsideration)) return targetId;
-  const recentlyDeclared = requireIndex(state.civilizations, civId).diplomacy.events.some(event =>
+  const recentlyDeclared = requireMajorCiv(state.civilizations, civId, 'activeCityStateWar').diplomacy.events.some(event =>
     event.type === 'war_declared' && event.otherCiv === targetId
     && state.turn - event.turn < reconsideration);
   if (recentlyDeclared && hasRoutedCaptureUnit(state, plan)) return targetId;
@@ -419,7 +420,7 @@ export function applyAiMinorCivReparations(
  * cured, so a city-state's request waits until the cure is paid for.
  */
 function keepsCureReserve(next: GameState, civId: string, reserve: number): boolean {
-  return requireIndex(next.civilizations, civId).gold >= reserve;
+  return requireMajorCiv(next.civilizations, civId, 'keepsCureReserve').gold >= reserve;
 }
 
 /** Pays the civ's assigned city-state gift and festival quests, in a stable order. */
@@ -462,7 +463,7 @@ export function applyAiMinorCivGifts(
 
   const reserve = getAiCrisisRemedyReserve(state, civId);
   const decisions = evaluateMinorCivDiplomacy(
-    personality, candidates, civId, requireIndex(state.civilizations, civId).gold, posture,
+    personality, candidates, civId, requireMajorCiv(state.civilizations, civId, 'applyAiMinorCivGifts').gold, posture,
   );
   let next = state;
   for (const decision of decisions) {

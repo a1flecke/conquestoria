@@ -6,7 +6,7 @@ import type { ActiveGrandContest, GrandContestId } from '@/core/types/grand-cont
 import { getGrandContestEligibility } from './grand-contest-eligibility';
 import { isGrandContestsEnabled } from './grand-contests-flag';
 import { getShownEconomicTreasuryTargetForViewer } from './legacy-victory-presentation';
-import { withMajorCiv } from '@/systems/civilization-liveness';
+import { withMajorCiv, requireMajorCiv } from '@/systems/civilization-liveness';
 
 /**
  * #1693 Grand Contest donations. `canDonateToContest` is the one legality source (the panel, the quick-donate
@@ -57,7 +57,7 @@ export function canDonateToContest(state: GameState, civId: string, amount: numb
   if (!eligibility.eligible) return { ok: false, reason: eligibility.reason };
   if (!contest.entrants[civId]) return { ok: false, reason: 'not-yet-entered' };
   if (!Number.isInteger(amount) || amount <= 0) return { ok: false, reason: 'invalid-amount' };
-  const civ = requireIndex(state.civilizations, civId);
+  const civ = requireMajorCiv(state.civilizations, civId, 'canDonateToContest');
   if (!Number.isFinite(civ.gold) || amount > civ.gold) return { ok: false, reason: 'insufficient-gold' };
 
   const warnings: DonateWarning[] = [];

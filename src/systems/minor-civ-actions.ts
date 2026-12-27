@@ -1,5 +1,5 @@
 import { requireIndex } from '@/systems/record-entry';
-import { getCivilizationLiveness, withMajorCiv } from '@/systems/civilization-liveness';
+import { getCivilizationLiveness, withMajorCiv, requireMajorCiv } from '@/systems/civilization-liveness';
 import type { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import { modifyRelationship } from './diplomacy-state';
@@ -44,7 +44,7 @@ export function performMinorCivGift(
   if (!Number.isFinite(amount) || amount <= 0) {
     return { state, ok: false, reason: 'Invalid gift amount.', transitions: [] };
   }
-  const actorGold = requireIndex(state.civilizations, majorCivId).gold;
+  const actorGold = requireMajorCiv(state.civilizations, majorCivId, 'performMinorCivGift').gold;
   if (!Number.isFinite(actorGold) || actorGold < amount) {
     return { state, ok: false, reason: `Requires ${amount} gold.`, transitions: [] };
   }
@@ -81,7 +81,7 @@ export function performMinorCivFestival(
   if (!hasAccessibleLuxury(state, majorCivId)) {
     return { state, ok: false, reason: 'Requires access to a luxury resource.', transitions: [] };
   }
-  const actorGold = requireIndex(state.civilizations, majorCivId).gold;
+  const actorGold = requireMajorCiv(state.civilizations, majorCivId, 'performMinorCivFestival').gold;
   if (!Number.isFinite(actorGold) || actorGold < quest.target.amount) {
     return { state, ok: false, reason: `Requires ${quest.target.amount} gold.`, transitions: [] };
   }
@@ -117,7 +117,7 @@ export function performMinorCivReparations(
     return { state, ok: false, reason: 'No active regional grievance.', transitions: [] };
   }
   const cost = minorCivReparationsCost(state, majorCivId);
-  const actorGold = requireIndex(state.civilizations, majorCivId).gold;
+  const actorGold = requireMajorCiv(state.civilizations, majorCivId, 'performMinorCivReparations').gold;
   if (!Number.isFinite(actorGold) || actorGold < cost) {
     return { state, ok: false, reason: `Requires ${cost} gold.`, transitions: [] };
   }
@@ -139,7 +139,7 @@ export function performMinorCivReparations(
       [majorCivId]: {
         ...grievance,
         pressure: nextPressure,
-        status: grievanceStatusForPressure(nextPressure, resolveCivilizationEra(requireIndex(nextState.civilizations, majorCivId).techState.completed)),
+        status: grievanceStatusForPressure(nextPressure, resolveCivilizationEra(requireMajorCiv(nextState.civilizations, majorCivId, 'performMinorCivReparations').techState.completed)),
         lastUpdatedTurn: nextState.turn,
         causes: [...grievance.causes, reparationsCause].slice(-8),
       },

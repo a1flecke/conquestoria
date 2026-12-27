@@ -17,7 +17,7 @@ import type { PendingEvent } from '@/kernel/event-bus';
 import type { Result } from '@/kernel/result';
 import type { GameState } from '@/core/types';
 import type { PendingDiplomaticRequest, Treaty, TributeTerms } from '@/core/types/diplomacy';
-import { getCivilizationLiveness, requireMajorCiv, withMajorCiv } from './civilization-liveness';
+import { getCivilizationLiveness, requireMajorCiv, withMajorCiv, getMajorCiv } from './civilization-liveness';
 import { hasMetCivilization } from './discovery-system';
 import { getRelationship, hasTreatyBetween, isAtWar } from './diplomacy-queries';
 import { commitTributeAgreement } from './diplomacy-treaties';
@@ -25,7 +25,6 @@ import { modifyRelationship } from './diplomacy-state';
 import { estimatePerceivedCivStrength, buildViewerMilitaryIntel, type MilitaryStrengthEstimate, type ViewerMilitaryIntel } from './diplomatic-strength';
 import { resolveCivilizationEra } from './tech-definitions';
 import { isDiplomaticRequestLive, PENDING_DIPLOMATIC_REQUEST_TTL_TURNS, removeDiplomaticRequest } from './diplomacy-requests';
-import { entryOf, requireIndex } from '@/systems/record-entry';
 
 /** Iron Age: the first era that can field credible coercive force. */
 export const TRIBUTE_MIN_ERA = 3;
@@ -122,8 +121,8 @@ export function isTributeContractLive(state: GameState, terms: TributeTerms): bo
   if (demanderId === payerId) return false;
   return getCivilizationLiveness(state, demanderId).living
     && getCivilizationLiveness(state, payerId).living
-    && !isAtWar(requireIndex(state.civilizations, demanderId).diplomacy, payerId)
-    && !isAtWar(requireIndex(state.civilizations, payerId).diplomacy, demanderId)
+    && !isAtWar(requireMajorCiv(state.civilizations, demanderId, 'isTributeContractLive').diplomacy, payerId)
+    && !isAtWar(requireMajorCiv(state.civilizations, payerId, 'isTributeContractLive').diplomacy, demanderId)
     && !hasVassalLink(state, demanderId, payerId);
 }
 
@@ -244,7 +243,7 @@ export type TributeDemandStanding = 'none' | 'pending' | 'paying' | 'spurned';
 export function getTributeDemandStanding(state: GameState, demanderId: string, targetId: string): TributeDemandStanding {
   if (!getCivilizationLiveness(state, demanderId).living || !getCivilizationLiveness(state, targetId).living) return 'none';
   if (getLiveTributeBetween(state, demanderId, targetId)?.tribute.payerId === targetId) return 'paying';
-  const events = entryOf(state.civilizations, demanderId)?.diplomacy.events ?? [];
+  const events = getMajorCiv(state.civilizations, demanderId)?.diplomacy.events ?? [];
   let demandTurn: number | null = null;
   for (const event of events) {
     if (event.type === TRIBUTE_DEMAND_ISSUED_EVENT && event.otherCiv === targetId
@@ -255,8 +254,8 @@ export function getTributeDemandStanding(state: GameState, demanderId: string, t
     event.type === type && event.otherCiv === targetId && event.turn >= demandTurn);
   if (since('tribute_accepted') || since('peace_made')) return 'none';
   // A grievance the demander went to war over stands until that war ends in peace.
-  const atWar = isAtWar(requireIndex(state.civilizations, demanderId).diplomacy, targetId)
-    || isAtWar(requireIndex(state.civilizations, targetId).diplomacy, demanderId);
+  const atWar = isAtWar(requireMajorCiv(state.civilizations, demanderId, 'getTributeDemandStanding').diplomacy, targetId)
+    || isAtWar(requireMajorCiv(state.civilizations, targetId, 'getTributeDemandStanding').diplomacy, demanderId);
   if (!atWar && state.turn - demandTurn > TRIBUTE_GRIEVANCE_ROUNDS) return 'none';
   if (since('tribute_refused')) return 'spurned';
   const live = (state.pendingDiplomacyRequests ?? []).some(request =>
@@ -327,7 +326,7 @@ export function acceptTributeDemand(state: GameState, actingCivId: string, reque
 
   const { rounds, ...terms } = request.tribute;
   const committed = commitTributeAgreement(removeDiplomaticRequest(state, requestId), terms, rounds);
-  if (requireIndex(committed.civilizations, terms.demanderId).diplomacy.treaties === requireIndex(state.civilizations, terms.demanderId).diplomacy.treaties) {
+  if (requireMajorCiv(committed.civilizations, terms.demanderId, 'acceptTributeDemand').diplomacy.treaties === requireMajorCiv(state.civilizations, terms.demanderId, 'acceptTributeDemand').diplomacy.treaties) {
     return { ok: false, state, reason: 'request-no-longer-valid', events };
   }
   events.push({ type: 'diplomacy:tribute-accepted', data: { demanderId: terms.demanderId, payerId: terms.payerId, goldPerRound: terms.goldPerRound, rounds } });

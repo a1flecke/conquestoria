@@ -11,6 +11,7 @@ import { COAST_SITES, getCoastStudySite, type FreightCoast } from './freight-stu
 import { ScenarioError, type ScenarioState } from '../scenario-types';
 import { applyCityStep } from './city-step';
 import { applyUnitStep } from './unit-step';
+import { requireMajorCiv } from '@/systems/civilization-liveness';
 
 const BUYER = 'player';
 const SELLER = 'ai-1';
@@ -42,7 +43,7 @@ export function configureFreightCoast(initial: ScenarioState, coast: FreightCoas
   const civilizations = { ...initial.civilizations };
   const earlyTechs = TECH_TREE.filter(tech => tech.era <= 4 && tech.id !== 'natural-philosophy').map(tech => tech.id);
   for (const owner of [BUYER, SELLER]) {
-    const civ = requireIndex(civilizations, owner);
+    const civ = requireMajorCiv(civilizations, owner, 'configureFreightCoast');
     civilizations[owner] = {
       ...civ,
       name: owner === BUYER ? 'North Reach' : 'South Reach',

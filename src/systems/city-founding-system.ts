@@ -1,5 +1,4 @@
 import { draftOf } from '@/kernel/immutability';
-import { requireIndex } from '@/systems/record-entry';
 import type { EventBus } from '@/kernel/event-bus';
 import type { GameState, HexCoord } from '@/core/types';
 import { collectUsedCityNames } from '@/systems/city-name-system';
@@ -7,7 +6,7 @@ import {
   emitCivilizationLivenessTransitions,
   reconcileCivilizationLiveness,
 } from '@/systems/civilization-elimination-system';
-import { getCivilizationLiveness, withMajorCiv } from '@/systems/civilization-liveness';
+import { getCivilizationLiveness, withMajorCiv, requireMajorCiv } from '@/systems/civilization-liveness';
 import { foundCity } from '@/systems/city-system';
 import {
   buildTerritoryTileFlippedEvents,
@@ -59,7 +58,7 @@ export function foundCityInState(
 
   const nextIdCounters = draftOf(state.idCounters);
   let nextState: GameState = { ...state, idCounters: nextIdCounters };
-  const nextCivilization = requireIndex(nextState.civilizations, settler.owner);
+  const nextCivilization = requireMajorCiv(nextState.civilizations, settler.owner, 'foundCityInState');
   const definition = resolveCivDefinition(nextState, nextCivilization.civType);
   const existingOwnedCityIds = nextCivilization.cities.filter(cityId =>
     nextState.cities[cityId]?.owner === settler.owner);

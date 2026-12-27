@@ -15,6 +15,7 @@ import { getDeniedTerritoryOwners } from './territorial-access';
 import { getBlockingMapEntityKeys } from './unit-movement-legality';
 import { entryOf, requireIndex } from '@/systems/record-entry';
 import { withUnit } from '@/systems/unit-record';
+import { getMajorCiv } from '@/systems/civilization-liveness';
 
 /** Refusals fresh movement next turn clears; anything else in the way of the first step ends a journey. */
 const JOURNEY_WAITS_FOR_MOVEMENT: ReadonlySet<string> = new Set(['insufficient-movement', 'already-acted']);
@@ -40,7 +41,7 @@ function journeyRoute(
   unit: Unit,
   destination: HexCoord,
   blocked: ReadonlySet<string>,
-  completedTechs = entryOf(state.civilizations, unit.owner)?.techState.completed ?? [],
+  completedTechs = getMajorCiv(state.civilizations, unit.owner)?.techState.completed ?? [],
 ): HexCoord[] | null {
   return findPath(unit.position, destination, state.map, entryOf(UNIT_DEFINITIONS, unit.type)?.domain ?? 'land', {
     unit,

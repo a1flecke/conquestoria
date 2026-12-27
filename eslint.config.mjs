@@ -44,6 +44,10 @@ const handWrittenCivWrite = {
   selector: 'Property[key.name="civilizations"] > ObjectExpression[properties.length=2][properties.0.argument.property.name="civilizations"][properties.1.computed=true]',
   message: 'Use withMajorCiv(state, civId, civ => next) from @/systems/civilization-liveness.',
 };
+const genericCivLookup = {
+  selector: 'CallExpression[callee.name=/^(requireIndex|entryOf)$/]:matches([arguments.0.property.name="civilizations"], [arguments.0.name="civilizations"])',
+  message: 'Use requireMajorCiv(civilizations, id, context) or getMajorCiv(civilizations, id) from @/systems/civilization-liveness.',
+};
 
 export default defineConfig([
   { ignores: ['**/.verification/**', '**/dist/**'] },
@@ -77,7 +81,7 @@ export default defineConfig([
         'ts-ignore': true,
         'ts-nocheck': true,
       }],
-      'no-restricted-syntax': ['error', doubleAssertion, htmlInterpolation, sharedHelper, handRolledResult, handWrittenUnitWrite, handWrittenCityWrite, handWrittenCivWrite],
+      'no-restricted-syntax': ['error', doubleAssertion, htmlInterpolation, sharedHelper, handRolledResult, handWrittenUnitWrite, handWrittenCityWrite, handWrittenCivWrite, genericCivLookup],
       'no-unsanitized/property': ['error', { escape: { methods: ['trustedSpriteMarkup'] } }],
       'no-unsanitized/method': 'error',
       'conquestoria/adapter-commands': 'error',
@@ -91,7 +95,7 @@ export default defineConfig([
   },
   {
     files: ['src/kernel/guards.ts', 'src/kernel/compare.ts', 'src/kernel/text.ts', 'src/kernel/hex-utils.ts', 'src/kernel/trusted-markup.ts', 'src/adapters/ui/dom-text.ts', 'src/engine/ai/ai-personality.ts'],
-    rules: { 'no-restricted-syntax': ['error', doubleAssertion, htmlInterpolation, handRolledResult, handWrittenUnitWrite, handWrittenCityWrite, handWrittenCivWrite] },
+    rules: { 'no-restricted-syntax': ['error', doubleAssertion, htmlInterpolation, handRolledResult, handWrittenUnitWrite, handWrittenCityWrite, handWrittenCivWrite, genericCivLookup] },
   },
   {
     // #1995: the GameState invariant oracle inspects state that may break its own types (a corrupt save or a buggy
@@ -120,7 +124,7 @@ export default defineConfig([
   {
     files: ['src/engine/ai/ai-production.ts'],
     rules: {
-      'no-restricted-syntax': ['error', doubleAssertion, htmlInterpolation, sharedHelper, handRolledResult, handWrittenUnitWrite, handWrittenCityWrite, handWrittenCivWrite, {
+      'no-restricted-syntax': ['error', doubleAssertion, htmlInterpolation, sharedHelper, handRolledResult, handWrittenUnitWrite, handWrittenCityWrite, handWrittenCivWrite, genericCivLookup, {
         selector: 'BinaryExpression[operator=/^(===|!==|==|!=)$/] > Literal[value="warhead"]',
         message: 'Score buildings via the generic production rules instead of branching on the warhead ID.',
       }, {

@@ -30,6 +30,7 @@ import { isAIHostileOwner } from './ai-hostility';
 import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
 import { draftOf } from '@/kernel/immutability';
 import { withUnit } from '@/systems/unit-record';
+import { requireMajorCiv } from '@/systems/civilization-liveness';
 
 export interface ProcessAIUpgradesResult {
   state: GameState;
@@ -317,7 +318,7 @@ export function processAIUpgrades(
     if (!current || current.hasActed) continue;
     const targetType = getCanonicalUpgradeTarget(
       current,
-      requireIndex(working.civilizations, civId).techState.completed,
+      requireMajorCiv(working.civilizations, civId, 'processAIUpgrades').techState.completed,
       undefined,
       availableResources,
     );
@@ -325,7 +326,7 @@ export function processAIUpgrades(
     const evaluation = evaluateUnitUpgrade(working, current.id, targetType);
     const city = cityAtUnit(working, civId, current);
     if (city && safeCity(working, civId, city, prepared) && remainingCap > 0) {
-      if (!evaluation.canUpgrade || requireIndex(working.civilizations, civId).gold - evaluation.cost < reserve) continue;
+      if (!evaluation.canUpgrade || requireMajorCiv(working.civilizations, civId, 'processAIUpgrades').gold - evaluation.cost < reserve) continue;
       const result = applyUnitUpgradeToState(
         working,
         current.id,

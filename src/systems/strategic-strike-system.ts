@@ -21,7 +21,7 @@ import { resolveChallengeForCiv, resolvePressureSeverityForCiv } from '@/systems
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { hexKey, mapHexesInRange } from '@/kernel/hex-utils';
 import { withUnit } from '@/systems/unit-record';
-import { withMajorCiv } from '@/systems/civilization-liveness';
+import { withMajorCiv, requireMajorCiv } from '@/systems/civilization-liveness';
 
 // #545 spec §7: "an overwhelming, deterministic rawDamage value (large enough to
 // floor almost any target)". Worst realistic stacked city defense against an 'air'
@@ -95,7 +95,7 @@ export function resolveStrategicStrike(
   if (!legality.ok) return { ok: false, reason: legality.reason };
 
   const targetCity = requireIndex(state.cities, targetCityId);
-  const targetCiv = requireIndex(state.civilizations, targetCity.owner);
+  const targetCiv = requireMajorCiv(state.civilizations, targetCity.owner, 'resolveStrategicStrike');
   const garrisonUnit = getCityGarrisonUnit(state.units, targetCity);
   const hasGarrison = garrisonUnit !== undefined;
 

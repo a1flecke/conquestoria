@@ -1,4 +1,3 @@
-import { requireIndex } from '@/systems/record-entry';
 import type { NetworkPlanDefinitionId } from '@/core/autonomy-state';
 import type { GameState } from '@/core/types';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
@@ -7,6 +6,7 @@ import { mapDistance } from '@/kernel/hex-utils';
 import { NETWORK_PLAN_DEFINITIONS } from '@/systems/network-plan-definitions';
 import { createGameButton } from '@/adapters/ui/ui-kit';
 import type { NetworkIntentPanelCallbacks } from '@/application/panel-views-port';
+import { requireMajorCiv } from '@/systems/civilization-liveness';
 
 export interface NetworkIntentTargetOption {
   cityId: string;
@@ -49,7 +49,7 @@ export function getNetworkIntentPanelModel(
   const exploitTargets = candidates
     .filter(city => city.owner !== ownerCivId && owner && state.civilizations[city.owner]
       && isAtWar(owner.diplomacy, city.owner)
-      && isAtWar(requireIndex(state.civilizations, city.owner).diplomacy, ownerCivId))
+      && isAtWar(requireMajorCiv(state.civilizations, city.owner, 'getNetworkIntentPanelModel').diplomacy, ownerCivId))
     .map(city => ({ cityId: city.id, cityName: city.name }));
 
   return {
