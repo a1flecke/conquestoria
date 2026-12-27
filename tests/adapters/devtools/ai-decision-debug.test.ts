@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { createNewGame } from '@/engine/setup/game-state';
 import { createEmptyOpponentAIState } from '@/systems/empty-opponent-ai-state';
 import type { AIStrategicPlan } from '@/core/types';
-import { describeWarningTrace } from '@/engine/ai/ai-decision-debug';
+import { describeWarningTrace } from '@/adapters/devtools/ai-decision-debug';
 import { ownedOpponentAI } from '../../helpers/owned-state';
 import { type Draft } from '@/kernel/immutability';
 

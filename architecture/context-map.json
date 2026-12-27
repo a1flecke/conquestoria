@@ -37,6 +37,7 @@
         "src/systems/ai-objective-target.ts",
         "src/systems/capital-system.ts",
         "src/systems/city-ownership.ts",
+        "src/systems/city-record.ts",
         "src/systems/civ-definitions.ts",
         "src/systems/civ-registry.ts",
         "src/systems/civilization-liveness.ts",

@@ -57,7 +57,7 @@ const MEASURED_DIRS = ['tests/systems', 'tests/kernel', 'tests/engine/worldgen']
 const MEASURED_FILES = [
   'tests/application/big-moment-queue.test.ts',
   'tests/application/pacing-audit.test.ts',
-  'tests/engine/ai/ai-decision-debug.test.ts',
+  'tests/adapters/devtools/ai-decision-debug.test.ts',
   'tests/engine/setup/ai-roster-selection.test.ts',
 ];
 
