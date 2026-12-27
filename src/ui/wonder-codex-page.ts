@@ -67,7 +67,8 @@ export function createWonderCodexPage(
         readonly kind: 'replaying';
         readonly timer: number;
         readonly returnMode: CodexSpectacleMode;
-      };
+      }
+    | { readonly kind: 'disposed' };
   const initialSpectacleMode = getWonderSpectacleRenderMode({
     surface: 'codex',
     wonderId: page.id,
@@ -160,8 +161,8 @@ export function createWonderCodexPage(
   const cancelReplayTimer = (): void => {
     if (replayState.kind === 'replaying') {
       window.clearTimeout(replayState.timer);
-      replayState = { kind: 'steady', mode: replayState.returnMode };
     }
+    replayState = { kind: 'disposed' };
     teardownWonderVideoView(videoView);
   };
   activeCodexPageCleanup.set(root, cancelReplayTimer);
@@ -177,7 +178,7 @@ export function createWonderCodexPage(
       replay.title = 'Animation replay is disabled while reduced motion is enabled.';
     }
     replay.addEventListener('click', () => {
-      if (reducedMotion) return;
+      if (reducedMotion || replayState.kind === 'disposed') return;
       options.onReplayNaturalWonder?.(page.id);
       const returnMode = replayState.kind === 'replaying' ? replayState.returnMode : replayState.mode;
       if (replayState.kind === 'replaying') {
@@ -298,12 +299,18 @@ export function createWonderCodexPage(
       if (page.canStartBuild && action.type === 'open-city') {
         const btn = createGameButton('Start Construction', 'primary');
         btn.dataset.codexAction = 'start-construction';
-        btn.addEventListener('click', () => options.onAction(action));
+        btn.addEventListener('click', () => {
+          if (replayState.kind === 'disposed') return;
+          options.onAction(action);
+        });
         actions.appendChild(btn);
       } else {
         const button = createGameButton(action.label, 'secondary');
         button.dataset.codexAction = action.type === 'view-map' ? 'view-map' : 'open-city';
-        button.addEventListener('click', () => options.onAction(action));
+        button.addEventListener('click', () => {
+          if (replayState.kind === 'disposed') return;
+          options.onAction(action);
+        });
         actions.appendChild(button);
       }
     }
@@ -321,7 +328,10 @@ export function createWonderCodexPage(
     for (const entry of page.relatedEntries) {
       const button = createGameButton(entry.title, 'ghost');
       button.dataset.codexRelated = entry.id;
-      button.addEventListener('click', () => options.onSelectRelated(entry.id));
+      button.addEventListener('click', () => {
+        if (replayState.kind === 'disposed') return;
+        options.onSelectRelated(entry.id);
+      });
       list.appendChild(button);
     }
     related.appendChild(list);

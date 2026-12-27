@@ -366,4 +366,42 @@ describe('wonder-codex-panel — rival intel catalog badge', () => {
 
     expect(events).toEqual(['show:great_volcano', 'hide:great_volcano', 'show:great_volcano']);
   });
+
+  it('ignores retained close, catalog, and action clicks after teardown without restarting ambience or repeating onClose', async () => {
+    const state = createNewGame(undefined, 'codex-detached-clicks', 'small');
+    const coord = { q: 2, r: 2 };
+    const tile = fixtureValue(owned(state, 'map').tiles[hexKey(coord)]);
+    tile.terrain = 'mountain';
+    tile.wonder = 'great_volcano';
+    state.wonderDiscoverers = { ...state.wonderDiscoverers, great_volcano: ['player'] };
+    const onClose = vi.fn();
+    const onViewOnMap = vi.fn();
+    const onNaturalWonderPageShown = vi.fn();
+    const onNaturalWonderPageHidden = vi.fn();
+
+    const panel = createWonderCodexPanel(document.body, state, {
+      mode: 'desktop',
+      initialWonderId: 'great_volcano',
+      onViewOnMap,
+      onOpenCity: vi.fn(),
+      onClose,
+      onNaturalWonderPageShown,
+      onNaturalWonderPageHidden,
+    });
+
+    const closeBtn = panel.querySelector<HTMLButtonElement>('[data-codex-close]')!;
+    const entryBtn = panel.querySelector<HTMLButtonElement>('[data-codex-entry-id="great_volcano"]')!;
+    const viewMapBtn = panel.querySelector<HTMLButtonElement>('[data-codex-action="view-map"]')!;
+
+    closeBtn.click();
+    closeBtn.click();
+    entryBtn.click();
+    viewMapBtn.click();
+    await Promise.resolve();
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onViewOnMap).not.toHaveBeenCalled();
+    expect(onNaturalWonderPageShown).toHaveBeenCalledTimes(1);
+    expect(onNaturalWonderPageHidden).toHaveBeenCalledTimes(1);
+  });
 });

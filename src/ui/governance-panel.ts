@@ -14,6 +14,7 @@ export function createGovernancePanel(
   onMoveGovernor: (fromCityId: string, toCityId: string) => void,
   onClose: () => void,
 ): HTMLElement {
+  container.querySelector('#governance-panel')?.remove();
   document.getElementById('governance-panel')?.remove();
 
   const panel = document.createElement('div');
@@ -24,12 +25,20 @@ export function createGovernancePanel(
   card.style.cssText = 'max-width:480px;width:100%;max-height:85vh;overflow-y:auto;background:rgba(24,22,16,0.98);border:1px solid rgba(232,193,112,0.4);border-radius:18px;padding:20px;color:#f4f1e8;';
   panel.appendChild(card);
 
+  type GovernancePanelState = 'active' | 'closed';
+  let panelState: GovernancePanelState = 'active';
+  let wasConnected = false;
+  const isMounted = (): boolean => (wasConnected ? panel.isConnected : container.contains(panel));
+  const isPanelActive = (): boolean => panelState === 'active' && isMounted();
+
   const closeButton = createGameButton('✕', 'close');
   closeButton.setAttribute('aria-label', 'Close');
   closeButton.style.cssText += 'float:right;font-size:20px;';
   closeButton.addEventListener('click', () => {
-    onClose();
+    if (!isPanelActive()) return;
+    panelState = 'closed';
     panel.remove();
+    onClose();
   });
   card.appendChild(closeButton);
 
@@ -151,7 +160,10 @@ export function createGovernancePanel(
     } else if (!policy.canToggle && !policy.active) {
       toggleButton.title = 'Not enough governance capacity.';
     }
-    toggleButton.addEventListener('click', () => onTogglePolicy(policy.id, !policy.active));
+    toggleButton.addEventListener('click', () => {
+      if (!isPanelActive()) return;
+      onTogglePolicy(policy.id, !policy.active);
+    });
     row.appendChild(toggleButton);
 
     policiesSection.appendChild(row);
@@ -189,7 +201,10 @@ export function createGovernancePanel(
     } else if (!governorCity.canToggle && !governorCity.governed) {
       toggleButton.title = 'Not enough governance capacity.';
     }
-    toggleButton.addEventListener('click', () => onToggleGovernor(governorCity.cityId, !governorCity.governed));
+    toggleButton.addEventListener('click', () => {
+      if (!isPanelActive()) return;
+      onToggleGovernor(governorCity.cityId, !governorCity.governed);
+    });
     row.appendChild(toggleButton);
 
     governorsSection.appendChild(row);
@@ -217,7 +232,10 @@ export function createGovernancePanel(
         if (!governorCity.canToggle && governorCity.lockedUntilTurn !== null) {
           moveButton.title = `Locked until turn ${governorCity.lockedUntilTurn}.`;
         }
-        moveButton.addEventListener('click', () => onMoveGovernor(governorCity.cityId, select.value));
+        moveButton.addEventListener('click', () => {
+          if (!isPanelActive()) return;
+          onMoveGovernor(governorCity.cityId, select.value);
+        });
         moveRow.appendChild(moveButton);
 
         governorsSection.appendChild(moveRow);
@@ -227,5 +245,6 @@ export function createGovernancePanel(
   card.appendChild(governorsSection);
 
   container.appendChild(panel);
+  wasConnected = panel.isConnected;
   return panel;
 }

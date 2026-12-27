@@ -211,6 +211,32 @@ describe('wonder-codex-page', () => {
     expect(root.querySelector('[data-wonder-spectacle-mode="codex-ambient"]')).toBeTruthy();
   });
 
+  it('ignores retained replay, action, and related clicks after teardownWonderCodexPage without scheduling new timers', async () => {
+    const { teardownWonderCodexPage } = await import('@/ui/wonder-codex-page');
+    const onAction = vi.fn();
+    const onSelectRelated = vi.fn();
+    const onReplayNaturalWonder = vi.fn();
+    const root = createWonderCodexPage(page(), {
+      mode: 'desktop',
+      onAction,
+      onSelectRelated,
+      onReplayNaturalWonder,
+    });
+    const replay = root.querySelector<HTMLButtonElement>('[data-codex-replay-animation]')!;
+    const actionBtn = root.querySelector<HTMLButtonElement>('[data-codex-action="view-map"]')!;
+    const relatedBtn = root.querySelector<HTMLButtonElement>('[data-codex-related="sacred_mountain"]')!;
+
+    teardownWonderCodexPage(root);
+    replay.click();
+    actionBtn.click();
+    relatedBtn.click();
+
+    expect(onReplayNaturalWonder).not.toHaveBeenCalled();
+    expect(onAction).not.toHaveBeenCalled();
+    expect(onSelectRelated).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it('does not render replay for legendary pages or promise video playback', () => {
     const root = createWonderCodexPage(page({
       id: 'oracle-of-delphi',

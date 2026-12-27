@@ -86,6 +86,10 @@ export function createWonderCodexPanel(
   closeIcon.height = 18;
   closeIcon.style.display = 'block';
   close.appendChild(closeIcon);
+  type CodexPanelState = 'active' | 'closed';
+  let panelState: CodexPanelState = 'active';
+  let wasConnected = false;
+  const isMounted = (): boolean => (wasConnected ? panel.isConnected : container.contains(panel));
   let detachObserver: MutationObserver | null = null;
   function stopDetachObserver(): void {
     detachObserver?.disconnect();
@@ -97,17 +101,26 @@ export function createWonderCodexPanel(
     activePageRoot = null;
   }
 
-  function teardownPanel(): void {
+  function teardownPanel(): boolean {
+    if (panelState !== 'active') return false;
+    panelState = 'closed';
     stopDetachObserver();
     clearActivePage();
     activeCodexPanelCleanup.delete(panel);
     setAudibleNaturalWonder(null);
     panel.remove();
+    return true;
   }
-  activeCodexPanelCleanup.set(panel, teardownPanel);
+  activeCodexPanelCleanup.set(panel, () => {
+    teardownPanel();
+  });
 
   close.addEventListener('click', () => {
-    teardownPanel();
+    if (!isMounted()) {
+      teardownPanel();
+      return;
+    }
+    if (!teardownPanel()) return;
     callbacks.onClose();
   });
   header.appendChild(close);
@@ -118,6 +131,7 @@ export function createWonderCodexPanel(
   panel.appendChild(body);
 
   function handleAction(action: WonderCodexAction): void {
+    if (panelState !== 'active' || !isMounted()) return;
     if (action.type === 'view-map' && action.coord) callbacks.onViewOnMap(action.coord, action.wonderId);
     if (action.type === 'open-city' && action.cityId) callbacks.onOpenCity(action.cityId);
   }
@@ -224,6 +238,7 @@ export function createWonderCodexPanel(
         }
         button.appendChild(copy);
         button.addEventListener('click', () => {
+          if (panelState !== 'active' || !isMounted()) return;
           selectedWonderId = entry.id;
           mobileShowingCatalog = false;
           render();
@@ -269,6 +284,7 @@ export function createWonderCodexPanel(
       back.dataset.codexCatalogBack = 'true';
       back.style.marginBottom = '12px';
       back.addEventListener('click', () => {
+        if (panelState !== 'active' || !isMounted()) return;
         mobileShowingCatalog = true;
         render();
       });
@@ -282,6 +298,7 @@ export function createWonderCodexPanel(
       reducedMotion: callbacks.reducedMotion,
       onAction: handleAction,
       onSelectRelated: wonderId => {
+        if (panelState !== 'active' || !isMounted()) return;
         selectedWonderId = wonderId;
         mobileShowingCatalog = false;
         render();
@@ -294,6 +311,7 @@ export function createWonderCodexPanel(
   }
 
   function render(): void {
+    if (panelState !== 'active') return;
     clearActivePage();
     const model = getWonderCodexViewModel(state, state.currentPlayer, { mode, initialWonderId: selectedWonderId });
     selectedWonderId = model.selectedPage?.id ?? selectedWonderId;
@@ -312,6 +330,7 @@ export function createWonderCodexPanel(
 
   render();
   container.appendChild(panel);
+  wasConnected = panel.isConnected;
   if (typeof MutationObserver === 'function') {
     detachObserver = new MutationObserver(() => {
       if (!container.contains(panel)) {

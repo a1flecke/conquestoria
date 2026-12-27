@@ -229,4 +229,36 @@ describe('Pirate Waters panel', () => {
     expect(activeBtn.hidden).toBe(false);
     expect(historyBtn.hidden).toBe(false);
   });
+
+  it('ignores retained confirm and close clicks after cancelling confirmation or closing the panel', () => {
+    const container = document.createElement('div');
+    const onClose = vi.fn();
+    const onPayTribute = vi.fn();
+    const panel = createPirateWatersPanel(container, presentation(), {
+      onClose,
+      onSelectFaction: vi.fn(),
+      onFocus: vi.fn(),
+      onPayTribute,
+      onHireFlotilla: vi.fn(),
+      onOpenAssault: vi.fn(),
+    });
+
+    panel.querySelector<HTMLButtonElement>('[data-action="pay-tribute"]')!.click();
+    const confirmBtn = panel.querySelector<HTMLButtonElement>('[data-action="confirm-pay-tribute"]')!;
+    const cancelBtn = Array.from(panel.querySelectorAll<HTMLButtonElement>('[data-pirate-confirmation] button'))
+      .find(btn => btn.textContent === 'Cancel')!;
+    cancelBtn.click();
+    confirmBtn.click();
+    expect(onPayTribute).not.toHaveBeenCalled();
+
+    panel.querySelector<HTMLButtonElement>('[data-action="pay-tribute"]')!.click();
+    const confirmBtnAfterClose = panel.querySelector<HTMLButtonElement>('[data-action="confirm-pay-tribute"]')!;
+    const closeBtn = panel.querySelector<HTMLButtonElement>('button[aria-label="Close Pirate Waters"]')!;
+    closePirateWatersPanels(container);
+    confirmBtnAfterClose.click();
+    closeBtn.click();
+
+    expect(onPayTribute).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+  });
 });

@@ -67,7 +67,7 @@ export function showTurnHandoff(
 ): TurnHandoffController {
   activeHandoffController?.remove();
 
-  let controller: TurnHandoffController;
+  let controller: TurnHandoffController | undefined;
   let view: HandoffViewState = {
     kind: 'preparing',
     state,
@@ -141,7 +141,7 @@ export function showTurnHandoff(
     view = { kind: 'removed' };
     overlay.remove();
     restoreAccessibility();
-    if (activeHandoffController === controller) activeHandoffController = null;
+    if (controller && activeHandoffController === controller) activeHandoffController = null;
   };
 
   const trapFocus = (event: KeyboardEvent): void => {
@@ -338,11 +338,22 @@ export function showTurnHandoff(
     retry.dataset.action = 'retry-handoff';
     retry.addEventListener('click', () => {
       if (view.kind !== 'error' || view.actionStarted) return;
-      view = { ...view, actionStarted: true };
+      const retryingView = { ...view, actionStarted: true } as const;
+      view = retryingView;
       setButtonDisabled(retry, true);
       setButtonDisabled(returnButton, true);
       retry.textContent = 'Retrying…';
-      callbacks.onRetry();
+      try {
+        callbacks.onRetry();
+      } catch (error) {
+        reportHandledFailure(error, 'turn-handoff:retry');
+        if (view !== retryingView) return;
+        view = { ...retryingView, actionStarted: false };
+        retry.textContent = 'Retry';
+        setButtonDisabled(retry, false);
+        setButtonDisabled(returnButton, false);
+        retry.focus();
+      }
     });
     const returnButton = createGameButton('Return to Saves', 'ghost');
     returnButton.dataset.action = 'return-to-saves';
@@ -360,8 +371,13 @@ export function showTurnHandoff(
   };
 
   const mount = container.ownerDocument.body;
-  mount.appendChild(overlay);
-  renderPassTo(state, view.recipient, options.initiallyReady);
+  try {
+    mount.appendChild(overlay);
+    renderPassTo(state, view.recipient, options.initiallyReady);
+  } catch (error) {
+    remove();
+    throw error;
+  }
 
   controller = {
     setRecipient(updatedState, recipientId, recipientName) {
