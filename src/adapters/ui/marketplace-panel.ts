@@ -22,6 +22,7 @@ export function createMarketplacePanel(
   state: GameState,
   callbacks: MarketplaceCallbacks,
 ): HTMLElement | null {
+  container.querySelector('#marketplace-panel')?.remove();
   document.getElementById('marketplace-panel')?.remove();
 
   const marketplace = state.marketplace;
@@ -30,6 +31,11 @@ export function createMarketplacePanel(
   const panel = document.createElement('div');
   panel.id = 'marketplace-panel';
   panel.style.cssText = 'position:absolute;top:0;left:0;right:0;bottom:0;background:rgba(10,10,30,0.95);z-index:50;overflow-y:auto;padding:16px;';
+
+  let panelState: 'active' | 'closed' = 'active';
+  let wasConnected = false;
+  const isPanelActive = (): boolean =>
+    panelState === 'active' && (wasConnected ? panel.isConnected : container.contains(panel));
 
   const ownedResources = getCivAvailableResources(state, state.currentPlayer);
   const reserveRows = new Map(
@@ -177,7 +183,19 @@ export function createMarketplacePanel(
   const policiesBody = appendElement(policies, 'div', 'font-size:12px;opacity:0.85;');
   policiesBody.id = 'mp-policies-body';
 
-  routesSection.appendChild(buildPlayerRouteListSection(state, state.currentPlayer, callbacks.onSelectUnit, callbacks.onRouteControl));
+  const onSelectUnit = callbacks.onSelectUnit
+    ? (unitId: string) => {
+        if (!isPanelActive()) return;
+        callbacks.onSelectUnit?.(unitId);
+      }
+    : undefined;
+  const onRouteControl = callbacks.onRouteControl
+    ? (unitId: string, action: Parameters<NonNullable<MarketplaceCallbacks['onRouteControl']>>[1]) => {
+        if (!isPanelActive()) return;
+        callbacks.onRouteControl?.(unitId, action);
+      }
+    : undefined;
+  routesSection.appendChild(buildPlayerRouteListSection(state, state.currentPlayer, onSelectUnit, onRouteControl));
 
   // #1509 MR12: seller controls. A policy exists per stored good; partners default closed, and the
   // protected reserve is subtracted from native free stock before any offer is derived.
@@ -203,6 +221,7 @@ export function createMarketplacePanel(
     empty.style.cssText = 'opacity:0.6;padding:6px 0;';
     policiesBody.appendChild(empty);
   }
+  const onSetResourcePolicy = callbacks.onSetResourcePolicy;
   for (const def of policyDefs) {
     const goodId = resourceGoodId(def.id);
     const policy = getCommerceResourcePolicy(state, state.currentPlayer, goodId);
@@ -257,16 +276,17 @@ export function createMarketplacePanel(
       : 'Exports closed';
     row.appendChild(summary);
 
-    if (callbacks.onSetResourcePolicy) {
+    if (onSetResourcePolicy) {
       const save = createGameButton('Save policy', 'secondary');
       save.dataset.policySave = goodId;
       save.addEventListener('click', () => {
+        if (!isPanelActive()) return;
         const checked = [...row.querySelectorAll<HTMLInputElement>('input[data-policy-partner]')]
           .filter(input => input.checked)
-          .map(input => input.dataset.policyPartner!)
+          .map(input => input.dataset.policyPartner ?? '')
           .filter(Boolean);
         const reserve = Number.parseInt(reserveInput.value, 10);
-        callbacks.onSetResourcePolicy!({
+        onSetResourcePolicy({
           civId: state.currentPlayer,
           goodId,
           protectedReserve: isLuxury ? 0 : (Number.isSafeInteger(reserve) && reserve >= 0 ? reserve : 0),
@@ -278,7 +298,8 @@ export function createMarketplacePanel(
     }
     policiesBody.appendChild(row);
   }
-  if (callbacks.onSetFuelConservation) {
+  const onSetFuelConservation = callbacks.onSetFuelConservation;
+  if (onSetFuelConservation) {
     const conservation = document.createElement('div');
     conservation.dataset.fuelConservation = 'true';
     conservation.style.cssText = 'margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.1);display:flex;gap:8px;align-items:center;flex-wrap:wrap;';
@@ -290,14 +311,20 @@ export function createMarketplacePanel(
       const button = createGameButton(policy === 'balanced' ? 'Balanced' : 'Conserve', policy === current ? 'primary' : 'secondary');
       button.dataset.fuelPolicy = policy;
       button.setAttribute('aria-pressed', String(policy === current));
-      button.addEventListener('click', () => callbacks.onSetFuelConservation!(policy));
+      button.addEventListener('click', () => {
+        if (!isPanelActive()) return;
+        onSetFuelConservation(policy);
+      });
       conservation.appendChild(button);
     }
     policiesBody.appendChild(conservation);
   }
 
   container.appendChild(panel);
+  wasConnected = panel.isConnected;
   close.addEventListener('click', () => {
+    if (!isPanelActive()) return;
+    panelState = 'closed';
     panel.remove();
     callbacks.onClose();
   });

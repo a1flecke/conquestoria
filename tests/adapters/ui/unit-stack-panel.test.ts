@@ -238,4 +238,54 @@ describe('#974 Hold Siege status', () => {
     const selectedRow = rows.find(r => r.dataset.unitId === 'warrior')!;
     expect(selectedRow.style.borderColor).toBeTruthy();
   });
+
+  it('ignores retained close, city, and unit buttons after close or re-render replacement', () => {
+    const container = document.createElement('div');
+    const selected: string[] = [];
+    const openedCities: string[] = [];
+    let closeCalls = 0;
+
+    renderUnitStackPanel(container, stateWithStack(), { q: 2, r: 1 }, ['warrior', 'worker'], {
+      onSelectUnit: unitId => selected.push(unitId),
+      onOpenCity: cityId => openedCities.push(cityId),
+      onClose: () => { closeCalls++; },
+    });
+
+    const closeBtn = container.querySelector<HTMLButtonElement>('button[aria-label="Close unit stack"]')!;
+    const cityBtn = container.querySelector<HTMLButtonElement>('[data-stack-action="open-city"]')!;
+    const unitBtn = container.querySelector<HTMLButtonElement>('[data-unit-id="worker"]')!;
+
+    closeBtn.click();
+    closeBtn.click();
+    cityBtn.click();
+    unitBtn.click();
+
+    expect(closeCalls).toBe(1);
+    expect(openedCities).toEqual([]);
+    expect(selected).toEqual([]);
+
+    const staleSelected: string[] = [];
+    const staleCities: string[] = [];
+    let staleCloses = 0;
+    renderUnitStackPanel(container, stateWithStack(), { q: 2, r: 1 }, ['warrior', 'worker'], {
+      onSelectUnit: unitId => staleSelected.push(unitId),
+      onOpenCity: cityId => staleCities.push(cityId),
+      onClose: () => { staleCloses++; },
+    });
+    const staleCloseBtn = container.querySelector<HTMLButtonElement>('button[aria-label="Close unit stack"]')!;
+    const staleCityBtn = container.querySelector<HTMLButtonElement>('[data-stack-action="open-city"]')!;
+    const staleUnitBtn = container.querySelector<HTMLButtonElement>('[data-unit-id="warrior"]')!;
+
+    renderUnitStackPanel(container, stateWithStack(), { q: 2, r: 1 }, ['scout'], {
+      onSelectUnit: () => {},
+    });
+
+    staleCloseBtn.click();
+    staleCityBtn.click();
+    staleUnitBtn.click();
+
+    expect(staleCloses).toBe(0);
+    expect(staleCities).toEqual([]);
+    expect(staleSelected).toEqual([]);
+  });
 });

@@ -94,4 +94,49 @@ describe('end-turn-warning-panel', () => {
     expect(document.body.textContent).toContain('Worker at 5, 5');
     expect(document.body.textContent).not.toContain('Scout at 2, 3');
   });
+
+  it('keeps Cancel and End Turn Anyway single-shot and ignores retained buttons after resolution or replacement', () => {
+    const onGoToUnit = vi.fn();
+    const onEndTurnAnyway = vi.fn();
+    const onCancel = vi.fn();
+
+    const panel = createEndTurnWarningPanel(document.body, {
+      unmovedUnits: [{ unitId: 'unit-1', label: 'Scout', positionLabel: '2, 3' }],
+      onGoToUnit,
+      onEndTurnAnyway,
+      onCancel,
+    });
+
+    clickButtonWithText(panel, 'End Turn Anyway');
+    clickButtonWithText(panel, 'End Turn Anyway');
+    clickButtonWithText(panel, 'Cancel');
+    clickButtonWithText(panel, 'Scout at 2, 3');
+
+    expect(onEndTurnAnyway).toHaveBeenCalledTimes(1);
+    expect(onCancel).not.toHaveBeenCalled();
+    expect(onGoToUnit).not.toHaveBeenCalled();
+
+    const staleCallbacks = {
+      onGoToUnit: vi.fn(),
+      onEndTurnAnyway: vi.fn(),
+      onCancel: vi.fn(),
+    };
+    const stalePanel = createEndTurnWarningPanel(document.body, {
+      unmovedUnits: [{ unitId: 'unit-1', label: 'Scout', positionLabel: '2, 3' }],
+      ...staleCallbacks,
+    });
+    createEndTurnWarningPanel(document.body, {
+      unmovedUnits: [{ unitId: 'unit-2', label: 'Worker', positionLabel: '5, 5' }],
+      onGoToUnit: vi.fn(),
+      onEndTurnAnyway: vi.fn(),
+      onCancel: vi.fn(),
+    });
+
+    clickButtonWithText(stalePanel, 'Scout at 2, 3');
+    clickButtonWithText(stalePanel, 'Cancel');
+    clickButtonWithText(stalePanel, 'End Turn Anyway');
+    expect(staleCallbacks.onGoToUnit).not.toHaveBeenCalled();
+    expect(staleCallbacks.onCancel).not.toHaveBeenCalled();
+    expect(staleCallbacks.onEndTurnAnyway).not.toHaveBeenCalled();
+  });
 });

@@ -1172,5 +1172,69 @@ describe('trade route presentation (#1932)', () => {
     expect(remedies.some(text => text?.includes('Resume'))).toBe(true);
     expect(remedies.some(text => text?.includes('Cancel & return'))).toBe(true);
   });
+
+  it('deduplicates detached containers and ignores retained controls after close or replacement', () => {
+    const detached = document.createElement('div');
+    const iron = resourceGoodId('iron');
+    const state = buildState({
+      currentPlayer: 'p1',
+      civTechs: ['bronze-working', 'stone-weapons'],
+      cities: {
+        city1: {
+          id: 'city1', owner: 'p1', position: { q: 0, r: 0 },
+          ownedTiles: [{ q: 0, r: 0 }], workedTiles: [],
+        },
+      },
+      tiles: {
+        '0,0': {
+          coord: { q: 0, r: 0 }, terrain: 'hills', elevation: 'highland',
+          resource: 'iron', improvement: 'none', improvementTurnsLeft: 0,
+          owner: 'p1', hasRiver: false, wonder: null,
+        },
+      },
+    });
+    state.materialReservesByCiv = {
+      p1: { balances: { [iron]: { native: 10, imported: 0 } }, reservations: [], incoming: [], lastAccruedTurn: -1 },
+    };
+    const onClose = vi.fn();
+    const onSetResourcePolicy = vi.fn();
+    const onSetFuelConservation = vi.fn();
+
+    const first = createMarketplacePanel(detached, state, {
+      onClose,
+      onSetResourcePolicy,
+      onSetFuelConservation,
+    })!;
+    const closeBtn = first.querySelector<HTMLButtonElement>('#mp-close')!;
+    const saveBtn = first.querySelector<HTMLButtonElement>(`[data-policy-save="${iron}"]`)!;
+    const conserveBtn = first.querySelector<HTMLButtonElement>('[data-fuel-policy="conserve"]')!;
+
+    closeBtn.click();
+    closeBtn.click();
+    saveBtn.click();
+    conserveBtn.click();
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onSetResourcePolicy).not.toHaveBeenCalled();
+    expect(onSetFuelConservation).not.toHaveBeenCalled();
+
+    const staleCallbacks = {
+      onClose: vi.fn(),
+      onSetResourcePolicy: vi.fn(),
+      onSetFuelConservation: vi.fn(),
+    };
+    const second = createMarketplacePanel(detached, state, staleCallbacks)!;
+    const staleSaveBtn = second.querySelector<HTMLButtonElement>(`[data-policy-save="${iron}"]`)!;
+    const staleConserveBtn = second.querySelector<HTMLButtonElement>('[data-fuel-policy="conserve"]')!;
+    const third = createMarketplacePanel(detached, state, { onClose: vi.fn() })!;
+
+    expect(detached.querySelectorAll('#marketplace-panel')).toHaveLength(1);
+    expect(detached.contains(third)).toBe(true);
+
+    staleSaveBtn.click();
+    staleConserveBtn.click();
+    expect(staleCallbacks.onSetResourcePolicy).not.toHaveBeenCalled();
+    expect(staleCallbacks.onSetFuelConservation).not.toHaveBeenCalled();
+  });
 });
 

@@ -83,6 +83,11 @@ export function createGrandContestPanel(
   panel.setAttribute('aria-label', view.contestName);
   panel.style.cssText = 'position:absolute;inset:0;background:rgba(10,10,20,0.92);z-index:60;display:flex;align-items:center;justify-content:center;padding:24px;overflow:auto;';
 
+  let panelState: 'active' | 'closed' = 'active';
+  let wasConnected = false;
+  const isPanelActive = (): boolean =>
+    panelState === 'active' && (wasConnected ? panel.isConnected : container.contains(panel));
+
   const card = document.createElement('div');
   card.style.cssText = 'max-width:480px;width:100%;background:rgba(28,22,14,0.98);border:1px solid rgba(232,193,112,0.4);border-radius:18px;padding:20px;color:#f5e7c9;';
   panel.appendChild(card);
@@ -92,6 +97,8 @@ export function createGrandContestPanel(
   close.setAttribute('aria-label', 'Close contest');
   close.style.cssText += 'float:right;font-size:20px;';
   close.addEventListener('click', () => {
+    if (!isPanelActive()) return;
+    panelState = 'closed';
     panel.remove();
     callbacks.onClose();
   });
@@ -145,6 +152,7 @@ export function createGrandContestPanel(
       confirmState = { kind: 'idle' };
     };
     const attempt = (amount: number, button: HTMLButtonElement, label: string): void => {
+      if (!isPanelActive()) return;
       const confirmed = confirmState.kind === 'confirming'
         && confirmState.amount === amount
         && confirmState.button === button;
@@ -190,11 +198,13 @@ export function createGrandContestPanel(
     const give = createGameButton('Give', 'primary');
     give.dataset.action = 'contest-custom-donate';
     input.addEventListener('input', () => {
+      if (!isPanelActive()) return;
       if (confirmState.kind === 'confirming' && confirmState.button === give) {
         resetPending();
       }
     });
     give.addEventListener('click', () => {
+      if (!isPanelActive()) return;
       const raw = input.value.trim();
       const amount = /^\d+$/.test(raw) ? Number(raw) : Number.NaN;
       if (!Number.isInteger(amount) || amount <= 0) {
@@ -211,5 +221,6 @@ export function createGrandContestPanel(
   markModal(panel, { cancel: close, initialFocus: close });
 
   container.appendChild(panel);
+  wasConnected = panel.isConnected;
   return panel;
 }
