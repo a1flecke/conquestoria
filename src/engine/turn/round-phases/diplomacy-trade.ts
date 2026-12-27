@@ -1,3 +1,4 @@
+import { published } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import { joinEmbargo, cleanupEmbargoes } from '@/systems/diplomacy-embargoes';
 import { processVassalageTurn } from '@/systems/diplomacy-vassalage';
@@ -30,19 +31,19 @@ function runDiplomacyTrade(state: GameState, context: RoundPhaseContext): GameSt
 
   // --- S6a: terminate stale foreign routes (war / hostile relations) ---
   if (newState.marketplace) {
-    newState = scrubStaleForeignRoutes(newState, bus);
+    newState = published(bus, scrubStaleForeignRoutes(newState));
   }
 
   // --- S6a: terminate routes to embargoed civs ---
   if (newState.marketplace) {
-    newState = scrubEmbargoedRoutes(newState, bus);
+    newState = published(bus, scrubEmbargoedRoutes(newState));
     newState = { ...newState, embargoes: cleanupEmbargoes(newState.embargoes) };
   }
 
   // --- #1499 MR02: terminate foreign routes with no commercial permission once any legacy
   // route-only allowance has expired; spent allowances are pruned in the same pass ---
   if (newState.marketplace) {
-    newState = scrubUnpermittedRoutes(newState, bus);
+    newState = published(bus, scrubUnpermittedRoutes(newState));
     newState = pruneExpiredRouteAllowances(newState);
   }
 

@@ -1,3 +1,4 @@
+import { published } from '@/kernel/event-bus';
 import { requireIndex } from '@/systems/record-entry';
 // src/systems/trade-route-runner.ts
 // #1502 MR05: what a committed trader does in one round, and what happens when it finishes a leg.
@@ -222,7 +223,7 @@ export function completeRouteLeg(
 
   if (route.cancelPending || route.endpointLost || route.returnHomeCityId) {
     // The return is complete: the route ends and its slot is released by the canonical removal.
-    return removeRouteById(stateAfterDelivery, routeId, bus, route.endpointLost ? 'endpoint-lost' : 'cancelled');
+    return published(bus, removeRouteById(stateAfterDelivery, routeId, route.endpointLost ? 'endpoint-lost' : 'cancelled'));
   }
 
   if (caravan.routeDirection === 'positioning') {

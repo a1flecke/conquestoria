@@ -17,6 +17,7 @@
  * group importing another, so construction order stays linear and no group
  * depends on a peer's concrete module.
  */
+import { announced } from '@/kernel/event-bus';
 import type { EventBus } from '@/kernel/event-bus';
 import type { GameAudio, GameSession, MapRenderer, SaveRepository, SelectionStore, SpriteArt } from '@/application/ports';
 import type { PanelViews } from '@/application/panel-views-port';
@@ -37,7 +38,7 @@ export function controlTradeRoute(
   action: RouteControlAction,
 ): void {
   const state = deps.session.getState();
-  const result = applyRouteControl(state, routeId, action, state.currentPlayer, deps.bus);
+  const result = announced(deps.bus, applyRouteControl(state, routeId, action, state.currentPlayer));
   if (!result.ok) {
     deps.showNotification(ROUTE_CONTROL_DENIAL_MESSAGES[result.reason], 'warning');
     return;
