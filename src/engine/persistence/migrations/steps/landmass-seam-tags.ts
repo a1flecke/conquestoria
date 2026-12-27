@@ -1,4 +1,4 @@
-import { tagLandmassRegions } from '@/systems/landmass-tagger';
+import { tagLandmassRegions } from '@/domain/world';
 import type { SaveMigration } from '../types';
 
 // Typed through `SaveMigration` so this step adds no importer to the `@/core/types` compatibility barrel (#1361).

@@ -14,7 +14,7 @@ document and a rule or the code disagree, the rule and the code win. Headings ma
 - **Why the legacy baseline holds two kinds of entry.** Some entries in `.claude/rng-legacy-baseline.txt` are real debt
   for #982 to convert; others are already-correct code kept out of the source rule's way. The file header says which
   is which.
-- **Why map generation is exempt.** `map-generator.ts` and `river-system.ts` are seeded once from the campaign seed
+- **Why map generation is exempt.** `map-generator.ts` and `rivers.commands.ts` are seeded once from the campaign seed
   string, before `gameId` exists. Keying them to `gameId` would be circular, not stronger.
 - **Why `gameId` goes into legacy espionage seeds (#1830).** Without it, two campaigns shared identical espionage rolls
   on the same turn.

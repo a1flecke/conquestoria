@@ -1,5 +1,5 @@
 import type { Result } from '@/kernel/result';
-import { mapTileKeys } from './map-tile-keys';
+import { mapTileKeys } from '@/domain/world';
 import type { GameState, HexCoord, Unit } from '@/core/types';
 import { mapDistance, hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { UNIT_DEFINITIONS } from './unit-definitions';

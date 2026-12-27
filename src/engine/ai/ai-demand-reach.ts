@@ -3,7 +3,7 @@ import type { AIStrategicPlan, AIStrategicRole } from '@/core/types/ai';
 import type { KnownMap } from '@/systems/actor-perception';
 import type { HexCoord } from '@/kernel/hex';
 import { hexKey } from '@/kernel/hex-utils';
-import { areTaggedLandmassesConnected } from '@/systems/landmass-tagger';
+import { areTaggedLandmassesConnected } from '@/domain/world';
 import { tilesReachingByLand } from './ai-amphibious-routing';
 import type { AIForceDemand } from './ai-unit-assignment';
 

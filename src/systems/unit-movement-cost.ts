@@ -3,7 +3,7 @@ import { entryOf } from '@/kernel/record-entry';
 import type { GameMap, HexCoord, HexTile, Unit, UnitType, VisibilityMap } from '@/core/types';
 import type { FreightPassage } from '@/core/types/commerce';
 import { hexKey } from '@/kernel/hex-utils';
-import { isRiverBetween } from './river-system';
+import { isRiverBetween } from '@/domain/world';
 import { isTradeUnitTypeInDomain } from './trade-role-targeting';
 import { UNIT_DEFINITIONS } from './unit-definitions';
 

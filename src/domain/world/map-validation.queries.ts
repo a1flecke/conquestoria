@@ -1,4 +1,5 @@
-import type { HexTile, HexCoord, GameMap } from '@/core/types';
+import type { HexCoord } from '@/kernel/hex';
+import type { HexTile, GameMap } from './world.types';
 import { hexKey } from '@/kernel/hex-utils';
 import { hexNeighbors as planarNeighborsForGeneration } from '@/kernel/deterministic-hex-plane';
 

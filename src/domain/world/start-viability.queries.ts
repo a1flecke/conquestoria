@@ -1,9 +1,6 @@
 import { requireIndex } from '@/kernel/record-entry';
 import type { HexCoord } from '@/kernel/hex';
-import {
-  isCityCenterTerrain,
-  MIN_CITY_CENTER_DISTANCE,
-} from '@/systems/city-territory-system';
+import { isCityCenterTerrain, MIN_CITY_CENTER_DISTANCE } from './city-sites.queries';
 
 /**
  * Minimum viable start (#1453): "viable agency".

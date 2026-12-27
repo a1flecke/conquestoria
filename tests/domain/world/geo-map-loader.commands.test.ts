@@ -1,7 +1,7 @@
-import { fixtureValue } from '../helpers/fixture-value';
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
-import { loadGeoMap } from '@/systems/geo-map-loader';
-import type { GeoTile } from '@/systems/geo-map-loader';
+import { loadGeoMap } from '@/domain/world/geo-map-loader.commands';
+import type { GeoTile } from '@/domain/world/geo-map.types';
 import { hexKey } from '@/kernel/hex-utils';
 
 function makeGeoTiles(width: number, height: number): GeoTile[] {

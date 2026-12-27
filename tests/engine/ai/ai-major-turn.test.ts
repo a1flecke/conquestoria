@@ -20,10 +20,9 @@ import type {
 import { foundCity } from '@/systems/city-system';
 import {
   cityDistance,
-  isCityCenterTerrain,
-  MIN_CITY_CENTER_DISTANCE,
 } from '@/systems/city-territory-system';
-import { tagLandmassRegions } from '@/systems/landmass-tagger';
+import { isCityCenterTerrain, MIN_CITY_CENTER_DISTANCE } from '@/domain/world/city-sites.queries';
+import { tagLandmassRegions } from '@/domain/world/landmasses.commands';
 import { hexKey } from '@/kernel/hex-utils';
 import { hexDistance } from '@/kernel/deterministic-hex-plane';
 import { createUnit, resetUnitTurn } from '@/systems/unit-lifecycle';

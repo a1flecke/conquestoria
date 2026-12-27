@@ -34,7 +34,7 @@ import {
   resolveBarbarianArchetype,
 } from './barbarian-archetype';
 import { canPillageTile } from './pillage-system';
-import { isOnAnotherLandmass } from './landmass-tagger';
+import { isOnAnotherLandmass } from '@/domain/world';
 
 export function destroyCamp(camp: BarbarianCamp): number {
   const strength = Number.isFinite(camp.strength) ? Math.max(0, camp.strength) : 0;

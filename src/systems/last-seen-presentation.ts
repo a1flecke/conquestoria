@@ -16,7 +16,7 @@ import { getActiveNationalProjectsForCiv } from '@/systems/national-project-syst
 import { getVisionBonus } from '@/systems/unit-modifier-system';
 import { resolveTileHasRail } from '@/systems/road-network';
 import { hexKey, wrapHexCoord } from '@/kernel/hex-utils';
-import { mapTileCoordKeys, mapTileKeys } from '@/systems/map-tile-keys';
+import { mapTileCoordKeys, mapTileKeys } from '@/domain/world';
 import { canInspectUnitForViewer } from './viewer-intel';
 import { getVisibleUnitsForPlayer } from './espionage-stealth';
 import { getOwnedUnits } from '@/systems/unit-ownership';

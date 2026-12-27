@@ -17,7 +17,7 @@ import * as legacyPrompt from '@/adapters/ui/legacy-opponent-challenge-prompt';
 import * as gameModeSelectModule from '@/adapters/ui/game-mode-select';
 import * as campaignSetupModule from '@/adapters/ui/campaign-setup';
 import * as hotseatSetupModule from '@/adapters/ui/hotseat-setup';
-import * as geoMapData from '@/systems/geo-map-data';
+import * as geoMapData from '@/domain/world/geo-map-data.queries';
 import { readGeoMapDataFromDisk, useDiskGeoMapDataFetcher } from '../../helpers/geo-map-data';
 import {
   createCampaignEntryController,
@@ -57,8 +57,8 @@ vi.mock('@/adapters/ui/hotseat-setup', async () => {
 });
 
 // #1456: wrap the loader in spies that default to the real behaviour, so a test can hold a load open or fail it.
-vi.mock('@/systems/geo-map-data', async () => {
-  const actual = await vi.importActual<typeof geoMapData>('@/systems/geo-map-data');
+vi.mock('@/domain/world/geo-map-data.queries', async () => {
+  const actual = await vi.importActual<typeof geoMapData>('@/domain/world/geo-map-data.queries');
   return {
     ...actual,
     loadGeoMapData: vi.fn(actual.loadGeoMapData),
@@ -474,7 +474,7 @@ describe('CampaignEntryController', () => {
     let realIsLoaded: typeof geoMapData.isGeoMapDataLoaded;
     beforeAll(async () => {
       useDiskGeoMapDataFetcher();
-      const actualGeo = await vi.importActual<typeof geoMapData>('@/systems/geo-map-data');
+      const actualGeo = await vi.importActual<typeof geoMapData>('@/domain/world/geo-map-data.queries');
       realLoad = actualGeo.loadGeoMapData;
       realIsLoaded = actualGeo.isGeoMapDataLoaded;
     });

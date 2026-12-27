@@ -6,7 +6,7 @@ import { FAIR_TOP_UP_MAX_PER_START, FAIR_TOP_UP_RESOURCE_IDS, normaliseFairStart
 import { createRng } from '@/kernel/deterministic-rng';
 import { hexKey } from '@/kernel/hex-utils';
 import { hexDistance } from '@/kernel/deterministic-hex-plane';
-import { createStartQualityIndex } from '@/systems/start-quality';
+import { createStartQualityIndex } from '@/domain/world/start-quality.queries';
 import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
 
 function tile(coord: HexCoord, terrain: HexTile['terrain']): Draft<HexTile> {

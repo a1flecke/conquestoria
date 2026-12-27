@@ -18,7 +18,7 @@ import type { MajorCivPerception, MajorCivView, PerceivedCity, PerceivedUnit } f
 import { classifyOwner } from '@/kernel/owner-kind';
 import { getVisibility } from '@/systems/fog-of-war';
 import { hexKey, copyCoord } from '@/kernel/hex-utils';
-import { mapResourceTileKeys, withMapTileKeyCache } from '@/systems/map-tile-keys';
+import { mapResourceTileKeys, withMapTileKeyCache } from '@/domain/world';
 export { withMapTileKeyCache };
 import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
 import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';

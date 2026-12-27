@@ -1,9 +1,9 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
-import { loadGeoMap } from '@/systems/geo-map-loader';
+import { loadGeoMap } from '@/domain/world/geo-map-loader.commands';
 import { readGeoMapDataFromDisk } from '../helpers/geo-map-data';
-import { EARTH_START_POSITIONS } from '@/systems/earth-start-anchors';
-import { isValidStartTile, hasWorkableSurroundings } from '@/systems/map-validation';
+import { EARTH_START_POSITIONS } from '@/domain/world/earth-start-anchors.catalog';
+import { isValidStartTile, hasWorkableSurroundings } from '@/domain/world/map-validation.queries';
 import { hexKey } from '@/kernel/hex-utils';
 
 const MAP_DIMS = {

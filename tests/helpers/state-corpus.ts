@@ -46,6 +46,7 @@ function initialState({ seed, hotSeat, mapScript, enabled }: Scenario) {
 const CORPUS_FINGERPRINT_GLOBS = [
   'src/core/**/*.{ts,json}',
   'src/engine/**/*.{ts,json}',
+  'src/domain/**/*.{ts,json}',
   'src/systems/**/*.{ts,json}',
   'src/engine/ai/**/*.{ts,json}',
   'src/adapters/storage/**/*.{ts,json}',

@@ -6,9 +6,7 @@ import type {
   MapScript,
   StartPlacementMode,
 } from '@/core/types';
-import { getGeographicStartAnchor } from '@/systems/geographic-start-anchors';
-import { getStartPositionDistance } from '@/systems/start-spacing';
-import { isGeographicMapScript } from '@/systems/geo-map-data';
+import { getGeographicStartAnchor, getStartPositionDistance, isGeographicMapScript } from '@/domain/world';
 import { clamp } from '@/kernel/compare';
 
 export interface AIRosterSelectionInput {

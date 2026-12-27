@@ -3,7 +3,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameMap, HexTile } from '@/core/types';
 import { migrateLandmassSeamTags } from '@/engine/persistence/migrations/steps/landmass-seam-tags';
-import { tagLandmassRegions } from '@/systems/landmass-tagger';
+import { tagLandmassRegions } from '@/domain/world/landmasses.commands';
 
 function tile(q: number, r: number, terrain: string, regionKey?: string): HexTile {
   return {

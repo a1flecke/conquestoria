@@ -6,9 +6,9 @@ import {
   isGeographicMapScript,
   loadGeoMapData,
   GEOGRAPHIC_MAP_SCRIPTS,
-} from '@/systems/geo-map-data';
+} from '@/domain/world/geo-map-data.queries';
 import { createNewGame, createHotSeatGame } from '@/engine/setup/game-state';
-import { useDiskGeoMapDataFetcher } from '../helpers/geo-map-data';
+import { useDiskGeoMapDataFetcher } from '../../helpers/geo-map-data';
 
 beforeAll(() => useDiskGeoMapDataFetcher());
 

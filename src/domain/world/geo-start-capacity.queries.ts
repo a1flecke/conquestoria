@@ -1,5 +1,5 @@
-import type { GeographicMapScript } from './geo-map-data';
-import { GEO_START_CAPACITY } from './geo-start-capacity-data';
+import type { GeographicMapScript } from './geo-map-data.queries';
+import { GEO_START_CAPACITY } from './geo-start-capacity.catalog';
 
 /** Player limit per map size; mirrors `MAP_DIMENSIONS` without importing the game-creation module into the UI leaf. */
 const MAX_PLAYERS: Record<'small' | 'medium' | 'large', number> = { small: 3, medium: 5, large: 8 };

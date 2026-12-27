@@ -16,9 +16,9 @@
  * through `getLoadedGeoMapData`, which throws a typed `GeoMapDataNotLoadedError` instead of falling back to a
  * different map. Callers that can create a geographic campaign (`campaign-entry-controller`, the dev scenario
  * loader) `await loadGeoMapData(script)` first. The small start-anchor tables are separate modules
- * (`*-start-positions`) and stay eagerly importable.
+ * (`*-start-anchors.catalog.ts`) and stay eagerly importable.
  */
-import type { GeoTile } from './geo-map-loader';
+import type { GeoTile } from './geo-map.types';
 
 type MapSize = 'small' | 'medium' | 'large';
 type RiverSegment = { from: { q: number; r: number }; to: { q: number; r: number } };

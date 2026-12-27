@@ -7,15 +7,15 @@ import { fixtureValue } from '../helpers/fixture-value';
  */
 import { describe, expect, it } from 'vitest';
 import { MAP_DIMENSIONS } from '@/engine/setup/game-state';
-import { loadGeoMap } from '@/systems/geo-map-loader';
-import { GEO_LATITUDE_BOUNDS, getPolarRowBand } from '@/systems/geo-latitude';
+import { loadGeoMap } from '@/domain/world/geo-map-loader.commands';
+import { GEO_LATITUDE_BOUNDS, getPolarRowBand } from '@/domain/world/geo-latitude.queries';
 import { hexKey } from '@/kernel/hex-utils';
 import { getWrappedHexNeighbors, hexNeighbors } from '@/kernel/deterministic-hex-plane';
-import { createStartQualityIndex } from '@/systems/start-quality';
-import { isValidStartTile } from '@/systems/map-validation';
-import { EARTH_START_POSITIONS } from '@/systems/earth-start-anchors';
-import { OLD_WORLD_START_POSITIONS } from '@/systems/old-world-start-anchors';
-import { NEW_WORLD_START_POSITIONS } from '@/systems/new-world-start-anchors';
+import { createStartQualityIndex } from '@/domain/world/start-quality.queries';
+import { isValidStartTile } from '@/domain/world/map-validation.queries';
+import { EARTH_START_POSITIONS } from '@/domain/world/earth-start-anchors.catalog';
+import { OLD_WORLD_START_POSITIONS } from '@/domain/world/old-world-start-anchors.catalog';
+import { NEW_WORLD_START_POSITIONS } from '@/domain/world/new-world-start-anchors.catalog';
 import type { GameMap } from '@/core/types';
 import { readGeoMapDataFromDisk } from '../helpers/geo-map-data';
 

@@ -3,7 +3,7 @@ import type { GameState, HexCoord, Unit } from '@/core/types';
 import { projectUnitForPlayer } from './espionage-stealth';
 import { getVisibility } from '@/systems/fog-of-war';
 import { hexKey } from '@/kernel/hex-utils';
-import { mapTileCoordKeys, mapTileKeys } from '@/systems/map-tile-keys';
+import { mapTileCoordKeys, mapTileKeys } from '@/domain/world';
 
 function hasVisibleCoord(state: GameState, viewerCivId: string, coord: HexCoord): boolean {
   const visibility = state.civilizations[viewerCivId]?.visibility;

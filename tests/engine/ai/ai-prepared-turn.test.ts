@@ -47,9 +47,7 @@ import { hexKey, mapDistance, mapHexesInRange, mapNeighbors } from '@/kernel/hex
 import { getWrappedHexNeighbors, hexDistance } from '@/kernel/deterministic-hex-plane';
 import { foundCity } from '@/systems/city-system';
 import { getTrainableUnitsForCity } from '@/systems/city-availability';
-import {
-  isCityCenterTerrain,
-} from '@/systems/city-territory-system';
+import { isCityCenterTerrain } from '@/domain/world/city-sites.queries';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { getAIStrategicRoles } from '@/systems/unit-strategic-roles';
 import { createUnit } from '@/systems/unit-lifecycle';
@@ -62,7 +60,7 @@ import { createEspionageCivState, createSpyFromUnit, isSpyUnitType } from '@/sys
 import { simTimeout } from '../../helpers/sim-timeout';
 import { enqueueCityProduction } from '@/systems/planning-system';
 import { owned, ownedAll, ownedDiplomacy, ownedOpponentAI, withOwnedState } from '../../helpers/owned-state';
-import { tagLandmassRegions } from '@/systems/landmass-tagger';
+import { tagLandmassRegions } from '@/domain/world/landmasses.commands';
 import {
   addSpacedCities, civWithFrontier, islandPort, overflowGame, spyProcurementGame, stageHunt, tradeNeedFixture,
   undefendedPiratePort,

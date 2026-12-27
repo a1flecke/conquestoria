@@ -8,7 +8,7 @@ import { foundCity } from '@/systems/city-system';
 import { EventBus } from '@/kernel/event-bus';
 import { normalizeLoadedState as normalizeLoadedStateForTest } from '@/engine/persistence/save-state-normalization';
 import { resolveMajorCityCapture } from '@/systems/city-capture-system';
-import { tagLandmassRegions } from '@/systems/landmass-tagger';
+import { tagLandmassRegions } from '@/domain/world/landmasses.commands';
 import { calculateProjectedCityYields } from '@/systems/city-work-system';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import { hexKey } from '@/kernel/hex-utils';

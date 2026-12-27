@@ -1,10 +1,10 @@
 import { draftOf, type Draft } from '@/kernel/immutability';
-import { fixtureValue } from '../helpers/fixture-value';
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameMap, HexTile, TerrainType } from '@/core/types';
-import { getPolarRowBand } from '@/systems/geo-latitude';
-import { isFertileStart } from '@/systems/start-fertility';
-import { START_FLOORS, createStartQualityIndex } from '@/systems/start-quality';
+import { getPolarRowBand } from '@/domain/world/geo-latitude.queries';
+import { isFertileStart } from '@/domain/world/start-fertility.queries';
+import { START_FLOORS, createStartQualityIndex } from '@/domain/world/start-quality.queries';
 
 /** A map of `fill`, with `paint(q, r)` overriding single tiles. */
 function buildMap(

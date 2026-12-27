@@ -20,7 +20,7 @@ import { mapDistance } from '@/kernel/hex-utils';
 import { findPath } from './unit-pathfinding';
 import { canEstablishRoute } from './trade-caravan-system';
 import { isMinorCivAtWar, withMinorCiv } from './minor-civ-diplomacy';
-import { areTaggedLandmassesConnected } from './landmass-tagger';
+import { areTaggedLandmassesConnected } from '@/domain/world';
 import {
   ERA_QUEST_TUNING,
   type QuestEra,

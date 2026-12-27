@@ -224,7 +224,7 @@ const SITES: Array<[path: string, uses: string[]]> = [
   ['src/kernel/deterministic-rng.ts', ['rolling31Signed']],
   ['src/systems/pirate-actions.ts', ['fnv1a32CodePointLeadRaw']],
   ['src/systems/pirate-definitions.ts', ['fnv1a32Raw']],
-  ['src/systems/river-system.ts', ['rolling31Signed']],
+  ['src/domain/world/rivers.commands.ts', ['rolling31Signed']],
   ['src/systems/rogue-elephant-host-system.ts', ['fnv1a32']],
   ['src/kernel/simulation-rng.ts', ['rolling31Signed']],
   ['src/systems/stampede-route-system.ts', ['fnv1a32']],

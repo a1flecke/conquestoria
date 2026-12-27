@@ -1,4 +1,4 @@
-import type { StartStyle } from '@/core/types/start-style';
+import type { StartStyle } from '@/domain/world';
 
 /** Player-facing copy for the Start Style setting (design 2026-11-25, B3), shared by the solo and hot seat screens. */
 export const START_STYLE_ORDER: readonly StartStyle[] = ['fair', 'varied', 'wild'];

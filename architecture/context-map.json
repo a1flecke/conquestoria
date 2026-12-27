@@ -6,26 +6,33 @@
       "holds": "terrain, rivers, landmasses, geographic data, start-site quality",
       "dependsOn": [],
       "files": [
-        "src/systems/earth-start-anchors.ts",
-        "src/systems/geo-latitude.ts",
-        "src/systems/geo-map-data.ts",
-        "src/systems/geo-map-loader.ts",
-        "src/systems/geo-start-capacity-data.ts",
-        "src/systems/geo-start-capacity.ts",
-        "src/systems/geographic-start-anchors.ts",
-        "src/systems/landmass-tagger.ts",
-        "src/systems/map-tile-keys.ts",
-        "src/systems/map-validation.ts",
-        "src/systems/new-world-start-anchors.ts",
-        "src/systems/old-world-start-anchors.ts",
-        "src/systems/river-system.ts",
-        "src/systems/start-fertility.ts",
-        "src/systems/start-preferences.ts",
-        "src/systems/start-quality.ts",
-        "src/systems/start-spacing.ts",
-        "src/systems/start-style.ts",
-        "src/systems/start-viability.ts",
-        "src/systems/terrain-yields.ts"
+        "src/domain/world/city-sites.queries.ts",
+        "src/domain/world/earth-start-anchors.catalog.ts",
+        "src/domain/world/geo-latitude.queries.ts",
+        "src/domain/world/geo-map-data.queries.ts",
+        "src/domain/world/geo-map-loader.commands.ts",
+        "src/domain/world/geo-map.types.ts",
+        "src/domain/world/geo-start-capacity.catalog.ts",
+        "src/domain/world/geo-start-capacity.queries.ts",
+        "src/domain/world/geographic-start-anchors.queries.ts",
+        "src/domain/world/index.ts",
+        "src/domain/world/landmasses.commands.ts",
+        "src/domain/world/landmasses.queries.ts",
+        "src/domain/world/map-tile-keys.queries.ts",
+        "src/domain/world/map-validation.queries.ts",
+        "src/domain/world/new-world-start-anchors.catalog.ts",
+        "src/domain/world/old-world-start-anchors.catalog.ts",
+        "src/domain/world/rivers.commands.ts",
+        "src/domain/world/rivers.queries.ts",
+        "src/domain/world/start-fertility.queries.ts",
+        "src/domain/world/start-preferences.queries.ts",
+        "src/domain/world/start-quality.queries.ts",
+        "src/domain/world/start-spacing.queries.ts",
+        "src/domain/world/start-style.catalog.ts",
+        "src/domain/world/start-style.types.ts",
+        "src/domain/world/start-viability.queries.ts",
+        "src/domain/world/terrain-yields.catalog.ts",
+        "src/domain/world/world.types.ts"
       ]
     },
     {
@@ -801,17 +808,6 @@
   ],
   "leaving": [],
   "backlog": [
-    {
-      "from": "world",
-      "to": "cities",
-      "imports": [
-        {
-          "from": "src/systems/start-viability.ts",
-          "to": "src/systems/city-territory-system.ts",
-          "cut": "read-down"
-        }
-      ]
-    },
     {
       "from": "resources",
       "to": "production",

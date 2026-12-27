@@ -1,4 +1,4 @@
-import type { StartStyle } from '@/core/types/start-style';
+import type { StartStyle } from './start-style.types';
 
 /**
  * Start style (design 2026-11-25, B3): one table for what each style changes. The start floor and the distance rules
@@ -10,7 +10,7 @@ import type { StartStyle } from '@/core/types/start-style';
  * - `band`: a layout qualifies when its weakest start scores within this fraction of the best layout found
  *   (`Infinity` = any layout that meets the floor and the distance rules, drawn uniformly).
  * - `preferenceWeight`: how strongly civilizations lean toward land that suits them when the chosen starts are
- *   assigned (`start-preferences.ts`); 0 = the assignment placement made before preferences existed.
+ *   assigned (`start-preferences.queries.ts`); 0 = the assignment placement made before preferences existed.
  * - `topUpWeakStarts`: weak starts get a food or production resource toward the median start (`normaliseFairStarts`).
  */
 export interface StartStyleRules {

@@ -103,8 +103,8 @@ Each rule below is pinned by the named test; how each optimisation works is in
   (`calculateCityLandYields` reads no building; counted as `cityLandYieldCalls`) and prices one city's upkeep, and a
   queue pass carries its reserve check across enqueues (`research-output-system-baseline.test.ts`,
   `ai-production.test.ts`).
-- **Full-map walks inside a round** use `mapTileKeys(tiles)` (and `mapTileCoordKeys` for coordinate lookups); nothing
-  adds or deletes a tile key inside the cache (`map-tile-keys.test.ts`).
+- **Full-map walks inside a round** use `mapTileKeys(tiles)` (`mapTileCoordKeys` for coordinates); nothing
+  adds or deletes a tile key inside the cache (`map-tile-keys.queries.test.ts`).
 - **Reachability groups** are shared by a round's tile records with the same passable tiles (`getRoundTerrainShapes`);
   compare everything `getTerrainComponents` reads (`unit-pathfinding-cost.test.ts`).
 - **A city's projection** settles only that city: change `normalizeWorkClaimsForCity` with `normalizeCityWorkClaims`

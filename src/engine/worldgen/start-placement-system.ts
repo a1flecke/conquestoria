@@ -20,17 +20,21 @@ import { isLegalSpawnTile } from '@/systems/unit-spawn-placement';
 import { solveMinCostAssignment } from '@/kernel/min-cost-assignment';
 import { hexKey } from '@/kernel/hex-utils';
 import { createRng } from '@/kernel/deterministic-rng';
-import { getGeographicStartAnchor } from '@/systems/geographic-start-anchors';
-import { getStartPositionDistance, MIN_MAJOR_CIV_START_DISTANCE } from '@/systems/start-spacing';
-import type { GeographicMapScript } from '@/systems/geo-map-data';
-import { isValidStartTile } from '@/systems/map-validation';
-import { createStartQualityIndex } from '@/systems/start-quality';
-import { getPolarRowBand } from '@/systems/geo-latitude';
+import {
+  getGeographicStartAnchor,
+  getStartPositionDistance,
+  MIN_MAJOR_CIV_START_DISTANCE,
+  type GeographicMapScript,
+  isValidStartTile,
+  createStartQualityIndex,
+  getPolarRowBand,
+  MIN_CITY_CENTER_DISTANCE,
+  LEGACY_START_STYLE_RULES,
+  type StartStyleRules,
+  assignStartsByPreference,
+  isGeographicMapScript,
+} from '@/domain/world';
 import { selectStartSites, type ScoredSite } from '@/engine/worldgen/start-site-selection';
-import { MIN_CITY_CENTER_DISTANCE } from '@/systems/city-territory-system';
-import { LEGACY_START_STYLE_RULES, type StartStyleRules } from '@/systems/start-style';
-import { assignStartsByPreference } from '@/systems/start-preferences';
-import { isGeographicMapScript } from '@/systems/geo-map-data';
 
 export interface StartAssignment {
   civilizationTypeId: string;
@@ -252,7 +256,7 @@ export function placeCivilizationStarts(input: StartPlacementInput): StartPlacem
 /**
  * How many separated, livable starts a map holds, up to `maxPlayers` (design 2026-11-25, B2): the selection run with
  * every floor-passing candidate and no quality band. Terrain is fixed for real-world maps, so the answer is a
- * property of the map, committed in `geo-start-capacity-data.ts` and read by the setup screens.
+ * property of the map, committed in `geo-start-capacity.catalog.ts` and read by the setup screens.
  */
 export function computeGeographicStartCapacity(
   map: GameMap,

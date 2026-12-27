@@ -6,7 +6,7 @@ import type {
   ResourceType,
 } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
-import { getRoundCivResourcesBucket, mapResourceOutpostKeys } from './map-tile-keys';
+import { getRoundCivResourcesBucket, mapResourceOutpostKeys } from '@/domain/world';
 import { RESOURCE_DEFINITIONS, getResourceAccessBenefit } from './resource-definitions';
 import { findTradeGood } from './trade-good-definitions';
 import {

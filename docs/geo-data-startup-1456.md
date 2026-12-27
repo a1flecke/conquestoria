@@ -32,12 +32,12 @@ geographic start must not get slower.
 
 ## 3. What changed
 
-- Bulk tiles and rivers are now `src/systems/geo-data/{earth,old-world,new-world}-map.json` (≈490 KB each,
+- Bulk tiles and rivers are now `src/domain/world/geo-data/{earth,old-world,new-world}-map.json` (≈490 KB each,
   byte-for-byte the same data: the SHA-256 of each of the nine exported tables, tiles, rivers and start positions
   for all three maps, matched before and after the split).
-- `src/systems/geo-map-data.ts` fetches the chosen map on demand, single-flight per script, with typed
+- `src/domain/world/geo-map-data.queries.ts` fetches the chosen map on demand, single-flight per script, with typed
   not-loaded / malformed errors. The synchronous constructors read only loaded data and never substitute another map.
-- Start anchors moved to small `*-start-positions.ts` modules and stay eager (placement and the advisor read them).
+- Start anchors moved to small `*-start-anchors.catalog.ts` modules and stay eager (placement and the advisor read them).
 - The setup screens show a busy state while a load runs and a plain error with a working retry if it fails
   (`setup-start-flight.ts`); both report the selected map so the controller **prefetches it while the player is
   still choosing**.

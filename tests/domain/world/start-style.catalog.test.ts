@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LEGACY_START_STYLE_RULES, START_STYLE_RULES, resolveStartStyleRules } from '@/systems/start-style';
+import { LEGACY_START_STYLE_RULES, START_STYLE_RULES, resolveStartStyleRules } from '@/domain/world/start-style.catalog';
 import { START_SELECTION, selectStartSites } from '@/engine/worldgen/start-site-selection';
 
 describe('start style rules (design 2026-11-25, B3)', () => {

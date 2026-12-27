@@ -1,11 +1,11 @@
 import type { HexCoord } from '@/kernel/hex';
 import { hexKey, mapHexesInRange } from '@/kernel/hex-utils';
-import { TERRAIN_YIELDS } from '@/systems/terrain-yields';
+import { TERRAIN_YIELDS } from './terrain-yields.catalog';
 
 /**
  * Minimum start fertility (#1692 E).
  *
- * `start-viability.ts` promises a start is not *trapped*. It says nothing about food, and measurement showed about
+ * `start-viability.queries.ts` promises a start is not *trapped*. It says nothing about food, and measurement showed about
  * one start in ten (small `balanced` and `procedural` maps) with almost no farmland while the typical neighbour had
  * nine or more fertile tiles: a desert city centre with nothing to grow on. That is not a hard start, it is a lost
  * one, decided before the first turn.

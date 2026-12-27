@@ -10,7 +10,7 @@ import { draftOf, type Draft } from '@/kernel/immutability';
 import { getChallengeProfileForCiv } from '@/systems/opponent-challenge';
 import { BEAST_DEFINITIONS } from './beast-definitions';
 import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
-import { mapTileKeys } from './map-tile-keys';
+import { mapTileKeys } from '@/domain/world';
 import { createUnit } from './unit-lifecycle';
 import { buildSpawnPlacementIndex, isLegalSpawnTile } from './unit-spawn-placement';
 import { createSimulationRng } from '@/kernel/simulation-rng';

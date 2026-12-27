@@ -37,7 +37,7 @@ const LEHMER_MODULUS = 2147483647;
 
 /**
  * Java-style rolling hash, start 0: `h = imul(31, h) + unit | 0`, UTF-16 units, signed int32 result.
- * `game-state.ts` hashSeed (before its `Math.abs(h) || 1`), `map-generator.ts` createRng, `river-system.ts` (whose
+ * `game-state.ts` hashSeed (before its `Math.abs(h) || 1`), `map-generator.ts` createRng, `rivers.commands.ts` (whose
  * `(hash << 5) - hash` is the same arithmetic modulo 2^32), and `simulation-rng.ts` hashToSeed.
  */
 export function rolling31Signed(source: string): number {

@@ -70,12 +70,9 @@ import {
 } from './minor-civ-league-system';
 import { removeUnits } from '@/systems/unit-removal-system';
 import { settleStrandedUnits } from '@/systems/unit-spawn-placement';
-import { createStartQualityIndex } from '@/systems/start-quality';
-import { getPolarRowBand } from '@/systems/geo-latitude';
-import { isGeographicMapScript } from '@/systems/geo-map-data';
+import { createStartQualityIndex, getPolarRowBand, isGeographicMapScript, isOnAnotherLandmass } from '@/domain/world';
 import { createUnitForCiv, withNewOwner } from './unit-trained-movement-bonus';
 import { applyResearchGain } from './tech-completion-system';
-import { isOnAnotherLandmass } from './landmass-tagger';
 import { withUnit } from '@/systems/unit-record';
 import { withCity } from '@/systems/city-record';
 

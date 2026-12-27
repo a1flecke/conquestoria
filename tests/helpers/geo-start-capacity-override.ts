@@ -3,11 +3,11 @@
  * starts" path any more. That path stays as a safety net (a future map or size could need it); tests reach it by
  * shrinking a measured capacity. Pair with, at the top of the test file:
  *
- *   vi.mock('@/systems/geo-start-capacity-data', async importActual => ({
- *     GEO_START_CAPACITY: structuredClone((await importActual<typeof import('@/systems/geo-start-capacity-data')>()).GEO_START_CAPACITY),
+ *   vi.mock('@/domain/world/geo-start-capacity.catalog', async importActual => ({
+ *     GEO_START_CAPACITY: structuredClone((await importActual<typeof import('@/domain/world/geo-start-capacity.catalog')>()).GEO_START_CAPACITY),
  *   }));
  */
-import { GEO_START_CAPACITY } from '@/systems/geo-start-capacity-data';
+import { GEO_START_CAPACITY } from '@/domain/world/geo-start-capacity.catalog';
 
 type Script = keyof typeof GEO_START_CAPACITY;
 type Size = keyof (typeof GEO_START_CAPACITY)['earth'];

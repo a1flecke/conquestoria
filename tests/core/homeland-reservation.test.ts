@@ -10,7 +10,7 @@ import { createHotSeatGame, createNewGame } from '@/engine/setup/game-state';
 import { mapDistance, hexKey } from '@/kernel/hex-utils';
 import { getWrappedHexesInRange } from '@/kernel/deterministic-hex-plane';
 import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
-import { createStartQualityIndex } from '@/systems/start-quality';
+import { createStartQualityIndex } from '@/domain/world/start-quality.queries';
 import { assertSaveStateInvariants } from '../helpers/save-state-invariants';
 import { preloadGeoMapData } from '../helpers/geo-map-data';
 import { simTimeout } from '../helpers/sim-timeout';

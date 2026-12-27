@@ -337,7 +337,7 @@ describe('#1010 — unit-system decomposition boundaries', () => {
 
   it('unit-system.ts sheds the coupling that moved with the movement subsystem', () => {
     const imp = importsOf('unit-system.ts');
-    for (const gone of ['diplomacy-system', 'owner-hostility', './river-system', 'river-system']) {
+    for (const gone of ['diplomacy-system', 'owner-hostility', '@/domain/world']) {
       expect(imp, `unit-system.ts should no longer import ${gone}`).not.toContain(gone.replace('./', ''));
     }
     expect(imp).not.toContain('@/kernel/owner-kind');

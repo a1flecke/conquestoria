@@ -19,7 +19,7 @@ import { markModal } from '@/adapters/ui/modal-contract';
 import { createGameButton, setButtonDisabled } from '@/adapters/ui/ui-kit';
 import { createOpponentChallengeSelector } from '@/adapters/ui/opponent-challenge-selector';
 import { selectAIRoster } from '@/engine/setup/ai-roster-selection';
-import { getMaxCivilizationsForSetup } from '@/systems/geo-start-capacity';
+import { getMaxCivilizationsForSetup } from '@/domain/world';
 import { START_STYLE_DESCRIPTIONS, START_STYLE_LABELS, START_STYLE_ORDER } from '@/adapters/ui/start-style-copy';
 import type { CampaignSetupCallbacks, CampaignSetupOptions } from '@/application/campaign-entry-panel-views';
 import { replaceSetupOverlay } from '@/adapters/ui/setup-overlays';

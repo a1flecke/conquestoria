@@ -10,7 +10,7 @@ import { getVeterancyCombatModifier } from '@/systems/veterancy-tiers';
 import { mapDistance, hexKey } from '@/kernel/hex-utils';
 import { isAlwaysHostilePair } from '@/kernel/owner-kind';
 import { isAtWar } from '@/systems/diplomacy-queries';
-import { getRiverDefensePenalty, isRiverBetween } from '@/systems/river-system';
+import { getRiverDefensePenalty, isRiverBetween } from '@/domain/world';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { CITY_BREACH_ASSAULT_MULTIPLIER, isCityBreachExpired, isCityBreachedBy } from '@/systems/city-breach';
 import { resolveAirBaseLoss } from '@/systems/air-base-loss';

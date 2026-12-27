@@ -17,7 +17,18 @@ import type {
 } from '../../core/types';
 import type { IdCounters } from '@/kernel/ids';
 import type { OpponentChallenge } from '@/core/types/ai';
-import { getMaxCivilizationsForSetup } from '@/systems/geo-start-capacity';
+import {
+  getMaxCivilizationsForSetup,
+  resolveStartStyleRules,
+  type StartStyleRules,
+  assignStartsByPreference,
+  loadGeoMap,
+  getLoadedGeoMapData,
+  isGeographicMapScript,
+  type GeographicMapScript,
+  getPolarRowBand,
+  tagLandmassRegions,
+} from '@/domain/world';
 import {
   generateMap,
   findStartPositions,
@@ -26,11 +37,6 @@ import {
   normaliseFairStarts,
 } from '@/engine/worldgen/map-generator';
 import { createRng } from '@/kernel/deterministic-rng';
-import { resolveStartStyleRules, type StartStyleRules } from '@/systems/start-style';
-import { assignStartsByPreference } from '@/systems/start-preferences';
-import { loadGeoMap } from '@/systems/geo-map-loader';
-import { getLoadedGeoMapData, isGeographicMapScript, type GeographicMapScript } from '@/systems/geo-map-data';
-import { getPolarRowBand } from '@/systems/geo-latitude';
 import { assignHomelandRoom } from '@/engine/worldgen/homeland-options';
 import type { HomelandChoice, HomelandOption } from '@/core/types/homeland';
 import { generateBalancedMap } from '@/engine/worldgen/balanced-map-generator';
@@ -61,7 +67,6 @@ import { normalizeOpponentAIState } from '../ai/opponent-ai-state';
 import { placeCivilizationStarts } from '@/engine/worldgen/start-placement-system';
 import { selectAIRoster } from '@/engine/setup/ai-roster-selection';
 import { placeLateResources } from '@/systems/late-resource-placement';
-import { tagLandmassRegions } from '@/systems/landmass-tagger';
 import { CURRENT_SAVE_SCHEMA_VERSION } from '@/engine/persistence/save-schema-version';
 import { clamp } from '@/kernel/compare';
 

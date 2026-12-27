@@ -1,5 +1,5 @@
 import type { NotificationCityAction, NotificationLogState } from './notification-log';
-import type { CommerceMarketState, CommercePermissionsState, CityProductionMaterials, FreightPassage, FreightProject, FreightVoyageReceipt, FuelDemand, LuxuryServiceState, MaterialCostRow, ReserveLedger, ResourceManifest, ResourceProcurementTerms, TradeRouteInterruptionReason, TradeRouteModeId } from './types/commerce';
+import type { CommerceMarketState, CommercePermissionsState, CityProductionMaterials, FreightProject, FreightVoyageReceipt, FuelDemand, LuxuryServiceState, MaterialCostRow, ReserveLedger, ResourceManifest, ResourceProcurementTerms, TradeRouteInterruptionReason, TradeRouteModeId } from './types/commerce';
 import type { PirateState } from './pirate-state';
 import type { DominationIntelState } from '@/systems/domination-types';
 import type { GovernancePolicyId } from '@/systems/governance-types';
@@ -9,8 +9,10 @@ import type { GovernancePolicyId } from '@/systems/governance-types';
 import type { HexCoord } from '@/kernel/hex';
 import type { HomelandChoice } from './types/homeland';
 export type { HomelandChoice } from './types/homeland';
-import type { StartPreference, StartStyle } from './types/start-style';
-export type { StartPreference, StartStyle } from './types/start-style';
+import type { StartPreference, StartStyle } from '@/domain/world/start-style.types';
+export type { StartPreference, StartStyle } from '@/domain/world/start-style.types';
+import type { Elevation, GameMap, MapScript, StartPlacementMode, TerrainType } from '@/domain/world/world.types';
+export type { Elevation, GameMap, HexTile, MapScript, StartPlacementMode, TerrainType } from '@/domain/world/world.types';
 import type { ResourceType, ImprovementType, WorkerActionType } from './types/resources';
 import type { AiGameState, AIStrategicRole, OpponentChallenge } from './types/ai';
 import type {
@@ -71,16 +73,6 @@ export type { TradeRouteInterruptionReason } from './types/commerce';
 export type { TradeRouteModeId } from './types/commerce';
 import type { LegacyPathId, LegacyStage, LegacyVictoryState } from './types/legacy-victory';
 export type { LegacyPathId, LegacyStage, LegacyVictoryState } from './types/legacy-victory';
-
-// --- Terrain ---
-
-export type TerrainType =
-  | 'grassland' | 'plains' | 'desert' | 'tundra' | 'snow'
-  | 'forest' | 'hills' | 'mountain' | 'ocean' | 'coast'
-  | 'jungle' | 'swamp' | 'volcanic';
-
-export type Elevation = 'lowland' | 'highland' | 'mountain';
-
 
 // --- Resources ---
 
@@ -478,41 +470,6 @@ export interface TribalVillage {
 // --- Map ---
 
 export type VisibilityState = 'unexplored' | 'fog' | 'visible';
-
-export interface HexTile {
-  readonly coord: HexCoord;
-  readonly terrain: TerrainType;
-  readonly elevation: Elevation;
-  readonly resource: string | null;          // strategic/luxury resource on this tile
-  readonly improvement: ImprovementType;
-  readonly owner: string | null;             // civilization ID that owns this tile
-  readonly improvementTurnsLeft: number;     // turns remaining to complete improvement
-  readonly improvementOwner?: string;        // civ that started the in-progress improvement
-  readonly hasRiver: boolean;
-  readonly wonder: string | null;           // wonder definition ID
-  readonly regionKey?: string;              // landmass ID for threat pressure (e.g. 'continent-0', 'island-2')
-  readonly freightPassage?: FreightPassage; // overlays the land terrain on authored maps
-  // Roads are an overlay, not a replacement improvement — a tile can have a farm AND a road.
-  readonly hasRoad?: boolean;               // optional: legacy saves default falsy, no migration needed
-  readonly roadTurnsLeft?: number;          // turns remaining to complete an in-progress road
-  readonly roadOwner?: string;              // civ that started the in-progress road
-  readonly devastatedUntilTurn?: number;    // catastrophe crisis: tile yields zero until this turn
-  /**
-   * Turn a completed Fort improvement most recently changed owner (#544).
-   * `undefined` means "never captured" — always stabilized. Reset on every
-   * ownership change (contract §7), mirroring `City.conquestTurn`'s
-   * existing pattern for cities.
-   */
-  readonly fortStabilizationSinceTurn?: number;
-}
-
-export interface GameMap {
-  readonly width: number;
-  readonly height: number;
-  readonly tiles: Readonly<Record<string, HexTile>>;   // key is "q,r"
-  readonly wrapsHorizontally: boolean;
-  readonly rivers: ReadonlyArray<{ readonly from: HexCoord; readonly to: HexCoord }>;
-}
 
 export interface TerritoryFrontierState {
   readonly coord: HexCoord;
@@ -1878,15 +1835,6 @@ export interface CombatSplashHit {
 
 // --- Map Scripts ---
 
-export type MapScript =
-  | 'procedural'
-  | 'earth'
-  | 'old-world'
-  | 'new-world'
-  | 'balanced'
-  | 'single-continent';
-
-export type StartPlacementMode = 'balanced' | 'historical';
 export type GameOverReason =
   | 'domination'
   | 'all-humans-eliminated'
