@@ -75,7 +75,7 @@ events. Commands become pure, previews and AI search need no throwaway bus, and 
 
 **Started (#2358):** a command returns `events: readonly PendingEvent[]` and its caller calls `publish(bus, events)`
 (`src/kernel/event-bus.ts`), at the point where the command used to emit. Done: pillage, Grand Contest donation, and queuing a peace,
-treaty or settlement request. A caller that still announces as it goes uses `published(bus, outcome)`.
+treaty or settlement request, committing a treaty, and the access-loss notices. A caller that still announces as it goes uses `published(bus, outcome)`.
 
 ### 4. How state is updated
 

@@ -6,7 +6,7 @@
  */
 import type { GameState } from '@/core/types';
 import type { DiplomacyState, Treaty, TreatyType, TributeTerms } from '@/core/types/diplomacy';
-import type { EventBus } from '@/kernel/event-bus';
+import type { CommandOutcome } from '@/kernel/event-bus';
 import { resolveCivDefinition } from '@/systems/civ-registry';
 import { getCivilizationLiveness } from '@/systems/civilization-liveness';
 import { hasMetCivilization } from '@/systems/discovery-system';
@@ -98,7 +98,7 @@ export function hasArmsControlTreaty(state: GameState, civId: string): boolean {
 }
 
 /** The sole bilateral treaty mutation path once both parties have consented. */
-export function commitTreatyAgreement(state: GameState, civAId: string, civBId: string, type: Exclude<TreatyType, 'vassalage' | 'tribute'>, bus: EventBus): GameState {
+export function commitTreatyAgreement(state: GameState, civAId: string, civBId: string, type: Exclude<TreatyType, 'vassalage' | 'tribute'>): CommandOutcome<GameState> {
   const civA = state.civilizations[civAId];
   const civB = state.civilizations[civBId];
   if (
@@ -110,7 +110,7 @@ export function commitTreatyAgreement(state: GameState, civAId: string, civBId: 
     || isAtWar(civA.diplomacy, civBId)
     || isAtWar(civB.diplomacy, civAId)
     || hasTreatyBetween(state, civAId, civBId, type)
-  ) return state;
+  ) return { state, events: [] };
   const turns = type === 'non_aggression_pact' ? 10 : -1;
   const cap = type === 'arms_control_pact' ? computeArmsControlCap(state, civAId, civBId) : undefined;
   const aState = signTreaty(civA.diplomacy, civAId, civBId, type, turns, state.turn, cap);
@@ -119,8 +119,7 @@ export function commitTreatyAgreement(state: GameState, civAId: string, civBId: 
   const bBonus = resolveCivDefinition(state, civB.civType)?.bonusEffect;
   const relationshipBonus = (aBonus?.type === 'allied_kingdoms' ? aBonus.treatyRelationshipBonus : 0)
     + (bBonus?.type === 'allied_kingdoms' ? bBonus.treatyRelationshipBonus : 0);
-  bus.emit('diplomacy:treaty-accepted', { civA: civAId, civB: civBId, treaty: type });
-  return {
+  const next: GameState = {
     ...state,
     pendingDiplomacyRequests: (state.pendingDiplomacyRequests ?? []).filter(request =>
       !(request.type === 'treaty' && request.treatyType === type
@@ -131,6 +130,7 @@ export function commitTreatyAgreement(state: GameState, civAId: string, civBId: 
       [civBId]: { ...civB, diplomacy: relationshipBonus ? modifyRelationship(bState, civAId, relationshipBonus) : bState },
     },
   };
+  return { state: next, events: [{ type: 'diplomacy:treaty-accepted', data: { civA: civAId, civB: civBId, treaty: type } }] };
 }
 
 /**

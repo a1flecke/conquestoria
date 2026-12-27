@@ -1,3 +1,4 @@
+import { publish } from '@/kernel/event-bus';
 import { workingStateOf } from '@/core/working-state';
 import { draftOf } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
@@ -20,7 +21,7 @@ import { findPath } from '@/systems/unit-pathfinding';
 import { applyStandingOrders } from '@/engine/turn/round-phases/per-civ/standing-orders';
 import { resolveCivDefinition } from '@/systems/civ-registry';
 import { resolveUnitMoveIntent, executeUnitMove } from '@/systems/unit-movement-system';
-import { emitAccessLossNotices, findUnitsStrandedByAccessLoss } from '@/systems/territorial-access';
+import { accessLossNotices, findUnitsStrandedByAccessLoss } from '@/systems/territorial-access';
 import { routeAccessLost } from '@/application/notification-routes/diplomacy-routes';
 import {
   addUnit, asPlayer, makeTerritorialWorld, setVassal, setWar, signBoth, type TerritorialWorld,
@@ -58,7 +59,7 @@ describe('dynamic diplomacy movement parity', () => {
   it('canonical agreement, cancellation, war and peace agree across preview, route and execution', () => {
     const world = readyWorld();
     assertParity(world, false);
-    world.state = workingStateOf(commitTreatyAgreement(world.state, 'player', 'rival', 'open_borders', new EventBus()));
+    world.state = workingStateOf(commitTreatyAgreement(world.state, 'player', 'rival', 'open_borders').state);
     assertParity(world, true);
     const entered = executeUnitMove(world.state, 'unit-army', { q: 4, r: 1 }, asPlayer);
     expect(entered.ok).toBe(true);
@@ -95,7 +96,7 @@ describe('dynamic diplomacy movement parity', () => {
 
   it('a finite treaty expiry changes route legality and interrupts a standing journey', () => {
     const world = readyWorld();
-    world.state = workingStateOf(commitTreatyAgreement(world.state, 'player', 'rival', 'open_borders', new EventBus()));
+    world.state = workingStateOf(commitTreatyAgreement(world.state, 'player', 'rival', 'open_borders').state);
     for (const id of ['player', 'rival']) {
       const civ = owned(world.state.civilizations, id);
       civ.diplomacy = draftOf(tickTreaties({ ...civ.diplomacy, treaties: civ.diplomacy.treaties.map(t => ({ ...t, turnsRemaining: 1 })) }));
@@ -121,7 +122,7 @@ describe('dynamic diplomacy movement parity', () => {
     for (const tile of Object.values(owned(world.state, 'map').tiles)) if (tile.coord.q === 5) tile.owner = 'third';
     const to = { q: 7, r: 1 };
     expect(resolveUnitMoveIntent(world.state, 'unit-army', to, asPlayer).ok).toBe(false);
-    world.state = workingStateOf(commitTreatyAgreement(world.state, 'player', 'third', 'open_borders', new EventBus()));
+    world.state = workingStateOf(commitTreatyAgreement(world.state, 'player', 'third', 'open_borders').state);
     expect(resolveUnitMoveIntent(world.state, 'unit-army', to, asPlayer).ok).toBe(true);
     expect(executeUnitMove(world.state, 'unit-army', to, asPlayer).ok).toBe(true);
   });
@@ -178,7 +179,7 @@ describe('#871 Open Borders ends while units are inside', () => {
     const after = breakBoth(before, 'open_borders');
     const bus = new EventBus();
     const notices = collect(bus);
-    emitAccessLossNotices(before, after, bus);
+    publish(bus, accessLossNotices(before, after));
     expect(notices.map(n => [n.civId, n.kind])).toEqual([['player', 'warning'], ['rival', 'warning']]);
     expect(notices[0]!.message).toMatch(/^2 of your units are now inside borders that are closed to them/);
     expect(notices[1]!.message).toMatch(/^One of your units is now inside borders/);
@@ -187,7 +188,7 @@ describe('#871 Open Borders ends while units are inside', () => {
     const later = collect(new EventBus());
     const quiet = new EventBus();
     quiet.on('diplomacy:access-lost', () => later.push({ civId: '', message: '', kind: '' }));
-    emitAccessLossNotices(after, after, quiet);
+    publish(quiet, accessLossNotices(after, after));
     expect(later).toEqual([]);
   });
 
@@ -226,7 +227,7 @@ describe('#871 Open Borders ends while units are inside', () => {
       const after = breakBoth(before, 'open_borders');
       const bus = new EventBus();
       const notices = collect(bus);
-      emitAccessLossNotices(before, after, bus);
+      publish(bus, accessLossNotices(before, after));
       return { stranded: findUnitsStrandedByAccessLoss(before, after), notices };
     };
     expect(run()).toEqual(run());

@@ -157,7 +157,7 @@ export function proposeTreatyAgreement(state: GameState, fromCivId: string, toCi
     targetHasKnownStrategicCapability: hasManhattanProject(state, toCivId),
     actorHasKnownStrategicCapability: hasKnownStrategicCapability(state, toCivId, fromCivId),
   });
-  if (consent.accepted) return commitTreatyAgreement(state, fromCivId, toCivId, kind, bus);
+  if (consent.accepted) return published(bus, commitTreatyAgreement(state, fromCivId, toCivId, kind));
   // #1090: previously silent -- the computed refusal reason reached nobody.
   bus.emit('diplomacy:treaty-declined', { proposerCivId: fromCivId, targetCivId: toCivId, treaty: kind, reason: consent.reason });
   return state;
@@ -415,7 +415,7 @@ export function acceptDiplomaticRequest(
     if (!request.treatyType || request.treatyType === 'tribute') return refuse('request-no-longer-valid');
     const committed = request.treatyType === 'vassalage'
       ? commitVassalageAgreement(state, request.fromCivId, request.toCivId, bus)
-      : commitTreatyAgreement(state, request.fromCivId, request.toCivId, request.treatyType, bus);
+      : published(bus, commitTreatyAgreement(state, request.fromCivId, request.toCivId, request.treatyType));
     return committed === state ? refuse('request-no-longer-valid') : accepted(committed);
   }
 

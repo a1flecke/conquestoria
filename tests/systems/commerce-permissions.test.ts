@@ -20,7 +20,6 @@ import { commitTreatyAgreement, breakTreaty } from '@/systems/diplomacy-treaties
 import { enqueueTreatyProposal, getPendingTreatyProposalsFor } from '@/systems/diplomacy-requests';
 import { scrubUnpermittedRoutes } from '@/systems/trade-route-lifecycle';
 import { migrateCommercePermissions } from '@/engine/persistence/migrations/steps/commerce-permissions';
-import { EventBus } from '@/kernel/event-bus';
 
 /**
  * Minimal state for the passenger-permission rules: two major civs with a metropolis each, one
@@ -268,7 +267,7 @@ describe('consent is recipient-owned (#1499 MR02 acceptance cases)', () => {
 
   it('the recipient committing the agreement is what grants commerce', () => {
     const proposed = enqueueTreatyProposal(makeState(), 'alpha', 'beta', 'trade_agreement', -1).state;
-    const signed = commitTreatyAgreement(proposed, 'alpha', 'beta', 'trade_agreement', new EventBus());
+    const signed = commitTreatyAgreement(proposed, 'alpha', 'beta', 'trade_agreement').state;
 
     expect(getCommercialPassagePermission(signed, 'alpha', 'beta')).toEqual({ allowed: true });
     // The pending request is consumed, not left behind.
@@ -291,8 +290,8 @@ describe('consent is recipient-owned (#1499 MR02 acceptance cases)', () => {
   it('revoking the agreement updates permission through the canonical treaty owner', () => {
     const signed = commitTreatyAgreement(
       enqueueTreatyProposal(makeState(), 'alpha', 'beta', 'trade_agreement', -1).state,
-      'alpha', 'beta', 'trade_agreement', new EventBus(),
-    );
+      'alpha', 'beta', 'trade_agreement',
+    ).state;
     expect(getCommercialPassagePermission(signed, 'alpha', 'beta').allowed).toBe(true);
 
     const revoked: GameState = {

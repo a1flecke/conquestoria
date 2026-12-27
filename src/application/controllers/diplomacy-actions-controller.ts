@@ -1,3 +1,4 @@
+import { publish } from '@/kernel/event-bus';
 import { requireIndex } from '@/systems/record-entry';
 /**
  * Owns the diplomacy, minor-civ, and crisis-interaction handlers that mutate
@@ -41,7 +42,7 @@ import {
   rejectDiplomaticRequest,
 } from '@/systems/diplomacy-system';
 import { breakTreaty } from '@/systems/diplomacy-treaties';
-import { emitAccessLossNotices } from '@/systems/territorial-access';
+import { accessLossNotices } from '@/systems/territorial-access';
 import { getVassalageEligibility, canPetitionIndependence } from '@/systems/diplomacy-vassal-rules';
 import { declareWarGoal, canDeclareWarGoal } from '@/systems/war-goal-system';
 import { proposeSettlement, acceptSettlementOffer } from '@/systems/settlement-system';
@@ -256,7 +257,7 @@ export function createDiplomacyActionsController(deps: DiplomacyActionsControlle
       },
     });
     // #871: breaking Open Borders / an alliance ends passage; tell whoever has units inside.
-    emitAccessLossNotices(beforeBreak, deps.session.getState(), deps.bus);
+    publish(deps.bus, accessLossNotices(beforeBreak, deps.session.getState()));
     deps.openDiplomacyPanel();
     deps.showNotification(`${TREATY_LABELS[treatyType]} broken with ${target.name}.`, 'warning');
   }
