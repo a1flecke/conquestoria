@@ -9,7 +9,7 @@ import {
 } from '@/systems/legacy-victory-presentation';
 import { createVictoryProgressPanel } from '@/ui/victory-progress-panel';
 import { showVictoryPanel } from '@/ui/victory-panel';
-import { routeLegacyStageReached } from '@/ui/notification-routes/world-routes';
+import { routeLegacyStageReached } from '@/application/notification-routes/world-routes';
 
 describe('Unified 5-Path Goals Hub & Viewer Safety (#1125)', () => {
   it('renders all 5 victory paths and dispatches action callbacks on click', () => {

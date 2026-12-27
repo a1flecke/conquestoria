@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ADAPTER_GROUPS, LAYERS } from '../../../architecture/layers.mjs';
+import { ADAPTER_GROUPS, LAYERS, adapterGroupsOf, layersOf } from '../../../architecture/layers.mjs';
 import { MODULE_RULES } from '../../../architecture/module-rules.mjs';
 import {
   architectureProblems,
@@ -50,9 +50,9 @@ describe('#2056 A1: dependency-cruiser layer rules', () => {
     });
 
     it('places notification routes in the application layer, not the ui adapter', () => {
-      expect(layerAssignmentProblems(['src/ui/notification-routes/route.ts'])).toEqual([]);
-      const group = ADAPTER_GROUPS.find((candidate) => candidate.name === 'ui');
-      expect(group?.pathNot).toContain('^src/ui/notification-routes/');
+      expect(layerAssignmentProblems(['src/application/notification-routes/route.ts'])).toEqual([]);
+      expect(layersOf('src/application/notification-routes/route.ts')).toEqual(['application']);
+      expect(adapterGroupsOf('src/application/notification-routes/route.ts')).toEqual([]);
     });
 
     it('reports a new violation and a fixed violation still listed in the baseline', () => {

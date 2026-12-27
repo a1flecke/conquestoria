@@ -1,4 +1,4 @@
-// src/ui/notification-routes/map-routes.ts
+// src/application/notification-routes/map-routes.ts
 // #1250: notifications about the map itself — a border shift and a barbarian raider sighting. Both are
 // delivered by tile visibility, never by who happens to be the active player.
 import type { GameEvents, GameState, UnitType } from '@/core/types';

@@ -3,7 +3,7 @@
  * other domain registrars (#787 phase 7): village-visit outcomes, advisor
  * toasts, and AI strategic warnings. Moved verbatim from `main.ts`.
  */
-import { routeStrategicWarning } from '@/ui/notification-routes/world-routes';
+import { routeStrategicWarning } from '@/application/notification-routes/world-routes';
 import { resolveGeneralDefinition } from '@/systems/great-general-definitions';
 import { getGeneralPresentation } from '@/systems/great-general-presentation';
 import { getVisibility } from '@/systems/fog-of-war';

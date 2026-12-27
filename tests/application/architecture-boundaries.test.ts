@@ -301,7 +301,7 @@ describe('#1010 — unit-system decomposition boundaries', () => {
     for (const file of [...walkTs(resolve(root, 'src')), ...walkTs(resolve(root, 'tests'))]) {
       if (file.endsWith('src/systems/unit-system.ts') || file.endsWith('tests/application/architecture-boundaries.test.ts')) continue;
       const source = readFileSync(file, 'utf8');
-      if (/(?:from|import\()\s*['"](?:@\/systems\/|\.\/|\.\.\/systems\/)unit-system['"]/.test(source)) {
+      if (/(?:from|import\()\s*['"](?:@\/systems\/|\.\/|(?:\.\.\/)+systems\/)unit-system['"]/.test(source)) {
         offenders.push(file.slice(root.length + 1));
       }
     }
@@ -631,7 +631,7 @@ describe('#1008 — city-system decomposition boundaries', () => {
   it('presentation is consumed from the presentation module, not the simulation barrel', () => {
     const repoRoot = resolve(__dirname, '../..');
     const presentationConsumers = [
-      'src/ui/notification-routes/empire-routes.ts',
+      'src/application/notification-routes/empire-routes.ts',
       'src/ui/city-panel-building-icon.ts',
       'src/ui/city-panel-production.ts',
       'src/application/controllers/city-panel-actions-controller.ts',
@@ -813,7 +813,7 @@ describe('#1009 — espionage-system decomposition boundaries', () => {
     expect(defsOf(/export function turnCapturedSpy\(/)).toEqual(['systems/espionage-counterintel.ts']);
   });
 
-  it('src/ui may only reach the viewer-facing espionage read surface', () => {
+  it('src/ui and the notification routes may only reach the viewer-facing espionage read surface', () => {
     const repoRoot = resolve(__dirname, '../..');
     function walk(dir: string): string[] {
       return readdirSync(dir, { withFileTypes: true }).flatMap(e => {
@@ -822,15 +822,15 @@ describe('#1009 — espionage-system decomposition boundaries', () => {
       });
     }
     const offenders: string[] = [];
-    for (const file of walk(resolve(repoRoot, 'src/ui'))) {
+    for (const file of ['src/ui', 'src/application/notification-routes'].flatMap(dir => walk(resolve(repoRoot, dir)))) {
       const source = readFileSync(file, 'utf8');
       for (const m of ESPIONAGE_MODULES) {
         if (m === 'espionage-presentation') continue;
-        if (new RegExp(`from '(@/systems/${m}|\\.\\./systems/${m})'`).test(source)) {
+        if (new RegExp(`from '(?:@/|(?:\\.\\./)+)systems/${m}'`).test(source)) {
           offenders.push(`${file.slice(repoRoot.length + 1)}: imports ${m} directly`);
         }
       }
-      if (/from '(?:@\/systems\/espionage-system|\.\.\/systems\/espionage-system)'/.test(source)) {
+      if (/from '(?:@\/|(?:\.\.\/)+)systems\/espionage-system'/.test(source)) {
         offenders.push(`${file.slice(repoRoot.length + 1)}: imports the espionage barrel directly`);
       }
     }

@@ -18,9 +18,9 @@ function listSourceFiles(dir: string): string[] {
 }
 
 describe('#1090: ai-decision-debug is never imported by a production UI surface', () => {
-  it('no file under src/ui or src/application/presentation imports ai-decision-debug', () => {
+  it('no file under src/ui, the notification routes or src/application/presentation imports ai-decision-debug', () => {
     const offenders: string[] = [];
-    for (const dir of ['src/ui', 'src/application/presentation']) {
+    for (const dir of ['src/ui', 'src/application/notification-routes', 'src/application/presentation']) {
       for (const file of listSourceFiles(dir)) {
         const contents = readFileSync(file, 'utf-8');
         if (contents.includes('ai-decision-debug')) offenders.push(file);

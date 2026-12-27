@@ -69,15 +69,11 @@
   },
   {
    "pair": "application -> kernel",
-   "count": 36
+   "count": 37
   },
   {
    "pair": "application -> systems",
-   "count": 355
-  },
-  {
-   "pair": "application -> ui",
-   "count": 20
+   "count": 379
   },
   {
    "pair": "engine -> core",
@@ -133,7 +129,7 @@
   },
   {
    "pair": "ui -> application",
-   "count": 18
+   "count": 19
   },
   {
    "pair": "ui -> engine",
@@ -141,11 +137,11 @@
   },
   {
    "pair": "ui -> kernel",
-   "count": 33
+   "count": 32
   },
   {
    "pair": "ui -> systems",
-   "count": 320
+   "count": 296
   }
  ]
 }

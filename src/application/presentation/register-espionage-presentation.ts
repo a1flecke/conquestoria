@@ -19,7 +19,7 @@ import {
   routeDoubleAgentExposed,
   routeDebriefClean,
   routeWentPublic,
-} from '@/ui/notification-routes/espionage-routes';
+} from '@/application/notification-routes/espionage-routes';
 import type { PresentationRegistrar } from '@/application/presentation/register-all';
 import { hasMetCivilization } from '@/systems/discovery-system';
 

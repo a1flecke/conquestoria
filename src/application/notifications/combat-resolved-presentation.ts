@@ -1,6 +1,6 @@
 import type { GameEvents, GameState } from '@/core/types';
-import { routeCombatResolved } from '@/ui/notification-routes/combat-routes';
-import { type NotificationSink } from '@/ui/notification-routes/notification-sink';
+import { routeCombatResolved } from '@/application/notification-routes/combat-routes';
+import { type NotificationSink } from '@/application/notification-routes/notification-sink';
 
 export interface CombatResolvedPresentationDependencies {
   isPresentationSuppressed: () => boolean;

@@ -1,4 +1,4 @@
-// src/ui/notification-routes/diplomacy-routes.ts
+// src/application/notification-routes/diplomacy-routes.ts
 // #1250: treaties, peace, war, settlements, first contact and the vassalage/border consequences. The
 // shared copy (describeWarReason, TREATY_LABELS, decline reasons) lives here because the diplomacy panel
 // reads the same strings.

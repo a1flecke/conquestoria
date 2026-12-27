@@ -7,8 +7,8 @@ import { requireIndex } from '@/systems/record-entry';
  */
 import { BUILDINGS } from '@/systems/city-system';
 import { getTechById } from '@/systems/tech-system';
-import { routeDroppedProductionItem } from '@/ui/notification-routes/empire-routes';
-import { routeTerritoryTileFlipped } from '@/ui/notification-routes/map-routes';
+import { routeDroppedProductionItem } from '@/application/notification-routes/empire-routes';
+import { routeTerritoryTileFlipped } from '@/application/notification-routes/map-routes';
 import type { PresentationRegistrar } from '@/application/presentation/register-all';
 
 export const registerCityPresentation: PresentationRegistrar = (bus, ctx) => {

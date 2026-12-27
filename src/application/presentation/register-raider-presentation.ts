@@ -5,7 +5,7 @@
  * covers any raider from a given camp.
  */
 import { isVisible } from '@/systems/fog-of-war';
-import { routeBarbarianSpawned } from '@/ui/notification-routes/map-routes';
+import { routeBarbarianSpawned } from '@/application/notification-routes/map-routes';
 import type { PresentationRegistrar } from '@/application/presentation/register-all';
 
 export const registerRaiderPresentation: PresentationRegistrar = (bus, ctx) => {

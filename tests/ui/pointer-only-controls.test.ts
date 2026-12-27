@@ -16,7 +16,7 @@ import { describe, expect, it } from 'vitest';
  * the same job; it says so with `data-pointer-shortcut` (the browser detector requires a real control inside).
  */
 
-const UI_DIR = join(process.cwd(), 'src', 'ui');
+const UI_DIRS = ['src/ui', 'src/application/notification-routes'].map(dir => join(process.cwd(), dir));
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap(entry =>
@@ -57,7 +57,7 @@ function createdElementViolations(text: string): string[] {
 describe('no pointer-only controls in the UI source (#1459)', () => {
   it('has no clickable div/span written as a template or built with createElement', () => {
     const problems: string[] = [];
-    for (const file of sourceFiles(UI_DIR)) {
+    for (const file of UI_DIRS.flatMap(sourceFiles)) {
       const text = readFileSync(file, 'utf8');
       for (const problem of [...templateViolations(text), ...createdElementViolations(text)]) {
         problems.push(`${relative(process.cwd(), file)} ${problem}`);

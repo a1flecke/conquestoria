@@ -45,7 +45,7 @@ import { emitAccessLossNotices } from '@/systems/territorial-access';
 import { getVassalageEligibility, canPetitionIndependence } from '@/systems/diplomacy-vassal-rules';
 import { declareWarGoal, canDeclareWarGoal } from '@/systems/war-goal-system';
 import { proposeSettlement, acceptSettlementOffer } from '@/systems/settlement-system';
-import { TREATY_LABELS } from '@/ui/notification-routes/diplomacy-routes';
+import { TREATY_LABELS } from '@/application/notification-routes/diplomacy-routes';
 import { appeaseFaction, concedeToMovement } from '@/systems/faction-commands';
 import { establishQuestAwareRoute } from '@/systems/quest-aware-trade-system';
 import { getTradeRouteAssignmentReadiness, TRADE_ROUTE_DENIAL_MESSAGES } from '@/systems/trade-route-contract';

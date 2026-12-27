@@ -1,4 +1,4 @@
-// src/ui/notification-routes/empire-routes.ts
+// src/application/notification-routes/empire-routes.ts
 // #1250: a civ's own internal affairs — unrest and breakaway transitions, treasury strain and a dropped
 // production item. Every router here sinks only to the owning civ.
 import type { GameEvents, GameState, ProductionDropReason } from '@/core/types';

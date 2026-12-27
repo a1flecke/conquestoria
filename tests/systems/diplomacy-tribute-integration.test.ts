@@ -25,7 +25,7 @@ import {
   routeTributeDemanded,
   routeTributeEnded,
   routeTributeRefused,
-} from '@/ui/notification-routes/diplomacy-routes';
+} from '@/application/notification-routes/diplomacy-routes';
 import { DEMANDER, TARGET, addUnit, letTargetSeeDemander, makeTributeState } from './helpers/tribute-fixture';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 

@@ -15,7 +15,7 @@ import type { NormalizedGameState } from '@/engine/persistence/save-state-normal
 import type { NotificationEntry } from '@/core/notification-log';
 import type { StrategicLaunchPreviewPresentation } from '@/systems/strategic-launch-preview-presentation';
 import type { EventBus } from '@/kernel/event-bus';
-import type { NotificationSink } from '@/ui/notification-routes/notification-sink';
+import type { NotificationSink } from '@/application/notification-routes/notification-sink';
 import type { PendingCityCaptureChoice } from '@/application/city-assault-flow';
 import type { LandUnitWaterRecovery } from '@/systems/unit-water-recovery';
 import type { FactionPalette } from '@/application/view-models/faction-palette';
@@ -441,7 +441,7 @@ export interface MapRenderer {
 }
 
 /** The stingers a notification may ask for, which the audio catalog must define. */
-export type { CrisisToastCue, WonderLossToastCue } from '@/ui/notification-routes/notification-sink';
+export type { CrisisToastCue, WonderLossToastCue } from '@/application/notification-routes/notification-sink';
 
 /** #2056 B4: the sound effects the application plays, by name (`src/adapters/audio/sfx.ts` defines each). */
 export type SoundCue =

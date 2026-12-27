@@ -1,4 +1,4 @@
-// src/ui/notification-routes/religion-routes.ts
+// src/application/notification-routes/religion-routes.ts
 // #1250: faith founding, conversion, loyalty warnings and defection — discovery-gated (a civ is told only
 // about a founder or owner it has met).
 import type { GameEvents, GameState } from '@/core/types';

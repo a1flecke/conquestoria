@@ -5,8 +5,8 @@
  * untouched.
  */
 import type { PresentationRegistrar } from '@/application/presentation/register-all';
-import { routeMinorCivGraduated } from '@/ui/notification-routes/world-routes';
-import { routeOpportunisticWar } from '@/ui/notification-routes/crisis-routes';
+import { routeMinorCivGraduated } from '@/application/notification-routes/world-routes';
+import { routeOpportunisticWar } from '@/application/notification-routes/crisis-routes';
 import {
   routeWarDeclared,
   routeIndependenceRequested,
@@ -37,7 +37,7 @@ import {
   routeWithdrawalFulfilled,
   routeWithdrawalBroken,
   routeWithdrawalInvalidated,
-} from '@/ui/notification-routes/diplomacy-routes';
+} from '@/application/notification-routes/diplomacy-routes';
 
 export const registerDiplomacyPresentation: PresentationRegistrar = (bus, ctx) => {
   const unsubscribers = [
