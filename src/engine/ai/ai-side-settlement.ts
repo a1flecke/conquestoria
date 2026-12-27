@@ -8,7 +8,7 @@
  *
  * This picks, from the civilization's own units only, which settler should walk to the site the planner
  * named (`PreparedMajorCivPlan.settlementSite`, drawn from the same fog-bounded candidates as the primary
- * choice). It is pure; basic-ai.ts turns the order into the existing `journey` standing order, and the
+ * choice). It is pure; ai-founding-turn.ts turns the order into the existing `journey` standing order, and the
  * founding step founds on arrival when `canFoundCityAt` agrees.
  */
 import type { HexCoord } from '@/kernel/hex';

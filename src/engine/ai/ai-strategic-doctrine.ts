@@ -13,7 +13,7 @@ const VETERAN_FIRST_USE_RELIEF_RADIUS = 3;
 function isCombatLandUnit(unit: Unit): boolean {
   const definition = UNIT_DEFINITIONS[unit.type];
   // domain is optional; absent means land (same convention isCombatWarship
-  // in basic-ai.ts relies on for the naval side).
+  // in ai-diplomacy-turn.ts relies on for the naval side).
   return (definition.domain === undefined || definition.domain === 'land')
     && (definition.strength) > 0;
 }
@@ -110,7 +110,7 @@ export function canAuthorizeVeteranFirstUse(state: GameState, civId: string): st
 }
 
 /**
- * #545 MR5 spec §10: the ONLY entry point basic-ai.ts should call for an AI
+ * #545 MR5 spec §10: the ONLY entry point ai-diplomacy-turn.ts should call for an AI
  * launch decision -- never resolveStrategicStrike, never
  * canAuthorizeVeteranFirstUse directly from outside this module. Veteran
  * tries the deterministic existential-threat gate first; every difficulty

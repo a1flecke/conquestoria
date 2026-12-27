@@ -8,7 +8,7 @@ import { requireIndex } from '@/kernel/record-entry';
  * no unit in it can be captured outright.
  *
  * This decides, from the civilization's own units and cities only, which unit should stand in which
- * city. It is pure; basic-ai.ts turns each order into the existing `journey` standing order.
+ * city. It is pure; ai-idle-units.ts turns each order into the existing `journey` standing order.
  */
 import type { HexCoord } from '@/kernel/hex';
 import { getAIStrategicRoles } from '@/systems/unit-strategic-roles';

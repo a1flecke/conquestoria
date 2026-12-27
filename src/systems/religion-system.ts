@@ -303,7 +303,7 @@ function isCityConversionCooldownBlocking(faith: CityFaith | undefined, preachin
 // Range-independent half of the preach eligibility gate (holy city, at-war, discovered,
 // religion-founded, city-conversion-cooldown) — everything EXCEPT adjacency. Exposed
 // separately from canPreachTarget so a caller choosing a STRATEGIC target to walk toward
-// (the AI dispatch loop in basic-ai.ts) can pick a distant-but-otherwise-eligible city
+// (the AI's `sendMissionaries`) can pick a distant-but-otherwise-eligible city
 // without the adjacency check silently excluding every target outside the unit's current
 // movement range. UI/action callers that mean "can I preach RIGHT NOW" should use
 // canPreachTarget instead.

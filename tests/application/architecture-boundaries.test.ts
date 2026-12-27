@@ -1364,7 +1364,7 @@ describe('unit placement — every createUnit call site is reviewed against the 
     'src/engine/ai/ai-capture-force.ts': 'a forecast attacker and the seen garrison, priced and never placed (#1934)',
     'src/engine/ai/ai-known-foes.ts': 'an enemy it remembers, for a forecast only and never placed (#2308)',
     'src/engine/ai/ai-production-scoring.ts': 'a forecast unit in a projected copy of the state, never committed',
-    'src/engine/ai/basic-ai.ts': 'an expelled spy returns home through findSpyReturnTile',
+    'src/engine/ai/ai-espionage-turn.ts': 'an expelled spy returns home through findSpyReturnTile',
     'src/application/controllers/espionage-panel-actions-controller.ts': 'exfiltrate / recall return through findSpyReturnTile',
     'src/application/controllers/player-espionage-capture.ts': 'an expelled spy returns home through findSpyReturnTile',
     'src/engine/setup/game-state.ts': 'starting units on the generated start positions',
@@ -1819,7 +1819,7 @@ describe('#1221 — a diplomatic action runs only after the one eligibility the 
 
   it('the AI decision loop revalidates each batched decision before it writes war, peace or a treaty', () => {
     expect(callsResolverBefore(
-      read('src/engine/ai/basic-ai.ts'),
+      read('src/engine/ai/ai-diplomacy-turn.ts'),
       /for \(const decision of decisions\)/,
       /\b(declareMajorWar|proposeTreatyAgreement)\(/,
     )).toBe(true);
@@ -1894,7 +1894,7 @@ describe('#1222 — starting a spy mission is a typed command that revalidates, 
 
   it('the only callers are the player handler and the AI, and each inspects the typed result', () => {
     const callers = callersOf(/\bstartMissionForCiv\(/).filter(path => path !== 'src/systems/espionage-remote-targets.ts');
-    expect(callers).toEqual(['src/application/controllers/espionage-panel-actions-controller.ts', 'src/engine/ai/basic-ai.ts']);
+    expect(callers).toEqual(['src/application/controllers/espionage-panel-actions-controller.ts', 'src/engine/ai/ai-espionage-turn.ts']);
     for (const path of callers) {
       const source = stripComments(read(path));
       const calls = source.match(/\bstartMissionForCiv\(/g)?.length ?? 0;

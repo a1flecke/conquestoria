@@ -127,7 +127,7 @@ export function applyInteractionReputation(
 // marked opportunistic, regardless of the declarer's own tech level -- diplomatic-networks
 // only gates the bonus intel detail (world-pressure-presentation.ts), not this consequence.
 // Actor-complete: called from every real war-declaration path (main.ts's diplomacy-panel
-// handler and ensurePlayerWarState, basic-ai.ts's AI decision loop) rather than being
+// handler and ensurePlayerWarState, ai-diplomacy-turn.ts's decision loop) rather than being
 // threaded through declareWar itself, which would create a diplomacy-war.ts <->
 // crisis-interaction-system.ts import cycle (diplomacy-state.ts is already imported BY
 // this module for modifyRelationship).

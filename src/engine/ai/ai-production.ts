@@ -113,7 +113,7 @@ const FORFEITURE_TOLERANCE = 10;
  *
  * A missionary carries 2-3 charges and rests on its own cooldown after preaching, so concurrent
  * coverage — not lifetime production — is the scarce resource. One per city is already more
- * coverage than `basic-ai.ts`'s dispatch loop can keep busy, and the unit is consumed once its
+ * coverage than `directWorkers` can keep busy, and the unit is consumed once its
  * charges run out, so the roster replenishes itself.
  */
 const MISSIONARY_SOFT_CAP_PER_CITY = 1;

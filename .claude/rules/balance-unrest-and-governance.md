@@ -8,7 +8,7 @@ paths:
   - "src/engine/ai/ai-production*.ts"
   - "src/engine/ai/ai-research.ts"
   - "src/engine/ai/ai-tech-bespoke-value.ts"
-  - "src/engine/ai/basic-ai.ts"
+  - "src/engine/ai/ai-governance-turn.ts"
   - "src/adapters/ui/governance-panel.ts"
   - "tests/systems/faction-*"
   - "tests/systems/governance-*"
@@ -61,7 +61,7 @@ Inventories (happiness sources, the relief ladder with its formulas, Appease vs 
 - Posture is not a field: `'autonomous'` is exactly `civ.federalismEnabled === true`, toggled through
   `setFederalismStance` / `canToggleFederalism`.
 - **A new policy is one `GOVERNANCE_POLICY_DEFINITIONS` entry**, with no policy-id branch in `faction-pressure.ts`,
-  `faction-relief.ts`, `governance-capacity.ts`, `basic-ai.ts` or `governance-panel.ts`.
+  `faction-relief.ts`, `governance-capacity.ts`, `ai-governance-turn.ts` or `governance-panel.ts`.
 
 ## Governor Inventory (#928)
 - A governor is an abstract, capped administrative slot (not a unit or a character) that spends #987's capacity and
@@ -71,4 +71,4 @@ Inventories (happiness sources, the relief ladder with its formulas, Appease vs 
 - A captured or razed city needs **no** teardown: every reader filters `civ.governorAssignments` to
   `state.cities[cityId]?.owner === civId`, so the former owner's capacity frees and the captor inherits nothing.
 - A change to governor cost or relief regenerates `docs/balance-knobs.md`; no city-id or civ-id branch in
-  `governor-system.ts`, `governance-capacity.ts`, `basic-ai.ts` or `governance-panel.ts`.
+  `governor-system.ts`, `governance-capacity.ts`, `ai-governance-turn.ts` or `governance-panel.ts`.

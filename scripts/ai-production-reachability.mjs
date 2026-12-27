@@ -28,8 +28,6 @@ export const DESIGNATED_TEST_ONLY_AI_EXPORTS = {
   'src/engine/ai/ai-tactics.ts:chooseUnitTacticalAction': 'Focused unit-test entry for tactical action ranking',
   'src/engine/ai/ai-tech-bespoke-value.ts:INTENTIONALLY_ZERO_VALUE_TECHS': 'Audit table verified by tech-evaluation coverage tests',
   'src/engine/ai/ai-worker-development.ts:collectWorkerDevelopmentJobs': 'Focused unit-test entry for worker job collection',
-  'src/engine/ai/basic-ai.ts:chooseAiMission': 'Compatibility re-export for espionage unit tests',
-  'src/engine/ai/basic-ai.ts:shouldAiRecruitSpy': 'Compatibility re-export for espionage unit tests',
 };
 
 const toPosix = (p) => String(p).split('\\').join('/');

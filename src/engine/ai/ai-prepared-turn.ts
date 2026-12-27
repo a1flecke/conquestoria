@@ -128,7 +128,7 @@ export interface PreparedMajorCivPlan {
   /**
    * #1693: the best expansion site this civ knows of when the primary plan is something else. A settler is
    * no combat asset, so it must not wait for the single primary slot: an idle settler is sent here
-   * (`basic-ai.ts`). Null when the primary plan is the expansion itself, or no site is known.
+   * (`ai-founding-turn.ts`). Null when the primary plan is the expansion itself, or no site is known.
    */
   settlementSite?: { id: string; anchor: HexCoord } | null;
 }

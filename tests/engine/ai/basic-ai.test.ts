@@ -5,14 +5,11 @@ import { fixtureValue } from '../../helpers/fixture-value';
 import { vi } from 'vitest';
 import * as tradeExecutor from '@/systems/quest-aware-trade-system';
 import { getGovernanceCapacity, getGovernanceLoad } from '@/systems/governance-capacity';
-import {
-  applyAiCityLevyPolicy,
-  canDeclareWarForPreparedPlan,
-  chooseAiGovernorMove,
-  fortifyIdleAIGarrisons,
-  chooseAiSpyTarget,
-  processPreparedAITurn,
-} from '@/engine/ai/basic-ai';
+import { processPreparedAITurn } from '@/engine/ai/basic-ai';
+import { canDeclareWarForPreparedPlan } from '@/engine/ai/ai-diplomacy-turn';
+import { applyAiCityLevyPolicy, chooseAiGovernorMove } from '@/engine/ai/ai-governance-turn';
+import { fortifyIdleAIGarrisons } from '@/engine/ai/ai-idle-rest';
+import { chooseAiSpyTarget } from '@/engine/ai/ai-spy-decisions';
 import { getLivingNonHumanMajorIds, processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
 import { applyAiCityStateWar, wantsCityStateConquest } from '@/engine/ai/ai-diplomacy';
 import { createOperationalRouting, getOperationalRoute } from '@/engine/ai/ai-operational-routing';

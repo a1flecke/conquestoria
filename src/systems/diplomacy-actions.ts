@@ -170,7 +170,7 @@ export function getAvailableActions(
   // Vassalage is deliberately NOT surfaced here. `getVassalageEligibility` (which itself calls
   // `canOfferVassalage` with `resolveCivilizationEra(vassal.techState.completed)`) is the sole canonical
   // eligibility check for offering vassalage, consulted directly by both the human panel
-  // (`vassalage-controls.ts`) and the AI (`basic-ai.ts`'s `evaluateVassalage` call). #1027's audit found this
+  // (`vassalage-controls.ts`) and the AI (`ai-diplomacy-turn.ts`'s `evaluateVassalage` call). #1027's audit found this
   // function used to carry its own second, weaker vassalage rule here -- removed rather than fixed in place.
   //
   // #998 / #1030: `propose_embargo` and `propose_league` were offered here without the canonical

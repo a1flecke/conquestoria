@@ -2,7 +2,7 @@ import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import * as movement from '@/systems/unit-movement-system';
-import { applyPirateAiResponse } from '@/engine/ai/basic-ai';
+import { applyPirateAiResponse } from '@/engine/ai/ai-pirate-response';
 import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/engine/setup/game-state';
 import type { Draft } from '@/kernel/immutability';

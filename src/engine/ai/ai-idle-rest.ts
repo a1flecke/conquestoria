@@ -14,9 +14,12 @@ import { entryOf } from '@/kernel/record-entry';
 import type { HexCoord } from '@/kernel/hex';
 import { hexKey } from '@/kernel/hex-utils';
 import { getRestAvailability } from '@/systems/supply-combat';
+import { fortifyUnitInState } from '@/systems/unit-lifecycle-system';
+import { hasAICombatRole } from '@/systems/unit-strategic-roles';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { restUnit } from '@/systems/unit-healing';
 import { getMajorCiv } from '@/domain/civs';
+import type { GameState } from './ai-turn-agenda';
 
 type Unit = Parameters<typeof restUnit>[0];
 
@@ -68,4 +71,28 @@ export function restWoundedIdleUnits<S extends IdleRestWorld & { units: Readonly
     units[unitId] = restUnit(unit);
   }
   return { state: { ...state, units }, restedUnitIds };
+}
+
+/**
+ * Fortifies every idle land combat unit standing in one of the civ's own cities: a fortified defender fights
+ * at +25%, and the AI never fortified, not even the home guard it stations. Runs at the end of the AI's turn,
+ * after its plans have moved, so it only touches a unit that has neither moved nor acted this turn and was
+ * not going to; moving again clears the fortification.
+ */
+export function fortifyIdleAIGarrisons(state: GameState, civId: string): GameState {
+  const civ = state.civilizations[civId];
+  if (!civ || civ.isHuman) return state;
+  const cityTiles = new Set(civ.cities
+    .map(cityId => state.cities[cityId])
+    .filter(city => city?.owner === civId)
+    .map(city => hexKey(city!.position)));
+  let next = state;
+  for (const unitId of [...civ.units].sort()) {
+    const unit = next.units[unitId];
+    if (!unit || unit.owner !== civId || unit.isFortified || unit.hasMoved || unit.hasActed || unit.transportId) continue;
+    if (!cityTiles.has(hexKey(unit.position)) || !hasAICombatRole(unit.type)) continue;
+    if ((UNIT_DEFINITIONS[unit.type].domain ?? 'land') !== 'land') continue;
+    next = fortifyUnitInState(next, civId, unitId);
+  }
+  return next;
 }
