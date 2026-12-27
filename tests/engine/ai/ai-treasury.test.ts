@@ -166,6 +166,28 @@ describe('applyAIGoldSpending (#1094)', () => {
     expect(result.cities['city-b']!.productionQueue).toEqual([]);
   });
 
+  it('buys what grows the civilization first at peace, and another soldier last (#2309)', () => {
+    const state = setupState(['city-a', 'city-b']);
+    const civ = owned(state.civilizations, 'ai-1');
+    const [first, second] = civ.cities;
+    owned(state.cities, first!).productionQueue = ['warrior'];
+    owned(state.cities, second!).productionQueue = ['settler'];
+    // Enough for either one alone, never for both.
+    civ.gold = 5_000;
+    const spent = (order: string[]) => {
+      const alone = applyAIGoldSpending({
+        ...state, cities: { ...state.cities, ...Object.fromEntries(order.map(id => [id, { ...state.cities[id]!, productionQueue: [] }])) },
+      }, 'ai-1', new EventBus());
+      return 5_000 - alone.civilizations['ai-1']!.gold;
+    };
+    const settlerPrice = spent([first!]);
+    expect(settlerPrice).toBeGreaterThan(0);
+    civ.gold = settlerPrice + 2;
+    const after = applyAIGoldSpending(state, 'ai-1', new EventBus());
+    expect(after.cities[second!]!.productionQueue).toEqual([]);
+    expect(after.cities[first!]!.productionQueue).toEqual(['warrior']);
+  });
+
   it('never touches an unrelated civ or a human-owned city', () => {
     const state = setupState();
     owned(state.civilizations, 'ai-1').gold = 5000;

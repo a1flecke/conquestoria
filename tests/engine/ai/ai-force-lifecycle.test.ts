@@ -88,9 +88,9 @@ describe('retirement in a war (#2309)', () => {
 });
 
 describe('a defender put first in the queue (#2309)', () => {
-  const besieged = (guard: UnitType | null, head = 'library', progress = 0) => {
+  const besieged = (guard: UnitType | null, head = 'library', progress = 0, techs: string[] = ['writing']) => {
     const state = scene({
-      player: { cities: [at(1, 1)], atWarWith: ['ai-1'] }, ai: { cities: [at(7, 5)], techs: techsThrough(3) },
+      player: { cities: [at(1, 1)], atWarWith: ['ai-1'] }, ai: { cities: [at(7, 5)], techs },
       pieces: [piece('foe', 'swordsman', 'player', at(5, 5)), ...(guard ? [piece('guard', guard, 'ai-1', at(7, 5))] : [])],
     });
     const city = Object.values(state.cities).find(candidate => candidate.owner === 'ai-1')!;
@@ -112,6 +112,10 @@ describe('a defender put first in the queue (#2309)', () => {
 
   it('lets a building through that is finished this turn', () => {
     expect(besieged(null, 'library', 10_000).queue).toEqual(['library']);
+  });
+
+  it('does not drop its work for a defender that would come far too late', () => {
+    expect(besieged(null, 'library', 0, techsThrough(3)).queue).toEqual(['library']);
   });
 
   it('does not interrupt a defender already in training', () => {

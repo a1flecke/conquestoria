@@ -1,5 +1,5 @@
 import type { EventBus } from '@/kernel/event-bus';
-import type { GameState } from '@/core/types';
+import type { GameState, UnitType } from '@/core/types';
 import {
   calculateCivEconomy,
   calculateMaintenance,
@@ -9,6 +9,12 @@ import {
 import { completesFromOwnProduction, rushBuyActiveProduction } from '@/systems/rush-buy-system';
 import { getAiCrisisRemedyReserve } from './ai-crisis-response';
 import { requireMajorCiv } from '@/systems/civilization-liveness';
+import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
+import { BUILDINGS } from '@/systems/city-building-catalog';
+import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { getAIStrategicRoles, hasAICombatRole } from '@/systems/unit-strategic-roles';
+import { getPendingUpgradeCost } from './ai-upgrades';
+import { getVictoryTreasuryReserve } from './ai-victory-director';
 
 /**
  * #1094: the AI never called `rushBuyActiveProduction` -- the same gold-for-
@@ -111,7 +117,7 @@ export function getAIPendingPurchaseCost(state: GameState, civId: string): numbe
  * maintenance reserve intact afterward. Cities are processed in the civ's own
  * (already-deterministic) `cities` order; each purchase re-reads gold from
  * the threaded state, so an early purchase naturally reduces what a later
- * city in the same round can afford -- no separate per-round spending cap is
+ * city in the same round can afford (at peace what grows the civilization is bought first, #2309) -- no separate per-round spending cap is
  * needed on top of that.
  *
  * `totalMaintenanceFor` is cached across cities in the same round and only
@@ -145,6 +151,20 @@ export function getAIPendingPurchaseCost(state: GameState, civId: string): numbe
  * status and still re-validates every quote, so nothing about legality or
  * trust changes.
  */
+const PURCHASE_ORDER = ['growth', 'other', 'soldier'] as const;
+
+/** What a purchase is for: more cities and more output come first, and another soldier last. */
+function purchaseKind(itemId: string | undefined): (typeof PURCHASE_ORDER)[number] {
+  if (itemId === undefined) return 'other';
+  if (Object.hasOwn(UNIT_DEFINITIONS, itemId)) {
+    const roles = getAIStrategicRoles(itemId as UnitType);
+    if (roles.includes('settlement')) return 'growth';
+    return hasAICombatRole(itemId as UnitType) ? 'soldier' : 'other';
+  }
+  const yields = BUILDINGS[itemId]?.yields;
+  return (yields?.science ?? 0) > 0 || (yields?.gold ?? 0) > 0 ? 'growth' : 'other';
+}
+
 export function applyAIGoldSpending(state: GameState, civId: string, bus: EventBus): GameState {
   const civ = state.civilizations[civId];
   if (!civ) return state;
@@ -153,7 +173,13 @@ export function applyAIGoldSpending(state: GameState, civId: string, bus: EventB
   // A purchase changes no crisis or infected city, so the cure the civ is saving for holds all round.
   let cureReserve: number | null = null;
   let ownerStatus: EconomyProjection | null = null;
-  for (const cityId of civ.cities) {
+  let victoryReserve: number | null = null;
+  let upgradeCost: number | null = null;
+  // #2309: at war the soldiers keep their place in line, for gold may be all that stands between a city and its fall.
+  const atWar = majorCivWarOpponentIds(civ.diplomacy.atWarWith).length > 0;
+  const rank = (cityId: string): number =>
+    atWar ? 0 : PURCHASE_ORDER.indexOf(purchaseKind(state.cities[cityId]?.productionQueue[0]));
+  for (const cityId of [...civ.cities].sort((left, right) => rank(left) - rank(right))) {
     const city = nextState.cities[cityId];
     if (!city || city.owner !== civId || city.productionQueue.length === 0) continue;
     ownerStatus ??= calculateCivEconomy(nextState, civId);
@@ -163,6 +189,13 @@ export function applyAIGoldSpending(state: GameState, civId: string, bus: EventB
     cureReserve ??= getAiCrisisRemedyReserve(nextState, civId);
     const civGold = requireMajorCiv(nextState.civilizations, civId, 'applyAIGoldSpending').gold;
     if (civGold - quote.cost < treasuryReserveFrom(cachedMaintenance, cureReserve)) continue;
+    victoryReserve ??= getVictoryTreasuryReserve(nextState, civId);
+    if (civGold - quote.cost < victoryReserve) continue;
+    if (!atWar && purchaseKind(city.productionQueue[0]) === 'soldier') {
+      upgradeCost ??= getPendingUpgradeCost(nextState, civId);
+      if (upgradeCost > 0 && upgradeCost < quote.cost
+        && civGold - quote.cost - upgradeCost < treasuryReserveFrom(cachedMaintenance, cureReserve)) continue;
+    }
     // #1415: last, because it is the only check that projects city yields -- it runs only for a purchase that
     // would otherwise happen. A purchase production makes redundant forfeits the turn's output.
     if (completesFromOwnProduction(nextState, civId, cityId)) continue;
