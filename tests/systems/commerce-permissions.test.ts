@@ -249,7 +249,7 @@ describe('legacy route-only transition allowances', () => {
 
 describe('consent is recipient-owned (#1499 MR02 acceptance cases)', () => {
   it('an unanswered proposal grants nothing: no agreement, so no commerce', () => {
-    const proposed = enqueueTreatyProposal(makeState(), 'alpha', 'beta', 'trade_agreement', -1);
+    const proposed = enqueueTreatyProposal(makeState(), 'alpha', 'beta', 'trade_agreement', -1).state;
 
     // The request is pending and neither side has the treaty yet.
     expect(getPendingTreatyProposalsFor(proposed, 'beta')).toHaveLength(1);
@@ -259,7 +259,7 @@ describe('consent is recipient-owned (#1499 MR02 acceptance cases)', () => {
 
   it('an AI proposal cannot force a human recipient to accept', () => {
     // beta is the human recipient; the AI only queues a request. Only beta's own commit signs it.
-    const proposed = enqueueTreatyProposal(makeState(), 'alpha', 'beta', 'trade_agreement', -1);
+    const proposed = enqueueTreatyProposal(makeState(), 'alpha', 'beta', 'trade_agreement', -1).state;
 
     expect(fixtureValue(proposed.civilizations.alpha).diplomacy.treaties).toEqual([]);
     expect(fixtureValue(proposed.civilizations.beta).diplomacy.treaties).toEqual([]);
@@ -267,7 +267,7 @@ describe('consent is recipient-owned (#1499 MR02 acceptance cases)', () => {
   });
 
   it('the recipient committing the agreement is what grants commerce', () => {
-    const proposed = enqueueTreatyProposal(makeState(), 'alpha', 'beta', 'trade_agreement', -1);
+    const proposed = enqueueTreatyProposal(makeState(), 'alpha', 'beta', 'trade_agreement', -1).state;
     const signed = commitTreatyAgreement(proposed, 'alpha', 'beta', 'trade_agreement', new EventBus());
 
     expect(getCommercialPassagePermission(signed, 'alpha', 'beta')).toEqual({ allowed: true });
@@ -280,8 +280,8 @@ describe('consent is recipient-owned (#1499 MR02 acceptance cases)', () => {
     state.civilizations.gamma = { ...state.civilizations.beta, id: 'gamma' } as never;
 
     // beta and gamma each get their own trade-agreement offer from alpha.
-    let next = enqueueTreatyProposal(state, 'alpha', 'beta', 'trade_agreement', -1);
-    next = enqueueTreatyProposal(next, 'alpha', 'gamma', 'trade_agreement', -1);
+    let next = enqueueTreatyProposal(state, 'alpha', 'beta', 'trade_agreement', -1).state;
+    next = enqueueTreatyProposal(next, 'alpha', 'gamma', 'trade_agreement', -1).state;
 
     expect(getPendingTreatyProposalsFor(next, 'beta').map(r => r.toCivId)).toEqual(['beta']);
     expect(getPendingTreatyProposalsFor(next, 'gamma').map(r => r.toCivId)).toEqual(['gamma']);
@@ -290,7 +290,7 @@ describe('consent is recipient-owned (#1499 MR02 acceptance cases)', () => {
 
   it('revoking the agreement updates permission through the canonical treaty owner', () => {
     const signed = commitTreatyAgreement(
-      enqueueTreatyProposal(makeState(), 'alpha', 'beta', 'trade_agreement', -1),
+      enqueueTreatyProposal(makeState(), 'alpha', 'beta', 'trade_agreement', -1).state,
       'alpha', 'beta', 'trade_agreement', new EventBus(),
     );
     expect(getCommercialPassagePermission(signed, 'alpha', 'beta').allowed).toBe(true);

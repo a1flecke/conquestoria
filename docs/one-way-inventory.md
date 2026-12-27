@@ -74,7 +74,8 @@ events. Commands become pure, previews and AI search need no throwaway bus, and 
 **Risk:** emission order is observable, so move one command family at a time behind its existing tests.
 
 **Started (#2358):** a command returns `events: readonly PendingEvent[]` and its caller calls `publish(bus, events)`
-(`src/kernel/event-bus.ts`), at the point where the command used to emit. Done: pillage and Grand Contest donation.
+(`src/kernel/event-bus.ts`), at the point where the command used to emit. Done: pillage, Grand Contest donation, and queuing a peace,
+treaty or settlement request. A caller that still announces as it goes uses `published(bus, outcome)`.
 
 ### 4. How state is updated
 

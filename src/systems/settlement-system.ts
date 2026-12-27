@@ -1,3 +1,5 @@
+import type { CommandOutcome } from '@/kernel/event-bus';
+import { published } from '@/kernel/event-bus';
 import type { Result } from '@/kernel/result';
 import type { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
@@ -248,21 +250,19 @@ export function enqueueSettlementOffer(
   fromCivId: string,
   toCivId: string,
   terms: readonly SettlementTerm[],
-  bus?: EventBus,
-): GameState {
+): CommandOutcome<GameState> {
   if (
     fromCivId === toCivId
     || !getCivilizationLiveness(state, fromCivId).living
     || !getCivilizationLiveness(state, toCivId).living
   ) {
-    return state;
+    return { state, events: [] };
   }
   const requests = state.pendingDiplomacyRequests ?? [];
   if (requests.some(request => isWarResolutionRequestPair(request, fromCivId, toCivId))) {
-    return state;
+    return { state, events: [] };
   }
-  bus?.emit('diplomacy:settlement-proposed', { fromCivId, toCivId, termCount: terms.length });
-  return {
+  const next: GameState = {
     ...state,
     pendingDiplomacyRequests: [
       ...requests,
@@ -276,6 +276,7 @@ export function enqueueSettlementOffer(
       },
     ],
   };
+  return { state: next, events: [{ type: 'diplomacy:settlement-proposed', data: { fromCivId, toCivId, termCount: terms.length } }] };
 }
 
 /**
@@ -297,7 +298,7 @@ export function proposeSettlement(
   const target = state.civilizations[toCivId];
   if (!target) return state;
   if (!validateSettlementOffer(state, fromCivId, toCivId, terms).ok) return state;
-  if (target.isHuman) return enqueueSettlementOffer(state, fromCivId, toCivId, terms, bus);
+  if (target.isHuman) return published(bus, enqueueSettlementOffer(state, fromCivId, toCivId, terms));
 
   const consent = evaluateSettlementConsent({
     recipientCivId: toCivId,

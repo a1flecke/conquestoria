@@ -1,3 +1,4 @@
+import { published } from '@/kernel/event-bus';
 import type { Result } from '@/kernel/result';
 import { requireIndex } from '@/systems/record-entry';
 /**
@@ -117,7 +118,7 @@ export function proposeTreatyAgreement(state: GameState, fromCivId: string, toCi
   if (from.diplomacy.vassalage.overlord || target.diplomacy.vassalage.overlord) return state;
   if (kind === 'peace') {
     if (!isAtWar(from.diplomacy, toCivId) || !isAtWar(target.diplomacy, fromCivId)) return state;
-    if (target.isHuman) return enqueuePeaceRequest(state, fromCivId, toCivId, bus);
+    if (target.isHuman) return published(bus, enqueuePeaceRequest(state, fromCivId, toCivId));
     // #901 follow-up: no perceived-strength estimate is threaded here yet (that
     // is AI-perception-layer work), so peace consent is currently
     // relationship-only -- see TreatyConsentInput.targetVisibleStrength.
@@ -148,7 +149,7 @@ export function proposeTreatyAgreement(state: GameState, fromCivId: string, toCi
     }).state;
   }
   if (hasTreatyBetween(state, fromCivId, toCivId, kind)) return state;
-  if (target.isHuman) return enqueueTreatyProposal(state, fromCivId, toCivId, kind, kind === 'non_aggression_pact' ? 10 : -1, bus);
+  if (target.isHuman) return published(bus, enqueueTreatyProposal(state, fromCivId, toCivId, kind, kind === 'non_aggression_pact' ? 10 : -1));
   const consent = evaluateTreatyConsent({
     kind,
     relationship: getRelationship(target.diplomacy, fromCivId),

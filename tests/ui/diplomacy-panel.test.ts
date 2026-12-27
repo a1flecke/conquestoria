@@ -596,7 +596,7 @@ describe('diplomacy-panel breakaway rows', () => {
     let state = baseState;
     ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['outsider'];
     ownedDiplomacy(owned(state.civilizations, 'outsider')).atWarWith = ['player'];
-    state = workingStateOf(enqueuePeaceRequest(state, 'player', 'outsider'));
+    state = workingStateOf(enqueuePeaceRequest(state, 'player', 'outsider').state);
 
     const panel = createDiplomacyPanel(container, state, {
       onAction: () => {},
@@ -615,7 +615,7 @@ describe('diplomacy-panel breakaway rows', () => {
     let state = baseState;
     ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['outsider'];
     ownedDiplomacy(owned(state.civilizations, 'outsider')).atWarWith = ['player'];
-    state = workingStateOf(enqueuePeaceRequest(state, 'outsider', 'player'));
+    state = workingStateOf(enqueuePeaceRequest(state, 'outsider', 'player').state);
 
     const panel = createDiplomacyPanel(container, state, {
       onAction: () => {},
@@ -636,7 +636,7 @@ describe('diplomacy-panel breakaway rows', () => {
     });
     ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['outsider'];
     ownedDiplomacy(owned(state.civilizations, 'outsider')).atWarWith = ['player'];
-    let nextState = enqueuePeaceRequest(state, 'outsider', 'player');
+    let nextState = enqueuePeaceRequest(state, 'outsider', 'player').state;
     const bus = new EventBus();
 
     const render = () => createDiplomacyPanel(container, nextState, {
@@ -734,7 +734,7 @@ describe('diplomacy-panel war goals and settlements (#988)', () => {
 
   it('renders an incoming settlement offer with Accept/Reject and fires callbacks', () => {
     const { container, state } = makeAtWarState();
-    const withOffer = enqueueSettlementOffer(state, 'outsider', 'player', []);
+    const withOffer = enqueueSettlementOffer(state, 'outsider', 'player', []).state;
     const onAccept = vi.fn();
     const onReject = vi.fn();
 
@@ -753,7 +753,7 @@ describe('diplomacy-panel war goals and settlements (#988)', () => {
 
   it('shows an outgoing settlement offer as a pill, not the propose button', () => {
     const { container, state } = makeAtWarState();
-    const withOffer = enqueueSettlementOffer(state, 'player', 'outsider', []);
+    const withOffer = enqueueSettlementOffer(state, 'player', 'outsider', []).state;
     const panel = createDiplomacyPanel(container, withOffer, { onAction: () => {}, onClose: () => {} });
     expect(panel.textContent).toContain('Settlement Offered');
   });
@@ -806,7 +806,7 @@ describe('diplomacy-panel treaty proposals + war attribution (#554)', () => {
     // visibility (shouldListMajorCivForViewer) requires contact memory, which
     // a bare pending proposal alone doesn't establish.
     owned(state.civilizations, 'player').knownCivilizations = ['outsider'];
-    const next = enqueueTreatyProposal(state, 'outsider', 'player', 'non_aggression_pact', 10);
+    const next = enqueueTreatyProposal(state, 'outsider', 'player', 'non_aggression_pact', 10).state;
     const onAccept = vi.fn();
     const onDecline = vi.fn();
 
@@ -830,7 +830,7 @@ describe('diplomacy-panel treaty proposals + war attribution (#554)', () => {
     owned(state.civilizations, 'player').knownCivilizations = ['outsider'];
     ownedDiplomacy(owned(state.civilizations, 'player')).relationships.outsider = 60;
     ownedDiplomacy(owned(state.civilizations, 'outsider')).relationships.player = 60;
-    const next = enqueueTreatyProposal(state, 'outsider', 'player', 'non_aggression_pact', 10);
+    const next = enqueueTreatyProposal(state, 'outsider', 'player', 'non_aggression_pact', 10).state;
 
     const panel = createDiplomacyPanel(container, next, {
       onAction: () => {},
@@ -882,7 +882,7 @@ describe('diplomacy-panel treaty proposals + war attribution (#554)', () => {
     const { container, state } = makeDiplomacyFixture({ currentPlayer: 'player', includeThirdCiv: true });
     owned(state.civilizations, 'player').knownCivilizations = ['outsider'];
     // Proposal FROM player TO outsider -- player is the proposer, not the recipient.
-    const next = enqueueTreatyProposal(state, 'player', 'outsider', 'trade_agreement', -1);
+    const next = enqueueTreatyProposal(state, 'player', 'outsider', 'trade_agreement', -1).state;
 
     const panel = createDiplomacyPanel(container, next, {
       onAction: () => {},
@@ -1631,7 +1631,7 @@ describe('Diplomacy panel status filters and viewer-safe counts (#1932)', () => 
     owned(state.civilizations, 'player').knownCivilizations = ['outsider', otherCivId];
     ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['outsider'];
     ownedDiplomacy(owned(state.civilizations, 'outsider')).atWarWith = ['player'];
-    const withOffer = enqueueTreatyProposal(state, otherCivId, 'player', 'non_aggression_pact', 10);
+    const withOffer = enqueueTreatyProposal(state, otherCivId, 'player', 'non_aggression_pact', 10).state;
 
     const panel = createDiplomacyPanel(container, withOffer, { onAction: () => {}, onClose: () => {} });
     const allCards = () => Array.from(panel.querySelectorAll<HTMLElement>('[data-diplo-card]'));

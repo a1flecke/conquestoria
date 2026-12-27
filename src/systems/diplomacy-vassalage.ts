@@ -1,3 +1,4 @@
+import { published } from '@/kernel/event-bus';
 import { requireIndex } from '@/systems/record-entry';
 /**
  * GameState-level vassalage commands: propose/commit, independence, release,
@@ -38,7 +39,7 @@ export function proposeVassalage(state: GameState, vassalId: string, overlordId:
   const current = pruneExpiredDiplomaticRequests(state);
   if (hasPendingTreatyProposalBetween(current, vassalId, overlordId, 'vassalage')) return current;
   const overlord = requireIndex(current.civilizations, overlordId);
-  if (overlord.isHuman) return enqueueTreatyProposal(current, vassalId, overlordId, 'vassalage', -1, bus);
+  if (overlord.isHuman) return published(bus, enqueueTreatyProposal(current, vassalId, overlordId, 'vassalage', -1));
   const consent = evaluateVassalageConsent({
     relationship: getRelationship(overlord.diplomacy, vassalId),
     diplomacyFocus: resolveCivDefinition(current, overlord.civType)?.personality.diplomacyFocus ?? 0.5,

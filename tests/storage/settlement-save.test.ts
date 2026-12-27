@@ -28,7 +28,7 @@ function makeWarState(options?: { attackerHuman?: boolean; defenderHuman?: boole
 }
 
 function pending(terms: SettlementTerm[] = []): GameState {
-  return enqueueSettlementOffer(makeWarState(), 'attacker', 'defender', terms, bus());
+  return enqueueSettlementOffer(makeWarState(), 'attacker', 'defender', terms).state;
 }
 
 describe('settlement persistence (#1354)', () => {

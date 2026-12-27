@@ -6,7 +6,7 @@
  */
 import type { GameState } from '@/core/types';
 import type { PendingDiplomaticRequest, TreatyType } from '@/core/types/diplomacy';
-import type { EventBus } from '@/kernel/event-bus';
+import type { CommandOutcome } from '@/kernel/event-bus';
 
 function buildPendingPeaceRequestId(fromCivId: string, toCivId: string, turn: number): string {
   return `peace:${fromCivId}:${toCivId}:${turn}`;
@@ -118,20 +118,18 @@ export function enqueueTreatyProposal(
   toCivId: string,
   treatyType: TreatyType,
   turnsRemaining: number,
-  bus?: EventBus,
-): GameState {
-  if (fromCivId === toCivId || !Number.isFinite(turnsRemaining) || !Number.isFinite(state.turn)) return state;
-  if (state.civilizations[fromCivId]?.isEliminated || state.civilizations[toCivId]?.isEliminated) return state;
+): CommandOutcome<GameState> {
+  if (fromCivId === toCivId || !Number.isFinite(turnsRemaining) || !Number.isFinite(state.turn)) return { state, events: [] };
+  if (state.civilizations[fromCivId]?.isEliminated || state.civilizations[toCivId]?.isEliminated) return { state, events: [] };
   const requests = state.pendingDiplomacyRequests ?? [];
   if (requests.some(request => request.type === 'treaty'
     && request.treatyType === treatyType
     && ((request.fromCivId === fromCivId && request.toCivId === toCivId)
       || (request.fromCivId === toCivId && request.toCivId === fromCivId)))) {
-    return state;
+    return { state, events: [] };
   }
 
-  bus?.emit('diplomacy:treaty-proposed', { fromCiv: fromCivId, toCiv: toCivId, treaty: treatyType });
-  return {
+  const next: GameState = {
     ...state,
     pendingDiplomacyRequests: [
       ...requests,
@@ -146,6 +144,7 @@ export function enqueueTreatyProposal(
       },
     ],
   };
+  return { state: next, events: [{ type: 'diplomacy:treaty-proposed', data: { fromCiv: fromCivId, toCiv: toCivId, treaty: treatyType } }] };
 }
 
 // TTL (in turns) on any pending peace request or treaty proposal (#554) -- a
@@ -168,20 +167,18 @@ export function enqueuePeaceRequest(
   state: GameState,
   fromCivId: string,
   toCivId: string,
-  bus?: EventBus,
-): GameState {
-  if (fromCivId === toCivId || !Number.isFinite(state.turn)) return state;
-  if (state.civilizations[fromCivId]?.isEliminated || state.civilizations[toCivId]?.isEliminated) return state;
+): CommandOutcome<GameState> {
+  if (fromCivId === toCivId || !Number.isFinite(state.turn)) return { state, events: [] };
+  if (state.civilizations[fromCivId]?.isEliminated || state.civilizations[toCivId]?.isEliminated) return { state, events: [] };
   const requests = state.pendingDiplomacyRequests ?? [];
   if (
     requests.some(request => isSamePeaceRequest(request, fromCivId, toCivId))
     || requests.some(request => isWarResolutionRequestPair(request, fromCivId, toCivId))
   ) {
-    return state;
+    return { state, events: [] };
   }
 
-  bus?.emit('diplomacy:peace-requested', { fromCivId, toCivId });
-  return {
+  const next: GameState = {
     ...state,
     pendingDiplomacyRequests: [
       ...requests,
@@ -194,6 +191,7 @@ export function enqueuePeaceRequest(
       },
     ],
   };
+  return { state: next, events: [{ type: 'diplomacy:peace-requested', data: { fromCivId, toCivId } }] };
 }
 
 function isEliminatedCiv(state: Partial<Pick<GameState, 'civilizations'>>, civId: string): boolean {

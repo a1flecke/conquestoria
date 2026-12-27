@@ -1,3 +1,4 @@
+import { published } from '@/kernel/event-bus';
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
@@ -184,7 +185,7 @@ describe.each(['player-1', 'player-3'] as const)('sovereignty campaign replay fo
     state = workingStateOf(checked(commitVassalageAgreement(state, defender, actor, bus), 'B vassalage'));
     expect(fixtureValue(state.civilizations[defender]).diplomacy.vassalage.overlord).toBe(actor);
     const dead = role === 'vassal' ? defender : actor;
-    state = workingStateOf(checked(enqueueSettlementOffer(state, 'player-4', dead, [], bus), 'B pending offer'));
+    state = workingStateOf(checked(published(bus, enqueueSettlementOffer(state, 'player-4', dead, [])), 'B pending offer'));
     const checkpoint = checked(resolveMajorCityCapture(state, fixtureValue(fixtureValue(state.civilizations[dead]).cities[0]), 'player-4', 'raze', state.turn).state, 'B raze');
     const survivor = role === 'vassal' ? actor : defender;
     const living = SOVEREIGN_IDS.filter(id => id !== dead);
@@ -267,7 +268,7 @@ describe.each(['player-1', 'player-3'] as const)('sovereignty campaign replay fo
     const warId = findActiveWarBetween(state, actor, defender)!.id;
     state = workingStateOf(checked(enqueueSettlementOffer(state, actor, defender, [
       { kind: 'reparations', fromCivId: defender, toCivId: actor, goldAmount: 10 },
-    ], new EventBus()), 'D offer'));
+    ]).state, 'D offer'));
     const requestId = fixtureValue(state.pendingDiplomacyRequests![0]).id;
     expect(fixtureValue(state.pendingDiplomacyRequests![0]).toCivId).toBe(defender);
     const totalGold = fixtureValue(state.civilizations[actor]).gold + fixtureValue(state.civilizations[defender]).gold;

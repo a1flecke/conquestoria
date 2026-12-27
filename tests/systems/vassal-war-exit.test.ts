@@ -1,3 +1,4 @@
+import { published } from '@/kernel/event-bus';
 import { workingStateOf } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
@@ -116,7 +117,7 @@ describe('#1054 vassal leaves a war when its overlord makes peace', () => {
 
     owned(state.civilizations, fixtureValue(O)).isHuman = true; // O queues the request, E's human accepts
     const bus = new EventBus();
-    state = enqueuePeaceRequest(state, fixtureValue(E), fixtureValue(O), bus);
+    state = published(bus, enqueuePeaceRequest(state, fixtureValue(E), fixtureValue(O)));
     const req = state.pendingDiplomacyRequests!.find(r => r.type === 'peace');
     expect(req).toBeDefined();
     state = acceptDiplomaticRequest(state, fixtureValue(O), req!.id, bus).state;
