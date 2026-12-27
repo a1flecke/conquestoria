@@ -1,3 +1,4 @@
+import type { Result } from '@/kernel/result';
 import { requireIndex } from '@/systems/record-entry';
 /**
  * Border confrontations (#1766): a civ whose cities are approached by another civ's armed units can demand a
@@ -82,9 +83,7 @@ export const BORDER_CONFRONTATION_DENIAL_MESSAGES: Record<BorderConfrontationDen
   cooldown: 'A border demand was made recently. Wait before demanding again.',
 };
 
-export type BorderConfrontationEligibility =
-  | { ok: true }
-  | { ok: false; reason: BorderConfrontationDenialReason };
+export type BorderConfrontationEligibility = Result<object, BorderConfrontationDenialReason>;
 
 export interface BorderConfrontationEligibilityOptions {
   /**
@@ -355,9 +354,7 @@ function appendRecord(state: GameState, record: BorderConfrontation): GameState 
   return { ...state, borderConfrontations: [...(state.borderConfrontations ?? []), record] };
 }
 
-export type BorderWithdrawalDemandResult =
-  | { ok: true; state: GameState; request: PendingDiplomaticRequest }
-  | { ok: false; state: GameState; reason: BorderConfrontationDenialReason };
+export type BorderWithdrawalDemandResult = Result<{ state: GameState; request: PendingDiplomaticRequest }, BorderConfrontationDenialReason, { state: GameState }>;
 
 /**
  * Makes the demand: legality is re-resolved here (never trusted from a preview), and a pending request is addressed to
@@ -392,9 +389,7 @@ export function demandWithdrawal(
   return { ok: true, state: next, request };
 }
 
-export type BorderWithdrawalResponseResult =
-  | { ok: true; state: GameState }
-  | { ok: false; state: GameState; reason: 'request-not-found' | 'request-no-longer-valid' };
+export type BorderWithdrawalResponseResult = Result<{ state: GameState }, 'request-not-found' | 'request-no-longer-valid', { state: GameState }>;
 
 function findWithdrawalRequest(
   state: GameState,

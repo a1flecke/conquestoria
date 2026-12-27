@@ -1,3 +1,4 @@
+import type { Result } from '@/kernel/result';
 import { requireIndex } from '@/systems/record-entry';
 import type { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
@@ -23,11 +24,9 @@ export type DonateRefusal =
 
 export type DonateWarning = 'economic-victory-threshold';
 
-export type DonateCheck =
-  | { ok: true; contestId: GrandContestId; warnings: DonateWarning[] }
-  | { ok: false; reason: DonateRefusal };
+export type DonateCheck = Result<{ contestId: GrandContestId; warnings: DonateWarning[] }, DonateRefusal>;
 
-export type DonateResult = { ok: true; state: GameState } | { ok: false; reason: DonateRefusal };
+export type DonateResult = Result<{ state: GameState }, DonateRefusal>;
 
 export const GRAND_CONTEST_REFUSAL_COPY: Record<DonateRefusal, string> = {
   'feature-off': 'Grand Contests are not running in this game.',

@@ -1,3 +1,4 @@
+import type { Result } from '@/kernel/result';
 import { requireIndex } from '@/systems/record-entry';
 import type { City, GameState } from '@/core/types';
 import { CONQUEST_UNREST_DURATION } from './faction-unrest-model';
@@ -85,9 +86,7 @@ export interface SetCityLevyCommand {
   enabled: boolean;
 }
 
-export type SetCityLevyResult =
-  | { ok: true; state: GameState }
-  | { ok: false; state: GameState; reason: SetCityLevyFailureReason };
+export type SetCityLevyResult = Result<{ state: GameState }, SetCityLevyFailureReason, { state: GameState }>;
 
 /**
  * The one eligibility source: the panel's affordance and `setCityLevy` both ask

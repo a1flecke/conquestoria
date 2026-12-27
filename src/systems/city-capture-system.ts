@@ -1,3 +1,4 @@
+import type { Result } from '@/kernel/result';
 import { requireIndex } from '@/systems/record-entry';
 import type { EventBus } from '@/kernel/event-bus';
 import type {
@@ -174,19 +175,7 @@ export type MajorCityAssaultFailureReason =
    * occupation entry point uniformly for every caller (player, AI, Seize). */
   | 'already-captured-city-this-turn';
 
-export type BeginMajorCityAssaultResult =
-  | {
-      ok: true;
-      state: GameState;
-      pending: PendingMajorCityCapture;
-    }
-  | {
-      ok: false;
-      state: GameState;
-      reason: MajorCityAssaultFailureReason;
-      /** Health a surviving attacker lost to the city in a repelled assault. */
-      attackerHpLost?: number;
-    };
+export type BeginMajorCityAssaultResult = Result<{ state: GameState; pending: PendingMajorCityCapture }, MajorCityAssaultFailureReason, { state: GameState; attackerHpLost?: number }>;
 
 export interface BeginMajorCityAssaultOptions {
   actor: 'player' | 'ai';

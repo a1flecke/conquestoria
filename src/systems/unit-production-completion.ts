@@ -1,3 +1,4 @@
+import type { Result } from '@/kernel/result';
 import { draftOf } from '@/kernel/immutability';
 import { requireIndex } from '@/systems/record-entry';
 import { getGrandContestCivBonus } from './grand-contest-prizes';
@@ -35,9 +36,7 @@ import { getTrainedMovementBonus } from '@/systems/unit-trained-movement-bonus';
  * #1724: a map-occupying unit is placed through `findCityUnitSpawnTile` (city centre, then a
  * legal neighbour). No legal tile returns `no-legal-city-spawn-tile` before an id is consumed.
  */
-export type UnitProductionCompletion =
-  | { ok: true; state: GameState; unit: Unit; spy?: Spy }
-  | { ok: false; reason: string };
+export type UnitProductionCompletion = Result<{ state: GameState; unit: Unit; spy?: Spy }, string>;
 
 export function completeUnitProduction(
   state: GameState,

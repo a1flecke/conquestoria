@@ -1,3 +1,4 @@
+import type { Refused, Result } from '@/kernel/result';
 import type { GameMap, GameState, HexCoord, Unit, UnitAttackProfile, UnitType } from '@/core/types';
 import { getVisibility } from '@/systems/fog-of-war';
 import { hexKey, mapHexesInRange, mapDistance } from '@/kernel/hex-utils';
@@ -24,7 +25,7 @@ export type AttackTargetFailure =
 export type AttackTargetResult =
   | { ok: true; targetType: 'unit'; targetUnitId: string; coord: HexCoord; range: number }
   | { ok: true; targetType: 'city'; cityId: string; coord: HexCoord; range: number }
-  | { ok: false; reason: AttackTargetFailure };
+  | Refused<AttackTargetFailure>;
 
 export interface AttackTargetOptions {
   viewerId?: string;
@@ -227,9 +228,7 @@ function canUnitAttackTargetWith(
 /** Why a specific unit-vs-unit exchange may not start: the canonical denial, or "that unit is not who an attack on its tile fights". */
 export type UnitVsUnitAttackDenial = AttackTargetFailure | 'not-the-defender';
 
-export type UnitVsUnitAttackResult =
-  | { ok: true; targetUnitId: string; range: number }
-  | { ok: false; reason: UnitVsUnitAttackDenial };
+export type UnitVsUnitAttackResult = Result<{ targetUnitId: string; range: number }, UnitVsUnitAttackDenial>;
 
 /**
  * The single "may `attacker` fight THIS unit right now" check (#1219). Every executor that resolves a

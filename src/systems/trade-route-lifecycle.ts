@@ -2,6 +2,7 @@
 // #1249: how a route ends and how it is kept valid — removal, the stale-foreign and embargo scrubs, and
 // the route diplomacy read that both establishment and the scrub consult (one rule, one source). The
 // scrubs and removals return a new GameState; they never mutate their input.
+import type { Result } from '@/kernel/result';
 import type { GameState } from '@/core/types';
 import type { EventBus } from '@/kernel/event-bus';
 import { isAtWar, getRelationship } from '@/systems/diplomacy-queries';
@@ -334,7 +335,7 @@ export function applyRouteControl(
   action: RouteControlAction,
   actingCivId: string,
   bus?: EventBus,
-): { ok: true; state: GameState } | { ok: false; state: GameState; reason: RouteControlDenialReason } {
+): Result<{ state: GameState }, RouteControlDenialReason, { state: GameState }> {
   const option = getRouteControlOptions(state, routeId, actingCivId).find(candidate => candidate.action === action);
   if (!option || !option.enabled) {
     return { ok: false, state, reason: option?.reason ?? 'route-missing' };

@@ -17,6 +17,7 @@
 // stock; a release never happens twice; domestic consumption debits imported stock first, then
 // native, and records that provenance; export may debit only native stock. Corrupt ledgers are
 // rejected by `validateReserveLedger`, never silently clamped by `Math.max`.
+import type { Result } from '@/kernel/result';
 import type {
   IncomingClaim,
   ReserveAllocation,
@@ -68,9 +69,7 @@ export type ReserveRefusalReason =
   | 'invalid-allocation'
   | 'duplicate-claim';
 
-export type ReserveResult =
-  | { ok: true; ledger: ReserveLedger; consumed?: { imported: number; native: number } }
-  | { ok: false; ledger: ReserveLedger; reason: ReserveRefusalReason };
+export type ReserveResult = Result<{ ledger: ReserveLedger; consumed?: { imported: number; native: number } }, ReserveRefusalReason, { ledger: ReserveLedger }>;
 
 export function createEmptyReserveLedger(): ReserveLedger {
   return { balances: {}, reservations: [], incoming: [] };

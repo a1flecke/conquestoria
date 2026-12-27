@@ -1,3 +1,4 @@
+import type { Result } from '@/kernel/result';
 import type { WorkingState } from '@/core/working-state';
 import { requireIndex } from '@/systems/record-entry';
 import type {
@@ -50,25 +51,7 @@ export interface WorkerActionOptions {
   allowReplacement?: boolean;
 }
 
-export type WorkerActionResult =
-  | {
-      ok: true;
-      state: GameState;
-      action: WorkerActionType;
-      message: string;
-      events: WorkerActionEvent[];
-      workerConsumed: boolean;
-      workerLost: boolean;
-      chargesRemaining: number;
-      forestProductionBonus: number;
-      boostedCityId: string | null;
-    }
-  | {
-      ok: false;
-      state: GameState;
-      reason: WorkerActionFailureReason;
-      events: [];
-    };
+export type WorkerActionResult = Result<{ state: GameState; action: WorkerActionType; message: string; events: WorkerActionEvent[]; workerConsumed: boolean; workerLost: boolean; chargesRemaining: number; forestProductionBonus: number; boostedCityId: string | null }, WorkerActionFailureReason, { state: GameState; events: [] }>;
 
 function isBuildableImprovement(action: WorkerActionType): action is BuildableImprovementType {
   return action !== 'drain_swamp' && action !== 'build_road' && action !== 'restore_land';

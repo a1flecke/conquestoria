@@ -1,3 +1,4 @@
+import type { Result } from '@/kernel/result';
 import { workingStateOf } from '@/core/working-state';
 import { autonomyForCivilizations } from '@/core/autonomy-state';
 import { updateMajorCiv } from '@/systems/civilization-liveness';
@@ -55,9 +56,7 @@ export interface MinorCivGraduationTransition {
   discovererCivIds: string[];
 }
 
-export type MinorCivGraduationResult =
-  | { ok: true; state: GameState; transition: MinorCivGraduationTransition }
-  | { ok: false; reason: MinorCivGraduationDenial };
+export type MinorCivGraduationResult = Result<{ state: GameState; transition: MinorCivGraduationTransition }, MinorCivGraduationDenial>;
 
 export const GRADUATION_DENIAL_MESSAGES: Readonly<Record<MinorCivGraduationDenial, string>> = {
   'missing-minor-civ': 'That city-state does not exist.',

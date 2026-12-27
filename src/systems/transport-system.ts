@@ -1,3 +1,4 @@
+import type { Result } from '@/kernel/result';
 import { requireIndex } from '@/systems/record-entry';
 import { entryOf } from '@/systems/record-entry';
 import { isCityCoastal } from '@/systems/city-lifecycle';
@@ -40,13 +41,9 @@ export type TransportFailureReason =
   // closed border denies the unload tile exactly as it would deny the same unit walking there.
   | 'closed-border';
 
-export type TransportCheckResult =
-  | { ok: true }
-  | { ok: false; reason: TransportFailureReason; message: string };
+export type TransportCheckResult = Result<object, TransportFailureReason, { message: string }>;
 
-export type TransportActionResult =
-  | { ok: true; state: GameState; message: string }
-  | { ok: false; state: GameState; reason: TransportFailureReason; message: string };
+export type TransportActionResult = Result<{ state: GameState; message: string }, TransportFailureReason, { state: GameState; message: string }>;
 
 function failure(reason: TransportFailureReason, message: string): TransportCheckResult {
   return { ok: false, reason, message };

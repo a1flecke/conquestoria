@@ -1,3 +1,4 @@
+import type { Result } from '@/kernel/result';
 import type { GameState } from '@/core/types';
 import { isAtWar } from '@/systems/diplomacy-queries';
 import { mapDistance } from '@/kernel/hex-utils';
@@ -13,9 +14,7 @@ export type PropagandistActionFailure =
   | 'wrong-owner'
   | 'not-at-war';
 
-export type PropagandistActionResult =
-  | { ok: true; state: GameState; message: string }
-  | { ok: false; state: GameState; reason: PropagandistActionFailure };
+export type PropagandistActionResult = Result<{ state: GameState; message: string }, PropagandistActionFailure, { state: GameState }>;
 
 const ACTION_RANGE = 1;
 const PRESSURE_DELTA = 10;

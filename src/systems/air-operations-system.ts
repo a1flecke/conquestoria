@@ -1,3 +1,4 @@
+import type { Result } from '@/kernel/result';
 import { requireIndex } from '@/systems/record-entry';
 import { getPromotionCityDamageMultiplier } from '@/systems/unit-promotions';
 import type { EventBus } from '@/kernel/event-bus';
@@ -41,24 +42,11 @@ export type {
   AirStrikeFailureReason,
 } from './air-mission-failure';
 
-export type AirOperationResult =
-  | { ok: true; state: GameState }
-  | { ok: false; state: GameState; reason: AirOperationFailureReason };
+export type AirOperationResult = Result<{ state: GameState }, AirOperationFailureReason, { state: GameState }>;
 
-export type AirStrikeResult =
-  | {
-    ok: true;
-    state: GameState;
-    interception?: { interceptorId: string; result: CombatResult };
-    targetResult?: CombatResult;
-    cityResult?: { cityId: string; result: CitySiegeResult };
-    spyIdentification?: GameEvents['combat:spy-identified'];
-  }
-  | { ok: false; state: GameState; reason: AirStrikeFailureReason };
+export type AirStrikeResult = Result<{ state: GameState; interception?: { interceptorId: string; result: CombatResult }; targetResult?: CombatResult; cityResult?: { cityId: string; result: CitySiegeResult }; spyIdentification?: GameEvents['combat:spy-identified'] }, AirStrikeFailureReason, { state: GameState }>;
 
-export type AirBaseCheck =
-  | { ok: true; base: Extract<AirBaseRef, { kind: 'city' }> }
-  | { ok: false; reason: AirBaseFailureReason };
+export type AirBaseCheck = Result<{ base: Extract<AirBaseRef, { kind: 'city' }> }, AirBaseFailureReason>;
 
 /**
  * May a new aircraft of `type` be based at `cityId`? `replacingUnitId` names an aircraft that becomes the new one

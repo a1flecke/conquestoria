@@ -1,3 +1,4 @@
+import type { Result } from '@/kernel/result';
 import { requireIndex } from '@/systems/record-entry';
 import type {
   CivBonusEffect,
@@ -110,9 +111,7 @@ export const START_MISSION_FAILURE_MESSAGES: Record<StartMissionFailureReason, s
   'target-unknown': 'Your empire has not found that target, so this mission cannot be aimed at it.',
 };
 
-export type StartMissionResult =
-  | { ok: true; state: EspionageCivState }
-  | { ok: false; state: EspionageCivState; reason: StartMissionFailureReason };
+export type StartMissionResult = Result<{ state: EspionageCivState }, StartMissionFailureReason, { state: EspionageCivState }>;
 
 export interface MissionStartOptions {
   /**

@@ -1,3 +1,4 @@
+import type { Result } from '@/kernel/result';
 import { requireIndex } from '@/systems/record-entry';
 import type { City, CityFaith, GameState, HexCoord, Religion, ReligionBoon } from '@/core/types';
 import type { EventBus } from '@/kernel/event-bus';
@@ -283,9 +284,7 @@ function processOccupationAccrual(state: GameState, bus: EventBus): GameState {
 
 export type PreachFailureReason = 'not-missionary' | 'no-charges' | 'on-cooldown' | 'holy-city' | 'at-war' | 'undiscovered' | 'no-religion' | 'out-of-range' | 'city-conversion-cooldown';
 
-export type PreachResult =
-  | { ok: true; state: GameState; converted: boolean; unitConsumed: boolean }
-  | { ok: false; state: GameState; reason: PreachFailureReason };
+export type PreachResult = Result<{ state: GameState; converted: boolean; unitConsumed: boolean }, PreachFailureReason, { state: GameState }>;
 
 // Shared by preach() and isPreachTargetEligible: a city under its anti-flip-flop
 // cooldown (see CityFaith.conversionCooldownUntilTurn) blocks conversion toward any

@@ -1,3 +1,4 @@
+import type { Result } from '@/kernel/result';
 import type { City, GameState, TechState } from '@/core/types';
 import { BUILDINGS, TRAINABLE_UNITS, getAvailableBuildings, getTrainableUnitsForCiv } from '@/systems/city-system';
 import { getQueueableProductionForCity } from '@/systems/city-production-eligibility';
@@ -36,9 +37,7 @@ export const ENQUEUE_DENIAL_MESSAGES: Record<EnqueueDenialReason, string> = {
   'queue-full': 'Queue limit reached.',
 };
 
-export type EnqueueResult =
-  | { ok: true; state: GameState }
-  | { ok: false; state: GameState; reason: EnqueueDenialReason };
+export type EnqueueResult = Result<{ state: GameState }, EnqueueDenialReason, { state: GameState }>;
 
 /**
  * Appends `itemId` to a city's production queue, after re-running the eligibility the Build tab is built from (#1220).
@@ -173,9 +172,7 @@ export const QUEUE_COMMAND_DENIAL_MESSAGES: Record<QueueCommandDenialReason, str
   'stale-revision': 'The build queue changed. Try again.',
 };
 
-export type QueueCommandResult =
-  | { ok: true; state: GameState }
-  | { ok: false; state: GameState; reason: QueueCommandDenialReason };
+export type QueueCommandResult = Result<{ state: GameState }, QueueCommandDenialReason, { state: GameState }>;
 
 function queueCommandContext(
   state: GameState,

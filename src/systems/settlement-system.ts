@@ -1,3 +1,4 @@
+import type { Result } from '@/kernel/result';
 import type { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import type { PendingDiplomaticRequest, SettlementTerm } from '@/core/types/diplomacy';
@@ -13,7 +14,7 @@ import { cancelInvalidNetworkPlans } from '@/systems/network-plan-system';
 import { evaluateSettlementConsent } from '@/systems/settlement-consent';
 import { withSettlementSigned } from '@/systems/war-history-system';
 
-export type SettlementEligibility = { ok: true } | { ok: false; reason: string };
+export type SettlementEligibility = Result<object, string>;
 
 /**
  * Validates one term against `state` as if peace had already been made

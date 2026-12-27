@@ -4,6 +4,7 @@
 // One engine owns seller policies, the once-per-round public offer snapshot and the atomic load
 // transaction. MR11 deliberately wires no UI or AI caller: the engine is the only writer of stock
 // and payment, and instant resource purchases stay disabled until MR12.
+import type { Result } from '@/kernel/result';
 import type { GameState } from '@/core/types';
 import type {
   CommerceMarketOffer,
@@ -91,13 +92,9 @@ export interface MarketLoadQuote {
   tariffProceeds: number;
 }
 
-export type MarketLoadQuoteResult =
-  | { ok: true; quote: MarketLoadQuote }
-  | { ok: false; reason: MarketLoadRefusalReason };
+export type MarketLoadQuoteResult = Result<{ quote: MarketLoadQuote }, MarketLoadRefusalReason>;
 
-export type MarketLoadCommitResult =
-  | { ok: true; state: GameState; result: MarketLoadQuote; claimId?: string }
-  | { ok: false; reason: MarketLoadRefusalReason; state: GameState };
+export type MarketLoadCommitResult = Result<{ state: GameState; result: MarketLoadQuote; claimId?: string }, MarketLoadRefusalReason, { state: GameState }>;
 
 export interface MarketLoadCommitOptions {
   /**

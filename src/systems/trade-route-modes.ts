@@ -10,6 +10,7 @@
 //
 // Amounts are calibration candidates, not measured balance results (parent §3.3): they live together
 // here so they can be tuned in one place.
+import type { Result } from '@/kernel/result';
 import type { GameState, TradeRoute, TradeRouteModeId } from '@/core/types';
 import { getCommercialPassagePermission, type CommercePassageDenialReason } from './commerce-permissions';
 
@@ -48,9 +49,7 @@ export interface TradeRouteModeContext {
   destinationCityId: string;
 }
 
-export type TradeRouteModeEligibility =
-  | { ok: true }
-  | { ok: false; reason: TradeRouteModeDenialReason };
+export type TradeRouteModeEligibility = Result<object, TradeRouteModeDenialReason>;
 
 export interface TradeRouteModeDefinition {
   id: TradeRouteModeId;

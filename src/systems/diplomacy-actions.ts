@@ -4,6 +4,7 @@
  * `applyDiplomaticAction` in `diplomacy-system.ts`, which re-runs the same
  * eligibility (`checkDiplomaticActionOffer`) before it writes anything (#1221).
  */
+import type { Result } from '@/kernel/result';
 import type { DiplomacyState, DiplomaticAction } from '@/core/types/diplomacy';
 import type { CivilizationEra } from '@/systems/era-types';
 import { getRelationship, isAtWar } from '@/systems/diplomacy-queries';
@@ -74,9 +75,7 @@ export function isOfferedDiplomaticAction(action: DiplomaticAction): action is O
   return (OFFERED_DIPLOMATIC_ACTIONS as readonly DiplomaticAction[]).includes(action);
 }
 
-export type DiplomaticActionOfferCheck =
-  | { ok: true }
-  | { ok: false; reason: DiplomaticActionOfferDenial };
+export type DiplomaticActionOfferCheck = Result<object, DiplomaticActionOfferDenial>;
 
 /**
  * The one eligibility rule for the actions the offer table governs, from the acting civ's side. Both the list

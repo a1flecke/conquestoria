@@ -1,3 +1,4 @@
+import type { Result } from '@/kernel/result';
 import type { GameState, TradeRoute, TradeRouteModeId } from '@/core/types';
 import { applyQuestGameplayAction, type ChainTransition } from './quest-chain-system';
 import {
@@ -5,9 +6,7 @@ import {
   type TradeRouteDenialReason,
 } from './trade-route-contract';
 
-export type QuestAwareRouteResult =
-  | { ok: true; state: GameState; route: TradeRoute; questTransitions: ChainTransition[] }
-  | { ok: false; state: GameState; reason: TradeRouteDenialReason };
+export type QuestAwareRouteResult = Result<{ state: GameState; route: TradeRoute; questTransitions: ChainTransition[] }, TradeRouteDenialReason, { state: GameState }>;
 
 /**
  * Creates a trade route through the family's canonical executor and then advances any quest that the

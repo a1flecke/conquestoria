@@ -13,6 +13,7 @@
  * (`getTributeDemandStanding`) that lets an AI go to war from much further away (#1934). A war, a vassalage, or an elimination between the pair ends the contract; the
  * contract is always read through `isTributeContractLive`, so a stale mirror can never charge.
  */
+import type { Result } from '@/kernel/result';
 import type { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import type { PendingDiplomaticRequest, Treaty, TributeTerms } from '@/core/types/diplomacy';
@@ -85,9 +86,7 @@ export interface TributeProposedTerms extends TributeTerms {
   rounds: number;
 }
 
-export type TributeEligibility =
-  | { ok: true; terms: TributeProposedTerms }
-  | { ok: false; reason: TributeDenialReason };
+export type TributeEligibility = Result<{ terms: TributeProposedTerms }, TributeDenialReason>;
 
 /** Terms are a pure function of the demander's own civilization era, fixed when the demand is made. */
 function getTributeTerms(demanderId: string, payerId: string, demanderEra: number): TributeProposedTerms {
@@ -267,9 +266,7 @@ export function getTributeDemandStanding(state: GameState, demanderId: string, t
   return state.turn - demandTurn >= PENDING_DIPLOMATIC_REQUEST_TTL_TURNS ? 'spurned' : 'none';
 }
 
-export type TributeDemandResult =
-  | { ok: true; state: GameState; request: PendingDiplomaticRequest }
-  | { ok: false; state: GameState; reason: TributeDenialReason };
+export type TributeDemandResult = Result<{ state: GameState; request: PendingDiplomaticRequest }, TributeDenialReason, { state: GameState }>;
 
 function withEvent(state: GameState, civId: string, type: string, otherCiv: string): GameState {
   const civ = requireIndex(state.civilizations, civId);
@@ -318,9 +315,7 @@ export function demandTribute(
   return { ok: true, state: next, request };
 }
 
-export type TributeResponseResult =
-  | { ok: true; state: GameState }
-  | { ok: false; state: GameState; reason: 'request-not-found' | 'request-no-longer-valid' };
+export type TributeResponseResult = Result<{ state: GameState }, 'request-not-found' | 'request-no-longer-valid', { state: GameState }>;
 
 function findTributeRequest(state: GameState, actingCivId: string, requestId: string): PendingDiplomaticRequest | undefined {
   const request = (state.pendingDiplomacyRequests ?? []).find(candidate => candidate.id === requestId);
