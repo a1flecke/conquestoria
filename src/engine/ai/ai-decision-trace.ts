@@ -1,10 +1,11 @@
 import type { AIStrategicRole, DemandShortfall } from '@/core/types/ai';
+import { explain, type AIDecisionWhy, type AITerms } from './ai-decision-why';
 import { demandSourceKeys } from './ai-demand-sources';
 
 export interface AIDecisionTrace {
   actorId: string;
   turn: number;
-  decision: 'objective' | 'tactical' | 'production' | 'research' | 'intent';
+  decision: 'objective' | 'plan' | 'tactical' | 'diplomacy' | 'production' | 'research' | 'intent';
   selectedId: string | null;
   candidates: Array<{
     id: string;
@@ -12,6 +13,8 @@ export interface AIDecisionTrace {
     eligible: boolean;
     reasonCodes: readonly string[];
   }>;
+  /** The reason for the choice (#2310). `null` only where nothing was chosen. */
+  why: AIDecisionWhy | null;
 }
 
 /**
@@ -38,6 +41,7 @@ export interface AIEnqueuedProductionAttribution {
   /** Set for every unit; a building is chosen on its own worth. */
   readonly cause?: AIUnitOrderCause;
   readonly score: number;
+  readonly why: AIDecisionWhy;
   readonly trigger: AIProductionAttributionTrigger;
 }
 
@@ -49,6 +53,7 @@ export function toProductionAttribution(
     readonly fulfilledRole?: AIStrategicRole;
     readonly cause?: AIUnitOrderCause;
     readonly score: number;
+    readonly terms: AITerms;
   },
   trigger: AIProductionAttributionTrigger,
 ): AIEnqueuedProductionAttribution {
@@ -59,34 +64,35 @@ export function toProductionAttribution(
     ...(candidate.fulfilledRole ? { fulfilledRole: candidate.fulfilledRole } : {}),
     ...(candidate.cause ? { cause: candidate.cause } : {}),
     score: candidate.score,
+    why: explain(candidate.score, 'points', candidate.terms),
     trigger,
   };
 }
 
-export function createAIProductionAttributionTrace(
+/** The trace of a choice made by itself: one thing, and why it was done. */
+export function createChoiceTrace(
+  { actorId, turn, decision, id, why, reasonCodes = [] }:
+  Pick<AIDecisionTrace, 'actorId' | 'turn' | 'decision'> & {
+    readonly id: string; readonly why: AIDecisionWhy; readonly reasonCodes?: readonly string[];
+  },
+): AIDecisionTrace {
+  return { actorId, turn, decision, selectedId: id, why, candidates: [{ id, score: why.gain, eligible: true, reasonCodes }] };
+}
+
+/** One trace for each thing put in a queue, with every source of the demand it fills. */
+export function createProductionTraces(
   actorId: string,
   turn: number,
   enqueued: readonly AIEnqueuedProductionAttribution[],
-): AIDecisionTrace {
-  const candidates = enqueued.map(entry => ({
-    id: `${entry.cityId}:${entry.itemId}`,
-    score: entry.score,
-    eligible: true,
+): AIDecisionTrace[] {
+  return enqueued.map(entry => createChoiceTrace({
+    actorId, turn, decision: 'production', id: `${entry.cityId}:${entry.itemId}`, why: entry.why,
     reasonCodes: [
       entry.trigger,
       ...(entry.fulfilledRole ? [`role:${entry.fulfilledRole}`] : []),
       ...orderCauseKeys(entry.cause),
     ],
   }));
-  const top = [...candidates].sort((left, right) =>
-    right.score - left.score || left.id.localeCompare(right.id))[0];
-  return createAIDecisionTrace({
-    actorId,
-    turn,
-    decision: 'production',
-    selectedId: top?.id ?? null,
-    candidates,
-  });
 }
 
 export function createAIDecisionTrace(trace: AIDecisionTrace): AIDecisionTrace {
@@ -113,5 +119,6 @@ export function createAIDecisionTrace(trace: AIDecisionTrace): AIDecisionTrace {
     decision: trace.decision,
     selectedId: trace.selectedId,
     candidates,
+    why: trace.why,
   };
 }

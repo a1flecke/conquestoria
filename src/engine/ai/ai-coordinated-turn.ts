@@ -11,6 +11,7 @@ import { withUnit } from '@/domain/civs';
 import { executeAction, type CoordinatedOrders } from './ai-major-turn';
 import type { AIOperationalRouting } from './ai-operational-routing';
 import type { AITacticalAction } from './ai-tactics-prediction';
+import type { AIDecisionWhy } from './ai-decision-why';
 
 export interface TurnUnderway extends CoordinatedOrders {
   /** The board as the last order left it. */
@@ -21,7 +22,7 @@ export interface TurnUnderway extends CoordinatedOrders {
    * Carries `action` out and claims its unit; `false`, with nothing changed, when the rules refuse it. A tile that refuses
    * a move is shut for the rest of the turn, so whoever is refused can choose again.
    */
-  order(action: AITacticalAction): boolean;
+  order(action: AITacticalAction, why: AIDecisionWhy): boolean;
   /** Takes a board changed by something no unit was ordered to do, such as a look from the air. */
   advance(next: GameState): void;
 }
@@ -44,13 +45,13 @@ export function beginCoordinatedTurn(
     steps,
     unitIds,
     claim,
-    order(action) {
+    order(action, why) {
       const done = executeAction(now, action, civId, bus);
       if (!done.succeeded) {
         if (action.kind === 'move') routing.shut.add(hexKey(action.destination));
         return false;
       }
-      for (const each of [action, ...done.followUps]) steps.push({ action: each, before: now, after: done.state });
+      for (const each of [action, ...done.followUps]) steps.push({ action: each, before: now, after: done.state, why });
       now = done.state;
       claim(action.unitId);
       return true;

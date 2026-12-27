@@ -87,6 +87,8 @@ export interface AIProductionCandidate {
   avoidableForfeiture?: number;
   deferForIdleConversion?: true;
   score: number;
+  /** What `score` is the sum of. */
+  terms: AITerms;
 }
 
 const COMBAT_CARGO_ROLES = new Set<AIStrategicRole>([
@@ -258,6 +260,7 @@ import {
   strategicArsenalValueScore, submarineThreatScore, unrestReliefScore, worldRaceScore,
   type ProductionPassMemo, type UnrestReliefBaseline,
 } from './ai-production-scoring';
+import { sumOf, type AITerms } from './ai-decision-why';
 
 export { economyValue };
 
@@ -461,14 +464,16 @@ function generateWithResidual(
     const maintenanceRisk = maintenanceImpact;
     const unitSubmarineThreatScore = submarineThreatScore(hasSubmarineThreat, civId, state, unit.type);
     const unitCarrierCompositionScore = carrierCompositionScore(state, civId, unit);
-    const score = roleDemandScore * 4
-      + emergencyDefenseScore * 3
-      + personalityScore
-      + citySpecializationScore
-      + unitSubmarineThreatScore
-      + unitCarrierCompositionScore
-      - productionTurns * 1.5
-      - maintenanceRisk * 3;
+    const terms = {
+      'a place the forces lack': roleDemandScore * 4,
+      'a city in danger': emergencyDefenseScore * 3,
+      'the leader\'s taste': personalityScore,
+      'barracks to train in': citySpecializationScore,
+      'submarines about': unitSubmarineThreatScore,
+      'aircraft for a carrier': unitCarrierCompositionScore,
+      'the turns it takes': -productionTurns * 1.5,
+      'its upkeep': -maintenanceRisk * 3,
+    };
     candidates.push({
       itemId: unit.type,
       kind: 'unit',
@@ -494,7 +499,8 @@ function generateWithResidual(
       growthScore: 0,
       fulfilledRole: fulfilled.role,
       cause: { kind: 'demand', shortfallBySource: fulfilled.shortfallBySource },
-      score,
+      score: sumOf(terms),
+      terms,
     });
   }
 
@@ -517,10 +523,12 @@ function generateWithResidual(
         const productionTurns = turnsToBuild(cost);
         const personalityScore = weightProductionRoles(personality, ['missionary'], posture);
         const fervorWeight = civReligion.boon === 'fervor' ? 2 : 1;
-        const score = 6 * fervorWeight
-          + personalityScore
-          - productionTurns * 1.5
-          - maintenanceImpact * 3;
+        const terms = {
+          'cities to convert': 6 * fervorWeight,
+          'the leader\'s taste': personalityScore,
+          'the turns it takes': -productionTurns * 1.5,
+          'its upkeep': -maintenanceImpact * 3,
+        };
         candidates.push({
           itemId: 'missionary',
           kind: 'unit',
@@ -545,7 +553,8 @@ function generateWithResidual(
           worldRaceScore: 0,
           growthScore: 0,
           cause: { kind: 'faith-spread' },
-          score,
+          score: sumOf(terms),
+          terms,
         });
       }
     }
@@ -606,18 +615,20 @@ function generateWithResidual(
         return runway.status === 'shortage' ? 12 : runway.status === 'delivery-uncertain' ? 5 : 0;
       })()
       : 0;
-    const score = economyScore * 2
-      + personalityScore
-      + citySpecializationScore
-      + buildingDefensiveScore
-      + buildingAirDefenseScore
-      + buildingStrategicArsenalScore
-      + buildingUnrestReliefScore
-      + buildingWorldRaceScore
-      + growthScore
-      - productionTurns * 1.5
-      - maintenanceRisk * 3
-      - fuelPenalty;
+    const terms = {
+      'what it yields': economyScore * 2,
+      'the leader\'s taste': personalityScore,
+      'the city\'s calling': citySpecializationScore,
+      'spies kept out': buildingDefensiveScore,
+      'aircraft kept off': buildingAirDefenseScore,
+      'the strategic arsenal': buildingStrategicArsenalScore,
+      'calm in the city': buildingUnrestReliefScore,
+      'a race for the world': buildingWorldRaceScore,
+      'growth toward its victory': growthScore,
+      'the turns it takes': -productionTurns * 1.5,
+      'its upkeep': -maintenanceRisk * 3,
+      'fuel it would lack': -fuelPenalty,
+    };
     candidates.push({
       itemId: building.id,
       kind: 'building',
@@ -641,7 +652,8 @@ function generateWithResidual(
       unrestReliefScore: buildingUnrestReliefScore,
       worldRaceScore: buildingWorldRaceScore,
       growthScore,
-      score,
+      score: sumOf(terms),
+      terms,
     });
   }
 
@@ -665,7 +677,9 @@ function generateWithResidual(
       // A single routine unit request starts around 190 points. Buildings already score
       // on a smaller scale and need a shallower slope to distinguish multiple cheap builds.
       const scorePerProduction = candidate.fulfilledRole ? 5 : 1;
-      candidate.score -= Math.min(candidate.score, maxPenalty, avoidableLoss * scorePerProduction);
+      const wasted = Math.min(candidate.score, maxPenalty, avoidableLoss * scorePerProduction);
+      candidate.terms = { ...candidate.terms, 'stored work it would waste': -wasted };
+      candidate.score -= wasted;
     }
   }
 
@@ -829,6 +843,7 @@ export interface AIPurchaseEmptiedQueue {
   readonly purchasedItemId: string;
 }
 
+/** #1688: refill queues emptied by an AI purchase in the same turn, discounting the purchased unit first. */
 export function refillAIQueuesEmptiedByPurchaseWithReport(
   state: GameState,
   civId: string,
@@ -850,17 +865,6 @@ export function refillAIQueuesEmptiedByPurchaseWithReport(
   }
   const filled = fillEmptyAIQueues(state, civId, idle, residual, personality, 'purchase-refill');
   return { state: filled.state, enqueued: filled.enqueued };
-}
-
-/** #1688: refill queues emptied by an AI purchase in the same turn, discounting the purchased unit first. */
-export function refillAIQueuesEmptiedByPurchase(
-  state: GameState,
-  civId: string,
-  emptied: readonly AIPurchaseEmptiedQueue[],
-  demands: readonly AIForceDemand[],
-  personality: PersonalityTraits,
-): GameState {
-  return refillAIQueuesEmptiedByPurchaseWithReport(state, civId, emptied, demands, personality).state;
 }
 
 const isSoldierItem = (itemId: string | undefined): boolean =>
@@ -911,7 +915,7 @@ function promoteUrgentDefenders(
 }
 
 /**
- * `applyAIProduction` plus what it decided for cities it did not enqueue. A city with a candidate is queued
+ * Orders every city's production, and says what it decided for cities it did not enqueue. A city with a candidate is queued
  * exactly as before; a city with NO candidate converts its output via `idleProduction` instead of wasting it
  * (an existing mode is dormant while a queue is active, since `processCity` only credits it on an empty queue).
  */
@@ -1001,15 +1005,6 @@ export function applyAIProductionWithReport(
   }
 
   return { state: nextState, report: { enqueued, converted, enqueueRefused, replacedWaiting } };
-}
-
-export function applyAIProduction(
-  state: GameState,
-  civId: string,
-  demands: readonly AIForceDemand[],
-  personality: PersonalityTraits,
-): GameState {
-  return applyAIProductionWithReport(state, civId, demands, personality).state;
 }
 
 /**

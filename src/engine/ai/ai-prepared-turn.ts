@@ -6,13 +6,12 @@ import {
   getMajorCiv,
   isCrisisPressureEligible,
   isPiratePressureEligible,
-  type KnownMap,
-  type MajorCivView,
   requireMajorCiv,
   resolveCivDefinition,
   resolveOpponentChallenge,
   worldAgeFromNumber,
 } from '@/domain/civs';
+import type { KnownMap, MajorCivView } from '@/domain/civs';
 import { lazyRecord } from './ai-lazy-record';
 import { chooseWarGarrisons } from '@/engine/ai/ai-home-guard';
 import { crossingExpansionOutranked } from '@/engine/ai/ai-crossing-expansion';
@@ -60,6 +59,8 @@ import {
   buildMajorCivPerception,
 } from './ai-perception';
 import { createAIDecisionTrace, type AIDecisionTrace } from './ai-decision-trace';
+import { because } from './ai-decision-why';
+import { tracePlans } from './ai-plan-why';
 import {
   EXPANSION_SEARCH_RADIUS,
   EXPANSION_SITE_SHORTLIST,
@@ -102,7 +103,7 @@ import {
   isKnownIndependentDominationTarget,
   type DominationDoctrine,
 } from './ai-domination';
-import { resolveNationalIntent, scoreIntents } from './ai-national-intent';
+import { intentTerms, resolveNationalIntent, scoreIntents } from './ai-national-intent';
 import { NATIONAL_INTENT_POSTURE, type NationalIntentPosture } from './ai-national-intent-posture';
 import {
   BORDER_OBEDIENCE, classifyBorderMover, getDeniedTerritoryOwners, getTerritoryClosedToArmies,
@@ -135,6 +136,7 @@ export interface PreparedMajorCivPlan {
 
 export interface ProcessMajorCivStrategicTurnResult {
   state: GameState;
+  traces: readonly AIDecisionTrace[];
 }
 
 export type PrepareMajorCivPlan = (
@@ -1331,14 +1333,16 @@ export function prepareMajorCivStrategicPlan(
     forceDemands,
   };
 
+  const intentScores = scoreIntents({ perception, personality, doctrine, cityThreats: threats, atWarWith: civ.diplomacy.atWarWith });
   const intentTrace: AIDecisionTrace = createAIDecisionTrace({
     actorId: civId,
     turn: state.turn,
     decision: 'intent',
     selectedId: nationalIntent.current,
+    why: because(intentTerms(nationalIntent.current, intentScores), 'points'),
     candidates: nationalIntent.current === 'recover'
       ? [{ id: 'recover', score: Number.MAX_SAFE_INTEGER, eligible: true, reasonCodes: nationalIntent.reasonCodes }]
-      : Object.entries(scoreIntents({ perception, personality, doctrine, cityThreats: threats, atWarWith: civ.diplomacy.atWarWith }))
+      : Object.entries(intentScores)
         .map(([id, score]) => ({
           id,
           score,
@@ -1353,7 +1357,11 @@ export function prepareMajorCivStrategicPlan(
     portfolio: preparedAssignments.portfolio,
     assignments: preparedAssignments,
     forceDemands,
-    traces: [choice.trace, intentTrace],
+    traces: [choice.trace, intentTrace, ...tracePlans(civId, state.turn, [
+      ...(preparedAssignments.portfolio.primaryPlan ? [preparedAssignments.portfolio.primaryPlan] : []),
+      ...(preparedAssignments.portfolio.secondaryPlans ?? []),
+      ...Object.values(preparedAssignments.portfolio.defensePlansByCityId),
+    ], { objectives: candidates, candidates: portfolioCandidates, threats })],
     nationalIntent,
     seekNavalReconnaissance,
     pathfinderJourneys,

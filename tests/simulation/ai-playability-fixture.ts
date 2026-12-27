@@ -2,6 +2,7 @@ import { published } from '@/kernel/event-bus';
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { processNonHumanMajorRound, type ProcessNonHumanRoundOptions } from '@/engine/ai/ai-round-scheduler';
 import type { AIDecisionTrace } from '@/engine/ai/ai-decision-trace';
+import { keepFailedRound, type RoundInPlay } from './failed-round-dump';
 import { getAIStrategicRoles } from '@/systems/unit-strategic-roles';
 import { runCompletedRound } from '@/engine/turn/completed-round-orchestrator';
 import { EventBus } from '@/kernel/event-bus';
@@ -496,6 +497,8 @@ export interface AICampaignOptions extends AISimulationOptions {
    * campaign's analysis detectors watch the long Era-9 run instead.
    */
   lateEraForceAssertions?: boolean;
+  /** Where a failed round is kept when `CONQUESTORIA_DUMP_FAILED_ROUND=1` (tests only; see `failed-round-dump.ts`). */
+  failedRoundsDir?: string;
   /** Stop the campaign the round `state.gameOver` turns true, instead of running the full turn cap. */
   stopOnGameOver?: boolean;
   /**
@@ -566,6 +569,15 @@ export interface AICampaignResult {
  * #1005 — the campaign entry point. Every campaign-only option defaults off.
  */
 export function runAICampaign(options: AICampaignOptions): AICampaignResult {
+  const watch: { inPlay: RoundInPlay | null } = { inPlay: null };
+  try {
+    return playCampaign(options, watch);
+  } catch (error) {
+    throw keepFailedRound(options.seed, error, watch.inPlay, { dir: options.failedRoundsDir });
+  }
+}
+
+function playCampaign(options: AICampaignOptions, watch: { inPlay: RoundInPlay | null }): AICampaignResult {
   const lateEra = options.lateEra ?? false;
   let state = initializeScenario(options);
   if (lateEra) {
@@ -681,6 +693,8 @@ export function runAICampaign(options: AICampaignOptions): AICampaignResult {
   const startedAt = performance.now();
   for (let round = 0; round < options.turns; round++) {
     const roundStart = performance.now();
+    const inPlay: RoundInPlay = { round: round + 1, before: state, after: null, traces: [] };
+    watch.inPlay = inPlay;
     const beforePlans = plansForState(state);
     // The round must not write to its input: freezing it makes any write throw (checked below). The size is only
     // for an observer's sample, so it is measured only when there is one.
@@ -841,6 +855,7 @@ export function runAICampaign(options: AICampaignOptions): AICampaignResult {
         const result = processNonHumanMajorRound(current, eventBus, options.majorRoundOptions);
         majorAIMs = performance.now() - majorsStart;
         traces = result.traces;
+        inPlay.traces = traces;
         planningErrors = result.planningErrors.map(error =>
           `${error.actorId}: ${error.message}`);
         return result.state;
@@ -865,6 +880,7 @@ export function runAICampaign(options: AICampaignOptions): AICampaignResult {
       });
     }
     state = workingStateOf(options.aiPlaysHumanSeats ? withLivingObserverSeat(completed.state) : withLivingHotSeat(completed.state));
+    inPlay.after = state;
     const commitErrors = completed.events.commitTo(bus);
     if (commitErrors.length > 0) {
       throw new Error(`${options.seed}: event commit failed`, { cause: commitErrors[0] });
@@ -1022,6 +1038,7 @@ export function runAICampaign(options: AICampaignOptions): AICampaignResult {
     }
   }
   // Every round's input was checked as it entered its round; the final state has not entered one.
+  // A failure from here on is about the campaign, and its last round is the one to look at.
   assertPlainSaveData(state, options.seed, false);
   metrics.elapsedMs = performance.now() - startedAt;
   Object.assign(metrics, modernForceMetrics(state));

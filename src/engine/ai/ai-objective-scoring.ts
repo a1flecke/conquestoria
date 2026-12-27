@@ -14,6 +14,7 @@ import {
 import { entryOf } from '@/kernel/record-entry';
 import { clampFinite } from '@/kernel/compare';
 import { targetAnchor } from '@/engine/ai/ai-target-anchor';
+import { because, sumOf, type AITerms } from './ai-decision-why';
 
 interface AIObjectiveCandidateDetails {
   theaterId: string;
@@ -96,9 +97,12 @@ function candidateId(candidate: AIObjectiveTarget): string {
   return `${candidate.objective}:${targetStableKey(candidate.target)}`;
 }
 
-export function scoreObjectiveCandidate(candidate: AIObjectiveCandidate): number {
+export const scoreObjectiveCandidate = (candidate: AIObjectiveCandidate): number => sumOf(objectiveTerms(candidate));
+
+/** What a target is worth and what the way to it costs, in the planner's points. */
+export function objectiveTerms(candidate: AIObjectiveCandidate): AITerms {
   if (!Number.isFinite(candidate.travelTurns) || candidate.travelTurns < 0) {
-    return -Number.MAX_VALUE;
+    return { 'no way there': -Number.MAX_VALUE };
   }
   const travelTurns = clampFinite(candidate.travelTurns, 0, Number.MAX_SAFE_INTEGER);
   const strategicValue = clampFinite(candidate.strategicValue, 0, 100);
@@ -120,11 +124,13 @@ export function scoreObjectiveCandidate(candidate: AIObjectiveCandidate): number
   const lossPenalty = 35 * expectedLossRatio;
   const supplyPenalty = warnedWar ? 0 : 2 * supplyDistance;
   const distantReasonBonus = candidate.explicitDistantReasons.length > 0 ? 35 : 0;
-  return strategicValue
-    + distantReasonBonus
-    - distancePenalty
-    - lossPenalty
-    - supplyPenalty;
+  return {
+    'what the target is worth': strategicValue,
+    'a reason to go far for it': distantReasonBonus,
+    'the way there': -distancePenalty,
+    'the losses expected': -lossPenalty,
+    'the supply line': -supplyPenalty,
+  };
 }
 
 export function getObjectiveApproximateDistance(
@@ -360,6 +366,7 @@ export function choosePrimaryObjective(
     turn: context.turn,
     decision: 'objective',
     selectedId: selected?.id ?? null,
+    why: selected ? because(objectiveTerms(selected.candidate), 'points') : null,
     candidates: ranked.map(entry => ({
       id: entry.id,
       score: entry.score,

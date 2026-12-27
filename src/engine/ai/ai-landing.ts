@@ -27,6 +27,7 @@ import { getKnownMoves } from './ai-operational-routing';
 import { visibleForeignUnitKeys } from './ai-path-knowledge';
 import { exposureAt, worthOf } from './ai-tactics-ranking';
 import { PTE } from './ai-value-model';
+import { because, sumOf, type AIDecisionWhy, type AITerms } from './ai-decision-why';
 
 /** Movement points from the city within which a force comes ashore: four turns on foot. */
 const LANDING_REACH = 8;
@@ -159,7 +160,14 @@ function chooseBeach(
 }
 
 /** Where a ship ends its turn, the warship that goes there first, and what it risks there, in PTE. */
-interface Berth { readonly hex: HexCoord; readonly escort?: Unit; readonly risk: number; readonly worth: number }
+interface Berth {
+  readonly hex: HexCoord;
+  readonly escort?: Unit;
+  readonly risk: number;
+  /** What the escort's company spares the ship, less what it risks itself. */
+  readonly spared: number;
+  readonly terms: AITerms;
+}
 
 /** Where a ship and the soldiers meet. Stepping aboard from the shore is to a field what striking from there is. */
 interface Meeting { readonly water: HexCoord; readonly way: ApproachField }
@@ -224,9 +232,9 @@ export function sailAndLand(
    * Takes `unit` to `destination`. `false` when it is refused, because somebody out of sight stands there. That tile is
    * shut then, and whoever chose it chooses again.
    */
-  const go = (unit: Unit, destination: HexCoord): boolean => {
+  const go = (unit: Unit, destination: HexCoord, why: AIDecisionWhy): boolean => {
     turn.claim(unit.id);
-    return hexKey(now(unit).position) === hexKey(destination) || turn.order({ kind: 'move', unitId: unit.id, destination });
+    return hexKey(now(unit).position) === hexKey(destination) || turn.order({ kind: 'move', unitId: unit.id, destination }, why);
   };
   const canMove = (unit: Unit): boolean => !unit.hasActed && unit.movementPointsLeft > 0;
   const tilesOf = (unit: Unit): HexCoord[] => [unit.position,
@@ -243,17 +251,17 @@ export function sailAndLand(
     const steps = warship && stepsTo(warship, warship.position).get(hexKey(ship.position));
     return warship && steps !== undefined && steps <= ESCORT_REACH ? [{ warship, steps }] : [];
   }).sort((left, right) => left.steps - right.steps || left.warship.id.localeCompare(right.warship.id)).at(0)?.warship;
-  const send = (escort: Unit, hex: HexCoord): boolean => {
+  const send = (escort: Unit, hex: HexCoord, worth: number): boolean => {
     const from = hexKey(now(escort).position);
-    if (!go(escort, hex)) return false;
+    if (!go(escort, hex, because({ 'a ship to guard': worth }))) return false;
     free.delete(escort.id);
     covered.delete(from);
     covered.set(hexKey(now(escort).position), escort.id);
     return true;
   };
 
-  /** Where `ship` does best to end the turn, by what a tile is worth to it and what it risks there. */
-  const berthFor = (ship: Unit, worthAt: (hex: HexCoord) => number): Berth | null => {
+  /** Where `ship` does best to end the turn, by what a tile is worth to it (`aim` says as what) and what it risks there. */
+  const berthFor = (ship: Unit, aim: string, worthAt: (hex: HexCoord) => number): Berth | null => {
     const context = contextFor(turn.state);
     const escort = escortOf(ship);
     const reach = new Set(escort ? tilesOf(escort).map(hexKey) : []);
@@ -264,18 +272,21 @@ export function sailAndLand(
       const alone = exposureAt(context, ship, hex, cover(hex));
       const together = escort && alone > 0 && reach.has(hexKey(hex))
         ? exposureAt(context, ship, hex, escort) + exposureAt(context, escort, hex, null) : Infinity;
-      const berth = together < alone ? { hex, escort, risk: together, worth: worth - together } : { hex, risk: alone, worth: worth - alone };
-      if (!best || berth.worth > best.worth || (berth.worth === best.worth && hexKey(hex).localeCompare(hexKey(best.hex)) < 0)) best = berth;
+      const risk = Math.min(together, alone);
+      const berth = { hex, risk, spared: alone - risk, terms: { [aim]: worth, 'danger at sea': -risk }, ...(together < alone ? { escort } : {}) };
+      const lead = best ? sumOf(berth.terms) - sumOf(best.terms) : 1;
+      if (!best || lead > 0 || (lead === 0 && hexKey(hex).localeCompare(hexKey(best.hex)) < 0)) best = berth;
     }
     return best;
   };
-  const moor = (ship: Unit, { hex, escort }: Berth): boolean => (!escort || send(escort, hex)) && go(ship, hex);
+  const moor = (ship: Unit, { hex, escort, spared, terms }: Berth): boolean =>
+    (!escort || send(escort, hex, spared)) && go(ship, hex, because({ 'the soldiers it carries': PTE.board, ...terms }));
   /** The next stop of `ship` on its way to `goal`, no nearer than `standoff` steps. */
   const nextStop = (ship: Unit, goal: HexCoord, standoff: number): Berth | null => {
     const steps = stepsTo(ship, goal);
     // Every turn at sea costs each soldier aboard a turn of the war.
     const perStep = PTE.advance * Math.max(1, ship.cargoUnitIds?.length ?? 0) / UNIT_DEFINITIONS[ship.type].movementPoints;
-    return berthFor(ship, hex => {
+    return berthFor(ship, 'the time at sea', hex => {
       const left = steps.get(hexKey(hex)) ?? Infinity;
       return -perStep * Math.max(left, standoff) - PTE.aheadOfForce * Math.max(0, standoff - left);
     });
@@ -296,12 +307,12 @@ export function sailAndLand(
   const spotsBy = (water: HexCoord, onLand: (key: string) => boolean): HexCoord[] =>
     mapNeighbors(ground.map, water).filter(hex => onLand(hexKey(hex)) && !occupied().has(hexKey(hex)));
   /** Puts `soldier` ashore from `ship` on the tile that is worth most to it. */
-  const unload = (ship: Unit, soldier: Unit, worthAt: (hex: HexCoord) => number, onLand: (key: string) => boolean): void => {
+  const unload = (ship: Unit, soldier: Unit, worthAt: (hex: HexCoord) => AITerms, onLand: (key: string) => boolean): void => {
     const [spot] = spotsBy(now(ship).position, onLand)
       .filter(hex => canUnloadUnitFromTransport(turn.state, ship.id, soldier.id, hex).ok)
-      .map(hex => ({ hex, worth: worthAt(hex) }))
-      .sort((left, right) => right.worth - left.worth || hexKey(left.hex).localeCompare(hexKey(right.hex)));
-    if (spot) turn.order({ kind: 'unload', unitId: soldier.id, destination: spot.hex });
+      .map(hex => ({ hex, terms: worthAt(hex) }))
+      .sort((left, right) => sumOf(right.terms) - sumOf(left.terms) || hexKey(left.hex).localeCompare(hexKey(right.hex)));
+    if (spot) turn.order({ kind: 'unload', unitId: soldier.id, destination: spot.hex }, because({ 'getting ashore': PTE.land, ...spot.terms }));
   };
 
   /** Brings the warship that could guard `ship` nearer, when it is too far off to do so this turn. */
@@ -311,7 +322,7 @@ export function sailAndLand(
     const steps = stepsTo(escort, ship.position);
     const [nearest] = tilesOf(escort).map(hex => ({ hex, left: steps.get(hexKey(hex)) ?? Infinity }))
       .sort((left, right) => left.left - right.left || hexKey(left.hex).localeCompare(hexKey(right.hex)));
-    if (nearest && !send(escort, nearest.hex)) summon(ship);
+    if (nearest && !send(escort, nearest.hex, worthOf(contextFor(turn.state), ship))) summon(ship);
   };
 
   /** Sails `ship` on its way to `goal`. When it would risk more than the city is worth, whoever can get off does first. */
@@ -320,7 +331,7 @@ export function sailAndLand(
     if (berth && berth.risk > PTE.city) {
       for (const soldier of getTransportCargo(turn.state, ship.id).filter(canMove)) {
         const context = contextFor(turn.state);
-        unload(ship, soldier, hex => -exposureAt(context, { ...soldier, transportId: undefined }, hex), key => isLand(entryOf(ground.map.tiles, key)?.terrain));
+        unload(ship, soldier, hex => ({ 'danger ashore': -exposureAt(context, { ...soldier, transportId: undefined }, hex) }), key => isLand(entryOf(ground.map.tiles, key)?.terrain));
       }
       // An empty ship waits for them near where they left it.
       berth = getTransportCargo(turn.state, ship.id).length > 0 ? nextStop(now(ship), goal, standoff) : nextStop(now(ship), ship.position, 0);
@@ -337,7 +348,7 @@ export function sailAndLand(
   };
   const embark = (soldier: Unit): boolean => {
     const ship = ships.map(now).find(candidate => canLoadUnitOntoTransport(turn.state, soldier.id, candidate.id).ok && mayLoad(candidate));
-    return ship !== undefined && turn.order({ kind: 'load', unitId: soldier.id, transportId: ship.id });
+    return ship !== undefined && turn.order({ kind: 'load', unitId: soldier.id, transportId: ship.id }, because({ 'the passage to its target': PTE.board }));
   };
   /** Brings `soldier` nearer to where it can step aboard, out of harm's way where there is a choice. */
   const walkTo = (meeting: Meeting, soldier: Unit): void => {
@@ -347,7 +358,9 @@ export function sailAndLand(
       .filter(tile => Number.isFinite(tile.left))
       .sort((one, other) => one.left - other.left
         || exposureAt(context, soldier, one.hex) - exposureAt(context, soldier, other.hex) || hexKey(one.hex).localeCompare(hexKey(other.hex)));
-    if (nearest && !go(soldier, nearest.hex)) walkTo(meeting, soldier);
+    if (nearest && !go(soldier, nearest.hex, because({
+      'nearer to its ship': PTE.advance, 'danger there': -exposureAt(context, soldier, nearest.hex),
+    }))) walkTo(meeting, soldier);
   };
 
   // 1. While somebody can still come aboard in time, the ships that have room wait for them.
@@ -391,20 +404,22 @@ export function sailAndLand(
     const crew = [...fresh(ship)].sort((left, right) => worthOf(context, right) - worthOf(context, left) || left.id.localeCompare(right.id));
     const [first] = crew;
     if (!first) return;
-    const landingWorth = (soldier: Unit, hex: HexCoord): number =>
-      -PTE.advance * turnsToStrike(beach.ashore, hex) - exposureAt(context, { ...soldier, transportId: undefined }, hex);
+    const landingTerms = (soldier: Unit, hex: HexCoord): AITerms => ({
+      'turns from the assault': -PTE.advance * turnsToStrike(beach.ashore, hex),
+      'danger ashore': -exposureAt(context, { ...soldier, transportId: undefined }, hex),
+    });
     const landings = new Map(tilesOf(ship).map(water => {
-      const spots = spotsBy(water, onBeach).map(hex => landingWorth(first, hex)).sort((left, right) => right - left).slice(0, crew.length);
+      const spots = spotsBy(water, onBeach).map(hex => sumOf(landingTerms(first, hex))).sort((left, right) => right - left).slice(0, crew.length);
       return [hexKey(water), { landed: spots.length, worth: spots.reduce((sum, worth) => sum + worth, 0) }] as const;
     }));
     const most = Math.max(...[...landings.values()].map(({ landed }) => landed));
     // Whoever finds no room on the beach stays aboard.
-    const berth = berthFor({ ...ship, cargoUnitIds: ship.cargoUnitIds?.slice(most) }, water => {
+    const berth = berthFor({ ...ship, cargoUnitIds: ship.cargoUnitIds?.slice(most) }, 'the ground ashore', water => {
       const landing = landings.get(hexKey(water));
       return landing?.landed === most ? landing.worth : -Infinity;
     });
     if (!berth) return;
     if (!moor(ship, berth)) return comeAshore(now(ship));
-    for (const soldier of crew) unload(ship, soldier, hex => landingWorth(soldier, hex), onBeach);
+    for (const soldier of crew) unload(ship, soldier, hex => landingTerms(soldier, hex), onBeach);
   }
 }

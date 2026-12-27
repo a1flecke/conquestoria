@@ -32,6 +32,7 @@ import { gatherConvoy, sailAndLand } from './ai-landing';
 import { createOperationalRouting, getKnownMoves } from './ai-operational-routing';
 import type { PreparedMajorCivPlan } from './ai-prepared-turn';
 import { exposureAt } from './ai-tactics-ranking';
+import { because, type AIDecisionWhy } from './ai-decision-why';
 
 /** Attack orders one civilization gives in a turn, at most. */
 const MAX_ORDERS = 40;
@@ -153,9 +154,9 @@ function createOutlook(civId: string, field: GuardedField, start: GameState, ass
 }
 
 /** Takes `unit` to where it strikes from. An enemy's zone of control can stop it on the way, or leave it no movement to strike with. */
-function takesPlace(turn: TurnUnderway, unit: Unit, from: HexCoord): boolean {
+function takesPlace(turn: TurnUnderway, unit: Unit, from: HexCoord, why: AIDecisionWhy): boolean {
   if (hexKey(unit.position) === hexKey(from)) return true;
-  if (!turn.order({ kind: 'move', unitId: unit.id, destination: from })) return false;
+  if (!turn.order({ kind: 'move', unitId: unit.id, destination: from }, why)) return false;
   const arrived = entryOf(turn.state.units, unit.id);
   return arrived !== undefined && hexKey(arrived.position) === hexKey(from) && canSpendUnitAction(arrived, turn.state.turn);
 }
@@ -169,8 +170,9 @@ function fight(turn: TurnUnderway, civId: string, field: GuardedField, assault: 
     const best = units.length > 0 ? outlook.best(turn.state, units) : null;
     const step = best && best.worth > 0 ? best.steps[0] : undefined;
     const unit = step && entryOf(turn.state.units, step.unitId);
-    if (!unit) return;
-    if (takesPlace(turn, unit, step.from) && turn.order(step.action)) continue;
+    if (!best || !unit) return;
+    const why = because(best.terms);
+    if (takesPlace(turn, unit, step.from, why) && turn.order(step.action, why)) continue;
     // Where somebody out of sight held the tile it wanted, it may strike from another. Otherwise it is out of the fight.
     if (!field.contextFor(turn.state).routing.shut.has(hexKey(step.from))) refused.add(unit.id);
     outlook.forget();
@@ -195,18 +197,18 @@ function guardsFor(context: BattleContext, held: ReadonlySet<string>, foes: read
 /** Sends whoever a city needs into it, or on its way there, and returns them: they are the army's no longer. */
 function manCities(turn: TurnUnderway, field: GuardedField): string[] {
   /** By another tile, where somebody out of sight stands on the first. */
-  const walk = (unit: Unit, city: City): boolean => {
+  const walk = (unit: Unit, city: City, why: AIDecisionWhy): boolean => {
     const stop = stopOnTheWay(field.contextFor(turn.state), field.fightersIn(turn.state), unit, city);
-    return stop !== undefined && (turn.order({ kind: 'move', unitId: unit.id, destination: stop }) || walk(unit, city));
+    return stop !== undefined && (turn.order({ kind: 'move', unitId: unit.id, destination: stop }, why) || walk(unit, city, why));
   };
-  return [...field.postsIn(turn.state)].flatMap(([unitId, { city }]) => {
+  return [...field.postsIn(turn.state)].flatMap(([unitId, { city, worth }]) => {
     const unit = entryOf(turn.state.units, unitId);
     if (!unit) return [];
     if (hexKey(unit.position) === hexKey(city.position)) {
       turn.claim(unitId);
       return [unitId];
     }
-    return walk(unit, city) ? [unitId] : [];
+    return walk(unit, city, because({ 'a city kept from being walked into': worth })) ? [unitId] : [];
   });
 }
 

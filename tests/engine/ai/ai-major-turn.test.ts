@@ -1,3 +1,4 @@
+import { because } from '@/engine/ai/ai-decision-why';
 import { healUnit } from '@/systems/unit-healing';
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../../helpers/fixture-value';
@@ -2074,7 +2075,7 @@ describe('units the tactical coordinator has ordered already (#2308)', () => {
 
   it('get no second order from their plan, which counts what they did as its own progress', () => {
     const { state, turn, result, plan } = handOver(underway => {
-      expect(underway.order({ kind: 'move', unitId: 'planned', destination: { q: 2, r: 0 } })).toBe(true);
+      expect(underway.order({ kind: 'move', unitId: 'planned', destination: { q: 2, r: 0 } }, because({ 'a test': 1 }))).toBe(true);
     });
     expect(fixtureValue(turn.state.units['planned']).movementPointsLeft).toBeGreaterThan(0);
     expect(result.actions).toEqual([]);
@@ -2086,7 +2087,7 @@ describe('units the tactical coordinator has ordered already (#2308)', () => {
   it('are no progress for a plan they do not belong to', () => {
     const { result, plan } = handOver(underway => {
       underway.claim('planned');
-      underway.order({ kind: 'move', unitId: 'other', destination: { q: 2, r: 0 } });
+      underway.order({ kind: 'move', unitId: 'other', destination: { q: 2, r: 0 } }, because({ 'a test': 1 }));
     });
     expect(result.actions).toEqual([]);
     expect(plan.lastProgressTurn).toBe(19);
@@ -2100,7 +2101,7 @@ describe('units the tactical coordinator has ordered already (#2308)', () => {
     const board = refreshLastSeenPresentationsForCiv(state, AI);
     const plan = makePlan({ kind: 'city', id: city.id, lastKnownPosition: city.position }, ['planned'], { phase: 'advancing' });
     const turn = beginCoordinatedTurn(board, AI, new EventBus(), createOperationalRouting());
-    expect(turn.order({ kind: 'capture-city', unitId: 'planned', cityId: city.id })).toBe(true);
+    expect(turn.order({ kind: 'capture-city', unitId: 'planned', cityId: city.id }, because({ 'a test': 1 }))).toBe(true);
     expect(fixtureValue(turn.state.cities[city.id]).owner).toBe(AI);
     const after = (coordinated?: typeof turn) => processMajorCivStrategicTurn(turn.state, prepared(board, plan), new EventBus(),
       coordinated ? { coordinated } : {}).state.opponentAI?.majorCivs[AI]?.primaryPlan?.phase;

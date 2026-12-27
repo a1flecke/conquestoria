@@ -9,6 +9,7 @@ import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
 import type { MajorCivView, PersonalityTraits } from '@/domain/civs';
 import type { AICityThreat } from './ai-plan-portfolio';
 import type { DominationDoctrine } from './ai-domination';
+import type { AITerms } from './ai-decision-why';
 import { getExpansionCitySoftCap } from './ai-expansion-sites';
 
 /** #1086: hysteresis/shock constants -- see design doc §3/§5. */
@@ -72,6 +73,13 @@ export function scoreIntents(
       + (input.personality.traits.includes('diplomatic') ? 15 : 0),
     ),
   };
+}
+
+/** Why a civilization holds the course it holds: the case for it against the best other one. */
+export function intentTerms(current: NationalIntent, scores: Readonly<Record<AmbitionIntent, number>>): AITerms {
+  if (current === 'recover') return { 'a blow to recover from': 100 };
+  const [rival] = Object.entries(scores).filter(([id]) => id !== current).sort((left, right) => right[1] - left[1]);
+  return { [`the case to ${current}`]: scores[current], ...(rival ? { [`the case to ${rival[0]}`]: -rival[1] } : {}) };
 }
 
 /**

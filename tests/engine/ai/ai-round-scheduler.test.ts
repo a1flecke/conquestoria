@@ -59,6 +59,7 @@ function prepared(
       decision: 'objective',
       selectedId: null,
       candidates: [],
+      why: null,
     }],
     nationalIntent: {
       current: 'develop', previous: null, selectedTurn: 0, reconsiderAfterTurn: 0,
@@ -95,7 +96,7 @@ describe('AI round scheduler', () => {
 
     const result = processNonHumanMajorRound(state, bus, {
       prepare: (snapshot, civId) => prepared(snapshot, civId),
-      executePrepared: current => ({ state: current }),
+      executePrepared: current => ({ state: current, traces: [] }),
     });
 
     expect(moments).toHaveLength(1);
@@ -137,7 +138,7 @@ describe('AI round scheduler', () => {
 
     const run = () => captureAIUsage(() => processNonHumanMajorRound(state, new EventBus(), {
       prepare: (snapshot, civId) => prepared(snapshot as typeof state, civId, plan),
-      executePrepared: current => ({ state: current }),
+      executePrepared: current => ({ state: current, traces: [] }),
     }));
 
     // Replay the missing post-tactical pass from before 81cb60314. Issuing
@@ -169,7 +170,7 @@ describe('AI round scheduler', () => {
       prepare: (snapshot, civId) => prepared(snapshot, civId),
       executePrepared: (current, value) => {
         seen.push(value.civId);
-        return { state: current };
+        return { state: current, traces: [] };
       },
     });
 
@@ -179,7 +180,7 @@ describe('AI round scheduler', () => {
       prepare: (snapshot, civId) => prepared(snapshot, civId),
       executePrepared: (current, value) => {
         seen.push(value.civId);
-        return { state: current };
+        return { state: current, traces: [] };
       },
     });
     expect(seen).toHaveLength(3);
@@ -245,7 +246,7 @@ describe('AI round scheduler', () => {
           name: 'Late Arrival',
         };
       }
-      return { state: current };
+      return { state: current, traces: [] };
     });
 
     processNonHumanMajorRound(state, new EventBus(), {
@@ -272,7 +273,7 @@ describe('AI round scheduler', () => {
         snapshots.push(snapshot);
         return prepared(snapshot, civId);
       },
-      executePrepared: current => ({ state: current }),
+      executePrepared: current => ({ state: current, traces: [] }),
     });
 
     expect(snapshots).toHaveLength(2);
@@ -321,7 +322,7 @@ describe('AI round scheduler', () => {
       },
       executePrepared: (current, value) => {
         seen.push(value);
-        return { state: current };
+        return { state: current, traces: [] };
       },
     });
 
@@ -443,9 +444,9 @@ describe('AI round scheduler', () => {
         if (value.civId === 'ai-1') {
           const next = workingStateOf(current);
           delete next.cities[targetCity.id];
-          return { state: next };
+          return { state: next, traces: [] };
         }
-        return { state: current };
+        return { state: current, traces: [] };
       },
     });
 
@@ -499,7 +500,7 @@ describe('AI round scheduler', () => {
       },
       executePrepared: (current, value) => {
         executed.push(value);
-        return { state: current };
+        return { state: current, traces: [] };
       },
     });
 
@@ -548,7 +549,7 @@ describe('AI round scheduler', () => {
       },
       executePrepared: (current, value) => {
         executed.push(value);
-        return { state: current };
+        return { state: current, traces: [] };
       },
     });
 
@@ -634,10 +635,10 @@ describe('AI round scheduler', () => {
         if (value.civId === 'ai-1') {
           const next = workingStateOf(current);
           delete next.cities[defendedCity.id];
-          return { state: next };
+          return { state: next, traces: [] };
         }
         executedAiTwo = value;
-        return { state: current };
+        return { state: current, traces: [] };
       },
     });
 
@@ -731,7 +732,7 @@ describe('AI round scheduler', () => {
       },
       executePrepared: (current, value) => {
         if (value.civId === 'ai-1') executedAiOne = value;
-        return { state: current };
+        return { state: current, traces: [] };
       },
     });
 
@@ -855,9 +856,9 @@ describe('AI round scheduler', () => {
         if (value.civId === 'ai-1') {
           const next = structuredClone(current);
           fixtureValue(owned(next, 'map').tiles[`${targetTile.coord.q},${targetTile.coord.r}`]).owner = 'player';
-          return { state: next };
+          return { state: next, traces: [] };
         }
-        return { state: current };
+        return { state: current, traces: [] };
       },
     });
 
@@ -881,7 +882,7 @@ describe('AI round scheduler', () => {
         : prepared(snapshot, civId),
       executePrepared: (current, value) => {
         executed.push(value.civId);
-        return { state: current };
+        return { state: current, traces: [] };
       },
     });
 
@@ -906,7 +907,7 @@ describe('AI round scheduler', () => {
       },
       executePrepared: (current, value) => {
         executedIds.push(value.civId);
-        return { state: current };
+        return { state: current, traces: [] };
       },
     });
 
@@ -932,7 +933,7 @@ describe('#544 MR5 — General command runs during the AI round', () => {
 
     const result = processNonHumanMajorRound(state, new EventBus(), {
       prepare: (snapshot, civId) => prepared(snapshot, civId),
-      executePrepared: (current) => ({ state: current }),
+      executePrepared: (current) => ({ state: current, traces: [] }),
     });
 
     expect(result.state.units['ally-1']!.health).toBeGreaterThan(40);
@@ -971,7 +972,7 @@ describe('#544 MR5 — General command runs during the AI round', () => {
 
     const result = processNonHumanMajorRound(state, new EventBus(), {
       prepare: (snapshot, civId) => prepared(snapshot as typeof state, civId, mobilizingPlan),
-      executePrepared: current => ({ state: current }),
+      executePrepared: current => ({ state: current, traces: [] }),
     });
 
     // Target must remain untouched because the mobilizing plan withholds offensive actions.

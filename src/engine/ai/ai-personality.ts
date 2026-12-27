@@ -4,6 +4,7 @@ import { BUILDINGS } from '@/systems/city-building-catalog';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { resolveCivDefinition } from '@/domain/civs';
 import type { NationalIntentPosture } from './ai-national-intent-posture';
+import { sumOf, type AITerms } from './ai-decision-why';
 
 /** A civilization type's authored personality, or the even-handed default for one without. */
 export function getPersonality(state: Parameters<typeof resolveCivDefinition>[0], civType: string): PersonalityTraits {
@@ -126,6 +127,20 @@ export function weightProductionRoles(
 }
 
 /**
+ * What speaks for a war and against it; more than nothing in all, and it is wanted. #545 MR5: strategic weapons known
+ * to be on the other side raise the bar (`caution`) but never forbid the war.
+ */
+export const warTerms = (
+  personality: PersonalityTraits, relationship: number, militaryAdvantage: number, caution: number, posture: NationalIntentPosture,
+): AITerms => ({
+  'a taste for war against their strength': personality.warLikelihood * militaryAdvantage,
+  'what any war must outweigh': -0.8,
+  'good relations': -Math.max(0, relationship) / 100,
+  'their strategic weapons': -caution,
+  'the national ambition': posture.warDeclarationBias,
+});
+
+/**
  * #1087: `posture` shifts the ordinary (post-turn-5) war threshold only -- the early-turn
  * rush branch stays a hardcoded personality-only rule, independent of intent, matching its
  * existing documented intent (a fixed opening-turns policy, not ongoing war scoring).
@@ -149,11 +164,7 @@ export function shouldDeclareWar(
       && militaryAdvantage >= 2
       && personality.warLikelihood >= 0.8;
   }
-  const warScore = personality.warLikelihood * militaryAdvantage;
-  const peacePressure = Math.max(0, relationship) / 100;
-  // #545 MR5 spec §9: known strategic capability raises the bar, it never
-  // blocks war outright -- caller passes 0 when the target's capability is
-  // unknown, so this is a strict no-op for every pre-MR5 call site.
-  const cautionPenalty = targetHasKnownStrategicCapability ? strategicDeterrenceCautionWeight : 0;
-  return warScore > (0.8 + peacePressure + cautionPenalty - posture.warDeclarationBias);
+  return sumOf(warTerms(
+    personality, relationship, militaryAdvantage, targetHasKnownStrategicCapability ? strategicDeterrenceCautionWeight : 0, posture,
+  )) > 0;
 }

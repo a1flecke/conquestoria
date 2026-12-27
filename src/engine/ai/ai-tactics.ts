@@ -194,7 +194,7 @@ function rankWithdrawals(
     .filter(city => city.owner === context.actorId);
   if (isLastCitySoleDefender(context.state, context.plan, context.assignedUnitIds)) return [];
   // What falling back saves: the unit.
-  const withdrawalWorth = worthOf(context, unit);
+  const saved = { 'the unit it saves': worthOf(context, unit) };
 
   const isNavalUnit = UNIT_DEFINITIONS[unit.type].domain === 'naval';
   // Ships recover at sea-side ports, never on land tiles they cannot reach.
@@ -209,10 +209,10 @@ function rankWithdrawals(
   if (isNavalUnit && healingPositions.length === 0) return [];
   if (isNavalUnit) {
     const homeward = navalWithdrawalAlongRoute(context, unit, healingPositions);
-    if (homeward) return [ranked(homeward, withdrawalWorth, true)];
+    if (homeward) return [ranked(homeward, saved, true)];
   }
   if (healingPositions.length === 0) {
-    return [ranked(withdrawalFallbackAction(unit), withdrawalWorth, true)];
+    return [ranked(withdrawalFallbackAction(unit), saved, true)];
   }
 
   const healingDistance = (position: HexCoord): number => {
@@ -235,7 +235,7 @@ function rankWithdrawals(
     .filter(coord => !isBlockedMoveDestination(context.state, unit, coord, context.routing));
   const homeward = isNavalUnit || currentDistance === 0 ? null
     : landHomewardStep(context.state, unit, ownCities.map(city => city.position), new Set(open.map(hexKey)), context.routing ?? createOperationalRouting());
-  if (homeward) return [ranked({ kind: 'withdraw', unitId: unit.id, destination: homeward }, withdrawalWorth, true)];
+  if (homeward) return [ranked({ kind: 'withdraw', unitId: unit.id, destination: homeward }, saved, true)];
   for (const coord of open) {
     const healDist = healingDistance(coord);
     if (healDist >= currentDistance) continue;
@@ -255,8 +255,8 @@ function rankWithdrawals(
     }
   }
   return destination
-    ? [ranked({ kind: 'withdraw', unitId: unit.id, destination }, withdrawalWorth, true)]
-    : [ranked(withdrawalFallbackAction(unit), withdrawalWorth, true)];
+    ? [ranked({ kind: 'withdraw', unitId: unit.id, destination }, saved, true)]
+    : [ranked(withdrawalFallbackAction(unit), saved, true)];
 }
 
 /**
@@ -375,7 +375,7 @@ function rankBombardment(
   context: AITacticalContext,
   unit: Unit,
   city: GameState['cities'][string],
-): number | null {
+): AITerms | null {
   if (!canUnitBombardCity(context.state, unit, city, { requireVisibility: true }).ok) return null;
   const preview = previewUnitCityBombardment(context.state, unit, city);
   if (preview.hpLoss <= 0) return null;
@@ -397,10 +397,13 @@ function rankBombardment(
   }
   // Baseline keeps a follow-up-less bombardment as a real but low-ranked candidate; the
   // odds-delta is what lifts it into competing with a direct attack.
-  return PTE.bombard + preview.hpLoss * PTE.bombardPerHp + bestGain * cityWorth(city)
-    - exposureAt(context, unit, unit.position);
+  return {
+    'shelling a city': PTE.bombard,
+    'the damage done': preview.hpLoss * PTE.bombardPerHp,
+    'the better odds for the assault': bestGain * cityWorth(city),
+    'danger afterwards': -exposureAt(context, unit, unit.position),
+  };
 }
-
 
 function rankAttacks(
   context: AITacticalContext,
@@ -423,9 +426,9 @@ function rankAttacks(
         && isAIHostileOwner(context.state, context.actorId, city.owner)
         && !canCaptureCityNow(context, unit, city)
       ) {
-        const score = rankBombardment(context, unit, city);
-        if (score !== null) {
-          attacks.push(ranked({ kind: 'bombard-city', unitId: unit.id, cityId: city.id }, score));
+        const terms = rankBombardment(context, unit, city);
+        if (terms) {
+          attacks.push(ranked({ kind: 'bombard-city', unitId: unit.id, cityId: city.id }, terms));
         }
       }
       continue;
@@ -440,16 +443,18 @@ function rankAttacks(
       unitId: unit.id,
       targetUnitId: defender.id,
     };
-    const { worth, forecast } = strikeWorth(context, unit, defender, target.result.range);
+    const { terms: exchange, forecast } = strikeWorth(context, unit, defender, target.result.range);
     const likelyFinish = forecast.defenderKillChance >= 0.5;
     const anchor = targetPosition(context.plan);
     const planProgress = context.plan.target.kind === 'unit' && context.plan.target.id === defender.id
       ? 1
       : mapDistance(context.state.map, defender.position, anchor) <= 1 ? 0.5 : 0;
-    const score = worth
-      + planProgress * PTE.planTarget
-      + (context.plan.objective === 'defend' ? PTE.cityDefence : 0)
-      - (isOnlyCaptureUnit(context, unit) && !likelyFinish ? PTE.occupierSpent : 0);
+    const terms = {
+      ...exchange,
+      'the plan wants it gone': planProgress * PTE.planTarget,
+      'a city defended': context.plan.objective === 'defend' ? PTE.cityDefence : 0,
+      'spends the only unit that can occupy': isOnlyCaptureUnit(context, unit) && !likelyFinish ? -PTE.occupierSpent : 0,
+    };
     const lethalCityDefense = context.plan.objective === 'defend'
       && mapDistance(
         context.state.map,
@@ -457,7 +462,7 @@ function rankAttacks(
         targetPosition(context.plan),
       ) <= 1
       && likelyFinish;
-    attacks.push(ranked(action, score, lethalCityDefense));
+    attacks.push(ranked(action, terms, lethalCityDefense));
   }
   return attacks;
 }
@@ -535,8 +540,10 @@ function rankCapture(
     ? getFailedAssaultHpLossRange(city, ownerCiv, unit, strengths.attackerStrength)
     : undefined;
   const expectedLoss = risk ? (1 - winProbability) * (risk.min + risk.max) / 2 : 0;
-  const score = Math.max(0, winProbability * cityWorth(city) - worthOf(context, unit) * expectedLoss / 100);
-  const capture = ranked({ kind: 'capture-city', unitId: unit.id, cityId: city.id }, score);
+  const capture = ranked({ kind: 'capture-city', unitId: unit.id, cityId: city.id }, neverALoss({
+    'the city, by the odds of taking it': winProbability * cityWorth(city),
+    'the cost of a failed assault': -worthOf(context, unit) * expectedLoss / 100,
+  }));
   return [winProbability >= OPEN_CITY_ODDS ? { ...capture, atOnce: true } : capture];
 }
 
@@ -578,7 +585,7 @@ function rankCampAssault(
     .some(coord => hexKey(coord) === hexKey(camp.position));
   if (!reachable) return [];
 
-  return [ranked({ kind: 'assault-camp', unitId: unit.id, campId: camp.id }, PTE.camp)];
+  return [ranked({ kind: 'assault-camp', unitId: unit.id, campId: camp.id }, { 'the camp gone': PTE.camp })];
 }
 
 /**
@@ -705,7 +712,9 @@ function rankEmbarkedCityAssault(
     attackerMultiplier: getAmphibiousAssaultMultiplier(context.state, attacker, city.position),
   }).available.find(action => action.kind === 'capture');
   return capture?.kind === 'capture'
-    ? [ranked({ kind: 'capture-city', unitId: unit.id, cityId: city.id }, capture.winProbability * cityWorth(city))]
+    ? [ranked({ kind: 'capture-city', unitId: unit.id, cityId: city.id }, {
+      'the city, by the odds of taking it': capture.winProbability * cityWorth(city),
+    })]
     : [];
 }
 
@@ -744,7 +753,11 @@ function rankCivilianAndTransportActions(
           kind: 'unload',
           unitId: unit.id,
           destination,
-        }, PTE.land - exposure - targetDist * 0.02, endangered && hasSafeDestination && safe))
+        }, {
+          'getting ashore': PTE.land,
+          'danger there': -exposure,
+          'the way left': -targetDist * 0.02,
+        }, endangered && hasSafeDestination && safe))
       : [];
   }
 
@@ -753,7 +766,7 @@ function rankCivilianAndTransportActions(
     // the civ merely BELIEVED legal is refused here rather than founded. #2133: and at war, not where an enemy in
     // sight would strike the city this turn; the plan picks a safer site next round.
     const canFoundHere = canFoundCityAt(context.state, unit.position) && !isFoundingSiteExposed(context.state, context.actorId, unit.position);
-    const foundHere = () => [ranked({ kind: 'found-city', unitId: unit.id, destination: unit.position }, PTE.foundCity)];
+    const foundHere = () => [ranked({ kind: 'found-city', unitId: unit.id, destination: unit.position }, { 'a new city': PTE.foundCity })];
     // #2309: where its escort waits on the site ahead, it goes on to it, so that the new city has a guard.
     const site = hexKey(targetPosition(context.plan));
     const isAwaited = hexKey(unit.position) !== site && Object.values(context.state.units).some(other =>
@@ -785,7 +798,7 @@ function rankCivilianAndTransportActions(
         : movementRange(context.state, context.actorId, unit, routing)).map(hexKey));
       if (reachableKeys.has(hexKey(nextStep)) && !blockedHexKeys.has(hexKey(nextStep))) {
         return [ranked({ kind: 'move', unitId: unit.id, destination: nextStep },
-              PTE.settlerStep - exposureAt(context, unit, nextStep))];
+              { 'nearer to a new city': PTE.settlerStep, 'danger there': -exposureAt(context, unit, nextStep) })];
       }
     }
     if (canFoundHere) return foundHere();
@@ -798,7 +811,7 @@ function rankCivilianAndTransportActions(
     && unit.movementPointsLeft > 0
     && canEstablishOutpost(context.state, unit.id)
   ) {
-    return [ranked({ kind: 'establish-outpost', unitId: unit.id }, PTE.outpost)];
+    return [ranked({ kind: 'establish-outpost', unitId: unit.id }, { 'the resource it opens': PTE.outpost })];
   }
   if (
     unit.type === 'worker'
@@ -820,7 +833,7 @@ function rankCivilianAndTransportActions(
     if (roadBuilder && roadBuilder.workerId === unit.id) {
       if (hexKey(unit.position) === hexKey(roadBuilder.targetCoord)) {
         if (canBuildRoad(tile, completedTechs, context.actorId, isCityTile)) {
-          return [ranked({ kind: 'worker-action', unitId: unit.id, action: 'build_road' }, PTE.network)];
+          return [ranked({ kind: 'worker-action', unitId: unit.id, action: 'build_road' }, { 'a road for the empire': PTE.network })];
         }
       } else if (unit.movementPointsLeft > 0) {
         const path = findPath(unit.position, roadBuilder.targetCoord, knownMap, 'land', {
@@ -830,7 +843,7 @@ function rankCivilianAndTransportActions(
           blockedHexKeys,
         });
         if (path && path.length > 1 && reachableKeys.has(hexKey(requireIndex(path, 1)))) {
-          return [ranked({ kind: 'move', unitId: unit.id, destination: requireIndex(path, 1) }, PTE.network)];
+          return [ranked({ kind: 'move', unitId: unit.id, destination: requireIndex(path, 1) }, { 'nearer to where a road is wanted': PTE.network })];
         }
       }
     }
@@ -838,7 +851,7 @@ function rankCivilianAndTransportActions(
     const fortCandidate = findFortificationCandidate(context.state, context.actorId);
     if (fortCandidate) {
       if (hexKey(unit.position) === hexKey(fortCandidate.coord)) {
-        return [ranked({ kind: 'worker-action', unitId: unit.id, action: 'fort' }, PTE.network)];
+        return [ranked({ kind: 'worker-action', unitId: unit.id, action: 'fort' }, { 'a fort for the empire': PTE.network })];
       }
       const path = findPath(unit.position, fortCandidate.coord, knownMap, 'land', {
         unit,
@@ -847,7 +860,7 @@ function rankCivilianAndTransportActions(
         blockedHexKeys,
       });
       if (path && path.length > 1 && reachableKeys.has(hexKey(requireIndex(path, 1)))) {
-        return [ranked({ kind: 'move', unitId: unit.id, destination: requireIndex(path, 1) }, PTE.network)];
+        return [ranked({ kind: 'move', unitId: unit.id, destination: requireIndex(path, 1) }, { 'nearer to where a fort is wanted': PTE.network })];
       }
     }
 
@@ -868,7 +881,7 @@ function rankCivilianAndTransportActions(
       kind: 'worker-action',
       unitId: unit.id,
       action,
-    }, PTE.improvement - index * 0.01));
+    }, { 'the improvement': PTE.improvement, 'its place among the choices': -index * 0.01 }));
   }
 
   const planNeedsTransport = needsShipping(context, unit);
@@ -883,7 +896,7 @@ function rankCivilianAndTransportActions(
       kind: 'load',
       unitId: unit.id,
       transportId: transport.id,
-    }, PTE.board));
+    }, { 'the passage to its target': PTE.board }));
 }
 
 function scorePostMovePositioning(
@@ -1010,7 +1023,7 @@ function rankBlockadeReliefMoves(context: AITacticalContext, unit: Unit): Ranked
   return routedTacticalDestinations(context, unit, city.position)
     .map(({ destination, progress }) => ranked(
       { kind: 'move', unitId: unit.id, destination },
-      PTE.blockadeRelief + progress * STEP_OF_MANY - exposureAt(context, unit, destination),
+      { 'a blockade to break': PTE.blockadeRelief, 'the way covered': progress * STEP_OF_MANY, 'danger there': -exposureAt(context, unit, destination) },
     ));
 }
 
@@ -1059,7 +1072,7 @@ function rankEvasion(context: AITacticalContext, unit: Unit): RankedAITacticalAc
     .sort((left, right) => left.exposure - right.exposure || left.home - right.home || left.key.localeCompare(right.key));
   const best = escapes[0];
   return best && best.exposure < exposureAt(context, unit, unit.position)
-    ? [ranked({ kind: 'withdraw', unitId: unit.id, destination: best.destination }, -best.exposure)]
+    ? [ranked({ kind: 'withdraw', unitId: unit.id, destination: best.destination }, { 'danger there': -best.exposure })]
     : [];
 }
 
@@ -1141,8 +1154,15 @@ function rankMoves(
       kind: 'move',
       unitId: unit.id,
       destination,
-    }, PTE.advance + planProgress * PTE.tile - cohesionBreakTurns * PTE.brokenCohesion
-      + positioningBonus + stealthBonus + blockadeBonus - exposureAt(context, unit, destination));
+    }, {
+      'a turn nearer to the goal': PTE.advance,
+      'the way covered': planProgress * PTE.tile,
+      'leaving its support behind': -cohesionBreakTurns * PTE.brokenCohesion,
+      'a flank to strike from': positioningBonus,
+      'staying unseen': stealthBonus,
+      'a blockade held': blockadeBonus,
+      'danger there': -exposureAt(context, unit, destination),
+    });
   });
 }
 
@@ -1171,7 +1191,7 @@ function rankReactivePursuitMoves(
   return routedTacticalDestinations(context, unit, threat.position)
     .map(({ destination, progress }) => ranked(
       { kind: 'move', unitId: unit.id, destination },
-      PTE.pursuit + progress * STEP_OF_MANY - exposureAt(context, unit, destination),
+      { 'an archer to close on': PTE.pursuit, 'the way covered': progress * STEP_OF_MANY, 'danger there': -exposureAt(context, unit, destination) },
     ));
 }
 
@@ -1193,7 +1213,9 @@ function rankMobileAirDefenseEscortMoves(
     const target = targets.filter(candidate => mapDistance(context.state.map, destination, candidate.position) <= capability.radius)
       .sort((left, right) => UNIT_DEFINITIONS[right.type].productionCost - UNIT_DEFINITIONS[left.type].productionCost || left.id.localeCompare(right.id))[0];
     return target && !isBlockedMoveDestination(context.state, unit, destination, context.routing)
-      ? [ranked({ kind: 'move', unitId: unit.id, destination }, PTE.airDefenceEscort + worthOf(context, target) * 0.1)] : [];
+      ? [ranked({ kind: 'move', unitId: unit.id, destination }, {
+        'cover against aircraft': PTE.airDefenceEscort, 'the unit it covers': worthOf(context, target) * 0.1,
+      })] : [];
   });
 }
 
@@ -1244,7 +1266,9 @@ function rankDestroyerEscortMoves(
     if (routeProgress <= 0 && destDist > capability.concealedNavalRange) return [];
     const progressBonus = routeProgress * STEP_OF_MANY;
     const screenBonus = destDist <= capability.concealedNavalRange ? PTE.escortScreen : 0;
-    return [ranked({ kind: 'move', unitId: unit.id, destination }, PTE.submarineEscort * weight + progressBonus + screenBonus)];
+    return [ranked({ kind: 'move', unitId: unit.id, destination }, {
+      'cover against submarines': PTE.submarineEscort * weight, 'the way covered': progressBonus, 'ships screened': screenBonus,
+    })];
   });
 }
 
@@ -1266,14 +1290,14 @@ function rankUnitTacticalActionsWith(
 ): RankedAITacticalAction[] {
   const unit = context.state.units[unitId];
   if (!unit || unit.owner !== context.actorId) {
-    return [ranked({ kind: 'hold', unitId }, -1_000)];
+    return [ranked({ kind: 'hold', unitId }, { 'not a unit it can order': -1_000 })];
   }
   if (unit.transportId) {
     return sortRanked([
       ...rankEmbarkedAttacks(context, unit),
       ...rankEmbarkedCityAssault(context, unit),
       ...rankCivilianAndTransportActions(context, unit),
-      ranked({ kind: 'hold', unitId }, 0),
+      ranked({ kind: 'hold', unitId }, {}),
     ]);
   }
   const withdrawals = rankWithdrawals(context, unit);
@@ -1301,9 +1325,9 @@ function rankUnitTacticalActionsWith(
   // AI may still rest a unit that has moved, as it always could.
   if (unit.health < 100 && !unit.hasActed && getRestAvailability(unit.landSupply).canRest) {
     candidates.push(ranked({ kind: 'rest', unitId },
-      worthOf(context, unit) * Math.min(HEAL_RESTING, 100 - unit.health) / 100 - staying));
+      { 'the health it wins back': worthOf(context, unit) * Math.min(HEAL_RESTING, 100 - unit.health) / 100, 'danger here': -staying }));
   }
-  candidates.push(ranked({ kind: 'hold', unitId }, -staying));
+  candidates.push(ranked({ kind: 'hold', unitId }, { 'danger here': -staying }));
   return sortRanked(candidates);
 }
 
@@ -1332,7 +1356,7 @@ function rankEmbarkedAttacks(
       );
       return [ranked(
         { kind: 'embarked-attack', unitId: unit.id, targetUnitId: defender.id },
-        exchangeValue(attacker, defender, forecast, era, modulation),
+        { 'the exchange of blows': exchangeValue(attacker, defender, forecast, era, modulation) },
       )];
     });
 }
@@ -1387,6 +1411,7 @@ export function reconcilePlannedAction(
   return chooseRankedAction(context, planned.unitId, candidates).action;
 }
 
+import { neverALoss, type AITerms } from './ai-decision-why';
 import { applyPredictedAction, observedDefender, shippingAnswer, type AITacticalAction, type AITacticalContext, type KnownMapSource } from './ai-tactics-prediction';
 export { applyPredictedAction, type AITacticalAction, type AITacticalContext } from './ai-tactics-prediction';
 

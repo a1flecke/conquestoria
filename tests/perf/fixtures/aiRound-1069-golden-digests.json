@@ -1,7 +1,7 @@
 {
   "e1": {
     "state": {
-      "__whole": "25408258022a",
+      "__whole": "019bd9c02797",
       "autonomyByCiv": "95313c912b48",
       "barbarianCampPressure": "44136fa355b3",
       "barbarianCamps": "53034a8b8535",
@@ -9,7 +9,7 @@
       "borderConfrontations": "4f53cda18c2b",
       "cities": "198eeea484dd",
       "cityFaith": "44136fa355b3",
-      "civilizations": "fe8e675d1b9c",
+      "civilizations": "7b1d47856b21",
       "commerceMarket": "d2218c3ddb57",
       "commercePermissions": "b053f8ba4051",
       "crisisForces": "44136fa355b3",
@@ -38,7 +38,7 @@
       "minorCivCoalitions": "44136fa355b3",
       "minorCivLeagues": "7b10dbc42e48",
       "minorCivRegionalCooldowns": "44136fa355b3",
-      "minorCivs": "c926b8764831",
+      "minorCivs": "c74845a143a8",
       "nationalProjectChoices": "44136fa355b3",
       "networkCivicPressureByCity": "44136fa355b3",
       "notificationLog": "44136fa355b3",
@@ -64,11 +64,11 @@
       "winner": "74234e98afe7",
       "wonderDiscoverers": "48fe6cc7ddb1"
     },
-    "traces": "3985776ce05f"
+    "traces": "1a498223eb33"
   },
   "e2": {
     "state": {
-      "__whole": "39051fc7797b",
+      "__whole": "2eee45c8d0be",
       "autonomyByCiv": "95313c912b48",
       "barbarianCampPressure": "44136fa355b3",
       "barbarianCamps": "0e2690ee254c",
@@ -76,7 +76,7 @@
       "borderConfrontations": "4f53cda18c2b",
       "cities": "65ed34527926",
       "cityFaith": "44136fa355b3",
-      "civilizations": "4f37628c9515",
+      "civilizations": "3b169b2aa4ce",
       "commerceMarket": "756ead2e0e5a",
       "commercePermissions": "b053f8ba4051",
       "crisisForces": "44136fa355b3",
@@ -105,11 +105,11 @@
       "minorCivCoalitions": "44136fa355b3",
       "minorCivLeagues": "7b10dbc42e48",
       "minorCivRegionalCooldowns": "44136fa355b3",
-      "minorCivs": "6798cc4c67f2",
+      "minorCivs": "264d8a83afcd",
       "nationalProjectChoices": "44136fa355b3",
       "networkCivicPressureByCity": "44136fa355b3",
       "notificationLog": "44136fa355b3",
-      "opponentAI": "9deadf3fe03a",
+      "opponentAI": "c36247281a5f",
       "opponentChallenge": "cb2842d6687d",
       "pendingDiplomacyRequests": "33422d6a8ffb",
       "pendingEvents": "44136fa355b3",
@@ -126,11 +126,11 @@
       "tribalVillages": "993de2aedf43",
       "turn": "6b86b273ff34",
       "tutorial": "8036676ee8e5",
-      "units": "d4f12ee9fe70",
+      "units": "5cf032291932",
       "wars": "77b5821c1dcf",
       "winner": "74234e98afe7",
       "wonderDiscoverers": "28c561f24664"
     },
-    "traces": "945f5c151112"
+    "traces": "bc4287f5eaf7"
   }
 }

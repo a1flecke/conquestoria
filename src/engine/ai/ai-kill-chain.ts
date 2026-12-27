@@ -24,6 +24,7 @@ import { afterBlow, deathChance, knownHealth, survivingHealth, type HealthOdds, 
 import type { AITacticalAction } from './ai-tactics-prediction';
 import { actingOrder, exposureAt, valuationOf } from './ai-tactics-ranking';
 import { cityWorth, exchangeValue, PTE, unitWorth } from './ai-value-model';
+import type { AITerms } from './ai-decision-why';
 
 /** Chains kept at each length. The gentlest opponent follows one, so it misses what only a combination brings. */
 export const BEAM_WIDTH: Readonly<Record<OpponentChallenge, number>> = { explorer: 1, standard: 4, veteran: 4 };
@@ -75,8 +76,9 @@ export interface ChainStep {
 export interface KillChain {
   readonly target: HexCoord;
   readonly steps: readonly ChainStep[];
-  /** What the chain brings over leaving these units out of it, in PTE. */
+  /** What the chain brings over leaving these units out of it, in PTE, and what that is made of. */
   readonly worth: number;
+  readonly terms: AITerms;
 }
 
 interface Striker { readonly unit: Unit; readonly tiles: readonly HexCoord[] }
@@ -100,6 +102,9 @@ interface Node {
   /** The chance that the city is taken. */
   readonly taken: number;
   readonly gain: number;
+  /** What the damage to a city that still stands is worth to whoever attacks it next. */
+  readonly shelled: number;
+  readonly risk: number;
   readonly stands: readonly Stand[];
   readonly worth: number;
   /** Worth, with credit for a fight that is going well but is not won yet. */
@@ -170,7 +175,11 @@ export function bestChain(context: ChainContext, units: readonly Unit[], target:
       .map(([, node]) => node);
     for (const node of beam) if (node.worth > best.worth) best = node;
   }
-  return best.steps.length > 0 ? { target: target.position, steps: best.steps, worth: best.worth } : null;
+  if (best.steps.length === 0) return null;
+  return {
+    target: target.position, steps: best.steps, worth: best.worth,
+    terms: { 'what the attack kills and takes': best.gain, 'the city worn down': best.shelled, 'danger and delay': -best.risk },
+  };
 }
 
 interface Search { readonly start: Node; children(node: Node): Node[] }
@@ -246,7 +255,7 @@ function createSearch(context: ChainContext, target: ChainTarget, strikers: read
   };
 
   const dead = target.foes.map(() => 0);
-  const rated = (node: Omit<Node, 'worth' | 'promise'>): Node => {
+  const rated = (node: Omit<Node, 'worth' | 'promise' | 'shelled' | 'risk'>): Node => {
     const open = cleared(node.foes);
     const hurt = node.foes.map(health => 10 * Math.ceil(survivingHealth(health) / 10));
     const risk = node.stands.reduce((sum, stand) => {
@@ -262,7 +271,7 @@ function createSearch(context: ChainContext, target: ChainTarget, strikers: read
     const before = target.foes.reduce((sum, foe) => sum + foe.health, 0);
     const after = node.foes.reduce((sum, health) => sum + (1 - deathChance(health)) * survivingHealth(health), 0);
     const prize = (target.city && owner ? cityWorth(target.city) / 2 : 0) + target.opens;
-    return { ...node, worth, promise: node.gain + shelled - risk + (before > 0 ? prize * (1 - open) * (1 - after / before) : 0) };
+    return { ...node, shelled, risk, worth, promise: node.gain + shelled - risk + (before > 0 ? prize * (1 - open) * (1 - after / before) : 0) };
   };
 
   const strike = (node: Node, unit: Unit, tile: HexCoord): Node | null => {
@@ -362,7 +371,7 @@ function createSearch(context: ChainContext, target: ChainTarget, strikers: read
   };
 
   return {
-    start: { steps: [], order: 0, foes: target.foes.map(foe => knownHealth(foe.health)), city: target.city, taken: 0, gain: 0, stands: [], worth: 0, promise: 0 },
+    start: { steps: [], order: 0, foes: target.foes.map(foe => knownHealth(foe.health)), city: target.city, taken: 0, gain: 0, shelled: 0, risk: 0, stands: [], worth: 0, promise: 0 },
     children(node) {
       const used = new Set(node.stands.map(stand => stand.unit.id));
       return strikers.filter(striker => !used.has(striker.unit.id)).flatMap(({ unit, tiles }) => tiles.flatMap(tile =>

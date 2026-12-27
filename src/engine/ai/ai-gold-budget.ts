@@ -1,4 +1,4 @@
-import type { City, GameState, Unit } from '@/core/types';
+import type { City, GameState, Unit } from './ai-game-records';
 import { hexKey } from '@/kernel/hex-utils';
 import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
 import { getMajorCiv, getOwnedCities } from '@/domain/civs';

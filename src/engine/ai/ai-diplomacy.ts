@@ -14,7 +14,8 @@ import {
 import type { CivilizationEra, MajorCivView } from '@/domain/civs';
 import { getAvailableActions } from '@/systems/diplomacy-system';
 import { canOfferVassalage } from '@/systems/diplomacy-vassal-rules';
-import { shouldDeclareWar } from './ai-personality';
+import { because, type AIDecisionWhy } from './ai-decision-why';
+import { shouldDeclareWar, warTerms } from './ai-personality';
 import type { NationalIntentPosture } from './ai-national-intent-posture';
 import type { MilitaryStrengthEstimate } from '@/systems/diplomatic-strength';
 import { hasDiscoveredMinorCiv } from '@/systems/discovery-system';
@@ -42,7 +43,11 @@ import { openGoldBudget, type GoldPurpose } from './ai-gold-budget';
 export interface DiplomaticDecision {
   action: DiplomaticAction;
   targetCiv: string;
+  readonly why: AIDecisionWhy;
 }
+
+/** Told of everything done to another polity, and why, once it is done. */
+export type RecordDecision = (action: string, target: string, why: AIDecisionWhy) => void;
 
 /**
  * Own perceived strength over a rival's, the one ratio `shouldDeclareWar` and the peace check read. 1 when either side
@@ -135,6 +140,7 @@ export function evaluateDiplomacy(
     const relationship = getRelationship(diplomacy, civId);
     const theirStrength = militaryStrengths[civId]?.midpoint ?? 0;
     const advantage = militaryAdvantage(selfStrength.midpoint, theirStrength);
+    const pact = (asks: number): AIDecisionWhy => because({ 'relations with them': relationship, 'what the treaty asks for': -asks }, 'relations');
 
     if (isAtWar(diplomacy, civId)) {
       const goalStatus = warGoalStatusByCiv[civId] ?? 'none';
@@ -151,7 +157,16 @@ export function evaluateDiplomacy(
         ? (outmatched || relationship > -20)
         : (goalStatus !== 'active' || outmatched));
       if (seeksPeace) {
-        decisions.push({ action: 'request_peace', targetCiv: civId });
+        decisions.push({
+          action: 'request_peace', targetCiv: civId,
+          why: because({
+            ...(stalemated ? { 'a war that has won nobody a city for long': 1 } : {}),
+            ...(cannotFight ? { 'no way to carry the war to them': 1 } : {}),
+            ...(outmatched ? { 'their strength over ours': 1 / advantage - 1 } : {}),
+            ...(goalStatus === 'none' ? { 'relations mending': (relationship + 20) / 100 }
+              : goalStatus !== 'active' ? { 'nothing left to fight for': 1 } : {}),
+          }, 'strength'),
+        });
       }
     } else {
       const context = contextByCiv[civId]
@@ -168,18 +183,24 @@ export function evaluateDiplomacy(
         strategicDeterrenceCautionWeight,
         posture,
       )) {
-        decisions.push({ action: 'declare_war', targetCiv: civId });
+        decisions.push({
+          action: 'declare_war', targetCiv: civId,
+          why: because(warTerms(
+            personality, relationship, perceivedWarAdvantage(selfStrength, militaryStrengths[civId], context),
+            context.targetHasKnownStrategicCapability ? strategicDeterrenceCautionWeight : 0, posture,
+          ), 'strength'),
+        });
         continue;
       }
 
       if (actions.includes('alliance') && relationship > 50) {
-        decisions.push({ action: 'alliance', targetCiv: civId });
+        decisions.push({ action: 'alliance', targetCiv: civId, why: pact(50) });
       } else if (actions.includes('legacy_pact') && relationship > 60 && personality.diplomacyFocus + posture.diplomaticOpennessBias > 0.5) {
-        decisions.push({ action: 'legacy_pact', targetCiv: civId });
+        decisions.push({ action: 'legacy_pact', targetCiv: civId, why: pact(60) });
       } else if (actions.includes('trade_agreement') && relationship > 10) {
-        decisions.push({ action: 'trade_agreement', targetCiv: civId });
+        decisions.push({ action: 'trade_agreement', targetCiv: civId, why: pact(10) });
       } else if (actions.includes('non_aggression_pact') && relationship > 0 && personality.diplomacyFocus + posture.diplomaticOpennessBias > 0.4) {
-        decisions.push({ action: 'non_aggression_pact', targetCiv: civId });
+        decisions.push({ action: 'non_aggression_pact', targetCiv: civId, why: pact(0) });
       }
 
       // #870: Open Borders is real passage now (#871: closed borders stop armed land units), so
@@ -192,7 +213,7 @@ export function evaluateDiplomacy(
         && relationship > OPEN_BORDERS_PROPOSAL_MIN_RELATIONSHIP
         && !decisions.some(decision => decision.targetCiv === civId && decision.action === 'alliance')
       ) {
-        decisions.push({ action: 'open_borders', targetCiv: civId });
+        decisions.push({ action: 'open_borders', targetCiv: civId, why: pact(OPEN_BORDERS_PROPOSAL_MIN_RELATIONSHIP) });
       }
 
       // #545 MR6 spec §12: a separate, independent condition -- not part of
@@ -209,7 +230,7 @@ export function evaluateDiplomacy(
         && actorHasKnownCapability
         && context.targetHasKnownStrategicCapability
       ) {
-        decisions.push({ action: 'arms_control_pact', targetCiv: civId });
+        decisions.push({ action: 'arms_control_pact', targetCiv: civId, why: pact(0) });
       }
     }
   }
@@ -343,6 +364,7 @@ export function applyAiCityStateWar(
   personality: PersonalityTraits,
   posture: NationalIntentPosture,
   bus: EventBus,
+  record: RecordDecision,
 ): GameState {
   const plan = state.opponentAI?.majorCivs[civId]?.primaryPlan;
   if (!plan || plan.objective !== 'capture' || !['advancing', 'attacking'].includes(plan.phase)
@@ -355,7 +377,12 @@ export function applyAiCityStateWar(
     event.type === 'peace_made' && event.otherCiv === targetId);
   if (!hasRoutedCaptureUnit(state, plan, settledBefore)) return state;
   const result = setMinorCivWarState(state, civId, targetId, true, bus);
-  return result.ok ? result.state : state;
+  if (!result.ok) return state;
+  record('declare_war', targetId, because({
+    'a taste for conquest': personality.warLikelihood + posture.warDeclarationBias, 'what it must outweigh': -CITY_STATE_CONQUEST_AGGRESSION,
+    'an army on its way there': 1,
+  }, 'points'));
+  return result.state;
 }
 
 function activeCityStateWar(state: GameState, civId: string, madeProgress: boolean): string | undefined {
@@ -385,13 +412,16 @@ export function applyAiMinorCivPeace(
   civId: string,
   bus: EventBus,
   primaryPlanMadeProgress: boolean,
+  record: RecordDecision,
 ): GameState {
   const keepWarWith = activeCityStateWar(state, civId, primaryPlanMadeProgress);
   let next = state;
   for (const minorCivId of Object.keys(next.minorCivs).sort()) {
     if (keepWarWith === minorCivId || !isMinorCivAtWar(next, civId, minorCivId)) continue;
     const result = setMinorCivWarState(next, civId, minorCivId, false, bus);
-    if (result.ok) next = result.state;
+    if (!result.ok) continue;
+    next = result.state;
+    record('make_peace', minorCivId, because({ 'a war no plan is winning': 1 }, 'points'));
   }
   return next;
 }
@@ -407,6 +437,7 @@ export function applyAiMinorCivReparations(
   civId: string,
   personality: PersonalityTraits,
   posture: NationalIntentPosture,
+  record: RecordDecision,
 ): GameState {
   const civ = state.civilizations[civId];
   if (!civ || civ.isHuman) return state;
@@ -420,7 +451,11 @@ export function applyAiMinorCivReparations(
       || a.localeCompare(b))[0];
   if (!targetId) return state;
   const result = performMinorCivReparations(state, civId, targetId);
-  return result.ok && leavesEnough(result.state, civId, 'reparations') ? result.state : state;
+  if (!result.ok || !leavesEnough(result.state, civId, 'reparations')) return state;
+  record('pay_reparations', targetId, because({
+    'the grievance its neighbours share': state.minorCivs[targetId]?.regionalGrievanceByCiv?.[civId]?.pressure ?? 0,
+  }, 'points'));
+  return result.state;
 }
 
 /**
@@ -437,7 +472,7 @@ function leavesEnough(paid: GameState, civId: string, purpose: GoldPurpose): boo
 }
 
 /** Pays the civ's assigned city-state gift and festival quests, in a stable order. */
-export function applyAiMinorCivQuestPayments(state: GameState, civId: string, bus: EventBus): GameState {
+export function applyAiMinorCivQuestPayments(state: GameState, civId: string, bus: EventBus, record: RecordDecision): GameState {
   let next = state;
   for (const minorCivId of Object.keys(next.minorCivs).sort()) {
     const quest = requireIndex(next.minorCivs, minorCivId).activeQuests[civId];
@@ -449,6 +484,7 @@ export function applyAiMinorCivQuestPayments(state: GameState, civId: string, bu
     if (!action?.ok || !leavesEnough(action.state, civId, 'quest')) continue;
     next = action.state;
     emitMinorCivQuestTransitions(bus, action.transitions);
+    record('pay_quest', minorCivId, because({ 'the quest it completes': 1 }, 'points'));
   }
   return next;
 }
@@ -463,6 +499,7 @@ export function applyAiMinorCivGifts(
   civId: string,
   personality: PersonalityTraits,
   posture: NationalIntentPosture,
+  record: RecordDecision,
 ): GameState {
   const candidates: Record<string, MinorCivState> = {};
   for (const minorCivId of Object.keys(state.minorCivs).sort()) {
@@ -479,7 +516,11 @@ export function applyAiMinorCivGifts(
   let next = state;
   for (const decision of decisions) {
     const result = performMinorCivGift(next, civId, decision.mcId);
-    if (result.ok && leavesEnough(result.state, civId, 'gift')) next = result.state;
+    if (!result.ok || !leavesEnough(result.state, civId, 'gift')) continue;
+    next = result.state;
+    record('gift_gold', decision.mcId, because({
+      'friendship still to win': 40 - (candidates[decision.mcId]?.diplomacy.relationships[civId] ?? 0),
+    }, 'relations'));
   }
   return next;
 }
@@ -523,18 +564,25 @@ export function evaluateVassalage(
   }
 
   if (bestTarget && selfStrength.midpoint < bestStrength * (0.4 + posture.vassalageSeekingBias)) {
-    return { action: 'offer_vassalage', targetCiv: bestTarget };
+    return {
+      action: 'offer_vassalage', targetCiv: bestTarget,
+      why: because({
+        'the least it takes to stand alone': 0.4 + posture.vassalageSeekingBias,
+        'our strength against theirs': -selfStrength.midpoint / bestStrength,
+      }, 'strength'),
+    };
   }
   return null;
 }
 
+/** Why to join the embargo, or `null` to stay out of it. */
 export function evaluateEmbargoResponse(
   personality: PersonalityTraits,
   relationships: Record<string, number>,
   proposerId: string,
   targetCivId: string,
   posture: NationalIntentPosture,
-): boolean {
+): AIDecisionWhy | null {
   const relWithProposer = relationships[proposerId] ?? 0;
   const relWithTarget = relationships[targetCivId] ?? 0;
   const baseThreshold = personality.traits.includes('aggressive') ? 10 :
@@ -548,21 +596,25 @@ export function evaluateEmbargoResponse(
   // the naive same-sign-everywhere version made a more diplomatically open civ MORE eager
   // to join embargoes, which inverted the trait table's established meaning.
   const threshold = baseThreshold + posture.diplomaticOpennessBias * 20;
-  return relWithProposer > relWithTarget + threshold;
+  if (relWithProposer <= relWithTarget + threshold) return null;
+  return because({
+    'relations with whoever asks': relWithProposer, 'relations with its target': -relWithTarget, 'what an embargo asks for': -threshold,
+  }, 'relations');
 }
 
+/** Why to join the league, or `null` to stay out of it. */
 export function evaluateLeagueResponse(
   personality: PersonalityTraits,
   relationships: Record<string, number>,
   leagueMembers: readonly string[],
   posture: NationalIntentPosture,
-): boolean {
-  if (leagueMembers.length === 0) return false;
+): AIDecisionWhy | null {
+  if (leagueMembers.length === 0) return null;
   const avgRel = leagueMembers.reduce((sum, m) => sum + (relationships[m] ?? 0), 0) / leagueMembers.length;
   const baseThreshold = personality.traits.includes('aggressive') ? 30 :
                     personality.traits.includes('diplomatic') ? 5 : 10;
   const threshold = baseThreshold - posture.diplomaticOpennessBias * 20;
-  return avgRel > threshold;
+  return avgRel > threshold ? because({ 'relations with its members': avgRel, 'what a league asks for': -threshold }, 'relations') : null;
 }
 
 // ---- #1693: personality war intent, shared by the planner and diplomacy ----

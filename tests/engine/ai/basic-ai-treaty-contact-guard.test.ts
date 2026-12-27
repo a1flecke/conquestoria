@@ -12,13 +12,17 @@ import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 // Issue #435 defense-in-depth: even if the decision layer regresses and emits a
 // treaty or war decision for an unmet civ (the June 2026 mass-discovery bug),
 // the execution layer in basic-ai must refuse to write it.
+const { A_REASON } = vi.hoisted(() => ({
+  A_REASON: { gain: 1, unit: 'points' as const, drivers: [{ what: 'a test', worth: 1 }], text: '+1.0 points: a test +1.0' },
+}));
+
 vi.mock('@/engine/ai/ai-diplomacy', async importOriginal => {
   const actual = await importOriginal<typeof import('@/engine/ai/ai-diplomacy')>();
   return {
     ...actual,
     evaluateDiplomacy: vi.fn(() => [
-      { action: 'trade_agreement', targetCiv: 'player' },
-      { action: 'declare_war', targetCiv: 'player' },
+      { action: 'trade_agreement', targetCiv: 'player', why: A_REASON },
+      { action: 'declare_war', targetCiv: 'player', why: A_REASON },
     ]),
   };
 });
@@ -96,7 +100,7 @@ describe('basic-ai treaty consent (#554)', () => {
     // Override this file's module-level mock (hardcoded to targetCiv: 'player')
     // for this one call, so the decision targets the other AI instead.
     vi.mocked(evaluateDiplomacy).mockReturnValueOnce([
-      { action: 'trade_agreement', targetCiv: secondAiId },
+      { action: 'trade_agreement', targetCiv: secondAiId, why: A_REASON },
     ]);
 
     const working = structuredClone(state);

@@ -2,7 +2,8 @@ import { landmassOf, nearestOnLandmass } from './ai-nearest-on-landmass';
 import { entryOf, requireIndex } from '@/kernel/record-entry';
 import type { EventBus } from '@/kernel/event-bus';
 import { normalizeOpponentAIState } from '@/engine/ai/opponent-ai-state';
-import { isMinorCivAtWar, type MajorCivView, OPPONENT_CHALLENGE_PROFILES, resolveOpponentChallenge, withUnit } from '@/domain/civs';
+import { isMinorCivAtWar, OPPONENT_CHALLENGE_PROFILES, resolveOpponentChallenge, withUnit } from '@/domain/civs';
+import type { MajorCivView } from '@/domain/civs';
 import type { GameState, Unit } from '@/core/types';
 import type { AIStrategicRole, AIStrategicPlan } from '@/core/types/ai';
 import { rebaseAircraft, resolveAirStrike, resolveReconMission, resolvePatrolMission, startIntercept } from '@/systems/air-operations-system';
@@ -40,6 +41,7 @@ import { applyWorkerAction } from '@/systems/worker-action-system';
 import { spendSeizeGrantsForAI } from './ai-general-command';
 import {
   createAIDecisionTrace,
+  createChoiceTrace,
   type AIDecisionTrace,
 } from './ai-decision-trace';
 import { knownCampKeys } from './ai-path-knowledge';
@@ -63,12 +65,14 @@ import { processAIUpgrades } from './ai-upgrades';
 import { createOperationalRouting, getOperationalRoute, type AIOperationalRouting } from './ai-operational-routing';
 import { getEncirclingRoute } from './ai-encirclement';
 import { targetAnchor } from '@/engine/ai/ai-target-anchor';
+import { explain, gainOver, sumOf, type AIDecisionWhy } from './ai-decision-why';
+import { actionId } from './ai-tactics-ranking';
 
 /** What the tactical coordinator already did this round (#2308). A plan counts what its own units did as its work. */
 export interface CoordinatedOrders {
   /** Units it moved, or keeps where they stand. No plan orders them again. */
   readonly unitIds: ReadonlySet<string>;
-  readonly steps: ReadonlyArray<{ readonly action: AITacticalAction; readonly before: GameState; readonly after: GameState }>;
+  readonly steps: ReadonlyArray<{ readonly action: AITacticalAction; readonly before: GameState; readonly after: GameState; readonly why: AIDecisionWhy }>;
 }
 
 export interface ProcessMajorCivStrategicTurnResult {
@@ -94,11 +98,14 @@ function tacticalTrace(
 ): AIDecisionTrace {
   const selected = candidates.find(candidate =>
     actionMatches(candidate.action, action));
+  // What it is worth to stay where it is, which every other action has to beat.
+  const staying = selected?.action.kind === 'hold' ? {} : candidates.find(candidate => candidate.action.kind === 'hold')?.terms ?? {};
   return createAIDecisionTrace({
     actorId: context.actorId,
     turn: context.state.turn,
     decision: 'tactical',
     selectedId: selected?.id ?? null,
+    why: selected ? explain(selected.score - sumOf(staying), 'PTE', gainOver(selected.terms, staying)) : null,
     candidates: candidates.map(candidate => ({
       id: candidate.id,
       score: candidate.score,
@@ -969,6 +976,9 @@ export function processMajorCivStrategicTurn(
   const traces: AIDecisionTrace[] = [];
   const routing = createOperationalRouting();
   const coordinated = options.coordinated ?? { unitIds: new Set<string>(), steps: [] };
+  for (const { action, why } of coordinated.steps) {
+    traces.push(createChoiceTrace({ actorId: prepared.civId, turn: working.turn, decision: 'tactical', id: actionId(action), why }));
+  }
   let primaryPlanMadeProgress = false;
 
   for (const originalPlan of plans) {

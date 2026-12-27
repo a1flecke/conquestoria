@@ -1,7 +1,12 @@
+import type { GameState } from '@/core/types';
 import { shortOf } from '../../helpers/force-demand';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { createAIDecisionTrace, createAIProductionAttributionTrace } from '@/engine/ai/ai-decision-trace';
+import { createAIDecisionTrace, createProductionTraces, type AIDecisionTrace } from '@/engine/ai/ai-decision-trace';
+import { because, type AITerms } from '@/engine/ai/ai-decision-why';
+import { processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
+import { processTurn } from '@/engine/turn/turn-manager';
+import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/engine/setup/game-state';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { BEAST_OWNER } from '@/systems/beast-system';
@@ -12,6 +17,23 @@ import {
 } from '../../helpers/computer-player-attribution';
 import { owned } from '../../helpers/owned-state';
 
+const reasonFor = (terms: AITerms) => because(terms, 'points');
+
+/** A round of a campaign that has begun in earnest: plans are held, cities build, and neighbours have met. */
+function playedRounds(rounds: number): { traces: readonly AIDecisionTrace[]; wars: string[] } {
+  let state: GameState = createNewGame({ civType: 'rome', mapSize: 'small', opponentCount: 3, gameTitle: 'why', seed: 'why-2310' });
+  const traces: AIDecisionTrace[] = [];
+  const wars: string[] = [];
+  const bus = new EventBus();
+  bus.on('diplomacy:war-declared', ({ attackerId, defenderId }) => { wars.push(`${attackerId}:declare_war:${defenderId}`); });
+  for (let round = 0; round < rounds; round += 1) {
+    const result = processNonHumanMajorRound(state, bus);
+    traces.push(...result.traces);
+    state = processTurn(result.state, bus);
+  }
+  return { traces, wars };
+}
+
 describe('AI decision traces', () => {
   it('keeps only the top twelve candidates in deterministic score order', () => {
     const trace = createAIDecisionTrace({
@@ -19,6 +41,7 @@ describe('AI decision traces', () => {
       turn: 12,
       decision: 'objective',
       selectedId: 'candidate-14',
+      why: reasonFor({ 'what the target is worth': 14 }),
       candidates: Array.from({ length: 15 }, (_, index) => ({
         id: `candidate-${index}`,
         score: index,
@@ -30,6 +53,7 @@ describe('AI decision traces', () => {
     expect(trace.candidates).toHaveLength(12);
     expect(fixtureValue(trace.candidates[0]).id).toBe('candidate-14');
     expect(trace.candidates.at(-1)?.id).toBe('candidate-3');
+    expect(trace.why?.text).toBe('+14 points: what the target is worth +14');
   });
 
   it('defensively copies transient trace candidates', () => {
@@ -44,6 +68,7 @@ describe('AI decision traces', () => {
       turn: 12,
       decision: 'objective',
       selectedId: 'candidate',
+      why: null,
       candidates,
     });
     fixtureValue(candidates[0]).reasonCodes.push('mutated');
@@ -51,8 +76,18 @@ describe('AI decision traces', () => {
     expect(fixtureValue(trace.candidates[0]).reasonCodes).toEqual(['nearby']);
   });
 
-  it('builds a deterministic production attribution trace naming every source of the demand (#2250)', () => {
-    const trace = createAIProductionAttributionTrace('ai-1', 18, [
+  it('names the two largest reasons, for or against, and their sum', () => {
+    expect(because({ 'the blow': 4.13, 'the way there': -0.4, 'danger afterwards': -0.92 })).toEqual({
+      gain: 4.13 - 0.4 - 0.92,
+      unit: 'PTE',
+      drivers: [{ what: 'the blow', worth: 4.13 }, { what: 'danger afterwards', worth: -0.92 }],
+      text: '+2.8 PTE: the blow +4.1, danger afterwards -0.9',
+    });
+    expect(because({}).text).toBe('+0.0 PTE: nothing better to do +0.0');
+  });
+
+  it('traces each thing put in a queue with every source of the demand it fills (#2250)', () => {
+    const [warrior, granary] = createProductionTraces('ai-1', 18, [
       {
         cityId: 'city-a',
         itemId: 'warrior',
@@ -60,6 +95,7 @@ describe('AI decision traces', () => {
         fulfilledRole: 'frontline',
         cause: { kind: 'demand', shortfallBySource: shortOf(['crisis-response-readiness', 'home-guard']) },
         score: 212,
+        why: reasonFor({ 'a city in danger': 212 }),
         trigger: 'empty-queue',
       },
       {
@@ -67,19 +103,40 @@ describe('AI decision traces', () => {
         itemId: 'granary',
         kind: 'building',
         score: 14,
+        why: reasonFor({ 'what it yields': 14 }),
         trigger: 'purchase-refill',
       },
     ]);
 
-    expect(trace.decision).toBe('production');
-    expect(trace.selectedId).toBe('city-a:warrior');
-    expect(fixtureValue(trace.candidates[0])).toEqual({
-      id: 'city-a:warrior',
-      score: 212,
-      eligible: true,
-      reasonCodes: ['empty-queue', 'role:frontline', 'crisis-response-readiness', 'home-guard'],
+    expect(warrior).toMatchObject({
+      decision: 'production',
+      selectedId: 'city-a:warrior',
+      why: { gain: 212, unit: 'points' },
+      candidates: [{
+        id: 'city-a:warrior',
+        score: 212,
+        eligible: true,
+        reasonCodes: ['empty-queue', 'role:frontline', 'crisis-response-readiness', 'home-guard'],
+      }],
     });
+    expect(granary?.selectedId).toBe('city-b:granary');
   });
+
+  it('says why for everything the AI chooses in a campaign (#2310)', () => {
+    const { traces, wars } = playedRounds(45);
+
+    const chosen = traces.filter(trace => trace.selectedId !== null);
+    const mute = chosen.filter(({ why }) => !why || why.drivers.length === 0 || why.drivers.length > 2
+      || why.drivers.some(({ what, worth }) => what === '' || !Number.isFinite(worth)) || !why.text.includes(why.drivers[0]?.what ?? '?')
+      || !Number.isFinite(why.gain));
+    expect(mute).toEqual([]);
+    expect(traces.filter(trace => trace.selectedId === null && trace.why !== null)).toEqual([]);
+    // Every kind the AI decides was there to be asked.
+    expect([...new Set(chosen.map(({ decision }) => decision))].sort())
+      .toEqual(['diplomacy', 'intent', 'objective', 'plan', 'production', 'tactical']);
+    const declared = new Set(traces.map(({ actorId, selectedId }) => `${actorId}:${selectedId ?? ''}`));
+    expect(wars.filter(war => !declared.has(war))).toEqual([]);
+  }, 60_000);
 
   it('diagnoses an awakened beast stalled behind a single mountain obstacle inside its leash (#2250)', () => {
     const state = createNewGame({

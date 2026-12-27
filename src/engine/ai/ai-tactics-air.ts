@@ -2,6 +2,7 @@
  * What a based aircraft, a paratrooper and an air-assault party can do this turn (split out of `ai-tactics.ts`, #2307).
  * Scores are PTE (`ai-value-model.ts`).
  */
+import { neverALoss, type AITerms } from './ai-decision-why';
 import type { HexCoord, Unit } from '@/core/types';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { getAirAssaultLaunchState, getAirAssaultTargets, getParadropTargets } from '@/systems/airborne-system';
@@ -24,8 +25,10 @@ import { ranked, targetPosition, worthOf, type RankedAITacticalAction } from './
 import { PTE } from './ai-value-model';
 
 /** A strike is worth part of what it hits, and never as much as covering what enemy bombers can reach (#1934). */
-const strikeValue = (context: AITacticalContext, target: Unit): number =>
-  Math.min(PTE.airCoverRebase - 1, PTE.airStrike + worthOf(context, target) * 0.4);
+const strikeValue = (context: AITacticalContext, target: Unit): AITerms => ({
+  'a strike nothing on the ground answers': PTE.airStrike,
+  'the target hit': Math.min(PTE.airCoverRebase - 1 - PTE.airStrike, worthOf(context, target) * 0.4),
+});
 
 const dropNearness = (distance: number): number => Math.max(0, PTE.dropNearTiles - distance) * PTE.dropPerTile;
 
@@ -65,7 +68,7 @@ export function rankAirStrikes(
       const planBonus = context.plan.target.kind === 'city' && context.plan.target.id === city.id ? PTE.planTarget : 0;
       return ranked(
         { kind: 'air-strike', unitId: unit.id, target: { ...city.position } },
-        PTE.bombard + predicted.hpLost * PTE.bombardPerHp + planBonus,
+        { 'shelling a city': PTE.bombard, 'the damage done': predicted.hpLost * PTE.bombardPerHp, 'the plan wants it taken': planBonus },
       );
     });
 
@@ -86,28 +89,28 @@ export function rankAirSupport(
   if (readiness !== 'ready' && getAirBaseSupport(context.state, unit).recoveryPerRound < AIR_RECOVERY_PER_ROUND) {
     const better = getLegalRebaseDestinations(context.state, unit.id)
       .find(base => getAirBaseSupport(context.state, { owner: unit.owner, airBase: base }).recoveryPerRound >= AIR_RECOVERY_PER_ROUND);
-    if (better) return [ranked({ kind: 'air-rebase', unitId: unit.id, base: better }, PTE.recoverWing)];
+    if (better) return [ranked({ kind: 'air-rebase', unitId: unit.id, base: better }, { 'a base that can repair it': PTE.recoverWing })];
   }
   if (readiness === 'spent') return [];
   if (readiness === 'ready' && operation.missions.includes('recon')) {
     const target = targetPosition(context.plan);
     if (mapDistance(context.state.map, unit.position, target) <= operation.operationalRange) {
-      actions.push(ranked({ kind: 'air-recon', unitId: unit.id, target }, PTE.recon));
+      actions.push(ranked({ kind: 'air-recon', unitId: unit.id, target }, { 'a look at the target': PTE.recon }));
     }
   }
   if (operation.missions.includes('intercept')) {
     const threat = observedInterceptThreat(context, unit.position, operation.operationalRange);
-    if (threat === 'strike-aircraft') actions.push(ranked({ kind: 'air-intercept', unitId: unit.id }, PTE.airCover));
-    else if (threat === 'unit') actions.push(ranked({ kind: 'air-intercept', unitId: unit.id }, PTE.intercept));
+    if (threat === 'strike-aircraft') actions.push(ranked({ kind: 'air-intercept', unitId: unit.id }, { 'bombers kept off': PTE.airCover }));
+    else if (threat === 'unit') actions.push(ranked({ kind: 'air-intercept', unitId: unit.id }, { 'the sky watched': PTE.intercept }));
     const cover = threat !== 'strike-aircraft' && readiness === 'ready'
       ? airCoverRebaseDestination(context, unit, operation.operationalRange)
       : undefined;
-    if (cover) actions.push(ranked({ kind: 'air-rebase', unitId: unit.id, base: cover }, PTE.airCoverRebase));
+    if (cover) actions.push(ranked({ kind: 'air-rebase', unitId: unit.id, base: cover }, { 'a base to keep bombers off from': PTE.airCoverRebase }));
   }
   const destination = context.plan.objective === 'defend' && readiness === 'ready'
     ? defendRebaseDestination(context, unit, targetPosition(context.plan))
     : undefined;
-  if (destination) actions.push(ranked({ kind: 'air-rebase', unitId: unit.id, base: destination }, PTE.defensiveRebase));
+  if (destination) actions.push(ranked({ kind: 'air-rebase', unitId: unit.id, base: destination }, { 'a base nearer to the city it defends': PTE.defensiveRebase }));
   return actions;
 }
 
@@ -153,7 +156,9 @@ export function airLandings(context: Pick<AITacticalContext, 'state' | 'actorId'
 export function rankAirLandings(context: AITacticalContext, unit: Unit): RankedAITacticalAction[] {
   const target = targetPosition(context.plan);
   return airLandings(context, unit).map(({ hex, action, cost }) =>
-    ranked(action, Math.max(0, PTE.drop + dropNearness(mapDistance(context.state.map, hex, target)) - cost)));
+    ranked(action, neverALoss({
+      'a landing': PTE.drop, 'near the target': dropNearness(mapDistance(context.state.map, hex, target)), 'the flight': -cost,
+    })));
 }
 
 export function rankPatrol(
@@ -192,6 +197,6 @@ export function rankPatrol(
     const objectiveDistance = mapDistance(context.state.map, center, targetPosition(context.plan));
     const objectiveBonus = dropNearness(objectiveDistance);
     const submarineBonus = remembered && hexKey(center) === hexKey(remembered.position!) ? PTE.submarineContact : 0;
-    return ranked({ kind: 'patrol', unitId: unit.id, center }, PTE.patrol + objectiveBonus + submarineBonus);
+    return ranked({ kind: 'patrol', unitId: unit.id, center }, { 'the sea watched': PTE.patrol, 'near the target': objectiveBonus, 'a submarine seen there': submarineBonus });
   });
 }

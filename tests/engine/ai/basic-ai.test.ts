@@ -203,7 +203,7 @@ describe('#1784 city-state conquest through the AI turn', () => {
     const route = getOperationalRoute(peace, fixtureValue(unit), fixtureValue(target).position, createOperationalRouting());
     expect(route?.length).toBeGreaterThan(2);
     const personality = resolveCivDefinition(peace, 'zulu')!.personality;
-    const attempt = () => applyAiCityStateWar(peace, aiId, personality, NATIONAL_INTENT_POSTURE.develop, bus);
+    const attempt = () => applyAiCityStateWar(peace, aiId, personality, NATIONAL_INTENT_POSTURE.develop, bus, () => {});
 
     expect(fixtureValue(attempt().civilizations[aiId]).diplomacy.atWarWith).not.toContain(minorId);
 

@@ -166,8 +166,8 @@ describe('evaluateDiplomacy', () => {
       NEUTRAL_POSTURE,
     );
 
-    expect(decide(true)).not.toContainEqual({ action: 'declare_war', targetCiv: 'player' });
-    expect(decide(false)).toContainEqual({ action: 'declare_war', targetCiv: 'player' });
+    expect(decide(true)).not.toContainEqual(expect.objectContaining({ action: 'declare_war', targetCiv: 'player' }));
+    expect(decide(false)).toContainEqual(expect.objectContaining({ action: 'declare_war', targetCiv: 'player' }));
   });
 
   it('treats a missing perception context as unmet', () => {
@@ -500,16 +500,16 @@ describe('#1087 evaluateEmbargoResponse / evaluateLeagueResponse — posture bia
     const relationships = { proposer: 20, target: 0 }; // gap of 20
     const developJoins = evaluateEmbargoResponse(neutral, relationships, 'proposer', 'target', NATIONAL_INTENT_POSTURE.develop);
     const dominateJoins = evaluateEmbargoResponse(neutral, relationships, 'proposer', 'target', NATIONAL_INTENT_POSTURE.dominate);
-    expect(developJoins).toBe(false);
-    expect(dominateJoins).toBe(true);
+    expect(developJoins).toBeNull();
+    expect(dominateJoins).toMatchObject({ unit: 'relations' });
   });
 
   it('a more diplomatically open posture (develop) is MORE likely to join a defensive league than a less open posture (dominate), for the same personality and relationships', () => {
     const relationships = { ally: 10 }; // avgRel = 10
     const developJoins = evaluateLeagueResponse(neutral, relationships, ['ally'], NATIONAL_INTENT_POSTURE.develop);
     const dominateJoins = evaluateLeagueResponse(neutral, relationships, ['ally'], NATIONAL_INTENT_POSTURE.dominate);
-    expect(developJoins).toBe(true);
-    expect(dominateJoins).toBe(false);
+    expect(developJoins).toMatchObject({ unit: 'relations' });
+    expect(dominateJoins).toBeNull();
   });
 });
 
@@ -581,7 +581,7 @@ describe('applyAiMinorCivPeace', () => {
   it('makes peace with a city-state it is not trying to conquer', () => {
     const { state, minorCivId } = atWarWithCityState('ai-minor-peace');
 
-    const next = applyAiMinorCivPeace(state, 'ai-1', new EventBus(), false);
+    const next = applyAiMinorCivPeace(state, 'ai-1', new EventBus(), false, () => {});
 
     expect(isMinorCivAtWar(next, 'ai-1', minorCivId)).toBe(false);
   });
@@ -590,7 +590,7 @@ describe('applyAiMinorCivPeace', () => {
     const { state, minorCivId } = atWarWithCityState('ai-minor-vassal');
     ownedDiplomacy(owned(state.civilizations, 'ai-1')).vassalage.overlord = 'player';
 
-    const next = applyAiMinorCivPeace(state, 'ai-1', new EventBus(), false);
+    const next = applyAiMinorCivPeace(state, 'ai-1', new EventBus(), false, () => {});
 
     expect(isMinorCivAtWar(next, 'ai-1', minorCivId)).toBe(true);
   });
@@ -665,7 +665,7 @@ describe('city-state conquest eligibility', () => {
   it('requires a capture plan before declaring war even with a favorable opportunity', () => {
     const { state, minorCivId } = conquestFixture('cs-war-needs-plan');
     expect(canStartAiCityStateConquest(state, 'ai-1', minorCivId, WARLIKE, EXPAND)).toBe(true);
-    expect(applyAiCityStateWar(state, 'ai-1', WARLIKE, EXPAND, new EventBus())).toBe(state);
+    expect(applyAiCityStateWar(state, 'ai-1', WARLIKE, EXPAND, new EventBus(), () => {})).toBe(state);
   });
 });
 
@@ -690,20 +690,20 @@ describe('applyAiMinorCivReparations', () => {
 
   it('pays reparations to a city-state mobilizing against it', () => {
     const { state, minorCivId } = aggrieved('reparations-pay', 50);
-    const next = applyAiMinorCivReparations(state, 'ai-1', PEACEFUL, NATIONAL_INTENT_POSTURE.develop);
+    const next = applyAiMinorCivReparations(state, 'ai-1', PEACEFUL, NATIONAL_INTENT_POSTURE.develop, () => {});
     expect(pressureOf(next, minorCivId)).toBe(30);
     expect(fixtureValue(next.civilizations['ai-1']).gold).toBeLessThan(500);
   });
 
   it('leaves a merely wary city-state alone', () => {
     const { state, minorCivId } = aggrieved('reparations-wary', 30);
-    expect(pressureOf(applyAiMinorCivReparations(state, 'ai-1', PEACEFUL, NATIONAL_INTENT_POSTURE.develop), minorCivId)).toBe(30);
+    expect(pressureOf(applyAiMinorCivReparations(state, 'ai-1', PEACEFUL, NATIONAL_INTENT_POSTURE.develop, () => {}), minorCivId)).toBe(30);
   });
 
   it('does not pay what it cannot spare', () => {
     const { state, minorCivId } = aggrieved('reparations-broke', 50);
     owned(state.civilizations, 'ai-1').gold = 10;
-    expect(pressureOf(applyAiMinorCivReparations(state, 'ai-1', PEACEFUL, NATIONAL_INTENT_POSTURE.develop), minorCivId)).toBe(50);
+    expect(pressureOf(applyAiMinorCivReparations(state, 'ai-1', PEACEFUL, NATIONAL_INTENT_POSTURE.develop, () => {}), minorCivId)).toBe(50);
   });
 
   it('pays at most one city-state a turn', () => {
@@ -714,7 +714,7 @@ describe('applyAiMinorCivReparations', () => {
         'ai-1': { targetCivId: 'ai-1', pressure: 50, status: 'mobilizing', lastUpdatedTurn: state.turn, causes: [] },
       };
     }
-    const next = applyAiMinorCivReparations(state, 'ai-1', PEACEFUL, NATIONAL_INTENT_POSTURE.develop);
+    const next = applyAiMinorCivReparations(state, 'ai-1', PEACEFUL, NATIONAL_INTENT_POSTURE.develop, () => {});
     expect(ids.map(id => pressureOf(next, id)).filter(pressure => pressure === 30)).toHaveLength(1);
   });
 });

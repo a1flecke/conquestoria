@@ -303,7 +303,9 @@ function processNonHumanMajorRoundInner(
     // incoming attacks); Seize the Moment needs hasActed units, which only
     // exist after the tactical plan below has actually moved/attacked.
     working = processAIGeneralCommand(working, civId, 'pre-tactical', bus);
-    working = executePrepared(working, revalidated, bus).state;
+    const executed = executePrepared(working, revalidated, bus);
+    working = executed.state;
+    traces.push(...executed.traces);
     working = processAIGeneralCommand(working, civId, 'post-tactical', bus, {
       deferSeizeSpending: true,
       plannedAttack: (probe, unitId) => {

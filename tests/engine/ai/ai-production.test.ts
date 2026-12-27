@@ -3,13 +3,8 @@ import { shortOf } from '../../helpers/force-demand';
 import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
-import {
-  applyAIFuelConservation,
-  applyAIProduction,
-  applyAIProductionWithReport,
-  economyValue,
-  generateAIProductionCandidates,
-} from '@/engine/ai/ai-production';
+import { applyAIFuelConservation, applyAIProductionWithReport, economyValue, generateAIProductionCandidates } from '@/engine/ai/ai-production';
+import { applyAIProduction } from '../../helpers/ai-production';
 import type {
   GameState,
   PersonalityTraits,

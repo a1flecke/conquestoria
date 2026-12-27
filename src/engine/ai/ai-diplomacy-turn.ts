@@ -29,7 +29,7 @@ import { getRivalryProfile } from '@/systems/rivalry-system';
 import { proposeSettlement, validateSettlementOffer } from '@/systems/settlement-system';
 import { hasManhattanProject } from '@/systems/strategic-arsenal-system';
 import { executeStrategicLaunch } from '@/systems/strategic-launch-execution-system';
-import { getEligibleStrategicLaunchPlatforms } from '@/systems/strategic-launch-system';
+import { getEligibleStrategicLaunchPlatforms, isStrategicStrikeRetaliation } from '@/systems/strategic-launch-system';
 import { resolveCivilizationEra } from '@/domain/research';
 import { declareWarGoal, getWarGoalStatus } from '@/systems/war-goal-system';
 import { hasReadyAmphibiousCapture } from './ai-amphibious-routing';
@@ -43,7 +43,10 @@ import {
   evaluateEmbargoResponse,
   evaluateLeagueResponse,
   evaluateVassalage,
+  type RecordDecision,
 } from './ai-diplomacy';
+import { createChoiceTrace } from './ai-decision-trace';
+import { because } from './ai-decision-why';
 import { chooseDominationCounterplayDiplomacyAction, isKnownIndependentDominationTarget } from './ai-domination';
 import { rememberOvermatchedWar } from './ai-overmatched-war';
 import { buildKnownPathMap } from './ai-path-knowledge';
@@ -123,6 +126,11 @@ export function canDeclareWarForPreparedPlan(
 type DiplomaticStrengths = ReturnType<typeof buildDiplomaticStrengthEstimates>;
 type Decisions = ReturnType<typeof evaluateDiplomacy>;
 
+/** Writes a deed done to another polity, and why, into the turn's traces. */
+export const recordFor = ({ turn }: GameState, { civId, findings }: AITurn): RecordDecision => (action, target, why) => {
+  findings.traces.push(createChoiceTrace({ actorId: civId, turn, decision: 'diplomacy', id: `${action}:${target}`, why }));
+};
+
 /** What this civilization wants to say or do to each other one, chosen as one batch from what it knows now. */
 function decideDiplomacy(
   state: GameState,
@@ -177,6 +185,7 @@ function decideDiplomacy(
           decision.action === 'declare_war'
           && decision.targetCiv === plannedWarTarget)
       : false;
+    const wanted = decisions.find(decision => decision.action === 'declare_war' && decision.targetCiv === plannedWarTarget);
     decisions = decisions.filter(decision =>
       decision.action !== 'declare_war');
     if (
@@ -191,6 +200,7 @@ function decideDiplomacy(
       decisions.push({
         action: 'declare_war',
         targetCiv: plannedWarTarget,
+        why: wanted?.why ?? because({ 'an army already on its way': 1 }, 'points'),
       });
     }
   }
@@ -223,7 +233,10 @@ function decideDiplomacy(
       const action = counterplayAction.kind === 'peace' ? 'request_peace' : 'alliance';
       if (!decisions.some(decision =>
         decision.action === action && decision.targetCiv === counterplayAction.targetCivId)) {
-        decisions.push({ action, targetCiv: counterplayAction.targetCivId });
+        decisions.push({
+          action, targetCiv: counterplayAction.targetCivId,
+          why: because({ 'another close to ruling the world': 1 }, 'points'),
+        });
       }
     }
   }
@@ -233,7 +246,13 @@ function decideDiplomacy(
     // civ is about to fight, make peace with or ally is never also coerced.
     const handledTargets = new Set(decisions.map(decision => decision.targetCiv));
     const tributeTarget = chooseTributeDemandTarget(state, civId, perception, handledTargets);
-    if (tributeTarget) decisions.push({ action: 'demand_tribute', targetCiv: tributeTarget });
+    if (tributeTarget) {
+      const theirs = otherStrengths[tributeTarget]?.uncertaintyUpper ?? 0;
+      decisions.push({
+        action: 'demand_tribute', targetCiv: tributeTarget,
+        why: because({ 'our strength against theirs': selfStrength.midpoint / Math.max(1, theirs), 'an even match': -1 }, 'strength'),
+      });
+    }
   }
 
   {
@@ -243,7 +262,7 @@ function decideDiplomacy(
       if (state.civilizations[breakawayId]?.breakaway?.originOwnerId !== civId) continue;
       const quote = getReabsorbQuote(state, civId, breakawayId);
       if (quote.ok && openGoldBudget(civId).affords(state, quote.cost, 'reunification')) {
-        decisions.push({ action: 'reabsorb_breakaway', targetCiv: breakawayId });
+        decisions.push({ action: 'reabsorb_breakaway', targetCiv: breakawayId, why: because({ 'a city that comes home': 1 }, 'points') });
       }
     }
   }
@@ -252,8 +271,10 @@ function decideDiplomacy(
 
 /** Carries the batch out one by one, each asked again against the state the earlier ones left. */
 function carryOutDecisions(
-  state: GameState, { civId, bus, prepared, posture }: AITurn, decisions: Decisions,
+  state: GameState, turn: AITurn, decisions: Decisions,
 ): GameState {
+  const { civId, bus, prepared, posture } = turn;
+  const record = recordFor(state, turn);
   let next = state;
   const perception = prepared.perception;
   for (const decision of decisions) {
@@ -272,6 +293,7 @@ function carryOutDecisions(
     if (!resolveDiplomaticAction(next, civId, decision.targetCiv, decision.action).ok) {
       continue;
     }
+    const before = next;
     switch (decision.action) {
       case 'declare_war':
         if (!canDeclareWarForPreparedPlan(
@@ -337,12 +359,14 @@ function carryOutDecisions(
       case 'petition_league': case 'propose_embargo': case 'propose_league': case 'release_vassal':
         break;
     }
+    if (next !== before) record(decision.action, decision.targetCiv, decision.why);
   }
   return next;
 }
 
 /** Offers a beaten enemy the vassalage a war was fought for. */
-function imposeVassalage(state: GameState, { civId, bus }: AITurn, strengths: DiplomaticStrengths): GameState {
+function imposeVassalage(state: GameState, turn: AITurn, strengths: DiplomaticStrengths): GameState {
+  const { civId, bus } = turn;
   let next = state;
   const { self: selfStrength, others: otherStrengths } = strengths;
   // #988: convert decisive military advantage into the actual
@@ -360,6 +384,7 @@ function imposeVassalage(state: GameState, { civId, bus }: AITurn, strengths: Di
     if (advantage < FORCE_VASSALAGE_SETTLEMENT_ADVANTAGE_THRESHOLD) continue;
     const terms = [{ kind: 'vassalize', vassalId: opponentId, overlordId: civId }] as const;
     if (!validateSettlementOffer(next, civId, opponentId, terms).ok) continue;
+    const before = next;
     next = proposeSettlement(
       next, civId, opponentId, terms,
       bus,
@@ -369,12 +394,18 @@ function imposeVassalage(state: GameState, { civId, bus }: AITurn, strengths: Di
         proposerVisibleStrength: ownStrength,
       },
     );
+    if (next !== before) {
+      recordFor(state, turn)('impose_vassalage', opponentId, because({
+        'our strength against theirs': advantage, 'what a rout takes': -FORCE_VASSALAGE_SETTLEMENT_ADVANTAGE_THRESHOLD,
+      }, 'strength'));
+    }
   }
   return next;
 }
 
 /** A civilization too weak to stand alone offers itself as a vassal. */
-function seekOverlord(state: GameState, { civId, bus, posture }: AITurn, strengths: DiplomaticStrengths): GameState {
+function seekOverlord(state: GameState, turn: AITurn, strengths: DiplomaticStrengths): GameState {
+  const { civId, bus, posture } = turn;
   let next = state;
   const { self: selfStrength, others: otherStrengths } = strengths;
   const civilizationEra = resolveCivilizationEra(ownCiv(next, civId).techState.completed);
@@ -391,14 +422,18 @@ function seekOverlord(state: GameState, { civId, bus, posture }: AITurn, strengt
   if (vassalageDecision && vassalageDecision.action === 'offer_vassalage') {
     const overlordId = vassalageDecision.targetCiv;
     if (next.civilizations[overlordId]?.diplomacy) {
+      const before = next;
       next = proposeVassalage(next, civId, overlordId, bus);
+      if (next !== before) recordFor(state, turn)('offer_vassalage', overlordId, vassalageDecision.why);
     }
   }
   return next;
 }
 
 /** Joins the embargoes and leagues of civilizations it has met. */
-function joinCommonCauses(state: GameState, { civId, bus, personality, posture }: AITurn): GameState {
+function joinCommonCauses(state: GameState, turn: AITurn): GameState {
+  const { civId, bus, personality, posture } = turn;
+  const record = recordFor(state, turn);
   let next = state;
   // Vassals cannot make independent treaty, embargo, or league choices.
   const currentDiplomacy = next.civilizations[civId]?.diplomacy;
@@ -416,11 +451,12 @@ function joinCommonCauses(state: GameState, { civId, bus, personality, posture }
       ) {
         continue;
       }
-      const shouldJoin = evaluateEmbargoResponse(
+      const why = evaluateEmbargoResponse(
         personality, currentDiplomacy.relationships, proposerId, embargo.targetCivId, posture,
       );
-      if (shouldJoin) {
+      if (why) {
         next = { ...next, embargoes: joinEmbargo(next.embargoes, embargo.id, civId) };
+        record('join_embargo', embargo.id, why);
       }
     }
   }
@@ -430,12 +466,13 @@ function joinCommonCauses(state: GameState, { civId, bus, personality, posture }
     for (const league of next.defensiveLeagues) {
       if (league.members.includes(civId) || league.members.length === 0) continue;
       if (!league.members.every(memberId => hasMetCivilization(next, civId, memberId))) continue;
-      const shouldJoin = evaluateLeagueResponse(
+      const why = evaluateLeagueResponse(
         personality, currentDiplomacy.relationships, league.members, posture,
       );
-      if (shouldJoin) {
+      if (why) {
         next = { ...next, defensiveLeagues: inviteToLeague(next.defensiveLeagues, league.id, civId) };
         bus.emit('diplomacy:league-joined', { leagueId: league.id, civId });
+        record('join_league', league.id, why);
       }
     }
   }
@@ -443,7 +480,8 @@ function joinCommonCauses(state: GameState, { civId, bus, personality, posture }
 }
 
 /** Launches a strategic weapon where the doctrine calls for it. */
-function considerStrategicLaunch(state: GameState, { civId, bus }: AITurn): GameState {
+function considerStrategicLaunch(state: GameState, turn: AITurn): GameState {
+  const { civId, bus } = turn;
   let next = state;
   // #545 MR5: AI strategic-launch doctrine. evaluateStrategicLaunchDecision
   // is the only decision function; executeStrategicLaunch (MR4) is the
@@ -460,8 +498,12 @@ function considerStrategicLaunch(state: GameState, { civId, bus }: AITurn): Game
     );
     if (targetCityId) {
       const targetCivId = next.cities[targetCityId]?.owner;
+      const answering = targetCivId !== undefined && isStrategicStrikeRetaliation(next, civId, targetCivId);
       const result = executeStrategicLaunch(next, civId, targetCityId);
       if (result.ok && targetCivId) {
+        recordFor(state, turn)('strategic_launch', targetCityId, because({
+          [answering ? 'a strike to answer' : 'a war the first strike can end']: 1,
+        }, 'points'));
         next = result.state;
         bus.emit('city:strategic-strike', {
           cityId: targetCityId,
@@ -486,9 +528,10 @@ export function conductDiplomacy(state: GameState, turn: AITurn): GameState {
   next = seekOverlord(next, turn, strengths);
   next = joinCommonCauses(next, turn);
   next = considerStrategicLaunch(next, turn);
-  next = applyAiMinorCivPeace(next, civId, bus, turn.findings.primaryPlanMadeProgress);
-  next = applyAiCityStateWar(next, civId, personality, posture, bus);
-  next = applyAiMinorCivReparations(next, civId, personality, posture);
-  next = applyAiMinorCivGifts(next, civId, personality, posture);
+  const record = recordFor(state, turn);
+  next = applyAiMinorCivPeace(next, civId, bus, turn.findings.primaryPlanMadeProgress, record);
+  next = applyAiCityStateWar(next, civId, personality, posture, bus, record);
+  next = applyAiMinorCivReparations(next, civId, personality, posture, record);
+  next = applyAiMinorCivGifts(next, civId, personality, posture, record);
   return next;
 }
