@@ -115,6 +115,27 @@ describe('war history system (#991)', () => {
       expect(state).toEqual(before);
     });
 
+    it('a combatant whose only enemy is eliminated leaves a war that others still fight', () => {
+      let state = makeSovereigntyFixture();
+      state = workingStateOf(declareMajorWar(state, 'player-1', 'player-2'));
+      state = workingStateOf(declareMajorWar(state, 'player-3', 'player-2'));
+      state = workingStateOf(declareMajorWar(state, 'player-1', 'player-4'));
+      const warId = findActiveWarBetween(state, 'player-1', 'player-2')!.id;
+      expect(findActiveWarBetween(state, 'player-1', 'player-4')!.id).toBe(warId);
+      const lastCity = fixtureValue(fixtureValue(state.civilizations['player-2']).cities[0]);
+
+      const after = resolveMajorCityCapture(state, lastCity, 'player-1', 'raze', state.turn).state;
+
+      expect(fixtureValue(after.civilizations['player-2']).isEliminated).toBe(true);
+      const war = fixtureValue(after.wars![warId]);
+      expect(war.endTurn).toBeUndefined();
+      expect(war.participants.filter(p => p.leftTurn === undefined).map(p => p.civId)).toEqual(['player-1', 'player-4']);
+      expect(war.participants.find(p => p.civId === 'player-3')).toMatchObject({ leftTurn: state.turn, leaveReason: 'no-enemy-left' });
+      assertSaveStateInvariants(after, 'an ally left without an enemy');
+      const third = fixtureValue(after.civilizations['player-3']).name;
+      expect(getWarPresentationForViewer(after, 'player-3', warId)!.events.map(e => e.text)).toContain(`${third} had no enemy left in this war.`);
+    });
+
     it.each(['peace-first', 'settlement-first'] as const)('competing resolution requests: %s', order => {
       let state = declareMajorWar(makeSovereigntyFixture(), 'player-1', 'player-2');
       const bus = new EventBus();

@@ -152,7 +152,8 @@ export interface SettlementTerm {
 // --- War History (#991) ---
 
 export type WarParticipantSide = 'aggressor' | 'defender';
-export type WarLeaveReason = 'peace' | 'eliminated';
+/** `no-enemy-left`: the last combatant it was at war with in this record was eliminated, and others fight on. */
+export type WarLeaveReason = 'peace' | 'eliminated' | 'no-enemy-left';
 export type WarOutcome = 'settled' | 'white-peace' | 'aggressor-eliminated' | 'defender-eliminated';
 
 /** One civ's membership span in a war. A civ dragged in later (vassal, league)

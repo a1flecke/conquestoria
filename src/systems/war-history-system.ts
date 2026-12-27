@@ -237,9 +237,9 @@ function concludeIfResolved(state: GameState, record: WarRecord, turn: number, d
 
 /**
  * `civId` makes bilateral peace with `opponentId` -- the only way a
- * participant currently leaves a war short of elimination (a released or
- * independent vassal keeps its inherited wars by design, see #1054; there is
- * no other "leaves but the war continues for it" path today). A no-op when
+ * participant leaves a war short of an elimination, its own or its last
+ * enemy's (a released or independent vassal keeps its inherited wars by
+ * design, see #1054). A no-op when
  * there is no active war record covering this pair. Concludes the record if
  * this empties either side.
  */
@@ -267,7 +267,29 @@ export function recordParticipantLeft(
   return next;
 }
 
-/** `civId` is eliminated entirely -- leaves EVERY active war it is in. */
+/**
+ * Whoever was at war only with a civilization that is gone has no enemy left in this record, and leaves it, while the
+ * others fight on. A peace does the same for its two signers (`recordParticipantLeft`); only an elimination can take
+ * the last enemy away from somebody else.
+ */
+function retireCombatantsWithoutEnemy(state: GameState, warId: string, turn: number, outcome: WarOutcome): GameState {
+  const record = state.wars?.[warId];
+  if (!record || record.endTurn !== undefined) return state;
+  const fighting = record.participants.filter(p => p.leftTurn === undefined);
+  const idle = fighting.filter(p => !fighting.some(other => other.side !== p.side
+    && state.civilizations[p.civId]?.diplomacy.atWarWith.includes(other.civId)));
+  if (idle.length === 0) return state;
+  let next: WarRecord = {
+    ...record,
+    participants: record.participants.map(p => idle.includes(p) ? { ...p, leftTurn: turn, leaveReason: 'no-enemy-left' as const } : p),
+  };
+  for (const { civId } of idle) {
+    next = { ...next, events: pushEvent(next, { type: 'participant-left', turn, civId, reason: 'no-enemy-left' }) };
+  }
+  return concludeIfResolved(state, next, turn, outcome);
+}
+
+/** `civId` is eliminated entirely -- leaves EVERY active war it is in, and so does anyone it leaves without an enemy. */
 export function recordParticipantEliminated(state: GameState, civId: string, turn: number): GameState {
   let next = state;
   for (const record of Object.values(next.wars ?? {})) {
@@ -281,6 +303,7 @@ export function recordParticipantEliminated(state: GameState, civId: string, tur
     const side = sideOf(stored, civId)!;
     const outcome: WarOutcome = side === 'aggressor' ? 'aggressor-eliminated' : 'defender-eliminated';
     next = concludeIfResolved(next, { ...stored, participants }, turn, outcome);
+    next = retireCombatantsWithoutEnemy(next, record.id, turn, outcome);
   }
   return next;
 }
@@ -391,6 +414,12 @@ function cityName(state: GameState, viewerId: string, cityId: string, fallbackNa
   return hasDiscoveredCity(state, viewerId, cityId) ? fallbackName : REDACTED_CITY_NAME;
 }
 
+const LEAVE_REASON_TEXT: Record<WarLeaveReason, string> = {
+  peace: 'made peace',
+  eliminated: 'was eliminated',
+  'no-enemy-left': 'had no enemy left in this war',
+};
+
 function describeWarHistoryEvent(state: GameState, viewerId: string, event: WarHistoryEvent): string {
   const civ = (id: string) => civName(state, viewerId, id);
   switch (event.type) {
@@ -398,10 +427,8 @@ function describeWarHistoryEvent(state: GameState, viewerId: string, event: WarH
       return `${civ(event.aggressorId)} declared war on ${civ(event.defenderId)}.`;
     case 'participant-joined':
       return `${civ(event.civId)} joined the war as ${event.side === 'aggressor' ? 'an aggressor' : 'a defender'}.`;
-    case 'participant-left': {
-      const reasonText = event.reason === 'peace' ? 'made peace' : 'was eliminated';
-      return `${civ(event.civId)} ${reasonText}.`;
-    }
+    case 'participant-left':
+      return `${civ(event.civId)} ${LEAVE_REASON_TEXT[event.reason]}.`;
     case 'participant-eliminated':
       return `${civ(event.civId)} was eliminated.`;
     case 'city-captured': {
