@@ -1,3 +1,4 @@
+import { publish } from '@/kernel/event-bus';
 import { published } from '@/kernel/event-bus';
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
@@ -24,7 +25,7 @@ import { enqueueSettlementOffer, acceptSettlementOffer } from '@/systems/settlem
 import { declareWarGoal, getWarGoalStatus } from '@/systems/war-goal-system';
 import { getWarsForViewer, findActiveWarBetween } from '@/systems/war-history-system';
 import { executeUnitMove, resolveUnitMoveIntent } from '@/systems/unit-movement-system';
-import { emitAccessLossNotices } from '@/systems/territorial-access';
+import { accessLossNotices } from '@/systems/territorial-access';
 import { getCapitalCityId } from '@/systems/capital-system';
 import { getActiveHumanPlayers } from '@/engine/turn/turn-cycling';
 import { serializeSaveFile, parseSaveFile } from '@/adapters/storage/save-file-transfer';
@@ -226,7 +227,7 @@ describe.each(['player-1', 'player-3'] as const)('sovereignty campaign replay fo
     owned(state.civilizations, actor).units.push(army.id);
     owned(owned(state.civilizations, actor), 'visibility').tiles[hexKey(inside.coord)] = 'visible';
     const bus = new EventBus();
-    state = workingStateOf(checked(commitTreatyAgreement(state, actor, defender, 'open_borders', bus), 'C treaty'));
+    state = workingStateOf(checked(published(bus, commitTreatyAgreement(state, actor, defender, 'open_borders')), 'C treaty'));
     const entered = executeUnitMove(state, army.id, inside.coord, { actor: 'player', civId: actor, bus });
     expect(entered.ok).toBe(true);
     if (!entered.ok) return;
@@ -234,7 +235,7 @@ describe.each(['player-1', 'player-3'] as const)('sovereignty campaign replay fo
     state = workingStateOf({ ...beforeLoss, civilizations: { ...beforeLoss.civilizations } });
     for (const id of [actor, defender]) state.civilizations[id] = { ...fixtureValue(state.civilizations[id]),
       diplomacy: breakTreaty(fixtureValue(state.civilizations[id]).diplomacy, id === actor ? defender : actor, 'open_borders', state.turn) };
-    emitAccessLossNotices(beforeLoss, state, bus);
+    publish(bus, accessLossNotices(beforeLoss, state));
     const checkpoint = checked(state, 'C access loss');
     continuity(checkpoint, (s, events) => {
       const ready = checked(processTurn(s, events), 'C movement reset');
@@ -243,7 +244,7 @@ describe.each(['player-1', 'player-3'] as const)('sovereignty campaign replay fo
       if (!exited.ok) throw new Error(exited.message);
       let next = checked(exited.state, 'C egress');
       expect(resolveUnitMoveIntent(next, army.id, inside.coord, { actor: 'player', civId: actor }).ok).toBe(false);
-      next = checked(commitTreatyAgreement(next, actor, defender, 'open_borders', events), 'C renewed treaty');
+      next = checked(commitTreatyAgreement(next, actor, defender, 'open_borders').state, 'C renewed treaty');
       next = checked(processTurn(next, events), 'C refresh movement');
       const returned = executeUnitMove(next, army.id, inside.coord, { actor: 'player', civId: actor, bus: events });
       expect(returned.ok).toBe(true);

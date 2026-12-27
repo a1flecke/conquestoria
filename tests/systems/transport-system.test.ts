@@ -18,7 +18,6 @@ import {
   unloadUnitFromTransport,
 } from '@/systems/transport-system';
 import { assertAirBaseIntegrity, assertCargoReciprocity } from '../helpers/save-state-invariants';
-import { EventBus } from '@/kernel/event-bus';
 import { commitTreatyAgreement, breakTreaty } from '@/systems/diplomacy-treaties';
 import { canClaimTile } from '@/systems/city-territory-system';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
@@ -897,7 +896,7 @@ describe('#871 cargo unload obeys closed borders', () => {
           'ai-1': { ...fixtureValue(ready.civilizations['ai-1']), knownCivilizations: ['player'], units: [...fixtureValue(ready.civilizations['ai-1']).units, 'ai-settler'] },
         },
       };
-      ready = commitTreatyAgreement(ready, 'player', 'ai-1', 'open_borders', new EventBus());
+      ready = commitTreatyAgreement(ready, 'player', 'ai-1', 'open_borders').state;
       expect(canUnloadUnitFromTransport(ready, 'transport-1', 'warrior-1', { q: 1, r: -1 }).ok).toBe(true);
       ready = { ...ready, civilizations: Object.fromEntries(Object.entries(ready.civilizations).map(([id, civ]) => [id, {
         ...civ, diplomacy: breakTreaty(civ.diplomacy, id === 'player' ? 'ai-1' : 'player', 'open_borders', ready.turn),

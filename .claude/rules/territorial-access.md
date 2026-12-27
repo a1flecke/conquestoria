@@ -58,7 +58,7 @@ no movement module reads treaty types itself.
 **Egress is stateless.** The owner of the tile a unit currently stands on is never in its denied
 set. A unit caught inside by a treaty ending / peace / released vassal can always keep moving
 inside and leave, but cannot re-enter once out — no teleport, no persisted grace timer, no
-dead-lock. `emitAccessLossNotices` (called by `makeMajorPeace`, vassal release/independence/tick and
+dead-lock. `accessLossNotices` (published by `makeMajorPeace`, vassal release/independence/tick and
 the break-treaty action) tells each affected owner **once, at the transition**
 (`diplomacy:access-lost`; names no civilization).
 

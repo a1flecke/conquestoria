@@ -1,5 +1,5 @@
 import type { GameState, HexCoord, HexTile, Unit } from '@/core/types';
-import type { EventBus } from '@/kernel/event-bus';
+import type { PendingEvent } from '@/kernel/event-bus';
 import { classifyOwner } from '@/kernel/owner-kind';
 import { hexKey } from '@/kernel/hex-utils';
 import { hasTreatyBetween, isAtWar } from '@/systems/diplomacy-queries';
@@ -204,13 +204,11 @@ export function findUnitsStrandedByAccessLoss(before: GameState, after: GameStat
   return stranded;
 }
 
-/** Emit one `diplomacy:access-lost` per affected civ (deterministic civ order). */
-export function emitAccessLossNotices(before: GameState, after: GameState, bus: EventBus | undefined): void {
-  if (!bus) return;
-  const stranded = findUnitsStrandedByAccessLoss(before, after);
-  for (const [civId, units] of Object.entries(stranded).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)) {
-    bus.emit('diplomacy:access-lost', { civId, unitCount: units.length });
-  }
+/** One `diplomacy:access-lost` per affected civ (deterministic civ order), for the caller to publish. */
+export function accessLossNotices(before: GameState, after: GameState): PendingEvent[] {
+  return Object.entries(findUnitsStrandedByAccessLoss(before, after))
+    .sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)
+    .map(([civId, units]) => ({ type: 'diplomacy:access-lost', data: { civId, unitCount: units.length } }));
 }
 
 export interface TerritorialAccessDenial {

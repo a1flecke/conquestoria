@@ -712,7 +712,7 @@ describe('diplomacy-system', () => {
       const action = applyDiplomaticAction(state, 'player', 'ai-1', 'open_borders', new EventBus());
       expect(action).toEqual({ ok: false, state, reason: 'not-alive' });
 
-      const committed = commitTreatyAgreement(state, 'player', 'ai-1', 'open_borders', new EventBus());
+      const committed = commitTreatyAgreement(state, 'player', 'ai-1', 'open_borders').state;
       expect(committed).toBe(state);
       expect(fixtureValue(committed.civilizations.player).diplomacy.treaties).toHaveLength(0);
     });

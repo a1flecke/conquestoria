@@ -1,3 +1,4 @@
+import { published } from '@/kernel/event-bus';
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { describe, it, expect } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
@@ -159,7 +160,7 @@ describe('Legacy Victory System (#1125)', () => {
     let withBorders = state;
     const neededTies = Math.max(1, Math.ceil(rivals.length * 0.5));
     for (const rivalId of rivals.slice(0, neededTies)) {
-      withBorders = workingStateOf(commitTreatyAgreement(withBorders, playerId, rivalId, 'open_borders', bus));
+      withBorders = workingStateOf(published(bus, commitTreatyAgreement(withBorders, playerId, rivalId, 'open_borders')));
     }
     expect(evaluateLegacyPath(withBorders, playerId, 'cultural').liveStage).toBe(3);
   });
@@ -173,7 +174,7 @@ describe('Legacy Victory System (#1125)', () => {
     const bus = new EventBus();
     let next = workingStateOf(state);
     for (const rivalId of rivals) {
-      next = workingStateOf(commitTreatyAgreement(next, playerId, rivalId, 'alliance', bus));
+      next = workingStateOf(published(bus, commitTreatyAgreement(next, playerId, rivalId, 'alliance')));
     }
     for (const [mcId, mc] of Object.entries(next.minorCivs)) {
       if (mc.isDestroyed) continue;
@@ -258,11 +259,10 @@ describe('Legacy Victory System (#1125)', () => {
       'united-nations': { ownerId: playerId, cityId: playerCities[1]!, turnCompleted: 60 },
     };
 
-    const pactBus = new EventBus();
-    let paired = workingStateOf(commitTreatyAgreement(state, playerId, allyId!, 'alliance', pactBus));
-    paired = workingStateOf(commitTreatyAgreement(paired, playerId, allyId!, 'legacy_pact', pactBus));
+    let paired = workingStateOf(commitTreatyAgreement(state, playerId, allyId!, 'alliance').state);
+    paired = workingStateOf(commitTreatyAgreement(paired, playerId, allyId!, 'legacy_pact').state);
     for (const rivalId of rivals.slice(1)) {
-      paired = workingStateOf(commitTreatyAgreement(paired, playerId, rivalId, 'open_borders', pactBus));
+      paired = workingStateOf(commitTreatyAgreement(paired, playerId, rivalId, 'open_borders').state);
     }
 
     // Partner at Stage 1 -> solo win for playerId only
