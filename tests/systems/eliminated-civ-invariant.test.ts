@@ -6,6 +6,7 @@ import type { GameState } from '@/core/types';
 import { createNewGame } from '@/engine/setup/game-state';
 import { EventBus } from '@/kernel/event-bus';
 import { processTurn } from '@/engine/turn/turn-manager';
+import { createUnit } from '@/systems/unit-lifecycle';
 import { foundCityInState } from '@/systems/city-founding-system';
 import { reconcileCivilizationLiveness, emitCivilizationLivenessTransitions } from '@/systems/civilization-elimination-system';
 import { serializeSaveFile, parseSaveFile } from '@/adapters/storage/save-file-transfer';
@@ -247,6 +248,40 @@ describe('#1001 every teardown area is actually asserted', () => {
       expect(message, `${area} planter did not trip the validator`).toContain(`[${area}]`);
     });
   }
+});
+
+describe('what an eliminated civilization leaves behind at sea and in the bestiary (#2308)', () => {
+  function hunted(target: string) {
+    const state = withCities(newGame('elim-fleet'));
+    const ship = createUnit('pirate_galley', 'pirate', { q: 0, r: 0 }, state.idCounters);
+    state.units[ship.id] = ship;
+    state.pirateFleets = {
+      hunt: { id: 'hunt', unitId: ship.id, targetCivId: target, targetCityId: 'gone', landmassId: 'lm0', era: 1, plunderCooldown: 0 },
+      sunk: { id: 'sunk', unitId: 'no-such-ship', targetCivId: target, targetCityId: 'gone', landmassId: 'lm0', era: 1, plunderCooldown: 0 },
+    };
+    return { state, shipId: ship.id };
+  }
+
+  it('a pirate fleet leaves the sea with its quarry, and so does the record of one already sunk', () => {
+    const { state, shipId } = hunted('ai-1');
+    const next = eliminate(state, 'ai-1');
+    expect(next.pirateFleets).toEqual({});
+    expect(next.units[shipId]).toBeUndefined();
+    assertEliminatedCivHasNoLiveEntities(next);
+  });
+
+  it('its beast sightings go with it', () => {
+    const { state } = hunted('ai-1');
+    state.beasts = { mode: 'wild', lairs: {}, sightingsByCiv: { 'ai-1': ['giant_boar'], player: ['dire_wolf'] } };
+    expect(eliminate(state, 'ai-1').beasts?.sightingsByCiv).toEqual({ player: ['dire_wolf'] });
+  });
+
+  it('a pirate fleet sails on when somebody else is eliminated', () => {
+    const { state, shipId } = hunted('player');
+    const next = eliminate(state, 'ai-1');
+    expect(Object.keys(next.pirateFleets ?? {})).toEqual(['hunt', 'sunk']);
+    expect(next.units[shipId]?.owner).toBe('pirate');
+  });
 });
 
 describe('#1001 historical records survive elimination', () => {
