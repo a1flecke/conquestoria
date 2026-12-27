@@ -57,8 +57,9 @@ the *current* roster, so a new wonder is checked automatically. The examples and
 - **`completedLegendaryWonders[id].ownerId` is the current holder**, and every effect reads it so. The record is the
   Hall-of-Fame entry and is never deleted, except below.
 - **Every path that changes a city's owner calls `handOverCity`** (`city-handover.ts`), which moves the wonders
-  (`transferLegendaryWondersForCity`) and brings the new owner's spies home (#1934): capture, breakaway reconquest and
-  secession, loyalty flip, spy incitement, treaty cession. Only `city-handover.ts` imports the wonder transfer
+  (`transferLegendaryWondersForCity`), brings the new owner's spies home (#1934) and takes a one-per-empire project the
+  new owner has elsewhere out of the city's queue (#2308): capture, breakaway reconquest and secession, loyalty flip,
+  spy incitement, treaty cession. Only `city-handover.ts` imports the wonder transfer
   (`city-handover.test.ts`), so a new path cannot move the wonders and skip the rest ("a wonder follows its city",
   `city-capture-system.test.ts`).
 - **A destroyed host city takes its wonder with it** (`releaseRecordsOfRemovedCity`): the record is removed, so the
