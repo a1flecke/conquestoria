@@ -14,6 +14,7 @@ import { HOME_GUARD_ROAMERS } from './ai-home-guard';
 type GameState = Parameters<typeof removePlayerUnitFromState>[0];
 type Unit = NonNullable<GameState['units'][string]>;
 type City = ReturnType<typeof getOwnedCities>[number];
+type TreasuryStrainLevel = ReturnType<typeof getEconomyStatusForCiv>['strainLevel'];
 
 export interface ForceLifecyclePlanInput {
   readonly portfolio: MajorCivPlanPortfolio;
@@ -71,6 +72,7 @@ function hasMilitaryPlan(portfolio: MajorCivPlanPortfolio | undefined): boolean 
 /** The units over the envelope; below zero while there is room. The treasury is read only when it decides. */
 function unitsOverEnvelope(
   state: GameState, civId: string, held: number, cityCount: number, portfolio: MajorCivPlanPortfolio | undefined,
+  strain?: TreasuryStrainLevel,
 ): number {
   const fighting = majorCivWarOpponentIds(state.civilizations[civId]?.diplomacy.atWarWith ?? []).length > 0
     || hasMilitaryPlan(portfolio);
@@ -78,7 +80,7 @@ function unitsOverEnvelope(
   if (held < smallest) return held - smallest;
   const largest = forceEnvelope({ cityCount, fighting, strained: false });
   if (largest === smallest) return held - smallest;
-  const { strainLevel } = getEconomyStatusForCiv(state, civId);
+  const strainLevel = strain ?? getEconomyStatusForCiv(state, civId).strainLevel;
   return held - (strainLevel === 'high' || strainLevel === 'critical' ? smallest : largest);
 }
 
@@ -88,8 +90,11 @@ export const isLandSoldierType = (type: Unit['type']): boolean =>
   hasAICombatRole(type) && (UNIT_DEFINITIONS[type].domain ?? 'land') === 'land';
 const isLandSoldier = (unit: Unit): boolean => !unit.transportId && isLandSoldierType(unit.type);
 
-/** Whether the civilization has as many units, trained and in training, as it keeps (`forceEnvelope`). */
-export function isForceEnvelopeFull(state: GameState, civId: string): boolean {
+/**
+ * Whether the civilization has as many units, trained and in training, as it keeps (`forceEnvelope`). `strain` is the
+ * treasury's, for a caller that has read it.
+ */
+export function isForceEnvelopeFull(state: GameState, civId: string, strain?: TreasuryStrainLevel): boolean {
   const civ = state.civilizations[civId];
   if (!civ || civ.isHuman) return false;
   const cities = getOwnedCities(state, civId);
@@ -99,7 +104,7 @@ export function isForceEnvelopeFull(state: GameState, civId: string): boolean {
     const head = city.productionQueue[0];
     return head !== undefined && Object.hasOwn(UNIT_DEFINITIONS, head);
   }).length;
-  return unitsOverEnvelope(state, civId, owned + inTraining, cities.length, state.opponentAI?.majorCivs[civId]) >= 0;
+  return unitsOverEnvelope(state, civId, owned + inTraining, cities.length, state.opponentAI?.majorCivs[civId], strain) >= 0;
 }
 
 /** Whether nobody stands in the city who could hold it. */

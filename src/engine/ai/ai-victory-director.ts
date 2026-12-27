@@ -1,3 +1,4 @@
+import { getOwnedCities } from '@/systems/city-ownership';
 import type { GameState, PersonalityTraits, Tech } from '@/core/types';
 import type { LegacyPathId } from '@/core/types/legacy-victory';
 import { clamp } from '@/kernel/compare';
@@ -81,9 +82,9 @@ function scienceEta(state: GameState, civId: string): number | null {
   const building = [colonyRace.componentBuildingId, colonyRace.launchBuildingId]
     .filter(id => !civ.cities.some(cityId => state.cities[cityId]?.buildings.includes(id)))
     .reduce((sum, id) => sum + (BUILDINGS[id]?.productionCost ?? 0), 0);
-  const bestCity = Math.max(1, ...civ.cities
-    .filter(cityId => state.cities[cityId]?.owner === civId)
-    .map(cityId => estimateCityBuildOutput(state, cityId)));
+  // The project goes up in the largest city, near enough; one estimate, however many cities there are.
+  const [largest] = [...getOwnedCities(state, civId)].sort((left, right) => right.population - left.population || (left.id < right.id ? -1 : 1));
+  const bestCity = Math.max(1, largest ? estimateCityBuildOutput(state, largest.id) : 0);
   return eta(research / Math.max(1, calculateCivResearchOutput(state, civId).finalScience) + building / bestCity);
 }
 
