@@ -7,7 +7,7 @@ import {
   emitCivilizationLivenessTransitions,
   reconcileCivilizationLiveness,
 } from '@/systems/civilization-elimination-system';
-import { getCivilizationLiveness } from '@/systems/civilization-liveness';
+import { getCivilizationLiveness, withMajorCiv } from '@/systems/civilization-liveness';
 import { foundCity } from '@/systems/city-system';
 import {
   buildTerritoryTileFlippedEvents,
@@ -84,19 +84,13 @@ export function foundCityInState(
   );
   const recoveredFromNearDefeat = nextCivilization.nearDefeat === true
     && existingOwnedCityIds.length >= 1;
-  nextState = {
-    ...withCity(nextState, city),
-    civilizations: {
-      ...nextState.civilizations,
-      [settler.owner]: {
-        ...nextCivilization,
-        cities: [...existingOwnedCityIds, city.id],
-        nearDefeat: recoveredFromNearDefeat
-          ? false
-          : nextCivilization.nearDefeat,
-      },
-    },
-  };
+  nextState = withMajorCiv(withCity(nextState, city), settler.owner, current => ({
+    ...current,
+    cities: [...existingOwnedCityIds, city.id],
+    nearDefeat: recoveredFromNearDefeat
+      ? false
+      : current.nearDefeat,
+  }));
   // The settler is spent founding the city (also scrubs it from a transport manifest).
   nextState = removeUnits(nextState, [settlerId], { reason: 'consumed' }).state;
   nextState = initializeLegendaryWonderProjectsForCity(

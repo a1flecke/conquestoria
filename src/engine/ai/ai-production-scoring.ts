@@ -25,6 +25,7 @@ import { getOwnedCities } from '@/systems/city-ownership';
 import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
 import { withUnit } from '@/systems/unit-record';
 import { withCity } from '@/systems/city-record';
+import { withMajorCiv } from '@/systems/civilization-liveness';
 
 export function projectedUnitMaintenanceImpact(
   state: GameState,
@@ -39,16 +40,10 @@ export function projectedUnitMaintenanceImpact(
   const counters = draftOf(state.idCounters);
   const unit = createUnit(type, civId, city.position, counters);
   unit.id = `forecast:${cityId}:${type}`;
-  const projected: GameState = {
-    ...withUnit(state, unit),
-    civilizations: {
-      ...state.civilizations,
-      [civId]: {
-        ...civ,
-        units: [...civ.units, unit.id],
-      },
-    },
-  };
+  const projected: GameState = withMajorCiv(withUnit(state, unit), civId, current => ({
+    ...current,
+    units: [...current.units, unit.id],
+  }));
   return Math.max(0, calculateCivUnitMaintenance(projected, civId).upkeep - before);
 }
 

@@ -1,5 +1,6 @@
 import type { GameState } from '@/core/types';
 import type { AiGameState, OpponentChallenge } from '@/core/types/ai';
+import { withMajorCiv } from '@/systems/civilization-liveness';
 
 export interface OpponentChallengeProfile {
   mobilizationRounds: number;
@@ -211,12 +212,11 @@ export function setPendingChallengeForCiv(
   if (!civ) return state;
   if (challenge === resolveChallengeForCiv(state, civId)) {
     if (civ.pendingChallenge === undefined) return state;
-    const { pendingChallenge: _removed, ...withoutPending } = civ;
-    return { ...state, civilizations: { ...state.civilizations, [civId]: withoutPending } };
+    return withMajorCiv(state, civId, ({ pendingChallenge: _removed, ...withoutPending }) => withoutPending);
   }
   return civ.pendingChallenge === challenge
     ? state
-    : { ...state, civilizations: { ...state.civilizations, [civId]: { ...civ, pendingChallenge: challenge } } };
+    : withMajorCiv(state, civId, current => ({ ...current, pendingChallenge: challenge }));
 }
 
 // Applies civId's own pendingChallenge (if any) — call whenever currentPlayer
@@ -226,16 +226,9 @@ export function applyPendingChallengeForCiv(state: GameState, civId: string): Ga
   const civ = state.civilizations[civId];
   if (!civ || civ.pendingChallenge === undefined) return state;
   if (!isOpponentChallenge(civ.pendingChallenge)) {
-    const { pendingChallenge: _removed, ...withoutPending } = civ;
-    return { ...state, civilizations: { ...state.civilizations, [civId]: withoutPending } };
+    return withMajorCiv(state, civId, ({ pendingChallenge: _removed, ...withoutPending }) => withoutPending);
   }
-  return {
-    ...state,
-    civilizations: {
-      ...state.civilizations,
-      [civId]: { ...civ, challenge: civ.pendingChallenge, pendingChallenge: undefined },
-    },
-  };
+  return withMajorCiv(state, civId, current => ({ ...current, challenge: current.pendingChallenge, pendingChallenge: undefined }));
 }
 
 export function applyPendingOpponentChallenge(state: GameState): GameState {

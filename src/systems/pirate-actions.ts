@@ -16,6 +16,7 @@ import { removeUnits } from '@/systems/unit-removal-system';
 import { getVisibility, isVisible } from './fog-of-war';
 import { surviveLethalHitWithGeneTherapy } from '@/systems/gene-therapy-system';
 import { isPirateTributeInForce } from '@/systems/pirate-lapse';
+import { withMajorCiv } from '@/systems/civilization-liveness';
 
 export interface PirateActionQuote {
   available: boolean;
@@ -129,7 +130,6 @@ export function payPirateTribute(state: GameState, factionId: string, civId: str
   if (!quote.available) return failure(state, quote.reason ?? 'Tribute is unavailable.', quote.cost);
   const pirates = state.pirates!;
   const faction = requireIndex(pirates.factions, factionId);
-  const civ = requireIndex(state.civilizations, civId);
   const demandByCiv = { ...faction.demandByCiv };
   delete demandByCiv[civId];
   const intent = faction.intent?.targetCivId === civId ? null : faction.intent;
@@ -145,8 +145,7 @@ export function payPirateTribute(state: GameState, factionId: string, civId: str
   return {
     ok: true,
     state: {
-      ...state,
-      civilizations: { ...state.civilizations, [civId]: { ...civ, gold: civ.gold - quote.cost } },
+      ...withMajorCiv(state, civId, current => ({ ...current, gold: current.gold - quote.cost })),
       pirates: { ...pirates, factions: { ...pirates.factions, [factionId]: nextFaction } },
     },
     reason: null,
@@ -274,7 +273,6 @@ export function hirePirateFlotilla(
   if (!quote.available) return failure(state, quote.reason ?? 'Contract is unavailable.', quote.cost);
   const pirates = state.pirates!;
   const faction = requireIndex(pirates.factions, factionId);
-  const employer = requireIndex(state.civilizations, employerId);
   const contract = {
     employerId,
     targetId,
@@ -287,8 +285,7 @@ export function hirePirateFlotilla(
   return {
     ok: true,
     state: {
-      ...state,
-      civilizations: { ...state.civilizations, [employerId]: { ...employer, gold: employer.gold - quote.cost } },
+      ...withMajorCiv(state, employerId, current => ({ ...current, gold: current.gold - quote.cost })),
       pirates: { ...pirates, factions: { ...pirates.factions, [factionId]: { ...faction, contract, intent: null } } },
     },
     reason: null,
@@ -339,22 +336,16 @@ export function recordPirateContractRaid(
       contract.employerId,
       PIRATE_ACTION_RULES.contractExposureRelationshipPenalty,
     );
-    nextState = {
-      ...nextState,
-      civilizations: {
-        ...nextState.civilizations,
-        [contract.targetId]: {
-          ...target,
-          diplomacy: {
-            ...relationship,
-            events: [...relationship.events, {
-              type: 'pirate_contract_exposed', turn: state.turn,
-              otherCiv: contract.employerId, weight: PIRATE_ACTION_RULES.contractExposureRelationshipPenalty,
-            }],
-          },
-        },
+    nextState = withMajorCiv(nextState, contract.targetId, current => ({
+      ...current,
+      diplomacy: {
+        ...relationship,
+        events: [...relationship.events, {
+          type: 'pirate_contract_exposed', turn: state.turn,
+          otherCiv: contract.employerId, weight: PIRATE_ACTION_RULES.contractExposureRelationshipPenalty,
+        }],
       },
-    };
+    }));
   }
   nextState = addNotification(
     nextState,

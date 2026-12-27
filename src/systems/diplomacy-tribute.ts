@@ -17,7 +17,7 @@ import type { PendingEvent } from '@/kernel/event-bus';
 import type { Result } from '@/kernel/result';
 import type { GameState } from '@/core/types';
 import type { PendingDiplomaticRequest, Treaty, TributeTerms } from '@/core/types/diplomacy';
-import { getCivilizationLiveness } from './civilization-liveness';
+import { getCivilizationLiveness, requireMajorCiv, withMajorCiv } from './civilization-liveness';
 import { hasMetCivilization } from './discovery-system';
 import { getRelationship, hasTreatyBetween, isAtWar } from './diplomacy-queries';
 import { commitTributeAgreement } from './diplomacy-treaties';
@@ -269,17 +269,11 @@ export function getTributeDemandStanding(state: GameState, demanderId: string, t
 export type TributeDemandResult = Result<{ state: GameState; request: PendingDiplomaticRequest; events: readonly PendingEvent[] }, TributeDenialReason, { state: GameState; events: readonly PendingEvent[] }>;
 
 function withEvent(state: GameState, civId: string, type: string, otherCiv: string): GameState {
-  const civ = requireIndex(state.civilizations, civId);
-  return {
-    ...state,
-    civilizations: {
-      ...state.civilizations,
-      [civId]: {
-        ...civ,
-        diplomacy: { ...civ.diplomacy, events: [...civ.diplomacy.events, { type, turn: state.turn, otherCiv, weight: 1 }] },
-      },
-    },
-  };
+  requireMajorCiv(state.civilizations, civId, 'tribute event');
+  return withMajorCiv(state, civId, current => ({
+    ...current,
+    diplomacy: { ...current.diplomacy, events: [...current.diplomacy.events, { type, turn: state.turn, otherCiv, weight: 1 }] },
+  }));
 }
 
 /**

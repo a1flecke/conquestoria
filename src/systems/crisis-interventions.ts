@@ -4,6 +4,7 @@
 import type { ActiveCrisis, GameState } from '@/core/types';
 import type { EventBus } from '@/kernel/event-bus';
 import { getCityAppeaseCost } from './faction-commands';
+import { withMajorCiv } from '@/systems/civilization-liveness';
 
 export function applyQuarantine(
   state: GameState,
@@ -66,8 +67,7 @@ export function applyRemedy(
     ok: true,
     message: `Remedy underway — cured in 2 turns for ${cost} gold.`,
     state: {
-      ...state,
-      civilizations: { ...state.civilizations, [crisis.targetCivId]: { ...civ, gold: civ.gold - cost } },
+      ...withMajorCiv(state, crisis.targetCivId, current => ({ ...current, gold: current.gold - cost })),
       activeCrises: { ...(state.activeCrises ?? {}), [crisisId]: updated },
     },
   };
@@ -125,11 +125,7 @@ export function applyEmpireContainment(
     ok: true,
     message: `Nationwide remedy underway in ${targetCityIds.length} cities for ${goldCost} gold.`,
     state: {
-      ...state,
-      civilizations: {
-        ...state.civilizations,
-        [crisis.targetCivId]: { ...civ, gold: civ.gold - goldCost },
-      },
+      ...withMajorCiv(state, crisis.targetCivId, current => ({ ...current, gold: current.gold - goldCost })),
       activeCrises: { ...(state.activeCrises ?? {}), [crisisId]: updated },
     },
   };

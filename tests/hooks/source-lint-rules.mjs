@@ -41,6 +41,14 @@ const cases = [
   },
   {
     rule: 'no-restricted-syntax',
+    bad: `declare const state: { civilizations: Record<string, { gold: number }> }; declare const id: string;
+      export const next = { ...state, civilizations: { ...state.civilizations, [id]: { gold: 0 } } };`,
+    good: `import type { GameState } from '@/core/types'; import { withMajorCiv } from '@/systems/civilization-liveness';
+      declare const state: GameState; declare const id: string;
+      export const next = withMajorCiv(state, id, civ => ({ ...civ, gold: 0 }));`,
+  },
+  {
+    rule: 'no-restricted-syntax',
     bad: 'export function compareIds(a: string, b: string) { return a.localeCompare(b); }',
     good: "export { compareIds } from '@/kernel/compare';",
   },

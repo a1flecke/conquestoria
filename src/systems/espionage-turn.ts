@@ -381,17 +381,11 @@ function applySpyTurnEvents(
         if (missionType === 'misinformation_campaign' && result.researchPenaltyTurns && result.researchPenaltyMultiplier !== undefined) {
           const targetCiv = state.civilizations[targetCivId];
           if (targetCiv) {
-            state = {
-              ...state,
-              civilizations: {
-                ...state.civilizations,
-                [targetCivId]: {
-                  ...targetCiv,
-                  researchPenaltyTurns: result.researchPenaltyTurns as number,
-                  researchPenaltyMultiplier: result.researchPenaltyMultiplier as number,
-                },
-              },
-            };
+            state = withMajorCiv(state, targetCivId, current => ({
+              ...current,
+              researchPenaltyTurns: result.researchPenaltyTurns as number,
+              researchPenaltyMultiplier: result.researchPenaltyMultiplier as number,
+            }));
           }
         }
 

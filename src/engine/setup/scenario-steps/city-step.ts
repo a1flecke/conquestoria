@@ -8,6 +8,7 @@ import { initializeLegendaryWonderProjectsForCity } from '@/systems/legendary-wo
 import { hexKey } from '@/kernel/hex-utils';
 import { ScenarioError, type CityStep } from '@/engine/setup/scenario-types';
 import { withCity } from '@/systems/city-record';
+import { withMajorCiv } from '@/systems/civilization-liveness';
 
 export function applyCityStep(state: GameState, step: CityStep): GameState {
   const civ = state.civilizations[step.civId];
@@ -37,12 +38,8 @@ export function applyCityStep(state: GameState, step: CityStep): GameState {
   };
 
   let nextState: GameState = {
-    ...withCity(state, city),
+    ...withMajorCiv(withCity(state, city), step.civId, current => ({ ...current, cities: [...current.cities, city.id] })),
     idCounters,
-    civilizations: {
-      ...state.civilizations,
-      [step.civId]: { ...civ, cities: [...civ.cities, city.id] },
-    },
   };
   nextState = initializeLegendaryWonderProjectsForCity(nextState, step.civId, city.id);
   nextState = recalculateTerritory(nextState, { reason: 'founding', preserveForeignHolders: true }).state;

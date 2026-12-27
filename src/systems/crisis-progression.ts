@@ -28,6 +28,7 @@ import { calculateProjectedCityYields } from './city-work-system';
 import { resolveCivilizationEra } from './tech-definitions';
 import { cureImmunityWindow } from './crisis-effects';
 import { withUnit } from '@/systems/unit-record';
+import { withMajorCiv } from '@/systems/civilization-liveness';
 
 // ── Outbreak resolver ────────────────────────────────────────────────────────
 
@@ -628,13 +629,7 @@ function tickHuntCrisis(
   const killerCivId = working.lastHuntKillerCivId ?? working.targetCivId;
   const killerCiv = nextState.civilizations[killerCivId];
   if (killerCiv) {
-    nextState = {
-      ...nextState,
-      civilizations: {
-        ...nextState.civilizations,
-        [killerCivId]: { ...killerCiv, feastUntilTurn: nextState.turn + 5 },
-      },
-    };
+    nextState = withMajorCiv(nextState, killerCivId, current => ({ ...current, feastUntilTurn: nextState.turn + 5 }));
   }
   // Hunt-their-foe (#526 MR6): killerCivId is only ever recorded as a real major-civ id
   // (hunt-crisis-linkage.ts's isMajorCivOwner check), so "differs from the target" alone

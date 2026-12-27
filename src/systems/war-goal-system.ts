@@ -6,6 +6,7 @@ import type { WarGoal, WarGoalKind, WarGoalStatus } from '@/core/types/diplomacy
 import { isAtWar } from '@/systems/diplomacy-queries';
 import { applyTreachery, broadcastTreacheryPenalty } from '@/systems/diplomacy-treachery';
 import { recordGoalDeclared } from '@/systems/war-history-system';
+import { withMajorCiv } from '@/systems/civilization-liveness';
 
 export const WAR_GOAL_KINDS: readonly WarGoalKind[] = ['conquer_city', 'liberate_city', 'force_vassalage'];
 
@@ -77,19 +78,13 @@ export function declareWarGoal(
       : 0,
     overreachPenaltyApplied: existingGoal?.overreachPenaltyApplied ?? false,
   };
-  const next = {
-    ...state,
-    civilizations: {
-      ...state.civilizations,
-      [civId]: {
-        ...civ,
-        diplomacy: {
-          ...civ.diplomacy,
-          warGoals: { ...civ.diplomacy.warGoals, [opponentCivId]: goal },
-        },
-      },
+  const next = withMajorCiv(state, civId, current => ({
+    ...current,
+    diplomacy: {
+      ...current.diplomacy,
+      warGoals: { ...current.diplomacy.warGoals, [opponentCivId]: goal },
     },
-  };
+  }));
   return recordGoalDeclared(next, civId, opponentCivId, kind, turn);
 }
 
@@ -149,25 +144,19 @@ export function recordWarGoalCityCapture(
   if (!civ || civ.isEliminated) return state;
   const goal = civ.diplomacy.warGoals?.[previousOwnerCivId];
   if (!goal) return state;
-  return {
-    ...state,
-    civilizations: {
-      ...state.civilizations,
-      [capturingCivId]: {
-        ...civ,
-        diplomacy: {
-          ...civ.diplomacy,
-          warGoals: {
-            ...civ.diplomacy.warGoals,
-            [previousOwnerCivId]: {
-              ...goal,
-              citiesCapturedFromOpponent: (Number.isFinite(goal.citiesCapturedFromOpponent) ? Math.max(0, goal.citiesCapturedFromOpponent) : 0) + 1,
-            },
-          },
+  return withMajorCiv(state, capturingCivId, current => ({
+    ...current,
+    diplomacy: {
+      ...current.diplomacy,
+      warGoals: {
+        ...current.diplomacy.warGoals,
+        [previousOwnerCivId]: {
+          ...goal,
+          citiesCapturedFromOpponent: (Number.isFinite(goal.citiesCapturedFromOpponent) ? Math.max(0, goal.citiesCapturedFromOpponent) : 0) + 1,
         },
       },
     },
-  };
+  }));
 }
 
 /**
@@ -189,19 +178,13 @@ export function applyWarGoalOverreachIfNeeded(
   if (getWarGoalStatus(state, civId, opponentCivId) !== 'exceeded') return { state: state, events };
 
   const withTreachery = applyTreachery(civ.diplomacy, 'war_goal_overreach');
-  let next: GameState = {
-    ...state,
-    civilizations: {
-      ...state.civilizations,
-      [civId]: {
-        ...civ,
-        diplomacy: {
-          ...withTreachery,
-          warGoals: { ...withTreachery.warGoals, [opponentCivId]: { ...goal, overreachPenaltyApplied: true } },
-        },
-      },
+  let next: GameState = withMajorCiv(state, civId, current => ({
+    ...current,
+    diplomacy: {
+      ...withTreachery,
+      warGoals: { ...withTreachery.warGoals, [opponentCivId]: { ...goal, overreachPenaltyApplied: true } },
     },
-  };
+  }));
   const allDipStates = Object.fromEntries(
     Object.entries(next.civilizations)
       .filter(([id, c]) => id === civId || !c.isEliminated)

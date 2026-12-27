@@ -3,6 +3,7 @@ import type { GameState } from '@/core/types';
 import { resolveStrategicStrike, type StrategicStrikeResult } from '@/systems/strategic-strike-system';
 import { isStrategicStrikeRetaliation } from '@/systems/strategic-launch-system';
 import { getWitnessCivIds, applyBilateralRelationshipDelta } from '@/systems/crisis-interaction-definitions';
+import { withMajorCiv } from '@/systems/civilization-liveness';
 
 // #545 spec §11: unprovoked first use is a much harsher penalty than
 // retaliation against a civ that struck you first. No separate
@@ -31,19 +32,13 @@ function recordStrategicStrikeReceived(state: GameState, actorId: string, target
   if (!targetCiv) return state;
   const receivedFrom = targetCiv.diplomacy.strategicStrikesReceivedFrom ?? [];
   if (receivedFrom.includes(actorId)) return state;
-  return {
-    ...state,
-    civilizations: {
-      ...state.civilizations,
-      [targetCivId]: {
-        ...targetCiv,
-        diplomacy: {
-          ...targetCiv.diplomacy,
-          strategicStrikesReceivedFrom: [...receivedFrom, actorId],
-        },
-      },
+  return withMajorCiv(state, targetCivId, current => ({
+    ...current,
+    diplomacy: {
+      ...current.diplomacy,
+      strategicStrikesReceivedFrom: [...receivedFrom, actorId],
     },
-  };
+  }));
 }
 
 /**

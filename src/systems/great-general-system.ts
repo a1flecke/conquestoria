@@ -19,6 +19,7 @@ import {
 import { removeUnits } from '@/systems/unit-removal-system';
 import { clamp } from '@/kernel/compare';
 import { withUnit } from '@/systems/unit-record';
+import { withMajorCiv } from '@/systems/civilization-liveness';
 
 /**
  * Threshold formula (contract §13 — "data-driven and not yet locked", this
@@ -295,29 +296,25 @@ export function spawnGeneralForCiv(
   };
 
   return {
-    ...withUnit(state, newUnit),
-    idCounters,
-    civilizations: {
-      ...state.civilizations,
-      [civId]: {
-        ...civ,
-        units: [...civ.units, newUnit.id],
-        generalProgress: {
-          points: civ.generalProgress?.points ?? 0,
-          generalsEarned: (civ.generalProgress?.generalsEarned ?? 0) + 1,
-        },
-        generalHistory: [
-          ...(civ.generalHistory ?? []),
-          {
-            unitId: newUnit.id,
-            generalDefinitionId,
-            spawnedTurn: state.turn,
-            // #887 MR1: the chronicle opens with the spawn moment.
-            careerEvents: [{ type: 'spawned', turn: state.turn }],
-          },
-        ],
+    ...withMajorCiv(withUnit(state, newUnit), civId, current => ({
+      ...current,
+      units: [...current.units, newUnit.id],
+      generalProgress: {
+        points: current.generalProgress?.points ?? 0,
+        generalsEarned: (current.generalProgress?.generalsEarned ?? 0) + 1,
       },
-    },
+      generalHistory: [
+        ...(current.generalHistory ?? []),
+        {
+          unitId: newUnit.id,
+          generalDefinitionId,
+          spawnedTurn: state.turn,
+          // #887 MR1: the chronicle opens with the spawn moment.
+          careerEvents: [{ type: 'spawned', turn: state.turn }],
+        },
+      ],
+    })),
+    idCounters,
     pendingGeneralCandidateChoices: (state.pendingGeneralCandidateChoices ?? [])
       .filter(choice => choice.civId !== civId),
   };
@@ -482,7 +479,7 @@ export function retireGeneralsAtTurnEnd(state: GameState, civId: string): Comman
 
   // The career ledger (`generalHistory`) intentionally outlives the unit; only the live unit leaves.
   return { state: removeUnits(
-    { ...state, civilizations: { ...state.civilizations, [civId]: { ...civ, generalHistory } } },
+    withMajorCiv(state, civId, current => ({ ...current, generalHistory })),
     retiring.map(general => general.id),
     { reason: 'consumed' },
   ).state, events };

@@ -1,4 +1,3 @@
-import { requireIndex } from '@/systems/record-entry';
 /**
  * Diplomacy state primitives: build a civ's `DiplomacyState`, and the small
  * single-state writes every other diplomacy domain builds on (relationship
@@ -11,6 +10,7 @@ import type { GameState } from '@/core/types';
 import type { DiplomacyState } from '@/core/types/diplomacy';
 import type { Draft } from '@/kernel/immutability';
 import { clamp } from '@/kernel/compare';
+import { requireMajorCiv, withMajorCiv } from '@/systems/civilization-liveness';
 
 export function createDiplomacyState(
   allCivIds: string[],
@@ -110,6 +110,6 @@ export function decayEvents(state: DiplomacyState, currentTurn: number): Diploma
 
 // #910 GameState-level setter shared by the war and vassalage transitions.
 export function withDiplomacy(state: GameState, civId: string, diplomacy: DiplomacyState): GameState {
-  const civ = requireIndex(state.civilizations, civId);
-  return { ...state, civilizations: { ...state.civilizations, [civId]: { ...civ, diplomacy } } };
+  requireMajorCiv(state.civilizations, civId, 'withDiplomacy');
+  return withMajorCiv(state, civId, current => ({ ...current, diplomacy }));
 }

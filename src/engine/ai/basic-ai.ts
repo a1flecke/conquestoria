@@ -123,7 +123,7 @@ import { restWoundedIdleUnits } from './ai-idle-rest';
 import { retirePeacetimeSurplusUnits } from './ai-force-lifecycle';
 import { strikeOpportunities } from './ai-opportunity-strikes';
 import { processAIResettlement } from './ai-resettlement';
-import { getCivilizationLiveness } from '@/systems/civilization-liveness';
+import { getCivilizationLiveness, withMajorCiv } from '@/systems/civilization-liveness';
 import {
   blocksSpyProcurement,
   prepareMajorCivStrategicPlan,
@@ -248,7 +248,10 @@ function abandonLostLegendaryWonderRace(state: GameState, civId: string): Abando
     const currentProjects = nextState.legendaryWonderProjects ?? {};
 
     nextState = {
-      ...nextState,
+      ...withMajorCiv(nextState, civId, current => ({
+        ...current,
+        gold: current.gold + compensation.goldRefund,
+      })),
       cities: city ? {
         ...nextState.cities,
         [city.id]: {
@@ -257,13 +260,6 @@ function abandonLostLegendaryWonderRace(state: GameState, civId: string): Abando
           productionProgress: compensation.transferableProduction,
         },
       } : nextState.cities,
-      civilizations: {
-        ...nextState.civilizations,
-        [civId]: {
-          ...requireIndex(nextState.civilizations, civId),
-          gold: requireIndex(nextState.civilizations, civId).gold + compensation.goldRefund,
-        },
-      },
       legendaryWonderProjects: {
         ...currentProjects,
         [projectKey]: {
@@ -1708,15 +1704,11 @@ function processAITurnInternal(
             const newUnit = createUnit(capturedSpy.unitType, victimCivId, homeTile, idCounters);
             expelledSpyId = newUnit.id;
             newState = {
-              ...withUnit(newState, newUnit),
+              ...withMajorCiv(withUnit(newState, newUnit), victimCivId, current => ({
+                ...current,
+                units: [...current.units, newUnit.id],
+              })),
               idCounters,
-              civilizations: {
-                ...newState.civilizations,
-                [victimCivId]: {
-                  ...requireIndex(newState.civilizations, victimCivId),
-                  units: [...requireIndex(newState.civilizations, victimCivId).units, newUnit.id],
-                },
-              },
             };
             const { [capturedSpy.id]: _old, ...rest } = updatedOwnerEsp.spies;
             newState = {

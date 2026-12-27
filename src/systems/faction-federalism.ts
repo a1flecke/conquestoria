@@ -3,6 +3,7 @@
 // flips the stance. The relief *amount* it buys lives in faction-relief.ts, which imports this module
 // (never the reverse), so the policy never depends on the pressure model.
 import type { GameState } from '../core/types';
+import { withMajorCiv } from '@/systems/civilization-liveness';
 
 // #927 Rung 6 (final) — Federal Autonomy. The only rung that is a real
 // tradeoff rather than a free lever: a persistent civ-wide toggle (not an
@@ -77,12 +78,6 @@ export function setFederalismStance(state: GameState, civId: string, enabled: bo
     message: enabled
       ? 'Federal Autonomy enabled — administrative relief begins, at reduced central gold income.'
       : 'Federal Autonomy disabled — full central gold income resumes.',
-    state: {
-      ...state,
-      civilizations: {
-        ...state.civilizations,
-        [civId]: { ...civ, federalismEnabled: enabled, federalismChangedTurn: state.turn },
-      },
-    },
+    state: withMajorCiv(state, civId, current => ({ ...current, federalismEnabled: enabled, federalismChangedTurn: state.turn })),
   };
 }

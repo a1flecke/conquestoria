@@ -31,6 +31,7 @@ import { applyCampDestructionAtTarget } from '@/systems/barbarian-system';
 import { removeUnits } from '@/systems/unit-removal-system';
 import { withUnit } from '@/systems/unit-record';
 import { withCity } from '@/systems/city-record';
+import { withMajorCiv } from '@/systems/civilization-liveness';
 
 export type AITacticalAction =
   | { kind: 'attack'; unitId: string; targetUnitId: string }
@@ -290,16 +291,12 @@ export function applyPredictedAction(
         if (tile) tiles[key] = { ...tile, owner: context.actorId };
       }
       const next: GameState = {
-        ...withCity(state, city),
+        ...withMajorCiv(withCity(state, city), context.actorId, current => ({
+          ...current,
+          cities: [...current.cities, city.id],
+        })),
         idCounters,
         map: { ...state.map, tiles },
-        civilizations: {
-          ...state.civilizations,
-          [context.actorId]: {
-            ...civ,
-            cities: [...civ.cities, city.id],
-          },
-        },
       };
       return removeUnits(next, [unit.id], { reason: 'consumed' }).state;
     }

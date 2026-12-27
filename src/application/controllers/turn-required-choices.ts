@@ -6,6 +6,7 @@ import { getAvailableTechs, getEffectiveTechCost, getTechById } from '@/systems/
 import { getProductionDisplayName } from '@/systems/city-production-presentation';
 import { estimateTurnsToComplete } from '@/systems/pacing-model';
 import type { TurnFlowController, TurnFlowControllerDeps } from './turn-flow-shared';
+import { withMajorCiv } from '@/systems/civilization-liveness';
 
 type GameState = ReturnType<TurnFlowControllerDeps['session']['getState']>;
 
@@ -206,13 +207,7 @@ export function createTurnRequiredChoices(deps: TurnFlowControllerDeps): TurnReq
             refreshRequiredChoicesAfterAction();
             return;
           }
-          session.commit({
-            ...session.getState(),
-            civilizations: {
-              ...session.getState().civilizations,
-              [session.getState().currentPlayer]: { ...civ, techState: nextTechState },
-            },
-          });
+          session.commit(withMajorCiv(session.getState(), session.getState().currentPlayer, current => ({ ...current, techState: nextTechState })));
           deps.showNotification(`Researching ${getTechById(techId)?.name ?? techId}...`, 'info');
           refreshRequiredChoicesAfterAction();
         },

@@ -18,6 +18,7 @@ import { isPiratePressureEligible } from './world-pressure-eligibility';
 import { resolveCivilizationEra } from './tech-definitions';
 import { buildUnitOccupancy } from './unit-occupancy';
 import { withUnit } from '@/systems/unit-record';
+import { withMajorCiv } from '@/systems/civilization-liveness';
 
 export const PIRATE_OWNER = 'pirate';
 
@@ -610,17 +611,11 @@ export function recordCombatForCiv(state: GameState, civId: string, position: He
   }
   if (!landmassId) return state;
 
-  return {
-    ...state,
-    civilizations: {
-      ...state.civilizations,
-      [civId]: {
-        ...civ,
-        lastCombatTurnByLandmass: {
-          ...(civ.lastCombatTurnByLandmass ?? {}),
-          [landmassId]: state.turn,
-        },
-      },
+  return withMajorCiv(state, civId, current => ({
+    ...current,
+    lastCombatTurnByLandmass: {
+      ...(current.lastCombatTurnByLandmass ?? {}),
+      [landmassId]: state.turn,
     },
-  };
+  }));
 }

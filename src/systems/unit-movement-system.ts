@@ -46,6 +46,7 @@ import { isNavalTransportUnit, syncTransportCargoPositions } from '@/systems/tra
 import { syncCarrierBasedAircraft } from '@/systems/air-base-state';
 import { settleTechsCompletedSince } from './tech-completion-system';
 import { withUnit } from '@/systems/unit-record';
+import { withMajorCiv } from '@/systems/civilization-liveness';
 
 export interface WonderDiscoveryResult {
   wonderId: string;
@@ -263,16 +264,10 @@ export function executeValidatedUnitMove(
     unit => getVisionBonus(unit.type, movementCompletedTechs, movementActiveNPs),
     getCivCityVisionBonus(nextState, options.civId),
   );
-  nextState = {
-    ...nextState,
-    civilizations: {
-      ...nextState.civilizations,
-      [options.civId]: {
-        ...requireIndex(nextState.civilizations, options.civId),
-        visibility: visibilityResult.visibility,
-      },
-    },
-  };
+  nextState = withMajorCiv(nextState, options.civId, current => ({
+    ...current,
+    visibility: visibilityResult.visibility,
+  }));
   nextState = refreshLastSeenPresentationsForCiv(nextState, options.civId, visibilityResult);
   const revealedTiles = visibilityResult.newlyRevealed;
   const synced = withCivilizationContactsFromVisibility(nextState, options.civId);

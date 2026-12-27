@@ -19,6 +19,7 @@ import type {
   GeneralCareerEvent,
   GeneralHistoryEntry,
 } from '@/core/types';
+import { withMajorCiv } from '@/systems/civilization-liveness';
 
 /**
  * Immutably append `event` to the `careerEvents` of `civId`'s history entry for
@@ -51,13 +52,7 @@ export function appendGeneralCareerEvent(
   const nextHistory = [...history];
   nextHistory[index] = nextEntry;
 
-  return {
-    ...state,
-    civilizations: {
-      ...state.civilizations,
-      [civId]: { ...civ, generalHistory: nextHistory },
-    },
-  };
+  return withMajorCiv(state, civId, current => ({ ...current, generalHistory: nextHistory }));
 }
 
 export interface GeneralCareerSummary {

@@ -20,6 +20,7 @@ import {
 } from '@/systems/civilization-elimination-system';
 import { clamp } from '@/kernel/compare';
 import { withCity } from '@/systems/city-record';
+import { withMajorCiv } from '@/systems/civilization-liveness';
 
 export const BREAKAWAY_ESTABLISHMENT_TURNS = 50;
 /** An established breakaway can still be talked back, once relations reach the most that peace alone gives (+30). */
@@ -330,7 +331,7 @@ export function processBreakawayTurn(state: GameState, bus: EventBus): GameState
 }
 
 function withBreakaway(state: GameState, civId: string, breakaway: BreakawayMetadata): GameState {
-  return { ...state, civilizations: { ...state.civilizations, [civId]: { ...requireIndex(state.civilizations, civId), breakaway } } };
+  return withMajorCiv(state, civId, current => ({ ...current, breakaway }));
 }
 
 /** Bring a breakaway home on an offer (`getReabsorbQuote` decides whether, and for how much). */

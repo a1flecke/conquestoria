@@ -37,7 +37,7 @@ from `GameState` is `readonly` all the way down, and the writable forms are an o
   `workingStateOf(state)`: new slots and tables around the same records, so `next.units[id] = {…}` is allowed and
   `next.units[id].health = 1` is not. Records are replaced, never written. `createNewGame` returns one.
 - **Every round phase is pure:** it takes `GameState` and returns the next one. Its caller must use the result. For one
-  unit use `withUnit`, for one city `withCity` (both linted); for another record prefer `withMajorCiv`, `withMinorCiv`, `withEspionageCiv`; `updateMajorCiv` and `replaceCity` need a `WorkingState`.
+  unit use `withUnit`, one city `withCity`, one civilization `withMajorCiv` (all linted); otherwise prefer `withMinorCiv`, `withEspionageCiv`; `updateMajorCiv` and `replaceCity` need a `WorkingState`.
 - **A helper that writes one table takes the whole `WorkingState`,** not the table: TypeScript accepts a readonly record
   where a writable one is asked for, so a table passed alone is not refused.
 - **Id counters:** an allocator takes `Draft<IdCounters>`. Published counters are refused (the never-set `published`

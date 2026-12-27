@@ -1,6 +1,7 @@
 import type { Civilization, GameState } from '@/core/types';
 import { hasMetCivilization } from '@/systems/discovery-system';
 import { isSuperweaponsEnabled } from '@/systems/superweapons-flag';
+import { withMajorCiv } from '@/systems/civilization-liveness';
 
 const MANHATTAN_PROJECT_ID = 'manhattan_project';
 
@@ -93,13 +94,7 @@ export function getStrategicArsenal(civ: Civilization): number {
 export function addWarheadToArsenal(state: GameState, civId: string): GameState {
   const civ = state.civilizations[civId];
   if (!civ || civ.isEliminated) return state;
-  return {
-    ...state,
-    civilizations: {
-      ...state.civilizations,
-      [civId]: { ...civ, strategicArsenal: getStrategicArsenal(civ) + 1 },
-    },
-  };
+  return withMajorCiv(state, civId, current => ({ ...current, strategicArsenal: getStrategicArsenal(current) + 1 }));
 }
 
 /**
@@ -112,13 +107,7 @@ export function addWarheadToArsenal(state: GameState, civId: string): GameState 
 export function spendStrategicArsenal(state: GameState, civId: string): GameState {
   const civ = state.civilizations[civId];
   if (!civ || civ.isEliminated) return state;
-  return {
-    ...state,
-    civilizations: {
-      ...state.civilizations,
-      [civId]: { ...civ, strategicArsenal: Math.max(0, getStrategicArsenal(civ) - 1) },
-    },
-  };
+  return withMajorCiv(state, civId, current => ({ ...current, strategicArsenal: Math.max(0, getStrategicArsenal(current) - 1) }));
 }
 
 /**
