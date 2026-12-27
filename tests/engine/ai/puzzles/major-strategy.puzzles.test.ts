@@ -362,7 +362,6 @@ const reorder: Puzzle[] = (['library', 'marketplace'] as const).map((building): 
     return state;
   },
   solved: orderedDefender,
-  gap: 'found by #2306: a queue with anything in it is left alone, so no defender is put first',
 }));
 
 describePuzzles('founding puzzles', founding);

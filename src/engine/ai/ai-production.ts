@@ -32,7 +32,7 @@ import { getAvailableTechs } from '@/systems/tech-system';
 import type { AIForceDemand } from './ai-unit-assignment';
 import { needsFreeQueue, standingSourcesAccept } from './ai-demand-sources';
 import {
-  canUnitFulfillAIStrategicRole, getAIStrategicRoles,
+  canUnitFulfillAIStrategicRole, getAIStrategicRoles, hasAICombatRole,
 } from '@/systems/unit-strategic-roles';
 import { weightProductionRoles } from './ai-personality';
 import { NATIONAL_INTENT_POSTURE } from './ai-national-intent-posture';
@@ -41,7 +41,8 @@ import type { ResearchScoringBaseline } from '@/systems/research-output-system';
 import { getOwnedCities } from '@/systems/city-ownership';
 import { isSpyUnitType } from '@/systems/spy-unit-types';
 import { missionaryTargets } from './ai-missionaries';
-import { hasPeacetimeSurplusCapReached } from './ai-force-lifecycle';
+import { isCityUnheld, isForceEnvelopeFull, isLandSoldierType } from './ai-force-lifecycle';
+import { completesFromOwnProduction } from '@/systems/rush-buy-system';
 import {
   toProductionAttribution,
   type AIEnqueuedProductionAttribution,
@@ -409,7 +410,9 @@ function generateWithResidual(
       const roles = getAIStrategicRoles(unit.type);
       return roles.includes('frontline') && supportDemandAllows(roles) && recipeFundableNow(state, civId, unit.type);
     });
-  const peacetimeCapReached = hasPeacetimeSurplusCapReached(state, civId);
+  // #2309: a civilization with all the units it keeps trains no more soldiers, but for a city in danger with nobody in it.
+  const armyComplete = isForceEnvelopeFull(state, civId);
+  const cityUnheld = armyComplete && isCityUnheld(state, city);
   for (const unit of offered.units) {
     if (UNIT_DEFINITIONS[unit.type].airOperation
       && !canCompleteAirUnitProduction(state, cityId, unit.type).ok) continue;
@@ -430,7 +433,7 @@ function generateWithResidual(
     }
     if (!supportDemandAllows(roles)) continue;
     const emergency = isEmergencyDemand(fulfilled, cityId);
-    if (peacetimeCapReached && !emergency && fulfilled.role !== 'settlement' && fulfilled.role !== 'trade') continue;
+    if (armyComplete && hasAICombatRole(unit.type) && !(emergency && cityUnheld)) continue;
     const maintenanceImpact = projectedUnitMaintenanceImpact(
       state,
       civId,
@@ -838,6 +841,48 @@ export function refillAIQueuesEmptiedByPurchase(
   return refillAIQueuesEmptiedByPurchaseWithReport(state, civId, emptied, demands, personality).state;
 }
 
+const isSoldierItem = (itemId: string | undefined): boolean =>
+  itemId !== undefined && Object.hasOwn(UNIT_DEFINITIONS, itemId) && isLandSoldierType(itemId as UnitType);
+
+/**
+ * #2309: a city in danger with nobody in it trains a defender before whatever it was building. A city's queue was left
+ * alone while anything stood in it, so a library went up while the enemy walked in. The work under way is lost with its
+ * place, so a head the city finishes this turn is let through first.
+ */
+function promoteUrgentDefenders(
+  state: GameState,
+  civId: string,
+  residual: AIForceDemand[],
+  personality: PersonalityTraits,
+): { state: GameState; enqueued: AIEnqueuedProductionAttribution[] } {
+  let nextState = state;
+  const enqueued: AIEnqueuedProductionAttribution[] = [];
+  for (const { id: cityId } of getOwnedCities(state, civId)) {
+    const city = requireIndex(nextState.cities, cityId);
+    if (city.productionQueue.length === 0 || isSoldierItem(city.productionQueue[0])) continue;
+    if (!residual.some(entry => entry.missing > 0 && isEmergencyDemand(entry, cityId))) continue;
+    if (!isCityUnheld(nextState, city) || completesFromOwnProduction(nextState, civId, cityId)) continue;
+    const defender = generateWithResidual(nextState, civId, cityId, residual, personality)
+      .find(candidate => candidate.fundableNow && candidate.emergencyDefenseScore > 0 && isSoldierItem(candidate.itemId));
+    if (!defender) continue;
+    let waiting = city.productionQueue.indexOf(defender.itemId);
+    let queued = nextState;
+    if (waiting < 0) {
+      const appended = enqueueCityProduction(nextState, cityId, defender.itemId);
+      if (!appended.ok) continue;
+      queued = appended.state;
+      waiting = requireIndex(queued.cities, cityId).productionQueue.length - 1;
+    }
+    const revision = requireIndex(queued.cities, cityId).productionMaterials?.queueRevision ?? 0;
+    const moved = reorderCityProductionCommand(queued, cityId, waiting, 0, revision);
+    if (!moved.ok) continue;
+    nextState = moved.state;
+    enqueued.push(toProductionAttribution(cityId, defender, 'urgent-defense'));
+    countSelectedDemand(defender, residual);
+  }
+  return { state: nextState, enqueued };
+}
+
 /**
  * `applyAIProduction` plus what it decided for cities it did not enqueue. A city with a candidate is queued
  * exactly as before; a city with NO candidate converts its output via `idleProduction` instead of wasting it
@@ -852,11 +897,13 @@ export function applyAIProductionWithReport(
   const civ = state.civilizations[civId];
   if (!civ) return { state, report: { enqueued: [], converted: {}, enqueueRefused: [], replacedWaiting: [] } };
   const residual = residualDemands(state, civId, demands);
-  const idle = getOwnedCities(state, civId)
+  // Before the empty queues are filled, so the city in danger gets the defender the demand asks for.
+  const promoted = civ.isHuman ? { state, enqueued: [] } : promoteUrgentDefenders(state, civId, residual, personality);
+  const idle = getOwnedCities(promoted.state, civId)
     .filter(city => city.productionQueue.length === 0);
-  const filled = fillEmptyAIQueues(state, civId, idle, residual, personality, 'empty-queue');
+  const filled = fillEmptyAIQueues(promoted.state, civId, idle, residual, personality, 'empty-queue');
   let nextState = filled.state;
-  const enqueued: AIEnqueuedProductionAttribution[] = [...filled.enqueued];
+  const enqueued: AIEnqueuedProductionAttribution[] = [...promoted.enqueued, ...filled.enqueued];
   const converted: Record<string, AIIdleProductionMode> = filled.converted;
   const enqueueRefused: string[] = filled.enqueueRefused;
   const replacedWaiting: AIReplacedWaiting[] = [];

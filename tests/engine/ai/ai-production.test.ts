@@ -1794,7 +1794,7 @@ describe('peacetime force-lifecycle cap & retirement (#2254)', () => {
 
   it('retires obsolete/weakest unassigned units at peace while preserving city garrison, civilians, and plan units', async () => {
     const { prepareMajorCivStrategicPlan } = await import('@/engine/ai/ai-prepared-turn');
-    const { retirePeacetimeSurplusUnits } = await import('@/engine/ai/ai-force-lifecycle');
+    const { retireSurplusUnits } = await import('@/engine/ai/ai-force-lifecycle');
     const state = setupState(['bronze_working', 'iron_working']);
     const civ = owned(state.civilizations, 'ai-1');
     const city = fixtureValue(state.cities['city-a']);
@@ -1832,7 +1832,7 @@ describe('peacetime force-lifecycle cap & retirement (#2254)', () => {
       },
     };
 
-    const next = retirePeacetimeSurplusUnits(state, 'ai-1', peacefulPrepared);
+    const next = retireSurplusUnits(state, 'ai-1', peacefulPrepared);
     const remainingIds = new Set(fixtureValue(next.civilizations['ai-1']).units);
     // Retires at most 2 surplus warriors per turn (12 -> 10).
     expect(remainingIds.size).toBe(10);
