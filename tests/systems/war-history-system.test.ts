@@ -99,7 +99,7 @@ describe('war history system (#991)', () => {
       expect(fixtureValue(state.civilizations['player-2']).diplomacy.vassalage.overlord).toBe('player-1');
       state = workingStateOf(declareMajorWar(state, 'player-1', 'player-3'));
       state = workingStateOf(declareMajorWar(state, 'player-1', 'player-4'));
-      state = workingStateOf(enqueueSettlementOffer(state, 'player-3', deadId, [], bus));
+      state = workingStateOf(enqueueSettlementOffer(state, 'player-3', deadId, []).state);
       expect(state.pendingDiplomacyRequests).toHaveLength(1);
       const before = structuredClone(state);
       const cityId = fixtureValue(state.civilizations[deadId]).cities[0];
@@ -119,11 +119,11 @@ describe('war history system (#991)', () => {
       let state = declareMajorWar(makeSovereigntyFixture(), 'player-1', 'player-2');
       const bus = new EventBus();
       if (order === 'peace-first') {
-        state = enqueuePeaceRequest(state, 'player-1', 'player-2', bus);
-        state = enqueueSettlementOffer(state, 'player-2', 'player-1', [], bus);
+        state = enqueuePeaceRequest(state, 'player-1', 'player-2').state;
+        state = enqueueSettlementOffer(state, 'player-2', 'player-1', []).state;
       } else {
-        state = enqueueSettlementOffer(state, 'player-1', 'player-2', [], bus);
-        state = enqueuePeaceRequest(state, 'player-2', 'player-1', bus);
+        state = enqueueSettlementOffer(state, 'player-1', 'player-2', []).state;
+        state = enqueuePeaceRequest(state, 'player-2', 'player-1').state;
       }
       expect(state.pendingDiplomacyRequests).toHaveLength(1);
       if (order === 'settlement-first') {

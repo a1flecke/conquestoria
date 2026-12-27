@@ -226,16 +226,14 @@ describe('every canonical writer round-trips through save/load (#1370)', () => {
    */
   const WRITER: Record<Kind, () => { state: GameState; request: PendingDiplomaticRequest; writer: string }> = {
     peace: () => {
-      const bus = new EventBus();
       const before = makeVassalageFixture();
-      const state = enqueuePeaceRequest(before, 'vassal', 'third', bus);
+      const state = enqueuePeaceRequest(before, 'vassal', 'third').state;
       const request = fixtureValue(state.pendingDiplomacyRequests![0]);
       return { state, request, writer: 'enqueuePeaceRequest' };
     },
     treaty: () => {
-      const bus = new EventBus();
       const before = makeVassalageFixture();
-      const state = enqueueTreatyProposal(before, 'vassal', 'third', 'trade_agreement', -1, bus);
+      const state = enqueueTreatyProposal(before, 'vassal', 'third', 'trade_agreement', -1).state;
       const request = fixtureValue(state.pendingDiplomacyRequests![0]);
       return { state, request, writer: 'enqueueTreatyProposal' };
     },
@@ -255,7 +253,7 @@ describe('every canonical writer round-trips through save/load (#1370)', () => {
     settlement: () => {
       const bus = new EventBus();
       const before = makeWarGoalFixture(bus);
-      const state = enqueueSettlementOffer(before, 'attacker', 'defender', [], bus);
+      const state = enqueueSettlementOffer(before, 'attacker', 'defender', []).state;
       const request = fixtureValue(state.pendingDiplomacyRequests![0]);
       return { state, request, writer: 'enqueueSettlementOffer' };
     },
@@ -321,12 +319,12 @@ describe('identity-on-game-written-state: every kind survives normalizeVassalage
     switch (kind) {
       case 'peace': {
         const before = makeVassalageFixture();
-        state = enqueuePeaceRequest(before, 'vassal', 'third', bus);
+        state = enqueuePeaceRequest(before, 'vassal', 'third').state;
         break;
       }
       case 'treaty': {
         const before = makeVassalageFixture();
-        state = enqueueTreatyProposal(before, 'vassal', 'third', 'trade_agreement', -1, bus);
+        state = enqueueTreatyProposal(before, 'vassal', 'third', 'trade_agreement', -1).state;
         break;
       }
       case 'independence': {
@@ -338,7 +336,7 @@ describe('identity-on-game-written-state: every kind survives normalizeVassalage
       }
       case 'settlement': {
         const before = makeWarGoalFixture(bus);
-        state = enqueueSettlementOffer(before, 'attacker', 'defender', [], bus);
+        state = enqueueSettlementOffer(before, 'attacker', 'defender', []).state;
         break;
       }
       case 'tribute': {
@@ -376,7 +374,7 @@ describe('per-subfamily coverage drives the full inventory through the canonical
     const before = makeVassalageFixture();
     // vassalage treaties need an active vassal candidate pair -- pick a pair
     // that satisfies the depth-1-star precondition.
-    const state = enqueueTreatyProposal(before, 'vassal', 'third', treatyType, -1, new EventBus());
+    const state = enqueueTreatyProposal(before, 'vassal', 'third', treatyType, -1).state;
     const restored = migrateSaveToCurrent(JSON.parse(JSON.stringify({ ...state, saveSchemaVersion: CURRENT_SAVE_SCHEMA_VERSION })));
     const matching = restored.pendingDiplomacyRequests!.filter(r => r.type === 'treaty');
     expect(matching).toHaveLength(1);
@@ -399,7 +397,7 @@ describe('per-subfamily coverage drives the full inventory through the canonical
     const before = makeWarGoalFixture(bus);
     const cityId = fixtureValue(before.civilizations['defender']).cities[0];
     const term = buildTerm(fixtureValue(cityId), 'defender', 'attacker');
-    const state = enqueueSettlementOffer(before, 'attacker', 'defender', [term], bus);
+    const state = enqueueSettlementOffer(before, 'attacker', 'defender', [term]).state;
     const restored = migrateSaveToCurrent(JSON.parse(JSON.stringify({ ...state, saveSchemaVersion: CURRENT_SAVE_SCHEMA_VERSION })));
     const matching = restored.pendingDiplomacyRequests!.filter(r => r.type === 'settlement');
     expect(matching).toHaveLength(1);
@@ -409,7 +407,7 @@ describe('per-subfamily coverage drives the full inventory through the canonical
   it('empty-terms settlement offer survives a round-trip (#988)', () => {
     const bus = new EventBus();
     const before = makeWarGoalFixture(bus);
-    const state = enqueueSettlementOffer(before, 'attacker', 'defender', [], bus);
+    const state = enqueueSettlementOffer(before, 'attacker', 'defender', []).state;
     const restored = migrateSaveToCurrent(JSON.parse(JSON.stringify({ ...state, saveSchemaVersion: CURRENT_SAVE_SCHEMA_VERSION })));
     const matching = restored.pendingDiplomacyRequests!.filter(r => r.type === 'settlement');
     expect(matching).toHaveLength(1);

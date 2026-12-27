@@ -184,9 +184,9 @@ describe('what the diplomacy controller tells a seat is viewer-safe (differentia
   it("answering a request addressed to another seat reveals nothing about it", () => {
     const state = buildState();
     bilateralWar(state, AI, THIRD);
-    const peace = enqueuePeaceRequest(state, AI, THIRD);
+    const peace = enqueuePeaceRequest(state, AI, THIRD).state;
     const peaceId = peace.pendingDiplomacyRequests![0]!.id;
-    const treaty = enqueueTreatyProposal(peace, AI, THIRD, 'trade_agreement', 10);
+    const treaty = enqueueTreatyProposal(peace, AI, THIRD, 'trade_agreement', 10).state;
     const treatyId = treaty.pendingDiplomacyRequests!.find(r => r.type === 'treaty')!.id;
     const script: Step[] = [
       { op: 'accept-peace', requestId: peaceId },

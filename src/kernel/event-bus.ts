@@ -11,6 +11,9 @@ export type PendingEvent = {
   [K in keyof EventMap]: Readonly<{ type: K; data: EventMap[K] }>;
 }[keyof EventMap];
 
+/** A command's new state and the events to publish for it. */
+export type CommandOutcome<State> = Readonly<{ state: State; events: readonly PendingEvent[] }>;
+
 export class EventBus {
   private listeners = new Map<string, Set<Listener<any>>>();
 
@@ -64,4 +67,10 @@ export class EventBus {
 /** Publishes a command's events in the order it listed them. */
 export function publish(bus: EventBus, events: readonly PendingEvent[]): void {
   for (const event of events) bus.emit(event.type, event.data);
+}
+
+/** Publishes a command's events and hands back its state, for a caller that still announces as it goes. */
+export function published<State>(bus: EventBus, outcome: CommandOutcome<State>): State {
+  publish(bus, outcome.events);
+  return outcome.state;
 }

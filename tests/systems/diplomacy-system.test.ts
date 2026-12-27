@@ -1,3 +1,4 @@
+import { published } from '@/kernel/event-bus';
 import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
@@ -472,7 +473,7 @@ describe('diplomacy-system', () => {
       ownedDiplomacy(owned(state.civilizations, 'player')).relationships['ai-1'] = -10;
       ownedDiplomacy(owned(state.civilizations, 'ai-1')).relationships.player = -10;
       // ai-1 had already asked the player for peace on an earlier turn.
-      const withPending = enqueuePeaceRequest(state, 'ai-1', 'player');
+      const withPending = enqueuePeaceRequest(state, 'ai-1', 'player').state;
       expect(withPending.pendingDiplomacyRequests).toHaveLength(1);
 
       // The player proposes peace straight back; the AI target consents this turn.
@@ -486,8 +487,8 @@ describe('diplomacy-system', () => {
     it('deduplicates pending peace requests across both directions for the same civ pair', () => {
       const state = makeWarState();
 
-      const first = enqueuePeaceRequest(state, 'ai-1', 'player');
-      const second = enqueuePeaceRequest(first, 'player', 'ai-1');
+      const first = enqueuePeaceRequest(state, 'ai-1', 'player').state;
+      const second = enqueuePeaceRequest(first, 'player', 'ai-1').state;
 
       expect(second.pendingDiplomacyRequests).toHaveLength(1);
       expect(getPendingPeaceRequestForPair(second, 'player', 'ai-1')).toEqual(first.pendingDiplomacyRequests?.[0]);
@@ -496,7 +497,7 @@ describe('diplomacy-system', () => {
     it('accepts a peace request only for the addressed civ and clears pair requests', () => {
       const state = makeWarState();
       const bus = new EventBus();
-      const first = enqueuePeaceRequest(state, 'ai-1', 'player');
+      const first = enqueuePeaceRequest(state, 'ai-1', 'player').state;
       const pairRequestId = first.pendingDiplomacyRequests?.[0]?.id;
       if (!pairRequestId) {
         throw new Error('expected pending peace request');
@@ -527,7 +528,7 @@ describe('diplomacy-system', () => {
 
     it('rejects a peace request only for the addressed civ and keeps war active', () => {
       const state = makeWarState();
-      const requested = enqueuePeaceRequest(state, 'ai-1', 'player');
+      const requested = enqueuePeaceRequest(state, 'ai-1', 'player').state;
       const requestId = requested.pendingDiplomacyRequests?.[0]?.id;
       if (!requestId) {
         throw new Error('expected pending peace request');
@@ -731,7 +732,7 @@ describe('diplomacy-system', () => {
     it('enqueues a proposal without touching either civ\'s treaties', () => {
       const state = makeTreatyState();
       const bus = new EventBus();
-      const next = enqueueTreatyProposal(state, 'ai-1', 'player', 'non_aggression_pact', 10, bus);
+      const next = published(bus, enqueueTreatyProposal(state, 'ai-1', 'player', 'non_aggression_pact', 10));
       expect(next.pendingDiplomacyRequests).toHaveLength(1);
       expect(next.pendingDiplomacyRequests![0]).toMatchObject({
         type: 'treaty', treatyType: 'non_aggression_pact', fromCivId: 'ai-1', toCivId: 'player', turnsRemaining: 10,
@@ -742,16 +743,16 @@ describe('diplomacy-system', () => {
 
     it('dedupes: same pair+type proposal is not enqueued twice and rejects non-finite turnsRemaining', () => {
       const state = makeTreatyState();
-      expect(enqueueTreatyProposal(state, 'ai-1', 'player', 'non_aggression_pact', Number.NaN)).toBe(state);
-      let next = enqueueTreatyProposal(state, 'ai-1', 'player', 'open_borders', -1);
-      next = enqueueTreatyProposal(next, 'player', 'ai-1', 'open_borders', -1);
+      expect(enqueueTreatyProposal(state, 'ai-1', 'player', 'non_aggression_pact', Number.NaN).state).toBe(state);
+      let next = enqueueTreatyProposal(state, 'ai-1', 'player', 'open_borders', -1).state;
+      next = enqueueTreatyProposal(next, 'player', 'ai-1', 'open_borders', -1).state;
       expect(next.pendingDiplomacyRequests).toHaveLength(1);
     });
 
     it('accept signs both sides and clears the request', () => {
       const state = makeTreatyState();
       const bus = new EventBus();
-      let next = enqueueTreatyProposal(state, 'ai-1', 'player', 'trade_agreement', -1, bus);
+      let next = published(bus, enqueueTreatyProposal(state, 'ai-1', 'player', 'trade_agreement', -1));
       const requestId = fixtureValue(next.pendingDiplomacyRequests![0]).id;
       next = acceptDiplomaticRequest(next, 'player', requestId, bus).state;
       expect(fixtureValue(next.civilizations.player).diplomacy.treaties.some(t => t.type === 'trade_agreement')).toBe(true);
@@ -762,7 +763,7 @@ describe('diplomacy-system', () => {
     it('only the recipient can accept', () => {
       const state = makeTreatyState();
       const bus = new EventBus();
-      let next = enqueueTreatyProposal(state, 'ai-1', 'player', 'alliance', -1);
+      let next = enqueueTreatyProposal(state, 'ai-1', 'player', 'alliance', -1).state;
       const requestId = fixtureValue(next.pendingDiplomacyRequests![0]).id;
       const after = acceptDiplomaticRequest(next, 'ai-1', requestId, bus).state; // proposer cannot self-accept
       expect(fixtureValue(after.civilizations.player).diplomacy.treaties).toHaveLength(0);
@@ -770,7 +771,7 @@ describe('diplomacy-system', () => {
 
     it('refuses (typed, state untouched) a treaty proposal that becomes invalid before the recipient accepts it (#1221)', () => {
       const state = makeTreatyState();
-      const proposed = enqueueTreatyProposal(state, 'ai-1', 'player', 'trade_agreement', -1);
+      const proposed = enqueueTreatyProposal(state, 'ai-1', 'player', 'trade_agreement', -1).state;
       const requestId = fixtureValue(proposed.pendingDiplomacyRequests![0]).id;
       ownedDiplomacy(owned(proposed.civilizations, 'player')).atWarWith = ['ai-1'];
       ownedDiplomacy(owned(proposed.civilizations, 'ai-1')).atWarWith = ['player'];
@@ -786,7 +787,7 @@ describe('diplomacy-system', () => {
 
     it('reject clears the request with no relationship penalty', () => {
       const state = makeTreatyState();
-      let next = enqueueTreatyProposal(state, 'ai-1', 'player', 'alliance', -1);
+      let next = enqueueTreatyProposal(state, 'ai-1', 'player', 'alliance', -1).state;
       const before = fixtureValue(next.civilizations.player).diplomacy.relationships['ai-1'] ?? 0;
       const requestId = fixtureValue(next.pendingDiplomacyRequests![0]).id;
       next = rejectDiplomaticRequest(next, 'player', requestId);
@@ -799,7 +800,7 @@ describe('diplomacy-system', () => {
       const bus = new EventBus();
       const declined: unknown[] = [];
       bus.on('diplomacy:treaty-declined', e => declined.push(e));
-      let next = enqueueTreatyProposal(state, 'ai-1', 'player', 'alliance', -1);
+      let next = enqueueTreatyProposal(state, 'ai-1', 'player', 'alliance', -1).state;
       const requestId = fixtureValue(next.pendingDiplomacyRequests![0]).id;
 
       next = rejectDiplomaticRequest(next, 'player', requestId, bus);
@@ -813,7 +814,7 @@ describe('diplomacy-system', () => {
       const bus = new EventBus();
       const declined: unknown[] = [];
       bus.on('diplomacy:treaty-declined', e => declined.push(e));
-      let next = enqueueTreatyProposal(state, 'ai-1', 'player', 'alliance', -1);
+      let next = enqueueTreatyProposal(state, 'ai-1', 'player', 'alliance', -1).state;
       const requestId = fixtureValue(next.pendingDiplomacyRequests![0]).id;
 
       next = rejectDiplomaticRequest(next, 'player', requestId); // no bus
@@ -824,7 +825,7 @@ describe('diplomacy-system', () => {
 
     it('proposals expire after 10 turns (pruned by the turn processor)', () => {
       const state = makeTreatyState();
-      let next = enqueueTreatyProposal(state, 'ai-1', 'player', 'open_borders', -1);
+      let next = enqueueTreatyProposal(state, 'ai-1', 'player', 'open_borders', -1).state;
       next = { ...next, turn: next.turn + 11 };
       next = pruneExpiredDiplomaticRequests(next);
       expect(next.pendingDiplomacyRequests).toHaveLength(0);
@@ -832,7 +833,7 @@ describe('diplomacy-system', () => {
 
     it('does not prune a peace request or treaty proposal before its 10-turn TTL', () => {
       const state = makeTreatyState();
-      let next = enqueueTreatyProposal(state, 'ai-1', 'player', 'open_borders', -1);
+      let next = enqueueTreatyProposal(state, 'ai-1', 'player', 'open_borders', -1).state;
       next = { ...next, turn: next.turn + 9 };
       next = pruneExpiredDiplomaticRequests(next);
       expect(next.pendingDiplomacyRequests).toHaveLength(1);
@@ -854,7 +855,7 @@ describe('diplomacy-system', () => {
       const state = makeTreatyState();
       owned(state.civilizations, 'ai-1').strategicArsenal = 2;
       owned(state.civilizations, 'player').strategicArsenal = 1;
-      const proposed = enqueueTreatyProposal(state, 'ai-1', 'player', 'arms_control_pact', -1);
+      const proposed = enqueueTreatyProposal(state, 'ai-1', 'player', 'arms_control_pact', -1).state;
       const requestId = fixtureValue(proposed.pendingDiplomacyRequests![0]).id;
 
       // Arsenal changes between proposal and accept -- the cap must reflect
@@ -1080,8 +1081,8 @@ describe('#1992 — peace-request lifecycle, model-checked', () => {
     bus.on('diplomacy:treaty-proposed', () => events.push('treaty'));
     bus.on('diplomacy:peace-requested', () => events.push('peace'));
 
-    expect(enqueueTreatyProposal(state, 'player', 'player', 'open_borders', 10, bus)).toBe(state);
-    expect(enqueuePeaceRequest(state, 'player', 'player', bus)).toBe(state);
+    expect(published(bus, enqueueTreatyProposal(state, 'player', 'player', 'open_borders', 10))).toBe(state);
+    expect(published(bus, enqueuePeaceRequest(state, 'player', 'player'))).toBe(state);
     expect(events).toEqual([]);
   });
 
@@ -1097,10 +1098,10 @@ describe('#1992 — peace-request lifecycle, model-checked', () => {
       },
     };
     const bus = new EventBus();
-    expect(enqueueTreatyProposal(eliminated, 'player', 'ai-1', 'open_borders', 10, bus)).toBe(eliminated);
-    expect(enqueueTreatyProposal(eliminated, 'ai-1', 'player', 'open_borders', 10, bus)).toBe(eliminated);
-    expect(enqueuePeaceRequest(eliminated, 'player', 'ai-1', bus)).toBe(eliminated);
-    expect(enqueuePeaceRequest(eliminated, 'ai-1', 'player', bus)).toBe(eliminated);
+    expect(published(bus, enqueueTreatyProposal(eliminated, 'player', 'ai-1', 'open_borders', 10))).toBe(eliminated);
+    expect(published(bus, enqueueTreatyProposal(eliminated, 'ai-1', 'player', 'open_borders', 10))).toBe(eliminated);
+    expect(published(bus, enqueuePeaceRequest(eliminated, 'player', 'ai-1'))).toBe(eliminated);
+    expect(published(bus, enqueuePeaceRequest(eliminated, 'ai-1', 'player'))).toBe(eliminated);
     expect(hasArmsControlTreaty(eliminated, 'player')).toBe(false);
 
     const dip = createDiplomacyState(['player', 'ai-1'], 'player');
@@ -1202,7 +1203,7 @@ describe('#1992 — peace-request lifecycle, model-checked', () => {
     expect(signTreaty(baseDip, 'player', 'ai-1', 'arms_control_pact', 10, 1, Number.NaN)).toBe(baseDip);
 
     const nanTurnState = { ...warBase, turn: Number.NaN };
-    expect(enqueueTreatyProposal(nanTurnState, 'player', 'ai-1', 'open_borders', 10)).toBe(nanTurnState);
-    expect(enqueuePeaceRequest(nanTurnState, 'player', 'ai-1')).toBe(nanTurnState);
+    expect(enqueueTreatyProposal(nanTurnState, 'player', 'ai-1', 'open_borders', 10).state).toBe(nanTurnState);
+    expect(enqueuePeaceRequest(nanTurnState, 'player', 'ai-1').state).toBe(nanTurnState);
   });
 });

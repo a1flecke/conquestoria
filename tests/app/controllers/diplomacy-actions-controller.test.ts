@@ -226,7 +226,7 @@ describe('DiplomacyActionsController', () => {
       owned(state.civilizations, aiCivId).knownCivilizations = ['player'];
       // the co-player already proposed an alliance to us
       grantAllianceUnlock(state);
-      const seeded = enqueueTreatyProposal(state, aiCivId, 'player', 'alliance', -1);
+      const seeded = enqueueTreatyProposal(state, aiCivId, 'player', 'alliance', -1).state;
       const { deps, controller } = build(seeded);
 
       controller.handleDiplomaticAction(aiCivId, 'alliance');
@@ -245,7 +245,7 @@ describe('DiplomacyActionsController', () => {
       const { state, aiCivId } = makeFixture(seed);
       ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [aiCivId];
       ownedDiplomacy(owned(state.civilizations, aiCivId)).atWarWith = ['player'];
-      const withRequest = enqueuePeaceRequest(state, aiCivId, 'player');
+      const withRequest = enqueuePeaceRequest(state, aiCivId, 'player').state;
       const requestId = fixtureValue(withRequest.pendingDiplomacyRequests![0]).id;
       return { state: withRequest, aiCivId, requestId };
     }
@@ -280,7 +280,7 @@ describe('DiplomacyActionsController', () => {
       const { state, aiCivId } = makeFixture(seed);
       owned(state.civilizations, 'player').knownCivilizations = [aiCivId];
       owned(state.civilizations, aiCivId).knownCivilizations = ['player'];
-      const withProposal = enqueueTreatyProposal(state, aiCivId, 'player', 'trade_agreement', 10);
+      const withProposal = enqueueTreatyProposal(state, aiCivId, 'player', 'trade_agreement', 10).state;
       const requestId = fixtureValue(withProposal.pendingDiplomacyRequests![0]).id;
       return { state: withProposal, aiCivId, requestId };
     }
