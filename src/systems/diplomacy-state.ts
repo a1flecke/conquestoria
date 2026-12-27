@@ -4,13 +4,13 @@
  * drift, event decay, spy-catch record, the `withDiplomacy` GameState setter).
  *
  * Dependency-free leaf (types only). Read-only questions live in
- * `diplomacy-queries.ts`.
+ * `diplomacy.queries.ts`.
  */
 import type { GameState } from '@/core/types';
 import type { DiplomacyState } from '@/core/types/diplomacy';
 import type { Draft } from '@/kernel/immutability';
 import { clamp } from '@/kernel/compare';
-import { requireMajorCiv, withMajorCiv } from '@/systems/civilization-liveness';
+import { requireMajorCiv, withMajorCiv } from '@/domain/civs';
 
 export function createDiplomacyState(
   allCivIds: string[],

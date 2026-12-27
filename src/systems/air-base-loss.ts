@@ -6,7 +6,7 @@ import { mapDistance } from '@/kernel/hex-utils';
 import { UNIT_DEFINITIONS } from './unit-definitions';
 import { withNewOwner } from './unit-trained-movement-bonus';
 import { removeUnits } from '@/systems/unit-removal-system';
-import { withUnit } from '@/systems/unit-record';
+import { withUnit } from '@/domain/civs';
 
 /**
  * Air bases and what happens to their aircraft when one is lost: rosters, capacity, compatible

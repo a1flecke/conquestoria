@@ -6,7 +6,7 @@ import type { GameState } from '@/core/types';
 import { CURRENT_SAVE_SCHEMA_VERSION, migrateSaveToCurrent } from '@/engine/persistence/save-migrations';
 import { BORDER_TENSION_RADIUS } from '@/systems/border-tension';
 import { declareMajorWar } from '@/systems/diplomacy-system';
-import { isAtWar } from '@/systems/diplomacy-queries';
+import { isAtWar } from '@/domain/civs/diplomacy.queries';
 import { signTreaty } from '@/systems/diplomacy-treaties';
 import {
   BORDER_CONFRONTATION_COOLDOWN_TURNS,

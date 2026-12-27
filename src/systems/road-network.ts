@@ -2,7 +2,7 @@ import { requireIndex } from '@/kernel/record-entry';
 import type { City, GameState, HexCoord } from '@/core/types';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { getRoundRoadConnectivityBucket, mapTileKeys } from '@/domain/world';
-import { getCapitalCityId } from './capital-system';
+import { getCapitalCityId } from '@/domain/civs';
 import { canBuildRoad } from './road-system';
 import { getMovementCostForUnit } from './unit-movement-cost';
 import { findPath } from './unit-pathfinding';

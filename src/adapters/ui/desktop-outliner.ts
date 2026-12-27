@@ -1,9 +1,8 @@
 import type { HexCoord } from '@/kernel/hex';
-import { getOwnedCities } from '@/systems/city-ownership';
+import { getOwnedCities, getOwnedUnits } from '@/domain/civs';
 import { getProductionDisplayName } from '@/systems/city-production-presentation';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { getUnmovedUnitsForEndTurn } from '@/systems/unit-lifecycle-system';
-import { getOwnedUnits } from '@/systems/unit-ownership';
 import { createGameButton } from '@/adapters/ui/ui-kit';
 
 type OutlinerGameState = Parameters<typeof getUnmovedUnitsForEndTurn>[0];

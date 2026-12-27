@@ -4,7 +4,7 @@ import type { City, GameEvents, GameMap, GameState, HexCoord, TerritoryFrontierS
 import { BUILDINGS } from './city-system';
 import { mapDistance, hexKey, mapHexesInRange, wrapHexCoord } from '@/kernel/hex-utils';
 import { MIN_CITY_CENTER_DISTANCE, isCityCenterTerrain, mapTileKeys } from '@/domain/world';
-import { resolveCivDefinition } from './civ-registry';
+import { resolveCivDefinition } from '@/domain/civs';
 
 export interface CityFoundingBlocker {
   reason: 'too-close' | 'invalid-terrain';

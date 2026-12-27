@@ -1,6 +1,6 @@
 import type { GameState } from '@/core/types';
 import { isAutonomyActivated } from './autonomy-activation';
-import { getOwnedCities } from './city-ownership';
+import { getOwnedCities } from '@/domain/civs';
 import { getNetworkPlanDefinition, getNetworkPlanLoad } from './network-plan-definitions';
 
 export interface AutonomyCapacity {

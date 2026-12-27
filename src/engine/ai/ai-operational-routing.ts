@@ -14,10 +14,9 @@ import { removeUnits } from '@/systems/unit-removal-system';
 import { getTransportCapacity } from '@/systems/transport-system';
 import { isSpyUnitType } from '@/systems/spy-unit-types';
 import { buildKnownPathMap } from './ai-path-knowledge';
-import type { KnownMap, PerceivedUnit } from '@/systems/actor-perception';
+import { getMajorCiv, type KnownMap, type PerceivedUnit } from '@/domain/civs';
 import { findNearestDockingShore, waterNavigableBy, waterReachingLandmass } from './ai-amphibious-routing';
 import { entryOf } from '@/kernel/record-entry';
-import { getMajorCiv } from '@/systems/civilization-liveness';
 
 /** Added operational searches, shared across every plan and lookahead in one civ turn. */
 export const MAX_OPERATIONAL_ROUTE_QUERIES = 32;

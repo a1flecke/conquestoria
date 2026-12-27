@@ -8,7 +8,7 @@ import { canUnitAttackBeast } from '@/systems/beast-system';
 import { isUnitConcealedFrom } from '@/systems/concealment';
 import { isPirateOwner } from '@/kernel/owner-kind';
 import { isBasedAirUnit } from './air-base-state';
-import { isHostileOwnerTo } from './owner-hostility';
+import { isHostileOwnerTo } from '@/domain/civs';
 import { canSpendUnitAction } from './unit-order-state';
 
 export type AttackTargetFailure =

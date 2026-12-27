@@ -2,7 +2,7 @@ import { draftOf } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { buildCouncilAgenda, getCouncilInterrupt } from '@/systems/council-system';
-import { formatCityReference } from '@/systems/player-facing-labels';
+import { formatCityReference } from '@/domain/civs/player-facing-labels.view';
 import { foundCity } from '@/systems/city-system';
 import { makeCouncilFixture } from '../adapters/ui/helpers/council-fixture';
 import { owned } from '../helpers/owned-state';

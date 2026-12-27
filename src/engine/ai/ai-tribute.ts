@@ -14,16 +14,14 @@ import type { GameState, HexCoord } from '@/core/types';
 import { getTributeDemandEligibility, getTributeDemandStanding, getTributeStrengthDenial } from '@/systems/diplomacy-tribute';
 import { estimatePerceivedCivStrength, type ViewerMilitaryIntel } from '@/systems/diplomatic-strength';
 import { classifyOwner } from '@/kernel/owner-kind';
-import { isAtWar } from '@/systems/diplomacy-queries';
+import { isAtWar, type KnownMap, type MajorCivView, requireMajorCiv } from '@/domain/civs';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { hexKey, mapDistance, mapHexesInRange } from '@/kernel/hex-utils';
 import { getMovementCost } from '@/systems/unit-movement-cost';
 import { findPath } from '@/systems/unit-pathfinding';
 import { tilesReachingByLand } from './ai-amphibious-routing';
 import { takeFeasible } from './ai-feasible-shortlist';
-import type { KnownMap, MajorCivView } from '@/systems/actor-perception';
 import { entryOf } from '@/kernel/record-entry';
-import { requireMajorCiv } from '@/systems/civilization-liveness';
 
 export function chooseTributeDemandTarget(
   state: GameState,

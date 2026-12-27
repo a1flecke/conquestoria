@@ -17,7 +17,7 @@ import { makeSpyFixture as makeTestSpy, startMissionState } from '../helpers/esp
 function addSpy(esp: EspionageCivState, spy: Spy): EspionageCivState {
   return { ...esp, spies: { ...esp.spies, [spy.id]: spy } };
 }
-import { getCivDefinition } from '@/systems/civ-definitions';
+import { getCivDefinition } from '@/domain/civs/civ-definitions.catalog';
 import { createNewGame, createHotSeatGame } from '@/engine/setup/game-state';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { hexKey } from '@/kernel/hex-utils';

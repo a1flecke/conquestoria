@@ -250,7 +250,7 @@ export const CRISIS_FLAVORS: CrisisFlavor[] = [
     id: 'crop-blight',
     archetype: 'famine', // #590 MR3: re-homed from outbreak — famine, not disease
     // Grace-period floor is era 2 for standard/veteran, era 3 for explorer (see
-    // opponent-challenge.ts crisisGraceMaxEra) — an era-1 band start would never
+    // opponent-challenge.catalog.ts crisisGraceMaxEra) — an era-1 band start would never
     // actually be reachable, so this starts at era 2 like the other outbreaks/
     // catastrophes rather than shipping unreachable era-1 display-name content.
     eraBand: [2, 10],

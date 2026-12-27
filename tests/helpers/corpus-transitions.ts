@@ -1,7 +1,7 @@
 import { workingStateOf } from '@/core/working-state';
 import { owned, withOwnedState } from './owned-state';
 import { expect } from 'vitest';
-import { resolveOpponentChallenge } from '@/systems/opponent-challenge';
+import { resolveOpponentChallenge } from '@/domain/civs/opponent-challenge.queries';
 import { isMajorCivOwner } from '@/kernel/owner-kind';
 import type { GameState } from '@/core/types';
 import { baseNewAirUnit, getAirBaseKind } from '@/systems/air-operations-system';

@@ -1,9 +1,8 @@
 import type { GameState, ResourceType, ResourceYield } from '@/core/types';
 import { BUILDINGS } from '@/systems/city-system';
-import { getOwnedCityCount } from './city-ownership';
+import { getOwnedCityCount, withCity } from '@/domain/civs';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { getGrandContestCivBonus } from './grand-contest-prizes';
-import { withCity } from '@/systems/city-record';
 
 export function getNationalProjectMultiplier(currentEra: number, eraBuilt: number): 0 | 0.5 | 1 {
   if (!Number.isFinite(currentEra) || !Number.isFinite(eraBuilt)) return 0;

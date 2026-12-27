@@ -21,7 +21,7 @@ import { getRiverDefensePenalty, isRiverBetween } from '@/domain/world';
 import type { ModifierPart } from './unit-modifier-system';
 import { COMBAT_EXCHANGE_RULES } from './unit-modifier-definitions';
 import { isMilitaryUnitType } from './unit-modifier-definitions';
-import { isHostileOwnerTo } from './owner-hostility';
+import { isHostileOwnerTo } from '@/domain/civs';
 import { isVisible } from './fog-of-war';
 import { lehmerRng } from '@/kernel/deterministic-rng';
 import { computeRatioDamage, limitHit } from './combat-damage';

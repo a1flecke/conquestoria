@@ -11,3 +11,10 @@ export type ImprovementType = 'farm' | 'mine' | 'lumber_camp' | 'watermill'
 // resource_outpost is excluded: only Expeditions can establish outposts, not Workers
 export type BuildableImprovementType = Exclude<ImprovementType, 'none' | 'resource_outpost'>;
 export type WorkerActionType = BuildableImprovementType | 'drain_swamp' | 'build_road' | 'restore_land';
+
+export interface ResourceYield {
+  food: number;
+  production: number;
+  gold: number;
+  science: number;
+}

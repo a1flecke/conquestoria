@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { CustomCivDefinition } from '@/core/types';
-import { getPlayableCivDefinitions, resolveCivDefinition } from '@/systems/civ-registry';
+import { getPlayableCivDefinitions, resolveCivDefinition } from '@/domain/civs/civ-registry.queries';
 import {
   normalizeCustomCivDefinition,
   normalizeCustomCivDefinitions,
   validateCustomCivDefinition,
-} from '@/systems/custom-civ-system';
+} from '@/domain/civs/custom-civs.queries';
 
 const customCiv: CustomCivDefinition = {
   id: 'custom-sunfolk',

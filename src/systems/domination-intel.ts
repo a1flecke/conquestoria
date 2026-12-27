@@ -1,7 +1,7 @@
 import { requireIndex } from '@/kernel/record-entry';
 import type { GameState } from '@/core/types';
 import { isMajorCivOwner } from '@/kernel/owner-kind';
-import { getCivilizationLiveness } from './civilization-liveness';
+import { getCivilizationLiveness } from '@/domain/civs';
 import { isUnitConcealedFrom } from './concealment';
 import { getDominationActorFact } from './domination-sovereignty';
 import type { DominationObserverIntel, DominationPoliticalReport } from './domination-types';

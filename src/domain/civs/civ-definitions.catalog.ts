@@ -1,4 +1,4 @@
-import type { CivDefinition } from '@/core/types';
+import type { CivDefinition } from './civ-definition.types';
 
 export const CIV_DEFINITIONS: CivDefinition[] = [
   {

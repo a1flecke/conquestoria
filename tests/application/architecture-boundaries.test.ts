@@ -337,7 +337,7 @@ describe('#1010 — unit-system decomposition boundaries', () => {
 
   it('unit-system.ts sheds the coupling that moved with the movement subsystem', () => {
     const imp = importsOf('unit-system.ts');
-    for (const gone of ['diplomacy-system', 'owner-hostility', '@/domain/world']) {
+    for (const gone of ['diplomacy-system', '@/domain/civs', '@/domain/world']) {
       expect(imp, `unit-system.ts should no longer import ${gone}`).not.toContain(gone.replace('./', ''));
     }
     expect(imp).not.toContain('@/kernel/owner-kind');
@@ -853,20 +853,19 @@ describe('#1011 — diplomacy decomposition boundaries', () => {
    * may import all of them) may only point down this table.
    */
   const ALLOWED: Record<string, string[]> = {
-    'diplomacy-queries': [],
     'diplomacy-state': [],
     'diplomacy-leagues': [],
     'diplomacy-embargoes': [],
     'diplomacy-requests': [],
     'diplomacy-treachery': ['diplomacy-state'],
-    'diplomacy-vassal-rules': ['diplomacy-state', 'diplomacy-treachery', 'diplomacy-leagues', 'diplomacy-queries'],
-    'diplomacy-war': ['diplomacy-state', 'diplomacy-treachery', 'diplomacy-queries', 'diplomacy-vassal-rules'],
-    'diplomacy-treaties': ['diplomacy-state', 'diplomacy-queries'],
+    'diplomacy-vassal-rules': ['diplomacy-state', 'diplomacy-treachery', 'diplomacy-leagues'],
+    'diplomacy-war': ['diplomacy-state', 'diplomacy-treachery', 'diplomacy-vassal-rules'],
+    'diplomacy-treaties': ['diplomacy-state'],
     // #1334: the tribute rule sits above queries/state/requests/treaties and below the offer table, which only needs its typed denials.
-    'diplomacy-tribute': ['diplomacy-state', 'diplomacy-queries', 'diplomacy-requests', 'diplomacy-treaties'],
-    'diplomacy-actions': ['diplomacy-queries', 'diplomacy-vassal-rules', 'diplomacy-tribute'],
+    'diplomacy-tribute': ['diplomacy-state', 'diplomacy-requests', 'diplomacy-treaties'],
+    'diplomacy-actions': ['diplomacy-vassal-rules', 'diplomacy-tribute'],
     'diplomacy-vassalage': [
-      'diplomacy-state', 'diplomacy-queries', 'diplomacy-treachery', 'diplomacy-requests',
+      'diplomacy-state', 'diplomacy-treachery', 'diplomacy-requests',
       'diplomacy-vassal-rules', 'diplomacy-war',
     ],
   };
@@ -912,10 +911,9 @@ describe('#1011 — diplomacy decomposition boundaries', () => {
   });
 
   it('the read-only query seam is a types-only leaf (movement/supply/AI consume it without the integration graph)', () => {
-    const src = readSys('diplomacy-queries');
+    const src = strip(readFileSync(resolve(srcRoot, 'domain/civs/diplomacy.queries.ts'), 'utf8'));
     const runtimeImports = [...src.matchAll(/^import\s+(?!type\b)[^;]*from\s+'([^']+)'/gm)].map(m => fixtureValue(m[1]));
     expect(runtimeImports).toEqual([]);
-    expect(diplomacyImportsOf('diplomacy-queries')).toEqual([]);
     // No state-writing function belongs in the query seam.
     expect(src).not.toMatch(/\bexport function (modify|declare|make|sign|break|commit|enqueue|apply)\w*/);
   });
@@ -1004,7 +1002,7 @@ describe('#871 — territorial access is one peer rule, consumed everywhere move
     const imports = [...readSrc('systems/territorial-access.ts').matchAll(/from\s+'([^']+)'/g)].map(m => fixtureValue(m[1]));
     const allowed = new Set([
       '@/core/types', '@/kernel/event-bus', '@/kernel/owner-kind', '@/kernel/hex-utils',
-      '@/systems/diplomacy-queries', '@/systems/unit-definitions', '@/systems/unit-modifier-definitions',
+      '@/domain/civs', '@/systems/unit-definitions', '@/systems/unit-modifier-definitions',
     ]);
     expect(imports.filter(spec => !allowed.has(fixtureValue(spec))), 'unexpected import in territorial-access.ts').toEqual([]);
   });

@@ -10,7 +10,7 @@ import { getVisibility } from './fog-of-war';
 import { mapDistance } from '@/kernel/hex-utils';
 import { BUILDINGS } from './city-system';
 import { UNIT_DEFINITIONS } from './unit-definitions';
-import { isHostileOwnerTo } from './owner-hostility';
+import { isHostileOwnerTo } from '@/domain/civs';
 
 /** A partial city record counts as having no buildings. */
 function buildingsOf(city: City): City['buildings'] {

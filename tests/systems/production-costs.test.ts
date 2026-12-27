@@ -7,7 +7,7 @@ import {
   getProductionCostForItem,
   getSettlerProductionCost,
 } from '@/systems/city-system';
-import { civilizationEraFromNumber } from '@/systems/era-types';
+import { civilizationEraFromNumber } from '@/domain/civs/era.queries';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { getResourceAdvantageMultiplier } from '@/systems/resource-advantages';
 

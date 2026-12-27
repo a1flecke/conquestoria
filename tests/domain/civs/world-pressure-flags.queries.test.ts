@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { resolveWorldPressureFlags } from '@/systems/world-pressure-flags';
+import { resolveWorldPressureFlags } from '@/domain/civs/world-pressure-flags.queries';
 import type { GameSettings } from '@/core/types';
 
 describe('resolveWorldPressureFlags', () => {

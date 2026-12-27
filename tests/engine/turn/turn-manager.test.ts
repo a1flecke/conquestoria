@@ -16,7 +16,7 @@ import { getAvailableTechs, getEffectiveTechCost, getTechById } from '@/systems/
 import { hexKey } from '@/kernel/hex-utils';
 import * as movementModule from '@/systems/unit-movement-system';
 import { getLegendaryWonderDefinition } from '@/systems/legendary-wonder-definitions';
-import { resolveCivDefinition } from '@/systems/civ-registry';
+import { resolveCivDefinition } from '@/domain/civs/civ-registry.queries';
 import { calculateCityYields } from '@/systems/resource-system';
 import { makeBreakawayFixture } from '../../systems/helpers/breakaway-fixture';
 import { makeAutoExploreFixture } from '../../systems/helpers/auto-explore-fixture';

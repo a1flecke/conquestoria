@@ -11,10 +11,8 @@ import type {
   MajorCivPlanPortfolio,
 } from '@/core/types/ai';
 import { hexKey } from '@/kernel/hex-utils';
-import type { CivilizationEra, WorldAge } from '@/systems/era-types';
-import { copyObjectiveTarget } from '@/systems/ai-objective-target';
+import { type CivilizationEra, copyObjectiveTarget, createEmptyMajorCivPlanPortfolio, type WorldAge } from '@/domain/civs';
 import { targetStableKey } from './ai-objective-scoring';
-import { createEmptyMajorCivPlanPortfolio } from '@/systems/empty-opponent-ai-state';
 import { clampFinite } from '@/kernel/compare';
 import { targetAnchor } from '@/engine/ai/ai-target-anchor';
 

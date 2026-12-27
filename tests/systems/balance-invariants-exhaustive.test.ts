@@ -2,7 +2,7 @@ import { simTimeout } from '../helpers/sim-timeout';
 import { describe, expect, it } from 'vitest';
 import type { City, GameState, UnitType } from '@/core/types';
 import { createNewGame } from '@/engine/setup/game-state';
-import { CIV_DEFINITIONS } from '@/systems/civ-definitions';
+import { CIV_DEFINITIONS } from '@/domain/civs/civ-definitions.catalog';
 import {
   CONCESSION_COST_MULTIPLIER,
   CONCESSION_COST_MULTIPLIER_CIVICS,

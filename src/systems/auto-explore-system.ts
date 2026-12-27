@@ -11,7 +11,7 @@ import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
 import { executeUnitMove, type ExecuteUnitMoveResult } from '@/systems/unit-movement-system';
 import { getDeniedTerritoryOwners, isTileDeniedBy } from '@/systems/territorial-access';
 import { getObservedUnitForViewer } from '@/systems/viewer-intel';
-import { withUnit } from '@/systems/unit-record';
+import { withUnit } from '@/domain/civs';
 
 export interface AutoExploreOrder {
   unitId: string;

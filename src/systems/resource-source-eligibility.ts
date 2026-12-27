@@ -15,10 +15,9 @@ import type { GameState, HexCoord, ResourceType } from '@/core/types';
 import { isAlwaysHostilePair } from '@/kernel/owner-kind';
 import { hexKey } from '@/kernel/hex-utils';
 import { mapResourceOutpostKeys, mapUnitsByHexKey } from '@/domain/world';
-import { isAtWar } from './diplomacy-queries';
+import { isAtWar, requireMajorCiv } from '@/domain/civs';
 import { RESOURCE_DEFINITIONS, type ResourceDefinition } from './resource-definitions';
 import { once } from '@/kernel/memoize';
-import { requireMajorCiv } from '@/systems/civilization-liveness';
 
 /** How a tile legitimately produces its resource. */
 export type ResourceSourceKind = 'city-center' | 'city-improvement' | 'outpost';

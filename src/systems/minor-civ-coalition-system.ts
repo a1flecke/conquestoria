@@ -11,15 +11,12 @@ import type {
   MinorCivRegionalGrievanceCause,
   MinorCivRegionalGrievanceStatus,
 } from '@/core/types';
-import { resolveOpponentChallenge } from '@/systems/opponent-challenge';
-import { getCivilizationLiveness } from '@/systems/civilization-liveness';
+import { endMinorCivQuestForWar, getCivilizationLiveness, getOwnedUnitCount, resolveOpponentChallenge } from '@/domain/civs';
 import { modifyRelationship } from '@/systems/diplomacy-state';
 import { declareWar } from '@/systems/diplomacy-war';
 import { mapDistance } from '@/kernel/hex-utils';
 import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
-import { endMinorCivQuestForWar } from '@/systems/minor-civ-diplomacy';
 import { resolveNeutralPressureEra } from '@/systems/era-resolution';
-import { getOwnedUnitCount } from '@/systems/unit-ownership';
 import { isRecord, isFiniteNumber } from '@/kernel/guards';
 
 export const MINOR_CIV_REGIONAL_GRIEVANCE_RADIUS = 14;

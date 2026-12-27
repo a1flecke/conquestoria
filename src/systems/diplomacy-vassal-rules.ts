@@ -9,16 +9,13 @@
 import type { Result } from '@/kernel/result';
 import type { GameState } from '@/core/types';
 import type { DiplomacyState, Treaty, DefensiveLeague } from '@/core/types/diplomacy';
-import type { CivilizationEra } from '@/systems/era-types';
+import { type CivilizationEra, getCivilizationLiveness, getOwnedCityCount, hasTreatyBetween, isAtWar } from '@/domain/civs';
 import { hasAICombatRole } from '@/systems/unit-strategic-roles';
-import { getCivilizationLiveness } from '@/systems/civilization-liveness';
-import { getOwnedCityCount } from '@/systems/city-ownership';
 import { hasMetCivilization } from '@/systems/discovery-system';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { modifyRelationship } from '@/systems/diplomacy-state';
 import { applyTreachery } from '@/systems/diplomacy-treachery';
 import { getLeagueForCiv, leaveLeague } from '@/systems/diplomacy-leagues';
-import { hasTreatyBetween, isAtWar } from '@/systems/diplomacy-queries';
 
 export const VASSALAGE_TRIBUTE_RATE = 0.25;
 export const VASSALAGE_PROTECTION_TURNS = 3;

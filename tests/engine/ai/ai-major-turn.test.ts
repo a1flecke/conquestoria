@@ -9,7 +9,7 @@ import { buildMajorCivPerception } from '@/engine/ai/ai-perception';
 import type { PreparedMajorCivPlan } from '@/engine/ai/ai-prepared-turn';
 import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/engine/setup/game-state';
-import { createEmptyMajorCivPlanPortfolio } from '@/systems/empty-opponent-ai-state';
+import { createEmptyMajorCivPlanPortfolio } from '@/domain/civs/empty-opponent-ai-state.catalog';
 import type {
   AIStrategicPlan,
   GameState,
@@ -39,7 +39,7 @@ import { parseSaveFile, serializeSaveFile } from '@/adapters/storage/save-file-t
 import { assertSimulationEquivalent } from '../../helpers/deterministic-state';
 import { withPerfProbe } from '../../perf/perf-probe';
 import { assignUnitsToPortfolio } from '@/engine/ai/ai-unit-assignment';
-import { OPPONENT_CHALLENGE_PROFILES } from '@/systems/opponent-challenge';
+import { OPPONENT_CHALLENGE_PROFILES } from '@/domain/civs/opponent-challenge.catalog';
 import { buildCombatContextForDefender } from '@/systems/combat-context';
 import { deterministicCombatSeed, resolveCombat } from '@/systems/combat-system';
 import { isUnitConcealedFrom } from '@/systems/concealment';

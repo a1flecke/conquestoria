@@ -7,8 +7,7 @@ import { hexKey, mapDistance, mapHexesInRange, mapNeighbors, wrapHexCoord } from
 // imports this module. Going through the leaf keeps that graph acyclic.
 import { UNIT_DEFINITIONS } from './unit-definitions';
 import { getWonderVisionBonus } from './wonder-system';
-import { resolveCivDefinition } from './civ-registry';
-import { withMajorCiv } from '@/systems/civilization-liveness';
+import { resolveCivDefinition, withMajorCiv } from '@/domain/civs';
 
 export function createVisibilityMap(): Draft<VisibilityMap> {
   return { tiles: {}, lastSeen: {} };

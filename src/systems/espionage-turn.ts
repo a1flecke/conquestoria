@@ -3,7 +3,7 @@ import type { Result } from '@/kernel/result';
 import { returnSpyHome, withEspionageCiv } from '@/systems/espionage-record';
 import { draftOf } from '@/kernel/immutability';
 import { requireIndex } from '@/kernel/record-entry';
-import { getMajorCiv, withMajorCiv, requireMajorCiv } from '@/systems/civilization-liveness';
+import { getMajorCiv, requireMajorCiv, resolveCivDefinition, withCity, withMajorCiv, withUnit } from '@/domain/civs';
 import type {
   EspionageCivState,
   GameEvents,
@@ -24,7 +24,6 @@ import { transferCapturedCityOwnership } from './city-capture-system';
 import { removeRouteById } from './trade-route-lifecycle';
 import { applyResearchCompletionConsequences } from './tech-completion-system';
 import { createUnit } from './unit-lifecycle';
-import { resolveCivDefinition } from './civ-registry';
 import { applySatelliteSurveillance } from './fog-of-war';
 import { buildWorldRaceIntelSnapshot } from './world-race-system';
 import { recordDominationPoliticalReport } from './domination-intel';
@@ -53,8 +52,6 @@ import {
   recordFalseReport,
 } from './espionage-spy-lifecycle';
 import { createSimulationRng } from '@/kernel/simulation-rng';
-import { withUnit } from '@/systems/unit-record';
-import { withCity } from '@/systems/city-record';
 
 /**
  * Espionage turn orchestration (#1009): the per-civ spy tick (`processSpyTurn`)

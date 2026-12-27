@@ -1,6 +1,7 @@
 ---
 paths:
   - "src/systems/diplomacy-*.ts"
+  - "src/domain/civs/diplomacy.queries.ts"
   - "src/systems/faction-*.ts"
   - "src/systems/trade-*.ts"
   - "src/systems/marketplace-system.ts"
@@ -23,7 +24,7 @@ layering the architecture tests pin. Import the owning module, never a barrel th
 
 | Module | Owns |
 |---|---|
-| `diplomacy-queries` | Read-only, types-only seam: `getRelationship`, `isAtWar`, `hasTreatyBetween`, `hasAllianceTreaty`. **Anything that merely asks "what agreements/war exist?" (movement, supply, combat, economy, AI) imports this, never the integration layer.** What an agreement *permits* is decided by each consuming domain, not here. |
+| `@/domain/civs` (`diplomacy.queries.ts`) | Read-only, types-only seam: `getRelationship`, `isAtWar`, `hasTreatyBetween`, `hasAllianceTreaty`. **Anything that merely asks "what agreements/war exist?" (movement, supply, combat, economy, AI) imports this, never the integration layer.** What an agreement *permits* is decided by each consuming domain, not here. |
 | `diplomacy-state` | `createDiplomacyState`, `modifyRelationship`, drift/decay, `recordSpyCaught`, `withDiplomacy` |
 | `diplomacy-treachery` / `-leagues` / `-embargoes` / `-requests` | betrayal reputation; defensive leagues; embargoes; the pending-request queue |
 | `diplomacy-treaties` | `signTreaty` (single side), `breakTreaty`, `tickTreaties`, `commitTreatyAgreement` (the bilateral commit) |
@@ -32,7 +33,7 @@ layering the architecture tests pin. Import the owning module, never a barrel th
 | `diplomacy-vassalage` | GameState-level vassalage commands + per-turn tick (depends on war, never the reverse) |
 | `diplomacy-actions` | `getAvailableActions` projection |
 
-The barrel exports only cross-domain commands. A new module must be added to the `ALLOWED` layering table in that test; a new read that other domains need belongs in `diplomacy-queries`.
+The barrel exports only cross-domain commands. A new module must be added to the `ALLOWED` layering table in that test; a new read that other domains need belongs in `diplomacy.queries.ts`.
 
 ## Faction module map (#1246)
 

@@ -1,5 +1,5 @@
 import type { Civilization, GameState } from '@/core/types';
-import { withMajorCiv } from '@/systems/civilization-liveness';
+import { withMajorCiv } from '@/domain/civs';
 import type { Draft } from '@/kernel/immutability';
 import type { AdvisorType } from '@/core/types/council';
 import type { CivTurn } from './types';

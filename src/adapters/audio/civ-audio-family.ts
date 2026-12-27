@@ -13,7 +13,7 @@ export type AudioFamily =
   | 'fantasy-dark'
   | 'fantasy-mystical';
 
-// 29 major civs — add new civs here as civ-definitions.ts grows
+// 29 major civs — add new civs here as civ-definitions.catalog.ts grows
 export const CIV_TO_AUDIO_FAMILY: Record<string, AudioFamily> = {
   china:       'east-asian',
   japan:       'east-asian',

@@ -24,7 +24,7 @@ import {
 } from './resource-material-costs';
 import { getCivMaterialLedger } from './resource-material-state';
 import { selectSoftMaterialTerms } from './soft-material-terms';
-import { requireMajorCiv } from '@/systems/civilization-liveness';
+import { requireMajorCiv } from '@/domain/civs';
 
 export type UpgradeMissingRequirement =
   | { kind: 'friendly-city' }

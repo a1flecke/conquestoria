@@ -32,7 +32,7 @@ import { weightTechChoice } from './ai-personality';
 import { NATIONAL_INTENT_POSTURE, type NationalIntentPosture } from './ai-national-intent-posture';
 import { simulateResearchQueueTiming, wouldDiscardResearchOverflow } from '@/systems/tech-progression';
 import { clamp } from '@/kernel/compare';
-import { withMajorCiv, requireMajorCiv } from '@/systems/civilization-liveness';
+import { requireMajorCiv, withMajorCiv } from '@/domain/civs';
 
 export interface AIResearchPlanningContext {
   techState: TechState;

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { CIV_DEFINITIONS } from '@/systems/civ-definitions';
+import { CIV_DEFINITIONS } from '@/domain/civs/civ-definitions.catalog';
 import { getNamingPoolForCiv, DEFAULT_CITY_NAMES } from '@/systems/city-name-system';
 
 describe('city name rosters', () => {

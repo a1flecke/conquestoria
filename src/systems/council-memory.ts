@@ -11,7 +11,7 @@ import type {
   CouncilMemorySubjects,
 } from '@/core/types/council';
 import { getLegendaryWonderDefinition } from '@/systems/legendary-wonder-definitions';
-import { formatCityReference } from '@/systems/player-facing-labels';
+import { formatCityReference } from '@/domain/civs';
 import { getVisibility } from '@/systems/fog-of-war';
 
 const CALLBACK_SPACING_TURNS = 10;

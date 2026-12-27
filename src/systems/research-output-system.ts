@@ -1,5 +1,5 @@
 import type { CivBonusEffect, GameMap, GameState, ResourceYield } from '@/core/types';
-import { resolveCivDefinition } from './civ-registry';
+import { getOwnedCities, resolveCivDefinition, withCity } from '@/domain/civs';
 import { assignCityFocus, normalizeWorkedTilesForCity } from './city-work-system';
 import { isCityProductionLocked, getUnrestYieldMultiplier } from './faction-unrest-model';
 import { getLegendaryWonderCivYieldBonus } from './legendary-wonder-system';
@@ -8,7 +8,6 @@ import { getNetworkCityYieldBonus } from './network-infrastructure-plans';
 import {
   getCivWideCityYieldBonus, getNationalProjectCivYieldBonus, type CivWideCityYieldBonus,
 } from './national-project-system';
-import { getOwnedCities } from './city-ownership';
 import { getOccupiedCityYieldMultiplier } from './city-occupation-system';
 import { getCrisisYieldMultiplier } from './crisis-system';
 import { addCityStructureYields, calculateCityLandYields, calculateCityYields } from './resource-system';
@@ -27,7 +26,6 @@ import {
   getLowestCityScienceBonus,
   hasFoodFromScienceTech,
 } from './tech-yield-system';
-import { withCity } from '@/systems/city-record';
 
 export type ResearchOutputDisplayRowKind = 'city-gross' | 'coordination' | 'empire-bonus' | 'temporary-penalty' | 'final';
 

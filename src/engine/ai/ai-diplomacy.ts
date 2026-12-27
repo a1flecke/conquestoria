@@ -3,15 +3,22 @@ import type { EventBus } from '@/kernel/event-bus';
 import type { GameState, PersonalityTraits, MinorCivState } from '@/core/types';
 import type { AIStrategicPlan } from '@/core/types/ai';
 import type { DiplomacyState, DiplomaticAction, WarGoalStatus } from '@/core/types/diplomacy';
-import type { CivilizationEra } from '@/systems/era-types';
-import { getRelationship, isAtWar } from '@/systems/diplomacy-queries';
+import {
+  type CivilizationEra,
+  getRelationship,
+  isAtWar,
+  isMinorCivAtWar,
+  type MajorCivView,
+  OPPONENT_CHALLENGE_PROFILES,
+  requireMajorCiv,
+  resolveOpponentChallenge,
+} from '@/domain/civs';
 import { getAvailableActions } from '@/systems/diplomacy-system';
 import { canOfferVassalage } from '@/systems/diplomacy-vassal-rules';
 import { shouldDeclareWar } from './ai-personality';
 import type { NationalIntentPosture } from './ai-national-intent-posture';
 import type { MilitaryStrengthEstimate } from '@/systems/diplomatic-strength';
 import { hasDiscoveredMinorCiv } from '@/systems/discovery-system';
-import { isMinorCivAtWar } from '@/systems/minor-civ-diplomacy';
 import { performMinorCivFestival, performMinorCivGift, performMinorCivReparations, setMinorCivWarState } from '@/systems/minor-civ-actions';
 import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
 import { getAiCrisisRemedyReserve } from './ai-crisis-response';
@@ -22,7 +29,6 @@ import { getVisibility } from '@/systems/fog-of-war';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
-import { OPPONENT_CHALLENGE_PROFILES, resolveOpponentChallenge } from '@/systems/opponent-challenge';
 import { hasArmsControlTreaty } from '@/systems/diplomacy-treaties';
 import { hasMetCivilization } from '@/systems/discovery-system';
 import { buildDiplomaticStrengthEstimates } from '@/systems/diplomatic-strength';
@@ -33,8 +39,6 @@ import { isNavalTransportUnit } from '@/systems/transport-system';
 import { getKnownSharedBorderOwners } from './ai-known-borders';
 import { getTributeDemandStanding } from '@/systems/diplomacy-tribute';
 import { isWarStalemated, WAR_STALEMATE_ROUNDS } from '@/systems/war-history-system';
-import type { MajorCivView } from '@/systems/actor-perception';
-import { requireMajorCiv } from '@/systems/civilization-liveness';
 
 export interface DiplomaticDecision {
   action: DiplomaticAction;

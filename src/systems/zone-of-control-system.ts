@@ -4,7 +4,7 @@ import { UNIT_CLASS_BY_TYPE } from '@/systems/unit-modifier-definitions';
 // #1010: import from the catalog leaf, not the unit-system barrel — unit-system
 // imports getZoneOfControlAt from here, so this used to be an import cycle.
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
-import { isHostileOwnerTo } from '@/systems/owner-hostility';
+import { isHostileOwnerTo } from '@/domain/civs';
 
 function domainOf(unit: Unit): 'land' | 'naval' | 'air' {
   return UNIT_DEFINITIONS[unit.type].domain ?? 'land';

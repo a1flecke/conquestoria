@@ -1,6 +1,6 @@
 import type { GameState } from '@/core/types';
 import { mapDistance } from '@/kernel/hex-utils';
-import { isAtWar } from './diplomacy-queries';
+import { isAtWar } from '@/domain/civs';
 import { isAutonomyActivated } from './network-plan-system';
 import { createSimulationRng } from '@/kernel/simulation-rng';
 import { clamp } from '@/kernel/compare';

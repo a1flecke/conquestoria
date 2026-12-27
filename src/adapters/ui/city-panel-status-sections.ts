@@ -11,7 +11,7 @@ import { getOutbreakSeverityMultiplier, getCatastropheRecoveryMultiplier, FAMINE
 import { getStrongestPressure } from '@/systems/religion-system';
 import { CONVERSION_THRESHOLD } from '@/systems/religion-definitions';
 import { getLoyaltyThreshold, getLoyaltyTickAmount, isLoyaltyTrackEligible } from '@/systems/religion-loyalty-system';
-import { resolvePressureSeverityForCiv } from '@/systems/opponent-challenge';
+import { resolvePressureSeverityForCiv } from '@/domain/civs';
 import { getWorldPressurePresentationForViewer } from '@/systems/world-pressure-presentation';
 import {
   CITY_LEVY_GOLD_BONUS,

@@ -40,9 +40,14 @@ import { RoundPresentationGate } from '@/application/presentation/round-presenta
 import { hexToPixel } from '@/kernel/hex-utils';
 import { fortifyUnitInState, unfortifyUnitInState } from '@/systems/unit-lifecycle-system';
 import { installGlobalShortcuts } from '@/application/global-shortcuts';
-import { resolveOpponentChallenge, setPendingOpponentChallenge, resolveChallengeForCiv, setPendingChallengeForCiv } from '@/systems/opponent-challenge';
+import {
+  requireMajorCiv,
+  resolveChallengeForCiv,
+  resolveOpponentChallenge,
+  setPendingChallengeForCiv,
+  setPendingOpponentChallenge,
+} from '@/domain/civs';
 import { resolveSuperweaponsFlag } from '@/systems/superweapons-flag';
-import { requireMajorCiv } from '@/systems/civilization-liveness';
 
 /** The narrow slice of `MapRenderer` this controller needs. */
 export type GameSessionRenderer = Pick<MapRenderer, 'setGameState' | 'setTouchHandler' | 'start' | 'resizeCanvas' | 'toggleSupplyOverlay' | 'isSupplyOverlayEnabled' | 'setKeyboardCursor' | 'visibleHexCopies' | 'cityBadgeSlots'> & {

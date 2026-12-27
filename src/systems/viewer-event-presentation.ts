@@ -2,7 +2,7 @@ import type { CombatResult, GameState, HexCoord, Unit } from '@/core/types';
 import type { CombatSpyIdentifications } from '@/core/types/combat';
 import { getVisibility } from '@/systems/fog-of-war';
 import { isUnitConcealedFrom } from '@/systems/concealment';
-import { getCivilizationLiveness } from '@/systems/civilization-liveness';
+import { getCivilizationLiveness } from '@/domain/civs';
 import { projectUnitForPlayer } from './espionage-stealth';
 import { isSpyUnitType } from './spy-unit-types';
 

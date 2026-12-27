@@ -1,14 +1,12 @@
 import type { Result } from '@/kernel/result';
 import { workingStateOf } from '@/core/working-state';
 import { autonomyForCivilizations } from '@/core/autonomy-state';
-import { updateMajorCiv } from '@/systems/civilization-liveness';
+import { replaceCity, retireMinorCiv, updateMajorCiv } from '@/domain/civs';
 import { requireIndex } from '@/kernel/record-entry';
 import type { ChainTransition } from '@/systems/quest-chain-system';
 import type { Civilization, GameState, HexTile } from '@/core/types';
-import { replaceCity } from '@/systems/city-ownership';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { hasDiscoveredMinorCiv, withCivilizationContact } from '@/systems/discovery-system';
-import { retireMinorCiv } from '@/systems/minor-civ-diplomacy';
 import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
 import { getMinorCivCompletedTechBand } from '@/systems/minor-civ-economy-system';
 import { evaluateMinorCivGraduationEligibility, countGraduatedCivilizations } from '@/systems/minor-civ-graduation';

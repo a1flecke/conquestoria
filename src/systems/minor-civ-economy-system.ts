@@ -14,7 +14,7 @@ import type {
   UnitType,
 } from '@/core/types';
 import type { EventBus } from '@/kernel/event-bus';
-import { resolveOpponentChallenge } from '@/systems/opponent-challenge';
+import { civilizationEraFromNumber, getOwnedUnitCount, resolveOpponentChallenge, withCity, withUnit } from '@/domain/civs';
 import {
   createProductionCostContext,
   getAvailableBuildings,
@@ -25,12 +25,10 @@ import {
 import { assignCityFocus, normalizeWorkedTilesForCity } from '@/systems/city-work-system';
 import { mapDistance, hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { getMinorCivMobilizationBudget, MINOR_CIV_COALITION_TUNING } from '@/systems/minor-civ-coalition-system';
-import { getOwnedUnitCount } from '@/systems/unit-ownership';
 import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
 import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
 import { calculateCityYields } from '@/systems/resource-system';
 import { TECH_TREE } from '@/systems/tech-definitions';
-import { civilizationEraFromNumber } from '@/systems/era-types';
 import { resolveNeutralPressureEra } from '@/systems/era-resolution';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';
@@ -41,8 +39,6 @@ import {
 import { getMinorCivLeaguePreference } from '@/systems/minor-civ-league-system';
 import { getBlockingMapEntityKeysForOwner } from '@/systems/unit-movement-legality';
 import { isRecord } from '@/kernel/guards';
-import { withUnit } from '@/systems/unit-record';
-import { withCity } from '@/systems/city-record';
 
 export const MINOR_CIV_ECONOMY_TUNING = {
   explorer: {

@@ -6,7 +6,7 @@ import {
 } from '@/systems/civilization-elimination-system';
 import { removeUnits } from '@/systems/unit-removal-system';
 import { getUnmovedUnits } from '@/systems/unit-order-state';
-import { withUnit } from '@/systems/unit-record';
+import { withUnit } from '@/domain/civs';
 
 export function skipUnitForTurn(unit: Unit): Unit {
   return {

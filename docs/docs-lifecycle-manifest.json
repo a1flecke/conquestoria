@@ -86,10 +86,10 @@
   },
   "docs/superpowers/specs/2026-07-11-world-pressure-symmetry-design.md": {
    "category": "durable-reference",
-   "reason": "Rationale for symmetric AI/human world-pressure exposure; cited by opponent-challenge.ts and espionage-panel.ts.",
+   "reason": "Rationale for symmetric AI/human world-pressure exposure; cited by opponent-challenge.queries.ts and espionage-panel.ts.",
    "issueStates": {},
    "liveReferences": [
-    "src/systems/opponent-challenge.ts",
+    "src/domain/civs/opponent-challenge.queries.ts",
     "src/application/view-models/espionage-panel-model.ts"
    ]
   },

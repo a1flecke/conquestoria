@@ -24,10 +24,9 @@ import type { Result } from '@/kernel/result';
  *     diplomacy-embargoes   embargoes (leaf)
  *     diplomacy-treachery   betrayal reputation
  *       diplomacy-state       DiplomacyState construction + primitive writes (leaf)
- *       diplomacy-queries     read-only relationship/war/treaty questions (leaf)
  *
  * Reads (`isAtWar`, `getRelationship`, `hasTreatyBetween`, `hasAllianceTreaty`)
- * come from `diplomacy-queries`; domain-specific helpers come from their
+ * come from `@/domain/civs`; domain-specific helpers come from their
  * domain module. This barrel deliberately does not re-export them, nor the
  * single-side `declareWar` / `makePeace` / `signTreaty` building blocks (#1011).
  */
@@ -39,12 +38,10 @@ import {
   getReabsorbQuote,
   tryReabsorbBreakaway,
 } from '@/systems/breakaway-system';
-import { resolveCivDefinition } from '@/systems/civ-registry';
+import { getCivilizationLiveness, getRelationship, hasTreatyBetween, isAtWar, requireMajorCiv, resolveCivDefinition } from '@/domain/civs';
 import { hasMetCivilization } from '@/systems/discovery-system';
 import { hasKnownStrategicCapability, hasManhattanProject } from '@/systems/strategic-arsenal-system';
 import { evaluatePeaceConsent, evaluateTreatyConsent, evaluateTributeConsent, type AgreementKind } from '@/systems/treaty-consent';
-import { getCivilizationLiveness, requireMajorCiv } from '@/systems/civilization-liveness';
-import { getRelationship, isAtWar, hasTreatyBetween } from '@/systems/diplomacy-queries';
 import { commitTreatyAgreement, hasArmsControlTreaty } from '@/systems/diplomacy-treaties';
 import {
   checkDiplomaticActionOffer,

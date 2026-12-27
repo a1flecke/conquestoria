@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createCivSelectPanel } from '@/adapters/ui/civ-select';
-import { getPlayableCivDefinitions } from '@/systems/civ-registry';
+import { getPlayableCivDefinitions } from '@/domain/civs/civ-registry.queries';
 import type { CustomCivDefinition } from '@/core/types';
 
 const customCiv: CustomCivDefinition = {

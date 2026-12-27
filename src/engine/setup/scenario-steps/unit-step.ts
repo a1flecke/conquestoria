@@ -1,11 +1,9 @@
 import { draftOf } from '@/kernel/immutability';
 import type { GameState, Unit } from '@/core/types';
 import { createUnit } from '@/systems/unit-lifecycle';
-import { resolveCivDefinition } from '@/systems/civ-registry';
+import { resolveCivDefinition, withMajorCiv, withUnit } from '@/domain/civs';
 import { hexKey } from '@/kernel/hex-utils';
 import { ScenarioError, type UnitStep } from '@/engine/setup/scenario-types';
-import { withUnit } from '@/systems/unit-record';
-import { withMajorCiv } from '@/systems/civilization-liveness';
 
 export function applyUnitStep(state: GameState, step: UnitStep): GameState {
   const civ = state.civilizations[step.civId];

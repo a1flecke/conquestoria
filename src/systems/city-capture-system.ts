@@ -22,11 +22,10 @@ import {
   type TerritoryRecalculationResult,
 } from '@/systems/city-territory-system';
 import { normalizeCityWorkAfterTerritoryChange } from '@/systems/city-work-system';
-import { isAtWar } from '@/systems/diplomacy-queries';
+import { getCapitalCityId, isAtWar, withCity, withMajorCiv, withUnit } from '@/domain/civs';
 import { modifyRelationship } from '@/systems/diplomacy-state';
 import { recordWarGoalCityCapture, applyWarGoalOverreachIfNeeded } from '@/systems/war-goal-system';
 import { recordCityCaptured } from '@/systems/war-history-system';
-import { getCapitalCityId } from '@/systems/capital-system';
 import { mapDistance, hexKey } from '@/kernel/hex-utils';
 import { findStrandedUnitExit } from '@/systems/unit-spawn-placement';
 import { syncTransportCargoPositions } from '@/systems/transport-system';
@@ -55,9 +54,6 @@ import { removeNationalProjectsHostedBy } from './national-project-system';
 import { handOverCity } from './city-handover';
 import { releaseRecordsOfRemovedCity } from './city-removal-records';
 import { surviveLethalHitWithGeneTherapy } from '@/systems/gene-therapy-system';
-import { withUnit } from '@/systems/unit-record';
-import { withCity } from '@/systems/city-record';
-import { withMajorCiv } from '@/systems/civilization-liveness';
 
 /**
  * #988/#991: every combat capture (occupy or raze) counts toward the

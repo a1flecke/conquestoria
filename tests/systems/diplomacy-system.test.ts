@@ -2,7 +2,7 @@ import { published } from '@/kernel/event-bus';
 import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
-import { getRelationship, isAtWar, hasAllianceTreaty, hasTreatyBetween } from '@/systems/diplomacy-queries';
+import { getRelationship, hasAllianceTreaty, hasTreatyBetween, isAtWar } from '@/domain/civs/diplomacy.queries';
 import { enqueuePeaceRequest, getPendingWarResolutionRequestForPair, enqueueTreatyProposal, pruneExpiredDiplomaticRequests, PENDING_DIPLOMATIC_REQUEST_TTL_TURNS } from '@/systems/diplomacy-requests';
 import { createDiplomacyState, modifyRelationship, processRelationshipDrift, decayEvents } from '@/systems/diplomacy-state';
 import { acceptDiplomaticRequest, applyDiplomaticAction, getAvailableActions, rejectDiplomaticRequest } from '@/systems/diplomacy-system';
@@ -10,7 +10,7 @@ import { TRADE_TECHS, ALLIANCE_TECHS, NAP_TECHS } from '@/systems/diplomacy-acti
 import { signTreaty, breakTreaty, hasArmsControlTreaty, commitTreatyAgreement } from '@/systems/diplomacy-treaties';
 import { proposeVassalage } from '@/systems/diplomacy-vassalage';
 import { declareWar, makePeace, recordMilitaryAttack } from '@/systems/diplomacy-war';
-import { civilizationEraFromNumber } from '@/systems/era-types';
+import { civilizationEraFromNumber } from '@/domain/civs/era.queries';
 import { EventBus } from '@/kernel/event-bus';
 import { createHotSeatGame, createNewGame } from '@/engine/setup/game-state';
 import { simTimeout } from '../helpers/sim-timeout';
@@ -1164,7 +1164,7 @@ describe('#1992 — peace-request lifecycle, model-checked', () => {
     const { applyTreachery, broadcastTreacheryPenalty, decayTreachery } = await import('@/systems/diplomacy-treachery');
     const { addWarPair } = await import('@/systems/diplomacy-war');
     const { decayEvents, modifyRelationship } = await import('@/systems/diplomacy-state');
-    const { hasTreatyBetween } = await import('@/systems/diplomacy-queries');
+    const { hasTreatyBetween } = await import('@/domain/civs/diplomacy.queries');
 
     const baseDip = createDiplomacyState(['player', 'ai-1'], 'player', Number.NaN);
     expect(baseDip.relationships['ai-1']).toBe(0);
@@ -1216,7 +1216,7 @@ describe('#1992 — peace-request lifecycle, model-checked', () => {
     const { processRelationshipDrift } = await import('@/systems/diplomacy-state');
     const { signTreaty } = await import('@/systems/diplomacy-treaties');
     const { enqueueTreatyProposal, enqueuePeaceRequest } = await import('@/systems/diplomacy-requests');
-    const { getRelationship } = await import('@/systems/diplomacy-queries');
+    const { getRelationship } = await import('@/domain/civs/diplomacy.queries');
 
     const nanRelDip = { ...baseDip, relationships: { 'ai-1': Number.NaN } };
     expect(getRelationship(nanRelDip, 'ai-1')).toBe(0);

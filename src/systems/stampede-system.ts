@@ -11,15 +11,13 @@ import { createUnit } from '@/systems/unit-lifecycle';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { commitHerdRouteForTurn } from '@/systems/stampede-route-system';
 import { executeUnitMove } from '@/systems/unit-movement-system';
-import { resolvePressureSeverityForCiv } from '@/systems/opponent-challenge';
+import { getCivilizationLiveness, isHostileOwnerTo, requireMajorCiv, resolvePressureSeverityForCiv } from '@/domain/civs';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { getTrainableUnitsForCiv } from '@/systems/city-system';
 import { getCivAvailableResources } from '@/systems/resource-acquisition-system';
 import { deterministicCombatSeed, resolveCombat } from '@/systems/combat-system';
 import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';
 import { UNIT_CLASS_BY_TYPE } from '@/systems/unit-modifier-definitions';
-import { isHostileOwnerTo } from '@/systems/owner-hostility';
-import { getCivilizationLiveness, requireMajorCiv } from '@/systems/civilization-liveness';
 import { removeUnits } from '@/systems/unit-removal-system';
 import { getBlockingMapEntityKeysForOwner } from '@/systems/unit-movement-legality';
 

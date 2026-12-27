@@ -7,7 +7,7 @@ import { getCivSupplySourceCandidates, getLandSupplySourceCoverage } from './sup
 import { getNavalShoreSupplyAssignments } from './supply-naval';
 import { advanceOverextensionStage, resolveSupplyRecoveryForUnit } from './supply-progression';
 import { getPassiveStabilizationTargets } from './great-general-system';
-import { getFreeStandingOwnedUnits } from '@/systems/unit-ownership';
+import { getFreeStandingOwnedUnits } from '@/domain/civs';
 
 /**
  * Thin composition root — the only supply module `turn-manager.ts` imports

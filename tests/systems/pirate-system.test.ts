@@ -21,7 +21,7 @@ import { draftOf, type Draft } from '@/kernel/immutability';
 import { createEmptyPirateState, type PirateFactionState } from '@/core/pirate-state';
 import type { City, CombatResult, GameState, HexCoord, Unit, UnitType } from '@/core/types';
 import { processPiratesForCompletedRound, PIRATE_ROUND_TRACE } from '@/systems/pirate-system';
-import { createEmptyOpponentAIState } from '@/systems/empty-opponent-ai-state';
+import { createEmptyOpponentAIState } from '@/domain/civs/empty-opponent-ai-state.catalog';
 import { PIRATE_NOTORIETY, PIRATE_SIEGE_BLOCKADE_TURNS } from '@/systems/pirate-definitions';
 import { getEraAdvancementTechs } from '@/systems/tech-definitions';
 import { normalizeLoadedState as normalizeLoadedStateForTest } from '@/engine/persistence/save-state-normalization';

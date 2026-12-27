@@ -1,5 +1,5 @@
 import type { GameState } from '@/core/types';
-import { getCivilizationLiveness } from '@/systems/civilization-liveness';
+import { getCivilizationLiveness } from '@/domain/civs';
 import type { RoundPhase, RoundPhaseContext } from '../types';
 import { startCivTurn } from './start-civ-turn';
 import { runCityProduction } from './city-production';

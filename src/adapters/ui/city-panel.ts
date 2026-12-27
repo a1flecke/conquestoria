@@ -42,7 +42,7 @@ import { buildProductionCostContext, getContextualProductionCost } from '@/syste
 import { TECH_TREE, resolveCivilizationEra } from '@/systems/tech-definitions';
 import { evaluateProductionPrerequisites } from '@/systems/production-prerequisites';
 import { getStrategicArsenal, getStrategicArsenalCapacity, hasManhattanProject, getActiveArmsControlCap } from '@/systems/strategic-arsenal-system';
-import { getCapitalCityId } from '@/systems/capital-system';
+import { getCapitalCityId, requireMajorCiv } from '@/domain/civs';
 import { isSuperweaponsEnabled } from '@/systems/superweapons-flag';
 import { createCityWorkSection } from './city-grid';
 import { createCityDistrictsTab } from './city-districts';
@@ -90,7 +90,6 @@ import {
   type ResourceType,
   mountCityUpgradeSection,
 } from './city-panel-helpers';
-import { requireMajorCiv } from '@/systems/civilization-liveness';
 
 export type { CityPanelCallbacks, CityPanelView };
 

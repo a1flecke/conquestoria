@@ -2,10 +2,7 @@ import { landmassOf, nearestOnLandmass } from './ai-nearest-on-landmass';
 import { entryOf, requireIndex } from '@/kernel/record-entry';
 import type { EventBus } from '@/kernel/event-bus';
 import { normalizeOpponentAIState } from '@/engine/ai/opponent-ai-state';
-import {
-  OPPONENT_CHALLENGE_PROFILES,
-  resolveOpponentChallenge,
-} from '@/systems/opponent-challenge';
+import { isMinorCivAtWar, type MajorCivView, OPPONENT_CHALLENGE_PROFILES, resolveOpponentChallenge, withUnit } from '@/domain/civs';
 import type { GameState, Unit } from '@/core/types';
 import type { AIStrategicRole, AIStrategicPlan } from '@/core/types/ai';
 import { rebaseAircraft, resolveAirStrike, resolveReconMission, resolvePatrolMission, startIntercept } from '@/systems/air-operations-system';
@@ -22,7 +19,6 @@ import { isUnitConcealedFrom } from '@/systems/concealment';
 import { mapDistance, hexKey } from '@/kernel/hex-utils';
 import { captureRallyPoint, stagedUnitIds } from './ai-capture-staging';
 import { conquestMinorCiv } from '@/systems/minor-civ-system';
-import { isMinorCivAtWar } from '@/systems/minor-civ-diplomacy';
 import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
 import {
   canEstablishOutpost,
@@ -49,7 +45,6 @@ import {
   type AIDecisionTrace,
 } from './ai-decision-trace';
 import { knownCampKeys } from './ai-path-knowledge';
-import type { MajorCivView } from '@/systems/actor-perception';
 import type { PreparedMajorCivPlan } from './ai-prepared-turn';
 import {
   chooseAttackActionForUnit,
@@ -70,7 +65,6 @@ import { processAIUpgrades } from './ai-upgrades';
 import { createOperationalRouting, getOperationalRoute, type AIOperationalRouting } from './ai-operational-routing';
 import { getEncirclingRoute } from './ai-encirclement';
 import { targetAnchor } from '@/engine/ai/ai-target-anchor';
-import { withUnit } from '@/systems/unit-record';
 
 /** What the tactical coordinator already did this round (#2308). A plan counts what its own units did as its work. */
 export interface CoordinatedOrders {

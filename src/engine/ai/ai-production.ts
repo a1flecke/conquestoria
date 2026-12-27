@@ -39,7 +39,7 @@ import { weightProductionRoles } from './ai-personality';
 import { NATIONAL_INTENT_POSTURE } from './ai-national-intent-posture';
 import { computeResearchScoringBaseline, getMarginalCivResearchGain } from '@/systems/research-output-system';
 import type { ResearchScoringBaseline } from '@/systems/research-output-system';
-import { getOwnedCities } from '@/systems/city-ownership';
+import { getOwnedCities, withCity } from '@/domain/civs';
 import { isSpyUnitType } from '@/systems/spy-unit-types';
 import { missionaryTargets } from './ai-missionaries';
 import { isCityUnheld, isForceEnvelopeFull, isLandSoldierType } from './ai-force-lifecycle';
@@ -258,7 +258,6 @@ import {
   strategicArsenalValueScore, submarineThreatScore, unrestReliefScore, worldRaceScore,
   type ProductionPassMemo, type UnrestReliefBaseline,
 } from './ai-production-scoring';
-import { withCity } from '@/systems/city-record';
 
 export { economyValue };
 

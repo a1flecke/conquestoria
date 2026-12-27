@@ -1,12 +1,16 @@
 import { workingStateOf } from '@/core/working-state';
 import { requireIndex } from '@/kernel/record-entry';
-import { updateMajorCiv } from '@/systems/civilization-liveness';
+import {
+  createEmptyOpponentAIState,
+  OPPONENT_CHALLENGE_PROFILES,
+  perceiveLocally,
+  resolvePressureSeverityForCiv,
+  updateMajorCiv,
+} from '@/domain/civs';
 import { rolling31UnsignedByCodePoint } from '@/kernel/deterministic-hash';
 import type { BarbarianCamp, GameMap, GameState, HexCoord, ResourceType, Unit, UnitType } from '@/core/types';
 import type { AIObjectiveTarget, AIStrategicPlan, OpponentAIState } from '@/core/types/ai';
-import { createEmptyOpponentAIState } from '@/systems/empty-opponent-ai-state';
 import { draftOf, type Draft } from '@/kernel/immutability';
-import { OPPONENT_CHALLENGE_PROFILES, resolvePressureSeverityForCiv } from '@/systems/opponent-challenge';
 import { canAttackByProfileOnMap } from './attack-targeting';
 import { firstStepOnOpenRoute, hexKey,
   mapDistance,
@@ -22,7 +26,6 @@ import { recordHuntCampKillerIfApplicable } from './hunt-crisis-linkage';
 import { resolveCivilizationEra } from './tech-definitions';
 import { classifyOwner } from '@/kernel/owner-kind';
 import { resolveNeutralPressureEra } from './era-resolution';
-import { perceiveLocally } from './actor-perception';
 import { getActiveCampPressure, observeCampPressure } from './barbarian-pressure';
 import { selectBarbarianReinforcement } from './barbarian-force-composer';
 import { lehmerRng } from '@/kernel/deterministic-rng';

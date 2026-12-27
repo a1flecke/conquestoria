@@ -19,7 +19,7 @@ import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
 import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
 import { findPath } from '@/systems/unit-pathfinding';
 import { applyStandingOrders } from '@/engine/turn/round-phases/per-civ/standing-orders';
-import { resolveCivDefinition } from '@/systems/civ-registry';
+import { resolveCivDefinition } from '@/domain/civs/civ-registry.queries';
 import { resolveUnitMoveIntent, executeUnitMove } from '@/systems/unit-movement-system';
 import { accessLossNotices, findUnitsStrandedByAccessLoss } from '@/systems/territorial-access';
 import { routeAccessLost } from '@/application/notification-routes/diplomacy-routes';

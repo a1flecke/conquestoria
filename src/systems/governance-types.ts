@@ -1,6 +1,6 @@
 /**
  * #987 — leaf types for the nation-building governance layer, imported by
- * `core/types.ts` (mirrors `domination-types.ts`/`era-types.ts`'s own role as
+ * `core/types.ts` (mirrors `domination-types.ts`/`era.types.ts`'s own role as
  * a dependency-light type source `types.ts` can import without pulling in a
  * whole systems module).
  *

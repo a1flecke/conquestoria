@@ -3,12 +3,10 @@ import { BUILDINGS } from '@/systems/city-system';
 import { checkEraAdvancement, processMinorCivEraUpgrade } from '@/systems/minor-civ-system';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { expireNationalProjects } from '@/systems/national-project-system';
-import { resolveCivDefinition } from '@/systems/civ-registry';
+import { resolveCivDefinition, withCity, withMajorCiv } from '@/domain/civs';
 import { grantFreeTech } from '@/systems/tech-system';
 import { applyResearchCompletionConsequences } from '@/systems/tech-completion-system';
 import type { RoundPhase, RoundPhaseContext } from './types';
-import { withCity } from '@/systems/city-record';
-import { withMajorCiv } from '@/systems/civilization-liveness';
 
 /**
  * Era bookkeeping after the round's production: the world age moves when the check says so (`era:advanced`);

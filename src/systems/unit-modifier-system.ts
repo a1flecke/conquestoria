@@ -8,7 +8,7 @@ import { getLocalCityHealingBonus } from './city-system';
 import { getRestAvailability } from './supply-combat';
 import { getActiveNationalProjectsForCiv } from './national-project-system';
 import { getTacticalFortOccupantHealingBonus } from './legendary-wonder-tactical-effects';
-import { resolveCivDefinition } from './civ-registry';
+import { resolveCivDefinition } from '@/domain/civs';
 import {
   CLASS_COUNTERS,
   UNIT_CLASS_BY_TYPE,

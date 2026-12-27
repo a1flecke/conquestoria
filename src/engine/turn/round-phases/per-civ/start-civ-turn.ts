@@ -5,7 +5,7 @@ import { resolveLandSupplyForCiv } from '@/systems/supply-system';
 import { resolveNavalOperationsForCiv } from '@/systems/naval-operations';
 import { resolveAirReadinessForCiv } from '@/systems/air-readiness';
 import { advanceAutonomySurge, applyPendingAutonomyPosture } from '@/systems/autonomy-postures';
-import { resolveCivDefinition } from '@/systems/civ-registry';
+import { resolveCivDefinition } from '@/domain/civs';
 import { beginNetworkPlansForVictimTurn, resolveStableNetworkPlansForOwnerTurn } from '@/systems/network-plan-system';
 import { getStampedeLifecycleTransition, processStampedeTurn } from '@/systems/stampede-system';
 import {

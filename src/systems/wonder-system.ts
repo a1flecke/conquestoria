@@ -1,6 +1,6 @@
 import type { WorkingState } from '@/core/working-state';
 import type { Draft } from '@/kernel/immutability';
-import { updateMajorCiv } from '@/systems/civilization-liveness';
+import { getOwnedCities, replaceCity, updateMajorCiv } from '@/domain/civs';
 import { requireIndex } from '@/kernel/record-entry';
 import type { GameMap, HexCoord, HexTile, ResourceYield } from '@/core/types';
 import { WONDER_DEFINITIONS, getWonderDefinition } from './wonder-definitions';
@@ -8,7 +8,6 @@ import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
 import { createRng } from '@/kernel/deterministic-rng';
 import { applyResearchBonus } from './tech-system';
 import { recordLegendaryWonderDiscoverySite } from './legendary-wonder-history';
-import { getOwnedCities, replaceCity } from './city-ownership';
 
 const WONDER_COUNTS = { small: 5, medium: 8, large: 15 } as const;
 

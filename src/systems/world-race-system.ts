@@ -16,7 +16,7 @@ import type { WorldRaceKind } from '@/core/types/world';
 import { beginCityMaterialOccurrence } from '@/systems/city-production-materials';
 import { getWorldRaceDefinition, getAllWorldRaceKinds } from '@/systems/world-race-definitions';
 import { getProductionCostForCivItem } from '@/systems/production-cost-context';
-import { withMajorCiv, requireMajorCiv } from '@/systems/civilization-liveness';
+import { requireMajorCiv, withMajorCiv } from '@/domain/civs';
 
 export interface WorldRaceLaunchStatus {
   queued: boolean;

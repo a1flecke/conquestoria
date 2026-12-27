@@ -5,7 +5,7 @@ import type { EventBus } from '@/kernel/event-bus';
 import type { GameState, MinorCivPolicy, MinorCivPosture } from '@/core/types';
 import { createNewGame } from '@/engine/setup/game-state';
 import { processTurn } from '@/engine/turn/turn-manager';
-import { resolveOpponentChallenge } from '@/systems/opponent-challenge';
+import { resolveOpponentChallenge } from '@/domain/civs/opponent-challenge.queries';
 import { hexKey } from '@/kernel/hex-utils';
 import { hexNeighbors } from '@/kernel/deterministic-hex-plane';
 import { getEraAdvancementTechs } from '@/systems/tech-definitions';

@@ -11,12 +11,11 @@ import { applyRegionalSuppression } from './pirate-ecology';
 import { PIRATE_ACTION_RULES, getPirateBounty, getPirateTributeCost } from './pirate-definitions';
 import { UNIT_DEFINITIONS } from './unit-definitions';
 import { canSpendUnitAction } from './unit-order-state';
-import { getOwnedCityCount } from './city-ownership';
+import { getOwnedCityCount, requireMajorCiv, withMajorCiv } from '@/domain/civs';
 import { removeUnits } from '@/systems/unit-removal-system';
 import { getVisibility, isVisible } from './fog-of-war';
 import { surviveLethalHitWithGeneTherapy } from '@/systems/gene-therapy-system';
 import { isPirateTributeInForce } from '@/systems/pirate-lapse';
-import { withMajorCiv, requireMajorCiv } from '@/systems/civilization-liveness';
 
 export interface PirateActionQuote {
   available: boolean;

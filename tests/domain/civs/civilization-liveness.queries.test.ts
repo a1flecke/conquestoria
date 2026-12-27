@@ -1,14 +1,15 @@
 import { createNewGame } from '@/engine/setup/game-state';
 import type { WorkingState } from '@/core/working-state';
-import { owned } from '../helpers/owned-state';
-import { fixtureValue } from '../helpers/fixture-value';
+import { owned } from '../../helpers/owned-state';
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { Civilization, GameState, UnitType } from '@/core/types';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';
-import { getCivilizationLiveness, getMajorCiv, requireMajorCiv, updateMajorCiv, withMajorCiv } from '@/systems/civilization-liveness';
-import { makeLivenessGame, withoutOwnedAssets } from './helpers/civilization-liveness-fixture';
-import { completeCivs } from '../helpers/complete-civs';
+import { getCivilizationLiveness, getMajorCiv, requireMajorCiv } from '@/domain/civs/civilization-liveness.queries';
+import { updateMajorCiv, withMajorCiv } from '@/domain/civs/major-civ-record.commands';
+import { makeLivenessGame, withoutOwnedAssets } from '../../systems/helpers/civilization-liveness-fixture';
+import { completeCivs } from '../../helpers/complete-civs';
 
 function aiSettlerState(): { state: WorkingState; settlerId: string } {
   const state = makeLivenessGame();

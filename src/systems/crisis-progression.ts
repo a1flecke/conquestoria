@@ -11,7 +11,7 @@ import { requireIndex } from '@/kernel/record-entry';
 import { getBlockingMapEntityKeysForOwner } from './unit-movement-legality';
 import type { ActiveCrisis, BeastLair, City, GameState, HexCoord } from '@/core/types';
 import type { EventBus } from '@/kernel/event-bus';
-import { resolvePressureSeverityForCiv } from '@/systems/opponent-challenge';
+import { resolveCivDefinition, resolvePressureSeverityForCiv, resolveWorldPressureFlags, withMajorCiv, withUnit } from '@/domain/civs';
 import { createPirateFleetNear, pickBanditName } from './threat-pressure-system';
 import { getCrisisFlavor, type CrisisFlavor } from './crisis-flavor-definitions';
 import { createSimulationRng } from '@/kernel/simulation-rng';
@@ -21,14 +21,10 @@ import { BEAST_DEFINITIONS } from './beast-definitions';
 import { BEAST_OWNER, isTerrainPassableForBeast } from './beast-system';
 import { createUnit } from './unit-lifecycle';
 import { buildUnitOccupancy, getUnitIdsAtCoord } from './unit-occupancy';
-import { resolveWorldPressureFlags } from './world-pressure-flags';
 import { applyInteractionReputation, getCrisisInteractionDefinition } from './crisis-interaction-system';
-import { resolveCivDefinition } from './civ-registry';
 import { calculateProjectedCityYields } from './city-work-system';
 import { resolveCivilizationEra } from './tech-definitions';
 import { cureImmunityWindow } from './crisis-effects';
-import { withUnit } from '@/systems/unit-record';
-import { withMajorCiv } from '@/systems/civilization-liveness';
 
 // ── Outbreak resolver ────────────────────────────────────────────────────────
 

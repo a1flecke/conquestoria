@@ -28,7 +28,7 @@ import { createSelectionVisibilitySlice } from './selection-visibility';
 import { renderUnitInfoWithCommands } from './selection-unit-commands';
 import { executeBoardTransport } from './selection-commands-transport';
 import type { SelectionCommonDeps, SelectionCore } from './selection-shared';
-import { withUnit } from '@/systems/unit-record';
+import { withUnit } from '@/domain/civs';
 
 export type { SelectionControllerRenderer } from './selection-shared';
 export type SelectionControllerDeps = SelectionCommonDeps;

@@ -14,7 +14,7 @@ import type {
   WorkerActionType,
 } from '@/core/types';
 export type { AirBaseRef, EspionageCivState, GameState, HexCoord, PersonalityTraits, SpyMissionType, TrainableUnitEntry, Unit, UnitType, WorkerActionType };
-import type { MajorCivPerception, MajorCivView, PerceivedCity, PerceivedUnit } from '@/systems/actor-perception';
+import { type MajorCivPerception, type MajorCivView, type PerceivedCity, type PerceivedUnit, requireMajorCiv } from '@/domain/civs';
 import { classifyOwner } from '@/kernel/owner-kind';
 import { getVisibility } from '@/systems/fog-of-war';
 import { hexKey, copyCoord } from '@/kernel/hex-utils';
@@ -30,7 +30,6 @@ import {
   getTrustedLastSeenSnapshots,
 } from '@/systems/viewer-military-intel';
 import { getOwnHuntFoeUnitIds, isAIHostileOwner } from './ai-hostility';
-import { requireMajorCiv } from '@/systems/civilization-liveness';
 
 const KNOWN_RESOURCE_TYPES = new Set<string>(
   RESOURCE_DEFINITIONS.map(definition => definition.id),

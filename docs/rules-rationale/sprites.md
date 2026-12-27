@@ -240,7 +240,7 @@ ships without matching hand-authored v2 art — which is exactly what happened b
 
 **Faction ↔ civType contract:**
 - `CIVTYPE_TO_FACTION` in `render-loop.ts` MUST use real `CivDefinition.id` values as keys (`rome`, `egypt`, `england`, etc.) — never internal sprite palette names (`imperials`, `vikings`, etc.) as keys.
-- When adding a new `CivDefinition` to `civ-definitions.ts`, also add a corresponding entry to `CIVTYPE_TO_FACTION` in `render-loop.ts`.
+- When adding a new `CivDefinition` to `civ-definitions.catalog.ts`, also add a corresponding entry to `CIVTYPE_TO_FACTION` in `render-loop.ts`.
 - Tests that exercise faction resolution MUST use real civType IDs, not internal palette names. The test `every CivDefinition.id has an explicit entry in CIVTYPE_TO_FACTION` must stay passing — never weaken it.
 
 ---

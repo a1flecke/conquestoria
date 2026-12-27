@@ -18,8 +18,7 @@ import {
   getFinancialPanicGoldThreshold,
 } from './event-chain-definitions';
 import { applyEventChainChoice } from './event-chain-choices';
-import { withCity } from '@/systems/city-record';
-import { withMajorCiv } from '@/systems/civilization-liveness';
+import { withCity, withMajorCiv } from '@/domain/civs';
 
 /** Applies the stage's own `defaultOptionId` when a human decision-maker
  * hasn't chosen within the pending-choice window. Returns the chain unchanged

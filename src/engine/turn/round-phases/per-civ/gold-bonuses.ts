@@ -6,7 +6,7 @@ import {
   getCivWonderTechGold,
 } from '@/systems/tech-yield-system';
 import { getCivWideGoldCredits } from '@/systems/economy-system';
-import { isAtWar } from '@/systems/diplomacy-queries';
+import { isAtWar } from '@/domain/civs';
 import { getLegendaryWonderCivYieldBonus } from '@/systems/legendary-wonder-system';
 import type { CivTurn, CivIncome } from './types';
 

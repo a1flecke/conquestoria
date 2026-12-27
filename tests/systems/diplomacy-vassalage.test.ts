@@ -5,7 +5,7 @@ import { defendVassal } from '@/systems/diplomacy-vassalage';
 import { createNewGame } from '@/engine/setup/game-state';
 import { EventBus } from '@/kernel/event-bus';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
-import { civilizationEraFromNumber } from '@/systems/era-types';
+import { civilizationEraFromNumber } from '@/domain/civs/era.queries';
 import type { DiplomacyState } from '@/core/types';
 
 function makeDipState(overrides?: Partial<DiplomacyState>): DiplomacyState {

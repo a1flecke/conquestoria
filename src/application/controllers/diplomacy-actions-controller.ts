@@ -31,7 +31,7 @@ import type { PanelViews } from '@/application/panel-views-port';
 import type { SelectionController } from '@/application/controllers/selection-controller';
 import type { GameState } from '@/core/types';
 import type { DiplomaticAction, SettlementTerm, TreatyType, WarGoalKind } from '@/core/types/diplomacy';
-import { isAtWar } from '@/systems/diplomacy-queries';
+import { isAtWar, requireMajorCiv } from '@/domain/civs';
 import { CONSENT_TREATY_TYPES, hasPendingTreatyProposalBetween, isDiplomaticRequestLive } from '@/systems/diplomacy-requests';
 import {
   acceptDiplomaticRequest,
@@ -60,7 +60,6 @@ import { applyOpportunisticWarPenaltyIfCrisisStruck, applySendAid, canSendAid } 
 import { getMarketProcurementPolicy, setMarketProcurementPolicy } from '@/systems/resource-market-offers';
 import { emitMinorCivLeagueNotices } from '@/systems/minor-civ-league-presentation';
 import { saveTradeRouteChange } from './trade-route-save';
-import { requireMajorCiv } from '@/systems/civilization-liveness';
 
 export interface DiplomacyActionsController {
   handleDiplomaticAction(targetCivId: string, action: DiplomaticAction): void;

@@ -1,6 +1,6 @@
 import type { PendingEvent } from '@/kernel/event-bus';
 import type { GameSettings, GameState, LandSupplyState } from '@/core/types';
-import { getCivilizationLiveness } from '@/systems/civilization-liveness';
+import { getCivilizationLiveness } from '@/domain/civs';
 import { unitParticipatesInLandSupply } from '@/systems/supply-participation';
 
 export interface SupplyWarning {

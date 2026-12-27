@@ -5,7 +5,7 @@ import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { getTransportCapacity, getUnitCargoSize, isNavalTransportUnit } from '@/systems/transport-system';
 import { getAirBaseCapacity, getAirBaseRoster } from '@/systems/air-operations-system';
 import { invariantViolated, majorCivIds, ownerKind } from './invariant-support';
-import { requireMajorCiv } from '@/systems/civilization-liveness';
+import { requireMajorCiv } from '@/domain/civs';
 
 /**
  * #1006 — shared cross-system structural invariants asserted by the

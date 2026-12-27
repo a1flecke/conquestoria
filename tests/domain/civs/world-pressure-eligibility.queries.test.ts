@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import {
+  getCrisisEligibleCivIds,
   isCrisisPressureEligible,
   isPiratePressureEligible,
-  getCrisisEligibleCivIds,
-} from '@/systems/world-pressure-eligibility';
+} from '@/domain/civs/world-pressure-eligibility.queries';
 
 describe('world-pressure eligibility', () => {
   const base = (aiPressure?: string) => ({

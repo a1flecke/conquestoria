@@ -5,7 +5,7 @@ import { EventBus } from '@/kernel/event-bus';
 import type { GameEvents, GameState } from '@/core/types';
 import { createSpyFromUnit, embedSpy } from '@/systems/espionage-system';
 import { runCounterIntelSweep, SWEEP_DENIAL_MESSAGES } from '@/systems/espionage-turn';
-import { getRelationship } from '@/systems/diplomacy-queries';
+import { getRelationship } from '@/domain/civs/diplomacy.queries';
 
 // A sweep detected enemy spies and nothing happened to them: the detected ids reached only a toast, the
 // infiltrator kept working, and its owner was never told. A detected spy is now expelled the way a spy

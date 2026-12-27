@@ -27,7 +27,7 @@ import type { AIForceDemand } from '@/engine/ai/ai-unit-assignment';
 import { getAIStrategicRoles } from '@/systems/unit-strategic-roles';
 import { calculateProjectedCityYields } from '@/systems/city-work-system';
 import { resolveCivilizationEra, resolveWorldAge, TECH_TREE } from '@/systems/tech-definitions';
-import { civilizationEraFromNumber } from '@/systems/era-types';
+import { civilizationEraFromNumber } from '@/domain/civs/era.queries';
 import { getActiveNationalProjectsForCiv } from '@/systems/national-project-system';
 import { hexKey } from '@/kernel/hex-utils';
 import { owned } from '../helpers/owned-state';

@@ -12,7 +12,7 @@ import { requireIndex } from '@/kernel/record-entry';
  */
 import type { GameState, HexCoord, SpyMissionType } from '@/core/types';
 import { getSpyMissionLabel } from '@/application/view-models/espionage-panel-model';
-import { getCapitalCity, getCapitalCityId } from '@/systems/capital-system';
+import { getCapitalCity, getCapitalCityId, withMajorCiv, withUnit } from '@/domain/civs';
 import {
   embedSpy, recallSpy, runCounterIntelSweep, SWEEP_DENIAL_MESSAGES, getAvailableMissions, getMissionStartDenial, missionRequiresPlacedSpy,
   START_MISSION_FAILURE_MESSAGES, unembedSpy, startDebrief, DEBRIEF_DENIAL_MESSAGES, DEBRIEF_TURNS,
@@ -24,8 +24,6 @@ import { createUnit } from '@/systems/unit-lifecycle';
 import { findSpyReturnTile } from '@/systems/unit-spawn-placement';
 import { removeUnits } from '@/systems/unit-removal-system';
 import type { PanelActionsCommonDeps, PanelActionsCrossCalls } from './panel-actions-shared';
-import { withUnit } from '@/systems/unit-record';
-import { withMajorCiv } from '@/systems/civilization-liveness';
 
 export interface EspionagePanelActionsController {
   openEspionagePanel(): void;

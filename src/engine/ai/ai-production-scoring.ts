@@ -21,12 +21,8 @@ import { getVisibility } from '@/systems/fog-of-war';
 import { mapDistance } from '@/kernel/hex-utils';
 import { isAIHostileOwner } from './ai-hostility';
 import { buildMajorCivPerceivedUnits } from './ai-perception';
-import { getChallengeProfileForCiv } from '@/systems/opponent-challenge';
-import { getOwnedCities } from '@/systems/city-ownership';
+import { getChallengeProfileForCiv, getOwnedCities, withCity, withMajorCiv, withUnit } from '@/domain/civs';
 import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
-import { withUnit } from '@/systems/unit-record';
-import { withCity } from '@/systems/city-record';
-import { withMajorCiv } from '@/systems/civilization-liveness';
 import type { VictoryDirective } from './ai-victory-director';
 
 export function projectedUnitMaintenanceImpact(

@@ -7,7 +7,7 @@ import { runCompletedRound } from '@/engine/turn/completed-round-orchestrator';
 import { EventBus } from '@/kernel/event-bus';
 import { resolveHotSeatPostSimulation } from '@/engine/turn/hotseat-outcome';
 import { createHotSeatGame, createNewGame } from '@/engine/setup/game-state';
-import { OPPONENT_CHALLENGE_PROFILES } from '@/systems/opponent-challenge';
+import { OPPONENT_CHALLENGE_PROFILES } from '@/domain/civs/opponent-challenge.catalog';
 import type {
   AIStrategicPlan,
   GameEvents,

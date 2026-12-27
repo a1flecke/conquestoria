@@ -12,7 +12,7 @@
 // and migration must not re-run creation's seed on an already-current save.
 import type { WorkingState } from '@/core/working-state';
 import type { GameState } from '@/core/types';
-import { replaceCity } from '@/systems/city-ownership';
+import { replaceCity } from '@/domain/civs';
 import {
   createNeutralCityProductionMaterials,
   type CityProductionMaterials,

@@ -1,5 +1,5 @@
 import type { GameState, HexCoord } from '@/core/types';
-import { withMajorCiv } from '@/systems/civilization-liveness';
+import { withMajorCiv } from '@/domain/civs';
 import { EventBus } from '@/kernel/event-bus';
 import { getNetworkUnitVisionBonus } from '@/systems/network-infrastructure-plans';
 import {

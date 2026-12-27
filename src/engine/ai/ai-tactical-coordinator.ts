@@ -14,10 +14,9 @@
 import type { BarbarianCamp, City, GameState, HexCoord, Unit } from '@/core/types';
 import type { EventBus } from '@/kernel/event-bus';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
-import { getMajorCiv } from '@/systems/civilization-liveness';
+import { getMajorCiv, OPPONENT_CHALLENGE_PROFILES, resolveOpponentChallenge } from '@/domain/civs';
 import { getVisibility } from '@/systems/fog-of-war';
 import { getNavalEnduranceStatus } from '@/systems/naval-endurance';
-import { OPPONENT_CHALLENGE_PROFILES, resolveOpponentChallenge } from '@/systems/opponent-challenge';
 import { entryOf } from '@/kernel/record-entry';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { canSpendUnitAction } from '@/systems/unit-order-state';

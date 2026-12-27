@@ -15,7 +15,7 @@ import { resolveCivilizationEra } from './tech-definitions';
 import { UNIT_DEFINITIONS } from './unit-definitions';
 import { mapDistance } from '@/kernel/hex-utils';
 import { canConnectCityToCapitalByOwnedRoad, getCitiesConnectedToCapital } from './road-network';
-import { getCapitalCityId } from './capital-system';
+import { getCapitalCityId } from '@/domain/civs';
 import { getReservedNationalProjectKeys } from './national-project-system';
 import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
 import { GOVERNANCE_POLICY_DEFINITIONS } from './governance-policy-definitions';

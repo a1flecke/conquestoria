@@ -76,7 +76,7 @@ import {
   makeButton,
   nextTierLabel,
 } from './selected-unit-info-helpers';
-import { requireMajorCiv } from '@/systems/civilization-liveness';
+import { requireMajorCiv } from '@/domain/civs';
 
 export {
   type SelectedUnitInfoCallbacks,

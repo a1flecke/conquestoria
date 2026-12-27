@@ -13,7 +13,7 @@ import { executeUnitMove } from '@/systems/unit-movement-system';
 import { ScenarioError, type ScenarioState } from '@/engine/setup/scenario-types';
 import { applyCityStep } from './city-step';
 import { applyUnitStep } from './unit-step';
-import { withCity } from '@/systems/city-record';
+import { withCity } from '@/domain/civs';
 
 const BUYER = 'player';
 const SELLER = 'ai-1';

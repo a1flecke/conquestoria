@@ -2,7 +2,7 @@ import type { GameState, HexCoord, HexTile, Unit } from '@/core/types';
 import type { PendingEvent } from '@/kernel/event-bus';
 import { classifyOwner } from '@/kernel/owner-kind';
 import { hexKey } from '@/kernel/hex-utils';
-import { hasTreatyBetween, isAtWar } from '@/systems/diplomacy-queries';
+import { hasTreatyBetween, isAtWar } from '@/domain/civs';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { UNIT_CLASS_BY_TYPE } from '@/systems/unit-modifier-definitions';
 

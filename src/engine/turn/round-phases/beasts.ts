@@ -23,7 +23,7 @@ import { createSimulationRng } from '@/kernel/simulation-rng';
 import { resolveCombatEra, resolveNeutralPressureEra } from '@/systems/era-resolution';
 import { classifyOwner } from '@/kernel/owner-kind';
 import type { RoundPhase, RoundPhaseContext } from './types';
-import { withUnit } from '@/systems/unit-record';
+import { withUnit } from '@/domain/civs';
 
 /**
  * Legendary beasts, when the mode is on: legacy saves get their lairs placed on the first tick, beasts get their

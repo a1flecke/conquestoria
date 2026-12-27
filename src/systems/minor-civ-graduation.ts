@@ -1,8 +1,7 @@
 import { requireIndex } from '@/kernel/record-entry';
 import type { GameState, MinorCivState } from '@/core/types';
-import { resolveOpponentChallenge } from '@/systems/opponent-challenge';
+import { getCivilizationLiveness, resolveOpponentChallenge } from '@/domain/civs';
 import { isMajorCivOwner } from '@/kernel/owner-kind';
-import { getCivilizationLiveness } from '@/systems/civilization-liveness';
 import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
 import { evaluateMinorCivEconomyPosture, getMinorCivPopulationCeiling } from '@/systems/minor-civ-economy-system';
 import { getMinorCivLeagueForMember } from '@/systems/minor-civ-league-system';

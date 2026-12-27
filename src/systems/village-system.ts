@@ -1,9 +1,8 @@
 import type { WorkingState } from '@/core/working-state';
 import { requireIndex } from '@/kernel/record-entry';
-import { updateMajorCiv } from '@/systems/civilization-liveness';
+import { replaceCity, updateMajorCiv } from '@/domain/civs';
 import type { GameMap, HexCoord, TechState, Unit, TribalVillage } from '@/core/types';
 import type { VillageOutcomeType } from '@/core/types/world';
-import { replaceCity } from './city-ownership';
 import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
 import { createUnit } from './unit-lifecycle';
 import { buildUnitOccupancy, getUnitIdsAtCoord } from './unit-occupancy';

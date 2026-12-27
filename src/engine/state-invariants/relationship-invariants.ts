@@ -10,7 +10,7 @@ import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { isBasedAirUnit } from '@/systems/air-base-state';
 import { buildUnitOccupancy } from '@/systems/unit-occupancy';
 import { validateReserveLedger } from '@/systems/resource-reserve-system';
-import { getCivilizationLiveness, requireMajorCiv } from '@/systems/civilization-liveness';
+import { getCivilizationLiveness, requireMajorCiv } from '@/domain/civs';
 import { assertEliminatedCivHasNoLiveEntities, scanOpponentAIPortfolioDanglingUnitRefs } from './eliminated-civ-areas';
 import { invariantViolated, majorCivIds, ownerKind } from './invariant-support';
 

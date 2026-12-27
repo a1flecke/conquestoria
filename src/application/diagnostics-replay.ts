@@ -9,7 +9,7 @@ import { processTurn } from '@/engine/turn/turn-manager';
 import { enqueueCityProduction, enqueueResearch } from '@/systems/planning-system';
 import { executeUnitMove } from '@/systems/unit-movement-system';
 import type { DiagnosticsReplayWindow, RecordedIntent } from '@/application/intent-journal';
-import { withMajorCiv } from '@/systems/civilization-liveness';
+import { withMajorCiv } from '@/domain/civs';
 
 type ReplayGameState = Parameters<typeof processTurn>[0];
 

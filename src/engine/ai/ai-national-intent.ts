@@ -1,5 +1,4 @@
 import { requireIndex } from '@/kernel/record-entry';
-import type { PersonalityTraits } from '@/core/types';
 import type {
   NationalIntent,
   NationalIntentReason,
@@ -7,7 +6,7 @@ import type {
   OpponentChallenge,
 } from '@/core/types/ai';
 import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
-import type { MajorCivView } from '@/systems/actor-perception';
+import type { MajorCivView, PersonalityTraits } from '@/domain/civs';
 import type { AICityThreat } from './ai-plan-portfolio';
 import type { DominationDoctrine } from './ai-domination';
 import { getExpansionCitySoftCap } from './ai-expansion-sites';

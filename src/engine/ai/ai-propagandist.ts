@@ -1,6 +1,6 @@
 import type { GameState } from '@/core/types';
 import { getPropagandistOffersForViewer, usePropagandistAction } from '@/systems/propagandist-system';
-import { getCivilizationLiveness } from '@/systems/civilization-liveness';
+import { getCivilizationLiveness } from '@/domain/civs';
 
 /** One deterministic civic action per ready Propagandist. Enemy pressure comes
  * first; without a legal target, the unit relieves its most pressured nearby city. */

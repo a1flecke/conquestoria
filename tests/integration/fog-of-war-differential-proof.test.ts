@@ -24,7 +24,7 @@ import { isUnitConcealedFrom } from '@/systems/concealment';
 import { projectLegacyVictoryHubForViewer } from '@/systems/legacy-victory-presentation';
 import { projectDominationProgressForViewer } from '@/systems/domination-presentation';
 import { getPirateWatersPresentation } from '@/systems/pirate-presentation';
-import { getCivilizationStatusForViewer } from '@/systems/civilization-status-presentation';
+import { getCivilizationStatusForViewer } from '@/domain/civs/civilization-status.view';
 import { buildMovePresentationByViewer } from '@/systems/viewer-event-presentation';
 import { buildUnitMapPresentations } from '@/adapters/renderer/unit-map-presentation';
 import { getNotificationsForPlayer } from '@/core/notification-log';

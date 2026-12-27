@@ -13,7 +13,7 @@ import { fixtureValue } from '../helpers/fixture-value';
  */
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import type { GameState, HexCoord, TerrainType } from '@/core/types';
-import { resolveCivDefinition } from '@/systems/civ-registry';
+import { resolveCivDefinition } from '@/domain/civs/civ-registry.queries';
 import { BUILDINGS, TRAINABLE_UNITS } from '@/systems/city-system';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import { hexKey } from '@/kernel/hex-utils';

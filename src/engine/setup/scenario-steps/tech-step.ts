@@ -1,7 +1,7 @@
 import type { GameState } from '@/core/types';
 import { getTechById } from '@/systems/tech-system';
 import { ScenarioError, type TechStep } from '@/engine/setup/scenario-types';
-import { withMajorCiv } from '@/systems/civilization-liveness';
+import { withMajorCiv } from '@/domain/civs';
 
 export function applyTechStep(state: GameState, step: TechStep): GameState {
   const civ = state.civilizations[step.civId];

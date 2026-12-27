@@ -27,7 +27,7 @@ import { buildCombatPresentation } from '@/systems/viewer-event-presentation';
 import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
 import { isAIHostileOwner } from './ai-hostility';
 import { getPersonality } from './ai-personality';
-import { requireMajorCiv } from '@/systems/civilization-liveness';
+import { requireMajorCiv } from '@/domain/civs';
 
 export function personalitySafe(state: GameState, civId: string): PersonalityTraits {
   return getPersonality(state, state.civilizations[civId]?.civType ?? 'generic');

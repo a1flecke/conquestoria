@@ -9,7 +9,7 @@
  */
 import { applyAutoExploreOrder } from '@/systems/auto-explore-system';
 import type { SelectionCommonDeps, SelectionCore } from './selection-shared';
-import { withUnit } from '@/systems/unit-record';
+import { withUnit } from '@/domain/civs';
 
 export interface SelectionAutomationSlice {
   startAutoExplore(unitId: string): void;

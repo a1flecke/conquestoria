@@ -38,10 +38,9 @@ import {
   getFederalismLockedUntilTurn,
   setFederalismStance,
 } from '@/systems/faction-federalism';
-import { getCivilizationStatusForViewer } from '@/systems/civilization-status-presentation';
+import { getCivilizationStatusForViewer, requireMajorCiv } from '@/domain/civs';
 import { hasRequiredTurnChoices } from './turn-required-choices';
 import { buildGrandContestMedalCase, getGrandContestBadge } from '@/systems/grand-contest-presentation';
-import { requireMajorCiv } from '@/systems/civilization-liveness';
 
 /** The narrow slice of `MapRenderer` this controller needs. */
 export type HudRenderer = Pick<MapRenderer, 'isAirDefenseOverlayEnabled' | 'toggleAirDefenseOverlay' | 'resizeCanvas'>;

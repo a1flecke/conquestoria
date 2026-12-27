@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CIV_DEFINITIONS } from '@/systems/civ-definitions';
+import { CIV_DEFINITIONS } from '@/domain/civs/civ-definitions.catalog';
 import { GENERAL_DEFINITIONS } from '@/systems/great-general-definitions';
 import {
   CULTURE_FAMILIES,

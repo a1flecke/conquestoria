@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
 import type { GameState, GrandContestAward, GrandContestId, GrandContestMedal } from '@/core/types';
 import { runCityProduction } from '@/engine/turn/round-phases/per-civ/city-production';
-import { resolveCivDefinition } from '@/systems/civ-registry';
+import { resolveCivDefinition } from '@/domain/civs/civ-registry.queries';
 import { calculateProjectedCityYields } from '@/systems/city-work-system';
 import { getNationalProjectCivYieldBonus } from '@/systems/national-project-system';
 import { calculateCivResearchOutput } from '@/systems/research-output-system';

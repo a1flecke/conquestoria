@@ -2,7 +2,7 @@ import type { PersonalityTraits, Tech, TechTrack, UnitType } from '@/core/types'
 import type { AIStrategicRole } from '@/core/types/ai';
 import { BUILDINGS } from '@/systems/city-building-catalog';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
-import { resolveCivDefinition } from '@/systems/civ-registry';
+import { resolveCivDefinition } from '@/domain/civs';
 import type { NationalIntentPosture } from './ai-national-intent-posture';
 
 /** A civilization type's authored personality, or the even-handed default for one without. */

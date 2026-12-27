@@ -30,7 +30,7 @@ import {
 import { getCivMaterialLedger } from './resource-material-state';
 import { selectSoftMaterialTerms } from './soft-material-terms';
 import { withCivMaterialLedger } from '@/systems/resource-material-state';
-import { withCity } from '@/systems/city-record';
+import { withCity } from '@/domain/civs';
 
 export interface CityMaterialProjection {
   itemId: string | null;

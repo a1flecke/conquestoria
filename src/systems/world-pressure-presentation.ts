@@ -2,8 +2,7 @@ import type { ActiveCrisis, GameState, HexCoord, CrisisArchetype } from '@/core/
 import { getVisibility } from './fog-of-war';
 import { getCrisisFlavor, getCrisisDisplayName } from './crisis-flavor-definitions';
 import { resolveCivilizationEra } from './tech-definitions';
-import { resolveWorldPressureFlags } from './world-pressure-flags';
-import { resolvePressureSeverityForCiv } from '@/systems/opponent-challenge';
+import { resolvePressureSeverityForCiv, resolveWorldPressureFlags } from '@/domain/civs';
 import { getStampedeStatusForViewer } from './stampede-system';
 import { getRogueElephantHostStatusForViewer } from './rogue-elephant-host-system';
 

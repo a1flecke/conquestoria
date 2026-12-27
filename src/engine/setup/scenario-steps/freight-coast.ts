@@ -11,7 +11,7 @@ import { COAST_SITES, getCoastStudySite, type FreightCoast } from './freight-stu
 import { ScenarioError, type ScenarioState } from '../scenario-types';
 import { applyCityStep } from './city-step';
 import { applyUnitStep } from './unit-step';
-import { requireMajorCiv } from '@/systems/civilization-liveness';
+import { requireMajorCiv } from '@/domain/civs';
 
 const BUYER = 'player';
 const SELLER = 'ai-1';

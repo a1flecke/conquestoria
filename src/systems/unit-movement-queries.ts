@@ -3,7 +3,7 @@ import {
   hexKey,
   mapNeighbors,
 } from '@/kernel/hex-utils';
-import { isHostileOwnerTo } from './owner-hostility';
+import { isHostileOwnerTo } from '@/domain/civs';
 import { createZoneOfControlProbe } from './zone-of-control-system';
 import {
   isEnterableMovementTile,

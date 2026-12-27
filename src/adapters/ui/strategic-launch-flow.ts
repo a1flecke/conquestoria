@@ -15,7 +15,7 @@ import {
   type StrategicLaunchPreviewPresentation,
 } from '@/systems/strategic-launch-preview-presentation';
 import type { StrategicLaunchFlowCallbacks } from '@/application/panel-views-port';
-import { requireMajorCiv } from '@/systems/civilization-liveness';
+import { requireMajorCiv } from '@/domain/civs';
 
 const REPUTATION_DELTAS_BY_KIND = {
   unprovoked: { target: -60, witness: -25 },

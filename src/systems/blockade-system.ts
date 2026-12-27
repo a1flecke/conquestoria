@@ -1,10 +1,9 @@
 import type { GameState, Unit } from '@/core/types';
-import { isAtWar } from './diplomacy-queries';
+import { isAtWar, requireMajorCiv } from '@/domain/civs';
 import { mapDistance } from '@/kernel/hex-utils';
 import { isCityCoastal } from './city-lifecycle';
 import { UNIT_DEFINITIONS } from './unit-definitions';
 import { derivePirateBlockades } from './pirate-behavior';
-import { requireMajorCiv } from '@/systems/civilization-liveness';
 
 /**
  * Canonical naval-blockade facts (#1333).

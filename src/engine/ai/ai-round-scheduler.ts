@@ -1,6 +1,6 @@
 import { processPreparedAITurn } from '@/engine/ai/basic-ai';
 import type { EventBus } from '@/kernel/event-bus';
-import { createEmptyMajorCivPlanPortfolio } from '@/systems/empty-opponent-ai-state';
+import { createEmptyMajorCivPlanPortfolio, getCivilizationLiveness } from '@/domain/civs';
 import { normalizeOpponentAIState } from '@/engine/ai/opponent-ai-state';
 import type { GameState } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
@@ -18,7 +18,6 @@ import {
 import type { AIDecisionTrace } from './ai-decision-trace';
 import { processAIGeneralCommand } from './ai-general-command';
 import { plannedSeizeAttack, processSeizedUnitActions } from './ai-major-turn';
-import { getCivilizationLiveness } from '@/systems/civilization-liveness';
 import {
   emitCivilizationLivenessTransitions,
   reconcileCivilizationLiveness,

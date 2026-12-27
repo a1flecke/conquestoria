@@ -6,7 +6,7 @@ import { getFortificationTier } from './fortification-system';
 import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
 import { UNIT_DEFINITIONS } from './unit-definitions';
 import { getVisibility } from './fog-of-war';
-import { isHostileOwnerTo } from './owner-hostility';
+import { isHostileOwnerTo } from '@/domain/civs';
 
 export interface HerdRoutePresentationItem { unitId: string; steps: HexCoord[]; stopsAtFort: boolean; }
 export interface HerdRoutePresentation { routes: HerdRoutePresentationItem[]; }

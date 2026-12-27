@@ -6,7 +6,7 @@ import type { ActiveGrandContest, GrandContestId } from '@/core/types/grand-cont
 import { getGrandContestEligibility } from './grand-contest-eligibility';
 import { isGrandContestsEnabled } from './grand-contests-flag';
 import { getShownEconomicTreasuryTargetForViewer } from './legacy-victory-presentation';
-import { withMajorCiv, requireMajorCiv } from '@/systems/civilization-liveness';
+import { requireMajorCiv, withMajorCiv } from '@/domain/civs';
 
 /**
  * #1693 Grand Contest donations. `canDonateToContest` is the one legality source (the panel, the quick-donate

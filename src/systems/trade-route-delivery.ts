@@ -13,8 +13,7 @@ import type { GameState } from '@/core/types';
 import { EventBus } from '@/kernel/event-bus';
 import { applyResearchBonus } from '@/systems/tech-system';
 import { applyResearchCompletionConsequences } from '@/systems/tech-completion-system';
-import { withCity } from '@/systems/city-record';
-import { withMajorCiv } from '@/systems/civilization-liveness';
+import { withCity, withMajorCiv } from '@/domain/civs';
 
 /** The non-gold recipients a route mode can name. */
 export type TradeRouteDeliveryRecipient =

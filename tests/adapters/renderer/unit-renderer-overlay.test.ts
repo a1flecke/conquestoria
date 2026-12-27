@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { buildUnitEntities, CIVTYPE_TO_FACTION, civTypeToFaction } from '@/adapters/renderer/render-loop';
 import { PirateSpriteStateController } from '@/adapters/renderer/pirate-sprite-state';
 import type { GameState, Unit, VisibilityMap } from '@/core/types';
-import { CIV_DEFINITIONS } from '@/systems/civ-definitions';
+import { CIV_DEFINITIONS } from '@/domain/civs/civ-definitions.catalog';
 
 function makeVisMap(coords: Array<{ q: number; r: number }>, status: 'visible' | 'fog' | 'unexplored'): VisibilityMap {
   const tiles: Record<string, typeof status> = {};

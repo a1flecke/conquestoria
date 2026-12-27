@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
-import { getCivilizationStatusForViewer } from '@/systems/civilization-status-presentation';
+import { getCivilizationStatusForViewer } from '@/domain/civs/civilization-status.view';
 
 describe('civilization status presentation', () => {
   it('shows rebuilding guidance only to a cityless owner with a settler', () => {

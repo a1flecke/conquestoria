@@ -7,7 +7,7 @@ import type { EventBus, EventMap } from '@/kernel/event-bus';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { classifyOwner } from '@/kernel/owner-kind';
 import { resolveBarbarianArchetype } from '@/systems/barbarian-archetype';
-import { getCivilizationLiveness } from '@/systems/civilization-liveness';
+import { getCivilizationLiveness } from '@/domain/civs/civilization-liveness.queries';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import type { ActorKind, ActorUnitRound, CompetenceRound } from './ai-quality-scorecard';
 

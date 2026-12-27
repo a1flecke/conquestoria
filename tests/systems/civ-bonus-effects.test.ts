@@ -11,8 +11,8 @@ import { createNewGame } from '@/engine/setup/game-state';
 import { createRoundPhaseContext } from '@/engine/turn/round-phases/types';
 import { eraProgressionPhase } from '@/engine/turn/round-phases/era-progression';
 import { healCivUnits } from '@/engine/turn/round-phases/per-civ/unit-recovery';
-import { CIV_DEFINITIONS } from '@/systems/civ-definitions';
-import { CUSTOM_CIV_PRIMARY_TRAITS } from '@/systems/custom-civ-system';
+import { CIV_DEFINITIONS } from '@/domain/civs/civ-definitions.catalog';
+import { CUSTOM_CIV_PRIMARY_TRAITS } from '@/domain/civs/custom-civ-traits.catalog';
 import { applyAutoRoadsForNewCity, foundCityInState } from '@/systems/city-founding-system';
 import { calculateCityAssaultStrengths, getCityOwnerBonus } from '@/systems/city-siege-system';
 import { calculateCityPressureForTile, getTerritoryRadiusForCity } from '@/systems/city-territory-system';
@@ -112,9 +112,9 @@ describe('civ bonus effects', () => {
 
 const SRC = join(__dirname, '..', '..', 'src');
 const DECLARATION_FILES = new Set([
-  join(SRC, 'core', 'types.ts'),
-  join(SRC, 'systems', 'civ-definitions.ts'),
-  join(SRC, 'systems', 'custom-civ-system.ts'),
+  join(SRC, 'domain', 'civs', 'civ-definition.types.ts'),
+  join(SRC, 'domain', 'civs', 'civ-definitions.catalog.ts'),
+  join(SRC, 'domain', 'civs', 'custom-civ-traits.catalog.ts'),
 ]);
 
 function sourceFiles(dir: string): string[] {

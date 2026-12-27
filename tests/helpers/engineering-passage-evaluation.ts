@@ -1,6 +1,6 @@
 import type { GameState, HexCoord } from '@/core/types';
 import type { FreightVoyagePort, FreightVoyageReceipt, TradeGoodId } from '@/core/types/commerce';
-import { getCivilizationLiveness } from '@/systems/civilization-liveness';
+import { getCivilizationLiveness } from '@/domain/civs/civilization-liveness.queries';
 import { hexKey } from '@/kernel/hex-utils';
 import { quoteMarketLoad, refreshMarketOffers } from '@/systems/resource-market-offers';
 import { getGoodCargoSpace, getProcurementRemaining, getRouteCargoCapacity } from '@/systems/resource-procurement';

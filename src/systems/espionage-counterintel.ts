@@ -8,7 +8,7 @@ import { modifyRelationship } from './diplomacy-state';
 import { EXPOSE_SCANDAL_PENALTY, getScandalPartnerIds } from './espionage-scandal';
 import { createRng } from '@/kernel/deterministic-rng';
 import { clamp } from '@/kernel/compare';
-import { requireMajorCiv } from '@/systems/civilization-liveness';
+import { requireMajorCiv } from '@/domain/civs';
 
 /**
  * Counterintelligence and capture consequences (#1009): sweeps, CI scores, CI

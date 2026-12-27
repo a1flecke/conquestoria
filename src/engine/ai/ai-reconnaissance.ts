@@ -13,12 +13,11 @@ import { findPath } from '@/systems/unit-pathfinding';
 import { knownStructureBlockedHexKeys } from './ai-operational-routing';
 import { chooseWarScoutTarget, WAR_SCOUT_SIGHT_RANGE } from './ai-tribute';
 import { incrementalDemandSeed, type PreparedForceDemandSeed } from './ai-demand-seeds';
-import type { KnownMap, MajorCivView } from '@/systems/actor-perception';
+import { type KnownMap, type MajorCivView, requireMajorCiv } from '@/domain/civs';
 import {
   isLandPathfinderHull, isNavalReconnaissanceHull,
 } from '@/systems/unit-strategic-roles';
 import { entryOf } from '@/kernel/record-entry';
-import { requireMajorCiv } from '@/systems/civilization-liveness';
 
 type GameState = Parameters<typeof chooseWarScoutTarget>[0];
 type UnitType = Parameters<typeof isLandPathfinderHull>[0];

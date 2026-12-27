@@ -2,7 +2,7 @@ import { requireIndex } from '@/kernel/record-entry';
 import type { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import type { ActiveGrandContest, GrandContestAward, GrandContestState } from '@/core/types/grand-contests';
-import { getCapitalCityId } from './capital-system';
+import { getCapitalCityId, requireMajorCiv } from '@/domain/civs';
 import { calculateCivEconomy } from './economy-system';
 import {
   computeGrandContestHalfwayTurn, isGrandContestAwardInForce, selectNextContest,
@@ -13,7 +13,6 @@ import { getGrandContestPrizeStrength } from './grand-contest-prizes';
 import { computeContestWealth, rankContestEntrants } from './grand-contest-scoring';
 import { isGrandContestsEnabled } from './grand-contests-flag';
 import { runStagedLifecycleTurn, type StagedLifecycleAccessor } from './staged-lifecycle-engine';
-import { requireMajorCiv } from '@/systems/civilization-liveness';
 
 /**
  * #1693 Grand Contests, once per completed round (the `grand-contests` round phase, after the economy has settled

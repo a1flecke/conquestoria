@@ -1,5 +1,5 @@
 import type { GameState } from '@/core/types';
-import { withCity } from './city-record';
+import { withCity } from '@/domain/civs';
 import { withdrawOwnSpiesFromCity } from './spy-city-transitions';
 import { transferLegendaryWondersForCity } from './legendary-wonder-ownership';
 import { beginCityMaterialOccurrence } from './city-production-materials';

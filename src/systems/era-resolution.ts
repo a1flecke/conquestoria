@@ -1,7 +1,7 @@
 import { requireIndex } from '@/kernel/record-entry';
 import type { GameState, HexCoord, Unit } from '@/core/types';
 import { classifyOwner } from '@/kernel/owner-kind';
-import { getCivilizationLiveness, requireMajorCiv } from './civilization-liveness';
+import { getCivilizationLiveness, requireMajorCiv } from '@/domain/civs';
 import { resolveCivilizationEra } from './tech-definitions';
 import { mapDistance } from '@/kernel/hex-utils';
 

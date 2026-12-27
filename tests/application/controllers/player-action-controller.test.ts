@@ -15,7 +15,7 @@ import { hexKey } from '@/kernel/hex-utils';
 import { foundCity } from '@/systems/city-system';
 import { applyPillageToState } from '@/systems/pillage-system';
 import { getEmbarkedAssaultTarget } from '@/systems/transport-system';
-import { isMinorCivAtWar } from '@/systems/minor-civ-diplomacy';
+import { isMinorCivAtWar } from '@/domain/civs/minor-civ-hostility.queries';
 import { makeReligionFixture } from '../../systems/helpers/religion-fixture';
 import type { GameEvents, GameState, HexCoord } from '@/core/types';
 import type { ExecuteUnitMoveResult } from '@/systems/unit-movement-system';

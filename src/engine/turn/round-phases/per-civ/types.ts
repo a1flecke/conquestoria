@@ -1,6 +1,6 @@
 import type { Civilization, HexCoord, Unit } from '@/core/types';
 import { getEmpireFlatTechYields } from '@/systems/tech-yield-system';
-import { resolveCivDefinition } from '@/systems/civ-registry';
+import { resolveCivDefinition } from '@/domain/civs';
 
 /**
  * The facts of one civilization's visit in the per-civ phase, captured once by `startCivTurn` and read by every

@@ -1,5 +1,5 @@
 import type { GameState } from '@/core/types';
-import { getCivilizationLiveness } from './civilization-liveness';
+import { getCivilizationLiveness } from './civilization-liveness.queries';
 
 export interface CivilizationStatusPresentation {
   kind: 'rebuild' | 'defeated';

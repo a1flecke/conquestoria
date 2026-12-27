@@ -5,7 +5,7 @@ paths:
   - "src/systems/supply-sources.ts"
   - "src/systems/unit-movement-*.ts"
   - "src/systems/unit-lifecycle.ts"
-  - "src/systems/civ-definitions.ts"
+  - "src/domain/civs/civ-definitions.catalog.ts"
   - "src/systems/tech-definitions*.ts"
   - "src/systems/*wonder-definitions.ts"
   - "src/systems/national-project*"

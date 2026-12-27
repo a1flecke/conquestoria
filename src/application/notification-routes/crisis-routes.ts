@@ -5,7 +5,7 @@ import type { GameEvents, GameState } from '@/core/types';
 import type { NotificationEntry } from '@/core/notification-log';
 import { getCrisisFlavor, getCrisisDisplayName } from '@/systems/crisis-flavor-definitions';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
-import { resolveWorldPressureFlags } from '@/systems/world-pressure-flags';
+import { resolveWorldPressureFlags } from '@/domain/civs';
 import { getWitnessCivIds } from '@/systems/crisis-interaction-system';
 import type { CrisisToastCue, NotificationSink } from './notification-sink';
 

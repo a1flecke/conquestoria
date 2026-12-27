@@ -2,7 +2,24 @@ import type { IdCounters } from '@/kernel/ids';
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { draftOf } from '@/kernel/immutability';
 import { requireIndex } from '@/kernel/record-entry';
-import { updateMajorCiv, withMajorCiv } from '@/systems/civilization-liveness';
+import {
+  createEmptyOpponentAIState,
+  getOwnedUnitCount,
+  isMinorCivAtWar,
+  isMinorCivHostileToOwner,
+  type MinorCivView,
+  OPPONENT_CHALLENGE_PROFILES,
+  perceiveLocally,
+  replaceCity,
+  resolveOpponentChallenge,
+  retireMinorCiv,
+  updateMajorCiv,
+  withCity,
+  withMajorCiv,
+  withMinorCiv,
+  withUnit,
+  type WorldAge,
+} from '@/domain/civs';
 import type { DiplomacyState } from '@/core/types/diplomacy';
 import type {
   GameMap,
@@ -15,14 +32,10 @@ import type {
 } from '@/core/types';
 import type { AIObjectiveTarget, AIStrategicPlan } from '@/core/types/ai';
 import type { EventBus } from '@/kernel/event-bus';
-import { createEmptyOpponentAIState } from '@/systems/empty-opponent-ai-state';
-import { OPPONENT_CHALLENGE_PROFILES, resolveOpponentChallenge } from '@/systems/opponent-challenge';
 import { isAlwaysHostilePair } from '@/kernel/owner-kind';
-import { getOwnedUnitCount } from '@/systems/unit-ownership';
 import { MINOR_CIV_DEFINITIONS } from './minor-civ-definitions';
 import { createSimulationRng } from '@/kernel/simulation-rng';
 import { resolveWorldAge } from './tech-definitions';
-import type { WorldAge } from './era-types';
 import { resolveCombatEra, resolveNeutralPressureEra } from './era-resolution';
 import { createDiplomacyState, modifyRelationship } from './diplomacy-state';
 import { applyVassalageWarConsequences } from './diplomacy-system';
@@ -36,11 +49,8 @@ import { UNIT_DEFINITIONS } from './unit-definitions';
 import { createUnit, resetUnitTurn } from './unit-lifecycle';
 import { findCityUnitSpawnTile } from './unit-spawn-placement';
 import { foundCity } from './city-system';
-import { replaceCity } from './city-ownership';
 import { collectUsedCityNames } from './city-name-system';
 import { generateQuest } from './quest-system';
-import { perceiveLocally, type MinorCivView } from './actor-perception';
-import { isMinorCivAtWar, isMinorCivHostileToOwner, withMinorCiv, retireMinorCiv } from './minor-civ-diplomacy';
 import { createDefaultMinorCivEconomyState, processMinorCivEconomyTurn } from './minor-civ-economy-system';
 import { deterministicCombatSeed, resolveCombat } from './combat-system';
 import { buildCombatContextForDefender } from './combat-context';
@@ -73,8 +83,6 @@ import { settleStrandedUnits } from '@/systems/unit-spawn-placement';
 import { createStartQualityIndex, getPolarRowBand, isGeographicMapScript, isOnAnotherLandmass } from '@/domain/world';
 import { createUnitForCiv, withNewOwner } from './unit-trained-movement-bonus';
 import { applyResearchGain } from './tech-completion-system';
-import { withUnit } from '@/systems/unit-record';
-import { withCity } from '@/systems/city-record';
 
 const PLACEMENT_COUNTS: Record<string, [number, number]> = {
   small: [2, 4],

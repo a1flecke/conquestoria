@@ -2,8 +2,8 @@ import { nameOf, someNode, sourcePath } from './source-ast.mjs';
 import ts from 'typescript';
 
 const cityOrderOwners = new Set([
-  'src/systems/capital-system.ts', 'src/systems/city-capture-system.ts', 'src/systems/city-founding-system.ts',
-  'src/systems/city-ownership.ts',
+  'src/domain/civs/capital.queries.ts', 'src/systems/city-capture-system.ts', 'src/systems/city-founding-system.ts',
+  'src/domain/civs/city-ownership.queries.ts',
 ]);
 const rosterOwners = new Set(['src/engine/turn/turn-manager.ts', 'src/systems/civilization-elimination-system.ts']);
 const sharedRosterPaths = /^src\/(?:engine\/turn\/round-phases|engine\/persistence|storage|testing)\/|^src\/engine\/setup\/scenario(?:-steps\/|[^/]*\.ts$)/;
@@ -67,7 +67,7 @@ export const sourceOwnership = {
           && !path.startsWith('src/engine/ai/') && path !== 'src/systems/faction-system.ts') report(node, 'firstCity');
         if (!rosterOwner && key === 'length') {
           if (collection === 'cities' && !cityOrderOwners.has(path)) report(node, 'cityCount');
-          if (collection === 'units' && path !== 'src/systems/unit-ownership.ts'
+          if (collection === 'units' && path !== 'src/domain/civs/unit-ownership.queries.ts'
             && nameOf(node.object.object) !== 'snapshot') report(node, 'unitCount');
         }
         if (path === 'src/systems/victory-system.ts' && (key === 'cities' || key === 'units')

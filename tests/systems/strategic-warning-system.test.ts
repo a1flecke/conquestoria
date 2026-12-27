@@ -5,7 +5,7 @@ import { draftOf, type Draft } from '@/kernel/immutability';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import { withReportTurn } from '../helpers/domination-intel';
-import { createEmptyMajorCivPlanPortfolio, createEmptyOpponentAIState } from '@/systems/empty-opponent-ai-state';
+import { createEmptyMajorCivPlanPortfolio, createEmptyOpponentAIState } from '@/domain/civs/empty-opponent-ai-state.catalog';
 import type { AIStrategicPlan, GameState, HexCoord } from '@/core/types';
 import {
   applyStrategicWarningTransitions,

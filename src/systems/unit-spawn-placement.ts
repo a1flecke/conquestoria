@@ -4,10 +4,9 @@ import { hexKey, isInMapBounds, mapDistance, mapHexesInRange, mapNeighbors, wrap
 import { isPassableForParams, movementStepCostParamsForType } from './unit-movement-cost';
 import { getBlockingMapEntityKeysForOwner } from './unit-movement-legality';
 import { isCityCoastal } from './city-lifecycle';
-import { getCapitalCityId } from './capital-system';
+import { getCapitalCityId, withUnit } from '@/domain/civs';
 import { syncTransportCargoPositions } from './transport-system';
 import { buildUnitOccupancy, getUnitIdsAtCoord, type UnitOccupancyIndex } from './unit-occupancy';
-import { withUnit } from '@/systems/unit-record';
 
 /**
  * Where may a unit that does not exist yet be put on the map? The creation-time twin of the

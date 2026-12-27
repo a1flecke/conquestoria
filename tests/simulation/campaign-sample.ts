@@ -14,7 +14,7 @@
  * `campaign-sample.test.ts` covers the builder's derived fields.
  */
 import type { GameState, UnitType } from '@/core/types';
-import { getCivilizationLiveness } from '@/systems/civilization-liveness';
+import { getCivilizationLiveness } from '@/domain/civs/civilization-liveness.queries';
 import { isTributeContractLive, isTributeTreaty } from '@/systems/diplomacy-tribute';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { getAvailableTechs } from '@/systems/tech-system';

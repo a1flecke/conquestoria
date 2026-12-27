@@ -11,7 +11,7 @@
 // It never accrues for an eliminated civ or a non-major owner, and never seeds or grants: the one-time
 // migration owns assistance, this phase owns recurring extraction.
 import type { GameState } from '@/core/types';
-import { getCivilizationLiveness } from '@/systems/civilization-liveness';
+import { getCivilizationLiveness } from '@/domain/civs';
 import { accrueNativeStockForCompletedRound } from '@/systems/resource-material-state';
 import { syncCityMaterialCommitment } from '@/systems/city-production-materials';
 import { allocateFuelForRound } from '@/systems/resource-fuel-system';

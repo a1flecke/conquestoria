@@ -2,7 +2,7 @@
 // #1514 MR17: strategic AI trade use under the same legality, knowledge and accounting rules as a
 // human. This module only ranks known offers and derives standing policies; it never mutates stock,
 // bypasses consent, or reads the human projection.
-import { getOwnedCityCount } from '@/systems/city-ownership';
+import { getOwnedCityCount } from '@/domain/civs';
 import type { GameState, TradeRoute } from '@/core/types';
 import type { TradeGoodId } from '@/core/types/commerce';
 import {

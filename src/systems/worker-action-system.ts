@@ -23,9 +23,8 @@ import { getRoadBlockerReason, getRoadBuildTurns } from './road-system';
 import { getActiveNationalProjectsForCiv } from './national-project-system';
 import { getFortificationPlacement } from './fortification-system';
 import { removeUnits } from '@/systems/unit-removal-system';
-import { resolveCivDefinition } from '@/systems/civ-registry';
+import { resolveCivDefinition, withUnit } from '@/domain/civs';
 import { isCityCenterTile } from '@/systems/city-territory-system';
-import { withUnit } from '@/systems/unit-record';
 
 export const DEFAULT_WORKER_CHARGES = 2;
 export const MAX_WORKER_CHARGES = 5;

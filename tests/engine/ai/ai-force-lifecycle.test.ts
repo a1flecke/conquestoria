@@ -3,7 +3,7 @@ import type { UnitType } from '@/core/types';
 import { applyAIProductionWithReport } from '@/engine/ai/ai-production';
 import { forceEnvelope, isForceEnvelopeFull, retireSurplusUnits } from '@/engine/ai/ai-force-lifecycle';
 import { prepareMajorCivStrategicPlan } from '@/engine/ai/ai-prepared-turn';
-import { getCivDefinition } from '@/systems/civ-definitions';
+import { getCivDefinition } from '@/domain/civs/civ-definitions.catalog';
 import { techsThrough } from '../../helpers/midgame-boards';
 import { at, piece, scene, type Piece } from './puzzles/puzzle-harness';
 

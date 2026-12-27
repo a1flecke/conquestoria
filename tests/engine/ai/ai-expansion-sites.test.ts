@@ -2,7 +2,7 @@ import { draftOf, type Draft } from '@/kernel/immutability';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { GameMap, HexCoord, TerrainType } from '@/core/types';
-import type { KnownMap } from '@/systems/actor-perception';
+import type { KnownMap } from '@/domain/civs/actor-perception.types';
 import { fullyKnown } from '../../helpers/known-map';
 import {
   EXPANSION_SEARCH_RADIUS,

@@ -1,19 +1,21 @@
-import { fixtureValue } from '../helpers/fixture-value';
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import type { GameState } from '@/core/types';
 import {
   applyPendingChallengeForCiv,
   applyPendingOpponentChallenge,
+  setPendingChallengeForCiv,
+  setPendingOpponentChallenge,
+} from '@/domain/civs/opponent-challenge.commands';
+import {
   getChallengeProfileForCiv,
   isOpponentChallenge,
-  OPPONENT_CHALLENGE_PROFILES,
   resolveChallengeForCiv,
   resolveOpponentChallenge,
   resolvePressureSeverityForCiv,
-  setPendingChallengeForCiv,
-  setPendingOpponentChallenge,
-} from '@/systems/opponent-challenge';
+} from '@/domain/civs/opponent-challenge.queries';
+import { OPPONENT_CHALLENGE_PROFILES } from '@/domain/civs/opponent-challenge.catalog';
 
 function stateWith(civChallenge: string | undefined, gameChallenge: string | undefined): GameState {
   return {

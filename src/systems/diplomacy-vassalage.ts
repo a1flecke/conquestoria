@@ -9,10 +9,8 @@ import type { DiplomacyState } from '@/core/types/diplomacy';
 import type { EventBus } from '@/kernel/event-bus';
 import { evaluateVassalageConsent } from '@/systems/treaty-consent';
 import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
-import { resolveCivDefinition } from '@/systems/civ-registry';
-import { getCivilizationLiveness, requireMajorCiv } from '@/systems/civilization-liveness';
+import { getCivilizationLiveness, getRelationship, requireMajorCiv, resolveCivDefinition } from '@/domain/civs';
 import { withDiplomacy } from '@/systems/diplomacy-state';
-import { getRelationship } from '@/systems/diplomacy-queries';
 import { applyTreachery } from '@/systems/diplomacy-treachery';
 import {
   enqueueTreatyProposal,

@@ -3,7 +3,7 @@ import type { GameState } from '@/core/types';
 import { resolveStrategicStrike, type StrategicStrikeResult } from '@/systems/strategic-strike-system';
 import { isStrategicStrikeRetaliation } from '@/systems/strategic-launch-system';
 import { getWitnessCivIds, applyBilateralRelationshipDelta } from '@/systems/crisis-interaction-definitions';
-import { withMajorCiv } from '@/systems/civilization-liveness';
+import { withMajorCiv } from '@/domain/civs';
 
 // #545 spec §11: unprovoked first use is a much harsher penalty than
 // retaliation against a civ that struck you first. No separate

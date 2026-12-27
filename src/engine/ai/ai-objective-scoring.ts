@@ -1,8 +1,7 @@
 import type { GameMap, HexCoord } from '@/core/types';
-import type { KnownMap } from '@/systems/actor-perception';
+import { copyObjectiveTarget, type KnownMap } from '@/domain/civs';
 import type { AIObjectiveTarget, AIPlanReason, AIStrategicObjective, AIStrategicRole, AITarget } from '@/core/types/ai';
 import { mapDistance, hexKey } from '@/kernel/hex-utils';
-import { copyObjectiveTarget } from '@/systems/ai-objective-target';
 import { findPath } from '@/systems/unit-pathfinding';
 import { createAIDecisionTrace, type AIDecisionTrace } from './ai-decision-trace';
 import {

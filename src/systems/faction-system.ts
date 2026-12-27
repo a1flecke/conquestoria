@@ -22,7 +22,7 @@ import {
   canGarrisonCity,
   createUnrestEvaluationContext,
 } from './faction-unrest-model';
-import { withCity } from '@/systems/city-record';
+import { withCity } from '@/domain/civs';
 
 // --- Rebel spawning ---
 //

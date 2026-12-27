@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
-import { isAtWar } from '@/systems/diplomacy-queries';
+import { isAtWar } from '@/domain/civs/diplomacy.queries';
 import { declareMajorWar, makeMajorPeace } from '@/systems/diplomacy-system';
 import { acceptVassalage } from '@/systems/diplomacy-vassal-rules';
 import { applyDiplomacyStep } from '@/engine/setup/scenario-steps/diplomacy-step';

@@ -20,7 +20,7 @@ import { collectPerceivedUnits } from '@/systems/viewer-military-intel';
 import { entryOf } from '@/kernel/record-entry';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
-import { getMajorCiv } from '@/systems/civilization-liveness';
+import { getMajorCiv } from '@/domain/civs';
 import { hasAICombatRole } from '@/systems/unit-strategic-roles';
 
 // The world and unit-type contracts, read off the functions this file already calls rather than from the

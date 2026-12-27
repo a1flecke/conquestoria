@@ -1,6 +1,18 @@
 import type { EventBus } from '@/kernel/event-bus';
 import type { GameState, PersonalityTraits, Unit, UnitType } from '@/core/types';
-import type { KnownMap, MajorCivView } from '@/systems/actor-perception';
+import {
+  copyObjectiveTarget,
+  getCivilizationLiveness,
+  getMajorCiv,
+  isCrisisPressureEligible,
+  isPiratePressureEligible,
+  type KnownMap,
+  type MajorCivView,
+  requireMajorCiv,
+  resolveCivDefinition,
+  resolveOpponentChallenge,
+  worldAgeFromNumber,
+} from '@/domain/civs';
 import { lazyRecord } from './ai-lazy-record';
 import { chooseWarGarrisons } from '@/engine/ai/ai-home-guard';
 import { crossingExpansionOutranked } from '@/engine/ai/ai-crossing-expansion';
@@ -41,12 +53,9 @@ import { getTributeDemandStanding, getTributeStrengthDenial, TRIBUTE_MIN_ERA } f
 import { prepareReconnaissance } from './ai-reconnaissance';
 import { hasServiceableShortage, restrictLandDemandsToReach, warStartingOwners } from './ai-demand-reach';
 import { nearestOnLandmass } from './ai-nearest-on-landmass';
-import { worldAgeFromNumber } from '@/systems/era-types';
-import { copyObjectiveTarget } from '@/systems/ai-objective-target';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { findPath } from '@/systems/unit-pathfinding';
 import { findCityUnitSpawnTile } from '@/systems/unit-spawn-placement';
-import { getCivilizationLiveness, getMajorCiv, requireMajorCiv } from '@/systems/civilization-liveness';
 import { getAvailableActions } from '@/systems/diplomacy-system';
 import { hasArmsControlTreaty } from '@/systems/diplomacy-treaties';
 import { buildDominationKnowledge } from '@/systems/domination-knowledge';
@@ -89,19 +98,14 @@ import {
 import { isAIHostileOwner } from './ai-hostility';
 import { firstOnEachSea } from './ai-known-sea';
 import { canThreatenCity, isFoundingSiteExposed, knownWarStrikers } from './ai-founding-safety';
-import {
-  resolveOpponentChallenge,
-} from '@/systems/opponent-challenge';
 import { getCrisisDispatchCandidates } from './ai-crisis-response';
 import { canStartAiCityStateConquest } from './ai-diplomacy';
-import { isCrisisPressureEligible, isPiratePressureEligible } from '@/systems/world-pressure-eligibility';
 import {
   evaluateDominationDoctrine,
   getDominationCounterplay,
   isKnownIndependentDominationTarget,
   type DominationDoctrine,
 } from './ai-domination';
-import { resolveCivDefinition } from '@/systems/civ-registry';
 import { resolveNationalIntent, scoreIntents } from './ai-national-intent';
 import { NATIONAL_INTENT_POSTURE, type NationalIntentPosture } from './ai-national-intent-posture';
 import {

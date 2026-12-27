@@ -3,8 +3,7 @@ import { BUILDINGS } from './city-building-catalog';
 import { TRAINABLE_UNITS } from './city-unit-catalog';
 import { isCityCoastal } from './city-lifecycle';
 import { evaluateProductionPrerequisites } from './production-prerequisites';
-import { civilizationEraFromNumber } from './era-types';
-import type { CivilizationEra } from './era-types';
+import { type CivilizationEra, civilizationEraFromNumber } from '@/domain/civs';
 
 /**
  * Availability and obsolescence queries (#1008): what a civilization or city

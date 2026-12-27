@@ -2,7 +2,7 @@ import type { GameSettings, GameState } from '@/core/types';
 
 /**
  * #545 MR7 spec §13. Legacy saves (field undefined) resolve to 'off' --
- * deliberately different from world-pressure-flags.ts's "undefined inherits
+ * deliberately different from world-pressure-flags.queries.ts's "undefined inherits
  * the live default" convention. New games set the field explicitly at
  * creation time (see createDefaultSettings and the hot-seat setup card), so
  * 'off' here is reached only by a save that predates this feature.

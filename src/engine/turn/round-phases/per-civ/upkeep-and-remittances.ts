@@ -1,6 +1,6 @@
 import { announced } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
-import { withMajorCiv } from '@/systems/civilization-liveness';
+import { withMajorCiv } from '@/domain/civs';
 import type { EventBus } from '@/kernel/event-bus';
 import { settleTributeForCiv } from '@/systems/diplomacy-tribute';
 import { processVassalageTribute } from '@/systems/diplomacy-vassal-rules';

@@ -4,7 +4,7 @@
  */
 import type { TradeRoute } from '@/core/types';
 import type { Embargo, Treaty } from '@/core/types/diplomacy';
-import type { CivilizationEra } from '@/systems/era-types';
+import type { CivilizationEra } from '@/domain/civs';
 
 // IDs must exist in TECH_TREE — see tests/systems/diplomacy-tech-gates.test.ts
 export const EMBARGO_TECHS = ['currency', 'banking'];

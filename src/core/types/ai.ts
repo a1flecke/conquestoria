@@ -81,7 +81,7 @@ export type AITarget =
 /**
  * #2299: what each objective may aim at. This is the one statement of a legal `(objective, target.kind)` pair:
  * `AIObjectiveTarget`, candidates and plans are derived from it, and a loaded save is checked against
- * `AI_OBJECTIVE_TARGET_KINDS` (`ai-objective-target.ts`), which must list exactly these pairs to compile.
+ * `AI_OBJECTIVE_TARGET_KINDS` (`ai-objective-target.queries.ts`), which must list exactly these pairs to compile.
  */
 export interface AIObjectiveTargetKinds {
   /** A city's defence plan; a camp's or city-state's stand against a unit, or the area it holds when nothing is near. */

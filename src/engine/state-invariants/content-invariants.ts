@@ -4,7 +4,7 @@ import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import { isLegendaryQueueItem } from '@/systems/legendary-wonder-production';
 import { hexKey } from '@/kernel/hex-utils';
-import { getCivilizationLiveness } from '@/systems/civilization-liveness';
+import { getCivilizationLiveness } from '@/domain/civs';
 import { invariantViolated } from './invariant-support';
 import { isPlainRecord } from '@/kernel/guards';
 

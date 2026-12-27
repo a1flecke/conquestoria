@@ -18,12 +18,11 @@
  * the same check before a mission starts, for the player and the AI alike.
  */
 import type { CivBonusEffect, GameState, SpyMissionType } from '@/core/types';
-import { getCapitalCityId } from './capital-system';
+import { getCapitalCityId, requireMajorCiv } from '@/domain/civs';
 import { hasDiscoveredCity, hasMetCivilization } from './discovery-system';
 import { missionRequiresPlacedSpy } from './espionage-catalog';
 import { startMission, type StartMissionResult } from './espionage-missions';
 import { createEspionageCivState } from './espionage-state';
-import { requireMajorCiv } from '@/systems/civilization-liveness';
 
 export type RemoteMissionTargetMode = 'empire' | 'city';
 

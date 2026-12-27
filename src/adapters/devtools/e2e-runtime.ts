@@ -1,5 +1,5 @@
 import type { GameState, HexCoord } from '@/core/types';
-import { isOpponentChallenge } from '@/systems/opponent-challenge';
+import { isOpponentChallenge } from '@/domain/civs';
 import type { LoadedSaveEntry } from '@/application/ports';
 import type { CityBadgeSlot, CityBadgeSlotLayout } from '@/application/view-models/city-badge-slots';
 

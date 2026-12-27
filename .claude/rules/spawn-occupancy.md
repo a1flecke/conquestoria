@@ -3,7 +3,7 @@ paths:
   - "src/systems/unit-spawn-placement.ts"
   - "src/systems/unit-production-completion.ts"
   - "src/systems/unit-lifecycle.ts"
-  - "src/systems/unit-ownership.ts"
+  - "src/domain/civs/unit-ownership.queries.ts"
   - "src/systems/great-general-system.ts"
   - "tests/systems/unit-spawn-placement.test.ts"
   - "tests/systems/unit-production-completion.test.ts"

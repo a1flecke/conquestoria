@@ -20,7 +20,7 @@ import { createSlotIndex } from './dom-slot-index';
 import type { TechPanelCallbacks } from '@/application/panel-views-port';
 import { capitalise } from '@/kernel/text';
 import { clamp } from '@/kernel/compare';
-import { requireMajorCiv } from '@/systems/civilization-liveness';
+import { requireMajorCiv } from '@/domain/civs';
 
 function getUnlockLines(tech: Tech, completedTechs?: readonly string[]): string[] {
   const lines = [...tech.unlocks];

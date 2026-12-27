@@ -1,6 +1,6 @@
 import { requireIndex } from '@/kernel/record-entry';
 import type { City, GameState, ResourceYield, Unit } from '@/core/types';
-import type { KnownMap } from '@/systems/actor-perception';
+import type { KnownMap } from '@/domain/civs';
 import type { HexCoord } from '@/kernel/hex';
 import type { ResourceType, WorkerActionType } from '@/core/types/resources';
 import type { EventBus } from '@/kernel/event-bus';

@@ -3,13 +3,12 @@ import { requireIndex } from '@/kernel/record-entry';
 import type { ActiveCrisis, City, GameState } from '@/core/types';
 import type { EventBus } from '@/kernel/event-bus';
 import { getCityAppeaseCost } from './faction-commands';
-import { resolveWorldPressureFlags } from './world-pressure-flags';
+import { resolveWorldPressureFlags, withMajorCiv } from '@/domain/civs';
 import {
   getCrisisInteractionDefinition,
   resolveInteractionTechRequired,
   applyInteractionReputation,
 } from './crisis-interaction-definitions';
-import { withMajorCiv } from '@/systems/civilization-liveness';
 
 // Re-exported for existing callers (main.ts, crisis-system.ts, tests) -- the actual
 // definitions live in crisis-interaction-definitions.ts, a leaf module with no

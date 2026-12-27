@@ -1,6 +1,6 @@
 import type { WorkingState } from '@/core/working-state';
 import { requireIndex } from '@/kernel/record-entry';
-import { getMajorCiv, withMajorCiv } from '@/systems/civilization-liveness';
+import { getMajorCiv, resolveCivDefinition, withCity, withMajorCiv } from '@/domain/civs';
 import type {
   City,
   Civilization,
@@ -29,11 +29,9 @@ import {
   sanitizeLegendaryWonderIntel,
 } from '@/systems/legendary-wonder-intel';
 import { countLegendaryWonderDiscoverySites, getLegendaryWonderMilitaryQuestProgress } from '@/systems/legendary-wonder-history';
-import { resolveCivDefinition } from '@/systems/civ-registry';
 import { getCivAvailableResources } from '@/systems/resource-acquisition-system';
 import { getActiveResourceSourceCount } from '@/systems/resource-acquisition-system';
 import { beginCityMaterialOccurrence, syncCityMaterialCommitment } from '@/systems/city-production-materials';
-import { withCity } from '@/systems/city-record';
 
 export type LegendaryWonderBlocker =
   | { kind: 'quest-incomplete'; incompleteStepIds: string[] }

@@ -8,7 +8,7 @@ import {
 } from '@/systems/economy-system';
 import { completesFromOwnProduction, rushBuyActiveProduction } from '@/systems/rush-buy-system';
 import { getAiCrisisRemedyReserve } from './ai-crisis-response';
-import { requireMajorCiv } from '@/systems/civilization-liveness';
+import { requireMajorCiv } from '@/domain/civs';
 import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
 import { BUILDINGS } from '@/systems/city-building-catalog';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';

@@ -1,12 +1,8 @@
 import type { WorkingState } from '@/core/working-state';
-import { fixtureValue } from '../helpers/fixture-value';
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import type { Civilization, GameState, MinorCivState, Unit } from '@/core/types';
-import {
-  getOwnedUnits,
-  getOwnedUnitCount,
-  getFreeStandingOwnedUnits,
-} from '@/systems/unit-ownership';
+import { getFreeStandingOwnedUnits, getOwnedUnitCount, getOwnedUnits } from '@/domain/civs/unit-ownership.queries';
 
 function unitFixture(id: string, owner: string, extra: Partial<Unit> = {}): Unit {
   return {
