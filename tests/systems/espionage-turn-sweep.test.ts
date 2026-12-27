@@ -122,6 +122,7 @@ describe('runCounterIntelSweep', () => {
         'spy-own': {
           ...sweeper,
           status: 'cooldown' as const,
+          currentMission: null,
           cooldownTurns: Number.NaN,
           experience: Number.NaN,
         },
