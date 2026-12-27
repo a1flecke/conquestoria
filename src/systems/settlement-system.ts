@@ -3,9 +3,9 @@ import { published } from '@/kernel/event-bus';
 import type { Result } from '@/kernel/result';
 import type { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
-import type { PendingDiplomaticRequest, SettlementTerm } from '@/core/types/diplomacy';
+import type { SettlementTerm } from '@/core/types/diplomacy';
 import { isAtWar } from '@/systems/diplomacy-queries';
-import { isDiplomaticRequestLive, isWarResolutionRequestPair } from '@/systems/diplomacy-requests';
+import { getPendingWarResolutionRequestForPair, isDiplomaticRequestLive, removeWarResolutionRequestsForPair } from '@/systems/diplomacy-requests';
 import { makeMajorPeace, rejectDiplomaticRequest } from '@/systems/diplomacy-system';
 import { getVassalageEligibility } from '@/systems/diplomacy-vassal-rules';
 import { commitVassalageAgreement, releaseVassal } from '@/systems/diplomacy-vassalage';
@@ -232,18 +232,6 @@ function buildPendingSettlementOfferId(fromCivId: string, toCivId: string, turn:
   return `settlement:${fromCivId}:${toCivId}:${turn}`;
 }
 
-export function getPendingSettlementOfferForPair(
-  state: GameState,
-  civA: string,
-  civB: string,
-): PendingDiplomaticRequest | undefined {
-  return (state.pendingDiplomacyRequests ?? []).find(
-    request => request.type === 'settlement'
-      && isDiplomaticRequestLive(state, request)
-      && ((request.fromCivId === civA && request.toCivId === civB) || (request.fromCivId === civB && request.toCivId === civA)),
-  );
-}
-
 /** Human recipient: queue it for their review, like {@link import('./diplomacy-system').enqueuePeaceRequest}. */
 export function enqueueSettlementOffer(
   state: GameState,
@@ -252,20 +240,20 @@ export function enqueueSettlementOffer(
   terms: readonly SettlementTerm[],
 ): CommandOutcome<GameState> {
   if (
-    fromCivId === toCivId
+    fromCivId === toCivId || !Number.isFinite(state.turn)
     || !getCivilizationLiveness(state, fromCivId).living
     || !getCivilizationLiveness(state, toCivId).living
   ) {
     return { state, events: [] };
   }
-  const requests = state.pendingDiplomacyRequests ?? [];
-  if (requests.some(request => isWarResolutionRequestPair(request, fromCivId, toCivId))) {
+  if (getPendingWarResolutionRequestForPair(state, fromCivId, toCivId)) {
     return { state, events: [] };
   }
+  const { pendingDiplomacyRequests } = removeWarResolutionRequestsForPair(state, fromCivId, toCivId);
   const next: GameState = {
     ...state,
     pendingDiplomacyRequests: [
-      ...requests,
+      ...(pendingDiplomacyRequests ?? []),
       {
         id: buildPendingSettlementOfferId(fromCivId, toCivId, state.turn),
         type: 'settlement',
@@ -313,12 +301,7 @@ export function proposeSettlement(
   }
   const settled = executeSettlement(state, fromCivId, toCivId, terms, state.turn, bus);
   if (settled === state) return state;
-  return cancelInvalidNetworkPlans({
-    ...settled,
-    pendingDiplomacyRequests: (settled.pendingDiplomacyRequests ?? []).filter(
-      candidate => !isWarResolutionRequestPair(candidate, fromCivId, toCivId),
-    ),
-  }).state;
+  return cancelInvalidNetworkPlans(removeWarResolutionRequestsForPair(settled, fromCivId, toCivId)).state;
 }
 
 /** Human acceptance path for a queued settlement offer, mirroring `acceptDiplomaticRequest`'s peace branch. */
@@ -330,14 +313,11 @@ export function acceptSettlementOffer(
 ): GameState {
   const request = (state.pendingDiplomacyRequests ?? []).find(candidate => candidate.id === requestId);
   if (!request || request.type !== 'settlement' || request.toCivId !== actingCivId) return state;
-  if (!isDiplomaticRequestLive(state, request)) return rejectDiplomaticRequest(state, actingCivId, requestId);
+  if (!isDiplomaticRequestLive(state, request)) return state;
 
   const settled = executeSettlement(state, request.fromCivId, request.toCivId, request.terms ?? [], state.turn, bus);
   if (settled === state) return rejectDiplomaticRequest(state, actingCivId, requestId, bus);
-  return cancelInvalidNetworkPlans({
-    ...settled,
-    pendingDiplomacyRequests: (settled.pendingDiplomacyRequests ?? []).filter(
-      candidate => !isWarResolutionRequestPair(candidate, request.fromCivId, request.toCivId),
-    ),
-  }).state;
+  return cancelInvalidNetworkPlans(
+    removeWarResolutionRequestsForPair(settled, request.fromCivId, request.toCivId),
+  ).state;
 }

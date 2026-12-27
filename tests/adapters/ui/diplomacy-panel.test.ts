@@ -4,7 +4,7 @@ import { fixtureValue } from '../../helpers/fixture-value';
 
 import { describe, it, expect, vi } from 'vitest';
 import { createDiplomacyPanel } from '@/adapters/ui/diplomacy-panel';
-import { enqueuePeaceRequest, enqueueTreatyProposal } from '@/systems/diplomacy-requests';
+import { enqueuePeaceRequest, enqueueTreatyProposal, PENDING_DIPLOMATIC_REQUEST_TTL_TURNS } from '@/systems/diplomacy-requests';
 import { acceptDiplomaticRequest, rejectDiplomaticRequest } from '@/systems/diplomacy-system';
 import { EventBus } from '@/kernel/event-bus';
 import { declareWarGoal } from '@/systems/war-goal-system';
@@ -605,6 +605,34 @@ describe('diplomacy-panel breakaway rows', () => {
 
     expect(panel.textContent).toContain('Peace Requested');
     expect(panel.textContent).not.toContain('request peace');
+
+    const expired = createDiplomacyPanel(container, { ...state, turn: state.turn + PENDING_DIPLOMATIC_REQUEST_TTL_TURNS }, {
+      onAction: () => {},
+      onClose: () => {},
+    });
+    expect(expired.textContent).not.toContain('Peace Requested');
+    expect(expired.querySelector('[data-action="request_peace"]')).not.toBeNull();
+  });
+
+  it('opens settlement submission when the human recipient’s earlier peace request expires', () => {
+    const { container, state } = makeDiplomacyFixture({ currentPlayer: 'player', includeThirdCiv: true });
+    owned(state.civilizations, 'outsider').isHuman = true;
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['outsider'];
+    ownedDiplomacy(owned(state.civilizations, 'outsider')).atWarWith = ['player'];
+    const pending = enqueuePeaceRequest(state, 'outsider', 'player').state;
+    const onPropose = vi.fn();
+    const sendButton = () => fixtureValue(Array.from(container.querySelectorAll<HTMLButtonElement>('#settlement-offer-panel button'))
+      .find(button => button.textContent === 'Send Offer'));
+
+    openSettlementOfferPanel(container, pending, 'outsider', onPropose);
+    expect(sendButton().disabled).toBe(true);
+    sendButton().click();
+    expect(onPropose).not.toHaveBeenCalled();
+
+    openSettlementOfferPanel(container, { ...pending, turn: pending.turn + PENDING_DIPLOMATIC_REQUEST_TTL_TURNS }, 'outsider', onPropose);
+    expect(sendButton().disabled).toBe(false);
+    sendButton().click();
+    expect(onPropose).toHaveBeenCalledExactlyOnceWith([]);
   });
 
   it('shows Accept Peace and Reject Peace for an incoming proposal', () => {

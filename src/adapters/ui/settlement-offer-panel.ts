@@ -8,6 +8,7 @@
  */
 import type { GameState } from '@/core/types';
 import type { SettlementTerm } from '@/core/types/diplomacy';
+import { getPendingWarResolutionRequestForPair } from '@/systems/diplomacy-requests';
 import { hasDiscoveredCity } from '@/systems/discovery-system';
 import { markModal } from '@/adapters/ui/modal-contract';
 import { createGameButton } from '@/adapters/ui/ui-kit';
@@ -26,6 +27,8 @@ export function openSettlementOfferPanel(
   const viewerId = state.currentPlayer;
   const opponent = state.civilizations[opponentCivId];
   if (!opponent) return;
+  const waitingForAnswer = opponent.isHuman
+    && Boolean(getPendingWarResolutionRequestForPair(state, viewerId, opponentCivId));
 
   const panel = document.createElement('div');
   panel.id = 'settlement-offer-panel';
@@ -46,7 +49,9 @@ export function openSettlementOfferPanel(
 
   const hint = document.createElement('div');
   hint.style.cssText = 'font-size:11px;opacity:0.65;margin-bottom:12px;';
-  hint.textContent = 'Check the terms you want to demand, then send. Sending with nothing checked offers unconditional (white) peace.';
+  hint.textContent = waitingForAnswer
+    ? 'A peace request or settlement offer is already awaiting an answer.'
+    : 'Check the terms you want to demand, then send. Sending with nothing checked offers unconditional (white) peace.';
   panel.appendChild(hint);
 
   const pendingTerms: SettlementTerm[] = [];
@@ -182,9 +187,9 @@ export function openSettlementOfferPanel(
   });
   const btnRow = document.createElement('div');
   btnRow.style.cssText = 'display:flex;gap:8px;margin-top:12px;';
-  const sendBtn = createGameButton('Send Offer', 'primary');
+  const sendBtn = createGameButton('Send Offer', 'primary', { disabled: waitingForAnswer });
   sendBtn.addEventListener('click', () => {
-    if (!dismiss()) return;
+    if (waitingForAnswer || !dismiss()) return;
     onPropose([...pendingTerms]);
   });
   const cancelBtn = createGameButton('Cancel', 'secondary');

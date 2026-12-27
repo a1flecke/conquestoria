@@ -7,11 +7,10 @@ import { getRelationship, isAtWar } from '@/systems/diplomacy-queries';
 import { hasBorderTension } from '@/systems/border-tension';
 import { hasExploredCoord } from '@/systems/discovery-system';
 import { isVisible } from '@/systems/fog-of-war';
-import { getPendingPeaceRequestForPair, getPendingTreatyProposalsFor, PENDING_DIPLOMATIC_REQUEST_TTL_TURNS } from '@/systems/diplomacy-requests';
+import { getPendingWarResolutionRequestForPair, getPendingTreatyProposalsFor, PENDING_DIPLOMATIC_REQUEST_TTL_TURNS } from '@/systems/diplomacy-requests';
 import { getAvailableDiplomaticActions } from '@/systems/diplomacy-system';
 import { getReabsorbQuote, getReunificationRate, REUNIFICATION_NEIGHBOUR_RADIUS, REUNIFICATION_OFFER_THRESHOLD } from '@/systems/breakaway-system';
 import { isVassalBlocked } from '@/systems/diplomacy-vassal-rules';
-import { getPendingSettlementOfferForPair } from '@/systems/settlement-system';
 import { findActiveWarBetween } from '@/systems/war-history-system';
 import { openWarGoalPanel } from '@/adapters/ui/war-goal-panel';
 import { openSettlementOfferPanel } from '@/adapters/ui/settlement-offer-panel';
@@ -112,7 +111,8 @@ export function createDiplomacyPanel(
     const civDef = resolveCivDefinition(state, civ.civType);
     const relationship = getRelationship(playerDiplomacy, civId);
     const atWar = isAtWar(playerDiplomacy, civId);
-    const pendingPeaceRequest = getPendingPeaceRequestForPair(state, state.currentPlayer, civId);
+    const warResolutionRequest = getPendingWarResolutionRequestForPair(state, state.currentPlayer, civId);
+    const pendingPeaceRequest = warResolutionRequest?.type === 'peace' ? warResolutionRequest : undefined;
     const peaceRequestState = !pendingPeaceRequest ? 'none'
       : pendingPeaceRequest.toCivId === state.currentPlayer ? 'incoming'
       : pendingPeaceRequest.fromCivId === state.currentPlayer ? 'outgoing'
@@ -275,7 +275,7 @@ export function createDiplomacyPanel(
     const canDeclareWarGoal = atWar && !isVassal && !warGoalStatusText;
     const canProposeSettlement = atWar && !isVassal;
     const activeWarId = atWar ? (findActiveWarBetween(state, state.currentPlayer, civId)?.id ?? null) : null;
-    const pendingSettlementOffer = getPendingSettlementOfferForPair(state, state.currentPlayer, civId);
+    const pendingSettlementOffer = warResolutionRequest?.type === 'settlement' ? warResolutionRequest : undefined;
     const settlementOfferState: 'none' | 'incoming' | 'outgoing' = !pendingSettlementOffer ? 'none'
       : pendingSettlementOffer.toCivId === state.currentPlayer ? 'incoming'
       : pendingSettlementOffer.fromCivId === state.currentPlayer ? 'outgoing'

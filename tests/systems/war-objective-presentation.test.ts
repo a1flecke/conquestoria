@@ -7,6 +7,7 @@ import { declareWarGoal } from '@/systems/war-goal-system';
 import { getWarObjectiveOpportunities, WAR_OBJECTIVE_ACTIVE_LIMITED_PRIORITY, WAR_OBJECTIVE_PRIORITY } from '@/systems/war-objective-presentation';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { declareMajorWar } from '@/systems/diplomacy-system';
+import { PENDING_DIPLOMATIC_REQUEST_TTL_TURNS } from '@/systems/diplomacy-requests';
 import { expectViewerSafety } from '../helpers/viewer-safety';
 import { makeWarGoalFixture } from './helpers/war-goal-fixture';
 import { owned, ownedAll, ownedDiplomacy } from '../helpers/owned-state';
@@ -129,6 +130,8 @@ describe('war objective opportunities (#1372)', () => {
         pendingDiplomacyRequests: [{ id: `r-${type}`, type, fromCivId: 'defender', toCivId: 'attacker', turnIssued: satisfied.turn }],
       };
       expect(getWarObjectiveOpportunities(pending, 'attacker')).toEqual([]);
+      const expired = { ...pending, turn: pending.turn + PENDING_DIPLOMATIC_REQUEST_TTL_TURNS };
+      expect(getWarObjectiveOpportunities(expired, 'attacker')[0]?.stage).toBe('satisfied');
     }
   });
 

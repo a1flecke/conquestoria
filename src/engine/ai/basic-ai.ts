@@ -52,7 +52,7 @@ import { proposeSettlement, validateSettlementOffer } from '@/systems/settlement
 import { joinEmbargo } from '@/systems/diplomacy-embargoes';
 import { inviteToLeague } from '@/systems/diplomacy-leagues';
 import { getRelationship } from '@/systems/diplomacy-queries';
-import { getPendingPeaceRequestForPair, hasPendingTreatyProposalBetween } from '@/systems/diplomacy-requests';
+import { getPendingWarResolutionRequestForPair, hasPendingTreatyProposalBetween } from '@/systems/diplomacy-requests';
 import { modifyRelationship, recordSpyCaught } from '@/systems/diplomacy-state';
 import { applyDiplomaticAction, declareMajorWar, proposeTreatyAgreement, getAvailableActions, resolveDiplomaticAction } from '@/systems/diplomacy-system';
 import { getReabsorbQuote } from '@/systems/breakaway-system';
@@ -1285,7 +1285,7 @@ function processAITurnInternal(
           return {
             civId: targetCivId,
             canRequestPeace: actions.includes('request_peace')
-              && !getPendingPeaceRequestForPair(newState, civId, targetCivId),
+              && !getPendingWarResolutionRequestForPair(newState, civId, targetCivId),
             canOfferAlliance: actions.includes('alliance')
               && !hasPendingTreatyProposalBetween(newState, civId, targetCivId, 'alliance'),
           };
