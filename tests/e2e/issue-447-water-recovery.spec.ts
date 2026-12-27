@@ -76,7 +76,8 @@ test('saved water unit stays selected after a blocked tap and can return ashore'
   const guidance = page.locator('[data-water-recovery-kind="recoverable"]');
 
   await expect(guidance).toContainText('Move to an amber land tile to return ashore.');
-  expect(await page.evaluate(() => window.__issue447AmberFills ?? 0)).toBeGreaterThan(0);
+  // The guidance is DOM text; the amber tiles are drawn on the next animation frame, so wait for that draw.
+  await expect.poll(() => page.evaluate(() => window.__issue447AmberFills ?? 0)).toBeGreaterThan(0);
 
   await page.evaluate(() => { window.__issue447ToneFrequencies = []; });
   await clickVisibleHex(page, WATER_TARGET);
