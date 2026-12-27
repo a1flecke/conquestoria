@@ -360,4 +360,30 @@ describe('turn handoff', () => {
     expect(document.querySelector('#turn-handoff')).not.toBeNull();
     expect(document.querySelector('[data-action="retry-handoff"]')).not.toBeNull();
   });
+
+  it('restores retry and return controls if onRetry throws synchronously instead of soft-locking the error screen', () => {
+    const { state, layer } = makeFixture();
+    const onRetry = vi.fn()
+      .mockImplementationOnce(() => { throw new Error('retry failed'); })
+      .mockImplementationOnce(() => {});
+    const onReturnToSaves = vi.fn();
+    const controller = showTurnHandoff(layer, state, 'player-2', 'Bob', {
+      initiallyReady: false,
+      onReady: vi.fn(),
+    });
+
+    controller.setError('Save failed.', { onRetry, onReturnToSaves });
+    const retry = document.querySelector<HTMLButtonElement>('[data-action="retry-handoff"]')!;
+    const returnButton = document.querySelector<HTMLButtonElement>('[data-action="return-to-saves"]')!;
+
+    retry.click();
+    expect(onRetry).toHaveBeenCalledTimes(1);
+    expect(retry.disabled).toBe(false);
+    expect(returnButton.disabled).toBe(false);
+    expect(retry.textContent).toBe('Retry');
+
+    retry.click();
+    expect(onRetry).toHaveBeenCalledTimes(2);
+    expect(retry.disabled).toBe(true);
+  });
 });

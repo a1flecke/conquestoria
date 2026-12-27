@@ -28,6 +28,12 @@ export function createPirateWatersPanel(
     ? 'position:absolute;left:0;right:0;bottom:0;max-height:72vh;overflow:auto;background:#111827;color:#f8fafc;padding:16px;z-index:30;border-radius:16px 16px 0 0;'
     : 'position:absolute;right:0;top:0;bottom:0;width:min(420px,90vw);overflow:auto;background:#111827;color:#f8fafc;padding:16px;z-index:30;';
 
+  type PiratePanelState = 'active' | 'closed';
+  let panelState: PiratePanelState = 'active';
+  let wasConnected = false;
+  const isMounted = (): boolean => (wasConnected ? panel.isConnected : container.contains(panel));
+  const isPanelActive = (): boolean => panelState === 'active' && isMounted();
+
   const header = document.createElement('div');
   header.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:12px;';
   const title = text('h2', 'Pirate Waters');
@@ -35,7 +41,11 @@ export function createPirateWatersPanel(
   header.appendChild(title);
   const close = createGameButton('✕', 'close');
   close.setAttribute('aria-label', 'Close Pirate Waters');
-  close.addEventListener('click', callbacks.onClose);
+  close.addEventListener('click', () => {
+    if (!isPanelActive()) return;
+    panelState = 'closed';
+    callbacks.onClose();
+  });
   header.appendChild(close);
   panel.appendChild(header);
 
@@ -104,7 +114,10 @@ export function createPirateWatersPanel(
     button.setAttribute('aria-pressed', String(isSelected));
     button.style.width = '100%';
     button.style.marginBottom = '8px';
-    button.addEventListener('click', () => callbacks.onSelectFaction(faction.factionId));
+    button.addEventListener('click', () => {
+      if (!isPanelActive()) return;
+      callbacks.onSelectFaction(faction.factionId);
+    });
     activeButtons.push(button);
     list.appendChild(button);
   }
@@ -115,7 +128,10 @@ export function createPirateWatersPanel(
     button.setAttribute('aria-pressed', String(isSelected));
     button.style.width = '100%';
     button.style.marginBottom = '8px';
-    button.addEventListener('click', () => callbacks.onSelectHistory?.(history.id));
+    button.addEventListener('click', () => {
+      if (!isPanelActive()) return;
+      callbacks.onSelectHistory?.(history.id);
+    });
     historyButtons.push(button);
     list.appendChild(button);
   }
@@ -131,6 +147,7 @@ export function createPirateWatersPanel(
     confirmAction: string,
     onConfirm: () => void,
   ): void => {
+    if (!isPanelActive()) return;
     dossier.querySelector('[data-pirate-confirmation]')?.remove();
     const confirmation = document.createElement('div');
     confirmation.dataset.pirateConfirmation = action;
@@ -138,11 +155,19 @@ export function createPirateWatersPanel(
     confirmation.appendChild(text('p', message));
     const actions = document.createElement('div');
     actions.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;';
+    type ConfirmationState = 'active' | 'resolved';
+    let confirmationState: ConfirmationState = 'active';
     const cancel = createGameButton('Cancel', 'ghost');
-    cancel.addEventListener('click', () => confirmation.remove());
+    cancel.addEventListener('click', () => {
+      if (confirmationState !== 'active' || !isPanelActive() || !dossier.contains(confirmation)) return;
+      confirmationState = 'resolved';
+      confirmation.remove();
+    });
     const confirm = createGameButton(confirmAction, 'primary');
     confirm.dataset.action = `confirm-${action}`;
     confirm.addEventListener('click', () => {
+      if (confirmationState !== 'active' || !isPanelActive() || !dossier.contains(confirmation)) return;
+      confirmationState = 'resolved';
       confirm.disabled = true;
       cancel.disabled = true;
       onConfirm();
@@ -166,7 +191,10 @@ export function createPirateWatersPanel(
     if (selected.focusTarget) {
       const focus = createGameButton(selected.focusTarget.label, 'secondary');
       focus.dataset.action = 'focus-headquarters';
-      focus.addEventListener('click', () => callbacks.onFocus(selected.focusTarget!));
+      focus.addEventListener('click', () => {
+        if (!isPanelActive()) return;
+        callbacks.onFocus(selected.focusTarget!);
+      });
       dossier.appendChild(focus);
     }
 
@@ -177,6 +205,7 @@ export function createPirateWatersPanel(
     );
     tribute.dataset.action = 'pay-tribute';
     tribute.addEventListener('click', () => {
+      if (!isPanelActive() || !selected.tributeQuote.available) return;
       requestConfirmation(
         `Pay ${selected.tributeQuote.cost} gold for ${selected.tributeQuote.durationRounds ?? 0} rounds of protection?`,
         'pay-tribute',
@@ -206,6 +235,7 @@ export function createPirateWatersPanel(
       const hire = createGameButton('Hire flotilla', 'secondary');
       hire.dataset.action = 'hire-flotilla';
       hire.addEventListener('click', () => {
+        if (!isPanelActive()) return;
         const target = selected.contractTargets.find(candidate => candidate.civId === select.value);
         if (!target) return;
         requestConfirmation(
@@ -225,12 +255,16 @@ export function createPirateWatersPanel(
     if (selected.headquarters?.kind === 'coastal-enclave' && selected.headquarters.current) {
       const assault = createGameButton('Assault enclave', 'danger');
       assault.dataset.action = 'assault-enclave';
-      assault.addEventListener('click', () => callbacks.onOpenAssault(selected.factionId));
+      assault.addEventListener('click', () => {
+        if (!isPanelActive()) return;
+        callbacks.onOpenAssault(selected.factionId);
+      });
       dossier.appendChild(assault);
     }
   }
   layout.appendChild(dossier);
   panel.appendChild(layout);
   container.appendChild(panel);
+  wasConnected = panel.isConnected;
   return panel;
 }

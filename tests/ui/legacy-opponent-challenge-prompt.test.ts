@@ -130,4 +130,40 @@ describe('legacy opponent challenge prompt', () => {
       expect(card.querySelector('img,iframe,object')).toBeNull();
     }
   });
+
+  it('closes a superseded prompt cleanly so late save resolution cannot steal focus or fire stale callbacks', async () => {
+    const invokingRow = document.createElement('button');
+    invokingRow.textContent = 'Load old save';
+    document.body.appendChild(invokingRow);
+
+    let resolveFirst!: () => void;
+    const firstContinue = vi.fn(() => new Promise<void>(resolve => { resolveFirst = resolve; }));
+    const firstCancel = vi.fn();
+    const firstPanel = showLegacyOpponentChallengePrompt(document.body, {
+      hotSeat: false,
+      returnFocusTo: invokingRow,
+      onContinue: firstContinue,
+      onCancel: firstCancel,
+    });
+    firstPanel.querySelector<HTMLButtonElement>('[data-challenge="explorer"]')!.click();
+    const firstCancelBtn = firstPanel.querySelector<HTMLButtonElement>('[data-action="cancel"]')!;
+    firstPanel.querySelector<HTMLButtonElement>('[data-action="continue"]')!.click();
+
+    const secondPanel = showLegacyOpponentChallengePrompt(document.body, {
+      hotSeat: false,
+      onContinue: vi.fn(),
+      onCancel: vi.fn(),
+    });
+    const secondTitle = secondPanel.querySelector<HTMLElement>('#legacy-opponent-challenge-title')!;
+    expect(document.activeElement).toBe(secondTitle);
+
+    resolveFirst();
+    await Promise.resolve();
+    await Promise.resolve();
+    firstCancelBtn.click();
+
+    expect(firstCancel).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(secondTitle);
+    expect(secondPanel.isConnected).toBe(true);
+  });
 });

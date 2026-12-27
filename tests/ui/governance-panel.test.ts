@@ -282,4 +282,29 @@ describe('#928 createGovernancePanel — governors', () => {
     expect(policiesSection.hidden).toBe(false);
     expect(governorsSection.hidden).toBe(false);
   });
+
+  it('deduplicates panels in detached containers and ignores retained clicks after close or replacement', () => {
+    const container = document.createElement('div');
+    const firstToggle = vi.fn();
+    const firstClose = vi.fn();
+    const firstPanel = createGovernancePanel(container, makePresentation(), firstToggle, vi.fn(), vi.fn(), firstClose);
+    const firstAdopt = Array.from(firstPanel.querySelectorAll('button')).find(b => b.textContent === 'Adopt')!;
+
+    const secondToggle = vi.fn();
+    const secondClose = vi.fn();
+    const secondPanel = createGovernancePanel(container, makePresentation(), secondToggle, vi.fn(), vi.fn(), secondClose);
+    expect(container.querySelectorAll('#governance-panel')).toHaveLength(1);
+
+    firstAdopt.click();
+    expect(firstToggle).not.toHaveBeenCalled();
+
+    const closeBtn = secondPanel.querySelector<HTMLButtonElement>('[aria-label="Close"]')!;
+    const secondAdopt = Array.from(secondPanel.querySelectorAll('button')).find(b => b.textContent === 'Adopt')!;
+    closeBtn.click();
+    closeBtn.click();
+    secondAdopt.click();
+
+    expect(secondClose).toHaveBeenCalledTimes(1);
+    expect(secondToggle).not.toHaveBeenCalled();
+  });
 });
