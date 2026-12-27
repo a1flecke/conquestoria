@@ -358,7 +358,7 @@ describe('migrateCommercePermissions (#1499 MR02, schema 33)', () => {
         beta: { ...migrated.civilizations.beta!, isEliminated: true },
       },
     };
-    const scrubbed = scrubUnpermittedRoutes(eliminatedPartner, undefined);
+    const scrubbed = scrubUnpermittedRoutes(eliminatedPartner).state;
     expect(scrubbed.marketplace?.tradeRoutes.map(route => route.id)).toEqual(['route-2']);
   });
 
@@ -384,7 +384,7 @@ describe('migrateCommercePermissions (#1499 MR02, schema 33)', () => {
         'mc-sparta': { ...fixtureValue(migrated.minorCivs['mc-sparta']), isDestroyed: true },
       },
     };
-    const scrubbed = scrubUnpermittedRoutes(destroyedMinor, undefined);
+    const scrubbed = scrubUnpermittedRoutes(destroyedMinor).state;
     expect(scrubbed.marketplace?.tradeRoutes).toEqual([]);
   });
 });

@@ -1049,7 +1049,7 @@ describe('#1125 engineering passage feasibility', () => {
     const savedArrival = reload(delivered);
     expect(savedArrival.freightVoyageReceipts).toEqual(delivered.freightVoyageReceipts);
     expect(deliverRouteManifest(savedArrival, routeId).state).toBe(savedArrival);
-    const cancelled = removeRouteById(savedArrival, routeId, undefined, 'cancelled');
+    const cancelled = removeRouteById(savedArrival, routeId, 'cancelled').state;
     expect(cancelled.marketplace!.tradeRoutes).toHaveLength(0);
     expect(cancelled.freightVoyageReceipts).toEqual(delivered.freightVoyageReceipts);
   });
@@ -1320,7 +1320,7 @@ describe('#1509 MR12 — route manifests', () => {
 
   it('keeps paid cargo returning when permission is revoked after loading', () => {
     const loaded = completeRouteLeg(world(), 'route-1', 'caravan-1');
-    const revoked = removeRouteById(loaded, 'route-1', undefined, 'war-declared');
+    const revoked = removeRouteById(loaded, 'route-1', 'war-declared').state;
     expect(routeOf(revoked).manifest?.items[0]?.quantity).toBe(6);
     expect(routeOf(revoked).cancelPending).toBe(true);
     const delivered = completeRouteLeg(revoked, 'route-1', 'caravan-1');

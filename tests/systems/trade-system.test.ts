@@ -1,3 +1,4 @@
+import { published } from '@/kernel/event-bus';
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect, vi } from 'vitest';
@@ -558,7 +559,7 @@ describe('trade-system', () => {
       const state = makeMinimalState();
       const bus = new EventBus();
       let newState = establishRoute(state, 'caravan1', 'city2', bus, 0);
-      newState = removeRouteForUnit(newState, 'caravan1', bus, 'unit-disbanded');
+      newState = published(bus, removeRouteForUnit(newState, 'caravan1', 'unit-disbanded'));
       expect(newState.marketplace!.tradeRoutes).toHaveLength(0);
       expect(newState.units['caravan1']?.committedToRouteId).toBeUndefined();
     });
@@ -569,7 +570,7 @@ describe('trade-system', () => {
       let newState = establishRoute(state, 'caravan1', 'city2', bus, 0);
       const events: string[] = [];
       bus.on('trade:route-ended', (e) => events.push(e.reason));
-      newState = removeRouteForUnit(newState, 'caravan1', bus, 'unit-died');
+      newState = published(bus, removeRouteForUnit(newState, 'caravan1', 'unit-died'));
       expect(events).toEqual(['unit-died']);
     });
 
@@ -581,7 +582,7 @@ describe('trade-system', () => {
       const events: string[] = [];
       bus.on('trade:route-ended', (e) => events.push(e.reason));
 
-      newState = removeRouteForUnit(newState, 'caravan1', bus, 'unit-captured', routeId);
+      newState = published(bus, removeRouteForUnit(newState, 'caravan1', 'unit-captured', routeId));
 
       expect(newState.units['caravan1']?.committedToRouteId).toBeUndefined();
       expect(events).toEqual(['unit-captured']);
@@ -864,7 +865,7 @@ describe('trade-system', () => {
       const events: Array<{ reason: string }> = [];
       bus.on('trade:route-ended', e => events.push({ reason: e.reason }));
 
-      s = removeRouteById(s, routeId, bus, 'war-declared');
+      s = published(bus, removeRouteById(s, routeId, 'war-declared'));
 
       expect(s.marketplace!.tradeRoutes).toHaveLength(0);
       expect(s.units['caravan1']?.committedToRouteId).toBeUndefined();
@@ -877,7 +878,7 @@ describe('trade-system', () => {
       const bus = new EventBus();
       const events: string[] = [];
       bus.on('trade:route-ended', () => events.push('fired'));
-      const result = removeRouteById(state, 'no-such-route', bus, 'embargo');
+      const result = published(bus, removeRouteById(state, 'no-such-route', 'embargo'));
       expect(result).toBe(state); // same reference — nothing changed
       expect(events).toHaveLength(0);
     });
@@ -900,7 +901,7 @@ describe('trade-system', () => {
       const events: Array<{ reason: string }> = [];
       bus.on('trade:route-ended', e => events.push({ reason: e.reason }));
 
-      s = scrubStaleForeignRoutes(s, bus);
+      s = published(bus, scrubStaleForeignRoutes(s));
 
       expect(s.marketplace!.tradeRoutes).toHaveLength(0);
       expect(events).toHaveLength(1);
@@ -911,7 +912,7 @@ describe('trade-system', () => {
       const state = makeMinimalState({ relationship: 0, atWarWith: [] });
       const bus = new EventBus();
       let s = establishRoute(state, 'caravan1', 'city3', bus, 0); // foreign route
-      s = scrubStaleForeignRoutes(s, bus);
+      s = published(bus, scrubStaleForeignRoutes(s));
       expect(s.marketplace!.tradeRoutes).toHaveLength(1); // kept
     });
 
@@ -935,7 +936,7 @@ describe('trade-system', () => {
       const events: Array<{ reason: string }> = [];
       bus.on('trade:route-ended', e => events.push({ reason: e.reason }));
 
-      s = scrubStaleForeignRoutes(s, bus);
+      s = published(bus, scrubStaleForeignRoutes(s));
 
       expect(s.marketplace!.tradeRoutes).toHaveLength(0);
       expect(fixtureValue(events[0]).reason).toBe('hostile-relations');
@@ -956,7 +957,7 @@ describe('trade-system', () => {
           },
         },
       };
-      s = scrubStaleForeignRoutes(s, bus);
+      s = published(bus, scrubStaleForeignRoutes(s));
       expect(s.marketplace!.tradeRoutes).toHaveLength(1); // -25 is not < -25 → survives
     });
 
@@ -973,7 +974,7 @@ describe('trade-system', () => {
       s = { ...s, cities: remainingCities as typeof s.cities };
       const events: string[] = [];
       bus.on('trade:route-ended', () => events.push('fired'));
-      s = workingStateOf(scrubStaleForeignRoutes(s, bus));
+      s = workingStateOf(published(bus, scrubStaleForeignRoutes(s)));
       // Route stays (can't determine owner, so skip rather than terminate)
       expect(s.marketplace!.tradeRoutes).toHaveLength(1);
       expect(events).toHaveLength(0);
@@ -984,7 +985,7 @@ describe('trade-system', () => {
       const bus = new EventBus();
       // city2 is owned by 'player' → domestic route (no foreignCivId)
       let s = establishRoute(state, 'caravan1', 'city2', bus, 0);
-      s = scrubStaleForeignRoutes(s, bus);
+      s = published(bus, scrubStaleForeignRoutes(s));
       expect(s.marketplace!.tradeRoutes).toHaveLength(1); // domestic always survives
     });
 
@@ -992,7 +993,7 @@ describe('trade-system', () => {
       const state = makeMinimalState({ relationship: -80, atWarWith: [] });
       const bus = new EventBus();
       let s = establishRoute(state, 'caravan1', 'city2', bus, 0); // domestic
-      s = scrubStaleForeignRoutes(s, bus);
+      s = published(bus, scrubStaleForeignRoutes(s));
       expect(s.marketplace!.tradeRoutes).toHaveLength(1);
     });
 
@@ -1006,8 +1007,8 @@ describe('trade-system', () => {
       let s = state;
       const events: string[] = [];
       bus.on('trade:route-ended', () => events.push('fired'));
-      s = workingStateOf(scrubStaleForeignRoutes(s, bus));  // removes route, fires event
-      s = workingStateOf(scrubStaleForeignRoutes(s, bus));  // route already gone — no second event
+      s = workingStateOf(published(bus, scrubStaleForeignRoutes(s)));  // removes route, fires event
+      s = workingStateOf(published(bus, scrubStaleForeignRoutes(s)));  // route already gone — no second event
       expect(events).toHaveLength(1);
     });
 
@@ -1020,7 +1021,7 @@ describe('trade-system', () => {
       const events: Array<{ reason: string }> = [];
       bus.on('trade:route-ended', e => events.push({ reason: e.reason }));
 
-      const s = scrubUnpermittedRoutes(state, bus);
+      const s = published(bus, scrubUnpermittedRoutes(state));
 
       expect(s.marketplace!.tradeRoutes).toHaveLength(0);
       expect(events).toHaveLength(1);
@@ -1039,13 +1040,13 @@ describe('trade-system', () => {
       bus.on('trade:route-ended', () => events.push('fired'));
 
       // Inside the allowance the route survives even though it holds no permission of its own.
-      expect(scrubUnpermittedRoutes(withAllowance, bus).marketplace!.tradeRoutes).toHaveLength(1);
+      expect(published(bus, scrubUnpermittedRoutes(withAllowance)).marketplace!.tradeRoutes).toHaveLength(1);
       expect(events).toHaveLength(0);
 
       // At the recorded boundary it ends like any other unpermitted route.
       const boundary = withAllowance.commercePermissions!.routeAllowances[0]!.expiresOnTurn;
       const expired = { ...withAllowance, turn: boundary };
-      expect(scrubUnpermittedRoutes(expired, bus).marketplace!.tradeRoutes).toHaveLength(0);
+      expect(published(bus, scrubUnpermittedRoutes(expired)).marketplace!.tradeRoutes).toHaveLength(0);
       expect(events).toHaveLength(1);
     });
 
@@ -1058,7 +1059,7 @@ describe('trade-system', () => {
         ],
       });
 
-      const s = scrubUnpermittedRoutes(state, new EventBus());
+      const s = scrubUnpermittedRoutes(state).state;
 
       expect(s.marketplace!.tradeRoutes.map(route => route.id)).toEqual(['r1', 'r2']);
     });
@@ -1073,7 +1074,7 @@ describe('trade-system', () => {
       const events: Array<{ reason: string }> = [];
       bus.on('trade:route-ended', e => events.push({ reason: e.reason }));
 
-      s = scrubEmbargoedRoutes(s, bus);
+      s = published(bus, scrubEmbargoedRoutes(s));
 
       expect(s.marketplace!.tradeRoutes).toHaveLength(0);
       expect(fixtureValue(events[0]).reason).toBe('embargo');
@@ -1093,7 +1094,7 @@ describe('trade-system', () => {
       const events: Array<{ reason: string }> = [];
       bus.on('trade:route-ended', e => events.push({ reason: e.reason }));
 
-      s = scrubEmbargoedRoutes(s, bus);
+      s = published(bus, scrubEmbargoedRoutes(s));
 
       expect(s.marketplace!.tradeRoutes).toHaveLength(0);
       expect(fixtureValue(events[0]).reason).toBe('embargo');
@@ -1104,7 +1105,7 @@ describe('trade-system', () => {
       const bus = new EventBus();
       let s = establishRoute(state, 'caravan1', 'city2', bus, 0); // domestic
       s = { ...s, embargoes: [{ id: 'emb-1', targetCivId: 'enemy', participants: ['player'], proposedTurn: 1 }] };
-      s = scrubEmbargoedRoutes(s, bus);
+      s = published(bus, scrubEmbargoedRoutes(s));
       expect(s.marketplace!.tradeRoutes).toHaveLength(1);
     });
 
@@ -1135,7 +1136,7 @@ describe('trade-system', () => {
       const events: Array<{ reason: string }> = [];
       bus.on('trade:route-ended', e => events.push({ reason: e.reason }));
 
-      s = scrubStaleForeignRoutes(s, bus); // same function called each turn in processTurn
+      s = published(bus, scrubStaleForeignRoutes(s)); // same function called each turn in processTurn
 
       expect(s.marketplace!.tradeRoutes).toHaveLength(0);
       expect(fixtureValue(events[0]).reason).toBe('war-declared');
@@ -1149,7 +1150,7 @@ describe('trade-system', () => {
       const events: Array<{ reason: string }> = [];
       bus.on('trade:route-ended', e => events.push({ reason: e.reason }));
 
-      s = removeRouteForUnit(s, 'caravan1', bus, 'unit-died', routeId);
+      s = published(bus, removeRouteForUnit(s, 'caravan1', 'unit-died', routeId));
 
       expect(s.marketplace!.tradeRoutes).toHaveLength(0);
       expect(s.units['caravan1']?.committedToRouteId).toBeUndefined();

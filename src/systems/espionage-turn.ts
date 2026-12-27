@@ -1,3 +1,4 @@
+import { published } from '@/kernel/event-bus';
 import type { Result } from '@/kernel/result';
 import { returnSpyHome, withEspionageCiv } from '@/systems/espionage-record';
 import { draftOf } from '@/kernel/immutability';
@@ -965,7 +966,7 @@ function applyEspionageConsequences(
       }
       case 'remove-trade-route': {
         if (state.marketplace?.tradeRoutes.some(r => r.id === consequence.event.routeId)) {
-          state = removeRouteById(state, consequence.event.routeId, bus, 'espionage');
+          state = published(bus, removeRouteById(state, consequence.event.routeId, 'espionage'));
           bus.emit('espionage:courier-intercepted', consequence.event);
         }
         break;

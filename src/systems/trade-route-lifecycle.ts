@@ -2,9 +2,9 @@
 // #1249: how a route ends and how it is kept valid — removal, the stale-foreign and embargo scrubs, and
 // the route diplomacy read that both establishment and the scrub consult (one rule, one source). The
 // scrubs and removals return a new GameState; they never mutate their input.
+import type { PendingEvent, CommandOutcome } from '@/kernel/event-bus';
 import type { Result } from '@/kernel/result';
 import type { GameState } from '@/core/types';
-import type { EventBus } from '@/kernel/event-bus';
 import { isAtWar, getRelationship } from '@/systems/diplomacy-queries';
 import { isMinorCivAtWar } from './minor-civ-diplomacy';
 import { getCommercialPassagePermission, hasRouteOnlyAllowance } from './commerce-permissions';
@@ -38,11 +38,11 @@ export function getRouteDiplomacy(state: GameState, ownerCivId: string, foreignC
 export function removeRouteById(
   state: GameState,
   routeId: string,
-  bus: EventBus | undefined,
   reason: 'war-declared' | 'hostile-relations' | 'embargo' | 'espionage' | 'permission-expired' | 'cancelled' | 'endpoint-lost',
-): GameState {
+): CommandOutcome<GameState> {
+  const events: PendingEvent[] = [];
   const route = state.marketplace?.tradeRoutes.find(r => r.id === routeId);
-  if (!route) return state;
+  if (!route) return { state, events };
 
   // #1509 MR12: paid cargo is the buyer's property. A route that loses permission or an endpoint
   // after loading must return home to deliver it; it is not deleted with the route. Carrier death is
@@ -53,7 +53,7 @@ export function removeRouteById(
       if (unit.committedToRouteId !== routeId || (typeof unit.health === 'number' && (!Number.isFinite(unit.health) || unit.health <= 0))) continue;
       updatedUnits[unitId] = { ...unit, routeDirection: 'inbound' };
     }
-    return {
+    return { state: {
       ...state,
       marketplace: {
         ...state.marketplace!,
@@ -66,7 +66,7 @@ export function removeRouteById(
           : candidate),
       },
       units: updatedUnits,
-    };
+    }, events };
   }
 
   const newRoutes = state.marketplace!.tradeRoutes.filter(r => r.id !== routeId);
@@ -80,18 +80,19 @@ export function removeRouteById(
     }
   }
 
-  bus?.emit('trade:route-ended', {
+  events.push({ type: 'trade:route-ended', data: {
     routeId,
     fromCityId: route.fromCityId,
     toCityId: route.toCityId,
     reason,
-  });
+  } });
 
-  return { ...state, marketplace: newMarketplace, units: updatedUnits };
+  return { state: { ...state, marketplace: newMarketplace, units: updatedUnits }, events };
 }
 
-export function scrubStaleForeignRoutes(state: GameState, bus: EventBus | undefined): GameState {
-  if (!state.marketplace) return state;
+export function scrubStaleForeignRoutes(state: GameState): CommandOutcome<GameState> {
+  const events: PendingEvent[] = [];
+  if (!state.marketplace) return { state, events };
 
   let newState = state;
   const routes = state.marketplace.tradeRoutes; // snapshot — original array never mutated
@@ -107,20 +108,25 @@ export function scrubStaleForeignRoutes(state: GameState, bus: EventBus | undefi
 
     const routeDiplomacy = getRouteDiplomacy(newState, fromCity.owner, route.foreignCivId);
     if (routeDiplomacy.atWar) {
-      newState = removeRouteById(newState, route.id, bus, 'war-declared');
+      const removed = removeRouteById(newState, route.id, 'war-declared');
+      events.push(...removed.events);
+      newState = removed.state;
       continue;
     }
 
     if (routeDiplomacy.relationship < -25) {
-      newState = removeRouteById(newState, route.id, bus, 'hostile-relations');
+      const removed = removeRouteById(newState, route.id, 'hostile-relations');
+      events.push(...removed.events);
+      newState = removed.state;
     }
   }
 
-  return newState;
+  return { state: newState, events };
 }
 
-export function scrubEmbargoedRoutes(state: GameState, bus: EventBus | undefined): GameState {
-  if (state.embargoes.length === 0 || !state.marketplace) return state;
+export function scrubEmbargoedRoutes(state: GameState): CommandOutcome<GameState> {
+  const events: PendingEvent[] = [];
+  if (state.embargoes.length === 0 || !state.marketplace) return { state, events };
 
   let newState = state;
   const routes = state.marketplace.tradeRoutes;
@@ -140,11 +146,13 @@ export function scrubEmbargoedRoutes(state: GameState, bus: EventBus | undefined
     );
 
     if (embargoed) {
-      newState = removeRouteById(newState, route.id, bus, 'embargo');
+      const removed = removeRouteById(newState, route.id, 'embargo');
+      events.push(...removed.events);
+      newState = removed.state;
     }
   }
 
-  return newState;
+  return { state: newState, events };
 }
 
 /**
@@ -157,8 +165,9 @@ export function scrubEmbargoedRoutes(state: GameState, bus: EventBus | undefined
  * allowance until that allowance's boundary; after it, the route is terminated like any other route
  * whose permission is gone. Physical return/pause for a stranded trader is MR05's slice.
  */
-export function scrubUnpermittedRoutes(state: GameState, bus: EventBus | undefined): GameState {
-  if (!state.marketplace) return state;
+export function scrubUnpermittedRoutes(state: GameState): CommandOutcome<GameState> {
+  const events: PendingEvent[] = [];
+  if (!state.marketplace) return { state, events };
 
   let newState = state;
   const routes = state.marketplace.tradeRoutes;
@@ -180,10 +189,12 @@ export function scrubUnpermittedRoutes(state: GameState, bus: EventBus | undefin
     );
     if (!eitherEliminated && hasRouteOnlyAllowance(newState, route.id, ownerCivId)) continue;
 
-    newState = removeRouteById(newState, route.id, bus, 'permission-expired');
+    const removed = removeRouteById(newState, route.id, 'permission-expired');
+    events.push(...removed.events);
+    newState = removed.state;
   }
 
-  return newState;
+  return { state: newState, events };
 }
 
 function isDestroyedMinorCiv(
@@ -196,14 +207,14 @@ function isDestroyedMinorCiv(
 export function removeRouteForUnit(
   state: GameState,
   unitId: string,
-  bus?: EventBus,
   reason: 'unit-died' | 'unit-disbanded' | 'trips-exhausted' | 'unit-captured' = 'unit-died',
   /** Pass explicit routeId when the unit may already be removed from state.units */
   explicitRouteId?: string,
-): GameState {
+): CommandOutcome<GameState> {
+  const events: PendingEvent[] = [];
   const unit = state.units[unitId];
   const routeId = explicitRouteId ?? unit?.committedToRouteId;
-  if (!routeId) return state;
+  if (!routeId) return { state, events };
   const route = state.marketplace?.tradeRoutes.find(r => r.id === routeId);
 
   const newRoutes = (state.marketplace?.tradeRoutes ?? []).filter(r => r.id !== routeId);
@@ -212,12 +223,12 @@ export function removeRouteForUnit(
     : undefined;
 
   if (route) {
-    bus?.emit('trade:route-ended', {
+    events.push({ type: 'trade:route-ended', data: {
       routeId,
       fromCityId: route.fromCityId,
       toCityId: route.toCityId,
       reason,
-    });
+    } });
   }
 
   // Only update the unit entry if it still exists in state (may already be removed on death)
@@ -228,11 +239,11 @@ export function removeRouteForUnit(
       }
     : state.units;
 
-  return {
+  return { state: {
     ...state,
     marketplace: newMarketplace,
     units: updatedUnits,
-  };
+  }, events };
 }
 
 // --- #1502 MR05: owner controls (query + executor) ---
@@ -333,12 +344,12 @@ export function applyRouteControl(
   state: GameState,
   routeId: string,
   action: RouteControlAction,
-  actingCivId: string,
-  bus?: EventBus,
-): Result<{ state: GameState }, RouteControlDenialReason, { state: GameState }> {
+  actingCivId: string
+): Result<{ state: GameState; events: readonly PendingEvent[] }, RouteControlDenialReason, { state: GameState; events: readonly PendingEvent[] }> {
+  const events: PendingEvent[] = [];
   const option = getRouteControlOptions(state, routeId, actingCivId).find(candidate => candidate.action === action);
   if (!option || !option.enabled) {
-    return { ok: false, state, reason: option?.reason ?? 'route-missing' };
+    return { ok: false, state, reason: option?.reason ?? 'route-missing', events };
   }
 
   const route = state.marketplace!.tradeRoutes.find(candidate => candidate.id === routeId)!;
@@ -364,8 +375,8 @@ export function applyRouteControl(
         nextState = { ...nextState, units: { ...nextState.units, [unitId]: { ...unit, routeDirection: 'inbound' } } };
       }
     }
-    bus?.emit('trade:route-cancelled', { routeId, fromCityId: route.fromCityId, toCityId: route.toCityId });
+    events.push({ type: 'trade:route-cancelled', data: { routeId, fromCityId: route.fromCityId, toCityId: route.toCityId } });
   }
 
-  return { ok: true, state: nextState };
+  return { ok: true, state: nextState, events };
 }
