@@ -104,6 +104,7 @@ weak-assertions|yarn weak-assertions
 weak-assertions-refresh|yarn weak-assertions:refresh
 architecture|yarn architecture
 architecture-prune|yarn architecture:prune
+architecture-contexts|yarn node scripts/architecture/context-graph.mjs
 src-rules|yarn lint:src
 lint-src|yarn lint:src'
 

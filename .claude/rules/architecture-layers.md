@@ -33,6 +33,13 @@ The target five-layer architecture and its delivery plan are in GitHub issue #20
 - `./scripts/dev.sh architecture` runs the check, and `tests/application/architecture/dependency-rules.test.ts` runs it inside
   `yarn test`. `./scripts/dev.sh verify-impact` says when it is required.
 
+## Domain contexts: proposed map (#2056 C0)
+- `architecture/context-map.json` proposes which bounded context each `src/systems` file belongs to. `contexts` is
+  ordered lowest first and `dependsOn` names only lower contexts; `leaving` lists files that belong in another layer;
+  `backlog` lists every import that points up the order, with a suggested `cut`. `src/core/` is the shared state for now.
+- Nothing enforces it yet: files have not moved and no import fails because of it. `./scripts/dev.sh
+  architecture-contexts` measures it against the source and lists any difference.
+
 ## Adapters call no commands (#2056 B6)
 - The source lint rule `conquestoria/adapter-commands` rejects an adapter that imports a domain or engine function
   returning a new game state (by type, so a new command is covered without a list). Call it from a `src/application` controller
