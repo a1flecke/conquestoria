@@ -26,20 +26,25 @@ export interface ZoneOfControlResult {
   sourceUnitIds: readonly string[];
 }
 
+/** Every unit whose zone holds this mover, wherever it stands: the one rule the three queries below answer from. */
+function getZoneOfControlSources(state: Readonly<GameState>, mover: Unit): Unit[] {
+  if (!isZocEligibleCombatUnit(mover) || isEliminatedCiv(state, mover.owner)) return [];
+  const moverDomain = domainOf(mover);
+  return Object.values(state.units).filter(candidate => isZocEligibleCombatUnit(candidate)
+    && !isEliminatedCiv(state, candidate.owner)
+    && domainOf(candidate) === moverDomain
+    && isHostileOwnerTo(state, mover.owner, candidate.owner));
+}
+
 export function getZoneOfControlAt(
   state: Readonly<GameState>,
   mover: Unit,
   destination: HexCoord,
 ): ZoneOfControlResult {
-  if (!isZocEligibleCombatUnit(mover) || isEliminatedCiv(state, mover.owner)) return { limited: false, sourceUnitIds: [] };
   const neighbors = mapNeighbors(state.map, destination);
-  const sourceUnitIds = Object.values(state.units)
-    .filter(candidate => isZocEligibleCombatUnit(candidate)
-      && !isEliminatedCiv(state, candidate.owner)
-      && domainOf(candidate) === domainOf(mover)
-      && isHostileOwnerTo(state, mover.owner, candidate.owner)
-      && neighbors.some(neighbor => neighbor.q === candidate.position.q && neighbor.r === candidate.position.r))
-    .map(candidate => candidate.id);
+  const sourceUnitIds = getZoneOfControlSources(state, mover)
+    .filter(source => neighbors.some(neighbor => neighbor.q === source.position.q && neighbor.r === source.position.r))
+    .map(source => source.id);
   return { limited: sourceUnitIds.length > 0, sourceUnitIds };
 }
 
@@ -52,17 +57,23 @@ export function createZoneOfControlProbe(
   state: Readonly<GameState>,
   mover: Unit,
 ): (destination: HexCoord) => boolean {
-  if (!isZocEligibleCombatUnit(mover) || isEliminatedCiv(state, mover.owner)) return () => false;
-  const moverDomain = domainOf(mover);
-  const sourceKeys = new Set<string>();
-  for (const candidate of Object.values(state.units)) {
-    if (isZocEligibleCombatUnit(candidate)
-      && !isEliminatedCiv(state, candidate.owner)
-      && domainOf(candidate) === moverDomain
-      && isHostileOwnerTo(state, mover.owner, candidate.owner)) sourceKeys.add(hexKey(candidate.position));
-  }
+  const sourceKeys = new Set(getZoneOfControlSources(state, mover).map(source => hexKey(source.position)));
   if (sourceKeys.size === 0) return () => false;
   return destination => mapNeighbors(state.map, destination).some(neighbor => sourceKeys.has(hexKey(neighbor)));
+}
+
+/**
+ * The keys of the tiles that stop this mover, as plain data for a route search. `counts` limits it to some of the
+ * units that exert a zone, such as those the mover's owner can see.
+ */
+export function getZoneOfControlKeys(
+  state: Readonly<GameState>,
+  mover: Unit,
+  counts: (source: Unit) => boolean,
+): Set<string> {
+  return new Set(getZoneOfControlSources(state, mover)
+    .filter(counts)
+    .flatMap(source => mapNeighbors(state.map, source.position).map(hexKey)));
 }
 
 function isEliminatedCiv(state: Partial<Pick<GameState, 'civilizations'>>, civId: string): boolean {

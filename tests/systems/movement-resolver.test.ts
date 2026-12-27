@@ -7,18 +7,23 @@ import { draftOf, type Draft } from '@/kernel/immutability';
  * the executor share; `executeValidatedUnitMove` is the only executor and it
  * accepts only a `ValidatedUnitMove` the resolver produced.
  */
-import { describe, it, expect } from 'vitest';
-import type { GameMap, GameState, Unit } from '@/core/types';
+import { describe, it, expect, vi } from 'vitest';
+import type { GameMap, GameState, HexCoord, Unit, UnitType, VisibilityState } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
+import { isUnitConcealedFrom } from '@/systems/concealment';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
+import { getVisibility } from '@/systems/fog-of-war';
 import { createUnit } from '@/systems/unit-lifecycle';
 import {
   resolveUnitMoveIntent,
   executeUnitMove,
   executeValidatedUnitMove,
+  type ExecuteUnitMoveOptions,
 } from '@/systems/unit-movement-system';
 import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
+import * as pathfinding from '@/systems/unit-pathfinding';
 import { canSpendUnitAction } from '@/systems/unit-order-state';
+import { at, piece, scene, type Piece, type SceneOptions } from '../engine/ai/puzzles/puzzle-harness';
 import { owned } from '../helpers/owned-state';
 
 function grasslandMap(w: number, h: number): Draft<GameMap> {
@@ -264,5 +269,160 @@ describe('a Seize the Moment grant is the second named walking exception (#1807)
     expect(second.ok).toBe(true);
     // ...but the spent permission buys no attack afterward.
     expect(canSpendUnitAction(first.state.units[unitId]!, first.state.turn)).toBe(false);
+  });
+});
+
+describe('a route keeps clear of the zones of control its owner can see', () => {
+  // Flat grassland. (4,4) is two steps from (3,3): by (3,4), which the plain route search takes, or by (4,3). An enemy
+  // at (2,5) holds (3,4) and leaves (4,3) open. The range counts zones, so it offers (4,4).
+  const START = at(3, 3);
+  const HELD = at(3, 4);
+  const OPEN = at(4, 3);
+  const TARGET = at(4, 4);
+  const ENEMY = at(2, 5);
+  const foe = piece('foe', 'warrior', 'ai-1', ENEMY);
+
+  function facing(mover: UnitType, enemies: readonly Piece[] = [foe], options: SceneOptions = {}): WorkingState {
+    return scene({
+      ...options,
+      player: { atWarWith: ['ai-1'], ...options.player },
+      pieces: [piece('mine', mover, 'player', START), ...enemies],
+    });
+  }
+
+  function setSight(state: WorkingState, coord: HexCoord, sight: VisibilityState): void {
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles[hexKey(coord)] = sight;
+  }
+
+  /** What became of the unit: the tiles it walked, what it has left and what stopped it. */
+  function march(state: GameState, to: HexCoord = TARGET, options: ExecuteUnitMoveOptions = asPlayer) {
+    const result = executeUnitMove(state, 'mine', to, options);
+    if (!result.ok) return { refused: result.reason };
+    return { walked: result.path, left: result.state.units.mine!.movementPointsLeft, stop: result.stopReason };
+  }
+
+  function plannedRoute(state: GameState): HexCoord[] | undefined {
+    const resolution = resolveUnitMoveIntent(state, 'mine', TARGET, asPlayer);
+    return resolution.ok ? resolution.command.path : undefined;
+  }
+
+  it.each([['cavalry', 2], ['swordsman', 0]] as const)(
+    'a %s reaches the tile its range offers, with %i movement left',
+    (mover, left) => {
+      const state = facing(mover);
+      const range = getMovementRangeDetails(state, 'mine');
+      expect(range.reachable).toContainEqual(TARGET);
+      expect(range.zocLimited).not.toContainEqual(TARGET);
+      expect(range.zocLimited).toContainEqual(HELD);
+
+      expect(march(state)).toEqual({ walked: [START, OPEN, TARGET], left, stop: undefined });
+    },
+  );
+
+  it("an AI civilization's unit takes the open way too", () => {
+    const state = scene({
+      player: { atWarWith: ['ai-1'] },
+      pieces: [piece('mine', 'cavalry', 'ai-1', START), piece('foe', 'warrior', 'player', ENEMY)],
+    });
+    expect(march(state, TARGET, { actor: 'ai', civId: 'ai-1' }))
+      .toEqual({ walked: [START, OPEN, TARGET], left: 2, stop: undefined });
+  });
+
+  it.each<[string, () => WorkingState]>([
+    ['on a tile in fog', () => {
+      const state = facing('cavalry');
+      setSight(state, ENEMY, 'fog');
+      return state;
+    }],
+    ['concealed on a tile in view', () => {
+      const state = facing('cavalry', [foe], { ai: { civType: 'lothlorien' }, tiles: { '2,5': { terrain: 'forest' } } });
+      expect(getVisibility(state.civilizations.player!.visibility, ENEMY)).toBe('visible');
+      expect(isUnitConcealedFrom(state, state.units.foe!, 'player')).toBe(true);
+      return state;
+    }],
+  ])('an enemy %s stops the unit without changing its route', (_where, build) => {
+    const state = build();
+    expect(plannedRoute(state)).toEqual([START, HELD, TARGET]);
+    expect(plannedRoute(facing('cavalry', []))).toEqual([START, HELD, TARGET]);
+    expect(march(state)).toEqual({ walked: [START, HELD], left: 0, stop: 'zone-of-control' });
+  });
+
+  it('with no open way the unit walks its plain route and is stopped on it', () => {
+    const state = facing('cavalry', [foe, piece('foe-2', 'warrior', 'ai-1', at(5, 2))]);
+    expect(getMovementRangeDetails(state, 'mine').reachable).not.toContainEqual(TARGET);
+    expect(march(state)).toEqual({ walked: [START, HELD], left: 0, stop: 'zone-of-control' });
+  });
+
+  it('takes a longer way round when the unit can pay for all of it, and not otherwise', () => {
+    // Water on (4,3) leaves one way round, of four points.
+    const state = facing('cavalry', [foe], { tiles: { '4,3': { terrain: 'coast' } } });
+    expect(march(state)).toEqual({ walked: [START, at(4, 2), at(5, 2), at(5, 3), TARGET], left: 0, stop: undefined });
+
+    owned(state.units, 'mine').movementPointsLeft = 3;
+    expect(march(state)).toEqual({ walked: [START, HELD], left: 0, stop: 'zone-of-control' });
+  });
+
+  it('a zone on the target alone does not change the route: the unit arrives and is held there', () => {
+    const state = facing('cavalry', [piece('foe', 'warrior', 'ai-1', at(5, 4))]);
+    expect(getMovementRangeDetails(state, 'mine').zocLimited).toContainEqual(TARGET);
+    expect(march(state)).toEqual({ walked: [START, HELD, TARGET], left: 0, stop: 'zone-of-control' });
+  });
+
+  it("leads a player's unit round over explored tiles only, and never turns the move into a refusal", () => {
+    const state = facing('cavalry');
+    setSight(state, OPEN, 'unexplored');
+    expect(march(state)).toEqual({ walked: [START, at(4, 2), at(5, 2), at(5, 3), TARGET], left: 0, stop: undefined });
+    // Automation and the AI may walk into the unexplored, so they keep the short way.
+    expect(march(state, TARGET, { actor: 'automation', civId: 'player' })).toMatchObject({ walked: [START, OPEN, TARGET] });
+
+    owned(state.units, 'mine').movementPointsLeft = 2;
+    expect(march(state)).toEqual({ walked: [START, HELD], left: 0, stop: 'zone-of-control' });
+  });
+
+  it('a unit nobody sees stops the move on the way round, and does not matter on the route given up', () => {
+    const lurkingOn = (coord: HexCoord): WorkingState => {
+      const state = facing('swordsman', [foe, piece('lurker', 'settler', 'ai-1', coord)]);
+      setSight(state, coord, 'fog');
+      return state;
+    };
+    expect(march(lurkingOn(OPEN))).toEqual({ refused: 'occupied' });
+    expect(march(lurkingOn(HELD))).toMatchObject({ walked: [START, OPEN, TARGET] });
+  });
+
+  it('makes the forced march to a neighbour when a zone stops the cheaper way there', () => {
+    // Half-cost roads on both tiles and a river before (3,4): the step costs 1.5 points, the way by (4,3) one.
+    const state = facing('swordsman', [piece('foe', 'warrior', 'ai-1', at(5, 2))], {
+      player: { atWarWith: ['ai-1'], techs: ['military-logistics'] },
+      tiles: { '3,4': { hasRoad: true }, '4,3': { hasRoad: true } },
+      rivers: [{ from: START, to: HELD }],
+    });
+    owned(state.units, 'mine').movementPointsLeft = 1;
+    expect(getMovementRangeDetails(state, 'mine').reachable).toContainEqual(HELD);
+    expect(march(state, HELD)).toEqual({ walked: [START, HELD], left: 0, stop: undefined });
+  });
+
+  it('a world actor, which has no sight of its own, walks its plain route', () => {
+    const state = scene({
+      pieces: [piece('mine', 'warrior', 'barbarian', START), piece('foe', 'warrior', 'player', ENEMY)],
+    });
+    expect(march(state, TARGET, { actor: 'world' })).toEqual({ walked: [START, HELD], left: 0, stop: 'zone-of-control' });
+  });
+
+  it('searches a second time only when a seen zone is in the way', () => {
+    const searches = (state: GameState): number => {
+      const spy = vi.spyOn(pathfinding, 'findPath');
+      try {
+        resolveUnitMoveIntent(state, 'mine', TARGET, asPlayer);
+        return spy.mock.calls.length;
+      } finally {
+        spy.mockRestore();
+      }
+    };
+    const unseen = facing('cavalry');
+    setSight(unseen, ENEMY, 'fog');
+    expect(searches(facing('cavalry', []))).toBe(1);
+    expect(searches(unseen)).toBe(1);
+    expect(searches(facing('cavalry', [piece('foe', 'warrior', 'ai-1', at(5, 4))]))).toBe(1);
+    expect(searches(facing('cavalry'))).toBe(2);
   });
 });
