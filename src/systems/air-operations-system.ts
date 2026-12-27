@@ -1,5 +1,5 @@
 import type { Result } from '@/kernel/result';
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import { getPromotionCityDamageMultiplier } from '@/systems/unit-promotions';
 import type { EventBus } from '@/kernel/event-bus';
 import type { AirBaseRef, AirMission, City, CombatResult, GameEvents, GameState, HexCoord, Unit, UnitType } from '@/core/types';

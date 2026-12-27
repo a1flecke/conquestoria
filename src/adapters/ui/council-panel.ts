@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { GameState } from '@/core/types';
 import type { CouncilCard, CouncilCardAction, CouncilTalkLevel } from '@/core/types/council';
 import { buildCouncilAgenda } from '@/systems/council-system';

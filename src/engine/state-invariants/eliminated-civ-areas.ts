@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { GameState } from '@/core/types';
 import type { MajorCivPlanPortfolio } from '@/core/types/ai';
 import { invariantViolated } from './invariant-support';

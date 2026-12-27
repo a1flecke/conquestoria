@@ -12,7 +12,7 @@ import {
   tilesReachingByLand,
   type RegionCrossing,
 } from './ai-amphibious-routing';
-import { entryOf } from '@/systems/record-entry';
+import { entryOf } from '@/kernel/record-entry';
 import { clampFinite } from '@/kernel/compare';
 import { targetAnchor } from '@/engine/ai/ai-target-anchor';
 

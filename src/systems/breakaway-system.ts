@@ -1,6 +1,6 @@
 import type { Result } from '@/kernel/result';
 import { autonomyForCivilizations } from '@/core/autonomy-state';
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { BreakawayMetadata, Civilization, GameState } from '@/core/types';
 import { handOverCity } from './city-handover';
 import { EventBus } from '@/kernel/event-bus';

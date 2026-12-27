@@ -1,6 +1,6 @@
 import type { WorkingState } from '@/core/working-state';
 import { getPromotionCityDamageMultiplier } from '@/systems/unit-promotions';
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { City, CivBonusEffect, GameMap, GameState, HexCoord, Unit } from '@/core/types';
 import { resolveCivDefinition } from '@/systems/civ-registry';
 import type { OpponentChallenge } from '@/core/types/ai';

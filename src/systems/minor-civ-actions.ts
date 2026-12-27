@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import { getCivilizationLiveness, withMajorCiv, requireMajorCiv } from '@/systems/civilization-liveness';
 import type { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';

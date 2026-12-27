@@ -1,4 +1,4 @@
-import { withoutEntry } from '@/systems/record-entry';
+import { withoutEntry } from '@/kernel/record-entry';
 import type { GameState } from '@/core/types';
 import { processMinorCivTurn, checkCampEvolution, registerEvolvedCamp } from '@/systems/minor-civ-system';
 import { buildTerritoryTileFlippedEvents, getCityTerritoryClaimInputs, recalculateTerritory } from '@/systems/city-territory-system';

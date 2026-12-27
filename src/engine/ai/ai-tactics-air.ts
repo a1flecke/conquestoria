@@ -12,7 +12,7 @@ import {
 } from '@/systems/air-operations-system';
 import { AIR_RECOVERY_PER_ROUND, getAirBaseSupport, getAirMissionDenial, getAirReadinessStatus } from '@/systems/air-readiness';
 import { getVisibility } from '@/systems/fog-of-war';
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { airCoverRebaseDestination, defendRebaseDestination, observedInterceptThreat } from './ai-air-cover';
 import { isAIHostileOwner } from './ai-hostility';

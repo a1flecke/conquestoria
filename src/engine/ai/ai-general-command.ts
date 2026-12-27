@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { GameState, HeroicAbilityId, Unit } from '@/core/types';
 import { EventBus } from '@/kernel/event-bus';
 import type { GeneralAbilityKind } from '@/core/types/general-presentation';

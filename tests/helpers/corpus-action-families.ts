@@ -13,8 +13,8 @@
 import { readFileSync } from 'node:fs';
 import type { GameState, HexCoord, Unit, UnitType } from '@/core/types';
 import { EventBus } from '@/kernel/event-bus';
-import { deepFreeze } from '@/systems/published-state-freeze';
-import { collectGameStateViolations, formatGameStateViolations } from '@/systems/state-invariants';
+import { deepFreeze } from '@/kernel/published-state-freeze';
+import { collectGameStateViolations, formatGameStateViolations } from '@/engine/state-invariants';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
 import { getPlayerMovementRange } from '@/systems/unit-movement-explainer';

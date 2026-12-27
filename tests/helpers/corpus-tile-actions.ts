@@ -6,7 +6,7 @@ import { normalizeOpponentAIState } from '@/engine/ai/opponent-ai-state';
 import { hexKey } from '@/kernel/hex-utils';
 import { RESOURCE_OUTPOST_BUILD_TURNS } from '@/systems/improvement-system';
 import { applyPillageToState, getPillagePreview } from '@/systems/pillage-system';
-import { deepFreeze } from '@/systems/published-state-freeze';
+import { deepFreeze } from '@/kernel/published-state-freeze';
 import {
   canEstablishOutpost, getCityTerritoryKeys, getOutpostSiteDenial, performEstablishOutpost,
 } from '@/systems/resource-acquisition-system';

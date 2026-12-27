@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { City, GameState, Religion } from '@/core/types';
 import type { AiGameState } from '@/core/types/ai';
 import type { EventBus } from '@/kernel/event-bus';

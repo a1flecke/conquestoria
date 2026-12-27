@@ -1,5 +1,5 @@
 import type { Result } from '@/kernel/result';
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 // src/systems/rush-buy-system.ts
 // #1248: buying the active production item with gold. The *quote* (what it costs, whether it may be bought) is a
 // pure query and stays in economy-system.ts with the rest of the treasury model; this is the *command* that spends the

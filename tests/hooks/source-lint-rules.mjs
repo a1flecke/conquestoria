@@ -49,7 +49,7 @@ const cases = [
   },
   {
     rule: 'no-restricted-syntax',
-    bad: `import type { GameState } from '@/core/types'; import { requireIndex } from '@/systems/record-entry';
+    bad: `import type { GameState } from '@/core/types'; import { requireIndex } from '@/kernel/record-entry';
       declare const state: GameState; declare const id: string; export const civ = requireIndex(state.civilizations, id);`,
     good: `import type { GameState } from '@/core/types'; import { requireMajorCiv } from '@/systems/civilization-liveness';
       declare const state: GameState; declare const id: string;

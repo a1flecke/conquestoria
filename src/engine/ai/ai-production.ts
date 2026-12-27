@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { City, GameState, PersonalityTraits, UnitType } from '@/core/types';
 import type { AIStrategicRole } from '@/core/types/ai';
 import {

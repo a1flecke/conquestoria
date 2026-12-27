@@ -16,7 +16,7 @@ import type { GameState, Unit } from '@/core/types';
 import { executeUnitMove, resolveUnitMoveIntent } from '@/systems/unit-movement-system';
 import { canAirAssault, canParadrop, executeAirAssault, executeParadrop } from '@/systems/airborne-system';
 import { canUnloadUnitFromTransport, unloadUnitFromTransport } from '@/systems/transport-system';
-import { deepFreeze } from '@/systems/published-state-freeze';
+import { deepFreeze } from '@/kernel/published-state-freeze';
 import { assertRejectedByEveryExecutor } from '../helpers/rejected-action-bypass';
 import { completeCivs } from '../helpers/complete-civs';
 

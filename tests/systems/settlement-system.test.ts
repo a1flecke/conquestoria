@@ -4,7 +4,7 @@ import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
-import { assertBilateralWar } from '@/systems/state-invariants/entity-invariants';
+import { assertBilateralWar } from '@/engine/state-invariants/entity-invariants';
 import {
   validateSettlementTerm,
   validateSettlementOffer,

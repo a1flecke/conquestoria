@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { ActiveCrisis, City, GameState, Unit } from '@/core/types';
 import { getChallengeProfileForCiv, resolveChallengeForCiv } from '@/systems/opponent-challenge';
 import { getPirateFleetLeader } from '@/systems/pirate-behavior';

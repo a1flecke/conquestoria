@@ -1,6 +1,6 @@
 import type { Result } from '@/kernel/result';
 import { returnSpyHome } from './espionage-record';
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { City, DetectedSpyThreat, EspionageCivState, EspionageState, GameState } from '@/core/types';
 import type { DiplomacyState } from '@/core/types/diplomacy';
 import type { IncidentTracedEvent, OperationIncident, OperationLandedEvent } from '@/core/types/espionage-incident';

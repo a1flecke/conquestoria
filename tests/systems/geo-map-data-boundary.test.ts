@@ -27,16 +27,16 @@ describe('geographic bulk data boundary (#1456)', () => {
 
   it('no production module other than the asset fetcher refers to the data files', () => {
     const offenders = files
-      .filter(file => file.path !== 'src/systems/geo-map-asset-fetcher.ts')
+      .filter(file => file.path !== 'src/application/geo-map-asset-fetcher.ts')
       .filter(file => /geo-data\/|-map\.json/.test(file.text))
       .map(file => file.path);
     expect(offenders).toEqual([]);
   });
 
   it('the asset fetcher names each file with a literal new URL(...) so the bundler emits it as a hashed asset', () => {
-    const loader = files.find(file => file.path === 'src/systems/geo-map-asset-fetcher.ts')!.text;
+    const loader = files.find(file => file.path === 'src/application/geo-map-asset-fetcher.ts')!.text;
     for (const script of GEOGRAPHIC_MAP_SCRIPTS) {
-      expect(loader).toContain(`new URL('./geo-data/${script}-map.json', import.meta.url)`);
+      expect(loader).toContain(`new URL('../systems/geo-data/${script}-map.json', import.meta.url)`);
     }
     expect(loader).not.toMatch(/import\s+[^;]*from\s+['"][^'"]*geo-data/);
     expect(loader).not.toMatch(/import\(\s*['"][^'"]*geo-data/);

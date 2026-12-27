@@ -4,7 +4,7 @@ import type { HexCoord } from '@/kernel/hex';
 import { advanceJourney } from '@/systems/unit-journey';
 import { planHomeGuardStations } from './ai-home-guard';
 import { isStruckBy, visibleWarStrikers } from './ai-founding-safety';
-import { entryOf } from '@/systems/record-entry';
+import { entryOf } from '@/kernel/record-entry';
 import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
 import { findPath } from '@/systems/unit-pathfinding';
 import { getDeniedTerritoryOwners } from '@/systems/territorial-access';

@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 /**
  * Cuts a looping music track into decode windows for streamed playback (#1466).
  *

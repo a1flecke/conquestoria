@@ -22,7 +22,6 @@
         "src/systems/start-fertility.ts",
         "src/systems/start-preferences.ts",
         "src/systems/start-quality.ts",
-        "src/systems/start-site-selection.ts",
         "src/systems/start-spacing.ts",
         "src/systems/start-style.ts",
         "src/systems/start-viability.ts",
@@ -51,6 +50,7 @@
         "src/systems/owner-hostility.ts",
         "src/systems/player-facing-labels.ts",
         "src/systems/unit-ownership.ts",
+        "src/systems/unit-record.ts",
         "src/systems/world-pressure-eligibility.ts",
         "src/systems/world-pressure-flags.ts"
       ]
@@ -798,42 +798,7 @@
       ]
     }
   ],
-  "leaving": [
-    {
-      "to": "kernel",
-      "files": [
-        "src/systems/invariant.ts",
-        "src/systems/min-cost-assignment.ts",
-        "src/systems/published-state-freeze.ts",
-        "src/systems/record-entry.ts",
-        "src/systems/weighted-pick.ts"
-      ]
-    },
-    {
-      "to": "engine",
-      "files": [
-        "src/systems/ai-decision-debug.ts",
-        "src/systems/ai-roster-selection.ts",
-        "src/systems/homeland-options.ts",
-        "src/systems/start-placement-system.ts",
-        "src/systems/state-invariants/content-invariants.ts",
-        "src/systems/state-invariants/development-oracle.ts",
-        "src/systems/state-invariants/eliminated-civ-areas.ts",
-        "src/systems/state-invariants/entity-invariants.ts",
-        "src/systems/state-invariants/index.ts",
-        "src/systems/state-invariants/invariant-support.ts",
-        "src/systems/state-invariants/relationship-invariants.ts"
-      ]
-    },
-    {
-      "to": "application",
-      "files": [
-        "src/systems/big-moment-queue.ts",
-        "src/systems/geo-map-asset-fetcher.ts",
-        "src/systems/pacing-audit.ts"
-      ]
-    }
-  ],
+  "leaving": [],
   "backlog": [
     {
       "from": "world",

@@ -1,5 +1,5 @@
 import { workingStateOf } from '@/core/working-state';
-import { withoutEntry } from '@/systems/record-entry';
+import { withoutEntry } from '@/kernel/record-entry';
 import { replaceMinorCiv } from '@/systems/minor-civ-diplomacy';
 import type { GameState, LegendaryWonderTacticalEffectState, MinorCivState } from '@/core/types';
 import type { AIStrategicPlan, MajorCivPlanPortfolio } from '@/core/types/ai';
@@ -363,7 +363,7 @@ export function eliminateCivilization(
   // national-project choice; and holds no in-flight legendary-wonder project or
   // combat grant. (Completed wonders, discovery credit and career ledgers are
   // historical records and are deliberately kept — see
-  // src/systems/state-invariants/eliminated-civ-areas.ts.)
+  // src/engine/state-invariants/eliminated-civ-areas.ts.)
   delete next.economyStatusByCiv?.[civId];
   delete next.nationalProjectChoices?.[civId];
   delete next.legendaryWonderIntel?.[civId];

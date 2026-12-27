@@ -1,5 +1,5 @@
 import type { GameState, HexCoord } from '@/core/types';
-import { entryOf } from '@/systems/record-entry';
+import { entryOf } from '@/kernel/record-entry';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { withNotification } from '@/core/notification-log';

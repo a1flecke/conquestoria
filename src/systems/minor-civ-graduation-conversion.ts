@@ -2,7 +2,7 @@ import type { Result } from '@/kernel/result';
 import { workingStateOf } from '@/core/working-state';
 import { autonomyForCivilizations } from '@/core/autonomy-state';
 import { updateMajorCiv } from '@/systems/civilization-liveness';
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { ChainTransition } from '@/systems/quest-chain-system';
 import type { Civilization, GameState, HexTile } from '@/core/types';
 import { replaceCity } from '@/systems/city-ownership';
@@ -20,7 +20,7 @@ import { reconcileMinorCivLeagues } from '@/systems/minor-civ-league-system';
 import { createTechState } from '@/systems/tech-system';
 import { withNewOwner } from '@/systems/unit-trained-movement-bonus';
 import { settleStrandedUnits } from '@/systems/unit-spawn-placement';
-import { hasOwnKey, invariant } from '@/systems/invariant';
+import { hasOwnKey, invariant } from '@/kernel/invariant';
 
 /**
  * City-state graduation (#497), the conversion. One city-state becomes a major civilization in a single

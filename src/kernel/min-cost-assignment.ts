@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 /**
  * Minimum-cost assignment of n rows to n columns (the Hungarian algorithm, O(n^3)). Deterministic: the same matrix
  * always gives the same assignment, so callers can feed it seeded costs. Returns `columnOf[row]`.

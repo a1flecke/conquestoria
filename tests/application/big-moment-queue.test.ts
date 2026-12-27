@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createBigMomentQueue } from '@/systems/big-moment-queue';
+import { createBigMomentQueue } from '@/application/big-moment-queue';
 
 interface Moment {
   id: string;

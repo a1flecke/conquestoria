@@ -16,7 +16,7 @@ import {
   calculateCityAssaultStrengths, canCounterFireDestroy, getCityOwnerBonus, getFailedAssaultHpLossRange, recordBombardment,
 } from '@/systems/city-siege-system';
 import { selectDefenderForAttack } from '@/systems/combat-defense-strength';
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import type { BattleContext, Delay } from './ai-assault';
 import type { Post } from './ai-city-watch';

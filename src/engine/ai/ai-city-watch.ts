@@ -16,7 +16,7 @@ import { canUnitOccupyCity } from '@/systems/city-capture-system';
 import { getOwnedCities } from '@/systems/city-ownership';
 import { calculateCityAssaultStrengths, getCityOwnerBonus } from '@/systems/city-siege-system';
 import { getMajorCiv } from '@/systems/civilization-liveness';
-import { entryOf } from '@/systems/record-entry';
+import { entryOf } from '@/kernel/record-entry';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { hasAICombatRole } from '@/systems/unit-strategic-roles';
 import { approachField, turnsToStrike, walkerOf, type ApproachField } from './ai-approach-field';

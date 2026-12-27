@@ -6,6 +6,7 @@ const ENGINE_PATHS = [
 ];
 
 const DOMAIN_PATHS = [
+  '^src/domain/',
   '^src/systems/',
   '^src/core/types\\.ts$',
   '^src/core/types/',

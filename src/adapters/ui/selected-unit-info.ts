@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import { hasFoughtRecently } from '@/systems/unit-healing';
 import { healUnitForTurn } from '@/systems/unit-modifier-system';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';

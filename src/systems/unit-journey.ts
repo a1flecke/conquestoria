@@ -13,7 +13,7 @@ import { executeValidatedUnitMove, resolveUnitMoveIntent } from './unit-movement
 import { getSeenForeignOccupiedKeys } from './unit-movement-validation';
 import { getDeniedTerritoryOwners } from './territorial-access';
 import { getBlockingMapEntityKeys } from './unit-movement-legality';
-import { entryOf, requireIndex } from '@/systems/record-entry';
+import { entryOf, requireIndex } from '@/kernel/record-entry';
 import { withUnit } from '@/systems/unit-record';
 import { getMajorCiv } from '@/systems/civilization-liveness';
 

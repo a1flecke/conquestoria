@@ -1,6 +1,6 @@
 import { published } from '@/kernel/event-bus';
 import { publish } from '@/kernel/event-bus';
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 /** Completed-round run and AI-move capture and replay. */
 import type { GameState } from '@/core/types';
 import { emitMinorCivLeagueNotices } from '@/systems/minor-civ-league-presentation';

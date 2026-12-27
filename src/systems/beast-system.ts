@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { BeastLair, BeastsMode, GameMap, GameState, HexCoord, Unit, UnitType } from '@/core/types';
 import { perceiveLocally, type BeastLairView } from './actor-perception';
 import type { BeastHoardChoice, BeastId } from '@/core/types/world';

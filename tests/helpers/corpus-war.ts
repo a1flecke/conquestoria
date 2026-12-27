@@ -3,7 +3,7 @@ import { EventBus } from '@/kernel/event-bus';
 import type { GameState, SettlementTerm } from '@/core/types';
 import { applyDiplomaticAction, makeMajorPeace, resolveDiplomaticAction } from '@/systems/diplomacy-system';
 import { executeSettlement, validateSettlementOffer } from '@/systems/settlement-system';
-import { assertBilateralWar } from '@/systems/state-invariants/entity-invariants';
+import { assertBilateralWar } from '@/engine/state-invariants/entity-invariants';
 import { fixtureValue } from './fixture-value';
 import type { CorpusActionFamily, CorpusProbe } from './corpus-action-families';
 

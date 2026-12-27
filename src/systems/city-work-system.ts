@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { City, CityFocus, CivBonusEffect, GameState, HexCoord, ResourceYield } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
 import { calculateCityYields } from './resource-system';

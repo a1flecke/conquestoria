@@ -1,6 +1,6 @@
-import { entryOf } from '@/systems/record-entry';
+import { entryOf } from '@/kernel/record-entry';
 import { asSpriteMarkup, trustedSpriteMarkup } from '@/kernel/trusted-markup';
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import { djb2XorUnsigned } from '@/kernel/deterministic-hash';
 import { isSafeHexColor } from '@/kernel/html-safety';
 import { hexToPixel } from '@/kernel/hex-utils';

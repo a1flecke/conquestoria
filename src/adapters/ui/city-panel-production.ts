@@ -1,6 +1,6 @@
 // The city panel's production area: fuel, idle conversion, the item being built and the queue behind it.
 import { appendElement, appendMarkup, appendStyledButton, appendText, appendSlot } from '@/adapters/ui/dom-text';
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import { getProductionDisplayName } from '@/systems/city-production-presentation';
 import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
 import { getCityFuelStatus } from '@/systems/resource-fuel-system';

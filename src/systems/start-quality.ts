@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { HexCoord } from '@/kernel/hex';
 import { TERRAIN_YIELDS } from '@/systems/terrain-yields';
 import { createStartViabilityIndex, type StartViabilityMap } from '@/systems/start-viability';

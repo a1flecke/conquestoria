@@ -6,7 +6,7 @@ import type { GameState, Spy } from '@/core/types';
 import { releaseRecordsOfRemovedCity } from '@/systems/city-removal-records';
 import { foundCity } from '@/systems/city-system';
 import { createSpyFromUnit } from '@/systems/espionage-spy-lifecycle';
-import { assertEspionageSpyIntegrity } from '@/systems/state-invariants/content-invariants';
+import { assertEspionageSpyIntegrity } from '@/engine/state-invariants/content-invariants';
 
 function worldWithSpiesInCity(): { state: GameState; cityId: string } {
   const state = createNewGame({ civType: 'rome', seed: 'city-removal-spies', mapSize: 'small', opponentCount: 2, gameTitle: 't' });

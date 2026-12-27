@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { MinorCivArchetype, QuestReward } from '@/core/types';
 import { clamp } from '@/kernel/compare';
 

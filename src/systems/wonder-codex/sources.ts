@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { WonderCodexFactSource, WonderCodexImageSource } from '@/systems/wonder-codex/types';
 
 const WONDER_CODEX_FACT_SOURCES = [

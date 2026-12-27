@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 
 /** Picks one item with probability proportional to its weight, from one draw of `rng`. */
 export function weightedPick<T>(items: T[], weights: number[], rng: () => number): T {

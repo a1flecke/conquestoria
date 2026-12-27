@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { GameState } from '@/core/types';
 import { isMajorCivOwner } from '@/kernel/owner-kind';
 import { getCivilizationLiveness, requireMajorCiv } from './civilization-liveness';

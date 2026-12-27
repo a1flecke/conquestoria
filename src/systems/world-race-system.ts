@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 // #992: the authoritative world-race engine. Deliberately NOT a parallel
 // project-tracking subsystem — "component" and "launch" stages are ordinary
 // national projects (city-system.ts's `space_program_initiative` and

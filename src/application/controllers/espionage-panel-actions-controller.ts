@@ -1,5 +1,5 @@
 import { draftOf } from '@/kernel/immutability';
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 /**
  * Espionage panel opener (#1242), split out of the monolithic
  * `panel-actions-controller.ts`. The Espionage panel is its own player use

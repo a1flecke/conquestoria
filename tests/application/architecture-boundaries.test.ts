@@ -406,7 +406,7 @@ describe('#993 — big-moment queue engine boundaries', () => {
       'src/application/controllers/ceremony-coordinator.ts',
     ]) {
       expect(
-        importsModuleSpecifier(read(file), '@/systems/big-moment-queue'),
+        importsModuleSpecifier(read(file), '@/application/big-moment-queue'),
         `${file} must import the shared big-moment-queue engine rather than re-implementing its own sequencing loop`,
       ).toBe(true);
     }

@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 /**
  * Tech completion, city growth/maturity/building/national-project, dropped
  * production, and territory-flip notifications (#787 phase 7). Moved

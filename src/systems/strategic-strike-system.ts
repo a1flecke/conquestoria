@@ -1,5 +1,5 @@
 import type { Result } from '@/kernel/result';
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { GameState, HexCoord } from '@/core/types';
 import type { OpponentChallenge } from '@/core/types/ai';
 import {

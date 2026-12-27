@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { Tech, TechState, TechTrack } from '@/core/types';
 import { estimateTurnsToComplete } from '@/systems/pacing-model';
 import { TECH_TREE, getEffectiveTechCost } from '@/systems/tech-system';

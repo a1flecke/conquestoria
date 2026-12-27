@@ -1,10 +1,10 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { EventBus } from '@/kernel/event-bus';
 import type { GameState, TradeRoute, Unit } from '@/core/types';
 import { cleanupDeadSpyUnit } from '@/systems/espionage-spy-lifecycle';
 import { destroyIncomingStock } from '@/systems/resource-reserve-system';
 import { getCivMaterialLedger } from '@/systems/resource-material-state';
-import { hasOwnKey, invariant } from '@/systems/invariant';
+import { hasOwnKey, invariant } from '@/kernel/invariant';
 
 /**
  * #1198 — the one transition that takes a unit out of `GameState`.

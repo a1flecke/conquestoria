@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { GameState, HexCoord, Unit, VisibilityMap } from '@/core/types';
 import { Camera } from '@/application/view-models/camera';
 import type { MapRenderer } from '@/application/ports';

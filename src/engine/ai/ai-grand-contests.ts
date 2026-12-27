@@ -1,5 +1,5 @@
 import { publish } from '@/kernel/event-bus';
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 // #1693 Grand Contests: how an AI civilization gives gold to the open contest.
 import type { EventBus } from '@/kernel/event-bus';
 import type { GrandContestEntrant } from '@/core/types/grand-contests';

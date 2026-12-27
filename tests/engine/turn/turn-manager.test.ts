@@ -1,6 +1,6 @@
 import { isWholeState } from '../../helpers/whole-state';
 import { completeCivs } from '../../helpers/complete-civs';
-import { deepFreeze } from '@/systems/published-state-freeze';
+import { deepFreeze } from '@/kernel/published-state-freeze';
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { draftOf, type Draft } from '@/kernel/immutability';
 import { fixtureValue } from '../../helpers/fixture-value';

@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { HexCoord } from '@/kernel/hex';
 import { hexKey, hexToPixel, wrapHexCoord } from '@/kernel/hex-utils';
 import type { Camera } from '@/application/view-models/camera';

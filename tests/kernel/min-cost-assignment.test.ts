@@ -1,6 +1,6 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { solveMinCostAssignment } from '@/systems/min-cost-assignment';
+import { solveMinCostAssignment } from '@/kernel/min-cost-assignment';
 import { createRng } from '@/kernel/deterministic-rng';
 
 function bruteForceMinimum(cost: number[][]): number {

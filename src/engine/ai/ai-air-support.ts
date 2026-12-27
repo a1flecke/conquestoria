@@ -10,7 +10,7 @@ import { getLegalAirMissionTargets } from '@/systems/air-operations-system';
 import { getAirMissionDenial, getAirReadinessStatus } from '@/systems/air-readiness';
 import { getVisibility } from '@/systems/fog-of-war';
 import { updateAndRefreshVisibility } from '@/systems/last-seen-presentation';
-import { entryOf } from '@/systems/record-entry';
+import { entryOf } from '@/kernel/record-entry';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { observedInterceptThreat } from './ai-air-cover';
 import type { BattleContext } from './ai-assault';

@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 /**
  * #988: AI selection of a war goal at the moment war is declared. Deliberately
  * cheap and belief-only -- like `ai-expansion-sites.ts`, this reads only what

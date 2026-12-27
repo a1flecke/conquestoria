@@ -421,7 +421,7 @@ the addendum's "player-side rules identical at all levels."
   one-time reward — add an explicit comment/test noting this scope
   boundary so a future contributor doesn't misapply those ceilings here.
 - Run the full-catalog pacing outlier gate
-  (`tests/systems/pacing-audit.test.ts`) since pillage introduces a new
+  (`tests/application/pacing-audit.test.ts`) since pillage introduces a new
   gold source, per `balance-pacing-and-tech.md`'s "Pacing Regression Prevention"
   section.
 

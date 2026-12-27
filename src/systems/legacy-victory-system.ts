@@ -1,5 +1,5 @@
 import type { PendingEvent, CommandOutcome } from '@/kernel/event-bus';
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 // Unified 3-stage Legacy Victory evaluation, milestone tracking, rewards, and resolution (#1125).
 import type { Draft } from '@/kernel/immutability';
 import {

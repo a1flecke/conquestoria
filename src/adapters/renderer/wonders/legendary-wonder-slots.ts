@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 export interface LegendaryWonderSlotInput {
   wonderId: string;
   turnCompleted: number;

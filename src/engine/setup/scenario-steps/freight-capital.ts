@@ -1,5 +1,5 @@
 import type { Result } from '@/kernel/result';
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { EventBus } from '@/kernel/event-bus';
 import { getCommercialPassagePermission } from '@/systems/commerce-permissions';
 import { hasDiscoveredCity, hasExploredCoord } from '@/systems/discovery-system';

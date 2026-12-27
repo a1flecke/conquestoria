@@ -1,6 +1,6 @@
 import type { Result } from '@/kernel/result';
-import { requireIndex } from '@/systems/record-entry';
-import { entryOf } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
+import { entryOf } from '@/kernel/record-entry';
 import { isCityCoastal } from '@/systems/city-lifecycle';
 import type { GameState, HexCoord, Unit } from '@/core/types';
 import {

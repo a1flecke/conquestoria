@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 // src/application/notification-routes/world-routes.ts
 // #1250: world-scale events — era advance, legendary wonders, world races, strategic warnings. Public
 // ones name no civ; ones that name a civ anonymise it for a viewer who has not met them.

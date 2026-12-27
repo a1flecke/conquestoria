@@ -5,7 +5,7 @@ import {
   assignGovernor, canToggleGovernor, getGovernorAssignmentEligibility, isCityGoverned,
   moveGovernor, removeGovernor, GOVERNOR_REASSIGNMENT_LOCK_TURNS,
 } from '@/systems/governor-system';
-import { deepFreeze } from '@/systems/published-state-freeze';
+import { deepFreeze } from '@/kernel/published-state-freeze';
 import { fixtureValue } from './fixture-value';
 import type { CorpusActionFamily, CorpusProbe } from './corpus-action-families';
 

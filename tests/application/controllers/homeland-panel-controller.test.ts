@@ -11,7 +11,7 @@ import type { GameState } from '@/core/types';
 import { createGameSession } from '@/application/game-session';
 import { createHotSeatGame, createNewGame } from '@/engine/setup/game-state';
 import { createHomelandPanelController } from '@/application/controllers/homeland-panel-controller';
-import { getActiveHomelandChoice } from '@/systems/start-placement-system';
+import { getActiveHomelandChoice } from '@/engine/worldgen/start-placement-system';
 import { simTimeout } from '../../helpers/sim-timeout';
 
 function world(): WorkingState {

@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import { EventBus } from '@/kernel/event-bus';
 import { runCompletedRound } from '@/engine/turn/completed-round-orchestrator';
-import { GameStateInvariantError } from '@/systems/state-invariants';
+import { GameStateInvariantError } from '@/engine/state-invariants';
 import { eliminateCivilization } from '@/systems/civilization-elimination-system';
 import { withoutOwnedAssets } from '../../systems/helpers/civilization-liveness-fixture';
 import { makeVassalageFixture } from '../../systems/helpers/vassalage-fixture';

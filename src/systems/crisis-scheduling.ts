@@ -8,7 +8,7 @@ import { getChallengeProfileForCiv, OPPONENT_CHALLENGE_PROFILES } from '@/system
 import { computeThreatScore, deriveActiveIndependentThreatIds } from './threat-pressure-system';
 import { getCrisisEligibleCivIds } from './world-pressure-eligibility';
 import { CRISIS_FLAVORS } from './crisis-flavor-definitions';
-import { weightedPick } from './weighted-pick';
+import { weightedPick } from '@/kernel/weighted-pick';
 import { createSimulationRng } from '@/kernel/simulation-rng';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { resolveCivDefinition } from './civ-registry';

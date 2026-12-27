@@ -1,6 +1,6 @@
 import type { Result } from '@/kernel/result';
 import { draftOf } from '@/kernel/immutability';
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 /**
  * The trade-route family's single legality contract (#1500 MR03).
  *

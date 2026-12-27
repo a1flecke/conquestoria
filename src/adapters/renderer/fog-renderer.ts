@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { VisibilityMap } from '@/core/types';
 import { hexToPixel, HEX_CORNERS_POINTY } from '@/kernel/hex-utils';
 import { getVisibility } from '@/systems/fog-of-war';

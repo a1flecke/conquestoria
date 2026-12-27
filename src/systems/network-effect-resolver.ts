@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { NetworkPlan } from '@/core/autonomy-state';
 import type { GameState } from '@/core/types';
 import { getNetworkPlanDefinition } from './network-plan-definitions';

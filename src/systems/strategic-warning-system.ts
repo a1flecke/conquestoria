@@ -1,5 +1,5 @@
 import type { PendingEvent, CommandOutcome } from '@/kernel/event-bus';
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { GameEvents, GameState, HexCoord, ResourceType } from '@/core/types';
 import type { AIStrategicPlan } from '@/core/types/ai';
 import { createEmptyOpponentAIState } from '@/systems/empty-opponent-ai-state';

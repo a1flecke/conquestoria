@@ -1,9 +1,8 @@
 ---
 paths:
   - "src/systems/start-*.ts"
-  - "src/systems/homeland-options.ts"
-  - "src/engine/worldgen/map-generator.ts"
-  - "src/systems/min-cost-assignment.ts"
+  - "src/engine/worldgen/**"
+  - "src/kernel/min-cost-assignment.ts"
   - "src/systems/geo-*.ts"
   - "src/systems/geo-data/**"
   - "src/systems/*-start-anchors.ts"
@@ -20,10 +19,9 @@ paths:
   - "scripts/generate-earth-maps.ts"
   - "scripts/version-sw-cache.mjs"
   - "tests/systems/start-*"
-  - "tests/systems/homeland-*"
   - "tests/systems/geo-*"
   - "tests/systems/fair-start-top-up.test.ts"
-  - "tests/engine/worldgen/map-generator.test.ts"
+  - "tests/engine/worldgen/**"
   - "tests/core/homeland-reservation.test.ts"
   - "tests/core/start-style-creation.test.ts"
   - "tests/helpers/geo-*"

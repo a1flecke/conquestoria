@@ -3,7 +3,7 @@ import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { MAP_DIMENSIONS } from '@/engine/setup/game-state';
 import { loadGeoMap } from '@/systems/geo-map-loader';
-import { computeGeographicStartCapacity } from '@/systems/start-placement-system';
+import { computeGeographicStartCapacity } from '@/engine/worldgen/start-placement-system';
 import { GEO_START_CAPACITY } from '@/systems/geo-start-capacity-data';
 import { getGeographicStartCapacity, getMaxCivilizationsForSetup } from '@/systems/geo-start-capacity';
 import { readGeoMapDataFromDisk } from '../helpers/geo-map-data';

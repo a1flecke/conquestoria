@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { GameState, HexCoord } from '@/core/types';
 import { parseHexKey, hexToPixel } from '@/kernel/hex-utils';
 import { getVisibility } from '@/systems/fog-of-war';

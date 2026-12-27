@@ -5,7 +5,7 @@ import { getMovementCost, getMovementCostForUnitInContext } from '@/systems/unit
 import { getVisibility } from '@/systems/fog-of-war';
 import { isTrustedObservedLastSeenTile } from '@/systems/last-seen-presentation';
 import { mapTileCoordKeys, mapTileKeys } from '@/systems/map-tile-keys';
-import { entryOf, requireIndex } from '@/systems/record-entry';
+import { entryOf, requireIndex } from '@/kernel/record-entry';
 import { getSeenForeignOccupiedKeys } from '@/systems/unit-movement-validation';
 import { getMajorCiv } from '@/systems/civilization-liveness';
 

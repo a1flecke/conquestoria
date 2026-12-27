@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import { resolveAppAssetUrl } from '@/application/view-models/asset-url';
 import { notifyCanvasAssetReady } from '../canvas-asset-ready';
 import { SPRITE_PRIORITY, spriteLoadQueue } from '../sprites/sprite-loader';

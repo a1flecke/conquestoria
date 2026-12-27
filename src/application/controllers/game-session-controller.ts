@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 /**
  * Owns app startup and the main game loop's one-time setup: `init`,
  * `createUI`, `startGame`, the `inputInitialized` construct-once guard, and

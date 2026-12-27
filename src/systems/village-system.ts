@@ -1,5 +1,5 @@
 import type { WorkingState } from '@/core/working-state';
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import { updateMajorCiv } from '@/systems/civilization-liveness';
 import type { GameMap, HexCoord, TechState, Unit, TribalVillage } from '@/core/types';
 import type { VillageOutcomeType } from '@/core/types/world';

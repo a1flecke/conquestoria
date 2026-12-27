@@ -1,6 +1,6 @@
 import type { WorkingState } from '@/core/working-state';
 import type { City, GameState } from '@/core/types';
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 
 /**
  * Canonical owned-city resolution (#1019).

@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 /**
  * Tap previews (#1243), split out of `map-interaction-controller.ts`: enemy unit
  * info, the unit-vs-unit forecast card (#1219 attack contract), the city

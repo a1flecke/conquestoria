@@ -4,7 +4,7 @@
 // Mirrors crisis-progression.ts's role: this is the "what a chain is" policy
 // dispatched to generically by event-chain-lifecycle.ts, the same seam
 // #1012 documented for crises.
-import { entryOf } from '@/systems/record-entry';
+import { entryOf } from '@/kernel/record-entry';
 import type { ActiveEventChain, GameState } from '@/core/types';
 import type { EventBus } from '@/kernel/event-bus';
 import { majorCivWarOpponentIds } from '@/kernel/owner-kind';

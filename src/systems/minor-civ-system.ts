@@ -1,7 +1,7 @@
 import type { IdCounters } from '@/kernel/ids';
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { draftOf } from '@/kernel/immutability';
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import { updateMajorCiv, withMajorCiv } from '@/systems/civilization-liveness';
 import type { DiplomacyState } from '@/core/types/diplomacy';
 import type {

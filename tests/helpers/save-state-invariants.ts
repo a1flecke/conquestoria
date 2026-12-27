@@ -4,15 +4,15 @@ import {
   collectGameStateViolations,
   GameStateInvariantError,
   SAVE_STATE_INVARIANTS,
-} from '@/systems/state-invariants';
+} from '@/engine/state-invariants';
 
 /**
  * #1006 — the cross-system structural invariants the save-compatibility matrix asserts after every
- * `migrate → process a turn → save → reload`. The checks live in `src/systems/state-invariants/` so the game can run
+ * `migrate → process a turn → save → reload`. The checks live in `src/engine/state-invariants/` so the game can run
  * them too (#1995); this module is the test-facing name for them.
  */
-export * from '@/systems/state-invariants/entity-invariants';
-export * from '@/systems/state-invariants/relationship-invariants';
+export * from '@/engine/state-invariants/entity-invariants';
+export * from '@/engine/state-invariants/relationship-invariants';
 export { SAVE_STATE_INVARIANTS };
 
 /** Run every structural invariant and throw once, listing every failure, so one bad save reports all its problems. */

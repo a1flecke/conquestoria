@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import { createEmptyPirateState } from '@/core/pirate-state';
 import type { HexCoord } from '@/kernel/hex';
 import { canFoundCityAt } from '@/systems/city-territory-system';

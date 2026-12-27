@@ -1,7 +1,7 @@
 import type { WorkingState } from '@/core/working-state';
 import type { Draft } from '@/kernel/immutability';
 import { updateMajorCiv } from '@/systems/civilization-liveness';
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { GameMap, HexCoord, HexTile, ResourceYield } from '@/core/types';
 import { WONDER_DEFINITIONS, getWonderDefinition } from './wonder-definitions';
 import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';

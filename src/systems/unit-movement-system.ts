@@ -1,5 +1,5 @@
 import { workingStateOf } from '@/core/working-state';
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { EventBus } from '@/kernel/event-bus';
 import type { GameState, HexCoord, HexTile } from '@/core/types';
 import type { VillageOutcomeType } from '@/core/types/world';
@@ -9,7 +9,7 @@ import { getVisionBonus } from '@/systems/unit-modifier-system';
 import { withCivilizationContactsFromVisibility } from '@/systems/discovery-system';
 import { cancelInvalidNetworkPlans } from '@/systems/network-plan-system';
 import { hexKey } from '@/kernel/hex-utils';
-import { hasOwnKey, invariant } from '@/systems/invariant';
+import { hasOwnKey, invariant } from '@/kernel/invariant';
 import { getFreeStandingOwnedUnits } from '@/systems/unit-ownership';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { moveUnitWithZoneOfControl } from '@/systems/unit-low-level-move';

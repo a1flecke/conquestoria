@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 /**
  * Owns unit selection: `selectUnit`, `deselectUnit`, `selectNextUnit`, and the
  * animated-move lifecycle around a selected unit (#787 phase 8c).

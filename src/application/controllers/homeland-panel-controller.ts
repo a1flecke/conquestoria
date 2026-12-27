@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 /**
  * The turn-1 homeland choice panel (#1837, phase C): opens it for the viewing seat while a choice is live, applies a
  * pick through `confirmHomeland` (the one executor) and the session, and removes the panel the moment the choice is
@@ -6,7 +6,7 @@ import { requireIndex } from '@/systems/record-entry';
  */
 import type { GameSession, MapRenderer } from '@/application/ports';
 import type { PanelViews } from '@/application/panel-views-port';
-import { confirmHomeland, getActiveHomelandChoice } from '@/systems/start-placement-system';
+import { confirmHomeland, getActiveHomelandChoice } from '@/engine/worldgen/start-placement-system';
 
 export interface HomelandPanelControllerDeps {
   readonly session: GameSession;

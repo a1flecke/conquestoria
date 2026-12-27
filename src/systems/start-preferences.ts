@@ -1,8 +1,8 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { HexCoord } from '@/kernel/hex';
 import type { StartPreference } from '@/core/types/start-style';
 import { mapDistance, hexKey, mapHexesInRange } from '@/kernel/hex-utils';
-import { solveMinCostAssignment } from '@/systems/min-cost-assignment';
+import { solveMinCostAssignment } from '@/kernel/min-cost-assignment';
 
 /**
  * Civilization start preferences (design 2026-11-25, B3). They decide which civilization gets which of the starts

@@ -1,5 +1,5 @@
 import type { Draft } from '@/kernel/immutability';
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { VisibilityMap, VisibilityState, HexCoord, Unit, GameMap, GameState } from '@/core/types';
 import { hexKey, mapDistance, mapHexesInRange, mapNeighbors, wrapHexCoord } from '@/kernel/hex-utils';
 // #1025 MR4: import from the catalog leaf, not the unit-system barrel — the barrel

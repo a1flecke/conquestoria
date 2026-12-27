@@ -1,5 +1,5 @@
-import { requireIndex } from '@/systems/record-entry';
-import { entryOf } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
+import { entryOf } from '@/kernel/record-entry';
 import type { City, CivBonusEffect, ResourceType, UnitType } from '@/core/types';
 import type { ReserveLedger } from '@/core/types/commerce';
 import { BUILDINGS } from './city-building-catalog';

@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import { withNotification, type PirateNotificationReview } from '@/core/notification-log';
 import type { GameState } from '@/core/types';
 import { requireMajorCiv } from '@/systems/civilization-liveness';

@@ -2,7 +2,7 @@ import type { EventBus } from '@/kernel/event-bus';
 import { hasSpyInsideCity } from '@/systems/espionage-infiltration-target';
 import { isSpyUnitType } from '@/systems/espionage-system';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import { executeUnitMove } from '@/systems/unit-movement-system';
 import { takeFeasible } from './ai-feasible-shortlist';
 import { createOperationalRouting, getKnownOperationalRange, getOperationalRoute } from './ai-operational-routing';

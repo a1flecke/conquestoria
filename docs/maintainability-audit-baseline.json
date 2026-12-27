@@ -45,19 +45,19 @@
  "crossLayerEdges": [
   {
    "pair": "adapters -> application",
-   "count": 42
+   "count": 43
   },
   {
    "pair": "adapters -> engine",
-   "count": 7
+   "count": 10
   },
   {
    "pair": "adapters -> kernel",
-   "count": 64
+   "count": 112
   },
   {
    "pair": "adapters -> systems",
-   "count": 378
+   "count": 327
   },
   {
    "pair": "application -> core",
@@ -65,15 +65,15 @@
   },
   {
    "pair": "application -> engine",
-   "count": 20
+   "count": 21
   },
   {
    "pair": "application -> kernel",
-   "count": 41
+   "count": 60
   },
   {
    "pair": "application -> systems",
-   "count": 392
+   "count": 372
   },
   {
    "pair": "engine -> core",
@@ -81,11 +81,11 @@
   },
   {
    "pair": "engine -> kernel",
-   "count": 170
+   "count": 251
   },
   {
    "pair": "engine -> systems",
-   "count": 1036
+   "count": 1010
   },
   {
    "pair": "main.ts -> adapters",
@@ -105,7 +105,7 @@
   },
   {
    "pair": "systems -> kernel",
-   "count": 314
+   "count": 420
   }
  ]
 }

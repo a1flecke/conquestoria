@@ -19,7 +19,7 @@ import { isUnitConcealedFrom } from '@/systems/concealment';
 import { estimateCombatEraForViewer } from '@/systems/era-resolution';
 import { projectUnitForPlayer } from '@/systems/espionage-stealth';
 import { getVisibility } from '@/systems/fog-of-war';
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { getMovementStepCostFor, movementStepCostParamsForType } from '@/systems/unit-movement-cost';
 import { hasAICombatRole } from '@/systems/unit-strategic-roles';

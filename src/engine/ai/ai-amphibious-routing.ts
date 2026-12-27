@@ -20,7 +20,7 @@ import {
   getTransportCapacity, getTransportCargoUsed, getUnitCargoSize, isLandUnitCompatibleWithShip,
 } from '@/systems/transport-system';
 import { countAIStrategicRoleCapabilities } from '@/systems/unit-strategic-roles';
-import { entryOf, requireIndex } from '@/systems/record-entry';
+import { entryOf, requireIndex } from '@/kernel/record-entry';
 import { requireMajorCiv } from '@/systems/civilization-liveness';
 
 export interface RegionCrossing {

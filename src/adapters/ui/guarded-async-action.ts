@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import { reportHandledFailure } from '@/application/diagnostics-journal';
 export interface GuardedAsyncActionOptions {
   /** Controls to lock while the action is pending; read fresh on every run. */

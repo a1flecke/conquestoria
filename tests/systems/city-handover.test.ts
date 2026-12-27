@@ -10,7 +10,7 @@ import { handOverCity } from '@/systems/city-handover';
 import { foundCity } from '@/systems/city-system';
 import { createSpyFromUnit } from '@/systems/espionage-spy-lifecycle';
 import { resolveMajorCityCapture } from '@/systems/city-capture-system';
-import { assertNationalProjectUniqueness } from '@/systems/state-invariants/relationship-invariants';
+import { assertNationalProjectUniqueness } from '@/engine/state-invariants/relationship-invariants';
 
 function worldWithCity(): { state: WorkingState; cityId: string } {
   const state = createNewGame({ civType: 'rome', seed: 'city-handover', mapSize: 'small', opponentCount: 2, gameTitle: 't' });

@@ -16,7 +16,7 @@ import { mapNeighbors } from '@/kernel/hex-utils';
 import { getMinorCivPopulationCeiling } from '@/systems/minor-civ-economy-system';
 import { graduateMinorCiv } from '@/systems/minor-civ-graduation-conversion';
 import { MINOR_CIV_GRADUATION_TUNING } from '@/systems/minor-civ-graduation-rules';
-import { deepFreeze } from '@/systems/published-state-freeze';
+import { deepFreeze } from '@/kernel/published-state-freeze';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { buildUnitOccupancy, getUnitIdsAtCoord } from '@/systems/unit-occupancy';
 import { buildSpawnPlacementIndex, isLegalSpawnTile } from '@/systems/unit-spawn-placement';

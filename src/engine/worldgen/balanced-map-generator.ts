@@ -1,5 +1,5 @@
 import type { Draft } from '@/kernel/immutability';
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { GameMap, HexTile, HexCoord, ResourceType } from '@/core/types';
 import { tagLandmassRegions } from '../../systems/landmass-tagger';
 import { generateBaseTerrain, findStartPositions, placeResources } from './map-generator';

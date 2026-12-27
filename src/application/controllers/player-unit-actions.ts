@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 /**
  * Player unit actions (#1243), split out of `player-action-controller.ts`: unit turn flow,
  * worker action, preach, rest, war-state guard, upgrade and found-city. Bodies verbatim.

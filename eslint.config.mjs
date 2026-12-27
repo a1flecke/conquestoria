@@ -101,7 +101,7 @@ export default defineConfig([
     // #1995: the GameState invariant oracle inspects state that may break its own types (a corrupt save or a buggy
     // writer), so a guard the types call redundant is the check itself. Its roster checks read `owner` fields directly
     // to compare them with the rosters the ownership helpers trust.
-    files: ['src/systems/state-invariants/**/*.ts'],
+    files: ['src/engine/state-invariants/**/*.ts'],
     rules: {
       '@typescript-eslint/no-unnecessary-condition': 'off',
       'conquestoria/source-ownership': 'off',

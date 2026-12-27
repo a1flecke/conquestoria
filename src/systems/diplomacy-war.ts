@@ -1,5 +1,5 @@
 import { publish } from '@/kernel/event-bus';
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 /**
  * War and peace transitions. The public, bilateral entry points are
  * `declareMajorWar` / `makeMajorPeace` (#995); the single-side `declareWar` /

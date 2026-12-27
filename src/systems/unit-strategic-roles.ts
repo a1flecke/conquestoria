@@ -2,7 +2,7 @@ import type { UnitType } from '@/core/types';
 import type { AIStrategicRole } from '@/core/types/ai';
 import { getUnitRoleDefinition } from '@/systems/combat-role-definitions';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
-import { entryOf } from '@/systems/record-entry';
+import { entryOf } from '@/kernel/record-entry';
 import { canHullEnterOcean } from '@/systems/unit-movement-cost';
 
 const COMBAT_ROLES = new Set<AIStrategicRole>([

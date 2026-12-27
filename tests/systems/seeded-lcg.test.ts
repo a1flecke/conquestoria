@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { seededLcg } from '@/kernel/deterministic-rng';
-import { weightedPick } from '@/systems/weighted-pick';
+import { weightedPick } from '@/kernel/weighted-pick';
 
 describe('seededLcg', () => {
   it('is deterministic for the same seed', () => {

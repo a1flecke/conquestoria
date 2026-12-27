@@ -2,8 +2,8 @@ import type { EventBus } from '@/kernel/event-bus';
 import { GameEventBuffer } from '@/engine/turn/game-event-buffer';
 import type { GameState } from '@/core/types';
 import { withMapTileKeyCache } from '@/systems/map-tile-keys';
-import { freezePublishedState } from '@/systems/published-state-freeze';
-import { assertStateInvariantsInDevelopment } from '@/systems/state-invariants/development-oracle';
+import { freezePublishedState } from '@/kernel/published-state-freeze';
+import { assertStateInvariantsInDevelopment } from '@/engine/state-invariants/development-oracle';
 
 export interface CompletedRoundPhases {
   improvements: (state: GameState, bus: EventBus) => GameState;

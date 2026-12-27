@@ -17,7 +17,7 @@ import type { KnownMap, MajorCivView } from '@/systems/actor-perception';
 import {
   isLandPathfinderHull, isNavalReconnaissanceHull,
 } from '@/systems/unit-strategic-roles';
-import { entryOf } from '@/systems/record-entry';
+import { entryOf } from '@/kernel/record-entry';
 import { requireMajorCiv } from '@/systems/civilization-liveness';
 
 type GameState = Parameters<typeof chooseWarScoutTarget>[0];

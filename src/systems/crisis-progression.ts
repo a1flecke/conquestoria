@@ -1,5 +1,5 @@
 import { draftOf } from '@/kernel/immutability';
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 // #1012: archetype-specific per-turn behavior — "what happens to THIS crisis on THIS
 // tick, given its archetype." This is crisis-specific POLICY: outbreak/famine spread and
 // remedy resolution, catastrophe blast/recovery, hunt spawn/escalation. The generic
