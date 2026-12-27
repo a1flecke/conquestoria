@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import { chooseGeneralCommandAction, processAIGeneralCommand } from '@/engine/ai/ai-general-command';
-import { OPPONENT_CHALLENGE_PROFILES } from '@/systems/opponent-challenge';
+import { OPPONENT_CHALLENGE_PROFILES } from '@/domain/civs/opponent-challenge.catalog';
 import type { Unit } from '@/core/types';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 

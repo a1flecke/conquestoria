@@ -24,10 +24,10 @@ import {
   type PreparedMajorCivPlan,
 } from '@/engine/ai/ai-prepared-turn';
 import { EventBus } from '@/kernel/event-bus';
-import { createEmptyMajorCivPlanPortfolio } from '@/systems/empty-opponent-ai-state';
+import { createEmptyMajorCivPlanPortfolio } from '@/domain/civs/empty-opponent-ai-state.catalog';
 import type { City, GameEvents, GameState, HexCoord, UnitType } from '@/core/types';
 import { BUILDINGS, foundCity } from '@/systems/city-system';
-import { resolveCivDefinition } from '@/systems/civ-registry';
+import { resolveCivDefinition } from '@/domain/civs/civ-registry.queries';
 import { appeaseFaction, getCityAppeaseCost } from '@/systems/faction-commands';
 import { setFederalismStance, FEDERALISM_LOCK_TURNS } from '@/systems/faction-federalism';
 import { createEspionageCivState, createSpyFromUnit } from '@/systems/espionage-system';

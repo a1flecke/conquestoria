@@ -7,7 +7,7 @@ import { getBlockingMapEntityKeys } from '@/systems/unit-movement-legality';
 import { getMovementRange } from '@/systems/unit-movement-queries';
 import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
 import { getEmbarkedAssaultTarget } from '@/systems/transport-system';
-import { hasAllianceTreaty } from '@/systems/diplomacy-queries';
+import { hasAllianceTreaty } from '@/domain/civs';
 
 export type SelectedUnitTapIntent =
   | { kind: 'move' }

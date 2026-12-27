@@ -5,8 +5,7 @@
 // commands or the turn orchestration.
 import type { GameState, City } from '../core/types';
 import { mapDistance } from '@/kernel/hex-utils';
-import { getCapitalCity } from './capital-system';
-import { getOwnedCityCount } from './city-ownership';
+import { getCapitalCity, getOwnedCityCount } from '@/domain/civs';
 import { canConnectCityToCapitalByOwnedRoad, getCitiesConnectedToCapital } from './road-network';
 import {
   MAX_PRESSURE_DISTANCE,

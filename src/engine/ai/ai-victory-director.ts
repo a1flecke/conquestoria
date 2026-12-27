@@ -1,11 +1,10 @@
-import { getOwnedCities } from '@/systems/city-ownership';
+import { getCivDefinition, getOwnedCities } from '@/domain/civs';
 import type { GameState, PersonalityTraits, Tech } from '@/core/types';
 import type { LegacyPathId } from '@/core/types/legacy-victory';
 import { clamp } from '@/kernel/compare';
 import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
 import { BUILDINGS } from '@/systems/city-building-catalog';
 import { estimateCityBuildOutput } from '@/systems/city-work-system';
-import { getCivDefinition } from '@/systems/civ-definitions';
 import { buildDiplomaticStrengthEstimates, buildViewerMilitaryIntel } from '@/systems/diplomatic-strength';
 import { getEconomyStatusForCiv } from '@/systems/economy-system';
 import { readLegendaryWonderDefinitions } from '@/systems/legendary-wonder-definitions';

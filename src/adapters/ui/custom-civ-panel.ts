@@ -1,9 +1,4 @@
-import type { CustomCivDefinition } from '@/core/types';
-import {
-  buildCustomCivId,
-  CUSTOM_CIV_PRIMARY_TRAITS,
-  validateCustomCivDefinition,
-} from '@/systems/custom-civ-system';
+import { buildCustomCivId, CUSTOM_CIV_PRIMARY_TRAITS, type CustomCivDefinition, validateCustomCivDefinition } from '@/domain/civs';
 import { markModal } from '@/adapters/ui/modal-contract';
 import { createSetupSection } from '@/adapters/ui/setup-shell';
 

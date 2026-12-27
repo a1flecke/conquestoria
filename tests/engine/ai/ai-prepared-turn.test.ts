@@ -24,7 +24,7 @@ import {
   concurrentExpansionDemandSeeds,
   homeGuardDemandSeeds,
 } from '@/engine/ai/ai-demand-seeds';
-import type { MajorCivView } from '@/systems/actor-perception';
+import type { MajorCivView } from '@/domain/civs/actor-perception.types';
 import { EXPANSION_SEARCH_RADIUS } from '@/engine/ai/ai-expansion-sites';
 import { PERSONALITY_WAR_MAX_TRAVEL_TURNS } from '@/engine/ai/ai-amphibious-routing';
 import { acceptTributeDemand, demandTribute, getTributeDemandEligibility, refuseTributeDemand } from '@/systems/diplomacy-tribute';
@@ -34,7 +34,7 @@ import { chooseWarScoutTarget } from '@/engine/ai/ai-tribute';
 import { isOvermatchedWar, rememberOvermatchedWar } from '@/engine/ai/ai-overmatched-war';
 import { NATIONAL_INTENT_POSTURE } from '@/engine/ai/ai-national-intent-posture';
 import { getPersonalityWarTargets } from '@/engine/ai/ai-diplomacy';
-import { resolveCivDefinition } from '@/systems/civ-registry';
+import { resolveCivDefinition } from '@/domain/civs/civ-registry.queries';
 import { getAvailableActions } from '@/systems/diplomacy-actions';
 import { declareMajorWar, makeMajorPeace, recordMilitaryAttack } from '@/systems/diplomacy-war';
 import { TECH_TREE, resolveCivilizationEra } from '@/systems/tech-definitions';

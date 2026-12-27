@@ -4,7 +4,7 @@ import type { EventBus } from '@/kernel/event-bus';
 import { MINOR_CIV_LEAGUE_CHARTERS } from './minor-civ-league-definitions';
 import { getMinorCivLeagueForMember, getMinorCivLeaguePreference } from './minor-civ-league-system';
 import { evaluateMinorCivEconomyPosture } from './minor-civ-economy-system';
-import { isMinorCivAtWar } from './minor-civ-diplomacy';
+import { isMinorCivAtWar } from '@/domain/civs';
 import { getMinorCivPresentationForPlayer } from './minor-civ-presentation';
 import { isMinorCivAllianceActive } from './quest-chain-system';
 

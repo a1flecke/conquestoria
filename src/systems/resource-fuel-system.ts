@@ -10,12 +10,10 @@ import type { Building, City, GameState } from '@/core/types';
 import type { TradeGoodId } from '@/core/types/commerce';
 import { compareIds } from '@/kernel/compare';
 import { BUILDINGS } from './city-building-catalog';
-import { getOwnedCities } from './city-ownership';
-import { getCivilizationLiveness, getMajorCiv } from './civilization-liveness';
+import { getCivilizationLiveness, getMajorCiv, getOwnedCities, withCity } from '@/domain/civs';
 import { getCivMaterialLedger } from './resource-material-state';
 import { consumeStock, creditImportedStock, getFreeQuantity, getIncomingQuantity } from './resource-reserve-system';
 import { findTradeGood } from './trade-good-definitions';
-import { withCity } from '@/systems/city-record';
 
 export type FuelConservationPolicy = 'balanced' | 'conserve';
 

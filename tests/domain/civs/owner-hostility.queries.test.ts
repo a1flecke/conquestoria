@@ -1,8 +1,8 @@
-import { fixtureValue } from '../helpers/fixture-value';
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
-import { isHostileOwnerTo } from '@/systems/owner-hostility';
-import { owned, ownedDiplomacy } from '../helpers/owned-state';
+import { isHostileOwnerTo } from '@/domain/civs/owner-hostility.queries';
+import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 
 describe('isHostileOwnerTo', () => {
   it('uses world-actor and diplomacy hostility without treating neutral civs as hostile', () => {

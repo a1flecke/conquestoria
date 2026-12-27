@@ -1,6 +1,6 @@
-import type { CivDefinition, CustomCivDefinition } from '@/core/types';
-import { getCivDefinition, CIV_DEFINITIONS } from '@/systems/civ-definitions';
-import { normalizeCustomCivDefinitions } from '@/systems/custom-civ-system';
+import type { CivDefinition, CustomCivDefinition } from './civ-definition.types';
+import { CIV_DEFINITIONS, getCivDefinition } from './civ-definitions.catalog';
+import { normalizeCustomCivDefinitions } from './custom-civs.queries';
 
 function getCustomCivDefinitions(customCivilizations: readonly CustomCivDefinition[] | undefined): CivDefinition[] {
   return normalizeCustomCivDefinitions(customCivilizations ?? []);

@@ -13,8 +13,7 @@ import { getResourceAdvantageMultiplier, selectSoftMaterialTermsFromInputs } fro
 import { isSpyUnitType } from './spy-unit-types';
 import { TECH_COST_DISCOUNTS } from './tech-yield-definitions';
 import { UNIT_CLASS_BY_TYPE, isMilitaryUnitType, type UnitClass } from './unit-modifier-definitions';
-import { civilizationEraFromNumber } from './era-types';
-import type { CivilizationEra } from './era-types';
+import { type CivilizationEra, civilizationEraFromNumber } from '@/domain/civs';
 
 /**
  * Production-cost types and the pure pricing rules (#1008).

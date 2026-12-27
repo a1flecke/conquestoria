@@ -22,11 +22,11 @@ import {
   reserveIndependentThreatForHumans,
 } from '@/systems/threat-pressure-system';
 import type { GameMap, GameState, HexTile, Civilization } from '@/core/types';
-import { createEmptyOpponentAIState } from '@/systems/empty-opponent-ai-state';
+import { createEmptyOpponentAIState } from '@/domain/civs/empty-opponent-ai-state.catalog';
 import { EventBus } from '@/kernel/event-bus';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';
-import { getChallengeProfileForCiv } from '@/systems/opponent-challenge';
+import { getChallengeProfileForCiv } from '@/domain/civs/opponent-challenge.queries';
 import { owned, ownedDiplomacy, ownedOpponentAI, ownedPirates } from '../helpers/owned-state';
 
 function makeTestState(overrides: Partial<GameState> = {}): WorkingState {

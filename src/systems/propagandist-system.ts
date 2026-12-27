@@ -1,9 +1,7 @@
 import type { Result } from '@/kernel/result';
 import type { City, GameState, Unit } from '@/core/types';
-import { isAtWar } from '@/systems/diplomacy-queries';
+import { isAtWar, withCity, withUnit } from '@/domain/civs';
 import { mapDistance } from '@/kernel/hex-utils';
-import { withCity } from '@/systems/city-record';
-import { withUnit } from '@/systems/unit-record';
 import { canInspectCityForViewer } from '@/systems/viewer-intel';
 
 export type PropagandistAction = 'rally' | 'undermine';

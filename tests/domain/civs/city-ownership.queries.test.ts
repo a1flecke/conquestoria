@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { City, Civilization, GameState, MinorCivState } from '@/core/types';
-import { withCity } from '@/systems/city-record';
-import { getOwnedCities, getOwnedCityCount } from '@/systems/city-ownership';
+import { withCity } from '@/domain/civs/city-record.commands';
+import { getOwnedCities, getOwnedCityCount } from '@/domain/civs/city-ownership.queries';
 
 function cityFixture(id: string, owner: string): City {
   return {

@@ -1,10 +1,11 @@
 import { draftOf } from '@/kernel/immutability';
-import { fixtureValue } from '../helpers/fixture-value';
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import { declareWar, makePeace } from '@/systems/diplomacy-war';
-import { isMinorCivHostileToOwner, replaceMinorCiv } from '@/systems/minor-civ-diplomacy';
-import { owned, ownedDiplomacy } from '../helpers/owned-state';
+import { isMinorCivHostileToOwner } from '@/domain/civs/minor-civ-hostility.queries';
+import { replaceMinorCiv } from '@/domain/civs/minor-civ-record.commands';
+import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 
 describe('minor civ war/peace bilateral updates', () => {
   it('uses bilateral war and active ally wars for minor-civ combat legality', () => {
@@ -82,7 +83,7 @@ describe('minor civ war/peace bilateral updates', () => {
     owned(state.civilizations, 'player').isEliminated = true;
     expect(isMinorCivHostileToOwner(state, mcId, 'player')).toBe(false);
 
-    const { endMinorCivQuestForWar } = await import('@/systems/minor-civ-diplomacy');
+    const { endMinorCivQuestForWar } = await import('@/domain/civs/minor-civ-record.commands');
     const minor = fixtureValue(state.minorCivs[mcId]);
     const ended = endMinorCivQuestForWar(
       { ...minor, chainStatusByCiv: { player: { chainId: 'c1', status: 'allied', statusTurn: 1, earnedTurn: 1 } } },

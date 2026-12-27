@@ -4,7 +4,7 @@ import { getGrandContestCivBonus } from './grand-contest-prizes';
 import type { EventBus } from '@/kernel/event-bus';
 import type { GameState, Spy, Unit, UnitType } from '@/core/types';
 import { baseNewAirUnit, canCompleteAirUnitProduction } from '@/systems/air-operations-system';
-import { resolveCivDefinition } from '@/systems/civ-registry';
+import { requireMajorCiv, resolveCivDefinition, withMajorCiv, withUnit } from '@/domain/civs';
 import { createSpyFromUnit } from '@/systems/espionage-spy-lifecycle';
 import { isSpyUnitType } from '@/systems/spy-unit-types';
 import { applyLegendaryWonderTrainingEffects } from '@/systems/legendary-wonder-tactical-effects';
@@ -18,8 +18,6 @@ import { createUnit } from '@/systems/unit-lifecycle';
 import { UNIT_CLASS_BY_TYPE } from '@/systems/unit-modifier-definitions';
 import { findCityUnitSpawnTile } from '@/systems/unit-spawn-placement';
 import { getTrainedMovementBonus } from '@/systems/unit-trained-movement-bonus';
-import { withUnit } from '@/systems/unit-record';
-import { requireMajorCiv, withMajorCiv } from '@/systems/civilization-liveness';
 
 /**
  * #1202 — the one place a finished trainable unit enters `GameState`.

@@ -1,7 +1,7 @@
 import { requireIndex } from '@/kernel/record-entry';
 import { withNotification, type PirateNotificationReview } from '@/core/notification-log';
 import type { GameState } from '@/core/types';
-import { requireMajorCiv } from '@/systems/civilization-liveness';
+import { requireMajorCiv } from '@/domain/civs';
 
 export type PirateNotificationEvent = {
   type: 'sighting' | 'raid' | 'relocated' | 'behavior-changed'

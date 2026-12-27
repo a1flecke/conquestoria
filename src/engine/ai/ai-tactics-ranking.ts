@@ -10,7 +10,7 @@ import { forecastCombat, type CombatForecast } from '@/systems/battle-forecast';
 import { buildObservedCombatContext } from '@/systems/combat-context';
 import { selectDefenderForAttack } from '@/systems/combat-defense-strength';
 import { estimateCombatEraForViewer } from '@/systems/era-resolution';
-import { resolveOpponentChallenge } from '@/systems/opponent-challenge';
+import { resolveOpponentChallenge } from '@/domain/civs';
 import { entryOf } from '@/kernel/record-entry';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { createOperationalRouting } from './ai-operational-routing';

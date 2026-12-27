@@ -11,7 +11,7 @@ import { parseSaveFile, serializeSaveFile } from '@/adapters/storage/save-file-t
 import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 import { foundCity, processCity } from '@/systems/city-system';
 import { reconcileCivilizationLiveness } from '@/systems/civilization-elimination-system';
-import { getCivilizationLiveness } from '@/systems/civilization-liveness';
+import { getCivilizationLiveness } from '@/domain/civs/civilization-liveness.queries';
 import { applyEconomyTurn, getRushBuyQuote } from '@/systems/economy-system';
 import { hexKey } from '@/kernel/hex-utils';
 import { processImprovementTurns } from '@/systems/improvement-turn-system';

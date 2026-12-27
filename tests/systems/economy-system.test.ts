@@ -27,7 +27,7 @@ import { TRAINABLE_UNITS } from '@/systems/city-unit-catalog';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import { addGoldBonuses } from '@/engine/turn/round-phases/per-civ/gold-bonuses';
 import type { CivTurn } from '@/engine/turn/round-phases/per-civ/types';
-import { resolveCivDefinition } from '@/systems/civ-registry';
+import { resolveCivDefinition } from '@/domain/civs/civ-registry.queries';
 import { getEmpireFlatTechYields } from '@/systems/tech-yield-system';
 import { rushBuyActiveProduction } from '@/systems/rush-buy-system';
 import { calculateProjectedCityYields } from '@/systems/city-work-system';

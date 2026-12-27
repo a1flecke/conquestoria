@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { getAvailableActions } from '@/systems/diplomacy-system';
-import { civilizationEraFromNumber } from '@/systems/era-types';
+import { civilizationEraFromNumber } from '@/domain/civs/era.queries';
 
 describe('diplomacy tech gates', () => {
   it('era 1 civ WITH diplomacy-tech gets non_aggression_pact', () => {

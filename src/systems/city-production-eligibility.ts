@@ -4,7 +4,7 @@ import { getReservedNationalProjectKeys } from '@/systems/national-project-syste
 import { getCivAvailableResources } from '@/systems/resource-acquisition-system';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { getArsenalStatus } from '@/systems/strategic-arsenal-system';
-import { getCapitalCityId } from '@/systems/capital-system';
+import { getCapitalCityId } from '@/domain/civs';
 import { evaluateMaterialFunding, getMaterialRecipe } from '@/systems/resource-material-costs';
 import { getCivMaterialLedger } from '@/systems/resource-material-state';
 

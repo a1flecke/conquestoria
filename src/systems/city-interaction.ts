@@ -7,9 +7,8 @@ import { canUnitBombardCity, previewUnitCityBombardment } from '@/systems/city-b
 import { CITY_BOMBARDMENT_CAP_SPENT_MESSAGE } from '@/systems/city-siege-system';
 import { calculateCityAssaultStrengths, getCityIntrinsicStrength, getCityOwnerBonus, getFailedAssaultHpLossRange } from '@/systems/city-siege-system';
 import { mapDistance, hexKey } from '@/kernel/hex-utils';
-import { isHostileOwnerTo } from '@/systems/owner-hostility';
+import { isHostileOwnerTo, requireMajorCiv } from '@/domain/civs';
 import { UNIT_DEFINITIONS, describeCitySiegeRole } from '@/systems/unit-definitions';
-import { requireMajorCiv } from '@/systems/civilization-liveness';
 
 /**
  * #966: the single source of truth for "what can this unit do to this city".

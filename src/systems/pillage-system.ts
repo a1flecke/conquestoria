@@ -4,7 +4,7 @@ import { IMPROVEMENT_BUILD_TURNS } from '@/systems/improvement-system';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { hexKey } from '@/kernel/hex-utils';
 import { classifyOwner } from '@/kernel/owner-kind';
-import { isAtWar } from '@/systems/diplomacy-queries';
+import { isAtWar } from '@/domain/civs';
 
 /** Deliberately flat, non-era-scaled — matches calculateDefeatReward's baseGold
  * convention (combat-reward-system.ts). Subject to the pacing-audit gate, not

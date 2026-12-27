@@ -5,7 +5,7 @@ const actorRoutingPaths = /^src\/(?:engine\/ai\/|systems\/(?:barbarian|pirate|be
 const schedulerPath = 'src/engine/ai/ai-round-scheduler.ts';
 const MARKER_WINDOW_LINES = 3;
 
-/** The view types of `src/systems/actor-perception.ts`: a function that takes one decides from what was perceived. */
+/** The view types of `src/domain/civs/actor-perception.types.ts`: a function that takes one decides from what was perceived. */
 const PERCEPTION_VIEWS = new Set([
   'PerceivedBy', 'MajorCivView', 'KnownMap', 'MinorCivView', 'BarbarianCampView', 'PirateFactionView', 'BeastLairView',
 ]);

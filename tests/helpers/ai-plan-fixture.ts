@@ -1,7 +1,7 @@
 import type {
   AIObjectiveTarget, AIStrategicObjective, AIStrategicPlan, AIStrategicPlanDetails, AITarget,
 } from '@/core/types/ai';
-import { isObjectiveTarget } from '@/systems/ai-objective-target';
+import { isObjectiveTarget } from '@/domain/civs/ai-objective-target.queries';
 
 /** What a plan fixture may override. The objective and target are checked together by `aimAt`, not field by field. */
 export type PlanOverrides<Details = AIStrategicPlanDetails> = Partial<Details> & {

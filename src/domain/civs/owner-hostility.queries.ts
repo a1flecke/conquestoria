@@ -1,6 +1,6 @@
 import type { GameState } from '@/core/types';
 import { isAlwaysHostilePair } from '@/kernel/owner-kind';
-import { isMinorCivHostileToOwner } from '@/systems/minor-civ-diplomacy';
+import { isMinorCivHostileToOwner } from './minor-civ-hostility.queries';
 
 function isEliminatedCiv(state: Partial<Pick<GameState, 'civilizations'>>, civId: string): boolean {
   return state.civilizations?.[civId]?.isEliminated === true;

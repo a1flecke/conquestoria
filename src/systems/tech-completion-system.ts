@@ -3,7 +3,7 @@ import { EventBus } from '@/kernel/event-bus';
 import { TRAINABLE_UNITS } from '@/systems/city-system';
 import { chargeUnitsOnGeneTherapyResearch } from '@/systems/gene-therapy-system';
 import { applyResearchBonus } from '@/systems/tech-system';
-import { withMajorCiv } from '@/systems/civilization-liveness';
+import { withMajorCiv } from '@/domain/civs';
 
 /**
  * Applies shared consequences after a caller emits `tech:completed`. The state consequences always apply; the

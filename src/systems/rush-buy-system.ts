@@ -21,8 +21,7 @@ import {
   type EconomyProjection,
   type RushBuyDisabledReason,
 } from './economy-system';
-import { withCity } from '@/systems/city-record';
-import { withMajorCiv, requireMajorCiv } from '@/systems/civilization-liveness';
+import { requireMajorCiv, withCity, withMajorCiv } from '@/domain/civs';
 
 /**
  * #1415: true when the city's own production finishes its active item this turn

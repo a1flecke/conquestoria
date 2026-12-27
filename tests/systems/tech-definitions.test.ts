@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { TECH_TREE, getEraAdvancementFraction, getEraAdvancementTechs, resolveCivilizationEra, resolveWorldAge } from '@/systems/tech-definitions';
-import type { CivilizationEra, WorldAge } from '@/systems/era-types';
-import { civilizationEraFromNumber, worldAgeFromNumber } from '@/systems/era-types';
+import type { CivilizationEra, WorldAge } from '@/domain/civs/era.types';
+import { civilizationEraFromNumber, worldAgeFromNumber } from '@/domain/civs/era.queries';
 import {
   getResearchOutputProfileForTech,
   isFirstRealUnlockTech,

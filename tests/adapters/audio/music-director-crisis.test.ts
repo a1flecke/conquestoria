@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { MusicDirector } from '../../../src/adapters/audio/music-director';
-import { worldAgeFromNumber } from '@/systems/era-types';
+import { worldAgeFromNumber } from '@/domain/civs/era.queries';
 import { makeLoader, makeMixer } from './helpers/music-director-fixture';
 
 describe('MusicDirector crisis snapshot', () => {

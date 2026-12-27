@@ -5,20 +5,23 @@ import type { BarbarianCamp, City, PirateFleet, GameState, GameMap, HexCoord } f
 import { getBlockingMapEntityKeysForOwner } from './unit-movement-legality';
 import type { AIStrategicPlan, CivPressureLedger } from '@/core/types/ai';
 import type { EventBus } from '@/kernel/event-bus';
-import { createEmptyOpponentAIState } from '@/systems/empty-opponent-ai-state';
+import {
+  createEmptyOpponentAIState,
+  getChallengeProfileForCiv,
+  isPiratePressureEligible,
+  requireMajorCiv,
+  withMajorCiv,
+  withUnit,
+} from '@/domain/civs';
 import { draftOf, type Draft } from '@/kernel/immutability';
-import { getChallengeProfileForCiv } from '@/systems/opponent-challenge';
 import { BEAST_DEFINITIONS } from './beast-definitions';
 import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
 import { mapTileKeys } from '@/domain/world';
 import { createUnit } from './unit-lifecycle';
 import { buildSpawnPlacementIndex, isLegalSpawnTile } from './unit-spawn-placement';
 import { createSimulationRng } from '@/kernel/simulation-rng';
-import { isPiratePressureEligible } from './world-pressure-eligibility';
 import { resolveCivilizationEra } from './tech-definitions';
 import { buildUnitOccupancy } from './unit-occupancy';
-import { withUnit } from '@/systems/unit-record';
-import { withMajorCiv, requireMajorCiv } from '@/systems/civilization-liveness';
 
 export const PIRATE_OWNER = 'pirate';
 

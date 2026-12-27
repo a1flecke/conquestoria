@@ -4,7 +4,7 @@
  */
 import type { GameState, Unit } from '@/core/types';
 import { draftOf } from '@/kernel/immutability';
-import type { PerceivedUnit } from '@/systems/actor-perception';
+import type { PerceivedUnit } from '@/domain/civs';
 import { getVisibility } from '@/systems/fog-of-war';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';

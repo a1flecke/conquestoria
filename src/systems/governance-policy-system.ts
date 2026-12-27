@@ -2,7 +2,7 @@ import type { GameState } from '../core/types';
 import type { GovernancePolicyId } from './governance-types';
 import { getGovernancePolicyDefinition } from './governance-policy-definitions';
 import { getGovernanceFreeCapacity } from './governance-capacity';
-import { withMajorCiv } from '@/systems/civilization-liveness';
+import { withMajorCiv } from '@/domain/civs';
 
 // One lock, both directions — same anti-thrash rationale as
 // FEDERALISM_LOCK_TURNS (faction-system.ts): stops a rapid on/off cycle from

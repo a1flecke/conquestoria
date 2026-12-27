@@ -2,7 +2,7 @@
 // Consumes the observer-safe Legacy Hub projection so AI never cheats across fog of war.
 import { LEGACY_PATH_IDS, type LegacyPathId } from '@/core/types/legacy-victory';
 import { projectLegacyVictoryHubForViewer } from '@/systems/legacy-victory-presentation';
-import { getCivDefinition } from '@/systems/civ-definitions';
+import { getCivDefinition } from '@/domain/civs';
 
 type GameState = Parameters<typeof projectLegacyVictoryHubForViewer>[0];
 type PersonalityTraits = NonNullable<ReturnType<typeof getCivDefinition>>['personality'];

@@ -17,7 +17,7 @@ import { TRAINABLE_UNITS } from './city-system';
 import { getTechById } from './tech-system';
 import { UNIT_DEFINITIONS } from './unit-definitions';
 import { UNIT_CLASS_BY_TYPE, isMilitaryUnitType } from './unit-modifier-definitions';
-import { decayRememberedConfidence, type PerceivedCity, type PerceivedUnit } from './actor-perception';
+import { decayRememberedConfidence, type PerceivedCity, type PerceivedUnit } from '@/domain/civs';
 import {
   HEALTH_BAND_MIDPOINTS,
   collectPerceivedCities,

@@ -1,13 +1,13 @@
 import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { OPEN_BORDERS_PROPOSAL_MIN_RELATIONSHIP, applyAiCityStateWar, applyAiMinorCivReparations, applyAiMinorCivPeace, canStartAiCityStateConquest, evaluateDiplomacy, evaluateMinorCivDiplomacy, evaluateVassalage, evaluateEmbargoResponse, evaluateLeagueResponse } from '@/engine/ai/ai-diplomacy';
-import { civilizationEraFromNumber } from '@/systems/era-types';
+import { civilizationEraFromNumber } from '@/domain/civs/era.queries';
 import { NATIONAL_INTENT_POSTURE } from '@/engine/ai/ai-national-intent-posture';
 import type { PersonalityTraits, MinorCivState, DiplomacyState } from '@/core/types';
 import { createNewGame } from '@/engine/setup/game-state';
 import { EventBus } from '@/kernel/event-bus';
 import { setMinorCivWarState } from '@/systems/minor-civ-actions';
-import { isMinorCivAtWar } from '@/systems/minor-civ-diplomacy';
+import { isMinorCivAtWar } from '@/domain/civs/minor-civ-hostility.queries';
 import { foundCity } from '@/systems/city-system';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { getEraAdvancementTechs } from '@/systems/tech-definitions';

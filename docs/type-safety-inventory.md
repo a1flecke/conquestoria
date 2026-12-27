@@ -46,7 +46,7 @@ Current (was):      GameState, GameMap or readonly Unit[]
 Confusable with:    the whole world (state, state.map, Object.values(state.units))
 Concrete risk:      an evaluator handed the world decides from what its actor cannot see. #1022 closed this for
                     barbarian camps only, with the `SensedUnits` brand; #2299 replaces that brand with one for all six.
-Proposed action:    one un-nameable brand (`PerceivedBy<K, Shape>`, src/systems/actor-perception.ts), one
+Proposed action:    one un-nameable brand (`PerceivedBy<K, Shape>`, src/domain/civs/actor-perception.types.ts), one
                     constructor per kind of knowledge
 Constructors:       perceiveLocally (camps, city-states, pirates, beasts, rebels), buildMajorCivPerception,
                     buildKnownPathMap (KnownMap), seenHostileUnits (SeenHostileUnits)

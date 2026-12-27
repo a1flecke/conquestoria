@@ -1,5 +1,12 @@
 import { requireIndex } from '@/kernel/record-entry';
-import { getCivilizationLiveness, withMajorCiv, requireMajorCiv } from '@/systems/civilization-liveness';
+import {
+  endMinorCivQuestForWar,
+  getCivilizationLiveness,
+  isMinorCivAtWar,
+  requireMajorCiv,
+  withMajorCiv,
+  withMinorCiv,
+} from '@/domain/civs';
 import type { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import { modifyRelationship } from './diplomacy-state';
@@ -8,7 +15,6 @@ import { getActiveVassalIds } from './diplomacy-vassal-rules';
 import { declareWar, makePeace } from './diplomacy-war';
 import { hasAccessibleLuxury } from './quest-objective-system';
 import { applyQuestGameplayAction, type ChainTransition } from './quest-chain-system';
-import { isMinorCivAtWar, endMinorCivQuestForWar, withMinorCiv } from './minor-civ-diplomacy';
 import { resolveCivilizationEra } from './tech-definitions';
 import { reconcileMinorCivLeagues } from './minor-civ-league-system';
 

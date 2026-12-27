@@ -25,7 +25,7 @@
  */
 import type { GameState } from '@/core/types';
 import type { WarRecord } from '@/core/types/diplomacy';
-import { hasAllianceTreaty } from '@/systems/diplomacy-queries';
+import { hasAllianceTreaty } from '@/domain/civs';
 import { hasMetCivilization } from '@/systems/discovery-system';
 
 export type RivalryFactType =

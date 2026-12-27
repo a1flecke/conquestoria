@@ -1,6 +1,6 @@
 import type { GameState } from '@/core/types';
-import { getCivilizationLiveness } from './civilization-liveness';
-import { resolveWorldPressureFlags } from './world-pressure-flags';
+import { getCivilizationLiveness } from './civilization-liveness.queries';
+import { resolveWorldPressureFlags } from './world-pressure-flags.queries';
 
 type WorldPressureState = Pick<GameState, 'settings' | 'civilizations' | 'cities' | 'units'>;
 

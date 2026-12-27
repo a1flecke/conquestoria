@@ -1,6 +1,6 @@
 import { draftOf } from '@/kernel/immutability';
 import type { AirBaseRef, GameState, HexCoord, Unit, WorkerActionType } from './ai-perception';
-import type { KnownMap } from '@/systems/actor-perception';
+import { type KnownMap, withCity, withMajorCiv, withUnit } from '@/domain/civs';
 import type { AIStrategicPlan } from '@/core/types/ai';
 import type { AIOperationalRouting } from './ai-operational-routing';
 import type { AIThreatMap } from './ai-threat-map';
@@ -29,9 +29,6 @@ import { resolveAirStrike, resolveReconMission, resolvePatrolMission, rebaseAirc
 import { resolveUnitCityBombardment } from '@/systems/city-bombardment-system';
 import { applyCampDestructionAtTarget } from '@/systems/barbarian-system';
 import { removeUnits } from '@/systems/unit-removal-system';
-import { withUnit } from '@/systems/unit-record';
-import { withCity } from '@/systems/city-record';
-import { withMajorCiv } from '@/systems/civilization-liveness';
 
 export type AITacticalAction =
   | { kind: 'attack'; unitId: string; targetUnitId: string }

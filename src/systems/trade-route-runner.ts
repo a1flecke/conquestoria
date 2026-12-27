@@ -35,7 +35,7 @@ import {
 } from './trade-route-travel';
 import { hexKey } from '@/kernel/hex-utils';
 import { clamp } from '@/kernel/compare';
-import { withUnit } from '@/systems/unit-record';
+import { withUnit } from '@/domain/civs';
 
 /** The trader committed to this route, if it still exists. */
 export function getRouteRunner(state: GameState, routeId: string): Unit | null {

@@ -1,8 +1,8 @@
-import { owned } from '../helpers/owned-state';
-import { fixtureValue } from '../helpers/fixture-value';
+import { owned } from '../../helpers/owned-state';
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
-import { getCapitalCity, getCapitalCityId } from '@/systems/capital-system';
+import { getCapitalCity, getCapitalCityId } from '@/domain/civs/capital.queries';
 import { foundCity } from '@/systems/city-system';
 
 describe('capital system', () => {

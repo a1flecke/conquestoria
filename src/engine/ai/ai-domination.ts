@@ -1,4 +1,4 @@
-import type { PersonalityTraits } from '@/core/types';
+import type { PersonalityTraits } from '@/domain/civs';
 import type { AIPlanReason, DemandSource, OpponentChallenge } from '@/core/types/ai';
 import { getDominationThreats } from '@/systems/domination-presentation';
 import type { DominationKnowledge } from '@/systems/domination-types';

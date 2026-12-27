@@ -1,6 +1,6 @@
 import type { GameState } from '@/core/types';
 import { applyHoardChoice, chooseAiHoardChoice, getClaimedTrophyGoldPerTurn, getHoardChoicePreview } from '@/systems/beast-system';
-import { getCivilizationLiveness } from '@/systems/civilization-liveness';
+import { getCivilizationLiveness } from '@/domain/civs';
 import type { RoundPhase, RoundPhaseContext } from './types';
 
 /**

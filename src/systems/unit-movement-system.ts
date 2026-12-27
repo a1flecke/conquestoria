@@ -10,7 +10,7 @@ import { withCivilizationContactsFromVisibility } from '@/systems/discovery-syst
 import { cancelInvalidNetworkPlans } from '@/systems/network-plan-system';
 import { hexKey } from '@/kernel/hex-utils';
 import { hasOwnKey, invariant } from '@/kernel/invariant';
-import { getFreeStandingOwnedUnits } from '@/systems/unit-ownership';
+import { getFreeStandingOwnedUnits, requireMajorCiv, withMajorCiv, withUnit } from '@/domain/civs';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { moveUnitWithZoneOfControl } from '@/systems/unit-low-level-move';
 import { getMovementStepCost } from '@/systems/unit-movement-cost';
@@ -45,8 +45,6 @@ import { buildMovePresentationByViewer } from '@/systems/viewer-event-presentati
 import { isNavalTransportUnit, syncTransportCargoPositions } from '@/systems/transport-system';
 import { syncCarrierBasedAircraft } from '@/systems/air-base-state';
 import { settleTechsCompletedSince } from './tech-completion-system';
-import { withUnit } from '@/systems/unit-record';
-import { withMajorCiv, requireMajorCiv } from '@/systems/civilization-liveness';
 
 export interface WonderDiscoveryResult {
   wonderId: string;

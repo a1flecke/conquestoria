@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CIV_DEFINITIONS } from '@/systems/civ-definitions';
+import { CIV_DEFINITIONS } from '@/domain/civs/civ-definitions.catalog';
 import { getGeographicStartAnchor } from '@/domain/world/geographic-start-anchors.queries';
 import { getStartPositionDistance } from '@/domain/world/start-spacing.queries';
 import { selectAIRoster } from '@/engine/setup/ai-roster-selection';

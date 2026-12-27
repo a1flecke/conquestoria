@@ -4,7 +4,7 @@ import {
   ESPIONAGE_SUCCESS_CHANCE_MAX,
   ESPIONAGE_SUCCESS_CHANCE_MIN,
 } from './espionage-modifier-definitions';
-import { getCapitalCityId } from './capital-system';
+import { getCapitalCityId } from '@/domain/civs';
 import { getActiveNationalProjectsForCiv } from './national-project-system';
 import {
   HANDLER_MISSIONS,

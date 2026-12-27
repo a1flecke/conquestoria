@@ -16,7 +16,21 @@ import { preach } from '@/systems/religion-system';
 import { foundCityInState } from '@/systems/city-founding-system';
 import { canFoundCityAt } from '@/systems/city-territory-system';
 import { isFoundingSiteExposed, knownWarStrikers } from './ai-founding-safety';
-import { getOwnedCities, getOwnedCityCount } from '@/systems/city-ownership';
+import {
+  getCapitalCity,
+  getCapitalCityId,
+  getCivilizationLiveness,
+  getOwnedCities,
+  getOwnedCityCount,
+  getRelationship,
+  isAtWar,
+  OPPONENT_CHALLENGE_PROFILES,
+  requireMajorCiv,
+  resolveCivDefinition,
+  resolveOpponentChallenge,
+  withMajorCiv,
+  withUnit,
+} from '@/domain/civs';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { moveIdleSpies } from './ai-spy-travel';
@@ -32,9 +46,7 @@ import {
 } from '@/systems/transport-system';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { seeTilesWithOtherEyes, updateAndRefreshVisibility } from '@/systems/last-seen-presentation';
-import { resolveCivDefinition } from '@/systems/civ-registry';
 import { hasMetCivilization, withCivilizationContactsFromVisibility } from '@/systems/discovery-system';
-import { OPPONENT_CHALLENGE_PROFILES, resolveOpponentChallenge } from '@/systems/opponent-challenge';
 import { hasManhattanProject } from '@/systems/strategic-arsenal-system';
 import { getEligibleStrategicLaunchPlatforms } from '@/systems/strategic-launch-system';
 import { executeStrategicLaunch } from '@/systems/strategic-launch-execution-system';
@@ -51,7 +63,6 @@ import { proposeSettlement, validateSettlementOffer } from '@/systems/settlement
 
 import { joinEmbargo } from '@/systems/diplomacy-embargoes';
 import { inviteToLeague } from '@/systems/diplomacy-leagues';
-import { getRelationship } from '@/systems/diplomacy-queries';
 import { getPendingWarResolutionRequestForPair, hasPendingTreatyProposalBetween } from '@/systems/diplomacy-requests';
 import { modifyRelationship, recordSpyCaught } from '@/systems/diplomacy-state';
 import { applyDiplomaticAction, declareMajorWar, proposeTreatyAgreement, getAvailableActions, resolveDiplomaticAction } from '@/systems/diplomacy-system';
@@ -113,7 +124,6 @@ import { BEAST_OWNER } from '@/systems/beast-system';
 import { getCivAvailableResources, canEstablishOutpost, performEstablishOutpost } from '@/systems/resource-acquisition-system';
 import { establishQuestAwareRoute } from '@/systems/quest-aware-trade-system';
 import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
-import { getCapitalCity, getCapitalCityId } from '@/systems/capital-system';
 import { classifyOwner, isAlwaysHostilePair } from '@/kernel/owner-kind';
 import { buildDiplomaticStrengthEstimates } from '@/systems/diplomatic-strength';
 import { processMajorCivStrategicTurn } from './ai-major-turn';
@@ -124,7 +134,6 @@ import { chooseIdleDepletedShipReturn } from './ai-tactics';
 import { restWoundedIdleUnits } from './ai-idle-rest';
 import { retireSurplusUnits } from './ai-force-lifecycle';
 import { processAIResettlement } from './ai-resettlement';
-import { getCivilizationLiveness, withMajorCiv, requireMajorCiv } from '@/systems/civilization-liveness';
 import {
   blocksSpyProcurement,
   prepareMajorCivStrategicPlan,
@@ -147,7 +156,6 @@ import { setRouteProcurement } from '@/systems/resource-procurement';
 import { getCrisisRestoreAssignments } from './ai-crisis-response';
 import { applyWorkerAction } from '@/systems/worker-action-system';
 import { applyPillageToState, canPillageTile } from '@/systems/pillage-system';
-import { isAtWar } from '@/systems/diplomacy-queries';
 import { processWorkerDevelopment } from './ai-worker-development';
 import { chooseAiBoon, chooseBoon } from '@/systems/religion-system';
 import { findSpyReturnTile } from '@/systems/unit-spawn-placement';
@@ -183,7 +191,6 @@ import {
   shouldAiStationDefensiveSpy,
 } from './ai-spy-decisions';
 import { getPersonality } from './ai-personality';
-import { withUnit } from '@/systems/unit-record';
 
 export {
   applyPirateAiResponse,

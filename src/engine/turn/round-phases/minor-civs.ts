@@ -3,8 +3,7 @@ import type { GameState } from '@/core/types';
 import { processMinorCivTurn, checkCampEvolution, registerEvolvedCamp } from '@/systems/minor-civ-system';
 import { buildTerritoryTileFlippedEvents, getCityTerritoryClaimInputs, recalculateTerritory } from '@/systems/city-territory-system';
 import type { RoundPhase, RoundPhaseContext } from './types';
-import { withUnit } from '@/systems/unit-record';
-import { withCity } from '@/systems/city-record';
+import { withCity, withUnit } from '@/domain/civs';
 
 /**
  * City-states take their turn and their borders follow any growth, then a barbarian camp that has grown evolves into a

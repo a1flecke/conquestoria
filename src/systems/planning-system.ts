@@ -11,11 +11,10 @@ import { getReservedNationalProjectKeys } from '@/systems/national-project-syste
 import { getCivAvailableResources } from '@/systems/resource-acquisition-system';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { getArsenalStatus } from '@/systems/strategic-arsenal-system';
-import { getCapitalCityId } from '@/systems/capital-system';
+import { getCapitalCityId, withCity } from '@/domain/civs';
 import { advanceCityMaterialRevision, beginCityMaterialOccurrence } from './city-production-materials';
 import { evaluateMaterialFunding, getMaterialRecipe } from './resource-material-costs';
 import { getCivMaterialLedger } from './resource-material-state';
-import { withCity } from '@/systems/city-record';
 
 export const MAX_CITY_QUEUE_ITEMS = 4;
 const MAX_RESEARCH_QUEUE_ITEMS = 3;

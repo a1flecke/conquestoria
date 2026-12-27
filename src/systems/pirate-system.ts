@@ -7,14 +7,12 @@ import type { PirateFactionState } from '@/core/pirate-state';
 import { isMajorCivOwner } from '@/kernel/owner-kind';
 import { resolveCombatEra } from './era-resolution';
 import { resolveCivilizationEra } from './tech-definitions';
-import { resolveChallengeForCiv } from '@/systems/opponent-challenge';
-import { isPiratePressureEligible } from './world-pressure-eligibility';
+import { getOwnedCityCount, isPiratePressureEligible, resolveChallengeForCiv, withUnit } from '@/domain/civs';
 import { resolveUnitVsUnitAttack } from './attack-targeting';
 import { applyCombatOutcomeToState } from './combat-reward-system';
 import { deterministicCombatSeed, resolveCombat } from './combat-system';
 import { buildCombatContextForDefender } from './combat-context';
 import { applyCitySiegeOutcome, getCityCounterFireDamage, getCityGarrisonUnit, resolveCitySiegeDamage } from './city-siege-system';
-import { getOwnedCityCount } from './city-ownership';
 import { resolveCoastalBatteryCounterfire } from './coastal-defense-system';
 import { createSimulationRng } from '@/kernel/simulation-rng';
 import type { PirateEconomyModifiers } from './economy-system';
@@ -66,7 +64,6 @@ import {
 } from './viewer-event-presentation';
 import { removeUnits } from '@/systems/unit-removal-system';
 import { isPirateContractInForce, isPirateTributeInForce } from './pirate-lapse';
-import { withUnit } from '@/systems/unit-record';
 
 export const PIRATE_ROUND_TRACE = [
   'normalize',

@@ -2,7 +2,7 @@ import type { PendingEvent, CommandOutcome } from '@/kernel/event-bus';
 import { requireIndex } from '@/kernel/record-entry';
 import type { GameEvents, GameState, HexCoord, ResourceType } from '@/core/types';
 import type { AIStrategicPlan } from '@/core/types/ai';
-import { createEmptyOpponentAIState } from '@/systems/empty-opponent-ai-state';
+import { createEmptyOpponentAIState, getCivilizationLiveness } from '@/domain/civs';
 import { draftOf } from '@/kernel/immutability';
 import { getVisibility } from '@/systems/fog-of-war';
 import { hexKey } from '@/kernel/hex-utils';
@@ -11,7 +11,6 @@ import {
   getCivAvailableResources,
   isResourceTileDeniedByHostileOccupation,
 } from '@/systems/resource-acquisition-system';
-import { getCivilizationLiveness } from '@/systems/civilization-liveness';
 import { buildDominationKnowledge } from '@/systems/domination-knowledge';
 import { getDominationThreats } from '@/systems/domination-presentation';
 import { resolveBarbarianArchetype, type BarbarianArchetype } from '@/systems/barbarian-archetype';

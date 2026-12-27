@@ -7,7 +7,7 @@ import { hasArmsControlTreaty } from '@/systems/diplomacy-treaties';
 import { evaluateDiplomacy } from '@/engine/ai/ai-diplomacy';
 import { NATIONAL_INTENT_POSTURE } from '@/engine/ai/ai-national-intent-posture';
 import { resolveCivilizationEra, resolveWorldAge, TECH_TREE } from '@/systems/tech-definitions';
-import { civilizationEraFromNumber } from '@/systems/era-types';
+import { civilizationEraFromNumber } from '@/domain/civs/era.queries';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 const LAGGARD = 'player';

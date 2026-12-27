@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createNewGame, createHotSeatGame } from '@/engine/setup/game-state';
 import { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
-import { isAtWar } from '@/systems/diplomacy-queries';
+import { isAtWar } from '@/domain/civs/diplomacy.queries';
 import { enqueuePeaceRequest } from '@/systems/diplomacy-requests';
 import { declareMajorWar, makeMajorPeace, applyVassalageWarConsequences, proposeTreatyAgreement, acceptDiplomaticRequest } from '@/systems/diplomacy-system';
 import { acceptVassalage } from '@/systems/diplomacy-vassal-rules';

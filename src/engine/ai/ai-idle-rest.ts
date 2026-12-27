@@ -16,7 +16,7 @@ import { hexKey } from '@/kernel/hex-utils';
 import { getRestAvailability } from '@/systems/supply-combat';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { restUnit } from '@/systems/unit-healing';
-import { getMajorCiv } from '@/systems/civilization-liveness';
+import { getMajorCiv } from '@/domain/civs';
 
 type Unit = Parameters<typeof restUnit>[0];
 

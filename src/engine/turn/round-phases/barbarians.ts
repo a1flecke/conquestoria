@@ -15,7 +15,7 @@ import { buildCombatPresentation } from '@/systems/viewer-event-presentation';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { createSimulationRng } from '@/kernel/simulation-rng';
 import { resolveCombatEra } from '@/systems/era-resolution';
-import { resolveChallengeForCiv } from '@/systems/opponent-challenge';
+import { resolveChallengeForCiv, withUnit } from '@/domain/civs';
 import {
   applyCityHpRegeneration,
   expireCityBreaches,
@@ -26,7 +26,6 @@ import {
 } from '@/systems/city-siege-system';
 import { removeUnits } from '@/systems/unit-removal-system';
 import type { RoundPhase, RoundPhaseContext } from './types';
-import { withUnit } from '@/systems/unit-record';
 
 /**
  * Barbarians. Their units get their movement back, `processPurposefulBarbarians` plans for every camp, raiders

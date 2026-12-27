@@ -5,7 +5,7 @@ import {
   getFamilyForCiv,
   type AudioFamily,
 } from '../../../src/adapters/audio/civ-audio-family';
-import { CIV_DEFINITIONS } from '../../../src/systems/civ-definitions';
+import { CIV_DEFINITIONS } from '@/domain/civs/civ-definitions.catalog';
 import { MINOR_CIV_DEFINITIONS } from '../../../src/systems/minor-civ-definitions';
 
 const ALL_FAMILIES: AudioFamily[] = [

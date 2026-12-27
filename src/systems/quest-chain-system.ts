@@ -1,6 +1,6 @@
 import { draftOf } from '@/kernel/immutability';
 import { requireIndex, withoutEntry } from '@/kernel/record-entry';
-import { withMajorCiv, requireMajorCiv } from '@/systems/civilization-liveness';
+import { isMinorCivAtWar, requireMajorCiv, withMajorCiv, withMinorCiv, withUnit } from '@/domain/civs';
 import type {
   GameState,
   HexCoord,
@@ -12,7 +12,6 @@ import type {
 } from '@/core/types';
 import type { EventBus } from '@/kernel/event-bus';
 import { modifyRelationship } from './diplomacy-state';
-import { isMinorCivAtWar, withMinorCiv } from './minor-civ-diplomacy';
 import { findLegalSpawnTile, spawnNeighbours } from './unit-spawn-placement';
 import { MINOR_CIV_DEFINITIONS } from './minor-civ-definitions';
 import {
@@ -30,7 +29,6 @@ import {
   isQuestObjectiveComplete,
   isQuestTargetFeasible,
 } from './quest-objective-system';
-import { withUnit } from '@/systems/unit-record';
 
 export type ChainTransition =
   | { type: 'issued'; majorCivId: string; minorCivId: string; quest: Quest }

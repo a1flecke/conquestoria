@@ -3,7 +3,7 @@ import { createVassalageControls } from '@/adapters/ui/vassalage-controls';
 import { createTributeControls } from '@/adapters/ui/tribute-controls';
 import { createBorderConfrontationControls } from '@/adapters/ui/border-confrontation-controls';
 import type { DiplomaticAction, SettlementTerm, TreatyType } from '@/core/types/diplomacy';
-import { getRelationship, isAtWar } from '@/systems/diplomacy-queries';
+import { getCivilizationLiveness, getRelationship, isAtWar, isMinorCivAtWar, requireMajorCiv, resolveCivDefinition } from '@/domain/civs';
 import { hasBorderTension } from '@/systems/border-tension';
 import { hasExploredCoord } from '@/systems/discovery-system';
 import { isVisible } from '@/systems/fog-of-war';
@@ -16,11 +16,9 @@ import { openWarGoalPanel } from '@/adapters/ui/war-goal-panel';
 import { openSettlementOfferPanel } from '@/adapters/ui/settlement-offer-panel';
 import { openWarConferencePanel } from '@/adapters/ui/war-conference-panel';
 import { TREATY_LABELS, describeWarReason } from '@/application/notification-routes/diplomacy-routes';
-import { resolveCivDefinition } from '@/systems/civ-registry';
 import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
 import { hasDiscoveredMinorCiv } from '@/systems/discovery-system';
 import { shouldListMajorCivForViewer } from '@/systems/viewer-intel';
-import { getCivilizationLiveness, requireMajorCiv } from '@/systems/civilization-liveness';
 import {
   getMinorCivEconomyPresentationForPlayer,
   getMinorCivPresentationForPlayer,
@@ -32,7 +30,6 @@ import {
   getMinorCivQuestPresentationForPlayer,
 } from '@/systems/quest-presentation';
 import { getMinorCivRelationshipStatus } from '@/systems/quest-chain-system';
-import { isMinorCivAtWar } from '@/systems/minor-civ-diplomacy';
 import { hasAccessibleLuxury } from '@/systems/quest-objective-system';
 import { minorCivReparationsCost } from '@/systems/minor-civ-actions';
 import { getWorldPressurePresentationForViewer } from '@/systems/world-pressure-presentation';

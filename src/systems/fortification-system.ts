@@ -3,8 +3,7 @@ import { mapTileKeys } from '@/domain/world';
 import type { GameState, HexCoord, Unit } from '@/core/types';
 import { mapDistance, hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { UNIT_DEFINITIONS } from './unit-definitions';
-import { isAtWar } from './diplomacy-queries';
-import { getOwnedCityCount } from './city-ownership';
+import { getOwnedCityCount, isAtWar } from '@/domain/civs';
 import { isVisible } from './fog-of-war';
 
 export interface FortificationTier {

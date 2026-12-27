@@ -2,14 +2,12 @@ import type { WorkingState } from '@/core/working-state';
 import { getPromotionCityDamageMultiplier } from '@/systems/unit-promotions';
 import { requireIndex } from '@/kernel/record-entry';
 import type { City, CivBonusEffect, GameMap, GameState, HexCoord, Unit } from '@/core/types';
-import { resolveCivDefinition } from '@/systems/civ-registry';
+import { isAtWar, OPPONENT_CHALLENGE_PROFILES, resolveCivDefinition, withCity, withUnit } from '@/domain/civs';
 import type { OpponentChallenge } from '@/core/types/ai';
-import { OPPONENT_CHALLENGE_PROFILES } from '@/systems/opponent-challenge';
 import { getCityDefenseBreakdown } from '@/systems/combat-system';
 import { getVeterancyCombatModifier } from '@/systems/veterancy-tiers';
 import { mapDistance, hexKey } from '@/kernel/hex-utils';
 import { isAlwaysHostilePair } from '@/kernel/owner-kind';
-import { isAtWar } from '@/systems/diplomacy-queries';
 import { getRiverDefensePenalty, isRiverBetween } from '@/domain/world';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { CITY_BREACH_ASSAULT_MULTIPLIER, isCityBreachExpired, isCityBreachedBy } from '@/systems/city-breach';
@@ -20,8 +18,6 @@ import { syncTransportCargoPositions } from '@/systems/transport-system';
 import { lehmerRng } from '@/kernel/deterministic-rng';
 import { computeRatioDamage, limitHit } from './combat-damage';
 import { clamp } from '@/kernel/compare';
-import { withUnit } from '@/systems/unit-record';
-import { withCity } from '@/systems/city-record';
 // Retuned from the design doc's original 5/3 (#522 pre-merge review): a population-1
 // unwalled outpost at 5+1*3=8 put a warrior (strength 10, the cheapest and most common
 // early-capture unit) at only a ~55-57% win rate against the "trivially weak" reference

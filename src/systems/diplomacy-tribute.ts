@@ -17,9 +17,16 @@ import type { PendingEvent } from '@/kernel/event-bus';
 import type { Result } from '@/kernel/result';
 import type { GameState } from '@/core/types';
 import type { PendingDiplomaticRequest, Treaty, TributeTerms } from '@/core/types/diplomacy';
-import { getCivilizationLiveness, requireMajorCiv, withMajorCiv, getMajorCiv } from './civilization-liveness';
+import {
+  getCivilizationLiveness,
+  getMajorCiv,
+  getRelationship,
+  hasTreatyBetween,
+  isAtWar,
+  requireMajorCiv,
+  withMajorCiv,
+} from '@/domain/civs';
 import { hasMetCivilization } from './discovery-system';
-import { getRelationship, hasTreatyBetween, isAtWar } from './diplomacy-queries';
 import { commitTributeAgreement } from './diplomacy-treaties';
 import { modifyRelationship } from './diplomacy-state';
 import { estimatePerceivedCivStrength, buildViewerMilitaryIntel, type MilitaryStrengthEstimate, type ViewerMilitaryIntel } from './diplomatic-strength';

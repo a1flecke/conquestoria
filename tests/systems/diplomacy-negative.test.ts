@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { canProposeEmbargo } from '@/systems/diplomacy-embargoes';
 import { canProposeLeague } from '@/systems/diplomacy-leagues';
 import { canOfferVassalage, isVassalBlocked } from '@/systems/diplomacy-vassal-rules';
-import { civilizationEraFromNumber } from '@/systems/era-types';
+import { civilizationEraFromNumber } from '@/domain/civs/era.queries';
 
 describe('negative tests — blocked actions', () => {
   it('vassal cannot offer vassalage in era 1', () => {

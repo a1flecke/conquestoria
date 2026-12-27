@@ -34,19 +34,19 @@ const handRolledResult = {
 // #2358: one record is replaced by one updater, so no caller can write a unit under another unit's id.
 const handWrittenUnitWrite = {
   selector: 'Property[key.name="units"] > ObjectExpression[properties.length=2][properties.0.argument.property.name="units"][properties.1.computed=true]',
-  message: 'Use withUnit(state, unit) from @/systems/unit-record.',
+  message: 'Use withUnit(state, unit) from @/domain/civs.',
 };
 const handWrittenCityWrite = {
   selector: 'Property[key.name="cities"] > ObjectExpression[properties.length=2][properties.0.argument.property.name="cities"][properties.1.computed=true]',
-  message: 'Use withCity(state, city) from @/systems/city-record.',
+  message: 'Use withCity(state, city) from @/domain/civs.',
 };
 const handWrittenCivWrite = {
   selector: 'Property[key.name="civilizations"] > ObjectExpression[properties.length=2][properties.0.argument.property.name="civilizations"][properties.1.computed=true]',
-  message: 'Use withMajorCiv(state, civId, civ => next) from @/systems/civilization-liveness.',
+  message: 'Use withMajorCiv(state, civId, civ => next) from @/domain/civs.',
 };
 const genericCivLookup = {
   selector: 'CallExpression[callee.name=/^(requireIndex|entryOf)$/]:matches([arguments.0.property.name="civilizations"], [arguments.0.name="civilizations"])',
-  message: 'Use requireMajorCiv(civilizations, id, context) or getMajorCiv(civilizations, id) from @/systems/civilization-liveness.',
+  message: 'Use requireMajorCiv(civilizations, id, context) or getMajorCiv(civilizations, id) from @/domain/civs.',
 };
 
 export default defineConfig([
@@ -118,7 +118,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['src/systems/unit-record.ts', 'src/systems/city-record.ts', 'src/systems/civilization-liveness.ts'],
+    files: ['unit-record.commands', 'city-record.commands', 'major-civ-record.commands', 'civilization-liveness.queries'].map((name) => `src/domain/civs/${name}.ts`),
     rules: { 'no-restricted-syntax': ['error', doubleAssertion, htmlInterpolation, sharedHelper, handRolledResult] },
   },
   {

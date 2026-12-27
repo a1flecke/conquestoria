@@ -23,7 +23,7 @@ import { chooseEventChainOption } from '@/systems/event-chain-choices';
 import { parseEventChainCardId } from '@/systems/event-chain-presentation';
 import { findReadyScoutUnitId } from '@/systems/scout-readiness';
 import type { PanelActionsCommonDeps, PanelActionsCrossCalls } from './panel-actions-shared';
-import { withMajorCiv } from '@/systems/civilization-liveness';
+import { withMajorCiv } from '@/domain/civs';
 
 export interface KnowledgePanelActionsController {
   openPacingDebugPanel(): void;

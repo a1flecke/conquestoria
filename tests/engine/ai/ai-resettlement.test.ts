@@ -4,7 +4,7 @@ import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/engine/setup/game-state';
-import { getCivilizationLiveness } from '@/systems/civilization-liveness';
+import { getCivilizationLiveness } from '@/domain/civs/civilization-liveness.queries';
 import { foundCity } from '@/systems/city-system';
 import { createUnit, resetUnitTurn } from '@/systems/unit-lifecycle';
 import { mapDistance } from '@/kernel/hex-utils';

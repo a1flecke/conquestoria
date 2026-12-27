@@ -1,7 +1,7 @@
 import { requireIndex } from '@/kernel/record-entry';
 import type { NetworkPlanDefinitionId } from '@/core/autonomy-state';
 import type { GameState } from '@/core/types';
-import { getChallengeProfileForCiv } from '@/systems/opponent-challenge';
+import { getChallengeProfileForCiv, getCivilizationLiveness } from '@/domain/civs';
 import { createRng } from '@/kernel/deterministic-rng';
 import { mapDistance } from '@/kernel/hex-utils';
 import { isMilitaryUnitType } from '@/systems/unit-modifier-definitions';
@@ -10,7 +10,6 @@ import {
   type NetworkPlanRequest,
   previewNetworkPlan,
 } from '@/systems/network-plan-system';
-import { getCivilizationLiveness } from '@/systems/civilization-liveness';
 
 export interface NetworkPlanCandidate {
   request: NetworkPlanRequest;

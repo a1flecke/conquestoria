@@ -1,6 +1,6 @@
 import { requireIndex } from '@/kernel/record-entry';
 import type { CombatResult, GameState, HexCoord, Unit, UnitType } from '@/core/types';
-import { perceiveLocally, type PirateFactionView } from './actor-perception';
+import { OPPONENT_CHALLENGE_PROFILES, perceiveLocally, type PirateFactionView, resolveOpponentChallenge } from '@/domain/civs';
 import type {
   PirateFactionId,
   PirateFactionState,
@@ -8,10 +8,6 @@ import type {
   PirateRelocationPlan,
 } from '@/core/pirate-state';
 import { PIRATE_RELOCATION_DIRECTIONS } from '@/core/pirate-state';
-import {
-  OPPONENT_CHALLENGE_PROFILES,
-  resolveOpponentChallenge,
-} from '@/systems/opponent-challenge';
 import { isAlwaysHostilePair } from '@/kernel/owner-kind';
 import { mapDistance, hexKey, mapNeighbors, canonicalMapCoord } from '@/kernel/hex-utils';
 import { createRng } from '@/kernel/deterministic-rng';

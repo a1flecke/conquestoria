@@ -1,7 +1,7 @@
 import type { Civilization, GameState } from '@/core/types';
 import { hasMetCivilization } from '@/systems/discovery-system';
 import { isSuperweaponsEnabled } from '@/systems/superweapons-flag';
-import { withMajorCiv } from '@/systems/civilization-liveness';
+import { withMajorCiv } from '@/domain/civs';
 
 const MANHATTAN_PROJECT_ID = 'manhattan_project';
 

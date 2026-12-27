@@ -3,7 +3,7 @@
 // flips the stance. The relief *amount* it buys lives in faction-relief.ts, which imports this module
 // (never the reverse), so the policy never depends on the pressure model.
 import type { GameState } from '../core/types';
-import { withMajorCiv } from '@/systems/civilization-liveness';
+import { withMajorCiv } from '@/domain/civs';
 
 // #927 Rung 6 (final) — Federal Autonomy. The only rung that is a real
 // tradeoff rather than a free lever: a persistent civ-wide toggle (not an

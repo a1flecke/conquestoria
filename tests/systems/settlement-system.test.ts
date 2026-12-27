@@ -13,7 +13,7 @@ import {
   enqueueSettlementOffer,
   acceptSettlementOffer,
 } from '@/systems/settlement-system';
-import { isAtWar } from '@/systems/diplomacy-queries';
+import { isAtWar } from '@/domain/civs/diplomacy.queries';
 import { enqueuePeaceRequest, getPendingWarResolutionRequestForPair, PENDING_DIPLOMATIC_REQUEST_TTL_TURNS } from '@/systems/diplomacy-requests';
 import { makeWarGoalFixture } from './helpers/war-goal-fixture';
 import { TECH_TREE } from '@/systems/tech-definitions';

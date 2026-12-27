@@ -1,6 +1,6 @@
 import type { Unit } from '@/core/types';
-import type { BarbarianCampView } from '@/systems/actor-perception';
-import { perceiveLocally } from '@/systems/actor-perception';
+import type { BarbarianCampView } from '@/domain/civs/actor-perception.types';
+import { perceiveLocally } from '@/domain/civs/actor-perception.queries';
 
 /** A camp's view that senses every foreign unit in `units`, wherever it stands. */
 export function campSeeing(units: readonly Unit[], campId = 'camp-a'): BarbarianCampView {

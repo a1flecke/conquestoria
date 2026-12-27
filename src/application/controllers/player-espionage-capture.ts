@@ -8,10 +8,8 @@ import { findSpyReturnTile } from '@/systems/unit-spawn-placement';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { modifyRelationship, recordSpyCaught } from '@/systems/diplomacy-state';
 import { getSpyCaptureRelationshipPenalty, expelSpy, executeSpy, startInterrogation } from '@/systems/espionage-system';
-import { getCapitalCity } from '@/systems/capital-system';
+import { getCapitalCity, requireMajorCiv, withMajorCiv, withUnit } from '@/domain/civs';
 import type { PlayerActionController, PlayerActionControllerDeps } from './player-action-shared';
-import { withUnit } from '@/systems/unit-record';
-import { withMajorCiv, requireMajorCiv } from '@/systems/civilization-liveness';
 
 export interface PlayerEspionageCapture {
   showEspionageCaptureChoice: PlayerActionController['showEspionageCaptureChoice'];

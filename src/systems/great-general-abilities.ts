@@ -12,11 +12,9 @@ import { getUnitAttackProfile, getAttackTargets } from '@/systems/attack-targeti
 import { canUnitBombardCity } from '@/systems/city-bombardment-system';
 import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
 import { getVisibility } from '@/systems/fog-of-war';
-import { isHostileOwnerTo } from '@/systems/owner-hostility';
+import { isHostileOwnerTo, withCity, withUnit } from '@/domain/civs';
 import { createCityBreach, isCityBreachedBy } from '@/systems/city-breach';
 import { getEmbarkedAssaultTargets } from '@/systems/transport-system';
-import { withUnit } from '@/systems/unit-record';
-import { withCity } from '@/systems/city-record';
 
 export interface HeroicCommandEligibility {
   eligible: boolean;

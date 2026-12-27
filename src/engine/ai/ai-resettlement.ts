@@ -11,7 +11,7 @@ import { getUnloadDestinations, unloadUnitFromTransport } from '@/systems/transp
 import { findPath } from '@/systems/unit-pathfinding';
 import { createOperationalRouting, knownBlockedHexKeys } from './ai-operational-routing';
 import { executeUnitMove } from '@/systems/unit-movement-system';
-import { getCivilizationLiveness, requireMajorCiv } from '@/systems/civilization-liveness';
+import { getCivilizationLiveness, requireMajorCiv } from '@/domain/civs';
 import { sameCoord } from '@/kernel/compare';
 
 function planningMap(state: GameState, civId: string, settler: Unit): GameMap {

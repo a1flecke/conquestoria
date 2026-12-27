@@ -4,7 +4,7 @@ import { requireIndex } from '@/kernel/record-entry';
 import type { BreakawayMetadata, Civilization, GameState } from '@/core/types';
 import { handOverCity } from './city-handover';
 import { EventBus } from '@/kernel/event-bus';
-import { isAtWar } from './diplomacy-queries';
+import { isAtWar, requireMajorCiv, withCity, withMajorCiv } from '@/domain/civs';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { settleStrandedUnits } from './unit-spawn-placement';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
@@ -19,8 +19,6 @@ import {
   reconcileCivilizationLiveness,
 } from '@/systems/civilization-elimination-system';
 import { clamp } from '@/kernel/compare';
-import { withCity } from '@/systems/city-record';
-import { withMajorCiv, requireMajorCiv } from '@/systems/civilization-liveness';
 
 export const BREAKAWAY_ESTABLISHMENT_TURNS = 50;
 /** An established breakaway can still be talked back, once relations reach the most that peace alone gives (+30). */

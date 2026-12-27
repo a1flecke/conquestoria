@@ -1,5 +1,5 @@
 import type { GameState, City } from '@/core/types';
-import { getOwnedCities } from '@/systems/city-ownership';
+import { getOwnedCities } from '@/domain/civs';
 import { getCityAppeaseCost, getConcessionCost, CONCESSION_IMMUNITY_TURNS } from '@/systems/faction-commands';
 import { computeUnrestPressure } from '@/systems/faction-pressure';
 import { getCivTotalHappiness } from '@/systems/civ-happiness';

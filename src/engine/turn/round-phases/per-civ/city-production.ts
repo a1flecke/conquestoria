@@ -28,7 +28,7 @@ import {
 import { announceUnitProduction, completeUnitProduction } from '@/systems/unit-production-completion';
 import { beginCityMaterialOccurrence, consumeCityMaterialCommitment, getCityMaterialProjection, syncCityMaterialCommitment } from '@/systems/city-production-materials';
 import type { CivTurn, CivIncome } from './types';
-import { withCity } from '@/systems/city-record';
+import { withCity } from '@/domain/civs';
 
 interface CityYieldContext {
   /** National projects and Grand Contest prizes: the same figure the city projection shows (#2045). */

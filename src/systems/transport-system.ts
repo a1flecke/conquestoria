@@ -14,7 +14,7 @@ import { getMovementCostForUnit } from '@/systems/unit-movement-cost';
 import { getBlockingMapEntityAt, getBlockingMapEntityMessage } from '@/systems/unit-movement-legality';
 import { canSpendUnitAction } from '@/systems/unit-order-state';
 import { classifyTerritorialRelation, getTerritorialAccessDenial, TERRITORIAL_ACCESS_MESSAGE } from '@/systems/territorial-access';
-import { isHostileOwnerTo } from '@/systems/owner-hostility';
+import { isHostileOwnerTo } from '@/domain/civs';
 import { buildUnitOccupancy, getUnitIdsAtCoord } from '@/systems/unit-occupancy';
 
 export type TransportFailureReason =

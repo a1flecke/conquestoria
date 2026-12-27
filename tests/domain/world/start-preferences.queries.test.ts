@@ -8,7 +8,7 @@ import {
   describeStartPreferenceFacts,
   scoreStartPreference,
 } from '@/domain/world/start-preferences.queries';
-import { CIV_DEFINITIONS } from '@/systems/civ-definitions';
+import { CIV_DEFINITIONS } from '@/domain/civs/civ-definitions.catalog';
 
 function tile(coord: HexCoord, terrain: TerrainType, hasRiver = false): HexTile {
   return {

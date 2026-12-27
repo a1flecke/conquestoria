@@ -10,7 +10,7 @@ import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { findCityUnitSpawnTile } from '@/systems/unit-spawn-placement';
 import { mapDistance } from '@/kernel/hex-utils';
-import { getOwnedUnits } from '@/systems/unit-ownership';
+import { getOwnedUnits, withMajorCiv, withUnit } from '@/domain/civs';
 import {
   describeGeneralCareerHighlights,
   summarizeGeneralCareer,
@@ -18,8 +18,6 @@ import {
 } from '@/systems/great-general-career';
 import { removeUnits } from '@/systems/unit-removal-system';
 import { clamp } from '@/kernel/compare';
-import { withUnit } from '@/systems/unit-record';
-import { withMajorCiv } from '@/systems/civilization-liveness';
 
 /**
  * Threshold formula (contract §13 — "data-driven and not yet locked", this

@@ -1,6 +1,6 @@
 import { requireIndex } from '@/kernel/record-entry';
 import type { BeastLair, BeastsMode, GameMap, GameState, HexCoord, Unit, UnitType } from '@/core/types';
-import { perceiveLocally, type BeastLairView } from './actor-perception';
+import { type BeastLairView, perceiveLocally, requireMajorCiv, withMajorCiv, withUnit } from '@/domain/civs';
 import type { BeastHoardChoice, BeastId } from '@/core/types/world';
 import type { EventBus } from '@/kernel/event-bus';
 import { BEAST_DEFINITIONS, getBeastDefinitionByUnitType, type BeastDefinition } from '@/systems/beast-definitions';
@@ -12,8 +12,6 @@ import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { applyResearchGain } from './tech-completion-system';
 import { isOnAnotherLandmass } from '@/domain/world';
 import { lehmerRng } from '@/kernel/deterministic-rng';
-import { withUnit } from '@/systems/unit-record';
-import { withMajorCiv, requireMajorCiv } from '@/systems/civilization-liveness';
 export const BEAST_OWNER = 'beasts';
 
 export const LAIR_COUNTS = { small: 3, medium: 5, large: 7 } as const;

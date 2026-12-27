@@ -1,6 +1,6 @@
 import type { GameState } from '../core/types';
 import { getGovernanceFreeCapacity, GOVERNOR_LOAD_COST } from './governance-capacity';
-import { withMajorCiv } from '@/systems/civilization-liveness';
+import { withMajorCiv } from '@/domain/civs';
 
 /**
  * #928 — governors are an abstract, capped administrative slot, NOT a unit

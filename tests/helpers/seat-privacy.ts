@@ -13,7 +13,7 @@ import { calculateCivEconomy, formatGoldHudText } from '@/systems/economy-system
 import { calculateCivResearchOutput } from '@/systems/research-output-system';
 import { buildStrategicAssessment } from '@/systems/strategic-assessment';
 import { buildCouncilAgenda } from '@/systems/council-system';
-import { getCivilizationStatusForViewer } from '@/systems/civilization-status-presentation';
+import { getCivilizationStatusForViewer } from '@/domain/civs/civilization-status.view';
 import { projectLegacyVictoryHubForViewer } from '@/systems/legacy-victory-presentation';
 import { projectDominationProgressForViewer } from '@/systems/domination-presentation';
 import { getPirateWatersPresentation } from '@/systems/pirate-presentation';

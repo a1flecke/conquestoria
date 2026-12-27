@@ -1,4 +1,4 @@
-import type { KnownMap } from '@/systems/actor-perception';
+import type { KnownMap } from '@/domain/civs/actor-perception.types';
 import { fullyKnown } from '../../helpers/known-map';
 import { draftOf, type Draft } from '@/kernel/immutability';
 import { owned } from '../../helpers/owned-state';

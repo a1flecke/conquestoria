@@ -106,7 +106,7 @@ describe('#1016/#1017 — blended eras stay honestly unbranded', () => {
     const playerUnit = { ...state.units[fixtureValue(fixtureValue(player).units[0])]!, owner: fixtureValue(player).id };
     const aiUnit = { ...state.units[fixtureValue(ai.units[0])]!, owner: ai.id };
     // @ts-expect-error a blended combat tier must never claim to be one civ's era (#1017)
-    const tier: import('@/systems/era-types').CivilizationEra = resolveCombatEra(state, playerUnit, aiUnit);
+    const tier: import('@/domain/civs/era.types').CivilizationEra = resolveCombatEra(state, playerUnit, aiUnit);
     expect(tier).toBeGreaterThanOrEqual(1);
   });
 
@@ -115,7 +115,7 @@ describe('#1016/#1017 — blended eras stay honestly unbranded', () => {
     const aiId = Object.values(state.civilizations).find(civ => !civ.isHuman)!.id;
     advanceCivToEra(state, aiId, 3);
     // @ts-expect-error a local-median pressure tier must never claim to be one civ's era (#1017)
-    const tier: import('@/systems/era-types').CivilizationEra = resolveNeutralPressureEra(state, { q: 0, r: 0 }, aiId);
+    const tier: import('@/domain/civs/era.types').CivilizationEra = resolveNeutralPressureEra(state, { q: 0, r: 0 }, aiId);
     expect(tier).toBe(3);
   });
 });

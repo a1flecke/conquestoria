@@ -14,8 +14,7 @@ import { getSeenForeignOccupiedKeys } from './unit-movement-validation';
 import { getDeniedTerritoryOwners } from './territorial-access';
 import { getBlockingMapEntityKeys } from './unit-movement-legality';
 import { entryOf, requireIndex } from '@/kernel/record-entry';
-import { withUnit } from '@/systems/unit-record';
-import { getMajorCiv } from '@/systems/civilization-liveness';
+import { getMajorCiv, withUnit } from '@/domain/civs';
 
 /** Refusals fresh movement next turn clears; anything else in the way of the first step ends a journey. */
 const JOURNEY_WAITS_FOR_MOVEMENT: ReadonlySet<string> = new Set(['insufficient-movement', 'already-acted']);

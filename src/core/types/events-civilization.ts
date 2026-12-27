@@ -1,7 +1,7 @@
 // CivilizationEvents: the civilization slice of the GameEvents map (#1361). GameEvents in core/types.ts extends this interface; keys, payloads and
 // emit/listen behavior are unchanged. Leaf: type-only imports of other leaves, never the barrel.
 import type { AdvisorType, CouncilCallbackTone } from './council';
-import type { CivilizationEra, WorldAge } from '@/systems/era-types';
+import type { CivilizationEra, WorldAge } from '@/domain/civs/era.types';
 import type { GeneralAbilityMoment } from './general-presentation';
 import type { HexCoord } from '@/kernel/hex';
 

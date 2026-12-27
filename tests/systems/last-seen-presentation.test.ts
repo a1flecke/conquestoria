@@ -20,7 +20,7 @@ import {
 } from '@/systems/espionage-system';
 import { hexKey } from '@/kernel/hex-utils';
 import { updateVisibility } from '@/systems/fog-of-war';
-import { getOwnedUnits } from '@/systems/unit-ownership';
+import { getOwnedUnits } from '@/domain/civs/unit-ownership.queries';
 import type { GameState } from '@/core/types';
 import { owned } from '../helpers/owned-state';
 

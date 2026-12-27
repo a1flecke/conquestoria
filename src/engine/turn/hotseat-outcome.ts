@@ -4,8 +4,7 @@ import {
   getActiveHumanPlayers,
   getNextActiveHumanPlayerId,
 } from '@/engine/turn/turn-cycling';
-import { applyPendingChallengeForCiv } from '@/systems/opponent-challenge';
-import { getCivilizationLiveness } from '@/systems/civilization-liveness';
+import { applyPendingChallengeForCiv, getCivilizationLiveness } from '@/domain/civs';
 
 export interface HotSeatPostSimulationResult {
   state: GameState;

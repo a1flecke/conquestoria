@@ -16,7 +16,7 @@ import {
   type IndependentThreatSpawnPolicy,
 } from './threat-pressure-system';
 import { calculateProjectedCityYields } from './city-work-system';
-import { resolveCivDefinition } from './civ-registry';
+import { resolveCivDefinition } from '@/domain/civs';
 import { isVisible } from './fog-of-war';
 import { createRng } from '@/kernel/deterministic-rng';
 import { UNIT_DEFINITIONS } from './unit-definitions';

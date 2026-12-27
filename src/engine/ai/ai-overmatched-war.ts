@@ -1,7 +1,6 @@
 import type { AIStrategicPlan } from '@/core/types/ai';
 import type { GameState } from './ai-perception';
-import { isAtWar } from '@/systems/diplomacy-queries';
-import { withMajorCiv, getMajorCiv } from '@/systems/civilization-liveness';
+import { getMajorCiv, isAtWar, withMajorCiv } from '@/domain/civs';
 
 /** The declarer's own diplomatic history, beside the `war_declared` it explains. */
 const OVERMATCHED_WAR_EVENT = 'overmatched_war_begun';

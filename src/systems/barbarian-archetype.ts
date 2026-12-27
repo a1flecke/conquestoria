@@ -2,7 +2,7 @@ import { requireIndex } from '@/kernel/record-entry';
 import type { BarbarianRoleSlot, GameState, Unit } from '@/core/types';
 import { createStableIdentityRng } from '@/kernel/simulation-rng';
 import { mapDistance } from '@/kernel/hex-utils';
-import type { BarbarianCampView } from './actor-perception';
+import type { BarbarianCampView } from '@/domain/civs';
 
 /**
  * #1089: bounded, legible behavioral identities for barbarian camps. Each archetype changes

@@ -1,12 +1,10 @@
 import { requireIndex } from '@/kernel/record-entry';
 import type { City, GameState, Unit } from '@/core/types';
 import type { OpponentChallenge } from '@/core/types/ai';
-import { getCapitalCity } from '@/systems/capital-system';
+import { getCapitalCity, isHostileOwnerTo, OPPONENT_CHALLENGE_PROFILES } from '@/domain/civs';
 import { getLegalStrategicLaunchTargets, isStrategicStrikeRetaliation } from '@/systems/strategic-launch-system';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { mapDistance } from '@/kernel/hex-utils';
-import { isHostileOwnerTo } from '@/systems/owner-hostility';
-import { OPPONENT_CHALLENGE_PROFILES } from '@/systems/opponent-challenge';
 
 // #545 MR5 spec §10: illustrative values made concrete during MR5 planning.
 const VETERAN_FIRST_USE_CAPITAL_HP_THRESHOLD = 20;

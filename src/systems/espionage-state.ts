@@ -1,7 +1,7 @@
 import type { EspionageCivState, GameState } from '@/core/types';
 import type { Draft } from '@/kernel/immutability';
 import { ESPIONAGE_TECH_MAX_SPIES } from './espionage-catalog';
-import { requireMajorCiv } from '@/systems/civilization-liveness';
+import { requireMajorCiv } from '@/domain/civs';
 
 /**
  * Espionage state factory and initialization (#1009). Plain serializable

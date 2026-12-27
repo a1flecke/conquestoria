@@ -1,4 +1,4 @@
-import { withMajorCiv, requireMajorCiv } from '@/systems/civilization-liveness';
+import { requireMajorCiv, withMajorCiv } from '@/domain/civs';
 /**
  * Folds a ScenarioDefinition into a GameState by starting from the canonical
  * createNewGame/createHotSeatGame constructor, then applying each step

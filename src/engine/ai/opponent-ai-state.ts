@@ -8,9 +8,7 @@ import type {
   NationalIntentState,
 } from '@/core/types/ai';
 import type { Draft } from '@/kernel/immutability';
-import { copyObjectiveTarget, isObjectiveTarget } from '@/systems/ai-objective-target';
-import { getCivilizationLiveness } from '@/systems/civilization-liveness';
-import { createEmptyOpponentAIState } from '@/systems/empty-opponent-ai-state';
+import { copyObjectiveTarget, createEmptyOpponentAIState, getCivilizationLiveness, isObjectiveTarget } from '@/domain/civs';
 import { isRecord, isFiniteCoord, isFiniteNumber } from '@/kernel/guards';
 import { clamp } from '@/kernel/compare';
 

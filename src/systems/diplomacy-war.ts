@@ -17,14 +17,12 @@ import { requireIndex } from '@/kernel/record-entry';
 import type { GameState } from '@/core/types';
 import type { DiplomacyState } from '@/core/types/diplomacy';
 import type { EventBus } from '@/kernel/event-bus';
-import { getCivilizationLiveness, requireMajorCiv } from '@/systems/civilization-liveness';
+import { endMinorCivQuestForWar, getCivilizationLiveness, isAtWar, requireMajorCiv } from '@/domain/civs';
 import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
-import { endMinorCivQuestForWar } from '@/systems/minor-civ-diplomacy';
 import { reconcileMinorCivLeagues } from '@/systems/minor-civ-league-system';
 import { declareWarRecord, recordParticipantLeft } from '@/systems/war-history-system';
 import { modifyRelationship, withDiplomacy } from '@/systems/diplomacy-state';
 import { applyTreachery } from '@/systems/diplomacy-treachery';
-import { isAtWar } from '@/systems/diplomacy-queries';
 import { accessLossNotices } from '@/systems/territorial-access';
 import { getActiveVassalIds, hasActiveVassalage, onVassalAttacked } from '@/systems/diplomacy-vassal-rules';
 

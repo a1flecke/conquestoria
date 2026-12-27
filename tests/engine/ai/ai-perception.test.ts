@@ -27,7 +27,16 @@ import {
 } from '@/systems/espionage-system';
 import { owned } from '../../helpers/owned-state';
 import type { GameMap, PersonalityTraits, Unit } from '@/core/types';
-import type { BarbarianCampView, BeastLairView, KnownMap, LocalActorKind, MajorCivView, MinorCivView, PirateFactionView, RebelBandView } from '@/systems/actor-perception';
+import type {
+  BarbarianCampView,
+  BeastLairView,
+  KnownMap,
+  LocalActorKind,
+  MajorCivView,
+  MinorCivView,
+  PirateFactionView,
+  RebelBandView,
+} from '@/domain/civs/actor-perception.types';
 import type { AIObjectiveTarget, AIStrategicPlan, DemandSource, StandingDemandId } from '@/core/types/ai';
 import type { NationalIntentPosture } from '@/engine/ai/ai-national-intent-posture';
 import { STANDING_DEMANDS } from '@/engine/ai/ai-demand-sources';
@@ -35,7 +44,7 @@ import { getPersonalityWarTargets } from '@/engine/ai/ai-diplomacy';
 import { getKnownExpansionSites } from '@/engine/ai/ai-expansion-sites';
 import { resolveObjectiveTravelCandidates } from '@/engine/ai/ai-objective-scoring';
 import { hasArmorWithin, isUnderStrikeAircraft } from '@/engine/ai/ai-seen-hostiles';
-import { perceiveLocally } from '@/systems/actor-perception';
+import { perceiveLocally } from '@/domain/civs/actor-perception.queries';
 import { findPredatorHuntTarget } from '@/systems/barbarian-archetype';
 import { observeCampPressure } from '@/systems/barbarian-pressure';
 

@@ -8,7 +8,7 @@ import { recordCombatForCiv } from '@/systems/threat-pressure-system';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { applyQuestGameplayAction, type ChainTransition } from '@/systems/quest-chain-system';
 import { canCaptureDefeatedUnits, canReceiveCivilizationCombatRewards, CRISIS_FORCE_OWNER, isMajorCivOwner, isPirateOwner } from '@/kernel/owner-kind';
-import { getMajorCiv, requireMajorCiv } from './civilization-liveness';
+import { getMajorCiv, requireMajorCiv, resolveCivDefinition, withCity } from '@/domain/civs';
 import { awardGeneralProgress, GENERAL_PROGRESS_AWARDS, GENERAL_PROGRESS_XP_RATIO, STRONGER_FORCE_MARGIN, describeGeneralCareerEnd } from '@/systems/great-general-system';
 import { resolveGeneralDefinition } from '@/systems/great-general-definitions';
 import { consumeLastStandHoldFormationWide } from '@/systems/great-general-abilities';
@@ -35,7 +35,6 @@ import { normalizedExperience } from '@/systems/veterancy-tiers';
 import { baseVeterancyExperience, generalProgressExperience } from '@/systems/combat-experience';
 import { getPendingPromotionCount } from '@/systems/unit-promotions';
 import { getUnitRoleDefinition } from '@/systems/combat-role-definitions';
-import { resolveCivDefinition } from '@/systems/civ-registry';
 import { appendLegendaryWonderMilitaryFacts } from '@/systems/legendary-wonder-history';
 import { getFortificationTier } from '@/systems/fortification-system';
 import { withNewOwner } from './unit-trained-movement-bonus';
@@ -45,7 +44,6 @@ import {
 } from '@/systems/civilization-elimination-system';
 import { surviveLethalHitWithGeneTherapy } from '@/systems/gene-therapy-system';
 import { lehmerRng } from '@/kernel/deterministic-rng';
-import { withCity } from '@/systems/city-record';
 
 /** Age-of-Sail through ironclad — boarding-action flavor. Everything else
  * (destroyer onward) uses modern "disabled and captured" phrasing. Same

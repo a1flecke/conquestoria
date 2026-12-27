@@ -1,5 +1,5 @@
 import type { HexCoord } from '@/kernel/hex';
-import type { PerceivedBy } from '@/systems/actor-perception';
+import { type PerceivedBy, requireMajorCiv } from '@/domain/civs';
 import { mapDistance } from '@/kernel/hex-utils';
 import { isUnitConcealedFrom } from '@/systems/concealment';
 import { getVisibility } from '@/systems/fog-of-war';
@@ -7,7 +7,6 @@ import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { UNIT_CLASS_BY_TYPE } from '@/systems/unit-modifier-definitions';
 import { isAIHostileOwner } from './ai-hostility';
 import type { GameState, Unit } from './ai-perception';
-import { requireMajorCiv } from '@/systems/civilization-liveness';
 
 /**
  * Visibility records known to hold a tile. The question is asked for every candidate tile, and listing every explored

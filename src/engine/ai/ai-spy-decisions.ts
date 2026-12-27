@@ -1,9 +1,8 @@
 import { requireIndex } from '@/kernel/record-entry';
 import type { EventBus } from '@/kernel/event-bus';
 import type { EspionageCivState, GameState, HexCoord, SpyMissionType } from './ai-perception';
-import type { MajorCivView } from '@/systems/actor-perception';
+import { getCapitalCity, getCapitalCityId, type MajorCivView } from '@/domain/civs';
 import { getAvailableMissions } from '@/systems/espionage-catalog';
-import { getCapitalCity, getCapitalCityId } from '@/systems/capital-system';
 import { getAiGrudgeBonuses } from './ai-espionage-grudges';
 import { getPersonality } from './ai-personality';
 

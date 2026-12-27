@@ -1,7 +1,7 @@
 import type { GameState, Quest, QuestReward } from '@/core/types';
 import { hasDiscoveredCity, hasDiscoveredMinorCiv } from '@/systems/discovery-system';
 import { getMinorCivPresentationForPlayer } from '@/systems/minor-civ-presentation';
-import { formatCityReference } from '@/systems/player-facing-labels';
+import { formatCityReference } from '@/domain/civs';
 import { getQuestChain, getQuestStepVariant } from './quest-chain-definitions';
 import { MINOR_CIV_DEFINITIONS } from './minor-civ-definitions';
 import { describeQuestObjectiveForPlayer } from './quest-objective-system';

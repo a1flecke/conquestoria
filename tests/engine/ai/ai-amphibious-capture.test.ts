@@ -5,7 +5,7 @@ import { draftOf } from '@/kernel/immutability';
 import { describe, expect, it } from 'vitest';
 import { getPersonalityWarTargets } from '@/engine/ai/ai-diplomacy';
 import { NATIONAL_INTENT_POSTURE } from '@/engine/ai/ai-national-intent-posture';
-import { resolveCivDefinition } from '@/systems/civ-registry';
+import { resolveCivDefinition } from '@/domain/civs/civ-registry.queries';
 import { processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
 import { processMajorCivStrategicTurn } from '@/engine/ai/ai-major-turn';
 import { canDeclareWarForPreparedPlan } from '@/engine/ai/basic-ai';
@@ -16,7 +16,7 @@ import { createOperationalRouting, getPickupShore } from '@/engine/ai/ai-operati
 import { hasReadyAmphibiousCapture } from '@/engine/ai/ai-amphibious-routing';
 import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/engine/setup/game-state';
-import { createEmptyMajorCivPlanPortfolio } from '@/systems/empty-opponent-ai-state';
+import { createEmptyMajorCivPlanPortfolio } from '@/domain/civs/empty-opponent-ai-state.catalog';
 import { CRISIS_FORCE_OWNER } from '@/kernel/owner-kind';
 import type { AIStrategicPlan, GameState, HexCoord, Unit, UnitType } from '@/core/types';
 import { foundCity } from '@/systems/city-system';

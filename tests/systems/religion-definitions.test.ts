@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { CIV_DEFINITIONS } from '@/systems/civ-definitions';
+import { CIV_DEFINITIONS } from '@/domain/civs/civ-definitions.catalog';
 import {
   NAME_CANDIDATES, NEUTRAL_NAME_CANDIDATES, BOON_DESCRIPTIONS,
   LOYALTY_THRESHOLD_BY_CHALLENGE, LOYALTY_BASE_TICK,

@@ -1,11 +1,10 @@
 import type { Result } from '@/kernel/result';
 import type { GameState, Unit } from '@/core/types';
 import { getPromotionCityDamageMultiplier } from '@/systems/unit-promotions';
-import { resolveChallengeForCiv } from '@/systems/opponent-challenge';
+import { getOwnedCityCount, isHostileOwnerTo, resolveChallengeForCiv, withCity, withUnit } from '@/domain/civs';
 import { getUnitAttackProfile } from '@/systems/attack-targeting';
 import { getVisibility } from '@/systems/fog-of-war';
 import { isPirateOwner } from '@/kernel/owner-kind';
-import { isHostileOwnerTo } from '@/systems/owner-hostility';
 import { resolveCoastalBatteryCounterfire, type CoastalBatteryCounterfireEvent } from '@/systems/coastal-defense-system';
 import {
   applyCitySiegeOutcome,
@@ -18,7 +17,6 @@ import {
   resolveCitySiegeDamage,
   resolveCitySiegeOwner,
 } from '@/systems/city-siege-system';
-import { getOwnedCityCount } from '@/systems/city-ownership';
 import { mapDistance } from '@/kernel/hex-utils';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { createSimulationRng } from '@/kernel/simulation-rng';
@@ -28,8 +26,6 @@ import { isCityBreachedBy } from '@/systems/city-breach';
 import { surviveLethalHitWithGeneTherapy } from '@/systems/gene-therapy-system';
 import { canSpendUnitAction } from '@/systems/unit-order-state';
 import { isBasedAirUnit } from '@/systems/air-base-state';
-import { withUnit } from '@/systems/unit-record';
-import { withCity } from '@/systems/city-record';
 
 export type CityBombardmentSource = 'player' | 'ai';
 

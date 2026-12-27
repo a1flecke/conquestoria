@@ -31,7 +31,7 @@ import { applyEmpireContainment, applyQuarantine, applyRemedy } from '@/systems/
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { evaluateUnitUpgrade } from '@/systems/unit-upgrade-system';
 import { controlTradeRoute, createPanelMountProbe, type PanelActionsCommonDeps, type PanelActionsCrossCalls } from './panel-actions-shared';
-import { withCity } from '@/systems/city-record';
+import { withCity } from '@/domain/civs';
 
 type VictoryProgressProjector = (state: GameState, viewerId: string) => VictoryProgressSection | undefined;
 

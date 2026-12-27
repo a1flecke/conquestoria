@@ -20,8 +20,7 @@ import { processTradeRouteIncome } from './trade-route-economy';
 import { getClaimedTrophyGoldPerTurn } from './beast-system';
 import { getReligionTithesGold } from './religion-system';
 import { UNIT_DEFINITIONS } from './unit-definitions';
-import { resolveCivDefinition } from './civ-registry';
-import { getMajorCiv, withMajorCiv } from './civilization-liveness';
+import { getMajorCiv, isAtWar, resolveCivDefinition, withMajorCiv } from '@/domain/civs';
 import { buildProductionCostContext, getProductionCostForCivItem } from './production-cost-context';
 
 import { getCityMaterialProjection } from './city-production-materials';
@@ -39,7 +38,6 @@ import {
   getConnectedCityTechGold,
 } from './tech-yield-system';
 import { getOwnedRoadTileCount, getCitiesConnectedToCapital } from './road-network';
-import { isAtWar } from './diplomacy-queries';
 import { oncePerSize } from '@/kernel/memoize';
 
 /**

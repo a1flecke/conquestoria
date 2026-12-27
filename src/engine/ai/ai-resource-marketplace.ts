@@ -7,7 +7,7 @@ import {
   cityFollowsOwnFaith,
   TRAINABLE_UNITS,
 } from '@/systems/city-system';
-import { getCapitalCityId } from '@/systems/capital-system';
+import { getCapitalCityId } from '@/domain/civs';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { getReservedNationalProjectKeys } from '@/systems/national-project-system';
 import { getCivAvailableResources } from '@/systems/resource-acquisition-system';

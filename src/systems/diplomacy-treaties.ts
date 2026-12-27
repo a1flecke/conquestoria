@@ -2,18 +2,16 @@
  * Bilateral treaty lifecycle: sign, break, expire and the consented commit.
  * `signTreaty` writes ONE side; `commitTreatyAgreement` is the sole
  * bilateral commit path (source rule: `check-src-rule-violations.sh`).
- * Asking whether a treaty exists lives in `diplomacy-queries.ts`.
+ * Asking whether a treaty exists lives in `diplomacy.queries.ts`.
  */
 import type { GameState } from '@/core/types';
 import type { DiplomacyState, Treaty, TreatyType, TributeTerms } from '@/core/types/diplomacy';
 import type { CommandOutcome } from '@/kernel/event-bus';
-import { resolveCivDefinition } from '@/systems/civ-registry';
-import { getCivilizationLiveness } from '@/systems/civilization-liveness';
+import { getCivilizationLiveness, hasTreatyBetween, isAtWar, resolveCivDefinition } from '@/domain/civs';
 import { hasMetCivilization } from '@/systems/discovery-system';
 import { computeArmsControlCap } from '@/systems/strategic-arsenal-system';
 import { isSuperweaponsEnabled } from '@/systems/superweapons-flag';
 import { modifyRelationship } from '@/systems/diplomacy-state';
-import { hasTreatyBetween, isAtWar } from '@/systems/diplomacy-queries';
 
 // Signs the treaty into THIS side's diplomacy state immediately — no consent
 // step. Callers targeting a human must go through enqueueTreatyProposal

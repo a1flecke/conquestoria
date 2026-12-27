@@ -2,7 +2,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import type { City, Civilization, GameState, HexCoord, HexTile } from '@/core/types';
 import { executeStrategicLaunch } from '@/systems/strategic-launch-execution-system';
-import { getRelationship } from '@/systems/diplomacy-queries';
+import { getRelationship } from '@/domain/civs/diplomacy.queries';
 import { hexKey } from '@/kernel/hex-utils';
 import { hexesInRange } from '@/kernel/deterministic-hex-plane';
 

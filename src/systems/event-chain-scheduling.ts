@@ -8,14 +8,12 @@ import { requireIndex } from '@/kernel/record-entry';
 import type { ActiveEventChain, GameState } from '@/core/types';
 import type { EventBus } from '@/kernel/event-bus';
 import { resolveCivilizationEra } from './tech-definitions';
-import { getCapitalCityId } from './capital-system';
-import { getOwnedCityCount } from './city-ownership';
+import { getCapitalCityId, getOwnedCityCount, withMajorCiv } from '@/domain/civs';
 import {
   chooseAiFinancialPanicOption,
   getEventChainDefinition,
 } from './event-chain-definitions';
 import { applyEventChainChoice } from './event-chain-choices';
-import { withMajorCiv } from '@/systems/civilization-liveness';
 
 export function countActiveEventChainsForCiv(state: GameState, civId: string): number {
   return Object.values(state.activeEventChains ?? {}).filter(c => c.targetCivId === civId).length;

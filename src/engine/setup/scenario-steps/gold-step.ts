@@ -1,6 +1,6 @@
 import type { GameState } from '@/core/types';
 import { ScenarioError, type GoldStep } from '@/engine/setup/scenario-types';
-import { withMajorCiv } from '@/systems/civilization-liveness';
+import { withMajorCiv } from '@/domain/civs';
 
 export function applyGoldStep(state: GameState, step: GoldStep): GameState {
   const civ = state.civilizations[step.civId];

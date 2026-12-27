@@ -29,21 +29,21 @@ const cases = [
     rule: 'no-restricted-syntax',
     bad: `declare const state: { units: Record<string, { id: string }> }; declare const unit: { id: string };
       export const next = { ...state, units: { ...state.units, [unit.id]: unit } };`,
-    good: `import type { GameState, Unit } from '@/core/types'; import { withUnit } from '@/systems/unit-record';
+    good: `import type { GameState, Unit } from '@/core/types'; import { withUnit } from '@/domain/civs';
       declare const state: GameState; declare const unit: Unit; export const next = withUnit(state, unit);`,
   },
   {
     rule: 'no-restricted-syntax',
     bad: `declare const state: { cities: Record<string, { id: string }> }; declare const city: { id: string };
       export const next = { ...state, cities: { ...state.cities, [city.id]: city } };`,
-    good: `import type { City, GameState } from '@/core/types'; import { withCity } from '@/systems/city-record';
+    good: `import type { City, GameState } from '@/core/types'; import { withCity } from '@/domain/civs';
       declare const state: GameState; declare const city: City; export const next = withCity(state, city);`,
   },
   {
     rule: 'no-restricted-syntax',
     bad: `declare const state: { civilizations: Record<string, { gold: number }> }; declare const id: string;
       export const next = { ...state, civilizations: { ...state.civilizations, [id]: { gold: 0 } } };`,
-    good: `import type { GameState } from '@/core/types'; import { withMajorCiv } from '@/systems/civilization-liveness';
+    good: `import type { GameState } from '@/core/types'; import { withMajorCiv } from '@/domain/civs';
       declare const state: GameState; declare const id: string;
       export const next = withMajorCiv(state, id, civ => ({ ...civ, gold: 0 }));`,
   },
@@ -51,7 +51,7 @@ const cases = [
     rule: 'no-restricted-syntax',
     bad: `import type { GameState } from '@/core/types'; import { requireIndex } from '@/kernel/record-entry';
       declare const state: GameState; declare const id: string; export const civ = requireIndex(state.civilizations, id);`,
-    good: `import type { GameState } from '@/core/types'; import { requireMajorCiv } from '@/systems/civilization-liveness';
+    good: `import type { GameState } from '@/core/types'; import { requireMajorCiv } from '@/domain/civs';
       declare const state: GameState; declare const id: string;
       export const civ = requireMajorCiv(state.civilizations, id, 'example');`,
   },
@@ -199,8 +199,8 @@ const migratedCases = [
   [ownership, 'research owner', 'src/systems/tech-system.ts', null, 'const next = { ...tech, researchProgress: tech.researchProgress + science };'],
   [ownership, 'research migration', 'src/engine/persistence/migrations/steps/generated-generals.ts', null, 'civ.techState.researchProgress = 0;'],
   [ownership, 'city catalog runtime import', 'src/systems/city-building-catalog.ts', 'import { isSpyUnitType }\n  from "./espionage-system";', 'import { isSpyUnitType } from "./spy-unit-types";'],
-  [ownership, 'observer authority import in a notification route', 'src/application/notification-routes/world-routes.ts', 'export { evaluateVictory } from "@/systems/victory-system";', 'import { getCivilizationLiveness } from "@/systems/civilization-liveness";'],
-  [ownership, 'observer authority import', 'src/engine/ai/basic-ai.ts', 'export { evaluateVictory } from "@/systems/victory-system";', 'import { getCivilizationLiveness } from "@/systems/civilization-liveness";'],
+  [ownership, 'observer authority import in a notification route', 'src/application/notification-routes/world-routes.ts', 'export { evaluateVictory } from "@/systems/victory-system";', 'import { getCivilizationLiveness } from "@/domain/civs";'],
+  [ownership, 'observer authority import', 'src/engine/ai/basic-ai.ts', 'export { evaluateVictory } from "@/systems/victory-system";', 'import { getCivilizationLiveness } from "@/domain/civs";'],
   [ownership, 'victory liveness', 'src/systems/victory-system.ts', 'const roster = state.civilizations[id]["units"];', 'const facts = getCivilizationLiveness(state, id);'],
   [ownership, 'World Age cannot gate diplomacy', 'src/systems/diplomacy-actions.ts',
     'import type { GameState } from "@/core/types"; declare const campaign: GameState; const era = campaign["era"];',

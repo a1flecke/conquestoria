@@ -17,11 +17,9 @@ import {
 } from '@/systems/city-siege-system';
 import { getVisibility } from '@/systems/fog-of-war';
 import { projectUnitForPlayer } from '@/systems/espionage-stealth';
-import { resolveChallengeForCiv, resolvePressureSeverityForCiv } from '@/systems/opponent-challenge';
+import { requireMajorCiv, resolveChallengeForCiv, resolvePressureSeverityForCiv, withMajorCiv, withUnit } from '@/domain/civs';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { hexKey, mapHexesInRange } from '@/kernel/hex-utils';
-import { withUnit } from '@/systems/unit-record';
-import { withMajorCiv, requireMajorCiv } from '@/systems/civilization-liveness';
 
 // #545 spec §7: "an overwhelming, deterministic rawDamage value (large enough to
 // floor almost any target)". Worst realistic stacked city defense against an 'air'

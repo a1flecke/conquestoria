@@ -4,7 +4,7 @@ import { describe, expect } from 'vitest';
 import { prepareMajorCivStrategicPlan } from '@/engine/ai/ai-prepared-turn';
 import { createProductionCostContext } from '@/systems/city-production-cost';
 import { processCity } from '@/systems/city-system';
-import { OPPONENT_CHALLENGE_PROFILES } from '@/systems/opponent-challenge';
+import { OPPONENT_CHALLENGE_PROFILES } from '@/domain/civs/opponent-challenge.catalog';
 import { boardSpec, buildBoard, PROPERTY_SEED, techsThrough } from '../../../helpers/midgame-boards';
 import { createMicroBoard } from '../../../helpers/micro-board';
 

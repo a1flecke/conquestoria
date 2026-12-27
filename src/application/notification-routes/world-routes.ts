@@ -5,7 +5,7 @@ import { requireIndex } from '@/kernel/record-entry';
 import type { GameEvents, GameState } from '@/core/types';
 import { getLegendaryWonderNotification } from './legendary-wonder-notifications';
 import { presentStrategicWarning } from './strategic-warning-presentation';
-import type { WorldAge } from '@/systems/era-types';
+import type { WorldAge } from '@/domain/civs';
 import { hasMetCivilization } from '@/systems/discovery-system';
 import { getWorldRaceDefinition } from '@/systems/world-race-definitions';
 import { getLegacyPathDefinition } from '@/systems/legacy-victory-definitions';

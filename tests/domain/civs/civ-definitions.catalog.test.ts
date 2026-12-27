@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { CIV_DEFINITIONS, getCivDefinition } from '@/systems/civ-definitions';
+import { CIV_DEFINITIONS, getCivDefinition } from '@/domain/civs/civ-definitions.catalog';
 
 describe('civ-definitions', () => {
   it('defines exactly 27 civilizations', () => {

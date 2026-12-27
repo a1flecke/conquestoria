@@ -1,6 +1,5 @@
 import { requireIndex } from '@/kernel/record-entry';
-import type { CivDefinition } from '@/core/types';
-import { CIV_DEFINITIONS } from '@/systems/civ-definitions';
+import { CIV_DEFINITIONS, type CivDefinition } from '@/domain/civs';
 import { createRng } from '@/kernel/deterministic-rng';
 import { markModal } from '@/adapters/ui/modal-contract';
 import { createSetupShell } from '@/adapters/ui/setup-shell';

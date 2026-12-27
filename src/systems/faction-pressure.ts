@@ -5,8 +5,7 @@
 import type { GameState, City } from '../core/types';
 import { mapDistance } from '@/kernel/hex-utils';
 import { getEconomyStatusForCiv } from './economy-system';
-import { getCapitalCity } from './capital-system';
-import { getChallengeProfileForCiv } from '@/systems/opponent-challenge';
+import { getCapitalCity, getChallengeProfileForCiv, getOwnedCityCount } from '@/domain/civs';
 import { resolveCivilizationEra } from './tech-definitions';
 import { BUILDINGS } from './city-system';
 import { getForeignFaithPressure } from './religion-loyalty-system';
@@ -15,7 +14,6 @@ import { GOVERNANCE_POLICY_DEFINITIONS } from './governance-policy-definitions';
 import { GOVERNOR_UNREST_RELIEF } from './governor-system';
 import { getUnrestReliefRows } from './faction-relief';
 import { getCityLevyUnrestAmount } from './city-levy-system';
-import { getOwnedCityCount } from './city-ownership';
 import {
   CONQUEST_UNREST_DURATION,
   MAX_PRESSURE_DISTANCE,

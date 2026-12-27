@@ -15,8 +15,7 @@ import type { OperationEffect, OperationMissionType } from '@/core/types/espiona
 import { createSimulationRng } from '@/kernel/simulation-rng';
 import { parseHexKey, mapDistance } from '@/kernel/hex-utils';
 import { REBEL_SPAWN_OFFSETS, filterLegalSpawnTiles, spawnNeighbours, type SpawnPlacementQuery } from './unit-spawn-placement';
-import { getCapitalCityId } from './capital-system';
-import { resolveWorldPressureFlags } from './world-pressure-flags';
+import { getCapitalCityId, resolveWorldPressureFlags } from '@/domain/civs';
 import { getActiveCrisisForCiv } from './crisis-interaction-definitions';
 import { getScandalPartnerIds } from './espionage-scandal';
 import { getMissionDuration, missionRequiresPlacedSpy } from './espionage-catalog';

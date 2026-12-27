@@ -50,13 +50,12 @@ import type { Civilization, CivDefinition } from '@/core/types';
 import type { NotificationEntry } from '@/core/notification-log';
 import type { PirateFocusTarget } from '@/systems/pirate-presentation';
 import type { PirateActionResult } from '@/systems/pirate-actions';
-import { resolveCivDefinition } from '@/systems/civ-registry';
+import { requireMajorCiv, resolveCivDefinition } from '@/domain/civs';
 import { getVisibility, isVisible } from '@/systems/fog-of-war';
 import { formatNotificationTargetFocusMessage } from '@/application/notifications/notification-targets';
 import { isUnitConcealedFrom } from '@/systems/concealment';
 import { recordBeastSightings } from '@/systems/beast-presentation';
 import { hexKey, parseHexKey } from '@/kernel/hex-utils';
-import { requireMajorCiv } from '@/systems/civilization-liveness';
 
 export function getCurrentCiv(session: GameStateReader): Civilization {
   return requireMajorCiv(session.getState().civilizations, session.getState().currentPlayer, 'getCurrentCiv');

@@ -19,7 +19,7 @@ import type {
   GeneralCareerEvent,
   GeneralHistoryEntry,
 } from '@/core/types';
-import { withMajorCiv } from '@/systems/civilization-liveness';
+import { withMajorCiv } from '@/domain/civs';
 
 /**
  * Immutably append `event` to the `careerEvents` of `civId`'s history entry for

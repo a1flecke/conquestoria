@@ -1,5 +1,5 @@
 import type { Result } from '@/kernel/result';
-import { withMajorCiv, requireMajorCiv } from '@/systems/civilization-liveness';
+import { requireMajorCiv, withMajorCiv } from '@/domain/civs';
 import { requireIndex } from '@/kernel/record-entry';
 import { fnv1a32 } from '@/kernel/deterministic-hash';
 import type {

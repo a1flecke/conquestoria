@@ -3,8 +3,7 @@
 // no pressure model, no relief ladder, no turn orchestration.
 import type { GameState, City } from '../core/types';
 import { TECH_TREE, resolveCivilizationEra } from './tech-definitions';
-import { withCity } from '@/systems/city-record';
-import { withMajorCiv } from '@/systems/civilization-liveness';
+import { withCity, withMajorCiv } from '@/domain/civs';
 
 const GOLD_APPEASE_COST_PER_POP = 15;
 

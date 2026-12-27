@@ -6,8 +6,7 @@
  */
 import type { Result } from '@/kernel/result';
 import type { DiplomacyState, DiplomaticAction } from '@/core/types/diplomacy';
-import type { CivilizationEra } from '@/systems/era-types';
-import { getRelationship, isAtWar } from '@/systems/diplomacy-queries';
+import { type CivilizationEra, getRelationship, isAtWar } from '@/domain/civs';
 import { isVassalBlocked } from '@/systems/diplomacy-vassal-rules';
 import { TRIBUTE_DENIAL_MESSAGES, type TributeDenialReason } from '@/systems/diplomacy-tribute';
 import { BORDER_CONFRONTATION_DENIAL_MESSAGES, type BorderConfrontationDenialReason } from '@/systems/border-confrontation';

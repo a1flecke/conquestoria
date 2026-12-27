@@ -2,7 +2,7 @@ import { requireIndex } from '@/kernel/record-entry';
 import type { City, GameState, HexCoord } from '@/core/types';
 import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
 import { getFortificationTier } from './fortification-system';
-import { getOwnedCities } from './city-ownership';
+import { getOwnedCities } from '@/domain/civs';
 
 /**
  * Conservative initial values (contract §29 — intentionally not locked,

@@ -1,6 +1,6 @@
 import type { AudioMixer, SnapshotId } from './audio-mixer';
 import { discardLoopSource, type AudioLoader } from './audio-loader';
-import type { WorldAge } from '@/systems/era-types';
+import type { WorldAge } from '@/domain/civs';
 import { STINGER, UNREST_LAYER, DEFEAT_LAYER, WAR_LAYER, BEAST_TERRITORY_LAYER, resolveEra, type TrackEntry } from './audio-catalog';
 
 export interface WarDeclaredPayload {

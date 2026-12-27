@@ -4,7 +4,7 @@ import { hexKey } from '@/kernel/hex-utils';
 import { calculateCityYields } from './resource-system';
 import { getTileYield } from './tile-yield';
 import { getNetworkCityYieldBonus } from './network-infrastructure-plans';
-import { resolveCivDefinition } from './civ-registry';
+import { resolveCivDefinition, withCity } from '@/domain/civs';
 import { getCivWideCityYieldBonus } from './national-project-system';
 import {
   buildCityWorkClaimIndex,
@@ -14,7 +14,6 @@ import {
   type TileWorkClaim,
 } from './city-territory-system';
 import { sameCoord } from '@/kernel/compare';
-import { withCity } from '@/systems/city-record';
 
 export interface WorkableCityTile {
   coord: HexCoord;

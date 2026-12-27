@@ -11,17 +11,15 @@ import {
   type SaveSlotMeta,
   type TechState,
 } from '@/core/types';
-import { isOpponentChallenge } from '@/systems/opponent-challenge';
+import { createEmptyOpponentAIState, isMinorCivAtWar, isOpponentChallenge, resolveCivDefinition } from '@/domain/civs';
 
 export type { GameState, SaveSlotMeta };
 import { drawNextCityName } from '@/systems/city-name-system';
 import { isCityCoastal, BUILDINGS, TRAINABLE_UNITS } from '@/systems/city-system';
 import { INITIAL_CITY_FOCUS, INITIAL_CITY_MATURITY } from '@/systems/city-maturity-system';
 import { canonicalizeCityCoord, normalizeCityWorkClaims, recalculateTerritory } from '@/systems/city-territory-system';
-import { resolveCivDefinition } from '@/systems/civ-registry';
 import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
 import { getQuestChain, getQuestChainForArchetype } from '@/systems/quest-chain-definitions';
-import { isMinorCivAtWar } from '@/systems/minor-civ-diplomacy';
 import { normalizeMinorCivCoalitionState } from '@/systems/minor-civ-coalition-system';
 import { normalizeMinorCivEconomyState } from '@/systems/minor-civ-economy-system';
 import { normalizeMinorCivLeagueState } from '@/engine/persistence/minor-civ-league-normalization';
@@ -33,7 +31,6 @@ import { clearStaleSoloPendingEvents } from '@/engine/turn/hotseat-events';
 import type { PirateState } from '@/core/pirate-state';
 import type { CombatNotificationFact, NotificationEntry, NotificationLog } from '@/core/notification-log';
 import { tagLandmassRegions } from '@/domain/world';
-import { createEmptyOpponentAIState } from '@/systems/empty-opponent-ai-state';
 import { normalizeOpponentAIState } from '@/engine/ai/opponent-ai-state';
 import type { OpponentChallenge } from '@/core/types/ai';
 import { draftOf, type Draft } from '@/kernel/immutability';

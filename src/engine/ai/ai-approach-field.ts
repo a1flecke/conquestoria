@@ -10,7 +10,7 @@
 import type { HexCoord, Unit } from '@/core/types';
 import { BinaryHeap } from '@/kernel/binary-heap';
 import { hexKey, mapHexesInRange, mapNeighbors } from '@/kernel/hex-utils';
-import type { KnownMap } from '@/systems/actor-perception';
+import type { KnownMap } from '@/domain/civs';
 import { getUnitAttackProfile } from '@/systems/attack-targeting';
 import { isTileDeniedBy } from '@/systems/territorial-access';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';

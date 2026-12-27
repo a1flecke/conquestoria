@@ -3,7 +3,7 @@ import { requireIndex } from '@/kernel/record-entry';
 // #1693 Grand Contests: how an AI civilization gives gold to the open contest.
 import type { EventBus } from '@/kernel/event-bus';
 import type { GrandContestEntrant } from '@/core/types/grand-contests';
-import { resolveCivDefinition } from '@/systems/civ-registry';
+import { requireMajorCiv, resolveCivDefinition } from '@/domain/civs';
 import { hasMetCivilization } from '@/systems/discovery-system';
 import { donateToContest, getOpenGrandContest } from '@/systems/grand-contest-actions';
 import { GRAND_CONTEST_RULES } from '@/systems/grand-contest-definitions';
@@ -12,7 +12,6 @@ import { getContestShare, getGoldToReachShare, getMedalForShare } from '@/system
 import { getShownEconomicTreasuryTargetForViewer } from '@/systems/legacy-victory-presentation';
 import { evaluateAILegacyPlan } from './ai-legacy-pursuit';
 import { getAIPendingPurchaseCost, getAITreasuryReserve } from './ai-treasury';
-import { requireMajorCiv } from '@/systems/civilization-liveness';
 
 type GameState = Parameters<typeof donateToContest>[0];
 

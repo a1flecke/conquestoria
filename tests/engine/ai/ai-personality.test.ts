@@ -13,7 +13,7 @@ import { processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
 import { personalitySafe } from '@/engine/ai/ai-pirate-response';
 import { foundCityInState } from '@/systems/city-founding-system';
 import { TECH_TREE } from '@/systems/tech-definitions';
-import { OPPONENT_CHALLENGE_PROFILES } from '@/systems/opponent-challenge';
+import { OPPONENT_CHALLENGE_PROFILES } from '@/domain/civs/opponent-challenge.catalog';
 import type { PersonalityTraits, Tech } from '@/core/types';
 import { simTimeout } from '../../helpers/sim-timeout';
 import { owned } from '../../helpers/owned-state';

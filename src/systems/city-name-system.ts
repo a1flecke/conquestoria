@@ -1,5 +1,5 @@
 import type { GameState } from '@/core/types';
-import { getCivDefinition } from '@/systems/civ-definitions';
+import { getCivDefinition } from '@/domain/civs';
 
 export interface CityNamingOptions {
   namingPool?: string[];

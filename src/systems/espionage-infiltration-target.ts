@@ -1,7 +1,7 @@
 import type { City, EspionageCivState, GameState, Unit } from '@/core/types';
 import { mapDistance } from '@/kernel/hex-utils';
 import { isSpyUnitType } from './spy-unit-types';
-import { requireMajorCiv } from '@/systems/civilization-liveness';
+import { requireMajorCiv } from '@/domain/civs';
 
 /**
  * The city a spy unit on the map can infiltrate from where it stands: a city of another major

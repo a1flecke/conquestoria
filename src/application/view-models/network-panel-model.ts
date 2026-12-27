@@ -4,7 +4,7 @@
  */
 import type { NetworkPlanDefinitionId } from '@/core/autonomy-state';
 import type { GameState } from '@/core/types';
-import { getOwnedCities } from '@/systems/city-ownership';
+import { getOwnedCities } from '@/domain/civs';
 import { getAutonomyCapacity, getAutonomyLoad } from '@/systems/autonomy-capacity';
 import { getAutonomySurgeRules } from '@/systems/autonomy-postures';
 import { getNetworkPlanDefinition } from '@/systems/network-plan-definitions';

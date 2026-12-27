@@ -1,5 +1,5 @@
 import type { GameState } from '@/core/types';
-import { withMajorCiv } from '@/systems/civilization-liveness';
+import { withMajorCiv } from '@/domain/civs';
 import { processRelationshipDrift, decayEvents } from '@/systems/diplomacy-state';
 import { decayTreachery } from '@/systems/diplomacy-treachery';
 import { tickTreaties } from '@/systems/diplomacy-treaties';

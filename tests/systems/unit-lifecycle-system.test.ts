@@ -1,5 +1,5 @@
 import { createSmallGameBoard } from '../helpers/micro-board';
-import { withUnit } from '@/systems/unit-record';
+import { withUnit } from '@/domain/civs/unit-record.commands';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';

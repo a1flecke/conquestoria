@@ -4,7 +4,7 @@ import {
   type VictoryDirective,
 } from '@/engine/ai/ai-victory-director';
 import { planAIResearch } from '@/engine/ai/ai-research';
-import { getCivDefinition } from '@/systems/civ-definitions';
+import { getCivDefinition } from '@/domain/civs/civ-definitions.catalog';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import { techsThrough } from '../../helpers/midgame-boards';
 import { at, piece, scene } from './puzzles/puzzle-harness';

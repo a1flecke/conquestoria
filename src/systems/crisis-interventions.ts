@@ -4,7 +4,7 @@
 import type { ActiveCrisis, GameState } from '@/core/types';
 import type { EventBus } from '@/kernel/event-bus';
 import { getCityAppeaseCost } from './faction-commands';
-import { withMajorCiv } from '@/systems/civilization-liveness';
+import { withMajorCiv } from '@/domain/civs';
 
 export function applyQuarantine(
   state: GameState,

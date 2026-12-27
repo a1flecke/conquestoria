@@ -3,7 +3,7 @@ import { requireIndex } from '@/kernel/record-entry';
 import type { City, GameState } from '@/core/types';
 import { CONQUEST_UNREST_DURATION } from './faction-unrest-model';
 import { FEDERALISM_TECH_ID } from './faction-federalism';
-import { withCity } from '@/systems/city-record';
+import { withCity } from '@/domain/civs';
 
 /**
  * #1338: the light-only Imperial Levy.

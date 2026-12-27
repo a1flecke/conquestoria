@@ -32,7 +32,7 @@ import { generateMap } from '@/engine/worldgen/map-generator';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import { createNewGame } from '@/engine/setup/game-state';
-import { civilizationEraFromNumber } from '@/systems/era-types';
+import { civilizationEraFromNumber } from '@/domain/civs/era.queries';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 

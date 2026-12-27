@@ -21,7 +21,7 @@ import {
 } from '@/systems/transport-system';
 import { countAIStrategicRoleCapabilities } from '@/systems/unit-strategic-roles';
 import { entryOf, requireIndex } from '@/kernel/record-entry';
-import { requireMajorCiv } from '@/systems/civilization-liveness';
+import { requireMajorCiv } from '@/domain/civs';
 
 export interface RegionCrossing {
   targetRegionKey: string;

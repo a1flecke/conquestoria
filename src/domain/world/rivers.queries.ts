@@ -1,5 +1,5 @@
 import type { HexCoord } from '@/kernel/hex';
-import type { ResourceYield } from '@/core/types';
+import type { ResourceYield } from '@/core/types/resources';
 import type { GameMap } from './world.types';
 
 export function getRiverYieldBonus(hasRiver: boolean): ResourceYield {

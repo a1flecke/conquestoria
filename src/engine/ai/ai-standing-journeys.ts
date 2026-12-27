@@ -1,5 +1,4 @@
-import type { KnownMap } from '@/systems/actor-perception';
-import { getOwnedCities } from '@/systems/city-ownership';
+import { getMajorCiv, getOwnedCities, type KnownMap, requireMajorCiv, withUnit } from '@/domain/civs';
 import type { HexCoord } from '@/kernel/hex';
 import { advanceJourney } from '@/systems/unit-journey';
 import { planHomeGuardStations } from './ai-home-guard';
@@ -15,8 +14,6 @@ import { knownStructureBlockedHexKeys } from './ai-operational-routing';
 import { getRestAvailability } from '@/systems/supply-combat';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { mapDistance } from '@/kernel/hex-utils';
-import { withUnit } from '@/systems/unit-record';
-import { getMajorCiv, requireMajorCiv } from '@/systems/civilization-liveness';
 
 type GameState = Parameters<typeof advanceJourney>[0];
 type EventBus = Parameters<typeof advanceJourney>[5];

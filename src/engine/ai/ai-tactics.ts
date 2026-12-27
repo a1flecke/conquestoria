@@ -1,7 +1,7 @@
 import { requireIndex } from '@/kernel/record-entry';
 import type { GameState, HexCoord, Unit } from '@/core/types';
 import type { AIStrategicPlan } from '@/core/types/ai';
-import { OPPONENT_CHALLENGE_PROFILES, resolveOpponentChallenge } from '@/systems/opponent-challenge';
+import { OPPONENT_CHALLENGE_PROFILES, requireMajorCiv, resolveOpponentChallenge, withUnit } from '@/domain/civs';
 import { buildMajorCivPerceivedUnits } from './ai-perception';
 import { isUnitConcealedFrom } from '@/systems/concealment';
 import { getRestAvailability } from '@/systems/supply-combat';
@@ -1389,8 +1389,6 @@ export function reconcilePlannedAction(
 }
 
 import { applyPredictedAction, observedDefender, shippingAnswer, type AITacticalAction, type AITacticalContext, type KnownMapSource } from './ai-tactics-prediction';
-import { withUnit } from '@/systems/unit-record';
-import { requireMajorCiv } from '@/systems/civilization-liveness';
 export { applyPredictedAction, type AITacticalAction, type AITacticalContext } from './ai-tactics-prediction';
 
 /** Mandatory actions first, then the force's acting order, then worth. */

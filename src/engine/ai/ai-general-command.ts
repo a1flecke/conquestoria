@@ -6,7 +6,7 @@ import { resolveGeneralDefinition, type GeneralDefinition } from '@/systems/grea
 import { describeGeneralAbilityMoment } from '@/systems/great-general-ability-presentation';
 import { GENERAL_SPECIALTY_ASSIGNMENTS, resolveGeneralMechanics } from '@/systems/great-general-specialties';
 import { mapDistance } from '@/kernel/hex-utils';
-import { getCapitalCity } from '@/systems/capital-system';
+import { getCapitalCity, OPPONENT_CHALLENGE_PROFILES, resolveOpponentChallenge, withUnit } from '@/domain/civs';
 import { getVisibility } from '@/systems/fog-of-war';
 import { isUnitConcealedFrom } from '@/systems/concealment';
 import { isAIHostileOwner } from '@/engine/ai/ai-hostility';
@@ -31,8 +31,6 @@ import { executeAIUnitAttack } from '@/engine/ai/ai-unit-attack-execution';
 import { getAttackTargets } from '@/systems/attack-targeting';
 import { canUnitBombardCity, resolveUnitCityBombardment } from '@/systems/city-bombardment-system';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
-import { OPPONENT_CHALLENGE_PROFILES, resolveOpponentChallenge } from '@/systems/opponent-challenge';
-import { withUnit } from '@/systems/unit-record';
 
 /**
  * #544 MR5: one candidate action a General could take this turn, already
@@ -273,7 +271,7 @@ const GENERAL_DANGER_SCORE_PENALTY = 15;
 // visible threat). Divided by eagerness below so low-eagerness (explorer)
 // requires a clearly-worthwhile opportunity while high-eagerness (veteran)
 // acts on thinner margins -- this is what actually makes "how eagerly the
-// AI spends a scarce Command Charge" (opponent-challenge.ts's doc comment
+// AI spends a scarce Command Charge" (opponent-challenge.catalog.ts's doc comment
 // for this field) true, rather than only affecting the danger-penalty case.
 const MINIMUM_OPPORTUNITY_VALUE = 3;
 

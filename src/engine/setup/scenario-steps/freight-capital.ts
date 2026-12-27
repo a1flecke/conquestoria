@@ -15,7 +15,7 @@ import { getNavalRouteTripRounds } from '@/systems/trade-route-travel';
 import type { FreightStudySite } from './freight-study-sites';
 import { FREIGHT_REPLAY } from './freight-replay';
 import type { ScenarioState } from '../scenario-types';
-import { withMajorCiv } from '@/systems/civilization-liveness';
+import { withMajorCiv } from '@/domain/civs';
 
 export type CapitalOffer = {
   round: number;

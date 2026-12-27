@@ -4,7 +4,7 @@ import { draftOf, type Draft } from '@/kernel/immutability';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import { createUnit } from '@/systems/unit-lifecycle';
-import { createEmptyOpponentAIState, createEmptyMajorCivPlanPortfolio } from '@/systems/empty-opponent-ai-state';
+import { createEmptyMajorCivPlanPortfolio, createEmptyOpponentAIState } from '@/domain/civs/empty-opponent-ai-state.catalog';
 import { normalizeOpponentAIState } from '@/engine/ai/opponent-ai-state';
 import type { AIStrategicPlan, GameState, NationalIntentState } from '@/core/types';
 import { owned, ownedOpponentAI } from '../../helpers/owned-state';

@@ -17,10 +17,9 @@ import { resolveCombatEra } from '@/systems/era-resolution';
 import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';
 import { getHostileAirDefenseThreat } from '@/systems/air-defense-system';
 import { withNotification } from '@/core/notification-log';
-import { isHostileOwnerTo } from '@/systems/owner-hostility';
+import { isHostileOwnerTo, withUnit } from '@/domain/civs';
 import { removeUnits } from '@/systems/unit-removal-system';
 import { surviveLethalHitWithGeneTherapy } from '@/systems/gene-therapy-system';
-import { withUnit } from '@/systems/unit-record';
 
 // `foreign-city` / `barbarian-camp` / `pirate-enclave` mirror the canonical
 // hostile-structure blocker reasons from `getBlockingMapEntityAt` (#970): an

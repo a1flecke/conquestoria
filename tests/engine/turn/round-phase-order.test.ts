@@ -37,7 +37,7 @@ import { driftCivDiplomacy, recordVassalagePeaks } from '@/engine/turn/round-pha
 import type { CivTurn } from '@/engine/turn/round-phases/per-civ/types';
 import { createNewGame } from '@/engine/setup/game-state';
 import { deepFreeze } from '@/kernel/published-state-freeze';
-import { resolveCivDefinition } from '@/systems/civ-registry';
+import { resolveCivDefinition } from '@/domain/civs/civ-registry.queries';
 
 import * as legendary from '@/systems/legendary-wonder-system';
 import * as elimination from '@/systems/civilization-elimination-system';

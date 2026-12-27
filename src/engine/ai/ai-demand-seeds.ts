@@ -7,7 +7,7 @@ import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { UNIT_CLASS_BY_TYPE } from '@/systems/unit-modifier-definitions';
 import type { HexCoord } from '@/kernel/hex';
 import { mapDistance } from '@/kernel/hex-utils';
-import type { MajorCivView } from '@/systems/actor-perception';
+import { getMajorCiv, type MajorCivView, OPPONENT_CHALLENGE_PROFILES, resolveOpponentChallenge } from '@/domain/civs';
 import type { AIForceDemand } from './ai-unit-assignment';
 import {
   canUnitFulfillAIStrategicRole,
@@ -15,10 +15,8 @@ import {
 } from '@/systems/unit-strategic-roles';
 import { hasQueuedAISpy } from './ai-production';
 import { isAIHostileOwner } from './ai-hostility';
-import { OPPONENT_CHALLENGE_PROFILES, resolveOpponentChallenge } from '@/systems/opponent-challenge';
 import { clamp } from '@/kernel/compare';
 import { classifyOwner } from '@/kernel/owner-kind';
-import { getMajorCiv } from '@/systems/civilization-liveness';
 
 export interface PreparedForceDemandSeed {
   role: AIForceDemand['role'];

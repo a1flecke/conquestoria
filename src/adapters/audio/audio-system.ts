@@ -3,7 +3,7 @@ import type { GameState } from '@/core/types';
 import { AudioLoader, discardLoopSource } from './audio-loader';
 import { AudioMixer } from './audio-mixer';
 import { MusicDirector, GAME_END_FADE_MS } from './music-director';
-import { worldAgeFromNumber } from '@/systems/era-types';
+import { worldAgeFromNumber } from '@/domain/civs';
 import { shouldPresentSupplyWarning } from '@/systems/supply-warning-system';
 import { NaturalWonderAudioDirector, type NaturalWonderAmbientStopReason } from './natural-wonder-audio-director';
 import { getFamilyForCiv } from './civ-audio-family';

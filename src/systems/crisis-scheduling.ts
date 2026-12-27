@@ -4,18 +4,22 @@
 // lifecycle machinery — see crisis-lifecycle.ts's header comment for that seam.
 import type { ActiveCrisis, City, GameState } from '@/core/types';
 import type { EventBus } from '@/kernel/event-bus';
-import { getChallengeProfileForCiv, OPPONENT_CHALLENGE_PROFILES } from '@/systems/opponent-challenge';
+import {
+  getChallengeProfileForCiv,
+  getCrisisEligibleCivIds,
+  getOwnedCities,
+  getOwnedCityCount,
+  OPPONENT_CHALLENGE_PROFILES,
+  resolveCivDefinition,
+  withMajorCiv,
+} from '@/domain/civs';
 import { computeThreatScore, deriveActiveIndependentThreatIds } from './threat-pressure-system';
-import { getCrisisEligibleCivIds } from './world-pressure-eligibility';
 import { CRISIS_FLAVORS } from './crisis-flavor-definitions';
 import { weightedPick } from '@/kernel/weighted-pick';
 import { createSimulationRng } from '@/kernel/simulation-rng';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
-import { resolveCivDefinition } from './civ-registry';
 import { calculateProjectedCityYields } from './city-work-system';
-import { getOwnedCities, getOwnedCityCount } from './city-ownership';
 import { resolveCivilizationEra } from './tech-definitions';
-import { withMajorCiv } from '@/systems/civilization-liveness';
 
 export const CRISIS_PRESSURE_FLOOR = 2.0;
 export const EXTERNAL_THREAT_RECENCY_TURNS = 5;

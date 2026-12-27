@@ -69,7 +69,7 @@ Four clauses, each with a regression in the intensive selection (`tests/app/simu
 
 ## Bilateral Diplomacy
 Module layering is in `system-module-maps.md`; a read other domains need belongs in
-`diplomacy-queries`. Major war and peace go only through `declareMajorWar` / `makeMajorPeace` and treaties through
+`diplomacy.queries.ts`. Major war and peace go only through `declareMajorWar` / `makeMajorPeace` and treaties through
 `commitTreatyAgreement` (source rule); ending an overlord's war frees its vassals (#1054); count major wars with
 `majorCivWarOpponentIds(atWarWith)`, never `atWarWith.length` (#1041). Full rules: `diplomacy-war.md`.
 

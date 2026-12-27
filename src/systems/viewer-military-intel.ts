@@ -11,13 +11,12 @@ import type { City, GameState, LastSeenHealthBand, LastSeenTilePresentation, Uni
 import { classifyOwner } from '@/kernel/owner-kind';
 import { getVisibility } from './fog-of-war';
 import { isTrustedObservedLastSeenTile } from './last-seen-presentation';
-import { decayRememberedConfidence, type PerceivedCity, type PerceivedUnit } from './actor-perception';
+import { decayRememberedConfidence, type PerceivedCity, type PerceivedUnit, requireMajorCiv } from '@/domain/civs';
 import { UNIT_DEFINITIONS } from './unit-definitions';
 import { getObservedUnitForViewer } from './viewer-intel';
 import { isRecord } from '@/kernel/guards';
 import { copyCoord } from '@/kernel/hex-utils';
 import { healthBand } from '@/systems/last-seen-presentation';
-import { requireMajorCiv } from '@/systems/civilization-liveness';
 
 /** A last-seen snapshot that passed the trust check (observed, finite turn and coordinates). */
 export type TrustedLastSeenSnapshot = LastSeenTilePresentation & { observedTurn: number; source: 'observed' };

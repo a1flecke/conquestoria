@@ -6,7 +6,7 @@ import { applyResearchCompletionConsequences } from '@/systems/tech-completion-s
 import { processEspionageTurn, processInterrogation, applyBuildingCI } from '@/systems/espionage-system';
 import { processDetection } from '@/systems/detection-system';
 import type { RoundPhase, RoundPhaseContext } from './types';
-import { withMajorCiv } from '@/systems/civilization-liveness';
+import { withMajorCiv } from '@/domain/civs';
 
 /**
  * Espionage for the round. Missions resolve (#1201: `processEspionageTurn` owns their consequences, including

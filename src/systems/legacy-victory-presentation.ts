@@ -3,7 +3,7 @@ import { requireIndex } from '@/kernel/record-entry';
 import { LEGACY_PATH_IDS, type LegacyPathId, type LegacyStage } from '@/core/types/legacy-victory';
 import { isMajorCivOwner } from '@/kernel/owner-kind';
 import { hasMetCivilization } from '@/systems/discovery-system';
-import { hasAllianceTreaty, hasTreatyBetween } from '@/systems/diplomacy-queries';
+import { hasAllianceTreaty, hasTreatyBetween } from '@/domain/civs';
 import { getWorldRacePresentationForViewer } from '@/systems/world-race-presentation';
 import { getLegacyPathDefinition, type LegacyActionRoute } from './legacy-victory-definitions';
 import {

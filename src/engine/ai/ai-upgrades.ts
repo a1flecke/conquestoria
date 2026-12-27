@@ -1,9 +1,6 @@
 import { requireIndex } from '@/kernel/record-entry';
 import type { EventBus } from '@/kernel/event-bus';
-import {
-  OPPONENT_CHALLENGE_PROFILES,
-  resolveOpponentChallenge,
-} from '@/systems/opponent-challenge';
+import { OPPONENT_CHALLENGE_PROFILES, requireMajorCiv, resolveOpponentChallenge, withUnit } from '@/domain/civs';
 import type { City, GameState, HexCoord, ResourceType, Unit } from '@/core/types';
 import type { MajorCivPlanPortfolio } from '@/core/types/ai';
 import { getCityAppeaseCost } from '@/systems/faction-commands';
@@ -29,8 +26,6 @@ import { getAIStrategicRoles, hasAICombatRole } from '@/systems/unit-strategic-r
 import { isAIHostileOwner } from './ai-hostility';
 import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
 import { draftOf } from '@/kernel/immutability';
-import { withUnit } from '@/systems/unit-record';
-import { requireMajorCiv } from '@/systems/civilization-liveness';
 
 export interface ProcessAIUpgradesResult {
   state: GameState;

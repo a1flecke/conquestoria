@@ -9,11 +9,10 @@ import { UNIT_DEFINITIONS, getCitySiegeRoleMultiplier } from './unit-definitions
 import { deterministicCombatSeed, resolveCombat } from './combat-system';
 import { buildCombatContextForDefender, buildObservedCombatContext } from './combat-context';
 import { getVisibility } from './fog-of-war';
-import { isHostileOwnerTo } from './owner-hostility';
+import { isHostileOwnerTo, resolveChallengeForCiv, withCity, withUnit } from '@/domain/civs';
 import { applyCombatOutcomeToState } from './combat-reward-system';
 import { appendLegendaryWonderMilitaryFacts } from './legendary-wonder-history';
 import { applyCitySiegeOutcome, getCityGarrisonUnit, getBombardmentGarrisonMitigation, MINOR_CIV_SIEGE_OWNER, getRemainingBombardmentCap, recordBombardment, resolveCitySiegeDamage, resolveCitySiegeOwner, type CitySiegeResult } from './city-siege-system';
-import { resolveChallengeForCiv } from '@/systems/opponent-challenge';
 import { estimateCombatEraForViewer, resolveCombatEra } from './era-resolution';
 import { recordCampPressureFromAirStrike } from './barbarian-pressure';
 import { isWithinTacticalSamCoverage } from './air-defense-system';
@@ -33,8 +32,6 @@ export { getAirBaseCapacity, getAirBaseKind, getAirBaseRoster, getLegalRebaseDes
 import { getAirMissionDenial, getAirReadinessCombatPenalty, withAirStrain } from './air-readiness';
 import type { AirBaseFailureReason, AirOperationFailureReason, AirStrikeFailureReason } from './air-mission-failure';
 import { buildCombatSpyIdentifications } from './viewer-event-presentation';
-import { withUnit } from '@/systems/unit-record';
-import { withCity } from '@/systems/city-record';
 
 export { AIR_MISSION_FAILURE_MESSAGES } from './air-mission-failure';
 export type {

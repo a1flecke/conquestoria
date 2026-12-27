@@ -46,7 +46,7 @@ import { getProductionCostForCivItem } from '@/systems/production-cost-context';
 import { buildReferenceEconomyCity } from '../../systems/helpers/pacing-reference-economy';
 import { getReservedNationalProjectKeys } from '@/systems/national-project-system';
 import { getStrategicArsenal, getStrategicArsenalCapacity, hasManhattanProject } from '@/systems/strategic-arsenal-system';
-import { getCapitalCityId } from '@/systems/capital-system';
+import { getCapitalCityId } from '@/domain/civs/capital.queries';
 import { resourceGoodId } from '@/systems/trade-good-definitions';
 import {
   cityDistance,

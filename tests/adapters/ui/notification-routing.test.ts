@@ -73,7 +73,7 @@ import {
   type EspionageNotificationEvent,
   type EspionageNotificationEventType,
 } from '@/application/notification-routes/espionage-notification-audience';
-import { worldAgeFromNumber } from '@/systems/era-types';
+import { worldAgeFromNumber } from '@/domain/civs/era.queries';
 import { completeCivs } from '../../helpers/complete-civs';
 
 vi.mock('@/systems/discovery-system', () => ({

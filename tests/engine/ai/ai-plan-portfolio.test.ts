@@ -7,7 +7,7 @@ import {
   type AIPlanCandidate,
   type AICityThreat,
 } from '@/engine/ai/ai-plan-portfolio';
-import { civilizationEraFromNumber, worldAgeFromNumber } from '@/systems/era-types';
+import { civilizationEraFromNumber, worldAgeFromNumber } from '@/domain/civs/era.queries';
 import type { AIObjectiveTarget } from '@/core/types/ai';
 import { aimAt, defensePlan, type PlanOverrides } from '../../helpers/ai-plan-fixture';
 

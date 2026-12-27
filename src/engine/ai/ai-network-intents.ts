@@ -1,7 +1,7 @@
 import { requireIndex } from '@/kernel/record-entry';
 import type { NetworkPlanDefinitionId } from '@/core/autonomy-state';
 import type { GameState } from '@/core/types';
-import { getChallengeProfileForCiv } from '@/systems/opponent-challenge';
+import { getChallengeProfileForCiv, getCivilizationLiveness } from '@/domain/civs';
 import { createRng } from '@/kernel/deterministic-rng';
 import {
   assignNetworkPlan,
@@ -9,7 +9,6 @@ import {
   validateNetworkPlanAssignment,
 } from '@/systems/network-plan-system';
 import { planNetworkTurn } from './ai-network-planning';
-import { getCivilizationLiveness } from '@/systems/civilization-liveness';
 
 export interface AINetworkIntentOptions {
   /** City IDs in the actor's freshly earned perception; hostile targets never bypass this boundary. */

@@ -14,7 +14,7 @@
  * stands in for a city the civ cannot see (a claimed tile is always too close to its city).
  */
 import type { HexCoord } from '@/kernel/hex';
-import type { KnownMap } from '@/systems/actor-perception';
+import type { KnownMap } from '@/domain/civs';
 import {
   cityDistance,
 } from '@/systems/city-territory-system';

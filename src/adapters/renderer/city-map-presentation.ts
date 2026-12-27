@@ -1,6 +1,6 @@
 import { requireIndex } from '@/kernel/record-entry';
 import type { BuildingCategory, City, CityMaturity, GameState } from '@/core/types';
-import { getCapitalCityId } from '@/systems/capital-system';
+import { getCapitalCityId } from '@/domain/civs';
 import { CITY_MATURITY_DEFINITIONS } from '@/systems/city-maturity-system';
 import { BUILDINGS } from '@/systems/city-system';
 import { isCityHpRegenerating } from '@/systems/city-siege-system';

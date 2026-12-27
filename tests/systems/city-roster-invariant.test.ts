@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/engine/setup/game-state';
 import type { GameState, HexCoord } from '@/core/types';
-import { getCapitalCityId } from '@/systems/capital-system';
+import { getCapitalCityId } from '@/domain/civs/capital.queries';
 import {
   resolveMajorCityCapture,
   transferCapturedCityOwnership,

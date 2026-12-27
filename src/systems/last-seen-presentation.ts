@@ -1,5 +1,5 @@
 import { entryOf, requireIndex } from '@/kernel/record-entry';
-import { withMajorCiv, getMajorCiv } from '@/systems/civilization-liveness';
+import { getMajorCiv, getOwnedUnits, withMajorCiv } from '@/domain/civs';
 import type {
   City,
   GameState,
@@ -19,7 +19,6 @@ import { hexKey, wrapHexCoord } from '@/kernel/hex-utils';
 import { mapTileCoordKeys, mapTileKeys } from '@/domain/world';
 import { canInspectUnitForViewer } from './viewer-intel';
 import { getVisibleUnitsForPlayer } from './espionage-stealth';
-import { getOwnedUnits } from '@/systems/unit-ownership';
 import { isRecord } from '@/kernel/guards';
 
 function isNullableString(value: unknown): value is string | null {

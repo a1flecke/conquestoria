@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { MusicDirector } from '../../../src/adapters/audio/music-director';
-import { worldAgeFromNumber } from '@/systems/era-types';
+import { worldAgeFromNumber } from '@/domain/civs/era.queries';
 import { STINGER, resolveEra } from '../../../src/adapters/audio/audio-catalog';
 import { fakeBuffer, makeLoader, makeMixer } from './helpers/music-director-fixture';
 import { PreparedStreamedLoop } from '../../../src/adapters/audio/streamed-loop';

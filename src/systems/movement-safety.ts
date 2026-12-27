@@ -2,7 +2,7 @@ import type { GameState, HexCoord, Unit } from '@/core/types';
 import { getVisibility } from '@/systems/fog-of-war';
 import { mapDistance } from '@/kernel/hex-utils';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
-import { isMinorCivAtWar } from '@/systems/minor-civ-diplomacy';
+import { isMinorCivAtWar } from '@/domain/civs';
 import { isAlwaysHostilePair } from '@/kernel/owner-kind';
 
 function getVisibleHostileUnits(state: GameState, viewerId: string): Unit[] {

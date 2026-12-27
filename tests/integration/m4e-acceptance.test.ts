@@ -11,7 +11,7 @@ import { createModuleBackedSaveRepository } from '../helpers/module-backed-save-
 import { createCouncilPanel } from '@/adapters/ui/council-panel';
 import { createCivSelectPanel } from '@/adapters/ui/civ-select';
 import { showCampaignSetup } from '@/adapters/ui/campaign-setup';
-import { getPlayableCivDefinitions, resolveCivDefinition } from '@/systems/civ-registry';
+import { getPlayableCivDefinitions, resolveCivDefinition } from '@/domain/civs/civ-registry.queries';
 import { collectUsedCityNames } from '@/systems/city-name-system';
 import { foundCity } from '@/systems/city-system';
 

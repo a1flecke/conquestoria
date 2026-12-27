@@ -4,7 +4,7 @@ import {
   getProductionCostForItem,
   type ProductionCostContext,
 } from '@/systems/city-production-cost';
-import { resolveCivDefinition } from '@/systems/civ-registry';
+import { resolveCivDefinition } from '@/domain/civs';
 import {
   getActiveNationalProjectsForCiv,
   getCircularManufacturingMaterial,

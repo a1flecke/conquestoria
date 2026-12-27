@@ -1,5 +1,5 @@
 import type { GameState, HotSeatConfig, HotSeatPlayer } from '../../core/types';
-import { getCivilizationLiveness } from '@/systems/civilization-liveness';
+import { getCivilizationLiveness } from '@/domain/civs';
 
 export function getHumanPlayers(config: HotSeatConfig): HotSeatPlayer[] {
   return config.players.filter(p => p.isHuman);

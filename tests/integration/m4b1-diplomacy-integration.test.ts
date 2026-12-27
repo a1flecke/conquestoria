@@ -9,7 +9,7 @@ import { createNewGame, createHotSeatGame } from '@/engine/setup/game-state';
 import { proposeEmbargo } from '@/systems/diplomacy-embargoes';
 import { triggerLeagueDefense } from '@/systems/diplomacy-leagues';
 import { acceptVassalage } from '@/systems/diplomacy-vassal-rules';
-import { getCivDefinition } from '@/systems/civ-definitions';
+import { getCivDefinition } from '@/domain/civs/civ-definitions.catalog';
 import { foundCity } from '@/systems/city-system';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });

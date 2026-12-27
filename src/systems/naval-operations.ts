@@ -8,8 +8,7 @@ import {
 } from './naval-endurance';
 import type { NavalOperationalStatus } from './naval-endurance';
 import { isCityCoastal } from './city-lifecycle';
-import { getOwnedCities } from './city-ownership';
-import { getFreeStandingOwnedUnits } from './unit-ownership';
+import { getFreeStandingOwnedUnits, getOwnedCities } from '@/domain/civs';
 import { isCityStabilized } from './supply-sources';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 

@@ -1,8 +1,7 @@
 import { requireIndex } from '@/kernel/record-entry';
 import type { GameState } from '@/core/types';
 import { generateSummary } from '@/engine/turn/hotseat-events';
-import { resolveCivDefinition } from '@/systems/civ-registry';
-import { getCivilizationLiveness } from '@/systems/civilization-liveness';
+import { getCivilizationLiveness, resolveCivDefinition } from '@/domain/civs';
 import { reportHandledFailure } from '@/application/diagnostics-journal';
 import { createGameButton, setButtonDisabled } from '@/adapters/ui/ui-kit';
 import type { TurnHandoffController, TurnHandoffOptions } from '@/application/panel-views-port';

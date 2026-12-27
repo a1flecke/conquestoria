@@ -1,7 +1,12 @@
 import type { GameState, Tech } from '@/core/types';
-import { getCivilizationLiveness, requireMajorCiv } from './civilization-liveness';
-import { civilizationEraFromNumber, worldAgeFromNumber } from './era-types';
-import type { CivilizationEra, WorldAge } from './era-types';
+import {
+  type CivilizationEra,
+  civilizationEraFromNumber,
+  getCivilizationLiveness,
+  requireMajorCiv,
+  type WorldAge,
+  worldAgeFromNumber,
+} from '@/domain/civs';
 import { TECH_TREE_ERAS_1_4 } from './tech-definitions-eras1-4';
 import { TECH_TREE_ERAS_5_7 } from './tech-definitions-eras5-7';
 import { TECH_TREE_ERAS_8 } from './tech-definitions-eras8';

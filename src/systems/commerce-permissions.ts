@@ -8,7 +8,7 @@
  * Permission is **derived** from canonical owners rather than mirrored into a second record, so war,
  * embargo, elimination and explicit revocation update it by construction:
  *   - the agreement itself is the `trade_agreement` treaty (`diplomacy-treaties.ts`),
- *   - war is `diplomacy-queries`/`minor-civ-diplomacy`,
+ *   - war is `diplomacy.queries`/`minor-civ-hostility.queries` (`@/domain/civs`),
  *   - embargoes are `state.embargoes` (`diplomacy-embargoes.ts`),
  *   - elimination is "the partner holds no territory" (`city-capture-system`).
  *
@@ -29,8 +29,7 @@ import {
   type TradeGoodDefinition,
 } from './trade-good-definitions';
 import type { ResourceType } from '@/core/types/resources';
-import { hasTreatyBetween, isAtWar } from '@/systems/diplomacy-queries';
-import { isMinorCivAtWar } from '@/systems/minor-civ-diplomacy';
+import { hasTreatyBetween, isAtWar, isMinorCivAtWar } from '@/domain/civs';
 
 /** Why commercial passage was refused. Copy names no civilization. */
 export type CommercePassageDenialReason =

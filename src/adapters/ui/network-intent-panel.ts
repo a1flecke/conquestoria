@@ -1,12 +1,11 @@
 import type { NetworkPlanDefinitionId } from '@/core/autonomy-state';
 import type { GameState } from '@/core/types';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
-import { isAtWar } from '@/systems/diplomacy-queries';
+import { isAtWar, requireMajorCiv } from '@/domain/civs';
 import { mapDistance } from '@/kernel/hex-utils';
 import { NETWORK_PLAN_DEFINITIONS } from '@/systems/network-plan-definitions';
 import { createGameButton } from '@/adapters/ui/ui-kit';
 import type { NetworkIntentPanelCallbacks } from '@/application/panel-views-port';
-import { requireMajorCiv } from '@/systems/civilization-liveness';
 
 export interface NetworkIntentTargetOption {
   cityId: string;

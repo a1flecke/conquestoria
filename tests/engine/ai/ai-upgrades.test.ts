@@ -6,7 +6,7 @@ import {
 } from '@/engine/ai/ai-upgrades';
 import { prepareMajorCivStrategicPlan } from '@/engine/ai/ai-prepared-turn';
 import { createNewGame } from '@/engine/setup/game-state';
-import { createEmptyMajorCivPlanPortfolio } from '@/systems/empty-opponent-ai-state';
+import { createEmptyMajorCivPlanPortfolio } from '@/domain/civs/empty-opponent-ai-state.catalog';
 import type { GameState, HexCoord, UnitType } from '@/core/types';
 import { foundCity } from '@/systems/city-system';
 import { EventBus } from '@/kernel/event-bus';

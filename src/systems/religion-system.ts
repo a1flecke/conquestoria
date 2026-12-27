@@ -10,11 +10,10 @@ import {
   CITY_CONVERSION_COOLDOWN_TURNS, PREACH_POINTS, PREACH_OCCUPIED_DOUBLE,
   MISSIONARY_ACTION_COOLDOWN_TURNS,
 } from './religion-definitions';
-import { getCapitalCityId } from './capital-system';
+import { getCapitalCityId, withUnit } from '@/domain/civs';
 import { mapDistance } from '@/kernel/hex-utils';
 import { hasDiscoveredCity } from './discovery-system';
 import { removeUnits } from '@/systems/unit-removal-system';
-import { withUnit } from '@/systems/unit-record';
 
 function pickReligionName(civType: string, rng: () => number): string {
   const pool = NAME_CANDIDATES[civType] ?? NEUTRAL_NAME_CANDIDATES;

@@ -9,7 +9,7 @@ import { COMBAT_FATIGUE_HEAL_MULTIPLIER, HEAL_IN_CITY } from '@/systems/unit-hea
 import { createUnit } from '@/systems/unit-lifecycle';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { getAIStrategicRoles } from '@/systems/unit-strategic-roles';
-import type { PerceivedCity, PerceivedUnit } from '@/systems/actor-perception';
+import type { PerceivedCity, PerceivedUnit } from '@/domain/civs';
 import { HEALTH_BAND_MIDPOINTS } from '@/systems/viewer-military-intel';
 import { clamp } from '@/kernel/compare';
 

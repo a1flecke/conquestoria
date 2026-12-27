@@ -29,7 +29,7 @@ import {
   getRouteCapacity,
   getTradeRouteQuote,
 } from '@/systems/trade-route-economy';
-import { withUnit } from '@/systems/unit-record';
+import { withUnit } from '@/domain/civs';
 
 /** Why a trade assignment was refused. Copy names no civilization. */
 export type TradeRouteDenialReason =

@@ -1,6 +1,6 @@
 import { classifyOwner } from '@/kernel/owner-kind';
 import type { AIStrategicPlan, AIStrategicRole } from '@/core/types/ai';
-import type { KnownMap } from '@/systems/actor-perception';
+import type { KnownMap } from '@/domain/civs';
 import type { HexCoord } from '@/kernel/hex';
 import { hexKey } from '@/kernel/hex-utils';
 import { areTaggedLandmassesConnected } from '@/domain/world';

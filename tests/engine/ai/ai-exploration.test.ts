@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { computeAdministrativeExploreLeash, getIdleExplorerUnitIds } from '@/engine/ai/ai-exploration';
 import { planHomeGuardStations } from '@/engine/ai/ai-home-guard';
 import { EXPANSION_SEARCH_RADIUS } from '@/engine/ai/ai-expansion-sites';
-import { createEmptyMajorCivPlanPortfolio } from '@/systems/empty-opponent-ai-state';
+import { createEmptyMajorCivPlanPortfolio } from '@/domain/civs/empty-opponent-ai-state.catalog';
 import { createEmptyMajorCivPortfolio } from '@/engine/ai/ai-plan-portfolio';
 import type { City, Civilization, GameState, Unit } from '@/core/types';
 import type { PreparedMajorCivPlan } from '@/engine/ai/ai-prepared-turn';

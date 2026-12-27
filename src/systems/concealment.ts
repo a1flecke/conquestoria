@@ -2,7 +2,7 @@ import type { GameState, Unit, UnitType } from '@/core/types';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { mapDistance } from '@/kernel/hex-utils';
 import { BEAST_OWNER, isBeastConcealedFrom } from '@/systems/beast-system';
-import { resolveCivDefinition } from '@/systems/civ-registry';
+import { resolveCivDefinition } from '@/domain/civs';
 import { isForestConcealedUnit } from '@/systems/fog-of-war';
 
 const SUBMARINE_TYPES: ReadonlySet<UnitType> = new Set(['submarine', 'missile_submarine']);

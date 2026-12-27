@@ -6,7 +6,7 @@ import { getAvailableTechs, getEffectiveTechCost, getTechById } from '@/systems/
 import { getProductionDisplayName } from '@/systems/city-production-presentation';
 import { estimateTurnsToComplete } from '@/systems/pacing-model';
 import type { TurnFlowController, TurnFlowControllerDeps } from './turn-flow-shared';
-import { withMajorCiv } from '@/systems/civilization-liveness';
+import { withMajorCiv } from '@/domain/civs';
 
 type GameState = ReturnType<TurnFlowControllerDeps['session']['getState']>;
 

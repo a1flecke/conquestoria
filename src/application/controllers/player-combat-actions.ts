@@ -28,7 +28,7 @@ import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
 import { emitMinorCivLeagueNotices } from '@/systems/minor-civ-league-presentation';
 import { getCurrentCivDef } from '@/application/cross-cutting-helpers';
 import type { PlayerActionController, PlayerActionControllerDeps } from './player-action-shared';
-import { withUnit } from '@/systems/unit-record';
+import { withUnit } from '@/domain/civs';
 
 export interface PlayerCombatActions {
   executeMinorCivConquest: PlayerActionController['executeMinorCivConquest'];
