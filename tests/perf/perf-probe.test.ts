@@ -97,6 +97,8 @@ describe('withPerfProbe', () => {
       roadConnectivityCalls: 0,
       ownedRoadConnectivityCalls: 0,
       ownedRoadTileScans: 0,
+      combatForecasts: 0,
+      jointAttackSearches: 0,
     });
   });
 

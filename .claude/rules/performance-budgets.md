@@ -16,6 +16,8 @@ paths:
   - "src/engine/persistence/**"
   - "src/engine/ai/ai-round-scheduler.ts"
   - "src/engine/ai/ai-major-turn.ts"
+  - "src/engine/ai/ai-tactical-coordinator.ts"
+  - "src/engine/ai/ai-kill-chain.ts"
   - "tests/perf/**"
   - "scripts/run-tests-by-local-tier.sh"
 ---
@@ -31,8 +33,7 @@ Two layers. Never conflate them.
 **machine-independent integer count** on a deterministic fixture
 (`tests/perf/fixtures/crowded-state.ts`) — a `vi.spyOn` work counter
 (`tests/perf/perf-probe.ts`), never a wall-clock. Counts come from spies on
-`BinaryHeap.prototype.pop`/`push`, `globalThis.structuredClone`,
-`getBlockingMapEntityAt`, `findPath`, `updateVisibility`, `calculateCityYields`
+`findPath`, `structuredClone`, `calculateCityYields` and the like
 — zero production instrumentation (`tests/scripts/perf-isolation.test.ts` asserts
 `src/**` never imports vitest, uses `vi.*`, or references `tests/perf`).
 
@@ -57,10 +58,9 @@ UPDATE_PERF_BASELINE=1 ./scripts/run-with-mise.sh yarn vitest run tests/perf/alg
 
 ### Known super-linearities on `main` (guarded against *worsening*, tracked for fixing)
 
-`aiRound` path work and `turn` heap-pop count are already super-linear in entity
-count on `96fb08e9` — see the #1007 follow-up issues. Those guards only catch a
-*further* regression; the follow-ups own tightening them once the underlying
-`getMovementRangeDetails` / world-phase pathfinding cost is reduced.
+`aiRound` path work and `turn` heap-pop count are already super-linear in entity count on `96fb08e9`. Those guards
+catch only a *further* regression; the #1007 follow-ups tighten them once `getMovementRangeDetails` and world-phase
+pathfinding cost less.
 
 ### AI-round search cost is per search, not a fixture ratio (#1837)
 
@@ -69,6 +69,11 @@ the AI's choices legitimately move) and GUARD 3b's per-search cost on each fixtu
 `findPath` spy: heap pops per step of the routes found, and heap pops per search that found nothing.
 Do not reintroduce an e2/e1 ratio of total heap pops: the larger fixture closes more land to passage,
 so its searches include real long detours, and a ratio of totals measures that, not search cost.
+
+### A round of war is its own area (#2308)
+
+In `aiRound` two AI civilizations are at war; in `aiWarRound` all are. Its `jointAttackSearches` and `combatForecasts`
+are what fighting costs. Path work did not move when every order weighed every fight again.
 
 ### Precompute sort keys outside `.sort()` comparators (#1830)
 
