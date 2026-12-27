@@ -1,7 +1,7 @@
 import type { PresentationRegistrar } from '@/application/presentation/register-all';
 import { shouldPresentSupplyWarning } from '@/systems/supply-warning-system';
 import { presentSupplyWarning } from '@/application/notifications/supply-warning-presentation';
-import { deliverViewerWarning } from '@/ui/notification-routes/notification-sink';
+import { deliverViewerWarning } from '@/application/notification-routes/notification-sink';
 
 /**
  * #544 MR2: every supply transition is emitted. Text and audio share the

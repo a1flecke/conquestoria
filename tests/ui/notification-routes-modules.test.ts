@@ -1,18 +1,18 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import * as combatRoutes from '@/ui/notification-routes/combat-routes';
-import * as crisisRoutes from '@/ui/notification-routes/crisis-routes';
-import * as diplomacyRoutes from '@/ui/notification-routes/diplomacy-routes';
-import * as empireRoutes from '@/ui/notification-routes/empire-routes';
-import * as espionageAudience from '@/ui/notification-routes/espionage-notification-audience';
-import * as espionageRoutes from '@/ui/notification-routes/espionage-routes';
-import * as legendaryWonderNotifications from '@/ui/notification-routes/legendary-wonder-notifications';
-import * as mapRoutes from '@/ui/notification-routes/map-routes';
-import * as notificationAudience from '@/ui/notification-routes/notification-audience';
-import * as religionRoutes from '@/ui/notification-routes/religion-routes';
-import * as strategicWarningPresentation from '@/ui/notification-routes/strategic-warning-presentation';
-import * as worldRoutes from '@/ui/notification-routes/world-routes';
+import * as combatRoutes from '@/application/notification-routes/combat-routes';
+import * as crisisRoutes from '@/application/notification-routes/crisis-routes';
+import * as diplomacyRoutes from '@/application/notification-routes/diplomacy-routes';
+import * as empireRoutes from '@/application/notification-routes/empire-routes';
+import * as espionageAudience from '@/application/notification-routes/espionage-notification-audience';
+import * as espionageRoutes from '@/application/notification-routes/espionage-routes';
+import * as legendaryWonderNotifications from '@/application/notification-routes/legendary-wonder-notifications';
+import * as mapRoutes from '@/application/notification-routes/map-routes';
+import * as notificationAudience from '@/application/notification-routes/notification-audience';
+import * as religionRoutes from '@/application/notification-routes/religion-routes';
+import * as strategicWarningPresentation from '@/application/notification-routes/strategic-warning-presentation';
+import * as worldRoutes from '@/application/notification-routes/world-routes';
 
 /**
  * #1250: notification-routing.ts (1,221 lines, 62 exports, fan-in 15) was split by notification domain and

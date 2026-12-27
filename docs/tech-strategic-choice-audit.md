@@ -137,13 +137,13 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `wheel` | 2 | science | KEEP | 3 | unlock-valued | - | - |
 | `mathematics` | 2 | science | KEEP | 3 | unlock-valued | - | - |
 | `engineering` | 3 | science | KEEP | 3 | unlock-valued | - | systems/city-maturity-system |
-| `philosophy` | 3 | science | KEEP | 3 | unlock-valued | - | systems/unrest-guidance, ui/notification-routes/empire-routes |
+| `philosophy` | 3 | science | KEEP | 3 | unlock-valued | - | application/notification-routes/empire-routes, systems/unrest-guidance |
 | `astronomy` | 4 | science | KEEP | 3 | unlock-valued | - | - |
 | `medicine` | 4 | science | KEEP | 3 | era-only | - | engine/ai/ai-crisis-response, systems/city-maturity-system, systems/crisis-interaction-definitions, systems/crisis-interventions, ui/city-panel-status-sections |
 | `tribal-council` | 1 | civics | KEEP | 0 | era-only | - | - |
 | `code-of-laws` | 1 | civics | KEEP | 3 | unlock-valued | - | systems/unrest-guidance |
 | `early-empire` | 2 | civics | KEEP | 3 | era-only | - | systems/city-maturity-system |
-| `magistracy` | 2 | civics | KEEP | 3 | unlock-valued | - | application/advisor-system, systems/unrest-guidance, ui/notification-routes/empire-routes |
+| `magistracy` | 2 | civics | KEEP | 3 | unlock-valued | - | application/advisor-system, application/notification-routes/empire-routes, systems/unrest-guidance |
 | `state-workforce` | 2 | civics | KEEP | 3 | unlock-valued | - | systems/city-maturity-system |
 | `diplomacy-tech` | 3 | civics | KEEP | 3 | era-only | - | systems/diplomacy-actions |
 | `civil-service` | 3 | civics | KEEP | 3 | unlock-valued | - | systems/city-maturity-system, systems/unrest-guidance |

@@ -4,7 +4,7 @@
  * is untouched.
  */
 import type { PresentationRegistrar } from '@/application/presentation/register-all';
-import { routeEraAdvanced } from '@/ui/notification-routes/world-routes';
+import { routeEraAdvanced } from '@/application/notification-routes/world-routes';
 
 export const registerEraPresentation: PresentationRegistrar = (bus, ctx) => {
   const unsubscribers = [

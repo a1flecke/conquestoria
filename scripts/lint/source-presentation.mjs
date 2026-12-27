@@ -19,7 +19,7 @@ export const sourcePresentation = {
   create(context) {
     const path = sourcePath(context);
     const { sourceCode } = context;
-    const needsButtonStyle = path.startsWith('src/ui/') && !buttonOwners.has(path);
+    const needsButtonStyle = (path.startsWith('src/ui/') || path.startsWith('src/application/notification-routes/')) && !buttonOwners.has(path);
     const isSprite = path.startsWith('src/renderer/sprites/');
     const isOverlay = path === 'src/renderer/sprite-overlay.ts';
     const isFallback = path === 'src/renderer/sprites/v2/index.ts';

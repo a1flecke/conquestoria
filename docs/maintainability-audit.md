@@ -46,7 +46,7 @@ The #1013 audit's top findings and their outcome (the measured tables it was bas
 - `src/systems/trade-system.ts` and `src/systems/faction-system.ts` mixed definitions, queries, commands and turn
   processing; both were decomposed (#1249, #1246).
 - `src/ui/notification-routing.ts` was a presentation dispatcher with dozens of unrelated entry points; it was split
-  into domain routers under `src/ui/notification-routes/` (#1250).
+  into domain routers under `src/application/notification-routes/` (#1250).
 - `src/core/turn-manager.ts` became a reduce over `ROUND_PHASES`, one module per phase (#1239, #1240).
 - Large but well-encapsulated modules (few exports, one importer: `city-panel.ts`, `basic-ai.ts`,
   `selected-unit-info.ts`) were judged a cohesion question, not an API-surface one. Their growth is a size question,
@@ -92,7 +92,7 @@ audit.
 
 Filed from this audit (no production refactoring here):
 
-- #1250 — decompose `src/ui/notification-routing.ts` (done: `src/ui/notification-routes/` — `notification-sink` and `notification-audience` leaves under eight domain routers; `notification-routing.ts` deleted).
+- #1250 — decompose `src/ui/notification-routing.ts` (done: `src/application/notification-routes/` — `notification-sink` and `notification-audience` leaves under eight domain routers; `notification-routing.ts` deleted).
 - #1248 — break the `src/systems` runtime import cycle (done: 35 → 0 modules in 5 PRs; `src/` has no runtime import cycle, pinned by the `src-has-no-runtime-import-cycles` rule and an empty `runtimeCycles` baseline).
 - #1246 — decompose `src/systems/faction-system.ts` (done: `faction-unrest-model` / `-federalism` / `-relief` / `-pressure` / `-commands`; `faction-system.ts` is now the turn orchestration only).
 - #1249 — decompose `src/systems/trade-system.ts` (done: `marketplace-system` / `trade-route-economy` / `trade-route-lifecycle` / `trade-caravan-system`; catalog lookups moved into `resource-definitions`; `trade-system.ts` deleted).

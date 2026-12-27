@@ -51,7 +51,7 @@ export const VIEWER_BOUNDARY_RULES: readonly RuleSpec[] = [
     rule: 'ai-modules',
     // src/application orchestrates the simulation (it legitimately runs the AI round); it is not a
     // rendering surface, so this rule governs only the modules that draw or interpret input.
-    scope: ['src/ui/', 'src/application/presentation/', 'src/renderer/', 'src/adapters/input/'],
+    scope: ['src/ui/', 'src/application/notification-routes/', 'src/application/presentation/', 'src/renderer/', 'src/adapters/input/'],
     pattern: /from\s+['"]@\/engine\/ai\//,
     allow: {},
   },

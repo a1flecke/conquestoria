@@ -1,4 +1,4 @@
-// src/ui/notification-routes/combat-routes.ts
+// src/application/notification-routes/combat-routes.ts
 // #1250: combat results and rewards, routed to the combatants' owners regardless of who is acting. The
 // modifier-fact projection redacts what the recipient has not earned.
 import type { CombatResult, GameEvents, GameState, UnitType } from '@/core/types';

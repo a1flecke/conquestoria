@@ -1,7 +1,7 @@
 import type { GameState } from '@/core/types';
 import { withNotification, type NotificationEntry } from '@/core/notification-log';
 import { withCollectedEvent } from '@/engine/turn/hotseat-events';
-import type { NotificationSink } from '@/ui/notification-routes/notification-sink';
+import type { NotificationSink } from '@/application/notification-routes/notification-sink';
 
 export interface NotificationDeliveryDeps {
   getState: () => GameState;

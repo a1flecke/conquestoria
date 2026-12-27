@@ -51,7 +51,7 @@ export const sourceOwnership = {
       if (!node.source || typeof node.source.value !== 'string') return;
       const module = node.source.value.split('/').at(-1).replace(/\.[cm]?tsx?$/, '');
       if (path.startsWith('src/systems/city-') && module.startsWith('espionage-')) report(node, 'catalog');
-      if ((path.startsWith('src/ui/') || path.startsWith('src/engine/ai/'))
+      if ((path.startsWith('src/ui/') || path.startsWith('src/application/notification-routes/') || path.startsWith('src/engine/ai/'))
         && (module === 'domination-sovereignty' || module === 'victory-system')) report(node, 'observer');
     }
 

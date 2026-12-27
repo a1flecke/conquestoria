@@ -5,13 +5,13 @@
  * hot-seat handoff (`ceremonies.clearForHandoff`). A prize dropping to half or ending is told to its winner only (#2045).
  */
 import type { PresentationRegistrar } from '@/application/presentation/register-all';
-import { type NotificationSink } from '@/ui/notification-routes/notification-sink';
+import { type NotificationSink } from '@/application/notification-routes/notification-sink';
 import {
   routeGrandContestClosed,
   routeGrandContestClosingSoon,
   routeGrandContestOpened,
   routeGrandContestPrizeFaded,
-} from '@/ui/notification-routes/world-routes';
+} from '@/application/notification-routes/world-routes';
 import { buildGrandContestMedalMomentItem } from '@/systems/grand-contest-presentation';
 
 export const registerGrandContestPresentation: PresentationRegistrar = (bus, ctx) => {

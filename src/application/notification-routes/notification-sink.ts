@@ -1,4 +1,4 @@
-// src/ui/notification-routes/notification-sink.ts
+// src/application/notification-routes/notification-sink.ts
 // #1250: the delivery contract shared by notification routers.
 import type { CombatNotificationDetails, NotificationCityAction, NotificationEntry } from '@/core/notification-log';
 

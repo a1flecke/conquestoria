@@ -10,7 +10,7 @@ Before editing UI, renderer, presentation, app controller, input, or E2E interac
   - Activate the `button-styling` skill (`.claude/skills/button-styling/SKILL.md`) before creating or editing buttons in `src/ui/`.
 - For any `*forecast*` file in `src/` or `tests/`:
   - `.claude/rules/battle-forecast.md`
-- For `src/ui/notification-*.ts`, `src/ui/notification-routes/**`, `src/application/presentation/**`:
+- For `src/ui/notification-*.ts`, `src/application/notification-routes/**`, `src/application/presentation/**`:
   - `.claude/rules/notification-routes.md`
 - For `src/renderer/**`:
   - `.claude/rules/renderer-invalidation.md`

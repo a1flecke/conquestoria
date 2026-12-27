@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -95,6 +95,17 @@ describe('#2056 A2: module rules compiled into dependency-cruiser', () => {
       { rule: rule.id, from: caller, to: target },
     ]);
   }, simTimeout(CRUISE_SOLO_MS));
+
+  it('keeps the notification routers below every other application folder, including new ones', () => {
+    const rule = MODULE_RULES.find((candidate) => candidate.id === 'notification-routers-below-presentation-and-app');
+    const above = rule && 'to' in rule ? patternsOf(rule.to) : [];
+    const probes = readdirSync('src/application', { withFileTypes: true })
+      .filter((entry) => entry.name !== 'notification-routes')
+      .map((entry) => (entry.isDirectory() ? `src/application/${entry.name}/probe.ts` : `src/application/${entry.name}`));
+    expect(probes.length).toBeGreaterThan(5);
+    expect(probes.filter((file) => !above.some((glob) => matchesGlob(glob, file)))).toEqual([]);
+    expect(above.some((glob) => matchesGlob(glob, 'src/application/notification-routes/probe.ts'))).toBe(false);
+  });
 
   it('every module rule bites: one generated violating edge per rule is reported under its name, alias and relative imports alike', async () => {
     const tree: Tree = {};

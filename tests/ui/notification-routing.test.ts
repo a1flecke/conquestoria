@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { CombatResult, GameState } from '@/core/types';
 import { BREAKAWAY_REVOLT_TURNS } from '@/systems/faction-unrest-model';
-import { routeCombatRewardEarned, routeCombatResolved } from '@/ui/notification-routes/combat-routes';
+import { routeCombatRewardEarned, routeCombatResolved } from '@/application/notification-routes/combat-routes';
 import {
   routeCrisisStarted,
   routeCrisisSpread,
@@ -20,7 +20,7 @@ import {
   routeEventChainStarted,
   routeEventChainResolved,
   routeOpportunisticWar,
-} from '@/ui/notification-routes/crisis-routes';
+} from '@/application/notification-routes/crisis-routes';
 import {
   routeFirstContact,
   routePeaceMade,
@@ -35,13 +35,13 @@ import {
   routeSettlementDeclined,
   routeSettlementSigned,
   routeWarDeclared,
-} from '@/ui/notification-routes/diplomacy-routes';
+} from '@/application/notification-routes/diplomacy-routes';
 import {
   formatEconomyTreasuryStrainMessage,
   routeDroppedProductionItem,
   routeEconomyTreasuryStrain,
   routeFactionTransition,
-} from '@/ui/notification-routes/empire-routes';
+} from '@/application/notification-routes/empire-routes';
 import {
   routeSabotageReliefDiscovered,
   routeCityFlipped,
@@ -53,10 +53,10 @@ import {
   routeSpyExpelled,
   routeSpyTurned,
   ESPIONAGE_NOTIFICATION_ROUTES,
-} from '@/ui/notification-routes/espionage-routes';
-import { routeBarbarianSpawned } from '@/ui/notification-routes/map-routes';
-import { getNotificationTargetsForEvent } from '@/ui/notification-routes/notification-audience';
-import { type NotificationSink } from '@/ui/notification-routes/notification-sink';
+} from '@/application/notification-routes/espionage-routes';
+import { routeBarbarianSpawned } from '@/application/notification-routes/map-routes';
+import { getNotificationTargetsForEvent } from '@/application/notification-routes/notification-audience';
+import { type NotificationSink } from '@/application/notification-routes/notification-sink';
 import {
   routeEraAdvanced,
   routeLegendaryWonder,
@@ -65,14 +65,14 @@ import {
   routeWorldRaceLaunchBegun,
   routeWorldRaceCompleted,
   routeWorldRaceEntryMooted,
-} from '@/ui/notification-routes/world-routes';
+} from '@/application/notification-routes/world-routes';
 import {
   ESPIONAGE_NOTIFICATION_EVENT_TYPES,
   findUncoveredEspionageNotifications,
   getEspionageNotificationAudience,
   type EspionageNotificationEvent,
   type EspionageNotificationEventType,
-} from '@/ui/notification-routes/espionage-notification-audience';
+} from '@/application/notification-routes/espionage-notification-audience';
 import { worldAgeFromNumber } from '@/systems/era-types';
 import { completeCivs } from '../helpers/complete-civs';
 

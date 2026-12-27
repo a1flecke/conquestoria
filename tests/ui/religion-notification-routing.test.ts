@@ -6,7 +6,7 @@ import {
   routeReligionCityConverted,
   routeLoyaltyWarning,
   routeCityDefected,
-} from '@/ui/notification-routes/religion-routes';
+} from '@/application/notification-routes/religion-routes';
 
 // Deliberately a separate file from notification-routing.test.ts: that file mocks
 // @/systems/discovery-system at module scope with a narrow hardcoded stub built for an

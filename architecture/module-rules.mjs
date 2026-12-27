@@ -36,7 +36,7 @@ const TRADE_MODULES = [
   `${S}/trade-caravan-system`,
 ];
 
-const NR = 'src/ui/notification-routes';
+const NR = 'src/application/notification-routes';
 const NOTIFICATION_DOMAIN_ROUTERS = `${NR}/*-routes`;
 
 export const MODULE_RULES = [
@@ -77,7 +77,7 @@ export const MODULE_RULES = [
   {
     id: 'crisis-internals-not-in-ui-or-renderer',
     kind: 'forbidden-import',
-    from: ['src/ui/**', 'src/renderer/**'],
+    from: ['src/ui/**', `${NR}/**`, 'src/renderer/**'],
     to: CRISIS_MODULES,
     why: 'UI and renderer reach crisis behaviour through the crisis-system barrel or a controller, so the implementation modules stay free to be re-split.',
   },
@@ -212,7 +212,16 @@ export const MODULE_RULES = [
     id: 'notification-routers-below-presentation-and-app',
     kind: 'forbidden-import',
     from: `${NR}/**`,
-    to: ['src/application/**', 'src/renderer/**', 'src/adapters/input/**'],
+    to: [
+      'src/application/*',
+      'src/application/controllers/**',
+      'src/application/map-intents/**',
+      'src/application/notifications/**',
+      'src/application/presentation/**',
+      'src/application/view-models/**',
+      'src/renderer/**',
+      'src/adapters/input/**',
+    ],
     why: 'Routers decide who is told what; presentation registrars and controllers call them. A router reaching up would let delivery wiring leak into recipient rules.',
   },
   {
@@ -438,7 +447,7 @@ export const MODULE_RULES = [
   {
     id: 'event-chain-engine-not-in-ui-or-renderer',
     kind: 'forbidden-import',
-    from: ['src/ui/**', 'src/renderer/**'],
+    from: ['src/ui/**', `${NR}/**`, 'src/renderer/**'],
     to: EVENT_CHAIN_ENGINE_MODULES,
     why: 'UI and renderer consume event-chain-presentation, never internal event-chain engine modules (#990, #1981).',
   },

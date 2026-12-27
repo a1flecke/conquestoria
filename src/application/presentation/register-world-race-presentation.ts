@@ -8,14 +8,14 @@
  * with the single-civ-scoped event-chain conclusion above it).
  */
 import type { PresentationRegistrar } from '@/application/presentation/register-all';
-import { type NotificationSink } from '@/ui/notification-routes/notification-sink';
+import { type NotificationSink } from '@/application/notification-routes/notification-sink';
 import {
   routeWorldRaceUnlocked,
   routeWorldRaceLaunchBegun,
   routeWorldRaceCompleted,
   routeWorldRaceEntryMooted,
   routeLegacyStageReached,
-} from '@/ui/notification-routes/world-routes';
+} from '@/application/notification-routes/world-routes';
 import { buildWorldRaceConclusionMomentItem } from '@/systems/world-race-presentation';
 
 export const registerWorldRacePresentation: PresentationRegistrar = (bus, ctx) => {

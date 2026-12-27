@@ -5,7 +5,7 @@ paths:
   - "src/systems/diplomacy-war.ts"
   - "src/ui/campaign-setup.ts"
   - "src/ui/hotseat-setup.ts"
-  - "src/ui/notification-routes/world-routes.ts"
+  - "src/application/notification-routes/world-routes.ts"
   - "tests/**/*graduation*"
 ---
 # Balance: City-State Graduation

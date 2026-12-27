@@ -1,4 +1,4 @@
-// src/ui/notification-routes/crisis-routes.ts
+// src/application/notification-routes/crisis-routes.ts
 // #1250: crises, event chains, the witness/ally interactions around them, and the met-civ-gated
 // world-pressure fan-out. Each router states its own recipient rule in its comment.
 import type { GameEvents, GameState } from '@/core/types';

@@ -12,8 +12,8 @@
  * only its own toast, unchanged.
  */
 import type { PresentationRegistrar } from '@/application/presentation/register-all';
-import { routeEventChainStarted, routeEventChainResolved } from '@/ui/notification-routes/crisis-routes';
-import { type NotificationSink } from '@/ui/notification-routes/notification-sink';
+import { routeEventChainStarted, routeEventChainResolved } from '@/application/notification-routes/crisis-routes';
+import { type NotificationSink } from '@/application/notification-routes/notification-sink';
 import { buildEventChainConclusionMomentItem } from '@/systems/event-chain-presentation';
 
 export const registerEventChainPresentation: PresentationRegistrar = (bus, ctx) => {

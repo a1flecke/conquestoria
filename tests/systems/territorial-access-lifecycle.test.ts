@@ -21,7 +21,7 @@ import { applyStandingOrders } from '@/engine/turn/round-phases/per-civ/standing
 import { resolveCivDefinition } from '@/systems/civ-registry';
 import { resolveUnitMoveIntent, executeUnitMove } from '@/systems/unit-movement-system';
 import { emitAccessLossNotices, findUnitsStrandedByAccessLoss } from '@/systems/territorial-access';
-import { routeAccessLost } from '@/ui/notification-routes/diplomacy-routes';
+import { routeAccessLost } from '@/application/notification-routes/diplomacy-routes';
 import {
   addUnit, asPlayer, makeTerritorialWorld, setVassal, setWar, signBoth, type TerritorialWorld,
 } from './helpers/territorial-fixture';

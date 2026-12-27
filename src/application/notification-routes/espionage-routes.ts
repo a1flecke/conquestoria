@@ -1,4 +1,4 @@
-// src/ui/notification-routes/espionage-routes.ts
+// src/application/notification-routes/espionage-routes.ts
 // #1250: espionage consequences and the exhaustive route table. Recipients come from
 // getEspionageNotificationAudience (the espionage audience contract), never re-derived here.
 import type { GameEvents, GameState, SpyMissionType, SpyPromotion } from '@/core/types';

@@ -5,8 +5,8 @@ import {
   routeGrandContestClosingSoon,
   routeGrandContestOpened,
   routeGrandContestPrizeFaded,
-} from '@/ui/notification-routes/world-routes';
-import type { NotificationSink } from '@/ui/notification-routes/notification-sink';
+} from '@/application/notification-routes/world-routes';
+import type { NotificationSink } from '@/application/notification-routes/notification-sink';
 import { createContestGame, giveCapital, majorIds } from '../../helpers/grand-contest-fixture';
 
 // #1693: Grand Contest notifications. Recipient rule: every living major civilization; a champion is named only to a

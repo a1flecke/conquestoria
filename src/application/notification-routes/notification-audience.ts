@@ -1,4 +1,4 @@
-// src/ui/notification-routes/notification-audience.ts
+// src/application/notification-routes/notification-audience.ts
 // #1250: THE audience authority for events whose recipients are derived from state rather than carried on
 // the event (today: territory tile flips). Domain routers ask this module who may be told; none of them
 // re-derives an audience. A leaf below every router.

@@ -2,7 +2,7 @@ import type { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import { getMinorCivNotification } from '@/ui/minor-civ-notifications';
 import type { MinorCivNotificationEvent } from '@/ui/minor-civ-notifications';
-import type { NotificationSink } from '@/ui/notification-routes/notification-sink';
+import type { NotificationSink } from '@/application/notification-routes/notification-sink';
 
 interface MinorCivNotificationListenerOptions {
   appendToCivLog: NotificationSink;
