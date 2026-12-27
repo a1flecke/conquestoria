@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type {
   BeastsMode,
   CustomCivDefinition,
@@ -18,7 +18,7 @@ import { createSetupSection, createSetupShell } from '@/adapters/ui/setup-shell'
 import { markModal } from '@/adapters/ui/modal-contract';
 import { createGameButton, setButtonDisabled } from '@/adapters/ui/ui-kit';
 import { createOpponentChallengeSelector } from '@/adapters/ui/opponent-challenge-selector';
-import { selectAIRoster } from '@/systems/ai-roster-selection';
+import { selectAIRoster } from '@/engine/setup/ai-roster-selection';
 import { getMaxCivilizationsForSetup } from '@/systems/geo-start-capacity';
 import { START_STYLE_DESCRIPTIONS, START_STYLE_LABELS, START_STYLE_ORDER } from '@/adapters/ui/start-style-copy';
 import type { CampaignSetupCallbacks, CampaignSetupOptions } from '@/application/campaign-entry-panel-views';

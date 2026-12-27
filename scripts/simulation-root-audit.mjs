@@ -227,7 +227,7 @@ function resolveOrigin(checker, root, origins, expression) {
     if (!declaration) return;
     const path = relative(root, declaration.getSourceFile().fileName);
     const name = declaration.name?.getText();
-    if (path === 'src/systems/record-entry.ts' && name === 'requireIndex') {
+    if (path === 'src/kernel/record-entry.ts' && name === 'requireIndex') {
       return memberOrigin(resolveOrigin(checker, root, origins, node.arguments[0]));
     }
     if (path === 'src/kernel/immutability.ts' && name === 'draftOf') {

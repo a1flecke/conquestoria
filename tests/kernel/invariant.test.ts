@@ -9,7 +9,7 @@ import {
   installInvariantThrowDefault,
   setInvariantThrowOverride,
   setInvariantViolationSink,
-} from '@/systems/invariant';
+} from '@/kernel/invariant';
 import { createNewGame } from '@/engine/setup/game-state';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { executeValidatedUnitMove } from '@/systems/unit-movement-system';
@@ -46,7 +46,8 @@ describe('invariant() and assertNever() (#1994)', () => {
     expect(() => invariant(false, 'node default')).toThrow(InvariantError);
 
     installInvariantThrowDefault(false);
-    expect(() => invariant(false, 'production browser build')).not.toThrow();
+    const breakInProduction = (): void => invariant(false, 'production browser build');
+    breakInProduction();
     expect(getRecordedInvariantViolations()).toEqual([{ message: 'production browser build' }]);
 
     installInvariantThrowDefault(true);
@@ -58,7 +59,8 @@ describe('invariant() and assertNever() (#1994)', () => {
     const sink = vi.fn();
     setInvariantViolationSink(sink);
 
-    expect(() => invariant(false, 'prod violation', { turn: 7 })).not.toThrow();
+    const breakInProduction = (): void => invariant(false, 'prod violation', { turn: 7 });
+    breakInProduction();
     expect(sink).toHaveBeenCalledTimes(1);
     expect(sink).toHaveBeenCalledWith({ message: 'prod violation', context: { turn: 7 } });
     expect(getRecordedInvariantViolations()).toEqual([{ message: 'prod violation', context: { turn: 7 } }]);

@@ -1,6 +1,6 @@
 import type { GameState } from '@/core/types';
 import type { GameSession, UnpublishedStateWriter } from '@/application/ports';
-import { freezePublishedState } from '@/systems/published-state-freeze';
+import { freezePublishedState } from '@/kernel/published-state-freeze';
 
 /**
  * A session plus the restricted writer for the few transitions that must NOT

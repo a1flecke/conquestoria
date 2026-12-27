@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 /**
  * Air commands: intercept, rebase, air missions, paradrop and air assault (#1223 typed failures) (#1243), split out of `selection-unit-commands.ts`.
  * Callbacks are moved verbatim; each reaches selection through the `SelectionCore` handle.

@@ -14,7 +14,7 @@ import type { SaveEntrySource } from '@/application/ports';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 import { isUnitConcealedFrom } from '@/systems/concealment';
-import { collectGameStateViolations, formatGameStateViolations } from '@/systems/state-invariants';
+import { collectGameStateViolations, formatGameStateViolations } from '@/engine/state-invariants';
 import { getTradeRouteQuote } from '@/systems/trade-route-economy';
 import { getReserveBalance } from '@/systems/resource-reserve-system';
 import { resourceGoodId } from '@/systems/trade-good-definitions';

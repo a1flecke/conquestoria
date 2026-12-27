@@ -1,5 +1,5 @@
 import type { Result } from '@/kernel/result';
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { ActiveCrisis, City, GameState } from '@/core/types';
 import type { EventBus } from '@/kernel/event-bus';
 import { getCityAppeaseCost } from './faction-commands';

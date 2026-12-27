@@ -53,23 +53,34 @@ export function countWeakAssertionsInSource(sourceText, fileName = 'test.ts') {
 
 /** Measured folders. Kernel and worldgen tests moved out of tests/systems (#2056) and stay covered. */
 const MEASURED_DIRS = ['tests/systems', 'tests/kernel', 'tests/engine/worldgen'];
+/** Single tests that moved from tests/systems into a folder that is not measured (#2056); they stay covered too. */
+const MEASURED_FILES = [
+  'tests/application/big-moment-queue.test.ts',
+  'tests/application/pacing-audit.test.ts',
+  'tests/engine/ai/ai-decision-debug.test.ts',
+  'tests/engine/setup/ai-roster-selection.test.ts',
+];
 
 /** Measure weak assertion counts per test file under the measured folders. */
 export function measureWeakAssertions(root = ROOT) {
   const counts = {};
+  const measure = (full) => {
+    const rel = toPosix(relative(root, full));
+    const n = countWeakAssertionsInSource(readFileSync(full, 'utf8'), rel);
+    if (n > 0) counts[rel] = n;
+  };
   const walk = (dir) => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       const full = join(dir, entry.name);
       if (entry.isDirectory()) {
         walk(full);
       } else if (entry.isFile() && /\.test\.tsx?$/.test(entry.name)) {
-        const rel = toPosix(relative(root, full));
-        const n = countWeakAssertionsInSource(readFileSync(full, 'utf8'), rel);
-        if (n > 0) counts[rel] = n;
+        measure(full);
       }
     }
   };
   for (const dir of MEASURED_DIRS) walk(join(root, dir));
+  for (const file of MEASURED_FILES) measure(join(root, file));
   const sorted = {};
   for (const key of Object.keys(counts).sort()) sorted[key] = counts[key];
   return sorted;

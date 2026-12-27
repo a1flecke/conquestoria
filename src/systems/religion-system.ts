@@ -1,5 +1,5 @@
 import type { Result } from '@/kernel/result';
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { City, CityFaith, GameState, HexCoord, Religion, ReligionBoon } from '@/core/types';
 import type { EventBus } from '@/kernel/event-bus';
 import { createSimulationRng } from '@/kernel/simulation-rng';

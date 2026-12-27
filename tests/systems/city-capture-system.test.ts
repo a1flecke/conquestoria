@@ -28,7 +28,7 @@ import {
 import { transferLegendaryWondersForCity } from '@/systems/legendary-wonder-ownership';
 import { getLegendaryWonderCivYieldBonus, getLegendaryWonderCityYieldBonus } from '@/systems/legendary-wonder-system';
 import { createSpyFromUnit } from '@/systems/espionage-spy-lifecycle';
-import { assertEspionageSpyIntegrity } from '@/systems/state-invariants/content-invariants';
+import { assertEspionageSpyIntegrity } from '@/engine/state-invariants/content-invariants';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });

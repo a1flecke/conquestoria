@@ -1,5 +1,5 @@
 import type { WorkingState } from '@/core/working-state';
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { City, GameEvents, GameMap, GameState, HexCoord, TerrainType, TerritoryFrontierState } from '@/core/types';
 import { BUILDINGS } from './city-system';
 import { mapDistance, hexKey, mapHexesInRange, wrapHexCoord } from '@/kernel/hex-utils';

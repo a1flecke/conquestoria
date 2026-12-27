@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 // #990: event-chain onset eligibility and scheduling — mirrors
 // crisis-scheduling.ts's role for crises (per-civ era/cooldown/cap gating,
 // then a chain-specific eligibility predicate). AI civs resolve their onset

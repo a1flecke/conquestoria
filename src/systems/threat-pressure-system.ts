@@ -1,6 +1,6 @@
 import { published } from '@/kernel/event-bus';
 import type { PendingEvent, CommandOutcome } from '@/kernel/event-bus';
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { BarbarianCamp, City, PirateFleet, GameState, GameMap, HexCoord } from '@/core/types';
 import { getBlockingMapEntityKeysForOwner } from './unit-movement-legality';
 import type { AIStrategicPlan, CivPressureLedger } from '@/core/types/ai';

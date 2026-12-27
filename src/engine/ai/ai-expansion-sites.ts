@@ -24,7 +24,7 @@ import { hexKey, mapHexesInRange, mapNeighbors } from '@/kernel/hex-utils';
 import { getMovementStepCostFor, movementStepCostParamsForType } from '@/systems/unit-movement-cost';
 import { isPositionCoastal } from '@/systems/city-system';
 import { evaluateExpansionTarget } from './ai-strategy';
-import { entryOf, requireIndex } from '@/systems/record-entry';
+import { entryOf, requireIndex } from '@/kernel/record-entry';
 
 /**
  * How far from an operational anchor a site may sit. This is a COST bound, not a

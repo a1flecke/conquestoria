@@ -1,5 +1,5 @@
-import { entryOf } from '@/systems/record-entry';
-import { requireIndex } from '@/systems/record-entry';
+import { entryOf } from '@/kernel/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import { notifyCanvasAssetReady } from '../canvas-asset-ready';
 import { derivePalette } from './sprite-system';
 import {

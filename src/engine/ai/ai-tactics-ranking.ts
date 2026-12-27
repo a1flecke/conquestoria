@@ -11,7 +11,7 @@ import { buildObservedCombatContext } from '@/systems/combat-context';
 import { selectDefenderForAttack } from '@/systems/combat-defense-strength';
 import { estimateCombatEraForViewer } from '@/systems/era-resolution';
 import { resolveOpponentChallenge } from '@/systems/opponent-challenge';
-import { entryOf } from '@/systems/record-entry';
+import { entryOf } from '@/kernel/record-entry';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { createOperationalRouting } from './ai-operational-routing';
 import type { AITacticalAction, AITacticalContext } from './ai-tactics-prediction';

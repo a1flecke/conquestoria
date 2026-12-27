@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import { Camera } from '@/application/view-models/camera';
 import type { InputCallbacks } from '@/application/ports';
 

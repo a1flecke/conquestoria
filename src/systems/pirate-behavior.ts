@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { CombatResult, GameState, HexCoord, Unit, UnitType } from '@/core/types';
 import { perceiveLocally, type PirateFactionView } from './actor-perception';
 import type {

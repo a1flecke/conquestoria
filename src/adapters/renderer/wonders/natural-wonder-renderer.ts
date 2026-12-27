@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import { markTimeVaryingPaint, withAmbientBounds } from '../paint-clock';
 import type { TilePresentationKind } from '@/application/view-models/tile-presentation';
 import { drawNaturalWonderSpectacleEffects } from '@/adapters/renderer/wonders/natural-wonder-effects-renderer';

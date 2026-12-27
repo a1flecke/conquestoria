@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { City, CrisisArchetype, GameState, HexCoord, HexTile, TerrainType } from '@/core/types';
 import type { OpponentChallenge } from '@/core/types/ai';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';

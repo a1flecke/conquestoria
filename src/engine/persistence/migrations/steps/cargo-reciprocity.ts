@@ -1,5 +1,5 @@
 import type { GameState, Unit } from '@/core/types';
-import { entryOf } from '@/systems/record-entry';
+import { entryOf } from '@/kernel/record-entry';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { getTransportCapacity, getUnitCargoSize, isNavalTransportUnit } from '@/systems/transport-system';
 

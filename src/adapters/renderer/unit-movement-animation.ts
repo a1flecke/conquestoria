@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { GameMap, HexCoord, Unit } from '@/core/types';
 import type { UnitMotionState } from '@/adapters/renderer/unit-visual-resolver';
 import { nearestWrappedCoord } from '@/adapters/renderer/wrap-rendering';

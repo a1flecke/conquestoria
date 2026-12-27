@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 // src/systems/production-decision.ts
 // Production-decision arc: ONE pure, read-only answer to "what happens if I leave this city's production as it is, buy
 // the item, or change the queue?" It exists so the city panel can explain consequences from the same numbers the

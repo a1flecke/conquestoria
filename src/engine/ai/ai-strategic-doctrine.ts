@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { City, GameState, Unit } from '@/core/types';
 import type { OpponentChallenge } from '@/core/types/ai';
 import { getCapitalCity } from '@/systems/capital-system';

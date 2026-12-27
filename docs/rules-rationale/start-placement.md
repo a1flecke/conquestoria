@@ -15,7 +15,7 @@ data. Why: `docs/rules-rationale/game-systems.md` → "Start placement".
   frozen share, room for a second city on the same landmass, and, on real-world maps, the polar latitude band
   (`geo-latitude.ts`, shared with the map generator). `START_FLOORS` has a `major` and a `city-state` row; a placed
   start never fails its row. Tune numbers in that table only, never per map.
-- **`src/systems/start-site-selection.ts` is the one selection.** Distance is a hard constraint
+- **`src/engine/worldgen/start-site-selection.ts` is the one selection.** Distance is a hard constraint
   (`MIN_MAJOR_CIV_START_DISTANCE` between free-placed starts), the objective is the weakest start's score, and the
   seed draws among near-best layouts, so different seeds give different good starts. `findStartPositions`
   (procedural, balanced, single-continent), `placeCivilizationStarts` (real-world Anywhere placement and True Start
@@ -82,7 +82,7 @@ A human may be offered up to three homelands on turn 1 (the placed start plus up
 - **The panel** (`src/adapters/ui/homeland-panel.ts`, registry id `homeland`, transient group so a hot-seat handoff closes it) is opened by `homeland-panel-controller.ts`. It is offered once per seat, from `showRequiredChoicesIfNeeded` only when no required choice is on screen (so it never competes with the research pick), and opened again through the registry. A pick calls `confirmHomeland` through the session and recentres the camera on it; the map itself is the preview. The panel remembers the seat it was drawn for and closes on any publication where the viewer changed or the choice is no longer live, so one seat's options are never left up for another (pinned in `homeland-panel-controller.test.ts`).
 - **The choice is derived, never a phase.** `getActiveHomelandChoice` (`start-placement-system.ts`) is live only on turn 1, while the civilization has no city, and while its settler and warrior stand together on `options[selected]`. A stale `Civilization.homelandChoice` in a save is therefore inert; no clearing code or new round phase exists (the phase order is pinned).
 - **One executor.** `confirmHomeland(state, civId, index)` re-runs the active check, validates the index and that the tile is a legal spawn tile, moves both units immutably, rebuilds the civilization's visibility as if the game had started there, and returns a typed `ConfirmHomelandDenial` (`not-active` | `bad-index` | `occupied`) with copy in `CONFIRM_HOMELAND_MESSAGES`. It touches no other seat.
-- Pinned by `tests/systems/homeland-options.test.ts`, `tests/core/homeland-reservation.test.ts`, `tests/systems/homeland-choice.test.ts` and the `homeland:` configs of `start-outcome-matrix.test.ts`. Descriptions (`describeHomelandSite`) read only the land within two hexes, i.e. what a settler sees.
+- Pinned by `tests/engine/worldgen/homeland-options.test.ts`, `tests/core/homeland-reservation.test.ts`, `tests/systems/homeland-choice.test.ts` and the `homeland:` configs of `start-outcome-matrix.test.ts`. Descriptions (`describeHomelandSite`) read only the land within two hexes, i.e. what a settler sees.
 
 ## Start placement: decisions that still hold (#1837)
 

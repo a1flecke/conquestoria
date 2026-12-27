@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { GameState, HexCoord, Unit, UnitType, VisibilityMap } from '@/core/types';
 import type { EventBus } from '@/kernel/event-bus';
 import { getVisibility } from '@/systems/fog-of-war';

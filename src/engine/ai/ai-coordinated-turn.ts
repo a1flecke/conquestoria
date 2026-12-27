@@ -6,7 +6,7 @@
 import type { GameState } from '@/core/types';
 import type { EventBus } from '@/kernel/event-bus';
 import { hexKey } from '@/kernel/hex-utils';
-import { entryOf } from '@/systems/record-entry';
+import { entryOf } from '@/kernel/record-entry';
 import { withUnit } from '@/systems/unit-record';
 import { executeAction, type CoordinatedOrders } from './ai-major-turn';
 import type { AIOperationalRouting } from './ai-operational-routing';

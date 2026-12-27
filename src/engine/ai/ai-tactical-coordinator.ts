@@ -18,7 +18,7 @@ import { getMajorCiv } from '@/systems/civilization-liveness';
 import { getVisibility } from '@/systems/fog-of-war';
 import { getNavalEnduranceStatus } from '@/systems/naval-endurance';
 import { OPPONENT_CHALLENGE_PROFILES, resolveOpponentChallenge } from '@/systems/opponent-challenge';
-import { entryOf } from '@/systems/record-entry';
+import { entryOf } from '@/kernel/record-entry';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { canSpendUnitAction } from '@/systems/unit-order-state';
 import { hasAICombatRole } from '@/systems/unit-strategic-roles';

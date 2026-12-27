@@ -12,7 +12,7 @@ import {
 } from '@/systems/air-operations-system';
 import { declareMajorWar } from '@/systems/diplomacy-system';
 import { hexKey, mapDistance, mapHexesInRange } from '@/kernel/hex-utils';
-import { deepFreeze } from '@/systems/published-state-freeze';
+import { deepFreeze } from '@/kernel/published-state-freeze';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { buildSpawnPlacementIndex, isLegalSpawnTile } from '@/systems/unit-spawn-placement';

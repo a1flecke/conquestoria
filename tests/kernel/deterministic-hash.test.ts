@@ -214,7 +214,7 @@ const SITES: Array<[path: string, uses: string[]]> = [
   ['src/engine/setup/game-state.ts', ['rolling31Signed']],
   ['src/engine/turn/round-phases/per-civ/general-candidates.ts', ['lehmerFoldByCodePoint']],
   ['src/adapters/renderer/sprite-overlay.ts', ['djb2XorUnsigned']],
-  ['src/systems/ai-roster-selection.ts', ['fnv1a32']],
+  ['src/engine/setup/ai-roster-selection.ts', ['fnv1a32']],
   // stableAirLossRoll moved verbatim with resolveAirBaseLoss into the air-base-loss leaf.
   ['src/systems/air-base-loss.ts', ['fnv1a32CodePointLead']],
   ['src/systems/barbarian-system.ts', ['rolling31UnsignedByCodePoint']],
@@ -229,7 +229,7 @@ const SITES: Array<[path: string, uses: string[]]> = [
   ['src/kernel/simulation-rng.ts', ['rolling31Signed']],
   ['src/systems/stampede-route-system.ts', ['fnv1a32']],
   ['src/systems/stampede-system.ts', ['fnv1a32']],
-  ['src/systems/start-placement-system.ts', ['fnv1a32']],
+  ['src/engine/worldgen/start-placement-system.ts', ['fnv1a32']],
   // The building-icon animation phase; it called sprite-overlay's hashCode (the same djb2 value) until #2056 B4.
   ['src/adapters/ui/city-panel-building-icon.ts', ['djb2XorUnsigned']],
 ];

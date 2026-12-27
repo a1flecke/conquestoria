@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 /**
  * #887 MR1 — the Great General campaign chronicle: a transition-owned career
  * ledger + pure aggregation.

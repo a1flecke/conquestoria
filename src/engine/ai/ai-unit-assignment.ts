@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { UnitType } from '@/core/types';
 import type { AIStrategicObjective, AIStrategicPlan, AIStrategicRole, DemandShortfall, MajorCivPlanPortfolio } from '@/core/types/ai';
 import { copyObjectiveTarget } from '@/systems/ai-objective-target';

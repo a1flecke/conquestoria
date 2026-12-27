@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { GameMap, HexCoord, HexTile, TerrainType, VisibilityMap } from '@/core/types';
 import { hexToPixel, mapHexesInRange, mapNeighbors, HEX_CORNERS_POINTY, hexKey } from '@/kernel/hex-utils';
 import { Camera } from '@/application/view-models/camera';

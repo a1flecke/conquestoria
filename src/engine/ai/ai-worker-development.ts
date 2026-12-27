@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { City, GameState, ResourceYield, Unit } from '@/core/types';
 import type { KnownMap } from '@/systems/actor-perception';
 import type { HexCoord } from '@/kernel/hex';

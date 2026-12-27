@@ -10,7 +10,7 @@ import type { GameState, HexCoord, Unit } from '@/core/types';
 import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
 import { getAirAssaultTargets, getParadropTargets } from '@/systems/airborne-system';
 import { getUnitAttackProfile } from '@/systems/attack-targeting';
-import { entryOf } from '@/systems/record-entry';
+import { entryOf } from '@/kernel/record-entry';
 import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { isZocEligibleCombatUnit } from '@/systems/zone-of-control-system';

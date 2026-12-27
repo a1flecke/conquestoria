@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 // src/adapters/ui/espionage-panel.ts
 import { DEBRIEF_TURNS, PROMOTION_XP_THRESHOLD } from '@/systems/espionage-presentation';
 import {

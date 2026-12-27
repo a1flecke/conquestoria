@@ -1,5 +1,5 @@
 import type { Draft } from '@/kernel/immutability';
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import { rolling31Signed } from '@/kernel/deterministic-hash';
 import type { GameMap, HexCoord, ResourceYield } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';

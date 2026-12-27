@@ -8,7 +8,7 @@ import { cityDistance, isCityCenterTerrain, MIN_CITY_CENTER_DISTANCE } from '@/s
 import { findStartPositions, StartPlacementError } from '@/engine/worldgen/map-generator';
 import { MIN_MAJOR_CIV_START_DISTANCE, getStartPositionDistance } from '@/systems/start-spacing';
 import { getStartFood, isFertileStart, MIN_START_FOOD } from '@/systems/start-fertility';
-import { placeCivilizationStarts } from '@/systems/start-placement-system';
+import { placeCivilizationStarts } from '@/engine/worldgen/start-placement-system';
 import { createStartViabilityIndex } from '@/systems/start-viability';
 import { normalizeLoadedState as normalizeLoadedStateForTest } from '@/engine/persistence/save-state-normalization';
 import { simTimeout } from '../helpers/sim-timeout';

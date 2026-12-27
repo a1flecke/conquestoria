@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import { createGameButton } from '@/adapters/ui/ui-kit';
 import type { NetworkPanelCallbacks, NetworkPanelModel } from '@/application/view-models/network-panel-model';
 

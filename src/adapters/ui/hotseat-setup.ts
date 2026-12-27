@@ -1,7 +1,7 @@
-import { entryOf } from '@/systems/record-entry';
+import { entryOf } from '@/kernel/record-entry';
 import type { Draft } from '@/kernel/immutability';
 import { appendElement, appendText } from '@/adapters/ui/dom-text';
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type {
   CustomCivDefinition,
   HotSeatConfig,
@@ -22,7 +22,7 @@ import { markModal } from '@/adapters/ui/modal-contract';
 import { createOpponentChallengeSelector } from '@/adapters/ui/opponent-challenge-selector';
 import { createGameButton, setButtonDisabled, VARIANT_STYLES } from '@/adapters/ui/ui-kit';
 import { getMaxCivilizationsForSetup } from '@/systems/geo-start-capacity';
-import { selectAIRoster } from '@/systems/ai-roster-selection';
+import { selectAIRoster } from '@/engine/setup/ai-roster-selection';
 import { START_STYLE_DESCRIPTIONS, START_STYLE_LABELS, START_STYLE_ORDER } from '@/adapters/ui/start-style-copy';
 import type { HotSeatSetupCallbacks, HotSeatSetupOptions } from '@/application/campaign-entry-panel-views';
 import { replaceSetupOverlay } from '@/adapters/ui/setup-overlays';

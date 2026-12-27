@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildPacingAudit } from '@/systems/pacing-audit';
+import { buildPacingAudit } from '@/application/pacing-audit';
 import { BUILDINGS, TRAINABLE_UNITS } from '@/systems/city-system';
 import { getUnitUsefulLifetimeWarnings } from '@/systems/research-pacing-model';
 

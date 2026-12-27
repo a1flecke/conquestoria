@@ -1,6 +1,6 @@
 import type { LegendaryWonderCompletionCeremonyItem } from '@/systems/legendary-wonder-completion-presentation';
 import type { CeremonyPanelViews, LegendaryWonderCompletionCeremonyAction } from '@/application/panel-views-port';
-import { createBigMomentQueue, type BigMomentQueue } from '@/systems/big-moment-queue';
+import { createBigMomentQueue, type BigMomentQueue } from '@/application/big-moment-queue';
 
 export interface LegendaryWonderCompletionQueueOptions {
   container: HTMLElement;

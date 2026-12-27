@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import { hexToPixel, HEX_CORNERS_POINTY } from '@/kernel/hex-utils';
 import type { BorderTensionPresentation } from '@/systems/border-confrontation';
 import type { Camera } from '@/application/view-models/camera';

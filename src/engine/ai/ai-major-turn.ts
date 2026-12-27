@@ -1,5 +1,5 @@
 import { landmassOf, nearestOnLandmass } from './ai-nearest-on-landmass';
-import { entryOf, requireIndex } from '@/systems/record-entry';
+import { entryOf, requireIndex } from '@/kernel/record-entry';
 import type { EventBus } from '@/kernel/event-bus';
 import { normalizeOpponentAIState } from '@/engine/ai/opponent-ai-state';
 import {

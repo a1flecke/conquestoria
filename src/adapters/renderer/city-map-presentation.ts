@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { BuildingCategory, City, CityMaturity, GameState } from '@/core/types';
 import { getCapitalCityId } from '@/systems/capital-system';
 import { CITY_MATURITY_DEFINITIONS } from '@/systems/city-maturity-system';

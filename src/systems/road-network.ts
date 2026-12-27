@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { City, GameState, HexCoord } from '@/core/types';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { getRoundRoadConnectivityBucket, mapTileKeys } from './map-tile-keys';

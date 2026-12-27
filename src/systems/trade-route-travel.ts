@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 // src/systems/trade-route-travel.ts
 // #1502 MR05: how long a trader's leg takes, from the *same* movement model the executor spends.
 //

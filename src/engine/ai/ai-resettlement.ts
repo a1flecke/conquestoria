@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { EventBus } from '@/kernel/event-bus';
 import type { GameMap, GameState, HexCoord, Unit } from '@/core/types';
 import { foundCityInState } from '@/systems/city-founding-system';

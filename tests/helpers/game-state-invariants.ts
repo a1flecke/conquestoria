@@ -4,16 +4,16 @@ import {
   collectGameStateViolations,
   formatGameStateViolations,
   GameStateInvariantError,
-} from '@/systems/state-invariants';
+} from '@/engine/state-invariants';
 import { assertSimulationEquivalent } from './deterministic-state';
 
 /**
  * #1957 — the unified `GameState` invariant oracle, as tests use it. The checks live in
- * `src/systems/state-invariants/` so the game runs them too (#1995): after every completed round in development, tests
+ * `src/engine/state-invariants/` so the game runs them too (#1995): after every completed round in development, tests
  * and e2e, and at autosave in production. This module adds the throwing form and the optional save/load round trip.
  */
-export * from '@/systems/state-invariants/content-invariants';
-export { GameStateInvariantError } from '@/systems/state-invariants';
+export * from '@/engine/state-invariants/content-invariants';
+export { GameStateInvariantError } from '@/engine/state-invariants';
 
 export interface AssertGameStateInvariantsOptions {
   /** Human-readable label included in failure messages (e.g. seed + step). */

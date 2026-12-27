@@ -203,7 +203,7 @@ Each MR is self-contained, green, and player-unbroken; flags keep incomplete sta
 - **Fairness smoke test:** the 150-turn reference game asserting the 50–120% crisis-count band and measurable AI yield/pop loss (guards against the policy accidentally neutralizing all pressure).
 - **Interaction limits:** once-per-crisis aid and one-active-sabotage negative tests; dispatch-objective expiry when the crisis resolves.
 - **AI restoration:** at veteran, an AI civ's workers restore devastated tiles within the recovery window and earn the resilience bonus; at explorer, the delay makes them miss it (both asserted — the delay knob must have teeth).
-- **Pacing gate:** `tests/systems/pacing-audit.test.ts` full-catalog run in stage 7, and at any stage that touches yields (`.claude/rules/balance-pacing-and-tech.md` requirement).
+- **Pacing gate:** `tests/application/pacing-audit.test.ts` full-catalog run in stage 7, and at any stage that touches yields (`.claude/rules/balance-pacing-and-tech.md` requirement).
 - **Reputation:** bilateral-update assertions for every interaction (both civs' relationship records move; witness set computed from mutual contact; human witnesses notified).
 
 ## Open items deferred to the implementation plan

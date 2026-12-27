@@ -1,6 +1,6 @@
 import type { GameState, HexCoord, Unit } from './ai-perception';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
-import { entryOf } from '@/systems/record-entry';
+import { entryOf } from '@/kernel/record-entry';
 import { takeFeasible } from './ai-feasible-shortlist';
 import { getOperationalRoute, type AIOperationalRouting } from './ai-operational-routing';
 

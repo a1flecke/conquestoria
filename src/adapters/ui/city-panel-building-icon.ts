@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import { escapeHtmlAttr } from '@/kernel/html-safety';
 import { PRODUCTION_ICON_FALLBACK } from '@/systems/city-production-presentation';
 import type { SpriteArt, UnitIconSource } from '@/application/ports';

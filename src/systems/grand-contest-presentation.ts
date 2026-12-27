@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 // #1693 Grand Contests: what one seat is shown. Validation reads the whole state; this projection does not.
 import { sanitizeHexColor } from '@/kernel/html-safety';
 import type { GrandContestEffect, GrandContestId, GrandContestMedal } from '@/core/types/grand-contests';

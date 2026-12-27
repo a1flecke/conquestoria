@@ -1,6 +1,6 @@
 import type { Result } from '@/kernel/result';
 import { withMajorCiv, requireMajorCiv } from '@/systems/civilization-liveness';
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import { fnv1a32 } from '@/kernel/deterministic-hash';
 import type {
   GameMap,
@@ -17,7 +17,7 @@ import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presenta
 import { withCivilizationContactsFromVisibility } from '@/systems/discovery-system';
 import { hasCurrentVisibleEvidence } from '@/systems/viewer-intel';
 import { isLegalSpawnTile } from '@/systems/unit-spawn-placement';
-import { solveMinCostAssignment } from '@/systems/min-cost-assignment';
+import { solveMinCostAssignment } from '@/kernel/min-cost-assignment';
 import { hexKey } from '@/kernel/hex-utils';
 import { createRng } from '@/kernel/deterministic-rng';
 import { getGeographicStartAnchor } from '@/systems/geographic-start-anchors';
@@ -26,7 +26,7 @@ import type { GeographicMapScript } from '@/systems/geo-map-data';
 import { isValidStartTile } from '@/systems/map-validation';
 import { createStartQualityIndex } from '@/systems/start-quality';
 import { getPolarRowBand } from '@/systems/geo-latitude';
-import { selectStartSites, type ScoredSite } from '@/systems/start-site-selection';
+import { selectStartSites, type ScoredSite } from '@/engine/worldgen/start-site-selection';
 import { MIN_CITY_CENTER_DISTANCE } from '@/systems/city-territory-system';
 import { LEGACY_START_STYLE_RULES, type StartStyleRules } from '@/systems/start-style';
 import { assignStartsByPreference } from '@/systems/start-preferences';

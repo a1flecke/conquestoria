@@ -26,7 +26,7 @@ import {
   invariant,
   setInvariantThrowOverride,
   setInvariantViolationSink,
-} from '@/systems/invariant';
+} from '@/kernel/invariant';
 import { createNewGame } from '@/engine/setup/game-state';
 import { EventBus } from '@/kernel/event-bus';
 import { createGameSession } from '@/application/game-session';

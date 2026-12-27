@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 /**
  * City / empire-management panel openers (#1242), split out of the monolithic
  * `panel-actions-controller.ts`. Covers the City panel and its production /

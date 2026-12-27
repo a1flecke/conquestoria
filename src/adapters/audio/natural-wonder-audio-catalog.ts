@@ -1,4 +1,4 @@
-import { entryOf } from '@/systems/record-entry';
+import { entryOf } from '@/kernel/record-entry';
 import type { LoopPoints } from './audio-catalog';
 import { WONDER_DEFINITIONS } from '@/systems/wonder-definitions';
 import { getWonderSpectacleRecipe } from '@/systems/wonder-spectacle/presentation';

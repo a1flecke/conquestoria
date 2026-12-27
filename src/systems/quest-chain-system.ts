@@ -1,5 +1,5 @@
 import { draftOf } from '@/kernel/immutability';
-import { requireIndex, withoutEntry } from '@/systems/record-entry';
+import { requireIndex, withoutEntry } from '@/kernel/record-entry';
 import { withMajorCiv, requireMajorCiv } from '@/systems/civilization-liveness';
 import type {
   GameState,

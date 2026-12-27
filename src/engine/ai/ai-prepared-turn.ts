@@ -33,7 +33,7 @@ import {
   getOutpostSiteDenial,
 } from '@/systems/resource-acquisition-system';
 import { buildKnownPathMap, knownCampKeys, settlerClosedKeys } from './ai-path-knowledge';
-import { entryOf, requireIndex } from '@/systems/record-entry';
+import { entryOf, requireIndex } from '@/kernel/record-entry';
 import { campClearingCandidate } from './ai-camp-clearing';
 export { buildKnownPathMap } from './ai-path-knowledge';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';

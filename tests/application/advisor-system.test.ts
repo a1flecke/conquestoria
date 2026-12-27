@@ -1,7 +1,7 @@
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import type { Draft } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
-import { deepFreeze } from '@/systems/published-state-freeze';
+import { deepFreeze } from '@/kernel/published-state-freeze';
 import { makeVassalageFixture } from '../systems/helpers/vassalage-fixture';
 import { applyDiplomaticAction } from '@/systems/diplomacy-system';
 import { describe, it, expect, afterEach } from 'vitest';

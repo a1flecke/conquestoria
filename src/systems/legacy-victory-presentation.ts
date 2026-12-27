@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 // Viewer-safe projections for the unified 5-path Goals Hub and Legacy Victory outcome screen (#1125).
 import { LEGACY_PATH_IDS, type LegacyPathId, type LegacyStage } from '@/core/types/legacy-victory';
 import { isMajorCivOwner } from '@/kernel/owner-kind';

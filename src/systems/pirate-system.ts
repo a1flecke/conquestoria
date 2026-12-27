@@ -1,6 +1,6 @@
-import { entryOf } from '@/systems/record-entry';
+import { entryOf } from '@/kernel/record-entry';
 import { draftOf } from '@/kernel/immutability';
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { EventBus } from '@/kernel/event-bus';
 import type { CombatResult, GameState, HexCoord, Unit } from '@/core/types';
 import type { PirateFactionState } from '@/core/pirate-state';

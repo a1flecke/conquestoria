@@ -46,7 +46,7 @@ const TRAINABLE_UNIT_DEFINITIONS: Array<TrainableUnitEntry & { pacing?: Building
   // band: 'marquee' (not 'power-spike' like Catapult/Ballista) — the dual Siege Warfare +
   // Fortresses gate and 125 cost push its estimated build time past the power-spike window's
   // era-4 ceiling (11 turns at 10 production/turn); marquee's wider [10,16] window fits the
-  // 13-turn estimate. See tests/systems/pacing-audit.test.ts.
+  // 13-turn estimate. See tests/application/pacing-audit.test.ts.
   { type: 'trebuchet',    name: 'Trebuchet',    cost: 125, techRequired: 'siege-warfare', requiredTechs: ['fortresses'], obsoletedByTech: 'black-powder', upgradesTo: 'cannon',                   pacing: { band: 'marquee', role: 'city-siege-specialist', impact: 1.2, scope: 'military', snowball: 1.05, urgency: 1, situationality: 1.3, unlockBreadth: 1 } },
   { type: 'ballista',     name: 'Ballista',     cost: 100, techRequired: 'siege-warfare',    materialCosts: hardRecipe('iron'),    obsoletedByTech: 'black-powder', upgradesTo: 'cannon',                      pacing: { band: 'power-spike', role: 'anti-unit-siege',      impact: 1.15, scope: 'military', snowball: 1,   urgency: 1,    situationality: 1.15, unlockBreadth: 1 } },
   { type: 'cannon',       name: 'Cannon',       cost: 120, techRequired: 'black-powder',                                      obsoletedByTech: 'mass-firepower', upgradesTo: 'artillery',    pacing: { band: 'power-spike', role: 'gunpowder-siege',      impact: 1.3,  scope: 'military', snowball: 1.2, urgency: 1.1,  situationality: 1.2,  unlockBreadth: 1 } },

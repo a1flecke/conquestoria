@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 /** Turn-boundary presentation: council interrupt, victory ceremony routing, audio snapshot, camera centering. */
 import { worldAgeFromNumber } from '@/systems/era-types';
 import { isCivUnitInBeastTerritory } from '@/systems/beast-system';

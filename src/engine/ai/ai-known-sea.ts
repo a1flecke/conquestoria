@@ -1,6 +1,6 @@
 import type { Unit } from '@/core/types';
 import type { HexCoord } from '@/kernel/hex';
-import { requireIndex, entryOf } from '@/systems/record-entry';
+import { requireIndex, entryOf } from '@/kernel/record-entry';
 import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
 import { getMovementCostForUnitInContext } from '@/systems/unit-movement-cost';
 

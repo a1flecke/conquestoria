@@ -219,7 +219,7 @@ function migrate() {
       if (!fixtures && text.includes('requireIndex(') && !source.text.includes('requireIndex(')) {
         const named = /import \{ ([^}\n]+) \} from '(@\/systems|\.)\/record-entry';/;
         if (named.test(text)) text = text.replace(named, "import { $1, requireIndex } from '$2/record-entry';");
-        else text = "import { requireIndex } from '@/systems/record-entry';\n" + text;
+        else text = "import { requireIndex } from '@/kernel/record-entry';\n" + text;
       }
       changes.set(source.fileName, text);
     }

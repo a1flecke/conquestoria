@@ -1,5 +1,5 @@
 import { workingStateOf } from '@/core/working-state';
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { Unit, UnitType, City, GameState, ResourceType, TrainableUnitEntry } from '@/core/types';
 import type { TradeGoodId } from '@/core/types/commerce';
 import type { ReserveLedger } from '@/core/types/commerce';

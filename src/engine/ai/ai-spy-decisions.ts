@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { EventBus } from '@/kernel/event-bus';
 import type { EspionageCivState, GameState, HexCoord, SpyMissionType } from './ai-perception';
 import type { MajorCivView } from '@/systems/actor-perception';

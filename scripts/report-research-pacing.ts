@@ -1,5 +1,5 @@
 import type { PacingBand } from '@/core/types';
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import {
   getRecommendedTechTurnWindow,

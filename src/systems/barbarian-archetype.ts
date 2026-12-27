@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { BarbarianRoleSlot, GameState, Unit } from '@/core/types';
 import { createStableIdentityRng } from '@/kernel/simulation-rng';
 import { mapDistance } from '@/kernel/hex-utils';

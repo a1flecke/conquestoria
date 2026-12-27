@@ -1,7 +1,7 @@
 import { dbGet, dbPut, dbDelete, dbGetAllKeys, dbBatch, type DbWriteOp } from './db';
 import type { GameState, SaveSlotMeta } from '@/engine/persistence/save-state-normalization';
 import { isRecord, isNonNegativeInteger } from '@/kernel/guards';
-import { collectGameStateViolations } from '@/systems/state-invariants';
+import { collectGameStateViolations } from '@/engine/state-invariants';
 import type { DiagnosticsJournalEntry, SaveEntrySource, SaveEpic, StoredSaveEntry, StoredSaveListing } from '@/application/ports';
 
 // Reads and writes only (#2056). Repairing a state is the caller's job: `src/application/save-repository.ts` runs it before

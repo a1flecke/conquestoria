@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { GameState, MinorCivState } from '@/core/types';
 import { resolveOpponentChallenge } from '@/systems/opponent-challenge';
 import { isMajorCivOwner } from '@/kernel/owner-kind';

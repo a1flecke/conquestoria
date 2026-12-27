@@ -1,5 +1,5 @@
 import { draftOf } from '@/kernel/immutability';
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import { hasActiveRecoveredHarnesses } from './world-actor-queries';
 import { fnv1a32 } from '@/kernel/deterministic-hash';
 import type { GameState, RogueElephantHostState, RogueHostTarget, UnitType } from '@/core/types';

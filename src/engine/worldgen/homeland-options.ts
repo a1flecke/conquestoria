@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { HexCoord } from '@/kernel/hex';
 import type { HomelandBand, HomelandOption } from '@/core/types/homeland';
 import { createRng } from '@/kernel/deterministic-rng';
@@ -7,7 +7,7 @@ import { mapDistance, hexKey, mapHexesInRange } from '@/kernel/hex-utils';
 import { isValidStartTile } from '@/systems/map-validation';
 import type { PolarRowBand } from '@/systems/geo-latitude';
 import { createStartQualityIndex, type StartQualityIndex, type StartQualityMap } from '@/systems/start-quality';
-import { START_SELECTION, selectStartSites, type ScoredSite } from '@/systems/start-site-selection';
+import { START_SELECTION, selectStartSites, type ScoredSite } from '@/engine/worldgen/start-site-selection';
 
 /**
  * Turn-1 homeland choice (design 2026-11-25, Phase C, C1-C2): the alternates a human is offered besides the start they

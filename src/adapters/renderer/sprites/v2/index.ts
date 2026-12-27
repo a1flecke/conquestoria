@@ -2,7 +2,7 @@
 // Improvement markers are NOT here — they use Canvas 2D (see hex-renderer.ts).
 // Updated each MR as new sprite types are serialized.
 
-import { entryOf } from '@/systems/record-entry';
+import { entryOf } from '@/kernel/record-entry';
 import { svg as archerSvg }       from './archer.svg';
 import { svg as galleySvg }        from './galley.svg';
 import { svg as musketeerSvg }     from './musketeer.svg';

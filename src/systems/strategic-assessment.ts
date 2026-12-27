@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 // #1236: the viewer-safe "state of the nation" projection the Council (#1237) and its
 // change history (#1238) consume. Pure and deterministic: no RNG, no mutation, no events,
 // no session/DOM, no save field. It summarizes facts the game already owns -- it never

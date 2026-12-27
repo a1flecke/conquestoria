@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { GameState, Tech, TechTrack } from '@/core/types';
 import { BUILDINGS, getTrainableUnit } from '@/systems/city-system';
 import { calculateCivResearchOutput, type ResearchOutputBreakdown } from '@/systems/research-output-system';

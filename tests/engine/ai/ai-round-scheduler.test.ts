@@ -2,7 +2,7 @@ import { demandSourceKeys } from '@/engine/ai/ai-demand-sources';
 import { shortOf } from '../../helpers/force-demand';
 import type { GameState } from '@/core/types';
 import { isWholeState } from '../../helpers/whole-state';
-import { deepFreeze } from '@/systems/published-state-freeze';
+import { deepFreeze } from '@/kernel/published-state-freeze';
 import { workingStateOf } from '@/core/working-state';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { type Draft } from '@/kernel/immutability';

@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { AirBaseRef, GameState } from '@/core/types';
 import { classifyOwner } from '@/kernel/owner-kind';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';

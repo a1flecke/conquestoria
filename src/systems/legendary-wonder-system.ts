@@ -1,5 +1,5 @@
 import type { WorkingState } from '@/core/working-state';
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import { getMajorCiv, withMajorCiv } from '@/systems/civilization-liveness';
 import type {
   City,

@@ -1,5 +1,5 @@
 import type { GameState } from '@/core/types';
-import { buildPacingAudit } from '@/systems/pacing-audit';
+import { buildPacingAudit } from '@/application/pacing-audit';
 
 export function createPacingDebugPanel(container: HTMLElement, _state: GameState): HTMLElement {
   container.querySelector('#pacing-debug-panel')?.remove();

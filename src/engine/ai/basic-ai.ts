@@ -1,7 +1,7 @@
 import { publish } from '@/kernel/event-bus';
 import { withEspionageCiv } from '@/systems/espionage-record';
 import { draftOf } from '@/kernel/immutability';
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type {
   GameState,
   Unit,

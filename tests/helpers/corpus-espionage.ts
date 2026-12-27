@@ -5,7 +5,7 @@ import { TECH_TREE } from '@/systems/tech-definitions';
 import { createEspionageCivState, createSpyFromUnit, getAvailableMissions, getMissionStartDenial, missionRequiresPlacedSpy } from '@/systems/espionage-system';
 import { getRemoteMissionTargetsForViewer, startMissionForCiv } from '@/systems/espionage-remote-targets';
 import { getGoPublicDenial, goPublicAboutIncident, recordOperationIncident } from '@/systems/espionage-counterintel';
-import { deepFreeze } from '@/systems/published-state-freeze';
+import { deepFreeze } from '@/kernel/published-state-freeze';
 import { makeMet, setTileVisibility, signTreatyForTest } from './viewer-knowledge-fixtures';
 import { fixtureValue } from './fixture-value';
 import type { CorpusActionFamily, CorpusProbe } from './corpus-action-families';

@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 /**
  * #1934: a wounded unit that no plan owns rests while it is badly hurt.
  *
@@ -10,7 +10,7 @@ import { requireIndex } from '@/systems/record-entry';
  *
  * Reads only the civ's own units and cities: nothing here can see through fog.
  */
-import { entryOf } from '@/systems/record-entry';
+import { entryOf } from '@/kernel/record-entry';
 import type { HexCoord } from '@/kernel/hex';
 import { hexKey } from '@/kernel/hex-utils';
 import { getRestAvailability } from '@/systems/supply-combat';

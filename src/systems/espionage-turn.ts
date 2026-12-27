@@ -2,7 +2,7 @@ import { published } from '@/kernel/event-bus';
 import type { Result } from '@/kernel/result';
 import { returnSpyHome, withEspionageCiv } from '@/systems/espionage-record';
 import { draftOf } from '@/kernel/immutability';
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import { getMajorCiv, withMajorCiv, requireMajorCiv } from '@/systems/civilization-liveness';
 import type {
   EspionageCivState,

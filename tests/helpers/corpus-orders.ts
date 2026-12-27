@@ -7,7 +7,7 @@ import type { GameState } from '@/core/types';
 import { grantFreeTech } from '@/systems/tech-system';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { settleTechsCompletedSince } from '@/systems/tech-completion-system';
-import { deepFreeze } from '@/systems/published-state-freeze';
+import { deepFreeze } from '@/kernel/published-state-freeze';
 import { applyRestOrder, getRestActionAvailability } from '@/systems/supply-combat';
 import { demandTribute, getTributeDemandEligibility, TRIBUTE_MIN_ERA } from '@/systems/diplomacy-tribute';
 import { applyDiplomaticAction, resolveDiplomaticAction } from '@/systems/diplomacy-system';

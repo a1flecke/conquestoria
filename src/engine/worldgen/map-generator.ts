@@ -1,5 +1,5 @@
 import type { Draft } from '@/kernel/immutability';
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import { createRng } from '@/kernel/deterministic-rng';
 import type { GameMap, HexTile, HexCoord, TerrainType, Elevation, MapScript, ResourceType, LegendaryWonderDefinition } from '@/core/types';
 import { hexKey, mapDistance, mapHexesInRange } from '@/kernel/hex-utils';
@@ -7,7 +7,7 @@ import { generateRivers, applyRiversToMap } from '../../systems/river-system';
 import { RESOURCE_DEFINITIONS } from '../../systems/resource-definitions';
 import { LEGENDARY_WONDER_DEFINITIONS } from '../../systems/legendary-wonder-definitions';
 import { createStartQualityIndex, START_SCORE_WEIGHTS } from '../../systems/start-quality';
-import { START_SELECTION, selectStartSites, type ScoredSite } from '../../systems/start-site-selection';
+import { START_SELECTION, selectStartSites, type ScoredSite } from '@/engine/worldgen/start-site-selection';
 import { isValidStartTile } from '../../systems/map-validation';
 import { getMinimumStartDistance } from '../../systems/start-spacing';
 

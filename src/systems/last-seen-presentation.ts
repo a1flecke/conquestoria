@@ -1,4 +1,4 @@
-import { entryOf, requireIndex } from '@/systems/record-entry';
+import { entryOf, requireIndex } from '@/kernel/record-entry';
 import { withMajorCiv, getMajorCiv } from '@/systems/civilization-liveness';
 import type {
   City,

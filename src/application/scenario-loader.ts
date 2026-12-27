@@ -2,7 +2,7 @@
 import { buildScenario } from '@/engine/setup/scenario-builder';
 import { SCENARIOS } from '@/engine/setup/scenarios';
 import { isGeographicMapScript, loadGeoMapData } from '@/systems/geo-map-data';
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 
 export async function loadScenario(scenarioName: string) {
   if (!Object.hasOwn(SCENARIOS, scenarioName)) {

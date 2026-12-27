@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 /**
  * #991 -- a persistent, named historical record per major-vs-major war.
  * Deliberately a cycle-free-in-one-direction leaf (imports only `@/core/types`

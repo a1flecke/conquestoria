@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import { fnv1a32 } from '@/kernel/deterministic-hash';
 import { CRISIS_FORCE_OWNER } from '@/kernel/owner-kind';
 import type { CrisisForce, GameState, HerdRoute, HexCoord, Unit } from '@/core/types';

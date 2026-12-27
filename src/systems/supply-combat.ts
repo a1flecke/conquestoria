@@ -1,6 +1,6 @@
 import type { GameState, Unit, UnitLandSupplyStatus } from '@/core/types';
 import { canHeal, restUnit } from './unit-healing';
-import { entryOf } from './record-entry';
+import { entryOf } from '@/kernel/record-entry';
 import { withUnit } from '@/systems/unit-record';
 
 export const OVEREXTENDED_COMBAT_MULTIPLIER = 0.9; // contract §29: -10%, data-driven

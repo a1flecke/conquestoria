@@ -1,4 +1,4 @@
-import { entryOf } from '@/systems/record-entry';
+import { entryOf } from '@/kernel/record-entry';
 import type { City, ResourceYield } from '@/core/types';
 import { BUILDINGS } from '@/systems/city-system';
 import { PRODUCTION_ICON_FALLBACK, getKnownBuildingIcon } from '@/systems/city-production-presentation';

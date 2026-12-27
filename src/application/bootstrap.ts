@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 /**
  * The composition root (#787 phase 10b-g, extended in phases 13 and 11).
  * `createAppComposition` constructs every controller `main.ts` used to build
@@ -51,8 +51,8 @@ import { registerAllPresentation, type PresentationContext } from '@/application
 import { createPanelHost, type PanelHost } from '@/application/panel-host';
 import { createPanelRouter, type PanelRouter } from '@/application/panel-router';
 import { installPanelFocusManager } from '@/application/panel-focus-manager';
-import { installBundledGeoMapDataFetcher } from '@/systems/geo-map-asset-fetcher';
-import { installInvariantThrowDefault, setInvariantViolationSink } from '@/systems/invariant';
+import { installBundledGeoMapDataFetcher } from '@/application/geo-map-asset-fetcher';
+import { installInvariantThrowDefault, setInvariantViolationSink } from '@/kernel/invariant';
 import {
   createDiagnosticsJournal,
   setActiveDiagnosticsJournal,

@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { LegacyOpponentChallengePromptOptions } from '@/application/campaign-entry-panel-views';
 import type { OpponentChallenge } from '@/core/types/ai';
 import { createOpponentChallengeSelector } from '@/adapters/ui/opponent-challenge-selector';

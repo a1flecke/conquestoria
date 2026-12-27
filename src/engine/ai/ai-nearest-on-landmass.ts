@@ -1,6 +1,6 @@
 import type { HexCoord } from '@/kernel/hex';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
-import { entryOf } from '@/systems/record-entry';
+import { entryOf } from '@/kernel/record-entry';
 
 interface LandmassMap {
   readonly width: number;

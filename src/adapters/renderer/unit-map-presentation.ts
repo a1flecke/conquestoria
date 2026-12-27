@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { GameState, HexCoord, HexTile, Unit, VisibilityMap } from '@/core/types';
 export type { GameState, HexTile, Unit, VisibilityMap };
 import { selectDefenderForAttack } from '@/systems/combat-defense-strength';

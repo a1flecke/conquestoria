@@ -1,5 +1,5 @@
 import type { Draft } from '@/kernel/immutability';
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { MinorCivArchetype, Quest, QuestReward, QuestTarget, QuestType, GameState } from '@/core/types';
 import type { IdCounters } from '@/kernel/ids';
 import { createQuestTarget } from './quest-objective-system';

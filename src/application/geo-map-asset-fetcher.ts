@@ -9,12 +9,12 @@
  * Each URL must be a literal `new URL(<string>, import.meta.url)` for the bundler to recognise it, and the build
  * (`scripts/version-sw-cache.mjs`) precaches the emitted files for offline play.
  */
-import { setGeoMapDataFetcher, type GeographicMapScript } from './geo-map-data';
+import { setGeoMapDataFetcher, type GeographicMapScript } from '@/systems/geo-map-data';
 
 const DATA_URLS: Record<GeographicMapScript, string> = {
-  earth: new URL('./geo-data/earth-map.json', import.meta.url).href,
-  'old-world': new URL('./geo-data/old-world-map.json', import.meta.url).href,
-  'new-world': new URL('./geo-data/new-world-map.json', import.meta.url).href,
+  earth: new URL('../systems/geo-data/earth-map.json', import.meta.url).href,
+  'old-world': new URL('../systems/geo-data/old-world-map.json', import.meta.url).href,
+  'new-world': new URL('../systems/geo-data/new-world-map.json', import.meta.url).href,
 };
 
 async function fetchBundledAsset(script: GeographicMapScript): Promise<unknown> {

@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import './freight-replay-panel.css';
 import type { DevPanelKit } from '@/application/dev-panel-kit';
 import type { VictoryProgressSection } from '@/application/panel-views-port';

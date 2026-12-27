@@ -20,7 +20,7 @@ import {
 } from '@/systems/minor-civ-graduation';
 import { createSimulationRng } from '@/kernel/simulation-rng';
 import { GRADUATION_CADENCE_TURNS } from '@/systems/minor-civ-graduation-rules';
-import { collectGameStateViolations, formatGameStateViolations } from '@/systems/state-invariants';
+import { collectGameStateViolations, formatGameStateViolations } from '@/engine/state-invariants';
 import { exploreScripts, firstMismatch, formatCounterexample, minimalCounterexample, type Decide } from '../helpers/model-check';
 import { ripeAndSelectedGraduationState } from '../helpers/graduation-fixture';
 import { assertSaveStateInvariants } from '../helpers/save-state-invariants';

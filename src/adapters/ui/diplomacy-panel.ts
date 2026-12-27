@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import { createVassalageControls } from '@/adapters/ui/vassalage-controls';
 import { createTributeControls } from '@/adapters/ui/tribute-controls';
 import { createBorderConfrontationControls } from '@/adapters/ui/border-confrontation-controls';

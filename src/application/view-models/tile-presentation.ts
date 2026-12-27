@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { GameMap, GameState, HexCoord, HexTile, LastSeenTilePresentation, TerrainType, VisibilityMap } from '@/core/types';
 import { getVisibility } from '@/systems/fog-of-war';
 import { hexKey, mapNeighborEdges, wrapHexCoord } from '@/kernel/hex-utils';

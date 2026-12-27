@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import { loadStaticSvgImage } from '@/adapters/renderer/static-svg-image';
 // src/adapters/renderer/terrain/terrain-tile-loader.ts
 import type { TerrainType } from '@/core/types';

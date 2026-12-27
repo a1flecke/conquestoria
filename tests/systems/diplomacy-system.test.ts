@@ -17,8 +17,8 @@ import { simTimeout } from '../helpers/sim-timeout';
 import { declareMajorWar } from '@/systems/diplomacy-system';
 import { eliminateCivilization } from '@/systems/civilization-elimination-system';
 import { removeUnits } from '@/systems/unit-removal-system';
-import { collectGameStateViolations, formatGameStateViolations } from '@/systems/state-invariants';
-import { deepFreeze } from '@/systems/published-state-freeze';
+import { collectGameStateViolations, formatGameStateViolations } from '@/engine/state-invariants';
+import { deepFreeze } from '@/kernel/published-state-freeze';
 import {
   exploreScripts,
   firstMismatch,

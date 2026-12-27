@@ -36,6 +36,14 @@ const TRADE_MODULES = [
   `${S}/trade-caravan-system`,
 ];
 
+const KERNEL_HELPERS = [
+  'src/kernel/invariant',
+  'src/kernel/min-cost-assignment',
+  'src/kernel/published-state-freeze',
+  'src/kernel/record-entry',
+  'src/kernel/weighted-pick',
+];
+
 const NR = 'src/application/notification-routes';
 const NOTIFICATION_DOMAIN_ROUTERS = `${NR}/*-routes`;
 
@@ -149,7 +157,7 @@ export const MODULE_RULES = [
     id: 'resource-catalog-is-a-leaf',
     kind: 'forbidden-import',
     from: `${S}/resource-definitions`,
-    to: ['src/systems/**', 'src/kernel/hex-utils', 'src/kernel/binary-heap', 'src/kernel/deterministic-hex-plane', 'src/kernel/simulation-rng', 'src/kernel/deterministic-hash', 'src/kernel/deterministic-rng', 'src/adapters/ui/**', 'src/application/**', 'src/adapters/renderer/**'],
+    to: ['src/systems/**', 'src/kernel/hex-utils', 'src/kernel/binary-heap', 'src/kernel/deterministic-hex-plane', 'src/kernel/simulation-rng', 'src/kernel/deterministic-hash', 'src/kernel/deterministic-rng', ...KERNEL_HELPERS, 'src/adapters/ui/**', 'src/application/**', 'src/adapters/renderer/**'],
     why: 'The resource catalog and its derived tables (BASE_PRICES, RESOURCE_ICONS, RESOURCE_TECH) are data every layer reads; a system or UI dependency would make renderers and map generation depend on trade logic again.',
   },
   {
@@ -184,7 +192,7 @@ export const MODULE_RULES = [
     id: 'notification-sink-is-a-type-leaf',
     kind: 'forbidden-import',
     from: `${NR}/notification-sink`,
-    to: ['src/systems/**', 'src/kernel/hex-utils', 'src/kernel/binary-heap', 'src/kernel/deterministic-hex-plane', 'src/kernel/simulation-rng', 'src/kernel/deterministic-hash', 'src/kernel/deterministic-rng', 'src/adapters/ui/**', 'src/application/**', 'src/adapters/renderer/**'],
+    to: ['src/systems/**', 'src/kernel/hex-utils', 'src/kernel/binary-heap', 'src/kernel/deterministic-hex-plane', 'src/kernel/simulation-rng', 'src/kernel/deterministic-hash', 'src/kernel/deterministic-rng', ...KERNEL_HELPERS, 'src/adapters/ui/**', 'src/application/**', 'src/adapters/renderer/**'],
     why: 'Every router writes through NotificationSink; the type must stay a leaf (only the notification-log shapes) so it can never pull a domain into the others.',
   },
   {
@@ -405,8 +413,8 @@ export const MODULE_RULES = [
   {
     id: 'start-site-selection-has-the-placers-only',
     kind: 'only-imported-by',
-    target: [`${S}/start-site-selection`],
-    importers: ['src/engine/worldgen/map-generator', `${S}/start-placement-system`, `${S}/homeland-options`],
+    target: ['src/engine/worldgen/start-site-selection'],
+    importers: ['src/engine/worldgen/map-generator', 'src/engine/worldgen/start-placement-system', 'src/engine/worldgen/homeland-options'],
     why: 'Start placement has one selection (design 2026-11-25): separation is a constraint and the weakest start is maximised. The major-civilization placers and the homeland-choice alternates (Phase C, which the start outcome matrix also covers) own it; any other caller would be a placer outside the start-outcome matrix, which is how an Arctic-islet start shipped while five placers each had their own rules.',
   },
   // --- #1981 migrations out of tests/application/architecture-boundaries.test.ts ---
@@ -454,7 +462,7 @@ export const MODULE_RULES = [
   {
     id: 'big-moment-queue-is-domain-free',
     kind: 'forbidden-import',
-    from: `${S}/big-moment-queue`,
+    from: 'src/application/big-moment-queue',
     to: [
       'src/application/controllers/wonder-discovery-queue',
       'src/application/controllers/legendary-wonder-completion-queue',

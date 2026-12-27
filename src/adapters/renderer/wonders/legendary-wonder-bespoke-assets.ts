@@ -1,5 +1,5 @@
-import { entryOf } from '@/systems/record-entry';
-import { requireIndex } from '@/systems/record-entry';
+import { entryOf } from '@/kernel/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import { markTimeVaryingPaint } from '../paint-clock';
 import { recordRenderOperation } from '../render-operations';
 import type { LegendaryWonderLandmarkMetadata } from '@/systems/legendary-wonder-landmark-types';

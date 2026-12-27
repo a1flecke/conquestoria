@@ -28,7 +28,7 @@ disagree, and either can be wrong:
 - If it cannot, delete the guard.
 
 The rule is off only where the input does not match the current types: `engine/persistence` (old saves) and
-`systems/state-invariants` (damaged state). Loading fills the collections an older save lacks
+`engine/state-invariants` (damaged state). Loading fills the collections an older save lacks
 (`fillMissingCivFields`) and drops units of a type the game does not define.
 
 ## Duplicate ways, by priority

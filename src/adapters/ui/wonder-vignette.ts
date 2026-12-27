@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { WonderVisualDefinition } from '@/systems/wonder-visual-catalog';
 
 export interface WonderVignetteOptions {

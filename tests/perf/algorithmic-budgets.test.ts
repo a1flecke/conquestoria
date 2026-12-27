@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { UNCONDITIONAL_PASSES } from '@/engine/persistence/migrations/pipeline';
 import { firstSimulationDivergence } from '../helpers/deterministic-state';
-import { collectGameStateViolations } from '@/systems/state-invariants';
+import { collectGameStateViolations } from '@/engine/state-invariants';
 import { buildCrowdedGame } from './fixtures/crowded-state';
 import { withPerfProbe } from './perf-probe';
 import { measureRenderFrame } from './fixtures/render-frame';

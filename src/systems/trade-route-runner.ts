@@ -1,5 +1,5 @@
 import { published } from '@/kernel/event-bus';
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 // src/systems/trade-route-runner.ts
 // #1502 MR05: what a committed trader does in one round, and what happens when it finishes a leg.
 //

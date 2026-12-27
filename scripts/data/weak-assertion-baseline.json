@@ -1,7 +1,5 @@
 {
   "version": 1,
-  "total": 2,
-  "files": {
-    "tests/systems/invariant.test.ts": 2
-  }
+  "total": 0,
+  "files": {}
 }

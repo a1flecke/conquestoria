@@ -39,7 +39,7 @@ tests/ui/tech-panel.test.ts
 tests/systems/pacing-production-budget.test.ts
 tests/systems/pacing-reference-economy.test.ts
 tests/systems/start-outcome-matrix.test.ts
-tests/systems/start-placement-system.test.ts
+tests/engine/worldgen/start-placement-system.test.ts
 tests/systems/start-viability.test.ts
 tests/systems/minor-civ-economy-longrun.test.ts
 tests/systems/minor-civ-league-longrun.test.ts

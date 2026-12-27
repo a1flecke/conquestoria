@@ -1,6 +1,6 @@
 import type { Result } from '@/kernel/result';
 import type { WorkingState } from '@/core/working-state';
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type {
   BuildableImprovementType,
   City,

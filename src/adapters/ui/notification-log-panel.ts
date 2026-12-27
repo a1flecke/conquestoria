@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { NotificationEntry } from '@/core/notification-log';
 import { createGameButton } from '@/adapters/ui/ui-kit';
 import type { NotificationLogPanelOptions } from '@/application/panel-views-port';

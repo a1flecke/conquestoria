@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { GameState, TradeRouteModeId } from '@/core/types';
 import type { TradeGoodId } from '@/core/types/commerce';
 import { getResourceDefinition } from '@/systems/resource-source-eligibility';

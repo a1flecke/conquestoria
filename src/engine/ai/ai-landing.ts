@@ -11,7 +11,7 @@
 import type { GameState, HexCoord, Unit } from '@/core/types';
 import { hexKey, mapDistance, mapHexesInRange, mapNeighbors } from '@/kernel/hex-utils';
 import { getNavalEnduranceStatus } from '@/systems/naval-endurance';
-import { entryOf, requireIndex } from '@/systems/record-entry';
+import { entryOf, requireIndex } from '@/kernel/record-entry';
 import {
   canLoadUnitOntoTransport, canUnloadUnitFromTransport, getTransportCapacity, getTransportCargo, getTransportCargoUsed, getUnitCargoSize,
 } from '@/systems/transport-system';

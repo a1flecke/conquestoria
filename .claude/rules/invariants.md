@@ -16,7 +16,7 @@ code below is authoritative.
 
 ## The three mechanisms
 
-1. **`SAVE_STATE_INVARIANTS`** (`src/systems/state-invariants/`, #1995): a flat array of named `(state) => void`
+1. **`SAVE_STATE_INVARIANTS`** (`src/engine/state-invariants/`, #1995): a flat array of named `(state) => void`
    asserts; `GAME_STATE_INVARIANTS` adds the content checks. The array is the list; do not restate it in prose. They
    run in three places:
    - **Development, Vitest and e2e:** `runCompletedRound` fails a round whose result breaks one
@@ -31,7 +31,7 @@ code below is authoritative.
    - **Tests:** the save-compat matrix and every AI-playability round (`tests/helpers/save-state-invariants.ts`
      re-exports them and adds the save/load round trip).
    The oracle is a scan: no route search and no whole-state clone (`algorithmic-budgets.test.ts` GUARD 8).
-2. **`ELIMINATED_CIV_AREAS`** (`src/systems/state-invariants/eliminated-civ-areas.ts`): `Record<keyof GameState, …>`, so a new
+2. **`ELIMINATED_CIV_AREAS`** (`src/engine/state-invariants/eliminated-civ-areas.ts`): `Record<keyof GameState, …>`, so a new
    `GameState` field is a type error until classified `teardown` / `historical` / `structural` with a `why`. It answers
    one question: does an eliminated civ leave a live trace here (`civ-elimination.md`).
 3. **Source rules** (`scripts/check-src-rule-violations.sh`, mirrored by `.claude/hooks/check-src-edit.sh`): structural

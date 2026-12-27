@@ -1,4 +1,4 @@
-import { entryOf } from '@/systems/record-entry';
+import { entryOf } from '@/kernel/record-entry';
 import type { TerrainType, UnitType } from '@/core/types';
 
 export type UnitClass = 'melee' | 'ranged' | 'siege' | 'mounted' | 'gunpowder' | 'armor'

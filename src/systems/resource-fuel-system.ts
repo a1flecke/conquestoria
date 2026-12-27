@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 // src/systems/resource-fuel-system.ts
 // #1512 MR15: selected industrial fuel demand, one allocation before city yields.
 //

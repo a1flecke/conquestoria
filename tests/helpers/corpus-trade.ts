@@ -3,7 +3,7 @@ import { ownedAll } from './owned-state';
 import { expect } from 'vitest';
 import type { GameState } from '@/core/types';
 import { getEntitledTradeDestinations, getEntitledTradeOrigins } from '@/systems/commerce-projection';
-import { deepFreeze } from '@/systems/published-state-freeze';
+import { deepFreeze } from '@/kernel/published-state-freeze';
 import { establishTradeRoute, getTradeRouteEligibility, isTradeTraderType } from '@/systems/trade-route-contract';
 import { applyRouteControl, getRouteControlOptions } from '@/systems/trade-route-lifecycle';
 import { getRouteModeId, TRADE_ROUTE_MODES } from '@/systems/trade-route-modes';

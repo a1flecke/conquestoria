@@ -29,7 +29,7 @@ The balance rules are split by subsystem into `.claude/rules/balance-*.md` (#200
 
 - Any MR that adds or activates a new economy-affecting bonus (tech yield, building
   yield, wonder yield, national-project yield) MUST re-run
-  `tests/systems/pacing-audit.test.ts`'s full-catalog outlier gate before merging.
+  `tests/application/pacing-audit.test.ts`'s full-catalog outlier gate before merging.
 - If the change shifts a reference-economy era snapshot's output (see
   `tests/systems/pacing-reference-economy.test.ts`), the PR must include the updated
   snapshot numbers and a one-line justification, not just a passing test — this is the

@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import { fnv1a32CodePointLeadRaw } from '@/kernel/deterministic-hash';
 import type { GameState, HexCoord } from '@/core/types';
 import { withNotification } from '@/core/notification-log';

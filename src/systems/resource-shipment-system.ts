@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 // src/systems/resource-shipment-system.ts
 // #1509 MR12: one load at the supplier, one delivery at home.
 //

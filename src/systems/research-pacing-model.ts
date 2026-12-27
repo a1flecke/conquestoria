@@ -1,4 +1,4 @@
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { PacingBand, PacingMetadata, Tech, TrainableUnitEntry } from '@/core/types';
 import { BUILDINGS, TRAINABLE_UNITS } from '@/systems/city-system';
 import { getTerminalCombatUnitReasons } from '@/systems/combat-role-definitions';

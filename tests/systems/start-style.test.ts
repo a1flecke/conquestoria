@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LEGACY_START_STYLE_RULES, START_STYLE_RULES, resolveStartStyleRules } from '@/systems/start-style';
-import { START_SELECTION, selectStartSites } from '@/systems/start-site-selection';
+import { START_SELECTION, selectStartSites } from '@/engine/worldgen/start-site-selection';
 
 describe('start style rules (design 2026-11-25, B3)', () => {
   it('a game without a style places starts exactly as before the setting existed', () => {

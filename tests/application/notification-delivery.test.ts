@@ -2,7 +2,7 @@ import { workingStateOf } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect, vi } from 'vitest';
 import { createNotificationDelivery } from '@/application/notification-delivery';
-import { deepFreeze } from '@/systems/published-state-freeze';
+import { deepFreeze } from '@/kernel/published-state-freeze';
 import type { GameState } from '@/core/types';
 import { makeState, make } from '../adapters/ui/helpers/notification-state';
 

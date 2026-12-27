@@ -1,5 +1,5 @@
 import { draftOf } from '@/kernel/immutability';
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 /**
  * Espionage capture choice dialog (#1243), split out of `player-action-controller.ts`:
  * expel / execute / interrogate a captured spy. Body verbatim.

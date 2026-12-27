@@ -1,21 +1,21 @@
 import type { Draft } from '@/kernel/immutability';
-import { fixtureValue } from '../helpers/fixture-value';
+import { fixtureValue } from '../../helpers/fixture-value';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { simTimeout } from '../helpers/sim-timeout';
+import { simTimeout } from '../../helpers/sim-timeout';
 import type { GameMap, HexTile } from '@/core/types';
 import { MAP_DIMENSIONS } from '@/engine/setup/game-state';
 import { loadGeoMap } from '@/systems/geo-map-loader';
 import { getGeographicStartAnchor } from '@/systems/geographic-start-anchors';
 import { getStartPositionDistance, MIN_MAJOR_CIV_START_DISTANCE } from '@/systems/start-spacing';
 import { findStartPositions } from '@/engine/worldgen/map-generator';
-import { placeCivilizationStarts } from '@/systems/start-placement-system';
+import { placeCivilizationStarts } from '@/engine/worldgen/start-placement-system';
 import { createNewGame } from '@/engine/setup/game-state';
 import { createStartQualityIndex } from '@/systems/start-quality';
 import { getPolarRowBand } from '@/systems/geo-latitude';
 import { MIN_CITY_CENTER_DISTANCE } from '@/systems/city-territory-system';
 import { hexKey } from '@/kernel/hex-utils';
 import { getGeographicStartCapacity } from '@/systems/geo-start-capacity';
-import { preloadGeoMapData, readGeoMapDataFromDisk } from '../helpers/geo-map-data';
+import { preloadGeoMapData, readGeoMapDataFromDisk } from '../../helpers/geo-map-data';
 
 const { tiles: EARTH_TILES, rivers: EARTH_RIVERS } = readGeoMapDataFromDisk('earth');
 const { tiles: OLD_WORLD_TILES, rivers: OLD_WORLD_RIVERS } = readGeoMapDataFromDisk('old-world');

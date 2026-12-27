@@ -63,7 +63,7 @@ import {
   createLegendaryWonderCompletionQueue,
   type LegendaryWonderCompletionQueueOptions,
 } from './legendary-wonder-completion-queue';
-import { createBigMomentQueue } from '@/systems/big-moment-queue';
+import { createBigMomentQueue } from '@/application/big-moment-queue';
 
 export interface CeremonyCoordinator {
   /** Queue a natural-wonder reveal. Plays when nothing is blocking and no move is settling. */

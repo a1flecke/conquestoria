@@ -1,5 +1,5 @@
 import type { Draft } from '@/kernel/immutability';
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { GameMap, HexCoord, HexTile } from '@/core/types';
 import { getLandTerrain, placeResources, createNoise } from './map-generator';
 import { createRng } from '@/kernel/deterministic-rng';

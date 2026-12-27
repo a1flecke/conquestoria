@@ -9,7 +9,7 @@ import {
   type SessionPublication,
 } from '@/application/game-session';
 import type { GameState } from '@/core/types';
-import { deepFreeze, freezePublishedState } from '@/systems/published-state-freeze';
+import { deepFreeze, freezePublishedState } from '@/kernel/published-state-freeze';
 import {
   exploreScripts,
   firstMismatch,

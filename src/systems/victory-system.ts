@@ -1,6 +1,6 @@
 import { published } from '@/kernel/event-bus';
 import type { PendingEvent, CommandOutcome } from '@/kernel/event-bus';
-import { requireIndex } from '@/systems/record-entry';
+import { requireIndex } from '@/kernel/record-entry';
 import type { GameState } from '@/core/types';
 import type { EventBus } from '@/kernel/event-bus';
 import { isDiplomaticRequestLive } from './diplomacy-requests';
