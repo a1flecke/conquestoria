@@ -934,4 +934,38 @@ describe('hot-seat setup keyboard and focus contract (#1459)', () => {
     expect(picker.parentElement).toBe(document.body);
     expect(picker.hasAttribute('data-modal')).toBe(true);
   });
+
+  it('locks final-review toggle buttons while async start is in flight and restores them on failure', async () => {
+    let rejectStart!: (error: Error) => void;
+    const onComplete = vi.fn(() => new Promise<void>((_resolve, reject) => {
+      rejectStart = reject;
+    }));
+    showHotSeatSetup(document.body, { settings: settingsStore, onComplete, onCancel: vi.fn() });
+
+    click('.map-size-card[data-size="small"]');
+    advanceThroughMapType();
+    click('.count-card[data-count="2"]');
+    click('#hs-names-next');
+    (document.querySelector('.civ-card') as HTMLElement).click();
+    click('#civ-start');
+    click('#hs-personal-challenge-next');
+    click('#hs-civ-ready');
+    const secondCiv = Array.from(document.querySelectorAll<HTMLButtonElement>('.civ-card')).find(c => !c.disabled)!;
+    secondCiv.click();
+    click('#civ-start');
+    click('#hs-personal-challenge-next');
+
+    const superweaponsOff = document.querySelector<HTMLButtonElement>('[data-superweapons-option="off"]')!;
+    const graduationOn = document.querySelector<HTMLButtonElement>('[data-graduation-option="on"]')!;
+    click('#hs-review-start');
+
+    expect(superweaponsOff.disabled).toBe(true);
+    expect(graduationOn.disabled).toBe(true);
+
+    rejectStart(new Error('map load failed'));
+    await flushAsyncWork();
+
+    expect(superweaponsOff.disabled).toBe(false);
+    expect(graduationOn.disabled).toBe(false);
+  });
 });

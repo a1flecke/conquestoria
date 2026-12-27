@@ -653,8 +653,14 @@ export function showCampaignSetup(container: HTMLElement, callbacks: CampaignSet
     });
   };
 
+  type CampaignSetupState = 'active' | 'closed';
+  let setupState: CampaignSetupState = 'active';
+  let wasConnected = false;
+  const isMounted = (): boolean => (wasConnected ? panel.isConnected : container.contains(panel));
+  const isSetupActive = (): boolean => setupState === 'active' && isMounted();
+
   chooseCivButton.addEventListener('click', () => {
-    if (startFlight?.isPending()) return;
+    if (!isSetupActive() || startFlight?.isPending()) return;
     openCivPicker();
   });
 
@@ -663,7 +669,8 @@ export function showCampaignSetup(container: HTMLElement, callbacks: CampaignSet
 
   const cancelButton = createGameButton('Cancel', 'ghost');
   cancelButton.addEventListener('click', () => {
-    if (startFlight?.isPending()) return;
+    if (!isSetupActive() || startFlight?.isPending()) return;
+    setupState = 'closed';
     panel.remove();
     callbacks.onCancel();
   });
@@ -671,7 +678,7 @@ export function showCampaignSetup(container: HTMLElement, callbacks: CampaignSet
 
   const startButton = createGameButton('Start Campaign', 'primary', { disabled: true });
   startButton.addEventListener('click', () => {
-    if (startFlight?.isPending()) return;
+    if (!isSetupActive() || startFlight?.isPending()) return;
     if (!selectedCivId) {
       return;
     }
@@ -717,7 +724,10 @@ export function showCampaignSetup(container: HTMLElement, callbacks: CampaignSet
           homelandPicker: homelandSelected,
           startStyle: startStyleSelected,
         },
-      }), () => panel.remove());
+      }), () => {
+        setupState = 'closed';
+        panel.remove();
+      });
     } catch (error) {
       if (!(error instanceof GameCreationError)) throw error;
       historicalWarning.hidden = false;
@@ -733,7 +743,7 @@ export function showCampaignSetup(container: HTMLElement, callbacks: CampaignSet
   shell.actions.appendChild(historicalWarning);
   startFlight = createSetupStartFlight({
     startButton,
-    controls: () => [startButton, cancelButton, chooseCivButton],
+    controls: () => Array.from(panel.querySelectorAll<HTMLButtonElement>('button')),
     busyTarget: panel,
     mount: (status, error) => shell.actions.append(status, error),
   });
@@ -743,5 +753,6 @@ export function showCampaignSetup(container: HTMLElement, callbacks: CampaignSet
   syncCampaignReadiness();
   markModal(panel, { cancel: cancelButton, initialFocus: titleInput });
   container.appendChild(panel);
+  wasConnected = panel.isConnected;
   return panel;
 }

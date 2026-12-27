@@ -425,4 +425,46 @@ describe('city overview outliner filters, empire totals, and map focus (#1932)',
     expect(onFocusCity).toHaveBeenCalledWith('c1');
     expect(onOpenCity).not.toHaveBeenCalled();
   });
+
+  it('deduplicates in container and ignores retained appease, open, and close clicks after close or replacement', () => {
+    const state = makeFixtureState({
+      cities: [{ id: 'c1', owner: 'player', name: 'Alpha', unrestLevel: 1, population: 4 }],
+      civGold: 1000,
+    });
+    const container = document.createElement('div');
+    const firstAppease = vi.fn();
+    const firstPanel = createCityOverviewPanel(container, state, {
+      onOpenCity: vi.fn(),
+      onAppeaseFaction: firstAppease,
+      onConcedeToMovement: vi.fn(),
+      onClose: vi.fn(),
+    });
+    const firstAppeaseBtn = Array.from(firstPanel.querySelectorAll('button')).find(b => b.textContent?.startsWith('Appease'))!;
+
+    const secondOpen = vi.fn();
+    const secondAppease = vi.fn();
+    const secondClose = vi.fn();
+    const secondPanel = createCityOverviewPanel(container, state, {
+      onOpenCity: secondOpen,
+      onAppeaseFaction: secondAppease,
+      onConcedeToMovement: vi.fn(),
+      onClose: secondClose,
+    });
+    expect(container.querySelectorAll('#city-overview-panel')).toHaveLength(1);
+
+    firstAppeaseBtn.click();
+    expect(firstAppease).not.toHaveBeenCalled();
+
+    const closeBtn = Array.from(secondPanel.querySelectorAll('button')).find(b => b.textContent === '✕')!;
+    const secondAppeaseBtn = Array.from(secondPanel.querySelectorAll('button')).find(b => b.textContent?.startsWith('Appease'))!;
+    const row = secondPanel.querySelector<HTMLDivElement>('[data-city-row="c1"]')!;
+    closeBtn.click();
+    closeBtn.click();
+    secondAppeaseBtn.click();
+    row.click();
+
+    expect(secondClose).toHaveBeenCalledTimes(1);
+    expect(secondAppease).not.toHaveBeenCalled();
+    expect(secondOpen).not.toHaveBeenCalled();
+  });
 });

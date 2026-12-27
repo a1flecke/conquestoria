@@ -735,10 +735,12 @@ export function showHotSeatSetup(
       }
       superweaponsHelpText.textContent = SUPERWEAPONS_DESCRIPTIONS[superweaponsSelected];
     };
+    let startFlight: ReturnType<typeof createSetupStartFlight> | null = null;
     for (const option of superweaponsOptions) {
       const button = createGameButton(option.label, option.value === superweaponsSelected ? 'primary' : 'secondary');
       button.dataset.superweaponsOption = option.value;
       button.addEventListener('click', () => {
+        if (startFlight?.isPending()) return;
         superweaponsSelected = option.value;
         refreshSuperweaponsButtons();
         // review.config was already built by the time this card renders --
@@ -780,6 +782,7 @@ export function showHotSeatSetup(
       const button = createGameButton(value === 'on' ? 'On' : 'Off', value === graduationSelected ? 'primary' : 'secondary');
       button.dataset.graduationOption = value;
       button.addEventListener('click', () => {
+        if (startFlight?.isPending()) return;
         graduationSelected = value;
         refreshGraduationButtons();
         review.config = { ...review.config, settingsOverrides: currentSettingsOverrides() };
@@ -819,6 +822,7 @@ export function showHotSeatSetup(
       const button = createGameButton(value === 'on' ? 'On' : 'Off', value === homelandSelected ? 'primary' : 'secondary');
       button.dataset.homelandOption = value;
       button.addEventListener('click', () => {
+        if (startFlight?.isPending()) return;
         homelandSelected = value;
         refreshHomelandButtons();
         review.config = { ...review.config, settingsOverrides: currentSettingsOverrides() };
@@ -854,6 +858,7 @@ export function showHotSeatSetup(
       const button = createGameButton(START_STYLE_LABELS[value], value === startStyleSelected ? 'primary' : 'secondary');
       button.dataset.startStyleOption = value;
       button.addEventListener('click', () => {
+        if (startFlight?.isPending()) return;
         startStyleSelected = value;
         refreshStartStyleButtons();
         review.config = { ...review.config, settingsOverrides: currentSettingsOverrides() };
@@ -872,8 +877,10 @@ export function showHotSeatSetup(
     );
     start.id = 'hs-review-start';
     start.style.marginTop = '16px';
+    const panelWasConnected = panel.isConnected;
+    const isReviewMounted = (): boolean => (panelWasConnected ? panel.isConnected : container.contains(panel));
     start.addEventListener('click', () => {
-      if (startFlight.isPending()) return;
+      if (!startFlight || startFlight.isPending() || !isReviewMounted()) return;
       if (crowded && start.dataset.confirmed !== 'true') {
         start.dataset.confirmed = 'true';
         start.textContent = 'Start Crowded Historical Game';
@@ -893,9 +900,15 @@ export function showHotSeatSetup(
         message.textContent = error.message;
       }
     });
-    const startFlight = createSetupStartFlight({
+    startFlight = createSetupStartFlight({
       startButton: start,
-      controls: () => [start],
+      controls: () => [
+        start,
+        ...superweaponsButtons.values(),
+        ...graduationButtons.values(),
+        ...homelandButtons.values(),
+        ...startStyleButtons.values(),
+      ],
       busyTarget: panel,
       mount: (status, error) => panel.append(status, error),
     });

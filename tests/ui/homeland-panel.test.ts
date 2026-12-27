@@ -111,4 +111,28 @@ describe('createHomelandPanel', () => {
     expect(done.getAttribute('data-modal-cancel')).toBe('true');
     expect(done.getAttribute('data-modal-initial-focus')).toBe('true');
   });
+
+  it('deduplicates in detached containers and ignores retained choice or done clicks after close', () => {
+    const container = document.createElement('div');
+    const firstChoose = vi.fn();
+    const firstPanel = createHomelandPanel(container, choice, { onChoose: firstChoose, onClose: vi.fn() });
+    const firstOptionBtn = firstPanel.querySelector<HTMLButtonElement>('[data-homeland-option="1"] button')!;
+
+    const secondChoose = vi.fn();
+    const secondClose = vi.fn();
+    const secondPanel = createHomelandPanel(container, choice, { onChoose: secondChoose, onClose: secondClose });
+    expect(container.querySelectorAll('#homeland-panel')).toHaveLength(1);
+
+    firstOptionBtn.click();
+    expect(firstChoose).not.toHaveBeenCalled();
+
+    const done = [...secondPanel.querySelectorAll('button')].find(b => b.textContent?.includes('Done'))!;
+    const secondOptionBtn = secondPanel.querySelector<HTMLButtonElement>('[data-homeland-option="2"] button')!;
+    done.click();
+    done.click();
+    secondOptionBtn.click();
+
+    expect(secondClose).toHaveBeenCalledTimes(1);
+    expect(secondChoose).not.toHaveBeenCalled();
+  });
 });

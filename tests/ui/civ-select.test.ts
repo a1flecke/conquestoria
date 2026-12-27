@@ -178,4 +178,36 @@ describe('civ-select keyboard contract (#1459)', () => {
     expect(visibleCards().length).toBe(civDefinitions.length);
     expect((panel.querySelector('[data-civ-empty="true"]') as HTMLElement).hidden).toBe(true);
   });
+
+  it('deduplicates pickers in the container and ignores retained start/cancel clicks after close or replacement', () => {
+    const firstSelect = vi.fn();
+    const firstCancel = vi.fn();
+    const firstPanel = createCivSelectPanel(document.body, {
+      onSelect: firstSelect,
+      onCancel: firstCancel,
+    }, { civDefinitions: getPlayableCivDefinitions({}) });
+    (firstPanel.querySelector('.civ-card') as HTMLButtonElement).click();
+    const firstStart = firstPanel.querySelector<HTMLButtonElement>('#civ-start')!;
+
+    const secondSelect = vi.fn();
+    const secondCancel = vi.fn();
+    const secondPanel = createCivSelectPanel(document.body, {
+      onSelect: secondSelect,
+      onCancel: secondCancel,
+    }, { civDefinitions: getPlayableCivDefinitions({}) });
+    expect(document.querySelectorAll('#civ-select')).toHaveLength(1);
+
+    firstStart.click();
+    expect(firstSelect).not.toHaveBeenCalled();
+
+    (secondPanel.querySelector('.civ-card') as HTMLButtonElement).click();
+    const secondStart = secondPanel.querySelector<HTMLButtonElement>('#civ-start')!;
+    const secondBack = secondPanel.querySelector<HTMLButtonElement>('[data-action="cancel-civ-select"]')!;
+    secondStart.click();
+    secondStart.click();
+    secondBack.click();
+
+    expect(secondSelect).toHaveBeenCalledTimes(1);
+    expect(secondCancel).not.toHaveBeenCalled();
+  });
 });

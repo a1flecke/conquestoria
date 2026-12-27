@@ -24,11 +24,18 @@ export function createCityOverviewPanel(
   state: GameState,
   callbacks: CityOverviewPanelCallbacks,
 ): HTMLDivElement {
+  container.querySelector('#city-overview-panel')?.remove();
   let sortKey: SortKey = 'unrest';
   let filterKey: FilterKey = 'all';
   const panel = document.createElement('div');
   panel.id = 'city-overview-panel';
   panel.style.cssText = 'position:absolute;top:0;left:0;right:0;bottom:0;z-index:30;background:rgba(8,12,20,0.96);overflow-y:auto;padding:16px;';
+
+  type OverviewPanelState = 'active' | 'closed';
+  let panelState: OverviewPanelState = 'active';
+  let wasConnected = false;
+  const isMounted = (): boolean => (wasConnected ? panel.isConnected : container.contains(panel));
+  const isPanelActive = (): boolean => panelState === 'active' && isMounted();
 
   function ownedCities(): City[] {
     return [...getOwnedCities(state, state.currentPlayer)];
@@ -58,6 +65,7 @@ export function createCityOverviewPanel(
   }
 
   function render(): void {
+    if (panelState !== 'active') return;
     panel.textContent = '';
 
     const header = document.createElement('div');
@@ -67,7 +75,11 @@ export function createCityOverviewPanel(
     title.style.cssText = 'font-size:18px;color:#e8c170;margin:0;';
     header.appendChild(title);
     const closeBtn = createGameButton('✕', 'close');
-    closeBtn.addEventListener('click', callbacks.onClose);
+    closeBtn.addEventListener('click', () => {
+      if (!isPanelActive()) return;
+      panelState = 'closed';
+      callbacks.onClose();
+    });
     header.appendChild(closeBtn);
     panel.appendChild(header);
 
@@ -177,6 +189,7 @@ export function createCityOverviewPanel(
     nameLine.textContent = `${city.name} (pop ${city.population})`;
     nameLine.addEventListener('click', (event) => {
       event.stopPropagation();
+      if (!isPanelActive()) return;
       callbacks.onOpenCity(city.id);
     });
     top.appendChild(nameLine);
@@ -195,6 +208,7 @@ export function createCityOverviewPanel(
       focusBtn.style.fontSize = '11px';
       focusBtn.addEventListener('click', (event) => {
         event.stopPropagation();
+        if (!isPanelActive()) return;
         callbacks.onFocusCity?.(city.id);
       });
       topRight.appendChild(focusBtn);
@@ -260,6 +274,7 @@ export function createCityOverviewPanel(
       if (!appeaseDisabled) {
         appeaseBtn.addEventListener('click', (event) => {
           event.stopPropagation();
+          if (!isPanelActive()) return;
           callbacks.onAppeaseFaction(city.id);
         });
       } else {
@@ -278,6 +293,7 @@ export function createCityOverviewPanel(
       if (!concedeDisabled) {
         concedeBtn.addEventListener('click', (event) => {
           event.stopPropagation();
+          if (!isPanelActive()) return;
           callbacks.onConcedeToMovement(city.id);
         });
       } else {
@@ -288,12 +304,16 @@ export function createCityOverviewPanel(
       row.appendChild(actions);
     }
 
-    row.addEventListener('click', () => callbacks.onOpenCity(city.id));
+    row.addEventListener('click', () => {
+      if (!isPanelActive()) return;
+      callbacks.onOpenCity(city.id);
+    });
 
     return row;
   }
 
   render();
   container.appendChild(panel);
+  wasConnected = panel.isConnected;
   return panel;
 }

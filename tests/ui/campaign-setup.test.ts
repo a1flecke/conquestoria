@@ -816,4 +816,34 @@ describe('campaign-setup keyboard and focus contract (#1459)', () => {
     panel.remove();
     expect(document.head.querySelectorAll('style').length).toBe(headStylesBefore);
   });
+
+  it('locks option buttons during async start and ignores retained Cancel/Start clicks after close', async () => {
+    let resolveStart!: () => void;
+    const onStartSolo = vi.fn(() => new Promise<void>(resolve => { resolveStart = resolve; }));
+    const onCancel = vi.fn();
+    const panel = showCampaignSetup(document.body, { settings: settingsStore, onStartSolo, onCancel });
+
+    clickButtonWithText('Choose civilization');
+    (document.querySelector('.civ-card') as HTMLElement).click();
+    (document.querySelector('#civ-start') as HTMLButtonElement).click();
+
+    const balancedMapBtn = panel.querySelector<HTMLButtonElement>('[data-map-script="balanced"]')!;
+    const cancelBtn = Array.from(panel.querySelectorAll('button')).find(b => b.textContent === 'Cancel') as HTMLButtonElement;
+    const startBtn = Array.from(panel.querySelectorAll('button')).find(b => b.textContent === 'Start Campaign') as HTMLButtonElement;
+
+    startBtn.click();
+    expect(balancedMapBtn.disabled).toBe(true);
+    expect(cancelBtn.disabled).toBe(true);
+
+    resolveStart();
+    await flushAsyncWork();
+    expect(panel.isConnected).toBe(false);
+
+    cancelBtn.disabled = false;
+    cancelBtn.click();
+    startBtn.disabled = false;
+    startBtn.click();
+    expect(onCancel).not.toHaveBeenCalled();
+    expect(onStartSolo).toHaveBeenCalledTimes(1);
+  });
 });

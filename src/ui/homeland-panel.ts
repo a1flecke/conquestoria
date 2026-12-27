@@ -17,6 +17,7 @@ export function createHomelandPanel(
   choice: HomelandChoice,
   handlers: HomelandPanelHandlers,
 ): HTMLElement {
+  container.querySelector('#homeland-panel')?.remove();
   document.getElementById('homeland-panel')?.remove();
 
   const panel = document.createElement('div');
@@ -24,6 +25,12 @@ export function createHomelandPanel(
   panel.setAttribute('role', 'dialog');
   panel.setAttribute('aria-label', 'Choose your homeland');
   panel.style.cssText = 'position:absolute;left:50%;bottom:96px;transform:translateX(-50%);z-index:60;width:min(94vw,760px);max-height:60vh;overflow-y:auto;background:rgba(24,22,16,0.97);border:1px solid rgba(232,193,112,0.45);border-radius:16px;padding:14px;color:#f4f1e8;box-sizing:border-box;';
+
+  type HomelandPanelState = 'active' | 'closed';
+  let panelState: HomelandPanelState = 'active';
+  let wasConnected = false;
+  const isMounted = (): boolean => (wasConnected ? panel.isConnected : container.contains(panel));
+  const isPanelActive = (): boolean => panelState === 'active' && isMounted();
 
   const title = document.createElement('h2');
   title.id = 'homeland-panel-title';
@@ -66,7 +73,7 @@ export function createHomelandPanel(
     button.setAttribute('aria-pressed', String(current));
     button.style.touchAction = 'manipulation';
     button.addEventListener('click', () => {
-      if (!current) handlers.onChoose(index);
+      if (!current && isPanelActive()) handlers.onChoose(index);
     });
     card.appendChild(button);
 
@@ -76,12 +83,15 @@ export function createHomelandPanel(
   const done = createGameButton('Done', 'ghost');
   done.style.cssText += 'margin-top:10px;';
   done.addEventListener('click', () => {
-    handlers.onClose();
+    if (!isPanelActive()) return;
+    panelState = 'closed';
     panel.remove();
+    handlers.onClose();
   });
   panel.appendChild(done);
   markModal(panel, { cancel: done, initialFocus: done });
 
   container.appendChild(panel);
+  wasConnected = panel.isConnected;
   return panel;
 }

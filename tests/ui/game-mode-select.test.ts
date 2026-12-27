@@ -93,4 +93,30 @@ describe('game-mode-select keyboard contract (#1459)', () => {
     cancel.click();
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
+
+  it('resolves at most one mode or cancel action and ignores retained clicks after close', () => {
+    document.body.innerHTML = '';
+    const onChooseSolo = vi.fn();
+    const onChooseHotSeat = vi.fn();
+    const onCancel = vi.fn();
+    const panel = showGameModeSelect(document.body, {
+      initialTitle: 'River War',
+      onChooseSolo,
+      onChooseHotSeat,
+      onCancel,
+    });
+
+    const soloBtn = panel.querySelector<HTMLButtonElement>('[data-action="choose-solo-mode"]')!;
+    const hotSeatBtn = panel.querySelector<HTMLButtonElement>('[data-action="choose-hotseat-mode"]')!;
+    const backBtn = panel.querySelector<HTMLButtonElement>('[data-action="cancel-mode-select"]')!;
+
+    soloBtn.click();
+    soloBtn.click();
+    hotSeatBtn.click();
+    backBtn.click();
+
+    expect(onChooseSolo).toHaveBeenCalledTimes(1);
+    expect(onChooseHotSeat).not.toHaveBeenCalled();
+    expect(onCancel).not.toHaveBeenCalled();
+  });
 });
