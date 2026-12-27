@@ -9,6 +9,8 @@ import type { Spy } from '@/core/types';
 import { handOverCity } from '@/systems/city-handover';
 import { foundCity } from '@/systems/city-system';
 import { createSpyFromUnit } from '@/systems/espionage-spy-lifecycle';
+import { resolveMajorCityCapture } from '@/systems/city-capture-system';
+import { assertNationalProjectUniqueness } from '@/systems/state-invariants/relationship-invariants';
 
 function worldWithCity(): { state: WorkingState; cityId: string } {
   const state = createNewGame({ civType: 'rome', seed: 'city-handover', mapSize: 'small', opponentCount: 2, gameTitle: 't' });
@@ -59,6 +61,51 @@ describe('handOverCity (#1934)', () => {
     const { state, cityId } = worldWithCity();
     plantSpy(state, 'player', 'spy-idle', cityId, 'idle');
     expect(handOverCity(state, cityId, 'player')).toBe(state);
+  });
+
+  describe('a one-per-empire project in the queue that came with the city', () => {
+    const PROJECT = 'tribal_muster_ground';
+
+    /** The player builds the project at home; the city about to fall has it queued as well. */
+    function bothBuildingIt(queue: string[]): { state: WorkingState; cityId: string; homeId: string } {
+      const { state, cityId } = worldWithCity();
+      const settler = state.units[fixtureValue(fixtureValue(state.civilizations.player).units[0])];
+      const home = foundCity('player', fixtureValue(settler).position, state.map, state.idCounters);
+      state.cities[home.id] = { ...home, productionQueue: [PROJECT] };
+      owned(state.civilizations, 'player').cities.push(home.id);
+      state.cities[cityId] = { ...fixtureValue(state.cities[cityId]), productionQueue: queue, productionProgress: 7 };
+      return { state, cityId, homeId: home.id };
+    }
+
+    it('leaves it, with the work done on it, when the new owner is building it elsewhere', () => {
+      const { state, cityId, homeId } = bothBuildingIt([PROJECT, 'warrior']);
+
+      const next = resolveMajorCityCapture(state, cityId, 'player', 'occupy', state.turn).state;
+
+      expect(next.cities[cityId]).toMatchObject({ owner: 'player', productionQueue: ['warrior'], productionProgress: 0 });
+      expect(fixtureValue(next.cities[homeId]).productionQueue).toEqual([PROJECT]);
+      assertNationalProjectUniqueness(next);
+    });
+
+    it('leaves it when the new owner has it already', () => {
+      const { state, cityId, homeId } = bothBuildingIt(['warrior', PROJECT]);
+      state.cities[homeId] = { ...fixtureValue(state.cities[homeId]), productionQueue: [], buildings: [PROJECT] };
+      state.builtNationalProjects = { [`player:${PROJECT}`]: { civId: 'player', cityId: homeId, eraBuilt: 1 } };
+
+      const next = handOverCity(state, cityId, 'player');
+
+      // Only the head's work is stored, and the head stays.
+      expect(next.cities[cityId]).toMatchObject({ productionQueue: ['warrior'], productionProgress: 7 });
+    });
+
+    it('goes on with it when the new owner has it nowhere else', () => {
+      const { state, cityId, homeId } = bothBuildingIt([PROJECT]);
+      state.cities[homeId] = { ...fixtureValue(state.cities[homeId]), productionQueue: ['warrior'] };
+
+      const next = resolveMajorCityCapture(state, cityId, 'player', 'occupy', state.turn).state;
+
+      expect(next.cities[cityId]).toMatchObject({ productionQueue: [PROJECT], productionProgress: 7 });
+    });
   });
 
   it('is the only importer of the wonder transfer, so every ownership path hands over everything', () => {
