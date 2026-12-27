@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
 import type { GameState } from '@/core/types';
-import type { PanelViews } from '@/app/panel-views-port';
+import type { PanelViews } from '@/application/panel-views-port';
 import { panelViews } from '@/ui/panel-views';
 import { createPacingDebugPanel } from '@/ui/pacing-debug-panel';
 import { createBestiaryPanel } from '@/ui/bestiary-panel';

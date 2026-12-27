@@ -1,6 +1,6 @@
 import { requireIndex } from '@/systems/record-entry';
 import { createGameButton } from '@/ui/ui-kit';
-import type { NetworkPanelCallbacks, NetworkPanelModel } from '@/app/view-models/network-panel-model';
+import type { NetworkPanelCallbacks, NetworkPanelModel } from '@/application/view-models/network-panel-model';
 
 export function createNetworkPanel(model: NetworkPanelModel, callbacks: NetworkPanelCallbacks): HTMLElement {
   const panel = document.createElement('div');

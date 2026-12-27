@@ -2,7 +2,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { buildImportGraph, loadRepoSources } from '../app/architecture/import-graph';
+import { buildImportGraph, loadRepoSources } from '../application/architecture/import-graph';
 import { simTimeout } from '../helpers/sim-timeout';
 
 /**

@@ -1,7 +1,7 @@
 import { draftOf, type Draft } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
-import type { Camera } from '@/app/view-models/camera';
+import type { Camera } from '@/application/view-models/camera';
 import type { GameMap, VisibilityMap } from '@/core/types';
 import { drawHexMap } from '@/renderer/hex-renderer';
 

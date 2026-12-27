@@ -8,8 +8,8 @@ paths:
   - "tests/systems/diplomacy-*"
   - "tests/systems/faction-*"
   - "tests/systems/trade-*"
-  - "tests/app/architecture/**"
-  - "tests/app/architecture-boundaries.test.ts"
+  - "tests/application/architecture/**"
+  - "tests/application/architecture-boundaries.test.ts"
 ---
 
 # System Module Maps
@@ -19,7 +19,7 @@ layering the architecture tests pin. Import the owning module, never a barrel th
 
 ## Diplomacy module map (#1011)
 
-`diplomacy-system.ts` is the **integration layer and public command surface**, not the implementation. Domain logic lives in `src/systems/diplomacy-*.ts`, layered downward only (pinned by `tests/app/architecture-boundaries.test.ts` → "#1011"):
+`diplomacy-system.ts` is the **integration layer and public command surface**, not the implementation. Domain logic lives in `src/systems/diplomacy-*.ts`, layered downward only (pinned by `tests/application/architecture-boundaries.test.ts` → "#1011"):
 
 | Module | Owns |
 |---|---|

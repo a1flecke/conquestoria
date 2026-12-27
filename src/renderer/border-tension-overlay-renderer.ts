@@ -1,7 +1,7 @@
 import { requireIndex } from '@/systems/record-entry';
 import { hexToPixel, HEX_CORNERS_POINTY } from '@/kernel/hex-utils';
 import type { BorderTensionPresentation } from '@/systems/border-confrontation';
-import type { Camera } from '@/app/view-models/camera';
+import type { Camera } from '@/application/view-models/camera';
 import { getHorizontalWrapRenderCoords } from './wrap-rendering';
 
 const AREA_FILL = 'rgba(255, 152, 0, 0.14)';

@@ -1,6 +1,6 @@
 import { createGameButton } from '@/ui/ui-kit';
 import { markModal } from '@/ui/modal-contract';
-import type { EspionageTargetPickerConfig } from '@/app/panel-views-port';
+import type { EspionageTargetPickerConfig } from '@/application/panel-views-port';
 
 const ESPIONAGE_TARGET_PICKER_ID = 'espionage-target-picker';
 

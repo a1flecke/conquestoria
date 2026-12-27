@@ -4,7 +4,7 @@ import { spriteArt } from '@/renderer/sprites/sprite-art';
 import { UNIT_SPRITE_CATALOG, BUILDING_SPRITE_CATALOG } from '@/renderer/sprites/sprite-catalog';
 import { buildBuildingArtPanelSvg } from '@/renderer/buildings/building-art-sprite';
 import { getUnitIconSource } from '@/renderer/sprites/unit-icon-source';
-import { derivePalette, NEUTRAL_FACTION_PALETTE } from '@/app/view-models/faction-palette';
+import { derivePalette, NEUTRAL_FACTION_PALETTE } from '@/application/view-models/faction-palette';
 import { getUnpaintedBuildingId } from '../../helpers/unpainted-buildings';
 
 // #2056 B4: the DOM panels reach the sprite catalogs only through this port, so it must answer exactly what the

@@ -1,4 +1,4 @@
-import type { AudioSettingsSnapshot, PauseMenuCallbacks } from '@/app/game-shell-panel-views';
+import type { AudioSettingsSnapshot, PauseMenuCallbacks } from '@/application/game-shell-panel-views';
 import { createSavePanel } from '@/ui/save-panel';
 import { createGuardedAsyncAction } from '@/ui/guarded-async-action';
 import { markModal } from '@/ui/modal-contract';

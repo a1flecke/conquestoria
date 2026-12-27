@@ -1,10 +1,10 @@
 import { requireIndex } from '@/systems/record-entry';
-import type { LegacyOpponentChallengePromptOptions } from '@/app/campaign-entry-panel-views';
+import type { LegacyOpponentChallengePromptOptions } from '@/application/campaign-entry-panel-views';
 import type { OpponentChallenge } from '@/core/types/ai';
 import { createOpponentChallengeSelector } from '@/ui/opponent-challenge-selector';
 import { createGameButton, setButtonDisabled } from '@/ui/ui-kit';
 
-export type { LegacyOpponentChallengePromptOptions } from '@/app/campaign-entry-panel-views';
+export type { LegacyOpponentChallengePromptOptions } from '@/application/campaign-entry-panel-views';
 
 function appendParagraph(parent: HTMLElement, text: string): HTMLParagraphElement {
   const paragraph = document.createElement('p');

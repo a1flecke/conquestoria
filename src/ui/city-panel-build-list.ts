@@ -12,8 +12,8 @@ import { resolveSuperweaponContentDescription } from '@/systems/superweapon-cont
 import { calculateCityBuildingMaintenance } from '@/systems/economy-system';
 import type { getCompactLegendaryWonderEntriesForCity } from '@/systems/legendary-wonder-presentation';
 import { getUnitRolePresentation } from '@/ui/unit-role-presentation';
-import type { SpriteArt } from '@/app/ports';
-import type { FactionPalette } from '@/app/view-models/faction-palette';
+import type { SpriteArt } from '@/application/ports';
+import type { FactionPalette } from '@/application/view-models/faction-palette';
 import { getAnimatedBuildingIconHtml, getProductionItemIconHtml, type ProductionIconOwner } from './city-panel-building-icon';
 import { productionIconHtml } from './legendary-wonder-icon';
 import { type City, type GameState, type ResourceType, getWonderBuildListStatus } from './city-panel-helpers';

@@ -1,4 +1,4 @@
-import type { GameShellCallbacks } from '@/app/game-shell-panel-views';
+import type { GameShellCallbacks } from '@/application/game-shell-panel-views';
 import { createDesktopOutliner } from '@/ui/desktop-outliner';
 import { createPrimaryActionBar } from '@/ui/primary-action-bar';
 import './game-shell.css';

@@ -1,4 +1,4 @@
-import type { PrimaryActionBarCallbacks } from '@/app/game-shell-panel-views';
+import type { PrimaryActionBarCallbacks } from '@/application/game-shell-panel-views';
 import { createGameButton } from '@/ui/ui-kit';
 import { GAME_NAVIGATION, type NavigationDestination, type NavigationTask, type NavigationTaskId } from '@/ui/game-navigation';
 

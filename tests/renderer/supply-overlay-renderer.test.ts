@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { Camera } from '@/app/view-models/camera';
+import { Camera } from '@/application/view-models/camera';
 import { drawSupplyOverlay } from '@/renderer/supply-overlay-renderer';
 import type { SupplyOverlayPresentation } from '@/systems/supply-overlay-presentation';
 

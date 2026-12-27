@@ -1,4 +1,4 @@
-import type { InvariantJournalEntryView, InvariantJournalSectionDeps } from '@/app/game-shell-panel-views';
+import type { InvariantJournalEntryView, InvariantJournalSectionDeps } from '@/application/game-shell-panel-views';
 import { createGameButton } from '@/ui/ui-kit';
 
 function copyWithClipboardApi(text: string): Promise<void> {

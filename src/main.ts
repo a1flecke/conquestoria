@@ -1,7 +1,7 @@
 import { EventBus } from '@/kernel/event-bus';
 import { RenderLoop } from '@/renderer/render-loop';
 import { createSaveStore } from '@/adapters/storage/save-file-transfer';
-import { createSaveRepository } from '@/app/save-repository';
+import { createSaveRepository } from '@/application/save-repository';
 import { spriteArt } from '@/renderer/sprites/sprite-art';
 import { mapInputDevices } from '@/adapters/input/map-input-devices';
 import { panelViews } from '@/ui/panel-views';
@@ -12,16 +12,16 @@ import { getSaveFileAdapter } from '@/adapters/platform/save-file-adapter';
 import { registerConquestoriaServiceWorker } from '@/adapters/platform/service-worker';
 import { initializeDesktopMenu } from '@/adapters/platform/desktop-menu';
 import { AudioSystem } from '@/adapters/audio/audio-system';
-import { createSelectionStore } from '@/app/selection-store';
-import { createUserSettingsStore } from '@/app/user-settings-store';
-import type { Notifier } from '@/app/ports';
-import { bootstrap, createAppComposition, type AppComposition } from '@/app/bootstrap';
+import { createSelectionStore } from '@/application/selection-store';
+import { createUserSettingsStore } from '@/application/user-settings-store';
+import type { Notifier } from '@/application/ports';
+import { bootstrap, createAppComposition, type AppComposition } from '@/application/bootstrap';
 import { RoundPresentationGate } from '@/application/presentation/round-presentation-gate';
-import type { GameSession } from '@/app/ports';
-import { createGameSession } from '@/app/game-session';
+import type { GameSession } from '@/application/ports';
+import { createGameSession } from '@/application/game-session';
 // DOM sprite overlay animation stylesheets. The v2 SVG sprites are animated purely by these
 // rules, so dropping an import silently freezes every sprite (regressed once in #787 phase 10);
-// pinned by tests/app/sprite-stylesheets-loaded.test.ts.
+// pinned by tests/application/sprite-stylesheets-loaded.test.ts.
 import '@/assets/sprite-animations-v2.css';
 import '@/assets/boar-animations.css';
 import '@/assets/wolf-animations.css';
@@ -126,7 +126,7 @@ const composition: AppComposition = createAppComposition({
 // registerAllPresentation and the UI's own listeners used to run
 // as bare module-scope statements here, immediately followed by a bare
 // init() call. bootstrap() (#787 phase 10) sequences the same three steps
-// explicitly instead of as an import side effect -- see src/app/bootstrap.ts,
+// explicitly instead of as an import side effect -- see src/application/bootstrap.ts,
 // which now also constructs session/selection/host/ceremonies/router/
 // panelRegistry via createAppComposition above (#787 phase 10b-g finished
 // the composition-root move Phase 10's own docblock had deferred).

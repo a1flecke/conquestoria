@@ -13,7 +13,7 @@
  * - `city-turn.ts`                     production completion + per-turn processing
  *
  * Dependency direction is enforced by
- * `tests/app/architecture-boundaries.test.ts` (#1008):
+ * `tests/application/architecture-boundaries.test.ts` (#1008):
  *
  *   catalogs → availability → cost → turn
  *   lifecycle → availability

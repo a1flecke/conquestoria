@@ -4,7 +4,7 @@ import { expect } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import { getNotificationsForPlayer } from '@/core/notification-log';
-import { Camera } from '@/app/view-models/camera';
+import { Camera } from '@/application/view-models/camera';
 import { drawCities } from '@/renderer/city-renderer';
 import { drawUnits } from '@/renderer/unit-renderer';
 import { buildUnitMapPresentations } from '@/renderer/unit-map-presentation';
@@ -17,7 +17,7 @@ import { getCivilizationStatusForViewer } from '@/systems/civilization-status-pr
 import { projectLegacyVictoryHubForViewer } from '@/systems/legacy-victory-presentation';
 import { projectDominationProgressForViewer } from '@/systems/domination-presentation';
 import { getPirateWatersPresentation } from '@/systems/pirate-presentation';
-import { AdvisorSystem, SESSION_SHOWN_TIPS } from '@/app/advisor-system';
+import { AdvisorSystem, SESSION_SHOWN_TIPS } from '@/application/advisor-system';
 import { perturbHiddenStateForViewer } from './hidden-state';
 import { expectViewerSafety } from './viewer-safety';
 

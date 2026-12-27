@@ -12,7 +12,7 @@
  * `state.espionage[state.currentPlayer]` record, which the panel's view model
  * already reads viewer-scoped; no richer object is handed to the UI.
  *
- * `tests/app/architecture-boundaries.test.ts` asserts that files under
+ * `tests/application/architecture-boundaries.test.ts` asserts that files under
  * `src/ui/**` import this surface (or `spy-unit-types`) rather than the
  * mutation, mission, counterintelligence or turn modules.
  */

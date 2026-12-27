@@ -4,7 +4,7 @@ import { createGameButton } from '@/ui/ui-kit';
 import { createWonderVideoView, teardownWonderVideoView } from '@/ui/wonder-video-view';
 import { createWonderSpectacleVignette } from '@/ui/wonder-spectacle-vignette';
 import { markModal } from '@/ui/modal-contract';
-import type { WonderDiscoveryCeremonyAction, WonderDiscoveryCeremonyCallbacks, WonderDiscoveryCeremonyOptions } from '@/app/panel-views-port';
+import type { WonderDiscoveryCeremonyAction, WonderDiscoveryCeremonyCallbacks, WonderDiscoveryCeremonyOptions } from '@/application/panel-views-port';
 import { appendText } from './dom-text';
 
 const activeCeremonyCleanup = new WeakMap<Element, () => void>();

@@ -4,8 +4,8 @@
  "runtimeCycles": [],
  "allEdgeCycles": [
   [
-   "src/app/panel-registry.ts",
-   "src/app/panel-router.ts"
+   "src/application/panel-registry.ts",
+   "src/application/panel-router.ts"
   ],
   [
    "src/application/presentation/register-all.ts",
@@ -44,7 +44,7 @@
  ],
  "crossLayerEdges": [
   {
-   "pair": "adapters -> app",
+   "pair": "adapters -> application",
    "count": 8
   },
   {
@@ -60,40 +60,24 @@
    "count": 18
   },
   {
-   "pair": "app -> application",
-   "count": 4
-  },
-  {
-   "pair": "app -> core",
+   "pair": "application -> core",
    "count": 2
   },
   {
-   "pair": "app -> engine",
+   "pair": "application -> engine",
    "count": 20
   },
   {
-   "pair": "app -> kernel",
+   "pair": "application -> kernel",
    "count": 36
   },
   {
-   "pair": "app -> systems",
-   "count": 332
-  },
-  {
-   "pair": "app -> ui",
-   "count": 2
-  },
-  {
-   "pair": "application -> app",
-   "count": 2
-  },
-  {
    "pair": "application -> systems",
-   "count": 23
+   "count": 355
   },
   {
    "pair": "application -> ui",
-   "count": 18
+   "count": 20
   },
   {
    "pair": "engine -> core",
@@ -112,12 +96,8 @@
    "count": 7
   },
   {
-   "pair": "main.ts -> app",
-   "count": 5
-  },
-  {
    "pair": "main.ts -> application",
-   "count": 1
+   "count": 6
   },
   {
    "pair": "main.ts -> kernel",
@@ -132,7 +112,7 @@
    "count": 4
   },
   {
-   "pair": "renderer -> app",
+   "pair": "renderer -> application",
    "count": 15
   },
   {
@@ -152,7 +132,7 @@
    "count": 307
   },
   {
-   "pair": "ui -> app",
+   "pair": "ui -> application",
    "count": 18
   },
   {

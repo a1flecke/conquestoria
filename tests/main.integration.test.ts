@@ -20,7 +20,7 @@ describe('campaign entry wiring', () => {
     // controller only in a dev or e2e build; the controller asks it before showing the start panel.
     const main = readFileSync(resolve(PROJECT_ROOT, 'src/main.ts'), 'utf8');
     const harness = readFileSync(resolve(PROJECT_ROOT, 'src/adapters/devtools/e2e-dev-harness.ts'), 'utf8');
-    const controller = readFileSync(resolve(PROJECT_ROOT, 'src/app/controllers/game-session-controller.ts'), 'utf8');
+    const controller = readFileSync(resolve(PROJECT_ROOT, 'src/application/controllers/game-session-controller.ts'), 'utf8');
 
     expect(main).toContain("devHarness: import.meta.env.DEV || import.meta.env.MODE === 'e2e'");
     expect(main).toContain("await import('@/adapters/devtools/e2e-dev-harness')");
@@ -47,7 +47,7 @@ describe('land-unit water recovery wiring', () => {
     // narrower structural proof that survived 8b/8c: the live dispatch
     // site routes through the same recovery helpers and store, not a
     // reimplementation of the blocker logic itself.
-    const controller = readFileSync(resolve(PROJECT_ROOT, 'src/app/controllers/map-interaction-controller.ts'), 'utf8');
+    const controller = readFileSync(resolve(PROJECT_ROOT, 'src/application/controllers/map-interaction-controller.ts'), 'utf8');
     const tapFlow = controller.slice(
       controller.indexOf("case 'blocked-movement': {"),
       controller.indexOf("case 'enemy-unit-info': {"),
@@ -79,7 +79,7 @@ describe('completed-round AI wiring', () => {
     // register-general-presentation.test.ts and register-all.test.ts prove the
     // registrar itself routes the event and is actually installed. #787 phase
     // 10 moved the actual registerAllPresentation(...) call out of main.ts's
-    // module scope into bootstrap() (src/app/bootstrap.ts) -- bootstrap.test.ts
+    // module scope into bootstrap() (src/application/bootstrap.ts) -- bootstrap.test.ts
     // proves it is called with these exact bus/presentationContext values;
     // this only proves main.ts still hands them to bootstrap().
     const bootstrapCall = main.slice(main.indexOf('void bootstrap({'), main.indexOf('});', main.indexOf('void bootstrap({')));
@@ -95,7 +95,7 @@ describe('completed-round AI wiring', () => {
 // text for executeAttack/foundCityAction/executeUpgrade/beginPlayerCityAssault/
 // executeMinorCivConquest) are retired -- those five functions moved into
 // PlayerActionController and are now covered by real behavioral tests in
-// tests/app/controllers/player-action-controller.test.ts ('executeAttack',
+// tests/application/controllers/player-action-controller.test.ts ('executeAttack',
 // 'foundCityAction', 'executeUpgrade', 'beginPlayerCityAssault',
 // 'executeMinorCivConquest' describe blocks), per this phase's plan Step 6.
 // The strategic-AI half of "shared city assault wiring" (ai-major-turn.ts
@@ -129,7 +129,7 @@ describe('map interaction controller wiring (#787 phase 8d)', () => {
     // just this test) -- this stays as a human-readable audit trail of the
     // full case list, not the only thing standing between a new variant and
     // a silent runtime fallthrough.
-    const controller = readFileSync(resolve(PROJECT_ROOT, 'src/app/controllers/map-interaction-controller.ts'), 'utf8');
+    const controller = readFileSync(resolve(PROJECT_ROOT, 'src/application/controllers/map-interaction-controller.ts'), 'utf8');
     const handleHexTap = controller.slice(
       controller.indexOf('function handleHexTap('),
       controller.indexOf('return {\n    handleHexTap'),
@@ -139,7 +139,7 @@ describe('map interaction controller wiring (#787 phase 8d)', () => {
     expect(handleHexTap).toContain('switch (intent.kind)');
     expect(handleHexTap).toContain('const _exhaustive: never = intent;');
 
-    // One case per current MapTapIntent variant (src/app/map-intents/map-tap-intent.ts) --
+    // One case per current MapTapIntent variant (src/application/map-intents/map-tap-intent.ts) --
     // resolveMapTapIntent's own test suite proves which *data* reaches each
     // kind; this only proves handleHexTap still has a live dispatch arm for it.
     const expectedKinds = [
@@ -157,8 +157,8 @@ describe('map interaction controller wiring (#787 phase 8d)', () => {
   it('constructs MapInteractionController', () => {
     const main = readFileSync(resolve(PROJECT_ROOT, 'src/main.ts'), 'utf8');
     // #787 phase 10b-g: this construction moved from main.ts's module scope
-    // into createAppComposition (src/app/bootstrap.ts), the composition root.
-    const bootstrapSrc = readFileSync(resolve(PROJECT_ROOT, 'src/app/bootstrap.ts'), 'utf8');
+    // into createAppComposition (src/application/bootstrap.ts), the composition root.
+    const bootstrapSrc = readFileSync(resolve(PROJECT_ROOT, 'src/application/bootstrap.ts'), 'utf8');
 
     expect(bootstrapSrc).toContain('createMapInteractionController(');
 
@@ -187,8 +187,8 @@ describe('selection controller wiring (#787 phase 8c)', () => {
   it('constructs SelectionController and no longer defines the eleven functions it now owns', () => {
     const main = readFileSync(resolve(PROJECT_ROOT, 'src/main.ts'), 'utf8');
     // #787 phase 10b-g: this construction moved from main.ts's module scope
-    // into createAppComposition (src/app/bootstrap.ts), the composition root.
-    const bootstrapSrc = readFileSync(resolve(PROJECT_ROOT, 'src/app/bootstrap.ts'), 'utf8');
+    // into createAppComposition (src/application/bootstrap.ts), the composition root.
+    const bootstrapSrc = readFileSync(resolve(PROJECT_ROOT, 'src/application/bootstrap.ts'), 'utf8');
 
     expect(bootstrapSrc).toContain('createSelectionController(');
 
@@ -213,7 +213,7 @@ describe('selection controller wiring (#787 phase 8c)', () => {
   // stale local references' grep test lived here. #787 phase 10b-e moved
   // `getUnitTurnFlow` out of `main.ts` into `PlayerActionController` -- the same
   // routing is now proven behaviorally in
-  // `tests/app/controllers/player-action-controller.test.ts` ('getUnitTurnFlow'
+  // `tests/application/controllers/player-action-controller.test.ts` ('getUnitTurnFlow'
   // describe block), which exercises the returned `UnitTurnFlow`'s callbacks
   // against real injected `selectionController` mocks instead of grepping source text.
 });

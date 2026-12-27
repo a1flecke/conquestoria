@@ -1,6 +1,6 @@
 import type { HexCoord } from '@/kernel/hex';
 import { hexToPixel } from '@/kernel/hex-utils';
-import type { Camera } from '@/app/view-models/camera';
+import type { Camera } from '@/application/view-models/camera';
 import { getHorizontalWrapRenderCoords } from './wrap-rendering';
 import { drawGeneralAbilityEffect, isGeneralAbilityEffect, type GeneralAbilityEffectType } from './general-ability-effects';
 

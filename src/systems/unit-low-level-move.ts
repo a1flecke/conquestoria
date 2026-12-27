@@ -11,7 +11,7 @@ import { getZoneOfControlAt } from './zone-of-control-system';
  *
  * Reachability is structural, not conventional:
  *  - this module is NOT re-exported by the deprecated `unit-system.ts` barrel;
- *  - `tests/app/architecture-boundaries.test.ts` pins the exact set of modules
+ *  - `tests/application/architecture-boundaries.test.ts` pins the exact set of modules
  *    allowed to import it (the executor, plus the two world-actor
  *    `movement-contract-exempt` callers named there);
  *  - `scripts/check-src-rule-violations.sh` / `check-src-edit.sh` still reject a

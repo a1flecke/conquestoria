@@ -1,4 +1,4 @@
-import type { ForeignCityEntryPanelConfig } from '@/app/panel-views-port';
+import type { ForeignCityEntryPanelConfig } from '@/application/panel-views-port';
 import { createGameButton } from '@/ui/ui-kit';
 import { markModal } from '@/ui/modal-contract';
 

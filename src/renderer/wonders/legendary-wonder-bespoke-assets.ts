@@ -798,7 +798,7 @@ function drawNavigatorsCompass(options: LegendaryWonderBespokeDrawOptions): void
   ctx.fill();
 }
 
-// Fallback only: production art is public/images/wonders/art/ (src/app/view-models/legendary-wonder-art.ts, #613); this canvas drawing runs offline or if that image fails to load.
+// Fallback only: production art is public/images/wonders/art/ (src/application/view-models/legendary-wonder-art.ts, #613); this canvas drawing runs offline or if that image fails to load.
 function drawPalaceOfTheSun(options: LegendaryWonderBespokeDrawOptions): void {
   const { ctx, cx, cy, radius, metadata } = options;
   markBespoke(ctx, 'palace-of-the-sun-bespoke');
@@ -832,7 +832,7 @@ function drawPalaceOfTheSun(options: LegendaryWonderBespokeDrawOptions): void {
   ctx.fill();
 }
 
-// Fallback only: production art is public/images/wonders/art/ (src/app/view-models/legendary-wonder-art.ts, #613); this canvas drawing runs offline or if that image fails to load.
+// Fallback only: production art is public/images/wonders/art/ (src/application/view-models/legendary-wonder-art.ts, #613); this canvas drawing runs offline or if that image fails to load.
 function drawIronArsenal(options: LegendaryWonderBespokeDrawOptions): void {
   const { ctx, cx, cy, metadata } = options;
   const r = options.radius;
@@ -872,7 +872,7 @@ function drawIronArsenal(options: LegendaryWonderBespokeDrawOptions): void {
   ctx.fill();
 }
 
-// Fallback only: production art is public/images/wonders/art/ (src/app/view-models/legendary-wonder-art.ts, #613); this canvas drawing runs offline or if that image fails to load.
+// Fallback only: production art is public/images/wonders/art/ (src/application/view-models/legendary-wonder-art.ts, #613); this canvas drawing runs offline or if that image fails to load.
 function drawMerchantAdmiralty(options: LegendaryWonderBespokeDrawOptions): void {
   const { ctx, cx, cy, metadata } = options;
   const r = options.radius;
@@ -913,7 +913,7 @@ function drawMerchantAdmiralty(options: LegendaryWonderBespokeDrawOptions): void
   ctx.fill();
 }
 
-// Fallback only: production art is public/images/wonders/art/ (src/app/view-models/legendary-wonder-art.ts, #613); this canvas drawing runs offline or if that image fails to load.
+// Fallback only: production art is public/images/wonders/art/ (src/application/view-models/legendary-wonder-art.ts, #613); this canvas drawing runs offline or if that image fails to load.
 function drawCrystalPalace(options: LegendaryWonderBespokeDrawOptions): void {
   const { ctx, cx, cy, radius, metadata } = options;
   const r = radius;
@@ -957,7 +957,7 @@ function drawCrystalPalace(options: LegendaryWonderBespokeDrawOptions): void {
   ctx.fill();
 }
 
-// Fallback only: production art is public/images/wonders/art/ (src/app/view-models/legendary-wonder-art.ts, #613); this canvas drawing runs offline or if that image fails to load.
+// Fallback only: production art is public/images/wonders/art/ (src/application/view-models/legendary-wonder-art.ts, #613); this canvas drawing runs offline or if that image fails to load.
 function drawSuezCanal(options: LegendaryWonderBespokeDrawOptions): void {
   const { ctx, cx, cy, radius, metadata } = options;
   const r = radius;
@@ -990,7 +990,7 @@ function drawSuezCanal(options: LegendaryWonderBespokeDrawOptions): void {
   ctx.fill();
 }
 
-// Fallback only: production art is public/images/wonders/art/ (src/app/view-models/legendary-wonder-art.ts, #613); this canvas drawing runs offline or if that image fails to load.
+// Fallback only: production art is public/images/wonders/art/ (src/application/view-models/legendary-wonder-art.ts, #613); this canvas drawing runs offline or if that image fails to load.
 function drawContinentalCongress(options: LegendaryWonderBespokeDrawOptions): void {
   const { ctx, cx, cy, radius, metadata } = options;
   const r = radius;
@@ -1033,7 +1033,7 @@ function drawContinentalCongress(options: LegendaryWonderBespokeDrawOptions): vo
   ctx.fill();
 }
 
-// Fallback only: production art is public/images/wonders/art/ (src/app/view-models/legendary-wonder-art.ts, #619); this canvas drawing runs offline or if that image fails to load.
+// Fallback only: production art is public/images/wonders/art/ (src/application/view-models/legendary-wonder-art.ts, #619); this canvas drawing runs offline or if that image fails to load.
 function drawEiffelTower(options: LegendaryWonderBespokeDrawOptions): void {
   const { ctx, cx, cy, radius, metadata } = options;
   const r = radius;
@@ -1079,7 +1079,7 @@ function drawEiffelTower(options: LegendaryWonderBespokeDrawOptions): void {
   ctx.fill();
 }
 
-// Fallback only: production art is public/images/wonders/art/ (src/app/view-models/legendary-wonder-art.ts, #619); this canvas drawing runs offline or if that image fails to load.
+// Fallback only: production art is public/images/wonders/art/ (src/application/view-models/legendary-wonder-art.ts, #619); this canvas drawing runs offline or if that image fails to load.
 function drawBrooklynBridge(options: LegendaryWonderBespokeDrawOptions): void {
   const { ctx, cx, cy, radius, metadata } = options;
   const r = radius;
@@ -1127,7 +1127,7 @@ function drawBrooklynBridge(options: LegendaryWonderBespokeDrawOptions): void {
   ctx.fill();
 }
 
-// Fallback only: production art is public/images/wonders/art/ (src/app/view-models/legendary-wonder-art.ts, #619); this canvas drawing runs offline or if that image fails to load.
+// Fallback only: production art is public/images/wonders/art/ (src/application/view-models/legendary-wonder-art.ts, #619); this canvas drawing runs offline or if that image fails to load.
 function drawTransSiberianRailway(options: LegendaryWonderBespokeDrawOptions): void {
   const { ctx, cx, cy, radius, metadata } = options;
   const r = radius;
@@ -1188,7 +1188,7 @@ function drawTransSiberianRailway(options: LegendaryWonderBespokeDrawOptions): v
 }
 
 
-// Fallback only: production art is public/images/wonders/art/ (src/app/view-models/legendary-wonder-art.ts, #619); this canvas drawing runs offline or if that image fails to load.
+// Fallback only: production art is public/images/wonders/art/ (src/application/view-models/legendary-wonder-art.ts, #619); this canvas drawing runs offline or if that image fails to load.
 function drawPanamaCanal(options: LegendaryWonderBespokeDrawOptions): void {
   const { ctx, cx, cy, radius: r, metadata } = options;
   markBespoke(ctx, 'panama-canal-bespoke');
@@ -1225,7 +1225,7 @@ function drawPanamaCanal(options: LegendaryWonderBespokeDrawOptions): void {
   ctx.fillRect(cx - r * 0.18, cy - r * 0.1, r * 0.36, r * 0.25);
 }
 
-// Fallback only: production art is public/images/wonders/art/ (src/app/view-models/legendary-wonder-art.ts, #619); this canvas drawing runs offline or if that image fails to load.
+// Fallback only: production art is public/images/wonders/art/ (src/application/view-models/legendary-wonder-art.ts, #619); this canvas drawing runs offline or if that image fails to load.
 function drawEmpireStateBuilding(options: LegendaryWonderBespokeDrawOptions): void {
   const { ctx, cx, cy, radius: r, metadata } = options;
   markBespoke(ctx, 'empire-state-building-bespoke');
@@ -1264,7 +1264,7 @@ function drawEmpireStateBuilding(options: LegendaryWonderBespokeDrawOptions): vo
   ctx.fill();
 }
 
-// Fallback only: production art is public/images/wonders/art/ (src/app/view-models/legendary-wonder-art.ts, #619); this canvas drawing runs offline or if that image fails to load.
+// Fallback only: production art is public/images/wonders/art/ (src/application/view-models/legendary-wonder-art.ts, #619); this canvas drawing runs offline or if that image fails to load.
 function drawHooverDam(options: LegendaryWonderBespokeDrawOptions): void {
   const { ctx, cx, cy, radius: r, metadata } = options;
   markBespoke(ctx, 'hoover-dam-bespoke');
@@ -1317,7 +1317,7 @@ function drawHooverDam(options: LegendaryWonderBespokeDrawOptions): void {
   ctx.globalAlpha = 1;
 }
 
-// Fallback only: production art is public/images/wonders/art/ (src/app/view-models/legendary-wonder-art.ts, #619); this canvas drawing runs offline or if that image fails to load.
+// Fallback only: production art is public/images/wonders/art/ (src/application/view-models/legendary-wonder-art.ts, #619); this canvas drawing runs offline or if that image fails to load.
 function drawWrightFlyer(options: LegendaryWonderBespokeDrawOptions): void {
   const { ctx, cx, cy, radius: r, metadata } = options;
   markBespoke(ctx, 'wright-flyer-bespoke');

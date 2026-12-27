@@ -2,7 +2,7 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import { createPrimaryActionBar } from '@/ui/primary-action-bar';
-import type { PrimaryActionBarCallbacks } from '@/app/game-shell-panel-views';
+import type { PrimaryActionBarCallbacks } from '@/application/game-shell-panel-views';
 
 function callbacks(
   overrides: Partial<PrimaryActionBarCallbacks> = {},

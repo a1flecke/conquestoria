@@ -4,8 +4,8 @@ import { asSpriteMarkup } from '@/kernel/trusted-markup';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { showBeastSightingBanner } from '@/ui/beast-sighting-banner';
 import { spriteArt } from '../helpers/sprite-art';
-import type { SpriteArt } from '@/app/ports';
-import { NEUTRAL_FACTION_PALETTE } from '@/app/view-models/faction-palette';
+import type { SpriteArt } from '@/application/ports';
+import { NEUTRAL_FACTION_PALETTE } from '@/application/view-models/faction-palette';
 
 const BASE_OPTIONS = {
   name: 'Giant Boar',

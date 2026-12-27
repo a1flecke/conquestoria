@@ -37,7 +37,7 @@ interface RuleSpec {
   allow: Readonly<Record<string, string>>;
 }
 
-const PLAYER_FACING = ['src/ui/', 'src/application/presentation/', 'src/renderer/', 'src/adapters/input/', 'src/app/', 'src/main.ts'];
+const PLAYER_FACING = ['src/ui/', 'src/application/', 'src/renderer/', 'src/adapters/input/', 'src/main.ts'];
 
 export const VIEWER_BOUNDARY_RULES: readonly RuleSpec[] = [
   {
@@ -49,7 +49,7 @@ export const VIEWER_BOUNDARY_RULES: readonly RuleSpec[] = [
   },
   {
     rule: 'ai-modules',
-    // src/app orchestrates the simulation (it legitimately runs the AI round); it is not a
+    // src/application orchestrates the simulation (it legitimately runs the AI round); it is not a
     // rendering surface, so this rule governs only the modules that draw or interpret input.
     scope: ['src/ui/', 'src/application/presentation/', 'src/renderer/', 'src/adapters/input/'],
     pattern: /from\s+['"]@\/engine\/ai\//,
@@ -60,7 +60,7 @@ export const VIEWER_BOUNDARY_RULES: readonly RuleSpec[] = [
     scope: PLAYER_FACING,
     pattern: /\b(resolveUnitMoveIntent|validateUnitMove)\b/,
     allow: {
-      'src/app/map-intents/worker-movement-flow.ts':
+      'src/application/map-intents/worker-movement-flow.ts':
         'legality gate only; its failure flows to executeAnimatedUnitMove, which explains it via explainMovementFailureForViewer',
     },
   },
@@ -69,8 +69,8 @@ export const VIEWER_BOUNDARY_RULES: readonly RuleSpec[] = [
     scope: PLAYER_FACING,
     pattern: /@\/systems\/(battle-forecast|air-strike-forecast)['"]/,
     allow: {
-      'src/app/view-models/battle-forecast-projection.ts': 'the viewer projection itself: the only place the omniscient forecast is read',
-      'src/app/view-models/air-strike-forecast-projection.ts': 'the viewer projection of the air-strike forecast (#1213): redacts every context before the chain is evaluated',
+      'src/application/view-models/battle-forecast-projection.ts': 'the viewer projection itself: the only place the omniscient forecast is read',
+      'src/application/view-models/air-strike-forecast-projection.ts': 'the viewer projection of the air-strike forecast (#1213): redacts every context before the chain is evaluated',
     },
   },
 ];

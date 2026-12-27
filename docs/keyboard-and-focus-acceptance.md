@@ -15,7 +15,7 @@ How it is verified (Chromium, no pointer after the page loads, except where note
 | `tests/e2e/issue-1459-ceremonies-and-failures.spec.ts` | Wonder discovery and completion, beast slay, event-chain, world-race and Grand Contest medal ceremonies mounted in a running campaign; a failing save and a failing map load, each retried by keyboard |
 | `tests/e2e/issue-1459-hotseat-handoff.spec.ts` | The hot-seat handoff is a keyboard-complete dialog that hides the game from assistive technology |
 | `tests/ui/pointer-only-controls.test.ts` | Source guard: no clickable `div`/`span` |
-| `tests/ui/modal-contract.test.ts`, `tests/app/panel-focus-manager.test.ts` | What each dialog declares; focus restore across stacked screens |
+| `tests/ui/modal-contract.test.ts`, `tests/application/panel-focus-manager.test.ts` | What each dialog declares; focus restore across stacked screens |
 
 Each browser spec runs the same checks on every screen (`tests/e2e/helpers/a11y-audit.ts`):
 focus lands inside the screen; Tab and Shift+Tab never leave it; **axe-core** reports nothing
@@ -92,7 +92,7 @@ start on `Cancel`.
 
 - A registry panel (`PANEL_REGISTRY`) or a screen/dialog marked with `markModal`
   (`src/ui/modal-contract.ts`) is handled by `installPanelFocusManager`
-  (`src/app/panel-focus-manager.ts`): focus moves in when it opens, returns to the control that
+  (`src/application/panel-focus-manager.ts`): focus moves in when it opens, returns to the control that
   opened it when it closes (unless the player has since moved focus), and `role="dialog"` plus a
   name from its heading are applied. A multi-stage wizard (hot-seat setup) re-declares its title,
   Back control and focus target at every stage.

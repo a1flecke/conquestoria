@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { Camera } from '@/app/view-models/camera';
+import { Camera } from '@/application/view-models/camera';
 import { drawStrategicLaunchPreviewOverlay } from '@/renderer/strategic-launch-overlay-renderer';
 import type { StrategicLaunchPreviewPresentation } from '@/systems/strategic-launch-preview-presentation';
 

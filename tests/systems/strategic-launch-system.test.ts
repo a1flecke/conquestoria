@@ -449,7 +449,7 @@ describe('arsenalStatus threading into planning-system.ts (#545)', () => {
   // getAvailableBuildings tests; what's left to verify here is narrower and honest:
   // that these two call sites actually pass arsenalStatus through at all, checked
   // structurally (this repo already has precedent for a readFileSync source-grep
-  // test, tests/app/architecture-boundaries.test.ts).
+  // test, tests/application/architecture-boundaries.test.ts).
   //
   // #545 MR6 Task 9: the two inline { hasManhattanProject, atCapacity } literals
   // this test used to assert by name were consolidated into a single shared

@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import type { SaveRepository } from '@/app/ports';
+import type { SaveRepository } from '@/application/ports';
 import type { GameState } from '@/core/types';
 
 export function createFakeSaveRepository(overrides: Partial<SaveRepository> = {}): SaveRepository {

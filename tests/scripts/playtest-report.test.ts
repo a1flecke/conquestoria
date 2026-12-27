@@ -273,7 +273,7 @@ describe('deterministic, local, evidence-only output (#1363)', () => {
   });
 
   it('reads the schema the recorder writes: a recorder schema bump fails here until the report is updated', () => {
-    const recorder = readFileSync(resolve(ROOT, 'src/app/playtest-recorder.ts'), 'utf8');
+    const recorder = readFileSync(resolve(ROOT, 'src/application/playtest-recorder.ts'), 'utf8');
     const written = recorder.match(/schemaVersion:\s*(\d+);/)?.[1];
     const supported = readFileSync(SCRIPT, 'utf8').match(/SUPPORTED_SCHEMA_VERSION = (\d+)/)?.[1];
     expect(written).toBeDefined();

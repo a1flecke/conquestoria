@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Camera } from '@/app/view-models/camera';
+import { Camera } from '@/application/view-models/camera';
 import {
   CITY_BADGE_GLYPHS,
   CITY_BADGE_GLYPH_COEXISTENCE,

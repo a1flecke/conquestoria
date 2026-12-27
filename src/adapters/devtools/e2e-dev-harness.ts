@@ -7,7 +7,7 @@
  * Each branch keeps its own build-time gate and dynamic imports: the e2e build (`DEV` false) carries no
  * scenario code, and a plain `yarn dev` carries no e2e runtime until a test page asks for it.
  */
-import type { GameSessionDevHarness, GameSessionDevHarnessContext, GameSessionDevEntry } from '@/app/controllers/game-session-controller';
+import type { GameSessionDevHarness, GameSessionDevHarnessContext, GameSessionDevEntry } from '@/application/controllers/game-session-controller';
 import type { FreightReplayTools } from '@/adapters/devtools/freight-replay-panel';
 
 async function enterRequestedScenario(
@@ -15,7 +15,7 @@ async function enterRequestedScenario(
 ): Promise<GameSessionDevEntry | undefined> {
   const scenarioName = new URLSearchParams(search).get('scenario');
   if (!scenarioName) return undefined;
-  const { loadScenario } = await import('@/app/scenario-loader');
+  const { loadScenario } = await import('@/application/scenario-loader');
   const { definition, baseline } = await loadScenario(scenarioName);
   const freightStep = definition.steps.find(step => step.kind === 'freight-replay' || step.kind === 'freight-coast');
   if (!freightStep) {
@@ -23,7 +23,7 @@ async function enterRequestedScenario(
     return {};
   }
   const { getCoastStudySite, getFreightVictoryProgress, mountFreightReplayPanel } = await import('@/adapters/devtools/freight-replay-panel');
-  const { resumeFreightReplay } = await import('@/app/freight-replay-actions');
+  const { resumeFreightReplay } = await import('@/application/freight-replay-actions');
   const site = freightStep.kind === 'freight-coast'
     ? getCoastStudySite(freightStep.coast)
     : undefined;

@@ -8,7 +8,7 @@ import { createReligionBoonModal } from '@/ui/religion-boon-modal';
 import { createWorkerReplacementConfirmPanel, createWorkerTaskWarningPanel } from '@/ui/worker-task-warning-panel';
 
 // #1459: each blocking decision dialog declares what is safe about it; the focus manager
-// (tests/app/panel-focus-manager.test.ts) turns that into focus entry, a Tab trap and Escape.
+// (tests/application/panel-focus-manager.test.ts) turns that into focus entry, a Tab trap and Escape.
 
 function cancelOf(root: HTMLElement): HTMLElement | null {
   return root.querySelector<HTMLElement>(`[${MODAL_CANCEL_ATTR}]`);

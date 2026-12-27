@@ -1,5 +1,5 @@
 import type { UnitType } from '@/core/types';
-import type { CrisisToastCue, WonderLossToastCue } from '@/app/ports';
+import type { CrisisToastCue, WonderLossToastCue } from '@/application/ports';
 import type { TrackEntry } from './audio-catalog';
 
 export type SfxClass =

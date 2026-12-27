@@ -3,7 +3,7 @@ import type {
   EspionagePanelData,
   GameState,
   InterrogationIntel,
-} from '@/app/view-models/espionage-panel-model';
+} from '@/application/view-models/espionage-panel-model';
 
 export function createEl<K extends keyof HTMLElementTagNameMap>(
   tag: K,

@@ -1,4 +1,4 @@
-import type { PirateAmbientStopReason } from '@/app/ports';
+import type { PirateAmbientStopReason } from '@/application/ports';
 import type { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import { isVisible } from '@/systems/fog-of-war';
@@ -6,7 +6,7 @@ import type { AudioLoader } from './audio-loader';
 import type { AudioMixer } from './audio-mixer';
 import { PIRATE_HEADQUARTERS_SFX, PIRATE_STRATEGIC_SFX } from './sfx-catalog';
 
-export type { PirateAmbientStopReason } from '@/app/ports';
+export type { PirateAmbientStopReason } from '@/application/ports';
 
 type PirateAmbienceState =
   | { readonly kind: 'idle' }

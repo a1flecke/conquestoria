@@ -1,7 +1,7 @@
-import { NEUTRAL_FACTION_PALETTE } from '@/app/view-models/faction-palette';
+import { NEUTRAL_FACTION_PALETTE } from '@/application/view-models/faction-palette';
 import { trustedSpriteMarkup } from '@/kernel/trusted-markup';
 import { createGameButton } from '@/ui/ui-kit';
-import type { BeastSightingBannerOptions } from '@/app/panel-views-port';
+import type { BeastSightingBannerOptions } from '@/application/panel-views-port';
 
 export function showBeastSightingBanner(container: HTMLElement, options: BeastSightingBannerOptions): HTMLElement {
   container.querySelector('#beast-sighting-banner')?.remove();

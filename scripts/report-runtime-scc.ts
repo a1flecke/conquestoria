@@ -10,7 +10,7 @@
  * smallest set of edges it can find that dissolves the component. It reads, never writes: use it to pick the
  * next bounded cut, then regenerate docs/maintainability-audit-baseline.json after the cut lands.
  */
-import { findCycleComponents, loadRepoImportGraph, type ImportGraph } from '../tests/app/architecture/import-graph';
+import { findCycleComponents, loadRepoImportGraph, type ImportGraph } from '../tests/application/architecture/import-graph';
 
 const graph = loadRepoImportGraph();
 const production = new Set(

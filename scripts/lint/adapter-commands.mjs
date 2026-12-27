@@ -3,7 +3,7 @@ import { adapterGroupsOf, layersOf } from '../../architecture/layers.mjs';
 import { sourcePath } from './source-ast.mjs';
 
 // #2056 B6: an adapter draws and reports input. It may read the game through domain and engine functions, but a function
-// that hands back a new game state is a command or a repair: call it from a src/app controller or view-model.
+// that hands back a new game state is a command or a repair: call it from a src/application controller or view-model.
 const COMMAND_LAYERS = new Set(['domain', 'engine']);
 const STATE_MARKERS = ['civilizations', 'units', 'cities', 'map', 'turn', 'currentPlayer'];
 
@@ -12,7 +12,7 @@ export const adapterCommands = {
     type: 'problem',
     schema: [],
     messages: {
-      command: '{{name}} returns a new game state. Adapters do not call commands: move this call behind src/app (#2056).',
+      command: '{{name}} returns a new game state. Adapters do not call commands: move this call behind src/application (#2056).',
     },
   },
   create(context) {

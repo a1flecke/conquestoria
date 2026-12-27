@@ -1,7 +1,7 @@
 import { createNewGame } from '@/engine/setup/game-state';
 import { owned, ownedDiplomacy, ownedPirates } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
-import type { GameSession, GameStateReader } from '@/app/ports';
+import type { GameSession, GameStateReader } from '@/application/ports';
 import { draftOf, type DeepReadonly, type Draft } from '@/kernel/immutability';
 import { freezePublishedState } from '@/systems/published-state-freeze';
 import type { GameState, Unit } from '@/core/types';

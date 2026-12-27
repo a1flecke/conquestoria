@@ -15,7 +15,7 @@ import { PirateAudioDirector, type PirateAmbientStopReason } from './pirate-audi
 import { ReligionAudioDirector } from './religion-audio-director';
 import { NetworkAudioDirector } from './network-audio-director';
 import type { GameEvents } from '@/core/types';
-import type { GameAudio, SoundCue } from '@/app/ports';
+import type { GameAudio, SoundCue } from '@/application/ports';
 
 interface ResumeListeners {
   readonly visHandler: () => void;

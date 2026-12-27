@@ -9,7 +9,7 @@ import { getFuelConservationPolicy } from '@/systems/resource-fuel-system';
 import { resourceGoodId } from '@/systems/trade-good-definitions';
 import { createGameButton } from './ui-kit';
 import { buildPlayerRouteListSection } from './trade-route-presentation';
-import type { MarketplaceCallbacks } from '@/app/panel-views-port';
+import type { MarketplaceCallbacks } from '@/application/panel-views-port';
 import { countLabel } from '@/kernel/text';
 import { appendElement, appendText } from '@/ui/dom-text';
 

@@ -2,7 +2,7 @@ import { requireIndex } from '@/systems/record-entry';
 import type { VisibilityMap } from '@/core/types';
 import { hexToPixel, HEX_CORNERS_POINTY } from '@/kernel/hex-utils';
 import { getVisibility } from '@/systems/fog-of-war';
-import { Camera } from '@/app/view-models/camera';
+import { Camera } from '@/application/view-models/camera';
 import { collectVisibleMapTiles, type VisibleMapTile } from './wrap-rendering';
 
 export function drawFogOfWar(

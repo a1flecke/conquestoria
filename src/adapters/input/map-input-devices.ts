@@ -1,4 +1,4 @@
-import type { MapInputDevices } from '@/app/ports';
+import type { MapInputDevices } from '@/application/ports';
 import { installKeyboardMapCursor } from './keyboard-map-cursor';
 import { installKeyboardShortcuts } from './keyboard-shortcuts';
 import { MouseHandler } from './mouse-handler';

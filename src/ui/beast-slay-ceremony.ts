@@ -1,7 +1,7 @@
 import { createGameButton } from '@/ui/ui-kit';
 import { trustedSpriteMarkup } from '@/kernel/trusted-markup';
-import type { BeastSlayCeremonyOptions } from '@/app/panel-views-port';
-import { NEUTRAL_FACTION_PALETTE } from '@/app/view-models/faction-palette';
+import type { BeastSlayCeremonyOptions } from '@/application/panel-views-port';
+import { NEUTRAL_FACTION_PALETTE } from '@/application/view-models/faction-palette';
 import { markModal } from '@/ui/modal-contract';
 
 let activeCeremonyCleanup: (() => void) | null = null;

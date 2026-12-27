@@ -1,6 +1,6 @@
-import type { KeyboardShortcutCallbacks, KeyboardShortcutOptions } from '@/app/ports';
+import type { KeyboardShortcutCallbacks, KeyboardShortcutOptions } from '@/application/ports';
 
-export type { KeyboardShortcutCallbacks, KeyboardShortcutOptions } from '@/app/ports';
+export type { KeyboardShortcutCallbacks, KeyboardShortcutOptions } from '@/application/ports';
 
 function isTypingTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) {

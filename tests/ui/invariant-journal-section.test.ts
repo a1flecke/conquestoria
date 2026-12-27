@@ -7,7 +7,7 @@ import {
   buildInvariantJournalSection,
   formatInvariantJournalReport,
 } from '@/ui/invariant-journal-section';
-import type { InvariantJournalSectionDeps } from '@/app/game-shell-panel-views';
+import type { InvariantJournalSectionDeps } from '@/application/game-shell-panel-views';
 
 const ENTRIES: InvariantJournalEntry[] = [
   { turn: 12, recordedAt: Date.UTC(2026, 11, 1, 10, 0, 0), violations: [{ invariant: 'unit-rosters', count: 1 }] },

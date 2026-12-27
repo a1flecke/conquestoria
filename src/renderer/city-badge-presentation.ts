@@ -1,7 +1,7 @@
-import type { CityBadgeSlot, CityBadgeSlotLayout } from '@/app/view-models/city-badge-slots';
+import type { CityBadgeSlot, CityBadgeSlotLayout } from '@/application/view-models/city-badge-slots';
 
 // The slot names and laid-out bounds are application view-model types (#2056 B4); the renderer re-exports them.
-export type { BadgeBounds, CityBadgeSlot, CityBadgeSlotLayout } from '@/app/view-models/city-badge-slots';
+export type { BadgeBounds, CityBadgeSlot, CityBadgeSlotLayout } from '@/application/view-models/city-badge-slots';
 
 /** Semantic glyphs used only for simultaneous strategic-map city badges. */
 export const CITY_BADGE_GLYPHS = {

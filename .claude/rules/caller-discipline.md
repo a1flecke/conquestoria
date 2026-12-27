@@ -14,9 +14,9 @@ the evidence behind this file: `docs/rules-rationale/caller-discipline.md`.
 | Rule kind | Mechanism | Where |
 |---|---|---|
 | Import direction / cycle / only-imported-by | `dependency-cruiser` + `MODULE_RULES` | `architecture/module-rules.mjs` (`dev.sh architecture`) |
-| Named import seam | Declarative `ARCHITECTURE_RULES` | `tests/app/architecture/rules.ts` |
+| Named import seam | Declarative `ARCHITECTURE_RULES` | `tests/application/architecture/rules.ts` |
 | Call / AST / syntax shape | ESLint source lint | `scripts/lint/*.mjs` (`dev.sh lint-src`, `tests/hooks/source-lint-rules.mjs`) |
-| Data / catalog / barrel completeness | Vitest | `tests/app/architecture-boundaries.test.ts` |
+| Data / catalog / barrel completeness | Vitest | `tests/application/architecture-boundaries.test.ts` |
 | Cross-file workflow gates | Verification impact map | `scripts/data/verification-impact.json` (`dev.sh verify-impact`) |
 
 `scripts/check-src-rule-violations.sh` delegates directly to `yarn lint:src`; never add bash grep rules or new `readFileSync(...src...)` regex probes.
@@ -41,7 +41,7 @@ in the inventory rather than leaving it unclassified.
 
 ## Import-direction constraints are declarative (#1241)
 
-Import-direction, cycle, `only-imported-by`, and leaf constraints belong in `MODULE_RULES` (`architecture/module-rules.mjs`, enforced by `./scripts/dev.sh architecture`, #2056; `module-rules.test.ts` proves every rule bites; to change an allowance see `architecture-layers.md` → Guard). Named-binding seams (`import-seam`) belong in `tests/app/architecture/rules.ts`; barrel/export-surface checks stay in `architecture-boundaries.test.ts`.
+Import-direction, cycle, `only-imported-by`, and leaf constraints belong in `MODULE_RULES` (`architecture/module-rules.mjs`, enforced by `./scripts/dev.sh architecture`, #2056; `module-rules.test.ts` proves every rule bites; to change an allowance see `architecture-layers.md` → Guard). Named-binding seams (`import-seam`) belong in `tests/application/architecture/rules.ts`; barrel/export-surface checks stay in `architecture-boundaries.test.ts`.
 `src/` has **no runtime import cycle** (`no-runtime-cycles` in `.dependency-cruiser.mjs`; `runtimeCycles` empty in `docs/maintainability-audit-baseline.json`). Run `./scripts/run-with-mise.sh yarn architecture:scc` to inspect cycles (cheapest fixes in `docs/rules-rationale/caller-discipline.md`).
 
 ## Ambiguous primitives (#1022)

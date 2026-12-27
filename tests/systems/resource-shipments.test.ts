@@ -6,7 +6,7 @@ import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/engine/setup/game-state';
 import { processTurn } from '@/engine/turn/turn-manager';
 import type { City, Civilization, GameEvents, GameState, TradeRoute } from '@/core/types';
-import { buildSelectedUnitHighlights } from '@/app/map-intents/selected-unit-highlights';
+import { buildSelectedUnitHighlights } from '@/application/map-intents/selected-unit-highlights';
 import { parseSaveFile, serializeSaveFile } from '@/adapters/storage/save-file-transfer';
 import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 import { foundCity, processCity } from '@/systems/city-system';

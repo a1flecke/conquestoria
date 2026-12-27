@@ -1,4 +1,4 @@
-import type { SaveFileAdapter, SaveFileExportOutcome, SaveFileReadResult } from '@/app/ports';
+import type { SaveFileAdapter, SaveFileExportOutcome, SaveFileReadResult } from '@/application/ports';
 
 export function createBrowserSaveFileAdapter(documentRef: Document = document): SaveFileAdapter {
   return {

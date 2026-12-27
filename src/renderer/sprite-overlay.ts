@@ -16,7 +16,7 @@ import {
 import { getPngUnitManifest } from './sprites/png/png-sprite-catalog';
 import { applyPngPlayback } from './sprites/png/png-sprite-playback';
 import type { PngUnitSprite } from './sprites/png/png-sprite-types';
-import type { Camera } from '@/app/view-models/camera';
+import type { Camera } from '@/application/view-models/camera';
 import type { HexCoord } from '@/kernel/hex';
 import { applyUnitAnchorOffset, getUnitLayoutMetrics } from './unit-map-presentation';
 import type { UnitRoleMarker } from './unit-visual-resolver';

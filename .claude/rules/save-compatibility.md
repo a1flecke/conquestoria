@@ -1,7 +1,7 @@
 ---
 paths:
   - "src/adapters/storage/**"
-  - "src/app/save-repository.ts"
+  - "src/application/save-repository.ts"
   - "src/engine/persistence/**"
   - "src/engine/setup/game-state.ts"
   - "src/systems/city-territory-system.ts"
@@ -18,7 +18,7 @@ compatibility".
 
 ## Storage only stores; the orchestrator repairs (#2056)
 
-- `src/adapters/storage` reads and writes what it is given and imports no repair. `src/app/save-repository.ts` repairs before
+- `src/adapters/storage` reads and writes what it is given and imports no repair. `src/application/save-repository.ts` repairs before
   every write and after every read, sanitizes imported files, and retires the pre-slot autosave only after a newer one
   has repaired. A new save path goes through it. Tests of real save behaviour use `tests/helpers/saves.ts`.
 

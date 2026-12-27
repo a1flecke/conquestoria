@@ -17,7 +17,7 @@ const CAMPAIGN_READY_TIMEOUT_MS = 45_000;
 
 // #turn-handoff's "Start Turn" click awaits a real autoSave() (an async storage
 // write) before removing the overlay -- see onReady in
-// src/app/controllers/turn-flow-controller.ts. On GitHub's shared Linux runners
+// src/application/controllers/turn-flow-controller.ts. On GitHub's shared Linux runners
 // that can legitimately exceed Playwright's 5s default assertion timeout, the
 // same class of flake CAMPAIGN_READY_TIMEOUT_MS above already exists to absorb.
 const HANDOFF_CLOSE_TIMEOUT_MS = 20_000;

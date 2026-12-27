@@ -1,4 +1,4 @@
-import type { WorkerTaskWarningPanelConfig, WorkerReplacementConfirmPanelConfig } from '@/app/panel-views-port';
+import type { WorkerTaskWarningPanelConfig, WorkerReplacementConfirmPanelConfig } from '@/application/panel-views-port';
 import { createGameButton } from '@/ui/ui-kit';
 import { markModal } from '@/ui/modal-contract';
 

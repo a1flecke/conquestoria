@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { AnimationSystem } from '@/renderer/animation-system';
-import { Camera } from '@/app/view-models/camera';
+import { Camera } from '@/application/view-models/camera';
 import { hexToPixel } from '@/kernel/hex-utils';
 
 function mockCtx() {

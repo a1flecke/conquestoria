@@ -2,7 +2,7 @@ import type { Draft } from '@/kernel/immutability';
 import { describe, expect, it, vi } from 'vitest';
 import type { GameMap, VisibilityMap } from '@/core/types';
 import { drawFogOfWar } from '@/renderer/fog-renderer';
-import { Camera } from '@/app/view-models/camera';
+import { Camera } from '@/application/view-models/camera';
 import { hexKey, hexToPixel, HEX_CORNERS_POINTY } from '@/kernel/hex-utils';
 import { getHorizontalWrapRenderCoords } from '@/renderer/wrap-rendering';
 

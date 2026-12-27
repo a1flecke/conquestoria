@@ -1,6 +1,6 @@
 import { markModal } from '@/ui/modal-contract';
 import { createGameButton } from '@/ui/ui-kit';
-import type { EndTurnWarningConfig } from '@/app/panel-views-port';
+import type { EndTurnWarningConfig } from '@/application/panel-views-port';
 
 export function createEndTurnWarningPanel(
   container: HTMLElement,

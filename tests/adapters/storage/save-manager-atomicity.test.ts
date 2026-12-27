@@ -147,13 +147,13 @@ describe('save-manager atomic payload+meta over IndexedDB transactions (#1450)',
 /**
  * #1988: Real-IndexedDB persistence counterparts for the 8 test suites that use
  * `vi.mock('@/adapters/storage/save-manager')` for fast UI/controller unit isolation:
- *   1. tests/app/controllers/campaign-entry-controller.test.ts
- *   2. tests/app/controllers/game-session-controller.test.ts
- *   3. tests/app/controllers/panel-actions-controller.test.ts
- *   4. tests/app/controllers/selection-controller-establish-outpost.test.ts
- *   5. tests/app/controllers/turn-flow-controller.test.ts
- *   6. tests/app/controllers/turn-flow-handoff-model.test.ts
- *   7. tests/app/controllers/turn-flow-solo-model.test.ts
+ *   1. tests/application/controllers/campaign-entry-controller.test.ts
+ *   2. tests/application/controllers/game-session-controller.test.ts
+ *   3. tests/application/controllers/panel-actions-controller.test.ts
+ *   4. tests/application/controllers/selection-controller-establish-outpost.test.ts
+ *   5. tests/application/controllers/turn-flow-controller.test.ts
+ *   6. tests/application/controllers/turn-flow-handoff-model.test.ts
+ *   7. tests/application/controllers/turn-flow-solo-model.test.ts
  *   8. tests/adapters/storage/save-file-transfer.test.ts
  */
 describe('#1988 real-IndexedDB counterparts for mocked save-manager behaviours', () => {
@@ -255,7 +255,7 @@ describe('#1988 real-IndexedDB counterparts for mocked save-manager behaviours',
 
   it('save-file-transfer: exports the real IndexedDB autosave and re-imports it cleanly', async () => {
     await sm.autoSave(makeState(12, 'pt-transfer', 'Transfer Empire'));
-    const { createSaveRepository } = await import('@/app/save-repository');
+    const { createSaveRepository } = await import('@/application/save-repository');
     let exportedText = '';
     const adapter: Parameters<typeof transfer.importSaveFromFile>[0] = {
       exportText: vi.fn(async (_filename: string, text: string) => {

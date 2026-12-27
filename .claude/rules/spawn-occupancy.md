@@ -7,7 +7,7 @@ paths:
   - "src/systems/great-general-system.ts"
   - "tests/systems/unit-spawn-placement.test.ts"
   - "tests/systems/unit-production-completion.test.ts"
-  - "tests/app/architecture-boundaries.test.ts"
+  - "tests/application/architecture-boundaries.test.ts"
 ---
 
 # Spawn Occupancy Rules

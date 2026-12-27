@@ -52,7 +52,7 @@ asks it: `validateUnitMove` (destination + every path step → `'closed-border'`
 (`getMovementRangeDetails` and the decomposed `getMovementRange`), transport unload, paradrop / air
 assault (`getParadropTargets`/`canParadrop`/…), auto-explore, tap intent, and every `findPath`
 caller that routes an armed land unit (journey, AI upgrades, AI plan travel estimates,
-`planNeedsTransport`). `tests/app/architecture-boundaries.test.ts` pins the consumer list and that
+`planNeedsTransport`). `tests/application/architecture-boundaries.test.ts` pins the consumer list and that
 no movement module reads treaty types itself.
 
 **Egress is stateless.** The owner of the tile a unit currently stands on is never in its denied

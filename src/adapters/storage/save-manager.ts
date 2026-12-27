@@ -2,9 +2,9 @@ import { dbGet, dbPut, dbDelete, dbGetAllKeys, dbBatch, type DbWriteOp } from '.
 import type { GameState, SaveSlotMeta } from '@/engine/persistence/save-state-normalization';
 import { isRecord, isNonNegativeInteger } from '@/kernel/guards';
 import { collectGameStateViolations } from '@/systems/state-invariants';
-import type { DiagnosticsJournalEntry, SaveEntrySource, SaveEpic, StoredSaveEntry, StoredSaveListing } from '@/app/ports';
+import type { DiagnosticsJournalEntry, SaveEntrySource, SaveEpic, StoredSaveEntry, StoredSaveListing } from '@/application/ports';
 
-// Reads and writes only (#2056). Repairing a state is the caller's job: `src/app/save-repository.ts` runs it before
+// Reads and writes only (#2056). Repairing a state is the caller's job: `src/application/save-repository.ts` runs it before
 // every write and after every read, so what arrives here is stored as given and what leaves is exactly what was stored.
 
 const SAVE_PREFIX = 'save:';

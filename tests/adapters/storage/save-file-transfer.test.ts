@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { SaveFileAdapter } from '@/app/ports';
+import type { SaveFileAdapter } from '@/application/ports';
 import {
   importSaveFromFile,
   parseSaveFile,

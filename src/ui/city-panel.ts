@@ -12,12 +12,12 @@ import { RESOURCE_DEFINITIONS, getResourceAccessBenefit, getResourceAccessLabel,
 import { getTradeRouteAssignmentReadiness, isTradeTraderType, resolveTradeOrigin } from '@/systems/trade-route-contract';
 import { getRouteCapacity } from '@/systems/trade-route-economy';
 import { getCityWorkedResourceEffects } from '@/systems/resource-system';
-import { SESSION_SHOWN_TIPS } from '@/app/advisor-system';
+import { SESSION_SHOWN_TIPS } from '@/application/advisor-system';
 import { mapDistance } from '@/kernel/hex-utils';
 import { getVisibility } from '@/systems/fog-of-war';
 import { createGameButton } from './ui-kit';
 import { mountCityContestPrizes } from './city-panel-contest-prizes';
-import { derivePalette, NEUTRAL_FACTION_PALETTE } from '@/app/view-models/faction-palette';
+import { derivePalette, NEUTRAL_FACTION_PALETTE } from '@/application/view-models/faction-palette';
 import { buildCityRouteRows, getOutgoingRoutesForCity } from './trade-route-presentation';
 import {
   getCircularManufacturingMaterial,

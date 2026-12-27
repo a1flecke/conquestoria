@@ -1,4 +1,4 @@
-import type { CityCapturePanelOptions } from '@/app/panel-views-port';
+import type { CityCapturePanelOptions } from '@/application/panel-views-port';
 import { markModal } from '@/ui/modal-contract';
 
 export type { CityCapturePanelOptions };

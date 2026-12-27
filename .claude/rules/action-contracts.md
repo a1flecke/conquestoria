@@ -4,7 +4,7 @@ paths:
   - "src/systems/**"
   - "src/engine/worldgen/**"
   - "src/engine/ai/**"
-  - "src/app/controllers/**"
+  - "src/application/controllers/**"
   - "src/adapters/input/**"
 ---
 

@@ -1,7 +1,7 @@
 import type { EventChainConclusionMomentItem } from '@/systems/event-chain-presentation';
 import { createGameButton } from '@/ui/ui-kit';
 import { markModal } from '@/ui/modal-contract';
-import type { EventChainConclusionCeremonyCallbacks } from '@/app/panel-views-port';
+import type { EventChainConclusionCeremonyCallbacks } from '@/application/panel-views-port';
 import { appendText } from './dom-text';
 import { once } from '@/kernel/once';
 

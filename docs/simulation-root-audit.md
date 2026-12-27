@@ -13,7 +13,7 @@ The command emits versioned JSON with the measured Git revision, file counts and
 | File | Lines | Direct write candidates |
 | --- | ---: | ---: |
 | `src/main.ts` | 143 | 0 |
-| `src/app/bootstrap.ts` | 879 | 0 |
+| `src/application/bootstrap.ts` | 879 | 0 |
 | `src/engine/turn/turn-manager.ts` | 20 | 0 |
 | `src/engine/turn/round-phases/index.ts` | 70 | 0 |
 
@@ -23,8 +23,8 @@ Measured at `975e7160562c25d5913ceaf4650bb7e2c8878fee`. The round-order characte
 
 | Entry | Reachable behavior to audit |
 | --- | --- |
-| `main` → `createAppComposition` | Wires `createPlayerActionController`, `createMapInteractionController`, `createTurnFlowController` and `createGameSessionController`. The session port exposes state reads and publication to the controllers. Composition-local hoard and general reward callbacks pass state to `applyHoardChoice` and `spawnGeneralForCiv`, then publish the returned state with `session.commit`. [Composition](../src/app/bootstrap.ts) · [Session port](../src/app/ports.ts) |
-| End turn → `runCampaignRound` → `runCompletedRound` | The replay controller supplies improvements, AI majors, world and postprocess callbacks. `runCompletedRound` freezes published input in development and tests, buffers events and returns the resulting state with those events. [Turn flow](../src/app/controllers/turn-flow-controller.ts) · [Round replay](../src/app/controllers/turn-round-replay.ts) · [Orchestrator](../src/engine/turn/completed-round-orchestrator.ts) |
+| `main` → `createAppComposition` | Wires `createPlayerActionController`, `createMapInteractionController`, `createTurnFlowController` and `createGameSessionController`. The session port exposes state reads and publication to the controllers. Composition-local hoard and general reward callbacks pass state to `applyHoardChoice` and `spawnGeneralForCiv`, then publish the returned state with `session.commit`. [Composition](../src/application/bootstrap.ts) · [Session port](../src/application/ports.ts) |
+| End turn → `runCampaignRound` → `runCompletedRound` | The replay controller supplies improvements, AI majors, world and postprocess callbacks. `runCompletedRound` freezes published input in development and tests, buffers events and returns the resulting state with those events. [Turn flow](../src/application/controllers/turn-flow-controller.ts) · [Round replay](../src/application/controllers/turn-round-replay.ts) · [Orchestrator](../src/engine/turn/completed-round-orchestrator.ts) |
 | World callback → `processTurn` | Reduces the ordered `ROUND_PHASES` registry via `phase.run(current, context)`. Concrete phase handlers own the downstream calls. The finalization handler produces the end-of-round state. [Reducer](../src/engine/turn/turn-manager.ts) · [Phase registry](../src/engine/turn/round-phases/index.ts) · [Finalization](../src/engine/turn/round-phases/finalization.ts) |
 
 The four counts cover the listed syntax and files only. The next M0.1 slice must trace callbacks and mutation helpers, map structural and collection aliases, and distinguish writes to published state from owned drafts and replacement state. The broader inventory still needs privileged reads and their guards, RNG and codec paths, modifiers, and spawn searches before handing off to M0.2.

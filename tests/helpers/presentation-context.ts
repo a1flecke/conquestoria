@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
 import type { GameState } from '@/core/types';
-import type { SelectionStore, SoundCue } from '@/app/ports';
+import type { SelectionStore, SoundCue } from '@/application/ports';
 import type { PresentationContext } from '@/application/presentation/register-all';
 import { NO_LAND_UNIT_WATER_RECOVERY } from '@/systems/unit-water-recovery';
 import type { NotificationSink } from '@/ui/notification-routes/notification-sink';

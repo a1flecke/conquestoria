@@ -1,7 +1,7 @@
 import type { NotificationEntry } from '@/core/notification-log';
-import { createNotificationDelivery } from '@/app/notification-delivery';
-import type { ChoiceAction, Notifier } from '@/app/ports';
-import type { NotificationCenterDeps } from '@/app/game-shell-panel-views';
+import { createNotificationDelivery } from '@/application/notification-delivery';
+import type { ChoiceAction, Notifier } from '@/application/ports';
+import type { NotificationCenterDeps } from '@/application/game-shell-panel-views';
 
 type QueuedToast = Pick<NotificationEntry, 'message' | 'type' | 'target'> & {
   sfxCue?: string;

@@ -1,4 +1,4 @@
-import { Camera } from '@/app/view-models/camera';
+import { Camera } from '@/application/view-models/camera';
 import type { InputCallbacks } from './touch-handler';
 
 interface MousePoint {

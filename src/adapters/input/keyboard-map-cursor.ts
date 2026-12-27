@@ -1,4 +1,4 @@
-import type { KeyboardMapCursor, KeyboardMapCursorDeps } from '@/app/ports';
+import type { KeyboardMapCursor, KeyboardMapCursorDeps } from '@/application/ports';
 /**
  * Keyboard access to the hex map (#1459).
  *
@@ -19,10 +19,10 @@ import type { KeyboardMapCursor, KeyboardMapCursorDeps } from '@/app/ports';
  * and ignores the keys.
  */
 import type { GameMap, GameState, HexCoord } from '@/core/types';
-import { resolveTilePresentationForViewer } from '@/app/view-models/tile-presentation';
+import { resolveTilePresentationForViewer } from '@/application/view-models/tile-presentation';
 import { hexKey, wrapHexCoord } from '@/kernel/hex-utils';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
-import { visibleUnitEntriesAtKey } from '@/app/map-intents/hex-defender-selection';
+import { visibleUnitEntriesAtKey } from '@/application/map-intents/hex-defender-selection';
 
 const STEPS: Record<string, { plain: HexCoord; shift: HexCoord }> = {
   ArrowRight: { plain: { q: 1, r: 0 }, shift: { q: 1, r: 0 } },
@@ -85,7 +85,7 @@ function ownsMapKeys(target: EventTarget | null, doc: Document): boolean {
   return target instanceof HTMLCanvasElement;
 }
 
-export type { KeyboardMapCursor, KeyboardMapCursorDeps } from '@/app/ports';
+export type { KeyboardMapCursor, KeyboardMapCursorDeps } from '@/application/ports';
 
 export function installKeyboardMapCursor(deps: KeyboardMapCursorDeps): KeyboardMapCursor {
   let cursor: HexCoord | null = null;

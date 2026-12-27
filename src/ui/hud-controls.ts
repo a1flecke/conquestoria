@@ -1,5 +1,5 @@
 /** The HUD controls behind `PanelViews.hud` (#2056 B4): the anti-aircraft overlay toggle and the research button. */
-import type { AirDefenseControl } from '@/app/hud-panel-views';
+import type { AirDefenseControl } from '@/application/hud-panel-views';
 import { createGameButton } from '@/ui/ui-kit';
 
 export function createAirDefenseControl(onToggle: () => boolean): AirDefenseControl {

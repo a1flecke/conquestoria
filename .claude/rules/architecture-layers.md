@@ -5,7 +5,7 @@ paths:
   - ".dependency-cruiser.mjs"
   - "scripts/architecture/**"
   - "scripts/lint/adapter-commands.mjs"
-  - "tests/app/architecture/dependency-rules.test.ts"
+  - "tests/application/architecture/dependency-rules.test.ts"
   - "tests/scripts/architecture-guard.test.ts"
   - ".github/workflows/architecture-guard.yml"
   - ".github/zizmor.yml"
@@ -30,12 +30,12 @@ The target five-layer architecture and its delivery plan are in GitHub issue #20
   only ever removed: after fixing one, `./scripts/dev.sh architecture-prune` drops it. No command adds an entry; never
   regenerate the file with `depcruise --output-type baseline`; the guard below refuses a PR whose copy has an entry the
   base does not.
-- `./scripts/dev.sh architecture` runs the check, and `tests/app/architecture/dependency-rules.test.ts` runs it inside
+- `./scripts/dev.sh architecture` runs the check, and `tests/application/architecture/dependency-rules.test.ts` runs it inside
   `yarn test`. `./scripts/dev.sh verify-impact` says when it is required.
 
 ## Adapters call no commands (#2056 B6)
 - The source lint rule `conquestoria/adapter-commands` rejects an adapter that imports a domain or engine function
-  returning a new game state (by type, so a new command is covered without a list). Call it from a `src/app` controller
+  returning a new game state (by type, so a new command is covered without a list). Call it from a `src/application` controller
   or view-model and hand the adapter the result. Reads stay direct. It has no baseline; do not add one.
 
 ## Guard

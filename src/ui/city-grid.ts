@@ -9,7 +9,7 @@ import {
 import { getOccupiedCityYieldMultiplier } from '@/systems/city-occupation-system';
 import { getUnrestYieldMultiplier } from '@/systems/faction-unrest-model';
 import { createGameButton } from '@/ui/ui-kit';
-import { getDisplayedCityWorkView } from '@/app/view-models/city-work-preview';
+import { getDisplayedCityWorkView } from '@/application/view-models/city-work-preview';
 
 
 interface CityManagementOptions {

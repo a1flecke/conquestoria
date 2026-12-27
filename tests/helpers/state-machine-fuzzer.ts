@@ -4,7 +4,7 @@ import { fixtureValue } from './fixture-value';
 import type { DiplomaticAction, GameState, HexCoord } from '@/core/types';
 import { EventBus } from '@/kernel/event-bus';
 import { processTurn } from '@/engine/turn/turn-manager';
-import { runCampaignRound } from '@/app/controllers/turn-round-replay';
+import { runCampaignRound } from '@/application/controllers/turn-round-replay';
 import { createSimulationRng } from '@/kernel/simulation-rng';
 import { executeUnitMove } from '@/systems/unit-movement-system';
 import { applyPillageToState } from '@/systems/pillage-system';
