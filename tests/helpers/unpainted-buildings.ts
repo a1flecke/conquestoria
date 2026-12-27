@@ -1,7 +1,7 @@
 import { afterEach } from 'vitest';
 import { BUILDINGS } from '@/systems/city-system';
-import { BUILDING_ART, BUILDING_ART_IDS, type BuildingArtEntry } from '@/renderer/buildings/building-art-catalog';
-import { BUILDING_SPRITE_CATALOG } from '@/renderer/sprites/sprite-catalog';
+import { BUILDING_ART, BUILDING_ART_IDS, type BuildingArtEntry } from '@/adapters/renderer/buildings/building-art-catalog';
+import { BUILDING_SPRITE_CATALOG } from '@/adapters/renderer/sprites/sprite-catalog';
 
 /**
  * Stand-ins used once every building is painted (#615 finished the catalog): their art rows are removed for the duration of one

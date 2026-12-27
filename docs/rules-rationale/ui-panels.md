@@ -4,7 +4,7 @@ Moved out of `.claude/rules/ui-panels.md` (#2005). A snapshot: code and tests ar
 
 ## The state-derived markup bullet, in full
 
-- Any state-derived color or attribute interpolated into HTML or SVG markup (`civ.color`, `row.color`, `city.id`, `civId`, `crisis.id`, etc.) MUST pass through `sanitizeHexColor()` / `isSafeHexColor()` / `escapeHtmlAttr()` from `src/kernel/html-safety.ts` (#1830). Never interpolate raw `.color` into inline `style=`/`fill=` attributes, and never construct `querySelector('[data-...="..."]')` from unsanitized state IDs. Enforced by `scripts/check-src-rule-violations.sh` + `.claude/hooks/check-src-edit.sh` and tested in `tests/kernel/html-safety.test.ts`, `tests/renderer/sprite-overlay.test.ts`, `tests/adapters/ui/diplomacy-panel.test.ts`, and `tests/adapters/storage/save-file-transfer.test.ts`.
+- Any state-derived color or attribute interpolated into HTML or SVG markup (`civ.color`, `row.color`, `city.id`, `civId`, `crisis.id`, etc.) MUST pass through `sanitizeHexColor()` / `isSafeHexColor()` / `escapeHtmlAttr()` from `src/kernel/html-safety.ts` (#1830). Never interpolate raw `.color` into inline `style=`/`fill=` attributes, and never construct `querySelector('[data-...="..."]')` from unsanitized state IDs. Enforced by `scripts/check-src-rule-violations.sh` + `.claude/hooks/check-src-edit.sh` and tested in `tests/kernel/html-safety.test.ts`, `tests/adapters/renderer/sprite-overlay.test.ts`, `tests/adapters/ui/diplomacy-panel.test.ts`, and `tests/adapters/storage/save-file-transfer.test.ts`.
 
 ## Viewer Safety Contract (#1002), in full
 
@@ -31,7 +31,7 @@ only the projection. The invariant is proved at the projection, and the bypass i
   still reveals an unmet civ exists — the differential harness catches all of these.
 - **Structural rule** (`tests/helpers/viewer-safety-boundaries.ts`, enforced by
   `tests/application/architecture-boundaries.test.ts`): player-facing modules (`src/adapters/ui`,
-  `src/application/presentation`, `src/renderer`, `src/adapters/input`, `src/application`) may not read `opponentAI` (AI
+  `src/application/presentation`, `src/adapters/renderer`, `src/adapters/input`, `src/application`) may not read `opponentAI` (AI
   strategic internals), may not import `src/engine/ai/**` (UI/renderer/input), and may not import the
   raw movement resolver. Each allowlist entry carries its reason and fails when no longer needed.
 - Presentation projections are never AI perception: AI reasons over its own perception layer,

@@ -13,8 +13,8 @@ This skill produces a ready-to-paste Claude Design prompt for one or more new Co
 
 Read these files to build the complete inventory of what's missing:
 
-1. `src/renderer/sprites/sprite-catalog.ts` — find every `// fallback`, `// TBD`, or reused-sprite comment
-2. `src/renderer/hex-renderer.ts` — find emoji values in `IMPROVEMENT_ICONS` and `TERRAIN_COLORS` (flat colors = no terrain tile)
+1. `src/adapters/renderer/sprites/sprite-catalog.ts` — find every `// fallback`, `// TBD`, or reused-sprite comment
+2. `src/adapters/renderer/hex-renderer.ts` — find emoji values in `IMPROVEMENT_ICONS` and `TERRAIN_COLORS` (flat colors = no terrain tile)
 3. `src/core/types.ts` — enumerate `TerrainType` and `UnitType`
 4. `src/systems/city-building-catalog.ts` — enumerate `BUILDINGS` keys
 
@@ -39,9 +39,9 @@ Read `docs/sprite-design-system.md` in full. This gives you:
 - GitHub reference URLs
 
 Also read the existing sprite source files for the relevant type:
-- Adding **units**: read `src/renderer/sprites/units.tsx` for style reference
-- Adding **buildings**: read `src/renderer/sprites/buildings.tsx`
-- Adding **terrain tiles**: read `src/renderer/hex-renderer.ts` (TERRAIN_COLORS baseline)
+- Adding **units**: read `src/adapters/renderer/sprites/units.tsx` for style reference
+- Adding **buildings**: read `src/adapters/renderer/sprites/buildings.tsx`
+- Adding **terrain tiles**: read `src/adapters/renderer/hex-renderer.ts` (TERRAIN_COLORS baseline)
 - Adding **improvement markers**: read the resource_outpost spec in `docs/claude-design-sprites-prompt.md`
 
 ---
@@ -52,11 +52,11 @@ Group items from Step 1 by type. Each type uses a different prompt part:
 
 | Type | Prompt part | Output file |
 |------|-------------|-------------|
-| unit | Part A | `src/renderer/sprites/units.tsx` |
-| building | Part A | `src/renderer/sprites/buildings.tsx` |
-| improvement marker | Part A | `src/renderer/improvements/<name>-marker.ts` |
-| terrain tile | Part B | `src/renderer/terrain/terrain-tiles.ts` |
-| wonder (map sprite) | Part A (treat like building, 192×192) | `src/renderer/wonders/` |
+| unit | Part A | `src/adapters/renderer/sprites/units.tsx` |
+| building | Part A | `src/adapters/renderer/sprites/buildings.tsx` |
+| improvement marker | Part A | `src/adapters/renderer/improvements/<name>-marker.ts` |
+| terrain tile | Part B | `src/adapters/renderer/terrain/terrain-tiles.ts` |
+| wonder (map sprite) | Part A (treat like building, 192×192) | `src/adapters/renderer/wonders/` |
 
 If items span both Part A and Part B, tell the user to send them as **two separate conversations** in Claude Design.
 
@@ -83,20 +83,20 @@ You are a senior SVG sprite artist and TypeScript developer specializing in hand
 [Include only the files relevant to this batch. For units/buildings/improvements always include the first 4. For terrain also include hex-renderer and types.]
 
 1. Sprite system helpers (SpriteFrame, BuildingFrame, Humanoid, Banner, Shadow, HexBase, BuildingPlinth, full MATERIAL_PALETTE):
-   https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/renderer/sprites/sprite-system.tsx
+   https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/adapters/renderer/sprites/sprite-system.tsx
 
 2. Existing unit sprites (read every function — internalize style and proportions):
-   https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/renderer/sprites/units.tsx
+   https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/adapters/renderer/sprites/units.tsx
 
 3. Existing building sprites (read every function — especially DockSprite, ForgeSprite, RanchSprite):
-   https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/renderer/sprites/buildings.tsx
+   https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/adapters/renderer/sprites/buildings.tsx
 
 4. CSS animation system (all keyframes and class hooks):
    https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/assets/sprite-animations-v2.css
 
 [For terrain tiles only:]
 5. Terrain colors + hex renderer context:
-   https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/renderer/hex-renderer.ts
+   https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/adapters/renderer/hex-renderer.ts
 
 6. TerrainType enum:
    https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/core/types.ts
@@ -128,7 +128,7 @@ For **each unit or building**, write a spec block with:
 ```markdown
 ## SPRITE N — FooSprite (Unit | Building)
 
-**Insert into**: `src/renderer/sprites/units.tsx` | `buildings.tsx`, after `ExistingNearbySprite`
+**Insert into**: `src/adapters/renderer/sprites/units.tsx` | `buildings.tsx`, after `ExistingNearbySprite`
 **Catalog entry**: `foo: withMotion('foo', FooSprite),`   OR   `foo: FooSprite,`
 **data-kind**: civilian | melee | ranged | naval | hound | spy   [units only]
 **category**: food | production | science | gold | culture | military | espionage   [buildings only]
@@ -163,7 +163,7 @@ For **improvement markers**:
 ```markdown
 ## IMPROVEMENT — FooImprovementSVG
 
-**Create file**: `src/renderer/improvements/foo-marker.ts`
+**Create file**: `src/adapters/renderer/improvements/foo-marker.ts`
 **Replaces**: `'🔧'` emoji in `IMPROVEMENT_ICONS.foo`
 
 ### Concept

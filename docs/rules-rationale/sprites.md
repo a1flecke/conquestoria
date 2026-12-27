@@ -2,7 +2,7 @@
 
 Moved out of `.claude/rules/sprites.md` (#2005); the rule keeps the instructions. A snapshot: code, tests,
 `docs/sprite-design-system.md` and the pipeline READMEs are authoritative. One claim below was already stale when it
-moved: `tests/renderer/terrain/terrain-tiles.test.ts` does exist.
+moved: `tests/adapters/renderer/terrain/terrain-tiles.test.ts` does exist.
 
 ## The rule as it was
 
@@ -24,22 +24,22 @@ See `docs/sprite-design-system.md` for the full asset inventory, placeholder lis
 ## Extension Recipe — Terrain Tiles (new TerrainType or first-time tile set)
 
 1. Use the `generate-sprite-prompt` skill (Part B) to produce a prompt, or write SVGs yourself.
-2. Each terrain type needs **4 SVG string variants** in `src/renderer/terrain/terrain-tiles.ts`.
+2. Each terrain type needs **4 SVG string variants** in `src/adapters/renderer/terrain/terrain-tiles.ts`.
 3. SVG format: `viewBox="0 0 128 111"`, internal `<clipPath id="hex">` with polygon `"64,0 128,27.75 128,83.25 64,111 0,83.25 0,27.75"`, all visible content in `<g clip-path="url(#hex)">`.
 4. Variation index: `Math.abs(q * 7 + r * 13) % 4` — same tile always renders same variant.
 5. Add the terrain type to `TERRAIN_TILES` in `terrain-tiles.ts` and verify `getTerrainTile` covers it.
 6. Register a fallback color in `TERRAIN_COLORS` in `hex-renderer.ts` (used while tiles are loading or if tile is missing).
-7. `preloadTerrainTiles()` must be called once during game init alongside `initSprites()`; both live in `warmCampaignAssets` (`src/renderer/campaign-asset-warmup.ts`), which `startGame()` calls through its injected `warmMapAssets` (#2056 B4).
+7. `preloadTerrainTiles()` must be called once during game init alongside `initSprites()`; both live in `warmCampaignAssets` (`src/adapters/renderer/campaign-asset-warmup.ts`), which `startGame()` calls through its injected `warmMapAssets` (#2056 B4).
 
 ## Extension Recipe — Improvement Marker
 
-1. Create `src/renderer/improvements/<name>-marker.ts` exporting a `const FOO_IMPROVEMENT_SVG: string`.
+1. Create `src/adapters/renderer/improvements/<name>-marker.ts` exporting a `const FOO_IMPROVEMENT_SVG: string`.
 2. SVG format: `viewBox="0 0 48 48"`, no palette, no animation, `stroke-linecap="round"` throughout.
 3. Replace the emoji entry in `IMPROVEMENT_ICONS` in `hex-renderer.ts` with an image-draw call using the new SVG (follow the `resource_outpost` pattern once it's implemented).
 
 ## Extension Recipe — Rail Segment (edge sprite, not a tile marker)
 
-The rail segment (`src/renderer/improvements/rail-segment-marker.ts`) is the one visual asset in
+The rail segment (`src/adapters/renderer/improvements/rail-segment-marker.ts`) is the one visual asset in
 this codebase that doesn't cleanly fit Unit/Building, Terrain Tile, or Improvement Marker. It is
 closest to an Improvement Marker but differs in three ways — document any future edge-sprite the
 same way:
@@ -60,11 +60,11 @@ same way:
 ## PNG Spritesheet Units (run beside the SVG sprites)
 
 A unit may be drawn from a **painted PNG** instead of serialized SVG. Both renderers coexist: a unit is PNG exactly when it
-has a row in `PNG_UNIT_SPRITES` (`src/renderer/sprites/png/png-sprite-catalog.ts`); every other unit keeps its SVG sprite.
+has a row in `PNG_UNIT_SPRITES` (`src/adapters/renderer/sprites/png/png-sprite-catalog.ts`); every other unit keeps its SVG sprite.
 Migrating a unit is one catalog row plus its generated manifest; migrating it back is deleting the row.
 
 - **Pipeline:** every shipped PNG unit is a strip unit (see "Strip units" below): `scripts/sprite-puppet/strips.py` builds and exports
-  `public/images/units/<id>/{sheet,mask}.png` plus `src/renderer/sprites/png/generated/<id>.manifest.ts`. Recipe and limits:
+  `public/images/units/<id>/{sheet,mask}.png` plus `src/adapters/renderer/sprites/png/generated/<id>.manifest.ts`. Recipe and limits:
   `scripts/sprite-puppet/STRIPS.md`. The original one-image puppet rigs were retired in #1627; `puppet.py` stays only as the
   animation library `strips.py` imports. Never hand-edit a generated manifest or sheet.
 - **Civ colour is runtime, not baked.** The sheet keeps the tinted region as a grey ramp and `mask.png` says how much of each pixel
@@ -74,7 +74,7 @@ Migrating a unit is one catalog row plus its generated manifest; migrating it ba
 - **Same overlay contract as SVG sprites:** root `.cq-sprite-wrap.cq-png`, state via `data-state`, phase via `--phase`. The PNG player
   is deliberately **not** `.cq-v2`, so SVG animation selectors can never touch it. `getUnitSpriteV2` is the single dispatch point.
 - **The SVG sprite stays.** A PNG unit keeps its `UNIT_SPRITE_CATALOG` entry: it is the fallback when the Canvas bake fails (no 2D
-  canvas, sheet missing) and what a rollback returns to. `tests/renderer/sprites/png/` enforces this, plus manifest/file/strip-spec/provenance.
+  canvas, sheet missing) and what a rollback returns to. `tests/adapters/renderer/sprites/png/` enforces this, plus manifest/file/strip-spec/provenance.
 - **Provenance is mandatory:** every strip unit has `design/png-sprites/previews/<id>/provenance.json` (generator, prompts, originals' SHA-256,
   licence note). Generated art is never shipped without it.
 - **No weapon effect on a non-weapon.** A non-offensive unit (observation balloon) gets a plain jolt for its attack row, never a muzzle flash.
@@ -86,7 +86,7 @@ Migrating a unit is one catalog row plus its generated manifest; migrating it ba
 
 A second producer writes PNG units: `python3 -I scripts/sprite-puppet/strips.py export scripts/sprite-puppet/strip-rigs/<id>.json`
 repacks an approved preview (`design/png-sprites/previews/<id>/`) into the game's sheet and writes
-`src/renderer/sprites/png/generated/<id>.manifest.ts` as a `PngUnitSprite` (exported as `sprite`, listed in `STRIP_UNITS` in the
+`src/adapters/renderer/sprites/png/generated/<id>.manifest.ts` as a `PngUnitSprite` (exported as `sprite`, listed in `STRIP_UNITS` in the
 catalog). Operating procedure: `scripts/sprite-puppet/STRIPS.md` ("Export to the game").
 
 - **Layout.** Row 0 is the standing pose, one column per damage tier; then one walk row per tier (or one shared row), then the
@@ -119,7 +119,7 @@ else is edited per wonder.
 1. Generate a 128×128 transparent isometric PNG (square landmark, restrained period palette, no text/logos, readable at ~30 px) and save
    it as `public/images/wonders/art/<wonder-id>.png` (≤ 24 KB, RGBA, transparent corners).
 2. Write `design/wonder-art/<wonder-id>.provenance.json` (tool, prompt, generation id, date, a licence note the owner has confirmed).
-3. Add the id to `LEGENDARY_WONDER_ART_IDS`. `tests/renderer/wonders/legendary-wonder-art.test.ts` then checks the file, size,
+3. Add the id to `LEGENDARY_WONDER_ART_IDS`. `tests/adapters/renderer/wonders/legendary-wonder-art.test.ts` then checks the file, size,
    dimensions, transparency and provenance and pins the exact id list (update that list); add the id to `IDS` in
    `tests/e2e/issue-613-wonder-art.spec.ts`. Tests that need a wonder *without* art use `manhattan-project`.
 4. Delete that wonder's `TODO(art)` line in `legendary-wonder-bespoke-assets.ts` and leave the draw function as the fallback.
@@ -131,7 +131,7 @@ river, ships or a skyline gets the setting instead of the landmark (Hoover Dam a
 the shape you want ("bowed in a curved arch", "biplane fills most of the image") and keep the base small.
 
 **Hard rules:** never hard-code `/images/…` — build the URL with `resolveAppAssetUrl` (`src/application/view-models/asset-url.ts`); panels get the art
-through `src/adapters/ui/legendary-wonder-icon.ts` (the one UI-layer entry; do not import `src/renderer/wonders/*` from another panel);
+through `src/adapters/ui/legendary-wonder-icon.ts` (the one UI-layer entry; do not import `src/adapters/renderer/wonders/*` from another panel);
 `under-construction` never draws finished art; art appears only where the wonder's name is already shown to the viewer; a failed load
 must leave the canvas fallback in effect and be retried by the next `preloadLegendaryWonderArt()`.
 
@@ -140,7 +140,7 @@ must leave the canvas fallback in effect and be retried by the next `preloadLege
 ## Building Production Art (#620)
 
 A building can be drawn from a generated painted-isometric PNG instead of its SVG component. The switch is one row in `BUILDING_ART`
-(`src/renderer/buildings/building-art-catalog.ts`); the SVG component **stays** in `BUILDING_SPRITE_CATALOG` as the fallback when the
+(`src/adapters/renderer/buildings/building-art-catalog.ts`); the SVG component **stays** in `BUILDING_SPRITE_CATALOG` as the fallback when the
 file is missing or fails to load (a catalog test fails if it goes).
 
 - **Civ-neutral art, runtime banner.** The PNG has no flag. `buildBuildingArtSvg` (`building-art-sprite.ts`) puts the art in a 192x192
@@ -156,18 +156,18 @@ file is missing or fails to load (a catalog test fails if it goes).
 - **Every production list in the city panel** (build chooser, unit rows, locked-items list and its "show more" expansion, the "Producing" line
   and the queue) draws its icon through `getProductionItemIconHtml(art, itemId, owner)` (`city-panel-building-icon.ts`; `art` is the `SpriteArt` port, #2056 B4), where `owner` is the required
   `{ palette, color }` of the *city's* owner (hot seat: never the viewer's seat). It returns, in order: a building with art as the 28 px art with
-  the owner's banner (`data-building-art`); a unit as its real sprite (`data-unit-art`, from `getUnitIconSource`, `src/renderer/sprites/unit-icon-source.ts`:
+  the owner's banner (`data-building-art`); a unit as its real sprite (`data-unit-art`, from `getUnitIconSource`, `src/adapters/renderer/sprites/unit-icon-source.ts`:
   the SVG catalog, or the first frame of the PNG sheet for a unit with a manifest, held still by `.cq-png-static`; SVG ids are numbered per icon);
   anything else through `productionIconHtml` (a legendary wonder's art, or the `PRODUCTION_ICONS` emoji). Icons are decorative (`aria-hidden`, the
   name is always beside them). A new production list in the city panel uses this helper, never `getProductionIconForItem`. Pinned by
-  `tests/adapters/ui/city-panel-production-art.test.ts` and `tests/renderer/sprites/unit-icon-source.test.ts` (catalog-driven: every trainable unit must
+  `tests/adapters/ui/city-panel-production-art.test.ts` and `tests/adapters/renderer/sprites/unit-icon-source.test.ts` (catalog-driven: every trainable unit must
   resolve to a source).
 
 ---
 
 ## DOM-Overlay Live Fallback For Uncovered Unit Sprites
 
-`getUnitSpriteV2` (`src/renderer/sprites/v2/index.ts`) no longer returns `null` for a unit type
+`getUnitSpriteV2` (`src/adapters/renderer/sprites/v2/index.ts`) no longer returns `null` for a unit type
 with no hand-authored `UNIT_SPRITES` entry, or for a known unit type queried with a `faction`
 string that doesn't match one of the 6 archetype-family keys (which happens for every minor-civ-
 owned unit — `getFaction()` returns the raw owner id for any owner not in `state.civilizations`).
@@ -177,7 +177,7 @@ wraps the result in the same `.cq-sprite-wrap.cq-v2` shell every pre-serialized 
 
 **This is intentional and permanent — do not "fix" it by reverting to `null`.** It's what makes
 "every unit animates via the DOM overlay" a structural guarantee (enforced by a test in
-`tests/renderer/sprites/v2/index.test.ts` that loops over `UNIT_SPRITE_CATALOG` and asserts
+`tests/adapters/renderer/sprites/v2/index.test.ts` that loops over `UNIT_SPRITE_CATALOG` and asserts
 `getUnitSpriteV2` is never `null`) instead of something that silently regresses whenever a new unit
 ships without matching hand-authored v2 art — which is exactly what happened before issue #755.
 
@@ -215,9 +215,9 @@ ships without matching hand-authored v2 art — which is exactly what happened b
 - **`SpriteFrame svgOnly={true}` omits the CSS `<style>` tag.** Browsers block CSS animations in SVG loaded as `<img>`.
 - **Neutral owners (barbarians, minor civs) have no palette until the unit renderer supplies one** (`spriteCache.ensureUnit(type, ownerId, color)`, called when a sprite is missing); `getUnit('warrior', 'barbarian')` returns `null` until then.
 - **Never call `initSprites` per-turn or per-frame.** It is called once in `startGame()` (through `warmCampaignAssets`, #2056 B4), with `collectSpriteDemand(state)` (the sprites the starting state needs). **Sprites are created on demand (#1439 phase 5):** an (id, civ) pair is built the first time something asks for it, never the whole catalog per civilization (that was ~500 images and ~0.4-0.8 GB of renderer memory per civ). A new sprite consumer reads through `getUnit`/`getUnitMotion`/`getBuilding` and needs no registration; a new place that knows what it will draw next may seed it through `SpriteDemandItem`. Never iterate the catalogs to preload.
-- **Sprite images load through `spriteLoadQueue`, never as a burst (#1439 phase 4).** Creating many sprite images at once (a whole civilization was ~500) kept the main thread busy for seconds after the first paint (first input ~3.2 s later on a 2-civ save; scales with civ count). A new sprite loader schedules each image via `spriteLoadQueue.schedule(priority, work)`: `SPRITE_LOAD_CONCURRENCY` bounds how many are in flight, the SVG string is generated inside `work` (lazily, when its turn comes), and `SPRITE_PRIORITY` orders what is drawn at rest (`visible`: idle frames, buildings) before pirates and walk frames (`motion`). The queue starts work on a microtask so a synchronous burst is sorted first. `SpriteCache.request(id, civ)` resolves when that pair is cached, and the canvas is notified once its at-rest frames are ready and again at the end. Pinned by `tests/renderer/sprites/sprite-load-queue.test.ts`; measured by `yarn test:web-smoke:campaign-start` (see `docs/renderer-idle-redraw-audit.md` section 12).
+- **Sprite images load through `spriteLoadQueue`, never as a burst (#1439 phase 4).** Creating many sprite images at once (a whole civilization was ~500) kept the main thread busy for seconds after the first paint (first input ~3.2 s later on a 2-civ save; scales with civ count). A new sprite loader schedules each image via `spriteLoadQueue.schedule(priority, work)`: `SPRITE_LOAD_CONCURRENCY` bounds how many are in flight, the SVG string is generated inside `work` (lazily, when its turn comes), and `SPRITE_PRIORITY` orders what is drawn at rest (`visible`: idle frames, buildings) before pirates and walk frames (`motion`). The queue starts work on a microtask so a synchronous burst is sorted first. `SpriteCache.request(id, civ)` resolves when that pair is cached, and the canvas is notified once its at-rest frames are ready and again at the end. Pinned by `tests/adapters/renderer/sprites/sprite-load-queue.test.ts`; measured by `yarn test:web-smoke:campaign-start` (see `docs/renderer-idle-redraw-audit.md` section 12).
 
-- **The sprite cache outlives a campaign; images are tied to the palette they were built for (#1439 follow-up).** `startGame()` runs for a new game, a loaded save and hot-seat entry in one page session, and `createNewGame` reuses `player` as a civ id with a new colour. `SpriteCache` keeps one `CivSprites` bucket per civ id *and colour*: `registerCiv` with a different colour replaces the bucket (never serving the old art), and every queued/async step checks that its bucket is still the current one before decoding and before committing, so a late load from a replaced or released campaign is dropped (blob already revoked) and does not announce itself to the canvas. `initSprites` -> `beginCampaign`: unchanged civs+colours are idempotent (no repeat sprite or pirate work, neutral-owner art kept); a different campaign releases civs it no longer has; failed loads retry once per start, never per frame (`ensurePirates` likewise). Never add a cache keyed only by `(id, civId)` or a commit that does not re-check its bucket. Pinned by `tests/renderer/sprites/sprite-cache-lifecycle.test.ts`; `getSpriteCacheStats()` exposes entry counts.
+- **The sprite cache outlives a campaign; images are tied to the palette they were built for (#1439 follow-up).** `startGame()` runs for a new game, a loaded save and hot-seat entry in one page session, and `createNewGame` reuses `player` as a civ id with a new colour. `SpriteCache` keeps one `CivSprites` bucket per civ id *and colour*: `registerCiv` with a different colour replaces the bucket (never serving the old art), and every queued/async step checks that its bucket is still the current one before decoding and before committing, so a late load from a replaced or released campaign is dropped (blob already revoked) and does not announce itself to the canvas. `initSprites` -> `beginCampaign`: unchanged civs+colours are idempotent (no repeat sprite or pirate work, neutral-owner art kept); a different campaign releases civs it no longer has; failed loads retry once per start, never per frame (`ensurePirates` likewise). Never add a cache keyed only by `(id, civId)` or a commit that does not re-check its bucket. Pinned by `tests/adapters/renderer/sprites/sprite-cache-lifecycle.test.ts`; `getSpriteCacheStats()` exposes entry counts.
 
 **Terrain tiles:**
 - **Never embed palette or faction color** in terrain tiles — they are faction-neutral.
@@ -247,6 +247,6 @@ ships without matching hand-authored v2 art — which is exactly what happened b
 
 ## Catalog Test Contract
 
-`tests/renderer/sprites/sprite-catalog.test.ts` asserts that every `UnitType` and every building ID in `BUILDINGS` has a `UNIT_SPRITE_CATALOG` or `BUILDING_SPRITE_CATALOG` entry. This test **will fail** if you add a new type without the catalog line. Fix by adding the catalog line — never by weakening the test.
+`tests/adapters/renderer/sprites/sprite-catalog.test.ts` asserts that every `UnitType` and every building ID in `BUILDINGS` has a `UNIT_SPRITE_CATALOG` or `BUILDING_SPRITE_CATALOG` entry. This test **will fail** if you add a new type without the catalog line. Fix by adding the catalog line — never by weakening the test.
 
-A parallel test for terrain tiles (`tests/renderer/terrain/terrain-tiles.test.ts`) should assert that every `TerrainType` value has all 4 variants. `terrain-tiles.ts` exists but this test directory is currently missing — add it when making terrain changes.
+A parallel test for terrain tiles (`tests/adapters/renderer/terrain/terrain-tiles.test.ts`) should assert that every `TerrainType` value has all 4 variants. `terrain-tiles.ts` exists but this test directory is currently missing — add it when making terrain changes.

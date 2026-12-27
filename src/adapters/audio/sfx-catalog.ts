@@ -7,7 +7,7 @@ export type SfxClass =
   | 'ranged-loose' | 'ranged-impact'
   | 'siege-fire' | 'siege-impact';
 
-// Mirrors UnitMotionStyle in src/renderer/sprites/sprite-catalog.ts — keep in sync.
+// Mirrors UnitMotionStyle in src/adapters/renderer/sprites/sprite-catalog.ts — keep in sync.
 export type LocomotionClass = 'humanoid' | 'animal' | 'naval' | 'air';
 export type PirateUnitType = Extract<UnitType, `pirate_${string}`>;
 
@@ -528,7 +528,7 @@ export const UNIT_SFX: Partial<Record<UnitType, Partial<Record<SfxClass, TrackEn
   },
 };
 
-// Mirrors UNIT_MOTION_STYLES in src/renderer/sprites/sprite-catalog.ts — keep in sync.
+// Mirrors UNIT_MOTION_STYLES in src/adapters/renderer/sprites/sprite-catalog.ts — keep in sync.
 // Using a full Record ensures TypeScript errors on any new UnitType that is not mapped.
 const LOCOMOTION_CLASS: Record<UnitType, LocomotionClass> = {
   settler:       'humanoid',

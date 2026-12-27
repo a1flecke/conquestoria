@@ -4,7 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { arch, release } from 'node:os';
 import { join } from 'node:path';
 import type { GameState } from '../../src/core/types';
-import { TERRAIN_TILES } from '../../src/renderer/terrain/terrain-tiles';
+import { TERRAIN_TILES } from '../../src/adapters/renderer/terrain/terrain-tiles';
 import { continueCrowdedCampaign, installIdleCampaignFixture, measureIdleCampaign } from './helpers/renderer-idle-perf';
 import { captureTerrain, measureTerrainMotion, reviewTerrainFixture } from './helpers/terrain-motion-perf';
 

@@ -2,7 +2,7 @@
   "limit": 2000,
   "exceptions": {
     "src/core/types.ts": 2589,
-    "src/renderer/sprites/buildings.tsx": 4239,
-    "src/renderer/sprites/units.tsx": 3419
+    "src/adapters/renderer/sprites/buildings.tsx": 4239,
+    "src/adapters/renderer/sprites/units.tsx": 3419
   }
 }

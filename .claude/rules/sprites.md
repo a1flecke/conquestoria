@@ -1,9 +1,9 @@
 ---
 paths:
-  - "src/renderer/sprites/**"
-  - "src/renderer/terrain/**"
-  - "src/renderer/improvements/**"
-  - "src/renderer/hex-renderer.ts"
+  - "src/adapters/renderer/sprites/**"
+  - "src/adapters/renderer/terrain/**"
+  - "src/adapters/renderer/improvements/**"
+  - "src/adapters/renderer/hex-renderer.ts"
 ---
 # Sprite & Terrain Visual System Rules
 
@@ -18,14 +18,14 @@ detail and history: `docs/rules-rationale/sprites.md`.
   makes a new unit animate through the DOM overlay.
 - **Terrain tiles:** 4 SVG variants in `terrain-tiles.ts` (`viewBox="0 0 128 111"`, local `<clipPath id="hex">`),
   variant `Math.abs(q * 7 + r * 13) % 4`, a `TERRAIN_TILES` entry and a `TERRAIN_COLORS` fallback.
-- **Improvement marker:** `src/renderer/improvements/<name>-marker.ts`, `viewBox="0 0 48 48"`, no palette or animation.
+- **Improvement marker:** `src/adapters/renderer/improvements/<name>-marker.ts`, `viewBox="0 0 48 48"`, no palette or animation.
 - **Edge sprite (the rail segment):** drawn per segment, rotated and stretched between hex centres, and only when
   *both* endpoints qualify (`resolveTileHasRail`); otherwise the plain road line. Never a half or degraded variant.
 
 ## PNG Spritesheet Units (run beside the SVG sprites)
 
 - A unit is PNG exactly when it has a `PNG_UNIT_SPRITES` row (`png-sprite-catalog.ts`); rollback is deleting the row
-  (or its `STRIP_UNITS` entry). **The SVG sprite stays** as the fallback (`tests/renderer/sprites/png/`).
+  (or its `STRIP_UNITS` entry). **The SVG sprite stays** as the fallback (`tests/adapters/renderer/sprites/png/`).
 - Sheets, masks and manifests come only from `scripts/sprite-puppet/strips.py` (`STRIPS.md`) or the Nano Banana
   pipeline (`scripts/sprite-nano-banana/README.md`); never hand-edit a generated manifest or sheet. The exporter
   enforces the size budgets.
@@ -57,7 +57,7 @@ detail and history: `docs/rules-rationale/sprites.md`.
   *city owner's* `{ palette, color }` (hot seat: never the viewer's). Never `getProductionIconForItem`
   (`city-panel-production-art.test.ts`, `unit-icon-source.test.ts`).
 - **`src/adapters/ui` draws sprite art only through the `SpriteArt` port** (`src/application/ports.ts`; the renderer's `spriteArt`,
-  handed in from `main.ts`), never by importing `src/renderer` (#2056 B4; the layer check refuses `ui → renderer`).
+  handed in from `main.ts`), never by importing `src/adapters/renderer` (#2056 B4; the layer check refuses `ui → renderer`).
 
 ## DOM-Overlay Live Fallback For Uncovered Unit Sprites
 
@@ -94,5 +94,5 @@ an entry; never weaken its coverage test.
 ## Catalog Test Contract
 
 `sprite-catalog.test.ts` requires a catalog entry for every `UnitType` and building, and
-`tests/renderer/terrain/terrain-tiles.test.ts` covers the terrain variants. Fix a failure by adding the entry, never
+`tests/adapters/renderer/terrain/terrain-tiles.test.ts` covers the terrain variants. Fix a failure by adding the entry, never
 by weakening the test.

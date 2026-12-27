@@ -77,7 +77,7 @@ export const MODULE_RULES = [
   {
     id: 'crisis-internals-not-in-ui-or-renderer',
     kind: 'forbidden-import',
-    from: ['src/adapters/ui/**', `${NR}/**`, 'src/renderer/**'],
+    from: ['src/adapters/ui/**', `${NR}/**`, 'src/adapters/renderer/**'],
     to: CRISIS_MODULES,
     why: 'UI and renderer reach crisis behaviour through the crisis-system barrel or a controller, so the implementation modules stay free to be re-split.',
   },
@@ -121,7 +121,7 @@ export const MODULE_RULES = [
     id: 'faction-modules-not-in-presentation-layers',
     kind: 'forbidden-import',
     from: FACTION_MODULES,
-    to: ['src/adapters/ui/**', 'src/application/**', 'src/renderer/**', 'src/adapters/input/**'],
+    to: ['src/adapters/ui/**', 'src/application/**', 'src/adapters/renderer/**', 'src/adapters/input/**'],
     why: 'Faction rules are simulation: presentation layers depend on them, never the other way round.',
   },
   {
@@ -149,7 +149,7 @@ export const MODULE_RULES = [
     id: 'resource-catalog-is-a-leaf',
     kind: 'forbidden-import',
     from: `${S}/resource-definitions`,
-    to: ['src/systems/**', 'src/kernel/hex-utils', 'src/kernel/binary-heap', 'src/kernel/deterministic-hex-plane', 'src/kernel/simulation-rng', 'src/kernel/deterministic-hash', 'src/kernel/deterministic-rng', 'src/adapters/ui/**', 'src/application/**', 'src/renderer/**'],
+    to: ['src/systems/**', 'src/kernel/hex-utils', 'src/kernel/binary-heap', 'src/kernel/deterministic-hex-plane', 'src/kernel/simulation-rng', 'src/kernel/deterministic-hash', 'src/kernel/deterministic-rng', 'src/adapters/ui/**', 'src/application/**', 'src/adapters/renderer/**'],
     why: 'The resource catalog and its derived tables (BASE_PRICES, RESOURCE_ICONS, RESOURCE_TECH) are data every layer reads; a system or UI dependency would make renderers and map generation depend on trade logic again.',
   },
   {
@@ -163,13 +163,13 @@ export const MODULE_RULES = [
     id: 'trade-modules-not-in-presentation-layers',
     kind: 'forbidden-import',
     from: TRADE_MODULES,
-    to: ['src/adapters/ui/**', 'src/application/**', 'src/renderer/**', 'src/adapters/input/**'],
+    to: ['src/adapters/ui/**', 'src/application/**', 'src/adapters/renderer/**', 'src/adapters/input/**'],
     why: 'Trade rules are simulation: presentation depends on them, never the reverse.',
   },
   {
     id: 'renderer-reads-resources-from-the-catalog',
     kind: 'forbidden-import',
-    from: 'src/renderer/**',
+    from: 'src/adapters/renderer/**',
     to: [...TRADE_MODULES, `${S}/trade-route-classification`, `${S}/quest-aware-trade-system`],
     why: 'The map renderer needs resource icons and reveal techs, which are catalog data; it must not depend on any trade logic module to get them (the pre-#1249 system barrel did exactly that).',
   },
@@ -184,14 +184,14 @@ export const MODULE_RULES = [
     id: 'notification-sink-is-a-type-leaf',
     kind: 'forbidden-import',
     from: `${NR}/notification-sink`,
-    to: ['src/systems/**', 'src/kernel/hex-utils', 'src/kernel/binary-heap', 'src/kernel/deterministic-hex-plane', 'src/kernel/simulation-rng', 'src/kernel/deterministic-hash', 'src/kernel/deterministic-rng', 'src/adapters/ui/**', 'src/application/**', 'src/renderer/**'],
+    to: ['src/systems/**', 'src/kernel/hex-utils', 'src/kernel/binary-heap', 'src/kernel/deterministic-hex-plane', 'src/kernel/simulation-rng', 'src/kernel/deterministic-hash', 'src/kernel/deterministic-rng', 'src/adapters/ui/**', 'src/application/**', 'src/adapters/renderer/**'],
     why: 'Every router writes through NotificationSink; the type must stay a leaf (only the notification-log shapes) so it can never pull a domain into the others.',
   },
   {
     id: 'notification-audience-is-a-leaf',
     kind: 'forbidden-import',
     from: `${NR}/notification-audience`,
-    to: ['src/adapters/ui/**', 'src/application/**', 'src/renderer/**'],
+    to: ['src/adapters/ui/**', 'src/application/**', 'src/adapters/renderer/**'],
     why: 'getNotificationTargetsForEvent is the one audience authority; it sits below every router and must not depend on the routers or any UI that consumes it.',
   },
   {
@@ -219,7 +219,7 @@ export const MODULE_RULES = [
       'src/application/notifications/**',
       'src/application/presentation/**',
       'src/application/view-models/**',
-      'src/renderer/**',
+      'src/adapters/renderer/**',
       'src/adapters/input/**',
     ],
     why: 'Routers decide who is told what; presentation registrars and controllers call them. A router reaching up would let delivery wiring leak into recipient rules.',
@@ -384,8 +384,8 @@ export const MODULE_RULES = [
   {
     id: 'effect-timeline-has-one-importer',
     kind: 'only-imported-by',
-    target: 'src/renderer/animation-system',
-    importers: ['src/renderer/render-loop'],
+    target: 'src/adapters/renderer/animation-system',
+    importers: ['src/adapters/renderer/render-loop'],
     why: 'The timed-effect queue is private to RenderLoop (#1439): enrolment goes through RenderLoop.playEffect, which wakes the scheduler. A second owner of an AnimationSystem would draw or complete effects the scheduler cannot see, so a frame could go idle with an effect still pending.',
   },
   {
@@ -447,7 +447,7 @@ export const MODULE_RULES = [
   {
     id: 'event-chain-engine-not-in-ui-or-renderer',
     kind: 'forbidden-import',
-    from: ['src/adapters/ui/**', `${NR}/**`, 'src/renderer/**'],
+    from: ['src/adapters/ui/**', `${NR}/**`, 'src/adapters/renderer/**'],
     to: EVENT_CHAIN_ENGINE_MODULES,
     why: 'UI and renderer consume event-chain-presentation, never internal event-chain engine modules (#990, #1981).',
   },

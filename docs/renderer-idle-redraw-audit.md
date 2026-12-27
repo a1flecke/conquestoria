@@ -7,7 +7,7 @@ result.
 
 ## 1. The confirmed problem
 
-`RenderLoop.tick()` (src/renderer/render-loop.ts) runs `camera.applyInertia()`
+`RenderLoop.tick()` (src/adapters/renderer/render-loop.ts) runs `camera.applyInertia()`
 and then `render()` on **every** animation frame, and `render()` opens with a
 full-canvas `clearRect`. There is no idle/pending-work gate: an untouched
 campaign repaints ~60 times per second forever, even with reduced motion (the
@@ -57,7 +57,7 @@ time per 5s wall window) while drawing nothing that changes.
    snapshots).
 8. **Asynchronous sprite readiness**: `SpriteCache` fills its maps after
    `img.onload`; `ensureCiv` is kicked off mid-render from `drawUnitGlyph`
-   (src/renderer/unit-renderer.ts) and `initSprites` runs at mount. There is
+   (src/adapters/renderer/unit-renderer.ts) and `initSprites` runs at mount. There is
    **no image-ready invalidation event** — today the continuous repaint hides
    this.
 
@@ -92,7 +92,7 @@ expiries, in-flight sprite loads) is active, even if it skips the paint.
 
 Characterization tests added in this phase (all passing, and mutation-checked):
 
-- tests/renderer/render-loop.test.ts — start/stop lifecycle (immediate first
+- tests/adapters/renderer/render-loop.test.ts — start/stop lifecycle (immediate first
   frame, idempotent start, stop cancels the queued frame and a post-stop frame
   is inert, resume re-schedules), inertia applied before each paint, state
   publication (latest `setGameState` drives the next paint), resize →
@@ -106,7 +106,7 @@ Characterization tests added in this phase (all passing, and mutation-checked):
   `setZoom`, `smoothZoom` step factors (1.1/0.9 — not exact inverses),
   screen↔world and screen→hex round-trips, inertia decay-to-zero through
   zoom, sub-threshold zeroing.
-- tests/renderer/render-loop-combat-sprite-state.test.ts — pirate unit death
+- tests/adapters/renderer/render-loop-combat-sprite-state.test.ts — pirate unit death
   snapshot renders the collapse after the unit leaves authoritative state and
   disappears past `DEATH_STATE_MS`; pirate headquarters landmark snapshot
   behaves the same after the viewer's intel no longer lists it.
@@ -181,7 +181,7 @@ input below now publishes a signal from inside its owner, so no controller needs
 | Selection, highlights, journey path, launch preview, overlay toggles, touch handler ref | private fields on `RenderLoop`, mutated only through its setters | `invalidate` in each setter | the setters themselves (fields are private) | `render-loop-invalidation.test.ts` (table-driven) |
 | Timed effects | `RenderLoop.playEffect` (the `AnimationSystem` is private) | `invalidate` on enrolment | `animateUnitAppear`, `requestWonderDiscoveryHighlight`, `player-combat-actions` | no `animations` property exists (`render-loop-invalidation.test.ts`) |
 | Unit movement, combat/delivery/HQ transients | `animateUnitMove/Slide`, `applyCombatVisual`, `applyDeliveryVisual`, `applyPirateHeadquartersAssaultVisual` | `invalidate` on enrolment | those methods | `render-loop-invalidation.test.ts` |
-| Canvas-backed images (sprites, terrain, wonders, rails, improvement markers, badges) | `src/renderer/canvas-asset-ready.ts` | coalesced `onCanvasAssetReady` → `invalidate` | each loader calls `notifyCanvasAssetReady()` where it commits to its cache | `canvas-asset-ready.test.ts` — source scan fails any `src/renderer` module that creates an `Image` without importing the signal |
+| Canvas-backed images (sprites, terrain, wonders, rails, improvement markers, badges) | `src/adapters/renderer/canvas-asset-ready.ts` | coalesced `onCanvasAssetReady` → `invalidate` | each loader calls `notifyCanvasAssetReady()` where it commits to its cache | `canvas-asset-ready.test.ts` — source scan fails any `src/adapters/renderer` module that creates an `Image` without importing the signal |
 | Canvas size / DPR | `RenderLoop.resizeCanvas` | `invalidate` | window resize listener, hud-controller | `render-loop-invalidation.test.ts` |
 
 `TouchHandler.isPinching` is observable through `onPinchChange` (PR B); the wall-clock expiry of
@@ -202,7 +202,7 @@ effect/movement enrolment, deadline wake).
 |---|---|---|
 | Time-driven lifecycle, separate from drawing | `RenderLoop.advance(nowMs)` | Completes movement tweens (exactly once, also for orphaned/unexplored ones, #1039), timed effects (`AnimationSystem.advance`), retires death snapshots. Runs at the top of every `render()` and from the wake timer. |
 | Completion without a frame | wake timer (`armWakeTimer`) | One `setTimeout` to the earliest of movement end, effect end, death-snapshot expiry, `PirateSpriteStateController.nextExpiryMs()`. Fires `advance` then `invalidate`. Armed from `invalidate` and after every paint; cleared by `stop()`. |
-| Ambient canvas animation (wonder pulse, shimmer) | `paint-clock.ts` | A renderer that applies motion from `nowMs` calls `markTimeVaryingPaint()`; reduced motion marks nothing. `paint-clock-boundary.test.ts` fails any `src/renderer` module that does arithmetic on `nowMs` without importing it. |
+| Ambient canvas animation (wonder pulse, shimmer) | `paint-clock.ts` | A renderer that applies motion from `nowMs` calls `markTimeVaryingPaint()`; reduced motion marks nothing. `paint-clock-boundary.test.ts` fails any `src/adapters/renderer` module that does arithmetic on `nowMs` without importing it. |
 | DOM sprite overlay | `render()` `syncOverlay` | Re-synced when the generation moved, a movement is live, or time-bound sprite state is pending; frames kept alive only by an ambient animation reuse the last sync (cuts layout/style work ~10x in the motion-allowed fixture). |
 | Pinch | `TouchHandler.onPinchChange` | Pinch start/end invalidates; `SpriteOverlay.sync` reads it. |
 

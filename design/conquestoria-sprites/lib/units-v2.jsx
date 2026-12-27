@@ -1571,7 +1571,7 @@ function TroopTransportV2Sprite({ faction = 'imperials', state = 'idle', phase }
 }
 
 /* #759 batch 1 — rigging upgrade for 5 live-fallback units to the v2 class-hook
- * dialect. Silhouettes reused verbatim from src/renderer/sprites/units.tsx
+ * dialect. Silhouettes reused verbatim from src/adapters/renderer/sprites/units.tsx
  * (CombatDroneSprite:1744, AutonomousFrigateSprite:1790, ExosuitInfantrySprite:1838,
  * PropagandistSprite:1904, DroneControllerSprite:1935); only wrapper/hook structure
  * added. Combat units (CombatDrone, AutonomousFrigate, ExosuitInfantry) deliberately

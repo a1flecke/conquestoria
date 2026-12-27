@@ -13,7 +13,7 @@
  *   2. Add a [id, ComponentName] entry to UNIT_SPRITES or BUILDING_SPRITES below
  *   3. Re-run this script
  *
- * Output: src/renderer/sprites/v2/<name>.svg.ts
+ * Output: src/adapters/renderer/sprites/v2/<name>.svg.ts
  *   export const svg: Record<string, string> = { imperials: '...', vikings: '...', ... };
  *
  * The SVG strings contain all cq-v2 class hooks for CSS animation. To animate
@@ -38,7 +38,7 @@ const React = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
 
 const DESIGN_LIB = resolve(__dirname, '../design/conquestoria-sprites/lib');
-const OUT_DIR = resolve(__dirname, '../src/renderer/sprites/v2');
+const OUT_DIR = resolve(__dirname, '../src/adapters/renderer/sprites/v2');
 const ISSUE_708_PREVIEW_HTML = resolve(__dirname, '../docs/reviews/assets/issue-708/sprite-preview.html');
 const ISSUE_708_DATA_START = '<!-- ISSUE_708_SPRITES_START -->';
 const ISSUE_708_DATA_END = '<!-- ISSUE_708_SPRITES_END -->';
@@ -361,4 +361,4 @@ writeIssue709PreviewData(issue709PreviewSprites);
 writeIssue710PreviewData(issue710PreviewSprites);
 writeIssue711PreviewData(issue711PreviewSprites);
 
-console.log(`✓ Wrote ${written} sprite files to src/renderer/sprites/v2/`);
+console.log(`✓ Wrote ${written} sprite files to src/adapters/renderer/sprites/v2/`);

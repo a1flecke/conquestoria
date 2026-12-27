@@ -8,11 +8,11 @@ export const ISSUE_SCOPED_SCRIPT_PATTERN = /(^|[-_/])issue-\d+/i;
 
 export const CLASSIFIED_ISSUE_SCRIPTS = Object.freeze({
   'scripts/capture-issue-711-remote-review.mjs': {
-    consumer: 'tests/renderer/sprites/issue-711-remote-review.test.ts',
+    consumer: 'tests/adapters/renderer/sprites/issue-711-remote-review.test.ts',
     reason: 'Read directly by the #711 remote sprite review payload-layer test.',
   },
   'scripts/capture-issue-711-sprite-review.mjs': {
-    consumer: 'tests/renderer/sprites/issue-711-remote-review.test.ts',
+    consumer: 'tests/adapters/renderer/sprites/issue-711-remote-review.test.ts',
     reason: 'Read directly by the #711 static sprite review payload-layer test.',
   },
 });

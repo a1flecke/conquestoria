@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
 import * as registerAllModule from '@/application/presentation/register-all';
 import { bootstrap, createAppComposition, type AppServices, type AppCompositionDeps } from '@/application/bootstrap';
-import type { RenderLoop } from '@/renderer/render-loop';
+import type { RenderLoop } from '@/adapters/renderer/render-loop';
 import type { AudioSystem } from '@/adapters/audio/audio-system';
 import type { Notifier } from '@/application/ports';
 import { RoundPresentationGate } from '@/application/presentation/round-presentation-gate';

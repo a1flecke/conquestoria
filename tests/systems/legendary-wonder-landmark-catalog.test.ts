@@ -16,10 +16,10 @@ import {
   CANVAS_LEGENDARY_LANDMARK_MOTIFS,
   CANVAS_LEGENDARY_LANDMARK_MOTIONS,
   CANVAS_LEGENDARY_LANDMARK_VARIANTS,
-} from '@/renderer/wonders/legendary-wonder-renderer';
+} from '@/adapters/renderer/wonders/legendary-wonder-renderer';
 import {
   SUPPORTED_BESPOKE_LEGENDARY_LANDMARK_ASSET_KEYS,
-} from '@/renderer/wonders/legendary-wonder-bespoke-assets';
+} from '@/adapters/renderer/wonders/legendary-wonder-bespoke-assets';
 
 describe('legendary wonder landmark catalog', () => {
   it('has explicit metadata for every current legendary wonder and no extras', () => {

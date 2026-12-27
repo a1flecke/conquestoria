@@ -10,7 +10,7 @@ subset, so this repacks it:
   then         attack, hurt and death: one-shots, one row each
 
 then scales every cell, quantises the sheet to a 256-colour palette (no dither), writes the mask as grey + alpha, and writes
-`src/renderer/sprites/png/generated/<id>.manifest.ts` as a `PngUnitSprite`. It refuses, naming the unit and row, rather than
+`src/adapters/renderer/sprites/png/generated/<id>.manifest.ts` as a `PngUnitSprite`. It refuses, naming the unit and row, rather than
 ship something the game would draw wrongly: a missing role, a one-shot longer than the game's hold for it, a rest-pose row
 anchored differently from the idle pose, a rest pose that reaches outside the unit box, or a sheet over the size budget.
 Nothing is written unless every check passes.
@@ -27,8 +27,8 @@ import numpy as np
 from PIL import Image
 
 # Mirrored from the game; tests/scripts/sprite-strips-export.test.ts fails if either drifts.
-HOLD_SECONDS = {'attack': 1.5, 'hurt': 0.7, 'death': 1.2}  # ATTACK/HURT/DEATH_STATE_MS in src/renderer/pirate-sprite-state.ts
-FEET_LINE = 0.8  # PNG_STRIP_FEET_LINE in src/renderer/sprites/png/png-sprite-layout.ts
+HOLD_SECONDS = {'attack': 1.5, 'hurt': 0.7, 'death': 1.2}  # ATTACK/HURT/DEATH_STATE_MS in src/adapters/renderer/pirate-sprite-state.ts
+FEET_LINE = 0.8  # PNG_STRIP_FEET_LINE in src/adapters/renderer/sprites/png/png-sprite-layout.ts
 
 # The preview state each game role is built from; the first one the unit has wins.
 GAME_ROLES = {

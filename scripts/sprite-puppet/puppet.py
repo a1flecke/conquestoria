@@ -9,7 +9,7 @@ Reads a rig spec (JSON) that names the source image, the rig profile and its cut
 
     public/images/units/<id>/sheet.png   base sheet (tint-keyed pixels desaturated to a luminance ramp)
     public/images/units/<id>/mask.png    tint mask sheet (alpha = how much of the pixel takes the civ colour)
-    src/renderer/sprites/png/generated/<id>.manifest.ts   typed manifest consumed by the game
+    src/adapters/renderer/sprites/png/generated/<id>.manifest.ts   typed manifest consumed by the game
     .verification/puppet/<id>/preview.png                 contact sheet for human review (git-ignored)
 
 Profiles:
@@ -486,7 +486,7 @@ def build(spec_path: Path) -> None:
         'sheet': f'images/units/{uid}/sheet.png', 'mask': f'images/units/{uid}/mask.png',
         'facing': spec.get('facing', 'right'),
     }
-    ts_dir = REPO / 'src' / 'renderer' / 'sprites' / 'png' / 'generated'
+    ts_dir = REPO / 'src' / 'adapters' / 'renderer' / 'sprites' / 'png' / 'generated'
     ts_dir.mkdir(parents=True, exist_ok=True)
     body = json.dumps(manifest, indent=2)
     (ts_dir / f'{uid}.manifest.ts').write_text(

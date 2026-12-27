@@ -34,7 +34,7 @@ import { createSelectionStore } from '@/application/selection-store';
 import { createUserSettingsStore } from '@/application/user-settings-store';
 import { RoundPresentationGate } from '@/application/presentation/round-presentation-gate';
 import { createAppComposition } from '@/application/bootstrap';
-import type { RenderLoop } from '@/renderer/render-loop';
+import type { RenderLoop } from '@/adapters/renderer/render-loop';
 import type { AudioSystem } from '@/adapters/audio/audio-system';
 import type { Notifier } from '@/application/ports';
 import { mapInputDevices } from '@/adapters/input/map-input-devices';

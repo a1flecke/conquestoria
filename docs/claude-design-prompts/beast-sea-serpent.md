@@ -3,7 +3,7 @@
 ## Developer Instructions (do not copy into Claude Design)
 
 **Output files:**
-- `src/renderer/sprites/v2/beast_sea_serpent.svg.ts` — the HTML+SVG string
+- `src/adapters/renderer/sprites/v2/beast_sea_serpent.svg.ts` — the HTML+SVG string
 - `src/assets/sea-serpent-animations.css` — companion CSS
 
 **After getting output:** say "here is the sea serpent sprite" and paste both outputs. Claude Code will save them and add `import '@/assets/sea-serpent-animations.css';` to `src/main.ts`.
@@ -32,7 +32,7 @@ export const svg: Record<string, string> = {
 `data-state` and `data-damage` are updated at runtime by `SpriteOverlay.sync()`. The CSS animations are driven by attributes, NOT by JavaScript — you add CSS class names to SVG groups and the stylesheet does the rest.
 
 **Reference files**: Fetch and read all four URLs before writing anything:
-1. https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/renderer/sprites/v2/beast_wolf.svg.ts — canonical v2 format reference; internalize the group structure, wound groups, and HTML wrapper
+1. https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/adapters/renderer/sprites/v2/beast_wolf.svg.ts — canonical v2 format reference; internalize the group structure, wound groups, and HTML wrapper
 2. https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/assets/wolf-animations.css — companion CSS pattern; you will produce a matching CSS for this beast
 3. https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/assets/sprite-animations-v2.css — shared animation library; the `[data-kind="beast-serpent"]` rules at the bottom control segment undulation automatically
 4. https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/assets/basilisk-animations.css — second companion CSS example
@@ -78,7 +78,7 @@ Follow the exact CSS pattern in `wolf-animations.css`.
 ## SPRITE — Sea Serpent (`beast_sea_serpent`, `data-kind="beast-serpent"`)
 
 **Unit key**: `beast_sea_serpent`
-**TypeScript file**: `src/renderer/sprites/v2/beast_sea_serpent.svg.ts`
+**TypeScript file**: `src/adapters/renderer/sprites/v2/beast_sea_serpent.svg.ts`
 **CSS file**: `src/assets/sea-serpent-animations.css`
 
 ### Concept

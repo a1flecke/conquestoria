@@ -132,7 +132,7 @@ def write_provenance(preview_dir: Path, record: dict) -> Path:
 
 
 def export_unit(spec: dict, preview_dir: Path, *, scale: float = 0.75, repo_root: Path = REPO) -> None:
-    """Run the canonical `strips_export.export` into `public/images/units/<id>` and `src/renderer/sprites/png/generated/`."""
+    """Run the canonical `strips_export.export` into `public/images/units/<id>` and `src/adapters/renderer/sprites/png/generated/`."""
     exporter = load_strips_export(repo_root)
     uid = spec['id']
     exporter.export(
@@ -140,13 +140,13 @@ def export_unit(spec: dict, preview_dir: Path, *, scale: float = 0.75, repo_root
         preview_dir,
         scale,
         repo_root / 'public' / 'images' / 'units' / uid,
-        repo_root / 'src' / 'renderer' / 'sprites' / 'png' / 'generated',
+        repo_root / 'src' / 'adapters' / 'renderer' / 'sprites' / 'png' / 'generated',
     )
 
 
 def wire_png_sprite_catalog(unit_id: str, repo_root: Path = REPO) -> bool:
-    """Idempotently register `unit_id` in `src/renderer/sprites/png/png-sprite-catalog.ts`."""
-    path = repo_root / 'src' / 'renderer' / 'sprites' / 'png' / 'png-sprite-catalog.ts'
+    """Idempotently register `unit_id` in `src/adapters/renderer/sprites/png/png-sprite-catalog.ts`."""
+    path = repo_root / 'src' / 'adapters' / 'renderer' / 'sprites' / 'png' / 'png-sprite-catalog.ts'
     text = path.read_text(encoding='utf-8')
     changed = False
 
@@ -277,7 +277,7 @@ def wire_strip_e2e_spec(unit_id: str, repo_root: Path = REPO) -> bool:
 
 def count_shipped_nano_banana_units(repo_root: Path = REPO) -> int:
     """Count shipped strip units in `STRIP_UNITS` whose provenance generator starts with 'Nano Banana'."""
-    catalog = (repo_root / 'src' / 'renderer' / 'sprites' / 'png' / 'png-sprite-catalog.ts').read_text(encoding='utf-8')
+    catalog = (repo_root / 'src' / 'adapters' / 'renderer' / 'sprites' / 'png' / 'png-sprite-catalog.ts').read_text(encoding='utf-8')
     arr_match = re.search(r'const STRIP_UNITS: readonly PngUnitSprite\[\] = \[([^\]]*)\];', catalog)
     if not arr_match:
         return 0
@@ -313,7 +313,7 @@ def wire_all_game_files(unit_id: str, family: str, repo_root: Path = REPO) -> di
     """Run all post-export game, test, and asset-rights-ledger wiring idempotently."""
     touched: list[str] = []
     if wire_png_sprite_catalog(unit_id, repo_root):
-        touched.append('src/renderer/sprites/png/png-sprite-catalog.ts')
+        touched.append('src/adapters/renderer/sprites/png/png-sprite-catalog.ts')
     if wire_showcase_scenario(unit_id, family, repo_root):
         touched.append('src/engine/setup/scenarios.ts')
     if wire_scenarios_test(unit_id, repo_root):

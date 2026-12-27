@@ -26,7 +26,7 @@ import { projectDominationProgressForViewer } from '@/systems/domination-present
 import { getPirateWatersPresentation } from '@/systems/pirate-presentation';
 import { getCivilizationStatusForViewer } from '@/systems/civilization-status-presentation';
 import { buildMovePresentationByViewer } from '@/systems/viewer-event-presentation';
-import { buildUnitMapPresentations } from '@/renderer/unit-map-presentation';
+import { buildUnitMapPresentations } from '@/adapters/renderer/unit-map-presentation';
 import { getNotificationsForPlayer } from '@/core/notification-log';
 import { perturbHiddenStateForViewer } from '../helpers/hidden-state';
 import { PirateAudioDirector } from '@/adapters/audio/pirate-audio-director';

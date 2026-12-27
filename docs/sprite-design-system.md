@@ -6,11 +6,11 @@ Single source of truth for all visual assets: units, buildings, terrain tiles, i
 
 ## Asset Inventory
 
-### Units — `src/renderer/sprites/units.tsx`
-Registered in `UNIT_SPRITE_CATALOG` in `src/renderer/sprites/sprite-catalog.ts`.
+### Units — `src/adapters/renderer/sprites/units.tsx`
+Registered in `UNIT_SPRITE_CATALOG` in `src/adapters/renderer/sprites/sprite-catalog.ts`.
 
 Live render surfaces: the map's DOM overlay (`sprite-overlay.ts`) shows an animated unit sprite
-whenever `getUnitSpriteV2()` (`src/renderer/sprites/v2/index.ts`) resolves one — either a
+whenever `getUnitSpriteV2()` (`src/adapters/renderer/sprites/v2/index.ts`) resolves one — either a
 hand-authored v2-native sprite (one fixed silhouette per unit, recolored via a 4-5 color
 faction palette — **not** 6 separate illustrations per unit, corrected 2026-07-31 after reading
 `design/conquestoria-sprites/lib/units-v2.jsx` directly) or, as of #755, a live-fallback sprite
@@ -38,7 +38,7 @@ tiers exist and should not be conflated: painted strip (PNG, 21 units) and live-
 (hand-authored silhouette with animation hooks) the middle tier for units that have it.
 
 **Third path — PNG spritesheet units.** A unit with a row in `PNG_UNIT_SPRITES`
-(`src/renderer/sprites/png/png-sprite-catalog.ts`) is drawn from a painted PNG (sheet + tint mask, built by
+(`src/adapters/renderer/sprites/png/png-sprite-catalog.ts`) is drawn from a painted PNG (sheet + tint mask, built by
 `scripts/sprite-puppet/strips.py` from drawn strips) and tinted with the owner's colour at runtime;
 `getUnitSpriteV2()` returns it before consulting the SVG tables, and the Canvas layer bakes the same frame. Its SVG
 sprite stays in the catalog as the fallback. `isPngUnit(unitType)` tells you which units have migrated. See
@@ -94,8 +94,8 @@ sprite stays in the catalog as the fallback. `isPngUnit(unitType)` tells you whi
 their SVG functions in `units.tsx` stay as the fallback and say so in a comment. Each unit's provenance is
 `design/png-sprites/previews/<id>/provenance.json`. Review them with `?scenario=strip-units-showcase`.
 
-### Legendary Beasts — `src/renderer/sprites/beasts.tsx`
-Registered in `UNIT_SPRITE_CATALOG` in `src/renderer/sprites/sprite-catalog.ts`.
+### Legendary Beasts — `src/adapters/renderer/sprites/beasts.tsx`
+Registered in `UNIT_SPRITE_CATALOG` in `src/adapters/renderer/sprites/sprite-catalog.ts`.
 
 | Unit | Status | data-kind |
 |------|--------|-----------|
@@ -107,12 +107,12 @@ Registered in `UNIT_SPRITE_CATALOG` in `src/renderer/sprites/sprite-catalog.ts`.
 | beast_roc | ✅ sprite | beast-winged |
 | beast_hydra | ✅ sprite | beast-serpent |
 
-### Buildings — `src/renderer/sprites/buildings.tsx`
-Registered in `BUILDING_SPRITE_CATALOG` in `src/renderer/sprites/sprite-catalog.ts`.
+### Buildings — `src/adapters/renderer/sprites/buildings.tsx`
+Registered in `BUILDING_SPRITE_CATALOG` in `src/adapters/renderer/sprites/sprite-catalog.ts`.
 
 Live render surfaces:
 - **City production badge (#658)** — the hex map's `drawCityProductionBadgePass` in
-  `src/renderer/city-render-passes.ts` draws the queued building's sprite via
+  `src/adapters/renderer/city-render-passes.ts` draws the queued building's sprite via
   `spriteCache.getBuilding()` — or the queued unit's sprite via `spriteCache.getUnit()` — falling
   back to the `PRODUCTION_ICONS` emoji while sprites load; a queued legendary wonder with production art (#613) draws that art,
   and any other legendary wonder keeps the construction emoji.
@@ -189,10 +189,10 @@ shipped; `sprite-catalog.ts` has no remaining Era 13 alias comments.
 this batch (2026-07-27).** They were referenced by dozens of already-shipped sprites (and listed
 in `sprite-animations-v2.css`'s own reduced-motion pause block) but had no real animation rule
 anywhere — silently inert since whenever each was first used, not something introduced by Era
-13. See `tests/renderer/sprites/sprite-animations-v2-css.test.ts` for the regression test that
+13. See `tests/adapters/renderer/sprites/sprite-animations-v2-css.test.ts` for the regression test that
 would have caught this and now guards against it recurring.
 
-### Terrain Tiles — `src/renderer/terrain/terrain-tiles.ts` (not yet created)
+### Terrain Tiles — `src/adapters/renderer/terrain/terrain-tiles.ts` (not yet created)
 13 terrain types × 4 variants each = 52 tiles. Variant chosen by `Math.abs(q*7 + r*13) % 4`.
 
 | Terrain | Status | Base Color |
@@ -211,9 +211,9 @@ would have caught this and now guards against it recurring.
 | swamp | ✅ 4 tile variants (animated) | `#4a6b4a` |
 | volcanic | ✅ 4 tile variants (animated) | `#5a3a3a` |
 
-### Improvement Markers — `src/renderer/improvements/improvement-treatment.ts`
+### Improvement Markers — `src/adapters/renderer/improvements/improvement-treatment.ts`
 The strategic map draws improvements through `drawImprovementTreatment` (a deterministic
-canvas treatment per family) — **not** as emoji. `IMPROVEMENT_ICONS` in `src/renderer/hex-renderer.ts`
+canvas treatment per family) — **not** as emoji. `IMPROVEMENT_ICONS` in `src/adapters/renderer/hex-renderer.ts`
 is a *compatibility/inspection* table for UI consumers; the map renderer never reads it for
 anything except `resource_outpost`'s pre-load fallback. Do **not** open replacement-art work for
 a deterministic treatment: it is the intended production renderer.
@@ -233,8 +233,8 @@ loads/fails; **placeholder** = genuinely unresolved, links an open issue.
 | plantation | `orchard-rows` treatment | ✅ treatment | `'🌿'` |
 | pasture | `fence-lines` treatment | ✅ treatment | `'🐂'` |
 | camp | `small-camp` treatment | ✅ treatment | `'⛺'` |
-| resource_outpost | SVG marker, `src/renderer/improvements/resource-outpost-marker.ts` (inline SVG string rasterised once by `preloadOutpostMarker()`, no network fetch) | ✅ asset; `'🚩'` emoji is a **load fallback** only (drawn until the image is cached) | `'🚩'` |
-| fort | SVG marker, Fort tier (`src/renderer/improvements/fort-marker.ts`, #712) — earthwork berm + timber palisade + blockhouse; Canvas-primitive fallback before `preloadFortMarker()` resolves | ✅ asset | `'🏰'` |
+| resource_outpost | SVG marker, `src/adapters/renderer/improvements/resource-outpost-marker.ts` (inline SVG string rasterised once by `preloadOutpostMarker()`, no network fetch) | ✅ asset; `'🚩'` emoji is a **load fallback** only (drawn until the image is cached) | `'🚩'` |
+| fort | SVG marker, Fort tier (`src/adapters/renderer/improvements/fort-marker.ts`, #712) — earthwork berm + timber palisade + blockhouse; Canvas-primitive fallback before `preloadFortMarker()` resolves | ✅ asset | `'🏰'` |
 | fort (Citadel tier) | SVG marker, Citadel tier (same file, #712) — same enclosure in masonry with corner bastions + a tall crenellated keep; tier chosen by `getFortMarkerTierForPresentation` (owner has `fortification-engineering`) | ✅ asset | `'🏰'` |
 
 No improvement is currently a genuine placeholder.
@@ -246,32 +246,32 @@ palette, one neutral amber pennant). They are drawn via `drawImprovementTreatmen
 (42% alpha + `Nt` countdown) still applies.
 
 Roads are **not** an improvement marker — they're a tile overlay (`HexTile.hasRoad`) drawn as
-programmatic canvas lines between hex centers in `src/renderer/hex-renderer.ts` → `drawRoads`,
+programmatic canvas lines between hex centers in `src/adapters/renderer/hex-renderer.ts` → `drawRoads`,
 the same technique used for rivers (`drawRivers`). Plain (non-rail) segments still use this
 line-draw technique.
 
-### Rail Segment — `src/renderer/improvements/rail-segment-marker.ts`
-✅ SVG marker (steel rails + wooden ties, `src/renderer/improvements/rail-segment-loader.ts` for the
+### Rail Segment — `src/adapters/renderer/improvements/rail-segment-marker.ts`
+✅ SVG marker (steel rails + wooden ties, `src/adapters/renderer/improvements/rail-segment-loader.ts` for the
 cached `HTMLImageElement`). Drawn by `drawRoads`/`drawWrapGhostRoads` in place of the plain road
 line on any segment where **both** endpoint tiles resolve `hasRail: true` (owner has completed
 `railway-expansion` — see `resolveTileHasRail` in `src/systems/road-network.ts`). This is a
 non-standard extension of the Improvement Marker contract — see the "Rail Segment" recipe in
 `.claude/rules/sprites.md` for the differences (per-edge rotation, both-endpoints-required).
 
-### City Map Badges — `src/renderer/city-render-passes.ts`
+### City Map Badges — `src/adapters/renderer/city-render-passes.ts`
 Small circular badges drawn above a city on the map (not tile improvements). Follow the
 Improvement Marker asset contract (`viewBox 0 0 48 48`, no palette, no animation,
 `HTMLImageElement` cache + emoji fallback while loading).
 
 | Badge | Status | Trigger |
 |-------|--------|---------|
-| world-pressure crisis — famine | ✅ SVG marker (`src/renderer/improvements/crisis-badge-markers.ts`, #594 MR7 / #618) — teardrop | `worldPressureCrisis === 'famine'` |
+| world-pressure crisis — famine | ✅ SVG marker (`src/adapters/renderer/improvements/crisis-badge-markers.ts`, #594 MR7 / #618) — teardrop | `worldPressureCrisis === 'famine'` |
 | world-pressure crisis — outbreak | ✅ SVG marker (same file, #618) — spore cluster joined to a core | `worldPressureCrisis === 'outbreak'` |
 | world-pressure crisis — catastrophe | ✅ SVG marker (same file, #618) — jagged bolt | `worldPressureCrisis === 'catastrophe'` |
 | world-pressure crisis — hunt | ✅ SVG marker (same file, #618) — three claw slashes | `worldPressureCrisis === 'hunt'` |
 | world-pressure (load / unknown-archetype fallback) | `'⚠️'` emoji — **load fallback** only, drawn until the archetype's image is cached or for an archetype this build has no badge for | any active crisis |
-| loyalty-pressure | ✅ SVG marker (`src/renderer/improvements/loyalty-pressure-badge-marker.ts`, #1620) — pale loyalty crest split by a fissure and pinched by two inward pressure arrows; abstract invented-faith art, no real-world religious symbol. `'🙏'` remains only the while-loading / load-failure fallback | active foreign-faith loyalty pressure (`loyaltyPressure`) |
-| religion badge | ✅ SVG marker (`src/renderer/improvements/religion-badge-marker.ts`, #594 MR7), two variants (own-faith / foreign-faith) | city has a resolved `cityFaith` entry (`religionBadge`) |
+| loyalty-pressure | ✅ SVG marker (`src/adapters/renderer/improvements/loyalty-pressure-badge-marker.ts`, #1620) — pale loyalty crest split by a fissure and pinched by two inward pressure arrows; abstract invented-faith art, no real-world religious symbol. `'🙏'` remains only the while-loading / load-failure fallback | active foreign-faith loyalty pressure (`loyaltyPressure`) |
+| religion badge | ✅ SVG marker (`src/adapters/renderer/improvements/religion-badge-marker.ts`, #594 MR7), two variants (own-faith / foreign-faith) | city has a resolved `cityFaith` entry (`religionBadge`) |
 
 ### Legendary Wonders — `src/systems/legendary-wonder-definitions.ts`
 **Production art (#613, #619)** — thirteen Era 5–9 wonders have a painted 128×128 transparent isometric PNG each, generated with Sprite-AI
@@ -314,7 +314,7 @@ fallback. Codex photos live in
 `public/images/wonders/codex/*.jpg` (lore art with attribution in `docs/wonder-codex-source-ledger.md`, a separate layer).
 
 Building-sprite placeholders exist for these four wonders (registered in `BUILDING_SPRITE_CATALOG`; `wright-flyer`'s was deleted
-in #619 when it got production art, and `tests/renderer/sprites/sprite-catalog.test.ts` pins that it stays gone):
+in #619 when it got production art, and `tests/adapters/renderer/sprites/sprite-catalog.test.ts` pins that it stays gone):
 
 | Wonder | Sprite status | Era | Bespoke canvas draw |
 |--------|---------------|-----|---------------------|
@@ -390,7 +390,7 @@ export function FooSprite({ palette, svgOnly = false }: BuildingSpriteProps): st
 
 ### Building Production Art (#620)
 
-A building listed in `BUILDING_ART` (`src/renderer/buildings/building-art-catalog.ts`) is drawn from a generated **painted isometric PNG**
+A building listed in `BUILDING_ART` (`src/adapters/renderer/buildings/building-art-catalog.ts`) is drawn from a generated **painted isometric PNG**
 (256 px, transparent, no flag, `public/images/buildings/art/<id>.png`) with the owner's `Banner` over it, instead of its SVG component;
 the SVG stays as the fallback. Built through `scripts/building-sprite/building_sprite.py` from an image generated on flat magenta.
 Style (locked paragraph reused in every prompt): isometric three-quarter view from above and slightly right, one building on a small
@@ -415,7 +415,7 @@ const tile: string = `<svg viewBox="0 0 128 111" xmlns="…">…</svg>`
 - **4 variants per terrain type** — same base color, different scattered element positions
 - **Ocean/coast only**: add SVG `<animate>` for wave motion
 - **Variation index**: `Math.abs(q * 7 + r * 13) % 4`
-- **Loader**: `src/renderer/terrain/terrain-tile-loader.ts` (mirrors sprite-loader pattern)
+- **Loader**: `src/adapters/renderer/terrain/terrain-tile-loader.ts` (mirrors sprite-loader pattern)
 - **Fallback**: flat `TERRAIN_COLORS` fill if tile image not yet loaded
 
 ### Improvement Marker
@@ -425,7 +425,7 @@ export const FOO_IMPROVEMENT_SVG: string = `<svg viewBox="0 0 48 48" xmlns="…"
 - **ViewBox**: `0 0 48 48` — must read clearly at 24–32 px
 - **No palette prop, no animation, no JSX**
 - Use `stroke-linecap="round"` and `stroke-linejoin="round"` throughout
-- Stored in `src/renderer/improvements/`
+- Stored in `src/adapters/renderer/improvements/`
 
 ---
 
@@ -486,16 +486,16 @@ Every sprite instance should set `style="--phase: X"` where X ∈ [0, 1) — a v
 
 | What | Where |
 |------|-------|
-| Unit sprites (JSX) | `src/renderer/sprites/units.tsx` |
-| Building sprites (JSX) | `src/renderer/sprites/buildings.tsx` |
-| Sprite helpers + palette | `src/renderer/sprites/sprite-system.tsx` |
-| Sprite catalog + registration | `src/renderer/sprites/sprite-catalog.ts` |
-| Sprite loader/cache | `src/renderer/sprites/sprite-loader.ts` |
+| Unit sprites (JSX) | `src/adapters/renderer/sprites/units.tsx` |
+| Building sprites (JSX) | `src/adapters/renderer/sprites/buildings.tsx` |
+| Sprite helpers + palette | `src/adapters/renderer/sprites/sprite-system.tsx` |
+| Sprite catalog + registration | `src/adapters/renderer/sprites/sprite-catalog.ts` |
+| Sprite loader/cache | `src/adapters/renderer/sprites/sprite-loader.ts` |
 | Animation CSS | `src/assets/sprite-animations-v2.css` |
-| Terrain tiles (planned) | `src/renderer/terrain/terrain-tiles.ts` |
-| Terrain loader (planned) | `src/renderer/terrain/terrain-tile-loader.ts` |
-| Improvement markers (planned) | `src/renderer/improvements/` |
-| Hex renderer (terrain colors) | `src/renderer/hex-renderer.ts` |
+| Terrain tiles (planned) | `src/adapters/renderer/terrain/terrain-tiles.ts` |
+| Terrain loader (planned) | `src/adapters/renderer/terrain/terrain-tile-loader.ts` |
+| Improvement markers (planned) | `src/adapters/renderer/improvements/` |
+| Hex renderer (terrain colors) | `src/adapters/renderer/hex-renderer.ts` |
 | Terrain type enum | `src/core/types.ts` |
 | Unit type enum | `src/core/types.ts` |
 | Buildings definition | `src/systems/city-system.ts` |
@@ -507,12 +507,12 @@ Every sprite instance should set `style="--phase: X"` where X ∈ [0, 1) — a v
 For Claude Design prompts, reference these raw file URLs:
 
 ```
-https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/renderer/sprites/sprite-system.tsx
-https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/renderer/sprites/units.tsx
-https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/renderer/sprites/buildings.tsx
+https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/adapters/renderer/sprites/sprite-system.tsx
+https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/adapters/renderer/sprites/units.tsx
+https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/adapters/renderer/sprites/buildings.tsx
 https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/assets/sprite-animations-v2.css
-https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/renderer/sprites/sprite-catalog.ts
-https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/renderer/hex-renderer.ts
+https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/adapters/renderer/sprites/sprite-catalog.ts
+https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/adapters/renderer/hex-renderer.ts
 https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/core/types.ts
 ```
 

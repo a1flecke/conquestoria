@@ -170,7 +170,7 @@ python3 -I scripts/sprite-puppet/strips.py export scripts/sprite-puppet/strip-ri
 ```
 
 It reads `design/png-sprites/previews/<id>/` and writes `public/images/units/<id>/{sheet,mask}.png` and
-`src/renderer/sprites/png/generated/<id>.manifest.ts` (a `PngUnitSprite`; never hand-edit it). Nothing is written unless every
+`src/adapters/renderer/sprites/png/generated/<id>.manifest.ts` (a `PngUnitSprite`; never hand-edit it). Nothing is written unless every
 check passes.
 
 | Game row | Built from the preview | Played |
