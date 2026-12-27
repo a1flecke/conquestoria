@@ -13,6 +13,7 @@ import { fixtureValue } from '../helpers/fixture-value';
  */
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import type { GameState, HexCoord, TerrainType } from '@/core/types';
+import { resolveCivDefinition } from '@/systems/civ-registry';
 import { BUILDINGS, TRAINABLE_UNITS } from '@/systems/city-system';
 import { TECH_TREE } from '@/systems/tech-definitions';
 import { hexKey } from '@/kernel/hex-utils';
@@ -217,7 +218,7 @@ describe('#1220 the panel, the recommendation and the AI go through the same lis
 
   it('every AI production candidate for a city is accepted by enqueue (the AI cannot propose what the queue refuses)', () => {
     const state = surround(makeLegendaryWonderFixture({ completedTechs: ALL_TECHS }), 'ocean');
-    const candidates = generateAIProductionCandidates(state, 'player', CITY, [], { aggression: 0.5, expansion: 0.5, diplomacy: 0.5, research: 0.5, economy: 0.5 } as never);
+    const candidates = generateAIProductionCandidates(state, 'player', CITY, [], fixtureValue(resolveCivDefinition(state, 'rome')).personality);
     expect(candidates.length).toBeGreaterThan(0);
     for (const candidate of candidates) {
       expect(enqueueCityProduction(state, CITY, candidate.itemId).ok, candidate.itemId).toBe(true);
