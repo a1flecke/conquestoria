@@ -200,6 +200,8 @@ export function breakRogueElephantHostCommand(state: GameState, handlerUnitId: s
     && candidate.forceId && state.crisisForces?.[candidate.forceId]?.unitIds.includes(handlerUnitId));
   const force = host?.forceId ? state.crisisForces?.[host.forceId] : undefined;
   if (!host || !force) return state;
+  // #2308: combat reports every unit that died. While the Handler lives, it was an elephant, and the Host fights on.
+  if (force.unitIds.some(unitId => unitId !== handlerUnitId && state.units[unitId]?.type === 'rogue_handler')) return state;
   const herdIds = force.unitIds.filter(unitId => unitId !== handlerUnitId && state.units[unitId]?.type === 'rogue_elephant');
   const herdIdSet = new Set(herdIds);
   // The Handler is already gone when combat killed it; removing it here is idempotent either way.
