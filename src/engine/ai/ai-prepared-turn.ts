@@ -1316,8 +1316,8 @@ export function prepareMajorCivStrategicPlan(
   // #2309: an enemy fleet is answered with warships, from a port whose ships could reach it.
   const enemyWarships = knownEnemyWarships(state, perception);
   const fleetDemand = enemyWarships.length > 0 ? observedFleetDemand(perception, enemyWarships, assignmentProfile) : [];
-  const fleetProduction = fleetDemand.some(({ desired = 0, assigned = 0 }) => desired > assigned)
-    && !demandsAtSea.some(demand => demand.role === 'naval-combat' && demand.missing > 0)
+  const fleetProduction = fleetDemand.some(({ desired = 0, assigned = 0, priority }) => desired > assigned
+    && !demandsAtSea.some(demand => demand.role === 'naval-combat' && demand.missing > 0 && demand.priority >= priority))
     ? reachableCrisisProduction(state, perception,
       firstOnEachSea(knownMap, enemyWarships).map(({ position }) => ({ position, score: 0 })), pathTurns)
     : undefined;

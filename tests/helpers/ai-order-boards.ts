@@ -364,6 +364,17 @@ function hostileSighting(type: UnitType, count: number, remembered: boolean): Wo
   return state;
 }
 
+/** #2309: an enemy trireme in sight of a port that can build one. */
+function enemyShipOffPort(): WorkingState {
+  const { state, civ, sea } = islandPort('order-enemy-ship');
+  civ.knownCivilizations = ['player'];
+  ownedDiplomacy(civ).atWarWith = ['player'];
+  // Early hulls keep to the coast.
+  for (const tile of Object.values(owned(state, 'map').tiles)) if (tile.terrain === 'ocean') tile.terrain = 'coast';
+  giveUnit(state, 'player', 'trireme', sea);
+  return state;
+}
+
 function dominationThreat(): WorkingState {
   const state = createSmallGameBoard({
     seed: 'prepared-domination-counterplay',
@@ -425,6 +436,10 @@ const BOARD_BY_SOURCE: Readonly<Record<OrderBoardSource, BoardEntry>> = {
   'land-reconnaissance': { maxFills: 1, build: () => civWithFrontier().state, fill: give('scout') },
   'naval-crisis-readiness': {
     maxFills: 1, build: () => undefendedPiratePort().state,
+    fill: (state, order) => giveEligibleShip(state, 'ai-1', order),
+  },
+  'observed-fleet': {
+    maxFills: 1, build: enemyShipOffPort,
     fill: (state, order) => giveEligibleShip(state, 'ai-1', order),
   },
   'observed-armor': { maxFills: 2, build: () => hostileSighting('tank', 3, false), fill: giveRole },

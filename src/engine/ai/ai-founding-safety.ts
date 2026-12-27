@@ -17,7 +17,7 @@ import { isCityBombardmentCapable } from '@/systems/city-bombardment-system';
 import { canUnitOccupyCity } from '@/systems/city-capture-system';
 import { isPositionCoastal } from '@/systems/city-lifecycle';
 import { collectPerceivedUnits } from '@/systems/viewer-military-intel';
-import { entryOf } from '@/systems/record-entry';
+import { entryOf } from '@/kernel/record-entry';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { getMajorCiv } from '@/systems/civilization-liveness';

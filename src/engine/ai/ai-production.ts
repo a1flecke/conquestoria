@@ -417,7 +417,7 @@ function generateWithResidual(
       return roles.includes('frontline') && supportDemandAllows(roles) && recipeFundableNow(state, civId, unit.type);
     });
   // #2309: a civilization with all the units it keeps trains no more soldiers, but for a city in danger with nobody in it.
-  const armyComplete = isForceEnvelopeFull(state, civId);
+  const armyComplete = isForceEnvelopeFull(state, civId, reserveContext.status.strainLevel);
   const cityUnheld = armyComplete && isCityUnheld(state, city);
   for (const unit of offered.units) {
     if (UNIT_DEFINITIONS[unit.type].airOperation
@@ -754,6 +754,7 @@ function fillEmptyAIQueues(
   residual: AIForceDemand[],
   personality: PersonalityTraits,
   trigger: AIProductionAttributionTrigger = 'empty-queue',
+  baselineMemo: ProductionPassMemo = {},
 ): {
   state: GameState;
   enqueued: AIEnqueuedProductionAttribution[];
@@ -765,7 +766,6 @@ function fillEmptyAIQueues(
   // projection. Precomputing is provably order-identical: the comparator already read
   // `state` (not `nextState`), and `residual` is still pristine here because it is only
   // mutated inside the enqueue loop below.
-  const baselineMemo: ProductionPassMemo = {};
   const bestByCityId = new Map(idle.map(city => [
     city.id,
     pickCandidate(state, civId, city.id, residual, personality, baselineMemo),
@@ -880,6 +880,7 @@ function promoteUrgentDefenders(
   civId: string,
   residual: AIForceDemand[],
   personality: PersonalityTraits,
+  memo: ProductionPassMemo,
 ): { state: GameState; enqueued: AIEnqueuedProductionAttribution[] } {
   let nextState = state;
   const enqueued: AIEnqueuedProductionAttribution[] = [];
@@ -888,7 +889,7 @@ function promoteUrgentDefenders(
     if (city.productionQueue.length === 0 || isSoldierItem(city.productionQueue[0])) continue;
     if (!residual.some(entry => entry.missing > 0 && isEmergencyDemand(entry, cityId))) continue;
     if (!isCityUnheld(nextState, city) || completesFromOwnProduction(nextState, civId, cityId)) continue;
-    const defender = generateWithResidual(nextState, civId, cityId, residual, personality)
+    const defender = generateWithResidual(nextState, civId, cityId, residual, personality, memo)
       .find(candidate => candidate.fundableNow && candidate.emergencyDefenseScore > 0
         && candidate.productionTurns <= URGENT_DEFENDER_MAX_TURNS && isSoldierItem(candidate.itemId));
     if (!defender) continue;
@@ -924,11 +925,12 @@ export function applyAIProductionWithReport(
   const civ = state.civilizations[civId];
   if (!civ) return { state, report: { enqueued: [], converted: {}, enqueueRefused: [], replacedWaiting: [] } };
   const residual = residualDemands(state, civId, demands);
+  const memo: ProductionPassMemo = {};
   // Before the empty queues are filled, so the city in danger gets the defender the demand asks for.
-  const promoted = civ.isHuman ? { state, enqueued: [] } : promoteUrgentDefenders(state, civId, residual, personality);
+  const promoted = civ.isHuman ? { state, enqueued: [] } : promoteUrgentDefenders(state, civId, residual, personality, memo);
   const idle = getOwnedCities(promoted.state, civId)
     .filter(city => city.productionQueue.length === 0);
-  const filled = fillEmptyAIQueues(promoted.state, civId, idle, residual, personality, 'empty-queue');
+  const filled = fillEmptyAIQueues(promoted.state, civId, idle, residual, personality, 'empty-queue', memo);
   let nextState = filled.state;
   const enqueued: AIEnqueuedProductionAttribution[] = [...promoted.enqueued, ...filled.enqueued];
   const converted: Record<string, AIIdleProductionMode> = filled.converted;
@@ -950,7 +952,7 @@ export function applyAIProductionWithReport(
       if (getCityMaterialProjection(nextState, cityId).funded) continue;
       if (projectedWaitingHeadFundable(nextState, civId, cityId)) continue;
 
-      const candidates = generateWithResidual(nextState, civId, cityId, residual, personality);
+      const candidates = generateWithResidual(nextState, civId, cityId, residual, personality, memo);
       const replacement = candidates.find(candidate => candidate.fundableNow && isUsefulProductionCandidate(candidate));
       const waitingItem = requireIndex(current.productionQueue, 0);
       const progressLost = current.productionProgress;

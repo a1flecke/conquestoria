@@ -3,47 +3,47 @@
   "areas": {
     "aiRound@e1": {
       "blockingEntityAtCalls": 0,
-      "cityLandYieldCalls": 120,
-      "cityYieldCalls": 108,
-      "civEconomyCalls": 10,
-      "economyStatusCalls": 24,
+      "cityLandYieldCalls": 134,
+      "cityYieldCalls": 88,
+      "civEconomyCalls": 8,
+      "economyStatusCalls": 40,
       "failedSearchPops": 0,
-      "failedSearches": 46,
-      "heapPops": 404,
-      "ownedRoadConnectivityCalls": 32,
-      "ownedRoadTileScans": 16,
-      "pathQueries": 148,
+      "failedSearches": 47,
+      "heapPops": 504,
+      "ownedRoadConnectivityCalls": 28,
+      "ownedRoadTileScans": 12,
+      "pathQueries": 158,
       "projectedGrossGoldCalls": 0,
-      "roadConnectivityCalls": 48,
-      "routedSearchPops": 404,
-      "routedSearchSteps": 323,
+      "roadConnectivityCalls": 42,
+      "routedSearchPops": 417,
+      "routedSearchSteps": 337,
       "structuredCloneWholeState": 0,
       "structuredCloneWholeStateBytes": 0
     },
     "aiRound@e2": {
       "blockingEntityAtCalls": 0,
-      "cityLandYieldCalls": 263,
-      "cityYieldCalls": 141,
+      "cityLandYieldCalls": 337,
+      "cityYieldCalls": 149,
       "civEconomyCalls": 8,
-      "economyStatusCalls": 22,
+      "economyStatusCalls": 38,
       "failedSearchPops": 0,
-      "failedSearches": 97,
-      "heapPops": 674,
+      "failedSearches": 100,
+      "heapPops": 955,
       "ownedRoadConnectivityCalls": 54,
       "ownedRoadTileScans": 12,
-      "pathQueries": 270,
+      "pathQueries": 276,
       "projectedGrossGoldCalls": 0,
       "roadConnectivityCalls": 55,
-      "routedSearchPops": 674,
-      "routedSearchSteps": 545,
+      "routedSearchPops": 814,
+      "routedSearchSteps": 548,
       "structuredCloneWholeState": 0,
       "structuredCloneWholeStateBytes": 0
     },
     "aiWarRound": {
-      "combatForecasts": 878,
-      "heapPops": 951,
-      "jointAttackSearches": 324,
-      "pathQueries": 195
+      "combatForecasts": 739,
+      "heapPops": 1141,
+      "jointAttackSearches": 312,
+      "pathQueries": 203
     },
     "findPath": {
       "heapPops": 70,
@@ -120,22 +120,22 @@
   "budgets": {
     "aiRound": {
       "blockingEntityAtCalls": 0,
-      "cityLandYieldCalls": 395,
-      "cityYieldCalls": 212,
+      "cityLandYieldCalls": 506,
+      "cityYieldCalls": 224,
       "civEconomyCalls": 12,
-      "economyStatusCalls": 33,
-      "heapPops": 1011,
+      "economyStatusCalls": 57,
+      "heapPops": 1433,
       "ownedRoadConnectivityCalls": 81,
       "ownedRoadTileScans": 18,
-      "pathQueries": 405,
+      "pathQueries": 414,
       "projectedGrossGoldCalls": 0,
       "roadConnectivityCalls": 83
     },
     "aiWarRound": {
-      "combatForecasts": 1317,
-      "heapPops": 1427,
-      "jointAttackSearches": 486,
-      "pathQueries": 293
+      "combatForecasts": 1109,
+      "heapPops": 1712,
+      "jointAttackSearches": 468,
+      "pathQueries": 305
     },
     "findPath": {
       "heapPops": 105,
@@ -165,7 +165,7 @@
       "visibilityPasses": 12
     },
     "unconditionalPasses": {
-      "count": 23
+      "count": 24
     }
   },
   "ratios": {

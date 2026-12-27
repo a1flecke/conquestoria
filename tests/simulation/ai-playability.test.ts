@@ -18,6 +18,7 @@ import {
 import type { CampaignRoundSample } from './campaign-sample';
 import { scoreAIQuality } from './ai-quality-scorecard';
 import { embarked, piece, scene, surveyed } from '../engine/ai/puzzles/puzzle-harness';
+import { besieged, caughtSpy, ironForSale, seceded } from '../engine/ai/puzzles/strategy-boards';
 import { createMicroBoard } from '../helpers/micro-board';
 import { techsThrough } from '../helpers/midgame-boards';
 import { owned, ownedAll, ownedDiplomacy, ownedFirst } from '../helpers/owned-state';
@@ -79,6 +80,7 @@ const SEEDED = [
   'rally-opportunity-1989', 'idle-rest-opportunity-1934', 'intercept-opportunity-1934', 'trade-route-opportunity-1934',
   'vassalage-settlement-opportunity-1934', 'war-opportunity-2305', 'playability-era-9', 'mission-metrics-1693',
   'air-assault-opportunity-2308', 'breach-opportunity-2308', 'recon-opportunity-2308', 'patrol-opportunity-2308',
+  'publish-opportunity-2309', 'procurement-opportunity-2309', 'reabsorb-opportunity-2309', 'reorder-opportunity-2309',
 ] as const;
 
 /** One AI round on a MicroBoard, with the AI's use of every action recorded. */
@@ -289,6 +291,17 @@ describe('purposeful AI playability simulation', () => {
     expect(after.patrolReveals).toContainEqual(expect.objectContaining({ ownerCivId: 'ai-1', center: at(5, 5) }));
   });
 
+  it.each([
+    { family: 'publish', seed: SEEDED[12], act: 'goes public about who struck it', board: caughtSpy },
+    { family: 'procurement', seed: SEEDED[13], act: 'sets terms to buy a material on its trade route', board: ironForSale },
+    { family: 'reabsorb', seed: SEEDED[14], act: 'buys back a city that seceded', board: () => seceded(80, 1000) },
+    { family: 'reorder', seed: SEEDED[15], act: 'puts a defender before a library', board: () => besieged('library') },
+  ] as const)('$act through a real AI round ($family)', ({ family, seed, board }) => {
+    const { usage } = aiRound(board());
+    matrix.record(seed, usage);
+    expect(usage[family]).toEqual({ attempts: 1, successes: 1, denials: 0 });
+  });
+
   it('covers every inventory row with an AI executor', () => {
     const families = readFileSync('docs/action-contract-inventory.md', 'utf8')
       .split('## Inventory')[1]!.split('\n')
@@ -304,7 +317,7 @@ describe('purposeful AI playability simulation', () => {
     totals.reorder = { attempts: 100, successes: 99, denials: 1, hidden: 1, reasons: { occupied: 1 } };
     expect(usageFailures(totals, [])).toEqual([]);
     totals.reorder = { attempts: 100, successes: 98, denials: 2, hidden: 2, reasons: { occupied: 2 } };
-    expect(campaignUsageFailures('short', totals)).toEqual(expect.arrayContaining([
+    expect(campaignUsageFailures('short', totals, { reorder: '#1934' })).toEqual(expect.arrayContaining([
       'move: zero uses in 0 attempts', 'reorder: remove stale exception #1934',
       'reorder: 2/100 denied by a unit the AI could not see (occupied 2)',
     ]));

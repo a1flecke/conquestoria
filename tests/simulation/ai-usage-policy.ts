@@ -12,9 +12,11 @@ const common: Family[] = [
 const later: Family[] = ['assault', 'pillage', 'upgrade', 'peace'];
 // Dedicated one-round campaigns in the playability runs guarantee these opportunities: a wounded army for Rally, an idle
 // caravan for a trade route, and a decisive vassalage war for a settlement (#1934). A long campaign meets the last two
-// only by chance, and one unrelated change moved the matrix's single route and single settlement away. The other four
-// need a helicopter, a Siegemaster general or a scout aircraft at the front (#2308).
-const seeded: Family[] = ['rally', 'route', 'settlement', 'airAssault', 'breach', 'recon', 'patrol'];
+// only by chance, and one unrelated change moved the matrix's single route and single settlement away. The next four
+// need a helicopter, a Siegemaster general or a scout aircraft at the front (#2308); the last four, a traced attack, a
+// supplier with a surplus, a breakaway city ready to talk and an empty city under attack (#2309).
+const seeded: Family[] = ['rally', 'route', 'settlement', 'airAssault', 'breach', 'recon', 'patrol',
+  'publish', 'procurement', 'reabsorb', 'reorder'];
 const required: Record<Matrix, Family[]> = {
   short: [...common, ...seeded],
   extended: [...common, ...later, ...seeded],
@@ -27,18 +29,15 @@ const required: Record<Matrix, Family[]> = {
 /** Every action family the AI is required to use somewhere in the long matrix: the Scorecard v2 coverage denominator. */
 export const AI_ACTION_FAMILIES: readonly Family[] = required.long;
 
-// Missing from natural runs, not necessarily unsupported by the AI. #1934
-// owns AI decision gaps. #1973 owns missing opportunities in test fixtures.
-// The scheduler's forced Seize scenario separately requires a spent grant.
-const AI_DOES_NOT_USE: Partial<Record<Family, `#${number}`>> = {
-  reorder: '#1934', reabsorb: '#1934',
-  publish: '#1973', procurement: '#1934',
-};
+type Exceptions = Partial<Record<Family, `#${number}`>>;
 
-export function campaignUsageFailures(matrix: Matrix, totals: Usage) {
+/** Families the AI never uses, each with the issue that owns the gap. Empty since #2309: keep it so. */
+const AI_DOES_NOT_USE: Exceptions = {};
+
+export function campaignUsageFailures(matrix: Matrix, totals: Usage, exceptions: Exceptions = AI_DOES_NOT_USE) {
   const errors = usageFailures(totals, required[matrix]);
   for (const family of Object.keys(totals) as Family[]) {
-    const owner = AI_DOES_NOT_USE[family];
+    const owner = exceptions[family];
     if (owner && totals[family].successes) errors.push(family + ': remove stale exception ' + owner);
     if (!owner && !Object.values(required).some(list => list.includes(family))) {
       errors.push(family + ': missing usage floor or owner');
