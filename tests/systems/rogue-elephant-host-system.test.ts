@@ -19,6 +19,7 @@ import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { foundCity } from '@/systems/city-system';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { executeAIUnitAttack } from '@/engine/ai/ai-unit-attack-execution';
+import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';
 import { EventBus } from '@/kernel/event-bus';
 import type { CombatResult } from '@/core/types';
 import { owned, ownedAll } from '../helpers/owned-state';
@@ -232,6 +233,36 @@ describe('Rogue Elephant Host definitions', () => {
     const settled = processRecoveredHarnesses(state, targetCivId);
     expect(settled.rogueElephantHosts?.[targetCivId]?.recoveredHarnesses?.consumed).toBe(true);
     expect(Number.isFinite(fixtureValue(settled.civilizations[targetCivId]).gold)).toBe(true);
+  });
+
+  it('stays under its Handler when an elephant dies, even in a hit on the Handler itself (#2308)', () => {
+    const state = createNewGame('rome', 'rogue-host-elephant-dies', 'small');
+    const targetCivId = state.currentPlayer;
+    owned(owned(state.civilizations, targetCivId), 'techState').completed = TECH_TREE.filter(tech => tech.era <= 4).map(tech => tech.id);
+    const settler = Object.values(state.units).find(unit => unit.owner === targetCivId && unit.type === 'settler')!;
+    const city = foundCity(targetCivId, settler.position, state.map, state.idCounters);
+    state.cities = { [city.id]: city };
+    for (const position of mapNeighbors(state.map, city.position)) {
+      const key = hexKey(position);
+      if (state.map.tiles[key]) owned(state, 'map').tiles[key] = { ...draftOf(state.map.tiles[key]), terrain: 'plains' };
+    }
+    const warning = startRogueElephantHostWarning(state, targetCivId, 'standard');
+    const active = processRogueElephantHostTurn({ ...warning, turn: warning.turn + 1 }, targetCivId);
+    const handler = Object.values(active.units).find(unit => unit.type === 'rogue_handler')!;
+    const elephant = Object.values(active.units).find(unit => unit.type === 'rogue_elephant')!;
+    const forceId = active.rogueElephantHosts![targetCivId]!.forceId!;
+
+    const after = applyCombatOutcomeToState(active, {
+      attackerId: settler.id, defenderId: handler.id, attackerDamage: 0, defenderDamage: 10, attackerSurvived: true, defenderSurvived: true,
+      attackerStrength: 10, defenderStrength: 10, attackerPosition: settler.position, defenderPosition: handler.position,
+      splashHits: [{ unitId: elephant.id, damage: elephant.health }],
+    }, 1).state;
+
+    expect(after.units[elephant.id]).toBeUndefined();
+    expect(after.units[handler.id]).toMatchObject({ type: 'rogue_handler', health: handler.health - 10 });
+    expect(after.rogueElephantHosts?.[targetCivId]?.phase).toBe('active');
+    expect(after.crisisForces?.[forceId]?.unitIds).toEqual(active.crisisForces![forceId]!.unitIds.filter(id => id !== elephant.id));
+    expect(Object.values(after.units).some(unit => unit.type === 'beast_stampede_herd')).toBe(false);
   });
 
   it('#1830: AI unit attacks pass state to resolveCombat so Handler command and rocket splash hits apply', () => {
