@@ -3,17 +3,11 @@ import type { EventBus } from '@/kernel/event-bus';
 import { OPPONENT_CHALLENGE_PROFILES, requireMajorCiv, resolveOpponentChallenge, withUnit } from '@/domain/civs';
 import type { City, GameState, HexCoord, ResourceType, Unit } from '@/core/types';
 import type { MajorCivPlanPortfolio } from '@/core/types/ai';
-import { getCityAppeaseCost } from '@/systems/faction-commands';
-import { calculateMaintenance } from '@/systems/economy-system';
-import {
-  TRAINABLE_UNITS,
-  getCatalogProductionCost,
-} from '@/systems/city-system';
 import { getCivAvailableResources } from '@/domain/resources';
-import { resolveCivilizationEra } from '@/domain/research';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { findPath, getPathMovementCost, minimumStepCost } from '@/systems/unit-pathfinding';
 import { executeValidatedUnitMove, resolveUnitMoveIntent } from '@/systems/unit-movement-system';
+import { openGoldBudget } from './ai-gold-budget';
 import { createOperationalRouting, knownBlockedHexKeys, type AIOperationalRouting } from './ai-operational-routing';
 import {
   applyUnitUpgradeToState,
@@ -110,45 +104,6 @@ function eligibleForModernization(
     && hasAICombatRole(unit.type);
 }
 
-function treasuryReserve(state: GameState, civId: string): number {
-  const maintenance = calculateMaintenance(state, civId);
-  const projectedTwoTurnMaintenance = 2
-    * (maintenance.buildingUpkeep + maintenance.unitUpkeep);
-  const cheapestEmergencyFrontlineCost = Math.min(
-    ...TRAINABLE_UNITS
-      .filter(unit => getAIStrategicRoles(unit.type).includes('frontline'))
-      .map(unit => getCatalogProductionCost(unit.type, resolveCivilizationEra(state.civilizations[civId]?.techState.completed ?? []))),
-  );
-  const cityAppeasementReserve = Math.max(
-    0,
-    ...Object.values(state.cities)
-      .filter(city => city.owner === civId && city.unrestLevel > 0)
-      .map(getCityAppeaseCost),
-  );
-  return Math.max(
-    projectedTwoTurnMaintenance,
-    cheapestEmergencyFrontlineCost,
-    cityAppeasementReserve,
-  );
-}
-
-/**
- * What it costs to modernize the cheapest soldier standing in one of the civilization's cities, or 0 with none waiting.
- * Gold buys no new soldier while an old one could be made as good for less (#2309).
- */
-export function getPendingUpgradeCost(state: GameState, civId: string): number {
-  const civ = state.civilizations[civId];
-  if (!civ) return 0;
-  const availableResources = getCivAvailableResources(state, civId);
-  const costs = civ.units.flatMap(unitId => {
-    const unit = state.units[unitId];
-    if (!unit || !hasAICombatRole(unit.type) || !cityAtUnit(state, civId, unit)) return [];
-    const target = getCanonicalUpgradeTarget(unit, civ.techState.completed, undefined, availableResources);
-    return target ? [evaluateUnitUpgrade(state, unitId, target).cost] : [];
-  });
-  return costs.length > 0 ? Math.min(...costs) : 0;
-}
-
 function updatePortfolio(
   state: GameState,
   civId: string,
@@ -242,7 +197,7 @@ export function processAIUpgrades(
   civId: string,
   prepared: PreparedMajorCivPlan,
   bus: EventBus,
-  options: { excludedUnitIds?: ReadonlySet<string> } = {},
+  options: { excludedUnitIds?: ReadonlySet<string>; coordinated?: { readonly unitIds: ReadonlySet<string> } } = {},
 ): ProcessAIUpgradesResult {
   const civ = working.civilizations[civId];
   if (!civ) return { state: working, upgradedUnitIds: [], routedUnitIds: [] };
@@ -255,7 +210,7 @@ export function processAIUpgrades(
   const refused = new Set<string>();
   const excludedUnitIds = options.excludedUnitIds ?? new Set<string>();
   const availableResources = getCivAvailableResources(working, civId);
-  const reserve = treasuryReserve(working, civId);
+  const budget = openGoldBudget(civId);
   const challenge = resolveOpponentChallenge(working);
   const profile = OPPONENT_CHALLENGE_PROFILES[challenge];
   let remainingCap = Math.max(
@@ -338,7 +293,7 @@ export function processAIUpgrades(
     const evaluation = evaluateUnitUpgrade(working, current.id, targetType);
     const city = cityAtUnit(working, civId, current);
     if (city && safeCity(working, civId, city, prepared) && remainingCap > 0) {
-      if (!evaluation.canUpgrade || requireMajorCiv(working.civilizations, civId, 'processAIUpgrades').gold - evaluation.cost < reserve) continue;
+      if (!evaluation.canUpgrade || !budget.affords(working, evaluation.cost, 'upgrade')) continue;
       const result = applyUnitUpgradeToState(
         working,
         current.id,
@@ -352,6 +307,8 @@ export function processAIUpgrades(
       continue;
     }
     if (portfolio.upgradeRoutesByUnitId[current.id]) continue;
+    // #2310: a soldier the army has given a place is modernized there or not at all.
+    if (options.coordinated?.unitIds.has(current.id)) continue;
     // #1934: a unit aboard a transport cannot walk to a city; its first step was refused and the trip dropped.
     if (current.movementPointsLeft <= 0 || current.transportId) continue;
     if (assignedPlanIds(prepared, current.id).length > 0) continue;

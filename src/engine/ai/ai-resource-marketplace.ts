@@ -14,6 +14,7 @@ import { findTradeGood, getCivAvailableResources, resourceGoodId } from '@/domai
 import { getMarketOfferForBuyer, getMarketProcurementPolicy, setMarketProcurementPolicy } from '@/systems/resource-market-offers';
 import type { ResourceProcurementTerms } from '@/core/types/commerce';
 import { clamp } from '@/kernel/compare';
+import { openGoldBudget } from './ai-gold-budget';
 
 
 function getRequiredResources(itemId: string): readonly ResourceType[] {
@@ -66,6 +67,9 @@ export function getAIMissingResource(state: GameState, civId: string): ResourceT
   return null;
 }
 
+/** The most it pays for one unit of a good. */
+const AI_MAX_UNIT_PRICE = 50;
+
 /**
  * #1509 MR12: the old AI ten-turn access purchase is retired. The AI only writes a conservative
  * standing policy; the route loader performs the actual posted-price purchase when a real trader
@@ -75,13 +79,16 @@ export function processAIResourceMarketplace(state: GameState, civId: string): G
   const civ = state.civilizations[civId];
   if (!civ || !state.marketplace) return state;
   const existing = getMarketProcurementPolicy(state, civId);
-  if (existing.maxUnitPrice !== Number.MAX_SAFE_INTEGER) return state;
-  const budget = clamp(Math.floor(civ.gold / 3), 0, 100);
+  // #2310: imports draw on the same budget as every other payment, so the limits follow the treasury. They used to be
+  // written once, from the gold of the first turn, and stayed at that for the whole game.
+  const spare = Math.max(0, openGoldBudget(civId).spare(state, 'imports'));
+  const roundBudget = clamp(Math.floor(Math.min(civ.gold / 3, spare)), 0, 100);
+  const treasuryFloor = Math.max(0, Math.floor(civ.gold / 2), Math.ceil(civ.gold - spare));
+  if (existing.maxUnitPrice === AI_MAX_UNIT_PRICE && existing.roundBudget === roundBudget && existing.treasuryFloor === treasuryFloor) {
+    return state;
+  }
   return setMarketProcurementPolicy(state, civId, {
-    maxUnitPrice: 50,
-    treasuryFloor: Math.max(0, Math.floor(civ.gold / 2)),
-    roundBudget: budget,
-    spentThisTurn: 0,
+    maxUnitPrice: AI_MAX_UNIT_PRICE, treasuryFloor, roundBudget, spentThisTurn: existing.spentThisTurn ?? 0,
   });
 }
 

@@ -52,15 +52,13 @@ import { evaluateStrategicLaunchDecision } from './ai-strategic-doctrine';
 import { chooseTributeDemandTarget } from './ai-tribute';
 import { ownCiv, type AITurn, type GameState } from './ai-turn-agenda';
 import { chooseWarGoal } from './ai-war-goals';
+import { openGoldBudget } from './ai-gold-budget';
 
 /** #988: how decisive a military advantage must be before the AI converts a
  * force_vassalage goal into an actual settlement offer -- deliberately much
  * higher than the 0.7 "losing, sue for peace" bar; forcing vassalage is a
  * severe term and should require a rout, not a mere edge. */
 const FORCE_VASSALAGE_SETTLEMENT_ADVANTAGE_THRESHOLD = 2.0;
-
-/** Gold an AI keeps after paying to bring a breakaway city home. */
-export const AI_REUNIFICATION_GOLD_RESERVE = 50;
 
 export function canDeclareWarForPreparedPlan(
   state: GameState,
@@ -244,7 +242,7 @@ function decideDiplomacy(
     for (const breakawayId of Object.keys(state.civilizations).sort()) {
       if (state.civilizations[breakawayId]?.breakaway?.originOwnerId !== civId) continue;
       const quote = getReabsorbQuote(state, civId, breakawayId);
-      if (quote.ok && ownCiv(state, civId).gold - quote.cost >= AI_REUNIFICATION_GOLD_RESERVE) {
+      if (quote.ok && openGoldBudget(civId).affords(state, quote.cost, 'reunification')) {
         decisions.push({ action: 'reabsorb_breakaway', targetCiv: breakawayId });
       }
     }
@@ -477,7 +475,7 @@ function considerStrategicLaunch(state: GameState, { civId, bus }: AITurn): Game
   return next;
 }
 
-export function conductDiplomacy(state: GameState, turn: AITurn, primaryPlanMadeProgress: boolean): GameState {
+export function conductDiplomacy(state: GameState, turn: AITurn): GameState {
   const { civId, bus, prepared, personality, posture } = turn;
   let next = state;
   const strengths = buildDiplomaticStrengthEstimates(
@@ -488,7 +486,7 @@ export function conductDiplomacy(state: GameState, turn: AITurn, primaryPlanMade
   next = seekOverlord(next, turn, strengths);
   next = joinCommonCauses(next, turn);
   next = considerStrategicLaunch(next, turn);
-  next = applyAiMinorCivPeace(next, civId, bus, primaryPlanMadeProgress);
+  next = applyAiMinorCivPeace(next, civId, bus, turn.findings.primaryPlanMadeProgress);
   next = applyAiCityStateWar(next, civId, personality, posture, bus);
   next = applyAiMinorCivReparations(next, civId, personality, posture);
   next = applyAiMinorCivGifts(next, civId, personality, posture);

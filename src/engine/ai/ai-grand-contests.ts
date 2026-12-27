@@ -3,15 +3,13 @@ import { requireIndex } from '@/kernel/record-entry';
 // #1693 Grand Contests: how an AI civilization gives gold to the open contest.
 import type { EventBus } from '@/kernel/event-bus';
 import type { GrandContestEntrant } from '@/core/types/grand-contests';
-import { requireMajorCiv, resolveCivDefinition } from '@/domain/civs';
+import { resolveCivDefinition } from '@/domain/civs';
 import { hasMetCivilization } from '@/systems/discovery-system';
 import { donateToContest, getOpenGrandContest } from '@/systems/grand-contest-actions';
 import { GRAND_CONTEST_RULES } from '@/systems/grand-contest-definitions';
 import { isGrandContestsEnabled } from '@/systems/grand-contests-flag';
 import { getContestShare, getGoldToReachShare, getMedalForShare } from '@/systems/grand-contest-scoring';
-import { getShownEconomicTreasuryTargetForViewer } from '@/systems/legacy-victory-presentation';
-import { evaluateAILegacyPlan } from './ai-legacy-pursuit';
-import { getAIPendingPurchaseCost, getAITreasuryReserve } from './ai-treasury';
+import { openGoldBudget } from './ai-gold-budget';
 
 type GameState = Parameters<typeof donateToContest>[0];
 
@@ -48,25 +46,6 @@ function ambitionShare(state: GameState, civId: string): number {
   return shares.silver;
 }
 
-/**
- * Gold the civ can give without touching its running reserve, the economic-victory treasury it is building, or the
- * price of buying what its cities are building now. That treasury is the target its own Goals Hub shows (from
- * Economic stage 2), so the AI knows no more than a player would. Once Economic stage 3 has already been achieved
- * (e.g. play-on after victory), the stage-3 treasury is no longer withheld (#2276). The purchase prices are read last,
- * and only for a civ with gold to spare, because each is a rush-buy quote.
- */
-function spareGold(state: GameState, civId: string): number {
-  const civ = requireMajorCiv(state.civilizations, civId, 'spareGold');
-  const economicStage3Achieved =
-    (state.legacyVictory?.milestonesByCiv[civId]?.economic?.highestStage ?? 0) >= 3;
-  const economicReserve = !economicStage3Achieved
-    && evaluateAILegacyPlan(state, civId)?.preferredPath === 'economic'
-    ? getShownEconomicTreasuryTargetForViewer(state, civId) ?? 0
-    : 0;
-  const beforePurchases = civ.gold - getAITreasuryReserve(state, civId) - economicReserve;
-  return beforePurchases <= 0 ? beforePurchases : beforePurchases - getAIPendingPurchaseCost(state, civId);
-}
-
 /** The exact gift for the highest medal above the one it holds that `spare` can buy, or 0 when none is in reach. */
 function bestMedalGiftWithin(entrant: GrandContestEntrant, spare: number): number {
   const held = getMedalForShare(getContestShare(entrant));
@@ -89,7 +68,7 @@ export function applyAIGrandContestDonations(state: GameState, civId: string, bu
   const entrant = contest?.entrants[civId];
   if (!contest || !entrant) return state;
 
-  const spare = spareGold(state, civId);
+  const spare = openGoldBudget(civId).spare(state, 'contest');
   if (spare <= 0) return state;
 
   let target = ambitionShare(state, civId);

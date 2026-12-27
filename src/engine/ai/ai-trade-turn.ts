@@ -4,18 +4,17 @@ import { canEstablishOutpost } from '@/domain/resources';
 import { performEstablishOutpost } from '@/systems/worker-action-system';
 import { refreshMarketOffers } from '@/systems/resource-market-offers';
 import { setRouteProcurement } from '@/systems/resource-procurement';
-import { hasAITradeRole } from '@/systems/unit-strategic-roles';
 import { getAIProcurementTerms } from './ai-resource-marketplace';
 import { canAssignAITradeRoute, getAITradeDestination, getAITradeRouteDemand } from './ai-trade-strategy';
 import { ownCiv, type AITurn, type City, type GameState, type Unit } from './ai-turn-agenda';
 
 /** Sends every idle trader (caravan or Naval Trader line) on a route, while routes are wanted. */
-export function establishTradeRoutes(state: GameState, { civId, bus, prepared }: AITurn): GameState {
+export function establishTradeRoutes(state: GameState, { civId, bus, prepared, units }: AITurn): GameState {
   let next = state;
   const civ = ownCiv(next, civId);
   const idleCaravans = (civ.units)
     .map(id => next.units[id])
-    .filter((u): u is Unit => !!u && hasAITradeRole(u.type) && !u.committedToRouteId);
+    .filter((u): u is Unit => !!u && units.holderOf(u.id) === 'trader' && !u.committedToRouteId);
 
   const routeDemand = getAITradeRouteDemand(next, civId);
   let establishedThisTurn = 0;
@@ -68,13 +67,15 @@ export function establishTradeRoutes(state: GameState, { civId, bus, prepared }:
   return next;
 }
 
-export function establishOutposts(state: GameState, { civId }: AITurn): GameState {
+/** An expedition that stands where an outpost may be raised raises it, whoever sent it there. */
+export function establishOutposts(state: GameState, { civId, units }: AITurn): GameState {
   let next = state;
   for (const expedition of ownCiv(next, civId).units
     .map(id => next.units[id])
     .filter((unit): unit is Unit =>
       unit?.type === 'expedition' && !unit.hasActed && !unit.hasMoved)) {
     if (canEstablishOutpost(next, expedition.id)) {
+      units.claim([expedition.id], 'outpost');
       next = performEstablishOutpost(next, expedition.id);
     }
   }

@@ -1,7 +1,7 @@
 import { workingStateOf } from '@/core/working-state';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { AI_REUNIFICATION_GOLD_RESERVE } from '@/engine/ai/ai-diplomacy-turn';
+import { AI_REUNIFICATION_GOLD_RESERVE } from '@/engine/ai/ai-gold-budget';
 import { processPreparedAITurn } from '@/engine/ai/basic-ai';
 import { prepareMajorCivStrategicPlan } from '@/engine/ai/ai-prepared-turn';
 import { EventBus } from '@/kernel/event-bus';

@@ -2,19 +2,14 @@ import type { EventBus } from '@/kernel/event-bus';
 import type { GameState, UnitType } from '@/core/types';
 import {
   calculateCivEconomy,
-  calculateMaintenance,
   type EconomyProjection,
   getRushBuyQuote,
 } from '@/systems/economy-system';
 import { completesFromOwnProduction, rushBuyActiveProduction } from '@/systems/rush-buy-system';
-import { getAiCrisisRemedyReserve } from './ai-crisis-response';
-import { requireMajorCiv } from '@/domain/civs';
-import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
 import { BUILDINGS } from '@/systems/city-building-catalog';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { getAIStrategicRoles, hasAICombatRole } from '@/systems/unit-strategic-roles';
-import { getPendingUpgradeCost } from './ai-upgrades';
-import { getVictoryTreasuryReserve } from './ai-victory-director';
+import { openGoldBudget, soldierPurpose } from './ai-gold-budget';
 
 /**
  * #1094: the AI never called `rushBuyActiveProduction` -- the same gold-for-
@@ -31,8 +26,8 @@ import { getVictoryTreasuryReserve } from './ai-victory-director';
  * and when gold is short of the rush cost -- this only adds the AI-specific
  * question "is spending here worth it *right now*", via the same
  * reserve-headroom shape `reserveAllows` already uses in `ai-production.ts`:
- * gold remaining after the purchase must still cover `RESERVE_ROUNDS` rounds
- * of the civ's own current total maintenance. A civ with zero maintenance
+ * gold remaining after the purchase must still cover the `purchase` line of the
+ * civ's one gold budget (`ai-gold-budget.ts`). A civ with zero maintenance
  * (very early game) has a reserve requirement of 0, matching
  * `reserveAllows`'s existing behavior for the same edge case.
  *
@@ -69,48 +64,6 @@ import { getVictoryTreasuryReserve } from './ai-victory-director';
  * sink, no treasury target, and no fake purchase was introduced to make this
  * number move: a mature civ with nothing worth buying should keep the gold.
  */
-const RESERVE_ROUNDS = 2;
-
-function totalMaintenanceFor(state: GameState, civId: string): number {
-  const maintenance = calculateMaintenance(state, civId);
-  return maintenance.buildingUpkeep + maintenance.unitUpkeep;
-}
-
-function treasuryReserveFrom(maintenance: number, cureReserve: number): number {
-  return maintenance * RESERVE_ROUNDS + cureReserve;
-}
-
-/**
- * The gold an AI civilization never spends on a discretionary purchase: `RESERVE_ROUNDS` rounds of maintenance plus
- * the crisis cure it is saving for. Rush-buying and Grand Contest gifts (#1693) both keep it.
- */
-export function getAITreasuryReserve(state: GameState, civId: string): number {
-  return treasuryReserveFrom(totalMaintenanceFor(state, civId), getAiCrisisRemedyReserve(state, civId));
-}
-
-/**
- * #1693: the gold to rush-buy what each of `civId`'s cities is building now, wherever `applyAIGoldSpending` would buy
- * it (a legal quote, or one short only of gold, for an item the city will not finish from its own production). A
- * purchase completes one item per city per turn, so the gold left after this round's purchases is still a young civ's
- * budget for its next ones; a Grand Contest gift keeps it. A mature hoard is far larger than these prices.
- */
-export function getAIPendingPurchaseCost(state: GameState, civId: string): number {
-  const civ = state.civilizations[civId];
-  if (!civ) return 0;
-  let ownerStatus: EconomyProjection | null = null;
-  let total = 0;
-  for (const cityId of civ.cities) {
-    const city = state.cities[cityId];
-    if (!city || city.owner !== civId || city.productionQueue.length === 0) continue;
-    ownerStatus ??= calculateCivEconomy(state, civId);
-    const quote = getRushBuyQuote(state, civId, cityId, ownerStatus);
-    if (!quote.available && quote.reason !== 'not-enough-gold') continue;
-    if (completesFromOwnProduction(state, civId, cityId)) continue;
-    total += quote.cost;
-  }
-  return total;
-}
-
 /**
  * Rush-buys active production in every one of `civId`'s cities where it is
  * legal (`getRushBuyQuote`) and leaves the civ's treasury with its ordinary
@@ -120,7 +73,7 @@ export function getAIPendingPurchaseCost(state: GameState, civId: string): numbe
  * city in the same round can afford (at peace what grows the civilization is bought first, #2309) -- no separate per-round spending cap is
  * needed on top of that.
  *
- * `totalMaintenanceFor` is cached across cities in the same round and only
+ * The budget caches upkeep across cities in the same round and only
  * recomputed after a successful purchase (the one thing that can change it --
  * a rushed building/unit can add its own upkeep). This is an exact
  * optimization, not an approximation: a multi-city civ with several
@@ -169,46 +122,29 @@ export function applyAIGoldSpending(state: GameState, civId: string, bus: EventB
   const civ = state.civilizations[civId];
   if (!civ) return state;
   let nextState = state;
-  let cachedMaintenance: number | null = null;
-  // A purchase changes no crisis or infected city, so the cure the civ is saving for holds all round.
-  let cureReserve: number | null = null;
+  const budget = openGoldBudget(civId);
   let ownerStatus: EconomyProjection | null = null;
-  let victoryReserve: number | null = null;
-  let upgradeCost: number | null = null;
+  const forSoldiers = soldierPurpose(state, civId);
   // #2309: at war the soldiers keep their place in line, for gold may be all that stands between a city and its fall.
-  const atWar = majorCivWarOpponentIds(civ.diplomacy.atWarWith).length > 0;
   const rank = (cityId: string): number =>
-    atWar ? 0 : PURCHASE_ORDER.indexOf(purchaseKind(state.cities[cityId]?.productionQueue[0]));
+    forSoldiers === 'purchase' ? 0 : PURCHASE_ORDER.indexOf(purchaseKind(state.cities[cityId]?.productionQueue[0]));
   for (const cityId of [...civ.cities].sort((left, right) => rank(left) - rank(right))) {
     const city = nextState.cities[cityId];
     if (!city || city.owner !== civId || city.productionQueue.length === 0) continue;
     ownerStatus ??= calculateCivEconomy(nextState, civId);
     const quote = getRushBuyQuote(nextState, civId, cityId, ownerStatus);
     if (!quote.available) continue;
-    cachedMaintenance ??= totalMaintenanceFor(nextState, civId);
-    cureReserve ??= getAiCrisisRemedyReserve(nextState, civId);
-    const civGold = requireMajorCiv(nextState.civilizations, civId, 'applyAIGoldSpending').gold;
-    if (civGold - quote.cost < treasuryReserveFrom(cachedMaintenance, cureReserve)) continue;
-    victoryReserve ??= getVictoryTreasuryReserve(nextState, civId);
-    if (civGold - quote.cost < victoryReserve) continue;
-    if (!atWar && purchaseKind(city.productionQueue[0]) === 'soldier') {
-      upgradeCost ??= getPendingUpgradeCost(nextState, civId);
-      if (upgradeCost > 0 && upgradeCost < quote.cost
-        && civGold - quote.cost - upgradeCost < treasuryReserveFrom(cachedMaintenance, cureReserve)) continue;
-    }
+    const purpose = purchaseKind(city.productionQueue[0]) === 'soldier' ? forSoldiers : 'purchase';
+    if (!budget.affords(nextState, quote.cost, purpose)) continue;
     // #1415: last, because it is the only check that projects city yields -- it runs only for a purchase that
     // would otherwise happen. A purchase production makes redundant forfeits the turn's output.
     if (completesFromOwnProduction(nextState, civId, cityId)) continue;
     const result = rushBuyActiveProduction(nextState, civId, cityId, bus);
     if (result.ok) {
       nextState = result.state;
-      cachedMaintenance = null;
-      // #1320: `result.status` is the whole-civ projection rushBuyActiveProduction
-      // already computed for this exact post-purchase `nextState` (it persists it
-      // to economyStatusByCiv). Reuse it instead of recomputing the identical
-      // projection for the next producing city -- every such recompute was a
-      // provable duplicate (same civ, byte-identical result) on the crowded
-      // fixtures.
+      budget.upkeepChanged();
+      // #1320: `result.status` is the whole-civ projection rushBuyActiveProduction already computed for this exact
+      // post-purchase state (it persists it to economyStatusByCiv), so the next producing city reuses it.
       ownerStatus = result.status;
     }
   }

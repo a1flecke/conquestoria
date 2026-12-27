@@ -9,7 +9,7 @@ import * as rushBuy from '@/systems/rush-buy-system';
 import { hexKey } from '@/kernel/hex-utils';
 import { hexNeighbors } from '@/kernel/deterministic-hex-plane';
 import { evaluateAILegacyPlan } from '@/engine/ai/ai-legacy-pursuit';
-import { getAITreasuryReserve } from '@/engine/ai/ai-treasury';
+import { getAITreasuryReserve } from '@/engine/ai/ai-gold-budget';
 import { getShownEconomicTreasuryTargetForViewer } from '@/systems/legacy-victory-presentation';
 import { getEconomicStage3TreasuryThreshold } from '@/systems/legacy-victory-system';
 import { getGoldToReachShare } from '@/systems/grand-contest-scoring';
