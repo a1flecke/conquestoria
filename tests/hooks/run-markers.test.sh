@@ -22,7 +22,24 @@ export RUN_MARKER_GRACE_SECONDS=1
 export VERIFICATION_PARENT_TICKET=fixture
 runs="$tmp/scope/runs"
 fail=0
-alive() { [ -n "$(ps -o pid= -p "$1" 2>/dev/null)" ]; }
+. "$ROOT/tests/hooks/lib/process-running.sh" || exit 1
+alive() { process_running "$1"; }
+
+# --- 0. the liveness check itself: a running process is alive, a killed one its parent never reaps is not --------
+sh -c 'sleep 30 & echo $! > "$1"; exec sleep 30' sh "$tmp/unreaped-pid" &
+never_reaps=$!
+for _ in $(seq 1 50); do
+  case "$(ps -o command= -p "$never_reaps" 2>/dev/null)" in sleep*) break ;; esac
+  sleep 0.1
+done
+unreaped="$(cat "$tmp/unreaped-pid")"
+alive "$unreaped" || { echo "FAIL 0: the running process $unreaped was reported dead"; fail=1; }
+kill -KILL "$unreaped"
+for _ in $(seq 1 50); do alive "$unreaped" || break; sleep 0.1; done
+alive "$unreaped" && { echo "FAIL 0: the killed process $unreaped was reported running"; fail=1; }
+kill -0 "$unreaped" 2>/dev/null || { echo "FAIL 0: $unreaped was reaped, so the case was not exercised"; fail=1; }
+kill -KILL "$never_reaps"
+wait "$never_reaps" 2>/dev/null
 
 # --- 1. a run that leaves a shell child and a detached Node child: both are stopped and named -------------------
 node_bin="$(command -v node || true)"

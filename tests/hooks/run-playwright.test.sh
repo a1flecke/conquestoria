@@ -19,7 +19,8 @@ export HOST_VERIFICATION_LEASE_ROOT="$tmp/scope/push-verification-lease"
 # The leftover grace is a deliberate wait in these scenarios; one second is enough to prove it.
 export RUN_MARKER_GRACE_SECONDS=1
 fail=0
-alive() { [ -n "$(ps -o pid= -p "$1" 2>/dev/null)" ]; }
+. "$ROOT/tests/hooks/lib/process-running.sh" || exit 1
+alive() { process_running "$1"; }
 
 # A fake `playwright` that starts a stand-in browser and leaves it behind; with FAKE_PLAYWRIGHT_HANG it then waits
 # (to be interrupted), else it exits with FAKE_PLAYWRIGHT_STATUS.

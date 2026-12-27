@@ -89,7 +89,7 @@ chmod +x "$tmpdir/wt/scripts/pre-commit-guardrails.sh"
 wt="$tmpdir/wt"
 cp "$ROOT/scripts/pre-commit-guardrails.sh" "$wt/scripts/"
 mkdir -p "$wt/tests/hooks/lib"
-for file in tests/hooks/run.sh tests/hooks/lib/{hermetic-env,hook-test-shards,leftover-processes}.sh \
+for file in tests/hooks/run.sh tests/hooks/lib/{hermetic-env,hook-test-shards,leftover-processes,process-running}.sh \
     scripts/host-verification-lease.sh scripts/run-playwright.sh package.json tests/hooks/run-playwright.test.sh; do
   cp "$ROOT/$file" "$wt/$file"
 done

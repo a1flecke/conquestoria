@@ -7,6 +7,7 @@
 
 set -eu
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+. "$ROOT/tests/hooks/lib/process-running.sh" || exit 1
 tmp="$(mktemp -d)"
 leak_pid_file="$tmp/leak.pid"
 cleanup() {
@@ -50,7 +51,7 @@ grep -q '^FAIL leaky.test.sh' "$tmp/out" || fail "1: the leaky test was not mark
 leak_pid="$(cat "$leak_pid_file" 2>/dev/null || true)"
 [ -n "$leak_pid" ] || fail "1: the fixture did not record its loop's pid: $(cat "$tmp/out")"
 grep -q "^ *$leak_pid " "$tmp/out" || fail "1: run.sh did not list the leftover pid $leak_pid: $(cat "$tmp/out")"
-! kill -0 "$leak_pid" 2>/dev/null || fail "1: run.sh left the leftover loop $leak_pid running"
+! process_running "$leak_pid" || fail "1: run.sh left the leftover loop $leak_pid running"
 echo "ok 1: a test that leaves a polling loop behind fails, is named, and its loop is stopped"
 
 grep -q '^PASS tidy.test.sh' "$tmp/out" || fail "2: a child that exits within the grace was blamed: $(cat "$tmp/out")"

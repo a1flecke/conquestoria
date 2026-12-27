@@ -81,7 +81,8 @@ start_fake() {
   printf '%s\n' "$pid"
 }
 
-alive() { kill -0 "$1" 2>/dev/null; }
+. "$ROOT/tests/hooks/lib/process-running.sh" || exit 1
+alive() { process_running "$1"; }
 job_of() { sed -n '1p' "$1/.verification/$2-suite.job-pid"; }
 
 # --- 1. stops own run cleanly; a same-named sibling in ANOTHER worktree survives --

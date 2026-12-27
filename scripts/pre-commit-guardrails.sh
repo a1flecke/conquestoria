@@ -5,12 +5,12 @@ set -eu
 # Test the index, including partial commits. A local parent ticket can otherwise
 # hide a second supervisor that only starts on a standalone GitHub hook shard.
 if ! git diff --cached --quiet -- scripts/pre-commit-guardrails.sh scripts/run-playwright.sh \
-    scripts/host-verification-lease.sh tests/hooks/run.sh tests/hooks/lib/hermetic-env.sh \
+    scripts/host-verification-lease.sh tests/hooks/run.sh tests/hooks/lib/hermetic-env.sh tests/hooks/lib/process-running.sh \
     tests/hooks/hook-test-hermetic-env.test.sh tests/hooks/run-playwright.test.sh; then
   fixture_root="$(mktemp -d)"
   trap 'rm -rf "$fixture_root"' EXIT
   git checkout-index --prefix="$fixture_root/" -- package.json scripts/run-playwright.sh \
-    scripts/host-verification-lease.sh tests/hooks/run.sh tests/hooks/lib/hermetic-env.sh \
+    scripts/host-verification-lease.sh tests/hooks/run.sh tests/hooks/lib/hermetic-env.sh tests/hooks/lib/process-running.sh \
     tests/hooks/lib/hook-test-shards.sh tests/hooks/lib/leftover-processes.sh \
     tests/hooks/hook-test-hermetic-env.test.sh tests/hooks/run-playwright.test.sh
   bash "$fixture_root/tests/hooks/hook-test-hermetic-env.test.sh"
