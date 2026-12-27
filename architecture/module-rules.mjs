@@ -157,7 +157,7 @@ export const MODULE_RULES = [
     id: 'resource-catalog-is-a-leaf',
     kind: 'forbidden-import',
     from: `${S}/resource-definitions`,
-    to: ['src/systems/**', 'src/kernel/hex-utils', 'src/kernel/binary-heap', 'src/kernel/deterministic-hex-plane', 'src/kernel/simulation-rng', 'src/kernel/deterministic-hash', 'src/kernel/deterministic-rng', ...KERNEL_HELPERS, 'src/adapters/ui/**', 'src/application/**', 'src/adapters/renderer/**'],
+    to: ['src/systems/**', 'src/domain/**', 'src/kernel/hex-utils', 'src/kernel/binary-heap', 'src/kernel/deterministic-hex-plane', 'src/kernel/simulation-rng', 'src/kernel/deterministic-hash', 'src/kernel/deterministic-rng', ...KERNEL_HELPERS, 'src/adapters/ui/**', 'src/application/**', 'src/adapters/renderer/**'],
     why: 'The resource catalog and its derived tables (BASE_PRICES, RESOURCE_ICONS, RESOURCE_TECH) are data every layer reads; a system or UI dependency would make renderers and map generation depend on trade logic again.',
   },
   {
@@ -192,7 +192,7 @@ export const MODULE_RULES = [
     id: 'notification-sink-is-a-type-leaf',
     kind: 'forbidden-import',
     from: `${NR}/notification-sink`,
-    to: ['src/systems/**', 'src/kernel/hex-utils', 'src/kernel/binary-heap', 'src/kernel/deterministic-hex-plane', 'src/kernel/simulation-rng', 'src/kernel/deterministic-hash', 'src/kernel/deterministic-rng', ...KERNEL_HELPERS, 'src/adapters/ui/**', 'src/application/**', 'src/adapters/renderer/**'],
+    to: ['src/systems/**', 'src/domain/**', 'src/kernel/hex-utils', 'src/kernel/binary-heap', 'src/kernel/deterministic-hex-plane', 'src/kernel/simulation-rng', 'src/kernel/deterministic-hash', 'src/kernel/deterministic-rng', ...KERNEL_HELPERS, 'src/adapters/ui/**', 'src/application/**', 'src/adapters/renderer/**'],
     why: 'Every router writes through NotificationSink; the type must stay a leaf (only the notification-log shapes) so it can never pull a domain into the others.',
   },
   {

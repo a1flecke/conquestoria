@@ -1,10 +1,9 @@
 import type { GameMap, HexCoord, HexTile, ResourceYield } from '@/core/types';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
-import { TERRAIN_YIELDS } from './terrain-yields';
+import { TERRAIN_YIELDS, getRiverYieldBonus } from '@/domain/world';
 import { getImprovementYieldBonus } from './improvement-system';
 import { getWonderYieldBonus } from './wonder-system';
 import { getWonderDefinition } from './wonder-definitions';
-import { getRiverYieldBonus } from './river-system';
 import { getTerrainTechYieldBonus } from './tech-yield-system';
 
 export { TERRAIN_YIELDS };

@@ -1,7 +1,7 @@
 /** The developer `?scenario=` entry (#846): builds the named scenario's starting campaign. Dev builds only. */
 import { buildScenario } from '@/engine/setup/scenario-builder';
 import { SCENARIOS } from '@/engine/setup/scenarios';
-import { isGeographicMapScript, loadGeoMapData } from '@/systems/geo-map-data';
+import { isGeographicMapScript, loadGeoMapData } from '@/domain/world';
 import { requireIndex } from '@/kernel/record-entry';
 
 export async function loadScenario(scenarioName: string) {

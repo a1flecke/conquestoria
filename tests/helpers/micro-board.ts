@@ -26,7 +26,7 @@ import { withCivilizationContactsFromVisibility } from '@/systems/discovery-syst
 import { createEmptyOpponentAIState } from '@/systems/empty-opponent-ai-state';
 import { initializeEspionage } from '@/systems/espionage-state';
 import { createVisibilityMap, updateVisibility } from '@/systems/fog-of-war';
-import { tagLandmassRegions } from '@/systems/landmass-tagger';
+import { tagLandmassRegions } from '@/domain/world/landmasses.commands';
 import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
 import { createMarketplaceState } from '@/systems/marketplace-system';
 import { createDefaultMinorCivEconomyState } from '@/systems/minor-civ-economy-system';

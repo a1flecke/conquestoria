@@ -1,6 +1,7 @@
 ---
 paths:
   - "src/kernel/**"
+  - "src/domain/**"
   - "src/systems/**"
   - "src/engine/worldgen/**"
   - "src/engine/ai/**"

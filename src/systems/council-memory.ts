@@ -100,7 +100,7 @@ const REGION_ORDINALS = [
 
 /**
  * Turn a landmass key into advisor prose. `regionKey` is an internal,
- * zero-indexed id (`continent-0`, `island-2`, from `landmass-tagger.ts`), and
+ * zero-indexed id (`continent-0`, `island-2`, from `landmasses.commands.ts`), and
  * the old implementation just swapped the dash for a space — so the council
  * literally said "urged expansion toward continent 0" to the player.
  *

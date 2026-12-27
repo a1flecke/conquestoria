@@ -1,10 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { HexTile } from '@/core/types';
-import {
-  isValidStartTile,
-  hasWorkableSurroundings,
-  findNearestValidStart,
-} from '@/systems/map-validation';
+import { isValidStartTile, hasWorkableSurroundings, findNearestValidStart } from '@/domain/world/map-validation.queries';
 
 function makeTile(terrain: HexTile['terrain'], q = 0, r = 0): HexTile {
   return {

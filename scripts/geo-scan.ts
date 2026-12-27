@@ -3,8 +3,8 @@
  * bash scripts/run-with-mise.sh yarn tsx scripts/geo-scan.ts
  */
 import { EARTH_TILES, EARTH_RIVERS } from './geo-data-reader.js';
-import { EARTH_START_POSITIONS } from '../src/systems/earth-start-anchors.js';
-import { loadGeoMap } from '../src/systems/geo-map-loader.js';
+import { EARTH_START_POSITIONS } from '../src/domain/world/earth-start-anchors.catalog.js';
+import { loadGeoMap } from '../src/domain/world/geo-map-loader.commands.js';
 
 const MAP_DIMS = {
   small:  { width: 30, height: 30 },

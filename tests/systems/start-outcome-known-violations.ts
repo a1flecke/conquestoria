@@ -1,4 +1,4 @@
-import type { StartFloorFailure } from '@/systems/start-quality';
+import type { StartFloorFailure } from '@/domain/world/start-quality.queries';
 
 export interface KnownStartViolation {
   /** `[hotseat:]<script>/<size>/<placement mode or ->` */

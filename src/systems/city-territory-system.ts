@@ -1,12 +1,10 @@
 import type { WorkingState } from '@/core/working-state';
 import { requireIndex } from '@/kernel/record-entry';
-import type { City, GameEvents, GameMap, GameState, HexCoord, TerrainType, TerritoryFrontierState } from '@/core/types';
+import type { City, GameEvents, GameMap, GameState, HexCoord, TerritoryFrontierState } from '@/core/types';
 import { BUILDINGS } from './city-system';
 import { mapDistance, hexKey, mapHexesInRange, wrapHexCoord } from '@/kernel/hex-utils';
-import { mapTileKeys } from './map-tile-keys';
+import { MIN_CITY_CENTER_DISTANCE, isCityCenterTerrain, mapTileKeys } from '@/domain/world';
 import { resolveCivDefinition } from './civ-registry';
-
-export const MIN_CITY_CENTER_DISTANCE = 4;
 
 export interface CityFoundingBlocker {
   reason: 'too-close' | 'invalid-terrain';
@@ -555,15 +553,6 @@ export function processTerritoryFrontiers(state: GameState): GameState {
   return applyTerritoryFrontierProgress(
     recalculateTerritory(state, { reason: 'turn', preserveCurrentHolderOnTie: true }),
   );
-}
-
-/**
- * May a city centre stand on this terrain? The single definition of that rule.
- * Imported by the AI's fog-bounded expansion-site belief layer
- * (`src/engine/ai/ai-expansion-sites.ts`) so belief and legality cannot drift apart.
- */
-export function isCityCenterTerrain(terrain: TerrainType): boolean {
-  return terrain !== 'ocean' && terrain !== 'coast' && terrain !== 'mountain';
 }
 
 function isValidCityCenterTerrain(state: GameState, position: HexCoord): boolean {

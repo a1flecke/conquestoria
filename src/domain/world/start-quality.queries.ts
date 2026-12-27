@@ -1,8 +1,8 @@
 import { requireIndex } from '@/kernel/record-entry';
 import type { HexCoord } from '@/kernel/hex';
-import { TERRAIN_YIELDS } from '@/systems/terrain-yields';
-import { createStartViabilityIndex, type StartViabilityMap } from '@/systems/start-viability';
-import { isPolarRow, type PolarRowBand } from '@/systems/geo-latitude';
+import { TERRAIN_YIELDS } from './terrain-yields.catalog';
+import { createStartViabilityIndex, type StartViabilityMap } from './start-viability.queries';
+import { isPolarRow, type PolarRowBand } from './geo-latitude.queries';
 
 /**
  * Start quality (design 2026-11-25, "Start Quality Model and Homeland Choice", B1): the ONE definition of how good a

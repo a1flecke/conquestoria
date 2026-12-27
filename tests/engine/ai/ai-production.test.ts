@@ -50,9 +50,8 @@ import { getCapitalCityId } from '@/systems/capital-system';
 import { resourceGoodId } from '@/systems/trade-good-definitions';
 import {
   cityDistance,
-  isCityCenterTerrain,
-  MIN_CITY_CENTER_DISTANCE,
 } from '@/systems/city-territory-system';
+import { isCityCenterTerrain, MIN_CITY_CENTER_DISTANCE } from '@/domain/world/city-sites.queries';
 import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 
 const aggressive: PersonalityTraits = {

@@ -8,7 +8,7 @@ import { applyAutoRoadsForNewCity, foundCityInState } from '@/systems/city-found
 import { foundCity } from '@/systems/city-system';
 import { canFoundCityAt, cityDistance } from '@/systems/city-territory-system';
 import { hexKey } from '@/kernel/hex-utils';
-import { tagLandmassRegions } from '@/systems/landmass-tagger';
+import { tagLandmassRegions } from '@/domain/world/landmasses.commands';
 import { owned, withOwnedState } from '../helpers/owned-state';
 
 function getSettlerId(state: GameState, civId: string): string {

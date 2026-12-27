@@ -3,7 +3,7 @@ import type { GameState } from '@/core/types';
 import { classifyOwner } from '@/kernel/owner-kind';
 import { getVisibility } from '@/systems/fog-of-war';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
-import { mapTileKeys } from '@/systems/map-tile-keys';
+import { mapTileKeys } from '@/domain/world';
 
 /**
  * Major civs whose territory `civId` can SEE touching its own (#870).

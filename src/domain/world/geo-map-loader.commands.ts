@@ -1,14 +1,8 @@
 import type { Draft } from '@/kernel/immutability';
-import type { GameMap, HexTile, TerrainType, Elevation } from '@/core/types';
+import type { GeoTile } from './geo-map.types';
+import type { GameMap, HexTile, TerrainType, Elevation } from './world.types';
 import { hexKey } from '@/kernel/hex-utils';
-import { applyRiversToMap } from './river-system';
-
-export type GeoTile = {
-  q: number;
-  r: number;
-  terrain: TerrainType;
-  resource: string | null;
-};
+import { applyRiversToMap } from './rivers.commands';
 
 type RiverSegment = { from: { q: number; r: number }; to: { q: number; r: number } };
 

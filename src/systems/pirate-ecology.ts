@@ -8,7 +8,7 @@ import {
   type PirateFactionState,
   type PirateMaritimeStage,
 } from '@/core/pirate-state';
-import { isValidStartTile } from './map-validation';
+import { isValidStartTile } from '@/domain/world';
 import { mapDistance, hexKey, mapHexesInRange, mapNeighbors, parseHexKey, wrapHexCoord } from '@/kernel/hex-utils';
 import {
   deriveHumansMateriallyAffectedByPosition,

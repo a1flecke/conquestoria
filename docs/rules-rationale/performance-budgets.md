@@ -40,12 +40,12 @@ there were six).
 ## Full-map walks reuse one key list per round (#1934)
 
 A walk over every tile (`for…in`, `Object.values`/`Object.entries` of `state.map.tiles`) inside a round goes through
-`mapTileKeys(tiles)` (`src/systems/map-tile-keys.ts`): `for (const key of mapTileKeys(tiles)) { const tile = tiles[key]!; … }`.
+`mapTileKeys(tiles)` (`src/domain/world/map-tile-keys.queries.ts`): `for (const key of mapTileKeys(tiles)) { const tile = tiles[key]!; … }`.
 `runCompletedRound` opens the cache (`withMapTileKeyCache`), and so does `processTurn` for a world turn called on its own,
 so every walk of the same tile record in that round shares one key array, about five times cheaper than enumerating
 6,400 keys again; the order is `for…in` order. Outside a round nothing is saved, because tests add map keys in place. Production code never adds or deletes a tile key during a
 round (keys are fixed at map generation); a change that does must not run inside the cache. Pinned by
-`tests/systems/map-tile-keys.test.ts`. A walk that looks a tile up by its coordinate (a visibility map) takes
+`tests/domain/world/map-tile-keys.queries.test.ts`. A walk that looks a tile up by its coordinate (a visibility map) takes
 `mapTileCoordKeys(tiles)` beside it: `coordKey(index, key, tile)` is `hexKey(tile.coord ?? parseHexKey(key))`, saved for
 the round and checked against the tile's `q`/`r` on every use, so a replaced tile is keyed afresh.
 

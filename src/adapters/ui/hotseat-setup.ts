@@ -21,7 +21,7 @@ import { buildCustomCivId, customCivDefinitionsEqual, mergeCustomCivDefinitions 
 import { markModal } from '@/adapters/ui/modal-contract';
 import { createOpponentChallengeSelector } from '@/adapters/ui/opponent-challenge-selector';
 import { createGameButton, setButtonDisabled, VARIANT_STYLES } from '@/adapters/ui/ui-kit';
-import { getMaxCivilizationsForSetup } from '@/systems/geo-start-capacity';
+import { getMaxCivilizationsForSetup } from '@/domain/world';
 import { selectAIRoster } from '@/engine/setup/ai-roster-selection';
 import { START_STYLE_DESCRIPTIONS, START_STYLE_LABELS, START_STYLE_ORDER } from '@/adapters/ui/start-style-copy';
 import type { HotSeatSetupCallbacks, HotSeatSetupOptions } from '@/application/campaign-entry-panel-views';

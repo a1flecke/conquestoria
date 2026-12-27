@@ -9,7 +9,7 @@ import {
   mapTileKeys,
   mapUnitsByHexKey,
   withMapTileKeyCache,
-} from '@/systems/map-tile-keys';
+} from '@/domain/world/map-tile-keys.queries';
 import { getCitiesConnectedToCapital } from '@/systems/road-network';
 import { getCivAvailableResources } from '@/systems/resource-acquisition-system';
 import { hexKey, parseHexKey } from '@/kernel/hex-utils';

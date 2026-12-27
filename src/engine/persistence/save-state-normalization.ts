@@ -32,7 +32,7 @@ import { reconstructLastSeenFromMap } from '@/systems/last-seen-presentation';
 import { clearStaleSoloPendingEvents } from '@/engine/turn/hotseat-events';
 import type { PirateState } from '@/core/pirate-state';
 import type { CombatNotificationFact, NotificationEntry, NotificationLog } from '@/core/notification-log';
-import { tagLandmassRegions } from '@/systems/landmass-tagger';
+import { tagLandmassRegions } from '@/domain/world';
 import { createEmptyOpponentAIState } from '@/systems/empty-opponent-ai-state';
 import { normalizeOpponentAIState } from '@/engine/ai/opponent-ai-state';
 import type { OpponentChallenge } from '@/core/types/ai';

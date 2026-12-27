@@ -4,7 +4,7 @@ import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { getMovementCost, getMovementCostForUnitInContext } from '@/systems/unit-movement-cost';
 import { getVisibility } from '@/systems/fog-of-war';
 import { isTrustedObservedLastSeenTile } from '@/systems/last-seen-presentation';
-import { mapTileCoordKeys, mapTileKeys } from '@/systems/map-tile-keys';
+import { mapTileCoordKeys, mapTileKeys } from '@/domain/world';
 import { entryOf, requireIndex } from '@/kernel/record-entry';
 import { getSeenForeignOccupiedKeys } from '@/systems/unit-movement-validation';
 import { getMajorCiv } from '@/systems/civilization-liveness';
@@ -19,7 +19,7 @@ export function buildKnownPathMap(state: Readonly<GameState>, civId: string): Kn
     getVisibility(actor.visibility, edge.from) === 'visible'
     || getVisibility(actor.visibility, edge.to) === 'visible');
   // #1934: this runs for every routing question of every AI turn. It walks the round's saved tile key list (the keys
-  // of `Object.entries`, in the same order, `map-tile-keys.ts`) and copies a visible tile with `copyPlainValue`
+  // of `Object.entries`, in the same order, `map-tile-keys.queries.ts`) and copies a visible tile with `copyPlainValue`
   // rather than `structuredClone`.
   const visibilityTiles = actor.visibility.tiles;
   const lastSeen = actor.visibility.lastSeen;

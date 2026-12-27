@@ -17,7 +17,7 @@ import { UNIT_DEFINITIONS } from './unit-definitions';
 import { getWonderCombatBonus } from './wonder-system';
 import { getVeterancyCombatModifier } from './veterancy-tiers';
 import { getTerrainDefenseBonus, getUnitCombatStrength } from './combat-defense-strength';
-import { getRiverDefensePenalty, isRiverBetween } from './river-system';
+import { getRiverDefensePenalty, isRiverBetween } from '@/domain/world';
 import type { ModifierPart } from './unit-modifier-system';
 import { COMBAT_EXCHANGE_RULES } from './unit-modifier-definitions';
 import { isMilitaryUnitType } from './unit-modifier-definitions';

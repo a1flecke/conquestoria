@@ -53,7 +53,7 @@ The #1013 audit's top findings and their outcome (the measured tables it was bas
   gated by the file-size ratchet and the source-size ceiling.
 
 `src/core/types.ts` is reported separately so it cannot distort the ranking. Generated map data is JSON
-(`src/systems/geo-data/`, #1456), so it is not a module at all; the audit analyses every `.ts` under `src/`.
+(`src/domain/world/geo-data/`, #1456), so it is not a module at all; the audit analyses every `.ts` under `src/`.
 
 ## Circular dependencies
 

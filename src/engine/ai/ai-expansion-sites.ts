@@ -16,10 +16,9 @@
 import type { HexCoord } from '@/kernel/hex';
 import type { KnownMap } from '@/systems/actor-perception';
 import {
-  MIN_CITY_CENTER_DISTANCE,
   cityDistance,
-  isCityCenterTerrain,
 } from '@/systems/city-territory-system';
+import { MIN_CITY_CENTER_DISTANCE, isCityCenterTerrain } from '@/domain/world';
 import { hexKey, mapHexesInRange, mapNeighbors } from '@/kernel/hex-utils';
 import { getMovementStepCostFor, movementStepCostParamsForType } from '@/systems/unit-movement-cost';
 import { isPositionCoastal } from '@/systems/city-system';

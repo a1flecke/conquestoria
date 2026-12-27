@@ -20,7 +20,7 @@ import type { CampaignEntryCandidate, CampaignEntryHandlers } from '@/applicatio
 import type { EventBus } from '@/kernel/event-bus';
 import { reportHandledFailure } from '@/application/diagnostics-journal';
 import type { GameState, MapScript } from '@/core/types';
-import { isGeographicMapScript, isGeoMapDataLoaded, loadGeoMapData } from '@/systems/geo-map-data';
+import { isGeographicMapScript, isGeoMapDataLoaded, loadGeoMapData } from '@/domain/world';
 import type { GameAudio, GameSession, SaveRepository, UnpublishedStateWriter } from '@/application/ports';
 import type { PanelHost } from '@/application/panel-host';
 import type { PanelViews } from '@/application/panel-views-port';
@@ -288,7 +288,7 @@ export function createCampaignEntryController(deps: CampaignEntryControllerDeps)
   /**
    * While the player is still choosing, start fetching the selected geographic map in the background so pressing
    * Start finds it ready. Best effort: a failure here is silent, and Start asks again (a failed fetch leaves no
-   * memory, see geo-map-data.ts), so the player only ever sees an error from a Start they actually pressed.
+   * memory, see geo-map-data.queries.ts), so the player only ever sees an error from a Start they actually pressed.
    */
   function prefetchGeoMapData(mapScript: MapScript): void {
     if (isGeographicMapScript(mapScript) && !isGeoMapDataLoaded(mapScript)) {

@@ -3,8 +3,8 @@ import { fixtureValue } from '../../helpers/fixture-value';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { restoreGeoStartCapacity, shrinkGeoStartCapacity } from '../../helpers/geo-start-capacity-override';
-vi.mock('@/systems/geo-start-capacity-data', async importActual => ({
-  GEO_START_CAPACITY: structuredClone((await importActual<typeof import('@/systems/geo-start-capacity-data')>()).GEO_START_CAPACITY),
+vi.mock('@/domain/world/geo-start-capacity.catalog', async importActual => ({
+  GEO_START_CAPACITY: structuredClone((await importActual<typeof import('@/domain/world/geo-start-capacity.catalog')>()).GEO_START_CAPACITY),
 }));
 afterEach(() => restoreGeoStartCapacity());
 import { showHotSeatSetup } from '@/adapters/ui/hotseat-setup';

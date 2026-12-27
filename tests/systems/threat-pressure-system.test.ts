@@ -8,7 +8,8 @@ import { processPurposefulBarbarians } from '@/systems/barbarian-system';
 import { resolveBarbarianArchetype } from '@/systems/barbarian-archetype';
 import { generateContinentMap } from '@/engine/worldgen/continent-map-generator';
 import { mapDistance } from '@/kernel/hex-utils';
-import { areTaggedLandmassesConnected, tagLandmassRegions } from '@/systems/landmass-tagger';
+import { areTaggedLandmassesConnected } from '@/domain/world/landmasses.queries';
+import { tagLandmassRegions } from '@/domain/world/landmasses.commands';
 import {
   canStartIndependentThreat,
   computeThreatScore,

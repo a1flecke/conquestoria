@@ -3,13 +3,17 @@ import { requireIndex } from '@/kernel/record-entry';
 import { createRng } from '@/kernel/deterministic-rng';
 import type { GameMap, HexTile, HexCoord, TerrainType, Elevation, MapScript, ResourceType, LegendaryWonderDefinition } from '@/core/types';
 import { hexKey, mapDistance, mapHexesInRange } from '@/kernel/hex-utils';
-import { generateRivers, applyRiversToMap } from '../../systems/river-system';
+import {
+  generateRivers,
+  applyRiversToMap,
+  createStartQualityIndex,
+  START_SCORE_WEIGHTS,
+  isValidStartTile,
+  getMinimumStartDistance,
+} from '@/domain/world';
 import { RESOURCE_DEFINITIONS } from '../../systems/resource-definitions';
 import { LEGENDARY_WONDER_DEFINITIONS } from '../../systems/legendary-wonder-definitions';
-import { createStartQualityIndex, START_SCORE_WEIGHTS } from '../../systems/start-quality';
 import { START_SELECTION, selectStartSites, type ScoredSite } from '@/engine/worldgen/start-site-selection';
-import { isValidStartTile } from '../../systems/map-validation';
-import { getMinimumStartDistance } from '../../systems/start-spacing';
 
 // Simple 2D value noise for terrain generation
 export function createNoise(rng: () => number) {
@@ -438,7 +442,7 @@ export class StartPlacementError extends Error {
 /**
  * Start positions for a generated map (procedural, balanced, single-continent), in `civTypeIds` order.
  *
- * Every candidate passes the major-civilization start-quality floor (`start-quality.ts`, design 2026-11-25) and lies
+ * Every candidate passes the major-civilization start-quality floor (`start-quality.queries.ts`, design 2026-11-25) and lies
  * outside the top and bottom four rows; single-continent maps also restrict candidates to `candidateHexes`. The
  * shared selection (`start-site-selection.ts`) treats `MIN_MAJOR_CIV_START_DISTANCE` as a hard constraint and draws
  * one of the near-best layouts from the campaign seed. When no layout fits, a typed `StartPlacementError` lets game

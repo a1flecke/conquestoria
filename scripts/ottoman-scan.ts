@@ -3,7 +3,7 @@
  * bash scripts/run-with-mise.sh yarn tsx scripts/ottoman-scan.ts
  */
 import { EARTH_TILES, EARTH_RIVERS } from './geo-data-reader.js';
-import { loadGeoMap } from '../src/systems/geo-map-loader.js';
+import { loadGeoMap } from '../src/domain/world/geo-map-loader.commands.js';
 
 const map = loadGeoMap(EARTH_TILES.medium, EARTH_RIVERS.medium, { width: 50, height: 50 }, true);
 const tiles = map.tiles as Record<string, { terrain: string }>;

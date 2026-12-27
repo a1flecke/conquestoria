@@ -184,7 +184,7 @@ stash/drop state, alter credentials, publish/deploy, or approve/merge a remote
 change without explicit user authorization.
 
 ## Project Structure & Module Organization
-Core game code lives in `src/`. Use the existing domain split: `src/core/` for shared state and turn flow, `src/systems/` for gameplay rules, `src/adapters/renderer/` for Canvas rendering, `src/adapters/ui/` for DOM panels, `src/adapters/input/` for controls, `src/engine/ai/` for opponents, `src/adapters/audio/` for sound, and `src/adapters/storage/` for saves. Static assets and PWA files live in `public/`. Tests live in `tests/` and generally mirror `src/` paths, for example `src/engine/worldgen/map-generator.ts` pairs with `tests/engine/worldgen/map-generator.test.ts`.
+Core game code lives in `src/`. Use the existing domain split: `src/core/` for shared state and turn flow, `src/systems/` for gameplay rules, `src/domain/<context>/` for the contexts already moved out of it (#2056), `src/adapters/renderer/` for Canvas rendering, `src/adapters/ui/` for DOM panels, `src/adapters/input/` for controls, `src/engine/ai/` for opponents, `src/adapters/audio/` for sound, and `src/adapters/storage/` for saves. Static assets and PWA files live in `public/`. Tests live in `tests/` and generally mirror `src/` paths, for example `src/engine/worldgen/map-generator.ts` pairs with `tests/engine/worldgen/map-generator.test.ts`.
 
 Platform and distribution-specific code lives outside the gameplay core. Use `src/adapters/platform/` for browser-vs-Tauri capability boundaries and `src-tauri/` for the macOS shell, bundle config, capabilities, icons, and Rust entrypoint. Shared systems, renderer, UI panels, save format, and storage logic must stay distribution-neutral.
 
@@ -235,7 +235,7 @@ Commerce rules and extension recipes live in `docs/commerce.md`. The instant mar
 ## Rule Files
 If you touch files in these areas, read the matching rule file before editing:
 
-- `src/systems/**`, `src/core/**`, `src/engine/**`, `src/engine/ai/**` -> `.claude/rules/game-systems.md`
+- `src/domain/**`, `src/systems/**`, `src/core/**`, `src/engine/**`, `src/engine/ai/**` -> `.claude/rules/game-systems.md`
 - `src/adapters/storage/**`, `src/engine/persistence/**`, `src/engine/setup/game-state.ts`, or a persisted `GameState` field -> `.claude/rules/save-compatibility.md`
 - Start placement, start style, homeland choice, geographic map data -> `.claude/rules/start-placement.md`
 - `diplomacy-*`, `faction-*`, `trade-*` module ownership and layering -> `.claude/rules/system-module-maps.md`
@@ -246,7 +246,7 @@ If you touch files in these areas, read the matching rule file before editing:
 - `src/engine/turn/round-phases/**`, `src/engine/turn/turn-manager.ts` -> `.claude/rules/round-phases.md`
 - `public/sw.js`, `scripts/version-sw-cache.mjs` -> `.claude/rules/service-worker.md`
 - `src/adapters/ui/**`, `src/adapters/renderer/**`, `src/main.ts` -> `.claude/rules/ui-panels.md`
-- `src/systems/**`, `src/core/**`, `src/engine/**` for mechanic-completeness, wonder-race, and storage rules -> `.claude/rules/strategy-game-mechanics.md`
+- `src/domain/**`, `src/systems/**`, `src/core/**`, `src/engine/**` for mechanic-completeness, wonder-race, and storage rules -> `.claude/rules/strategy-game-mechanics.md`
 - `src/**` -> `.claude/rules/end-to-end-wiring.md`
 - `docs/superpowers/specs/**`, `docs/superpowers/plans/**`, or any spec-driven implementation -> `.claude/rules/spec-fidelity.md`
 - `src/**` or `docs/superpowers/**` for partial MR/slice work -> `.claude/rules/incremental-mr-completion.md`

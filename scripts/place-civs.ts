@@ -5,7 +5,7 @@
  * Output: paste-ready JSON for EARTH_START_POSITIONS.
  */
 import { EARTH_TILES, EARTH_RIVERS } from './geo-data-reader.js';
-import { loadGeoMap } from '../src/systems/geo-map-loader.js';
+import { loadGeoMap } from '../src/domain/world/geo-map-loader.commands.js';
 
 const MAP_DIMS = {
   small:  { width: 30, height: 30 },

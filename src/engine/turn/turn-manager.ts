@@ -1,7 +1,7 @@
 import type { GameState } from '../../core/types';
 import { EventBus } from '@/kernel/event-bus';
 import { ROUND_PHASES, createRoundPhaseContext } from './round-phases';
-import { withMapTileKeyCache } from '@/systems/map-tile-keys';
+import { withMapTileKeyCache } from '@/domain/world';
 export { applyHoldSiegeOrder, deriveGeneralCandidateSeed } from './round-phases/per-civ';
 export { finalizeOpponentRoundState } from './round-phases/finalization';
 

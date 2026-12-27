@@ -7,8 +7,8 @@ import {
   isGeoMapDataLoaded,
   loadGeoMapData,
   setGeoMapDataFetcher,
-} from '@/systems/geo-map-data';
-import { readGeoMapDataFromDisk } from '../helpers/geo-map-data';
+} from '@/domain/world/geo-map-data.queries';
+import { readGeoMapDataFromDisk } from '../../helpers/geo-map-data';
 
 // #1456: a failed load leaves nothing behind. This file starts with nothing loaded (each test file gets its
 // own module registry), so it can drive the failure paths that tests sharing a loaded script cannot.

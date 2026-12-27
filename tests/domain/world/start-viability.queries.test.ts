@@ -1,21 +1,22 @@
 import { draftOf, type Draft } from '@/kernel/immutability';
-import { fixtureValue } from '../helpers/fixture-value';
+import { fixtureValue } from '../../helpers/fixture-value';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { preloadGeoMapData } from '../helpers/geo-map-data';
+import { preloadGeoMapData } from '../../helpers/geo-map-data';
 import type { GameMap, GameState, HexTile, MapScript } from '@/core/types';
 import { createHotSeatGame, createNewGame, MAP_DIMENSIONS } from '@/engine/setup/game-state';
-import { cityDistance, isCityCenterTerrain, MIN_CITY_CENTER_DISTANCE } from '@/systems/city-territory-system';
+import { cityDistance } from '@/systems/city-territory-system';
+import { isCityCenterTerrain, MIN_CITY_CENTER_DISTANCE } from '@/domain/world/city-sites.queries';
 import { findStartPositions, StartPlacementError } from '@/engine/worldgen/map-generator';
-import { MIN_MAJOR_CIV_START_DISTANCE, getStartPositionDistance } from '@/systems/start-spacing';
-import { getStartFood, isFertileStart, MIN_START_FOOD } from '@/systems/start-fertility';
+import { MIN_MAJOR_CIV_START_DISTANCE, getStartPositionDistance } from '@/domain/world/start-spacing.queries';
+import { getStartFood, isFertileStart, MIN_START_FOOD } from '@/domain/world/start-fertility.queries';
 import { placeCivilizationStarts } from '@/engine/worldgen/start-placement-system';
-import { createStartViabilityIndex } from '@/systems/start-viability';
+import { createStartViabilityIndex } from '@/domain/world/start-viability.queries';
 import { normalizeLoadedState as normalizeLoadedStateForTest } from '@/engine/persistence/save-state-normalization';
-import { simTimeout } from '../helpers/sim-timeout';
-import { initializeScenario } from '../simulation/ai-playability-fixture';
+import { simTimeout } from '../../helpers/sim-timeout';
+import { initializeScenario } from '../../simulation/ai-playability-fixture';
 import { hexKey } from '@/kernel/hex-utils';
 import { getWrappedHexNeighbors } from '@/kernel/deterministic-hex-plane';
-import { createStartQualityIndex } from '@/systems/start-quality';
+import { createStartQualityIndex } from '@/domain/world/start-quality.queries';
 
 /** Mixed workable land: food and production, as the start-quality floor requires (design 2026-11-25). */
 const MIXED_LAND = ['grassland', 'forest', 'hills', 'plains'] as const;

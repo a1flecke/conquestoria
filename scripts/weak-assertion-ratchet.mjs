@@ -52,7 +52,7 @@ export function countWeakAssertionsInSource(sourceText, fileName = 'test.ts') {
 }
 
 /** Measured folders. Kernel and worldgen tests moved out of tests/systems (#2056) and stay covered. */
-const MEASURED_DIRS = ['tests/systems', 'tests/kernel', 'tests/engine/worldgen'];
+const MEASURED_DIRS = ['tests/domain', 'tests/systems', 'tests/kernel', 'tests/engine/worldgen'];
 /** Single tests that moved from tests/systems into a folder that is not measured (#2056); they stay covered too. */
 const MEASURED_FILES = [
   'tests/application/big-moment-queue.test.ts',

@@ -10,7 +10,7 @@ import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { VETERANCY_TIERS } from '@/systems/veterancy-tiers';
 import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { applyResearchGain } from './tech-completion-system';
-import { isOnAnotherLandmass } from './landmass-tagger';
+import { isOnAnotherLandmass } from '@/domain/world';
 import { lehmerRng } from '@/kernel/deterministic-rng';
 import { withUnit } from '@/systems/unit-record';
 import { withMajorCiv, requireMajorCiv } from '@/systems/civilization-liveness';

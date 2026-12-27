@@ -21,17 +21,17 @@ import { describe, expect, it } from 'vitest';
  * wrapping and map bounds are enforced in one place. A listed entry whose count changes fails too,
  * so the list cannot go stale.
  */
-const ROOTS = ['src/kernel', 'src/systems', 'src/engine/ai', 'src/core', 'src/engine', 'src/adapters/ui', 'src/application', 'src/adapters/input', 'src/adapters/renderer', 'src/adapters/storage'];
+const ROOTS = ['src/kernel', 'src/domain', 'src/systems', 'src/engine/ai', 'src/core', 'src/engine', 'src/adapters/ui', 'src/application', 'src/adapters/input', 'src/adapters/renderer', 'src/adapters/storage'];
 const CANONICAL = new Set(['src/kernel/hex-utils.ts', 'src/kernel/deterministic-hex-plane.ts']);
 
 const DISTANCE_ALLOWED: Record<string, { count: number; why: string }> = {};
 
 const NEIGHBOUR_ALLOWED: Record<string, { count: number; why: string }> = {
-  'src/systems/river-system.ts': {
+  'src/domain/world/rivers.commands.ts': {
     count: 1,
     why: 'river courses during map generation; changing it re-rolls the world for every existing seed, a separate decision',
   },
-  'src/systems/map-validation.ts': {
+  'src/domain/world/map-validation.queries.ts': {
     count: 2,
     why: 'map-generation validation of start sites; changing it re-rolls the world for every existing seed, a separate decision',
   },

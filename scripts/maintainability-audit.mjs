@@ -67,7 +67,7 @@ const rel = file => relative(REPO_ROOT, file).split('\\').join('/');
 const fileSet = new Set(allFiles);
 
 // Every .ts under src/ is a production module. Generated map data used to be `*-map-data.ts` and was excluded here;
-// since #1456 it is JSON under src/systems/geo-data/, so the old pattern matched only the hand-written loader
+// since #1456 it is JSON under src/domain/world/geo-data/, so the old pattern matched only the hand-written loader
 // `geo-map-data.ts` and silently left it out of the cycle and cross-layer analysis (#2004).
 const productionFiles = allFiles;
 

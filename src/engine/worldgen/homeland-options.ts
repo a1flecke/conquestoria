@@ -2,11 +2,15 @@ import { requireIndex } from '@/kernel/record-entry';
 import type { HexCoord } from '@/kernel/hex';
 import type { HomelandBand, HomelandOption } from '@/core/types/homeland';
 import { createRng } from '@/kernel/deterministic-rng';
-import { MIN_MAJOR_CIV_START_DISTANCE } from '@/systems/start-spacing';
+import {
+  MIN_MAJOR_CIV_START_DISTANCE,
+  isValidStartTile,
+  type PolarRowBand,
+  createStartQualityIndex,
+  type StartQualityIndex,
+  type StartQualityMap,
+} from '@/domain/world';
 import { mapDistance, hexKey, mapHexesInRange } from '@/kernel/hex-utils';
-import { isValidStartTile } from '@/systems/map-validation';
-import type { PolarRowBand } from '@/systems/geo-latitude';
-import { createStartQualityIndex, type StartQualityIndex, type StartQualityMap } from '@/systems/start-quality';
 import { START_SELECTION, selectStartSites, type ScoredSite } from '@/engine/worldgen/start-site-selection';
 
 /**

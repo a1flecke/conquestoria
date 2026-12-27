@@ -17,14 +17,13 @@ import {
   formatCityFoundingBlockerMessage,
   getCityFoundingBlockers,
   getCulturalTerritoryRadius,
-  isCityCenterTerrain,
-  MIN_CITY_CENTER_DISTANCE,
   normalizeCityWorkClaims,
   processTerritoryFrontiers,
   recalculateTerritory,
   TERRITORY_PRESSURE_BALANCE,
   type TerritoryResolution,
 } from '@/systems/city-territory-system';
+import { isCityCenterTerrain, MIN_CITY_CENTER_DISTANCE } from '@/domain/world/city-sites.queries';
 import { WONDER_DEFINITIONS } from '@/systems/wonder-definitions';
 import { owned, ownedAll } from '../helpers/owned-state';
 

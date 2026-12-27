@@ -2,7 +2,7 @@ import type { HexCoord } from '@/kernel/hex';
 import { cityFollowsOwnFaith } from '@/systems/city-availability';
 import { hasDiscoveredMinorCiv } from '@/systems/discovery-system';
 import { mapDistance } from '@/kernel/hex-utils';
-import { areTaggedLandmassesConnected } from '@/systems/landmass-tagger';
+import { areTaggedLandmassesConnected } from '@/domain/world';
 import { isPreachTargetEligible } from '@/systems/religion-system';
 import { takeFeasible } from './ai-feasible-shortlist';
 import { createOperationalRouting, getOperationalRoute } from './ai-operational-routing';

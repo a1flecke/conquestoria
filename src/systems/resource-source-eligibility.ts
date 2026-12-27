@@ -14,7 +14,7 @@
 import type { GameState, HexCoord, ResourceType } from '@/core/types';
 import { isAlwaysHostilePair } from '@/kernel/owner-kind';
 import { hexKey } from '@/kernel/hex-utils';
-import { mapResourceOutpostKeys, mapUnitsByHexKey } from './map-tile-keys';
+import { mapResourceOutpostKeys, mapUnitsByHexKey } from '@/domain/world';
 import { isAtWar } from './diplomacy-queries';
 import { RESOURCE_DEFINITIONS, type ResourceDefinition } from './resource-definitions';
 import { once } from '@/kernel/memoize';

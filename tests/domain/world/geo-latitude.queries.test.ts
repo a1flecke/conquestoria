@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { GEO_LATITUDE_BOUNDS, POLAR_LATITUDE_CUTOFF, getPolarRowBand, isPolarRow } from '@/systems/geo-latitude';
+import { GEO_LATITUDE_BOUNDS, POLAR_LATITUDE_CUTOFF, getPolarRowBand, isPolarRow } from '@/domain/world/geo-latitude.queries';
 
 describe('geographic latitude bands', () => {
   it('uses a 62 degree polar cut-off', () => {
@@ -30,7 +30,7 @@ describe('geographic latitude bands', () => {
     expect(GEO_LATITUDE_BOUNDS.earth).toEqual({ latMin: -80, latMax: 80 });
     expect(GEO_LATITUDE_BOUNDS['old-world']).toEqual({ latMin: -40, latMax: 70 });
     expect(GEO_LATITUDE_BOUNDS['new-world']).toEqual({ latMin: -60, latMax: 75 });
-    const script = readFileSync(resolve(__dirname, '../../scripts/generate-earth-maps.ts'), 'utf8');
+    const script = readFileSync(resolve(__dirname, '../../../scripts/generate-earth-maps.ts'), 'utf8');
     expect(script).toContain('GEO_LATITUDE_BOUNDS');
     // the three map-script bounds no longer carry their own latitude literals
     for (const literal of ['latMin: -80, latMax: 80', 'latMin: -40, latMax: 70', 'latMin: -60, latMax: 75']) {

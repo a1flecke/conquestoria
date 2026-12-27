@@ -1,4 +1,4 @@
-import type { GeographicMapScript } from './geo-map-data';
+import type { GeographicMapScript } from './geo-map-data.queries';
 
 /**
  * Latitude extent of each geographic map script: the one source shared by the map generator

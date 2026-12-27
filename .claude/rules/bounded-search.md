@@ -2,6 +2,7 @@
 paths:
   - "src/engine/ai/**"
   - "src/kernel/**"
+  - "src/domain/**"
   - "src/systems/**"
   - "src/core/**"
   - "src/engine/**"

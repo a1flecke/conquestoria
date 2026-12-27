@@ -6,8 +6,8 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState, HexCoord, StartStyle } from '@/core/types';
 import { createHotSeatGame, createNewGame } from '@/engine/setup/game-state';
-import { createStartQualityIndex } from '@/systems/start-quality';
-import { describeStartPreferenceFacts } from '@/systems/start-preferences';
+import { createStartQualityIndex } from '@/domain/world/start-quality.queries';
+import { describeStartPreferenceFacts } from '@/domain/world/start-preferences.queries';
 import { simTimeout } from '../helpers/sim-timeout';
 
 const SEEDS = 12;

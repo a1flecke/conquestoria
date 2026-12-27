@@ -34,9 +34,8 @@ import { foundCity } from '@/systems/city-system';
 import {
   canFoundCityAt,
   cityDistance,
-  isCityCenterTerrain,
-  MIN_CITY_CENTER_DISTANCE,
 } from '@/systems/city-territory-system';
+import { isCityCenterTerrain, MIN_CITY_CENTER_DISTANCE } from '@/domain/world/city-sites.queries';
 import { hexKey } from '@/kernel/hex-utils';
 import { getMajorCivBlockadeCityIds } from '@/systems/blockade-system';
 import { canUnloadUnitFromTransport } from '@/systems/transport-system';

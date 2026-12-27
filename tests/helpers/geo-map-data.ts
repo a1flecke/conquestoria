@@ -6,7 +6,7 @@ import {
   setGeoMapDataFetcher,
   type GeoMapData,
   type GeographicMapScript,
-} from '@/systems/geo-map-data';
+} from '@/domain/world/geo-map-data.queries';
 
 /**
  * Geographic tile/river data is a JSON asset loaded on demand (#1456), and `createNewGame` /
@@ -20,7 +20,7 @@ export function readGeoMapDataFromDisk(script: GeographicMapScript): GeoMapData 
   let data = cache.get(script);
   if (!data) {
     // Vitest runs from the repo root; import.meta.url is not a file URL under the jsdom environment.
-    const path = resolve(process.cwd(), `src/systems/geo-data/${script}-map.json`);
+    const path = resolve(process.cwd(), `src/domain/world/geo-data/${script}-map.json`);
     data = JSON.parse(readFileSync(path, 'utf8')) as GeoMapData;
     cache.set(script, data);
   }

@@ -3,9 +3,9 @@ import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameMap, HexTile, TerrainType } from '@/core/types';
 import { generateMap, findStartPositions } from '@/engine/worldgen/map-generator';
-import { MIN_MAJOR_CIV_START_DISTANCE } from '@/systems/start-spacing';
+import { MIN_MAJOR_CIV_START_DISTANCE } from '@/domain/world/start-spacing.queries';
 import { hexDistance, wrappedHexDistance } from '@/kernel/deterministic-hex-plane';
-import { createStartQualityIndex } from '@/systems/start-quality';
+import { createStartQualityIndex } from '@/domain/world/start-quality.queries';
 import { assignHomelandRoom, describeHomelandSite, selectHomelandOptions } from '@/engine/worldgen/homeland-options';
 
 function buildMap(

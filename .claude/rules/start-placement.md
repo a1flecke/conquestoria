@@ -1,13 +1,9 @@
 ---
 paths:
-  - "src/systems/start-*.ts"
+  - "src/domain/world/**"
   - "src/engine/worldgen/**"
   - "src/kernel/min-cost-assignment.ts"
-  - "src/systems/geo-*.ts"
-  - "src/systems/geo-data/**"
-  - "src/systems/*-start-anchors.ts"
   - "src/engine/setup/game-state.ts"
-  - "src/core/types/start-style.ts"
   - "src/core/types/homeland.ts"
   - "src/adapters/ui/homeland-panel.ts"
   - "src/adapters/ui/start-style-copy.ts"
@@ -18,6 +14,7 @@ paths:
   - "src/application/controllers/campaign-entry-controller.ts"
   - "scripts/generate-earth-maps.ts"
   - "scripts/version-sw-cache.mjs"
+  - "tests/domain/world/**"
   - "tests/systems/start-*"
   - "tests/systems/geo-*"
   - "tests/systems/fair-start-top-up.test.ts"
@@ -33,7 +30,7 @@ Start quality, start style, the turn-1 homeland choice and geographic map data. 
 
 ## Start quality: one definition for every placer (design 2026-11-25)
 
-- **`start-quality.ts` is the one definition** (`createStartQualityIndex(map, { polarRows })`): a site is judged by its
+- **`start-quality.queries.ts` is the one definition** (`createStartQualityIndex(map, { polarRows })`): a site is judged by its
   own land (water never counts as farmland). `START_FLOORS` has a `major` and a `city-state` row; a placed start never
   fails its row. Tune numbers in that table only, never per map.
 - **`start-site-selection.ts` is the one selection** (distance is a hard constraint, the objective is the weakest
@@ -42,19 +39,19 @@ Start quality, start style, the turn-1 homeland choice and geographic map data. 
 - **No silent fallback:** generated maps throw `StartPlacementError` and retry up to `GENERATED_MAP_ATTEMPTS` derived
   seeds before `GameCreationError`; real-world maps return `insufficient-separated-sites`; a city-state with no livable
   site is skipped, never stranded.
-- **Real-world capacity is measured** (`geo-start-capacity-data.ts`, regenerated with `UPDATE_GEO_START_CAPACITY=1` on
-  `geo-start-capacity.test.ts`) and caps the civilization count. Re-measure after regenerating maps.
+- **Real-world capacity is measured** (`geo-start-capacity.catalog.ts`, regenerated with `UPDATE_GEO_START_CAPACITY=1` on
+  `geo-start-capacity.queries.test.ts`) and caps the civilization count. Re-measure after regenerating maps.
 - **Real-world map data comes only from `scripts/generate-earth-maps.ts`** (`yarn generate-maps`); land is never
   `coast`, and every homeland snaps to livable land (`geo-map-terrain-quality.test.ts`).
 - **True Start** places each civilization at its homeland moved to the nearest livable land; a homeland too close to an
   earlier one is placed by the shared selection. `KNOWN_START_VIOLATIONS` is empty and must stay empty.
 - **Enforced by** `start-outcome-matrix.test.ts` (every script × size × mode, solo and hot seat; a two-way ratchet over
-  `start-outcome-known-violations.ts`), `start-quality.test.ts`, `start-site-selection.test.ts` and the architecture
-  rule on who imports the selection. `start-viability.ts` stays the in-game "is this start trapped" check.
+  `start-outcome-known-violations.ts`), `start-quality.queries.test.ts`, `start-site-selection.test.ts` and the architecture
+  rule on who imports the selection. `start-viability.queries.ts` stays the in-game "is this start trapped" check.
 
 ## Start style: Fair / Varied / Wild (#1837, PR #1847)
 
-- **One table, `START_STYLE_RULES` (`start-style.ts`)**: band, pick noise, `preferEven`, preference weight, top-up.
+- **One table, `START_STYLE_RULES` (`start-style.catalog.ts`)**: band, pick noise, `preferEven`, preference weight, top-up.
   The floor and distance rules are identical in every style; difficulty never changes placement.
 - **Opt-in at the engine:** an absent `GameSettings.startStyle` resolves to `LEGACY_START_STYLE_RULES` (byte-identical
   placement). Solo setup sends Varied, hot seat review Fair; copy is in `start-style-copy.ts`.
@@ -63,7 +60,7 @@ Start quality, start style, the turn-1 homeland choice and geographic map data. 
   reassigned.
 - **Fair top-up** (`normaliseFairStarts`, own seeded stream) adds up to `FAIR_TOP_UP_MAX_PER_START` resources to starts
   below the median.
-- Pinned by `start-style.test.ts`, `start-preferences.test.ts`, `fair-start-top-up.test.ts`,
+- Pinned by `start-style.catalog.test.ts`, `start-preferences.queries.test.ts`, `fair-start-top-up.test.ts`,
   `start-style-creation.test.ts` and the style configs of the outcome matrix.
 
 ## Turn-1 homeland choice (#1837, PRs #1841 and #1842)
@@ -96,11 +93,11 @@ A human may be offered up to three homelands on turn 1, solo and hot seat. The A
 
 ## Geographic map data is loaded on demand (#1456)
 
-- **One owner, `geo-map-data.ts`:** `loadGeoMapData(script)` is single-flight and clears a failed flight;
+- **One owner, `geo-map-data.queries.ts`:** `loadGeoMapData(script)` is single-flight and clears a failed flight;
   `getLoadedGeoMapData` throws `GeoMapDataNotLoadedError` rather than substituting a map. Nothing else names the JSON
   files (`geo-map-data-boundary.test.ts`).
 - **The loader `fetch`es a JSON asset; never turn it back into `import()`** (a failed dynamic import cannot be retried).
 - **A caller that can create a geographic campaign awaits the load first** (`campaign-entry-controller.ts`, the dev
-  scenario loader). Start anchors (`*-start-positions.ts`) stay eager.
+  scenario loader). Start anchors (`*-start-anchors.catalog.ts`) stay eager.
 - **Offline:** the build adds the three JSON files to the service worker precache and fails if one is missing.
 - Tests creating a geographic game call `preloadGeoMapData()` (`tests/helpers/geo-map-data.ts`).

@@ -19,7 +19,7 @@ import { seededLcg } from '@/kernel/deterministic-rng';
 import type { GameMap, HexCoord, HexTile, UnitType } from '@/core/types';
 import * as hexUtils from '@/kernel/hex-utils';
 import { hexKey } from '@/kernel/hex-utils';
-import { withMapTileKeyCache } from '@/systems/map-tile-keys';
+import { withMapTileKeyCache } from '@/domain/world/map-tile-keys.queries';
 import { hexNeighbors, getWrappedHexNeighbors, hexDistance, wrappedHexDistance } from '@/kernel/deterministic-hex-plane';
 import { simTimeout } from '../helpers/sim-timeout';
 
