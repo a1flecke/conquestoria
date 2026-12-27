@@ -316,7 +316,6 @@ describe('spawnGeneralForCiv', () => {
     const result = spawnGeneralForCiv(state, 'player', romeGeneral.id);
 
     const spawned = Object.values(result.units).find(u => u.type === 'great_general' && u.owner === 'player');
-    expect(spawned).toBeDefined();
     expect(spawned!.generalDefinitionId).toBe(romeGeneral.id);
     expect(spawned!.generalNoCommandThisTurn).toBe(true);
     expect(spawned!.position).toEqual(capital.position);
@@ -395,9 +394,8 @@ describe('spawnGeneralForCiv', () => {
     state.units[foreign.id] = foreign;
     owned(state.civilizations, foreignCivId).units.push(foreign.id);
     const occupied = new Set(Object.values(state.units).map(unit => hexKey(unit.position)));
-    const exit = mapNeighbors(state.map, capital.position).find(coord =>
-      Boolean(state.map.tiles[hexKey(coord)]) && !occupied.has(hexKey(coord)));
-    expect(exit, 'fixture needs a free neighbour').toBeDefined();
+    const exit = fixtureValue(mapNeighbors(state.map, capital.position).find(coord =>
+      Boolean(state.map.tiles[hexKey(coord)]) && !occupied.has(hexKey(coord))));
     owned(state, 'map').tiles[hexKey(exit!)] = { ...draftOf(state.map.tiles[hexKey(exit!)]!), terrain: 'grassland', elevation: 'lowland' };
     state.pendingGeneralCandidateChoices = [{ civId: 'player', candidateDefinitionIds: ['gen_caesar'], triggerEventLabel: 'x' }];
 
@@ -668,8 +666,10 @@ describe('#544 MR4 — retireGeneralsAtTurnEnd', () => {
   });
 
   it('leaves a General with charges remaining untouched', () => {
-    const result = retireGeneralsAtTurnEnd(setup(2), 'player').state;
-    expect(result.units['gen-1']).toBeDefined();
+    const state = setup(2);
+    const result = retireGeneralsAtTurnEnd(state, 'player');
+    expect(result.state.units['gen-1']).toEqual(state.units['gen-1']);
+    expect(result.events).toEqual([]);
   });
 
   it('writes outcome, retiredTurn, endOfCareerLine, and heroicCommandsUsed to generalHistory', () => {
@@ -678,7 +678,7 @@ describe('#544 MR4 — retireGeneralsAtTurnEnd', () => {
     const entry = fixtureValue(result.civilizations.player).generalHistory!.find(e => e.unitId === 'gen-1')!;
     expect(entry.outcome).toBe('retired');
     expect(entry.retiredTurn).toBe(7);
-    expect(entry.endOfCareerLine).toBeTruthy();
+    expect(entry.endOfCareerLine).toMatch(/^Julius Caesar retired after a distinguished career\./);
     expect(entry.heroicCommandsUsed).toBe(3);
   });
 
@@ -724,11 +724,6 @@ describe('#544 MR4 — retireGeneralsAtTurnEnd', () => {
     // Nothing left to retire: a second end-of-turn pass must not announce it again.
     published({ emit } as unknown as EventBus, retireGeneralsAtTurnEnd(after, 'player'));
     expect(emit.mock.calls.filter(([name]) => name === 'general:retired')).toHaveLength(1);
-  });
-
-  it('#544 MR4 review fix: is safe to call with no bus at all (bus is optional)', () => {
-    const state = { ...setup(3), turn: 7 };
-    expect(() => retireGeneralsAtTurnEnd(state, 'player').state).not.toThrow();
   });
 
   it('#888 — retires a General backed by a generated identity and names it in the end-of-career line', () => {
@@ -845,7 +840,6 @@ describe('#544 MR5 — AI civs acquire Generals automatically', () => {
 
     const aiUnits = result.civilizations[aiId]!.units.map(id => result.units[id]);
     const generalUnit = aiUnits.find(u => u?.type === 'great_general');
-    expect(generalUnit).toBeDefined();
     expect(generalUnit!.generalDefinitionId!.startsWith('generated:')).toBe(true);
     // the identity is persisted and resolvable
     expect(result.generatedGenerals?.[generalUnit!.generalDefinitionId!]?.origin).toBe('generated');
@@ -910,7 +904,7 @@ describe('#885 specialty-resolved effective command stats + retirement', () => {
       { unitId: 'g2', generalDefinitionId: 'gen_shaka', spawnedTurn: 1 },
     ];
     const after = retireGeneralsAtTurnEnd(state, 'player').state;
-    expect(after.units['g']).toBeDefined();     // 3/4 charges -> still active
+    expect(after.units['g']).toEqual(state.units['g']);     // 3/4 charges -> still active
     expect(after.units['g2']).toBeUndefined();  // 4/4 -> retired
   });
 });

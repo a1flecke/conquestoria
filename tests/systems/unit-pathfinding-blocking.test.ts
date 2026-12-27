@@ -56,7 +56,6 @@ describe('#998 findPath and blocking map entities', () => {
 
     const path = findPath({ q: 0, r: 1 }, { q: 3, r: 1 }, map, 'land', { blockedHexKeys: blocked });
 
-    expect(path).not.toBeNull();
     for (const coord of path!) {
       expect(blocked.has(hexKey(coord))).toBe(false);
     }
@@ -70,7 +69,6 @@ describe('#998 findPath and blocking map entities', () => {
 
     const path = findPath({ q: 0, r: 1 }, { q: 3, r: 1 }, map, 'land');
 
-    expect(path).not.toBeNull();
     expect(path).toHaveLength(4);
   });
 
@@ -80,7 +78,6 @@ describe('#998 findPath and blocking map entities', () => {
 
     const path = findPath({ q: 0, r: 1 }, { q: 3, r: 1 }, map, 'land', { blockedHexKeys: blocked });
 
-    expect(path).not.toBeNull();
     expect(path![path!.length - 1]).toEqual({ q: 3, r: 1 });
   });
 });

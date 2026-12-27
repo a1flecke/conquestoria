@@ -86,7 +86,6 @@ describe('#1508 MR11 — atomic gold settlement', () => {
     owned(state.civilizations, seller).gold = 10;
 
     const settled = settleGoldTransfers(state, { [buyer]: 20 }, { [seller]: 15, [buyer]: 2 });
-    expect(settled).not.toBeNull();
     expect(settled!.civilizations[buyer]!.gold).toBe(32);
     expect(settled!.civilizations[seller]!.gold).toBe(25);
     expect(state.civilizations[buyer]!.gold).toBe(50);

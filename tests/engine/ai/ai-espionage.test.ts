@@ -879,10 +879,8 @@ describe('AI capture verdict', () => {
 
     // After the AI verdict, the spy must not still be in 'captured' status
     const spyAfter = result.espionage?.['player']?.spies['spy-p1'];
-    // Spy may be undefined (executed), in 'cooldown' (expelled), or 'interrogated'
-    if (spyAfter !== undefined) {
-      expect(spyAfter.status).not.toBe('captured');
-    }
+    // Spy may be gone (executed), in 'cooldown' (expelled), or 'interrogated'
+    expect(spyAfter?.status).not.toBe('captured');
   });
 
   it('bilateral diplomacy is applied when AI expels a spy', () => {

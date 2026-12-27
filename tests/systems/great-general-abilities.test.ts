@@ -492,7 +492,7 @@ describe('getSeizeTheMomentEligibleUnits / issueSeizeTheMoment', () => {
     const pool = getSeizeTheMomentEligibleUnits(state, 'gen-1');
     expect(pool.eligible.map(e => e.unitId)).toEqual(['unit-1']);
     expect(fixtureValue(pool.eligible[0]).spendable).toBe(false);
-    expect(fixtureValue(pool.eligible[0]).reason).toBeTruthy();
+    expect(fixtureValue(pool.eligible[0]).reason).toBe('No target or open tile in reach.');
 
     const result = issueSeizeTheMoment(state, 'gen-1', ['unit-1']);
     expect(result).toBe(state); // nothing spendable -> no charge spent
@@ -667,8 +667,7 @@ describe('getLastStandPreview / issueLastStand', () => {
   it('issuing sets lastStandHold on every affected unit, sharing one formationId', () => {
     const result = issueLastStand(setup(), 'gen-1', { q: 1, r: 0 });
     const hold = fixtureValue(result.units['unit-1']).lastStandHold;
-    expect(hold).toBeDefined();
-    expect(hold!.formationId).toBeTruthy();
+    expect(hold!.formationId).toMatch(/\S/);
     expect(hold!.defenseBonusMultiplier).toBeGreaterThan(1);
   });
 
@@ -783,7 +782,7 @@ describe('resolveLastStandDefenseBonus', () => {
     const unit = makeUnit({ lastStandHold: { formationId: 'f1', defenseBonusMultiplier: 1.15, expiresTurn: 10 } });
     const result = resolveLastStandDefenseBonus(unit, 8);
     expect(result.multiplier).toBe(1.15);
-    expect(result.label).toBeTruthy();
+    expect(result.label).toBe('Last Stand +15%');
   });
 
   it('returns multiplier 1 once expired', () => {
@@ -1102,7 +1101,7 @@ describe('the breach marker (#939)', () => {
       ...state,
       cities: { fort: { ...state.cities.fort!, breach: createCityBreach('player', 'gen_mehmed', 30, 2) } },
     };
-    expect(expireCityBreaches({ ...open, turn: 30 }).cities.fort!.breach).toBeDefined();
+    expect(expireCityBreaches({ ...open, turn: 30 }).cities.fort!.breach).toEqual(open.cities.fort!.breach);
     expect(expireCityBreaches({ ...open, turn: 31 }).cities.fort!.breach).toBeUndefined();
   });
 
@@ -1120,7 +1119,6 @@ describe('the breach marker (#939)', () => {
       ...base,
       cities: { ...base.cities, [cityId]: { ...base.cities[cityId]!, breach: createCityBreach(other, 'gen_mehmed', base.turn, 1) } },
     };
-    expect(state.cities[cityId]!.breach).toBeDefined();
     expect(processTurn(state, new EventBus()).cities[cityId]?.breach).toBeUndefined();
   });
 
@@ -1215,12 +1213,12 @@ describe('issueBreach (#939)', () => {
   });
 
   it.each([
-    ['not at war', { atWar: false }],
-    ['not currently visible', { visible: false }],
-  ])('refuses a city that is %s, spends nothing and says why', (_label, options) => {
+    ['not at war', { atWar: false }, 'Choose a visible hostile city within your General\'s command range whose walls are not already open.'],
+    ['not currently visible', { visible: false }, 'No such General or city.'],
+  ])('refuses a city that is %s, spends nothing and says why', (_label, options, denial) => {
     const state = makeBreachSiege(options);
     expect(getBreachTargetCityIds(state, 'gen')).toEqual([]);
-    expect(getBreachPreview(state, 'gen', 'fort').denial).toBeTruthy();
+    expect(getBreachPreview(state, 'gen', 'fort').denial).toBe(denial);
     expect(issueBreach(state, 'gen', 'fort')).toBe(state);
   });
 
@@ -1334,7 +1332,6 @@ describe('the Breach moment the player sees (#939)', () => {
     const before = makeBreachSiege();
     const after = issueBreach(before, 'gen', 'fort');
     const moment = describeGeneralAbilityMoment('breach', before, after, 'gen');
-    expect(moment).not.toBeNull();
     expect(moment!.kind).toBe('breach');
     expect(moment!.affectedCoords).toEqual([BREACH_CITY]);
     expect(moment!.summary).toContain('Fort Hesse');

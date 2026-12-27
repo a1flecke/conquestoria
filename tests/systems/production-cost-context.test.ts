@@ -169,12 +169,10 @@ describe('#984 B — every consumer agrees on the cost of the same item', () => 
     }];
     const candidates = generateAIProductionCandidates(state, LAGGARD, city.id, demands, aggressive);
     const axeman = candidates.find(candidate => candidate.itemId === 'axeman');
-    expect(axeman, 'axeman is an AI production candidate').toBeDefined();
     expect(axeman!.productionTurns).toBe(Math.max(1, Math.ceil(canonical / output)));
 
     // Planning recommendation: same cost, same turns.
     const recommendation = getRecommendedIdleCityChoice(state, LAGGARD, city.id);
-    expect(recommendation).not.toBeNull();
     expect(recommendation!.cost).toBe(
       getContextualProductionCost(recommendation!.itemId, buildProductionCostContext(state, LAGGARD, city.id)),
     );
@@ -244,7 +242,7 @@ describe('#984 F — the builder discards no existing modifier', () => {
     rival.cities = [rivalCity.id];
 
     expect(buildProductionCostContext(state, LAGGARD, rivalCity.id).city).toBeNull();
-    expect(buildProductionCostContext(state, LAGGARD, city.id).city).not.toBeNull();
+    expect(buildProductionCostContext(state, LAGGARD, city.id).city).toEqual({ buildings: city.buildings });
     expect(buildProductionCostContext(state, 'no-such-civ', city.id))
       .toEqual(createProductionCostContext({ city: null }));
   });

@@ -53,7 +53,7 @@ describe('war history system (#991)', () => {
   describe('sovereignty transaction sequences', () => {
     it('the active-history invariant detects stale wars and dead combatants but preserves concluded history', () => {
       const state = declareMajorWar(makeSovereigntyFixture(), 'player-1', 'player-2');
-      expect(() => assertActiveWarHistoryIntegrity(state)).not.toThrow();
+      assertActiveWarHistoryIntegrity(state);
       const stale = structuredClone(state);
       ownedDiplomacy(owned(stale.civilizations, 'player-1')).atWarWith = [];
       ownedDiplomacy(owned(stale.civilizations, 'player-2')).atWarWith = [];
@@ -62,7 +62,7 @@ describe('war history system (#991)', () => {
       owned(dead.civilizations, 'player-2').isEliminated = true;
       expect(() => assertActiveWarHistoryIntegrity(dead)).toThrow('nonliving active participant');
       const ended = makeMajorPeace(state, 'player-1', 'player-2');
-      expect(() => assertActiveWarHistoryIntegrity(ended)).not.toThrow();
+      assertActiveWarHistoryIntegrity(ended);
       expect(fixtureValue(Object.values(ended.wars!)[0]).events.length).toBeGreaterThan(0);
     });
 
@@ -143,7 +143,6 @@ describe('war history system (#991)', () => {
       const state = makeWarHistoryFixture();
       const next = declareWarRecord(state, 'attacker', 'defender', state.turn);
       const record = findActiveWarForCiv(next, 'attacker');
-      expect(record).toBeDefined();
       expect(record!.originalAggressorId).toBe('attacker');
       expect(record!.originalDefenderId).toBe('defender');
       expect(sideOf(record!, 'attacker')).toBe('aggressor');
@@ -363,7 +362,6 @@ describe('war history system (#991)', () => {
       next = clearMutualContact(next, 'bystander', 'defender');
       const warId = findActiveWarForCiv(next, 'attacker')!.id;
       const presentation = getWarPresentationForViewer(next, 'bystander', warId);
-      expect(presentation).not.toBeNull();
       const defenderRow = presentation!.participants.find(p => p.side === 'defender')!;
       expect(defenderRow.civId).toBeNull();
       expect(defenderRow.name).toBe('an unknown civilization');
@@ -376,7 +374,6 @@ describe('war history system (#991)', () => {
       const next = declareWarRecord(state, 'attacker', 'defender', state.turn);
       const warId = findActiveWarForCiv(next, 'attacker')!.id;
       const presentation = getWarPresentationForViewer(next, 'attacker', warId);
-      expect(presentation).not.toBeNull();
       expect(presentation!.participants.every(p => p.civId !== null)).toBe(true);
     });
   });
@@ -407,7 +404,7 @@ describe('war history system (#991)', () => {
       expect(isActiveParticipant(next.wars![warId]!, 'attacker')).toBe(true);
       expect(next.wars![warId]!.endTurn).toBeUndefined();
       next = makeMajorPeace(next, 'attacker', 'bystander');
-      expect(next.wars![warId]!.endTurn).toBeDefined();
+      expect(next.wars![warId]!.endTurn).toBe(next.turn);
     });
 
     it('partial peace preserves the enemy participant while a released vassal still fights', () => {
@@ -440,9 +437,8 @@ describe('war history system (#991)', () => {
       expect(fixtureValue(next.civilizations.vassal).diplomacy.vassalage.overlord).toBeNull();
       expect(fixtureValue(next.civilizations.vassal).diplomacy.atWarWith).toEqual(expect.arrayContaining(['attacker', 'defender']));
       const independenceWar = findActiveWarBetween(next, 'vassal', 'attacker');
-      expect(independenceWar).toBeDefined();
       expect(sideOf(independenceWar!, 'vassal')).not.toBe(sideOf(independenceWar!, 'attacker'));
-      expect(findActiveWarBetween(next, 'vassal', 'defender')).toBeDefined();
+      expect(isActiveParticipant(fixtureValue(findActiveWarBetween(next, 'vassal', 'defender')), 'vassal')).toBe(true);
       expect(resolveIndependence(next, 'vassal', 'attacker', false, new EventBus())).toBe(next);
     });
 
@@ -472,7 +468,6 @@ describe('war history system (#991)', () => {
       const state = makeWarHistoryFixture();
       const next = declareMajorWar(state, 'attacker', 'defender');
       const record = findActiveWarForCiv(next, 'attacker');
-      expect(record).toBeDefined();
       expect(record!.originalAggressorId).toBe('attacker');
       expect(record!.originalDefenderId).toBe('defender');
     });
@@ -491,7 +486,7 @@ describe('war history system (#991)', () => {
       let next = declareMajorWar(state, 'attacker', 'defender');
       const warId = findActiveWarForCiv(next, 'attacker')!.id;
       next = makeMajorPeace(next, 'attacker', 'defender');
-      expect(next.wars![warId]!.endTurn).toBeDefined();
+      expect(next.wars![warId]!.endTurn).toBe(next.turn);
       expect(next.wars![warId]!.outcome).toBe('white-peace');
     });
 
@@ -554,7 +549,7 @@ describe('war history system (#991)', () => {
       const record = next.wars![warId]!;
       expect(record.events.some(e => e.type === 'settlement-signed')).toBe(true);
       expect(record.outcome).toBe('settled');
-      expect(record.endTurn).toBeDefined();
+      expect(record.endTurn).toBe(next.turn);
     });
 
     it('declareWarRecord is a no-op when aggressorId equals defenderId', () => {

@@ -779,7 +779,7 @@ describe('transport system', () => {
       expect(fixtureValue(result.state.units['transport-1']).cargoUnitIds).toEqual(['warrior-1']);
       expect(fixtureValue(result.state.units['warrior-1']).transportId).toBe('transport-1');
       expect(fixtureValue(result.state.units['warrior-1']).position).toEqual(fixtureValue(result.state.units['transport-1']).position);
-      expect(() => assertCargoReciprocity(result.state)).not.toThrow();
+      assertCargoReciprocity(result.state);
     });
 
     it('a successful unload clears BOTH the manifest and the back-pointer', () => {
@@ -798,7 +798,7 @@ describe('transport system', () => {
       if (!result.ok) return;
       expect(fixtureValue(result.state.units['transport-1']).cargoUnitIds).toEqual([]);
       expect(fixtureValue(result.state.units['warrior-1']).transportId).toBeUndefined();
-      expect(() => assertCargoReciprocity(result.state)).not.toThrow();
+      assertCargoReciprocity(result.state);
     });
 
     it('an illegal unload (non-adjacent destination) returns the input state untouched', () => {

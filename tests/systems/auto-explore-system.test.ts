@@ -96,8 +96,7 @@ describe('auto-explore-system', () => {
 
     const order = chooseAutoExploreMove(state, unitId);
 
-    expect(order).toBeDefined();
-    expect(order?.to).not.toEqual({ q: 3, r: 1 });
+    expect(fixtureValue(order ?? undefined).to).not.toEqual({ q: 3, r: 1 });
   });
 
   // #1693: the chooser checked each destination against the land-only cost table, where ocean and coast cost
@@ -117,7 +116,6 @@ describe('auto-explore-system', () => {
 
     const order = chooseAutoExploreMove(state, ship.id);
 
-    expect(order).not.toBeNull();
     const destination = state.map.tiles[hexKey(order!.to)]!;
     expect(Number.isFinite(getMovementCostForUnitInContext(ship, destination.terrain, { completedTechs: [] }))).toBe(true);
     expect(applyAutoExploreOrder(state, ship.id)?.ok).toBe(true);
@@ -131,7 +129,7 @@ describe('auto-explore-system', () => {
 
     expect(state.units[unitId]?.automation?.mode).toBe('auto-explore');
     expect(result).toMatchObject({ ok: false, reason: 'no-target' });
-    expect(result?.state.units[unitId]).toBeDefined();
+    expect(result?.state.units[unitId]?.id).toBe(unitId);
     expect(result?.state.units[unitId]?.automation).toBeUndefined();
   });
 

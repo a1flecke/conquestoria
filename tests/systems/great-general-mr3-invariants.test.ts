@@ -121,6 +121,6 @@ describe('#888 — generated-fallback path preserves the MR3 invariants', () => 
     expect(unit?.generalDefinitionId).toBe(chosenId);
     expect(fixtureValue(spawned.civilizations.player).generalHistory!.some(e => e.generalDefinitionId === chosenId)).toBe(true);
     // and its identity is still resolvable afterwards (registry carried through)
-    expect(spawned.generatedGenerals?.[chosenId]?.name).toBeTruthy();
+    expect(spawned.generatedGenerals?.[chosenId]?.name).toMatch(/\S/);
   });
 });

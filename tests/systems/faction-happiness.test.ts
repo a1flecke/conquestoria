@@ -125,9 +125,10 @@ describe('computeUnrestPressure with happiness', () => {
     expect(pressureZeroHappy - pressureThreeHappy).toBe(6);
   });
 
-  it('test 20: omitting ownerHappiness arg defaults to 0 — no crash', () => {
-    const state = makeMinimalState();
-    expect(() => computeUnrestPressure('city-1', state)).not.toThrow();
+  it('test 20: omitting ownerHappiness arg defaults to 0', () => {
+    const state = makeMinimalState({ cityCount: 8, cityPosition: { q: 20, r: 0 }, atWarCount: 3, era: 2 });
+    expect(computeUnrestPressure('city-1', state)).toBe(computeUnrestPressure('city-1', state, 0));
+    expect(computeUnrestPressure('city-1', state)).toBeGreaterThan(0);
   });
 
   it('pressure cannot go negative (clamped to 0)', () => {
@@ -139,10 +140,13 @@ describe('computeUnrestPressure with happiness', () => {
 });
 
 describe('processFactionTurn with happiness', () => {
-  it('silk owned: processFactionTurn does not crash and applies happiness', () => {
-    const state = makeMinimalState({ cityCount: 8, atWarCount: 2, era: 2, silkOwned: true });
-    const bus = new EventBus();
-    expect(() => processFactionTurn(state, bus)).not.toThrow();
+  it('silk owned: the happiness is enough to prevent unrest at a borderline threshold', () => {
+    // One luxury is worth -2 pressure, so the base must sit at most 2 above the trigger.
+    const borderline = { cityCount: 8, cityPosition: { q: 14, r: 0 }, atWarCount: 3, era: 2 };
+    const without = processFactionTurn(makeMinimalState(borderline), new EventBus());
+    const withSilk = processFactionTurn(makeMinimalState({ ...borderline, silkOwned: true }), new EventBus());
+    expect(fixtureValue(without.cities['city-1']).unrestLevel).toBe(1);
+    expect(fixtureValue(withSilk.cities['city-1']).unrestLevel).toBe(0);
   });
 
   it('beast-slayer\'s feast (MR3 hunt crisis): +2 happiness -> -4 pressure is enough to prevent unrest at a borderline threshold', () => {

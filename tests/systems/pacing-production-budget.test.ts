@@ -30,7 +30,6 @@ describe('representative research timeline', () => {
       if (era >= 2) expect(hasReachedEraThreshold(timeline.completedTechIds, era)).toBe(true);
       for (const techId of timeline.completedTechIds) {
         const tech = TECH_TREE.find(candidate => candidate.id === techId);
-        expect(tech, techId).toBeDefined();
         expect(tech!.prerequisites.every(id => timeline.completedTechIds.includes(id))).toBe(true);
       }
     }
@@ -76,7 +75,6 @@ describe('representative building selection', () => {
       && !building.uniquePerEmpire
       && !building.coastalRequired
       && !(building.resourceRequired?.length));
-    expect(terminal).toBeDefined();
 
     const input = { completedTechs: TECH_TREE.map(tech => tech.id), completedBuildings: [] as string[] };
     const closure = getMissingRepresentativeBuildingClosure(terminal!, input);
@@ -97,7 +95,6 @@ describe('representative building selection', () => {
     }
 
     const selected = selectRepresentativeBuilding(input);
-    expect(selected).not.toBeNull();
     const originalPrerequisites = selected!.requiresBuildings;
     selected!.requiresBuildings = ['missing-representative-prerequisite'];
     try {

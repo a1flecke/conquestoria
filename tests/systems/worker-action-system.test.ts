@@ -355,7 +355,7 @@ describe('worker action system', () => {
     if (result.ok) return;
     expect(result.reason).toBe('invalid-action');
     expect(result.state.map.tiles['0,0']).toMatchObject({ improvement: 'none', improvementTurnsLeft: 0 });
-    expect(result.state.units['worker-1']).toBeDefined();
+    expect(result.state.units['worker-1']).toEqual(start.units['worker-1']);
   });
 
   it('still allows worker improvements on owned non-city tiles', () => {
@@ -474,7 +474,7 @@ describe('worker action system', () => {
     if (result.ok) return;
     expect(result.reason).toBe('no-charges');
     expect(result.state.map.tiles['0,0']).toMatchObject({ terrain: 'forest', improvement: 'none' });
-    expect(result.state.units['worker-1']).toBeDefined();
+    expect(result.state.units['worker-1']).toEqual(start.units['worker-1']);
   });
 
   it('rejects repeat-click mutation after the worker has already been removed', () => {

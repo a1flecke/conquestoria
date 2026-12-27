@@ -702,9 +702,8 @@ describe('missions', () => {
       const s2 = addSpy(createEspionageCivState(), spy);
       const s3 = startMissionState(s2, spy.id, 'scout_area');
       const { state: s4, events } = processSpyTurn(s3, 'success-seed');
-      if (events.some(e => e.type === 'mission_succeeded')) {
-        expect(fixtureValue(s4.spies[spy.id]).experience).toBeGreaterThan(0);
-      }
+      expect(events.map(e => e.type)).toContain('mission_succeeded');
+      expect(fixtureValue(s4.spies[spy.id]).experience).toBeGreaterThan(0);
     });
 
     it('decrements cooldown on cooldown spies', () => {

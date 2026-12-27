@@ -29,7 +29,7 @@ describe('the strategic constraint kind inventory (#1357)', () => {
       const row = STRATEGIC_CONSTRAINT_PRESENTATION[kind];
       expect(row.label.length, kind).toBeGreaterThan(2);
       expect(row.why.length, kind).toBeGreaterThan(20);
-      expect(row.advisor, kind).toBeTruthy();
+      expect(row.advisor, kind).toMatch(/\S/);
     }
     expect([...CONSTRAINT_KIND_ORDER].sort()).toEqual([...STRATEGIC_CONSTRAINT_KINDS].sort());
   });
@@ -39,7 +39,7 @@ describe('the strategic constraint kind inventory (#1357)', () => {
     state.turn = 5;
     for (const kind of STRATEGIC_CONSTRAINT_KINDS) {
       const digest: AssessmentDigest = { turn: 1, constraints: [{ kind, bucket: 'mid' }], victory: [] };
-      expect(readAssessmentDigest({ ...state, assessmentDigestByCiv: { [HUMAN_A]: digest } } as GameState, HUMAN_A), kind).toBeDefined();
+      expect(readAssessmentDigest({ ...state, assessmentDigestByCiv: { [HUMAN_A]: digest } } as GameState, HUMAN_A), kind).toEqual(digest);
     }
     const bad = { turn: 1, constraints: [{ kind: 'made-up', bucket: 'mid' }], victory: [] };
     expect(readAssessmentDigest({ ...state, assessmentDigestByCiv: { [HUMAN_A]: bad } } as unknown as GameState, HUMAN_A)).toBeUndefined();

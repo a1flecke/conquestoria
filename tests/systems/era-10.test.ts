@@ -49,19 +49,16 @@ describe('era 10 tech tree', () => {
 
   it('jet-aviation tech exists and unlocks jet_fighter', () => {
     const tech = era10Techs.find(t => t.id === 'jet-aviation');
-    expect(tech, 'jet-aviation not found').toBeDefined();
     expect(tech!.unlocksUnits).toContain('jet_fighter');
   });
 
   it('carrier-warfare tech exists and unlocks carrier', () => {
     const tech = era10Techs.find(t => t.id === 'carrier-warfare');
-    expect(tech, 'carrier-warfare not found').toBeDefined();
     expect(tech!.unlocksUnits).toContain('carrier');
   });
 
   it('nuclear-weapons tech unlocks nuclear_arsenal', () => {
     const tech = era10Techs.find(t => t.id === 'nuclear-weapons');
-    expect(tech).toBeDefined();
     expect(tech!.unlocksBuildings).toContain('nuclear_arsenal');
   });
 });
@@ -105,7 +102,6 @@ describe('era 10 carrier unit', () => {
 
   it('carrier has coastalRequired: true in TRAINABLE_UNITS', () => {
     const entry = TRAINABLE_UNITS.find(u => u.type === 'carrier');
-    expect(entry, 'carrier entry not found in TRAINABLE_UNITS').toBeDefined();
     expect(entry!.coastalRequired).toBe(true);
   });
 });
@@ -113,7 +109,6 @@ describe('era 10 carrier unit', () => {
 describe('era 10 national projects', () => {
   it('manhattan_project exists and has uniquePerEmpire', () => {
     const np = BUILDINGS.manhattan_project;
-    expect(np, 'manhattan_project not found').toBeDefined();
     expect(fixtureValue(np).uniquePerEmpire).toBe(true);
     expect(fixtureValue(np).nationalProject?.homeEra).toBe(10);
   });
@@ -126,7 +121,6 @@ describe('era 10 national projects', () => {
 
   it('postwar_reconstruction exists with homeEra 10', () => {
     const np = BUILDINGS.postwar_reconstruction;
-    expect(np).toBeDefined();
     expect(fixtureValue(np).nationalProject?.homeEra).toBe(10);
   });
 
@@ -139,7 +133,6 @@ describe('era 10 national projects', () => {
 
   it('space_program_initiative exists with homeEra 10', () => {
     const np = BUILDINGS.space_program_initiative;
-    expect(np).toBeDefined();
     expect(fixtureValue(np).nationalProject?.homeEra).toBe(10);
   });
 
@@ -153,7 +146,7 @@ describe('era 10 national projects', () => {
 describe('era 10 united-nations wonder', () => {
   it('united-nations wonder exists', () => {
     const w = LEGENDARY_WONDER_DEFINITIONS.find(w => w.id === 'united-nations');
-    expect(w, 'united-nations wonder not found').toBeDefined();
+    expect(w).toMatchObject({ era: 10, requiredTechs: ['international-institutions'] });
   });
 
   it('united-nations has era 10', () => {
@@ -318,7 +311,6 @@ describe('era 10 AI queuing', () => {
 describe('era 10 balance regressions', () => {
   it('highway-network tech has no movementBonus field', () => {
     const tech = TECH_TREE.find(t => t.id === 'highway-network');
-    expect(tech, 'highway-network tech not found').toBeDefined();
     expect((tech as any).movementBonus).toBeUndefined();
   });
 });

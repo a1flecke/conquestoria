@@ -75,7 +75,7 @@ describe('a based aircraft is never walked (#1331)', () => {
     const before = { ...state.units[jetId]!.position };
     applyAutoExploreOrder(state, jetId);
     expect(state.units[jetId]!.position).toEqual(before);
-    expect(() => assertAirBaseIntegrity(state)).not.toThrow();
+    assertAirBaseIntegrity(state);
   });
 
   it('still moves an ordinary land unit (earned control)', () => {

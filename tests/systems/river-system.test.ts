@@ -24,10 +24,8 @@ describe('river system', () => {
     it('rivers start at high elevation and flow toward water', () => {
       const map = generateMap(30, 30, 'river-flow-test');
       const rivers = generateRivers(map, 'river-flow-test');
-      if (rivers.length > 0) {
-        const startTile = map.tiles[`${fixtureValue(rivers[0]).from.q},${fixtureValue(rivers[0]).from.r}`];
-        expect(['highland', 'mountain']).toContain(startTile?.elevation);
-      }
+      const startTile = map.tiles[`${fixtureValue(rivers[0]).from.q},${fixtureValue(rivers[0]).from.r}`];
+      expect(['highland', 'mountain']).toContain(startTile?.elevation);
     });
   });
 

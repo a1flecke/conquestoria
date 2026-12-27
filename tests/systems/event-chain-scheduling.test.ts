@@ -84,7 +84,6 @@ describe('event-chain-scheduling (#990)', () => {
     const next = processEventChainScheduler(state, bus);
 
     const aiChain = Object.values(next.activeEventChains ?? {}).find(c => c.targetCivId === 'ai-1');
-    expect(aiChain).toBeDefined();
     expect(aiChain?.pendingChoice).toBeUndefined();
     expect(aiChain?.priorChoices).toHaveLength(1);
     expect(fixtureValue(aiChain?.priorChoices[0]).actorCivId).toBe('ai-1');

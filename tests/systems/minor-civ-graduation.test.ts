@@ -339,7 +339,6 @@ describe('evaluateMinorCivGraduationEligibility (#497)', () => {
       delete state.minorCivCoalitions;
       owned(state, 'marketplace').tradeRoutes = [];
 
-      expect(() => evaluateMinorCivGraduationEligibility(state, minorCivId)).not.toThrow();
       expect(reasonOf(state, minorCivId)).toBeNull();
     });
   });

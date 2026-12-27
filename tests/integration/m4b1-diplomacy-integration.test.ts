@@ -77,7 +77,7 @@ describe('M4b-1 integration', () => {
   it('embargo enforcement removes embargoed trade routes in turn processing', () => {
     const state = createNewGame('egypt', 'embargo-turn-test', 'small');
     const aiIds = Object.keys(state.civilizations).filter(id => id !== 'player');
-    if (aiIds.length < 1) return;
+    if (aiIds.length < 1) throw new Error('fixture precondition failed: aiIds.length < 1');
 
     // Create a player city so cityOwners will map city -> 'player'
     const startPos = { q: 0, r: 0 };
@@ -102,7 +102,7 @@ describe('M4b-1 integration', () => {
     const aiIds = Object.keys(state.civilizations).filter(id => id !== 'player');
     const overlordId = aiIds[0];
     const vassalId = 'player';
-    if (!overlordId) return;
+    if (!overlordId) throw new Error('fixture precondition failed: overlordId');
 
     const { vassalState, overlordState } = acceptVassalage(
       fixtureValue(state.civilizations[vassalId]).diplomacy,

@@ -11,7 +11,6 @@ describe('Grand Contest roster (#1693)', () => {
   it('every entry tech exists in TECH_TREE with era >= GRAND_CONTEST_RULES.minEra', () => {
     for (const def of definitions) {
       const tech = TECH_TREE.find(t => t.id === def.entryTechId);
-      expect(tech, def.id).toBeDefined();
       expect(tech!.era, def.id).toBeGreaterThanOrEqual(GRAND_CONTEST_RULES.minEra);
     }
   });

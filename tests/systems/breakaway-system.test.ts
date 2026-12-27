@@ -31,7 +31,6 @@ describe('breakaway-system', () => {
     const result = createBreakawayFromCity(state, 'city-border', bus);
     const spawned = Object.values(result.civilizations).find(c => c.breakaway?.originCityId === 'city-border');
 
-    expect(spawned).toBeDefined();
     expect(result.autonomyByCiv?.[spawned!.id]).toEqual(createEmptyAutonomyCivState());
     expect(Object.keys(result.autonomyByCiv ?? {}).sort()).toEqual(Object.keys(result.civilizations).sort());
     expect(fixtureValue(result.cities['city-border']).owner).toBe(spawned!.id);
@@ -91,7 +90,7 @@ describe('breakaway-system', () => {
 
     const result = tryReabsorbBreakaway(state, 'player', breakawayId);
     expect(result.autonomyByCiv).toEqual({ player });
-    expect(state.autonomyByCiv[breakawayId]).toBeDefined();
+    expect(state.autonomyByCiv[breakawayId]).toEqual(createEmptyAutonomyCivState());
 
     expect(fixtureValue(result.cities[cityId]).owner).toBe('player');
     expect(fixtureValue(result.civilizations.player).gold).toBe(250 - 40 * REUNIFICATION_GOLD_PER_POINT);
@@ -175,7 +174,6 @@ describe('breakaway-system', () => {
     const result = createBreakawayFromCity(state, 'city-border', bus);
     const spawned = Object.values(result.civilizations).find(c => c.breakaway?.originCityId === 'city-border');
 
-    expect(spawned).toBeDefined();
     expect(spawned!.visibility.lastSeen?.['3,0']?.terrain).toBe('plains');
   });
 });

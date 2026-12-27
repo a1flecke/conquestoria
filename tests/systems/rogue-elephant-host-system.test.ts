@@ -134,7 +134,6 @@ describe('Rogue Elephant Host definitions', () => {
     const forceId = warning.rogueElephantHosts?.[targetCivId]?.forceId;
 
     expect(warning.rogueElephantHosts?.[targetCivId]).toMatchObject({ phase: 'warning', targetCivId });
-    expect(forceId).toBeDefined();
     expect(warning.crisisForces?.[forceId!]?.unitIds).toHaveLength(3);
     expect(Object.values(warning.units).filter(unit => unit.owner === 'crisis-force').every(unit => unit.hasActed === false)).toBe(true);
   });

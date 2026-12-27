@@ -79,7 +79,8 @@ describe('#949 — long-run scenario fixtures stay bounded', () => {
 
       const trace = runMinorCivLongRun(state, minorCivId, FIXTURE_SWEEP_TURNS, bus);
 
-      expect(() => assertNoRunaway(trace)).not.toThrow();
+      expect(trace.samples).toHaveLength(FIXTURE_SWEEP_TURNS);
+      assertNoRunaway(trace);
     }, LONGRUN_TIMEOUT_MS);
 
     it(`${name}: the economy step alone stays within bounds over ${DIRECT_STEP_TURNS} turns`, () => {
@@ -100,7 +101,7 @@ describe('#949 — long-run scenario fixtures stay bounded', () => {
 
     const trace = runMinorCivLongRun(state, minorCivId, FIXTURE_SWEEP_TURNS, bus);
 
-    expect(() => assertNoRunaway(trace)).not.toThrow();
+    assertNoRunaway(trace);
     // A coalition's own countdown is only 4-6 turns (coalitionTalksCountdown), so 90 turns is way
     // more than enough for it to resolve out of 'forming' — a coalition genuinely stuck there the
     // whole run (never activating) would be a real bug. Verified this fixture does form a
@@ -132,8 +133,8 @@ describe('#949 — long-run scenario fixtures stay bounded', () => {
 
     const trace = runMinorCivLongRun(state, minorCivId, FIXTURE_SWEEP_TURNS, bus);
 
-    expect(() => assertNoRunaway(trace)).not.toThrow();
-    expect(trace.finalState.minorCivs[minorCivId]).toBeDefined();
+    assertNoRunaway(trace);
+    expect(trace.finalState.minorCivs[minorCivId]?.isDestroyed).toBe(false);
   }, LONGRUN_TIMEOUT_MS);
 });
 
@@ -168,7 +169,7 @@ describe('#949 — flagship 100+ turn simulations', () => {
 
     const trace = runMinorCivLongRun(state, minorCivId, FLAGSHIP_TURNS, bus);
 
-    expect(() => assertNoRunaway(trace)).not.toThrow();
+    assertNoRunaway(trace);
     expect(trace.levyCount).toBe(0);
     // No sustained threat exists in this fixture, so posture must not get permanently stuck in
     // 'mobilizing' — a handful of turns is fine (garrison loss / transient), but not the whole run.
@@ -187,7 +188,7 @@ describe('#949 — flagship 100+ turn simulations', () => {
 
     const trace = runMinorCivLongRun(state, minorCivId, FLAGSHIP_TURNS, bus);
 
-    expect(() => assertNoRunaway(trace)).not.toThrow();
+    assertNoRunaway(trace);
     // Rare and bounded: gated by a 10-turn cooldown plus a real population cost (see
     // .claude/rules/balance-minor-civ-economy.md "City-State Emergency Levy (#951)").
     expect(trace.levyCount).toBeGreaterThan(0);

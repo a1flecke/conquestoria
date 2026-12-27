@@ -16,11 +16,9 @@ const ALL_FAMILIES = Object.keys(GENERAL_FALLBACK_NAME_POOLS) as GeneralCultureF
 
 describe('#888 — fallback content tables', () => {
   it('maps every playable civ id to a real culture family', () => {
-    for (const civ of CIV_DEFINITIONS) {
-      const family = CULTURE_FAMILIES[civ.id];
-      expect(family, `no culture family mapping for civ "${civ.id}"`).toBeDefined();
-      expect(GENERAL_FALLBACK_NAME_POOLS[family!], `family "${family}" has no name pool`).toBeDefined();
-    }
+    const families: string[] = Object.keys(GENERAL_FALLBACK_NAME_POOLS);
+    const unmapped = CIV_DEFINITIONS.filter(civ => !families.includes(CULTURE_FAMILIES[civ.id] ?? ''));
+    expect(unmapped.map(civ => civ.id)).toEqual([]);
   });
 
   it('every family (incl. generic) has non-empty given/surname/title pools', () => {
@@ -35,7 +33,7 @@ describe('#888 — fallback content tables', () => {
   it('has a generic family for unknown / future civ ids', () => {
     expect(resolveCultureFamily(undefined)).toBe('generic');
     expect(resolveCultureFamily('some-future-custom-civ')).toBe('generic');
-    expect(GENERAL_FALLBACK_NAME_POOLS.generic).toBeDefined();
+    expect(GENERAL_FALLBACK_NAME_POOLS.generic.given.length).toBeGreaterThan(0);
   });
 });
 

@@ -251,9 +251,7 @@ describe('slice 2 council guidance', () => {
     });
     const settlerId = fixtureValue(state.civilizations.player).units.find(id => state.units[id]?.type === 'settler');
     const settler = settlerId ? state.units[settlerId] : undefined;
-    if (!settler) {
-      return;
-    }
+    if (!settler) throw new Error('fixture game has no settler');
 
     const city = foundCity('player', settler.position, state.map, mkC());
     state.cities[city.id] = city;

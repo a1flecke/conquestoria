@@ -25,7 +25,6 @@ describe('blockade as a strategic constraint (#1355)', () => {
     blockadeByMajorCiv(state, SECOND);
     expect(getBlockadedCityIds(state)).toEqual([SECOND]);
     const constraint = blockadeOf(state)!;
-    expect(constraint).toBeDefined();
     expect(constraint.title).toBe(`${fixtureValue(state.cities[SECOND]).name} is blockaded`);
     expect(constraint.focusCityId).toBe(SECOND);
     expect(constraint.destination).toEqual({ kind: 'open-city', cityId: SECOND });
@@ -121,7 +120,6 @@ describe('blockade as a strategic constraint (#1355)', () => {
     blockadeByMajorCiv(state, SECOND);
     const agenda = buildCouncilAgenda(state, HUMAN_A);
     const card = [...agenda.doNow, ...agenda.soon].find(c => c.id === 'constraint-blockade')!;
-    expect(card).toBeDefined();
     expect(card.advisor).toBe('warchief');
     expect(card.action).toEqual({ kind: 'open-city', cityId: SECOND });
     expect(card.why).not.toMatch(/frigate|fleet/i);
@@ -156,7 +154,7 @@ describe('blockade in the since-your-last-turn history (#1355)', () => {
   it('still reads an old digest that has never heard of blockades', () => {
     const state = twoCityWorld(false);
     const old = { turn: 0, constraints: [{ kind: 'gold', bucket: 'mid' }], victory: [] };
-    expect(readAssessmentDigest({ ...state, turn: 3, assessmentDigestByCiv: { [HUMAN_A]: old } } as GameState, HUMAN_A)).toBeDefined();
+    expect(readAssessmentDigest({ ...state, turn: 3, assessmentDigestByCiv: { [HUMAN_A]: old } } as GameState, HUMAN_A)).toEqual(old);
   });
 
   it('ignores dead/non-finite warships and recognizes bilateral war from victim side', () => {

@@ -80,20 +80,16 @@ describe('TECH_YIELD_MODIFIERS / TECH_COST_DISCOUNTS integrity', () => {
   });
 
   it('every perBuildingId / requiresAnyBuilding / requiresMissingBuilding entry references a real building', () => {
-    for (const modifier of TECH_YIELD_MODIFIERS) {
-      const effect = modifier.effect;
-      if (effect.kind === 'perBuildingId') {
-        for (const id of effect.buildingIds) expect(BUILDINGS[id]).toBeDefined();
-      }
+    const referenced: string[] = [];
+    for (const { effect } of TECH_YIELD_MODIFIERS) {
+      if (effect.kind === 'perBuildingId') referenced.push(...effect.buildingIds);
       if (effect.kind === 'cityFlatConditional') {
-        for (const id of effect.requiresAnyBuilding ?? []) expect(BUILDINGS[id]).toBeDefined();
-        for (const id of effect.requiresMissingBuilding ?? []) expect(BUILDINGS[id]).toBeDefined();
-        for (const id of effect.requiresAllBuildings ?? []) expect(BUILDINGS[id]).toBeDefined();
+        referenced.push(...effect.requiresAnyBuilding ?? [], ...effect.requiresMissingBuilding ?? [], ...effect.requiresAllBuildings ?? []);
       }
-      if (effect.kind === 'perCityRoute') {
-        expect(BUILDINGS[effect.requiresBuilding]).toBeDefined();
-      }
+      if (effect.kind === 'perCityRoute') referenced.push(effect.requiresBuilding);
     }
+    expect(referenced.length).toBeGreaterThan(0);
+    expect(referenced.filter(id => BUILDINGS[id]?.id !== id)).toEqual([]);
   });
 
   it('every perBuildingCategory / requiresBuildingCategory references a real BuildingCategory', () => {

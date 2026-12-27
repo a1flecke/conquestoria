@@ -73,7 +73,7 @@ describe('wonder-atlas-presentation', () => {
     const volcano = getWonderAtlasEntries(state, 'player')
       .find(entry => entry.kind === 'natural' && entry.wonderId === 'great_volcano');
 
-    expect(volcano).toBeTruthy();
+    expect(volcano).toMatchObject({ kind: 'natural', wonderId: 'great_volcano' });
     expect('terrain' in (volcano as object)).toBe(false);
     expect('owner' in (volcano as object)).toBe(false);
   });

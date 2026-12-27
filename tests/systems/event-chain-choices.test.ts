@@ -50,7 +50,7 @@ describe('event-chain-choices (#990)', () => {
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect(result.message).toMatch(/not your decision/i);
-    expect(fixtureValue(result.state.activeEventChains!['chain-1']).pendingChoice).toBeDefined();
+    expect(result.state.activeEventChains!['chain-1']).toEqual(fixtureValue(state.activeEventChains!['chain-1']));
   });
 
   it('rejects an unknown chain id', () => {

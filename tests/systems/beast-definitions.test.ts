@@ -6,7 +6,6 @@ describe('beast definitions', () => {
   it('every beast has a real unit definition with positive strength', () => {
     for (const def of Object.values(BEAST_DEFINITIONS)) {
       const unitDef = UNIT_DEFINITIONS[def.unitType];
-      expect(unitDef, `${def.id} missing UNIT_DEFINITIONS entry`).toBeDefined();
       expect(unitDef.strength).toBeGreaterThan(0);
     }
   });

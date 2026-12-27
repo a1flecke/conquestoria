@@ -102,7 +102,9 @@ describe('#590 MR3 — famine resolver', () => {
       const nextPop = working.cities.c1?.population === 1 ? 50 : 1;
       working = { ...working, cities: { ...working.cities, c1: { ...fixtureValue(working.cities.c1), population: nextPop } } };
     }
-    expect(working.activeCrises?.['crisis-1']).toBeDefined();
+    // The streak ran to 1 at most on each surplus tick, so it never reached the threshold.
+    const streak = fixtureValue(working.activeCrises?.['crisis-1']).famineSurplusStreakByCity?.c1 ?? 0;
+    expect(streak).toBe(FAMINE_CONTAINMENT_SURPLUS_TURNS % 2);
   });
 
   it('quarantine stops spread but does not block the passive food-surplus auto-contain path', () => {
@@ -122,7 +124,7 @@ describe('#590 MR3 — famine resolver', () => {
     }, { population: 50 }); // high population keeps auto-contain from interfering
     let working = state;
     working = processCrisisTurn(working, new EventBus()); // turn 40 -> crisis turn context still 40
-    expect(working.activeCrises?.['crisis-1']).toBeDefined(); // not yet due
+    expect(working.activeCrises?.['crisis-1']?.remedyCompletionByCity).toEqual({ c1: 42 }); // not yet due
     working = { ...working, turn: 42 };
     working = processCrisisTurn(working, new EventBus());
     expect(working.activeCrises?.['crisis-1']).toBeUndefined();

@@ -299,7 +299,6 @@ describe('minor civ placement', () => {
     const state = createNewGame(undefined, 'mc-city-test', 'small');
     const result = placeMinorCivs(state, 'small');
     for (const mc of Object.values(result.minorCivs)) {
-      expect(result.cities[mc.cityId]).toBeDefined();
       expect(fixtureValue(result.cities[mc.cityId]).owner).toBe(`mc-${mc.definitionId}`);
       expect(fixtureValue(result.cities[mc.cityId]).population).toBe(3);
       expect(mc.units.length).toBeGreaterThanOrEqual(1);
@@ -557,7 +556,7 @@ describe('minor civ turn processing', () => {
   it('does not free-replace a lost garrison once the hidden economy manages the city-state', () => {
     const state = cityStateBoard('mc-garrison');
     const mcId = Object.keys(state.minorCivs)[0];
-    if (!mcId) return;
+    if (!mcId) throw new Error('fixture precondition failed: mcId');
     const mc = owned(state.minorCivs, mcId);
     // Remove garrison unit
     for (const uid of fixtureValue(mc).units) {
@@ -572,16 +571,16 @@ describe('minor civ turn processing', () => {
 
     const result2 = processMinorCivTurn(result, bus);
     expect(fixtureValue(result2.minorCivs[mcId]).units).toHaveLength(0);
-    expect(fixtureValue(result2.minorCivs[mcId]).economy).toBeDefined();
+    expect(fixtureValue(result2.minorCivs[mcId]).economy?.lastProcessedTurn).toBe(state.turn);
   });
 
   it('skips garrison respawn when city hex is occupied by another unit', () => {
     const state = cityStateBoard('mc-garrison-blocked');
     const mcId = Object.keys(state.minorCivs)[0];
-    if (!mcId) return;
+    if (!mcId) throw new Error('fixture precondition failed: mcId');
     const mc = owned(state.minorCivs, mcId);
     const city = state.cities[fixtureValue(mc).cityId];
-    if (!city) return;
+    if (!city) throw new Error('fixture precondition failed: city');
 
     // Kill the garrison
     for (const uid of fixtureValue(mc).units) {
@@ -603,7 +602,7 @@ describe('minor civ turn processing', () => {
   it('does not free-respawn a garrison on an economy-managed city-state even when city hex is free', () => {
     const state = cityStateBoard('mc-garrison-free');
     const mcId = Object.keys(state.minorCivs)[0];
-    if (!mcId) return;
+    if (!mcId) throw new Error('fixture precondition failed: mcId');
     const mc = owned(state.minorCivs, mcId);
 
     // Kill the garrison
@@ -616,13 +615,13 @@ describe('minor civ turn processing', () => {
     const result = processMinorCivTurn(state, bus);
 
     expect(fixtureValue(result.minorCivs[mcId]).units).toHaveLength(0);
-    expect(fixtureValue(result.minorCivs[mcId]).economy).toBeDefined();
+    expect(fixtureValue(result.minorCivs[mcId]).economy?.lastProcessedTurn).toBe(state.turn);
   });
 
   it('applies ally bonus to allied major civ', () => {
     const state = cityStateBoard('mc-ally');
     const mcId = Object.keys(state.minorCivs)[0];
-    if (!mcId) return;
+    if (!mcId) throw new Error('fixture precondition failed: mcId');
     const mc = owned(state.minorCivs, mcId);
     mc.definitionId = 'carthage';
     ownedDiplomacy(mc).relationships.player = 65;
@@ -664,7 +663,7 @@ describe('minor civ turn processing', () => {
   it('skips destroyed minor civs', () => {
     const state = cityStateBoard('mc-destroyed');
     const mcId = Object.keys(state.minorCivs)[0];
-    if (!mcId) return;
+    if (!mcId) throw new Error('fixture precondition failed: mcId');
     owned(state.minorCivs, mcId).isDestroyed = true;
 
     const result = processMinorCivTurn(state, bus);
@@ -674,7 +673,7 @@ describe('minor civ turn processing', () => {
   it('does not issue a quest to a player who has not discovered the minor civ', () => {
     const state = cityStateBoard('mc-undiscovered-quest');
     const mcId = Object.keys(state.minorCivs)[0];
-    if (!mcId) return;
+    if (!mcId) throw new Error('fixture precondition failed: mcId');
 
     let questIssued = false;
     const localBus = new EventBus();
@@ -693,7 +692,7 @@ describe('minor civ turn processing', () => {
   it('issues a quest after the player has discovered the city-state', () => {
     const state = cityStateBoard('mc-discovered-quest');
     const mcId = Object.keys(state.minorCivs)[0];
-    if (!mcId) return;
+    if (!mcId) throw new Error('fixture precondition failed: mcId');
     owned(state.minorCivs, mcId).definitionId = 'carthage';
     owned(state.civilizations, 'player').gold = 500;
     const city = state.cities[fixtureValue(state.minorCivs[mcId]).cityId];
@@ -709,7 +708,7 @@ describe('minor civ turn processing', () => {
 
     const result = processMinorCivTurn(state, localBus);
 
-    expect(fixtureValue(result.minorCivs[mcId]).activeQuests.player).toBeDefined();
+    expect(Object.keys(fixtureValue(result.minorCivs[mcId]).activeQuests)).toContain('player');
     expect(fixtureValue(state.minorCivs[mcId]).activeQuests.player).toBeUndefined();
     expect(questIssued).toBe(true);
   });
@@ -763,7 +762,7 @@ describe('minor civ era upgrades', () => {
     const state = cityStateBoard('mc-era-up');
     state.era = 2;
     const mcId = Object.keys(state.minorCivs)[0];
-    if (!mcId) return;
+    if (!mcId) throw new Error('fixture precondition failed: mcId');
     const mc = owned(state.minorCivs, mcId);
     mc.lastEraUpgrade = 1;
     setNearbyPressureEra(state, mcId, 2);
@@ -778,7 +777,7 @@ describe('minor civ era upgrades', () => {
     const state = cityStateBoard('mc-era-pop');
     state.era = 2;
     const mcId = Object.keys(state.minorCivs)[0];
-    if (!mcId) return;
+    if (!mcId) throw new Error('fixture precondition failed: mcId');
     const mc = owned(state.minorCivs, mcId);
     mc.lastEraUpgrade = 1;
     setNearbyPressureEra(state, mcId, 2);
@@ -861,7 +860,7 @@ describe('conquest mechanics', () => {
   it('refuses to conquer a minor civ the conqueror is not at war with', () => {
     const state = cityStateBoard('mc-conquer-no-war');
     const mcId = Object.keys(state.minorCivs)[0];
-    if (!mcId) return;
+    if (!mcId) throw new Error('fixture precondition failed: mcId');
     expect(fixtureValue(state.civilizations.player).diplomacy.atWarWith).not.toContain(mcId);
 
     const result = conquestMinorCiv(state, mcId, 'player');
@@ -880,7 +879,7 @@ describe('conquest mechanics', () => {
       const { plan } = planPurposefulMinorCivTurn(state, key);
       if (plan) plans[key] = draftOf(plan);
     }
-    expect(plans[id]).toBeDefined();
+    expect(Object.keys(plans)).toContain(id);
     const { [id]: removed, ...remaining } = plans;
     if (transition === 'conquest') ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [id];
     const result = transition === 'conquest' ? conquestMinorCiv(state, id, 'player') : peacefullyAbsorbMinorCiv(state, id, 'player');
@@ -891,7 +890,7 @@ describe('conquest mechanics', () => {
   it('marks minor civ as destroyed on conquest', () => {
     const state = cityStateBoard('mc-conquer');
     const mcId = Object.keys(state.minorCivs)[0];
-    if (!mcId) return;
+    if (!mcId) throw new Error('fixture precondition failed: mcId');
     ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [mcId];
 
     const result = conquestMinorCiv(state, mcId, 'player');
@@ -902,7 +901,7 @@ describe('conquest mechanics', () => {
   it('transfers city to conqueror', () => {
     const state = cityStateBoard('mc-transfer');
     const mcId = Object.keys(state.minorCivs)[0];
-    if (!mcId) return;
+    if (!mcId) throw new Error('fixture precondition failed: mcId');
     const mc = state.minorCivs[mcId];
     ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [mcId];
 
@@ -1001,7 +1000,7 @@ describe('#593 MR6 — peacefullyAbsorbMinorCiv', () => {
   it('marks the minor civ destroyed, transfers the city, and TRANSFERS (does not delete) garrison units', () => {
     const state = cityStateBoard('mc-peaceful-absorb');
     const mcId = Object.keys(state.minorCivs)[0];
-    if (!mcId) return;
+    if (!mcId) throw new Error('fixture precondition failed: mcId');
     const mc = state.minorCivs[mcId];
     const garrisonUnitIds = [...fixtureValue(mc).units];
     expect(garrisonUnitIds.length).toBeGreaterThan(0);
@@ -1013,7 +1012,6 @@ describe('#593 MR6 — peacefullyAbsorbMinorCiv', () => {
     expect(fixtureValue(result.state.cities[fixtureValue(mc).cityId]).owner).toBe('player');
     expect(fixtureValue(result.state.civilizations.player).cities).toContain(fixtureValue(mc).cityId);
     for (const unitId of garrisonUnitIds) {
-      expect(result.state.units[unitId]).toBeDefined();
       expect(fixtureValue(result.state.units[unitId]).owner).toBe('player');
       expect(fixtureValue(result.state.civilizations.player).units).toContain(unitId);
     }
@@ -1037,7 +1035,7 @@ describe('#593 MR6 — peacefullyAbsorbMinorCiv', () => {
   it('reports an alliance-broken transition for any allied major civ', () => {
     const state = cityStateBoard('mc-peaceful-absorb-alliance');
     const mcId = Object.keys(state.minorCivs)[0];
-    if (!mcId) return;
+    if (!mcId) throw new Error('fixture precondition failed: mcId');
     owned(state.minorCivs, mcId).chainStatusByCiv = {
       player: { status: 'allied', chainId: 'chain-1' } as any,
     };
@@ -1064,7 +1062,7 @@ describe('#593 MR6 — peacefullyAbsorbMinorCiv', () => {
   it('is a no-op for an already-destroyed minor civ', () => {
     const state = cityStateBoard('mc-peaceful-absorb-destroyed');
     const mcId = Object.keys(state.minorCivs)[0];
-    if (!mcId) return;
+    if (!mcId) throw new Error('fixture precondition failed: mcId');
     owned(state.minorCivs, mcId).isDestroyed = true;
 
     const result = peacefullyAbsorbMinorCiv(state, mcId, 'player');
@@ -1124,7 +1122,6 @@ describe('emergency levy (#951)', () => {
     const newUnitId = current.units.find(unitId => !beforeUnitIds.has(unitId));
 
     expect(fixtureValue(result.cities[fixtureValue(mc).cityId]).population).toBe(2);
-    expect(newUnitId).toBeDefined();
     const newUnit = result.units[newUnitId!];
     expect(fixtureValue(newUnit).owner).toBe(mcId);
     expect(fixtureValue(newUnit).health).toBe(65);
@@ -1376,7 +1373,7 @@ describe('guerrilla behavior', () => {
   it('spawns guerrilla units when at war (max 2)', () => {
     let state = cityStateBoard('mc-guerrilla');
     const mcId = Object.keys(state.minorCivs)[0];
-    if (!mcId) return;
+    if (!mcId) throw new Error('fixture precondition failed: mcId');
     const mc = fixtureValue(state.minorCivs[mcId]);
     ownedDiplomacy(mc).atWarWith.push('player');
 
@@ -1387,7 +1384,7 @@ describe('guerrilla behavior', () => {
   it('does not spawn guerrilla when not at war', () => {
     let state = cityStateBoard('mc-no-guerrilla');
     const mcId = Object.keys(state.minorCivs)[0];
-    if (!mcId) return;
+    if (!mcId) throw new Error('fixture precondition failed: mcId');
     const mc = fixtureValue(state.minorCivs[mcId]);
     const unitsBefore = mc.units.length;
 
@@ -1397,9 +1394,9 @@ describe('guerrilla behavior', () => {
 });
 
 describe('scuffles between minor civs', () => {
-  it('does not crash on scuffle processing', () => {
+  it('leaves the state alone when no city-state unit can reach another', () => {
     const state = cityStateBoard('mc-scuffle');
-    expect(processScuffles(state, bus)).toBeDefined();
+    expect(processScuffles(state, bus)).toBe(state);
   });
 
   it('does not resolve scuffle combat when minor-civ melee units are not adjacent', () => {
@@ -1526,7 +1523,7 @@ describe('diplomatic agency', () => {
   it('improves relationship when nearby barbarian camp destroyed', () => {
     const state = cityStateBoard('mc-diplo-react');
     const mcId = Object.keys(state.minorCivs)[0];
-    if (!mcId) return;
+    if (!mcId) throw new Error('fixture precondition failed: mcId');
     const mc = fixtureValue(state.minorCivs[mcId]);
     const relBefore = mc.diplomacy.relationships.player ?? 0;
 
@@ -1542,7 +1539,7 @@ describe('diplomatic agency', () => {
       const def = MINOR_CIV_DEFINITIONS.find(d => d.id === mc.definitionId);
       return def?.archetype === 'militaristic';
     });
-    if (!milEntry) return;
+    if (!milEntry) throw new Error('fixture precondition failed: milEntry');
     const [milMcId, milMc] = milEntry;
     const relBefore = milMc.diplomacy.relationships.player ?? 0;
 
@@ -1557,7 +1554,7 @@ describe('diplomatic agency', () => {
       const def = MINOR_CIV_DEFINITIONS.find(d => d.id === mc.definitionId);
       return def?.archetype === 'cultural';
     });
-    if (!cultEntry) return;
+    if (!cultEntry) throw new Error('fixture precondition failed: cultEntry');
     const [cultMcId, cultMc] = cultEntry;
     const relBefore = cultMc.diplomacy.relationships.player ?? 0;
 

@@ -56,7 +56,7 @@ describe('the tribute action contract (#1334)', () => {
     for (const reason of Object.keys(TRIBUTE_DENIAL_MESSAGES) as TributeDenialReason[]) {
       expect(TRIBUTE_DENIAL_MESSAGES[reason].length, reason).toBeGreaterThan(10);
       expect(TRIBUTE_DENIAL_MESSAGES[reason], reason).not.toMatch(/\d/);
-      expect(DIPLOMATIC_ACTION_DENIAL_MESSAGES[reason], reason).toBeTruthy();
+      expect(DIPLOMATIC_ACTION_DENIAL_MESSAGES[reason], reason).toMatch(/\S/);
     }
   });
 
@@ -84,7 +84,7 @@ describe('the tribute action contract (#1334)', () => {
     expect(fixtureValue(pending[0]).tribute!.goldPerRound).toBeGreaterThan(0);
     const accepted = acceptDiplomaticRequest(result.state, TARGET, fixtureValue(pending[0]).id, bus());
     expect(accepted.ok).toBe(true);
-    if (accepted.ok) expect(getLiveTributeBetween(accepted.state, DEMANDER, TARGET)).toBeDefined();
+    if (accepted.ok) expect(getLiveTributeBetween(accepted.state, DEMANDER, TARGET)?.tribute).toMatchObject({ demanderId: DEMANDER, payerId: TARGET });
   });
 });
 
@@ -96,7 +96,6 @@ describe('an AI target answers from its own perception (#1334)', () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     const contract = getLiveTributeBetween(result.state, DEMANDER, TARGET);
-    expect(contract).toBeDefined();
     expect(contract!.tribute.payerId).toBe(TARGET);
     expect((result.state.pendingDiplomacyRequests ?? []).filter(r => r.type === 'tribute')).toHaveLength(0);
   });

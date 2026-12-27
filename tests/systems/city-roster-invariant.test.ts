@@ -77,7 +77,7 @@ describe('#997 founding keeps owner and roster in agreement', () => {
 
     expect(fixtureValue(next.cities[cityId]).owner).toBe('player');
     expect(fixtureValue(next.civilizations.player).cities.filter(id => id === cityId)).toHaveLength(1);
-    expect(() => assertCityRosters(next)).not.toThrow();
+    assertCityRosters(next);
   });
 
   it('a scenario city step rosters the new city under its civ', () => {
@@ -89,7 +89,7 @@ describe('#997 founding keeps owner and roster in agreement', () => {
     const placedId = fixtureValue(next.civilizations.player).cities[fixtureValue(next.civilizations.player).cities.length - 1];
 
     expect(fixtureValue(next.cities[fixtureValue(placedId)]).owner).toBe('player');
-    expect(() => assertCityRosters(next)).not.toThrow();
+    assertCityRosters(next);
   });
 });
 
@@ -101,7 +101,7 @@ describe('#997 capture keeps owner and roster in agreement', () => {
     expect(fixtureValue(next.cities[aiCityId]).owner).toBe('player');
     expect(fixtureValue(next.civilizations.player).cities.filter(id => id === aiCityId)).toHaveLength(1);
     expect(fixtureValue(next.civilizations['ai-1']).cities).not.toContain(aiCityId);
-    expect(() => assertCityRosters(next)).not.toThrow();
+    assertCityRosters(next);
   });
 
   it('razing a city deletes it and scrubs the loser roster', () => {
@@ -111,7 +111,7 @@ describe('#997 capture keeps owner and roster in agreement', () => {
     expect(next.cities[aiCityId]).toBeUndefined();
     expect(fixtureValue(next.civilizations['ai-1']).cities).not.toContain(aiCityId);
     expect(fixtureValue(next.civilizations.player).cities).not.toContain(aiCityId);
-    expect(() => assertCityRosters(next)).not.toThrow();
+    assertCityRosters(next);
   });
 
   it('transferCapturedCityOwnership moves the roster entry without duplicating it', () => {
@@ -121,7 +121,7 @@ describe('#997 capture keeps owner and roster in agreement', () => {
     expect(fixtureValue(next.cities[aiCityId]).owner).toBe('player');
     expect(fixtureValue(next.civilizations.player).cities.filter(id => id === aiCityId)).toHaveLength(1);
     expect(fixtureValue(next.civilizations['ai-1']).cities).not.toContain(aiCityId);
-    expect(() => assertCityRosters(next)).not.toThrow();
+    assertCityRosters(next);
   });
 
   it('capturing a capital hands capital status to the next owned city; the captor capital is untouched', () => {
@@ -136,7 +136,7 @@ describe('#997 capture keeps owner and roster in agreement', () => {
     expect(fixtureValue(next.civilizations['ai-1']).cities).toEqual(['c-ai-second']);
     expect(getCapitalCityId(next, 'ai-1')).toBe('c-ai-second');
     expect(getCapitalCityId(next, 'player')).toBe(playerCapitalBefore);
-    expect(() => assertCityRosters(next)).not.toThrow();
+    assertCityRosters(next);
   });
 });
 
@@ -149,7 +149,7 @@ describe('#997 breakaway and reabsorption keep owner and roster in agreement', (
     expect(fixtureValue(next.cities[aiCityId]).owner).toBe(breakawayId);
     expect(fixtureValue(next.civilizations[breakawayId]).cities).toEqual([aiCityId]);
     expect(fixtureValue(next.civilizations['ai-1']).cities).not.toContain(aiCityId);
-    expect(() => assertCityRosters(next)).not.toThrow();
+    assertCityRosters(next);
   });
 
   it('tryReabsorbBreakaway returns every breakaway city to the origin roster and removes the civ', () => {
@@ -165,7 +165,7 @@ describe('#997 breakaway and reabsorption keep owner and roster in agreement', (
     expect(fixtureValue(next.cities[aiCityId]).owner).toBe('ai-1');
     expect(fixtureValue(next.civilizations['ai-1']).cities).toContain(aiCityId);
     expect(next.civilizations[breakawayId]).toBeUndefined();
-    expect(() => assertCityRosters(next)).not.toThrow();
+    assertCityRosters(next);
   });
 
   it('recapturing a breakaway city restores the origin roster entry exactly once', () => {
@@ -175,7 +175,7 @@ describe('#997 breakaway and reabsorption keep owner and roster in agreement', (
 
     expect(fixtureValue(next.cities[aiCityId]).owner).toBe('ai-1');
     expect(fixtureValue(next.civilizations['ai-1']).cities.filter(id => id === aiCityId)).toHaveLength(1);
-    expect(() => assertCityRosters(next)).not.toThrow();
+    assertCityRosters(next);
   });
 });
 
@@ -198,7 +198,7 @@ describe('#997 minor-civ conquest and absorption keep owner and roster in agreem
     expect(fixtureValue(next.cities[mcCityId]).owner).toBe('player');
     expect(fixtureValue(next.civilizations.player).cities).toContain(mcCityId);
     expect(fixtureValue(next.minorCivs[mcId]).isDestroyed).toBe(true);
-    expect(() => assertCityRosters(next)).not.toThrow();
+    assertCityRosters(next);
   });
 
   it('peacefullyAbsorbMinorCiv transfers the city into the new owner roster', () => {
@@ -212,7 +212,7 @@ describe('#997 minor-civ conquest and absorption keep owner and roster in agreem
     expect(fixtureValue(next.cities[mcCityId]).owner).toBe('ai-1');
     expect(fixtureValue(next.civilizations['ai-1']).cities).toContain(mcCityId);
     expect(fixtureValue(next.minorCivs[mcId]).isDestroyed).toBe(true);
-    expect(() => assertCityRosters(next)).not.toThrow();
+    assertCityRosters(next);
   });
 });
 
@@ -225,7 +225,7 @@ describe('#997 destruction and elimination keep owner and roster in agreement', 
 
     expect(next.cities[aiCityId]).toBeUndefined();
     expect(fixtureValue(next.civilizations['ai-1']).cities).not.toContain(aiCityId);
-    expect(() => assertCityRosters(next)).not.toThrow();
+    assertCityRosters(next);
   });
 
   it('capturing the last city of a unitless civ eliminates it with empty rosters', () => {
@@ -238,7 +238,7 @@ describe('#997 destruction and elimination keep owner and roster in agreement', 
     expect(fixtureValue(next.civilizations['ai-1']).isEliminated).toBe(true);
     expect(fixtureValue(next.civilizations['ai-1']).cities).toEqual([]);
     expect(Object.values(next.cities).some(city => city.owner === 'ai-1')).toBe(false);
-    expect(() => assertCityRosters(next)).not.toThrow();
+    assertCityRosters(next);
   });
 
   it('eliminateCivilization on an assetless civ leaves empty rosters', () => {
@@ -257,7 +257,7 @@ describe('#997 destruction and elimination keep owner and roster in agreement', 
     expect(result.eliminated).toBe(true);
     if (result.eliminated) {
       expect(fixtureValue(result.state.civilizations['ai-1']).cities).toEqual([]);
-      expect(() => assertCityRosters(result.state)).not.toThrow();
+      assertCityRosters(result.state);
     }
   });
 });
@@ -269,6 +269,6 @@ describe('#997 save/load preserves owner-roster agreement', () => {
     const reloaded = normalizeLoadedState(captured);
 
     expect(fixtureValue(reloaded.cities[aiCityId]).owner).toBe('player');
-    expect(() => assertCityRosters(reloaded)).not.toThrow();
+    assertCityRosters(reloaded);
   });
 });

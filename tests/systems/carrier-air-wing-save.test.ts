@@ -139,13 +139,13 @@ describe('carrier air wing save/load round-trip (#582)', () => {
       playerCiv.units = [...playerCiv.units, id];
     }
 
-    expect(() => assertAirBaseIntegrity(state)).not.toThrow();
+    assertAirBaseIntegrity(state);
 
     const parsed = parseSaveFile(serializeSaveFile(state));
     if (parsed.status !== 'success') throw new Error(`expected successful parse, got error: ${parsed.message}`);
 
-    expect(() => assertAirBaseIntegrity(parsed.state)).not.toThrow();
-    expect(() => assertCargoReciprocity(parsed.state)).not.toThrow();
+    assertAirBaseIntegrity(parsed.state);
+    assertCargoReciprocity(parsed.state);
     expect(getAirBaseRoster(parsed.state, { kind: 'carrier', unitId: carrierId })).toHaveLength(2);
   });
 });

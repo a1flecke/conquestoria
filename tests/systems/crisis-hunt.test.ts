@@ -149,11 +149,9 @@ describe('hunt crisis — spawn orchestration (MR3)', () => {
     const next = processCrisisTurn(state, new EventBus());
     const crisis = next.activeCrises![crisisId];
     expect(fixtureValue(crisis).stage).toBe('menacing');
-    expect(fixtureValue(crisis).huntEntityId).toBeDefined();
-    expect(fixtureValue(crisis).foeName).toBeTruthy();
+    expect(fixtureValue(crisis).foeName).toMatch(/\S/);
 
     const beast = next.units[fixtureValue(crisis).huntEntityId!];
-    expect(beast).toBeDefined();
     expect(fixtureValue(beast).owner).toBe(BEAST_OWNER);
     const dist = hexDistance(fixtureValue(beast).position, CITY_POS);
     expect(dist).toBeGreaterThanOrEqual(3);
@@ -183,7 +181,6 @@ describe('hunt crisis — spawn orchestration (MR3)', () => {
     const blockedState: GameState = { ...state, units };
     const next = processCrisisTurn(blockedState, new EventBus());
     const crisis = next.activeCrises![crisisId];
-    expect(fixtureValue(crisis).huntEntityId).toBeDefined();
     const beast = next.units[fixtureValue(crisis).huntEntityId!];
     for (const blocker of Object.values(units)) {
       expect(hexKey(blocker.position)).not.toBe(hexKey(fixtureValue(beast).position));
@@ -247,9 +244,7 @@ describe('hunt crisis — spawn orchestration (MR3)', () => {
     const next = processCrisisTurn(state, new EventBus());
     const crisis = next.activeCrises![crisisId];
     expect(fixtureValue(crisis).stage).toBe('menacing');
-    expect(fixtureValue(crisis).huntEntityId).toBeDefined();
-    expect(fixtureValue(crisis).foeName).toBeTruthy();
-    expect(next.barbarianCamps[fixtureValue(crisis).huntEntityId!]).toBeDefined();
+    expect(fixtureValue(crisis).foeName).toMatch(/\S/);
     expect(fixtureValue(next.barbarianCamps[fixtureValue(crisis).huntEntityId!]).banditLordName).toBe(fixtureValue(crisis).foeName);
   });
 
@@ -258,11 +253,9 @@ describe('hunt crisis — spawn orchestration (MR3)', () => {
     const next = processCrisisTurn(state, new EventBus());
     const crisis = next.activeCrises![crisisId];
     expect(fixtureValue(crisis).stage).toBe('menacing');
-    expect(fixtureValue(crisis).huntEntityId).toBeDefined();
-    expect(fixtureValue(crisis).foeName).toBeTruthy();
+    expect(fixtureValue(crisis).foeName).toMatch(/\S/);
     const fleet = next.pirateFleets![fixtureValue(crisis).huntEntityId!];
-    expect(fleet).toBeDefined();
-    expect(next.units[fixtureValue(fleet).unitId]).toBeDefined();
+    expect(next.units[fixtureValue(fleet).unitId]?.id).toBe(fixtureValue(fleet).unitId);
   });
 
   it('corsair-armada: never spawns the fleet onto another owner\'s ship', () => {
@@ -319,7 +312,7 @@ describe('hunt crisis — resolution, feast, escalation (MR3)', () => {
     const spawned = processCrisisTurn(state, new EventBus());
     const crisis = spawned.activeCrises![crisisId];
     const lairId = `hunt-lair-${crisisId}`;
-    expect(spawned.beasts!.lairs[lairId]).toBeDefined();
+    expect(Object.keys(spawned.beasts!.lairs)).toContain(lairId);
 
     // Simulate the beast being slain: remove its unit (as recordBeastSlain's caller
     // would after combat), leaving the lair's bookkeeping otherwise untouched.
@@ -456,7 +449,6 @@ describe('hunt crisis — resolution, feast, escalation (MR3, continued)', () =>
       },
     };
     const next = processCrisisTurn(alive, new EventBus());
-    expect(next.activeCrises?.[crisisId]).toBeDefined();
     expect(fixtureValue(next.activeCrises![crisisId]).stage).toBe('menacing');
   });
 

@@ -29,9 +29,7 @@ function add(state: WorkingState, unit: Unit): Unit {
 }
 
 function expectAllInvariants(state: GameState): void {
-  for (const { name, check } of SAVE_STATE_INVARIANTS) {
-    expect(() => check(state), `invariant ${name}`).not.toThrow();
-  }
+  for (const { check } of SAVE_STATE_INVARIANTS) check(state);
 }
 
 describe('removeUnits (#1198) — the one unit-removal transition', () => {
@@ -60,7 +58,7 @@ describe('removeUnits (#1198) — the one unit-removal transition', () => {
     expect(next.units[unit.id]).toBeUndefined();
     expect(fixtureValue(next.civilizations[civId]).units).not.toContain(unit.id);
     expect(removed.map(entry => entry.id)).toEqual([unit.id]);
-    expect(state.units[unit.id]).toBeDefined();
+    expect(state.units[unit.id]).toEqual(unit);
     expect(fixtureValue(state.civilizations[civId]).units).toContain(unit.id);
     expectAllInvariants(next);
   });
@@ -140,7 +138,7 @@ describe('removeUnits (#1198) — the one unit-removal transition', () => {
     const { state: next } = removeUnits(state, [carrier.id], { reason: 'destroyed' });
 
     expect(next.units['jet-ship']).toBeUndefined();
-    expect(next.units['jet-city']).toBeDefined();
+    expect(next.units['jet-city']).toEqual(state.units['jet-city']);
     expect(fixtureValue(next.civilizations[civId]).units).not.toContain('jet-ship');
     expectAllInvariants(next);
   });
@@ -190,7 +188,7 @@ describe('removeUnits (#1198) — the one unit-removal transition', () => {
       const { state: next } = removeUnits(state, [spyUnit.id], { reason: 'consumed' });
       expect(next.units[spyUnit.id]).toBeUndefined();
       expect(fixtureValue(next.civilizations[civId]).units).not.toContain(spyUnit.id);
-      expect(next.espionage?.[civId]?.spies[spyUnit.id]).toBeDefined();
+      expect(Object.keys(next.espionage?.[civId]?.spies ?? {})).toContain(spyUnit.id);
     });
   });
 
@@ -257,11 +255,12 @@ describe('removeUnits (#1198) — the one unit-removal transition', () => {
       raid(state, 'pirate-1', sunk.id, civId);
       raid(state, 'pirate-2', afloat.id, civId);
 
+      const intentBefore = structuredClone(state.pirates!.factions['pirate-1']!.intent!);
       const next = removeUnits(state, [sunk.id], { reason: 'destroyed' }).state;
 
       expect(next.pirates!.factions['pirate-1']!.intent).toBeNull();
       expect(next.pirates!.factions['pirate-2']!.intent).toEqual(state.pirates!.factions['pirate-2']!.intent);
-      expect(state.pirates!.factions['pirate-1']!.intent).not.toBeNull();
+      expect(state.pirates!.factions['pirate-1']!.intent).toEqual(intentBefore);
     });
   });
 
@@ -302,7 +301,7 @@ describe('removeUnits (#1198) — the one unit-removal transition', () => {
       expect(fixtureValue(releasedUnit).workerTask).toBeUndefined();
       expect(fixtureValue(releasedUnit).automation).toBeUndefined();
       // The captured unit itself survives, on its (new) owner's terms — this release never removes.
-      expect(release.slice.units[worker.id]).toBeDefined();
+      expect(release.slice.units[worker.id]?.id).toBe(worker.id);
       expect(release.removed).toEqual([]);
       expect(release.endedRoutes).toEqual([]);
       expect(state).toEqual(before);

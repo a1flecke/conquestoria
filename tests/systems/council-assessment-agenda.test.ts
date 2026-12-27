@@ -86,7 +86,6 @@ describe('Council agenda from the strategic assessment (#1237)', () => {
     owned(state.cities, 'city-a-first').productionDisabledTurns = 1;
     const assessment = buildStrategicAssessment(state, HUMAN_A);
     const production = assessment.constraints.find(c => c.kind === 'production');
-    expect(production, 'fixture must pause production').toBeDefined();
     expect(production!.severity).toBeLessThan(40);
 
     const agenda = buildCouncilAgenda(state, HUMAN_A);
@@ -124,7 +123,6 @@ describe('Council agenda from the strategic assessment (#1237)', () => {
 
     const gold = buildCouncilAgenda(state, HUMAN_A).doNow.find(c => c.id === 'constraint-gold');
 
-    expect(gold).toBeDefined();
     expect(gold!.action).toBeUndefined();
     expect(gold!.actionLabel).toBeUndefined();
   });

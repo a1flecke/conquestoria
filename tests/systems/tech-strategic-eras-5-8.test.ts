@@ -89,8 +89,6 @@ describe('Eras 5-8 strategic-choice pass (#1304)', () => {
     const land = Object.values(map.tiles).filter(t => t.terrain === 'grassland' || t.terrain === 'plains');
     const shore = land.find(t => isPositionCoastal(t.coord, map));
     const dry = land.find(t => !isPositionCoastal(t.coord, map));
-    expect(shore).toBeDefined();
-    expect(dry).toBeDefined();
     const at = (coord: typeof inland) => ({ ...foundCity('player', coord, map, counters()), population: 4 });
     expect(yieldsFor(at(shore!.coord), 'sanitation-networks').food).toBe(2);
     expect(yieldsFor(at(dry!.coord), 'sanitation-networks').food).toBe(0);

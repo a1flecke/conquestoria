@@ -29,7 +29,7 @@ describe('wonder visual catalog', () => {
       expect(visual.medallionGlyph.length).toBeGreaterThan(0);
       expect(visual.mapLandmark).toBe('masked');
       expect(visual.vignette).toBe('masked');
-      expect(visual.maskedLabel).toBeTruthy();
+      expect(visual.maskedLabel).toMatch(/\S/);
       expect(visual.reducedMotionFallback).toBe('static-medallion');
     }
   });

@@ -30,7 +30,7 @@ describe('#496 final arc — compact long-run envelope', () => {
     const turns = challenge === 'standard' && concern ? TURNS : SHORT_TURNS;
     const trace = runMinorCivLongRun(scenario.state, scenario.secondId, turns, new EventBus());
 
-    expect(() => assertNoRunaway(trace)).not.toThrow();
+    assertNoRunaway(trace);
     const leagues = Object.values(trace.finalState.minorCivLeagues!.leagues);
     expect(leagues.some(league => league.memberIds.includes(scenario.secondId))).toBe(true);
     expect(leagues.length).toBeLessThanOrEqual(MINOR_CIV_LEAGUE_RULES.maxLeagues);

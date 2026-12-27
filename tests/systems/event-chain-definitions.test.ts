@@ -28,7 +28,6 @@ describe('event-chain-definitions (#990)', () => {
       // or a human decision-maker could wait forever.
       for (const stage of definition.stages) {
         if (stage.options) {
-          expect(stage.defaultOptionId).toBeDefined();
           expect(stage.options.map(o => o.id)).toContain(stage.defaultOptionId);
           expect(stage.pendingChoiceExpiresTurns).toBeGreaterThan(0);
         }

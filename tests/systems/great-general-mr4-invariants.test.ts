@@ -100,7 +100,7 @@ describe('#544 MR4 — hot-seat privacy', () => {
     expect(seized.civilizations[aiId]).toBe(aiCivBefore);
 
     const lastStood = issueLastStand(state, 'gen-1', { q: 1, r: 0 });
-    expect(fixtureValue(lastStood.units['unit-1']).lastStandHold).toBeDefined(); // sanity: Last Stand actually did something
+    expect(fixtureValue(lastStood.units['unit-1']).lastStandHold?.defenseBonusMultiplier).toBeGreaterThan(1); // sanity: Last Stand actually did something
     expect(lastStood.civilizations[aiId]).toBe(aiCivBefore);
   });
 });

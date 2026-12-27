@@ -349,7 +349,7 @@ describe('#1506 MR09 — release on capture and removal', () => {
     expect(getCommittedQuantity(fixtureValue(captured.materialReservesByCiv!['ai-1']), iron)).toBe(10);
     expect(fixtureValue(captured.cities[base.a]).productionMaterials!.commitment?.ref.ownerCivId).toBe('ai-1');
     const materialReserves = SAVE_STATE_INVARIANTS.find(invariant => invariant.name === 'material-reserves')!;
-    expect(() => materialReserves.check(captured)).not.toThrow();
+    materialReserves.check(captured);
   });
 
   it('reconquering a breakaway city releases the breakaway owner commitment', () => {
@@ -373,7 +373,7 @@ describe('#1506 MR09 — release on capture and removal', () => {
     expect(fixtureValue(captured.materialReservesByCiv!.player).reservations).toEqual([]);
     expect(getCommittedQuantity(fixtureValue(captured.materialReservesByCiv!['ai-1']), iron)).toBe(10);
     const materialReserves = SAVE_STATE_INVARIANTS.find(invariant => invariant.name === 'material-reserves')!;
-    expect(() => materialReserves.check(captured)).not.toThrow();
+    materialReserves.check(captured);
   });
 
   it('a seceding city releases its commitment, and reabsorbing it funds the work from the origin owner', () => {
@@ -390,7 +390,7 @@ describe('#1506 MR09 — release on capture and removal', () => {
     expect(fixtureValue(seceded.materialReservesByCiv!.player).reservations).toEqual([]);
     expect(getReserveBalance(fixtureValue(seceded.materialReservesByCiv!.player), iron)).toEqual({ native: 10, imported: 0 });
     expect(fixtureValue(seceded.cities[base.a]).productionMaterials!.commitment).toBeNull();
-    expect(() => materialReserves.check(seceded)).not.toThrow();
+    materialReserves.check(seceded);
 
     const ready = workingStateOf({
       ...seceded,
@@ -411,7 +411,7 @@ describe('#1506 MR09 — release on capture and removal', () => {
     expect(fixtureValue(reabsorbed.cities[base.a]).owner).toBe('player');
     expect(getCommittedQuantity(fixtureValue(reabsorbed.materialReservesByCiv!.player), iron)).toBe(10);
     expect(fixtureValue(reabsorbed.cities[base.a]).productionMaterials!.commitment?.ref.ownerCivId).toBe('player');
-    expect(() => materialReserves.check(reabsorbed)).not.toThrow();
+    materialReserves.check(reabsorbed);
   });
 
   it('never gives the conqueror the old stock: no stock means waiting', () => {

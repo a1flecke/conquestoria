@@ -99,7 +99,6 @@ describe('outbreak resolver', () => {
       sabotage: { byCivId: 'saboteur', untilTurn: 45, discovered: false },
     });
     const next = processCrisisTurn({ ...state, turn: 41 }, new EventBus());
-    expect(next.activeCrises?.['crisis-1']).toBeDefined();
     expect(fixtureValue(next.activeCrises!['crisis-1']).remedyCompletionByCity).toEqual({ c1: 41 });
     expect(fixtureValue(next.activeCrises!['crisis-1']).sabotage?.untilTurn).toBe(45);
   });

@@ -923,7 +923,6 @@ describe('#1125 engineering passage feasibility', () => {
     const receiptIdsAtChange = [...changedNorth.revalidation!.previousIssuances];
     const northReturn = Object.entries(completed.freightVoyageReceipts ?? {})
       .find(([, receipt]) => receipt.home.cityId === northernHomeId && receipt.completedRound === 22);
-    expect(northReturn).toBeDefined();
     expect(changedNorth.revalidation!.round).toBe(northReturn![1].completedRound);
     expect(receiptIdsAtChange).toContain(northReturn![0]);
     const evaluate = (state: GameState, north = changedNorth) =>

@@ -185,11 +185,6 @@ describe('#966 resolveCityInteraction', () => {
       return built;
     }
 
-    it('does not throw on a city with no Civilization record', () => {
-      const { state, unit } = minorCivScenario('warrior', { q: 2, r: 0 });
-      expect(() => kinds(state, unit)).not.toThrow();
-    });
-
     // beginMajorCityAssault rejects a minor-civ city with 'not-major-city' -- city-states are
     // taken through executeMinorCivConquest. Offering capture would be a preview the executor
     // refuses, so parity requires denying it here.

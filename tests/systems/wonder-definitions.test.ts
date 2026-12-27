@@ -37,7 +37,6 @@ describe('Wonder Definitions', () => {
 
   it('getWonderDefinition returns correct wonder by ID', () => {
     const wonder = getWonderDefinition('great_volcano');
-    expect(wonder).toBeDefined();
     expect(wonder!.name).toBe('Great Volcano');
   });
 

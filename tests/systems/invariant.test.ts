@@ -26,8 +26,8 @@ afterEach(() => {
 
 describe('invariant() and assertNever() (#1994)', () => {
   it('passes silently when condition holds', () => {
-    expect(() => invariant(true, 'should not throw')).not.toThrow();
-    expect(() => invariant(1, 'truthy number')).not.toThrow();
+    invariant(true, 'should not throw');
+    invariant(1, 'truthy number');
     expect(getRecordedInvariantViolations()).toEqual([]);
   });
 

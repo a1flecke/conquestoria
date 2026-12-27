@@ -377,7 +377,6 @@ function makeTestCity(seed: string) {
 describe('warhead production item (#545)', () => {
   it('is gated by nuclear-weapons + uranium, repeatable, arsenal-capacity gated, zero yields', () => {
     const warhead = CityBuildings.warhead;
-    expect(warhead).toBeDefined();
     expect(fixtureValue(warhead).techRequired).toBe('nuclear-weapons');
     expect(fixtureValue(warhead).resourceRequired).toEqual(['uranium']);
     expect(fixtureValue(warhead).consumedOnCompletion).toBe(true);

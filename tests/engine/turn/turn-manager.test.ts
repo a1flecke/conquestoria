@@ -282,11 +282,9 @@ describe('processTurn', () => {
     owned(state.units, fixtureValue(unitId)).hasMoved = true;
 
     const newState = processTurn(state, bus);
-    const unit = newState.units[fixtureValue(unitId)];
-    if (unit) {
-      expect(unit.hasMoved).toBe(false);
-      expect(unit.movementPointsLeft).toBeGreaterThan(0);
-    }
+    const unit = fixtureValue(newState.units[fixtureValue(unitId)]);
+    expect(unit.hasMoved).toBe(false);
+    expect(unit.movementPointsLeft).toBeGreaterThan(0);
   });
 
   it('emits turn:start and turn:end events', () => {
@@ -306,13 +304,16 @@ describe('processTurn', () => {
     const state = createNewGame(undefined, 'turn-test');
     const bus = new EventBus();
 
-    const playerCiv = Object.values(state.civilizations).find(c => c.isHuman)!;
-    if (playerCiv.cities.length === 0) {
-      return;
-    }
+    const settler = Object.values(state.units).find(unit => unit.owner === 'player' && unit.type === 'settler')!;
+    const city = foundCity('player', settler.position, state.map, state.idCounters);
+    state.cities[city.id] = { ...city, productionQueue: ['warrior'], productionProgress: 999 };
+    owned(state.civilizations, 'player').cities.push(city.id);
+    const warriors = (units: typeof state.units) => Object.values(units)
+      .filter(unit => unit.owner === 'player' && unit.type === 'warrior').length;
 
     const newState = processTurn(state, bus);
-    expect(newState).toBeDefined();
+    expect(warriors(newState.units)).toBe(warriors(state.units) + 1);
+    expect(newState.cities[city.id]!.productionQueue).toEqual([]);
   });
 
   it('stores net economy status and applies maintenance during turn processing', () => {

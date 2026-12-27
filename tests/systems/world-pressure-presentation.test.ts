@@ -82,7 +82,6 @@ describe('getWorldPressurePresentationForViewer', () => {
     const state = baseCrisisState();
     // viewer.visibility has no entry for the city coord -> defaults to unexplored
     const result = getWorldPressurePresentationForViewer(state, 'viewer');
-    expect(result.statusLinesByCivId['ai-1']).toBeDefined();
     expect(fixtureValue(result.statusLinesByCivId['ai-1']).text).toContain('4');
     expect(result.cityBadges).toEqual([]);
   });

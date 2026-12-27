@@ -228,7 +228,6 @@ describe('buildStrategicAssessment viewer safety (#1236)', () => {
   it('shows rival race progress only with fresh intel, and keeps lanes tied to what the viewer can see', () => {
     const state = world();
     const lane = (s: GameState) => buildStrategicAssessment(s, HUMAN_A).victory.find(v => v.id === 'world-race-first-satellite');
-    expect(lane(state)).toBeDefined();
     expect(buildStrategicAssessment(state, HUMAN_A).victory.some(v => v.id === 'world-race-interstellar-colony')).toBe(false);
 
     const before = lane(state);

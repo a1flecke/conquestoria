@@ -51,7 +51,8 @@ describe('core constructors on geographic scripts need the data loaded first (#1
   });
 
   it('a non-geographic script never needs any geographic data', () => {
-    expect(() => createNewGame({ civType: 'rome', seed: 'proc-1456', mapSize: 'small', opponentCount: 1, gameTitle: 't', mapScript: 'procedural' })).not.toThrow();
+    const game = createNewGame({ civType: 'rome', seed: 'proc-1456', mapSize: 'small', opponentCount: 1, gameTitle: 't', mapScript: 'procedural' });
+    expect(Object.keys(game.map.tiles)).toHaveLength(game.map.width * game.map.height);
   });
 
   it('GeoMapDataNotLoadedError names the script and the fix', () => {

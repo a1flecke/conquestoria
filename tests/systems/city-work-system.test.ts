@@ -77,7 +77,6 @@ describe('city worked tile eligibility', () => {
       entry.coord.q === ocean.coord.q && entry.coord.r === ocean.coord.r,
     );
 
-    expect(wonderTile).toBeDefined();
     expect(wonderTile?.yield.science).toBeGreaterThanOrEqual(3);
   });
 

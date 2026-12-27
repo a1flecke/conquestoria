@@ -217,16 +217,21 @@ describe('legendary-wonder-definitions', () => {
   });
 
   it('uses explicit metadata for route and stronghold flavored wonder steps', () => {
+    // A step whose text promises a kind of route or place must carry the field that enforces it.
+    const unenforced: string[] = [];
     for (const definition of getLegendaryWonderDefinitions()) {
       for (const step of definition.questSteps) {
+        const text = (step.description ?? '').toLowerCase();
         if (step.type === 'trade_route' || step.type === 'trade-routes-established') {
-          expect(step.routeRequirement ?? 'any').toBeDefined();
+          const promised = (['coastal', 'overseas', 'long-range'] as const).find(kind => text.includes(kind));
+          if (promised && step.routeRequirement !== promised) unenforced.push(step.id);
         }
         if (step.type === 'defeat_stronghold') {
-          expect(step.scope ?? 'any').toBeDefined();
+          if (/\bnear/.test(text) && !(step.scope === 'near-city' && (step.radius ?? 0) > 0)) unenforced.push(step.id);
         }
       }
     }
+    expect(unenforced).toEqual([]);
   });
 
   it('declares explicit city-development scope metadata for every buildings-in-multiple-cities step', () => {
@@ -291,7 +296,6 @@ describe('legendary-wonder-definitions', () => {
     for (const definition of getLegendaryWonderDefinitions()) {
       for (const techId of definition.requiredTechs) {
         const techEra = techEraById.get(techId);
-        expect(techEra, `${definition.id} requires unknown tech id "${techId}"`).toBeDefined();
         expect(
           techEra!,
           `${definition.id} (era ${definition.era}) requires "${techId}" (era ${techEra}) — a wonder can't be built before its own gate exists`,

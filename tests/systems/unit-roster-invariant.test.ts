@@ -128,7 +128,6 @@ describe('#996 creation keeps owner and roster in agreement', () => {
     visitVillage(state, 'village-996', fixtureValue(state.units[recipient.id]), rng);
 
     const giftedId = Object.keys(state.units).find(id => !before.has(id))!;
-    expect(giftedId).toBeDefined();
     expect(fixtureValue(state.units[giftedId]).owner).toBe('player');
     expect(fixtureValue(state.civilizations.player).units.filter(id => id === giftedId)).toHaveLength(1);
     expectOwnershipAgrees(state, 'player');
@@ -361,7 +360,7 @@ describe('#996 rosterless owners are never forced into a roster', () => {
     addUnit(state, 'unit-pirate', 'galley', 'pirate-1', { q: 6, r: 6 });
     addUnit(state, 'unit-beast', 'warrior', 'beasts', { q: 7, r: 7 });
 
-    expect(() => assertUnitRosters(state)).not.toThrow();
+    assertUnitRosters(state);
     for (const owner of ['barbarian', 'pirate-1', 'beasts']) {
       expect(getOwnedUnitCount(state, owner)).toBe(1);
     }

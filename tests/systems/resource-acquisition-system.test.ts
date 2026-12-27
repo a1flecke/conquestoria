@@ -771,7 +771,7 @@ describe('performEstablishOutpost', () => {
     const after = performEstablishOutpost(rivalState, unitId);
     expect(fixtureValue(after.map.tiles[key]).owner).toBe('ai-1');
     expect(fixtureValue(after.map.tiles[key]).improvement).toBe('none');
-    expect(after.units[unitId]).toBeDefined();
+    expect(after.units[unitId]).toEqual(rivalState.units[unitId]);
   });
 
   it('can re-establish an abandoned outpost that no civilization holds, but not one that is still held', () => {

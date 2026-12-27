@@ -136,15 +136,13 @@ describe('generateQuest uses and increments counters.nextQuestId', () => {
         },
       },
       units: {},
-      civilizations: {},
+      civilizations: { player: { id: 'player', gold: 100 } },
+      map: { width: 8, height: 8, wrapsHorizontally: false, tiles: {}, rivers: [] },
     } as any;
 
-    const quest = generateQuest('militaristic', 'mc-test', 'player', 1, completeCivs(state), rng, c);
-    if (quest) {
-      expect(quest.id).toBe('quest-4');
-      expect(c.nextQuestId).toBe(5);
-    }
-    // quest may be null if no valid target exists for this archetype/state combo — counter should not increment
+    const quest = generateQuest('mercantile', 'mc-test', 'player', 1, completeCivs(state), rng, c);
+    expect(quest?.id).toBe('quest-4');
+    expect(c.nextQuestId).toBe(5);
   });
 });
 

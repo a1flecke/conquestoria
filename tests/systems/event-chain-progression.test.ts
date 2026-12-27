@@ -36,7 +36,7 @@ describe('event-chain-progression — financial-panic consequences (#990)', () =
 
     const { record } = tickEventChainByKind(state, chain, bus);
 
-    expect(record?.pendingChoice).toBeDefined();
+    expect(record?.pendingChoice).toEqual({ stageId: 'onset', optionIds: ['bailout', 'austerity-reform', 'do-nothing'] });
   });
 
   it('auto-applies the default option once the pending-choice window expires, marked defaulted', () => {
@@ -174,7 +174,6 @@ describe('event-chain-progression — financial-panic consequences (#990)', () =
 
     const { record } = tickEventChainByKind(state, chain, bus);
 
-    expect(record).not.toBeNull();
     expect(record?.stageId).toBe('consequence');
   });
 

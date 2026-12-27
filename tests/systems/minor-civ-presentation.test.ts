@@ -145,7 +145,7 @@ describe('minor-civ-presentation', () => {
     };
     owned(owned(before.civilizations, 'alice'), 'visibility').tiles[hexKey(fixtureValue(before.cities[fixtureValue(before.minorCivs[fixtureValue(first)]).cityId]).position)] = 'fog';
     owned(owned(before.civilizations, 'bob'), 'visibility').tiles = {};
-    expect(getMinorCivLeaguePresentationForPlayer(before, 'alice', fixtureValue(first))).not.toBeNull();
+    expect(getMinorCivLeaguePresentationForPlayer(before, 'alice', fixtureValue(first))?.readinessLabel).toBe('Quiet');
     expect(getMinorCivLeaguePresentationForPlayer(before, 'bob', fixtureValue(first))).toBeNull();
     const after = structuredClone(before);
     owned(after, 'minorCivLeagues').leagues['minor-compact-1']!.readiness = { kind: 'concern', sinceTurn: after.turn };

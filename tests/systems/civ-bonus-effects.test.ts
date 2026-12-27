@@ -303,7 +303,6 @@ describe('newly wired civilization bonuses (#1692)', () => {
     const { state } = gameWithCapital('rohan');
     const grass = Object.values(state.map.tiles).find(tile => tile.terrain === 'grassland' && tile.owner == null
       && !Object.values(state.units).some(unit => hexKey(unit.position) === hexKey(tile.coord)));
-    expect(grass, 'the fixture map needs an unowned grassland tile').toBeDefined();
     const counters = draftOf(state.idCounters);
     const horse = { ...createUnit('horseman', 'player', grass!.coord, counters), health: 40 };
     const foot = { ...createUnit('warrior', 'player', grass!.coord, counters), health: 40 };
@@ -347,7 +346,6 @@ describe('newly wired civilization bonuses (#1692)', () => {
     const { state } = gameWithCapital('babylon');
     const techState = { ...fixtureValue(state.civilizations.player).techState, currentResearch: 'fire', researchProgress: 7 };
     const grant = grantFreeTech(techState);
-    expect(grant.grantedTech).not.toBeNull();
     expect(grant.grantedTech).not.toBe('fire');
     expect(grant.state.completed).toContain(grant.grantedTech);
     expect(grant.state.currentResearch).toBe('fire');
@@ -380,8 +378,7 @@ describe('newly wired civilization bonuses (#1692)', () => {
     const route = [1, 2, 3, 4].map(step => ({ q: capital.position.q + step, r: capital.position.r }));
     for (const coord of route) {
       const existing = tiles[hexKey(coord)];
-      expect(existing, 'the fixture map must be wide enough for the route').toBeDefined();
-      tiles[hexKey(coord)] = { ...existing!, terrain: 'plains', owner: null, hasRoad: false };
+      tiles[hexKey(coord)] = { ...fixtureValue(existing), terrain: 'plains', owner: null, hasRoad: false };
     }
     const second = { ...capital, id: 'city-second', position: route[3]!, ownedTiles: [route[3]!], workedTiles: [] };
     const twoCities: GameState = {

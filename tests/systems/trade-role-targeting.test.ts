@@ -110,8 +110,7 @@ describe('#1503 MR06 — the shared trade-role targeting query', () => {
     expect(trainableTradeTypes.length).toBe(allTypes.filter(isTradeUnitType).length);
     for (const type of trainableTradeTypes) {
       const domain = getTradeUnitDomain(type);
-      expect(domain, `${type} domain`).not.toBeNull();
-      expect(UNIT_DEFINITIONS[type].domain).toBe(domain);
+      expect(UNIT_DEFINITIONS[type].domain, type).toBe(domain);
     }
   });
 });

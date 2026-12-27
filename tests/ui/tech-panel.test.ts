@@ -1022,9 +1022,9 @@ describe('tech-panel', () => {
       });
 
       const completedItem = panel.querySelector('[data-state="completed"]') as HTMLElement | null;
-      if (!completedItem) return; // completed node not visible in focus zoom — skip
+      if (!completedItem) throw new Error('fixture precondition failed: completedItem');
       const detailDiv = completedItem.querySelectorAll('div')[2] as HTMLElement | undefined;
-      if (!detailDiv) return;
+      if (!detailDiv) throw new Error('fixture precondition failed: detailDiv');
       expect(detailDiv.textContent).toMatch(/Cost: \d+/);
       expect(detailDiv.textContent).not.toContain('ETA pending');
       expect(detailDiv.textContent).not.toContain(' ·  ·');

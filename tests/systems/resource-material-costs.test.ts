@@ -196,7 +196,7 @@ describe('#1506 MR09 — pure funding evaluation', () => {
 
   it('requires both full rows: horses alone or iron alone is not enough', () => {
     const onlyHorses = getMaterialRecipe('knight');
-    if (!onlyHorses.known) return;
+    if (!onlyHorses.known) throw new Error('fixture precondition failed: onlyHorses.known');
     expect(evaluateMaterialFunding(seeded({ [horses]: 10 }), onlyHorses.recipe).funded).toBe(false);
     expect(evaluateMaterialFunding(seeded({ [iron]: 10 }), onlyHorses.recipe).funded).toBe(false);
     expect(evaluateMaterialFunding(seeded({ [horses]: 10, [iron]: 10 }), onlyHorses.recipe).funded).toBe(true);

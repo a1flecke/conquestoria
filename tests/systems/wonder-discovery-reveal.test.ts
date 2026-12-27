@@ -140,7 +140,7 @@ describe('wonder-discovery-reveal', () => {
 
     const item = buildWonderDiscoveryRevealItem(state, 'player', event());
 
-    expect(item).toBeTruthy();
+    expect(item).toMatchObject({ wonderId: event().wonderId });
     expect('terrain' in (item as object)).toBe(false);
     expect('owner' in (item as object)).toBe(false);
   });

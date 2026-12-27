@@ -163,9 +163,10 @@ describe('border-confrontation promise lifecycle (#1766)', () => {
 
   it('does not evaluate the promise before the deadline', () => {
     let state = promised(makeBorderConfrontationState());
+    const promise = fixtureValue(getActiveBorderPromise(state, HOST, INTRUDER));
     state = { ...state, turn: 10 + BORDER_WITHDRAWAL_PROMISE_TURNS - 1 };
     state = reconcileBorderConfrontations(state, bus());
-    expect(getActiveBorderPromise(state, HOST, INTRUDER)).toBeDefined();
+    expect(getActiveBorderPromise(state, HOST, INTRUDER)).toEqual(promise);
   });
 
   it('refusing costs relations immediately and never charges treachery', () => {

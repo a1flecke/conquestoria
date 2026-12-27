@@ -1250,7 +1250,7 @@ describe('applyCombatOutcomeToState', () => {
     expect(applied.state.units['stack-mate']).toMatchObject({ owner: 'player', type: 'worker' });
     expect(fixtureValue(applied.state.civilizations.player).units).toContain('stack-mate');
     expect(fixtureValue(applied.state.civilizations['ai-1']).units).not.toContain('stack-mate');
-    expect(() => assertNoIllegalBlockingOccupancy(applied.state)).not.toThrow();
+    assertNoIllegalBlockingOccupancy(applied.state);
   });
 
   it('a civilian captured inside its own city steps out of the city it can no longer hold (#1693)', () => {
@@ -1279,7 +1279,7 @@ describe('applyCombatOutcomeToState', () => {
     expect(applied.defenderCaptured).toBe(true);
     expect(fixtureValue(applied.state.units.defender).owner).toBe('player');
     expect(fixtureValue(applied.state.units.defender).position).not.toEqual({ q: 1, r: 0 });
-    expect(() => assertNoIllegalBlockingOccupancy(applied.state)).not.toThrow();
+    assertNoIllegalBlockingOccupancy(applied.state);
   });
 
   it('every civilian taken with a stack inside its own city steps out, not only the one attacked (#1693)', () => {
@@ -1309,7 +1309,7 @@ describe('applyCombatOutcomeToState', () => {
     expect(fixtureValue(applied.state.units.mate).owner).toBe('player');
     expect(fixtureValue(applied.state.units.mate).position).not.toEqual({ q: 1, r: 0 });
     expect(fixtureValue(applied.state.units.defender).position).not.toEqual({ q: 1, r: 0 });
-    expect(() => assertNoIllegalBlockingOccupancy(applied.state)).not.toThrow();
+    assertNoIllegalBlockingOccupancy(applied.state);
   });
 
   it('a Great General beside a captured civilian withdraws instead of changing sides', () => {
@@ -1335,7 +1335,7 @@ describe('applyCombatOutcomeToState', () => {
     expect(fixtureValue(applied.state.units.defender).owner).toBe('player');
     expect(fixtureValue(applied.state.units.general).owner).toBe('ai-1');
     expect(fixtureValue(applied.state.units.general).position).not.toEqual({ q: 1, r: 0 });
-    expect(() => assertNoIllegalBlockingOccupancy(applied.state)).not.toThrow();
+    assertNoIllegalBlockingOccupancy(applied.state);
   });
 
   it('a captured carrier never leaves its air wing based on a ship of another owner', () => {
@@ -1359,7 +1359,7 @@ describe('applyCombatOutcomeToState', () => {
     expect(applied.defenderCaptured).toBe(false);
     expect(applied.state.units.defender).toBeUndefined();
     expect(applied.state.units.wing).toBeUndefined();
-    expect(() => assertAirBaseIntegrity(applied.state)).not.toThrow();
+    assertAirBaseIntegrity(applied.state);
   });
 
   it('still takes an empty carrier as a prize', () => {
@@ -1908,7 +1908,7 @@ describe('applyCombatOutcomeToState — Great General escort/transport/death rul
 
     const entry = fixtureValue(applied.state.civilizations['ai-1']).generalHistory!.find(e => e.unitId === 'general-1')!;
     expect(entry.outcome).toBe('died');
-    expect(entry.endOfCareerLine).toBeTruthy();
+    expect(entry.endOfCareerLine).toMatch(/ fell in battle\./);
     expect(entry.heroicCommandsUsed).toBe(1);
   });
 
@@ -1985,7 +1985,7 @@ describe('applyCombatOutcomeToState — Great General escort/transport/death rul
 
     const applied = applyCombatOutcomeToState(state, result, 64);
 
-    expect(applied.state.units['general-1']).toBeDefined();
+    expect(applied.state.units['general-1']).toEqual(general);
   });
 
   it('does NOT destroy an enemy-owned General co-located with the destroyed unit\'s tile', () => {
@@ -2002,7 +2002,7 @@ describe('applyCombatOutcomeToState — Great General escort/transport/death rul
 
     const applied = applyCombatOutcomeToState(state, result, 64);
 
-    expect(applied.state.units['general-1']).toBeDefined();
+    expect(applied.state.units['general-1']).toEqual(general);
   });
 
   it('a General loaded as cargo is destroyed automatically when its transport is destroyed (transport-cargo cascade)', () => {
@@ -2190,7 +2190,6 @@ describe('#544 MR7 — Last Stand lethal-save (contract §20, items 74-76)', () 
     const applied = applyCombatOutcomeToState(state, result, 64);
 
     expect(applied.defenderDefeated).toBe(false);
-    expect(applied.state.units.defender).toBeDefined();
     expect(fixtureValue(applied.state.units.defender).health).toBe(1);
   });
 

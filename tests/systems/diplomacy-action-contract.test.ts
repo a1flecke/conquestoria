@@ -154,7 +154,6 @@ describe('#1221 diplomatic executor revalidates the offer surface', () => {
 
   it('a wrong-owner reabsorb is a typed refusal, never a thrown Error', () => {
     const state = meet(baseGame());
-    expect(() => applyDiplomaticAction(state, 'player', 'ai-1', 'reabsorb_breakaway', new EventBus())).not.toThrow();
     const outcome = applyDiplomaticAction(state, 'player', 'ai-1', 'reabsorb_breakaway', new EventBus());
     expect(outcome.ok).toBe(false);
     expect(outcome.ok ? null : outcome.reason).toBe('not-available');

@@ -366,7 +366,7 @@ describe('#871 sibling paths use the same rule', () => {
     const id = world.units.walker!;
     world.state.units[id] = { ...world.state.units[id]!, automation: { mode: 'auto-explore', lastTargets: [], startedTurn: 1 } } as never;
     const order = chooseAutoExploreMove(world.state, id);
-    if (order) expect(world.state.map.tiles[hexKey(order.to)]!.owner).not.toBe('rival');
+    expect(world.state.map.tiles[hexKey(order!.to)]!.owner).not.toBe('rival');
   });
 });
 

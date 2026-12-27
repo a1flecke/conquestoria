@@ -148,7 +148,7 @@ describe('unit-movement-system', () => {
 
       expect(result.ok).toBe(true);
       if (!result.ok) return;
-      expect(result.villageOutcome).toBeDefined();
+      expect(result.villageOutcome?.outcome).toMatch(/\S/);
       expect(result.state.tribalVillages[`village-${index}`]).toBeUndefined();
       expect(state).toEqual(before);
     }
@@ -218,7 +218,7 @@ describe('unit-movement-system', () => {
     });
     if (!result.ok) return;
     expect(fixtureValue(result.state.units[mover.id]).position).toEqual({ q: 1, r: 0 });
-    expect(result.state.tribalVillages[villageId]).toBeDefined();
+    expect(result.state.tribalVillages[villageId]?.id).toBe(villageId);
     expect(result.state.discoveredWonders).toEqual(beforeWonders);
     expect(contacts).toEqual([]);
     expect(moves).toHaveLength(1);
@@ -737,9 +737,8 @@ describe('unit-movement-system', () => {
 
     expect(result.ok).toBe(true);
     if (!result.ok) throw new Error('expected village move to succeed');
-    expect(result.villageOutcome?.outcome).toBeDefined();
-    expect(villageId).toBeDefined();
-    expect(result.state.tribalVillages[villageId!]).toBeUndefined();
+    expect(result.villageOutcome?.outcome).toMatch(/\S/);
+    expect(result.state.tribalVillages[fixtureValue(villageId)]).toBeUndefined();
   });
 
   it('refreshes visibility and civilization contacts after an automated move', () => {

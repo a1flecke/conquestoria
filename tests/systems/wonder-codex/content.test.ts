@@ -76,8 +76,8 @@ describe('wonder-codex content contracts', () => {
       expect(entry.statusHooks.length).toBeGreaterThanOrEqual(2);
       for (const hook of entry.statusHooks) expect(CODEX_STATUS_HOOKS).toContain(hook);
       expect(entry.factSourceIds.length).toBeGreaterThanOrEqual(1);
-      for (const sourceId of entry.factSourceIds) expect(getFactSource(sourceId)).toBeTruthy();
-      expect(getImageSource(entry.imageSourceId)).toBeTruthy();
+      for (const sourceId of entry.factSourceIds) expect(getFactSource(sourceId)?.id).toBe(sourceId);
+      expect(getImageSource(entry.imageSourceId)?.id).toBe(entry.imageSourceId);
       assertNoForbiddenText(entry);
     }
   });

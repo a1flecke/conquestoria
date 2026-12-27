@@ -196,7 +196,6 @@ describe('planning-system city queues', () => {
     const state = createNewGame(undefined, 'idle-choice-seed', 'small');
     const playerId = state.currentPlayer;
     const settlerId = fixtureValue(state.civilizations[playerId]).units.find(unitId => state.units[unitId]?.type === 'settler');
-    expect(settlerId).toBeDefined();
 
     const city = foundCity(playerId, fixtureValue(state.units[settlerId!]).position, state.map, state.idCounters);
     state.cities[city.id] = city;
@@ -204,8 +203,7 @@ describe('planning-system city queues', () => {
 
     const choice = getRecommendedIdleCityChoice(state, playerId, city.id);
 
-    expect(choice).not.toBeNull();
-    expect(choice?.itemId).not.toBe('herbalist');
+    expect(choice!.itemId).not.toBe('herbalist');
   });
 
   it('recommends something the civilization does not already have (#1692)', () => {
@@ -260,7 +258,6 @@ describe('planning-system city queues', () => {
       .filter(tech => tech.era <= 4 && tech.countsForEraAdvancement !== false)
       .map(tech => tech.id);
     const settlerId = fixtureValue(state.civilizations[playerId]).units.find(unitId => state.units[unitId]?.type === 'settler');
-    expect(settlerId).toBeDefined();
 
     const city = {
       ...foundCity(playerId, fixtureValue(state.units[settlerId!]).position, state.map, state.idCounters),
@@ -270,9 +267,8 @@ describe('planning-system city queues', () => {
     owned(state.civilizations, playerId).cities.push(city.id);
 
     const originalUnits = [...TRAINABLE_UNITS];
-    const settlerEntry = TRAINABLE_UNITS.find(unit => unit.type === 'settler');
-    expect(settlerEntry).toBeDefined();
-    TRAINABLE_UNITS.splice(0, TRAINABLE_UNITS.length, settlerEntry!);
+    const settlerEntry = fixtureValue(TRAINABLE_UNITS.find(unit => unit.type === 'settler'));
+    TRAINABLE_UNITS.splice(0, TRAINABLE_UNITS.length, settlerEntry);
 
     try {
       const choice = getRecommendedIdleCityChoice(state, playerId, city.id);

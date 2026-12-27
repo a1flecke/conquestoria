@@ -235,7 +235,7 @@ describe('#1507 MR10 — frozen active soft terms', () => {
   it('returns the soft allotment on release and spends it exactly once on completion', () => {
     const { state, cityId } = cityWorld({ coalStock: 5, queue: ['factory'] });
     const activated = beginCityMaterialOccurrence(state, cityId);
-    expect(fixtureValue(activated.cities[cityId]).productionMaterials!.commitment).not.toBeNull();
+    expect(getFreeQuantity(fixtureValue(activated.materialReservesByCiv!.player), coal)).toBeLessThan(5);
 
     const released = releaseCityMaterialCommitment(activated, cityId);
     expect(getFreeQuantity(fixtureValue(released.materialReservesByCiv!.player), coal)).toBe(5);
@@ -307,8 +307,6 @@ describe('#1507 MR10 — frozen active soft terms', () => {
     const normal = generateAIProductionCandidates(
       withoutCoal.state, 'ai-1', withoutCoal.cityId, [], personality,
     ).find(candidate => candidate.itemId === 'factory');
-    expect(discounted).toBeDefined();
-    expect(normal).toBeDefined();
     expect(discounted!.productionTurns).toBeLessThan(normal!.productionTurns);
   });
 

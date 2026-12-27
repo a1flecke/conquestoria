@@ -10,7 +10,6 @@ describe('capital system', () => {
     const state = createNewGame(undefined, 'capital-valid', 'small');
     const civ = owned(state.civilizations, 'player');
     const settler = Object.values(state.units).find(unit => unit.owner === 'player' && unit.type === 'settler');
-    expect(settler).toBeDefined();
     const firstCity = foundCity('player', settler!.position, state.map, state.idCounters);
     state.cities[firstCity.id] = firstCity;
 
@@ -33,8 +32,6 @@ describe('capital system', () => {
     const foreignSettler = Object.values(state.units).find(
       unit => unit.owner === foreignCiv?.id && unit.type === 'settler',
     );
-    expect(foreignCiv).toBeDefined();
-    expect(foreignSettler).toBeDefined();
     const foreignCity = foundCity(foreignCiv!.id, foreignSettler!.position, state.map, state.idCounters);
     state.cities[foreignCity.id] = foreignCity;
     owned(state.civilizations, 'player').cities = [foreignCity.id];

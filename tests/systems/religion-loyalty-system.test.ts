@@ -38,7 +38,6 @@ describe('#593 MR6 — getForeignFaithPressure / isLoyaltyTrackEligible', () => 
       religions: { [`religion-${p1}`]: { id: `religion-${p1}`, name: 'Test', ownerCivId: p1, foundedTurn: 1 } },
     };
     const result = isLoyaltyTrackEligible(withFaith, p2City);
-    expect(result).not.toBeNull();
     expect(result!.pressuringCivId).toBe(p1);
   });
 
@@ -50,7 +49,7 @@ describe('#593 MR6 — getForeignFaithPressure / isLoyaltyTrackEligible', () => 
       religions: { [`religion-${p2}`]: { id: `religion-${p2}`, name: 'Rival', ownerCivId: p2, foundedTurn: 1 } },
     };
     expect(isLoyaltyTrackEligible(withFaith, p1City)).toBeNull();
-    expect(getForeignFaithPressure(withFaith, p1City)).not.toBeNull();
+    expect(getForeignFaithPressure(withFaith, p1City)).toEqual({ religion: withFaith.religions[`religion-${p2}`], pressuringCivId: p2 });
   });
 
   it('is not eligible when the city follows its own civ faith', () => {
@@ -82,7 +81,6 @@ describe('#593 MR6 — getForeignFaithPressure / isLoyaltyTrackEligible', () => 
       religions: { [`religion-${p2}`]: { id: `religion-${p2}`, name: 'Test', ownerCivId: p2, foundedTurn: 1 } },
     };
     const result = isLoyaltyTrackEligible(withFaith, mcCity);
-    expect(result).not.toBeNull();
     expect(result!.pressuringCivId).toBe(p2);
   });
 });

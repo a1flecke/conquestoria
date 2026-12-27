@@ -228,14 +228,16 @@ describe('graduateMinorCiv (#497)', () => {
     const { state: next } = ok(graduateMinorCiv(state, minorCivId));
     const reloaded = normalizeLoadedStateForTest(JSON.parse(JSON.stringify(next)));
     assertSaveStateInvariants(reloaded, 'after reload');
-    expect(reloaded.civilizations[getGraduateCivId(state.minorCivs[minorCivId]!.definitionId)]!.graduatedFrom).toBeDefined();
+    const civId = getGraduateCivId(state.minorCivs[minorCivId]!.definitionId);
+    expect(reloaded.civilizations[civId]!.graduatedFrom).toMatchObject({ minorCivId, turn: state.turn });
+    expect(reloaded.civilizations[civId]!.graduatedFrom).toEqual(next.civilizations[civId]!.graduatedFrom);
   });
 
   it('removes the graduate from the planner: no second graduation, and the cap counts it', () => {
     const { state, minorCivId } = ripeFixture();
     const { state: next } = ok(graduateMinorCiv(state, minorCivId));
     const plan = planMinorCivGraduations(next);
-    if (plan.status === 'evaluated') expect(plan.selectedMinorCivId).not.toBe(minorCivId);
+    expect(plan).not.toMatchObject({ selectedMinorCivId: minorCivId });
   });
 
   it('keeps camp evolution from reusing a graduated or conquered definition (which would overwrite its record)', () => {
@@ -272,7 +274,9 @@ describe('minor-civ-graduation-integrity (#497)', () => {
   }
 
   it('passes on a converted state', () => {
-    expect(() => assertMinorCivGraduationIntegrity(graduated().state)).not.toThrow();
+    const { state, minorCivId, civId } = graduated();
+    expect(state.civilizations[civId]!.graduatedFrom?.minorCivId).toBe(minorCivId);
+    assertMinorCivGraduationIntegrity(state);
   });
 
   it.each([
