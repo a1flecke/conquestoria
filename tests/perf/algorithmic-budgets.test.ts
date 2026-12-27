@@ -94,6 +94,12 @@ function computeBaseline(runs: Record<PerfArea, AreaSample[]>, priorAuditedCommi
         ownedRoadConnectivityCalls: cap(a['aiRound@e2'].ownedRoadConnectivityCalls!),
         ownedRoadTileScans: cap(a['aiRound@e2'].ownedRoadTileScans!),
       },
+      aiWarRound: {
+        jointAttackSearches: cap(a.aiWarRound.jointAttackSearches!),
+        combatForecasts: cap(a.aiWarRound.combatForecasts!),
+        pathQueries: cap(a.aiWarRound.pathQueries!),
+        heapPops: cap(a.aiWarRound.heapPops!),
+      },
       findPath: {
         heapPops: cap(a.findPath.heapPops!),
         heapPushes: cap(a.findPath.heapPushes!),
@@ -463,6 +469,17 @@ describe('#1007 algorithmic budgets', () => {
         ),
       ).toThrow();
     }
+  });
+
+  it('GUARD 13 — #2308: an AI round in an all-out war weighs a bounded number of fights', () => {
+    // The rounds above have one pair of AI civs at war, so they do not see what fighting costs. Heap pops and path
+    // queries do not see it either: when every order weighed every target again, both stayed as they were and the
+    // round took four times as long. That a far front adds only its own cost: ai-tactical-coordinator.test.ts.
+    //
+    // Sabotage: in ai-tactical-coordinator.ts, delete every chain in `best`, near the change or not.
+    const s = S('aiWarRound');
+    expect(s.jointAttackSearches!, 'the fixture must have fights to weigh').toBeGreaterThan(0);
+    expectCounterBudgets(s, base.budgets.aiWarRound!, ['jointAttackSearches', 'combatForecasts', 'pathQueries', 'heapPops'], 'AI war round');
   });
 
   it('GUARD 4 — a turn never clones the whole state', () => {

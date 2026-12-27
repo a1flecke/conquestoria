@@ -24,6 +24,7 @@ import {
 export const PERF_AREAS = [
   'turn@e1', 'turn@e2',
   'aiRound@e1', 'aiRound@e2',
+  'aiWarRound',
   'findPath',
   'moveRange@e1', 'moveRange@e2',
   'saveSerialize@e1', 'saveSerialize@e2',
@@ -42,6 +43,8 @@ export const CHEAP_AREAS = new Set<PerfArea>([
 export interface PerfFixtures {
   e1: GameState;
   e2: GameState;
+  /** `e1` with every civ at war with every other (#2308). */
+  war: GameState;
   pf: PathfindingFixture;
   render: RenderFrameFixtures;
 }
@@ -50,6 +53,7 @@ export function buildPerfFixtures(): PerfFixtures {
   return {
     e1: buildCrowdedGame({ entityScale: 1 }),
     e2: buildCrowdedGame({ entityScale: 2 }),
+    war: buildCrowdedGame({ entityScale: 1, allAtWar: true }),
     pf: pathfindingFixture(),
     render: buildRenderFrameFixtures(),
   };
@@ -136,6 +140,15 @@ export function measurePerfArea(area: PerfArea, fx: PerfFixtures): AreaSample {
         roadConnectivityCalls: counts.roadConnectivityCalls,
         ownedRoadConnectivityCalls: counts.ownedRoadConnectivityCalls,
         ownedRoadTileScans: counts.ownedRoadTileScans,
+      };
+    }
+    case 'aiWarRound': {
+      const { counts } = withPerfProbe(() => processNonHumanMajorRound(fx.war, new EventBus()));
+      return {
+        jointAttackSearches: counts.jointAttackSearches,
+        combatForecasts: counts.combatForecasts,
+        pathQueries: counts.pathQueries,
+        heapPops: counts.heapPops,
       };
     }
     case 'aiRound@e1':

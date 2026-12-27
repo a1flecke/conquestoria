@@ -58,6 +58,8 @@ function freeLandTiles(state: GameState): HexCoord[] {
 
 export interface CrowdedGameOptions {
   entityScale: 1 | 2;
+  /** #2308: every civ at war with every other, instead of three pairs. */
+  allAtWar?: boolean;
 }
 
 /**
@@ -65,7 +67,7 @@ export interface CrowdedGameOptions {
  * 6 camps }` placed on a strided free-land lattice, three civ pairs at war
  * (but no civ near a victory threshold — city counts stay even).
  */
-export function buildCrowdedGame({ entityScale }: CrowdedGameOptions): WorkingState {
+export function buildCrowdedGame({ entityScale, allAtWar = false }: CrowdedGameOptions): WorkingState {
   const config = hotSeatConfig();
   // A base probe built the SAME way buildScenario builds it — same seed, same
   // map, same starting cities/units — so the lattice excludes real occupancy.
@@ -105,12 +107,13 @@ export function buildCrowdedGame({ entityScale }: CrowdedGameOptions): WorkingSt
     steps.push({ kind: 'camp', position: at(cursor) });
   }
 
-  steps.push({ kind: 'diplomacy', civA: slotIds[0]!, civB: slotIds[1]!, status: 'war' });
-  steps.push({ kind: 'diplomacy', civA: slotIds[2]!, civB: slotIds[3]!, status: 'war' });
-  steps.push({ kind: 'diplomacy', civA: slotIds[4]!, civB: slotIds[5]!, status: 'war' });
+  const warPairs = allAtWar
+    ? slotIds.flatMap((civA, i) => slotIds.slice(i + 1).map(civB => ({ civA, civB })))
+    : [0, 2, 4].map(i => ({ civA: slotIds[i]!, civB: slotIds[i + 1]! }));
+  for (const pair of warPairs) steps.push({ kind: 'diplomacy', ...pair, status: 'war' });
 
   const definition: ScenarioDefinition = {
-    name: `perf-crowded-e${entityScale}`,
+    name: `perf-crowded-e${entityScale}${allAtWar ? '-war' : ''}`,
     description: `#1007 perf fixture: 8 civs, +${cityCount} cities, +${unitCount} units, +${campCount} camps`,
     seed: PERF_SEED,
     base: { kind: 'hotSeat', config },

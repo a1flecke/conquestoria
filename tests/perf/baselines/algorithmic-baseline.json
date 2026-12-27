@@ -39,6 +39,12 @@
       "structuredCloneWholeState": 0,
       "structuredCloneWholeStateBytes": 0
     },
+    "aiWarRound": {
+      "combatForecasts": 878,
+      "heapPops": 951,
+      "jointAttackSearches": 324,
+      "pathQueries": 195
+    },
     "findPath": {
       "heapPops": 70,
       "heapPushes": 113,
@@ -124,6 +130,12 @@
       "pathQueries": 405,
       "projectedGrossGoldCalls": 0,
       "roadConnectivityCalls": 83
+    },
+    "aiWarRound": {
+      "combatForecasts": 1317,
+      "heapPops": 1427,
+      "jointAttackSearches": 486,
+      "pathQueries": 293
     },
     "findPath": {
       "heapPops": 105,

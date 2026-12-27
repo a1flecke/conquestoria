@@ -16,6 +16,8 @@
 import { vi, type MockInstance } from 'vitest';
 import { BinaryHeap } from '@/kernel/binary-heap';
 import * as pathfinding from '@/systems/unit-pathfinding';
+import * as battleForecast from '@/systems/battle-forecast';
+import * as killChain from '@/engine/ai/ai-kill-chain';
 import * as legality from '@/systems/unit-movement-legality';
 import * as fogOfWar from '@/systems/fog-of-war';
 import * as resourceSystem from '@/systems/resource-system';
@@ -75,6 +77,10 @@ export interface PerfCounts {
   ownedRoadConnectivityCalls: number;
   /** `getOwnedRoadTileCount` calls — full-map owned-road tile scan (#1235) */
   ownedRoadTileScans: number;
+  /** `forecastCombat` and `sampleCombat` calls — the fights an AI weighs before it gives an order (#2308) */
+  combatForecasts: number;
+  /** `bestChain` calls — targets searched for the best joint attack on them (#2308) */
+  jointAttackSearches: number;
 }
 
 function emptyCounts(): PerfCounts {
@@ -105,6 +111,8 @@ function emptyCounts(): PerfCounts {
     roadConnectivityCalls: 0,
     ownedRoadConnectivityCalls: 0,
     ownedRoadTileScans: 0,
+    combatForecasts: 0,
+    jointAttackSearches: 0,
   };
 }
 
@@ -311,6 +319,29 @@ export function withPerfProbe<T>(fn: () => T): { result: T; counts: PerfCounts }
     vi.spyOn(roadNetwork, 'getOwnedRoadTileCount').mockImplementation((...args: Parameters<typeof ownedRoadTileCountOrig>) => {
       counts.ownedRoadTileScans += 1;
       return ownedRoadTileCountOrig(...args);
+    }),
+  );
+
+  // #2308 — fights weighed: what a unit risks on a tile, and what a blow does.
+  const forecastOrig = battleForecast.forecastCombat;
+  spies.push(
+    vi.spyOn(battleForecast, 'forecastCombat').mockImplementation((...args: Parameters<typeof forecastOrig>) => {
+      counts.combatForecasts += 1;
+      return forecastOrig(...args);
+    }),
+  );
+  const bestChainOrig = killChain.bestChain;
+  spies.push(
+    vi.spyOn(killChain, 'bestChain').mockImplementation((...args: Parameters<typeof bestChainOrig>) => {
+      counts.jointAttackSearches += 1;
+      return bestChainOrig(...args);
+    }),
+  );
+  const sampleOrig = battleForecast.sampleCombat;
+  spies.push(
+    vi.spyOn(battleForecast, 'sampleCombat').mockImplementation((...args: Parameters<typeof sampleOrig>) => {
+      counts.combatForecasts += 1;
+      return sampleOrig(...args);
     }),
   );
 
