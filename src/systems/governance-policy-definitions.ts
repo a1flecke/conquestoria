@@ -15,7 +15,7 @@ import type { GovernanceFaction, GovernancePolicyId } from './governance-types';
  * 'Luxury resources' already are.
  *
  * Add a new policy by appending a row here — never a policy-id branch in
- * getUnrestPressureBreakdown, governance-capacity.ts, basic-ai.ts, or
+ * getUnrestPressureBreakdown, governance-capacity.ts, ai-governance-turn.ts, or
  * governance-panel.ts, all of which are generic over this table.
  */
 export interface GovernancePolicyDefinition {

@@ -26,7 +26,7 @@ export const SPY_NAMES = [
 // counter_espionage genuinely does not belong in these tables — it is not a startable,
 // resolvable mission at all: getAvailableMissions()'s STAGE_3_MISSIONS list omits it, and
 // every real caller of startMission (the panel's mission catalog, and both AI
-// mission-selection paths in basic-ai.ts) draws exclusively from getAvailableMissions(),
+// mission-selection paths in ai-espionage-turn.ts) draws exclusively from getAvailableMissions(),
 // so it can never reach getSpySuccessChance/getMissionDuration/the XP-award path at
 // runtime -- confirmed by tracing every call site, not assumed. Its own
 // `resolveMissionResult` case below just `return {}` (see that case's comment for what

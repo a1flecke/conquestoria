@@ -5,7 +5,7 @@
  * Pure and independently testable, matching this codebase's existing pattern of
  * putting small AI-decision helpers in a dedicated module (road-network.ts's
  * chooseRoadBuilderUnit is the direct precedent) rather than an inline filter
- * chain buried in basic-ai.ts.
+ * chain buried in the AI turn.
  */
 import type { Civilization, GameState, HexCoord, Unit } from '@/core/types';
 import type { PreparedMajorCivPlan } from '@/engine/ai/ai-prepared-turn';
@@ -20,7 +20,7 @@ import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
  * Combat-capable units (strength > 0) that no plan, health-driven recovery, or
  * upgrade route claims this round. Settlers/workers/missionaries (strength 0)
  * are excluded categorically -- they each already have their own dedicated
- * administrative or plan-driven dispatch elsewhere in basic-ai.ts and must
+ * administrative or plan-driven dispatch elsewhere in the AI turn and must
  * never be diverted into wandering.
  *
  * Excludes a unit already in `automation.mode === 'auto-explore'`: turn-manager.ts's
@@ -48,7 +48,7 @@ export function getIdleExplorerUnitIds(
     // #1330: aircraft act through air missions and rebasing, never by walking off their base.
     if (unit.airBase || unit.transportId) return false;
     if (UNIT_DEFINITIONS[unit.type].strength <= 0) return false;
-    // #1934: a spy can fight but has its own dispatch (basic-ai.ts). Exploring walked it off its target every round.
+    // #1934: a spy can fight but has its own dispatch (ai-espionage-turn.ts). Exploring walked it off its target every round.
     if (isSpyUnitType(unit.type)) return false;
     if (unavailable.has(unitId)) return false;
     if (unit.committedToRouteId) return false;

@@ -8,7 +8,7 @@ import { NATIONAL_INTENT_POSTURE } from '@/engine/ai/ai-national-intent-posture'
 import { resolveCivDefinition } from '@/domain/civs/civ-registry.queries';
 import { processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
 import { processMajorCivStrategicTurn } from '@/engine/ai/ai-major-turn';
-import { canDeclareWarForPreparedPlan } from '@/engine/ai/basic-ai';
+import { canDeclareWarForPreparedPlan } from '@/engine/ai/ai-diplomacy-turn';
 import { buildMajorCivPerception } from '@/engine/ai/ai-perception';
 import { buildKnownPathMap, prepareMajorCivStrategicPlan, type PreparedMajorCivPlan } from '@/engine/ai/ai-prepared-turn';
 import { getRendezvousGoal, rankUnitTacticalActions, type AITacticalAction } from '@/engine/ai/ai-tactics';

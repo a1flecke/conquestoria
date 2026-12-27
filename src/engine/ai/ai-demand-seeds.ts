@@ -279,7 +279,7 @@ export function homeGuardUnits<T extends { id: string; type: UnitType; transport
 
 /**
  * #1480: `src/engine/ai/ai-trade-strategy.ts` could already rank known sellers, price a route and write standing orders, and
- * `basic-ai.ts` could establish a procurement route and attach those terms, but no AI demand ever asked production for
+ * `ai-trade-turn.ts` could establish a procurement route and attach those terms, but no AI demand ever asked production for
  * a trade unit, so that entire buyer half of the #1514 commerce strategy was unreachable. Measured on
  * `lh-late-era-medium`: zero AI civs owned a trade unit in 750 civ-round samples.
  */

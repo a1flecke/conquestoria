@@ -16,7 +16,7 @@ The target layering is #2056; nothing here replaces it. Progress is tracked in #
 | Legacy RNG sites (`.claude/rng-legacy-baseline.txt`) | 1 left. | See "Seeded randomness". |
 | Source lint (`scripts/lint/source-lint-baseline.txt`) | Empty (#2358). | Keep it empty. |
 | Weak assertions | 524 in 156 test files. | One domain folder per change; each rewrite names the exact value the test means. |
-| Files over 1,000 lines | 17, four over 2,000. | Split by responsibility, the way #1246 and #1249 did; `ui/city-panel.ts` and `ai/basic-ai.ts` first. |
+| Files over 1,000 lines | 17, four over 2,000. | Split by responsibility, the way #1246 and #1249 did; `ui/city-panel.ts` first (`ai/basic-ai.ts` was split in #2310). |
 | `core/types.ts` barrel | 621 production importers. | Move state slices to their domain (#2056 context map). |
 
 **Source lint.** The baseline is empty, so every finding fails the source lint. Sprite markup enters `innerHTML` only as

@@ -14,7 +14,6 @@
     "src/engine/ai/ai-prepared-turn.ts": 1392,
     "src/engine/ai/ai-production.ts": 1030,
     "src/engine/ai/ai-tactics.ts": 1472,
-    "src/engine/ai/basic-ai.ts": 1883,
     "src/systems/city-building-catalog.ts": 1214,
     "src/systems/combat-reward-system.ts": 1064,
     "src/systems/espionage-turn.ts": 1085,

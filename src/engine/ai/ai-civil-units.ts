@@ -1,0 +1,121 @@
+import { publish } from '@/kernel/event-bus';
+import { hexKey } from '@/kernel/hex-utils';
+import { isAtWar } from '@/domain/civs';
+import { applyPillageToState, canPillageTile } from '@/systems/pillage-system';
+import { chooseAiBoon, chooseBoon, preach } from '@/systems/religion-system';
+import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { executeUnitMove, isWorkerBusy } from '@/systems/unit-movement-system';
+import { applyWorkerAction } from '@/systems/worker-action-system';
+import { getCrisisRestoreAssignments } from './ai-crisis-response';
+import { chooseMissionaryStep } from './ai-missionaries';
+import { ownCiv, type AITurn, type GameState, type Unit } from './ai-turn-agenda';
+import { processWorkerDevelopment } from './ai-worker-development';
+
+/** Boon choice (#591 MR4) is administrative: a religion founded but boonless decides at once. */
+export function chooseReligionBoon(state: GameState, { civId }: AITurn): GameState {
+  let next = state;
+  const ownReligion = Object.values(next.religions ?? {}).find(r => r.ownerCivId === civId);
+  if (ownReligion && ownReligion.boon === undefined) {
+    next = chooseBoon(next, ownReligion.id, chooseAiBoon(next, civId));
+  }
+  return next;
+}
+
+// Catastrophe restoration (#526 MR4) is likewise administrative rather than
+// plan-driven — no AIStrategicPlan ever declares a 'worker' required role
+// (frontline/ranged/capture/resource-expedition/naval-combat only), so a
+// worker is never pulled into assignedUnitIds and never reaches
+// processMajorCivStrategicTurn's tactical dispatch. Idle workers assigned by
+// getCrisisRestoreAssignments move toward their tile (via the canonical
+// executeUnitMove helper) and, once there, restore it via applyWorkerAction
+// — the same mutation the human restore_land UI flow calls.
+export function directWorkers(state: GameState, { civId, bus, units }: AITurn): GameState {
+  let next = state;
+  const crisisRestoreAssignments = getCrisisRestoreAssignments(next, civId);
+  const crisisRestoreWorkerIds = new Set(crisisRestoreAssignments.map(assignment => assignment.workerUnitId));
+  for (const assignment of crisisRestoreAssignments) {
+    const worker = next.units[assignment.workerUnitId];
+    if (!worker || worker.hasActed || worker.transportId || isWorkerBusy(next, worker.id)) continue;
+    const tile = next.map.tiles[assignment.tileKey];
+    if (!tile) continue;
+    if (hexKey(worker.position) === assignment.tileKey) {
+      const result = applyWorkerAction(next, worker.id, 'restore_land');
+      if (result.ok) next = result.state;
+    } else if (worker.movementPointsLeft > 0 && assignment.nextStep) {
+      const movement = executeUnitMove(next, worker.id, assignment.nextStep, { actor: 'ai', civId, bus });
+      if (movement.ok) next = movement.state;
+    }
+  }
+  units.hold(crisisRestoreWorkerIds, 'crisis-work');
+
+  // Workers are administrative: strategic military plans have no worker role.
+  // Crisis dispatch keeps first access; ordinary development plans worthwhile
+  // destinations and reserves each site once, while preserving busy construction.
+  return processWorkerDevelopment(next, civId, bus, crisisRestoreWorkerIds);
+}
+
+// #592 MR5: missionary dispatch is administrative, same rationale as worker dispatch
+// above — 'missionary' has no AIStrategicPlan required role and no COMPATIBLE_ROLES
+// fallback in ai-unit-assignment.ts, so it never reaches processMajorCivStrategicTurn's
+// tactical dispatch. Idle missionaries move toward the highest-priority eligible target
+// (own cities not yet following the civ's own faith first, then friendly minor-civ
+// cities) and preach once in range — mirroring the worker move-then-act pattern above.
+export function sendMissionaries(state: GameState, { civId, bus }: AITurn): GameState {
+  let next = state;
+  const civ = ownCiv(next, civId);
+  if (!Object.values(next.religions ?? {}).some(r => r.ownerCivId === civId)) return next;
+  const idleMissionaries = civ.units
+    .map(id => next.units[id])
+    .filter((unit): unit is Unit =>
+      !!unit
+      && unit.type === 'missionary'
+      && !unit.transportId
+      && !unit.hasActed
+      && (unit.chargesRemaining ?? 0) > 0
+      && (unit.missionaryCooldownUntilTurn ?? 0) <= next.turn);
+
+  for (const missionary of idleMissionaries) {
+    const current = next.units[missionary.id];
+    if (!current || current.hasActed) continue;
+
+    const step = chooseMissionaryStep(next, civId, current);
+    if (step?.kind === 'preach') {
+      const result = preach(next, current.id, step.cityId, bus);
+      if (result.ok) next = result.state;
+    } else if (step) {
+      const movement = executeUnitMove(next, current.id, step.to, { actor: 'ai', civId, bus });
+      if (movement.ok) next = movement.state;
+    }
+  }
+  return next;
+}
+
+/**
+ * #541 / #1901: unassigned raiders pillage before exploration moves them off the tile; a plan's own units only once
+ * their fighting is done.
+ */
+export function pillageUnderfoot(state: GameState, { civId, bus, units }: AITurn, onlyUnassigned: boolean): GameState {
+  let next = state;
+  const currentCiv = next.civilizations[civId];
+  if (!currentCiv) return next;
+  const candidates = currentCiv.units
+    .map(id => next.units[id])
+    .filter((unit): unit is Unit =>
+      !!unit
+      && !unit.hasActed
+      && !unit.transportId
+      && UNIT_DEFINITIONS[unit.type].strength > 0
+      && (!onlyUnassigned || !units.isHeldBy(unit.id, 'plan')));
+  for (const unit of candidates) {
+    const current = next.units[unit.id];
+    if (!current || current.hasActed || current.transportId) continue;
+    const tile = next.map.tiles[hexKey(current.position)];
+    if (!tile) continue;
+    if (tile.owner && !isAtWar(currentCiv.diplomacy, tile.owner)) continue;
+    if (!canPillageTile(tile, civId)) continue;
+    const result = applyPillageToState(next, current.id);
+    publish(bus, result.events);
+    if (result.ok) next = result.state;
+  }
+  return next;
+}

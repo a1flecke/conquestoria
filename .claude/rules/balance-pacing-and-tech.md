@@ -8,7 +8,7 @@ paths:
   - "src/systems/national-project*"
   - "src/engine/ai/ai-tech-*.ts"
   - "src/engine/ai/ai-research.ts"
-  - "src/engine/ai/basic-ai.ts"
+  - "src/engine/ai/ai-city-economy-turn.ts"
   - "scripts/report-research-pacing.ts"
   - "docs/tech-strategic-choice-audit.md"
   - "tests/systems/pacing-*"

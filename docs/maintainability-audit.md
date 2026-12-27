@@ -48,7 +48,7 @@ The #1013 audit's top findings and their outcome (the measured tables it was bas
 - `src/adapters/ui/notification-routing.ts` was a presentation dispatcher with dozens of unrelated entry points; it was split
   into domain routers under `src/application/notification-routes/` (#1250).
 - `src/core/turn-manager.ts` became a reduce over `ROUND_PHASES`, one module per phase (#1239, #1240).
-- Large but well-encapsulated modules (few exports, one importer: `city-panel.ts`, `basic-ai.ts`,
+- Large but well-encapsulated modules (few exports, one importer: `city-panel.ts`,
   `selected-unit-info.ts`) were judged a cohesion question, not an API-surface one. Their growth is a size question,
   gated by the file-size ratchet and the source-size ceiling.
 

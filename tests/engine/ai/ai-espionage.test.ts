@@ -10,9 +10,9 @@ import {
   chooseAiSpyTarget,
   chooseAiMission,
   rankAiMissions,
-  AI_SWEEP_INTERVAL_TURNS,
-  processPreparedAITurn,
-} from '@/engine/ai/basic-ai';
+} from '@/engine/ai/ai-spy-decisions';
+import { AI_SWEEP_INTERVAL_TURNS } from '@/engine/ai/ai-espionage-turn';
+import { processPreparedAITurn } from '@/engine/ai/basic-ai';
 import { getLivingNonHumanMajorIds, processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
 import { prepareMajorCivStrategicPlan } from '@/engine/ai/ai-prepared-turn';
 import {

@@ -11,7 +11,7 @@ const researchOwners = /^src\/(?:domain\/research\/research\.commands\.ts$|engin
 const diplomacyActions = 'src/systems/diplomacy-actions.ts';
 const diplomacyPaths = new Set([
   diplomacyActions, 'src/systems/diplomacy-vassal-rules.ts', 'src/systems/diplomacy-system.ts',
-  'src/engine/ai/ai-diplomacy.ts', 'src/engine/ai/basic-ai.ts', 'src/adapters/ui/diplomacy-panel.ts',
+  'src/engine/ai/ai-diplomacy.ts', 'src/engine/ai/ai-diplomacy-turn.ts', 'src/adapters/ui/diplomacy-panel.ts',
 ]);
 
 export const sourceOwnership = {
