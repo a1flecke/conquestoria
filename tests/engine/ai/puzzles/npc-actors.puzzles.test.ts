@@ -287,6 +287,20 @@ function fleet(flagship: UnitType, pieces: ReturnType<typeof piece>[]) {
   return pirateFleet(world({ tiles: sea(3, 8), pieces: [piece('flag', flagship, PIRATES, at(5, 5)), ...pieces] }), 'flag');
 }
 const SHIPS = ['pirate_galley', 'pirate_corsair', 'pirate_frigate'] as const;
+/** Two ports on the west shore of the same sea: (2, 7) is three tiles from the flag, (2, 2) six. */
+const ports = () => pirateFleet(world({
+  tiles: sea(3, 8), player: { cities: [at(2, 2), at(2, 7)] },
+  pieces: [piece('flag', 'pirate_frigate', PIRATES, at(5, 5))],
+}), 'flag');
+function withBattery(state: ReturnType<typeof ports>, where: HexCoord) {
+  const city = Object.values(state.cities).find(candidate => hexKey(candidate.position) === hexKey(where))!;
+  state.cities[city.id] = { ...city, buildings: [...city.buildings, 'coastal_battery'] };
+  return state;
+}
+/** A wide sea with the flag at (5, 5). */
+const openSea = (flagship: UnitType, pieces: ReturnType<typeof piece>[]) => pirateFleet(world({
+  width: 24, tiles: sea(3, 18), pieces: [piece('flag', flagship, PIRATES, at(5, 5)), ...pieces],
+}), 'flag');
 
 const pirates: Puzzle[] = [
   ...SHIPS.flatMap(ship => (['transport', 'galley'] as const).map((prey): Puzzle => ({
@@ -318,6 +332,60 @@ const pirates: Puzzle[] = [
     board: () => fleet(ship, [piece('friend', 'pirate_galley', PIRATES, at(6, 5), 30)]),
     solved: run => untouched(run, 'friend'),
   })),
+  // --- #2311: a fleet hunts what it senses, weighs the plunder against the risk, and runs from a fight it cannot win ---
+  ...(['pirate_corsair', 'pirate_frigate'] as const).map((ship): Puzzle => ({
+    name: `a ${ship} passes over a guarded transport for an unguarded one farther off`,
+    turn: 'world',
+    board: () => fleet(ship, [
+      piece('guarded', 'transport', 'player', at(5, 3)), piece('guard', 'galley', 'player', at(5, 1)),
+      piece('free', 'transport', 'player', at(5, 9)),
+    ]),
+    solved: run => untouched(run, 'guarded') && (hurt(run, 'free') || distanceTo(run, 'flag', at(5, 9)) < 4),
+  })),
+  {
+    name: 'a pirate_frigate heads for the port without a coastal battery',
+    turn: 'world',
+    board: () => withBattery(ports(), at(2, 7)),
+    solved: run => distanceTo(run, 'flag', at(2, 2)) < mapDistance(run.before.map, at(5, 5), at(2, 2)),
+  },
+  {
+    name: 'a pirate_frigate takes the nearer of two ports with no guns',
+    turn: 'world',
+    board: () => ports(),
+    solved: run => distanceTo(run, 'flag', at(2, 7)) < mapDistance(run.before.map, at(5, 5), at(2, 7)),
+  },
+  {
+    name: 'a pirate_frigate never notices a submerged submarine three tiles off',
+    turn: 'world',
+    board: () => fleet('pirate_frigate', [piece('boat', 'submarine', 'player', at(5, 2), 20)]),
+    solved: run => !moved(run, 'flag'),
+  },
+  {
+    name: 'a pirate_frigate hunts a surface warship three tiles off',
+    turn: 'world',
+    board: () => fleet('pirate_frigate', [piece('boat', 'galley', 'player', at(5, 2), 20)]),
+    solved: run => distanceTo(run, 'flag', at(5, 2)) < 3,
+  },
+  ...SHIPS.map((ship): Puzzle => ({
+    name: `a ${ship} works the shipping lane to a transport ten tiles off`,
+    turn: 'world',
+    board: () => openSea(ship, [piece('prey', 'transport', 'player', at(15, 5))]),
+    solved: run => distanceTo(run, 'flag', at(15, 5)) < 10,
+  })),
+  {
+    name: 'a pirate_frigate does not know of a warship ten tiles off',
+    turn: 'world',
+    board: () => openSea('pirate_frigate', [piece('far', 'galley', 'player', at(15, 5))]),
+    solved: run => !moved(run, 'flag'),
+  },
+  {
+    name: 'a pirate_frigate runs from two frigates it cannot face',
+    turn: 'world',
+    board: () => openSea('pirate_frigate', [
+      piece('one', 'frigate', 'player', at(8, 5)), piece('two', 'frigate', 'player', at(8, 4)),
+    ]),
+    solved: run => untouched(run, 'one') && distanceTo(run, 'flag', at(8, 5)) > 3,
+  },
 ];
 
 // --- City-states ---

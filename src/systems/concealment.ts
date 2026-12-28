@@ -7,6 +7,11 @@ import { isForestConcealedUnit } from '@/systems/fog-of-war';
 
 const SUBMARINE_TYPES: ReadonlySet<UnitType> = new Set(['submarine', 'missile_submarine']);
 
+/** Whether a unit of `type` can run submerged. */
+export function isSubmarineType(type: UnitType): boolean {
+  return SUBMARINE_TYPES.has(type);
+}
+
 /**
  * Naval/air units and cities (coastal_battery-gated) that could detect a concealed
  * submarine for `viewerCivId`. Land units are deliberately excluded -- there is no

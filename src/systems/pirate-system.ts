@@ -20,6 +20,7 @@ import {
   applyBlockadeStreaks,
   applyPlannedRelocation,
   choosePersistentPirateIntent,
+  getPirateSightedWarships,
   derivePirateBlockades,
   derivePirateRaids,
   derivePirateSieges,
@@ -230,23 +231,27 @@ function purposefulRetreatTarget(
       .find(coord => hexKey(coord) === hexKey(leader.position)
         || findPath(leader.position, coord, state.map, 'naval', { unit: leader })) ?? null;
   }
-  const hostiles = Object.values(state.units).filter(unit =>
-    unit.owner !== faction.id
-    && UNIT_DEFINITIONS[unit.type].domain === 'naval'
-    && UNIT_DEFINITIONS[unit.type].strength > 0);
-  return neighbors(state, leader.position)
-    .filter(coord => {
+  const hostiles = getPirateSightedWarships(state, faction.id);
+  if (hostiles.length === 0) return null;
+  // straight-line: how far a tile keeps the flotilla from the nearest hostile warship
+  const safety = (coord: HexCoord) => Math.min(...hostiles.map(unit => mapDistance(state.map, coord, unit.position)));
+  // Everywhere the flagship can sail this turn (#2311): it runs as far as its movement takes it.
+  const seen = new Set([hexKey(leader.position)]);
+  const reachable: HexCoord[] = [];
+  let frontier: HexCoord[] = [leader.position];
+  for (let step = 0; step < UNIT_DEFINITIONS[leader.type].movementPoints; step++) {
+    const next: HexCoord[] = [];
+    for (const coord of frontier.flatMap(from => neighbors(state, from))) {
       const terrain = state.map.tiles[hexKey(coord)]?.terrain;
-      return terrain === 'coast' || terrain === 'ocean';
-    })
-    // straight-line: how far a neighboring hex keeps the flotilla from hostile warships
-    .sort((a, b) => {
-      const safety = (coord: HexCoord) => hostiles.length === 0
-        ? 0
-        // straight-line: how far a neighboring hex keeps the flotilla from hostile warships
-        : Math.min(...hostiles.map(unit => mapDistance(state.map, coord, unit.position)));
-      return safety(b) - safety(a) || a.q - b.q || a.r - b.r;
-    })[0] ?? null;
+      if (seen.has(hexKey(coord)) || (terrain !== 'coast' && terrain !== 'ocean')) continue;
+      seen.add(hexKey(coord));
+      next.push(coord);
+    }
+    reachable.push(...next);
+    frontier = next;
+  }
+  // straight-line: ranks tiles the walk above already reached by water
+  return reachable.sort((a, b) => safety(b) - safety(a) || a.q - b.q || a.r - b.r)[0] ?? null;
 }
 
 function choosePurposefulMoveDestination(
@@ -254,8 +259,10 @@ function choosePurposefulMoveDestination(
   unit: Unit,
   desired: HexCoord,
   leaderPosition: HexCoord | null,
+  // A retreat sails to the tile itself; an attack only needs to come alongside.
+  exact = false,
 ): HexCoord | null {
-  const approaches = waterApproachTiles(state, desired)
+  const approaches = (exact ? [desired] : waterApproachTiles(state, desired))
     .map(coord => ({
       coord,
       path: findPath(unit.position, coord, state.map, 'naval', { unit }),
@@ -390,6 +397,7 @@ function processPurposefulMovementAndCombat(
           unit,
           desired,
           unitId === leader.id ? null : currentLeaderPosition,
+          intent?.mode === 'withdraw' && unitId === leader.id && faction.headquarters.kind === 'deep-sea-flotilla',
         );
         if (destination) {
           const beforeMove = nextState;
