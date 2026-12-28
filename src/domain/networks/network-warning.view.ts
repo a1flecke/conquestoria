@@ -1,4 +1,5 @@
-import type { GameState, HexCoord } from '@/core/types';
+import type { GameState } from '@/core/types';
+import type { HexCoord } from '@/kernel/hex';
 
 export interface NetworkViewerWarning {
   planId: string;

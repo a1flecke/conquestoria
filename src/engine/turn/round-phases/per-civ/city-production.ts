@@ -7,7 +7,7 @@ import { canCompleteAirUnitProduction } from '@/systems/air-operations-system';
 import { applyCityMaturity } from '@/systems/city-maturity-system';
 import { assignCityFocus, normalizeWorkedTilesForCity } from '@/systems/city-work-system';
 import { calculateCityYields } from '@/systems/resource-system';
-import { getNetworkCityYieldBonus } from '@/systems/network-infrastructure-plans';
+import { getNetworkCityYieldBonus } from '@/domain/networks';
 import {
   getEmpireTechPercents,
   getEmpireFlatTechYields,

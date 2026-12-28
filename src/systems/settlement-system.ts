@@ -10,7 +10,7 @@ import { makeMajorPeace, rejectDiplomaticRequest } from '@/systems/diplomacy-sys
 import { getVassalageEligibility } from '@/systems/diplomacy-vassal-rules';
 import { commitVassalageAgreement, releaseVassal } from '@/systems/diplomacy-vassalage';
 import { transferCapturedCityOwnership } from '@/systems/city-capture-system';
-import { cancelInvalidNetworkPlans } from '@/systems/network-plan-system';
+import { cancelInvalidNetworkPlans } from '@/domain/networks';
 import { evaluateSettlementConsent } from '@/systems/settlement-consent';
 import { withSettlementSigned } from '@/systems/war-history-system';
 

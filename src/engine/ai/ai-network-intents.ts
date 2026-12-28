@@ -3,11 +3,7 @@ import type { NetworkPlanDefinitionId } from '@/core/autonomy-state';
 import type { GameState } from '@/core/types';
 import { getChallengeProfileForCiv, getCivilizationLiveness } from '@/domain/civs';
 import { createRng } from '@/kernel/deterministic-rng';
-import {
-  assignNetworkPlan,
-  cancelInvalidNetworkPlans,
-  validateNetworkPlanAssignment,
-} from '@/systems/network-plan-system';
+import { assignNetworkPlan, cancelInvalidNetworkPlans, validateNetworkPlanAssignment } from '@/domain/networks';
 import { planNetworkTurn } from './ai-network-planning';
 
 export interface AINetworkIntentOptions {

@@ -1,20 +1,19 @@
 import type { WorkingState } from '@/core/working-state';
 import type { Draft } from '@/kernel/immutability';
-import { fixtureValue } from '../helpers/fixture-value';
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import type { City, Unit } from '@/core/types';
 import {
   assignNetworkPlan,
-  holdNetworkPlan,
-  isAutonomyActivated,
-  previewNetworkPlan,
   cancelInvalidNetworkPlans,
+  holdNetworkPlan,
   retargetNetworkPlan,
-  resolveStableNetworkPlansForOwnerTurn,
-  validateNetworkPlanAssignment,
-} from '@/systems/network-plan-system';
-import { owned, ownedAutonomy, ownedDiplomacy, withOwnedState } from '../helpers/owned-state';
+} from '@/domain/networks/network-plan.commands';
+import { isAutonomyActivated } from '@/domain/networks/autonomy-capacity.queries';
+import { previewNetworkPlan, validateNetworkPlanAssignment } from '@/domain/networks/network-plan.rules';
+import { resolveStableNetworkPlansForOwnerTurn } from '@/domain/networks/network-plan.turn';
+import { owned, ownedAutonomy, ownedDiplomacy, withOwnedState } from '../../helpers/owned-state';
 
 function makeCity(id: string, owner: string, q: number): Draft<City> {
   return {

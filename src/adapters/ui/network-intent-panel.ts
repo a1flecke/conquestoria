@@ -3,7 +3,7 @@ import type { GameState } from '@/core/types';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { isAtWar, requireMajorCiv } from '@/domain/civs';
 import { mapDistance } from '@/kernel/hex-utils';
-import { NETWORK_PLAN_DEFINITIONS } from '@/systems/network-plan-definitions';
+import { NETWORK_PLAN_DEFINITIONS } from '@/domain/networks';
 import { createGameButton } from '@/adapters/ui/ui-kit';
 import type { NetworkIntentPanelCallbacks } from '@/application/panel-views-port';
 

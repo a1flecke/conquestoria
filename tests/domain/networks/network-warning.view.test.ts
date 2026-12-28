@@ -1,11 +1,11 @@
 import { workingStateOf } from '@/core/working-state';
-import { fixtureValue } from '../helpers/fixture-value';
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import type { City, Unit } from '@/core/types';
-import { assignNetworkPlan } from '@/systems/network-plan-system';
-import { getNetworkWarningForViewer } from '@/systems/network-viewer-intel';
-import { ownedAutonomy } from '../helpers/owned-state';
+import { assignNetworkPlan } from '@/domain/networks/network-plan.commands';
+import { getNetworkWarningForViewer } from '@/domain/networks/network-warning.view';
+import { ownedAutonomy } from '../../helpers/owned-state';
 
 function makeState() {
   const state = createNewGame('rome', 'network-viewer-intel', 'small');

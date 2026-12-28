@@ -25,7 +25,7 @@ import { calculateCivResearchOutput } from '@/systems/research-output-system';
 import { calculateCivEconomy, formatGoldHudText } from '@/systems/economy-system';
 import { isGovernanceUnlocked } from '@/systems/governance-opportunity-presentation';
 import { getCivHappinessFromResources } from '@/systems/resource-acquisition-system';
-import { isAutonomyActivated } from '@/systems/network-plan-system';
+import { isAutonomyActivated } from '@/domain/networks';
 import { getStrategicArsenal, getStrategicArsenalCapacity } from '@/systems/strategic-arsenal-system';
 import { isSuperweaponsEnabled } from '@/systems/superweapons-flag';
 import { getNetworkPanelModel } from '@/application/view-models/network-panel-model';

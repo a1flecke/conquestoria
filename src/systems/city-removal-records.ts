@@ -1,7 +1,7 @@
 import type { GameState } from '@/core/types';
 import { resolveAirBaseLoss } from './air-base-loss';
 import { releaseCityMaterialCommitment } from './city-production-materials';
-import { cancelInvalidNetworkPlans } from './network-plan-system';
+import { cancelInvalidNetworkPlans } from '@/domain/networks';
 import { recallSpiesFromRemovedCity } from './spy-city-transitions';
 import { removeNationalProjectsHostedBy } from './national-project-system';
 

@@ -5,7 +5,7 @@ import type { TradeRoute, GameState, UnitType, TradeRouteInterruptionReason, Tra
 import type { EventBus } from '@/kernel/event-bus';
 import { isCityCoastal } from './city-system';
 import { getTradeRouteTechGold } from './tech-yield-system';
-import { getNetworkRouteGoldBonus } from './network-infrastructure-plans';
+import { getNetworkRouteGoldBonus } from '@/domain/networks';
 import { getCivAvailableResources } from './resource-acquisition-system';
 import { getNavalRouteTripRounds, getRouteRoundsBetween, isNavalRouteRunner } from './trade-route-travel';
 import { getTradeDangerFacts, getRouteDangerConsequences, isRouteServiceSuspended, type TradeDangerFacts } from './trade-danger-adapters';

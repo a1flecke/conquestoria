@@ -7,7 +7,7 @@ import { getCivCityVisionBonus, updateVisibility } from '@/systems/fog-of-war';
 import { getActiveNationalProjectsForCiv } from '@/systems/national-project-system';
 import { getVisionBonus } from '@/systems/unit-modifier-system';
 import { withCivilizationContactsFromVisibility } from '@/systems/discovery-system';
-import { cancelInvalidNetworkPlans } from '@/systems/network-plan-system';
+import { cancelInvalidNetworkPlans } from '@/domain/networks';
 import { hexKey } from '@/kernel/hex-utils';
 import { hasOwnKey, invariant } from '@/kernel/invariant';
 import { getFreeStandingOwnedUnits, requireMajorCiv, withMajorCiv, withUnit } from '@/domain/civs';

@@ -9,7 +9,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import { foundCity, BUILDINGS } from '@/systems/city-system';
 import * as resourceSystem from '@/systems/resource-system';
-import { getNetworkCityYieldBonus } from '@/systems/network-infrastructure-plans';
+import { getNetworkCityYieldBonus } from '@/domain/networks/network-bonuses.queries';
 import {
   computeResearchScoringBaseline,
   getMarginalCivResearchGain,
@@ -152,7 +152,7 @@ describe('#1069 -- research scoring baseline equivalence', () => {
   // source city must not silently miss the linked city's science change.
   it('positive control: an active city-sourced research-mesh plan genuinely changes a linked city\'s science once the source building exists', () => {
     // Isolated proof the underlying mechanism is real, not just theoretical -- same pattern as
-    // the existing `getNetworkCityYieldBonus` coverage in network-infrastructure-plans.test.ts,
+    // the existing `getNetworkCityYieldBonus` coverage in network-bonuses.queries.test.ts,
     // with a large synthetic base so the 5%-of-base bonus is visible regardless of this fixture's
     // small real yields.
     const { state, civ } = multiCityState();

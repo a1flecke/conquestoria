@@ -3,7 +3,7 @@ import type { City, CityFocus, CivBonusEffect, GameState, HexCoord, ResourceYiel
 import { hexKey } from '@/kernel/hex-utils';
 import { calculateCityYields } from './resource-system';
 import { getTileYield } from './tile-yield';
-import { getNetworkCityYieldBonus } from './network-infrastructure-plans';
+import { getNetworkCityYieldBonus } from '@/domain/networks';
 import { resolveCivDefinition, withCity } from '@/domain/civs';
 import { getCivWideCityYieldBonus } from './national-project-system';
 import {

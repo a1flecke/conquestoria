@@ -1,6 +1,6 @@
 import type { GameState, Unit } from '@/core/types';
 import { mapDistance } from '@/kernel/hex-utils';
-import { getNetworkPlanDefinition } from './network-plan-definitions';
+import { getNetworkPlanDefinition } from '@/domain/networks';
 import { UNIT_DEFINITIONS } from './unit-definitions';
 
 export interface NetworkCombatCoordination {

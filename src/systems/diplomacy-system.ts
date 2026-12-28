@@ -33,7 +33,7 @@ import type { Result } from '@/kernel/result';
 import type { GameState } from '@/core/types';
 import type { DiplomaticAction } from '@/core/types/diplomacy';
 import type { EventBus } from '@/kernel/event-bus';
-import { cancelInvalidNetworkPlans } from '@/systems/network-plan-system';
+import { cancelInvalidNetworkPlans } from '@/domain/networks';
 import {
   getReabsorbQuote,
   tryReabsorbBreakaway,

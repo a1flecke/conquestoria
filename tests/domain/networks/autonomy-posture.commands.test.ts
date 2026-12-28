@@ -1,4 +1,4 @@
-import { fixtureValue } from '../helpers/fixture-value';
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import {
@@ -6,8 +6,8 @@ import {
   applyPendingAutonomyPosture,
   beginAutonomySurge,
   requestAutonomyPosture,
-} from '@/systems/autonomy-postures';
-import { owned, ownedAutonomy } from '../helpers/owned-state';
+} from '@/domain/networks/autonomy-posture.commands';
+import { owned, ownedAutonomy } from '../../helpers/owned-state';
 
 describe('autonomy postures', () => {
   it('defers a posture change until the owner round boundary', () => {

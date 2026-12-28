@@ -49,7 +49,7 @@ import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
 import {
   getLandUnitWaterRecoveryPanelMessage,
 } from '@/systems/unit-water-recovery';
-import { isAutonomyActivated } from '@/systems/network-plan-system';
+import { isAutonomyActivated } from '@/domain/networks';
 import { getPropagandistOffersForViewer, PROPAGANDIST_ACTION_DENIAL_MESSAGES } from '@/systems/propagandist-system';
 import { getAirBaseCapacity, getAirBaseRoster } from '@/systems/air-operations-system';
 import { getPillagePreview } from '@/systems/pillage-system';

@@ -1,13 +1,9 @@
-import { fixtureValue } from '../helpers/fixture-value';
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import { foundCity } from '@/systems/city-system';
-import {
-  getNetworkCityYieldBonus,
-  getNetworkRouteGoldBonus,
-  getNetworkUnitVisionBonus,
-} from '@/systems/network-infrastructure-plans';
-import { owned, ownedAutonomy } from '../helpers/owned-state';
+import { getNetworkCityYieldBonus, getNetworkRouteGoldBonus, getNetworkUnitVisionBonus } from '@/domain/networks/network-bonuses.queries';
+import { owned, ownedAutonomy } from '../../helpers/owned-state';
 
 function addPlayerCity(state: ReturnType<typeof createNewGame>): string {
   const unit = state.units[fixtureValue(fixtureValue(state.civilizations.player).units[0])];

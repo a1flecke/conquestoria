@@ -5,7 +5,7 @@
  * (network/cyber attacks) despite its `city:` namespace prefix.
  */
 import type { PresentationRegistrar } from '@/application/presentation/register-all';
-import { getNetworkWarningForViewer } from '@/systems/network-viewer-intel';
+import { getNetworkWarningForViewer } from '@/domain/networks';
 
 export const registerNetworkPresentation: PresentationRegistrar = (bus, ctx) => {
   const unsubscribers = [

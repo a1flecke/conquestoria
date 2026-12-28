@@ -5,7 +5,7 @@ import type { GameState, LegendaryWonderTacticalEffectState, MinorCivState } fro
 import type { AIStrategicPlan, MajorCivPlanPortfolio } from '@/core/types/ai';
 import type { DiplomacyState } from '@/core/types/diplomacy';
 import type { EventBus } from '@/kernel/event-bus';
-import { cancelInvalidNetworkPlans } from '@/systems/network-plan-system';
+import { cancelInvalidNetworkPlans } from '@/domain/networks';
 import { recordDominationDefeat } from './domination-intel';
 import { recordParticipantEliminated } from './war-history-system';
 import { removeUnits } from '@/systems/unit-removal-system';

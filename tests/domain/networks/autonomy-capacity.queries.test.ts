@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
-import { getAutonomyCapacity, getAutonomyLoad } from '@/systems/autonomy-capacity';
-import { owned, ownedAutonomy } from '../helpers/owned-state';
+import { getAutonomyCapacity, getAutonomyLoad } from '@/domain/networks/autonomy-capacity.queries';
+import { owned, ownedAutonomy } from '../../helpers/owned-state';
 
 describe('autonomy capacity', () => {
   it('is unavailable before the first Era 13 technology and grants base Capacity 2 after activation', () => {
