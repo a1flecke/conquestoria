@@ -511,6 +511,8 @@
         "victory"
       ],
       "files": [
+        "src/systems/npc-tactics-shared.ts",
+        "src/systems/npc-world-senses.ts",
         "src/systems/air-defense-system.ts",
         "src/systems/air-mission-failure.ts",
         "src/systems/air-operations-system.ts",
@@ -574,6 +576,7 @@
         "src/systems/minor-civ-league-system.ts",
         "src/systems/minor-civ-presentation.ts",
         "src/systems/minor-civ-system.ts",
+        "src/systems/minor-civ-tactics.ts",
         "src/systems/quest-aware-trade-system.ts",
         "src/systems/quest-chain-definitions.ts",
         "src/systems/quest-chain-system.ts",
@@ -595,7 +598,9 @@
         "diplomacy",
         "economy",
         "victory",
-        "minor-civs"
+        "minor-civs",
+        "roster",
+        "combat"
       ],
       "files": [
         "src/systems/city-levy-system.ts",
@@ -605,6 +610,7 @@
         "src/systems/faction-pressure.ts",
         "src/systems/faction-relief.ts",
         "src/systems/faction-system.ts",
+        "src/systems/rebel-behavior.ts",
         "src/systems/faction-unrest-model.ts",
         "src/systems/governance-capacity.ts",
         "src/systems/governance-policy-definitions.ts",
@@ -669,6 +675,7 @@
         "src/systems/barbarian-force-composer.ts",
         "src/systems/barbarian-pressure.ts",
         "src/systems/barbarian-system.ts",
+        "src/systems/barbarian-tactics.ts",
         "src/systems/beast-definitions.ts",
         "src/systems/beast-presentation.ts",
         "src/systems/beast-system.ts",
@@ -689,8 +696,6 @@
         "src/systems/event-chain-progression.ts",
         "src/systems/event-chain-scheduling.ts",
         "src/systems/hunt-crisis-linkage.ts",
-        "src/systems/npc-tactics-shared.ts",
-        "src/systems/npc-world-senses.ts",
         "src/systems/pirate-actions.ts",
         "src/systems/pirate-behavior.ts",
         "src/systems/pirate-definitions.ts",
@@ -795,6 +800,7 @@
         "espionage"
       ],
       "files": [
+        "src/systems/npc-world-actions.ts",
         "src/systems/breakaway-system.ts",
         "src/systems/city-capture-system.ts",
         "src/systems/city-founding-system.ts",
@@ -1212,8 +1218,8 @@
       "to": "conquest",
       "imports": [
         {
-          "from": "src/systems/minor-civ-system.ts",
-          "to": "src/systems/combat-reward-system.ts",
+          "from": "src/systems/minor-civ-tactics.ts",
+          "to": "src/systems/npc-world-actions.ts",
           "cut": "compose-up"
         }
       ]
@@ -1222,6 +1228,11 @@
       "from": "governance",
       "to": "conquest",
       "imports": [
+        {
+          "from": "src/systems/rebel-behavior.ts",
+          "to": "src/systems/npc-world-actions.ts",
+          "cut": "compose-up"
+        },
         {
           "from": "src/systems/faction-system.ts",
           "to": "src/systems/breakaway-system.ts",
