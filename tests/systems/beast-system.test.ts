@@ -2,7 +2,9 @@ import { draftOf } from '@/kernel/immutability';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
-import { placeBeastLairs, BEAST_OWNER, LAIR_COUNTS, processBeasts, recordBeastSlain, getBeastHoardGold, isBeastConcealedFrom, applyHoardChoice, getHoardChoicePreview, getClaimedTrophyGoldPerTurn, chooseAiHoardChoice, isTerrainPassableForBeast, canUnitAttackBeast, isCivUnitInBeastTerritory, chooseBeastStepToward } from '@/systems/beast-system';
+import { placeBeastLairs, BEAST_OWNER, LAIR_COUNTS, processBeasts, recordBeastSlain, getBeastHoardGold, isBeastConcealedFrom, applyHoardChoice, getHoardChoicePreview, getClaimedTrophyGoldPerTurn, chooseAiHoardChoice, isTerrainPassableForBeast, canUnitAttackBeast, isCivUnitInBeastTerritory } from '@/systems/beast-system';
+import { routeNpcUnitFullTurn } from '@/systems/npc-tactics-shared';
+import { openNpcSenses } from '../helpers/open-npc-senses';
 import { BEAST_DEFINITIONS } from '@/systems/beast-definitions';
 import { generateMap } from '@/engine/worldgen/map-generator';
 import { hexKey } from '@/kernel/hex-utils';
@@ -83,7 +85,7 @@ function tinyMap(terrainAt: Record<string, string>) {
     const [q, r] = key.split(',').map(Number);
     tiles[key] = { coord: { q, r }, terrain, elevation: 'flat', resource: null, improvement: 'none', owner: null, improvementTurnsLeft: 0, hasRiver: false, wonder: null };
   }
-  return { width: 40, height: 30, tiles, wrapsHorizontally: false } as any;
+  return { width: 40, height: 30, tiles, rivers: [], wrapsHorizontally: false } as any;
 }
 
 const behaviorMap = generateMap(40, 30, 'beast-test-seed');
@@ -93,7 +95,7 @@ describe('processBeasts', () => {
     let awakened = 0;
     // 10% chance per turn — run 200 seeds to guarantee at least one awakening
     for (let seed = 1; seed <= 200; seed++) {
-      const result = processBeasts([makeLair()], behaviorMap, [], [], 1, 'wild', seed);
+      const result = processBeasts([makeLair()], behaviorMap, [], [], 1, 'wild', seed, openNpcSenses(behaviorMap));
       if (result.awakenings.length > 0) awakened++;
     }
     expect(awakened).toBeGreaterThan(0);
@@ -111,7 +113,7 @@ describe('processBeasts', () => {
         [],
         1,
         'wild',
-        seed,
+        seed, openNpcSenses(behaviorMap),
         new Set(),
         [barbarian],
       );
@@ -125,13 +127,13 @@ describe('processBeasts', () => {
 
   it('never awakens before the awaken era', () => {
     for (let seed = 1; seed <= 40; seed++) {
-      const result = processBeasts([makeLair()], behaviorMap, [], [], 0, 'wild', seed);
+      const result = processBeasts([makeLair()], behaviorMap, [], [], 0, 'wild', seed, openNpcSenses(behaviorMap));
       expect(result.awakenings).toEqual([]);
     }
   });
 
   it('does nothing in off mode', () => {
-    const result = processBeasts([makeLair()], behaviorMap, [], [], 3, 'off', 7);
+    const result = processBeasts([makeLair()], behaviorMap, [], [], 3, 'off', 7, openNpcSenses(behaviorMap));
     expect(result.awakenings).toEqual([]);
     expect(result.spawnOrders).toEqual([]);
   });
@@ -140,9 +142,9 @@ describe('processBeasts', () => {
     const lair = makeLair({ status: 'awake', unitIds: ['beast-1'] });
     const beast = makeUnit({ id: 'beast-1', type: 'beast_boar', owner: 'beasts', position: { q: 10, r: 10 } });
     const intruder = makeUnit({ id: 'u1', position: { q: 11, r: 10 } });
-    const wild = processBeasts([lair], behaviorMap, [intruder], [beast], 1, 'wild', 7);
+    const wild = processBeasts([lair], behaviorMap, [intruder], [beast], 1, 'wild', 7, openNpcSenses(behaviorMap));
     expect(wild.attackOrders).toEqual([{ attackerUnitId: 'beast-1', defenderUnitId: 'u1' }]);
-    const calm = processBeasts([lair], behaviorMap, [intruder], [beast], 1, 'calm', 7);
+    const calm = processBeasts([lair], behaviorMap, [intruder], [beast], 1, 'calm', 7, openNpcSenses(behaviorMap));
     expect(calm.attackOrders).toEqual([]);
   });
 
@@ -151,7 +153,7 @@ describe('processBeasts', () => {
     const lair = makeLair({ status: 'awake', unitIds: ['beast-1'] });
     const beast = makeUnit({ id: 'beast-1', type: 'beast_boar', owner: 'beasts', position: { q: 13, r: 10 } });
     const farIntruder = makeUnit({ id: 'u1', position: { q: 17, r: 10 } });
-    const result = processBeasts([lair], behaviorMap, [farIntruder], [beast], 1, 'wild', 7);
+    const result = processBeasts([lair], behaviorMap, [farIntruder], [beast], 1, 'wild', 7, openNpcSenses(behaviorMap));
     for (const order of result.moveOrders) {
       expect(hexDistance(order.toCoord, lair.position)).toBeLessThanOrEqual(3);
     }
@@ -165,7 +167,7 @@ describe('processBeasts', () => {
     const beast = makeUnit({ id: 'beast-1', type: 'beast_boar', owner: 'beasts', position: { q: 0, r: 2 } });
     const intruder = makeUnit({ id: 'u1', position: { q: 9, r: 2 } });
 
-    const result = processBeasts([lair], wrapMap, [intruder], [beast], 1, 'wild', 7);
+    const result = processBeasts([lair], wrapMap, [intruder], [beast], 1, 'wild', 7, openNpcSenses(wrapMap));
 
     expect(result.attackOrders).toEqual([{ attackerUnitId: 'beast-1', defenderUnitId: 'u1' }]);
   });
@@ -190,9 +192,12 @@ describe('beast step around a wall (#2301)', () => {
     const visited = [hexKey(at)];
 
     for (let step = 0; step < 8 && hexKey(at) !== hexKey(goal); step++) {
-      const next = chooseBeastStepToward(map, at, goal, 'beast_boar', new Map(), new Set(), () => true);
-      if (!next) break;
-      at = next;
+      const boar = makeUnit({ id: 'beast-1', type: 'beast_boar', owner: 'beasts', position: at });
+      const route = routeNpcUnitFullTurn(map, boar, goal, {
+        canEnter: coord => isTerrainPassableForBeast('beast_boar', map.tiles[hexKey(coord)]?.terrain ?? 'mountain'),
+      });
+      if (!route) break;
+      at = route.destination;
       visited.push(hexKey(at));
     }
 
@@ -209,7 +214,7 @@ describe('processBeasts blocking-entity awareness (#994)', () => {
     const map = tinyMap({ '0,0': 'plains', '1,0': 'plains', '2,0': 'plains' });
     const blockedHexKeys = new Set([hexKey({ q: 1, r: 0 })]);
 
-    const result = processBeasts([lair], map, [intruder], [beast], 1, 'wild', 7, blockedHexKeys);
+    const result = processBeasts([lair], map, [intruder], [beast], 1, 'wild', 7, openNpcSenses(map), blockedHexKeys);
 
     expect(result.moveOrders.some(order => hexKey(order.toCoord) === '1,0')).toBe(false);
   });
@@ -220,9 +225,9 @@ describe('processBeasts blocking-entity awareness (#994)', () => {
     const intruder = makeUnit({ id: 'u1', position: { q: 2, r: 0 } });
     const map = tinyMap({ '0,0': 'plains', '1,0': 'plains', '2,0': 'plains' });
 
-    const result = processBeasts([lair], map, [intruder], [beast], 1, 'wild', 7);
+    const result = processBeasts([lair], map, [intruder], [beast], 1, 'wild', 7, openNpcSenses(map));
 
-    expect(result.moveOrders).toEqual([{ unitId: 'beast-1', toCoord: { q: 1, r: 0 } }]);
+    expect(result.moveOrders).toEqual([expect.objectContaining({ unitId: 'beast-1', toCoord: { q: 1, r: 0 } })]);
   });
 
   it('never spawns a beast onto a hex blocked by canonical movement legality', () => {
@@ -233,7 +238,7 @@ describe('processBeasts blocking-entity awareness (#994)', () => {
     const blockedHexKeys = new Set([hexKey({ q: 10, r: 10 })]); // the lair tile itself is blocked
     let sawAnySpawn = false;
     for (let seed = 1; seed <= 200; seed++) {
-      const result = processBeasts([makeLair()], map, [], [], 1, 'wild', seed, blockedHexKeys);
+      const result = processBeasts([makeLair()], map, [], [], 1, 'wild', seed, openNpcSenses(map), blockedHexKeys);
       if (result.spawnOrders.length > 0) sawAnySpawn = true;
       for (const spawn of result.spawnOrders) {
         expect(hexKey(spawn.position)).not.toBe('10,10');
@@ -465,7 +470,7 @@ describe('pack spawning', () => {
     if (!tundraTile) throw new Error('fixture precondition failed: tundraTile');
     const lair = makeLair({ id: 'lair-dire_wolf', beastId: 'dire_wolf', position: tundraTile.coord });
     for (let seed = 1; seed <= 60; seed++) {
-      const result = processBeasts([lair], map, [], [], 1, 'wild', seed);
+      const result = processBeasts([lair], map, [], [], 1, 'wild', seed, openNpcSenses(map));
       if (result.awakenings.length === 0) continue;
       expect(result.spawnOrders.length).toBeGreaterThanOrEqual(1);
       expect(result.spawnOrders.length).toBeLessThanOrEqual(3);
@@ -493,7 +498,7 @@ describe('beast passability', () => {
     const serpent = makeUnit({ id: 'serp-1', type: 'beast_sea_serpent', owner: 'beasts', position: { q: 10, r: 10 } });
     const passenger = makeUnit({ id: 'a-passenger', type: 'warrior', position: { q: 11, r: 10 }, transportId: 'b-ship' });
     const ship = makeUnit({ id: 'b-ship', type: 'galley', position: { q: 11, r: 10 } });
-    const { attackOrders } = processBeasts([lair], map, [passenger, ship], [serpent], 3, 'wild', 7);
+    const { attackOrders } = processBeasts([lair], map, [passenger, ship], [serpent], 3, 'wild', 7, openNpcSenses(map));
     expect(attackOrders).toEqual([{ attackerUnitId: 'serp-1', defenderUnitId: 'b-ship' }]);
   });
 
@@ -505,7 +510,7 @@ describe('beast passability', () => {
     const lair = makeLair({ id: 'lair-sea_serpent', beastId: 'sea_serpent', position: { q: 10, r: 10 }, status: 'awake', unitIds: ['serp-1'] });
     const serpent = makeUnit({ id: 'serp-1', type: 'beast_sea_serpent', owner: 'beasts', position: { q: 10, r: 10 } });
     const ship = makeUnit({ id: 'ship-1', type: 'galley', position: { q: 11, r: 10 } });
-    const result = processBeasts([lair], map, [ship], [serpent], 3, 'wild', 7);
+    const result = processBeasts([lair], map, [ship], [serpent], 3, 'wild', 7, openNpcSenses(map));
     for (const order of result.moveOrders) {
       const terrain = map.tiles[`${order.toCoord.q},${order.toCoord.r}`].terrain;
       expect(['ocean', 'coast']).toContain(terrain);
@@ -549,11 +554,11 @@ describe('flying and regen', () => {
     const map = tinyMap({ '10,10': 'swamp', '11,10': 'swamp', '9,10': 'swamp' });
     const lair = makeLair({ id: 'lair-swamp_hydra', beastId: 'swamp_hydra', position: { q: 10, r: 10 }, status: 'awake', unitIds: ['hydra-1'] });
     const wounded = makeUnit({ id: 'hydra-1', type: 'beast_hydra', owner: 'beasts', position: { q: 10, r: 10 }, health: 60 });
-    const result = processBeasts([lair], map, [], [wounded], 3, 'wild', 7);
+    const result = processBeasts([lair], map, [], [wounded], 3, 'wild', 7, openNpcSenses(map));
     expect(result.regenOrders).toEqual([{ unitId: 'hydra-1', amount: 10 }]);
 
     const healthy = { ...wounded, health: 100 };
-    const none = processBeasts([lair], map, [], [healthy], 3, 'wild', 7);
+    const none = processBeasts([lair], map, [], [healthy], 3, 'wild', 7, openNpcSenses(map));
     expect(none.regenOrders).toEqual([]);
   });
 
@@ -561,7 +566,7 @@ describe('flying and regen', () => {
     const map = tinyMap({ '10,10': 'swamp' });
     const lair = makeLair({ id: 'lair-swamp_hydra', beastId: 'swamp_hydra', position: { q: 10, r: 10 }, status: 'awake', unitIds: ['hydra-1'] });
     const wounded = makeUnit({ id: 'hydra-1', type: 'beast_hydra', owner: 'beasts', position: { q: 10, r: 10 }, health: 50 });
-    const result = processBeasts([lair], map, [], [wounded], 3, 'calm', 7);
+    const result = processBeasts([lair], map, [], [wounded], 3, 'calm', 7, openNpcSenses(map));
     expect(result.regenOrders).toEqual([{ unitId: 'hydra-1', amount: 10 }]);
   });
 
@@ -569,7 +574,7 @@ describe('flying and regen', () => {
     const map = tinyMap({ '10,10': 'forest', '11,10': 'forest' });
     const lair = makeLair({ id: 'lair-giant_boar', beastId: 'giant_boar', position: { q: 10, r: 10 }, status: 'awake', unitIds: ['boar-1'] });
     const wounded = makeUnit({ id: 'boar-1', type: 'beast_boar', owner: 'beasts', position: { q: 10, r: 10 }, health: 50 });
-    const result = processBeasts([lair], map, [], [wounded], 1, 'wild', 7);
+    const result = processBeasts([lair], map, [], [wounded], 1, 'wild', 7, openNpcSenses(map));
     expect(result.regenOrders).toEqual([]);
   });
 });
@@ -668,7 +673,7 @@ describe('dragon ranged attacks', () => {
     const lair = makeLair({ id: 'lair-ancient_dragon', beastId: 'ancient_dragon', position: { q: 10, r: 10 }, status: 'awake', unitIds: ['drg-1'] });
     const dragon = makeUnit({ id: 'drg-1', type: 'beast_dragon', owner: 'beasts', position: { q: 10, r: 10 } });
     const intruder = makeUnit({ id: 'u2', position: { q: 12, r: 10 } });
-    const result = processBeasts([lair], map, [intruder], [dragon], 4, 'wild', 7);
+    const result = processBeasts([lair], map, [intruder], [dragon], 4, 'wild', 7, openNpcSenses(map));
     expect(result.attackOrders).toEqual([{ attackerUnitId: 'drg-1', defenderUnitId: 'u2' }]);
   });
 
@@ -677,7 +682,7 @@ describe('dragon ranged attacks', () => {
     const lair = makeLair({ status: 'awake', unitIds: ['boar-2'] });
     const boar = makeUnit({ id: 'boar-2', type: 'beast_boar', owner: 'beasts', position: { q: 10, r: 10 } });
     const intruder = makeUnit({ id: 'u3', position: { q: 12, r: 10 } });
-    const result = processBeasts([lair], map, [intruder], [boar], 1, 'wild', 7);
+    const result = processBeasts([lair], map, [intruder], [boar], 1, 'wild', 7, openNpcSenses(map));
     expect(result.attackOrders).toEqual([]);
   });
 });
@@ -742,7 +747,7 @@ describe('beast obstacle detour BFS (#2251)', () => {
     });
     const intruder = makeUnit({ id: 'intruder-1', owner: 'player', position: { q: 12, r: 10 } });
 
-    const result = processBeasts([lair], map, [intruder], [beast], 1, 'wild', 7);
+    const result = processBeasts([lair], map, [intruder], [beast], 1, 'wild', 7, openNpcSenses(map));
 
     expect(result.moveOrders).toHaveLength(1);
     const step = fixtureValue(result.moveOrders[0]).toCoord;
@@ -765,9 +770,9 @@ describe('#2253 decoupled Beast situation puzzles', () => {
     const boar = makeUnit({ id: 'boar-detour', type: 'beast_boar', owner: 'beasts', position: { q: 10, r: 10 }, movementPointsLeft: 2 });
     const intruder = makeUnit({ id: 'intruder', position: { q: 12, r: 9 } });
 
-    const result = processBeasts([lair], map, [intruder], [boar], 1, 'wild', 7);
+    const result = processBeasts([lair], map, [intruder], [boar], 1, 'wild', 7, openNpcSenses(map));
 
-    expect(result.moveOrders).toEqual([{ unitId: 'boar-detour', toCoord: { q: 11, r: 9 } }]);
+    expect(result.moveOrders).toEqual([expect.objectContaining({ unitId: 'boar-detour', toCoord: { q: 11, r: 9 } })]);
     expect(hexDistance(result.moveOrders[0]!.toCoord, lair.position)).toBeLessThanOrEqual(BEAST_DEFINITIONS.giant_boar.leashRadius);
   });
 
@@ -784,10 +789,11 @@ describe('#2253 decoupled Beast situation puzzles', () => {
     const boar = makeUnit({ id: 'boar-edge', type: 'beast_boar', owner: 'beasts', position: { q: 13, r: 10 }, movementPointsLeft: 2 });
     const outsideIntruder = makeUnit({ id: 'outside', position: { q: 15, r: 10 } });
 
-    const result = processBeasts([lair], map, [outsideIntruder], [boar], 1, 'wild', 7);
+    const result = processBeasts([lair], map, [outsideIntruder], [boar], 1, 'wild', 7, openNpcSenses(map));
 
     expect(result.attackOrders).toEqual([]);
-    expect(result.moveOrders).toEqual([{ unitId: 'boar-edge', toCoord: { q: 12, r: 10 } }]);
+    // #2311: it walks its whole movement home, not one tile.
+    expect(result.moveOrders).toEqual([expect.objectContaining({ unitId: 'boar-edge', toCoord: { q: 11, r: 10 } })]);
     expect(hexDistance(result.moveOrders[0]!.toCoord, lair.position)).toBeLessThan(hexDistance(boar.position, lair.position));
   });
 });
@@ -801,9 +807,10 @@ describe('a beast hunts what it can walk to (#2302)', () => {
     const beast = makeUnit({ id: 'beast-1', type: 'beast_boar', owner: 'beasts', position: { q: 5, r: 3 } });
     const intruders = [makeUnit({ id: 'across', position: { q: 7, r: 3 } }), makeUnit({ id: 'ashore', position: ashore })];
 
-    const result = processBeasts([lair], state.map, intruders, [beast], 1, 'wild', 7);
+    const result = processBeasts([lair], state.map, intruders, [beast], 1, 'wild', 7, openNpcSenses(state.map));
 
-    expect(hexDistance(fixtureValue(result.moveOrders[0]).toCoord, ashore)).toBe(2);
+    // Two movement points from three tiles away: it ends beside the one it can walk to.
+    expect(hexDistance(fixtureValue(result.moveOrders[0]).toCoord, ashore)).toBe(1);
   });
 
   it('ignores embarked cargo units when building the ground occupancy map', () => {
@@ -817,9 +824,9 @@ describe('a beast hunts what it can walk to (#2302)', () => {
     const embarkedCargo = makeUnit({ id: 'cargo-1', position: { q: 11, r: 10 }, transportId: 'ship-1' });
     const intruder = makeUnit({ id: 'intruder-1', position: { q: 12, r: 10 } });
 
-    const result = processBeasts([lair], map, [intruder], [boar], 1, 'wild', 7, new Set(), [boar, embarkedCargo, intruder]);
+    const result = processBeasts([lair], map, [intruder], [boar], 1, 'wild', 7, openNpcSenses(map), new Set(), [boar, embarkedCargo, intruder]);
 
-    expect(result.moveOrders).toEqual([{ unitId: 'boar-1', toCoord: { q: 11, r: 10 } }]);
+    expect(result.moveOrders).toEqual([expect.objectContaining({ unitId: 'boar-1', toCoord: { q: 11, r: 10 } })]);
   });
 
   it('skips dead/air-based occupants and dead or non-finite-MP beasts for regen and orders', () => {
@@ -833,7 +840,7 @@ describe('a beast hunts what it can walk to (#2302)', () => {
     const nanMpBoar = makeUnit({ id: 'nan-mp-boar', type: 'beast_boar', owner: 'beasts', position: { q: 10, r: 10 }, health: 80, movementPointsLeft: Number.NaN });
     const intruder = makeUnit({ id: 'intruder-1', position: { q: 11, r: 10 } });
 
-    const result = processBeasts([lair], map, [intruder], [deadBoar, nanMpBoar], 1, 'wild', 7, new Set(), [deadBoar, nanMpBoar, intruder]);
+    const result = processBeasts([lair], map, [intruder], [deadBoar, nanMpBoar], 1, 'wild', 7, openNpcSenses(map), new Set(), [deadBoar, nanMpBoar, intruder]);
 
     expect(result.regenOrders.some(order => order.unitId === 'dead-boar')).toBe(false);
     expect(result.attackOrders).toEqual([]);

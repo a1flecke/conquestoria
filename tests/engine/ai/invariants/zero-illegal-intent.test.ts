@@ -10,6 +10,7 @@ import type { WorkingState } from '@/core/working-state';
 import { EventBus } from '@/kernel/event-bus';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { processBeasts, isTerrainPassableForBeast } from '@/systems/beast-system';
+import { createNpcWorldSenses } from '@/systems/npc-world-senses';
 import { processPiratesForCompletedRound } from '@/systems/pirate-system';
 import { getBlockingMapEntityKeysForOwner } from '@/systems/unit-movement-legality';
 import { processPurposefulBarbarians } from '@/systems/barbarian-system';
@@ -88,11 +89,13 @@ describe('zero illegal intent (#2301)', () => {
       Object.values(state.beasts!.lairs), state.map,
       units.filter(unit => unit.owner === 'player' || unit.owner === 'ai-1'),
       units.filter(unit => unit.owner === 'beasts'),
-      () => 2, state.beasts!.mode, PROPERTY_SEED, blocked, units,
+      () => 2, state.beasts!.mode, PROPERTY_SEED, createNpcWorldSenses(state, 'beasts'), blocked, units,
     );
     for (const order of planned.moveOrders) {
       const key = hexKey(order.toCoord);
-      expect(mapDistance(state.map, state.units[order.unitId]!.position, order.toCoord)).toBe(1);
+      // A boar walks up to its two movement points (one extra only as the forced first step).
+      expect(mapDistance(state.map, state.units[order.unitId]!.position, order.toCoord)).toBeGreaterThan(0);
+      expect(order.movementCost).toBeLessThanOrEqual(state.units[order.unitId]!.movementPointsLeft);
       expect(isTerrainPassableForBeast(state.units[order.unitId]!.type, state.map.tiles[key]!.terrain)).toBe(true);
       expect(blocked.has(key) || units.some(unit => hexKey(unit.position) === key)).toBe(false);
       worldOrders += 1;

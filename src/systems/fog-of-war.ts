@@ -340,14 +340,13 @@ export function isForestConcealedUnit(
     return false;
   }
 
+  // #2311: a viewer with no civilization record (beasts, pirates, barbarians, city-states) is still a viewer. It sees
+  // into the forest only from beside it, like anyone else.
   const viewer = state.civilizations[viewerCivId];
-  if (!viewer) {
-    return false;
-  }
-
-  const hasAdjacentUnit = viewer.units
-    .map(unitId => state.units[unitId])
-    .filter(Boolean)
+  const viewerUnits = viewer
+    ? viewer.units.map(unitId => state.units[unitId]).filter(Boolean)
+    : Object.values(state.units).filter(candidate => candidate.owner === viewerCivId && !candidate.transportId);
+  const hasAdjacentUnit = viewerUnits
     .some(viewerUnit => mapDistance(
       state.map,
       canonicalVisibilityCoord(viewerUnit!.position, state.map),
@@ -357,9 +356,10 @@ export function isForestConcealedUnit(
     return false;
   }
 
-  const hasAdjacentCity = viewer.cities
-    .map(cityId => state.cities[cityId])
-    .filter(Boolean)
+  const viewerCities = viewer
+    ? viewer.cities.map(cityId => state.cities[cityId]).filter(Boolean)
+    : Object.values(state.cities).filter(city => city.owner === viewerCivId);
+  const hasAdjacentCity = viewerCities
     .some(city => mapDistance(
       state.map,
       canonicalVisibilityCoord(city!.position, state.map),

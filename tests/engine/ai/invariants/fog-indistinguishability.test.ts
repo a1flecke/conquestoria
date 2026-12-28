@@ -13,6 +13,7 @@ import { EventBus } from '@/kernel/event-bus';
 import { mapDistance } from '@/kernel/hex-utils';
 import { processPurposefulBarbarians } from '@/systems/barbarian-system';
 import { processBeasts } from '@/systems/beast-system';
+import { createNpcWorldSenses } from '@/systems/npc-world-senses';
 import { foundCity } from '@/systems/city-system';
 import { planPurposefulMinorCivTurn } from '@/systems/minor-civ-system';
 import { choosePirateIntent } from '@/systems/pirate-behavior';
@@ -170,7 +171,7 @@ describe('fog indistinguishability (#2301)', () => {
           Object.values(state.beasts!.lairs), state.map,
           units.filter(unit => unit.owner === 'player' || unit.owner === 'ai-1'),
           units.filter(unit => unit.owner === 'beasts'),
-          () => 2, state.beasts!.mode, PROPERTY_SEED, new Set(), units,
+          () => 2, state.beasts!.mode, PROPERTY_SEED, createNpcWorldSenses(state, 'beasts'), new Set(), units,
         ));
       };
 
