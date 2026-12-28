@@ -1103,8 +1103,7 @@ function rankMoves(
     .filter(destination =>
       !(route !== undefined && hexKey(destination) === hexKey(targetPosition(context.plan))
         && (context.plan.target.kind === 'camp' || context.plan.objective === 'capture'))
-      && (getVisibility(context.state.civilizations[context.actorId]?.visibility, destination) !== 'visible'
-        || !isBlockedMoveDestination(context.state, unit, destination, routing)));
+      && !isBlockedMoveDestination(context.state, unit, destination, routing));
   // Gathering at a pickup shore is itself the regrouping, so it is not held to the assembled-force envelope.
   const destinations = candidates.filter(destination => progress(destination) > 0
     && (meeting !== null || supportRemainsCohesive(context, unit, destination)));

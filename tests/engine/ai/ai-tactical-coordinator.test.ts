@@ -140,6 +140,20 @@ describe('the army and an enemy city (#2308)', () => {
     expect(owner(coordinate(board(beside, withCity(false))))).toBe('player');
   });
 
+  // lh-standard-medium, round 301: three soldiers were spent on a city in which a third civilization's archer stood.
+  it('sends nobody in while a visitor it is not at war with stands there', () => {
+    const walkIn = vi.spyOn(attacks, 'occupyMajorCity');
+    try {
+      const state = board(beside, { ...withCity(true), minorCivs: [{ definitionId: 'sparta', at: at(1, 9) }] });
+      const visitor = fixtureValue(Object.values(state.units).find(unit => unit.owner === 'mc-sparta'));
+      state.units[visitor.id] = { ...visitor, position: { ...CITY } };
+      expect(owner(coordinate(inView(state)))).toBe('player');
+      expect(walkIn).not.toHaveBeenCalled();
+    } finally {
+      walkIn.mockRestore();
+    }
+  });
+
   it('sends nobody in whom an enemy out of sight stopped on the way', () => {
     const walkIn = vi.spyOn(attacks, 'occupyMajorCity');
     try {

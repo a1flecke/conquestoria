@@ -2946,6 +2946,29 @@ describe('a planned action meets the live state (#1934)', () => {
   });
 });
 
+describe('a city lost and out of sight (#2310)', () => {
+  // lh-veteran-small, round 208: an expedition walked home to a city that had fallen the round before.
+  it('is not a place to walk into, though the last look at it showed our own', () => {
+    let state = makeState();
+    const lost = addCity(state, 'lost-city', AI, { q: 3, r: 0 });
+    const walker = addUnit(state, 'walker', 'expedition', AI, { q: 0, r: 0 });
+    state = workingStateOf(refreshLastSeenPresentationsForCiv(state, AI));
+    const plan = makePlan({ kind: 'region', id: 'home', anchor: lost.position }, [walker.id], { objective: 'defend' });
+    const walksIn = () => rankUnitTacticalActions(context(state, plan), walker.id)
+      .some(({ action }) => action.kind === 'move' && hexKey(action.destination) === hexKey(lost.position));
+    expect(walksIn()).toBe(true);
+
+    owned(state.civilizations[AI], 'visibility').tiles[hexKey(lost.position)] = 'fog';
+    owned(state.cities, lost.id).owner = HUMAN;
+    owned(state.civilizations, AI).cities = [];
+    owned(state.civilizations, HUMAN).cities = [lost.id];
+    ownedDiplomacy(owned(state.civilizations, AI)).atWarWith = [HUMAN];
+    ownedDiplomacy(owned(state.civilizations, HUMAN)).atWarWith = [AI];
+
+    expect(walksIn()).toBe(false);
+  });
+});
+
 describe('tactical obstacle routing around peninsulas and water inlets (#2251)', () => {
   it('routes a reactive melee pursuer around an impassable water inlet instead of stalling in a greedy mapDistance local minimum', () => {
     const state = makeState('veteran');
