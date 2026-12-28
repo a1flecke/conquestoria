@@ -69,7 +69,9 @@ export function showEnemyUnitInfo(deps: MapInteractionControllerDeps, intent: { 
         unitName: def.name,
         health: enemyUnit.health,
         strength: def.strength,
-        description: desc,
+        description: ownerKind === 'rebel'
+          ? `${desc} In revolt: rebels burn improvements and attack units caught alone. Destroy them to restore order.`
+          : desc,
         pirateFactionId: ownerKind === 'pirate' ? enemyUnit.owner : undefined,
         stackNote: hostileStackSize > 1 ? `${def.name} defends this stack. ${hostileStackSize} enemy units present.` : undefined,
       }, {

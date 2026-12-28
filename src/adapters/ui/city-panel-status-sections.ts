@@ -3,7 +3,9 @@
 import { appendElement, appendStyledButton, appendText, appendSlot } from '@/adapters/ui/dom-text';
 import { getCityAppeaseCost, getConcessionCost, CONCESSION_IMMUNITY_TURNS } from '@/systems/faction-commands';
 import { getContagionSpread, getUnrestPressureBreakdown } from '@/systems/faction-pressure';
-import { isCityProductionLocked } from '@/systems/faction-unrest-model';
+import { isCityProductionLocked, REVOLT_REBEL_RADIUS } from '@/systems/faction-unrest-model';
+import { getVisibility } from '@/systems/fog-of-war';
+import { mapDistance } from '@/kernel/hex-utils';
 import { getUnrestRecommendations } from '@/systems/unrest-guidance';
 import { unrestRecommendationCopy } from '@/adapters/ui/unrest-guidance-copy';
 import { getCrisisFlavor, getCrisisDisplayName } from '@/systems/crisis-flavor-definitions';
@@ -53,6 +55,16 @@ interface CrisisResponses {
   readonly quarantineLabel: string;
   readonly remedyDisabled: boolean;
   readonly remedyLabel: string;
+}
+
+/** #2312: the armed bands this city's owner can see on the ground the revolt is judged on. */
+function describeRebelThreat(state: GameState, city: City): string {
+  const visibility = state.civilizations[city.owner]?.visibility;
+  const seen = Object.values(state.units).filter(unit => unit.owner === 'rebels'
+    && mapDistance(state.map, unit.position, city.position) <= REVOLT_REBEL_RADIUS
+    && getVisibility(visibility, unit.position) === 'visible').length;
+  if (seen === 0) return 'No rebels in sight near the city.';
+  return `🔥 ${seen} rebel ${seen === 1 ? 'band' : 'bands'} in sight. They burn improvements and attack units caught alone; the revolt holds while any are near.`;
 }
 
 export function appendCityStatusSections(
@@ -133,6 +145,9 @@ export function appendCityStatusSections(
   if (city.unrestLevel > 0) {
     const box = appendBanner(panel, 'rgba(217,80,80,0.12)', 'rgba(217,80,80,0.35)');
     appendText(box, 'div', `${city.unrestLevel === 2 ? '⚠️ Revolt' : '⚠️ Unrest'} — yields reduced${isCityProductionLocked(city) ? ', production locked' : ''}`, 'font-weight:bold;color:#e88;margin-bottom:4px;');
+    if (city.unrestLevel === 2) {
+      appendSlot(box, 'div', 'rebel-threat', describeRebelThreat(state, city), 'margin-bottom:6px;font-size:12px;');
+    }
     const rows = appendElement(box, 'div', 'margin-bottom:8px;');
     const appendRecommendation = (rec: typeof unrestRecommendations[number], index: number): void => {
       const { icon, text } = unrestRecommendationCopy(rec);

@@ -16,7 +16,7 @@ import {
   routeCrisisFoeHuntedByAlly,
   routeCrisisAidSent,
 } from '@/application/notification-routes/crisis-routes';
-import { routeFactionTransition, routeEconomyTreasuryStrain } from '@/application/notification-routes/empire-routes';
+import { routeFactionTransition, routeEconomyTreasuryStrain, routeRebelPillage } from '@/application/notification-routes/empire-routes';
 import { type NotificationSink } from '@/application/notification-routes/notification-sink';
 
 export const registerFactionCrisisPresentation: PresentationRegistrar = (bus, ctx) => {
@@ -61,6 +61,12 @@ export const registerFactionCrisisPresentation: PresentationRegistrar = (bus, ct
     }),
     bus.on('faction:critical-status', event => {
       routeFactionTransition(ctx.session.getState(), { type: 'faction:critical-status', ...event }, deliver);
+    }),
+    bus.on('faction:rebels-dispersed', event => {
+      routeFactionTransition(ctx.session.getState(), { type: 'faction:rebels-dispersed', ...event }, deliver);
+    }),
+    bus.on('pillage:resolved', event => {
+      routeRebelPillage(ctx.session.getState(), event, deliver);
     }),
     bus.on('crisis:started', event => {
       routeCrisisStarted(ctx.session.getState(), event, deliver);

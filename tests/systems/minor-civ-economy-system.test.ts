@@ -212,6 +212,9 @@ describe('minor-civ economy helpers', () => {
     ownedDiplomacy(minorCiv).atWarWith = ['player'];
     ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [minorCiv.id];
     const isShooter = (id: string | null) => UNIT_DEFINITIONS[id as keyof typeof UNIT_DEFINITIONS]?.attackProfile?.kind === 'ranged';
+    const second = createUnit('warrior', minorCiv.id, { q: 0, r: 0 }, state.idCounters);
+    state.units[second.id] = draftOf(second);
+    owned(state.minorCivs, minorCiv.id).units.push(second.id);
 
     expect(isShooter(chooseMinorCivQueueItem(state, minorCiv.id))).toBe(true);
 

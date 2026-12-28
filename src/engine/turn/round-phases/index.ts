@@ -8,6 +8,7 @@ import { postCivHousekeepingPhase } from './post-civ-housekeeping';
 import { territoryFrontierPhase } from './territory-frontier';
 import { wondersMarketPhase } from './wonders-market';
 import { barbariansPhase } from './barbarians';
+import { rebelsPhase } from './rebels';
 import { minorCivsPhase } from './minor-civs';
 import { minorCivGraduationPhase } from './minor-civ-graduation';
 import { beastsPhase } from './beasts';
@@ -53,6 +54,7 @@ export const ROUND_PHASES: readonly RoundPhase[] = [
   territoryFrontierPhase,
   wondersMarketPhase,
   barbariansPhase,
+  rebelsPhase,
   minorCivsPhase,
   minorCivGraduationPhase,
   beastsPhase,

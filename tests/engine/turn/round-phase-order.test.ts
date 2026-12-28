@@ -79,6 +79,7 @@ import * as tradeLifecycle from '@/systems/trade-route-lifecycle';
 import * as commercePermissions from '@/systems/commerce-permissions';
 import * as wonder from '@/systems/wonder-system';
 import * as barbarians from '@/systems/barbarian-system';
+import * as rebelBehavior from '@/systems/rebel-behavior';
 import * as citySiege from '@/systems/city-siege-system';
 import * as minorCiv from '@/systems/minor-civ-system';
 import * as beasts from '@/systems/beast-system';
@@ -129,7 +130,7 @@ const SEAMS: readonly Seam[] = [
   [tradeLifecycle, 'scrubStaleForeignRoutes'],
   [tradeLifecycle, 'scrubEmbargoedRoutes'], [tradeLifecycle, 'scrubUnpermittedRoutes'],
   [commercePermissions, 'pruneExpiredRouteAllowances'], [tradeEconomy, 'settleTradeRouteForCiv'], [wonder, 'processWonderEffects'],
-  [barbarians, 'processPurposefulBarbarians'], [citySiege, 'applyCityHpRegeneration'],
+  [barbarians, 'processPurposefulBarbarians'], [citySiege, 'applyCityHpRegeneration'], [rebelBehavior, 'processRebelTurn'],
   [minorCiv, 'processMinorCivTurn'], [minorCiv, 'checkCampEvolution'], [minorCiv, 'checkEraAdvancement'],
   [minorCiv, 'processMinorCivEraUpgrade'], [beasts, 'processBeasts'], [beasts, 'applyHoardChoice'],
   [threatPressure, 'processIndependentThreatPressure'], [espionage, 'processEspionageTurn'],
@@ -353,6 +354,7 @@ const EXPECTED_AFTER: ReadonlyArray<readonly [phase: string, calls: readonly str
     'tickLegendaryWonderProjects', 'reconcileLegendaryWonderAvailability', 'processWonderEffects',
   ]],
   ['barbarians', ['processPurposefulBarbarians', 'applyCityHpRegeneration']],
+  ['rebels', ['processRebelTurn']],
   // No camp evolves on this fixture's first turn since start quality (design 2026-11-25) moved the starts and
   // city-states, so the founding-rule territory recalculation an evolution triggers is not entered. Same phase,
   // same seams in the same order when a camp does evolve (pinned by barbarian-system.test.ts).

@@ -128,6 +128,7 @@ faction:breakaway-started
 faction:concession-made
 faction:contagion-spread
 faction:critical-status
+faction:rebels-dispersed
 faction:reunification-ready
 faction:revolt-started
 faction:unrest-resolved

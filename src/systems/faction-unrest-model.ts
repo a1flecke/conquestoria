@@ -10,6 +10,8 @@ export const UNREST_TRIGGER_PRESSURE = 50;
 export const REVOLT_UNREST_TURNS = 12;       // turns at unrest before revolt escalates (#552 / #1940)
 export const BREAKAWAY_REVOLT_TURNS = 12;    // turns at revolt before breakaway (#1940)
 export const CONQUEST_UNREST_DURATION = 15;  // turns until conquestTurn is cleared
+/** The ground a revolt is judged on: rebels this near the city keep it going, and no band goes farther (#2312). */
+export const REVOLT_REBEL_RADIUS = 3;
 
 // #919 MR2: the Era-2 administration-ladder nudge. One extra "free" city before
 // empire overextension pressure starts, so a modest early empire that has not yet
