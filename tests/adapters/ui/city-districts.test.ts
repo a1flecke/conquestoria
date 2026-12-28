@@ -4,8 +4,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { JSDOM } from 'jsdom';
 import type { City } from '@/core/types';
 import { createCityDistrictsTab, resetUnknownBuildingDiagnostics } from '@/adapters/ui/city-districts';
-import { BUILDINGS } from '@/systems/city-building-catalog';
-import { PRODUCTION_ICONS, PRODUCTION_ICON_FALLBACK } from '@/systems/city-production-presentation';
+import { BUILDINGS } from '@/domain/production/buildings.catalog';
+import { PRODUCTION_ICON_FALLBACK, PRODUCTION_ICONS } from '@/domain/production/production-labels.view';
 
 function makeCity(overrides: Partial<City> = {}): City {
   return {

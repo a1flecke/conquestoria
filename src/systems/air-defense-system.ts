@@ -8,7 +8,7 @@ import type { City,
 import type { CombatModifierFact } from '@/core/types/combat';
 import { getVisibility } from '@/domain/visibility';
 import { mapDistance } from '@/kernel/hex-utils';
-import { BUILDINGS } from './city-system';
+import { BUILDINGS } from '@/domain/production';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { isHostileOwnerTo } from '@/domain/civs';
 

@@ -4,7 +4,7 @@ import { hexKey } from '@/kernel/hex-utils';
 import { getImprovementDisplayName, RESOURCE_DEFINITIONS } from '@/domain/resources';
 import { TERRITORY_PRESSURE_BALANCE } from '@/systems/city-territory-system';
 import { getWonderDefinition } from '@/domain/world';
-import { getLegendaryWonderDefinition } from '@/systems/legendary-wonder-definitions';
+import { getLegendaryWonderDefinition } from '@/domain/production';
 import { getLegendaryWonderIntelForViewer } from '@/systems/legendary-wonder-intel';
 import { getCompletedLegendaryLandmarksForCity } from '@/systems/legendary-wonder-landmark-presentation';
 import { getLegendaryWonderHostLocationIntelForViewer } from '@/systems/legendary-wonder-intel-presentation';

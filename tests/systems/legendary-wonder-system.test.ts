@@ -28,7 +28,7 @@ import {
   sanitizeLegendaryWonderIntel,
 } from '@/systems/legendary-wonder-intel';
 import { makeLegendaryWonderFixture } from './helpers/legendary-wonder-fixture';
-import { getLegendaryWonderDefinition } from '@/systems/legendary-wonder-definitions';
+import { getLegendaryWonderDefinition } from '@/domain/production/legendary-wonders.queries';
 import { startResearch } from '@/domain/research/research.commands';
 import { owned } from '../helpers/owned-state';
 

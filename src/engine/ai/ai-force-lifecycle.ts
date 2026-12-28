@@ -2,7 +2,7 @@ import type { EventBus } from '@/kernel/event-bus';
 import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
 import type { MajorCivPlanPortfolio } from '@/core/types/ai';
 import { getOwnedCities } from '@/domain/civs';
-import { TRAINABLE_UNITS } from '@/systems/city-system';
+import { TRAINABLE_UNITS } from '@/domain/production';
 import { getEconomyStatusForCiv } from '@/systems/economy-system';
 import { isSpyUnitType } from '@/systems/espionage-system';
 import { hexKey } from '@/kernel/hex-utils';

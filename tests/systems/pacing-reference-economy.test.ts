@@ -5,7 +5,7 @@ import {
   getReferenceEconomyOutput,
   getRepresentativeEmpireOutput,
 } from './helpers/pacing-reference-economy';
-import { getResearchOutputProfileForEra } from '@/systems/pacing-model';
+import { getResearchOutputProfileForEra } from '@/domain/production/research-pacing.queries';
 import { simTimeout } from '../helpers/sim-timeout';
 
 describe('pacing reference economy (Part C exact-value pin)', () => {
@@ -14,7 +14,7 @@ describe('pacing reference economy (Part C exact-value pin)', () => {
   // methodology and why two profiles exist. If a future MR adds a new tech-yield bonus and this
   // test fails, that is Part C working as designed (see .claude/rules/balance-pacing-and-tech.md's Pacing
   // Regression Prevention section): update BOTH this expectation and the matching
-  // RESEARCH_OUTPUT_BY_ERA entry in pacing-model.ts together, with a one-line justification.
+  // RESEARCH_OUTPUT_BY_ERA entry in build-pacing.queries.ts together, with a one-line justification.
   // #591 MR4: eras 7-13 shifted upward. Sacred Council (a milestone national project) is
   // the first building to list `temple` in requiresBuildings, which forces `temple` past
   // the bounded profile's "recently-gated" window (isForcedPrereq in
@@ -38,7 +38,7 @@ describe('pacing reference economy (Part C exact-value pin)', () => {
   // exactly -1 science from era 9 and stays inside the era 10-13 tolerance asserted below, so no cost target changes;
   // the 'bounded' profile (older buildings are not built) loses 3-5 and the 60% representative cohort ~1.7%
   // (948 -> 932 at era 12). Production is unchanged. This is the intended effect, not a retune: the constants in
-  // pacing-model.ts are deliberately NOT edited.
+  // build-pacing.queries.ts are deliberately NOT edited.
   // #1305 (#420 child 4): the Era 9-11 flat yields became building-conditioned with amount-preserving sizes, so the
   // 'maximal' profile (every building built; the one RESEARCH_OUTPUT_BY_ERA targets) is exactly unchanged. The
   // 'bounded' profile loses 2-7 science at eras 10-13 because older buildings are not built there, and the 60%
@@ -121,7 +121,7 @@ describe('pacing reference economy (Part C exact-value pin)', () => {
 
   // Scope note (documented deviation, see PR description): eras 1-9's RESEARCH_OUTPUT_BY_ERA
   // constants predate this fixture and are already load-bearing across many other pinned
-  // tests (pacing-model.test.ts, pacing-audit.test.ts). Re-grounding them to this fixture's
+  // tests (build-pacing.queries.test.ts, pacing-audit.test.ts). Re-grounding them to this fixture's
   // numbers would require a much larger Part E retune across eras 1-9's tech costs, which is
   // out of MR13/#481's stated non-goal ("not a blanket re-tune of all ~368 tech costs").
   // Eras 10-12 did not exist before this MR (F2), so they get a tight fixture-derived pin;

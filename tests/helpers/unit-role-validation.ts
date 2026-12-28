@@ -1,6 +1,7 @@
-import type { TrainableUnitEntry, UnitDefinition, UnitType } from '@/core/types';
+import type { UnitDefinition, UnitType } from '@/core/types';
+import type { TrainableUnitEntry } from '@/domain/production/production.types';
 import { getUnitRoleDefinition } from '@/domain/roster/unit-roles.catalog';
-import { getRequiredTechIds } from '@/systems/production-prerequisites';
+import { getRequiredTechIds } from '@/domain/production/prerequisites.queries';
 
 /** Every problem in the role and upgrade contracts of the trainable units; an empty list means the catalog is sound. */
 export function validateUnitRoleDefinitions(

@@ -1,5 +1,5 @@
 import { requireIndex } from '@/kernel/record-entry';
-import { estimateTurnsToComplete } from '@/systems/pacing-model';
+import { estimateTurnsToComplete } from '@/domain/production';
 import { getEffectiveTechCost, type Tech, TECH_TREE, type TechState, type TechTrack } from '@/domain/research';
 
 export type TechNodeState = 'completed' | 'current' | 'queued' | 'available' | 'next-layer' | 'locked';

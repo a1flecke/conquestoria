@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { buildPacingAudit } from '@/application/pacing-audit';
-import { BUILDINGS, TRAINABLE_UNITS } from '@/systems/city-system';
-import { getUnitUsefulLifetimeWarnings } from '@/systems/research-pacing-model';
+import { BUILDINGS } from '@/domain/production/buildings.catalog';
+import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
+import { getUnitUsefulLifetimeWarnings } from '@/domain/production/research-pacing.queries';
 
 describe('pacing-audit', () => {
   it('returns audit rows for current techs, units, and buildings', () => {

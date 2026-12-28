@@ -4,9 +4,9 @@ import type { PacingMetadata } from './tech.types';
  * Research-pacing scope for every authored tech that has no explicit `pacing` block (#1319).
  *
  * `scope` is one input to a tech's complexity multiplier and therefore to its recommended research cost
- * (`research-pacing-model.ts`). It used to be guessed from the words in the player-facing `Tech.unlocks` text, so a
+ * (`research-pacing.queries.ts`). It used to be guessed from the words in the player-facing `Tech.unlocks` text, so a
  * copy edit could silently move a persisted cost target. It is now authored here, once, with no default:
- * `tests/systems/research-pacing-explicit-scope.test.ts` fails for a tech that has neither a `pacing` block nor an
+ * `tests/domain/production/research-pacing.queries.test.ts` fails for a tech that has neither a `pacing` block nor an
  * entry here, for an entry that names an unknown or already-tagged tech, and for a tech listed twice.
  *
  * Values reproduce exactly what the old text inference produced for every tech at the time of #1319

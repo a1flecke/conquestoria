@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
-import { BUILDINGS, TRAINABLE_UNITS } from '@/systems/city-system';
+import { BUILDINGS } from '@/domain/production/buildings.catalog';
+import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
 import { PIRATE_HULL_TYPES } from '@/domain/roster/pirate-hulls.catalog';
-import { validateProductionPrerequisiteDefinitions } from '@/systems/production-prerequisites';
+import { validateProductionPrerequisiteDefinitions } from '@/domain/production/prerequisites.queries';
 
 describe('tech.unlocks copy matches gameplay gating', () => {
   it('Rifle Tactics describes both of its player-visible mounted unlocks', () => {

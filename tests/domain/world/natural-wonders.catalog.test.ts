@@ -1,8 +1,9 @@
 import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { WONDER_DEFINITIONS, getWonderDefinition } from '@/domain/world/natural-wonders.catalog';
-import { LEGENDARY_WONDER_DEFINITIONS } from '@/systems/legendary-wonder-definitions';
-import { BUILDINGS, TRAINABLE_UNITS } from '@/systems/city-system';
+import { LEGENDARY_WONDER_DEFINITIONS } from '@/domain/production/legendary-wonders.catalog';
+import { BUILDINGS } from '@/domain/production/buildings.catalog';
+import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 
 const ALL_WONDER_DEFINITIONS = LEGENDARY_WONDER_DEFINITIONS;

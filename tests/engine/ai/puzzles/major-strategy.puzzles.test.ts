@@ -4,7 +4,7 @@
  */
 import type { TerrainType, UnitType } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
-import { BUILDINGS } from '@/systems/city-building-catalog';
+import { BUILDINGS } from '@/domain/production/buildings.catalog';
 import { getMarginalCivResearchGain } from '@/systems/research-output-system';
 import { hasAICombatRole } from '@/systems/unit-strategic-roles';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';

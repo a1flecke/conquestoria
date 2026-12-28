@@ -17,7 +17,8 @@ import type {
   UnitType,
 } from '@/core/types';
 import { isUnitObsolete } from '@/systems/city-availability';
-import { getTrainableUnitsForCity, TRAINABLE_UNITS } from '@/systems/city-system';
+import { getTrainableUnitsForCity } from '@/systems/city-system';
+import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
 import { foundCityInState } from '@/systems/city-founding-system';
 import { getVisibility } from '@/domain/visibility/visibility-map.queries';
 import { hexKey } from '@/kernel/hex-utils';

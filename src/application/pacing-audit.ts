@@ -1,16 +1,18 @@
-import { BUILDINGS, TRAINABLE_UNITS, getCatalogProductionCost } from '@/systems/city-system';
 import {
-  type ResearchOutputProfile,
+  BUILDINGS,
+  estimateTurnsToComplete,
+  getCatalogProductionCost,
   getProductionOutputProfileForEra,
   getRecommendedTechCost,
   getRecommendedTechTurnWindow,
   getResearchOutputProfileForTech,
   getTargetTurnWindow,
-  estimateTurnsToComplete,
+  type ResearchOutputProfile,
   resolveBuildingPacingBand,
   resolveTechPacingBand,
   resolveUnitPacingBand,
-} from '@/systems/pacing-model';
+  TRAINABLE_UNITS,
+} from '@/domain/production';
 import { TECH_TREE } from '@/domain/research';
 
 export interface PacingAuditRow {

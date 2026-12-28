@@ -12,12 +12,9 @@ import { EventBus } from '@/kernel/event-bus';
 import { processTurn } from '@/engine/turn/turn-manager';
 import type { GameState, ResourceType, Spy, Unit } from '@/core/types';
 import { createNewGame } from '@/engine/setup/game-state';
-import {
-  TRAINABLE_UNITS,
-  createProductionCostContext,
-  foundCity,
-  type ProductionCostContext,
-} from '@/systems/city-system';
+import { foundCity } from '@/systems/city-system';
+import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
+import { createProductionCostContext, type ProductionCostContext } from '@/domain/production/production-cost.queries';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { resolveCivilizationEra } from '@/domain/research/civilization-era.queries';
 import { grantTestResourceAccess } from '../helpers/resource-access-fixtures';

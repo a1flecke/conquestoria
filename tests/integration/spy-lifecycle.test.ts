@@ -9,7 +9,8 @@ import {
   createSpyFromUnit,
   cleanupDeadSpyUnit,
   } from '@/systems/espionage-system';
-import { createProductionCostContext, processCity, getTrainableUnitsForCiv } from '@/systems/city-system';
+import { processCity, getTrainableUnitsForCiv } from '@/systems/city-system';
+import { createProductionCostContext } from '@/domain/production/production-cost.queries';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { owned } from '../helpers/owned-state';
 import { completeCivs } from '../helpers/complete-civs';

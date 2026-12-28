@@ -13,11 +13,10 @@ import type { GameState } from '@/core/types';
 import type { MaterialCostRow } from '@/core/types/commerce';
 import { estimateCityBuildOutput } from './city-work-system';
 import { resolveCompletionCarry } from './city-turn';
-import { getCityMaterialProjection } from './city-production-materials';
+import { getCityMaterialProjection, type MaterialFundingRow } from '@/domain/production';
 import { getRushBuyQuote, type RushBuyDisabledReason } from './economy-system';
 import { isCityProductionLocked } from './faction-unrest-model';
 import { getProductionCostForCivItem } from './production-cost-context';
-import type { MaterialFundingRow } from './resource-material-costs';
 
 // --- The one read of the active item: cost, stored progress, this turn's output. ---
 // The AI treasury (`completesFromOwnProduction`, rush-buy-system.ts) and the decision view below both read it, so a

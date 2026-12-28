@@ -7,7 +7,7 @@ import type {
   LegendaryWonderStartedIntelEntry,
   NormalizedLegendaryWonderIntelEntry,
 } from '@/core/types';
-import { getLegendaryWonderDefinition } from '@/systems/legendary-wonder-definitions';
+import { getLegendaryWonderDefinition } from '@/domain/production';
 import { shouldListMajorCivForViewer } from '@/domain/visibility';
 
 function startedEventId(projectKey: string, revealedTurn: number): string {

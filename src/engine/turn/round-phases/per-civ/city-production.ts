@@ -19,14 +19,19 @@ import { getUnrestYieldMultiplier, isCityProductionLocked } from '@/systems/fact
 import { getOccupiedCityYieldMultiplier } from '@/systems/city-occupation-system';
 import { getCrisisYieldMultiplier } from '@/systems/crisis-system';
 import { getLegendaryWonderCityYieldBonus } from '@/systems/legendary-wonder-system';
-import { isLegendaryQueueItem } from '@/systems/legendary-wonder-production';
+import {
+  beginCityMaterialOccurrence,
+  consumeCityMaterialCommitment,
+  getCityMaterialProjection,
+  isLegendaryQueueItem,
+  syncCityMaterialCommitment,
+} from '@/domain/production';
 import {
   getLegacyCityGrowthMultiplier,
   getLegacyTradeCityProductionMultiplier,
   getLegacyWonderProductionMultiplier,
 } from '@/systems/legacy-victory-rewards';
 import { announceUnitProduction, completeUnitProduction } from '@/systems/unit-production-completion';
-import { beginCityMaterialOccurrence, consumeCityMaterialCommitment, getCityMaterialProjection, syncCityMaterialCommitment } from '@/systems/city-production-materials';
 import type { CivTurn, CivIncome } from './types';
 import { withCity } from '@/domain/civs';
 

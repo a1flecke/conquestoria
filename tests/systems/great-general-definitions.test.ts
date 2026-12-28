@@ -6,7 +6,8 @@ import {
 } from '@/systems/great-general-definitions';
 import type { GeneratedGeneralIdentity } from '@/core/types';
 import { CIV_DEFINITIONS } from '@/domain/civs/civ-definitions.catalog';
-import { BUILDINGS, TRAINABLE_UNITS } from '@/systems/city-system';
+import { BUILDINGS } from '@/domain/production/buildings.catalog';
+import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
 
 function makeGeneratedIdentity(overrides: Partial<GeneratedGeneralIdentity> = {}): GeneratedGeneralIdentity {
   return {

@@ -79,7 +79,7 @@ Module layering is in `system-module-maps.md`; a read other domains need belongs
   Both are source rules.
 
 ### Catalog/runtime dependency boundary
-- `city-building-catalog.ts` / `city-unit-catalog.ts` never import an espionage runtime module (`espionage-system.ts`
+- `buildings.catalog.ts` / `trainable-units.catalog.ts` never import an espionage runtime module (`espionage-system.ts`
   or any `espionage-*` module): that would close an initialization cycle. Shared static facts go in a dependency-light
   leaf; `isSpyUnitType` is in `@/domain/roster`. Enforced by the source rule and `check-src-edit.sh`.
 
@@ -92,7 +92,7 @@ Module layering is in `system-module-maps.md`; a read other domains need belongs
   real `techRequired` id.
 
 ## Production Bonuses
-- Civ production bonuses are applied inside `getProductionCostForItem` (`src/systems/city-production-cost.ts`) from
+- Civ production bonuses are applied inside `getProductionCostForItem` (`src/domain/production/production-cost.queries.ts`) from
   `bonusEffect` on the canonical `ProductionCostContext`. Price an item through `buildProductionCostContext` and the
   bonus is included (see "Production Cost Context" in `.claude/rules/balance-production.md`).
 - The bonus comes from `getCivDefinition(civ.civType).bonusEffect`.

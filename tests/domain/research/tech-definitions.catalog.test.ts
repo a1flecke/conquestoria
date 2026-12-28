@@ -8,7 +8,7 @@ import {
   getResearchOutputProfileForTech,
   isFirstRealUnlockTech,
   isStarterPrerequisiteTech,
-} from '@/systems/pacing-model';
+} from '@/domain/production/research-pacing.queries';
 
 describe('tech definitions', () => {
   it('adds Dreadnought Construction as a non-advancing Naval Armor and Bessemer Steel bridge', () => {

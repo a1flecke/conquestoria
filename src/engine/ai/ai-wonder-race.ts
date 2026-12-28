@@ -2,7 +2,7 @@ import { requireIndex } from '@/kernel/record-entry';
 import { getCapitalCityId, getOwnedCityCount, resolveCivDefinition, withMajorCiv } from '@/domain/civs';
 import { getAvailableBuildings } from '@/systems/city-system';
 import { calculateProjectedCityYields } from '@/systems/city-work-system';
-import { getLegendaryWonderDefinition } from '@/systems/legendary-wonder-definitions';
+import { getLegendaryWonderDefinition } from '@/domain/production';
 import {
   getEffectiveLegendaryWonderInvestment,
   getEligibleLegendaryWonders,

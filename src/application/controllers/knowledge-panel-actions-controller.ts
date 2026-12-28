@@ -16,7 +16,7 @@ import { getHallOfFameForViewer } from '@/systems/great-general-hall-of-fame';
 import { buildGrandContestMedalCase } from '@/systems/grand-contest-presentation';
 import { getNotificationsForPlayer } from '@/core/notification-log';
 import { markNotificationRead, resolvePirateNotificationReview } from '@/application/notifications/pirate-notification-listeners';
-import { getLegendaryWonderDefinition } from '@/systems/legendary-wonder-definitions';
+import { getLegendaryWonderDefinition } from '@/domain/production';
 import { getLegendaryWonderEligibility } from '@/systems/legendary-wonder-system';
 import { enqueueResearch, moveQueuedResearch, removeQueuedResearch } from '@/systems/planning-system';
 import { chooseEventChainOption } from '@/systems/event-chain-choices';

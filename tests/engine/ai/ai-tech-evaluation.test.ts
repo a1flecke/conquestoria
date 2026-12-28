@@ -7,9 +7,10 @@ import {
 } from '@/engine/ai/ai-tech-evaluation';
 import type { Tech } from '@/core/types';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
-import { BUILDINGS, TRAINABLE_UNITS } from '@/systems/city-system';
-import { buildTechUnlockIndex } from '@/systems/tech-unlock-index';
-import { getRequiredTechIds } from '@/systems/production-prerequisites';
+import { BUILDINGS } from '@/domain/production/buildings.catalog';
+import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
+import { buildTechUnlockIndex } from '@/domain/production/tech-unlocks.queries';
+import { getRequiredTechIds } from '@/domain/production/prerequisites.queries';
 
 /**
  * #1604 — the reverse prerequisite index that replaced the per-candidate `TRAINABLE_UNITS`/`BUILDINGS` scans in

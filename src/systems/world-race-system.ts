@@ -13,7 +13,7 @@ import { requireIndex } from '@/kernel/record-entry';
 import type { EventBus } from '@/kernel/event-bus';
 import type { City, GameState } from '@/core/types';
 import type { WorldRaceKind } from '@/core/types/world';
-import { beginCityMaterialOccurrence } from '@/systems/city-production-materials';
+import { beginCityMaterialOccurrence } from '@/domain/production';
 import { getWorldRaceDefinition, getAllWorldRaceKinds } from '@/systems/world-race-definitions';
 import { getProductionCostForCivItem } from '@/systems/production-cost-context';
 import { requireMajorCiv, withMajorCiv } from '@/domain/civs';

@@ -16,7 +16,7 @@ import { getVisibility } from '@/domain/visibility/visibility-map.queries';
 import { getAvailableTechs, getEffectiveTechCost, getTechById } from '@/domain/research/tech.queries';
 import { hexKey } from '@/kernel/hex-utils';
 import * as movementModule from '@/systems/unit-movement-system';
-import { getLegendaryWonderDefinition } from '@/systems/legendary-wonder-definitions';
+import { getLegendaryWonderDefinition } from '@/domain/production/legendary-wonders.queries';
 import { resolveCivDefinition } from '@/domain/civs/civ-registry.queries';
 import { calculateCityYields } from '@/systems/resource-system';
 import { makeBreakawayFixture } from '../../systems/helpers/breakaway-fixture';

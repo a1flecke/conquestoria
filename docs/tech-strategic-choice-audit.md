@@ -88,7 +88,7 @@ Verify only: `tungsten-alloys`, `counterintelligence`, `pesticides`, `titanium-p
 | 1 | hard | Raiding: pillage improvements for food | shipped-elsewhere | pillage-system.ts |
 | 1 | soft | Oral tradition: absorb neutral tribes by influence | separate-feature | no culture-absorption action exists; minor-civ diplomacy is a separate system |
 | 2 | hard | Chariot rush against undefended early cities | not-worth-adding | city capture is adjacent-only and garrison-gated (#974); an era-gated rush rule would be a special case |
-| 2 | soft | Trade monopoly over resource tiles | partial | resource-advantages.ts, diplomacy-embargoes.ts, perLuxuryResource yield kind |
+| 2 | soft | Trade monopoly over resource tiles | partial | resource-advantages.queries.ts, diplomacy-embargoes.ts, perLuxuryResource yield kind |
 | 3 | hard | Formation warfare: adjacent-unit bonus | shipped-elsewhere | combined-arms-system.ts |
 | 3 | soft | Tribute demands without war | separate-feature | vassalage exists (diplomacy-vassal-rules.ts); a tribute action is a diplomacy contract |
 | 4 | hard | Siege attrition: surrounded cities lose food | partial | city-siege-system.ts and city HP bombardment (#974); food loss deliberately absent |
@@ -476,7 +476,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `3d-printing` | 12 | metallurgy | KEEP | 3 | era-only | - | systems/city-turn |
 | `smart-cities` | 12 | construction | KEEP | 2 | unlock+effect-valued | +2 production and +1 science with a factory and semiconductor fab | - |
 | `green-architecture` | 12 | construction | KEEP | 3 | effect-valued | -10% building maintenance in cities with 6 or more buildings | - |
-| `internet` | 12 | communication | KEEP | 3 | unlock-valued | - | systems/approved-legendary-wonder-roster, systems/legendary-wonder-landmark-catalog |
+| `internet` | 12 | communication | KEEP | 3 | unlock-valued | - | domain/production/approved-wonders.catalog, systems/legendary-wonder-landmark-catalog |
 | `social-media` | 12 | communication | KEEP | 3 | unlock-valued | - | systems/legendary-wonder-intel-presentation |
 | `cyber-intelligence` | 12 | espionage | KEEP | 3 | unlock-valued | - | application/view-models/espionage-panel-model, systems/espionage-catalog |
 | `mass-surveillance` | 12 | espionage | KEEP | 3 | era-only | - | engine/turn/round-phases/per-civ/vision-and-contacts |

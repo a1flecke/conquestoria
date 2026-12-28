@@ -6,7 +6,7 @@ import {
   isGeneTherapyEligibleUnitType,
 } from '@/systems/gene-therapy-system';
 import { applyResearchCompletionConsequences } from '@/systems/tech-completion-system';
-import { TRAINABLE_UNITS } from '@/systems/city-unit-catalog';
+import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { EventBus } from '@/kernel/event-bus';
 import type { GameState, Unit } from '@/core/types';

@@ -1,9 +1,9 @@
 ---
 paths:
   - "src/domain/research/tech-definitions*.ts"
-  - "src/systems/city-building-catalog.ts"
+  - "src/domain/production/buildings.catalog.ts"
   - "src/domain/roster/unit-descriptions.catalog.ts"
-  - "src/systems/*wonder-definitions.ts"
+  - "src/domain/production/legendary-wonders.*.ts"
   - "src/domain/world/natural-wonders*"
   - "tests/systems/description-honesty.test.ts"
   - "tests/systems/tech-unlocks-consistency.test.ts"

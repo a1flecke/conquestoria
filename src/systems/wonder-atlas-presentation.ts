@@ -1,5 +1,5 @@
 import type { GameState, HexCoord } from '@/core/types';
-import { getLegendaryWonderDefinitions } from '@/systems/legendary-wonder-definitions';
+import { getLegendaryWonderDefinitions } from '@/domain/production';
 import { getLegendaryWonderPresentationForCity } from '@/systems/legendary-wonder-presentation';
 import { formatNaturalWonderEffectSummary } from '@/systems/wonder-presentation-formatting';
 import { getWonderDefinition } from '@/domain/world';

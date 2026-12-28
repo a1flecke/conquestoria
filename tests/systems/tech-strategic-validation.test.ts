@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { evaluateAITechCapabilities, getTechCombatEffectValue, getTechEconomicEffectValue } from '@/engine/ai/ai-tech-evaluation';
-import { BUILDINGS } from '@/systems/city-system';
+import { BUILDINGS } from '@/domain/production/buildings.catalog';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { TECH_COST_DISCOUNTS, TECH_YIELD_MODIFIERS } from '@/domain/research/tech-yield-definitions.catalog';
 import { UNIT_MODIFIERS } from '@/domain/roster/unit-modifiers.catalog';

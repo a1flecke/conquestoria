@@ -6,9 +6,9 @@ import type {
   LegendaryWonderDiscoverySiteType,
   LegendaryWonderHistory,
   LegendaryWonderMilitaryFact,
-  LegendaryWonderQuestStepDefinition,
   LegendaryWonderNetworkPlanResolutionRecord,
 } from '@/core/types';
+import type { LegendaryWonderQuestStepDefinition } from '@/domain/production';
 import { getUnitRoleDefinition, UNIT_DEFINITIONS } from '@/domain/roster';
 
 export function recordLegendaryWonderDiscoverySite(

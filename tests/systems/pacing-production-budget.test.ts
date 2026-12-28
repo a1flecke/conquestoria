@@ -2,7 +2,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { hasReachedEraThreshold, resolveCivilizationEra } from '@/domain/research/civilization-era.queries';
-import { BUILDINGS } from '@/systems/city-system';
+import { BUILDINGS } from '@/domain/production/buildings.catalog';
 import {
   buildRepresentativeResearchTimeline,
   getEligibleRepresentativeBuildings,

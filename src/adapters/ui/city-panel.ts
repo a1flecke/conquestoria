@@ -1,10 +1,11 @@
+import { getAvailableBuildings, getTrainableUnitsForCity, cityFollowsOwnFaith } from '@/systems/city-system';
 import {
-  getAvailableBuildings,
   BUILDINGS,
+  CIRCULAR_MANUFACTURING_MATERIALS,
+  evaluateProductionPrerequisites,
+  getCircularManufacturingMaterial,
   TRAINABLE_UNITS,
-  getTrainableUnitsForCity,
-  cityFollowsOwnFaith,
-} from '@/systems/city-system';
+} from '@/domain/production';
 import { getQueueableProductionForCity } from '@/systems/city-production-eligibility';
 import {
   getCivAvailableResources,
@@ -25,10 +26,6 @@ import { mountCityContestPrizes } from './city-panel-contest-prizes';
 import { derivePalette, NEUTRAL_FACTION_PALETTE } from '@/application/view-models/faction-palette';
 import { buildCityRouteRows, getOutgoingRoutesForCity } from './trade-route-presentation';
 import {
-  getCircularManufacturingMaterial,
-  CIRCULAR_MANUFACTURING_MATERIALS,
-} from '@/systems/soft-material-terms';
-import {
   getCompactLegendaryWonderEntriesForCity,
   getLegendaryWonderPresentationForCity,
 } from '@/systems/legendary-wonder-presentation';
@@ -45,7 +42,6 @@ import { describeHeadChangeLoss, headChangeConfirmLabel } from './production-dec
 import { getCityTechYields } from '@/systems/tech-yield-system';
 import { buildProductionCostContext, getContextualProductionCost } from '@/systems/production-cost-context';
 import { resolveCivilizationEra, TECH_TREE } from '@/domain/research';
-import { evaluateProductionPrerequisites } from '@/systems/production-prerequisites';
 import { getStrategicArsenal, getStrategicArsenalCapacity, hasManhattanProject, getActiveArmsControlCap } from '@/systems/strategic-arsenal-system';
 import { getCapitalCityId, requireMajorCiv } from '@/domain/civs';
 import { isSuperweaponsEnabled } from '@/systems/superweapons-flag';

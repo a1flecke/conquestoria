@@ -1,7 +1,7 @@
 import type { ResourceType } from '@/core/types/resources';
 import type { MaterialCostRow, ReserveLedger } from '@/core/types/commerce';
 import { findTradeGood, getFreeQuantity, isStoredQuantityGood, resourceGoodId } from '@/domain/resources';
-import { aggregateMaterialRows } from './resource-material-costs';
+import { aggregateMaterialRows } from './material-recipes.queries';
 import type { TradeGoodId } from '@/core/types/commerce';
 
 export interface ResourceAdvantageDefinition {

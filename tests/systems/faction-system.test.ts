@@ -50,7 +50,7 @@ import {
   setCityLevy,
 } from '@/systems/city-levy-system';
 import { GOVERNANCE_POLICY_LOCK_TURNS } from '@/systems/governance-policy-system';
-import { BUILDINGS } from '@/systems/city-system';
+import { BUILDINGS } from '@/domain/production/buildings.catalog';
 import { getEraAdvancementTechs } from '@/domain/research/civilization-era.queries';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 

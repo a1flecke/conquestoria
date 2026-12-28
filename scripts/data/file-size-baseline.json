@@ -9,15 +9,15 @@
     "src/adapters/renderer/wonders/legendary-wonder-bespoke-assets.ts": 1793,
     "src/adapters/ui/city-panel.ts": 1095,
     "src/adapters/ui/selected-unit-info.ts": 1283,
-    "src/core/types.ts": 2313,
+    "src/core/types.ts": 2162,
+    "src/domain/production/buildings.catalog.ts": 1214,
+    "src/domain/production/legendary-wonders.catalog.ts": 1010,
     "src/engine/ai/ai-major-turn.ts": 1073,
     "src/engine/ai/ai-prepared-turn.ts": 1404,
     "src/engine/ai/ai-production.ts": 1023,
     "src/engine/ai/ai-tactics.ts": 1495,
-    "src/systems/city-building-catalog.ts": 1214,
     "src/systems/combat-reward-system.ts": 1062,
     "src/systems/espionage-turn.ts": 1082,
-    "src/systems/legendary-wonder-definitions.ts": 1073,
     "src/systems/legendary-wonder-system.ts": 1240
   }
 }

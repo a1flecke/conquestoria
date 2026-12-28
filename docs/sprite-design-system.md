@@ -273,7 +273,7 @@ Improvement Marker asset contract (`viewBox 0 0 48 48`, no palette, no animation
 | loyalty-pressure | ✅ SVG marker (`src/adapters/renderer/improvements/loyalty-pressure-badge-marker.ts`, #1620) — pale loyalty crest split by a fissure and pinched by two inward pressure arrows; abstract invented-faith art, no real-world religious symbol. `'🙏'` remains only the while-loading / load-failure fallback | active foreign-faith loyalty pressure (`loyaltyPressure`) |
 | religion badge | ✅ SVG marker (`src/adapters/renderer/improvements/religion-badge-marker.ts`, #594 MR7), two variants (own-faith / foreign-faith) | city has a resolved `cityFaith` entry (`religionBadge`) |
 
-### Legendary Wonders — `src/systems/legendary-wonder-definitions.ts`
+### Legendary Wonders — `src/domain/production/legendary-wonders.catalog.ts`
 **Production art (#613, #619)** — thirteen Era 5–9 wonders have a painted 128×128 transparent isometric PNG each, generated with Sprite-AI
 (sprite-ai.art, `sprite_generate`, `asset_type: prop`, `camera_perspective: isometric`, 1 token per generation, owner-approved
 2026-10-13 for the Era 5–7 six and 2026-10-14 for the Era 8–9 seven; #619 spent 10 tokens, 3 on Hoover Dam and 2 on Wright Flyer
@@ -499,7 +499,7 @@ Every sprite instance should set `style="--phase: X"` where X ∈ [0, 1) — a v
 | Terrain type enum | `src/core/types.ts` |
 | Unit type enum | `src/core/types.ts` |
 | Buildings definition | `src/systems/city-system.ts` |
-| Legendary wonder definitions | `src/systems/legendary-wonder-definitions.ts` |
+| Legendary wonder definitions | `src/domain/production/legendary-wonders.catalog.ts` |
 
 ---
 

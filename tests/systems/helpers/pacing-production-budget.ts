@@ -1,9 +1,11 @@
 import { fixtureValue } from '../../helpers/fixture-value';
-import type { Building, BuildingCategory, City, CityMaturity, GameMap, HexCoord, HexTile, Tech } from '@/core/types';
-import { BUILDINGS } from '@/systems/city-system';
+import type { BuildingCategory, City, CityMaturity, GameMap, HexCoord, HexTile, Tech } from '@/core/types';
+import type { Building } from '@/domain/production/production.types';
+import { BUILDINGS } from '@/domain/production/buildings.catalog';
 import { resolveCityMaturity } from '@/systems/city-maturity-system';
 import { calculateCityYields } from '@/systems/resource-system';
-import { getProductionOutputProfileForEra, getResearchOutputProfileForTech } from '@/systems/pacing-model';
+import { getProductionOutputProfileForEra } from '@/domain/production/build-pacing.queries';
+import { getResearchOutputProfileForTech } from '@/domain/production/research-pacing.queries';
 import { applyEmpireTechPercents, getEmpireTechPercents } from '@/systems/tech-yield-system';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { getEraAdvancementFraction, requireEraPacingProfile } from '@/domain/research/era-pacing.queries';

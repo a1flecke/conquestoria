@@ -1,7 +1,8 @@
 import type { Draft } from '@/kernel/immutability';
 import { requireIndex } from '@/kernel/record-entry';
 import { createRng } from '@/kernel/deterministic-rng';
-import type { GameMap, HexTile, HexCoord, TerrainType, Elevation, MapScript, ResourceType, LegendaryWonderDefinition } from '@/core/types';
+import type { GameMap, HexTile, HexCoord, TerrainType, Elevation, MapScript, ResourceType } from '@/core/types';
+import { LEGENDARY_WONDER_DEFINITIONS, type LegendaryWonderDefinition } from '@/domain/production';
 import { hexKey, mapDistance, mapHexesInRange } from '@/kernel/hex-utils';
 import {
   generateRivers,
@@ -12,7 +13,6 @@ import {
   getMinimumStartDistance,
 } from '@/domain/world';
 import { RESOURCE_DEFINITIONS } from '@/domain/resources';
-import { LEGENDARY_WONDER_DEFINITIONS } from '../../systems/legendary-wonder-definitions';
 import { START_SELECTION, selectStartSites, type ScoredSite } from '@/engine/worldgen/start-site-selection';
 
 // Simple 2D value noise for terrain generation

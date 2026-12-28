@@ -1,7 +1,7 @@
 import type { GameState } from '@/core/types';
 import type { EventBus } from '@/kernel/event-bus';
 import { resolveAirBaseLoss } from './air-base-loss';
-import { releaseCityMaterialCommitment } from './city-production-materials';
+import { releaseCityMaterialCommitment } from '@/domain/production';
 import { handleCityLeftCiv } from './crisis-lifecycle';
 import { handleCityLeftForEventChains } from './event-chain-lifecycle';
 import { cancelInvalidNetworkPlans } from '@/domain/networks';

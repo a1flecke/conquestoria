@@ -1,6 +1,6 @@
 import type { GameState } from '@/core/types';
 import type { NotificationDraft } from '@/core/notification-log';
-import { getLegendaryWonderDefinition } from '@/systems/legendary-wonder-definitions';
+import { getLegendaryWonderDefinition } from '@/domain/production';
 import { hasMetCivilization } from '@/domain/visibility';
 
 type LegendaryWonderNotificationEvent =

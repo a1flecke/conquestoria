@@ -3,8 +3,7 @@ import { chooseBoon } from '@/systems/religion-system';
 import { getIdleCityIds, getRecommendedIdleCityChoice, needsResearchChoice, enqueueResearch, enqueueCityProduction, ENQUEUE_DENIAL_MESSAGES } from '@/systems/planning-system';
 import { calculateCivResearchOutput } from '@/systems/research-output-system';
 import { getAvailableTechs, getEffectiveTechCost, getTechById } from '@/domain/research';
-import { getProductionDisplayName } from '@/systems/city-production-presentation';
-import { estimateTurnsToComplete } from '@/systems/pacing-model';
+import { estimateTurnsToComplete, getProductionDisplayName } from '@/domain/production';
 import type { TurnFlowController, TurnFlowControllerDeps } from './turn-flow-shared';
 import { withMajorCiv } from '@/domain/civs';
 

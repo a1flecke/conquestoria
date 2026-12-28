@@ -1,4 +1,5 @@
-import type { Building, TrainableUnitEntry, UnitType } from '@/core/types';
+import type { UnitType } from '@/core/types';
+import type { Building, TrainableUnitEntry } from './production.types';
 import { getTerminalCombatUnitReasons } from '@/domain/roster';
 import { hardRecipe, withDerivedResourceRequired } from '@/domain/resources';
 import { oncePerSize } from '@/kernel/memoize';
@@ -6,7 +7,7 @@ import { oncePerSize } from '@/kernel/memoize';
 /**
  * The static trainable-unit catalog plus the unit-type meta-lists that classify
  * it (#1008). Definitions only -- availability rules live in
- * `city-availability.ts` and pricing in `city-production-cost.ts`.
+ * `city-availability.ts` and pricing in `production-cost.queries.ts`.
  */
 
 const TRAINABLE_UNIT_DEFINITIONS: Array<TrainableUnitEntry & { pacing?: Building['pacing'] }> = [

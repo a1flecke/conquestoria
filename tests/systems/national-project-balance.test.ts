@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { BUILDINGS } from '@/systems/city-system';
+import { BUILDINGS } from '@/domain/production/buildings.catalog';
 
 // Per-city/per-route allowlist — must match .claude/rules/balance-wonders-and-projects.md
 const PER_CITY_ALLOWLIST = new Set(['grand_bazaar', 'colonial_administration']);

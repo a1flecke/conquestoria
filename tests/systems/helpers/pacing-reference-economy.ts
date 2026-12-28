@@ -1,6 +1,6 @@
 import type { City, GameMap, HexCoord, HexTile, ResourceYield } from '@/core/types';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
-import { BUILDINGS } from '@/systems/city-system';
+import { BUILDINGS } from '@/domain/production/buildings.catalog';
 import { UNREST_RELIEF_SOURCES } from '@/systems/faction-relief';
 import { calculateCityYields } from '@/systems/resource-system';
 import { getEmpireTechPercents, applyEmpireTechPercents, getEmpireFlatTechYields } from '@/systems/tech-yield-system';
@@ -37,7 +37,7 @@ import {
  *   out every old city.
  * - 'maximal': every eligible building regardless of era counts — models a completionist player
  *   who builds everything available in every city (a real, common playstyle, not a corner case).
- * `RESEARCH_OUTPUT_BY_ERA` targets 'maximal' (see pacing-model.ts comment) per the project's
+ * `RESEARCH_OUTPUT_BY_ERA` targets 'maximal' (see build-pacing.queries.ts comment) per the project's
  * pacing design intent ("never automatic") — tuning against the lower ('bounded') output would
  * let a completionist empire blow through late-game tech far faster than the target window,
  * which is the failure mode the design doc calls out explicitly. Both profiles are pinned by

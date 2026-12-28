@@ -5,7 +5,7 @@ import { requireIndex } from '@/kernel/record-entry';
  * verbatim from `main.ts`. `tech:completed` and `territory:tile-flipped`
  * group here by theme (city/civ progress) despite their own namespaces.
  */
-import { BUILDINGS } from '@/systems/city-system';
+import { BUILDINGS } from '@/domain/production';
 import { getTechById } from '@/domain/research';
 import { routeDroppedProductionItem } from '@/application/notification-routes/empire-routes';
 import { routeTerritoryTileFlipped } from '@/application/notification-routes/map-routes';

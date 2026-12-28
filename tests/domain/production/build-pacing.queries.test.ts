@@ -1,30 +1,24 @@
-import { fixtureValue } from '../helpers/fixture-value';
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { PacingMetadata } from '@/core/types';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
-import { BUILDINGS } from '@/systems/city-system';
+import { BUILDINGS } from '@/domain/production/buildings.catalog';
+import { ERA_PACING_PROFILES, getFrontierPacingProfile, requireEraPacingProfile } from '@/domain/research';
+import { estimateTurnsToComplete, getProductionOutputProfileForEra, getTargetTurnWindow } from '@/domain/production/build-pacing.queries';
 import {
-  ERA_PACING_PROFILES,
-  estimateTurnsToComplete,
-  getFrontierPacingProfile,
   getMetadataComplexityMultiplier,
-  getProductionOutputProfileForEra,
   getRecommendedTechCost,
+  getRecommendedTechCost as getRecommendedTechCostFromResearchModel,
   getRecommendedTechTurnWindow,
   getResearchOutputProfileForEra,
   getResearchOutputProfileForTech,
-  getTargetTurnWindow,
+  getResearchOutputProfileForTech as getResearchOutputProfileForTechFromResearchModel,
   isFirstRealUnlockTech,
   isStarterPrerequisiteTech,
   resolveEraRelativeCostBand,
   resolveTechPacingBand,
-  requireEraPacingProfile,
-} from '@/systems/pacing-model';
-import {
-  getRecommendedTechCost as getRecommendedTechCostFromResearchModel,
-  getResearchOutputProfileForTech as getResearchOutputProfileForTechFromResearchModel,
   validateAuthoredResearchPacing,
-} from '@/systems/research-pacing-model';
+} from '@/domain/production/research-pacing.queries';
 
 function tech(id: string) {
   const found = TECH_TREE.find(candidate => candidate.id === id);
@@ -32,7 +26,7 @@ function tech(id: string) {
   return found;
 }
 
-describe('pacing-model', () => {
+describe('build pacing', () => {
   it('gives Era 1 starter items a 2-4 turn target window', () => {
     expect(getTargetTurnWindow({ era: 1, band: 'starter', contentType: 'building' })).toEqual({ min: 2, max: 4 });
   });

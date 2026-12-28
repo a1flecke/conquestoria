@@ -1,5 +1,6 @@
 import type { City, GameMap, HexCoord, ResourceYield, TerrainType, TradeRoute } from '@/core/types';
-import { BUILDINGS, isCityCoastal } from './city-system';
+import { isCityCoastal } from './city-system';
+import { BUILDINGS } from '@/domain/production';
 import { hexKey, wrapHexCoord } from '@/kernel/hex-utils';
 import { TECH_YIELD_MODIFIERS, type YieldKind } from '@/domain/research';
 

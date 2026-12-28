@@ -2,9 +2,12 @@
 paths:
   - "src/systems/tech-*.ts"
   - "src/systems/research-*.ts"
-  - "src/systems/city-building-catalog.ts"
-  - "src/systems/city-unit-catalog.ts"
-  - "src/systems/*wonder-definitions.ts"
+  - "src/domain/production/buildings.catalog.ts"
+  - "src/domain/production/trainable-units.catalog.ts"
+  - "src/domain/production/legendary-wonders.*.ts"
+  - "src/domain/production/*pacing*"
+  - "src/domain/production/tech-unlocks*"
+  - "tests/domain/production/*pacing*"
   - "src/domain/world/natural-wonders*"
   - "src/systems/national-project*"
   - "src/engine/ai/ai-tech-*.ts"
@@ -99,7 +102,7 @@ per-tech inventory. Working rules that came out of converting flat yields:
   bespoke code are valued only through the unlocks that carry them.
 - **Player-facing text is not an input to pacing (#1319).** A tech's research-pacing scope is its own `pacing`
   block or an entry in `src/domain/research/tech-pacing-scope.catalog.ts` (no default; a tech with neither throws).
-  `tests/systems/research-pacing-explicit-scope.test.ts` pins every tech's band, scope, multiplier and recommended
+  `tests/domain/production/research-pacing.queries.test.ts` pins every tech's band, scope, multiplier and recommended
   cost against `tests/fixtures/research-pacing-characterization.json` and proves rewording `name`/`unlocks` moves
   nothing. A new authored tech must be added to the scope table or given a `pacing` block, and choosing a scope is
   about what the tech is for (military = unit-centred, city = building-centred, empire = otherwise), not its copy.

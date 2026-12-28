@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { expectCampaignReady, startFixture } from './helpers/campaign-fixture';
 import { clickVisibleHex } from './helpers/canvas-interaction';
 import { requestEndTurn, revealPrimaryTask } from './helpers/primary-action-bar';
-import { getProductionDisplayName } from '../../src/systems/city-production-presentation';
+import { getProductionDisplayName } from '@/domain/production/production-labels.view';
 import { getTechById } from '@/domain/research/tech.queries';
 import { mapDistance } from '../../src/kernel/hex-utils';
 import { getMovementStepCost } from '../../src/systems/unit-movement-cost';

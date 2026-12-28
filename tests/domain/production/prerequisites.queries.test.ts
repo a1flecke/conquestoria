@@ -3,7 +3,7 @@ import {
   evaluateProductionPrerequisites,
   getRequiredTechIds,
   validateProductionPrerequisiteDefinitions,
-} from '@/systems/production-prerequisites';
+} from '@/domain/production/prerequisites.queries';
 
 describe('production prerequisites', () => {
   it('treats the legacy single-tech gate as one ordered requirement', () => {

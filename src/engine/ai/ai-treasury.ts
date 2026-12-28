@@ -6,7 +6,7 @@ import {
   getRushBuyQuote,
 } from '@/systems/economy-system';
 import { completesFromOwnProduction, rushBuyActiveProduction } from '@/systems/rush-buy-system';
-import { BUILDINGS } from '@/systems/city-building-catalog';
+import { BUILDINGS } from '@/domain/production';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { getAIStrategicRoles, hasAICombatRole } from '@/systems/unit-strategic-roles';
 import { openGoldBudget, soldierPurpose } from './ai-gold-budget';

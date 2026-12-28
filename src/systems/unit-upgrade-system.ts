@@ -1,10 +1,20 @@
 import { workingStateOf } from '@/core/working-state';
 import { requireIndex } from '@/kernel/record-entry';
-import type { Unit, UnitType, City, GameState, ResourceType, TrainableUnitEntry } from '@/core/types';
+import type { Unit, UnitType, City, GameState, ResourceType } from '@/core/types';
+import {
+  aggregateMaterialRows,
+  consumeMaterialRecipe,
+  evaluateMaterialFunding,
+  evaluateProductionPrerequisites,
+  getMaterialRecipe,
+  type MaterialFundingRow,
+  selectSoftMaterialTerms,
+  TRAINABLE_UNITS,
+  type TrainableUnitEntry,
+} from '@/domain/production';
 import type { TradeGoodId } from '@/core/types/commerce';
 import type { ReserveLedger } from '@/core/types/commerce';
 import { createEmptyReserveLedger, getCivAvailableResources, getCivMaterialLedger } from '@/domain/resources';
-import { TRAINABLE_UNITS } from './city-system';
 import {
   buildProductionCostContext,
   getContextualProductionCost,
@@ -13,15 +23,6 @@ import {
 import { baseNewAirUnit, canCompleteAirUnitProduction } from './air-operations-system';
 import { getTrainedMovementBonus } from './unit-trained-movement-bonus';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { evaluateProductionPrerequisites } from './production-prerequisites';
-import {
-  aggregateMaterialRows,
-  consumeMaterialRecipe,
-  evaluateMaterialFunding,
-  getMaterialRecipe,
-  type MaterialFundingRow,
-} from './resource-material-costs';
-import { selectSoftMaterialTerms } from './soft-material-terms';
 import { requireMajorCiv } from '@/domain/civs';
 
 export type UpgradeMissingRequirement =

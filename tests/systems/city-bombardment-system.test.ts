@@ -12,8 +12,8 @@ import {
   UNIT_DEFINITIONS,
 } from '@/domain/roster/unit-definitions.catalog';
 import { UNIT_DESCRIPTIONS } from '@/domain/roster/unit-descriptions.catalog';
-import { TRAINABLE_UNITS } from '@/systems/city-unit-catalog';
-import { BUILDINGS } from '@/systems/city-building-catalog';
+import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
+import { BUILDINGS } from '@/domain/production/buildings.catalog';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 
 function makeState(options: {

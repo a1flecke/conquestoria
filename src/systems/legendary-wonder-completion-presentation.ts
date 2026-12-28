@@ -1,5 +1,5 @@
 import type { GameEvents, GameState } from '@/core/types';
-import { getLegendaryWonderDefinition } from '@/systems/legendary-wonder-definitions';
+import { getLegendaryWonderDefinition } from '@/domain/production';
 import { getWonderVisualDefinition, type WonderVisualDefinition } from '@/systems/wonder-visual-catalog';
 import {
   getWonderVideoPreviewForSurface,

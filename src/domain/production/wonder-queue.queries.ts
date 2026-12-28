@@ -1,4 +1,4 @@
-import { getLegendaryWonderDefinition } from '@/systems/legendary-wonder-definitions';
+import { getLegendaryWonderDefinition } from './legendary-wonders.queries';
 
 const LEGENDARY_WONDER_PRODUCTION_PREFIX = 'legendary:';
 const LEGENDARY_WONDER_PRODUCTION_ICON = '*';

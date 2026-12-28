@@ -20,7 +20,7 @@ import {
   type StrategicConstraint,
 } from '@/systems/strategic-assessment';
 import { STRATEGIC_OPPORTUNITY_PRESENTATION, type StrategicOpportunity } from '@/systems/strategic-opportunity-presentation';
-import { getLegendaryWonderDefinition } from '@/systems/legendary-wonder-definitions';
+import { getLegendaryWonderDefinition } from '@/domain/production';
 import {
   getReachableLegendaryWonderProjects,
   initializeLegendaryWonderProjectsForAllCities,

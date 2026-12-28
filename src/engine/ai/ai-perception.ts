@@ -10,9 +10,9 @@ import type {
   SpyMissionType,
   AirBaseRef,
   EspionageCivState,
-  TrainableUnitEntry,
   WorkerActionType,
 } from '@/core/types';
+import { getUnitUnlockTech, type TrainableUnitEntry } from '@/domain/production';
 export type { AirBaseRef, EspionageCivState, GameState, HexCoord, PersonalityTraits, SpyMissionType, TrainableUnitEntry, Unit, UnitType, WorkerActionType };
 import { requireMajorCiv } from '@/domain/civs';
 import { classifyOwner } from '@/kernel/owner-kind';
@@ -32,7 +32,6 @@ import { hexKey, copyCoord } from '@/kernel/hex-utils';
 import { mapResourceTileKeys, withMapTileKeyCache } from '@/domain/world';
 export { withMapTileKeyCache };
 import { RESOURCE_DEFINITIONS } from '@/domain/resources';
-import { getUnitUnlockTech } from '@/systems/tech-unlock-index';
 import { getOwnHuntFoeUnitIds, isAIHostileOwner } from './ai-hostility';
 
 const KNOWN_RESOURCE_TYPES = new Set<string>(

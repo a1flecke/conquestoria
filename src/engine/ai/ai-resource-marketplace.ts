@@ -1,12 +1,7 @@
 import { requireIndex } from '@/kernel/record-entry';
 import type { GameState, ResourceType } from '@/core/types';
-import {
-  BUILDINGS,
-  getAvailableBuildings,
-  getTrainableUnitsForCity,
-  cityFollowsOwnFaith,
-  TRAINABLE_UNITS,
-} from '@/systems/city-system';
+import { getAvailableBuildings, getTrainableUnitsForCity, cityFollowsOwnFaith } from '@/systems/city-system';
+import { BUILDINGS, TRAINABLE_UNITS } from '@/domain/production';
 import { getCapitalCityId } from '@/domain/civs';
 import { resolveCivilizationEra } from '@/domain/research';
 import { getReservedNationalProjectKeys } from '@/systems/national-project-system';

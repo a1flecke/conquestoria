@@ -12,7 +12,7 @@ import { isSpyUnitType } from '@/domain/roster';
 import { fitAircraftToBases } from './air-base-loss';
 import { withNewOwner } from './unit-trained-movement-bonus';
 import { removeNationalProjectsHostedBy } from './national-project-lapse';
-import { beginCityMaterialOccurrence, releaseCityMaterialCommitment } from './city-production-materials';
+import { beginCityMaterialOccurrence, releaseCityMaterialCommitment } from '@/domain/production';
 import { releaseCapturedUnitCommitments } from './unit-removal-system';
 import {
   eliminateCivilization,

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { createCityPanel } from '../../helpers/city-panel';
-import { getProductionIconForItem } from '@/systems/city-production-presentation';
+import { getProductionIconForItem } from '@/domain/production/production-labels.view';
 import { makeWonderPanelFixture } from './helpers/wonder-panel-fixture';
 
 const SHARED_WONDER_ICON = getProductionIconForItem('legendary:oracle-of-delphi');

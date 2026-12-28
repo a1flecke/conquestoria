@@ -1,5 +1,5 @@
 import { afterEach } from 'vitest';
-import { BUILDINGS } from '@/systems/city-system';
+import { BUILDINGS } from '@/domain/production/buildings.catalog';
 import { BUILDING_ART, BUILDING_ART_IDS, type BuildingArtEntry } from '@/adapters/renderer/buildings/building-art-catalog';
 import { BUILDING_SPRITE_CATALOG } from '@/adapters/renderer/sprites/sprite-catalog';
 

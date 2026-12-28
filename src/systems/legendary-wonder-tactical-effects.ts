@@ -1,6 +1,6 @@
-import type { GameState, LegendaryWonderDefinition, LegendaryWonderTacticalEffect, Unit, UnitType } from '@/core/types';
+import type { GameState, Unit, UnitType } from '@/core/types';
+import { getLegendaryWonderDefinitions, type LegendaryWonderDefinition, type LegendaryWonderTacticalEffect } from '@/domain/production';
 import { getUnitRoleDefinition, UNIT_DEFINITIONS } from '@/domain/roster';
-import { getLegendaryWonderDefinitions } from '@/systems/legendary-wonder-definitions';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { getFortificationTier } from '@/systems/fortification-system';
 

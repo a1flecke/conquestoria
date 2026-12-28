@@ -18,7 +18,8 @@ import type {
   Tech,
   TechTrack,
 } from '@/core/types';
-import { TRAINABLE_UNITS, foundCity } from '@/systems/city-system';
+import { foundCity } from '@/systems/city-system';
+import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
 import { prepareMajorCivStrategicPlan } from '@/engine/ai/ai-prepared-turn';
 import { calculateCivResearchOutput } from '@/systems/research-output-system';
 import { simulateResearchQueueTiming } from '@/systems/tech-progression';

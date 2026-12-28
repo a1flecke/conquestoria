@@ -88,7 +88,8 @@ vi.mock('@/systems/crisis-interaction-system', () => ({
     actorId === 'rome' && targetId === 'carthage' ? ['egypt'] : [],
 }));
 
-vi.mock('@/systems/legendary-wonder-definitions', () => ({
+vi.mock('@/domain/production/legendary-wonders.queries', async importOriginal => ({
+  ...await importOriginal<typeof import('@/domain/production/legendary-wonders.queries')>(),
   getLegendaryWonderDefinition: (id: string) => ({ id, name: `Wonder(${id})` }),
 }));
 

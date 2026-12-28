@@ -1,15 +1,11 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import {
-  BUILDINGS,
-  TRAINABLE_UNITS,
-  getCatalogProductionCost,
-  getProductionCostForItem,
-  getSettlerProductionCost,
-} from '@/systems/city-system';
+import { BUILDINGS } from '@/domain/production/buildings.catalog';
+import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
+import { getCatalogProductionCost, getProductionCostForItem, getSettlerProductionCost } from '@/domain/production/production-cost.queries';
 import { civilizationEraFromNumber } from '@/domain/civs/era.queries';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
-import { getResourceAdvantageMultiplier } from '@/systems/resource-advantages';
+import { getResourceAdvantageMultiplier } from '@/domain/production/resource-advantages.queries';
 
 describe('production cost catalog', () => {
   it('keeps the five intrinsic Oil/Uranium inputs hard-gated', () => {

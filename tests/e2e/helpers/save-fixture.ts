@@ -6,7 +6,8 @@ import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import type { City, GameState } from '@/core/types';
 import { getVisibility } from '@/domain/visibility/visibility-map.queries';
-import { BUILDINGS, TRAINABLE_UNITS } from '@/systems/city-system';
+import { BUILDINGS } from '@/domain/production/buildings.catalog';
+import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
 import {
   initializeLegendaryWonderProjectsForCity,
   startLegendaryWonderBuild,

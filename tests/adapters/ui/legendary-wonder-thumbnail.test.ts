@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { createLegendaryWonderThumbnail } from '@/adapters/ui/legendary-wonder-icon';
-import { legendaryWonderIdFromQueueItem } from '@/systems/legendary-wonder-production';
+import { legendaryWonderIdFromQueueItem } from '@/domain/production/wonder-queue.queries';
 import { LEGENDARY_WONDER_ART_IDS } from '@/application/view-models/legendary-wonder-art';
 import { resolveAppAssetUrl } from '@/application/view-models/asset-url';
 

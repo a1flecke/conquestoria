@@ -87,7 +87,7 @@ export const WARFARE_RECONCILIATION: WarfareReconciliationRow[] = [
   { era: 1, kind: 'hard', idea: 'Raiding: pillage improvements for food', status: 'shipped-elsewhere', evidence: 'pillage-system.ts', child: 0 },
   { era: 1, kind: 'soft', idea: 'Oral tradition: absorb neutral tribes by influence', status: 'separate-feature', evidence: 'no culture-absorption action exists; minor-civ diplomacy is a separate system', child: 0 },
   { era: 2, kind: 'hard', idea: 'Chariot rush against undefended early cities', status: 'not-worth-adding', evidence: 'city capture is adjacent-only and garrison-gated (#974); an era-gated rush rule would be a special case', child: 0 },
-  { era: 2, kind: 'soft', idea: 'Trade monopoly over resource tiles', status: 'partial', evidence: 'resource-advantages.ts, diplomacy-embargoes.ts, perLuxuryResource yield kind', child: 2 },
+  { era: 2, kind: 'soft', idea: 'Trade monopoly over resource tiles', status: 'partial', evidence: 'resource-advantages.queries.ts, diplomacy-embargoes.ts, perLuxuryResource yield kind', child: 2 },
   { era: 3, kind: 'hard', idea: 'Formation warfare: adjacent-unit bonus', status: 'shipped-elsewhere', evidence: 'combined-arms-system.ts', child: 0 },
   { era: 3, kind: 'soft', idea: 'Tribute demands without war', status: 'separate-feature', evidence: 'vassalage exists (diplomacy-vassal-rules.ts); a tribute action is a diplomacy contract', child: 0 },
   { era: 4, kind: 'hard', idea: 'Siege attrition: surrounded cities lose food', status: 'partial', evidence: 'city-siege-system.ts and city HP bombardment (#974); food loss deliberately absent', child: 0 },

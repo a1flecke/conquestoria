@@ -1,4 +1,4 @@
-import { getLegendaryWonderDefinitions } from '@/systems/legendary-wonder-definitions';
+import { getLegendaryWonderDefinitions } from '@/domain/production';
 import { getLegendaryWonderLandmarkMetadata } from '@/systems/legendary-wonder-landmark-catalog';
 import type { LegendaryLandmarkFamily } from '@/systems/legendary-wonder-landmark-types';
 

@@ -8,7 +8,7 @@ import { hexNeighbors } from '@/kernel/deterministic-hex-plane';
 import { getIdleProductionDecision, getProductionDecision, projectActiveProduction } from '@/systems/production-decision';
 
 import { buildProductionCostContext, getProductionCostForCivItem } from '@/systems/production-cost-context';
-import { BUILDINGS } from '@/systems/city-building-catalog';
+import { BUILDINGS } from '@/domain/production/buildings.catalog';
 import { getQueueMoveConsequence, getQueueRemoveConsequence, removeCityProductionItem, reorderCityProduction } from '@/systems/planning-system';
 import { getRushBuyQuote } from '@/systems/economy-system';
 import { owned } from '../helpers/owned-state';

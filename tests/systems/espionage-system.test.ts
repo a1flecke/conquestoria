@@ -2173,14 +2173,14 @@ describe('spy unit definitions', () => {
   }
 
   it('spy_scout is in TRAINABLE_UNITS with espionage-scouting', async () => {
-    const { TRAINABLE_UNITS } = await import('@/systems/city-system');
+    const { TRAINABLE_UNITS } = await import('@/domain/production/trainable-units.catalog');
     const e = TRAINABLE_UNITS.find(u => u.type === 'spy_scout')!;
     expect(e.techRequired).toBe('espionage-scouting');
     expect(e.obsoletedByTech).toBe('espionage-informants');
   });
 
   it('spy_informant is obsoleted by spy-networks', async () => {
-    const { TRAINABLE_UNITS } = await import('@/systems/city-system');
+    const { TRAINABLE_UNITS } = await import('@/domain/production/trainable-units.catalog');
     const e = TRAINABLE_UNITS.find(u => u.type === 'spy_informant')!;
     expect(e.obsoletedByTech).toBe('spy-networks');
   });

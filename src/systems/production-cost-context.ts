@@ -1,10 +1,10 @@
 import type { GameState } from '@/core/types';
 import {
   createProductionCostContext,
+  getCircularManufacturingMaterial,
   getProductionCostForItem,
   type ProductionCostContext,
-} from '@/systems/city-production-cost';
-import { getCircularManufacturingMaterial } from '@/systems/soft-material-terms';
+} from '@/domain/production';
 import { resolveCivDefinition } from '@/domain/civs';
 import { getActiveNationalProjectsForCiv } from '@/systems/national-project-system';
 import { getCivAvailableResources, getCivMaterialLedger } from '@/domain/resources';
@@ -12,7 +12,7 @@ import { hasActiveRecoveredHarnesses } from '@/systems/world-actor-queries';
 import { hasActiveHerdingInsight } from '@/systems/world-actor-queries';
 import { resolveCivilizationEra } from '@/domain/research';
 
-export type { ProductionCostContext } from '@/systems/city-production-cost';
+export type { ProductionCostContext } from '@/domain/production';
 
 /**
  * The one place a production cost's inputs are derived from game state (#984).

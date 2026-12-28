@@ -2,7 +2,7 @@ import { requireIndex } from '@/kernel/record-entry';
 import type { BuildingCategory, City, CityMaturity, GameState } from '@/core/types';
 import { getCapitalCityId } from '@/domain/civs';
 import { CITY_MATURITY_DEFINITIONS } from '@/systems/city-maturity-system';
-import { BUILDINGS } from '@/systems/city-system';
+import { BUILDINGS } from '@/domain/production';
 import { isCityHpRegenerating } from '@/systems/city-siege-system';
 import type { LegendaryWonderMapEntry } from '@/systems/legendary-wonder-map-presentation';
 import { resolveCivilizationEra } from '@/domain/research';

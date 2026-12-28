@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getLegendaryWonderDefinitions } from '@/systems/legendary-wonder-definitions';
+import { getLegendaryWonderDefinitions } from '@/domain/production/legendary-wonders.queries';
 import {
   getAllWonderCodexContent,
   getLegendaryWonderCodexContent,

@@ -1,7 +1,7 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import type { GameState, HexCoord } from '@/core/types';
-import { BUILDINGS } from '@/systems/city-system';
+import { BUILDINGS, BUILDINGS as CityBuildings } from '@/domain/production/buildings.catalog';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { getEligibleStrategicLaunchPlatforms } from '@/systems/strategic-launch-system';
 import { hexKey } from '@/kernel/hex-utils';
@@ -362,7 +362,7 @@ describe('getLegalStrategicLaunchTargets (#545 MR4 §14 stage 2)', () => {
   });
 });
 
-import { BUILDINGS as CityBuildings, foundCity, getAvailableBuildings, completeCityProductionItem } from '@/systems/city-system';
+import { foundCity, getAvailableBuildings, completeCityProductionItem } from '@/systems/city-system';
 import { generateMap } from '@/engine/worldgen/map-generator';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });

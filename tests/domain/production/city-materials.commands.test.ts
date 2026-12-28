@@ -1,5 +1,5 @@
 import { workingStateOf } from '@/core/working-state';
-import { fixtureValue } from '../helpers/fixture-value';
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
 import { createNewGame } from '@/engine/setup/game-state';
@@ -8,10 +8,10 @@ import { hexKey } from '@/kernel/hex-utils';
 import { getQueueableProductionForCity } from '@/systems/city-production-eligibility';
 import {
   beginCityMaterialOccurrence,
-  getCityMaterialProjection,
   releaseCityMaterialCommitment,
   syncCityMaterialCommitment,
-} from '@/systems/city-production-materials';
+} from '@/domain/production/city-materials.commands';
+import { getCityMaterialProjection } from '@/domain/production/city-materials.queries';
 import { resolveMajorCityCapture, transferCapturedCityOwnership } from '@/systems/city-capture-system';
 import { createBreakawayFromCity, tryReabsorbBreakaway } from '@/systems/breakaway-system';
 import { EventBus } from '@/kernel/event-bus';
@@ -22,8 +22,8 @@ import {
 } from '@/systems/planning-system';
 import { getCommittedQuantity, getReserveBalance, validateReserveLedger } from '@/domain/resources/reserve-ledger.queries';
 import { resourceGoodId } from '@/domain/resources/trade-goods.catalog';
-import { SAVE_STATE_INVARIANTS } from '../helpers/save-state-invariants';
-import { owned } from '../helpers/owned-state';
+import { SAVE_STATE_INVARIANTS } from '../../helpers/save-state-invariants';
+import { owned } from '../../helpers/owned-state';
 
 /**
  * #1506 MR09 task 4 — the active commitment owner and state-aware queue edits.

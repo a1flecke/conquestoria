@@ -4,7 +4,8 @@ import { UNIT_SPRITE_CATALOG } from '@/adapters/renderer/sprites/sprite-catalog'
 import { getPngUnitManifest, listPngUnitManifests } from '@/adapters/renderer/sprites/png/png-sprite-catalog';
 import { derivePalette, NEUTRAL_FACTION_PALETTE } from '@/adapters/renderer/sprites/sprite-system';
 import { NEUTRAL_PNG_TINT } from '@/adapters/renderer/sprites/faction-accent-colors';
-import { BUILDINGS, TRAINABLE_UNITS } from '@/systems/city-system';
+import { BUILDINGS } from '@/domain/production/buildings.catalog';
+import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
 
 // Every unit has painted art now; hide one so the SVG fallback path stays tested (see the helper).
 vi.mock('@/adapters/renderer/sprites/png/png-sprite-catalog', async importOriginal =>

@@ -1,7 +1,7 @@
 import { shortOf } from '../../helpers/force-demand';
 import { describe, expect, it } from 'vitest';
 import { canMeetProductionDemand } from '@/engine/ai/ai-production';
-import { TRAINABLE_UNITS } from '@/systems/city-unit-catalog';
+import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
 import { getAIStrategicRoles } from '@/systems/unit-strategic-roles';
 import type { AIForceDemand } from '@/engine/ai/ai-unit-assignment';
 import type { GameState } from '@/core/types';

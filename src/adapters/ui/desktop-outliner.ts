@@ -1,6 +1,6 @@
 import type { HexCoord } from '@/kernel/hex';
 import { getOwnedCities, getOwnedUnits } from '@/domain/civs';
-import { getProductionDisplayName } from '@/systems/city-production-presentation';
+import { getProductionDisplayName } from '@/domain/production';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { getUnmovedUnitsForEndTurn } from '@/systems/unit-lifecycle-system';
 import { createGameButton } from '@/adapters/ui/ui-kit';

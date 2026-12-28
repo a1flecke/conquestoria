@@ -22,7 +22,8 @@ import {
 import { recordRouteOnlyAllowance } from '@/systems/commerce-permissions';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { UNIT_DESCRIPTIONS } from '@/domain/roster/unit-descriptions.catalog';
-import { TRAINABLE_UNITS, PRODUCTION_ICONS } from '@/systems/city-system';
+import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
+import { PRODUCTION_ICONS } from '@/domain/production/production-labels.view';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import type { GameState } from '@/core/types';
 import { EventBus } from '@/kernel/event-bus';

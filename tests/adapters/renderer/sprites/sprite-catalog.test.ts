@@ -8,7 +8,7 @@ import {
 import { isPngUnit } from '@/adapters/renderer/sprites/png/png-sprite-catalog';
 import { isV2NativeUnit } from '@/adapters/renderer/sprites/v2';
 import { derivePalette } from '@/adapters/renderer/sprites/sprite-system';
-import { BUILDINGS } from '@/systems/city-system';
+import { BUILDINGS } from '@/domain/production/buildings.catalog';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { PIRATE_HULL_TYPES } from '@/domain/roster/pirate-hulls.catalog';
 import {

@@ -6,7 +6,7 @@ import {
   getUnitUsefulLifetimeWarnings,
   recommendResearchCost,
   resolveTechPacingBand,
-} from '@/systems/research-pacing-model';
+} from '../src/domain/production/research-pacing.queries';
 import {
   buildResearchPacingScenario,
   getResearchScenarioOutputs,

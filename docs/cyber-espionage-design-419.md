@@ -59,7 +59,7 @@ Production is locked through `isCityProductionLocked`, read by `city-production.
 6. **The attacker gets no payoff moment either.** A grep of `src/adapters/ui`, `src/application/presentation` and `src/application` finds nothing that reacts to a
    successful mission, so a player who spends a spy for two turns on `cyber_attack` sees no "it worked" notice. (Grep only; the spy panel may
    still show the spy returning to idle. PR 1 starts by pinning what the attacker currently sees.)
-7. **The Cyber Defense Center is described as blocking only cyber-unit drain** (`city-building-catalog.ts`) while it also carries spy-mission
+7. **The Cyber Defense Center is described as blocking only cyber-unit drain** (`buildings.catalog.ts`) while it also carries spy-mission
    modifiers. Player-facing text under-describes the shipped behaviour (a `content-description-honesty.md` item, out of scope here).
 
 ## 4. Classification of every #419 proposal

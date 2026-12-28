@@ -22,7 +22,7 @@ Generate and ship Conquestoria painted unit strip sprites with **minimal token c
   ```bash
   ./scripts/sprite-nano-banana.sh status --json
   ```
-- If `scripts/sprite-puppet/strip-rigs/<id>.json` does not exist yet, read the unit's SVG in `src/adapters/renderer/sprites/units.tsx` and catalog row in `src/systems/city-unit-catalog.ts`, then run:
+- If `scripts/sprite-puppet/strip-rigs/<id>.json` does not exist yet, read the unit's SVG in `src/adapters/renderer/sprites/units.tsx` and catalog row in `src/domain/production/trainable-units.catalog.ts`, then run:
   ```bash
   ./scripts/sprite-nano-banana.sh scaffold <id> --family <biped|mounted|vehicle|naval|aircraft> --json
   ```

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { WONDER_DEFINITIONS } from '@/domain/world/natural-wonders.catalog';
-import { getLegendaryWonderDefinitions } from '@/systems/legendary-wonder-definitions';
+import { getLegendaryWonderDefinitions } from '@/domain/production/legendary-wonders.queries';
 import { getWonderVisualDefinition } from '@/systems/wonder-visual-catalog';
 
 describe('wonder visual catalog', () => {

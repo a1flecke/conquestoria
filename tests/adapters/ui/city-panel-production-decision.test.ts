@@ -7,7 +7,7 @@ import { EventBus } from '@/kernel/event-bus';
 import type { City, GameState } from '@/core/types';
 import { calculateProjectedCityYields } from '@/systems/city-work-system';
 import { getProductionCostForCivItem } from '@/systems/production-cost-context';
-import { beginCityMaterialOccurrence } from '@/systems/city-production-materials';
+import { beginCityMaterialOccurrence } from '@/domain/production/city-materials.commands';
 import { removeCityProductionItem, reorderCityProduction } from '@/systems/planning-system';
 import { rushBuyActiveProduction } from '@/systems/rush-buy-system';
 import { collectText, makeWonderPanelFixture } from './helpers/wonder-panel-fixture';

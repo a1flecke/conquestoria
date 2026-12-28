@@ -8,7 +8,7 @@ import {
   getRecommendedTechCost,
   resolveTechPacingBand,
   resolveTechPacingMetadata,
-} from '@/systems/research-pacing-model';
+} from '@/domain/production/research-pacing.queries';
 import { getAuthoredTechPacingScope, TECH_PACING_SCOPE_BY_GROUP } from '@/domain/research/tech-pacing-scope.catalog';
 
 // #1319: research pacing scope is authored structural data. Player-facing text (name, unlock copy) must never be an

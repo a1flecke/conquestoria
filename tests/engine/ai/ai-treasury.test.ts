@@ -6,7 +6,7 @@ import { applyAIGoldSpending } from '@/engine/ai/ai-treasury';
 import { calculateProjectedCityYields } from '@/systems/city-work-system';
 import { processCity } from '@/systems/city-system';
 import { completesFromOwnProduction, rushBuyActiveProduction } from '@/systems/rush-buy-system';
-import { getCityMaterialProjection } from '@/systems/city-production-materials';
+import { getCityMaterialProjection } from '@/domain/production/city-materials.queries';
 import { buildProductionCostContext } from '@/systems/production-cost-context';
 import type { GameState, OpponentChallenge } from '@/core/types';
 import { createHotSeatGame, createNewGame } from '@/engine/setup/game-state';

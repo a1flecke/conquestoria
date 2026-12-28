@@ -8,6 +8,7 @@ const cityOrderOwners = new Set([
 const rosterOwners = new Set(['src/engine/turn/turn-manager.ts', 'src/systems/civilization-elimination-system.ts']);
 const sharedRosterPaths = /^src\/(?:engine\/turn\/round-phases|engine\/persistence|storage|testing)\/|^src\/engine\/setup\/scenario(?:-steps\/|[^/]*\.ts$)/;
 const researchOwners = /^src\/(?:domain\/research\/research\.commands\.ts$|engine\/persistence\/(?:save-migrations\.ts$|research-cost-migration-v[^/]*\.ts$|migrations\/steps\/))/;
+const cityAndCatalogPaths = /^src\/(?:systems\/city-|domain\/production\/)/;
 const diplomacyActions = 'src/systems/diplomacy-actions.ts';
 const diplomacyPaths = new Set([
   diplomacyActions, 'src/systems/diplomacy-vassal-rules.ts', 'src/systems/diplomacy-system.ts',
@@ -50,7 +51,7 @@ export const sourceOwnership = {
     function checkImport(node) {
       if (!node.source || typeof node.source.value !== 'string') return;
       const module = node.source.value.split('/').at(-1).replace(/\.[cm]?tsx?$/, '');
-      if (path.startsWith('src/systems/city-') && module.startsWith('espionage-')) report(node, 'catalog');
+      if (cityAndCatalogPaths.test(path) && module.startsWith('espionage-')) report(node, 'catalog');
       if ((path.startsWith('src/adapters/ui/') || path.startsWith('src/application/notification-routes/') || path.startsWith('src/engine/ai/'))
         && (module === 'domination-sovereignty' || module === 'victory-system')) report(node, 'observer');
     }

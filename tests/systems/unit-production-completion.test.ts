@@ -6,7 +6,7 @@ import { createNewGame } from '@/engine/setup/game-state';
 import { foundCityInState } from '@/systems/city-founding-system';
 import { EventBus } from '@/kernel/event-bus';
 import type { GameState, Unit, UnitType } from '@/core/types';
-import { TRAINABLE_UNITS } from '@/systems/city-unit-catalog';
+import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { isSpyUnitType } from '@/domain/roster/spy-units.catalog';
 import { hasAITradeRole } from '@/systems/unit-strategic-roles';

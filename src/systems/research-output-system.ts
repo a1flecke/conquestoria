@@ -12,7 +12,7 @@ import {
 import { getOccupiedCityYieldMultiplier } from './city-occupation-system';
 import { getCrisisYieldMultiplier } from './crisis-system';
 import { addCityStructureYields, calculateCityLandYields, calculateCityYields } from './resource-system';
-import { BUILDINGS } from './city-system';
+import { BUILDINGS } from '@/domain/production';
 import {
   calculateCoordinatedCityScience,
   type CoordinatedResearchCityContribution,

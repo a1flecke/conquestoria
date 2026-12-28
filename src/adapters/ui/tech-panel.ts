@@ -1,8 +1,7 @@
 import { requireIndex } from '@/kernel/record-entry';
 import type { GameState, Tech, TechTrack } from '@/core/types';
-import { BUILDINGS, getTrainableUnit } from '@/systems/city-system';
+import { BUILDINGS, estimateTurnsToComplete, evaluateProductionPrerequisites, getTrainableUnit } from '@/domain/production';
 import { calculateCivResearchOutput, type ResearchOutputBreakdown } from '@/systems/research-output-system';
-import { estimateTurnsToComplete } from '@/systems/pacing-model';
 import {
   buildTechProgressionView,
   canMoveQueuedResearch,
@@ -20,7 +19,6 @@ import {
   TECH_TREE,
 } from '@/domain/research';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { evaluateProductionPrerequisites } from '@/systems/production-prerequisites';
 import { getUnitRolePresentation } from '@/adapters/ui/unit-role-presentation';
 import { createSlotIndex } from './dom-slot-index';
 import type { TechPanelCallbacks } from '@/application/panel-views-port';

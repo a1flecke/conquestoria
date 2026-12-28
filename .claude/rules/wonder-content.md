@@ -1,5 +1,6 @@
 ---
 paths:
+  - "src/domain/production/*wonder*"
   - "src/systems/*wonder*"
   - "src/domain/world/natural-wonders*"
   - "src/systems/wonder-codex/**"
@@ -32,7 +33,7 @@ the *current* roster, so a new wonder is checked automatically. The examples and
 
 - **No `requiredTechs` entry may be from a later era than the wonder's `era`:** availability is tech-gated only
   (`getEligibleLegendaryWonders`), so a later tech makes the wonder unbuildable in its own era. Look up each tech's era
-  in `tech-definitions-eras*.ts`. Enforced by `legendary-wonder-definitions.test.ts`.
+  in `tech-definitions-eras*.ts`. Enforced by `legendary-wonders.catalog.test.ts`.
 
 ## Display Name Collisions
 

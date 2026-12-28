@@ -1,7 +1,6 @@
 import { entryOf } from '@/kernel/record-entry';
 import type { City, ResourceYield } from '@/core/types';
-import { BUILDINGS } from '@/systems/city-system';
-import { PRODUCTION_ICON_FALLBACK, getKnownBuildingIcon } from '@/systems/city-production-presentation';
+import { BUILDINGS, getKnownBuildingIcon, PRODUCTION_ICON_FALLBACK } from '@/domain/production';
 
 type DistrictCategory = 'food' | 'production' | 'science' | 'economy' | 'military' | 'culture' | 'espionage';
 

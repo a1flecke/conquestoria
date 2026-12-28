@@ -12,15 +12,14 @@
 // It never touches production progress, never bills finished items, never invents incoming cargo,
 // and never grants work that is no longer legal. A second normalization/reload is a no-op because the
 // schema guard stops this step from running again; the migration is a pure state → state pass.
-import type { Building, City, GameState, ResourceType } from '@/core/types';
+import type { City, GameState, ResourceType } from '@/core/types';
+import { type Building, BUILDINGS, getMaterialRecipe, type MaterialRecipe, TRAINABLE_UNITS } from '@/domain/production';
 import type {
   MaterialCostRow,
   ProductionMaterialRef,
   ReserveLedger,
   TradeGoodId,
 } from '@/core/types/commerce';
-import { BUILDINGS } from '@/systems/city-building-catalog';
-import { TRAINABLE_UNITS } from '@/systems/city-unit-catalog';
 import { isCityCoastal } from '@/systems/city-lifecycle';
 import {
   buildStartingMaterialLedger,
@@ -33,7 +32,6 @@ import {
 } from '@/domain/resources';
 import { asLegacyMarketplace } from '../legacy-save-shapes';
 import { resolveCivilizationEra } from '@/domain/research';
-import { getMaterialRecipe, type MaterialRecipe } from '@/systems/resource-material-costs';
 
 /** The created occurrence is the first one; later head transitions advance it in normal play. */
 function migrationReservationId(

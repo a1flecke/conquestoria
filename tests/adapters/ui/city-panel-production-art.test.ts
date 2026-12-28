@@ -8,7 +8,7 @@ import { derivePalette } from '@/adapters/renderer/sprites/sprite-system';
 import { BUILDING_ART_IDS } from '@/adapters/renderer/buildings/building-art-catalog';
 import { getPngUnitManifest } from '@/adapters/renderer/sprites/png/png-sprite-catalog';
 import { getProductionItemIconHtml } from '@/adapters/ui/city-panel-building-icon';
-import { TRAINABLE_UNITS } from '@/systems/city-system';
+import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
 import { makeWonderPanelFixture } from './helpers/wonder-panel-fixture';
 import { getUnpaintedBuildingId } from '../../helpers/unpainted-buildings';
 import { simTimeout } from '../../helpers/sim-timeout';

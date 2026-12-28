@@ -5,7 +5,7 @@ import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { GameState } from '@/core/types';
 import { createCityPanel, createCityPanelView } from '../../helpers/city-panel';
-import { beginCityMaterialOccurrence } from '@/systems/city-production-materials';
+import { beginCityMaterialOccurrence } from '@/domain/production/city-materials.commands';
 import { hexKey } from '@/kernel/hex-utils';
 import { resourceGoodId } from '@/domain/resources/trade-goods.catalog';
 import { makeLegendaryWonderFixture } from '../../systems/helpers/legendary-wonder-fixture';

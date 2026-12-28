@@ -8,6 +8,7 @@ import * as unitSystem from '@/systems/unit-system';
 import * as unitMovementExplainer from '@/systems/unit-movement-explainer';
 import * as crisisSystem from '@/systems/crisis-system';
 import * as citySystem from '@/systems/city-system';
+import * as productionCost from '@/domain/production/production-cost.queries';
 import * as espionageSystem from '@/systems/espionage-system';
 import * as diplomacySystem from '@/systems/diplomacy-system';
 import { tmpdir } from 'node:os';
@@ -493,75 +494,64 @@ describe('#1008 — city-system decomposition boundaries', () => {
       .map(spec => spec.replace(/^@\/systems\//, './').replace(/^\.\//, '').replace(/\.ts$/, ''));
   }
 
-  const CITY_MODULES = [
-    'city-building-catalog',
-    'city-unit-catalog',
-    'city-local-infrastructure',
-    'city-lifecycle',
-    'city-availability',
-    'city-production-cost',
-    'city-production-presentation',
-    'city-turn',
-  ];
+  /** The files of `src/domain/production/` a domain file imports, without the `./`. */
+  const production = resolve(__dirname, '../../src/domain/production');
+  function productionImportsOf(name: string): string[] {
+    const src = readFileSync(resolve(production, name), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+    return [...src.matchAll(/(?:from|import)\s+['"]([^'"]+)['"]/g)].map(m => m[1]!);
+  }
 
-  it('the catalogs are leaves: no sibling city module, no app/ui/renderer dependency', () => {
-    for (const file of ['city-building-catalog.ts', 'city-unit-catalog.ts']) {
-      const imports = importsOf(file);
-      for (const m of CITY_MODULES) {
-        expect(imports, `${file} must not import ${m}`).not.toContain(m);
-      }
-      expect(
-        imports.some(s => s.startsWith('@/app') || s.startsWith('@/ui') || s.startsWith('@/renderer')),
-        `${file} must not reach into app/ui/renderer`,
-      ).toBe(false);
+  const CITY_MODULES = ['city-lifecycle', 'city-availability', 'city-turn'];
+
+  it('the building and unit catalogs hold data: they import types and other contexts, never another production file', () => {
+    for (const file of ['buildings.catalog.ts', 'trainable-units.catalog.ts']) {
+      const siblings = productionImportsOf(file).filter(spec => spec.startsWith('.'));
+      expect(siblings, `${file} must import only production types from its own context`).toEqual(['./production.types']);
     }
     // The unit catalog is the only catalog that needs the combat-role metadata, which the roster context holds.
-    expect(importsOf('city-unit-catalog.ts')).toContain('@/domain/roster');
-    expect(importsOf('city-building-catalog.ts')).not.toContain('@/domain/roster');
+    expect(productionImportsOf('trainable-units.catalog.ts')).toContain('@/domain/roster');
+    expect(productionImportsOf('buildings.catalog.ts')).not.toContain('@/domain/roster');
   });
 
-  it('presentation imports no simulation module (turn/availability/cost/lifecycle)', () => {
-    const imports = importsOf('city-production-presentation.ts');
-    for (const forbidden of ['city-turn', 'city-availability', 'city-production-cost', 'city-lifecycle', 'city-local-infrastructure']) {
-      expect(imports, `presentation must not import ${forbidden}`).not.toContain(forbidden);
+  it('names and icons read the catalogs, never the cost model or city healing', () => {
+    const imports = productionImportsOf('production-labels.view.ts');
+    for (const forbidden of ['./production-cost.queries', './local-infrastructure.queries']) {
+      expect(imports, `labels must not import ${forbidden}`).not.toContain(forbidden);
     }
-    expect(imports).toContain('city-building-catalog');
-    expect(imports).toContain('city-unit-catalog');
+    expect(imports).toContain('./buildings.catalog');
+    expect(imports).toContain('./trainable-units.catalog');
   });
 
-  it('availability imports neither cost, turn, presentation, nor catalog data it cannot need', () => {
-    const imports = importsOf('city-availability.ts');
-    for (const forbidden of ['city-turn', 'city-production-cost', 'city-production-presentation', 'city-local-infrastructure']) {
-      expect(imports, `availability must not import ${forbidden}`).not.toContain(forbidden);
+  it('availability does not import the turn, prices or names', () => {
+    expect(importsOf('city-availability.ts')).not.toContain('city-turn');
+    expect(importsOf('city-availability.ts')).toContain('city-lifecycle');
+    for (const forbidden of ['getProductionCostForItem', 'getProductionDisplayName', 'getLocalCityHealingBonus']) {
+      expect(read('city-availability.ts'), `availability must not use ${forbidden}`).not.toContain(forbidden);
     }
-    expect(imports).toContain('city-lifecycle');
   });
 
-  it('the cost model imports no availability, turn, presentation or lifecycle module', () => {
-    const imports = importsOf('city-production-cost.ts');
-    for (const forbidden of ['city-turn', 'city-availability', 'city-production-presentation', 'city-lifecycle']) {
-      expect(imports, `cost must not import ${forbidden}`).not.toContain(forbidden);
-    }
-    expect(imports).toContain('city-building-catalog');
-    expect(imports).toContain('city-unit-catalog');
-    expect(imports).toContain('city-local-infrastructure');
+  it('the cost model reads the catalogs and does not import names or icons', () => {
+    const imports = productionImportsOf('production-cost.queries.ts');
+    expect(imports).not.toContain('./production-labels.view');
+    expect(imports).toContain('./buildings.catalog');
+    expect(imports).toContain('./trainable-units.catalog');
+    expect(imports).toContain('./local-infrastructure.queries');
   });
 
-  it('lifecycle is leaf-ward: it imports no cost/availability/turn/presentation/catalog', () => {
+  it('lifecycle is leaf-ward: it imports no availability, turn or production code', () => {
     const imports = importsOf('city-lifecycle.ts');
-    for (const forbidden of ['city-turn', 'city-availability', 'city-production-cost', 'city-production-presentation', 'city-building-catalog', 'city-unit-catalog', 'city-local-infrastructure']) {
+    for (const forbidden of ['city-turn', 'city-availability', '@/domain/production']) {
       expect(imports, `lifecycle must not import ${forbidden}`).not.toContain(forbidden);
     }
   });
 
-  it('turn orchestration may consume the domain transitions but never presentation', () => {
-    const imports = importsOf('city-turn.ts');
-    expect(imports).toContain('city-availability');
-    expect(imports).toContain('city-production-cost');
+  it('turn orchestration may consume the domain transitions but never names or icons', () => {
     // #1934: the coastal check reaches the turn through city-availability's queue-head rule, which rush-buy shares.
-    expect(imports).toContain('city-building-catalog');
-    expect(imports).toContain('city-unit-catalog');
-    expect(imports).not.toContain('city-production-presentation');
+    expect(importsOf('city-turn.ts')).toContain('city-availability');
+    expect(importsOf('city-turn.ts')).toContain('@/domain/production');
+    for (const forbidden of ['getProductionDisplayName', 'getProductionIconForItem', 'describeDroppedProductionItem']) {
+      expect(read('city-turn.ts'), `the turn must not use ${forbidden}`).not.toContain(forbidden);
+    }
   });
 
   it('the city-* modules form an acyclic import graph', () => {
@@ -582,29 +572,22 @@ describe('#1008 — city-system decomposition boundaries', () => {
     expect(cycles, cycles.join('\n')).toEqual([]);
   });
 
-  it('city-system.ts stays a barrel: the full pre-split public value surface is preserved', () => {
-    const mod = citySystem;
-    const PRE_SPLIT_PUBLIC_VALUES = [
-      'BUILDINGS', 'TRAINABLE_UNITS', 'TERMINAL_COMBAT_UNITS', 'MELEE_RANGED_UNIT_TYPES',
-      'ERA_1_2_MELEE_UNIT_TYPES', 'LOCAL_INFRASTRUCTURE_BUILDINGS', 'getLocalCityHealingBonus',
+  it('city-system.ts stays a barrel for the city modules and does not re-export production', () => {
+    for (const name of [
       'CITY_NAMES', 'foundCity', 'isPositionCoastal', 'isCityCoastal', 'civHasCoastalCity',
-      'getAvailableBuildings', 'getTrainableUnitsForCiv',
-      'getTrainableUnitsForCity', 'isBuildingObsolete', 'isUnitObsolete', 'cityFollowsOwnFaith',
-      'getDetectionUnitTypeForCiv', 'SETTLER_COST_BY_ERA', 'getSettlerProductionCost',
-      'getCatalogProductionCost', 'getProductionCostForItem', 'createProductionCostContext',
-      'applyProductionBonus', 'PRODUCTION_ICONS', 'PRODUCTION_ICON_FALLBACK',
-      'getProductionDisplayName', 'getProductionIconForItem', 'describeDroppedProductionItem',
-      'completeCityProductionItem', 'processCity',
-    ];
-    for (const name of PRE_SPLIT_PUBLIC_VALUES) {
-      expect(mod, `city-system barrel must re-export ${name}`).toHaveProperty(name);
+      'getAvailableBuildings', 'getTrainableUnitsForCiv', 'getTrainableUnitsForCity', 'isBuildingObsolete',
+      'isUnitObsolete', 'cityFollowsOwnFaith', 'getDetectionUnitTypeForCiv', 'completeCityProductionItem', 'processCity',
+    ]) {
+      expect(citySystem, `city-system barrel must re-export ${name}`).toHaveProperty(name);
     }
+    expect(importsOf('city-system.ts').filter(spec => !CITY_MODULES.includes(spec))).toEqual([]);
     // Helpers that were private before the split must stay private.
+    expect(citySystem).not.toHaveProperty('requiresResource');
     for (const internal of [
-      'requiresResource', 'getBuildingDiscountMultiplier', 'getTechCostDiscountMultiplier',
+      'getBuildingDiscountMultiplier', 'getTechCostDiscountMultiplier',
       'getNationalProjectDiscountMultiplier', 'normalizeProductionEra', 'NP_PRODUCTION_DISCOUNTS',
     ]) {
-      expect(mod, `${internal} must stay internal to its city domain module`).not.toHaveProperty(internal);
+      expect(productionCost, `${internal} must stay internal to the cost model`).not.toHaveProperty(internal);
     }
   });
 
@@ -618,11 +601,11 @@ describe('#1008 — city-system decomposition boundaries', () => {
     const srcRoot = resolve(__dirname, '../../src');
     const defsOf = (re: RegExp) => walk(srcRoot).filter(f => re.test(readFileSync(f, 'utf8')))
       .map(f => f.slice(srcRoot.length + 1));
-    expect(defsOf(/export function getProductionCostForItem\(/)).toEqual(['systems/city-production-cost.ts']);
+    expect(defsOf(/export function getProductionCostForItem\(/)).toEqual(['domain/production/production-cost.queries.ts']);
     // production-cost-context.ts is the canonical GameState -> context adapter (#984);
-    // it must read the pricing core from the cost module, not through the barrel.
+    // it must read the pricing core from the production context, not through the city barrel.
     const contextImports = readFileSync(resolve(sys, 'production-cost-context.ts'), 'utf8');
-    expect(contextImports).toContain("from '@/systems/city-production-cost'");
+    expect(contextImports).toContain("from '@/domain/production'");
     expect(contextImports).not.toContain("from '@/systems/city-system'");
   });
 
@@ -636,7 +619,7 @@ describe('#1008 — city-system decomposition boundaries', () => {
     ];
     for (const file of presentationConsumers) {
       const source = readFileSync(resolve(repoRoot, file), 'utf8');
-      expect(source, `${file} must import presentation from city-production-presentation`).toContain("from '@/systems/city-production-presentation'");
+      expect(source, `${file} must import production names and icons from the production context`).toContain("from '@/domain/production'");
     }
   });
 });

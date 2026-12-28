@@ -6,7 +6,7 @@ import { getEffectiveTechCost, getTechById } from '@/domain/research';
  * ['mars_robotics_initiative']` makes Mars Robotics Initiative a "chained-from"
  * building for the first time, which flips `mars-mission-architecture`'s
  * automatic pacing band from 'specialist' to 'power-spike'
- * (`resolveEraRelativeCostBand`, research-pacing-model.ts) and moves its
+ * (`resolveEraRelativeCostBand`, research-pacing.queries.ts) and moves its
  * research-pacing-formula recommended cost from 2150 to 2975. Retimes only
  * *active* research, preserving invested progress as a percentage, without
  * emitting completion events on load -- the same pattern as migration 24

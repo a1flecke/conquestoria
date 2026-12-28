@@ -15,13 +15,9 @@ import { getFuelConservationPolicy } from '@/domain/resources/fuel.queries';
 import { grantTestResourceAccess, revokeTestResourceAccess } from '../../helpers/resource-access-fixtures';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { resolveCivilizationEra } from '@/domain/research/civilization-era.queries';
-import {
-  BUILDINGS,
-  TRAINABLE_UNITS,
-  foundCity,
-  getAvailableBuildings,
-  getTrainableUnitsForCity,
-} from '@/systems/city-system';
+import { foundCity, getAvailableBuildings, getTrainableUnitsForCity } from '@/systems/city-system';
+import { BUILDINGS } from '@/domain/production/buildings.catalog';
+import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
 import { RESOURCE_DEFINITIONS } from '@/domain/resources/resource-definitions.catalog';
 import * as researchOutput from '@/systems/research-output-system';
 import * as economy from '@/systems/economy-system';

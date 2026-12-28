@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { UnitType } from '@/core/types';
-import { TRAINABLE_UNITS } from '@/systems/city-system';
+import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { isSpyUnitType } from '@/domain/roster/spy-units.catalog';

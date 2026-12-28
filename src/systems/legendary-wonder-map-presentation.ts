@@ -1,7 +1,7 @@
 import type { GameState, HexCoord } from '@/core/types';
 import { getVisibility } from '@/domain/visibility';
 import { hexKey } from '@/kernel/hex-utils';
-import { getLegendaryWonderDefinition } from '@/systems/legendary-wonder-definitions';
+import { getLegendaryWonderDefinition } from '@/domain/production';
 import { getLegendaryWonderIntelForViewer } from '@/systems/legendary-wonder-intel';
 import { getLegendaryWonderHostLocationIntelForViewer } from '@/systems/legendary-wonder-intel-presentation';
 import { getLegendaryWonderLandmarkMetadata } from '@/systems/legendary-wonder-landmark-catalog';

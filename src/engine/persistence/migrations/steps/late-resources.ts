@@ -3,7 +3,7 @@ import { draftOf } from '@/kernel/immutability';
 import { createRng } from '@/kernel/deterministic-rng';
 import { placeLateResources } from '@/domain/resources';
 import { createMarketplaceState } from '@/systems/marketplace-system';
-import { BUILDINGS, TRAINABLE_UNITS } from '@/systems/city-system';
+import { BUILDINGS, TRAINABLE_UNITS } from '@/domain/production';
 import { stableLegacyGameId } from './tech-identity';
 import { asLegacyMarketplace, withLegacyPurchasedResources } from '../legacy-save-shapes';
 

@@ -10,7 +10,7 @@ import type {
   CouncilMemoryState,
   CouncilMemorySubjects,
 } from '@/core/types/council';
-import { getLegendaryWonderDefinition } from '@/systems/legendary-wonder-definitions';
+import { getLegendaryWonderDefinition } from '@/domain/production';
 import { formatCityReference } from '@/domain/civs';
 import { getVisibility } from '@/domain/visibility';
 

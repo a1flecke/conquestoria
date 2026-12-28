@@ -1,8 +1,6 @@
-import type { Building, City, GameMap, GameState, ResourceType, TrainableUnitEntry, UnitType } from '@/core/types';
-import { BUILDINGS } from './city-building-catalog';
-import { TRAINABLE_UNITS } from './city-unit-catalog';
+import type { City, GameMap, GameState, ResourceType, UnitType } from '@/core/types';
+import { type Building, BUILDINGS, evaluateProductionPrerequisites, TRAINABLE_UNITS, type TrainableUnitEntry } from '@/domain/production';
 import { isCityCoastal } from './city-lifecycle';
-import { evaluateProductionPrerequisites } from './production-prerequisites';
 import { type CivilizationEra, civilizationEraFromNumber } from '@/domain/civs';
 
 /**

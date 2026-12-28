@@ -189,7 +189,7 @@ describe('legendary-wonder-presentation', () => {
   it('titleCaseId formats both hyphen- and underscore-separated ids for player-facing labels (#432)', () => {
     // No resource id in RESOURCE_DEFINITIONS uses an underscore (palace-of-the-sun's
     // requiredResources used to be the one exception, via the now-fixed
-    // 'gold_resource' typo — see legendary-wonder-definitions.ts). titleCaseId itself
+    // 'gold_resource' typo — see legendary-wonders.catalog.ts). titleCaseId itself
     // is still a general-purpose formatter used elsewhere (tech id / quest step id
     // fallback labels), so its underscore-handling is tested directly here rather
     // than through a wonder whose data no longer exercises that path.

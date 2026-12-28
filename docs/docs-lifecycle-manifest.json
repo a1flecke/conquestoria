@@ -78,10 +78,10 @@
   },
   "docs/superpowers/specs/2026-04-08-m4e-the-council-design.md": {
    "category": "durable-reference",
-   "reason": "Origin of the approved legendary-wonder roster that src/systems/approved-legendary-wonder-roster.ts mirrors (its Appendix A).",
+   "reason": "Origin of the approved legendary-wonder roster that src/domain/production/approved-wonders.catalog.ts mirrors (its Appendix A).",
    "issueStates": {},
    "liveReferences": [
-    "src/systems/approved-legendary-wonder-roster.ts"
+    "src/domain/production/approved-wonders.catalog.ts"
    ]
   },
   "docs/superpowers/specs/2026-07-11-world-pressure-symmetry-design.md": {

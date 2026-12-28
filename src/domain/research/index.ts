@@ -20,5 +20,5 @@ export {
 export { TECH_TREE } from './tech-definitions.catalog';
 export { getAuthoredTechPacingScope } from './tech-pacing-scope.catalog';
 export { TECH_COST_DISCOUNTS, TECH_YIELD_MODIFIERS, type YieldKind } from './tech-yield-definitions.catalog';
-export type { Tech, TechState, TechTrack } from './tech.types';
+export type { PacingBand, PacingContentType, PacingMetadata, Tech, TechState, TechTrack } from './tech.types';
 export { getAvailableTechs, getEffectiveTechCost, getTechById } from './tech.queries';

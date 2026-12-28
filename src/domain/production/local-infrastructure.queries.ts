@@ -4,7 +4,7 @@ import { getUnitRoleDefinition } from '@/domain/roster';
 /**
  * Local-infrastructure families (#1008): the buildings that grant a
  * production discount and/or a city healing bonus to units in a matching
- * role family. The table is shared by `city-production-cost.ts` (discount)
+ * role family. The table is shared by `production-cost.queries.ts` (discount)
  * and the turn-time healing query exported below.
  */
 interface LocalInfrastructureBuilding {

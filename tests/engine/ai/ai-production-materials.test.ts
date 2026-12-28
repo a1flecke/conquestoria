@@ -14,8 +14,8 @@ import { hexKey } from '@/kernel/hex-utils';
 import { hexNeighbors } from '@/kernel/deterministic-hex-plane';
 import { createNeutralCityProductionMaterials } from '@/core/types/commerce';
 import { resourceGoodId } from '@/domain/resources/trade-goods.catalog';
-import { getCityMaterialProjection } from '@/systems/city-production-materials';
-import { getMaterialRecipe } from '@/systems/resource-material-costs';
+import { getCityMaterialProjection } from '@/domain/production/city-materials.queries';
+import { getMaterialRecipe } from '@/domain/production/material-recipes.queries';
 import { getRecommendedIdleCityChoice } from '@/systems/planning-system';
 import { owned } from '../../helpers/owned-state';
 
