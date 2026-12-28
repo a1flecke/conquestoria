@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
 import { AI_REUNIFICATION_GOLD_RESERVE, getAITreasuryReserve, openGoldBudget, soldierPurpose, type GoldPurpose } from '@/engine/ai/ai-gold-budget';
 import { getAiCrisisRemedyReserve } from '@/engine/ai/ai-crisis-response';
+import { calculateCivEconomy, getRushBuyQuote } from '@/systems/economy-system';
 import { EventBus } from '@/kernel/event-bus';
 import { applyAIGoldSpending } from '@/engine/ai/ai-treasury';
 import { createMicroBoard } from '../../helpers/micro-board';
@@ -78,6 +79,25 @@ describe('one gold budget (#2310)', () => {
     expect(openGoldBudget(AI).affords(board(reserve + cost), cost, 'soldier-purchase')).toBe(false);
     expect(openGoldBudget(AI).affords(board(reserve + cost), cost, 'purchase')).toBe(true);
     expect(openGoldBudget(AI).affords(board(reserve + cost + upgrade), cost, 'soldier-purchase')).toBe(true);
+  });
+
+  it('a gift waits until what the cities are building could be bought as well', () => {
+    const idle = board(1000);
+    const cityId = owned(owned(idle.civilizations, AI), 'cities')[0]!;
+    const building: GameState = {
+      ...idle, cities: { ...idle.cities, [cityId]: { ...idle.cities[cityId]!, productionQueue: ['library'] } },
+    };
+    const quote = getRushBuyQuote(building, AI, cityId, calculateCivEconomy(building, AI));
+    if (!quote.available) throw new Error(`no price for the library: ${quote.reason}`);
+    const withGold = (state: GameState, gold: number): GameState => ({
+      ...state, civilizations: { ...state.civilizations, [AI]: { ...state.civilizations[AI]!, gold } },
+    });
+    const enough = getAITreasuryReserve(idle, AI) + 10;
+    expect(openGoldBudget(AI).affords(withGold(idle, enough), 10, 'gift')).toBe(true);
+    expect(openGoldBudget(AI).affords(withGold(building, enough + quote.cost - 1), 10, 'gift')).toBe(false);
+    expect(openGoldBudget(AI).affords(withGold(building, enough + quote.cost), 10, 'gift')).toBe(true);
+    // The purchase itself does not wait for the gift.
+    expect(openGoldBudget(AI).affords(withGold(building, enough + quote.cost - 10), quote.cost, 'purchase')).toBe(true);
   });
 
   it('forgets the upkeep once something was bought', () => {

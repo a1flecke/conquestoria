@@ -22,7 +22,7 @@ import type { BattleContext, Delay } from './ai-assault';
 import type { Post } from './ai-city-watch';
 import { afterBlow, deathChance, knownHealth, survivingHealth, type HealthOdds, type KillMatrix } from './ai-kill-matrix';
 import type { AITacticalAction } from './ai-tactics-prediction';
-import { actingOrder, exposureAt, valuationOf } from './ai-tactics-ranking';
+import { actingOrder, exposureAt, threatsOf, valuationOf } from './ai-tactics-ranking';
 import { cityWorth, exchangeValue, PTE, unitWorth } from './ai-value-model';
 import type { AITerms } from './ai-decision-why';
 
@@ -217,19 +217,26 @@ function createSearch(context: ChainContext, target: ChainTarget, strikers: read
 
   const aftermaths = new Map<string, ChainContext>();
   const risks = new Map<string, number>();
-  /** What `unit` risks on `hex` once the fight has left the enemies on the tile with `healths`, 0 for a dead one. */
-  const riskAt = (unit: Unit, hex: HexCoord, healths: readonly number[]): number => {
+  /** The board once the fight has left the enemies on the tile with `healths`, 0 for a dead one. */
+  const aftermathOf = (healths: readonly number[]): ChainContext => {
     const left = healths.join(',');
     let after = aftermaths.get(left);
     if (!after) {
       after = { ...context, threats: context.threats.after(new Map(target.foes.map(({ id }, index) => [id, healths[index] ?? 0]))) };
       aftermaths.set(left, after);
     }
-    const key = `${unit.id}|${unit.health}|${hexKey(hex)}|${left}`;
+    return after;
+  };
+  /** What `unit` risks on `hex` then. */
+  const riskAt = (unit: Unit, hex: HexCoord, healths: readonly number[]): number => {
+    const key = `${unit.id}|${unit.health}|${hexKey(hex)}|${healths.join(',')}`;
     let risk = risks.get(key);
-    if (risk === undefined) risks.set(key, risk = exposureAt(after, unit, hex));
+    if (risk === undefined) risks.set(key, risk = exposureAt(aftermathOf(healths), unit, hex));
     return risk;
   };
+  /** The chance that `unit` falls on `hex` in the enemy's next turn then. */
+  const fallsAt = (unit: Unit, hex: HexCoord, healths: readonly number[]): number =>
+    threatsOf(aftermathOf(healths)).danger(hex, unit).killRisk;
 
   const futureOdds = new Map<number, number>();
   /** The best odds of somebody near taking the city next, at the health it has left. */
@@ -241,14 +248,19 @@ function createSearch(context: ChainContext, target: ChainTarget, strikers: read
   };
 
   /**
-   * What a guard costs that is not in its city when the turn ends, because it struck from elsewhere or fell: nothing if
-   * the fight, won with chance `open`, kills everybody who could walk in. One that is there in case somebody comes has
-   * nobody to kill.
+   * What it costs that a guard is not in its city when the turn ends, because it struck from elsewhere or fell: nothing
+   * if the fight, won with chance `open`, kills everybody who could walk in. One that is there in case somebody comes has
+   * nobody to kill. A guard that strikes from the city still holds it, but not for long with the health that is left.
    */
-  const leftOpen = ({ unit, tile, death }: Stand, open: number): number => {
+  const leftOpen = ({ unit, tile, death }: Stand, open: number, hurt: readonly number[]): number => {
     const post = context.postOf(unit);
     if (!post) return 0;
-    const absent = hexKey(tile) === hexKey(post.city.position) ? death : 1;
+    const inside = hexKey(tile) === hexKey(post.city.position);
+    const absent = inside ? death : 1;
+    if (inside && post.raiders.size > 0) {
+      const falls = open * fallsAt(unit, tile, dead) + (1 - open) * fallsAt(unit, tile, hurt);
+      return Math.max(0, post.worth - post.atStake * (1 - death) * (1 - falls));
+    }
     if (post.raiders.size === 0) return post.worth * absent;
     const raidersHere = target.foes.filter(foe => post.raiders.has(foe.id)).length;
     return post.worth * absent * (raidersHere === post.raiders.size ? 1 - open : 1);
@@ -263,7 +275,7 @@ function createSearch(context: ChainContext, target: ChainTarget, strikers: read
       if (flies(unit)) return sum;
       const at = (hex: HexCoord) => open * riskAt(unit, hex, dead) + (1 - open) * riskAt(unit, hex, hurt);
       return sum + (1 - death) * ((1 - entered) * at(tile) + (entered > 0 ? entered * at(target.position) : 0))
-        + context.delay(unit, tile) + leftOpen(stand, open) - context.quiet(requireIndex(state.units, unit.id));
+        + context.delay(unit, tile) + leftOpen(stand, open, hurt) - context.quiet(requireIndex(state.units, unit.id));
     }, 0);
     const shelled = node.city && target.city ? (1 - node.taken) * (followUp(node.city) - followUp(target.city)) * cityWorth(node.city) : 0;
     const spent = open < LAST_EFFORT && node.stands.some(({ unit }) => requireIndex(state.units, unit.id).health < context.retreatHealth);

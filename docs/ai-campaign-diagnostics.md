@@ -77,6 +77,12 @@ Download at least three main runs (`gh run download <id> -p 'test-suite-shard-*-
 median time, and the share spent in files that drive an AI or world round (`createAIRoundClassifier`, which follows
 test helpers so a campaign test that reaches the AI through a fixture counts).
 
+## The round that failed (#2310)
+
+`CONQUESTORIA_DUMP_FAILED_ROUND=1` in front of a campaign command keeps the round in which an invariant broke. The file is
+`.verification/failed-rounds/<seed>-round-<n>.json`: the error, the state before and after the round, and every decision
+the AI made in it with its reasons. Without the variable nothing is written. The state is large, so do not commit it.
+
 ## The arena (#1934)
 
 The scorecard grades an AI against itself; the arena makes two AIs play each other. Each arena game is an
@@ -123,6 +129,8 @@ It prints and saves to `.verification/arena/micro-arena-report.json` (determinis
   five competence scores for the current AI, and six for the other world actors. A score is `n/a` when no game gave the
   chance, which is the case for pirates and rebels on these boards;
 - the Explorer gentleness pair: what the AI does to a human seat that gives no orders, at Standard and at Explorer. The
-  run fails unless Explorer does no more harm and takes no more cities, and has no stuck plan.
+  run fails unless Explorer does at most 60% of the harm, takes no more cities, and has no stuck plan. Only the AI's own
+  blows count, over sixteen seeds of three boards.
 
 Sixty games cannot show a small difference: at an even score the interval is about plus or minus 12 points.
+`MICRO_ARENA_SEEDS=c,d,e,f` in front of the command plays other seeds: check a value on games it was not tuned on.

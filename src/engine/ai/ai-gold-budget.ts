@@ -37,7 +37,8 @@ const KEEPS: Readonly<Record<GoldPurpose, { readonly floors: readonly Floor[]; r
   // A request it has taken on, and peace with its neighbours, are worth more than the upkeep of two quiet rounds.
   quest: { floors: ['cure'] },
   reparations: { floors: ['cure'] },
-  gift: { floors: ['running', 'victory'] },
+  // A friend is worth less than what the cities are building: gold for both, or for the cities (#2310).
+  gift: { floors: ['running', 'victory'], first: ['purchases'] },
   'pirate-hire': { floors: ['running', 'victory'] },
   upgrade: { floors: ['running', 'emergency'] },
   purchase: { floors: ['running', 'victory'] },
@@ -127,7 +128,10 @@ export interface GoldBudget {
   upkeepChanged(): void;
 }
 
-/** A budget remembers what it has worked out for as long as one spender runs: open a new one for the next. */
+/**
+ * A budget remembers what it has worked out for as long as one spender runs: open a new one for the next. Only a purchase
+ * changes what the cities have left to buy, and no spender that buys waits for `purchases`.
+ */
 export function openGoldBudget(civId: string): GoldBudget {
   const known = new Map<Floor | Commitment | 'upkeep', number>();
   const once = (key: Floor | Commitment | 'upkeep', work: () => number): number => {
@@ -145,7 +149,7 @@ export function openGoldBudget(civId: string): GoldBudget {
       case 'handful': return AI_REUNIFICATION_GOLD_RESERVE;
       case 'upgrades': return once(key, () => pendingUpgradeCost(state, civId));
       case 'treasury-goal': return economicTreasuryGoal(state, civId);
-      case 'purchases': return pendingPurchaseCost(state, civId);
+      case 'purchases': return once(key, () => pendingPurchaseCost(state, civId));
     }
   };
   const goldOf = (state: GameState): number => getMajorCiv(state.civilizations, civId)?.gold ?? 0;

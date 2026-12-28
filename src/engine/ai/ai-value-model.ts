@@ -171,7 +171,7 @@ export interface ValueModulation {
 }
 
 export const VALUE_MODULATION: Readonly<Record<OpponentChallenge, ValueModulation>> = {
-  explorer: { aggression: 0.7, caution: 1.2 },
+  explorer: { aggression: 0.6, caution: 1.4 },
   standard: { aggression: 1, caution: 1 },
   veteran: { aggression: 1.1, caution: 1 },
 };

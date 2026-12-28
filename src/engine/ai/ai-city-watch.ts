@@ -6,7 +6,7 @@
  * owner takes it back, and so it goes on until neither side has the cities to end it.
  *
  * An enemy that could walk in next turn comes before that choice: whoever holds the city at the least cost then has it
- * for its post (`cityPosts`). A soldier with a post may still fight, but one that ends its turn elsewhere leaves the city
+ * for its post (`cityPosts`), and more go in while those there are not likely to live through that turn. A soldier with a post may still fight, but one that ends its turn elsewhere leaves the city
  * open (`ChainContext.postOf`), and after the fighting it goes in.
  */
 import type { City, GameState, HexCoord, Unit } from '@/core/types';
@@ -38,6 +38,8 @@ export interface Post {
   readonly raiders: ReadonlySet<string>;
   /** What the guard saves by being there when that turn begins, in PTE. */
   readonly worth: number;
+  /** What is lost if nobody holds the city through that turn, in PTE. */
+  readonly atStake: number;
 }
 
 const isIn = (unit: Unit, city: City): boolean => hexKey(unit.position) === hexKey(city.position);
@@ -106,8 +108,8 @@ export function stopOnTheWay(context: BattleContext, foes: readonly Unit[], unit
 }
 
 /**
- * The post of every unit that has one, by its id: in a city an enemy could enter next turn first, where nobody can be
- * in time there is none, and then each of `guards` in its own.
+ * The post of every unit that has one, by its id. The cities an enemy could enter next turn come first: as many as it
+ * takes to hold them, or none where nobody can be in time. Then each of `guards` has its own.
  */
 export function cityPosts(context: BattleContext, held: ReadonlySet<string>, guards: ReadonlyMap<string, City>): ReadonlyMap<string, Post> {
   const { state, actorId, routing } = context;
@@ -125,25 +127,34 @@ export function cityPosts(context: BattleContext, held: ReadonlySet<string>, gua
 
   const soldiers = threatened.length > 0 ? soldiersOf(context) : [];
   for (const { city, raiders, risk } of threatened) {
-    if (soldiers.some(unit => isIn(unit, city) && !canGo(unit, held))) continue;
+    const falls = (unit: Unit): number => threats.danger(city.position, unit).killRisk;
+    // Whoever is in the city and stays there holds it for as long as they live: one wounded soldier is not a garrison.
+    let atStake = soldiers.filter(unit => isIn(unit, city) && !canGo(unit, held)).reduce((left, unit) => left * falls(unit), risk);
+    const unheld = atStake === risk;
     const gate = hexKey(city.position);
-    const [guard] = soldiers
-      .filter(unit => canGo(unit, held) && !posts.has(unit.id) && (isIn(unit, city)
-        || (mapDistance(state.map, unit.position, city.position) <= UNIT_DEFINITIONS[unit.type].movementPoints
-          && getKnownMoves(state, unit, routing).reachable.some(hex => hexKey(hex) === gate))))
-      .map(unit => {
-        const worth = risk * (1 - threats.danger(city.position, unit).killRisk);
-        return { id: unit.id, worth, score: worth - exposureAt(context, unit, city.position) - SPARED * worthOf(context, unit) };
-      })
-      .sort((left, right) => right.score - left.score || left.id.localeCompare(right.id));
-    if (guard) posts.set(guard.id, { city, raiders, worth: guard.worth });
+    let near = soldiers.filter(unit => canGo(unit, held) && !posts.has(unit.id) && (isIn(unit, city)
+      || (mapDistance(state.map, unit.position, city.position) <= UNIT_DEFINITIONS[unit.type].movementPoints
+        && getKnownMoves(state, unit, routing).reachable.some(hex => hexKey(hex) === gate))));
+    for (let called = 0; near.length > 0; called += 1) {
+      const [guard] = near
+        .map(unit => {
+          const worth = atStake * (1 - falls(unit));
+          return { unit, worth, score: worth - exposureAt(context, unit, city.position) - SPARED * worthOf(context, unit) };
+        })
+        .sort((left, right) => right.score - left.score || left.unit.id.localeCompare(right.unit.id));
+      // The first goes in whatever it costs, and each one after it only where that saves more than it risks.
+      if (!guard || (guard.score <= 0 && (called > 0 || !unheld))) break;
+      posts.set(guard.unit.id, { city, raiders, worth: guard.worth, atStake });
+      atStake *= falls(guard.unit);
+      near = near.filter(unit => unit !== guard.unit);
+    }
   }
 
   const manned = new Set([...posts.values()].map(({ city }) => city.id));
   for (const [id, city] of guards) {
     const unit = entryOf(state.units, id);
     if (!unit || !canGo(unit, held) || posts.has(id) || manned.has(city.id)) continue;
-    posts.set(id, { city, raiders: new Set(), worth: UNSEEN * cityWorth(city) });
+    posts.set(id, { city, raiders: new Set(), worth: UNSEEN * cityWorth(city), atStake: UNSEEN * cityWorth(city) });
   }
   return posts;
 }

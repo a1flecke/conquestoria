@@ -18,6 +18,9 @@ import { holmAdjust, signTestPValue, wilsonInterval } from '../arena-statistics'
 import { GENTLENESS_FILE, MICRO_DIR, MICRO_GAMES, type GentlenessPair, type MicroGame } from './micro-arena';
 import { ARENA_SNAPSHOTS } from './micro-arena-boards';
 
+/** Explorer does at most this share of the harm Standard does. A beginner should feel the difference. */
+const GENTLE_SHARE = 0.6;
+
 const ARCHETYPES = [...new Set(ARENA_SNAPSHOTS.map(snapshot => snapshot.archetype))];
 
 function read<T>(file: string): T {
@@ -87,7 +90,7 @@ describe('micro arena report (#2306)', () => {
     expect(games).toHaveLength(MICRO_GAMES);
     expect(new Set(shards.map(shard => shard.baseline.sha)).size).toBe(1);
     expect(pair.explorer.attacks, 'Explorer still plays').toBeGreaterThan(0);
-    expect(pair.explorer.harm).toBeLessThanOrEqual(pair.standard.harm);
+    expect(pair.explorer.harm).toBeLessThanOrEqual(GENTLE_SHARE * pair.standard.harm);
     expect(pair.explorer.captures).toBeLessThanOrEqual(pair.standard.captures);
     expect(pair.explorer.stalls).toBe(0);
   });

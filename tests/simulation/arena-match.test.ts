@@ -130,6 +130,15 @@ describe('a frozen AI from before #2299', () => {
     expect(ordersHandedBack(['defense-overflow:no-such-city', 'ended-plan'])).toEqual([]);
   });
 
+  it('is reported as giving no reasons for its turn, which it never wrote down', () => {
+    const state = {} as GameState;
+    const ai = speakingOlderDemands({
+      prepare: (_snapshot, civId) => ({ civId, forceDemands: [] }) as unknown as PreparedMajorCivPlan,
+      executePrepared: working => ({ state: working }) as ReturnType<ExecutePreparedMajorCivPlan>,
+    });
+    expect(ai.executePrepared(state, ai.prepare(state, 'ai-1'), new EventBus())).toEqual({ state, traces: [] });
+  });
+
   it('is left alone once it writes orders in today\'s shape', () => {
     const demand: AIForceDemand = {
       role: 'frontline', desired: 1, assigned: 0, missing: 1, priority: 60,

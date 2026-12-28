@@ -12,8 +12,8 @@ import type { WorkingState } from '@/core/working-state';
  * diplomacy, tactics, settling) run the earlier code. The round shell around them (intel refresh, network
  * intents, propagandists, General commands, plan revalidation) and the world (`processTurn`) run the current code
  * for both sides. Both trees must share a save shape: a frozen tree whose plan or state shape the current code
- * cannot read fails loudly in the round. The one plan shape translated between them is a frozen tree's unit orders
- * from before #2299 (`speakingOlderDemands`).
+ * cannot read fails loudly in the round. Two shapes are translated between them (`speakingOlderDemands`): a frozen
+ * tree's unit orders from before #2299, and its turns from before #2310, which give no reasons.
  *
  * Plain data in, plain data out: this module never keeps a `GameState` past the campaign call.
  */
@@ -45,6 +45,10 @@ export interface ArenaAI {
 /** A unit order as trees before #2299 wrote it: its sources were bare strings. */
 type OlderForceDemand = AIForceDemand & { readonly sourcePlanIds?: readonly string[] };
 
+/** A turn as trees before #2310 report it: they do not say why they did what they did. */
+type TurnResult = ReturnType<ExecutePreparedMajorCivPlan>;
+type OlderTurnResult = Omit<TurnResult, 'traces'> & Partial<Pick<TurnResult, 'traces'>>;
+
 const DEFENSE_OVERFLOW_PREFIX = 'defense-overflow:';
 const DOMINATION_THREAT_PREFIX = 'domination-threat:';
 
@@ -63,7 +67,8 @@ function readOlderSource(id: string): DemandSource {
 /**
  * Lets a frozen AI from before #2299 play under the current scheduler, which drops an order once its source is gone.
  * The order is read into today's shape for that check, then handed back with the string sources that survived it.
- * An AI that already writes today's shape is passed through untouched.
+ * An AI that already writes today's shape is passed through untouched. One from before #2310 gives no reasons for its
+ * turn, which the scheduler collects; it is reported as having given none.
  */
 export function speakingOlderDemands(ai: ArenaAI): ArenaAI {
   return {
@@ -87,9 +92,10 @@ export function speakingOlderDemands(ai: ArenaAI): ArenaAI {
         const surviving = new Set(demandSourceKeys(demand));
         return { ...demand, sourcePlanIds: demand.sourcePlanIds.filter(id => surviving.has(id)) };
       });
-      return ai.executePrepared(state, {
+      const executed: OlderTurnResult = ai.executePrepared(state, {
         ...prepared, forceDemands, assignments: { ...prepared.assignments, forceDemands },
       }, bus);
+      return { ...executed, traces: executed.traces ?? [] };
     },
   };
 }
