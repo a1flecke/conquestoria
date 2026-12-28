@@ -19,7 +19,7 @@ import { weightedPick } from '@/kernel/weighted-pick';
 import { createSimulationRng } from '@/kernel/simulation-rng';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { calculateProjectedCityYields } from './city-work-system';
-import { resolveCivilizationEra } from './tech-definitions';
+import { resolveCivilizationEra } from '@/domain/research';
 
 export const CRISIS_PRESSURE_FLOOR = 2.0;
 export const EXTERNAL_THREAT_RECENCY_TURNS = 5;

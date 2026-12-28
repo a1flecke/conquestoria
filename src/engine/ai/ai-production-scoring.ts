@@ -15,7 +15,7 @@ import { createUnrestEvaluationContext, UNREST_TRIGGER_PRESSURE } from '@/system
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { getAirBaseRoster } from '@/systems/air-operations-system';
-import { resolveCivilizationEra } from '@/systems/tech-definitions';
+import { resolveCivilizationEra } from '@/domain/research';
 import { isUnitConcealedFrom } from '@/systems/concealment';
 import { getVisibility } from '@/systems/fog-of-war';
 import { mapDistance } from '@/kernel/hex-utils';

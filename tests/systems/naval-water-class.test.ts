@@ -5,7 +5,7 @@ import { createUnit } from '@/systems/unit-lifecycle';
 import { getMovementBlockerReason } from '@/systems/unit-movement-explainer';
 import { explainerState } from './helpers/movement-explainer-fixture';
 import { PIRATE_HULL_DEFINITIONS, PIRATE_HULL_TYPES } from '@/systems/pirate-definitions';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import type { GameMap } from '@/core/types';
 
 describe('naval hull water-class catalog coverage', () => {

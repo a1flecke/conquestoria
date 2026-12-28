@@ -8,7 +8,7 @@ import { hexKey, mapDistance, mapHexesInRange } from '@/kernel/hex-utils';
 import { getUnitAttackProfile } from '@/systems/attack-targeting';
 import { forecastCombat, type CombatForecast } from '@/systems/battle-forecast';
 import { buildObservedCombatContext } from '@/systems/combat-context';
-import { estimateCombatEraForViewer } from '@/systems/era-resolution';
+import { estimateCombatEraForViewer } from '@/domain/research';
 
 export interface BattleOdds {
   /** Turns until the enemy is dead: 0 with no enemy to kill. */

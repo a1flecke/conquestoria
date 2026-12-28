@@ -4,7 +4,7 @@ import { TRAINABLE_UNITS } from '@/systems/city-system';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { resolveCombat } from '@/systems/combat-system';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { isSpyUnitType } from '@/systems/espionage-system';
 import { UNIT_CLASS_BY_TYPE } from '@/systems/unit-modifier-definitions';
 import type { GameMap, HexTile, UnitType } from '@/core/types';

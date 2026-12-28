@@ -4,7 +4,7 @@ import { resolveUnitVsUnitAttack } from '@/systems/attack-targeting';
 import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';
 import { deterministicCombatSeed, resolveCombat } from '@/systems/combat-system';
 import { buildCombatContextForDefender, getAmphibiousAssaultMultiplier } from '@/systems/combat-context';
-import { resolveCombatEra } from '@/systems/era-resolution';
+import { resolveCombatEra } from '@/domain/research';
 import {
   beginMajorCityAssault,
   canUnitOccupyCity,

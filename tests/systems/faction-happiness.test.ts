@@ -14,7 +14,7 @@ function addBuilding(state: GameState, cityId: string, buildingId: string): Game
     cities: { ...state.cities, [cityId]: { ...fixtureValue(city), buildings: [...fixtureValue(city).buildings, buildingId] } },
   };
 }
-import { getEraAdvancementTechs } from '@/systems/tech-definitions';
+import { getEraAdvancementTechs } from '@/domain/research/civilization-era.queries';
 
 function completedTechsForEra(era: number): string[] {
   return Array.from({ length: Math.max(0, era - 1) }, (_, index) => index + 2)

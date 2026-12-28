@@ -15,7 +15,7 @@ import { calculateCombatStrengths, deterministicCombatSeed, resolveCombat } from
 import { getTerrainDefenseBonus } from '@/systems/combat-defense-strength';
 import { generateMap } from '@/engine/worldgen/map-generator';
 import { buildCombatContextForDefender } from '@/systems/combat-context';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import type { GameMap, GameState, Unit, UnitType } from '@/core/types';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });

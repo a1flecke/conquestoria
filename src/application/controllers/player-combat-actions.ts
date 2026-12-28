@@ -14,7 +14,7 @@ import { canUnitAttackTarget } from '@/systems/attack-targeting';
 import { canSpendUnitAction } from '@/systems/unit-order-state';
 import { resolveUnitCityBombardment } from '@/systems/city-bombardment-system';
 import { applyCombatOutcomeToState, getCaptureNotificationLabel } from '@/systems/combat-reward-system';
-import { resolveCombatEra } from '@/systems/era-resolution';
+import { resolveCombatEra } from '@/domain/research';
 import { applyCampDestructionAtTarget } from '@/systems/barbarian-system';
 import { BEAST_DEFINITIONS } from '@/systems/beast-definitions';
 import { conquestMinorCiv, applyDiplomaticReaction } from '@/systems/minor-civ-system';

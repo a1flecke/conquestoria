@@ -48,7 +48,7 @@ import { buildKnownPathMap, knownCampKeys, settlerClosedKeys } from './ai-path-k
 import { entryOf, requireIndex } from '@/kernel/record-entry';
 import { campClearingCandidate } from './ai-camp-clearing';
 export { buildKnownPathMap } from './ai-path-knowledge';
-import { resolveCivilizationEra } from '@/systems/tech-definitions';
+import { resolveCivilizationEra } from '@/domain/research';
 import { getTributeDemandStanding, getTributeStrengthDenial, TRIBUTE_MIN_ERA } from '@/systems/diplomacy-tribute';
 import { prepareReconnaissance } from './ai-reconnaissance';
 import { hasServiceableShortage, restrictLandDemandsToReach, warStartingOwners } from './ai-demand-reach';

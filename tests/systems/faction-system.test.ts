@@ -51,7 +51,7 @@ import {
 } from '@/systems/city-levy-system';
 import { GOVERNANCE_POLICY_LOCK_TURNS } from '@/systems/governance-policy-system';
 import { BUILDINGS } from '@/systems/city-system';
-import { getEraAdvancementTechs } from '@/systems/tech-definitions';
+import { getEraAdvancementTechs } from '@/domain/research/civilization-era.queries';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 function completedTechsForEra(era: number): string[] {

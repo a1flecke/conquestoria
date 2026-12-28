@@ -5,7 +5,7 @@ import { CITY_MATURITY_DEFINITIONS } from '@/systems/city-maturity-system';
 import { BUILDINGS } from '@/systems/city-system';
 import { isCityHpRegenerating } from '@/systems/city-siege-system';
 import type { LegendaryWonderMapEntry } from '@/systems/legendary-wonder-map-presentation';
-import { resolveCivilizationEra } from '@/systems/tech-definitions';
+import { resolveCivilizationEra } from '@/domain/research';
 import { civTypeToFaction } from '@/adapters/renderer/civilization-visual-family';
 
 const SPECIALIZATION_ORDER: BuildingCategory[] = [

@@ -23,7 +23,7 @@ import {
   NAP_TECHS,
   OFFERED_DIPLOMATIC_ACTIONS,
 } from '@/systems/diplomacy-actions';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { expectViewerSafety, type ViewerSurface, type WorldMutation } from '../helpers/viewer-safety';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 

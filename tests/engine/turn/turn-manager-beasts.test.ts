@@ -8,7 +8,7 @@ import { EventBus } from '@/kernel/event-bus';
 import { BEAST_OWNER, getClaimedTrophyGoldPerTurn } from '@/systems/beast-system';
 import { BEAST_DEFINITIONS } from '@/systems/beast-definitions';
 import { foundCity } from '@/systems/city-system';
-import { getEraAdvancementTechs } from '@/systems/tech-definitions';
+import { getEraAdvancementTechs } from '@/domain/research/civilization-era.queries';
 import { simTimeout } from '../../helpers/sim-timeout';
 import { assertBeastLairIntegrity } from '../../helpers/save-state-invariants';
 import { owned } from '../../helpers/owned-state';

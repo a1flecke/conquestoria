@@ -11,7 +11,7 @@ import type {
 import { BUILDINGS, isBuildingObsolete, TRAINABLE_UNITS } from './city-system';
 import { getTrainableUnit } from './city-unit-catalog';
 import { isSpyUnitType } from './spy-unit-types';
-import { TECH_TREE } from './tech-definitions';
+import { TECH_TREE } from '@/domain/research';
 import { getNationalProjectBuildDenial, getQueuedBuildingDenial, getQueueHeadSiteDenial, getTrainableUnitsForCiv, type NationalProjectBuildDenial, type QueuedBuildingDenial, type QueueHeadSiteDenial } from './city-availability';
 import { calculateProjectedCityYields } from './city-work-system';
 import { getLegendaryWonderCityYieldBonus, getLegendaryWonderCivYieldBonus } from './legendary-wonder-system';

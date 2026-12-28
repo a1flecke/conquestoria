@@ -1,7 +1,7 @@
 import type { GameState } from '@/core/types';
 import type { GrandContestId } from '@/core/types/grand-contests';
 import { GRAND_CONTEST_DEFINITIONS, GRAND_CONTEST_RULES } from './grand-contest-definitions';
-import { resolveCivilizationEra } from './tech-definitions';
+import { resolveCivilizationEra } from '@/domain/research';
 
 export type GrandContestIneligibleReason = 'eliminated' | 'below-era' | 'missing-tech';
 

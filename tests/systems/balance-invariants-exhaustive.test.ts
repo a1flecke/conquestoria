@@ -20,7 +20,7 @@ import { hexKey } from '@/kernel/hex-utils';
 import { createUnrestEvaluationContext, type UnrestPressureRow } from '@/systems/faction-unrest-model';
 import { FEDERALISM_TECH_ID } from '@/systems/faction-federalism';
 import { resolveGeneralMechanics, type GeneralSpecialtyId } from '@/systems/great-general-specialties';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { getTrainedMovementBonus } from '@/systems/unit-trained-movement-bonus';
 

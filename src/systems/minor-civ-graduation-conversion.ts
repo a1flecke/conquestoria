@@ -15,7 +15,7 @@ import {
   type MinorCivGraduationIneligibleReason,
 } from '@/systems/minor-civ-graduation-rules';
 import { reconcileMinorCivLeagues } from '@/systems/minor-civ-league-system';
-import { createTechState } from '@/systems/tech-system';
+import { createTechState } from '@/domain/research';
 import { withNewOwner } from '@/systems/unit-trained-movement-bonus';
 import { settleStrandedUnits } from '@/systems/unit-spawn-placement';
 import { hasOwnKey, invariant } from '@/kernel/invariant';

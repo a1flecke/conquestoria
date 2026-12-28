@@ -17,7 +17,7 @@ import {
   readLegendaryWonderDefinition,
   readLegendaryWonderDefinitions,
 } from '@/systems/legendary-wonder-definitions';
-import { applyResearchBonus, getTechById } from '@/systems/tech-system';
+import { applyResearchBonus, getTechById } from '@/domain/research';
 import { applyResearchCompletionConsequences } from '@/systems/tech-completion-system';
 import { mapDistance } from '@/kernel/hex-utils';
 import { routeMatchesLegendaryWonderRequirement } from '@/systems/trade-route-classification';

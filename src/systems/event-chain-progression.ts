@@ -8,7 +8,7 @@ import { entryOf } from '@/kernel/record-entry';
 import type { ActiveEventChain, GameState } from '@/core/types';
 import type { EventBus } from '@/kernel/event-bus';
 import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
-import { resolveCivilizationEra } from './tech-definitions';
+import { resolveCivilizationEra } from '@/domain/research';
 import {
   FINANCIAL_PANIC_DO_NOTHING_MIN_UNREST_LEVEL,
   FINANCIAL_PANIC_OPTIONS,

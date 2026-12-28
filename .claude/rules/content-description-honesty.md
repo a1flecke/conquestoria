@@ -1,6 +1,6 @@
 ---
 paths:
-  - "src/systems/tech-definitions*.ts"
+  - "src/domain/research/tech-definitions*.ts"
   - "src/systems/city-building-catalog.ts"
   - "src/systems/unit-descriptions.ts"
   - "src/systems/*wonder-definitions.ts"

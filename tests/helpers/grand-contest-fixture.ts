@@ -4,7 +4,7 @@ import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/engine/setup/game-state';
 import type { ActiveGrandContest, GameEvents, GameState, GrandContestEntrant, GrandContestId } from '@/core/types';
 import { foundCity } from '@/systems/city-lifecycle';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 
 /** Every tech up to era 8: unlocks both era-8 contests (Grand Exhibition and World Harvest Fair). */
 export const ERA_8_TECHS = TECH_TREE.filter(t => t.era <= 8).map(t => t.id);

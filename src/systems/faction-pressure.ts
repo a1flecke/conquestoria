@@ -6,7 +6,7 @@ import type { GameState, City } from '../core/types';
 import { mapDistance } from '@/kernel/hex-utils';
 import { getEconomyStatusForCiv } from './economy-system';
 import { getCapitalCity, getChallengeProfileForCiv, getOwnedCityCount } from '@/domain/civs';
-import { resolveCivilizationEra } from './tech-definitions';
+import { resolveCivilizationEra } from '@/domain/research';
 import { BUILDINGS } from './city-system';
 import { getForeignFaithPressure } from './religion-loyalty-system';
 import { majorCivWarOpponentIds } from '@/kernel/owner-kind';

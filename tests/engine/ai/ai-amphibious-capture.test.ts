@@ -25,7 +25,7 @@ import { declareMajorWar } from '@/systems/diplomacy-war';
 import { hexKey } from '@/kernel/hex-utils';
 import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
 import { loadUnitOntoTransport, syncTransportCargoPositions } from '@/systems/transport-system';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { findPath } from '@/systems/unit-pathfinding';
 import { createUnit, resetUnitTurn } from '@/systems/unit-lifecycle';
 import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';

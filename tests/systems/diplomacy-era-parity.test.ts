@@ -6,7 +6,8 @@ import { getAvailableActions } from '@/systems/diplomacy-system';
 import { hasArmsControlTreaty } from '@/systems/diplomacy-treaties';
 import { evaluateDiplomacy } from '@/engine/ai/ai-diplomacy';
 import { NATIONAL_INTENT_POSTURE } from '@/engine/ai/ai-national-intent-posture';
-import { resolveCivilizationEra, resolveWorldAge, TECH_TREE } from '@/systems/tech-definitions';
+import { resolveCivilizationEra, resolveWorldAge } from '@/domain/research/civilization-era.queries';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { civilizationEraFromNumber } from '@/domain/civs/era.queries';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 

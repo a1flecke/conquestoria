@@ -11,8 +11,8 @@ import { expectHotSeatDifferential, expectViewerSafety, type ViewerSurface } fro
 import { calculateCombatStrengths } from '@/systems/combat-system';
 import { buildCombatContextForDefender } from '@/systems/combat-context';
 import { forecastCombat } from '@/systems/battle-forecast';
-import { resolveCombatEra } from '@/systems/era-resolution';
-import { getEraAdvancementTechs, resolveCivilizationEra } from '@/systems/tech-definitions';
+import { resolveCombatEra } from '@/domain/research/era-resolution.queries';
+import { getEraAdvancementTechs, resolveCivilizationEra } from '@/domain/research/civilization-era.queries';
 import { isUnitConcealedFrom } from '@/systems/concealment';
 import { createEspionageCivState, createSpyFromUnit, setDisguise } from '@/systems/espionage-system';
 import { owned, ownedDiplomacy } from '../../helpers/owned-state';

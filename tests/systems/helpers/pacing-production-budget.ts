@@ -5,14 +5,9 @@ import { resolveCityMaturity } from '@/systems/city-maturity-system';
 import { calculateCityYields } from '@/systems/resource-system';
 import { getProductionOutputProfileForEra, getResearchOutputProfileForTech } from '@/systems/pacing-model';
 import { applyEmpireTechPercents, getEmpireTechPercents } from '@/systems/tech-yield-system';
-import {
-  TECH_TREE,
-  getEraAdvancementFraction,
-  getEraAdvancementTechs,
-  hasReachedEraThreshold,
-  resolveCivilizationEra,
-} from '@/systems/tech-definitions';
-import { requireEraPacingProfile } from '@/systems/era-pacing-profiles';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
+import { getEraAdvancementFraction, requireEraPacingProfile } from '@/domain/research/era-pacing.queries';
+import { getEraAdvancementTechs, hasReachedEraThreshold, resolveCivilizationEra } from '@/domain/research/civilization-era.queries';
 
 export interface ResearchTimelineEntry {
   techId: string;

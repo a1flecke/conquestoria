@@ -8,7 +8,7 @@ import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { hexKey } from '@/kernel/hex-utils';
 import { hexesInRange, hexDistance } from '@/kernel/deterministic-hex-plane';
 import { BEAST_OWNER } from '@/systems/beast-system';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { assertNoIllegalBlockingOccupancy } from '../helpers/save-state-invariants';
 import type { ActiveCrisis, City, GameState, HexCoord, HexTile, OpponentChallenge } from '@/core/types';
 import { owned } from '../helpers/owned-state';

@@ -11,7 +11,7 @@
 // decided by the operating-status authority.
 import type { GameState } from '@/core/types';
 import { EventBus } from '@/kernel/event-bus';
-import { applyResearchBonus } from '@/systems/tech-system';
+import { applyResearchBonus } from '@/domain/research';
 import { applyResearchCompletionConsequences } from '@/systems/tech-completion-system';
 import { withCity, withMajorCiv } from '@/domain/civs';
 

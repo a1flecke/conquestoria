@@ -12,7 +12,7 @@ import type { DiplomacyState, Treaty, DefensiveLeague } from '@/core/types/diplo
 import { type CivilizationEra, getCivilizationLiveness, getOwnedCityCount, hasTreatyBetween, isAtWar } from '@/domain/civs';
 import { hasAICombatRole } from '@/systems/unit-strategic-roles';
 import { hasMetCivilization } from '@/systems/discovery-system';
-import { resolveCivilizationEra } from '@/systems/tech-definitions';
+import { resolveCivilizationEra } from '@/domain/research';
 import { modifyRelationship } from '@/systems/diplomacy-state';
 import { applyTreachery } from '@/systems/diplomacy-treachery';
 import { getLeagueForCiv, leaveLeague } from '@/systems/diplomacy-leagues';

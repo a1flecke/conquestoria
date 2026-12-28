@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { getGrandContestEligibility } from '@/systems/grand-contest-eligibility';
 
 // festival-of-flight needs Aviation (an era 9 tech) on top of the era 8 floor, so the two halves can be split.

@@ -16,7 +16,7 @@ import { modifyRelationship } from '@/systems/diplomacy-state';
 import { declareWar } from '@/systems/diplomacy-war';
 import { mapDistance } from '@/kernel/hex-utils';
 import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
-import { resolveNeutralPressureEra } from '@/systems/era-resolution';
+import { resolveNeutralPressureEra } from '@/domain/research';
 import { isRecord, isFiniteNumber } from '@/kernel/guards';
 
 export const MINOR_CIV_REGIONAL_GRIEVANCE_RADIUS = 14;

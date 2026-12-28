@@ -15,7 +15,7 @@ import { getActiveVassalIds } from './diplomacy-vassal-rules';
 import { declareWar, makePeace } from './diplomacy-war';
 import { hasAccessibleLuxury } from './quest-objective-system';
 import { applyQuestGameplayAction, type ChainTransition } from './quest-chain-system';
-import { resolveCivilizationEra } from './tech-definitions';
+import { resolveCivilizationEra } from '@/domain/research';
 import { reconcileMinorCivLeagues } from './minor-civ-league-system';
 
 const REPARATIONS_BASE_COST = 40;

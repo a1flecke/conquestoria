@@ -15,6 +15,10 @@ import type { CustomCivDefinition } from '@/domain/civs/civ-definition.types';
 export type { CivBonusEffect, CivDefinition, CustomCivDefinition, PersonalityTraits } from '@/domain/civs/civ-definition.types';
 import type { Elevation, GameMap, MapScript, StartPlacementMode, TerrainType } from '@/domain/world/world.types';
 export type { Elevation, GameMap, HexTile, MapScript, StartPlacementMode, TerrainType } from '@/domain/world/world.types';
+import type { UnitType } from './types/unit-type';
+export type { UnitType } from './types/unit-type';
+import type { PacingMetadata, TechState, TechTrack } from '@/domain/research/tech.types';
+export type { PacingBand, PacingContentType, PacingMetadata, Tech, TechState, TechTrack } from '@/domain/research/tech.types';
 import type { ResourceType, ImprovementType, ResourceYield, WorkerActionType } from './types/resources';
 import type { AiGameState, AIStrategicRole, OpponentChallenge } from './types/ai';
 import type {
@@ -518,34 +522,6 @@ export interface LastSeenTilePresentation {
 }
 
 // --- Units ---
-
-export type UnitType =
-  | 'settler' | 'worker' | 'scout' | 'warrior' | 'archer' | 'missionary'
-  | 'swordsman' | 'pikeman' | 'musketeer' | 'galley' | 'trireme'
-  | 'axeman' | 'spearman' | 'horseman' | 'chariot' | 'cavalry' | 'armored_car' | 'knight' | 'cuirassier'
-  | 'crossbowman' | 'catapult' | 'trebuchet' | 'ballista' | 'cannon' | 'grenadier' | 'marine' | 'rifleman' | 'ironclad'
-  | 'frigate' | 'destroyer' | 'artillery' | 'rocket_artillery' | 'infantry' | 'mechanized_infantry'
-  | 'machine_gunner' | 'pre_dreadnought' | 'battleship' | 'missile_cruiser'
-  | 'observation_balloon' | 'biplane' | 'wwii_fighter' | 'jet_fighter' | 'bomber' | 'recon_aircraft'
-  | 'tank' | 'main_battle_tank' | 'anti_tank_gun' | 'mobile_aa' | 'submarine' | 'carrier'
-  | 'naval_strike_aircraft' | 'maritime_patrol_aircraft' | 'supercarrier'
-  | 'attack_helicopter' | 'missile_submarine'
-  | 'spy_scout' | 'spy_informant' | 'spy_agent' | 'spy_operative' | 'spy_intelligence_officer' | 'spy_station_chief' | 'spy_hacker'
-  | 'scout_hound' | 'shadow_warden' | 'war_hound' | 'beast_handler' | 'war_elephant'
-  | 'caravan' | 'merchant_wagon' | 'freight_convoy'
-  | 'naval_trader' | 'steamship_trader' | 'cargo_freighter' | 'container_ship'
-  | 'air_freighter' | 'jet_freighter' | 'global_air_cargo'
-  | 'expedition'
-  | 'transport'
-  | 'carrack' | 'galleon' | 'steamship' | 'troop_transport'
-  | 'pirate_galley' | 'pirate_corsair' | 'pirate_frigate'
-  | 'pirate_ironclad' | 'pirate_fast_attack_craft' | 'pirate_mothership'
-  | 'beast_boar' | 'beast_wolf' | 'beast_basilisk' | 'beast_sea_serpent'
-  | 'beast_wurm' | 'beast_roc' | 'beast_hydra' | 'beast_dragon' | 'beast_stampede_herd' | 'rogue_handler' | 'rogue_elephant'
-  | 'cyber_unit' | 'stealth_bomber'
-  | 'combat_drone' | 'autonomous_frigate' | 'exosuit_infantry' | 'propagandist' | 'drone_controller'
-  | 'paratrooper'
-  | 'great_general';
 
 /** Declarative composition slot for ordinary barbarian camps. */
 export type BarbarianRoleSlot = 'frontline' | 'ranged' | 'siege' | 'mobile' | 'specialist' | 'anti-air';
@@ -1058,59 +1034,6 @@ export interface EconomyStatus {
   readonly netGoldPerTurn: number;
   readonly unpaidMaintenance: number;
   readonly strainLevel: TreasuryStrainLevel;
-}
-
-// --- Tech ---
-
-export type TechTrack =
-  | 'military' | 'economy' | 'science' | 'civics' | 'exploration'
-  | 'agriculture' | 'medicine' | 'philosophy' | 'arts' | 'maritime'
-  | 'metallurgy' | 'construction' | 'communication' | 'espionage' | 'spirituality';
-
-
-export type PacingBand =
-  | 'starter'
-  | 'core'
-  | 'specialist'
-  | 'infrastructure'
-  | 'power-spike'
-  | 'marquee';
-
-export type PacingContentType = 'building' | 'unit' | 'tech' | 'wonder';
-
-export interface PacingMetadata {
-  band: PacingBand;
-  role: string;
-  impact: number;
-  scope: 'city' | 'military' | 'empire';
-  snowball: number;
-  urgency: number;
-  situationality: number;
-  unlockBreadth: number;
-}
-
-export interface Tech {
-  id: string;
-  name: string;
-  track: TechTrack;
-  cost: number;
-  prerequisites: string[];   // tech IDs
-  unlocks: string[];         // effect text only — no unit or building names
-  unlocksUnits?: UnitType[];      // trainable unit types gated by this tech
-  unlocksBuildings?: string[];    // building IDs (keys of BUILDINGS) gated by this tech
-  era: number;               // 1-3 for milestone 1
-  historicalStatus?: 'historical' | 'emerging' | 'speculative';
-  countsForEraAdvancement?: boolean;
-  countsForCityMaturity?: boolean;
-  pacing?: PacingMetadata;
-}
-
-export interface TechState {
-  readonly completed: readonly string[];       // tech IDs
-  readonly currentResearch: string | null;
-  readonly researchQueue: readonly string[];
-  readonly researchProgress: number;
-  readonly trackPriorities: Readonly<Record<TechTrack, 'high' | 'medium' | 'low' | 'ignore'>>;
 }
 
 // --- Espionage ---

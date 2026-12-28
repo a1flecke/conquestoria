@@ -6,7 +6,7 @@ import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
 import { evaluateMinorCivEconomyPosture, getMinorCivPopulationCeiling } from '@/systems/minor-civ-economy-system';
 import { getMinorCivLeagueForMember } from '@/systems/minor-civ-league-system';
 import { createSimulationRng } from '@/kernel/simulation-rng';
-import { resolveWorldAge } from '@/systems/tech-definitions';
+import { resolveWorldAge } from '@/domain/research';
 import { getDominationProgress } from '@/systems/victory-system';
 import {
   GRADUATION_CADENCE_TURNS,

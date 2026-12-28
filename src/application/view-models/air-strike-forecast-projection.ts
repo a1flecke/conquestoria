@@ -2,7 +2,7 @@ import type { Result } from '@/kernel/result';
 import type { City, GameState, HexCoord, Unit } from '@/core/types';
 import { UNIT_DEFINITIONS, describeCitySiegeRole } from '@/systems/unit-definitions';
 import { buildObservedCombatContext } from '@/systems/combat-context';
-import { estimateCombatEraForViewer } from '@/systems/era-resolution';
+import { estimateCombatEraForViewer } from '@/domain/research';
 import { getVisibility } from '@/systems/fog-of-war';
 import { isUnitConcealedFrom } from '@/systems/concealment';
 import {

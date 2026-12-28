@@ -23,7 +23,7 @@ import type { City, CombatResult, GameState, HexCoord, Unit, UnitType } from '@/
 import { processPiratesForCompletedRound, PIRATE_ROUND_TRACE } from '@/systems/pirate-system';
 import { createEmptyOpponentAIState } from '@/domain/civs/empty-opponent-ai-state.catalog';
 import { PIRATE_NOTORIETY, PIRATE_SIEGE_BLOCKADE_TURNS } from '@/systems/pirate-definitions';
-import { getEraAdvancementTechs } from '@/systems/tech-definitions';
+import { getEraAdvancementTechs } from '@/domain/research/civilization-era.queries';
 import { normalizeLoadedState as normalizeLoadedStateForTest } from '@/engine/persistence/save-state-normalization';
 
 function completedTechsForEra(era: number): string[] {

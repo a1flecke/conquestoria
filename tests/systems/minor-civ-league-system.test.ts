@@ -12,7 +12,7 @@ import { conquestMinorCiv, peacefullyAbsorbMinorCiv, processMinorCivTurn } from 
 import { chooseMinorCivQueueItem, evaluateMinorCivEconomyPosture } from '@/systems/minor-civ-economy-system';
 import { MINOR_CIV_LEAGUE_RULES } from '@/systems/minor-civ-league-definitions';
 import { setMinorCivWarState } from '@/systems/minor-civ-actions';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 function makeEligiblePairState(seed: string) {

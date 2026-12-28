@@ -8,7 +8,7 @@ import {
 } from '@/systems/legendary-wonder-definitions';
 import type { LegendaryWonderDefinition } from '@/core/types';
 import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 
 describe('legendary-wonder-definitions', () => {
   it('clones tactical effect arrays and their nested role lists', () => {

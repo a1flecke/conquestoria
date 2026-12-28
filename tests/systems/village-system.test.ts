@@ -8,7 +8,8 @@ import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { hexDistance } from '@/kernel/deterministic-hex-plane';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { buildUnitOccupancy } from '@/systems/unit-occupancy';
-import { TECH_TREE, getTechById } from '@/systems/tech-system';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
+import { getTechById } from '@/domain/research/tech.queries';
 import type { GameState } from '@/core/types';
 import { owned, ownedFirst } from '../helpers/owned-state';
 
@@ -432,7 +433,7 @@ describe('rollVillageOutcome', () => {
     expect(fixtureValue(state.civilizations.player).gold).toBeGreaterThan(0);
 
     state.tribalVillages['v-tech'] = { id: 'v-tech', position: { q: 2, r: 2 } };
-    const { TECH_TREE } = await import('@/systems/tech-definitions');
+    const { TECH_TREE } = await import('@/domain/research/tech-definitions.catalog');
     const completed = fixtureValue(state.civilizations.player).techState.completed;
     const firstAvailable = TECH_TREE.find(t => !completed.includes(t.id) && t.prerequisites.every(p => completed.includes(p)))!;
     owned(state.civilizations, 'player').techState.currentResearch = firstAvailable.id;

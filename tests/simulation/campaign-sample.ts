@@ -16,8 +16,8 @@
 import type { GameState, UnitType } from '@/core/types';
 import { getCivilizationLiveness } from '@/domain/civs/civilization-liveness.queries';
 import { isTributeContractLive, isTributeTreaty } from '@/systems/diplomacy-tribute';
-import { resolveCivilizationEra } from '@/systems/tech-definitions';
-import { getAvailableTechs } from '@/systems/tech-system';
+import { resolveCivilizationEra } from '@/domain/research/civilization-era.queries';
+import { getAvailableTechs } from '@/domain/research/tech.queries';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 
 /**

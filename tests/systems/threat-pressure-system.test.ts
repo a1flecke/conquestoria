@@ -24,7 +24,7 @@ import {
 import type { GameMap, GameState, HexTile, Civilization } from '@/core/types';
 import { createEmptyOpponentAIState } from '@/domain/civs/empty-opponent-ai-state.catalog';
 import { EventBus } from '@/kernel/event-bus';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { getChallengeProfileForCiv } from '@/domain/civs/opponent-challenge.queries';
 import { owned, ownedDiplomacy, ownedOpponentAI, ownedPirates } from '../helpers/owned-state';

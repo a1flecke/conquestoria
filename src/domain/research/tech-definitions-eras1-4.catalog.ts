@@ -1,4 +1,4 @@
-import type { Tech } from '@/core/types';
+import type { Tech } from './tech.types';
 
 export const TECH_TREE_ERAS_1_4: Tech[] = [
   // === MILITARY TRACK (8 techs, existing) ===

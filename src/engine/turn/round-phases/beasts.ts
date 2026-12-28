@@ -20,7 +20,7 @@ import { PIRATE_OWNER } from '@/systems/threat-pressure-system';
 import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
 import { buildCombatPresentation } from '@/systems/viewer-event-presentation';
 import { createSimulationRng } from '@/kernel/simulation-rng';
-import { resolveCombatEra, resolveNeutralPressureEra } from '@/systems/era-resolution';
+import { resolveCombatEra, resolveNeutralPressureEra } from '@/domain/research';
 import { classifyOwner } from '@/kernel/owner-kind';
 import type { RoundPhase, RoundPhaseContext } from './types';
 import { withUnit } from '@/domain/civs';

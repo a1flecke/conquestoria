@@ -19,7 +19,7 @@ import { deterministicCombatSeed, resolveCombat } from '@/systems/combat-system'
 import { resolveUnitVsUnitAttack } from '@/systems/attack-targeting';
 import { buildCombatContextForDefender } from '@/systems/combat-context';
 import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';
-import { resolveCombatEra } from '@/systems/era-resolution';
+import { resolveCombatEra } from '@/domain/research';
 import { payPirateTribute, hirePirateFlotilla, getEnclaveAssaultPreview, assaultPirateEnclave } from '@/systems/pirate-actions';
 import { getPirateWatersPresentation, type PirateFactionPresentation } from '@/systems/pirate-presentation';
 import { derivePirateBlockades } from '@/systems/pirate-behavior';

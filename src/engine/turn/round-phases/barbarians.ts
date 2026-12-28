@@ -12,9 +12,8 @@ import { applyPillageToState } from '@/systems/pillage-system';
 import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
 import { executeUnitMove } from '@/systems/unit-movement-system';
 import { buildCombatPresentation } from '@/systems/viewer-event-presentation';
-import { resolveCivilizationEra } from '@/systems/tech-definitions';
+import { resolveCivilizationEra, resolveCombatEra } from '@/domain/research';
 import { createSimulationRng } from '@/kernel/simulation-rng';
-import { resolveCombatEra } from '@/systems/era-resolution';
 import { resolveChallengeForCiv, withUnit } from '@/domain/civs';
 import {
   applyCityHpRegeneration,

@@ -17,7 +17,7 @@ import {
 } from '@/systems/city-territory-system';
 import { hexKey } from '@/kernel/hex-utils';
 import { initializeLegendaryWonderProjectsForCity } from '@/systems/legendary-wonder-system';
-import { getFoundingBonusProduction } from '@/systems/tech-yield-definitions';
+import { getFoundingBonusProduction } from '@/domain/research';
 import { removeUnits } from '@/systems/unit-removal-system';
 import { findPath } from '@/systems/unit-pathfinding';
 

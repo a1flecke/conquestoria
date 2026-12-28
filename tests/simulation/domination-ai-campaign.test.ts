@@ -17,7 +17,7 @@ import { hexDistance } from '@/kernel/deterministic-hex-plane';
 import { processImprovementTurns } from '@/systems/improvement-turn-system';
 import { updateAndRefreshVisibility } from '@/systems/last-seen-presentation';
 import { applyStrategicWarningTransitions } from '@/systems/strategic-warning-system';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { checkDominationVictory } from '@/systems/victory-system';

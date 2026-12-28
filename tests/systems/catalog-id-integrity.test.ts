@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { TRADE_TECHS, ALLIANCE_TECHS, NAP_TECHS } from '@/systems/diplomacy-actions';
 import { EMBARGO_TECHS } from '@/systems/diplomacy-embargoes';
 import { WRITING_TECHS } from '@/systems/diplomacy-leagues';

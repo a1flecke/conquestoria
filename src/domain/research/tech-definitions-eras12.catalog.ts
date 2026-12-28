@@ -1,4 +1,4 @@
-import type { Tech } from '@/core/types';
+import type { Tech } from './tech.types';
 
 const ERA_12_TECHS: Tech[] = [
   // MILITARY (2)

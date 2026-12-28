@@ -39,7 +39,7 @@ import { describeHeadChangeLoss, headChangeConfirmLabel } from './production-dec
 import { getFortificationCapacity } from '@/systems/fortification-system';
 import { getCityTechYields } from '@/systems/tech-yield-system';
 import { buildProductionCostContext, getContextualProductionCost } from '@/systems/production-cost-context';
-import { TECH_TREE, resolveCivilizationEra } from '@/systems/tech-definitions';
+import { resolveCivilizationEra, TECH_TREE } from '@/domain/research';
 import { evaluateProductionPrerequisites } from '@/systems/production-prerequisites';
 import { getStrategicArsenal, getStrategicArsenalCapacity, hasManhattanProject, getActiveArmsControlCap } from '@/systems/strategic-arsenal-system';
 import { getCapitalCityId, requireMajorCiv } from '@/domain/civs';

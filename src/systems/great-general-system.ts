@@ -6,7 +6,7 @@ import { resolveGeneralMechanics } from '@/systems/great-general-specialties';
 import { generateFallbackGeneralCandidates } from '@/systems/great-general-fallback-content';
 import { seededLcg } from '@/kernel/deterministic-rng';
 import { weightedPick } from '@/kernel/weighted-pick';
-import { resolveCivilizationEra } from '@/systems/tech-definitions';
+import { resolveCivilizationEra } from '@/domain/research';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { findCityUnitSpawnTile } from '@/systems/unit-spawn-placement';
 import { mapDistance } from '@/kernel/hex-utils';

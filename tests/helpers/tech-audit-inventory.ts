@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { TECH_TREE } from '@/systems/tech-definitions';
-import { TECH_COST_DISCOUNTS, TECH_YIELD_MODIFIERS, type YieldKind } from '@/systems/tech-yield-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
+import { TECH_COST_DISCOUNTS, TECH_YIELD_MODIFIERS, type YieldKind } from '@/domain/research/tech-yield-definitions.catalog';
 import { UNIT_MODIFIERS, type UnitModifier } from '@/systems/unit-modifier-definitions';
 
 /**
@@ -51,7 +51,7 @@ const OWNER_EXCLUDED_PREFIXES = [
 const OWNER_EXCLUDED_FRAGMENTS = [
   'tech-definitions', 'tech-yield-definitions', 'tech-progression', 'city-building-catalog', 'city-unit-catalog',
   'legendary-wonder-definitions', 'resource-definitions', 'wonder-codex', 'wonder-spectacle', 'pacing-model',
-  'unit-modifier-definitions', 'src/core/types.ts', 'era-pacing-profiles', 'tech-pacing-scope', 'ai-tech-bespoke-value',
+  'unit-modifier-definitions', 'src/core/types.ts', 'domain/research/tech.types', 'era-pacing-profiles', 'tech-pacing-scope', 'ai-tech-bespoke-value',
 ];
 
 function walkTs(dir: string, out: string[] = []): string[] {

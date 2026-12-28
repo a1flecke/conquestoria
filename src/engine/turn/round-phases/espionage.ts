@@ -1,6 +1,6 @@
 import type { GameState } from '@/core/types';
 import type { HexCoord } from '@/kernel/hex';
-import { applyResearchBonus, getTechById, getEffectiveTechCost } from '@/systems/tech-system';
+import { applyResearchBonus, getEffectiveTechCost, getTechById } from '@/domain/research';
 import { refreshLastSeenPresentationsForCiv, rememberTilesLearnedSecondHand, seeTilesWithOtherEyes } from '@/systems/last-seen-presentation';
 import { applyResearchCompletionConsequences } from '@/systems/tech-completion-system';
 import { processEspionageTurn, processInterrogation, applyBuildingCI } from '@/systems/espionage-system';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { GRAND_CONTEST_DEFINITIONS, GRAND_CONTEST_RULES } from '@/systems/grand-contest-definitions';
 import { isGrandContestsEnabled } from '@/systems/grand-contests-flag';
 import { LEGENDARY_LANDMARK_FAMILIES } from '@/systems/legendary-wonder-landmark-types';

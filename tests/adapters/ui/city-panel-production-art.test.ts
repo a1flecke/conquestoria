@@ -3,7 +3,7 @@ import { fixtureValue } from '../../helpers/fixture-value';
 import { spriteArt } from '../../helpers/sprite-art';
 import { describe, it, expect, vi } from 'vitest';
 import { createCityPanel } from '../../helpers/city-panel';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { derivePalette } from '@/adapters/renderer/sprites/sprite-system';
 import { BUILDING_ART_IDS } from '@/adapters/renderer/buildings/building-art-catalog';
 import { getPngUnitManifest } from '@/adapters/renderer/sprites/png/png-sprite-catalog';

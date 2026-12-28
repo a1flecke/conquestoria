@@ -1,43 +1,14 @@
-import type { GameState, Tech } from '@/core/types';
+import type { GameState } from '@/core/types';
 import {
-  type CivilizationEra,
-  civilizationEraFromNumber,
-  getCivilizationLiveness,
-  requireMajorCiv,
-  type WorldAge,
-  worldAgeFromNumber,
+  type CivilizationEra, civilizationEraFromNumber, getCivilizationLiveness, requireMajorCiv, type WorldAge, worldAgeFromNumber,
 } from '@/domain/civs';
-import { TECH_TREE_ERAS_1_4 } from './tech-definitions-eras1-4';
-import { TECH_TREE_ERAS_5_7 } from './tech-definitions-eras5-7';
-import { TECH_TREE_ERAS_8 } from './tech-definitions-eras8';
-import { TECH_TREE_ERAS_9 } from './tech-definitions-eras9';
-import { TECH_TREE_ERAS_10 } from './tech-definitions-eras10';
-import { TECH_TREE_ERAS_11 } from './tech-definitions-eras11';
-import { TECH_TREE_ERAS_12 } from './tech-definitions-eras12';
-import { TECH_TREE_ERAS_13 } from './tech-definitions-eras13';
-import { getEraAdvancementFraction as getProfileEraAdvancementFraction, requireEraPacingProfile } from './era-pacing-profiles';
 import { oncePerSize } from '@/kernel/memoize';
-
-
-export const TECH_TREE: Tech[] = [
-  ...TECH_TREE_ERAS_1_4,
-  ...TECH_TREE_ERAS_5_7,
-  ...TECH_TREE_ERAS_8,
-  ...TECH_TREE_ERAS_9,
-  ...TECH_TREE_ERAS_10,
-  ...TECH_TREE_ERAS_11,
-  ...TECH_TREE_ERAS_12,
-  ...TECH_TREE_ERAS_13,
-];
-
-for (const tech of TECH_TREE) requireEraPacingProfile(tech.era);
+import { getEraAdvancementFraction } from './era-pacing.queries';
+import type { Tech } from './tech.types';
+import { TECH_TREE } from './tech-definitions.catalog';
 
 export function getEraAdvancementTechs(era: number): Tech[] {
   return TECH_TREE.filter(tech => tech.era === era && tech.countsForEraAdvancement !== false);
-}
-
-export function getEraAdvancementFraction(era: number): number {
-  return getProfileEraAdvancementFraction(era);
 }
 
 /** What an era check reads of the tree, worked out once: the era of a civ is asked many times a round (#2303). */

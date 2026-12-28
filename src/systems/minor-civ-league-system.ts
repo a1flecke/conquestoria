@@ -16,7 +16,7 @@ import {
 import { MINOR_CIV_DEFINITIONS } from './minor-civ-definitions';
 import { mapDistance } from '@/kernel/hex-utils';
 import { createRng } from '@/kernel/deterministic-rng';
-import { resolveNeutralPressureEra } from './era-resolution';
+import { resolveNeutralPressureEra } from '@/domain/research';
 
 export type MinorCivLeaguePreference =
   | { kind: 'none'; reason: 'no-compact' | 'own-needs' | 'warning' }

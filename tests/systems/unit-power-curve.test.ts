@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { UnitType } from '@/core/types';
 import { TRAINABLE_UNITS } from '@/systems/city-system';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { isSpyUnitType } from '@/systems/spy-unit-types';
 

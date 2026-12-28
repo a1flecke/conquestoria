@@ -20,7 +20,7 @@ import {
   getQuestStepVariant,
   type QuestChainDefinition,
 } from './quest-chain-definitions';
-import { resolveCivilizationEra } from './tech-definitions';
+import { resolveCivilizationEra } from '@/domain/research';
 import { createUnitForCiv } from './unit-trained-movement-bonus';
 import { applyResearchGain } from './tech-completion-system';
 import {

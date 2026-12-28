@@ -1,4 +1,4 @@
-import type { PacingMetadata } from '@/core/types';
+import type { PacingMetadata } from './tech.types';
 
 /**
  * Research-pacing scope for every authored tech that has no explicit `pacing` block (#1319).

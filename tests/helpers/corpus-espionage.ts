@@ -1,7 +1,7 @@
 import { workingStateOf } from '@/core/working-state';
 import { expect } from 'vitest';
 import type { GameState } from '@/core/types';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { createEspionageCivState, createSpyFromUnit, getAvailableMissions, getMissionStartDenial, missionRequiresPlacedSpy } from '@/systems/espionage-system';
 import { getRemoteMissionTargetsForViewer, startMissionForCiv } from '@/systems/espionage-remote-targets';
 import { getGoPublicDenial, goPublicAboutIncident, recordOperationIncident } from '@/systems/espionage-counterintel';

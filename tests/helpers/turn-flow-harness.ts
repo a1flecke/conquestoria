@@ -4,7 +4,7 @@ import { vi } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import { EventBus } from '@/kernel/event-bus';
 import { foundCity } from '@/systems/city-system';
-import { getAvailableTechs } from '@/systems/tech-system';
+import { getAvailableTechs } from '@/domain/research/tech.queries';
 import type { GameState } from '@/core/types';
 import { createGameSession } from '@/application/game-session';
 import { createSelectionStore } from '@/application/selection-store';

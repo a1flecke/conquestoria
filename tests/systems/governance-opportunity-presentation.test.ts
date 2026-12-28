@@ -7,7 +7,7 @@ import { getGovernorAssignmentEligibility, assignGovernor } from '@/systems/gove
 import { getGovernancePresentation } from '@/systems/governance-presentation';
 import { GOVERNANCE_POLICY_DEFINITIONS } from '@/systems/governance-policy-definitions';
 import { makeGovernanceTestState as makeEraOneGovernanceState } from './helpers/governance-fixture';
-import { getEraAdvancementTechs } from '@/systems/tech-definitions';
+import { getEraAdvancementTechs } from '@/domain/research/civilization-era.queries';
 
 // Governance only matters from Era 2 (#1692 G2), so these cases play a civilization that has reached Era 2. The
 // shared fixture stays in Era 1 for the suites that want it.

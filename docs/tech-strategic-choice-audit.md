@@ -461,7 +461,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `globalization` | 12 | economy | KEEP | 3 | unlock+effect-valued | +1 gold per distinct peacetime trade-route partner civilization | - |
 | `digital-economy` | 12 | economy | KEEP | 3 | unlock+effect-valued | +1 gold per active trade route in cities with a fintech hub | - |
 | `genomics` | 12 | science | KEEP | 3 | unlock+effect-valued | +1 food per 3 science generated per turn (pre-bonus) | systems/resource-system |
-| `cloud-computing` | 12 | science | KEEP | 3 | unlock-valued | - | systems/grand-contest-definitions, systems/tech-system |
+| `cloud-computing` | 12 | science | KEEP | 3 | unlock-valued | - | domain/research/tech.queries, systems/grand-contest-definitions |
 | `digital-rights` | 12 | civics | KEEP | 2 | effect-valued | +1 science per espionage building empire-wide | - |
 | `network-governance` | 12 | civics | KEEP | 3 | unlock+effect-valued | +2 science to your lowest-science city | - |
 | `gps-navigation` | 12 | exploration | KEEP | 3 | era-only | - | systems/unit-movement-cost |

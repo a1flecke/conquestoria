@@ -3,7 +3,7 @@ import type { AIStrategicRole } from '@/core/types/ai';
 import { BUILDINGS, TRAINABLE_UNITS, getTrainableUnit } from '@/systems/city-system';
 import { buildTechUnlockIndex, type TechUnlockIndex } from '@/systems/tech-unlock-index';
 import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
-import { TECH_COST_DISCOUNTS, TECH_YIELD_MODIFIERS, type YieldKind } from '@/systems/tech-yield-definitions';
+import { TECH_COST_DISCOUNTS, TECH_YIELD_MODIFIERS, type YieldKind } from '@/domain/research';
 import { UNIT_MODIFIERS } from '@/systems/unit-modifier-definitions';
 import { getBespokeTechValue } from './ai-tech-bespoke-value';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';

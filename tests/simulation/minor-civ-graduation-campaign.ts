@@ -13,7 +13,7 @@ import {
   GRADUATION_MAX_PER_GAME,
   MINOR_CIV_GRADUATION_TUNING,
 } from '@/systems/minor-civ-graduation-rules';
-import { resolveCivilizationEra } from '@/systems/tech-definitions';
+import { resolveCivilizationEra } from '@/domain/research/civilization-era.queries';
 import { simTimeout } from '../helpers/sim-timeout';
 import { ripeGraduationState } from '../helpers/graduation-fixture';
 import { assertSaveStateInvariants } from '../helpers/save-state-invariants';

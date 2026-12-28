@@ -27,7 +27,7 @@ import { PENDING_DIPLOMATIC_REQUEST_TTL_TURNS } from '@/systems/diplomacy-reques
 import { commitTributeAgreement, tickTreaties } from '@/systems/diplomacy-treaties';
 import { buildViewerMilitaryIntel, estimatePerceivedCivStrength } from '@/systems/diplomatic-strength';
 import { eliminateCivilization } from '@/systems/civilization-elimination-system';
-import { resolveCivilizationEra } from '@/systems/tech-definitions';
+import { resolveCivilizationEra } from '@/domain/research/civilization-era.queries';
 import { hexKey } from '@/kernel/hex-utils';
 
 import { DEMANDER, HIDDEN_SPOT, TARGET, TARGET_SPOT, addUnit, makeTributeState as makeState, techsThroughEra } from './helpers/tribute-fixture';

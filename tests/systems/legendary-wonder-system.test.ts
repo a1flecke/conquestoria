@@ -29,7 +29,7 @@ import {
 } from '@/systems/legendary-wonder-intel';
 import { makeLegendaryWonderFixture } from './helpers/legendary-wonder-fixture';
 import { getLegendaryWonderDefinition } from '@/systems/legendary-wonder-definitions';
-import { startResearch } from '@/systems/tech-system';
+import { startResearch } from '@/domain/research/research.commands';
 import { owned } from '../helpers/owned-state';
 
 describe('legendary-wonder-system', () => {

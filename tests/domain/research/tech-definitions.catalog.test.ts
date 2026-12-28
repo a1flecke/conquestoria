@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { TECH_TREE, getEraAdvancementFraction, getEraAdvancementTechs, resolveCivilizationEra, resolveWorldAge } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
+import { getEraAdvancementFraction } from '@/domain/research/era-pacing.queries';
+import { getEraAdvancementTechs, resolveCivilizationEra, resolveWorldAge } from '@/domain/research/civilization-era.queries';
 import type { CivilizationEra, WorldAge } from '@/domain/civs/era.types';
 import { civilizationEraFromNumber, worldAgeFromNumber } from '@/domain/civs/era.queries';
 import {

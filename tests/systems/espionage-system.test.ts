@@ -8,7 +8,7 @@ import type {
   Spy, SpyMission, SpyMissionType,
   EspionageCivState, GameState,
 } from '@/core/types';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import {
   applyBuildingCI,
   createEspionageCivState,

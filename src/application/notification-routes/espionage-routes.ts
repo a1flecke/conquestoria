@@ -7,7 +7,7 @@ import {
   type EspionageNotificationEvent,
   type EspionageNotificationEventType,
 } from './espionage-notification-audience';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research';
 import { getOperationAttribution } from '@/systems/espionage-presentation';
 import { getRushBuyQuote } from '@/systems/economy-system';
 import type { OperationEffect } from '@/core/types/espionage-incident';

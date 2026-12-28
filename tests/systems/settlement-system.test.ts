@@ -16,7 +16,7 @@ import {
 import { isAtWar } from '@/domain/civs/diplomacy.queries';
 import { enqueuePeaceRequest, getPendingWarResolutionRequestForPair, PENDING_DIPLOMATIC_REQUEST_TTL_TURNS } from '@/systems/diplomacy-requests';
 import { makeWarGoalFixture } from './helpers/war-goal-fixture';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import type { SettlementTerm } from '@/core/types';
 
 describe('settlement system (#988)', () => {

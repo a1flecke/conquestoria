@@ -5,7 +5,7 @@ import { canFoundCityAt } from '@/systems/city-territory-system';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
 import { setMarketProcurementPolicy } from '@/systems/resource-market-offers';
-import { resolveWorldAge, TECH_TREE } from '@/systems/tech-definitions';
+import { resolveWorldAge, TECH_TREE } from '@/domain/research';
 import { resourceGoodId } from '@/systems/trade-good-definitions';
 import { COAST_SITES, getCoastStudySite, type FreightCoast } from './freight-study-sites';
 import { ScenarioError, type ScenarioState } from '../scenario-types';

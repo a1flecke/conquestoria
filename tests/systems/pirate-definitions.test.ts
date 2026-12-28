@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { TRAINABLE_UNITS } from '@/systems/city-system';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { isPassableForParams, movementStepCostParamsForType } from '@/systems/unit-movement-cost';
 import {

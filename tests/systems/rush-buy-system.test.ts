@@ -13,7 +13,7 @@ import { getRushBuyQuote, type RushBuyQuote } from '@/systems/economy-system';
 import { completesFromOwnProduction, rushBuyActiveProduction } from '@/systems/rush-buy-system';
 import { getReserveBalance, validateReserveLedger } from '@/systems/resource-reserve-system';
 import { resourceGoodId } from '@/systems/trade-good-definitions';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { BUILDINGS, TRAINABLE_UNITS } from '@/systems/city-system';
 import { processCity } from '@/systems/city-turn';
 import { buildProductionCostContext } from '@/systems/production-cost-context';

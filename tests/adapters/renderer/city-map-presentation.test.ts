@@ -7,7 +7,7 @@ import { createNewGame } from '@/engine/setup/game-state';
 import { foundCity } from '@/systems/city-system';
 import { createUnit } from '@/systems/unit-lifecycle';
 import type { LegendaryWonderMapEntry } from '@/systems/legendary-wonder-map-presentation';
-import { getEraAdvancementTechs } from '@/systems/tech-definitions';
+import { getEraAdvancementTechs } from '@/domain/research/civilization-era.queries';
 import {
   getCityBannerTextColor,
   getCityDioramaBounds,

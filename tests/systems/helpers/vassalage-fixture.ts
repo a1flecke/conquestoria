@@ -3,7 +3,7 @@ import { fixtureValue } from '../../helpers/fixture-value';
 import { createHotSeatGame } from '@/engine/setup/game-state';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { foundCity } from '@/systems/city-system';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 
 export function makeVassalageFixture(vassalHuman = true, overlordHuman = true): WorkingState {

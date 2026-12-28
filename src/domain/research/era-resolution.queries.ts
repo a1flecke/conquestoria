@@ -1,8 +1,9 @@
 import { requireIndex } from '@/kernel/record-entry';
-import type { GameState, HexCoord, Unit } from '@/core/types';
+import type { GameState, Unit } from '@/core/types';
+import type { HexCoord } from '@/kernel/hex';
 import { classifyOwner } from '@/kernel/owner-kind';
 import { getCivilizationLiveness, requireMajorCiv } from '@/domain/civs';
-import { resolveCivilizationEra } from './tech-definitions';
+import { resolveCivilizationEra } from './civilization-era.queries';
 import { mapDistance } from '@/kernel/hex-utils';
 
 const NEUTRAL_PRESSURE_LOCAL_RADIUS = 7;

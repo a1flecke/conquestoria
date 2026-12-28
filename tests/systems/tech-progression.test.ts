@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Tech } from '@/core/types';
-import { createTechState, getEffectiveTechCost, TECH_TREE } from '@/systems/tech-system';
+import { createTechState } from '@/domain/research/research.commands';
+import { getEffectiveTechCost } from '@/domain/research/tech.queries';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import {
   buildTechProgressionView,
   canMoveQueuedResearch,

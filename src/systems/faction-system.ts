@@ -12,7 +12,7 @@ import { REBEL_SPAWN_OFFSETS, filterLegalSpawnTiles, spawnNeighbours } from './u
 import { mapDistance } from '@/kernel/hex-utils';
 import { createBreakawayFromCity } from './breakaway-system';
 import { getCivTotalHappiness } from './civ-happiness';
-import { resolveCivilizationEra } from './tech-definitions';
+import { resolveCivilizationEra } from '@/domain/research';
 import { computeUnrestPressure, getContagionSpread } from './faction-pressure';
 import {
   BREAKAWAY_REVOLT_TURNS,

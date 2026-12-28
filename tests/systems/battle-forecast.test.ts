@@ -155,7 +155,7 @@ describe('battle forecast outcome bands', () => {
 import { forecastAirStrike } from '@/systems/air-strike-forecast';
 import { resolveAirStrike } from '@/systems/air-operations-system';
 import { buildCombatContextForDefender } from '@/systems/combat-context';
-import { resolveCombatEra } from '@/systems/era-resolution';
+import { resolveCombatEra } from '@/domain/research/era-resolution.queries';
 import type { GameState } from '@/core/types';
 import { completeCivs } from '../helpers/complete-civs';
 

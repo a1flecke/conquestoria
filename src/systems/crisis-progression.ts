@@ -23,7 +23,7 @@ import { createUnit } from './unit-lifecycle';
 import { buildUnitOccupancy, getUnitIdsAtCoord } from './unit-occupancy';
 import { applyInteractionReputation, getCrisisInteractionDefinition } from './crisis-interaction-system';
 import { calculateProjectedCityYields } from './city-work-system';
-import { resolveCivilizationEra } from './tech-definitions';
+import { resolveCivilizationEra } from '@/domain/research';
 import { cureImmunityWindow } from './crisis-effects';
 
 // ── Outbreak resolver ────────────────────────────────────────────────────────

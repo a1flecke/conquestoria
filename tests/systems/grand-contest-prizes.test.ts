@@ -7,7 +7,7 @@ import { resolveCivDefinition } from '@/domain/civs/civ-registry.queries';
 import { calculateProjectedCityYields } from '@/systems/city-work-system';
 import { getNationalProjectCivYieldBonus } from '@/systems/national-project-system';
 import { calculateCivResearchOutput } from '@/systems/research-output-system';
-import { resolveCivilizationEra } from '@/systems/tech-definitions';
+import { resolveCivilizationEra } from '@/domain/research/civilization-era.queries';
 import { GRAND_CONTEST_ROSTER } from '@/systems/grand-contest-definitions';
 import {
   getActiveGrandContestPrizes, getGrandContestCivBonus, getGrandContestPrizeStrength,

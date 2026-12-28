@@ -1,8 +1,9 @@
 import { fixtureValue } from '../../helpers/fixture-value';
-import { calculateCoordinatedCityScience, DIMINISHING_RESEARCH_POLICY } from '@/systems/research-coordination-system';
+import { calculateCoordinatedCityScience, DIMINISHING_RESEARCH_POLICY } from '@/domain/research/research-coordination.rules';
 import { requireResearchPacingScenario } from '@/systems/research-pacing-model';
 import { BUILDINGS } from '@/systems/city-system';
-import { TECH_TREE, getEraAdvancementFraction } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
+import { getEraAdvancementFraction } from '@/domain/research/era-pacing.queries';
 
 export const RESEARCH_SCENARIOS = {
   tall: { cityCounts: [1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5], infrastructureShare: 0.7 },

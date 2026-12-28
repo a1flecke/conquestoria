@@ -14,7 +14,7 @@ import {
 } from '@/systems/rogue-elephant-host-system';
 import { getRogueElephantCommandFact } from '@/systems/world-actor-queries';
 import { createNewGame } from '@/engine/setup/game-state';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { foundCity } from '@/systems/city-system';
 import { createUnit } from '@/systems/unit-lifecycle';

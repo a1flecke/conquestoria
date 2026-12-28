@@ -11,7 +11,7 @@
 import type { City, Unit, UnitType } from '@/core/types';
 import type { OpponentChallenge } from '@/core/types/ai';
 import { TRAINABLE_UNITS } from '@/systems/city-unit-catalog';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 
 /** Turns an ordinary city works on a line unit of its era. Fixes the length of the unit. */

@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { WONDER_DEFINITIONS, getWonderDefinition } from '@/systems/wonder-definitions';
 import { LEGENDARY_WONDER_DEFINITIONS } from '@/systems/legendary-wonder-definitions';
 import { BUILDINGS, TRAINABLE_UNITS } from '@/systems/city-system';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 
 const ALL_WONDER_DEFINITIONS = LEGENDARY_WONDER_DEFINITIONS;
 

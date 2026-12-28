@@ -9,7 +9,7 @@
  * copy. Cross-use-case openers (City, Wonder, Diplomacy) go through
  * `PanelActionsCrossCalls` so this module never imports a peer controller.
  */
-import { getTechById } from '@/systems/tech-system';
+import { getTechById } from '@/domain/research';
 import type { CouncilCardAction } from '@/core/types/council';
 import { getBestiaryEntriesForPlayer } from '@/systems/beast-presentation';
 import { getHallOfFameForViewer } from '@/systems/great-general-hall-of-fame';

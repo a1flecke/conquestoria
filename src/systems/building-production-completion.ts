@@ -13,7 +13,7 @@ import { BUILDINGS } from '@/systems/city-building-catalog';
 import { chooseCircularManufacturingMaterial } from '@/systems/national-project-system';
 import { foundReligion } from '@/systems/religion-system';
 import { addWarheadToArsenal } from '@/systems/strategic-arsenal-system';
-import { resolveCivilizationEra } from '@/systems/tech-definitions';
+import { resolveCivilizationEra } from '@/domain/research';
 
 /** The state type of the function this shares a transaction with, without importing the type barrel. */
 type GameState = Parameters<typeof foundReligion>[0];

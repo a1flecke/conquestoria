@@ -1,16 +1,13 @@
-import { fixtureValue } from '../helpers/fixture-value';
+import { fixtureValue } from '../../helpers/fixture-value';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import {
-  TECH_TREE,
-  createTechState,
-  getAvailableTechs,
-  getEffectiveTechCost,
-  getTechById,
   applyResearchBonus,
-  startResearch,
+  createTechState,
   processResearch,
   sanitizeResearchQueue,
-  isTechCompleted,
-} from '@/systems/tech-system';
+  startResearch,
+} from '@/domain/research/research.commands';
+import { getAvailableTechs, getEffectiveTechCost, getTechById, isTechCompleted } from '@/domain/research/tech.queries';
 
 describe('TECH_TREE', () => {
   it('has techs in 15 tracks', () => {

@@ -27,7 +27,7 @@ import { getStrategicArsenal, getStrategicArsenalCapacity } from '@/systems/stra
 import { isSuperweaponsEnabled } from '@/systems/superweapons-flag';
 import { getEligibleStrategicLaunchPlatforms } from '@/systems/strategic-launch-system';
 import { hasArmsControlTreaty } from '@/systems/diplomacy-treaties';
-import { getEffectiveTechCost, getTechById } from '@/systems/tech-system';
+import { getEffectiveTechCost, getTechById } from '@/domain/research/tech.queries';
 import { PRE_V24_TECH_COST_BY_ID } from '@/engine/persistence/research-cost-migration-v24';
 import { migrateMinorCivFoundedTurn } from '@/engine/persistence/migrations/steps/minor-civ-founded-turn';
 import { RESOURCE_OUTPOST_BUILD_TURNS } from '@/systems/improvement-system';

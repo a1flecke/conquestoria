@@ -1,7 +1,7 @@
 import type { City, GameMap, HexCoord, ResourceYield, TerrainType, TradeRoute } from '@/core/types';
 import { BUILDINGS, isCityCoastal } from './city-system';
 import { hexKey, wrapHexCoord } from '@/kernel/hex-utils';
-import { TECH_YIELD_MODIFIERS, type YieldKind } from './tech-yield-definitions';
+import { TECH_YIELD_MODIFIERS, type YieldKind } from '@/domain/research';
 
 function canonicalizeCoord(coord: HexCoord, map: GameMap): HexCoord {
   return map.wrapsHorizontally ? wrapHexCoord(coord, map.width) : coord;
@@ -160,7 +160,7 @@ export function getCityTechYields(
       case 'maintenanceDiscount':
       case 'tradeRoutePercent':
         // Resolved by their own dedicated helpers/hooks (see each kind's comment in
-        // tech-yield-definitions.ts) — not per-city cityFlat-style contributions.
+        // tech-yield-definitions.catalog.ts) — not per-city cityFlat-style contributions.
         break;
       default:
         assertNever(effect);

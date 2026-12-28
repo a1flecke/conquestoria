@@ -24,7 +24,7 @@ import { TRAINABLE_UNITS } from '@/systems/city-unit-catalog';
 import { isCityCoastal } from '@/systems/city-lifecycle';
 import { getCivAvailableResources } from '@/systems/resource-acquisition-system';
 import { asLegacyMarketplace } from '../legacy-save-shapes';
-import { resolveCivilizationEra } from '@/systems/tech-definitions';
+import { resolveCivilizationEra } from '@/domain/research';
 import { getMaterialRecipe, type MaterialRecipe } from '@/systems/resource-material-costs';
 import {
   buildStartingMaterialLedger,

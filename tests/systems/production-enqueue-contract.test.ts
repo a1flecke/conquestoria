@@ -15,7 +15,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import type { GameState, HexCoord, TerrainType } from '@/core/types';
 import { resolveCivDefinition } from '@/domain/civs/civ-registry.queries';
 import { BUILDINGS, TRAINABLE_UNITS } from '@/systems/city-system';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { hexKey } from '@/kernel/hex-utils';
 import { hexNeighbors } from '@/kernel/deterministic-hex-plane';
 import {

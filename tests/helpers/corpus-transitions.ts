@@ -10,7 +10,7 @@ import { buildCombatContextForDefender } from '@/systems/combat-context';
 import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';
 import { deterministicCombatSeed, resolveCombat } from '@/systems/combat-system';
 import { declareMajorWar } from '@/systems/diplomacy-system';
-import { resolveCombatEra } from '@/systems/era-resolution';
+import { resolveCombatEra } from '@/domain/research/era-resolution.queries';
 import { createVisibilityMap, updateVisibility } from '@/systems/fog-of-war';
 import { mapNeighbors } from '@/kernel/hex-utils';
 import { getMinorCivPopulationCeiling } from '@/systems/minor-civ-economy-system';

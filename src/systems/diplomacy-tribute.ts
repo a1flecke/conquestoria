@@ -30,7 +30,7 @@ import { hasMetCivilization } from './discovery-system';
 import { commitTributeAgreement } from './diplomacy-treaties';
 import { modifyRelationship } from './diplomacy-state';
 import { estimatePerceivedCivStrength, buildViewerMilitaryIntel, type MilitaryStrengthEstimate, type ViewerMilitaryIntel } from './diplomatic-strength';
-import { resolveCivilizationEra } from './tech-definitions';
+import { resolveCivilizationEra } from '@/domain/research';
 import { isDiplomaticRequestLive, PENDING_DIPLOMATIC_REQUEST_TTL_TURNS, removeDiplomaticRequest } from './diplomacy-requests';
 
 /** Iron Age: the first era that can field credible coercive force. */

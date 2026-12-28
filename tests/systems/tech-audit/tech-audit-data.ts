@@ -46,7 +46,7 @@ export const TECH_AUDIT_ENTRIES: Record<string, TechAuditEntry> = {
   'disinformation-bureau': keep(3, 'Owned by espionage-catalog/modifiers.', 3),
   'counterintelligence': keep(3, 'Owned by espionage-catalog/modifiers.', 4),
   'signals-intelligence': keep(3, 'Owned by espionage-counterintel and modifiers.', 4),
-  'cloud-computing': keep(3, 'Owned by tech-system cost discount for science techs. Era 12 reference.'),
+  'cloud-computing': keep(3, 'Owned by tech.queries cost discount for science techs. Era 12 reference.'),
   'private-spaceflight': keep(3, 'Owned by unit-production-completion and building. Era 12 reference.'),
   'precision-agriculture': keep(3, 'Owned by tile-yield via precision_farm. Era 12 reference.'),
 

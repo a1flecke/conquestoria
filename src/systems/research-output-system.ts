@@ -12,13 +12,13 @@ import { getOccupiedCityYieldMultiplier } from './city-occupation-system';
 import { getCrisisYieldMultiplier } from './crisis-system';
 import { addCityStructureYields, calculateCityLandYields, calculateCityYields } from './resource-system';
 import { BUILDINGS } from './city-system';
-import { resolveCivilizationEra } from './tech-definitions';
 import {
   calculateCoordinatedCityScience,
-  DIMINISHING_RESEARCH_POLICY,
   type CoordinatedResearchCityContribution,
+  DIMINISHING_RESEARCH_POLICY,
   type ResearchCoordinationPolicy,
-} from './research-coordination-system';
+  resolveCivilizationEra,
+} from '@/domain/research';
 import {
   canBuildingAffectCityTechYields,
   getEmpireFlatTechYields,

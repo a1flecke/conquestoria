@@ -11,9 +11,9 @@ import {
 import { EventBus } from '@/kernel/event-bus';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { BUILDINGS } from '@/systems/city-system';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { grantTestResourceAccess } from '../../helpers/resource-access-fixtures';
-import { getAvailableTechs } from '@/systems/tech-system';
+import { getAvailableTechs } from '@/domain/research/tech.queries';
 import { setIdleProduction } from '@/systems/planning-system';
 import type { AIForceDemand } from '@/engine/ai/ai-unit-assignment';
 import type { GameState, PersonalityTraits } from '@/core/types';

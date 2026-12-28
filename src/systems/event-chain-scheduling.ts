@@ -7,7 +7,7 @@ import { requireIndex } from '@/kernel/record-entry';
 // leak concern.
 import type { ActiveEventChain, GameState } from '@/core/types';
 import type { EventBus } from '@/kernel/event-bus';
-import { resolveCivilizationEra } from './tech-definitions';
+import { resolveCivilizationEra } from '@/domain/research';
 import { getCapitalCityId, getOwnedCityCount, withMajorCiv } from '@/domain/civs';
 import {
   chooseAiFinancialPanicOption,

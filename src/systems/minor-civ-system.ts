@@ -35,8 +35,7 @@ import type { EventBus } from '@/kernel/event-bus';
 import { isAlwaysHostilePair } from '@/kernel/owner-kind';
 import { MINOR_CIV_DEFINITIONS } from './minor-civ-definitions';
 import { createSimulationRng } from '@/kernel/simulation-rng';
-import { resolveWorldAge } from './tech-definitions';
-import { resolveCombatEra, resolveNeutralPressureEra } from './era-resolution';
+import { resolveCombatEra, resolveNeutralPressureEra, resolveWorldAge } from '@/domain/research';
 import { createDiplomacyState, modifyRelationship } from './diplomacy-state';
 import { applyVassalageWarConsequences } from './diplomacy-system';
 import {

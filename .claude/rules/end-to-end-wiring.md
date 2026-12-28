@@ -65,8 +65,8 @@ with test names is in `docs/rules-rationale/end-to-end-wiring.md`):
 - Legendary-wonder AI must enumerate typed wonder definitions through shared eligibility/presentation helpers, cap simultaneous investment, and preserve global uniqueness. New wonders should not require a wonder-ID branch in AI code.
 
 ## Tech unlock arrays must be wired end-to-end
-- When you add a `TRAINABLE_UNIT` with `techRequired`, add its `type` to that tech's `unlocksUnits` array in `src/systems/tech-definitions.ts`.
-- When you add a `BUILDING` with `techRequired`, add its `id` to that tech's `unlocksBuildings` array in `src/systems/tech-definitions.ts`.
+- When you add a `TRAINABLE_UNIT` with `techRequired`, add its `type` to that tech's `unlocksUnits` array in `src/domain/research/tech-definitions-eras*.catalog.ts`.
+- When you add a `BUILDING` with `techRequired`, add its `id` to that tech's `unlocksBuildings` array in `src/domain/research/tech-definitions-eras*.catalog.ts`.
 - The completeness tests in `tests/systems/tech-unlocks-consistency.test.ts` will fail if either is omitted — treat a failing completeness test as a required fix, not a warning.
 - Civ-specific unit replacements (`civTypeRequired` set) are excluded from `unlocksUnits` and from the completeness test.
 - `Tech.unlocks` holds **effect text only** (`'Farms yield +1 food'`), never a bare building or unit name; names go in `unlocksUnits`/`unlocksBuildings` (enforced in `tech-unlocks-consistency.test.ts`).

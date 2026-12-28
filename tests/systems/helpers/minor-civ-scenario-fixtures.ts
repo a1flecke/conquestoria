@@ -8,9 +8,9 @@ import { processTurn } from '@/engine/turn/turn-manager';
 import { resolveOpponentChallenge } from '@/domain/civs/opponent-challenge.queries';
 import { hexKey } from '@/kernel/hex-utils';
 import { hexNeighbors } from '@/kernel/deterministic-hex-plane';
-import { getEraAdvancementTechs } from '@/systems/tech-definitions';
+import { getEraAdvancementTechs } from '@/domain/research/civilization-era.queries';
 import { createUnit } from '@/systems/unit-lifecycle';
-import { resolveNeutralPressureEra } from '@/systems/era-resolution';
+import { resolveNeutralPressureEra } from '@/domain/research/era-resolution.queries';
 import {
   getMinorCivPopulationCeiling,
   getMinorCivUnitCap,

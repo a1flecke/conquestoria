@@ -9,7 +9,7 @@ import { UNIT_DEFINITIONS, CITY_SIEGE_ROLE_MULTIPLIER, describeCitySiegeRole, ge
 import { UNIT_DESCRIPTIONS } from '@/systems/unit-descriptions';
 import { TRAINABLE_UNITS } from '@/systems/city-unit-catalog';
 import { BUILDINGS } from '@/systems/city-building-catalog';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 
 function makeState(options: {
   attackerType?: UnitType;

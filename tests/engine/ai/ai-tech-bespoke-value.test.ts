@@ -10,7 +10,7 @@ import {
   getBespokeTechValue,
   INTENTIONALLY_ZERO_VALUE_TECHS,
 } from '@/engine/ai/ai-tech-bespoke-value';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { buildTechAuditInventory } from '../../helpers/tech-audit-inventory';
 
 // #1316: AI research understands the effects a human receives from technologies whose power lives in bespoke system code.

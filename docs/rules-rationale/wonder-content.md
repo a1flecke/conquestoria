@@ -13,14 +13,14 @@ These came out of MR10 (#469), where four legendary wonders had `requiredTechs` 
 
 - **Tech era must not exceed wonder era.** Legendary-wonder availability is tech-gated only — there is no separate era check anywhere in the eligibility path (`getEligibleLegendaryWonders` in `legendary-wonder-system.ts`). If any `requiredTechs` entry belongs to a later era than the wonder's own `era` field, the wonder is unbuildable in its own display era (or worse, in the eras immediately after it too).
   - Enforced by: `legendary-wonder-definitions.test.ts` → `no wonder requires a tech from a later era than the wonder itself`.
-  - When adding a wonder: look up the era of every tech you put in `requiredTechs` before finalizing (`grep "id: '<tech-id>'" src/systems/tech-definitions-eras*.ts`), and confirm `max(techEra) <= wonder.era`.
+  - When adding a wonder: look up the era of every tech you put in `requiredTechs` before finalizing (`grep "id: '<tech-id>'" src/domain/research/tech-definitions-eras*.ts`), and confirm `max(techEra) <= wonder.era`.
 
 ## Display Name Collisions
 
 - **A wonder's name must not collide with any building, tech, or trainable unit name.** Players see wonder names in notifications, the wonder codex, council advice, and the build queue — a collision (e.g. a national project also called "Manhattan Project") makes those surfaces ambiguous.
   - Enforced by: `wonder-definitions.test.ts` → `no legendary or natural wonder shares its display name with a building, tech, or trainable unit`.
   - This check is intentionally scoped to *wonders* colliding with something else — a tech sharing a name with the building it unlocks (e.g. "Blast Furnace" tech → `blast_furnace` building) is a deliberate, harmless convention elsewhere in this codebase and is not flagged.
-  - When adding a wonder: grep the exact display name across `src/systems/city-building-catalog.ts` (BUILDINGS), `src/systems/tech-definitions-eras*.ts`, and `src/systems/city-unit-catalog.ts` (TRAINABLE_UNITS) before finalizing.
+  - When adding a wonder: grep the exact display name across `src/systems/city-building-catalog.ts` (BUILDINGS), `src/domain/research/tech-definitions-eras*.ts`, and `src/systems/city-unit-catalog.ts` (TRAINABLE_UNITS) before finalizing.
 
 ## research_count Quest Steps
 

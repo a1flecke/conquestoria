@@ -18,7 +18,7 @@ import { generateMap } from '@/engine/worldgen/map-generator';
 import { buildCombatContextForDefender } from '@/systems/combat-context';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { processRogueElephantHostTurn, startRogueElephantHostWarning } from '@/systems/rogue-elephant-host-system';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { foundCity } from '@/systems/city-system';
 import { isUnitConcealedFrom } from '@/systems/concealment';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';

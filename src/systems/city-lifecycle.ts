@@ -5,7 +5,7 @@ import type { Draft } from '@/kernel/immutability';
 import { hexKey, mapHexesInRange, mapNeighbors, wrapHexCoord } from '@/kernel/hex-utils';
 import { drawNextCityName, DEFAULT_CITY_NAMES } from './city-name-system';
 import { INITIAL_CITY_FOCUS, INITIAL_CITY_MATURITY } from './city-maturity-system';
-import { getFoundingBonusFood } from './tech-yield-definitions';
+import { getFoundingBonusFood } from '@/domain/research';
 
 /**
  * City lifecycle and geography (#1008): founding a city, coastal/positional

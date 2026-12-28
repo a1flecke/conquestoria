@@ -30,7 +30,7 @@ import { assertSimulationEquivalent } from '../helpers/deterministic-state';
 import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 import { enqueueSettlementOffer, acceptSettlementOffer } from '@/systems/settlement-system';
 import { enqueuePeaceRequest } from '@/systems/diplomacy-requests';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { makeWarHistoryFixture } from './helpers/war-history-fixture';
 import type { GameState } from '@/core/types';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';

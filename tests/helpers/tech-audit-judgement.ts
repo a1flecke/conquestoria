@@ -1,4 +1,4 @@
-import type { YieldKind } from '@/systems/tech-yield-definitions';
+import type { YieldKind } from '@/domain/research/tech-yield-definitions.catalog';
 import { FLAT_YIELD_KINDS, type TechAuditRow } from './tech-audit-inventory';
 
 /**

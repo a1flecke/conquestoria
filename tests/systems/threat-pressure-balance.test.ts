@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { computeThreatScore } from '@/systems/threat-pressure-system';
 import type { GameState, HexTile, Civilization } from '@/core/types';
 import { OPPONENT_CHALLENGE_PROFILES } from '@/domain/civs/opponent-challenge.catalog';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { owned } from '../helpers/owned-state';
 
 function makeScenario(era: number, idleTurns: number, dominanceRatio: number): GameState {

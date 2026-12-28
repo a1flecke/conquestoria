@@ -28,8 +28,7 @@ import { getMinorCivMobilizationBudget, MINOR_CIV_COALITION_TUNING } from '@/sys
 import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
 import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
 import { calculateCityYields } from '@/systems/resource-system';
-import { TECH_TREE } from '@/systems/tech-definitions';
-import { resolveNeutralPressureEra } from '@/systems/era-resolution';
+import { resolveNeutralPressureEra, TECH_TREE } from '@/domain/research';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { UNIT_CLASS_BY_TYPE, type UnitClass } from '@/systems/unit-modifier-definitions';

@@ -39,7 +39,7 @@ import { isAIHostileOwner, isAIHostileUnit } from './ai-hostility';
 import { hasExploredVisibility, isUnderStrikeAircraft, seenHostileUnits } from './ai-seen-hostiles';
 import { getNavalEnduranceStatus } from '@/systems/naval-endurance';
 import { getNavalPorts } from '@/systems/naval-operations';
-import { estimateCombatEraForViewer } from '@/systems/era-resolution';
+import { estimateCombatEraForViewer } from '@/domain/research';
 import { canUnitBombardCity, previewUnitCityBombardment } from '@/systems/city-bombardment-system';
 import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
 import {

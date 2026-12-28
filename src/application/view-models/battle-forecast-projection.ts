@@ -2,7 +2,7 @@ import type { GameState, Unit } from '@/core/types';
 import type { CombatModifierFact } from '@/core/types/combat';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { buildObservedCombatContext, type CombatContextOptions } from '@/systems/combat-context';
-import { estimateCombatEraForViewer } from '@/systems/era-resolution';
+import { estimateCombatEraForViewer } from '@/domain/research';
 import { forecastCombat, type BattleOutcomeBand, type CombatForecast, type DamageRange } from '@/systems/battle-forecast';
 
 /**

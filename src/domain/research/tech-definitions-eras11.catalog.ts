@@ -1,4 +1,4 @@
-import type { Tech } from '@/core/types';
+import type { Tech } from './tech.types';
 
 const ERA_11_TECHS: Tech[] = [
   // MILITARY (2)
@@ -89,7 +89,7 @@ const ERA_11_TECHS: Tech[] = [
     unlocksUnits: ['missile_submarine'], era: 11 },
   // Trade Routes Overhaul (#553): cost raised 705 -> 2385 for the same unlocksUnits/
   // 'marquee'-band pacing reason as colonial-trade/steam-navigation (see
-  // tech-definitions-eras5-7.ts) — at 705 this resolved in 5 turns against era 11's
+  // tech-definitions-eras5-7.catalog.ts) — at 705 this resolved in 5 turns against era 11's
   // 10-16 turn marquee window; 2385 lands at the midpoint.
   { id: 'container-shipping', name: 'Container Shipping', track: 'maritime', cost: 2725,
     prerequisites: ['amphibious-assault', 'highway-network'],

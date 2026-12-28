@@ -11,7 +11,7 @@ import { getGrandContestEligibility } from './grand-contest-eligibility';
 import { isGrandContestsEnabled } from './grand-contests-flag';
 import { getActiveGrandContestPrizes } from './grand-contest-prizes';
 import { getContestShare, getGoldToReachShare, getMedalForShare } from './grand-contest-scoring';
-import { TECH_TREE } from './tech-definitions';
+import { TECH_TREE } from '@/domain/research';
 
 type GameState = Parameters<typeof canDonateToContest>[0];
 

@@ -44,7 +44,7 @@ import {
   getUnloadDestinations,
   unloadUnitFromTransport,
 } from '@/systems/transport-system';
-import { resolveCivilizationEra } from '@/systems/tech-definitions';
+import { resolveCivilizationEra } from '@/domain/research';
 import { seeTilesWithOtherEyes, updateAndRefreshVisibility } from '@/systems/last-seen-presentation';
 import { hasMetCivilization, withCivilizationContactsFromVisibility } from '@/systems/discovery-system';
 import { hasManhattanProject } from '@/systems/strategic-arsenal-system';

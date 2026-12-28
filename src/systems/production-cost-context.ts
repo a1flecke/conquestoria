@@ -13,7 +13,7 @@ import { getCivAvailableResources } from '@/systems/resource-acquisition-system'
 import { getCivMaterialLedger } from '@/systems/resource-material-state';
 import { hasActiveRecoveredHarnesses } from '@/systems/world-actor-queries';
 import { hasActiveHerdingInsight } from '@/systems/world-actor-queries';
-import { resolveCivilizationEra } from '@/systems/tech-definitions';
+import { resolveCivilizationEra } from '@/domain/research';
 
 export type { ProductionCostContext } from '@/systems/city-production-cost';
 

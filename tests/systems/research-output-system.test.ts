@@ -4,7 +4,7 @@ import { createNewGame } from '@/engine/setup/game-state';
 import { EventBus } from '@/kernel/event-bus';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { foundCity } from '@/systems/city-system';
-import { FULL_CONTRIBUTION_RESEARCH_POLICY } from '@/systems/research-coordination-system';
+import { FULL_CONTRIBUTION_RESEARCH_POLICY } from '@/domain/research/research-coordination.rules';
 import { calculateCivResearchOutput } from '@/systems/research-output-system';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 

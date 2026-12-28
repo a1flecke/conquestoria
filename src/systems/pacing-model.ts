@@ -1,10 +1,6 @@
 import type { Building, PacingBand, PacingContentType } from '@/core/types';
 import { type TRAINABLE_UNITS } from '@/systems/city-system';
-import {
-  ERA_PACING_PROFILES,
-  getFrontierPacingProfile,
-  requireEraPacingProfile,
-} from '@/systems/era-pacing-profiles';
+import { ERA_PACING_PROFILES, getFrontierPacingProfile, requireEraPacingProfile } from '@/domain/research';
 
 export { ERA_PACING_PROFILES, getFrontierPacingProfile, requireEraPacingProfile };
 export {

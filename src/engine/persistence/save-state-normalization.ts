@@ -35,7 +35,7 @@ import { normalizeOpponentAIState } from '@/engine/ai/opponent-ai-state';
 import type { OpponentChallenge } from '@/core/types/ai';
 import { draftOf, type Draft } from '@/kernel/immutability';
 import { getCrisisFlavor } from '@/systems/crisis-flavor-definitions';
-import { createTechState } from '@/systems/tech-system';
+import { createTechState } from '@/domain/research';
 import { normalizeNationalProjects } from '@/systems/national-project-system';
 import { ensureFuelStartupAllowance } from '@/systems/resource-fuel-system';
 import {
