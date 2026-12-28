@@ -3,6 +3,7 @@ import { draftOf } from '@/kernel/immutability';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
 import { EventBus } from '@/kernel/event-bus';
+import { applyCitySiegeOutcome } from '@/systems/city-siege-system';
 import { advanceRouteRunners } from '@/systems/unit-movement-system';
 import { getTradeRouteQuote, getRouteOperatingStatus, settleTradeRouteForCiv } from '@/systems/trade-route-economy';
 import { getTradeRouteEligibility } from '@/systems/trade-route-contract';
@@ -302,25 +303,34 @@ function caravanPosition(state: GameState): { q: number; r: number } {
 }
 
 describe('#1502 MR05b — a lost endpoint ends the route honestly', () => {
-  it('returns home and ends the route when the destination is razed', () => {
+  it('stops service at destruction and releases the trader on its first arrival home', () => {
     const base = makeState({ caravanPosition: { q: 1, r: 0 }, movement: 1 });
-    // The destination city is gone before the trader gets there.
-    const state = { ...base, cities: { ...base.cities } };
-    delete (state.cities as Record<string, unknown>)['alpha-port'];
+    const bus = new EventBus();
+    const events: object[] = [];
+    bus.on('trade:route-delivered', event => events.push(event));
+    bus.on('trade:route-ended', event => events.push(event));
+    expect(getRouteOperatingStatus(base, 'route-1').paying).toBe(true);
 
-    const planned = advanceRouteRunners(withResetAllowance(state, 1), new EventBus());
-    expect(planned.marketplace!.tradeRoutes[0]!.endpointLost).toBe(true);
-    expect(getRouteOperatingStatus(planned, 'route-1').reason).toBe('endpoint-lost');
+    const state = applyCitySiegeOutcome(base, 'alpha-port', {
+      hpLost: 100, newHp: 0, outcome: 'destroyed', goldLost: 0,
+    }, bus);
+    expect(state.cities['alpha-port']).toBeUndefined();
+    expect.soft(getRouteOperatingStatus(state, 'route-1')).toMatchObject({ paying: false, reason: 'endpoint-lost' });
+    expect(state.units['trader-1']!.committedToRouteId).toBe('route-1');
+    expect(events).toEqual([]);
 
-    const home = walkUntilArrival(planned, 'alpha-city').state;
+    const home = advanceRouteRunners(withResetAllowance(state, 1), bus);
 
+    expect.soft(events).toEqual([{
+      routeId: 'route-1', fromCityId: 'alpha-city', toCityId: 'alpha-port', reason: 'endpoint-lost',
+    }]);
     expect(home.marketplace!.tradeRoutes).toHaveLength(0);
     expect(home.units['trader-1']!.committedToRouteId).toBeUndefined();
     expect(home.units['trader-1']!.position).toEqual(home.cities['alpha-city']!.position);
   });
 
   it('ends the route when the destination changes hands, even though the city still stands', () => {
-    const base = makeState({ caravanPosition: { q: 1, r: 0 }, movement: 1 });
+    const base = makeState({ caravanPosition: { q: 2, r: 0 }, movement: 1 });
     // A domestic route's destination captured by somebody else is no longer this route's endpoint.
     const state = {
       ...base,
@@ -331,6 +341,8 @@ describe('#1502 MR05b — a lost endpoint ends the route honestly', () => {
 
     expect(planned.marketplace!.tradeRoutes[0]!.endpointLost).toBe(true);
     expect(getRouteOperatingStatus(planned, 'route-1').paying).toBe(false);
+    const home = advanceRouteRunners(withResetAllowance({ ...planned, turn: planned.turn + 1 }, 1), new EventBus());
+    expect(home.marketplace!.tradeRoutes).toHaveLength(0);
   });
 
   it('recovers a stranded trader to its nearest known home, physically, when the origin is lost', () => {
@@ -593,8 +605,12 @@ describe('a foreign route reaches its destination by real movement', () => {
 
     const eliminatedPartner = workingStateOf(foreignRouteState());
     owned(eliminatedPartner.civilizations, 'beta').isEliminated = true;
-    const after = advanceRouteRunners(withResetAllowance({ ...eliminatedPartner, turn: eliminatedPartner.turn + 1 }), new EventBus());
-    expect(after.marketplace?.tradeRoutes.find(r => r.id === 'route-1')?.endpointLost).toBe(true);
+    const bus = new EventBus();
+    const reasons: string[] = [];
+    bus.on('trade:route-ended', event => reasons.push(event.reason));
+    const after = advanceRouteRunners(withResetAllowance({ ...eliminatedPartner, turn: eliminatedPartner.turn + 1 }), bus);
+    expect(reasons).toEqual(['endpoint-lost']);
+    expect(after.marketplace!.tradeRoutes).toHaveLength(0);
   });
 
   it('guards trade economy, travel queries, completeRouteLeg, and getRouteDiplomacy against invalid inputs and dead/eliminated entities', async () => {

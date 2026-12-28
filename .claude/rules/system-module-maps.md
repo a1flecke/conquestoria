@@ -58,7 +58,7 @@ A new unrest source or relief rung goes in `faction-relief` (register it per `ba
 | `@/domain/resources` (`resource-definitions.catalog.ts`) | The resource catalog **and** its derived lookups (`BASE_PRICES`, `RESOURCE_ICONS`, `RESOURCE_TECH`). Imports no system module; renderers and panels read resource facts here. |
 | `marketplace-system` | `createMarketplaceState`, pricing, monopoly, supply/demand updates, the fashion cycle. Knows nothing about routes. |
 | `trade-route-economy` | What a route is worth and how many a city may hold: per-trip gold, tech/network bonus, capacity, trip bonus, `processTradeRouteIncome`. Pure queries. |
-| `trade-route-lifecycle` | How a route ends and stays valid: `removeRouteById`, `removeRouteForUnit`, `endTradeRoutesForEliminatedPartner`, `scrubStaleForeignRoutes`, `scrubEmbargoedRoutes` and `getRouteDiplomacy`, the diplomacy read used by establishment and route cleanup. |
+| `trade-route-lifecycle` | How a route ends and stays valid: `removeRouteById`, `removeRouteForUnit`, `markTradeRoutesWithLostDestination`, `endTradeRoutesForEliminatedPartner`, `scrubStaleForeignRoutes`, `scrubEmbargoedRoutes` and `getRouteDiplomacy`, the diplomacy read used by establishment and route cleanup. |
 | `trade-caravan-system` | Turning a caravan into a route: `resolveFromCity`, `canEstablishRoute`, `establishRoute`. The only module that composes the three above. |
 
 A new route rule goes in the module for its question; a new resource lookup derived from the catalog goes in `resource-definitions.catalog.ts`. Do not re-create a trade barrel.
