@@ -23,6 +23,7 @@ const EXPECTED_IDS: Record<RoundPhaseId, true> = {
   'territory-frontier': true,
   'wonders-market': true,
   barbarians: true,
+  rebels: true,
   'minor-civs': true,
   'minor-civ-graduation': true,
   beasts: true,

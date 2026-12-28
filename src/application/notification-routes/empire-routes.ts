@@ -4,6 +4,7 @@
 import type { GameEvents, GameState, ProductionDropReason } from '@/core/types';
 import { CONCESSION_IMMUNITY_TURNS, getCityAppeaseCost } from '@/systems/faction-commands';
 import { REVOLT_UNREST_TURNS, BREAKAWAY_REVOLT_TURNS } from '@/systems/faction-unrest-model';
+import { hexKey } from '@/kernel/hex-utils';
 import { describeDroppedProductionItem } from '@/systems/city-production-presentation';
 import type { NotificationSink } from './notification-sink';
 
@@ -16,7 +17,8 @@ type FactionTransitionEvent =
   | { type: 'faction:reunification-ready'; breakawayId: string; originOwnerId: string; cityId: string; offerCost: number }
   | { type: 'faction:breakaway-reabsorbed'; civId: string; ownerId: string; cityId: string; how: 'vote' | 'offer' }
   | { type: 'faction:critical-status'; cityId: string; owner: string; status: 'unrest' | 'revolt' | 'breakaway'; breakawayId?: string }
-  | { type: 'faction:concession-made'; cityId: string; owner: string; concessionType: 'charter' };
+  | { type: 'faction:concession-made'; cityId: string; owner: string; concessionType: 'charter' }
+  | { type: 'faction:rebels-dispersed'; cityId: string; owner: string; coord: { q: number; r: number } };
 
 export function routeFactionTransition(
   state: GameState,
@@ -50,8 +52,19 @@ export function routeFactionTransition(
     if (!city) return;
     sink(
       event.owner,
-      `${city.name} is in open revolt! Rebels have spawned. Defeat them and reduce pressure to restore order. After ${BREAKAWAY_REVOLT_TURNS} turns of revolt the city may break away permanently.`,
+      `${city.name} is in open revolt! Rebels have taken up arms: they burn improvements and attack units caught alone. Destroy them and reduce pressure to restore order. After ${BREAKAWAY_REVOLT_TURNS} turns of revolt the city may break away permanently.`,
       'warning',
+    );
+    return;
+  }
+
+  if (event.type === 'faction:rebels-dispersed') {
+    const city = state.cities[event.cityId];
+    sink(
+      event.owner,
+      `A rebel band near ${city?.name ?? 'your city'} has broken up.`,
+      'success',
+      { kind: 'map', coord: { ...event.coord }, label: city?.name ?? 'Rebels' },
     );
     return;
   }
@@ -177,4 +190,17 @@ export function routeDroppedProductionItem(
     city.name,
   );
   sink(city.owner, message, 'warning');
+}
+
+/** #2312: what a rebel band burned, told to the empire whose land it was and to nobody else. */
+export function routeRebelPillage(
+  state: GameState,
+  event: GameEvents['pillage:resolved'],
+  sink: NotificationSink,
+): void {
+  if (event.pillagerOwnerId !== 'rebels') return;
+  const owner = state.map.tiles[hexKey(event.coord)]?.owner;
+  if (!owner || !state.civilizations[owner]) return;
+  const burned = event.improvement ? `a ${event.improvement.replace(/_/g, ' ')}` : 'a road';
+  sink(owner, `Rebels wrecked ${burned} on your land.`, 'warning', { kind: 'map', coord: { ...event.coord }, label: 'Rebels' });
 }

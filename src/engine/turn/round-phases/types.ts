@@ -18,6 +18,7 @@ export type RoundPhaseId =
   | 'territory-frontier'
   | 'wonders-market'
   | 'barbarians'
+  | 'rebels'
   | 'minor-civs'
   | 'minor-civ-graduation'
   | 'beasts'

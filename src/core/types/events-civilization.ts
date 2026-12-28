@@ -68,6 +68,8 @@ export interface CivilizationEvents {
   'faction:reunification-ready': { breakawayId: string; originOwnerId: string; cityId: string; offerCost: number };
   'faction:critical-status': { cityId: string; owner: string; status: 'unrest' | 'revolt' | 'breakaway'; breakawayId?: string };
   'faction:contagion-spread': { fromCityId: string; toCityId: string; owner: string };
+  /** #2312: a crushed rebel band broke up. */
+  'faction:rebels-dispersed': { cityId: string; owner: string; coord: { q: number; r: number } };
   'faction:concession-made': { cityId: string; owner: string; concessionType: 'charter' };
   // Spec 3 — adaptive music events
   'civ:near-defeat':                { civId: string };

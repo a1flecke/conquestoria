@@ -533,7 +533,8 @@ export function chooseMinorCivQueueItem(state: GameState, minorCivId: string): s
   });
   const force = {
     strongest: Math.max(0, ...candidates.units.map(unit => UNIT_DEFINITIONS[unit.type].strength)),
-    lacksShooter: soldiers.length > 0 && !soldiers.some(unit => unit.attackProfile?.kind === 'ranged'),
+    // A second defender comes first, as quickly as it can be raised; only then is it worth waiting for a shooter.
+    lacksShooter: soldiers.length >= 2 && !soldiers.some(unit => unit.attackProfile?.kind === 'ranged'),
   };
   const scored = [
     ...candidates.buildings.map(building => ({

@@ -543,16 +543,14 @@ const cityStates: Puzzle[] = [
   },
 ];
 
-// --- Rebels (deliberately inert since #1089: spec 2026-09-22 §6 describes what they should do) ---
+// --- Rebels (#2312) ---
 
-const INERT = '#1089: rebels have no turn of their own yet';
 const uprising = (pieces: ReturnType<typeof piece>[], extra: SceneOptions = {}) =>
   world({ player: { cities: [at(5, 5)] }, ...extra, pieces });
 const rebel = (health?: number, type: UnitType = 'swordsman', where: HexCoord = at(6, 5)) =>
   piece('rebel', type, 'rebels', where, health);
 
 const rebels: Puzzle[] = [
-  // What they do hold to today.
   ...(['warrior', 'swordsman'] as const).map((type): Puzzle => ({
     name: `a ${type} rebel band beside the city never walks into it`,
     turn: 'world',
@@ -560,13 +558,11 @@ const rebels: Puzzle[] = [
     board: () => uprising([rebel(undefined, type)]),
     solved: run => distanceTo(run, 'rebel', at(5, 5)) > 0,
   })),
-  // What the spec says they will do.
   ...(['warrior', 'archer', 'worker', 'scout', 'settler'] as const).map((prey): Puzzle => ({
     name: `a rebel band strikes the wounded ${prey} beside it`,
     turn: 'world',
     board: () => uprising([rebel(), piece('prey', prey, 'player', at(7, 5), 20)]),
     solved: run => hurt(run, 'prey'),
-    gap: INERT,
   })),
   ...([at(8, 5), at(8, 7)]).map((where): Puzzle => ({
     name: `a rebel band at ${hexKey(where)} closes on the city it rose against`,
@@ -574,14 +570,12 @@ const rebels: Puzzle[] = [
     rounds: 3,
     board: () => uprising([rebel(undefined, 'swordsman', where)]),
     solved: run => distanceTo(run, 'rebel', at(5, 5)) < mapDistance(run.before.map, where, at(5, 5)),
-    gap: INERT,
   })),
   ...([20, 40] as const).map((health): Puzzle => ({
     name: `a rebel band at ${health} health pulls back from the garrison`,
     turn: 'world',
     board: () => uprising([rebel(health), piece('guard', 'swordsman', 'player', at(7, 5))]),
     solved: run => moved(run, 'rebel'),
-    gap: INERT,
   })),
   ...([20, 50] as const).map((health): Puzzle => ({
     name: `a rebel band at ${health} health rests and recovers`,
@@ -589,21 +583,18 @@ const rebels: Puzzle[] = [
     rounds: 3,
     board: () => uprising([rebel(health)]),
     solved: run => (unitOf(run.after, 'rebel')?.health ?? 0) > health,
-    gap: INERT,
   })),
   ...(['farm', 'mine'] as const).map((improvement): Puzzle => ({
     name: `a rebel band standing on a ${improvement} wrecks it`,
     turn: 'world',
     board: () => uprising([rebel()], { tiles: { '6,5': { improvement, owner: 'player' } } }),
     solved: run => run.after.map.tiles['6,5']!.improvement !== improvement,
-    gap: INERT,
   })),
   ...(['swordsman', 'archer'] as const).map((type): Puzzle => ({
     name: `a ${type} rebel band attacks a weak garrison`,
     turn: 'world',
     board: () => uprising([rebel(undefined, type), piece('guard', 'warrior', 'player', at(5, 5), 25)]),
     solved: run => hurt(run, 'guard'),
-    gap: INERT,
   })),
 ];
 

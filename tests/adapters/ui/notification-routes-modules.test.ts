@@ -44,7 +44,7 @@ const SURFACE: Array<[name: string, module: object, exports: string[]]> = [
   ]],
   ['empire-routes', empireRoutes, [
     'formatEconomyTreasuryStrainMessage', 'routeDroppedProductionItem', 'routeEconomyTreasuryStrain',
-    'routeFactionTransition',
+    'routeFactionTransition', 'routeRebelPillage',
   ]],
   ['espionage-routes', espionageRoutes, [
     'ESPIONAGE_NOTIFICATION_ROUTES', 'routeCityFlipped', 'routeCourierIntercepted', 'routeDebriefClean', 'routeDoubleAgentExposed',

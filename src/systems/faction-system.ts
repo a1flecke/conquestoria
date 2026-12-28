@@ -17,6 +17,7 @@ import { computeUnrestPressure, getContagionSpread } from './faction-pressure';
 import {
   BREAKAWAY_REVOLT_TURNS,
   CONQUEST_UNREST_DURATION,
+  REVOLT_REBEL_RADIUS,
   REVOLT_UNREST_TURNS,
   UNREST_TRIGGER_PRESSURE,
   canGarrisonCity,
@@ -26,15 +27,7 @@ import { withCity } from '@/domain/civs';
 
 // --- Rebel spawning ---
 //
-// #1089: rebels are deliberately inert once spawned -- no per-turn AI, no movement, nothing in
-// turn-manager.ts touches a 'rebels'-owned unit after this function creates it. They exist only
-// as a siege obstacle the player must clear to resolve the revolt. This is an honest, staged
-// deferral, not an oversight: giving rebels a real decision loop is a separably-sized feature
-// (they have no movement path today at all), out of #1089's own scope. The intended future
-// grammar (survive under-strength → hold position near the city once a minimum force is present
-// → spread to a second pressured city if regional unrest supports it → potentially feed a future
-// legitimacy/breakaway mechanic, which does not exist in this codebase) is written out in full in
-// docs/superpowers/specs/2026-09-22-issue-1089-nonmajor-archetypes-design.md §6.
+// What a band does once it is out is `rebel-behavior.ts` (#2312), run by the `rebels` round phase.
 
 function spawnRebelUnits(city: City, state: GameState): Pick<GameState, 'units' | 'idCounters'> {
   const rng = createSimulationRng(state, {
@@ -144,7 +137,7 @@ export function processFactionTurn(state: GameState, bus: EventBus): GameState {
     } else {
       // Revolt: resolve when rebels nearby are defeated AND pressure drops or city garrisoned (#1940)
       const nearbyRebels = Object.values(nextState.units).filter(
-        u => u.owner === 'rebels' && mapDistance(nextState.map, u.position, city.position) <= 3,
+        u => u.owner === 'rebels' && mapDistance(nextState.map, u.position, city.position) <= REVOLT_REBEL_RADIUS,
       );
       if (nearbyRebels.length === 0 && (pressure <= UNREST_TRIGGER_PRESSURE || canGarrisonCity(cityId, nextState))) {
         updated = { ...updated, unrestLevel: 0, unrestTurns: 0 };
