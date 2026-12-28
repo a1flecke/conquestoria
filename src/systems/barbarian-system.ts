@@ -11,10 +11,8 @@ import { rolling31UnsignedByCodePoint } from '@/kernel/deterministic-hash';
 import type { BarbarianCamp, GameMap, GameState, HexCoord, ResourceType, Unit, UnitType } from '@/core/types';
 import type { AIObjectiveTarget, AIStrategicPlan, OpponentAIState } from '@/core/types/ai';
 import { draftOf, type Draft } from '@/kernel/immutability';
-import { canAttackByProfileOnMap } from './attack-targeting';
-import { firstStepOnOpenRoute, hexKey,
-  mapDistance,
-  mapNeighbors } from '@/kernel/hex-utils';
+import { canAttackByProfileOnMap, getUnitAttackProfile } from './attack-targeting';
+import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
 import { selectDefenderForAttack } from './combat-defense-strength';
 import { getCityGarrisonUnit } from './city-siege-system';
 import { applyQuestGameplayAction, type ChainTransition } from './quest-chain-system';
@@ -35,6 +33,19 @@ import {
   resolveBarbarianArchetype,
 } from './barbarian-archetype';
 import { canPillageTile } from './pillage-system';
+import {
+  BARBARIAN_MIN_TRADE,
+  canRaidTileUnder,
+  isOutmatched,
+  isPassableBarbarianTile,
+  marchStep,
+  pickRaidGuard,
+  roamerQuarry,
+  roamingGoal,
+  type BarbarianField,
+} from './barbarian-tactics';
+import { isWorthStriking, planFocusStrikes } from './npc-tactics-shared';
+import { createNpcWorldSenses } from './npc-world-senses';
 import { isOnAnotherLandmass } from '@/domain/world';
 
 export function destroyCamp(camp: BarbarianCamp): number {
@@ -169,6 +180,8 @@ export function canBarbarianPressureEngage(
 }
 
 export interface PurposefulBarbarianProcessResult extends BarbarianProcessResult {
+  /** The tiles each move order walks, ending at its destination. */
+  marchRoutes: Record<string, HexCoord[]>;
   opponentAI: OpponentAIState;
   barbarianCampPressure: NonNullable<GameState['barbarianCampPressure']>;
 }
@@ -177,9 +190,11 @@ const BARBARIAN_SENSE_RADIUS = 7;
 const BARBARIAN_DEFENSE_RADIUS = 4;
 const MAX_BARBARIAN_CAMP_STRENGTH = 10;
 
-function isPassableBarbarianTile(state: GameState, coord: HexCoord): boolean {
-  const terrain = state.map.tiles[hexKey(coord)]?.terrain;
-  return Boolean(terrain && terrain !== 'ocean' && terrain !== 'coast' && terrain !== 'mountain');
+function isAbleToAct(unit: Unit): boolean {
+  return !(typeof unit.health === 'number' && (!Number.isFinite(unit.health) || unit.health <= 0))
+    && Number.isFinite(unit.movementPointsLeft)
+    && unit.movementPointsLeft > 0
+    && !unit.hasActed;
 }
 
 /** A camp senses from its own tile and from each of its raiders. */
@@ -248,100 +263,6 @@ function planTargetOwnerId(state: GameState, plan: AIStrategicPlan): string | un
   return undefined;
 }
 
-const BARBARIAN_DETOUR_MAX_DEPTH = 6;
-const BARBARIAN_DETOUR_MAX_VISITED = 64;
-
-function isBarbarianStepOpen(
-  state: GameState,
-  coord: HexCoord,
-  selfKey: string,
-  occupiedCountByKey: ReadonlyMap<string, number>,
-  blockedHexKeys: ReadonlySet<string>,
-): boolean {
-  if (!isPassableBarbarianTile(state, coord)) return false;
-  const key = hexKey(coord);
-  if (blockedHexKeys.has(key)) return false;
-  return (occupiedCountByKey.get(key) ?? 0) <= (key === selfKey ? 1 : 0);
-}
-
-function chooseStepToward(
-  state: GameState,
-  unit: Unit,
-  target: HexCoord,
-  occupiedCountByKey: ReadonlyMap<string, number>,
-  blockedHexKeys: ReadonlySet<string>,
-): HexCoord | null {
-  const selfKey = hexKey(unit.position);
-  const startDist = mapDistance(state.map, unit.position, target);
-  const onRoute = firstStepOnOpenRoute(state.map, unit.position, target,
-    coord => isBarbarianStepOpen(state, coord, selfKey, occupiedCountByKey, blockedHexKeys));
-  if (onRoute) return onRoute;
-
-  const neighboringCoords = mapNeighbors(state.map, unit.position);
-  const greedy = neighboringCoords
-    .filter(coord => isBarbarianStepOpen(state, coord, selfKey, occupiedCountByKey, blockedHexKeys))
-    .filter(coord => mapDistance(state.map, coord, target) < startDist)
-    // straight-line: the fallback when no route to the target is found
-    .sort((a, b) =>
-      mapDistance(state.map, a, target) - mapDistance(state.map, b, target)
-      || a.q - b.q
-      || a.r - b.r)
-    .at(0);
-  if (greedy) return greedy;
-
-  // #1956: bounded deterministic BFS fallback when water, mountains, or occupied tiles block every
-  // strictly closer neighbor, so barbarians route around obstacles instead of stalling forever.
-  const visited = new Set<string>([selfKey]);
-  const queue: Array<{ coord: HexCoord; firstStep: HexCoord; depth: number }> = [];
-  const openStarts = neighboringCoords
-    .filter(coord => isBarbarianStepOpen(state, coord, selfKey, occupiedCountByKey, blockedHexKeys))
-    // straight-line: neighbor order inside the bounded route search
-    .sort((a, b) =>
-      mapDistance(state.map, a, target) - mapDistance(state.map, b, target)
-      || a.q - b.q
-      || a.r - b.r);
-  for (const step of openStarts) {
-    const key = hexKey(step);
-    visited.add(key);
-    queue.push({ coord: step, firstStep: step, depth: 1 });
-  }
-
-  let best: { firstStep: HexCoord; dist: number; depth: number } | null = null;
-  let head = 0;
-  while (head < queue.length && visited.size < BARBARIAN_DETOUR_MAX_VISITED) {
-    const current = requireIndex(queue, head++);
-    if (current.depth >= BARBARIAN_DETOUR_MAX_DEPTH) continue;
-    const nextNeighbors = mapNeighbors(state.map, current.coord)
-      // straight-line: neighbor order inside the bounded route search
-      .sort((a, b) =>
-        mapDistance(state.map, a, target) - mapDistance(state.map, b, target)
-        || a.q - b.q
-        || a.r - b.r);
-    for (const next of nextNeighbors) {
-      const key = hexKey(next);
-      if (visited.has(key)) continue;
-      if (!isBarbarianStepOpen(state, next, selfKey, occupiedCountByKey, blockedHexKeys)) continue;
-      visited.add(key);
-      const nextDepth = current.depth + 1;
-      const dist = mapDistance(state.map, next, target);
-      if (dist < startDist) {
-        if (
-          !best
-          || dist < best.dist
-          || (dist === best.dist && (nextDepth < best.depth
-            || (nextDepth === best.depth && (current.firstStep.q < best.firstStep.q
-              || (current.firstStep.q === best.firstStep.q && current.firstStep.r < best.firstStep.r)))))
-        ) {
-          best = { firstStep: current.firstStep, dist, depth: nextDepth };
-        }
-      }
-      if (visited.size >= BARBARIAN_DETOUR_MAX_VISITED) break;
-      queue.push({ coord: next, firstStep: current.firstStep, depth: nextDepth });
-    }
-  }
-  return best?.firstStep ?? null;
-}
-
 /**
  * Pure, camp-local barbarian planner. The returned orders must be revalidated
  * through canonical movement/combat helpers by the caller.
@@ -374,11 +295,12 @@ export function processPurposefulBarbarians(state: GameState): PurposefulBarbari
     .filter(unit => unit.owner === 'barbarian')
     .sort((a, b) => a.id.localeCompare(b.id));
 
+  // #2312: a stray joins the nearest camp it could walk to, however far it has strayed.
   for (const unit of barbarianUnits) {
     if (opponentAI.barbarianHomeCampByUnitId[unit.id]) continue;
     const nearest = camps
-      .filter(camp => mapDistance(state.map, unit.position, camp.position) <= BARBARIAN_SENSE_RADIUS)
-      // straight-line: a unit joins a camp by sense radius, which is a range
+      .filter(camp => !isOnAnotherLandmass(state.map, unit.position, camp.position))
+      // straight-line: among camps already filtered to the unit's landmass
       .sort((a, b) =>
         mapDistance(state.map, unit.position, a.position) - mapDistance(state.map, unit.position, b.position)
         || a.id.localeCompare(b.id))[0];
@@ -394,11 +316,21 @@ export function processPurposefulBarbarians(state: GameState): PurposefulBarbari
   const attackOrders: BarbarianAttackOrder[] = [];
   const cityAttackOrders: BarbarianCityAttackOrder[] = [];
   const pillageOrders: BarbarianPillageOrder[] = [];
+  const marchRoutes: Record<string, HexCoord[]> = {};
+  const march = (unit: Unit, route: HexCoord[] | null | undefined): void => {
+    const toCoord = route?.at(-1);
+    if (!route || !toCoord) return;
+    moveOrders.push({ unitId: unit.id, toCoord });
+    marchRoutes[unit.id] = route;
+  };
   let observationState = state;
   // #994: hexes canonical movement legality would refuse to place a barbarian-owned unit on
   // (foreign city / pirate coastal-enclave — a camp is never one of these to its own owner, so
   // this is safe to compute once for every camp this turn rather than per-camp).
   const blockedHexKeys = getBlockingMapEntityKeysForOwner(state, 'barbarian');
+  const senses = createNpcWorldSenses(state, 'barbarian');
+  const perceivable = nonBarbarianUnits.filter(unit => !senses.isHidden(unit));
+  const field: BarbarianField = { state, senses, occupied: occupiedCountByKey, blocked: blockedHexKeys };
 
   for (const camp of camps) {
     const assigned = barbarianUnits.filter(unit =>
@@ -408,7 +340,7 @@ export function processPurposefulBarbarians(state: GameState): PurposefulBarbari
     // barbarian-archetype.ts and the #1089 design doc for the full rationale.
     const archetype = resolveBarbarianArchetype(state, camp.id);
     const archetypeDef = getBarbarianArchetypeDefinition(archetype);
-    const view = perceiveLocally('barbarian', state.map, nonBarbarianUnits, {
+    const view = perceiveLocally('barbarian', state.map, perceivable, {
       actorId: camp.id,
       origins: campSenseOrigins(camp, assigned),
       radius: BARBARIAN_SENSE_RADIUS,
@@ -422,7 +354,7 @@ export function processPurposefulBarbarians(state: GameState): PurposefulBarbari
     const spawn = campTick.spawnedUnits.find(candidate => candidate.campId === camp.id);
     if (spawn && assigned.length < Math.min(camp.strength, MAX_BARBARIAN_CAMP_STRENGTH)) {
       const spawnPosition = [spawn.position, ...mapNeighbors(state.map, spawn.position)]
-        .filter(coord => isPassableBarbarianTile(state, coord) && !occupiedCountByKey.has(hexKey(coord)) && !blockedHexKeys.has(hexKey(coord)))
+        .filter(coord => isPassableBarbarianTile(state.map, coord) && !occupiedCountByKey.has(hexKey(coord)) && !blockedHexKeys.has(hexKey(coord)))
         // straight-line: worker order within sense range, filtered by each plan
         .sort((a, b) =>
           mapDistance(state.map, a, camp.position) - mapDistance(state.map, b, camp.position)
@@ -634,12 +566,14 @@ export function processPurposefulBarbarians(state: GameState): PurposefulBarbari
 
     const targetPosition = planTargetPosition(state, plan);
     const resourceTarget = plan.target.kind === 'resource' ? plan.target : null;
-    const arrivedRaider = resourceTarget !== null
-      && canPillageTile(state.map.tiles[hexKey(resourceTarget.position)], 'barbarian')
-      ? assigned.find(unit => hexKey(unit.position) === hexKey(resourceTarget.position) && !unit.hasActed)
+    const able = assigned.filter(isAbleToAct);
+    // A raider that came for a resource wrecks it on arrival.
+    const arrived = resourceTarget !== null
+      ? able.find(unit => hexKey(unit.position) === hexKey(resourceTarget.position)
+        && canPillageTile(state.map.tiles[hexKey(unit.position)], 'barbarian'))
       : undefined;
-    if (arrivedRaider && resourceTarget) {
-      pillageOrders.push({ unitId: arrivedRaider.id, tileKey: hexKey(resourceTarget.position) });
+    if (arrived) {
+      pillageOrders.push({ unitId: arrived.id, tileKey: hexKey(arrived.position) });
     }
     const completedResourceRaid = resourceTarget !== null
       && plan.createdTurn < state.turn
@@ -660,12 +594,13 @@ export function processPurposefulBarbarians(state: GameState): PurposefulBarbari
     // other plan already relies on (a 'region' target anchored at the camp is always sensed,
     // so this plan is re-adopted verbatim every turn until it expires) -- no new field, no
     // new check. Camp-defense still overrides it immediately (computed above, unconditionally).
+    // "Back" is beside the camp: only one raider can stand on its tile (#2312).
     if (
       archetype === 'raider'
       && plan.phase === 'withdrawing'
       && plan.objective === 'raid'
       && assigned.length > 0
-      && assigned.every(unit => hexKey(unit.position) === hexKey(camp.position))
+      && assigned.every(unit => mapDistance(state.map, unit.position, camp.position) <= 1)
     ) {
       plan = makeBarbarianPlan(
         state,
@@ -688,63 +623,109 @@ export function processPurposefulBarbarians(state: GameState): PurposefulBarbari
       ? resolvePressureSeverityForCiv(state, targetOwnerIdForProfile)
       : 'standard'];
 
-    for (const unit of assigned) {
-      if (
-        (typeof unit.health === 'number' && (!Number.isFinite(unit.health) || unit.health <= 0))
-        || !Number.isFinite(unit.movementPointsLeft)
-        || unit.movementPointsLeft <= 0
-        || unit.hasActed
-      ) {
-        continue;
+    const soldiers = sensedUnits.filter(unit => UNIT_DEFINITIONS[unit.type].strength > 0);
+    const falling = new Set(able
+      .filter(unit => plan!.phase === 'withdrawing' || unit.health < profile.retreatHealthPercent
+        || (archetype === 'predator' && isOutmatched(state.map, unit, soldiers, assigned)))
+      .map(unit => unit.id));
+    const targets = sensedUnits.filter(foe =>
+      mapDistance(state.map, camp.position, foe.position) <= BARBARIAN_DEFENSE_RADIUS || mayTurnOn(foe.owner));
+    // #2312: the camp's blows are one decision: who falls to whom, at odds worth taking.
+    const strikes = planFocusStrikes(
+      able.filter(unit => unit.id !== arrived?.id),
+      targets,
+      (attacker, defender) => canAttackByProfileOnMap(attacker, defender, state.map)
+        && canBarbarianPressureEngage(state, attacker, defender.owner)
+        && isWorthStriking(attacker, defender, senses.forecast, BARBARIAN_MIN_TRADE)
+        // A raider on its way out stops only to finish somebody off.
+        && (!falling.has(attacker.id) || senses.forecast(attacker, defender).defenderDamage >= defender.health),
+      senses.forecast,
+    );
+    attackOrders.push(...strikes);
+    const busy = new Set(strikes.map(strike => strike.attackerUnitId));
+    // #2312: with nobody worth fighting, a raider wrecks what it stands on, and a raid that has its plunder goes home.
+    const opportunist = !arrived && archetype === 'raider'
+      ? able.find(unit => !busy.has(unit.id) && canRaidTileUnder(
+        field, unit, ownerId => mayTurnOn(ownerId) && canBarbarianPressureEngage(state, unit, ownerId)))
+      : undefined;
+    if (opportunist) {
+      pillageOrders.push({ unitId: opportunist.id, tileKey: hexKey(opportunist.position) });
+      if (plan.objective === 'raid') {
+        plan = { ...plan, phase: 'withdrawing', lastProgressTurn: state.turn };
+        opponentAI.barbarianCamps[camp.id] = plan;
       }
-      const withdrawing = plan.phase === 'withdrawing' || unit.health < profile.retreatHealthPercent;
+    }
+    // A pillager still gets its way home queued; the pillage spends the turn first (#541).
+    const marching = able.filter(unit => !busy.has(unit.id));
+    const guard = plan.objective === 'raid' ? pickRaidGuard(state.map, camp.position, marching) : undefined;
+
+    for (const unit of marching) {
+      const homeward = falling.has(unit.id) || guard?.id === unit.id;
       // #1089: Warlord accumulating force below its mobilization threshold stays at camp --
       // "defend the camp while mobilizing" (the campThreat branch above already overrides
       // `plan` to a 'defend' plan first when the camp is actually threatened, so this only
       // ever suppresses an unthreatened advance-toward-target).
-      if (!withdrawing && plan.phase === 'mobilizing') continue;
-      const targetOwnerId = plan.target.kind === 'unit'
-        ? state.units[plan.target.id]?.owner
-        : plan.target.kind === 'city'
-          ? state.cities[plan.target.id]?.owner
-          : plan.target.kind === 'resource'
-            ? state.map.tiles[hexKey(plan.target.position)]?.owner
-            : null;
-      if (!withdrawing && !canBarbarianPressureEngage(state, unit, targetOwnerId)) continue;
-      const destination = withdrawing ? camp.position : targetPosition;
+      if (!homeward && plan.phase === 'mobilizing') continue;
+      if (!homeward && !canBarbarianPressureEngage(state, unit, planTargetOwnerId(state, plan))) continue;
+      const destination = homeward ? camp.position : targetPosition;
       if (!destination) continue;
-      if (!withdrawing && plan.target.kind === 'unit') {
-        const defender = state.units[plan.target.id];
-        if (
-          defender
-          && canAttackByProfileOnMap(unit, defender, state.map)
-          && UNIT_DEFINITIONS[unit.type].strength >= UNIT_DEFINITIONS[defender.type].strength * 0.75
-        ) {
-          attackOrders.push({ attackerUnitId: unit.id, defenderUnitId: defender.id });
-          continue;
-        }
-      }
-      if (!withdrawing && plan.target.kind === 'city' && mapDistance(state.map, unit.position, destination) <= 1) {
+      const reach = getUnitAttackProfile(unit.type).range;
+      if (!homeward && plan.target.kind === 'city' && mapDistance(state.map, unit.position, destination) <= reach) {
         const city = state.cities[plan.target.id];
         const garrison = city ? getCityGarrisonUnit(state.units, city) : undefined;
-        if (garrison) {
-          if (canAttackByProfileOnMap(unit, garrison, state.map)) {
-            attackOrders.push({ attackerUnitId: unit.id, defenderUnitId: garrison.id });
-          }
-        } else {
+        if (!garrison) {
           cityAttackOrders.push({ attackerUnitId: unit.id, cityId: plan.target.id, damage: 10 });
+        } else if (canAttackByProfileOnMap(unit, garrison, state.map) && senses.forecast(unit, garrison).attackerSurvived) {
+          attackOrders.push({ attackerUnitId: unit.id, defenderUnitId: garrison.id });
         }
         continue;
       }
-      const step = chooseStepToward(state, unit, destination, occupiedCountByKey, blockedHexKeys);
-      if (step) moveOrders.push({ unitId: unit.id, toCoord: step });
+      march(unit, marchStep(field, unit, destination, homeward ? 0 : reach));
     }
+  }
+
+  // #2312: a raider with no camp it can reach fends for itself: it raids, strikes or keeps moving.
+  const retreatBelow = OPPONENT_CHALLENGE_PROFILES.standard.retreatHealthPercent;
+  for (const unit of barbarianUnits) {
+    if (opponentAI.barbarianHomeCampByUnitId[unit.id] || !isAbleToAct(unit)) continue;
+    const mayRaid = (ownerId: string): boolean =>
+      canTurnIndependentThreatOn(state, ownerId, `barbarian:${unit.id}`)
+      && canBarbarianPressureEngage(state, unit, ownerId);
+    if (canRaidTileUnder(field, unit, mayRaid)) {
+      pillageOrders.push({ unitId: unit.id, tileKey: hexKey(unit.position) });
+      continue;
+    }
+    const sensed = perceiveLocally('barbarian', state.map, perceivable, {
+      actorId: unit.id,
+      origins: [unit.position],
+      radius: BARBARIAN_SENSE_RADIUS,
+      isOwn: owner => owner === 'barbarian',
+    }).foreignUnits;
+    const strikes = planFocusStrikes(
+      [unit],
+      sensed.filter(foe => mayRaid(foe.owner)),
+      (attacker, defender) => canAttackByProfileOnMap(attacker, defender, state.map)
+        && isWorthStriking(attacker, defender, senses.forecast, BARBARIAN_MIN_TRADE),
+      senses.forecast,
+    );
+    if (strikes.length > 0) {
+      attackOrders.push(...strikes);
+      continue;
+    }
+    const hurt = unit.health < retreatBelow;
+    // Wounded, soldiers on it and no camp to run to: it stands its ground.
+    if (hurt && sensed.some(foe => UNIT_DEFINITIONS[foe.type].strength > 0
+      && mapDistance(state.map, unit.position, foe.position) <= 2)) continue;
+    const quarry = hurt ? undefined : roamerQuarry(field, unit, sensed, BARBARIAN_SENSE_RADIUS, mayRaid);
+    const goal = quarry && mapDistance(state.map, unit.position, quarry) > 1 ? quarry : roamingGoal(field, unit);
+    march(unit, goal && marchStep(field, unit, goal));
   }
 
   return {
     updatedCamps: campTick.updatedCamps,
     spawnedUnits,
     moveOrders,
+    marchRoutes,
     attackOrders,
     cityAttackOrders,
     pillageOrders,

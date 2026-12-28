@@ -320,7 +320,8 @@ describe('processPurposefulBarbarians', () => {
     }
 
     expect(new Set(visited).size).toBe(visited.length);
-    expect(visited).toContain('5,3');
+    // The first full turn's march (#2312) goes through the gap at 5,3 and comes out beyond the wall.
+    expect(visited[0]).toBe('6,3');
   });
 
   it('adopts a nearby raider and prefers an exposed worker over a farther city', () => {
@@ -592,9 +593,10 @@ describe('processPurposefulBarbarians', () => {
     });
 
     expect(fixtureValue(result.opponentAI.barbarianCamps['camp-a-alt-4']).phase).toBe('withdrawing');
+    // Its whole movement homeward, which carries it onto the camp (#2312).
     expect(result.moveOrders).toContainEqual({
       unitId: raider.id,
-      toCoord: { q: 6, r: 5 },
+      toCoord: { q: 5, r: 5 },
     });
   });
 
@@ -625,7 +627,7 @@ describe('processPurposefulBarbarians', () => {
     garrison.id = 'garrison';
     state.units = { raider, garrison };
     state.cities.town = {
-      id: 'town', owner: 'player', position: { q: 12, r: 5 }, hp: 30,
+      id: 'town', owner: 'player', position: { q: 12, r: 5 }, hp: 30, buildings: [],
     } as never;
     owned(state.civilizations, 'player').cities = ['town'];
     owned(state.civilizations, 'player').units = ['garrison'];

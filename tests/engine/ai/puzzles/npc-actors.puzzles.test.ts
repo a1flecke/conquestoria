@@ -105,8 +105,50 @@ const barbarians: Puzzle[] = [
       { player: ADVANCED },
     ),
     solved: run => hurt(run, 'prey'),
-    gap: 'found by #2306: a raider compares base strengths and ignores how badly the defender is hurt',
   },
+  // --- #2312: strays, joint blows, a guard left at home, and raiders that fend for themselves ---
+  ...(['warrior', 'archer'] as const).map((type): Puzzle => ({
+    name: `a ${type} that strayed out of every camp's reach heads back toward one`,
+    turn: 'world',
+    board: () => world({ width: 24, camps: [{ id: 'camp-1', at: at(14, 5) }], pieces: [piece('stray', type, 'barbarian', at(3, 5))] }),
+    solved: run => distanceTo(run, 'stray', at(14, 5)) < mapDistance(run.before.map, at(3, 5), at(14, 5)),
+  })),
+  ...(['warrior', 'archer'] as const).map((type): Puzzle => ({
+    name: `a ${type} raider with no camp left does not stand still`,
+    turn: 'world',
+    board: () => world({ pieces: [piece('stray', type, 'barbarian', at(5, 5))] }),
+    solved: run => moved(run, 'stray'),
+  })),
+  {
+    name: 'a camp with three raiders keeps one at home while the others go for a worker',
+    turn: 'world',
+    rounds: 2,
+    board: () => raid([
+      piece('one', 'warrior', 'barbarian', at(8, 5)), piece('two', 'warrior', 'barbarian', at(7, 5)),
+      piece('three', 'warrior', 'barbarian', at(8, 4)), piece('prey', 'worker', 'player', at(2, 5)),
+    ]),
+    solved: run => {
+      const raiders = ['one', 'two', 'three'];
+      return raiders.filter(id => distanceTo(run, id, RAIDERS.at) <= 1).length === 1
+        && raiders.filter(id => distanceTo(run, id, at(2, 5)) <= 2).length === 2;
+    },
+  },
+  {
+    name: 'two raiders strike the one warrior they can bring down',
+    turn: 'world',
+    board: () => raid([
+      piece('one', 'warrior', 'barbarian', at(6, 5)), piece('two', 'warrior', 'barbarian', at(5, 4)),
+      // More than one blow will take, less than two.
+      piece('fresh', 'warrior', 'player', at(6, 4)), piece('weak', 'warrior', 'player', at(5, 5), 75),
+    ]),
+    solved: run => gone(run, 'weak') && untouched(run, 'fresh'),
+  },
+  ...(['farm', 'mine'] as const).map((improvement): Puzzle => ({
+    name: `a raider wrecks the ${improvement} it stands on`,
+    turn: 'world',
+    board: () => raid([piece('raider', 'warrior', 'barbarian', at(5, 5))], { tiles: { '5,5': { improvement, owner: 'player' } } }),
+    solved: run => run.after.map.tiles['5,5']!.improvement !== improvement,
+  })),
 ];
 
 // --- Beasts ---

@@ -17,6 +17,8 @@ import { processPurposefulBarbarians } from '@/systems/barbarian-system';
 import { planPurposefulMinorCivTurn } from '@/systems/minor-civ-system';
 import { resolveUnitVsUnitAttack } from '@/systems/attack-targeting';
 import { resolveUnitMoveIntent } from '@/systems/unit-movement-validation';
+import { executeValidatedUnitMove } from '@/systems/unit-movement-system';
+import type { GameState } from '@/core/types';
 import { assertGameStateInvariants } from '../../../helpers/game-state-invariants';
 import {
   addBoar, boardSpec, buildBoard, buildSeaBoard, emptyLand, PROPERTY_SEED, seaSpec,
@@ -51,8 +53,18 @@ describe('zero illegal intent (#2301)', () => {
   test.prop([boardSpec()], { seed: PROPERTY_SEED, numRuns: 150 })('barbarian moves and attacks are legal', spec => {
     const state = buildBoard(spec);
     const planned = processPurposefulBarbarians(state);
+    // A march is walked a tile at a time (#2312), after the marches ordered before it.
+    let marched: GameState = state;
     for (const order of planned.moveOrders) {
-      expect(resolveUnitMoveIntent(state, order.unitId, order.toCoord, { actor: 'world' })).toMatchObject({ ok: true });
+      for (const step of planned.marchRoutes[order.unitId]!) {
+        const move = resolveUnitMoveIntent(marched, order.unitId, step, { actor: 'world' });
+        expect(move).toMatchObject({ ok: true });
+        if (!move.ok) break;
+        const result = executeValidatedUnitMove(marched, move.command);
+        expect(result.ok).toBe(true);
+        if (!result.ok || result.stopReason) break;
+        marched = result.state;
+      }
       worldOrders += 1;
     }
     for (const order of planned.attackOrders) {
