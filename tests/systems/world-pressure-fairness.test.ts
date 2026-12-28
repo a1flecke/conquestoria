@@ -8,7 +8,7 @@ import { EventBus } from '@/kernel/event-bus';
 import { processCrisisScheduler } from '@/systems/crisis-system';
 import { processImprovementTurns } from '@/systems/improvement-turn-system';
 import { processStampedeScheduling } from '@/systems/stampede-system';
-import { getEraAdvancementTechs, resolveCivilizationEra } from '@/systems/tech-definitions';
+import { getEraAdvancementTechs, resolveCivilizationEra } from '@/domain/research/civilization-era.queries';
 import { createMicroBoard } from '../helpers/micro-board';
 
 // #529 MR3: with `aiPressure: 'full'` an AI civilization is pressed as hard as the human. #2300 (ai-10x) proves it

@@ -4,8 +4,8 @@ import { techBlockedRoles } from '@/engine/ai/ai-blocked-needs';
 import { NATIONAL_INTENT_POSTURE } from '@/engine/ai/ai-national-intent-posture';
 import { planAIResearch, type AIResearchPlanningContext } from '@/engine/ai/ai-research';
 import type { AIForceDemand } from '@/engine/ai/ai-unit-assignment';
-import { TECH_TREE } from '@/systems/tech-definitions';
-import { createTechState } from '@/systems/tech-system';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
+import { createTechState } from '@/domain/research/research.commands';
 
 function demand(role: AIForceDemand['role'], overrides: Partial<AIForceDemand> = {}): AIForceDemand {
   return { role, desired: 1, assigned: 0, missing: 1, priority: 90, shortfallBySource: shortOf(['objective-readiness']), ...overrides };

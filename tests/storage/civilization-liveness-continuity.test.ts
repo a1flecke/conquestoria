@@ -31,7 +31,7 @@ import { getActiveHumanPlayers } from '@/engine/turn/turn-cycling';
 import { serializeSaveFile, parseSaveFile } from '@/adapters/storage/save-file-transfer';
 import { hexKey } from '@/kernel/hex-utils';
 import { getWrappedHexNeighbors } from '@/kernel/deterministic-hex-plane';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { expectViewerSafety, expectHotSeatDifferential } from '../helpers/viewer-safety';
 import { loadUnitOntoTransport, unloadUnitFromTransport } from '@/systems/transport-system';
 import { simTimeout } from '../helpers/sim-timeout';

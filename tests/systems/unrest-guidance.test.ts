@@ -4,7 +4,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import type { GameState, City, HexCoord } from '@/core/types';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
-import { getEraAdvancementTechs } from '@/systems/tech-definitions';
+import { getEraAdvancementTechs } from '@/domain/research/civilization-era.queries';
 import { getUnrestRecommendations, getTopUnrestLever } from '@/systems/unrest-guidance';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 

@@ -8,7 +8,7 @@ import type { HexCoord, TerrainType, UnitType } from '@/core/types';
 import type { OpponentChallenge } from '@/core/types/ai';
 import type { WorkingState } from '@/core/working-state';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
-import { getEraAdvancementTechs } from '@/systems/tech-definitions';
+import { getEraAdvancementTechs } from '@/domain/research/civilization-era.queries';
 import { createMicroBoard, type MicroBoardOptions } from './micro-board';
 import { owned, ownedPirates } from './owned-state';
 

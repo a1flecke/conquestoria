@@ -11,7 +11,7 @@ import {
   resolveTechPacingBand,
   resolveUnitPacingBand,
 } from '@/systems/pacing-model';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research';
 
 export interface PacingAuditRow {
   id: string;

@@ -29,7 +29,7 @@ import { BASELINE_DIR, CURRENT_AI, loadBaselineAI } from './frozen-ai';
  */
 
 import type { GameState } from '@/core/types';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 
 const ROOT = process.cwd();
 const REPORT_DIR = resolve(ROOT, '.verification/arena');

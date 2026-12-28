@@ -9,7 +9,7 @@ import {
   type ExchangeDamageInput,
 } from '@/systems/combat-system';
 import { buildCombatContextForDefender } from '@/systems/combat-context';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { COMBAT_MAX_HIT } from '@/systems/combat-damage';
 

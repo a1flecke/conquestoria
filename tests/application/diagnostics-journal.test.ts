@@ -14,7 +14,7 @@ import {
 import { createIntentJournal } from '@/application/intent-journal';
 import { applyRecordedIntent, replayIntentWindow } from '@/application/diagnostics-replay';
 import { processTurn } from '@/engine/turn/turn-manager';
-import { getAvailableTechs } from '@/systems/tech-system';
+import { getAvailableTechs } from '@/domain/research/tech.queries';
 import { hexNeighbors } from '@/kernel/deterministic-hex-plane';
 import { resolveUnitMoveIntent } from '@/systems/unit-movement-validation';
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';

@@ -14,7 +14,8 @@ import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/engine/setup/game-state';
 import { getAvailableActions, applyDiplomaticAction } from '@/systems/diplomacy-system';
 import { hasArmsControlTreaty } from '@/systems/diplomacy-treaties';
-import { resolveCivilizationEra, TECH_TREE } from '@/systems/tech-definitions';
+import { resolveCivilizationEra } from '@/domain/research/civilization-era.queries';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { assertPreviewExecutable } from '../helpers/preview-execute-parity';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 

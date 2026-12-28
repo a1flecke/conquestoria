@@ -8,7 +8,7 @@ import { firstStepOnOpenRoute, hexKey, mapDistance, mapNeighbors } from '@/kerne
 import { createRng } from '@/kernel/deterministic-rng';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { VETERANCY_TIERS } from '@/systems/veterancy-tiers';
-import { resolveCivilizationEra } from '@/systems/tech-definitions';
+import { resolveCivilizationEra } from '@/domain/research';
 import { applyResearchGain } from './tech-completion-system';
 import { isOnAnotherLandmass } from '@/domain/world';
 import { lehmerRng } from '@/kernel/deterministic-rng';

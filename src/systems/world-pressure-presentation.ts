@@ -1,7 +1,7 @@
 import type { ActiveCrisis, GameState, HexCoord, CrisisArchetype } from '@/core/types';
 import { getVisibility } from './fog-of-war';
 import { getCrisisFlavor, getCrisisDisplayName } from './crisis-flavor-definitions';
-import { resolveCivilizationEra } from './tech-definitions';
+import { resolveCivilizationEra } from '@/domain/research';
 import { resolvePressureSeverityForCiv, resolveWorldPressureFlags } from '@/domain/civs';
 import { getStampedeStatusForViewer } from './stampede-system';
 import { getRogueElephantHostStatusForViewer } from './rogue-elephant-host-system';

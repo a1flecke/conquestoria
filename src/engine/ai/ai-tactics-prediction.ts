@@ -5,7 +5,7 @@ import type { AIStrategicPlan } from '@/core/types/ai';
 import type { AIOperationalRouting } from './ai-operational-routing';
 import type { AIThreatMap } from './ai-threat-map';
 import { getObservedUnitForViewer } from '@/systems/viewer-intel';
-import { estimateCombatEraForViewer } from '@/systems/era-resolution';
+import { estimateCombatEraForViewer } from '@/domain/research';
 import { resolveUnitVsUnitAttack } from '@/systems/attack-targeting';
 import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';
 import { forecastExpectedCombatResult } from '@/systems/battle-forecast';

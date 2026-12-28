@@ -3,7 +3,7 @@ import type { DiplomaticAction, SettlementTerm, TreatyType } from '@/core/types/
 import { describeWarGoalLabel } from '@/systems/war-goal-system';
 import { getRivalryForViewer } from '@/systems/rivalry-system';
 import type { SendAidFailureReason } from '@/systems/crisis-interaction-system';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research';
 import type { getMinorCivLeaguePresentationForPlayer } from '@/systems/minor-civ-league-presentation';
 import type { DiplomacyPanelCallbacks } from '@/application/panel-views-port';
 

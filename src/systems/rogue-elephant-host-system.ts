@@ -8,7 +8,7 @@ import type { OpponentChallenge } from '@/core/types/ai';
 import { CRISIS_FORCE_OWNER } from '@/kernel/owner-kind';
 import { registerCrisisForce } from '@/systems/crisis-force-system';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
-import { resolveCivilizationEra } from '@/systems/tech-definitions';
+import { resolveCivilizationEra } from '@/domain/research';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { mapDistance } from '@/kernel/hex-utils';

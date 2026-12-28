@@ -6,7 +6,7 @@ import { EventBus } from '@/kernel/event-bus';
 import { foundCity } from '@/systems/city-system';
 import { chooseEventChainOption } from '@/systems/event-chain-choices';
 import { normalizeLoadedState as normalizeLoadedStateForTest } from '@/engine/persistence/save-state-normalization';
-import { getEraAdvancementTechs } from '@/systems/tech-definitions';
+import { getEraAdvancementTechs } from '@/domain/research/civilization-era.queries';
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';
 import type { GameState, HexCoord } from '@/core/types';
 import { owned } from '../helpers/owned-state';

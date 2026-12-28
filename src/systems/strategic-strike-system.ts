@@ -18,7 +18,7 @@ import {
 import { getVisibility } from '@/systems/fog-of-war';
 import { projectUnitForPlayer } from '@/systems/espionage-stealth';
 import { requireMajorCiv, resolveChallengeForCiv, resolvePressureSeverityForCiv, withMajorCiv, withUnit } from '@/domain/civs';
-import { resolveCivilizationEra } from '@/systems/tech-definitions';
+import { resolveCivilizationEra } from '@/domain/research';
 import { hexKey, mapHexesInRange } from '@/kernel/hex-utils';
 
 // #545 spec §7: "an overwhelming, deterministic rawDamage value (large enough to

@@ -18,7 +18,7 @@ import {
   startStampedeWarning,
 } from '@/systems/stampede-system';
 import { hasActiveHerdingInsight } from '@/systems/world-actor-queries';
-import { getEraAdvancementTechs } from '@/systems/tech-definitions';
+import { getEraAdvancementTechs } from '@/domain/research/civilization-era.queries';
 import { owned, ownedAll } from '../helpers/owned-state';
 
 describe('Stampede state', () => {

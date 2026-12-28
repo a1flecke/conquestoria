@@ -27,7 +27,7 @@ import { hexKey } from '@/kernel/hex-utils';
 import { getWrappedHexNeighbors, hexNeighbors } from '@/kernel/deterministic-hex-plane';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { createUnit } from '@/systems/unit-lifecycle';
-import { getEraAdvancementTechs } from '@/systems/tech-definitions';
+import { getEraAdvancementTechs } from '@/domain/research/civilization-era.queries';
 import { advancePlayerCivToEra as setPlayerCivEra, fixtureCoastal } from './helpers/minor-civ-scenario-fixtures';
 import { simTimeout } from '../helpers/sim-timeout';
 import { owned, ownedDiplomacy, ownedFirst } from '../helpers/owned-state';

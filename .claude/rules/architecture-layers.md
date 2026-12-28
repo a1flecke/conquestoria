@@ -39,7 +39,7 @@ The target five-layer architecture and its delivery plan are in GitHub issue #20
   first and `dependsOn` names only lower contexts; `backlog` lists every import that points up the order, with a
   suggested `cut`. `src/core/` is the shared state for now. `./scripts/dev.sh architecture-contexts` compares the map
   with the source.
-- Contexts move one at a time from `src/systems/` to `src/domain/<context>/` (`world` and `civs` have). Once a context has moved,
+- Contexts move one at a time from `src/systems/` to `src/domain/<context>/` (`world`, `civs` and `research` have). Once a context has moved,
   `architecture/context-rules.mjs` enforces:
   - Other code imports it only through its `index.ts`. `src/core/types*` may import its `*.types.ts`. Tests may import
     the file they test.

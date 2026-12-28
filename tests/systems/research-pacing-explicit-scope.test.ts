@@ -2,14 +2,14 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { Tech } from '@/core/types';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import {
   getMetadataComplexityMultiplier,
   getRecommendedTechCost,
   resolveTechPacingBand,
   resolveTechPacingMetadata,
 } from '@/systems/research-pacing-model';
-import { getAuthoredTechPacingScope, TECH_PACING_SCOPE_BY_GROUP } from '@/systems/tech-pacing-scope';
+import { getAuthoredTechPacingScope, TECH_PACING_SCOPE_BY_GROUP } from '@/domain/research/tech-pacing-scope.catalog';
 
 // #1319: research pacing scope is authored structural data. Player-facing text (name, unlock copy) must never be an
 // input to a tech's pacing band, scope, complexity multiplier or recommended cost.

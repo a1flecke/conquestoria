@@ -97,7 +97,7 @@ per-tech inventory. Working rules that came out of converting flat yields:
   state-independent and reads only the public catalog. A new table row is valued automatically; effects owned by
   bespoke code are valued only through the unlocks that carry them.
 - **Player-facing text is not an input to pacing (#1319).** A tech's research-pacing scope is its own `pacing`
-  block or an entry in `src/systems/tech-pacing-scope.ts` (no default; a tech with neither throws).
+  block or an entry in `src/domain/research/tech-pacing-scope.catalog.ts` (no default; a tech with neither throws).
   `tests/systems/research-pacing-explicit-scope.test.ts` pins every tech's band, scope, multiplier and recommended
   cost against `tests/fixtures/research-pacing-characterization.json` and proves rewording `name`/`unlocks` moves
   nothing. A new authored tech must be added to the scope table or given a `pacing` block, and choosing a scope is

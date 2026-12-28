@@ -1,5 +1,5 @@
 import type { GameState } from '@/core/types';
-import { getEffectiveTechCost, getTechById } from '@/systems/tech-system';
+import { getEffectiveTechCost, getTechById } from '@/domain/research';
 import { PRE_V24_TECH_COST_BY_ID } from '../../research-cost-migration-v24';
 
 /**

@@ -18,7 +18,7 @@ import {
   resolveCitySiegeOwner,
 } from '@/systems/city-siege-system';
 import { mapDistance } from '@/kernel/hex-utils';
-import { resolveCivilizationEra } from '@/systems/tech-definitions';
+import { resolveCivilizationEra } from '@/domain/research';
 import { createSimulationRng } from '@/kernel/simulation-rng';
 import { UNIT_DEFINITIONS, getCitySiegeRoleMultiplier } from '@/systems/unit-definitions';
 import { removeUnits } from '@/systems/unit-removal-system';

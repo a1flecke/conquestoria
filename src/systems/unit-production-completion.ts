@@ -11,7 +11,7 @@ import { applyLegendaryWonderTrainingEffects } from '@/systems/legendary-wonder-
 import { MISSIONARY_BASE_CHARGES, MISSIONARY_ZEAL_CHARGES } from '@/systems/religion-definitions';
 import { consumeRecoveredHarnesses } from '@/systems/rogue-elephant-host-system';
 import { consumeHerdingInsight } from '@/systems/stampede-system';
-import { resolveCivilizationEra } from '@/systems/tech-definitions';
+import { resolveCivilizationEra } from '@/domain/research';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { isGeneTherapyEligibleUnitType } from '@/systems/gene-therapy-system';
 import { createUnit } from '@/systems/unit-lifecycle';

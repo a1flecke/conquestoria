@@ -1,5 +1,5 @@
 import { createNewGame } from '@/engine/setup/game-state';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import type { GameState, OpponentChallenge } from '@/core/types';
 import { owned } from '../../helpers/owned-state';
 

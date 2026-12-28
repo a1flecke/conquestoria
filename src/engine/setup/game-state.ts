@@ -42,7 +42,7 @@ import type { HomelandChoice, HomelandOption } from '@/core/types/homeland';
 import { generateBalancedMap } from '@/engine/worldgen/balanced-map-generator';
 import { generateContinentMap } from '@/engine/worldgen/continent-map-generator';
 import { createUnit } from '@/systems/unit-lifecycle';
-import { createTechState } from '@/systems/tech-system';
+import { createTechState } from '@/domain/research';
 import { createVisibilityMap, updateVisibility } from '@/systems/fog-of-war';
 import { withCivilizationContactsFromVisibility } from '@/systems/discovery-system';
 import { spawnBarbarianCamp } from '@/systems/barbarian-camp-placement';

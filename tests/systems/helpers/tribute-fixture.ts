@@ -2,7 +2,7 @@ import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { createNewGame } from '@/engine/setup/game-state';
 import type { GameState, UnitType } from '@/core/types';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { hexKey } from '@/kernel/hex-utils';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { owned, ownedDiplomacy } from '../../helpers/owned-state';

@@ -10,7 +10,7 @@ import { normalizeLoadedState as normalizeLoadedStateForTest } from '@/engine/pe
 import { resolveMajorCityCapture } from '@/systems/city-capture-system';
 import { tagLandmassRegions } from '@/domain/world/landmasses.commands';
 import { calculateProjectedCityYields } from '@/systems/city-work-system';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { hexKey } from '@/kernel/hex-utils';
 import { startStampedeWarning } from '@/systems/stampede-system';
 import type { ActiveCrisis, GameEvents, GameState, HexCoord } from '@/core/types';

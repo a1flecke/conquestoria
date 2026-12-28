@@ -6,7 +6,7 @@ import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { hexKey } from '@/kernel/hex-utils';
 import { hexesInRange } from '@/kernel/deterministic-hex-plane';
 import type { ActiveCrisis, City, GameState, HexCoord, HexTile, OpponentChallenge } from '@/core/types';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { owned } from '../helpers/owned-state';
 
 const CITY_POS: HexCoord = { q: 0, r: 0 };

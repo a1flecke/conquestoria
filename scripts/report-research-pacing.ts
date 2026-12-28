@@ -1,6 +1,6 @@
 import type { PacingBand } from '@/core/types';
 import { requireIndex } from '@/kernel/record-entry';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '../src/domain/research/tech-definitions.catalog';
 import {
   getRecommendedTechTurnWindow,
   getUnitUsefulLifetimeWarnings,

@@ -6,7 +6,7 @@ import type { GameMap, HexCoord, HexTile, ResourceYield } from '@/core/types';
 import { WONDER_DEFINITIONS, getWonderDefinition } from './wonder-definitions';
 import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
 import { createRng } from '@/kernel/deterministic-rng';
-import { applyResearchBonus } from './tech-system';
+import { applyResearchBonus } from '@/domain/research';
 import { recordLegendaryWonderDiscoverySite } from './legendary-wonder-history';
 
 const WONDER_COUNTS = { small: 5, medium: 8, large: 15 } as const;

@@ -4,7 +4,7 @@ import {
   DIMINISHING_RESEARCH_POLICY,
   FULL_CONTRIBUTION_RESEARCH_POLICY,
   getResearchCityWeight,
-} from '@/systems/research-coordination-system';
+} from '@/domain/research/research-coordination.rules';
 
 const issue917 = [9, 8, 8, 8, 7, 5, 5, 4, 1, 1, 1, 1].map((science, index) => ({
   cityId: `city-${index + 1}`,

@@ -2,9 +2,13 @@ import { requireIndex } from '@/kernel/record-entry';
 import type { PacingBand, PacingMetadata, Tech, TrainableUnitEntry } from '@/core/types';
 import { BUILDINGS, TRAINABLE_UNITS } from '@/systems/city-system';
 import { getTerminalCombatUnitReasons } from '@/systems/combat-role-definitions';
-import { TECH_TREE } from '@/systems/tech-definitions';
-import { getAuthoredTechPacingScope } from '@/systems/tech-pacing-scope';
-import { getFrontierPacingProfile, requireEraPacingProfile, type EraPacingProfile } from '@/systems/era-pacing-profiles';
+import {
+  type EraPacingProfile,
+  getAuthoredTechPacingScope,
+  getFrontierPacingProfile,
+  requireEraPacingProfile,
+  TECH_TREE,
+} from '@/domain/research';
 import { clamp } from '@/kernel/compare';
 import { once } from '@/kernel/memoize';
 
@@ -68,13 +72,13 @@ const RESEARCH_BAND_WINDOWS: Record<PacingBand, { early: [number, number]; late:
 };
 /**
  * The effective pacing metadata for a tech: its own `pacing` block, or neutral weights with the scope authored in
- * `tech-pacing-scope.ts`. Scope is never derived from player-facing text (#1319), and a tech with neither is an
+ * `tech-pacing-scope.catalog.ts`. Scope is never derived from player-facing text (#1319), and a tech with neither is an
  * authoring error that fails loudly instead of defaulting.
  */
 export function resolveTechPacingMetadata(tech: Tech): PacingMetadata {
   if (tech.pacing) return tech.pacing;
   const scope = getAuthoredTechPacingScope(tech.id);
-  if (!scope) throw new Error(`Tech ${tech.id} has no pacing block and no authored scope in tech-pacing-scope.ts`);
+  if (!scope) throw new Error(`Tech ${tech.id} has no pacing block and no authored scope in tech-pacing-scope.catalog.ts`);
   return { band: resolveTechPacingBand(tech), role: 'inferred', impact: 1, scope, snowball: 1, urgency: 1, situationality: 1, unlockBreadth: 1 };
 }
 export function getMetadataComplexityMultiplier(metadata: PacingMetadata, options: MetadataComplexityOptions = {}): number {

@@ -11,7 +11,7 @@ import { canGarrisonCity, CONQUEST_UNREST_DURATION, type UnrestPressureRow } fro
 import { getAvailableBuildings } from './city-system';
 import { getEconomyStatusForCiv, getRushBuyQuote } from './economy-system';
 import { getCivHappinessFromResources, getCivAvailableResources } from './resource-acquisition-system';
-import { resolveCivilizationEra } from './tech-definitions';
+import { resolveCivilizationEra } from '@/domain/research';
 import { UNIT_DEFINITIONS } from './unit-definitions';
 import { mapDistance } from '@/kernel/hex-utils';
 import { canConnectCityToCapitalByOwnedRoad, getCitiesConnectedToCapital } from './road-network';

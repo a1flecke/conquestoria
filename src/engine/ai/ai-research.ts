@@ -5,7 +5,7 @@ import type {
   Tech,
   TechState,
 } from '@/core/types';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research';
 import {
   BUILDINGS,
   civHasCoastalCity,

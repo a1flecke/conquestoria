@@ -9,7 +9,7 @@ import { evaluatePeaceConsent } from '@/systems/treaty-consent';
 import { evaluateDiplomacy } from '@/engine/ai/ai-diplomacy';
 import { NATIONAL_INTENT_POSTURE } from '@/engine/ai/ai-national-intent-posture';
 import { makeWarHistoryFixture } from './helpers/war-history-fixture';
-import { resolveCivilizationEra } from '@/systems/tech-definitions';
+import { resolveCivilizationEra } from '@/domain/research/civilization-era.queries';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 /**

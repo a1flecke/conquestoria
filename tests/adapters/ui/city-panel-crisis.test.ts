@@ -5,7 +5,7 @@ import { createCityPanel } from '../../helpers/city-panel';
 import { applyQuarantine, applyRemedy } from '@/systems/crisis-system';
 import { makeWonderPanelFixture } from './helpers/wonder-panel-fixture';
 import type { ActiveCrisis } from '@/core/types';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { simTimeout } from '../../helpers/sim-timeout';
 import { owned } from '../../helpers/owned-state';
 

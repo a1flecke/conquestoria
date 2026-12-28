@@ -122,10 +122,10 @@ const DOWNSTREAM = [
     locals: { nextState: [UNRESOLVED, 'Holds either the input state or the gene-therapy replacement.'] },
     dynamic: { 'bus?.emit': 'Live tech consequence event subscribers vary at runtime.' },
   },
-  { path: 'src/systems/tech-system.ts', caller: 'applyResearchBonus' },
-  { path: 'src/systems/tech-system.ts', caller: 'processResearch' },
+  { path: 'src/domain/research/research.commands.ts', caller: 'applyResearchBonus' },
+  { path: 'src/domain/research/research.commands.ts', caller: 'processResearch' },
   {
-    path: 'src/systems/tech-system.ts', caller: 'sanitizeResearchQueue',
+    path: 'src/domain/research/research.commands.ts', caller: 'sanitizeResearchQueue',
     locals: { valid: [OWNED, 'Fresh array returned to processResearch; its tail becomes the replacement queue.'] },
   },
   {

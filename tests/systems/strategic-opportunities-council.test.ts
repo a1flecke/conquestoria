@@ -12,7 +12,7 @@ import {
 } from '@/systems/strategic-opportunity-presentation';
 import { declareMajorWar } from '@/systems/diplomacy-system';
 import { declareWarGoal } from '@/systems/war-goal-system';
-import { getEraAdvancementTechs } from '@/systems/tech-definitions';
+import { getEraAdvancementTechs } from '@/domain/research/civilization-era.queries';
 import { AI_A, AI_B, HUMAN_A, HUMAN_B } from '../helpers/viewer-knowledge-fixtures';
 import { addCity, pickSites, twoCityWorld } from '../helpers/assessment-fixtures';
 import { expectViewerSafety } from '../helpers/viewer-safety';

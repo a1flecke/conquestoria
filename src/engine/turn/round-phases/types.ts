@@ -2,7 +2,7 @@ import type { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '../../../core/types';
 import type { CivilizationEra } from '@/domain/civs';
 import type { PirateEconomyModifiers } from '@/systems/economy-system';
-import { resolveCivilizationEra } from '@/systems/tech-definitions';
+import { resolveCivilizationEra } from '@/domain/research';
 
 /**
  * The phases of one completed round of world processing (#1240), in the order `ROUND_PHASES` runs them. The ids are

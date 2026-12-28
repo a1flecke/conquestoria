@@ -49,7 +49,7 @@ function runAiTurn(state: GameState, civId: string, bus: EventBus): WorkingState
   const prepared = prepareMajorCivStrategicPlan(structuredClone(working), civId);
   return workingStateOf(processPreparedAITurn(working, prepared, bus).state);
 }
-import { getEraAdvancementTechs } from '@/systems/tech-definitions';
+import { getEraAdvancementTechs } from '@/domain/research/civilization-era.queries';
 import { getAIStrategicRoles } from '@/systems/unit-strategic-roles';
 import { generateAIProductionCandidates } from '@/engine/ai/ai-production';
 import type { ResourceType } from '@/core/types';

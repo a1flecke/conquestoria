@@ -5,7 +5,7 @@ import type { City, GameMap, HexCoord, TerrainType } from '@/core/types';
 import { foundCity } from '@/systems/city-system';
 import { generateMap } from '@/engine/worldgen/map-generator';
 import { hexKey } from '@/kernel/hex-utils';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import {
   getCityTechYields,
   getCivLuxuryTechGold,

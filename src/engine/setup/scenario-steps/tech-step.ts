@@ -1,5 +1,5 @@
 import type { GameState } from '@/core/types';
-import { getTechById } from '@/systems/tech-system';
+import { getTechById } from '@/domain/research';
 import { ScenarioError, type TechStep } from '@/engine/setup/scenario-types';
 import { withMajorCiv } from '@/domain/civs';
 

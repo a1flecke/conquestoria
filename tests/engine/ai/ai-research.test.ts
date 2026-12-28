@@ -2,9 +2,10 @@ import { shortOf } from '../../helpers/force-demand';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import * as researchOutput from '@/systems/research-output-system';
-import { getAvailableTechs, getEffectiveTechCost, processResearch } from '@/systems/tech-system';
+import { getAvailableTechs, getEffectiveTechCost } from '@/domain/research/tech.queries';
+import { createTechState, processResearch } from '@/domain/research/research.commands';
 import { getQueueableResearchIds } from '@/systems/tech-progression';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import {
   applyAIResearch,
   planAIResearch,
@@ -17,7 +18,6 @@ import type {
   Tech,
   TechTrack,
 } from '@/core/types';
-import { createTechState } from '@/systems/tech-system';
 import { TRAINABLE_UNITS, foundCity } from '@/systems/city-system';
 import { prepareMajorCivStrategicPlan } from '@/engine/ai/ai-prepared-turn';
 import { calculateCivResearchOutput } from '@/systems/research-output-system';

@@ -5,7 +5,7 @@ import { formatCityReference } from '@/domain/civs';
 import { getQuestChain, getQuestStepVariant } from './quest-chain-definitions';
 import { MINOR_CIV_DEFINITIONS } from './minor-civ-definitions';
 import { describeQuestObjectiveForPlayer } from './quest-objective-system';
-import { resolveCivilizationEra } from './tech-definitions';
+import { resolveCivilizationEra } from '@/domain/research';
 
 export interface MinorCivQuestPresentation {
   chainName?: string;

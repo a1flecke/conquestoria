@@ -35,7 +35,7 @@ import { buildViewerMilitaryIntel, estimatePerceivedCivStrength } from './diplom
 import { BORDER_TENSION_RADIUS, getBorderTensionCities, hasBorderTension, type BorderTensionKnowledge } from './border-tension';
 import { classifyTerritorialRelation } from './territorial-access';
 import { hexKey, mapDistance, mapHexesInRange } from '@/kernel/hex-utils';
-import { resolveCivilizationEra } from './tech-definitions';
+import { resolveCivilizationEra } from '@/domain/research';
 import { UNIT_DEFINITIONS } from './unit-definitions';
 import { findPath } from './unit-pathfinding';
 import { evaluateBorderWithdrawalConsent } from '@/systems/border-withdrawal-consent';

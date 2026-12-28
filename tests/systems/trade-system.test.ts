@@ -23,7 +23,7 @@ import { recordRouteOnlyAllowance } from '@/systems/commerce-permissions';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { UNIT_DESCRIPTIONS } from '@/systems/unit-descriptions';
 import { TRAINABLE_UNITS, PRODUCTION_ICONS } from '@/systems/city-system';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import type { GameState } from '@/core/types';
 import { EventBus } from '@/kernel/event-bus';
 import { advanceRouteRunners } from '@/systems/unit-movement-system';

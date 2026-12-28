@@ -14,7 +14,7 @@ import { getVisibility } from '@/systems/fog-of-war';
 import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
 import { getTrustedLastSeenSnapshots } from '@/systems/viewer-military-intel';
 import { getUnitUnlockTech } from '@/systems/tech-unlock-index';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { TRAINABLE_UNITS } from '@/systems/city-system';
 import { buildDiplomaticStrengthEstimates, estimatePerceivedCivStrength } from '@/systems/diplomatic-strength';
 import { hexKey } from '@/kernel/hex-utils';

@@ -1,11 +1,11 @@
-import { fixtureValue } from '../helpers/fixture-value';
+import { fixtureValue } from '../../helpers/fixture-value';
 import { expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createNewGame } from '@/engine/setup/game-state';
-import { getEraAdvancementTechs, resolveCivilizationEra } from '@/systems/tech-definitions';
-import { resolveCombatEra, resolveNeutralPressureEra } from '@/systems/era-resolution';
-import { owned } from '../helpers/owned-state';
+import { getEraAdvancementTechs, resolveCivilizationEra } from '@/domain/research/civilization-era.queries';
+import { resolveCombatEra, resolveNeutralPressureEra } from '@/domain/research/era-resolution.queries';
+import { owned } from '../../helpers/owned-state';
 
 function advanceCivToEra(state: ReturnType<typeof createNewGame>, civId: string, era: number): void {
   owned(owned(state.civilizations, civId), 'techState').completed = Array.from({ length: era - 1 }, (_, index) => index + 2)
@@ -27,7 +27,7 @@ it('uses the lower participant personal era for combat pacing', () => {
 });
 
 it('routes every AI and minor-civ combat resolution through the shared personal-era resolver', () => {
-  const projectRoot = resolve(__dirname, '..', '..');
+  const projectRoot = resolve(__dirname, '..', '..', '..');
   const callers = [
     // #1879: coastal pirate-response combat moved from basic-ai into ai-pirate-response.
     'src/engine/ai/ai-pirate-response.ts',
@@ -39,7 +39,7 @@ it('routes every AI and minor-civ combat resolution through the shared personal-
 
   for (const caller of callers) {
     const source = readFileSync(resolve(projectRoot, caller), 'utf8');
-    expect(source).toMatch(/import \{[^}]*resolveCombatEra[^}]*\} from ['"](?:@\/systems\/|\.\/)?era-resolution['"]/);
+    expect(source).toMatch(/import \{[^}]*resolveCombatEra[^}]*\} from ['"]@\/domain\/research['"]/);
     expect(source).toMatch(/resolveCombatEra\((?:nextState|next|state),\s*(?:warship|attacker|attackerUnit),\s*(?:adjacentPirate|defender|defenderUnit)\)/);
   }
 });

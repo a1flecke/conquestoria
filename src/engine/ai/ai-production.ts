@@ -8,7 +8,7 @@ import {
 } from '@/systems/city-system';
 import { estimateCityBuildOutput } from '@/systems/city-work-system';
 import { resolveCompletionCarry } from '@/systems/city-turn';
-import { resolveCivilizationEra } from '@/systems/tech-definitions';
+import { getAvailableTechs, resolveCivilizationEra } from '@/domain/research';
 import { directTowardVictory, victoryGrowthScore } from './ai-victory-director';
 import {
   getEconomyStatusForCiv,
@@ -29,7 +29,6 @@ import {
   getFuelRunway,
   setFuelConservationPolicy,
 } from '@/systems/resource-fuel-system';
-import { getAvailableTechs } from '@/systems/tech-system';
 import type { AIForceDemand } from './ai-unit-assignment';
 import { needsFreeQueue, standingSourcesAccept } from './ai-demand-sources';
 import {

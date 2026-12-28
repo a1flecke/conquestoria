@@ -20,7 +20,7 @@ import { mapTileKeys } from '@/domain/world';
 import { createUnit } from './unit-lifecycle';
 import { buildSpawnPlacementIndex, isLegalSpawnTile } from './unit-spawn-placement';
 import { createSimulationRng } from '@/kernel/simulation-rng';
-import { resolveCivilizationEra } from './tech-definitions';
+import { resolveCivilizationEra } from '@/domain/research';
 import { buildUnitOccupancy } from './unit-occupancy';
 
 export const PIRATE_OWNER = 'pirate';

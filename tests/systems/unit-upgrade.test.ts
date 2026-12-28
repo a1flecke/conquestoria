@@ -18,7 +18,8 @@ import {
   foundCity,
   type ProductionCostContext,
 } from '@/systems/city-system';
-import { TECH_TREE, resolveCivilizationEra } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
+import { resolveCivilizationEra } from '@/domain/research/civilization-era.queries';
 import { grantTestResourceAccess } from '../helpers/resource-access-fixtures';
 import { assertAirBaseIntegrity, assertCargoReciprocity } from '../helpers/save-state-invariants';
 import { owned } from '../helpers/owned-state';

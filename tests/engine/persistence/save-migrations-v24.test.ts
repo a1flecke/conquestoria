@@ -1,7 +1,7 @@
 import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
-import { getEffectiveTechCost, getTechById } from '@/systems/tech-system';
+import { getEffectiveTechCost, getTechById } from '@/domain/research/tech.queries';
 import { RECOMMENDED_TECH_COST_BY_ID } from '../../fixtures/research-cost-retune-v24';
 import { CURRENT_SAVE_SCHEMA_VERSION, migrateSaveToCurrent } from '@/engine/persistence/save-migrations';
 import { PRE_V24_TECH_COST_BY_ID } from '@/engine/persistence/research-cost-migration-v24';

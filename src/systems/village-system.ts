@@ -7,7 +7,7 @@ import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
 import { createUnit } from './unit-lifecycle';
 import { buildUnitOccupancy, getUnitIdsAtCoord } from './unit-occupancy';
 import { getBlockingMapEntityKeysForOwner } from './unit-movement-legality';
-import { TECH_TREE, applyResearchBonus, getEffectiveTechCost } from './tech-system';
+import { applyResearchBonus, getEffectiveTechCost, TECH_TREE } from '@/domain/research';
 import { createRng } from '@/kernel/deterministic-rng';
 import { recordLegendaryWonderDiscoverySite } from './legendary-wonder-history';
 import { createUnitForCiv } from './unit-trained-movement-bonus';

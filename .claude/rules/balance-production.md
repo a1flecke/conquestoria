@@ -5,7 +5,7 @@ paths:
   - "src/systems/production-cost-context.ts"
   - "src/systems/planning-system.ts"
   - "src/systems/city-system.ts"
-  - "src/systems/era-resolution.ts"
+  - "src/domain/research/era-resolution.queries.ts"
   - "src/systems/legendary-wonder-system.ts"
   - "src/systems/diplomacy-actions.ts"
   - "src/engine/ai/ai-treasury.ts"
@@ -76,7 +76,7 @@ civilization's own technology-derived era, typed `CivilizationEra`.** `state.era
 a **majority** of living civilizations has reached (`resolveWorldAge`). For a
 civ behind the curve the two differ by more than 2x, and `SETTLER_COST_BY_ERA`
 turns that straight into a wrong price. `resolveCombatEra` and
-`resolveNeutralPressureEra` (`src/systems/era-resolution.ts`) deliberately blend
+`resolveNeutralPressureEra` (`src/domain/research/era-resolution.queries.ts`) deliberately blend
 or fall back to World Age; they are unrelated to production cost, leave them
 alone.
 

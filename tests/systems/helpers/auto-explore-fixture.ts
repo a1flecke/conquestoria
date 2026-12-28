@@ -3,7 +3,7 @@ import type { Draft } from '@/kernel/immutability';
 import { fixtureValue } from '../../helpers/fixture-value';
 import type { Civilization, GameMap, HexCoord, Unit } from '@/core/types';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
-import { createTechState } from '@/systems/tech-system';
+import { createTechState } from '@/domain/research/research.commands';
 import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 
 interface AutoExploreFixtureOptions {

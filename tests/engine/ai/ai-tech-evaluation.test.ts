@@ -6,7 +6,7 @@ import {
   TECH_EFFECT_VALUE_CAP,
 } from '@/engine/ai/ai-tech-evaluation';
 import type { Tech } from '@/core/types';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { BUILDINGS, TRAINABLE_UNITS } from '@/systems/city-system';
 import { buildTechUnlockIndex } from '@/systems/tech-unlock-index';
 import { getRequiredTechIds } from '@/systems/production-prerequisites';

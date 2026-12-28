@@ -2,7 +2,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createSlotIndex } from '@/adapters/ui/dom-slot-index';
 import { createCityPanel } from '../../helpers/city-panel';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { makeWonderPanelFixture } from './helpers/wonder-panel-fixture';
 import { simTimeout } from '../../helpers/sim-timeout';
 import { owned } from '../../helpers/owned-state';

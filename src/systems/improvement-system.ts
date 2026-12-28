@@ -8,7 +8,7 @@ import type {
   TerrainType,
 } from '@/core/types';
 import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research';
 import { getFortificationPlacement } from '@/systems/fortification-system';
 
 // Improvements that only make sense on tiles with a specific resource.

@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import type { NotificationEntry } from '@/core/notification-log';
 import { expect, type Locator, type Page } from '@playwright/test';
 import { GRAND_CONTEST_RULES } from '@/systems/grand-contest-definitions';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 
 // Shared by the #1459 in-game keyboard specs: start the crowded-map fixture campaign with no pointer, and open a
 // panel from its launcher without ever toggling it closed.

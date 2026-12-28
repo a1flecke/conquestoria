@@ -3,7 +3,7 @@ import type { GameState, Unit } from '@/core/types';
 import { afterBlow, createKillMatrix, deathChance, knownHealth, survivingHealth, type Blow } from '@/engine/ai/ai-kill-matrix';
 import * as battleForecast from '@/systems/battle-forecast';
 import { buildCombatContextForDefender, buildObservedCombatContext } from '@/systems/combat-context';
-import { estimateCombatEraForViewer } from '@/systems/era-resolution';
+import { estimateCombatEraForViewer } from '@/domain/research/era-resolution.queries';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { at, piece, scene, type Piece } from './puzzles/puzzle-harness';
 

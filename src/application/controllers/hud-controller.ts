@@ -14,7 +14,7 @@
  * but can only be placed into the DOM after `createGameShell()` has built
  * that toolbar.
  */
-import { getTechById } from '@/systems/tech-system';
+import { getTechById, resolveCivilizationEra } from '@/domain/research';
 import type { GameSession, MapRenderer } from '@/application/ports';
 import type { PanelRouter } from '@/application/panel-router';
 import type { TreasuryDrawer } from '@/application/hud-panel-views';
@@ -24,7 +24,6 @@ import { calculateProjectedCityYields } from '@/systems/city-work-system';
 import { calculateCivResearchOutput } from '@/systems/research-output-system';
 import { calculateCivEconomy, formatGoldHudText } from '@/systems/economy-system';
 import { isGovernanceUnlocked } from '@/systems/governance-opportunity-presentation';
-import { resolveCivilizationEra } from '@/systems/tech-definitions';
 import { getCivHappinessFromResources } from '@/systems/resource-acquisition-system';
 import { isAutonomyActivated } from '@/systems/network-plan-system';
 import { getStrategicArsenal, getStrategicArsenalCapacity } from '@/systems/strategic-arsenal-system';

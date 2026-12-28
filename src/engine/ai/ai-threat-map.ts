@@ -16,7 +16,7 @@ import { forecastCombat } from '@/systems/battle-forecast';
 import { buildObservedCombatContext } from '@/systems/combat-context';
 import { selectDefenderForAttack } from '@/systems/combat-defense-strength';
 import { isUnitConcealedFrom } from '@/systems/concealment';
-import { estimateCombatEraForViewer } from '@/systems/era-resolution';
+import { estimateCombatEraForViewer } from '@/domain/research';
 import { projectUnitForPlayer } from '@/systems/espionage-stealth';
 import { getVisibility } from '@/systems/fog-of-war';
 import { requireIndex } from '@/kernel/record-entry';

@@ -12,7 +12,7 @@ import {
   getContextualProductionCost,
   type ProductionCostContext,
 } from '@/systems/production-cost-context';
-import { resolveCivilizationEra } from './tech-definitions';
+import { resolveCivilizationEra } from '@/domain/research';
 import { hasDiscoveredCity, hasDiscoveredMinorCiv } from './discovery-system';
 import { getVisibility } from './fog-of-war';
 import { mapDistance } from '@/kernel/hex-utils';

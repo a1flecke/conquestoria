@@ -13,7 +13,7 @@ import { buildUnitOccupancy, getUnitIdsAtCoord } from '@/systems/unit-occupancy'
 import { hexKey, mapHexesInRange, mapDistance } from '@/kernel/hex-utils';
 import { deterministicCombatSeed, resolveCombat } from '@/systems/combat-system';
 import { buildCombatContextForDefender } from '@/systems/combat-context';
-import { resolveCombatEra } from '@/systems/era-resolution';
+import { resolveCombatEra } from '@/domain/research';
 import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';
 import { getHostileAirDefenseThreat } from '@/systems/air-defense-system';
 import { withNotification } from '@/core/notification-log';

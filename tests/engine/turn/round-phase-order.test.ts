@@ -61,7 +61,7 @@ import * as autonomy from '@/systems/autonomy-postures';
 import * as networkPlans from '@/systems/network-plan-system';
 import * as cityBarrel from '@/systems/city-system';
 import * as cyber from '@/systems/cyber-warfare-system';
-import * as tech from '@/systems/tech-system';
+import * as tech from '@/domain/research/research.commands';
 import * as healing from '@/systems/unit-healing';
 import * as geneTherapy from '@/systems/gene-therapy-system';
 import * as greatGeneral from '@/systems/great-general-system';

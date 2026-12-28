@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { buildTechAuditInventory } from '../helpers/tech-audit-inventory';
 import { needsDecision, repeatedNicheSignatures } from '../helpers/tech-audit-judgement';
 import { renderTechAuditReport } from '../helpers/tech-audit-report';

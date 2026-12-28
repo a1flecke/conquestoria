@@ -5,7 +5,7 @@ import {
   validateUnitRoleDefinitions,
 } from '@/systems/combat-role-definitions';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 
 describe('combat role definitions', () => {
   it('classifies every trainable unit with readable, typed metadata', () => {

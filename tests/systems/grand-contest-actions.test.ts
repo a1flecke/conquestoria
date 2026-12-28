@@ -2,7 +2,7 @@ import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import type { } from '@/core/types';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { withEconomicStage } from '../helpers/grand-contest-fixture';
 import { evaluateLegacyPath, getEconomicStage3TreasuryThreshold } from '@/systems/legacy-victory-system';
 import {

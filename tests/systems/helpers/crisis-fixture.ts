@@ -3,7 +3,7 @@ import type { ActiveCrisis, City, HexCoord, HexTile, OpponentChallenge } from '@
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { hexKey } from '@/kernel/hex-utils';
 import { createEmptyOpponentAIState } from '@/domain/civs/empty-opponent-ai-state.catalog';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { owned } from '../../helpers/owned-state';
 
 const LANDMASS = 'landmass-1';

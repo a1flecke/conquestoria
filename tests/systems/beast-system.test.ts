@@ -8,7 +8,7 @@ import { generateMap } from '@/engine/worldgen/map-generator';
 import { hexKey } from '@/kernel/hex-utils';
 import { hexDistance } from '@/kernel/deterministic-hex-plane';
 import { createMicroBoard } from '../helpers/micro-board';
-import { startResearch } from '@/systems/tech-system';
+import { startResearch } from '@/domain/research/research.commands';
 import type { BeastLair, Unit } from '@/core/types';
 
 describe('placeBeastLairs', () => {

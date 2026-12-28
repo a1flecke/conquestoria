@@ -6,7 +6,7 @@ paths:
   - "src/systems/unit-movement-*.ts"
   - "src/systems/unit-lifecycle.ts"
   - "src/domain/civs/civ-definitions.catalog.ts"
-  - "src/systems/tech-definitions*.ts"
+  - "src/domain/research/tech-definitions*.ts"
   - "src/systems/*wonder-definitions.ts"
   - "src/systems/national-project*"
   - "src/systems/great-general-abilities.ts"

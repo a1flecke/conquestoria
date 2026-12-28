@@ -1,8 +1,8 @@
-import type { Tech } from '@/core/types';
+import type { Tech } from './tech.types';
 
 // Relocated stub — same values as original to preserve existing tests.
 // MR10 re-homed global-logistics/nuclear-theory/mass-media/digital-surveillance to the
-// eras their names actually belong to (see tech-definitions-eras8/9/10.ts) now that
+// eras their names actually belong to (see tech-definitions-eras8/9/10.catalog.ts) now that
 // nothing depends on them as legendary-wonder gates. amphibious-warfare stays era 5 —
 // troop_transport timing there is deliberate.
 const RELOCATED_STUBS: Tech[] = [

@@ -29,7 +29,7 @@ import {
 import type { GameState } from '@/core/types';
 import type { DiplomacyState } from '@/core/types/diplomacy';
 import { makeBreakawayFixture } from './helpers/breakaway-fixture';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { foundCity } from '@/systems/city-system';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 

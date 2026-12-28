@@ -11,8 +11,14 @@ import {
   type TechProgressionNode,
   type TechTreeZoom,
 } from '@/systems/tech-progression';
-import { TECH_TREE, getTechById, getEffectiveTechCost } from '@/systems/tech-system';
-import { getEraAdvancementFraction, getEraAdvancementTechs, resolveCivilizationEra } from '@/systems/tech-definitions';
+import {
+  getEffectiveTechCost,
+  getEraAdvancementFraction,
+  getEraAdvancementTechs,
+  getTechById,
+  resolveCivilizationEra,
+  TECH_TREE,
+} from '@/domain/research';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { evaluateProductionPrerequisites } from '@/systems/production-prerequisites';
 import { getUnitRolePresentation } from '@/adapters/ui/unit-role-presentation';

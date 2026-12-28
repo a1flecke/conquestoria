@@ -33,7 +33,7 @@ import { createDefaultMinorCivEconomyState } from '@/systems/minor-civ-economy-s
 import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
 import { createMinorCivLeagueState } from '@/systems/minor-civ-league-system';
 import { initializeMaterialState } from '@/systems/resource-material-state';
-import { createTechState } from '@/systems/tech-system';
+import { createTechState } from '@/domain/research/research.commands';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { assertGameStateInvariants } from './game-state-invariants';
 

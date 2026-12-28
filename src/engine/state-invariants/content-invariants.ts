@@ -1,7 +1,7 @@
 import type { GameState } from '@/core/types';
 import { BUILDINGS } from '@/systems/city-system';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research';
 import { isLegendaryQueueItem } from '@/systems/legendary-wonder-production';
 import { hexKey } from '@/kernel/hex-utils';
 import { getCivilizationLiveness } from '@/domain/civs';

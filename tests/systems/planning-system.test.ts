@@ -6,8 +6,8 @@ import { getQueueableProductionForCity } from '@/systems/city-production-eligibi
 import { makeLegendaryWonderFixture } from './helpers/legendary-wonder-fixture';
 import { BUILDINGS, foundCity, TRAINABLE_UNITS } from '@/systems/city-system';
 import { generateMap } from '@/engine/worldgen/map-generator';
-import { createTechState } from '@/systems/tech-system';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { createTechState } from '@/domain/research/research.commands';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import {
   enqueueCityProduction,
   enqueueResearch,

@@ -3,7 +3,7 @@ import type { AIStrategicPlan } from '@/core/types/ai';
 import type { GameState, HexCoord, UnitType } from './ai-perception';
 import { forecastCombat } from '@/systems/battle-forecast';
 import { buildObservedCombatContext } from '@/systems/combat-context';
-import { estimateCombatEraForViewer } from '@/systems/era-resolution';
+import { estimateCombatEraForViewer } from '@/domain/research';
 import { mapNeighbors } from '@/kernel/hex-utils';
 import { COMBAT_FATIGUE_HEAL_MULTIPLIER, HEAL_IN_CITY } from '@/systems/unit-healing';
 import { createUnit } from '@/systems/unit-lifecycle';

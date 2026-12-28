@@ -1,5 +1,5 @@
 import type { GameState } from '@/core/types';
-import { getEffectiveTechCost, getTechById } from '@/systems/tech-system';
+import { getEffectiveTechCost, getTechById } from '@/domain/research';
 
 /**
  * Schema 30 (#986) — Interstellar Launch Program's `requiresBuildings:

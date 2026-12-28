@@ -1,7 +1,7 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { expect, test, type ConsoleMessage, type Page, type TestInfo } from '@playwright/test';
 import { hexKey } from '@/kernel/hex-utils';
-import { getAvailableTechs } from '@/systems/tech-system';
+import { getAvailableTechs } from '@/domain/research/tech.queries';
 import { installAutosave } from './helpers/save-fixture';
 import { openPrimaryPanel } from './helpers/primary-action-bar';
 import { addAuditCompact, makeMinorCivLeagueAuditFixture } from '../systems/helpers/minor-civ-league-audit-fixture';

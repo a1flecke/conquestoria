@@ -1,4 +1,4 @@
-import type { Tech } from '@/core/types';
+import type { Tech } from './tech.types';
 
 // Era 13 deliberately remains a two-node continuation for every existing track.
 // Effect text here is paired with canonical runtime wiring in the MR5 vertical slices.

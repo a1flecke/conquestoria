@@ -1,5 +1,5 @@
 import type { City, CityMaturity } from '@/core/types';
-import { getTechById } from './tech-system';
+import { getTechById } from '@/domain/research';
 
 export interface CityMaturityDefinition {
   id: CityMaturity;

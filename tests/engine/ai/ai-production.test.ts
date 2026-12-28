@@ -18,7 +18,8 @@ import type {
 import { createNewGame } from '@/engine/setup/game-state';
 import { getFuelConservationPolicy } from '@/systems/resource-fuel-system';
 import { grantTestResourceAccess, revokeTestResourceAccess } from '../../helpers/resource-access-fixtures';
-import { TECH_TREE, resolveCivilizationEra } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
+import { resolveCivilizationEra } from '@/domain/research/civilization-era.queries';
 import {
   BUILDINGS,
   TRAINABLE_UNITS,
@@ -206,7 +207,7 @@ describe('strategicArsenalValueScore (#545)', () => {
     ownedDiplomacy(owned(state.civilizations, 'ai-1')).atWarWith = ['player'];
     // A believable era-10/11 production city, not this fixture's bare freshly-founded
     // default (near-zero yields) -- matches the ~22/turn baseline
-    // era-pacing-profiles.ts calibrates marquee-band items like warhead against.
+    // era-pacing-profiles.catalog.ts calibrates marquee-band items like warhead against.
     owned(state.cities, 'city-a').buildings.push('nuclear_arsenal', 'workshop');
 
     const warhead = generateAIProductionCandidates(state, 'ai-1', 'city-a', [], aggressive)

@@ -1,5 +1,5 @@
 import type { GameState } from '@/core/types';
-import { resolveWorldAge } from '@/systems/tech-definitions';
+import { resolveWorldAge } from '@/domain/research';
 import { migrateLegacyBasedAircraft } from './legacy-aircraft';
 
 /**

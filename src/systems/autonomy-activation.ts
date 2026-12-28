@@ -1,5 +1,5 @@
 import type { GameState } from '@/core/types';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research';
 import { once } from '@/kernel/memoize';
 
 // The Era 13 ids, built once: the check below runs over every completed tech, and a catalogue `find` per tech made it quadratic.

@@ -50,7 +50,7 @@ import {
   type DiplomacyActionContext,
   type DiplomaticActionDenialReason,
 } from '@/systems/diplomacy-actions';
-import { resolveCivilizationEra } from '@/systems/tech-definitions';
+import { resolveCivilizationEra } from '@/domain/research';
 import {
   enqueuePeaceRequest,
   enqueueTreatyProposal,

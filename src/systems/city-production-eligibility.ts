@@ -2,7 +2,7 @@ import type { Building, GameState, TrainableUnitEntry, ResourceType } from '@/co
 import { getAvailableBuildings, getTrainableUnitsForCity, cityFollowsOwnFaith } from '@/systems/city-availability';
 import { getReservedNationalProjectKeys } from '@/systems/national-project-system';
 import { getCivAvailableResources } from '@/systems/resource-acquisition-system';
-import { resolveCivilizationEra } from '@/systems/tech-definitions';
+import { resolveCivilizationEra } from '@/domain/research';
 import { getArsenalStatus } from '@/systems/strategic-arsenal-system';
 import { getCapitalCityId } from '@/domain/civs';
 import { evaluateMaterialFunding, getMaterialRecipe } from '@/systems/resource-material-costs';

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { City, GameMap } from '@/core/types';
-import { TECH_TREE } from '@/systems/tech-definitions';
-import { TECH_YIELD_MODIFIERS, getFoundingBonusFood } from '@/systems/tech-yield-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
+import { TECH_YIELD_MODIFIERS } from '@/domain/research/tech-yield-definitions.catalog';
+import { getFoundingBonusFood } from '@/domain/research/founding-bonus.queries';
 import { isPositionCoastal } from '@/systems/city-lifecycle';
 import {
   getCityTechYields,

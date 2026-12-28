@@ -5,7 +5,8 @@ import { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import { processPreparedAITurn } from '@/engine/ai/basic-ai';
 import { prepareMajorCivStrategicPlan } from '@/engine/ai/ai-prepared-turn';
-import { resolveCivilizationEra, resolveWorldAge, TECH_TREE } from '@/systems/tech-definitions';
+import { resolveCivilizationEra, resolveWorldAge } from '@/domain/research/civilization-era.queries';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 
 const LAGGARD = 'ai-1';

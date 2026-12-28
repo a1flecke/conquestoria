@@ -10,7 +10,7 @@ import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';
 import { hasFoughtRecently } from '@/systems/unit-healing';
 import { computeRatioDamage } from '@/systems/combat-damage';
 import { foundCity } from '@/systems/city-system';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { healUnitForTurn } from '@/systems/unit-modifier-system';
 import { renderSelectedUnitInfo } from '@/adapters/ui/selected-unit-info';

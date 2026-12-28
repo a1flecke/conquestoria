@@ -15,7 +15,7 @@ import { getTributeDemandEligibility, getTributeDemandStanding, getTributeStreng
 import { estimatePerceivedCivStrength, type ViewerMilitaryIntel } from '@/systems/diplomatic-strength';
 import { classifyOwner } from '@/kernel/owner-kind';
 import { isAtWar, type KnownMap, type MajorCivView, requireMajorCiv } from '@/domain/civs';
-import { resolveCivilizationEra } from '@/systems/tech-definitions';
+import { resolveCivilizationEra } from '@/domain/research';
 import { hexKey, mapDistance, mapHexesInRange } from '@/kernel/hex-utils';
 import { getMovementCost } from '@/systems/unit-movement-cost';
 import { findPath } from '@/systems/unit-pathfinding';

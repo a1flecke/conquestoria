@@ -14,7 +14,7 @@ import {
   GRADUATION_CADENCE_TURNS,
   MINOR_CIV_GRADUATION_TUNING,
 } from '@/systems/minor-civ-graduation-rules';
-import { resolveCivilizationEra, resolveWorldAge } from '@/systems/tech-definitions';
+import { resolveCivilizationEra, resolveWorldAge } from '@/domain/research/civilization-era.queries';
 import { simTimeout } from '../helpers/sim-timeout';
 import {
   advancePlayerCivToEra,

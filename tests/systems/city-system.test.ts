@@ -30,7 +30,7 @@ import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { UNIT_DESCRIPTIONS } from '@/systems/unit-descriptions';
 import { generateMap } from '@/engine/worldgen/map-generator';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { createNewGame } from '@/engine/setup/game-state';
 import { civilizationEraFromNumber } from '@/domain/civs/era.queries';
 

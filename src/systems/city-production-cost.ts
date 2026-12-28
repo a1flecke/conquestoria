@@ -11,7 +11,7 @@ import { getUnitRoleDefinition } from './combat-role-definitions';
 import { getLegendaryWonderProductionCost } from './legendary-wonder-production';
 import { getResourceAdvantageMultiplier, selectSoftMaterialTermsFromInputs } from './resource-advantages';
 import { isSpyUnitType } from './spy-unit-types';
-import { TECH_COST_DISCOUNTS } from './tech-yield-definitions';
+import { TECH_COST_DISCOUNTS } from '@/domain/research';
 import { UNIT_CLASS_BY_TYPE, isMilitaryUnitType, type UnitClass } from './unit-modifier-definitions';
 import { type CivilizationEra, civilizationEraFromNumber } from '@/domain/civs';
 

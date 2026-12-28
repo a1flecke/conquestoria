@@ -16,7 +16,7 @@ import { buildProductionCostContext, getProductionCostForCivItem } from '@/syste
 import { assignCityFocus, setCityWorkedTile } from '@/systems/city-work-system';
 import { hexKey } from '@/kernel/hex-utils';
 import { hexNeighbors } from '@/kernel/deterministic-hex-plane';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { CITY_LEVY_GOLD_BONUS, setCityLevy } from '@/systems/city-levy-system';
 import { grantTestResourceAccess } from '../../helpers/resource-access-fixtures';
 import { collectText, makeWonderPanelFixture } from './helpers/wonder-panel-fixture';

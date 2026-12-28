@@ -1,4 +1,4 @@
-import type { Tech } from '@/core/types';
+import type { Tech } from './tech.types';
 
 const ERA_10_TECHS: Tech[] = [
   // MILITARY (2)
@@ -27,7 +27,7 @@ const ERA_10_TECHS: Tech[] = [
     unlocksBuildings: ['atomic_laboratory'], era: 10 },
   // MR10: re-homed from a stub — nuclear-theory is no longer a legendary-wonder gate.
   // Give it a real effect instead of sitting inert as pure flavor text (see cityFlat
-  // row in tech-yield-definitions.ts).
+  // row in tech-yield-definitions.catalog.ts).
   { id: 'nuclear-theory', name: 'Nuclear Theory', track: 'science', cost: 2080,
     prerequisites: ['quantum-theory'],
     unlocks: ['+2 science in cities with an atomic laboratory'], era: 10, countsForEraAdvancement: false },

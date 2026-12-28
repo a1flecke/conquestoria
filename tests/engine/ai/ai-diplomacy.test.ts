@@ -10,7 +10,7 @@ import { setMinorCivWarState } from '@/systems/minor-civ-actions';
 import { isMinorCivAtWar } from '@/domain/civs/minor-civ-hostility.queries';
 import { foundCity } from '@/systems/city-system';
 import { createUnit } from '@/systems/unit-lifecycle';
-import { getEraAdvancementTechs } from '@/systems/tech-definitions';
+import { getEraAdvancementTechs } from '@/domain/research/civilization-era.queries';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import type { GameState } from '@/core/types';
 import type { MilitaryStrengthEstimate } from '@/systems/diplomatic-strength';

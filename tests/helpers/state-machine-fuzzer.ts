@@ -8,7 +8,9 @@ import { runCampaignRound } from '@/application/controllers/turn-round-replay';
 import { createSimulationRng } from '@/kernel/simulation-rng';
 import { executeUnitMove } from '@/systems/unit-movement-system';
 import { applyPillageToState } from '@/systems/pillage-system';
-import { getAvailableTechs, startResearch, sanitizeResearchQueue, TECH_TREE } from '@/systems/tech-system';
+import { getAvailableTechs } from '@/domain/research/tech.queries';
+import { sanitizeResearchQueue, startResearch } from '@/domain/research/research.commands';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { enqueueResearch, moveQueuedId, removeQueuedId } from '@/systems/planning-system';
 import { getQueueableProductionForCity } from '@/systems/city-production-eligibility';
 import {

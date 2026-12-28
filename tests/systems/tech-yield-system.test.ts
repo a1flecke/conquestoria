@@ -17,8 +17,9 @@ import {
   getRoadTileTechGold,
   getConnectedCityTechGold,
 } from '@/systems/tech-yield-system';
-import { TECH_YIELD_MODIFIERS, TECH_COST_DISCOUNTS, getFoundingBonusFood } from '@/systems/tech-yield-definitions';
-import { TECH_TREE } from '@/systems/tech-definitions';
+import { TECH_COST_DISCOUNTS, TECH_YIELD_MODIFIERS } from '@/domain/research/tech-yield-definitions.catalog';
+import { getFoundingBonusFood } from '@/domain/research/founding-bonus.queries';
+import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { BUILDINGS, foundCity } from '@/systems/city-system';
 import { calculateCityYields } from '@/systems/resource-system';
 import { generateMap } from '@/engine/worldgen/map-generator';

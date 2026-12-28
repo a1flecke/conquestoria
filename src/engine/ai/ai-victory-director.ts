@@ -10,7 +10,7 @@ import { getEconomyStatusForCiv } from '@/systems/economy-system';
 import { readLegendaryWonderDefinitions } from '@/systems/legendary-wonder-definitions';
 import { getShownEconomicTreasuryTargetForViewer, projectLegacyVictoryHubForViewer } from '@/systems/legacy-victory-presentation';
 import { calculateCivResearchOutput } from '@/systems/research-output-system';
-import { TECH_TREE, resolveCivilizationEra } from '@/systems/tech-definitions';
+import { resolveCivilizationEra, TECH_TREE } from '@/domain/research';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { getWorldRaceDefinition } from '@/systems/world-race-definitions';
 import { getPersonalityLegacyAffinities } from './ai-legacy-pursuit';

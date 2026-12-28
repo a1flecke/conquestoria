@@ -11,7 +11,7 @@
 // `event-chain-definitions.test.ts`.
 import type { EventChainKind, GameState } from '@/core/types';
 import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
-import { resolveCivilizationEra } from './tech-definitions';
+import { resolveCivilizationEra } from '@/domain/research';
 
 export interface EventChainOptionDefinition {
   id: string;
