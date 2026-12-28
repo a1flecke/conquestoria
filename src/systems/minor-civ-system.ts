@@ -6,12 +6,7 @@ import {
   createEmptyOpponentAIState,
   getOwnedUnitCount,
   isMinorCivAtWar,
-  isMinorCivHostileToOwner,
-  type MinorCivView,
-  OPPONENT_CHALLENGE_PROFILES,
-  perceiveLocally,
   replaceCity,
-  resolveOpponentChallenge,
   retireMinorCiv,
   updateMajorCiv,
   withCity,
@@ -30,9 +25,7 @@ import type {
   City,
   Unit,
 } from '@/core/types';
-import type { AIObjectiveTarget, AIStrategicPlan } from '@/core/types/ai';
 import type { EventBus } from '@/kernel/event-bus';
-import { isAlwaysHostilePair } from '@/kernel/owner-kind';
 import { MINOR_CIV_DEFINITIONS } from './minor-civ-definitions';
 import { createSimulationRng } from '@/kernel/simulation-rng';
 import { resolveCombatEra, resolveNeutralPressureEra, resolveWorldAge } from '@/domain/research';
@@ -41,20 +34,14 @@ import { applyVassalageWarConsequences } from './diplomacy-system';
 import {
   hexKey,
   mapDistance,
-  mapNeighbors,
-  firstStepOnOpenRoute,
 } from '@/kernel/hex-utils';
-import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { createUnit, resetUnitTurn } from './unit-lifecycle';
 import { findCityUnitSpawnTile } from './unit-spawn-placement';
 import { foundCity } from './city-system';
 import { collectUsedCityNames } from './city-name-system';
 import { generateQuest } from './quest-system';
 import { createDefaultMinorCivEconomyState, processMinorCivEconomyTurn } from './minor-civ-economy-system';
-import { deterministicCombatSeed, resolveCombat } from './combat-system';
-import { buildCombatContextForDefender } from './combat-context';
 import { hasDiscoveredMinorCiv } from './discovery-system';
-import { canAttackByProfileOnMap } from './attack-targeting';
 import {
   type ChainTransition,
   emitMinorCivQuestTransitions,
@@ -62,11 +49,6 @@ import {
   isMinorCivAllianceActive,
   reconcileMinorCivQuestTurn,
 } from './quest-chain-system';
-import { executeUnitMove } from './unit-movement-system';
-import { getBlockingMapEntityKeysForOwner } from './unit-movement-legality';
-import { canUnitAttackTarget, resolveUnitVsUnitAttack } from './attack-targeting';
-import { applyCombatOutcomeToState } from './combat-reward-system';
-import { buildCombatPresentation } from './viewer-event-presentation';
 import {
   applyRegionalGrievanceForMinorCivConquest,
   processMinorCivCoalitionsTurn,
@@ -79,7 +61,12 @@ import {
 } from './minor-civ-league-system';
 import { removeUnits } from '@/systems/unit-removal-system';
 import { settleStrandedUnits } from '@/systems/unit-spawn-placement';
-import { createStartQualityIndex, getPolarRowBand, isGeographicMapScript, isOnAnotherLandmass } from '@/domain/world';
+import { executePurposefulMinorCivOrders, planPurposefulMinorCivTurn } from './minor-civ-tactics';
+import { deterministicCombatSeed, resolveCombat } from './combat-system';
+import { buildCombatContextForDefender } from './combat-context';
+import { canAttackByProfileOnMap } from './attack-targeting';
+import { getBlockingMapEntityKeysForOwner } from './unit-movement-legality';
+import { createStartQualityIndex, getPolarRowBand, isGeographicMapScript } from '@/domain/world';
 import { createUnitForCiv, withNewOwner } from './unit-trained-movement-bonus';
 import { applyResearchGain } from './tech-completion-system';
 
@@ -329,289 +316,6 @@ export function processMinorCivTurn(state: GameState, bus: EventBus): GameState 
   nextState = processMinorCivCoalitionsTurn(nextState);
 
   return reconcileMinorCivLeagues(applyVassalageWarConsequences(state, nextState, bus));
-}
-
-export interface PurposefulMinorCivPlanResult {
-  plan: AIStrategicPlan | null;
-  moveOrders: Array<{ unitId: string; to: HexCoord }>;
-  attackOrders: Array<{ attackerUnitId: string; defenderUnitId: string }>;
-}
-
-const MINOR_OPERATIONAL_RADIUS = 6;
-const MINOR_RESOURCE_RADIUS = 4;
-
-function makeMinorPlan(
-  state: GameState,
-  mc: MinorCivState,
-  aim: AIObjectiveTarget<'defend' | 'repel' | 'support-ally'>,
-  reason: AIStrategicPlan['reasonCodes'][number],
-): AIStrategicPlan {
-  const city = requireIndex(state.cities, mc.cityId);
-  const { objective, target } = aim;
-  return {
-    id: `minor-plan:${mc.id}:${state.turn}:${objective}`,
-    actorId: mc.id,
-    ...aim,
-    theaterId: `minor:${mc.id}`,
-    phase: target.kind === 'region' ? 'scouting' : 'advancing',
-    reasonCodes: [reason],
-    commitment: objective === 'defend' ? 1 : 0.7,
-    createdTurn: state.turn,
-    reconsiderAfterTurn: state.turn + 2,
-    expiresAfterTurn: state.turn + 6,
-    lastProgressTurn: state.turn,
-    rallyPoint: { ...city.position },
-    requiredRoles: { frontline: 1 },
-    assignedUnitIds: mc.units.filter(unitId => Boolean(state.units[unitId])).sort(),
-  };
-}
-
-function minorPlanPosition(state: GameState, plan: AIStrategicPlan): HexCoord | null {
-  if (plan.target.kind === 'unit') return state.units[plan.target.id]?.position ?? null;
-  if (plan.target.kind === 'city') return state.cities[plan.target.id]?.position ?? null;
-  if (plan.target.kind === 'camp') return state.barbarianCamps[plan.target.id]?.position ?? null;
-  return plan.target.kind === 'resource' ? plan.target.position : plan.target.anchor;
-}
-
-function chooseMinorStep(
-  state: GameState,
-  unit: Unit,
-  target: HexCoord,
-): HexCoord | null {
-  const occupied = new Set(Object.values(state.units)
-    .filter(candidate => candidate.id !== unit.id && !candidate.transportId)
-    .map(candidate => hexKey(candidate.position)));
-  // #1704 (A3): the canonical blocker rule (foreign cities, barbarian camps, pirate enclaves). Without
-  // it a city-state unit walked onto a pirate stronghold's tile; see movement-actions.md, "World-actor
-  // step/spawn placement".
-  const blocked = getBlockingMapEntityKeysForOwner(state, unit.owner);
-  const isOpen = (coord: HexCoord): boolean => {
-    const terrain = state.map.tiles[hexKey(coord)]?.terrain;
-    return terrain !== undefined && terrain !== 'ocean' && terrain !== 'coast' && terrain !== 'mountain'
-      && !occupied.has(hexKey(coord)) && !blocked.has(hexKey(coord));
-  };
-  // #2302: a route round what is in the way first; the straight-line step only when the search finds none.
-  return firstStepOnOpenRoute(state.map, unit.position, target, isOpen) ?? mapNeighbors(state.map, unit.position)
-    .filter(coord => isOpen(coord) && mapDistance(state.map, coord, target) < mapDistance(state.map, unit.position, target))
-    // straight-line: the fallback when no route to the target is found
-    .sort((a, b) =>
-      mapDistance(state.map, a, target) - mapDistance(state.map, b, target)
-      || a.q - b.q
-      || a.r - b.r)[0] ?? null;
-}
-
-function isAlliedDefenseTarget(state: GameState, mc: MinorCivState, unit: Unit): boolean {
-  return Object.entries(mc.chainStatusByCiv).some(([allyId, status]) => {
-    if (status.status !== 'allied') return false;
-    const ally = state.civilizations[allyId];
-    if (!ally?.diplomacy.atWarWith.includes(unit.owner)) return false;
-    return ally.cities.some(cityId => {
-      const city = state.cities[cityId];
-      return city && mapDistance(state.map, city.position, unit.position) <= 2;
-    }) || ally.units.some(unitId => {
-      const allyUnit = state.units[unitId];
-      return allyUnit && mapDistance(state.map, allyUnit.position, unit.position) <= 1;
-    });
-  });
-}
-
-/** The units in the city-state's view it may fight: those on `from`'s landmass first, then nearest. */
-function nearestHostiles(state: GameState, view: MinorCivView, from: HexCoord): Unit[] {
-  const elsewhere = (unit: Unit) => Number(isOnAnotherLandmass(state.map, from, unit.position));
-  return view.foreignUnits
-    .filter(unit => isMinorCivHostileToOwner(state, view.actorId, unit.owner))
-    // straight-line: a threat ranking inside the operational radius; a city-state marches only on its own landmass
-    .sort((a, b) =>
-      elsewhere(a) - elsewhere(b)
-      || mapDistance(state.map, from, a.position) - mapDistance(state.map, from, b.position)
-      || a.id.localeCompare(b.id));
-}
-
-export function planPurposefulMinorCivTurn(
-  state: GameState,
-  minorCivId: string,
-): PurposefulMinorCivPlanResult {
-  const mc = state.minorCivs[minorCivId];
-  const city = mc ? state.cities[mc.cityId] : undefined;
-  if (!mc || mc.isDestroyed || !city) {
-    return { plan: null, moveOrders: [], attackOrders: [] };
-  }
-  const definition = MINOR_CIV_DEFINITIONS.find(candidate => candidate.id === mc.definitionId);
-  if (!definition) return { plan: null, moveOrders: [], attackOrders: [] };
-
-  const view = perceiveLocally('minor', state.map, Object.values(state.units), {
-    actorId: mc.id,
-    origins: [city.position],
-    radius: MINOR_OPERATIONAL_RADIUS,
-    isOwn: owner => owner === mc.id,
-  });
-  const legalHostiles = nearestHostiles(state, view, city.position);
-  const immediateCityThreat = legalHostiles.find(unit =>
-    mapDistance(state.map, city.position, unit.position) <= 2);
-
-  const resourceCoords = city.ownedTiles
-    .filter(coord => {
-      const tile = state.map.tiles[hexKey(coord)];
-      return mapDistance(state.map, city.position, coord) <= MINOR_RESOURCE_RADIUS
-        && !!tile?.resource
-        && tile.improvement !== 'none'
-        && tile.improvementTurnsLeft === 0;
-    });
-  const resourceThreat = legalHostiles.find(unit =>
-    resourceCoords.some(coord => mapDistance(state.map, coord, unit.position) <= 1));
-  const alwaysHostile = definition.archetype === 'militaristic'
-    ? legalHostiles.find(unit => isAlwaysHostilePair(mc.id, unit.owner))
-    : undefined;
-  const allyThreat = legalHostiles.find(unit => isAlliedDefenseTarget(state, mc, unit));
-  const recentAggressorIds = new Set(mc.diplomacy.events
-    .filter(event => event.type === 'military_attacked' && state.turn - event.turn <= 6)
-    .map(event => event.otherCiv));
-  const retaliatoryTarget = legalHostiles.find(unit => recentAggressorIds.has(unit.owner));
-
-  const chosen = immediateCityThreat
-    ?? resourceThreat
-    ?? alwaysHostile
-    ?? allyThreat
-    ?? retaliatoryTarget;
-  let objective: 'defend' | 'repel' | 'support-ally' = 'defend';
-  let reason: AIStrategicPlan['reasonCodes'][number] = 'homeland-secure';
-  if (chosen === alwaysHostile && chosen !== immediateCityThreat && chosen !== resourceThreat) {
-    objective = 'repel';
-    reason = 'nearby-opportunity';
-  } else if (chosen === allyThreat && chosen !== immediateCityThreat && chosen !== resourceThreat) {
-    objective = 'support-ally';
-    reason = 'alliance-obligation';
-  } else if (chosen === retaliatoryTarget && chosen !== immediateCityThreat && chosen !== resourceThreat) {
-    objective = 'repel';
-    reason = 'retaliate-recent-attack';
-  } else if (chosen) {
-    reason = 'urgent-defense';
-  }
-
-  let plan = makeMinorPlan(state, mc, chosen
-    ? { objective, target: { kind: 'unit', id: chosen.id, lastKnownPosition: { ...chosen.position } } }
-    : { objective: 'defend', target: { kind: 'region', id: `patrol:${mc.id}`, anchor: { ...city.position } } }, reason);
-  const existing = state.opponentAI?.minorCivs[mc.id];
-  const existingPosition = existing ? minorPlanPosition(state, existing) : null;
-  const existingTargetRemainsHostile = existing?.target.kind !== 'unit'
-    || Boolean(
-      state.units[existing.target.id]
-      && isMinorCivHostileToOwner(state, mc.id, requireIndex(state.units, existing.target.id).owner),
-    );
-  const existingMatchesChosen = Boolean(
-    chosen
-    && existing?.target.kind === 'unit'
-    && existing.target.id === chosen.id,
-  );
-  if (
-    !immediateCityThreat
-    && existing
-    && existing.target.kind !== 'city'
-    && existingPosition
-    && existingTargetRemainsHostile
-    && state.turn <= existing.expiresAfterTurn
-    && mapDistance(state.map, city.position, existingPosition) <= MINOR_OPERATIONAL_RADIUS
-    && (!chosen || existingMatchesChosen)
-  ) {
-    plan = { ...existing, assignedUnitIds: plan.assignedUnitIds };
-  }
-
-  const profile = OPPONENT_CHALLENGE_PROFILES[resolveOpponentChallenge(state)];
-  const challengeThreshold = resolveOpponentChallenge(state) === 'explorer'
-    ? 1.15
-    : resolveOpponentChallenge(state) === 'veteran' ? 0.9 : 1;
-  const archetypeThreshold = definition.archetype === 'militaristic' ? 0.9 : 1.2;
-  const ownStrength = mc.units.reduce((total, unitId) => {
-    const unit = state.units[unitId];
-    return total + (unit ? UNIT_DEFINITIONS[unit.type].strength : 0);
-  }, 0);
-  const targetPosition = minorPlanPosition(state, plan) ?? city.position;
-  const targetUnit = plan.target.kind === 'unit' ? state.units[plan.target.id] : undefined;
-  const targetStrength = targetUnit ? UNIT_DEFINITIONS[targetUnit.type].strength : 0;
-  const leavingHome = mapDistance(state.map, city.position, targetPosition) > 3;
-  const requiredRatio = leavingHome ? archetypeThreshold * challengeThreshold : 0.75;
-  const authorized = targetStrength === 0 || ownStrength >= targetStrength * Math.max(0.75, requiredRatio);
-  const moveOrders: PurposefulMinorCivPlanResult['moveOrders'] = [];
-  const attackOrders: PurposefulMinorCivPlanResult['attackOrders'] = [];
-
-  for (const unitId of [...mc.units].sort()) {
-    const unit = state.units[unitId];
-    if (
-      !unit
-      || (typeof unit.health === 'number' && (!Number.isFinite(unit.health) || unit.health <= 0))
-      || !Number.isFinite(unit.movementPointsLeft)
-      || unit.movementPointsLeft <= 0
-      || unit.hasActed
-    ) continue;
-    const withdrawing = unit.health < profile.retreatHealthPercent;
-    const destination = withdrawing || !authorized ? city.position : targetPosition;
-    if (
-      !withdrawing
-      && authorized
-      && targetUnit
-      && canUnitAttackTarget(state, unit, targetUnit.position, { requireVisibility: false }).ok
-    ) {
-      attackOrders.push({ attackerUnitId: unit.id, defenderUnitId: targetUnit.id });
-      continue;
-    }
-    if (
-      hexKey(unit.position) === hexKey(destination)
-      || (!chosen && mapDistance(state.map, unit.position, city.position) <= 3)
-    ) continue;
-    const step = chooseMinorStep(state, unit, destination);
-    if (step) moveOrders.push({ unitId: unit.id, to: step });
-  }
-
-  if (!authorized && chosen) plan = { ...plan, phase: 'mobilizing', commitment: 0.4 };
-  return { plan, moveOrders, attackOrders };
-}
-
-function executePurposefulMinorCivOrders(
-  state: GameState,
-  planned: PurposefulMinorCivPlanResult,
-  bus: EventBus,
-): GameState {
-  let nextState = state;
-  for (const order of planned.attackOrders) {
-    const attacker = nextState.units[order.attackerUnitId];
-    const defender = nextState.units[order.defenderUnitId];
-    if (!attacker || !defender || attacker.hasActed) continue;
-    if (!resolveUnitVsUnitAttack(nextState, attacker, defender, { requireVisibility: false }).ok) continue;
-    const seed = deterministicCombatSeed(nextState.gameId, nextState.turn, attacker.id, defender.id);
-    const result = resolveCombat(
-      attacker,
-      defender,
-      nextState.map,
-      seed,
-      buildCombatContextForDefender(nextState, attacker, defender),
-      resolveCombatEra(nextState, attacker, defender),
-      nextState,
-    );
-    const presentation = buildCombatPresentation(nextState, result, attacker, defender);
-    const applied = applyCombatOutcomeToState(nextState, result, seed, bus);
-    nextState = applied.state;
-    emitMinorCivQuestTransitions(bus, applied.questTransitions);
-    bus.emit('combat:resolved', {
-      result,
-      ...presentation,
-      attackerCaptureKind: applied.attackerCaptureKind,
-      defenderCaptureKind: applied.defenderCaptureKind,
-    });
-    for (const reward of applied.rewards) bus.emit('combat:reward-earned', { reward });
-  }
-  for (const order of planned.moveOrders) {
-    const unit = nextState.units[order.unitId];
-    if (
-      !unit
-      || (typeof unit.health === 'number' && (!Number.isFinite(unit.health) || unit.health <= 0))
-      || unit.hasActed
-      || !Number.isFinite(unit.movementPointsLeft)
-      || unit.movementPointsLeft <= 0
-    ) continue;
-    const moved = executeUnitMove(nextState, order.unitId, order.to, { actor: 'world', bus });
-    if (moved.ok) nextState = moved.state;
-  }
-  return nextState;
 }
 
 function processQuests(

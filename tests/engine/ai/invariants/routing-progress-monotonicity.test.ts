@@ -12,7 +12,7 @@ import { isTerrainPassableForBeast } from '@/systems/beast-system';
 import { routeNpcUnitFullTurn } from '@/systems/npc-tactics-shared';
 import { processPiratesForCompletedRound } from '@/systems/pirate-system';
 import { EventBus } from '@/kernel/event-bus';
-import { planPurposefulMinorCivTurn } from '@/systems/minor-civ-system';
+import { planPurposefulMinorCivTurn } from '@/systems/minor-civ-tactics';
 import { createMicroBoard, type MicroBoardOptions } from '../../../helpers/micro-board';
 import { addBoar, PROPERTY_SEED } from '../../../helpers/midgame-boards';
 import { owned, ownedPirates } from '../../../helpers/owned-state';

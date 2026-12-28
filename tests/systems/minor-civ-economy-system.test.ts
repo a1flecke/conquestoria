@@ -206,6 +206,19 @@ describe('minor-civ economy helpers', () => {
     expect(candidates.units.map(unit => unit.type)).toContain(chosen);
   });
 
+  it('builds a shooter when none of its soldiers can shoot, and a second kind once one can (#2312)', () => {
+    const state = createNewGame(undefined, 'minor-economy-shooter', 'small');
+    const minorCiv = ownedFirst(state.minorCivs);
+    ownedDiplomacy(minorCiv).atWarWith = ['player'];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [minorCiv.id];
+    const isShooter = (id: string | null) => UNIT_DEFINITIONS[id as keyof typeof UNIT_DEFINITIONS]?.attackProfile?.kind === 'ranged';
+
+    expect(isShooter(chooseMinorCivQueueItem(state, minorCiv.id))).toBe(true);
+
+    owned(state.units, fixtureValue(minorCiv.units[0])).type = 'archer';
+    expect(isShooter(chooseMinorCivQueueItem(state, minorCiv.id))).toBe(false);
+  });
+
   it('treats low cooled wary pressure as settled when no local threat exists', () => {
     const state = createNewGame(undefined, 'minor-economy-cooled-wary', 'small');
     const minorCiv = ownedFirst(state.minorCivs);
