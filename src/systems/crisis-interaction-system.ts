@@ -21,9 +21,7 @@ export {
   getCrisisInteractionDefinition,
   resolveInteractionTechRequired,
   getActiveCrisisForCiv,
-  getWitnessCivIds,
   applyInteractionReputation,
-  applyBilateralRelationshipDelta,
   applyOpportunisticWarPenaltyIfCrisisStruck,
 } from './crisis-interaction-definitions';
 

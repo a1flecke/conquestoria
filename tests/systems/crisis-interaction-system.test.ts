@@ -2,15 +2,13 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import type { ActiveCrisis, City, GameState } from '@/core/types';
 import { EventBus } from '@/kernel/event-bus';
-import { createDiplomacyState } from '@/systems/diplomacy-state';
+import { applyBilateralRelationshipDelta, createDiplomacyState, getWitnessCivIds } from '@/systems/diplomacy-state';
 import { getCityAppeaseCost } from '@/systems/faction-commands';
 import {
   CRISIS_INTERACTION_DEFINITIONS,
   getCrisisInteractionDefinition,
   resolveInteractionTechRequired,
-  getWitnessCivIds,
   applyInteractionReputation,
-  applyBilateralRelationshipDelta,
   applyOpportunisticWarPenaltyIfCrisisStruck,
   getActiveCrisisForCiv,
   canSendAid,

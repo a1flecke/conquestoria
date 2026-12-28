@@ -1,18 +1,17 @@
-// Leaf module (#526 MR7 review fix): the definition table, witness/reputation
-// resolvers, and the opportunistic-war penalty live here rather than in
+// Leaf module (#526 MR7 review fix): the definition table, its reputation
+// resolver, and the opportunistic-war penalty live here rather than in
 // crisis-interaction-system.ts specifically so espionage-system.ts can import them
 // without a circular import. crisis-interaction-system.ts (send_aid's canSendAid/
 // applySendAid) needs faction-system.ts, which imports city-system.ts, which imports
 // espionage-system.ts (isSpyUnitType) -- so crisis-interaction-system.ts is NOT safe
-// for espionage-system.ts to import. This module only depends on diplomacy-state.ts,
-// the visibility context, and world-pressure-flags.queries.ts, none of which reach back to
+// for espionage-system.ts to import. This module only depends on diplomacy-state.ts
+// and world-pressure-flags.queries.ts, neither of which reach back to
 // city-system.ts, so it is safe for both crisis-interaction-system.ts (which re-exports
 // everything below for existing callers) and espionage-system.ts to import directly.
 import type { ActiveCrisis, CrisisArchetype, GameState } from '@/core/types';
 import type { EventBus } from '@/kernel/event-bus';
-import { modifyRelationship } from './diplomacy-state';
-import { hasMetCivilization } from '@/domain/visibility';
-import { getMajorCiv, requireMajorCiv, resolveWorldPressureFlags } from '@/domain/civs';
+import { applyWitnessedReputation } from './diplomacy-state';
+import { resolveWorldPressureFlags } from '@/domain/civs';
 
 export interface CrisisInteractionDefinition {
   id: 'hunt_their_foe' | 'send_aid' | 'exploit_weakness' | 'sabotage_relief';
@@ -75,52 +74,16 @@ export function getActiveCrisisForCiv(
     .find(crisis => crisis.targetCivId === civId && (!archetype || crisis.archetype === archetype));
 }
 
-// Witnesses: civs that have met BOTH actor and target, excluding actor/target themselves
-// (spec §Interactions -- "civs that have met both actor and target, including human civs").
-export function getWitnessCivIds(state: GameState, actorId: string, targetId: string): string[] {
-  return Object.keys(state.civilizations)
-    .filter(civId => civId !== actorId && civId !== targetId)
-    // #1934: having met both parties outlives a civ; an eliminated one sees nothing and holds no relationship.
-    .filter(civId => !requireMajorCiv(state.civilizations, civId, 'getWitnessCivIds').isEliminated)
-    .filter(civId => hasMetCivilization(state, civId, actorId) && hasMetCivilization(state, civId, targetId))
-    .sort();
-}
-
-export function applyBilateralRelationshipDelta(
-  state: GameState,
-  civAId: string,
-  civBId: string,
-  delta: number,
-): GameState {
-  const civA = getMajorCiv(state.civilizations, civAId);
-  const civB = getMajorCiv(state.civilizations, civBId);
-  // #1934: an eliminated civ holds no relationship record (`eliminateCivilization` cleared them); never recreate one.
-  if (!civA || !civB || civA.isEliminated || civB.isEliminated) return state;
-  return {
-    ...state,
-    civilizations: {
-      ...state.civilizations,
-      [civAId]: { ...civA, diplomacy: modifyRelationship(civA.diplomacy, civBId, delta) },
-      [civBId]: { ...civB, diplomacy: modifyRelationship(civB.diplomacy, civAId, delta) },
-    },
-  };
-}
-
-// Bilateral actor<->target delta, then bilateral actor<->witness delta for every witness.
-// No special-casing by either party's humanity -- hot-seat co-op and AI-on-AI interactions
-// go through the exact same path.
 export function applyInteractionReputation(
   state: GameState,
   actorId: string,
   targetId: string,
   def: CrisisInteractionDefinition,
 ): GameState {
-  const witnessIds = getWitnessCivIds(state, actorId, targetId);
-  let next = applyBilateralRelationshipDelta(state, actorId, targetId, def.targetReputationDelta);
-  for (const witnessId of witnessIds) {
-    next = applyBilateralRelationshipDelta(next, actorId, witnessId, def.witnessReputationDelta);
-  }
-  return next;
+  return applyWitnessedReputation(state, actorId, targetId, {
+    target: def.targetReputationDelta,
+    witness: def.witnessReputationDelta,
+  });
 }
 
 // Exploit weakness (#526 MR7 Task 7.1): declaring war on a civ with ANY active crisis is
@@ -130,7 +93,7 @@ export function applyInteractionReputation(
 // handler and ensurePlayerWarState, ai-diplomacy-turn.ts's decision loop) rather than being
 // threaded through declareWar itself, which would create a diplomacy-war.ts <->
 // crisis-interaction-system.ts import cycle (diplomacy-state.ts is already imported BY
-// this module for modifyRelationship).
+// this module for applyWitnessedReputation).
 export function applyOpportunisticWarPenaltyIfCrisisStruck(
   state: GameState,
   actorId: string,
