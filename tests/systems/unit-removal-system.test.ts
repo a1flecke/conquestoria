@@ -2,6 +2,7 @@ import type { WorkingState } from '@/core/working-state';
 import { owned, ownedFirst, withOwnedState } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
+import type { AIStrategicPlan, MajorCivPlanPortfolio } from '@/core/types/ai';
 import { createNewGame } from '@/engine/setup/game-state';
 import { EventBus } from '@/kernel/event-bus';
 import type { GameState, Unit } from '@/core/types';
@@ -33,6 +34,34 @@ function expectAllInvariants(state: GameState): void {
 }
 
 describe('removeUnits (#1198) — the one unit-removal transition', () => {
+  it('takes a killed unit out of the AI plan that held it, before that AI next plans (#2312)', () => {
+    const { state, civId, at } = fixture('scrub-ai-plans');
+    const soldier = add(state, createUnit('warrior', civId, at, state.idCounters));
+    const raider = add(state, createUnit('warrior', 'barbarian', at, state.idCounters));
+    const plan: AIStrategicPlan = {
+      id: 'plan', actorId: civId, objective: 'defend', target: { kind: 'region', id: 'home', anchor: at },
+      theaterId: 'home', phase: 'advancing', reasonCodes: [], commitment: 1, createdTurn: 1, reconsiderAfterTurn: 2,
+      expiresAfterTurn: 3, lastProgressTurn: 1, requiredRoles: {}, assignedUnitIds: [soldier.id],
+    };
+    state.opponentAI = {
+      ...state.opponentAI!,
+      majorCivs: { [civId]: {
+        primaryPlan: plan, secondaryPlans: [plan], defensePlansByCityId: { home: plan },
+        upgradeRoutesByUnitId: { [soldier.id]: { cityId: 'home', createdTurn: 1, expiresAfterTurn: 3 } },
+      } as unknown as MajorCivPlanPortfolio },
+      barbarianHomeCampByUnitId: { [raider.id]: 'camp' },
+    };
+
+    const after = removeUnits(state, [soldier.id, raider.id], { reason: 'destroyed' }).state;
+
+    const portfolio = after.opponentAI!.majorCivs[civId]!;
+    expect([portfolio.primaryPlan, ...portfolio.secondaryPlans!, portfolio.defensePlansByCityId.home]
+      .map(entry => entry!.assignedUnitIds)).toEqual([[], [], []]);
+    expect(portfolio.upgradeRoutesByUnitId).toEqual({});
+    expect(after.opponentAI!.barbarianHomeCampByUnitId).toEqual({});
+    expectAllInvariants(after);
+  });
+
   it('drops the fleet record with a destroyed corsair hunt ship', () => {
     const { state, civId, at } = fixture('destroy-hunt-ship');
     const ship = add(state, createUnit('trireme', 'pirate', at, state.idCounters));

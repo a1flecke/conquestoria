@@ -2,13 +2,12 @@ import { workingStateOf } from '@/core/working-state';
 import { withoutEntry } from '@/kernel/record-entry';
 import { getCivilizationLiveness, getOwnedUnits, replaceMinorCiv, requireMajorCiv } from '@/domain/civs';
 import type { GameState, LegendaryWonderTacticalEffectState, MinorCivState } from '@/core/types';
-import type { AIStrategicPlan, MajorCivPlanPortfolio } from '@/core/types/ai';
 import type { DiplomacyState } from '@/core/types/diplomacy';
 import type { EventBus } from '@/kernel/event-bus';
 import { cancelInvalidNetworkPlans } from '@/domain/networks';
 import { recordDominationDefeat } from './domination-intel';
 import { recordParticipantEliminated } from './war-history-system';
-import { removeUnits } from '@/systems/unit-removal-system';
+import { removeUnits, scrubPortfolio } from '@/systems/unit-removal-system';
 import { endTradeRoutesForEliminatedPartner } from '@/systems/trade-route-lifecycle';
 
 export type CivilizationEliminationResult =
@@ -37,34 +36,6 @@ export type CivilizationLivenessTransition =
 export interface CivilizationLivenessReconciliation {
   state: GameState;
   transitions: CivilizationLivenessTransition[];
-}
-
-function removeAssignedUnits<P extends AIStrategicPlan>(plan: P, removed: Set<string>): P {
-  return { ...plan, assignedUnitIds: plan.assignedUnitIds.filter(id => !removed.has(id)) };
-}
-
-function scrubPortfolio(
-  portfolio: MajorCivPlanPortfolio,
-  removed: Set<string>,
-): MajorCivPlanPortfolio {
-  const scrubbedSecondary = (portfolio.secondaryPlans ?? [])
-    .map(plan => removeAssignedUnits(plan, removed));
-  const { secondaryPlans: _prevSecondary, ...rest } = portfolio;
-  return {
-    ...rest,
-    primaryPlan: portfolio.primaryPlan ? removeAssignedUnits(portfolio.primaryPlan, removed) : null,
-    ...(scrubbedSecondary.length > 0 ? { secondaryPlans: scrubbedSecondary } : {}),
-    defensePlansByCityId: Object.fromEntries(
-      Object.entries(portfolio.defensePlansByCityId).map(([id, plan]) => [
-        id,
-        removeAssignedUnits(plan, removed),
-      ]),
-    ),
-    upgradeRoutesByUnitId: Object.fromEntries(
-      Object.entries(portfolio.upgradeRoutesByUnitId)
-        .filter(([unitId]) => !removed.has(unitId)),
-    ),
-  };
 }
 
 export function eliminateCivilization(

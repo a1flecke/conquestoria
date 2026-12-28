@@ -24,7 +24,7 @@ const MODULES: Record<string, object> = {
 const SURFACE: Record<string, string[]> = {
   'faction-unrest-model': [
     'BREAKAWAY_REVOLT_TURNS', 'CONQUEST_UNREST_DURATION', 'MAX_PRESSURE_DISTANCE', 'MAX_PRESSURE_EMPIRE',
-    'OVEREXTENSION_FREE_CITIES', 'REVOLT_UNREST_TURNS', 'UNREST_TRIGGER_PRESSURE', 'canGarrisonCity',
+    'OVEREXTENSION_FREE_CITIES', 'REVOLT_REBEL_RADIUS', 'REVOLT_UNREST_TURNS', 'UNREST_TRIGGER_PRESSURE', 'canGarrisonCity',
     'createUnrestEvaluationContext', 'getUnrestYieldMultiplier', 'isCityProductionLocked',
   ],
   'faction-federalism': [
@@ -70,7 +70,7 @@ describe('#1246 — the faction modules keep their audited public surface', () =
   it('no value export is owned by two modules, and the combined surface does not grow unnoticed', () => {
     const values = Object.values(SURFACE).flat();
     expect(new Set(values).size, 'no export is owned by two modules').toBe(values.length);
-    expect(values).toHaveLength(38);
+    expect(values).toHaveLength(39);
   });
 
   it('helpers that were private before the split stay private', () => {

@@ -1,6 +1,7 @@
 import { requireIndex } from '@/kernel/record-entry';
 import type { EventBus } from '@/kernel/event-bus';
 import type { GameState, TradeRoute, Unit } from '@/core/types';
+import type { AIStrategicPlan, MajorCivPlanPortfolio } from '@/core/types/ai';
 import { cleanupDeadSpyUnit } from '@/systems/espionage-spy-lifecycle';
 import { destroyIncomingStock, getCivMaterialLedger } from '@/domain/resources';
 import { hasOwnKey, invariant } from '@/kernel/invariant';
@@ -21,8 +22,9 @@ import { hasOwnKey, invariant } from '@/kernel/invariant';
  *   transition (`reconcileCivilizationLiveness`).
  * - Great General career ledgers (`civ.generalHistory` intentionally outlives its unit) and the position-based
  *   escort rule (a combat consequence, owned by `applyCombatOutcomeToState`).
- * - Indexes that already self-prune against `state.units` every round: `barbarianHomeCampByUnitId`,
- *   `pirates.factions[].shipIds`, crisis-force `unitIds`, `opponentAI` assignment lists.
+ * - Indexes that already self-prune against `state.units` every round: `pirates.factions[].shipIds` and
+ *   crisis-force `unitIds`. The AI's assignment lists and barbarian home camps self-prune too, but a unit can be
+ *   killed between its owner's turns, so they are scrubbed here as well (#2312).
  *
  * `unit.owner` is authoritative (#1020). Rosterless owners (barbarians, pirates, beasts, crisis forces) have no
  * roster to scrub and stay rosterless.
@@ -55,6 +57,7 @@ export interface UnitRemovalSlice {
   marketplace?: GameState['marketplace'];
   materialReservesByCiv?: GameState['materialReservesByCiv'];
   pirates?: GameState['pirates'];
+  opponentAI?: GameState['opponentAI'];
 }
 
 export interface EndedTradeRoute {
@@ -117,6 +120,52 @@ function scrubRosters<R extends { units: readonly string[] }>(
     next[ownerId] = { ...owner, units: owner.units.filter(id => !removedIds.has(id)) };
   }
   return next ?? rosters;
+}
+
+/** The portfolio with `removed` units taken out of every plan and upgrade route that named them. */
+export function scrubPortfolio(
+  portfolio: MajorCivPlanPortfolio,
+  removed: ReadonlySet<string>,
+): MajorCivPlanPortfolio {
+  const scrub = <P extends AIStrategicPlan>(plan: P): P =>
+    ({ ...plan, assignedUnitIds: plan.assignedUnitIds.filter(id => !removed.has(id)) });
+  const scrubbedSecondary = (portfolio.secondaryPlans ?? []).map(scrub);
+  const { secondaryPlans: _prevSecondary, ...rest } = portfolio;
+  return {
+    ...rest,
+    primaryPlan: portfolio.primaryPlan ? scrub(portfolio.primaryPlan) : null,
+    ...(scrubbedSecondary.length > 0 ? { secondaryPlans: scrubbedSecondary } : {}),
+    defensePlansByCityId: Object.fromEntries(
+      Object.entries(portfolio.defensePlansByCityId).map(([id, plan]) => [id, scrub(plan)]),
+    ),
+    upgradeRoutesByUnitId: Object.fromEntries(
+      Object.entries(portfolio.upgradeRoutesByUnitId).filter(([unitId]) => !removed.has(unitId)),
+    ),
+  };
+}
+
+function namesAny(portfolio: MajorCivPlanPortfolio, ids: ReadonlySet<string>): boolean {
+  const plans = [portfolio.primaryPlan, ...(portfolio.secondaryPlans ?? []), ...Object.values(portfolio.defensePlansByCityId)];
+  return plans.some(plan => plan?.assignedUnitIds.some(id => ids.has(id)))
+    || Object.keys(portfolio.upgradeRoutesByUnitId).some(id => ids.has(id));
+}
+
+/** The AI records with the removed units gone; the same object when none named them. */
+function scrubOpponentAI(ai: GameState['opponentAI'], removed: ReadonlySet<string>): GameState['opponentAI'] {
+  if (!ai) return ai;
+  const held = Object.entries(ai.majorCivs).filter(([, portfolio]) => namesAny(portfolio, removed));
+  const homeless = Object.keys(ai.barbarianHomeCampByUnitId).filter(id => removed.has(id));
+  if (held.length === 0 && homeless.length === 0) return ai;
+  return {
+    ...ai,
+    majorCivs: {
+      ...ai.majorCivs,
+      ...Object.fromEntries(held.map(([civId, portfolio]) => [civId, scrubPortfolio(portfolio, removed)])),
+    },
+    barbarianHomeCampByUnitId: Object.fromEntries(
+      Object.entries(ai.barbarianHomeCampByUnitId).filter(([id]) => !removed.has(id)),
+    ),
+  };
 }
 
 /** Closes the named routes in a marketplace; returns the new marketplace (same object when nothing closed). */
@@ -267,6 +316,8 @@ export function removeUnitsFromSlice<S extends UnitRemovalSlice>(
   const released = releaseOwnerIndexes(slice, removed, routeEndReason(reason));
   const next: S = { ...released.slice, units, civilizations, minorCivs };
   if (espionage !== slice.espionage) next.espionage = espionage;
+  const opponentAI = scrubOpponentAI(slice.opponentAI, removedIds);
+  if (opponentAI !== slice.opponentAI) next.opponentAI = opponentAI;
 
   for (const id of removedIds) {
     invariant(!hasOwnKey(next.units, id), 'removeUnits: removed unit still present in units table', { id });
