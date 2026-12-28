@@ -19,7 +19,7 @@ import {
   resolveCivilizationEra,
   TECH_TREE,
 } from '@/domain/research';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { evaluateProductionPrerequisites } from '@/systems/production-prerequisites';
 import { getUnitRolePresentation } from '@/adapters/ui/unit-role-presentation';
 import { createSlotIndex } from './dom-slot-index';

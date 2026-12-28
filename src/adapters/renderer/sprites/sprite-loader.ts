@@ -15,7 +15,7 @@ import { bakePngUnitImage, getPngCanvasDamageTiers, pngCanvasCacheKey } from './
 import type { UnitType } from '@/core/types';
 import type { FactionPalette } from './sprite-system';
 import type { UnitSpriteMotion } from './units';
-import { PIRATE_HULL_TYPES } from '@/systems/pirate-definitions';
+import { PIRATE_HULL_TYPES } from '@/domain/roster';
 
 const PIRATE_OWNER_FAMILY = 'pirates';
 const PIRATE_PALETTE: FactionPalette = { dark: '#351923', mid: '#8b2635', bright: '#d6a14a', trim: '#e7dcc5' };

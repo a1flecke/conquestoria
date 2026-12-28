@@ -4,8 +4,8 @@ import {
   getUnitLandSupplyCost,
   unitParticipatesInLandSupply,
 } from '@/systems/supply-participation';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
-import { UNIT_CLASS_BY_TYPE } from '@/systems/unit-modifier-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
+import { UNIT_CLASS_BY_TYPE } from '@/domain/roster/unit-classes.catalog';
 import { BEAST_OWNER } from '@/systems/beast-system';
 
 describe('unitParticipatesInLandSupply', () => {

@@ -12,7 +12,7 @@ import { getAirAssaultTargets, getParadropTargets } from '@/systems/airborne-sys
 import { getUnitAttackProfile } from '@/systems/attack-targeting';
 import { entryOf } from '@/kernel/record-entry';
 import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { isZocEligibleCombatUnit } from '@/systems/zone-of-control-system';
 import { approachField, turnsToStrike, walkerOf, type ApproachField, type ApproachGround } from './ai-approach-field';
 import { battleOdds, type BattleOdds } from './ai-battle-odds';

@@ -12,7 +12,7 @@ import { getAvailableBuildings } from './city-system';
 import { getEconomyStatusForCiv, getRushBuyQuote } from './economy-system';
 import { getCivAvailableResources, getCivHappinessFromResources } from '@/domain/resources';
 import { resolveCivilizationEra } from '@/domain/research';
-import { UNIT_DEFINITIONS } from './unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { mapDistance } from '@/kernel/hex-utils';
 import { canConnectCityToCapitalByOwnedRoad, getCitiesConnectedToCapital } from './road-network';
 import { getCapitalCityId } from '@/domain/civs';

@@ -3,7 +3,7 @@ import type { City, GameState, Unit } from '@/core/types';
 import type { OpponentChallenge } from '@/core/types/ai';
 import { getCapitalCity, isHostileOwnerTo, OPPONENT_CHALLENGE_PROFILES } from '@/domain/civs';
 import { getLegalStrategicLaunchTargets, isStrategicStrikeRetaliation } from '@/systems/strategic-launch-system';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { mapDistance } from '@/kernel/hex-utils';
 
 // #545 MR5 spec §10: illustrative values made concrete during MR5 planning.

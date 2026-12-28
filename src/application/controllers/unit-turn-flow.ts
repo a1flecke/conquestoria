@@ -2,7 +2,7 @@ import type { EventBus } from '@/kernel/event-bus';
 import type { GameState, HexCoord } from '@/core/types';
 import { getCivilizationLiveness } from '@/domain/civs';
 import { getUnmovedUnitsForEndTurn, removePlayerUnitFromState, skipUnitInState } from '@/systems/unit-lifecycle-system';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { getEffectiveGoldPerTurn, getRouteTechGoldBonus } from '@/systems/trade-route-economy';
 import type { UnitTurnPanelViews } from '@/application/panel-views-port';
 

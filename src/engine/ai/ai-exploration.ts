@@ -11,10 +11,9 @@ import type { Civilization, GameState, HexCoord, Unit } from '@/core/types';
 import type { PreparedMajorCivPlan } from '@/engine/ai/ai-prepared-turn';
 import { EXPANSION_SEARCH_RADIUS } from '@/engine/ai/ai-expansion-sites';
 import { chooseAutoExploreMove, type AutoExploreLeash } from '@/systems/auto-explore-system';
-import { isSpyUnitType } from '@/systems/spy-unit-types';
+import { isSpyUnitType, UNIT_DEFINITIONS } from '@/domain/roster';
 import { isLandPathfinderHull, isNavalReconnaissanceHull } from '@/systems/unit-strategic-roles';
 import { mapDistance } from '@/kernel/hex-utils';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 
 /**
  * Combat-capable units (strength > 0) that no plan, health-driven recovery, or

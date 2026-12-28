@@ -15,8 +15,7 @@ import { requireIndex } from '@/kernel/record-entry';
 import type { Unit, UnitType } from '@/core/types';
 import { TRAINABLE_UNITS } from './city-system';
 import { getTechById } from '@/domain/research';
-import { UNIT_DEFINITIONS } from './unit-definitions';
-import { UNIT_CLASS_BY_TYPE, isMilitaryUnitType } from './unit-modifier-definitions';
+import { isMilitaryUnitType, UNIT_CLASS_BY_TYPE, UNIT_DEFINITIONS } from '@/domain/roster';
 import { decayRememberedConfidence, type PerceivedCity, type PerceivedUnit } from '@/domain/civs';
 import {
   HEALTH_BAND_MIDPOINTS,

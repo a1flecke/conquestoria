@@ -29,7 +29,7 @@ import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { resolveCivilizationEra } from '@/domain/research/civilization-era.queries';
 import { getAvailableTechs } from '@/domain/research/tech.queries';
 import { processTurn } from '@/engine/turn/turn-manager';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { baseNewAirUnit } from '@/systems/air-operations-system';
 import { CRISIS_FORCE_OWNER } from '@/kernel/owner-kind';

@@ -10,7 +10,7 @@ import {
   knownBlockedHexKeys,
 } from './ai-operational-routing';
 import { nearestSeaTarget } from './ai-known-sea';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { executeUnitMove } from '@/systems/unit-movement-system';
 import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
 import { findPathToCity } from '@/systems/unit-pathfinding';

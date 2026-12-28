@@ -7,12 +7,10 @@ import { ERA_1_2_MELEE_UNIT_TYPES, MELEE_RANGED_UNIT_TYPES, getTrainableUnit } f
 import { getMaterialRecipe } from './resource-material-costs';
 import { findTradeGood } from '@/domain/resources';
 import { LOCAL_INFRASTRUCTURE_BUILDINGS } from './city-local-infrastructure';
-import { getUnitRoleDefinition } from './combat-role-definitions';
+import { getUnitRoleDefinition, isMilitaryUnitType, isSpyUnitType, UNIT_CLASS_BY_TYPE, type UnitClass } from '@/domain/roster';
 import { getLegendaryWonderProductionCost } from './legendary-wonder-production';
 import { getResourceAdvantageMultiplier, selectSoftMaterialTermsFromInputs } from './resource-advantages';
-import { isSpyUnitType } from './spy-unit-types';
 import { TECH_COST_DISCOUNTS } from '@/domain/research';
-import { UNIT_CLASS_BY_TYPE, isMilitaryUnitType, type UnitClass } from './unit-modifier-definitions';
 import { type CivilizationEra, civilizationEraFromNumber } from '@/domain/civs';
 
 /**

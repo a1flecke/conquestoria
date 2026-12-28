@@ -9,7 +9,7 @@ import {
   type Unit,
   type VisibilityMap,
 } from './unit-map-presentation';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import type { PirateHeadquartersMapEntity } from './pirate-headquarters-presentation';
 import type { PirateSpriteStateController } from './pirate-sprite-state';
 import { clamp } from '@/kernel/compare';

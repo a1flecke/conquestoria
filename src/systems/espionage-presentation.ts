@@ -13,7 +13,7 @@
  * already reads viewer-scoped; no richer object is handed to the UI.
  *
  * `tests/application/architecture-boundaries.test.ts` asserts that files under
- * `src/adapters/ui/**` import this surface (or `spy-unit-types`) rather than the
+ * `src/adapters/ui/**` import this surface (or `@/domain/roster`) rather than the
  * mutation, mission, counterintelligence or turn modules.
  */
 export {

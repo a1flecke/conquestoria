@@ -11,7 +11,7 @@ import { readLegendaryWonderDefinitions } from '@/systems/legendary-wonder-defin
 import { getShownEconomicTreasuryTargetForViewer, projectLegacyVictoryHubForViewer } from '@/systems/legacy-victory-presentation';
 import { calculateCivResearchOutput } from '@/systems/research-output-system';
 import { resolveCivilizationEra, TECH_TREE } from '@/domain/research';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { getWorldRaceDefinition } from '@/systems/world-race-definitions';
 import { getPersonalityLegacyAffinities } from './ai-legacy-pursuit';
 

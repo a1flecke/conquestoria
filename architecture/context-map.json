@@ -153,20 +153,21 @@
     },
     {
       "name": "roster",
-      "holds": "static unit facts: definitions, roles, modifiers, veterancy, camp eligibility",
-      "dependsOn": [
-        "networks"
-      ],
+      "holds": "static unit facts: definitions, classes, roles, modifiers, counters, veterancy, camp eligibility, pirate hulls",
+      "dependsOn": [],
       "files": [
-        "src/systems/barbarian-roster.ts",
-        "src/systems/combat-role-definitions.ts",
-        "src/systems/network-combat-coordination.ts",
-        "src/systems/spy-unit-types.ts",
-        "src/systems/trade-role-targeting.ts",
-        "src/systems/unit-definitions.ts",
-        "src/systems/unit-descriptions.ts",
-        "src/systems/unit-modifier-definitions.ts",
-        "src/systems/veterancy-tiers.ts"
+        "src/domain/roster/barbarian-eligibility.catalog.ts",
+        "src/domain/roster/combat-counters.catalog.ts",
+        "src/domain/roster/index.ts",
+        "src/domain/roster/pirate-hulls.catalog.ts",
+        "src/domain/roster/spy-units.catalog.ts",
+        "src/domain/roster/trade-units.queries.ts",
+        "src/domain/roster/unit-classes.catalog.ts",
+        "src/domain/roster/unit-definitions.catalog.ts",
+        "src/domain/roster/unit-descriptions.catalog.ts",
+        "src/domain/roster/unit-modifiers.catalog.ts",
+        "src/domain/roster/unit-roles.catalog.ts",
+        "src/domain/roster/veterancy-tiers.catalog.ts"
       ]
     },
     {
@@ -496,6 +497,7 @@
         "civs",
         "research",
         "resources",
+        "networks",
         "roster",
         "visibility",
         "cities",
@@ -523,6 +525,7 @@
         "src/systems/combined-arms-system.ts",
         "src/systems/fortification-system.ts",
         "src/systems/gene-therapy-system.ts",
+        "src/systems/network-combat-coordination.ts",
         "src/systems/pillage-system.ts",
         "src/systems/supply-combat.ts",
         "src/systems/supply-naval.ts",
@@ -835,28 +838,6 @@
   ],
   "leaving": [],
   "backlog": [
-    {
-      "from": "roster",
-      "to": "production",
-      "imports": [
-        {
-          "from": "src/systems/combat-role-definitions.ts",
-          "to": "src/systems/production-prerequisites.ts",
-          "cut": "read-down"
-        }
-      ]
-    },
-    {
-      "from": "roster",
-      "to": "threats",
-      "imports": [
-        {
-          "from": "src/systems/unit-definitions.ts",
-          "to": "src/systems/pirate-definitions.ts",
-          "cut": "read-down"
-        }
-      ]
-    },
     {
       "from": "visibility",
       "to": "cities",

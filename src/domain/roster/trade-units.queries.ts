@@ -1,4 +1,3 @@
-// src/systems/trade-role-targeting.ts
 // #1503 MR06: the one shared trade-role targeting query.
 //
 // Hostile pressure across trade roles is only honest if every hostile system recognizes the *same*
@@ -7,16 +6,16 @@
 // roster (`unit.type === 'caravan'` and `cargoCapacity !== undefined` were exactly the two drifted
 // rosters this replaces).
 //
-// The role comes from the canonical role catalog (`combat-role-definitions`), and the domain from
-// the canonical unit catalog (`unit-definitions`) — the same metadata the chooser, the AI and the
+// The role comes from the canonical role catalog (`unit-roles.catalog`), and the domain from
+// the canonical unit catalog (`unit-definitions.catalog`) — the same metadata the chooser, the AI and the
 // trade contract already derive trade eligibility from. Adding an ordinary compatible trader to the
 // catalog therefore inherits targeting here without touching any hostile system.
 //
 // This is a *targeting* leaf: it answers "is this a trade unit (in this domain)?", never "what does
 // this route earn" or "is this assignment legal". Those stay in their own owners.
-import type { UnitType } from '@/core/types';
-import { getUnitRoleDefinition } from '@/systems/combat-role-definitions';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import type { UnitType } from '@/core/types/unit-type';
+import { getUnitRoleDefinition } from './unit-roles.catalog';
+import { UNIT_DEFINITIONS } from './unit-definitions.catalog';
 
 /** The three transport domains a trade unit can travel in. */
 export type TradeUnitDomain = 'land' | 'naval' | 'air';

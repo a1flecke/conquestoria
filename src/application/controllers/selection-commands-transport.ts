@@ -3,7 +3,7 @@
  * Callbacks are moved verbatim; each reaches selection through the `SelectionCore` handle.
  */
 import type { Unit } from '@/core/types';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { getUnitCargoSize, getTransportCargoUsed, getTransportCapacity, canLoadUnitOntoTransport, getTransportCargo, getUnloadDestinations, loadUnitOntoTransport, unloadUnitFromTransport } from '@/systems/transport-system';
 import { findAvailablePirateHeadquartersAssault } from '@/application/map-intents/pirate-headquarters-assault';
 import { getPirateWatersPresentation } from '@/systems/pirate-presentation';

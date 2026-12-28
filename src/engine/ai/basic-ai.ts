@@ -3,7 +3,7 @@ import { isCombatWarship } from '@/systems/blockade-system';
 import { withCivilizationContactsFromVisibility } from '@/systems/discovery-system';
 import { updateAndRefreshVisibility } from '@/systems/last-seen-presentation';
 import { initializeLegendaryWonderProjectsForAllCities } from '@/systems/legendary-wonder-system';
-import { isSpyUnitType } from '@/systems/spy-unit-types';
+import { isSpyUnitType } from '@/domain/roster';
 import { applyAiPromotions } from '@/systems/unit-promotions';
 import { withUnit } from '@/domain/civs';
 import { hasAITradeRole } from '@/systems/unit-strategic-roles';

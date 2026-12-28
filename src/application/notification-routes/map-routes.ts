@@ -3,7 +3,7 @@
 // delivered by tile visibility, never by who happens to be the active player.
 import type { GameEvents, GameState, UnitType } from '@/core/types';
 import { getImprovementDisplayName } from '@/domain/resources';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import type { NotificationSink } from './notification-sink';
 import { getNotificationTargetsForEvent, type TerritoryTileFlippedRoutingEvent } from './notification-audience';
 

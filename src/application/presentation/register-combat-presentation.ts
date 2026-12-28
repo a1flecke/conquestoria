@@ -2,7 +2,7 @@
  * Combat resolution, combat rewards, unit obsolescence, and blocked-journey
  * notifications (#787 phase 7). Moved verbatim from `main.ts`.
  */
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { handleCombatResolvedEvent } from '@/application/notifications/combat-resolved-presentation';
 import { routeCombatSpyIdentified, routeCombatRewardEarned } from '@/application/notification-routes/combat-routes';
 import type { PresentationRegistrar } from '@/application/presentation/register-all';

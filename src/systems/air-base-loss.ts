@@ -3,7 +3,7 @@ import type { AirBaseRef, GameState, Unit } from '@/core/types';
 import { withNotification } from '@/core/notification-log';
 import { fnv1a32CodePointLead } from '@/kernel/deterministic-hash';
 import { mapDistance } from '@/kernel/hex-utils';
-import { UNIT_DEFINITIONS } from './unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { withNewOwner } from './unit-trained-movement-bonus';
 import { removeUnits } from '@/systems/unit-removal-system';
 import { withUnit } from '@/domain/civs';

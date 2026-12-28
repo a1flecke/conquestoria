@@ -1,7 +1,6 @@
 import type { Unit } from '@/core/types';
 import { classifyOwner } from '@/kernel/owner-kind';
-import { UNIT_DEFINITIONS } from './unit-definitions';
-import { isMilitaryUnitType } from './unit-modifier-definitions';
+import { isMilitaryUnitType, UNIT_DEFINITIONS } from '@/domain/roster';
 
 /**
  * Naval endurance leaf (#883): thresholds, participation, and the status / penalties derived from

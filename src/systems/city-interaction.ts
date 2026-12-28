@@ -8,7 +8,7 @@ import { CITY_BOMBARDMENT_CAP_SPENT_MESSAGE } from '@/systems/city-siege-system'
 import { calculateCityAssaultStrengths, getCityIntrinsicStrength, getCityOwnerBonus, getFailedAssaultHpLossRange } from '@/systems/city-siege-system';
 import { mapDistance, hexKey } from '@/kernel/hex-utils';
 import { isHostileOwnerTo, requireMajorCiv } from '@/domain/civs';
-import { UNIT_DEFINITIONS, describeCitySiegeRole } from '@/systems/unit-definitions';
+import { describeCitySiegeRole, UNIT_DEFINITIONS } from '@/domain/roster';
 
 /**
  * #966: the single source of truth for "what can this unit do to this city".

@@ -1,6 +1,6 @@
 import type { UnitType } from '@/core/types';
 import type { DemandShortfall, DemandSource, StandingDemandId } from '@/core/types/ai';
-import { isSpyUnitType } from '@/systems/spy-unit-types';
+import { isSpyUnitType } from '@/domain/roster';
 import { isLandPathfinderHull, isNavalReconnaissanceHull } from '@/systems/unit-strategic-roles';
 import { HOME_GUARD_SOFT_CAP } from './ai-home-guard';
 

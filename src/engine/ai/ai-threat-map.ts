@@ -20,7 +20,7 @@ import { estimateCombatEraForViewer } from '@/domain/research';
 import { projectUnitForPlayer } from '@/systems/espionage-stealth';
 import { getVisibility } from '@/systems/fog-of-war';
 import { requireIndex } from '@/kernel/record-entry';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { getMovementStepCostFor, movementStepCostParamsForType } from '@/systems/unit-movement-cost';
 import { hasAICombatRole } from '@/systems/unit-strategic-roles';
 import { isAIHostileOwner } from './ai-hostility';

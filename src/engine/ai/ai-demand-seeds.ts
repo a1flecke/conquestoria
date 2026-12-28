@@ -3,8 +3,7 @@ import type { AIStrategicPlan, AIStrategicRole, DemandSource, NationalIntentStat
 import { mergeShortfalls, STANDING_DEMANDS, standingSource } from './ai-demand-sources';
 import { HOME_GUARD_ROAMERS, HOME_GUARD_SOFT_CAP } from './ai-home-guard';
 import { hasAITradeProcurementNeed } from './ai-trade-strategy';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
-import { UNIT_CLASS_BY_TYPE } from '@/systems/unit-modifier-definitions';
+import { UNIT_CLASS_BY_TYPE, UNIT_DEFINITIONS } from '@/domain/roster';
 import type { HexCoord } from '@/kernel/hex';
 import { mapDistance } from '@/kernel/hex-utils';
 import { getMajorCiv, type MajorCivView, OPPONENT_CHALLENGE_PROFILES, resolveOpponentChallenge } from '@/domain/civs';

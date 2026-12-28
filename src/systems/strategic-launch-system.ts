@@ -1,7 +1,7 @@
 import type { Result } from '@/kernel/result';
 import type { City, GameState, HexCoord, UnitType } from '@/core/types';
 import { BUILDINGS } from '@/systems/city-system';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { getStrategicArsenal } from '@/systems/strategic-arsenal-system';
 import { hasDiscoveredCity } from '@/systems/discovery-system';
 import { isAtWar } from '@/domain/civs';

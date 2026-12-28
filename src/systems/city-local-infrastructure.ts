@@ -1,5 +1,5 @@
 import type { LocalInfrastructureFamily, UnitType } from '@/core/types';
-import { getUnitRoleDefinition } from './combat-role-definitions';
+import { getUnitRoleDefinition } from '@/domain/roster';
 
 /**
  * Local-infrastructure families (#1008): the buildings that grant a

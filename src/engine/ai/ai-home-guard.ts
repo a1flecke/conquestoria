@@ -14,7 +14,7 @@ import type { HexCoord } from '@/kernel/hex';
 import { getAIStrategicRoles } from '@/systems/unit-strategic-roles';
 import { takeFeasible } from '@/engine/ai/ai-feasible-shortlist';
 import { mapDistance, hexKey } from '@/kernel/hex-utils';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 
 type GuardUnitType = Parameters<typeof getAIStrategicRoles>[0];
 

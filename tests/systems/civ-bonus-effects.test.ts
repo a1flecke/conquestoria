@@ -27,7 +27,7 @@ import { calculateCivResearchOutput } from '@/systems/research-output-system';
 import { calculateCityYields } from '@/systems/resource-system';
 import { grantFreeTech } from '@/domain/research/research.commands';
 import { resolveCivilizationEra } from '@/domain/research/civilization-era.queries';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { createUnit, resetUnitTurn } from '@/systems/unit-lifecycle';
 import { completeUnitProduction } from '@/systems/unit-production-completion';
 import { applyWorkerAction, FOREST_FARM_PRODUCTION_BONUS } from '@/systems/worker-action-system';

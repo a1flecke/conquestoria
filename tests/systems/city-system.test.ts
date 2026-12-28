@@ -26,8 +26,8 @@ import {
   describeDroppedProductionItem,
 } from '@/systems/city-system';
 import type { City, GameMap, GameState, HexCoord, ResourceType, UnitType } from '@/core/types';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
-import { UNIT_DESCRIPTIONS } from '@/systems/unit-descriptions';
+import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
+import { UNIT_DESCRIPTIONS } from '@/domain/roster/unit-descriptions.catalog';
 import { generateMap } from '@/engine/worldgen/map-generator';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';

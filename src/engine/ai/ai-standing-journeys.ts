@@ -12,7 +12,7 @@ import { getVisibility } from '@/systems/fog-of-war';
 import { hexKey } from '@/kernel/hex-utils';
 import { knownStructureBlockedHexKeys } from './ai-operational-routing';
 import { getRestAvailability } from '@/systems/supply-combat';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { mapDistance } from '@/kernel/hex-utils';
 
 type GameState = Parameters<typeof advanceJourney>[0];

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { UnitType } from '@/core/types';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { TRAINABLE_UNITS } from '@/systems/city-unit-catalog';
-import { getUnitRoleDefinition } from '@/systems/combat-role-definitions';
+import { getUnitRoleDefinition } from '@/domain/roster/unit-roles.catalog';
 import { hasAITradeRole } from '@/systems/unit-strategic-roles';
 import {
   getTradeCargoCapacity,
@@ -10,7 +10,7 @@ import {
   isTradeUnitType,
   isTradeUnitTypeInDomain,
   type TradeUnitDomain,
-} from '@/systems/trade-role-targeting';
+} from '@/domain/roster/trade-units.queries';
 
 /**
  * #1503 MR06: the one shared trade-role targeting query.

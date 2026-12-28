@@ -1,7 +1,7 @@
 import type { AIStrategicPlan } from '@/core/types/ai';
 import type { GameState, HexCoord, Unit } from './ai-perception';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { getOperationalRoute, type AIOperationalRouting } from './ai-operational-routing';
 
 /** Reaching the far side of the six tiles beside a city adds at most this many steps to the way in. */

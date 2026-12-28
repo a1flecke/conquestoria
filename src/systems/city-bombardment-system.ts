@@ -20,7 +20,7 @@ import {
 import { mapDistance } from '@/kernel/hex-utils';
 import { resolveCivilizationEra } from '@/domain/research';
 import { createSimulationRng } from '@/kernel/simulation-rng';
-import { UNIT_DEFINITIONS, getCitySiegeRoleMultiplier } from '@/systems/unit-definitions';
+import { getCitySiegeRoleMultiplier, UNIT_DEFINITIONS } from '@/domain/roster';
 import { removeUnits } from '@/systems/unit-removal-system';
 import { isCityBreachedBy } from '@/systems/city-breach';
 import { surviveLethalHitWithGeneTherapy } from '@/systems/gene-therapy-system';

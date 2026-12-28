@@ -95,6 +95,6 @@ export { processInterrogation, startInterrogation } from './espionage-interrogat
 export { processEspionageTurn, processSpyTurn } from './espionage-turn';
 export type { SpyTurnEvent } from './espionage-turn';
 
-export { isSpyUnitType } from './spy-unit-types';
+export { isSpyUnitType } from '@/domain/roster';
 export { runCounterIntelSweep, SWEEP_DENIAL_MESSAGES } from './espionage-turn';
 export type { SweepDenialReason, SweepResult } from './espionage-turn';

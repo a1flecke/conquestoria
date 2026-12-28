@@ -165,14 +165,12 @@ describe('#1010 — unit-system decomposition boundaries', () => {
   }
 
   const MOVEMENT_MODULES = [
-    'unit-definitions',
     'unit-movement-cost',
     'unit-movement-legality',
     'unit-pathfinding',
     'unit-movement-validation',
     'unit-movement-queries',
     'unit-movement-explainer',
-    'unit-descriptions',
     'unit-lifecycle',
     'unit-healing',
     'unit-order-state',
@@ -230,7 +228,7 @@ describe('#1010 — unit-system decomposition boundaries', () => {
     // zone-of-control-system.
     for (const file of ['fog-of-war.ts', 'unit-occupancy.ts']) {
       expect(importsOf(file), file).not.toContain('unit-system');
-      expect(importsOf(file), file).toContain('unit-definitions');
+      expect(importsOf(file), file).toContain('@/domain/roster');
     }
   });
 
@@ -250,8 +248,8 @@ describe('#1010 — unit-system decomposition boundaries', () => {
     expect(importsOf('unit-pathfinding.ts')).not.toContain('unit-movement-queries');
 
     // The catalog leaf pulls in no other system module (types + two data leaves only).
-    expect(importsOf('unit-definitions.ts').filter(s =>
-      !['@/core/types', 'pirate-definitions', 'barbarian-roster'].includes(s))).toEqual([]);
+    expect(importsOf('../domain/roster/unit-definitions.catalog.ts').filter(s =>
+      !['@/core/types', 'pirate-hulls.catalog', 'barbarian-eligibility.catalog'].includes(s))).toEqual([]);
   });
 
   it('binary-heap is a pure leaf; unit-pathfinding may depend on it', () => {
@@ -309,7 +307,7 @@ describe('#1010 — unit-system decomposition boundaries', () => {
   });
 
   it('the split modules keep their single responsibility: leaves stay leaves, nothing imports the facade', () => {
-    const TYPE_LEAVES = ['unit-descriptions', 'unit-healing', 'unit-order-state'];
+    const TYPE_LEAVES = ['../domain/roster/unit-descriptions.catalog', 'unit-healing', 'unit-order-state'];
     for (const leaf of TYPE_LEAVES) {
       // Pure data / pure rules: types only, no other system module at all.
       expect(importsOf(`${leaf}.ts`).filter(s => !s.startsWith('@/core/types')), `${leaf} must be a types-only leaf`).toEqual([]);
@@ -317,15 +315,15 @@ describe('#1010 — unit-system decomposition boundaries', () => {
     // Lifecycle depends on the catalog leaf and the naval-endurance leaf (#883: the depleted-fleet movement
     // penalty feeds the one per-turn allowance) and nothing else. `types/immutability` is imported for the `Draft`
     // type only: `createUnit` returns a unit its caller may still finish (#1976).
-    expect(importsOf('unit-lifecycle.ts').filter(s => !['@/core/types', '@/kernel/ids', '@/kernel/immutability', 'unit-definitions', 'naval-endurance'].includes(s))).toEqual([]);
+    expect(importsOf('unit-lifecycle.ts').filter(s => !['@/core/types', '@/kernel/ids', '@/kernel/immutability', '@/domain/roster', 'naval-endurance'].includes(s))).toEqual([]);
     // #883: the endurance leaf must stay light enough for lifecycle/combat to read.
     // #884: air readiness may read the naval leaf (a carrier's #883 state) and nothing heavier -- it must
     // never import the air-operations system (which imports it).
-    expect(importsOf('air-readiness.ts').filter(s => !['@/core/types', '@/kernel/ids', '@/kernel/owner-kind', 'unit-definitions', 'naval-endurance'].includes(s))).toEqual([]);
-    expect(importsOf('naval-endurance.ts').filter(s => !['@/core/types', '@/kernel/ids', '@/kernel/owner-kind', 'unit-definitions', 'unit-modifier-definitions'].includes(s))).toEqual([]);
+    expect(importsOf('air-readiness.ts').filter(s => !['@/core/types', '@/kernel/ids', '@/kernel/owner-kind', '@/domain/roster', 'naval-endurance'].includes(s))).toEqual([]);
+    expect(importsOf('naval-endurance.ts').filter(s => !['@/core/types', '@/kernel/ids', '@/kernel/owner-kind', '@/domain/roster'].includes(s))).toEqual([]);
     // The guarded movers depend only on zone-of-control (for the ZoC stop) and types.
     expect(importsOf('unit-low-level-move.ts').filter(s => !['@/core/types', '@/kernel/ids', 'zone-of-control-system'].includes(s))).toEqual([]);
-    for (const mod of ['unit-descriptions', 'unit-healing', 'unit-order-state', 'unit-lifecycle', 'unit-low-level-move']) {
+    for (const mod of ['unit-healing', 'unit-order-state', 'unit-lifecycle', 'unit-low-level-move']) {
       expect(importsOf(`${mod}.ts`), `${mod} must not import the facade`).not.toContain('unit-system');
     }
   });
@@ -517,9 +515,9 @@ describe('#1008 — city-system decomposition boundaries', () => {
         `${file} must not reach into app/ui/renderer`,
       ).toBe(false);
     }
-    // The unit catalog is the only catalog that needs the combat-role metadata.
-    expect(importsOf('city-unit-catalog.ts')).toContain('combat-role-definitions');
-    expect(importsOf('city-building-catalog.ts')).not.toContain('combat-role-definitions');
+    // The unit catalog is the only catalog that needs the combat-role metadata, which the roster context holds.
+    expect(importsOf('city-unit-catalog.ts')).toContain('@/domain/roster');
+    expect(importsOf('city-building-catalog.ts')).not.toContain('@/domain/roster');
   });
 
   it('presentation imports no simulation module (turn/availability/cost/lifecycle)', () => {
@@ -764,7 +762,7 @@ describe('#1009 — espionage-system decomposition boundaries', () => {
     expect(turn).toContain('city-capture-system');
     expect(turn).toContain('trade-route-lifecycle');
     for (const consumer of ['espionage-stealth.ts', 'detection-system.ts']) {
-      expect(importsOf(consumer), `${consumer} must import the leaf`).toContain('spy-unit-types');
+      expect(importsOf(consumer), `${consumer} must import the leaf`).toContain('@/domain/roster');
       expect(importsOf(consumer), `${consumer} must not import the barrel`).not.toContain('espionage-system');
     }
   });
@@ -1002,7 +1000,7 @@ describe('#871 — territorial access is one peer rule, consumed everywhere move
     const imports = [...readSrc('systems/territorial-access.ts').matchAll(/from\s+'([^']+)'/g)].map(m => fixtureValue(m[1]));
     const allowed = new Set([
       '@/core/types', '@/kernel/event-bus', '@/kernel/owner-kind', '@/kernel/hex-utils',
-      '@/domain/civs', '@/systems/unit-definitions', '@/systems/unit-modifier-definitions',
+      '@/domain/civs', '@/domain/roster',
     ]);
     expect(imports.filter(spec => !allowed.has(fixtureValue(spec))), 'unexpected import in territorial-access.ts').toEqual([]);
   });

@@ -9,7 +9,7 @@ import { CRISIS_FORCE_OWNER } from '@/kernel/owner-kind';
 import { registerCrisisForce } from '@/systems/crisis-force-system';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { resolveCivilizationEra } from '@/domain/research';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { mapDistance } from '@/kernel/hex-utils';
 import { findPath } from '@/systems/unit-pathfinding';

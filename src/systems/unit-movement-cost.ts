@@ -4,8 +4,7 @@ import type { GameMap, HexCoord, HexTile, Unit, UnitType, VisibilityMap } from '
 import type { FreightPassage } from '@/core/types/commerce';
 import { hexKey } from '@/kernel/hex-utils';
 import { isRiverBetween } from '@/domain/world';
-import { isTradeUnitTypeInDomain } from './trade-role-targeting';
-import { UNIT_DEFINITIONS } from './unit-definitions';
+import { isTradeUnitTypeInDomain, UNIT_DEFINITIONS } from '@/domain/roster';
 
 /**
  * Canonical movement-step cost model (#1010 / #1042). "How much does one step

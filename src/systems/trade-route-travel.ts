@@ -7,8 +7,7 @@ import { requireIndex } from '@/kernel/record-entry';
 // without a cycle. The quote's ETA and the runner's actual walk call the same two functions, which
 // is what stops "roads, terrain costs, and unit speed match ETA" from being a promise.
 import type { GameState, HexCoord, Unit } from '@/core/types';
-import { UNIT_DEFINITIONS } from './unit-definitions';
-import { isTradeUnitType } from './trade-role-targeting';
+import { isTradeUnitType, UNIT_DEFINITIONS } from '@/domain/roster';
 import { findPathToCity } from './unit-pathfinding';
 import { getMovementStepCost, isPassableForParams, movementStepCostParamsForType } from './unit-movement-cost';
 import { getBlockingMapEntityAt } from './unit-movement-legality';

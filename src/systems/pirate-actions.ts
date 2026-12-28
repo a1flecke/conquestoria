@@ -9,7 +9,7 @@ import { modifyRelationship } from './diplomacy-state';
 import { mapDistance, hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { applyRegionalSuppression } from './pirate-ecology';
 import { PIRATE_ACTION_RULES, getPirateBounty, getPirateTributeCost } from './pirate-definitions';
-import { UNIT_DEFINITIONS } from './unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { canSpendUnitAction } from './unit-order-state';
 import { getOwnedCityCount, requireMajorCiv, withMajorCiv } from '@/domain/civs';
 import { removeUnits } from '@/systems/unit-removal-system';

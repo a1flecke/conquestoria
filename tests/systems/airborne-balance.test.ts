@@ -1,7 +1,7 @@
 import { emptyIdCounters } from '@/kernel/id-counters';
 import { describe, expect, it } from 'vitest';
 import { executeParadrop, getParadropTargets, executeAirAssault, getAirAssaultTargets } from '@/systems/airborne-system';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { TRAINABLE_UNITS } from '@/systems/city-system';
 import { MAP_DIMENSIONS } from '@/engine/setup/game-state';
 import { hexesInRange } from '@/kernel/deterministic-hex-plane';

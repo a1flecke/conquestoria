@@ -17,8 +17,7 @@ import {
   PIRATE_SIEGE_DAMAGE,
   PIRATE_SIEGE_MIN_STAGE,
 } from './pirate-definitions';
-import { UNIT_DEFINITIONS } from './unit-definitions';
-import { isTradeUnitTypeInDomain } from './trade-role-targeting';
+import { isTradeUnitTypeInDomain, UNIT_DEFINITIONS } from '@/domain/roster';
 import { moveUnitWithZoneOfControl } from './unit-low-level-move';
 import { getMovementStepCost } from './unit-movement-cost';
 import { findPath } from './unit-pathfinding';

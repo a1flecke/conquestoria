@@ -35,7 +35,7 @@ import { getAIStrategicRoles } from '@/systems/unit-strategic-roles';
 import { hexKey } from '@/kernel/hex-utils';
 import { hexNeighbors } from '@/kernel/deterministic-hex-plane';
 import { createEspionageCivState } from '@/systems/espionage-system';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { calculateProjectedCityYields } from '@/systems/city-work-system';
 import { getProductionCostForCivItem } from '@/systems/production-cost-context';

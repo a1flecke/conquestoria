@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { UnitType } from '@/core/types';
 import { TRAINABLE_UNITS } from '@/systems/city-system';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
-import { isSpyUnitType } from '@/systems/spy-unit-types';
+import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
+import { isSpyUnitType } from '@/domain/roster/spy-units.catalog';
 
 /** Each line in the order the game hands its units out. */
 const LAND_LINES: Record<'foot' | 'mounted' | 'armor', UnitType[]> = {

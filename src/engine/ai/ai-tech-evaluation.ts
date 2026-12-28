@@ -4,9 +4,8 @@ import { BUILDINGS, TRAINABLE_UNITS, getTrainableUnit } from '@/systems/city-sys
 import { buildTechUnlockIndex, type TechUnlockIndex } from '@/systems/tech-unlock-index';
 import { RESOURCE_DEFINITIONS } from '@/domain/resources';
 import { TECH_COST_DISCOUNTS, TECH_YIELD_MODIFIERS, type YieldKind } from '@/domain/research';
-import { UNIT_MODIFIERS } from '@/systems/unit-modifier-definitions';
+import { UNIT_DEFINITIONS, UNIT_MODIFIERS } from '@/domain/roster';
 import { getBespokeTechValue } from './ai-tech-bespoke-value';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { evaluateProductionPrerequisites } from '@/systems/production-prerequisites';
 import { getAIStrategicRoles } from '@/systems/unit-strategic-roles';
 import { oncePerSize } from '@/kernel/memoize';

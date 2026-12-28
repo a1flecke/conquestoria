@@ -6,7 +6,7 @@ import type {
 } from '@/core/types';
 import { seededLcg } from '@/kernel/deterministic-rng';
 import { weightedPick } from '@/kernel/weighted-pick';
-import { BARBARIAN_ELIGIBILITY_BY_UNIT } from './barbarian-roster';
+import { BARBARIAN_ELIGIBILITY_BY_UNIT } from '@/domain/roster';
 
 type EligibleBarbarianUnit = Extract<BarbarianEligibility, { status: 'eligible' }>;
 

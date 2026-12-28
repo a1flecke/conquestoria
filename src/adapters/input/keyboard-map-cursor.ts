@@ -21,7 +21,7 @@ import type { KeyboardMapCursor, KeyboardMapCursorDeps } from '@/application/por
 import type { GameMap, GameState, HexCoord } from '@/core/types';
 import { resolveTilePresentationForViewer } from '@/application/view-models/tile-presentation';
 import { hexKey, wrapHexCoord } from '@/kernel/hex-utils';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { visibleUnitEntriesAtKey } from '@/application/map-intents/hex-defender-selection';
 
 const STEPS: Record<string, { plain: HexCoord; shift: HexCoord }> = {

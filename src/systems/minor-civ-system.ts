@@ -44,7 +44,7 @@ import {
   mapNeighbors,
   firstStepOnOpenRoute,
 } from '@/kernel/hex-utils';
-import { UNIT_DEFINITIONS } from './unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { createUnit, resetUnitTurn } from './unit-lifecycle';
 import { findCityUnitSpawnTile } from './unit-spawn-placement';
 import { foundCity } from './city-system';

@@ -6,7 +6,7 @@ import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/engine/setup/game-state';
 import type { Draft } from '@/kernel/immutability';
 import { createEmptyPirateState, type PirateFactionState } from '@/core/pirate-state';
-import { canPirateHullSail } from '@/systems/pirate-definitions';
+import { canPirateHullSail } from '@/domain/roster/pirate-hulls.catalog';
 import {
   applyRegionalSuppression,
   calculatePiratePressureGain,

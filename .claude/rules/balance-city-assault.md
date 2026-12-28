@@ -46,7 +46,7 @@ Values: `docs/balance-knobs.md` → "City siege and bombardment", generated from
 - The bombardment HP cap is per city, per turn, across **all** attackers and domains: friendly stacking is uncapped,
   so without it a stack of cheap units floors any city in one turn. Air strikes on a city are bombardment too
   (#2336): they never destroy, record against the same cap, and `getAirStrikeDenial` refuses one once it is spent.
-- Siege role (#2339): `CITY_SIEGE_ROLE_MULTIPLIER` (`unit-definitions.ts`) scales city damage from bombardment and air strikes, so siege guns
+- Siege role (#2339): `CITY_SIEGE_ROLE_MULTIPLIER` (`unit-definitions.catalog.ts`) scales city damage from bombardment and air strikes, so siege guns
   out-damage line units against walls. It grants no ability; unit descriptions and both city previews name it.
 - A nuclear strike is reduced, not cancelled, by a garrison (#2340): the city loses at most half its current HP and
   half the gold, and the garrison unit is wounded but never killed. Its preview counts only a visible garrison.

@@ -1,5 +1,5 @@
 /** How much XP a kill is worth (#2345), for the unit and, separately, for Great General progress. */
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 
 type DefinedUnitType = keyof typeof UNIT_DEFINITIONS;
 

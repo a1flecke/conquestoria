@@ -15,7 +15,7 @@ import { getEraAdvancementTechs } from '@/domain/research/civilization-era.queri
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { getEffectiveTechCost } from '@/domain/research/tech.queries';
 import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { processMinorCivRegionalGrievanceTurn } from '@/systems/minor-civ-coalition-system';
 import { advancePlayerCivToEra as setTargetCivEra } from './helpers/minor-civ-scenario-fixtures';

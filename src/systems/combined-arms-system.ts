@@ -1,7 +1,7 @@
 import type { GameState, Unit } from '@/core/types';
 import type { CombatModifierFact } from '@/core/types/combat';
 import { mapDistance } from '@/kernel/hex-utils';
-import { UNIT_DEFINITIONS } from './unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 
 export interface CombinedArmsResult {
   multiplier: number;

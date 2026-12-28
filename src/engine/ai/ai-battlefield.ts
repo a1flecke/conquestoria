@@ -5,7 +5,7 @@
 import type { GameState, Unit } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
 import type { MajorCivPerception } from '@/domain/civs';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import type { BattleContext } from './ai-assault';
 import { createKillMatrix, type KillMatrix } from './ai-kill-matrix';
 import { rememberedFoes, seenFoes } from './ai-known-foes';

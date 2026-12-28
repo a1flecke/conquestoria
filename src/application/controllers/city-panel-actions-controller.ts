@@ -28,7 +28,7 @@ import { chooseCircularManufacturingMaterial } from '@/systems/national-project-
 import { rushBuyActiveProduction } from '@/systems/rush-buy-system';
 import { setCityLevy } from '@/systems/city-levy-system';
 import { applyEmpireContainment, applyQuarantine, applyRemedy } from '@/systems/crisis-system';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { evaluateUnitUpgrade } from '@/systems/unit-upgrade-system';
 import { controlTradeRoute, createPanelMountProbe, type PanelActionsCommonDeps, type PanelActionsCrossCalls } from './panel-actions-shared';
 import { withCity } from '@/domain/civs';

@@ -7,7 +7,7 @@ import { getGoodCargoSpace, getProcurementRemaining, getRouteCargoCapacity } fro
 import { isRouteServiceSuspended } from '@/systems/trade-danger-adapters';
 import { getRouteRunner } from '@/systems/trade-route-runner';
 import { getNavalRouteTripRounds, getRouteLegPath } from '@/systems/trade-route-travel';
-import { isTradeUnitTypeInDomain } from '@/systems/trade-role-targeting';
+import { isTradeUnitTypeInDomain } from '@/domain/roster/trade-units.queries';
 
 interface AuthoredService {
   home: FreightVoyagePort & { regionKey: string };

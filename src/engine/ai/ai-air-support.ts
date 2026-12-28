@@ -11,7 +11,7 @@ import { getAirMissionDenial, getAirReadinessStatus } from '@/systems/air-readin
 import { getVisibility } from '@/systems/fog-of-war';
 import { updateAndRefreshVisibility } from '@/systems/last-seen-presentation';
 import { entryOf } from '@/kernel/record-entry';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { observedInterceptThreat } from './ai-air-cover';
 import type { BattleContext } from './ai-assault';
 import type { TurnUnderway } from './ai-coordinated-turn';

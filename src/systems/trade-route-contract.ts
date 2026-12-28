@@ -19,10 +19,9 @@ import { requireIndex } from '@/kernel/record-entry';
  */
 import type { City, GameState, TradeRoute, TradeRouteModeId, Unit, UnitType } from '@/core/types';
 import type { EventBus } from '@/kernel/event-bus';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { isTradeUnitType, UNIT_DEFINITIONS } from '@/domain/roster';
 import { getRoutePathBetween, isAtRouteServicePoint } from '@/systems/trade-route-travel';
 import { hasDiscoveredCity, hasExploredCoord } from '@/systems/discovery-system';
-import { isTradeUnitType } from '@/systems/trade-role-targeting';
 import { getCommercialPassagePermission, type CommercePassageDenialReason } from '@/systems/commerce-permissions';
 import { getTradeRouteModeEligibility } from '@/systems/trade-route-modes';
 import {
@@ -79,7 +78,7 @@ export const TRADE_ROUTE_DENIAL_MESSAGES: Record<TradeRouteDenialReason, string>
 
 /**
  * Does this unit type have the canonical trade role? #1503 MR06 moved the derivation into the shared
- * `trade-role-targeting` query, so the chooser, the AI, this contract and the hostile systems all
+ * `trade-units.queries` query, so the chooser, the AI, this contract and the hostile systems all
  * read one predicate — this name is kept as the contract's own alias for its existing callers.
  */
 export function isTradeTraderType(type: UnitType): boolean {

@@ -15,7 +15,7 @@ import { entryOf, requireIndex } from '@/kernel/record-entry';
 import {
   canLoadUnitOntoTransport, canUnloadUnitFromTransport, getTransportCapacity, getTransportCargo, getTransportCargoUsed, getUnitCargoSize,
 } from '@/systems/transport-system';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { hasAICombatRole } from '@/systems/unit-strategic-roles';
 import { approachField, turnsToStrike, walkerOf, type ApproachField, type ApproachGround, type Walker } from './ai-approach-field';
 import { DEFENCE_RADIUS, outlasts, type AssaultTarget, type BattleContext } from './ai-assault';

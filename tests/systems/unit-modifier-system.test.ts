@@ -8,8 +8,9 @@ import {
   type CombatModifierContext,
   type HealingModifierContext,
 } from '@/systems/unit-modifier-system';
-import { UNIT_CLASS_BY_TYPE, UNIT_MODIFIERS } from '@/systems/unit-modifier-definitions';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_CLASS_BY_TYPE } from '@/domain/roster/unit-classes.catalog';
+import { UNIT_MODIFIERS } from '@/domain/roster/unit-modifiers.catalog';
+import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { calculateCombatStrengths, deterministicCombatSeed, resolveCombat } from '@/systems/combat-system';
 import { getTerrainDefenseBonus } from '@/systems/combat-defense-strength';

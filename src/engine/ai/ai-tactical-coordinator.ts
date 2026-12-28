@@ -19,7 +19,7 @@ import { getVisibility } from '@/systems/fog-of-war';
 import { getNavalEnduranceStatus } from '@/systems/naval-endurance';
 import { entryOf } from '@/kernel/record-entry';
 import { canStepIntoCity } from '@/systems/city-capture-system';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { canSpendUnitAction } from '@/systems/unit-order-state';
 import { hasAICombatRole } from '@/systems/unit-strategic-roles';
 import { baseForward, lookAhead, strikeWings } from './ai-air-support';

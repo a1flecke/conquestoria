@@ -12,7 +12,7 @@ import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';
 import { getTerrainDefenseBonus, selectDefenderForAttack } from '@/systems/combat-defense-strength';
 import { createNewGame } from '@/engine/setup/game-state';
 import type { GameMap, GameState } from '@/core/types';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { generateMap } from '@/engine/worldgen/map-generator';
 import { buildCombatContextForDefender } from '@/systems/combat-context';

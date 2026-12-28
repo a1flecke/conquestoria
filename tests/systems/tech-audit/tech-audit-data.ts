@@ -106,7 +106,7 @@ export const WARFARE_RECONCILIATION: WarfareReconciliationRow[] = [
   { era: 10, kind: 'soft', idea: 'Proxy conflict: fund rebels in enemy land', status: 'shipped-elsewhere', evidence: 'fund_rebels and arms_smuggling missions', child: 0 },
   { era: 11, kind: 'hard', idea: 'ICBM mutual assured destruction', status: 'shipped-elsewhere', evidence: 'strategic-arsenal-system.ts, civilization-elimination-system.ts', child: 0 },
   { era: 11, kind: 'soft', idea: 'Satellite intelligence with anti-satellite counter', status: 'partial', evidence: 'satellite vision/espionage exists; no anti-satellite counter', child: 4 },
-  { era: 12, kind: 'hard', idea: 'Stealth strike bypasses air defence', status: 'shipped-elsewhere', evidence: 'combat-role-definitions.ts, air-operations-system.ts', child: 0 },
+  { era: 12, kind: 'hard', idea: 'Stealth strike bypasses air defence', status: 'shipped-elsewhere', evidence: 'unit-roles.catalog.ts, air-operations-system.ts', child: 0 },
   { era: 12, kind: 'soft', idea: 'Cyber sabotage with probabilistic counter', status: 'shipped-elsewhere', evidence: 'cyber-warfare-system.ts, cyber_attack mission', child: 0 },
 ];
 

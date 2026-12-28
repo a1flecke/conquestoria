@@ -81,7 +81,7 @@ Module layering is in `system-module-maps.md`; a read other domains need belongs
 ### Catalog/runtime dependency boundary
 - `city-building-catalog.ts` / `city-unit-catalog.ts` never import an espionage runtime module (`espionage-system.ts`
   or any `espionage-*` module): that would close an initialization cycle. Shared static facts go in a dependency-light
-  leaf; the spy classifier is `spy-unit-types.ts`. Enforced by the source rule and `check-src-edit.sh`.
+  leaf; `isSpyUnitType` is in `@/domain/roster`. Enforced by the source rule and `check-src-edit.sh`.
 
 ## AI Combat
 - Barbarians are valid targets without a war check; every other target needs `isAtWar` first (`CLAUDE.md`).

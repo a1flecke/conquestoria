@@ -3,7 +3,7 @@ import { hexKey } from '@/kernel/hex-utils';
 import { isAtWar } from '@/domain/civs';
 import { applyPillageToState, canPillageTile } from '@/systems/pillage-system';
 import { chooseAiBoon, chooseBoon, preach } from '@/systems/religion-system';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { executeUnitMove, isWorkerBusy } from '@/systems/unit-movement-system';
 import { applyWorkerAction } from '@/systems/worker-action-system';
 import { getCrisisRestoreAssignments } from './ai-crisis-response';

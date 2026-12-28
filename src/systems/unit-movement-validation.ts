@@ -5,7 +5,7 @@ import { getVisibility } from '@/systems/fog-of-war';
 import { isUnitConcealedFrom } from '@/systems/concealment';
 import { hexKey, mapDistance, mapHexesInRange } from '@/kernel/hex-utils';
 import { buildUnitOccupancy, getUnitIdsAtCoord } from '@/systems/unit-occupancy';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { isSpyUnitType, UNIT_DEFINITIONS } from '@/domain/roster';
 import {
   canHullEnterOcean,
   getFreightPassageEntryDenial,
@@ -14,7 +14,6 @@ import {
   movementStepCostParamsForType,
 } from '@/systems/unit-movement-cost';
 import { getBlockingMapEntitiesByHex, getBlockingMapEntityMessage, getUnitMovementBudget, type UnitMovementBlockerCode, type BlockingMapEntity } from '@/systems/unit-movement-legality';
-import { isSpyUnitType } from '@/systems/spy-unit-types';
 import { findPath, minimumStepCost } from '@/systems/unit-pathfinding';
 import { getDeniedTerritoryOwners, isTileDeniedBy, TERRITORIAL_ACCESS_MESSAGE } from '@/systems/territorial-access';
 import { getZoneOfControlKeys } from '@/systems/zone-of-control-system';

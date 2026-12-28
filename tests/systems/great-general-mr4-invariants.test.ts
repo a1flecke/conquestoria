@@ -5,7 +5,7 @@ import {
   getHeroicCommandEligibility, issueRally, issueSeizeTheMoment, issueLastStand,
 } from '@/systems/great-general-abilities';
 import { getPassiveStabilizationTargets } from '@/systems/great-general-system';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import type { Unit } from '@/core/types';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 

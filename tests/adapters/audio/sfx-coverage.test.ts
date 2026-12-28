@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import {
   UNIT_SFX, MOVEMENT_SFX, AIR_MOVEMENT_SFX, AIR_PROPULSION, allSfxEntries, getLocomotionClass, getMovementSfx, type SfxClass,
 } from '../../../src/adapters/audio/sfx-catalog';
-import { UNIT_DEFINITIONS } from '../../../src/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import type { UnitType } from '../../../src/core/types';
 import {
   findCoverageGaps,

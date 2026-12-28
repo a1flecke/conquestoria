@@ -1,7 +1,7 @@
 import type { HexCoord } from '@/kernel/hex';
 import { mapDistance } from '@/kernel/hex-utils';
 import { classifyTerritorialRelation } from './territorial-access';
-import { UNIT_DEFINITIONS } from './unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 
 // The slice of state this reads, typed structurally so a full `GameState` satisfies it without importing the core
 // type barrel (#1361).

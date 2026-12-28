@@ -11,7 +11,7 @@ import {
 } from '@/systems/great-general-abilities';
 import { canUnitAttackTarget, getAttackTargets } from '@/systems/attack-targeting';
 import { canSpendUnitAction } from '@/systems/unit-order-state';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { healUnit } from '@/systems/unit-healing';
 import { evaluateUnitUpgrade } from '@/systems/unit-upgrade-system';
 import { applyPillageToState } from '@/systems/pillage-system';

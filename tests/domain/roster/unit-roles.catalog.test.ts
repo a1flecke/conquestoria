@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { TRAINABLE_UNITS } from '@/systems/city-system';
-import {
-  getUnitRoleDefinition,
-  validateUnitRoleDefinitions,
-} from '@/systems/combat-role-definitions';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { getUnitRoleDefinition } from '@/domain/roster/unit-roles.catalog';
+import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
+import { validateUnitRoleDefinitions } from '../../helpers/unit-role-validation';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 
 describe('combat role definitions', () => {

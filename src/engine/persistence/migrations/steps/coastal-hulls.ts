@@ -1,7 +1,7 @@
 import type { GameState, HexCoord } from '@/core/types';
 import { entryOf } from '@/kernel/record-entry';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { withNotification } from '@/core/notification-log';
 import { syncTransportCargoPositions } from '@/systems/transport-system';
 

@@ -2,7 +2,7 @@ import { requireIndex } from '@/kernel/record-entry';
 import type { GameState, TradeRouteModeId } from '@/core/types';
 import type { TradeGoodId } from '@/core/types/commerce';
 import { findTradeGood, getResourceDefinition, type TradeGoodDefinition } from '@/domain/resources';
-import { getTradeCargoCapacity } from '@/systems/trade-role-targeting';
+import { getTradeCargoCapacity, UNIT_DEFINITIONS } from '@/domain/roster';
 import {
   getEntitledTradeDestinations,
   getEntitledTradeOrigins,
@@ -25,7 +25,6 @@ import { getEntitledRouteDanger } from '@/systems/trade-danger-adapters';
 import { getMarketProcurementPolicy } from '@/systems/resource-market-offers';
 import { previewMarketOffers } from '@/application/view-models/market-offer-preview';
 import { ROUTE_CONTROL_NOTIFICATIONS } from '@/systems/trade-route-lifecycle';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { createGameButton, setButtonDisabled } from '@/adapters/ui/ui-kit';
 import { markModal } from '@/adapters/ui/modal-contract';
 import type { EstablishRouteHandler, RouteProcurementDraft } from '@/application/panel-views-port';

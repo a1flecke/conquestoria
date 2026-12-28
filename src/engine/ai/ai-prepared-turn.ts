@@ -48,7 +48,7 @@ import { getTributeDemandStanding, getTributeStrengthDenial, TRIBUTE_MIN_ERA } f
 import { prepareReconnaissance } from './ai-reconnaissance';
 import { hasServiceableShortage, restrictLandDemandsToReach, warStartingOwners } from './ai-demand-reach';
 import { nearestOnLandmass } from './ai-nearest-on-landmass';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { findPath } from '@/systems/unit-pathfinding';
 import { findCityUnitSpawnTile } from '@/systems/unit-spawn-placement';
 import { getAvailableActions } from '@/systems/diplomacy-system';

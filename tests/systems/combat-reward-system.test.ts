@@ -16,7 +16,7 @@ import {
   isCapturableNavalMilitary,
   meetsCaptureMargin,
 } from '@/systems/combat-reward-system';
-import { getExperienceToNextTier, getVeterancyCombatModifier, getVeterancyTier } from '@/systems/veterancy-tiers';
+import { getExperienceToNextTier, getVeterancyCombatModifier, getVeterancyTier } from '@/domain/roster/veterancy-tiers.catalog';
 import { createEmptyPirateState, type PirateFactionState } from '@/core/pirate-state';
 import type { BeastLair, City, CombatResult, GameState, GeneralCareerEvent, GeneralHistoryEntry, UnitType } from '@/core/types';
 import { createNewGame } from '@/engine/setup/game-state';

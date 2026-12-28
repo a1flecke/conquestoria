@@ -29,15 +29,13 @@ import {
 } from './pirate-behavior';
 import { destroyPirateFaction, recordPirateContractRaid, type PirateActionEvent } from './pirate-actions';
 import {
-  canPirateHullSail,
   composePirateFleet,
   getPirateStageDefinition,
   PIRATE_FLEET_SIZE_BY_BEHAVIOR,
-  PIRATE_HULL_DEFINITIONS,
   PIRATE_NOTORIETY,
   PIRATE_SIEGE_MIN_STAGE,
-  type PirateHullType,
 } from './pirate-definitions';
+import { canPirateHullSail, PIRATE_HULL_DEFINITIONS, type PirateHullType, UNIT_DEFINITIONS } from '@/domain/roster';
 import { getPirateMaritimeStage, processPirateEcology } from './pirate-ecology';
 import {
   canStartIndependentThreat,
@@ -51,7 +49,6 @@ import {
   deliverPirateActivationWarnings,
   type PirateNotificationEvent,
 } from './pirate-notifications';
-import { UNIT_DEFINITIONS } from './unit-definitions';
 import { createUnit, resetUnitTurn } from './unit-lifecycle';
 import { getMovementStepCost } from './unit-movement-cost';
 import { findPath } from './unit-pathfinding';

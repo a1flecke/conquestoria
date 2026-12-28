@@ -5,8 +5,13 @@ import { describe, expect, it } from 'vitest';
 import type { GameState, UnitType } from '@/core/types';
 import { canUnitBombardCity, previewUnitCityBombardment, resolveUnitCityBombardment } from '@/systems/city-bombardment-system';
 import { CITY_BOMBARDMENT_MAX_HP_LOSS_PER_TURN } from '@/systems/city-siege-system';
-import { UNIT_DEFINITIONS, CITY_SIEGE_ROLE_MULTIPLIER, describeCitySiegeRole, getCitySiegeRoleMultiplier } from '@/systems/unit-definitions';
-import { UNIT_DESCRIPTIONS } from '@/systems/unit-descriptions';
+import {
+  CITY_SIEGE_ROLE_MULTIPLIER,
+  describeCitySiegeRole,
+  getCitySiegeRoleMultiplier,
+  UNIT_DEFINITIONS,
+} from '@/domain/roster/unit-definitions.catalog';
+import { UNIT_DESCRIPTIONS } from '@/domain/roster/unit-descriptions.catalog';
 import { TRAINABLE_UNITS } from '@/systems/city-unit-catalog';
 import { BUILDINGS } from '@/systems/city-building-catalog';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';

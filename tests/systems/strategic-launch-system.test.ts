@@ -2,7 +2,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import type { GameState, HexCoord } from '@/core/types';
 import { BUILDINGS } from '@/systems/city-system';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { getEligibleStrategicLaunchPlatforms } from '@/systems/strategic-launch-system';
 import { hexKey } from '@/kernel/hex-utils';
 

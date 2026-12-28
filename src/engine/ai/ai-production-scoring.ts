@@ -12,7 +12,7 @@ import { getCivHappinessFromResources } from '@/domain/resources';
 import { computeUnrestPressure } from '@/systems/faction-pressure';
 import { UNREST_RELIEF_SOURCES } from '@/systems/faction-relief';
 import { createUnrestEvaluationContext, UNREST_TRIGGER_PRESSURE } from '@/systems/faction-unrest-model';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { getAirBaseRoster } from '@/systems/air-operations-system';
 import { resolveCivilizationEra } from '@/domain/research';

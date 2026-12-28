@@ -1,6 +1,6 @@
 import type { Result } from '@/kernel/result';
 import type { City, GameState, HexCoord, Unit } from '@/core/types';
-import { UNIT_DEFINITIONS, describeCitySiegeRole } from '@/systems/unit-definitions';
+import { describeCitySiegeRole, UNIT_DEFINITIONS } from '@/domain/roster';
 import { buildObservedCombatContext } from '@/systems/combat-context';
 import { estimateCombatEraForViewer } from '@/domain/research';
 import { getVisibility } from '@/systems/fog-of-war';

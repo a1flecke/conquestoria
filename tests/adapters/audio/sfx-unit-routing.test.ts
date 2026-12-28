@@ -5,7 +5,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { SfxDirector } from '../../../src/adapters/audio/sfx-director';
 import { UNIT_SFX, MOVEMENT_SFX, AIR_MOVEMENT_SFX, allSfxEntries } from '../../../src/adapters/audio/sfx-catalog';
-import { UNIT_DEFINITIONS } from '../../../src/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import type { AudioMixer } from '../../../src/adapters/audio/audio-mixer';
 import type { AudioLoader } from '../../../src/adapters/audio/audio-loader';
 import type { EventBus } from '../../../src/kernel/event-bus';

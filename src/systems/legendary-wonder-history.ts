@@ -9,8 +9,7 @@ import type {
   LegendaryWonderQuestStepDefinition,
   LegendaryWonderNetworkPlanResolutionRecord,
 } from '@/core/types';
-import { getUnitRoleDefinition } from '@/systems/combat-role-definitions';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { getUnitRoleDefinition, UNIT_DEFINITIONS } from '@/domain/roster';
 
 export function recordLegendaryWonderDiscoverySite(
   state: WorkingState,

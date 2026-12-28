@@ -146,13 +146,13 @@ No commerce pipeline may grow an ID-specific branch.
 
 ### Add a trading unit
 
-1. Add the unit to `src/systems/unit-definitions.ts` with `domain`, movement, and a typed
+1. Add the unit to `src/domain/roster/unit-definitions.catalog.ts` with `domain`, movement, and a typed
    `tradeCapacity`; reuse the existing production/upgrade/presentation metadata.
 2. Generic predicates derive trade eligibility, AI roles, candidate generation, hostile recognition,
    capacity, ETA, and removal behavior. Do not add a separate trade-unit roster.
 3. A new transport domain additionally needs real movement, endpoint, renderer, and enemy support.
 4. Compatibility: additive; an old save has no such unit and no route for it.
-5. Tests: `tests/systems/trade-role-targeting.test.ts` and the larger-hull fixture in
+5. Tests: `tests/domain/roster/trade-units.queries.test.ts` and the larger-hull fixture in
    `tests/systems/commerce-extension-contract.test.ts`.
 
 ### Add a danger

@@ -12,7 +12,7 @@ import {
 } from './production-cost-context';
 import { baseNewAirUnit, canCompleteAirUnitProduction } from './air-operations-system';
 import { getTrainedMovementBonus } from './unit-trained-movement-bonus';
-import { UNIT_DEFINITIONS } from './unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { evaluateProductionPrerequisites } from './production-prerequisites';
 import {
   aggregateMaterialRows,

@@ -14,7 +14,7 @@ import {
   previewNetworkPlan,
 } from '@/domain/networks';
 import { mapDistance } from '@/kernel/hex-utils';
-import { isMilitaryUnitType } from '@/systems/unit-modifier-definitions';
+import { isMilitaryUnitType } from '@/domain/roster';
 
 export interface NetworkPanelCandidate {
   label: string;

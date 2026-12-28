@@ -3,7 +3,7 @@ import type { UnitType } from '@/core/types';
 import type { AIStrategicObjective, AIStrategicPlan, AIStrategicRole, DemandShortfall, MajorCivPlanPortfolio } from '@/core/types/ai';
 import { copyObjectiveTarget } from '@/domain/civs';
 import { mergeShortfalls, planSource } from './ai-demand-sources';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { canUnitFulfillAIStrategicRole, countAIStrategicRoleCapabilities, getAIStrategicRoles } from '@/systems/unit-strategic-roles';
 import { clamp } from '@/kernel/compare';
 

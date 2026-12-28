@@ -1,6 +1,6 @@
 import type { GameState, Unit } from '@/core/types';
 import { entryOf } from '@/kernel/record-entry';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { getTransportCapacity, getUnitCargoSize, isNavalTransportUnit } from '@/systems/transport-system';
 
 /**

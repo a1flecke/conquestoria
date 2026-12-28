@@ -40,7 +40,7 @@ import { hexKey } from '@/kernel/hex-utils';
 import { getMajorCivBlockadeCityIds } from '@/systems/blockade-system';
 import { canUnloadUnitFromTransport } from '@/systems/transport-system';
 import { hexDistance } from '@/kernel/deterministic-hex-plane';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { findPath } from '@/systems/unit-pathfinding';
 import * as combatSystem from '@/systems/combat-system';

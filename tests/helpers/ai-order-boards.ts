@@ -10,7 +10,7 @@ import { isCityCenterTerrain, MIN_CITY_CENTER_DISTANCE } from '@/domain/world/ci
 import { hexDistance } from '@/kernel/deterministic-hex-plane';
 import { createEspionageCivState, createSpyFromUnit } from '@/systems/espionage-system';
 import { hexKey, mapDistance, mapHexesInRange } from '@/kernel/hex-utils';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { findPath } from '@/systems/unit-pathfinding';
 import { canUnitFulfillAIStrategicRole } from '@/systems/unit-strategic-roles';

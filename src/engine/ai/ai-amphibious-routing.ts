@@ -12,7 +12,7 @@ import {
   getMovementCostForUnit, getMovementCostForUnitInContext, getMovementStepCost, getMovementStepCostFor,
   movementStepCostParamsForType,
 } from '@/systems/unit-movement-cost';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { findPath } from '@/systems/unit-pathfinding';
 import { canUnitOccupyCity } from '@/systems/city-capture-system';
 import { getDeniedTerritoryOwners } from '@/systems/territorial-access';

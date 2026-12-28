@@ -3,8 +3,7 @@ import { type PerceivedBy, requireMajorCiv } from '@/domain/civs';
 import { mapDistance } from '@/kernel/hex-utils';
 import { isUnitConcealedFrom } from '@/systems/concealment';
 import { getVisibility } from '@/systems/fog-of-war';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
-import { UNIT_CLASS_BY_TYPE } from '@/systems/unit-modifier-definitions';
+import { UNIT_CLASS_BY_TYPE, UNIT_DEFINITIONS } from '@/domain/roster';
 import { isAIHostileOwner } from './ai-hostility';
 import type { GameState, Unit } from './ai-perception';
 

@@ -2,8 +2,8 @@
 // unit-system.ts used to be the module every unit question went through (1790
 // lines, ~200 importers). Its responsibilities now live in cohesive modules:
 //
-//   unit-definitions        the static catalog (UNIT_DEFINITIONS)
-//   unit-descriptions       player-facing copy (UNIT_DESCRIPTIONS)
+//   domain/roster           the static catalog (UNIT_DEFINITIONS)
+//   domain/roster           player-facing copy (UNIT_DESCRIPTIONS)
 //   unit-lifecycle          createUnit, resetUnitTurn
 //   unit-healing            healing/rest rules
 //   unit-order-state        "which units still need orders"
@@ -22,8 +22,8 @@
 // hasRoadMovementDiscount, isEnterableMovementTile) stay internal, and
 // getMovementBlockerReason (unit-movement-explainer.ts) is not here because it
 // would cycle through this facade.
-export { UNIT_DEFINITIONS } from './unit-definitions';
-export { UNIT_DESCRIPTIONS } from './unit-descriptions';
+export { UNIT_DEFINITIONS } from '@/domain/roster';
+export { UNIT_DESCRIPTIONS } from '@/domain/roster';
 export { createUnit, resetUnitTurn } from './unit-lifecycle';
 export {
   HEAL_PASSIVE,

@@ -2,7 +2,7 @@ import { landmassOf, nearestOnLandmass } from './ai-nearest-on-landmass';
 import { requireIndex } from '@/kernel/record-entry';
 import type { HexCoord } from '@/kernel/hex';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { EXPANSION_SEARCH_RADIUS } from './ai-expansion-sites';
 import type { AIObjectiveCandidate } from './ai-objective-scoring';
 import type { KnownMap, MajorCivView } from '@/domain/civs';

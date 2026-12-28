@@ -12,7 +12,7 @@ import type { City, Unit, UnitType } from '@/core/types';
 import type { OpponentChallenge } from '@/core/types/ai';
 import { TRAINABLE_UNITS } from '@/systems/city-unit-catalog';
 import { TECH_TREE } from '@/domain/research';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 
 /** Turns an ordinary city works on a line unit of its era. Fixes the length of the unit. */
 const LINE_UNIT_TURNS = 6;

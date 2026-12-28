@@ -18,7 +18,7 @@ import { getCivilizationLiveness } from '@/domain/civs/civilization-liveness.que
 import { isTributeContractLive, isTributeTreaty } from '@/systems/diplomacy-tribute';
 import { resolveCivilizationEra } from '@/domain/research/civilization-era.queries';
 import { getAvailableTechs } from '@/domain/research/tech.queries';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 
 /**
  * #1407: one civ's production accounting for ONE round, summed from the `city:production-disposition` events

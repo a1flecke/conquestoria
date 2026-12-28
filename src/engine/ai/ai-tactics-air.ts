@@ -14,7 +14,7 @@ import {
 import { AIR_RECOVERY_PER_ROUND, getAirBaseSupport, getAirMissionDenial, getAirReadinessStatus } from '@/systems/air-readiness';
 import { getVisibility } from '@/systems/fog-of-war';
 import { requireIndex } from '@/kernel/record-entry';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { airCoverRebaseDestination, defendRebaseDestination, observedInterceptThreat } from './ai-air-cover';
 import { isAIHostileOwner } from './ai-hostility';
 import { getKnownPerceivedUnits } from './ai-operational-routing';

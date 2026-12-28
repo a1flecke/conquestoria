@@ -2163,11 +2163,11 @@ describe('spy unit definitions', () => {
 
   for (const t of SPY_TYPES) {
     it(`UNIT_DEFINITIONS has entry for ${t}`, async () => {
-      const { UNIT_DEFINITIONS } = await import('@/systems/unit-definitions');
+      const { UNIT_DEFINITIONS } = await import('@/domain/roster/unit-definitions.catalog');
       expect(UNIT_DEFINITIONS[t].type).toBe(t);
     });
     it(`UNIT_DESCRIPTIONS has entry for ${t}`, async () => {
-      const { UNIT_DESCRIPTIONS } = await import('@/systems/unit-descriptions');
+      const { UNIT_DESCRIPTIONS } = await import('@/domain/roster/unit-descriptions.catalog');
       expect(UNIT_DESCRIPTIONS[t]).toMatch(/\S/);
     });
   }

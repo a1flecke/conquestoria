@@ -8,7 +8,7 @@ import {
   getSettlerProductionCost,
 } from '@/systems/city-system';
 import { civilizationEraFromNumber } from '@/domain/civs/era.queries';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { getResourceAdvantageMultiplier } from '@/systems/resource-advantages';
 
 describe('production cost catalog', () => {

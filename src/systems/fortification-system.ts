@@ -3,7 +3,7 @@ import { isAtWar } from '@/domain/civs';
 import { getFortificationPlacement } from '@/domain/resources';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { isVisible } from './fog-of-war';
-import { UNIT_DEFINITIONS } from './unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 
 export interface FortificationTier {
   id: 'fort' | 'citadel';

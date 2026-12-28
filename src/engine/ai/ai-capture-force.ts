@@ -7,7 +7,7 @@ import { estimateCombatEraForViewer } from '@/domain/research';
 import { mapNeighbors } from '@/kernel/hex-utils';
 import { COMBAT_FATIGUE_HEAL_MULTIPLIER, HEAL_IN_CITY } from '@/systems/unit-healing';
 import { createUnit } from '@/systems/unit-lifecycle';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { getAIStrategicRoles } from '@/systems/unit-strategic-roles';
 import type { PerceivedCity, PerceivedUnit } from '@/domain/civs';
 import { HEALTH_BAND_MIDPOINTS } from '@/systems/viewer-military-intel';

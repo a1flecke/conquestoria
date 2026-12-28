@@ -2,8 +2,8 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { BUILDINGS } from '@/systems/city-system';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
-import { UNIT_DESCRIPTIONS } from '@/systems/unit-descriptions';
+import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
+import { UNIT_DESCRIPTIONS } from '@/domain/roster/unit-descriptions.catalog';
 import { resolveSuperweaponContentDescription } from '@/systems/superweapon-content-honesty';
 import type { GameState } from '@/core/types';
 
@@ -23,7 +23,7 @@ const DENYLIST_PATTERNS: RegExp[] = [
   /units train with bonus strength/i,
   /early unit training costs reduced/i,
   // #524 MR2: air_force_command's +4 strength modifier only applies when the air
-  // unit is attacking (unit-modifier-definitions.ts: when: 'attacking') — the old
+  // unit is attacking (unit-modifiers.catalog.ts: when: 'attacking') — the old
   // "in combat" wording implied it also applied on defense, which it never has.
   /air units gain \+4 strength in combat/i,
   // #751: celestial-navigation used to be the only thing that gated ocean movement

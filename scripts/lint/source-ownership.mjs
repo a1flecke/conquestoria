@@ -24,7 +24,7 @@ export const sourceOwnership = {
       unitCount: 'Use getOwnedUnitCount or getOwnedUnits to determine unit ownership.',
       player: 'Use state.currentPlayer for player ownership checks.',
       research: 'Use applyResearchBonus or processResearch for research-progress changes.',
-      catalog: 'Import the spy classifier from spy-unit-types rather than the espionage runtime.',
+      catalog: 'Import the spy classifier from @/domain/roster rather than the espionage runtime.',
       observer: 'Consume observer-safe presentation data instead of importing domination or victory authority.',
       victory: 'Use canonical domination sovereignty facts for victory liveness.',
       worldAge: 'Use the acting civilization’s era for diplomacy eligibility.',

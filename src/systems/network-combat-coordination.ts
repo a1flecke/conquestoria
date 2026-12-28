@@ -1,7 +1,7 @@
 import type { GameState, Unit } from '@/core/types';
 import { mapDistance } from '@/kernel/hex-utils';
 import { getNetworkPlanDefinition } from '@/domain/networks';
-import { UNIT_DEFINITIONS } from './unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 
 export interface NetworkCombatCoordination {
   strengthBonus: number;

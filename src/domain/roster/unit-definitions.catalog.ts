@@ -1,6 +1,6 @@
 import type { UnitDefinition, UnitType } from '@/core/types';
-import { PIRATE_HULL_DEFINITIONS, type PirateHullType } from './pirate-definitions';
-import { BARBARIAN_ELIGIBILITY_BY_UNIT } from './barbarian-roster';
+import { PIRATE_HULL_DEFINITIONS, type PirateHullType } from './pirate-hulls.catalog';
+import { BARBARIAN_ELIGIBILITY_BY_UNIT } from './barbarian-eligibility.catalog';
 
 /**
  * Static unit catalog (#1010). Pure data plus the pirate-hull helper -- no game

@@ -4,7 +4,7 @@ import { owned } from '../../helpers/owned-state';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { Civilization, GameState, UnitType } from '@/core/types';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { getCivilizationLiveness, getMajorCiv, requireMajorCiv } from '@/domain/civs/civilization-liveness.queries';
 import { updateMajorCiv, withMajorCiv } from '@/domain/civs/major-civ-record.commands';
