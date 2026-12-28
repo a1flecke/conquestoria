@@ -4,7 +4,7 @@
 // scrubs and removals return a new GameState; they never mutate their input.
 import type { PendingEvent, CommandOutcome } from '@/kernel/event-bus';
 import type { Result } from '@/kernel/result';
-import type { GameState } from '@/core/types';
+import type { GameState, TradeRoute } from '@/core/types';
 import { getRelationship, isAtWar, isMinorCivAtWar, withUnit } from '@/domain/civs';
 import { getCommercialPassagePermission, hasRouteOnlyAllowance } from './commerce-permissions';
 
@@ -30,63 +30,71 @@ export function getRouteDiplomacy(state: GameState, ownerCivId: string, foreignC
   };
 }
 
-// --- S5: route removal helper ---
+type RouteEndReason = 'war-declared' | 'hostile-relations' | 'embargo' | 'espionage' | 'permission-expired' | 'cancelled' | 'endpoint-lost';
 
-// --- S6a: route lifecycle helpers ---
+type RouteClosure =
+  | { routeId: string; reason: RouteEndReason }
+  | { eliminatedPartnerId: string };
 
 export function removeRouteById(
   state: GameState,
   routeId: string,
-  reason: 'war-declared' | 'hostile-relations' | 'embargo' | 'espionage' | 'permission-expired' | 'cancelled' | 'endpoint-lost',
+  reason: RouteEndReason,
 ): CommandOutcome<GameState> {
+  return closeRoutes(state, { routeId, reason });
+}
+
+export function endTradeRoutesForEliminatedPartner(state: GameState, civId: string): CommandOutcome<GameState> {
+  if (!state.civilizations[civId]?.isEliminated) return { state, events: [] };
+  return closeRoutes(state, { eliminatedPartnerId: civId });
+}
+
+function closeRoutes(state: GameState, closure: RouteClosure): CommandOutcome<GameState> {
   const events: PendingEvent[] = [];
-  const route = state.marketplace?.tradeRoutes.find(r => r.id === routeId);
-  if (!route) return { state, events };
-
-  // #1509 MR12: paid cargo is the buyer's property. A route that loses permission or an endpoint
-  // after loading must return home to deliver it; it is not deleted with the route. Carrier death is
-  // handled by unit removal, which destroys the manifest instead.
-  if (route.manifest) {
-    const updatedUnits = { ...state.units };
-    for (const [unitId, unit] of Object.entries(state.units)) {
-      if (unit.committedToRouteId !== routeId || (typeof unit.health === 'number' && (!Number.isFinite(unit.health) || unit.health <= 0))) continue;
-      updatedUnits[unitId] = { ...unit, routeDirection: 'inbound' };
+  const marketplace = state.marketplace;
+  if (!marketplace) return { state, events };
+  const reason = 'reason' in closure ? closure.reason : 'endpoint-lost';
+  const tradeRoutes: TradeRoute[] = [];
+  const traderActions = new Map<string, 'return' | 'release'>();
+  for (const route of marketplace.tradeRoutes) {
+    const matches = 'routeId' in closure ? route.id === closure.routeId : route.foreignCivId === closure.eliminatedPartnerId;
+    if (!matches) {
+      tradeRoutes.push(route);
+      continue;
     }
-    return { state: {
-      ...state,
-      marketplace: {
-        ...state.marketplace!,
-        tradeRoutes: state.marketplace!.tradeRoutes.map(candidate => candidate.id === routeId
-          ? {
-            ...candidate,
-            cancelPending: reason === 'endpoint-lost' ? candidate.cancelPending : true,
-            ...(reason === 'endpoint-lost' ? { endpointLost: true } : {}),
-          }
-          : candidate),
-      },
-      units: updatedUnits,
-    }, events };
+
+    // Paid cargo belongs to the buyer (#1509). The return keeps the cargo's purchase provenance.
+    if (route.manifest) {
+      const { foreignCivId: _partner, ...withoutPartner } = route;
+      const returning = 'eliminatedPartnerId' in closure ? withoutPartner : route;
+      tradeRoutes.push(reason === 'endpoint-lost'
+        ? { ...returning, endpointLost: true }
+        : { ...returning, cancelPending: true });
+      traderActions.set(route.id, 'return');
+      continue;
+    }
+    traderActions.set(route.id, 'release');
+    events.push({ type: 'trade:route-ended', data: {
+      routeId: route.id,
+      fromCityId: route.fromCityId,
+      toCityId: route.toCityId,
+      reason,
+    } });
   }
+  if (traderActions.size === 0) return { state, events };
 
-  const newRoutes = state.marketplace!.tradeRoutes.filter(r => r.id !== routeId);
-  const newMarketplace = { ...state.marketplace!, tradeRoutes: newRoutes };
-
-  // Clear caravan commitment before emitting so listeners see freed unit state
-  const updatedUnits = { ...state.units };
+  // One scan for every affected route, even when a partner had several buyers.
+  const units = { ...state.units };
   for (const [unitId, unit] of Object.entries(state.units)) {
-    if (unit.committedToRouteId === routeId) {
-      updatedUnits[unitId] = { ...unit, committedToRouteId: undefined, routeDirection: undefined };
+    if (!unit.committedToRouteId) continue;
+    const action = traderActions.get(unit.committedToRouteId);
+    if (action === 'release') {
+      units[unitId] = { ...unit, committedToRouteId: undefined, routeDirection: undefined };
+    } else if (action === 'return' && !(typeof unit.health === 'number' && (!Number.isFinite(unit.health) || unit.health <= 0))) {
+      units[unitId] = { ...unit, routeDirection: 'inbound' };
     }
   }
-
-  events.push({ type: 'trade:route-ended', data: {
-    routeId,
-    fromCityId: route.fromCityId,
-    toCityId: route.toCityId,
-    reason,
-  } });
-
-  return { state: { ...state, marketplace: newMarketplace, units: updatedUnits }, events };
+  return { state: { ...state, marketplace: { ...marketplace, tradeRoutes }, units }, events };
 }
 
 export function scrubStaleForeignRoutes(state: GameState): CommandOutcome<GameState> {

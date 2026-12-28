@@ -17,6 +17,8 @@ Split out of `game-systems.md` (#2005). A new persisted `GameState` field does n
   (`src/engine/state-invariants/eliminated-civ-areas.ts`) as `teardown`, `historical` or `structural`;
   `eliminated-civ-invariant.test.ts` checks every `teardown` area is scrubbed and every `historical` record survives.
 - Call `assertEliminatedCivHasNoLiveEntities` after any test that eliminates a civ.
+- End a dead supplier's routes through `endTradeRoutesForEliminatedPartner`. `resource-shipments.test.ts` checks that
+  empty traders are released and a surviving buyer's paid stock returns home.
 - Historical records (`discoveredWonders`, `wonderDiscoverers`, `completedLegendaryWonders`, `legendaryWonderHistory`,
   `generatedGenerals`, a founded `religions` entry, `hotSeat` seat config, `notificationLog`) are kept, never deleted.
 - Per-turn and per-load loops over `state.civilizations` skip eliminated civs. The one tolerated exception is the empty

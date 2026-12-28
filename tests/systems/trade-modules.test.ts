@@ -25,7 +25,7 @@ const SURFACE: Array<[name: string, module: object, exports: string[]]> = [
   // any legacy route-only allowance has expired.
   // #1502 MR05 adds the owner-control query/executor pair and its copy.
   ['trade-route-lifecycle', lifecycle,
-    ['ROUTE_CONTROL_DENIAL_MESSAGES', 'ROUTE_CONTROL_NOTIFICATIONS', 'applyRouteControl', 'getRouteControlOptions',
+    ['ROUTE_CONTROL_DENIAL_MESSAGES', 'ROUTE_CONTROL_NOTIFICATIONS', 'applyRouteControl', 'endTradeRoutesForEliminatedPartner', 'getRouteControlOptions',
       'getRouteDiplomacy', 'removeRouteById', 'removeRouteForUnit', 'scrubEmbargoedRoutes', 'scrubStaleForeignRoutes', 'scrubUnpermittedRoutes']],
   ['trade-caravan-system', caravan, ['canEstablishRoute', 'establishRoute', 'resolveFromCity']],
   ['resource-definitions', resources,
@@ -40,10 +40,10 @@ describe('#1249 — the trade modules keep their audited public surface', () => 
     });
   }
 
-  it('every pre-split value export is accounted for, minus the four retired world-price/fashion helpers (#1516)', () => {
+  it('accounts for each public trade export with one owner', () => {
     const values = SURFACE.flatMap(([, , exports]) => exports);
     expect(new Set(values).size, 'no export is owned by two modules').toBe(values.length);
-    expect(values).toHaveLength(31);
+    expect(values).toHaveLength(32);
   });
 
   it('helpers that were private before the split stay private', () => {
