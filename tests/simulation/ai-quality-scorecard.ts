@@ -507,7 +507,8 @@ export function scoreNpcHealth(rounds: readonly CompetenceRound[]): Record<NpcHe
     for (const cityState of round.cityStates) note('cityState', cityState.garrisoned);
     for (const unit of round.actorUnits) {
       const active = unit.moved || unit.attacked;
-      if (unit.kind === 'beast' && unit.healthBefore < BEAST_WOUNDED_HEALTH) {
+      // One killed before it did anything had no turn to judge (#2311); one that died attacking chose to.
+      if (unit.kind === 'beast' && unit.healthBefore < BEAST_WOUNDED_HEALTH && (unit.healthAfter > 0 || unit.attacked)) {
         const homeward = unit.homeDistanceBefore !== null && unit.homeDistanceAfter !== null
           && (unit.homeDistanceAfter < unit.homeDistanceBefore || unit.homeDistanceBefore === 0);
         note('beast', unit.healthAfter > unit.healthBefore || homeward);

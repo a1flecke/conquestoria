@@ -108,6 +108,7 @@ Detailed rules live in `.claude/rules/` and auto-apply based on the files you ed
   - `.claude/rules/ai-value-model.md` — one value currency (PTE) for tactical scores, the fog-safe threat map, and the coordinator that lets an army act as one (#2307, #2308)
   - `.claude/rules/ai-strategy.md` — the victory director, the force envelope, which wars are fought, settler escorts (#2309)
   - `.claude/rules/ai-turn-agenda.md` — the turn's agenda, who holds a unit, the one gold budget, and why each choice was made (#2310)
+  - `.claude/rules/npc-actors.md` — the one router, sensing and focus beasts and pirates share, the beast pack states, pirate targeting and relocation (#2311)
   - `.claude/rules/ai-long-horizon-suite.md` — reading campaign artifacts, the known-gap ratchet, adding a scenario, determinism, and the scorecard/arena diagnostics (#1934)
 - `.claude/rules/immutable-state.md` — game state is an immutable value (#1976): domain types `readonly` all the way down, writes only on an owned `Draft` (`draftOf`, constructors), the shrink-only writable-member ratchet, no cast to `Draft`, and the session's reader/writer ports
 - `.claude/rules/strict-index.md` — the `noUncheckedIndexedAccess` check (#1975) for all source and tests, plus zero `!`/`as` indexed assertions in production; `getMajorCiv`/`requireMajorCiv`/`updateMajorCiv`
