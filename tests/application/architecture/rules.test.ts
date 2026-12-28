@@ -32,9 +32,9 @@ describe('#1241 — the repository satisfies its import-seam rules', () => {
   // 2.1 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('bites on the real tree: an extra binding taken across the crisis dispatch seam reports the rule id and its why', () => {
     const sources = loadRepoSources(['src']);
-    sources['src/systems/crisis-lifecycle.ts'] += "\nimport { getCrisisSeverity } from '@/systems/crisis-progression';\n";
+    sources['src/systems/crisis-turn.ts'] += "\nimport { getCrisisSeverity } from '@/systems/crisis-progression';\n";
     const graph = buildImportGraph(sources);
-    const hit = evaluateRules(graph, ARCHITECTURE_RULES).find(violation => violation.ruleId === 'crisis-lifecycle-single-dispatch-seam');
+    const hit = evaluateRules(graph, ARCHITECTURE_RULES).find(violation => violation.ruleId === 'crisis-turn-single-dispatch-seam');
     expect(hit?.message).toContain('the only allowed seam is {tickCrisisByArchetype}');
     expect(formatViolation(hit!)).toContain(`why: ${ARCHITECTURE_RULES[0]!.why}`);
   }, simTimeout(1_068));

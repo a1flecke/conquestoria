@@ -758,7 +758,7 @@ export function processPiratesForCompletedRound(
       })
       : undefined;
     if (battery) nextState = battery.state;
-    nextState = applyCitySiegeOutcome(nextState, siege.cityId, result);
+    nextState = applyCitySiegeOutcome(nextState, siege.cityId, result, bus);
     if (battery?.event) bus.emit('city:coastal-battery-fired', battery.event);
 
     // One-time "under siege" alert ONLY on the transition from full HP into damage —

@@ -138,7 +138,7 @@ function runBarbarians(state: GameState, context: RoundPhaseContext): GameState 
       era: resolveCivilizationEra(ownerCiv.techState.completed),
       challenge: resolveChallengeForCiv(newState, city.owner),
     });
-    newState = applyCitySiegeOutcome(newState, order.cityId, result);
+    newState = applyCitySiegeOutcome(newState, order.cityId, result, bus);
     if (result.outcome === 'blocked') continue;
 
     // Counter-fire (#522): a walled, ungarrisoned city fights back against the raider
