@@ -14,11 +14,11 @@ import { createNpcWorldSenses } from '@/systems/npc-world-senses';
 import { processPiratesForCompletedRound } from '@/systems/pirate-system';
 import { getBlockingMapEntityKeysForOwner } from '@/systems/unit-movement-legality';
 import { processPurposefulBarbarians } from '@/systems/barbarian-system';
-import { planPurposefulMinorCivTurn } from '@/systems/minor-civ-system';
+import { planPurposefulMinorCivTurn } from '@/systems/minor-civ-tactics';
 import { resolveUnitVsUnitAttack } from '@/systems/attack-targeting';
 import { resolveUnitMoveIntent } from '@/systems/unit-movement-validation';
 import { executeValidatedUnitMove } from '@/systems/unit-movement-system';
-import type { GameState } from '@/core/types';
+import type { GameState, HexCoord } from '@/core/types';
 import { assertGameStateInvariants } from '../../../helpers/game-state-invariants';
 import {
   addBoar, boardSpec, buildBoard, buildSeaBoard, emptyLand, PROPERTY_SEED, seaSpec,
@@ -28,6 +28,22 @@ import { owned } from '../../../helpers/owned-state';
 function seeEverything(state: WorkingState, civId: string): void {
   const visibility = owned(owned(state.civilizations, civId), 'visibility');
   for (const key of Object.keys(state.map.tiles)) visibility.tiles[key] = 'visible';
+}
+
+/** Every step of a march is accepted, until the executor says the march is over. */
+function walkAll(state: GameState, unitId: string, route: readonly HexCoord[]): GameState {
+  let marched = state;
+  for (const step of route) {
+    const move = resolveUnitMoveIntent(marched, unitId, step, { actor: 'world' });
+    expect(move).toMatchObject({ ok: true });
+    if (!move.ok) break;
+    const result = executeValidatedUnitMove(marched, move.command);
+    expect(result.ok).toBe(true);
+    if (!result.ok) break;
+    marched = result.state;
+    if (result.stopReason) break;
+  }
+  return marched;
 }
 
 describe('zero illegal intent (#2301)', () => {
@@ -56,15 +72,7 @@ describe('zero illegal intent (#2301)', () => {
     // A march is walked a tile at a time (#2312), after the marches ordered before it.
     let marched: GameState = state;
     for (const order of planned.moveOrders) {
-      for (const step of planned.marchRoutes[order.unitId]!) {
-        const move = resolveUnitMoveIntent(marched, order.unitId, step, { actor: 'world' });
-        expect(move).toMatchObject({ ok: true });
-        if (!move.ok) break;
-        const result = executeValidatedUnitMove(marched, move.command);
-        expect(result.ok).toBe(true);
-        if (!result.ok || result.stopReason) break;
-        marched = result.state;
-      }
+      marched = walkAll(marched, order.unitId, planned.marchRoutes[order.unitId]!);
       worldOrders += 1;
     }
     for (const order of planned.attackOrders) {
@@ -79,8 +87,9 @@ describe('zero illegal intent (#2301)', () => {
     const land = emptyLand(buildBoard(spec));
     const state = buildBoard(spec, 'standard', { minorCivs: [{ definitionId: 'sparta', at: land[at % land.length]! }] });
     const planned = planPurposefulMinorCivTurn(state, 'mc-sparta');
+    let marched: GameState = state;
     for (const order of planned.moveOrders) {
-      expect(resolveUnitMoveIntent(state, order.unitId, order.to, { actor: 'world' })).toMatchObject({ ok: true });
+      marched = walkAll(marched, order.unitId, order.route);
       worldOrders += 1;
     }
     for (const order of planned.attackOrders) {

@@ -467,7 +467,6 @@ const cityStates: Puzzle[] = [
     turn: 'world',
     board: () => cityState([piece('foe', type, 'player', at(7, 5), 5)], true),
     solved: run => hurt(run, 'foe'),
-    gap: 'found by #2306: a garrison compares base strengths and ignores how badly the attacker is hurt',
   })),
   ...(['sparta', 'carthage', 'alexandria'] as const).flatMap(definitionId => [
     {
@@ -505,6 +504,42 @@ const cityStates: Puzzle[] = [
     rounds: 3,
     board: () => cityState([piece('bait', 'scout', 'player', at(9, 8))], true),
     solved: run => unitOf(run.after, garrison(run)) !== undefined && distanceTo(run, garrison(run), SEAT) <= 2,
+  },
+  // --- #2312: a guard at home, joint blows, shooters that step back ---
+  {
+    name: 'two city-state soldiers bring down one intruder together',
+    turn: 'world',
+    board: () => cityState([
+      piece('second', 'warrior', 'mc-sparta', at(7, 4)),
+      // Next to both soldiers, with more health than either takes off alone.
+      piece('intruder', 'warrior', 'player', at(7, 5), 80),
+    ], true),
+    solved: run => gone(run, 'intruder'),
+  },
+  ...(['warrior', 'swordsman'] as const).map((type): Puzzle => ({
+    name: `a city-state archer steps back from a ${type} and still shoots`,
+    turn: 'world',
+    board: () => cityState([piece('bow', 'archer', 'mc-sparta', at(7, 5)), piece('foe', type, 'barbarian', at(8, 5))], false),
+    solved: run => hurt(run, 'foe') && moved(run, 'bow') && distanceTo(run, 'bow', at(8, 5)) === 2,
+  })),
+  ...([at(2, 5), at(6, 8)] as const).map((from): Puzzle => ({
+    name: `a city-state guard stands in its city while an enemy comes near from ${from.q},${from.r}`,
+    turn: 'world',
+    board: () => cityState([piece('foe', 'swordsman', 'barbarian', from)], false),
+    solved: run => mapDistance(run.after.map, unitOf(run.after, garrison(run))!.position, SEAT) === 0,
+  })),
+  {
+    name: 'a city-state sends its second soldier after a raider and keeps the first at home',
+    turn: 'world',
+    board: () => cityState([piece('second', 'swordsman', 'mc-sparta', at(7, 5)), piece('raider', 'scout', 'barbarian', at(9, 5))], false),
+    solved: run => hurt(run, 'raider') || distanceTo(run, 'second', at(9, 5)) === 1,
+  },
+  {
+    name: 'a city-state never leaves its city to a lone swordsman by chasing a scout',
+    turn: 'world',
+    rounds: 4,
+    board: () => cityState([piece('bait', 'scout', 'player', at(9, 5)), piece('lurker', 'swordsman', 'player', at(3, 5))], true),
+    solved: run => unitOf(run.after, garrison(run)) !== undefined && distanceTo(run, garrison(run), SEAT) <= 1,
   },
 ];
 

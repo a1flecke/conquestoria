@@ -296,6 +296,8 @@ export function createMicroBoard(options: MicroBoardOptions = {}): WorkingState 
     const unit = place(outsider.type, outsider.owner, outsider.at, outsider.id);
     const roster = civilizations[outsider.owner];
     if (roster) roster.units.push(unit.id);
+    const minor = state.minorCivs[outsider.owner];
+    if (minor) state.minorCivs[outsider.owner] = { ...minor, units: [...minor.units, unit.id] };
   }
   state.minorCivLeagues = createMinorCivLeagueState(state);
 

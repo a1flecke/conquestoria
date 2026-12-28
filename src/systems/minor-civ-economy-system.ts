@@ -109,6 +109,9 @@ export const MINOR_CIV_LEVY_COOLDOWN_TURNS = 10;
 // that ordinary production, not an emergency levy, should be the response.
 export const MINOR_CIV_LEVY_MIN_DEFENSIVE_FORCE = 2;
 
+/** What a shooter is worth over its strength to a city-state whose soldiers have none (#2312). */
+const MINOR_CIV_ECONOMY_SHOOTER_BONUS = 6;
+
 // Emergency levy is land-defense only (#951) regardless of #952's broader (not-yet-scoped) normal
 // production domain policy — a city-state must never levy a naval or air unit. 'siege'/'mounted'/
 // 'armor' are excluded too: the levy is meant to be the weakest sensible defender, not whatever is
@@ -497,11 +500,16 @@ function scoreUnit(
   posture: MinorCivPosture,
   currentUnits: number,
   cap: number,
+  force: { strongest: number; lacksShooter: boolean },
 ): number {
   if (currentUnits >= cap) return -1;
   let score = posture === 'mobilizing' ? 90 : posture === 'fortifying' ? 60 : unit.type !== 'scout' ? 29 : 15;
   if (archetype === 'militaristic') score += 20;
-  score += unit.type === 'scout' ? -20 : Math.min(18, Math.round(UNIT_DEFINITIONS[unit.type].strength * 0.4));
+  if (unit.type === 'scout') return score - 20;
+  const definition = UNIT_DEFINITIONS[unit.type];
+  // #2312: strength counts against the strongest it could build, so late eras still tell their units apart.
+  score += Math.round(Math.min(18, force.strongest * 0.4) * definition.strength / Math.max(1, force.strongest));
+  if (force.lacksShooter && definition.attackProfile?.kind === 'ranged') score += MINOR_CIV_ECONOMY_SHOOTER_BONUS;
   return score;
 }
 
@@ -519,6 +527,14 @@ export function chooseMinorCivQueueItem(state: GameState, minorCivId: string): s
   const currentUnits = getOwnedUnitCount(state, minorCiv.id);
   const candidates = getMinorCivBuildCandidates(state, minorCivId);
   const preference = getMinorCivLeaguePreference(state, minorCivId, posture);
+  const soldiers = minorCiv.units.flatMap(unitId => {
+    const unit = state.units[unitId];
+    return unit ? [UNIT_DEFINITIONS[unit.type]] : [];
+  });
+  const force = {
+    strongest: Math.max(0, ...candidates.units.map(unit => UNIT_DEFINITIONS[unit.type].strength)),
+    lacksShooter: soldiers.length > 0 && !soldiers.some(unit => unit.attackProfile?.kind === 'ranged'),
+  };
   const scored = [
     ...candidates.buildings.map(building => ({
       id: building.id,
@@ -527,7 +543,7 @@ export function chooseMinorCivQueueItem(state: GameState, minorCivId: string): s
     })),
     ...candidates.units.map(unit => ({
       id: unit.type,
-      baseScore: scoreUnit(unit, definition?.archetype, effectivePosture, currentUnits, cap),
+      baseScore: scoreUnit(unit, definition?.archetype, effectivePosture, currentUnits, cap, force),
       bonus: getMinorCivLeagueScoreBonus(preference, { kind: 'unit', unitType: unit.type }),
     })),
   ].filter(candidate => candidate.baseScore >= 0)
