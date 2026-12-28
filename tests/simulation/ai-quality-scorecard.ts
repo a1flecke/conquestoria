@@ -356,6 +356,8 @@ export interface ActorUnitRound {
   healthAfter: number;
   moved: boolean;
   attacked: boolean;
+  /** #2312: a rebel band that burned something, or ends the round beside a city. */
+  pressing?: boolean;
   homeDistanceBefore: number | null;
   homeDistanceAfter: number | null;
 }
@@ -519,7 +521,7 @@ export function scoreNpcHealth(rounds: readonly CompetenceRound[]): Record<NpcHe
         still.set(unit.id, streak);
         note('barbarian', streak < FROZEN_ROUNDS);
       }
-      if (unit.kind === 'rebel') note('rebel', active);
+      if (unit.kind === 'rebel') note('rebel', active || unit.pressing === true);
       if (unit.kind === 'pirate') {
         const window = `${unit.ownerId} ${Math.floor(index / PIRATE_WINDOW)}`;
         pirateWindows.set(window, (pirateWindows.get(window) ?? false) || active);

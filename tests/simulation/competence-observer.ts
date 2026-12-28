@@ -14,17 +14,19 @@ import type { ActorKind, ActorUnitRound, CompetenceRound } from './ai-quality-sc
 export interface RoundEvents {
   readonly captures: Array<EventMap['city:captured']>;
   readonly combats: Array<EventMap['combat:resolved']>;
+  readonly pillages: Array<EventMap['pillage:resolved']>;
 }
 
-/** Collects the two event kinds the observer needs; `take` hands over a round's worth and starts the next. */
+/** Collects the event kinds the observer needs; `take` hands over a round's worth and starts the next. */
 export function watchCompetenceEvents(bus: EventBus): { take: () => RoundEvents } {
-  let events: RoundEvents = { captures: [], combats: [] };
+  let events: RoundEvents = { captures: [], combats: [], pillages: [] };
   bus.on('city:captured', event => { events.captures.push(event); });
   bus.on('combat:resolved', event => { events.combats.push(event); });
+  bus.on('pillage:resolved', event => { events.pillages.push(event); });
   return {
     take: () => {
       const taken = events;
-      events = { captures: [], combats: [] };
+      events = { captures: [], combats: [], pillages: [] };
       return taken;
     },
   };
@@ -77,6 +79,10 @@ export function observeCompetenceRound(before: GameState, after: GameState, even
     .map(city => ({ civId: civ.id, cityId: city.id })));
 
   const attackers = new Set(events.combats.map(event => event.result.attackerId));
+  const burned = new Set(events.pillages.filter(event => event.pillagerOwnerId === 'rebels').map(event => hexKey(event.coord)));
+  // #2312: a band with nothing left to burn or hunt holds the ground beside the city, which keeps the revolt alive.
+  const pressing = (unit: Unit): boolean => burned.has(hexKey(unit.position))
+    || Object.values(after.cities).some(city => mapDistance(after.map, unit.position, city.position) === 1);
   const actorUnits = Object.values(before.units).flatMap((unit): ActorUnitRound[] => {
     const kind = ACTOR_KINDS[classifyOwner(unit.owner)];
     if (!kind) return [];
@@ -89,6 +95,7 @@ export function observeCompetenceRound(before: GameState, after: GameState, even
       healthAfter: now?.health ?? 0,
       moved: now !== undefined && hexKey(now.position) !== hexKey(unit.position),
       attacked: attackers.has(unit.id),
+      ...(kind === 'rebel' && now !== undefined && pressing(now) ? { pressing: true } : {}),
       homeDistanceBefore: homeDistance(before, unit),
       homeDistanceAfter: now ? homeDistance(after, now) : null,
     }];
