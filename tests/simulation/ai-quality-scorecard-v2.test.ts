@@ -98,7 +98,8 @@ describe('Scorecard v2 world actors', () => {
 
   it('asks each pirate fleet and rebel band to act, and each city-state to keep a garrison', () => {
     const health = scoreNpcHealth([round({
-      actorUnits: [actor({ kind: 'pirate', moved: true }), actor({ kind: 'rebel' }), actor({ kind: 'rebel', attacked: true })],
+      actorUnits: [actor({ kind: 'pirate', moved: true }), actor({ kind: 'rebel' }), actor({ kind: 'rebel', attacked: true }),
+        actor({ kind: 'rebel' }), actor({ kind: 'rebel', pressing: true })],
       cityStates: [{ id: 'mc-sparta', garrisoned: true }, { id: 'mc-carthage', garrisoned: false }],
     })]);
     expect(health.pirateRaidAndRelocationRate.score).toBe(100);
