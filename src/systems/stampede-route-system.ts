@@ -3,7 +3,8 @@ import { fnv1a32 } from '@/kernel/deterministic-hash';
 import { CRISIS_FORCE_OWNER } from '@/kernel/owner-kind';
 import type { CrisisForce, GameState, HerdRoute, HexCoord, Unit } from '@/core/types';
 import { getFortificationTier } from './fortification-system';
-import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
+import { hexKey, mapDistance, mapHexesInRange, mapNeighbors } from '@/kernel/hex-utils';
+import { walkingStepsTo } from './npc-tactics-shared';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { getVisibility } from './fog-of-war';
 import { isHostileOwnerTo } from '@/domain/civs';
@@ -78,15 +79,35 @@ function legal(state: GameState, unit: Unit, coord: HexCoord, allowHostileBlocke
     && (blockers.length === 0 || (blockers.length === 1 && allowHostileBlocker && isHostileOwnerTo(state, unit.owner, requireIndex(blockers, 0).owner))));
 }
 
+/** A herd this far from the city it fled has reached open country. */
+const OPEN_COUNTRY_RADIUS = 6;
+
+/** The walk out to open country from each tile near the city, round water, mountains and the city itself. */
+function walkToOpenCountry(state: GameState, center: HexCoord): ReadonlyMap<string, number> {
+  const ring = mapHexesInRange(state.map, center, OPEN_COUNTRY_RADIUS)
+    .filter(coord => mapDistance(state.map, coord, center) === OPEN_COUNTRY_RADIUS);
+  return walkingStepsTo(state.map, ring, coord => {
+    const tile = state.map.tiles[hexKey(coord)];
+    return tile !== undefined && LAND_TERRAINS.has(tile.terrain) && !isCityCenter(state, coord)
+      && mapDistance(state.map, coord, center) <= OPEN_COUNTRY_RADIUS;
+  });
+}
+
 function nextStep(state: GameState, record: CrisisForce, unit: Unit, center: HexCoord, from: HexCoord, allowHostileBlocker: boolean): HexCoord | undefined {
   const currentDistance = mapDistance(state.map, from, center);
+  const walk = walkToOpenCountry(state, center);
+  const here = walk.get(hexKey(from));
+  // Nearer open country first, so a pocket is walked out of; where there is no way, or it is already there, outward.
+  const inward = (coord: HexCoord): number => {
+    const there = walk.get(hexKey(coord));
+    if (here !== undefined && here > 0 && there !== undefined) return there < here ? 0 : 1;
+    return mapDistance(state.map, coord, center) > currentDistance ? 0 : 1;
+  };
   return mapNeighbors(state.map, from)
     .filter(coord => legal(state, unit, coord, allowHostileBlocker))
-    // straight-line: one hex outward from that city, among legal neighbors
+    // straight-line: one hex away from that city, among legal neighbors
     .sort((left, right) => {
-      const leftOutward = mapDistance(state.map, left, center) > currentDistance ? 0 : 1;
-      const rightOutward = mapDistance(state.map, right, center) > currentDistance ? 0 : 1;
-      return leftOutward - rightOutward
+      return inward(left) - inward(right)
         || getHerdAvoidanceScore(state, left) - getHerdAvoidanceScore(state, right)
         || seededRank(`${state.gameId}:${record.id}:${unit.id}:${state.turn}:${hexKey(left)}`) - seededRank(`${state.gameId}:${record.id}:${unit.id}:${state.turn}:${hexKey(right)}`);
     })[0];

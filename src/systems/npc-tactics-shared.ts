@@ -232,3 +232,27 @@ export function planFocusStrikes(
   }
   return strikes;
 }
+
+/**
+ * #2312: how many steps each tile is from the nearest of `goals`, walking only where `canPass` allows. A mover that
+ * always takes a step to a lower number gets round whatever stands in the way and never paces back and forth.
+ */
+export function walkingStepsTo(
+  map: GameMap,
+  goals: readonly HexCoord[],
+  canPass: (coord: HexCoord) => boolean,
+): ReadonlyMap<string, number> {
+  const steps = new Map(goals.filter(canPass).map(coord => [hexKey(coord), 0]));
+  const queue = goals.filter(canPass);
+  for (let head = 0; head < queue.length && steps.size < ROUTE_MAX_SETTLED; head++) {
+    const current = queue[head];
+    if (!current) continue;
+    const next = (steps.get(hexKey(current)) ?? 0) + 1;
+    for (const coord of mapNeighbors(map, current)) {
+      if (steps.has(hexKey(coord)) || !canPass(coord)) continue;
+      steps.set(hexKey(coord), next);
+      queue.push(coord);
+    }
+  }
+  return steps;
+}
