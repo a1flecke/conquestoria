@@ -9,7 +9,7 @@ import { DEEP_SWEEPS } from '../helpers/deep-sweeps';
 
 // #2305: one tier plays all 120 turns in CI as the integration campaign; DEEP_SWEEPS plays every case that long.
 const TURNS = 120;
-const SHORT_TURNS = DEEP_SWEEPS ? TURNS : 60;
+const SHORT_TURNS = DEEP_SWEEPS ? TURNS : 40;
 
 function makeScenario(challenge: 'explorer' | 'standard' | 'veteran', concern: boolean) {
   const fixture = makeMinorCivLeagueAuditFixture(`mc-496-longrun-${challenge}-${concern ? 'concern' : 'peaceful'}`, challenge);

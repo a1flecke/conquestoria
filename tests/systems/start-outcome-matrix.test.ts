@@ -23,6 +23,7 @@ import { MIN_CITY_CENTER_DISTANCE } from '@/domain/world/city-sites.queries';
 import { hexKey } from '@/kernel/hex-utils';
 import { getMaxCivilizationsForSetup } from '@/domain/world/geo-start-capacity.queries';
 import { preloadGeoMapData } from '../helpers/geo-map-data';
+import { DEEP_SWEEPS } from '../helpers/deep-sweeps';
 import { KNOWN_START_VIOLATIONS, startViolationKey } from './start-outcome-known-violations';
 
 type Size = 'small' | 'medium' | 'large';
@@ -35,7 +36,8 @@ interface MatrixConfig {
   startStyle?: StartStyle;
 }
 
-const SEEDS = 8;
+// #2305 carried: CI draws fewer maps. A listed violation may need a later seed, so only the full sweep calls one stale.
+const SEEDS = DEEP_SWEEPS ? 8 : 5;
 const CONFIGS: MatrixConfig[] = [];
 for (const mapScript of ['procedural', 'balanced', 'single-continent'] as const) {
   for (const mapSize of ['small', 'medium', 'large'] as const) CONFIGS.push({ mapScript, mapSize });
@@ -194,7 +196,7 @@ describe('start outcome matrix (design 2026-11-25, B7)', () => {
     const unexpected = [...seen].filter(([key]) => !known.has(key)).map(([key, example]) => `${key} (e.g. ${example})`);
     const stale = [...known].filter(key => !seen.has(key));
     expect(unexpected, 'new start violations').toEqual([]);
-    expect(stale, 'known violations that no longer reproduce: delete these entries').toEqual([]);
+    if (DEEP_SWEEPS) expect(stale, 'known violations that no longer reproduce: delete these entries').toEqual([]);
   }, 600_000);
 
   it('creates the same hot-seat starts twice from one seed', () => {
