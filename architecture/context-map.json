@@ -684,6 +684,8 @@
         "src/systems/event-chain-progression.ts",
         "src/systems/event-chain-scheduling.ts",
         "src/systems/hunt-crisis-linkage.ts",
+        "src/systems/npc-tactics-shared.ts",
+        "src/systems/npc-world-senses.ts",
         "src/systems/pirate-actions.ts",
         "src/systems/pirate-behavior.ts",
         "src/systems/pirate-definitions.ts",
