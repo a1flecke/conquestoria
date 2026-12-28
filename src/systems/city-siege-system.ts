@@ -11,8 +11,7 @@ import { isAlwaysHostilePair } from '@/kernel/owner-kind';
 import { getRiverDefensePenalty, isRiverBetween } from '@/domain/world';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { CITY_BREACH_ASSAULT_MULTIPLIER, isCityBreachExpired, isCityBreachedBy } from '@/systems/city-breach';
-import { resolveAirBaseLoss } from '@/systems/air-base-loss';
-import { releaseRecordsOfRemovedCity } from '@/systems/city-removal-records';
+import { removeDestroyedCity } from '@/systems/city-removal-records';
 import { findLegalSpawnTile, spawnNeighbours } from '@/systems/unit-spawn-placement';
 import { syncTransportCargoPositions } from '@/systems/transport-system';
 import { lehmerRng } from '@/kernel/deterministic-rng';
@@ -385,23 +384,8 @@ export function applyCitySiegeOutcome(state: GameState, cityId: string, result: 
   if (!city) return state;
 
   if (result.outcome === 'destroyed') {
-    // The city's airfield goes with it: its aircraft rebase or are lost (`facility-removed`), as
-    // when a city is razed. Ships in its port are left on land once the city is gone, so each moves
-    // to the nearest water it can sail (cargo with it); a ship with none stays.
-    // Its own records go too (material commitment, national projects, faith, wonder project), as on a raze.
-    let next = resolveAirBaseLoss(releaseRecordsOfRemovedCity(state, cityId), { kind: 'city', cityId }, { kind: 'facility-removed' }).state;
-    const { [cityId]: _removed, ...remainingCities } = next.cities;
-    const ownerCiv = next.civilizations[city.owner];
-    next = {
-      ...next,
-      cities: remainingCities,
-      civilizations: ownerCiv
-        ? {
-          ...next.civilizations,
-          [city.owner]: { ...ownerCiv, cities: ownerCiv.cities.filter(id => id !== cityId) },
-        }
-        : next.civilizations,
-    };
+    // Ships in its port move to adjacent water (cargo with them) if there is a legal tile.
+    let next = removeDestroyedCity(state, cityId);
     const cityKey = hexKey(city.position);
     const shipsInPort = Object.values(next.units)
       .filter(unit => !unit.transportId && (UNIT_DEFINITIONS[unit.type].domain ?? 'land') === 'naval'

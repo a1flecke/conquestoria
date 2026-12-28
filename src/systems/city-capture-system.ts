@@ -52,7 +52,7 @@ import { isCityBreachedBy } from '@/systems/city-breach';
 import { markUnitsFought } from '@/systems/unit-healing';
 import { removeNationalProjectsHostedBy } from './national-project-system';
 import { handOverCity } from './city-handover';
-import { releaseRecordsOfRemovedCity } from './city-removal-records';
+import { removeDestroyedCity } from './city-removal-records';
 import { surviveLethalHitWithGeneTherapy } from '@/systems/gene-therapy-system';
 
 /**
@@ -698,27 +698,17 @@ export function resolveMajorCityCapture(
   }
 
   const goldAwarded = computeRazeGold(city);
-  // #1506 MR09: a razed city releases its active commitment immediately; the old owner keeps only
-  // free stock, and any migration assistance on it expires.
-  // Its airfield goes with it: every aircraft based there rebases to another of its owner's bases,
-  // or is lost (`facility-removed`), before the city record is deleted. Without this the aircraft
-  // stayed based at a city that no longer existed.
-  const releasedState = resolveAirBaseLoss(
-    releaseRecordsOfRemovedCity(state, cityId),
-    { kind: 'city', cityId },
-    { kind: 'facility-removed' },
-  ).state;
-  const razedPreviousOwner = releasedState.civilizations[previousOwnerId];
-  const razingCiv = releasedState.civilizations[newOwnerId] ?? capturingCiv;
+  const afterRemoval = removeDestroyedCity(state, cityId);
+  const razedPreviousOwner = afterRemoval.civilizations[previousOwnerId];
+  const razingCiv = afterRemoval.civilizations[newOwnerId] ?? capturingCiv;
   const nextCivilizations = {
-    ...releasedState.civilizations,
+    ...afterRemoval.civilizations,
     ...(razedPreviousOwner ? {
       [previousOwnerId]: {
         ...razedPreviousOwner,
-        cities: razedPreviousOwner.cities.filter(id => id !== cityId),
         diplomacy: modifyRelationship(razedPreviousOwner.diplomacy, newOwnerId, -40),
         // nearDefeat flag: true when previous owner now has ≤ 1 city (raze path)
-        nearDefeat: razedPreviousOwner.cities.filter(id => id !== cityId).length <= 1,
+        nearDefeat: razedPreviousOwner.cities.length <= 1,
       },
     } : {}),
     [newOwnerId]: {
@@ -731,16 +721,10 @@ export function resolveMajorCityCapture(
     },
   };
 
-  const nextCities = { ...releasedState.cities };
-  delete nextCities[cityId];
-
   const nextState: GameState = {
-    ...releasedState,
-    cities: nextCities,
+    ...afterRemoval,
     civilizations: nextCivilizations,
   };
-  // #591 MR4: cityFaith, the wonder project and the national projects were released with the city's
-  // other records above (`releaseRecordsOfRemovedCity`); an occupied city keeps them with its record.
   const withCapture = applyCaptureBookkeeping(nextState, state, newOwnerId, previousOwnerId, cityId, city.name, turn, bus);
   const liveness = reconcileCivilizationLiveness(state, withCapture, newOwnerId);
   const elimination = liveness.transitions.find(transition =>

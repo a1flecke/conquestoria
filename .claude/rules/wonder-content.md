@@ -62,7 +62,7 @@ the *current* roster, so a new wonder is checked automatically. The examples and
   spy incitement, treaty cession. Only `city-handover.ts` imports the wonder transfer
   (`city-handover.test.ts`), so a new path cannot move the wonders and skip the rest ("a wonder follows its city",
   `city-capture-system.test.ts`).
-- **A destroyed host city takes its wonder with it** (`releaseRecordsOfRemovedCity`): the record is removed, so the
+- **A destroyed host city takes its wonder with it** (`removeDestroyedCity`): the record is removed, so the
   wonder can be built again.
 
 ## Codex Source Ledger Sync

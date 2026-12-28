@@ -1,18 +1,34 @@
 import type { GameState } from '@/core/types';
+import { resolveAirBaseLoss } from './air-base-loss';
 import { releaseCityMaterialCommitment } from './city-production-materials';
+import { cancelInvalidNetworkPlans } from './network-plan-system';
 import { recallSpiesFromRemovedCity } from './spy-city-transitions';
 import { removeNationalProjectsHostedBy } from './national-project-system';
 
 /**
- * Everything keyed to a city that must go when the city leaves the map, whoever removes it (a raze, a siege that
- * destroys it): its held material commitment, the national projects it hosts (the owner stops drawing their
- * empire-wide bonus and may rebuild them), its faith record, and any legendary wonder there: a project under way is
- * dropped, and a completed wonder is destroyed with its city, so its former owner stops drawing the bonus and the wonder
- * can be built again (#1755). A captured city keeps its wonder instead (`handOverCity`). Every spy working inside it
- * is recalled (#1934).
- * Call it while the city still exists; the caller then deletes the city and resolves its units.
+ * Razing and siege destruction share this transition. Release commitments, projects, faith and wonder records,
+ * recall spies, and resolve based aircraft while the city still exists. Remove the city and its roster entry
+ * together, then revalidate network plans against the remaining cities. Attribution and territory belong to the
+ * action that caused the destruction.
  */
-export function releaseRecordsOfRemovedCity(state: GameState, cityId: string): GameState {
+export function removeDestroyedCity(state: GameState, cityId: string): GameState {
+  const city = state.cities[cityId];
+  if (!city) return state;
+
+  const released = resolveAirBaseLoss(releaseCityRecords(state, cityId), { kind: 'city', cityId }, { kind: 'facility-removed' }).state;
+  const { [cityId]: _removed, ...cities } = released.cities;
+  const owner = released.civilizations[city.owner];
+  return cancelInvalidNetworkPlans({
+    ...released,
+    cities,
+    civilizations: owner ? {
+      ...released.civilizations,
+      [city.owner]: { ...owner, cities: owner.cities.filter(id => id !== cityId) },
+    } : released.civilizations,
+  }).state;
+}
+
+function releaseCityRecords(state: GameState, cityId: string): GameState {
   let next = recallSpiesFromRemovedCity(removeNationalProjectsHostedBy(releaseCityMaterialCommitment(state, cityId), cityId), cityId);
   if (next.cityFaith?.[cityId]) {
     const { [cityId]: _faith, ...cityFaith } = next.cityFaith;

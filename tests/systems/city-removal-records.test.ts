@@ -3,7 +3,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import type { GameState, Spy } from '@/core/types';
-import { releaseRecordsOfRemovedCity } from '@/systems/city-removal-records';
+import { removeDestroyedCity } from '@/systems/city-removal-records';
 import { foundCity } from '@/systems/city-system';
 import { createSpyFromUnit } from '@/systems/espionage-spy-lifecycle';
 import { assertEspionageSpyIntegrity } from '@/engine/state-invariants/content-invariants';
@@ -30,18 +30,14 @@ function worldWithSpiesInCity(): { state: GameState; cityId: string } {
   return { state, cityId: city.id };
 }
 
-/** What the caller does after releasing the records: the city leaves the map. */
-function removeCity(state: GameState, cityId: string): GameState {
-  const { [cityId]: _gone, ...cities } = state.cities;
-  return { ...state, cities };
-}
-
-describe('releaseRecordsOfRemovedCity: spies (#1934)', () => {
+describe('removeDestroyedCity: spies (#1934)', () => {
   it('recalls every civ\'s spy working inside the city, so none targets a city that is gone', () => {
     const { state, cityId } = worldWithSpiesInCity();
 
-    const next = removeCity(releaseRecordsOfRemovedCity(state, cityId), cityId);
+    const next = removeDestroyedCity(state, cityId);
 
+    expect(next.cities[cityId]).toBeUndefined();
+    expect(fixtureValue(next.civilizations['ai-1']).cities).not.toContain(cityId);
     for (const [civId, spyId] of [['player', 'spy-stationed'], ['ai-2', 'spy-on-mission']] as const) {
       expect(fixtureValue(next.espionage![civId]).spies[spyId]).toMatchObject({
         status: 'idle', targetCivId: null, targetCityId: null, infiltrationCityId: null, currentMission: null, position: null,
@@ -50,9 +46,9 @@ describe('releaseRecordsOfRemovedCity: spies (#1934)', () => {
     assertEspionageSpyIntegrity(next);
   });
 
-  it('leaves spies working in other cities alone', () => {
+  it('returns the original state when the city is absent', () => {
     const { state, cityId } = worldWithSpiesInCity();
-    expect(releaseRecordsOfRemovedCity(state, 'another-city').espionage).toBe(state.espionage);
+    expect(removeDestroyedCity(state, 'another-city')).toBe(state);
     expect(fixtureValue(fixtureValue(state.espionage!.player).spies['spy-stationed']).targetCityId).toBe(cityId);
   });
 });
