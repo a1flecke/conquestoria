@@ -10,7 +10,7 @@ import { draftOf } from '@/kernel/immutability';
 import type { Draft } from '@/kernel/immutability';
 import { describe, it, expect, vi } from 'vitest';
 import { BinaryHeap } from '@/kernel/binary-heap';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { getMovementStepCost, getMovementStepCostFor, maxFiniteMovementStepCost, movementStepCostParamsForType, type MovementStepCostParams, isPassableForParams, hasRoadMovementDiscount } from '@/systems/unit-movement-cost';
 import { getMovementRangeDetails } from '@/systems/unit-movement-queries';

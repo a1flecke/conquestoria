@@ -107,7 +107,7 @@ Verify only: `tungsten-alloys`, `counterintelligence`, `pesticides`, `titanium-p
 | 10 | soft | Proxy conflict: fund rebels in enemy land | shipped-elsewhere | fund_rebels and arms_smuggling missions |
 | 11 | hard | ICBM mutual assured destruction | shipped-elsewhere | strategic-arsenal-system.ts, civilization-elimination-system.ts |
 | 11 | soft | Satellite intelligence with anti-satellite counter | partial | satellite vision/espionage exists; no anti-satellite counter |
-| 12 | hard | Stealth strike bypasses air defence | shipped-elsewhere | combat-role-definitions.ts, air-operations-system.ts |
+| 12 | hard | Stealth strike bypasses air defence | shipped-elsewhere | unit-roles.catalog.ts, air-operations-system.ts |
 | 12 | soft | Cyber sabotage with probabilistic counter | shipped-elsewhere | cyber-warfare-system.ts, cyber_attack mission |
 
 ## Full inventory
@@ -363,7 +363,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `social-justice` | 8 | spirituality | KEEP | 2 | effect-valued | +1 food and +1 gold per city with a religion building | - |
 | `tank-warfare` | 9 | military | KEEP | 3 | unlock-valued | - | - |
 | `armored-tactics` | 9 | military | KEEP | 3 | unlock+effect-valued | combatStrength +5 (units:tank/main_battle_tank; always; none) | - |
-| `air-superiority` | 9 | military | KEEP | 3 | unlock-valued | - | adapters/ui/unit-role-presentation, systems/combat-role-definitions |
+| `air-superiority` | 9 | military | KEEP | 3 | unlock-valued | - | adapters/ui/unit-role-presentation, domain/roster/unit-roles.catalog |
 | `petroleum-industry` | 9 | economy | KEEP | 3 | unlock-valued | - | domain/resources/tile-improvements.catalog |
 | `fordist-manufacturing` | 9 | economy | KEEP | 3 | unlock-valued | - | - |
 | `quantum-theory` | 9 | science | KEEP | 2 | unlock+effect-valued | +2 science in cities with a university | - |

@@ -7,7 +7,7 @@
  */
 import type { HexCoord } from '@/kernel/hex';
 
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { findPath } from '@/systems/unit-pathfinding';
 import { AIR_MISSION_FAILURE_MESSAGES, resolveAirStrike, resolveAirStrikeTarget, resolveReconMission, resolvePatrolMission } from '@/systems/air-operations-system';
 import { executeParadrop, PARADROP_FAILURE_MESSAGES, executeAirAssault, AIR_ASSAULT_FAILURE_MESSAGES } from '@/systems/airborne-system';

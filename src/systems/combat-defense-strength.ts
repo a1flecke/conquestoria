@@ -5,7 +5,7 @@
 // Moved verbatim from combat-system.ts, which now imports them from here.
 import type { GameMap, Unit } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
-import { UNIT_DEFINITIONS } from './unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { getWonderCombatBonus } from './wonder-system';
 
 export function getTerrainDefenseBonus(terrain: string): number {

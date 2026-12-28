@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { BUILDINGS, TRAINABLE_UNITS } from '@/systems/city-system';
-import { PIRATE_HULL_TYPES } from '@/systems/pirate-definitions';
+import { PIRATE_HULL_TYPES } from '@/domain/roster/pirate-hulls.catalog';
 import { validateProductionPrerequisiteDefinitions } from '@/systems/production-prerequisites';
 
 describe('tech.unlocks copy matches gameplay gating', () => {

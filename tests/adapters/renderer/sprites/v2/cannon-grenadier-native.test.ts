@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { getUnitSpriteV2, isV2NativeUnit } from '@/adapters/renderer/sprites/v2/index';
 import { isPngUnit } from '@/adapters/renderer/sprites/png/png-sprite-catalog';
 import { UNIT_SPRITE_CATALOG } from '@/adapters/renderer/sprites/sprite-catalog';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 
 /**
  * #759 batch 2 gave the Cannon and the Grenadier original native-v2 art. Both are painted strips now (#1627), so a strip

@@ -6,7 +6,7 @@ import { TRAINABLE_UNITS } from '@/systems/city-system';
 import { getEconomyStatusForCiv } from '@/systems/economy-system';
 import { isSpyUnitType } from '@/systems/espionage-system';
 import { hexKey } from '@/kernel/hex-utils';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { removePlayerUnitFromState } from '@/systems/unit-lifecycle-system';
 import { hasAICombatRole } from '@/systems/unit-strategic-roles';
 import { HOME_GUARD_ROAMERS } from './ai-home-guard';

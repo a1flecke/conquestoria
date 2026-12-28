@@ -12,8 +12,8 @@ import { fixtureValue } from '../helpers/fixture-value';
  */
 import { describe, it, expect } from 'vitest';
 import type { GameState, UnitType } from '@/core/types';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
-import { UNIT_CLASS_BY_TYPE } from '@/systems/unit-modifier-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
+import { UNIT_CLASS_BY_TYPE } from '@/domain/roster/unit-classes.catalog';
 import { hexKey } from '@/kernel/hex-utils';
 import {
   BORDER_OBEDIENCE,

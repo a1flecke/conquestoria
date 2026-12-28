@@ -1,4 +1,4 @@
-import { getBarbarianEligibility } from '@/systems/barbarian-roster';
+import { getBarbarianEligibility } from '@/domain/roster/barbarian-eligibility.catalog';
 import {
   composeBarbarianForce,
   getBarbarianReinforcementCandidates,

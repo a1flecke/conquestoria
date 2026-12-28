@@ -5,7 +5,7 @@ import type { EventBus } from '@/kernel/event-bus';
 import type { AirBaseRef, AirMission, City, CombatResult, GameEvents, GameState, HexCoord, Unit, UnitType } from '@/core/types';
 import { mapHexesInRange, hexKey } from '@/kernel/hex-utils';
 import { projectUnitForPlayer } from './espionage-stealth';
-import { UNIT_DEFINITIONS, getCitySiegeRoleMultiplier } from './unit-definitions';
+import { getCitySiegeRoleMultiplier, UNIT_DEFINITIONS } from '@/domain/roster';
 import { deterministicCombatSeed, resolveCombat } from './combat-system';
 import { buildCombatContextForDefender, buildObservedCombatContext } from './combat-context';
 import { getVisibility } from './fog-of-war';

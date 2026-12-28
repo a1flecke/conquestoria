@@ -1,7 +1,6 @@
 import type { UnitType } from '@/core/types';
 import type { AIStrategicRole } from '@/core/types/ai';
-import { getUnitRoleDefinition } from '@/systems/combat-role-definitions';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { getUnitRoleDefinition, UNIT_DEFINITIONS } from '@/domain/roster';
 import { entryOf } from '@/kernel/record-entry';
 import { canHullEnterOcean } from '@/systems/unit-movement-cost';
 

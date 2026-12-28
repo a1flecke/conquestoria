@@ -4,7 +4,7 @@
 import type { CombatResult, GameEvents, GameState, UnitType } from '@/core/types';
 import type { CombatModifierFact, CombatRewardNotification } from '@/core/types/combat';
 import type { CombatNotificationDetails } from '@/core/notification-log';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import type { NotificationSink } from './notification-sink';
 
 function projectCombatFacts(

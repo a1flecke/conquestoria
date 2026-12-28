@@ -29,9 +29,8 @@ import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
 import { RESOURCE_DEFINITIONS } from '@/domain/resources';
 import { calculateCityYields } from '@/systems/resource-system';
 import { resolveNeutralPressureEra, TECH_TREE } from '@/domain/research';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_CLASS_BY_TYPE, UNIT_DEFINITIONS, type UnitClass } from '@/domain/roster';
 import { createUnit } from '@/systems/unit-lifecycle';
-import { UNIT_CLASS_BY_TYPE, type UnitClass } from '@/systems/unit-modifier-definitions';
 import {
   getMinorCivLeagueScoreBonus,
 } from '@/systems/minor-civ-league-definitions';

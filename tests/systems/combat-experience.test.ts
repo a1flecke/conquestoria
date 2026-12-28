@@ -3,9 +3,9 @@ import type { CombatResult, Unit, UnitType } from '@/core/types';
 import { createNewGame } from '@/engine/setup/game-state';
 import { applyCombatOutcomeToState, calculateDefeatReward } from '@/systems/combat-reward-system';
 import { GENERAL_PROGRESS_XP_RATIO, STRONGER_FORCE_MARGIN, GENERAL_PROGRESS_AWARDS } from '@/systems/great-general-system';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { createUnit } from '@/systems/unit-lifecycle';
-import { getVeterancyTier } from '@/systems/veterancy-tiers';
+import { getVeterancyTier } from '@/domain/roster/veterancy-tiers.catalog';
 
 const counters = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 const unit = (type: UnitType, owner: string, id: string): Unit =>
@@ -43,7 +43,7 @@ describe('#2345 experience depends on how hard the fight was', () => {
   });
 
   it('normalizes non-finite experience to 0 (recruit tier)', async () => {
-    const { normalizedExperience, getExperienceToNextTier, getVeterancyCombatModifier } = await import('@/systems/veterancy-tiers');
+    const { normalizedExperience, getExperienceToNextTier, getVeterancyCombatModifier } = await import('@/domain/roster/veterancy-tiers.catalog');
     const broken = { ...unit('warrior', 'player', 'u-nan'), experience: Number.NaN };
     expect(normalizedExperience(broken)).toBe(0);
     expect(getVeterancyTier(broken).id).toBe('recruit');

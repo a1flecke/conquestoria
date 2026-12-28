@@ -6,11 +6,10 @@ import type { City, CivBonusEffect, GameMap, GameState, HexCoord, Unit } from '@
 import { isAtWar, OPPONENT_CHALLENGE_PROFILES, resolveCivDefinition, withCity, withUnit } from '@/domain/civs';
 import type { OpponentChallenge } from '@/core/types/ai';
 import { getCityDefenseBreakdown } from '@/systems/combat-system';
-import { getVeterancyCombatModifier } from '@/systems/veterancy-tiers';
+import { getVeterancyCombatModifier, UNIT_DEFINITIONS } from '@/domain/roster';
 import { mapDistance, hexKey } from '@/kernel/hex-utils';
 import { isAlwaysHostilePair } from '@/kernel/owner-kind';
 import { getRiverDefensePenalty, isRiverBetween } from '@/domain/world';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { CITY_BREACH_ASSAULT_MULTIPLIER, isCityBreachExpired, isCityBreachedBy } from '@/systems/city-breach';
 import { removeDestroyedCity } from '@/systems/city-removal-records';
 import { findLegalSpawnTile, spawnNeighbours } from '@/systems/unit-spawn-placement';

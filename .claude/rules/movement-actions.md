@@ -12,7 +12,7 @@ paths:
   - "src/systems/unit-pathfinding.ts"
   - "src/systems/unit-movement-queries.ts"
   - "src/systems/territorial-access.ts"
-  - "src/systems/unit-definitions.ts"
+  - "src/domain/roster/unit-definitions.catalog.ts"
   - "src/systems/airborne-system.ts"
   - "src/systems/transport-system.ts"
   - "src/systems/pirate-system.ts"

@@ -4,10 +4,7 @@
  */
 import type { Result } from '@/kernel/result';
 import type { PromotionId, UnitCombatRecord } from '@/core/types/combat';
-import { getUnitRoleDefinition } from '@/systems/combat-role-definitions';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
-import { UNIT_CLASS_BY_TYPE } from '@/systems/unit-modifier-definitions';
-import { getVeterancyTier, VETERANCY_TIERS } from '@/systems/veterancy-tiers';
+import { getUnitRoleDefinition, getVeterancyTier, UNIT_CLASS_BY_TYPE, UNIT_DEFINITIONS, VETERANCY_TIERS } from '@/domain/roster';
 import { withUnit } from '@/domain/civs';
 
 type DefinedUnitType = keyof typeof UNIT_DEFINITIONS;

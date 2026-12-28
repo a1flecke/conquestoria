@@ -27,7 +27,7 @@ import { classifyOwner, majorCivWarOpponentIds } from '@/kernel/owner-kind';
 import { getVisibility } from '@/systems/fog-of-war';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { resolveCivilizationEra } from '@/domain/research';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { hasArmsControlTreaty } from '@/systems/diplomacy-treaties';
 import { hasMetCivilization } from '@/systems/discovery-system';
 import { buildDiplomaticStrengthEstimates } from '@/systems/diplomatic-strength';

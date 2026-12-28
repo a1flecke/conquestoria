@@ -23,7 +23,7 @@ import {
   canLoadUnitOntoTransport, getEmbarkedAssaultTarget, getEmbarkedAssaultTargets, getTransportCapacity,
   getTransportCargoUsed, getUnitCargoSize, getUnloadDestinations, isLandUnitCompatibleWithShip,
 } from '@/systems/transport-system';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
 import { findPath, findPathToCity } from '@/systems/unit-pathfinding';
 import { HEAL_RESTING } from '@/systems/unit-healing';

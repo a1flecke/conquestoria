@@ -2,9 +2,8 @@ import type { Draft } from '@/kernel/immutability';
 import type { GameState, HexCoord, Unit, UnitType } from '@/core/types';
 import type { IdCounters } from '@/kernel/ids';
 import { resolveCivDefinition } from '@/domain/civs';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_CLASS_BY_TYPE, UNIT_DEFINITIONS } from '@/domain/roster';
 import { createUnit, getCreationMovementBonus } from '@/systems/unit-lifecycle';
-import { UNIT_CLASS_BY_TYPE } from '@/systems/unit-modifier-definitions';
 
 /**
  * The persistent `Unit.movementBonus` a unit of `unitType` trained by `civId` right now is given: the creation

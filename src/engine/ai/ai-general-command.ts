@@ -30,7 +30,7 @@ import { hasAICombatRole } from '@/systems/unit-strategic-roles';
 import { executeAIUnitAttack } from '@/engine/ai/ai-unit-attack-execution';
 import { getAttackTargets } from '@/systems/attack-targeting';
 import { canUnitBombardCity, resolveUnitCityBombardment } from '@/systems/city-bombardment-system';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 
 /**
  * #544 MR5: one candidate action a General could take this turn, already

@@ -16,7 +16,7 @@ import { resolveGeneralDefinition } from '@/systems/great-general-definitions';
 import { getGeneralPresentation, type GeneralPresentation } from '@/systems/great-general-presentation';
 import { getGeneralProfile } from '@/systems/great-general-profiles';
 import { getGeneralSpecialtyPresentation } from '@/systems/great-general-specialties';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 
 export interface HallOfFameMoment {
   turn: number;

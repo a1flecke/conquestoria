@@ -3,8 +3,8 @@ import { getAIStrategicRoles, hasAICombatRole, hasAITradeRole, isLandPathfinderH
 import type { UnitType } from '@/core/types';
 import { TRAINABLE_UNITS } from '@/systems/city-system';
 import { isSpyUnitType } from '@/systems/espionage-system';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
-import { UNIT_ROLE_DEFINITIONS } from '@/systems/combat-role-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
+import { UNIT_ROLE_DEFINITIONS } from '@/domain/roster/unit-roles.catalog';
 
 describe('AI strategic unit roles', () => {
   it('reads strategic roles from the typed unit-role catalog', () => {

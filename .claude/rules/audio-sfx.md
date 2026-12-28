@@ -8,8 +8,8 @@ paths:
   - "docs/audio/**"
   - "docs/streaming-music-1466.md"
   - "AUDIO-CREDITS.md"
-  - "src/systems/unit-definitions.ts"
-  - "src/systems/combat-role-definitions.ts"
+  - "src/domain/roster/unit-definitions.catalog.ts"
+  - "src/domain/roster/unit-roles.catalog.ts"
   - "tests/e2e/issue-1466-streamed-music.spec.ts"
 ---
 

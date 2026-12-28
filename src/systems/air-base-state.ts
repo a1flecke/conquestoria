@@ -5,7 +5,7 @@
 // system (strikes, interception, rebasing) to ask them. The roster, capacity and mission rules stay in
 // air-operations-system.ts.
 import type { GameState, Unit } from '@/core/types';
-import { UNIT_DEFINITIONS } from './unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 
 export function isBasedAirUnit(unit: Unit): boolean {
   return unit.airBase !== undefined;

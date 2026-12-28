@@ -36,7 +36,7 @@ separately (a shared type module is legitimately large). Modules are scored on:
 3. **fan-in × surface** — the report ranks by `export density × direct runtime
    fan-in`: a widely imported module with a large public surface forces unrelated
    consumers to depend on each other. A cohesive data catalog has near-zero
-   density and is not penalized for its size (`unit-definitions.ts`: very high
+   density and is not penalized for its size (`unit-definitions.catalog.ts`: very high
    fan-in, almost no exports).
 
 ## What the first audit found, and where it stands

@@ -15,7 +15,7 @@ import {
 import type { Draft } from '@/kernel/immutability';
 import { getPirateStageDefinition, PIRATE_NOTORIETY, PIRATE_PRESSURE } from '@/systems/pirate-definitions';
 import { isPirateContractInForce, isPirateSuppressionInForce, isPirateTributeInForce } from '@/systems/pirate-lapse';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { isFiniteCoord, isRecord } from '@/kernel/guards';
 import { clamp } from '@/kernel/compare';
 

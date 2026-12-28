@@ -3,7 +3,7 @@ import type { CombatContext } from './combat-system';
 import { resolveCivDefinition } from '@/domain/civs';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { isCityCoastal } from './city-system';
-import { UNIT_DEFINITIONS } from './unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { getActiveNationalProjectsForCiv } from './national-project-system';
 import { getCombatModifier } from './unit-modifier-system';
 import { createCombatAdjacentTileCount, type CombatAdjacentTileCount } from './zone-of-control-system';

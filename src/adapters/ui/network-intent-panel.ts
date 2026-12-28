@@ -1,6 +1,6 @@
 import type { NetworkPlanDefinitionId } from '@/core/autonomy-state';
 import type { GameState } from '@/core/types';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { isAtWar, requireMajorCiv } from '@/domain/civs';
 import { mapDistance } from '@/kernel/hex-utils';
 import { NETWORK_PLAN_DEFINITIONS } from '@/domain/networks';

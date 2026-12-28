@@ -1,6 +1,6 @@
 import type { WorkingState } from '@/core/working-state';
 import type { City, GameState, HexCoord, Unit } from '@/core/types';
-import { UNIT_DEFINITIONS } from './unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import {
   NAVAL_ACTION_COST, NAVAL_DEPLETED_AT, NAVAL_EXTENDED_AT, NAVAL_HARBOR_RADIUS_BONUS, NAVAL_MAX_AWAY_TURNS,
   NAVAL_NEAR_PORT_RECOVERY, NAVAL_PORT_RADIUS, getNavalOperationsCombatPenalty, getNavalOperationsMovementPenalty,

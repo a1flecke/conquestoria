@@ -5,7 +5,7 @@ import { hexKey, mapDistance, mapHexesInRange, mapNeighbors, wrapHexCoord } from
 // #1025 MR4: import from the catalog leaf, not the unit-system barrel — the barrel
 // re-exports unit-movement-queries, which imports unit-movement-validation, which
 // imports this module. Going through the leaf keeps that graph acyclic.
-import { UNIT_DEFINITIONS } from './unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { getWonderVisionBonus } from './wonder-system';
 import { resolveCivDefinition, withMajorCiv } from '@/domain/civs';
 

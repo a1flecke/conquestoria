@@ -36,7 +36,7 @@ import { BORDER_TENSION_RADIUS, getBorderTensionCities, hasBorderTension, type B
 import { classifyTerritorialRelation } from './territorial-access';
 import { hexKey, mapDistance, mapHexesInRange } from '@/kernel/hex-utils';
 import { resolveCivilizationEra } from '@/domain/research';
-import { UNIT_DEFINITIONS } from './unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { findPath } from './unit-pathfinding';
 import { evaluateBorderWithdrawalConsent } from '@/systems/border-withdrawal-consent';
 import type { HexCoord } from '@/kernel/hex';

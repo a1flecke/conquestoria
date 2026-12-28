@@ -7,7 +7,7 @@ import type { UnitType, WorkerActionType } from '@/core/types';
 import { createUnitTurnFlow, type UnitTurnFlow } from './unit-turn-flow';
 import { applyWorkerAction } from '@/systems/worker-action-system';
 import { preach } from '@/systems/religion-system';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { applyRestOrder } from '@/systems/supply-combat';
 import { classifyOwner, isMajorCivOwner } from '@/kernel/owner-kind';
 import { setMinorCivWarState } from '@/systems/minor-civ-actions';

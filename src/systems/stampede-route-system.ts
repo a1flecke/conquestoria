@@ -4,7 +4,7 @@ import { CRISIS_FORCE_OWNER } from '@/kernel/owner-kind';
 import type { CrisisForce, GameState, HerdRoute, HexCoord, Unit } from '@/core/types';
 import { getFortificationTier } from './fortification-system';
 import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
-import { UNIT_DEFINITIONS } from './unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { getVisibility } from './fog-of-war';
 import { isHostileOwnerTo } from '@/domain/civs';
 

@@ -1,14 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { TRAINABLE_UNITS } from '@/systems/city-system';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { isPassableForParams, movementStepCostParamsForType } from '@/systems/unit-movement-cost';
 import {
   PIRATE_BOUNTY_BASE,
   PIRATE_FACTION_CAP_BY_MAP_SIZE,
   PIRATE_FLEET_SIZE_BY_BEHAVIOR,
-  PIRATE_HULL_TYPES,
-  PIRATE_HULL_DEFINITIONS,
   PIRATE_MAX_FLOTILLA_FACTIONS,
   PIRATE_NOTORIETY,
   PIRATE_PLUNDER_CAP,
@@ -16,11 +14,11 @@ import {
   PIRATE_STAGE_DEFINITIONS,
   PIRATE_STAGE_SURCHARGE,
   PIRATE_TRIBUTE_BASE,
-  canPirateHullSail,
   composePirateFleet,
   getPirateBounty,
   getPirateTributeCost,
 } from '@/systems/pirate-definitions';
+import { canPirateHullSail, PIRATE_HULL_DEFINITIONS, PIRATE_HULL_TYPES } from '@/domain/roster/pirate-hulls.catalog';
 
 describe('pirate definitions', () => {
   it('locks activation, escalation, economy, faction caps, and fleet sizes', () => {

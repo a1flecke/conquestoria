@@ -1,7 +1,7 @@
 import { draftOf } from '@/kernel/immutability';
 import { withCollectedEvent } from '@/engine/turn/hotseat-events';
 import type { GameState } from '@/core/types';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { getBlockingMapEntityKeysForOwner } from '@/systems/unit-movement-legality';
 import {

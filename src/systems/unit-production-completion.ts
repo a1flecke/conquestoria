@@ -6,16 +6,14 @@ import type { GameState, Spy, Unit, UnitType } from '@/core/types';
 import { baseNewAirUnit, canCompleteAirUnitProduction } from '@/systems/air-operations-system';
 import { requireMajorCiv, resolveCivDefinition, withMajorCiv, withUnit } from '@/domain/civs';
 import { createSpyFromUnit } from '@/systems/espionage-spy-lifecycle';
-import { isSpyUnitType } from '@/systems/spy-unit-types';
+import { isSpyUnitType, UNIT_CLASS_BY_TYPE, UNIT_DEFINITIONS } from '@/domain/roster';
 import { applyLegendaryWonderTrainingEffects } from '@/systems/legendary-wonder-tactical-effects';
 import { MISSIONARY_BASE_CHARGES, MISSIONARY_ZEAL_CHARGES } from '@/systems/religion-definitions';
 import { consumeRecoveredHarnesses } from '@/systems/rogue-elephant-host-system';
 import { consumeHerdingInsight } from '@/systems/stampede-system';
 import { resolveCivilizationEra } from '@/domain/research';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { isGeneTherapyEligibleUnitType } from '@/systems/gene-therapy-system';
 import { createUnit } from '@/systems/unit-lifecycle';
-import { UNIT_CLASS_BY_TYPE } from '@/systems/unit-modifier-definitions';
 import { findCityUnitSpawnTile } from '@/systems/unit-spawn-placement';
 import { getTrainedMovementBonus } from '@/systems/unit-trained-movement-bonus';
 

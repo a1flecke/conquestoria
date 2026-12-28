@@ -11,7 +11,7 @@ import { cancelInvalidNetworkPlans } from '@/domain/networks';
 import { hexKey } from '@/kernel/hex-utils';
 import { hasOwnKey, invariant } from '@/kernel/invariant';
 import { getFreeStandingOwnedUnits, requireMajorCiv, withMajorCiv, withUnit } from '@/domain/civs';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { moveUnitWithZoneOfControl } from '@/systems/unit-low-level-move';
 import { getMovementStepCost } from '@/systems/unit-movement-cost';
 import { recordFreightPassageTravel } from '@/systems/resource-shipment-system';

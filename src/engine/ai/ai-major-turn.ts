@@ -34,7 +34,7 @@ import {
   buildUnitOccupancy,
   getUnitIdsAtCoord,
 } from '@/systems/unit-occupancy';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { restUnit } from '@/systems/unit-healing';
 import { getRestAvailability } from '@/systems/supply-combat';
 import { applyWorkerAction } from '@/systems/worker-action-system';

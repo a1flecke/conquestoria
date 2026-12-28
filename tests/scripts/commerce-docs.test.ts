@@ -28,7 +28,7 @@ describe('#1516 MR19 — docs/commerce.md', () => {
     for (const owner of [
       'resource-definitions.catalog.ts',
       'trade-goods.catalog.ts',
-      'unit-definitions.ts',
+      'unit-definitions.catalog.ts',
       'trade-danger-adapters.ts',
     ]) {
       expect(doc).toContain(owner);

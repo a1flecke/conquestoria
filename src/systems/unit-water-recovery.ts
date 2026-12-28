@@ -1,6 +1,6 @@
 import type { GameState, HexCoord } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 
 export type LandUnitWaterRecovery =
   | { kind: 'none'; destinations: [] }

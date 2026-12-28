@@ -12,7 +12,7 @@ import type { WorkingState } from '@/core/working-state';
 import { draftOf } from '@/kernel/immutability';
 import type { Draft } from '@/kernel/immutability';
 import { describe, it, expect } from 'vitest';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { getMovementCost, getMovementCostForUnit, getMovementCostForUnitInContext, getMovementStepCost, getMovementStepCostFor, movementStepCostParamsForType, canHullEnterOcean } from '@/systems/unit-movement-cost';
 import { getBlockingMapEntityAt, getBlockingMapEntityKeys, isBlockingCityFor, BLOCKING_MAP_ENTITY_MESSAGES, getBlockingMapEntitiesByHex } from '@/systems/unit-movement-legality';

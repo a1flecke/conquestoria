@@ -6,7 +6,7 @@ import { applyWorkerAction, clearCompletedWorkerTasksForRoad } from '@/systems/w
 import { canBuildRoad, getRoadBlockerReason, getRoadBuildTurns } from '@/systems/road-system';
 import { processImprovementTurns } from '@/systems/improvement-turn-system';
 import { EventBus } from '@/kernel/event-bus';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { getMovementStepCost } from '@/systems/unit-movement-cost';
 
 function tile(overrides: Partial<HexTile>): HexTile {

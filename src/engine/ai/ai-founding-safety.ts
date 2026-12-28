@@ -19,7 +19,7 @@ import { isPositionCoastal } from '@/systems/city-lifecycle';
 import { collectPerceivedUnits } from '@/systems/viewer-military-intel';
 import { entryOf } from '@/kernel/record-entry';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { getMajorCiv } from '@/domain/civs';
 import { hasAICombatRole } from '@/systems/unit-strategic-roles';
 

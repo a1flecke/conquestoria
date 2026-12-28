@@ -19,17 +19,14 @@ import { calculateProjectedCityYields } from './city-work-system';
 import { resolveCivDefinition } from '@/domain/civs';
 import { isVisible } from './fog-of-war';
 import { createRng } from '@/kernel/deterministic-rng';
-import { UNIT_DEFINITIONS } from './unit-definitions';
+import { canPirateHullSail, PIRATE_HULL_TYPES, type PirateHullType, UNIT_DEFINITIONS } from '@/domain/roster';
 import { createUnit } from './unit-lifecycle';
 import { isPirateSuppressionInForce } from './pirate-lapse';
 import {
   PIRATE_FACTION_CAP_BY_MAP_SIZE,
-  PIRATE_HULL_TYPES,
   PIRATE_MAX_FLOTILLA_FACTIONS,
   PIRATE_PRESSURE,
-  canPirateHullSail,
   composePirateFleet,
-  type PirateHullType,
 } from './pirate-definitions';
 
 export type PirateHabitat = 'coastal-enclave' | 'deep-sea-flotilla';

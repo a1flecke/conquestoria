@@ -2,7 +2,7 @@ import type { City, GameState, HexCoord, Unit } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
 import { isPirateOwner } from '@/kernel/owner-kind';
 import { hasAllianceTreaty } from '@/domain/civs';
-import { isSpyUnitType } from './spy-unit-types';
+import { isSpyUnitType } from '@/domain/roster';
 
 /**
  * Movement legality (#1010) — the single source of truth for "does a map entity

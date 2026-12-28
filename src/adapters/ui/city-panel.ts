@@ -33,7 +33,7 @@ import {
   getLegendaryWonderPresentationForCity,
 } from '@/systems/legendary-wonder-presentation';
 import { getLegendaryLandmarkPreviewViewForCity } from '@/systems/legendary-wonder-landmark-presentation';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { getUnrestYieldMultiplier } from '@/systems/faction-unrest-model';
 import { getCrisisYieldMultiplier } from '@/systems/crisis-system';
 import { getCityIntrinsicStrength, isCityHpRegenerating } from '@/systems/city-siege-system';

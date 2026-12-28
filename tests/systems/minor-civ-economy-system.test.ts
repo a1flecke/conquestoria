@@ -25,7 +25,7 @@ import { getCivAvailableResources } from '@/domain/resources/resource-access.que
 import { TRAINABLE_UNITS } from '@/systems/city-system';
 import { hexKey } from '@/kernel/hex-utils';
 import { getWrappedHexNeighbors, hexNeighbors } from '@/kernel/deterministic-hex-plane';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { getEraAdvancementTechs } from '@/domain/research/civilization-era.queries';
 import { advancePlayerCivToEra as setPlayerCivEra, fixtureCoastal } from './helpers/minor-civ-scenario-fixtures';

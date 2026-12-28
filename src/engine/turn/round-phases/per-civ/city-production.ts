@@ -1,7 +1,7 @@
 import type { GameState, City } from '@/core/types';
 import { EventBus } from '@/kernel/event-bus';
 import { completeBuildingProduction } from '@/systems/building-production-completion';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { processCity } from '@/systems/city-system';
 import { canCompleteAirUnitProduction } from '@/systems/air-operations-system';
 import { applyCityMaturity } from '@/systems/city-maturity-system';

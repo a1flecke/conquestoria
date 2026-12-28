@@ -12,7 +12,7 @@ import { BEAST_DEFINITIONS } from '@/systems/beast-definitions';
 import { BEAST_OWNER, isTerrainPassableForBeast } from '@/systems/beast-system';
 import { classifyOwner } from '@/kernel/owner-kind';
 import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { getSeenForeignOccupiedKeys } from '@/systems/unit-movement-validation';
 import { buildUnitOccupancy, getUnitIdsAtCoord } from '@/systems/unit-occupancy';
 import type { GameState, HexCoord, Unit } from '@/core/types';

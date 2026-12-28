@@ -16,7 +16,7 @@ import { hexKey } from '@/kernel/hex-utils';
 import { getRestAvailability } from '@/systems/supply-combat';
 import { fortifyUnitInState } from '@/systems/unit-lifecycle-system';
 import { hasAICombatRole } from '@/systems/unit-strategic-roles';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { restUnit } from '@/systems/unit-healing';
 import { getMajorCiv } from '@/domain/civs';
 import type { GameState } from './ai-turn-agenda';

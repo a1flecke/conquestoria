@@ -9,7 +9,7 @@ import type { CombatModifierFact } from '@/core/types/combat';
 import { getVisibility } from './fog-of-war';
 import { mapDistance } from '@/kernel/hex-utils';
 import { BUILDINGS } from './city-system';
-import { UNIT_DEFINITIONS } from './unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { isHostileOwnerTo } from '@/domain/civs';
 
 /** A partial city record counts as having no buildings. */

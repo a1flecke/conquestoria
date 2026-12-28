@@ -13,7 +13,7 @@ import { foundCity } from '@/systems/city-system';
 import { hexKey } from '@/kernel/hex-utils';
 import { hexDistance } from '@/kernel/deterministic-hex-plane';
 import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { assertCargoReciprocity } from '../../helpers/save-state-invariants';
 import { owned, ownedAll, ownedDiplomacy } from '../../helpers/owned-state';

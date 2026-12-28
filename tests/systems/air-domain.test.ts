@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { getMovementCostForUnit, getMovementStepCost } from '@/systems/unit-movement-cost';
 import { calculateCombatStrengths } from '@/systems/combat-system';
@@ -158,7 +158,7 @@ describe('air_force_command combat modifier', () => {
     return createUnit(type, owner, { q, r }, mkC());
   }
 
-  // Migrated to the MR4 unit-modifier table (unit-modifier-definitions.ts) — this is the
+  // Migrated to the MR4 unit-modifier table (unit-modifiers.catalog.ts) — this is the
   // exact +4 parity assertion required before deleting the old ad-hoc combat-system branch.
   const airForceCommandModifiers = getCombatModifier('biplane', 'attacker', {
     completedTechs: [],

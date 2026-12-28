@@ -1,6 +1,6 @@
 import type { AirBaseRef, GameState, Unit } from '@/core/types';
 import { mapDistance } from '@/kernel/hex-utils';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 
 /**
  * Schema 4 — re-home aircraft that were saved without a valid air base, landing

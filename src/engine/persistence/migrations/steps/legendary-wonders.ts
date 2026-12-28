@@ -1,5 +1,5 @@
 import type { CombatRole, GameState, LegendaryWonderMilitaryFact, LegendaryWonderTacticalEffectState } from '@/core/types';
-import { UNIT_ROLE_DEFINITIONS } from '@/systems/combat-role-definitions';
+import { UNIT_ROLE_DEFINITIONS } from '@/domain/roster';
 import { isNonNegativeInteger } from '@/kernel/guards';
 
 /**

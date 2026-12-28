@@ -13,7 +13,7 @@ import { hexKey, mapHexesInRange, mapNeighbors } from '@/kernel/hex-utils';
 import type { KnownMap } from '@/domain/civs';
 import { getUnitAttackProfile } from '@/systems/attack-targeting';
 import { isTileDeniedBy } from '@/systems/territorial-access';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { getMovementStepCostFor, isEnterableMovementTile, movementStepCostParamsForType } from '@/systems/unit-movement-cost';
 
 /** Movement points a search looks out: a dozen turns on foot. A unit farther off marches by its own plan's route. */

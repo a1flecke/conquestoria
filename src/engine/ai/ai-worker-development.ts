@@ -23,7 +23,7 @@ import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
 import { getMovementCostForUnitInContext } from '@/systems/unit-movement-cost';
 import { getVisibility } from '@/systems/fog-of-war';
 import { getVisibleUnitsForPlayer } from '@/systems/espionage-stealth';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { getRoadBuildTurns } from '@/systems/road-system';
 import { getActiveNationalProjectsForCiv } from '@/systems/national-project-system';
 import { isAIHostileOwner } from './ai-hostility';

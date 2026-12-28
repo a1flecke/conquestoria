@@ -1,5 +1,5 @@
 import { applyAutoExploreOrder } from '@/systems/auto-explore-system';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { executeUnitMove } from '@/systems/unit-movement-system';
 import { withUnit } from '@/domain/civs';
 import {

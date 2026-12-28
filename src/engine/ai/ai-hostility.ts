@@ -7,7 +7,7 @@ import { getVisibility } from '@/systems/fog-of-war';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { getNavalPorts } from '@/systems/naval-operations';
 import { isHostileOwnerTo } from '@/domain/civs';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
 import { createOperationalRouting, knownBlockedHexKeys } from './ai-operational-routing';
 

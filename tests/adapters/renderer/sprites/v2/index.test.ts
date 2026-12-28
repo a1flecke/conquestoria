@@ -7,8 +7,8 @@ import {
   getImprovementSpriteV2,
 } from '@/adapters/renderer/sprites/v2/index';
 import { UNIT_SPRITE_CATALOG } from '@/adapters/renderer/sprites/sprite-catalog';
-import { PIRATE_HULL_TYPES } from '@/systems/pirate-definitions';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { PIRATE_HULL_TYPES } from '@/domain/roster/pirate-hulls.catalog';
+import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { isPngUnit } from '@/adapters/renderer/sprites/png/png-sprite-catalog';
 
 // Every unit has painted art now; hide one so the SVG fallback path stays tested (see the helper).

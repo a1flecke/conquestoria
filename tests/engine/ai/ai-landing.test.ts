@@ -9,7 +9,7 @@ import { createThreatMap } from '@/engine/ai/ai-threat-map';
 import { EventBus } from '@/kernel/event-bus';
 import { mapDistance } from '@/kernel/hex-utils';
 import { getTransportCapacity } from '@/systems/transport-system';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { assertCargoReciprocity } from '../../helpers/save-state-invariants';
 import { at, embarked, piece, scene, surveyed, type Piece } from './puzzles/puzzle-harness';

@@ -12,7 +12,7 @@ import { classifyOwner } from '@/kernel/owner-kind';
 import { getVisibility } from './fog-of-war';
 import { isTrustedObservedLastSeenTile } from './last-seen-presentation';
 import { decayRememberedConfidence, type PerceivedCity, type PerceivedUnit, requireMajorCiv } from '@/domain/civs';
-import { UNIT_DEFINITIONS } from './unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { getObservedUnitForViewer } from './viewer-intel';
 import { isRecord } from '@/kernel/guards';
 import { copyCoord } from '@/kernel/hex-utils';

@@ -10,7 +10,7 @@ import type {
 } from '@/core/types';
 import { BUILDINGS, isBuildingObsolete, TRAINABLE_UNITS } from './city-system';
 import { getTrainableUnit } from './city-unit-catalog';
-import { isSpyUnitType } from './spy-unit-types';
+import { isSpyUnitType, UNIT_DEFINITIONS } from '@/domain/roster';
 import { TECH_TREE } from '@/domain/research';
 import { getNationalProjectBuildDenial, getQueuedBuildingDenial, getQueueHeadSiteDenial, getTrainableUnitsForCiv, type NationalProjectBuildDenial, type QueuedBuildingDenial, type QueueHeadSiteDenial } from './city-availability';
 import { calculateProjectedCityYields } from './city-work-system';
@@ -19,7 +19,6 @@ import { getNationalProjectCivYieldBonus } from './national-project-system';
 import { processTradeRouteIncome } from './trade-route-economy';
 import { getClaimedTrophyGoldPerTurn } from './beast-system';
 import { getReligionTithesGold } from './religion-system';
-import { UNIT_DEFINITIONS } from './unit-definitions';
 import { getMajorCiv, isAtWar, resolveCivDefinition, withMajorCiv } from '@/domain/civs';
 import { buildProductionCostContext, getProductionCostForCivItem } from './production-cost-context';
 

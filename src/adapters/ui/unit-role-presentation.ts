@@ -1,9 +1,8 @@
 import type { CombatRole, UnitType } from '@/core/types';
 import { TRAINABLE_UNITS } from '@/systems/city-system';
-import { getUnitRoleDefinition } from '@/systems/combat-role-definitions';
+import { getUnitRoleDefinition, UNIT_DEFINITIONS } from '@/domain/roster';
 import { evaluateProductionPrerequisites } from '@/systems/production-prerequisites';
 import { TECH_TREE } from '@/domain/research';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 
 export interface IconTextFact {
   icon: string;

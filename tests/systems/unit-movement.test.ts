@@ -1,7 +1,7 @@
 import { draftOf, type Draft } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { createUnit, resetUnitTurn } from '@/systems/unit-lifecycle';
 import { getMovementCost } from '@/systems/unit-movement-cost';
 import { getMovementRange } from '@/systems/unit-movement-queries';

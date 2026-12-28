@@ -4,7 +4,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { assertAirBaseIntegrity, assertCargoReciprocity } from '../helpers/save-state-invariants';
 import { isBasedAirUnit } from '@/systems/air-base-state';
 import { describe, expect, it } from 'vitest';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { TRAINABLE_UNITS } from '@/systems/city-system';
 import {
   baseNewAirUnit,

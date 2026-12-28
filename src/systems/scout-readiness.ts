@@ -2,7 +2,7 @@
 // Scout card is offered only when this finds a unit, and the card's dispatch re-asks the same
 // function, so the card can never be offered for a scout the controller would then refuse.
 import type { GameState } from '@/core/types';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 
 export function findReadyScoutUnitId(state: GameState, civId: string): string | undefined {
   const civ = state.civilizations[civId];

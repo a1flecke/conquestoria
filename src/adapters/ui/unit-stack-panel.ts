@@ -1,9 +1,7 @@
 import type { GameState, HexCoord, Unit } from '@/core/types';
-import { getVeterancyTier } from '@/systems/veterancy-tiers';
+import { getVeterancyTier, UNIT_DEFINITIONS, UNIT_DESCRIPTIONS } from '@/domain/roster';
 import { hexKey } from '@/kernel/hex-utils';
 import { sortUnitsForStackPicker } from '@/systems/unit-occupancy';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
-import { UNIT_DESCRIPTIONS } from '@/systems/unit-descriptions';
 import { canHeal } from '@/systems/unit-healing';
 import { resolveSuperweaponContentDescription } from '@/systems/superweapon-content-honesty';
 import type { UnitStackPanelCallbacks, UnitStackPanelOptions } from '@/application/panel-views-port';

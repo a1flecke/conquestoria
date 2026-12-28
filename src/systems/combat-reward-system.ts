@@ -5,7 +5,7 @@ import type { CaptureKind, CombatRewardNotification } from '@/core/types/combat'
 import { emitEndedTradeRoutes, releaseCapturedUnitCommitments, removeUnitsFromSlice, type EndedTradeRoute } from '@/systems/unit-removal-system';
 import { applyCampDestructionAtTarget } from '@/systems/barbarian-system';
 import { recordCombatForCiv } from '@/systems/threat-pressure-system';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { getUnitRoleDefinition, normalizedExperience, UNIT_CLASS_BY_TYPE, UNIT_DEFINITIONS } from '@/domain/roster';
 import { applyQuestGameplayAction, type ChainTransition } from '@/systems/quest-chain-system';
 import { canCaptureDefeatedUnits, canReceiveCivilizationCombatRewards, CRISIS_FORCE_OWNER, isMajorCivOwner, isPirateOwner } from '@/kernel/owner-kind';
 import { getMajorCiv, requireMajorCiv, resolveCivDefinition, withCity } from '@/domain/civs';
@@ -19,7 +19,6 @@ import {
 } from '@/systems/pirate-actions';
 import { applyVassalageWarConsequences } from './diplomacy-system';
 import { recordMilitaryAttack } from './diplomacy-war';
-import { UNIT_CLASS_BY_TYPE } from '@/systems/unit-modifier-definitions';
 import { resolveBoundedSplash } from '@/systems/combat-system';
 import { markUnitsFought } from '@/systems/unit-healing';
 import { hasOwnKey, invariant } from '@/kernel/invariant';
@@ -31,10 +30,8 @@ import { hexKey, mapDistance, mapHexesInRange } from '@/kernel/hex-utils';
 import { findLegalSpawnTile, settleStrandedUnits } from '@/systems/unit-spawn-placement';
 import { syncTransportCargoPositions } from '@/systems/transport-system';
 import { recordBeastSlain, type BeastSlainPayload } from '@/systems/beast-system';
-import { normalizedExperience } from '@/systems/veterancy-tiers';
 import { baseVeterancyExperience, generalProgressExperience } from '@/systems/combat-experience';
 import { getPendingPromotionCount } from '@/systems/unit-promotions';
-import { getUnitRoleDefinition } from '@/systems/combat-role-definitions';
 import { appendLegendaryWonderMilitaryFacts } from '@/systems/legendary-wonder-history';
 import { getFortificationTier } from '@/systems/fortification-system';
 import { withNewOwner } from './unit-trained-movement-bonus';
@@ -105,7 +102,7 @@ export function getCaptureNotificationLabel(type: UnitType): string {
   return `${name} captured!`;
 }
 
-// The table moved to a leaf (`veterancy-tiers.ts`, #1014) so `beast-system` can use it without
+// The table moved to a leaf (`veterancy-tiers.catalog.ts`, #1014) so `beast-system` can use it without
 // importing this module; re-exported here so existing importers are unchanged.
 
 export interface CombatRewardSurprise {

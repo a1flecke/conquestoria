@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import { resolveUnitVisual } from '@/adapters/renderer/unit-visual-resolver';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { createUnit } from '@/systems/unit-lifecycle';
 import type { UnitType } from '@/core/types';
-import { PIRATE_HULL_TYPES } from '@/systems/pirate-definitions';
+import { PIRATE_HULL_TYPES } from '@/domain/roster/pirate-hulls.catalog';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 

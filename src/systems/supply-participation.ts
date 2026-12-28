@@ -1,7 +1,6 @@
 import type { Unit, UnitDefinition, UnitType } from '@/core/types';
 import { classifyOwner } from '@/kernel/owner-kind';
-import { UNIT_DEFINITIONS } from './unit-definitions';
-import { isMilitaryUnitType } from './unit-modifier-definitions';
+import { isMilitaryUnitType, UNIT_DEFINITIONS } from '@/domain/roster';
 
 /**
  * Definition-driven participation check (contract #544 §4). Explicit

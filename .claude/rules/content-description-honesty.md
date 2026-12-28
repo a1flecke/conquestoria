@@ -2,7 +2,7 @@
 paths:
   - "src/domain/research/tech-definitions*.ts"
   - "src/systems/city-building-catalog.ts"
-  - "src/systems/unit-descriptions.ts"
+  - "src/domain/roster/unit-descriptions.catalog.ts"
   - "src/systems/*wonder-definitions.ts"
   - "tests/systems/description-honesty.test.ts"
   - "tests/systems/tech-unlocks-consistency.test.ts"

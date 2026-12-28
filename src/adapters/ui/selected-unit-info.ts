@@ -1,8 +1,14 @@
 import { requireIndex } from '@/kernel/record-entry';
 import { hasFoughtRecently } from '@/systems/unit-healing';
 import { healUnitForTurn } from '@/systems/unit-modifier-system';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
-import { UNIT_DESCRIPTIONS } from '@/systems/unit-descriptions';
+import {
+  getExperienceToNextTier,
+  getVeterancyCombatModifier,
+  getVeterancyTier,
+  isSpyUnitType,
+  UNIT_DEFINITIONS,
+  UNIT_DESCRIPTIONS,
+} from '@/domain/roster';
 import { getRestActionAvailability } from '@/systems/supply-combat';
 import { resolveSuperweaponContentDescription } from '@/systems/superweapon-content-honesty';
 import { isSuperweaponsEnabled } from '@/systems/superweapons-flag';
@@ -21,8 +27,6 @@ import { getAirReadinessPresentation } from '@/adapters/ui/air-readiness-present
 import { getNavalOperationsPresentation } from '@/adapters/ui/naval-operations-presentation';
 import { getNavalTradeLegLabel } from '@/adapters/ui/trade-route-presentation';
 import { getSubmarineRevealState } from '@/systems/concealment';
-import { getExperienceToNextTier, getVeterancyCombatModifier, getVeterancyTier } from '@/systems/veterancy-tiers';
-import { isSpyUnitType } from '@/systems/spy-unit-types';
 import { getInfiltrationTargetCity } from '@/systems/espionage-infiltration-target';
 import { getStrategicArsenal } from '@/systems/strategic-arsenal-system';
 import { evaluateUnitUpgrade, type UpgradeMissingRequirement } from '@/systems/unit-upgrade-system';

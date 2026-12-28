@@ -1,6 +1,6 @@
 import type { City, EspionageCivState, GameState, Unit } from '@/core/types';
 import { mapDistance } from '@/kernel/hex-utils';
-import { isSpyUnitType } from './spy-unit-types';
+import { isSpyUnitType } from '@/domain/roster';
 import { requireMajorCiv } from '@/domain/civs';
 
 /**

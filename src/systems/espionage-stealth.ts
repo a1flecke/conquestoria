@@ -1,7 +1,6 @@
 // src/systems/espionage-stealth.ts
 import type { GameMap, Unit, GameState, UnitType } from '@/core/types';
-import { UNIT_DEFINITIONS } from './unit-definitions';
-import { isSpyUnitType } from './spy-unit-types';
+import { isSpyUnitType, UNIT_DEFINITIONS } from '@/domain/roster';
 import { mapDistance } from '@/kernel/hex-utils';
 import { isUnitConcealedFrom } from './concealment';
 

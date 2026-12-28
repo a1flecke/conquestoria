@@ -2,7 +2,7 @@ import { requireIndex } from '@/kernel/record-entry';
 import type { GameState } from '@/core/types';
 import { classifyOwner } from '@/kernel/owner-kind';
 import { BUILDINGS } from '@/systems/city-system';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { getBlockingMapEntityAt } from '@/systems/unit-movement-legality';
 import { isUnitOnEnterableTerrain } from '@/systems/unit-spawn-placement';
 import { isPassableForParams, movementStepCostParamsForType } from '@/systems/unit-movement-cost';

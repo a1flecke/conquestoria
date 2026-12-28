@@ -1,7 +1,7 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { BUILDINGS, TRAINABLE_UNITS, foundCity } from '@/systems/city-system';
 import { LEGENDARY_WONDER_DEFINITIONS } from '@/systems/legendary-wonder-definitions';

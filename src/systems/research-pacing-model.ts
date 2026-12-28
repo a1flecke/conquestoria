@@ -1,7 +1,7 @@
 import { requireIndex } from '@/kernel/record-entry';
 import type { PacingBand, PacingMetadata, Tech, TrainableUnitEntry } from '@/core/types';
 import { BUILDINGS, TRAINABLE_UNITS } from '@/systems/city-system';
-import { getTerminalCombatUnitReasons } from '@/systems/combat-role-definitions';
+import { getTerminalCombatUnitReasons } from '@/domain/roster';
 import {
   type EraPacingProfile,
   getAuthoredTechPacingScope,

@@ -1,7 +1,7 @@
 import type { PersonalityTraits, Tech, TechTrack, UnitType } from '@/core/types';
 import type { AIStrategicRole } from '@/core/types/ai';
 import { BUILDINGS } from '@/systems/city-building-catalog';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { resolveCivDefinition } from '@/domain/civs';
 import type { NationalIntentPosture } from './ai-national-intent-posture';
 import { sumOf, type AITerms } from './ai-decision-why';

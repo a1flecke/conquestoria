@@ -10,7 +10,7 @@ import { getAirBaseKind } from '@/systems/air-operations-system';
 import { isVisible } from '@/systems/fog-of-war';
 import { hexKey, mapDistance, mapHexesInRange } from '@/kernel/hex-utils';
 import { deepFreeze } from '@/kernel/published-state-freeze';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { isLegalSpawnTile } from '@/systems/unit-spawn-placement';
 import type { CorpusActionFamily, CorpusProbe } from './corpus-action-families';

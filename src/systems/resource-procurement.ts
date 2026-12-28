@@ -17,7 +17,7 @@ import {
   RESOURCE_BACKED_GOODS,
   type TradeGoodDefinition,
 } from '@/domain/resources';
-import { getTradeCargoCapacity } from './trade-role-targeting';
+import { getTradeCargoCapacity } from '@/domain/roster';
 import { LUXURY_SERVICE_GRACE_TURNS, isLuxuryCovered, isLuxuryServiceGood } from './luxury-service-system';
 
 export function getRouteCargoCapacity(unitType: UnitType): number {

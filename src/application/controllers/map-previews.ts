@@ -7,8 +7,7 @@ import { requireIndex } from '@/kernel/record-entry';
  */
 import type { HexCoord } from '@/kernel/hex';
 import { hexKey } from '@/kernel/hex-utils';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
-import { UNIT_DESCRIPTIONS } from '@/systems/unit-descriptions';
+import { UNIT_DEFINITIONS, UNIT_DESCRIPTIONS } from '@/domain/roster';
 import { classifyOwner, isAlwaysHostilePair } from '@/kernel/owner-kind';
 import { visibleHostileUnitEntriesAtKey, visibleUnitEntriesAtKey } from '@/application/map-intents/hex-defender-selection';
 import { getMinorCivPresentationForPlayer } from '@/systems/minor-civ-presentation';

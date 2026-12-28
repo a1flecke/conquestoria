@@ -4,7 +4,7 @@ import type { GameState } from '@/core/types';
 import { getChallengeProfileForCiv, getCivilizationLiveness } from '@/domain/civs';
 import { createRng } from '@/kernel/deterministic-rng';
 import { mapDistance } from '@/kernel/hex-utils';
-import { isMilitaryUnitType } from '@/systems/unit-modifier-definitions';
+import { isMilitaryUnitType } from '@/domain/roster';
 import { assignNetworkPlan, type NetworkPlanRequest, previewNetworkPlan } from '@/domain/networks';
 
 export interface NetworkPlanCandidate {

@@ -1,6 +1,6 @@
 import type { WorkingState } from '@/core/working-state';
 import type { GameState, Unit, UnitType } from '@/core/types';
-import { UNIT_DEFINITIONS } from './unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 
 /**
  * The ONE definition of "gene therapy applies to this unit type": combat units only

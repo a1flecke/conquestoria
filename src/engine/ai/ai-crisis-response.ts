@@ -9,7 +9,7 @@ import { applyEmpireContainment, applyQuarantine, applyRemedy } from '@/systems/
 import { getCityAppeaseCost } from '@/systems/faction-commands';
 import { canRestoreLand } from '@/domain/resources';
 import { getWorkerChargesRemaining } from '@/systems/worker-action-system';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { findPath } from '@/systems/unit-pathfinding';
 import { hexKey, mapNeighbors, mapDistance } from '@/kernel/hex-utils';
 import { getHerdRoutePresentationForViewer } from '@/systems/stampede-route-system';

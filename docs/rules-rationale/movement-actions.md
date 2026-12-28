@@ -44,7 +44,7 @@ scan, pinned by `referenceFindPath` in `tests/systems/unit-pathfinding-cost.test
 `unit-movement-system.ts` in #1025 MR4 so the explainer can derive from it without a cycle;
 `unit-movement-system.ts` re-exports the API), `unit-movement-queries.ts`
 (read-only derived answers: `getMovementRange*`), and `unit-movement-explainer.ts`
-(`getMovementBlockerReason` — see below). `unit-system.ts` is a deprecated shrink-only facade (#1010) that no module imports; unit lifecycle, healing, order-state and player-facing copy have their own modules (`unit-lifecycle`, `unit-healing`, `unit-order-state`, `unit-descriptions`), and the low-level position movers live in the guarded `unit-low-level-move.ts`. Layering is guarded by
+(`getMovementBlockerReason` — see below). `unit-system.ts` is a deprecated shrink-only facade (#1010) that no module imports; unit lifecycle, healing, order-state and player-facing copy have their own modules (`unit-lifecycle`, `unit-healing`, `unit-order-state`, and the copy in `domain/roster`), and the low-level position movers live in the guarded `unit-low-level-move.ts`. Layering is guarded by
 `tests/application/architecture-boundaries.test.ts`: pathfinding→cost,
 validation→cost+legality+pathfinding, explainer→validation, legality→nothing in the subsystem,
 no cycles.

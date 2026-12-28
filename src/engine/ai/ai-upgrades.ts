@@ -4,7 +4,7 @@ import { OPPONENT_CHALLENGE_PROFILES, requireMajorCiv, resolveOpponentChallenge,
 import type { City, GameState, HexCoord, ResourceType, Unit } from '@/core/types';
 import type { MajorCivPlanPortfolio } from '@/core/types/ai';
 import { getCivAvailableResources } from '@/domain/resources';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { findPath, getPathMovementCost, minimumStepCost } from '@/systems/unit-pathfinding';
 import { executeValidatedUnitMove, resolveUnitMoveIntent } from '@/systems/unit-movement-system';
 import { openGoldBudget } from './ai-gold-budget';

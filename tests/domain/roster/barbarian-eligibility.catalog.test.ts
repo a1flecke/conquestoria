@@ -1,9 +1,6 @@
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { getBarbarianRosterForEra } from '@/systems/barbarian-system';
-import {
-  BARBARIAN_ELIGIBILITY_BY_UNIT,
-  getBarbarianEligibility,
-} from '@/systems/barbarian-roster';
+import { BARBARIAN_ELIGIBILITY_BY_UNIT, getBarbarianEligibility } from '@/domain/roster/barbarian-eligibility.catalog';
 import { getBarbarianReinforcementCandidates } from '@/systems/barbarian-force-composer';
 import type { BarbarianEligibility, UnitType } from '@/core/types';
 

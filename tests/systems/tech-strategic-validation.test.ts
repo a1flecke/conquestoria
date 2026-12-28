@@ -5,7 +5,7 @@ import { evaluateAITechCapabilities, getTechCombatEffectValue, getTechEconomicEf
 import { BUILDINGS } from '@/systems/city-system';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { TECH_COST_DISCOUNTS, TECH_YIELD_MODIFIERS } from '@/domain/research/tech-yield-definitions.catalog';
-import { UNIT_MODIFIERS } from '@/systems/unit-modifier-definitions';
+import { UNIT_MODIFIERS } from '@/domain/roster/unit-modifiers.catalog';
 import { buildTechAuditInventory } from '../helpers/tech-audit-inventory';
 import { findRepeatedNiches } from '../helpers/tech-audit-judgement';
 import { TECH_AUDIT_ENTRIES } from './tech-audit/tech-audit-data';

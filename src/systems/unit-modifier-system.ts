@@ -1,7 +1,14 @@
 import type { GameState, HexCoord, TerrainType, Unit, UnitType } from '@/core/types';
 import type { CombatModifierFact } from '@/core/types/combat';
 import { mapDistance } from '@/kernel/hex-utils';
-import { UNIT_DEFINITIONS } from './unit-definitions';
+import {
+  CLASS_COUNTERS,
+  type ClassCounter,
+  type ModifierMode,
+  UNIT_CLASS_BY_TYPE,
+  UNIT_DEFINITIONS,
+  UNIT_MODIFIERS,
+} from '@/domain/roster';
 import { hasFoughtRecently, healUnit } from './unit-healing';
 import { getPromotionHealBonus, getPromotionStrength, type PromotionSituation } from './unit-promotions';
 import { getLocalCityHealingBonus } from './city-system';
@@ -9,13 +16,6 @@ import { getRestAvailability } from './supply-combat';
 import { getActiveNationalProjectsForCiv } from './national-project-system';
 import { getTacticalFortOccupantHealingBonus } from './legendary-wonder-tactical-effects';
 import { resolveCivDefinition } from '@/domain/civs';
-import {
-  CLASS_COUNTERS,
-  UNIT_CLASS_BY_TYPE,
-  UNIT_MODIFIERS,
-  type ClassCounter,
-  type ModifierMode,
-} from './unit-modifier-definitions';
 
 export interface ActiveNationalProject {
   id: string;

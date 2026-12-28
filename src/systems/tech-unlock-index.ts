@@ -19,7 +19,7 @@
 import { BUILDINGS } from './city-building-catalog';
 import { TRAINABLE_UNITS } from './city-unit-catalog';
 import { TECH_TREE } from '@/domain/research';
-import { UNIT_DEFINITIONS } from './unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { getRequiredTechIds } from './production-prerequisites';
 import { oncePerSize } from '@/kernel/memoize';
 

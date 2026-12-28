@@ -3,7 +3,7 @@ import { hexKey } from '@/kernel/hex-utils';
 import { classifyOwner, isAlwaysHostilePair } from '@/kernel/owner-kind';
 import { BEAST_OWNER } from '@/systems/beast-system';
 import { getTransportCargo, getUnloadDestinations, unloadUnitFromTransport } from '@/systems/transport-system';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { executeUnitMove } from '@/systems/unit-movement-system';
 import { chooseSaferAnchorage } from './ai-hostility';
 import { ownCiv, type AITurn, type GameState, type Unit } from './ai-turn-agenda';

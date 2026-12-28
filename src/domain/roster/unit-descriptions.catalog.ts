@@ -1,4 +1,4 @@
-import type { UnitType } from '@/core/types';
+import type { UnitType } from '@/core/types/unit-type';
 
 /**
  * Player-facing unit copy (#1010). One responsibility: prose. A pure data leaf

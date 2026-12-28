@@ -9,7 +9,7 @@ import { createThreatMap } from '@/engine/ai/ai-threat-map';
 import { EventBus } from '@/kernel/event-bus';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { getVisibility } from '@/systems/fog-of-war';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { owned, ownedFirst } from '../../helpers/owned-state';
 import { assertAirBaseIntegrity } from '../../helpers/save-state-invariants';

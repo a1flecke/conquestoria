@@ -2,7 +2,7 @@ import type { City, GameState, MinorCivDefinition, TutorialStep, Unit } from '@/
 import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
 import type { AdvisorType } from '@/core/types/council';
 import { getOwnedCities, getOwnedCityCount, getOwnedUnitCount, isAtWar, isHostileOwnerTo, isMinorCivAtWar } from '@/domain/civs';
-import { UNIT_CLASS_BY_TYPE } from '@/systems/unit-modifier-definitions';
+import { UNIT_CLASS_BY_TYPE } from '@/domain/roster';
 import { resolveGeneralDefinition } from '@/systems/great-general-definitions';
 import { resolveGeneralMechanics } from '@/systems/great-general-specialties';
 import { mapDistance } from '@/kernel/hex-utils';

@@ -1,12 +1,12 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { TRAINABLE_UNITS } from '@/systems/city-system';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { resolveCombat } from '@/systems/combat-system';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { isSpyUnitType } from '@/systems/espionage-system';
-import { UNIT_CLASS_BY_TYPE } from '@/systems/unit-modifier-definitions';
+import { UNIT_CLASS_BY_TYPE } from '@/domain/roster/unit-classes.catalog';
 import type { GameMap, HexTile, UnitType } from '@/core/types';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });

@@ -12,7 +12,7 @@ import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
 import { getMajorCiv, getOwnedCities } from '@/domain/civs';
 import { entryOf } from '@/kernel/record-entry';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { executeUnitMove } from '@/systems/unit-movement-system';
 import { hasAICombatRole } from '@/systems/unit-strategic-roles';
 import { isStruckBy, knownWarStrikers } from './ai-founding-safety';

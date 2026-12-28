@@ -17,7 +17,7 @@ import {
 } from '@/systems/city-siege-system';
 import { selectDefenderForAttack } from '@/systems/combat-defense-strength';
 import { requireIndex } from '@/kernel/record-entry';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import type { BattleContext, Delay } from './ai-assault';
 import type { Post } from './ai-city-watch';
 import { afterBlow, deathChance, knownHealth, survivingHealth, type HealthOdds, type KillMatrix } from './ai-kill-matrix';

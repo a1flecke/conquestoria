@@ -33,7 +33,7 @@ import { getMovementStepCostFor, movementStepCostParamsForType } from '@/systems
 import { getUnitMovementBudget } from '@/systems/unit-movement-legality';
 import { executeUnitMove } from '@/systems/unit-movement-system';
 import { buildUnitOccupancy, getUnitIdsAtCoord } from '@/systems/unit-occupancy';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { resolveAirBaseLoss } from '@/systems/air-operations-system';
 import { buildMovePresentationByViewer } from '@/systems/viewer-event-presentation';
 import { reconcileCivilizationLiveness } from '@/systems/civilization-elimination-system';

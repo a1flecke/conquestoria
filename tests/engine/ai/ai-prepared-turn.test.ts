@@ -49,7 +49,7 @@ import { getWrappedHexNeighbors, hexDistance } from '@/kernel/deterministic-hex-
 import { foundCity } from '@/systems/city-system';
 import { getTrainableUnitsForCity } from '@/systems/city-availability';
 import { isCityCenterTerrain } from '@/domain/world/city-sites.queries';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { getAIStrategicRoles } from '@/systems/unit-strategic-roles';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { findPath } from '@/systems/unit-pathfinding';

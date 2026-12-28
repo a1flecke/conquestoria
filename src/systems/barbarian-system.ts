@@ -18,8 +18,7 @@ import { firstStepOnOpenRoute, hexKey,
 import { selectDefenderForAttack } from './combat-defense-strength';
 import { getCityGarrisonUnit } from './city-siege-system';
 import { applyQuestGameplayAction, type ChainTransition } from './quest-chain-system';
-import { UNIT_DEFINITIONS } from './unit-definitions';
-import { isTradeUnitTypeInDomain } from './trade-role-targeting';
+import { isTradeUnitTypeInDomain, UNIT_DEFINITIONS } from '@/domain/roster';
 import { getBlockingMapEntityKeysForOwner } from './unit-movement-legality';
 import { barbarianPlanTurnedOn, canTurnIndependentThreatOn } from './threat-pressure-system';
 import { recordHuntCampKillerIfApplicable } from './hunt-crisis-linkage';

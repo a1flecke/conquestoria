@@ -4,7 +4,7 @@ import { getVisibility } from '@/systems/fog-of-war';
 import { isUnitConcealedFrom } from '@/systems/concealment';
 import { getCivilizationLiveness } from '@/domain/civs';
 import { projectUnitForPlayer } from './espionage-stealth';
-import { isSpyUnitType } from './spy-unit-types';
+import { isSpyUnitType } from '@/domain/roster';
 
 function identifiedSpyDisguiseOwner(
   before: GameState, after: GameState, unit: Unit, opponentId: string,

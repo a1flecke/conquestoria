@@ -2,8 +2,8 @@ import { fixtureValue } from '../../../helpers/fixture-value';
 import type { UnitDefinition, UnitType } from '../../../../src/core/types';
 import type { SfxClass } from '../../../../src/adapters/audio/sfx-catalog';
 import { PIRATE_MOVEMENT_SFX } from '../../../../src/adapters/audio/sfx-catalog';
-import { UNIT_DEFINITIONS } from '../../../../src/systems/unit-definitions';
-import { getUnitRoleDefinition } from '../../../../src/systems/combat-role-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
+import { getUnitRoleDefinition } from '@/domain/roster/unit-roles.catalog';
 import { BEAST_DEFINITIONS } from '../../../../src/systems/beast-definitions';
 
 /**

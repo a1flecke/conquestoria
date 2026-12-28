@@ -1,5 +1,5 @@
 import type { GameState, Unit, UnitType } from '@/core/types';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { mapDistance } from '@/kernel/hex-utils';
 import { BEAST_OWNER, isBeastConcealedFrom } from '@/systems/beast-system';
 import { resolveCivDefinition } from '@/domain/civs';

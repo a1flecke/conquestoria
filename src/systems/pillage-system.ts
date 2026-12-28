@@ -1,7 +1,7 @@
 import type { GameState, HexTile, ImprovementType, Unit } from '@/core/types';
 import type { PendingEvent } from '@/kernel/event-bus';
 import { IMPROVEMENT_BUILD_TURNS } from '@/domain/resources';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { hexKey } from '@/kernel/hex-utils';
 import { classifyOwner } from '@/kernel/owner-kind';
 import { isAtWar } from '@/domain/civs';

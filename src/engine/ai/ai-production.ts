@@ -24,7 +24,7 @@ import {
 } from '@/domain/resources';
 import { isCityProductionLocked } from '@/systems/faction-unrest-model';
 import { buildProductionCostContext, getContextualProductionCost } from '@/systems/production-cost-context';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { isSpyUnitType, UNIT_DEFINITIONS } from '@/domain/roster';
 import { canCompleteAirUnitProduction } from '@/systems/air-operations-system';
 import { enqueueCityProduction, removeCityProductionCommand, reorderCityProductionCommand, setIdleProduction } from '@/systems/planning-system';
 import { getQueueableProductionForCity } from '@/systems/city-production-eligibility';
@@ -40,7 +40,6 @@ import { NATIONAL_INTENT_POSTURE } from './ai-national-intent-posture';
 import { computeResearchScoringBaseline, getMarginalCivResearchGain } from '@/systems/research-output-system';
 import type { ResearchScoringBaseline } from '@/systems/research-output-system';
 import { getOwnedCities, withCity } from '@/domain/civs';
-import { isSpyUnitType } from '@/systems/spy-unit-types';
 import { missionaryTargets } from './ai-missionaries';
 import { isCityUnheld, isForceEnvelopeFull, isLandSoldierType } from './ai-force-lifecycle';
 import { completesFromOwnProduction } from '@/systems/rush-buy-system';

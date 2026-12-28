@@ -14,7 +14,7 @@ import {
 import { CURRENT_SAVE_SCHEMA_VERSION as LEAF_SCHEMA_VERSION } from '@/engine/persistence/save-schema-version';
 import { processSpyTurn } from '@/systems/espionage-system';
 import { makeSpyFixture, startMissionState } from '../../helpers/espionage-mission';
-import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
+import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { canEstablishRoute } from '@/systems/trade-caravan-system';
 import { getRouteThroughputBonus } from '@/systems/trade-route-economy';
 import { applyUnitUpgradeToState } from '@/systems/unit-upgrade-system';
