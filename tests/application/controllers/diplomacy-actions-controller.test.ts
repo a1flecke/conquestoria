@@ -696,6 +696,47 @@ describe('DiplomacyActionsController', () => {
       onEstablish(toCityId);
       expect(deps.session.getState().marketplace?.tradeRoutes ?? []).toHaveLength(0);
     });
+
+    it('silently drops async save completion feedback when the campaign session has been cleared', async () => {
+      const { state } = makeFixture('establish-route-session-cleared');
+      const caravanId = 'caravan-cleared-1';
+      const toCityId = Object.keys(state.cities)[0]!;
+      const playerStartPosition = Object.values(state.units).find(u => u.owner === 'player')!.position;
+      placeCity(state, 'player-city', 'player', playerStartPosition);
+      const idCounters = { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 };
+      state.units[caravanId] = { ...createUnit('caravan', 'player', playerStartPosition, idCounters), id: caravanId };
+      for (const key of Object.keys(state.map.tiles)) {
+        owned(owned(state.civilizations, 'player'), 'visibility').tiles[key] = 'visible';
+      }
+
+      let active = true;
+      const realSession = createGameSession(state);
+      const session: typeof realSession = {
+        ...realSession,
+        getState: () => {
+          if (!active) throw new Error('No campaign is active');
+          return realSession.getState();
+        },
+        getStateIfPresent: () => (active ? realSession.getStateIfPresent() : undefined),
+      };
+      const { deps, controller } = build(state, { session });
+      controller.handleEstablishRoute(caravanId);
+      const onEstablish = fixtureValue((openEstablishRoutePanel as ReturnType<typeof vi.fn>).mock.calls[0])[3] as (toCityId: string) => void;
+
+      let finishSave!: () => void;
+      const saved = new Promise<void>(resolve => { finishSave = resolve; });
+      const autoSave = vi.spyOn(saveManager, 'autoSave').mockReturnValue(saved);
+      try {
+        onEstablish(toCityId);
+        active = false;
+        finishSave();
+        await saved;
+        await Promise.resolve();
+        expect(deps.showNotification).not.toHaveBeenCalled();
+      } finally {
+        autoSave.mockRestore();
+      }
+    });
   });
 });
 

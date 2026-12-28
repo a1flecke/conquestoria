@@ -14,10 +14,22 @@ export function createBestiaryPanel(
   callbacks: BestiaryPanelCallbacks,
 ): HTMLElement {
   container.querySelector('#bestiary-panel')?.remove();
+  document.getElementById('bestiary-panel')?.remove();
 
   const panel = document.createElement('div');
   panel.id = 'bestiary-panel';
   panel.style.cssText = 'position:absolute;inset:0;background:rgba(12,12,24,0.96);z-index:40;padding:16px;overflow:auto;';
+
+  let panelState: 'active' | 'closed' = 'active';
+  let wasConnected = false;
+  const isPanelActive = (): boolean =>
+    panelState === 'active' && (wasConnected ? panel.isConnected : container.contains(panel));
+  const closePanel = (): void => {
+    if (!isPanelActive()) return;
+    panelState = 'closed';
+    panel.remove();
+    callbacks.onClose();
+  };
 
   const header = document.createElement('div');
   header.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;';
@@ -28,7 +40,7 @@ export function createBestiaryPanel(
   const closeButton = createGameButton('✕', 'close');
   closeButton.dataset.action = 'close';
   closeButton.setAttribute('aria-label', 'Close panel');
-  closeButton.addEventListener('click', () => { panel.remove(); callbacks.onClose(); });
+  closeButton.addEventListener('click', closePanel);
   header.appendChild(closeButton);
   panel.appendChild(header);
 
@@ -60,6 +72,7 @@ export function createBestiaryPanel(
     let activeFilter: BestiaryFilter = 'all';
 
     const applyFilter = (next: BestiaryFilter): void => {
+      if (!isPanelActive()) return;
       activeFilter = next;
       for (const btn of filterButtons) {
         const active = btn.dataset.bestiaryFilter === activeFilter;
@@ -176,5 +189,6 @@ export function createBestiaryPanel(
   }
 
   container.appendChild(panel);
+  wasConnected = panel.isConnected;
   return panel;
 }

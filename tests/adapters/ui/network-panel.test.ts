@@ -34,4 +34,38 @@ describe('network panel', () => {
     button.click();
     expect(assigned).toEqual(['fabrication-sprint']);
   });
+
+  it('ignores repeated close and stale action clicks after close or external removal', () => {
+    const state = createNewGame('rome', 'network-panel-lifecycle', 'small');
+    state.cities = { 'city-player': city() };
+    owned(state.civilizations, 'player').cities = ['city-player'];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['quantum-computing'];
+    const model = { ...getNetworkPanelModel(state, 'player'), activePlanIds: ['plan-1'] };
+    let closes = 0;
+    const actions: string[] = [];
+    const panel = createNetworkPanel(model, {
+      onAssign: request => actions.push(`assign:${request.definitionId}`),
+      onCancel: id => actions.push(`cancel:${id}`),
+      onSurge: id => actions.push(`surge:${id}`),
+      onPosture: id => actions.push(`posture:${id}`),
+      onClose: () => { closes++; },
+    });
+    document.body.appendChild(panel);
+
+    const buttons = Array.from(panel.querySelectorAll('button'));
+    const closeBtn = buttons.find(b => b.textContent === 'Close')!;
+    const postureBtn = buttons.find(b => b.textContent === 'Safeguarded')!;
+    const surgeBtn = buttons.find(b => b.textContent === 'Surge plan-1')!;
+    const cancelBtn = buttons.find(b => b.textContent === 'Hold plan-1')!;
+
+    closeBtn.click();
+    closeBtn.click();
+    postureBtn.click();
+    surgeBtn.click();
+    cancelBtn.click();
+
+    expect(closes).toBe(1);
+    expect(actions).toEqual([]);
+    expect(panel.isConnected).toBe(false);
+  });
 });

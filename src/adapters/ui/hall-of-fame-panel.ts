@@ -109,10 +109,22 @@ export function createHallOfFamePanel(
   medals: readonly GrandContestMedalCaseEntry[] = [],
 ): HTMLElement {
   container.querySelector('#hall-of-fame-panel')?.remove();
+  document.getElementById('hall-of-fame-panel')?.remove();
 
   const panel = document.createElement('div');
   panel.id = 'hall-of-fame-panel';
   panel.style.cssText = 'position:absolute;inset:0;background:rgba(12,12,24,0.96);z-index:40;padding:16px;overflow:auto;';
+
+  let panelState: 'active' | 'closed' = 'active';
+  let wasConnected = false;
+  const isPanelActive = (): boolean =>
+    panelState === 'active' && (wasConnected ? panel.isConnected : container.contains(panel));
+  const closePanel = (): void => {
+    if (!isPanelActive()) return;
+    panelState = 'closed';
+    panel.remove();
+    callbacks.onClose();
+  };
 
   const header = document.createElement('div');
   header.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;';
@@ -123,7 +135,7 @@ export function createHallOfFamePanel(
   const closeButton = createGameButton('✕', 'close');
   closeButton.dataset.action = 'close';
   closeButton.setAttribute('aria-label', 'Close panel');
-  closeButton.addEventListener('click', () => { panel.remove(); callbacks.onClose(); });
+  closeButton.addEventListener('click', closePanel);
   header.appendChild(closeButton);
   panel.appendChild(header);
 
@@ -161,6 +173,7 @@ export function createHallOfFamePanel(
     emptyFilterEl.appendChild(line('No Great Generals match this filter.', 'font-size:13px;opacity:0.8;'));
 
     const applyFilter = (next: HallOfFameFilter): void => {
+      if (!isPanelActive()) return;
       activeFilter = next;
       for (const btn of filterButtons) {
         const active = btn.dataset.hallOfFameFilter === activeFilter;
@@ -209,5 +222,6 @@ export function createHallOfFamePanel(
   if (medals.length > 0) panel.appendChild(renderMedalCase(medals));
 
   container.appendChild(panel);
+  wasConnected = panel.isConnected;
   return panel;
 }

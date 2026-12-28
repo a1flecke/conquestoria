@@ -118,6 +118,29 @@ describe('bestiary panel', () => {
     expect(filterBtns[0]!.getAttribute('aria-pressed')).toBe('true');
     expect(visibleIds()).toEqual(['lair-1', 'lair-2']);
   });
+
+  it('ignores repeated or detached close and filter clicks and deduplicates across containers', () => {
+    const onCloseFirst = vi.fn();
+    const firstPanel = createBestiaryPanel(container, [unknownEntry, sightedEntry], { onClose: onCloseFirst, slayerNameFor: () => '', art: spriteArt });
+    const firstClose = firstPanel.querySelector<HTMLButtonElement>('[data-action="close"]')!;
+    const firstFilter = firstPanel.querySelector<HTMLButtonElement>('[data-bestiary-filter="sighted"]')!;
+
+    const secondContainer = document.createElement('div');
+    document.body.appendChild(secondContainer);
+    const onCloseSecond = vi.fn();
+    const secondPanel = createBestiaryPanel(secondContainer, [unknownEntry, sightedEntry], { onClose: onCloseSecond, slayerNameFor: () => '', art: spriteArt });
+
+    expect(document.querySelectorAll('#bestiary-panel')).toHaveLength(1);
+    firstClose.click();
+    firstFilter.click();
+    expect(onCloseFirst).not.toHaveBeenCalled();
+    expect(firstFilter.getAttribute('aria-pressed')).toBe('false');
+
+    const secondClose = secondPanel.querySelector<HTMLButtonElement>('[data-action="close"]')!;
+    secondClose.click();
+    secondClose.click();
+    expect(onCloseSecond).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('showBeastSlayCeremony lifecycle', () => {
