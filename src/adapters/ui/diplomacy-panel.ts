@@ -206,21 +206,6 @@ export function createDiplomacyPanel(
       borderTensionText = notes.length > 0 ? `⚠ ${notes.join(' ')}` : null;
     }
 
-    // #554: don't offer the generic treaty action again while a proposal for
-    // that exact type already sits pending between the viewer and this civ
-    // (either direction) -- mirrors the existing request_peace suppression
-    // just below. Without this, the player could instant-sign their own copy
-    // via onAction while an unrelated incoming proposal of the same type is
-    // still awaiting a decision, leaving a stale, already-fulfilled proposal
-    // row behind.
-    const pendingTreatyTypes = new Set(
-      (state.pendingDiplomacyRequests ?? [])
-        .filter(request => request.type === 'treaty'
-          && ((request.fromCivId === state.currentPlayer && request.toCivId === civId)
-            || (request.fromCivId === civId && request.toCivId === state.currentPlayer)))
-        .map(request => request.treatyType),
-    );
-
     // Send Aid (#526 MR6 Task 6.3) -- the crisis status line's anchor button. Only
     // outbreak/catastrophe/famine (#590 MR3) archetypes are send-aid hooks (hunt uses
     // hunt-their-foe instead), so a hunt-archetype crisis never gets a button at all rather than a
@@ -293,7 +278,6 @@ export function createDiplomacyPanel(
         .filter(action => action === 'declare_war' ? !playerDiplomacy.vassalage.vassals.includes(civId) : !isVassalBlocked(action, Boolean(civ.diplomacy.vassalage.overlord)))
         .filter(action => action !== 'offer_vassalage' && action !== 'petition_independence')
         .filter(action => !(action === 'request_peace' && peaceRequestState !== 'none'))
-        .filter(action => !pendingTreatyTypes.has(action as TreatyType))
         .map(action => ({
           action,
           isHostile: action === 'declare_war',

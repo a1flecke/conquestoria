@@ -3,7 +3,7 @@ import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { getRelationship, hasAllianceTreaty, hasTreatyBetween, isAtWar } from '@/domain/civs/diplomacy.queries';
-import { enqueuePeaceRequest, getPendingWarResolutionRequestForPair, enqueueTreatyProposal, pruneExpiredDiplomaticRequests, PENDING_DIPLOMATIC_REQUEST_TTL_TURNS } from '@/systems/diplomacy-requests';
+import { enqueuePeaceRequest, getPendingWarResolutionRequestForPair, enqueueTreatyProposal, getPendingTreatyProposalsFor, pruneExpiredDiplomaticRequests, PENDING_DIPLOMATIC_REQUEST_TTL_TURNS } from '@/systems/diplomacy-requests';
 import { createDiplomacyState, modifyRelationship, processRelationshipDrift, decayEvents } from '@/systems/diplomacy-state';
 import { acceptDiplomaticRequest, applyDiplomaticAction, getAvailableActions, rejectDiplomaticRequest } from '@/systems/diplomacy-system';
 import { TRADE_TECHS, ALLIANCE_TECHS, NAP_TECHS } from '@/systems/diplomacy-actions';
@@ -18,6 +18,7 @@ import { declareMajorWar } from '@/systems/diplomacy-system';
 import { eliminateCivilization } from '@/systems/civilization-elimination-system';
 import { removeUnits } from '@/systems/unit-removal-system';
 import { collectGameStateViolations, formatGameStateViolations } from '@/engine/state-invariants';
+import { assertBilateralWar } from '@/engine/state-invariants/entity-invariants';
 import { deepFreeze } from '@/kernel/published-state-freeze';
 import {
   exploreScripts,
@@ -847,12 +848,41 @@ describe('diplomacy-system', () => {
       expect(declined).toEqual([]);
     });
 
-    it('proposals expire after 10 turns (pruned by the turn processor)', () => {
+    it('allows exactly one replacement at treaty expiry, before the turn processor prunes the queue', () => {
       const state = makeTreatyState();
-      let next = enqueueTreatyProposal(state, 'ai-1', 'player', 'open_borders', -1).state;
-      next = { ...next, turn: next.turn + 11 };
-      next = pruneExpiredDiplomaticRequests(next);
-      expect(next.pendingDiplomacyRequests).toHaveLength(0);
+      owned(state.civilizations, 'ai-1').isHuman = true;
+      owned(owned(state.civilizations, 'player'), 'techState').completed = [...ALLIANCE_TECHS];
+      const proposed = enqueueTreatyProposal(state, 'ai-1', 'player', 'open_borders', -1).state;
+      const original = fixtureValue(proposed.pendingDiplomacyRequests?.[0]);
+      const lastLiveTurn = { ...proposed, turn: state.turn + PENDING_DIPLOMATIC_REQUEST_TTL_TURNS - 1 };
+      const other = enqueueTreatyProposal(lastLiveTurn, 'ai-1', 'player', 'trade_agreement', -1).state;
+      const differentTreaty = fixtureValue(other.pendingDiplomacyRequests?.[1]);
+      const expired = { ...other, turn: lastLiveTurn.turn + 1 };
+      const bus = new EventBus();
+      const events: unknown[] = [];
+      bus.on('diplomacy:treaty-proposed', event => events.push(event));
+      bus.on('diplomacy:treaty-accepted', event => events.push(event));
+
+      expect.soft(applyDiplomaticAction(other, 'player', 'ai-1', 'open_borders', bus)).toEqual({
+        ok: false, state: other, reason: 'treaty-proposal-pending',
+      });
+      const denied = acceptDiplomaticRequest(expired, 'player', original.id, bus);
+      expect(denied).toEqual({ ok: false, state: expired, reason: 'request-no-longer-valid' });
+      expect(denied.state).toBe(expired);
+      expect(events).toEqual([]);
+      expect.soft(getPendingTreatyProposalsFor(expired, 'player')).toEqual([differentTreaty]);
+      expect(pruneExpiredDiplomaticRequests(expired).pendingDiplomacyRequests).toEqual([differentTreaty]);
+
+      const renewed = applyDiplomaticAction(expired, 'player', 'ai-1', 'open_borders', bus);
+
+      expect(renewed.ok).toBe(true);
+      expect(renewed.state.pendingDiplomacyRequests).toEqual([differentTreaty, {
+        ...original, id: `treaty:player:ai-1:open_borders:${expired.turn}`,
+        fromCivId: 'player', toCivId: 'ai-1', turnIssued: expired.turn,
+      }]);
+      expect(getPendingTreatyProposalsFor(renewed.state, 'ai-1')).toEqual([renewed.state.pendingDiplomacyRequests?.[1]]);
+      expect(events).toEqual([{ fromCiv: 'player', toCiv: 'ai-1', treaty: 'open_borders' }]);
+      assertBilateralWar(renewed.state);
     });
 
     it('does not prune a peace request or treaty proposal before its 10-turn TTL', () => {

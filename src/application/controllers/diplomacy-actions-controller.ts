@@ -32,7 +32,7 @@ import type { SelectionController } from '@/application/controllers/selection-co
 import type { GameState } from '@/core/types';
 import type { DiplomaticAction, SettlementTerm, TreatyType, WarGoalKind } from '@/core/types/diplomacy';
 import { isAtWar, requireMajorCiv } from '@/domain/civs';
-import { CONSENT_TREATY_TYPES, hasPendingTreatyProposalBetween, isDiplomaticRequestLive } from '@/systems/diplomacy-requests';
+import { CONSENT_TREATY_TYPES, isDiplomaticRequestLive } from '@/systems/diplomacy-requests';
 import {
   acceptDiplomaticRequest,
   applyDiplomaticAction,
@@ -109,7 +109,8 @@ export function createDiplomacyActionsController(deps: DiplomacyActionsControlle
     // copy; the panel is rebuilt so a stale button disappears instead of staying clickable.
     const attempt = applyDiplomaticAction(before, cp, targetCivId, action, deps.bus);
     if (!attempt.ok) {
-      deps.showNotification(DIPLOMATIC_ACTION_DENIAL_MESSAGES[attempt.reason], 'warning');
+      const severity = attempt.reason === 'treaty-proposal-pending' ? 'info' : 'warning';
+      deps.showNotification(DIPLOMATIC_ACTION_DENIAL_MESSAGES[attempt.reason], severity);
       deps.openDiplomacyPanel();
       return;
     }
@@ -128,7 +129,7 @@ export function createDiplomacyActionsController(deps: DiplomacyActionsControlle
     // commit. `applyDiplomaticAction` returns the same state object when nothing
     // happened. The acting player's immediate feedback must match what the panel
     // now shows: a proposal queued for a human, an AI's same-turn accept/decline,
-    // or "already pending" for a reciprocal proposal that no-ops. The *other*
+    // or a refusal from the shared eligibility check above. The *other*
     // party's notification is delivered recipient-scoped from the routing events
     // (treaty-proposed / treaty-accepted), never from here.
     const resolved = after !== before;
@@ -164,11 +165,6 @@ export function createDiplomacyActionsController(deps: DiplomacyActionsControlle
       } else if (resolved) {
         // AI target accepted this turn -- the diplomacy:treaty-accepted routing
         // event already tells the acting player "<Target> accepted the <label>."
-      } else if (hasPendingTreatyProposalBetween(after, cp, targetCivId, action as TreatyType)) {
-        deps.showNotification(
-          `${targetName} has already proposed a ${label} — accept or decline it in the Diplomacy panel.`,
-          'info',
-        );
       } else {
         deps.showNotification(`${targetName} declined the ${label}.`, 'warning');
       }

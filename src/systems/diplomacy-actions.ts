@@ -150,6 +150,7 @@ export type DiplomaticActionDenialReason =
   | 'not-met'
   | 'self-target'
   | 'war-resolution-pending'
+  | 'treaty-proposal-pending'
   | 'not-available';  // no such relationship/vassal/breakaway, or the action has no execution path
 
 export const DIPLOMATIC_ACTION_DENIAL_MESSAGES: Record<DiplomaticActionDenialReason, string> = {
@@ -159,6 +160,7 @@ export const DIPLOMATIC_ACTION_DENIAL_MESSAGES: Record<DiplomaticActionDenialRea
   'not-met': 'You have not met them yet.',
   'self-target': 'You cannot do that to yourself.',
   'war-resolution-pending': 'A peace request or settlement offer is already awaiting an answer.',
+  'treaty-proposal-pending': 'A proposal for this treaty is already awaiting an answer in the Diplomacy panel.',
   'not-available': 'That action is not available right now.',
 };
 

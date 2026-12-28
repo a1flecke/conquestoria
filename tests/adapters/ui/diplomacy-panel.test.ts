@@ -853,9 +853,10 @@ describe('diplomacy-panel treaty proposals + war attribution (#554)', () => {
     expect(onAccept).toHaveBeenCalledWith(expect.stringContaining('treaty'));
   });
 
-  it('does not offer the generic treaty action while an identical proposal is already pending (#554)', () => {
+  it('offers a new treaty when the pending proposal reaches its expiry turn (#554)', () => {
     const { container, state } = makeDiplomacyFixture({ currentPlayer: 'player', includeThirdCiv: true });
     owned(state.civilizations, 'player').knownCivilizations = ['outsider'];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['diplomacy-tech'];
     ownedDiplomacy(owned(state.civilizations, 'player')).relationships.outsider = 60;
     ownedDiplomacy(owned(state.civilizations, 'outsider')).relationships.player = 60;
     const next = enqueueTreatyProposal(state, 'outsider', 'player', 'non_aggression_pact', 10).state;
@@ -871,6 +872,13 @@ describe('diplomacy-panel treaty proposals + war attribution (#554)', () => {
     // legitimately offer its own non_aggression_pact action).
     expect(panel.querySelector('[data-action="accept-treaty-proposal"]')).toBeTruthy();
     expect(panel.querySelector('[data-civ-id="outsider"][data-action="non_aggression_pact"]')).toBeNull();
+
+    const expired = createDiplomacyPanel(container, { ...next, turn: next.turn + PENDING_DIPLOMATIC_REQUEST_TTL_TURNS }, {
+      onAction: () => {},
+      onClose: () => {},
+    });
+    expect.soft(expired.querySelector('[data-action="accept-treaty-proposal"]')).toBeNull();
+    expect(expired.querySelector('[data-civ-id="outsider"][data-action="non_aggression_pact"]')).toBeTruthy();
   });
 
   it('shows war status with start turn and reason for a civ at war with the viewer', () => {

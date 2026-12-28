@@ -55,6 +55,7 @@ import {
   enqueuePeaceRequest,
   enqueueTreatyProposal,
   getPendingWarResolutionRequestForPair,
+  hasPendingTreatyProposalBetween,
   isDiplomaticRequestLive,
   removeDiplomaticRequest,
   removeWarResolutionRequestsForPair,
@@ -139,6 +140,7 @@ export function proposeTreatyAgreement(state: GameState, fromCivId: string, toCi
   }
   if (hasTreatyBetween(state, fromCivId, toCivId, kind)) return state;
   if (target.isHuman) return published(bus, enqueueTreatyProposal(state, fromCivId, toCivId, kind, kind === 'non_aggression_pact' ? 10 : -1));
+  if (hasPendingTreatyProposalBetween(state, fromCivId, toCivId, kind)) return state;
   const consent = evaluateTreatyConsent({
     kind,
     relationship: getRelationship(target.diplomacy, fromCivId),
@@ -222,6 +224,8 @@ export function resolveDiplomaticAction(
     // A human recipient needs the queue slot. An immediate AI answer can end the war and clear it.
     if (offer.ok && action === 'request_peace' && target.isHuman
       && getPendingWarResolutionRequestForPair(state, actorId, targetCivId)) return deny('war-resolution-pending');
+    if (offer.ok && action !== 'request_peace' && action !== 'declare_war'
+      && hasPendingTreatyProposalBetween(state, actorId, targetCivId, action)) return deny('treaty-proposal-pending');
     return offer;
   }
 
