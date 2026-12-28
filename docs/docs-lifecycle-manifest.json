@@ -184,11 +184,10 @@
   },
   "docs/superpowers/specs/2026-09-22-issue-1089-nonmajor-archetypes-design.md": {
    "category": "durable-reference",
-   "reason": "Non-major archetype design (barbarian-archetype.ts, faction-system.ts section 6).",
+   "reason": "Non-major archetype design, cited by barbarian-archetype.ts.",
    "issueStates": {},
    "liveReferences": [
-    "src/systems/barbarian-archetype.ts",
-    "src/systems/faction-system.ts"
+    "src/systems/barbarian-archetype.ts"
    ]
   }
  },
