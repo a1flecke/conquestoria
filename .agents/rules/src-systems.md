@@ -37,6 +37,8 @@ Before editing gameplay systems, core turn flow, AI, or storage files, read the 
   - `.claude/rules/ai-value-model.md`
   - `.claude/rules/ai-strategy.md`
   - `.claude/rules/ai-turn-agenda.md`
+- For beasts and pirates (`npc-*.ts`, `beast-*.ts`, `pirate-*.ts`, their puzzles and the Micro-Arena world-actor boards):
+  - `.claude/rules/npc-actors.md`
 - For `tests/simulation/**`, the long-horizon or arena configs, or `scripts/run-ai-long-horizon.sh` / `scripts/prepare-arena-baseline.sh`:
   - `.claude/rules/ai-long-horizon-suite.md`
 - For a ranked list cut to bound a costly test (a `.slice(0, n)` shortlist) in `src/engine/ai/**`, `src/systems/**`, `src/core/**` or `src/engine/**`:
