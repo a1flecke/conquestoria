@@ -17,11 +17,6 @@
       "reason": "Runs the 160-round corpus and the full-length minor-civ longruns (#2305); explicit-run and the manual diagnostics workflow only, through run-with-capacity-slot.sh."
     },
     {
-      "route": "package.json#test:arena",
-      "admission": "scheduler",
-      "reason": "Plays the current AI against a frozen tree for many rounds; it waits for a scheduler slot through run-with-capacity-slot.sh."
-    },
-    {
       "route": "package.json#test:watch",
       "admission": "focused",
       "reason": "Watch mode re-runs only the files a person is editing, in their own terminal; never started by an agent tool or a gate."
@@ -65,6 +60,11 @@
       "route": "scripts/run-paired-seeds.sh",
       "admission": "scheduler",
       "reason": "Plays the same campaigns with a frozen and the current AI, three at a time; each step waits for a scheduler slot through run-with-capacity-slot.sh."
+    },
+    {
+      "route": "scripts/run-ai-arena.sh",
+      "admission": "scheduler",
+      "reason": "Twenty-four full games against a frozen AI and their report, inside one slot from run-with-capacity-slot.sh."
     },
     {
       "route": "scripts/run-ai-micro-arena.sh",

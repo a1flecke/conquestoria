@@ -136,8 +136,9 @@ describe('corpus action-family coverage (#1985)', () => {
 describe.each(corpusCases)('generated campaign $seed (#1985)', scenario => {
   beforeAll(() => preloadGeoMapData());
   const lastRound = corpusPlan.rounds.at(-1)!;
+  // The name says no round count: the test-budget ledger looks a test up by name, and both lengths must find it (#2571).
   // The slowest 160-round campaign took 158.1 s in a loaded full-suite profile; the 40-round one 17 s solo (#2305).
-  it(`preserves invariants, load stability, wrap, civ identity and viewer isolation through ${lastRound} AI rounds`, () => {
+  it('preserves invariants, load stability, wrap, civ identity and viewer isolation at every swept round', () => {
     const rounds: number[] = [];
     const planOrders: string[] = [];
     for (const { round, state } of corpusSnapshots(scenario)) {
@@ -248,16 +249,16 @@ describe.each(corpusCases)('generated campaign $seed (#1985)', scenario => {
 /**
  * #1957 — Deep multi-seed state-machine fuzz target (intensive-simulations / CI tier).
  *
- * Exercises 100 deterministic seeds across solo (continental + archipelago for naval/port
+ * Exercises 40 deterministic seeds in CI, 100 under `DEEP_SWEEPS` (#2313), across solo (continental + archipelago for naval/port
  * coverage) and 2-human hot-seat campaigns, running 24 randomized legal and boundary-illegal
  * actions per seed and asserting `assertGameStateInvariants` after every transition plus
  * full save/load round-trip equivalence at the end of each campaign.
  */
 describe('deep multi-seed state-machine fuzzer (#1957)', () => {
-  const SOLO_SEEDS = Array.from({ length: 80 }, (_, i) => `fuzz-deep-1957-solo-${String(i + 1).padStart(3, '0')}`);
-  const HOTSEAT_SEEDS = Array.from({ length: 20 }, (_, i) => `fuzz-deep-1957-hs-${String(i + 1).padStart(3, '0')}`);
+  const SOLO_SEEDS = Array.from({ length: DEEP_SWEEPS ? 80 : 32 }, (_, i) => `fuzz-deep-1957-solo-${String(i + 1).padStart(3, '0')}`);
+  const HOTSEAT_SEEDS = Array.from({ length: DEEP_SWEEPS ? 20 : 8 }, (_, i) => `fuzz-deep-1957-hs-${String(i + 1).padStart(3, '0')}`);
 
-  it('80 solo seeds across continental and archipelago maps preserve all invariants', () => {
+  it('solo seeds across continental and archipelago maps preserve all invariants', () => {
     for (let i = 0; i < SOLO_SEEDS.length; i += 1) {
       const seed = SOLO_SEEDS[i];
       const mapScript = i % 2 === 0 ? 'procedural' : 'single-continent';
@@ -278,7 +279,7 @@ describe('deep multi-seed state-machine fuzzer (#1957)', () => {
     }
   }, 120_000);
 
-  it('20 hot-seat seeds preserve all invariants across alternating human turns', () => {
+  it('hot-seat seeds preserve all invariants across alternating human turns', () => {
     for (let i = 0; i < HOTSEAT_SEEDS.length; i += 1) {
       const seed = HOTSEAT_SEEDS[i];
       const initial = createHotSeatGame(

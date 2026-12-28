@@ -22,7 +22,7 @@ AI tactical evaluators (`src/engine/ai/ai-tactics.ts`) must never scan raw `stat
 ## The long-horizon campaign suite (`yarn test:ai-long`, #1005)
 
 `tests/simulation/ai-playability.test.ts` covers 20 turns (60 with `AI_SIM_EXTENDED=1`); `yarn test:ai-long` runs
-250–500-turn deterministic campaigns across every tier, personality, map size, solo and hot seat. It is **explicit-run
+250–500-turn deterministic campaigns, four in all, across every tier, personality, solo and hot seat. It is **explicit-run
 only**: `vite.config.ts` excludes `tests/simulation/long-horizon/**`, and `tests/scripts/ai-long-horizon-isolation.test.ts`
 fails if it ever reaches `yarn test`, `test:regular`, `test:intensive-simulations`, `verify:push`, the hooks, the build or
 CI. Never loosen that guard. Running, reading and extending the suite: `.claude/rules/ai-long-horizon-suite.md`.

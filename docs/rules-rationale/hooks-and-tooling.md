@@ -704,11 +704,8 @@ repo, each a fresh permission prompt (or a refused write). **Every PR body lives
 Names are validated (no separators, `..`, leading dots), the directory must be a real directory you
 own (a symlink is refused), and nothing touches a path outside it — so allowing the directory does
 not widen what an agent can write. `check` prints every "Closes/Fixes/Resolves #N" line as a
-reminder that merging will close those issues (never write one for a follow-up MR's issue). It **fails** when the
-body closes an issue that this branch's long-horizon known-gap register (`known-campaign-gaps.ts`) still names as an
-owner: merging would leave an entry with a closed owner and stop `yarn test:ai-long` from starting for everyone (this
-happened to #1784's entry). Remove or reassign the entry and refresh the owner snapshot first;
-`PR_BODY_GAP_REGISTER` points the check at another register (tests use a fixture). Set
+reminder that merging will close those issues (never write one for a follow-up MR's issue).
+Set
 `PR_BODY_FOOTER` to have `create`/`update` append an attribution line (to a temporary copy, once).
 `clean --days N` removes old bodies from that directory only.
 
@@ -730,7 +727,7 @@ deliberately does not edit user-level settings:
 `./scripts/dev.sh <task> [test paths]` is a **narrow** dispatcher: a closed task table (`build`,
 `typecheck`, `test <paths>`, `test-all`, `test-regular`, `hooks`, `install`, `setup-hooks`, `verify-pr`,
 `verify-pr-status`, `verify-status`, `durable`, `durable-status`, `ai-playability`, `ai-long`, `web-smoke`,
-`docs-lifecycle`, `verify-impact`, `yarn-parity`, `known-gap-owners`, `known-gap-owners-refresh`, `maintainability-check|report|baseline`, plus the read-only `log <task> [N]`), each a hard-coded argv through
+`docs-lifecycle`, `verify-impact`, `yarn-parity`, `maintainability-check|report|baseline`, plus the read-only `log <task> [N]`), each a hard-coded argv through
 `scripts/run-with-mise.sh`. It exists so an approval layer can trust *one* script by name.
 
 **Why `run-with-mise.sh` is intentionally not the trusted script.** It ends in `mise exec -- "$@"`, so

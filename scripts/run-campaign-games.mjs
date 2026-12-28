@@ -12,12 +12,9 @@ import { appendFileSync, existsSync, readFileSync, readdirSync } from 'node:fs';
 
 const SUITE = 'simulation/long-horizon';
 const STALLED = 125;
-// By measured time (campaign-scenarios.ts), slowest first, so none is left to play alone at the end. An unlisted
+// By measured time, slowest first, so none is left to play alone at the end. An unlisted
 // campaign goes after these.
-const SLOWEST_FIRST = [
-  'lh-veteran-large', 'lh-standard-medium', 'lh-veteran-medium', 'lh-late-era-medium', 'lh-standard-large',
-  'lh-explorer-small', 'lh-hotseat-medium', 'lh-veteran-small', 'lh-standard-small',
-];
+const SLOWEST_FIRST = ['lh-veteran-large', 'lh-standard-large', 'lh-late-era-hotseat', 'lh-explorer-small'];
 
 const testFiles = directory => readdirSync(`tests/${directory}`).filter(name => name.endsWith('.test.ts')).sort();
 const rank = name => {

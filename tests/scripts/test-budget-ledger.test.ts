@@ -45,6 +45,16 @@ function row(file: string, names: string[], duration: number, timeout = VITEST_D
 }
 
 describe('the checked-in test-budget ledger', () => {
+  // The ledger finds a test by its name, so a round count in the name made every full-length sweep look renamed (#2571).
+  it('names every deep-sweep test the same at both lengths', () => {
+    const script = (JSON.parse(read('package.json')) as { scripts: Record<string, string> }).scripts['test:deep-sweeps'] ?? '';
+    const files = script.match(/tests\/\S+\.test\.ts/g) ?? [];
+    expect(files.length).toBeGreaterThan(3);
+    const lengthInName = files.flatMap(file => [...read(file).matchAll(/^\s*(?:it|describe)\(`([^`]*)`/gm)]
+      .map(match => match[1]!).filter(title => /\$\{(?!name\})/.test(title)).map(title => `${file}: ${title}`));
+    expect(lengthInName).toEqual([]);
+  });
+
   // Skipped while profiling (CI_SHARD_PROFILE=1): that run exists to regenerate both files.
   it.skipIf(process.env.CI_SHARD_PROFILE === '1')('comes from the same profile as the CI shard allocation', () => {
     expect(ledger.schemaVersion).toBe(1);

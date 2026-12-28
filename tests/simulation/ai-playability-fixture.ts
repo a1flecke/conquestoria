@@ -491,7 +491,7 @@ export interface AICampaignOptions extends AISimulationOptions {
   /**
    * Run the Era-9 terminal force-composition assertions (`assertLateEraForce` +
    * the modern-combat-share floor). Defaults to `lateEra`, for the twenty-round
-   * Era 9 fixture. The long-horizon `lh-late-era-medium`
+   * Era 9 fixture. The long-horizon `lh-late-era-hotseat`
    * scenario sets this `false`: those assertions were calibrated for a 20-turn
    * probe, and over 250 turns an F1-stalled Era-9 AI can legitimately lose its
    * force — a hard throw there would masquerade as an unrelated regression. The

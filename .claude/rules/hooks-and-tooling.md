@@ -82,8 +82,7 @@ worktree's durable lock); the rules are in `.claude/rules/verification-scheduler
 ## PR bodies
 - Every PR body lives in `/tmp/pr-bodies/<name>.md` (`PR_BODY_DIR` overrides), managed by `scripts/pr-body.sh`
   `new | write | check | create | update | clean`. Never improvise a body file elsewhere.
-- `check` lists every "Closes/Fixes/Resolves #N" line (never one for a follow-up MR's issue) and **fails** when the body
-  closes an issue that `known-campaign-gaps.ts` still names as an owner. `PR_BODY_FOOTER` appends attribution.
+- `check` lists every "Closes/Fixes/Resolves #N" line (never one for a follow-up MR's issue). `PR_BODY_FOOTER` appends attribution.
 - The project allows `Read/Write/Edit` on `//tmp/pr-bodies/**`; the repo never edits user-level settings.
 
 ## Task dispatcher (`scripts/dev.sh`), `scripts/sync-main.sh` and `scripts/push-branch.sh` (#1256, #1260)

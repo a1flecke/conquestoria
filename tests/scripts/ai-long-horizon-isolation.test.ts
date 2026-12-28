@@ -79,6 +79,14 @@ describe('#1005 long-horizon suite isolation', () => {
     }
   });
 
+  it('names the same campaigns in the runner and in the manual workflow (#2313)', () => {
+    const seeds = (path: string, pattern: RegExp): string[] =>
+      [...readFileSync(resolve(REPO_ROOT, path), 'utf8').matchAll(pattern)].map(match => match[1]!).sort();
+    const declared = seeds('tests/simulation/long-horizon/campaign-scenarios.ts', /^ {4}seed: '([^']+)'/gm);
+    expect(seeds('scripts/run-campaign-games.mjs', /'(lh-[a-z-]+)'/g)).toEqual(declared);
+    expect(seeds('.github/workflows/diagnostics.yml', /^ +- (lh-[a-z-]+)$/gm)).toEqual(declared);
+  });
+
   it('no default test script, verification script, hook or CI workflow reaches the suite by name', () => {
     const forbidden = [/test:ai-long\b/, /run-ai-long-horizon/, /run-campaign-games/, /vitest\.long-horizon\.config/];
     const explicitFiles = [

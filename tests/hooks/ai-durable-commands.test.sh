@@ -106,7 +106,7 @@ chmod +x "$repo/scripts/run-ai-long-horizon.sh"
 (
   cd "$repo"
   sh scripts/run-durable-test-suite.sh ai-long -- \
-    bash scripts/run-ai-long-horizon.sh -- -t "lh-standard-medium|lh-veteran-large" >/dev/null 2>&1
+    bash scripts/run-ai-long-horizon.sh -- -t "lh-standard-large|lh-veteran-large" >/dev/null 2>&1
 )
 set +e
 filtered_out="$(cd "$repo" && sh scripts/read-durable-test-result.sh ai-long 2>&1)"

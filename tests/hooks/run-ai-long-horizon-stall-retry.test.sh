@@ -107,7 +107,7 @@ run_matrix "125 0 0 0"
   exit 1
 }
 [ "$(call_count)" -eq 4 ] || {
-  echo "scenario 1: expected exactly 4 invocations (stalled campaign, short checks, its replay, the ratchet), got $(call_count)"
+  echo "scenario 1: expected exactly 4 invocations (stalled campaign, short checks, its replay, the suite report), got $(call_count)"
   exit 1
 }
 grep -q "stalled (attempt 1/3)" "$tmpdir/stderr.log" || {
@@ -199,19 +199,19 @@ if grep -q -- ' -- -t ' "$command_log"; then
 fi
 
 [ "$(call_count)" -eq 1 ] || {
-  echo "scenario 5: a targeted run evaluated the ratchet over campaigns it did not play, got $(call_count) calls"
+  echo "scenario 5: a targeted run reported on campaigns it did not play, got $(call_count) calls"
   exit 1
 }
 
-# Scenario 5b (#1934): the campaigns run in separate files, so no single one can judge the known-gap ratchet. A full run
-# evaluates it from the saved artifacts afterwards, and a ratchet failure fails the run.
+# Scenario 5b (#2313): the campaigns run in separate files, so no single one can check the whole suite's AI usage. A full
+# run does it from the saved artifacts afterwards, and a failure there fails the run.
 run_matrix "0 0 1"
 [ "$matrix_status" -eq 1 ] || {
-  echo "scenario 5b: a failing ratchet did not fail the run (exit $matrix_status)"
+  echo "scenario 5b: a failing suite report did not fail the run (exit $matrix_status)"
   exit 1
 }
-sed -n 3p "$command_log" | grep -q 'campaign-artifact-ratchet.test.ts' || {
-  echo "scenario 5b: the last invocation is not the ratchet"
+sed -n 3p "$command_log" | grep -q 'campaign-suite-report.test.ts' || {
+  echo "scenario 5b: the last invocation is not the suite report"
   cat "$command_log"
   exit 1
 }
