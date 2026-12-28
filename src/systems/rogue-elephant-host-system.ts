@@ -15,7 +15,7 @@ import { mapDistance } from '@/kernel/hex-utils';
 import { findPath } from '@/systems/unit-pathfinding';
 import { executeUnitMove } from '@/systems/unit-movement-system';
 import { getCivilizationLiveness, resolvePressureSeverityForCiv } from '@/domain/civs';
-import { getCivAvailableResources } from '@/systems/resource-acquisition-system';
+import { getCivAvailableResources } from '@/domain/resources';
 import { getTrainableUnitsForCiv } from '@/systems/city-system';
 import { commitHerdRouteForTurn } from '@/systems/stampede-route-system';
 import { removeUnits } from '@/systems/unit-removal-system';

@@ -11,7 +11,7 @@ import { beginConfirmedForeignCityEntry } from '@/application/map-intents/foreig
 import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
 import { setMinorCivWarState } from '@/systems/minor-civ-actions';
 import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
-import { getImprovementDisplayName } from '@/systems/improvement-system';
+import { getImprovementDisplayName } from '@/domain/resources';
 import { confirmBusyWorkerMove } from '@/application/map-intents/worker-movement-flow';
 import type { MapInteractionControllerDeps } from './map-interaction-shared';
 

@@ -7,7 +7,7 @@ import { isVisible } from '@/systems/fog-of-war';
 import type { EventBus } from '@/kernel/event-bus';
 import { applyEmpireContainment, applyQuarantine, applyRemedy } from '@/systems/crisis-system';
 import { getCityAppeaseCost } from '@/systems/faction-commands';
-import { canRestoreLand } from '@/systems/improvement-system';
+import { canRestoreLand } from '@/domain/resources';
 import { getWorkerChargesRemaining } from '@/systems/worker-action-system';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { findPath } from '@/systems/unit-pathfinding';

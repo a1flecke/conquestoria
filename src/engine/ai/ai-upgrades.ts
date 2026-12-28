@@ -9,7 +9,7 @@ import {
   TRAINABLE_UNITS,
   getCatalogProductionCost,
 } from '@/systems/city-system';
-import { getCivAvailableResources } from '@/systems/resource-acquisition-system';
+import { getCivAvailableResources } from '@/domain/resources';
 import { resolveCivilizationEra } from '@/domain/research';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { findPath, getPathMovementCost, minimumStepCost } from '@/systems/unit-pathfinding';

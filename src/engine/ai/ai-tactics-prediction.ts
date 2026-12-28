@@ -15,7 +15,7 @@ import { collectUsedCityNames } from '@/systems/city-name-system';
 import { foundCity } from '@/systems/city-system';
 import { canFoundCityAt } from '@/systems/city-territory-system';
 import { hexKey } from '@/kernel/hex-utils';
-import { performEstablishOutpost } from '@/systems/resource-acquisition-system';
+import { performEstablishOutpost } from '@/systems/worker-action-system';
 import {
   detachCargoForEmbarkedAssault,
   loadUnitOntoTransport,

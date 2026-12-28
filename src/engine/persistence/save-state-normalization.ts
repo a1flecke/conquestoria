@@ -37,7 +37,7 @@ import { draftOf, type Draft } from '@/kernel/immutability';
 import { getCrisisFlavor } from '@/systems/crisis-flavor-definitions';
 import { createTechState } from '@/domain/research';
 import { normalizeNationalProjects } from '@/systems/national-project-system';
-import { ensureFuelStartupAllowance } from '@/systems/resource-fuel-system';
+import { ensureFuelStartupAllowance } from '@/domain/resources';
 import {
   migrateLegacyPirateFleets,
   normalizePirateState,

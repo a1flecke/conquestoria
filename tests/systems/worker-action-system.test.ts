@@ -6,7 +6,7 @@ import type { City, HexTile, Unit } from '@/core/types';
 import { recalculateTerritory } from '@/systems/city-territory-system';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { applyWorkerAction, clearCompletedWorkerTasksForImprovement, getWorkerChargesRemaining } from '@/systems/worker-action-system';
-import { getAvailableWorkerActions } from '@/systems/improvement-system';
+import { getAvailableWorkerActions } from '@/domain/resources/worker-actions.queries';
 import { owned } from '../helpers/owned-state';
 
 function tile(overrides: Partial<HexTile>): Draft<HexTile> {

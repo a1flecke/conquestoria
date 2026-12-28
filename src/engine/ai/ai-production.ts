@@ -13,7 +13,15 @@ import { directTowardVictory, victoryGrowthScore } from './ai-victory-director';
 import {
   getEconomyStatusForCiv,
 } from '@/systems/economy-system';
-import { getCivAvailableResources } from '@/systems/resource-acquisition-system';
+import {
+  accrueNativeStockForCompletedRound,
+  getCityFuelDemands,
+  getCivAvailableResources,
+  getCivMaterialLedger,
+  getFuelConservationPolicy,
+  getFuelRunway,
+  setFuelConservationPolicy,
+} from '@/domain/resources';
 import { isCityProductionLocked } from '@/systems/faction-unrest-model';
 import { buildProductionCostContext, getContextualProductionCost } from '@/systems/production-cost-context';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
@@ -21,14 +29,7 @@ import { canCompleteAirUnitProduction } from '@/systems/air-operations-system';
 import { enqueueCityProduction, removeCityProductionCommand, reorderCityProductionCommand, setIdleProduction } from '@/systems/planning-system';
 import { getQueueableProductionForCity } from '@/systems/city-production-eligibility';
 import { evaluateMaterialFunding, getMaterialRecipe } from '@/systems/resource-material-costs';
-import { accrueNativeStockForCompletedRound, getCivMaterialLedger } from '@/systems/resource-material-state';
 import { getCityMaterialProjection, syncCityMaterialCommitment } from '@/systems/city-production-materials';
-import {
-  getCityFuelDemands,
-  getFuelConservationPolicy,
-  getFuelRunway,
-  setFuelConservationPolicy,
-} from '@/systems/resource-fuel-system';
 import type { AIForceDemand } from './ai-unit-assignment';
 import { needsFreeQueue, standingSourcesAccept } from './ai-demand-sources';
 import {

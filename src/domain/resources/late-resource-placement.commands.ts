@@ -1,8 +1,10 @@
 import type { Draft } from '@/kernel/immutability';
 import { requireIndex } from '@/kernel/record-entry';
-import type { HexCoord, HexTile, ResourceType } from '@/core/types';
+import type { ResourceType } from '@/core/types/resources';
+import type { HexTile } from '@/domain/world';
+import type { HexCoord } from '@/kernel/hex';
 import { hexKey } from '@/kernel/hex-utils';
-import { RESOURCE_DEFINITIONS } from './resource-definitions';
+import { RESOURCE_DEFINITIONS } from './resource-definitions.catalog';
 
 const LATE_RESOURCE_DENSITIES: Readonly<Record<string, number>> = {
   coal: 0.04,

@@ -2,10 +2,8 @@ import type { WorkingState } from '@/core/working-state';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
-import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
-import {
-  getCivHappinessFromResources,
-} from '@/systems/resource-acquisition-system';
+import { RESOURCE_DEFINITIONS } from '@/domain/resources/resource-definitions.catalog';
+import { getCivHappinessFromResources } from '@/domain/resources/resource-access.queries';
 import { calculateCityYields, getCityWorkedResourceEffects } from '@/systems/resource-system';
 import type { GameState, ResourceYield } from '@/core/types';
 import { completeCivs } from '../helpers/complete-civs';

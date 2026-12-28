@@ -10,7 +10,7 @@ import {
   getUncommittedTradeUnits,
   isNavalRouteRunner,
 } from '@/systems/trade-route-travel';
-import { findTradeGood } from '@/systems/trade-good-definitions';
+import { findTradeGood } from '@/domain/resources';
 import { createGameButton } from '@/adapters/ui/ui-kit';
 
 // Trade Routes Overhaul (#553 MR4/4) — shared route-list rendering, extracted from

@@ -5,7 +5,7 @@ paths:
   - "src/systems/faction-*.ts"
   - "src/systems/trade-*.ts"
   - "src/systems/marketplace-system.ts"
-  - "src/systems/resource-definitions.ts"
+  - "src/domain/resources/resource-definitions.catalog.ts"
   - "tests/systems/diplomacy-*"
   - "tests/systems/faction-*"
   - "tests/systems/trade-*"
@@ -55,10 +55,10 @@ A new unrest source or relief rung goes in `faction-relief` (register it per `ba
 
 | Module | Owns |
 |---|---|
-| `resource-definitions` | The resource catalog **and** its derived lookups (`BASE_PRICES`, `RESOURCE_ICONS`, `RESOURCE_TECH`). Imports no system module; renderers and panels read resource facts here. |
+| `@/domain/resources` (`resource-definitions.catalog.ts`) | The resource catalog **and** its derived lookups (`BASE_PRICES`, `RESOURCE_ICONS`, `RESOURCE_TECH`). Imports no system module; renderers and panels read resource facts here. |
 | `marketplace-system` | `createMarketplaceState`, pricing, monopoly, supply/demand updates, the fashion cycle. Knows nothing about routes. |
 | `trade-route-economy` | What a route is worth and how many a city may hold: per-trip gold, tech/network bonus, capacity, trip bonus, `processTradeRouteIncome`. Pure queries. |
 | `trade-route-lifecycle` | How a route ends and stays valid: `removeRouteById`, `removeRouteForUnit`, `scrubStaleForeignRoutes`, `scrubEmbargoedRoutes` (all return a new state; none mutates its input) and `getRouteDiplomacy`, the one diplomacy read both establishment and the scrub consult. |
 | `trade-caravan-system` | Turning a caravan into a route: `resolveFromCity`, `canEstablishRoute`, `establishRoute`. The only module that composes the three above. |
 
-A new route rule goes in the module for its question; a new resource lookup derived from the catalog goes in `resource-definitions`. Do not re-create a trade barrel.
+A new route rule goes in the module for its question; a new resource lookup derived from the catalog goes in `resource-definitions.catalog.ts`. Do not re-create a trade barrel.

@@ -17,9 +17,8 @@ import { canFoundCityAt } from '@/systems/city-territory-system';
 import { isFoundingSiteExposed } from './ai-founding-safety';
 import { getVisibility } from '@/systems/fog-of-war';
 import { mapDistance, mapNeighbors, hexKey } from '@/kernel/hex-utils';
-import { getAvailableWorkerActions, getKnownTileResourceForWorkerAction } from '@/systems/improvement-system';
+import { canEstablishOutpost, getAvailableWorkerActions, getKnownTileResourceForWorkerAction } from '@/domain/resources';
 import { createRng } from '@/kernel/deterministic-rng';
-import { canEstablishOutpost } from '@/systems/resource-acquisition-system';
 import {
   canLoadUnitOntoTransport, getEmbarkedAssaultTarget, getEmbarkedAssaultTargets, getTransportCapacity,
   getTransportCargoUsed, getUnitCargoSize, getUnloadDestinations, isLandUnitCompatibleWithShip,

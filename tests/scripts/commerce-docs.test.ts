@@ -26,8 +26,8 @@ describe('#1516 MR19 — docs/commerce.md', () => {
 
   it('names the definition owner and the contract test for each recipe', () => {
     for (const owner of [
-      'resource-definitions.ts',
-      'trade-good-definitions.ts',
+      'resource-definitions.catalog.ts',
+      'trade-goods.catalog.ts',
       'unit-definitions.ts',
       'trade-danger-adapters.ts',
     ]) {

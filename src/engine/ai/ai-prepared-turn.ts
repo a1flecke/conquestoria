@@ -39,11 +39,7 @@ import { canFoundCityAt, getCityFoundingBlockers } from '@/systems/city-territor
 import { getQueueableProductionForCity } from '@/systems/city-production-eligibility';
 import { isVisible } from '@/systems/fog-of-war';
 import { isCityCoastal } from '@/systems/city-lifecycle';
-import {
-  getCityTerritoryKeys,
-  getCivAvailableResources,
-  getOutpostSiteDenial,
-} from '@/systems/resource-acquisition-system';
+import { getCityTerritoryKeys, getCivAvailableResources, getOutpostSiteDenial } from '@/domain/resources';
 import { buildKnownPathMap, knownCampKeys, settlerClosedKeys } from './ai-path-knowledge';
 import { entryOf, requireIndex } from '@/kernel/record-entry';
 import { campClearingCandidate } from './ai-camp-clearing';

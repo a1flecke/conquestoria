@@ -1,6 +1,6 @@
 import type { GameState, HexTile, ImprovementType, Unit } from '@/core/types';
 import type { PendingEvent } from '@/kernel/event-bus';
-import { IMPROVEMENT_BUILD_TURNS } from '@/systems/improvement-system';
+import { IMPROVEMENT_BUILD_TURNS } from '@/domain/resources';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { hexKey } from '@/kernel/hex-utils';
 import { classifyOwner } from '@/kernel/owner-kind';

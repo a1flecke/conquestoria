@@ -30,7 +30,7 @@ import { hasArmsControlTreaty } from '@/systems/diplomacy-treaties';
 import { getEffectiveTechCost, getTechById } from '@/domain/research/tech.queries';
 import { PRE_V24_TECH_COST_BY_ID } from '@/engine/persistence/research-cost-migration-v24';
 import { migrateMinorCivFoundedTurn } from '@/engine/persistence/migrations/steps/minor-civ-founded-turn';
-import { RESOURCE_OUTPOST_BUILD_TURNS } from '@/systems/improvement-system';
+import { RESOURCE_OUTPOST_BUILD_TURNS } from '@/domain/resources/tile-improvements.catalog';
 import { owned, ownedAutonomy, ownedDiplomacy, ownedFirst } from '../../helpers/owned-state';
 
 describe('save migration registry integrity (#1004)', () => {

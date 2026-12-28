@@ -3,7 +3,7 @@ import type { City } from '@/core/types';
 import { createScenarioState, findVisibleOwnedCity, installAutosave } from './helpers/save-fixture';
 import { openPrimaryPanel, requestEndTurn, revealPrimaryTask } from './helpers/primary-action-bar';
 import { hexKey } from '@/kernel/hex-utils';
-import { resourceGoodId } from '@/systems/trade-good-definitions';
+import { resourceGoodId } from '@/domain/resources/trade-goods.catalog';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 /**

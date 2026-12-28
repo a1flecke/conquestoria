@@ -28,24 +28,26 @@ import { getStrategicArsenal } from '@/systems/strategic-arsenal-system';
 import { evaluateUnitUpgrade, type UpgradeMissingRequirement } from '@/systems/unit-upgrade-system';
 import { TRAINABLE_UNITS } from '@/systems/city-system';
 import {
+  canEstablishOutpost,
   formatImprovementYieldLabel,
   formatWorkerActionBlockerReason,
   getAvailableWorkerActions,
+  getFortificationCapacity,
+  getFortificationPlacement,
   getImprovementDisplayName,
   getKnownTileResourceForWorkerAction,
   getWorkerActionLabel,
   getWorkerBlockerHints,
-} from '@/systems/improvement-system';
+  RESOURCE_DEFINITIONS,
+} from '@/domain/resources';
 import { DEFAULT_WORKER_CHARGES, getWorkerChargesRemaining } from '@/systems/worker-action-system';
 import { getRoadBlockerReason, formatRoadBlockerReason } from '@/systems/road-system';
 import { hexKey } from '@/kernel/hex-utils';
 import { isVisible } from '@/systems/fog-of-war';
 import { canFoundCityAt, formatCityFoundingBlockerMessage, getCityFoundingBlockers } from '@/systems/city-territory-system';
 import { getTradeRouteAssignmentReadiness, isTradeTraderType, resolveTradeOrigin, TRADE_ROUTE_DENIAL_MESSAGES } from '@/systems/trade-route-contract';
-import { canEstablishOutpost } from '@/systems/resource-acquisition-system';
 import { getTransportCargo, getTransportCapacity, getTransportCargoUsed } from '@/systems/transport-system';
 import { calculateCivUnitMaintenance } from '@/systems/economy-system';
-import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
 import {
   getLandUnitWaterRecoveryPanelMessage,
 } from '@/systems/unit-water-recovery';
@@ -54,7 +56,7 @@ import { getPropagandistOffersForViewer, PROPAGANDIST_ACTION_DENIAL_MESSAGES } f
 import { getAirBaseCapacity, getAirBaseRoster } from '@/systems/air-operations-system';
 import { getPillagePreview } from '@/systems/pillage-system';
 import { getUnitRolePresentation } from '@/adapters/ui/unit-role-presentation';
-import { getFortificationCapacity, getFortificationPlacement, getFortificationTier } from '@/systems/fortification-system';
+import { getFortificationTier } from '@/systems/fortification-system';
 import { isCrisisForceOwner } from '@/kernel/owner-kind';
 import { CRISIS_FORCE_PRESENTATION } from '@/systems/crisis-force-system';
 import { getHerdRoutePresentationForViewer } from '@/systems/stampede-route-system';

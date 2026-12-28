@@ -7,7 +7,7 @@ import type { GameState } from '@/core/types';
 import { createCityPanel, createCityPanelView } from '../../helpers/city-panel';
 import { beginCityMaterialOccurrence } from '@/systems/city-production-materials';
 import { hexKey } from '@/kernel/hex-utils';
-import { resourceGoodId } from '@/systems/trade-good-definitions';
+import { resourceGoodId } from '@/domain/resources/trade-goods.catalog';
 import { makeLegendaryWonderFixture } from '../../systems/helpers/legendary-wonder-fixture';
 import { grantTestResourceAccess } from '../../helpers/resource-access-fixtures';
 

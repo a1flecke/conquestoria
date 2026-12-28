@@ -1,5 +1,4 @@
-import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
-import { getResourceEffectLabel } from '@/systems/resource-definitions';
+import { getResourceEffectLabel, RESOURCE_DEFINITIONS } from '@/domain/resources';
 
 const LEGEND_ITEMS = [
   { icon: '🏛️', label: 'City' },

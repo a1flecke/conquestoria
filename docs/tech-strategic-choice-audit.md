@@ -212,7 +212,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `foundations` | 2 | construction | KEEP | 2 | effect-valued | +1 production in cities with a workshop | systems/city-maturity-system |
 | `aqueducts` | 3 | construction | KEEP | 2 | effect-valued | +1 food and +1 production in cities with an aqueduct | systems/city-maturity-system |
 | `arches` | 3 | construction | KEEP | 2 | effect-valued | +1 production in cities with walls | systems/city-maturity-system |
-| `fortresses` | 4 | construction | KEEP | 3 | era-only | - | adapters/ui/selected-unit-info, systems/fortification-system, systems/improvement-system |
+| `fortresses` | 4 | construction | KEEP | 3 | era-only | - | adapters/ui/selected-unit-info, domain/resources/tile-improvements.catalog, systems/fortification-system |
 | `city-planning` | 4 | construction | KEEP | 2 | effect-valued | +1 food and +1 gold in cities with 5 or more buildings | systems/city-maturity-system |
 | `drums` | 1 | communication | KEEP | 0 | era-only | - | - |
 | `smoke-signals` | 1 | communication | KEEP | 0 | era-only | - | - |
@@ -364,7 +364,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `tank-warfare` | 9 | military | KEEP | 3 | unlock-valued | - | - |
 | `armored-tactics` | 9 | military | KEEP | 3 | unlock+effect-valued | combatStrength +5 (units:tank/main_battle_tank; always; none) | - |
 | `air-superiority` | 9 | military | KEEP | 3 | unlock-valued | - | adapters/ui/unit-role-presentation, systems/combat-role-definitions |
-| `petroleum-industry` | 9 | economy | KEEP | 3 | unlock-valued | - | systems/improvement-system |
+| `petroleum-industry` | 9 | economy | KEEP | 3 | unlock-valued | - | domain/resources/tile-improvements.catalog |
 | `fordist-manufacturing` | 9 | economy | KEEP | 3 | unlock-valued | - | - |
 | `quantum-theory` | 9 | science | KEEP | 2 | unlock+effect-valued | +2 science in cities with a university | - |
 | `aviation` | 9 | science | KEEP | 3 | unlock-valued | - | systems/grand-contest-definitions |

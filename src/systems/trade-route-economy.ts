@@ -6,7 +6,7 @@ import type { EventBus } from '@/kernel/event-bus';
 import { isCityCoastal } from './city-system';
 import { getTradeRouteTechGold } from './tech-yield-system';
 import { getNetworkRouteGoldBonus } from '@/domain/networks';
-import { getCivAvailableResources } from './resource-acquisition-system';
+import { getCivAvailableResources } from '@/domain/resources';
 import { getNavalRouteTripRounds, getRouteRoundsBetween, isNavalRouteRunner } from './trade-route-travel';
 import { getTradeDangerFacts, getRouteDangerConsequences, isRouteServiceSuspended, type TradeDangerFacts } from './trade-danger-adapters';
 import { getRouteModeId, getTradeRouteMode } from './trade-route-modes';

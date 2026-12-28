@@ -22,16 +22,18 @@ import type {
 import { BUILDINGS } from '@/systems/city-building-catalog';
 import { TRAINABLE_UNITS } from '@/systems/city-unit-catalog';
 import { isCityCoastal } from '@/systems/city-lifecycle';
-import { getCivAvailableResources } from '@/systems/resource-acquisition-system';
-import { asLegacyMarketplace } from '../legacy-save-shapes';
-import { resolveCivilizationEra } from '@/domain/research';
-import { getMaterialRecipe, type MaterialRecipe } from '@/systems/resource-material-costs';
 import {
   buildStartingMaterialLedger,
   createNeutralCityMaterials,
-} from '@/systems/resource-material-state';
-import { getFreeQuantity, getReserveBalance, reserveStock } from '@/systems/resource-reserve-system';
-import { findTradeGood } from '@/systems/trade-good-definitions';
+  findTradeGood,
+  getCivAvailableResources,
+  getFreeQuantity,
+  getReserveBalance,
+  reserveStock,
+} from '@/domain/resources';
+import { asLegacyMarketplace } from '../legacy-save-shapes';
+import { resolveCivilizationEra } from '@/domain/research';
+import { getMaterialRecipe, type MaterialRecipe } from '@/systems/resource-material-costs';
 
 /** The created occurrence is the first one; later head transitions advance it in normal play. */
 function migrationReservationId(

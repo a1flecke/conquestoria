@@ -10,7 +10,7 @@ import {
   type TerrainTransitionEdge, type TerrainTransitionKind, type TilePresentationKind,
 } from '@/application/view-models/tile-presentation';
 import { drawNaturalWonderLandmark } from './wonders/natural-wonder-renderer';
-import { RESOURCE_ICONS, RESOURCE_TECH } from '@/systems/resource-definitions';
+import { RESOURCE_ICONS, RESOURCE_TECH } from '@/domain/resources';
 import { LOD_SPRITE_ZOOM_THRESHOLD } from '@/adapters/renderer/sprites/sprite-system';
 import { getOutpostMarkerImage } from './improvements/resource-outpost-marker';
 import { getRailSegmentImage } from './improvements/rail-segment-loader';

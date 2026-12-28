@@ -2548,7 +2548,8 @@ describe('deriveGeneralCandidateSeed — candidate-draw isolation across playthr
 
 describe('resource outposts survive the turn', () => {
   it('an Expedition outpost outside city territory completes, stays owned and grants its resource', async () => {
-    const { canEstablishOutpost, performEstablishOutpost, getCivAvailableResources } = await import('@/systems/resource-acquisition-system');
+    const { canEstablishOutpost, getCivAvailableResources } = await import('@/domain/resources/resource-access.queries');
+    const { performEstablishOutpost } = await import('@/systems/worker-action-system');
     const { mapDistance } = await import('@/kernel/hex-utils');
     let state = createNewGame(undefined, 'outpost-survives-turns', 'small');
     const civId = state.currentPlayer;

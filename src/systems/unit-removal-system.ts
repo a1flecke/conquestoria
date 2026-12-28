@@ -2,8 +2,7 @@ import { requireIndex } from '@/kernel/record-entry';
 import type { EventBus } from '@/kernel/event-bus';
 import type { GameState, TradeRoute, Unit } from '@/core/types';
 import { cleanupDeadSpyUnit } from '@/systems/espionage-spy-lifecycle';
-import { destroyIncomingStock } from '@/systems/resource-reserve-system';
-import { getCivMaterialLedger } from '@/systems/resource-material-state';
+import { destroyIncomingStock, getCivMaterialLedger } from '@/domain/resources';
 import { hasOwnKey, invariant } from '@/kernel/invariant';
 
 /**

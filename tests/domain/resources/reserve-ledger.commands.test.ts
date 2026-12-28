@@ -1,16 +1,20 @@
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_NATIVE_PER_SOURCE_PER_ROUND, DEFAULT_STORAGE_PER_GOOD, resourceGoodId } from '@/domain/resources/trade-goods.catalog';
 import {
-  BASE_STORAGE_PER_GOOD,
-  STARTING_NATIVE_STOCK_PER_SOURCE,
   accrueNativeStock,
   claimIncomingStock,
-  computeStartingNativeStock,
   consumeStock,
-  createEmptyReserveLedger,
-  creditImportedStock,
   createStartingReserveLedger,
+  creditImportedStock,
   deliverIncomingStock,
   destroyIncomingStock,
+  releaseStock,
+  reserveStock,
+  spendNativeForExport,
+} from '@/domain/resources/reserve-ledger.commands';
+import {
+  computeStartingNativeStock,
+  createEmptyReserveLedger,
   getCommittedImportedQuantity,
   getCommittedNativeQuantity,
   getCommittedQuantity,
@@ -22,13 +26,9 @@ import {
   getReserveBalance,
   getStorageHeadroom,
   getStoredQuantity,
-  releaseStock,
-  reserveStock,
-  spendNativeForExport,
   validateReserveLedger,
-  type ReserveLedger,
-} from '@/systems/resource-reserve-system';
-import { resourceGoodId } from '@/systems/trade-good-definitions';
+} from '@/domain/resources/reserve-ledger.queries';
+import type { ReserveLedger } from '@/core/types/commerce';
 
 /** #1505 MR08: the reserve kernel. Pure, integer, conservative — and deliberately not persisted yet. */
 const iron = resourceGoodId('iron');
@@ -133,14 +133,14 @@ describe('#1505 MR08 — reserve balances and provenance', () => {
   });
 
   it('caps storage, stops accumulation at the cap, and keeps existing overflow', () => {
-    const full = seeded(BASE_STORAGE_PER_GOOD);
+    const full = seeded(DEFAULT_STORAGE_PER_GOOD);
     expect(getStorageHeadroom(full, iron)).toBe(0);
     expect(claimIncomingStock(full, { id: 'm', goodId: iron, ownerCivId: 'alpha', amount: 1 }))
       .toMatchObject({ ok: false, reason: 'insufficient-free-stock' });
 
     // A capacity reduction retains what is already owned but offers no room for more.
-    const over = seeded(BASE_STORAGE_PER_GOOD + 5);
-    expect(getStoredQuantity(over, iron)).toBe(BASE_STORAGE_PER_GOOD + 5);
+    const over = seeded(DEFAULT_STORAGE_PER_GOOD + 5);
+    expect(getStoredQuantity(over, iron)).toBe(DEFAULT_STORAGE_PER_GOOD + 5);
     expect(getStorageHeadroom(over, iron)).toBe(0);
   });
 
@@ -416,7 +416,7 @@ describe('#1509 MR09 — locked reservation provenance (live commitments)', () =
 describe('#1505 MR08 — the MR09 starting-stock seed', () => {
   it('seeds native stock from real source counts, never imported', () => {
     const starting = computeStartingNativeStock({ [iron]: 3, [resourceGoodId('coal')]: 0 });
-    expect(starting).toEqual({ [iron]: 3 * STARTING_NATIVE_STOCK_PER_SOURCE });
+    expect(starting).toEqual({ [iron]: 3 * DEFAULT_NATIVE_PER_SOURCE_PER_ROUND });
 
     const ledger = createStartingReserveLedger(starting);
     expect(getReserveBalance(ledger, iron)).toEqual({ native: 6, imported: 0 });

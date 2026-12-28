@@ -14,14 +14,16 @@ import type {
 import { createRng } from '@/kernel/deterministic-rng';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import {
-  IMPROVEMENT_BUILD_TURNS,
+  canEstablishOutpost,
+  getFortificationPlacement,
   getKnownTileResourceForWorkerAction,
   getWorkerActionBlockerReason,
   getWorkerActionLabel,
-} from './improvement-system';
+  IMPROVEMENT_BUILD_TURNS,
+  RESOURCE_OUTPOST_BUILD_TURNS,
+} from '@/domain/resources';
 import { getRoadBlockerReason, getRoadBuildTurns } from './road-system';
 import { getActiveNationalProjectsForCiv } from './national-project-system';
-import { getFortificationPlacement } from './fortification-system';
 import { removeUnits } from '@/systems/unit-removal-system';
 import { resolveCivDefinition, withUnit } from '@/domain/civs';
 import { isCityCenterTile } from '@/systems/city-territory-system';
@@ -343,4 +345,45 @@ export function clearCompletedWorkerTasksForRoad(
   }
 
   return changed ? { ...state, units: nextUnits } : state;
+}
+
+/**
+ * Establishes a Resource Outpost on the tile the Expedition stands on and
+ * immediately removes the Expedition unit. Used by both human and AI paths.
+ *
+ * Precondition: canEstablishOutpost(state, unitId) === true.
+ * Returns a new GameState (immutable spread-copy).
+ */
+export function performEstablishOutpost(state: GameState, unitId: string): GameState {
+  const unit = state.units[unitId];
+  if (!unit) return state;
+  // Re-run the legality check so a stale or direct call cannot claim a tile it may not.
+  if (!canEstablishOutpost(state, unitId)) return state;
+
+  const tileKey = hexKey(unit.position);
+  const existingTile = state.map.tiles[tileKey];
+  if (!existingTile) return state;
+
+  const civId = unit.owner;
+
+  const updatedTile = {
+    ...existingTile,
+    improvement: 'resource_outpost' as const,
+    improvementTurnsLeft: RESOURCE_OUTPOST_BUILD_TURNS,
+    owner: civId,
+    // improvementOwner lets processImprovements() log "Resource Outpost completed!" to the civ
+    improvementOwner: civId,
+  };
+
+  // The worker is spent building the outpost.
+  return {
+    ...removeUnits(state, [unitId], { reason: 'consumed' }).state,
+    map: {
+      ...state.map,
+      tiles: {
+        ...state.map.tiles,
+        [tileKey]: updatedTile,
+      },
+    },
+  };
 }

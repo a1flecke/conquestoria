@@ -121,7 +121,8 @@ import { assignCityFocus, calculateProjectedCityYields } from '@/systems/city-wo
 import { getLegendaryWonderDefinition } from '@/systems/legendary-wonder-definitions';
 import { getLegendaryWonderTacticalEffectAiValue } from '@/systems/legendary-wonder-tactical-effects';
 import { BEAST_OWNER } from '@/systems/beast-system';
-import { getCivAvailableResources, canEstablishOutpost, performEstablishOutpost } from '@/systems/resource-acquisition-system';
+import { canEstablishOutpost, getCivAvailableResources } from '@/domain/resources';
+import { performEstablishOutpost } from '@/systems/worker-action-system';
 import { establishQuestAwareRoute } from '@/systems/quest-aware-trade-system';
 import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
 import { classifyOwner, isAlwaysHostilePair } from '@/kernel/owner-kind';

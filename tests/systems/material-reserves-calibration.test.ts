@@ -9,7 +9,7 @@ import { hexKey } from '@/kernel/hex-utils';
 import { hexNeighbors } from '@/kernel/deterministic-hex-plane';
 import { getCityMaterialProjection } from '@/systems/city-production-materials';
 import { getReserveSuppliesRows } from '@/systems/resource-reserve-presentation';
-import { resourceGoodId, standardQuantityProfile } from '@/systems/trade-good-definitions';
+import { resourceGoodId, standardQuantityProfile } from '@/domain/resources/trade-goods.catalog';
 import { getMaterialRecipe } from '@/systems/resource-material-costs';
 import { owned } from '../helpers/owned-state';
 

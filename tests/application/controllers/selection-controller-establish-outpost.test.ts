@@ -23,7 +23,8 @@ import {
   type SelectionControllerDeps,
   type SelectionControllerRenderer,
 } from '@/application/controllers/selection-controller';
-import * as resourceAcquisition from '@/systems/resource-acquisition-system';
+import * as resourceAccess from '@/domain/resources/resource-access.queries';
+import * as workerActions from '@/systems/worker-action-system';
 import * as saveManager from '@/adapters/storage/save-manager';
 import * as selectedUnitInfo from '@/adapters/ui/selected-unit-info';
 import { createModuleBackedSaveRepository } from '../../helpers/module-backed-save-repository';
@@ -152,8 +153,8 @@ describe('SelectionController onEstablishOutpost (regression)', () => {
     const state = makeFixture();
     placePlayerUnit(state, 'u1');
     document.body.innerHTML = '<div id="info-panel"></div>';
-    vi.spyOn(resourceAcquisition, 'canEstablishOutpost').mockReturnValue(true);
-    vi.spyOn(resourceAcquisition, 'performEstablishOutpost').mockReturnValue(state);
+    vi.spyOn(resourceAccess, 'canEstablishOutpost').mockReturnValue(true);
+    vi.spyOn(workerActions, 'performEstablishOutpost').mockReturnValue(state);
 
     const deps = baseDeps(state);
     const controller = createSelectionController(deps);
@@ -171,8 +172,8 @@ describe('SelectionController onEstablishOutpost (regression)', () => {
     const state = makeFixture();
     placePlayerUnit(state, 'u1');
     document.body.innerHTML = '<div id="info-panel"></div>';
-    vi.spyOn(resourceAcquisition, 'canEstablishOutpost').mockReturnValue(false);
-    const performSpy = vi.spyOn(resourceAcquisition, 'performEstablishOutpost');
+    vi.spyOn(resourceAccess, 'canEstablishOutpost').mockReturnValue(false);
+    const performSpy = vi.spyOn(workerActions, 'performEstablishOutpost');
 
     const deps = baseDeps(state);
     const controller = createSelectionController(deps);
@@ -191,8 +192,8 @@ describe('SelectionController onEstablishOutpost (regression)', () => {
     const state = makeFixture();
     const unit = placePlayerUnit(state, 'u1', { type: 'expedition' });
     document.body.innerHTML = '<div id="info-panel"></div>';
-    vi.spyOn(resourceAcquisition, 'canEstablishOutpost').mockReturnValue(true);
-    const perform = vi.spyOn(resourceAcquisition, 'performEstablishOutpost');
+    vi.spyOn(resourceAccess, 'canEstablishOutpost').mockReturnValue(true);
+    const perform = vi.spyOn(workerActions, 'performEstablishOutpost');
     const session = createGameSession(state);
     const controller = createSelectionController(baseDeps(state, { session }));
     controller.selectUnit(unit.id);

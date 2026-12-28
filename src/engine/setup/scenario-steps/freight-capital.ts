@@ -6,10 +6,8 @@ import { hasDiscoveredCity, hasExploredCoord } from '@/systems/discovery-system'
 import { calculateCityBuildingMaintenance, getRushBuyQuote } from '@/systems/economy-system';
 import { hexKey } from '@/kernel/hex-utils';
 import { getMarketProcurementPolicy } from '@/systems/resource-market-offers';
-import { getCityFuelStatus, getFuelRunway } from '@/systems/resource-fuel-system';
-import { getReserveBalance } from '@/systems/resource-reserve-system';
+import { getCityFuelStatus, getFuelRunway, getReserveBalance, resourceGoodId } from '@/domain/resources';
 import { rushBuyActiveProduction } from '@/systems/rush-buy-system';
-import { resourceGoodId } from '@/systems/trade-good-definitions';
 import { getTradeRouteEligibility, type TradeRouteDenialReason } from '@/systems/trade-route-contract';
 import { getNavalRouteTripRounds } from '@/systems/trade-route-travel';
 import type { FreightStudySite } from './freight-study-sites';

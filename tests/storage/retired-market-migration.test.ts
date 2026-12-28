@@ -7,8 +7,8 @@ import {
 } from '@/engine/persistence/migrations/legacy-save-shapes';
 import { migrateRetiredMarketAccess } from '@/engine/persistence/migrations/steps/retired-market-access';
 import { getLuxuryCoverage } from '@/systems/luxury-service-system';
-import { resourceGoodId } from '@/systems/trade-good-definitions';
-import { getReserveBalance } from '@/systems/resource-reserve-system';
+import { resourceGoodId } from '@/domain/resources/trade-goods.catalog';
+import { getReserveBalance } from '@/domain/resources/reserve-ledger.queries';
 
 /**
  * #1516 MR19 — the retired instant market's saved access list is consumed once.

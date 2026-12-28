@@ -1,7 +1,7 @@
 import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { generateBalancedMap } from '@/engine/worldgen/balanced-map-generator';
-import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
+import { RESOURCE_DEFINITIONS } from '@/domain/resources/resource-definitions.catalog';
 import { hexKey } from '@/kernel/hex-utils';
 
 describe('generateBalancedMap', () => {

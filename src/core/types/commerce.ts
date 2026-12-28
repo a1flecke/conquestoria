@@ -26,7 +26,7 @@ export interface FreightProject {
 /**
  * Stable, opaque commerce identifier (#1505 MR08). Never parse it — resolve the definition through
  * the trade-good catalog. Declared here so a persisted/leaf shape can name a good without importing
- * the runtime catalog; `src/systems/trade-good-definitions.ts` re-exports it type-only.
+ * the runtime catalog.
  */
 export type TradeGoodId = string;
 

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getResourceEffectLabel } from '@/systems/resource-definitions';
+import { getResourceEffectLabel } from '@/domain/resources/resource-definitions.catalog';
 
 describe('getResourceEffectLabel (#552)', () => {
   it('describes happiness effects as empire-wide', () => {

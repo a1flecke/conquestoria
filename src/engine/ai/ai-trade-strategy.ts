@@ -10,18 +10,20 @@ import {
   getCommercialPassagePermission,
   setCommerceResourcePolicy,
 } from '@/systems/commerce-permissions';
-import { getCivMaterialLedger } from '@/systems/resource-material-state';
-import { getFreeNativeQuantity } from '@/systems/resource-reserve-system';
+import {
+  getCivFuelDemandByGood,
+  getCivMaterialLedger,
+  getFreeNativeQuantity,
+  RESOURCE_DEFINITIONS,
+  resourceGoodId,
+} from '@/domain/resources';
 import { getMarketOffersForBuyer } from '@/systems/resource-market-offers';
 import { getCityMaterialProjection } from '@/systems/city-production-materials';
-import { getCivFuelDemandByGood } from '@/systems/resource-fuel-system';
 import { getTradeRouteQuote } from '@/systems/trade-route-economy';
 import { getTradeRouteEligibility, resolveTradeOrigin } from '@/systems/trade-route-contract';
 import { getEntitledRouteDanger, getTradeDangerFacts } from '@/systems/trade-danger-adapters';
 import { hasDiscoveredCity } from '@/systems/discovery-system';
 import { isTradeUnitType } from '@/systems/trade-role-targeting';
-import { resourceGoodId } from '@/systems/trade-good-definitions';
-import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
 import { getAIMissingResource } from './ai-resource-marketplace';
 
 export interface AITradeSupplierCandidate {

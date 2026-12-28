@@ -11,7 +11,7 @@ import {
   withMapTileKeyCache,
 } from '@/domain/world/map-tile-keys.queries';
 import { getCitiesConnectedToCapital } from '@/systems/road-network';
-import { getCivAvailableResources } from '@/systems/resource-acquisition-system';
+import { getCivAvailableResources } from '@/domain/resources/resource-access.queries';
 import { hexKey, parseHexKey } from '@/kernel/hex-utils';
 import { runCompletedRound } from '@/engine/turn/completed-round-orchestrator';
 import { EventBus } from '@/kernel/event-bus';

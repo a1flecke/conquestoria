@@ -6,7 +6,7 @@ import { foundCity } from '@/systems/city-system';
 import { hexKey } from '@/kernel/hex-utils';
 import { getAIProcurementTerms, processAIResourceMarketplace } from '@/engine/ai/ai-resource-marketplace';
 import { refreshMarketOffers, setCommerceResourcePolicy } from '@/systems/resource-market-offers';
-import { resourceGoodId } from '@/systems/trade-good-definitions';
+import { resourceGoodId } from '@/domain/resources/trade-goods.catalog';
 import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 
 describe('processAIResourceMarketplace — MR01 containment (#1498)', () => {

@@ -6,8 +6,14 @@ import {
   cityFollowsOwnFaith,
 } from '@/systems/city-system';
 import { getQueueableProductionForCity } from '@/systems/city-production-eligibility';
-import { getCivAvailableResources } from '@/systems/resource-acquisition-system';
-import { RESOURCE_DEFINITIONS, getResourceAccessBenefit, getResourceAccessLabel, getResourceEffectLabel } from '@/systems/resource-definitions';
+import {
+  getCivAvailableResources,
+  getFortificationCapacity,
+  getResourceAccessBenefit,
+  getResourceAccessLabel,
+  getResourceEffectLabel,
+  RESOURCE_DEFINITIONS,
+} from '@/domain/resources';
 import { getTradeRouteAssignmentReadiness, isTradeTraderType, resolveTradeOrigin } from '@/systems/trade-route-contract';
 import { getRouteCapacity } from '@/systems/trade-route-economy';
 import { getCityWorkedResourceEffects } from '@/systems/resource-system';
@@ -36,7 +42,6 @@ import { getOccupiedCityMood, getOccupiedCityYieldMultiplier } from '@/systems/c
 import { calculateProjectedCityYields } from '@/systems/city-work-system';
 import { getQueueMoveConsequence } from '@/systems/production-decision';
 import { describeHeadChangeLoss, headChangeConfirmLabel } from './production-decision-copy';
-import { getFortificationCapacity } from '@/systems/fortification-system';
 import { getCityTechYields } from '@/systems/tech-yield-system';
 import { buildProductionCostContext, getContextualProductionCost } from '@/systems/production-cost-context';
 import { resolveCivilizationEra, TECH_TREE } from '@/domain/research';

@@ -5,7 +5,7 @@
  * Depends only on the shared ports.
  */
 import { setCommerceResourcePolicy } from '@/systems/resource-market-offers';
-import { setFuelConservationPolicy } from '@/systems/resource-fuel-system';
+import { setFuelConservationPolicy } from '@/domain/resources';
 import { controlTradeRoute, createPanelMountProbe, type PanelActionsCommonDeps } from './panel-actions-shared';
 import { createBorderConfrontationActionsController } from './border-confrontation-actions-controller';
 

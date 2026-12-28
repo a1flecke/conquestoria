@@ -12,11 +12,10 @@ import { usePropagandistAction } from '@/systems/propagandist-system';
 import { canInspectCityForViewer } from '@/systems/viewer-intel';
 import { fortifyUnitInState, unfortifyUnitInState } from '@/systems/unit-lifecycle-system';
 import { getPillagePreview, applyPillageToState, PILLAGE_BLOCKER_MESSAGES } from '@/systems/pillage-system';
-import { getImprovementDisplayName } from '@/systems/improvement-system';
+import { canEstablishOutpost, formatImprovementYieldLabel, getImprovementDisplayName } from '@/domain/resources';
 import { evaluateUnitUpgrade } from '@/systems/unit-upgrade-system';
-import { canEstablishOutpost, performEstablishOutpost } from '@/systems/resource-acquisition-system';
+import { performEstablishOutpost } from '@/systems/worker-action-system';
 import { applyWorkerAction } from '@/systems/worker-action-system';
-import { formatImprovementYieldLabel } from '@/systems/improvement-system';
 import type { SelectionCommonDeps, SelectionCore, SelectedUnitCommands, SelectionCommandArgs } from './selection-shared';
 
 export function createUnitActionCommands(

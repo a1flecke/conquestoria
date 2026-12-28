@@ -9,7 +9,7 @@ import type { GameState, HexCoord } from '@/core/types';
 import { createHotSeatGame, createNewGame } from '@/engine/setup/game-state';
 import { mapDistance, hexKey } from '@/kernel/hex-utils';
 import { getWrappedHexesInRange } from '@/kernel/deterministic-hex-plane';
-import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
+import { RESOURCE_DEFINITIONS } from '@/domain/resources/resource-definitions.catalog';
 import { createStartQualityIndex } from '@/domain/world/start-quality.queries';
 import { assertSaveStateInvariants } from '../helpers/save-state-invariants';
 import { preloadGeoMapData } from '../helpers/geo-map-data';

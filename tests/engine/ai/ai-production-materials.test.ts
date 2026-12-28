@@ -12,7 +12,7 @@ import { foundCity } from '@/systems/city-system';
 import { hexKey } from '@/kernel/hex-utils';
 import { hexNeighbors } from '@/kernel/deterministic-hex-plane';
 import { createNeutralCityProductionMaterials } from '@/core/types/commerce';
-import { resourceGoodId } from '@/systems/trade-good-definitions';
+import { resourceGoodId } from '@/domain/resources/trade-goods.catalog';
 import { getCityMaterialProjection } from '@/systems/city-production-materials';
 import { getMaterialRecipe } from '@/systems/resource-material-costs';
 import { getRecommendedIdleCityChoice } from '@/systems/planning-system';

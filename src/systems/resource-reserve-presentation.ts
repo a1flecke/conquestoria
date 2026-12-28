@@ -21,27 +21,26 @@ import {
   getMaterialRecipe,
   type MaterialFundingRow,
 } from './resource-material-costs';
-import { countNativeSourcesByGood, getCivMaterialLedger } from './resource-material-state';
-import { getFuelRunway } from './resource-fuel-system';
 import {
+  countNativeSourcesByGood,
+  DEFAULT_NATIVE_PER_SOURCE_PER_ROUND,
+  DEFAULT_STORAGE_PER_GOOD,
+  findTradeGood,
+  getCivMaterialLedger,
   getCommittedQuantity,
   getFreeQuantity,
+  getFuelRunway,
   getIncomingQuantity,
   getReserveBalance,
   getStorageHeadroom,
   getStoredQuantity,
-} from './resource-reserve-system';
-import { getProductionDisplayName, getProductionIconForItem } from './city-production-presentation';
-import { RESOURCE_DEFINITIONS } from './resource-definitions';
-import { isResourceRevealed } from './resource-source-eligibility';
-import {
-  DEFAULT_NATIVE_PER_SOURCE_PER_ROUND,
-  DEFAULT_STORAGE_PER_GOOD,
-  findTradeGood,
-  isStoredQuantityGood,
-  resourceGoodId,
   type GoodQuantityProfile,
-} from './trade-good-definitions';
+  isResourceRevealed,
+  isStoredQuantityGood,
+  RESOURCE_DEFINITIONS,
+  resourceGoodId,
+} from '@/domain/resources';
+import { getProductionDisplayName, getProductionIconForItem } from './city-production-presentation';
 import { ownCommitmentByGood } from '@/systems/city-production-materials';
 
 export interface MaterialGoodPresentation {

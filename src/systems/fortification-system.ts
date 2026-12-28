@@ -1,10 +1,9 @@
-import type { Result } from '@/kernel/result';
-import { mapTileKeys } from '@/domain/world';
 import type { GameState, HexCoord, Unit } from '@/core/types';
-import { mapDistance, hexKey, mapNeighbors } from '@/kernel/hex-utils';
-import { UNIT_DEFINITIONS } from './unit-definitions';
-import { getOwnedCityCount, isAtWar } from '@/domain/civs';
+import { isAtWar } from '@/domain/civs';
+import { getFortificationPlacement } from '@/domain/resources';
+import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { isVisible } from './fog-of-war';
+import { UNIT_DEFINITIONS } from './unit-definitions';
 
 export interface FortificationTier {
   id: 'fort' | 'citadel';
@@ -27,60 +26,6 @@ const CITADEL_TIER: FortificationTier = {
 /** Citadel is derived from technology; the saved tile improvement remains `fort`. */
 export function getFortificationTier(completedTechs: readonly string[]): FortificationTier {
   return completedTechs.includes('fortification-engineering') ? CITADEL_TIER : FORT_TIER;
-}
-
-export type FortificationPlacement = Result<{ isFrontier: boolean }, 'missing-tile' | 'outside-territory' | 'city-center' | 'invalid-terrain' | 'already-improved' | 'adjacent-fort' | 'empire-cap'>;
-
-export interface FortificationPlacementOptions {
-  allowReplacement?: boolean;
-}
-
-export interface FortificationCapacity {
-  built: number;
-  limit: number;
-}
-
-export function getFortificationCapacity(
-  state: Pick<GameState, 'map' | 'cities'>,
-  ownerId: string,
-): FortificationCapacity {
-  const cityCount = getOwnedCityCount(state, ownerId);
-  // Asked for every tile a worker might fortify, so the map's keys are walked without listing its tiles again (#2303).
-  const tiles = state.map.tiles;
-  let built = 0;
-  for (const key of mapTileKeys(tiles)) {
-    const candidate = tiles[key];
-    if (candidate?.owner === ownerId && candidate.improvement === 'fort') built += 1;
-  }
-  return { built, limit: cityCount + Math.floor(cityCount / 3) };
-}
-
-export function getFortificationPlacement(
-  state: Pick<GameState, 'map' | 'cities'>,
-  ownerId: string,
-  coord: HexCoord,
-  options: FortificationPlacementOptions = {},
-): FortificationPlacement {
-  const tile = state.map.tiles[hexKey(coord)];
-  if (!tile) return { ok: false, reason: 'missing-tile' };
-  if (tile.owner !== ownerId) return { ok: false, reason: 'outside-territory' };
-  if (Object.values(state.cities).some(city => hexKey(city.position) === hexKey(coord))) return { ok: false, reason: 'city-center' };
-  if (tile.terrain === 'ocean' || tile.terrain === 'coast' || tile.terrain === 'mountain') return { ok: false, reason: 'invalid-terrain' };
-  if (tile.improvement === 'resource_outpost'
-    || (tile.improvement !== 'none' && (!options.allowReplacement || tile.improvement === 'fort'))) {
-    return { ok: false, reason: 'already-improved' };
-  }
-  const neighbors = mapNeighbors(state.map, coord);
-  if (neighbors.some(neighbor => state.map.tiles[hexKey(neighbor)]?.improvement === 'fort')) return { ok: false, reason: 'adjacent-fort' };
-
-  const cityCount = getOwnedCityCount(state, ownerId);
-  const capacity = getFortificationCapacity(state, ownerId);
-  const isFrontier = neighbors.some(neighbor => {
-    const neighborTile = state.map.tiles[hexKey(neighbor)];
-    return neighborTile !== undefined && neighborTile.owner !== ownerId;
-  });
-  if (capacity.built >= capacity.limit || (capacity.built >= cityCount && !isFrontier)) return { ok: false, reason: 'empire-cap' };
-  return { ok: true, isFrontier };
 }
 
 export interface FortificationDefense {

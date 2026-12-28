@@ -1,16 +1,13 @@
 import type { WorkingState } from '@/core/working-state';
-import { fixtureValue } from '../helpers/fixture-value';
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import {
   getResourceDefinition,
   getResourceSourceKindAt,
   isResourceOutpostSource,
   listResourceSources,
-} from '@/systems/resource-source-eligibility';
-import {
-  getActiveResourceSourceCount,
-  getCivAvailableResources,
-} from '@/systems/resource-acquisition-system';
+} from '@/domain/resources/resource-sources.queries';
+import { getActiveResourceSourceCount, getCivAvailableResources } from '@/domain/resources/resource-access.queries';
 
 /**
  * #1505 MR08: one shared source rule, with the access/ownership distinction kept explicit.

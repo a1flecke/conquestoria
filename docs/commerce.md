@@ -5,8 +5,8 @@ instant marketplace; source, tests, and this document are the authority for curr
 
 ## One supported architecture
 
-- `src/systems/resource-acquisition-system.ts` — which resources a civilization can actually use.
-- `src/systems/resource-reserve-system.ts` — native/imported stock, reservations, storage, conservation.
+- `src/domain/resources/resource-access.queries.ts` — which resources a civilization can actually use.
+- `src/domain/resources/reserve-ledger.*.ts` — native/imported stock, reservations, storage, conservation.
 - `src/systems/resource-market-offers.ts` — seller surplus, posted-price snapshots, atomic loading.
 - `src/systems/resource-shipment-system.ts` — manifests, home delivery, destruction, receiving space.
 - `src/systems/trade-route-contract.ts` — the single assignment legality query and quote.
@@ -14,7 +14,7 @@ instant marketplace; source, tests, and this document are the authority for curr
 - `src/systems/trade-route-economy.ts` — ordinary income, operating status, settlement.
 - `src/systems/commerce-permissions.ts` — commercial passage, directional export grants, policies.
 - `src/systems/resource-procurement.ts` — targets, shared budget/floor, cargo priority.
-- `src/systems/resource-fuel-system.ts` — recurring demand and funded/fallback output.
+- `src/domain/resources/fuel.*.ts` — recurring demand and funded/fallback output.
 - `src/systems/commerce-projection.ts` — viewer-safe offers, statuses, forecasts, reasons.
 
 There is no instant purchase, no global world price, no fashion cycle, and no universal exchange.
@@ -67,7 +67,7 @@ loadQuantity = min(purchaseNeed, freeCargoSpace, authorizedOffer,
 - All quantities are nonnegative integers; incoming stock is not usable.
 - Exports debit native stock only. Domestic use consumes imported portions first.
 - Purchased incoming space is protected at load, so domestic extraction cannot destroy paid cargo.
-- Starting calibration lives in `trade-good-definitions.ts`: 2 native units per source per round,
+- Starting calibration lives in `trade-goods.catalog.ts`: 2 native units per source per round,
   40 storage per quantitative good, a standard hard recipe of 10.
 - A route cannot spend the full round allowance independently: cross-route orders share the budget,
   treasury floor, and incoming counts.
@@ -121,25 +121,25 @@ No commerce pipeline may grow an ID-specific branch.
 
 ### Add a natural resource
 
-1. Add the entry to `RESOURCE_DEFINITIONS` in `src/systems/resource-definitions.ts`: reveal tech,
+1. Add the entry to `RESOURCE_DEFINITIONS` in `src/domain/resources/resource-definitions.catalog.ts`: reveal tech,
    native source/improvement rule, economic roles, effect scope, base price, icon.
 2. It automatically inherits a resource-backed good (`buildResourceBackedGoods`), quantity/access
    semantics, offers, policies, shipments, forecasts, AI demand, and cleanup.
 3. Add the reveal/tech and map placement as usual; no commerce file changes.
 4. Compatibility: a new resource is additive; an old save simply has no stock or source for it.
-5. Tests: `tests/systems/trade-good-definitions.test.ts`,
+5. Tests: `tests/domain/resources/trade-goods.catalog.test.ts`,
    `tests/systems/resource-market-offers.test.ts`, and the catalog-driven coverage in
    `tests/systems/commerce-extension-contract.test.ts`.
 
 ### Add a non-deposit good
 
-1. Add a `TradeGoodDefinition` to `src/systems/trade-good-definitions.ts` with a producer
+1. Add a `TradeGoodDefinition` to `src/domain/resources/trade-goods.catalog.ts` with a producer
    `nativeSource`, a settlement kind, at least one use, base price, cargo space, and a quantity
    profile for stored goods.
 2. Register its producer/source owner; do not invent a map deposit or expand `ResourceType`.
 3. It inherits the same offer, budget, cargo, provenance, reservation, and presentation pipeline.
 4. Compatibility: additive; an old save has no stock and no policy for it.
-5. Tests: `tests/systems/trade-good-definitions.test.ts` and the producer-good fixture in
+5. Tests: `tests/domain/resources/trade-goods.catalog.test.ts` and the producer-good fixture in
    `tests/systems/commerce-extension-contract.test.ts`.
 
 ### Add a trading unit

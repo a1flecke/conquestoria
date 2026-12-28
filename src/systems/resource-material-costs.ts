@@ -18,15 +18,14 @@ import { BUILDINGS } from './city-building-catalog';
 import { TRAINABLE_UNITS, getTrainableUnit } from './city-unit-catalog';
 import {
   consumeStock,
+  findTradeGood,
   getFreeQuantity,
   getReserveBalance,
-  reserveStock,
-  type ProductionMaterialRef,
-  type ReserveLedger,
   type ReserveRefusalReason,
   type ReserveResult,
-} from './resource-reserve-system';
-import { findTradeGood } from './trade-good-definitions';
+  reserveStock,
+} from '@/domain/resources';
+import type { ProductionMaterialRef, ReserveLedger } from '@/core/types/commerce';
 
 export type MaterialRecipeKind = 'unit' | 'building';
 

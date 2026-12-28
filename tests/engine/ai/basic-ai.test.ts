@@ -35,7 +35,7 @@ import { hexKey, mapDistance, mapHexesInRange, mapNeighbors } from '@/kernel/hex
 import { hexDistance } from '@/kernel/deterministic-hex-plane';
 import { setMinorCivWarState } from '@/systems/minor-civ-actions';
 import { declareMajorWar, makeMajorPeace } from '@/systems/diplomacy-war';
-import { resourceGoodId } from '@/systems/trade-good-definitions';
+import { resourceGoodId } from '@/domain/resources/trade-goods.catalog';
 import { tickLegendaryWonderProjects } from '@/systems/legendary-wonder-system';
 import { createUnit, resetUnitTurn } from '@/systems/unit-lifecycle';
 import { removeUnits } from '@/systems/unit-removal-system';

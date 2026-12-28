@@ -7,22 +7,9 @@ import type {
 } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
 import { getRoundCivResourcesBucket, mapResourceOutpostKeys } from '@/domain/world';
-import { RESOURCE_DEFINITIONS, getResourceAccessBenefit } from './resource-definitions';
-import { findTradeGood } from './trade-good-definitions';
-import {
-  getResourceSourceKindAt,
-  isResourceOutpostSource,
-  getResourceDefinition,
-} from './resource-source-eligibility';
-import { removeUnits } from '@/systems/unit-removal-system';
-import { RESOURCE_OUTPOST_BUILD_TURNS } from '@/systems/improvement-system';
-
-/**
- * #1505 MR08: the hostile-occupation predicate moved into the shared source-eligibility leaf so access,
- * quest source counts and the reserve kernel read one rule. It is re-exported here unchanged for its
- * existing callers (`strategic-warning-system` and the acquisition tests).
- */
-export { isResourceTileDeniedByHostileOccupation } from './resource-source-eligibility';
+import { getResourceAccessBenefit, RESOURCE_DEFINITIONS } from './resource-definitions.catalog';
+import { findTradeGood } from './trade-goods.catalog';
+import { getResourceDefinition, getResourceSourceKindAt, isResourceOutpostSource } from './resource-sources.queries';
 
 /**
  * Returns the set of resource IDs that a civ currently has access to.
@@ -37,7 +24,7 @@ export { isResourceTileDeniedByHostileOccupation } from './resource-source-eligi
  *      b. A completed improvement of the required type exists on the tile
  *         (improvementTurnsLeft === 0).
  *
- * #1505 MR08: the per-tile rule now lives in `resource-source-eligibility`; this function keeps its
+ * #1505 MR08: the per-tile rule now lives in `resource-sources.queries`; this function keeps its
  * own *scope* — access also counts the city center and outposts — so a caller that needs physically
  * worked sources still asks `getActiveResourceSourceCount`.
  *
@@ -254,48 +241,3 @@ export function canEstablishOutpost(state: GameState, unitId: string): boolean {
     cityTerritoryKeys: getCityTerritoryKeys(state, civ.cities),
   }, tileKey) === null;
 }
-
-/**
- * Establishes a Resource Outpost on the tile the Expedition stands on and
- * immediately removes the Expedition unit. Used by both human and AI paths.
- *
- * Precondition: canEstablishOutpost(state, unitId) === true.
- * Returns a new GameState (immutable spread-copy).
- */
-export function performEstablishOutpost(state: GameState, unitId: string): GameState {
-  const unit = state.units[unitId];
-  if (!unit) return state;
-  // Re-run the legality check so a stale or direct call cannot claim a tile it may not.
-  if (!canEstablishOutpost(state, unitId)) return state;
-
-  const tileKey = hexKey(unit.position);
-  const existingTile = state.map.tiles[tileKey];
-  if (!existingTile) return state;
-
-  const civId = unit.owner;
-
-  const updatedTile = {
-    ...existingTile,
-    improvement: 'resource_outpost' as const,
-    improvementTurnsLeft: RESOURCE_OUTPOST_BUILD_TURNS,
-    owner: civId,
-    // improvementOwner lets processImprovements() log "Resource Outpost completed!" to the civ
-    improvementOwner: civId,
-  };
-
-  // The worker is spent building the outpost.
-  return {
-    ...removeUnits(state, [unitId], { reason: 'consumed' }).state,
-    map: {
-      ...state.map,
-      tiles: {
-        ...state.map.tiles,
-        [tileKey]: updatedTile,
-      },
-    },
-  };
-}
-
-// The instant resource market (#1498 MR01) is retired as of MR19: the physical shipment pipeline
-// (MR12–MR14) is the only purchase path, so there is no decision, executor, cost estimate, or
-// containment notice left to keep in sync.

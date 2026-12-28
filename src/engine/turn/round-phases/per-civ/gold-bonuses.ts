@@ -1,5 +1,5 @@
 import type { GameState } from '@/core/types';
-import { getCivHappinessFromResources } from '@/systems/resource-acquisition-system';
+import { getCivHappinessFromResources } from '@/domain/resources';
 import {
   getCivLuxuryTechGold,
   getCivRoutePartnerTechGold,

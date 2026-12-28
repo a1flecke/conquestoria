@@ -2,9 +2,9 @@ import type { WorkingState } from '@/core/working-state';
 import { draftOf, type Draft } from '@/kernel/immutability';
 import { owned } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
-import { findFortificationCandidate, getFortificationPlacement, getFortificationTier, resolveFortificationDefense } from '@/systems/fortification-system';
+import { findFortificationCandidate, getFortificationTier, resolveFortificationDefense } from '@/systems/fortification-system';
+import { getAvailableWorkerActions, getFortificationPlacement } from '@/domain/resources/worker-actions.queries';
 import type { GameState, HexTile } from '@/core/types';
-import { getAvailableWorkerActions } from '@/systems/improvement-system';
 
 function tile(q: number, r: number, owner: string | null, improvement: HexTile['improvement'] = 'none'): Draft<HexTile> {
   return { coord: { q, r }, terrain: 'plains', elevation: 'lowland', resource: null, improvement, owner, improvementTurnsLeft: 0, hasRiver: false, wonder: null };

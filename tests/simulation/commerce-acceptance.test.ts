@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { City, Civilization, GameState, TradeRoute } from '@/core/types';
 import { completeRouteLeg } from '@/systems/trade-route-runner';
 import { deliverRouteManifest } from '@/systems/resource-shipment-system';
-import { getReserveBalance, getIncomingQuantity } from '@/systems/resource-reserve-system';
+import { getIncomingQuantity, getReserveBalance } from '@/domain/resources/reserve-ledger.queries';
 import {
   getEffectiveGoldPerTurn,
   getTradeRouteQuote,
@@ -12,13 +12,13 @@ import {
 } from '@/systems/trade-route-economy';
 import { getRouteCargoCapacity } from '@/systems/resource-procurement';
 import { setMarketProcurementPolicy } from '@/systems/resource-market-offers';
-import { resourceGoodId } from '@/systems/trade-good-definitions';
 import {
   DEFAULT_NATIVE_PER_SOURCE_PER_ROUND,
   DEFAULT_STORAGE_PER_GOOD,
+  resourceGoodId,
   STANDARD_HARD_RECIPE_QUANTITY,
-} from '@/systems/trade-good-definitions';
-import { getFuelRunway } from '@/systems/resource-fuel-system';
+} from '@/domain/resources/trade-goods.catalog';
+import { getFuelRunway } from '@/domain/resources/fuel.queries';
 import { getLuxuryServiceCoverageTurns } from '@/systems/luxury-service-system';
 import { completeCivs } from '../helpers/complete-civs';
 

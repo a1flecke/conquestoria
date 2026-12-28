@@ -26,7 +26,7 @@ import { assignCityFocus, normalizeWorkedTilesForCity } from '@/systems/city-wor
 import { mapDistance, hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { getMinorCivMobilizationBudget, MINOR_CIV_COALITION_TUNING } from '@/systems/minor-civ-coalition-system';
 import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
-import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
+import { RESOURCE_DEFINITIONS } from '@/domain/resources';
 import { calculateCityYields } from '@/systems/resource-system';
 import { resolveNeutralPressureEra, TECH_TREE } from '@/domain/research';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';

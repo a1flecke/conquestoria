@@ -20,10 +20,8 @@ import { mapDistance, hexKey } from '@/kernel/hex-utils';
 import { captureRallyPoint, stagedUnitIds } from './ai-capture-staging';
 import { conquestMinorCiv } from '@/systems/minor-civ-system';
 import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
-import {
-  canEstablishOutpost,
-  performEstablishOutpost,
-} from '@/systems/resource-acquisition-system';
+import { canEstablishOutpost } from '@/domain/resources';
+import { performEstablishOutpost } from '@/systems/worker-action-system';
 import {
   loadUnitOntoTransport,
   detachCargoForEmbarkedAssault,

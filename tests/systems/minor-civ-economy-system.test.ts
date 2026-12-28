@@ -21,7 +21,7 @@ import {
   processMinorCivEconomyTurn,
   SAFE_MINOR_CIV_UNIT_TYPES,
 } from '@/systems/minor-civ-economy-system';
-import { getCivAvailableResources } from '@/systems/resource-acquisition-system';
+import { getCivAvailableResources } from '@/domain/resources/resource-access.queries';
 import { TRAINABLE_UNITS } from '@/systems/city-system';
 import { hexKey } from '@/kernel/hex-utils';
 import { getWrappedHexNeighbors, hexNeighbors } from '@/kernel/deterministic-hex-plane';

@@ -8,7 +8,7 @@ import { hasCompletedWorldRaceComponent } from '@/systems/world-race-system';
 import {
   calculateCityBuildingMaintenance, calculateCivUnitMaintenance, calculateMaintenance, getEconomyStatusForCiv,
 } from '@/systems/economy-system';
-import { getCivHappinessFromResources } from '@/systems/resource-acquisition-system';
+import { getCivHappinessFromResources } from '@/domain/resources';
 import { computeUnrestPressure } from '@/systems/faction-pressure';
 import { UNREST_RELIEF_SOURCES } from '@/systems/faction-relief';
 import { createUnrestEvaluationContext, UNREST_TRIGGER_PRESSURE } from '@/systems/faction-unrest-model';

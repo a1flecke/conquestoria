@@ -3,14 +3,13 @@ import { requireIndex } from '@/kernel/record-entry';
 import type { Unit, UnitType, City, GameState, ResourceType, TrainableUnitEntry } from '@/core/types';
 import type { TradeGoodId } from '@/core/types/commerce';
 import type { ReserveLedger } from '@/core/types/commerce';
-import { createEmptyReserveLedger } from './resource-reserve-system';
+import { createEmptyReserveLedger, getCivAvailableResources, getCivMaterialLedger } from '@/domain/resources';
 import { TRAINABLE_UNITS } from './city-system';
 import {
   buildProductionCostContext,
   getContextualProductionCost,
   type ProductionCostContext,
 } from './production-cost-context';
-import { getCivAvailableResources } from './resource-acquisition-system';
 import { baseNewAirUnit, canCompleteAirUnitProduction } from './air-operations-system';
 import { getTrainedMovementBonus } from './unit-trained-movement-bonus';
 import { UNIT_DEFINITIONS } from './unit-definitions';
@@ -22,7 +21,6 @@ import {
   getMaterialRecipe,
   type MaterialFundingRow,
 } from './resource-material-costs';
-import { getCivMaterialLedger } from './resource-material-state';
 import { selectSoftMaterialTerms } from './soft-material-terms';
 import { requireMajorCiv } from '@/domain/civs';
 

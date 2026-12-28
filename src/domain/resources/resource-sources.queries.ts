@@ -1,4 +1,3 @@
-// src/systems/resource-source-eligibility.ts
 // #1505 MR08: the one place that says "this tile is a legitimate source of this resource".
 //
 // Before this module the rule existed twice: `getCivAvailableResources` (access) and
@@ -11,12 +10,13 @@
 // whether a tile is a source at all, and each caller chooses which kinds it counts. The reserve kernel
 // (#1505) adds the one thing neither caller had: a source list deduplicated by coordinate, because a
 // tile contributes once even when several cities list it in `ownedTiles`.
-import type { GameState, HexCoord, ResourceType } from '@/core/types';
+import type { GameState, ResourceType } from '@/core/types';
+import type { HexCoord } from '@/kernel/hex';
 import { isAlwaysHostilePair } from '@/kernel/owner-kind';
 import { hexKey } from '@/kernel/hex-utils';
 import { mapResourceOutpostKeys, mapUnitsByHexKey } from '@/domain/world';
 import { isAtWar, requireMajorCiv } from '@/domain/civs';
-import { RESOURCE_DEFINITIONS, type ResourceDefinition } from './resource-definitions';
+import { RESOURCE_DEFINITIONS, type ResourceDefinition } from './resource-definitions.catalog';
 import { once } from '@/kernel/memoize';
 
 /** How a tile legitimately produces its resource. */
@@ -41,9 +41,8 @@ export function getResourceDefinition(resource: ResourceType): ResourceDefinitio
 }
 
 /**
- * Is a completed improvement on this tile unusable because a hostile unit stands on it? Moved here
- * from `resource-acquisition-system` (#1505 MR08) so the source predicates share one definition;
- * that module re-exports it unchanged for its existing callers.
+ * Is a completed improvement on this tile unusable because a hostile unit stands on it? It lives
+ * here so the source predicates share one definition (#1505 MR08).
  */
 export function isResourceTileDeniedByHostileOccupation(
   state: GameState,

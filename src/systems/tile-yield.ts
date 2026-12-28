@@ -1,7 +1,7 @@
 import type { GameMap, HexCoord, HexTile, ResourceYield } from '@/core/types';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { TERRAIN_YIELDS, getRiverYieldBonus } from '@/domain/world';
-import { getImprovementYieldBonus } from './improvement-system';
+import { getImprovementYieldBonus } from '@/domain/resources';
 import { getWonderYieldBonus } from './wonder-system';
 import { getWonderDefinition } from './wonder-definitions';
 import { getTerrainTechYieldBonus } from './tech-yield-system';

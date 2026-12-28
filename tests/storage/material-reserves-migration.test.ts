@@ -8,12 +8,8 @@ import { foundCity } from '@/systems/city-system';
 import { hexKey } from '@/kernel/hex-utils';
 import { getMaterialRecipe } from '@/systems/resource-material-costs';
 import { consumeMaterialRecipe, releaseMaterialReservation } from '@/systems/resource-material-costs';
-import {
-  getCommittedQuantity,
-  getReserveBalance,
-  validateReserveLedger,
-} from '@/systems/resource-reserve-system';
-import { resourceGoodId } from '@/systems/trade-good-definitions';
+import { getCommittedQuantity, getReserveBalance, validateReserveLedger } from '@/domain/resources/reserve-ledger.queries';
+import { resourceGoodId } from '@/domain/resources/trade-goods.catalog';
 import { migrateMaterialReserves } from '@/engine/persistence/migrations/steps/material-reserves';
 import { migrateSaveToCurrent } from '@/engine/persistence/save-migrations';
 import { CURRENT_SAVE_SCHEMA_VERSION } from '@/engine/persistence/save-schema-version';

@@ -1,7 +1,7 @@
 import type { EventBus } from '@/kernel/event-bus';
 import { withNotification } from '@/core/notification-log';
 import type { GameState, HexTile } from '@/core/types';
-import { getImprovementDisplayName } from '@/systems/improvement-system';
+import { getImprovementDisplayName } from '@/domain/resources';
 import {
   clearCompletedWorkerTasksForImprovement,
   clearCompletedWorkerTasksForRoad,

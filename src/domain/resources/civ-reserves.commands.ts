@@ -1,4 +1,3 @@
-// src/systems/resource-material-state.ts
 // #1506 MR09: the one starting-state owner for the material reserve economy.
 //
 // Three separate jobs share this module so they cannot drift:
@@ -10,24 +9,14 @@
 // The historical transition is deliberately NOT here: `engine/persistence/migrations/steps/material-reserves.ts`
 // owns the one-time 35→36 seed + active-work grants. Game creation must not import the migration graph,
 // and migration must not re-run creation's seed on an already-current save.
-import type { WorkingState } from '@/core/working-state';
 import type { GameState } from '@/core/types';
+import { type CityProductionMaterials, createNeutralCityProductionMaterials, type ReserveLedger } from '@/core/types/commerce';
+import type { WorkingState } from '@/core/working-state';
 import { replaceCity } from '@/domain/civs';
-import {
-  createNeutralCityProductionMaterials,
-  type CityProductionMaterials,
-  type ReserveLedger,
-  type TradeGoodId,
-} from '@/core/types/commerce';
-import {
-  DEFAULT_NATIVE_PER_SOURCE_PER_ROUND,
-  DEFAULT_STORAGE_PER_GOOD,
-  findTradeGood,
-  isStoredQuantityGood,
-  resourceGoodId,
-} from './trade-good-definitions';
-import { listResourceSources } from './resource-source-eligibility';
-import { accrueNativeStock, createEmptyReserveLedger, getStorageHeadroom } from './resource-reserve-system';
+import { countNativeSourcesByGood, getCivMaterialLedger } from './civ-reserves.queries';
+import { accrueNativeStock } from './reserve-ledger.commands';
+import { createEmptyReserveLedger, getStorageHeadroom } from './reserve-ledger.queries';
+import { DEFAULT_NATIVE_PER_SOURCE_PER_ROUND, DEFAULT_STORAGE_PER_GOOD, findTradeGood } from './trade-goods.catalog';
 
 /** A ledger that has never accrued. The new phase advances this exactly once per completed round. */
 const NO_MATERIAL_ACCRUAL_TURN = -1;
@@ -35,25 +24,6 @@ const NO_MATERIAL_ACCRUAL_TURN = -1;
 /** Neutral occurrence identity + no commitment. Re-exported so city creation and migration share it. */
 export function createNeutralCityMaterials(): CityProductionMaterials {
   return createNeutralCityProductionMaterials();
-}
-
-/**
- * Native source counts per *quantitative* good, from the shared source predicate. `allowCityCenter`
- * is correct here: the city-center exception is a legitimate native source for access and for the
- * reserve seed. Purchased access is never a source, and the helper already deduplicates by coordinate.
- */
-export function countNativeSourcesByGood(
-  state: GameState,
-  civId: string,
-): Record<TradeGoodId, number> {
-  const counts: Record<TradeGoodId, number> = {};
-  for (const source of listResourceSources(state, civId, { allowCityCenter: true })) {
-    const goodId = resourceGoodId(source.resource);
-    const good = findTradeGood(goodId);
-    if (!good || !isStoredQuantityGood(good)) continue;
-    counts[goodId] = (counts[goodId] ?? 0) + 1;
-  }
-  return counts;
 }
 
 /**
@@ -90,14 +60,6 @@ export function initializeMaterialState(state: WorkingState): void {
   for (const [cityId, city] of Object.entries(state.cities)) {
     if (!city.productionMaterials) replaceCity(state, cityId, { productionMaterials: createNeutralCityMaterials() });
   }
-}
-
-/**
- * Read boundary for every production/UI/AI consumer. An absent ledger is empty — current-schema
- * initialization or the one-time migration is the only writer that may seed it. A read never grants.
- */
-export function getCivMaterialLedger(state: GameState, civId: string): ReserveLedger {
-  return state.materialReservesByCiv?.[civId] ?? createEmptyReserveLedger();
 }
 
 /**

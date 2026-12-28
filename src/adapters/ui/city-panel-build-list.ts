@@ -2,7 +2,7 @@
 // The panel decides what is listed and wires the buttons; this renders them.
 import { appendElement, appendMarkup, appendStyledButton, appendText, appendSlot } from '@/adapters/ui/dom-text';
 import { BUILDINGS } from '@/systems/city-system';
-import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
+import { RESOURCE_DEFINITIONS } from '@/domain/resources';
 import { getResourceAdvantagesForItem } from '@/systems/resource-advantages';
 import { selectSoftMaterialTerms } from '@/systems/soft-material-terms';
 import { getMaterialGoodPresentation } from '@/systems/resource-reserve-presentation';

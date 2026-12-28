@@ -23,11 +23,7 @@ import type {
   CommerceResourcePolicy,
   CommerceRouteAllowance,
 } from '@/core/types/commerce';
-import {
-  RESOURCE_BACKED_GOODS,
-  findTradeGood,
-  type TradeGoodDefinition,
-} from './trade-good-definitions';
+import { findTradeGood, RESOURCE_BACKED_GOODS, type TradeGoodDefinition } from '@/domain/resources';
 import type { ResourceType } from '@/core/types/resources';
 import { hasTreatyBetween, isAtWar, isMinorCivAtWar } from '@/domain/civs';
 
