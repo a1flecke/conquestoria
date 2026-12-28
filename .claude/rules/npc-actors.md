@@ -5,17 +5,27 @@ paths:
   - "src/systems/beast-system.ts"
   - "src/systems/pirate-behavior.ts"
   - "src/systems/pirate-system.ts"
+  - "src/systems/barbarian-system.ts"
+  - "src/systems/barbarian-tactics.ts"
+  - "src/systems/npc-world-actions.ts"
+  - "src/systems/minor-civ-tactics.ts"
+  - "src/systems/rebel-behavior.ts"
+  - "src/systems/stampede-route-system.ts"
   - "tests/engine/ai/puzzles/npc-actors.puzzles.test.ts"
   - "tests/simulation/arena/micro/npc-health.test.ts"
 ---
 
-# Beasts And Pirates (#2311)
+# The World's Own Actors (#2311, #2312)
 
 ## Shared mechanics
 - **One router.** `routeNpcUnitFullTurn` (`npc-tactics-shared.ts`) walks a non-major unit as far as its movement allows:
   canonical step costs, the forced first step, zones of control, and a way round obstacles. It only moves to a tile
   strictly nearer the goal, so nothing paces back and forth. Do not write another one-step breadth-first router.
 - **One focus.** `chooseFocusTarget`: finish what can be killed, else hit what loses the largest share.
+- **One strike bar.** `isWorthStriking` / `planFocusStrikes`: a blow is struck when it kills or trades at the actor's
+  minimum, and a second attacker joins the same target.
+- **World actors move tile by tile.** A barbarian or city-state order carries its route; `walkNpcRoute` and
+  `resolveWorldActorAttack` (`npc-world-actions.ts`) execute it. Never write a multi-hex destination straight to a unit.
 - **Senses are handed in.** `npc-tactics-shared.ts` is a leaf: concealment and combat sit above the beast code, so the
   round phase builds `createNpcWorldSenses(state, owner)` and passes it down. Tests use `openNpcSenses`.
 
@@ -32,6 +42,26 @@ paths:
 - Relocation seeks ports and shipping and avoids warships. The flagship makes the whole voyage; another ship that cannot
   follow stays.
 
+## Barbarians
+- A raider pillages on the way (never ahead of a worthwhile strike), then withdraws with the plunder. A camp with a raid
+  out keeps a guard at home. A stray with no camp in reach roams and raids instead of standing still.
+
+## City-states
+- `planPurposefulMinorCivTurn`: the soldier nearest the city is the home guard and does not leave when an enemy could
+  take the city next turn. It attacks only when its own strength covers the target and the other threats near the city.
+- A second defender is built before a shooter.
+
+## Rebels
+- `processRebelTurn` (the `rebels` round phase): strike, fall back and rest when worn, burn what the city works, hunt
+  whoever is alone, else press the city. Never onto a city tile, never past `REVOLT_REBEL_RADIUS` (the ground the revolt
+  is judged on). Explorer spares civilians and burns one improvement per city a round.
+- A band ends when it is crushed (health 15 or less beside a soldier) or its city has seceded.
+- Only the owner of the land or the city is told; a new rebel notice goes in `empire-routes.ts`.
+
+## Stampedes
+- A herd steps down the walking distance to open country, so a pocket is walked out of rather than paced in.
+
 ## Checks
 - `npc-actors.puzzles.test.ts` asks one question a board. `yarn test:ai-micro-arena` scores wounded beasts and fleet
-  activity on `micro/npc-health.test.ts`; both rates stay at 90 or better.
+  activity, barbarian strays, city-state garrisons and rebel engagement on `micro/npc-health.test.ts`; every rate stays
+  at 90 or better. A rebel band that burns something or holds the ground beside its city counts as engaged.
