@@ -1,4 +1,5 @@
 import { requireIndex } from '@/kernel/record-entry';
+import type { Result } from '@/kernel/result';
 import type { AirBaseRef, BuildableImprovementType, DisguiseType, GameState, Unit } from '@/core/types';
 import { unitParticipatesInLandSupply } from '@/systems/supply-participation';
 import { getPrimarySupplySource } from '@/systems/supply-sources';
@@ -11,7 +12,7 @@ import {
   type WorkerActionEligibilityOptions,
 } from '@/domain/resources';
 import { hexKey } from '@/kernel/hex-utils';
-import { canPreachTarget } from '@/systems/religion-system';
+import { canPreachTarget, getPreachReadiness, PREACH_FAILURE_MESSAGES } from '@/systems/religion-system';
 
 export type { AirBaseRef, BuildableImprovementType, DisguiseType, GameState, Unit };
 
@@ -36,14 +37,18 @@ export function isNavalTransport(unitType: string): boolean {
   return ['transport', 'carrack', 'galleon', 'steamship', 'troop_transport'].includes(unitType);
 }
 
-/** First city on/adjacent to `unit` that canPreachTarget() accepts, or null. Deterministic
- * (sorted city id order) so the offered target never varies between renders. */
-export function findEligiblePreachTargetCityId(state: GameState, unit: Unit): string | null {
+/** Sort by city ID so repeated renders choose the same eligible target. */
+export function getPreachOffer(state: GameState, unitId: string): Result<{ cityId: string }, string> {
+  const readiness = getPreachReadiness(state, unitId);
+  if (!readiness.ok) return { ok: false, reason: PREACH_FAILURE_MESSAGES[readiness.reason] };
   const candidateIds = Object.keys(state.cities).sort();
   for (const cityId of candidateIds) {
-    if (canPreachTarget(state, unit, cityId)) return cityId;
+    if (canPreachTarget(state, unitId, cityId)) return { ok: true, cityId };
   }
-  return null;
+  return {
+    ok: false,
+    reason: 'No eligible city nearby. Move next to a discovered city at peace with your civilization. Holy cities and recent conversions can block preaching.',
+  };
 }
 
 /**

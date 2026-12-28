@@ -71,16 +71,13 @@ export function sendMissionaries(state: GameState, { civId, bus, units }: AITurn
     .filter((unit): unit is Unit =>
       !!unit
       && units.holderOf(unit.id) === 'missionary'
-      && !unit.transportId
-      && !unit.hasActed
-      && (unit.chargesRemaining ?? 0) > 0
-      && (unit.missionaryCooldownUntilTurn ?? 0) <= next.turn);
+      && !unit.hasActed);
 
   for (const missionary of idleMissionaries) {
     const current = next.units[missionary.id];
     if (!current || current.hasActed) continue;
 
-    const step = chooseMissionaryStep(next, civId, current);
+    const step = chooseMissionaryStep(next, civId, current.id);
     if (step?.kind === 'preach') {
       const result = preach(next, current.id, step.cityId, bus);
       if (result.ok) next = result.state;

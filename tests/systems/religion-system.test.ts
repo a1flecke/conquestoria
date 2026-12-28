@@ -1,6 +1,6 @@
 import { workingStateOf } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
-import { describe, it, expect } from 'vitest';
+import { assertType, describe, it, expect } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
 import type { City, GameState, HexCoord, HexTile } from '@/core/types';
 import {
@@ -297,6 +297,22 @@ describe('preach() (#592)', () => {
     if (!result.ok) expect(result.reason).toBe('no-charges');
   });
 
+  it('does not offer or execute Preach for a dead missionary on an eligible tile', () => {
+    const { state, bus, unitId, cityId } = seedPreachScenario();
+    expect(canPreachTarget(state, unitId, cityId)).toBe(true);
+    const dead = { ...fixtureValue(state.units[unitId]), health: 0 };
+    const current = { ...state, units: { ...state.units, [unitId]: dead } };
+    const events: unknown[] = [];
+    bus.on('religion:city-converted', event => events.push(event));
+    bus.on('religion:preached', event => events.push(event));
+
+    expect.soft(canPreachTarget(current, unitId, cityId)).toBe(false);
+    const result = preach(current, unitId, cityId, bus);
+    expect.soft(result).toMatchObject({ ok: false, reason: 'not-missionary' });
+    expect.soft(result.state).toBe(current);
+    expect(events).toEqual([]);
+  });
+
   it('refuses when the missionary is out of range (not on/adjacent to the target city)', () => {
     const { state, bus, unitId, cityId } = seedPreachScenario();
     const farAway = { ...state, units: { ...state.units, [unitId]: { ...fixtureValue(state.units[unitId]), position: { q: 0, r: 0 } } } };
@@ -357,9 +373,11 @@ describe('preach() (#592)', () => {
 
   it('canPreachTarget matches preach()\'s own refusal conditions (no drift between UI eligibility and the real gate)', () => {
     const { state, unitId, cityId } = seedPreachScenario({ holyCity: true });
-    expect(canPreachTarget(state, fixtureValue(state.units[unitId]), cityId)).toBe(false);
+    expect(canPreachTarget(state, unitId, cityId)).toBe(false);
     const ok = seedPreachScenario();
-    expect(canPreachTarget(ok.state, fixtureValue(ok.state.units[ok.unitId]), ok.cityId)).toBe(true);
+    expect(canPreachTarget(ok.state, ok.unitId, ok.cityId)).toBe(true);
+    // @ts-expect-error A snapshot of a missionary cannot authorize an offer. Pass its live roster ID.
+    assertType<Parameters<typeof canPreachTarget>[1]>(fixtureValue(ok.state.units[ok.unitId]));
   });
 });
 
@@ -528,7 +546,7 @@ describe('occupation passive pressure (#592)', () => {
         [unitId]: { ...fixtureValue(state.units[unitId]), transportId: 'transport-1' },
       },
     };
-    expect(canPreachTarget(embarked, fixtureValue(embarked.units[unitId]), cityId)).toBe(false);
+    expect(canPreachTarget(embarked, unitId, cityId)).toBe(false);
     const result = preach(embarked, unitId, cityId, bus);
     expect(result).toEqual({ ok: false, state: embarked, reason: 'out-of-range' });
   });

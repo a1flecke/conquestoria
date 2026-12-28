@@ -74,7 +74,7 @@ import {
   type SelectedUnitInfoPresentation,
   applyCompactReference,
   chooseWorkerBlockerReason,
-  findEligiblePreachTargetCityId,
+  getPreachOffer,
   findHuntFoeNameForUnit,
   getLandSupplyStatusLines,
   isNavalTransport,
@@ -654,11 +654,10 @@ export function renderSelectedUnitInfo(
     chargeDiv.textContent = `Missionary Charges: ${charges}`;
     wrapper.appendChild(chargeDiv);
 
-    const onCooldown = (unit.missionaryCooldownUntilTurn ?? 0) > state.turn;
-    const eligibleCityId = charges > 0 && !onCooldown ? findEligiblePreachTargetCityId(state, unit) : null;
     if (callbacks.onPreach) {
-      if (eligibleCityId) {
-        const btn = makeButton('Preach', '#b39ddb', () => callbacks.onPreach!(unit.id, eligibleCityId));
+      const offer = getPreachOffer(state, unit.id);
+      if (offer.ok) {
+        const btn = makeButton('Preach', '#b39ddb', () => callbacks.onPreach!(unit.id, offer.cityId));
         btn.title = 'Push this city toward your faith. Uses one charge — the missionary is used up after its last charge.';
         actionsDiv.appendChild(btn);
       } else if (charges > 0) {
@@ -666,9 +665,7 @@ export function renderSelectedUnitInfo(
         btn.disabled = true;
         btn.style.opacity = '0.5';
         btn.style.cursor = 'not-allowed';
-        btn.title = onCooldown
-          ? 'This missionary is resting after its last preach — try again in a few turns.'
-          : 'No eligible city nearby — move next to a discovered city that is not a holy city, not held by a civ you are at war with, and hasn\'t recently changed faith.';
+        btn.title = offer.reason;
         actionsDiv.appendChild(btn);
       }
     }

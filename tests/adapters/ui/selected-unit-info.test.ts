@@ -1202,6 +1202,7 @@ function makeMissionaryState(overrides: {
   chargesRemaining?: number;
   missionaryCooldownUntilTurn?: number;
   cityDiscovered?: boolean;
+  health?: number;
 } = {}): GameState {
   const targetPos: HexCoord = { q: 1, r: 0 };
   return completeCivs({
@@ -1214,7 +1215,7 @@ function makeMissionaryState(overrides: {
     units: {
       'missionary-1': {
         id: 'missionary-1', type: 'missionary', owner: 'player',
-        position: { q: 0, r: 0 }, movementPointsLeft: 2, health: 100,
+        position: { q: 0, r: 0 }, movementPointsLeft: 2, health: overrides.health ?? 100,
         experience: 0, hasMoved: false, hasActed: false, isResting: false,
         chargesRemaining: overrides.chargesRemaining ?? 2,
         missionaryCooldownUntilTurn: overrides.missionaryCooldownUntilTurn,
@@ -1265,6 +1266,15 @@ describe('renderSelectedUnitInfo — missionary Preach button (#592)', () => {
 
     const button = findButtons(container).find(b => b.textContent === 'Preach');
     expect(button).toBeUndefined();
+  });
+
+  it('disables Preach for a dead missionary with charges next to an eligible city', () => {
+    const state = makeMissionaryState({ health: 0 });
+    const container = new MockElement('div');
+    renderSelectedUnitInfo(container as unknown as HTMLElement, state, 'missionary-1', { onPreach: vi.fn() });
+
+    const button = findButtons(container).find(b => b.textContent === 'Preach');
+    expect(button?.disabled).toBe(true);
   });
 
   it('shows a disabled Preach button on cooldown', () => {

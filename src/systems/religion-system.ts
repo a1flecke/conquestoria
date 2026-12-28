@@ -1,6 +1,6 @@
 import type { Result } from '@/kernel/result';
 import { requireIndex } from '@/kernel/record-entry';
-import type { City, CityFaith, GameState, HexCoord, Religion, ReligionBoon } from '@/core/types';
+import type { City, CityFaith, Civilization, GameState, Religion, ReligionBoon, Unit } from '@/core/types';
 import type { EventBus } from '@/kernel/event-bus';
 import { createSimulationRng } from '@/kernel/simulation-rng';
 import {
@@ -286,6 +286,18 @@ export type PreachFailureReason = 'not-missionary' | 'no-charges' | 'on-cooldown
 
 export type PreachResult = Result<{ state: GameState; converted: boolean; unitConsumed: boolean }, PreachFailureReason, { state: GameState }>;
 
+export const PREACH_FAILURE_MESSAGES: Readonly<Record<PreachFailureReason, string>> = {
+  'not-missionary': 'Only a living missionary can preach.',
+  'no-charges': 'This missionary has no charges left.',
+  'on-cooldown': 'This missionary is resting after its last preach. Try again in a few turns.',
+  'holy-city': 'Missionaries cannot preach in holy cities.',
+  'at-war': 'Missionaries cannot preach in a city held by an enemy at war with you.',
+  'undiscovered': 'This missionary has no known city to preach in here.',
+  'no-religion': 'Your civilization needs a founded religion to preach.',
+  'out-of-range': 'Deploy the missionary on or next to the city to preach.',
+  'city-conversion-cooldown': 'This city recently changed faith. Try again after its conversion cooldown.',
+};
+
 // Shared by preach() and isPreachTargetEligible: a city under its anti-flip-flop
 // cooldown (see CityFaith.conversionCooldownUntilTurn) blocks conversion toward any
 // religion OTHER than conversionCooldownExemptCivId's — including ACTIVE preach, not
@@ -300,13 +312,6 @@ function isCityConversionCooldownBlocking(faith: CityFaith | undefined, preachin
   return faith?.conversionCooldownExemptCivId !== preachingCivId;
 }
 
-// Range-independent half of the preach eligibility gate (holy city, at-war, discovered,
-// religion-founded, city-conversion-cooldown) — everything EXCEPT adjacency. Exposed
-// separately from canPreachTarget so a caller choosing a STRATEGIC target to walk toward
-// (the AI's `sendMissionaries`) can pick a distant-but-otherwise-eligible city
-// without the adjacency check silently excluding every target outside the unit's current
-// movement range. UI/action callers that mean "can I preach RIGHT NOW" should use
-// canPreachTarget instead.
 function isTargetOwnerAtWarWith(
   state: Partial<Pick<GameState, 'civilizations' | 'minorCivs'>>,
   targetOwnerId: string,
@@ -316,34 +321,67 @@ function isTargetOwnerAtWarWith(
   return targetOwner?.diplomacy.atWarWith.includes(actorId) ?? false;
 }
 
-export function isPreachTargetEligible(state: GameState, unit: { owner: string }, cityId: string): boolean {
-  const city = state.cities[cityId];
-  if (!city) return false;
-  const faith = state.cityFaith?.[cityId];
-  if (faith?.isHolyCity) return false;
-  if (isCityConversionCooldownBlocking(faith, unit.owner, state.turn)) return false;
+type PreachTarget = { faith: CityFaith | undefined; owner: Civilization; religion: Religion };
 
-  const owner = state.civilizations[unit.owner];
-  if (!owner) return false;
-  if ((owner.diplomacy.atWarWith).includes(city.owner)) return false;
-  if (isTargetOwnerAtWarWith(state, city.owner, unit.owner)) return false;
-  if (!hasDiscoveredCity(state, unit.owner, cityId)) return false;
+function resolvePreachTarget(state: GameState, civId: string, city: City): Result<PreachTarget, PreachFailureReason> {
+  const faith = state.cityFaith?.[city.id];
+  if (faith?.isHolyCity) return { ok: false, reason: 'holy-city' };
+  if (isCityConversionCooldownBlocking(faith, civId, state.turn)) return { ok: false, reason: 'city-conversion-cooldown' };
 
-  return Object.values(state.religions ?? {}).some(r => r.ownerCivId === unit.owner);
+  const owner = state.civilizations[civId];
+  if (!owner || owner.isEliminated) return { ok: false, reason: 'not-missionary' };
+  if (owner.diplomacy.atWarWith.includes(city.owner) || isTargetOwnerAtWarWith(state, city.owner, civId)) {
+    return { ok: false, reason: 'at-war' };
+  }
+  if (!hasDiscoveredCity(state, civId, city.id)) return { ok: false, reason: 'undiscovered' };
+
+  const religion = Object.values(state.religions ?? {}).find(candidate => candidate.ownerCivId === civId);
+  if (!religion) return { ok: false, reason: 'no-religion' };
+  return { ok: true, faith, owner, religion };
 }
 
-// Returns whether `unit` (assumed to be a missionary belonging to a civ with a founded
-// religion) could currently preach `cityId` — the same refusal conditions preach() itself
-// checks, exposed read-only so UI eligibility (which city to show a Preach button for) can
-// never drift from the actual gate. Does not check charges/cooldown on the unit itself,
-// since callers that already know charges > 0 (e.g. the UI charge check) call this only
-// for the target-city-side conditions; preach() re-checks unit-side conditions itself.
-export function canPreachTarget(state: GameState, unit: { owner: string; position: HexCoord; transportId?: string; airBase?: unknown }, cityId: string): boolean {
-  if (unit.transportId || unit.airBase) return false;
+/** Target legality for AI planning and training, before a missionary has reached the city. */
+export function isPreachTargetEligible(state: GameState, civId: string, cityId: string): boolean {
   const city = state.cities[cityId];
-  if (!city) return false;
-  if (mapDistance(state.map, unit.position, city.position) > 1) return false;
-  return isPreachTargetEligible(state, unit, cityId);
+  return !!city && resolvePreachTarget(state, civId, city).ok;
+}
+
+/** Read the missionary from the current roster before offering or planning an active Preach. */
+export function getPreachReadiness(
+  state: GameState,
+  unitId: string,
+): Result<{ unit: Unit; charges: number }, PreachFailureReason> {
+  const unit = state.units[unitId];
+  if (!unit || unit.type !== 'missionary' || !Number.isFinite(unit.health) || unit.health <= 0) {
+    return { ok: false, reason: 'not-missionary' };
+  }
+  if (unit.transportId || unit.airBase) return { ok: false, reason: 'out-of-range' };
+  const owner = state.civilizations[unit.owner];
+  if (!owner || owner.isEliminated) return { ok: false, reason: 'not-missionary' };
+  const charges = unit.chargesRemaining ?? 0;
+  if (!Number.isFinite(charges) || charges <= 0) return { ok: false, reason: 'no-charges' };
+  if ((unit.missionaryCooldownUntilTurn ?? 0) > state.turn) return { ok: false, reason: 'on-cooldown' };
+  return { ok: true, unit, charges };
+}
+
+function resolvePreach(
+  state: GameState,
+  unitId: string,
+  cityId: string,
+): Result<PreachTarget & { unit: Unit; city: City; charges: number }, PreachFailureReason> {
+  const city = state.cities[cityId];
+  if (!city) return { ok: false, reason: 'not-missionary' };
+  const ready = getPreachReadiness(state, unitId);
+  if (!ready.ok) return ready;
+  if (!(mapDistance(state.map, ready.unit.position, city.position) <= 1)) return { ok: false, reason: 'out-of-range' };
+  const target = resolvePreachTarget(state, ready.unit.owner, city);
+  if (!target.ok) return target;
+  return { ...target, unit: ready.unit, city, charges: ready.charges };
+}
+
+/** Offer the same action that Preach would execute from the current state. */
+export function canPreachTarget(state: GameState, unitId: string, cityId: string): boolean {
+  return resolvePreach(state, unitId, cityId).ok;
 }
 
 // #592 MR5: active conversion via missionary preach. Grants PREACH_POINTS toward the
@@ -354,32 +392,10 @@ export function canPreachTarget(state: GameState, unit: { owner: string; positio
 // city's anti-flip-flop cooldown (see CityFaith.conversionCooldownUntilTurn), exempting
 // the city's own owner so a future re-preach back to their own faith is never blocked.
 export function preach(state: GameState, unitId: string, cityId: string, bus: EventBus): PreachResult {
-  const unit = state.units[unitId];
-  const city = state.cities[cityId];
-  if (!unit || unit.type !== 'missionary' || !city) {
-    return { ok: false, state, reason: 'not-missionary' };
-  }
-  if (unit.transportId || unit.airBase) return { ok: false, state, reason: 'out-of-range' };
-  if ((unit.chargesRemaining ?? 0) <= 0) return { ok: false, state, reason: 'no-charges' };
-  if ((unit.missionaryCooldownUntilTurn ?? 0) > state.turn) return { ok: false, state, reason: 'on-cooldown' };
-  if (mapDistance(state.map, unit.position, city.position) > 1) return { ok: false, state, reason: 'out-of-range' };
+  const eligibility = resolvePreach(state, unitId, cityId);
+  if (!eligibility.ok) return { ...eligibility, state };
 
-  const faith = state.cityFaith?.[cityId];
-  if (faith?.isHolyCity) return { ok: false, state, reason: 'holy-city' };
-  if (isCityConversionCooldownBlocking(faith, unit.owner, state.turn)) {
-    return { ok: false, state, reason: 'city-conversion-cooldown' };
-  }
-
-  const owner = state.civilizations[unit.owner];
-  if (!owner) return { ok: false, state, reason: 'not-missionary' };
-
-  if ((owner.diplomacy.atWarWith).includes(city.owner)) return { ok: false, state, reason: 'at-war' };
-  if (isTargetOwnerAtWarWith(state, city.owner, unit.owner)) return { ok: false, state, reason: 'at-war' };
-  if (!hasDiscoveredCity(state, unit.owner, cityId)) return { ok: false, state, reason: 'undiscovered' };
-
-  const religion = Object.values(state.religions ?? {}).find(r => r.ownerCivId === unit.owner);
-  if (!religion) return { ok: false, state, reason: 'no-religion' };
-
+  const { city, faith, owner, religion, unit, charges } = eligibility;
   const hasZeal = owner.techState.completed.includes('missionary-zeal');
   // "a city the owner holds under occupation" — city.owner must be the missionary's own
   // civ. Without this check, a rival's occupied city (captured from some third civ) would
@@ -405,7 +421,7 @@ export function preach(state: GameState, unitId: string, cityId: string, bus: Ev
     cityFaith = { ...cityFaith, [cityId]: { ...updatedFaith, religionId: faith?.religionId ?? religion.id } };
   }
 
-  const chargesRemaining = (unit.chargesRemaining ?? 0) - 1;
+  const chargesRemaining = charges - 1;
   const unitConsumed = chargesRemaining <= 0;
 
   const afterAction: GameState = unitConsumed

@@ -6,7 +6,7 @@ import { requireIndex } from '@/kernel/record-entry';
 import type { UnitType, WorkerActionType } from '@/core/types';
 import { createUnitTurnFlow, type UnitTurnFlow } from './unit-turn-flow';
 import { applyWorkerAction } from '@/systems/worker-action-system';
-import { preach } from '@/systems/religion-system';
+import { preach, PREACH_FAILURE_MESSAGES } from '@/systems/religion-system';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { applyRestOrder } from '@/systems/supply-combat';
 import { classifyOwner, isMajorCivOwner } from '@/kernel/owner-kind';
@@ -19,7 +19,7 @@ import { foundCityInState } from '@/systems/city-founding-system';
 import { formatCityFoundingBlockerMessage, getCityFoundingBlockers } from '@/systems/city-territory-system';
 import { applyUnitUpgradeToState } from '@/systems/unit-upgrade-system';
 import { updateAndRefreshVisibility } from '@/systems/civ-vision-refresh';
-import { withCivilizationContactsFromVisibility } from '@/domain/visibility';
+import { canInspectCityForViewer, withCivilizationContactsFromVisibility } from '@/domain/visibility';
 import { emitMinorCivLeagueNotices } from '@/systems/minor-civ-league-presentation';
 import type { PlayerActionController, PlayerActionControllerDeps } from './player-action-shared';
 
@@ -87,13 +87,21 @@ export function createPlayerUnitActions(deps: PlayerActionControllerDeps): Playe
   // last charge -- the deletion has already happened inside preach() by this point, so the
   // dialog is an acknowledgment, not a gate (hideCancel: true, no undo possible).
   function performPreach(unitId: string, cityId: string): void {
-    const unit = deps.session.getState().units[unitId];
-    const cityName = deps.session.getState().cities[cityId]?.name ?? cityId;
-    const result = preach(deps.session.getState(), unitId, cityId, deps.bus);
-    if (!result.ok) return;
+    const state = deps.session.getState();
+    const unit = state.units[unitId];
+    if (unit?.type !== 'missionary' || unit.owner !== state.currentPlayer) return;
+    const result = preach(state, unitId, cityId, deps.bus);
+    if (!result.ok) {
+      const message = canInspectCityForViewer(state, state.currentPlayer, cityId)
+        ? PREACH_FAILURE_MESSAGES[result.reason]
+        : 'Preach is no longer available.';
+      deps.showNotification(message, 'warning');
+      return;
+    }
 
     deps.session.commit(result.state);
 
+    const cityName = state.cities[cityId]?.name ?? cityId;
     const message = result.converted
       ? `${cityName} has converted to your faith!`
       : `You preached in ${cityName}.`;
@@ -113,7 +121,7 @@ export function createPlayerUnitActions(deps: PlayerActionControllerDeps): Playe
       };
       deps.setBlockingOverlay('unit-delete-confirmation');
       deps.panelViews.unitTurn.unitDeleteConfirmation(deps.uiLayer, {
-        unitName: unit ? UNIT_DEFINITIONS[unit.type].name : 'Missionary',
+        unitName: UNIT_DEFINITIONS[unit.type].name,
         title: 'Missionary Used Up',
         bodyText: `${message} That was its last charge, so the missionary is gone.`,
         confirmLabel: 'OK',
