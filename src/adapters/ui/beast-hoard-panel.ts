@@ -9,6 +9,7 @@ export function createBeastHoardPanel(
   onChoose: (choice: BeastHoardChoice) => void,
 ): HTMLElement {
   container.querySelector('#beast-hoard-panel')?.remove();
+  document.getElementById('beast-hoard-panel')?.remove();
 
   const panel = document.createElement('div');
   panel.id = 'beast-hoard-panel';
@@ -24,7 +25,11 @@ export function createBeastHoardPanel(
   intro.style.cssText = 'font-size:13px;opacity:0.8;margin:0 0 16px;';
   panel.appendChild(intro);
 
-  let fired = false;
+  type HoardChoiceState = 'active' | 'resolved';
+  let choiceState: HoardChoiceState = 'active';
+  let wasConnected = false;
+  const isPanelActive = (): boolean =>
+    choiceState === 'active' && (wasConnected ? panel.isConnected : container.contains(panel));
 
   const options: Array<{ choice: BeastHoardChoice; label: string; detail: string }> = [
     { choice: 'gold', label: `\u{1F4B0} Gold Hoard — +${preview.gold} gold`, detail: 'The beast guarded a fortune. Take it all, right now.' },
@@ -40,8 +45,8 @@ export function createBeastHoardPanel(
     button.dataset.choice = option.choice;
     button.style.width = '100%';
     button.addEventListener('click', () => {
-      if (fired) return;
-      fired = true;
+      if (!isPanelActive()) return;
+      choiceState = 'resolved';
       panel.remove();
       onChoose(option.choice);
     });
@@ -58,5 +63,6 @@ export function createBeastHoardPanel(
   // A required choice: no Escape; focus starts on the first prize (#1459).
   markModal(panel, { initialFocus: panel.querySelector<HTMLElement>('button[data-choice]') });
   container.appendChild(panel);
+  wasConnected = panel.isConnected;
   return panel;
 }

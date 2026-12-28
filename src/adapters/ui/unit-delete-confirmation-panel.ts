@@ -15,6 +15,7 @@ export function createUnitDeleteConfirmationPanel(
   config: UnitDeleteConfirmationConfig,
 ): HTMLElement {
   container.querySelector('#unit-delete-confirmation-panel')?.remove();
+  document.getElementById('unit-delete-confirmation-panel')?.remove();
 
   const panel = document.createElement('div');
   panel.id = 'unit-delete-confirmation-panel';
@@ -37,8 +38,11 @@ export function createUnitDeleteConfirmationPanel(
 
   type ConfirmationState = 'active' | 'resolved';
   let confirmationState: ConfirmationState = 'active';
+  let wasConnected = false;
+  const isPanelActive = (): boolean =>
+    confirmationState === 'active' && (wasConnected ? panel.isConnected : container.contains(panel));
   const resolveOnce = (handler: () => void): () => void => () => {
-    if (confirmationState !== 'active') return;
+    if (!isPanelActive()) return;
     confirmationState = 'resolved';
     handler();
   };
@@ -66,5 +70,6 @@ export function createUnitDeleteConfirmationPanel(
   // The safe choice takes focus, so a stray Enter cancels instead of deleting.
   markModal(panel, { cancel: cancelButton, initialFocus: cancelButton ?? confirmButton });
   container.appendChild(panel);
+  wasConnected = panel.isConnected;
   return panel;
 }

@@ -34,4 +34,21 @@ describe('#591 MR4 — religion boon modal', () => {
     expect(container.textContent).toContain('Second');
     expect(container.textContent).not.toContain('First');
   });
+
+  it('ignores stale boon clicks from a replaced or detached modal and deduplicates across containers', () => {
+    document.body.innerHTML = '';
+    const firstContainer = document.createElement('div');
+    const secondContainer = document.createElement('div');
+    document.body.append(firstContainer, secondContainer);
+
+    const firstChoose = vi.fn();
+    const firstModal = createReligionBoonModal(firstContainer, { religionName: 'First', onChooseBoon: firstChoose });
+    const staleBtn = firstModal.querySelector<HTMLButtonElement>('[data-choose-boon="fervor"]')!;
+
+    createReligionBoonModal(secondContainer, { religionName: 'Second', onChooseBoon: vi.fn() });
+
+    expect(document.querySelectorAll('#religion-boon-modal')).toHaveLength(1);
+    staleBtn.click();
+    expect(firstChoose).not.toHaveBeenCalled();
+  });
 });

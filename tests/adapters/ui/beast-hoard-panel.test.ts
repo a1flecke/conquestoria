@@ -43,4 +43,18 @@ describe('beast hoard panel', () => {
     createBeastHoardPanel(container, preview, () => {});
     expect(container.querySelectorAll('#beast-hoard-panel')).toHaveLength(1);
   });
+
+  it('ignores stale clicks from a replaced or detached hoard panel and deduplicates across containers', () => {
+    const firstChosen: string[] = [];
+    const firstPanel = createBeastHoardPanel(container, preview, choice => firstChosen.push(choice));
+    const staleGold = firstPanel.querySelector<HTMLButtonElement>('button[data-choice="gold"]')!;
+
+    const secondContainer = document.createElement('div');
+    document.body.appendChild(secondContainer);
+    createBeastHoardPanel(secondContainer, preview, () => {});
+
+    expect(document.querySelectorAll('#beast-hoard-panel')).toHaveLength(1);
+    staleGold.click();
+    expect(firstChosen).toEqual([]);
+  });
 });

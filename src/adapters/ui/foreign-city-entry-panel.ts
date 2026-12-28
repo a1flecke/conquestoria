@@ -9,10 +9,22 @@ export function createForeignCityEntryPanel(
   config: ForeignCityEntryPanelConfig,
 ): HTMLElement {
   container.querySelector('#foreign-city-entry-panel')?.remove();
-  let closed = false;
+  document.getElementById('foreign-city-entry-panel')?.remove();
+  type EntryPanelState = 'active' | 'resolved';
+  let panelState: EntryPanelState = 'active';
+  let wasConnected = false;
   const panel = document.createElement('div');
   panel.id = 'foreign-city-entry-panel';
   panel.style.cssText = 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:1000;background:rgba(18,18,18,0.96);border:1px solid rgba(255,255,255,0.25);border-radius:8px;padding:16px;max-width:360px;color:white;';
+
+  const isPanelActive = (): boolean =>
+    panelState === 'active' && (wasConnected ? panel.isConnected : container.contains(panel));
+  const resolveWith = (action: () => void): void => {
+    if (!isPanelActive()) return;
+    panelState = 'resolved';
+    panel.remove();
+    action();
+  };
 
   const title = document.createElement('h3');
   title.textContent = `Enter ${config.cityName}?`;
@@ -24,18 +36,12 @@ export function createForeignCityEntryPanel(
 
   const cancel = createGameButton('Cancel', 'ghost');
   cancel.addEventListener('click', () => {
-    if (closed) return;
-    closed = true;
-    panel.remove();
-    config.onCancel();
+    resolveWith(config.onCancel);
   });
 
   const confirm = createGameButton('Continue', 'secondary');
   confirm.addEventListener('click', () => {
-    if (closed) return;
-    closed = true;
-    panel.remove();
-    config.onConfirm();
+    resolveWith(config.onConfirm);
   });
 
   buttonRow.append(cancel, confirm);
@@ -43,5 +49,6 @@ export function createForeignCityEntryPanel(
   // Entering declares war, so the safe Cancel is where focus starts and what Escape answers (#1459).
   markModal(panel, { cancel, initialFocus: cancel });
   container.appendChild(panel);
+  wasConnected = panel.isConnected;
   return panel;
 }

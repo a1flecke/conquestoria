@@ -4,15 +4,28 @@ import { markModal } from '@/adapters/ui/modal-contract';
 
 export type { WorkerTaskWarningPanelConfig, WorkerReplacementConfirmPanelConfig };
 
+type WorkerConfirmState = 'active' | 'resolved';
+
 export function createWorkerReplacementConfirmPanel(
   container: HTMLElement,
   config: WorkerReplacementConfirmPanelConfig,
 ): HTMLElement {
   container.querySelector('#worker-replacement-confirm-panel')?.remove();
-  let closed = false;
+  document.getElementById('worker-replacement-confirm-panel')?.remove();
+  let panelState: WorkerConfirmState = 'active';
+  let wasConnected = false;
   const panel = document.createElement('div');
   panel.id = 'worker-replacement-confirm-panel';
   panel.style.cssText = 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:1000;background:rgba(18,18,18,0.96);border:1px solid rgba(255,255,255,0.25);border-radius:8px;padding:16px;max-width:360px;color:white;';
+
+  const isPanelActive = (): boolean =>
+    panelState === 'active' && (wasConnected ? panel.isConnected : container.contains(panel));
+  const resolveWith = (action: () => void): void => {
+    if (!isPanelActive()) return;
+    panelState = 'resolved';
+    panel.remove();
+    action();
+  };
 
   const title = document.createElement('h3');
   title.textContent = `Replace ${config.existingName}?`;
@@ -26,18 +39,12 @@ export function createWorkerReplacementConfirmPanel(
 
   const cancel = createGameButton('Keep', 'ghost');
   cancel.addEventListener('click', () => {
-    if (closed) return;
-    closed = true;
-    panel.remove();
-    config.onCancel();
+    resolveWith(config.onCancel);
   });
 
   const confirm = createGameButton('Replace', 'danger');
   confirm.addEventListener('click', () => {
-    if (closed) return;
-    closed = true;
-    panel.remove();
-    config.onConfirm();
+    resolveWith(config.onConfirm);
   });
 
   buttonRow.append(cancel, confirm);
@@ -45,6 +52,7 @@ export function createWorkerReplacementConfirmPanel(
   // Keep/Keep working is the safe choice: it takes focus and answers Escape.
   markModal(panel, { cancel, initialFocus: cancel });
   container.appendChild(panel);
+  wasConnected = panel.isConnected;
   return panel;
 }
 
@@ -53,10 +61,21 @@ export function createWorkerTaskWarningPanel(
   config: WorkerTaskWarningPanelConfig,
 ): HTMLElement {
   container.querySelector('#worker-task-warning-panel')?.remove();
-  let closed = false;
+  document.getElementById('worker-task-warning-panel')?.remove();
+  let panelState: WorkerConfirmState = 'active';
+  let wasConnected = false;
   const panel = document.createElement('div');
   panel.id = 'worker-task-warning-panel';
   panel.style.cssText = 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:1000;background:rgba(18,18,18,0.96);border:1px solid rgba(255,255,255,0.25);border-radius:8px;padding:16px;max-width:360px;color:white;';
+
+  const isPanelActive = (): boolean =>
+    panelState === 'active' && (wasConnected ? panel.isConnected : container.contains(panel));
+  const resolveWith = (action: () => void): void => {
+    if (!isPanelActive()) return;
+    panelState = 'resolved';
+    panel.remove();
+    action();
+  };
 
   const turnsLabel = config.turnsLeft === 1 ? '1 turn remaining' : `${config.turnsLeft} turns remaining`;
   const title = document.createElement('h3');
@@ -69,18 +88,12 @@ export function createWorkerTaskWarningPanel(
 
   const cancel = createGameButton('Keep working', 'ghost');
   cancel.addEventListener('click', () => {
-    if (closed) return;
-    closed = true;
-    panel.remove();
-    config.onCancel();
+    resolveWith(config.onCancel);
   });
 
   const confirm = createGameButton('Move anyway', 'danger');
   confirm.addEventListener('click', () => {
-    if (closed) return;
-    closed = true;
-    panel.remove();
-    config.onConfirm();
+    resolveWith(config.onConfirm);
   });
 
   buttonRow.append(cancel, confirm);
@@ -88,5 +101,6 @@ export function createWorkerTaskWarningPanel(
   // Keep/Keep working is the safe choice: it takes focus and answers Escape.
   markModal(panel, { cancel, initialFocus: cancel });
   container.appendChild(panel);
+  wasConnected = panel.isConnected;
   return panel;
 }
