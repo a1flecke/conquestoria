@@ -86,4 +86,25 @@ describe('unit-delete-confirmation-panel', () => {
       expect(btn.style.minHeight).toBe('44px');
     }
   });
+
+  it('ignores stale clicks from a replaced or detached confirmation panel and deduplicates across containers', () => {
+    document.body.innerHTML = '';
+    const firstContainer = document.createElement('div');
+    const secondContainer = document.createElement('div');
+    document.body.append(firstContainer, secondContainer);
+
+    const firstConfirm = vi.fn();
+    const firstPanel = createUnitDeleteConfirmationPanel(firstContainer, {
+      unitName: 'Scout', onConfirm: firstConfirm, onCancel: vi.fn(),
+    });
+    const staleDeleteBtn = Array.from(firstPanel.querySelectorAll('button')).find(b => b.textContent === 'Delete Unit')!;
+
+    createUnitDeleteConfirmationPanel(secondContainer, {
+      unitName: 'Warrior', onConfirm: vi.fn(), onCancel: vi.fn(),
+    });
+
+    expect(document.querySelectorAll('#unit-delete-confirmation-panel')).toHaveLength(1);
+    staleDeleteBtn.click();
+    expect(firstConfirm).not.toHaveBeenCalled();
+  });
 });

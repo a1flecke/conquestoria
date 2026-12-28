@@ -183,4 +183,33 @@ describe('createWorkerReplacementConfirmPanel', () => {
     expect(document.body.textContent).toContain('Farm');
     expect(document.body.textContent).not.toContain('(+');
   });
+
+  it('ignores stale clicks from replaced or detached worker confirmation panels and deduplicates across containers', () => {
+    const firstWarnConfirm = vi.fn();
+    const firstWarn = createWorkerTaskWarningPanel(document.body, {
+      improvementName: 'Farm', turnsLeft: 2, onConfirm: firstWarnConfirm, onCancel: vi.fn(),
+    });
+    const staleMoveBtn = Array.from(firstWarn.querySelectorAll('button')).find(b => b.textContent === 'Move anyway')!;
+
+    const otherContainer = document.createElement('div');
+    document.body.appendChild(otherContainer);
+    createWorkerTaskWarningPanel(otherContainer, {
+      improvementName: 'Mine', turnsLeft: 1, onConfirm: vi.fn(), onCancel: vi.fn(),
+    });
+    expect(document.querySelectorAll('#worker-task-warning-panel')).toHaveLength(1);
+    staleMoveBtn.click();
+    expect(firstWarnConfirm).not.toHaveBeenCalled();
+
+    const firstReplaceConfirm = vi.fn();
+    const firstReplace = createWorkerReplacementConfirmPanel(document.body, {
+      existingName: 'Farm', newName: 'Mine', onConfirm: firstReplaceConfirm, onCancel: vi.fn(),
+    });
+    const staleReplaceBtn = Array.from(firstReplace.querySelectorAll('button')).find(b => b.textContent === 'Replace')!;
+    createWorkerReplacementConfirmPanel(otherContainer, {
+      existingName: 'Pasture', newName: 'Mine', onConfirm: vi.fn(), onCancel: vi.fn(),
+    });
+    expect(document.querySelectorAll('#worker-replacement-confirm-panel')).toHaveLength(1);
+    staleReplaceBtn.click();
+    expect(firstReplaceConfirm).not.toHaveBeenCalled();
+  });
 });

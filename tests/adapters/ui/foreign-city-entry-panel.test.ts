@@ -75,4 +75,26 @@ describe('foreign-city-entry-panel', () => {
       expect(btn.style.color, `${btn.textContent} color`).not.toBe('');
     }
   });
+
+  it('ignores stale confirm/cancel clicks from a replaced or detached prompt and deduplicates across containers', () => {
+    const firstConfirm = vi.fn();
+    const firstCancel = vi.fn();
+    const first = createForeignCityEntryPanel(document.body, {
+      cityName: 'Athens', defenderName: 'Greece', onConfirm: firstConfirm, onCancel: firstCancel,
+    });
+    const firstContinueBtn = Array.from(first.querySelectorAll('button')).find(b => b.textContent === 'Continue')!;
+    const firstCancelBtn = Array.from(first.querySelectorAll('button')).find(b => b.textContent === 'Cancel')!;
+
+    const secondContainer = document.createElement('div');
+    document.body.appendChild(secondContainer);
+    createForeignCityEntryPanel(secondContainer, {
+      cityName: 'Thebes', defenderName: 'Egypt', onConfirm: vi.fn(), onCancel: vi.fn(),
+    });
+
+    expect(document.querySelectorAll('#foreign-city-entry-panel')).toHaveLength(1);
+    firstContinueBtn.click();
+    firstCancelBtn.click();
+    expect(firstConfirm).not.toHaveBeenCalled();
+    expect(firstCancel).not.toHaveBeenCalled();
+  });
 });

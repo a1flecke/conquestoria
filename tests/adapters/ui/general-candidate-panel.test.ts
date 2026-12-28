@@ -121,4 +121,18 @@ describe('general candidate panel', () => {
     const crests = [...container.querySelectorAll('[data-general-portrait]')].map(c => c.innerHTML);
     expect(new Set(crests).size).toBe(3);
   });
+
+  it('ignores stale clicks from a replaced or detached candidate panel and deduplicates across containers', () => {
+    const firstChosen: string[] = [];
+    const firstPanel = createGeneralCandidatePanel(container, candidates, id => firstChosen.push(id));
+    const staleBtn = firstPanel.querySelector<HTMLButtonElement>('button[data-choice="gen_a"]')!;
+
+    const secondContainer = document.createElement('div');
+    document.body.appendChild(secondContainer);
+    createGeneralCandidatePanel(secondContainer, candidates, () => {});
+
+    expect(document.querySelectorAll('#general-candidate-panel')).toHaveLength(1);
+    staleBtn.click();
+    expect(firstChosen).toEqual([]);
+  });
 });

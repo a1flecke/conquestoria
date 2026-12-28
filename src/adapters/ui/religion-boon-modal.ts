@@ -19,6 +19,7 @@ export function createReligionBoonModal(
   config: ReligionBoonModalConfig,
 ): HTMLElement {
   container.querySelector('#religion-boon-modal')?.remove();
+  document.getElementById('religion-boon-modal')?.remove();
 
   const modal = document.createElement('div');
   modal.id = 'religion-boon-modal';
@@ -36,6 +37,9 @@ export function createReligionBoonModal(
 
   type BoonModalState = 'active' | 'resolved';
   let modalState: BoonModalState = 'active';
+  let wasConnected = false;
+  const isModalActive = (): boolean =>
+    modalState === 'active' && (wasConnected ? modal.isConnected : container.contains(modal));
   const boons: ReligionBoon[] = ['serenity', 'tithes', 'fervor'];
   for (const boon of boons) {
     const card = document.createElement('div');
@@ -55,7 +59,7 @@ export function createReligionBoonModal(
     button.style.width = '100%';
     button.dataset.chooseBoon = boon;
     button.addEventListener('click', () => {
-      if (modalState !== 'active') return;
+      if (!isModalActive()) return;
       modalState = 'resolved';
       config.onChooseBoon(boon);
     });
@@ -67,5 +71,6 @@ export function createReligionBoonModal(
   // A decision the player must make: focus enters, Tab stays inside, Escape does not dismiss it.
   markModal(modal);
   container.appendChild(modal);
+  wasConnected = modal.isConnected;
   return modal;
 }

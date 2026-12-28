@@ -11,6 +11,7 @@ export function createGeneralCandidatePanel(
   onChoose: (generalDefinitionId: string) => void,
 ): HTMLElement {
   container.querySelector('#general-candidate-panel')?.remove();
+  document.getElementById('general-candidate-panel')?.remove();
 
   const panel = document.createElement('div');
   panel.id = 'general-candidate-panel';
@@ -26,7 +27,11 @@ export function createGeneralCandidatePanel(
   intro.style.cssText = 'font-size:13px;opacity:0.8;margin:0 0 16px;';
   panel.appendChild(intro);
 
-  let fired = false;
+  type CandidateChoiceState = 'active' | 'resolved';
+  let choiceState: CandidateChoiceState = 'active';
+  let wasConnected = false;
+  const isPanelActive = (): boolean =>
+    choiceState === 'active' && (wasConnected ? panel.isConnected : container.contains(panel));
 
   for (const candidate of candidates) {
     const card = document.createElement('section');
@@ -46,8 +51,8 @@ export function createGeneralCandidatePanel(
     crest.removeAttribute('aria-label');
     button.prepend(crest);
     button.addEventListener('click', () => {
-      if (fired) return;
-      fired = true;
+      if (!isPanelActive()) return;
+      choiceState = 'resolved';
       panel.remove();
       onChoose(candidate.id);
     });
@@ -74,5 +79,6 @@ export function createGeneralCandidatePanel(
   // A required choice: no Escape; focus starts on the first candidate (#1459).
   markModal(panel, { initialFocus: panel.querySelector<HTMLElement>('button[data-choice]') });
   container.appendChild(panel);
+  wasConnected = panel.isConnected;
   return panel;
 }
