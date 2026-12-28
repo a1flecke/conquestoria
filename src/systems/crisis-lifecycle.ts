@@ -2,6 +2,7 @@
 import type { ActiveCrisis, GameState } from '@/core/types';
 import type { CrisisOutcome } from '@/core/types/world';
 import type { EventBus } from '@/kernel/event-bus';
+import { removeUnits } from './unit-removal-system';
 
 export function resolveCrisis(
   state: GameState,
@@ -22,13 +23,22 @@ function omitCityKey(record: Readonly<Record<string, number>> | undefined, cityI
   return rest;
 }
 
+/**
+ * A corsair fleet comes for one city and only its hunt gives it a purpose, so it leaves when that ends unfought, as it
+ * does when its target civilization dies. One that stayed lay idle until a load made a pirate faction of it (#2310).
+ */
+function huntedFleetSailsOff(state: GameState, crisis: ActiveCrisis, bus?: EventBus): GameState {
+  const fleet = crisis.huntEntityId ? state.pirateFleets?.[crisis.huntEntityId] : undefined;
+  return fleet ? removeUnits(state, [fleet.unitId], { reason: 'eliminated', bus }).state : state;
+}
+
 export function handleCityLeftCiv(state: GameState, cityId: string, bus?: EventBus): GameState {
   let nextState = state;
   for (const [crisisId, crisis] of Object.entries(state.activeCrises ?? {})) {
     if (!crisis.cityIds.includes(cityId)) continue;
     const cityIds = crisis.cityIds.filter(id => id !== cityId);
     if (cityIds.length === 0) {
-      nextState = resolveCrisis(nextState, crisisId, 'abandoned', bus);
+      nextState = huntedFleetSailsOff(resolveCrisis(nextState, crisisId, 'abandoned', bus), crisis, bus);
     } else {
       const updated: ActiveCrisis = {
         ...crisis,
