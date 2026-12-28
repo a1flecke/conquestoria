@@ -194,6 +194,12 @@ const beasts: Puzzle[] = [
     solved: run => hurt(run, 'prey'),
   },
   {
+    name: 'a hurt giant_boar does not throw its life away on a knight beside it',
+    turn: 'world',
+    board: () => wild('giant_boar', 'beast_boar', 'plains', at(5, 5), [piece('prey', 'knight', 'player', at(4, 5))], 45),
+    solved: run => untouched(run, 'prey') && unitOf(run.after, 'beast') !== undefined && distanceTo(run, 'beast', LAIR) === 0,
+  },
+  {
     name: 'a hurt giant_boar does not go hunting',
     turn: 'world',
     board: () => wild('giant_boar', 'beast_boar', 'plains', at(6, 5), [piece('prey', 'warrior', 'player', at(4, 5))], 50),

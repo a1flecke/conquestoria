@@ -82,6 +82,14 @@ describe('Scorecard v2 world actors', () => {
     expect(health.beastRegenRetreatRate).toEqual({ hits: 2, opportunities: 3, score: 66.667 });
   });
 
+  it('does not judge a beast killed before it did anything, but does one that died attacking (#2311)', () => {
+    const health = scoreNpcHealth([round({ actorUnits: [
+      actor({ kind: 'beast', healthBefore: 40, healthAfter: 0, homeDistanceBefore: 1, homeDistanceAfter: null }),
+      actor({ kind: 'beast', healthBefore: 40, healthAfter: 0, attacked: true, homeDistanceBefore: 1, homeDistanceAfter: null }),
+    ] })]);
+    expect(health.beastRegenRetreatRate).toEqual({ hits: 0, opportunities: 1, score: 0 });
+  });
+
   it('calls a barbarian far from every camp frozen after five still rounds', () => {
     const still = round({ actorUnits: [actor({ kind: 'barbarian', homeDistanceAfter: 9 })] });
     const health = scoreNpcHealth(Array.from({ length: 8 }, () => still));

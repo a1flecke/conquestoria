@@ -313,7 +313,16 @@ function actPack(pack: readonly Unit[], view: BeastLairView, turn: PackTurn): vo
     }
     if (state === 'pack-engage') {
       const target = focus && inReach(beast, focus) ? focus : own();
-      if (target) attack(beast, target);
+      if (!target) continue;
+      // A hurt beast does not throw its life away: it breaks off when the blow back would kill it for no kill.
+      if (beast.health < BEAST_WOUNDED_HEALTH) {
+        const outcome = senses.forecast(beast, target);
+        if (!outcome.attackerSurvived && outcome.defenderSurvived) {
+          moveToward(beast, lair.position);
+          continue;
+        }
+      }
+      attack(beast, target);
       continue;
     }
     if (state === 'patrol-lair') {
