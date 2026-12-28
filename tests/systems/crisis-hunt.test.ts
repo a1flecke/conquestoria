@@ -4,6 +4,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
 import { handleCityLeftCiv, processCrisisTurn } from '@/systems/crisis-system';
+import { removeDestroyedCity } from '@/systems/city-removal-records';
 import { migrateLegacyPirateFleets } from '@/engine/persistence/pirate-state-normalization';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { hexKey } from '@/kernel/hex-utils';
@@ -289,12 +290,15 @@ describe('hunt crisis — spawn orchestration (MR3)', () => {
 
   // lh-standard-medium: the hunted city was taken, the hunt ended, and its ship lay there until a load made a pirate
   // faction of it, so a reloaded game played on differently (#2310).
-  it('corsair-armada: the fleet sails off when its hunt ends because the city was lost', () => {
+  it.each([
+    ['lost', (hunted: GameState) => handleCityLeftCiv(hunted, 'c1', new EventBus())],
+    ['destroyed', (hunted: GameState) => removeDestroyedCity(hunted, 'c1')],
+  ])('corsair-armada: the fleet sails off when its hunt ends because the city was %s', (_fate, loseCity) => {
     const { state, crisisId } = makeHuntFixture({ flavorId: 'corsair-armada', includePirateFleet: true });
     const hunted = processCrisisTurn(state, new EventBus());
     const { id, unitId } = fixtureValue(hunted.pirateFleets![fixtureValue(hunted.activeCrises![crisisId]).huntEntityId!]);
 
-    const next = handleCityLeftCiv(hunted, 'c1', new EventBus());
+    const next = loseCity(hunted);
 
     expect(next.activeCrises?.[crisisId]).toBeUndefined();
     expect(next.pirateFleets?.[id]).toBeUndefined();
