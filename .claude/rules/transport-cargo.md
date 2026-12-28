@@ -34,6 +34,8 @@ Split out of `game-systems.md` (#2005): naval cargo and based aircraft. Why two 
 - Naval: both references agree, both endpoints live, same owner, cargo is a land non-transport unit aboard at most one
   ship, total `getUnitCargoSize` ≤ capacity, and cargo sits on the hull's tile. Air: the `airBase` host is a live city
   or carrier-capable hull of the same owner, on the aircraft's tile, and the roster fits `getAirBaseCapacity`.
+- Whatever can lower a civilization's air capacity (a lapsed Air Force Command, an airfield that changes owner) ends with
+  `fitAircraftToBases`: surplus aircraft move to a base with room, and only those without one are lost (#2310).
 - `normalizeCargoReciprocity` (`src/engine/persistence/migrations/steps/cargo-reciprocity.ts`, `CORRUPTION_REPAIRS`) repairs
   hand-edited saves: a trimmed land rider becomes a free unit on its tile; a based aircraft whose base is gone is
   removed (matching `resolveAirBaseLoss`).

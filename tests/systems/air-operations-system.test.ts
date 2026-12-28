@@ -26,6 +26,7 @@ import {
   getAirStrikeDenial,
   predictAirStrikeCityDamage,
 } from '@/systems/air-operations-system';
+import { expireNationalProjects, removeNationalProjectsHostedBy } from '@/systems/national-project-lapse';
 import { resolveUnitCityBombardment } from '@/systems/city-bombardment-system';
 import { isBombardmentSuppressingRegen } from '@/systems/city-siege-system';
 import { syncCarrierBasedAircraft } from '@/systems/air-base-state';
@@ -36,6 +37,7 @@ import { createEspionageCivState, createSpyFromUnit, setDisguise } from '@/syste
 import { projectUnitForPlayer } from '@/systems/espionage-stealth';
 import type { GameState, Unit } from '@/core/types';
 import { completeCivs } from '../helpers/complete-civs';
+import { techsThrough } from '../helpers/midgame-boards';
 
 describe('air-operation definitions', () => {
   it('gives every based aircraft its approved base, range, and mission contract', () => {
@@ -430,6 +432,51 @@ describe('air bases', () => {
     expect(result.state.units['air-1']).toMatchObject({ hasActed, airBase: { kind: 'city', cityId: 'reserve' }, position: { q: 4, r: 2 } });
     assertAirBaseIntegrity(result.state);
     assertCargoReciprocity(result.state);
+  });
+
+  describe('an airfield that loses its Air Force Command (#2310)', () => {
+    const commandedAirfield = (reserve: boolean, eraBuilt = 2): GameState => completeCivs({
+      ...state,
+      turn: 5,
+      map: { width: 10, height: 10, wrapsHorizontally: false, tiles: {} },
+      units: Object.fromEntries(['a', 'b', 'c', 'd'].map(id => [id, { ...biplane, id, health: id === 'c' ? 40 : 100 }])),
+      civilizations: { player: { cities: ['city-1', 'reserve'], units: ['a', 'b', 'c', 'd'], techState: { completed: techsThrough(5) } } },
+      cities: {
+        'city-1': { ...state.cities['city-1'], name: 'Nineveh', buildings: ['airfield'] },
+        reserve: { id: 'reserve', name: 'Nimrud', owner: 'player', position: { q: 4, r: 2 }, buildings: reserve ? ['airfield', 'air_force_command'] : ['air_force_command'] },
+      },
+      builtNationalProjects: { 'player:air_force_command': { civId: 'player', cityId: 'reserve', eraBuilt } },
+    } as unknown as GameState);
+    const messages = (next: GameState) => (next.notificationLog?.player ?? []).map(entry => entry.message);
+
+    it('moves the least fit aircraft to a base with room when the project ages out', () => {
+      const before = commandedAirfield(true);
+      assertAirBaseIntegrity(before);
+      const { state: next } = expireNationalProjects(before);
+      expect(next.units.c).toMatchObject({ airBase: { kind: 'city', cityId: 'reserve' }, position: { q: 4, r: 2 } });
+      expect(getAirBaseRoster(next, { kind: 'city', cityId: 'city-1' }).map(unit => unit.id)).toEqual(['a', 'b', 'd']);
+      expect(messages(next)).toEqual(['Biplane moved to another base: Nineveh now holds 3 aircraft.']);
+      assertAirBaseIntegrity(next);
+    });
+
+    it('loses only that aircraft, and says so, when no base has room', () => {
+      const { state: next } = expireNationalProjects(commandedAirfield(false));
+      expect(Object.keys(next.units)).toEqual(['a', 'b', 'd']);
+      expect(next.civilizations.player!.units).toEqual(['a', 'b', 'd']);
+      expect(messages(next)).toEqual(['Biplane was lost: Nineveh now holds 3 aircraft and no other base had room.']);
+      assertAirBaseIntegrity(next);
+    });
+
+    it('does the same when the city that hosts the project is lost', () => {
+      const next = removeNationalProjectsHostedBy(commandedAirfield(false), 'reserve');
+      expect(getAirBaseRoster(next, { kind: 'city', cityId: 'city-1' })).toHaveLength(3);
+      assertAirBaseIntegrity(next);
+    });
+
+    it('leaves every aircraft alone while the project stands', () => {
+      const before = commandedAirfield(true, 5);
+      expect(expireNationalProjects(before).state).toBe(before);
+    });
   });
 
   it('uses a deterministic one-third capture transition for based aircraft', () => {

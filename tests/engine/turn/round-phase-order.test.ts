@@ -89,7 +89,7 @@ import * as vassalage from '@/systems/diplomacy-vassalage';
 import * as movement from '@/systems/unit-movement-system';
 import * as pirates from '@/systems/pirate-system';
 import * as leagues from '@/systems/diplomacy-leagues';
-import * as nationalProjects from '@/systems/national-project-system';
+import * as nationalProjects from '@/systems/national-project-lapse';
 import * as victory from '@/systems/victory-system';
 import * as autoExplore from '@/systems/auto-explore-system';
 import * as pathfinding from '@/systems/unit-pathfinding';

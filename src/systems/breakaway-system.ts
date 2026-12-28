@@ -9,8 +9,9 @@ import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { settleStrandedUnits } from './unit-spawn-placement';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { isSpyUnitType } from '@/systems/spy-unit-types';
+import { fitAircraftToBases } from './air-base-loss';
 import { withNewOwner } from './unit-trained-movement-bonus';
-import { removeNationalProjectsHostedBy } from './national-project-system';
+import { removeNationalProjectsHostedBy } from './national-project-lapse';
 import { beginCityMaterialOccurrence, releaseCityMaterialCommitment } from './city-production-materials';
 import { releaseCapturedUnitCommitments } from './unit-removal-system';
 import {
@@ -276,7 +277,10 @@ export function createBreakawayFromCity(
 
   // The city's national projects leave the old owner with it, exactly as on a capture.
   const withLoyalSpiesOut = moveStrandedLoyalUnitsOut(
-    removeNationalProjectsHostedBy(handOverCity(beginCityMaterialOccurrence(nextState, cityId), cityId, breakawayId), cityId),
+    fitAircraftToBases(
+      removeNationalProjectsHostedBy(handOverCity(beginCityMaterialOccurrence(nextState, cityId), cityId, breakawayId), cityId),
+      breakawayId,
+    ),
     new Set([...cityTerritory, hexKey(city.position)]),
     previousOwner.id,
   );

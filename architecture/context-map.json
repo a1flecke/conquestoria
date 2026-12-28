@@ -790,6 +790,7 @@
         "src/systems/city-handover.ts",
         "src/systems/city-interaction.ts",
         "src/systems/city-removal-records.ts",
+        "src/systems/national-project-lapse.ts",
         "src/systems/civilization-elimination-system.ts",
         "src/systems/combat-reward-system.ts",
         "src/systems/settlement-system.ts",
