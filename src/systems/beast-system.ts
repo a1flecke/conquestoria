@@ -4,7 +4,8 @@ import { type BeastLairView, perceiveLocally, requireMajorCiv, withMajorCiv, wit
 import type { BeastHoardChoice, BeastId } from '@/core/types/world';
 import type { EventBus } from '@/kernel/event-bus';
 import { BEAST_DEFINITIONS, getBeastDefinitionByUnitType, type BeastDefinition } from '@/systems/beast-definitions';
-import { firstStepOnOpenRoute, hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
+import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
+import { chooseFocusTarget, routeNpcUnitFullTurn, type NpcWorldSenses } from './npc-tactics-shared';
 import { createRng } from '@/kernel/deterministic-rng';
 import { UNIT_DEFINITIONS, VETERANCY_TIERS } from '@/domain/roster';
 import { resolveCivilizationEra } from '@/domain/research';
@@ -77,7 +78,12 @@ export const LAIR_GROWTH_INTERVAL_TURNS = 10;
 export const LAIR_GROWTH_CAP = 5;
 export const LAIR_GROWTH_EXPERIENCE = 16;
 
-export interface BeastMoveOrder { unitId: string; toCoord: HexCoord }
+export interface BeastMoveOrder {
+  unitId: string;
+  toCoord: HexCoord;
+  movementCost: number;
+  stoppedByZoneOfControl: boolean;
+}
 export interface BeastAttackOrder { attackerUnitId: string; defenderUnitId: string }
 export interface BeastSpawnOrder { lairId: string; beastId: BeastId; position: HexCoord }
 export interface BeastAwakening { lairId: string; beastId: BeastId; position: HexCoord }
@@ -116,9 +122,9 @@ export function canUnitAttackBeast(attacker: Unit, target: Unit): BeastAttackEli
   return { allowed: false, reason: `Only ships and ranged units can fight the ${def.name}.` };
 }
 
-function nearestIntruder(map: GameMap, view: BeastLairView, from: HexCoord): Unit | undefined {
+function nearestIntruder(map: GameMap, prey: readonly Unit[], from: HexCoord): Unit | undefined {
   const elsewhere = (unit: Unit) => Number(isOnAnotherLandmass(map, from, unit.position));
-  return [...view.foreignUnits]
+  return [...prey]
     // straight-line: the nearest intruder within the leash, those on the beast's own landmass first
     .sort((a, b) => elsewhere(a) - elsewhere(b) || mapDistance(map, a.position, from) - mapDistance(map, b.position, from))[0];
 }
@@ -131,6 +137,7 @@ export function processBeasts(
   era: number | ((lair: BeastLair) => number),
   mode: BeastsMode,
   seed: number,
+  senses: NpcWorldSenses,
   // #994: hexes canonical movement legality would refuse to place a BEAST_OWNER unit on
   // (foreign city / barbarian camp / pirate coastal-enclave — `getBlockingMapEntityKeysForOwner`).
   // Optional, defaulting to none, so every pre-existing caller/test keeps its exact behavior;
@@ -194,140 +201,134 @@ export function processBeasts(
     return { updatedLairs, spawnOrders, moveOrders: [], attackOrders: [], awakenings, regenOrders };
   }
 
-  const lairByUnitId = new Map<string, BeastLair>();
-  for (const lair of updatedLairs) for (const id of lair.unitIds) lairByUnitId.set(id, lair);
-
-  for (const beast of beastUnits) {
-    if (
-      (typeof beast.health === 'number' && (!Number.isFinite(beast.health) || beast.health <= 0))
-      || !Number.isFinite(beast.movementPointsLeft)
-      || beast.movementPointsLeft <= 0
-    ) continue;
-    const lair = lairByUnitId.get(beast.id);
-    if (!lair) continue;
-    const def = BEAST_DEFINITIONS[lair.beastId];
-
-    const inLeash = (c: HexCoord) => mapDistance(map, c, lair.position) <= def.leashRadius;
-    const target = nearestIntruder(map, perceiveLocally('beast', map, intruderUnits, {
+  const unitsById = new Map(beastUnits.map(unit => [unit.id, unit]));
+  for (const lair of updatedLairs) {
+    const pack = lair.unitIds
+      .flatMap(id => unitsById.get(id) ?? [])
+      .filter(beast => isAlive(beast) && Number.isFinite(beast.movementPointsLeft) && beast.movementPointsLeft > 0)
+      .sort((a, b) => a.id.localeCompare(b.id));
+    if (pack.length === 0) continue;
+    const view = perceiveLocally('beast', map, intruderUnits, {
       actorId: lair.id,
       origins: [lair.position],
-      radius: def.leashRadius,
+      radius: BEAST_DEFINITIONS[lair.beastId].leashRadius,
       isOwn: owner => owner === BEAST_OWNER,
-    }), beast.position);
-
-    const attackRange = UNIT_DEFINITIONS[beast.type].attackProfile?.kind === 'ranged'
-      ? UNIT_DEFINITIONS[beast.type].attackProfile!.range
-      : 1;
-    if (target && mapDistance(map, target.position, beast.position) <= attackRange) {
-      attackOrders.push({ attackerUnitId: beast.id, defenderUnitId: target.id });
-      continue;
-    }
-
-    const goal = target ? target.position : lair.position;
-    if (hexKey(goal) === hexKey(beast.position)) continue;
-    const step = chooseBeastStepToward(
-      map,
-      beast.position,
-      goal,
-      def.unitType,
-      occupied,
-      blockedHexKeys,
-      inLeash,
-    );
-    if (step) {
-      occupied.delete(hexKey(beast.position));
-      occupied.set(hexKey(step), beast.id);
-      moveOrders.push({ unitId: beast.id, toCoord: step });
-    }
+    });
+    actPack(pack, view, { map, lair, occupied, blockedHexKeys, senses, moveOrders, attackOrders });
   }
 
   return { updatedLairs, spawnOrders, moveOrders, attackOrders, awakenings, regenOrders };
 }
 
-const BEAST_DETOUR_MAX_DEPTH = 6;
-const BEAST_DETOUR_MAX_VISITED = 36;
+/** Below this health a beast is too hurt to go hunting: it heads home unless prey is already within its reach. */
+const BEAST_WOUNDED_HEALTH = 60;
+/** Below this health it breaks off even a fight in front of it. */
+const BEAST_RETREAT_HEALTH = 40;
 
-export function chooseBeastStepToward(
-  map: GameMap,
-  from: HexCoord,
-  goal: HexCoord,
-  unitType: UnitType,
-  occupied: ReadonlyMap<string, string>,
-  blockedHexKeys: ReadonlySet<string>,
-  inLeash: (coord: HexCoord) => boolean,
-): HexCoord | null {
-  const startDist = mapDistance(map, from, goal);
-  if (startDist <= 0) return null;
-  const isStepOpen = (coord: HexCoord): boolean => {
+export type BeastState = 'patrol-lair' | 'stalk-hunt' | 'pack-engage' | 'retreat-regen';
+
+/** What one beast does this turn. Nothing is stored: health and what it senses say which. */
+export function classifyBeastState(health: number, preyInReach: boolean, preySensed: boolean): BeastState {
+  if (health < BEAST_RETREAT_HEALTH || (health < BEAST_WOUNDED_HEALTH && !preyInReach)) return 'retreat-regen';
+  if (preyInReach) return 'pack-engage';
+  return preySensed ? 'stalk-hunt' : 'patrol-lair';
+}
+
+function isAlive(unit: Unit): boolean {
+  return typeof unit.health !== 'number' || (Number.isFinite(unit.health) && unit.health > 0);
+}
+
+function beastAttackRange(beast: Unit): number {
+  const profile = UNIT_DEFINITIONS[beast.type].attackProfile;
+  return profile?.kind === 'ranged' ? profile.range : 1;
+}
+
+interface PackTurn {
+  map: GameMap;
+  lair: BeastLair;
+  /** Tile to the unit on it; updated as beasts move. */
+  occupied: Map<string, string>;
+  blockedHexKeys: ReadonlySet<string>;
+  senses: NpcWorldSenses;
+  moveOrders: BeastMoveOrder[];
+  attackOrders: BeastAttackOrder[];
+}
+
+/** One lair's beasts act together: they strike the same target, close on it from different sides, and fall back hurt. */
+function actPack(pack: readonly Unit[], view: BeastLairView, turn: PackTurn): void {
+  const { map, lair, occupied, senses } = turn;
+  const def = BEAST_DEFINITIONS[lair.beastId];
+  const prey = view.foreignUnits.filter(unit => isAlive(unit) && !senses.isHidden(unit));
+  const inReach = (beast: Unit, target: Unit) => mapDistance(map, target.position, beast.position) <= beastAttackRange(beast);
+  const stateOf = new Map(pack.map(beast => [
+    beast.id,
+    classifyBeastState(beast.health, prey.some(target => inReach(beast, target)), prey.length > 0),
+  ]));
+  const focus = chooseFocusTarget(
+    pack.filter(beast => stateOf.get(beast.id) === 'pack-engage'), prey, inReach, senses.forecast,
+  );
+  const attack = (beast: Unit, target: Unit) => turn.attackOrders.push({ attackerUnitId: beast.id, defenderUnitId: target.id });
+
+  const canEnter = (coord: HexCoord): boolean => {
     const key = hexKey(coord);
     const tile = map.tiles[key];
-    return Boolean(
-      tile
-      && isTerrainPassableForBeast(unitType, tile.terrain)
+    return Boolean(tile)
+      && isTerrainPassableForBeast(def.unitType, tile!.terrain)
       && !occupied.has(key)
-      && !blockedHexKeys.has(key)
-      && inLeash(coord),
-    );
+      && !turn.blockedHexKeys.has(key)
+      && mapDistance(map, coord, lair.position) <= def.leashRadius;
   };
-  const onRoute = firstStepOnOpenRoute(map, from, goal, isStepOpen);
-  if (onRoute) return onRoute;
+  const moveToward = (beast: Unit, goal: HexCoord): boolean => {
+    const route = routeNpcUnitFullTurn(map, beast, goal, {
+      canEnter,
+      stopsOn: senses.zoneOfControlKeys(beast),
+      // Wings pay one point a tile, whatever is under them.
+      ...(def.flying ? { stepCost: () => 1 } : {}),
+    });
+    if (!route) return false;
+    occupied.delete(hexKey(beast.position));
+    occupied.set(hexKey(route.destination), beast.id);
+    turn.moveOrders.push({
+      unitId: beast.id,
+      toCoord: route.destination,
+      movementCost: route.cost,
+      stoppedByZoneOfControl: route.stoppedByZoneOfControl,
+    });
+    return true;
+  };
 
-  const openStarts = mapNeighbors(map, from)
-    .filter(isStepOpen)
-    // straight-line: the fallback when no route inside the leash is found
-    .sort((a, b) =>
-      mapDistance(map, a, goal) - mapDistance(map, b, goal)
-      || a.q - b.q
-      || a.r - b.r);
-  const direct = openStarts[0];
-  if (direct && mapDistance(map, direct, goal) < startDist) {
-    return direct;
-  }
-  if (openStarts.length === 0) return null;
-
-  const visited = new Set<string>([hexKey(from)]);
-  const queue: Array<{ coord: HexCoord; firstStep: HexCoord; depth: number }> = [];
-  for (const step of openStarts) {
-    visited.add(hexKey(step));
-    queue.push({ coord: step, firstStep: step, depth: 1 });
-  }
-
-  let best: { firstStep: HexCoord; dist: number; depth: number } | null = null;
-  let head = 0;
-  while (head < queue.length && visited.size < BEAST_DETOUR_MAX_VISITED) {
-    const current = requireIndex(queue, head++);
-    if (current.depth >= BEAST_DETOUR_MAX_DEPTH) continue;
-    const nextNeighbors = mapNeighbors(map, current.coord)
-      // straight-line: neighbor order inside the bounded detour search
-      .sort((a, b) =>
-        mapDistance(map, a, goal) - mapDistance(map, b, goal)
-        || a.q - b.q
-        || a.r - b.r);
-    for (const next of nextNeighbors) {
-      const key = hexKey(next);
-      if (visited.has(key)) continue;
-      const isGoalTile = key === hexKey(goal);
-      if (!isGoalTile && !isStepOpen(next)) continue;
-      if (isGoalTile && !inLeash(next)) continue;
-      visited.add(key);
-      const nextDepth = current.depth + 1;
-      const dist = mapDistance(map, next, goal);
-      if (dist < startDist) {
-        if (
-          !best
-          || dist < best.dist
-          || (dist === best.dist && (nextDepth < best.depth
-            || (nextDepth === best.depth && (current.firstStep.q < best.firstStep.q
-              || (current.firstStep.q === best.firstStep.q && current.firstStep.r < best.firstStep.r)))))
-        ) {
-          best = { firstStep: current.firstStep, dist, depth: nextDepth };
-        }
-      }
-      if (isGoalTile || visited.size >= BEAST_DETOUR_MAX_VISITED) break;
-      queue.push({ coord: next, firstStep: current.firstStep, depth: nextDepth });
+  const claimed = new Set<string>();
+  for (const beast of pack) {
+    const state = stateOf.get(beast.id)!;
+    const reachable = prey.filter(target => inReach(beast, target));
+    const own = () => chooseFocusTarget([beast], reachable, inReach, senses.forecast);
+    if (state === 'retreat-regen') {
+      if (moveToward(beast, lair.position)) continue;
+      // At bay: a beast that heals strikes only to kill; one that cannot heal defends its den while it can.
+      const target = own();
+      if (!target) continue;
+      const outcome = senses.forecast(beast, target);
+      if (outcome.attackerSurvived && (!def.regenPerTurn || !outcome.defenderSurvived)) attack(beast, target);
+      continue;
     }
+    if (state === 'pack-engage') {
+      const target = focus && inReach(beast, focus) ? focus : own();
+      if (target) attack(beast, target);
+      continue;
+    }
+    if (state === 'patrol-lair') {
+      moveToward(beast, lair.position);
+      continue;
+    }
+    const quarry = focus ?? nearestIntruder(map, prey, beast.position);
+    if (!quarry) continue;
+    const flank = mapNeighbors(map, quarry.position)
+      .filter(coord => !claimed.has(hexKey(coord)) && canEnter(coord))
+      // straight-line: each beast of a pack takes the side of its quarry nearest to it
+      .sort((a, b) => mapDistance(map, beast.position, a) - mapDistance(map, beast.position, b) || a.q - b.q || a.r - b.r)[0];
+    if (flank) claimed.add(hexKey(flank));
+    if (!flank || !moveToward(beast, flank)) moveToward(beast, quarry.position);
   }
-  return best?.firstStep ?? null;
 }
 
 // ---- Slay rewards ----

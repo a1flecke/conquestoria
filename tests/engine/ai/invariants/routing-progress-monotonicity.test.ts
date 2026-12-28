@@ -8,7 +8,8 @@ import type { HexCoord, TerrainType } from '@/core/types';
 import type { WorkingState } from '@/core/working-state';
 import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
 import { processPurposefulBarbarians } from '@/systems/barbarian-system';
-import { chooseBeastStepToward } from '@/systems/beast-system';
+import { isTerrainPassableForBeast } from '@/systems/beast-system';
+import { routeNpcUnitFullTurn } from '@/systems/npc-tactics-shared';
 import { planPurposefulMinorCivTurn } from '@/systems/minor-civ-system';
 import { createMicroBoard, type MicroBoardOptions } from '../../../helpers/micro-board';
 import { addBoar, PROPERTY_SEED } from '../../../helpers/midgame-boards';
@@ -112,15 +113,16 @@ describe('routing progress (#2301)', () => {
     });
   });
 
-  // The beast's own step rule, unleashed: inside a real leash the walk is too short to need a way round.
+  // The router the beasts and pirates share, unleashed: inside a real leash the walk is too short to need a way round.
   test.prop([maze], { seed: PROPERTY_SEED, numRuns: 40 })('a beast walking back to its lair', spec => {
     const { goal, start, board } = setUp(spec, 4, 12);
     const state = board({ civs: empty });
     addBoar(state, goal);
     owned(state, 'units').boar!.position = { ...start };
 
-    walkIt(state, 'boar', at => hexKey(at) === hexKey(goal), () => chooseBeastStepToward(
-      state.map, state.units.boar!.position, goal, 'beast_boar', new Map(), new Set(), () => true,
-    ) ?? undefined);
+    walkIt(state, 'boar', at => hexKey(at) === hexKey(goal), () => routeNpcUnitFullTurn(
+      state.map, state.units.boar!, goal,
+      { canEnter: coord => isTerrainPassableForBeast('beast_boar', state.map.tiles[hexKey(coord)]!.terrain) },
+    )?.destination);
   });
 });

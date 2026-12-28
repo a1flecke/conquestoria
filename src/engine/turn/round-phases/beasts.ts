@@ -13,6 +13,7 @@ import {
   LAIR_GROWTH_EXPERIENCE,
 } from '@/systems/beast-system';
 import { BEAST_DEFINITIONS } from '@/systems/beast-definitions';
+import { createNpcWorldSenses } from '@/systems/npc-world-senses';
 import { deterministicCombatSeed, resolveCombat } from '@/systems/combat-system';
 import { buildCombatContextForDefender } from '@/systems/combat-context';
 import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';
@@ -83,6 +84,7 @@ function runBeasts(state: GameState, context: RoundPhaseContext): GameState {
       lair => resolveNeutralPressureEra(newState, lair.position) ?? 1,
       newState.beasts!.mode,
       beastSeed,
+      createNpcWorldSenses(newState, BEAST_OWNER),
       beastBlockedHexKeys,
       Object.values(newState.units),
     );
@@ -127,11 +129,13 @@ function runBeasts(state: GameState, context: RoundPhaseContext): GameState {
 
     // #994: a raw position write, not moveUnitWithZoneOfControl/executeUnitMove — safe only
     // because processBeasts already filtered every candidate step against beastBlockedHexKeys
-    // above (see .claude/rules/movement-actions.md's "World-actor step/spawn placement" section).
+    // above (see .claude/rules/movement-actions.md's "World-actor step/spawn placement" section). The route it chose
+    // already stopped at any zone of control (#2311).
     for (const move of beastResult.moveOrders) {
       const beast = newState.units[move.unitId];
       if (beast) {
-        newState = withUnit(newState, { ...beast, position: { ...move.toCoord }, movementPointsLeft: beast.movementPointsLeft - 1 });
+        const movementPointsLeft = move.stoppedByZoneOfControl ? 0 : Math.max(0, beast.movementPointsLeft - move.movementCost);
+        newState = withUnit(newState, { ...beast, position: { ...move.toCoord }, movementPointsLeft });
       }
     }
     for (const regen of beastResult.regenOrders) {
