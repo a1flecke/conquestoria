@@ -1662,4 +1662,34 @@ describe('a city-state answers the hostile it can march against (#2302)', () => 
     expect(Number.isFinite(fixtureValue(next.civilizations.player).gold)).toBe(true);
     expect(fixtureValue(next.civilizations.player).gold).toBeGreaterThan(0);
   });
+
+  it('ignores dead units on the city tile in processGuerrilla', async () => {
+    const { processGuerrilla } = await import('@/systems/minor-civ-system');
+    const state = createMicroBoard({
+      seed: 'mc-guerrilla-dead-occ', width: 10, height: 10, turn: 10,
+      civs: { player: { units: [] }, 'ai-1': { units: [] } },
+      minorCivs: [{ definitionId: 'sparta', at: { q: 5, r: 5 } }],
+    });
+    const mc = fixtureValue(state.minorCivs['mc-sparta']);
+    const city = fixtureValue(state.cities[mc.cityId]);
+    ownedDiplomacy(owned(state.minorCivs, 'mc-sparta')).atWarWith = ['player'];
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['mc-sparta'];
+    state.units = {
+      'dead-blocker': {
+        id: 'dead-blocker',
+        type: 'warrior',
+        owner: 'player',
+        position: city.position,
+        health: 0,
+        movementPointsLeft: 0,
+        experience: 0,
+        hasMoved: false,
+        hasActed: false,
+        isResting: false,
+      },
+    };
+    owned(state.minorCivs, 'mc-sparta').units = [];
+    const next = processGuerrilla(state, fixtureValue(state.minorCivs['mc-sparta']), bus);
+    expect(fixtureValue(next.minorCivs['mc-sparta']).units.length).toBe(1);
+  });
 });

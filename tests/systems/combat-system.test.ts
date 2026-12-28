@@ -807,4 +807,13 @@ describe('counter-attack range across a wrapping seam', () => {
     expect(seam.attackerDamage).toBe(plain.attackerDamage);
     expect(seam.defenderDamage).toBe(plain.defenderDamage);
   });
+
+  it('returns 0 in getHealthStrengthFactor for non-finite or non-positive health even with Bushido', async () => {
+    const { getHealthStrengthFactor } = await import('@/systems/combat-system');
+    const bushido = { type: 'bushido' as const };
+    expect(getHealthStrengthFactor({ health: Number.NaN }, bushido)).toBe(0);
+    expect(getHealthStrengthFactor({ health: Number.NEGATIVE_INFINITY }, bushido)).toBe(0);
+    expect(getHealthStrengthFactor({ health: 0 }, bushido)).toBe(0);
+    expect(getHealthStrengthFactor({ health: 30 }, bushido)).toBe(1);
+  });
 });

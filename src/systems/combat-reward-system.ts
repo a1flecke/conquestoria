@@ -386,7 +386,7 @@ function recordGeneralCareerCombatEvents(
   for (const id of [result.attackerId, result.defenderId]) {
     const u = preState.units[id];
     if (!u) continue;
-    if (u.lastStandHold && turn <= u.lastStandHold.expiresTurn) add(u.lastStandHold.generalDefinitionId, u.owner, 'last-stand');
+    if (u.lastStandHold && Number.isFinite(turn) && Number.isFinite(u.lastStandHold.expiresTurn) && turn <= u.lastStandHold.expiresTurn) add(u.lastStandHold.generalDefinitionId, u.owner, 'last-stand');
     if (u.seizeGrantedBy && u.seizeGrantedBy.turn === turn) add(u.seizeGrantedBy.generalDefinitionId, u.owner, 'seize');
   }
   if (influence.size === 0) return out;

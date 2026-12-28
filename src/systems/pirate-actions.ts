@@ -477,13 +477,14 @@ export function destroyPirateFaction(state: GameState, input: DestroyPirateFacti
   const unitIds = new Set(faction.shipIds);
   if (faction.headquarters.kind === 'deep-sea-flotilla') unitIds.add(faction.headquarters.flagshipUnitId);
   let nextState = removeUnits(state, unitIds, { reason: 'destroyed' }).state;
+  const updatedDestroyerCiv = majorDestroyer ? requireMajorCiv(nextState.civilizations, majorDestroyer, 'destroyPirateFaction') : null;
   nextState = {
     ...nextState,
-    civilizations: majorDestroyer ? {
+    civilizations: majorDestroyer && updatedDestroyerCiv ? {
       ...nextState.civilizations,
       [majorDestroyer]: {
-        ...requireMajorCiv(nextState.civilizations, majorDestroyer, 'destroyPirateFaction'),
-        gold: requireMajorCiv(nextState.civilizations, majorDestroyer, 'destroyPirateFaction').gold + bountyAwarded,
+        ...updatedDestroyerCiv,
+        gold: (Number.isFinite(updatedDestroyerCiv.gold) ? updatedDestroyerCiv.gold : 0) + bountyAwarded,
       },
     } : nextState.civilizations,
     pirates: { ...pirates, factions, intelByCiv, history: [...pirates.history, ...contractEntry, destroyedEntry] },

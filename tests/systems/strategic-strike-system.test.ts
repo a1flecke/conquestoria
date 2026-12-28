@@ -436,5 +436,17 @@ describe('getStrategicStrikePreviewEffect (#545 MR4 stage-2 preview)', () => {
       },
     });
     expect(getStrategicStrikePreviewEffect(nanCityHp, 'target', 'attacker')?.cityHpAfter).toBe(50);
+
+    const infGoldState = makeStrikeState({
+      civilizations: {
+        ...base.civilizations,
+        defender: { ...fixtureValue(base.civilizations.defender), gold: Number.NaN },
+      },
+    });
+    const afterInfGold = resolveStrategicStrike(infGoldState, 'attacker', 'target');
+    expect(afterInfGold.ok).toBe(true);
+    if (afterInfGold.ok) {
+      expect(Number.isFinite(fixtureValue(afterInfGold.state.civilizations.defender).gold)).toBe(false);
+    }
   });
 });

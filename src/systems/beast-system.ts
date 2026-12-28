@@ -543,7 +543,10 @@ export function applyHoardChoice(
   };
 
   if (choice === 'gold') {
-    next = withMajorCiv(next, civId, current => ({ ...current, gold: current.gold + preview.gold }));
+    next = withMajorCiv(next, civId, current => ({
+      ...current,
+      gold: (Number.isFinite(current.gold) ? current.gold : 0) + preview.gold,
+    }));
   } else if (choice === 'lore') {
     if (civ.techState.currentResearch) {
       next = applyResearchGain(next, civId, preview.lore, bus);
@@ -552,7 +555,10 @@ export function applyHoardChoice(
       // is no project to credit, so the prize pays its weight in gold — the same
       // fallback a village or a natural-wonder discovery uses — instead of banking
       // progress that startResearch later wipes (a chosen prize must never evaporate).
-      next = withMajorCiv(next, civId, current => ({ ...current, gold: current.gold + preview.lore }));
+      next = withMajorCiv(next, civId, current => ({
+        ...current,
+        gold: (Number.isFinite(current.gold) ? current.gold : 0) + preview.lore,
+      }));
     }
   } else {
     next = {
@@ -572,6 +578,8 @@ export function isCivUnitInBeastTerritory(state: GameState, civId: string): bool
   if (awakeLairs.length === 0) return false;
   for (const unit of Object.values(state.units)) {
     if (unit.owner !== civId) continue;
+    if (unit.transportId !== undefined || unit.airBase !== undefined) continue;
+    if (typeof unit.health === 'number' && (!Number.isFinite(unit.health) || unit.health <= 0)) continue;
     for (const lair of awakeLairs) {
       if (mapDistance(state.map, unit.position, lair.position) <= BEAST_DEFINITIONS[lair.beastId].leashRadius) return true;
     }

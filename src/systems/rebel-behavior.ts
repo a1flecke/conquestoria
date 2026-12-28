@@ -74,14 +74,14 @@ function senseBand(state: GameState, unit: Unit, city: City): Band {
     isOwn: owner => owner === REBELS,
   });
   const hostiles = view.foreignUnits
-    .filter(other => other.owner === city.owner && !other.transportId && !senses.isHidden(other))
+    .filter(other => other.owner === city.owner && !other.transportId && !other.airBase && Number.isFinite(other.health) && other.health > 0 && !senses.isHidden(other))
     .sort((a, b) => a.id.localeCompare(b.id));
   return { unit, city, hostiles, soldiers: hostiles.filter(isSoldier), senses };
 }
 
 function canStandFor(state: GameState, band: Band): (coord: HexCoord) => boolean {
   const occupied = new Set(Object.values(state.units)
-    .filter(other => other.id !== band.unit.id && !other.transportId)
+    .filter(other => other.id !== band.unit.id && !other.transportId && !other.airBase && Number.isFinite(other.health) && other.health > 0)
     .map(other => hexKey(other.position)));
   const blocked = getBlockingMapEntityKeysForOwner(state, REBELS);
   const cities = new Set(Object.values(state.cities).map(city => hexKey(city.position)));

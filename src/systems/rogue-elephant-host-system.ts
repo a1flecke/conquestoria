@@ -80,7 +80,9 @@ function hasActiveTargetedWorldPressure(state: GameState, targetCivId: string): 
 }
 
 function findHostSpawnPositions(state: GameState, targetCivId: string, unitCount: number) {
-  const occupied = new Set(Object.values(state.units).filter(unit => !unit.transportId).map(unit => hexKey(unit.position)));
+  const occupied = new Set(Object.values(state.units)
+    .filter(unit => !unit.transportId && !unit.airBase && Number.isFinite(unit.health) && unit.health > 0)
+    .map(unit => hexKey(unit.position)));
   // The Host never appears on a camp or pirate stronghold (#994: world actors consult the canonical blocker set).
   const blocked = getBlockingMapEntityKeysForOwner(state, CRISIS_FORCE_OWNER);
   return Object.values(state.cities)

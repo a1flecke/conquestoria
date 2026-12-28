@@ -262,15 +262,18 @@ export function recordRouteOnlyAllowance(
 }
 
 export function hasRouteOnlyAllowance(state: GameState, routeId: string, civId: string): boolean {
+  if (!Number.isFinite(state.turn)) return false;
   return permissionsOf(state).routeAllowances.some(allowance =>
-    allowance.routeId === routeId && allowance.civId === civId && state.turn < allowance.expiresOnTurn);
+    allowance.routeId === routeId && allowance.civId === civId && Number.isFinite(allowance.expiresOnTurn) && state.turn < allowance.expiresOnTurn);
 }
 
 /** Drops every allowance whose recorded boundary has passed. */
 export function pruneExpiredRouteAllowances(state: GameState): GameState {
   const permissions = state.commercePermissions;
   if (!permissions || permissions.routeAllowances.length === 0) return state;
-  const kept = permissions.routeAllowances.filter(allowance => state.turn < allowance.expiresOnTurn);
+  const kept = Number.isFinite(state.turn)
+    ? permissions.routeAllowances.filter(allowance => Number.isFinite(allowance.expiresOnTurn) && state.turn < allowance.expiresOnTurn)
+    : [];
   if (kept.length === permissions.routeAllowances.length) return state;
   return { ...state, commercePermissions: { ...permissions, routeAllowances: kept } };
 }

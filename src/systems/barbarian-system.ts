@@ -528,7 +528,7 @@ export function processPurposefulBarbarians(state: GameState): PurposefulBarbari
           && mayTurnOn(city.owner)
           && canMarchTo(city.position)
           && sensedByCamp(state, camp, assigned, city.position)
-          && (city.hp ?? 100) <= Math.max(40, camp.strength * 10))
+          && (typeof city.hp === 'number' && Number.isFinite(city.hp) ? city.hp : 100) <= Math.max(40, camp.strength * 10))
         // straight-line: nearest among cities already filtered to the camp landmass
         .sort((a, b) =>
           mapDistance(state.map, camp.position, a.position) - mapDistance(state.map, camp.position, b.position)

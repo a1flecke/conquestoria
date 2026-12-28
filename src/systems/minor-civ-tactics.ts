@@ -286,7 +286,7 @@ export function planPurposefulMinorCivTurn(
       canUnitAttackTarget(state, attacker, target.position, { requireVisibility: false }).ok
       // A badly hurt soldier only takes a blow that finishes the fight.
       && isWorthStriking(attacker, target, senses.forecast,
-        attacker.health < profile.retreatHealthPercent ? Number.POSITIVE_INFINITY : MINOR_MIN_TRADE[challenge]),
+        !Number.isFinite(attacker.health) || attacker.health < profile.retreatHealthPercent ? Number.POSITIVE_INFINITY : MINOR_MIN_TRADE[challenge]),
     senses.forecast,
   );
   for (const strike of strikes) {
@@ -300,7 +300,7 @@ export function planPurposefulMinorCivTurn(
     if (striking.has(unit.id)) continue;
     const fromCity = mapDistance(state.map, unit.position, city.position);
     const guarding = unit.id === guardId;
-    const falling = unit.health < profile.retreatHealthPercent;
+    const falling = !Number.isFinite(unit.health) || unit.health < profile.retreatHealthPercent;
     if (guarding && threats.length > 0) {
       // A soldier in the city is what stops it being walked into.
       if (hexKey(unit.position) !== hexKey(city.position)) march(unit, city.position, 0);

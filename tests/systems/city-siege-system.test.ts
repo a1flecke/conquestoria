@@ -857,9 +857,31 @@ describe('#1830 minor-civ city siege HP regeneration', () => {
     expect(afterRegen.cities['mc-city']!.hp).toBe(60);
   });
 
-  it('sanitizes non-finite city population and HP in getCityIntrinsicStrength and cityHpDefenseScale', () => {
-    const { city } = makeCityAndCiv({ population: Number.NaN, buildings: [], hp: Number.NaN });
+  it('sanitizes non-finite city population and HP in getCityIntrinsicStrength, cityHpDefenseScale, siege damage, and regen', () => {
+    const { city, ownerCiv } = makeCityAndCiv({ population: Number.NaN, buildings: [], hp: Number.NaN });
     expect(getCityIntrinsicStrength(city, [], 'land')).toBe(2);
     expect(cityHpDefenseScale(city)).toBe(1);
+    const siege = resolveCitySiegeDamage({
+      city,
+      ownerCiv,
+      rawDamage: 20,
+      attackerDomain: 'land',
+      hasGarrison: false,
+      isOwnersLastCity: false,
+      era: 1,
+      challenge: 'standard',
+    });
+    expect(siege.newHp).toBe(80);
+    expect(siege.outcome).toBe('damaged');
+    const regenState = {
+      turn: 5,
+      cities: { [city.id]: city },
+      civilizations: { [ownerCiv.id]: ownerCiv },
+      minorCivs: {},
+      units: {},
+      map: { width: 10, height: 10, tiles: {}, wrapsHorizontally: false, rivers: [] },
+    } as unknown as GameState;
+    expect(isCityHpRegenerating(regenState, city)).toBe(false);
+    expect(applyCityHpRegeneration(regenState)).toBe(regenState);
   });
 });

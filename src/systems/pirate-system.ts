@@ -272,8 +272,9 @@ function choosePurposefulMoveDestination(
   const path = approaches[0]?.path;
   if (!path || path.length <= 1) return null;
   const occupied = new Set(Object.values(state.units)
-    .filter(candidate => candidate.id !== unit.id && !candidate.transportId)
+    .filter(candidate => candidate.id !== unit.id && !candidate.transportId && !candidate.airBase && Number.isFinite(candidate.health) && candidate.health > 0)
     .map(candidate => hexKey(candidate.position)));
+  if (!Number.isFinite(unit.movementPointsLeft)) return null;
   let cost = 0;
   const reachable: HexCoord[] = [];
   for (let index = 1; index < path.length; index++) {
@@ -730,7 +731,7 @@ export function processPiratesForCompletedRound(
     if (!city) continue;
     const ownerCiv = nextState.civilizations[city.owner];
     if (!ownerCiv) continue;
-    const beforeHp = city.hp ?? 100;
+    const beforeHp = typeof city.hp === 'number' && Number.isFinite(city.hp) ? city.hp : 100;
 
     const result = resolveCitySiegeDamage({
       city,
@@ -744,7 +745,7 @@ export function processPiratesForCompletedRound(
     });
     const batteryTarget = (nextState.pirates?.factions[siege.factionId]?.shipIds ?? [])
       .map(id => nextState.units[id])
-      .filter((unit): unit is Unit => Boolean(unit))
+      .filter((unit): unit is Unit => Boolean(unit && !unit.transportId && !unit.airBase && Number.isFinite(unit.health) && unit.health > 0))
       // straight-line: picks which ship a city battery fires on, a range question
       .sort((left, right) => {
         const distance = (unit: Unit) => mapDistance(nextState.map, unit.position, city.position);

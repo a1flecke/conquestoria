@@ -123,7 +123,10 @@ export function resolveStrategicStrike(
 
   const goldLost = getStrikeGoldLoss(targetCiv.gold, hasGarrison);
   if (goldLost > 0) {
-    nextState = withMajorCiv(nextState, targetCiv.id, current => ({ ...current, gold: Math.max(0, current.gold - goldLost) }));
+    nextState = withMajorCiv(nextState, targetCiv.id, current => ({
+      ...current,
+      gold: Math.max(0, (Number.isFinite(current.gold) ? current.gold : 0) - goldLost),
+    }));
   }
 
   const fallout = applyStrategicFallout(nextState, targetCity.position, targetCiv.id);

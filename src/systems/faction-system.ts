@@ -121,7 +121,7 @@ export function processFactionTurn(state: GameState, bus: EventBus): GameState {
         nextState = withCity(nextState, updated);
         bus.emit('faction:unrest-resolved', { cityId, owner: city.owner });
       } else {
-        updated = { ...updated, unrestTurns: updated.unrestTurns + 1 };
+        updated = { ...updated, unrestTurns: (Number.isFinite(updated.unrestTurns) ? updated.unrestTurns : 0) + 1 };
         if (updated.unrestTurns >= REVOLT_UNREST_TURNS) {
           updated = { ...updated, unrestLevel: 2, unrestTurns: 0 };
           nextState = withCity(nextState, updated);
@@ -137,14 +137,19 @@ export function processFactionTurn(state: GameState, bus: EventBus): GameState {
     } else {
       // Revolt: resolve when rebels nearby are defeated AND pressure drops or city garrisoned (#1940)
       const nearbyRebels = Object.values(nextState.units).filter(
-        u => u.owner === 'rebels' && mapDistance(nextState.map, u.position, city.position) <= REVOLT_REBEL_RADIUS,
+        u => u.owner === 'rebels'
+          && !u.transportId
+          && !u.airBase
+          && Number.isFinite(u.health)
+          && u.health > 0
+          && mapDistance(nextState.map, u.position, city.position) <= REVOLT_REBEL_RADIUS,
       );
       if (nearbyRebels.length === 0 && (pressure <= UNREST_TRIGGER_PRESSURE || canGarrisonCity(cityId, nextState))) {
         updated = { ...updated, unrestLevel: 0, unrestTurns: 0 };
         nextState = withCity(nextState, updated);
         bus.emit('faction:unrest-resolved', { cityId, owner: city.owner });
       } else {
-        updated = { ...updated, unrestTurns: updated.unrestTurns + 1 };
+        updated = { ...updated, unrestTurns: (Number.isFinite(updated.unrestTurns) ? updated.unrestTurns : 0) + 1 };
         nextState = withCity(nextState, updated);
         if (updated.unrestTurns >= BREAKAWAY_REVOLT_TURNS) {
           nextState = createBreakawayFromCity(nextState, cityId, bus);

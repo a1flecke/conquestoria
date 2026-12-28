@@ -2468,6 +2468,48 @@ describe('Imperial Levy (#1338)', () => {
       { label: 'Empire overextension', amount: -5 },
     ];
     expect(getUnrestReliefRows(courthouseCity, base, nanRows)).toEqual([]);
+
+    const { appeaseFaction } = await import('@/systems/faction-commands');
+    const nanAppeaseBase = {
+      ...base,
+      civilizations: {
+        ...base.civilizations,
+        player: { ...fixtureValue(base.civilizations.player), gold: 500 },
+      },
+      cities: {
+        ...base.cities,
+        'city-1': { ...fixtureValue(base.cities['city-1']), unrestLevel: 1 as const, unrestTurns: Number.NaN },
+      },
+    };
+    const appeased = appeaseFaction(nanAppeaseBase, 'city-1', 'player');
+    expect(appeased.ok).toBe(true);
+    expect(fixtureValue(appeased.state.cities['city-1']).unrestTurns).toBe(0);
+
+    const deadRebelState = {
+      ...base,
+      cities: {
+        ...base.cities,
+        'city-1': { ...fixtureValue(base.cities['city-1']), unrestLevel: 2 as const, unrestTurns: 1 },
+      },
+      units: {
+        ...base.units,
+        'dead-rebel': {
+          id: 'dead-rebel',
+          type: 'warrior' as const,
+          owner: 'rebels',
+          position: fixtureValue(base.cities['city-1']).position,
+          health: 0,
+          movementPointsLeft: 0,
+          experience: 0,
+          hasMoved: false,
+          hasActed: false,
+          isResting: false,
+        },
+      },
+    };
+    const { processFactionTurn } = await import('@/systems/faction-system');
+    const resolved = processFactionTurn(deadRebelState, new EventBus());
+    expect(fixtureValue(resolved.cities['city-1']).unrestLevel).toBe(0);
   });
 });
 

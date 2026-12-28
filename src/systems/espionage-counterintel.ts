@@ -254,7 +254,7 @@ export function getOperationAttribution(
   if (viewerId !== event.targetCivId) return 'unknown';
   const viewerEsp = state.espionage?.[viewerId];
   const threats = Object.values(viewerEsp?.detectedThreats ?? {});
-  if (threats.some(t => t.foreignCivId === event.civId && t.cityId === event.cityId && t.expiresOnTurn >= state.turn)) return 'confirmed';
+  if (threats.some(t => t.foreignCivId === event.civId && t.cityId === event.cityId && Number.isFinite(t.expiresOnTurn) && Number.isFinite(state.turn) && t.expiresOnTurn >= state.turn)) return 'confirmed';
   const actorSpies = Object.values(state.espionage?.[event.civId]?.spies ?? {});
   if (actorSpies.some(s => s.status === 'captured' && s.targetCivId === viewerId && s.targetCityId === event.cityId)) return 'confirmed';
   if (Object.values(viewerEsp?.spies ?? {}).some(s => s.status === 'embedded' && s.targetCityId === event.cityId)) return 'suspected';

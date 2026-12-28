@@ -167,7 +167,7 @@ export function checkAndApplyPromotion(
   lastMissionType: SpyMissionType,
 ): Spy {
   if (spy.promotion !== undefined) return spy;          // already promoted
-  if (spy.experience < PROMOTION_XP_THRESHOLD) return spy;
+  if (!Number.isFinite(spy.experience) || spy.experience < PROMOTION_XP_THRESHOLD) return spy;
 
   let promotion: SpyPromotion;
   if (INFILTRATOR_MISSIONS.has(lastMissionType)) {
@@ -329,7 +329,7 @@ export function attemptInfiltration(
       cityVisionTurnsLeft: 5,
       cooldownTurns: 0,
       position: { ...targetPosition },
-      experience: Math.min(100, spy.experience + 5),
+      experience: Math.min(100, (Number.isFinite(spy.experience) ? spy.experience : 0) + 5),
     };
     return {
       civEsp: { ...state, spies: { ...state.spies, [spyId]: updatedSpy } },

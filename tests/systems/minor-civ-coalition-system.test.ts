@@ -305,6 +305,26 @@ describe('coalition war activation and grievance lifecycle (Round 3)', () => {
       };
       const processed = processMinorCivCoalitionsTurn(stalledState);
       expect(processed.minorCivCoalitions?.['coal-inf']?.status).not.toBe('forming');
+
+      const firstMember = state.minorCivs[memberIds[0]!];
+      if (firstMember && state.cities[firstMember.cityId]) {
+        const nanPopState: GameState = {
+          ...state,
+          cities: {
+            ...state.cities,
+            [firstMember.cityId]: { ...fixtureValue(state.cities[firstMember.cityId]), population: Number.NaN },
+          },
+          minorCivRegionalCooldowns: {
+            'cd-inf': {
+              targetCivId: 'player',
+              memberIds,
+              cooldownUntil: Number.POSITIVE_INFINITY,
+            },
+          },
+        };
+        const afterNan = processMinorCivCoalitionsTurn(nanPopState);
+        expect(afterNan.turn).toBe(state.turn);
+      }
     }
   });
 });

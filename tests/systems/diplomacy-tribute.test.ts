@@ -571,6 +571,15 @@ describe('tribute payments and lifecycle (#1334)', () => {
       weight: 1,
     });
     expect(getTributeDemandEligibility(infEventState, DEMANDER, TARGET).ok).toBe(true);
+
+    const nanTermsState = signed(makeState());
+    for (const civId of [DEMANDER, TARGET]) {
+      for (const treaty of owned(owned(nanTermsState.civilizations, civId), 'diplomacy').treaties) {
+        if (treaty.type === 'tribute') treaty.turnsRemaining = Number.NaN;
+      }
+    }
+    const settledNanTerms = settleTributeForCiv(nanTermsState, TARGET);
+    expect(settledNanTerms.events.some(e => e.type === 'diplomacy:tribute-ended' && e.data.reason === 'expired')).toBe(true);
   });
 });
 

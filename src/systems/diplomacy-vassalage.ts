@@ -175,7 +175,9 @@ export function processVassalageTurn(state: GameState, bus: EventBus): GameState
     const ticked = processProtectionTimers({ ...civ.diplomacy, vassalage: { ...civ.diplomacy.vassalage, protectionTimers: timers } });
     next = withDiplomacy(next, vassalId, ticked);
     for (const timer of timers) {
-      if (timer.turnsRemaining <= 1) bus.emit('diplomacy:protection-failed', { overlordId, vassalId, attackerId: timer.attackerCivId });
+      if (!Number.isFinite(timer.turnsRemaining) || timer.turnsRemaining <= 1) {
+        bus.emit('diplomacy:protection-failed', { overlordId, vassalId, attackerId: timer.attackerCivId });
+      }
     }
     if (ticked.vassalage.protectionScore <= 20) {
       const result = endVassalage(ticked, requireMajorCiv(next.civilizations, overlordId, 'processVassalageTurn').diplomacy, vassalId, overlordId);

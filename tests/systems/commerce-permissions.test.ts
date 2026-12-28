@@ -387,4 +387,28 @@ describe('migrateCommercePermissions (#1499 MR02, schema 33)', () => {
     const scrubbed = scrubUnpermittedRoutes(destroyedMinor).state;
     expect(scrubbed.marketplace?.tradeRoutes).toEqual([]);
   });
+
+  it('rejects and prunes route-only allowances when expiresOnTurn or state.turn is non-finite', async () => {
+    const { hasRouteOnlyAllowance, pruneExpiredRouteAllowances } = await import('@/systems/commerce-permissions');
+    const base = makeState({ minorRelationship: 10 });
+    const withNanExpiry: GameState = {
+      ...base,
+      commercePermissions: {
+        resourceExportGrants: [],
+        routeAllowances: [{ routeId: 'r-nan', civId: 'alpha', grantedOnTurn: 1, expiresOnTurn: Number.NaN }],
+      },
+    };
+    expect(hasRouteOnlyAllowance(withNanExpiry, 'r-nan', 'alpha')).toBe(false);
+    expect(pruneExpiredRouteAllowances(withNanExpiry).commercePermissions?.routeAllowances).toEqual([]);
+
+    const withNanTurn: GameState = {
+      ...base,
+      turn: Number.NaN,
+      commercePermissions: {
+        resourceExportGrants: [],
+        routeAllowances: [{ routeId: 'r-ok', civId: 'alpha', grantedOnTurn: 1, expiresOnTurn: 99 }],
+      },
+    };
+    expect(hasRouteOnlyAllowance(withNanTurn, 'r-ok', 'alpha')).toBe(false);
+  });
 });
