@@ -1,6 +1,7 @@
 import { requireIndex } from '@/kernel/record-entry';
 import type { PacingBand, PacingMetadata, Tech, TrainableUnitEntry } from '@/core/types';
-import { BUILDINGS, TRAINABLE_UNITS } from '@/systems/city-system';
+import { BUILDINGS } from '@/systems/city-building-catalog';
+import { TRAINABLE_UNITS } from '@/systems/city-unit-catalog';
 import { getTerminalCombatUnitReasons } from '@/domain/roster';
 import {
   type EraPacingProfile,

@@ -1,7 +1,8 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import type { GameState } from '@/core/types';
-import { getNationalProjectMultiplier, getNationalProjectCivYieldBonus, getReservedNationalProjectKeys, chooseCircularManufacturingMaterial, getCircularManufacturingMaterial } from '@/systems/national-project-system';
+import { getNationalProjectMultiplier, getNationalProjectCivYieldBonus, getReservedNationalProjectKeys } from '@/systems/national-project-system';
+import { chooseCircularManufacturingMaterial, getCircularManufacturingMaterial } from '@/systems/soft-material-terms';
 import { expireNationalProjects, normalizeNationalProjects, removeNationalProjectsHostedBy } from '@/systems/national-project-lapse';
 
 function makeState(overrides: Partial<GameState> = {}): GameState {
@@ -343,10 +344,6 @@ describe('manhattan_project milestone permanence (#545)', () => {
   });
 
   it('clears Circular Manufacturing material choice when its host city loses the project or normalizes stale choices', async () => {
-    const {
-      chooseCircularManufacturingMaterial,
-      getCircularManufacturingMaterial,
-    } = await import('@/systems/national-project-system');
     const base = makeState({
       era: 12,
       cities: {
@@ -378,7 +375,6 @@ describe('manhattan_project milestone permanence (#545)', () => {
   });
 
   it('ignores stale foreign city IDs in getReservedNationalProjectKeys and rejects eliminated civs in chooseCircularManufacturingMaterial', async () => {
-    const { getReservedNationalProjectKeys, chooseCircularManufacturingMaterial } = await import('@/systems/national-project-system');
     const state = makeState({
       era: 12,
       civilizations: {
@@ -402,7 +398,7 @@ describe('manhattan_project milestone permanence (#545)', () => {
 
     expect(getReservedNationalProjectKeys(state, 'p1').has('p1:manhattan_project')).toBe(false);
     expect(() => chooseCircularManufacturingMaterial(state, 'p1', 'aluminum')).toThrow();
-    const { getCircularManufacturingMaterial, getActiveNationalProjectsForCiv } = await import('@/systems/national-project-system');
+    const { getActiveNationalProjectsForCiv } = await import('@/systems/national-project-system');
     expect(getCircularManufacturingMaterial(state, 'p1')).toBeUndefined();
     expect(getActiveNationalProjectsForCiv(state, 'p1')).toEqual([]);
     expect(getNationalProjectCivYieldBonus(state, 'p1')).toEqual({});

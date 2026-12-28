@@ -1,6 +1,6 @@
 import type { WorkingState } from '@/core/working-state';
 import type { GameState } from '@/core/types';
-import { CIRCULAR_MANUFACTURING_MATERIALS } from '@/systems/national-project-system';
+import { CIRCULAR_MANUFACTURING_MATERIALS } from '@/systems/soft-material-terms';
 
 /**
  * Schema 7 — persist only valid, actually-built Circular Manufacturing choices.

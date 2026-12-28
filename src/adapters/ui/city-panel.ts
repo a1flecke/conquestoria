@@ -27,7 +27,7 @@ import { buildCityRouteRows, getOutgoingRoutesForCity } from './trade-route-pres
 import {
   getCircularManufacturingMaterial,
   CIRCULAR_MANUFACTURING_MATERIALS,
-} from '@/systems/national-project-system';
+} from '@/systems/soft-material-terms';
 import {
   getCompactLegendaryWonderEntriesForCity,
   getLegendaryWonderPresentationForCity,
