@@ -136,7 +136,7 @@ describe('the best joint attack on a tile (#2308)', () => {
       return chainOn(state, targetAt(state, q, 5), contextOf(state, { postOf: () => post, ...more }));
     };
     const guarded = (pieces: Piece[], q: number, raiders: string[], more: Partial<ChainContext> = {}): KillChain | null =>
-      chainWith(pieces, q, city => (raiders.length > 0 ? { city, raiders: new Set(raiders), worth: 8 } : undefined), more);
+      chainWith(pieces, q, city => (raiders.length > 0 ? { city, raiders: new Set(raiders), worth: 8, atStake: 8 } : undefined), more);
 
     it('leaves the city only for a fight that rids it of everybody who could walk in', () => {
       // Three tiles off: the archer has to step out to reach it.
@@ -147,7 +147,7 @@ describe('the best joint attack on a tile (#2308)', () => {
 
     it('leaves one that no enemy in view could enter for a fight worth more than the risk, and for no other', () => {
       const pieces = [piece('guard', 'archer', ME, HOME), piece('weak', 'warrior', 'player', at(5, 5), 10)];
-      const watched = (worth: number) => chainWith(pieces, 5, city => ({ city, raiders: new Set(), worth }));
+      const watched = (worth: number) => chainWith(pieces, 5, city => ({ city, raiders: new Set(), worth, atStake: worth }));
       expect(blows(watched(1))).toEqual(['guard attack']);
       expect(watched(20)).toBeNull();
     });
@@ -162,6 +162,17 @@ describe('the best joint attack on a tile (#2308)', () => {
       const [hurt, near] = [piece('guard', 'swordsman', ME, HOME, 15), piece('raider', 'swordsman', 'player', at(3, 5))];
       expect(worth(hurt, near, [])).toBeGreaterThan(0);
       expect(worth(hurt, near, ['raider', 'other'])).toBeLessThan(worth(hurt, near, []));
+    });
+
+    it('does not spend on a blow the health it needs to hold the city (#2310)', () => {
+      const inside = { stances: () => [HOME], quiet: () => 10 };
+      const lost = (health: number): number => {
+        const pieces = [piece('guard', 'swordsman', ME, HOME, health), piece('raider', 'swordsman', 'player', at(3, 5))];
+        const worth = (raiders: string[]) => guarded(pieces, 3, raiders, inside)?.worth ?? 0;
+        return worth([]) - worth(['raider']);
+      };
+      expect(lost(100)).toBeLessThan(0.5);
+      expect(lost(45)).toBeGreaterThan(1);
     });
   });
 

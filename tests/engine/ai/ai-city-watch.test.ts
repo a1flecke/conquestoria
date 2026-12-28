@@ -65,7 +65,18 @@ describe('who stands in a city an enemy could walk into (#2308)', () => {
     expect(posted([...both, piece('raider', 'knight', 'player', NEAR)])).toEqual(['good']);
   });
 
-  it('asks nobody where one stands that is not free to leave', () => {
+  it('sends help to a wounded soldier that cannot leave, and as many as it takes to hold (#2310)', () => {
+    const [spare, raider] = [piece('spare', 'swordsman', ME, at(6, 5)), piece('raider', 'swordsman', 'player', NEAR)];
+    expect(posted([piece('guard', 'swordsman', ME, HOME, 10), spare, raider], {}, ['guard'])).toEqual(['spare']);
+    const wounded = ['one', 'two'].map(id => piece(id, 'swordsman', ME, HOME, 10));
+    expect(posted([...wounded, spare, raider])).toEqual(['spare']);
+    const pair = (type: 'warrior' | 'swordsman'): Piece[] => [piece('guard', type, ME, HOME), piece('spare', type, ME, at(6, 5))];
+    const second = piece('raider-2', 'swordsman', 'player', at(4, 4));
+    expect(posted([...pair('warrior'), raider, second]).sort()).toEqual(['guard', 'spare']);
+    expect(posted([...pair('swordsman'), raider, second])).toHaveLength(1);
+  });
+
+  it('asks nobody where one stands that is not free to leave and will hold', () => {
     const pieces = [guard, piece('spare', 'warrior', ME, at(6, 5)), piece('raider', 'swordsman', 'player', NEAR)];
     expect(posted(pieces, {}, ['guard'])).toEqual([]);
     const state = board(pieces);

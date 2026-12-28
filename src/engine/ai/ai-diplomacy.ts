@@ -513,10 +513,11 @@ export function applyAiMinorCivGifts(
   const decisions = evaluateMinorCivDiplomacy(
     personality, candidates, civId, requireMajorCiv(state.civilizations, civId, 'applyAiMinorCivGifts').gold, posture,
   );
+  const budget = openGoldBudget(civId);
   let next = state;
   for (const decision of decisions) {
     const result = performMinorCivGift(next, civId, decision.mcId);
-    if (!result.ok || !leavesEnough(result.state, civId, 'gift')) continue;
+    if (!result.ok || budget.spare(result.state, 'gift') < 0) continue;
     next = result.state;
     record('gift_gold', decision.mcId, because({
       'friendship still to win': 40 - (candidates[decision.mcId]?.diplomacy.relationships[civId] ?? 0),

@@ -183,7 +183,8 @@ type PlannedAssault = (staying: ReadonlySet<string>) => Assault | null;
 
 /**
  * Who keeps a city each while the army marches. An army that would not outlast the defence without them, and would with
- * them, takes those it needs. One with no city to march on keeps nobody back: its soldiers are the home guard's.
+ * them, takes those it needs: guards that never left cost it 12 of every 100 arena games (#2310). One with no city to
+ * march on keeps nobody back: its soldiers are the home guard's.
  */
 function guardsFor(context: BattleContext, held: ReadonlySet<string>, foes: readonly Unit[], planned: PlannedAssault): ReadonlyMap<string, City> {
   const guards = chooseGuards(context, held, foes);

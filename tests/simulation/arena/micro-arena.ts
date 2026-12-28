@@ -36,7 +36,8 @@ import { CURRENT_AI, loadBaselineAI } from './frozen-ai';
 import { ARENA_CIVS, ARENA_SNAPSHOTS, type ArenaArchetype, type ArenaSnapshot } from './micro-arena-boards';
 
 export const MICRO_DIR = resolve(process.cwd(), '.verification/arena/micro');
-const MICRO_SEEDS = ['micro-a', 'micro-b'] as const;
+/** The seeds a result is quoted on. `MICRO_ARENA_SEEDS=c,d` plays others, to check a value on games it was not tuned on. */
+const MICRO_SEEDS: readonly string[] = process.env.MICRO_ARENA_SEEDS?.split(',').map(seed => `micro-${seed}`) ?? ['micro-a', 'micro-b'];
 export const MICRO_GAMES = ARENA_SNAPSHOTS.length * MICRO_SEEDS.length * 2;
 
 /** A margin this small a share of the two sides' combined material is a draw. */
@@ -103,15 +104,16 @@ function playMicroGame(
       state = processTurn(state, bus);
       const events = watched.take();
       combats += events.combats.length;
-      captures += events.captures.length;
+      captures += events.captures.filter(({ newOwner }) => counters.has(newOwner)).length;
       for (const event of events.captures) {
         const taker = counters.get(event.newOwner);
         if (taker) taker.capturesMade += 1;
       }
       for (const event of events.combats) {
-        if (event.defenderOwnerId === humanCiv) harmToHuman += event.result.defenderDamage;
         const attacker = counters.get(event.attackerOwnerId);
+        // What barbarians and beasts do to the human says nothing about this AI.
         if (!attacker) continue;
+        if (event.defenderOwnerId === humanCiv) harmToHuman += event.result.defenderDamage;
         attacker.attacksMade = (attacker.attacksMade ?? 0) + 1;
         if (!event.result.attackerSurvived && event.result.defenderSurvived) {
           attacker.attacksLost = (attacker.attacksLost ?? 0) + 1;
@@ -203,7 +205,9 @@ export interface TierConduct {
 export type GentlenessPair = Record<'standard' | 'explorer', TierConduct>;
 
 /** Boards where both sides start at war within reach of each other. */
-const GENTLENESS_SNAPSHOTS = ['early-skirmish-era2', 'early-skirmish-era3', 'hill-siege-era4'];
+const GENTLENESS_SNAPSHOTS = ['early-skirmish-era2', 'early-skirmish-era3', 'hill-siege-era3'];
+/** Two seeds are too few: in most games against a human who does not move, a handful of blows is all there is. */
+const GENTLENESS_SEEDS = [...'cdefghijklmnopqr'].map(seed => `micro-${seed}`);
 
 export const GENTLENESS_FILE = 'gentleness.json';
 
@@ -221,7 +225,7 @@ export function describeGentlenessPair(): void {
 
     for (const challenge of ['standard', 'explorer'] as const) {
       for (const id of GENTLENESS_SNAPSHOTS) {
-        for (const seed of MICRO_SEEDS) {
+        for (const seed of GENTLENESS_SEEDS) {
           it(`${id} ${seed} at ${challenge}`, () => {
             const snapshot = fixtureValue(ARENA_SNAPSHOTS.find(candidate => candidate.id === id));
             const game = playMicroGame(
