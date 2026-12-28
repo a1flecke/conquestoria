@@ -54,7 +54,7 @@ export async function openPrimaryPanel(
 }
 
 /**
- * Requests one end turn and proves the live UI acknowledged it. A resolved
+ * Requests one end turn and returns once its outcome is on screen. A resolved
  * Playwright click is not evidence that the game's callback ran.
  */
 export async function requestEndTurn(
@@ -64,11 +64,16 @@ export async function requestEndTurn(
 ): Promise<void> {
   const button = page.getByRole('button', { name: 'End Turn', exact: true });
   const busyButton = page.locator('button[aria-label="End Turn"][aria-busy="true"]');
-  const accepted = visibleOutcome.or(busyButton).first();
+  const outcome = visibleOutcome.first();
 
+  // The new turn is on screen before the previous End Turn has finished saving. A request made in that gap joins the
+  // turn that is finishing and starts nothing, so a busy button proves nothing: wait for it, and ask again if the
+  // outcome did not come. The outcome always shows before the button is free, so this never ends a second turn.
   await expect(async () => {
-    if (await accepted.isVisible()) return;
+    if (await outcome.isVisible()) return;
+    await expect(busyButton).toBeHidden({ timeout: 1_000 });
+    if (await outcome.isVisible()) return;
     await button.click({ timeout: 2_000 });
-    await expect(accepted).toBeVisible({ timeout: 1_000 });
+    await expect(outcome).toBeVisible({ timeout: 1_000 });
   }).toPass({ timeout });
 }
