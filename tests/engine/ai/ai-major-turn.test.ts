@@ -5,7 +5,7 @@ import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { beginCoordinatedTurn } from '@/engine/ai/ai-coordinated-turn';
-import { nextPlanPhase, processMajorCivStrategicTurn } from '@/engine/ai/ai-major-turn';
+import { nextPlanPhase, processMajorCivStrategicTurn, processSeizedUnitActions } from '@/engine/ai/ai-major-turn';
 import { buildMajorCivPerception } from '@/engine/ai/ai-perception';
 import type { PreparedMajorCivPlan } from '@/engine/ai/ai-prepared-turn';
 import { EventBus } from '@/kernel/event-bus';
@@ -1047,6 +1047,32 @@ describe('processMajorCivStrategicTurn', () => {
     expect(fixtureValue(fixtureValue(result.state.civilizations[AI]).generalHistory?.[0]).careerEvents).toContainEqual({
       type: 'city-captured', turn: state.turn, cityId: 'target-city', cityName: target.name,
     });
+  });
+
+  // lh-veteran-medium, round 203: the blow took the city, and the unit was then ordered to take it again.
+  it('orders nothing more of a Seize unit whose attack has already taken the city (#2310)', () => {
+    const state = makeState();
+    addUnit(state, 'captor', 'swordsman', AI, { q: 0, r: 0 }, {
+      hasActed: true, hasMoved: true, movementPointsLeft: 1,
+      seizeGrantedBy: { generalDefinitionId: 'gen_ramesses', turn: state.turn },
+    });
+    addUnit(state, 'defender', 'warrior', HUMAN, { q: 1, r: 0 }, { health: 1 });
+    const target = addCity(state, 'target-city', HUMAN, { q: 1, r: 0 });
+    target.hp = 1;
+    const plan = makePlan(
+      { kind: 'city', id: target.id, lastKnownPosition: target.position },
+      ['captor'],
+      { requiredRoles: { capture: 1 } },
+    );
+    const orders = vi.spyOn(attackExecution, 'occupyMajorCity');
+    try {
+      const after = processSeizedUnitActions(state, prepared(state, plan), new EventBus());
+
+      expect(fixtureValue(after.cities[target.id]).owner).toBe(AI);
+      expect(orders).not.toHaveBeenCalled();
+    } finally {
+      orders.mockRestore();
+    }
   });
 
   it('applies combat rewards and camp-destruction history through canonical systems', () => {
