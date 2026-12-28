@@ -91,4 +91,11 @@ describe('spy promotions', () => {
     const result = processSpyTurn(state, 'seed-2', 1.2);
     expect(fixtureValue(result.state.spies[spy.id]).experience).toBe(12);
   });
+
+  it('does not promote a spy whose experience is non-finite', async () => {
+    const { checkAndApplyPromotion } = await import('@/systems/espionage-spy-lifecycle');
+    const { spy } = draftOf(createSpyFromUnit(createEspionageCivState(), 'spy-nan', 'player', 'spy_scout', 'seed-nan'));
+    const promoted = checkAndApplyPromotion({ ...spy, experience: Number.NaN }, 'gather_intel');
+    expect(promoted.promotion).toBeUndefined();
+  });
 });

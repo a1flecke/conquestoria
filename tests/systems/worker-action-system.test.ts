@@ -668,6 +668,20 @@ describe('applyWorkerAction with allowReplacement', () => {
       expect(nanHealthResult.reason).toBe('missing-unit');
       expect(nanHealthResult.state).toBe(nanHealthState);
     }
+
+    const nanProdState = state();
+    const workerPos = fixtureValue(nanProdState.units['worker-1']).position;
+    const workerTileKey = `${workerPos.q},${workerPos.r}`;
+    owned(owned(nanProdState, 'map').tiles, workerTileKey).terrain = 'forest';
+    const cityId = Object.keys(nanProdState.cities)[0]!;
+    owned(nanProdState.cities, cityId).productionProgress = Number.NaN;
+    owned(nanProdState.cities, cityId).productionQueue = ['warrior'];
+    const chopResult = applyWorkerAction(nanProdState, 'worker-1', 'farm');
+    expect(chopResult.ok).toBe(true);
+    if (chopResult.ok) {
+      expect(Number.isFinite(fixtureValue(chopResult.state.cities[cityId]).productionProgress)).toBe(true);
+      expect(fixtureValue(chopResult.state.cities[cityId]).productionProgress).toBeGreaterThan(0);
+    }
   });
 });
 

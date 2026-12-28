@@ -240,7 +240,7 @@ export function applyWorkerAction(
     const boostedCity = requireIndex(nextCities, boostedCityId);
     nextCities[boostedCityId] = {
       ...boostedCity,
-      productionProgress: boostedCity.productionProgress + forestProductionBonus,
+      productionProgress: (Number.isFinite(boostedCity.productionProgress) ? boostedCity.productionProgress : 0) + forestProductionBonus,
     };
   }
 

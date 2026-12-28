@@ -330,7 +330,9 @@ export const SACK_GOLD_LOSS_FRACTION = 0.15;
 // also means HP can only ever reach 0 on an undefended city, so no separate
 // "destroy only if ungarrisoned" check is needed below.
 export function resolveCitySiegeDamage(input: CitySiegeInput): CitySiegeResult {
-  const currentHp = input.city.hp ?? 100;
+  const currentHp = typeof input.city.hp === 'number' && Number.isFinite(input.city.hp)
+    ? Math.max(0, Math.min(CITY_HP_MAX, input.city.hp))
+    : CITY_HP_MAX;
 
   if (input.hasGarrison && !input.ignoreGarrison) {
     return { hpLost: 0, newHp: currentHp, outcome: 'blocked', goldLost: 0 };
@@ -503,7 +505,7 @@ export function isBombardmentSuppressingRegen(city: City, turn: number): boolean
 // applyCityHpRegeneration (turn processing) and the city panel (UI status label) so
 // the two never drift apart on what counts as "under siege" vs "recovering".
 export function isCityHpRegenerating(state: GameState, city: City): boolean {
-  const hp = city.hp ?? CITY_HP_MAX;
+  const hp = typeof city.hp === 'number' && Number.isFinite(city.hp) ? city.hp : CITY_HP_MAX;
   if (hp >= CITY_HP_MAX || hp <= 0) return false;
   // #974: a city under active bombardment does not repair. Without this a unit shelling
   // from range 2 -- outside CITY_HP_REGEN_HOSTILE_RANGE -- would chip less per turn than
@@ -544,7 +546,7 @@ export function applyCityHpRegeneration(state: GameState): GameState {
   let nextCities: WorkingState['cities'] | null = null;
 
   for (const city of Object.values(state.cities)) {
-    const hp = city.hp ?? CITY_HP_MAX;
+    const hp = typeof city.hp === 'number' && Number.isFinite(city.hp) ? city.hp : CITY_HP_MAX;
     if (hp >= CITY_HP_MAX || hp <= 0) continue;
     if (!isCityHpRegenerating(state, city)) continue;
 

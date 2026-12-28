@@ -194,5 +194,25 @@ describe('runCounterIntelSweep', () => {
     const processed = processEspionageTurn(nextState, new EventBus());
     expect(processed.civilizations.player?.id).toBe('player');
     expect(processed.civilizations['ai-1']?.id).toBe('ai-1');
+
+    const withNanThreat: GameState = {
+      ...nextState,
+      espionage: {
+        ...nextState.espionage,
+        player: {
+          ...playerEsp,
+          detectedThreats: {
+            'threat-nan': {
+              cityId: targetCityId,
+              foreignCivId: 'ai-1',
+              detectedTurn: 1,
+              expiresOnTurn: Number.NaN,
+            },
+          },
+        },
+      },
+    };
+    const afterPrune = processEspionageTurn(withNanThreat, new EventBus());
+    expect(afterPrune.espionage?.player?.detectedThreats ?? {}).toEqual({});
   });
 });

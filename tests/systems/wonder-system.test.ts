@@ -332,5 +332,22 @@ describe('Wonder Effects', () => {
     processWonderEffects(state, () => 0.01);
     expect(fixtureValue(state.map.tiles[targetKey]).improvement).toBe('none');
     expect(fixtureValue(state.map.tiles[targetKey]).improvementOwner).toBeUndefined();
+
+    const prodState = makeGameState();
+    const prodTile = Object.values(owned(prodState, 'map').tiles)[0]!;
+    prodTile.wonder = 'ancient_forest';
+    const baseCity = Object.values(prodState.cities)[0]!;
+    prodState.cities['player-wonder-city'] = {
+      ...baseCity,
+      id: 'player-wonder-city',
+      owner: 'player',
+      position: prodTile.coord,
+      productionProgress: Number.NaN,
+    };
+    owned(prodState.civilizations, 'player').cities.push('player-wonder-city');
+    const discovered = processWonderDiscovery(prodState, 'player', 'ancient_forest');
+    expect(discovered).toBe(true);
+    expect(Number.isFinite(fixtureValue(prodState.cities['player-wonder-city']).productionProgress)).toBe(true);
+    expect(fixtureValue(prodState.cities['player-wonder-city']).productionProgress).toBeGreaterThan(0);
   });
 });

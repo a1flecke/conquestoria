@@ -349,6 +349,13 @@ describe('applySendAid', () => {
     expect(fixtureValue(next.civilizations.civA).diplomacy.relationships.civB).toBe(15);
     expect(fixtureValue(next.civilizations.civB).diplomacy.relationships.civA).toBe(15);
   });
+
+  it('sanitizes non-finite target gold when crediting catastrophe relief aid', () => {
+    const { state, crisisId, goldCost } = sendAidState({ archetype: 'catastrophe' });
+    owned(state.civilizations, 'civB').gold = Number.NaN;
+    const next = applySendAid(state, 'civA', crisisId, new EventBus());
+    expect(fixtureValue(next.civilizations.civB).gold).toBe(goldCost);
+  });
 });
 
 // actor=civA (the war declarer), target=civB (crisis-struck), witness=civC.

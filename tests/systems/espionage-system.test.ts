@@ -3181,5 +3181,28 @@ describe('Caught in the Act: reveal and Go public (#419 PR 2)', () => {
     } as unknown as GameState;
     expect(resolveMissionResult('forge_documents', 'rival', 'city-x', elimForgeState, 'player', 'spy-1').forgeCivB).toBeUndefined();
   });
+
+  it('returns null from getOperationAttribution when threat expiresOnTurn is non-finite', async () => {
+    const { getOperationAttribution } = await import('@/systems/espionage-counterintel');
+    const nanAttrState = {
+      turn: 5,
+      espionage: {
+        player: {
+          spies: {},
+          maxSpies: 2,
+          counterIntelligence: {},
+          detectedThreats: {
+            't-nan': {
+              cityId: 'city-x',
+              foreignCivId: 'rival',
+              detectedTurn: 1,
+              expiresOnTurn: Number.NaN,
+            },
+          },
+        },
+      },
+    } as unknown as GameState;
+    expect(getOperationAttribution(nanAttrState, 'player', { cityId: 'city-x', civId: 'rival', targetCivId: 'player' })).toBe('unknown');
+  });
 });
 

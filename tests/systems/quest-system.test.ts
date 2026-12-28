@@ -647,5 +647,22 @@ describe('quest system', () => {
       owned(state.civilizations, 'player').isEliminated = true;
       expect(generateQuest('mercantile', minorCivId, 'player', 5, state, () => 0.1, counters)).toBeNull();
     });
+
+    it('processQuestExpiry expires an active quest with non-finite expiresOnTurn', () => {
+      const quest = {
+        id: 'q-nan',
+        minorCivId: 'mc-sparta',
+        targetCivId: 'player',
+        type: 'gift_gold',
+        description: 'Gift 50 gold',
+        target: { type: 'gift_gold', amount: 50 },
+        reward: { relationshipBonus: 20 },
+        progress: 0,
+        status: 'active',
+        turnIssued: 1,
+        expiresOnTurn: Number.NaN,
+      } as unknown as Quest;
+      expect(processQuestExpiry(quest, 5).status).toBe('expired');
+    });
   });
 });

@@ -103,7 +103,10 @@ export function applySendAid(
   if (crisis.archetype === 'catastrophe') {
     const targetCiv = nextState.civilizations[crisis.targetCivId];
     if (targetCiv) {
-      nextState = withMajorCiv(nextState, crisis.targetCivId, current => ({ ...current, gold: current.gold + check.goldCost }));
+      nextState = withMajorCiv(nextState, crisis.targetCivId, current => ({
+        ...current,
+        gold: (Number.isFinite(current.gold) ? current.gold : 0) + check.goldCost,
+      }));
     }
   }
 

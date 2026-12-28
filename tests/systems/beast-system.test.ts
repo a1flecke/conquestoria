@@ -820,4 +820,19 @@ describe('a beast hunts what it can walk to (#2302)', () => {
     expect(result.attackOrders).toEqual([]);
     expect(result.moveOrders).toEqual([]);
   });
+
+  it('ignores dead, embarked, and air-based units in isCivUnitInBeastTerritory', async () => {
+    const { isCivUnitInBeastTerritory } = await import('@/systems/beast-system');
+    const map = tinyMap({ '10,10': 'forest', '11,10': 'plains' });
+    const lair = makeLair({ position: { q: 10, r: 10 }, status: 'awake', unitIds: ['boar-1'] });
+    const deadUnit = makeUnit({ id: 'u-dead', owner: 'player', position: { q: 10, r: 10 }, health: 0 });
+    const embarkedUnit = makeUnit({ id: 'u-emb', owner: 'player', position: { q: 10, r: 10 }, transportId: 'ship-1' });
+    const airUnit = makeUnit({ id: 'u-air', owner: 'player', position: { q: 10, r: 10 }, airBase: { kind: 'city', cityId: 'c1' } });
+    const fakeState = {
+      map,
+      beasts: { mode: 'wild', lairs: { [lair.id]: lair }, pendingHoardChoices: [] },
+      units: { 'u-dead': deadUnit, 'u-emb': embarkedUnit, 'u-air': airUnit },
+    } as unknown as Parameters<typeof isCivUnitInBeastTerritory>[0];
+    expect(isCivUnitInBeastTerritory(fakeState, 'player')).toBe(false);
+  });
 });

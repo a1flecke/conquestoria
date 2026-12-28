@@ -486,6 +486,18 @@ describe('enclave assault and canonical destruction', () => {
       position: { q: 5, r: 5 },
     });
     expect(destroyed.bountyAwarded).toBe(0);
+
+    const nanGoldState = stateFixture();
+    const current2 = addFaction(nanGoldState, faction('raiding'));
+    owned(nanGoldState.civilizations, 'player').gold = Number.NaN;
+    const destroyed2 = destroyPirateFaction(nanGoldState, {
+      factionId: current2.id,
+      destroyedByOwnerId: 'player',
+      reason: 'combat',
+      position: { q: 5, r: 5 },
+    });
+    expect(Number.isFinite(fixtureValue(destroyed2.state.civilizations.player).gold)).toBe(true);
+    expect(fixtureValue(destroyed2.state.civilizations.player).gold).toBe(destroyed2.bountyAwarded);
   });
 });
 

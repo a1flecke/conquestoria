@@ -280,7 +280,8 @@ function isRegionMatureForCoalition(state: GameState, memberIds: string[]): bool
   for (const memberId of memberIds) {
     const minorCiv = state.minorCivs[memberId];
     if (!minorCiv || minorCiv.isDestroyed) return false;
-    totalPopulation += state.cities[minorCiv.cityId]?.population ?? 0;
+    const pop = state.cities[minorCiv.cityId]?.population;
+    totalPopulation += typeof pop === 'number' && Number.isFinite(pop) && pop > 0 ? pop : 0;
     livingCombatUnits += getOwnedUnitCount(state, memberId);
   }
   return totalPopulation >= TUNING.matureRegionPopulation || livingCombatUnits >= TUNING.matureRegionCombatUnits;
@@ -290,6 +291,7 @@ function hasBlockingRegionalCooldown(state: GameState, targetCivId: string, memb
   const memberSet = new Set(memberIds);
   return Object.values(state.minorCivRegionalCooldowns ?? {}).some(cooldown => (
     cooldown.targetCivId === targetCivId
+    && Number.isFinite(cooldown.cooldownUntil)
     && cooldown.cooldownUntil > state.turn
     && cooldown.memberIds.some(memberId => memberSet.has(memberId))
   ));

@@ -77,7 +77,7 @@ export function processInterrogation(
 
     const updatedRecord: InterrogationRecord = {
       ...record,
-      turnsRemaining: record.turnsRemaining - 1,
+      turnsRemaining: Number.isFinite(record.turnsRemaining) ? record.turnsRemaining - 1 : 0,
       extractedIntel: [...record.extractedIntel, ...newIntel],
     };
     allNewIntel.push(...newIntel);

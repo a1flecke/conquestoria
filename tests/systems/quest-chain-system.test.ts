@@ -554,5 +554,25 @@ describe('quest transitions copy only the records they write (#1934)', () => {
     const elimReconcile = reconcileMinorCivQuestTurn(eliminatedMajorState, fixtureValue(minorCivId), 'player', state.turn + 30);
     expect(elimReconcile.state).toBe(eliminatedMajorState);
     expect(elimReconcile.transitions).toEqual([]);
+
+    const mc = fixtureValue(state.minorCivs[fixtureValue(minorCivId)]);
+    const activeQuest = mc.activeQuests.player;
+    if (activeQuest) {
+      const nanExpiryState: GameState = {
+        ...state,
+        minorCivs: {
+          ...state.minorCivs,
+          [mc.id]: {
+            ...mc,
+            activeQuests: {
+              ...mc.activeQuests,
+              player: { ...activeQuest, expiresOnTurn: Number.NaN },
+            },
+          },
+        },
+      };
+      const reconciled = reconcileMinorCivQuestTurn(nanExpiryState, mc.id, 'player', state.turn);
+      expect(reconciled.transitions.some(t => t.type === 'expired')).toBe(true);
+    }
   });
 });

@@ -923,7 +923,12 @@ export function tickLegendaryWonderProjects(state: GameState, _bus: EventBus): G
           };
 
           const rival = getMajorCiv(updatedCivilizations, rivalProject.ownerId);
-          if (rival) updatedCivilizations[rivalProject.ownerId] = { ...rival, gold: rival.gold + goldRefund };
+          if (rival) {
+            updatedCivilizations[rivalProject.ownerId] = {
+              ...rival,
+              gold: (Number.isFinite(rival.gold) ? rival.gold : 0) + goldRefund,
+            };
+          }
 
           if (rivalCity) {
             const wasActivelyBuilding = rivalCity.productionQueue[0] === `legendary:${rivalProject.wonderId}`;
@@ -1160,7 +1165,10 @@ function applyLegendaryWonderReward(
       // Same fallback as a natural-wonder discovery: with no active project the instant
       // research has nothing to speed up, so it pays its weight in gold instead of
       // banking progress no system can ever spend.
-      civilizations[ownerId] = { ...civilization, gold: civilization.gold + amount };
+      civilizations[ownerId] = {
+        ...civilization,
+        gold: (Number.isFinite(civilization.gold) ? civilization.gold : 0) + amount,
+      };
       return null;
     }
     const result = applyResearchBonus(civilization.techState, amount);

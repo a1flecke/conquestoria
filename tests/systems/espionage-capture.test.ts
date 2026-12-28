@@ -513,4 +513,25 @@ describe('spy-city-transitions debrief cleanup', () => {
     expect(spy.status).toBe('idle');
     expect(spy.debriefUntilTurn).toBeUndefined();
   });
+
+  it('completes interrogation instead of stalling when turnsRemaining is non-finite', async () => {
+    const { processInterrogation } = await import('@/systems/espionage-interrogation');
+    const base = {
+      spies: {},
+      maxSpies: 2,
+      counterIntelligence: {},
+      activeInterrogations: {
+        'enemy-spy-1': {
+          spyId: 'enemy-spy-1',
+          spyOwner: 'ai-1',
+          turnsRemaining: Number.NaN,
+          extractedIntel: [],
+        },
+      },
+    };
+    const fakeState = { civilizations: { 'ai-1': { id: 'ai-1', isEliminated: false } }, cities: {}, units: {} } as unknown as GameState;
+    const result = processInterrogation(base as unknown as Parameters<typeof processInterrogation>[0], 'seed-nan', fakeState);
+    expect(result.complete).toBe(true);
+    expect(result.state.activeInterrogations).toEqual({});
+  });
 });

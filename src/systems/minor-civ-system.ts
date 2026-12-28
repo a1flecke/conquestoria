@@ -384,7 +384,10 @@ function applyAllyBonuses(state: GameState, mc: MinorCivState, def: { allyBonus:
           .map(id => state.cities[id])
           .find(c => c && c.productionQueue.length > 0);
         if (cityWithQueue) {
-          state = withCity(state, { ...cityWithQueue, productionProgress: cityWithQueue.productionProgress + def.allyBonus.amount });
+          state = withCity(state, {
+            ...cityWithQueue,
+            productionProgress: (Number.isFinite(cityWithQueue.productionProgress) ? cityWithQueue.productionProgress : 0) + def.allyBonus.amount,
+          });
         }
         break;
       }
@@ -444,13 +447,14 @@ function processGarrison(state: GameState, mc: MinorCivState): GameState {
   if (mc.economy && state.cities[mc.cityId]?.owner === mc.id) return withGarrison({ units: aliveUnits });
 
   if (aliveUnits.length === 0) {
-    if (mc.garrisonCooldown > 0) {
+    if (Number.isFinite(mc.garrisonCooldown) && mc.garrisonCooldown > 0) {
       return withGarrison({ units: aliveUnits, garrisonCooldown: mc.garrisonCooldown - 1 });
     } else {
       const city = state.cities[mc.cityId];
       if (city) {
         const cityKey = hexKey(city.position);
-        const occupied = Object.values(state.units).some(u => hexKey(u.position) === cityKey);
+        const occupied = Object.values(state.units).some(u =>
+          !u.transportId && !u.airBase && Number.isFinite(u.health) && u.health > 0 && hexKey(u.position) === cityKey);
         if (!occupied) {
           const idCounters = draftOf(state.idCounters);
           const garrison = createUnit('warrior', mc.id, city.position, idCounters);
@@ -575,7 +579,8 @@ export function processGuerrilla(state: GameState, mc: MinorCivState, bus: Event
   if (!city) return state;
 
   const cityKey = hexKey(city.position);
-  const cityOccupied = Object.values(state.units).some(u => hexKey(u.position) === cityKey);
+  const cityOccupied = Object.values(state.units).some(u =>
+    !u.transportId && !u.airBase && Number.isFinite(u.health) && u.health > 0 && hexKey(u.position) === cityKey);
   if (cityOccupied) return state;
 
   const idCounters = draftOf(state.idCounters);

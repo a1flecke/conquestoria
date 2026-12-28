@@ -427,7 +427,7 @@ export function settleTributeForCiv(state: GameState, civId: string): TributeSet
       goldDeltaByCiv[civId] = (goldDeltaByCiv[civId] ?? 0) - payment;
       goldDeltaByCiv[terms.demanderId] = (goldDeltaByCiv[terms.demanderId] ?? 0) + payment;
     }
-    if (treaty.turnsRemaining <= 1) {
+    if (!Number.isFinite(treaty.turnsRemaining) || treaty.turnsRemaining <= 1) {
       events.push({ type: 'diplomacy:tribute-ended', data: { demanderId: terms.demanderId, payerId: terms.payerId, reason: 'expired' } });
     }
   }

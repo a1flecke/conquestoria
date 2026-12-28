@@ -149,7 +149,7 @@ function pruneDetectedThreats(
 ): EspionageCivState {
   const detectedThreats = Object.fromEntries(
     Object.entries(state.detectedThreats ?? {})
-      .filter(([, threat]) => threat.expiresOnTurn >= turn),
+      .filter(([, threat]) => Number.isFinite(threat.expiresOnTurn) && Number.isFinite(turn) && threat.expiresOnTurn >= turn),
   );
 
   if (Object.keys(detectedThreats).length === Object.keys(state.detectedThreats ?? {}).length) {

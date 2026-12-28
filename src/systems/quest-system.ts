@@ -129,7 +129,7 @@ export function checkQuestCompletion(quest: Quest, state: Pick<GameState, 'barba
 
 export function processQuestExpiry(quest: Quest, currentTurn: number): Quest {
   if (quest.status !== 'active') return quest;
-  if (quest.expiresOnTurn !== null && currentTurn > quest.expiresOnTurn) {
+  if (quest.expiresOnTurn !== null && (!Number.isFinite(quest.expiresOnTurn) || currentTurn > quest.expiresOnTurn)) {
     return { ...quest, status: 'expired' };
   }
   return quest;

@@ -390,6 +390,7 @@ const BUSHIDO_HEALTH_THRESHOLD = 50;
  * unhurt. Everyone else scales linearly with health, as before.
  */
 export function getHealthStrengthFactor(unit: Pick<Unit, 'health'>, bonus: CivBonusEffect | undefined): number {
+  if (!Number.isFinite(unit.health) || unit.health <= 0) return 0;
   if (bonus?.type === 'bushido' && unit.health < BUSHIDO_HEALTH_THRESHOLD) return 1;
   return unit.health / 100;
 }

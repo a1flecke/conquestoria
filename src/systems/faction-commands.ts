@@ -107,7 +107,7 @@ export function appeaseFaction(
     state: withMajorCiv(withCity(state, {
       ...city,
       spyUnrestBonus: 0,
-      unrestTurns: Math.max(0, city.unrestTurns - 2),
+      unrestTurns: Math.max(0, (Number.isFinite(city.unrestTurns) ? city.unrestTurns : 0) - 2),
       unrestLevel: city.unrestLevel === 2 ? 1 : city.unrestLevel,
       appeasedOnTurn: state.turn,
     }), civId, current => ({ ...current, gold: current.gold - cost })),

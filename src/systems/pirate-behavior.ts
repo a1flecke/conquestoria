@@ -690,7 +690,7 @@ export function applyPlannedRelocation(state: GameState, factionId: string): Pir
   if (!movingUnits.some(unit => unit.id === flagship.id)) return cancel('flagship-missing');
   const movingIds = new Set(movingUnits.map(unit => unit.id));
   const stationary = new Set(Object.values(state.units)
-    .filter(unit => !unit.transportId && !movingIds.has(unit.id))
+    .filter(unit => !unit.transportId && !unit.airBase && Number.isFinite(unit.health) && unit.health > 0 && !movingIds.has(unit.id))
     .map(unit => hexKey(canonicalMapCoord(state.map, unit.position))));
   const paths = new Map<string, HexCoord[]>();
   const relocatedUnits = new Map<string, Unit>();
@@ -707,6 +707,7 @@ export function applyPlannedRelocation(state: GameState, factionId: string): Pir
         state.map.tiles[hexKey(next)]?.terrain !== 'ocean'
         || stationary.has(hexKey(next))
         || !Number.isFinite(cost)
+        || !Number.isFinite(moved.movementPointsLeft)
         || moved.movementPointsLeft < cost
       ) {
         break;

@@ -283,6 +283,29 @@ describe('vassalage', () => {
       const nanTurnState = { ...state, turn: Number.NaN };
       const afterNanProp = proposeIndependence(nanTurnState, vassalId, overlordId, bus);
       expect(afterNanProp.pendingDiplomacyRequests ?? []).toEqual([]);
+
+      owned(state.civilizations, deadEnemyId).isEliminated = false;
+      state.units['living-enemy'] = {
+        id: 'living-enemy',
+        type: 'settler',
+        owner: deadEnemyId,
+        position: { q: 0, r: 0 },
+        health: 100,
+        movementPointsLeft: 2,
+        experience: 0,
+        hasMoved: false,
+        hasActed: false,
+        isResting: false,
+      };
+      owned(state.civilizations, deadEnemyId).units = ['living-enemy'];
+      ownedDiplomacy(owned(state.civilizations, vassalId)).vassalage.protectionTimers = [
+        { attackerCivId: deadEnemyId, turnsRemaining: Number.NaN },
+      ];
+      const nanTimerFailures: unknown[] = [];
+      const nanBus = new EventBus();
+      nanBus.on('diplomacy:protection-failed', payload => nanTimerFailures.push(payload));
+      processVassalageTurn(state, nanBus);
+      expect(nanTimerFailures).toHaveLength(1);
     });
   });
 });

@@ -289,7 +289,7 @@ export function reconcileMinorCivQuestTurn(
   const minorCiv = state.minorCivs[minorCivId];
   if (!minorCiv || minorCiv.isDestroyed || state.civilizations[majorCivId]?.isEliminated) return { state, transitions: [] };
   const quest = minorCiv.activeQuests[majorCivId];
-  if (quest?.expiresOnTurn !== null && quest?.expiresOnTurn !== undefined && currentTurn > quest.expiresOnTurn) {
+  if (quest?.expiresOnTurn !== null && quest?.expiresOnTurn !== undefined && (!Number.isFinite(quest.expiresOnTurn) || currentTurn > quest.expiresOnTurn)) {
     const nextState = withMinorCiv(state, minorCivId, {
       activeQuests: withoutEntry(minorCiv.activeQuests, majorCivId),
       chainStatusByCiv: withoutEntry(minorCiv.chainStatusByCiv, majorCivId),

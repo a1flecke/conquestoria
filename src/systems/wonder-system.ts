@@ -123,7 +123,9 @@ export function processWonderDiscovery(
         }
 
         if (nearestCity) {
-          replaceCity(state, nearestCity.id, { productionProgress: nearestCity.productionProgress + scaledAmount });
+          replaceCity(state, nearestCity.id, {
+            productionProgress: (Number.isFinite(nearestCity.productionProgress) ? nearestCity.productionProgress : 0) + scaledAmount,
+          });
         }
         break;
       }
