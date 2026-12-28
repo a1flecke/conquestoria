@@ -14,7 +14,7 @@ import { executeUnitMove } from '@/systems/unit-movement-system';
 import { getCivilizationLiveness, isHostileOwnerTo, requireMajorCiv, resolvePressureSeverityForCiv } from '@/domain/civs';
 import { resolveCivilizationEra } from '@/domain/research';
 import { getTrainableUnitsForCiv } from '@/systems/city-system';
-import { getCivAvailableResources } from '@/systems/resource-acquisition-system';
+import { getCivAvailableResources } from '@/domain/resources';
 import { deterministicCombatSeed, resolveCombat } from '@/systems/combat-system';
 import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';
 import { UNIT_CLASS_BY_TYPE } from '@/systems/unit-modifier-definitions';

@@ -3,7 +3,7 @@ import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect, vi } from 'vitest';
 import { createMarketplaceState } from '@/systems/marketplace-system';
-import { RESOURCE_DEFINITIONS, RESOURCE_ICONS, RESOURCE_TECH } from '@/systems/resource-definitions';
+import { RESOURCE_DEFINITIONS, RESOURCE_ICONS, RESOURCE_TECH } from '@/domain/resources/resource-definitions.catalog';
 import { canEstablishRoute, establishRoute, resolveFromCity } from '@/systems/trade-caravan-system';
 import {
   calculateTradeRouteGold,

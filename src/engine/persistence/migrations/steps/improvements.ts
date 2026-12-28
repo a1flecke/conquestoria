@@ -1,5 +1,5 @@
 import type { GameState, ImprovementType } from '@/core/types';
-import { IMPROVEMENT_BUILD_TURNS } from '@/systems/improvement-system';
+import { IMPROVEMENT_BUILD_TURNS } from '@/domain/resources';
 
 /**
  * Additive validation for serialized tile improvements; safe at every schema

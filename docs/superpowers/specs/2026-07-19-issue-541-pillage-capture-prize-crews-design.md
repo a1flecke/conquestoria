@@ -59,7 +59,7 @@ One action pillages everything present on the tile in a single step:
   set `improvement: 'none'`, `improvementTurnsLeft: 0`, and award the
   pillaging civ gold, and heal the pillaging unit by +25 (capped at 100).
   Improvements have no existing gold/production "build cost" field today —
-  `IMPROVEMENT_BUILD_TURNS` (`improvement-system.ts:155`) tracks worker-turns,
+  `IMPROVEMENT_BUILD_TURNS` (`tile-improvements.catalog.ts`) tracks worker-turns,
   not currency. Rather than inventing a per-improvement-type gold table to
   hand-maintain (and re-tune every time a new improvement ships), pillage
   gold derives from that existing field: `pillageGold =

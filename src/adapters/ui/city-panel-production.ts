@@ -2,8 +2,7 @@
 import { appendElement, appendMarkup, appendStyledButton, appendText, appendSlot } from '@/adapters/ui/dom-text';
 import { requireIndex } from '@/kernel/record-entry';
 import { getProductionDisplayName } from '@/systems/city-production-presentation';
-import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
-import { getCityFuelStatus } from '@/systems/resource-fuel-system';
+import { getCityFuelStatus, RESOURCE_DEFINITIONS } from '@/domain/resources';
 import { getRushBuyQuote } from '@/systems/economy-system';
 import { getIdleProductionDecision, getProductionDecision, getQueueMoveConsequence } from '@/systems/production-decision';
 import { getCityMaterialProjection } from '@/systems/city-production-materials';

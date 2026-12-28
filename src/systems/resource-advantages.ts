@@ -1,8 +1,8 @@
 import type { ResourceType } from '@/core/types/resources';
 import type { MaterialCostRow, ReserveLedger } from '@/core/types/commerce';
-import { getFreeQuantity } from './resource-reserve-system';
+import { findTradeGood, getFreeQuantity, isStoredQuantityGood, resourceGoodId } from '@/domain/resources';
 import { aggregateMaterialRows } from './resource-material-costs';
-import { findTradeGood, isStoredQuantityGood, resourceGoodId, type TradeGoodId } from './trade-good-definitions';
+import type { TradeGoodId } from '@/core/types/commerce';
 
 export interface ResourceAdvantageDefinition {
   resource: ResourceType;

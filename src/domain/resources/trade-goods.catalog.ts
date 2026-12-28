@@ -1,4 +1,3 @@
-// src/systems/trade-good-definitions.ts
 // #1505 MR08: what commerce can carry, composed once from the catalog that already owns the facts.
 //
 // A *resource* is something the world/acquisition system recognizes; a *good* is something commerce
@@ -14,14 +13,7 @@
 //    only authority, resolved through `findTradeGood`.
 import type { ResourceType } from '@/core/types/resources';
 import type { MaterialCostRow, TradeGoodId } from '@/core/types/commerce';
-import {
-  RESOURCE_DEFINITIONS,
-  type ResourceDefinition,
-  type ResourceEconomicRole,
-} from './resource-definitions';
-
-/** Stable, opaque commerce identifier. Never parse it — look the definition up. */
-export type { TradeGoodId } from '@/core/types/commerce';
+import { RESOURCE_DEFINITIONS, type ResourceDefinition, type ResourceEconomicRole } from './resource-definitions.catalog';
 
 /** How a good's delivered quantity settles. An unknown kind must never fall through as stock. */
 export type GoodSettlementKind = 'stored-quantity' | 'continuing-access';

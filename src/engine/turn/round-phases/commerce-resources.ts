@@ -12,9 +12,8 @@
 // migration owns assistance, this phase owns recurring extraction.
 import type { GameState } from '@/core/types';
 import { getCivilizationLiveness } from '@/domain/civs';
-import { accrueNativeStockForCompletedRound } from '@/systems/resource-material-state';
+import { accrueNativeStockForCompletedRound, allocateFuelForRound } from '@/domain/resources';
 import { syncCityMaterialCommitment } from '@/systems/city-production-materials';
-import { allocateFuelForRound } from '@/systems/resource-fuel-system';
 import type { RoundPhase, RoundPhaseContext } from './types';
 
 function runCommerceResources(state: GameState, _context: RoundPhaseContext): GameState {

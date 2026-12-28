@@ -2,8 +2,9 @@ import type { WorkingState } from '@/core/working-state';
 import { draftOf, type Draft } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { claimIncomingStock, createEmptyReserveLedger, deliverIncomingStock, getStoredQuantity } from '@/systems/resource-reserve-system';
-import { resourceGoodId } from '@/systems/trade-good-definitions';
+import { claimIncomingStock, deliverIncomingStock } from '@/domain/resources/reserve-ledger.commands';
+import { createEmptyReserveLedger, getStoredQuantity } from '@/domain/resources/reserve-ledger.queries';
+import { resourceGoodId } from '@/domain/resources/trade-goods.catalog';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { CRISIS_FORCE_OWNER } from '@/kernel/owner-kind';
 import {

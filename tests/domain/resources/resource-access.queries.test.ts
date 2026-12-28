@@ -1,17 +1,13 @@
 import type { WorkingState } from '@/core/working-state';
-import { owned } from '../helpers/owned-state';
-import { fixtureValue } from '../helpers/fixture-value';
+import { owned } from '../../helpers/owned-state';
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
-import {
-  getCivAvailableResources,
-  getActiveResourceSourceCount,
-  isResourceTileDeniedByHostileOccupation,
-  canEstablishOutpost,
-  performEstablishOutpost,
-} from '@/systems/resource-acquisition-system';
+import { canEstablishOutpost, getActiveResourceSourceCount, getCivAvailableResources } from '@/domain/resources/resource-access.queries';
+import { isResourceTileDeniedByHostileOccupation } from '@/domain/resources/resource-sources.queries';
+import { performEstablishOutpost } from '@/systems/worker-action-system';
 import type { GameState } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
-import { completeCivs } from '../helpers/complete-civs';
+import { completeCivs } from '../../helpers/complete-civs';
 
 // Minimal GameState builder — only the fields getCivAvailableResources reads.
 function makeTechState(completed: string[] = []) {

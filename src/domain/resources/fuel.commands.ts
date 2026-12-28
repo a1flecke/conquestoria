@@ -1,78 +1,25 @@
-import { requireIndex } from '@/kernel/record-entry';
-// src/systems/resource-fuel-system.ts
 // #1512 MR15: selected industrial fuel demand, one allocation before city yields.
 //
 // Fuel is a stored material spent once per completed round. Allocation is stable and
 // civilization-wide: three cities cannot spend the same last unit. A building without fuel falls
 // back to its declared output and is never destroyed. The conservation posture changes the priority
 // order without changing the amount of fuel a building needs.
-import type { Building, City, GameState } from '@/core/types';
-import type { TradeGoodId } from '@/core/types/commerce';
+import type { City, GameState } from '@/core/types';
+import { getCivilizationLiveness, withCity } from '@/domain/civs';
 import { compareIds } from '@/kernel/compare';
-import { BUILDINGS } from './city-building-catalog';
-import { getCivilizationLiveness, getMajorCiv, getOwnedCities, withCity } from '@/domain/civs';
-import { getCivMaterialLedger } from './resource-material-state';
-import { consumeStock, creditImportedStock, getFreeQuantity, getIncomingQuantity } from './resource-reserve-system';
-import { findTradeGood } from './trade-good-definitions';
-
-export type FuelConservationPolicy = 'balanced' | 'conserve';
+import { getCivMaterialLedger } from './civ-reserves.queries';
+import {
+  type FuelConservationPolicy,
+  getCityFuelDemands,
+  getCivFuelDemandByGood,
+  getFuelCities,
+  getFuelConservationPolicy,
+} from './fuel.queries';
+import { consumeStock, creditImportedStock } from './reserve-ledger.commands';
+import { getFreeQuantity } from './reserve-ledger.queries';
+import { findTradeGood } from './trade-goods.catalog';
 
 export const FUEL_STARTUP_ALLOWANCE = 10;
-
-export interface CityFuelDemand {
-  cityId: string;
-  buildingId: string;
-  goodId: TradeGoodId;
-  units: number;
-  /** Production lost when this building is unfueled, used by conservation ordering. */
-  lostProduction: number;
-}
-
-function buildingFuelDemand(building: Building | undefined) {
-  return building?.fuelDemand;
-}
-
-export function getCityFuelDemands(city: City): CityFuelDemand[] {
-  return (city.buildings).flatMap(buildingId => {
-    const demand = buildingFuelDemand(BUILDINGS[buildingId]);
-    if (!demand) return [];
-    const powered = demand.poweredYields?.production ?? requireIndex(BUILDINGS, buildingId).yields.production;
-    const fallback = demand.fallbackYields.production ?? 0;
-    return [{
-      cityId: city.id,
-      buildingId,
-      goodId: demand.goodId,
-      units: Math.max(0, Math.floor(demand.unitsPerRound)),
-      lostProduction: Math.max(0, powered - fallback),
-    }];
-  });
-}
-
-function getFuelCities(state: GameState, civId: string): readonly City[] {
-  const civ = getMajorCiv(state.civilizations, civId);
-  return civ && !civ.isEliminated ? getOwnedCities(state, civId) : [];
-}
-
-/** Scheduled per-round demand by good for one civilization, regardless of current stock. */
-export function getCivFuelDemandByGood(
-  state: GameState,
-  civId: string,
-): Record<TradeGoodId, number> {
-  const demand: Record<TradeGoodId, number> = {};
-  for (const city of getFuelCities(state, civId)) {
-    for (const entry of getCityFuelDemands(city)) {
-      demand[entry.goodId] = (demand[entry.goodId] ?? 0) + entry.units;
-    }
-  }
-  return demand;
-}
-
-export function getFuelConservationPolicy(
-  state: GameState,
-  civId: string,
-): FuelConservationPolicy {
-  return state.fuelConservationByCiv?.[civId] ?? 'balanced';
-}
 
 export function setFuelConservationPolicy(
   state: GameState,
@@ -160,41 +107,6 @@ export function allocateFuelForRound(state: GameState): GameState {
   return next;
 }
 
-export interface FuelRunway {
-  goodId: TradeGoodId;
-  demandPerRound: number;
-  free: number;
-  incoming: number;
-  runwayRounds: number | null;
-  status: 'no-demand' | 'funded' | 'shortage' | 'delivery-uncertain';
-}
-
-/** Runway based on the real scheduled demand, not a historical average. */
-export function getFuelRunway(
-  state: GameState,
-  civId: string,
-  goodId: TradeGoodId,
-): FuelRunway {
-  const demandPerRound = getCivFuelDemandByGood(state, civId)[goodId] ?? 0;
-  const ledger = getCivMaterialLedger(state, civId);
-  const free = getFreeQuantity(ledger, goodId);
-  const incoming = getIncomingQuantity(ledger, goodId);
-  if (demandPerRound <= 0) {
-    return { goodId, demandPerRound, free, incoming, runwayRounds: null, status: 'no-demand' };
-  }
-  const runwayRounds = Math.floor(free / demandPerRound);
-  if (free <= 0) {
-    return {
-      goodId, demandPerRound, free, incoming, runwayRounds: 0,
-      status: incoming > 0 ? 'delivery-uncertain' : 'shortage',
-    };
-  }
-  return {
-    goodId, demandPerRound, free, incoming, runwayRounds,
-    status: runwayRounds > 0 ? 'funded' : 'shortage',
-  };
-}
-
 /** One-time migration operating allowance for existing fuel-dependent structures. */
 export function ensureFuelStartupAllowance(state: GameState): GameState {
   let next = state;
@@ -217,16 +129,4 @@ export function ensureFuelStartupAllowance(state: GameState): GameState {
     };
   }
   return next;
-}
-
-export function getCityFuelStatus(
-  _state: GameState,
-  city: City,
-): { buildingId: string; goodId: TradeGoodId; powered: boolean }[] {
-  const fallback = new Set(city.fuelFallbackBuildingIds ?? []);
-  return getCityFuelDemands(city).map(demand => ({
-    buildingId: demand.buildingId,
-    goodId: demand.goodId,
-    powered: !fallback.has(demand.buildingId),
-  }));
 }

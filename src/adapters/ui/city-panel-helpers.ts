@@ -1,7 +1,7 @@
 import type { City, GameState, HexCoord, ResourceType } from '@/core/types';
 import { getCivTotalHappiness } from '@/systems/civ-happiness';
 import { canUpgradeUnit } from '@/systems/unit-upgrade-system';
-import { getCivMaterialLedger } from '@/systems/resource-material-state';
+import { getCivMaterialLedger } from '@/domain/resources';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import type { ProductionCostContext } from '@/systems/production-cost-context';
 import type { RushBuyDisabledReason } from '@/systems/economy-system';

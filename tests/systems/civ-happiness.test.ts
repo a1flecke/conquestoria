@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getCivTotalHappiness } from '@/systems/civ-happiness';
-import { getCivHappinessFromResources } from '@/systems/resource-acquisition-system';
+import { getCivHappinessFromResources } from '@/domain/resources/resource-access.queries';
 import { createContestGame, majorIds } from '../helpers/grand-contest-fixture';
 
 describe('getCivTotalHappiness (#1693)', () => {

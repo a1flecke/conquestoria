@@ -12,7 +12,7 @@ import {
   getTrainableUnit,
 } from '@/systems/city-system';
 import { calculateCivResearchOutput } from '@/systems/research-output-system';
-import { getCivAvailableResources, getCivHappinessFromResources } from '@/systems/resource-acquisition-system';
+import { getCivAvailableResources, getCivHappinessFromResources } from '@/domain/resources';
 import { getUnrestPressureBreakdown } from '@/systems/faction-pressure';
 import { UNREST_RELIEF_SOURCES } from '@/systems/faction-relief';
 import { UNREST_TRIGGER_PRESSURE, createUnrestEvaluationContext } from '@/systems/faction-unrest-model';

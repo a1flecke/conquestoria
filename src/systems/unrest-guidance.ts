@@ -10,7 +10,7 @@ import {
 import { canGarrisonCity, CONQUEST_UNREST_DURATION, type UnrestPressureRow } from './faction-unrest-model';
 import { getAvailableBuildings } from './city-system';
 import { getEconomyStatusForCiv, getRushBuyQuote } from './economy-system';
-import { getCivHappinessFromResources, getCivAvailableResources } from './resource-acquisition-system';
+import { getCivAvailableResources, getCivHappinessFromResources } from '@/domain/resources';
 import { resolveCivilizationEra } from '@/domain/research';
 import { UNIT_DEFINITIONS } from './unit-definitions';
 import { mapDistance } from '@/kernel/hex-utils';

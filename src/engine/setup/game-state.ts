@@ -61,11 +61,10 @@ import { placeMinorCivs } from '@/systems/minor-civ-system';
 import { createMinorCivLeagueState } from '@/systems/minor-civ-league-system';
 import { initializeEspionage } from '@/systems/espionage-system';
 import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
-import { initializeMaterialState } from '@/systems/resource-material-state';
+import { initializeMaterialState, placeLateResources } from '@/domain/resources';
 import { normalizeOpponentAIState } from '../ai/opponent-ai-state';
 import { placeCivilizationStarts } from '@/engine/worldgen/start-placement-system';
 import { selectAIRoster } from '@/engine/setup/ai-roster-selection';
-import { placeLateResources } from '@/systems/late-resource-placement';
 import { CURRENT_SAVE_SCHEMA_VERSION } from '@/engine/persistence/save-schema-version';
 import { clamp } from '@/kernel/compare';
 

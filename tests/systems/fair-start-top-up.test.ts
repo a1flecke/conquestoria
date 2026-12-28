@@ -7,7 +7,7 @@ import { createRng } from '@/kernel/deterministic-rng';
 import { hexKey } from '@/kernel/hex-utils';
 import { hexDistance } from '@/kernel/deterministic-hex-plane';
 import { createStartQualityIndex } from '@/domain/world/start-quality.queries';
-import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
+import { RESOURCE_DEFINITIONS } from '@/domain/resources/resource-definitions.catalog';
 
 function tile(coord: HexCoord, terrain: HexTile['terrain']): Draft<HexTile> {
   return {

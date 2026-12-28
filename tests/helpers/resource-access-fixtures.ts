@@ -1,6 +1,6 @@
 import type { GameState, ResourceType } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
-import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
+import { RESOURCE_DEFINITIONS } from '@/domain/resources/resource-definitions.catalog';
 import { owned } from './owned-state';
 
 /**

@@ -2,16 +2,17 @@ import {
   canBuildImprovement,
   canDrainSwamp,
   canRestoreLand,
+  getAvailableWorkerActions,
+  getWorkerActionBlockerReason,
+} from '@/domain/resources/worker-actions.queries';
+import {
   formatImprovementYieldLabel,
   formatWorkerActionBlockerReason,
-  getAvailableWorkerActions,
   getImprovementDisplayName,
-  getImprovementYieldBonus,
-  getWorkerActionBlockerReason,
   getWorkerActionLabel,
   getWorkerBlockerHints,
-  IMPROVEMENT_DEFINITIONS,
-} from '@/systems/improvement-system';
+} from '@/domain/resources/worker-actions.view';
+import { getImprovementYieldBonus, IMPROVEMENT_DEFINITIONS } from '@/domain/resources/tile-improvements.catalog';
 import type { HexTile } from '@/core/types';
 
 describe('canBuildImprovement', () => {
@@ -395,15 +396,15 @@ describe('getWorkerActionBlockerReason — missing-resource', () => {
   }
 
   it('plantation on grassland without resource returns missing-resource', () => {
-    expect(getWorkerActionBlockerReason(rt('grassland'), 'plantation' as import('@/systems/improvement-system').ImprovementWorkerActionType)).toBe('missing-resource');
+    expect(getWorkerActionBlockerReason(rt('grassland'), 'plantation' as import('@/domain/resources/worker-actions.queries').ImprovementWorkerActionType)).toBe('missing-resource');
   });
 
   it('plantation on grassland with known silk returns none', () => {
-    expect(getWorkerActionBlockerReason(rt('grassland', 'silk'), 'plantation' as import('@/systems/improvement-system').ImprovementWorkerActionType, [], undefined, { knownResource: 'silk' })).toBe('none');
+    expect(getWorkerActionBlockerReason(rt('grassland', 'silk'), 'plantation' as import('@/domain/resources/worker-actions.queries').ImprovementWorkerActionType, [], undefined, { knownResource: 'silk' })).toBe('none');
   });
 
   it('formatWorkerActionBlockerReason missing-resource returns human-readable message', () => {
-    expect(formatWorkerActionBlockerReason('missing-resource' as import('@/systems/improvement-system').WorkerActionBlockerReason)).toBe('No matching resource on this tile');
+    expect(formatWorkerActionBlockerReason('missing-resource' as import('@/domain/resources/worker-actions.queries').WorkerActionBlockerReason)).toBe('No matching resource on this tile');
   });
 });
 

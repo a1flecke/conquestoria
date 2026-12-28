@@ -10,10 +10,9 @@ import {
 import { getCapitalCityId } from '@/domain/civs';
 import { resolveCivilizationEra } from '@/domain/research';
 import { getReservedNationalProjectKeys } from '@/systems/national-project-system';
-import { getCivAvailableResources } from '@/systems/resource-acquisition-system';
+import { findTradeGood, getCivAvailableResources, resourceGoodId } from '@/domain/resources';
 import { getMarketOfferForBuyer, getMarketProcurementPolicy, setMarketProcurementPolicy } from '@/systems/resource-market-offers';
 import type { ResourceProcurementTerms } from '@/core/types/commerce';
-import { findTradeGood, resourceGoodId } from '@/systems/trade-good-definitions';
 import { clamp } from '@/kernel/compare';
 
 

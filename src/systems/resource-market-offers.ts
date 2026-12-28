@@ -22,27 +22,25 @@ import { settleGoldTransfers } from './economy-system';
 import {
   claimIncomingStock,
   creditImportedStock,
+  DEFAULT_STORAGE_PER_GOOD,
+  findTradeGood,
+  getCivMaterialLedger,
   getExportableQuantity,
   getStorageHeadroom,
+  isResourceRevealed,
+  isStoredQuantityGood,
+  RESOURCE_BACKED_GOODS,
+  RESOURCE_DEFINITIONS,
   spendNativeForExport,
-} from './resource-reserve-system';
-import { getCivMaterialLedger } from './resource-material-state';
+  type TradeGoodDefinition,
+} from '@/domain/resources';
 import { getCommercialPassagePermission } from './commerce-permissions';
 import {
   getLuxuryServiceCapacity,
   getSupplierServiceContracts,
   isLuxuryServiceGood,
 } from './luxury-service-system';
-import { isResourceRevealed } from './resource-source-eligibility';
-import { RESOURCE_DEFINITIONS } from './resource-definitions';
-import {
-  DEFAULT_STORAGE_PER_GOOD,
-  RESOURCE_BACKED_GOODS,
-  findTradeGood,
-  isStoredQuantityGood,
-  type TradeGoodDefinition,
-  type TradeGoodId,
-} from './trade-good-definitions';
+import type { TradeGoodId } from '@/core/types/commerce';
 import { holdsTerritory } from '@/systems/commerce-permissions';
 import { clamp } from '@/kernel/compare';
 

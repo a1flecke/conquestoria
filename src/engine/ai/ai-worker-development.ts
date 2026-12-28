@@ -6,9 +6,13 @@ import type { ResourceType, WorkerActionType } from '@/core/types/resources';
 import type { EventBus } from '@/kernel/event-bus';
 import { getWorkableTilesForCity } from '@/systems/city-work-system';
 import { getTileYield } from '@/systems/tile-yield';
-import { getAvailableWorkerActions, getKnownTileResourceForWorkerAction, IMPROVEMENT_DEFINITIONS } from '@/systems/improvement-system';
-import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
-import { getCivAvailableResources } from '@/systems/resource-acquisition-system';
+import {
+  getAvailableWorkerActions,
+  getCivAvailableResources,
+  getKnownTileResourceForWorkerAction,
+  IMPROVEMENT_DEFINITIONS,
+  RESOURCE_DEFINITIONS,
+} from '@/domain/resources';
 import { getRoadBuildTarget } from '@/systems/road-network';
 import { applyWorkerAction, getWorkerChargesRemaining } from '@/systems/worker-action-system';
 import { executeUnitMove, isWorkerBusy, resolveUnitMoveIntent } from '@/systems/unit-movement-system';

@@ -4,12 +4,11 @@ import { expect } from 'vitest';
 import type { GameState } from '@/core/types';
 import { normalizeOpponentAIState } from '@/engine/ai/opponent-ai-state';
 import { hexKey } from '@/kernel/hex-utils';
-import { RESOURCE_OUTPOST_BUILD_TURNS } from '@/systems/improvement-system';
+import { RESOURCE_OUTPOST_BUILD_TURNS } from '@/domain/resources/tile-improvements.catalog';
 import { applyPillageToState, getPillagePreview } from '@/systems/pillage-system';
 import { deepFreeze } from '@/kernel/published-state-freeze';
-import {
-  canEstablishOutpost, getCityTerritoryKeys, getOutpostSiteDenial, performEstablishOutpost,
-} from '@/systems/resource-acquisition-system';
+import { canEstablishOutpost, getCityTerritoryKeys, getOutpostSiteDenial } from '@/domain/resources/resource-access.queries';
+import { performEstablishOutpost } from '@/systems/worker-action-system';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { buildSpawnPlacementIndex, isLegalSpawnTile } from '@/systems/unit-spawn-placement';
 import type { CorpusActionFamily } from './corpus-action-families';

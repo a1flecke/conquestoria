@@ -1,9 +1,8 @@
 import { requireIndex } from '@/kernel/record-entry';
 import type { GameState, TradeRouteModeId } from '@/core/types';
 import type { TradeGoodId } from '@/core/types/commerce';
-import { getResourceDefinition } from '@/systems/resource-source-eligibility';
+import { findTradeGood, getResourceDefinition, type TradeGoodDefinition } from '@/domain/resources';
 import { getTradeCargoCapacity } from '@/systems/trade-role-targeting';
-import { findTradeGood, type TradeGoodDefinition } from '@/systems/trade-good-definitions';
 import {
   getEntitledTradeDestinations,
   getEntitledTradeOrigins,

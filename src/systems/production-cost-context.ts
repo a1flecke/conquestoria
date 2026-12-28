@@ -9,8 +9,7 @@ import {
   getActiveNationalProjectsForCiv,
   getCircularManufacturingMaterial,
 } from '@/systems/national-project-system';
-import { getCivAvailableResources } from '@/systems/resource-acquisition-system';
-import { getCivMaterialLedger } from '@/systems/resource-material-state';
+import { getCivAvailableResources, getCivMaterialLedger } from '@/domain/resources';
 import { hasActiveRecoveredHarnesses } from '@/systems/world-actor-queries';
 import { hasActiveHerdingInsight } from '@/systems/world-actor-queries';
 import { resolveCivilizationEra } from '@/domain/research';

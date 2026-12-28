@@ -1,12 +1,16 @@
 import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
 import type { GameState, ResourceType } from '@/core/types';
-import { RESOURCE_DEFINITIONS, getResourceAccessBenefit, getResourceAccessLabel } from '@/systems/resource-definitions';
-import { getCivAvailableResources } from '@/systems/resource-acquisition-system';
+import {
+  getCivAvailableResources,
+  getFuelConservationPolicy,
+  getResourceAccessBenefit,
+  getResourceAccessLabel,
+  RESOURCE_DEFINITIONS,
+  resourceGoodId,
+} from '@/domain/resources';
 import { getCommercialPassagePermission, getCommerceResourcePolicy } from '@/systems/commerce-permissions';
 import { getReserveSuppliesRows } from '@/systems/resource-reserve-presentation';
 import { getLuxuryCoverage, getNextLuxuryShipment } from '@/systems/luxury-service-system';
-import { getFuelConservationPolicy } from '@/systems/resource-fuel-system';
-import { resourceGoodId } from '@/systems/trade-good-definitions';
 import { createGameButton } from './ui-kit';
 import { buildPlayerRouteListSection } from './trade-route-presentation';
 import type { MarketplaceCallbacks } from '@/application/panel-views-port';

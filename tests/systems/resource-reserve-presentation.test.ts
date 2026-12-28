@@ -9,7 +9,7 @@ import { hexKey } from '@/kernel/hex-utils';
 import { enqueueCityProduction } from '@/systems/planning-system';
 import { getCityMaterialProjection, releaseCityMaterialCommitment } from '@/systems/city-production-materials';
 import { getProductionDecision } from '@/systems/production-decision';
-import { resourceGoodId } from '@/systems/trade-good-definitions';
+import { resourceGoodId } from '@/domain/resources/trade-goods.catalog';
 import {
   getCityMaterialQueueRows,
   getReserveSuppliesRows,

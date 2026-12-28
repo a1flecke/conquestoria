@@ -23,8 +23,9 @@ import { establishTradeRoute } from '@/systems/trade-route-contract';
 import { getTradeRouteQuote, settleTradeRouteForCiv } from '@/systems/trade-route-economy';
 import { getRouteLegPath } from '@/systems/trade-route-travel';
 import { setMarketProcurementPolicy } from '@/systems/resource-market-offers';
-import { canEstablishOutpost, getCivAvailableResources, performEstablishOutpost } from '@/systems/resource-acquisition-system';
-import { allocateFuelForRound } from '@/systems/resource-fuel-system';
+import { canEstablishOutpost, getCivAvailableResources } from '@/domain/resources/resource-access.queries';
+import { performEstablishOutpost } from '@/systems/worker-action-system';
+import { allocateFuelForRound } from '@/domain/resources/fuel.commands';
 import { calculateCityYields } from '@/systems/resource-system';
 import { rushBuyActiveProduction } from '@/systems/rush-buy-system';
 import { resetUnitTurn } from '@/systems/unit-lifecycle';
@@ -35,8 +36,8 @@ import { deliverRouteManifest, loadRouteManifest } from '@/systems/resource-ship
 import { getGoodCargoSpace, getProcurementRemaining, setRouteProcurement } from '@/systems/resource-procurement';
 import { removeUnits } from '@/systems/unit-removal-system';
 import { removeRouteById } from '@/systems/trade-route-lifecycle';
-import { getReserveBalance, getIncomingQuantity } from '@/systems/resource-reserve-system';
-import { resourceGoodId } from '@/systems/trade-good-definitions';
+import { getIncomingQuantity, getReserveBalance } from '@/domain/resources/reserve-ledger.queries';
+import { resourceGoodId } from '@/domain/resources/trade-goods.catalog';
 import {
   evaluateAuthoredClaimants, evaluateAuthoredPassage, markAuthoredServiceChange, removeAuthoredFreightParticipant,
 } from '../helpers/engineering-passage-evaluation';

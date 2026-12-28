@@ -1,7 +1,6 @@
 import type { GameState } from '@/core/types';
 import type { LuxuryServiceState } from '@/core/types/commerce';
-import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
-import { resourceGoodId } from '@/systems/trade-good-definitions';
+import { RESOURCE_DEFINITIONS, resourceGoodId } from '@/domain/resources';
 import { asLegacyMarketplace, withLegacyPurchasedResources } from '../legacy-save-shapes';
 
 /**

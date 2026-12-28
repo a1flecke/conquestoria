@@ -15,8 +15,8 @@ import { getProductionCostForCivItem } from '@/systems/production-cost-context';
 import { generateAIProductionCandidates } from '@/engine/ai/ai-production';
 import { rushBuyActiveProduction } from '@/systems/rush-buy-system';
 import { EventBus } from '@/kernel/event-bus';
-import { getFreeQuantity } from '@/systems/resource-reserve-system';
-import { resourceGoodId } from '@/systems/trade-good-definitions';
+import { getFreeQuantity } from '@/domain/resources/reserve-ledger.queries';
+import { resourceGoodId } from '@/domain/resources/trade-goods.catalog';
 import { owned } from '../helpers/owned-state';
 
 /**

@@ -11,9 +11,7 @@ import type {
   LuxuryServiceState,
   TradeGoodId,
 } from '@/core/types/commerce';
-import { getActiveResourceSourceCount } from './resource-acquisition-system';
-import { findTradeGood } from './trade-good-definitions';
-import { RESOURCE_DEFINITIONS } from './resource-definitions';
+import { findTradeGood, getActiveResourceSourceCount, RESOURCE_DEFINITIONS } from '@/domain/resources';
 
 export const LUXURY_SERVICE_GRACE_TURNS = 2;
 export const LUXURY_SERVICE_CAP_MULTIPLIER = 2;

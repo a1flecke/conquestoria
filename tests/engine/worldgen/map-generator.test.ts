@@ -11,7 +11,7 @@ import {
 } from '@/engine/worldgen/map-generator';
 import { createRng } from '@/kernel/deterministic-rng';
 import { getMinimumStartDistance, getStartPositionDistance } from '@/domain/world/start-spacing.queries';
-import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
+import { RESOURCE_DEFINITIONS } from '@/domain/resources/resource-definitions.catalog';
 import type { GameMap, HexCoord, HexTile, ResourceType, TerrainType } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
 import { getWrappedHexesInRange } from '@/kernel/deterministic-hex-plane';

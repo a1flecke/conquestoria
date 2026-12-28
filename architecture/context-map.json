@@ -113,15 +113,22 @@
         "research"
       ],
       "files": [
-        "src/systems/improvement-system.ts",
-        "src/systems/late-resource-placement.ts",
-        "src/systems/resource-acquisition-system.ts",
-        "src/systems/resource-definitions.ts",
-        "src/systems/resource-fuel-system.ts",
-        "src/systems/resource-material-state.ts",
-        "src/systems/resource-reserve-system.ts",
-        "src/systems/resource-source-eligibility.ts",
-        "src/systems/trade-good-definitions.ts"
+        "src/domain/resources/building-fuel.catalog.ts",
+        "src/domain/resources/civ-reserves.commands.ts",
+        "src/domain/resources/civ-reserves.queries.ts",
+        "src/domain/resources/fuel.commands.ts",
+        "src/domain/resources/fuel.queries.ts",
+        "src/domain/resources/index.ts",
+        "src/domain/resources/late-resource-placement.commands.ts",
+        "src/domain/resources/reserve-ledger.commands.ts",
+        "src/domain/resources/reserve-ledger.queries.ts",
+        "src/domain/resources/resource-access.queries.ts",
+        "src/domain/resources/resource-definitions.catalog.ts",
+        "src/domain/resources/resource-sources.queries.ts",
+        "src/domain/resources/tile-improvements.catalog.ts",
+        "src/domain/resources/trade-goods.catalog.ts",
+        "src/domain/resources/worker-actions.queries.ts",
+        "src/domain/resources/worker-actions.view.ts"
       ]
     },
     {
@@ -828,39 +835,6 @@
   "leaving": [],
   "backlog": [
     {
-      "from": "resources",
-      "to": "production",
-      "imports": [
-        {
-          "from": "src/systems/resource-fuel-system.ts",
-          "to": "src/systems/city-building-catalog.ts",
-          "cut": "read-down"
-        }
-      ]
-    },
-    {
-      "from": "resources",
-      "to": "units",
-      "imports": [
-        {
-          "from": "src/systems/resource-acquisition-system.ts",
-          "to": "src/systems/unit-removal-system.ts",
-          "cut": "compose-up"
-        }
-      ]
-    },
-    {
-      "from": "resources",
-      "to": "combat",
-      "imports": [
-        {
-          "from": "src/systems/improvement-system.ts",
-          "to": "src/systems/fortification-system.ts",
-          "cut": "read-down"
-        }
-      ]
-    },
-    {
       "from": "roster",
       "to": "production",
       "imports": [
@@ -1133,11 +1107,6 @@
         {
           "from": "src/systems/unit-modifier-system.ts",
           "to": "src/systems/supply-combat.ts",
-          "cut": "read-down"
-        },
-        {
-          "from": "src/systems/worker-action-system.ts",
-          "to": "src/systems/fortification-system.ts",
           "cut": "read-down"
         }
       ]

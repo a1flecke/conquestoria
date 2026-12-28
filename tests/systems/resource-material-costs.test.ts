@@ -9,15 +9,10 @@ import {
   validateMaterialRecipe,
   type MaterialRecipe,
 } from '@/systems/resource-material-costs';
-import {
-  accrueNativeStock,
-  createEmptyReserveLedger,
-  getCommittedQuantity,
-  getReserveBalance,
-  reserveStock,
-  type ReserveLedger,
-} from '@/systems/resource-reserve-system';
-import { resourceGoodId } from '@/systems/trade-good-definitions';
+import { accrueNativeStock, reserveStock } from '@/domain/resources/reserve-ledger.commands';
+import { createEmptyReserveLedger, getCommittedQuantity, getReserveBalance } from '@/domain/resources/reserve-ledger.queries';
+import type { ReserveLedger } from '@/core/types/commerce';
+import { resourceGoodId } from '@/domain/resources/trade-goods.catalog';
 import { BUILDINGS } from '@/systems/city-building-catalog';
 import { TRAINABLE_UNITS } from '@/systems/city-unit-catalog';
 

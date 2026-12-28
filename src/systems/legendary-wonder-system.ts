@@ -29,8 +29,7 @@ import {
   sanitizeLegendaryWonderIntel,
 } from '@/systems/legendary-wonder-intel';
 import { countLegendaryWonderDiscoverySites, getLegendaryWonderMilitaryQuestProgress } from '@/systems/legendary-wonder-history';
-import { getCivAvailableResources } from '@/systems/resource-acquisition-system';
-import { getActiveResourceSourceCount } from '@/systems/resource-acquisition-system';
+import { getActiveResourceSourceCount, getCivAvailableResources } from '@/domain/resources';
 import { beginCityMaterialOccurrence, syncCityMaterialCommitment } from '@/systems/city-production-materials';
 
 export type LegendaryWonderBlocker =

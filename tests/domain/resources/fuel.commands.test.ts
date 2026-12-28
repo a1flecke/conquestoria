@@ -2,20 +2,17 @@ import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { describe, expect, it } from 'vitest';
 import type { City, Civilization, } from '@/core/types';
 import {
-  FUEL_STARTUP_ALLOWANCE,
   allocateFuelForRound,
   ensureFuelStartupAllowance,
-  getCityFuelDemands,
-  getCityFuelStatus,
-  getCivFuelDemandByGood,
-  getFuelRunway,
+  FUEL_STARTUP_ALLOWANCE,
   setFuelConservationPolicy,
-} from '@/systems/resource-fuel-system';
+} from '@/domain/resources/fuel.commands';
+import { getCityFuelDemands, getCityFuelStatus, getCivFuelDemandByGood, getFuelRunway } from '@/domain/resources/fuel.queries';
 import { calculateCityYields } from '@/systems/resource-system';
-import { BUILDINGS } from '@/systems/city-building-catalog';
-import { getExportableQuantity } from '@/systems/resource-reserve-system';
-import { resourceGoodId } from '@/systems/trade-good-definitions';
-import { fixtureValue } from '../helpers/fixture-value';
+import { BUILDING_FUEL_DEMANDS, type BuildingFuelDemand } from '@/domain/resources/building-fuel.catalog';
+import { getExportableQuantity } from '@/domain/resources/reserve-ledger.queries';
+import { resourceGoodId } from '@/domain/resources/trade-goods.catalog';
+import { fixtureValue } from '../../helpers/fixture-value';
 
 /**
  * #1512 MR15 — selected industrial fuel demand and graceful shortages.
@@ -155,13 +152,9 @@ describe('#1512 MR15 — industrial fuel allocation', () => {
   });
 
   it('conservation reprioritizes the same fuel to the larger lost output', () => {
-    BUILDINGS.fuel_test = {
-      id: 'fuel_test', name: 'Fuel Test', yields: { food: 0, production: 5, gold: 0, science: 0 },
-      productionCost: 1, description: 'test-only fuel building',
-      fuelDemand: {
-        goodId: COAL, unitsPerRound: 1,
-        poweredYields: { production: 5 }, fallbackYields: { production: 0 },
-      },
+    (BUILDING_FUEL_DEMANDS as Record<string, BuildingFuelDemand>).fuel_test = {
+      goodId: COAL, unitsPerRound: 1,
+      poweredYields: { production: 5 }, fallbackYields: { production: 0 },
     };
     const state = world([['factory', 'fuel_test']], { [COAL]: { native: 1, imported: 0 } });
     const balanced = allocateFuelForRound(state);

@@ -8,7 +8,7 @@ import { hexKey } from '@/kernel/hex-utils';
 import { createBreakawayFromCity } from '@/systems/breakaway-system';
 import { BUILDINGS } from '@/systems/city-building-catalog';
 import { refreshMarketOffers, setCommerceResourcePolicy } from '@/systems/resource-market-offers';
-import { resourceGoodId } from '@/systems/trade-good-definitions';
+import { resourceGoodId } from '@/domain/resources/trade-goods.catalog';
 import { createMicroBoard } from '../../../helpers/micro-board';
 import { owned, ownedDiplomacy } from '../../../helpers/owned-state';
 import { at, piece, scene } from './puzzle-harness';

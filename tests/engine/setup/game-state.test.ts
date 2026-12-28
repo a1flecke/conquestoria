@@ -9,7 +9,7 @@ vi.mock('@/domain/world/geo-start-capacity.catalog', async importActual => ({
 afterEach(() => restoreGeoStartCapacity());
 import type { CustomCivDefinition, GameState, HexCoord, HotSeatConfig, MapScript, ResourceType } from '@/core/types';
 import { getMinimumStartDistance, getStartPositionDistance } from '@/domain/world/start-spacing.queries';
-import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
+import { RESOURCE_DEFINITIONS } from '@/domain/resources/resource-definitions.catalog';
 import { preloadGeoMapData } from '../../helpers/geo-map-data';
 import { hexKey } from '@/kernel/hex-utils';
 import { getWrappedHexesInRange } from '@/kernel/deterministic-hex-plane';

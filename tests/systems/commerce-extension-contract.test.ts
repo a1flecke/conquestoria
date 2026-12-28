@@ -3,14 +3,13 @@ import { draftOf, type Draft } from '@/kernel/immutability';
 import { owned } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
 import type { City, Civilization, GameState, TradeRoute } from '@/core/types';
-import type { TradeGoodDefinition } from '@/systems/trade-good-definitions';
+import { type TradeGoodDefinition, validateTradeGoodDefinitions } from '@/domain/resources/trade-goods.catalog';
 import { completeRouteLeg } from '@/systems/trade-route-runner';
-import { getReserveBalance, getIncomingQuantity } from '@/systems/resource-reserve-system';
+import { getIncomingQuantity, getReserveBalance } from '@/domain/resources/reserve-ledger.queries';
 import { deliverRouteManifest } from '@/systems/resource-shipment-system';
 import { removeUnits } from '@/systems/unit-removal-system';
 import { settleTradeRouteForCiv } from '@/systems/trade-route-economy';
 import { getMarketOffersForBuyer, quoteMarketLoad, refreshMarketOffers } from '@/systems/resource-market-offers';
-import { validateTradeGoodDefinitions } from '@/systems/trade-good-definitions';
 import { completeCivs } from '../helpers/complete-civs';
 
 /**

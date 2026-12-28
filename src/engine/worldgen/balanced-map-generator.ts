@@ -4,7 +4,7 @@ import type { GameMap, HexTile, HexCoord, ResourceType } from '@/core/types';
 import { tagLandmassRegions, generateRivers, applyRiversToMap } from '@/domain/world';
 import { generateBaseTerrain, findStartPositions, placeResources } from './map-generator';
 import { createRng } from '@/kernel/deterministic-rng';
-import { RESOURCE_DEFINITIONS } from '../../systems/resource-definitions';
+import { RESOURCE_DEFINITIONS } from '@/domain/resources';
 import { hexKey, mapNeighbors, mapDistance } from '@/kernel/hex-utils';
 
 // S2a: extended with all 10 luxury resources so the hotspot/equalization passes

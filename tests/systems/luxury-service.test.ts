@@ -14,10 +14,10 @@ import {
   grantLuxuryCoverage,
   isLuxuryCovered,
 } from '@/systems/luxury-service-system';
-import { getCivAvailableResources, getCivHappinessFromResources } from '@/systems/resource-acquisition-system';
+import { getCivAvailableResources, getCivHappinessFromResources } from '@/domain/resources/resource-access.queries';
 import { quoteMarketLoad, refreshMarketOffers } from '@/systems/resource-market-offers';
 import { getCityWorkedResourceEffects } from '@/systems/resource-system';
-import { resourceGoodId } from '@/systems/trade-good-definitions';
+import { resourceGoodId } from '@/domain/resources/trade-goods.catalog';
 import { completeCivs } from '../helpers/complete-civs';
 
 /**

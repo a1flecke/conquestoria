@@ -16,14 +16,15 @@ import { normalizeLoadedState } from '@/engine/persistence/save-state-normalizat
 import { isUnitConcealedFrom } from '@/systems/concealment';
 import { collectGameStateViolations, formatGameStateViolations } from '@/engine/state-invariants';
 import { getTradeRouteQuote } from '@/systems/trade-route-economy';
-import { getReserveBalance } from '@/systems/resource-reserve-system';
-import { resourceGoodId } from '@/systems/trade-good-definitions';
+import { getReserveBalance } from '@/domain/resources/reserve-ledger.queries';
+import { resourceGoodId } from '@/domain/resources/trade-goods.catalog';
 import { getRushBuyQuote } from '@/systems/economy-system';
-import { getCityFuelStatus } from '@/systems/resource-fuel-system';
+import { getCityFuelStatus } from '@/domain/resources/fuel.queries';
 import { applyCapitalOffer, getCapitalComparison } from '@/engine/setup/scenario-steps/freight-capital';
 import { resumeFreightReplay } from '@/application/freight-replay-actions';
 import { executeUnitMove } from '@/systems/unit-movement-system';
-import { canEstablishOutpost, getCivAvailableResources, performEstablishOutpost } from '@/systems/resource-acquisition-system';
+import { canEstablishOutpost, getCivAvailableResources } from '@/domain/resources/resource-access.queries';
+import { performEstablishOutpost } from '@/systems/worker-action-system';
 
 describe('#1125 freight replay', () => {
   function finishRound(state: GameState): GameState {

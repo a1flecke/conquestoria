@@ -1,7 +1,7 @@
 import { requireIndex } from '@/kernel/record-entry';
 import type { City, CityFocus, GameMap, GameState, HexCoord, ResourceYield } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
-import { getImprovementYieldBonus } from '@/systems/improvement-system';
+import { getImprovementYieldBonus } from '@/domain/resources';
 import {
   calculateProjectedCityYields,
   getWorkableTilesForCity,

@@ -22,7 +22,7 @@ import { getVisibility } from '@/systems/fog-of-war';
 import { hexKey } from '@/kernel/hex-utils';
 import { processImprovementTurns } from '@/systems/improvement-turn-system';
 import { isTrustedObservedLastSeenTile } from '@/systems/last-seen-presentation';
-import { getCivAvailableResources } from '@/systems/resource-acquisition-system';
+import { getCivAvailableResources } from '@/domain/resources/resource-access.queries';
 import { applyStrategicWarningTransitions } from '@/systems/strategic-warning-system';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { resolveCivilizationEra } from '@/domain/research/civilization-era.queries';

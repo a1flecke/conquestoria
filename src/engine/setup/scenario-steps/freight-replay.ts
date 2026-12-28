@@ -7,7 +7,7 @@ import { enqueueCityProduction } from '@/systems/planning-system';
 import { getProductionCostForCivItem } from '@/systems/production-cost-context';
 import { setMarketProcurementPolicy } from '@/systems/resource-market-offers';
 import { rushBuyActiveProduction } from '@/systems/rush-buy-system';
-import { resourceGoodId } from '@/systems/trade-good-definitions';
+import { resourceGoodId } from '@/domain/resources';
 import { establishTradeRoute } from '@/systems/trade-route-contract';
 import { executeUnitMove } from '@/systems/unit-movement-system';
 import { ScenarioError, type ScenarioState } from '@/engine/setup/scenario-types';

@@ -12,8 +12,8 @@ import { foundCity } from '@/systems/city-system';
 import { buildProductionCostContext } from '@/systems/production-cost-context';
 import { hexKey } from '@/kernel/hex-utils';
 import { getCityMaterialProjection, consumeCityMaterialCommitment } from '@/systems/city-production-materials';
-import { getCommittedQuantity, getReserveBalance } from '@/systems/resource-reserve-system';
-import { resourceGoodId } from '@/systems/trade-good-definitions';
+import { getCommittedQuantity, getReserveBalance } from '@/domain/resources/reserve-ledger.queries';
+import { resourceGoodId } from '@/domain/resources/trade-goods.catalog';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 /**

@@ -5,7 +5,7 @@ import type { ReserveLedger } from '@/core/types/commerce';
 import { BUILDINGS } from './city-building-catalog';
 import { ERA_1_2_MELEE_UNIT_TYPES, MELEE_RANGED_UNIT_TYPES, getTrainableUnit } from './city-unit-catalog';
 import { getMaterialRecipe } from './resource-material-costs';
-import { findTradeGood } from './trade-good-definitions';
+import { findTradeGood } from '@/domain/resources';
 import { LOCAL_INFRASTRUCTURE_BUILDINGS } from './city-local-infrastructure';
 import { getUnitRoleDefinition } from './combat-role-definitions';
 import { getLegendaryWonderProductionCost } from './legendary-wonder-production';

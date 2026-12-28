@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import * as marketplace from '@/systems/marketplace-system';
-import * as resources from '@/systems/resource-definitions';
+import * as resources from '@/domain/resources/resource-definitions.catalog';
 import * as caravan from '@/systems/trade-caravan-system';
 import * as economy from '@/systems/trade-route-economy';
 import * as lifecycle from '@/systems/trade-route-lifecycle';
@@ -28,7 +28,7 @@ const SURFACE: Array<[name: string, module: object, exports: string[]]> = [
     ['ROUTE_CONTROL_DENIAL_MESSAGES', 'ROUTE_CONTROL_NOTIFICATIONS', 'applyRouteControl', 'getRouteControlOptions',
       'getRouteDiplomacy', 'removeRouteById', 'removeRouteForUnit', 'scrubEmbargoedRoutes', 'scrubStaleForeignRoutes', 'scrubUnpermittedRoutes']],
   ['trade-caravan-system', caravan, ['canEstablishRoute', 'establishRoute', 'resolveFromCity']],
-  ['resource-definitions', resources,
+  ['resource-definitions.catalog', resources,
     ['BASE_PRICES', 'RESOURCE_DEFINITIONS', 'RESOURCE_ICONS', 'RESOURCE_TECH',
       'getResourceAccessBenefit', 'getResourceAccessLabel', 'getResourceEffectLabel']],
 ];

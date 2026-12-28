@@ -8,12 +8,11 @@ import { resolveBuildingPacingBand, resolveUnitPacingBand } from '@/systems/paci
 import { buildProductionCostContext, getContextualProductionCost } from '@/systems/production-cost-context';
 import { canMoveQueuedResearch, getQueueableResearchIds } from '@/systems/tech-progression';
 import { getReservedNationalProjectKeys } from '@/systems/national-project-system';
-import { getCivAvailableResources } from '@/systems/resource-acquisition-system';
+import { getCivAvailableResources, getCivMaterialLedger } from '@/domain/resources';
 import { getArsenalStatus } from '@/systems/strategic-arsenal-system';
 import { getCapitalCityId, withCity } from '@/domain/civs';
 import { advanceCityMaterialRevision, beginCityMaterialOccurrence } from './city-production-materials';
 import { evaluateMaterialFunding, getMaterialRecipe } from './resource-material-costs';
-import { getCivMaterialLedger } from './resource-material-state';
 
 export const MAX_CITY_QUEUE_ITEMS = 4;
 const MAX_RESEARCH_QUEUE_ITEMS = 3;

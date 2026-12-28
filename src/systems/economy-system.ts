@@ -26,7 +26,7 @@ import { buildProductionCostContext, getProductionCostForCivItem } from './produ
 import { getCityMaterialProjection } from './city-production-materials';
 import type { MaterialFundingRow } from './resource-material-costs';
 import { getCityLevyGoldBonus } from './city-levy-system';
-import { getCivHappinessFromResources } from './resource-acquisition-system';
+import { getCivHappinessFromResources } from '@/domain/resources';
 import {
   getEmpireTechPercents,
   getCivLuxuryTechGold,

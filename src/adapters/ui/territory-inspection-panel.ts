@@ -1,7 +1,7 @@
 import type { GameState, HexCoord } from '@/core/types';
 import { getVisibility } from '@/systems/fog-of-war';
 import { hexKey } from '@/kernel/hex-utils';
-import { getImprovementDisplayName } from '@/systems/improvement-system';
+import { getImprovementDisplayName, RESOURCE_DEFINITIONS } from '@/domain/resources';
 import { TERRITORY_PRESSURE_BALANCE } from '@/systems/city-territory-system';
 import { getWonderDefinition } from '@/systems/wonder-definitions';
 import { getLegendaryWonderDefinition } from '@/systems/legendary-wonder-definitions';
@@ -10,7 +10,6 @@ import { getCompletedLegendaryLandmarksForCity } from '@/systems/legendary-wonde
 import { getLegendaryWonderHostLocationIntelForViewer } from '@/systems/legendary-wonder-intel-presentation';
 import { renderTerritoryFrontierInfo } from '@/adapters/ui/territory-frontier-info';
 import { createGameButton } from '@/adapters/ui/ui-kit';
-import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
 
 function titleCase(value: string): string {
   return value

@@ -21,7 +21,7 @@ import { hexKey, copyCoord } from '@/kernel/hex-utils';
 import { mapResourceTileKeys, withMapTileKeyCache } from '@/domain/world';
 export { withMapTileKeyCache };
 import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
-import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
+import { RESOURCE_DEFINITIONS } from '@/domain/resources';
 import { getUnitUnlockTech } from '@/systems/tech-unlock-index';
 import {
   collectPerceivedCities,

@@ -1,6 +1,6 @@
 import type { GameState } from '@/core/types';
 import { getGrandContestCivBonus } from './grand-contest-prizes';
-import { getCivHappinessFromResources } from './resource-acquisition-system';
+import { getCivHappinessFromResources } from '@/domain/resources';
 
 /** Beast-slayer's feast (Hunt crisis, MR3): +2 happiness while `feastUntilTurn` is ahead. */
 const FEAST_HAPPINESS = 2;

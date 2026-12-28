@@ -11,7 +11,7 @@ import {
   isValidStartTile,
   getMinimumStartDistance,
 } from '@/domain/world';
-import { RESOURCE_DEFINITIONS } from '../../systems/resource-definitions';
+import { RESOURCE_DEFINITIONS } from '@/domain/resources';
 import { LEGENDARY_WONDER_DEFINITIONS } from '../../systems/legendary-wonder-definitions';
 import { START_SELECTION, selectStartSites, type ScoredSite } from '@/engine/worldgen/start-site-selection';
 

@@ -18,7 +18,7 @@ import * as healing from '@/systems/unit-healing';
 import * as diplomacy from '@/systems/diplomacy-system';
 import * as settlement from '@/systems/settlement-system';
 import * as command from '@/systems/great-general-abilities';
-import * as outposts from '@/systems/resource-acquisition-system';
+import * as outposts from '@/systems/worker-action-system';
 import * as policies from '@/systems/governance-policy-system';
 import * as governors from '@/systems/governor-system';
 import * as missions from '@/systems/espionage-remote-targets';

@@ -77,7 +77,7 @@ Known relevant paths include:
 - `src/systems/combat-reward-system.ts`
 - `src/systems/transport-system.ts`
 - `src/systems/fortification-system.ts`
-- `src/systems/improvement-system.ts`
+- `src/domain/resources/worker-actions.queries.ts`
 - `src/systems/civ-definitions.ts`
 - `src/ui/selected-unit-info.ts`
 - AI tactical / production / assignment modules

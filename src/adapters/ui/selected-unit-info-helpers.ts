@@ -5,11 +5,11 @@ import { getPrimarySupplySource } from '@/systems/supply-sources';
 import { getTurnsUntilNextSupplyStage } from '@/systems/supply-progression';
 import { classifyLandSupplyTerritory } from '@/systems/supply-territory';
 import {
-  type ImprovementWorkerActionType,
   getWorkerActionBlockerReason,
+  type ImprovementWorkerActionType,
   type WorkerActionBlockerReason,
   type WorkerActionEligibilityOptions,
-} from '@/systems/improvement-system';
+} from '@/domain/resources';
 import { hexKey } from '@/kernel/hex-utils';
 import { canPreachTarget } from '@/systems/religion-system';
 

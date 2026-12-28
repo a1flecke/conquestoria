@@ -1,3 +1,4 @@
+export type { HexTile, TerrainType } from './world.types';
 export type { StartPreference, StartStyle } from './start-style.types';
 export { MIN_CITY_CENTER_DISTANCE, isCityCenterTerrain } from './city-sites.queries';
 export { getPolarRowBand, type PolarRowBand } from './geo-latitude.queries';

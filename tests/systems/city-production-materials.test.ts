@@ -20,8 +20,8 @@ import {
   removeCityProductionCommand,
   reorderCityProductionCommand,
 } from '@/systems/planning-system';
-import { getCommittedQuantity, getReserveBalance, validateReserveLedger } from '@/systems/resource-reserve-system';
-import { resourceGoodId } from '@/systems/trade-good-definitions';
+import { getCommittedQuantity, getReserveBalance, validateReserveLedger } from '@/domain/resources/reserve-ledger.queries';
+import { resourceGoodId } from '@/domain/resources/trade-goods.catalog';
 import { SAVE_STATE_INVARIANTS } from '../helpers/save-state-invariants';
 import { owned } from '../helpers/owned-state';
 

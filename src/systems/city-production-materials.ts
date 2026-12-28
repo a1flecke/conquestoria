@@ -27,9 +27,8 @@ import {
   reserveMaterialRecipe,
   type MaterialFundingRow,
 } from './resource-material-costs';
-import { getCivMaterialLedger } from './resource-material-state';
+import { getCivMaterialLedger, withCivMaterialLedger } from '@/domain/resources';
 import { selectSoftMaterialTerms } from './soft-material-terms';
-import { withCivMaterialLedger } from '@/systems/resource-material-state';
 import { withCity } from '@/domain/civs';
 
 export interface CityMaterialProjection {

@@ -17,8 +17,8 @@ import {
   setCommerceResourcePolicy,
   setMarketProcurementPolicy,
 } from '@/systems/resource-market-offers';
-import { resourceGoodId, type TradeGoodDefinition } from '@/systems/trade-good-definitions';
-import { getReserveBalance, getStoredQuantity } from '@/systems/resource-reserve-system';
+import { resourceGoodId, type TradeGoodDefinition } from '@/domain/resources/trade-goods.catalog';
+import { getReserveBalance, getStoredQuantity } from '@/domain/resources/reserve-ledger.queries';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { completeCivs } from '../helpers/complete-civs';

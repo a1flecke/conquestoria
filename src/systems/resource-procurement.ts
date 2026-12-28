@@ -9,15 +9,16 @@ import type {
   ResourceProcurementTerms,
   TradeGoodId,
 } from '@/core/types/commerce';
-import { getIncomingQuantity, getStoredQuantity } from './resource-reserve-system';
-import { getCivMaterialLedger } from './resource-material-state';
+import {
+  findTradeGood,
+  getCivMaterialLedger,
+  getIncomingQuantity,
+  getStoredQuantity,
+  RESOURCE_BACKED_GOODS,
+  type TradeGoodDefinition,
+} from '@/domain/resources';
 import { getTradeCargoCapacity } from './trade-role-targeting';
 import { LUXURY_SERVICE_GRACE_TURNS, isLuxuryCovered, isLuxuryServiceGood } from './luxury-service-system';
-import {
-  RESOURCE_BACKED_GOODS,
-  findTradeGood,
-  type TradeGoodDefinition,
-} from './trade-good-definitions';
 
 export function getRouteCargoCapacity(unitType: UnitType): number {
   return getTradeCargoCapacity(unitType);

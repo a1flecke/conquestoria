@@ -7,10 +7,7 @@ import { draftOf } from '@/kernel/immutability';
 import { getVisibility } from '@/systems/fog-of-war';
 import { hexKey } from '@/kernel/hex-utils';
 import { isTrustedObservedLastSeenTile } from '@/systems/last-seen-presentation';
-import {
-  getCivAvailableResources,
-  isResourceTileDeniedByHostileOccupation,
-} from '@/systems/resource-acquisition-system';
+import { getCivAvailableResources, isResourceTileDeniedByHostileOccupation } from '@/domain/resources';
 import { buildDominationKnowledge } from '@/systems/domination-knowledge';
 import { getDominationThreats } from '@/systems/domination-presentation';
 import { resolveBarbarianArchetype, type BarbarianArchetype } from '@/systems/barbarian-archetype';

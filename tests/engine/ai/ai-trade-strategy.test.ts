@@ -8,7 +8,7 @@ import {
   getAITradeSuppliers,
 } from '@/engine/ai/ai-trade-strategy';
 import { refreshMarketOffers, setCommerceResourcePolicy } from '@/systems/resource-market-offers';
-import { resourceGoodId } from '@/systems/trade-good-definitions';
+import { resourceGoodId } from '@/domain/resources/trade-goods.catalog';
 import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 import { completeCivs } from '../../helpers/complete-civs';
 

@@ -16,7 +16,7 @@ import type {
   ResourceType,
 } from '@/core/types';
 import { createNewGame } from '@/engine/setup/game-state';
-import { getFuelConservationPolicy } from '@/systems/resource-fuel-system';
+import { getFuelConservationPolicy } from '@/domain/resources/fuel.queries';
 import { grantTestResourceAccess, revokeTestResourceAccess } from '../../helpers/resource-access-fixtures';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { resolveCivilizationEra } from '@/domain/research/civilization-era.queries';
@@ -27,7 +27,7 @@ import {
   getAvailableBuildings,
   getTrainableUnitsForCity,
 } from '@/systems/city-system';
-import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
+import { RESOURCE_DEFINITIONS } from '@/domain/resources/resource-definitions.catalog';
 import * as researchOutput from '@/systems/research-output-system';
 import * as economy from '@/systems/economy-system';
 import { calculateMaintenance } from '@/systems/economy-system';
@@ -48,7 +48,7 @@ import { buildReferenceEconomyCity } from '../../systems/helpers/pacing-referenc
 import { getReservedNationalProjectKeys } from '@/systems/national-project-system';
 import { getStrategicArsenal, getStrategicArsenalCapacity, hasManhattanProject } from '@/systems/strategic-arsenal-system';
 import { getCapitalCityId } from '@/domain/civs/capital.queries';
-import { resourceGoodId } from '@/systems/trade-good-definitions';
+import { resourceGoodId } from '@/domain/resources/trade-goods.catalog';
 import {
   cityDistance,
 } from '@/systems/city-territory-system';

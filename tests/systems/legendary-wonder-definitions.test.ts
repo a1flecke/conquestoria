@@ -7,7 +7,7 @@ import {
   getLegendaryWonderDefinitions,
 } from '@/systems/legendary-wonder-definitions';
 import type { LegendaryWonderDefinition } from '@/core/types';
-import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
+import { RESOURCE_DEFINITIONS } from '@/domain/resources/resource-definitions.catalog';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 
 describe('legendary-wonder-definitions', () => {

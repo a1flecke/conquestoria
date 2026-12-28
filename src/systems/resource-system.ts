@@ -3,7 +3,7 @@ import type { ResourceType } from '@/core/types/resources';
 import { hexKey } from '@/kernel/hex-utils';
 import { BUILDINGS } from './city-system';
 import { canonicalizeCityCoord } from './city-territory-system';
-import { RESOURCE_DEFINITIONS, type ResourceEffect } from './resource-definitions';
+import { RESOURCE_DEFINITIONS, type ResourceEffect } from '@/domain/resources';
 import { getTileYield, TERRAIN_YIELDS } from './tile-yield';
 import { getCityTechYields, type CityTechYieldContext } from './tech-yield-system';
 

@@ -1,12 +1,11 @@
 import type { Building, GameState, TrainableUnitEntry, ResourceType } from '@/core/types';
 import { getAvailableBuildings, getTrainableUnitsForCity, cityFollowsOwnFaith } from '@/systems/city-availability';
 import { getReservedNationalProjectKeys } from '@/systems/national-project-system';
-import { getCivAvailableResources } from '@/systems/resource-acquisition-system';
+import { getCivAvailableResources, getCivMaterialLedger } from '@/domain/resources';
 import { resolveCivilizationEra } from '@/domain/research';
 import { getArsenalStatus } from '@/systems/strategic-arsenal-system';
 import { getCapitalCityId } from '@/domain/civs';
 import { evaluateMaterialFunding, getMaterialRecipe } from '@/systems/resource-material-costs';
-import { getCivMaterialLedger } from '@/systems/resource-material-state';
 
 /**
  * What a city may put in its production queue right now (#1220), derived from state in one place.

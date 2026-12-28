@@ -1,6 +1,6 @@
 import type { Building, TrainableUnitEntry, UnitType } from '@/core/types';
 import { getTerminalCombatUnitReasons } from './combat-role-definitions';
-import { hardRecipe, withDerivedResourceRequired } from './trade-good-definitions';
+import { hardRecipe, withDerivedResourceRequired } from '@/domain/resources';
 import { oncePerSize } from '@/kernel/memoize';
 
 /**

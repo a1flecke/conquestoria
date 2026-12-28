@@ -1,6 +1,6 @@
 import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
-import { getCivHappinessFromResources } from '@/systems/resource-acquisition-system';
+import { getCivHappinessFromResources } from '@/domain/resources/resource-access.queries';
 import type { GameState } from '@/core/types';
 
 // The HUD chip contract: getCivHappinessFromResources drives whether the chip shows.

@@ -2,7 +2,7 @@
 // #1250: notifications about the map itself — a border shift and a barbarian raider sighting. Both are
 // delivered by tile visibility, never by who happens to be the active player.
 import type { GameEvents, GameState, UnitType } from '@/core/types';
-import { getImprovementDisplayName } from '@/systems/improvement-system';
+import { getImprovementDisplayName } from '@/domain/resources';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import type { NotificationSink } from './notification-sink';
 import { getNotificationTargetsForEvent, type TerritoryTileFlippedRoutingEvent } from './notification-audience';

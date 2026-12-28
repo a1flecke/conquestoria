@@ -1,9 +1,5 @@
 import type { Building } from '@/core/types';
-import {
-  hardRecipe,
-  resourceGoodId,
-  withDerivedResourceRequired,
-} from './trade-good-definitions';
+import { BUILDING_FUEL_DEMANDS, hardRecipe, withDerivedResourceRequired } from '@/domain/resources';
 
 /**
  * The static building / national-project catalog (#1008).
@@ -489,12 +485,7 @@ const BUILDING_DEFINITIONS: Record<string, Building> = {
     yields: { food: 0, production: 3, gold: 0, science: 1 }, productionCost: 155,
     description: 'Steam-powered industrial works. +3 production, +1 science while fueled by coal.',
     techRequired: 'steam-power',
-    fuelDemand: {
-      goodId: resourceGoodId('coal'),
-      unitsPerRound: 1,
-      poweredYields: { production: 3, science: 1 },
-      fallbackYields: { production: 1, science: 0 },
-    },
+    fuelDemand: BUILDING_FUEL_DEMANDS.factory,
   },
   steel_mill: {
     id: 'steel_mill', name: 'Steel Mill', category: 'production',
@@ -647,12 +638,7 @@ const BUILDING_DEFINITIONS: Record<string, Building> = {
     yields: { food: 0, production: 3, gold: 0, science: 0 }, productionCost: 185,
     description: 'Petroleum extraction and refining. +3 production per turn while fueled by oil.',
     techRequired: 'petroleum-industry', materialCosts: hardRecipe('oil'),
-    fuelDemand: {
-      goodId: resourceGoodId('oil'),
-      unitsPerRound: 1,
-      poweredYields: { production: 3 },
-      fallbackYields: { production: 1 },
-    },
+    fuelDemand: BUILDING_FUEL_DEMANDS.oil_refinery,
   },
   assembly_line: {
     id: 'assembly_line', name: 'Assembly Line', category: 'production',
@@ -824,12 +810,7 @@ const BUILDING_DEFINITIONS: Record<string, Building> = {
     description: 'Atomic reactor generating electricity. +5 production while fueled by uranium; a plant without fuel falls back but is never destroyed.',
     techRequired: 'nuclear-power', materialCosts: hardRecipe('uranium'),
     pacing: { band: 'marquee', role: 'late-power-production', impact: 1.6, scope: 'city', snowball: 1.5, urgency: 1.2, situationality: 1.0, unlockBreadth: 1 },
-    fuelDemand: {
-      goodId: resourceGoodId('uranium'),
-      unitsPerRound: 1,
-      poweredYields: { production: 5 },
-      fallbackYields: { production: 1 },
-    },
+    fuelDemand: BUILDING_FUEL_DEMANDS.nuclear_power_plant,
   },
   television_station: {
     id: 'television_station', name: 'Television Station', category: 'culture',

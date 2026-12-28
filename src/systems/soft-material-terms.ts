@@ -11,8 +11,7 @@ import {
   selectSoftMaterialTermsFromInputs,
   type SelectedSoftMaterialTerms,
 } from './resource-advantages';
-import { getCivAvailableResources } from './resource-acquisition-system';
-import { getCivMaterialLedger } from './resource-material-state';
+import { getCivAvailableResources, getCivMaterialLedger } from '@/domain/resources';
 import { getCircularManufacturingMaterial } from './national-project-system';
 
 export type { SelectedSoftMaterialTerms };

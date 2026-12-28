@@ -1,15 +1,15 @@
-import { fixtureValue } from '../helpers/fixture-value';
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import {
-  RESOURCE_BACKED_GOODS,
   buildResourceBackedGoods,
   findTradeGood,
   isStoredQuantityGood,
+  RESOURCE_BACKED_GOODS,
   resourceGoodId,
-  validateTradeGoodDefinitions,
   type TradeGoodDefinition,
-} from '@/systems/trade-good-definitions';
-import { RESOURCE_DEFINITIONS } from '@/systems/resource-definitions';
+  validateTradeGoodDefinitions,
+} from '@/domain/resources/trade-goods.catalog';
+import { RESOURCE_DEFINITIONS } from '@/domain/resources/resource-definitions.catalog';
 
 /**
  * #1505 MR08: resource-backed goods are derived, never a second catalog, and the ledger arithmetic is
