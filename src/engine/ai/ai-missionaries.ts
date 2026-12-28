@@ -3,12 +3,11 @@ import { cityFollowsOwnFaith } from '@/systems/city-availability';
 import { hasDiscoveredMinorCiv } from '@/domain/visibility';
 import { mapDistance } from '@/kernel/hex-utils';
 import { areTaggedLandmassesConnected } from '@/domain/world';
-import { isPreachTargetEligible } from '@/systems/religion-system';
+import { canPreachTarget, getPreachReadiness, isPreachTargetEligible } from '@/systems/religion-system';
 import { takeFeasible } from './ai-feasible-shortlist';
 import { createOperationalRouting, getOperationalRoute } from './ai-operational-routing';
 
 type GameState = Parameters<typeof getOperationalRoute>[0];
-type Unit = Parameters<typeof getOperationalRoute>[1];
 type City = GameState['cities'][string];
 
 /** Path searches one missionary may spend looking for a city it can walk to. */
@@ -26,7 +25,7 @@ export function missionaryTargets(state: GameState, civId: string, from: HexCoor
   if (!civ) return [];
   const ownReligionId = Object.values(state.religions ?? {}).find(religion => religion.ownerCivId === civId)?.id;
   const open = (city: City | undefined): city is City => city !== undefined
-    && isPreachTargetEligible(state, { owner: civId }, city.id)
+    && isPreachTargetEligible(state, civId, city.id)
     && areTaggedLandmassesConnected(state.map, from, city.position) !== false;
   const nearestFirst = (cities: City[]) => cities
     .map(city => ({ city, distance: mapDistance(state.map, from, city.position) }))
@@ -52,9 +51,12 @@ export type MissionaryStep = { kind: 'preach'; cityId: string } | { kind: 'walk'
  * idle for good (157 of 172 missionaries sampled for three lh-late-era-medium civs, each with another city it could
  * walk to); where it could, it crossed the map past nearer ones.
  */
-export function chooseMissionaryStep(state: GameState, civId: string, unit: Unit): MissionaryStep | null {
+export function chooseMissionaryStep(state: GameState, civId: string, unitId: string): MissionaryStep | null {
+  const readiness = getPreachReadiness(state, unitId);
+  if (!readiness.ok || readiness.unit.owner !== civId) return null;
+  const { unit } = readiness;
   const targets = missionaryTargets(state, civId, unit.position);
-  const beside = targets.find(city => mapDistance(state.map, unit.position, city.position) <= 1);
+  const beside = targets.find(city => canPreachTarget(state, unitId, city.id));
   if (beside) return { kind: 'preach', cityId: beside.id };
   if (unit.movementPointsLeft <= 0) return null;
   const routing = createOperationalRouting();
