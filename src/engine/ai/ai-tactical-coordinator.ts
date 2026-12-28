@@ -18,6 +18,7 @@ import { getMajorCiv, OPPONENT_CHALLENGE_PROFILES, resolveOpponentChallenge } fr
 import { getVisibility } from '@/systems/fog-of-war';
 import { getNavalEnduranceStatus } from '@/systems/naval-endurance';
 import { entryOf } from '@/kernel/record-entry';
+import { canStepIntoCity } from '@/systems/city-capture-system';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
 import { canSpendUnitAction } from '@/systems/unit-order-state';
 import { hasAICombatRole } from '@/systems/unit-strategic-roles';
@@ -27,7 +28,7 @@ import { createBattlefield, type Battlefield } from './ai-battlefield';
 import { chooseGuards, stopOnTheWay, watchCities, type CityWatch } from './ai-city-watch';
 import { beginCoordinatedTurn, type TurnUnderway } from './ai-coordinated-turn';
 import { isAIHostileOwner } from './ai-hostility';
-import { bestChain, BEAM_WIDTH, type ChainContext, type ChainTarget, type KillChain } from './ai-kill-chain';
+import { bestChain, BEAM_WIDTH, type ChainContext, type ChainStep, type ChainTarget, type KillChain } from './ai-kill-chain';
 import { gatherConvoy, sailAndLand } from './ai-landing';
 import { createOperationalRouting, getKnownMoves } from './ai-operational-routing';
 import type { PreparedMajorCivPlan } from './ai-prepared-turn';
@@ -96,6 +97,7 @@ function chainContext(field: GuardedField, state: GameState, delay: Delay): Chai
     retreatHealth: OPPONENT_CHALLENGE_PROFILES[challenge].retreatHealthPercent,
     // A warship strikes from its station: one that sails into a fight leaves the ships and the shore behind it open.
     stances: unit => (domainOf(unit) === 'naval' ? [unit.position] : [unit.position, ...movesOf(unit).actable]),
+    movementLeftAt: (unit, hex) => movesOf(unit).movementLeft.get(hexKey(hex)) ?? 0,
     postOf: unit => posts.get(unit.id),
     quiet(unit) {
       let quiet = quiets.get(unit.id);
@@ -153,12 +155,17 @@ function createOutlook(civId: string, field: GuardedField, start: GameState, ass
   };
 }
 
-/** Takes `unit` to where it strikes from. An enemy's zone of control can stop it on the way, or leave it no movement to strike with. */
-function takesPlace(turn: TurnUnderway, unit: Unit, from: HexCoord, why: AIDecisionWhy): boolean {
+/**
+ * Takes `unit` to where `step` acts from. An enemy's zone of control can stop it on the way, or leave it no movement to
+ * strike or to walk into a city with.
+ */
+function takesPlace(turn: TurnUnderway, unit: Unit, { from, action }: ChainStep, why: AIDecisionWhy): boolean {
   if (hexKey(unit.position) === hexKey(from)) return true;
   if (!turn.order({ kind: 'move', unitId: unit.id, destination: from }, why)) return false;
   const arrived = entryOf(turn.state.units, unit.id);
-  return arrived !== undefined && hexKey(arrived.position) === hexKey(from) && canSpendUnitAction(arrived, turn.state.turn);
+  if (!arrived || hexKey(arrived.position) !== hexKey(from) || !canSpendUnitAction(arrived, turn.state.turn)) return false;
+  const city = action.kind === 'capture-city' ? entryOf(turn.state.cities, action.cityId) : undefined;
+  return !city || canStepIntoCity(turn.state, arrived, city);
 }
 
 /** Makes the best joint attack on the board, blow by blow, while one is worth making. `armed` gives who may take part. */
@@ -172,7 +179,7 @@ function fight(turn: TurnUnderway, civId: string, field: GuardedField, assault: 
     const unit = step && entryOf(turn.state.units, step.unitId);
     if (!best || !unit) return;
     const why = because(best.terms);
-    if (takesPlace(turn, unit, step.from, why) && turn.order(step.action, why)) continue;
+    if (takesPlace(turn, unit, step, why) && turn.order(step.action, why)) continue;
     // Where somebody out of sight held the tile it wanted, it may strike from another. Otherwise it is out of the fight.
     if (!field.contextFor(turn.state).routing.shut.has(hexKey(step.from))) refused.add(unit.id);
     outlook.forget();

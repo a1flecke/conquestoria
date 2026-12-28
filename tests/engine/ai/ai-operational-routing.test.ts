@@ -13,6 +13,8 @@ import { buildKnownPathMap } from '@/engine/ai/ai-path-knowledge';
 import { createNewGame } from '@/engine/setup/game-state';
 import type { GameState, HexCoord } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
+import { createEmptyPirateState } from '@/core/pirate-state';
+import { ownedPirates } from '../../helpers/owned-state';
 import { at, piece, scene, type Piece } from './puzzles/puzzle-harness';
 
 const AI = 'ai-1';
@@ -198,5 +200,48 @@ describe('getKnownMoves (#2308)', () => {
     const { reachable } = moves(state);
     expect(reachable.has('4,5')).toBe(false);
     expect(reachable.has('6,4')).toBe(false);
+  });
+
+  // lh-veteran-small round 151: an expedition walked at a stronghold it had lost sight of the same turn (#2310).
+  it('remembers a pirate stronghold it lost sight of, and knows nothing of one it never saw', () => {
+    const foggy = (seen: boolean) => {
+      const state = board([]);
+      const civ = state.civilizations[AI]!;
+      state.civilizations[AI] = { ...civ, visibility: { ...civ.visibility, tiles: { ...civ.visibility.tiles, '4,5': 'fog' } } };
+      state.pirates = createEmptyPirateState();
+      if (seen) {
+        ownedPirates(state).intelByCiv[AI] = { 'pirate-1': {
+          factionId: 'pirate-1', level: 'sighted', discoveredRound: 1, lastUpdatedRound: 1,
+          lastKnownHeadquarters: { kind: 'coastal-enclave', position: at(4, 5), observedRound: 1 },
+        } };
+      }
+      return moves(state).reachable.has('4,5');
+    };
+    expect(foggy(true)).toBe(false);
+    expect(foggy(false)).toBe(true);
+  });
+
+  // lh-veteran-large round 168: an expedition walked at a city its civilization had lost out of sight (#2310).
+  it('knows that a city it remembers as its own and no longer holds has been taken', () => {
+    const foggy = (held: boolean) => {
+      const state = board([]);
+      const civ = state.civilizations[AI]!;
+      const tile = state.map.tiles['4,5']!;
+      state.civilizations[AI] = {
+        ...civ,
+        cities: held ? [...civ.cities, 'old-home'] : civ.cities,
+        visibility: {
+          tiles: { ...civ.visibility.tiles, '4,5': 'fog' },
+          lastSeen: { ...civ.visibility.lastSeen, '4,5': {
+            coord: tile.coord, terrain: tile.terrain, elevation: tile.elevation, resource: null, improvement: 'none',
+            improvementTurnsLeft: 0, owner: AI, hasRiver: false, wonder: null, hasRail: false, observedTurn: 1, source: 'observed',
+            city: { id: 'old-home', name: 'Old Home', owner: AI, population: 3, defense: 'open', hpBand: 'healthy' },
+          } },
+        },
+      };
+      return moves(state).reachable.has('4,5');
+    };
+    expect(foggy(true)).toBe(true);
+    expect(foggy(false)).toBe(false);
   });
 });

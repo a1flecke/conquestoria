@@ -30,6 +30,9 @@ const strikeValue = (context: AITacticalContext, target: Unit): AITerms => ({
   'the target hit': Math.min(PTE.airCoverRebase - 1 - PTE.airStrike, worthOf(context, target) * 0.4),
 });
 
+const isAtWarWithMajorCiv = ({ state, actorId }: AITacticalContext): boolean =>
+  (state.civilizations[actorId]?.diplomacy.atWarWith ?? []).some(id => state.civilizations[id] !== undefined);
+
 const dropNearness = (distance: number): number => Math.max(0, PTE.dropNearTiles - distance) * PTE.dropPerTile;
 
 export function rankAirStrikes(
@@ -102,6 +105,11 @@ export function rankAirSupport(
     const threat = observedInterceptThreat(context, unit.position, operation.operationalRange);
     if (threat === 'strike-aircraft') actions.push(ranked({ kind: 'air-intercept', unitId: unit.id }, { 'bombers kept off': PTE.airCover }));
     else if (threat === 'unit') actions.push(ranked({ kind: 'air-intercept', unitId: unit.id }, { 'the sky watched': PTE.intercept }));
+    // A bomber's airfield is hardly ever in view, so a rested wing at war stands guard whenever it has nothing better to
+    // do: only the war is known, not who is coming. The stance pauses recovery, so a strained wing rests first (#2310).
+    else if (!unit.airStrain && isAtWarWithMajorCiv(context)) {
+      actions.push(ranked({ kind: 'air-intercept', unitId: unit.id }, { 'on guard while the war lasts': PTE.warGuard }));
+    }
     const cover = threat !== 'strike-aircraft' && readiness === 'ready'
       ? airCoverRebaseDestination(context, unit, operation.operationalRange)
       : undefined;

@@ -165,6 +165,22 @@ describe('#966 resolveCityInteraction', () => {
     expect(kinds(state, state.units.atk).denied.capture).toBe('This unit has already acted this turn.');
   });
 
+  // The last step needs movement like any other: half a point is enough for an action, but not to enter a city. The
+  // executor used to find that out after it had rolled the fight (#2310).
+  it('denies capture to a unit without the movement to enter the city, and rolls nothing', () => {
+    const { state, unit } = scenario({ attackerType: 'warrior', attackerPos: { q: 2, r: 0 }, cityHp: 40 });
+    const atk = { ...unit, movementPointsLeft: 0.5 };
+    state.units.atk = atk;
+
+    expect(kinds(state, atk).denied.capture).toBe('Not enough movement left to enter the city this turn.');
+    for (let turn = 1; turn <= 12; turn += 1) {
+      const before = { ...state, turn };
+      const assault = beginMajorCityAssault(before, 'atk', 'target', { actor: 'player', civId: 'player' });
+      expect(assault.ok ? 'taken' : assault.reason).toBe('illegal-movement');
+      expect(assault.state).toBe(before);
+    }
+  });
+
   it('denies capture to a unit that already captured a city this turn', () => {
     const { state, unit } = scenario({ attackerType: 'warrior', attackerPos: { q: 2, r: 0 } });
     state.units.atk = { ...unit, hasCapturedCityThisTurn: true };
@@ -338,6 +354,7 @@ describe('#966 preview/execution parity', () => {
     garrison?: UnitType;
     exhausted?: boolean;
     alreadyCaptured?: boolean;
+    movementLeft?: number;
     turn?: number;
   }> = [
     // #982: turn 1 (the scenario() default) now rolls a `resolveCityAssault` loss for
@@ -356,17 +373,22 @@ describe('#966 preview/execution parity', () => {
     { attackerType: 'archer', attackerPos: { q: 1, r: 0 }, garrison: 'spearman' },
     { attackerType: 'warrior', attackerPos: { q: 2, r: 0 }, exhausted: true },
     { attackerType: 'warrior', attackerPos: { q: 2, r: 0 }, alreadyCaptured: true },
+    // One point forces the way into any neighbouring tile; half a point does not pay for plains.
+    { attackerType: 'warrior', attackerPos: { q: 2, r: 0 }, movementLeft: 1, turn: 20 },
+    { attackerType: 'warrior', attackerPos: { q: 2, r: 0 }, movementLeft: 0.5, turn: 20 },
   ];
 
   for (const entry of matrix) {
     const label = `${entry.attackerType}@${entry.attackerPos.q},${entry.attackerPos.r}`
       + `${entry.garrison ? ' vs garrison' : ''}${entry.exhausted ? ' exhausted' : ''}`
-      + `${entry.alreadyCaptured ? ' already-captured' : ''}`;
+      + `${entry.alreadyCaptured ? ' already-captured' : ''}`
+      + `${entry.movementLeft === undefined ? '' : ` with ${entry.movementLeft} movement`}`;
 
     const build = () => {
       const built = scenario(entry);
       if (entry.exhausted) built.state.units.atk = { ...built.unit, hasActed: true };
       if (entry.alreadyCaptured) built.state.units.atk = { ...built.unit, hasCapturedCityThisTurn: true };
+      if (entry.movementLeft !== undefined) built.state.units.atk = { ...built.unit, movementPointsLeft: entry.movementLeft };
       return { state: built.state, unit: built.state.units.atk };
     };
 

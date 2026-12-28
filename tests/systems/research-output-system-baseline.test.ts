@@ -131,7 +131,40 @@ describe('#1069 -- research scoring baseline equivalence', () => {
     expect(calls).toBe(2 * civ.cities.length);
   });
 
-  it('falls back to the full recompute when the civ has an active network-governance bonus', () => {
+  // The slowest rounds of the long campaigns were empires with both of these: every candidate rescanned them (#2310).
+  it('matches the full recompute under network governance and running network plans, for a few cities per candidate', () => {
+    const { state, civ, cityIds } = multiCityState();
+    owned(civ, 'techState').completed.push('network-governance', 'classical-music-form', 'genomics');
+    const [first, second, third] = cityIds;
+    owned(state.cities, first!).buildings.push('data_center');
+    owned(state.cities, second!).buildings.push('library');
+    owned(state.cities, third!).idleProduction = 'science';
+    for (const [index, [source, target]] of [[first, second], [second, third]].entries()) {
+      ownedAutonomy(state, CIV).plans[`network-plan-${index}`] = {
+        id: `network-plan-${index}`, ownerCivId: CIV, definitionId: 'research-mesh',
+        source: { kind: 'city', cityId: source! }, target: { kind: 'city', cityId: target! },
+        status: 'active', createdTurn: 1, nextResolutionTurn: 1, warnedTurn: null,
+      };
+    }
+    const baseline = computeResearchScoringBaseline(state, CIV);
+    const lowest = new Set<string>();
+    for (const cityId of cityIds) {
+      for (const buildingId of Object.keys(BUILDINGS)) {
+        const full = getMarginalCivResearchGain(state, CIV, cityId, buildingId);
+        expect(getMarginalCivResearchGain(state, CIV, cityId, buildingId, baseline), `${cityId} ${buildingId}`).toBe(full);
+        if (full > 0) lowest.add(cityId);
+      }
+    }
+    expect(lowest.size, 'fixture sanity: a building helps in every city').toBe(3);
+
+    // A bigger empire costs a candidate no more: its own city twice, and the two between which the bonus moves.
+    const yieldSpy = vi.spyOn(resourceSystem, 'addCityStructureYields');
+    getMarginalCivResearchGain(state, CIV, third!, ORDINARY_BUILDING, baseline);
+    expect(yieldSpy.mock.calls.length).toBeLessThanOrEqual(4);
+    yieldSpy.mockRestore();
+  });
+
+  it('matches the full recompute when the civ has an active network-governance bonus', () => {
     const { state, civ } = multiCityState();
     owned(civ, 'techState').completed.push('network-governance');
     const baseline = computeResearchScoringBaseline(state, CIV);
@@ -179,7 +212,7 @@ describe('#1069 -- research scoring baseline equivalence', () => {
   // city and targets/links another (proven live above). The AI itself creates these plans
   // (`ai-network-planning.ts`). Scoring the SOURCE building for the source city must not silently
   // miss the linked city's science change by patching only the source city's cached entry.
-  it('falls back to the full recompute when an active city-sourced network plan could change a linked city\'s science', () => {
+  it('falls back to the full recompute for the building that starts a plan, which changes a linked city\'s science', () => {
     const { state, civ } = multiCityState();
     const [sourceCityId, linkedCityId] = civ.cities;
     ownedAutonomy(state, CIV).plans['network-plan-1'] = {
@@ -197,7 +230,6 @@ describe('#1069 -- research scoring baseline equivalence', () => {
       food: 0, production: 0, gold: 0, science: 100,
     });
     const baseline = computeResearchScoringBaseline(state, CIV);
-    expect(baseline.hasActiveCitySourcedNetworkPlan).toBe(true);
 
     const fast = getMarginalCivResearchGain(state, CIV, sourceCityId!, 'network_operations_center', baseline);
     const full = getMarginalCivResearchGain(state, CIV, sourceCityId!, 'network_operations_center');

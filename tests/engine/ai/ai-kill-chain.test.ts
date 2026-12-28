@@ -26,6 +26,7 @@ function contextOf(state: GameState, more: Partial<ChainContext> = {}): ChainCon
     state, actorId: ME, routing, threats: createThreatMap(state, ME, routing),
     matrix: createKillMatrix(ME), width: BEAM_WIDTH.standard, delay: () => 0, quiet: () => 0, retreatHealth: 0, postOf: () => undefined,
     stances: unit => [unit.position, ...getKnownMoves(state, unit, routing).actable],
+    movementLeftAt: (unit, hex) => getKnownMoves(state, unit, routing).movementLeft.get(hexKey(hex)) ?? 0,
     ...more,
   };
 }
@@ -71,6 +72,21 @@ describe('the best joint attack on a tile (#2308)', () => {
     // An empty city needs no blow first.
     delete state.units['guard'];
     expect(blows(chainOn(state, targetAt(state, 5, 5, { city })))[0]).toMatch(/capture-city$/);
+  });
+
+  // lh-veteran-small round 260: a cannon with half a point left was sent into an open city beside it and refused (#2310).
+  it('sends nobody into a city without the movement for the last step', () => {
+    const open = (movementPointsLeft: number, from = at(4, 5)) => {
+      const state = board([piece('mine', 'swordsman', ME, from)], { player: { cities: [at(5, 5)], atWarWith: [ME] } });
+      state.units['mine'] = { ...fixtureValue(state.units['mine']), movementPointsLeft };
+      const city = fixtureValue(Object.values(state.cities).find(candidate => candidate.owner === 'player'));
+      return blows(chainOn(state, targetAt(state, 5, 5, { city })));
+    };
+    expect(open(1)).toEqual(['mine capture-city']);
+    expect(open(0.5)).toEqual([]);
+    // From one tile further out: one point to come beside it, and the rest for the step in.
+    expect(open(2, at(3, 5))).toEqual(['mine capture-city']);
+    expect(open(1.5, at(3, 5))).toEqual([]);
   });
 
   /** Bases `id` in the city that stands on its tile. */

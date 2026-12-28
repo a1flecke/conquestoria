@@ -1,6 +1,6 @@
 import type { City, GameState, Unit } from '@/core/types';
 import { canUnitAttackTarget } from '@/systems/attack-targeting';
-import { canUnitOccupyCity } from '@/systems/city-capture-system';
+import { canStepIntoCity, canUnitOccupyCity } from '@/systems/city-capture-system';
 import { canSpendUnitAction } from '@/systems/unit-order-state';
 import { isBasedAirUnit } from '@/systems/air-base-state';
 import { canUnitBombardCity, previewUnitCityBombardment } from '@/systems/city-bombardment-system';
@@ -187,5 +187,6 @@ function resolveCaptureDenial(state: GameState, unit: Unit, city: City): string 
       return 'Defeat the defenders first.';
     }
   }
+  if (!canStepIntoCity(state, unit, city)) return 'Not enough movement left to enter the city this turn.';
   return null;
 }

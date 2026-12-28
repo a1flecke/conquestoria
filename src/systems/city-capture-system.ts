@@ -29,6 +29,8 @@ import { recordCityCaptured } from '@/systems/war-history-system';
 import { mapDistance, hexKey } from '@/kernel/hex-utils';
 import { findStrandedUnitExit } from '@/systems/unit-spawn-placement';
 import { syncTransportCargoPositions } from '@/systems/transport-system';
+import { getMovementStepCostFor, movementStepCostParamsForType } from '@/systems/unit-movement-cost';
+import { getUnitMovementBudget } from '@/systems/unit-movement-legality';
 import { executeUnitMove } from '@/systems/unit-movement-system';
 import { buildUnitOccupancy, getUnitIdsAtCoord } from '@/systems/unit-occupancy';
 import { UNIT_DEFINITIONS } from '@/systems/unit-definitions';
@@ -232,6 +234,24 @@ function awardDefenseProgress(state: GameState, defenderCivId: string): GameStat
   }));
 }
 
+/**
+ * Whether `unit`, standing beside `city`, has the movement for the step into it: the movement rules let one whole point
+ * force the way into any neighbouring tile, and less pays only for a cheap one, such as a road. The offer, the AI's
+ * plan and the assault itself all ask this. `movementLeft` is for a planner that asks about a tile not yet walked to.
+ */
+export function canStepIntoCity(
+  state: Pick<GameState, 'civilizations' | 'map' | 'turn'>,
+  unit: Unit,
+  city: Pick<City, 'position'>,
+  movementLeft: number = getUnitMovementBudget(unit, state.turn),
+): boolean {
+  const owner = state.civilizations[unit.owner];
+  const cost = getMovementStepCostFor(movementStepCostParamsForType(unit.type, 'land', {
+    owner: unit.owner, completedTechs: owner?.techState.completed ?? [], freightPassageVisibility: owner?.visibility,
+  }), state.map, unit.position, city.position);
+  return cost !== Infinity && (movementLeft >= 1 || cost <= movementLeft);
+}
+
 export function beginMajorCityAssault(
   state: GameState,
   attackerId: string,
@@ -310,6 +330,8 @@ export function beginMajorCityAssault(
     if (!canSpendUnitAction(attacker, state.turn)) {
       return assaultFailure(state, 'illegal-movement');
     }
+    // Asked before anything is rolled: a unit that cannot take the last step must not fight for it first.
+    if (!canStepIntoCity(state, attacker, city)) return assaultFailure(state, 'illegal-movement');
     // #2343: the assault is a fight for the attacker, whether or not it gets in.
     nextState = { ...nextState, units: markUnitsFought(nextState.units, [attackerId], state.turn) };
 
