@@ -105,7 +105,7 @@
   },
   {
    "pair": "engine -> systems",
-   "count": 688
+   "count": 689
   },
   {
    "pair": "main.ts -> adapters",
@@ -125,11 +125,11 @@
   },
   {
    "pair": "systems -> domain",
-   "count": 363
+   "count": 364
   },
   {
    "pair": "systems -> kernel",
-   "count": 379
+   "count": 380
   }
  ]
 }
