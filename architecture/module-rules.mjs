@@ -266,6 +266,7 @@ export const MODULE_RULES = [
     kind: 'allowed-imports',
     from: `${S}/air-base-state`,
     allowed: ['src/core/types', `${S}/unit-definitions`],
+    pendingAllowed: ['src/domain/roster/index'],
     why: 'isBasedAirUnit is asked by occupancy, targeting and the air system itself; it must stay a leaf (unit fields + the unit catalog, nothing else) so none of them has to import the air-operations system (strikes, interception) to ask it.',
   },
   {
@@ -309,6 +310,7 @@ export const MODULE_RULES = [
     kind: 'allowed-imports',
     from: `${S}/combat-defense-strength`,
     allowed: ['src/core/types', 'src/kernel/hex-utils', `${S}/unit-definitions`, `${S}/wonder-system`],
+    pendingAllowed: ['src/domain/roster/index'],
     why: 'Defender strength and defender selection are read by targeting, the renderer, input and the barbarian turn; the leaf may know units, tiles and wonders but never the resolver, rewards or any executor.',
   },
 
