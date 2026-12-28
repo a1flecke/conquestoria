@@ -17,7 +17,7 @@ export interface RoundInPlay {
   traces: readonly AIDecisionTrace[];
 }
 
-export const FAILED_ROUNDS_DIR = resolve(process.cwd(), '.verification/failed-rounds');
+const FAILED_ROUNDS_DIR = resolve(process.cwd(), '.verification/failed-rounds');
 
 /** The error to throw for `error`: with the file named in it when the round was kept, and `error` itself when not. */
 export function keepFailedRound(
