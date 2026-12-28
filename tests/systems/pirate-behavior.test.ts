@@ -101,7 +101,7 @@ describe('pirate escort and targeting', () => {
   it('retains a valid intent and replaces it after three rounds without progress', () => {
     const state = stateWithMap(oceanGrid());
     addUnit(state, unit('flagship', 'pirate_frigate', 'pirate-1', { q: 1, r: 1 }));
-    addUnit(state, unit('old-target', 'transport', 'player', { q: 8, r: 8 }));
+    addUnit(state, unit('old-target', 'transport', 'player', { q: 6, r: 6 }));
     addUnit(state, unit('new-target', 'transport', 'ai-1', { q: 4, r: 1 }));
     const current = faction('pirate-1', 'raiding', {
       kind: 'deep-sea-flotilla',
@@ -224,14 +224,17 @@ describe('pirate escort and targeting', () => {
     expect(choosePirateIntent(state, 'pirate-1')).toMatchObject({ kind: 'raid', targetUnitId: 'transport' });
   });
 
-  it('requires a same-tile or adjacent friendly combat-capable naval escort', () => {
+  it('requires a friendly warship or shore gun within two hexes as an escort (#2311)', () => {
     const state = stateWithMap(oceanGrid());
     const transport = unit('transport', 'transport', 'player', { q: 5, r: 5 });
     addUnit(state, transport);
     addUnit(state, unit('land', 'warrior', 'player', { q: 5, r: 4 }));
     addUnit(state, unit('civilian-ship', 'carrack', 'player', { q: 6, r: 5 }));
-    addUnit(state, unit('far-warship', 'galley', 'player', { q: 7, r: 5 }));
+    addUnit(state, unit('far-warship', 'galley', 'player', { q: 8, r: 5 }));
     expect(isTransportEscorted(state, transport)).toBe(false);
+    addUnit(state, unit('shore-archer', 'archer', 'player', { q: 7, r: 5 }));
+    expect(isTransportEscorted(state, transport)).toBe(true);
+    delete state.units['shore-archer'];
 
     addUnit(state, unit('escort', 'galley', 'player', { q: 5, r: 6 }));
     expect(isTransportEscorted(state, transport)).toBe(true);
@@ -246,7 +249,7 @@ describe('pirate escort and targeting', () => {
       const state = stateWithMap(oceanGrid());
       addUnit(state, unit('pirate', 'pirate_frigate', 'pirate-1', { q: 1, r: 1 }));
       addUnit(state, unit('transport', 'transport', 'player', { q: 3, r: 3 }));
-      addUnit(state, unit('enemy-warship', 'galley', 'ai-1', { q: 6, r: 6 }));
+      addUnit(state, unit('enemy-warship', 'galley', 'ai-1', { q: 4, r: 1 }));
       ownedPirates(state).factions['pirate-1'] = faction('pirate-1', 'raiding', {
         kind: 'coastal-enclave', position: { q: 0, r: 0 }, integrity: 100, maxIntegrity: 100,
       }, ['pirate']);
@@ -268,7 +271,7 @@ describe('pirate escort and targeting', () => {
   it('prioritizes unescorted transports, then coastal cities, hostile naval units, and Tier 3 escorted transports', () => {
     const state = stateWithMap(oceanGrid());
     addUnit(state, unit('pirate', 'pirate_frigate', 'pirate-1', { q: 1, r: 1 }));
-    addUnit(state, unit('transport', 'transport', 'player', { q: 10, r: 10 }));
+    addUnit(state, unit('transport', 'transport', 'player', { q: 7, r: 7 }));
     addUnit(state, unit('enemy-warship', 'galley', 'ai-1', { q: 2, r: 1 }));
     addUnit(state, unit('independent-warship', 'galley', 'player', { q: 3, r: 2 }));
     city(state, 'port', 'ai-1', { q: 5, r: 5 });
@@ -278,7 +281,7 @@ describe('pirate escort and targeting', () => {
     }, ['pirate']);
 
     expect(choosePirateIntent(state, 'pirate-1')).toMatchObject({ kind: 'raid', targetUnitId: 'transport' });
-    addUnit(state, unit('escort', 'galley', 'player', { q: 10, r: 9 }));
+    addUnit(state, unit('escort', 'galley', 'player', { q: 7, r: 6 }));
     expect(choosePirateIntent(state, 'pirate-1')).toMatchObject({
       kind: 'raid', targetCityId: 'port', targetCivId: 'ai-1',
     });
@@ -312,14 +315,14 @@ describe('pirate escort and targeting', () => {
   it('leaves an escorted merchant hull alone, then presses it when blockading (#1503)', () => {
     const state = stateWithMap(oceanGrid());
     addUnit(state, unit('pirate', 'pirate_frigate', 'pirate-1', { q: 1, r: 1 }));
-    addUnit(state, unit('hull', 'steamship_trader', 'player', { q: 10, r: 10 }));
+    addUnit(state, unit('hull', 'steamship_trader', 'player', { q: 7, r: 7 }));
     ownedPirates(state).factions['pirate-1'] = faction('pirate-1', 'raiding', {
       kind: 'coastal-enclave', position: { q: 0, r: 0 }, integrity: 100, maxIntegrity: 100,
     }, ['pirate']);
 
     expect(choosePirateIntent(state, 'pirate-1')).toMatchObject({ kind: 'raid', targetUnitId: 'hull' });
     // An escort makes the hull a defended prize: a raiding fleet has nothing else and disengages.
-    addUnit(state, unit('escort', 'galley', 'player', { q: 10, r: 9 }));
+    addUnit(state, unit('escort', 'galley', 'player', { q: 7, r: 6 }));
     expect(choosePirateIntent(state, 'pirate-1')).toBeNull();
     // A blockading fleet presses through the escort to reach the prize.
     fixtureValue(ownedPirates(state).factions['pirate-1']).behavior = 'blockading';
@@ -705,6 +708,41 @@ describe('flotilla relocation', () => {
     }).toEqual(beforeOffset);
     expect(result.state.units.flagship).toMatchObject({ movementPointsLeft: 0, hasMoved: true, hasActed: true });
     expect(result.state.units.escort).toMatchObject({ movementPointsLeft: 0, hasMoved: true, hasActed: true });
+  });
+
+  it('moves toward the shipping it knows of (#2311)', () => {
+    const state = stateWithMap(oceanGrid(0, 30));
+    state.turn = 4;
+    addUnit(state, unit('flagship', 'pirate_frigate', 'pirate-1', { q: 10, r: 10 }));
+    addUnit(state, unit('trader', 'transport', 'player', { q: 20, r: 10 }));
+    ownedPirates(state).factions['pirate-1'] = faction('pirate-1', 'raiding', {
+      kind: 'deep-sea-flotilla', flagshipUnitId: 'flagship', relocation: { planned: null, lastRelocatedRound: null },
+    }, ['flagship']);
+
+    const plan = fixtureValue(planFlotillaRelocation(state, 'pirate-1') ?? undefined);
+
+    expect(plan.path.at(-1)).toEqual({ q: 14, r: 10 });
+  });
+
+  it('lets a ship that cannot follow stay behind instead of holding the flotilla (#2311)', () => {
+    const state = stateWithMap(oceanGrid());
+    state.turn = 5;
+    addUnit(state, unit('flagship', 'pirate_frigate', 'pirate-1', { q: 6, r: 6 }));
+    addUnit(state, unit('escort', 'pirate_ironclad', 'pirate-1', { q: 7, r: 6 }));
+    addUnit(state, unit('stationary', 'pirate_galley', 'pirate-2', { q: 7, r: 5 }));
+    ownedPirates(state).factions['pirate-1'] = faction('pirate-1', 'raiding', {
+      kind: 'deep-sea-flotilla', flagshipUnitId: 'flagship', relocation: {
+        planned: { plannedRound: 4, resolvesOnRound: 5, direction: 'north', path: [{ q: 6, r: 5 }, { q: 6, r: 4 }] },
+        lastRelocatedRound: null,
+      },
+    }, ['flagship', 'escort']);
+
+    const result = applyPlannedRelocation(state, 'pirate-1');
+
+    expect(result.facts.relocation.status).toBe('moved');
+    expect(fixtureValue(result.state.units.flagship).position).toEqual({ q: 6, r: 4 });
+    expect(fixtureValue(result.state.units.escort)).toMatchObject({ position: { q: 7, r: 6 }, movementPointsLeft: 4 });
+    expect(result.facts.movements.map(movement => movement.unitId)).toEqual(['flagship']);
   });
 
   it('cancels relocation after a flagship attack, adjacent hostile warship, or failed formation placement', () => {

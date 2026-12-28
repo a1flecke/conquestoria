@@ -1,5 +1,5 @@
 import { requireIndex } from '@/kernel/record-entry';
-import type { CombatResult, GameState, HexCoord, Unit, UnitType } from '@/core/types';
+import type { City, CombatResult, GameState, HexCoord, Unit, UnitType } from '@/core/types';
 import { OPPONENT_CHALLENGE_PROFILES, perceiveLocally, type PirateFactionView, resolveOpponentChallenge } from '@/domain/civs';
 import type {
   PirateFactionId,
@@ -23,6 +23,7 @@ import { getMovementStepCost } from './unit-movement-cost';
 import { findPath } from './unit-pathfinding';
 import { canTurnIndependentThreatOn } from './threat-pressure-system';
 import { isPirateTributeInForce } from './pirate-lapse';
+import { isSubmarineType, isUnitConcealedFrom } from './concealment';
 
 export type PirateIntent = PirateIntentState;
 
@@ -89,10 +90,23 @@ export interface PirateMutationResult {
   };
 }
 
+/** How far a fleet knows ports and the shipping on the lanes it works; warships it must see (#2311). */
 const PIRATE_BEHAVIOR_SEARCH_LIMITS = {
-  radius: 20,
+  radius: 12,
   cities: 12,
 } as const;
+
+/** A defender this close to a prize or a port fights for it. */
+const PIRATE_ESCORT_RADIUS = 2;
+/** What the watchers of a haven see around it. */
+const PIRATE_HEADQUARTERS_WATCH_RADIUS = 2;
+const PIRATE_LOCAL_RISK_RADIUS = 7;
+
+/** Plunder worth, on one scale with `escortThreat + coastalBatteryThreat + travelTurns`. */
+const PIRATE_TARGET_VALUE = { prize: 4, port: 2, warship: 1 } as const;
+/** Turns of trouble a defence as strong as the whole fleet costs. */
+const PIRATE_ESCORT_THREAT_TURNS = 2;
+const PIRATE_BATTERY_THREAT_TURNS = 2;
 
 const DIRECTION_DELTAS = [
   { name: PIRATE_RELOCATION_DIRECTIONS[0], delta: { q: 0, r: -1 } },
@@ -150,17 +164,6 @@ function isCoastalCity(state: GameState, cityId: string): boolean {
   });
 }
 
-function nearestByPosition<T extends { id: string; position: HexCoord }>(
-  state: GameState,
-  from: HexCoord,
-  values: T[],
-): T | undefined {
-  // straight-line: callers pass only targets in water the fleet can sail to
-  return [...values].sort((a, b) =>
-    mapDistance(state.map, from, a.position) - mapDistance(state.map, from, b.position) || a.id.localeCompare(b.id),
-  )[0];
-}
-
 function factionReferencePosition(state: GameState, factionId: string): HexCoord | null {
   const faction = state.pirates?.factions[factionId];
   if (!faction) return null;
@@ -171,22 +174,30 @@ function factionReferencePosition(state: GameState, factionId: string): HexCoord
   return faction.headquarters.kind === 'coastal-enclave' ? faction.headquarters.position : null;
 }
 
-function isTransportEscortedBy(state: GameState, transport: Unit, units: readonly Unit[]): boolean {
-  if (!isTransport(transport)) return false;
-  return units.some(candidate =>
-    candidate.id !== transport.id
-    && Number.isFinite(candidate.health)
-    && candidate.health > 0
-    && !candidate.transportId
-    && !candidate.airBase
-    && candidate.owner === transport.owner
-    && isCombatNaval(candidate)
-    && mapDistance(state.map, candidate.position, transport.position) <= 1,
-  );
+/** Whether `type` can hurt a raider: a warship, or a land unit that shoots across the water. */
+function canDefendWaters(type: UnitType): boolean {
+  const definition = UNIT_DEFINITIONS[type];
+  if (definition.strength <= 0) return false;
+  return definition.domain === 'naval'
+    || ((definition.domain ?? 'land') === 'land' && definition.attackProfile?.kind === 'ranged');
+}
+
+/** Whether `defender` stands in defence of `ownerId` at `at`. */
+function defends(state: GameState, defender: Unit, defenderType: UnitType, ownerId: string, at: HexCoord): boolean {
+  return defender.owner === ownerId
+    && Number.isFinite(defender.health)
+    && defender.health > 0
+    && !defender.airBase
+    && canDefendWaters(defenderType)
+    && mapDistance(state.map, defender.position, at) <= PIRATE_ESCORT_RADIUS;
 }
 
 export function isTransportEscorted(state: GameState, transport: Unit): boolean {
-  return isTransportEscortedBy(state, transport, Object.values(state.units));
+  if (!isTransport(transport)) return false;
+  return Object.values(state.units).some(candidate =>
+    candidate.id !== transport.id
+    && !candidate.transportId
+    && defends(state, candidate, candidate.type, transport.owner, transport.position));
 }
 
 function reachablePirateWaterKeys(
@@ -228,94 +239,85 @@ function reachablePirateWaterKeys(
 export function choosePirateIntent(state: GameState, factionId: string): PirateIntent | null {
   const faction = state.pirates?.factions[factionId];
   const from = factionReferencePosition(state, factionId);
-  if (!faction || !from) return null;
+  const leader = getPirateFleetLeader(state, factionId);
+  if (!faction || !from || !leader) return null;
 
-  // One hex past the raid radius: a prize at its edge may have its escort just outside.
-  const view = pirateView(state, factionId, from, PIRATE_BEHAVIOR_SEARCH_LIMITS.radius + 1);
-  const transports: Unit[] = [];
-  const merchantHulls: Unit[] = [];
-  const combatNaval: Unit[] = [];
-  const navalUnits: Unit[] = [];
-  for (const unit of view.foreignUnits) {
-    // Read the candidate's type once: a suspiciously cheap getter (or an expensively resolved unit)
-    // must not be read twice per faction, and the end-to-end budget test pins that.
-    const type = unit.type;
-    const definition = UNIT_DEFINITIONS[type];
-    if (definition.domain !== 'naval') continue;
-    navalUnits.push(unit);
-    // #1503 MR06: prizes are troop transports (cargo capacity) *and* merchant trade hulls. The
-    // old set was derived from `cargoCapacity` alone, so the whole naval trader line was invisible
-    // to pirates. The hull roster now comes from the shared trade-role query, so a new tier is
-    // raided without editing this system.
-    if (definition.cargoCapacity !== undefined) transports.push(unit);
-    else if (isTradeUnitTypeInDomain(type, 'naval')) merchantHulls.push(unit);
-    if (definition.strength > 0) combatNaval.push(unit);
-  }
   const reachableWater = reachablePirateWaterKeys(state, from);
   if (reachableWater.size === 0) return null;
-  /** Everything a pirate may take as a prize: an unescorted transport or merchant hull. */
-  const prizes = [...transports, ...merchantHulls];
-  const escortedPrizeIds = new Set(prizes.filter(prize => combatNaval.some(escort =>
-    escort.owner === prize.owner
-    && mapDistance(state.map, escort.position, prize.position) <= 1,
-  )).map(prize => prize.id));
-  const activeEscortIds = new Set(combatNaval.filter(escort => prizes.some(prize =>
-    prize.owner === escort.owner
-    && mapDistance(state.map, prize.position, escort.position) <= 1,
-  )).map(escort => escort.id));
-  // #1922: only a ship can be a pirate's target, and each pick below takes the nearest of one kind. The list used to be
-  // every unit in range cut to the nearest 24, so a coast's land army, or a screen of warships, filled the cut and hid
-  // every prize behind it.
-  // #2251: restrict targets to the connected water basin reachable by this pirate fleet so pirates never lock onto
-  // inland-lake ships or cities across an isthmus.
-  const victimUnits = navalUnits.filter(unit =>
-    mapDistance(state.map, from, unit.position) <= PIRATE_BEHAVIOR_SEARCH_LIMITS.radius
-    && reachableWater.has(hexKey(unit.position))
+  const sighted = pirateSightings(state, factionId).entries;
+  type Sighted = (typeof sighted)[number];
+  // #1503: prizes are troop transports (cargo capacity) *and* merchant trade hulls.
+  const prizes = sighted.filter(({ type }) => isPrizeType(type));
+  const warships = sighted.filter(({ type }) => UNIT_DEFINITIONS[type].domain === 'naval' && UNIT_DEFINITIONS[type].strength > 0);
+  const defendersOf = (ownerId: string, at: HexCoord) =>
+    sighted.filter(({ unit, type }) => defends(state, unit, type, ownerId, at));
+  const escortsSomething = ({ unit }: Sighted): boolean => prizes.some(prize => prize.unit.owner === unit.owner
+    && mapDistance(state.map, prize.unit.position, unit.position) <= PIRATE_ESCORT_RADIUS);
+
+  const fleetStrength = Math.max(1, pirateShips(state, faction)
+    .reduce((sum, ship) => sum + UNIT_DEFINITIONS[ship.type].strength, 0));
+  const speed = Math.max(1, UNIT_DEFINITIONS[leader.type].movementPoints);
+  /** Value over risk: what it is worth, against its defenders, its guns and the voyage. */
+  const score = (value: number, ownerId: string, at: HexCoord, batteryThreat = 0): number => {
+    const escortStrength = defendersOf(ownerId, at).reduce((sum, { type }) => sum + UNIT_DEFINITIONS[type].strength, 0);
+    // straight-line: turns to a target already filtered to water the fleet can sail
+    const travelTurns = Math.max(1, Math.ceil(mapDistance(state.map, from, at) / speed));
+    return value / (PIRATE_ESCORT_THREAT_TURNS * escortStrength / fleetStrength + batteryThreat + travelTurns);
+  };
+  type Candidate = { score: number; id: string; intent: PirateIntent };
+  // The best score; ties by id, so the pick never depends on table order.
+  const best = (candidates: Candidate[]): PirateIntent | null =>
+    candidates.sort((a, b) => b.score - a.score || a.id.localeCompare(b.id))[0]?.intent ?? null;
+
+  // #2251: only targets in the connected water the fleet can reach, so it never locks onto a lake or across an isthmus.
+  const isVictim = ({ unit }: Sighted): boolean =>
+    reachableWater.has(hexKey(unit.position))
     && isEligibleVictim(state, factionId, unit.owner)
-    && isAlwaysHostilePair(factionId, unit.owner),
-  );
-  const unescortedPrize = nearestByPosition(state, from,
-    victimUnits.filter(unit => prizes.includes(unit) && !escortedPrizeIds.has(unit.id)));
-  if (unescortedPrize) {
-    return { kind: 'raid', targetCivId: unescortedPrize.owner, targetUnitId: unescortedPrize.id, plannedRound: state.turn };
-  }
+    && isAlwaysHostilePair(factionId, unit.owner);
+  const raid = (value: number, { unit }: Sighted): Candidate => ({
+    score: score(value, unit.owner, unit.position),
+    id: unit.id,
+    intent: { kind: 'raid', targetCivId: unit.owner, targetUnitId: unit.id, plannedRound: state.turn },
+  });
+  const isDefended = ({ unit }: Sighted): boolean =>
+    defendersOf(unit.owner, unit.position).some(defender => defender.unit.id !== unit.id);
 
-  const eligibleCities = Object.values(state.cities).filter(city =>
-    mapDistance(state.map, from, city.position) <= PIRATE_BEHAVIOR_SEARCH_LIMITS.radius
-    && isEligibleVictim(state, factionId, city.owner)
-    && isCoastalCity(state, city.id)
-    && (reachableWater.has(hexKey(city.position))
-      || mapNeighbors(state.map, city.position).some(neighbor => reachableWater.has(hexKey(neighbor)))),
-  // straight-line: ranks cities already filtered to reachable water
-  ).sort((a, b) => mapDistance(state.map, from, a.position) - mapDistance(state.map, from, b.position)
-    || a.id.localeCompare(b.id))
-    .slice(0, PIRATE_BEHAVIOR_SEARCH_LIMITS.cities);
-  const targetCity = nearestByPosition(state, from, eligibleCities);
-  if (targetCity) {
-    return {
-      // besieging shares blockading's 'blockade' intent kind (#522) -- both hold
-      // position at the target city rather than treating it as a raid.
-      kind: faction.behavior === 'blockading' || faction.behavior === 'besieging' ? 'blockade' : 'raid',
-      targetCivId: targetCity.owner,
-      targetCityId: targetCity.id,
-      plannedRound: state.turn,
-    };
-  }
+  const ports: Candidate[] = Object.values(state.cities)
+    .filter(city =>
+      mapDistance(state.map, from, city.position) <= PIRATE_BEHAVIOR_SEARCH_LIMITS.radius
+      && isEligibleVictim(state, factionId, city.owner)
+      && isCoastalCity(state, city.id)
+      && (reachableWater.has(hexKey(city.position))
+        || mapNeighbors(state.map, city.position).some(neighbor => reachableWater.has(hexKey(neighbor)))))
+    // straight-line: ranks ports already filtered to reachable water
+    .sort((a, b) => mapDistance(state.map, from, a.position) - mapDistance(state.map, from, b.position)
+      || a.id.localeCompare(b.id))
+    .slice(0, PIRATE_BEHAVIOR_SEARCH_LIMITS.cities)
+    .map(city => ({
+      score: score(PIRATE_TARGET_VALUE.port, city.owner, city.position,
+        city.buildings.includes('coastal_battery') ? PIRATE_BATTERY_THREAT_TURNS : 0),
+      id: city.id,
+      intent: {
+        // besieging shares blockading's 'blockade' intent kind (#522): both hold position at the city.
+        kind: faction.behavior === 'blockading' || faction.behavior === 'besieging' ? 'blockade' as const : 'raid' as const,
+        targetCivId: city.owner,
+        targetCityId: city.id,
+        plannedRound: state.turn,
+      },
+    }));
 
-  const hostileNaval = nearestByPosition(state, from,
-    victimUnits.filter(unit => combatNaval.includes(unit) && !prizes.includes(unit) && !activeEscortIds.has(unit.id)));
-  if (hostileNaval) {
-    return { kind: 'raid', targetCivId: hostileNaval.owner, targetUnitId: hostileNaval.id, plannedRound: state.turn };
-  }
-
-  if (faction.behavior === 'blockading' || faction.behavior === 'besieging') {
-    const escortedPrize = nearestByPosition(state, from,
-      victimUnits.filter(unit => prizes.includes(unit) && escortedPrizeIds.has(unit.id)));
-    if (escortedPrize) {
-      return { kind: 'raid', targetCivId: escortedPrize.owner, targetUnitId: escortedPrize.id, plannedRound: state.turn };
-    }
-  }
-  return null;
+  const chosen = best([
+    ...prizes.filter(entry => isVictim(entry) && !isDefended(entry)).map(entry => raid(PIRATE_TARGET_VALUE.prize, entry)),
+    ...ports,
+    ...warships
+      .filter(entry => isVictim(entry) && !isPrizeType(entry.type) && !escortsSomething(entry))
+      .map(entry => raid(PIRATE_TARGET_VALUE.warship, entry)),
+  ]);
+  if (chosen) return chosen;
+  // Only a fleet set on a blockade goes after a defended convoy.
+  return faction.behavior === 'blockading' || faction.behavior === 'besieging'
+    ? best(prizes.filter(isVictim).map(entry => raid(PIRATE_TARGET_VALUE.prize, entry)))
+    : null;
 }
 
 export function getPirateFleetLeader(state: GameState, factionId: string): Unit | null {
@@ -368,17 +370,61 @@ function hasPiratePathToIntent(
     Boolean(findPath(leader.position, position, state.map, 'naval', { unit: leader })));
 }
 
-const PIRATE_HEADQUARTERS_WATCH_RADIUS = 2;
-const PIRATE_LOCAL_RISK_RADIUS = 7;
+function isPrizeType(type: UnitType): boolean {
+  const definition = UNIT_DEFINITIONS[type];
+  return definition.domain === 'naval'
+    && (definition.cargoCapacity !== undefined || isTradeUnitTypeInDomain(type, 'naval'));
+}
 
-/** What a pirate faction perceives around `from`: every foreign unit on the map there (#2311 narrows it to its senses). */
-function pirateView(state: GameState, factionId: string, from: HexCoord, radius: number): PirateFactionView {
-  return perceiveLocally('pirate', state.map, Object.values(state.units), {
+function pirateShips(state: GameState, faction: PirateFactionState): Unit[] {
+  return faction.shipIds
+    .map(id => state.units[id])
+    .filter((unit): unit is Unit =>
+      Boolean(unit && Number.isFinite(unit.health) && unit.health > 0 && !unit.transportId && !unit.airBase));
+}
+
+/**
+ * What a pirate faction senses (#2311): what its ships and its haven can see, the shipping on the lanes it works, and
+ * whoever sails in defence of that shipping. A concealed unit is not there. Each candidate's type is read once.
+ */
+function pirateSightings(state: GameState, factionId: string) {
+  const faction = state.pirates?.factions[factionId];
+  const lookouts: { at: HexCoord; range: number }[] = faction
+    ? pirateShips(state, faction).map(ship => ({ at: ship.position, range: UNIT_DEFINITIONS[ship.type].visionRange }))
+    : [];
+  if (faction?.headquarters.kind === 'coastal-enclave') {
+    lookouts.push({ at: faction.headquarters.position, range: PIRATE_HEADQUARTERS_WATCH_RADIUS });
+  }
+  const senses = {
     actorId: factionId,
-    origins: [from],
-    radius,
-    isOwn: owner => owner === factionId,
-  });
+    origins: lookouts.map(lookout => lookout.at),
+    radius: PIRATE_BEHAVIOR_SEARCH_LIMITS.radius + PIRATE_ESCORT_RADIUS,
+    isOwn: (owner: string) => owner === factionId,
+  };
+  const around = perceiveLocally('pirate', state.map, Object.values(state.units), senses).foreignUnits
+    // Only a unit that could hide is asked whether it does.
+    .map(unit => ({ unit, type: unit.type }))
+    .filter(({ unit, type }) => {
+      if (!Number.isFinite(unit.health) || unit.health <= 0 || unit.airBase) return false;
+      const couldHide = (UNIT_DEFINITIONS[type].domain ?? 'land') === 'land' || isSubmarineType(type);
+      return !couldHide || !isUnitConcealedFrom(state, unit, factionId);
+    });
+  // straight-line: how close a sighting is to the fleet's nearest lookout
+  const seenWithin = (at: HexCoord, range: (own: number) => number): boolean =>
+    lookouts.some(lookout => mapDistance(state.map, lookout.at, at) <= range(lookout.range));
+  const onLanes = around.filter(({ unit, type }) =>
+    isPrizeType(type) && seenWithin(unit.position, () => PIRATE_BEHAVIOR_SEARCH_LIMITS.radius));
+  const known = around.filter(({ unit, type }) =>
+    onLanes.some(prize => prize.unit === unit)
+    || seenWithin(unit.position, own => own)
+    || onLanes.some(prize => defends(state, unit, type, prize.unit.owner, prize.unit.position)));
+  return { entries: known, senses };
+}
+
+/** The same sightings as the faction's branded view. */
+function pirateView(state: GameState, factionId: string): PirateFactionView {
+  const { entries, senses } = pirateSightings(state, factionId);
+  return perceiveLocally('pirate', state.map, entries.map(entry => entry.unit), senses);
 }
 
 function hostileWarships(state: GameState, view: PirateFactionView): Unit[] {
@@ -386,6 +432,11 @@ function hostileWarships(state: GameState, view: PirateFactionView): Unit[] {
     isCombatNaval(unit)
     && isEligibleVictim(state, view.actorId, unit.owner)
     && isAlwaysHostilePair(view.actorId, unit.owner));
+}
+
+/** The foreign warships a fleet knows to be there: what it flees. */
+export function getPirateSightedWarships(state: GameState, factionId: string): readonly Unit[] {
+  return pirateView(state, factionId).foreignUnits.filter(isCombatNaval);
 }
 
 function headquartersDefenseIntent(
@@ -401,7 +452,9 @@ function headquartersDefenseIntent(
   // #2302: a ship in water the fleet cannot sail to is no one it can drive off. Beyond the search radius the water
   // was not walked, so nothing is ruled out there.
   const water = reachablePirateWaterKeys(state, leader.position);
-  const threat = hostileWarships(state, pirateView(state, factionId, headquartersPosition, PIRATE_HEADQUARTERS_WATCH_RADIUS))
+  const threat = hostileWarships(state, pirateView(state, factionId))
+    // straight-line: who is within the haven's watch
+    .filter(unit => mapDistance(state.map, headquartersPosition, unit.position) <= PIRATE_HEADQUARTERS_WATCH_RADIUS)
     .filter(unit => water.has(hexKey(unit.position))
       || mapDistance(state.map, leader.position, unit.position) > PIRATE_BEHAVIOR_SEARCH_LIMITS.radius)
     // straight-line: the warship nearest the haven, of those the fleet can sail to
@@ -437,7 +490,9 @@ export function shouldPirateFleetWithdraw(state: GameState, factionId: string): 
     (total, unit) => total + UNIT_DEFINITIONS[unit.type].strength,
     0,
   );
-  const hostileStrength = hostileWarships(state, pirateView(state, factionId, leader.position, PIRATE_LOCAL_RISK_RADIUS))
+  const hostileStrength = hostileWarships(state, pirateView(state, factionId))
+    // straight-line: the warships close enough to the flagship to matter
+    .filter(unit => mapDistance(state.map, leader.position, unit.position) <= PIRATE_LOCAL_RISK_RADIUS)
     .reduce((total, unit) => total + UNIT_DEFINITIONS[unit.type].strength, 0);
   const minimumRatio = faction.contract ? 0.45 : 0.7;
   return hostileStrength > 0 && fleetStrength < hostileStrength * minimumRatio;
@@ -454,6 +509,9 @@ function isPersistentPirateIntentValid(
   if (intent.targetCivId && !isEligibleVictim(state, factionId, intent.targetCivId)) return false;
   if (faction.contract && intent.targetCivId !== faction.contract.targetId) return false;
   if (!pirateIntentTargetPosition(state, intent)) return false;
+  // A ship that has slipped out of the fleet's senses cannot be chased.
+  if (intent.targetUnitId
+    && !pirateView(state, factionId).foreignUnits.some(unit => unit.id === intent.targetUnitId)) return false;
   return hasPiratePathToIntent(state, factionId, intent);
 }
 
@@ -499,6 +557,29 @@ function stepCoord(state: GameState, coord: HexCoord, delta: HexCoord): HexCoord
   return canonicalMapCoord(state.map, { q: coord.q + delta.q, r: coord.r + delta.r });
 }
 
+/** Known coastal cities within a fleet's reach of charts that it may raid. */
+function raidablePorts(state: GameState, factionId: string, from: HexCoord): City[] {
+  return Object.values(state.cities).filter(city =>
+    mapDistance(state.map, from, city.position) <= PIRATE_BEHAVIOR_SEARCH_LIMITS.radius
+    && isEligibleVictim(state, factionId, city.owner)
+    && isCoastalCity(state, city.id));
+}
+
+/**
+ * What water at `at` offers a fleet: nearness to ports and to sighted shipping, less nearness to warships, weighed
+ * against the fleet's own strength.
+ */
+function laneRichness(state: GameState, view: PirateFactionView, ports: readonly City[], fleetStrength: number, at: HexCoord): number {
+  // straight-line: a sailing estimate over open ocean, used only to compare destinations
+  const near = (position: HexCoord): number => 1 / Math.max(1, mapDistance(state.map, at, position));
+  const harbours = ports.reduce((sum, port) => sum + near(port.position), 0);
+  return view.foreignUnits.reduce((sum, unit) => {
+    if (isPrizeType(unit.type)) return sum + PIRATE_TARGET_VALUE.prize * near(unit.position);
+    if (!isCombatNaval(unit) || !isAlwaysHostilePair(view.actorId, unit.owner)) return sum;
+    return sum - PIRATE_TARGET_VALUE.prize * (UNIT_DEFINITIONS[unit.type].strength / fleetStrength) * near(unit.position);
+  }, harbours);
+}
+
 export function planFlotillaRelocation(state: GameState, factionId: string): PirateRelocationPlan | null {
   const faction = state.pirates?.factions[factionId];
   if (!faction || faction.headquarters.kind !== 'deep-sea-flotilla') return null;
@@ -516,19 +597,29 @@ export function planFlotillaRelocation(state: GameState, factionId: string): Pir
       if (state.map.tiles[hexKey(current)]?.terrain !== 'ocean') break;
       path.push(current);
     }
-    if (path.length < 2) continue;
-    candidates.push({
-      plannedRound: state.turn,
-      resolvesOnRound: state.turn + 1,
-      direction: direction.name,
-      path,
-    });
+    for (let length = 2; length <= path.length; length++) {
+      candidates.push({
+        plannedRound: state.turn,
+        resolvesOnRound: state.turn + 1,
+        direction: direction.name,
+        path: path.slice(0, length),
+      });
+    }
   }
   if (candidates.length === 0) return null;
+  // Lane seeking (#2311): toward ports and shipping, away from fleets it cannot face. With neither in mind, anywhere.
+  const view = pirateView(state, factionId);
+  const ports = raidablePorts(state, factionId, flagship.position);
+  const fleetStrength = Math.max(1, pirateShips(state, faction)
+    .reduce((sum, ship) => sum + UNIT_DEFINITIONS[ship.type].strength, 0));
+  const worth = candidates.map(candidate => ({
+    candidate,
+    value: laneRichness(state, view, ports, fleetStrength, requireIndex(candidate.path, candidate.path.length - 1)),
+  }));
+  const richest = worth.reduce((max, entry) => Math.max(max, entry.value), Number.NEGATIVE_INFINITY);
+  const equal = worth.filter(entry => entry.value >= richest - 1e-9);
   const rng = createRng(`pirate-relocation:${state.gameId ?? 'game'}:${state.turn}:${factionId}`);
-  const candidate = requireIndex(candidates, Math.floor(rng() * candidates.length));
-  const length = 2 + Math.floor(rng() * Math.min(3, candidate.path.length - 1));
-  return { ...candidate, path: candidate.path.slice(0, length) };
+  return requireIndex(equal, Math.floor(rng() * equal.length)).candidate;
 }
 
 function relocationResult(
@@ -604,9 +695,11 @@ export function applyPlannedRelocation(state: GameState, factionId: string): Pir
   const paths = new Map<string, HexCoord[]>();
   const relocatedUnits = new Map<string, Unit>();
   const finalKeys = new Set<string>();
-  for (const unit of movingUnits) {
+  // The flagship must make the whole voyage; every other ship follows as far as it can (#2311).
+  for (const unit of [flagship, ...movingUnits.filter(candidate => candidate.id !== flagship.id)]) {
     let moved = unit;
     const path: HexCoord[] = [];
+    let arrived: { unit: Unit; path: HexCoord[] } | null = null;
     for (let step = 0; step < plan.path.length; step++) {
       const next = stepCoord(state, moved.position, direction.delta);
       const cost = getMovementStepCost(moved, state.map, moved.position, next);
@@ -616,28 +709,32 @@ export function applyPlannedRelocation(state: GameState, factionId: string): Pir
         || !Number.isFinite(cost)
         || moved.movementPointsLeft < cost
       ) {
-        return cancel('placement-failed');
+        break;
       }
       // #1025: a pirate armada advances along a fixed ocean heading; the guard above
       // already rejects any non-'ocean' step, and ocean tiles never host a
       // `getBlockingMapEntityAt` entity. World-actor placement, not a move intent.
       const movement = moveUnitWithZoneOfControl(state, moved, next, cost); // movement-contract-exempt: world-actor ocean armada placement, no blockers on ocean
-      if (movement.stopped && step < plan.path.length - 1) return cancel('placement-failed');
       moved = movement.unit;
       path.push(next);
+      if (!finalKeys.has(hexKey(moved.position))) arrived = { unit: moved, path: [...path] };
+      if (movement.stopped) break;
     }
-    const finalKey = hexKey(moved.position);
-    if (stationary.has(finalKey) || finalKeys.has(finalKey)) return cancel('placement-failed');
+    if (unit.id === flagship.id && arrived?.path.length !== plan.path.length) return cancel('placement-failed');
+    const finalKey = hexKey((arrived?.unit ?? unit).position);
+    if (finalKeys.has(finalKey)) return cancel('placement-failed');
     finalKeys.add(finalKey);
-    paths.set(unit.id, path);
-    relocatedUnits.set(unit.id, moved);
+    if (!arrived) continue;
+    paths.set(unit.id, arrived.path);
+    relocatedUnits.set(unit.id, arrived.unit);
   }
 
   const units = { ...state.units };
   const movements: PirateMovementFact[] = [];
   for (const unit of movingUnits) {
-    const path = paths.get(unit.id)!;
-    const relocated = relocatedUnits.get(unit.id)!;
+    const path = paths.get(unit.id);
+    const relocated = relocatedUnits.get(unit.id);
+    if (!path || !relocated) continue;
     const to = relocated.position;
     units[unit.id] = { ...relocated, movementPointsLeft: 0, hasActed: true };
     movements.push({ unitId: unit.id, from: unit.position, to, path });
