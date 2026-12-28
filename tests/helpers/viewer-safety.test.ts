@@ -3,7 +3,7 @@ import type { WorkingState } from '@/core/working-state';
 import { owned } from './owned-state';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
-import { shouldListMajorCivForViewer } from '@/systems/viewer-intel';
+import { shouldListMajorCivForViewer } from '@/domain/visibility/viewer-intel.queries';
 import {
   domProjection,
   expectEarnedByViewer,

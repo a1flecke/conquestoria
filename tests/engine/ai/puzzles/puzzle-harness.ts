@@ -15,7 +15,7 @@ import { processTurn } from '@/engine/turn/turn-manager';
 import { EventBus, type EventMap } from '@/kernel/event-bus';
 import { mapDistance } from '@/kernel/hex-utils';
 import type { Draft } from '@/kernel/immutability';
-import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
+import { refreshLastSeenPresentationsForCiv } from '@/domain/visibility/last-seen.commands';
 import { createMicroBoard, type MicroBoardOptions, type MicroCiv } from '../../../helpers/micro-board';
 import { ownedPirates } from '../../../helpers/owned-state';
 import { assertCargoReciprocity } from '../../../helpers/save-state-invariants';

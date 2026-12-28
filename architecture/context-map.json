@@ -46,8 +46,6 @@
         "world"
       ],
       "files": [
-        "src/domain/civs/actor-perception.queries.ts",
-        "src/domain/civs/actor-perception.types.ts",
         "src/domain/civs/ai-objective-target.queries.ts",
         "src/domain/civs/capital.queries.ts",
         "src/domain/civs/city-ownership.queries.ts",
@@ -184,14 +182,23 @@
         "roster"
       ],
       "files": [
-        "src/systems/concealment.ts",
-        "src/systems/discovery-system.ts",
-        "src/systems/espionage-stealth.ts",
-        "src/systems/fog-of-war.ts",
-        "src/systems/last-seen-presentation.ts",
-        "src/systems/viewer-event-presentation.ts",
-        "src/systems/viewer-intel.ts",
-        "src/systems/viewer-military-intel.ts"
+        "src/domain/visibility/actor-perception.queries.ts",
+        "src/domain/visibility/actor-perception.types.ts",
+        "src/domain/visibility/apparent-units.queries.ts",
+        "src/domain/visibility/concealment.queries.ts",
+        "src/domain/visibility/contact.commands.ts",
+        "src/domain/visibility/contact.queries.ts",
+        "src/domain/visibility/index.ts",
+        "src/domain/visibility/last-seen.commands.ts",
+        "src/domain/visibility/last-seen.queries.ts",
+        "src/domain/visibility/sight.commands.ts",
+        "src/domain/visibility/sight.queries.ts",
+        "src/domain/visibility/viewer-events.view.ts",
+        "src/domain/visibility/viewer-intel.queries.ts",
+        "src/domain/visibility/viewer-military-intel.queries.ts",
+        "src/domain/visibility/visibility-map.queries.ts",
+        "src/domain/visibility/visibility.types.ts",
+        "src/domain/visibility/vision-grants.commands.ts"
       ]
     },
     {

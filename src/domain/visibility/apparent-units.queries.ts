@@ -1,8 +1,7 @@
-// src/systems/espionage-stealth.ts
-import type { GameMap, Unit, GameState, UnitType } from '@/core/types';
+import type { GameMap, GameState, Unit, UnitType } from '@/core/types';
 import { isSpyUnitType, UNIT_DEFINITIONS } from '@/domain/roster';
 import { mapDistance } from '@/kernel/hex-utils';
-import { isUnitConcealedFrom } from './concealment';
+import { isUnitConcealedFrom } from './concealment.queries';
 
 function isIncapacitatedUnit(unit: Unit): boolean {
   return typeof unit.health === 'number' && (!Number.isFinite(unit.health) || unit.health <= 0);

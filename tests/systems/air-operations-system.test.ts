@@ -34,7 +34,7 @@ import { calculateCombatStrengths } from '@/systems/combat-system';
 import { buildCombatContextForDefender } from '@/systems/combat-context';
 import { EventBus } from '@/kernel/event-bus';
 import { createEspionageCivState, createSpyFromUnit, setDisguise } from '@/systems/espionage-system';
-import { projectUnitForPlayer } from '@/systems/espionage-stealth';
+import { projectUnitForPlayer } from '@/domain/visibility/apparent-units.queries';
 import type { GameState, Unit } from '@/core/types';
 import { completeCivs } from '../helpers/complete-civs';
 import { techsThrough } from '../helpers/midgame-boards';

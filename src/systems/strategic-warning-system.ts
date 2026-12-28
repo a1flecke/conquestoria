@@ -4,15 +4,18 @@ import type { GameEvents, GameState, HexCoord, ResourceType } from '@/core/types
 import type { AIStrategicPlan } from '@/core/types/ai';
 import { createEmptyOpponentAIState, getCivilizationLiveness } from '@/domain/civs';
 import { draftOf } from '@/kernel/immutability';
-import { getVisibility } from '@/systems/fog-of-war';
+import {
+  getObservedUnitForViewer,
+  getTrustedLastSeenSnapshots,
+  getVisibility,
+  isTrustedObservedLastSeenTile,
+  shouldListMajorCivForViewer,
+} from '@/domain/visibility';
 import { hexKey } from '@/kernel/hex-utils';
-import { isTrustedObservedLastSeenTile } from '@/systems/last-seen-presentation';
 import { getCivAvailableResources, isResourceTileDeniedByHostileOccupation } from '@/domain/resources';
 import { buildDominationKnowledge } from '@/systems/domination-knowledge';
 import { getDominationThreats } from '@/systems/domination-presentation';
 import { resolveBarbarianArchetype, type BarbarianArchetype } from '@/systems/barbarian-archetype';
-import { getObservedUnitForViewer, shouldListMajorCivForViewer } from '@/systems/viewer-intel';
-import { getTrustedLastSeenSnapshots } from '@/systems/viewer-military-intel';
 import { emptyPressureLedger } from '@/systems/threat-pressure-system';
 
 // #1090: archetype identity is a behavioral pattern the player is meant to learn to

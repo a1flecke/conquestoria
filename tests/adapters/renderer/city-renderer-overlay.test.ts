@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { buildUnitEntities } from '@/adapters/renderer/render-loop';
 import { PirateSpriteStateController } from '@/adapters/renderer/pirate-sprite-state';
-import type { GameState, City, VisibilityMap } from '@/core/types';
+import type { GameState, City } from '@/core/types';
+import type { VisibilityMap } from '@/domain/visibility/visibility.types';
 
 describe('strategic-map overlay ownership', () => {
   it('does not create an independent overlay entity when a visible city completes buildings', () => {

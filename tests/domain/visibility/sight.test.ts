@@ -1,8 +1,19 @@
 import { draftOf, type Draft } from '@/kernel/immutability';
-import { owned } from '../helpers/owned-state';
-import { fixtureValue } from '../helpers/fixture-value';
-import { applyReconReveals, createVisibilityMap, updateVisibility, isVisible, isFog, isUnexplored, getTerrainVisionBonus, revealMinorCivCities, applySharedVision, applySatelliteSurveillance, applyMassSurveillanceReveal, isForestConcealedUnit, getVisibility } from '@/systems/fog-of-war';
-import type { VisibilityMap, GameMap, Unit, GameState, HexCoord } from '@/core/types';
+import { owned } from '../../helpers/owned-state';
+import { fixtureValue } from '../../helpers/fixture-value';
+import {
+  applyMassSurveillanceReveal,
+  applyReconReveals,
+  applySatelliteSurveillance,
+  applySharedVision,
+  revealMinorCivCities,
+} from '@/domain/visibility/vision-grants.commands';
+import { createVisibilityMap, updateVisibility } from '@/domain/visibility/sight.commands';
+import { getVisibility, isFog, isUnexplored, isVisible } from '@/domain/visibility/visibility-map.queries';
+import { getTerrainVisionBonus } from '@/domain/visibility/sight.queries';
+import { isForestConcealedUnit } from '@/domain/visibility/concealment.queries';
+import type { GameMap, Unit, GameState, HexCoord } from '@/core/types';
+import type { VisibilityMap } from '@/domain/visibility/visibility.types';
 import { generateMap } from '@/engine/worldgen/map-generator';
 import { hexKey } from '@/kernel/hex-utils';
 

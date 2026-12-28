@@ -3,7 +3,7 @@ import { createEmptyPirateState } from '@/core/pirate-state';
 import type { HexCoord } from '@/kernel/hex';
 import { canFoundCityAt } from '@/systems/city-territory-system';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
-import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
+import { refreshLastSeenPresentationsForCiv } from '@/domain/visibility';
 import { setMarketProcurementPolicy } from '@/systems/resource-market-offers';
 import { resolveWorldAge, TECH_TREE } from '@/domain/research';
 import { resourceGoodId } from '@/domain/resources';

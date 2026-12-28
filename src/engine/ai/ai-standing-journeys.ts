@@ -1,4 +1,4 @@
-import { getMajorCiv, getOwnedCities, type KnownMap, requireMajorCiv, withUnit } from '@/domain/civs';
+import { getMajorCiv, getOwnedCities, requireMajorCiv, withUnit } from '@/domain/civs';
 import type { HexCoord } from '@/kernel/hex';
 import { advanceJourney } from '@/systems/unit-journey';
 import { planHomeGuardStations } from './ai-home-guard';
@@ -8,7 +8,7 @@ import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
 import { findPath } from '@/systems/unit-pathfinding';
 import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
 import { buildKnownPathMap, lastStepInSight, visibleForeignUnitKeys } from './ai-path-knowledge';
-import { getVisibility } from '@/systems/fog-of-war';
+import { getVisibility, type KnownMap } from '@/domain/visibility';
 import { hexKey } from '@/kernel/hex-utils';
 import { knownStructureBlockedHexKeys } from './ai-operational-routing';
 import { getRestAvailability } from '@/systems/supply-combat';

@@ -8,7 +8,7 @@ import type { GameState } from '@/core/types';
 import type { DiplomacyState, Treaty, TreatyType, TributeTerms } from '@/core/types/diplomacy';
 import type { CommandOutcome } from '@/kernel/event-bus';
 import { getCivilizationLiveness, hasTreatyBetween, isAtWar, resolveCivDefinition } from '@/domain/civs';
-import { hasMetCivilization } from '@/systems/discovery-system';
+import { hasMetCivilization } from '@/domain/visibility';
 import { computeArmsControlCap } from '@/systems/strategic-arsenal-system';
 import { isSuperweaponsEnabled } from '@/systems/superweapons-flag';
 import { modifyRelationship } from '@/systems/diplomacy-state';

@@ -1,10 +1,10 @@
 import type { Draft } from '@/kernel/immutability';
 import { requireIndex } from '@/kernel/record-entry';
-import type { GameMap, HexCoord, HexTile } from '@/core/types';
+import type { HexCoord } from '@/kernel/hex';
 import { getLandTerrain, placeResources, createNoise } from './map-generator';
 import { createRng } from '@/kernel/deterministic-rng';
 import { parseHexKey, hexKey } from '@/kernel/hex-utils';
-import { generateRivers, applyRiversToMap, tagLandmassRegions } from '@/domain/world';
+import { applyRiversToMap, type GameMap, generateRivers, type HexTile, tagLandmassRegions } from '@/domain/world';
 
 const ISLAND_RESOURCES = ['gems', 'ivory', 'spices'] as const;
 

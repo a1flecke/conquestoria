@@ -41,7 +41,7 @@ import { foundCity } from './city-system';
 import { collectUsedCityNames } from './city-name-system';
 import { generateQuest } from './quest-system';
 import { createDefaultMinorCivEconomyState, processMinorCivEconomyTurn } from './minor-civ-economy-system';
-import { hasDiscoveredMinorCiv } from './discovery-system';
+import { hasDiscoveredMinorCiv } from '@/domain/visibility';
 import {
   type ChainTransition,
   emitMinorCivQuestTransitions,

@@ -13,7 +13,8 @@ import type { StartStyle } from '@/domain/world/start-style.types';
 export type { StartPreference, StartStyle } from '@/domain/world/start-style.types';
 import type { CustomCivDefinition } from '@/domain/civs/civ-definition.types';
 export type { CivBonusEffect, CivDefinition, CustomCivDefinition, PersonalityTraits } from '@/domain/civs/civ-definition.types';
-import type { Elevation, GameMap, MapScript, StartPlacementMode, TerrainType } from '@/domain/world/world.types';
+import type { VisibilityMap } from '@/domain/visibility/visibility.types';
+import type { GameMap, MapScript, StartPlacementMode } from '@/domain/world/world.types';
 export type { Elevation, GameMap, HexTile, MapScript, StartPlacementMode, TerrainType } from '@/domain/world/world.types';
 import type { UnitType } from './types/unit-type';
 export type { UnitType } from './types/unit-type';
@@ -446,7 +447,6 @@ export interface TribalVillage {
 
 // --- Map ---
 
-export type VisibilityState = 'unexplored' | 'fog' | 'visible';
 
 export interface TerritoryFrontierState {
   readonly coord: HexCoord;
@@ -457,49 +457,6 @@ export interface TerritoryFrontierState {
   readonly progress: number;
   readonly trend: 'held' | 'contested' | 'likely-to-flip';
   readonly reason: string;
-}
-
-// --- Visibility (per player) ---
-
-export interface VisibilityMap {
-  readonly tiles: Readonly<Record<string, VisibilityState>>; // key is "q,r"
-  readonly lastSeen?: Readonly<Record<string, LastSeenTilePresentation>>;
-}
-
-export interface LastSeenCityPresentation {
-  readonly id: string;
-  readonly name: string;
-  readonly owner: string;
-  readonly population: number;
-  readonly defense?: 'open' | 'fortified';
-  readonly hpBand?: LastSeenHealthBand;
-}
-
-export type LastSeenHealthBand = 'healthy' | 'damaged' | 'critical';
-
-export interface LastSeenUnitPresentation {
-  readonly id: string;
-  readonly owner: string;
-  readonly type: UnitType;
-  readonly healthBand: LastSeenHealthBand;
-}
-
-export interface LastSeenTilePresentation {
-  readonly coord: HexCoord;
-  readonly terrain: TerrainType;
-  readonly elevation: Elevation;
-  readonly resource: string | null;
-  readonly improvement: ImprovementType;
-  readonly improvementTurnsLeft: number;
-  readonly owner: string | null;
-  readonly hasRiver: boolean;
-  readonly wonder: string | null;
-  readonly hasRoad?: boolean;
-  readonly hasRail?: boolean;
-  readonly city?: LastSeenCityPresentation;
-  readonly observedTurn?: number;
-  readonly source?: 'observed' | 'legacy-reconstructed';
-  readonly units?: readonly LastSeenUnitPresentation[];
 }
 
 // --- Units ---
@@ -625,7 +582,7 @@ export interface UnitDefinition {
   /** Portion of an improvement-derived Fort/Citadel multiplier that remains. */
   fortificationPenetration?: number;
   /** ASW specialist radius: detects concealed submarines within this range instead of
-   * the ordinary adjacency-only rule. See src/systems/concealment.ts. */
+   * the ordinary adjacency-only rule. See src/domain/visibility/concealment.queries.ts. */
   detection?: NavalDetectionCapability;
   /** Air-base roster slots this naval unit's own deck provides when hosting an AirBaseRef{kind:'carrier'}. Only meaningful on carrier-capable naval hulls. */
   carrierDeckCapacity?: number;
@@ -738,7 +695,7 @@ export interface Unit extends UnitCombatRecord {
   readonly interceptedTurn?: number;
   /** Set true when a concealed submarine fires; makes it visible/targetable to every
    * civ with fog visibility of its tile for the rest of this round. Cleared the same
-   * way hasActed resets at the owning civ's next turn-start. See concealment.ts. */
+   * way hasActed resets at the owning civ's next turn-start. See concealment.queries.ts. */
   readonly revealedThisTurn?: boolean;
   /** #544 MR3: which GENERAL_DEFINITIONS entry this specific great_general
    * instance is. Absent for every other unit type. */
@@ -1987,7 +1944,7 @@ export interface ReconReveal {
 
 // #582: submarine-detection half of the Patrol mission. Written alongside a
 // ReconReveal by the same resolvePatrolMission call, but consumed separately
-// by concealment.ts's hasActiveDetectorInRange -- ordinary terrain/unit
+// by concealment.queries.ts's hasActiveDetectorInRange -- ordinary terrain/unit
 // reconnaissance and submarine detection are different consumers even though
 // they share one player action.
 export interface PatrolReveal {

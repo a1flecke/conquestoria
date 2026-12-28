@@ -9,7 +9,7 @@ import { EventBus } from '@/kernel/event-bus';
 import { createGameSession } from '@/application/game-session';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { createEspionageCivState, createSpyFromUnit, setDisguise } from '@/systems/espionage-system';
-import { projectUnitForPlayer } from '@/systems/espionage-stealth';
+import { projectUnitForPlayer } from '@/domain/visibility/apparent-units.queries';
 import { foundReligion } from '@/systems/religion-system';
 import { hexKey } from '@/kernel/hex-utils';
 import { foundCity } from '@/systems/city-system';

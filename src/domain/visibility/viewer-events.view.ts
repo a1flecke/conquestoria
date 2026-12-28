@@ -1,10 +1,11 @@
-import type { CombatResult, GameState, HexCoord, Unit } from '@/core/types';
+import type { CombatResult, GameState, Unit } from '@/core/types';
+import type { HexCoord } from '@/kernel/hex';
 import type { CombatSpyIdentifications } from '@/core/types/combat';
-import { getVisibility } from '@/systems/fog-of-war';
-import { isUnitConcealedFrom } from '@/systems/concealment';
 import { getCivilizationLiveness } from '@/domain/civs';
-import { projectUnitForPlayer } from './espionage-stealth';
 import { isSpyUnitType } from '@/domain/roster';
+import { projectUnitForPlayer } from './apparent-units.queries';
+import { isUnitConcealedFrom } from './concealment.queries';
+import { getVisibility } from './visibility-map.queries';
 
 function identifiedSpyDisguiseOwner(
   before: GameState, after: GameState, unit: Unit, opponentId: string,

@@ -6,7 +6,7 @@ import { getFortificationTier } from './fortification-system';
 import { hexKey, mapDistance, mapHexesInRange, mapNeighbors } from '@/kernel/hex-utils';
 import { walkingStepsTo } from './npc-tactics-shared';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { getVisibility } from './fog-of-war';
+import { getVisibility } from '@/domain/visibility';
 import { isHostileOwnerTo } from '@/domain/civs';
 
 export interface HerdRoutePresentationItem { unitId: string; steps: HexCoord[]; stopsAtFort: boolean; }

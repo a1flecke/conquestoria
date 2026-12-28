@@ -4,7 +4,7 @@ import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
-import { projectUnitForPlayer } from '@/systems/espionage-stealth';
+import { projectUnitForPlayer } from '@/domain/visibility/apparent-units.queries';
 import { registerCombatPresentation } from '@/application/presentation/register-combat-presentation';
 import { createNotificationDelivery } from '@/application/notification-delivery';
 import { makePresentationContext } from '../../helpers/presentation-context';

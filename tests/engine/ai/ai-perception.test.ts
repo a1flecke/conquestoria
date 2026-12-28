@@ -3,16 +3,17 @@ import { draftOf, type Draft } from '@/kernel/immutability';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
-import type { GameState, LastSeenTilePresentation, ResourceType, UnitType } from '@/core/types';
+import type { GameState, ResourceType, UnitType } from '@/core/types';
+import type { LastSeenTilePresentation } from '@/domain/visibility/visibility.types';
 import {
   buildMajorCivKnownCities,
   buildMajorCivPerceivedUnits,
   buildMajorCivPerception,
   refreshMajorCivIntel,
 } from '@/engine/ai/ai-perception';
-import { getVisibility } from '@/systems/fog-of-war';
+import { getVisibility } from '@/domain/visibility/visibility-map.queries';
 import { RESOURCE_DEFINITIONS } from '@/domain/resources/resource-definitions.catalog';
-import { getTrustedLastSeenSnapshots } from '@/systems/viewer-military-intel';
+import { getTrustedLastSeenSnapshots } from '@/domain/visibility/viewer-military-intel.queries';
 import { getUnitUnlockTech } from '@/systems/tech-unlock-index';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { TRAINABLE_UNITS } from '@/systems/city-system';
@@ -36,7 +37,7 @@ import type {
   MinorCivView,
   PirateFactionView,
   RebelBandView,
-} from '@/domain/civs/actor-perception.types';
+} from '@/domain/visibility/actor-perception.types';
 import type { AIObjectiveTarget, AIStrategicPlan, DemandSource, StandingDemandId } from '@/core/types/ai';
 import type { NationalIntentPosture } from '@/engine/ai/ai-national-intent-posture';
 import { STANDING_DEMANDS } from '@/engine/ai/ai-demand-sources';
@@ -44,7 +45,7 @@ import { getPersonalityWarTargets } from '@/engine/ai/ai-diplomacy';
 import { getKnownExpansionSites } from '@/engine/ai/ai-expansion-sites';
 import { resolveObjectiveTravelCandidates } from '@/engine/ai/ai-objective-scoring';
 import { hasArmorWithin, isUnderStrikeAircraft } from '@/engine/ai/ai-seen-hostiles';
-import { perceiveLocally } from '@/domain/civs/actor-perception.queries';
+import { perceiveLocally } from '@/domain/visibility/actor-perception.queries';
 import { findPredatorHuntTarget } from '@/systems/barbarian-archetype';
 import { observeCampPressure } from '@/systems/barbarian-pressure';
 

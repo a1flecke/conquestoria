@@ -9,7 +9,7 @@ import type {
   DominationKnowledge,
   DominationPoliticalReport,
 } from './domination-types';
-import { getOwnersWithVisibleTerritory, shouldListMajorCivForViewer } from './viewer-intel';
+import { getOwnersWithVisibleTerritory, shouldListMajorCivForViewer } from '@/domain/visibility';
 import { compareIds } from '@/kernel/compare';
 
 type ForeignEvidence = Omit<DominationKnownActorFact, 'civName'>;

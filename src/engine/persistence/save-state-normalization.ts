@@ -25,8 +25,7 @@ import { normalizeMinorCivEconomyState } from '@/systems/minor-civ-economy-syste
 import { normalizeMinorCivLeagueState } from '@/engine/persistence/minor-civ-league-normalization';
 import { ID_COUNTER_SPECS, scanIdCounters, type IdCounterKey } from '@/kernel/id-counters';
 import { CURRENT_SAVE_SCHEMA_VERSION, migrateSaveToCurrent } from '@/engine/persistence/save-migrations';
-import { withCivilizationContactsFromVisibility } from '@/systems/discovery-system';
-import { reconstructLastSeenFromMap } from '@/systems/last-seen-presentation';
+import { reconstructLastSeenFromMap, withCivilizationContactsFromVisibility } from '@/domain/visibility';
 import { clearStaleSoloPendingEvents } from '@/engine/turn/hotseat-events';
 import type { PirateState } from '@/core/pirate-state';
 import type { CombatNotificationFact, NotificationEntry, NotificationLog } from '@/core/notification-log';

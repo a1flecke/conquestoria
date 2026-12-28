@@ -21,7 +21,7 @@ import {
   routeWentPublic,
 } from '@/application/notification-routes/espionage-routes';
 import type { PresentationRegistrar } from '@/application/presentation/register-all';
-import { hasMetCivilization } from '@/systems/discovery-system';
+import { hasMetCivilization } from '@/domain/visibility';
 
 export const registerEspionagePresentation: PresentationRegistrar = (bus, ctx) => {
   const unsubscribers = [

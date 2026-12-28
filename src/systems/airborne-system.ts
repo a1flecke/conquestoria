@@ -8,7 +8,7 @@ import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { getMovementCostForUnit } from '@/systems/unit-movement-cost';
 import { getBlockingMapEntityAt, getBlockingMapEntityKeys, BLOCKING_MAP_ENTITY_MESSAGES } from '@/systems/unit-movement-legality';
 import { getDeniedTerritoryOwners, getTerritorialAccessDenial, isTileDeniedBy, TERRITORIAL_ACCESS_MESSAGE } from '@/systems/territorial-access';
-import { isVisible } from '@/systems/fog-of-war';
+import { isVisible } from '@/domain/visibility';
 import { buildUnitOccupancy, getUnitIdsAtCoord } from '@/systems/unit-occupancy';
 import { hexKey, mapHexesInRange, mapDistance } from '@/kernel/hex-utils';
 import { deterministicCombatSeed, resolveCombat } from '@/systems/combat-system';

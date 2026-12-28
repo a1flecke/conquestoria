@@ -6,7 +6,8 @@ import { hasAITradeProcurementNeed } from './ai-trade-strategy';
 import { UNIT_CLASS_BY_TYPE, UNIT_DEFINITIONS } from '@/domain/roster';
 import type { HexCoord } from '@/kernel/hex';
 import { mapDistance } from '@/kernel/hex-utils';
-import { getMajorCiv, type MajorCivView, OPPONENT_CHALLENGE_PROFILES, resolveOpponentChallenge } from '@/domain/civs';
+import { getMajorCiv, OPPONENT_CHALLENGE_PROFILES, resolveOpponentChallenge } from '@/domain/civs';
+import type { MajorCivView } from '@/domain/visibility';
 import type { AIForceDemand } from './ai-unit-assignment';
 import {
   canUnitFulfillAIStrategicRole,

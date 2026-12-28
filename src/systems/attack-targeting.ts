@@ -1,11 +1,10 @@
 import type { Refused, Result } from '@/kernel/result';
 import type { GameMap, GameState, HexCoord, Unit, UnitAttackProfile, UnitType } from '@/core/types';
-import { getVisibility } from '@/systems/fog-of-war';
+import { getVisibility, isUnitConcealedFrom } from '@/domain/visibility';
 import { hexKey, mapHexesInRange, mapDistance } from '@/kernel/hex-utils';
 import { selectDefenderForAttack } from '@/systems/combat-defense-strength';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { canUnitAttackBeast } from '@/systems/beast-system';
-import { isUnitConcealedFrom } from '@/systems/concealment';
 import { isPirateOwner } from '@/kernel/owner-kind';
 import { isBasedAirUnit } from './air-base-state';
 import { isHostileOwnerTo } from '@/domain/civs';

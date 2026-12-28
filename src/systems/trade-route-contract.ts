@@ -21,7 +21,7 @@ import type { City, GameState, TradeRoute, TradeRouteModeId, Unit, UnitType } fr
 import type { EventBus } from '@/kernel/event-bus';
 import { isTradeUnitType, UNIT_DEFINITIONS } from '@/domain/roster';
 import { getRoutePathBetween, isAtRouteServicePoint } from '@/systems/trade-route-travel';
-import { hasDiscoveredCity, hasExploredCoord } from '@/systems/discovery-system';
+import { hasDiscoveredCity, hasExploredCoord } from '@/domain/visibility';
 import { getCommercialPassagePermission, type CommercePassageDenialReason } from '@/systems/commerce-permissions';
 import { getTradeRouteModeEligibility } from '@/systems/trade-route-modes';
 import {

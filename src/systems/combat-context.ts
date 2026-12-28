@@ -7,7 +7,7 @@ import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { getActiveNationalProjectsForCiv } from './national-project-system';
 import { getCombatModifier } from './unit-modifier-system';
 import { createCombatAdjacentTileCount, type CombatAdjacentTileCount } from './zone-of-control-system';
-import { getObservedUnitForViewer } from './viewer-intel';
+import { getObservedUnitForViewer } from '@/domain/visibility';
 import { getNetworkCombatCoordination } from './network-combat-coordination';
 import { resolveAirDefenseCoverage } from './air-defense-system';
 import { resolveCombinedArms } from './combined-arms-system';

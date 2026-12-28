@@ -5,13 +5,13 @@
 // applySendAid) needs faction-system.ts, which imports city-system.ts, which imports
 // espionage-system.ts (isSpyUnitType) -- so crisis-interaction-system.ts is NOT safe
 // for espionage-system.ts to import. This module only depends on diplomacy-state.ts,
-// discovery-system.ts, and world-pressure-flags.queries.ts, none of which reach back to
+// the visibility context, and world-pressure-flags.queries.ts, none of which reach back to
 // city-system.ts, so it is safe for both crisis-interaction-system.ts (which re-exports
 // everything below for existing callers) and espionage-system.ts to import directly.
 import type { ActiveCrisis, CrisisArchetype, GameState } from '@/core/types';
 import type { EventBus } from '@/kernel/event-bus';
 import { modifyRelationship } from './diplomacy-state';
-import { hasMetCivilization } from './discovery-system';
+import { hasMetCivilization } from '@/domain/visibility';
 import { getMajorCiv, requireMajorCiv, resolveWorldPressureFlags } from '@/domain/civs';
 
 export interface CrisisInteractionDefinition {

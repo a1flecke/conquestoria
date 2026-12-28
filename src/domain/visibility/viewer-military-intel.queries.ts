@@ -7,16 +7,18 @@
  * It never reads a target's real roster: an unseen unit, a cargo unit, a concealed unit and a unit last seen beyond
  * the confidence-decay window are all invisible here by construction.
  */
-import type { City, GameState, LastSeenHealthBand, LastSeenTilePresentation, Unit, UnitType } from '@/core/types';
-import { classifyOwner } from '@/kernel/owner-kind';
-import { getVisibility } from './fog-of-war';
-import { isTrustedObservedLastSeenTile } from './last-seen-presentation';
-import { decayRememberedConfidence, type PerceivedCity, type PerceivedUnit, requireMajorCiv } from '@/domain/civs';
+import type { City, GameState, Unit, UnitType } from '@/core/types';
+import type { LastSeenHealthBand, LastSeenTilePresentation } from './visibility.types';
+import { requireMajorCiv } from '@/domain/civs';
+import { decayRememberedConfidence } from './actor-perception.queries';
+import type { PerceivedCity, PerceivedUnit } from './actor-perception.types';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { getObservedUnitForViewer } from './viewer-intel';
 import { isRecord } from '@/kernel/guards';
 import { copyCoord } from '@/kernel/hex-utils';
-import { healthBand } from '@/systems/last-seen-presentation';
+import { classifyOwner } from '@/kernel/owner-kind';
+import { healthBand, isTrustedObservedLastSeenTile } from './last-seen.queries';
+import { getObservedUnitForViewer } from './viewer-intel.queries';
+import { getVisibility } from './visibility-map.queries';
 
 /** A last-seen snapshot that passed the trust check (observed, finite turn and coordinates). */
 export type TrustedLastSeenSnapshot = LastSeenTilePresentation & { observedTurn: number; source: 'observed' };

@@ -12,8 +12,7 @@ import {
   type ProductionCostContext,
 } from '@/systems/production-cost-context';
 import { resolveCivilizationEra } from '@/domain/research';
-import { hasDiscoveredCity, hasDiscoveredMinorCiv } from './discovery-system';
-import { getVisibility } from './fog-of-war';
+import { getVisibility, hasDiscoveredCity, hasDiscoveredMinorCiv } from '@/domain/visibility';
 import { mapDistance } from '@/kernel/hex-utils';
 import { findPath } from './unit-pathfinding';
 import { canEstablishRoute } from './trade-caravan-system';

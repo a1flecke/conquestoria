@@ -55,7 +55,7 @@ import * as pathfinding from '@/systems/unit-pathfinding';
 import * as movementLegality from '@/systems/unit-movement-legality';
 import { createMicroBoard } from '../../helpers/micro-board';
 import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
-import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
+import { refreshLastSeenPresentationsForCiv } from '@/domain/visibility/last-seen.commands';
 import { owned, ownedAll, ownedDiplomacy, ownedPirates } from '../../helpers/owned-state';
 import type { AITarget } from '@/core/types/ai';
 import { aimAt, type PlanOverrides } from '../../helpers/ai-plan-fixture';

@@ -1,5 +1,5 @@
 import type { GameState, HexCoord } from '@/core/types';
-import { getVisibility } from '@/systems/fog-of-war';
+import { getVisibility } from '@/domain/visibility';
 import { RESOURCE_TECH } from '@/domain/resources';
 import { resolveTilePresentationForViewer } from '@/application/view-models/tile-presentation';
 import type { VisibleMapTile } from './wrap-rendering';

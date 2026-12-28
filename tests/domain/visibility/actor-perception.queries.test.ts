@@ -2,7 +2,7 @@ import { owned } from '../../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
 import type { GameMap, HexCoord, Unit } from '@/core/types';
 import { createNewGame } from '@/engine/setup/game-state';
-import { decayRememberedConfidence, perceiveLocally } from '@/domain/civs/actor-perception.queries';
+import { decayRememberedConfidence, perceiveLocally } from '@/domain/visibility/actor-perception.queries';
 import { createUnit } from '@/systems/unit-lifecycle';
 
 describe('actor perception', () => {

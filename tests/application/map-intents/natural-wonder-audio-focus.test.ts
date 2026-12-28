@@ -4,7 +4,7 @@ import { owned } from '../../helpers/owned-state';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '../../../src/engine/setup/game-state';
-import type { VisibilityMap } from '../../../src/core/types';
+import type { VisibilityMap } from '@/domain/visibility/visibility.types';
 import { resolveNaturalWonderAudioFocus } from '../../../src/application/map-intents/natural-wonder-audio-focus';
 import { hexKey } from '../../../src/kernel/hex-utils';
 

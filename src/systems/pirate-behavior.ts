@@ -1,6 +1,6 @@
 import { requireIndex } from '@/kernel/record-entry';
 import type { City, CombatResult, GameState, HexCoord, Unit, UnitType } from '@/core/types';
-import { OPPONENT_CHALLENGE_PROFILES, perceiveLocally, type PirateFactionView, resolveOpponentChallenge } from '@/domain/civs';
+import { OPPONENT_CHALLENGE_PROFILES, resolveOpponentChallenge } from '@/domain/civs';
 import type {
   PirateFactionId,
   PirateFactionState,
@@ -23,7 +23,7 @@ import { getMovementStepCost } from './unit-movement-cost';
 import { findPath } from './unit-pathfinding';
 import { canTurnIndependentThreatOn } from './threat-pressure-system';
 import { isPirateTributeInForce } from './pirate-lapse';
-import { isSubmarineType, isUnitConcealedFrom } from './concealment';
+import { isSubmarineType, isUnitConcealedFrom, perceiveLocally, type PirateFactionView } from '@/domain/visibility';
 
 export type PirateIntent = PirateIntentState;
 

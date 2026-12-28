@@ -1,9 +1,8 @@
 import { classifyOwner } from '@/kernel/owner-kind';
 import type { GameState, HexCoord, Unit } from '@/core/types';
 import { canAttackUnitDomain, getUnitAttackProfile } from '@/systems/attack-targeting';
-import { isUnitConcealedFrom } from '@/systems/concealment';
+import { getVisibility, isUnitConcealedFrom } from '@/domain/visibility';
 import { getCrisisFlavor } from '@/systems/crisis-flavor-definitions';
-import { getVisibility } from '@/systems/fog-of-war';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { getNavalPorts } from '@/systems/naval-operations';
 import { isHostileOwnerTo } from '@/domain/civs';

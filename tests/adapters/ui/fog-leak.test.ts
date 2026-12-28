@@ -1,6 +1,6 @@
 import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
-import { getVisibility } from '@/systems/fog-of-war';
+import { getVisibility } from '@/domain/visibility/visibility-map.queries';
 import { createNewGame } from '@/engine/setup/game-state';
 
 describe('fog-of-war info leak', () => {

@@ -1,6 +1,7 @@
 import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import type { GameState, Unit, VisibilityMap } from '@/core/types';
+import type { GameState, Unit } from '@/core/types';
+import type { VisibilityMap } from '@/domain/visibility/visibility.types';
 import {
   buildUnitMapPresentations,
   getUnitLayoutMetrics,

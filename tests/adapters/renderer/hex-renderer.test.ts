@@ -16,7 +16,8 @@ import {
 } from '@/adapters/renderer/hex-renderer';
 import { getRailSegmentImage } from '@/adapters/renderer/improvements/rail-segment-loader';
 import { beginPaintTracking, paintAmbientRegion, paintWasTimeVarying, type PaintBounds } from '@/adapters/renderer/paint-clock';
-import type { GameMap, HexTile, TerrainType, VisibilityMap } from '@/core/types';
+import type { GameMap, HexTile, TerrainType } from '@/core/types';
+import type { VisibilityMap } from '@/domain/visibility/visibility.types';
 
 vi.mock('@/adapters/renderer/improvements/rail-segment-loader', () => ({
   getRailSegmentImage: vi.fn(() => ({} as HTMLImageElement)),

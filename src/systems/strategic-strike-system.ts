@@ -15,8 +15,7 @@ import {
   SACK_GOLD_LOSS_FRACTION,
   type CitySiegeResult,
 } from '@/systems/city-siege-system';
-import { getVisibility } from '@/systems/fog-of-war';
-import { projectUnitForPlayer } from '@/systems/espionage-stealth';
+import { getVisibility, projectUnitForPlayer } from '@/domain/visibility';
 import { requireMajorCiv, resolveChallengeForCiv, resolvePressureSeverityForCiv, withMajorCiv, withUnit } from '@/domain/civs';
 import { resolveCivilizationEra } from '@/domain/research';
 import { hexKey, mapHexesInRange } from '@/kernel/hex-utils';

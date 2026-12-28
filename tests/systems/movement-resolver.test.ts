@@ -8,11 +8,12 @@ import { draftOf, type Draft } from '@/kernel/immutability';
  * accepts only a `ValidatedUnitMove` the resolver produced.
  */
 import { describe, it, expect, vi } from 'vitest';
-import type { GameMap, GameState, HexCoord, Unit, UnitType, VisibilityState } from '@/core/types';
+import type { GameMap, GameState, HexCoord, Unit, UnitType } from '@/core/types';
+import type { VisibilityState } from '@/domain/visibility/visibility.types';
 import { hexKey } from '@/kernel/hex-utils';
-import { isUnitConcealedFrom } from '@/systems/concealment';
+import { isUnitConcealedFrom } from '@/domain/visibility/concealment.queries';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
-import { getVisibility } from '@/systems/fog-of-war';
+import { getVisibility } from '@/domain/visibility/visibility-map.queries';
 import { createUnit } from '@/systems/unit-lifecycle';
 import {
   resolveUnitMoveIntent,

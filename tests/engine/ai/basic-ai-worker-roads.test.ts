@@ -26,10 +26,10 @@ import { normalizeLoadedState } from '@/engine/persistence/save-state-normalizat
 import { assertSimulationEquivalent } from '../../helpers/deterministic-state';
 import * as pathfinding from '@/systems/unit-pathfinding';
 import { foundCityInState } from '@/systems/city-founding-system';
-import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
+import { refreshLastSeenPresentationsForCiv } from '@/domain/visibility/last-seen.commands';
 import { declareMajorWar } from '@/systems/diplomacy-war';
 import { chooseRoadBuilderUnit, getRoadBuildTarget } from '@/systems/road-network';
-import { isUnitConcealedFrom } from '@/systems/concealment';
+import { isUnitConcealedFrom } from '@/domain/visibility/concealment.queries';
 import { getAIStrategicRoles } from '@/systems/unit-strategic-roles';
 import { owned } from '../../helpers/owned-state';
 

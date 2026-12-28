@@ -43,8 +43,12 @@ import { generateBalancedMap } from '@/engine/worldgen/balanced-map-generator';
 import { generateContinentMap } from '@/engine/worldgen/continent-map-generator';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { createTechState } from '@/domain/research';
-import { createVisibilityMap, updateVisibility } from '@/systems/fog-of-war';
-import { withCivilizationContactsFromVisibility } from '@/systems/discovery-system';
+import {
+  createVisibilityMap,
+  refreshLastSeenPresentationsForCiv,
+  updateVisibility,
+  withCivilizationContactsFromVisibility,
+} from '@/domain/visibility';
 import { spawnBarbarianCamp } from '@/systems/barbarian-camp-placement';
 import { emptyIdCounters } from '@/kernel/id-counters';
 import { autonomyForCivilizations } from '@/core/autonomy-state';
@@ -60,7 +64,6 @@ import { placeBeastLairs } from '@/systems/beast-system';
 import { placeMinorCivs } from '@/systems/minor-civ-system';
 import { createMinorCivLeagueState } from '@/systems/minor-civ-league-system';
 import { initializeEspionage } from '@/systems/espionage-system';
-import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
 import { initializeMaterialState, placeLateResources } from '@/domain/resources';
 import { normalizeOpponentAIState } from '../ai/opponent-ai-state';
 import { placeCivilizationStarts } from '@/engine/worldgen/start-placement-system';

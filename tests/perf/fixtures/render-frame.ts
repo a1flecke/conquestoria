@@ -30,7 +30,7 @@ import type { GameState, HexCoord, HotSeatConfig, UnitType } from '@/core/types'
 import { createHotSeatGame } from '@/engine/setup/game-state';
 import { hexKey } from '@/kernel/hex-utils';
 import { hexDistance } from '@/kernel/deterministic-hex-plane';
-import { getVisibility } from '@/systems/fog-of-war';
+import { getVisibility } from '@/domain/visibility/visibility-map.queries';
 import { buildScenario } from '@/engine/setup/scenario-builder';
 import type { ScenarioDefinition, ScenarioStep } from '@/engine/setup/scenario-types';
 import { Camera } from '@/application/view-models/camera';

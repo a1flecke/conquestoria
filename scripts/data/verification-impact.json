@@ -211,7 +211,7 @@
         "src/systems/unit-movement-queries.ts",
         "src/systems/unit-movement-system.ts",
         "src/systems/unit-movement-validation.ts",
-        "src/systems/fog-of-war.ts",
+        "src/domain/visibility/**",
         "src/systems/civilization-elimination-system.ts",
         "src/adapters/storage/**",
         "src/engine/persistence/**",

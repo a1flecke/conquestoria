@@ -2,7 +2,7 @@ import { requireIndex } from '@/kernel/record-entry';
 // Viewer-safe projections for the unified 5-path Goals Hub and Legacy Victory outcome screen (#1125).
 import { LEGACY_PATH_IDS, type LegacyPathId, type LegacyStage } from '@/core/types/legacy-victory';
 import { isMajorCivOwner } from '@/kernel/owner-kind';
-import { hasMetCivilization } from '@/systems/discovery-system';
+import { hasMetCivilization } from '@/domain/visibility';
 import { hasAllianceTreaty, hasTreatyBetween } from '@/domain/civs';
 import { getWorldRacePresentationForViewer } from '@/systems/world-race-presentation';
 import { getLegacyPathDefinition, type LegacyActionRoute } from './legacy-victory-definitions';

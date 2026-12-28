@@ -6,14 +6,13 @@ import type { HexCoord } from '@/kernel/hex';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { EXPLORE_TARGET_SEARCH_RADIUS } from '@/systems/auto-explore-system';
 import { civHasCoastalCity } from '@/systems/city-system';
-import { getVisibility } from '@/systems/fog-of-war';
-import { getObservedUnitForViewer } from '@/systems/viewer-intel';
+import { getObservedUnitForViewer, getVisibility, type KnownMap, type MajorCivView } from '@/domain/visibility';
 import { findLandFrontier, findSeaFrontier, lastStepInSight } from './ai-path-knowledge';
 import { findPath } from '@/systems/unit-pathfinding';
 import { knownStructureBlockedHexKeys } from './ai-operational-routing';
 import { chooseWarScoutTarget, WAR_SCOUT_SIGHT_RANGE } from './ai-tribute';
 import { incrementalDemandSeed, type PreparedForceDemandSeed } from './ai-demand-seeds';
-import { type KnownMap, type MajorCivView, requireMajorCiv } from '@/domain/civs';
+import { requireMajorCiv } from '@/domain/civs';
 import {
   isLandPathfinderHull, isNavalReconnaissanceHull,
 } from '@/systems/unit-strategic-roles';

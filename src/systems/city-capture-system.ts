@@ -35,7 +35,7 @@ import { executeUnitMove } from '@/systems/unit-movement-system';
 import { buildUnitOccupancy, getUnitIdsAtCoord } from '@/systems/unit-occupancy';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { resolveAirBaseLoss } from '@/systems/air-operations-system';
-import { buildMovePresentationByViewer } from '@/systems/viewer-event-presentation';
+import { buildMovePresentationByViewer } from '@/domain/visibility';
 import { reconcileCivilizationLiveness } from '@/systems/civilization-elimination-system';
 import { handleCityLeftCiv } from '@/systems/crisis-system';
 import { handleCityLeftForEventChains } from '@/systems/event-chain-lifecycle';

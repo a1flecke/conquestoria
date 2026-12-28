@@ -1,7 +1,7 @@
 import type { WorkingState } from '@/core/working-state';
 import type { Draft } from '@/kernel/immutability';
-import { owned } from '../helpers/owned-state';
-import { fixtureValue } from '../helpers/fixture-value';
+import { owned } from '../../helpers/owned-state';
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
@@ -9,11 +9,11 @@ import { createUnit } from '@/systems/unit-lifecycle';
 import { BUILDINGS } from '@/systems/city-system';
 import { hexKey } from '@/kernel/hex-utils';
 import {
+  getSubmarineRevealState,
   isBeastConcealedFrom,
   isSubmarineConcealedFrom,
   isUnitConcealedFrom,
-  getSubmarineRevealState,
-} from '@/systems/concealment';
+} from '@/domain/visibility/concealment.queries';
 import type { City, GameState, HexCoord, Unit, UnitType } from '@/core/types';
 
 function setup(): WorkingState {

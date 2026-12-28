@@ -20,7 +20,7 @@ import {
   startDebrief,
   startInterrogation,
 } from '@/systems/espionage-system';
-import { seeTilesWithOtherEyes } from '@/systems/last-seen-presentation';
+import { seeTilesWithOtherEyes } from '@/domain/visibility';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { removeUnits } from '@/systems/unit-removal-system';
 import { findSpyReturnTile } from '@/systems/unit-spawn-placement';

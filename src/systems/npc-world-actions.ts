@@ -11,7 +11,7 @@ import { applyCombatOutcomeToState } from './combat-reward-system';
 import { deterministicCombatSeed, resolveCombat } from './combat-system';
 import { emitMinorCivQuestTransitions } from './quest-chain-system';
 import { executeUnitMove } from './unit-movement-system';
-import { buildCombatPresentation } from './viewer-event-presentation';
+import { buildCombatPresentation } from '@/domain/visibility';
 
 /**
  * Walks `path` one tile at a time, so the executor takes the way the planner found and no other. It stops where a step

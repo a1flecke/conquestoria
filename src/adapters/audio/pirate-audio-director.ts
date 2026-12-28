@@ -1,7 +1,7 @@
 import type { PirateAmbientStopReason } from '@/application/ports';
 import type { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
-import { isVisible } from '@/systems/fog-of-war';
+import { isVisible } from '@/domain/visibility';
 import type { AudioLoader } from './audio-loader';
 import type { AudioMixer } from './audio-mixer';
 import { PIRATE_HEADQUARTERS_SFX, PIRATE_STRATEGIC_SFX } from './sfx-catalog';

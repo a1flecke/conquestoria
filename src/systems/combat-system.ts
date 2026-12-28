@@ -12,14 +12,13 @@ import type { CombatExchangeKind, CombatModifierFact } from '@/core/types/combat
 import { getRogueElephantCommandFact } from '@/systems/world-actor-queries';
 import { getLegacyAccordDefenseMultiplier } from './legacy-victory-rewards';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
-import { isUnitConcealedFrom } from './concealment';
+import { isUnitConcealedFrom, isVisible } from '@/domain/visibility';
 import { COMBAT_EXCHANGE_RULES, getVeterancyCombatModifier, isMilitaryUnitType, UNIT_DEFINITIONS } from '@/domain/roster';
 import { getWonderCombatBonus } from './wonder-system';
 import { getTerrainDefenseBonus, getUnitCombatStrength } from './combat-defense-strength';
 import { getRiverDefensePenalty, isRiverBetween } from '@/domain/world';
 import type { ModifierPart } from './unit-modifier-system';
 import { isHostileOwnerTo } from '@/domain/civs';
-import { isVisible } from './fog-of-war';
 import { lehmerRng } from '@/kernel/deterministic-rng';
 import { computeRatioDamage, limitHit } from './combat-damage';
 

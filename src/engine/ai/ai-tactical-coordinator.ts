@@ -15,7 +15,7 @@ import type { BarbarianCamp, City, GameState, HexCoord, Unit } from '@/core/type
 import type { EventBus } from '@/kernel/event-bus';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { getMajorCiv, OPPONENT_CHALLENGE_PROFILES, resolveOpponentChallenge } from '@/domain/civs';
-import { getVisibility } from '@/systems/fog-of-war';
+import { getVisibility } from '@/domain/visibility';
 import { getNavalEnduranceStatus } from '@/systems/naval-endurance';
 import { entryOf } from '@/kernel/record-entry';
 import { canStepIntoCity } from '@/systems/city-capture-system';

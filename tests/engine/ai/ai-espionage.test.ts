@@ -29,7 +29,7 @@ import { EventBus } from '@/kernel/event-bus';
 import { hexKey } from '@/kernel/hex-utils';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { completeUnitProduction } from '@/systems/unit-production-completion';
-import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
+import { refreshLastSeenPresentationsForCiv } from '@/domain/visibility/last-seen.commands';
 import { assertNoIllegalBlockingOccupancy } from '../../helpers/save-state-invariants';
 import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 import { completeCivs } from '../../helpers/complete-civs';

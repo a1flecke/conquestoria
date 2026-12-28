@@ -11,7 +11,8 @@ import type { CustomCivDefinition, GameState, HexCoord, Unit, UnitType } from '@
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { foundCity } from '@/systems/city-system';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
-import { createVisibilityMap, getVisibility } from '@/systems/fog-of-war';
+import { createVisibilityMap } from '@/domain/visibility/sight.commands';
+import { getVisibility } from '@/domain/visibility/visibility-map.queries';
 import { getAvailableTechs, getEffectiveTechCost, getTechById } from '@/domain/research/tech.queries';
 import { hexKey } from '@/kernel/hex-utils';
 import * as movementModule from '@/systems/unit-movement-system';

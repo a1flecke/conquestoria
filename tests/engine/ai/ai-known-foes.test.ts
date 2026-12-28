@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { PerceivedUnit } from '@/domain/civs/actor-perception.types';
+import type { PerceivedUnit } from '@/domain/visibility/actor-perception.types';
 import type { WorkingState } from '@/core/working-state';
 import { rememberedFoes, seenFoes } from '@/engine/ai/ai-known-foes';
 import { fixtureValue } from '../../helpers/fixture-value';

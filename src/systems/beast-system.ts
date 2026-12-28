@@ -1,6 +1,7 @@
 import { requireIndex } from '@/kernel/record-entry';
 import type { BeastLair, BeastsMode, GameMap, GameState, HexCoord, Unit, UnitType } from '@/core/types';
-import { type BeastLairView, perceiveLocally, requireMajorCiv, withMajorCiv, withUnit } from '@/domain/civs';
+import { requireMajorCiv, withMajorCiv, withUnit } from '@/domain/civs';
+import { type BeastLairView, perceiveLocally } from '@/domain/visibility';
 import type { BeastHoardChoice, BeastId } from '@/core/types/world';
 import type { EventBus } from '@/kernel/event-bus';
 import { BEAST_DEFINITIONS, getBeastDefinitionByUnitType, type BeastDefinition } from '@/systems/beast-definitions';

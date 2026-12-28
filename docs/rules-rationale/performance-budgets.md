@@ -7,7 +7,7 @@ item. A snapshot: code and tests are authoritative.
 
 `runCompletedRound` hands the caller's state to the first phase and keeps it as `beforeRound`; neither it nor anything
 under it copies the whole state (#1976). Pinned by `tests/engine/turn/completed-round-orchestrator.test.ts`,
-`tests/application/controllers/turn-round-replay.test.ts`, `tests/engine/turn/round-phases-structure.test.ts`, `tests/systems/fog-of-war.test.ts` and
+`tests/application/controllers/turn-round-replay.test.ts`, `tests/engine/turn/round-phases-structure.test.ts`, `tests/domain/visibility/sight.test.ts` and
 `tests/perf/algorithmic-budgets.test.ts`.
 
 **No step writes its input (#1976).** Before `GameState` was readonly, each step cloned its input so that its own
@@ -93,7 +93,7 @@ visibility object and each key names its own tile (a tile's coordinate is the ke
 it). Newly remembered tiles are added in map key order, as the walk adds them. Without the update, or when either check
 fails, it walks the map as before. An in-place write to the visibility's tiles between the update and the refresh
 would make `visibleKeys` stale, so pass the update only straight from `updateVisibility`.
-`last-seen-presentation.test.ts` pins the result against the walk, key order included.
+`last-seen.test.ts` pins the result against the walk, key order included.
 
 ## A civilization's perception indexes its remembered resources (#1934)
 

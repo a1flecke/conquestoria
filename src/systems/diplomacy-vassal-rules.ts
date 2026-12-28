@@ -11,7 +11,7 @@ import type { GameState } from '@/core/types';
 import type { DiplomacyState, Treaty, DefensiveLeague } from '@/core/types/diplomacy';
 import { type CivilizationEra, getCivilizationLiveness, getOwnedCityCount, hasTreatyBetween, isAtWar } from '@/domain/civs';
 import { hasAICombatRole } from '@/systems/unit-strategic-roles';
-import { hasMetCivilization } from '@/systems/discovery-system';
+import { hasMetCivilization } from '@/domain/visibility';
 import { resolveCivilizationEra } from '@/domain/research';
 import { modifyRelationship } from '@/systems/diplomacy-state';
 import { applyTreachery } from '@/systems/diplomacy-treachery';

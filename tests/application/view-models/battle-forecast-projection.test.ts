@@ -13,7 +13,7 @@ import { buildCombatContextForDefender } from '@/systems/combat-context';
 import { forecastCombat } from '@/systems/battle-forecast';
 import { resolveCombatEra } from '@/domain/research/era-resolution.queries';
 import { getEraAdvancementTechs, resolveCivilizationEra } from '@/domain/research/civilization-era.queries';
-import { isUnitConcealedFrom } from '@/systems/concealment';
+import { isUnitConcealedFrom } from '@/domain/visibility/concealment.queries';
 import { createEspionageCivState, createSpyFromUnit, setDisguise } from '@/systems/espionage-system';
 import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 

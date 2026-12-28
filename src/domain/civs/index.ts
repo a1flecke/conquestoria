@@ -1,16 +1,3 @@
-export { decayRememberedConfidence, perceiveLocally } from './actor-perception.queries';
-export type {
-  BarbarianCampView,
-  BeastLairView,
-  KnownMap,
-  MajorCivPerception,
-  MajorCivView,
-  MinorCivView,
-  PerceivedBy,
-  PerceivedCity,
-  PerceivedUnit,
-  PirateFactionView,
-} from './actor-perception.types';
 export { copyObjectiveTarget, isObjectiveTarget } from './ai-objective-target.queries';
 export { getCapitalCity, getCapitalCityId } from './capital.queries';
 export { getOwnedCities, getOwnedCityCount } from './city-ownership.queries';

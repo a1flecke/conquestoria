@@ -53,7 +53,7 @@ import type { ResourceType } from '@/core/types';
 import { makeVassalageFixture } from '../../systems/helpers/vassalage-fixture';
 import { assertBilateralWar } from '../../helpers/save-state-invariants';
 import { buildKnownPathMap, findLandFrontier } from '@/engine/ai/ai-path-knowledge';
-import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
+import { refreshLastSeenPresentationsForCiv } from '@/domain/visibility/last-seen.commands';
 import { withReportTurn } from '../../helpers/domination-intel';
 import { owned, ownedAll, ownedDiplomacy, ownedFirst, ownedOpponentAI } from '../../helpers/owned-state';
 import { createMicroBoard, createSmallGameBoard } from '../../helpers/micro-board';

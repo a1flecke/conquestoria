@@ -1,7 +1,7 @@
 import { getAirBasePosition, getLegalRebaseDestinations } from '@/systems/air-base-loss';
 import { mapDistance } from '@/kernel/hex-utils';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { getObservedUnitForViewer } from '@/systems/viewer-intel';
+import { getObservedUnitForViewer } from '@/domain/visibility';
 import { isAIHostileOwner } from './ai-hostility';
 import type { HexCoord, Unit } from './ai-perception';
 import type { AITacticalContext } from './ai-tactics-prediction';

@@ -1,6 +1,5 @@
 import { requireIndex } from '@/kernel/record-entry';
 import type { City, GameState, ResourceYield, Unit } from '@/core/types';
-import type { KnownMap } from '@/domain/civs';
 import type { HexCoord } from '@/kernel/hex';
 import type { ResourceType, WorkerActionType } from '@/core/types/resources';
 import type { EventBus } from '@/kernel/event-bus';
@@ -21,8 +20,7 @@ import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
 import { findPath } from '@/systems/unit-pathfinding';
 import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
 import { getMovementCostForUnitInContext } from '@/systems/unit-movement-cost';
-import { getVisibility } from '@/systems/fog-of-war';
-import { getVisibleUnitsForPlayer } from '@/systems/espionage-stealth';
+import { getVisibility, getVisibleUnitsForPlayer, type KnownMap } from '@/domain/visibility';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { getRoadBuildTurns } from '@/systems/road-system';
 import { getActiveNationalProjectsForCiv } from '@/systems/national-project-system';

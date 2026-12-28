@@ -1,10 +1,11 @@
 import type { WorkingState } from '@/core/working-state';
 import { createHotSeatGame } from '@/engine/setup/game-state';
 import { createEmptyOpponentAIState } from '@/domain/civs/empty-opponent-ai-state.catalog';
-import type { GameState, HexCoord, NationalIntent, TreatyType, VisibilityState } from '@/core/types';
-import { withCivilizationContact } from '@/systems/discovery-system';
+import type { GameState, HexCoord, NationalIntent, TreatyType } from '@/core/types';
+import type { VisibilityState } from '@/domain/visibility/visibility.types';
+import { withCivilizationContact } from '@/domain/visibility/contact.commands';
 import { hexKey } from '@/kernel/hex-utils';
-import { shouldListMajorCivForViewer } from '@/systems/viewer-intel';
+import { shouldListMajorCivForViewer } from '@/domain/visibility/viewer-intel.queries';
 import { owned, ownedAll, ownedDiplomacy, ownedOpponentAI } from './owned-state';
 
 /**

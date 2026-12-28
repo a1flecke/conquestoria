@@ -123,7 +123,7 @@ it('the movement family has exactly one low-level position executor (#1025)', ()
 });
 
 it('#1247 — viewer-scoped tile visibility is queried through fog-of-war helpers', () => {
-  // The visibility representation lives in src/systems/fog-of-war.ts
+  // The visibility representation lives in src/domain/visibility
   // (`getVisibility` / `isVisible` / `isFog`). Only the canonical writers the
   // issue names may index `visibility.tiles[...]`; every viewer-scoped query
   // must go through a helper, so changing the representation is no longer a
@@ -221,12 +221,12 @@ describe('#1010 — unit-system decomposition boundaries', () => {
     expect(cycles, cycles.join('\n')).toEqual([]);
   });
 
-  it('fog-of-war and unit-occupancy import the catalog leaf, not the unit-system barrel', () => {
-    // #1025 MR4: unit-movement-validation depends on both. If they reach UNIT_DEFINITIONS
+  it('unit-occupancy imports the catalog leaf, not the unit-system barrel', () => {
+    // #1025 MR4: unit-movement-validation depends on it. If it reaches UNIT_DEFINITIONS
     // through the barrel (which re-exports unit-movement-queries, which imports validation),
-    // that closes a cycle. Point them at the leaf instead — same fix MR3 made for
+    // that closes a cycle. Point it at the leaf instead — same fix MR3 made for
     // zone-of-control-system.
-    for (const file of ['fog-of-war.ts', 'unit-occupancy.ts']) {
+    for (const file of ['unit-occupancy.ts']) {
       expect(importsOf(file), file).not.toContain('unit-system');
       expect(importsOf(file), file).toContain('@/domain/roster');
     }
@@ -761,7 +761,7 @@ describe('#1009 — espionage-system decomposition boundaries', () => {
     const turn = importsOf('espionage-turn.ts');
     expect(turn).toContain('city-capture-system');
     expect(turn).toContain('trade-route-lifecycle');
-    for (const consumer of ['espionage-stealth.ts', 'detection-system.ts']) {
+    for (const consumer of ['detection-system.ts']) {
       expect(importsOf(consumer), `${consumer} must import the leaf`).toContain('@/domain/roster');
       expect(importsOf(consumer), `${consumer} must not import the barrel`).not.toContain('espionage-system');
     }

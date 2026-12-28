@@ -1,6 +1,6 @@
 import type { Draft } from '@/kernel/immutability';
 import type { BarbarianCampPressure, GameState, Unit } from '@/core/types';
-import type { BarbarianCampView } from '@/domain/civs';
+import type { BarbarianCampView } from '@/domain/visibility';
 import { getUnitRoleDefinition } from '@/domain/roster';
 import { mapDistance } from '@/kernel/hex-utils';
 

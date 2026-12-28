@@ -12,7 +12,7 @@ import type {
 } from '@/core/types/council';
 import { getLegendaryWonderDefinition } from '@/systems/legendary-wonder-definitions';
 import { formatCityReference } from '@/domain/civs';
-import { getVisibility } from '@/systems/fog-of-war';
+import { getVisibility } from '@/domain/visibility';
 
 const CALLBACK_SPACING_TURNS = 10;
 const IGNORED_AFTER_TURNS = 15;

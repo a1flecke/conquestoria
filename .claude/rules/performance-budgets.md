@@ -10,7 +10,7 @@ paths:
   - "src/systems/unit-movement-queries.ts"
   - "src/systems/unit-movement-system.ts"
   - "src/systems/unit-movement-validation.ts"
-  - "src/systems/fog-of-war.ts"
+  - "src/domain/visibility/**"
   - "src/systems/civilization-elimination-system.ts"
   - "src/adapters/storage/**"
   - "src/engine/persistence/**"
@@ -113,7 +113,7 @@ Each rule below is pinned by the named test; how each optimisation works is in
   depending on the unit itself.
 - **ZoC in a range** comes from `createZoneOfControlProbe`; change it with `getZoneOfControlAt`
   (`zone-of-control-system.test.ts`). **Attack scans** use one tile index (`attack-targeting.test.ts`).
-- **Last-seen refresh** takes `visibleKeys` only straight from `updateVisibility` (`last-seen-presentation.test.ts`).
+- **Last-seen refresh** takes `visibleKeys` only straight from `updateVisibility` (`last-seen.test.ts`).
   **Perception** keeps position keys for remembered resources (`ai-perception.test.ts`).
 
 ## 2. Wall-clock report — LOCAL only, never a gate

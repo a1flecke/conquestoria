@@ -312,7 +312,7 @@ test('adapters may not import a function that returns a new game state', async (
     assert.ok(!(await ruleIds(code, 'src/application/scenario-loader.ts')).includes('conquestoria/adapter-commands'), `${name}, in app`);
   }
   const allowed = [
-    "import { getVisibility } from '@/systems/fog-of-war'; export const read = getVisibility;",
+    "import { getVisibility } from '@/domain/visibility'; export const read = getVisibility;",
     "import type { createNewGame } from '@/engine/setup/game-state'; export type Make = typeof createNewGame;",
     "import { previewMarketOffers } from '@/application/view-models/market-offer-preview'; export const offers = previewMarketOffers;",
   ];

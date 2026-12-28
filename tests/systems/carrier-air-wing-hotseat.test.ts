@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isSubmarineConcealedFrom } from '@/systems/concealment';
+import { isSubmarineConcealedFrom } from '@/domain/visibility/concealment.queries';
 import type { GameState, Unit } from '@/core/types';
 
 function tile(terrain: string) {

@@ -11,7 +11,6 @@ import {
   resolveOpponentChallenge,
   worldAgeFromNumber,
 } from '@/domain/civs';
-import type { KnownMap, MajorCivView } from '@/domain/civs';
 import { lazyRecord } from './ai-lazy-record';
 import { chooseWarGarrisons } from '@/engine/ai/ai-home-guard';
 import { crossingExpansionOutranked } from '@/engine/ai/ai-crossing-expansion';
@@ -36,7 +35,7 @@ import {
 } from '@/systems/city-system';
 import { canFoundCityAt, getCityFoundingBlockers } from '@/systems/city-territory-system';
 import { getQueueableProductionForCity } from '@/systems/city-production-eligibility';
-import { isVisible } from '@/systems/fog-of-war';
+import { isVisible, type KnownMap, type MajorCivView } from '@/domain/visibility';
 import { isCityCoastal } from '@/systems/city-lifecycle';
 import { getCityTerritoryKeys, getCivAvailableResources, getOutpostSiteDenial } from '@/domain/resources';
 import { buildKnownPathMap, knownCampKeys, settlerClosedKeys } from './ai-path-knowledge';

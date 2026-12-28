@@ -8,7 +8,7 @@ import type {
 } from '@/core/types/council';
 import { getMinorCivQuestPresentationForPlayer } from '@/systems/quest-presentation';
 import { getMinorCivPresentationForPlayer } from '@/systems/minor-civ-presentation';
-import { hasExploredCoord } from '@/systems/discovery-system';
+import { hasExploredCoord } from '@/domain/visibility';
 import { STRATEGIC_CONSTRAINT_PRESENTATION } from '@/systems/strategic-constraint-presentation';
 import { isDiplomaticRequestLive, PENDING_DIPLOMATIC_REQUEST_TTL_TURNS } from '@/systems/diplomacy-requests';
 import { isTributeContractLive } from '@/systems/diplomacy-tribute';

@@ -26,7 +26,7 @@
 import type { GameState } from '@/core/types';
 import type { WarRecord } from '@/core/types/diplomacy';
 import { hasAllianceTreaty } from '@/domain/civs';
-import { hasMetCivilization } from '@/systems/discovery-system';
+import { hasMetCivilization } from '@/domain/visibility';
 
 export type RivalryFactType =
   | 'repeated-wars'

@@ -5,7 +5,7 @@ import type { GameEvents, GameMap, GameState, HexCoord, HexTile, TerrainType, Un
 import { createUnit } from '@/systems/unit-lifecycle';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { foundCity } from '@/systems/city-system';
-import { getVisibility } from '@/systems/fog-of-war';
+import { getVisibility } from '@/domain/visibility/visibility-map.queries';
 import { hexKey } from '@/kernel/hex-utils';
 import { abandonWorkerTask, executeUnitMove } from '@/systems/unit-movement-system';
 import { getMovementRangeDetails } from '@/systems/unit-movement-queries';

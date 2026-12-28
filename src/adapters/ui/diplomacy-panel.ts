@@ -5,8 +5,7 @@ import { createBorderConfrontationControls } from '@/adapters/ui/border-confront
 import type { DiplomaticAction, SettlementTerm, TreatyType } from '@/core/types/diplomacy';
 import { getCivilizationLiveness, getRelationship, isAtWar, isMinorCivAtWar, requireMajorCiv, resolveCivDefinition } from '@/domain/civs';
 import { hasBorderTension } from '@/systems/border-tension';
-import { hasExploredCoord } from '@/systems/discovery-system';
-import { isVisible } from '@/systems/fog-of-war';
+import { hasDiscoveredMinorCiv, hasExploredCoord, isVisible, shouldListMajorCivForViewer } from '@/domain/visibility';
 import { getPendingWarResolutionRequestForPair, getPendingTreatyProposalsFor, PENDING_DIPLOMATIC_REQUEST_TTL_TURNS } from '@/systems/diplomacy-requests';
 import { getAvailableDiplomaticActions } from '@/systems/diplomacy-system';
 import { getReabsorbQuote, getReunificationRate, REUNIFICATION_NEIGHBOUR_RADIUS, REUNIFICATION_OFFER_THRESHOLD } from '@/systems/breakaway-system';
@@ -17,8 +16,6 @@ import { openSettlementOfferPanel } from '@/adapters/ui/settlement-offer-panel';
 import { openWarConferencePanel } from '@/adapters/ui/war-conference-panel';
 import { TREATY_LABELS, describeWarReason } from '@/application/notification-routes/diplomacy-routes';
 import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
-import { hasDiscoveredMinorCiv } from '@/systems/discovery-system';
-import { shouldListMajorCivForViewer } from '@/systems/viewer-intel';
 import {
   getMinorCivEconomyPresentationForPlayer,
   getMinorCivPresentationForPlayer,

@@ -55,10 +55,7 @@ import { getMovementStepCost } from './unit-movement-cost';
 import { findPath } from './unit-pathfinding';
 import { executeUnitMove } from './unit-movement-system';
 import { emitMinorCivQuestTransitions } from './quest-chain-system';
-import {
-  buildCombatPresentation,
-  buildMovePresentationByViewer,
-} from './viewer-event-presentation';
+import { buildCombatPresentation, buildMovePresentationByViewer } from '@/domain/visibility';
 import { removeUnits } from '@/systems/unit-removal-system';
 import { isPirateContractInForce, isPirateTributeInForce } from './pirate-lapse';
 

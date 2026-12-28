@@ -1,4 +1,4 @@
-import type { KnownMap } from '@/domain/civs/actor-perception.types';
+import type { KnownMap } from '@/domain/visibility/actor-perception.types';
 import { fullyKnown } from '../../helpers/known-map';
 import { draftOf, type Draft } from '@/kernel/immutability';
 import { owned } from '../../helpers/owned-state';
@@ -7,9 +7,9 @@ import { describe, expect, it } from 'vitest';
 import { buildKnownPathMap, findLandFrontier, findSeaFrontier, lastStepInSight, visibleForeignUnitKeys } from '@/engine/ai/ai-path-knowledge';
 import { createNewGame } from '@/engine/setup/game-state';
 import type { GameMap, GameState, HexCoord } from '@/core/types';
-import { getVisibility } from '@/systems/fog-of-war';
+import { getVisibility } from '@/domain/visibility/visibility-map.queries';
 import { hexKey, parseHexKey } from '@/kernel/hex-utils';
-import { isTrustedObservedLastSeenTile } from '@/systems/last-seen-presentation';
+import { isTrustedObservedLastSeenTile } from '@/domain/visibility/last-seen.queries';
 
 const AI = 'ai-1';
 

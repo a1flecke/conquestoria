@@ -51,9 +51,8 @@ import type { NotificationEntry } from '@/core/notification-log';
 import type { PirateFocusTarget } from '@/systems/pirate-presentation';
 import type { PirateActionResult } from '@/systems/pirate-actions';
 import { requireMajorCiv, resolveCivDefinition } from '@/domain/civs';
-import { getVisibility, isVisible } from '@/systems/fog-of-war';
+import { getVisibility, isUnitConcealedFrom, isVisible } from '@/domain/visibility';
 import { formatNotificationTargetFocusMessage } from '@/application/notifications/notification-targets';
-import { isUnitConcealedFrom } from '@/systems/concealment';
 import { recordBeastSightings } from '@/systems/beast-presentation';
 import { hexKey, parseHexKey } from '@/kernel/hex-utils';
 

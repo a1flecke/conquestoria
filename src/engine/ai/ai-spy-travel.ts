@@ -7,7 +7,8 @@ import { executeUnitMove } from '@/systems/unit-movement-system';
 import { takeFeasible } from './ai-feasible-shortlist';
 import { createOperationalRouting, getKnownOperationalRange, getOperationalRoute } from './ai-operational-routing';
 import type { GameState } from './ai-perception';
-import { type MajorCivView, requireMajorCiv, withUnit } from '@/domain/civs';
+import { requireMajorCiv, withUnit } from '@/domain/civs';
+import type { MajorCivView } from '@/domain/visibility';
 
 /** Route searches an idle spy may spend finding a city it can walk to. */
 const SPY_TARGET_ROUTE_CHECKS = 6;

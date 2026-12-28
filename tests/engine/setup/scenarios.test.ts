@@ -13,7 +13,7 @@ import type { GameState } from '@/core/types';
 import type { SaveEntrySource } from '@/application/ports';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
-import { isUnitConcealedFrom } from '@/systems/concealment';
+import { isUnitConcealedFrom } from '@/domain/visibility/concealment.queries';
 import { collectGameStateViolations, formatGameStateViolations } from '@/engine/state-invariants';
 import { getTradeRouteQuote } from '@/systems/trade-route-economy';
 import { getReserveBalance } from '@/domain/resources/reserve-ledger.queries';

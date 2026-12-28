@@ -7,7 +7,7 @@ import {
   getAirAssaultLaunchState, getAirAssaultTargets, getParadropLaunchState, getParadropTargets,
 } from '@/systems/airborne-system';
 import { getAirBaseKind } from '@/systems/air-operations-system';
-import { isVisible } from '@/systems/fog-of-war';
+import { isVisible } from '@/domain/visibility/visibility-map.queries';
 import { hexKey, mapDistance, mapHexesInRange } from '@/kernel/hex-utils';
 import { deepFreeze } from '@/kernel/published-state-freeze';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';

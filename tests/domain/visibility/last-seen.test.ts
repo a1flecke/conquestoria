@@ -1,10 +1,16 @@
 import { workingStateOf } from '@/core/working-state';
 import { draftOf } from '@/kernel/immutability';
-import { fixtureValue } from '../helpers/fixture-value';
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import { updateAndRefreshVisibility } from '@/systems/civ-vision-refresh';
-import { createLastSeenTilePresentation, isTrustedObservedLastSeenTile, refreshLastSeenPresentationsForCiv, reconstructLastSeenFromMap, seeTilesWithOtherEyes, rememberTilesLearnedSecondHand } from '@/systems/last-seen-presentation';
+import { createLastSeenTilePresentation, isTrustedObservedLastSeenTile } from '@/domain/visibility/last-seen.queries';
+import {
+  reconstructLastSeenFromMap,
+  refreshLastSeenPresentationsForCiv,
+  rememberTilesLearnedSecondHand,
+  seeTilesWithOtherEyes,
+} from '@/domain/visibility/last-seen.commands';
 import { createUnit } from '@/systems/unit-lifecycle';
 import {
   createEspionageCivState,
@@ -12,10 +18,10 @@ import {
   setDisguise,
 } from '@/systems/espionage-system';
 import { hexKey } from '@/kernel/hex-utils';
-import { updateVisibility } from '@/systems/fog-of-war';
+import { updateVisibility } from '@/domain/visibility/sight.commands';
 import { getOwnedUnits } from '@/domain/civs/unit-ownership.queries';
 import type { GameState } from '@/core/types';
-import { owned } from '../helpers/owned-state';
+import { owned } from '../../helpers/owned-state';
 
 describe('last-seen-presentation', () => {
   it('recognizes only structurally valid observed snapshots as trusted AI intel', () => {

@@ -2,7 +2,7 @@
 // #1250: faith founding, conversion, loyalty warnings and defection — discovery-gated (a civ is told only
 // about a founder or owner it has met).
 import type { GameEvents, GameState } from '@/core/types';
-import { hasMetCivilization } from '@/systems/discovery-system';
+import { hasMetCivilization } from '@/domain/visibility';
 import type { NotificationSink } from './notification-sink';
 
 // #591 MR4: unlike the wonder-completion pattern (notifies everyone, anonymizes the

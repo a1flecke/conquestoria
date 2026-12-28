@@ -2,8 +2,7 @@ import { requireIndex } from '@/kernel/record-entry';
 // #1693 Grand Contests: what one seat is shown. Validation reads the whole state; this projection does not.
 import { sanitizeHexColor } from '@/kernel/html-safety';
 import type { GrandContestEffect, GrandContestId, GrandContestMedal } from '@/core/types/grand-contests';
-import { hasMetCivilization } from './discovery-system';
-import { getVisibility } from './fog-of-war';
+import { getVisibility, hasMetCivilization } from '@/domain/visibility';
 import type { LegendaryLandmarkFamily } from './legendary-wonder-landmark-types';
 import { canDonateToContest, getOpenGrandContest, type DonateWarning } from './grand-contest-actions';
 import { GRAND_CONTEST_DEFINITIONS, GRAND_CONTEST_RULES } from './grand-contest-definitions';

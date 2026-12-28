@@ -19,8 +19,8 @@ import { presentStrategicWarning } from '@/application/notification-routes/strat
 import { createNotificationDelivery } from '@/application/notification-delivery';
 import { routeStrategicWarning } from '@/application/notification-routes/world-routes';
 import { generateSummary } from '@/engine/turn/hotseat-events';
-import { createLastSeenTilePresentation } from '@/systems/last-seen-presentation';
-import { isUnitConcealedFrom } from '@/systems/concealment';
+import { createLastSeenTilePresentation } from '@/domain/visibility/last-seen.queries';
+import { isUnitConcealedFrom } from '@/domain/visibility/concealment.queries';
 import { hexKey } from '@/kernel/hex-utils';
 import { expectHotSeatDifferential, expectViewerSafety, type ViewerSurface } from '../helpers/viewer-safety';
 import {

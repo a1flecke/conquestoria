@@ -1,7 +1,7 @@
 import type { GameState, HexCoord, WorkerActionType } from '@/core/types';
 import type { HexHighlight } from '@/application/view-models/hex-highlight';
 import { getAttackTargets, type AttackTarget } from '@/systems/attack-targeting';
-import { getVisibility } from '@/systems/fog-of-war';
+import { getVisibility } from '@/domain/visibility';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { getAvailableWorkerActions, getFortificationPlacement, getKnownTileResourceForWorkerAction } from '@/domain/resources';
 import { getPlayerMovementRange } from '@/systems/unit-movement-explainer';

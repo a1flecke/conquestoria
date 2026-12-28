@@ -11,25 +11,23 @@ import {
   requireMajorCiv,
   resolveOpponentChallenge,
 } from '@/domain/civs';
-import type { CivilizationEra, MajorCivView } from '@/domain/civs';
+import type { CivilizationEra } from '@/domain/civs';
 import { getAvailableActions } from '@/systems/diplomacy-system';
 import { canOfferVassalage } from '@/systems/diplomacy-vassal-rules';
 import { because, type AIDecisionWhy } from './ai-decision-why';
 import { shouldDeclareWar, warTerms } from './ai-personality';
 import type { NationalIntentPosture } from './ai-national-intent-posture';
 import type { MilitaryStrengthEstimate } from '@/systems/diplomatic-strength';
-import { hasDiscoveredMinorCiv } from '@/systems/discovery-system';
+import { getVisibility, hasDiscoveredMinorCiv, hasMetCivilization, type MajorCivView } from '@/domain/visibility';
 import { performMinorCivFestival, performMinorCivGift, performMinorCivReparations, setMinorCivWarState } from '@/systems/minor-civ-actions';
 import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
 import { canUnitFulfillAIStrategicRole, getAIStrategicRoles, hasAICombatRole } from '@/systems/unit-strategic-roles';
 import { createOperationalRouting, getOperationalRoute } from './ai-operational-routing';
 import { classifyOwner, majorCivWarOpponentIds } from '@/kernel/owner-kind';
-import { getVisibility } from '@/systems/fog-of-war';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { resolveCivilizationEra } from '@/domain/research';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { hasArmsControlTreaty } from '@/systems/diplomacy-treaties';
-import { hasMetCivilization } from '@/systems/discovery-system';
 import { buildDiplomaticStrengthEstimates } from '@/systems/diplomatic-strength';
 import { hasKnownStrategicCapability } from '@/systems/strategic-arsenal-system';
 import { getTrainableUnitsForCiv } from '@/systems/city-availability';

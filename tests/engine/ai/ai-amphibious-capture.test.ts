@@ -20,10 +20,10 @@ import { createEmptyMajorCivPlanPortfolio } from '@/domain/civs/empty-opponent-a
 import { CRISIS_FORCE_OWNER } from '@/kernel/owner-kind';
 import type { AIStrategicPlan, GameState, HexCoord, Unit, UnitType } from '@/core/types';
 import { foundCity } from '@/systems/city-system';
-import { updateVisibility } from '@/systems/fog-of-war';
+import { updateVisibility } from '@/domain/visibility/sight.commands';
 import { declareMajorWar } from '@/systems/diplomacy-war';
 import { hexKey } from '@/kernel/hex-utils';
-import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
+import { refreshLastSeenPresentationsForCiv } from '@/domain/visibility/last-seen.commands';
 import { loadUnitOntoTransport, syncTransportCargoPositions } from '@/systems/transport-system';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { findPath } from '@/systems/unit-pathfinding';

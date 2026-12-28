@@ -24,7 +24,7 @@ import {
   concurrentExpansionDemandSeeds,
   homeGuardDemandSeeds,
 } from '@/engine/ai/ai-demand-seeds';
-import type { MajorCivView } from '@/domain/civs/actor-perception.types';
+import type { MajorCivView } from '@/domain/visibility/actor-perception.types';
 import { EXPANSION_SEARCH_RADIUS } from '@/engine/ai/ai-expansion-sites';
 import { PERSONALITY_WAR_MAX_TRAVEL_TURNS } from '@/engine/ai/ai-amphibious-routing';
 import { acceptTributeDemand, demandTribute, getTributeDemandEligibility, refuseTributeDemand } from '@/systems/diplomacy-tribute';
@@ -54,9 +54,9 @@ import { getAIStrategicRoles } from '@/systems/unit-strategic-roles';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { findPath } from '@/systems/unit-pathfinding';
 import { getBlockingMapEntityKeys } from '@/systems/unit-movement-legality';
-import { createLastSeenTilePresentation } from '@/systems/last-seen-presentation';
+import { createLastSeenTilePresentation } from '@/domain/visibility/last-seen.queries';
 import type { GameState, HexCoord, TerrainType, UnitType } from '@/core/types';
-import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
+import { refreshLastSeenPresentationsForCiv } from '@/domain/visibility/last-seen.commands';
 import { createEspionageCivState, createSpyFromUnit, isSpyUnitType } from '@/systems/espionage-system';
 import { simTimeout } from '../../helpers/sim-timeout';
 import { enqueueCityProduction } from '@/systems/planning-system';
@@ -2309,7 +2309,7 @@ describe('#1064 expand objective candidates', () => {
     // much visible, many legitimate distant sites compete and the highest-scoring one
     // can incidentally already clear MIN_CITY_CENTER_DISTANCE regardless of whether the
     // own-city exclusion is applied, silently failing to catch this exact bug. Real
-    // city vision is a fixed radius 2 (`fog-of-war.ts`'s updateVisibility), which is
+    // city vision is a fixed radius 2 (`sight.commands.ts`'s updateVisibility), which is
     // entirely inside MIN_CITY_CENTER_DISTANCE=4 -- so a fresh city's own immediate
     // neighbourhood is the ONLY area visible, forcing the belief layer to consider (and,
     // pre-fix, wrongly accept) a site adjacent to its own capital.

@@ -10,7 +10,7 @@ import * as attacks from '@/engine/ai/ai-unit-attack-execution';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { EventBus } from '@/kernel/event-bus';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
-import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
+import { refreshLastSeenPresentationsForCiv } from '@/domain/visibility/last-seen.commands';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { at, piece, scene, type Piece, type SceneOptions } from './puzzles/puzzle-harness';
 

@@ -1,9 +1,14 @@
 import type { GameState, Unit } from '@/core/types';
 import type { HexCoord } from '@/kernel/hex';
-import { hasPotentiallyConcealableForeignUnit, isUnitConcealedFrom } from '@/systems/concealment';
-import { getVisibility } from '@/systems/fog-of-war';
+import {
+  getVisibility,
+  hasPotentiallyConcealableForeignUnit,
+  isTrustedObservedLastSeenTile,
+  isUnitConcealedFrom,
+  type KnownMap,
+  type PerceivedUnit,
+} from '@/domain/visibility';
 import { hexKey } from '@/kernel/hex-utils';
-import { isTrustedObservedLastSeenTile } from '@/systems/last-seen-presentation';
 import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
 import { getBlockingMapEntitiesByHex, isBlockingCityFor } from '@/systems/unit-movement-legality';
 import { isSpyUnitType, UNIT_DEFINITIONS } from '@/domain/roster';
@@ -13,7 +18,7 @@ import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
 import { removeUnits } from '@/systems/unit-removal-system';
 import { getTransportCapacity } from '@/systems/transport-system';
 import { buildKnownPathMap } from './ai-path-knowledge';
-import { getMajorCiv, type KnownMap, type PerceivedUnit } from '@/domain/civs';
+import { getMajorCiv } from '@/domain/civs';
 import { findNearestDockingShore, waterNavigableBy, waterReachingLandmass } from './ai-amphibious-routing';
 import { entryOf } from '@/kernel/record-entry';
 

@@ -1,18 +1,18 @@
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { draftOf } from '@/kernel/immutability';
-import { owned } from '../helpers/owned-state';
-import { fixtureValue } from '../helpers/fixture-value';
+import { owned } from '../../helpers/owned-state';
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { withCivilizationContactsFromVisibility } from '@/systems/discovery-system';
+import { withCivilizationContactsFromVisibility } from '@/domain/visibility/contact.commands';
 import type { GameState } from '@/core/types';
 import {
+  canInspectCityForViewer,
+  canInspectTileOwnerForViewer,
+  canInspectUnitForViewer,
   getOwnersWithVisibleTerritory,
   hasCurrentVisibleEvidence,
-  canInspectTileOwnerForViewer,
-  canInspectCityForViewer,
-  canInspectUnitForViewer,
   shouldListMajorCivForViewer,
-} from '@/systems/viewer-intel';
+} from '@/domain/visibility/viewer-intel.queries';
 
 function makeState(): WorkingState {
   return {

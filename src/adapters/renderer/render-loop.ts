@@ -1,5 +1,6 @@
 import { requireIndex } from '@/kernel/record-entry';
-import type { GameState, HexCoord, Unit, VisibilityMap } from '@/core/types';
+import type { GameState, HexCoord, Unit } from '@/core/types';
+import { getVisibility, type VisibilityMap } from '@/domain/visibility';
 import { Camera } from '@/application/view-models/camera';
 import type { MapRenderer } from '@/application/ports';
 import { drawHexMap, drawRivers, drawRoads, drawMinorCivTerritory, drawHexHighlight, drawKeyboardCursor, shouldShowTerrainLabel } from './hex-renderer';
@@ -16,7 +17,6 @@ import { onCanvasAssetReady } from './canvas-asset-ready';
 import { beginPaintTracking, paintAmbientRegion, paintWasTimeVarying, type PaintBounds } from './paint-clock';
 import { hexToPixel, hexKey, isInMapBounds } from '@/kernel/hex-utils';
 import { collectVisibleMapTiles, getHorizontalWrapRenderCoords, nearestWrappedCoord } from './wrap-rendering';
-import { getVisibility } from '@/systems/fog-of-war';
 import { getFreightCourseForViewer, type FreightCoursePresentation } from '@/application/view-models/tile-presentation';
 import { createMovementAnimation, getMovementAnimationPosition, getMovingUnitIds, type UnitMovementAnimation } from './unit-movement-animation';
 import { resolveUnitVisual } from './unit-visual-resolver';

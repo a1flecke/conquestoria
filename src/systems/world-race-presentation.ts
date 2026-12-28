@@ -16,7 +16,7 @@
 // reveal whether they are racing. Only intel earns that.
 import type { GameEvents, GameState } from '@/core/types';
 import type { WorldRaceKind } from '@/core/types/world';
-import { hasMetCivilization } from '@/systems/discovery-system';
+import { hasMetCivilization } from '@/domain/visibility';
 import { getWorldRaceDefinition } from '@/systems/world-race-definitions';
 import { hasCompletedWorldRaceComponent, getWorldRaceLaunchStatus, isWorldRaceUnlocked } from '@/systems/world-race-system';
 
