@@ -1,6 +1,8 @@
 import type { GameState } from '@/core/types';
+import type { EventBus } from '@/kernel/event-bus';
 import { resolveAirBaseLoss } from './air-base-loss';
 import { releaseCityMaterialCommitment } from './city-production-materials';
+import { handleCityLeftCiv } from './crisis-lifecycle';
 import { cancelInvalidNetworkPlans } from '@/domain/networks';
 import { recallSpiesFromRemovedCity } from './spy-city-transitions';
 import { removeNationalProjectsHostedBy } from './national-project-system';
@@ -8,17 +10,17 @@ import { removeNationalProjectsHostedBy } from './national-project-system';
 /**
  * Razing and siege destruction share this transition. Release commitments, projects, faith and wonder records,
  * recall spies, and resolve based aircraft while the city still exists. Remove the city and its roster entry
- * together, then revalidate network plans against the remaining cities. Attribution and territory belong to the
- * action that caused the destruction.
+ * together, then update network plans and active crises against the remaining cities. Attribution and territory
+ * belong to the action that caused the destruction.
  */
-export function removeDestroyedCity(state: GameState, cityId: string): GameState {
+export function removeDestroyedCity(state: GameState, cityId: string, bus?: EventBus): GameState {
   const city = state.cities[cityId];
   if (!city) return state;
 
   const released = resolveAirBaseLoss(releaseCityRecords(state, cityId), { kind: 'city', cityId }, { kind: 'facility-removed' }).state;
   const { [cityId]: _removed, ...cities } = released.cities;
   const owner = released.civilizations[city.owner];
-  return cancelInvalidNetworkPlans({
+  const afterRemoval = cancelInvalidNetworkPlans({
     ...released,
     cities,
     civilizations: owner ? {
@@ -26,6 +28,7 @@ export function removeDestroyedCity(state: GameState, cityId: string): GameState
       [city.owner]: { ...owner, cities: owner.cities.filter(id => id !== cityId) },
     } : released.civilizations,
   }).state;
+  return handleCityLeftCiv(afterRemoval, cityId, bus);
 }
 
 function releaseCityRecords(state: GameState, cityId: string): GameState {

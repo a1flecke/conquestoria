@@ -445,7 +445,7 @@ function buildCaptureResult(
     ? normalizeCityWorkAfterTerritoryChange(territoryResult.state, capturedCityId).state
     : territoryResult.state;
   if (capturedCityId && bus) {
-    postWorkState = handleCityLeftCiv(postWorkState, capturedCityId, bus);
+    if (outcome === 'occupied') postWorkState = handleCityLeftCiv(postWorkState, capturedCityId, bus);
     postWorkState = handleCityLeftForEventChains(postWorkState, capturedCityId, bus);
   }
   postWorkState = cancelInvalidNetworkPlans(postWorkState).state;
@@ -698,7 +698,7 @@ export function resolveMajorCityCapture(
   }
 
   const goldAwarded = computeRazeGold(city);
-  const afterRemoval = removeDestroyedCity(state, cityId);
+  const afterRemoval = removeDestroyedCity(state, cityId, bus);
   const razedPreviousOwner = afterRemoval.civilizations[previousOwnerId];
   const razingCiv = afterRemoval.civilizations[newOwnerId] ?? capturingCiv;
   const nextCivilizations = {

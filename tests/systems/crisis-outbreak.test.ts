@@ -2,6 +2,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
 import type { ActiveCrisis, GameState } from '@/core/types';
+import { applyCitySiegeOutcome, resolveCitySiegeDamage } from '@/systems/city-siege-system';
 import {
   processCrisisTurn,
   applyQuarantine,
@@ -266,6 +267,49 @@ describe('outbreak resolver', () => {
     const { state } = withCrisis();
     const next = handleCityLeftCiv(state, 'c1', new EventBus());
     expect(next.activeCrises?.['crisis-1']).toBeUndefined();
+  });
+
+  it('removes crisis targets immediately on siege destruction and announces abandonment once', () => {
+    const { state, civId } = makeCrisisFixture({ era: 13, unrestCityCount: 2 });
+    state.cities.c1 = { ...fixtureValue(state.cities.c1), hp: 1 };
+    state.cities.c2 = { ...fixtureValue(state.cities.c2), hp: 1 };
+    const crisis: ActiveCrisis = {
+      id: 'crisis-1', flavorId: 'plague', archetype: 'outbreak', targetCivId: civId,
+      cityIds: ['c1', 'c2'], tileKeys: [], startedTurn: 38, stage: 'active', turnsInStage: 2,
+      quarantinedCityIds: ['c1', 'c2'],
+      remedyCompletionByCity: { c1: 42, c2: 43 },
+      famineSurplusStreakByCity: { c1: 2, c2: 1 },
+      curedUntilTurn: { c1: 50, c2: 52 },
+    };
+    const before = { ...state, activeCrises: { [crisis.id]: crisis } };
+    const bus = new EventBus();
+    const resolutions: unknown[] = [];
+    bus.on('crisis:resolved', event => resolutions.push(event));
+    const siege = resolveCitySiegeDamage({
+      city: fixtureValue(before.cities.c1), ownerCiv: fixtureValue(before.civilizations[civId]),
+      rawDamage: 100, attackerDomain: 'land', hasGarrison: false, isOwnersLastCity: false,
+      era: 13, challenge: 'standard',
+    });
+    expect(siege.outcome).toBe('destroyed');
+
+    const partial = applyCitySiegeOutcome(before, 'c1', siege, bus);
+
+    expect(partial.cities.c1).toBeUndefined();
+    expect(partial.activeCrises?.[crisis.id]).toEqual({
+      ...crisis,
+      cityIds: ['c2'],
+      quarantinedCityIds: ['c2'],
+      remedyCompletionByCity: { c2: 43 },
+      famineSurplusStreakByCity: { c2: 1 },
+      curedUntilTurn: { c2: 52 },
+    });
+    expect(resolutions).toEqual([]);
+
+    const last = applyCitySiegeOutcome(partial, 'c2', siege, bus);
+    expect(last.cities.c3).toBe(before.cities.c3);
+    expect(last.activeCrises?.[crisis.id]).toBeUndefined();
+    expect(applyCitySiegeOutcome(last, 'c2', siege, bus)).toBe(last);
+    expect(resolutions).toEqual([{ crisisId: crisis.id, flavorId: 'plague', civId, outcome: 'abandoned' }]);
   });
 
   it('resolveCrisis deletes the crisis and emits crisis:resolved', () => {

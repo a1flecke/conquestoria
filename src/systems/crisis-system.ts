@@ -1,4 +1,4 @@
-// #1012: crisis-system.ts is now a stable barrel over five modules split along the
+// #1012: crisis-system.ts is a stable barrel over modules split along the
 // "what a crisis is" (policy) vs. "how a staged/scheduled/invalidatable thing progresses"
 // (reusable lifecycle) seam:
 //
@@ -6,10 +6,8 @@
 //   crisis-effects.ts        — severity math and yield-multiplier projections (queries)
 //   crisis-progression.ts    — archetype-specific per-turn tick bodies (outbreak/famine/
 //                               catastrophe/hunt) + the dispatch point between them
-//   crisis-lifecycle.ts      — the reusable staged-lifecycle machinery: the turn-tick
-//                               loop, direct resolution, and dynamic invalidation. This
-//                               is the module #990 generalizes into a multi-turn chain
-//                               engine — see its header comment for the exact seam.
+//   crisis-turn.ts           — adapter from the archetype dispatch to the shared staged lifecycle
+//   crisis-lifecycle.ts      — immediate resolution and cleanup when a city leaves a civilization
 //   crisis-interventions.ts  — player-facing commands (quarantine, remedy, containment)
 //
 // This barrel exists so the 7 existing importers (turn-manager, city-panel,
@@ -43,11 +41,8 @@ export {
   FAMINE_CONTAINMENT_SURPLUS_TURNS,
 } from './crisis-progression';
 
-export {
-  processCrisisTurn,
-  resolveCrisis,
-  handleCityLeftCiv,
-} from './crisis-lifecycle';
+export { processCrisisTurn } from './crisis-turn';
+export { resolveCrisis, handleCityLeftCiv } from './crisis-lifecycle';
 
 export {
   applyQuarantine,

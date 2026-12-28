@@ -1,4 +1,5 @@
 import type { WorkingState } from '@/core/working-state';
+import type { EventBus } from '@/kernel/event-bus';
 import { getPromotionCityDamageMultiplier } from '@/systems/unit-promotions';
 import { requireIndex } from '@/kernel/record-entry';
 import type { City, CivBonusEffect, GameMap, GameState, HexCoord, Unit } from '@/core/types';
@@ -377,7 +378,7 @@ export function resolveCitySiegeDamage(input: CitySiegeInput): CitySiegeResult {
 // Immutable state transform for a resolveCitySiegeDamage result. 'blocked' never
 // reaches here from a real caller (no HP change to apply) but is a documented no-op
 // for callers that don't special-case it.
-export function applyCitySiegeOutcome(state: GameState, cityId: string, result: CitySiegeResult): GameState {
+export function applyCitySiegeOutcome(state: GameState, cityId: string, result: CitySiegeResult, bus?: EventBus): GameState {
   if (result.outcome === 'blocked') return state;
 
   const city = state.cities[cityId];
@@ -385,7 +386,7 @@ export function applyCitySiegeOutcome(state: GameState, cityId: string, result: 
 
   if (result.outcome === 'destroyed') {
     // Ships in its port move to adjacent water (cargo with them) if there is a legal tile.
-    let next = removeDestroyedCity(state, cityId);
+    let next = removeDestroyedCity(state, cityId, bus);
     const cityKey = hexKey(city.position);
     const shipsInPort = Object.values(next.units)
       .filter(unit => !unit.transportId && (UNIT_DEFINITIONS[unit.type].domain ?? 'land') === 'naval'

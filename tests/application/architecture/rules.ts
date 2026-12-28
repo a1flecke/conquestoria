@@ -2,9 +2,9 @@ import type { ArchitectureRule } from './rule-engine';
 
 export const ARCHITECTURE_RULES: readonly ArchitectureRule[] = [
   {
-    id: 'crisis-lifecycle-single-dispatch-seam',
+    id: 'crisis-turn-single-dispatch-seam',
     kind: 'import-seam',
-    from: 'src/systems/crisis-lifecycle',
+    from: 'src/systems/crisis-turn',
     to: 'src/systems/crisis-progression',
     names: ['tickCrisisByArchetype'],
     edges: 'all',
