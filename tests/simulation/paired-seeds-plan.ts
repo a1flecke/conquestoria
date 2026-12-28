@@ -9,8 +9,8 @@ import { treeDigest } from '../helpers/tree-digest';
 export type PairedSide = 'baseline' | 'current';
 
 /**
- * The matrix campaigns that finish in under ten minutes each, covering every tier, three map sizes and hot seat.
- * `PAIRED_SEEDS_SCENARIOS` names others (`lh-late-era-medium` for a late-era change).
+ * Campaigns that finish in under ten minutes each, covering every tier, three map sizes and hot seat.
+ * `PAIRED_SEEDS_SCENARIOS` names others (`lh-late-era-hotseat` for a late-era change).
  */
 const DEFAULT_PAIRED_SCENARIOS = [
   'lh-explorer-small', 'lh-veteran-small', 'lh-hotseat-medium', 'lh-standard-medium', 'lh-standard-large',

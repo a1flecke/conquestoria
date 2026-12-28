@@ -137,11 +137,10 @@
   },
   "docs/superpowers/specs/2026-09-14-issue-1107-coastal-city-recovery-design.md": {
    "category": "durable-reference",
-   "reason": "Root-cause analysis of the coastal-city recovery gap cited by the long-horizon known-gaps registry.",
+   "reason": "Root-cause analysis of the coastal-city recovery gap behind the late-era campaign's map seed.",
    "issueStates": {},
    "liveReferences": [
-    "tests/simulation/long-horizon/campaign-report.ts",
-    "tests/simulation/long-horizon/known-campaign-gaps.ts"
+    "tests/simulation/long-horizon/campaign-report.ts"
    ]
   },
   "docs/superpowers/specs/2026-09-15-issue-1069-ai-round-perf-design.md": {
@@ -176,10 +175,10 @@
   },
   "docs/superpowers/specs/2026-09-20-issue-1126-remeasure-design.md": {
    "category": "durable-reference",
-   "reason": "Measured super-linear-cost tables cited by the long-horizon scenario header and by open issue #1125.",
+   "reason": "Measured super-linear-cost tables cited by the AI simulation history and by open issue #1125.",
    "issueStates": {},
    "liveReferences": [
-    "tests/simulation/long-horizon/campaign-scenarios.ts"
+    "docs/rules-rationale/ai-simulation.md"
    ]
   },
   "docs/superpowers/specs/2026-09-22-issue-1089-nonmajor-archetypes-design.md": {

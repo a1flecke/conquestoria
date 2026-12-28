@@ -16,14 +16,9 @@ jobs:
       matrix:
         scenario:
           - lh-explorer-small
-          - lh-standard-small
-          - lh-veteran-small
-          - lh-standard-medium
-          - lh-veteran-medium
           - lh-standard-large
           - lh-veteran-large
-          - lh-hotseat-medium
-          - lh-late-era-medium
+          - lh-late-era-hotseat
     timeout-minutes: 160
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
@@ -43,8 +38,8 @@ jobs:
           path: .verification
           include-hidden-files: true
 
-  # No campaign sees another's findings, so the known-gap ratchet and the short checks run once all have finished.
-  campaign-ratchet:
+  # No campaign sees another's artifact, so the suite report and the short checks run once all have finished.
+  campaign-report:
     needs: campaign
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -62,10 +57,10 @@ jobs:
           pattern: campaign-*
           path: .verification
           merge-multiple: true
-      - name: Known-gap ratchet and short checks
+      - name: Suite report and short checks
         env:
-          CAMPAIGN_RATCHET_FROM_ARTIFACTS: '1'
-        run: yarn vitest run --config vitest.long-horizon.config.ts --testTimeout=600000 simulation/long-horizon/campaign- simulation/long-horizon/known-campaign
+          CAMPAIGN_REPORT_FROM_ARTIFACTS: '1'
+        run: yarn vitest run --config vitest.long-horizon.config.ts --testTimeout=600000 --disableConsoleIntercept simulation/long-horizon/campaign-
 
   # #2305: the merge gate runs these sweeps short; this runs them at full length.
   deep-sweeps:

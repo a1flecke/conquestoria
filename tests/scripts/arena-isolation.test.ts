@@ -48,7 +48,7 @@ describe('#1934 arena isolation', () => {
   });
 
   it('no default test script, verification script, hook or CI workflow reaches the arena by name', () => {
-    const forbidden = [/test:arena\b/, /vitest\.arena\.config/, /prepare-arena-baseline/, /test:ai-paired\b/, /run-paired-seeds/, /test:ai-micro-arena\b/, /run-ai-micro-arena/];
+    const forbidden = [/test:arena\b/, /vitest\.arena\.config/, /prepare-arena-baseline/, /test:ai-paired\b/, /run-paired-seeds/, /test:ai-micro-arena\b/, /run-ai-micro-arena/, /run-ai-arena/];
     const explicitFiles = [
       'package.json',
       'scripts/run-test-suite.sh',

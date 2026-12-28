@@ -88,7 +88,7 @@ export const DEFAULT_CAMPAIGN_ANALYSIS_CONFIG: CampaignAnalysisConfig = {
   goldHoardRounds: 60,
   goldHoardAbsoluteRise: 600,
   // Measured over the full matrix: an F1-stalled AI on small/medium/large keeps
-  // 1-2 units all game (Δ ~1). Only `lh-late-era-medium` runs away — every Era-9
+  // 1-2 units all game (Δ ~1). Only the Era-9 campaign ran away — every Era-9
   // AI ends 30-77 units above its first living round while never founding a 2nd
   // city (F3). 25 sits far above the healthy Δ and far below the runaway Δ.
   unitRunawayGrowthWithFlatCities: 25,

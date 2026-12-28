@@ -14,7 +14,7 @@ category rates. Roll the matrix up with
 `CAMPAIGN_SCORECARD_FROM_ARTIFACTS=1 ./scripts/run-with-mise.sh yarn vitest run --config vitest.long-horizon.config.ts tests/simulation/long-horizon/campaign-scorecard-summary.test.ts`,
 which writes `.verification/ai-long-horizon/scorecard-summary.json` (matrix, per challenge tier, per scenario).
 
-It is a diagnostic, never a gate or a ratchet input. #1934's "5x better decisions" compares `matrix.mistakeIndex`
+It is a diagnostic, never a gate. #1934's "5x better decisions" compares `matrix.mistakeIndex`
 against the Phase 0 baseline recorded on that issue; compare only cards built with the same
 `DEFAULT_SCORECARD_CONFIG`. Explorer is meant to stay gentle, so read `byChallenge` rather than expecting every tier
 to fall alike.
@@ -89,8 +89,7 @@ The scorecard grades an AI against itself; the arena makes two AIs play each oth
 ordinary AI campaign (`runAICampaign`, every seat played by the AI) in which the round scheduler's planner and turn
 executor are chosen per civilization (`majorRoundOptions`, used by nothing else): two civs play the current tree, two
 play a frozen earlier tree. Every seed is played twice with the seats swapped. The winner of a game is the side with
-more cities, then population, then completed techs; `currentWinRate` (wins plus half the draws) is #1934's "wins at
-least 80%" measure. The frozen tree is a whole `src/` extracted by `scripts/prepare-arena-baseline.sh <ref>` into
+more cities, then population, then completed techs; `currentWinRate` (wins plus half the draws) is the win rate. The frozen tree is a whole `src/` extracted by `scripts/prepare-arena-baseline.sh <ref>` into
 `.verification/arena-baseline/`; `vitest.arena.config.ts` resolves `@/` per tree, so frozen modules only load frozen
 modules and the two AIs share nothing but the plain-data state.
 
@@ -99,7 +98,9 @@ modules and the two AIs share nothing but the plain-data state.
 ./scripts/run-with-mise.sh yarn test:arena
 ```
 
-It writes `.verification/arena/report.json` (deterministic). Explicit-run only, like the long-horizon suite:
+Twenty-four games: four seeds each at Explorer, Standard and Veteran, both seat orders, 150 rounds. Each seed is a file
+under `tests/simulation/arena/full/`, so up to three play side by side. The run prints the win rate per tier with its
+95% interval. It writes `.verification/arena/report.json` (deterministic). Explicit-run only, like the long-horizon suite:
 `vite.config.ts` excludes `tests/simulation/arena/**` and `tests/scripts/arena-isolation.test.ts` keeps it out of every
 default path. The round shell (intel refresh, network intents, propagandists, General commands, plan revalidation) and
 the world run current code for both sides; a frozen tree whose plan or state shape current code cannot read fails

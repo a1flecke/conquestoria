@@ -6,7 +6,7 @@ import { runScenario, scenarioBySeed, SCENARIO_TIMEOUT_MS } from '../campaign-sc
 
 const campaign = testCampaign('lh-explorer-small');
 
-it('a full campaign is byte-identical across two runs of the same seed', () => {
+it('lh-explorer-small: a full campaign is byte-identical across two runs of the same seed', () => {
   const a = campaign();
   // The matrix campaign carries an observer; with none this one also shows that observing changes nothing.
   const b = runScenario(scenarioBySeed('lh-explorer-small'));

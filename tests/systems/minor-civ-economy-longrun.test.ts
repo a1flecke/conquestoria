@@ -73,7 +73,7 @@ const FIXTURES: Array<{ name: string; build: (seed: string) => MinorCivFixture }
 
 describe('#949 — long-run scenario fixtures stay bounded', () => {
   for (const { name, build } of FIXTURES) {
-    it(`${name}: population/units/pending-spawn stay within bounds over ${FIXTURE_SWEEP_TURNS} turns`, () => {
+    it(`${name}: population/units/pending-spawn stay within bounds`, () => {
       const { state, minorCivId } = build(`mc-949-${name}`);
       const bus = new EventBus();
 
@@ -83,7 +83,7 @@ describe('#949 — long-run scenario fixtures stay bounded', () => {
       assertNoRunaway(trace);
     }, LONGRUN_TIMEOUT_MS);
 
-    it(`${name}: the economy step alone stays within bounds over ${DIRECT_STEP_TURNS} turns`, () => {
+    it(`${name}: the economy step alone stays within bounds`, () => {
       const { state, minorCivId } = build(`mc-949-${name}`);
 
       const trace = runMinorCivLongRun(state, minorCivId, DIRECT_STEP_TURNS, new EventBus(), undefined, (current, bus) => (

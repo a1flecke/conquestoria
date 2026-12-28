@@ -4,7 +4,7 @@ import { runScenario, scenarioBySeed, SCENARIO_TIMEOUT_MS } from './campaign-sce
 
 /**
  * #1005 — short checks of the campaign options. The full-length determinism and save/reload checks compare against a
- * matrix campaign, so they sit beside it in `matrix/lh-explorer-small.test.ts` and `matrix/lh-standard-medium.test.ts`.
+ * matrix campaign, so they sit beside it in `matrix/lh-explorer-small.test.ts` and `matrix/lh-late-era-hotseat.test.ts`.
  */
 
 describe('long-horizon determinism', () => {

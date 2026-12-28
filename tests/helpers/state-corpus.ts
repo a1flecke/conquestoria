@@ -20,11 +20,14 @@ export const corpusCases = [
 
 type Scenario = typeof corpusCases[number];
 
-/** The rounds swept (#2305: the same four worlds to round 40 in CI, to round 160 under `DEEP_SWEEPS`), and at which of them the seeded airfield and airborne openings are tried. */
+/**
+ * The rounds swept, and at which of them the seeded airfield and airborne openings are tried. CI sweeps the same four
+ * worlds at round 40 only (#2305, #2313); `DEEP_SWEEPS` also sweeps the opening and goes on to round 160.
+ */
 export const corpusPlan: Readonly<{ rounds: readonly number[]; airfield: readonly number[]; airborne: readonly number[] }> =
   DEEP_SWEEPS
     ? { rounds: [1, 25, 80, 160], airfield: [25, 80, 160], airborne: [80, 160] }
-    : { rounds: [1, 40], airfield: [1, 40], airborne: [40] };
+    : { rounds: [40], airfield: [40], airborne: [40] };
 
 function initialState({ seed, hotSeat, mapScript, enabled }: Scenario) {
   const toggle: 'on' | 'off' = enabled ? 'on' : 'off';

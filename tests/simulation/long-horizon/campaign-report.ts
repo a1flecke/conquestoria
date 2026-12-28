@@ -31,7 +31,7 @@ export interface LongHorizonScenario {
   /**
    * #1107 -- when set, this is the literal RNG seed passed to map generation
    * instead of `seed`. `seed` stays the scenario's stable display/tracking
-   * label (artifact filename, known-gap registry keys); `mapSeed` lets that
+   * label (artifact filename); `mapSeed` lets that
    * label survive a seed swap done to fix a degenerate map-generation outlier
    * (see docs/superpowers/specs/2026-09-14-issue-1107-coastal-city-recovery-design.md).
    */
@@ -46,12 +46,6 @@ export interface LongHorizonScenario {
   stopOnGameOver: boolean;
   /** The AI plays the human seat too (`AICampaignOptions.aiPlaysHumanSeats`). */
   aiPlaysHumanSeats?: boolean;
-  /**
-   * The fewest rounds the campaign must run, whatever ends it. A scenario exists to cover a span of
-   * play; a campaign that stops short (an AI victory, or solo defeat of the human seat) silently
-   * stops covering it, so the matrix fails instead. Equal to `turns` unless the row says why not.
-   */
-  minRounds: number;
 }
 
 export interface ScenarioRun {

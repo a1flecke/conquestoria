@@ -1,15 +1,23 @@
 # AI simulation: history and measurements
 
-Moved out of `.claude/rules/ai-simulation.md` (#2005). A snapshot: `campaign-scenarios.ts`'s header and row comments
-hold the current per-scenario wall-clock, and `known-campaign-gaps.ts` the current gap register.
+Moved out of `.claude/rules/ai-simulation.md` (#2005). A snapshot.
+
+## Nine campaigns became four, and the ratchet went (#2313)
+
+Until 2026-12-28 the suite was nine campaigns, and a register (`known-campaign-gaps.ts`) listed every behaviour finding
+that was accepted: a new finding failed the run, and so did a listed one that no longer happened. Each finding came from
+one civ in one seed, so an unrelated change to the AI often moved it. The register was edited many times to follow
+chance, and the full run took hours. The suite now fails only when the game is broken. AI quality is measured over many
+seeds by the arenas and the paired-seeds comparison. `lh-standard-small`, `lh-veteran-medium`, `lh-standard-medium`,
+`lh-veteran-small`, `lh-hotseat-medium` and `lh-late-era-medium` left the suite (the last two became
+`lh-late-era-hotseat`); three of them are still played by the paired-seeds comparison. What is no longer covered: a real
+idle human seat at Veteran, and the medium map at an early start. The names below are from before.
 
 ## Long-horizon runtime (#1126, #1454)
 
 **Runtime (updated by #1126, supersedes this section's old "~20 minutes"
 claim, which was stale since #1094):** the matrix's per-scenario wall-clock is
-documented in `campaign-scenarios.ts`'s own header and row comments — read
-those for the current numbers rather than this file, which does not duplicate
-them to avoid a second place to go stale. `lh-veteran-large` remains the
+then kept in `campaign-scenarios.ts`'s header and row comments. `lh-veteran-large` remains the
 matrix's worst case; the matrix's historical ≤25-minute-sequential intent
 **is still not met**, but as of #1126's re-measurement the remaining cost is
 now fully attributed: `calculateCityYields`/production-and-research-scoring
@@ -21,6 +29,7 @@ a 150-round sample. This is the already-tracked `production-idle`/`gold-hoard`
 gameplay gap (**#1094** — civs exhausting buildable content or hitting their
 expansion soft cap, not a redundant computation) — **#1126 is closed as fully
 attributed, not as fixed**; #1094 owns any future gameplay-side improvement.
+The measurements are in `docs/superpowers/specs/2026-09-20-issue-1126-remeasure-design.md`.
 Run the full matrix expecting up to roughly 60-90 minutes wall-clock on a
 comparable machine, more under heavy concurrent-agent host contention (a
 documented condition on this project's usual dev host — see

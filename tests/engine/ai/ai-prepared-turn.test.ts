@@ -2975,7 +2975,7 @@ describe('#1064 expand objective candidates', () => {
       expect(expandCandidate!.id).not.toBe(`expand:region:settle:${hexKey(inlandAnchor)}`);
     });
 
-    it('end-to-end: ai-1 under the swapped lh-late-era-medium seed targets a genuinely coastal site', async () => {
+    it('end-to-end: ai-1 under the late-era campaign seed targets a genuinely coastal site', async () => {
       // Exercises Tasks 1-5 together against the REAL generated map (not a
       // synthetic fixture) -- the exact scenario/civ the #1107 design doc's
       // seed swap (lh-1107-search-0) was chosen to make genuinely solvable.
@@ -2983,8 +2983,10 @@ describe('#1064 expand objective candidates', () => {
       const { civHasCoastalCity: civHasCoastalCityFn, isPositionCoastal: isPositionCoastalFn } =
         await import('@/systems/city-system');
 
-      const scenario = scenarioBySeed('lh-late-era-medium');
-      expect(scenario.mapSeed).toBe('lh-1107-search-0');
+      const lateEra = scenarioBySeed('lh-late-era-hotseat');
+      expect(lateEra.mapSeed).toBe('lh-1107-search-0');
+      // One human and three AIs, as when #1107 chose the seed.
+      const scenario = { ...lateEra, humanCount: 1, aiCount: 3, personalities: ['aggressive', 'trader', 'diplomatic'] };
       const run = runScenario(scenario, { turns: 1 });
       const state = run.finalState;
 

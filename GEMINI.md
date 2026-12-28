@@ -34,7 +34,7 @@ At the start of a coding task:
 
 Always use **`./scripts/dev.sh <task>`** or **`./scripts/run-with-mise.sh yarn <cmd>`**. Never run bare `yarn`, `npm`, `npx`, or `node`, never run `eval "$(mise activate ...)"`, and never run `./scripts/run-with-mise.sh node <file>`.
 
-- `./scripts/dev.sh <task> [paths]` — preferred narrow task dispatcher (`build`, `typecheck`, `test <tests/...>`, `test-all`, `test-regular`, `hooks`, `install`, `setup-hooks`, `verify-pr`, `verify-pr-status`, `verify-status`, `durable`, `durable-status`, `ai-playability`, `ai-playability-status`, `ai-long`, `ai-long-status`, `web-smoke`, `web-smoke-cross-engine`, `docs-lifecycle`, `verify-impact`, `yarn-parity`, `known-gap-owners`, `maintainability-check`, `log <task> [N]`).
+- `./scripts/dev.sh <task> [paths]` — preferred narrow task dispatcher (`build`, `typecheck`, `test <tests/...>`, `test-all`, `test-regular`, `hooks`, `install`, `setup-hooks`, `verify-pr`, `verify-pr-status`, `verify-status`, `durable`, `durable-status`, `ai-playability`, `ai-playability-status`, `ai-long`, `ai-long-status`, `web-smoke`, `web-smoke-cross-engine`, `docs-lifecycle`, `verify-impact`, `yarn-parity`, `maintainability-check`, `log <task> [N]`).
 - `./scripts/check-src-rule-violations.sh <changed-src-files>` — static rule-violation scan for edited `src/` files.
 - `./scripts/sync-main.sh` — fetch and rebase the current feature branch onto `origin/main`.
 - `./scripts/push-branch.sh` — publish the current feature branch with pinned lease protection once it contains `origin/main`.

@@ -11,7 +11,7 @@ import { LONG_HORIZON_SCENARIOS } from './campaign-scenarios';
  * artifacts). The "5x better decisions" target compares `matrix.mistakeIndex` in that file between the Phase 0
  * baseline and a later revision, both run with the same scorecard config.
  *
- * Opt-in (`CAMPAIGN_SCORECARD_FROM_ARTIFACTS=1`) for the same reason as `campaign-artifact-ratchet.test.ts`: it must
+ * Opt-in (`CAMPAIGN_SCORECARD_FROM_ARTIFACTS=1`) for the same reason as `campaign-suite-report.test.ts`: it must
  * only read artifacts a finished run left behind, never race the matrix that is still writing them.
  *
  *   CAMPAIGN_SCORECARD_FROM_ARTIFACTS=1 ./scripts/run-with-mise.sh yarn vitest run \
