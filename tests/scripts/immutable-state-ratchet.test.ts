@@ -13,7 +13,11 @@ import {
   ratchetProblems,
   refreshBaseline,
 } from '../../scripts/immutable-state-ratchet.mjs';
-import { inventoryDownstreamWrites, inventoryRootWrites } from '../../scripts/simulation-root-audit.mjs';
+import {
+  inventoryBaselineAudit,
+  inventoryDownstreamWrites,
+  inventoryRootWrites,
+} from '../../scripts/simulation-root-audit.mjs';
 
 // #1976: the writable members still reachable from `GameState` are ratcheted per declaring type, and casts to `Draft`
 // are refused. The measurement runs on tiny temporary projects here; the last test runs it on the repository, which
@@ -107,6 +111,326 @@ it('classifies an indirect collection write once and distinguishes draft writes 
     ['{ ...collection }', 'replacement-state-creation'],
     ['{ ...state, units: draft }', 'replacement-state-creation'],
   ]);
+});
+
+describe('#2453 M0.1 complete baseline audit inventory fixtures', () => {
+  function buildFixtureProgram(files: Record<string, string>) {
+    const root = mkdtempSync(join(tmpdir(), 'm0-baseline-audit-'));
+    dirs.push(root);
+    const entryPaths: string[] = [];
+    for (const [relPath, content] of Object.entries(files)) {
+      const abs = join(root, relPath);
+      mkdirSync(join(abs, '..'), { recursive: true });
+      writeFileSync(abs, content);
+      entryPaths.push(abs);
+    }
+    const program = ts.createProgram(entryPaths, OPTIONS);
+    expect(ts.getPreEmitDiagnostics(program)).toEqual([]);
+    return { root, program };
+  }
+
+  const BASE_TYPES = `
+    export interface HexCoord { readonly q: number; readonly r: number }
+    export interface IdCounters { nextUnitId: number }
+    export interface HexTile { readonly coord: HexCoord; terrain: string; resource?: string }
+    export interface GameMap { readonly tiles: Record<string, HexTile> }
+    export interface Unit { id: string; owner: string; hp: number; tags: string[]; position: HexCoord }
+    export interface City { id: string; owner: string; population: number; position: HexCoord }
+    export interface Civilization { id: string; gold: number; era: number; atWarWith: string[]; generalHistory: string[] }
+    export interface GameState {
+      readonly turn: number;
+      readonly era: number;
+      readonly currentPlayer: string;
+      readonly map: GameMap;
+      readonly units: Record<string, Unit>;
+      readonly cities: Record<string, City>;
+      readonly civilizations: Record<string, Civilization>;
+      readonly idCounters: IdCounters;
+      readonly wars?: Record<string, { id: string }>;
+      readonly espionage?: Record<string, unknown>;
+      readonly reconReveals?: readonly { coord: HexCoord }[];
+      readonly materialReservesByCiv?: Record<string, number>;
+    }
+  `;
+
+  it('inventories out-of-core indirect writes, mutators, Object.assign, dynamic calls and ignores false positives', () => {
+    const { root, program } = buildFixtureProgram({
+      'src/core/types.ts': BASE_TYPES,
+      'src/core/reexports.ts': `export type { GameState as PublishedState, Unit as UnitModel } from './types';`,
+      'src/kernel/immutability.ts': `export type Draft<T> = T; export function draftOf<T>(v: T): Draft<T> { return v; }`,
+      'src/systems/helper.ts': `
+        import type { UnitModel } from '../core/reexports';
+        export function damageUnit(u: UnitModel, n: number) { u.hp -= n; }
+        export function runMutator(u: UnitModel, fn: (target: UnitModel) => void) { fn(u); }
+      `,
+      'src/application/controllers/combat-controller.ts': `
+        import type { PublishedState } from '../../core/reexports';
+        import { draftOf } from '../../kernel/immutability';
+        import { damageUnit, runMutator } from '../../systems/helper';
+        export function resolveStrike(state: PublishedState, id: string, notify: (s: PublishedState) => void) {
+          const { units } = state;
+          const target = units[id];
+          damageUnit(target, 5);
+          runMutator(target, (u) => { u.tags.push('hit'); });
+          Object.assign(target, { hp: 10 });
+          const owned = draftOf(target);
+          owned.hp += 1;
+          const nextUnits = { ...units };
+          nextUnits[id] = owned;
+          const uiBox = { style: { opacity: '0.75' } };
+          Object.assign(uiBox.style, { opacity: '1' });
+          if (target.hp > 0) notify(state);
+          return { ...state, units: nextUnits };
+        }
+      `,
+    });
+
+    const first = inventoryBaselineAudit(program, root, { revision: 'fixture-sha', roots: [] });
+    const second = inventoryBaselineAudit(program, root, { revision: 'fixture-sha', roots: [] });
+    expect(JSON.stringify(first)).toBe(JSON.stringify(second));
+
+    const keys = first.rows.map(r => `${r.category}|${r.path}|${r.line}|${r.column}|${r.symbol}`);
+    expect(new Set(keys).size).toBe(keys.length);
+
+    const byKey = (cat: string, exprSub: string) =>
+      first.rows.find(r => r.category === cat && r.expression.includes(exprSub));
+
+    expect(byKey('direct-write', 'u.hp -= n')).toMatchObject({
+      path: 'src/systems/helper.ts',
+      caller: 'damageUnit',
+      disposition: 'published-state-write',
+    });
+    expect(byKey('mutator-call', "u.tags.push('hit')")).toMatchObject({
+      path: 'src/application/controllers/combat-controller.ts',
+      disposition: 'published-state-write',
+    });
+    expect(byKey('mutator-call', 'Object.assign(target')).toMatchObject({
+      path: 'src/application/controllers/combat-controller.ts',
+      area: 'controllers',
+      disposition: 'published-state-write',
+    });
+    expect(byKey('direct-write', 'owned.hp += 1')).toMatchObject({
+      disposition: 'owned-draft-write',
+    });
+    expect(byKey('direct-write', 'nextUnits[id] = owned')).toMatchObject({
+      disposition: 'owned-draft-write',
+    });
+    expect(byKey('replacement', '{ ...state, units: nextUnits }')).toMatchObject({
+      disposition: 'replacement-state-creation',
+    });
+    expect(byKey('dynamic-call', 'notify(state)')).toMatchObject({
+      disposition: 'unresolved',
+    });
+    expect(byKey('dynamic-call', 'fn(u)')).toMatchObject({
+      path: 'src/systems/helper.ts',
+      disposition: 'unresolved',
+    });
+    // False positives: DOM/UI Object.assign and pure read must not appear as writes
+    expect(first.rows.some(r => r.expression.includes('uiBox.style'))).toBe(false);
+    expect(first.rows.some(r => r.category === 'direct-write' && r.expression.includes('target.hp > 0'))).toBe(false);
+  });
+
+  it('inventories raw GameState receivers and guarded vs unguarded privileged reads in UI, renderer, and AI', () => {
+    const { root, program } = buildFixtureProgram({
+      'src/core/types.ts': BASE_TYPES,
+      'src/domain/visibility/index.ts': `
+        import type { GameState, Unit } from '../../core/types';
+        export function getVisibleUnitsForPlayer(state: GameState, viewerId: string): Unit[] {
+          return Object.values(state.units).filter(u => u.owner === viewerId);
+        }
+      `,
+      'src/adapters/ui/status-panel.ts': `
+        import type { GameState } from '../../core/types';
+        import { getVisibleUnitsForPlayer } from '../../domain/visibility/index';
+        interface PanelProps { state: GameState; viewerId: string }
+        export function renderSafe(props: PanelProps) {
+          const visible = getVisibleUnitsForPlayer(props.state, props.viewerId);
+          return visible.length + props.state.era;
+        }
+        export function renderLeaky(state: GameState) {
+          const allUnits = Object.values(state.units);
+          const warCount = Object.keys(state.wars ?? {}).length;
+          const esp = state.espionage;
+          return allUnits.length + warCount + (esp ? 1 : 0);
+        }
+      `,
+      'src/adapters/renderer/map-overlay.ts': `
+        import type { GameState } from '../../core/types';
+        export function createOverlay(getState: () => GameState) {
+          return () => {
+            const s = getState();
+            return Object.values(s.cities).length + (s.reconReveals?.length ?? 0);
+          };
+        }
+      `,
+      'src/engine/ai/ai-planner.ts': `
+        import type { GameState } from '../../core/types';
+        export function planTurn(state: GameState, civId: string) {
+          const civ = state.civilizations[civId];
+          const reserves = state.materialReservesByCiv?.[civId] ?? 0;
+          const closureReader = () => state.cities['c1']?.population ?? 0;
+          return (civ?.atWarWith.length ?? 0) + reserves + closureReader();
+        }
+      `,
+    });
+
+    const audit = inventoryBaselineAudit(program, root, { revision: 'fixture-sha', roots: [] });
+
+    expect(audit.rows.find(r => r.category === 'raw-state-receiver' && r.caller === 'renderSafe')).toMatchObject({
+      area: 'ui',
+      disposition: 'props-or-port',
+    });
+    expect(audit.rows.find(r => r.category === 'raw-state-receiver' && r.caller === 'renderLeaky')).toMatchObject({
+      area: 'ui',
+      disposition: 'direct-param',
+    });
+    expect(audit.rows.find(r => r.category === 'raw-state-receiver' && r.caller === 'createOverlay')).toMatchObject({
+      area: 'renderer',
+      disposition: 'props-or-port',
+    });
+    expect(audit.rows.find(r => r.category === 'raw-state-receiver' && r.caller === 'closureReader')).toMatchObject({
+      area: 'ai',
+      disposition: 'closure-capture',
+    });
+
+    const guardedRead = audit.rows.find(
+      r => r.category === 'privileged-read' && r.path === 'src/adapters/ui/status-panel.ts' && r.caller === 'renderSafe',
+    );
+    expect(guardedRead).toMatchObject({ disposition: 'guarded-read' });
+
+    const leakyReads = audit.rows.filter(
+      r => r.category === 'privileged-read' && r.path === 'src/adapters/ui/status-panel.ts' && r.caller === 'renderLeaky',
+    );
+    expect(leakyReads.map(r => r.symbol)).toEqual(
+      expect.arrayContaining(['GameState.units', 'GameState.wars', 'GameState.espionage']),
+    );
+    expect(leakyReads.every(r => r.disposition === 'unguarded-privileged-read')).toBe(true);
+
+    const rendererReads = audit.rows.filter(
+      r => r.category === 'privileged-read' && r.path === 'src/adapters/renderer/map-overlay.ts',
+    );
+    expect(rendererReads.map(r => r.symbol)).toEqual(
+      expect.arrayContaining(['GameState.cities', 'GameState.reconReveals']),
+    );
+
+    const aiReads = audit.rows.filter(
+      r => r.category === 'privileged-read' && r.path === 'src/engine/ai/ai-planner.ts',
+    );
+    expect(aiReads.map(r => r.symbol)).toEqual(
+      expect.arrayContaining(['GameState.civilizations', 'GameState.materialReservesByCiv', 'GameState.cities']),
+    );
+  });
+
+  it('inventories RNG factories/draws/previews, unsorted traversals, save codecs, modifiers, spatial loops, creation and transfers', () => {
+    const { root, program } = buildFixtureProgram({
+      'src/core/types.ts': BASE_TYPES,
+      'src/kernel/immutability.ts': `export type Draft<T> = T; export function draftOf<T>(v: T): Draft<T> { return v; }`,
+      'src/kernel/hex-utils.ts': `
+        import type { HexCoord } from '../core/types';
+        export function mapHexesInRange(c: HexCoord, r: number): HexCoord[] { return [c]; }
+      `,
+      'src/kernel/simulation-rng.ts': `
+        export function createSimulationRng(_s: { readonly turn: number }, _k: { domain: string; actorId: string }): () => number {
+          return () => 0.5;
+        }
+      `,
+      'src/systems/unit-lifecycle.ts': `
+        import type { HexCoord, IdCounters, Unit } from '../core/types';
+        export function createUnit(_type: string, owner: string, position: HexCoord, counters: IdCounters): Unit {
+          return { id: 'u-' + (counters.nextUnitId++), owner, hp: 100, tags: [], position };
+        }
+      `,
+      'src/systems/unit-trained-movement-bonus.ts': `
+        import type { GameState, Unit } from '../core/types';
+        export function withNewOwner(_s: GameState, u: Unit, owner: string): Unit {
+          return { ...u, owner };
+        }
+      `,
+      'src/systems/unit-spawn-placement.ts': `
+        import type { GameState, HexCoord } from '../core/types';
+        export function findLegalSpawnTile(_s: GameState, _q: { ownerId: string }, candidates: HexCoord[]): HexCoord | null {
+          return candidates[0] ?? null;
+        }
+      `,
+      'src/systems/combat-system.ts': `
+        import type { GameState, HexCoord } from '../core/types';
+        import { draftOf } from '../kernel/immutability';
+        import { mapHexesInRange } from '../kernel/hex-utils';
+        import { createSimulationRng } from '../kernel/simulation-rng';
+        import { createUnit } from './unit-lifecycle';
+        import { withNewOwner } from './unit-trained-movement-bonus';
+        import { findLegalSpawnTile } from './unit-spawn-placement';
+        export const FLANK_BONUS = 1.25;
+        export const PENALTY_MULT = 0.75;
+        export function resolveBattle(state: GameState, origin: HexCoord) {
+          const rng = createSimulationRng(state, { domain: 'battle', actorId: 'u1' });
+          const roll = rng();
+          const sortedIds = Object.keys(state.units).sort();
+          const unsortedIds = Object.keys(state.cities);
+          const tile = findLegalSpawnTile(state, { ownerId: 'p1' }, [origin]);
+          for (const hex of mapHexesInRange(origin, 2)) {
+            if (hex.q > 99) break;
+          }
+          const leakedUnit = createUnit('warrior', 'p1', tile ?? origin, state.idCounters);
+          const safeCounters = draftOf(state.idCounters);
+          const safeUnit = createUnit('warrior', 'p1', tile ?? origin, safeCounters);
+          const transferred = withNewOwner(state, safeUnit, 'p2');
+          return { roll: roll * 0.9, sortedIds, unsortedIds, leakedUnit, transferred };
+        }
+      `,
+      'src/application/controllers/map-previews.ts': `
+        import type { GameState } from '../../core/types';
+        import { createSimulationRng } from '../../kernel/simulation-rng';
+        export function previewOdds(state: GameState) {
+          const previewRng = createSimulationRng(state, { domain: 'preview', actorId: 'u1' });
+          return previewRng();
+        }
+      `,
+      'src/adapters/storage/save-manager.ts': `
+        import type { GameState } from '../../core/types';
+        export function serializeSaveFile(state: GameState): string {
+          return JSON.stringify(state);
+        }
+      `,
+      'src/adapters/ui/style-only.ts': `
+        export function makeBox() {
+          const el = { style: { opacity: '0.75', scale: 1.25 } };
+          return el;
+        }
+      `,
+    });
+
+    const audit = inventoryBaselineAudit(program, root, { revision: 'fixture-sha', roots: [] });
+
+    expect(audit.rows.find(r => r.category === 'rng-factory' && r.caller === 'resolveBattle')).toMatchObject({
+      disposition: 'keyed-simulation-rng',
+    });
+    expect(audit.rows.find(r => r.category === 'rng-draw' && r.caller === 'resolveBattle')).toBeTruthy();
+    expect(audit.rows.find(r => r.category === 'rng-preview' && r.caller === 'previewOdds')).toMatchObject({
+      disposition: 'preview-rng-risk',
+    });
+
+    // Unsorted traversal flagged; sorted traversal NOT flagged
+    const traversals = audit.rows.filter(r => r.category === 'unsorted-traversal');
+    expect(traversals.some(r => r.expression.includes('Object.keys(state.cities)'))).toBe(true);
+    expect(traversals.some(r => r.expression.includes('Object.keys(state.units)'))).toBe(false);
+
+    expect(audit.rows.find(r => r.category === 'save-codec' && r.caller === 'serializeSaveFile')).toBeTruthy();
+
+    const modifiers = audit.rows.filter(r => r.category === 'modifier-factor');
+    expect(modifiers.map(r => r.symbol)).toEqual(expect.arrayContaining(['1.25', '0.75', '0.9']));
+    // UI style-only literal must not be flagged as a gameplay modifier factor
+    expect(modifiers.some(r => r.path === 'src/adapters/ui/style-only.ts')).toBe(false);
+
+    expect(audit.rows.find(r => r.category === 'spawn-search' && r.caller === 'resolveBattle')).toBeTruthy();
+    expect(audit.rows.find(r => r.category === 'spatial-loop' && r.caller === 'resolveBattle')).toBeTruthy();
+    expect(audit.rows.find(r => r.category === 'ownership-transfer' && r.caller === 'resolveBattle')).toBeTruthy();
+
+    const creations = audit.rows.filter(r => r.category === 'unit-creation' && r.caller === 'resolveBattle');
+    expect(creations.map(r => r.disposition)).toEqual(
+      expect.arrayContaining(['published-counter-creation', 'draft-counter-creation']),
+    );
+  });
 });
 
 function measure(text: string, rootType = 'State') {
