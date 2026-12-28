@@ -24,7 +24,7 @@ import { TRAINABLE_UNITS } from '@/systems/city-system';
 import { getProductionDisplayName } from '@/systems/city-production-presentation';
 import { ENQUEUE_DENIAL_MESSAGES, enqueueCityProduction, removeCityProductionCommand, reorderCityProductionCommand, QUEUE_COMMAND_DENIAL_MESSAGES, setIdleProduction } from '@/systems/planning-system';
 import { assignCityFocus, setCityWorkedTile } from '@/systems/city-work-system';
-import { chooseCircularManufacturingMaterial } from '@/systems/national-project-system';
+import { chooseCircularManufacturingMaterial } from '@/systems/soft-material-terms';
 import { rushBuyActiveProduction } from '@/systems/rush-buy-system';
 import { setCityLevy } from '@/systems/city-levy-system';
 import { applyEmpireContainment, applyQuarantine, applyRemedy } from '@/systems/crisis-system';

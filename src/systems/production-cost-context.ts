@@ -4,11 +4,9 @@ import {
   getProductionCostForItem,
   type ProductionCostContext,
 } from '@/systems/city-production-cost';
+import { getCircularManufacturingMaterial } from '@/systems/soft-material-terms';
 import { resolveCivDefinition } from '@/domain/civs';
-import {
-  getActiveNationalProjectsForCiv,
-  getCircularManufacturingMaterial,
-} from '@/systems/national-project-system';
+import { getActiveNationalProjectsForCiv } from '@/systems/national-project-system';
 import { getCivAvailableResources, getCivMaterialLedger } from '@/domain/resources';
 import { hasActiveRecoveredHarnesses } from '@/systems/world-actor-queries';
 import { hasActiveHerdingInsight } from '@/systems/world-actor-queries';

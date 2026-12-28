@@ -231,12 +231,14 @@
         "roster"
       ],
       "files": [
+        "src/systems/approved-legendary-wonder-roster.ts",
         "src/systems/city-building-catalog.ts",
         "src/systems/city-local-infrastructure.ts",
         "src/systems/city-production-cost.ts",
         "src/systems/city-production-materials.ts",
         "src/systems/city-production-presentation.ts",
         "src/systems/city-unit-catalog.ts",
+        "src/systems/legendary-wonder-definitions.ts",
         "src/systems/legendary-wonder-production.ts",
         "src/systems/pacing-model.ts",
         "src/systems/production-prerequisites.ts",
@@ -296,9 +298,7 @@
         "cities"
       ],
       "files": [
-        "src/systems/approved-legendary-wonder-roster.ts",
         "src/systems/legendary-wonder-completion-presentation.ts",
-        "src/systems/legendary-wonder-definitions.ts",
         "src/systems/legendary-wonder-history.ts",
         "src/systems/legendary-wonder-intel-presentation.ts",
         "src/systems/legendary-wonder-intel.ts",
@@ -696,6 +696,7 @@
         "src/systems/crisis-progression.ts",
         "src/systems/crisis-scheduling.ts",
         "src/systems/crisis-system.ts",
+        "src/systems/crisis-turn.ts",
         "src/systems/event-chain-choices.ts",
         "src/systems/event-chain-definitions.ts",
         "src/systems/event-chain-lifecycle.ts",
@@ -799,6 +800,7 @@
         "wonders",
         "units",
         "diplomacy",
+        "economy",
         "victory",
         "combat",
         "minor-civs",
@@ -830,6 +832,7 @@
         "resources",
         "roster",
         "visibility",
+        "production",
         "cities",
         "wonders",
         "units",
@@ -889,38 +892,6 @@
           "from": "src/systems/strategic-launch-execution-system.ts",
           "to": "src/systems/crisis-interaction-definitions.ts",
           "cut": "compose-up"
-        }
-      ]
-    },
-    {
-      "from": "production",
-      "to": "cities",
-      "imports": [
-        {
-          "from": "src/systems/pacing-model.ts",
-          "to": "src/systems/city-system.ts",
-          "cut": "read-down"
-        },
-        {
-          "from": "src/systems/research-pacing-model.ts",
-          "to": "src/systems/city-system.ts",
-          "cut": "read-down"
-        },
-        {
-          "from": "src/systems/soft-material-terms.ts",
-          "to": "src/systems/national-project-system.ts",
-          "cut": "read-down"
-        }
-      ]
-    },
-    {
-      "from": "production",
-      "to": "wonders",
-      "imports": [
-        {
-          "from": "src/systems/legendary-wonder-production.ts",
-          "to": "src/systems/legendary-wonder-definitions.ts",
-          "cut": "read-down"
         }
       ]
     },
