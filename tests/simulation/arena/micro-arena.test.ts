@@ -60,7 +60,9 @@ describe('micro arena report (#2306)', () => {
     const byArchetype = ARCHETYPES.map(archetype => ({ archetype, ...record(games.filter(game => game.archetype === archetype)) }));
     const adjusted = holmAdjust(byArchetype.map(row => signTestPValue(row.wins, row.losses)));
     const competence = poolRates(COMPETENCE_CATEGORY_IDS, games.map(game => game.competence));
-    const npcHealth = poolRates(NPC_HEALTH_IDS, games.map(game => game.npcHealth));
+    // #2311: the paired boards hold no lair and no fleet; `micro/npc-health.test.ts` plays those.
+    const actors = read<{ cards: MicroGame['npcHealth'][] }>('npc-health.json');
+    const npcHealth = poolRates(NPC_HEALTH_IDS, [...games.map(game => game.npcHealth), ...actors.cards]);
     const mistakes = { current: mistakeIndex(games, 'current'), baseline: mistakeIndex(games, 'baseline') };
     const report = {
       baseline: shards[0]!.baseline,
