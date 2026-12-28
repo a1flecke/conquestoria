@@ -49,7 +49,7 @@
   },
   {
    "pair": "adapters -> domain",
-   "count": 24
+   "count": 40
   },
   {
    "pair": "adapters -> engine",
@@ -61,7 +61,7 @@
   },
   {
    "pair": "adapters -> systems",
-   "count": 293
+   "count": 267
   },
   {
    "pair": "application -> core",
@@ -69,7 +69,7 @@
   },
   {
    "pair": "application -> domain",
-   "count": 37
+   "count": 49
   },
   {
    "pair": "application -> engine",
@@ -81,11 +81,15 @@
   },
   {
    "pair": "application -> systems",
-   "count": 323
+   "count": 305
+  },
+  {
+   "pair": "domain -> core",
+   "count": 2
   },
   {
    "pair": "domain -> kernel",
-   "count": 29
+   "count": 42
   },
   {
    "pair": "engine -> core",
@@ -93,7 +97,7 @@
   },
   {
    "pair": "engine -> domain",
-   "count": 157
+   "count": 194
   },
   {
    "pair": "engine -> kernel",
@@ -101,7 +105,7 @@
   },
   {
    "pair": "engine -> systems",
-   "count": 817
+   "count": 761
   },
   {
    "pair": "main.ts -> adapters",
@@ -117,15 +121,15 @@
   },
   {
    "pair": "systems -> core",
-   "count": 27
+   "count": 25
   },
   {
    "pair": "systems -> domain",
-   "count": 242
+   "count": 277
   },
   {
    "pair": "systems -> kernel",
-   "count": 393
+   "count": 380
   }
  ]
 }
