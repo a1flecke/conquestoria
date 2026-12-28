@@ -163,7 +163,7 @@ export function routeEventChainStarted(
 
 const EVENT_CHAIN_OUTCOME_MESSAGE: Record<GameEvents['eventchain:resolved']['outcome'], string> = {
   resolved: 'has passed.',
-  'city-lost': 'no longer applies — the city at its center changed hands.',
+  'city-lost': 'no longer applies because the city at its center was lost.',
   'civ-eliminated': 'no longer applies.',
   invalid: 'no longer applies.',
 };

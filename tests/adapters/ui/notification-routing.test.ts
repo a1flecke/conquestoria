@@ -1109,7 +1109,9 @@ describe('event-chain notification routing (#990)', () => {
     for (const outcome of ['city-lost', 'civ-eliminated', 'invalid'] as const) {
       const { sink, calls } = makeSink();
       routeEventChainResolved(state, { chainId: 'chain-1', kind: 'financial-panic', civId: 'p1', outcome, priorChoices: [] }, sink);
+      expect(calls.map(call => call.civId), outcome).toEqual(['p1']);
       expect(calls[0]!.type, outcome).toBe('info');
+      if (outcome === 'city-lost') expect(calls[0]!.message).toContain('the city at its center was lost');
     }
   });
 });
