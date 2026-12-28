@@ -6,6 +6,8 @@ import { foundCity } from '@/systems/city-system';
 import { createUnit } from '@/systems/unit-lifecycle';
 import type { City, Civilization, GameState } from '@/core/types';
 import { applyCityHpRegeneration, applyCitySiegeOutcome, calculateCityAssaultStrengths, CITY_BOMBARDMENT_MAX_HP_LOSS_PER_TURN, CITY_HP_DEFENSE_FLOOR, getRemainingBombardmentCap, recordBombardment, cityHpDefenseScale, getCityCounterFireDamage, getCityIntrinsicStrength, getEffectiveCityAssaultDefense, isCityHpRegenerating, resolveCityAssault, resolveCitySiegeDamage } from '@/systems/city-siege-system';
+import { getAutonomyLoad } from '@/systems/autonomy-capacity';
+import { assignNetworkPlan } from '@/systems/network-plan-system';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
@@ -342,6 +344,41 @@ describe('applyCitySiegeOutcome (#522)', () => {
 
     expect(next.cities[cityId]).toBeUndefined();
     expect(fixtureValue(next.civilizations.player).cities).not.toContain(cityId);
+  });
+
+  it('releases network capacity for a destroyed city while keeping the surviving city’s plan', () => {
+    const { state, cityId } = makeGameStateWithCity();
+    const survivorId = 'survivor';
+    state.cities[cityId] = { ...fixtureValue(state.cities[cityId]), hp: 5, buildings: ['network_operations_center'] };
+    state.cities[survivorId] = {
+      ...foundCity('player', { q: 3, r: 2 }, state.map, mkC()),
+      id: survivorId,
+      buildings: ['network_operations_center'],
+    };
+    const owner = owned(state.civilizations, 'player');
+    owner.cities = [cityId, survivorId];
+    owner.techState = { ...owner.techState, completed: ['quantum-computing'] };
+    const assignMesh = (current: GameState, targetId: string) => assignNetworkPlan(current, {
+      ownerCivId: 'player',
+      definitionId: 'research-mesh',
+      source: { kind: 'city', cityId: targetId },
+      target: { kind: 'city', cityId: targetId },
+    });
+    const first = assignMesh(state, cityId);
+    const { state: before, plan: survivorPlan } = assignMesh(first.state, survivorId);
+    expect(getAutonomyLoad(before, 'player').total).toBe(6);
+    const siege = resolveCitySiegeDamage({
+      city: fixtureValue(before.cities[cityId]), ownerCiv: owner, rawDamage: 100,
+      attackerDomain: 'land', hasGarrison: false, isOwnersLastCity: false, era: 13, challenge: 'standard',
+    });
+    expect(siege.outcome).toBe('destroyed');
+
+    const next = applyCitySiegeOutcome(before, cityId, siege);
+
+    expect(Object.values(next.autonomyByCiv?.player?.plans ?? {})).toEqual([fixtureValue(survivorPlan)]);
+    expect(getAutonomyLoad(next, 'player').total).toBe(3);
+    expect(getAutonomyLoad(before, 'player').total).toBe(6);
+    expect(applyCitySiegeOutcome(next, cityId, siege)).toBe(next);
   });
 
   it('is a no-op on a "blocked" outcome', () => {

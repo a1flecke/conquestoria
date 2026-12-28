@@ -71,6 +71,8 @@ Pinning tests and the mutations they catch: the full table in `docs/rules-ration
 - **Strategic strike:** `resolveStrategicStrike` has one caller (source rule + architecture pin).
 - **Single-side vassalage mutators:** importable only by `diplomacy-vassalage.ts`.
 - **Unit removal:** `removeUnits` only; disband = `removePlayerUnitFromState` (removal + liveness), previewed by its dialog.
+- **City destruction (#2405):** Use `removeDestroyedCity` for razing and siege. `city-siege-system.test.ts` checks
+  that destroying a city releases its network load.
 - **Unit completion:** `completeUnitProduction` is the only completion, for the turn path and rush-buy (pin "#1202").
 - **City siege / bombardment / air strike on any city:** `resolveCitySiegeOwner(state, ownerId)` returns the major civ
   or `MINOR_CIV_SIEGE_OWNER`; never `state.civilizations[city.owner]` alone, never an `as never` stand-in (#1830).
