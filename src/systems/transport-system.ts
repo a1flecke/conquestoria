@@ -422,8 +422,9 @@ export function unloadUnitFromTransport(
   const { transportId: _transportId, ...cargoWithoutTransport } = cargo;
   const normalizedDestination = canonicalMapCoord(state.map, destination);
   const uncontestedFriendly = isUncontestedFriendlyDisembark(state, cargo, normalizedDestination);
+  const safeCargoMp = Number.isFinite(cargo.movementPointsLeft) ? cargo.movementPointsLeft : 0;
   const movementPointsLeft = uncontestedFriendly
-    ? Math.max(0, cargo.movementPointsLeft - 1)
+    ? Math.max(0, safeCargoMp - 1)
     : 0;
 
   return {

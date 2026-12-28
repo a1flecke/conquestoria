@@ -310,7 +310,9 @@ export function processRogueElephantHostTurn(state: GameState, targetCivId: stri
   }
   if (host.phase === 'dispersing') {
     next = advanceDispersingHerds(next, host.forceId!);
-    const remaining = Math.max(0, (host.dispersalTurnsRemaining ?? 0) - 1);
+    const remaining = typeof host.dispersalTurnsRemaining === 'number' && Number.isFinite(host.dispersalTurnsRemaining)
+      ? Math.max(0, host.dispersalTurnsRemaining - 1)
+      : 0;
     if (remaining > 0) return { ...next, rogueElephantHosts: { ...next.rogueElephantHosts, [targetCivId]: { ...host, dispersalTurnsRemaining: remaining } } };
     return resolveRogueElephantHostOutcome(removeHostForce(next, host.forceId!), targetCivId, 'dispersed');
   }

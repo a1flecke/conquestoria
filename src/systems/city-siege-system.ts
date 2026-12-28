@@ -255,7 +255,7 @@ export function getFailedAssaultHpLossRange(
 ): { min: number; max: number } | undefined {
   if (city.buildings.includes('walls') && !isCityBreachedBy(city, attacker.owner)) return undefined;
   const range = getCityReturnDamageRange(city, ownerCiv, 'land', attackerStrength);
-  const spare = Math.max(0, attacker.health - 1);
+  const spare = Number.isFinite(attacker.health) ? Math.max(0, attacker.health - 1) : 0;
   return { min: Math.min(range.min, spare), max: Math.min(range.max, spare) };
 }
 

@@ -82,4 +82,25 @@ describe('Domination knowledge', () => {
       observedTurn: 6,
     }));
   });
+
+  it('treats a report with non-finite observedTurn as stale', () => {
+    const state = makeLivenessGame();
+    state.turn = 12;
+    state.dominationIntel = {
+      player: {
+        defeatsByCivId: {},
+        reportsByContenderId: {
+          'ai-1': {
+            contenderId: 'ai-1',
+            observedTurn: Number.NaN,
+            contenderRole: 'independent',
+            directVassalIds: [],
+            defeatedCivIds: [],
+          },
+        },
+      },
+    };
+    const aiFact = buildDominationKnowledge(state, 'player').knownActorFacts.find(f => f.civId === 'ai-1');
+    expect(aiFact === undefined || aiFact.disposition === 'unknown').toBe(true);
+  });
 });

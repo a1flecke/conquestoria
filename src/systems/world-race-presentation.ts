@@ -83,9 +83,9 @@ export function getWorldRacePresentationForViewer(
     if (targetCivId === viewerId) continue;
     const raceIntel = report.worldRaceProgress?.[kind];
     if (!raceIntel) continue;
-    if (state.turn - report.turn > RACE_INTEL_STALENESS_TURNS) continue;
+    if (!Number.isFinite(report.turn) || !Number.isFinite(state.turn) || state.turn - report.turn > RACE_INTEL_STALENESS_TURNS) continue;
     const targetCiv = state.civilizations[targetCivId];
-    if (!targetCiv) continue;
+    if (!targetCiv || targetCiv.isEliminated) continue;
     knownRivals.push({
       civId: targetCivId,
       civName: targetCiv.name,

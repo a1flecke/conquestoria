@@ -284,7 +284,11 @@ export function finishDebrief(state: EspionageCivState, spyId: string, turn: num
   const { turnedBy: _captor, feedsFalseIntel: _lying, turnedOnTurn, falseReports: _struck, ...honest } = rest;
   return {
     state: { ...next, spies: { ...next.spies, [spyId]: { ...honest, feedsFalseIntel: false, lastDebriefTurn: turn } } },
-    exposed: { captorCivId: spy.turnedBy, falseReportCount: falseReports.length, turnsTurned: Math.max(0, turn - (turnedOnTurn ?? turn)) },
+    exposed: {
+      captorCivId: spy.turnedBy,
+      falseReportCount: falseReports.length,
+      turnsTurned: Number.isFinite(turn) && Number.isFinite(turnedOnTurn ?? turn) ? Math.max(0, turn - (turnedOnTurn ?? turn)) : 0,
+    },
   };
 }
 

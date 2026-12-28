@@ -360,5 +360,7 @@ export function healUnitForTurn(state: GameState, unit: Unit): Unit {
     && UNIT_CLASS_BY_TYPE[unit.type].includes('mounted')
     ? civBonus.healPerTurn
     : 0;
-  return grasslandHeal > 0 ? { ...healed, health: Math.min(100, healed.health + grasslandHeal) } : healed;
+  return grasslandHeal > 0 && Number.isFinite(healed.health) && healed.health > 0
+    ? { ...healed, health: Math.min(100, healed.health + grasslandHeal) }
+    : healed;
 }

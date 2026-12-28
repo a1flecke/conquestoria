@@ -260,4 +260,29 @@ describe('Grand Contest round phase (#1693)', () => {
     expect(newAwards[0]).toMatchObject({ civId: p2!, medal: 'silver', champion: true });
     expect(faded.some(e => e.civId === p1!)).toBe(false);
   });
+
+  it('closes a contest with non-finite closesAfterTurn instead of leaving it open forever', () => {
+    const state = createContestGame();
+    const [p1] = majorIds(state);
+    setTechs(state, p1!, EXHIBITION_ONLY_TECHS);
+    state.turn = 30;
+    state.grandContests = {
+      ...state.grandContests!,
+      active: {
+        'grand-exhibition': {
+          id: 'grand-exhibition#1',
+          contestId: 'grand-exhibition',
+          edition: 1,
+          openedTurn: 20,
+          closesAfterTurn: Number.POSITIVE_INFINITY,
+          entrants: {
+            [p1!]: { civId: p1!, wealth: 100, donated: 80, joinedTurn: 20, lastDonationTurn: 21 },
+          },
+          published: {},
+        },
+      },
+    };
+    const next = processGrandContestsTurn(state, new EventBus());
+    expect(next.grandContests!.active['grand-exhibition']).toBeUndefined();
+  });
 });

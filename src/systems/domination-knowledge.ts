@@ -141,11 +141,14 @@ export function buildDominationKnowledge(state: GameState, observerId: string): 
       }
 
       const selected = selectForeignEvidence(candidates);
-      const age = selected.observedTurn === null ? null : state.turn - selected.observedTurn;
+      const age = selected.observedTurn === null
+        || !Number.isFinite(selected.observedTurn)
+        || !Number.isFinite(state.turn)
+        ? null
+        : state.turn - selected.observedTurn;
       const staleRole = selected.evidence === 'report'
         && selected.disposition !== 'eliminated'
-        && age !== null
-        && age > 5;
+        && (age === null || age > 5);
       return {
         ...selected,
         civId,

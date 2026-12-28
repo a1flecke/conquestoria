@@ -128,7 +128,7 @@ function costsToGoal(
  * on, so a unit never steps back and forth.
  */
 export function routeNpcUnitFullTurn(map: GameMap, unit: Unit, goal: HexCoord, rules: NpcRouteRules): NpcRoute | null {
-  if (unit.movementPointsLeft <= 0 || hexKey(unit.position) === hexKey(goal)) return null;
+  if (!Number.isFinite(unit.movementPointsLeft) || unit.movementPointsLeft <= 0 || hexKey(unit.position) === hexKey(goal)) return null;
   const stepCost = rules.stepCost?.bind(rules)
     ?? ((from: HexCoord, to: HexCoord) => getMovementStepCost(unit, map, from, to));
   const full = { canEnter: rules.canEnter.bind(rules), stopsOn: rules.stopsOn, stepCost };

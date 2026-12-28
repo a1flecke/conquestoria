@@ -1782,4 +1782,24 @@ describe('raiders pick prey they can march to (#2302)', () => {
     expect(Number.isFinite(nanCampRes.updatedCamps[0]!.spawnCooldown)).toBe(true);
     expect(nanCampRes.moveOrders).toEqual([]);
   });
+
+  it('ignores dead, embarked, and air-based units in legacy processBarbarians chase and attack orders', () => {
+    const state = createMicroBoard({
+      seed: 'barb-legacy-living-filter', width: 10, height: 8,
+      civs: { player: { units: [] }, 'ai-1': { units: [] } },
+    });
+    const deadBarb = createUnit('warrior', 'barbarian', { q: 2, r: 2 }, state.idCounters);
+    deadBarb.health = 0;
+    const liveBarb = createUnit('warrior', 'barbarian', { q: 4, r: 4 }, state.idCounters);
+    const deadTarget = createUnit('warrior', 'player', { q: 5, r: 4 }, state.idCounters);
+    deadTarget.health = Number.NaN;
+    const embarkedTarget = createUnit('warrior', 'player', { q: 4, r: 5 }, state.idCounters);
+    embarkedTarget.transportId = 'ship-1';
+    const airBasedTarget = createUnit('warrior', 'player', { q: 3, r: 4 }, state.idCounters);
+    airBasedTarget.airBase = { kind: 'city', cityId: 'c-1' };
+
+    const res = processBarbarians([], state.map, [deadTarget, embarkedTarget, airBasedTarget], 7, [deadBarb, liveBarb]);
+    expect(res.attackOrders).toEqual([]);
+    expect(res.moveOrders.some(o => o.unitId === deadBarb.id)).toBe(false);
+  });
 });

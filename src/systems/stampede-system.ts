@@ -143,10 +143,14 @@ export function processStampedeScheduling(state: GameState): GameState {
     if (era < 3 || era > 8 || existing?.phase === 'warning' || existing?.phase === 'active') continue;
     const severity = resolvePressureSeverityForCiv(next, civId);
     const profile = getStampedeProfile(severity);
-    if (existing?.lastResolvedTurn !== undefined && next.turn - existing.lastResolvedTurn < profile.cooldownTurns) continue;
+    if (existing?.lastResolvedTurn !== undefined
+        && Number.isFinite(existing.lastResolvedTurn)
+        && Number.isFinite(next.turn)
+        && next.turn - existing.lastResolvedTurn < profile.cooldownTurns) continue;
     if (!findStampedeSpawnPositions(next, civId, profile.herdCount)) continue;
     next = advanceStampedePressure(next, civId);
-    const eligibleTurns = next.stampedes?.[civId]?.eligibleTurns ?? 0;
+    const rawEligibleTurns = next.stampedes?.[civId]?.eligibleTurns;
+    const eligibleTurns = typeof rawEligibleTurns === 'number' && Number.isFinite(rawEligibleTurns) ? rawEligibleTurns : 0;
     const chance = Math.min(profile.capPercent, profile.initialChancePercent + Math.max(0, eligibleTurns - 1) * profile.growthPercent);
     if (deterministicPercent(`${next.gameId}:${civId}:${next.turn}`) < chance) next = startStampedeWarning(next, civId, severity);
   }

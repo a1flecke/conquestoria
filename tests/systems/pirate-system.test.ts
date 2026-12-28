@@ -904,4 +904,18 @@ describe('a withdrawing fleet makes for water it can sail (#2302)', () => {
 
     expect(hexDistance(fixtureValue(result.state.units.raider).position, haven)).toBeLessThan(4);
   });
+
+  it('sanitizes non-finite pirate notoriety and spawnedRound during behavior advancement', () => {
+    const state = fixture();
+    addUnit(state, 'raider', 'pirate_frigate', 'pirate-1', { q: 7, r: 6 });
+    const badFaction = faction({
+      kind: 'coastal-enclave', position: { q: 3, r: 6 }, integrity: 100, maxIntegrity: 100,
+    }, ['raider']);
+    badFaction.notoriety = Number.NaN;
+    badFaction.spawnedRound = Number.NaN;
+    ownedPirates(state).factions['pirate-1'] = badFaction;
+
+    const result = processPiratesForCompletedRound(state, new EventBus());
+    expect(Number.isFinite(fixtureValue(result.state.pirates!.factions['pirate-1']).notoriety)).toBe(true);
+  });
 });

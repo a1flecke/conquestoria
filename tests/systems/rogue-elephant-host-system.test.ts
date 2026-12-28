@@ -412,6 +412,20 @@ describe('Rogue Elephant Host definitions', () => {
     };
     expect(getRogueElephantCommandFact(badHandlerState, hostElephant.id)).toBeUndefined();
     expect(hasActiveRecoveredHarnesses({ ...defeated, turn: Number.NaN }, targetCivId)).toBe(false);
+
+    const nanDispersalState = {
+      ...active,
+      rogueElephantHosts: {
+        ...active.rogueElephantHosts,
+        [targetCivId]: {
+          ...active.rogueElephantHosts![targetCivId]!,
+          phase: 'dispersing' as const,
+          dispersalTurnsRemaining: Number.POSITIVE_INFINITY,
+        },
+      },
+    };
+    const resolvedDispersal = processRogueElephantHostTurn(nanDispersalState, targetCivId);
+    expect(resolvedDispersal.rogueElephantHosts?.[targetCivId]?.phase).toBe('resolved');
   });
 });
 

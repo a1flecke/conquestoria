@@ -501,5 +501,32 @@ describe('Stampede recurrence', () => {
     const warning = startStampedeWarning(state, 'player', 'explorer');
     expect(warning.stampedes?.player?.phase).toBe('warning');
   });
+
+  it('does not lock out stampede scheduling when lastResolvedTurn is Infinity', () => {
+    const state = createNewGame('rome', 'stampede-inf-cooldown', 'small');
+    const city = foundCity('player', { q: 2, r: 2 }, state.map, state.idCounters);
+    state.cities = { [city.id]: city };
+    owned(state.civilizations, 'player').cities = [city.id];
+    for (const tile of Object.values(owned(state, 'map').tiles)) tile.terrain = 'plains';
+    state.units = {};
+    const completed = [2, 3].flatMap(era => {
+      const techs = getEraAdvancementTechs(era);
+      return techs.slice(0, Math.ceil(techs.length * 0.6)).map(tech => tech.id);
+    });
+    owned(owned(state.civilizations, 'player'), 'techState').completed = completed;
+    state.stampedes = {
+      player: {
+        targetCivId: 'player',
+        eligibleTurns: 0,
+        activeTurns: 0,
+        cityDamage: 0,
+        civilianDeaths: 0,
+        pillagedTileKeys: [],
+        lastResolvedTurn: Number.POSITIVE_INFINITY,
+      },
+    };
+    const next = processStampedeScheduling(state);
+    expect(next.stampedes?.player?.eligibleTurns).toBe(1);
+  });
 });
 

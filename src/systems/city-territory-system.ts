@@ -487,8 +487,11 @@ export function applyTerritoryFrontierProgressWithEvents(
     const challengerClaim = resolution.competingClaims.find(claim => claim.civId === challenger);
     if (!holderClaim || !challengerClaim) continue;
     const key = hexKey(resolution.coord);
-    const previous = frontiers[key]?.progress ?? 0;
-    const delta = Math.max(1, challengerClaim.pressure - holderClaim.pressure);
+    const rawPrevious = frontiers[key]?.progress;
+    const previous = typeof rawPrevious === 'number' && Number.isFinite(rawPrevious) ? Math.max(0, rawPrevious) : 0;
+    const challengerPressure = Number.isFinite(challengerClaim.pressure) ? challengerClaim.pressure : 0;
+    const holderPressure = Number.isFinite(holderClaim.pressure) ? holderClaim.pressure : 0;
+    const delta = Math.max(1, challengerPressure - holderPressure);
     const progress = Math.min(TERRITORY_PRESSURE_BALANCE.frontierFlipProgress, previous + delta);
     if (progress >= TERRITORY_PRESSURE_BALANCE.frontierFlipProgress) {
       flippedResolutions.push({

@@ -403,15 +403,16 @@ export function getEnclaveAssaultPreview(state: GameState, factionId: string, un
   // assault like any other attack form.
   if (!canSpendUnitAction(unit, state.turn)) return assaultUnavailable('The naval unit has already spent its action.');
   const profile = PIRATE_ACTION_RULES.enclaveAssault;
+  const safeIntegrity = Number.isFinite(faction.headquarters.integrity) ? Math.max(0, faction.headquarters.integrity) : 0;
   const rawDamage = Math.min(profile.maximumDamage, profile.baseDamage + Math.floor(definition.strength / profile.strengthDivisor));
-  const damageToHeadquarters = Math.min(faction.headquarters.integrity, rawDamage);
+  const damageToHeadquarters = Math.min(safeIntegrity, rawDamage);
   const counterfireDamage = profile.counterfireByBehavior[faction.behavior];
   return {
     available: true,
     reason: null,
     damageToHeadquarters,
     counterfireDamage,
-    integrityAfter: Math.max(0, faction.headquarters.integrity - damageToHeadquarters),
+    integrityAfter: Math.max(0, safeIntegrity - damageToHeadquarters),
     attackerHealthAfter: unit.health - counterfireDamage > 0 || !unit.geneTherapyReady
       ? Math.max(0, unit.health - counterfireDamage)
       : 1,

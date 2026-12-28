@@ -353,6 +353,7 @@ describe('pillage-system', () => {
       const result = applyPillageToState(nanGoldState, 'raider');
       expect(result.ok).toBe(true);
       expect(fixtureValue(result.state.civilizations.player).gold).toBe(result.goldAwarded);
+      expect(Number.isFinite(fixtureValue(result.state.units.raider).health)).toBe(true);
     });
   });
 });

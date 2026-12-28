@@ -72,7 +72,12 @@ function touchedUnits(kind: GeneralAbilityKind, before: GameState, after: GameSt
 
 function summarize(kind: GeneralAbilityKind, touched: readonly Unit[], before: GameState, after: GameState): string {
   if (kind === 'rally') {
-    const restored = touched.reduce((sum, unit) => sum + Math.max(0, unit.health - (before.units[unit.id]?.health ?? unit.health)), 0);
+    const restored = touched.reduce((sum, unit) => {
+      const afterHp = Number.isFinite(unit.health) ? unit.health : 0;
+      const beforeRaw = before.units[unit.id]?.health;
+      const beforeHp = typeof beforeRaw === 'number' && Number.isFinite(beforeRaw) ? beforeRaw : afterHp;
+      return sum + Math.max(0, afterHp - beforeHp);
+    }, 0);
     return `Rally: ${plural(touched.length, 'unit')} steadied, ${restored} HP restored.`;
   }
   if (kind === 'seize') {

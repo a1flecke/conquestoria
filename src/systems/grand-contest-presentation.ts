@@ -155,7 +155,9 @@ export function buildGrandContestPanelView(state: GameState, viewerId: string): 
     icon: def.icon,
     editionLabel: formatEditionLabel(contest.edition),
     tagline: def.tagline,
-    turnsLeft: contest.closesAfterTurn - state.turn,
+    turnsLeft: Number.isFinite(contest.closesAfterTurn) && Number.isFinite(state.turn)
+      ? Math.max(0, contest.closesAfterTurn - state.turn)
+      : 0,
     prizes: { bronze: medalPrize(0), silver: medalPrize(1), gold: medalPrize(2), champion: describeGrandContestEffect(def.championEffect) },
     rows,
     viewerStatus: viewerStatusFor(state, viewerId),
@@ -188,7 +190,10 @@ export function getGrandContestBadge(state: GameState): GrandContestBadgeView | 
   const contest = getOpenGrandContest(state);
   if (!contest) return null;
   const def = GRAND_CONTEST_DEFINITIONS[contest.contestId];
-  return { icon: def.icon, contestName: def.name, turnsLeft: contest.closesAfterTurn - state.turn };
+  const turnsLeft = Number.isFinite(contest.closesAfterTurn) && Number.isFinite(state.turn)
+    ? Math.max(0, contest.closesAfterTurn - state.turn)
+    : 0;
+  return { icon: def.icon, contestName: def.name, turnsLeft };
 }
 
 type ContestClosedEvent = { contestId: GrandContestId; results: Array<{ civId: string; medal: GrandContestMedal | null; champion: boolean; landmarkCityId?: string }> };

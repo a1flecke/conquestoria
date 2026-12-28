@@ -782,16 +782,18 @@ export function processBarbarians(
 
   // Build a set of all occupied positions (for collision avoidance)
   const occupiedByUnit: Map<string, string> = new Map(); // hexKey → unitId
+  const isOnMapLiving = (u: Unit): boolean =>
+    !u.transportId && !u.airBase && !(typeof u.health === 'number' && (!Number.isFinite(u.health) || u.health <= 0));
   for (const u of barbarianUnits) {
-    occupiedByUnit.set(hexKey(u.position), u.id);
+    if (isOnMapLiving(u)) occupiedByUnit.set(hexKey(u.position), u.id);
   }
   for (const u of playerUnits) {
-    occupiedByUnit.set(hexKey(u.position), u.id);
+    if (isOnMapLiving(u)) occupiedByUnit.set(hexKey(u.position), u.id);
   }
 
   for (const barbUnit of barbarianUnits) {
     if (
-      (typeof barbUnit.health === 'number' && (!Number.isFinite(barbUnit.health) || barbUnit.health <= 0))
+      !isOnMapLiving(barbUnit)
       || !Number.isFinite(barbUnit.movementPointsLeft)
       || barbUnit.movementPointsLeft <= 0
     ) {
@@ -802,6 +804,7 @@ export function processBarbarians(
     let nearestTarget: Unit | null = null;
     let nearestDist = BARBARIAN_CHASE_RANGE + 1;
     for (const playerUnit of playerUnits) {
+      if (!isOnMapLiving(playerUnit)) continue;
       const dist = mapDistance(map, barbUnit.position, playerUnit.position);
       // straight-line: the legacy chase inside a short range; the live planner passes it no player units
       if (dist < nearestDist) {

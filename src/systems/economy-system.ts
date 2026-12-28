@@ -755,7 +755,10 @@ export function calculateCivEconomy(
   const unitMaintenance = breakdown.unitUpkeep;
   const totalMaintenance = buildingMaintenance + unitMaintenance;
   const netGoldPerTurn = grossGoldIncome - totalMaintenance;
-  const startingGold = Math.max(0, (civ?.gold ?? 0) - Math.max(0, modifiers.plunderByCiv[civId] ?? 0));
+  const safeGold = typeof civ?.gold === 'number' && Number.isFinite(civ.gold) ? civ.gold : 0;
+  const rawPlunder = modifiers.plunderByCiv[civId] ?? 0;
+  const safePlunder = Number.isFinite(rawPlunder) ? Math.max(0, rawPlunder) : 0;
+  const startingGold = Math.max(0, safeGold - safePlunder);
   const endingGold = Math.max(0, startingGold + netGoldPerTurn);
   const unpaidMaintenance = Math.max(0, totalMaintenance - (startingGold + grossGoldIncome));
   const strainLevel = getTreasuryStrainLevel(unpaidMaintenance, totalMaintenance);

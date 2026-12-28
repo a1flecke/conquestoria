@@ -318,4 +318,27 @@ describe('active Grand Contest prizes, as the city panel lists them (#2045)', ()
     state.grandContests = { ...state.grandContests!, history: { 'grand-exhibition': { lastEdition: 3, lastClosedTurn: 50 } } };
     expect(describeActiveGrandContestPrizes(state, civId)).toEqual([]);
   });
+
+  it('sanitizes non-finite closesAfterTurn in getGrandContestBadge and buildGrandContestPanelView', async () => {
+    const { getGrandContestBadge, buildGrandContestPanelView } = await import('@/systems/grand-contest-presentation');
+    const state = createContestGame('grand-contest-nan-turns');
+    state.grandContests = {
+      ...state.grandContests!,
+      active: {
+        'grand-exhibition': {
+          id: 'grand-exhibition#1',
+          contestId: 'grand-exhibition',
+          edition: 1,
+          openedTurn: 1,
+          closesAfterTurn: Number.NaN,
+          entrants: {},
+          published: {},
+        },
+      },
+    };
+    const badge = getGrandContestBadge(state);
+    expect(badge?.turnsLeft).toBe(0);
+    const view = buildGrandContestPanelView(state, 'player');
+    expect(view?.turnsLeft).toBe(0);
+  });
 });
