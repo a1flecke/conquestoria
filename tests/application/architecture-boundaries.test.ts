@@ -1269,11 +1269,10 @@ describe('#1200 — the consequences of a kill belong to the shared combat outco
     'src/engine/ai/ai-pirate-response.ts',
     'src/engine/ai/ai-tactics-prediction.ts',
     'src/engine/ai/ai-unit-attack-execution.ts',
-    'src/engine/turn/round-phases/barbarians.ts',
     'src/engine/turn/round-phases/beasts.ts',
     'src/systems/air-operations-system.ts',
     'src/systems/airborne-system.ts',
-    'src/systems/minor-civ-system.ts',
+    'src/systems/npc-world-actions.ts',
     'src/systems/pirate-system.ts',
     'src/systems/stampede-system.ts',
   ];

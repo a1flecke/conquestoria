@@ -335,7 +335,6 @@ export function executePurposefulMinorCivOrders(
 ): GameState {
   let next = state;
   for (const order of planned.moveOrders) next = walkNpcRoute(next, order.unitId, order.route, bus);
-  // attack-contract-exempt: world-actor: a city-state chooses its targets above; the shared executor validates each
   for (const strike of planned.attackOrders) {
     next = resolveWorldActorAttack(next, strike.attackerUnitId, strike.defenderUnitId, bus);
   }
