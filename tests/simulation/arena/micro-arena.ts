@@ -11,7 +11,7 @@ import type { GameState } from '@/core/types';
 import type { OpponentChallenge } from '@/core/types/ai';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { EventBus } from '@/kernel/event-bus';
-import { TRAINABLE_UNITS } from '@/systems/city-system';
+import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { simTimeout } from '../../helpers/sim-timeout';
 import { captureAIUsage, type Family } from '../ai-action-usage';

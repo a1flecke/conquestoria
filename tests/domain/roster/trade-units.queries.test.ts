@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { UnitType } from '@/core/types';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
-import { TRAINABLE_UNITS } from '@/systems/city-unit-catalog';
+import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
 import { getUnitRoleDefinition } from '@/domain/roster/unit-roles.catalog';
 import { hasAITradeRole } from '@/systems/unit-strategic-roles';
 import {

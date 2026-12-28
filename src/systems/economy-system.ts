@@ -8,8 +8,8 @@ import type {
   Unit,
   UnitType,
 } from '@/core/types';
-import { BUILDINGS, isBuildingObsolete, TRAINABLE_UNITS } from './city-system';
-import { getTrainableUnit } from './city-unit-catalog';
+import { isBuildingObsolete } from './city-system';
+import { BUILDINGS, getCityMaterialProjection, getTrainableUnit, type MaterialFundingRow, TRAINABLE_UNITS } from '@/domain/production';
 import { isSpyUnitType, UNIT_DEFINITIONS } from '@/domain/roster';
 import { TECH_TREE } from '@/domain/research';
 import { getNationalProjectBuildDenial, getQueuedBuildingDenial, getQueueHeadSiteDenial, getTrainableUnitsForCiv, type NationalProjectBuildDenial, type QueuedBuildingDenial, type QueueHeadSiteDenial } from './city-availability';
@@ -22,8 +22,6 @@ import { getReligionTithesGold } from './religion-system';
 import { getMajorCiv, isAtWar, resolveCivDefinition, withMajorCiv } from '@/domain/civs';
 import { buildProductionCostContext, getProductionCostForCivItem } from './production-cost-context';
 
-import { getCityMaterialProjection } from './city-production-materials';
-import type { MaterialFundingRow } from './resource-material-costs';
 import { getCityLevyGoldBonus } from './city-levy-system';
 import { getCivHappinessFromResources } from '@/domain/resources';
 import {

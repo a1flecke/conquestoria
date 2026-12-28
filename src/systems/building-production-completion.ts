@@ -9,8 +9,7 @@
  * does for units.
  */
 import type { EventBus } from '@/kernel/event-bus';
-import { BUILDINGS } from '@/systems/city-building-catalog';
-import { chooseCircularManufacturingMaterial } from '@/systems/soft-material-terms';
+import { BUILDINGS, chooseCircularManufacturingMaterial } from '@/domain/production';
 import { foundReligion } from '@/systems/religion-system';
 import { addWarheadToArsenal } from '@/systems/strategic-arsenal-system';
 import { resolveCivilizationEra } from '@/domain/research';

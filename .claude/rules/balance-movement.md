@@ -7,7 +7,7 @@ paths:
   - "src/systems/unit-lifecycle.ts"
   - "src/domain/civs/civ-definitions.catalog.ts"
   - "src/domain/research/tech-definitions*.ts"
-  - "src/systems/*wonder-definitions.ts"
+  - "src/domain/production/legendary-wonders.*.ts"
   - "src/domain/world/natural-wonders*"
   - "src/systems/national-project*"
   - "src/systems/great-general-abilities.ts"

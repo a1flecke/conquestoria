@@ -9,7 +9,7 @@ tests are authoritative.
 
 ## Trainable units must be wired end-to-end (#1202): the full table
 
-Adding a `UnitType` to `TRAINABLE_UNITS` (`src/systems/city-unit-catalog.ts`) no longer means remembering six places. Each wiring is owned by a mechanism and a test that fails when it is missing (#1202):
+Adding a `UnitType` to `TRAINABLE_UNITS` (`src/domain/production/trainable-units.catalog.ts`) no longer means remembering six places. Each wiring is owned by a mechanism and a test that fails when it is missing (#1202):
 
 | # | Wiring | Owner | Fails when missing |
 |---|---|---|---|

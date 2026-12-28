@@ -14,8 +14,7 @@ import { getUnitAttackProfile } from '@/systems/attack-targeting';
 import { canSpendUnitAction } from '@/systems/unit-order-state';
 import { awardGeneralProgress, GENERAL_PROGRESS_AWARDS } from '@/systems/great-general-system';
 import { appendGeneralCareerEvent } from '@/systems/great-general-career';
-import { BUILDINGS } from '@/systems/city-system';
-import { beginCityMaterialOccurrence, releaseCityMaterialCommitment } from '@/systems/city-production-materials';
+import { beginCityMaterialOccurrence, BUILDINGS, releaseCityMaterialCommitment } from '@/domain/production';
 import {
   buildTerritoryTileFlippedEvents,
   recalculateTerritory,

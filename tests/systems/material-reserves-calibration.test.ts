@@ -7,10 +7,10 @@ import type { GameState } from '@/core/types';
 import { foundCity } from '@/systems/city-system';
 import { hexKey } from '@/kernel/hex-utils';
 import { hexNeighbors } from '@/kernel/deterministic-hex-plane';
-import { getCityMaterialProjection } from '@/systems/city-production-materials';
+import { getCityMaterialProjection } from '@/domain/production/city-materials.queries';
 import { getReserveSuppliesRows } from '@/systems/resource-reserve-presentation';
 import { resourceGoodId, standardQuantityProfile } from '@/domain/resources/trade-goods.catalog';
-import { getMaterialRecipe } from '@/systems/resource-material-costs';
+import { getMaterialRecipe } from '@/domain/production/material-recipes.queries';
 import { owned } from '../helpers/owned-state';
 
 /**

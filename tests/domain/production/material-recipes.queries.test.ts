@@ -1,20 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import {
   aggregateMaterialRows,
-  consumeMaterialRecipe,
   evaluateMaterialFunding,
   getMaterialRecipe,
-  reserveMaterialRecipe,
+  type MaterialRecipe,
   validateMaterialCatalog,
   validateMaterialRecipe,
-  type MaterialRecipe,
-} from '@/systems/resource-material-costs';
+} from '@/domain/production/material-recipes.queries';
+import { consumeMaterialRecipe, reserveMaterialRecipe } from '@/domain/production/material-recipes.commands';
 import { accrueNativeStock, reserveStock } from '@/domain/resources/reserve-ledger.commands';
 import { createEmptyReserveLedger, getCommittedQuantity, getReserveBalance } from '@/domain/resources/reserve-ledger.queries';
 import type { ReserveLedger } from '@/core/types/commerce';
 import { resourceGoodId } from '@/domain/resources/trade-goods.catalog';
-import { BUILDINGS } from '@/systems/city-building-catalog';
-import { TRAINABLE_UNITS } from '@/systems/city-unit-catalog';
+import { BUILDINGS } from '@/domain/production/buildings.catalog';
+import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
 
 /**
  * #1506 MR09 — the hard-material catalog and the pure recipe arithmetic.

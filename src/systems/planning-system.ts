@@ -1,18 +1,25 @@
 import type { Result } from '@/kernel/result';
 import type { City, GameState, TechState } from '@/core/types';
-import { BUILDINGS, TRAINABLE_UNITS, getAvailableBuildings, getTrainableUnitsForCiv } from '@/systems/city-system';
+import { getAvailableBuildings, getTrainableUnitsForCiv } from '@/systems/city-system';
+import {
+  advanceCityMaterialRevision,
+  beginCityMaterialOccurrence,
+  BUILDINGS,
+  evaluateMaterialFunding,
+  getMaterialRecipe,
+  resolveBuildingPacingBand,
+  resolveUnitPacingBand,
+  TRAINABLE_UNITS,
+} from '@/domain/production';
 import { getQueueableProductionForCity } from '@/systems/city-production-eligibility';
 import { estimateCityBuildOutput } from '@/systems/city-work-system';
 import { getAvailableTechs, resolveCivilizationEra, sanitizeResearchQueue, startResearch } from '@/domain/research';
-import { resolveBuildingPacingBand, resolveUnitPacingBand } from '@/systems/pacing-model';
 import { buildProductionCostContext, getContextualProductionCost } from '@/systems/production-cost-context';
 import { canMoveQueuedResearch, getQueueableResearchIds } from '@/systems/tech-progression';
 import { getReservedNationalProjectKeys } from '@/systems/national-project-system';
 import { getCivAvailableResources, getCivMaterialLedger } from '@/domain/resources';
 import { getArsenalStatus } from '@/systems/strategic-arsenal-system';
 import { getCapitalCityId, withCity } from '@/domain/civs';
-import { advanceCityMaterialRevision, beginCityMaterialOccurrence } from './city-production-materials';
-import { evaluateMaterialFunding, getMaterialRecipe } from './resource-material-costs';
 
 export const MAX_CITY_QUEUE_ITEMS = 4;
 const MAX_RESEARCH_QUEUE_ITEMS = 3;

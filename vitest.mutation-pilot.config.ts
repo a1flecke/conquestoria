@@ -16,7 +16,7 @@ export default defineConfig(configEnv => {
         'tests/storage/save-migration*.test.ts',
         'tests/engine/persistence/save-migrations*.test.ts',
         'tests/systems/city-interaction.test.ts',
-        'tests/systems/city-production-materials.test.ts',
+        'tests/domain/production/city-materials.commands.test.ts',
         'tests/systems/city-system.test.ts',
         'tests/systems/faction-happiness.test.ts',
         'tests/systems/faction-modules.test.ts',

@@ -1,7 +1,7 @@
 import { fixtureValue } from '../../helpers/fixture-value';
 import { calculateCoordinatedCityScience, DIMINISHING_RESEARCH_POLICY } from '@/domain/research/research-coordination.rules';
-import { requireResearchPacingScenario } from '@/systems/research-pacing-model';
-import { BUILDINGS } from '@/systems/city-system';
+import { requireResearchPacingScenario } from '@/domain/production/research-pacing.queries';
+import { BUILDINGS } from '@/domain/production/buildings.catalog';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { getEraAdvancementFraction } from '@/domain/research/era-pacing.queries';
 

@@ -13,7 +13,7 @@ import { createEmptyPirateState, type PirateFactionState } from '@/core/pirate-s
 import { createEmptyAutonomyCivState } from '@/core/autonomy-state';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { ENQUEUE_DENIAL_MESSAGES } from '@/systems/planning-system';
-import { beginCityMaterialOccurrence } from '@/systems/city-production-materials';
+import { beginCityMaterialOccurrence } from '@/domain/production/city-materials.commands';
 import { getRushBuyQuote } from '@/systems/economy-system';
 import type { CityPanelCallbacks } from '@/application/panel-views-port';
 import { createEspionageCivState, DEBRIEF_DENIAL_MESSAGES, DEBRIEF_TURNS, START_MISSION_FAILURE_MESSAGES, SWEEP_DENIAL_MESSAGES } from '@/systems/espionage-system';

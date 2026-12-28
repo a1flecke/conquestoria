@@ -1,5 +1,5 @@
 import type { GameState, LegendaryWonderProject } from '@/core/types';
-import { getLegendaryWonderDefinition, getLegendaryWonderDefinitions } from '@/systems/legendary-wonder-definitions';
+import { getLegendaryWonderDefinition, getLegendaryWonderDefinitions, getLegendaryWonderQueueItemId } from '@/domain/production';
 import {
   getEligibleLegendaryWonders,
   getLegendaryWonderEligibility,
@@ -9,13 +9,12 @@ import { getTechById, resolveCivilizationEra } from '@/domain/research';
 import { calculateProjectedCityYields } from '@/systems/city-work-system';
 import { getUnrestYieldMultiplier } from '@/systems/faction-unrest-model';
 import { getOccupiedCityYieldMultiplier } from '@/systems/city-occupation-system';
-import { getLegendaryWonderQueueItemId } from '@/systems/legendary-wonder-production';
 import { clamp } from '@/kernel/compare';
 export {
   getLegendaryWonderDisplayName,
   getLegendaryWonderProductionCost,
   getLegendaryWonderQueueItemMetadata,
-} from '@/systems/legendary-wonder-production';
+} from '@/domain/production';
 
 export type LegendaryWonderVisibleState =
   | 'ready'

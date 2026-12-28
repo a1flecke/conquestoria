@@ -6,11 +6,8 @@ import type {
   TechState,
 } from '@/core/types';
 import { TECH_TREE } from '@/domain/research';
-import {
-  BUILDINGS,
-  civHasCoastalCity,
-  getTrainableUnit,
-} from '@/systems/city-system';
+import { civHasCoastalCity } from '@/systems/city-system';
+import { BUILDINGS, buildTechUnlockIndex, getTrainableUnit, type TechUnlockIndex } from '@/domain/production';
 import { calculateCivResearchOutput } from '@/systems/research-output-system';
 import { getCivAvailableResources, getCivHappinessFromResources } from '@/domain/resources';
 import { getUnrestPressureBreakdown } from '@/systems/faction-pressure';
@@ -26,7 +23,6 @@ import { techBlockedRoles } from './ai-blocked-needs';
 import type { AIForceDemand } from './ai-unit-assignment';
 import type { PreparedMajorCivPlan } from './ai-prepared-turn';
 import { evaluateAITechCapabilities, type AITechCapabilities } from './ai-tech-evaluation';
-import { buildTechUnlockIndex, type TechUnlockIndex } from '@/systems/tech-unlock-index';
 import { directTowardVictory, techServesVictoryPath, type VictoryPath } from './ai-victory-director';
 import { weightTechChoice } from './ai-personality';
 import { NATIONAL_INTENT_POSTURE, type NationalIntentPosture } from './ai-national-intent-posture';

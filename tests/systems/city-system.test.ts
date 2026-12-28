@@ -3,28 +3,31 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { fc } from '@fast-check/vitest';
 import { resolveCompletionCarry } from '@/systems/city-turn';
 import {
-  createProductionCostContext,  foundCity,
+  foundCity,
   getAvailableBuildings,
   getTrainableUnitsForCity,
   isCityCoastal,
   isPositionCoastal,
   civHasCoastalCity,
   getTrainableUnitsForCiv,
-  getProductionCostForItem,
   processCity,
   completeCityProductionItem,
-  BUILDINGS,
   CITY_NAMES,
-  TRAINABLE_UNITS,
-  PRODUCTION_ICONS,
-  TERMINAL_COMBAT_UNITS,
+} from '@/systems/city-system';
+import {
+  createProductionCostContext,
   getCatalogProductionCost,
-  getTrainableUnit,
+  getProductionCostForItem,
+  getSettlerProductionCost,
+} from '@/domain/production/production-cost.queries';
+import { BUILDINGS } from '@/domain/production/buildings.catalog';
+import { getTrainableUnit, TERMINAL_COMBAT_UNITS, TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
+import {
+  describeDroppedProductionItem,
   getProductionDisplayName,
   getProductionIconForItem,
-  getSettlerProductionCost,
-  describeDroppedProductionItem,
-} from '@/systems/city-system';
+  PRODUCTION_ICONS,
+} from '@/domain/production/production-labels.view';
 import type { City, GameMap, GameState, HexCoord, ResourceType, UnitType } from '@/core/types';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { UNIT_DESCRIPTIONS } from '@/domain/roster/unit-descriptions.catalog';
@@ -2947,7 +2950,7 @@ describe('Chariot production contract', () => {
 });
 describe('Herding Insight production', () => {
   it('discounts only the next eligible beast unit', async () => {
-    const { getProductionCostForItem } = await import('@/systems/city-system');
+    const { getProductionCostForItem } = await import('@/domain/production/production-cost.queries');
     expect(getProductionCostForItem('beast_handler', { herdingInsight: true })).toBe(Math.ceil(getProductionCostForItem('beast_handler') * 0.8));
     expect(getProductionCostForItem('warrior', { herdingInsight: true })).toBe(getProductionCostForItem('warrior'));
   });

@@ -2,7 +2,7 @@ import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
-import { getLegendaryWonderDefinitions } from '@/systems/legendary-wonder-definitions';
+import { getLegendaryWonderDefinitions } from '@/domain/production/legendary-wonders.queries';
 import { hexKey } from '@/kernel/hex-utils';
 import { getWonderAtlasEntries } from '@/systems/wonder-atlas-presentation';
 import { makeLegendaryWonderFixture } from './helpers/legendary-wonder-fixture';

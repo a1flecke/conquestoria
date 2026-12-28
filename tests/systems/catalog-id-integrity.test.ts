@@ -4,7 +4,8 @@ import { TRADE_TECHS, ALLIANCE_TECHS, NAP_TECHS } from '@/systems/diplomacy-acti
 import { EMBARGO_TECHS } from '@/systems/diplomacy-embargoes';
 import { WRITING_TECHS } from '@/systems/diplomacy-leagues';
 import { ESPIONAGE_TECH_MAX_SPIES } from '@/systems/espionage-system';
-import { MELEE_RANGED_UNIT_TYPES, BUILDINGS } from '@/systems/city-system';
+import { MELEE_RANGED_UNIT_TYPES } from '@/domain/production/trainable-units.catalog';
+import { BUILDINGS } from '@/domain/production/buildings.catalog';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { UNIT_MODIFIERS } from '@/domain/roster/unit-modifiers.catalog';
 

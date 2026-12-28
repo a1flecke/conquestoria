@@ -14,7 +14,7 @@ import { getLoyaltyPressureBadgeMarkerImage } from '@/adapters/renderer/improvem
 import { getReligionBadgeMarkerImage } from '@/adapters/renderer/improvements/religion-badge-marker';
 import { spriteCache } from '@/adapters/renderer/sprites/sprite-loader';
 import { getLegendaryWonderArtImage } from '@/adapters/renderer/wonders/legendary-wonder-art-loader';
-import { legendaryWonderIdFromQueueItem } from '@/systems/legendary-wonder-production';
+import { legendaryWonderIdFromQueueItem } from '@/domain/production';
 import { recordRenderOperation } from '@/adapters/renderer/render-operations';
 import {
   CITY_BADGE_GLYPHS,

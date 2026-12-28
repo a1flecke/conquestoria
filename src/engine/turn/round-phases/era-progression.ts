@@ -1,5 +1,5 @@
 import type { GameState } from '@/core/types';
-import { BUILDINGS } from '@/systems/city-system';
+import { BUILDINGS } from '@/domain/production';
 import { checkEraAdvancement, processMinorCivEraUpgrade } from '@/systems/minor-civ-system';
 import { grantFreeTech, resolveCivilizationEra } from '@/domain/research';
 import { expireNationalProjects } from '@/systems/national-project-lapse';

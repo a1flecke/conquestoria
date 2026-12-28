@@ -6,14 +6,13 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createNewGame } from '@/engine/setup/game-state';
 import type { City, OpponentChallenge, PersonalityTraits } from '@/core/types';
+import { foundCity, processCity } from '@/systems/city-system';
+import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
 import {
-  TRAINABLE_UNITS,
   createProductionCostContext,
-  foundCity,
   getProductionCostForItem,
   getSettlerProductionCost,
-  processCity,
-} from '@/systems/city-system';
+} from '@/domain/production/production-cost.queries';
 import {
   buildProductionCostContext,
   getContextualProductionCost,
@@ -280,20 +279,20 @@ describe('#984 — the canonical path stays canonical', () => {
   it('only the cost module, the context module and the completion threshold import the raw formula', () => {
     const offenders = files.filter(file =>
       /\bgetProductionCostForItem\b/.test(readFileSync(file, 'utf8'))
-      && !file.endsWith('/city-production-cost.ts')      // defines the formula
+      && !file.endsWith('/production/production-cost.queries.ts') // defines the formula
+      && !file.endsWith('/production/index.ts')           // the production context's public API
       && !file.endsWith('/city-turn.ts')                  // processCity's completion threshold
-      && !file.endsWith('/production-cost-context.ts')    // the canonical state-derived adapter
-      && !file.endsWith('/city-system.ts'));              // compatibility barrel re-export (#1008)
+      && !file.endsWith('/production-cost-context.ts'));  // the canonical state-derived adapter
     expect(offenders.map(file => file.slice(SRC.length + 1))).toEqual([]);
   });
 
   it('only the minor-civ economy builds a context by hand', () => {
     const offenders = files.filter(file =>
       /\bcreateProductionCostContext\b/.test(readFileSync(file, 'utf8'))
-      && !file.endsWith('/city-production-cost.ts')
+      && !file.endsWith('/production/production-cost.queries.ts')
+      && !file.endsWith('/production/index.ts')
       && !file.endsWith('/production-cost-context.ts')
-      && !file.endsWith('/minor-civ-economy-system.ts')
-      && !file.endsWith('/city-system.ts'));
+      && !file.endsWith('/minor-civ-economy-system.ts'));
     expect(offenders.map(file => file.slice(SRC.length + 1))).toEqual([]);
   });
 

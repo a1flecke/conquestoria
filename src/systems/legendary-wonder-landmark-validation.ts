@@ -1,4 +1,4 @@
-import { getLegendaryWonderDefinitions } from '@/systems/legendary-wonder-definitions';
+import { getLegendaryWonderDefinitions } from '@/domain/production';
 import { getLegendaryWonderLandmarkMetadataCatalog } from '@/systems/legendary-wonder-landmark-catalog';
 import {
   LEGENDARY_LANDMARK_AURAS,

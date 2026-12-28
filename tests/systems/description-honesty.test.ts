@@ -1,7 +1,7 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
-import { BUILDINGS } from '@/systems/city-system';
+import { BUILDINGS } from '@/domain/production/buildings.catalog';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { UNIT_DESCRIPTIONS } from '@/domain/roster/unit-descriptions.catalog';
 import { resolveSuperweaponContentDescription } from '@/systems/superweapon-content-honesty';

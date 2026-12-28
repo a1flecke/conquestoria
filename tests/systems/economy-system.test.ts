@@ -22,8 +22,8 @@ import {
   projectCivGrossGold,
   settleGoldTransfers,
 } from '@/systems/economy-system';
-import { BUILDINGS } from '@/systems/city-building-catalog';
-import { TRAINABLE_UNITS } from '@/systems/city-unit-catalog';
+import { BUILDINGS } from '@/domain/production/buildings.catalog';
+import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { addGoldBonuses } from '@/engine/turn/round-phases/per-civ/gold-bonuses';
 import type { CivTurn } from '@/engine/turn/round-phases/per-civ/types';

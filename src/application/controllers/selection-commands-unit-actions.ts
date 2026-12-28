@@ -5,7 +5,7 @@
 import { publish } from '@/kernel/event-bus';
 import { applyUnitPromotion } from '@/systems/unit-promotions';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { TRAINABLE_UNITS } from '@/systems/city-system';
+import { TRAINABLE_UNITS } from '@/domain/production';
 import { hexKey } from '@/kernel/hex-utils';
 import { handleFriendlyUnitStackTap } from '@/application/map-intents/unit-stack-selection';
 import { usePropagandistAction } from '@/systems/propagandist-system';

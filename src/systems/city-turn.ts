@@ -1,9 +1,14 @@
 import { requireIndex } from '@/kernel/record-entry';
-import type { City, CivBonusEffect, DroppedProductionItem, GameMap, ProductionDropReason, UnitType } from '@/core/types';
-import { BUILDINGS } from './city-building-catalog';
-import { TECH_GRACE_UNITS, TRAINABLE_UNITS } from './city-unit-catalog';
+import type { City, CivBonusEffect, GameMap, ProductionDropReason, UnitType } from '@/core/types';
+import {
+  BUILDINGS,
+  type DroppedProductionItem,
+  getProductionCostForItem,
+  type ProductionCostContext,
+  TECH_GRACE_UNITS,
+  TRAINABLE_UNITS,
+} from '@/domain/production';
 import { getNationalProjectBuildDenial, getQueueHeadSiteDenial, getQueuedBuildingDenial, getTrainableUnitsForCiv, isUnitObsolete } from './city-availability';
-import { getProductionCostForItem, type ProductionCostContext } from './city-production-cost';
 
 /**
  * City production completion and per-turn orchestration (#1008).

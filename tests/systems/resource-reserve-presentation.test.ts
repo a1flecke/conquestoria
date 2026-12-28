@@ -7,7 +7,8 @@ import { createNewGame } from '@/engine/setup/game-state';
 import { foundCity } from '@/systems/city-system';
 import { hexKey } from '@/kernel/hex-utils';
 import { enqueueCityProduction } from '@/systems/planning-system';
-import { getCityMaterialProjection, releaseCityMaterialCommitment } from '@/systems/city-production-materials';
+import { getCityMaterialProjection } from '@/domain/production/city-materials.queries';
+import { releaseCityMaterialCommitment } from '@/domain/production/city-materials.commands';
 import { getProductionDecision } from '@/systems/production-decision';
 import { resourceGoodId } from '@/domain/resources/trade-goods.catalog';
 import {

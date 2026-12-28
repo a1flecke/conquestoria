@@ -1,4 +1,4 @@
-import type { Building } from '@/core/types';
+import type { Building } from './production.types';
 import { BUILDING_FUEL_DEMANDS, hardRecipe, withDerivedResourceRequired } from '@/domain/resources';
 
 /**

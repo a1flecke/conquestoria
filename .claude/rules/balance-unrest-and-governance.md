@@ -4,7 +4,7 @@ paths:
   - "src/systems/governance-*.ts"
   - "src/systems/governor-*.ts"
   - "src/systems/unrest-*.ts"
-  - "src/systems/city-building-catalog.ts"
+  - "src/domain/production/buildings.catalog.ts"
   - "src/engine/ai/ai-production*.ts"
   - "src/engine/ai/ai-research.ts"
   - "src/engine/ai/ai-tech-bespoke-value.ts"

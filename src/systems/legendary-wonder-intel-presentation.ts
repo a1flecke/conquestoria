@@ -1,5 +1,5 @@
 import type { GameState, HexCoord, LegendaryWonderProject, NormalizedLegendaryWonderIntelEntry } from '@/core/types';
-import { getLegendaryWonderDefinition } from '@/systems/legendary-wonder-definitions';
+import { getLegendaryWonderDefinition } from '@/domain/production';
 import { getLegendaryWonderIntelForViewer } from '@/systems/legendary-wonder-intel';
 
 export type LegendaryWonderRivalIntelStateLabel =

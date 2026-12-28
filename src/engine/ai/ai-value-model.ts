@@ -10,7 +10,7 @@
  */
 import type { City, Unit, UnitType } from '@/core/types';
 import type { OpponentChallenge } from '@/core/types/ai';
-import { TRAINABLE_UNITS } from '@/systems/city-unit-catalog';
+import { TRAINABLE_UNITS } from '@/domain/production';
 import { TECH_TREE } from '@/domain/research';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 

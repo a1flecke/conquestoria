@@ -26,8 +26,8 @@ import { beginMajorCityAssault, resolveMajorCityCapture } from '@/systems/city-c
 import { getAttackTargets, resolveUnitVsUnitAttack } from '@/systems/attack-targeting';
 import { getQueueableProductionForCity } from '@/systems/city-production-eligibility';
 import { enqueueCityProduction, MAX_CITY_QUEUE_ITEMS } from '@/systems/planning-system';
-import { BUILDINGS } from '@/systems/city-building-catalog';
-import { TRAINABLE_UNITS } from '@/systems/city-unit-catalog';
+import { BUILDINGS } from '@/domain/production/buildings.catalog';
+import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
 import { getRushBuyQuote } from '@/systems/economy-system';
 import { rushBuyActiveProduction } from '@/systems/rush-buy-system';
 import { applyUnitUpgradeToState, evaluateUnitUpgrade } from '@/systems/unit-upgrade-system';

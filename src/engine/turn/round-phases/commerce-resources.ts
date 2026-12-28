@@ -13,7 +13,7 @@
 import type { GameState } from '@/core/types';
 import { getCivilizationLiveness } from '@/domain/civs';
 import { accrueNativeStockForCompletedRound, allocateFuelForRound } from '@/domain/resources';
-import { syncCityMaterialCommitment } from '@/systems/city-production-materials';
+import { syncCityMaterialCommitment } from '@/domain/production';
 import type { RoundPhase, RoundPhaseContext } from './types';
 
 function runCommerceResources(state: GameState, _context: RoundPhaseContext): GameState {

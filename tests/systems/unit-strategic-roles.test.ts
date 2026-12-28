@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { getAIStrategicRoles, hasAICombatRole, hasAITradeRole, isLandPathfinderHull } from '@/systems/unit-strategic-roles';
 import type { UnitType } from '@/core/types';
-import { TRAINABLE_UNITS } from '@/systems/city-system';
+import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
 import { isSpyUnitType } from '@/systems/espionage-system';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { UNIT_ROLE_DEFINITIONS } from '@/domain/roster/unit-roles.catalog';

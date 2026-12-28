@@ -7,7 +7,7 @@ import { mapDistance } from '@/kernel/hex-utils';
 import { getEconomyStatusForCiv } from './economy-system';
 import { getCapitalCity, getChallengeProfileForCiv, getOwnedCityCount } from '@/domain/civs';
 import { resolveCivilizationEra } from '@/domain/research';
-import { BUILDINGS } from './city-system';
+import { BUILDINGS } from '@/domain/production';
 import { getForeignFaithPressure } from './religion-loyalty-system';
 import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
 import { GOVERNANCE_POLICY_DEFINITIONS } from './governance-policy-definitions';

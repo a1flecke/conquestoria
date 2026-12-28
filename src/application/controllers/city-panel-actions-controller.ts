@@ -20,11 +20,9 @@ import { projectLegacyVictoryHubForViewer } from '@/systems/legacy-victory-prese
 import { projectDominationProgressForViewer } from '@/systems/domination-presentation';
 import { executeStrategicLaunch } from '@/systems/strategic-launch-execution-system';
 import { initializeLegendaryWonderProjectsForCity, startLegendaryWonderBuild } from '@/systems/legendary-wonder-system';
-import { TRAINABLE_UNITS } from '@/systems/city-system';
-import { getProductionDisplayName } from '@/systems/city-production-presentation';
+import { chooseCircularManufacturingMaterial, getProductionDisplayName, TRAINABLE_UNITS } from '@/domain/production';
 import { ENQUEUE_DENIAL_MESSAGES, enqueueCityProduction, removeCityProductionCommand, reorderCityProductionCommand, QUEUE_COMMAND_DENIAL_MESSAGES, setIdleProduction } from '@/systems/planning-system';
 import { assignCityFocus, setCityWorkedTile } from '@/systems/city-work-system';
-import { chooseCircularManufacturingMaterial } from '@/systems/soft-material-terms';
 import { rushBuyActiveProduction } from '@/systems/rush-buy-system';
 import { setCityLevy } from '@/systems/city-levy-system';
 import { applyEmpireContainment, applyQuarantine, applyRemedy } from '@/systems/crisis-system';

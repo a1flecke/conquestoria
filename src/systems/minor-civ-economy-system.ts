@@ -2,7 +2,6 @@ import { draftOf } from '@/kernel/immutability';
 import type { Draft } from '@/kernel/immutability';
 import { requireIndex } from '@/kernel/record-entry';
 import type {
-  Building,
   GameState,
   HexCoord,
   MinorCivArchetype,
@@ -10,18 +9,12 @@ import type {
   MinorCivPolicy,
   MinorCivPosture,
   ResourceType,
-  TrainableUnitEntry,
   UnitType,
 } from '@/core/types';
+import { type Building, createProductionCostContext, TRAINABLE_UNITS, type TrainableUnitEntry } from '@/domain/production';
 import type { EventBus } from '@/kernel/event-bus';
 import { civilizationEraFromNumber, getOwnedUnitCount, resolveOpponentChallenge, withCity, withUnit } from '@/domain/civs';
-import {
-  createProductionCostContext,
-  getAvailableBuildings,
-  getTrainableUnitsForCity,
-  processCity,
-  TRAINABLE_UNITS,
-} from '@/systems/city-system';
+import { getAvailableBuildings, getTrainableUnitsForCity, processCity } from '@/systems/city-system';
 import { assignCityFocus, normalizeWorkedTilesForCity } from '@/systems/city-work-system';
 import { mapDistance, hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { getMinorCivMobilizationBudget, MINOR_CIV_COALITION_TUNING } from '@/systems/minor-civ-coalition-system';

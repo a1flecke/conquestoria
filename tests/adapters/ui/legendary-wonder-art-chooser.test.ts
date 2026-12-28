@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
 import { createCityPanel } from '../../helpers/city-panel';
-import { getProductionIconForItem } from '@/systems/city-production-presentation';
+import { getProductionIconForItem } from '@/domain/production/production-labels.view';
 import { makeWonderPanelFixture } from './helpers/wonder-panel-fixture';
 
 // The chooser only lists the four best-ranked wonders, so pin which ones it offers: one with art, one without.

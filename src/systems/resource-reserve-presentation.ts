@@ -13,14 +13,17 @@
 // turn that materials make unbounded.
 import type { GameState, ResourceType } from '@/core/types';
 import type { TradeGoodId } from '@/core/types/commerce';
-import { getCityMaterialProjection } from './city-production-materials';
-import { getProductionDecision } from './production-decision';
-import { getQueueableProductionForCity } from './city-production-eligibility';
 import {
   evaluateMaterialFunding,
+  getCityMaterialProjection,
   getMaterialRecipe,
+  getProductionDisplayName,
+  getProductionIconForItem,
   type MaterialFundingRow,
-} from './resource-material-costs';
+  ownCommitmentByGood,
+} from '@/domain/production';
+import { getProductionDecision } from './production-decision';
+import { getQueueableProductionForCity } from './city-production-eligibility';
 import {
   countNativeSourcesByGood,
   DEFAULT_NATIVE_PER_SOURCE_PER_ROUND,
@@ -40,8 +43,6 @@ import {
   RESOURCE_DEFINITIONS,
   resourceGoodId,
 } from '@/domain/resources';
-import { getProductionDisplayName, getProductionIconForItem } from './city-production-presentation';
-import { ownCommitmentByGood } from '@/systems/city-production-materials';
 
 export interface MaterialGoodPresentation {
   goodId: TradeGoodId;

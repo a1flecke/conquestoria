@@ -4,14 +4,16 @@ import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createCityPanel, createCityPanelView } from '../../helpers/city-panel';
-import { getProductionIconForItem, PRODUCTION_ICON_FALLBACK } from '@/systems/city-production-presentation';
+import { getProductionIconForItem, PRODUCTION_ICON_FALLBACK } from '@/domain/production/production-labels.view';
 import { getUnpaintedBuildingId } from '../../helpers/unpainted-buildings';
 import { SESSION_SHOWN_TIPS } from '@/application/advisor-system';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { EventBus } from '@/kernel/event-bus';
 import { ECONOMY_RULES, getRushBuyQuote } from '@/systems/economy-system';
 import { rushBuyActiveProduction } from '@/systems/rush-buy-system';
-import { BUILDINGS, TRAINABLE_UNITS, processCity } from '@/systems/city-system';
+import { processCity } from '@/systems/city-system';
+import { BUILDINGS } from '@/domain/production/buildings.catalog';
+import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
 import { buildProductionCostContext, getProductionCostForCivItem } from '@/systems/production-cost-context';
 import { assignCityFocus, setCityWorkedTile } from '@/systems/city-work-system';
 import { hexKey } from '@/kernel/hex-utils';

@@ -1,13 +1,16 @@
 import { requireIndex } from '@/kernel/record-entry';
-import type { PacingBand, PacingMetadata, Tech, TrainableUnitEntry } from '@/core/types';
-import { BUILDINGS } from '@/systems/city-building-catalog';
-import { TRAINABLE_UNITS } from '@/systems/city-unit-catalog';
+import type { TrainableUnitEntry } from './production.types';
+import { BUILDINGS } from './buildings.catalog';
+import { TRAINABLE_UNITS } from './trainable-units.catalog';
 import { getTerminalCombatUnitReasons } from '@/domain/roster';
 import {
   type EraPacingProfile,
   getAuthoredTechPacingScope,
   getFrontierPacingProfile,
+  type PacingBand,
+  type PacingMetadata,
   requireEraPacingProfile,
+  type Tech,
   TECH_TREE,
 } from '@/domain/research';
 import { clamp } from '@/kernel/compare';

@@ -1,5 +1,5 @@
 import type { GameState } from '@/core/types';
-import { TECH_GRACE_UNITS } from '@/systems/city-unit-catalog';
+import { TECH_GRACE_UNITS } from '@/domain/production';
 
 /**
  * Legacy hard-resource queue grace. Compatibility normalization: scrubs stale

@@ -1,12 +1,17 @@
 import type { ResourceType, Tech } from '@/core/types';
 import type { AIStrategicRole } from '@/core/types/ai';
-import { BUILDINGS, TRAINABLE_UNITS, getTrainableUnit } from '@/systems/city-system';
-import { buildTechUnlockIndex, type TechUnlockIndex } from '@/systems/tech-unlock-index';
+import {
+  BUILDINGS,
+  buildTechUnlockIndex,
+  evaluateProductionPrerequisites,
+  getTrainableUnit,
+  type TechUnlockIndex,
+  TRAINABLE_UNITS,
+} from '@/domain/production';
 import { RESOURCE_DEFINITIONS } from '@/domain/resources';
 import { TECH_COST_DISCOUNTS, TECH_YIELD_MODIFIERS, type YieldKind } from '@/domain/research';
 import { UNIT_DEFINITIONS, UNIT_MODIFIERS } from '@/domain/roster';
 import { getBespokeTechValue } from './ai-tech-bespoke-value';
-import { evaluateProductionPrerequisites } from '@/systems/production-prerequisites';
 import { getAIStrategicRoles } from '@/systems/unit-strategic-roles';
 import { oncePerSize } from '@/kernel/memoize';
 

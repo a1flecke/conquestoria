@@ -5,7 +5,7 @@ import type { GameEvents, GameState, ProductionDropReason } from '@/core/types';
 import { CONCESSION_IMMUNITY_TURNS, getCityAppeaseCost } from '@/systems/faction-commands';
 import { REVOLT_UNREST_TURNS, BREAKAWAY_REVOLT_TURNS } from '@/systems/faction-unrest-model';
 import { hexKey } from '@/kernel/hex-utils';
-import { describeDroppedProductionItem } from '@/systems/city-production-presentation';
+import { describeDroppedProductionItem } from '@/domain/production';
 import type { NotificationSink } from './notification-sink';
 
 type FactionTransitionEvent =

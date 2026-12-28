@@ -1,7 +1,7 @@
 import type { WorkingState } from '@/core/working-state';
 import { requireIndex } from '@/kernel/record-entry';
 import type { City, GameEvents, GameMap, GameState, HexCoord, TerritoryFrontierState } from '@/core/types';
-import { BUILDINGS } from './city-system';
+import { BUILDINGS } from '@/domain/production';
 import { mapDistance, hexKey, mapHexesInRange, wrapHexCoord } from '@/kernel/hex-utils';
 import { MIN_CITY_CENTER_DISTANCE, isCityCenterTerrain, mapTileKeys } from '@/domain/world';
 import { resolveCivDefinition } from '@/domain/civs';

@@ -1,5 +1,5 @@
 import type { LegendaryWonderStartedIntelEntry } from '@/core/types';
-import { getLegendaryWonderDefinition } from '@/systems/legendary-wonder-definitions';
+import { getLegendaryWonderDefinition } from '@/domain/production';
 import type {
   LegendaryWonderPresentationEntry,
   LegendaryWonderVisibleState,

@@ -3,6 +3,7 @@ paths:
   - "src/systems/city-turn.ts"
   - "src/systems/city-production-*.ts"
   - "src/systems/production-cost-context.ts"
+  - "src/domain/production/**"
   - "src/systems/planning-system.ts"
   - "src/systems/city-system.ts"
   - "src/domain/research/era-resolution.queries.ts"
@@ -91,7 +92,7 @@ Enforced by `tests/systems/production-cost-context.test.ts`:
 
 | Rule | Why |
 |---|---|
-| Only `city-production-cost.ts` (owner), `city-turn.ts` (completion threshold) and `production-cost-context.ts` may reference `getProductionCostForItem`; the `city-system.ts` barrel re-exports it | the raw formula is not a gameplay entry point |
+| Only `production-cost.queries.ts` (owner), `city-turn.ts` (completion threshold) and `production-cost-context.ts` may reference `getProductionCostForItem` | the raw formula is not a gameplay entry point |
 | Only `minor-civ-economy-system.ts` may call `createProductionCostContext` | a minor civ has no `Civilization` record to derive one from — it supplies a synthetic tech band and local pressure era. This is the single documented exception |
 | No file that touches a production cost may write `era: <something>.era` | the acceptance criterion from #984 |
 

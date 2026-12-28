@@ -15,7 +15,8 @@ import { createEmptyOpponentAIState, isMinorCivAtWar, isOpponentChallenge, resol
 
 export type { GameState, SaveSlotMeta };
 import { drawNextCityName } from '@/systems/city-name-system';
-import { isCityCoastal, BUILDINGS, TRAINABLE_UNITS } from '@/systems/city-system';
+import { isCityCoastal } from '@/systems/city-system';
+import { BUILDINGS, TRAINABLE_UNITS } from '@/domain/production';
 import { INITIAL_CITY_FOCUS, INITIAL_CITY_MATURITY } from '@/systems/city-maturity-system';
 import { canonicalizeCityCoord, normalizeCityWorkClaims, recalculateTerritory } from '@/systems/city-territory-system';
 import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';

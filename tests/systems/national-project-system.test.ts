@@ -2,7 +2,8 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import type { GameState } from '@/core/types';
 import { getNationalProjectMultiplier, getNationalProjectCivYieldBonus, getReservedNationalProjectKeys } from '@/systems/national-project-system';
-import { chooseCircularManufacturingMaterial, getCircularManufacturingMaterial } from '@/systems/soft-material-terms';
+import { chooseCircularManufacturingMaterial } from '@/domain/production/soft-material-terms.commands';
+import { getCircularManufacturingMaterial } from '@/domain/production/soft-material-terms.queries';
 import { expireNationalProjects, normalizeNationalProjects, removeNationalProjectsHostedBy } from '@/systems/national-project-lapse';
 
 function makeState(overrides: Partial<GameState> = {}): GameState {

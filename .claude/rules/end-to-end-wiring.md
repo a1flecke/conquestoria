@@ -72,6 +72,6 @@ with test names is in `docs/rules-rationale/end-to-end-wiring.md`):
 - `Tech.unlocks` holds **effect text only** (`'Farms yield +1 food'`), never a bare building or unit name; names go in `unlocksUnits`/`unlocksBuildings` (enforced in `tech-unlocks-consistency.test.ts`).
 
 ## Production icons must be wired end-to-end
-- When you add an entry to `BUILDINGS` in `src/systems/city-building-catalog.ts` or to `TRAINABLE_UNITS` in `src/systems/city-unit-catalog.ts`, you MUST also add a matching entry to `PRODUCTION_ICONS` in `src/systems/city-production-presentation.ts` (#1008).
+- When you add an entry to `BUILDINGS` in `src/domain/production/buildings.catalog.ts` or to `TRAINABLE_UNITS` in `src/domain/production/trainable-units.catalog.ts`, you MUST also add a matching entry to `PRODUCTION_ICONS` in `src/domain/production/production-labels.view.ts` (#1008).
 - Icon-coverage tests in `tests/systems/city-system.test.ts` fail without it.
 - Legendary wonders intentionally fall through to `PRODUCTION_ICON_FALLBACK` (`'🏗️'`); they are not required to have entries in this map until a follow-up issue adds wonder-specific icons.

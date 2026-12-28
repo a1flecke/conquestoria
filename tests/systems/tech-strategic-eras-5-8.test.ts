@@ -9,7 +9,8 @@ import {
   getEmpireTechPercents,
   getCivRoutePartnerTechGold,
 } from '@/systems/tech-yield-system';
-import { foundCity, BUILDINGS } from '@/systems/city-system';
+import { foundCity } from '@/systems/city-system';
+import { BUILDINGS } from '@/domain/production/buildings.catalog';
 import { generateMap } from '@/engine/worldgen/map-generator';
 
 // #1304 (#420 child 3): the Era 5-8 flat and percentage yields now depend on what the player built, owns or traded.

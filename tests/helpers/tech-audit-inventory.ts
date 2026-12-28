@@ -49,8 +49,8 @@ const OWNER_EXCLUDED_PREFIXES = [
   'src/adapters/storage/', 'src/engine/persistence/', 'src/adapters/devtools/', 'src/engine/setup/scenario', 'src/adapters/audio/', 'src/adapters/renderer/', 'src/adapters/input/', 'src/application/presentation/',
 ];
 const OWNER_EXCLUDED_FRAGMENTS = [
-  'tech-definitions', 'tech-yield-definitions', 'tech-progression', 'city-building-catalog', 'city-unit-catalog',
-  'legendary-wonder-definitions', 'resource-definitions', 'wonder-codex', 'wonder-spectacle', 'pacing-model',
+  'tech-definitions', 'tech-yield-definitions', 'tech-progression', 'production/buildings.catalog', 'production/trainable-units.catalog',
+  'production/legendary-wonders.catalog', 'production/legendary-wonders.queries', 'resource-definitions', 'wonder-codex', 'wonder-spectacle', 'production/build-pacing', 'production/research-pacing',
   'unit-modifiers.catalog', 'src/core/types.ts', 'domain/research/tech.types', 'era-pacing-profiles', 'tech-pacing-scope', 'ai-tech-bespoke-value',
 ];
 

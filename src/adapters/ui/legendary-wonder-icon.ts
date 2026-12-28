@@ -1,6 +1,5 @@
 import { asSpriteMarkup, type SpriteMarkup } from '@/kernel/trusted-markup';
-import { getProductionIconForItem } from '@/systems/city-production-presentation';
-import { legendaryWonderIdFromQueueItem } from '@/systems/legendary-wonder-production';
+import { getProductionIconForItem, legendaryWonderIdFromQueueItem } from '@/domain/production';
 import { resolveAppAssetUrl } from '@/application/view-models/asset-url';
 import { getLegendaryWonderArtPath } from '@/application/view-models/legendary-wonder-art';
 

@@ -31,8 +31,8 @@ import {
   cityFollowsOwnFaith,
   getTrainableUnitsForCity,
   getTrainableUnitsForCiv,
-  TRAINABLE_UNITS,
 } from '@/systems/city-system';
+import { TRAINABLE_UNITS } from '@/domain/production';
 import { canFoundCityAt, getCityFoundingBlockers } from '@/systems/city-territory-system';
 import { getQueueableProductionForCity } from '@/systems/city-production-eligibility';
 import { isVisible, type KnownMap, type MajorCivView } from '@/domain/visibility';

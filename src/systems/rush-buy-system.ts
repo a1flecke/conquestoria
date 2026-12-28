@@ -12,7 +12,7 @@ import type { EventBus } from '@/kernel/event-bus';
 import { completeCityProductionItem } from './city-system';
 import { projectActiveProduction } from './production-decision';
 import { announceUnitProduction, completeUnitProduction } from './unit-production-completion';
-import { beginCityMaterialOccurrence, getCityMaterialProjection, spendActiveMaterialRecipe } from './city-production-materials';
+import { beginCityMaterialOccurrence, getCityMaterialProjection, spendActiveMaterialRecipe } from '@/domain/production';
 import {
   calculateCivEconomy,
   getProductionLabel,

@@ -30,7 +30,7 @@ import { getSubmarineRevealState, isVisible } from '@/domain/visibility';
 import { getInfiltrationTargetCity } from '@/systems/espionage-infiltration-target';
 import { getStrategicArsenal } from '@/systems/strategic-arsenal-system';
 import { evaluateUnitUpgrade, type UpgradeMissingRequirement } from '@/systems/unit-upgrade-system';
-import { TRAINABLE_UNITS } from '@/systems/city-system';
+import { TRAINABLE_UNITS } from '@/domain/production';
 import {
   canEstablishOutpost,
   formatImprovementYieldLabel,

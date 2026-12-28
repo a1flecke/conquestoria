@@ -1,8 +1,7 @@
 import type { GameState } from '@/core/types';
-import { BUILDINGS } from '@/systems/city-system';
+import { BUILDINGS, isLegendaryQueueItem } from '@/domain/production';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { TECH_TREE } from '@/domain/research';
-import { isLegendaryQueueItem } from '@/systems/legendary-wonder-production';
 import { hexKey } from '@/kernel/hex-utils';
 import { getCivilizationLiveness } from '@/domain/civs';
 import { invariantViolated } from './invariant-support';

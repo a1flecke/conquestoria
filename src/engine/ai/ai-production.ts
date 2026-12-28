@@ -1,11 +1,14 @@
 import { requireIndex } from '@/kernel/record-entry';
 import type { City, GameState, PersonalityTraits, UnitType } from '@/core/types';
 import type { AIStrategicRole } from '@/core/types/ai';
+import { getTrainableUnitsForCity, cityFollowsOwnFaith } from '@/systems/city-system';
 import {
   BUILDINGS,
-  getTrainableUnitsForCity,
-  cityFollowsOwnFaith,
-} from '@/systems/city-system';
+  evaluateMaterialFunding,
+  getCityMaterialProjection,
+  getMaterialRecipe,
+  syncCityMaterialCommitment,
+} from '@/domain/production';
 import { estimateCityBuildOutput } from '@/systems/city-work-system';
 import { resolveCompletionCarry } from '@/systems/city-turn';
 import { getAvailableTechs, resolveCivilizationEra } from '@/domain/research';
@@ -28,8 +31,6 @@ import { isSpyUnitType, UNIT_DEFINITIONS } from '@/domain/roster';
 import { canCompleteAirUnitProduction } from '@/systems/air-operations-system';
 import { enqueueCityProduction, removeCityProductionCommand, reorderCityProductionCommand, setIdleProduction } from '@/systems/planning-system';
 import { getQueueableProductionForCity } from '@/systems/city-production-eligibility';
-import { evaluateMaterialFunding, getMaterialRecipe } from '@/systems/resource-material-costs';
-import { getCityMaterialProjection, syncCityMaterialCommitment } from '@/systems/city-production-materials';
 import type { AIForceDemand } from './ai-unit-assignment';
 import { needsFreeQueue, standingSourcesAccept } from './ai-demand-sources';
 import {

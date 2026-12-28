@@ -1,20 +1,6 @@
-import type { Building, PacingBand, PacingContentType } from '@/core/types';
-import type { TRAINABLE_UNITS } from '@/systems/city-unit-catalog';
-import { ERA_PACING_PROFILES, getFrontierPacingProfile, requireEraPacingProfile } from '@/domain/research';
-
-export { ERA_PACING_PROFILES, getFrontierPacingProfile, requireEraPacingProfile };
-export {
-  getMetadataComplexityMultiplier,
-  getRecommendedTechCost,
-  getRecommendedTechTurnWindow,
-  getResearchOutputProfileForEra,
-  getResearchOutputProfileForTech,
-  isFirstRealUnlockTech,
-  isStarterPrerequisiteTech,
-  resolveEraRelativeCostBand,
-  resolveTechPacingBand,
-  type ResearchOutputProfile,
-} from '@/systems/research-pacing-model';
+import { getFrontierPacingProfile, type PacingBand, type PacingContentType } from '@/domain/research';
+import type { Building } from './production.types';
+import type { TRAINABLE_UNITS } from './trainable-units.catalog';
 
 const BAND_WINDOWS: Record<PacingBand, { early: [number, number]; late: [number, number] }> = {
   starter: { early: [2, 4], late: [2, 5] }, core: { early: [3, 5], late: [4, 7] }, specialist: { early: [4, 6], late: [5, 8] }, infrastructure: { early: [5, 8], late: [6, 10] }, 'power-spike': { early: [6, 9], late: [7, 11] }, marquee: { early: [10, 12], late: [10, 16] },

@@ -22,7 +22,7 @@ import {
   SAFE_MINOR_CIV_UNIT_TYPES,
 } from '@/systems/minor-civ-economy-system';
 import { getCivAvailableResources } from '@/domain/resources/resource-access.queries';
-import { TRAINABLE_UNITS } from '@/systems/city-system';
+import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
 import { hexKey } from '@/kernel/hex-utils';
 import { getWrappedHexNeighbors, hexNeighbors } from '@/kernel/deterministic-hex-plane';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';

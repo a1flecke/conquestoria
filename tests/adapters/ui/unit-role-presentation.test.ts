@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TRAINABLE_UNITS } from '@/systems/city-system';
+import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
 import { getUnitRolePresentation } from '@/adapters/ui/unit-role-presentation';
 
 describe('unit role presentation', () => {

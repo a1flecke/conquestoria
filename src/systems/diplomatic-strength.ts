@@ -13,7 +13,7 @@ import { requireIndex } from '@/kernel/record-entry';
  * - The viewer's own strength is its own authoritative units (nothing is hidden from oneself).
  */
 import type { Unit, UnitType } from '@/core/types';
-import { TRAINABLE_UNITS } from './city-system';
+import { TRAINABLE_UNITS } from '@/domain/production';
 import { getTechById } from '@/domain/research';
 import { isMilitaryUnitType, UNIT_CLASS_BY_TYPE, UNIT_DEFINITIONS } from '@/domain/roster';
 import {

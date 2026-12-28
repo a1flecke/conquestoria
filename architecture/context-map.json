@@ -202,13 +202,49 @@
       ]
     },
     {
+      "name": "production",
+      "holds": "what can be built and what it costs: building and unit catalogs, prerequisites, material costs, pacing",
+      "dependsOn": [
+        "civs",
+        "research",
+        "resources",
+        "roster"
+      ],
+      "files": [
+        "src/domain/production/approved-wonders.catalog.ts",
+        "src/domain/production/build-pacing.queries.ts",
+        "src/domain/production/buildings.catalog.ts",
+        "src/domain/production/city-materials.commands.ts",
+        "src/domain/production/city-materials.queries.ts",
+        "src/domain/production/index.ts",
+        "src/domain/production/legendary-wonders.catalog.ts",
+        "src/domain/production/legendary-wonders.queries.ts",
+        "src/domain/production/legendary-wonders.types.ts",
+        "src/domain/production/local-infrastructure.queries.ts",
+        "src/domain/production/material-recipes.commands.ts",
+        "src/domain/production/material-recipes.queries.ts",
+        "src/domain/production/prerequisites.queries.ts",
+        "src/domain/production/production-cost.queries.ts",
+        "src/domain/production/production-labels.view.ts",
+        "src/domain/production/production.types.ts",
+        "src/domain/production/research-pacing.queries.ts",
+        "src/domain/production/resource-advantages.queries.ts",
+        "src/domain/production/soft-material-terms.commands.ts",
+        "src/domain/production/soft-material-terms.queries.ts",
+        "src/domain/production/tech-unlocks.queries.ts",
+        "src/domain/production/trainable-units.catalog.ts",
+        "src/domain/production/wonder-queue.queries.ts"
+      ]
+    },
+    {
       "name": "superweapons",
       "holds": "strategic arsenal, launches, strikes",
       "dependsOn": [
         "civs",
         "research",
         "roster",
-        "visibility"
+        "visibility",
+        "production"
       ],
       "files": [
         "src/systems/strategic-arsenal-summary-presentation.ts",
@@ -222,34 +258,6 @@
       ]
     },
     {
-      "name": "production",
-      "holds": "what can be built and what it costs: building and unit catalogs, prerequisites, material costs, pacing",
-      "dependsOn": [
-        "civs",
-        "research",
-        "resources",
-        "roster"
-      ],
-      "files": [
-        "src/systems/approved-legendary-wonder-roster.ts",
-        "src/systems/city-building-catalog.ts",
-        "src/systems/city-local-infrastructure.ts",
-        "src/systems/city-production-cost.ts",
-        "src/systems/city-production-materials.ts",
-        "src/systems/city-production-presentation.ts",
-        "src/systems/city-unit-catalog.ts",
-        "src/systems/legendary-wonder-definitions.ts",
-        "src/systems/legendary-wonder-production.ts",
-        "src/systems/pacing-model.ts",
-        "src/systems/production-prerequisites.ts",
-        "src/systems/research-pacing-model.ts",
-        "src/systems/resource-advantages.ts",
-        "src/systems/resource-material-costs.ts",
-        "src/systems/soft-material-terms.ts",
-        "src/systems/tech-unlock-index.ts"
-      ]
-    },
-    {
       "name": "cities",
       "holds": "city state, growth, work, territory, queues, planning, national projects",
       "dependsOn": [
@@ -258,8 +266,8 @@
         "research",
         "resources",
         "networks",
-        "superweapons",
-        "production"
+        "production",
+        "superweapons"
       ],
       "files": [
         "src/systems/city-availability.ts",
@@ -341,6 +349,7 @@
         "networks",
         "roster",
         "visibility",
+        "production",
         "cities",
         "wonders"
       ],
@@ -393,8 +402,8 @@
         "networks",
         "roster",
         "visibility",
+        "production",
         "superweapons",
-        "cities",
         "units"
       ],
       "files": [
@@ -512,6 +521,7 @@
         "networks",
         "roster",
         "visibility",
+        "production",
         "cities",
         "wonders",
         "units",
@@ -562,6 +572,7 @@
         "resources",
         "roster",
         "visibility",
+        "production",
         "cities",
         "units",
         "diplomacy",
@@ -599,15 +610,15 @@
         "civs",
         "research",
         "resources",
+        "roster",
         "visibility",
-        "cities",
+        "production",
         "units",
         "diplomacy",
         "economy",
         "victory",
-        "minor-civs",
-        "roster",
-        "combat"
+        "combat",
+        "minor-civs"
       ],
       "files": [
         "src/systems/city-levy-system.ts",
@@ -767,8 +778,8 @@
         "research",
         "resources",
         "roster",
-        "superweapons",
         "production",
+        "superweapons",
         "cities",
         "wonders",
         "units",
@@ -862,17 +873,6 @@
   ],
   "leaving": [],
   "backlog": [
-    {
-      "from": "superweapons",
-      "to": "cities",
-      "imports": [
-        {
-          "from": "src/systems/strategic-launch-system.ts",
-          "to": "src/systems/city-system.ts",
-          "cut": "read-down"
-        }
-      ]
-    },
     {
       "from": "superweapons",
       "to": "combat",

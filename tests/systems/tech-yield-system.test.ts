@@ -20,7 +20,8 @@ import {
 import { TECH_COST_DISCOUNTS, TECH_YIELD_MODIFIERS } from '@/domain/research/tech-yield-definitions.catalog';
 import { getFoundingBonusFood } from '@/domain/research/founding-bonus.queries';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
-import { BUILDINGS, foundCity } from '@/systems/city-system';
+import { foundCity } from '@/systems/city-system';
+import { BUILDINGS } from '@/domain/production/buildings.catalog';
 import { calculateCityYields } from '@/systems/resource-system';
 import { generateMap } from '@/engine/worldgen/map-generator';
 import { hexKey } from '@/kernel/hex-utils';

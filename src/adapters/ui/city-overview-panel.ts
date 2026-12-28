@@ -7,7 +7,7 @@ import { calculateProjectedCityYields } from '@/systems/city-work-system';
 import { getTopUnrestLever } from '@/systems/unrest-guidance';
 import { unrestRecommendationCopy } from '@/adapters/ui/unrest-guidance-copy';
 import { createGameButton } from '@/adapters/ui/ui-kit';
-import { getProductionDisplayName, getProductionIconForItem } from '@/systems/city-production-presentation';
+import { getProductionDisplayName, getProductionIconForItem } from '@/domain/production';
 import type { CityOverviewPanelCallbacks } from '@/application/panel-views-port';
 
 type SortKey = 'name' | 'population' | 'unrest' | 'production';

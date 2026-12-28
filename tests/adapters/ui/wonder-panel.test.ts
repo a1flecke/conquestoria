@@ -72,7 +72,7 @@ describe('wonder-panel', () => {
       // render time (strategy-game-mechanics.md: "existing seeded projects should
       // refresh definition-backed descriptions... so panels cannot drift from the
       // roster"), so this mock description is not what actually renders — the real
-      // text (asserted below) comes from legendary-wonder-definitions.ts's
+      // text (asserted below) comes from legendary-wonders.catalog.ts's
       // complete-pilgrimage-route step, fixed in #432 to drop the misleading
       // "pilgrimage" flavor text. Kept here for readability of the fixture shape only.
       { id: 'complete-pilgrimage-route', description: 'Establish a trade route.', completed: false },

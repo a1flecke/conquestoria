@@ -1,6 +1,8 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
-import { createProductionCostContext, processCity, BUILDINGS, getAvailableBuildings } from '@/systems/city-system';
+import { processCity, getAvailableBuildings } from '@/systems/city-system';
+import { createProductionCostContext } from '@/domain/production/production-cost.queries';
+import { BUILDINGS } from '@/domain/production/buildings.catalog';
 import { applyBuildingCI, createEspionageCivState, processEspionageTurn } from '@/systems/espionage-system';
 import { createSimulationRng } from '@/kernel/simulation-rng';
 import { EventBus } from '@/kernel/event-bus';

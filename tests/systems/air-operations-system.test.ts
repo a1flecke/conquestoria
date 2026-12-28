@@ -5,7 +5,7 @@ import { assertAirBaseIntegrity, assertCargoReciprocity } from '../helpers/save-
 import { isBasedAirUnit } from '@/systems/air-base-state';
 import { describe, expect, it } from 'vitest';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
-import { TRAINABLE_UNITS } from '@/systems/city-system';
+import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
 import {
   baseNewAirUnit,
   canCompleteAirUnitProduction,

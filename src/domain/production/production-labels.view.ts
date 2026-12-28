@@ -1,7 +1,7 @@
-import type { DroppedProductionItem } from '@/core/types';
-import { BUILDINGS } from './city-building-catalog';
-import { TRAINABLE_UNITS } from './city-unit-catalog';
-import { getLegendaryWonderDisplayName, getLegendaryWonderQueueItemMetadata } from './legendary-wonder-production';
+import type { DroppedProductionItem } from './production.types';
+import { BUILDINGS } from './buildings.catalog';
+import { TRAINABLE_UNITS } from './trainable-units.catalog';
+import { getLegendaryWonderDisplayName, getLegendaryWonderQueueItemMetadata } from './wonder-queue.queries';
 
 /**
  * Production presentation (#1008): icons, display names and dropped-item copy.

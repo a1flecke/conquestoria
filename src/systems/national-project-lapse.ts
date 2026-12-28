@@ -1,6 +1,6 @@
 import type { GameState } from '@/core/types';
 import { withCity } from '@/domain/civs';
-import { BUILDINGS } from '@/systems/city-system';
+import { BUILDINGS } from '@/domain/production';
 import { resolveCivilizationEra } from '@/domain/research';
 import { fitAircraftToBases } from './air-base-loss';
 

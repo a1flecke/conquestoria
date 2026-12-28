@@ -31,7 +31,7 @@ import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { createUnit, resetUnitTurn } from '@/systems/unit-lifecycle';
 import { completeUnitProduction } from '@/systems/unit-production-completion';
 import { applyWorkerAction, FOREST_FARM_PRODUCTION_BONUS } from '@/systems/worker-action-system';
-import { applyProductionBonus } from '@/systems/city-system';
+import { applyProductionBonus } from '@/domain/production/production-cost.queries';
 
 function makeCity(overrides?: Partial<City>): City {
   return {

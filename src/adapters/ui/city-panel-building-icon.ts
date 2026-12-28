@@ -1,6 +1,6 @@
 import { requireIndex } from '@/kernel/record-entry';
 import { escapeHtmlAttr } from '@/kernel/html-safety';
-import { PRODUCTION_ICON_FALLBACK } from '@/systems/city-production-presentation';
+import { PRODUCTION_ICON_FALLBACK } from '@/domain/production';
 import type { SpriteArt, UnitIconSource } from '@/application/ports';
 import { asSpriteMarkup, type SpriteMarkup } from '@/kernel/trusted-markup';
 import { productionIconHtml } from './legendary-wonder-icon';

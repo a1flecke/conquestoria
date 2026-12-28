@@ -1,11 +1,10 @@
 // The city panel's production area: fuel, idle conversion, the item being built and the queue behind it.
 import { appendElement, appendMarkup, appendStyledButton, appendText, appendSlot } from '@/adapters/ui/dom-text';
 import { requireIndex } from '@/kernel/record-entry';
-import { getProductionDisplayName } from '@/systems/city-production-presentation';
+import { getCityMaterialProjection, getProductionDisplayName } from '@/domain/production';
 import { getCityFuelStatus, RESOURCE_DEFINITIONS } from '@/domain/resources';
 import { getRushBuyQuote } from '@/systems/economy-system';
 import { getIdleProductionDecision, getProductionDecision, getQueueMoveConsequence } from '@/systems/production-decision';
-import { getCityMaterialProjection } from '@/systems/city-production-materials';
 import { getCityMaterialQueueRows, getMaterialGoodPresentation } from '@/systems/resource-reserve-presentation';
 import type { getLegendaryWonderPresentationForCity } from '@/systems/legendary-wonder-presentation';
 import type { SpriteArt } from '@/application/ports';

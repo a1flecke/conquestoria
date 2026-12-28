@@ -1,16 +1,16 @@
-import { fixtureValue } from '../helpers/fixture-value';
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { getApprovedM4LegendaryWonderRoster } from '@/systems/approved-legendary-wonder-roster';
+import { getApprovedM4LegendaryWonderRoster } from '@/domain/production/approved-wonders.catalog';
 import {
   cloneLegendaryWonderDefinition,
   getLateEraWonderTechRequirements,
   getLegendaryWonderDefinitions,
-} from '@/systems/legendary-wonder-definitions';
-import type { LegendaryWonderDefinition } from '@/core/types';
+} from '@/domain/production/legendary-wonders.queries';
+import type { LegendaryWonderDefinition } from '@/domain/production/legendary-wonders.types';
 import { RESOURCE_DEFINITIONS } from '@/domain/resources/resource-definitions.catalog';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 
-describe('legendary-wonder-definitions', () => {
+describe('legendary wonder definitions', () => {
   it('clones tactical effect arrays and their nested role lists', () => {
     const definition: LegendaryWonderDefinition = {
       id: 'tactical-clone-test',

@@ -6,7 +6,7 @@ import { workingStateOf, type WorkingState } from '@/core/working-state';
 import type { GameState, HexCoord, UnitType } from '@/core/types';
 import { isMajorCivOwner } from '@/kernel/owner-kind';
 import { mapHexesInRange, mapNeighbors } from '@/kernel/hex-utils';
-import { TRAINABLE_UNITS } from '@/systems/city-unit-catalog';
+import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
 import { makeMajorPeace } from '@/systems/diplomacy-system';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { buildSpawnPlacementIndex, isLegalSpawnTile } from '@/systems/unit-spawn-placement';

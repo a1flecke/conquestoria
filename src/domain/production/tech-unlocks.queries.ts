@@ -16,11 +16,11 @@
  * prerequisite list (a definition's `required` in `evaluateProductionPrerequisites`), entries keep catalogue order,
  * and the index holds references to the catalogue entries themselves — never copies.
  */
-import { BUILDINGS } from './city-building-catalog';
-import { TRAINABLE_UNITS } from './city-unit-catalog';
+import { BUILDINGS } from './buildings.catalog';
+import { TRAINABLE_UNITS } from './trainable-units.catalog';
 import { TECH_TREE } from '@/domain/research';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { getRequiredTechIds } from './production-prerequisites';
+import { getRequiredTechIds } from './prerequisites.queries';
 import { oncePerSize } from '@/kernel/memoize';
 
 /** The catalogue's own entry types, so this module adds no new importer of the `src/core/types.ts` barrel (#1361). */

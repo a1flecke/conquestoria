@@ -18,7 +18,7 @@ import {
   resourceGoodId,
 } from '@/domain/resources';
 import { getMarketOffersForBuyer } from '@/systems/resource-market-offers';
-import { getCityMaterialProjection } from '@/systems/city-production-materials';
+import { getCityMaterialProjection } from '@/domain/production';
 import { getTradeRouteQuote } from '@/systems/trade-route-economy';
 import { getTradeRouteEligibility, resolveTradeOrigin } from '@/systems/trade-route-contract';
 import { getEntitledRouteDanger, getTradeDangerFacts } from '@/systems/trade-danger-adapters';

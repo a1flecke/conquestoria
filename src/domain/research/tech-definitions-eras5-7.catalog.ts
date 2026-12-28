@@ -26,7 +26,7 @@ const ERA_5_TECHS: Tech[] = [
     unlocks: ['+1 gold per active trade route'], unlocksBuildings: ['guildhall'], era: 5 },
   // Trade Routes Overhaul (#553): cost raised 100 -> 185 because adding unlocksUnits
   // forces this tech's pacing band to 'marquee' (resolveEraRelativeCostBand in
-  // pacing-model.ts), which raises its target research window to 10-16 turns; at cost
+  // build-pacing.queries.ts), which raises its target research window to 10-16 turns; at cost
   // 100 it resolved in 8 turns, tripping the pacing-audit outlier gate. 185 lands at the
   // window midpoint. See balance-pacing-and-tech.md's Pacing Regression Prevention rule.
   { id: 'colonial-trade', name: 'Colonial Trade', track: 'economy', cost: 435,
@@ -157,7 +157,7 @@ const ERA_6_TECHS: Tech[] = [
     unlocks: ['Stock Exchange unlocked'], unlocksBuildings: ['stock_exchange'], era: 6 },
   // Trade Routes Overhaul (#553 MR2/4) — cost bumped 120 → 225. unlocksUnits forces this
   // tech into the 'marquee' pacing band (see resolveEraRelativeCostBand in
-  // pacing-model.ts), which raises its target research window to 10-16 turns; at cost
+  // build-pacing.queries.ts), which raises its target research window to 10-16 turns; at cost
   // 120 it resolved in 8 turns, tripping the pacing-audit outlier gate. 225 is the
   // audit's recommendedCost. See balance-pacing-and-tech.md's Pacing Regression Prevention rule.
   { id: 'mercantilism', name: 'Mercantilism', track: 'economy', cost: 745,

@@ -6,7 +6,7 @@ import { applyAIProductionWithReport, chooseAIIdleProductionMode, generateAIProd
 import { applyAIProduction } from '../../helpers/ai-production';
 import { EventBus } from '@/kernel/event-bus';
 import { processTurn } from '@/engine/turn/turn-manager';
-import { BUILDINGS } from '@/systems/city-system';
+import { BUILDINGS } from '@/domain/production/buildings.catalog';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { grantTestResourceAccess } from '../../helpers/resource-access-fixtures';
 import { getAvailableTechs } from '@/domain/research/tech.queries';

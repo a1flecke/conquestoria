@@ -145,7 +145,7 @@ export const TECH_TREE_ERAS_1_4: Tech[] = [
   // the era-1-specific "cost <= 25 -> starter" short-circuit in resolveTechPacingBand would
   // otherwise misclassify them as mandatory-rush starter techs once their cost was corrected
   // downward by the MR13/#481 Part E retune — they are deliberately off the critical path
-  // (espionage is optional early), which tests/systems/pacing-model.test.ts explicitly guards.
+  // (espionage is optional early), which tests/domain/production/build-pacing.queries.test.ts explicitly guards.
   { id: 'espionage-scouting', name: 'Scouting Networks', track: 'espionage', cost: 20, prerequisites: [], unlocks: ['Recruit spies', 'Passive city surveillance', 'Scout Area mission', 'Monitor Troops mission'], unlocksUnits: ['spy_scout'], unlocksBuildings: ['safehouse'], era: 1,
     pacing: { band: 'core', role: 'optional-early-espionage', impact: 1, scope: 'empire', snowball: 1, urgency: 0.9, situationality: 1.15, unlockBreadth: 1.1 } },
   { id: 'lookouts', name: 'Lookouts', track: 'espionage', cost: 20, prerequisites: ['espionage-scouting'], unlocks: [], unlocksUnits: ['scout_hound'], era: 1,

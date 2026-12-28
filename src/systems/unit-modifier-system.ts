@@ -11,7 +11,7 @@ import {
 } from '@/domain/roster';
 import { hasFoughtRecently, healUnit } from './unit-healing';
 import { getPromotionHealBonus, getPromotionStrength, type PromotionSituation } from './unit-promotions';
-import { getLocalCityHealingBonus } from './city-system';
+import { getLocalCityHealingBonus } from '@/domain/production';
 import { getRestAvailability } from './supply-combat';
 import { getActiveNationalProjectsForCiv } from './national-project-system';
 import { getTacticalFortOccupantHealingBonus } from './legendary-wonder-tactical-effects';

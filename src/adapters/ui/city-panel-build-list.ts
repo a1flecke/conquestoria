@@ -1,10 +1,8 @@
 // The city panel's lists: the buildings already standing, and everything that can be (or cannot yet be) built.
 // The panel decides what is listed and wires the buttons; this renders them.
 import { appendElement, appendMarkup, appendStyledButton, appendText, appendSlot } from '@/adapters/ui/dom-text';
-import { BUILDINGS } from '@/systems/city-system';
+import { BUILDINGS, getResourceAdvantagesForItem, selectSoftMaterialTerms } from '@/domain/production';
 import { RESOURCE_DEFINITIONS } from '@/domain/resources';
-import { getResourceAdvantagesForItem } from '@/systems/resource-advantages';
-import { selectSoftMaterialTerms } from '@/systems/soft-material-terms';
 import { getMaterialGoodPresentation } from '@/systems/resource-reserve-presentation';
 import { getNationalProjectMultiplier } from '@/systems/national-project-system';
 import { getActiveArmsControlCap, getStrategicArsenal, getStrategicArsenalCapacity } from '@/systems/strategic-arsenal-system';

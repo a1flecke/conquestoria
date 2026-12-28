@@ -8,7 +8,7 @@ import { BUILDING_ART, BUILDING_ART_IDS, getBuildingArtPath } from '@/adapters/r
 import { buildBuildingArtSvg } from '@/adapters/renderer/buildings/building-art-sprite';
 import { BUILDING_SPRITE_CATALOG } from '@/adapters/renderer/sprites/sprite-catalog';
 import { derivePalette } from '@/adapters/renderer/sprites/sprite-system';
-import { BUILDINGS } from '@/systems/city-system';
+import { BUILDINGS } from '@/domain/production/buildings.catalog';
 import { getAnimatedBuildingIconHtml } from '@/adapters/ui/city-panel-building-icon';
 import { getUnpaintedBuildingId } from '../../../helpers/unpainted-buildings';
 

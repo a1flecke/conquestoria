@@ -4,13 +4,9 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import type { City, } from '@/core/types';
-import {
-  TRAINABLE_UNITS,
-  foundCity,
-  getProductionCostForItem,
-  getSettlerProductionCost,
-  processCity,
-} from '@/systems/city-system';
+import { foundCity, processCity } from '@/systems/city-system';
+import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
+import { getProductionCostForItem, getSettlerProductionCost } from '@/domain/production/production-cost.queries';
 import { ECONOMY_RULES, getRushBuyQuote } from '@/systems/economy-system';
 import { canUpgradeUnit, evaluateUnitUpgrade } from '@/systems/unit-upgrade-system';
 import { processAIResourceMarketplace } from '@/engine/ai/ai-resource-marketplace';

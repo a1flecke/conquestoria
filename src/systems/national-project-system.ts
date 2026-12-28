@@ -1,5 +1,5 @@
 import type { GameState, ResourceYield } from '@/core/types';
-import { BUILDINGS } from '@/systems/city-system';
+import { BUILDINGS } from '@/domain/production';
 import { getOwnedCityCount } from '@/domain/civs';
 import { resolveCivilizationEra } from '@/domain/research';
 import { getGrandContestCivBonus } from './grand-contest-prizes';

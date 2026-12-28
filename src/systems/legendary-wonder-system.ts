@@ -1,22 +1,17 @@
 import type { WorkingState } from '@/core/working-state';
 import { requireIndex } from '@/kernel/record-entry';
 import { getMajorCiv, resolveCivDefinition, withCity, withMajorCiv } from '@/domain/civs';
-import type {
-  City,
-  Civilization,
-  GameState,
-  LegendaryWonderDefinition,
-  LegendaryWonderProject,
-  ResourceType,
-  ResourceYield,
-} from '@/core/types';
-import { EventBus } from '@/kernel/event-bus';
+import type { City, Civilization, GameState, LegendaryWonderProject, ResourceType, ResourceYield } from '@/core/types';
 import {
+  beginCityMaterialOccurrence,
   getLegendaryWonderDefinition,
   getLegendaryWonderDefinitions,
+  type LegendaryWonderDefinition,
   readLegendaryWonderDefinition,
   readLegendaryWonderDefinitions,
-} from '@/systems/legendary-wonder-definitions';
+  syncCityMaterialCommitment,
+} from '@/domain/production';
+import { EventBus } from '@/kernel/event-bus';
 import { applyResearchBonus, getTechById } from '@/domain/research';
 import { applyResearchCompletionConsequences } from '@/systems/tech-completion-system';
 import { mapDistance } from '@/kernel/hex-utils';
@@ -30,7 +25,6 @@ import {
 } from '@/systems/legendary-wonder-intel';
 import { countLegendaryWonderDiscoverySites, getLegendaryWonderMilitaryQuestProgress } from '@/systems/legendary-wonder-history';
 import { getActiveResourceSourceCount, getCivAvailableResources } from '@/domain/resources';
-import { beginCityMaterialOccurrence, syncCityMaterialCommitment } from '@/systems/city-production-materials';
 
 export type LegendaryWonderBlocker =
   | { kind: 'quest-incomplete'; incompleteStepIds: string[] }

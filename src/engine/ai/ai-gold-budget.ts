@@ -2,7 +2,7 @@ import type { City, GameState, Unit } from './ai-game-records';
 import { hexKey } from '@/kernel/hex-utils';
 import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
 import { getMajorCiv, getOwnedCities } from '@/domain/civs';
-import { getCatalogProductionCost, TRAINABLE_UNITS } from '@/systems/city-system';
+import { getCatalogProductionCost, TRAINABLE_UNITS } from '@/domain/production';
 import {
   calculateCivEconomy, calculateMaintenance, getRushBuyQuote, type EconomyProjection,
 } from '@/systems/economy-system';

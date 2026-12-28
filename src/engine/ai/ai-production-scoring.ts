@@ -2,7 +2,7 @@ import type { ResearchScoringBaseline } from '@/systems/research-output-system';
 import { draftOf } from '@/kernel/immutability';
 import type { City } from '@/core/types';
 import type { GameState, TrainableUnitEntry } from './ai-perception';
-import { BUILDINGS, TRAINABLE_UNITS } from '@/systems/city-system';
+import { BUILDINGS, TRAINABLE_UNITS } from '@/domain/production';
 import { getAllWorldRaceKinds, getWorldRaceDefinition } from '@/systems/world-race-definitions';
 import { hasCompletedWorldRaceComponent } from '@/systems/world-race-system';
 import {
