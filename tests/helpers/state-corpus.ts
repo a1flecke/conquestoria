@@ -97,13 +97,13 @@ let version: string | undefined;
 // Keep undefined keys intact. JSON belongs at the load boundary being tested.
 // `yarn test:profile:default` (CI_SHARD_PROFILE=1) never loads a saved round: CI has none, so a profile that did would
 // record campaign times CI never sees.
-export function* corpusSnapshots(scenario: Scenario, cacheRoot = '.vite/corpus') {
+export function* corpusSnapshots(scenario: Scenario, cacheRoot = '.vite/corpus', rounds = corpusPlan.rounds) {
   const dir = cacheRoot + '/' + (version ??= fingerprint());
   mkdirSync(dir, { recursive: true });
   const reuseSaved = process.env.CI_SHARD_PROFILE !== '1';
   let state: GameState | undefined;
   let previous = 0;
-  for (const round of corpusPlan.rounds) {
+  for (const round of rounds) {
     const path = dir + '/' + scenario.seed + '-' + round;
     if (reuseSaved && existsSync(path)) {
       state = deserialize(readFileSync(path)) as GameState;

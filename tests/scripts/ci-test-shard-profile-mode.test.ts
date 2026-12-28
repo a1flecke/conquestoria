@@ -42,7 +42,7 @@ describe('#1075 CI shard profile mode', () => {
     const cacheRoot = mkdtempSync(join(tmpdir(), 'conquestoria-corpus-cache-'));
     temporaryDirectories.push(cacheRoot);
     const firstRound = () => {
-      for (const { state } of corpusSnapshots(corpusCases[0], cacheRoot)) return state;
+      for (const { state } of corpusSnapshots(corpusCases[0], cacheRoot, [1])) return state;
       throw new Error('the campaign has no rounds');
     };
 
