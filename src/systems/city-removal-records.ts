@@ -3,6 +3,7 @@ import type { EventBus } from '@/kernel/event-bus';
 import { resolveAirBaseLoss } from './air-base-loss';
 import { releaseCityMaterialCommitment } from './city-production-materials';
 import { handleCityLeftCiv } from './crisis-lifecycle';
+import { handleCityLeftForEventChains } from './event-chain-lifecycle';
 import { cancelInvalidNetworkPlans } from '@/domain/networks';
 import { recallSpiesFromRemovedCity } from './spy-city-transitions';
 import { removeNationalProjectsHostedBy } from './national-project-lapse';
@@ -10,8 +11,8 @@ import { removeNationalProjectsHostedBy } from './national-project-lapse';
 /**
  * Razing and siege destruction share this transition. Release commitments, projects, faith and wonder records,
  * recall spies, and resolve based aircraft while the city still exists. Remove the city and its roster entry
- * together, then update network plans and active crises against the remaining cities. Attribution and territory
- * belong to the action that caused the destruction.
+ * together, then update network plans, active crises and event chains against the remaining cities.
+ * Attribution and territory belong to the action that caused the destruction.
  */
 export function removeDestroyedCity(state: GameState, cityId: string, bus?: EventBus): GameState {
   const city = state.cities[cityId];
@@ -28,7 +29,8 @@ export function removeDestroyedCity(state: GameState, cityId: string, bus?: Even
       [city.owner]: { ...owner, cities: owner.cities.filter(id => id !== cityId) },
     } : released.civilizations,
   }).state;
-  return handleCityLeftCiv(afterRemoval, cityId, bus);
+  const afterCrises = handleCityLeftCiv(afterRemoval, cityId, bus);
+  return handleCityLeftForEventChains(afterCrises, cityId, bus);
 }
 
 function releaseCityRecords(state: GameState, cityId: string): GameState {
