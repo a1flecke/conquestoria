@@ -9,7 +9,7 @@ import { getAirBasePosition, getLegalRebaseDestinations } from '@/systems/air-ba
 import { getLegalAirMissionTargets } from '@/systems/air-operations-system';
 import { getAirMissionDenial, getAirReadinessStatus } from '@/systems/air-readiness';
 import { getVisibility } from '@/systems/fog-of-war';
-import { updateAndRefreshVisibility } from '@/systems/last-seen-presentation';
+import { updateAndRefreshVisibility } from '@/systems/civ-vision-refresh';
 import { entryOf } from '@/kernel/record-entry';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { observedInterceptThreat } from './ai-air-cover';

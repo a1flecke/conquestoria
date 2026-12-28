@@ -11,8 +11,7 @@ import {
   applySatelliteSurveillance,
   applyMassSurveillanceReveal,
 } from '@/systems/fog-of-war';
-import { getActiveNationalProjectsForCiv } from '@/systems/national-project-system';
-import { getVisionBonus } from '@/systems/unit-modifier-system';
+import { createUnitVisionBonus } from '@/systems/civ-vision-refresh';
 import { withCivilizationContactsFromVisibility } from '@/systems/discovery-system';
 import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
 import type { CivTurn, CivRoster } from './types';
@@ -29,14 +28,13 @@ export function refreshCivVision(state: GameState, turn: CivTurn, roster: CivRos
   {
     const live = newState.civilizations[civId];
     if (!live) return newState;
-    const visionCompletedTechs = live.techState.completed;
-    const visionActiveNPs = getActiveNationalProjectsForCiv(newState, civId);
+    const techAndProjectBonus = createUnitVisionBonus(newState, civId);
     const { visibility: visionAfterUpdate } = updateVisibility(
       live.visibility,
       civUnits,
       newState.map,
       cityPositions,
-      unit => getVisionBonus(unit.type, visionCompletedTechs, visionActiveNPs) + getNetworkUnitVisionBonus(newState, unit.id),
+      unit => techAndProjectBonus(unit) + getNetworkUnitVisionBonus(newState, unit.id),
       getCivCityVisionBonus(newState, civId),
     );
     newState = withMajorCiv(newState, civId, current => ({ ...current, visibility: visionAfterUpdate }));

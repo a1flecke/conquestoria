@@ -9,7 +9,7 @@ import { processTurn } from '@/engine/turn/turn-manager';
 import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/engine/setup/game-state';
 import { createUnit } from '@/systems/unit-lifecycle';
-import { BEAST_OWNER } from '@/systems/beast-system';
+import { BEAST_OWNER } from '@/kernel/owner-kind';
 import { hexKey } from '@/kernel/hex-utils';
 import {
   diagnoseComputerPlayerRoundStalls,

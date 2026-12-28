@@ -1,6 +1,7 @@
 ---
 paths:
   - "src/systems/*wonder*"
+  - "src/domain/world/natural-wonders*"
   - "src/systems/wonder-codex/**"
   - "src/systems/wonder-spectacle/**"
   - "src/systems/city-territory-system.ts"
@@ -37,7 +38,7 @@ the *current* roster, so a new wonder is checked automatically. The examples and
 
 - **A wonder's name must not match a building, tech or trainable unit** (`BUILDINGS`, `tech-definitions-eras*.ts`,
   `TRAINABLE_UNITS`). A tech sharing its building's name is a deliberate, unflagged convention. Enforced by
-  `wonder-definitions.test.ts`.
+  `natural-wonders.catalog.test.ts`.
 
 ## research_count Quest Steps
 

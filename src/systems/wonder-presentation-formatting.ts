@@ -1,5 +1,5 @@
 import type { ResourceYield } from '@/core/types';
-import { getWonderDefinition } from '@/systems/wonder-definitions';
+import { getWonderDefinition } from '@/domain/world';
 
 function formatWonderYieldSummary(yields: ResourceYield): string {
   const parts = [

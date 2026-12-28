@@ -1,6 +1,6 @@
 import type { GameState, HexCoord } from '@/core/types';
 import { resolveTilePresentationForViewer } from '@/application/view-models/tile-presentation';
-import { getWonderDefinition } from '@/systems/wonder-definitions';
+import { getWonderDefinition } from '@/domain/world';
 import { wrapHexCoord } from '@/kernel/hex-utils';
 
 export interface NaturalWonderAudioFocus {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CANVAS_WONDER_SPECTACLE_PRIMITIVES } from '@/adapters/renderer/wonders/natural-wonder-effects-renderer';
-import { WONDER_DEFINITIONS } from '@/systems/wonder-definitions';
+import { WONDER_DEFINITIONS } from '@/domain/world/natural-wonders.catalog';
 import { getWonderCodexContent } from '@/systems/wonder-codex/content';
 import {
   getNaturalWonderSpectacleRecipes,

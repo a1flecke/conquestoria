@@ -28,7 +28,10 @@ export {
   withMapTileKeyCache,
 } from './map-tile-keys.queries';
 export { isValidStartTile } from './map-validation.queries';
+export { getWonderDefinition, WONDER_DEFINITIONS } from './natural-wonders.catalog';
+export { getWonderVisionBonus, getWonderYieldBonus } from './natural-wonders.queries';
 export { NEW_WORLD_START_POSITIONS } from './new-world-start-anchors.catalog';
+export { resolveTileHasRail } from './rail.queries';
 export { applyRiversToMap, generateRivers } from './rivers.commands';
 export { getRiverDefensePenalty, getRiverYieldBonus, isRiverBetween } from './rivers.queries';
 export { assignStartsByPreference } from './start-preferences.queries';

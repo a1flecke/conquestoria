@@ -24,7 +24,7 @@ import {
   type TerritoryResolution,
 } from '@/systems/city-territory-system';
 import { isCityCenterTerrain, MIN_CITY_CENTER_DISTANCE } from '@/domain/world/city-sites.queries';
-import { WONDER_DEFINITIONS } from '@/systems/wonder-definitions';
+import { WONDER_DEFINITIONS } from '@/domain/world/natural-wonders.catalog';
 import { owned, ownedAll } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });

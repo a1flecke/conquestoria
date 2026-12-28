@@ -1,5 +1,5 @@
 import { entryOf, requireIndex } from '@/kernel/record-entry';
-import { getMajorCiv, getOwnedUnits, withMajorCiv } from '@/domain/civs';
+import { getMajorCiv, withMajorCiv } from '@/domain/civs';
 import type {
   City,
   GameState,
@@ -9,14 +9,11 @@ import type {
   LastSeenTilePresentation,
   LastSeenUnitPresentation,
 } from '@/core/types';
-import { applyReconReveals, isFog, updateVisibility, getCivCityVisionBonus } from '@/systems/fog-of-war';
+import { isFog } from '@/systems/fog-of-war';
 import type { VisibilityUpdate } from '@/systems/fog-of-war';
 import { isUnitConcealedFrom } from '@/systems/concealment';
-import { getActiveNationalProjectsForCiv } from '@/systems/national-project-system';
-import { getVisionBonus } from '@/systems/unit-modifier-system';
-import { resolveTileHasRail } from '@/systems/road-network';
 import { hexKey, wrapHexCoord } from '@/kernel/hex-utils';
-import { mapTileCoordKeys, mapTileKeys } from '@/domain/world';
+import { mapTileCoordKeys, mapTileKeys, resolveTileHasRail } from '@/domain/world';
 import { canInspectUnitForViewer } from './viewer-intel';
 import { getVisibleUnitsForPlayer } from './espionage-stealth';
 import { isRecord } from '@/kernel/guards';
@@ -316,26 +313,4 @@ export function seeTilesWithOtherEyes(
     lastSeen[key] = createLastSeenTilePresentation(state, viewerId, { ...tile, coord: { ...coord } });
   }
   return withMajorCiv(state, viewerId, current => ({ ...current, visibility: { ...current.visibility, tiles, lastSeen } }));
-}
-
-export function updateAndRefreshVisibility(state: GameState, civId: string): GameState {
-  const civ = state.civilizations[civId];
-  if (!civ?.visibility) return state;
-  const units = getOwnedUnits(state, civId);
-  const cityPositions = civ.cities
-    .map(id => state.cities[id]?.position)
-    .filter((p): p is HexCoord => p !== undefined);
-  const activeNPs = getActiveNationalProjectsForCiv(state, civId);
-  const update = updateVisibility(
-    civ.visibility,
-    units,
-    state.map,
-    cityPositions,
-    unit => getVisionBonus(unit.type, civ.techState.completed, activeNPs),
-    getCivCityVisionBonus(state, civId),
-  );
-  let next: GameState = withMajorCiv(state, civId, current => ({ ...current, visibility: update.visibility }));
-  next = refreshLastSeenPresentationsForCiv(next, civId, update);
-  next = applyReconReveals(next, civId);
-  return next;
 }

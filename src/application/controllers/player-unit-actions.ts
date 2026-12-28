@@ -18,7 +18,7 @@ import { applyOpportunisticWarPenaltyIfCrisisStruck } from '@/systems/crisis-int
 import { foundCityInState } from '@/systems/city-founding-system';
 import { formatCityFoundingBlockerMessage, getCityFoundingBlockers } from '@/systems/city-territory-system';
 import { applyUnitUpgradeToState } from '@/systems/unit-upgrade-system';
-import { updateAndRefreshVisibility } from '@/systems/last-seen-presentation';
+import { updateAndRefreshVisibility } from '@/systems/civ-vision-refresh';
 import { withCivilizationContactsFromVisibility } from '@/systems/discovery-system';
 import { emitMinorCivLeagueNotices } from '@/systems/minor-civ-league-presentation';
 import type { PlayerActionController, PlayerActionControllerDeps } from './player-action-shared';

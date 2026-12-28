@@ -4,8 +4,7 @@ import type { EventBus } from '@/kernel/event-bus';
 import type { GameState, HexCoord, HexTile } from '@/core/types';
 import type { VillageOutcomeType } from '@/core/types/world';
 import { getCivCityVisionBonus, updateVisibility } from '@/systems/fog-of-war';
-import { getActiveNationalProjectsForCiv } from '@/systems/national-project-system';
-import { getVisionBonus } from '@/systems/unit-modifier-system';
+import { createUnitVisionBonus } from '@/systems/civ-vision-refresh';
 import { withCivilizationContactsFromVisibility } from '@/systems/discovery-system';
 import { cancelInvalidNetworkPlans } from '@/domain/networks';
 import { hexKey } from '@/kernel/hex-utils';
@@ -251,14 +250,12 @@ export function executeValidatedUnitMove(
     });
   }
 
-  const movementCompletedTechs = nextState.civilizations[options.civId]?.techState.completed ?? [];
-  const movementActiveNPs = getActiveNationalProjectsForCiv(nextState, options.civId);
   const visibilityResult = updateVisibility(
     requireMajorCiv(nextState.civilizations, options.civId, 'executeValidatedUnitMove').visibility,
     getFreeStandingOwnedUnits(nextState, options.civId),
     nextState.map,
     getCivCityPositions(nextState, options.civId),
-    unit => getVisionBonus(unit.type, movementCompletedTechs, movementActiveNPs),
+    createUnitVisionBonus(nextState, options.civId),
     getCivCityVisionBonus(nextState, options.civId),
   );
   nextState = withMajorCiv(nextState, options.civId, current => ({

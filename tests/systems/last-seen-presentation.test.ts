@@ -3,15 +3,8 @@ import { draftOf } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
-import {
-  createLastSeenTilePresentation,
-  isTrustedObservedLastSeenTile,
-  refreshLastSeenPresentationsForCiv,
-  updateAndRefreshVisibility,
-  reconstructLastSeenFromMap,
-  seeTilesWithOtherEyes,
-  rememberTilesLearnedSecondHand,
-} from '@/systems/last-seen-presentation';
+import { updateAndRefreshVisibility } from '@/systems/civ-vision-refresh';
+import { createLastSeenTilePresentation, isTrustedObservedLastSeenTile, refreshLastSeenPresentationsForCiv, reconstructLastSeenFromMap, seeTilesWithOtherEyes, rememberTilesLearnedSecondHand } from '@/systems/last-seen-presentation';
 import { createUnit } from '@/systems/unit-lifecycle';
 import {
   createEspionageCivState,

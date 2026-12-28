@@ -20,8 +20,12 @@
         "src/domain/world/landmasses.queries.ts",
         "src/domain/world/map-tile-keys.queries.ts",
         "src/domain/world/map-validation.queries.ts",
+        "src/domain/world/natural-wonders.catalog.ts",
+        "src/domain/world/natural-wonders.queries.ts",
+        "src/domain/world/natural-wonders.types.ts",
         "src/domain/world/new-world-start-anchors.catalog.ts",
         "src/domain/world/old-world-start-anchors.catalog.ts",
+        "src/domain/world/rail.queries.ts",
         "src/domain/world/rivers.commands.ts",
         "src/domain/world/rivers.queries.ts",
         "src/domain/world/start-fertility.queries.ts",
@@ -157,6 +161,7 @@
       "dependsOn": [],
       "files": [
         "src/domain/roster/barbarian-eligibility.catalog.ts",
+        "src/domain/roster/beast-habitats.catalog.ts",
         "src/domain/roster/combat-counters.catalog.ts",
         "src/domain/roster/index.ts",
         "src/domain/roster/pirate-hulls.catalog.ts",
@@ -180,7 +185,6 @@
       ],
       "files": [
         "src/systems/concealment.ts",
-        "src/systems/detection-system.ts",
         "src/systems/discovery-system.ts",
         "src/systems/espionage-stealth.ts",
         "src/systems/fog-of-war.ts",
@@ -275,6 +279,7 @@
       "name": "wonders",
       "holds": "natural and legendary wonders, codex, spectacle",
       "dependsOn": [
+        "world",
         "civs",
         "research",
         "resources",
@@ -309,7 +314,6 @@
         "src/systems/wonder-codex/types.ts",
         "src/systems/wonder-codex/video-presentation.ts",
         "src/systems/wonder-codex/video-sources.ts",
-        "src/systems/wonder-definitions.ts",
         "src/systems/wonder-discovery-reveal.ts",
         "src/systems/wonder-presentation-formatting.ts",
         "src/systems/wonder-spectacle/presentation.ts",
@@ -338,6 +342,7 @@
         "src/systems/air-base-state.ts",
         "src/systems/air-readiness.ts",
         "src/systems/auto-explore-system.ts",
+        "src/systems/civ-vision-refresh.ts",
         "src/systems/improvement-turn-system.ts",
         "src/systems/movement-safety.ts",
         "src/systems/naval-endurance.ts",
@@ -721,6 +726,7 @@
       ],
       "files": [
         "src/systems/cyber-warfare-system.ts",
+        "src/systems/detection-system.ts",
         "src/systems/espionage-catalog.ts",
         "src/systems/espionage-counterintel.ts",
         "src/systems/espionage-infiltration-target.ts",
@@ -841,55 +847,6 @@
   "leaving": [],
   "backlog": [
     {
-      "from": "visibility",
-      "to": "cities",
-      "imports": [
-        {
-          "from": "src/systems/last-seen-presentation.ts",
-          "to": "src/systems/national-project-system.ts",
-          "cut": "read-down"
-        }
-      ]
-    },
-    {
-      "from": "visibility",
-      "to": "wonders",
-      "imports": [
-        {
-          "from": "src/systems/fog-of-war.ts",
-          "to": "src/systems/wonder-system.ts",
-          "cut": "port"
-        }
-      ]
-    },
-    {
-      "from": "visibility",
-      "to": "units",
-      "imports": [
-        {
-          "from": "src/systems/last-seen-presentation.ts",
-          "to": "src/systems/road-network.ts",
-          "cut": "read-down"
-        },
-        {
-          "from": "src/systems/last-seen-presentation.ts",
-          "to": "src/systems/unit-modifier-system.ts",
-          "cut": "port"
-        }
-      ]
-    },
-    {
-      "from": "visibility",
-      "to": "threats",
-      "imports": [
-        {
-          "from": "src/systems/concealment.ts",
-          "to": "src/systems/beast-system.ts",
-          "cut": "read-down"
-        }
-      ]
-    },
-    {
       "from": "superweapons",
       "to": "cities",
       "imports": [
@@ -950,22 +907,6 @@
         {
           "from": "src/systems/legendary-wonder-production.ts",
           "to": "src/systems/legendary-wonder-definitions.ts",
-          "cut": "read-down"
-        }
-      ]
-    },
-    {
-      "from": "cities",
-      "to": "wonders",
-      "imports": [
-        {
-          "from": "src/systems/tile-yield.ts",
-          "to": "src/systems/wonder-definitions.ts",
-          "cut": "read-down"
-        },
-        {
-          "from": "src/systems/tile-yield.ts",
-          "to": "src/systems/wonder-system.ts",
           "cut": "read-down"
         }
       ]

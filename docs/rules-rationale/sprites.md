@@ -50,7 +50,7 @@ same way:
    midpoint, `ctx.rotate` by `Math.atan2(dy, dx)`, then `ctx.drawImage` sized to the segment
    length) — it is never drawn centered on a single hex the way `resource_outpost` is.
 3. **Both-endpoints-required gate.** The sprite only renders when *both* tiles bounding the edge
-   resolve `hasRail: true` (see `resolveTileHasRail` in `road-network.ts`); a segment with only
+   resolve `hasRail: true` (see `resolveTileHasRail` in `rail.queries.ts`); a segment with only
    one qualifying endpoint falls back to the plain road line — there is no half-rail asset. Any
    future edge sprite with a similar gated-pair condition should follow this same fallback
    pattern rather than rendering a degraded/partial variant.

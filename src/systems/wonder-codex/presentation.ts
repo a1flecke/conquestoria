@@ -2,7 +2,7 @@ import type { GameState, HexCoord, LegendaryWonderProject } from '@/core/types';
 import { getLegendaryWonderDefinition, getLegendaryWonderDefinitions } from '@/systems/legendary-wonder-definitions';
 import { getLegendaryWonderPresentationForCity } from '@/systems/legendary-wonder-presentation';
 import { formatNaturalWonderEffectSummary } from '@/systems/wonder-presentation-formatting';
-import { getWonderDefinition } from '@/systems/wonder-definitions';
+import { getWonderDefinition } from '@/domain/world';
 import { getWonderVisualDefinition, type WonderVisualDefinition } from '@/systems/wonder-visual-catalog';
 import { getAllWonderCodexContent, getWonderCodexContent } from '@/systems/wonder-codex/content';
 import { getRelatedWonderCodexEntries, type RelatedWonderCodexEntry } from '@/systems/wonder-codex/related';

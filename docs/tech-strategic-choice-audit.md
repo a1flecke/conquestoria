@@ -321,7 +321,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `ironclad-warships` | 7 | maritime | KEEP | 3 | unlock-valued | - | - |
 | `steam-navigation` | 7 | maritime | KEEP | 3 | unlock+effect-valued | Naval trade routes yield +2 gold; Coastal cities gain +1 production from harbours | - |
 | `steel-production` | 7 | metallurgy | KEEP | 3 | unlock-valued | - | - |
-| `railway-expansion` | 7 | metallurgy | KEEP | 3 | unlock-valued | - | systems/faction-relief, systems/governance-capacity, systems/road-network, systems/supply-sources, systems/tech-yield-system, systems/unit-movement-cost |
+| `railway-expansion` | 7 | metallurgy | KEEP | 3 | unlock-valued | - | domain/world/rail.queries, systems/faction-relief, systems/governance-capacity, systems/supply-sources, systems/tech-yield-system, systems/unit-movement-cost |
 | `urban-planning` | 7 | construction | KEEP | 2 | effect-valued | +2 production in cities with 3 or more buildings | - |
 | `iron-bridges` | 7 | construction | KEEP | 2 | effect-valued | +1 gold per river city | - |
 | `popular-press` | 7 | communication | KEEP | 3 | unlock-valued | - | - |

@@ -1,6 +1,6 @@
 import type { GameEvents, GameState, HexCoord } from '@/core/types';
 import { formatNaturalWonderEffectSummary, formatWonderDiscoveryRewardSummary } from '@/systems/wonder-presentation-formatting';
-import { getWonderDefinition } from '@/systems/wonder-definitions';
+import { getWonderDefinition } from '@/domain/world';
 import { getWonderVisualDefinition, type WonderVisualDefinition } from '@/systems/wonder-visual-catalog';
 import {
   getWonderVideoPreviewForSurface,

@@ -13,7 +13,7 @@ import {
   CODEX_VISUAL_TONES,
   type WonderCodexContent,
 } from '@/systems/wonder-codex/types';
-import { WONDER_DEFINITIONS } from '@/systems/wonder-definitions';
+import { WONDER_DEFINITIONS } from '@/domain/world/natural-wonders.catalog';
 
 const FORBIDDEN_TEXT = ['TODO', 'TBD', 'lorem', 'placeholder', 'pending implementation'];
 

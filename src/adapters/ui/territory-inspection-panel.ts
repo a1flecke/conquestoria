@@ -3,7 +3,7 @@ import { getVisibility } from '@/systems/fog-of-war';
 import { hexKey } from '@/kernel/hex-utils';
 import { getImprovementDisplayName, RESOURCE_DEFINITIONS } from '@/domain/resources';
 import { TERRITORY_PRESSURE_BALANCE } from '@/systems/city-territory-system';
-import { getWonderDefinition } from '@/systems/wonder-definitions';
+import { getWonderDefinition } from '@/domain/world';
 import { getLegendaryWonderDefinition } from '@/systems/legendary-wonder-definitions';
 import { getLegendaryWonderIntelForViewer } from '@/systems/legendary-wonder-intel';
 import { getCompletedLegendaryLandmarksForCity } from '@/systems/legendary-wonder-landmark-presentation';

@@ -14,7 +14,7 @@ import {
   MR5_NATURAL_WONDER_AUDIO_IDS,
 } from '../../../src/adapters/audio/natural-wonder-audio-catalog';
 import { getNaturalWonderAudioSource } from '../../../src/adapters/audio/natural-wonder-audio-sources';
-import { WONDER_DEFINITIONS } from '../../../src/systems/wonder-definitions';
+import { WONDER_DEFINITIONS } from '@/domain/world/natural-wonders.catalog';
 import { getWonderSpectacleRecipe } from '../../../src/systems/wonder-spectacle/presentation';
 
 const repoRoot = fileURLToPath(new URL('../../..', import.meta.url));
