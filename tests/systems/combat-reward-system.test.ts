@@ -2728,4 +2728,13 @@ describe('beast slay is a consequence of the kill, not of the caller (#1014)', (
     const applied = applyCombatOutcomeToState(state, result, 64);
     expect(Number.isFinite(fixtureValue(applied.state.civilizations.player).gold)).toBe(true);
   });
+
+  it('sanitizes non-finite victor health in calculateDefeatReward', async () => {
+    const { calculateDefeatReward } = await import('@/systems/combat-reward-system');
+    const victor = { ...createUnit('warrior', 'player', { q: 0, r: 0 }, mkC()), health: Number.NaN };
+    const defeated = createUnit('warrior', 'ai-1', { q: 1, r: 0 }, mkC());
+    const reward = calculateDefeatReward({ victor, defeated, victorHealthAfterCombat: Number.NaN, seed: 1 });
+    expect(Number.isFinite(reward.healthRestored)).toBe(true);
+    expect(reward.healthRestored).toBe(0);
+  });
 });

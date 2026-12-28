@@ -79,11 +79,14 @@ function enrolEligibleCivs(state: GameState, contest: ActiveGrandContest): Activ
   for (const civId of Object.keys(state.civilizations).sort()) {
     if (entrants[civId] || !getGrandContestEligibility(state, civId, contest.contestId).eligible) continue;
     const projection = calculateCivEconomy(state, civId);
+    const turnsRemaining = Number.isFinite(contest.closesAfterTurn) && Number.isFinite(state.turn)
+      ? Math.max(0, contest.closesAfterTurn - state.turn)
+      : 0;
     const wealth = computeContestWealth({
       treasury: requireMajorCiv(state.civilizations, civId, 'enrolEligibleCivs').gold,
       projectedNetGold: projection.netGoldPerTurn,
       grossGoldPerTurn: projection.grossGoldPerTurn,
-      turnsRemaining: contest.closesAfterTurn - state.turn,
+      turnsRemaining,
     });
     entrants = { ...entrants, [civId]: { civId, wealth, donated: 0, joinedTurn: state.turn, lastDonationTurn: null } };
   }
@@ -103,7 +106,9 @@ function tickContest(
   bus: EventBus,
 ): { record: ActiveGrandContest | null; state: GameState } {
   const contest = publishStandings(enrolEligibleCivs(state, record));
-  const turnsLeft = contest.closesAfterTurn - state.turn;
+  const turnsLeft = Number.isFinite(contest.closesAfterTurn) && Number.isFinite(state.turn)
+    ? contest.closesAfterTurn - state.turn
+    : 0;
   if (turnsLeft === GRAND_CONTEST_RULES.closingSoonTurns) {
     bus.emit('grand-contest:closing-soon', { contestId: contest.contestId, edition: contest.edition, turnsLeft });
   }

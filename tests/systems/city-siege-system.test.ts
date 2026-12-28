@@ -884,4 +884,11 @@ describe('#1830 minor-civ city siege HP regeneration', () => {
     expect(isCityHpRegenerating(regenState, city)).toBe(false);
     expect(applyCityHpRegeneration(regenState)).toBe(regenState);
   });
+
+  it('sanitizes non-finite attacker.health in getFailedAssaultHpLossRange', async () => {
+    const { getFailedAssaultHpLossRange } = await import('@/systems/city-siege-system');
+    const { city, ownerCiv } = makeCityAndCiv({ population: 4, buildings: [] });
+    const attacker = { ...createUnit('warrior', 'ai-1', { q: 0, r: 0 }, mkC()), health: Number.NaN };
+    expect(getFailedAssaultHpLossRange(city, ownerCiv, attacker, 10)).toEqual({ min: 0, max: 0 });
+  });
 });

@@ -329,4 +329,14 @@ describe('buildWorldRaceConclusionMomentItem', () => {
     expect(item.won).toBe(false);
     expect(item.winnerName).toBe('ai-1');
   });
+
+  it('ignores intel reports with non-finite turn or eliminated rivals in getWorldRacePresentationForViewer', () => {
+    const world = baseWorld();
+    setIntelReport(world, 'p1', 'ai-1', Number.NaN, { componentBuilt: true, launchQueued: true, launchProgress: 100, launchCost: 380 });
+    expect(getWorldRacePresentationForViewer(world, 'p1', RACE).knownRivals).toEqual([]);
+
+    setIntelReport(world, 'p1', 'ai-1', world.turn, { componentBuilt: true, launchQueued: true, launchProgress: 100, launchCost: 380 });
+    owned(world.civilizations, 'ai-1').isEliminated = true;
+    expect(getWorldRacePresentationForViewer(world, 'p1', RACE).knownRivals).toEqual([]);
+  });
 });

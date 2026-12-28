@@ -475,9 +475,12 @@ function advanceBehavior(state: GameState, raidFactionIds: Set<string>): {
   const factions = { ...state.pirates.factions };
   const events: PirateTransitionEvent[] = [];
   for (const faction of Object.values(factions)) {
-    const survival = state.turn > faction.spawnedRound
+    const baseNotoriety = Number.isFinite(faction.notoriety) ? Math.max(0, faction.notoriety) : 0;
+    const survival = Number.isFinite(state.turn)
+      && Number.isFinite(faction.spawnedRound)
+      && state.turn > faction.spawnedRound
       && (state.turn - faction.spawnedRound) % PIRATE_NOTORIETY.survivalInterval === 0 ? 1 : 0;
-    const notoriety = faction.notoriety + survival + (raidFactionIds.has(faction.id) ? 1 : 0);
+    const notoriety = baseNotoriety + survival + (raidFactionIds.has(faction.id) ? 1 : 0);
     const behavior = notoriety >= PIRATE_NOTORIETY.besieging && faction.maritimeStage >= PIRATE_SIEGE_MIN_STAGE
       ? 'besieging' as const
       : notoriety >= PIRATE_NOTORIETY.blockading && faction.maritimeStage >= 2
@@ -491,8 +494,13 @@ function advanceBehavior(state: GameState, raidFactionIds: Set<string>): {
 
 function reinforcementReferencePosition(state: GameState, faction: PirateFactionState): HexCoord | null {
   if (faction.headquarters.kind === 'coastal-enclave') return faction.headquarters.position;
-  return state.units[faction.headquarters.flagshipUnitId]?.position
-    ?? faction.shipIds.map(id => state.units[id]).find((unit): unit is Unit => Boolean(unit))?.position
+  const flagship = state.units[faction.headquarters.flagshipUnitId];
+  if (flagship && Number.isFinite(flagship.health) && flagship.health > 0 && !flagship.transportId && !flagship.airBase) {
+    return flagship.position;
+  }
+  return faction.shipIds
+    .map(id => state.units[id])
+    .find((unit): unit is Unit => Boolean(unit && Number.isFinite(unit.health) && unit.health > 0 && !unit.transportId && !unit.airBase))?.position
     ?? null;
 }
 

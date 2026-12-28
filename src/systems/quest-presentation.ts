@@ -107,7 +107,8 @@ export function getMinorCivQuestPresentationForPlayer(
     ? getQuestStepVariant(chain, quest.stepIndex, resolveCivilizationEra(state.civilizations[viewerCivId]?.techState.completed ?? []))
     : null;
   const targetAmount = quest.target.type === 'defeat_units' ? quest.target.count : 1;
-  const progressLabel = targetAmount > 1 ? `${Math.min(quest.progress, targetAmount)} / ${targetAmount}` : undefined;
+  const safeProgress = Number.isFinite(quest.progress) ? Math.max(0, quest.progress) : 0;
+  const progressLabel = targetAmount > 1 ? `${Math.min(safeProgress, targetAmount)} / ${targetAmount}` : undefined;
   const definition = MINOR_CIV_DEFINITIONS.find(candidate => candidate.id === minorCiv.definitionId);
   return {
     ...(chain ? { chainName: chain.name } : {}),
@@ -115,7 +116,11 @@ export function getMinorCivQuestPresentationForPlayer(
     ...(variant ? { stepTitle: variant.title } : {}),
     description: getQuestDescriptionForPlayer(state, viewerCivId, quest),
     ...(progressLabel ? { progressLabel } : {}),
-    ...(quest.expiresOnTurn === null ? {} : { turnsRemaining: Math.max(0, quest.expiresOnTurn - state.turn) }),
+    ...(quest.expiresOnTurn === null ? {} : {
+      turnsRemaining: Number.isFinite(quest.expiresOnTurn) && Number.isFinite(state.turn)
+        ? Math.max(0, quest.expiresOnTurn - state.turn)
+        : 0,
+    }),
     currentReward: quest.reward,
     ...(chain && definition ? { finalAllianceLabel: `Durable alliance: ${formatAllyBonus(definition)}` } : {}),
   };
@@ -132,10 +137,13 @@ export function getMinorCivChainPresentationForPlayer(
   const chain = getQuestChain(status.chainId);
   const name = chain?.name ?? 'Alliance chain';
   if (status.status === 'pending') {
+    const turnsLeft = Number.isFinite(status.pendingExpiresOnTurn) && Number.isFinite(state.turn)
+      ? Math.max(0, status.pendingExpiresOnTurn - state.turn)
+      : 0;
     return {
       status: 'pending',
       label: `${name}: Step ${status.pendingStepIndex + 1} pending`,
-      detail: `A feasible objective will be offered for ${Math.max(0, status.pendingExpiresOnTurn - state.turn)} more turns.`,
+      detail: `A feasible objective will be offered for ${turnsLeft} more turns.`,
     };
   }
   if (status.status === 'allied') {

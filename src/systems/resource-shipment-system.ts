@@ -113,13 +113,15 @@ export function loadRouteManifest(
     const cargoSpacePerUnit = Math.max(1, definition.cargoSpacePerUnit);
     const byCargo = Math.floor((capacity - cargoUsed) / cargoSpacePerUnit);
     const policy = getMarketProcurementPolicy(next, buyerCivId);
-    const budgetLeft = policy.roundBudget === undefined
+    const safeSpent = typeof policy.spentThisTurn === 'number' && Number.isFinite(policy.spentThisTurn) ? Math.max(0, policy.spentThisTurn) : 0;
+    const budgetLeft = policy.roundBudget === undefined || !Number.isFinite(policy.roundBudget)
       ? Number.MAX_SAFE_INTEGER
-      : Math.max(0, policy.roundBudget - (policy.spentThisTurn ?? 0));
+      : Math.max(0, policy.roundBudget - safeSpent);
     const byBudget = Math.floor(budgetLeft / unitCost);
     const rawBuyerGold = next.civilizations[buyerCivId]?.gold ?? 0;
     const buyerGold = Number.isFinite(rawBuyerGold) ? rawBuyerGold : 0;
-    const byGold = Math.floor(Math.max(0, buyerGold - policy.treasuryFloor) / unitCost);
+    const safeTreasuryFloor = Number.isFinite(policy.treasuryFloor) ? Math.max(0, policy.treasuryFloor) : 0;
+    const byGold = Math.floor(Math.max(0, buyerGold - safeTreasuryFloor) / unitCost);
     const quantity = service
       ? Math.min(1, byCargo)
       : Math.min(remainingTarget, offer.available, byCargo, byBudget, byGold);

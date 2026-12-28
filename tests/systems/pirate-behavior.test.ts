@@ -946,4 +946,15 @@ describe('a fleet defends its haven only against ships it can reach (#2302)', ()
     state.units.w1 = { ...deadEscort, health: Number.POSITIVE_INFINITY };
     expect(isTransportEscorted(state, transport)).toBe(false);
   });
+
+  it('sanitizes non-finite victim treasury and ignores dead pirate ships in derivePirateRaids', () => {
+    const state = stateWithMap(oceanGrid());
+    addUnit(state, { ...unit('dead-corsair', 'pirate_corsair', 'pirate-1', { q: 5, r: 4 }), health: 0 });
+    addUnit(state, unit('trader', 'naval_trader', 'player', { q: 5, r: 5 }));
+    owned(state.civilizations, 'player').gold = Number.NaN;
+    ownedPirates(state).factions['pirate-1'] = faction('pirate-1', 'raiding', {
+      kind: 'coastal-enclave', position: { q: 1, r: 5 }, integrity: 100, maxIntegrity: 100,
+    }, ['dead-corsair']);
+    expect(derivePirateRaids(state)).toEqual([]);
+  });
 });

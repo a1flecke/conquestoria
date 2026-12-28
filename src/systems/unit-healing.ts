@@ -55,6 +55,7 @@ export function healUnit(
 
   if (foughtRecently) healAmount = Math.round(healAmount * COMBAT_FATIGUE_HEAL_MULTIPLIER);
 
+  if (!Number.isFinite(unit.health) || unit.health <= 0) return unit;
   return { ...unit, health: Math.min(100, unit.health + Math.max(0, healAmount)) };
 }
 

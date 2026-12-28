@@ -133,7 +133,10 @@ function getCallbackTone(entry: CouncilMemoryEntry): CouncilCallbackTone {
 
 function isCallbackEligible(state: GameState, civId: string, entry: CouncilMemoryEntry): boolean {
   if (entry.outcome === 'obsolete') return false;
-  if (entry.lastCallbackTurn !== undefined && state.turn - entry.lastCallbackTurn < CALLBACK_SPACING_TURNS) {
+  if (entry.lastCallbackTurn !== undefined
+      && Number.isFinite(entry.lastCallbackTurn)
+      && Number.isFinite(state.turn)
+      && state.turn - entry.lastCallbackTurn < CALLBACK_SPACING_TURNS) {
     return false;
   }
   if (entry.subjects.cityId) {

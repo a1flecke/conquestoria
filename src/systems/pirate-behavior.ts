@@ -763,15 +763,23 @@ export function derivePirateRaids(
   facts: PirateRoundFacts = { movements: [], attacks: [], transportKills: [] },
 ): PirateRaid[] {
   const raids: PirateRaid[] = [];
-  const remainingTreasury = new Map(Object.entries(state.civilizations).map(([id, civ]) => [id, Math.max(0, civ.gold)]));
+  const remainingTreasury = new Map(Object.entries(state.civilizations).map(([id, civ]) => [
+    id,
+    Number.isFinite(civ.gold) ? Math.max(0, civ.gold) : 0,
+  ]));
   for (const faction of Object.values(state.pirates?.factions ?? {}).sort((a, b) => a.id.localeCompare(b.id))) {
     const kill = facts.transportKills.find(entry =>
       entry.factionId === faction.id && isEligibleVictim(state, faction.id, entry.victimCivId));
     const adjacentCity = Object.values(state.cities)
       .filter(candidate => isEligibleVictim(state, faction.id, candidate.owner) && isCoastalCity(state, candidate.id))
       .filter(candidate => faction.shipIds.some(id => {
-        return Object.hasOwn(state.units, id)
-          && mapDistance(state.map, requireIndex(state.units, id).position, candidate.position) === 1;
+        const ship = state.units[id];
+        return Boolean(ship)
+          && !ship!.transportId
+          && !ship!.airBase
+          && Number.isFinite(ship!.health)
+          && ship!.health > 0
+          && mapDistance(state.map, ship!.position, candidate.position) === 1;
       }))
       .sort((a, b) => a.id.localeCompare(b.id))[0];
     const victimCivId = kill?.victimCivId ?? adjacentCity?.owner;

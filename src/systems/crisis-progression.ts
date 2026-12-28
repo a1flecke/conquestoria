@@ -275,9 +275,13 @@ function tickFamineCrisis(
     const city = nextState.cities[cityId];
     if (!city) continue;
     const projectedYields = calculateProjectedCityYields(nextState, cityId, bonusEffect);
-    const surplus = projectedYields.food - city.population;
+    const food = Number.isFinite(projectedYields.food) ? projectedYields.food : 0;
+    const population = Number.isFinite(city.population) ? Math.max(0, city.population) : 0;
+    const surplus = food - population;
     if (surplus > 0) {
-      const streak = (nextSurplusStreak[cityId] ?? 0) + 1;
+      const prevStreak = nextSurplusStreak[cityId];
+      const baseStreak = typeof prevStreak === 'number' && Number.isFinite(prevStreak) ? Math.max(0, prevStreak) : 0;
+      const streak = baseStreak + 1;
       if (streak >= FAMINE_CONTAINMENT_SURPLUS_TURNS) {
         remainingCityIds = remainingCityIds.filter(id => id !== cityId);
         delete nextSurplusStreak[cityId];

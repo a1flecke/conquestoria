@@ -19,10 +19,12 @@ import { getZoneOfControlAt } from './zone-of-control-system';
  */
 
 export function moveUnit(unit: Unit, to: HexCoord, cost: number): Unit {
+  const safeMp = Number.isFinite(unit.movementPointsLeft) ? unit.movementPointsLeft : 0;
+  const safeCost = Number.isFinite(cost) ? Math.max(0, cost) : safeMp;
   return {
     ...unit,
     position: { ...to },
-    movementPointsLeft: Math.max(0, unit.movementPointsLeft - cost),
+    movementPointsLeft: Math.max(0, safeMp - safeCost),
     hasMoved: true,
     isFortified: undefined,
   };

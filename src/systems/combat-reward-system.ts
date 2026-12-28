@@ -165,7 +165,8 @@ export function calculateDefeatReward(input: DefeatRewardInput): DefeatRewardRes
   const defeatedStrength = UNIT_DEFINITIONS[input.defeated.type].strength;
   const defeatedCanFight = defeatedStrength > 0;
   const baseExperience = baseVeterancyExperience(input.victor.type, input.defeated.type);
-  const victorHealth = Math.max(0, input.victorHealthAfterCombat ?? input.victor.health);
+  const rawVictorHealth = input.victorHealthAfterCombat ?? input.victor.health;
+  const victorHealth = Number.isFinite(rawVictorHealth) ? Math.max(0, Math.min(100, rawVictorHealth)) : 100;
   const baseHealth = Math.min(100 - victorHealth, defeatedCanFight ? 8 : 3);
   const canReceiveGold = canReceiveCivilizationCombatRewards(input.victor.owner);
   const defeatedIsHorde = input.defeated.owner === 'barbarian' || input.defeated.owner === 'rebels';

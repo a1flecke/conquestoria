@@ -21,7 +21,7 @@ export function walkNpcRoute(state: GameState, unitId: string, path: readonly He
   let next = state;
   for (const step of path) {
     const unit = next.units[unitId];
-    if (!unit || unit.hasActed || unit.movementPointsLeft <= 0) break;
+    if (!unit || unit.hasActed || !Number.isFinite(unit.movementPointsLeft) || unit.movementPointsLeft <= 0) break;
     const moved = executeUnitMove(next, unitId, step, { actor: 'world', bus });
     if (!moved.ok) break;
     next = moved.state;
@@ -39,7 +39,15 @@ export function resolveWorldActorAttack(
 ): GameState {
   const attacker = state.units[attackerId];
   const defender = state.units[defenderId];
-  if (!attacker || !defender || attacker.hasActed) return state;
+  if (
+    !attacker
+    || !defender
+    || attacker.hasActed
+    || !Number.isFinite(attacker.health)
+    || attacker.health <= 0
+    || !Number.isFinite(defender.health)
+    || defender.health <= 0
+  ) return state;
   if (!resolveUnitVsUnitAttack(state, attacker, defender, { requireVisibility: false }).ok) return state;
   const seed = deterministicCombatSeed(state.gameId, state.turn, attacker.id, defender.id);
   const result = resolveCombat(

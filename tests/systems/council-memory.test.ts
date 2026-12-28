@@ -350,4 +350,26 @@ describe('council-memory', () => {
     expect(fixtureValue(delivered.councilMemory!.player).entries[0]).toMatchObject({ outcome: 'ignored', lastCallbackTurn: published.turn });
     expect(fixtureValue(delivered.councilMemory!.player).eraCallbackCount).toBe(1);
   });
+
+  it('does not block callbacks forever when lastCallbackTurn is non-finite', () => {
+    const { state } = makeCouncilFixture();
+    rememberCouncilDecision(state, 'player', {
+      key: 'inf-callback', advisor: 'scholar', kind: 'wonder-plan', turn: state.turn - 20,
+      subjects: { wonderId: 'world-archive' },
+    });
+    const playerMem = fixtureValue(state.councilMemory!.player);
+    const entry = fixtureValue(playerMem.entries[0]);
+    const nextState = {
+      ...state,
+      councilMemory: {
+        ...state.councilMemory,
+        player: {
+          ...playerMem,
+          entries: [{ ...entry, lastCallbackTurn: Number.POSITIVE_INFINITY }, ...playerMem.entries.slice(1)],
+        },
+      },
+    };
+    const callback = getNextCouncilCallback(nextState, 'player');
+    expect(callback?.key).toBe('inf-callback');
+  });
 });

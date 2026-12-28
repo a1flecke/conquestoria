@@ -166,7 +166,7 @@ export function applyPillageToState(state: GameState, unitId: string): PillageRe
     ...state.units,
     [unitId]: {
       ...unit,
-      health: Math.min(100, unit.health + 25),
+      health: Math.min(100, (Number.isFinite(unit.health) ? Math.max(0, unit.health) : 0) + 25),
       hasActed: true,
       movementPointsLeft: 0,
     },

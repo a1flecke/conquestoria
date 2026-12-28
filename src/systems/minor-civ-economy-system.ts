@@ -895,12 +895,15 @@ export function processMinorCivEconomyTurn(
   // banking toward a future multi-level jump. This never shrinks an already-over-cap population —
   // it only blocks further growth until the ceiling (era/maturity) catches up.
   const populationCeiling = getMinorCivPopulationCeiling(nextState, minorCivId);
-  const growthSuppressed = cityForYields.population >= populationCeiling;
+  const safePop = Number.isFinite(cityForYields.population) ? cityForYields.population : 1;
+  const safeFood = Number.isFinite(cityForYields.food) ? cityForYields.food : 0;
+  const safeFoodNeeded = Number.isFinite(cityForYields.foodNeeded) ? cityForYields.foodNeeded : 1;
+  const growthSuppressed = safePop >= populationCeiling;
   const cityForProcessing = growthSuppressed
-    ? { ...cityForYields, food: Math.min(cityForYields.food, Math.max(0, cityForYields.foodNeeded - 1)) }
+    ? { ...cityForYields, food: Math.min(safeFood, Math.max(0, safeFoodNeeded - 1)) }
     : cityForYields;
   const foodYieldForGrowth = growthSuppressed
-    ? Math.min(yields.food, cityForProcessing.population)
+    ? Math.min(yields.food, safePop)
     : yields.food;
 
   // A minor civ has no `Civilization` record, so `buildProductionCostContext`

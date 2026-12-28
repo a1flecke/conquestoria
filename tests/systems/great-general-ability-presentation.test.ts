@@ -174,4 +174,18 @@ describe('describeGeneralAbilityMoment (#889)', () => {
     expect(moment?.kind).toBe('last-stand');
     expect(moment?.summary).not.toContain('NaN');
   });
+
+  it('produces finite HP restored when prior unit health is non-finite in Rally presentation', () => {
+    const before = addUnits(world('gap-nan-rally'), [unit('u1', { ...hurt, health: Number.NaN })]);
+    const after = {
+      ...before,
+      units: {
+        ...before.units,
+        u1: { ...before.units.u1!, health: 75, rallyProtectedThisRound: true },
+      },
+    };
+    const moment = describeGeneralAbilityMoment('rally', before, after, 'gen-1');
+    expect(moment?.kind).toBe('rally');
+    expect(moment?.summary).not.toContain('NaN');
+  });
 });

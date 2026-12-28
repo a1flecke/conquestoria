@@ -498,6 +498,16 @@ describe('enclave assault and canonical destruction', () => {
     });
     expect(Number.isFinite(fixtureValue(destroyed2.state.civilizations.player).gold)).toBe(true);
     expect(fixtureValue(destroyed2.state.civilizations.player).gold).toBe(destroyed2.bountyAwarded);
+
+    const nanIntegrityState = stateFixture();
+    const enclave = addFaction(nanIntegrityState, faction('raiding', {
+      kind: 'coastal-enclave', position: { q: 5, r: 5 }, integrity: Number.NaN, maxIntegrity: 100,
+    }));
+    addUnit(nanIntegrityState, 'attacker', 'trireme', 'player', { q: 5, r: 4 });
+    const preview = getEnclaveAssaultPreview(nanIntegrityState, enclave.id, 'attacker');
+    expect(preview.available).toBe(true);
+    expect(Number.isFinite(preview.damageToHeadquarters)).toBe(true);
+    expect(Number.isFinite(preview.integrityAfter)).toBe(true);
   });
 });
 

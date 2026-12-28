@@ -112,6 +112,7 @@ function maybeStartCrisis(state: GameState, civId: string, bus: EventBus): GameS
   if (deriveActiveIndependentThreatIds(state, civId).length > 0) return state;
   const ledger = state.opponentAI?.pressureByCiv[civId];
   if (ledger?.lastResolvedThreatTurn !== undefined && ledger.lastResolvedThreatTurn !== null &&
+      Number.isFinite(ledger.lastResolvedThreatTurn) && Number.isFinite(state.turn) &&
       state.turn - ledger.lastResolvedThreatTurn < EXTERNAL_THREAT_RECENCY_TURNS) return state;
 
   const landmassIds = [...new Set(civ.cities.flatMap(cid => {

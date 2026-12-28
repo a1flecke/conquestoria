@@ -151,7 +151,10 @@ export function planPurposefulMinorCivTurn(
     : undefined;
   const allyThreat = legalHostiles.find(unit => isAlliedDefenseTarget(state, mc, unit));
   const recentAggressorIds = new Set(mc.diplomacy.events
-    .filter(event => event.type === 'military_attacked' && state.turn - event.turn <= 6)
+    .filter(event => event.type === 'military_attacked'
+      && Number.isFinite(event.turn)
+      && Number.isFinite(state.turn)
+      && state.turn - event.turn <= 6)
     .map(event => event.otherCiv));
   const retaliatoryTarget = legalHostiles.find(unit => recentAggressorIds.has(unit.owner));
 

@@ -867,4 +867,30 @@ describe('#2337 counters hold when charged', () => {
     expect(healing.flat).toBe(0);
     expect(healing.parts).toEqual([]);
   });
+
+  it('does not revive dead or non-finite-health cavalry via Rohan grassland heal', async () => {
+    const { healUnitForTurn } = await import('@/systems/unit-modifier-system');
+    const deadCav = { ...createUnit('knight', 'p1', { q: 0, r: 0 }, mkC()), health: 0, isResting: true };
+    const nanCav = { ...createUnit('knight', 'p1', { q: 0, r: 0 }, mkC()), health: Number.NaN, isResting: true };
+    const state = {
+      turn: 5,
+      map: {
+        width: 4,
+        height: 4,
+        wrapsHorizontally: false,
+        rivers: [],
+        tiles: { '0,0': { coord: { q: 0, r: 0 }, terrain: 'grassland', owner: 'p1', improvement: 'none', improvementTurnsLeft: 0, hasRiver: false, wonder: null, resource: null, elevation: 'lowland' } },
+      },
+      units: { [deadCav.id]: deadCav, [nanCav.id]: nanCav },
+      cities: {},
+      civilizations: {
+        p1: { id: 'p1', civType: 'rohan', cities: [], units: [deadCav.id, nanCav.id], techState: { completed: [] }, diplomacy: { atWarWith: [], treaties: [], relationships: {}, events: [] } },
+      },
+      minorCivs: {},
+      builtNationalProjects: {},
+    } as unknown as GameState;
+
+    expect(healUnitForTurn(state, deadCav).health).toBe(0);
+    expect(healUnitForTurn(state, nanCav).health).toBeNaN();
+  });
 });

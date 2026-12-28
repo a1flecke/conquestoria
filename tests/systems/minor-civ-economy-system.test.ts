@@ -981,5 +981,9 @@ describe('#954 — cap-respecting unit completion when posture/cap drops mid-pro
       player: { targetCivId: 'player', pressure: 90, status: 'coalition-talks', lastUpdatedTurn: state.turn, causes: [] },
     };
     expect(evaluateMinorCivEmergencyLevy(state, minorCiv.id)).toEqual({ eligible: false, reason: 'population-floor' });
+
+    owned(state.cities, minorCiv.cityId).food = Number.NaN;
+    const processed = processMinorCivEconomyTurn(state, minorCiv.id);
+    expect(Number.isFinite(fixtureValue(processed.state.cities[minorCiv.cityId]).food)).toBe(true);
   });
 });

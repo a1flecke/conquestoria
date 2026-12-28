@@ -777,4 +777,40 @@ describe('resource outposts hold their own tile', () => {
     const result = recalculateTerritory(state, { reason: 'turn', preserveCurrentHolderOnTie: true });
     expect(result.state.map.tiles[key]!.owner).toBe('ai-1');
   });
+
+  it('sanitizes non-finite frontier progress and competing claim pressures', async () => {
+    const { applyTerritoryFrontierProgressWithEvents } = await import('@/systems/city-territory-system');
+    const state = emptyWorld('frontier-nan-guard');
+    const coord = { q: 10, r: 10 };
+    const key = '10,10';
+    state.territoryFrontiers = {
+      [key]: {
+        coord,
+        holderCivId: 'player',
+        challengerCivId: 'ai-1',
+        holderCityId: 'c-p',
+        challengerCityId: 'c-a',
+        progress: Number.NaN,
+        trend: 'contested',
+        reason: 'contested',
+      },
+    };
+    const res = applyTerritoryFrontierProgressWithEvents({
+      state,
+      resolutions: [],
+      contestedResolutions: [{
+        coord,
+        previousOwner: 'player',
+        winningCityId: 'c-a',
+        winningCivId: 'ai-1',
+        reason: 'turn',
+        competingClaims: [
+          { civId: 'player', cityId: 'c-p', coord, radiusBand: 1, pressure: Number.NaN, reason: 'turn' },
+          { civId: 'ai-1', cityId: 'c-a', coord, radiusBand: 1, pressure: Number.NaN, reason: 'turn' },
+        ],
+      }],
+    });
+    const nextFrontier = res.state.territoryFrontiers?.[key];
+    expect(nextFrontier === undefined || Number.isFinite(nextFrontier.progress)).toBe(true);
+  });
 });

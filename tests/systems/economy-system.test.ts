@@ -889,5 +889,10 @@ describe('late-era unit and building upkeep scaling (#1830)', () => {
     expect(rushQuote.available).toBe(false);
     expect(rushQuote.reason).toBe('not-enough-gold');
     expect(Number.isFinite(rushQuote.cost)).toBe(true);
+
+    const econ = calculateCivEconomy(nanState, 'player', {
+      pirateModifiers: { plunderByCiv: { player: Number.NaN }, blockadedCityIds: [] },
+    });
+    expect(Number.isFinite(econ.endingGold)).toBe(true);
   });
 });
