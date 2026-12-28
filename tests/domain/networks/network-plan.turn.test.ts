@@ -1,10 +1,10 @@
 import { workingStateOf, type WorkingState } from '@/core/working-state';
-import { fixtureValue } from '../helpers/fixture-value';
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import type { City, Unit } from '@/core/types';
-import { assignNetworkPlan } from '@/systems/network-plan-system';
-import { resolveNetworkPlanAtTargetEnd } from '@/systems/network-effect-resolver';
+import { assignNetworkPlan } from '@/domain/networks/network-plan.commands';
+import { resolveNetworkPlanAtTargetEnd } from '@/domain/networks/network-plan.turn';
 
 function makeCity(id: string, owner: string, q: number, buildings: string[] = []): City {
   return {

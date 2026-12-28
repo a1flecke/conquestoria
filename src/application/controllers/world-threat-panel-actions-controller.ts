@@ -15,8 +15,15 @@ import { publish } from '@/kernel/event-bus';
 import { getPirateWatersPresentation } from '@/systems/pirate-presentation';
 import { hirePirateFlotilla, payPirateTribute } from '@/systems/pirate-actions';
 import { confirmPirateHeadquartersAssault, preparePirateHeadquartersAssault } from '@/application/map-intents/pirate-headquarters-assault';
-import { assignNetworkPlan, cancelNetworkPlan, holdNetworkPlan, isAutonomyActivated, retargetNetworkPlan } from '@/systems/network-plan-system';
-import { beginAutonomySurge, requestAutonomyPosture } from '@/systems/autonomy-postures';
+import {
+  assignNetworkPlan,
+  beginAutonomySurge,
+  cancelNetworkPlan,
+  holdNetworkPlan,
+  isAutonomyActivated,
+  requestAutonomyPosture,
+  retargetNetworkPlan,
+} from '@/domain/networks';
 import { getNetworkPanelModel } from '@/application/view-models/network-panel-model';
 import { canDonateToContest, donateToContest, getOpenGrandContest, GRAND_CONTEST_REFUSAL_COPY } from '@/systems/grand-contest-actions';
 import { buildGrandContestPanelView } from '@/systems/grand-contest-presentation';

@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  getNetworkPlanLoad,
-  getNetworkPlanDefinition,
-  NETWORK_PLAN_DEFINITIONS,
-} from '@/systems/network-plan-definitions';
+import { getNetworkPlanDefinition, getNetworkPlanLoad, NETWORK_PLAN_DEFINITIONS } from '@/domain/networks/network-plan-definitions.catalog';
 
 describe('network plan definitions', () => {
   it('defines Harden as a friendly adjacent mitigation plan', () => {

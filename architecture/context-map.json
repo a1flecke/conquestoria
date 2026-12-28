@@ -132,14 +132,16 @@
         "research"
       ],
       "files": [
-        "src/systems/autonomy-activation.ts",
-        "src/systems/autonomy-capacity.ts",
-        "src/systems/autonomy-postures.ts",
-        "src/systems/network-effect-resolver.ts",
-        "src/systems/network-infrastructure-plans.ts",
-        "src/systems/network-plan-definitions.ts",
-        "src/systems/network-plan-system.ts",
-        "src/systems/network-viewer-intel.ts"
+        "src/domain/networks/autonomy-capacity.queries.ts",
+        "src/domain/networks/autonomy-posture.commands.ts",
+        "src/domain/networks/autonomy-surge.queries.ts",
+        "src/domain/networks/index.ts",
+        "src/domain/networks/network-bonuses.queries.ts",
+        "src/domain/networks/network-plan-definitions.catalog.ts",
+        "src/domain/networks/network-plan.commands.ts",
+        "src/domain/networks/network-plan.rules.ts",
+        "src/domain/networks/network-plan.turn.ts",
+        "src/domain/networks/network-warning.view.ts"
       ]
     },
     {

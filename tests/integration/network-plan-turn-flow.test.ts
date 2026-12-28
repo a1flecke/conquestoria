@@ -5,11 +5,8 @@ import { createNewGame } from '@/engine/setup/game-state';
 import { EventBus } from '@/kernel/event-bus';
 import { processTurn } from '@/engine/turn/turn-manager';
 import type { City, Unit } from '@/core/types';
-import {
-  assignNetworkPlan,
-  beginNetworkPlansForVictimTurn,
-  resolveNetworkPlansForVictimTurnEnd,
-} from '@/systems/network-plan-system';
+import { assignNetworkPlan } from '@/domain/networks/network-plan.commands';
+import { beginNetworkPlansForVictimTurn, resolveNetworkPlansForVictimTurnEnd } from '@/domain/networks/network-plan.turn';
 
 function makePreparedExploit() {
   const state = createNewGame('rome', 'network-plan-turn-flow', 'small');

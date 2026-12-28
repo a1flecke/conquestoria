@@ -1,6 +1,6 @@
 import type { GameState } from '@/core/types';
 import { processCyberDrain } from '@/systems/cyber-warfare-system';
-import { isAutonomyActivated, resolveNetworkPlansForVictimTurnEnd } from '@/systems/network-plan-system';
+import { isAutonomyActivated, resolveNetworkPlansForVictimTurnEnd } from '@/domain/networks';
 import type { CivTurn, CivIncome } from './types';
 import type { RoundPhaseContext } from '../types';
 

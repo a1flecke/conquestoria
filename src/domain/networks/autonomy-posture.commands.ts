@@ -1,27 +1,12 @@
 import type { Result } from '@/kernel/result';
 import type { AutonomyPostureId, NetworkPlan } from '@/core/autonomy-state';
 import type { GameState } from '@/core/types';
-import { getAutonomyCapacity, getAutonomyLoad } from './autonomy-capacity';
+import { getAutonomyCapacity, getAutonomyLoad } from './autonomy-capacity.queries';
+import { getAutonomySurgeRules } from './autonomy-surge.queries';
 
 export interface AutonomySurgeResult {
   state: GameState;
   validation: Result<object, 'missing-plan' | 'surge-unavailable' | 'ordinary-load-exceeds-capacity'>;
-}
-
-const SURGE_RULES: Readonly<Record<AutonomyPostureId, { allowance: number; recoveryRounds: number }>> = {
-  safeguarded: { allowance: 1, recoveryRounds: 2 },
-  integrated: { allowance: 1, recoveryRounds: 2 },
-  accelerated: { allowance: 3, recoveryRounds: 3 },
-};
-
-export function getAutonomySurgeRules(posture: AutonomyPostureId, completedTechs: readonly string[] = []) {
-  const rules = SURGE_RULES[posture];
-  return {
-    ...rules,
-    recoveryRounds: completedTechs.includes('machine-ethics')
-      ? Math.max(1, rules.recoveryRounds - 1)
-      : rules.recoveryRounds,
-  };
 }
 
 export function requestAutonomyPosture(

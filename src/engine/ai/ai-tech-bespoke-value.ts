@@ -115,7 +115,7 @@ export const BESPOKE_TECH_EFFECTS: readonly BespokeTechEffect[] = [
   effect('space-exploration', 'victory', MAJOR, 'unlocks the space race'),
   effect('mars-mission-architecture', 'victory', MAJOR, 'unlocks the Mars race'),
   effect('epidemic-control', 'crisis', SOLID, 'halves famine population loss (crisis-effects)'),
-  // Era 13 network and autonomy systems (autonomy-capacity, network-plan-definitions, propagandist-system).
+  // Era 13 network and autonomy systems (domain/networks, propagandist-system).
   effect('general-purpose-ai', 'governance', MODEST, 'raises autonomy capacity'),
   effect('quantum-networking', 'governance', MODEST, 'raises autonomy capacity'),
   effect('digital-personhood', 'governance', MODEST, 'raises autonomy capacity'),

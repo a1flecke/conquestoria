@@ -15,7 +15,7 @@ persistent civ-wide choice (enable/disable), not an automatic tech effect.
 
 - No existing major-civ "policy/stance" toggle exists. `MinorCivPolicy` is a
   minor-civ AI posture, unrelated. `src/core/autonomy-state.ts` /
-  `autonomy-capacity.ts` / `autonomy-activation.ts` / `autonomy-postures.ts`
+  `src/domain/networks/` (`autonomy-*.ts`)
   are the Cyber/network-warfare system's `AutonomyPostureId` (network-unit AI
   autonomy) — an entirely different, explicitly-out-of-scope (#419) mechanic
   that happens to share the English word "autonomy." Naming this rung's state

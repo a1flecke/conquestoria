@@ -1,5 +1,5 @@
 import type { GameState, ResourceYield, TradeRoute } from '@/core/types';
-import { getNetworkPlanDefinition } from './network-plan-definitions';
+import { getNetworkPlanDefinition } from './network-plan-definitions.catalog';
 
 function hasLiveCitySource(state: GameState, plan: { ownerCivId: string; definitionId: Parameters<typeof getNetworkPlanDefinition>[0]; source?: { kind: 'unit'; unitId: string } | { kind: 'city'; cityId: string } }): boolean {
   const definition = getNetworkPlanDefinition(plan.definitionId);

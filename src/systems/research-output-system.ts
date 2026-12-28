@@ -4,7 +4,7 @@ import { assignCityFocus, normalizeWorkedTilesForCity } from './city-work-system
 import { isCityProductionLocked, getUnrestYieldMultiplier } from './faction-unrest-model';
 import { getLegendaryWonderCivYieldBonus } from './legendary-wonder-system';
 import { getLegendaryWonderCityYieldBonus } from './legendary-wonder-system';
-import { getNetworkCityYieldBonus } from './network-infrastructure-plans';
+import { getNetworkCityYieldBonus } from '@/domain/networks';
 import {
   getCivWideCityYieldBonus, getNationalProjectCivYieldBonus, type CivWideCityYieldBonus,
 } from './national-project-system';
@@ -259,7 +259,7 @@ export interface ResearchScoringBaseline {
  * for every city) checks `hasLiveCitySource`, which reads the SOURCE city's `.buildings` array --
  * a city that is NOT the one being scored. A live example: `research-mesh` is sourced from a city
  * with `network_operations_center`/`data_center` and boosts a DIFFERENT (linked) city's science
- * 5-8% once that source building exists (`network-plan-definitions.ts`); the AI itself creates
+ * 5-8% once that source building exists (`network-plan-definitions.catalog.ts`); the AI itself creates
  * these plans (`ai-network-planning.ts`). So appending a building to city A can change city B's
  * cached science if A is B's plan source -- the 1-city patch below cannot see that. Conservative
  * on purpose: this doesn't check whether the SPECIFIC modified city is a source for a plan

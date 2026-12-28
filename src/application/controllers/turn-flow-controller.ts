@@ -6,7 +6,7 @@ import {
   isActiveHumanRoundComplete,
 } from '@/engine/turn/turn-cycling';
 import { resolveHotSeatPostSimulation } from '@/engine/turn/hotseat-outcome';
-import { beginNetworkPlansForVictimTurn } from '@/systems/network-plan-system';
+import { beginNetworkPlansForVictimTurn } from '@/domain/networks';
 import { recordAssessmentDigest } from '@/systems/assessment-history';
 import { applyPendingChallengeForCiv } from '@/domain/civs';
 import { createCompletedRoundHandoffTransaction } from '@/engine/turn/completed-round-handoff';

@@ -1,7 +1,7 @@
 import type { GameState, HexCoord } from '@/core/types';
 import { withMajorCiv } from '@/domain/civs';
 import { EventBus } from '@/kernel/event-bus';
-import { getNetworkUnitVisionBonus } from '@/systems/network-infrastructure-plans';
+import { getNetworkUnitVisionBonus } from '@/domain/networks';
 import {
   applyReconReveals,
   getCivCityVisionBonus,

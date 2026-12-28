@@ -1,7 +1,7 @@
 import type { GameState } from '@/core/types';
 import { autonomyForCivilizations } from '@/core/autonomy-state';
 import { mapDistance } from '@/kernel/hex-utils';
-import { assignNetworkPlan, isAutonomyActivated } from '@/systems/network-plan-system';
+import { assignNetworkPlan, isAutonomyActivated } from '@/domain/networks';
 
 /**
  * Schemas 3 and 6 — the autonomy/network subsystem: first its container and

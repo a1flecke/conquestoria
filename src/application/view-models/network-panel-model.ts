@@ -5,15 +5,16 @@
 import type { NetworkPlanDefinitionId } from '@/core/autonomy-state';
 import type { GameState } from '@/core/types';
 import { getOwnedCities } from '@/domain/civs';
-import { getAutonomyCapacity, getAutonomyLoad } from '@/systems/autonomy-capacity';
-import { getAutonomySurgeRules } from '@/systems/autonomy-postures';
-import { getNetworkPlanDefinition } from '@/systems/network-plan-definitions';
-import { mapDistance } from '@/kernel/hex-utils';
-import { isMilitaryUnitType } from '@/systems/unit-modifier-definitions';
 import {
+  getAutonomyCapacity,
+  getAutonomyLoad,
+  getAutonomySurgeRules,
+  getNetworkPlanDefinition,
   type NetworkPlanRequest,
   previewNetworkPlan,
-} from '@/systems/network-plan-system';
+} from '@/domain/networks';
+import { mapDistance } from '@/kernel/hex-utils';
+import { isMilitaryUnitType } from '@/systems/unit-modifier-definitions';
 
 export interface NetworkPanelCandidate {
   label: string;

@@ -37,7 +37,7 @@ import { buildMovePresentationByViewer } from '@/systems/viewer-event-presentati
 import { reconcileCivilizationLiveness } from '@/systems/civilization-elimination-system';
 import { handleCityLeftCiv } from '@/systems/crisis-system';
 import { handleCityLeftForEventChains } from '@/systems/event-chain-lifecycle';
-import { cancelInvalidNetworkPlans } from '@/systems/network-plan-system';
+import { cancelInvalidNetworkPlans } from '@/domain/networks';
 import { createSimulationRng } from '@/kernel/simulation-rng';
 import {
   calculateCityAssaultStrengths,

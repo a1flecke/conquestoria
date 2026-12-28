@@ -41,7 +41,7 @@ export const EXPECTED_SHORTLIST_CUT_MARKERS: Readonly<Record<string, number>> = 
   'src/engine/persistence/save-state-normalization.ts': 1,
   'src/systems/great-general-abilities.ts': 1,
   'src/systems/minor-civ-system.ts': 1,
-  'src/systems/network-infrastructure-plans.ts': 1,
+  'src/domain/networks/network-bonuses.queries.ts': 1,
 };
 
 const SEARCHES = new Set(['filter', 'find', 'findIndex', 'findLast', 'findLastIndex', 'some', 'every', 'flatMap']);

@@ -5,9 +5,9 @@ import { getCapitalCity } from '@/domain/civs';
 import { mapDistance } from '@/kernel/hex-utils';
 
 /**
- * #987 — administrative capacity, modeled on `autonomy-capacity.ts`'s
+ * #987 — administrative capacity, modeled on `autonomy-capacity.queries.ts`'s
  * capacity/load shape (a *different* system — the late-era Cyber/network
- * "Autonomy" posture, `src/systems/autonomy-capacity.ts` — which this module
+ * "Autonomy" posture, `src/domain/networks/autonomy-capacity.queries.ts` — which this module
  * deliberately does not import from or extend; see CLAUDE.md's #987 guardrail
  * against touching the `autonomy*` modules).
  *
