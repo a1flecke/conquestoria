@@ -52,7 +52,7 @@ export interface Treaty {
   readonly turnsRemaining: number;     // -1 = permanent until broken
   readonly goldPerTurn?: number;       // for trade agreements
   // #545 MR6: only set for arms_control_pact -- see computeArmsControlCap in
-  // strategic-arsenal-system.ts. Absent on every other treaty type.
+  // superweapons/arsenal.queries.ts. Absent on every other treaty type.
   readonly arsenalCap?: number;
   /** #1334: only set for `type === 'tribute'`; `turnsRemaining` counts the payment rounds left. Mirrored on both civs. */
   readonly tribute?: TributeTerms;
@@ -92,7 +92,7 @@ export interface DiplomacyState {
    * hand-constructed types (e.g. `Civilization.strategicArsenal?`) -- a
    * required field here would break every test file that builds a
    * `DiplomacyState` literal without it. Always read via `?? []`; see
-   * strategic-launch-system.ts's isStrategicStrikeRetaliation. */
+   * superweapons/launch.queries.ts's isStrategicStrikeRetaliation. */
   readonly strategicStrikesReceivedFrom?: readonly string[];
   /** #988: this civ's own declared purpose for each war it holds, keyed by
    * opponent civ id. Absent map, or a missing key for an opponent this civ is

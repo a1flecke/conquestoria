@@ -4,7 +4,7 @@ import { getAvailableBuildings, getTrainableUnitsForCity, cityFollowsOwnFaith } 
 import { getReservedNationalProjectKeys } from '@/systems/national-project-system';
 import { getCivAvailableResources, getCivMaterialLedger } from '@/domain/resources';
 import { resolveCivilizationEra } from '@/domain/research';
-import { getArsenalStatus } from '@/systems/strategic-arsenal-system';
+import { getArsenalStatus } from '@/domain/superweapons';
 import { getCapitalCityId } from '@/domain/civs';
 
 /**

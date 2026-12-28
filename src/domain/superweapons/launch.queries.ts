@@ -1,12 +1,13 @@
 import type { Result } from '@/kernel/result';
-import type { City, GameState, HexCoord, UnitType } from '@/core/types';
+import type { City, GameState, UnitType } from '@/core/types';
+import type { HexCoord } from '@/kernel/hex';
 import { BUILDINGS } from '@/domain/production';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { getStrategicArsenal } from '@/systems/strategic-arsenal-system';
+import { getStrategicArsenal } from './arsenal.queries';
 import { hasDiscoveredCity } from '@/domain/visibility';
 import { isAtWar } from '@/domain/civs';
 import { mapDistance } from '@/kernel/hex-utils';
-import { isSuperweaponsEnabled } from '@/systems/superweapons-flag';
+import { isSuperweaponsEnabled } from './superweapons-setting.queries';
 
 export type StrategicLaunchPlatform =
   | { kind: 'building'; cityId: string; buildingId: string; position: HexCoord; range: number | 'unlimited' }

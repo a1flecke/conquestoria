@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { resolveSuperweaponsFlag, isSuperweaponsEnabled } from '@/systems/superweapons-flag';
+import { isSuperweaponsEnabled, resolveSuperweaponsFlag } from '@/domain/superweapons/superweapons-setting.queries';
 import type { GameSettings, GameState } from '@/core/types';
 
 describe('resolveSuperweaponsFlag (#545 MR7)', () => {

@@ -1127,7 +1127,7 @@ export interface Civilization {
   readonly generalHistory?: readonly GeneralHistoryEntry[];
   /** #545: shared empire-wide warhead count. Absent (legacy saves, or a
    * civ that has never produced one) means zero — see
-   * strategic-arsenal-system.ts's getStrategicArsenal. Never exceeds
+   * superweapons/arsenal.queries.ts's getStrategicArsenal. Never exceeds
    * getStrategicArsenalCapacity in normal play; MR1's capacity resolver
    * intentionally does not clamp this field itself (see spec §1's
    * "capacity is a production-eligibility gate, not a live clamp"). */

@@ -11,7 +11,7 @@ import { requireIndex } from '@/kernel/record-entry';
  * `PanelActionsCrossCalls` so this module never imports a peer controller.
  */
 import type { City, GameState, HexCoord } from '@/core/types';
-import { getStrategicArsenalSummaryPresentation } from '@/systems/strategic-arsenal-summary-presentation';
+import { getStrategicArsenalSummaryPresentation } from '@/domain/superweapons';
 import { getGovernancePresentation } from '@/systems/governance-presentation';
 import { setGovernancePolicy } from '@/systems/governance-policy-system';
 import { assignGovernor, removeGovernor, moveGovernor } from '@/systems/governor-system';

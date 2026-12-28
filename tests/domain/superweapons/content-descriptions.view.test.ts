@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { resolveSuperweaponContentDescription } from '@/systems/superweapon-content-honesty';
+import { resolveSuperweaponContentDescription } from '@/domain/superweapons/content-descriptions.view';
 import type { GameState } from '@/core/types';
 
 function makeState(superweapons: 'off' | 'on'): GameState {

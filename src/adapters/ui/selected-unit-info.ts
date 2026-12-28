@@ -10,8 +10,7 @@ import {
   UNIT_DESCRIPTIONS,
 } from '@/domain/roster';
 import { getRestActionAvailability } from '@/systems/supply-combat';
-import { resolveSuperweaponContentDescription } from '@/systems/superweapon-content-honesty';
-import { isSuperweaponsEnabled } from '@/systems/superweapons-flag';
+import { getStrategicArsenal, isSuperweaponsEnabled, resolveSuperweaponContentDescription } from '@/domain/superweapons';
 import { resolveGeneralDefinition } from '@/systems/great-general-definitions';
 import { getGeneralProfile } from '@/systems/great-general-profiles';
 import { getGeneralPresentation } from '@/systems/great-general-presentation';
@@ -28,7 +27,6 @@ import { getNavalOperationsPresentation } from '@/adapters/ui/naval-operations-p
 import { getNavalTradeLegLabel } from '@/adapters/ui/trade-route-presentation';
 import { getSubmarineRevealState, isVisible } from '@/domain/visibility';
 import { getInfiltrationTargetCity } from '@/systems/espionage-infiltration-target';
-import { getStrategicArsenal } from '@/systems/strategic-arsenal-system';
 import { evaluateUnitUpgrade, type UpgradeMissingRequirement } from '@/systems/unit-upgrade-system';
 import { TRAINABLE_UNITS } from '@/domain/production';
 import {

@@ -1,9 +1,14 @@
-import { fixtureValue } from '../helpers/fixture-value';
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import type { GameState, HexCoord } from '@/core/types';
 import { BUILDINGS, BUILDINGS as CityBuildings } from '@/domain/production/buildings.catalog';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
-import { getEligibleStrategicLaunchPlatforms } from '@/systems/strategic-launch-system';
+import {
+  getEligibleStrategicLaunchPlatforms,
+  getLegalStrategicLaunchTargets,
+  getStrategicLaunchLegality,
+  isStrategicStrikeRetaliation,
+} from '@/domain/superweapons/launch.queries';
 import { hexKey } from '@/kernel/hex-utils';
 
 function visibleAt(...coords: HexCoord[]) {
@@ -94,11 +99,6 @@ describe('getEligibleStrategicLaunchPlatforms', () => {
   });
 });
 
-import {
-  getStrategicLaunchLegality,
-  isStrategicStrikeRetaliation,
-  getLegalStrategicLaunchTargets,
-} from '@/systems/strategic-launch-system';
 import type { Civilization } from '@/core/types';
 
 const AT_WAR_WITH_P2 = { relationships: {}, treaties: [], events: [], atWarWith: ['p2'], treacheryScore: 0, vassalage: { overlord: null, vassals: [], protectionScore: 0, protectionTimers: [], peakCities: 0, peakMilitary: 0 } };
@@ -462,7 +462,7 @@ describe('arsenalStatus threading into planning-system.ts (#545)', () => {
       ['planning-system.ts', 1],
       ['city-production-eligibility.ts', 1],
     ] as const) {
-      const source = readFileSync(resolve(__dirname, '../../src/systems', file), 'utf-8');
+      const source = readFileSync(resolve(__dirname, '../../../src/systems', file), 'utf-8');
       const callSites = source.split('getAvailableBuildings(').slice(1);
       expect(callSites.length, file).toBe(expectedSites);
       for (const callSite of callSites) {
@@ -472,7 +472,7 @@ describe('arsenalStatus threading into planning-system.ts (#545)', () => {
       }
       expect(source, file).toMatch(/getArsenalStatus/);
     }
-    const planning = readFileSync(resolve(__dirname, '../../src/systems/planning-system.ts'), 'utf-8');
+    const planning = readFileSync(resolve(__dirname, '../../../src/systems/planning-system.ts'), 'utf-8');
     expect(planning).toMatch(/getQueueableProductionForCity\(state, cityId\)/);
   });
 });

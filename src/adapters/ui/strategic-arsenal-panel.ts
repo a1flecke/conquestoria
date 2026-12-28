@@ -1,6 +1,6 @@
 import { createGameButton } from '@/adapters/ui/ui-kit';
 import { markModal } from '@/adapters/ui/modal-contract';
-import type { StrategicArsenalSummaryPresentation } from '@/systems/strategic-arsenal-summary-presentation';
+import type { StrategicArsenalSummaryPresentation } from '@/domain/superweapons';
 
 export function createStrategicArsenalPanel(
   container: HTMLElement,

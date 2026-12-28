@@ -1,7 +1,7 @@
 import { requireIndex } from '@/kernel/record-entry';
 import type { GameState } from '@/core/types';
 import { resolveStrategicStrike, type StrategicStrikeResult } from '@/systems/strategic-strike-system';
-import { isStrategicStrikeRetaliation } from '@/systems/strategic-launch-system';
+import { isStrategicStrikeRetaliation } from '@/domain/superweapons';
 import { applyWitnessedReputation } from '@/systems/diplomacy-state';
 import { withMajorCiv } from '@/domain/civs';
 
@@ -34,9 +34,9 @@ function recordStrategicStrikeReceived(state: GameState, actorId: string, target
  * resolveStrategicStrike directly, or a strike would silently skip
  * reputation/witness consequences and retaliation tracking.
  *
- * A new file (not added to strategic-launch-system.ts) deliberately --
+ * A new file (not added to superweapons/launch.queries.ts) deliberately --
  * strategic-strike-system.ts already imports getStrategicLaunchLegality FROM
- * strategic-launch-system.ts, so adding this function there would need to
+ * superweapons/launch.queries.ts, so adding this function there would need to
  * import resolveStrategicStrike back, creating a circular import.
  *
  * Retaliation is classified using the PRE-strike state's

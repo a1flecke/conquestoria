@@ -40,7 +40,7 @@ import {
 } from '@/systems/breakaway-system';
 import { getCivilizationLiveness, getRelationship, hasTreatyBetween, isAtWar, requireMajorCiv, resolveCivDefinition } from '@/domain/civs';
 import { hasMetCivilization } from '@/domain/visibility';
-import { hasKnownStrategicCapability, hasManhattanProject } from '@/systems/strategic-arsenal-system';
+import { hasKnownStrategicCapability, hasManhattanProject } from '@/domain/superweapons';
 import { evaluatePeaceConsent, evaluateTreatyConsent, evaluateTributeConsent, type AgreementKind } from '@/systems/treaty-consent';
 import { commitTreatyAgreement, hasArmsControlTreaty } from '@/systems/diplomacy-treaties';
 import {

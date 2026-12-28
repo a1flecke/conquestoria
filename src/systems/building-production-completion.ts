@@ -11,7 +11,7 @@
 import type { EventBus } from '@/kernel/event-bus';
 import { BUILDINGS, chooseCircularManufacturingMaterial } from '@/domain/production';
 import { foundReligion } from '@/systems/religion-system';
-import { addWarheadToArsenal } from '@/systems/strategic-arsenal-system';
+import { addWarheadToArsenal } from '@/domain/superweapons';
 import { resolveCivilizationEra } from '@/domain/research';
 
 /** The state type of the function this shares a transaction with, without importing the type barrel. */

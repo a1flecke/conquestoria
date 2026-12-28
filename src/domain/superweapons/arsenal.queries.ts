@@ -1,7 +1,6 @@
 import type { Civilization, GameState } from '@/core/types';
 import { hasMetCivilization } from '@/domain/visibility';
-import { isSuperweaponsEnabled } from '@/systems/superweapons-flag';
-import { withMajorCiv } from '@/domain/civs';
+import { isSuperweaponsEnabled } from './superweapons-setting.queries';
 
 const MANHATTAN_PROJECT_ID = 'manhattan_project';
 
@@ -11,7 +10,7 @@ function isEliminatedCiv(state: Partial<Pick<GameState, 'civilizations'>>, civId
 
 /**
  * Manhattan Project is a milestone national project (#545 -- see this
- * building's definition in city-system.ts) -- once built it never expires,
+ * building's definition in the production catalog) -- once built it never expires,
  * so "has it" is a thin, permanent query against builtNationalProjects, not
  * a separate persisted flag that could drift out of sync.
  */
@@ -82,32 +81,6 @@ export function getStrategicArsenalCapacity(state: GameState, civId: string): nu
 export function getStrategicArsenal(civ: Civilization): number {
   const raw = civ.strategicArsenal ?? 0;
   return Number.isFinite(raw) ? Math.max(0, Math.floor(raw)) : 0;
-}
-
-/**
- * Completion side-effect for the `warhead` production item (turn-manager.ts calls
- * this when result.completedBuilding === 'warhead', mirroring the existing
- * sacred_council/circular_manufacturing_network completion-hook precedent at that
- * same call site). Immutable per .claude/rules/game-systems.md; a no-op for an
- * unknown civ id rather than throwing, matching this file's other defensive reads.
- */
-export function addWarheadToArsenal(state: GameState, civId: string): GameState {
-  const civ = state.civilizations[civId];
-  if (!civ || civ.isEliminated) return state;
-  return withMajorCiv(state, civId, current => ({ ...current, strategicArsenal: getStrategicArsenal(current) + 1 }));
-}
-
-/**
- * Spend one warhead on a successful strategic strike (#545 MR3, strategic-strike-system.ts
- * calls this only after getStrategicLaunchLegality confirms strategicArsenal >= 1).
- * Floors at 0 defensively -- callers are expected to have already checked legality,
- * but this must never go negative, matching getStrategicArsenal's "absent means zero"
- * convention. Immutable, no-op for an unknown civ, same shape as addWarheadToArsenal.
- */
-export function spendStrategicArsenal(state: GameState, civId: string): GameState {
-  const civ = state.civilizations[civId];
-  if (!civ || civ.isEliminated) return state;
-  return withMajorCiv(state, civId, current => ({ ...current, strategicArsenal: Math.max(0, getStrategicArsenal(current) - 1) }));
 }
 
 /**

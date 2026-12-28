@@ -1,4 +1,4 @@
-import type { UnitType } from '@/core/types';
+import type { UnitType } from '@/core/types/unit-type';
 import type { Building, TrainableUnitEntry } from './production.types';
 import { getTerminalCombatUnitReasons } from '@/domain/roster';
 import { hardRecipe, withDerivedResourceRequired } from '@/domain/resources';
