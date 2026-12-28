@@ -66,6 +66,10 @@ function isLegitimateDestination(state: GameState, route: TradeRoute, caravan: U
   return city.owner === caravan.owner;
 }
 
+function isSupplierLeg(route: TradeRoute, caravan: Unit): boolean {
+  return (caravan.routeDirection ?? 'outbound') === 'outbound' && !route.cancelPending && !route.endpointLost;
+}
+
 /**
  * The nearest *reachable* home city of the trader's own civilization other than its lost origin —
  * the alternative a stranded trader may recover to. Deterministic: fewest rounds, then city id.
@@ -121,24 +125,21 @@ export function planRouteRunnerRound(state: GameState, route: TradeRoute): Route
   if (!caravan) return plan(route, 'hold', null, { reason: 'no-trader' });
   if (route.paused) return plan(route, 'hold', null, { reason: 'paused' });
 
-  const direction = caravan.routeDirection ?? 'outbound';
-  const endpointLost = Boolean(route.endpointLost)
-    || (direction === 'outbound' && !route.cancelPending && !isLegitimateDestination(state, route, caravan));
+  const endpointLost = isSupplierLeg(route, caravan) && !isLegitimateDestination(state, route, caravan);
 
   // Resolve the leg's target: commerce heads for the destination, every return heads home.
   const originIsHome = isOwnHome(state, caravan, route.fromCityId);
   const homeCityId = route.returnHomeCityId ?? (originIsHome ? route.fromCityId : chooseAlternativeHome(state, route, caravan));
-  const returning = Boolean(route.cancelPending || endpointLost) && direction !== 'positioning';
-  const legTargetCityId = returning || direction !== 'outbound' ? homeCityId : route.toCityId;
 
   const discovered: TradeRoute = {
     ...route,
-    ...(endpointLost && !route.endpointLost ? { endpointLost: true } : {}),
+    ...(endpointLost ? { endpointLost: true } : {}),
     ...(homeCityId && homeCityId !== route.fromCityId && homeCityId !== route.returnHomeCityId
       ? { returnHomeCityId: homeCityId }
       : {}),
     legStartedTurn: route.legStartedTurn ?? state.turn,
   };
+  const legTargetCityId = isSupplierLeg(discovered, caravan) ? discovered.toCityId : homeCityId;
 
   if (!legTargetCityId) return plan(discovered, 'hold', null, { reason: 'blocked' });
   const target = state.cities[legTargetCityId];
@@ -210,7 +211,7 @@ export function completeRouteLeg(
   const caravan = state.units[caravanId];
   if (!route || !caravan || !Number.isFinite(caravan.health) || caravan.health <= 0 || caravan.transportId || caravan.airBase || state.civilizations[caravan.owner]?.isEliminated) return state;
 
-  if ((caravan.routeDirection ?? 'outbound') === 'outbound') {
+  if (isSupplierLeg(route, caravan)) {
     // One atomic load at the supplier. Goods become owned incoming claims, never usable stock yet.
     const loaded = loadRouteManifest(state, routeId, definitions);
     bus?.emit('trade:route-delivered', { unitId: caravanId, routeId, toCityId: route.toCityId });

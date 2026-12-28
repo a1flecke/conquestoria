@@ -49,6 +49,20 @@ export function endTradeRoutesForEliminatedPartner(state: GameState, civId: stri
   return closeRoutes(state, { eliminatedPartnerId: civId });
 }
 
+/** End service at a destroyed destination while the trader and any paid cargo return home. */
+export function markTradeRoutesWithLostDestination(state: GameState, cityId: string): GameState {
+  const marketplace = state.marketplace;
+  if (!marketplace || state.cities[cityId]) return state;
+
+  const lostDestination = (route: TradeRoute) =>
+    route.toCityId === cityId && !route.endpointLost && !route.cancelPending;
+  if (!marketplace.tradeRoutes.some(lostDestination)) return state;
+
+  const tradeRoutes = marketplace.tradeRoutes.map(route =>
+    lostDestination(route) ? { ...route, endpointLost: true } : route);
+  return { ...state, marketplace: { ...marketplace, tradeRoutes } };
+}
+
 function closeRoutes(state: GameState, closure: RouteClosure): CommandOutcome<GameState> {
   const events: PendingEvent[] = [];
   const marketplace = state.marketplace;

@@ -7,11 +7,12 @@ import { handleCityLeftForEventChains } from './event-chain-lifecycle';
 import { cancelInvalidNetworkPlans } from '@/domain/networks';
 import { recallSpiesFromRemovedCity } from './spy-city-transitions';
 import { removeNationalProjectsHostedBy } from './national-project-lapse';
+import { markTradeRoutesWithLostDestination } from './trade-route-lifecycle';
 
 /**
  * Razing and siege destruction share this transition. Release commitments, projects, faith and wonder records,
  * recall spies, and resolve based aircraft while the city still exists. Remove the city and its roster entry
- * together, then update network plans, active crises and event chains against the remaining cities.
+ * together, then update trade routes, network plans, active crises and event chains against the remaining cities.
  * Attribution and territory belong to the action that caused the destruction.
  */
 export function removeDestroyedCity(state: GameState, cityId: string, bus?: EventBus): GameState {
@@ -29,7 +30,8 @@ export function removeDestroyedCity(state: GameState, cityId: string, bus?: Even
       [city.owner]: { ...owner, cities: owner.cities.filter(id => id !== cityId) },
     } : released.civilizations,
   }).state;
-  const afterCrises = handleCityLeftCiv(afterRemoval, cityId, bus);
+  const afterRoutes = markTradeRoutesWithLostDestination(afterRemoval, cityId);
+  const afterCrises = handleCityLeftCiv(afterRoutes, cityId, bus);
   return handleCityLeftForEventChains(afterCrises, cityId, bus);
 }
 

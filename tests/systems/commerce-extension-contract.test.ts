@@ -4,6 +4,7 @@ import { owned } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
 import type { City, Civilization, GameState, TradeRoute } from '@/core/types';
 import { type TradeGoodDefinition, validateTradeGoodDefinitions } from '@/domain/resources/trade-goods.catalog';
+import { applyRouteControl } from '@/systems/trade-route-lifecycle';
 import { completeRouteLeg } from '@/systems/trade-route-runner';
 import { getIncomingQuantity, getReserveBalance } from '@/domain/resources/reserve-ledger.queries';
 import { deliverRouteManifest } from '@/systems/resource-shipment-system';
@@ -75,12 +76,10 @@ function civ(id: string, partner: string): Draft<Civilization> {
 function world(goodId: TradeGoodDefinition['id'], options: {
   native?: number;
   unitType?: 'merchant_wagon' | 'freight_convoy';
-  cancelPending?: boolean;
 } = {}): WorkingState {
   const routes: TradeRoute[] = [{
     id: 'route-1', fromCityId: BUYER_CITY, toCityId: SELLER_CITY,
     goldPerTrip: 10, turnsPerTrip: 2, foreignCivId: SELLER,
-    ...(options.cancelPending ? { cancelPending: true } : {}),
     procurement: { orders: [{ goodId, targetQuantity: 10, maxUnitPrice: 100 }] },
   }];
   const buyer = civ(BUYER, SELLER);
@@ -179,10 +178,13 @@ describe('#1515 MR18 — commerce extension contract', () => {
   });
 
   it('delivers owned cargo once when a cancellation returns home', () => {
-    let state = world(TOOLS.id, { cancelPending: true });
-    state = workingStateOf(leg(state));
-    expect(state.marketplace!.tradeRoutes[0]!.manifest!.items[0]?.quantity).toBe(6);
-    state = workingStateOf(leg(state));
+    const loaded = leg(world(TOOLS.id));
+    expect(loaded.marketplace!.tradeRoutes[0]!.manifest!.items[0]?.quantity).toBe(6);
+    const cancelled = applyRouteControl(loaded, 'route-1', 'cancel-and-return', BUYER);
+    expect(cancelled.ok).toBe(true);
+    const returning = workingStateOf(cancelled.state);
+    owned(returning.units, 'caravan-1').position = { q: 0, r: 0 };
+    const state = leg(returning);
     expect(imported(state, TOOLS.id)).toBe(6);
     expect(state.marketplace!.tradeRoutes).toHaveLength(0);
     // The trader survives the cancellation and is free to be reassigned.

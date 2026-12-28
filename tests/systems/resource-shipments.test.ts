@@ -10,6 +10,7 @@ import { buildSelectedUnitHighlights } from '@/application/map-intents/selected-
 import { parseSaveFile, serializeSaveFile } from '@/adapters/storage/save-file-transfer';
 import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 import { foundCity, processCity } from '@/systems/city-system';
+import { removeDestroyedCity } from '@/systems/city-removal-records';
 import { reconcileCivilizationLiveness } from '@/systems/civilization-elimination-system';
 import { assertEliminatedCivHasNoLiveEntities } from '@/engine/state-invariants/eliminated-civ-areas';
 import { getCivilizationLiveness } from '@/domain/civs/civilization-liveness.queries';
@@ -1328,6 +1329,25 @@ describe('#1509 MR12 — route manifests', () => {
     expect(routeOf(revoked).cancelPending).toBe(true);
     const delivered = completeRouteLeg(revoked, 'route-1', 'caravan-1');
     expect(getReserveBalance(delivered.materialReservesByCiv![BUYER]!, IRON).imported).toBe(6);
+  });
+
+  it('delivers paid cargo and ends the route when its supplier city is destroyed on the inbound leg', () => {
+    const state = world();
+    state.cities['seller-inland'] = city('seller-inland', SELLER, 6);
+    owned(state.civilizations, SELLER).cities = [SELLER_CITY, 'seller-inland'];
+    const loaded = completeRouteLeg(state, 'route-1', 'caravan-1');
+    const returning = workingStateOf(removeDestroyedCity(loaded, SELLER_CITY));
+
+    expect(routeOf(returning)).toMatchObject({ endpointLost: true, manifest: routeOf(loaded).manifest });
+    expect(getIncomingQuantity(returning.materialReservesByCiv![BUYER]!, IRON)).toBe(6);
+    const caravan = returning.units['caravan-1']!;
+    returning.units['caravan-1'] = { ...caravan, position: { ...returning.cities[BUYER_CITY]!.position } };
+    const home = completeRouteLeg(returning, 'route-1', 'caravan-1');
+
+    expect(getReserveBalance(home.materialReservesByCiv![BUYER]!, IRON).imported).toBe(6);
+    expect(getIncomingQuantity(home.materialReservesByCiv![BUYER]!, IRON)).toBe(0);
+    expect(home.marketplace!.tradeRoutes).toEqual([]);
+    expect(completeRouteLeg(home, 'route-1', 'caravan-1')).toBe(home);
   });
 
   it('returns paid cargo and frees the empty trader when their foreign partner is eliminated', () => {
