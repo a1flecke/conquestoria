@@ -28,6 +28,7 @@ import { createBattlefield, type Battlefield } from './ai-battlefield';
 import { chooseGuards, stopOnTheWay, watchCities, type CityWatch } from './ai-city-watch';
 import { beginCoordinatedTurn, type TurnUnderway } from './ai-coordinated-turn';
 import { isAIHostileOwner } from './ai-hostility';
+import { bystanderOn } from './ai-known-foes';
 import { bestChain, BEAM_WIDTH, type ChainContext, type ChainStep, type ChainTarget, type KillChain } from './ai-kill-chain';
 import { gatherConvoy, sailAndLand } from './ai-landing';
 import { createOperationalRouting, getKnownMoves } from './ai-operational-routing';
@@ -62,7 +63,7 @@ function fighters(state: GameState, civId: string, held: ReadonlySet<string>): U
 function targetsIn(state: GameState, civId: string, foes: readonly Unit[], openings: ReadonlyMap<string, number>): ChainTarget[] {
   const visibility = state.civilizations[civId]?.visibility;
   const inView = ({ position }: { position: HexCoord }): boolean => getVisibility(visibility, position) === 'visible';
-  const targets = new Map<string, { position: HexCoord; foes: Unit[]; city?: City; camp?: BarbarianCamp }>();
+  const targets = new Map<string, { position: HexCoord; foes: Unit[]; city?: City; barred?: boolean; camp?: BarbarianCamp }>();
   const at = (position: HexCoord) => {
     const key = hexKey(position);
     let target = targets.get(key);
@@ -71,7 +72,10 @@ function targetsIn(state: GameState, civId: string, foes: readonly Unit[], openi
   };
   for (const foe of foes) at(foe.position).foes.push(foe);
   for (const city of Object.values(state.cities)) {
-    if (isEnemyCity(state, civId, city.owner) && inView(city)) at(city.position).city = city;
+    if (!isEnemyCity(state, civId, city.owner) || !inView(city)) continue;
+    const target = at(city.position);
+    target.city = city;
+    target.barred = bystanderOn(state, civId, city.position);
   }
   for (const camp of Object.values(state.barbarianCamps)) if (inView(camp)) at(camp.position).camp = camp;
   return [...targets].sort(([left], [right]) => left.localeCompare(right)).map(([key, target]) => ({ ...target, opens: openings.get(key) ?? 0 }));

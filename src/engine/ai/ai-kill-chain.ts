@@ -47,6 +47,8 @@ export interface ChainTarget {
   readonly foes: readonly Unit[];
   /** The enemy city there, if it is in view. */
   readonly city?: City;
+  /** Somebody it cannot fight stands in that city, so nobody can walk in. */
+  readonly barred?: boolean;
   readonly camp?: BarbarianCamp;
   /** What an empty tile is worth beyond what stood on it, in PTE: the way it opens for the rest of the army. */
   readonly opens: number;
@@ -373,7 +375,7 @@ function createSearch(context: ChainContext, target: ChainTarget, strikers: read
         gain: node.gain + PTE.camp + target.opens, stands: [{ unit: attacker, tile, death: 0, entered: 0 }] });
     }
     const open = cleared(node.foes) - node.taken;
-    if (!node.city || open < UNLIKELY || !canUnitOccupyCity(unit)
+    if (!node.city || target.barred || open < UNLIKELY || !canUnitOccupyCity(unit)
       || !canStepIntoCity(state, attacker, node.city, context.movementLeftAt(unit, tile))) return null;
     const assault = assaultBy(attacker, node.city);
     if (assault.odds <= 0) return null;

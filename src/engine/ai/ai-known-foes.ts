@@ -2,7 +2,7 @@
  * #2308: the enemy units a civilization knows of, as units a forecast can read. What it sees stands as it appears (a
  * disguised agent is its cover). What it only remembers stands where it was last seen, as hurt as it looked then.
  */
-import type { GameState, Unit } from '@/core/types';
+import type { GameState, HexCoord, Unit } from '@/core/types';
 import { draftOf } from '@/kernel/immutability';
 import type { PerceivedUnit } from '@/domain/civs';
 import { getVisibility } from '@/systems/fog-of-war';
@@ -18,6 +18,19 @@ export function seenFoes(state: GameState, actorId: string): Unit[] {
     if (unit.owner === actorId || unit.transportId || unit.airBase) return [];
     const seen = observedDefender(state, actorId, unit.id);
     return seen && isAIHostileUnit(state, actorId, seen) ? [seen] : [];
+  });
+}
+
+/**
+ * Whether a unit `actorId` sees on `hex` is none of its enemies: its own, or a visitor from a civilization it is not at
+ * war with. Nobody walks into a city past one, and there is no fighting it out of the way.
+ */
+export function bystanderOn(state: GameState, actorId: string, hex: HexCoord): boolean {
+  return Object.values(state.units).some(unit => {
+    if (unit.position.q !== hex.q || unit.position.r !== hex.r || unit.transportId || unit.airBase) return false;
+    if (unit.owner === actorId) return true;
+    const seen = observedDefender(state, actorId, unit.id);
+    return seen !== undefined && !isAIHostileUnit(state, actorId, seen);
   });
 }
 
