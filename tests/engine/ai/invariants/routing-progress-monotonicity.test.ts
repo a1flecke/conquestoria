@@ -10,10 +10,12 @@ import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
 import { processPurposefulBarbarians } from '@/systems/barbarian-system';
 import { isTerrainPassableForBeast } from '@/systems/beast-system';
 import { routeNpcUnitFullTurn } from '@/systems/npc-tactics-shared';
+import { processPiratesForCompletedRound } from '@/systems/pirate-system';
+import { EventBus } from '@/kernel/event-bus';
 import { planPurposefulMinorCivTurn } from '@/systems/minor-civ-system';
 import { createMicroBoard, type MicroBoardOptions } from '../../../helpers/micro-board';
 import { addBoar, PROPERTY_SEED } from '../../../helpers/midgame-boards';
-import { owned } from '../../../helpers/owned-state';
+import { owned, ownedPirates } from '../../../helpers/owned-state';
 
 const WIDTH = 12;
 const HEIGHT = 9;
@@ -68,7 +70,7 @@ function setUp(spec: Maze, least: number, most: number) {
   fc.pre(starts.length > 0);
   const board = (options: MicroBoardOptions) =>
     createMicroBoard({ seed: 'routing', width: WIDTH, height: HEIGHT, turn: 40, tiles, ...options });
-  return { goal, start: starts[spec.start % starts.length]!, board };
+  return { tiles, goal, start: starts[spec.start % starts.length]!, board };
 }
 
 /** Move the actor `steps` times as its planner asks, and fail on the first return to where it just came from. */
@@ -124,5 +126,38 @@ describe('routing progress (#2301)', () => {
       state.map, state.units.boar!, goal,
       { canEnter: coord => isTerrainPassableForBeast('beast_boar', state.map.tiles[hexKey(coord)]!.terrain) },
     )?.destination);
+  });
+
+  // #2311: a fleet closing on a ship that lies still, through the same mazes with land for walls.
+  test.prop([maze], { seed: PROPERTY_SEED, numRuns: 20 })('a pirate frigate closing on a becalmed transport', spec => {
+    const { tiles, goal, start, board } = setUp(spec, 4, 10);
+    const sea: Record<string, { terrain: TerrainType }> = {};
+    for (let q = 0; q < WIDTH; q++) {
+      for (let r = 0; r < HEIGHT; r++) sea[hexKey({ q, r })] = { terrain: tiles[hexKey({ q, r })] ? 'plains' : 'coast' };
+    }
+    const state = board({
+      tiles: sea, civs: empty,
+      units: [
+        { type: 'pirate_frigate', owner: 'pirate-1', at: start, id: 'flag' },
+        { type: 'transport', owner: 'player', at: goal, id: 'prize' },
+      ],
+    });
+    ownedPirates(state).factions['pirate-1'] = {
+      id: 'pirate-1', name: 'pirate-1', spawnedRound: state.turn, behavior: 'raiding', maritimeStage: 3, notoriety: 2,
+      shipIds: ['flag'], tributeByCiv: {}, demandByCiv: {}, contract: null, intent: null,
+      headquarters: { kind: 'deep-sea-flotilla', flagshipUnitId: 'flag', relocation: { planned: null, lastRelocatedRound: null } },
+      transitionGuards: { emittedEventKeys: [] },
+    };
+
+    let now = state;
+    const path = [hexKey(start)];
+    for (let step = 0; step < 8 && now.units.prize && mapDistance(now.map, now.units.flag!.position, goal) > 1; step++) {
+      now = { ...processPiratesForCompletedRound(now, new EventBus()).state, turn: now.turn + 1 } as typeof now;
+      const at = hexKey(now.units.flag!.position);
+      if (at === path.at(-1)) break;
+      path.push(at);
+      expect(path.at(-3), `sailed ${path.join(' > ')}`).not.toBe(path.at(-1));
+    }
+    expect(path.length, 'the fleet set out').toBeGreaterThan(1);
   });
 });
