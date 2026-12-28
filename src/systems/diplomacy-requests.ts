@@ -58,7 +58,7 @@ export function getPendingTreatyProposalsFor(
   civId: string,
 ): PendingDiplomaticRequest[] {
   return (state.pendingDiplomacyRequests ?? []).filter(
-    request => request.type === 'treaty' && request.toCivId === civId,
+    request => request.type === 'treaty' && request.toCivId === civId && isDiplomaticRequestLive(state, request),
   );
 }
 
@@ -72,13 +72,18 @@ export const CONSENT_TREATY_TYPES: readonly Exclude<TreatyType, 'vassalage'>[] =
   'non_aggression_pact', 'trade_agreement', 'open_borders', 'alliance', 'legacy_pact', 'arms_control_pact',
 ];
 
-/**
- * #901: is there already a pending treaty proposal of `treatyType` between
- * this pair, in *either* direction? `enqueueTreatyProposal` dedupes
- * reciprocally, so a second proposal for a pair that already has one is a
- * silent no-op -- callers use this to avoid offering (or falsely reporting a
- * decline for) an action that cannot do anything.
- */
+function isTreatyProposalPair(
+  request: PendingDiplomaticRequest,
+  civA: string,
+  civB: string,
+  treatyType: TreatyType,
+): boolean {
+  return request.type === 'treaty' && request.treatyType === treatyType
+    && ((request.fromCivId === civA && request.toCivId === civB)
+      || (request.fromCivId === civB && request.toCivId === civA));
+}
+
+/** One live proposal per treaty type and pair, in either direction (#901). */
 export function hasPendingTreatyProposalBetween(
   state: GameState,
   civA: string,
@@ -86,15 +91,12 @@ export function hasPendingTreatyProposalBetween(
   treatyType: TreatyType,
 ): boolean {
   return (state.pendingDiplomacyRequests ?? []).some(request =>
-    request.type === 'treaty'
-    && request.treatyType === treatyType
-    && ((request.fromCivId === civA && request.toCivId === civB)
-      || (request.fromCivId === civB && request.toCivId === civA)));
+    isTreatyProposalPair(request, civA, civB, treatyType) && isDiplomaticRequestLive(state, request));
 }
 
 // Enqueues a treaty offer for the recipient to accept/decline (#554) -- unlike
 // signTreaty, this never touches either side's diplomacy.treaties until the
-// recipient acts. Deduped on the same fromCivId+toCivId+treatyType triple.
+// recipient acts. An expired proposal for this pair and type is replaced on enqueue.
 export function enqueueTreatyProposal(
   state: GameState,
   fromCivId: string,
@@ -102,29 +104,24 @@ export function enqueueTreatyProposal(
   treatyType: TreatyType,
   turnsRemaining: number,
 ): CommandOutcome<GameState> {
-  if (fromCivId === toCivId || !Number.isFinite(turnsRemaining) || !Number.isFinite(state.turn)) return { state, events: [] };
-  if (state.civilizations[fromCivId]?.isEliminated || state.civilizations[toCivId]?.isEliminated) return { state, events: [] };
-  const requests = state.pendingDiplomacyRequests ?? [];
-  if (requests.some(request => request.type === 'treaty'
-    && request.treatyType === treatyType
-    && ((request.fromCivId === fromCivId && request.toCivId === toCivId)
-      || (request.fromCivId === toCivId && request.toCivId === fromCivId)))) {
-    return { state, events: [] };
-  }
+  const proposal: PendingDiplomaticRequest = {
+    id: buildPendingTreatyProposalId(fromCivId, toCivId, treatyType, state.turn),
+    type: 'treaty',
+    treatyType,
+    turnsRemaining,
+    fromCivId,
+    toCivId,
+    turnIssued: state.turn,
+  };
+  if (!Number.isFinite(turnsRemaining) || !isDiplomaticRequestLive(state, proposal)
+    || hasPendingTreatyProposalBetween(state, fromCivId, toCivId, treatyType)) return { state, events: [] };
 
   const next: GameState = {
     ...state,
     pendingDiplomacyRequests: [
-      ...requests,
-      {
-        id: buildPendingTreatyProposalId(fromCivId, toCivId, treatyType, state.turn),
-        type: 'treaty',
-        treatyType,
-        turnsRemaining,
-        fromCivId,
-        toCivId,
-        turnIssued: state.turn,
-      },
+      ...(state.pendingDiplomacyRequests ?? []).filter(request =>
+        !isTreatyProposalPair(request, fromCivId, toCivId, treatyType)),
+      proposal,
     ],
   };
   return { state: next, events: [{ type: 'diplomacy:treaty-proposed', data: { fromCiv: fromCivId, toCiv: toCivId, treaty: treatyType } }] };

@@ -231,9 +231,9 @@ describe('DiplomacyActionsController', () => {
 
       controller.handleDiplomaticAction(aiCivId, 'alliance');
 
-      expect(deps.session.getState().pendingDiplomacyRequests).toHaveLength(1); // unchanged
+      expect(deps.session.getState()).toBe(seeded);
       expect(deps.showNotification).toHaveBeenCalledWith(
-        expect.stringContaining('already proposed'),
+        DIPLOMATIC_ACTION_DENIAL_MESSAGES['treaty-proposal-pending'],
         'info',
       );
       expect(deps.showNotification).not.toHaveBeenCalledWith(expect.stringContaining('declined'), expect.anything());
