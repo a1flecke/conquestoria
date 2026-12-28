@@ -1800,16 +1800,19 @@ describe('processTurn', () => {
     raider.id = 'raider';
     const garrison = createUnit('warrior', 'player', { q: 12, r: 5 }, state.idCounters);
     garrison.id = 'garrison';
+    // Hurt enough that the raider takes the fight behind the walls (#2312: it weighs the odds).
+    garrison.health = 40;
+    // It marched this turn, so it has not healed by the time the raider strikes.
+    garrison.hasMoved = true;
     state.units = { raider, garrison };
     state.cities = {
       town: {
         id: 'town', owner: 'player', position: { q: 12, r: 5 }, hp: 50,
-        buildings: ['walls', 'star_fort'], population: 20, ownedTiles: [], productionQueue: [],
+        buildings: ['walls'], population: 20, ownedTiles: [], productionQueue: [],
       } as never,
     };
     owned(state.civilizations, 'player').cities = ['town'];
     owned(state.civilizations, 'player').units = ['garrison'];
-    owned(owned(state.civilizations, 'player'), 'techState').completed = ['fortification-engineering'];
     state.opponentAI = undefined;
 
     const combatSeed = deterministicCombatSeed(state.gameId, state.turn, raider.id, garrison.id);

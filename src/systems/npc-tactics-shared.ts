@@ -183,3 +183,52 @@ export function chooseFocusTarget(
     || a.target.id.localeCompare(b.target.id));
   return scored[0]?.target;
 }
+
+/**
+ * #2312: whether a world actor takes this blow. It must live through it, and either kill or cost the defender at least
+ * `minTrade` times the share of health it costs itself.
+ */
+export function isWorthStriking(
+  attacker: Unit,
+  target: Unit,
+  forecast: NpcWorldSenses['forecast'],
+  minTrade: number,
+): boolean {
+  const result = forecast(attacker, target);
+  if (!result.attackerSurvived) return false;
+  if (!result.defenderSurvived || result.defenderDamage >= target.health) return true;
+  return result.defenderDamage / Math.max(1, target.health) >= minTrade * (result.attackerDamage / Math.max(1, attacker.health));
+}
+
+export interface NpcStrike {
+  attackerUnitId: string;
+  defenderUnitId: string;
+}
+
+/**
+ * A group's blows for one turn, concentrated: the focus target gets as many attackers as it takes to fell it, then the
+ * rest choose again.
+ */
+export function planFocusStrikes(
+  attackers: readonly Unit[],
+  targets: readonly Unit[],
+  canStrike: (attacker: Unit, target: Unit) => boolean,
+  forecast: NpcWorldSenses['forecast'],
+): NpcStrike[] {
+  const strikes: NpcStrike[] = [];
+  let free = [...attackers];
+  let open = [...targets];
+  while (free.length > 0 && open.length > 0) {
+    const target = chooseFocusTarget(free, open, canStrike, forecast);
+    if (!target) break;
+    let damage = 0;
+    for (const attacker of free.filter(candidate => canStrike(candidate, target))) {
+      strikes.push({ attackerUnitId: attacker.id, defenderUnitId: target.id });
+      free = free.filter(candidate => candidate.id !== attacker.id);
+      damage += forecast(attacker, target).defenderDamage;
+      if (damage >= target.health) break;
+    }
+    open = open.filter(candidate => candidate.id !== target.id);
+  }
+  return strikes;
+}

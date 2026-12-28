@@ -3,16 +3,10 @@ import { draftOf } from '@/kernel/immutability';
 import type { GameState } from '@/core/types';
 import { resetUnitTurn, createUnit } from '@/systems/unit-lifecycle';
 import { processPurposefulBarbarians } from '@/systems/barbarian-system';
-import { deterministicCombatSeed, resolveCombat } from '@/systems/combat-system';
 import { getUnitCombatStrength } from '@/systems/combat-defense-strength';
-import { buildCombatContextForDefender } from '@/systems/combat-context';
-import { resolveUnitVsUnitAttack } from '@/systems/attack-targeting';
-import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';
 import { applyPillageToState } from '@/systems/pillage-system';
-import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
-import { executeUnitMove } from '@/systems/unit-movement-system';
-import { buildCombatPresentation } from '@/systems/viewer-event-presentation';
-import { resolveCivilizationEra, resolveCombatEra } from '@/domain/research';
+import { resolveWorldActorAttack, walkNpcRoute } from '@/systems/npc-world-actions';
+import { resolveCivilizationEra } from '@/domain/research';
 import { createSimulationRng } from '@/kernel/simulation-rng';
 import { resolveChallengeForCiv, withUnit } from '@/domain/civs';
 import {
@@ -79,42 +73,12 @@ function runBarbarians(state: GameState, context: RoundPhaseContext): GameState 
 
   // Move barbarian units (skipping raiders whose movement/action was just spent pillaging, #2251)
   for (const order of barbResult.moveOrders) {
-    const unit = newState.units[order.unitId];
-    if (unit && unit.movementPointsLeft > 0 && !unit.hasActed) {
-      const movement = executeUnitMove(newState, order.unitId, order.toCoord, { actor: 'world', bus });
-      if (movement.ok) newState = movement.state;
-    }
+    newState = walkNpcRoute(newState, order.unitId, barbResult.marchRoutes[order.unitId] ?? [order.toCoord], bus);
   }
 
   // Barbarian attacks
   for (const attack of barbResult.attackOrders) {
-    const attacker = newState.units[attack.attackerUnitId];
-    const defender = newState.units[attack.defenderUnitId];
-    if (!attacker || !defender) continue;
-    if (!resolveUnitVsUnitAttack(newState, attacker, defender, { requireVisibility: false }).ok) continue;
-    const combatSeed = deterministicCombatSeed(newState.gameId, newState.turn, attacker.id, defender.id);
-    const result = resolveCombat(
-      attacker,
-      defender,
-      newState.map,
-      combatSeed,
-      buildCombatContextForDefender(newState, attacker, defender),
-      resolveCombatEra(newState, attacker, defender),
-      newState,
-    );
-    const combatPresentation = buildCombatPresentation(newState, result, attacker, defender);
-    const applied = applyCombatOutcomeToState(newState, result, combatSeed, bus);
-    newState = applied.state;
-    emitMinorCivQuestTransitions(bus, applied.questTransitions);
-    bus.emit('combat:resolved', {
-      result,
-      ...combatPresentation,
-      attackerCaptureKind: applied.attackerCaptureKind,
-      defenderCaptureKind: applied.defenderCaptureKind,
-    });
-    for (const reward of applied.rewards) {
-      bus.emit('combat:reward-earned', { reward });
-    }
+    newState = resolveWorldActorAttack(newState, attack.attackerUnitId, attack.defenderUnitId, bus);
   }
 
   // Barbarian city attacks — routed through the shared siege helper (#522): a
