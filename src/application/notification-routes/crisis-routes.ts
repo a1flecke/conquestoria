@@ -6,7 +6,7 @@ import type { NotificationEntry } from '@/core/notification-log';
 import { getCrisisFlavor, getCrisisDisplayName } from '@/systems/crisis-flavor-definitions';
 import { resolveCivilizationEra } from '@/domain/research';
 import { resolveWorldPressureFlags } from '@/domain/civs';
-import { getWitnessCivIds } from '@/systems/crisis-interaction-system';
+import { getWitnessCivIds } from '@/systems/diplomacy-state';
 import type { CrisisToastCue, NotificationSink } from './notification-sink';
 
 type CrisisNotificationCue = CrisisToastCue | 'famine-onset' | 'famine-resolved';
@@ -180,7 +180,7 @@ export function routeEventChainResolved(
 
 // Hunt-their-foe (#526 MR6 Task 6.2): "Rome slew the beast menacing Carthage!" to
 // third-party viewers who know either civ (killer or target) -- deliberately broader
-// than the witness-reputation set in crisis-interaction-system.ts, which requires
+// than the witness-reputation set in diplomacy-state.ts, which requires
 // knowing BOTH. Never sinks to the killer or target themselves: routeCrisisResolved's
 // existing 'hunted' branch already tells them directly ("The beast-slayer's feast
 // begins!" / "{foe} has been slain by {killer}") from the same crisis:resolved event

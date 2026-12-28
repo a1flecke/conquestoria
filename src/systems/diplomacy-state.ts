@@ -1,16 +1,18 @@
 /**
  * Diplomacy state primitives: build a civ's `DiplomacyState`, and the small
  * single-state writes every other diplomacy domain builds on (relationship
- * drift, event decay, spy-catch record, the `withDiplomacy` GameState setter).
+ * drift, event decay, spy-catch record, the `withDiplomacy` GameState setter,
+ * and an act's effect on its target and on every civ that witnessed it).
  *
- * Dependency-free leaf (types only). Read-only questions live in
+ * Leaf: imports no other diplomacy module. Read-only questions live in
  * `diplomacy.queries.ts`.
  */
 import type { GameState } from '@/core/types';
 import type { DiplomacyState } from '@/core/types/diplomacy';
 import type { Draft } from '@/kernel/immutability';
 import { clamp } from '@/kernel/compare';
-import { requireMajorCiv, withMajorCiv } from '@/domain/civs';
+import { getMajorCiv, requireMajorCiv, withMajorCiv } from '@/domain/civs';
+import { hasMetCivilization } from '@/domain/visibility';
 
 export function createDiplomacyState(
   allCivIds: string[],
@@ -112,4 +114,52 @@ export function decayEvents(state: DiplomacyState, currentTurn: number): Diploma
 export function withDiplomacy(state: GameState, civId: string, diplomacy: DiplomacyState): GameState {
   requireMajorCiv(state.civilizations, civId, 'withDiplomacy');
   return withMajorCiv(state, civId, current => ({ ...current, diplomacy }));
+}
+
+// Witnesses: civs that have met BOTH actor and target, excluding actor/target themselves, human civs included.
+export function getWitnessCivIds(state: GameState, actorId: string, targetId: string): string[] {
+  return Object.keys(state.civilizations)
+    .filter(civId => civId !== actorId && civId !== targetId)
+    // #1934: having met both parties outlives a civ; an eliminated one sees nothing and holds no relationship.
+    .filter(civId => !requireMajorCiv(state.civilizations, civId, 'getWitnessCivIds').isEliminated)
+    .filter(civId => hasMetCivilization(state, civId, actorId) && hasMetCivilization(state, civId, targetId))
+    .sort();
+}
+
+export function applyBilateralRelationshipDelta(
+  state: GameState,
+  civAId: string,
+  civBId: string,
+  delta: number,
+): GameState {
+  const civA = getMajorCiv(state.civilizations, civAId);
+  const civB = getMajorCiv(state.civilizations, civBId);
+  // #1934: an eliminated civ holds no relationship record (`eliminateCivilization` cleared them); never recreate one.
+  if (!civA || !civB || civA.isEliminated || civB.isEliminated) return state;
+  return {
+    ...state,
+    civilizations: {
+      ...state.civilizations,
+      [civAId]: { ...civA, diplomacy: modifyRelationship(civA.diplomacy, civBId, delta) },
+      [civBId]: { ...civB, diplomacy: modifyRelationship(civB.diplomacy, civAId, delta) },
+    },
+  };
+}
+
+/**
+ * One act's effect on opinion: the actor and target, then the actor and every witness. No special case for either
+ * party being human: hot-seat co-op and AI-on-AI acts go through the same path.
+ */
+export function applyWitnessedReputation(
+  state: GameState,
+  actorId: string,
+  targetId: string,
+  deltas: { target: number; witness: number },
+): GameState {
+  const witnessIds = getWitnessCivIds(state, actorId, targetId);
+  let next = applyBilateralRelationshipDelta(state, actorId, targetId, deltas.target);
+  for (const witnessId of witnessIds) {
+    next = applyBilateralRelationshipDelta(next, actorId, witnessId, deltas.witness);
+  }
+  return next;
 }

@@ -83,7 +83,8 @@ vi.mock('@/domain/visibility/contact.queries', () => ({
 // getWitnessCivIds's real mutual-contact semantics are covered by
 // crisis-interaction-system.test.ts; here we only need control over which ids come back,
 // independent of the narrow discovery-system mock above (built for a different, older test).
-vi.mock('@/systems/crisis-interaction-system', () => ({
+vi.mock('@/systems/diplomacy-state', async importOriginal => ({
+  ...await importOriginal<typeof import('@/systems/diplomacy-state')>(),
   getWitnessCivIds: (_state: unknown, actorId: string, targetId: string) =>
     actorId === 'rome' && targetId === 'carthage' ? ['egypt'] : [],
 }));

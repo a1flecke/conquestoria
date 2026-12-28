@@ -2,7 +2,7 @@ import { requireIndex } from '@/kernel/record-entry';
 import type { GameState } from '@/core/types';
 import { resolveStrategicStrike, type StrategicStrikeResult } from '@/systems/strategic-strike-system';
 import { isStrategicStrikeRetaliation } from '@/systems/strategic-launch-system';
-import { getWitnessCivIds, applyBilateralRelationshipDelta } from '@/systems/crisis-interaction-definitions';
+import { applyWitnessedReputation } from '@/systems/diplomacy-state';
 import { withMajorCiv } from '@/domain/civs';
 
 // #545 spec §11: unprovoked first use is a much harsher penalty than
@@ -12,20 +12,6 @@ const STRIKE_REPUTATION_DELTAS = {
   unprovoked: { target: -60, witness: -25 },
   retaliation: { target: -20, witness: -5 },
 } as const;
-
-function applyStrategicStrikeReputation(
-  state: GameState,
-  actorId: string,
-  targetId: string,
-  deltas: { target: number; witness: number },
-): GameState {
-  const witnessIds = getWitnessCivIds(state, actorId, targetId);
-  let next = applyBilateralRelationshipDelta(state, actorId, targetId, deltas.target);
-  for (const witnessId of witnessIds) {
-    next = applyBilateralRelationshipDelta(next, actorId, witnessId, deltas.witness);
-  }
-  return next;
-}
 
 function recordStrategicStrikeReceived(state: GameState, actorId: string, targetCivId: string): GameState {
   const targetCiv = state.civilizations[targetCivId];
@@ -72,7 +58,7 @@ export function executeStrategicLaunch(
     ? STRIKE_REPUTATION_DELTAS.retaliation
     : STRIKE_REPUTATION_DELTAS.unprovoked;
 
-  let nextState = applyStrategicStrikeReputation(result.state, actorCivId, targetCivId, deltas);
+  let nextState = applyWitnessedReputation(result.state, actorCivId, targetCivId, deltas);
   nextState = recordStrategicStrikeReceived(nextState, actorCivId, targetCivId);
 
   return { ...result, state: nextState };

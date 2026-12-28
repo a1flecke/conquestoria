@@ -238,10 +238,9 @@
     },
     {
       "name": "superweapons",
-      "holds": "strategic arsenal, launches, strikes",
+      "holds": "strategic arsenal, launch platforms, who may launch at what",
       "dependsOn": [
         "civs",
-        "research",
         "roster",
         "visibility",
         "production"
@@ -249,10 +248,7 @@
       "files": [
         "src/systems/strategic-arsenal-summary-presentation.ts",
         "src/systems/strategic-arsenal-system.ts",
-        "src/systems/strategic-launch-execution-system.ts",
-        "src/systems/strategic-launch-preview-presentation.ts",
         "src/systems/strategic-launch-system.ts",
-        "src/systems/strategic-strike-system.ts",
         "src/systems/superweapon-content-honesty.ts",
         "src/systems/superweapons-flag.ts"
       ]
@@ -512,7 +508,7 @@
     },
     {
       "name": "combat",
-      "holds": "attacks, forecasts, air operations, supply, sieges, bombardment, forts, pillage",
+      "holds": "attacks, forecasts, air operations, supply, sieges, bombardment, strategic strikes, forts, pillage",
       "dependsOn": [
         "world",
         "civs",
@@ -522,14 +518,14 @@
         "roster",
         "visibility",
         "production",
+        "superweapons",
         "cities",
         "wonders",
         "units",
+        "diplomacy",
         "victory"
       ],
       "files": [
-        "src/systems/npc-tactics-shared.ts",
-        "src/systems/npc-world-senses.ts",
         "src/systems/air-defense-system.ts",
         "src/systems/air-mission-failure.ts",
         "src/systems/air-operations-system.ts",
@@ -550,7 +546,12 @@
         "src/systems/fortification-system.ts",
         "src/systems/gene-therapy-system.ts",
         "src/systems/network-combat-coordination.ts",
+        "src/systems/npc-tactics-shared.ts",
+        "src/systems/npc-world-senses.ts",
         "src/systems/pillage-system.ts",
+        "src/systems/strategic-launch-execution-system.ts",
+        "src/systems/strategic-launch-preview-presentation.ts",
+        "src/systems/strategic-strike-system.ts",
         "src/systems/supply-combat.ts",
         "src/systems/supply-naval.ts",
         "src/systems/supply-overlay-presentation.ts",
@@ -873,28 +874,6 @@
   ],
   "leaving": [],
   "backlog": [
-    {
-      "from": "superweapons",
-      "to": "combat",
-      "imports": [
-        {
-          "from": "src/systems/strategic-strike-system.ts",
-          "to": "src/systems/city-siege-system.ts",
-          "cut": "compose-up"
-        }
-      ]
-    },
-    {
-      "from": "superweapons",
-      "to": "threats",
-      "imports": [
-        {
-          "from": "src/systems/strategic-launch-execution-system.ts",
-          "to": "src/systems/crisis-interaction-definitions.ts",
-          "cut": "compose-up"
-        }
-      ]
-    },
     {
       "from": "cities",
       "to": "economy",
