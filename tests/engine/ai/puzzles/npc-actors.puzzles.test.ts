@@ -507,6 +507,23 @@ const cityStates: Puzzle[] = [
   },
   // --- #2312: a guard at home, joint blows, shooters that step back ---
   {
+    name: 'a city-state archer shoots an enemy galley off its coast',
+    turn: 'world',
+    board: () => {
+      const id = 'mc-sparta';
+      const state = world({
+        player: { cities: [at(1, 1)], atWarWith: [id] },
+        tiles: Object.fromEntries(['8,5', '8,4', '9,4', '9,5', '8,6'].map(key => [key, { terrain: 'coast' as const }])),
+        minorCivs: [{ definitionId: 'sparta', at: SEAT }],
+        pieces: [piece('ship', 'galley', 'player', at(8, 5)), piece('bow', 'archer', id, at(7, 5))],
+      });
+      const minor = state.minorCivs[id]!;
+      state.minorCivs[id] = { ...minor, diplomacy: { ...minor.diplomacy, atWarWith: ['player'] } };
+      return state;
+    },
+    solved: run => hurt(run, 'ship'),
+  },
+  {
     name: 'two city-state soldiers bring down one intruder together',
     turn: 'world',
     board: () => cityState([
