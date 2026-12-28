@@ -221,6 +221,7 @@ export function executeAction(
 ): {
   state: GameState;
   succeeded: boolean;
+  /** What else the action has already done, such as the city an attack took. A record: never carry one out. */
   followUps: AITacticalAction[];
 } {
   switch (action.kind) {
@@ -465,9 +466,9 @@ export function plannedSeizeAttack(state: GameState, prepared: PreparedMajorCivP
  *
  * Only units carrying THIS turn's grant are considered. Each gets at most one offensive
  * action, chosen by the same ranker the ordinary sequence uses (so a target the AI would
- * never pick in its plan is never picked here), and any city capture the attack earns is
- * executed through the same follow-up path. A unit whose plan withholds offensive action
- * (scouting/mobilizing) or that has no legal target keeps the grant unspent.
+ * never pick in its plan is never picked here); the attack itself takes any city it earns.
+ * A unit whose plan withholds offensive action (scouting/mobilizing) or that has no legal
+ * target keeps the grant unspent.
  */
 export function processSeizedUnitActions(
   state: GameState,
@@ -498,12 +499,7 @@ export function processSeizedUnitActions(
     }
     if (!action) continue;
     const executed = executeAction(working, action, civId, bus);
-    if (!executed.succeeded) continue;
-    working = executed.state;
-    for (const followUp of executed.followUps) {
-      const next = executeAction(working, followUp, civId, bus);
-      if (next.succeeded) working = next.state;
-    }
+    if (executed.succeeded) working = executed.state;
   }
   return working;
 }
