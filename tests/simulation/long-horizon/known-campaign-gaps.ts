@@ -158,6 +158,10 @@ export interface AcceptedOccurrence {
  * 2026-12-16, #2133: at war, no city is founded where an enemy in sight can strike it this turn, and a struck city
  * takes the home guard's roaming unit. Babylon's `tech-frozen` no longer reproduces; the register is empty again.
  *
+ * 2026-12-28, #2310: in `lh-standard-large` ai-4 loses its cities to a war between rounds 217 and 228 and holds at 69
+ * techs for 74 rounds in the one city it founds afterwards. A trace of every round shows its research moving, from 137
+ * to 304 of the 345 its technology costs: slow, not stopped. Registered against #2555.
+ *
  * `lh-late-era-medium` uses `mapSeed: 'lh-1107-search-0'`; why that map was chosen (a recoverable 43-tile landmass
  * for `ai-1`) is in `docs/superpowers/specs/2026-09-14-issue-1107-coastal-city-recovery-design.md`.
  *
@@ -175,7 +179,15 @@ export interface AcceptedOccurrence {
  *     ratchet's first direction still fails the run for any finding that is not covered, so an empty register can
  *     never hide a new stall.
  */
-export const KNOWN_CAMPAIGN_GAPS: readonly KnownCampaignGap[] = [];
+export const KNOWN_CAMPAIGN_GAPS: readonly KnownCampaignGap[] = [
+  {
+    code: 'tech-frozen',
+    issue: '#2555',
+    why: 'conquered down to a one-city empire it founded anew, ai-4 still researches every round, but at 1 to 5 science',
+    scenarios: ['lh-standard-large'],
+    accepted: [{ scenario: 'lh-standard-large', civId: 'ai-4', maxRounds: 74 }],
+  },
+];
 
 export type UnknownFindingReason = 'unregistered' | 'new-civ' | 'worsened';
 

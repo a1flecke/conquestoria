@@ -28,12 +28,13 @@ export function registeredOwners(source) {
   return [...ids].sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
 }
 
+// REST, not `gh issue view`: that asks through GraphQL, which cloud sessions may not use.
 function ownerState(id) {
-  const out = execFileSync('gh', ['issue', 'view', id.slice(1), '--json', 'state', '--jq', '.state'], {
+  const out = execFileSync('gh', ['api', `repos/{owner}/{repo}/issues/${id.slice(1)}`, '--jq', '.state'], {
     cwd: ROOT,
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
-  }).trim();
+  }).trim().toUpperCase();
   if (out !== 'OPEN' && out !== 'CLOSED') throw new Error(`unexpected state '${out}' for ${id}`);
   return out.toLowerCase();
 }
