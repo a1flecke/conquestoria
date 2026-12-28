@@ -1,15 +1,20 @@
 import type { GameState, HexCoord, Unit } from '@/core/types';
 import { getOwnedUnits, withMajorCiv } from '@/domain/civs';
+import { getNetworkUnitVisionBonus } from '@/domain/networks';
 import { applyReconReveals, getCivCityVisionBonus, updateVisibility } from './fog-of-war';
 import { refreshLastSeenPresentationsForCiv } from './last-seen-presentation';
 import { getActiveNationalProjectsForCiv } from './national-project-system';
 import { getVisionBonus } from './unit-modifier-system';
 
-/** The extra sight `civId`'s techs and national projects give each of its units: what `updateVisibility` is passed. */
+/**
+ * The extra sight `civId`'s techs, national projects and network give each of its units. Every `updateVisibility` call
+ * for a civ in play passes this: a call that leaves a source out fogs what that source had revealed.
+ */
 export function createUnitVisionBonus(state: GameState, civId: string): (unit: Unit) => number {
   const completedTechs = state.civilizations[civId]?.techState.completed ?? [];
   const activeNationalProjects = getActiveNationalProjectsForCiv(state, civId);
-  return unit => getVisionBonus(unit.type, completedTechs, activeNationalProjects);
+  return unit => getVisionBonus(unit.type, completedTechs, activeNationalProjects)
+    + getNetworkUnitVisionBonus(state, unit.id);
 }
 
 /** Recomputes what `civId` sees now from its units and cities, and remembers it. */

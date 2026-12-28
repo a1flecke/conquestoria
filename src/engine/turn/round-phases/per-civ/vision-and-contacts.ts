@@ -1,7 +1,6 @@
 import type { GameState, HexCoord } from '@/core/types';
 import { withMajorCiv } from '@/domain/civs';
 import { EventBus } from '@/kernel/event-bus';
-import { getNetworkUnitVisionBonus } from '@/domain/networks';
 import {
   applyReconReveals,
   getCivCityVisionBonus,
@@ -28,13 +27,12 @@ export function refreshCivVision(state: GameState, turn: CivTurn, roster: CivRos
   {
     const live = newState.civilizations[civId];
     if (!live) return newState;
-    const techAndProjectBonus = createUnitVisionBonus(newState, civId);
     const { visibility: visionAfterUpdate } = updateVisibility(
       live.visibility,
       civUnits,
       newState.map,
       cityPositions,
-      unit => techAndProjectBonus(unit) + getNetworkUnitVisionBonus(newState, unit.id),
+      createUnitVisionBonus(newState, civId),
       getCivCityVisionBonus(newState, civId),
     );
     newState = withMajorCiv(newState, civId, current => ({ ...current, visibility: visionAfterUpdate }));
