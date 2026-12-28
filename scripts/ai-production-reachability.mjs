@@ -19,7 +19,7 @@ const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
  * any entry that becomes production-referenced or deleted is rejected as stale.
  */
 export const DESIGNATED_TEST_ONLY_AI_EXPORTS = {
-  'src/engine/ai/ai-decision-trace.ts:createAIProductionAttributionTrace': 'Test/evaluation trace factory for attribution fixtures',
+  'src/engine/ai/ai-gold-budget.ts:getAITreasuryReserve': 'Reserve the campaign matrix and the budget tests compare a treasury with',
   'src/engine/ai/ai-hostility.ts:isHullExposed': 'Focused unit-test query for transport withdrawal safety',
   'src/engine/ai/ai-production.ts:generateAIProductionCandidates': 'Focused unit-test inspection surface for candidate scoring',
   'src/engine/ai/ai-spy-decisions.ts:chooseAiMission': 'Focused unit-test entry for espionage mission selection',
