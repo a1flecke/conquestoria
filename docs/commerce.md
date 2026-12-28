@@ -48,6 +48,8 @@ handled by the ordered migrations, never by a second runtime branch.
 - Cancellation stops new purchases immediately and returns the trader physically with owned cargo.
   The origin slot stays occupied until return or destruction. There is no teleport and no automatic
   abandonment.
+- If a foreign partner is eliminated, empty traders are released and surviving traders with paid cargo
+  keep their route for the return home.
 - Loss flows through canonical unit removal: the manifest claim is destroyed, the slot is released,
   and the buyer receives one actionable warning when a commitment or shortage is threatened.
 

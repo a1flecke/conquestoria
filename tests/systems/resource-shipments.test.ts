@@ -11,6 +11,7 @@ import { parseSaveFile, serializeSaveFile } from '@/adapters/storage/save-file-t
 import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 import { foundCity, processCity } from '@/systems/city-system';
 import { reconcileCivilizationLiveness } from '@/systems/civilization-elimination-system';
+import { assertEliminatedCivHasNoLiveEntities } from '@/engine/state-invariants/eliminated-civ-areas';
 import { getCivilizationLiveness } from '@/domain/civs/civilization-liveness.queries';
 import { applyEconomyTurn, getRushBuyQuote } from '@/systems/economy-system';
 import { hexKey } from '@/kernel/hex-utils';
@@ -44,6 +45,8 @@ import {
 import { recordAuthoredQualifications, replayAuthoredPassageRound } from '../helpers/engineering-passage-round';
 import { owned, ownedAll, ownedDiplomacy } from '../helpers/owned-state';
 import { completeCivs } from '../helpers/complete-civs';
+import { fixtureValue } from '../helpers/fixture-value';
+import { withoutOwnedAssets } from './helpers/civilization-liveness-fixture';
 
 /**
  * #1509 MR12 — one load at the supplier, one delivery at home.
@@ -1325,6 +1328,38 @@ describe('#1509 MR12 — route manifests', () => {
     expect(routeOf(revoked).cancelPending).toBe(true);
     const delivered = completeRouteLeg(revoked, 'route-1', 'caravan-1');
     expect(getReserveBalance(delivered.materialReservesByCiv![BUYER]!, IRON).imported).toBe(6);
+  });
+
+  it('returns paid cargo and frees the empty trader when their foreign partner is eliminated', () => {
+    const loaded = completeRouteLeg(world({ secondRoute: true }), 'route-1', 'caravan-1');
+    const manifest = fixtureValue(routeOf(loaded).manifest);
+    const afterLoss = withoutOwnedAssets(loaded, SELLER);
+
+    const { state: returning } = reconcileCivilizationLiveness(loaded, afterLoss, BUYER);
+
+    expect(returning.civilizations[SELLER]?.isEliminated).toBe(true);
+    expect(returning.marketplace?.tradeRoutes).toHaveLength(1);
+    expect(routeOf(returning)).toMatchObject({ endpointLost: true, manifest });
+    expect(routeOf(returning).foreignCivId).toBeUndefined();
+    expect(returning.units['caravan-1']).toMatchObject({ committedToRouteId: 'route-1', routeDirection: 'inbound' });
+    expect(fixtureValue(returning.units['caravan-2']).committedToRouteId).toBeUndefined();
+    expect(getIncomingQuantity(fixtureValue(returning.materialReservesByCiv?.[BUYER]), IRON)).toBe(6);
+    expect(getReserveBalance(fixtureValue(returning.materialReservesByCiv?.[BUYER]), IRON).imported).toBe(0);
+    assertEliminatedCivHasNoLiveEntities(returning);
+
+    const arrived = workingStateOf(returning);
+    arrived.units['caravan-1'] = {
+      ...fixtureValue(arrived.units['caravan-1']),
+      position: { ...fixtureValue(arrived.cities[BUYER_CITY]).position },
+    };
+    const delivered = completeRouteLeg(arrived, 'route-1', 'caravan-1');
+
+    expect(getReserveBalance(fixtureValue(delivered.materialReservesByCiv?.[BUYER]), IRON).imported).toBe(6);
+    expect(getIncomingQuantity(fixtureValue(delivered.materialReservesByCiv?.[BUYER]), IRON)).toBe(0);
+    expect(delivered.marketplace?.tradeRoutes).toEqual([]);
+    expect(fixtureValue(delivered.units['caravan-1']).committedToRouteId).toBeUndefined();
+    expect(completeRouteLeg(delivered, 'route-1', 'caravan-1')).toBe(delivered);
+    assertEliminatedCivHasNoLiveEntities(delivered);
   });
 
   it('destroys the claim when the carrier dies; the seller keeps the payment', () => {

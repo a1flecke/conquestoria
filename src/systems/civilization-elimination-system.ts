@@ -9,6 +9,7 @@ import { cancelInvalidNetworkPlans } from '@/domain/networks';
 import { recordDominationDefeat } from './domination-intel';
 import { recordParticipantEliminated } from './war-history-system';
 import { removeUnits } from '@/systems/unit-removal-system';
+import { endTradeRoutesForEliminatedPartner } from '@/systems/trade-route-lifecycle';
 
 export type CivilizationEliminationResult =
   | { state: GameState; eliminated: false }
@@ -258,15 +259,6 @@ export function eliminateCivilization(
     };
   }
 
-  if (next.marketplace) {
-    next.marketplace = {
-      ...next.marketplace,
-      tradeRoutes: next.marketplace.tradeRoutes.filter(route => route.foreignCivId !== civId),
-    };
-    // #1516 MR19: legacy purchased-access entries are consumed by the ordered migration, so there is
-    // no live per-civ list to scrub here.
-  }
-
   // #1499 MR02: a dead civ holds no commercial permission — drop its route allowances and both
   // directions of its resource-export grants, keeping the container itself.
   if (next.commercePermissions) {
@@ -459,9 +451,10 @@ export function eliminateCivilization(
   // -- order between the two does not matter, since neither reads the other's
   // output.
   const withWarHistory = recordParticipantEliminated(next, civId, state.turn);
+  const afterTrade = endTradeRoutesForEliminatedPartner(withWarHistory, civId).state;
 
   return {
-    state: cancelInvalidNetworkPlans(withWarHistory).state,
+    state: cancelInvalidNetworkPlans(afterTrade).state,
     eliminated: true,
     civId,
     eliminatedBy,
