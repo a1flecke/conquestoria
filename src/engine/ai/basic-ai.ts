@@ -165,7 +165,7 @@ export const AI_AGENDA: readonly AgendaItem[] = [
   { name: 'pirates', run: answerPirates, orders: DONE_WITH_THEIR_ORDERS },
   // Pursue assigned economic chain steps before discretionary spending.
   { name: 'quest-payments', run: (state, turn) => applyAiMinorCivQuestPayments(state, turn.civId, turn.bus, recordFor(state, turn)) },
-  { name: 'trade-routes', run: establishTradeRoutes, orders: ['trader'] },
+  { name: 'open-trade-routes', run: establishTradeRoutes, orders: ['trader'] },
   { name: 'outposts', run: establishOutposts, orders: ['outpost', ...DONE_WITH_THEIR_ORDERS] },
   { name: 'research', run: chooseResearch },
   { name: 'appease', run: appeaseCities },
