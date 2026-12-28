@@ -182,7 +182,8 @@ export function resolveAirBaseLoss(
       }
       outcomes.push({ aircraftId: unit.id, outcome: resolution });
     }
-    return { state: appendAirBaseLossNotifications(nextState, roster, outcomes), outcomes };
+    // The victor may have no Air Force Command, so the airfield it took can hold fewer than it held before.
+    return { state: fitAircraftToBases(appendAirBaseLossNotifications(nextState, roster, outcomes), cause.victorId), outcomes };
   }
   const removedIds = new Set(roster.map(unit => unit.id));
   const removed = removeAirUnits(state, removedIds);
@@ -192,10 +193,57 @@ export function resolveAirBaseLoss(
   };
 }
 
+const BASE_LOST = {
+  evacuated: 'evacuated after its air base was lost.',
+  captured: 'was captured when its air base fell.',
+  destroyed: 'was destroyed when its air base was lost.',
+} as const;
+
+/**
+ * An airfield holds one aircraft fewer once its owner's Air Force Command is gone (the project aged out, or its city
+ * was lost). Every transition that can lower a civilization's capacity calls this: the surplus moves to other bases
+ * within ferry range, and what no base has room for is lost, the least fit first, as when an airfield is removed.
+ */
+export function fitAircraftToBases(state: GameState, civId: string): GameState {
+  let next = state;
+  for (const city of Object.values(state.cities).filter(candidate => candidate.owner === civId)) {
+    const base: AirBaseRef = { kind: 'city', cityId: city.id };
+    const capacity = getAirBaseCapacity(next, base);
+    // A captured city's former aircraft are somebody else's until `resolveAirBaseLoss` has settled them.
+    const roster = getAirBaseRoster(next, base).filter(unit => unit.owner === civId);
+    let surplus = roster.length - capacity;
+    if (surplus <= 0) continue;
+    const leastFitFirst = roster.sort((left, right) =>
+      left.health - right.health
+      || UNIT_DEFINITIONS[left.type].strength - UNIT_DEFINITIONS[right.type].strength
+      || left.id.localeCompare(right.id));
+    const outcomes: AirBaseLossResult['outcomes'] = [];
+    for (const unit of leastFitFirst) {
+      if (surplus === 0) break;
+      const destination = reachableBases(next, unit.id)[0];
+      const position = destination && getAirBasePosition(next, destination);
+      if (!destination || !position) continue;
+      next = withUnit(next, { ...unit, airBase: destination, position: { ...position } });
+      outcomes.push({ aircraftId: unit.id, outcome: 'evacuated' });
+      surplus -= 1;
+    }
+    const stranded = leastFitFirst.filter(unit => !outcomes.some(({ aircraftId }) => aircraftId === unit.id)).slice(0, surplus);
+    if (stranded.length > 0) next = removeAirUnits(next, new Set(stranded.map(unit => unit.id)));
+    for (const unit of stranded) outcomes.push({ aircraftId: unit.id, outcome: 'destroyed' });
+    next = appendAirBaseLossNotifications(next, roster, outcomes, {
+      evacuated: `moved to another base: ${city.name} now holds ${capacity} aircraft.`,
+      destroyed: `was lost: ${city.name} now holds ${capacity} aircraft and no other base had room.`,
+      captured: BASE_LOST.captured,
+    });
+  }
+  return next;
+}
+
 function appendAirBaseLossNotifications(
   state: GameState,
   roster: Unit[],
   outcomes: AirBaseLossResult['outcomes'],
+  wording: Readonly<Record<AirBaseLossResult['outcomes'][number]['outcome'], string>> = BASE_LOST,
 ): GameState {
   if (outcomes.length === 0) return state;
   let nextState = state;
@@ -203,11 +251,7 @@ function appendAirBaseLossNotifications(
     const aircraft = roster.find(unit => unit.id === outcome.aircraftId);
     if (!aircraft) continue;
     const name = UNIT_DEFINITIONS[aircraft.type].name;
-    const message = outcome.outcome === 'evacuated'
-      ? `${name} evacuated after its air base was lost.`
-      : outcome.outcome === 'captured'
-        ? `${name} was captured when its air base fell.`
-        : `${name} was destroyed when its air base was lost.`;
+    const message = `${name} ${wording[outcome.outcome]}`;
     nextState = withNotification(nextState, aircraft.owner, {
       message,
       type: 'warning',

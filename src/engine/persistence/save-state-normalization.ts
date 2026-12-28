@@ -36,7 +36,7 @@ import type { OpponentChallenge } from '@/core/types/ai';
 import { draftOf, type Draft } from '@/kernel/immutability';
 import { getCrisisFlavor } from '@/systems/crisis-flavor-definitions';
 import { createTechState } from '@/domain/research';
-import { normalizeNationalProjects } from '@/systems/national-project-system';
+import { normalizeNationalProjects } from '@/systems/national-project-lapse';
 import { ensureFuelStartupAllowance } from '@/domain/resources';
 import {
   migrateLegacyPirateFleets,

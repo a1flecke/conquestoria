@@ -2,7 +2,7 @@ import type { GameState } from '@/core/types';
 import { BUILDINGS } from '@/systems/city-system';
 import { checkEraAdvancement, processMinorCivEraUpgrade } from '@/systems/minor-civ-system';
 import { grantFreeTech, resolveCivilizationEra } from '@/domain/research';
-import { expireNationalProjects } from '@/systems/national-project-system';
+import { expireNationalProjects } from '@/systems/national-project-lapse';
 import { resolveCivDefinition, withCity, withMajorCiv } from '@/domain/civs';
 import { applyResearchCompletionConsequences } from '@/systems/tech-completion-system';
 import type { RoundPhase, RoundPhaseContext } from './types';

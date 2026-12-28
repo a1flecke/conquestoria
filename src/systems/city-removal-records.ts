@@ -5,7 +5,7 @@ import { releaseCityMaterialCommitment } from './city-production-materials';
 import { handleCityLeftCiv } from './crisis-lifecycle';
 import { cancelInvalidNetworkPlans } from '@/domain/networks';
 import { recallSpiesFromRemovedCity } from './spy-city-transitions';
-import { removeNationalProjectsHostedBy } from './national-project-system';
+import { removeNationalProjectsHostedBy } from './national-project-lapse';
 
 /**
  * Razing and siege destruction share this transition. Release commitments, projects, faith and wonder records,

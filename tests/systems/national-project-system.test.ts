@@ -1,15 +1,8 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import type { GameState } from '@/core/types';
-import {
-  getNationalProjectMultiplier,
-  getNationalProjectCivYieldBonus,
-  getReservedNationalProjectKeys,
-  expireNationalProjects,
-  chooseCircularManufacturingMaterial,
-  getCircularManufacturingMaterial,
-  normalizeNationalProjects,
-} from '@/systems/national-project-system';
+import { getNationalProjectMultiplier, getNationalProjectCivYieldBonus, getReservedNationalProjectKeys, chooseCircularManufacturingMaterial, getCircularManufacturingMaterial } from '@/systems/national-project-system';
+import { expireNationalProjects, normalizeNationalProjects, removeNationalProjectsHostedBy } from '@/systems/national-project-lapse';
 
 function makeState(overrides: Partial<GameState> = {}): GameState {
   return {
@@ -353,8 +346,6 @@ describe('manhattan_project milestone permanence (#545)', () => {
     const {
       chooseCircularManufacturingMaterial,
       getCircularManufacturingMaterial,
-      normalizeNationalProjects,
-      removeNationalProjectsHostedBy,
     } = await import('@/systems/national-project-system');
     const base = makeState({
       era: 12,
@@ -419,7 +410,7 @@ describe('manhattan_project milestone permanence (#545)', () => {
   });
 
   it('treats non-finite eras as expired in getNationalProjectMultiplier and expireNationalProjects', async () => {
-    const { getNationalProjectMultiplier, expireNationalProjects } = await import('@/systems/national-project-system');
+    const { getNationalProjectMultiplier } = await import('@/systems/national-project-system');
     expect(getNationalProjectMultiplier(Number.NaN, 1)).toBe(0);
     expect(getNationalProjectMultiplier(2, Number.NaN)).toBe(0);
 
