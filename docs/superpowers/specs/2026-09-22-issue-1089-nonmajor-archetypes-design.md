@@ -208,6 +208,9 @@ scenario.
 
 ## §6 — Rebels: documented grammar, honestly deferred
 
+Since #2312 rebels do act: `src/systems/rebel-behavior.ts` is the current behaviour. The rest of this section is the
+snapshot from before it.
+
 Intended grammar (not implemented here): **survive** (avoid combat while under-strength, retreat
 toward the contested city rather than engaging) → **establish local control** (hold position near
 the city center once a minimum force is present, analogous to Warlord's mobilization gate) →
