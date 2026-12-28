@@ -2,7 +2,7 @@
  * #2306: what everyone who is not a civilization does with one world turn. Both civilizations keep a city, or the game
  * ends at once and no actor moves.
  */
-import type { BeastId, BeastLair, GameState, HexCoord, UnitType } from '@/core/types';
+import type { BeastId, BeastLair, GameState, HexCoord, TerrainType, UnitType } from '@/core/types';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { startStampedeWarning } from '@/systems/stampede-system';
 import { techsThrough } from '../../../helpers/midgame-boards';
@@ -120,7 +120,7 @@ const BEASTS = [
   ['emerald_basilisk', 'beast_basilisk', 'jungle'], ['dune_wurm', 'beast_wurm', 'desert'],
   ['swamp_hydra', 'beast_hydra', 'swamp'],
 ] as const;
-const wild = (beastId: BeastId, type: UnitType, terrain: (typeof BEASTS)[number][2], where: HexCoord, others: ReturnType<typeof piece>[], health?: number) =>
+const wild = (beastId: BeastId, type: UnitType, terrain: TerrainType, where: HexCoord, others: ReturnType<typeof piece>[], health?: number) =>
   world({ terrain, era: 3, lairs: lair(beastId, 'awake', ['beast']), pieces: [piece('beast', type, 'beasts', where, health), ...others] });
 
 const beasts: Puzzle[] = [
@@ -148,6 +148,125 @@ const beasts: Puzzle[] = [
     turn: 'world',
     board: () => wild('swamp_hydra', 'beast_hydra', 'swamp', LAIR, [], 40),
     solved: run => (unitOf(run.after, 'beast')?.health ?? 0) > 40,
+  },
+  // --- #2311: hurt beasts fall back, packs act together, and a beast moves as far as it can ---
+  {
+    name: 'a badly wounded swamp_hydra turns for its lair instead of biting',
+    turn: 'world',
+    board: () => wild('swamp_hydra', 'beast_hydra', 'swamp', at(5, 5), [piece('prey', 'warrior', 'player', at(4, 5))], 20),
+    solved: run => untouched(run, 'prey') && distanceTo(run, 'beast', LAIR) === 1,
+  },
+  {
+    name: 'a wounded swamp_hydra on its lair holds and heals with prey at its side',
+    turn: 'world',
+    board: () => wild('swamp_hydra', 'beast_hydra', 'swamp', LAIR, [piece('prey', 'warrior', 'player', at(6, 5))], 30),
+    solved: run => untouched(run, 'prey') && (unitOf(run.after, 'beast')?.health ?? 0) > 30,
+  },
+  {
+    name: 'a wounded swamp_hydra on its lair still finishes a nearly dead warrior',
+    turn: 'world',
+    board: () => wild('swamp_hydra', 'beast_hydra', 'swamp', LAIR, [piece('prey', 'warrior', 'player', at(6, 5), 5)], 30),
+    solved: run => gone(run, 'prey'),
+  },
+  {
+    name: 'a swamp_hydra three tiles out walks all the way home over three turns',
+    turn: 'world',
+    rounds: 3,
+    board: () => wild('swamp_hydra', 'beast_hydra', 'swamp', at(4, 5), [], 20),
+    solved: run => distanceTo(run, 'beast', LAIR) === 0 && (unitOf(run.after, 'beast')?.health ?? 0) > 20,
+  },
+  {
+    name: 'a healed swamp_hydra goes hunting again',
+    turn: 'world',
+    board: () => wild('swamp_hydra', 'beast_hydra', 'swamp', LAIR, [piece('prey', 'warrior', 'player', at(5, 5))], 70),
+    solved: run => distanceTo(run, 'beast', at(5, 5)) === 1,
+  },
+  {
+    name: 'a badly wounded giant_boar breaks off and goes to ground',
+    turn: 'world',
+    board: () => wild('giant_boar', 'beast_boar', 'plains', at(5, 5), [piece('prey', 'warrior', 'player', at(4, 5))], 30),
+    solved: run => untouched(run, 'prey') && distanceTo(run, 'beast', LAIR) === 0,
+  },
+  {
+    name: 'a badly wounded giant_boar cornered on its den still bites',
+    turn: 'world',
+    board: () => wild('giant_boar', 'beast_boar', 'forest', LAIR, [piece('prey', 'warrior', 'player', at(6, 5), 30)], 39),
+    solved: run => hurt(run, 'prey'),
+  },
+  {
+    name: 'a hurt giant_boar does not go hunting',
+    turn: 'world',
+    board: () => wild('giant_boar', 'beast_boar', 'plains', at(6, 5), [piece('prey', 'warrior', 'player', at(4, 5))], 50),
+    solved: run => untouched(run, 'prey') && distanceTo(run, 'beast', LAIR) === 0,
+  },
+  {
+    name: 'a giant_boar runs its whole movement at an intruder',
+    turn: 'world',
+    board: () => wild('giant_boar', 'beast_boar', 'plains', LAIR, [piece('prey', 'warrior', 'player', at(4, 5))]),
+    solved: run => distanceTo(run, 'beast', at(4, 5)) === 1,
+  },
+  {
+    name: 'a giant_boar goes round a ridge to reach its quarry',
+    turn: 'world',
+    rounds: 3,
+    board: () => world({
+      terrain: 'plains', era: 3, lairs: lair('giant_boar', 'awake', ['beast']),
+      tiles: { '6,5': { terrain: 'mountain' }, '6,4': { terrain: 'mountain' } },
+      pieces: [piece('beast', 'beast_boar', 'beasts', LAIR), piece('prey', 'warrior', 'player', at(5, 5))],
+    }),
+    solved: run => hurt(run, 'prey'),
+  },
+  {
+    name: 'a storm_roc flies over the mountains that wall it in',
+    turn: 'world',
+    board: () => world({
+      terrain: 'plains', era: 3, lairs: lair('storm_roc', 'awake', ['beast']),
+      tiles: Object.fromEntries(Array.from({ length: 10 }, (_, r) => [`6,${r}`, { terrain: 'mountain' as const }])),
+      pieces: [piece('beast', 'beast_roc', 'beasts', LAIR), piece('prey', 'warrior', 'player', at(4, 5))],
+    }),
+    solved: run => distanceTo(run, 'beast', at(4, 5)) === 1,
+  },
+  {
+    name: 'two dire_wolves strike the one warrior they can bring down',
+    turn: 'world',
+    board: () => world({
+      terrain: 'tundra', era: 3, lairs: lair('dire_wolf', 'awake', ['wolf-a', 'wolf-b']),
+      pieces: [
+        piece('wolf-a', 'beast_wolf', 'beasts', at(6, 5)), piece('wolf-b', 'beast_wolf', 'beasts', at(5, 4)),
+        piece('fresh', 'warrior', 'player', at(6, 4)), piece('weak', 'warrior', 'player', at(5, 5), 25),
+      ],
+    }),
+    solved: run => gone(run, 'weak') && untouched(run, 'fresh'),
+  },
+  {
+    name: 'a dire_wolf pack comes at its quarry from different sides',
+    turn: 'world',
+    board: () => world({
+      terrain: 'tundra', era: 3, lairs: lair('dire_wolf', 'awake', ['wolf-a', 'wolf-b', 'wolf-c']),
+      pieces: [
+        piece('wolf-a', 'beast_wolf', 'beasts', at(8, 4)), piece('wolf-b', 'beast_wolf', 'beasts', at(8, 5)),
+        piece('wolf-c', 'beast_wolf', 'beasts', at(7, 6)), piece('prey', 'warrior', 'player', at(5, 5)),
+      ],
+    }),
+    solved: run => ['wolf-a', 'wolf-b', 'wolf-c'].filter(id => distanceTo(run, id, at(5, 5)) === 1).length === 3,
+  },
+  {
+    name: 'a giant_boar does not see a forest guardian two tiles off among the trees',
+    turn: 'world',
+    board: () => world({
+      terrain: 'forest', era: 3, lairs: lair('giant_boar', 'awake', ['beast']), player: { civType: 'lothlorien' },
+      pieces: [piece('beast', 'beast_boar', 'beasts', LAIR), piece('prey', 'warrior', 'player', at(5, 5))],
+    }),
+    solved: run => !moved(run, 'beast') && untouched(run, 'prey'),
+  },
+  {
+    name: 'a giant_boar sees the forest guardian beside it',
+    turn: 'world',
+    board: () => world({
+      terrain: 'forest', era: 3, lairs: lair('giant_boar', 'awake', ['beast']), player: { civType: 'lothlorien' },
+      pieces: [piece('beast', 'beast_boar', 'beasts', LAIR), piece('prey', 'warrior', 'player', at(6, 5))],
+    }),
+    solved: run => hurt(run, 'prey'),
   },
   {
     name: 'a lair dormant before its era stays asleep',
