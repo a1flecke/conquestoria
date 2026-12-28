@@ -2,7 +2,8 @@ import { draftOf } from '@/kernel/immutability';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
-import { placeBeastLairs, BEAST_OWNER, LAIR_COUNTS, processBeasts, recordBeastSlain, getBeastHoardGold, isBeastConcealedFrom, applyHoardChoice, getHoardChoicePreview, getClaimedTrophyGoldPerTurn, chooseAiHoardChoice, isTerrainPassableForBeast, canUnitAttackBeast, isCivUnitInBeastTerritory } from '@/systems/beast-system';
+import { BEAST_OWNER } from '@/kernel/owner-kind';
+import { placeBeastLairs, LAIR_COUNTS, processBeasts, recordBeastSlain, getBeastHoardGold, applyHoardChoice, getHoardChoicePreview, getClaimedTrophyGoldPerTurn, chooseAiHoardChoice, isTerrainPassableForBeast, canUnitAttackBeast, isCivUnitInBeastTerritory } from '@/systems/beast-system';
 import { routeNpcUnitFullTurn } from '@/systems/npc-tactics-shared';
 import { openNpcSenses } from '../helpers/open-npc-senses';
 import { BEAST_DEFINITIONS } from '@/systems/beast-definitions';
@@ -313,33 +314,6 @@ describe('recordBeastSlain', () => {
     const def = BEAST_DEFINITIONS.giant_boar;
     expect(getBeastHoardGold(def, 1)).toBe(40);
     expect(getBeastHoardGold(def, 3)).toBeGreaterThan(getBeastHoardGold(def, 1));
-  });
-});
-
-describe('isBeastConcealedFrom', () => {
-  const jungleMap = tinyMap({ '5,5': 'jungle', '6,5': 'grassland', '7,5': 'grassland' });
-  const basilisk = makeUnit({ id: 'beast-bas', type: 'beast_basilisk', owner: 'beasts', position: { q: 5, r: 5 } });
-
-  it('conceals a basilisk on jungle when no viewer unit is adjacent', () => {
-    const farViewer = makeUnit({ id: 'v1', position: { q: 7, r: 5 } });
-    expect(isBeastConcealedFrom(basilisk, jungleMap, [farViewer])).toBe(true);
-  });
-
-  it('reveals a basilisk when a viewer unit is adjacent', () => {
-    const nearViewer = makeUnit({ id: 'v1', position: { q: 6, r: 5 } });
-    expect(isBeastConcealedFrom(basilisk, jungleMap, [nearViewer])).toBe(false);
-  });
-
-  it('never conceals a basilisk off its habitat terrain', () => {
-    const offHabitat = { ...basilisk, position: { q: 6, r: 5 } };
-    expect(isBeastConcealedFrom(offHabitat, jungleMap, [])).toBe(false);
-  });
-
-  it('never conceals non-stealth beasts (boar) or non-beasts', () => {
-    const boar = makeUnit({ id: 'beast-boar', type: 'beast_boar', owner: 'beasts', position: { q: 5, r: 5 } });
-    expect(isBeastConcealedFrom(boar, jungleMap, [])).toBe(false);
-    const warrior = makeUnit({ id: 'w1', position: { q: 5, r: 5 } });
-    expect(isBeastConcealedFrom(warrior, jungleMap, [])).toBe(false);
   });
 });
 

@@ -1,7 +1,6 @@
 import type { EventBus } from '@/kernel/event-bus';
 import { hexKey } from '@/kernel/hex-utils';
-import { classifyOwner, isAlwaysHostilePair } from '@/kernel/owner-kind';
-import { BEAST_OWNER } from '@/systems/beast-system';
+import { BEAST_OWNER, classifyOwner, isAlwaysHostilePair } from '@/kernel/owner-kind';
 import { getTransportCargo, getUnloadDestinations, unloadUnitFromTransport } from '@/systems/transport-system';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { executeUnitMove } from '@/systems/unit-movement-system';

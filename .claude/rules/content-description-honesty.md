@@ -4,6 +4,7 @@ paths:
   - "src/systems/city-building-catalog.ts"
   - "src/domain/roster/unit-descriptions.catalog.ts"
   - "src/systems/*wonder-definitions.ts"
+  - "src/domain/world/natural-wonders*"
   - "tests/systems/description-honesty.test.ts"
   - "tests/systems/tech-unlocks-consistency.test.ts"
 ---

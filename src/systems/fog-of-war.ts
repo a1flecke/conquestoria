@@ -6,7 +6,7 @@ import { hexKey, mapDistance, mapHexesInRange, mapNeighbors, wrapHexCoord } from
 // re-exports unit-movement-queries, which imports unit-movement-validation, which
 // imports this module. Going through the leaf keeps that graph acyclic.
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { getWonderVisionBonus } from './wonder-system';
+import { getWonderVisionBonus } from '@/domain/world';
 import { resolveCivDefinition, withMajorCiv } from '@/domain/civs';
 
 export function createVisibilityMap(): Draft<VisibilityMap> {

@@ -1,7 +1,7 @@
-import type { GameState, Unit, UnitType } from '@/core/types';
-import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { mapDistance } from '@/kernel/hex-utils';
-import { BEAST_OWNER, isBeastConcealedFrom } from '@/systems/beast-system';
+import type { GameMap, GameState, Unit, UnitType } from '@/core/types';
+import { getBeastHabitat, UNIT_DEFINITIONS } from '@/domain/roster';
+import { hexKey, mapDistance } from '@/kernel/hex-utils';
+import { BEAST_OWNER } from '@/kernel/owner-kind';
 import { resolveCivDefinition } from '@/domain/civs';
 import { isForestConcealedUnit } from '@/systems/fog-of-war';
 
@@ -97,6 +97,24 @@ export function getSubmarineRevealState(
   if (!SUBMARINE_TYPES.has(unit.type) || unit.owner === viewerCivId) return null;
   if (hasActiveDetectorInRange(state, unit, viewerCivId)) return 'tracked';
   return unit.revealedThisTurn ? 'spotted-momentarily' : null;
+}
+
+/**
+ * Habitat concealment: a beast with concealedInHabitat is invisible to a viewer civ
+ * while it stands on its habitat terrain and none of that civ's units are adjacent.
+ * Mirrors isForestConcealedUnit (fog-of-war.ts) — keep the two consistent if either changes.
+ */
+export function isBeastConcealedFrom(
+  beast: Unit,
+  map: GameMap,
+  viewerUnits: Array<Pick<Unit, 'position'>>,
+): boolean {
+  if (beast.owner !== BEAST_OWNER) return false;
+  const habitat = getBeastHabitat(beast.type);
+  if (!habitat?.concealedInHabitat) return false;
+  const tile = map.tiles[hexKey(beast.position)];
+  if (!tile || !habitat.habitatTerrains.includes(tile.terrain)) return false;
+  return !viewerUnits.some(v => mapDistance(map, v.position, beast.position) === 1);
 }
 
 /**

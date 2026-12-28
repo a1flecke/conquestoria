@@ -2,7 +2,7 @@ import type { WorkingState } from '@/core/working-state';
 import type { Draft } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
-import { placeWonders, processWonderDiscovery, processWonderEffects, getWonderVisionBonus, getWonderCombatBonus } from '@/systems/wonder-system';
+import { placeWonders, processWonderDiscovery, processWonderEffects, getWonderCombatBonus } from '@/systems/wonder-system';
 import { generateMap, findStartPositions } from '@/engine/worldgen/map-generator';
 import { hexKey } from '@/kernel/hex-utils';
 import { hexNeighbors, wrappedHexDistance } from '@/kernel/deterministic-hex-plane';
@@ -296,13 +296,6 @@ describe('Wonder Effects', () => {
     expect(eruptions.length).toBeGreaterThan(0);
     expect(fixtureValue(eruptions[0]).wonderId).toBe('great_volcano');
     expect(fixtureValue(eruptions[0]).tilesAffected.length).toBeGreaterThan(0);
-  });
-
-  it('vision bonus returns correct value for wonder tile', () => {
-    expect(getWonderVisionBonus('frozen_falls')).toBe(2);
-    expect(getWonderVisionBonus('eternal_storm')).toBe(3);
-    expect(getWonderVisionBonus('crystal_caverns')).toBe(0);
-    expect(getWonderVisionBonus(null)).toBe(0);
   });
 
   it('combat bonus returns correct defense value for wonder tile', () => {

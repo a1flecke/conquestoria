@@ -1,13 +1,14 @@
 export type OwnerKind = 'major' | 'minor' | 'barbarian' | 'rebel' | 'beast' | 'pirate' | 'crisis';
 
 export const CRISIS_FORCE_OWNER = 'crisis-force';
+export const BEAST_OWNER = 'beasts';
 
 export function classifyOwner(ownerId: string): OwnerKind {
   if (ownerId === 'pirate' || ownerId.startsWith('pirate-')) return 'pirate';
   if (ownerId.startsWith('mc-')) return 'minor';
   if (ownerId === 'barbarian') return 'barbarian';
   if (ownerId === 'rebels') return 'rebel';
-  if (ownerId === 'beasts') return 'beast';
+  if (ownerId === BEAST_OWNER) return 'beast';
   if (ownerId === CRISIS_FORCE_OWNER) return 'crisis';
   return 'major';
 }

@@ -1,6 +1,7 @@
 ---
 paths:
   - "src/systems/*wonder-definitions.ts"
+  - "src/domain/world/natural-wonders*"
   - "src/systems/legendary-wonder-system.ts"
   - "src/systems/national-project*"
   - "src/systems/city-building-catalog.ts"
@@ -13,14 +14,14 @@ paths:
   - "src/core/types.ts"
   - "src/engine/ai/ai-resource-marketplace.ts"
   - "tests/systems/national-project*"
-  - "tests/systems/wonder-definitions.test.ts"
+  - "tests/domain/world/natural-wonders.catalog.test.ts"
   - "tests/systems/legendary-wonder-definitions.test.ts"
   - "tests/systems/city-system.test.ts"
 ---
 
 # Balance: Wonder and National Project Rewards
 
-Yield ceilings, the national-project lifecycle and production discounts, and the checklist for adding wonders, national projects or special buildings. `tests/systems/national-project-balance.test.ts` and `tests/systems/wonder-definitions.test.ts` enforce the ceilings.
+Yield ceilings, the national-project lifecycle and production discounts, and the checklist for adding wonders, national projects or special buildings. `tests/systems/national-project-balance.test.ts` and `tests/domain/world/natural-wonders.catalog.test.ts` enforce the ceilings.
 
 The balance rules are split by subsystem into `.claude/rules/balance-*.md` (#2005).
 
@@ -100,4 +101,4 @@ When adding a new wonder, national project, or special building in any future er
 - [ ] Wonder/project: definition-driven AI eligibility and global/self-competition tests cover the new entry without ID-specific AI branches
 - [ ] Any movement bonus: update the stacking inventory table above; confirm total ≤ +2 empire-wide for affected unit class
 - [ ] National project production discount (new class, see above): append a row to `NP_PRODUCTION_DISCOUNTS`, don't branch; price it through the canonical production-cost context so every consumer picks it up at once
-- [ ] Run `yarn test` — `national-project-balance.test.ts` and `wonder-definitions.test.ts` will fail if ceilings are exceeded
+- [ ] Run `yarn test` — `national-project-balance.test.ts` and `natural-wonders.catalog.test.ts` will fail if ceilings are exceeded

@@ -88,7 +88,7 @@ export function getCivSupplySourceCandidates(state: GameState, civId: string): C
  * amount... road/rail extension scales with technology, not source type").
  * Mirrors getFortificationTier's "one flag, owner-tech-derived tier"
  * convention: hasRoad is the single persisted flag (no separate rail tile,
- * see road-network.ts's resolveTileHasRail for the identical precedent);
+ * see rail.queries.ts's resolveTileHasRail for the identical precedent);
  * which tier applies is derived purely from the checking civ's completed
  * techs. Gates on military-logistics/railway-expansion -- the same two
  * techs the movement-cost discount already uses, never both stacking

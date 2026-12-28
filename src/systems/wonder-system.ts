@@ -2,8 +2,8 @@ import type { WorkingState } from '@/core/working-state';
 import type { Draft } from '@/kernel/immutability';
 import { getOwnedCities, replaceCity, updateMajorCiv } from '@/domain/civs';
 import { requireIndex } from '@/kernel/record-entry';
-import type { GameMap, HexCoord, HexTile, ResourceYield } from '@/core/types';
-import { WONDER_DEFINITIONS, getWonderDefinition } from './wonder-definitions';
+import type { GameMap, HexCoord, HexTile } from '@/core/types';
+import { WONDER_DEFINITIONS, getWonderDefinition } from '@/domain/world';
 import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
 import { createRng } from '@/kernel/deterministic-rng';
 import { applyResearchBonus } from '@/domain/research';
@@ -133,12 +133,6 @@ export function processWonderDiscovery(
   return isFirst;
 }
 
-export function getWonderYieldBonus(wonderId: string): ResourceYield {
-  const wonder = getWonderDefinition(wonderId);
-  if (!wonder) return { food: 0, production: 0, gold: 0, science: 0 };
-  return { ...wonder.yields };
-}
-
 interface EruptionResult {
   wonderId: string;
   position: HexCoord;
@@ -197,13 +191,6 @@ export function processWonderEffects(state: WorkingState, rng: () => number): Er
   }
 
   return eruptions;
-}
-
-export function getWonderVisionBonus(wonderId: string | null): number {
-  if (!wonderId) return 0;
-  const wonder = getWonderDefinition(wonderId);
-  if (!wonder || wonder.effect.type !== 'vision') return 0;
-  return wonder.effect.bonus;
 }
 
 export function getWonderCombatBonus(wonderId: string | null): number {

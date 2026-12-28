@@ -1,4 +1,4 @@
-import { WONDER_DEFINITIONS } from '@/systems/wonder-definitions';
+import { WONDER_DEFINITIONS } from '@/domain/world';
 import { NATURAL_WONDER_SPECTACLE_RECIPES } from '@/systems/wonder-spectacle/recipes';
 
 export {

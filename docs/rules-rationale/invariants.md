@@ -18,7 +18,7 @@ This is a **catalog of relational `GameState` invariants**, not a restatement of
 sentence in `.claude/rules/`. A grep for that vocabulary across the rules files returns 300+ hits,
 the overwhelming majority of them balance/content prose (yield ceilings, movement-bonus stacking
 caps, era-scaled costs) that is not a cross-system state relationship and is already enforced by its
-own dedicated tests (`national-project-balance.test.ts`, `wonder-definitions.test.ts`,
+own dedicated tests (`national-project-balance.test.ts`, `natural-wonders.catalog.test.ts`,
 `road-system.test.ts`, and the rest of `balance-*.md`'s own test references). Those are
 deliberately **out of scope here** — see that non-goal in #1003's own issue body ("do not brand
 every implicit assumption an invariant... short enough to read").

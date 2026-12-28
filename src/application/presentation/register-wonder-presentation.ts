@@ -3,7 +3,7 @@
  * (#787 phase 7). Delegates ceremony playback to `CeremonyCoordinator`
  * (#787 phase 6) instead of touching the move-settle defer flag directly.
  */
-import { getWonderDefinition } from '@/systems/wonder-definitions';
+import { getWonderDefinition } from '@/domain/world';
 import { buildWonderDiscoveryRevealItem } from '@/systems/wonder-discovery-reveal';
 import { buildLegendaryWonderCompletionCeremonyItem } from '@/systems/legendary-wonder-completion-presentation';
 import { routeLegendaryWonder } from '@/application/notification-routes/world-routes';

@@ -1,6 +1,6 @@
 import { entryOf } from '@/kernel/record-entry';
 import type { LoopPoints } from './audio-catalog';
-import { WONDER_DEFINITIONS } from '@/systems/wonder-definitions';
+import { WONDER_DEFINITIONS } from '@/domain/world';
 import { getWonderSpectacleRecipe } from '@/systems/wonder-spectacle/presentation';
 import type { WonderSpectacleSoundMood } from '@/systems/wonder-spectacle/types';
 

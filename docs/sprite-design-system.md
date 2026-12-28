@@ -254,7 +254,7 @@ line-draw technique.
 ✅ SVG marker (steel rails + wooden ties, `src/adapters/renderer/improvements/rail-segment-loader.ts` for the
 cached `HTMLImageElement`). Drawn by `drawRoads`/`drawWrapGhostRoads` in place of the plain road
 line on any segment where **both** endpoint tiles resolve `hasRail: true` (owner has completed
-`railway-expansion` — see `resolveTileHasRail` in `src/systems/road-network.ts`). This is a
+`railway-expansion` — see `resolveTileHasRail` in `src/domain/world/rail.queries.ts`). This is a
 non-standard extension of the Improvement Marker contract — see the "Rail Segment" recipe in
 `.claude/rules/sprites.md` for the differences (per-edge rotation, both-endpoints-required).
 

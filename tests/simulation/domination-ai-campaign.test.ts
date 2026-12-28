@@ -15,7 +15,7 @@ import { projectDominationProgressForViewer } from '@/systems/domination-present
 import { hexKey } from '@/kernel/hex-utils';
 import { hexDistance } from '@/kernel/deterministic-hex-plane';
 import { processImprovementTurns } from '@/systems/improvement-turn-system';
-import { updateAndRefreshVisibility } from '@/systems/last-seen-presentation';
+import { updateAndRefreshVisibility } from '@/systems/civ-vision-refresh';
 import { applyStrategicWarningTransitions } from '@/systems/strategic-warning-system';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { processTurn } from '@/engine/turn/turn-manager';

@@ -1,17 +1,16 @@
-import type { TerrainType, UnitType } from '@/core/types';
+import type { UnitType } from '@/core/types/unit-type';
+import { BEAST_HABITATS, type BeastHabitat, type BeastUnitType } from '@/domain/roster';
 import type { BeastId } from '@/core/types/world';
 
-export interface BeastDefinition {
+export interface BeastDefinition extends BeastHabitat {
   id: BeastId;
-  unitType: UnitType;
+  unitType: BeastUnitType;
   name: string;
-  habitatTerrains: TerrainType[];   // lair may only be placed on these
   awakenEra: number;                // dormant until state.era reaches this
   tier: 1 | 2 | 3 | 4;              // reward scale; 4 = apex
   leashRadius: number;              // beasts never move beyond this distance from the lair
   packSize: number;                 // units spawned on awakening
   hoardGoldBase: number;            // base hoard gold; scaled by era at slay time
-  concealedInHabitat?: boolean;     // hidden on habitat terrain unless a viewer unit is adjacent
   navalOnly?: boolean;              // only naval-domain or ranged units may attack this beast
   flying?: boolean;                 // passable on any land terrain (including mountains)
   regenPerTurn?: number;            // HP restored each beast turn
@@ -23,9 +22,9 @@ export interface BeastDefinition {
 export const BEAST_DEFINITIONS: Record<BeastId, BeastDefinition> = {
   giant_boar: {
     id: 'giant_boar',
+    ...BEAST_HABITATS.beast_boar,
     unitType: 'beast_boar',
     name: 'Giant Boar',
-    habitatTerrains: ['forest'],
     awakenEra: 1,
     tier: 1,
     leashRadius: 3,
@@ -37,9 +36,9 @@ export const BEAST_DEFINITIONS: Record<BeastId, BeastDefinition> = {
   },
   dire_wolf: {
     id: 'dire_wolf',
+    ...BEAST_HABITATS.beast_wolf,
     unitType: 'beast_wolf',
     name: 'Dire Wolf Pack',
-    habitatTerrains: ['tundra', 'snow'],
     awakenEra: 1,
     tier: 1,
     leashRadius: 4,
@@ -51,24 +50,23 @@ export const BEAST_DEFINITIONS: Record<BeastId, BeastDefinition> = {
   },
   emerald_basilisk: {
     id: 'emerald_basilisk',
+    ...BEAST_HABITATS.beast_basilisk,
     unitType: 'beast_basilisk',
     name: 'Emerald Basilisk',
-    habitatTerrains: ['jungle'],
     awakenEra: 2,
     tier: 2,
     leashRadius: 3,
     packSize: 1,
     hoardGoldBase: 80,
-    concealedInHabitat: true,
     dangerHint: 'Expeditions vanish in the green depths. Survivors speak of unblinking emerald eyes.',
     awakeningFlavor: 'Something ancient stirs beneath the canopy. Travelers, beware the green depths.',
     sightingFlavor: 'The Emerald Basilisk reveals itself — eyes like cold gems in the gloom!',
   },
   sea_serpent: {
     id: 'sea_serpent',
+    ...BEAST_HABITATS.beast_sea_serpent,
     unitType: 'beast_sea_serpent',
     name: 'Sea Serpent',
-    habitatTerrains: ['ocean'],
     awakenEra: 3,
     tier: 3,
     leashRadius: 5,
@@ -81,24 +79,23 @@ export const BEAST_DEFINITIONS: Record<BeastId, BeastDefinition> = {
   },
   dune_wurm: {
     id: 'dune_wurm',
+    ...BEAST_HABITATS.beast_wurm,
     unitType: 'beast_wurm',
     name: 'Dune Wurm',
-    habitatTerrains: ['desert'],
     awakenEra: 2,
     tier: 2,
     leashRadius: 3,
     packSize: 1,
     hoardGoldBase: 80,
-    concealedInHabitat: true,
     dangerHint: 'Caravans tell of dunes that ripple and shift where no wind blows.',
     awakeningFlavor: 'The sands tremble. Something colossal moves beneath the dunes.',
     sightingFlavor: 'The Dune Wurm erupts from the sand in a storm of grit and teeth!',
   },
   storm_roc: {
     id: 'storm_roc',
+    ...BEAST_HABITATS.beast_roc,
     unitType: 'beast_roc',
     name: 'Storm Roc',
-    habitatTerrains: ['mountain'],
     awakenEra: 3,
     tier: 3,
     leashRadius: 4,
@@ -111,9 +108,9 @@ export const BEAST_DEFINITIONS: Record<BeastId, BeastDefinition> = {
   },
   swamp_hydra: {
     id: 'swamp_hydra',
+    ...BEAST_HABITATS.beast_hydra,
     unitType: 'beast_hydra',
     name: 'Swamp Hydra',
-    habitatTerrains: ['swamp'],
     awakenEra: 3,
     tier: 3,
     leashRadius: 3,
@@ -126,9 +123,9 @@ export const BEAST_DEFINITIONS: Record<BeastId, BeastDefinition> = {
   },
   ancient_dragon: {
     id: 'ancient_dragon',
+    ...BEAST_HABITATS.beast_dragon,
     unitType: 'beast_dragon',
     name: 'Ancient Dragon',
-    habitatTerrains: ['volcanic'],
     awakenEra: 4,
     tier: 4,
     leashRadius: 4,
@@ -141,7 +138,7 @@ export const BEAST_DEFINITIONS: Record<BeastId, BeastDefinition> = {
   },
 };
 
-const BY_UNIT_TYPE = new Map(
+const BY_UNIT_TYPE = new Map<UnitType, BeastDefinition>(
   Object.values(BEAST_DEFINITIONS).map(def => [def.unitType, def]),
 );
 

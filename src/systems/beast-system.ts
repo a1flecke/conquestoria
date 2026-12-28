@@ -6,13 +6,13 @@ import type { EventBus } from '@/kernel/event-bus';
 import { BEAST_DEFINITIONS, getBeastDefinitionByUnitType, type BeastDefinition } from '@/systems/beast-definitions';
 import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
 import { chooseFocusTarget, routeNpcUnitFullTurn, type NpcWorldSenses } from './npc-tactics-shared';
+import { BEAST_OWNER } from '@/kernel/owner-kind';
 import { createRng } from '@/kernel/deterministic-rng';
 import { UNIT_DEFINITIONS, VETERANCY_TIERS } from '@/domain/roster';
 import { resolveCivilizationEra } from '@/domain/research';
 import { applyResearchGain } from './tech-completion-system';
 import { isOnAnotherLandmass } from '@/domain/world';
 import { lehmerRng } from '@/kernel/deterministic-rng';
-export const BEAST_OWNER = 'beasts';
 
 export const LAIR_COUNTS = { small: 3, medium: 5, large: 7 } as const;
 
@@ -344,24 +344,6 @@ function actPack(pack: readonly Unit[], view: BeastLairView, turn: PackTurn): vo
 
 export function isBeastUnit(unit: Pick<Unit, 'owner'>): boolean {
   return unit.owner === BEAST_OWNER;
-}
-
-/**
- * Habitat concealment: a beast with concealedInHabitat is invisible to a viewer civ
- * while it stands on its habitat terrain and none of that civ's units are adjacent.
- * Mirrors isForestConcealedUnit (fog-of-war.ts) — keep the two consistent if either changes.
- */
-export function isBeastConcealedFrom(
-  beast: Unit,
-  map: GameMap,
-  viewerUnits: Array<Pick<Unit, 'position'>>,
-): boolean {
-  if (beast.owner !== BEAST_OWNER) return false;
-  const def = getBeastDefinitionByUnitType(beast.type);
-  if (!def?.concealedInHabitat) return false;
-  const tile = map.tiles[hexKey(beast.position)];
-  if (!tile || !def.habitatTerrains.includes(tile.terrain)) return false;
-  return !viewerUnits.some(v => mapDistance(map, v.position, beast.position) === 1);
 }
 
 export function getBeastHoardGold(def: BeastDefinition, era: number): number {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { WONDER_DEFINITIONS } from '@/systems/wonder-definitions';
+import { WONDER_DEFINITIONS } from '@/domain/world/natural-wonders.catalog';
 import { getLegendaryWonderDefinitions } from '@/systems/legendary-wonder-definitions';
 import { getWonderVisualDefinition } from '@/systems/wonder-visual-catalog';
 

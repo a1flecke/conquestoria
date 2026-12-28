@@ -2,7 +2,7 @@ import { requireIndex } from '@/kernel/record-entry';
 import type { GameMap, GameState, HexCoord, HexTile, LastSeenTilePresentation, TerrainType, VisibilityMap } from '@/core/types';
 import { getVisibility } from '@/systems/fog-of-war';
 import { hexKey, mapNeighborEdges, wrapHexCoord } from '@/kernel/hex-utils';
-import { resolveTileHasRail } from '@/systems/road-network';
+import { resolveTileHasRail } from '@/domain/world';
 import { getRoutePathBetween, isNavalRouteRunner } from '@/systems/trade-route-travel';
 
 export function getChartedFreightPassage(tile: HexTile, viewer?: string, visibility?: VisibilityMap) {

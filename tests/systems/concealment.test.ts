@@ -9,6 +9,7 @@ import { createUnit } from '@/systems/unit-lifecycle';
 import { BUILDINGS } from '@/systems/city-system';
 import { hexKey } from '@/kernel/hex-utils';
 import {
+  isBeastConcealedFrom,
   isSubmarineConcealedFrom,
   isUnitConcealedFrom,
   getSubmarineRevealState,
@@ -332,5 +333,49 @@ describe('patrolReveals detection (#582)', () => {
     const sub = placeUnit(state, 'ai-1', 'submarine', { q: 0, r: 0 });
     state.patrolReveals = [{ ownerCivId: 'player', center: { q: 10, r: 10 }, range: 2, expiresAtTurn: state.turn }];
     expect(isSubmarineConcealedFrom(state, sub, 'player')).toBe(true);
+  });
+});
+
+function makeUnit(overrides: Partial<Unit> = {}): Unit {
+  return {
+    id: 'u1', type: 'warrior', owner: 'player', position: { q: 12, r: 10 },
+    movementPointsLeft: 2, health: 100, experience: 0,
+    hasMoved: false, hasActed: false, isResting: false, ...overrides,
+  } as Unit;
+}
+
+function tinyMap(terrainAt: Record<string, string>) {
+  const tiles: Record<string, any> = {};
+  for (const [key, terrain] of Object.entries(terrainAt)) {
+    const [q, r] = key.split(',').map(Number);
+    tiles[key] = { coord: { q, r }, terrain, elevation: 'flat', resource: null, improvement: 'none', owner: null, improvementTurnsLeft: 0, hasRiver: false, wonder: null };
+  }
+  return { width: 40, height: 30, tiles, rivers: [], wrapsHorizontally: false } as any;
+}
+
+describe('isBeastConcealedFrom', () => {
+  const jungleMap = tinyMap({ '5,5': 'jungle', '6,5': 'grassland', '7,5': 'grassland' });
+  const basilisk = makeUnit({ id: 'beast-bas', type: 'beast_basilisk', owner: 'beasts', position: { q: 5, r: 5 } });
+
+  it('conceals a basilisk on jungle when no viewer unit is adjacent', () => {
+    const farViewer = makeUnit({ id: 'v1', position: { q: 7, r: 5 } });
+    expect(isBeastConcealedFrom(basilisk, jungleMap, [farViewer])).toBe(true);
+  });
+
+  it('reveals a basilisk when a viewer unit is adjacent', () => {
+    const nearViewer = makeUnit({ id: 'v1', position: { q: 6, r: 5 } });
+    expect(isBeastConcealedFrom(basilisk, jungleMap, [nearViewer])).toBe(false);
+  });
+
+  it('never conceals a basilisk off its habitat terrain', () => {
+    const offHabitat = { ...basilisk, position: { q: 6, r: 5 } };
+    expect(isBeastConcealedFrom(offHabitat, jungleMap, [])).toBe(false);
+  });
+
+  it('never conceals non-stealth beasts (boar) or non-beasts', () => {
+    const boar = makeUnit({ id: 'beast-boar', type: 'beast_boar', owner: 'beasts', position: { q: 5, r: 5 } });
+    expect(isBeastConcealedFrom(boar, jungleMap, [])).toBe(false);
+    const warrior = makeUnit({ id: 'w1', position: { q: 5, r: 5 } });
+    expect(isBeastConcealedFrom(warrior, jungleMap, [])).toBe(false);
   });
 });

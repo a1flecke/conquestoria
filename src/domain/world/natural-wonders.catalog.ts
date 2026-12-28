@@ -1,4 +1,4 @@
-import type { WonderDefinition } from '@/core/types';
+import type { WonderDefinition } from './natural-wonders.types';
 
 export const WONDER_DEFINITIONS: WonderDefinition[] = [
   {

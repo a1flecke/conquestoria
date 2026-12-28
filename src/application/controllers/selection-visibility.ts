@@ -10,7 +10,7 @@
  */
 import { getVisibility } from '@/systems/fog-of-war';
 import { parseHexKey } from '@/kernel/hex-utils';
-import { updateAndRefreshVisibility } from '@/systems/last-seen-presentation';
+import { updateAndRefreshVisibility } from '@/systems/civ-vision-refresh';
 import { fireResourceDiscoveredTip } from '@/application/advisor-system';
 import { withCivilizationContactsFromVisibility } from '@/systems/discovery-system';
 import type { SelectionCommonDeps } from './selection-shared';

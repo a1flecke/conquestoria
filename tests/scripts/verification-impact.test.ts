@@ -109,7 +109,7 @@ describe('#1232 verification impact map', () => {
       'ai-and-actor-behavior': 'M:src/systems/barbarian-system.ts',
       'ai-long-horizon': 'M:tests/simulation/long-horizon/campaign-matrix.ts',
       'performance-paths': 'M:src/engine/turn/turn-manager.ts',
-      'wonder-content': 'M:src/systems/wonder-definitions.ts',
+      'wonder-content': 'M:src/domain/world/natural-wonders.catalog.ts',
       'dual-release': 'M:src/adapters/platform/browser-save-file-adapter.ts',
       'macos-app-package': 'M:src-tauri/tauri.conf.json',
       'audio-sfx': 'M:public/audio/sfx/example.ogg',

@@ -5,6 +5,7 @@ paths:
   - "src/systems/city-building-catalog.ts"
   - "src/systems/city-unit-catalog.ts"
   - "src/systems/*wonder-definitions.ts"
+  - "src/domain/world/natural-wonders*"
   - "src/systems/national-project*"
   - "src/engine/ai/ai-tech-*.ts"
   - "src/engine/ai/ai-research.ts"

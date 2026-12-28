@@ -6,7 +6,7 @@ import { claimIncomingStock, deliverIncomingStock } from '@/domain/resources/res
 import { createEmptyReserveLedger, getStoredQuantity } from '@/domain/resources/reserve-ledger.queries';
 import { resourceGoodId } from '@/domain/resources/trade-goods.catalog';
 import { createUnit } from '@/systems/unit-lifecycle';
-import { CRISIS_FORCE_OWNER } from '@/kernel/owner-kind';
+import { BEAST_OWNER, CRISIS_FORCE_OWNER } from '@/kernel/owner-kind';
 import {
   applyCombatOutcomeToState,
   calculateDefeatReward,
@@ -21,7 +21,6 @@ import { createEmptyPirateState, type PirateFactionState } from '@/core/pirate-s
 import type { BeastLair, City, CombatResult, GameState, GeneralCareerEvent, GeneralHistoryEntry, UnitType } from '@/core/types';
 import { createNewGame } from '@/engine/setup/game-state';
 import { EventBus } from '@/kernel/event-bus';
-import { BEAST_OWNER } from '@/systems/beast-system';
 import { selectDefenderForAttack } from '@/systems/combat-defense-strength';
 import { assertAirBaseIntegrity, assertNoIllegalBlockingOccupancy } from '../helpers/save-state-invariants';
 import { owned, ownedDiplomacy, ownedPirates } from '../helpers/owned-state';

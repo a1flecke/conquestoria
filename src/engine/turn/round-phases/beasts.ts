@@ -4,14 +4,7 @@ import type { GameState } from '@/core/types';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { getBlockingMapEntityKeysForOwner } from '@/systems/unit-movement-legality';
-import {
-  processBeasts,
-  placeBeastLairs,
-  BEAST_OWNER,
-  LAIR_GROWTH_INTERVAL_TURNS,
-  LAIR_GROWTH_CAP,
-  LAIR_GROWTH_EXPERIENCE,
-} from '@/systems/beast-system';
+import { processBeasts, placeBeastLairs, LAIR_GROWTH_INTERVAL_TURNS, LAIR_GROWTH_CAP, LAIR_GROWTH_EXPERIENCE } from '@/systems/beast-system';
 import { BEAST_DEFINITIONS } from '@/systems/beast-definitions';
 import { createNpcWorldSenses } from '@/systems/npc-world-senses';
 import { deterministicCombatSeed, resolveCombat } from '@/systems/combat-system';
@@ -22,7 +15,7 @@ import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
 import { buildCombatPresentation } from '@/systems/viewer-event-presentation';
 import { createSimulationRng } from '@/kernel/simulation-rng';
 import { resolveCombatEra, resolveNeutralPressureEra } from '@/domain/research';
-import { classifyOwner } from '@/kernel/owner-kind';
+import { BEAST_OWNER, classifyOwner } from '@/kernel/owner-kind';
 import type { RoundPhase, RoundPhaseContext } from './types';
 import { withUnit } from '@/domain/civs';
 

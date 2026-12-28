@@ -1,6 +1,6 @@
-import { fixtureValue } from '../helpers/fixture-value';
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
-import { WONDER_DEFINITIONS, getWonderDefinition } from '@/systems/wonder-definitions';
+import { WONDER_DEFINITIONS, getWonderDefinition } from '@/domain/world/natural-wonders.catalog';
 import { LEGENDARY_WONDER_DEFINITIONS } from '@/systems/legendary-wonder-definitions';
 import { BUILDINGS, TRAINABLE_UNITS } from '@/systems/city-system';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';

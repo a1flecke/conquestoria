@@ -6,7 +6,7 @@ import {
 } from '@/systems/supply-participation';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { UNIT_CLASS_BY_TYPE } from '@/domain/roster/unit-classes.catalog';
-import { BEAST_OWNER } from '@/systems/beast-system';
+import { BEAST_OWNER } from '@/kernel/owner-kind';
 
 describe('unitParticipatesInLandSupply', () => {
   it('a normal major-civ land military unit participates', () => {
