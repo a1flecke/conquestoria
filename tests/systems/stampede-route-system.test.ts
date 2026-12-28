@@ -1,3 +1,5 @@
+import { hexKey } from '@/kernel/hex-utils';
+import type { GameState } from '@/core/types';
 import { workingStateOf } from '@/core/working-state';
 import { draftOf } from '@/kernel/immutability';
 import { owned } from '../helpers/owned-state';
@@ -120,5 +122,29 @@ describe('stampede route system', () => {
     state.units['dead-blocker'] = { ...template, id: 'dead-blocker', owner: 'player', position: { q: 2, r: 0 }, health: 0 };
     state.units['air-blocker'] = { ...template, id: 'air-blocker', owner: 'player', position: { q: 2, r: 0 }, airBase: { kind: 'city', cityId: 'c1' } };
     expect(planHerdRoute(state, 'stampede-1', 'herd-1').steps[0]).toEqual({ q: 2, r: 0 });
+  });
+});
+
+describe('a herd boxed in (#2312)', () => {
+  it('walks back out of a pocket and round to open country instead of pacing in it', () => {
+    const state = routeState();
+    for (const tile of Object.values(owned(state, 'map').tiles)) tile.terrain = 'ocean';
+    // A corridor that leads away from the city and ends, and the real way out beside it, which first turns back.
+    const pocket = ['1,0', '2,0', '3,0'];
+    const wayOut = ['1,1', '0,2', '0,3', '0,4', '0,5', '0,6', '0,7'];
+    for (const key of [...pocket, ...wayOut]) owned(state, 'map').tiles[key]!.terrain = 'plains';
+    owned(state.units, 'herd-1').position = { q: 3, r: 0 };
+
+    let current: GameState = state;
+    const visited: string[] = [];
+    for (let turn = 0; turn < 8; turn++) {
+      const last = planHerdRoute(current, 'stampede-1', 'herd-1').steps.at(-1);
+      if (!last) break;
+      visited.push(hexKey(last));
+      current = { ...current, turn: current.turn + 1, units: { ...current.units, 'herd-1': { ...current.units['herd-1']!, position: last } } };
+    }
+
+    expect(visited.some(key => hexDistance(current.map.tiles[key]!.coord, { q: 0, r: 0 }) >= 5)).toBe(true);
+    expect(new Set(visited.slice(0, 4)).size).toBe(Math.min(4, visited.length));
   });
 });
