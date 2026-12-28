@@ -18,7 +18,6 @@
     "src/systems/combat-reward-system.ts": 1062,
     "src/systems/espionage-turn.ts": 1082,
     "src/systems/legendary-wonder-definitions.ts": 1073,
-    "src/systems/legendary-wonder-system.ts": 1240,
-    "src/systems/minor-civ-system.ts": 1125
+    "src/systems/legendary-wonder-system.ts": 1240
   }
 }
