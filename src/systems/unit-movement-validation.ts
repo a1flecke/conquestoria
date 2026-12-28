@@ -1,8 +1,7 @@
 import { requireIndex } from '@/kernel/record-entry';
-import type { GameState, HexCoord, Unit, UnitType, VisibilityMap } from '@/core/types';
+import type { GameState, HexCoord, Unit, UnitType } from '@/core/types';
+import { getVisibility, isUnitConcealedFrom, type VisibilityMap } from '@/domain/visibility';
 import type { EventBus } from '@/kernel/event-bus';
-import { getVisibility } from '@/systems/fog-of-war';
-import { isUnitConcealedFrom } from '@/systems/concealment';
 import { hexKey, mapDistance, mapHexesInRange } from '@/kernel/hex-utils';
 import { buildUnitOccupancy, getUnitIdsAtCoord } from '@/systems/unit-occupancy';
 import { isSpyUnitType, UNIT_DEFINITIONS } from '@/domain/roster';

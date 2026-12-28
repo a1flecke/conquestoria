@@ -1,12 +1,7 @@
 import { workingStateOf } from '@/core/working-state';
 import { requireIndex } from '@/kernel/record-entry';
-import {
-  createEmptyOpponentAIState,
-  OPPONENT_CHALLENGE_PROFILES,
-  perceiveLocally,
-  resolvePressureSeverityForCiv,
-  updateMajorCiv,
-} from '@/domain/civs';
+import { createEmptyOpponentAIState, OPPONENT_CHALLENGE_PROFILES, resolvePressureSeverityForCiv, updateMajorCiv } from '@/domain/civs';
+import { perceiveLocally } from '@/domain/visibility';
 import { rolling31UnsignedByCodePoint } from '@/kernel/deterministic-hash';
 import type { BarbarianCamp, GameMap, GameState, HexCoord, ResourceType, Unit, UnitType } from '@/core/types';
 import type { AIObjectiveTarget, AIStrategicPlan, OpponentAIState } from '@/core/types/ai';

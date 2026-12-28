@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { createNewGame } from '../../../src/engine/setup/game-state';
 import type { HexCoord, HexTile } from '../../../src/core/types';
 import { hexKey, mapDistance, mapNeighbors } from '../../../src/kernel/hex-utils';
-import { createVisibilityMap, updateVisibility } from '../../../src/systems/fog-of-war';
+import { createVisibilityMap, updateVisibility } from '@/domain/visibility/sight.commands';
 import { loadGeoMapData, setGeoMapDataFetcher } from '@/domain/world/geo-map-data.queries';
 import { createUnit } from '../../../src/systems/unit-lifecycle';
 import newWorldData from '../../../src/domain/world/geo-data/new-world-map.json';

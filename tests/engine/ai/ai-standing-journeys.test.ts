@@ -9,7 +9,7 @@ import { foundCity } from '@/systems/city-system';
 import { hexKey, mapDistance, mapHexesInRange, mapNeighbors } from '@/kernel/hex-utils';
 import { createUnit } from '@/systems/unit-lifecycle';
 import type { HexCoord, UnitLandSupplyStatus } from '@/core/types';
-import { createLastSeenTilePresentation } from '@/systems/last-seen-presentation';
+import { createLastSeenTilePresentation } from '@/domain/visibility/last-seen.queries';
 import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 
 describe('startRecoveryJourneys (#1934)', () => {

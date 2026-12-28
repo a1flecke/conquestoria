@@ -1,9 +1,10 @@
-import { requireIndex } from '@/kernel/record-entry';
-import type { GameState, HexCoord, Unit } from '@/core/types';
-import { projectUnitForPlayer } from './espionage-stealth';
-import { getVisibility } from '@/systems/fog-of-war';
-import { hexKey } from '@/kernel/hex-utils';
+import type { GameState, Unit } from '@/core/types';
+import type { HexCoord } from '@/kernel/hex';
 import { mapTileCoordKeys, mapTileKeys } from '@/domain/world';
+import { hexKey } from '@/kernel/hex-utils';
+import { requireIndex } from '@/kernel/record-entry';
+import { projectUnitForPlayer } from './apparent-units.queries';
+import { getVisibility } from './visibility-map.queries';
 
 function hasVisibleCoord(state: GameState, viewerCivId: string, coord: HexCoord): boolean {
   const visibility = state.civilizations[viewerCivId]?.visibility;

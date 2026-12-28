@@ -1,6 +1,6 @@
 import type { GameState, MinorCivPosture } from '@/core/types';
 import { MINOR_CIV_DEFINITIONS } from './minor-civ-definitions';
-import { hasDiscoveredMinorCiv } from './discovery-system';
+import { hasDiscoveredMinorCiv } from '@/domain/visibility';
 import { evaluateMinorCivEconomyPosture } from './minor-civ-economy-system';
 
 export interface MinorCivPresentation {

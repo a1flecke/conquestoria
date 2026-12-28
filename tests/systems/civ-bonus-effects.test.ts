@@ -20,7 +20,7 @@ import { getCityGrowthThreshold } from '@/systems/city-turn';
 import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';
 import { calculateCombatStrengths, getHealthStrengthFactor } from '@/systems/combat-system';
 import { projectCivGrossGold } from '@/systems/economy-system';
-import { getCivCityVisionBonus } from '@/systems/fog-of-war';
+import { getCivCityVisionBonus } from '@/domain/visibility/sight.queries';
 import { hexKey } from '@/kernel/hex-utils';
 import { hexNeighbors } from '@/kernel/deterministic-hex-plane';
 import { calculateCivResearchOutput } from '@/systems/research-output-system';

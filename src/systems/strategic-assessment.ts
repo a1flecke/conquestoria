@@ -35,7 +35,7 @@ import { resolveCivDefinition } from '@/domain/civs';
 import { getBlockadedCityIds } from '@/systems/blockade-system';
 import { CONSTRAINT_KIND_ORDER, STRATEGIC_CONSTRAINT_PRESENTATION } from '@/systems/strategic-constraint-presentation';
 import { calculateProjectedCityYields } from '@/systems/city-work-system';
-import { hasMetCivilization } from '@/systems/discovery-system';
+import { hasMetCivilization } from '@/domain/visibility';
 import { projectDominationProgressForViewer } from '@/systems/domination-presentation';
 import { projectLegacyVictoryHubForViewer } from '@/systems/legacy-victory-presentation';
 import type { LegacyPathId } from '@/core/types/legacy-victory';

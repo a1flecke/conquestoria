@@ -3,7 +3,6 @@ import { entryOf, requireIndex } from '@/kernel/record-entry';
 import type { EventBus } from '@/kernel/event-bus';
 import { normalizeOpponentAIState } from '@/engine/ai/opponent-ai-state';
 import { isMinorCivAtWar, OPPONENT_CHALLENGE_PROFILES, resolveOpponentChallenge, withUnit } from '@/domain/civs';
-import type { MajorCivView } from '@/domain/civs';
 import type { GameState, Unit } from './ai-game-records';
 import type { AIStrategicRole, AIStrategicPlan } from '@/core/types/ai';
 import { rebaseAircraft, resolveAirStrike, resolveReconMission, resolvePatrolMission, startIntercept } from '@/systems/air-operations-system';
@@ -15,8 +14,7 @@ import {
   canUnitOccupyCity,
 } from '@/systems/city-capture-system';
 import { foundCityInState } from '@/systems/city-founding-system';
-import { getVisibility } from '@/systems/fog-of-war';
-import { isUnitConcealedFrom } from '@/systems/concealment';
+import { getVisibility, isUnitConcealedFrom, type MajorCivView } from '@/domain/visibility';
 import { mapDistance, hexKey } from '@/kernel/hex-utils';
 import { captureRallyPoint, stagedUnitIds } from './ai-capture-staging';
 import { conquestMinorCiv } from '@/systems/minor-civ-system';

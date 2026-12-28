@@ -4,13 +4,8 @@
  */
 import type { City, GameState, HexCoord, MinorCivState, Unit } from '@/core/types';
 import type { AIObjectiveTarget, AIStrategicPlan } from '@/core/types/ai';
-import {
-  isMinorCivHostileToOwner,
-  type MinorCivView,
-  OPPONENT_CHALLENGE_PROFILES,
-  perceiveLocally,
-  resolveOpponentChallenge,
-} from '@/domain/civs';
+import { isMinorCivHostileToOwner, OPPONENT_CHALLENGE_PROFILES, resolveOpponentChallenge } from '@/domain/civs';
+import { type MinorCivView, perceiveLocally } from '@/domain/visibility';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { isOnAnotherLandmass } from '@/domain/world';
 import type { EventBus } from '@/kernel/event-bus';

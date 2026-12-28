@@ -1,17 +1,12 @@
 import { workingStateOf } from '@/core/working-state';
 import { draftOf } from '@/kernel/immutability';
-import { fixtureValue } from '../helpers/fixture-value';
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
-import { updateVisibility } from '@/systems/fog-of-war';
-import {
-  hasDiscoveredCity,
-  hasDiscoveredMinorCiv,
-  hasMetCivilization,
-  withCivilizationContact,
-  withCivilizationContactsFromVisibility,
-} from '@/systems/discovery-system';
-import { makeBreakawayFixture } from './helpers/breakaway-fixture';
-import { owned, ownedDiplomacy } from '../helpers/owned-state';
+import { updateVisibility } from '@/domain/visibility/sight.commands';
+import { hasDiscoveredCity, hasDiscoveredMinorCiv, hasMetCivilization } from '@/domain/visibility/contact.queries';
+import { withCivilizationContact, withCivilizationContactsFromVisibility } from '@/domain/visibility/contact.commands';
+import { makeBreakawayFixture } from '../../systems/helpers/breakaway-fixture';
+import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 
 describe('discovery-system', () => {
   it('treats a civ as met after one of its city tiles has been explored', () => {

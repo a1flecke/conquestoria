@@ -3,8 +3,7 @@ import type { City, GameState, HexCoord, Unit } from '@/core/types';
 import { describeCitySiegeRole, UNIT_DEFINITIONS } from '@/domain/roster';
 import { buildObservedCombatContext } from '@/systems/combat-context';
 import { estimateCombatEraForViewer } from '@/domain/research';
-import { getVisibility } from '@/systems/fog-of-war';
-import { isUnitConcealedFrom } from '@/systems/concealment';
+import { getVisibility, isUnitConcealedFrom } from '@/domain/visibility';
 import {
   AIR_MISSION_FAILURE_MESSAGES,
   canInterceptIncomingStrike,

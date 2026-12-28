@@ -1,9 +1,57 @@
 import type { GameMap, GameState, Unit, UnitType } from '@/core/types';
+import { resolveCivDefinition } from '@/domain/civs';
 import { getBeastHabitat, UNIT_DEFINITIONS } from '@/domain/roster';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { BEAST_OWNER } from '@/kernel/owner-kind';
-import { resolveCivDefinition } from '@/domain/civs';
-import { isForestConcealedUnit } from '@/systems/fog-of-war';
+import { canonicalVisibilityCoord } from './visibility-map.queries';
+
+export function isForestConcealedUnit(
+  state: GameState,
+  viewerCivId: string,
+  unit: Unit,
+): boolean {
+  if (unit.owner === viewerCivId) {
+    return false;
+  }
+
+  const ownerBonus = resolveCivDefinition(state, state.civilizations[unit.owner]?.civType ?? '')?.bonusEffect;
+  if (ownerBonus?.type !== 'forest_guardians' || !ownerBonus.concealmentInForest) {
+    return false;
+  }
+
+  const unitPosition = canonicalVisibilityCoord(unit.position, state.map);
+  const tile = state.map.tiles[hexKey(unitPosition)];
+  if (tile?.terrain !== 'forest') {
+    return false;
+  }
+
+  // #2311: a viewer with no civilization record (beasts, pirates, barbarians, city-states) is still a viewer. It sees
+  // into the forest only from beside it, like anyone else.
+  const viewer = state.civilizations[viewerCivId];
+  const viewerUnits = viewer
+    ? viewer.units.map(unitId => state.units[unitId]).filter(Boolean)
+    : Object.values(state.units).filter(candidate => candidate.owner === viewerCivId && !candidate.transportId);
+  const hasAdjacentUnit = viewerUnits
+    .some(viewerUnit => mapDistance(
+      state.map,
+      canonicalVisibilityCoord(viewerUnit!.position, state.map),
+      unitPosition,
+    ) <= 1);
+  if (hasAdjacentUnit) {
+    return false;
+  }
+
+  const viewerCities = viewer
+    ? viewer.cities.map(cityId => state.cities[cityId]).filter(Boolean)
+    : Object.values(state.cities).filter(city => city.owner === viewerCivId);
+  const hasAdjacentCity = viewerCities
+    .some(city => mapDistance(
+      state.map,
+      canonicalVisibilityCoord(city!.position, state.map),
+      unitPosition,
+    ) <= 1);
+  return !hasAdjacentCity;
+}
 
 const SUBMARINE_TYPES: ReadonlySet<UnitType> = new Set(['submarine', 'missile_submarine']);
 
@@ -59,6 +107,7 @@ function hasActiveDetectorInRange(state: GameState, unit: Unit, viewerCivId: str
 }
 
 const CITY_DETECTION_BASE_RANGE = 1;
+
 const CITY_DETECTION_RADAR_RANGE = 2;
 
 function cityDetectionRange(buildings: readonly string[]): number | null {
@@ -102,7 +151,7 @@ export function getSubmarineRevealState(
 /**
  * Habitat concealment: a beast with concealedInHabitat is invisible to a viewer civ
  * while it stands on its habitat terrain and none of that civ's units are adjacent.
- * Mirrors isForestConcealedUnit (fog-of-war.ts) — keep the two consistent if either changes.
+ * Mirrors isForestConcealedUnit — keep the two consistent if either changes.
  */
 export function isBeastConcealedFrom(
   beast: Unit,

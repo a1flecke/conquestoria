@@ -1,6 +1,6 @@
 import type { EventBus } from '@/kernel/event-bus';
 import { isCombatWarship } from '@/systems/blockade-system';
-import { withCivilizationContactsFromVisibility } from '@/systems/discovery-system';
+import { withCivilizationContactsFromVisibility } from '@/domain/visibility';
 import { updateAndRefreshVisibility } from '@/systems/civ-vision-refresh';
 import { initializeLegendaryWonderProjectsForAllCities } from '@/systems/legendary-wonder-system';
 import { isSpyUnitType } from '@/domain/roster';

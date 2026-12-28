@@ -6,7 +6,7 @@ import type { GameEvents, GameState } from '@/core/types';
 import { getLegendaryWonderNotification } from './legendary-wonder-notifications';
 import { presentStrategicWarning } from './strategic-warning-presentation';
 import type { WorldAge } from '@/domain/civs';
-import { hasMetCivilization } from '@/systems/discovery-system';
+import { hasMetCivilization } from '@/domain/visibility';
 import { getWorldRaceDefinition } from '@/systems/world-race-definitions';
 import { getLegacyPathDefinition } from '@/systems/legacy-victory-definitions';
 import { GRAND_CONTEST_DEFINITIONS, GRAND_CONTEST_RULES } from '@/systems/grand-contest-definitions';

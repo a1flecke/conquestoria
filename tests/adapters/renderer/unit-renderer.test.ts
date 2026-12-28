@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { drawUnitGlyph, drawUnits } from '@/adapters/renderer/unit-renderer';
-import type { GameState, Unit, VisibilityMap } from '@/core/types';
+import type { GameState, Unit } from '@/core/types';
+import type { VisibilityMap } from '@/domain/visibility/visibility.types';
 import type { Camera } from '@/application/view-models/camera';
 import { spriteCache } from '@/adapters/renderer/sprites/sprite-loader';
 import { completeCivs } from '../../helpers/complete-civs';

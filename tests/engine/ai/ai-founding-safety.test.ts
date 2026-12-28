@@ -9,9 +9,9 @@ import { isFoundingSiteExposed } from '@/engine/ai/ai-founding-safety';
 import { declareMajorWar } from '@/systems/diplomacy-war';
 import { canFoundCityAt } from '@/systems/city-territory-system';
 import { hexKey } from '@/kernel/hex-utils';
-import { getTrustedLastSeenSnapshots } from '@/systems/viewer-military-intel';
+import { getTrustedLastSeenSnapshots } from '@/domain/visibility/viewer-military-intel.queries';
 import { createUnit } from '@/systems/unit-lifecycle';
-import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
+import { refreshLastSeenPresentationsForCiv } from '@/domain/visibility/last-seen.commands';
 import { foundCity } from '@/systems/city-system';
 
 /**

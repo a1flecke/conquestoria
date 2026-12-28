@@ -1,10 +1,10 @@
 import { draftOf } from '@/kernel/immutability';
 import type { AirBaseRef, GameState, HexCoord, Unit, WorkerActionType } from './ai-perception';
-import { type KnownMap, withCity, withMajorCiv, withUnit } from '@/domain/civs';
+import { withCity, withMajorCiv, withUnit } from '@/domain/civs';
 import type { AIStrategicPlan } from '@/core/types/ai';
 import type { AIOperationalRouting } from './ai-operational-routing';
 import type { AIThreatMap } from './ai-threat-map';
-import { getObservedUnitForViewer } from '@/systems/viewer-intel';
+import { getObservedUnitForViewer, type KnownMap } from '@/domain/visibility';
 import { estimateCombatEraForViewer } from '@/domain/research';
 import { resolveUnitVsUnitAttack } from '@/systems/attack-targeting';
 import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';

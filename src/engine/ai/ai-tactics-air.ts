@@ -12,7 +12,7 @@ import {
   predictAirStrikeCityDamage,
 } from '@/systems/air-operations-system';
 import { AIR_RECOVERY_PER_ROUND, getAirBaseSupport, getAirMissionDenial, getAirReadinessStatus } from '@/systems/air-readiness';
-import { getVisibility } from '@/systems/fog-of-war';
+import { getVisibility } from '@/domain/visibility';
 import { requireIndex } from '@/kernel/record-entry';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { airCoverRebaseDestination, defendRebaseDestination, observedInterceptThreat } from './ai-air-cover';

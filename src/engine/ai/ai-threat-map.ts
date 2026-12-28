@@ -15,10 +15,8 @@ import { canAttackUnitDomain, getUnitAttackProfile } from '@/systems/attack-targ
 import { forecastCombat } from '@/systems/battle-forecast';
 import { buildObservedCombatContext } from '@/systems/combat-context';
 import { selectDefenderForAttack } from '@/systems/combat-defense-strength';
-import { isUnitConcealedFrom } from '@/systems/concealment';
+import { getVisibility, isUnitConcealedFrom, projectUnitForPlayer } from '@/domain/visibility';
 import { estimateCombatEraForViewer } from '@/domain/research';
-import { projectUnitForPlayer } from '@/systems/espionage-stealth';
-import { getVisibility } from '@/systems/fog-of-war';
 import { requireIndex } from '@/kernel/record-entry';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { getMovementStepCostFor, movementStepCostParamsForType } from '@/systems/unit-movement-cost';

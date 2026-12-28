@@ -12,7 +12,7 @@ import {
 } from './religion-definitions';
 import { getCapitalCityId, withUnit } from '@/domain/civs';
 import { mapDistance } from '@/kernel/hex-utils';
-import { hasDiscoveredCity } from './discovery-system';
+import { hasDiscoveredCity } from '@/domain/visibility';
 import { removeUnits } from '@/systems/unit-removal-system';
 
 function pickReligionName(civType: string, rng: () => number): string {

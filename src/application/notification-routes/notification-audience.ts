@@ -3,7 +3,7 @@
 // the event (today: territory tile flips). Domain routers ask this module who may be told; none of them
 // re-derives an audience. A leaf below every router.
 import type { GameEvents, GameState } from '@/core/types';
-import { getVisibility } from '@/systems/fog-of-war';
+import { getVisibility } from '@/domain/visibility';
 
 export type TerritoryTileFlippedRoutingEvent =
   GameEvents['territory:tile-flipped'] & { type: 'territory:tile-flipped' };

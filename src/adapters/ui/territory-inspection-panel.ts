@@ -1,5 +1,5 @@
 import type { GameState, HexCoord } from '@/core/types';
-import { getVisibility } from '@/systems/fog-of-war';
+import { getVisibility } from '@/domain/visibility';
 import { hexKey } from '@/kernel/hex-utils';
 import { getImprovementDisplayName, RESOURCE_DEFINITIONS } from '@/domain/resources';
 import { TERRITORY_PRESSURE_BALANCE } from '@/systems/city-territory-system';

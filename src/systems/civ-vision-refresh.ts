@@ -1,8 +1,7 @@
 import type { GameState, HexCoord, Unit } from '@/core/types';
 import { getOwnedUnits, withMajorCiv } from '@/domain/civs';
 import { getNetworkUnitVisionBonus } from '@/domain/networks';
-import { applyReconReveals, getCivCityVisionBonus, updateVisibility } from './fog-of-war';
-import { refreshLastSeenPresentationsForCiv } from './last-seen-presentation';
+import { applyReconReveals, getCivCityVisionBonus, refreshLastSeenPresentationsForCiv, updateVisibility } from '@/domain/visibility';
 import { getActiveNationalProjectsForCiv } from './national-project-system';
 import { getVisionBonus } from './unit-modifier-system';
 

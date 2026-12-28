@@ -2,7 +2,8 @@ import { draftOf, type Draft } from '@/kernel/immutability';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import type { Camera } from '@/application/view-models/camera';
-import type { GameMap, VisibilityMap } from '@/core/types';
+import type { GameMap } from '@/core/types';
+import type { VisibilityMap } from '@/domain/visibility/visibility.types';
 import { drawHexMap } from '@/adapters/renderer/hex-renderer';
 
 vi.mock('@/adapters/renderer/wonders/natural-wonder-renderer', () => ({

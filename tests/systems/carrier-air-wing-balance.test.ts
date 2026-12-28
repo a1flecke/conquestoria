@@ -3,7 +3,7 @@ import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { calculateCombatStrengths } from '@/systems/combat-system';
 import { buildCombatContextForDefender } from '@/systems/combat-context';
 import { getAirBaseRoster, getAirBaseCapacity } from '@/systems/air-operations-system';
-import { isSubmarineConcealedFrom } from '@/systems/concealment';
+import { isSubmarineConcealedFrom } from '@/domain/visibility/concealment.queries';
 import type { GameState, Unit } from '@/core/types';
 
 function tile(terrain: string) {

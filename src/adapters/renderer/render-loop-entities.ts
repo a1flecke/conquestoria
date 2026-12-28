@@ -1,4 +1,4 @@
-import { getVisibility } from '@/systems/fog-of-war';
+import { getVisibility } from '@/domain/visibility';
 import { getMovementAnimationPosition, type UnitMovementAnimation } from './unit-movement-animation';
 import { resolveUnitVisual } from './unit-visual-resolver';
 import type { SpriteEntity } from './sprite-overlay';

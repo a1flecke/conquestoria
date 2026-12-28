@@ -1,5 +1,6 @@
 import type { GameMap, HexCoord } from '@/core/types';
-import { copyObjectiveTarget, type KnownMap } from '@/domain/civs';
+import { copyObjectiveTarget } from '@/domain/civs';
+import type { KnownMap } from '@/domain/visibility';
 import type { AIObjectiveTarget, AIPlanReason, AIStrategicObjective, AIStrategicRole, AITarget } from '@/core/types/ai';
 import { mapDistance, hexKey } from '@/kernel/hex-utils';
 import { findPath } from '@/systems/unit-pathfinding';

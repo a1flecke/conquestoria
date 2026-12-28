@@ -2,7 +2,7 @@ import { requireIndex } from '@/kernel/record-entry';
 import { EventBus } from '@/kernel/event-bus';
 import type { HexCoord } from '@/kernel/hex';
 import { hexKey } from '@/kernel/hex-utils';
-import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
+import { refreshLastSeenPresentationsForCiv } from '@/domain/visibility';
 import { enqueueCityProduction } from '@/systems/planning-system';
 import { getProductionCostForCivItem } from '@/systems/production-cost-context';
 import { setMarketProcurementPolicy } from '@/systems/resource-market-offers';

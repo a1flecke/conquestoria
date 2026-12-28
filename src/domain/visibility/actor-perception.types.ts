@@ -7,7 +7,8 @@
  * civilization, `perceiveLocally` (`actor-perception.queries.ts`) for the rest. A brand exists only for the compiler,
  * never at run time or in a save.
  */
-import type { BarbarianCamp, City, GameMap, LastSeenHealthBand, ResourceType, Unit, UnitType } from '@/core/types';
+import type { BarbarianCamp, City, GameMap, ResourceType, Unit, UnitType } from '@/core/types';
+import type { LastSeenHealthBand } from './visibility.types';
 import type { HexCoord } from '@/kernel/hex';
 
 declare const perceivedBy: unique symbol;

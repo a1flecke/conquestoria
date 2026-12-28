@@ -12,7 +12,7 @@ function sourceFiles(dir: string): string[] {
 }
 
 describe('diplomatic strength boundary (#1334)', () => {
-  it.each(['src/systems/diplomatic-strength.ts', 'src/systems/viewer-military-intel.ts'])(
+  it.each(['src/systems/diplomatic-strength.ts', 'src/domain/visibility/viewer-military-intel.queries.ts'])(
     '%s imports nothing from src/engine/ai',
     (file) => {
       const imports = read(file).split('\n').filter(line => /^\s*(import|export)\b.*\bfrom\b/.test(line));

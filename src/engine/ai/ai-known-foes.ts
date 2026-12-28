@@ -4,11 +4,9 @@
  */
 import type { GameState, HexCoord, Unit } from '@/core/types';
 import { draftOf } from '@/kernel/immutability';
-import type { PerceivedUnit } from '@/domain/civs';
-import { getVisibility } from '@/systems/fog-of-war';
+import { getVisibility, HEALTH_BAND_MIDPOINTS, type PerceivedUnit } from '@/domain/visibility';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { createUnit } from '@/systems/unit-lifecycle';
-import { HEALTH_BAND_MIDPOINTS } from '@/systems/viewer-military-intel';
 import { isAIHostileOwner, isAIHostileUnit } from './ai-hostility';
 import { observedDefender } from './ai-tactics-prediction';
 

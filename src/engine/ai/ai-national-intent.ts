@@ -6,7 +6,8 @@ import type {
   OpponentChallenge,
 } from '@/core/types/ai';
 import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
-import type { MajorCivView, PersonalityTraits } from '@/domain/civs';
+import type { PersonalityTraits } from '@/domain/civs';
+import type { MajorCivView } from '@/domain/visibility';
 import type { AICityThreat } from './ai-plan-portfolio';
 import type { DominationDoctrine } from './ai-domination';
 import type { AITerms } from './ai-decision-why';

@@ -35,7 +35,7 @@ import { dbGet } from '@/adapters/storage/db';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { foundCityInState } from '@/systems/city-founding-system';
 import { EventBus } from '@/kernel/event-bus';
-import { isUnitConcealedFrom } from '@/systems/concealment';
+import { isUnitConcealedFrom } from '@/domain/visibility/concealment.queries';
 
 const customCiv: CustomCivDefinition = {
   id: 'custom-sunfolk',

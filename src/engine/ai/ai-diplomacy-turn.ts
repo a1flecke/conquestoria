@@ -23,7 +23,7 @@ import { getVassalageEligibility, getVassalageMilitaryCount } from '@/systems/di
 import { proposeVassalage } from '@/systems/diplomacy-vassalage';
 import { resolveOpponentKind } from '@/systems/diplomacy-war';
 import { buildDiplomaticStrengthEstimates } from '@/systems/diplomatic-strength';
-import { hasMetCivilization } from '@/systems/discovery-system';
+import { hasMetCivilization } from '@/domain/visibility';
 import { buildDominationKnowledge } from '@/systems/domination-knowledge';
 import { getRivalryProfile } from '@/systems/rivalry-system';
 import { proposeSettlement, validateSettlementOffer } from '@/systems/settlement-system';

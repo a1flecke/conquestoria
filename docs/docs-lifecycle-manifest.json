@@ -112,10 +112,10 @@
   },
   "docs/superpowers/specs/2026-08-18-issue-542-submarine-stealth-asw-design.md": {
    "category": "durable-reference",
-   "reason": "Submarine stealth / ASW detection design cited by src/systems/concealment.ts for its invariants.",
+   "reason": "Submarine stealth / ASW detection design cited by src/domain/visibility/concealment.queries.ts for its invariants.",
    "issueStates": {},
    "liveReferences": [
-    "src/systems/concealment.ts"
+    "src/domain/visibility/concealment.queries.ts"
    ]
   },
   "docs/superpowers/specs/2026-09-05-issue-927-federalism-design.md": {

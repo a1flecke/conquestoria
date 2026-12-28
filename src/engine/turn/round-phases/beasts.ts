@@ -12,7 +12,7 @@ import { buildCombatContextForDefender } from '@/systems/combat-context';
 import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';
 import { PIRATE_OWNER } from '@/systems/threat-pressure-system';
 import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
-import { buildCombatPresentation } from '@/systems/viewer-event-presentation';
+import { buildCombatPresentation } from '@/domain/visibility';
 import { createSimulationRng } from '@/kernel/simulation-rng';
 import { resolveCombatEra, resolveNeutralPressureEra } from '@/domain/research';
 import { BEAST_OWNER, classifyOwner } from '@/kernel/owner-kind';

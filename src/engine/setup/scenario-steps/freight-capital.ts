@@ -2,7 +2,7 @@ import type { Result } from '@/kernel/result';
 import { requireIndex } from '@/kernel/record-entry';
 import type { EventBus } from '@/kernel/event-bus';
 import { getCommercialPassagePermission } from '@/systems/commerce-permissions';
-import { hasDiscoveredCity, hasExploredCoord } from '@/systems/discovery-system';
+import { hasDiscoveredCity, hasExploredCoord } from '@/domain/visibility';
 import { calculateCityBuildingMaintenance, getRushBuyQuote } from '@/systems/economy-system';
 import { hexKey } from '@/kernel/hex-utils';
 import { getMarketProcurementPolicy } from '@/systems/resource-market-offers';

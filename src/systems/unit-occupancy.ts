@@ -1,6 +1,6 @@
 import type { HexCoord, Unit } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
-// #1025 MR4: catalog leaf, not the barrel — see fog-of-war.ts for why.
+// #1025 MR4: catalog leaf, not the barrel — see architecture-boundaries.test.ts for why.
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { isBasedAirUnit } from '@/systems/air-base-state';
 

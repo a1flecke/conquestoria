@@ -3,9 +3,14 @@ import { requireIndex } from '@/kernel/record-entry';
 import type { EventBus } from '@/kernel/event-bus';
 import type { GameState, HexCoord, HexTile } from '@/core/types';
 import type { VillageOutcomeType } from '@/core/types/world';
-import { getCivCityVisionBonus, updateVisibility } from '@/systems/fog-of-war';
+import {
+  buildMovePresentationByViewer,
+  getCivCityVisionBonus,
+  refreshLastSeenPresentationsForCiv,
+  updateVisibility,
+  withCivilizationContactsFromVisibility,
+} from '@/domain/visibility';
 import { createUnitVisionBonus } from '@/systems/civ-vision-refresh';
-import { withCivilizationContactsFromVisibility } from '@/systems/discovery-system';
 import { cancelInvalidNetworkPlans } from '@/domain/networks';
 import { hexKey } from '@/kernel/hex-utils';
 import { hasOwnKey, invariant } from '@/kernel/invariant';
@@ -39,8 +44,6 @@ export {
 import { visitVillage } from '@/systems/village-system';
 import { createSimulationRng } from '@/kernel/simulation-rng';
 import { processWonderDiscovery } from '@/systems/wonder-system';
-import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
-import { buildMovePresentationByViewer } from '@/systems/viewer-event-presentation';
 import { isNavalTransportUnit, syncTransportCargoPositions } from '@/systems/transport-system';
 import { syncCarrierBasedAircraft } from '@/systems/air-base-state';
 import { settleTechsCompletedSince } from './tech-completion-system';

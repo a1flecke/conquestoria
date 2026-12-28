@@ -19,7 +19,7 @@
  */
 import type { CivBonusEffect, GameState, SpyMissionType } from '@/core/types';
 import { getCapitalCityId, requireMajorCiv } from '@/domain/civs';
-import { hasDiscoveredCity, hasMetCivilization } from './discovery-system';
+import { hasDiscoveredCity, hasMetCivilization } from '@/domain/visibility';
 import { missionRequiresPlacedSpy } from './espionage-catalog';
 import { startMission, type StartMissionResult } from './espionage-missions';
 import { createEspionageCivState } from './espionage-state';

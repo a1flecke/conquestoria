@@ -4,11 +4,10 @@ import { getPromotionCityDamageMultiplier } from '@/systems/unit-promotions';
 import type { EventBus } from '@/kernel/event-bus';
 import type { AirBaseRef, AirMission, City, CombatResult, GameEvents, GameState, HexCoord, Unit, UnitType } from '@/core/types';
 import { mapHexesInRange, hexKey } from '@/kernel/hex-utils';
-import { projectUnitForPlayer } from './espionage-stealth';
+import { buildCombatSpyIdentifications, getVisibility, projectUnitForPlayer } from '@/domain/visibility';
 import { getCitySiegeRoleMultiplier, UNIT_DEFINITIONS } from '@/domain/roster';
 import { deterministicCombatSeed, resolveCombat } from './combat-system';
 import { buildCombatContextForDefender, buildObservedCombatContext } from './combat-context';
-import { getVisibility } from './fog-of-war';
 import { isHostileOwnerTo, resolveChallengeForCiv, withCity, withUnit } from '@/domain/civs';
 import { applyCombatOutcomeToState } from './combat-reward-system';
 import { appendLegendaryWonderMilitaryFacts } from './legendary-wonder-history';
@@ -31,7 +30,6 @@ import {
 export { getAirBaseCapacity, getAirBaseKind, getAirBaseRoster, getLegalRebaseDestinations, resolveAirBaseLoss };
 import { getAirMissionDenial, getAirReadinessCombatPenalty, withAirStrain } from './air-readiness';
 import type { AirBaseFailureReason, AirOperationFailureReason, AirStrikeFailureReason } from './air-mission-failure';
-import { buildCombatSpyIdentifications } from './viewer-event-presentation';
 
 export { AIR_MISSION_FAILURE_MESSAGES } from './air-mission-failure';
 export type {

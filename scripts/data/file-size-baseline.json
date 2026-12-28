@@ -9,7 +9,7 @@
     "src/adapters/renderer/wonders/legendary-wonder-bespoke-assets.ts": 1793,
     "src/adapters/ui/city-panel.ts": 1095,
     "src/adapters/ui/selected-unit-info.ts": 1283,
-    "src/core/types.ts": 2356,
+    "src/core/types.ts": 2313,
     "src/engine/ai/ai-major-turn.ts": 1073,
     "src/engine/ai/ai-prepared-turn.ts": 1404,
     "src/engine/ai/ai-production.ts": 1023,

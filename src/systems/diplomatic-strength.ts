@@ -16,14 +16,16 @@ import type { Unit, UnitType } from '@/core/types';
 import { TRAINABLE_UNITS } from './city-system';
 import { getTechById } from '@/domain/research';
 import { isMilitaryUnitType, UNIT_CLASS_BY_TYPE, UNIT_DEFINITIONS } from '@/domain/roster';
-import { decayRememberedConfidence, type PerceivedCity, type PerceivedUnit } from '@/domain/civs';
 import {
-  HEALTH_BAND_MIDPOINTS,
   collectPerceivedCities,
   collectPerceivedUnits,
+  decayRememberedConfidence,
   getContactedCivIds,
   getOwnUnits,
-} from './viewer-military-intel';
+  HEALTH_BAND_MIDPOINTS,
+  type PerceivedCity,
+  type PerceivedUnit,
+} from '@/domain/visibility';
 import type { GameState } from '@/core/types';
 import { clampFinite } from '@/kernel/compare';
 

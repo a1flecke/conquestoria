@@ -3,7 +3,7 @@ import type { City, GameState, HexCoord, UnitType } from '@/core/types';
 import { BUILDINGS } from '@/systems/city-system';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { getStrategicArsenal } from '@/systems/strategic-arsenal-system';
-import { hasDiscoveredCity } from '@/systems/discovery-system';
+import { hasDiscoveredCity } from '@/domain/visibility';
 import { isAtWar } from '@/domain/civs';
 import { mapDistance } from '@/kernel/hex-utils';
 import { isSuperweaponsEnabled } from '@/systems/superweapons-flag';

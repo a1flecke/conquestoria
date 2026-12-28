@@ -7,7 +7,7 @@ import type {
   InterrogationRecord,
 } from '@/core/types';
 import { createRng } from '@/kernel/deterministic-rng';
-import { isVisible } from './fog-of-war';
+import { isVisible } from '@/domain/visibility';
 import { parseHexKey } from '@/kernel/hex-utils';
 
 /**

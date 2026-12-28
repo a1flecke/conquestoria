@@ -4,7 +4,7 @@
 // reads state.worldRaces directly for the winner's identity; state.winner is
 // already the authoritative field finalizeScienceVictory (victory-system.ts) set.
 import type { GameState } from '@/core/types';
-import { hasMetCivilization } from '@/systems/discovery-system';
+import { hasMetCivilization } from '@/domain/visibility';
 
 export interface ScienceVictoryOutcomePresentation {
   sharedResult: boolean;

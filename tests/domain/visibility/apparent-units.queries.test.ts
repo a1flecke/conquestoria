@@ -1,10 +1,10 @@
 import type { WorkingState } from '@/core/working-state';
 import type { EspionageCivState } from '@/core/types';
-import { owned } from '../helpers/owned-state';
-import { fixtureValue } from '../helpers/fixture-value';
-// tests/systems/espionage-stealth.test.ts
+import { owned } from '../../helpers/owned-state';
+import { fixtureValue } from '../../helpers/fixture-value';
+// tests/domain/visibility/apparent-units.queries.test.ts
 import { describe, it, expect } from 'vitest';
-import { getVisibleUnitsForPlayer } from '@/systems/espionage-stealth';
+import { getVisibleUnitsForPlayer } from '@/domain/visibility/apparent-units.queries';
 import { createEspionageCivState, createSpyFromUnit, setDisguise } from '@/systems/espionage-system';
 
 function makeStealthState(disguise?: string): WorkingState {

@@ -19,10 +19,10 @@ import type {
 import { isUnitObsolete } from '@/systems/city-availability';
 import { getTrainableUnitsForCity, TRAINABLE_UNITS } from '@/systems/city-system';
 import { foundCityInState } from '@/systems/city-founding-system';
-import { getVisibility } from '@/systems/fog-of-war';
+import { getVisibility } from '@/domain/visibility/visibility-map.queries';
 import { hexKey } from '@/kernel/hex-utils';
 import { processImprovementTurns } from '@/systems/improvement-turn-system';
-import { isTrustedObservedLastSeenTile } from '@/systems/last-seen-presentation';
+import { isTrustedObservedLastSeenTile } from '@/domain/visibility/last-seen.queries';
 import { getCivAvailableResources } from '@/domain/resources/resource-access.queries';
 import { applyStrategicWarningTransitions } from '@/systems/strategic-warning-system';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';

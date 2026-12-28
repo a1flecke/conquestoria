@@ -4,7 +4,7 @@
  * civ sees a "raiders spotted!" entry only the first time its visibility
  * covers any raider from a given camp.
  */
-import { isVisible } from '@/systems/fog-of-war';
+import { isVisible } from '@/domain/visibility';
 import { routeBarbarianSpawned } from '@/application/notification-routes/map-routes';
 import type { PresentationRegistrar } from '@/application/presentation/register-all';
 

@@ -2,11 +2,9 @@ import { requireIndex } from '@/kernel/record-entry';
 import type { GameState } from '@/core/types';
 import { isMajorCivOwner } from '@/kernel/owner-kind';
 import { getCivilizationLiveness } from '@/domain/civs';
-import { isUnitConcealedFrom } from './concealment';
+import { isUnitConcealedFrom, isVisible, shouldListMajorCivForViewer } from '@/domain/visibility';
 import { getDominationActorFact } from './domination-sovereignty';
 import type { DominationObserverIntel, DominationPoliticalReport } from './domination-types';
-import { isVisible } from './fog-of-war';
-import { shouldListMajorCivForViewer } from './viewer-intel';
 import { compareIds } from '@/kernel/compare';
 
 export function recordDominationPoliticalReport(

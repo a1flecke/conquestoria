@@ -9,7 +9,7 @@ import { TRAINABLE_UNITS } from '@/systems/city-system';
 import { hexKey } from '@/kernel/hex-utils';
 import { handleFriendlyUnitStackTap } from '@/application/map-intents/unit-stack-selection';
 import { usePropagandistAction } from '@/systems/propagandist-system';
-import { canInspectCityForViewer } from '@/systems/viewer-intel';
+import { canInspectCityForViewer } from '@/domain/visibility';
 import { fortifyUnitInState, unfortifyUnitInState } from '@/systems/unit-lifecycle-system';
 import { getPillagePreview, applyPillageToState, PILLAGE_BLOCKER_MESSAGES } from '@/systems/pillage-system';
 import { canEstablishOutpost, formatImprovementYieldLabel, getImprovementDisplayName } from '@/domain/resources';

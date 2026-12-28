@@ -1,5 +1,5 @@
 import type { Civilization, GameState } from '@/core/types';
-import { hasMetCivilization } from '@/systems/discovery-system';
+import { hasMetCivilization } from '@/domain/visibility';
 import { isSuperweaponsEnabled } from '@/systems/superweapons-flag';
 import { withMajorCiv } from '@/domain/civs';
 

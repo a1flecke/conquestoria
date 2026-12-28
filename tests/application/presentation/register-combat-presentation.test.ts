@@ -7,9 +7,9 @@ import { registerCombatPresentation } from '@/application/presentation/register-
 import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';
 import { resolveCombat } from '@/systems/combat-system';
 import { createEspionageCivState, createSpyFromUnit, setDisguise } from '@/systems/espionage-system';
-import { projectUnitForPlayer } from '@/systems/espionage-stealth';
+import { projectUnitForPlayer } from '@/domain/visibility/apparent-units.queries';
 import { createUnit } from '@/systems/unit-lifecycle';
-import { buildCombatPresentation, buildCombatSpyIdentifications } from '@/systems/viewer-event-presentation';
+import { buildCombatPresentation, buildCombatSpyIdentifications } from '@/domain/visibility/viewer-events.view';
 import { createNotificationDelivery } from '@/application/notification-delivery';
 import { makePresentationContext } from '../../helpers/presentation-context';
 import { AI_A, createTwoViewerWorld, HUMAN_A, HUMAN_B, setTileVisibility } from '../../helpers/viewer-knowledge-fixtures';

@@ -4,7 +4,7 @@
  */
 import { BEAST_DEFINITIONS } from '@/systems/beast-definitions';
 import { getBeastTrophyGoldPerTurn, getHoardChoicePreview } from '@/systems/beast-system';
-import { getVisibility } from '@/systems/fog-of-war';
+import { getVisibility } from '@/domain/visibility';
 import type { PresentationRegistrar } from '@/application/presentation/register-all';
 
 export const registerBeastPresentation: PresentationRegistrar = (bus, ctx) => {

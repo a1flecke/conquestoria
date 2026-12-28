@@ -8,7 +8,7 @@ import type {
 } from '@/core/pirate-state';
 import type { GameState, HexCoord } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
-import { isVisible } from './fog-of-war';
+import { isVisible } from '@/domain/visibility';
 import { getPirateContractQuote, getPirateTributeQuote, type PirateActionQuote } from './pirate-actions';
 
 export type PirateFocusTarget =

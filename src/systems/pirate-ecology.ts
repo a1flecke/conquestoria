@@ -17,7 +17,7 @@ import {
 } from './threat-pressure-system';
 import { calculateProjectedCityYields } from './city-work-system';
 import { resolveCivDefinition } from '@/domain/civs';
-import { isVisible } from './fog-of-war';
+import { isVisible } from '@/domain/visibility';
 import { createRng } from '@/kernel/deterministic-rng';
 import { canPirateHullSail, PIRATE_HULL_TYPES, type PirateHullType, UNIT_DEFINITIONS } from '@/domain/roster';
 import { createUnit } from './unit-lifecycle';

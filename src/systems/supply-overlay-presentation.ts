@@ -1,6 +1,6 @@
 import type { GameState, HexCoord } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
-import { getVisibility } from '@/systems/fog-of-war';
+import { getVisibility } from '@/domain/visibility';
 import {
   getCivSupplySourceCandidates,
   getLandSupplySourceCoverage,

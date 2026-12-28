@@ -20,7 +20,7 @@ import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { processRogueElephantHostTurn, startRogueElephantHostWarning } from '@/systems/rogue-elephant-host-system';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { foundCity } from '@/systems/city-system';
-import { isUnitConcealedFrom } from '@/systems/concealment';
+import { isUnitConcealedFrom } from '@/domain/visibility/concealment.queries';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });

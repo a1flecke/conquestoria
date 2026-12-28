@@ -2,7 +2,7 @@ import type { Result } from '@/kernel/result';
 import type { City, GameState, Unit } from '@/core/types';
 import { isAtWar, withCity, withUnit } from '@/domain/civs';
 import { mapDistance } from '@/kernel/hex-utils';
-import { canInspectCityForViewer } from '@/systems/viewer-intel';
+import { canInspectCityForViewer } from '@/domain/visibility';
 
 export type PropagandistAction = 'rally' | 'undermine';
 export type PropagandistActionFailure =

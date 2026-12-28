@@ -4,7 +4,7 @@ import { appendElement, appendStyledButton, appendText, appendSlot } from '@/ada
 import { getCityAppeaseCost, getConcessionCost, CONCESSION_IMMUNITY_TURNS } from '@/systems/faction-commands';
 import { getContagionSpread, getUnrestPressureBreakdown } from '@/systems/faction-pressure';
 import { isCityProductionLocked, REVOLT_REBEL_RADIUS } from '@/systems/faction-unrest-model';
-import { getVisibility } from '@/systems/fog-of-war';
+import { getVisibility } from '@/domain/visibility';
 import { mapDistance } from '@/kernel/hex-utils';
 import { getUnrestRecommendations } from '@/systems/unrest-guidance';
 import { unrestRecommendationCopy } from '@/adapters/ui/unrest-guidance-copy';

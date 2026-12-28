@@ -21,7 +21,7 @@ import { conquestMinorCiv, applyDiplomaticReaction } from '@/systems/minor-civ-s
 import { buildUnitOccupancy, hasHostileUnitAtCoord } from '@/systems/unit-occupancy';
 import { beginPlayerCityAssaultChoice, describeFailedCityAssault, shouldPromptForPlayerCityCapture } from '@/application/city-assault-flow';
 import { canUnitOccupyCity } from '@/systems/city-capture-system';
-import { buildCombatPresentation, buildCombatSpyIdentifications } from '@/systems/viewer-event-presentation';
+import { buildCombatPresentation, buildCombatSpyIdentifications } from '@/domain/visibility';
 import { executeUnitMove } from '@/systems/unit-movement-system';
 import { getEmbarkedAssaultTarget, detachCargoForEmbarkedAssault } from '@/systems/transport-system';
 import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';

@@ -1,4 +1,4 @@
-import type { HexTile } from '@/core/types';
+import type { HexTile } from '@/domain/world';
 import { getMovementCostForUnit } from './unit-movement-cost';
 
 const ROAD_BUILD_TURNS = 2;

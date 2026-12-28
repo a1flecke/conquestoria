@@ -5,7 +5,7 @@
  */
 import type { GameState } from '@/core/types';
 import type { WarGoalKind } from '@/core/types/diplomacy';
-import { hasDiscoveredCity } from '@/systems/discovery-system';
+import { hasDiscoveredCity } from '@/domain/visibility';
 import { markModal } from '@/adapters/ui/modal-contract';
 import { createGameButton } from '@/adapters/ui/ui-kit';
 

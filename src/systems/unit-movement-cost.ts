@@ -1,6 +1,7 @@
 import { requireIndex } from '@/kernel/record-entry';
 import { entryOf } from '@/kernel/record-entry';
-import type { GameMap, HexCoord, HexTile, Unit, UnitType, VisibilityMap } from '@/core/types';
+import type { GameMap, HexCoord, HexTile, Unit, UnitType } from '@/core/types';
+import type { VisibilityMap } from '@/domain/visibility';
 import type { FreightPassage } from '@/core/types/commerce';
 import { hexKey } from '@/kernel/hex-utils';
 import { isRiverBetween } from '@/domain/world';

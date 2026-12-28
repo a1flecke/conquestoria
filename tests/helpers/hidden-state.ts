@@ -1,7 +1,7 @@
 import { fixtureValue } from './fixture-value';
 import type { GameState, TerrainType } from '@/core/types';
-import { getVisibility } from '@/systems/fog-of-war';
-import { isUnitConcealedFrom } from '@/systems/concealment';
+import { getVisibility } from '@/domain/visibility/visibility-map.queries';
+import { isUnitConcealedFrom } from '@/domain/visibility/concealment.queries';
 import { owned, ownedAll } from './owned-state';
 
 interface PerturbationStats {

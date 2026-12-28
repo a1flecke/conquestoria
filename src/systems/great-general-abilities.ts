@@ -10,7 +10,7 @@ import { UNIT_CLASS_BY_TYPE, UNIT_DEFINITIONS } from '@/domain/roster';
 import { getUnitAttackProfile, getAttackTargets } from '@/systems/attack-targeting';
 import { canUnitBombardCity } from '@/systems/city-bombardment-system';
 import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
-import { getVisibility } from '@/systems/fog-of-war';
+import { getVisibility } from '@/domain/visibility';
 import { isHostileOwnerTo, withCity, withUnit } from '@/domain/civs';
 import { createCityBreach, isCityBreachedBy } from '@/systems/city-breach';
 import { getEmbarkedAssaultTargets } from '@/systems/transport-system';

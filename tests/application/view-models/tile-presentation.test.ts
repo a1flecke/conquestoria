@@ -1,6 +1,7 @@
 import type { Draft } from '@/kernel/immutability';
 import { describe, expect, it } from 'vitest';
-import type { GameMap, VisibilityMap } from '@/core/types';
+import type { GameMap } from '@/core/types';
+import type { VisibilityMap } from '@/domain/visibility/visibility.types';
 import { resolveTilePresentationForViewer, terrainTransitionEdges } from '@/application/view-models/tile-presentation';
 
 const liveTile = {

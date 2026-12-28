@@ -22,7 +22,7 @@ import { getCityMaterialProjection } from '@/systems/city-production-materials';
 import { getTradeRouteQuote } from '@/systems/trade-route-economy';
 import { getTradeRouteEligibility, resolveTradeOrigin } from '@/systems/trade-route-contract';
 import { getEntitledRouteDanger, getTradeDangerFacts } from '@/systems/trade-danger-adapters';
-import { hasDiscoveredCity } from '@/systems/discovery-system';
+import { hasDiscoveredCity } from '@/domain/visibility';
 import { isTradeUnitType } from '@/domain/roster';
 import { getAIMissingResource } from './ai-resource-marketplace';
 

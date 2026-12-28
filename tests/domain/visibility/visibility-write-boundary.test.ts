@@ -4,10 +4,10 @@ import { globSync, readFileSync } from 'node:fs';
 /**
  * #1985: a tile a civ sees must be remembered when it is seen, or it fades to fog with no memory and every load fills
  * one in, so a reloaded game diverges from a live one. Four spy paths wrote `'visible'` straight into a civ's map and
- * skipped the memory. Only the visibility owners may write it: `updateVisibility` (`fog-of-war.ts`, whose callers
- * refresh memory) and `seeTilesWithOtherEyes` (`last-seen-presentation.ts`), the path for every other pair of eyes.
+ * skipped the memory. Only the visibility owners may write it: `updateVisibility` (`sight.commands.ts`, whose
+ * callers refresh memory), the vision grants (`vision-grants.commands.ts`) and `seeTilesWithOtherEyes` (`last-seen.commands.ts`), the path for every other pair of eyes.
  */
-const OWNERS = new Set(['src/systems/fog-of-war.ts', 'src/systems/last-seen-presentation.ts']);
+const OWNERS = new Set(['sight', 'vision-grants', 'last-seen'].map(name => `src/domain/visibility/${name}.commands.ts`));
 const VISIBLE_WRITE = /\]\s*=\s*'visible'|\]\s*:\s*'visible'/;
 
 describe('only the visibility owners mark a tile visible (#1985)', () => {

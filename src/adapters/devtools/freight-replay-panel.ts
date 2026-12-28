@@ -8,7 +8,7 @@ import type { EventBus } from '@/kernel/event-bus';
 import type { HexCoord } from '@/kernel/hex';
 import { BUILDINGS } from '@/systems/city-building-catalog';
 import { getProductionDisplayName } from '@/systems/city-production-presentation';
-import { hasDiscoveredCity } from '@/systems/discovery-system';
+import { hasDiscoveredCity } from '@/domain/visibility';
 import { getCapitalComparison, type CapitalOffer } from '@/engine/setup/scenario-steps/freight-capital';
 import type { FreightStudySite } from '@/engine/setup/scenario-steps/freight-study-sites';
 import { FREIGHT_REPLAY } from '@/engine/setup/scenario-steps/freight-replay';

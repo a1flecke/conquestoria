@@ -8,8 +8,9 @@ import { processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
 import { processImprovementTurns } from '@/systems/improvement-turn-system';
 import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 import type { GameState } from '@/core/types';
-import { hasMetCivilization, withCivilizationContactsFromVisibility } from '@/systems/discovery-system';
-import { shouldListMajorCivForViewer } from '@/systems/viewer-intel';
+import { hasMetCivilization } from '@/domain/visibility/contact.queries';
+import { withCivilizationContactsFromVisibility } from '@/domain/visibility/contact.commands';
+import { shouldListMajorCivForViewer } from '@/domain/visibility/viewer-intel.queries';
 import { expectViewerSafety, type ViewerSurface } from '../helpers/viewer-safety';
 import {
   driftAllRelationships,

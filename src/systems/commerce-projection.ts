@@ -7,7 +7,7 @@
  * (known city, unexplored corridor) stays visible with its public denial rather than vanishing.
  */
 import type { GameState, TradeRouteModeId } from '@/core/types';
-import { hasDiscoveredCity } from '@/systems/discovery-system';
+import { hasDiscoveredCity } from '@/domain/visibility';
 import {
   getEligibleTradeOrigins,
   getTradeRouteEligibility,

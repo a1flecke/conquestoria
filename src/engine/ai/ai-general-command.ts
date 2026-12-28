@@ -7,8 +7,7 @@ import { describeGeneralAbilityMoment } from '@/systems/great-general-ability-pr
 import { GENERAL_SPECIALTY_ASSIGNMENTS, resolveGeneralMechanics } from '@/systems/great-general-specialties';
 import { mapDistance } from '@/kernel/hex-utils';
 import { getCapitalCity, OPPONENT_CHALLENGE_PROFILES, resolveOpponentChallenge, withUnit } from '@/domain/civs';
-import { getVisibility } from '@/systems/fog-of-war';
-import { isUnitConcealedFrom } from '@/systems/concealment';
+import { getVisibility, isUnitConcealedFrom } from '@/domain/visibility';
 import { isAIHostileOwner } from '@/engine/ai/ai-hostility';
 import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
 import {

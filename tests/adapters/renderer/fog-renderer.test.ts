@@ -1,6 +1,7 @@
 import type { Draft } from '@/kernel/immutability';
 import { describe, expect, it, vi } from 'vitest';
-import type { GameMap, VisibilityMap } from '@/core/types';
+import type { GameMap } from '@/core/types';
+import type { VisibilityMap } from '@/domain/visibility/visibility.types';
 import { drawFogOfWar } from '@/adapters/renderer/fog-renderer';
 import { Camera } from '@/application/view-models/camera';
 import { hexKey, hexToPixel, HEX_CORNERS_POINTY } from '@/kernel/hex-utils';

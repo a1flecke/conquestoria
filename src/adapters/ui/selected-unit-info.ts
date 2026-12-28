@@ -26,7 +26,7 @@ import { getParadropLaunchState, PARADROP_FAILURE_MESSAGES, getAirAssaultLaunchS
 import { getAirReadinessPresentation } from '@/adapters/ui/air-readiness-presentation';
 import { getNavalOperationsPresentation } from '@/adapters/ui/naval-operations-presentation';
 import { getNavalTradeLegLabel } from '@/adapters/ui/trade-route-presentation';
-import { getSubmarineRevealState } from '@/systems/concealment';
+import { getSubmarineRevealState, isVisible } from '@/domain/visibility';
 import { getInfiltrationTargetCity } from '@/systems/espionage-infiltration-target';
 import { getStrategicArsenal } from '@/systems/strategic-arsenal-system';
 import { evaluateUnitUpgrade, type UpgradeMissingRequirement } from '@/systems/unit-upgrade-system';
@@ -47,7 +47,6 @@ import {
 import { DEFAULT_WORKER_CHARGES, getWorkerChargesRemaining } from '@/systems/worker-action-system';
 import { getRoadBlockerReason, formatRoadBlockerReason } from '@/systems/road-system';
 import { hexKey } from '@/kernel/hex-utils';
-import { isVisible } from '@/systems/fog-of-war';
 import { canFoundCityAt, formatCityFoundingBlockerMessage, getCityFoundingBlockers } from '@/systems/city-territory-system';
 import { getTradeRouteAssignmentReadiness, isTradeTraderType, resolveTradeOrigin, TRADE_ROUTE_DENIAL_MESSAGES } from '@/systems/trade-route-contract';
 import { getTransportCargo, getTransportCapacity, getTransportCargoUsed } from '@/systems/transport-system';

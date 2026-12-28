@@ -1,13 +1,17 @@
 import type { WorkingState } from '@/core/working-state';
 import type { Draft } from '@/kernel/immutability';
-import { owned } from '../helpers/owned-state';
-import { fixtureValue } from '../helpers/fixture-value';
+import { owned } from '../../helpers/owned-state';
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame, createHotSeatGame } from '@/engine/setup/game-state';
-import { buildMovePresentationByViewer, buildCombatPresentation, buildCombatSpyIdentifications } from '@/systems/viewer-event-presentation';
+import {
+  buildCombatPresentation,
+  buildCombatSpyIdentifications,
+  buildMovePresentationByViewer,
+} from '@/domain/visibility/viewer-events.view';
 import { createEspionageCivState, createSpyFromUnit, setDisguise } from '@/systems/espionage-system';
-import { projectUnitForPlayer } from '@/systems/espionage-stealth';
-import { isUnitConcealedFrom } from '@/systems/concealment';
+import { projectUnitForPlayer } from '@/domain/visibility/apparent-units.queries';
+import { isUnitConcealedFrom } from '@/domain/visibility/concealment.queries';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { hexKey } from '@/kernel/hex-utils';
 import type { GameState, HexCoord, Unit, UnitType } from '@/core/types';

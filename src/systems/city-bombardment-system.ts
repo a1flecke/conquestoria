@@ -3,7 +3,7 @@ import type { GameState, Unit } from '@/core/types';
 import { getPromotionCityDamageMultiplier } from '@/systems/unit-promotions';
 import { getOwnedCityCount, isHostileOwnerTo, resolveChallengeForCiv, withCity, withUnit } from '@/domain/civs';
 import { getUnitAttackProfile } from '@/systems/attack-targeting';
-import { getVisibility } from '@/systems/fog-of-war';
+import { getVisibility } from '@/domain/visibility';
 import { isPirateOwner } from '@/kernel/owner-kind';
 import { resolveCoastalBatteryCounterfire, type CoastalBatteryCounterfireEvent } from '@/systems/coastal-defense-system';
 import {

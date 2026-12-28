@@ -8,7 +8,7 @@ import { createOperationalRouting } from '@/engine/ai/ai-operational-routing';
 import { createThreatMap } from '@/engine/ai/ai-threat-map';
 import { EventBus } from '@/kernel/event-bus';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
-import { getVisibility } from '@/systems/fog-of-war';
+import { getVisibility } from '@/domain/visibility/visibility-map.queries';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { owned, ownedFirst } from '../../helpers/owned-state';

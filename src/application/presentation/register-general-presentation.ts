@@ -6,7 +6,7 @@
 import { routeStrategicWarning } from '@/application/notification-routes/world-routes';
 import { resolveGeneralDefinition } from '@/systems/great-general-definitions';
 import { getGeneralPresentation } from '@/systems/great-general-presentation';
-import { getVisibility } from '@/systems/fog-of-war';
+import { getVisibility } from '@/domain/visibility';
 import type { PresentationRegistrar } from '@/application/presentation/register-all';
 
 export const registerGeneralPresentation: PresentationRegistrar = (bus, ctx) => {

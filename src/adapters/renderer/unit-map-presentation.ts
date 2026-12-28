@@ -1,10 +1,8 @@
 import { requireIndex } from '@/kernel/record-entry';
-import type { GameState, HexCoord, HexTile, Unit, VisibilityMap } from '@/core/types';
+import type { GameState, HexCoord, HexTile, Unit } from '@/core/types';
+import { getVisibility, getVisibleUnitsForPlayer, isUnitConcealedFrom, type VisibilityMap } from '@/domain/visibility';
 export type { GameState, HexTile, Unit, VisibilityMap };
 import { selectDefenderForAttack } from '@/systems/combat-defense-strength';
-import { getVisibleUnitsForPlayer } from '@/systems/espionage-stealth';
-import { getVisibility } from '@/systems/fog-of-war';
-import { isUnitConcealedFrom } from '@/systems/concealment';
 import { sortUnitsForStackPicker } from '@/systems/unit-occupancy';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { civTypeToFaction } from './civilization-visual-family';

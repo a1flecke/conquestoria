@@ -1,5 +1,5 @@
 import type { PresentationRegistrar } from '@/application/presentation/register-all';
-import { hasMetCivilization } from '@/systems/discovery-system';
+import { hasMetCivilization } from '@/domain/visibility';
 
 /**
  * #545 MR4 defender-notification, consolidated in MR5 into the single

@@ -12,10 +12,13 @@ import type {
   StartPreference,
   Unit,
 } from '@/core/types';
-import { createVisibilityMap, updateVisibility } from '@/systems/fog-of-war';
-import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
-import { withCivilizationContactsFromVisibility } from '@/systems/discovery-system';
-import { hasCurrentVisibleEvidence } from '@/systems/viewer-intel';
+import {
+  createVisibilityMap,
+  hasCurrentVisibleEvidence,
+  refreshLastSeenPresentationsForCiv,
+  updateVisibility,
+  withCivilizationContactsFromVisibility,
+} from '@/domain/visibility';
 import { isLegalSpawnTile } from '@/systems/unit-spawn-placement';
 import { solveMinCostAssignment } from '@/kernel/min-cost-assignment';
 import { hexKey } from '@/kernel/hex-utils';

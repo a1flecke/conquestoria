@@ -1,5 +1,5 @@
 import type { PresentationRegistrar } from '@/application/presentation/register-all';
-import { shouldListMajorCivForViewer } from '@/systems/viewer-intel';
+import { shouldListMajorCivForViewer } from '@/domain/visibility';
 
 export const registerCivilizationPresentation: PresentationRegistrar = (bus, ctx) => {
   const unsubscribers = [

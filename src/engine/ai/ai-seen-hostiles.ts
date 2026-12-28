@@ -1,8 +1,7 @@
 import type { HexCoord } from '@/kernel/hex';
-import { type PerceivedBy, requireMajorCiv } from '@/domain/civs';
+import { requireMajorCiv } from '@/domain/civs';
 import { mapDistance } from '@/kernel/hex-utils';
-import { isUnitConcealedFrom } from '@/systems/concealment';
-import { getVisibility } from '@/systems/fog-of-war';
+import { getVisibility, isUnitConcealedFrom, type PerceivedBy } from '@/domain/visibility';
 import { UNIT_CLASS_BY_TYPE, UNIT_DEFINITIONS } from '@/domain/roster';
 import { isAIHostileOwner } from './ai-hostility';
 import type { GameState, Unit } from './ai-perception';

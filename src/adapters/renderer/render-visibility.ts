@@ -1,5 +1,5 @@
-import type { HexCoord, VisibilityMap } from '@/core/types';
-import { getVisibility } from '@/systems/fog-of-war';
+import type { HexCoord } from '@/kernel/hex';
+import { getVisibility, type VisibilityMap } from '@/domain/visibility';
 import type { TilePresentationKind } from '@/application/view-models/tile-presentation';
 
 export function shouldRenderOwnedTileBorder(

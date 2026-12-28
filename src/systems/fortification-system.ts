@@ -2,7 +2,7 @@ import type { GameState, HexCoord, Unit } from '@/core/types';
 import { isAtWar } from '@/domain/civs';
 import { getFortificationPlacement } from '@/domain/resources';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
-import { isVisible } from './fog-of-war';
+import { isVisible } from '@/domain/visibility';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 
 export interface FortificationTier {

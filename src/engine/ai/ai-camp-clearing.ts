@@ -5,7 +5,7 @@ import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { EXPANSION_SEARCH_RADIUS } from './ai-expansion-sites';
 import type { AIObjectiveCandidate } from './ai-objective-scoring';
-import type { KnownMap, MajorCivView } from '@/domain/civs';
+import type { KnownMap, MajorCivView } from '@/domain/visibility';
 import type { buildMajorCivPerception } from './ai-perception';
 import { getAIStrategicRoles } from '@/systems/unit-strategic-roles';
 

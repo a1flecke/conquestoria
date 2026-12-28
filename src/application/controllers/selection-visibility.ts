@@ -8,11 +8,10 @@
  *
  * No behaviour change: same commits, same events, same copy.
  */
-import { getVisibility } from '@/systems/fog-of-war';
+import { getVisibility, withCivilizationContactsFromVisibility } from '@/domain/visibility';
 import { parseHexKey } from '@/kernel/hex-utils';
 import { updateAndRefreshVisibility } from '@/systems/civ-vision-refresh';
 import { fireResourceDiscoveredTip } from '@/application/advisor-system';
-import { withCivilizationContactsFromVisibility } from '@/systems/discovery-system';
 import type { SelectionCommonDeps } from './selection-shared';
 
 export function createSelectionVisibilitySlice(deps: SelectionCommonDeps): {

@@ -1,4 +1,5 @@
-import type { Unit, VisibilityMap, GameState } from '@/core/types';
+import type { Unit, GameState } from '@/core/types';
+import type { VisibilityMap } from '@/domain/visibility';
 import { hexToPixel } from '@/kernel/hex-utils';
 import { Camera } from '@/application/view-models/camera';
 import { getHorizontalWrapRenderCoords } from './wrap-rendering';

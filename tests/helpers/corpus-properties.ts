@@ -5,7 +5,7 @@ import { calculateCivEconomy } from '@/systems/economy-system';
 import { getGovernanceLoad } from '@/systems/governance-capacity';
 import { getUnrestPressureBreakdown } from '@/systems/faction-pressure';
 import { mapDistance, mapHexesInRange, mapNeighbors } from '@/kernel/hex-utils';
-import { canInspectCityForViewer, canInspectUnitForViewer } from '@/systems/viewer-intel';
+import { canInspectCityForViewer, canInspectUnitForViewer } from '@/domain/visibility/viewer-intel.queries';
 import { buildEventChainConclusionMomentItem } from '@/systems/event-chain-presentation';
 import { assertSimulationEquivalent } from './deterministic-state';
 

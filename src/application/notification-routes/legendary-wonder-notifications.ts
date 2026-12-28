@@ -1,7 +1,7 @@
 import type { GameState } from '@/core/types';
 import type { NotificationDraft } from '@/core/notification-log';
 import { getLegendaryWonderDefinition } from '@/systems/legendary-wonder-definitions';
-import { hasMetCivilization } from '@/systems/discovery-system';
+import { hasMetCivilization } from '@/domain/visibility';
 
 type LegendaryWonderNotificationEvent =
   | { type: 'wonder:legendary-ready'; civId: string; cityId: string; wonderId: string }

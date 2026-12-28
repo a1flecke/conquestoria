@@ -6,7 +6,7 @@ import type { City,
   Unit,
 } from '@/core/types';
 import type { CombatModifierFact } from '@/core/types/combat';
-import { getVisibility } from './fog-of-war';
+import { getVisibility } from '@/domain/visibility';
 import { mapDistance } from '@/kernel/hex-utils';
 import { BUILDINGS } from './city-system';
 import { UNIT_DEFINITIONS } from '@/domain/roster';

@@ -13,7 +13,7 @@ import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { canSpendUnitAction } from './unit-order-state';
 import { getOwnedCityCount, requireMajorCiv, withMajorCiv } from '@/domain/civs';
 import { removeUnits } from '@/systems/unit-removal-system';
-import { getVisibility, isVisible } from './fog-of-war';
+import { getVisibility, isVisible } from '@/domain/visibility';
 import { surviveLethalHitWithGeneTherapy } from '@/systems/gene-therapy-system';
 import { isPirateTributeInForce } from '@/systems/pirate-lapse';
 

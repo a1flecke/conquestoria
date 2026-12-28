@@ -26,7 +26,7 @@ import {
   requireMajorCiv,
   withMajorCiv,
 } from '@/domain/civs';
-import { hasMetCivilization } from './discovery-system';
+import { hasMetCivilization } from '@/domain/visibility';
 import { commitTributeAgreement } from './diplomacy-treaties';
 import { modifyRelationship } from './diplomacy-state';
 import { estimatePerceivedCivStrength, buildViewerMilitaryIntel, type MilitaryStrengthEstimate, type ViewerMilitaryIntel } from './diplomatic-strength';

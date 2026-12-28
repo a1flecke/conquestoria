@@ -1,9 +1,8 @@
 import type { WorkingState } from '@/core/working-state';
 import type { GameState, HexCoord, HexTile, Unit } from '@/core/types';
-import { getVisibility } from './fog-of-war';
+import { getVisibility, isUnitConcealedFrom } from '@/domain/visibility';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { getZoneOfControlAt } from './zone-of-control-system';
-import { isUnitConcealedFrom } from './concealment';
 import { resolveUnitMoveIntent, type MovementRejection } from './unit-movement-validation';
 import { getMovementRangeDetails, type MovementBlockerReason, type MovementRangeDetails } from './unit-movement-queries';
 

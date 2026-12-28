@@ -2,17 +2,17 @@ import type { GameState, HexCoord } from '@/core/types';
 import { withMajorCiv } from '@/domain/civs';
 import { EventBus } from '@/kernel/event-bus';
 import {
-  applyReconReveals,
-  getCivCityVisionBonus,
-  updateVisibility,
-  revealMinorCivCities,
-  applySharedVision,
-  applySatelliteSurveillance,
   applyMassSurveillanceReveal,
-} from '@/systems/fog-of-war';
+  applyReconReveals,
+  applySatelliteSurveillance,
+  applySharedVision,
+  getCivCityVisionBonus,
+  refreshLastSeenPresentationsForCiv,
+  revealMinorCivCities,
+  updateVisibility,
+  withCivilizationContactsFromVisibility,
+} from '@/domain/visibility';
 import { createUnitVisionBonus } from '@/systems/civ-vision-refresh';
-import { withCivilizationContactsFromVisibility } from '@/systems/discovery-system';
-import { refreshLastSeenPresentationsForCiv } from '@/systems/last-seen-presentation';
 import type { CivTurn, CivRoster } from './types';
 
 /**

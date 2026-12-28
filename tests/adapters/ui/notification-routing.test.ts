@@ -76,7 +76,7 @@ import {
 import { worldAgeFromNumber } from '@/domain/civs/era.queries';
 import { completeCivs } from '../../helpers/complete-civs';
 
-vi.mock('@/systems/discovery-system', () => ({
+vi.mock('@/domain/visibility/contact.queries', () => ({
   hasMetCivilization: (_s: unknown, viewer: string, target: string) => viewer === 'p2' && target === 'p1',
 }));
 

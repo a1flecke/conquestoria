@@ -6,7 +6,7 @@ import type { GameState } from '@/core/types';
 import { resolveCombatEra } from '@/domain/research';
 import { forecastExpectedCombatResult } from './battle-forecast';
 import { buildCombatContextForDefender } from './combat-context';
-import { isUnitConcealedFrom } from './concealment';
+import { isUnitConcealedFrom } from '@/domain/visibility';
 import type { NpcWorldSenses } from './npc-tactics-shared';
 import { getZoneOfControlKeys } from './zone-of-control-system';
 

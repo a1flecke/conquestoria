@@ -4,7 +4,8 @@
  * farther than the ground a revolt is judged on, and nothing about it is stored: each round reads the board.
  */
 import type { City, GameState, HexCoord, Unit } from '@/core/types';
-import { perceiveLocally, resolveChallengeForCiv, withUnit } from '@/domain/civs';
+import { resolveChallengeForCiv, withUnit } from '@/domain/civs';
+import { perceiveLocally } from '@/domain/visibility';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { publish, type EventBus } from '@/kernel/event-bus';
 import { hexKey, mapDistance, mapHexesInRange, mapNeighbors } from '@/kernel/hex-utils';

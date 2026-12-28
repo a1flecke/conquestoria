@@ -6,7 +6,7 @@ import type { CaptureKind } from '@/core/types/combat';
 import type { GeneralAbilityMoment } from '@/core/types/general-presentation';
 import { UNIT_SFX, PIRATE_MOVEMENT_SFX, COMBAT_OUTCOME_SFX, GENERAL_COMMAND_SFX, getLocomotionClass, getMovementSfx, type PirateUnitType } from './sfx-catalog';
 import { getMovementDurationMs } from '@/application/view-models/unit-movement-timing';
-import { getVisibility } from '@/systems/fog-of-war';
+import { getVisibility } from '@/domain/visibility';
 
 interface SfxDirectorSession {
   readonly unsubscribers: Array<() => void>;

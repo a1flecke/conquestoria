@@ -1,7 +1,7 @@
 import type { Refused } from '@/kernel/result';
 import type { EventBus } from '@/kernel/event-bus';
 import type { GameState, HexCoord } from '@/core/types';
-import { getVisibility } from '@/systems/fog-of-war';
+import { getObservedUnitForViewer, getVisibility } from '@/domain/visibility';
 import { hexKey, mapDistance, mapHexesInRange, mapNeighbors } from '@/kernel/hex-utils';
 import { isThreatenedByVisibleHostiles } from '@/systems/movement-safety';
 import { buildUnitOccupancy, getStackRelationship, type UnitOccupancyIndex } from '@/systems/unit-occupancy';
@@ -10,7 +10,6 @@ import { getBlockingMapEntityKeys } from '@/systems/unit-movement-legality';
 import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
 import { executeUnitMove, type ExecuteUnitMoveResult } from '@/systems/unit-movement-system';
 import { getDeniedTerritoryOwners, isTileDeniedBy } from '@/systems/territorial-access';
-import { getObservedUnitForViewer } from '@/systems/viewer-intel';
 import { withUnit } from '@/domain/civs';
 
 export interface AutoExploreOrder {

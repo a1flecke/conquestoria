@@ -28,7 +28,7 @@ import type {
   WarGoalKind,
 } from '@/core/types/diplomacy';
 import { createSimulationRng } from '@/kernel/simulation-rng';
-import { hasMetCivilization, hasDiscoveredCity } from '@/systems/discovery-system';
+import { hasDiscoveredCity, hasMetCivilization } from '@/domain/visibility';
 
 /** Bounded so a long campaign's save size stays sane (#991: "size matters --
  * cap or summarise concluded wars"). `declared`/`concluded` are never dropped;

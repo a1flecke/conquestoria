@@ -7,7 +7,7 @@ import type { HexCoord } from '@/kernel/hex';
 import { hexKey } from '@/kernel/hex-utils';
 import { wrapHexCoord } from '@/kernel/hex-utils';
 import { resolveNaturalWonderAudioFocus } from '@/application/map-intents/natural-wonder-audio-focus';
-import { getVisibility } from '@/systems/fog-of-war';
+import { getVisibility } from '@/domain/visibility';
 import type { MapInteractionControllerDeps } from './map-interaction-shared';
 
 export function createMapLongPress(deps: MapInteractionControllerDeps): { handleHexLongPress(rawCoord: HexCoord): void } {
