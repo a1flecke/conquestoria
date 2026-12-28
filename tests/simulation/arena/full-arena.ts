@@ -17,7 +17,7 @@ import { CURRENT_AI, loadBaselineAI } from './frozen-ai';
 const EPOCH_MODE = process.env.ARENA_MODE === 'epoch';
 export const ARENA_ROUNDS = Number(process.env.ARENA_ROUNDS ?? (EPOCH_MODE ? 25 : 150));
 /** Results of the pairs, read back by the report. */
-export const FULL_ARENA_DIR = resolve(process.cwd(), '.verification/arena/full');
+const FULL_ARENA_DIR = resolve(process.cwd(), '.verification/arena/full');
 
 function seedEraTechs(targetEra: number): ((state: GameState) => GameState) | undefined {
   if (targetEra <= 1) return undefined;
