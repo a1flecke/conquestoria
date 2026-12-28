@@ -4,7 +4,7 @@ import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { BUILDINGS } from '@/domain/production/buildings.catalog';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { UNIT_DESCRIPTIONS } from '@/domain/roster/unit-descriptions.catalog';
-import { resolveSuperweaponContentDescription } from '@/systems/superweapon-content-honesty';
+import { resolveSuperweaponContentDescription } from '@/domain/superweapons/content-descriptions.view';
 import type { GameState } from '@/core/types';
 
 // Tripwire for MR12 (issue #471) — a curated denylist of phrases that named a

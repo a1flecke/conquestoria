@@ -29,7 +29,7 @@ import { resolveCivilizationEra } from '@/domain/research';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { hasArmsControlTreaty } from '@/systems/diplomacy-treaties';
 import { buildDiplomaticStrengthEstimates } from '@/systems/diplomatic-strength';
-import { hasKnownStrategicCapability } from '@/systems/strategic-arsenal-system';
+import { hasKnownStrategicCapability } from '@/domain/superweapons';
 import { getTrainableUnitsForCiv } from '@/systems/city-availability';
 import { civHasCoastalCity } from '@/systems/city-lifecycle';
 import { isNavalTransportUnit } from '@/systems/transport-system';

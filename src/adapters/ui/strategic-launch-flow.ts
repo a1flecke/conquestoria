@@ -1,7 +1,12 @@
 import type { City, GameState } from '@/core/types';
 import { markModal } from '@/adapters/ui/modal-contract';
 import { createGameButton } from '@/adapters/ui/ui-kit';
-import { getLegalStrategicLaunchTargets, isStrategicStrikeRetaliation } from '@/systems/strategic-launch-system';
+import {
+  getLegalStrategicLaunchTargets,
+  getStrategicArsenal,
+  hasKnownStrategicCapability,
+  isStrategicStrikeRetaliation,
+} from '@/domain/superweapons';
 import {
   getStrategicStrikePreviewEffect,
   STRATEGIC_STRIKE_GARRISON_MITIGATION,
@@ -9,7 +14,6 @@ import {
   STRIKE_BLAST_RADIUS,
 } from '@/systems/strategic-strike-system';
 import { SACK_GOLD_LOSS_FRACTION } from '@/systems/city-siege-system';
-import { getStrategicArsenal, hasKnownStrategicCapability } from '@/systems/strategic-arsenal-system';
 import {
   getStrategicLaunchPreviewPresentation,
   type StrategicLaunchPreviewPresentation,

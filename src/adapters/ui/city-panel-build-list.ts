@@ -5,8 +5,12 @@ import { BUILDINGS, getResourceAdvantagesForItem, selectSoftMaterialTerms } from
 import { RESOURCE_DEFINITIONS } from '@/domain/resources';
 import { getMaterialGoodPresentation } from '@/systems/resource-reserve-presentation';
 import { getNationalProjectMultiplier } from '@/systems/national-project-system';
-import { getActiveArmsControlCap, getStrategicArsenal, getStrategicArsenalCapacity } from '@/systems/strategic-arsenal-system';
-import { resolveSuperweaponContentDescription } from '@/systems/superweapon-content-honesty';
+import {
+  getActiveArmsControlCap,
+  getStrategicArsenal,
+  getStrategicArsenalCapacity,
+  resolveSuperweaponContentDescription,
+} from '@/domain/superweapons';
 import { calculateCityBuildingMaintenance } from '@/systems/economy-system';
 import type { getCompactLegendaryWonderEntriesForCity } from '@/systems/legendary-wonder-presentation';
 import { getUnitRolePresentation } from '@/adapters/ui/unit-role-presentation';

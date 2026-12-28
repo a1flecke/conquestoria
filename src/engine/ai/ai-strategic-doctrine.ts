@@ -2,7 +2,7 @@ import { requireIndex } from '@/kernel/record-entry';
 import type { City, GameState, Unit } from '@/core/types';
 import type { OpponentChallenge } from '@/core/types/ai';
 import { getCapitalCity, isHostileOwnerTo, OPPONENT_CHALLENGE_PROFILES } from '@/domain/civs';
-import { getLegalStrategicLaunchTargets, isStrategicStrikeRetaliation } from '@/systems/strategic-launch-system';
+import { getLegalStrategicLaunchTargets, isStrategicStrikeRetaliation } from '@/domain/superweapons';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { mapDistance } from '@/kernel/hex-utils';
 

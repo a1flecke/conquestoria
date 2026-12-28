@@ -1,7 +1,16 @@
-import { fixtureValue } from '../helpers/fixture-value';
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import type { GameState } from '@/core/types';
-import { hasManhattanProject, hasKnownStrategicCapability, getStrategicArsenalCapacity, getStrategicArsenal, addWarheadToArsenal, spendStrategicArsenal, computeArmsControlCap, getActiveArmsControlCap, getArsenalStatus } from '@/systems/strategic-arsenal-system';
+import {
+  computeArmsControlCap,
+  getActiveArmsControlCap,
+  getArsenalStatus,
+  getStrategicArsenal,
+  getStrategicArsenalCapacity,
+  hasKnownStrategicCapability,
+  hasManhattanProject,
+} from '@/domain/superweapons/arsenal.queries';
+import { addWarheadToArsenal, spendStrategicArsenal } from '@/domain/superweapons/arsenal.commands';
 
 function makeState(overrides: Partial<GameState> = {}): GameState {
   return {

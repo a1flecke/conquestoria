@@ -18,7 +18,7 @@ import { buildProductionCostContext, getContextualProductionCost } from '@/syste
 import { canMoveQueuedResearch, getQueueableResearchIds } from '@/systems/tech-progression';
 import { getReservedNationalProjectKeys } from '@/systems/national-project-system';
 import { getCivAvailableResources, getCivMaterialLedger } from '@/domain/resources';
-import { getArsenalStatus } from '@/systems/strategic-arsenal-system';
+import { getArsenalStatus } from '@/domain/superweapons';
 import { getCapitalCityId, withCity } from '@/domain/civs';
 
 export const MAX_CITY_QUEUE_ITEMS = 4;

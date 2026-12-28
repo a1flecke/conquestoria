@@ -1,6 +1,6 @@
 import type { GameState } from '@/core/types';
-import { getStrategicArsenal, getStrategicArsenalCapacity, getActiveArmsControlCap } from '@/systems/strategic-arsenal-system';
-import { getEligibleStrategicLaunchPlatforms, type StrategicLaunchPlatform } from '@/systems/strategic-launch-system';
+import { getActiveArmsControlCap, getStrategicArsenal, getStrategicArsenalCapacity } from './arsenal.queries';
+import { getEligibleStrategicLaunchPlatforms, type StrategicLaunchPlatform } from './launch.queries';
 
 export interface StrategicArsenalSummaryPresentation {
   arsenalCount: number;

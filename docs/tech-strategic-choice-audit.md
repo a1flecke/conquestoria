@@ -103,9 +103,9 @@ Verify only: `tungsten-alloys`, `counterintelligence`, `pesticides`, `titanium-p
 | 8 | soft | Nationalist propaganda flips low-loyalty cities | shipped-elsewhere | flip_loyalty, religion-loyalty-system.ts |
 | 9 | hard | Combined arms: tank + infantry bonus | shipped-elsewhere | combined-arms-system.ts |
 | 9 | soft | Blockade: naval units starve coastal cities | separate-feature | pirate blockades exist; naval starvation of a major civ needs new persisted pressure |
-| 10 | hard | Nuclear threat deters war declarations | shipped-elsewhere | strategic-arsenal-system.ts and AI deterrence (#545 arc) |
+| 10 | hard | Nuclear threat deters war declarations | shipped-elsewhere | superweapons/arsenal.queries.ts and AI deterrence (#545 arc) |
 | 10 | soft | Proxy conflict: fund rebels in enemy land | shipped-elsewhere | fund_rebels and arms_smuggling missions |
-| 11 | hard | ICBM mutual assured destruction | shipped-elsewhere | strategic-arsenal-system.ts, civilization-elimination-system.ts |
+| 11 | hard | ICBM mutual assured destruction | shipped-elsewhere | superweapons/arsenal.queries.ts, civilization-elimination-system.ts |
 | 11 | soft | Satellite intelligence with anti-satellite counter | partial | satellite vision/espionage exists; no anti-satellite counter |
 | 12 | hard | Stealth strike bypasses air defence | shipped-elsewhere | unit-roles.catalog.ts, air-operations-system.ts |
 | 12 | soft | Cyber sabotage with probabilistic counter | shipped-elsewhere | cyber-warfare-system.ts, cyber_attack mission |

@@ -4,10 +4,10 @@ import type { GameState, HexCoord } from '@/core/types';
 import type { OpponentChallenge } from '@/core/types/ai';
 import {
   getStrategicLaunchLegality,
+  spendStrategicArsenal,
   type StrategicLaunchLegalityFailure,
   type StrategicLaunchPlatform,
-} from '@/systems/strategic-launch-system';
-import { spendStrategicArsenal } from '@/systems/strategic-arsenal-system';
+} from '@/domain/superweapons';
 import {
   applyCitySiegeOutcome,
   getCityGarrisonUnit,

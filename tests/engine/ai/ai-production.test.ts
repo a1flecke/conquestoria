@@ -37,7 +37,7 @@ import { calculateProjectedCityYields } from '@/systems/city-work-system';
 import { getProductionCostForCivItem } from '@/systems/production-cost-context';
 import { buildReferenceEconomyCity } from '../../systems/helpers/pacing-reference-economy';
 import { getReservedNationalProjectKeys } from '@/systems/national-project-system';
-import { getStrategicArsenal, getStrategicArsenalCapacity, hasManhattanProject } from '@/systems/strategic-arsenal-system';
+import { getStrategicArsenal, getStrategicArsenalCapacity, hasManhattanProject } from '@/domain/superweapons/arsenal.queries';
 import { getCapitalCityId } from '@/domain/civs/capital.queries';
 import { resourceGoodId } from '@/domain/resources/trade-goods.catalog';
 import {

@@ -30,7 +30,7 @@ import type { PirateActionResult } from '@/systems/pirate-actions';
 import type { PendingPirateHeadquartersAssault } from '@/application/map-intents/pirate-headquarters-assault';
 import type { GovernancePresentation } from '@/systems/governance-presentation';
 import type { GovernancePolicyId } from '@/systems/governance-types';
-import type { StrategicArsenalSummaryPresentation } from '@/systems/strategic-arsenal-summary-presentation';
+import type { StrategicArsenalSummaryPresentation } from '@/domain/superweapons';
 import type { StrategicLaunchPreviewPresentation } from '@/systems/strategic-launch-preview-presentation';
 import type { DominationPanelModel } from '@/systems/domination-types';
 import type { LegacyVictoryHubModel } from '@/systems/legacy-victory-presentation';

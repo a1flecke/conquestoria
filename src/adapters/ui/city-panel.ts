@@ -42,9 +42,14 @@ import { describeHeadChangeLoss, headChangeConfirmLabel } from './production-dec
 import { getCityTechYields } from '@/systems/tech-yield-system';
 import { buildProductionCostContext, getContextualProductionCost } from '@/systems/production-cost-context';
 import { resolveCivilizationEra, TECH_TREE } from '@/domain/research';
-import { getStrategicArsenal, getStrategicArsenalCapacity, hasManhattanProject, getActiveArmsControlCap } from '@/systems/strategic-arsenal-system';
+import {
+  getActiveArmsControlCap,
+  getStrategicArsenal,
+  getStrategicArsenalCapacity,
+  hasManhattanProject,
+  isSuperweaponsEnabled,
+} from '@/domain/superweapons';
 import { getCapitalCityId, requireMajorCiv } from '@/domain/civs';
-import { isSuperweaponsEnabled } from '@/systems/superweapons-flag';
 import { createCityWorkSection } from './city-grid';
 import { createCityDistrictsTab } from './city-districts';
 import {

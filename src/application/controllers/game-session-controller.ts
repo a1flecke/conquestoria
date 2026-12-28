@@ -47,7 +47,7 @@ import {
   setPendingChallengeForCiv,
   setPendingOpponentChallenge,
 } from '@/domain/civs';
-import { resolveSuperweaponsFlag } from '@/systems/superweapons-flag';
+import { resolveSuperweaponsFlag } from '@/domain/superweapons';
 
 /** The narrow slice of `MapRenderer` this controller needs. */
 export type GameSessionRenderer = Pick<MapRenderer, 'setGameState' | 'setTouchHandler' | 'start' | 'resizeCanvas' | 'toggleSupplyOverlay' | 'isSupplyOverlayEnabled' | 'setKeyboardCursor' | 'visibleHexCopies' | 'cityBadgeSlots'> & {

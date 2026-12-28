@@ -3,7 +3,7 @@ import { getVeterancyTier, UNIT_DEFINITIONS, UNIT_DESCRIPTIONS } from '@/domain/
 import { hexKey } from '@/kernel/hex-utils';
 import { sortUnitsForStackPicker } from '@/systems/unit-occupancy';
 import { canHeal } from '@/systems/unit-healing';
-import { resolveSuperweaponContentDescription } from '@/systems/superweapon-content-honesty';
+import { resolveSuperweaponContentDescription } from '@/domain/superweapons';
 import type { UnitStackPanelCallbacks, UnitStackPanelOptions } from '@/application/panel-views-port';
 
 function unitStatus(unit: Unit, turn: number): string {

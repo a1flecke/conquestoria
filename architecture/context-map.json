@@ -246,11 +246,13 @@
         "production"
       ],
       "files": [
-        "src/systems/strategic-arsenal-summary-presentation.ts",
-        "src/systems/strategic-arsenal-system.ts",
-        "src/systems/strategic-launch-system.ts",
-        "src/systems/superweapon-content-honesty.ts",
-        "src/systems/superweapons-flag.ts"
+        "src/domain/superweapons/arsenal-summary.view.ts",
+        "src/domain/superweapons/arsenal.commands.ts",
+        "src/domain/superweapons/arsenal.queries.ts",
+        "src/domain/superweapons/content-descriptions.view.ts",
+        "src/domain/superweapons/index.ts",
+        "src/domain/superweapons/launch.queries.ts",
+        "src/domain/superweapons/superweapons-setting.queries.ts"
       ]
     },
     {

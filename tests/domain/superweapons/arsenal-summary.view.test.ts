@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { GameState } from '@/core/types';
-import { getStrategicArsenalSummaryPresentation } from '@/systems/strategic-arsenal-summary-presentation';
+import { getStrategicArsenalSummaryPresentation } from '@/domain/superweapons/arsenal-summary.view';
 
 function makeState(overrides: Partial<GameState> = {}): GameState {
   return {

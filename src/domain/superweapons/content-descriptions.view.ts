@@ -1,5 +1,5 @@
 import type { GameState } from '@/core/types';
-import { isSuperweaponsEnabled } from '@/systems/superweapons-flag';
+import { isSuperweaponsEnabled } from './superweapons-setting.queries';
 
 /**
  * #545 MR7: entities whose real description/unlocks text makes an

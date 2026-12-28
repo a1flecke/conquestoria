@@ -31,7 +31,7 @@ import { hasAccessibleLuxury } from '@/systems/quest-objective-system';
 import { minorCivReparationsCost } from '@/systems/minor-civ-actions';
 import { getWorldPressurePresentationForViewer } from '@/systems/world-pressure-presentation';
 import { canSendAid } from '@/systems/crisis-interaction-system';
-import { hasKnownStrategicCapability } from '@/systems/strategic-arsenal-system';
+import { hasKnownStrategicCapability } from '@/domain/superweapons';
 
 import {
   type CivRowData,
