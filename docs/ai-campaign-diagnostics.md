@@ -89,9 +89,10 @@ The scorecard grades an AI against itself; the arena makes two AIs play each oth
 ordinary AI campaign (`runAICampaign`, every seat played by the AI) in which the round scheduler's planner and turn
 executor are chosen per civilization (`majorRoundOptions`, used by nothing else): two civs play the current tree, two
 play a frozen earlier tree. Every seed is played twice with the seats swapped. The winner of a game is the side with
-more cities, then population, then completed techs; `currentWinRate` (wins plus half the draws) is the win rate. The frozen tree is a whole `src/` extracted by `scripts/prepare-arena-baseline.sh <ref>` into
-`.verification/arena-baseline/`; `vitest.arena.config.ts` resolves `@/` per tree, so frozen modules only load frozen
-modules and the two AIs share nothing but the plain-data state.
+more cities, then population, then completed techs; `currentWinRate` (wins plus half the draws) is the win rate. The
+frozen tree is a whole `src/` extracted by `scripts/prepare-arena-baseline.sh <ref>` into `.verification/arena-baseline/`;
+`vitest.arena.config.ts` resolves `@/` per tree, so frozen modules only load frozen modules and the two AIs share nothing
+but the plain-data state.
 
 ```sh
 ./scripts/prepare-arena-baseline.sh <ref>
