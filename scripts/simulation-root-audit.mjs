@@ -2,6 +2,15 @@ import { execFileSync } from 'node:child_process';
 import { dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
+import { scanDeterminismAndDomain } from './simulation-audit/determinism-and-domain.mjs';
+import { scanPrivilegedReads } from './simulation-audit/privileged-reads.mjs';
+import {
+  createRowCollector,
+  listProjectSrcFiles,
+  resolveStateModels,
+  toPosix,
+} from './simulation-audit/shared.mjs';
+import { scanOutOfCoreWrites } from './simulation-audit/write-inventory.mjs';
 
 const ROOTS = [
   'src/main.ts',
@@ -369,7 +378,46 @@ export function inventoryDownstreamWrites(program, root, scopes = DOWNSTREAM) {
     : a.line - b.line || a.column - b.column);
 }
 
-function main(root) {
+function summarizeRows(rows) {
+  const byCategory = {};
+  const byDisposition = {};
+  const byArea = {};
+  for (const row of rows) {
+    byCategory[row.category] = (byCategory[row.category] ?? 0) + 1;
+    byDisposition[row.disposition] = (byDisposition[row.disposition] ?? 0) + 1;
+    byArea[row.area] = (byArea[row.area] ?? 0) + 1;
+  }
+  const sortKeys = (obj) => Object.fromEntries(Object.entries(obj).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
+  return {
+    totalRows: rows.length,
+    byCategory: sortKeys(byCategory),
+    byDisposition: sortKeys(byDisposition),
+    byArea: sortKeys(byArea),
+  };
+}
+
+export function inventoryBaselineAudit(program, root, options = {}) {
+  const rootPaths = options.roots ?? ROOTS;
+  const rootResult = rootPaths.length > 0 ? inventoryRootWrites(program, root, rootPaths) : { roots: [], rows: [] };
+  const { modelSymbols, gameStateSymbols } = resolveStateModels(program, root);
+  const files = listProjectSrcFiles(program, root, options.files);
+  const collector = createRowCollector();
+
+  scanOutOfCoreWrites(program, files, modelSymbols, collector);
+  scanPrivilegedReads(program, files, modelSymbols, gameStateSymbols, collector);
+  scanDeterminismAndDomain(program, files, modelSymbols, gameStateSymbols, collector);
+
+  const rows = collector.toSortedArray();
+  return {
+    version: 3,
+    revision: options.revision ?? 'unversioned',
+    roots: rootResult.roots,
+    summary: summarizeRows(rows),
+    rows,
+  };
+}
+
+function main(root, argv = []) {
   const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
   if (git('status', '--porcelain', '--untracked-files=all', '--', 'src', 'tsconfig.json', 'yarn.lock')) {
     throw new Error('Audit requires clean source and compiler inputs so its revision identifies the measured code');
@@ -377,15 +425,23 @@ function main(root) {
   const configPath = resolve(root, 'tsconfig.json');
   const { config, error } = ts.readConfigFile(configPath, ts.sys.readFile);
   if (error) throw new Error(ts.flattenDiagnosticMessageText(error.messageText, '\n'));
-  const { options, errors } = ts.parseJsonConfigFileContent(config, ts.sys, root, undefined, configPath);
-  if (errors.length) throw new Error(ts.flattenDiagnosticMessageText(errors[0].messageText, '\n'));
-  const entries = [...ROOTS, 'src/core/types.ts', ...DOWNSTREAM.map(scope => scope.path)].map(path => resolve(root, path));
-  const program = ts.createProgram(entries, options);
+  const parsed = ts.parseJsonConfigFileContent(config, ts.sys, root, undefined, configPath);
+  if (parsed.errors.length) throw new Error(ts.flattenDiagnosticMessageText(parsed.errors[0].messageText, '\n'));
+  const srcFiles = parsed.fileNames
+    .filter(file => toPosix(relative(root, file)).startsWith('src/'))
+    .sort();
+  const program = ts.createProgram(srcFiles, parsed.options);
   const revision = git('rev-parse', 'HEAD');
-  const { roots, rows } = inventoryRootWrites(program, root);
-  const downstream = inventoryDownstreamWrites(program, root);
-  process.stdout.write(`${JSON.stringify({ version: 2, revision, roots, rows: [...rows, ...downstream] }, null, 2)}\n`);
+  const report = inventoryBaselineAudit(program, root, { revision });
+  if (argv.includes('--summary')) {
+    const { rows: _rows, ...meta } = report;
+    process.stdout.write(`${JSON.stringify(meta, null, 2)}\n`);
+    return;
+  }
+  process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
 }
 
 const scriptPath = fileURLToPath(import.meta.url);
-if (process.argv[1] && resolve(process.argv[1]) === scriptPath) main(resolve(dirname(scriptPath), '..'));
+if (process.argv[1] && resolve(process.argv[1]) === scriptPath) {
+  main(resolve(dirname(scriptPath), '..'), process.argv.slice(2));
+}

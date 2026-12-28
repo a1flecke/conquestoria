@@ -49,10 +49,63 @@ Reproduce the totals from the inventory with:
 
 At the source revision `f52f87c07f1164507c169ac767b7a97df41fc533`, the extended inventory reports 34 downstream rows. There are 19 replacement constructions, five owned-draft writes (three direct, two mutator calls), ten unresolved dispatch rows, and zero writes to a published-state object. No scan row has a reproducer establishing a gameplay defect. The focused round-order characterization uses the same three state and event digest pairs listed above.
 
-### Open edges and M0.1 handoff
+### Complete M0.1 baseline inventory (v3)
 
-- The audited registry edge reaches `runBeastRewards`. Other phase handlers and the improvement, AI-major, and postprocess callback subtrees need their own write traces. This slice follows the trophy accumulator to its economy consumer and leaves the rest of economy settlement open.
-- The runtime subscriber sets for reward and research events, session publications, and completed-round event replay remain open. The registered hoard notification path is covered. The General's explicit acknowledgment uses the same delivery path.
-- Continue the downstream-write inventory outside these paths and the inventories of privileged reads, RNG and save codecs, modifiers, and placement searches under [#2453](https://github.com/a1flecke/conquestoria/issues/2453). Reconcile the resulting rows and evidence on the integrated revision before starting [M0.2](https://github.com/a1flecke/conquestoria/issues/2454).
+The command now emits version 3 JSON across the full `src/` TypeScript program (preserving the exact four-root LOC/direct-write measurement rule and `inventoryRootWrites` / `inventoryDownstreamWrites` exports):
 
-SpannerCG was checked before discovery. This agent session had no registered `spannercg_*` MCP tools, so there is no query result or indexed revision to report. The trace used scoped source searches, direct reads, and TypeScript reference resolution.
+```sh
+./scripts/run-with-mise.sh yarn audit:simulation-roots
+./scripts/run-with-mise.sh yarn audit:simulation-roots --summary
+```
+
+Each row carries `category`, `area`, `path`, `line`, `column`, `symbol`, `expression`, `caller`, `disposition`, and `reason`, deduplicated by `(category, path, line, column, symbol)` and canonically sorted so repeated clean runs produce byte-identical JSON. The modular TypeScript-checker scanners live in [simulation-root-audit.mjs](../scripts/simulation-root-audit.mjs) and `scripts/simulation-audit/` (`shared.mjs`, `write-inventory.mjs`, `privileged-reads.mjs`, `determinism-and-domain.mjs`), resolving models from `src/core/types*`, `src/core/working-state.ts`, `src/domain/world/world.types.ts`, and `src/kernel/immutability.ts` through aliases, re-exports, destructuring, computed keys, and callback arguments.
+
+Measured at `88db00e7beeab11026e80dc961536ac61017b0b1` (two clean runs produced byte-identical JSON):
+
+| Root file | Lines | Direct write candidates |
+| --- | ---: | ---: |
+| `src/main.ts` | 143 | 0 |
+| `src/application/bootstrap.ts` | 879 | 0 |
+| `src/engine/turn/turn-manager.ts` | 20 | 0 |
+| `src/engine/turn/round-phases/index.ts` | 72 | 0 |
+
+| Category | Rows | Key dispositions |
+| --- | ---: | --- |
+| `direct-write` | 312 | `owned-draft-write`, `published-state-write` (2), `unresolved` |
+| `mutator-call` | 138 | `owned-draft-write`, `unresolved` |
+| `replacement` | 1,329 | `replacement-state-creation` (1,329) |
+| `dynamic-call` | 183 | `unresolved` (183) |
+| `raw-state-receiver` | 995 | `direct-param` (491), `closure-capture` (391), `props-or-port` (113) |
+| `privileged-read` | 1,240 | `unguarded-privileged-read` (973), `guarded-read` (267) |
+| `rng-factory` | 114 | `keyed-simulation-rng`, `unkeyed-prng`, `ambient-random-or-clock` (25) |
+| `rng-draw` | 126 | `keyed-simulation-rng`, `unkeyed-prng` |
+| `rng-preview` | 3 | `preview-rng-risk` (3) |
+| `unsorted-traversal` | 717 | `unsorted-state-traversal` (655), `unsorted-collection-traversal` (62) |
+| `save-codec` | 135 | `migration-or-normalizer` (66), `serializer-or-parser` (35), `storage-backend` (34) |
+| `modifier-factor` | 479 | `target-factor-literal` (295), `yield-or-combat-multiplier` (184) |
+| `spatial-loop` | 78 | `manual-spatial-loop` (78) |
+| `spawn-search` | 28 | `canonical-placement-helper` (28) |
+| `unit-creation` | 34 | `draft-counter-creation` (31), `published-counter-creation` (3) |
+| `ownership-transfer` | 11 | `ownership-transfer` (11) |
+| **Total** | **5,922** | — |
+
+| Highlighted area | Total rows | Notes |
+| --- | ---: | --- |
+| `root` (`src/main.ts`) | 0 | Zero writes or dynamic dispatches |
+| `controllers` (`src/application/**`) | 118 | Zero published-state writes; includes view-model `.sort()` draft copies and dynamic port callbacks |
+| `ui` (`src/adapters/ui/**`) | 388 | Raw `GameState` receivers, privileged reads, and UI timestamps; zero published-state writes |
+| `renderer` (`src/adapters/renderer/**`) | 161 | Raw `GameState` receivers, privileged reads, and `performance.now()` animation clocks; zero published-state writes |
+| `ai` (`src/engine/ai/**`) | 2,183 | Raw `GameState` receivers, privileged reads, unsorted traversals, and tactical modifier factors |
+| `systems` (`src/systems/**`) | 2,214 | Replacement state creation, owned-draft writes, 2 unannotated `LegendaryWonderProjectTable` write candidates (`seedCityLegendaryWonderProjects`), 1 preview-context RNG call (`previewUnitCityBombardment`), spawn searches, spatial loops, and ownership transfers |
+
+### M0.1 → M0.2 handoff
+
+- All M0.1 ([#2453](https://github.com/a1flecke/conquestoria/issues/2453)) inventory categories are now emitted deterministically by `./scripts/run-with-mise.sh yarn audit:simulation-roots` with fixture coverage in [immutable-state-ratchet.test.ts](../tests/scripts/immutable-state-ratchet.test.ts) (indirect writes, `Object.assign`, collection mutators, guarded vs unguarded reads, RNG previews, unsorted vs sorted traversals, save codecs, gameplay vs UI style literals, spatial loops, creation counter ownership, and false-positive exclusions).
+- **Notable M0.2 triage inputs surfaced by the scan (unconfirmed until M0.2 reproduces them):**
+  - `src/systems/legendary-wonder-system.ts:536, 552` (`seedCityLegendaryWonderProjects`): writes to `projects: LegendaryWonderProjectTable` (not typed as `Draft`/`WorkingState`).
+  - `src/systems/city-bombardment-system.ts:187` (`previewUnitCityBombardment`): invokes `createSimulationRng(state, { domain: 'city-counter-fire', ... })()` in a preview function.
+  - `src/engine/setup/game-state.ts:427-428` and `src/systems/unit-trained-movement-bonus.ts:54`: `createUnit` called with non-`Draft`-annotated `idCounters` parameter/field.
+  - 973 unguarded privileged reads and 995 raw `GameState` receivers across UI, renderer, and AI; 717 unsorted state/collection traversals in simulation modules.
+- **Next milestone step:** Proceed to [M0.2](https://github.com/a1flecke/conquestoria/issues/2454) to build the actor-by-action matrix (`caller → validator → commit → observers`), classify every inventory row with reproducible witnesses, and commit `docs/audits/baseline-coupling-report.md` to close Milestone 0. No gameplay changes were made in M0.1.
+
+SpannerCG was checked before discovery. This agent session had no registered `spannercg_*` MCP tools, so there is no query result or indexed revision to report. The trace used scoped source searches, direct reads, and TypeScript compiler/type-checker resolution.
