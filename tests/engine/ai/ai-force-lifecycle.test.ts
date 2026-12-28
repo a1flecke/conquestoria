@@ -55,6 +55,15 @@ describe('the force envelope (#2309)', () => {
     expect(isForceEnvelopeFull(state, 'ai-1')).toBe(true);
   });
 
+  it('counts no Great General: they are earned, so they take no soldier\'s place (#2310)', () => {
+    const limit = forceEnvelope({ cityCount: 1, fighting: true, strained: false });
+    const generals = Array.from({ length: 6 }, (_, i): Piece => piece(`general-${i}`, 'great_general', 'ai-1', at(8, 8)));
+    expect(isForceEnvelopeFull(wartimeArmy(limit - 1, generals), 'ai-1')).toBe(false);
+    expect(isForceEnvelopeFull(wartimeArmy(limit, generals), 'ai-1')).toBe(true);
+    const complete = wartimeArmy(limit, generals);
+    expect(retireSurplusUnits(complete, 'ai-1', NO_PLANS(complete))).toBe(complete);
+  });
+
   it('never limits a human civilization', () => {
     const state = wartimeArmy(24);
     state.civilizations['ai-1'] = { ...state.civilizations['ai-1']!, isHuman: true };

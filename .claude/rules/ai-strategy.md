@@ -23,6 +23,7 @@ paths:
 - **The force envelope** (`forceEnvelope`) is the most units a civilization keeps, in peace and in war: a garrison,
   its civilians, and a field army that is larger while it fights and its treasury holds. A full civilization trains no soldier but for
   a city in danger with nobody in it, upgrades what it has before it buys more, and lets go whoever did nothing.
+  Great Generals are not counted: nobody trains or retires one, so they must not take a soldier's place (#2310).
   Do not add a second cap elsewhere.
 - **A city in danger with nobody in it** puts a defender at the head of its queue (`promoteUrgentDefenders`), unless its
   present work ends this turn or the defender would take too long.
