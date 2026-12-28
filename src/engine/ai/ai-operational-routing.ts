@@ -225,6 +225,8 @@ export interface KnownMoves {
   readonly reachable: readonly HexCoord[];
   /** Those it gets to with movement left, so it can still act there this turn. */
   readonly actable: readonly HexCoord[];
+  /** The movement it has left on each tile, its own included, by hex key. */
+  readonly movementLeft: ReadonlyMap<string, number>;
 }
 
 /** #2308: `getKnownOperationalRange` for a force that moves as one, with what each unit can still do on arrival. */
@@ -235,8 +237,8 @@ export function getKnownMoves(state: GameState, unit: Unit, routing: AIOperation
     const key = hexKey(coord);
     return !foreign.has(key) && !structures.has(key) && !routing.shut.has(key);
   };
-  const { reachable, actable } = getMovementRangeDetails(known, unit.id);
-  return { reachable: reachable.filter(open), actable: actable.filter(open) };
+  const { reachable, actable, movementLeft } = getMovementRangeDetails(known, unit.id);
+  return { reachable: reachable.filter(open), actable: actable.filter(open), movementLeft };
 }
 
 /**
@@ -468,12 +470,18 @@ function computeStructureBlockedHexKeys(
     if (tile && getVisibility(visibility, tile.coord) === 'visible') blocked.add(key);
   }
   // Every tile the civ has ever seen is asked, once per state. Few hold a city, so that comes first.
+  // A city it remembers as its own but no longer holds has been taken, whoever holds it now.
+  const held = new Set(state.civilizations[unit.owner]?.cities);
   const lastSeen = visibility?.lastSeen ?? {};
   for (const key in lastSeen) {
     const snapshot = lastSeen[key];
     if (snapshot?.city && getVisibility(visibility, snapshot.coord) === 'fog'
       && isTrustedObservedLastSeenTile(snapshot)
-      && isBlockingCityFor(state, unit, snapshot.city)) blocked.add(key);
+      && (snapshot.city.owner === unit.owner ? !held.has(snapshot.city.id) : isBlockingCityFor(state, unit, snapshot.city))) blocked.add(key);
+  }
+  // A pirate stronghold is remembered by the civ's pirate intel, the marker a player sees on the map.
+  for (const { lastKnownHeadquarters: base } of Object.values(state.pirates?.intelByCiv[unit.owner] ?? {})) {
+    if (base?.kind === 'coastal-enclave' && getVisibility(visibility, base.position) === 'fog') blocked.add(hexKey(base.position));
   }
   return blocked;
 }
@@ -510,7 +518,7 @@ export function isKnownStructureBlocked(
 
 /**
  * The tiles `unit` may never enter that its civ knows of: a blocking city, camp or enclave it sees, and a blocking city
- * it last saw in fog. Unlike `knownBlockedHexKeys` it leaves out units, which move.
+ * or enclave it last saw in fog. Unlike `knownBlockedHexKeys` it leaves out units, which move.
  */
 export function knownStructureBlockedHexKeys(
   state: GameState,

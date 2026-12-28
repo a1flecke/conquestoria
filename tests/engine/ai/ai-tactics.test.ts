@@ -2447,7 +2447,7 @@ describe('the foe of the civ\'s own hunt', () => {
 });
 
 describe('#1830 — AI air tactics respect fog of war on intercept and target visible hostile cities', () => {
-  it('does not trigger air-intercept for a hostile unit hidden in fog, and triggers once visible', () => {
+  it('ranks the same whether or not a hostile unit hides in fog, and watches the sky for one it sees', () => {
     const state = makeState();
     const base = addCity(state, 'ai-base', AI, { q: 1, r: 1 });
     base.buildings = ['airfield'];
@@ -2461,13 +2461,35 @@ describe('#1830 — AI air tactics respect fog of war on intercept and target vi
 
     const plan = makePlan({ kind: 'city', id: base.id, lastKnownPosition: base.position }, [fighter.id], { objective: 'defend' });
     const hiddenActions = rankUnitTacticalActions(context(state, plan), fighter.id);
-    expect(hiddenActions.some(a => a.action.kind === 'air-intercept')).toBe(false);
+    const { [enemy.id]: _enemy, ...others } = state.units;
+    expect(hiddenActions).toEqual(rankUnitTacticalActions(context({ ...state, units: others }, plan), fighter.id));
+    const watch = (actions: typeof hiddenActions) => actions.find(a => a.action.kind === 'air-intercept')?.score ?? 0;
 
     // Reveal the hostile unit's tile -> intercept now ranks.
     owned(owned(state.civilizations, AI), 'visibility').tiles['4,1'] = 'visible';
     const visibleActions = rankUnitTacticalActions(context(state, plan), fighter.id);
-    expect(visibleActions.some(a => a.action.kind === 'air-intercept')).toBe(true);
+    expect(watch(visibleActions)).toBeGreaterThan(watch(hiddenActions));
     expect(enemy.owner).toBe(HUMAN);
+  });
+
+  // lh-late-era-medium: enemy bombers struck a hundred times while the fighters they flew past did nothing (#2310).
+  it('stands a rested fighter with nothing better to do on guard in a war, and at no other time', () => {
+    const choice = (more: { airStrain?: number }, atWar: string[]) => {
+      const state = makeState();
+      const base = addCity(state, 'ai-base', AI, { q: 1, r: 1 });
+      base.buildings = ['airfield'];
+      const fighter = addUnit(state, 'ai-fighter', 'jet_fighter', AI, base.position, more);
+      fighter.airBase = { kind: 'city', cityId: base.id };
+      ownedDiplomacy(owned(state.civilizations, AI)).atWarWith = atWar;
+      const plan = makePlan({ kind: 'city', id: base.id, lastKnownPosition: base.position }, [fighter.id], { objective: 'defend' });
+      return chooseUnitTacticalAction(context(state, plan), fighter.id).kind;
+    };
+    expect(choice({}, [HUMAN])).toBe('air-intercept');
+    expect(choice({}, [])).toBe('hold');
+    // No bombers come from a city-state.
+    expect(choice({}, ['mc-sparta'])).toBe('hold');
+    // The stance pauses recovery, so a strained wing rests first.
+    expect(choice({ airStrain: 1 }, [HUMAN])).toBe('hold');
   });
 
   it('stands a fighter on intercept, before striking, when a visible enemy bomber can reach what it covers (#1934)', () => {

@@ -237,6 +237,11 @@ dominates the bulk of any campaign's turn count). When `> 0`, the fix **falls ba
 exact, unmodified full-rescan code** — zero behavior-change risk for that branch, because it's
 literally the same code path as `main`.
 
+> **Widened by #2310.** The line below no longer holds: late empires lived in the fallback and it was most of their round.
+> The baseline now keeps each city's raw science, so a candidate re-derives the lowest city and projects only its own city
+> and the two between which the bonus moves. Only a building that starts a network plan still rescans the empire.
+> `research-output-system-baseline.test.ts` pins both against the full recompute.
+
 **Why the scope line is drawn there:** `networkGovernanceBonus > 0` makes
 `getProjectedCityScience` run a *second*, separate O(cities) pre-pass
 (`research-output-system.ts:56-76`) to find `lowestScienceCityId` — the city with the lowest raw

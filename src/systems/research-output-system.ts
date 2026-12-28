@@ -1,10 +1,11 @@
-import type { CivBonusEffect, GameMap, GameState, ResourceYield } from '@/core/types';
+import type { City, CivBonusEffect, GameMap, GameState, ResourceYield } from '@/core/types';
 import { getOwnedCities, resolveCivDefinition, withCity } from '@/domain/civs';
 import { assignCityFocus, normalizeWorkedTilesForCity } from './city-work-system';
 import { isCityProductionLocked, getUnrestYieldMultiplier } from './faction-unrest-model';
 import { getLegendaryWonderCivYieldBonus } from './legendary-wonder-system';
 import { getLegendaryWonderCityYieldBonus } from './legendary-wonder-system';
-import { getNetworkCityYieldBonus } from '@/domain/networks';
+import { getNetworkCityYieldBonus, getNetworkPlanDefinition } from '@/domain/networks';
+import { requireIndex } from '@/kernel/record-entry';
 import {
   getCivWideCityYieldBonus, getNationalProjectCivYieldBonus, type CivWideCityYieldBonus,
 } from './national-project-system';
@@ -98,9 +99,7 @@ function sameWorkedTiles(left: CityLand['workedTiles'], right: CityLand['workedT
  * rescanning the whole civ -- see
  * docs/superpowers/specs/2026-09-15-issue-1069-ai-round-perf-design.md §5b for the exact proof
  * this is safe. `lowestScienceCityId`/`networkGovernanceBonus` are only ever non-trivial from the
- * full-scan caller below; the incremental caller always passes `networkGovernanceBonus: 0` (the
- * fast path is never taken when it's nonzero -- see `computeResearchScoringBaseline` /
- * `getMarginalCivResearchGain`). Returns the possibly-updated state (from
+ * two callers that know which city network governance helps. Returns the possibly-updated state (from
  * `assignCityFocus`/`normalizeWorkedTilesForCity`) alongside the score so a caller iterating
  * multiple cities can thread it forward exactly as the original inline loop did; a single-city
  * caller may discard the returned state.
@@ -191,6 +190,25 @@ function projectOneCityScience(
   return { state: projectedState, science: science + idleScienceBonus, workedTiles: city.workedTiles, land };
 }
 
+/** What `lowestScienceCity` compares: a city's science on the tiles it works now, before any bonus from outside it. */
+function rawCityScience(
+  state: GameState,
+  city: City,
+  completedTechs: readonly string[],
+  inputs: CivResearchProjectionInputs,
+): number {
+  return calculateCityYields(city, state.map, inputs.civDefinitionBonusEffect, completedTechs, {}, state.turn).science;
+}
+
+/** The city network governance helps: the least science, then the first id. */
+function lowestScienceCity(rawScience: Readonly<Record<string, number>>): string | undefined {
+  let lowest: string | undefined;
+  for (const cityId of Object.keys(rawScience).sort()) {
+    if (lowest === undefined || requireIndex(rawScience, cityId) < requireIndex(rawScience, lowest)) lowest = cityId;
+  }
+  return lowest;
+}
+
 function getProjectedCityScienceWithWorkedTiles(
   state: GameState,
   civId: string,
@@ -198,32 +216,20 @@ function getProjectedCityScienceWithWorkedTiles(
   cityScience: Record<string, number>;
   workedTilesByCity: Record<string, readonly { readonly q: number; readonly r: number }[]>;
   landByCity: Record<string, CityLand>;
+  rawScience: Record<string, number>;
 } {
   const civ = state.civilizations[civId];
-  if (!civ) return { cityScience: {}, workedTilesByCity: {}, landByCity: {} };
+  if (!civ) return { cityScience: {}, workedTilesByCity: {}, landByCity: {}, rawScience: {} };
   const inputs = civResearchProjectionInputs(state, civId);
   const networkGovernanceBonus = getLowestCityScienceBonus(civ.techState.completed);
-  let lowestScienceCityId: string | undefined;
-
+  const rawScience: Record<string, number> = {};
   if (networkGovernanceBonus > 0) {
-    let lowestScience = Infinity;
-    for (const cityId of [...civ.cities].sort()) {
+    for (const cityId of civ.cities) {
       const city = state.cities[cityId];
-      if (!city) continue;
-      const science = calculateCityYields(
-        city,
-        state.map,
-        inputs.civDefinitionBonusEffect,
-        civ.techState.completed,
-        {},
-        state.turn,
-      ).science;
-      if (science < lowestScience) {
-        lowestScience = science;
-        lowestScienceCityId = cityId;
-      }
+      if (city) rawScience[cityId] = rawCityScience(state, city, civ.techState.completed, inputs);
     }
   }
+  const lowestScienceCityId = lowestScienceCity(rawScience);
 
   let projectedState = state;
   const cityScience: Record<string, number> = {};
@@ -237,7 +243,7 @@ function getProjectedCityScienceWithWorkedTiles(
     if (result.land) landByCity[cityId] = result.land;
   }
 
-  return { cityScience, workedTilesByCity, landByCity };
+  return { cityScience, workedTilesByCity, landByCity, rawScience };
 }
 
 function getProjectedCityScience(state: GameState, civId: string): Record<string, number> {
@@ -248,29 +254,22 @@ export interface ResearchScoringBaseline {
   readonly cityScience: Readonly<Record<string, number>>;
   readonly workedTilesByCity: Readonly<Record<string, readonly { readonly q: number; readonly r: number }[]>>;
   readonly landByCity: Readonly<Record<string, CityLand>>;
+  /** Each city's raw science while network governance helps the lowest one; empty without it. */
+  readonly rawScience: Readonly<Record<string, number>>;
   readonly networkGovernanceBonusActive: boolean;
-  readonly hasActiveCitySourcedNetworkPlan: boolean;
   readonly inputs: CivResearchProjectionInputs;
 }
 
 /**
- * Sol review (#1069): does this civ have any active network-infrastructure plan sourced from a
- * CITY (as opposed to a unit)? `getNetworkCityYieldBonus` (called inside `projectOneCityScience`
- * for every city) checks `hasLiveCitySource`, which reads the SOURCE city's `.buildings` array --
- * a city that is NOT the one being scored. A live example: `research-mesh` is sourced from a city
- * with `network_operations_center`/`data_center` and boosts a DIFFERENT (linked) city's science
- * 5-8% once that source building exists (`network-plan-definitions.catalog.ts`); the AI itself creates
- * these plans (`ai-network-planning.ts`). So appending a building to city A can change city B's
- * cached science if A is B's plan source -- the 1-city patch below cannot see that. Conservative
- * on purpose: this doesn't check whether the SPECIFIC modified city is a source for a plan
- * targeting a DIFFERENT city (that would need per-candidate plan lookups, reintroducing cost this
- * fix exists to remove) -- any active city-sourced plan for the civ disables the fast path for
- * every candidate this round. Network plans are uncommon enough that this stays a rare fallback,
- * not a systematic one.
+ * Sol review (#1069): would `buildingId` in `cityId` start one of this civ's network plans? `getNetworkCityYieldBonus`
+ * (called for every city) reads the SOURCE city's buildings, so a plan's first source building changes the science of
+ * the plan's other cities, which a one-city forecast cannot see. A plan that already runs, or that another building
+ * would start, stays as the baseline has it (#2310).
  */
-function hasActiveCitySourcedNetworkPlan(state: GameState, civId: string): boolean {
-  return Object.values(state.autonomyByCiv?.[civId]?.plans ?? {})
-    .some(plan => plan.status === 'active' && plan.source?.kind === 'city');
+function startsNetworkPlan(state: GameState, civId: string, cityId: string, buildingId: string): boolean {
+  return Object.values(state.autonomyByCiv?.[civId]?.plans ?? {}).some(plan =>
+    plan.status === 'active' && plan.source?.kind === 'city' && plan.source.cityId === cityId
+    && Boolean(getNetworkPlanDefinition(plan.definitionId).sourceBuildings?.includes(buildingId)));
 }
 
 /**
@@ -280,13 +279,13 @@ function hasActiveCitySourcedNetworkPlan(state: GameState, civId: string): boole
  */
 export function computeResearchScoringBaseline(state: GameState, civId: string): ResearchScoringBaseline {
   const civ = state.civilizations[civId];
-  const { cityScience, workedTilesByCity, landByCity } = getProjectedCityScienceWithWorkedTiles(state, civId);
+  const { cityScience, workedTilesByCity, landByCity, rawScience } = getProjectedCityScienceWithWorkedTiles(state, civId);
   return {
     cityScience,
     workedTilesByCity,
     landByCity,
+    rawScience,
     networkGovernanceBonusActive: civ ? getLowestCityScienceBonus(civ.techState.completed) > 0 : false,
-    hasActiveCitySourcedNetworkPlan: hasActiveCitySourcedNetworkPlan(state, civId),
     inputs: civResearchProjectionInputs(state, civId),
   };
 }
@@ -373,9 +372,9 @@ export function getMarginalCivResearchGain(
   const projectKey = `${civId}:${buildingId}`;
   const isUniqueNationalProject = Boolean(building?.nationalProject && building.uniquePerEmpire);
 
-  // Exact fast path: when no active network-governance bonus or city-sourced network plan can
-  // cross-couple other cities' raw science, avoid rescanning the whole empire.
-  if (baseline && !baseline.networkGovernanceBonusActive && !baseline.hasActiveCitySourcedNetworkPlan) {
+  // Exact fast path: unless the building starts a network plan, only this city's science changes, and that of the
+  // cities between which the network-governance bonus moves; the rest of the empire is not rescanned.
+  if (baseline && !startsNetworkPlan(state, civId, cityId, buildingId)) {
     const projectedState: GameState = {
       ...withCity(state, { ...city, buildings: [...city.buildings, buildingId] }),
       ...(isUniqueNationalProject
@@ -421,20 +420,27 @@ export function getMarginalCivResearchGain(
       }
 
       const before = calculateCivResearchOutput(state, civId, { authoritativeCityScience: baseline.cityScience }).finalScience;
-      const { science: afterCityOwnScience } = projectOneCityScience(
-        projectedState,
-        civId,
-        cityId,
-        baseline.inputs,
-        undefined,
-        0,
-        affectsCityFood ? undefined : baseline.workedTilesByCity[cityId],
-        baseline.landByCity[cityId],
-      );
-      const afterCityScience = {
-        ...baseline.cityScience,
-        [cityId]: afterCityOwnScience,
-      };
+      const governanceBonus = baseline.networkGovernanceBonusActive ? getLowestCityScienceBonus(civ.techState.completed) : 0;
+      const lowestBefore = lowestScienceCity(baseline.rawScience);
+      const lowestAfter = lowestBefore === undefined ? undefined : lowestScienceCity({
+        ...baseline.rawScience,
+        [cityId]: rawCityScience(state, requireIndex(projectedState.cities, cityId), civ.techState.completed, baseline.inputs),
+      });
+      const afterCityScience: Record<string, number> = { ...baseline.cityScience };
+      const changed = new Set([cityId, ...(lowestAfter === lowestBefore ? [] : [lowestBefore, lowestAfter])]);
+      for (const id of changed) {
+        if (id === undefined) continue;
+        afterCityScience[id] = projectOneCityScience(
+          projectedState,
+          civId,
+          id,
+          baseline.inputs,
+          lowestAfter,
+          governanceBonus,
+          id === cityId && affectsCityFood ? undefined : baseline.workedTilesByCity[id],
+          baseline.landByCity[id],
+        ).science;
+      }
       return Math.max(
         0,
         calculateCivResearchOutput(projectedState, civId, { authoritativeCityScience: afterCityScience }).finalScience - before,

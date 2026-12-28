@@ -76,6 +76,8 @@ export const PTE = {
   /** A wing moving to where it can give that cover. Below giving it, so a wing that has arrived stays. */
   airCoverRebase: 13,
   intercept: 2.7,
+  /** A rested wing's guard in a war, with no enemy in view: better than nothing, and than nothing else. */
+  warGuard: 0.4,
   recoverWing: 2.8,
   recon: 2.5,
   defensiveRebase: 1.9,

@@ -189,7 +189,7 @@ describe('a unit that has acted cannot also walk (aadd00d61)', () => {
 
   it('the range preview offers nothing, so a highlight is never an illegal move', () => {
     const { state, unitId } = actedUnitState();
-    expect(getMovementRangeDetails(state, unitId)).toEqual({ reachable: [], zocLimited: [], actable: [] });
+    expect(getMovementRangeDetails(state, unitId)).toMatchObject({ reachable: [], zocLimited: [], actable: [] });
   });
 
   it('an unacted unit with the same points still walks (the rule is not a blanket refusal)', () => {

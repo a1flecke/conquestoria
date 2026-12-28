@@ -175,6 +175,8 @@ export interface MovementRangeDetails {
 export interface ActionRangeDetails extends MovementRangeDetails {
   /** Reachable tiles where it arrives with movement left, so it can still act this turn. */
   actable: HexCoord[];
+  /** The movement it has left on each tile it can get to, its own included, by hex key. */
+  movementLeft: ReadonlyMap<string, number>;
 }
 
 export function getMovementRangeDetails(
@@ -182,7 +184,7 @@ export function getMovementRangeDetails(
   unitId: string,
 ): ActionRangeDetails {
   const unit = state.units[unitId];
-  if (!unit || unit.airBase) return { reachable: [], zocLimited: [], actable: [] };
+  if (!unit || unit.airBase) return { reachable: [], zocLimited: [], actable: [], movementLeft: new Map() };
   const civ = state.civilizations[unit.owner];
   const costParams = movementStepCostParamsForType(unit.type, 'land', {
     owner: unit.owner,
@@ -266,5 +268,5 @@ export function getMovementRangeDetails(
       }
     }
   }
-  return { reachable, zocLimited, actable: [...actable.values()] };
+  return { reachable, zocLimited, actable: [...actable.values()], movementLeft: visited };
 }

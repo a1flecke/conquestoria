@@ -11,7 +11,7 @@ import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
 import { getAirStrikeDenial, predictAirStrikeCityDamage } from '@/systems/air-operations-system';
 import { canAttackUnitDomain, getUnitAttackProfile } from '@/systems/attack-targeting';
 import { canUnitBombardCity, previewUnitCityBombardment } from '@/systems/city-bombardment-system';
-import { canUnitOccupyCity } from '@/systems/city-capture-system';
+import { canStepIntoCity, canUnitOccupyCity } from '@/systems/city-capture-system';
 import {
   calculateCityAssaultStrengths, canCounterFireDestroy, getCityOwnerBonus, getFailedAssaultHpLossRange, recordBombardment,
 } from '@/systems/city-siege-system';
@@ -62,6 +62,8 @@ export interface ChainContext extends BattleContext {
   readonly quiet: (unit: Unit) => number;
   /** Tiles `unit` can reach and still act from, its own included. */
   readonly stances: (unit: Unit) => readonly HexCoord[];
+  /** The movement `unit` has left once it stands on `hex`, one of its stances. */
+  readonly movementLeftAt: (unit: Unit, hex: HexCoord) => number;
   /** The city `unit` should be standing in when the turn ends, if it guards one. */
   readonly postOf: (unit: Unit) => Post | undefined;
 }
@@ -371,7 +373,8 @@ function createSearch(context: ChainContext, target: ChainTarget, strikers: read
         gain: node.gain + PTE.camp + target.opens, stands: [{ unit: attacker, tile, death: 0, entered: 0 }] });
     }
     const open = cleared(node.foes) - node.taken;
-    if (!node.city || open < UNLIKELY || !canUnitOccupyCity(unit)) return null;
+    if (!node.city || open < UNLIKELY || !canUnitOccupyCity(unit)
+      || !canStepIntoCity(state, attacker, node.city, context.movementLeftAt(unit, tile))) return null;
     const assault = assaultBy(attacker, node.city);
     if (assault.odds <= 0) return null;
     const action: AITacticalAction = { kind: 'capture-city', unitId: unit.id, cityId: node.city.id };

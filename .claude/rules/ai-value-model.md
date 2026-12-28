@@ -25,6 +25,10 @@ paths:
 - **After changing a value,** run `yarn test:ai-micro-arena` and the puzzles. Sixty games separate only large
   differences: check a tuned value on seeds it was not tuned on before you claim a gain.
 
+- **A guard costs nothing, so an idle guard is a mistake.** A rested fighter at war with a major stands on intercept when
+  it has nothing better to do, without a hostile in view (`PTE.warGuard`): bombers come from airfields nobody sees. Rank
+  on the war, never on the bomber: the answer is the same whether or not one hides in the fog (#2310).
+
 ## The army acts as one
 
 `coordinateTactics` (`ai-tactical-coordinator.ts`) runs before any plan gives its orders, for all of a civilization's
