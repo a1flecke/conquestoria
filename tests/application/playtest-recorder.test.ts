@@ -476,4 +476,20 @@ describe('createPlaytestRecorder (#1244)', () => {
     expect(fixtureValue(fixtureValue(games[0]).seats[HUMAN_A]).turns.map(t => t.turn)).toEqual([5]);
     expect(fixtureValue(fixtureValue(games[1]).seats[HUMAN_A]).turns.map(t => t.turn)).toEqual([1]);
   });
+
+  it('ignores onEndTurnRequested and repeated dispose calls after disposal', () => {
+    const base = twoCityWorld(false);
+    const session = fakeSession(base);
+    const recorder = make(session);
+    session.publish(at(base, 1, HUMAN_A));
+
+    recorder.dispose();
+    recorder.dispose();
+    clockNow += 5_000;
+    recorder.onEndTurnRequested();
+
+    const row = fixtureValue(fixtureValue(recorder.buildExport().games[0]).seats[HUMAN_A]).turns[0];
+    expect(fixtureValue(row).endRequested).toBe(false);
+    expect(fixtureValue(row).durationMs).toBeNull();
+  });
 });

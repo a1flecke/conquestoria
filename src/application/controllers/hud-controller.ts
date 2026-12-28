@@ -78,6 +78,7 @@ export function createHudController(deps: HudControllerDeps): HudController {
   let drawer: TreasuryDrawer | undefined;
   let researchBreakdown: ActiveResearchBreakdown | null = null;
   let lastScope: { readonly civId: string; readonly playthroughId: string | undefined } | null = null;
+  let hudRenderGeneration = 0;
 
   const dismissResearchBreakdown = (): void => {
     researchBreakdown?.element.remove();
@@ -109,6 +110,11 @@ export function createHudController(deps: HudControllerDeps): HudController {
       airDefense.update(airDefenseEnabled, airDefenseAvailable);
       const hud = deps.getElementById('hud');
       if (!hud) return;
+      const renderGen = ++hudRenderGeneration;
+      const renderedCivId = civ.id;
+      const renderedPlaythroughId = state.playthroughId;
+      const isControlActive = (control: HTMLElement): boolean =>
+        renderGen === hudRenderGeneration && hud.contains(control);
 
       // Sum yields across all cities
       let totalFood = 0, totalProd = 0;
@@ -167,15 +173,20 @@ export function createHudController(deps: HudControllerDeps): HudController {
       goldBtn.style.cssText =
         'background:transparent;color:inherit;border:none;font-family:inherit;font-size:inherit;padding:0;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;white-space:nowrap;flex-shrink:0;';
       goldBtn.textContent = `💰 ${formatGoldHudText(economyStatus, civ.gold)}`;
-      goldBtn.addEventListener('click', () => drawer?.toggle());
+      goldBtn.addEventListener('click', () => {
+        if (!isControlActive(goldBtn)) return;
+        drawer?.toggle();
+      });
       yieldsRow.appendChild(goldBtn);
       drawer?.update(economyStatus, civ.gold);
 
       const scienceButton = views.researchButton(techName, totalScience, button => {
-        dismissResearchBreakdown();
-        const latestState = deps.session.getState();
+        if (!isControlActive(button)) return;
+        const latestState = deps.session.getStateIfPresent();
+        if (!latestState || latestState.currentPlayer !== renderedCivId || latestState.playthroughId !== renderedPlaythroughId) return;
         const latestCiv = latestState.civilizations[latestState.currentPlayer];
         if (!latestCiv) return;
+        dismissResearchBreakdown();
         const latestResearchId = latestCiv.techState.currentResearch;
         const latestOutput = calculateCivResearchOutput(latestState, latestCiv.id);
         const element = views.researchBreakdown(latestOutput, {
@@ -217,10 +228,12 @@ export function createHudController(deps: HudControllerDeps): HudController {
           ? 'Toggle Federal Autonomy — administrative relief for reduced central gold income.'
           : `Locked until turn ${getFederalismLockedUntilTurn(civ)}.`;
         federalismButton.addEventListener('click', () => {
+          if (!isControlActive(federalismButton)) return;
           deps.session.update(current => {
-            const currentCiv = current.civilizations[current.currentPlayer];
-            if (!currentCiv) return current;
-            return setFederalismStance(current, current.currentPlayer, !(currentCiv.federalismEnabled === true)).state;
+            if (current.currentPlayer !== renderedCivId || current.playthroughId !== renderedPlaythroughId) return current;
+            const currentCiv = current.civilizations[renderedCivId];
+            if (!currentCiv || !canToggleFederalism(current, renderedCivId)) return current;
+            return setFederalismStance(current, renderedCivId, !(currentCiv.federalismEnabled === true)).state;
           });
         });
         yieldsRow.appendChild(federalismButton);
@@ -234,7 +247,10 @@ export function createHudController(deps: HudControllerDeps): HudController {
         governanceButton.type = 'button';
         governanceButton.style.cssText = 'background:transparent;color:inherit;border:1px solid rgba(232,193,112,0.45);border-radius:6px;font:inherit;padding:4px 8px;min-height:44px;';
         governanceButton.textContent = '📜 Governance';
-        governanceButton.addEventListener('click', () => deps.router.open('governance'));
+        governanceButton.addEventListener('click', () => {
+          if (!isControlActive(governanceButton)) return;
+          deps.router.open('governance');
+        });
         yieldsRow.appendChild(governanceButton);
       }
 
@@ -243,7 +259,10 @@ export function createHudController(deps: HudControllerDeps): HudController {
         networkButton.type = 'button';
         networkButton.style.cssText = 'background:transparent;color:inherit;border:1px solid rgba(232,193,112,0.45);border-radius:6px;font:inherit;padding:4px 8px;min-height:44px;';
         networkButton.textContent = getNetworkPanelModel(state, civ.id).statusText;
-        networkButton.addEventListener('click', () => deps.router.open('network'));
+        networkButton.addEventListener('click', () => {
+          if (!isControlActive(networkButton)) return;
+          deps.router.open('network');
+        });
         yieldsRow.appendChild(networkButton);
       }
 
@@ -255,7 +274,10 @@ export function createHudController(deps: HudControllerDeps): HudController {
         arsenalButton.type = 'button';
         arsenalButton.style.cssText = 'background:transparent;color:inherit;border:1px solid rgba(200,60,40,0.45);border-radius:6px;font:inherit;padding:4px 8px;min-height:44px;';
         arsenalButton.textContent = `☢ ${getStrategicArsenal(civ)}/${getStrategicArsenalCapacity(state, civ.id)}`;
-        arsenalButton.addEventListener('click', () => deps.router.open('strategic-arsenal'));
+        arsenalButton.addEventListener('click', () => {
+          if (!isControlActive(arsenalButton)) return;
+          deps.router.open('strategic-arsenal');
+        });
         yieldsRow.appendChild(arsenalButton);
       }
 
@@ -271,7 +293,10 @@ export function createHudController(deps: HudControllerDeps): HudController {
         contestButton.textContent = `${contestBadge.icon} ${turnsText}`;
         contestButton.title = `${contestBadge.contestName}: ${turnsText}. Open the contest.`;
         contestButton.setAttribute('aria-label', `${contestBadge.contestName}, ${turnsText}`);
-        contestButton.addEventListener('click', () => deps.router.open('grand-contest'));
+        contestButton.addEventListener('click', () => {
+          if (!isControlActive(contestButton)) return;
+          deps.router.open('grand-contest');
+        });
         yieldsRow.appendChild(contestButton);
       }
 

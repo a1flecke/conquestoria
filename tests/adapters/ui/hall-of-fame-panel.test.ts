@@ -216,4 +216,27 @@ describe('hall of fame panel', () => {
       expect(container.textContent).toContain('No Great Generals have served yet.');
     });
   });
+
+  it('ignores repeated or detached close and filter clicks and deduplicates across containers', () => {
+    let firstClosed = 0;
+    const firstPanel = createHallOfFamePanel(container, [makeEntry({ status: 'active' }), makeEntry({ generalDefinitionId: 'gen_b', status: 'fallen' })], { onClose: () => { firstClosed++; } });
+    const firstClose = firstPanel.querySelector<HTMLButtonElement>('[data-action="close"]')!;
+    const firstFilter = firstPanel.querySelector<HTMLButtonElement>('[data-hall-of-fame-filter="fallen"]')!;
+
+    const secondContainer = document.createElement('div');
+    document.body.appendChild(secondContainer);
+    let secondClosed = 0;
+    const secondPanel = createHallOfFamePanel(secondContainer, [makeEntry({ status: 'active' })], { onClose: () => { secondClosed++; } });
+
+    expect(document.querySelectorAll('#hall-of-fame-panel')).toHaveLength(1);
+    firstClose.click();
+    firstFilter.click();
+    expect(firstClosed).toBe(0);
+    expect(firstFilter.getAttribute('aria-pressed')).toBe('false');
+
+    const secondClose = secondPanel.querySelector<HTMLButtonElement>('[data-action="close"]')!;
+    secondClose.click();
+    secondClose.click();
+    expect(secondClosed).toBe(1);
+  });
 });

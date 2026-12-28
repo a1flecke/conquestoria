@@ -14,8 +14,8 @@ export function saveTradeRouteChange(
   kind: 'info' | 'success',
 ): void {
   const notifyIfCurrent = (feedback: string, feedbackKind: RouteFeedback) => {
-    const current = deps.session.getState();
-    if (current.playthroughId === state.playthroughId && current.currentPlayer === state.currentPlayer) {
+    const current = deps.session.getStateIfPresent();
+    if (current && current.playthroughId === state.playthroughId && current.currentPlayer === state.currentPlayer) {
       deps.showNotification(feedback, feedbackKind);
     }
   };

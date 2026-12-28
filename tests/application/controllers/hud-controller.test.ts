@@ -624,4 +624,40 @@ describe('HudController', () => {
       expect(deps.router.open).toHaveBeenCalledExactlyOnceWith('grand-contest');
     });
   });
+
+  it('ignores clicks from detached HUD buttons after re-render and prevents stale federalism toggle on a different seat', () => {
+    const state = makeFixture();
+    state.playthroughId = 'pt-1';
+    const otherId = Object.keys(state.civilizations).find(id => id !== 'player')!;
+    owned(owned(state.civilizations, 'player'), 'techState').completed = [
+      ...fixtureValue(state.civilizations.player).techState.completed,
+      'decolonization',
+    ];
+    owned(owned(state.civilizations, otherId), 'techState').completed = [
+      ...fixtureValue(state.civilizations[otherId]).techState.completed,
+      'decolonization',
+    ];
+    const deps = baseDeps(state);
+    const hud = createHudController(deps);
+    hud.ensureDrawerMounted();
+    hud.update();
+
+    const staleGoldBtn = document.getElementById('hud')!.querySelector('button')!;
+    const staleResearchBtn = document.querySelector('[data-action="open-research-breakdown"]') as HTMLButtonElement;
+    const staleFederalismBtn = document.querySelector('[data-action="toggle-federalism"]') as HTMLButtonElement;
+
+    // Switch hot-seat viewer before HUD refreshes: stale federalism button still mounted must NOT toggle otherId.
+    deps.session.commit({ ...deps.session.getState(), currentPlayer: otherId });
+    staleFederalismBtn.click();
+    staleResearchBtn.click();
+    expect(fixtureValue(deps.session.getState().civilizations[otherId]).federalismEnabled).not.toBe(true);
+    expect(document.querySelector('[data-role="research-breakdown"]')).toBeNull();
+
+    // After HUD re-renders, clicking detached references from the prior render must do nothing.
+    hud.update();
+    staleGoldBtn.click();
+    staleFederalismBtn.click();
+    expect(hud.isDrawerOpen()).toBe(false);
+    expect(fixtureValue(deps.session.getState().civilizations[otherId]).federalismEnabled).not.toBe(true);
+  });
 });

@@ -173,6 +173,7 @@ export function createPlaytestRecorder(deps: PlaytestRecorderDeps): PlaytestReco
   const sinceStart = (): number => Math.round(clock.now() - startedAt);
 
   const games: GameRecording[] = [];
+  let recorderState: 'active' | 'disposed' = 'active';
   let current: GameRecording | undefined;
   let openRow: OpenRow | undefined;
   let lastState: GameState | undefined;
@@ -281,6 +282,7 @@ export function createPlaytestRecorder(deps: PlaytestRecorderDeps): PlaytestReco
   }
 
   function onState(state: GameState): void {
+    if (recorderState !== 'active') return;
     const previousState = lastState;
     lastState = state;
     const seat = state.currentPlayer;
@@ -305,7 +307,7 @@ export function createPlaytestRecorder(deps: PlaytestRecorderDeps): PlaytestReco
   }
 
   function recordPanelOpen(panelId: string): void {
-    if (!openRow) return;
+    if (recorderState !== 'active' || !openRow) return;
     const state = session.getState();
     if (state.currentPlayer !== openRow.seat) return;
     openRow.panelOpens[panelId] = (openRow.panelOpens[panelId] ?? 0) + 1;
@@ -320,6 +322,7 @@ export function createPlaytestRecorder(deps: PlaytestRecorderDeps): PlaytestReco
   }
 
   const observer = new MutationObserver(mutations => {
+    if (recorderState !== 'active') return;
     panelIdByDomId ??= deps.panelDomIds();
     for (const mutation of mutations) {
       for (const node of Array.from(mutation.addedNodes)) {
@@ -332,7 +335,7 @@ export function createPlaytestRecorder(deps: PlaytestRecorderDeps): PlaytestReco
   observer.observe(uiLayer, { childList: true });
 
   const onClick = (event: Event): void => {
-    if (!openRow || !(event.target instanceof Element)) return;
+    if (recorderState !== 'active' || !openRow || !(event.target instanceof Element)) return;
     if (session.getState().currentPlayer !== openRow.seat) return;
     const button = event.target.closest('#council-panel button[data-card-id]');
     const cardId = button instanceof HTMLElement ? button.dataset.cardId : undefined;
@@ -365,7 +368,7 @@ export function createPlaytestRecorder(deps: PlaytestRecorderDeps): PlaytestReco
 
   return {
     onEndTurnRequested(): void {
-      if (!openRow) return;
+      if (recorderState !== 'active' || !openRow) return;
       const state = session.getState();
       if (state.currentPlayer !== openRow.seat) return;
       openRow.endRequest = { atMs: sinceStart(), ...snapshotOf(state, openRow.seat) };
@@ -373,6 +376,8 @@ export function createPlaytestRecorder(deps: PlaytestRecorderDeps): PlaytestReco
     buildExport,
     exportText: () => `${JSON.stringify(buildExport(), null, 2)}\n`,
     dispose(): void {
+      if (recorderState === 'disposed') return;
+      recorderState = 'disposed';
       unsubscribe();
       observer.disconnect();
       uiLayer.removeEventListener('click', onClick, true);
