@@ -69,6 +69,9 @@ function hasMilitaryPlan(portfolio: MajorCivPlanPortfolio | undefined): boolean 
     .some(plan => Boolean(plan && ['capture', 'repel', 'raid'].includes(plan.objective)));
 }
 
+/** A Great General is earned, never trained and never retired, so it takes no soldier's place in the army (#2310). */
+const takesAPlace = (unit: Unit): boolean => unit.type !== 'great_general';
+
 /** The units over the envelope; below zero while there is room. The treasury is read only when it decides. */
 function unitsOverEnvelope(
   state: GameState, civId: string, held: number, cityCount: number, portfolio: MajorCivPlanPortfolio | undefined,
@@ -99,7 +102,10 @@ export function isForceEnvelopeFull(state: GameState, civId: string, strain?: Tr
   if (!civ || civ.isHuman) return false;
   const cities = getOwnedCities(state, civId);
   if (cities.length === 0) return false;
-  const owned = civ.units.filter(id => state.units[id]?.owner === civId).length;
+  const owned = civ.units.filter(id => {
+    const unit = state.units[id];
+    return unit?.owner === civId && takesAPlace(unit);
+  }).length;
   const inTraining = cities.filter(city => {
     const head = city.productionQueue[0];
     return head !== undefined && Object.hasOwn(UNIT_DEFINITIONS, head);
@@ -136,7 +142,7 @@ export function retireSurplusUnits(
     .sort()
     .map(id => state.units[id])
     .filter((unit): unit is Unit => Boolean(unit && unit.owner === civId));
-  const surplus = unitsOverEnvelope(state, civId, ownedUnits.length, ownedCities.length, livePortfolio);
+  const surplus = unitsOverEnvelope(state, civId, ownedUnits.filter(takesAPlace).length, ownedCities.length, livePortfolio);
   if (surplus <= 0) return state;
   const atWar = majorCivWarOpponentIds(civ.diplomacy.atWarWith).length > 0;
 
