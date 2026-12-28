@@ -25,12 +25,13 @@ import {
   type MinorCivFixture,
 } from './helpers/minor-civ-scenario-fixtures';
 import { owned } from '../helpers/owned-state';
+import { DEEP_SWEEPS } from '../helpers/deep-sweeps';
 
 /**
  * #497 PR 1 -- how the graduation read side behaves over real campaigns.
  *
  * The unit tests pin each gate on a hand-built state. This drives city-states through the real
- * `processTurn` path for 220 rounds (four cadence turns past the standard minimum age) and checks
+ * `processTurn` path for 220 rounds (four cadence turns; shorter for all but one fixture in CI) and checks
  * the properties that must hold however the economy evolves: the planner never throws, it only
  * ever evaluates on the cadence, nothing becomes eligible before it can possibly be old enough,
  * a city-state at war is never a candidate, and a save/reload at a cadence turn gives the same plan.
@@ -43,6 +44,9 @@ import { owned } from '../helpers/owned-state';
  */
 
 const TURNS = 220;
+/** #2305 carried: CI plays one fixture to full length; the others stop two cadence turns in. DEEP_SWEEPS plays all four. */
+const SHORT_TURNS = 100;
+const FULL_LENGTH_FIXTURE = 'prosperous mercantile city-state';
 const MATURE_AT_TURN = 60;
 const MATURE_ERA = 5;
 const TUNING = MINOR_CIV_GRADUATION_TUNING.standard;
@@ -70,12 +74,12 @@ interface CadenceObservation {
   worldAge: number;
 }
 
-function runCampaign(fixture: MinorCivFixture, minorCivId: string): CadenceObservation[] {
+function runCampaign(fixture: MinorCivFixture, minorCivId: string, turns: number): CadenceObservation[] {
   const bus = new EventBus();
   const observations: CadenceObservation[] = [];
   let state = fixture.state;
 
-  for (let round = 0; round < TURNS; round += 1) {
+  for (let round = 0; round < turns; round += 1) {
     state = workingStateOf(processTurn(state, bus));
     if (state.turn === MATURE_AT_TURN) matureWorld(state);
 
@@ -122,9 +126,10 @@ describe('#497 PR 1 -- graduation planning over real campaigns', () => {
   for (const { name, build } of FIXTURES) {
     it(`${name}: plans only on the cadence and never graduates before it can`, () => {
       const fixture = build(`mc-497-${name}`);
-      const observations = runCampaign(fixture, fixture.minorCivId);
+      const turns = DEEP_SWEEPS || name === FULL_LENGTH_FIXTURE ? TURNS : SHORT_TURNS;
+      const observations = runCampaign(fixture, fixture.minorCivId, turns);
 
-      expect(observations.map(entry => entry.turn)).toEqual([50, 100, 150, 200]);
+      expect(observations.map(entry => entry.turn)).toEqual([50, 100, 150, 200].filter(turn => turn <= turns + 1));
       // Before the world matures at turn 60, the first decision is always "the world is too young".
       expect(observations[0]!.plan).toEqual({ status: 'skipped', turn: 50, reason: 'world-too-young' });
       // The standard tier cannot select anyone before a city-state is old enough (turn 150 is age 149).
