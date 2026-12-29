@@ -1907,4 +1907,63 @@ describe('War goal, settlement offer, and war conference modal UX (#1932)', () =
     staleNegotiateBtn.click();
     expect(container.querySelector('#settlement-offer-panel')).toBeNull();
   });
+
+  it('deduplicates across containers, tears down child sub-panels on close, and ignores stale sub-panel or filter clicks', () => {
+    const { state } = makeDiplomacyFixture({ currentPlayer: 'player', includeThirdCiv: true });
+    const otherCivIds = Object.keys(state.civilizations).filter(id => id !== 'player');
+    const opponentId = otherCivIds[0]!;
+    owned(state.civilizations, 'player').knownCivilizations = otherCivIds;
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [opponentId];
+    ownedDiplomacy(owned(state.civilizations, opponentId)).atWarWith = ['player'];
+
+    const containerA = document.createElement('div');
+    const containerB = document.createElement('div');
+    document.body.append(containerA, containerB);
+    try {
+      const onDeclareA = vi.fn();
+      const onProposeA = vi.fn();
+      const panelA = createDiplomacyPanel(containerA, state, {
+        onAction: () => {},
+        onClose: () => {},
+        onDeclareWarGoal: onDeclareA,
+        onProposeSettlement: onProposeA,
+      });
+
+      const warFilterA = panelA.querySelector<HTMLButtonElement>('[data-diplo-filter="war"]')!;
+      panelA.querySelector<HTMLButtonElement>('.diplo-open-war-goal')!.click();
+      expect(document.querySelector('#war-goal-panel')).not.toBeNull();
+      const staleDeclareBtn = Array.from(document.querySelectorAll<HTMLButtonElement>('#war-goal-panel button'))
+        .find(b => b.textContent === 'Declare')!;
+
+      // Reopening diplomacy in another container deduplicates and tears down child sub-panels.
+      createDiplomacyPanel(containerB, state, {
+        onAction: () => {},
+        onClose: () => {},
+      });
+      expect(document.querySelectorAll('#diplomacy-panel')).toHaveLength(1);
+      expect(document.querySelector('#war-goal-panel')).toBeNull();
+
+      warFilterA.click();
+      expect(warFilterA.getAttribute('aria-pressed')).toBe('false');
+      staleDeclareBtn.click();
+      expect(onDeclareA).not.toHaveBeenCalled();
+
+      // External detachment of the diplomacy panel also blocks late settlement-offer callbacks.
+      const onProposeB = vi.fn();
+      const panelB = createDiplomacyPanel(containerB, state, {
+        onAction: () => {},
+        onClose: () => {},
+        onProposeSettlement: onProposeB,
+      });
+      panelB.querySelector<HTMLButtonElement>('.diplo-open-settlement')!.click();
+      const sendOfferBtn = Array.from(containerB.querySelectorAll<HTMLButtonElement>('#settlement-offer-panel button'))
+        .find(b => b.textContent === 'Send Offer')!;
+      panelB.remove();
+      sendOfferBtn.click();
+      expect(onProposeB).not.toHaveBeenCalled();
+    } finally {
+      containerA.remove();
+      containerB.remove();
+    }
+  });
 });

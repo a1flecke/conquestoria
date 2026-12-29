@@ -6,6 +6,7 @@ import { createGeneralPortrait } from '@/adapters/ui/general-portrait';
 
 function panelShell(container: HTMLElement, id: string): HTMLElement {
   container.querySelector(`#${id}`)?.remove();
+  document.getElementById(id)?.remove();
   const panel = document.createElement('div');
   panel.id = id;
   panel.style.cssText = 'position:absolute;inset:0;background:rgba(12,12,24,0.96);z-index:50;padding:16px;overflow:auto;';
@@ -32,6 +33,8 @@ function finalCommandNotice(panel: HTMLElement, identity?: GeneralIdentity): voi
   panel.appendChild(notice);
 }
 
+type CommandDecisionState = 'active' | 'resolved';
+
 function isPanelMounted(container: HTMLElement, panel: HTMLElement, wasConnected: boolean): boolean {
   return wasConnected ? panel.isConnected : container.contains(panel);
 }
@@ -50,14 +53,15 @@ function confirmCancelRow(
   disableConfirm = false,
 ): void {
   const wasConnected = panel.isConnected;
-  let fired = false;
+  let decisionState: CommandDecisionState = 'active';
+  const isActive = (): boolean => decisionState === 'active' && isPanelMounted(container, panel, wasConnected);
   const row = document.createElement('div');
   row.style.cssText = 'display:flex;gap:8px;margin-top:12px;';
 
   const confirmButton = createGameButton('Confirm', 'primary', { disabled: disableConfirm });
   confirmButton.addEventListener('click', () => {
-    if (fired || disableConfirm || !isPanelMounted(container, panel, wasConnected)) return;
-    fired = true;
+    if (disableConfirm || !isActive()) return;
+    decisionState = 'resolved';
     panel.remove();
     onConfirm();
   });
@@ -65,8 +69,8 @@ function confirmCancelRow(
 
   const cancelButton = createGameButton('Cancel', 'ghost');
   cancelButton.addEventListener('click', () => {
-    if (fired || !isPanelMounted(container, panel, wasConnected)) return;
-    fired = true;
+    if (!isActive()) return;
+    decisionState = 'resolved';
     panel.remove();
     onCancel();
   });
@@ -119,6 +123,8 @@ export function createSeizeThePanelMoment(
 ): HTMLElement {
   const panel = panelShell(container, 'seize-the-moment-panel');
   const wasConnected = panel.isConnected;
+  let decisionState: CommandDecisionState = 'active';
+  const isActive = (): boolean => decisionState === 'active' && isPanelMounted(container, panel, wasConnected);
 
   identityHeader(panel, 'Seize the Moment', identity);
 
@@ -143,7 +149,6 @@ export function createSeizeThePanelMoment(
   counter.style.cssText = 'font-size:12px;opacity:0.7;margin:0 0 8px;';
   panel.appendChild(counter);
 
-  const checkboxes: HTMLInputElement[] = [];
   // #1807: only spendable candidates can be selected. A unit with no target and no
   // reachable tile would consume one of the charge's capacity slots for nothing, so its
   // row is rendered disabled with the reason — the player never pays for a choice the
@@ -151,6 +156,7 @@ export function createSeizeThePanelMoment(
   // that can actually act.
   const spendableBoxes: HTMLInputElement[] = [];
   const syncSelection = () => {
+    if (!isActive()) return;
     const selected = spendableBoxes.filter(cb => cb.checked).length;
     counter.textContent = `${selected} of ${capacity} selected`;
     for (const checkbox of spendableBoxes) {
@@ -166,7 +172,6 @@ export function createSeizeThePanelMoment(
     checkbox.type = 'checkbox';
     checkbox.dataset.unitId = entry.unitId;
     checkbox.style.cssText = 'width:20px;height:20px;flex-shrink:0;accent-color:#e8c170;';
-    checkboxes.push(checkbox);
     if (entry.spendable) {
       spendableBoxes.push(checkbox);
     } else {
@@ -181,17 +186,17 @@ export function createSeizeThePanelMoment(
     panel.appendChild(label);
   }
 
-  let fired = false;
   const row = document.createElement('div');
   row.style.cssText = 'display:flex;gap:8px;margin-top:12px;';
 
   const confirmButton = createGameButton('Confirm', 'primary', { disabled: true });
-  for (const checkbox of checkboxes) checkbox.addEventListener('change', syncSelection);
+  for (const checkbox of spendableBoxes) checkbox.addEventListener('change', syncSelection);
   syncSelection();
   confirmButton.addEventListener('click', () => {
-    if (fired || !isPanelMounted(container, panel, wasConnected) || checkboxes.every(cb => !cb.checked)) return;
-    fired = true;
-    const selected = checkboxes.filter(cb => cb.checked).map(cb => cb.dataset.unitId!);
+    if (!isActive()) return;
+    const selected = spendableBoxes.filter(cb => cb.checked).slice(0, capacity).map(cb => cb.dataset.unitId!);
+    if (selected.length === 0) return;
+    decisionState = 'resolved';
     panel.remove();
     onConfirm(selected);
   });
@@ -199,8 +204,8 @@ export function createSeizeThePanelMoment(
 
   const cancelButton = createGameButton('Cancel', 'ghost');
   cancelButton.addEventListener('click', () => {
-    if (fired || !isPanelMounted(container, panel, wasConnected)) return;
-    fired = true;
+    if (!isActive()) return;
+    decisionState = 'resolved';
     panel.remove();
     onCancel();
   });
@@ -225,6 +230,8 @@ export function createBreachPanel(
 ): HTMLElement {
   const panel = panelShell(container, 'breach-panel');
   const wasConnected = panel.isConnected;
+  let decisionState: CommandDecisionState = 'active';
+  const isActive = (): boolean => decisionState === 'active' && isPanelMounted(container, panel, wasConnected);
   identityHeader(panel, 'Breach the Walls', identity);
 
   const first = previews[0];
@@ -260,16 +267,18 @@ export function createBreachPanel(
     panel.appendChild(label);
   }
 
-  let fired = false;
   const row = document.createElement('div');
   row.style.cssText = 'display:flex;gap:8px;margin-top:12px;';
   const confirmButton = createGameButton('Confirm', 'primary', { disabled: true });
-  const syncConfirm = () => setButtonDisabled(confirmButton, !radios.some(r => r.checked));
+  const syncConfirm = () => {
+    if (!isActive()) return;
+    setButtonDisabled(confirmButton, !radios.some(r => r.checked));
+  };
   for (const radio of radios) radio.addEventListener('change', syncConfirm);
   confirmButton.addEventListener('click', () => {
     const chosen = radios.find(r => r.checked);
-    if (fired || !isPanelMounted(container, panel, wasConnected) || !chosen) return;
-    fired = true;
+    if (!isActive() || !chosen) return;
+    decisionState = 'resolved';
     panel.remove();
     onConfirm(chosen.dataset.cityId!);
   });
@@ -277,8 +286,8 @@ export function createBreachPanel(
 
   const cancelButton = createGameButton('Cancel', 'ghost');
   cancelButton.addEventListener('click', () => {
-    if (fired || !isPanelMounted(container, panel, wasConnected)) return;
-    fired = true;
+    if (!isActive()) return;
+    decisionState = 'resolved';
     panel.remove();
     onCancel();
   });

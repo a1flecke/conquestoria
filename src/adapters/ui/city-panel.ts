@@ -107,6 +107,57 @@ export type { CityPanelCallbacks, CityPanelView };
 
 const activeCityPanelCleanup = new WeakMap<Element, () => void>();
 
+interface CityPanelLifecycle {
+  readonly isActive: () => boolean;
+  readonly markMounted: () => void;
+  readonly setFrustrationTimer: (timer: ReturnType<typeof setTimeout> | null) => void;
+  readonly cancelFrustrationTimer: () => void;
+  readonly teardown: () => void;
+  readonly guard: <Args extends unknown[]>(fn: (...args: Args) => void) => (...args: Args) => void;
+  readonly closeAndRun: (action: () => void) => void;
+}
+
+function createCityPanelLifecycle(
+  container: HTMLElement,
+  panel: HTMLElement,
+  cleanupRegistry: WeakMap<Element, () => void>,
+): CityPanelLifecycle {
+  let panelState: 'active' | 'closed' = 'active';
+  let wasConnected = false;
+  let frustrationTimer: ReturnType<typeof setTimeout> | null = null;
+  const cancelFrustrationTimer = (): void => {
+    if (frustrationTimer !== null) {
+      clearTimeout(frustrationTimer);
+      frustrationTimer = null;
+    }
+  };
+  const isActive = (): boolean =>
+    panelState === 'active' && (wasConnected ? panel.isConnected : container.contains(panel));
+  const teardown = (): void => {
+    panelState = 'closed';
+    cancelFrustrationTimer();
+    cleanupRegistry.delete(panel);
+    panel.remove();
+  };
+  cleanupRegistry.set(panel, teardown);
+  return {
+    isActive,
+    markMounted: () => { wasConnected = panel.isConnected; },
+    setFrustrationTimer: timer => { frustrationTimer = timer; },
+    cancelFrustrationTimer,
+    teardown,
+    guard: fn => (...args) => {
+      if (!isActive()) return;
+      fn(...args);
+    },
+    closeAndRun: action => {
+      if (!isActive()) return;
+      teardown();
+      action();
+    },
+  };
+}
+
 /** Close any mounted city panel through its teardown so its timers are cancelled (#1830). */
 export function closeCityPanel(container: ParentNode = document): void {
   const existing = container.querySelector('#city-panel');
@@ -134,9 +185,12 @@ export function createCityPanelView(
   initialTab: CityPanelTab = 'list',
   sharedView?: CityPanelView,
 ): CityPanelView {
+  closeCityPanel(container);
+  closeCityPanel(document);
   const panel = document.createElement('div');
   panel.id = 'city-panel';
   panel.style.cssText = 'position:absolute;top:0;left:0;right:0;bottom:0;background:rgba(15,15,25,0.95);z-index:30;overflow-y:auto;padding:16px;padding-bottom:80px;';
+  const lifecycle = createCityPanelLifecycle(container, panel, activeCityPanelCleanup);
 
   let currentTab: CityPanelTab = initialTab;
   const view: CityPanelView = sharedView ?? {
@@ -526,7 +580,7 @@ export function createCityPanelView(
   appendIdleSelector(listContent, productionContext);
   const rushBuy = callbacks.onRushBuyActiveProduction;
   appendCurrentProduction(listContent, productionContext, rushBuy
-    ? occurrence => rerenderPanel(rushBuy(city.id, occurrence))
+    ? lifecycle.guard(occurrence => rerenderPanel(rushBuy(city.id, occurrence)))
     : undefined);
   appendProductionQueue(listContent, productionContext);
   if (cityWonderProject) {
@@ -551,6 +605,7 @@ export function createCityPanelView(
 
   hydrateLegendaryWonderIcons(panel);
   container.appendChild(panel);
+  lifecycle.markMounted();
 
   // This choice belongs to the owning empire, not the host city. Keep it scoped to
   // the active human player so a hot-seat handoff never exposes another player's
@@ -575,7 +630,7 @@ export function createCityPanelView(
       const button = createGameButton(label, 'secondary');
       button.dataset.circularMaterial = material;
       button.style.margin = '0 6px 6px 0';
-      button.addEventListener('click', () => callbacks.onChooseCircularManufacturingMaterial?.(material));
+      button.addEventListener('click', lifecycle.guard(() => callbacks.onChooseCircularManufacturingMaterial?.(material)));
       choiceSection.appendChild(button);
     }
     panel.insertBefore(choiceSection, panel.firstChild);
@@ -595,7 +650,10 @@ export function createCityPanelView(
     launchSection.appendChild(launchTitle);
     const launchButton = createGameButton('Prepare Strategic Launch', 'danger', { disabled: arsenal < 1 });
     launchButton.dataset.action = 'prepare-strategic-launch';
-    launchButton.addEventListener('click', () => callbacks.onPrepareStrategicLaunch?.(city.id));
+    launchButton.addEventListener('click', lifecycle.guard(() => {
+      if (arsenal < 1 || launchButton.disabled) return;
+      callbacks.onPrepareStrategicLaunch?.(city.id);
+    }));
     launchSection.appendChild(launchButton);
     if (arsenal < 1) {
       const launchReason = document.createElement('div');
@@ -624,7 +682,9 @@ export function createCityPanelView(
       helpText.style.cssText = 'font-size:11px;opacity:0.7;margin-bottom:8px;';
       tradeSection.appendChild(helpText);
 
-      const routeRows = buildCityRouteRows(state, city.id, callbacks.onSelectUnit, callbacks.onRouteControl);
+      const onSelectUnit = callbacks.onSelectUnit ? lifecycle.guard(callbacks.onSelectUnit) : undefined;
+      const onRouteControl = callbacks.onRouteControl ? lifecycle.guard(callbacks.onRouteControl) : undefined;
+      const routeRows = buildCityRouteRows(state, city.id, onSelectUnit, onRouteControl);
       if (routeRows) {
         tradeSection.appendChild(routeRows);
       } else {
@@ -653,7 +713,7 @@ export function createCityPanelView(
               const btn = createGameButton('Establish Route', 'primary');
               btn.style.fontSize = '11px';
               btn.style.padding = '4px 10px';
-              btn.addEventListener('click', () => callbacks.onEstablishRoute!(unit.id));
+              btn.addEventListener('click', lifecycle.guard(() => callbacks.onEstablishRoute!(unit.id)));
               row.appendChild(btn);
             }
             tradeSection.appendChild(row);
@@ -668,21 +728,6 @@ export function createCityPanelView(
       }
     }
   }
-
-  // Declare ref and teardown helper early so every close/switch/rerender path cancels the timer.
-  const frustrationRef: { timer: ReturnType<typeof setTimeout> | null } = { timer: null };
-  const cancelFrustrationTimer = () => {
-    if (frustrationRef.timer !== null) {
-      clearTimeout(frustrationRef.timer);
-      frustrationRef.timer = null;
-    }
-  };
-  const teardownPanel = () => {
-    cancelFrustrationTimer();
-    activeCityPanelCleanup.delete(panel);
-    panel.remove();
-  };
-  activeCityPanelCleanup.set(panel, teardownPanel);
 
   // Insert 📍 Find missing resources button into the locked section header
   if (lockedItems.some(item => item.missingResources.length > 0)) {
@@ -701,8 +746,7 @@ export function createCityPanelView(
         sectionHeader.appendChild(findBtn);
 
         findBtn.addEventListener('click', () => {
-          cancelFrustrationTimer();
-
+          if (!lifecycle.isActive()) return;
           const highlights: HexCoord[] = [];
           const toasts: Array<{ message: string; type: 'info' | 'warning' }> = [];
           const seenResources = new Set<ResourceType>();
@@ -747,9 +791,10 @@ export function createCityPanelView(
             }
           }
 
-          callbacks.onFindResources?.(highlights, toasts);
-          teardownPanel();
-          callbacks.onClose();
+          lifecycle.closeAndRun(() => {
+            callbacks.onFindResources?.(highlights, toasts);
+            callbacks.onClose();
+          });
         });
       }
     }
@@ -757,67 +802,48 @@ export function createCityPanelView(
 
   const rerenderPanel = (nextState: GameState | void = state, nextTab: CityPanelTab = currentTab) => {
     // A committed-state subscriber may already have replaced this element; its own instance owns rendering.
-    if (!panel.isConnected) return;
+    if (!lifecycle.isActive()) return;
     currentTab = nextTab;
-    // Cancel the frustration timer before destroying this panel instance.
-    cancelFrustrationTimer();
     const renderState = nextState ?? state;
     const refreshedCity = renderState.cities[city.id];
     if (!refreshedCity) {
-      teardownPanel();
-      callbacks.onClose();
+      lifecycle.closeAndRun(() => callbacks.onClose());
       return;
     }
 
-    teardownPanel();
+    lifecycle.teardown();
     createCityPanelView(container, refreshedCity, renderState, callbacks, nextTab, view);
   };
 
   view.update = (nextState: GameState) => {
-    if (!panel.isConnected) return;
     rerenderPanel(nextState, currentTab);
   };
   view.close = () => {
-    teardownPanel();
+    lifecycle.teardown();
   };
 
   // Locked-item frustration tip: suggest unlocking the top missing resource after 5 s.
   const actionableLocked = callbacks.onTip ? lockedItems.find(it => it.missingResources.length > 0) : undefined;
   if (actionableLocked && callbacks.onTip) {
     const onTip = callbacks.onTip;
-    const wasConnected = panel.isConnected;
-    frustrationRef.timer = setTimeout(() => {
-      frustrationRef.timer = null;
-      if (wasConnected ? !panel.isConnected : !container.contains(panel)) return;
+    lifecycle.setFrustrationTimer(setTimeout(() => {
+      lifecycle.setFrustrationTimer(null);
+      if (!lifecycle.isActive()) return;
       const resourceId = actionableLocked.missingResources[0];
       const tipId = `locked-frustration-${resourceId}`;
       if (SESSION_SHOWN_TIPS.has(tipId)) return;
       SESSION_SHOWN_TIPS.add(tipId);
       const resourceName = RESOURCE_DEFINITIONS.find(d => d.id === resourceId)?.name ?? String(resourceId);
       onTip(`To unlock ${actionableLocked.name}, you need ${resourceName}. Train an Expedition to find and claim a nearby deposit!`);
-    }, 5000);
+    }, 5000));
   }
 
-  byId('city-close')?.addEventListener('click', () => {
-    teardownPanel();
-    callbacks.onClose();
-  });
-
-  if (callbacks.onPrevCity) {
-    byId('city-prev')?.addEventListener('click', () => {
-      teardownPanel();
-      callbacks.onPrevCity!();
-    });
-  }
-  if (callbacks.onNextCity) {
-    byId('city-next')?.addEventListener('click', () => {
-      teardownPanel();
-      callbacks.onNextCity!();
-    });
-  }
+  byId('city-close')?.addEventListener('click', () => lifecycle.closeAndRun(() => callbacks.onClose()));
+  if (callbacks.onPrevCity) byId('city-prev')?.addEventListener('click', () => lifecycle.closeAndRun(() => callbacks.onPrevCity!()));
+  if (callbacks.onNextCity) byId('city-next')?.addEventListener('click', () => lifecycle.closeAndRun(() => callbacks.onNextCity!()));
 
   panel.querySelectorAll('.build-item').forEach(el => {
-    el.addEventListener('click', () => {
+    el.addEventListener('click', lifecycle.guard(() => {
       const itemId = (el as HTMLElement).dataset.itemId!;
       const wasIdle = city.productionQueue.length === 0;
       const nextState = callbacks.onBuild(city.id, itemId);
@@ -825,7 +851,7 @@ export function createCityPanelView(
       if (wasIdle && nextState) {
         view.element.querySelector<HTMLElement>('[data-current-production-summary]')?.focus();
       }
-    });
+    }));
   });
 
   const buildFilterButtons = Array.from(panel.querySelectorAll<HTMLButtonElement>('[data-build-filter]'));
@@ -836,6 +862,7 @@ export function createCityPanelView(
   let activeBuildFilter: 'all' | 'buildings' | 'units' = 'all';
 
   const applyBuildFilter = () => {
+    if (!lifecycle.isActive()) return;
     const query = (buildSearchInput?.value ?? '').trim().toLowerCase();
     for (const btn of buildFilterButtons) {
       const pressed = btn.dataset.buildFilter === activeBuildFilter;
@@ -864,30 +891,25 @@ export function createCityPanelView(
   };
 
   for (const btn of buildFilterButtons) {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', lifecycle.guard(() => {
       const filter = btn.dataset.buildFilter;
       if (filter === 'all' || filter === 'buildings' || filter === 'units') {
         activeBuildFilter = filter;
         applyBuildFilter();
       }
-    });
+    }));
   }
   buildSearchInput?.addEventListener('input', applyBuildFilter);
-  buildClearBtn?.addEventListener('click', () => {
+  buildClearBtn?.addEventListener('click', lifecycle.guard(() => {
     activeBuildFilter = 'all';
     if (buildSearchInput) buildSearchInput.value = '';
     applyBuildFilter();
     buildSearchInput?.focus();
-  });
+  }));
 
-  panel.querySelectorAll<HTMLElement>('[data-wonder-card]').forEach(el => {
-    el.addEventListener('click', () => {
-      callbacks.onOpenWonderPanel(city.id);
-      teardownPanel();
-    });
-  });
-
-  panel.querySelector<HTMLElement>('[data-locked-show-more]')?.addEventListener('click', () => {
+  const openWonderPanelAndClose = () => lifecycle.closeAndRun(() => callbacks.onOpenWonderPanel(city.id));
+  panel.querySelectorAll<HTMLElement>('[data-wonder-card]').forEach(el => el.addEventListener('click', openWonderPanelAndClose));
+  panel.querySelector<HTMLElement>('[data-locked-show-more]')?.addEventListener('click', lifecycle.guard(() => {
     const btn = panel.querySelector<HTMLElement>('[data-locked-show-more]');
     if (!btn) return;
     const hiddenItems = lockedItems.slice(LOCKED_SHOW_LIMIT);
@@ -895,21 +917,14 @@ export function createCityPanelView(
     for (const item of hiddenItems) appendLockedItem(rows, productionContext, toLockedView(item), true);
     btn.before(...rows.childNodes);
     btn.remove();
-  });
-
-  panel.querySelector<HTMLElement>('[data-open-wonder-panel]')?.addEventListener('click', () => {
-    callbacks.onOpenWonderPanel(city.id);
-    teardownPanel();
-  });
-
-  panel.querySelector<HTMLElement>('[data-open-active-wonder-journal]')?.addEventListener('click', () => {
-    callbacks.onOpenWonderPanel(city.id);
-    teardownPanel();
-  });
+  }));
+  panel.querySelector<HTMLElement>('[data-open-wonder-panel]')?.addEventListener('click', openWonderPanelAndClose);
+  panel.querySelector<HTMLElement>('[data-open-active-wonder-journal]')?.addEventListener('click', openWonderPanelAndClose);
 
   panel.querySelectorAll('[data-queue-action]').forEach(el => {
     el.addEventListener('click', event => {
       event.stopPropagation();
+      if (!lifecycle.isActive()) return;
       const action = (el as HTMLElement).dataset.queueAction;
       const index = Number((el as HTMLElement).dataset.queueIndex);
 
@@ -947,67 +962,59 @@ export function createCityPanelView(
   });
 
   panel.querySelectorAll<HTMLButtonElement>('[data-appease]').forEach(btn => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', lifecycle.guard(() => {
       if (btn.disabled) return;
-      const nextState = callbacks.onAppeaseFaction?.(city.id);
-      rerenderPanel(nextState);
-    });
+      rerenderPanel(callbacks.onAppeaseFaction?.(city.id));
+    }));
   });
 
   panel.querySelectorAll<HTMLButtonElement>('[data-set-levy]').forEach(btn => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', lifecycle.guard(() => {
       if (btn.disabled) return;
       const [cityId, mode] = btn.dataset.setLevy?.split(':') ?? [];
       if (!cityId || !mode) return;
-      const nextState = callbacks.onSetCityLevy?.(cityId, mode === 'on');
-      rerenderPanel(nextState);
-    });
+      rerenderPanel(callbacks.onSetCityLevy?.(cityId, mode === 'on'));
+    }));
   });
 
   panel.querySelectorAll<HTMLButtonElement>('[data-concede]').forEach(btn => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', lifecycle.guard(() => {
       if (btn.disabled) return;
-      const nextState = callbacks.onConcedeToMovement?.(city.id);
-      rerenderPanel(nextState);
-    });
+      rerenderPanel(callbacks.onConcedeToMovement?.(city.id));
+    }));
   });
 
   panel.querySelectorAll<HTMLButtonElement>('[data-quarantine-crisis]').forEach(btn => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', lifecycle.guard(() => {
       if (btn.disabled) return;
       const [crisisId, cityId] = btn.dataset.quarantineCrisis?.split(':') ?? [];
       if (!crisisId || !cityId) return;
-      const nextState = callbacks.onQuarantineCrisis?.(crisisId, cityId);
-      rerenderPanel(nextState);
-    });
+      rerenderPanel(callbacks.onQuarantineCrisis?.(crisisId, cityId));
+    }));
   });
 
   panel.querySelectorAll<HTMLButtonElement>('[data-remedy-crisis]').forEach(btn => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', lifecycle.guard(() => {
       if (btn.disabled) return;
       const [crisisId, cityId] = btn.dataset.remedyCrisis?.split(':') ?? [];
       if (!crisisId || !cityId) return;
-      const nextState = callbacks.onRemedyCrisis?.(crisisId, cityId);
-      rerenderPanel(nextState);
-    });
+      rerenderPanel(callbacks.onRemedyCrisis?.(crisisId, cityId));
+    }));
   });
 
   panel.querySelectorAll<HTMLButtonElement>('[data-empire-contain-crisis]').forEach(btn => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', lifecycle.guard(() => {
       if (btn.disabled) return;
-      const crisisId = btn.dataset.empireContainCrisis!;
-      const nextState = callbacks.onEmpireContainment?.(crisisId);
-      rerenderPanel(nextState);
-    });
+      rerenderPanel(callbacks.onEmpireContainment?.(btn.dataset.empireContainCrisis!));
+    }));
   });
 
   panel.querySelectorAll<HTMLElement>('[data-idle-mode]').forEach(btn => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', lifecycle.guard(() => {
       const raw = btn.dataset.idleMode;
       const mode = raw === 'gold' || raw === 'science' ? raw : null;
-      const nextState = callbacks.onSetIdleProduction?.(city.id, mode);
-      rerenderPanel(nextState);
-    });
+      rerenderPanel(callbacks.onSetIdleProduction?.(city.id, mode));
+    }));
   });
 
   // Tab switching
@@ -1060,8 +1067,8 @@ export function createCityPanelView(
     citizensView.textContent = '';
     citizensView.appendChild(createCityWorkSection(city, state.map, {
       state,
-      onSetCityFocus: (cityId, focus) => rerenderPanel(callbacks.onSetCityFocus?.(cityId, focus), 'citizens'),
-      onToggleWorkedTile: (cityId, coord, worked) => rerenderPanel(callbacks.onToggleWorkedTile?.(cityId, coord, worked), 'citizens'),
+      onSetCityFocus: lifecycle.guard((cityId, focus) => rerenderPanel(callbacks.onSetCityFocus?.(cityId, focus), 'citizens')),
+      onToggleWorkedTile: lifecycle.guard((cityId, coord, worked) => rerenderPanel(callbacks.onToggleWorkedTile?.(cityId, coord, worked), 'citizens')),
     }));
     citizensView.style.display = 'block';
     citizensTab.style.background = ACTIVE_BG;
@@ -1069,25 +1076,22 @@ export function createCityPanelView(
     citizensTab.setAttribute('aria-pressed', 'true');
   };
 
-  listTab.addEventListener('click', activateListTab);
-  districtsTab.addEventListener('click', activateDistrictsTab);
-  citizensTab.addEventListener('click', activateCitizensTab);
+  listTab.addEventListener('click', lifecycle.guard(activateListTab));
+  districtsTab.addEventListener('click', lifecycle.guard(activateDistrictsTab));
+  citizensTab.addEventListener('click', lifecycle.guard(activateCitizensTab));
 
   const firstBuild = listView.querySelector<HTMLButtonElement>('button.build-item:not(:disabled)');
   if (city.productionQueue.length === 0 && firstBuild) {
     const chooseBuild = createGameButton('Choose build', 'primary');
     chooseBuild.style.marginBottom = '12px';
-    chooseBuild.addEventListener('click', () => {
+    chooseBuild.addEventListener('click', lifecycle.guard(() => {
       activateListTab();
       firstBuild.focus();
-    });
+    }));
     panel.firstElementChild?.after(chooseBuild);
   }
 
-  wondersTab.addEventListener('click', () => {
-    callbacks.onOpenWonderPanel(city.id);
-    teardownPanel();
-  });
+  wondersTab.addEventListener('click', openWonderPanelAndClose);
 
   if (initialTab === 'districts') {
     activateDistrictsTab();
@@ -1100,7 +1104,7 @@ export function createCityPanelView(
   // Upgradeable units section — computed and rendered after rerenderPanel is defined
   // so click handlers can call rerenderPanel() to refresh after upgrade.
   if (callbacks.onUpgradeUnit) {
-    mountCityUpgradeSection(panel, city, state, productionCostContext, callbacks.onUpgradeUnit, rerenderPanel);
+    mountCityUpgradeSection(panel, city, state, productionCostContext, callbacks.onUpgradeUnit, rerenderPanel, lifecycle.isActive);
   }
 
   return view;

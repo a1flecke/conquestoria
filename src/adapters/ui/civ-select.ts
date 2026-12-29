@@ -23,6 +23,9 @@ export function createCivSelectPanel(
   callbacks: CivSelectCallbacks,
   options?: CivSelectOptions,
 ): HTMLElement {
+  container.querySelector('#civ-select')?.remove();
+  document.getElementById('civ-select')?.remove();
+
   const disabledCivs = options?.disabledCivs ?? [];
   const headerText = options?.headerText ?? 'Choose Your Civilization';
   const civDefinitions = options?.civDefinitions ?? CIV_DEFINITIONS;
@@ -34,6 +37,12 @@ export function createCivSelectPanel(
     subtitle: 'Each civilization has a distinct bonus that shapes your opening strategy.',
   });
   const panel = shell.surface;
+
+  type CivSelectState = 'active' | 'resolved';
+  let pickerState: CivSelectState = 'active';
+  let wasConnected = false;
+  const isMounted = (): boolean => (wasConnected ? panel.isConnected : container.contains(panel));
+  const isPickerActive = (): boolean => pickerState === 'active' && isMounted();
 
   let selectedCiv: string | null = null;
 
@@ -109,6 +118,7 @@ export function createCivSelectPanel(
     const clearBtn = createGameButton('Clear search', 'secondary');
     clearBtn.dataset.action = 'clear-civ-search';
     clearBtn.addEventListener('click', () => {
+      if (!isPickerActive()) return;
       activeSearchInput.value = '';
       applySearchFilter();
       activeSearchInput.focus();
@@ -137,7 +147,10 @@ export function createCivSelectPanel(
     }
   }
 
-  searchInput?.addEventListener('input', applySearchFilter);
+  searchInput?.addEventListener('input', () => {
+    if (!isPickerActive()) return;
+    applySearchFilter();
+  });
   for (const civ of civDefinitions) {
     // A real button, not a clickable div: a div with only a click handler cannot be focused or activated from the
     // keyboard, which left "Surprise Me" as the only way to pick a civilization without a pointer (#1459).
@@ -208,6 +221,7 @@ export function createCivSelectPanel(
     card.appendChild(traits);
 
     card.addEventListener('click', () => {
+      if (isDisabled || card.disabled || !isPickerActive()) return;
       selectedCiv = civ.id;
       for (const otherCard of cards) {
         otherCard.style.borderColor = 'transparent';
@@ -236,12 +250,6 @@ export function createCivSelectPanel(
     justifyContent: 'center',
   });
   shell.actions.appendChild(actionBar);
-
-  type CivSelectState = 'active' | 'resolved';
-  let pickerState: CivSelectState = 'active';
-  let wasConnected = false;
-  const isMounted = (): boolean => (wasConnected ? panel.isConnected : container.contains(panel));
-  const isPickerActive = (): boolean => pickerState === 'active' && isMounted();
 
   let cancelButton: HTMLButtonElement | null = null;
   if (callbacks.onCancel) {

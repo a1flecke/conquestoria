@@ -109,13 +109,26 @@ export function renderCityActionPreview(
   const btnRow = document.createElement('div');
   btnRow.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;';
 
+  type PreviewDecisionState = 'active' | 'resolved';
+  let decisionState: PreviewDecisionState = 'active';
+  let wasConnected = false;
+  const triggerOnce = (action: () => void): void => {
+    if (decisionState !== 'active') return;
+    if (!(wasConnected ? previewDiv.isConnected : container.contains(previewDiv))) {
+      decisionState = 'resolved';
+      return;
+    }
+    decisionState = 'resolved';
+    action();
+  };
+
   const actionButton = (id: string, label: string, background: string, onClick: () => void) => {
     const button = document.createElement('button');
     button.id = id;
     button.type = 'button';
     button.textContent = label;
     button.style.cssText = `flex:1;min-width:120px;min-height:44px;padding:8px 12px;border-radius:8px;background:${background};border:none;color:white;font-weight:bold;cursor:pointer;`;
-    button.addEventListener('click', onClick);
+    button.addEventListener('click', () => triggerOnce(onClick));
     btnRow.appendChild(button);
   };
 
@@ -147,11 +160,12 @@ export function renderCityActionPreview(
   cancelBtn.type = 'button';
   cancelBtn.textContent = 'Cancel';
   cancelBtn.style.cssText = 'flex:1;min-height:44px;padding:8px 12px;border-radius:8px;background:rgba(255,255,255,0.15);border:none;color:white;cursor:pointer;';
-  cancelBtn.addEventListener('click', callbacks.onCancel);
+  cancelBtn.addEventListener('click', () => triggerOnce(callbacks.onCancel));
   btnRow.appendChild(cancelBtn);
 
   previewDiv.appendChild(btnRow);
 
   container.innerHTML = '';
   container.appendChild(previewDiv);
+  wasConnected = previewDiv.isConnected;
 }
