@@ -202,4 +202,27 @@ describe('save repository: store, then repair', { timeout: simTimeout(2000) }, (
       expect(brokenResult.message).toContain('unit-rosters');
     }
   });
+
+  it('#2457: recovers from recoveryFallback when primary A/B generation fails canonical validation on boot', async () => {
+    const fallbackState = { ...structuredClone(state), turn: 5, commandSequence: 10 };
+    const fallbackEntry: StoredSaveEntry = {
+      state: fallbackState,
+      source: { id: 'autosave:a:5', kind: 'autosave' },
+      fromBackup: false,
+    };
+    const brokenPrimary: StoredSaveEntry = {
+      state: { ...structuredClone(state), turn: 6, commandSequence: -1 } as unknown as StoredSaveEntry['state'],
+      source: { id: 'autosave:a:6', kind: 'autosave' },
+      fromBackup: false,
+      recoveryFallback: fallbackEntry,
+    };
+    vi.mocked(store.loadMostRecentAutoSaveEntry).mockResolvedValue(brokenPrimary);
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    const recovered = await createSaveRepository(store).loadMostRecentAutoSaveEntry();
+
+    expect(recovered?.source).toEqual({ id: 'autosave:a:5', kind: 'autosave' });
+    expect(recovered?.state.turn).toBe(5);
+    expect(store.retireLegacyAutosave).toHaveBeenCalledOnce();
+  });
 });

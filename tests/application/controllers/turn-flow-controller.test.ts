@@ -1951,6 +1951,78 @@ describe('createTurnFlowController', () => {
       expect(testUiLayer.querySelector('#required-choice-panel')).toBeNull();
     });
   });
+
+  describe('#2457 (M1.3) — hot-seat handoff curtain, retry deduplication, and same-turn commandSequence', () => {
+    it('keeps the curtain up, preserves unpublished state, rejects repeated clicks, and advances commandSequence across same-turn handoff and retry', async () => {
+      document.body.replaceChildren();
+      const state = makeHotSeatFixture();
+      state.playthroughId = 'pt-handoff-m13';
+      state.commandSequence = 4;
+      const seatB = state.hotSeat!.players[1]!.slotId;
+      clearRequiredChoices(state, 'player');
+      clearRequiredChoices(state, seatB);
+
+      const savedSnapshots: Array<{ turn: number; currentPlayer: string; commandSequence: number | undefined }> = [];
+      let failNextSave = true;
+      vi.mocked(saveManager.autoSave).mockImplementation(async (saved: GameState) => {
+        savedSnapshots.push({
+          turn: saved.turn,
+          currentPlayer: saved.currentPlayer,
+          commandSequence: saved.commandSequence,
+        });
+        if (failNextSave) {
+          throw new DOMException('between-payload-and-pointer', 'AbortError');
+        }
+      });
+
+      const deps = baseDeps(state);
+      const published: GameState[] = [];
+      deps.session.subscribe(next => published.push(next));
+      const turnFlow = createTurnFlowController(deps);
+
+      await turnFlow.endTurn({ allowUnmovedUnits: true });
+      await flushMicrotasks(15);
+
+      // Curtain is up in error state; Bob's seat must NOT be unlocked and Bob's state must NOT be published.
+      expect(document.querySelector('#turn-handoff')).not.toBeNull();
+      expect(document.querySelector('#handoff-confirm')).toBeNull();
+      const retryBtn = document.querySelector<HTMLButtonElement>('[data-action="retry-handoff"]');
+      expect(retryBtn).not.toBeNull();
+      expect(published.every(snap => snap.currentPlayer === 'player')).toBe(true);
+      expect(savedSnapshots).toHaveLength(1);
+      expect(savedSnapshots[0]).toMatchObject({ turn: state.turn, currentPlayer: seatB });
+      expect(savedSnapshots[0]!.commandSequence).toBeGreaterThan(4);
+
+      // Repeated End Turn under the veil is a no-op and does not trigger another save.
+      await turnFlow.endTurn({ allowUnmovedUnits: true });
+      expect(savedSnapshots).toHaveLength(1);
+
+      // Allow save to succeed, then click Retry twice rapidly -> single retry unlocks Bob's seat.
+      failNextSave = false;
+      retryBtn!.click();
+      retryBtn!.click();
+      await flushMicrotasks(15);
+
+      expect(savedSnapshots).toHaveLength(2);
+      const confirmBtn = document.querySelector<HTMLButtonElement>('#handoff-confirm');
+      expect(confirmBtn).not.toBeNull();
+      expect(confirmBtn!.disabled).toBe(false);
+      expect(confirmBtn!.textContent).toContain('Bob');
+
+      // Open Bob's turn -> summary acknowledgement advances commandSequence further on the SAME turn.
+      confirmBtn!.click();
+      await flushMicrotasks(5);
+      const startBtn = document.querySelector<HTMLButtonElement>('#handoff-start');
+      expect(startBtn).not.toBeNull();
+      startBtn!.click();
+      await flushMicrotasks(15);
+
+      expect(savedSnapshots).toHaveLength(3);
+      expect(savedSnapshots[2]!.turn).toBe(state.turn);
+      expect(savedSnapshots[2]!.commandSequence).toBeGreaterThan(savedSnapshots[1]!.commandSequence!);
+      expect(deps.session.getState().currentPlayer).toBe(seatB);
+    });
+  });
 });
 
 function session_getState(deps: TurnFlowControllerDeps): GameState {

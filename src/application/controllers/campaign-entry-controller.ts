@@ -133,7 +133,11 @@ export function createCampaignEntryController(deps: CampaignEntryControllerDeps)
               viewerId,
               summary,
             );
-            deps.unpublished.adopt(acknowledgement.state, 'viewer-not-yet-revealed');
+            const acknowledgedState = {
+              ...acknowledgement.state,
+              commandSequence: (acknowledgement.state.commandSequence ?? 0) + 1,
+            };
+            deps.unpublished.adopt(acknowledgedState, 'viewer-not-yet-revealed');
             try {
               await deps.saves.autoSave(deps.session.getState());
             } catch (error) {

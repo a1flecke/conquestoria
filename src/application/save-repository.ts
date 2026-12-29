@@ -30,8 +30,21 @@ export function createSaveRepository(store: SaveStore): SaveRepository {
 
   function loaded(stored: StoredSaveEntry | undefined): LoadedSaveEntry | undefined {
     if (!stored) return undefined;
-    const state = repair(stored);
-    return state ? { state, source: stored.source } : undefined;
+    try {
+      const state = repair(stored);
+      if (state) return { state, source: stored.source };
+    } catch (primaryError) {
+      if (!stored.recoveryFallback) throw primaryError;
+      console.warn(
+        `[save] primary autosave ${stored.source.id} failed canonical validation; recovering fallback ${stored.recoveryFallback.source.id}:`,
+        primaryError instanceof Error ? primaryError.message : primaryError,
+      );
+      return loaded(stored.recoveryFallback);
+    }
+    if (stored.recoveryFallback) {
+      return loaded(stored.recoveryFallback);
+    }
+    return undefined;
   }
 
   async function loadMostRecentAutoSaveEntry(): Promise<LoadedSaveEntry | undefined> {

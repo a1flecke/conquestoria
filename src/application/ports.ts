@@ -324,6 +324,8 @@ export interface StoredSaveEntry {
   readonly state: GameState;
   readonly source: SaveEntrySource;
   readonly fromBackup: boolean;
+  /** Optional known-good prior A/B generation to recover if canonical validation rejects the primary entry (#2457). */
+  readonly recoveryFallback?: StoredSaveEntry;
 }
 
 export interface StoredSaveListing {

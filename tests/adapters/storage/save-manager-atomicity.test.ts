@@ -80,9 +80,11 @@ describe('save-manager atomic payload+meta over IndexedDB transactions (#1450)',
 
   it('prune is atomic and a failed prune does not fail (or lose) the committed autosave', async () => {
     for (let turn = 1; turn <= 5; turn++) await sm.autoSave(makeState(turn));
-    // 6th autosave: tx n = write ok, prune tx aborts.
-    const writeTx = idb.transactionCount();
-    idb.faults.abortAtCommit = (txIndex) => txIndex > writeTx ? new DOMException('x', 'AbortError') : undefined;
+    // 6th autosave: A/B commit + history write succeed, prune tx aborts.
+    idb.faults.abortAtCommit = (_txIndex, txKeys) =>
+      txKeys.some(key => key === 'autosave:pt-1:1' || key === 'meta:autosave:pt-1:1')
+        ? new DOMException('x', 'AbortError')
+        : undefined;
     await expect(sm.autoSave(makeState(6))).resolves.toBeUndefined();
     expect(keys().filter(k => k.startsWith('meta:'))).toHaveLength(6);
     expect(keys().filter(k => k.startsWith('autosave:'))).toHaveLength(6);
@@ -121,7 +123,8 @@ describe('save-manager atomic payload+meta over IndexedDB transactions (#1450)',
   it('retrying a failed end-of-round autosave stores one entry, and a finished game reloads finished', async () => {
     await sm.autoSave(makeState(5));
     const finished = { ...makeState(6), gameOver: true, gameOverReason: 'domination' as const };
-    failNthTx(idb.transactionCount());
+    idb.faults.abortAfterRequest = (_txIndex, _reqIndex, key) =>
+      key.startsWith('autosave-gen:pt-1:') ? new DOMException('quota', 'QuotaExceededError') : undefined;
     await expect(sm.autoSave(finished)).rejects.toThrow(/QuotaExceededError/);
     expect((await sm.loadMostRecentAutoSaveEntry())?.state.turn).toBe(5);
 
@@ -305,5 +308,311 @@ describe('#1988 real-IndexedDB counterparts for mocked save-manager behaviours',
     await Promise.all([writePromise, clearPromise]);
 
     expect(await sm.readDiagnosticsJournal()).toEqual([]);
+  });
+});
+
+describe('#2457 (M1.3) crash-safe A/B autosave generations, stale rejection, and boot recovery', () => {
+  let idb: FakeIdbHandle;
+  let localStore: Record<string, string>;
+  let sm: typeof import('../../helpers/saves');
+  let baseGame: import('@/core/types').GameState;
+
+  function makeLocalStorage() {
+    return {
+      getItem: (k: string) => localStore[k] ?? null,
+      setItem: (k: string, v: string) => { localStore[k] = v; },
+      removeItem: (k: string) => { delete localStore[k]; },
+    };
+  }
+
+  async function reopenFreshClient(): Promise<typeof import('../../helpers/saves')> {
+    vi.resetModules();
+    idb = createFakeIndexedDb(idb.committed);
+    vi.stubGlobal('indexedDB', idb.factory);
+    vi.stubGlobal('localStorage', makeLocalStorage());
+    sm = await import('../../helpers/saves');
+    return sm;
+  }
+
+  function makeState(
+    turn: number,
+    playthroughId = 'pt-ab',
+    overrides: Partial<import('@/core/types').GameState> = {},
+  ): import('@/core/types').GameState {
+    return {
+      ...structuredClone(baseGame),
+      turn,
+      playthroughId,
+      commandSequence: overrides.commandSequence ?? 0,
+      ...overrides,
+    };
+  }
+
+  beforeEach(async () => {
+    vi.resetModules();
+    idb = createFakeIndexedDb();
+    localStore = {};
+    vi.stubGlobal('indexedDB', idb.factory);
+    vi.stubGlobal('localStorage', makeLocalStorage());
+    sm = await import('../../helpers/saves');
+    const { createNewGame } = await import('@/engine/setup/game-state');
+    baseGame = createNewGame(undefined, 'm13-shared-seed', 'small');
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('alternates A/B generations, writes payload before small head pointer, and preserves same-turn N-1', async () => {
+    const writeLog: string[][] = [];
+    idb.faults.afterCommit = (_tx, ops) => {
+      writeLog.push(ops.map(op => `${op.kind}:${op.key}`));
+    };
+
+    await sm.autoSave(makeState(5, 'pt-ab', { commandSequence: 10, currentPlayer: 'player' }));
+    const head1 = idb.committed.get('autosave-head:pt-ab') as { activeSlot: string; generation: number; turn: number; commandSequence: number };
+    expect(head1).toMatchObject({ activeSlot: 'A', generation: 1, turn: 5, commandSequence: 10 });
+    expect(JSON.stringify(head1).length).toBeLessThan(1024);
+
+    // Same-turn hot-seat handoff (Turn 5, commandSequence 11) must write inactive slot B before head pointer.
+    writeLog.length = 0;
+    const secondSeat = Object.keys(baseGame.civilizations).find(id => id !== 'player') ?? 'player';
+    await sm.autoSave(makeState(5, 'pt-ab', { commandSequence: 11, currentPlayer: secondSeat }));
+
+    const genPutIdx = writeLog.findIndex(ops => ops.includes('put:autosave-gen:pt-ab:B'));
+    const headPutIdx = writeLog.findIndex(ops => ops.includes('put:autosave-head:pt-ab'));
+    expect(genPutIdx).toBeGreaterThanOrEqual(0);
+    expect(headPutIdx).toBeGreaterThan(genPutIdx);
+
+    const head2 = idb.committed.get('autosave-head:pt-ab') as { activeSlot: string; generation: number; turn: number; commandSequence: number };
+    expect(head2).toMatchObject({ activeSlot: 'B', generation: 2, turn: 5, commandSequence: 11 });
+    // Previous known-good generation A (same turn 5, seq 10) is still preserved intact.
+    const genA = idb.committed.get('autosave-gen:pt-ab:A') as { generation: number; commandSequence: number };
+    expect(genA).toMatchObject({ generation: 1, commandSequence: 10 });
+  });
+
+  it('injects failure before each put and between payload and pointer; fresh DB client recovers N-1 cleanly', async () => {
+    await sm.autoSave(makeState(5, 'pt-fault', { commandSequence: 10 }));
+
+    // 1. Fail BEFORE inactive payload put (autosave-gen:pt-fault:B)
+    idb.faults.throwOnRequest = (_tx, _req, key, kind) =>
+      kind === 'put' && key === 'autosave-gen:pt-fault:B' ? new DOMException('before-payload', 'QuotaExceededError') : undefined;
+    await expect(sm.autoSave(makeState(6, 'pt-fault', { commandSequence: 11 }))).rejects.toThrow(/QuotaExceededError/);
+    idb.faults.throwOnRequest = undefined;
+
+    let fresh = await reopenFreshClient();
+    expect((await fresh.loadMostRecentAutoSaveEntry())?.state.turn).toBe(5);
+
+    // 2. Fail BETWEEN payload put and head pointer put (payload B commits, pointer put aborts)
+    idb.faults.throwOnRequest = (_tx, _req, key, kind) =>
+      kind === 'put' && key === 'autosave-head:pt-fault' ? new DOMException('between-payload-and-pointer', 'AbortError') : undefined;
+    await expect(fresh.autoSave(makeState(6, 'pt-fault', { commandSequence: 11 }))).rejects.toThrow(/AbortError/);
+    idb.faults.throwOnRequest = undefined;
+
+    // Abandoned generation B exists on disk, but head still points to A (Turn 5).
+    expect(idb.committed.has('autosave-gen:pt-fault:B')).toBe(true);
+    fresh = await reopenFreshClient();
+    const recoveredNMinus1 = await fresh.loadMostRecentAutoSaveEntry();
+    expect(recoveredNMinus1?.state.turn).toBe(5);
+    expect(recoveredNMinus1?.state.commandSequence).toBe(10);
+
+    // Retry succeeds, overwrites abandoned B, commits head to B, and fresh client recovers N (Turn 6).
+    await expect(fresh.autoSave(makeState(6, 'pt-fault', { commandSequence: 11 }))).resolves.toBeUndefined();
+    fresh = await reopenFreshClient();
+    const recoveredN = await fresh.loadMostRecentAutoSaveEntry();
+    expect(recoveredN?.state.turn).toBe(6);
+    expect(recoveredN?.state.commandSequence).toBe(11);
+  });
+
+  it('keeps cleanup errors separate from commit failures and exposes committed Turn N after reopen', async () => {
+    await sm.autoSave(makeState(5, 'pt-cleanup', { commandSequence: 10 }));
+
+    // Let gen B + head pointer commit, then fail every subsequent post-commit history/cleanup write.
+    let headCommitted = false;
+    idb.faults.afterCommit = (_tx, ops) => {
+      if (ops.some(op => op.key === 'autosave-head:pt-cleanup')) {
+        headCommitted = true;
+      }
+    };
+    idb.faults.abortAtCommit = (_tx, keys) =>
+      headCommitted && keys.length > 0 ? new DOMException('cleanup-failed', 'AbortError') : undefined;
+
+    await expect(sm.autoSave(makeState(6, 'pt-cleanup', { commandSequence: 11 }))).resolves.toBeUndefined();
+    idb.faults.abortAtCommit = undefined;
+    idb.faults.afterCommit = undefined;
+
+    const fresh = await reopenFreshClient();
+    expect((await fresh.loadMostRecentAutoSaveEntry())?.state.turn).toBe(6);
+    const listed = await fresh.listSaves({ includeAutoSave: true });
+    expect(listed.some(meta => meta.gameId === 'pt-cleanup' && meta.turn === 6)).toBe(true);
+  });
+
+  it('rejects completion of stale writes even when turns match', async () => {
+    const secondSeat = Object.keys(baseGame.civilizations).find(id => id !== 'player') ?? 'player';
+    await sm.autoSave(makeState(5, 'pt-stale', { commandSequence: 12, currentPlayer: secondSeat }));
+
+    // Older commandSequence on the exact same turn 5 must be rejected.
+    await expect(
+      sm.autoSave(makeState(5, 'pt-stale', { commandSequence: 11, currentPlayer: 'player' })),
+    ).rejects.toThrow(/stale/i);
+
+    // Older turn must also be rejected.
+    await expect(
+      sm.autoSave(makeState(4, 'pt-stale', { commandSequence: 20, currentPlayer: 'player' })),
+    ).rejects.toThrow(/stale/i);
+
+    // Simulated concurrent head advance between payload put and pointer commit on the SAME turn & commandSequence.
+    let bumpedHead = false;
+    idb.faults.afterCommit = (_tx, ops) => {
+      if (!bumpedHead && ops.some(op => op.key === 'autosave-gen:pt-stale:B')) {
+        bumpedHead = true;
+        const currentHead = idb.committed.get('autosave-head:pt-stale') as Record<string, unknown>;
+        idb.committed.set('autosave-head:pt-stale', { ...currentHead, generation: Number(currentHead.generation) + 1 });
+      }
+    };
+    await expect(
+      sm.autoSave(makeState(5, 'pt-stale', { commandSequence: 12, currentPlayer: 'player' })),
+    ).rejects.toThrow(/stale/i);
+    idb.faults.afterCommit = undefined;
+
+    const fresh = await reopenFreshClient();
+    const loaded = await fresh.loadMostRecentAutoSaveEntry();
+    expect(loaded?.state.turn).toBe(5);
+    expect(loaded?.state.commandSequence).toBe(12);
+    expect(loaded?.state.currentPlayer).toBe(secondSeat);
+  });
+
+  it('recovers from active generation corruption, missing pointer, and torn pointer on fresh boot', async () => {
+    await sm.autoSave(makeState(5, 'pt-recover', { commandSequence: 10 }));
+    await sm.autoSave(makeState(6, 'pt-recover', { commandSequence: 11 }));
+
+    // 1. Corrupt active generation B -> boot falls back to valid generation A (Turn 5).
+    const activeGenB = structuredClone(idb.committed.get('autosave-gen:pt-recover:B')) as {
+      envelope: { checksum: string };
+    };
+    activeGenB.envelope.checksum = '00000000-corrupt';
+    idb.committed.set('autosave-gen:pt-recover:B', activeGenB);
+
+    let fresh = await reopenFreshClient();
+    expect((await fresh.loadMostRecentAutoSaveEntry())?.state.turn).toBe(5);
+
+    // Restore valid Turn 6, then test missing pointer recovery.
+    await fresh.autoSave(makeState(6, 'pt-recover', { commandSequence: 11 }));
+    idb.committed.delete('autosave-head:pt-recover');
+    fresh = await reopenFreshClient();
+    expect((await fresh.loadMostRecentAutoSaveEntry())?.state.turn).toBe(6);
+
+    // Test torn pointer recovery.
+    idb.committed.set('autosave-head:pt-recover', { formatVersion: 1, activeSlot: 'CORRUPT' });
+    fresh = await reopenFreshClient();
+    expect((await fresh.loadMostRecentAutoSaveEntry())?.state.turn).toBe(6);
+  });
+
+  it('never resurrects a deleted playthrough even if post-delete cleanup fails', async () => {
+    await sm.autoSave(makeState(5, 'pt-delete', { commandSequence: 10 }));
+
+    // Fail the best-effort cleanup transaction that runs after the tombstone commits.
+    let tombstoneCommitted = false;
+    idb.faults.afterCommit = (_tx, ops) => {
+      if (ops.some(op => op.kind === 'put' && op.key === 'autosave-head:pt-delete')) {
+        tombstoneCommitted = true;
+      }
+    };
+    idb.faults.abortAtCommit = (_tx, keys) =>
+      tombstoneCommitted && keys.some(k => k.startsWith('autosave-gen:pt-delete:'))
+        ? new DOMException('cleanup-abort', 'AbortError')
+        : undefined;
+
+    await expect(sm.deleteSaveEntry('autosave:pt-delete:5', 'autosave')).resolves.toBeUndefined();
+    idb.faults.abortAtCommit = undefined;
+    idb.faults.afterCommit = undefined;
+
+    // Even with leftover generation slot on disk, fresh DB boot respects tombstone and never resurrects pt-delete.
+    expect(idb.committed.has('autosave-gen:pt-delete:A')).toBe(true);
+    const fresh = await reopenFreshClient();
+    expect(await fresh.loadMostRecentAutoSaveEntry()).toBeUndefined();
+    expect(await fresh.hasAutoSave()).toBe(false);
+    expect(await fresh.listSaves({ includeAutoSave: true })).toEqual([]);
+  });
+
+  it('isolates two playthroughs sharing one seed under fault injection and concurrent handoffs', async () => {
+    const gameA5 = makeState(5, 'pt-seed-a', { commandSequence: 10, gameTitle: 'Empire Alpha' });
+    const gameB5 = makeState(5, 'pt-seed-b', { commandSequence: 10, gameTitle: 'Empire Beta' });
+    expect(gameA5.gameId).toBe(gameB5.gameId);
+
+    await Promise.all([sm.autoSave(gameA5), sm.autoSave(gameB5)]);
+
+    // Inject failure between payload and pointer ONLY for pt-seed-a while pt-seed-b advances to Turn 6.
+    idb.faults.throwOnRequest = (_tx, _req, key, kind) =>
+      kind === 'put' && key === 'autosave-head:pt-seed-a' ? new DOMException('a-pointer-fail', 'AbortError') : undefined;
+
+    const results = await Promise.allSettled([
+      sm.autoSave(makeState(6, 'pt-seed-a', { commandSequence: 11, gameTitle: 'Empire Alpha' })),
+      sm.autoSave(makeState(6, 'pt-seed-b', { commandSequence: 11, gameTitle: 'Empire Beta' })),
+    ]);
+    idb.faults.throwOnRequest = undefined;
+
+    expect(results[0]?.status).toBe('rejected');
+    expect(results[1]?.status).toBe('fulfilled');
+
+    const fresh = await reopenFreshClient();
+    const epics = await fresh.listSaveEpics();
+    const epicA = epics.find(e => e.gameId === 'pt-seed-a');
+    const epicB = epics.find(e => e.gameId === 'pt-seed-b');
+    expect(epicA?.latestTurn).toBe(5);
+    expect(epicB?.latestTurn).toBe(6);
+    expect((await fresh.loadMostRecentAutoSaveEntry())?.state.playthroughId).toBe('pt-seed-b');
+    expect((await fresh.loadGame('autosave:pt-seed-a:5'))?.turn).toBe(5);
+  });
+
+  it('rejects before committing the head pointer when read-back validation of the inactive generation fails', async () => {
+    await sm.autoSave(makeState(5, 'pt-readback', { commandSequence: 10 }));
+
+    // Corrupt inactive slot B immediately after its put commits, before read-back validation runs.
+    let corruptedOnce = false;
+    idb.faults.afterCommit = (_tx, ops) => {
+      if (!corruptedOnce && ops.some(op => op.key === 'autosave-gen:pt-readback:B')) {
+        corruptedOnce = true;
+        const stored = structuredClone(idb.committed.get('autosave-gen:pt-readback:B')) as {
+          envelope: { checksum: string };
+        };
+        stored.envelope.checksum = 'bad-readback-checksum';
+        idb.committed.set('autosave-gen:pt-readback:B', stored);
+      }
+    };
+
+    await expect(sm.autoSave(makeState(6, 'pt-readback', { commandSequence: 11 }))).rejects.toThrow(/failed validation/i);
+    idb.faults.afterCommit = undefined;
+
+    const head = idb.committed.get('autosave-head:pt-readback') as { activeSlot: string; turn: number };
+    expect(head).toMatchObject({ activeSlot: 'A', turn: 5 });
+
+    const fresh = await reopenFreshClient();
+    expect((await fresh.loadMostRecentAutoSaveEntry())?.state.turn).toBe(5);
+  });
+
+  it('preserves rename, manual slots, partial turn delete, and explicit older-checkpoint load across fresh reopen', async () => {
+    await sm.autoSave(makeState(5, 'pt-ops', { commandSequence: 10, gameTitle: 'Ops Run' }));
+    await sm.autoSave(makeState(6, 'pt-ops', { commandSequence: 11, gameTitle: 'Ops Run' }));
+    await sm.saveGame('manual-1', 'Before Siege', makeState(5, 'pt-ops', { commandSequence: 9, gameTitle: 'Ops Run' }));
+    await sm.renameSave('manual-1', 'Renamed Siege');
+
+    // Deleting Turn 6 leaves Turn 5 as the active A/B head and history entry.
+    await sm.deleteSaveEntry('autosave:pt-ops:6', 'autosave');
+    let fresh = await reopenFreshClient();
+    expect((await fresh.loadMostRecentAutoSaveEntry())?.state.turn).toBe(5);
+    const manualList = await fresh.listSaves({ includeAutoSave: false });
+    expect(manualList.find(s => s.id === 'manual-1')?.name).toBe('Renamed Siege');
+
+    // Explicitly loading the older manual checkpoint (cmdSeq 9) allows playing forward from it (cmdSeq 10 on Turn 5).
+    const loadedManual = await fresh.loadSaveEntry({ id: 'manual-1', kind: 'manual' });
+    expect(loadedManual?.state.turn).toBe(5);
+    expect(loadedManual?.state.commandSequence).toBe(9);
+    await expect(fresh.autoSave(makeState(5, 'pt-ops', { commandSequence: 9, gameTitle: 'Ops Run' }))).resolves.toBeUndefined();
+
+    fresh = await reopenFreshClient();
+    expect((await fresh.loadMostRecentAutoSaveEntry())?.state.commandSequence).toBe(9);
   });
 });
