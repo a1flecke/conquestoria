@@ -2,13 +2,12 @@ import type { City, GameMap, GameState, HexTile, Unit } from '@/core/types';
 import type { HexCoord } from '@/kernel/hex';
 import type { LastSeenTilePresentation, LastSeenUnitPresentation, VisibilityMap } from './visibility.types';
 import { getMajorCiv, resolveCivDefinition, withMajorCiv } from '@/domain/civs';
-import { getBeastHabitat, isSpyUnitType, UNIT_DEFINITIONS } from '@/domain/roster';
+import { isSpyUnitType, UNIT_DEFINITIONS } from '@/domain/roster';
 import { mapTileCoordKeys, mapTileKeys } from '@/domain/world';
 import { hexKey, mapDistance, wrapHexCoord } from '@/kernel/hex-utils';
-import { BEAST_OWNER } from '@/kernel/owner-kind';
 import { entryOf, requireIndex } from '@/kernel/record-entry';
 import { projectUnitForPlayer } from './apparent-units.queries';
-import { isSubmarineType, isUnitConcealedFrom } from './concealment.queries';
+import { isHabitatConcealableBeast, isSubmarineType, isUnitConcealedFrom } from './concealment.queries';
 import {
   createLastSeenTilePresentation,
   createTilePresentation,
@@ -54,14 +53,15 @@ interface LastSeenMoveBaseline {
 }
 
 const lastSeenBaselineByVisibility = new WeakMap<VisibilityMap, LastSeenMoveBaseline>();
-const ownKeyedMapCache = new WeakMap<GameMap['tiles'], boolean>();
+const ownKeyedMapCache = new WeakMap<object, boolean>();
 
-function isOwnKeyedMap(tiles: GameMap['tiles']): boolean {
+function isOwnKeyedMap(tiles: Readonly<Record<string, { readonly coord?: HexCoord }>>): boolean {
   const cached = ownKeyedMapCache.get(tiles);
   if (cached !== undefined) return cached;
   let allOwnKeyed = true;
   for (const [key, tile] of Object.entries(tiles)) {
-    if (hexKey(tile.coord) !== key) {
+    const coord = tile.coord;
+    if (!coord || hexKey(coord) !== key) {
       allOwnKeyed = false;
       break;
     }
@@ -104,7 +104,7 @@ function buildBaselineIndexes(
       sensitiveForeignUnits.push({ tileKey: key, position: unit.position, kind: 'submarine' });
       continue;
     }
-    if (unit.owner === BEAST_OWNER && getBeastHabitat(unit.type)?.concealedInHabitat) {
+    if (isHabitatConcealableBeast(unit)) {
       sensitiveForeignUnits.push({ tileKey: key, position: unit.position, kind: 'beast' });
       continue;
     }
