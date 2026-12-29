@@ -158,6 +158,53 @@ Targeted feedback and full workloads are budgeted separately (`AI_COMPARATIVE_TI
 | Full workload | `single-full-seed-300r` | ≤ 240 s | Uninterrupted 300-round single-seed campaign on 1 worker |
 | Full workload | `ci-critical-path-5-shards` | ≤ 240 s | Median slowest shard over ≥ 3 successful `main` CI runs with all 5 shards |
 
+### Early, middle and late campaign window replays (#2445)
+
+To inspect AI decisions in populated mid- and late-game worlds without simulating the opening on every edit, capture
+independent boundary snapshots once after rounds 45, 145 and 295 of an uninterrupted campaign and replay the three
+5-round windows (`46–50`, `146–150`, `296–300`) independently or in any order:
+
+```sh
+# 1. Capture boundary snapshots once (generation cost is reported separately from replay time):
+./scripts/run-ai-window-replay.sh --capture
+
+# 2. Replay warm windows on the same revision (strict state/trace/ordered-event parity):
+./scripts/run-ai-window-replay.sh
+
+# 3. Compare modified AI/game code against a frozen compatible-schema baseline:
+./scripts/run-ai-window-replay.sh --mode compare-changed-code
+
+# 4. Run a subset or reversed order independently:
+./scripts/run-ai-window-replay.sh --windows late,mid,early
+```
+
+Snapshot packs live under `.vite/campaign-windows/<seed>/` (gitignored) with `manifest.json` plus one `.v8` payload
+per window (`early-after-45.v8`, `mid-after-145.v8`, `late-after-295.v8`). Each manifest records `sourceRevision`,
+`fingerprint` (hashing `src/`, `tests/helpers/` corpus inputs, and simulation harness files), `saveSchemaVersion`,
+`harnessVersion`, `v8Version`, full scenario settings, RNG state version, per-payload SHA-256 checksums, expected
+per-round deterministic `stateDigest` / `tracesDigest` / `eventsDigest`, and separated `generation` cost.
+
+- **`reproduce-baseline` (default)**: requires matching `sourceRevision`, `fingerprint`, `saveSchemaVersion`,
+  `harnessVersion`, `v8Version`, and checksums, and asserts exact uninterrupted parity on `GameState`,
+  `AIDecisionTrace[]`, and ordered `EventBus` events at every replayed round.
+- **`compare-changed-code`**: still rejects corrupt payloads, checksum mismatches, and incompatible `saveSchemaVersion`
+  / `harnessVersion` / `v8Version`, but permits `fingerprint` or `sourceRevision` drift so a developer can test changed
+  AI logic against frozen populated states while printing a stale-baseline warning.
+- **When a fresh full campaign is required**: regenerate with `--capture` (or run `yarn test:ai-long`) whenever a change
+  alters map generation, start placement, save schema, economy/tech pacing, or earlier-round decisions whose cumulative
+  effect would produce a different mid-/late-game world.
+- **Partial evidence only**: every replay report marks `partialEvidence: true`, `satisfiesFullCampaignGate: false`, and
+  `interveningRoundsVerified: false`. A window replay is an explicit local diagnostic only (isolated under
+  `tests/simulation/long-horizon/` and `vitest.long-horizon.config.ts`) and can never satisfy a full campaign gate.
+
+Measured on the same 4-core Linux x64 host (Node `v26.4.0`, `lh-explorer-small`, 1 worker, `N=3` warm runs, `queueWait=0 s`):
+
+| Workload | Cache / Mode | N | Outer Wall (med / max) | Vitest Duration (med) | Startup / Import / Restore / Replay | Workload at round 300 |
+| --- | --- | ---: | ---: | ---: | --- | --- |
+| Full 300-round `lh-explorer-small` (#2444) | cold / warm | 3 | 216.80 s / 221.12 s | 214.17 s / 218.44 s | 2.63 s / 6.30 s / 0 ms / 207.90 s | 111–165 units, 21–23 cities |
+| One-time pack capture (`--capture`) | miss (generation) | 1 | ~274 s | 271.60 s | generation `253.54 s`, then warm verify `10.79 s` | 165 units, 23 cities |
+| **3×5-round window replay (`46–50`, `146–150`, `296–300`)** | **warm (`reproduce-baseline`)** | **3** | **16.02 s / 16.88 s** (`13.5×–13.8×` faster) | **13.46 s** | **2.56 s / 1.85 s (transform 1.02 s) / 55.2 ms / 11.12 s** | **165 units, 23 cities** (`MATCH`) |
+
 ### CI test time (#1934, #2444)
 
 CI test time is measured from CI's own shard evidence, never a local run. Download at least three successful `main`

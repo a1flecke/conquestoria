@@ -50,9 +50,9 @@ export function scenarioBySeed(seed: string): LongHorizonScenario {
   return scenario;
 }
 
-function toCampaignOptions(
+export function toCampaignOptions(
   scenario: LongHorizonScenario,
-  extra: Partial<AICampaignOptions>,
+  extra: Partial<AICampaignOptions> = {},
 ): AICampaignOptions {
   const base: AISimulationOptions = {
     seed: scenario.mapSeed ?? scenario.seed,

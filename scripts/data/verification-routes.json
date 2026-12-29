@@ -88,6 +88,11 @@
       "reason": "One test file (tests/simulation/ai-playability.test.ts), so one Vitest worker, under a 300 s runaway ceiling."
     },
     {
+      "route": "scripts/run-ai-window-replay.sh",
+      "admission": "scheduler",
+      "reason": "Explicit-run campaign window replay diagnostic (#2445) for early/mid/late 5-round windows on one worker, admitted through run-with-capacity-slot.sh."
+    },
+    {
       "route": "scripts/run-ci-test-shard.mjs",
       "admission": "ci-only",
       "reason": "One quarter of the full suite on a GitHub runner (test:ci:shard-a..d in the deploy workflow); not a local tier."
