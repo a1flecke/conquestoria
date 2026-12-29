@@ -19,6 +19,7 @@ export function createPirateWatersPanel(
   callbacks: PirateWatersCallbacks,
 ): HTMLElement {
   container.querySelector('#pirate-waters-panel')?.remove();
+  document.getElementById('pirate-waters-panel')?.remove();
   const panel = document.createElement('section');
   panel.id = 'pirate-waters-panel';
   panel.setAttribute('role', 'dialog');
@@ -73,6 +74,7 @@ export function createPirateWatersPanel(
     let activeFilter: PirateListFilter = 'all';
 
     const applyFilter = (next: PirateListFilter): void => {
+      if (!isPanelActive()) return;
       activeFilter = next;
       for (const btn of filterButtons) {
         const isActive = btn.dataset.pirateFilter === activeFilter;

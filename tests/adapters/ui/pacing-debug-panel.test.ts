@@ -24,4 +24,26 @@ describe('pacing-debug-panel', () => {
 
     expect(panel.textContent).toContain('Digital Surveillance');
   });
+
+  it('deduplicates across document containers and ignores retained Show All clicks after removal', () => {
+    const state = createNewGame(undefined, 'pacing-debug-stale-seed', 'small');
+    const firstContainer = document.createElement('div');
+    const secondContainer = document.createElement('div');
+    document.body.append(firstContainer, secondContainer);
+    try {
+      const firstPanel = createPacingDebugPanel(firstContainer, state);
+      const staleShowAll = firstPanel.querySelector<HTMLButtonElement>('[data-action="show-all-audit"]')!;
+
+      createPacingDebugPanel(secondContainer, state);
+      expect(document.querySelectorAll('#pacing-debug-panel')).toHaveLength(1);
+      expect(firstContainer.querySelector('#pacing-debug-panel')).toBeNull();
+
+      staleShowAll.click();
+      expect(firstContainer.querySelector('#pacing-debug-panel')).toBeNull();
+      expect(document.querySelectorAll('#pacing-debug-panel')).toHaveLength(1);
+    } finally {
+      firstContainer.remove();
+      secondContainer.remove();
+    }
+  });
 });

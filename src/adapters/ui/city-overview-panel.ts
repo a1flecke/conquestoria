@@ -25,6 +25,7 @@ export function createCityOverviewPanel(
   callbacks: CityOverviewPanelCallbacks,
 ): HTMLDivElement {
   container.querySelector('#city-overview-panel')?.remove();
+  document.getElementById('city-overview-panel')?.remove();
   let sortKey: SortKey = 'unrest';
   let filterKey: FilterKey = 'all';
   const panel = document.createElement('div');
@@ -127,7 +128,11 @@ export function createCityOverviewPanel(
       const btn = createGameButton(label, filterKey === key ? 'primary' : 'secondary');
       btn.dataset.cityFilter = key;
       btn.setAttribute('aria-pressed', String(filterKey === key));
-      btn.addEventListener('click', () => { filterKey = key; render(); });
+      btn.addEventListener('click', () => {
+        if (!isPanelActive()) return;
+        filterKey = key;
+        render();
+      });
       filterRow.appendChild(btn);
     });
     panel.appendChild(filterRow);
@@ -143,7 +148,11 @@ export function createCityOverviewPanel(
             ? 'Sort: Population'
             : 'Sort: Production';
       const btn = createGameButton(label, sortKey === key ? 'primary' : 'secondary');
-      btn.addEventListener('click', () => { sortKey = key; render(); });
+      btn.addEventListener('click', () => {
+        if (!isPanelActive()) return;
+        sortKey = key;
+        render();
+      });
       sortRow.appendChild(btn);
     });
     panel.appendChild(sortRow);

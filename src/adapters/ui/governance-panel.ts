@@ -94,6 +94,7 @@ export function createGovernancePanel(
   let activeFilter: GovernanceFilter = 'all';
 
   const applyFilter = (next: GovernanceFilter): void => {
+    if (!isPanelActive()) return;
     activeFilter = next;
     for (const btn of filterButtons) {
       const active = btn.dataset.governanceFilter === activeFilter;

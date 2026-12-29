@@ -467,4 +467,42 @@ describe('city overview outliner filters, empire totals, and map focus (#1932)',
     expect(secondAppease).not.toHaveBeenCalled();
     expect(secondOpen).not.toHaveBeenCalled();
   });
+
+  it('deduplicates across document containers and ignores retained filter or sort clicks after close', () => {
+    const state = makeFixtureState({
+      cities: [
+        { id: 'c1', owner: 'player', name: 'Alpha', population: 6, unrestLevel: 0 },
+        { id: 'c2', owner: 'player', name: 'Beta', population: 4, unrestLevel: 1 },
+      ],
+    });
+    const firstContainer = document.createElement('div');
+    const secondContainer = document.createElement('div');
+    document.body.append(firstContainer, secondContainer);
+    try {
+      const callbacks = { onOpenCity: vi.fn(), onAppeaseFaction: vi.fn(), onConcedeToMovement: vi.fn(), onClose: vi.fn() };
+      const firstPanel = createCityOverviewPanel(firstContainer, state, callbacks);
+      const staleIdleFilter = firstPanel.querySelector<HTMLButtonElement>('[data-city-filter="idle"]')!;
+      const staleSortBtn = Array.from(firstPanel.querySelectorAll<HTMLButtonElement>('button')).find(b => b.textContent === 'Sort: Name')!;
+
+      const secondPanel = createCityOverviewPanel(secondContainer, state, callbacks);
+      expect(document.querySelectorAll('#city-overview-panel')).toHaveLength(1);
+      expect(firstContainer.querySelector('#city-overview-panel')).toBeNull();
+
+      // Retained filter/sort clicks on replaced panel must not resurrect it into firstContainer.
+      staleIdleFilter.click();
+      staleSortBtn.click();
+      expect(firstContainer.querySelector('#city-overview-panel')).toBeNull();
+
+      // Retained filter clicks after closing secondPanel must not rerender or mutate filter state.
+      const secondIdleFilter = secondPanel.querySelector<HTMLButtonElement>('[data-city-filter="idle"]')!;
+      const closeBtn = Array.from(secondPanel.querySelectorAll<HTMLButtonElement>('button')).find(b => b.textContent === '✕')!;
+      closeBtn.click();
+      expect(callbacks.onClose).toHaveBeenCalledTimes(1);
+      secondIdleFilter.click();
+      expect(secondIdleFilter.getAttribute('aria-pressed')).toBe('false');
+    } finally {
+      firstContainer.remove();
+      secondContainer.remove();
+    }
+  });
 });

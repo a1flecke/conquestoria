@@ -520,14 +520,14 @@ function buildMainView(
     type DiagnosticsExportState = 'idle' | 'exporting';
     let exportState: DiagnosticsExportState = 'idle';
     diagnosticsBtn.addEventListener('click', () => {
-      if (exportState !== 'idle') return;
+      if (!viewActive || exportState !== 'idle' || !container.contains(diagnosticsBtn)) return;
       exportState = 'exporting';
       diagnosticsBtn.disabled = true;
       diagnosticsStatus.textContent = 'Exporting diagnostics…';
       diagnosticsStatus.hidden = false;
       void exportDiagnostics()
         .then(result => {
-          if (!container.contains(diagnosticsBtn)) return;
+          if (!viewActive || !container.contains(diagnosticsBtn)) return;
           if (result.status === 'success') {
             diagnosticsStatus.textContent = 'Diagnostics exported.';
           } else if (result.status === 'cancelled') {
@@ -538,12 +538,12 @@ function buildMainView(
           }
         })
         .catch(() => {
-          if (!container.contains(diagnosticsBtn)) return;
+          if (!viewActive || !container.contains(diagnosticsBtn)) return;
           diagnosticsStatus.textContent = 'Could not export diagnostics.';
         })
         .finally(() => {
           exportState = 'idle';
-          if (container.contains(diagnosticsBtn)) {
+          if (viewActive && container.contains(diagnosticsBtn)) {
             diagnosticsBtn.disabled = false;
           }
         });
@@ -560,28 +560,54 @@ function buildMainView(
     marginTop: '14px',
   });
 
+  const isMainViewLive = (): boolean => viewActive && container.contains(panel);
+  const viewCallbacks: PauseMenuCallbacks = {
+    ...callbacks,
+    get audioSettings() { return callbacks.audioSettings; },
+    get supplyWarningPreference() { return callbacks.supplyWarningPreference; },
+    get superweaponsPreference() { return callbacks.superweaponsPreference; },
+    onChangeSupplyWarningPreference: preference => {
+      if (!isMainViewLive()) return;
+      callbacks.onChangeSupplyWarningPreference(preference);
+    },
+    onChangeSuperweaponsPreference: preference => {
+      if (!isMainViewLive()) return;
+      callbacks.onChangeSuperweaponsPreference(preference);
+    },
+    onAudioSettingChange: (key, value) => {
+      if (!isMainViewLive()) return;
+      callbacks.onAudioSettingChange(key, value);
+    },
+  };
+
   const opponentSection = buildOpponentChallengeSettings(
-    callbacks,
+    viewCallbacks,
     options.announcement,
-    options.onOpponentChallengeSelect,
+    challenge => {
+      if (!isMainViewLive()) return;
+      options.onOpponentChallengeSelect(challenge);
+    },
   );
   opponentSection.dataset.pauseSection = 'difficulty';
 
   const personalSection = buildPersonalChallengeSettings(
-    callbacks,
+    viewCallbacks,
     options.personalAnnouncement,
-    options.onPersonalChallengeSelect,
+    challenge => {
+      if (!isMainViewLive()) return;
+      options.onPersonalChallengeSelect(challenge);
+    },
   );
   personalSection.dataset.pauseSection = 'difficulty';
 
   // Spec 3: per-channel audio settings
-  const audioSection = buildAudioSettings(callbacks);
+  const audioSection = buildAudioSettings(viewCallbacks);
   audioSection.dataset.pauseSection = 'audio';
 
   // #544 MR2: supply warning delivery preference & #545 MR7: superweapons
-  const supplySection = buildSupplyWarningSettings(callbacks);
+  const supplySection = buildSupplyWarningSettings(viewCallbacks);
   supplySection.dataset.pauseSection = 'gameplay';
-  const superweaponsSection = buildSuperweaponsSettings(callbacks);
+  const superweaponsSection = buildSuperweaponsSettings(viewCallbacks);
   superweaponsSection.dataset.pauseSection = 'gameplay';
 
   // #1995: the device-local save-check log, readable so a broken save can be reported.
@@ -627,7 +653,10 @@ function buildMainView(
     btn.style.borderRadius = '999px';
     btn.style.padding = '0 12px';
     btn.style.fontSize = '12px';
-    btn.addEventListener('click', () => applyFilter(def.id));
+    btn.addEventListener('click', () => {
+      if (!isMainViewLive()) return;
+      applyFilter(def.id);
+    });
     filterBar.appendChild(btn);
     filterButtons.push(btn);
   }
@@ -732,6 +761,7 @@ function renderPauseMenu(
   callbacks: PauseMenuCallbacks,
   viewState: PauseMenuViewState,
 ): HTMLElement {
+  container.querySelector('#pause-menu')?.remove();
   document.getElementById('pause-menu')?.remove();
 
   const overlay = document.createElement('div');
