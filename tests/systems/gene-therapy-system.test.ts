@@ -5,7 +5,7 @@ import { isGeneTherapyEligibleUnitType } from '@/domain/roster';
 import { applyResearchCompletionConsequences, chargeUnitsOnGeneTherapyResearch } from '@/domain/cities/tech-completion.commands';
 import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, published } from '@/kernel/event-bus';
 import type { GameState, Unit } from '@/core/types';
 
 function makeUnit(overrides: Partial<Unit> & { id: string; type: Unit['type']; owner: string }): Unit {
@@ -136,7 +136,7 @@ describe('applyResearchCompletionConsequences', () => {
       ['warrior1'],
     );
 
-    const result = applyResearchCompletionConsequences(state, 'p1', 'gene-therapy', new EventBus());
+    const result = published(new EventBus(), applyResearchCompletionConsequences(state, 'p1', 'gene-therapy'));
 
     expect(fixtureValue(result.units.warrior1).geneTherapyReady).toBe(true);
   });
@@ -287,14 +287,14 @@ describe('applyGeneTherapyRecharge', () => {
     const bus = new EventBus();
     const emitted: string[] = [];
     bus.on('tech:completed', ({ techId }) => emitted.push(techId));
-    expect(applyResearchCompletionConsequences(eliminated, 'p1', 'gene-therapy', bus)).toBe(eliminated);
-    expect(applyResearchGain(eliminated, 'p1', 100, bus)).toBe(eliminated);
+    expect(published(bus, applyResearchCompletionConsequences(eliminated, 'p1', 'gene-therapy'))).toBe(eliminated);
+    expect(published(bus, applyResearchGain(eliminated, 'p1', 100))).toBe(eliminated);
     expect(emitted).toEqual([]);
 
-    expect(applyResearchGain(state, 'p1', 0, bus)).toBe(state);
-    expect(applyResearchGain(state, 'p1', -25, bus)).toBe(state);
-    expect(applyResearchGain(state, 'p1', Number.NaN, bus)).toBe(state);
-    expect(applyResearchGain(state, 'p1', Number.POSITIVE_INFINITY, bus)).toBe(state);
+    expect(published(bus, applyResearchGain(state, 'p1', 0))).toBe(state);
+    expect(published(bus, applyResearchGain(state, 'p1', -25))).toBe(state);
+    expect(published(bus, applyResearchGain(state, 'p1', Number.NaN))).toBe(state);
+    expect(published(bus, applyResearchGain(state, 'p1', Number.POSITIVE_INFINITY))).toBe(state);
   });
 
   it('does not save strength-0 civilians with stale geneTherapyReady and skips dead units on charge/recharge', async () => {

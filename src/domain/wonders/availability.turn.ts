@@ -5,7 +5,7 @@ import {
   getLegendaryWonderDefinitions,
   type LegendaryWonderDefinition,
 } from '@/domain/production';
-import { EventBus } from '@/kernel/event-bus';
+import type { CommandOutcome, PendingEvent } from '@/kernel/event-bus';
 import { scrapLegendaryWonderConstruction } from './construction.commands';
 import {
   evaluateLegendaryWonderEligibility,
@@ -20,7 +20,8 @@ import {
 } from './project-table.queries';
 import { syncLegendaryWonderQuestSteps } from './quest-progress.queries';
 
-export function reconcileLegendaryWonderAvailability(state: GameState, bus: EventBus): GameState {
+export function reconcileLegendaryWonderAvailability(state: GameState): CommandOutcome<GameState> {
+  const events: PendingEvent[] = [];
   let nextState = state;
   for (const [projectId, rawProject] of Object.entries(state.legendaryWonderProjects ?? {})) {
     if (rawProject.phase !== 'building') continue;
@@ -36,35 +37,35 @@ export function reconcileLegendaryWonderAvailability(state: GameState, bus: Even
       continue;
     }
     if (completedBy && completedBy.ownerId !== project.ownerId) {
-      bus.emit('wonder:legendary-lost', {
+      events.push({ type: 'wonder:legendary-lost', data: {
         civId: project.ownerId,
         cityId: project.cityId,
         wonderId: project.wonderId,
         goldRefund: Math.floor(getEffectiveLegendaryWonderInvestment(nextState, project) / 2),
         transferableProduction: 0,
-      });
+      } });
       nextState = scrapLegendaryWonderConstruction(nextState, projectId, 'rival-completed');
       continue;
     }
     const eligibility = getLegendaryWonderEligibility(nextState, project.ownerId, project.cityId, definition);
     if (eligibility.blockers.some(blocker => blocker.kind === 'resource')) {
-      bus.emit('wonder:legendary-lost', {
+      events.push({ type: 'wonder:legendary-lost', data: {
         civId: project.ownerId,
         cityId: project.cityId,
         wonderId: project.wonderId,
         goldRefund: Math.floor(getEffectiveLegendaryWonderInvestment(nextState, project) / 2),
         transferableProduction: 0,
-      });
+      } });
       nextState = scrapLegendaryWonderConstruction(nextState, projectId, 'required-resource-lost');
     } else if (definition.questSteps.some(step => step.type === 'resource-count')
       && project.questSteps.some(step => !step.completed)) {
-      bus.emit('wonder:legendary-lost', {
+      events.push({ type: 'wonder:legendary-lost', data: {
         civId: project.ownerId,
         cityId: project.cityId,
         wonderId: project.wonderId,
         goldRefund: Math.floor(getEffectiveLegendaryWonderInvestment(nextState, project) / 2),
         transferableProduction: 0,
-      });
+      } });
       nextState = scrapLegendaryWonderConstruction(nextState, projectId, 'resource-count-quest-lost');
     }
   }
@@ -115,14 +116,14 @@ export function reconcileLegendaryWonderAvailability(state: GameState, bus: Even
               label: `Build in ${nextState.cities[cityId]?.name ?? 'city'}`,
             }))
           : [];
-        bus.emit('wonder:legendary-availability', {
+        events.push({ type: 'wonder:legendary-availability', data: {
           recipientCivId: civ.id,
           wonderId: definition.id,
           status,
           cityActions,
-        });
+        } });
       }
     }
   }
-  return { ...nextState, legendaryWonderAvailability: availability };
+  return { state: { ...nextState, legendaryWonderAvailability: availability }, events };
 }

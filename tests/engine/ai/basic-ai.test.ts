@@ -21,7 +21,7 @@ import {
   prepareMajorCivStrategicPlan,
   type PreparedMajorCivPlan,
 } from '@/engine/ai/ai-prepared-turn';
-import { EventBus, announced } from '@/kernel/event-bus';
+import { announced, EventBus, published } from '@/kernel/event-bus';
 import { createEmptyMajorCivPlanPortfolio } from '@/domain/civs/empty-opponent-ai-state.catalog';
 import type { City, GameEvents, GameState, HexCoord, UnitType } from '@/core/types';
 import { foundCity } from '@/domain/cities/city-founding.commands';
@@ -2304,7 +2304,7 @@ describe('processAITurn', () => {
     const bus = new EventBus();
 
     const afterCombat = runAiTurn(state, 'ai-1', bus);
-    const afterTick = tickLegendaryWonderProjects(afterCombat, new EventBus());
+    const afterTick = published(new EventBus(), tickLegendaryWonderProjects(afterCombat));
     const project = Object.values(afterTick.legendaryWonderProjects ?? {}).find(candidate =>
       candidate.ownerId === 'ai-1' && candidate.wonderId === 'sun-spire',
     );

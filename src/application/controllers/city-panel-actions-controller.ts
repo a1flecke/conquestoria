@@ -1,3 +1,4 @@
+import { published } from '@/kernel/event-bus';
 import { requireIndex } from '@/kernel/record-entry';
 /**
  * City / empire-management panel openers (#1242), split out of the monolithic
@@ -269,7 +270,7 @@ export function createCityPanelActionsController(
         onStartBuild: (buildCityId, wonderId) => {
           if (!guardCurrent()) return;
           const live = deps.session.getState();
-          deps.session.commit(startLegendaryWonderBuild(live, live.currentPlayer, buildCityId, wonderId, deps.bus));
+          deps.session.commit(published(deps.bus, startLegendaryWonderBuild(live, live.currentPlayer, buildCityId, wonderId)));
           const targetCity = deps.session.getState().cities[buildCityId];
           if (targetCity) {
             const productionItemId = `legendary:${wonderId}`;

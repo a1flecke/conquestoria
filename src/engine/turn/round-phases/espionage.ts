@@ -1,3 +1,4 @@
+import { published } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import type { HexCoord } from '@/kernel/hex';
 import { applyResearchBonus, getEffectiveTechCost, getTechById } from '@/domain/research';
@@ -59,7 +60,7 @@ function runEspionage(state: GameState, context: RoundPhaseContext): GameState {
                 carriedProgress: researchResult.carriedProgress,
                 carriedIntoTechId: researchResult.carriedProgress > 0 ? researchResult.state.currentResearch : null,
               });
-              newState = applyResearchCompletionConsequences(newState, captorId, researchResult.completedTech, bus);
+              newState = published(bus, applyResearchCompletionConsequences(newState, captorId, researchResult.completedTech));
             }
           }
         }

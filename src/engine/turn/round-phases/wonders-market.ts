@@ -1,3 +1,4 @@
+import { published } from '@/kernel/event-bus';
 import { workingStateOf } from '@/core/working-state';
 import type { GameState } from '@/core/types';
 import { processWonderEffects, reconcileLegendaryWonderAvailability, tickLegendaryWonderProjects } from '@/domain/wonders';
@@ -12,8 +13,8 @@ import type { RoundPhase, RoundPhaseContext } from './types';
 function runWondersMarket(state: GameState, context: RoundPhaseContext): GameState {
   let newState = state;
   const { bus } = context;
-  newState = tickLegendaryWonderProjects(newState, bus);
-  newState = reconcileLegendaryWonderAvailability(newState, bus);
+  newState = published(bus, tickLegendaryWonderProjects(newState));
+  newState = published(bus, reconcileLegendaryWonderAvailability(newState));
 
   // --- Process wonder effects (after city processing) ---
   const wonderRng = createSimulationRng(newState, {

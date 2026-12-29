@@ -1,6 +1,6 @@
 import { workingStateOf } from '@/core/working-state';
 import { requireIndex } from '@/kernel/record-entry';
-import type { EventBus } from '@/kernel/event-bus';
+import { type EventBus, published } from '@/kernel/event-bus';
 import type { GameState, HexCoord, HexTile } from '@/core/types';
 import type { VillageOutcomeType } from '@/core/types/world';
 import {
@@ -298,7 +298,7 @@ export function executeValidatedUnitMove(
       isFirstDiscoverer,
     });
   }
-  nextState = settleTechsCompletedSince(techsBeforeRewards, nextState, options.civId, options.bus);
+  nextState = published(options.bus, settleTechsCompletedSince(techsBeforeRewards, nextState, options.civId));
   assertPostMoveInvariants(nextState, unitId, actualTo, wasInOwnerRoster);
 
   return {

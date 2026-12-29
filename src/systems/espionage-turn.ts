@@ -305,7 +305,7 @@ function applySpyTurnEvents(
             state = withEspionageCiv(state, civId, updatedEsp);
           }
           if (completedStolenTech) {
-            state = applyResearchCompletionConsequences(state, civId, stolenId, bus);
+            state = published(bus, applyResearchCompletionConsequences(state, civId, stolenId));
           }
         }
 

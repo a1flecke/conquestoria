@@ -66,7 +66,7 @@ export function researchEraVariant(snapshot: GameState, minEra: number): GameSta
       if (!grant.grantedTech) throw new Error(`Cannot advance ${id} to era ${minEra}`);
       civ.techState = draftOf(grant.state);
     }
-    state = settleTechsCompletedSince(before, state, id);
+    state = settleTechsCompletedSince(before, state, id).state;
   }
   return state;
 }

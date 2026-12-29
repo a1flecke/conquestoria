@@ -188,7 +188,7 @@ function applyReward(
   // Last, because it replaces the civ record: a tech the science finishes is settled like a researched one (its
   // announcement rides on the quest's `completed` transition, emitted where the caller has a bus).
   if (reward.science && civ.techState.currentResearch) {
-    return applyResearchGain(nextState, majorCivId, reward.science);
+    return applyResearchGain(nextState, majorCivId, reward.science).state;
   }
   return nextState;
 }
