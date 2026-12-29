@@ -13,7 +13,7 @@ import { FakeStreamContext, type FakeSourceNode } from './helpers/fake-stream-co
 // audio clock. The decoding itself is proven against the real decoder in tests/e2e/issue-1466-streamed-music.spec.ts;
 // here the clock, the node lifecycle and the failure paths are driven deterministically.
 
-const WAR = { file: 'audio/war/era1-war.ogg', loop: { loopStart: 0, loopEnd: 72.426 } };
+const WAR = { file: 'audio/war/era1-war.ogg', loop: { loopStart: 0, loopEnd: 72.425 } };
 
 function bytes(file: string): Uint8Array {
   return new Uint8Array(readFileSync(resolve(process.cwd(), 'public', file)));

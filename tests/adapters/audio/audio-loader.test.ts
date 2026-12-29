@@ -193,7 +193,7 @@ describe('#1439 decoded residency', () => {
 
 // #1466: long looping music is streamed when the file can be played that way exactly, and is the whole buffer otherwise.
 describe('AudioLoader.getLoop()', () => {
-  const WAR = { file: 'audio/war/era1-war.ogg', loop: { loopStart: 0, loopEnd: 72.426 } };
+  const WAR = { file: 'audio/war/era1-war.ogg', loop: { loopStart: 0, loopEnd: 72.425 } };
 
   function realBytes(): ArrayBuffer {
     const raw = readFileSync(resolve(process.cwd(), 'public', WAR.file));

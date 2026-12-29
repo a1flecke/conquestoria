@@ -39,6 +39,7 @@ function press(key: string, target: EventTarget = document.body): KeyboardEvent 
 describe('panel focus manager (#1459)', () => {
   let layer: HTMLElement;
   let opener: HTMLButtonElement;
+  let map: HTMLCanvasElement;
   let blocked = false;
   let dispose: () => void;
 
@@ -49,12 +50,15 @@ describe('panel focus manager (#1459)', () => {
     layer.id = 'ui-layer';
     opener = document.createElement('button');
     opener.textContent = 'Council';
-    document.body.append(opener, layer);
+    map = document.createElement('canvas');
+    map.tabIndex = -1;
+    document.body.append(map, opener, layer);
     opener.focus();
     dispose = installPanelFocusManager({
       layer,
       registry,
       isInteractionBlocked: () => blocked,
+      focusMap: () => map.focus(),
     });
   });
 
@@ -151,7 +155,27 @@ describe('panel focus manager (#1459)', () => {
     panel.remove();
     await flushObserver();
 
-    expect(document.activeElement).toBe(document.body);
+    expect(document.activeElement).toBe(map);
+  });
+
+  it('gives focus to the map when the panel had no opener, but not while another panel is still open', async () => {
+    dispose();
+    opener.blur();
+    dispose = installPanelFocusManager({ layer, registry, isInteractionBlocked: () => blocked, focusMap: () => map.focus() });
+    const below = addPanel(layer, 'council-panel');
+    const ceremony = document.createElement('section');
+    ceremony.id = 'ceremony';
+    markModal(ceremony);
+    layer.appendChild(ceremony);
+    await flushObserver();
+    ceremony.focus();
+    ceremony.remove();
+    await flushObserver();
+    expect(document.activeElement).not.toBe(map);
+
+    below.remove();
+    await flushObserver();
+    expect(document.activeElement).toBe(map);
   });
 
   it('does not steal focus the user has since moved elsewhere', async () => {

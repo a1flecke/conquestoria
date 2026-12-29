@@ -6,6 +6,7 @@ import {
   UNREST_LAYER, DEFEAT_LAYER,
   resolveEra, type EraId,
 } from '../../../src/adapters/audio/audio-catalog';
+import { readOggInfo } from './helpers/ogg-info';
 import { CIV_TO_AUDIO_FAMILY, MINOR_CIV_TO_AUDIO_FAMILY } from '../../../src/adapters/audio/civ-audio-family';
 
 // Resolve relative to this test file so disk checks work in both the main worktree
@@ -97,6 +98,17 @@ describe('catalog completeness', () => {
       expect(entry.loop.loopStart, `${entry.id} loopStart`).toBeGreaterThanOrEqual(0);
       expect(entry.loop.loopEnd, `${entry.id} loopEnd > loopStart`).toBeGreaterThan(entry.loop.loopStart);
     }
+  });
+
+  // Whether the encoder's padding after the last real sample is decoded depends on the browser (Chromium 159 drops it),
+  // so a loop that ends inside the padding has a different length from one browser to the next.
+  it('no loop ends after the last real sample of its file', () => {
+    const late = ALL_ENTRIES.flatMap(entry => {
+      const info = readOggInfo(path.join(PROJECT_ROOT, 'public', entry.file));
+      if (!info) return [`${entry.id}: unreadable`];
+      return entry.loop.loopEnd > info.durationSec ? [`${entry.id}: ${entry.loop.loopEnd} > ${info.durationSec}`] : [];
+    });
+    expect(late).toEqual([]);
   });
 
   it('no two entries share the same file path', () => {
