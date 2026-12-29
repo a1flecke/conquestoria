@@ -12,7 +12,8 @@
 #      80% of the job's timeout-minutes (.github/workflows/deploy.yml), so a test that does not fit fails here,
 #      deterministically, instead of on main as an intermittent cancellation;
 #   3. run.sh reports each test's seconds and budget, and on CI fails a test that runs past twice its budget plus the
-#      slack, so the budgets stay true; off CI it only reports;
+#      slack, so the budgets stay true; off CI it only reports. A machine that was slow around the test, and only that,
+#      earns it more time (lib/machine-speed.sh);
 #   4. HOOK_TEST_SHARD=<i>/<n> runs every test in exactly one shard.
 
 set -eu
@@ -73,6 +74,7 @@ mkdir -p "$iso/tests/hooks/lib" "$iso/scripts" "$tmp/bin"
 cp "$ROOT/tests/hooks/run.sh" "$iso/tests/hooks/run.sh"
 cp "$ROOT/tests/hooks/lib/hermetic-env.sh" "$iso/tests/hooks/lib/hermetic-env.sh"
 cp "$ROOT/tests/hooks/lib/leftover-processes.sh" "$iso/tests/hooks/lib/leftover-processes.sh"
+cp "$ROOT/tests/hooks/lib/machine-speed.sh" "$iso/tests/hooks/lib/machine-speed.sh"
 cp "$ROOT/tests/hooks/lib/hook-test-shards.sh" "$iso/tests/hooks/lib/hook-test-shards.sh"
 cp "$ROOT/scripts/host-verification-lease.sh" "$iso/scripts/host-verification-lease.sh"
 printf '#!/bin/sh\nexit 0\n' > "$tmp/bin/yarn"
@@ -94,11 +96,38 @@ run_iso() { # run_iso <output file> [env arguments...]: prints run.sh's exit sta
 status="$(run_iso "$tmp/local.out" -u CI)"
 [ "$status" -eq 0 ] || fail "3: off CI an over-budget test must only be reported, got exit $status: $(cat "$tmp/local.out")"
 grep -Eq '^PASS quick\.test\.sh \([0-9]+s, budget 1s\)$' "$tmp/local.out" || fail "3: run.sh did not report a test's time and budget: $(cat "$tmp/local.out")"
+# run.sh samples the machine once before the tests and once after each: here $1 ms, 100 after quick, then $2 after slow.
+fake_speed() {
+  cp "$ROOT/tests/hooks/lib/machine-speed.sh" "$iso/tests/hooks/lib/machine-speed.sh"
+  printf '%s\n100\n%s\n' "$1" "$2" > "$tmp/speeds"
+  cat >> "$iso/tests/hooks/lib/machine-speed.sh" <<EOF
+hook_test_speed_sample() { head -n 1 "$tmp/speeds"; sed 1d "$tmp/speeds" > "$tmp/speeds.rest"; mv "$tmp/speeds.rest" "$tmp/speeds"; }
+EOF
+}
+# Slow before quick is quick's, not slow's.
+fake_speed 500 100
 status="$(run_iso "$tmp/ci.out" CI=true)"
 [ "$status" -ne 0 ] || fail "3: on CI a test over twice its budget plus the slack passed: $(cat "$tmp/ci.out")"
-grep -q '^slow.test.sh: took [0-9]*s, more than twice its 1s budget plus 0s' "$tmp/ci.out" || fail "3: run.sh did not name the over-budget test: $(cat "$tmp/ci.out")"
+grep -q '^FAIL slow.test.sh: took [0-9]*s, more than twice its 1s budget plus 0s' "$tmp/ci.out" || fail "3: run.sh did not name the over-budget test: $(cat "$tmp/ci.out")"
 grep -q '^PASS quick.test.sh' "$tmp/ci.out" || fail "3: the test within its budget failed too: $(cat "$tmp/ci.out")"
 echo "ok 3: run.sh reports each test's time, and on CI fails one past twice its budget plus the slack"
+
+fake_speed 100 500
+status="$(run_iso "$tmp/slow-machine.out" CI=true)"
+[ "$status" -eq 0 ] || fail "3: a test failed for its machine being slow around it: $(cat "$tmp/slow-machine.out")"
+cp "$ROOT/tests/hooks/lib/machine-speed.sh" "$iso/tests/hooks/lib/machine-speed.sh"
+
+. "$ROOT/tests/hooks/lib/machine-speed.sh"
+case "$(hook_test_speed_sample)" in ''|*[!0-9]*|0) fail "3: the speed sample is not a positive number of milliseconds" ;; esac
+over() { printf '%s\n' "$@" | hook_test_over_budget 10 | sed 's/:.*//' | tr '\n' ' '; }
+steady="other.test.sh 3 5 100 100"
+[ -z "$(over "$steady" "dev-server.test.sh 42 15 200 250")" ] || fail "3: the 2026-12-28 slow runner still fails a passing test"
+[ "$(over "$steady" "dev-server.test.sh 42 15 100 100")" = "dev-server.test.sh " ] || fail "3: a test that grew passed on a steady machine"
+[ "$(over "$steady" "dev-server.test.sh 42 15 104 102")" = "dev-server.test.sh " ] || fail "3: ordinary jitter excused a test that grew"
+[ "$(over "$steady" "hung.test.sh 121 15 2000 2000")" = "hung.test.sh " ] || fail "3: a very slow machine excused a test without limit"
+[ "$(over "dev-server.test.sh 42 15 200 200" "other.test.sh 3 5 200 200")" = "dev-server.test.sh " ] || fail "3: a steady runner was taken for a slow one"
+[ "$(over "$steady" "dev-server.test.sh 42 15 0 0")" = "dev-server.test.sh " ] || fail "3: missing speed samples excused a test"
+echo "ok 3: only a machine that was slow around a test earns it more time, up to a limit"
 
 rm "$iso/tests/hooks/slow.test.sh"
 [ -z "$(ls -A "$tmp/runtmp")" ] || fail "3: run.sh left a test's TMPDIR behind: $(ls -A "$tmp/runtmp")"

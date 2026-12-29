@@ -558,6 +558,11 @@ instead (`hvl_run_registering_job sleep 30; wait "$HVL_JOB_PID"`).
   that runs past twice its budget plus 10 s, so the numbers stay true (wall-clock, hence the wide margin and CI-only).
   The job is a matrix split longest-budget-first by `tests/hooks/lib/hook-test-shards.sh` (a pure function of the
   budgets file); source lint, size ceilings and `yarn test:lint-src` run in shard 1 only.
+- **Slow machines.** On 2026-12-28 `dev-server.test.sh` passed every scenario but took 42 s against its 40 s limit
+  (budget 15, usually 14-16 s), and main's run failed with nothing deployed. The tests beside it took 2 to 5 times as
+  long too: the runner was slow, not the test. `run.sh` now times a small fixed job around every test and compares it
+  with the fastest sample of the same job (`tests/hooks/lib/machine-speed.sh`). The budgets, and what a test may take on
+  a steady runner, are unchanged. A runner that is slow from start to end looks steady and earns nothing.
 
 **Work that grows with the host's load (#2110).** `host-verification-lease-interrupt-every-step.test.sh` reruns a runner
 from the start for every boundary it signals, and each run's time is process start-up. Its shims therefore use only

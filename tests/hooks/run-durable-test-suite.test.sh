@@ -331,6 +331,7 @@ mkdir -p "$iso/tests/hooks/lib" "$iso/scripts"
 cp "$ROOT/tests/hooks/run.sh" "$iso/tests/hooks/run.sh"
 cp "$ROOT/tests/hooks/lib/hermetic-env.sh" "$iso/tests/hooks/lib/hermetic-env.sh"
 cp "$ROOT/tests/hooks/lib/leftover-processes.sh" "$iso/tests/hooks/lib/leftover-processes.sh"
+cp "$ROOT/tests/hooks/lib/machine-speed.sh" "$iso/tests/hooks/lib/machine-speed.sh"
 cp "$ROOT/scripts/host-verification-lease.sh" "$iso/scripts/host-verification-lease.sh"
 cat > "$iso/tests/hooks/probe.test.sh" <<'PROBE'
 #!/usr/bin/env bash
