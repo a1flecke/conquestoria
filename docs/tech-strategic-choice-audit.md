@@ -291,7 +291,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `frigate-construction` | 6 | maritime | KEEP | 3 | unlock-valued | - | - |
 | `precision-casting` | 6 | metallurgy | KEEP | 3 | effect-valued | combatStrength +5 (units:cannon; always; none) | systems/unrest-guidance |
 | `steel-plate-armor` | 6 | metallurgy | KEEP | 3 | effect-valued | combatStrength +3 (class:melee; defending; none) | - |
-| `fortification-engineering` | 6 | construction | KEEP | 3 | unlock-valued | - | systems/combat-system, systems/fortification-system, systems/unrest-guidance |
+| `fortification-engineering` | 6 | construction | KEEP | 3 | unlock-valued | - | domain/resources/fortification-tier.queries, systems/combat-system, systems/unrest-guidance |
 | `aqueduct-expansion` | 6 | construction | KEEP | 2 | effect-valued | +2 food in all cities with aqueduct | - |
 | `newspaper-press` | 6 | communication | KEEP | 2 | effect-valued | +2 science in cities with 4 or more buildings | - |
 | `courier-network` | 6 | communication | KEEP | 3 | era-only | - | domain/cities/tech-yields.queries |

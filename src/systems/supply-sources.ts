@@ -1,7 +1,7 @@
+import { getFortificationTier } from '@/domain/resources';
 import { requireIndex } from '@/kernel/record-entry';
 import type { City, GameState, HexCoord } from '@/core/types';
 import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
-import { getFortificationTier } from './fortification-system';
 import { getOwnedCities } from '@/domain/civs';
 
 /**

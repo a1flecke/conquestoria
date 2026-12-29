@@ -1,32 +1,9 @@
 import type { GameState, HexCoord, Unit } from '@/core/types';
 import { isAtWar } from '@/domain/civs';
-import { getFortificationPlacement } from '@/domain/resources';
+import { getFortificationPlacement, getFortificationTier } from '@/domain/resources';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { isVisible } from '@/domain/visibility';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-
-export interface FortificationTier {
-  id: 'fort' | 'citadel';
-  label: 'Fort' | 'Citadel';
-  multiplier: number;
-}
-
-const FORT_TIER: FortificationTier = {
-  id: 'fort',
-  label: 'Fort',
-  multiplier: 1.1,
-};
-
-const CITADEL_TIER: FortificationTier = {
-  id: 'citadel',
-  label: 'Citadel',
-  multiplier: 1.2,
-};
-
-/** Citadel is derived from technology; the saved tile improvement remains `fort`. */
-export function getFortificationTier(completedTechs: readonly string[]): FortificationTier {
-  return completedTechs.includes('fortification-engineering') ? CITADEL_TIER : FORT_TIER;
-}
 
 export interface FortificationDefense {
   multiplier: number;

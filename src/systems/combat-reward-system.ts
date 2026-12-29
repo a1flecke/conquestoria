@@ -1,3 +1,4 @@
+import { getFortificationTier } from '@/domain/resources';
 import { lehmerFoldByCodePoint } from '@/kernel/deterministic-hash';
 import type { EventBus } from '@/kernel/event-bus';
 import type { CombatResult, GameState, GeneralCareerEventReason, Unit, UnitType } from '@/core/types';
@@ -33,7 +34,6 @@ import { recordBeastSlain, type BeastSlainPayload } from '@/systems/beast-system
 import { baseVeterancyExperience, generalProgressExperience } from '@/systems/combat-experience';
 import { getPendingPromotionCount } from '@/systems/unit-promotions';
 import { appendLegendaryWonderMilitaryFacts } from '@/systems/legendary-wonder-history';
-import { getFortificationTier } from '@/systems/fortification-system';
 import { withNewOwner } from './unit-trained-movement-bonus';
 import {
   emitCivilizationLivenessTransitions,

@@ -118,6 +118,7 @@
         "src/domain/resources/building-fuel.catalog.ts",
         "src/domain/resources/civ-reserves.commands.ts",
         "src/domain/resources/civ-reserves.queries.ts",
+        "src/domain/resources/fortification-tier.queries.ts",
         "src/domain/resources/fuel.commands.ts",
         "src/domain/resources/fuel.queries.ts",
         "src/domain/resources/index.ts",
@@ -344,6 +345,7 @@
         "src/systems/legendary-wonder-presentation.ts",
         "src/systems/legendary-wonder-system.ts",
         "src/systems/legendary-wonder-tactical-effects.ts",
+        "src/systems/trade-route-classification.ts",
         "src/systems/wonder-atlas-presentation.ts",
         "src/systems/wonder-codex/content.ts",
         "src/systems/wonder-codex/legendary-content.ts",
@@ -486,7 +488,6 @@
         "src/systems/resource-shipment-system.ts",
         "src/systems/trade-caravan-system.ts",
         "src/systems/trade-danger-adapters.ts",
-        "src/systems/trade-route-classification.ts",
         "src/systems/trade-route-contract.ts",
         "src/systems/trade-route-delivery.ts",
         "src/systems/trade-route-economy.ts",
@@ -831,6 +832,7 @@
       "dependsOn": [
         "civs",
         "research",
+        "resources",
         "networks",
         "roster",
         "visibility",
@@ -901,28 +903,6 @@
   ],
   "leaving": [],
   "backlog": [
-    {
-      "from": "wonders",
-      "to": "economy",
-      "imports": [
-        {
-          "from": "src/systems/legendary-wonder-system.ts",
-          "to": "src/systems/trade-route-classification.ts",
-          "cut": "read-down"
-        }
-      ]
-    },
-    {
-      "from": "wonders",
-      "to": "combat",
-      "imports": [
-        {
-          "from": "src/systems/legendary-wonder-tactical-effects.ts",
-          "to": "src/systems/fortification-system.ts",
-          "cut": "read-down"
-        }
-      ]
-    },
     {
       "from": "units",
       "to": "economy",
