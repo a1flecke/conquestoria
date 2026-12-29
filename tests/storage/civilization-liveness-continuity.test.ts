@@ -115,7 +115,7 @@ describe.each(['player-1', 'player-3'] as const)('sovereignty campaign replay fo
     state.currentPlayer = actor;
     state = workingStateOf(removeUnits(state, fixtureValue(state.civilizations[defender]).units, { reason: 'destroyed' }).state);
     const settlerId = addResettler(state, defender);
-    state = workingStateOf(checked(declareMajorWar(state, actor, defender), 'A declaration'));
+    state = workingStateOf(checked(declareMajorWar(state, actor, defender).state, 'A declaration'));
     const lostCapital = fixtureValue(state.civilizations[defender]).cities[0];
     const checkpoint = checked(resolveMajorCityCapture(state, fixtureValue(lostCapital), actor, 'occupy', state.turn).state, 'A capture');
     expect(fixtureValue(checkpoint.cities[fixtureValue(lostCapital)]).owner).toBe(actor);
@@ -128,7 +128,7 @@ describe.each(['player-1', 'player-3'] as const)('sovereignty campaign replay fo
       expect(replacement).not.toBeNull();
       expect(fixtureValue(next.civilizations[defender]).nearDefeat).toBe(true);
       assertModel(next, SOVEREIGN_IDS, [[actor, defender]]);
-      next = checked(declareMajorWar(next, defender, third), 'A second war');
+      next = checked(declareMajorWar(next, defender, third).state, 'A second war');
       const secondCity = fixtureValue(next.civilizations[third]).cities[0];
       const capture = resolveMajorCityCapture(next, fixtureValue(secondCity), defender, 'occupy', next.turn);
       emitMajorCityCaptureEvents(next, capture, fixtureValue(secondCity), defender, third, bus);
@@ -161,7 +161,7 @@ describe.each(['player-1', 'player-3'] as const)('sovereignty campaign replay fo
     const loaded = loadUnitOntoTransport(state, settler.id, transport.id);
     expect(loaded.ok).toBe(true);
     state = workingStateOf(checked(loaded.state, 'transport loaded'));
-    state = workingStateOf(checked(declareMajorWar(state, actor, defender), 'transport war'));
+    state = workingStateOf(checked(declareMajorWar(state, actor, defender).state, 'transport war'));
     const checkpoint = checked(resolveMajorCityCapture(state, fixtureValue(fixtureValue(state.civilizations[defender]).cities[0]), actor, 'occupy', state.turn).state, 'transport final-city loss');
     expect(getCivilizationLiveness(checkpoint, defender)).toEqual({ living: true, reason: 'settler' });
     continuity(checkpoint, (s, bus) => {
@@ -182,7 +182,7 @@ describe.each(['player-1', 'player-3'] as const)('sovereignty campaign replay fo
     owned(owned(state.civilizations, defender), 'techState').completed = TECH_TREE.filter(t => t.era <= 2).map(t => t.id);
     ownedDiplomacy(owned(state.civilizations, defender)).vassalage.peakCities = 3;
     const bus = new EventBus();
-    state = workingStateOf(checked(declareMajorWar(state, actor, 'player-4'), 'B declaration'));
+    state = workingStateOf(checked(declareMajorWar(state, actor, 'player-4').state, 'B declaration'));
     state = workingStateOf(checked(commitVassalageAgreement(state, defender, actor, bus), 'B vassalage'));
     expect(fixtureValue(state.civilizations[defender]).diplomacy.vassalage.overlord).toBe(actor);
     const dead = role === 'vassal' ? defender : actor;
@@ -259,7 +259,7 @@ describe.each(['player-1', 'player-3'] as const)('sovereignty campaign replay fo
     state = workingStateOf(removeUnits(state, fixtureValue(state.civilizations[defender]).units, { reason: 'destroyed' }).state);
     state = workingStateOf(checked(foundCityInState(state, addResettler(state, defender), new EventBus()).state, 'D second city'));
     owned(state.civilizations, defender).gold = 100;
-    state = workingStateOf(checked(declareMajorWar(state, actor, defender), 'D war'));
+    state = workingStateOf(checked(declareMajorWar(state, actor, defender).state, 'D war'));
     const capital = fixtureValue(state.civilizations[defender]).cities[0];
     const remainingCapital = fixtureValue(state.civilizations[defender]).cities[1];
     state = workingStateOf(checked(declareWarGoal(state, actor, defender, 'conquer_city', capital, state.turn), 'D goal'));
@@ -301,10 +301,10 @@ describe('viewer knowledge through the real save pathway', () => {
     }
     const surface = { name: 'reloaded war history', project: (s: GameState, viewer: string) => getWarsForViewer(reloadCampaign(s), viewer) };
     const declaration = { label: 'war between two civilizations only seat three has met', apply: (s: GameState) => {
-      Object.assign(s, declareMajorWar(s, 'player-2', 'player-4'));
+      Object.assign(s, declareMajorWar(s, 'player-2', 'player-4').state);
     } };
     expectHotSeatDifferential(surface, { world: state, viewers: ['player-1', 'player-3'], knownOnlyTo: 'player-3', mutation: declaration });
-    state = workingStateOf(checked(declareMajorWar(state, 'player-2', 'player-4'), 'private war'));
+    state = workingStateOf(checked(declareMajorWar(state, 'player-2', 'player-4').state, 'private war'));
     expectViewerSafety(surface, { world: state, viewerId: 'player-1', hidden: [{
       label: 'unmet rival name changes', apply: s => { owned(s.civilizations, 'player-2').name = 'Unobserved name'; },
     }], earned: [{

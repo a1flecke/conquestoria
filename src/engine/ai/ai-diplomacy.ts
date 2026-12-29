@@ -1,5 +1,5 @@
 import { requireIndex } from '@/kernel/record-entry';
-import type { EventBus } from '@/kernel/event-bus';
+import { announced, type EventBus } from '@/kernel/event-bus';
 import type { GameState, PersonalityTraits, MinorCivState } from '@/core/types';
 import type { AIStrategicPlan } from '@/core/types/ai';
 import type { DiplomacyState, DiplomaticAction, WarGoalStatus } from '@/core/types/diplomacy';
@@ -373,7 +373,7 @@ export function applyAiCityStateWar(
   const settledBefore = requireMajorCiv(state.civilizations, civId, 'applyAiCityStateWar').diplomacy.events.some(event =>
     event.type === 'peace_made' && event.otherCiv === targetId);
   if (!hasRoutedCaptureUnit(state, plan, settledBefore)) return state;
-  const result = setMinorCivWarState(state, civId, targetId, true, bus);
+  const result = announced(bus, setMinorCivWarState(state, civId, targetId, true));
   if (!result.ok) return state;
   record('declare_war', targetId, because({
     'a taste for conquest': personality.warLikelihood + posture.warDeclarationBias, 'what it must outweigh': -CITY_STATE_CONQUEST_AGGRESSION,
@@ -415,7 +415,7 @@ export function applyAiMinorCivPeace(
   let next = state;
   for (const minorCivId of Object.keys(next.minorCivs).sort()) {
     if (keepWarWith === minorCivId || !isMinorCivAtWar(next, civId, minorCivId)) continue;
-    const result = setMinorCivWarState(next, civId, minorCivId, false, bus);
+    const result = announced(bus, setMinorCivWarState(next, civId, minorCivId, false));
     if (!result.ok) continue;
     next = result.state;
     record('make_peace', minorCivId, because({ 'a war no plan is winning': 1 }, 'points'));

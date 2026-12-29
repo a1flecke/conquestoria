@@ -17,7 +17,7 @@ const plan = (reasonCodes: AIStrategicPlan['reasonCodes']): AIStrategicPlan => (
 
 function atWar(reasonCodes: AIStrategicPlan['reasonCodes']): GameState {
   const state = createNewGame({ civType: 'egypt', mapSize: 'small', opponentCount: 1, gameTitle: 'Overmatch', seed: 'overmatched-war' });
-  return rememberOvermatchedWar(declareMajorWar(state, AI, HUMAN), AI, HUMAN, plan(reasonCodes));
+  return rememberOvermatchedWar(declareMajorWar(state, AI, HUMAN).state, AI, HUMAN, plan(reasonCodes));
 }
 
 describe('a war begun on an overmatched rival is remembered until peace (#2210)', () => {
@@ -29,16 +29,16 @@ describe('a war begun on an overmatched rival is remembered until peace (#2210)'
   });
 
   it('ends with peace, and a later war for another reason does not bring it back', () => {
-    const settled = makeMajorPeace(atWar(['overmatched-rival']), AI, HUMAN);
+    const settled = makeMajorPeace(atWar(['overmatched-rival']), AI, HUMAN).state;
     expect(isOvermatchedWar(settled, AI, HUMAN)).toBe(false);
-    const again = rememberOvermatchedWar(declareMajorWar(settled, AI, HUMAN), AI, HUMAN, plan(['personality-war']));
+    const again = rememberOvermatchedWar(declareMajorWar(settled, AI, HUMAN).state, AI, HUMAN, plan(['personality-war']));
     expect(isOvermatchedWar(again, AI, HUMAN)).toBe(false);
   });
 
   it('is not claimed by a war begun for another reason, or without a plan', () => {
     expect(isOvermatchedWar(atWar(['personality-war']), AI, HUMAN)).toBe(false);
     const state = createNewGame({ civType: 'egypt', mapSize: 'small', opponentCount: 1, gameTitle: 'Overmatch', seed: 'overmatched-war' });
-    expect(isOvermatchedWar(rememberOvermatchedWar(declareMajorWar(state, AI, HUMAN), AI, HUMAN, null), AI, HUMAN)).toBe(false);
+    expect(isOvermatchedWar(rememberOvermatchedWar(declareMajorWar(state, AI, HUMAN).state, AI, HUMAN, null), AI, HUMAN)).toBe(false);
   });
 
   it('survives a save and reload', () => {

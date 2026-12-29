@@ -115,7 +115,7 @@ export function validateSettlementOffer(
   if (!isAtWar(proposer.diplomacy, recipientCivId) || !isAtWar(recipient.diplomacy, proposerCivId)) {
     return { ok: false, reason: 'A settlement conference requires an active war between these civilizations.' };
   }
-  const postPeaceState = makeMajorPeace(state, proposerCivId, recipientCivId);
+  const postPeaceState = makeMajorPeace(state, proposerCivId, recipientCivId).state;
   // Reserve each payer's starting gold once. Incoming payments cannot fund
   // another term, so affordability is independent of the order of the offer.
   const remaining = new Map([[proposerCivId, proposer.gold], [recipientCivId, recipient.gold]]);
@@ -221,7 +221,7 @@ export function executeSettlement(
     recipientCivId,
     terms.length,
     turn,
-    withEvent => makeMajorPeace(withEvent, proposerCivId, recipientCivId, bus),
+    withEvent => published(bus, makeMajorPeace(withEvent, proposerCivId, recipientCivId)),
   );
   for (const term of terms) {
     next = applySettlementTerm(next, term, turn, bus);

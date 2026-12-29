@@ -34,7 +34,7 @@ export function airfieldAssault(snapshot: GameState): GameState | undefined {
     const position = mapNeighbors(snapshot.map, city.position).find(coord =>
       isLegalSpawnTile(snapshot, { ownerId: attacker.id, unitType: 'warrior', stacking: 'empty-only' }, coord));
     if (!position) continue;
-    const state = workingStateOf(declareMajorWar(structuredClone(snapshot), attacker.id, city.owner));
+    const state = workingStateOf(declareMajorWar(structuredClone(snapshot), attacker.id, city.owner).state);
     owned(state.cities, city.id).buildings.push('airfield');
     const plane = createUnit('biplane', city.owner, city.position, state.idCounters);
     const based = withOwnedState(baseNewAirUnit(state, city.id, plane));

@@ -1,7 +1,7 @@
 import { draftOf } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, published } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import { CURRENT_SAVE_SCHEMA_VERSION, migrateSaveToCurrent } from '@/engine/persistence/save-migrations';
 import { BORDER_TENSION_RADIUS } from '@/systems/border-tension';
@@ -78,7 +78,7 @@ describe('border-confrontation eligibility (#1766)', () => {
   });
 
   it('is denied at war, under an alliance, under Open Borders, and under vassalage', () => {
-    const atWar = declareMajorWar(makeBorderConfrontationState(), HOST, INTRUDER, bus());
+    const atWar = published(bus(), declareMajorWar(makeBorderConfrontationState(), HOST, INTRUDER));
     expect(isAtWar(fixtureValue(atWar.civilizations[HOST]).diplomacy, INTRUDER)).toBe(true);
     expect(reason(atWar)).toBe('at-war');
 
@@ -183,7 +183,7 @@ describe('border-confrontation promise lifecycle (#1766)', () => {
 
   it('invalidates a promise made moot by war without any relationship or reputation penalty', () => {
     let state = promised(makeBorderConfrontationState());
-    state = declareMajorWar(state, HOST, INTRUDER, bus());
+    state = published(bus(), declareMajorWar(state, HOST, INTRUDER));
     const relationshipAfterWar = fixtureValue(state.civilizations[HOST]).diplomacy.relationships[INTRUDER];
     state = reconcileBorderConfrontations(state, bus());
     expect(fixtureValue(state.borderConfrontations?.[0]).status).toBe('invalidated');
@@ -194,7 +194,7 @@ describe('border-confrontation promise lifecycle (#1766)', () => {
 
   it('rejects a stale answer rather than trusting the rendered request', () => {
     const demand = demanded(makeBorderConfrontationState());
-    const atWar = declareMajorWar(demand.state, HOST, INTRUDER, bus());
+    const atWar = published(bus(), declareMajorWar(demand.state, HOST, INTRUDER));
     const accepted = acceptWithdrawalDemand(atWar, INTRUDER, demand.requestId);
     expect(accepted.ok).toBe(false);
     expect(getActiveBorderPromise(atWar, HOST, INTRUDER)).toBeUndefined();

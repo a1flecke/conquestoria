@@ -114,7 +114,7 @@ describe('#1041 war weariness counts major-civ wars only', () => {
     if (!otherMajorId) throw new Error('need a second major civ');
 
     // mix a real major war with two city-state wars — only the major one counts
-    state = workingStateOf(declareMajorWar(state, 'player', otherMajorId, new EventBus()));
+    state = workingStateOf(declareMajorWar(state, 'player', otherMajorId).state);
     for (const mcId of threeMinorCivIds(state).slice(0, 2)) {
       state = workingStateOf(setMinorCivWarState(state, 'player', mcId, true).state);
     }

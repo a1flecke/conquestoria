@@ -412,7 +412,7 @@ export function atWarVariant(snapshot: GameState): GameState {
   let state = structuredClone(snapshot);
   const ids = majorIds(state);
   for (const [index, attacker] of ids.entries()) {
-    for (const defender of ids.slice(index + 1)) state = declareMajorWar(state, attacker, defender);
+    for (const defender of ids.slice(index + 1)) state = declareMajorWar(state, attacker, defender).state;
   }
   return state;
 }

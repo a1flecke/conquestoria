@@ -31,7 +31,7 @@ export function aircraftVariant(snapshot: GameState): GameState {
     && mapDistance(snapshot.map, c.position, other.position) <= UNIT_DEFINITIONS.jet_fighter.airOperation!.ferryRange)) ?? cities[0];
   const rival = majors.find(c => c.id !== home?.owner);
   if (!home || !rival) return snapshot;
-  let state = workingStateOf(declareMajorWar(structuredClone(snapshot), home.owner, rival.id));
+  let state = workingStateOf(declareMajorWar(structuredClone(snapshot), home.owner, rival.id).state);
   for (const city of cities) {
     if (city.owner === home.owner) owned(state.cities, city.id).buildings.push('airfield');
   }

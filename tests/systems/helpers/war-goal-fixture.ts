@@ -1,3 +1,4 @@
+import { published } from '@/kernel/event-bus';
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { createHotSeatGame } from '@/engine/setup/game-state';
@@ -53,6 +54,6 @@ export function makeWarGoalFixture(bus: EventBus, options?: { attackerHuman?: bo
   state.cities[secondCity.id] = secondCity;
   owned(state.civilizations, 'defender').cities.push(secondCity.id);
 
-  state = workingStateOf(declareMajorWar(state, 'attacker', 'defender', bus));
+  state = workingStateOf(published(bus, declareMajorWar(state, 'attacker', 'defender')));
   return state;
 }

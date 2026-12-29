@@ -1,4 +1,4 @@
-import { published } from '@/kernel/event-bus';
+import { published, announced } from '@/kernel/event-bus';
 import { workingStateOf } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
@@ -50,7 +50,7 @@ function vassalize(state: GameState, vassalId: string, overlordId: string, bus =
       [overlordId]: { ...fixtureValue(state.civilizations[overlordId]), diplomacy: overlordState },
     },
   };
-  return applyVassalageWarConsequences(state, after, bus);
+  return published(bus, applyVassalageWarConsequences(state, after));
 }
 
 function atWar(state: GameState, a: string, b: string): boolean {
@@ -62,14 +62,14 @@ describe('#1054 vassal leaves a war when its overlord makes peace', () => {
     let state = newGame('1054-basic');
     const [O, V, E] = majorIds(state, 3);
 
-    state = declareMajorWar(state, fixtureValue(O), fixtureValue(E), new EventBus());
+    state = declareMajorWar(state, fixtureValue(O), fixtureValue(E)).state;
     expect(atWar(state, fixtureValue(O), fixtureValue(E))).toBe(true);
 
     state = vassalize(state, fixtureValue(V), fixtureValue(O));
     expect(atWar(state, fixtureValue(V), fixtureValue(E))).toBe(true); // auto-joined
     expect(atWar(state, fixtureValue(E), fixtureValue(V))).toBe(true);
 
-    state = makeMajorPeace(state, fixtureValue(O), fixtureValue(E));
+    state = makeMajorPeace(state, fixtureValue(O), fixtureValue(E)).state;
 
     expect(atWar(state, fixtureValue(O), fixtureValue(E))).toBe(false);
     expect(atWar(state, fixtureValue(V), fixtureValue(E))).toBe(false); // #1054: vassal follows the overlord out
@@ -81,12 +81,12 @@ describe('#1054 vassal leaves a war when its overlord makes peace', () => {
     let state = newGame('1054-other-side');
     const [O, V, E] = majorIds(state, 3);
 
-    state = declareMajorWar(state, fixtureValue(E), fixtureValue(O), new EventBus()); // E at war with O
+    state = declareMajorWar(state, fixtureValue(E), fixtureValue(O)).state; // E at war with O
     state = vassalize(state, fixtureValue(V), fixtureValue(O));
     expect(atWar(state, fixtureValue(V), fixtureValue(E))).toBe(true);
 
     // peace initiated naming E first — reconciliation must still find O's vassal
-    state = makeMajorPeace(state, fixtureValue(E), fixtureValue(O));
+    state = makeMajorPeace(state, fixtureValue(E), fixtureValue(O)).state;
 
     expect(atWar(state, fixtureValue(V), fixtureValue(E))).toBe(false);
     expect(atWar(state, fixtureValue(E), fixtureValue(V))).toBe(false);
@@ -96,7 +96,7 @@ describe('#1054 vassal leaves a war when its overlord makes peace', () => {
   it('the AI-consent peace path (proposeTreatyAgreement) also frees the vassal', () => {
     let state = newGame('1054-ai-consent');
     const [O, V, E] = majorIds(state, 3);
-    state = declareMajorWar(state, fixtureValue(O), fixtureValue(E), new EventBus());
+    state = declareMajorWar(state, fixtureValue(O), fixtureValue(E)).state;
     state = vassalize(state, fixtureValue(V), fixtureValue(O));
 
     // make E an AI that will consent to peace (relationship high enough)
@@ -112,7 +112,7 @@ describe('#1054 vassal leaves a war when its overlord makes peace', () => {
   it('the human-accepted peace-request path (acceptDiplomaticRequest) also frees the vassal', () => {
     let state = newGame('1054-human-accept');
     const [O, V, E] = majorIds(state, 3);
-    state = declareMajorWar(state, fixtureValue(O), fixtureValue(E), new EventBus());
+    state = declareMajorWar(state, fixtureValue(O), fixtureValue(E)).state;
     state = vassalize(state, fixtureValue(V), fixtureValue(O));
 
     owned(state.civilizations, fixtureValue(O)).isHuman = true; // O queues the request, E's human accepts
@@ -129,13 +129,13 @@ describe('#1054 vassal leaves a war when its overlord makes peace', () => {
   it('emits diplomacy:vassal-auto-peace for each freed vassal', () => {
     let state = newGame('1054-event');
     const [O, V, E] = majorIds(state, 3);
-    state = declareMajorWar(state, fixtureValue(O), fixtureValue(E), new EventBus());
+    state = declareMajorWar(state, fixtureValue(O), fixtureValue(E)).state;
     state = vassalize(state, fixtureValue(V), fixtureValue(O));
 
     const bus = new EventBus();
     const spy = vi.fn();
     bus.on('diplomacy:vassal-auto-peace', spy);
-    state = makeMajorPeace(state, fixtureValue(O), fixtureValue(E), bus);
+    state = published(bus, makeMajorPeace(state, fixtureValue(O), fixtureValue(E)));
 
     expect(spy).toHaveBeenCalledWith(expect.objectContaining({ vassalId: V, overlordId: O, targetCivId: E }));
   });
@@ -144,11 +144,11 @@ describe('#1054 vassal leaves a war when its overlord makes peace', () => {
     it('a vassal war with a THIRD party the overlord is not making peace with is untouched', () => {
       let state = newGame('1054-third-party');
       const [O, V, E, F] = majorIds(state, 4);
-      state = declareMajorWar(state, fixtureValue(O), fixtureValue(E), new EventBus());
-      state = declareMajorWar(state, fixtureValue(O), fixtureValue(F), new EventBus());
+      state = declareMajorWar(state, fixtureValue(O), fixtureValue(E)).state;
+      state = declareMajorWar(state, fixtureValue(O), fixtureValue(F)).state;
       state = vassalize(state, fixtureValue(V), fixtureValue(O)); // V auto-joins both O↔E and O↔F
 
-      state = makeMajorPeace(state, fixtureValue(O), fixtureValue(E));
+      state = makeMajorPeace(state, fixtureValue(O), fixtureValue(E)).state;
 
       expect(atWar(state, fixtureValue(V), fixtureValue(E))).toBe(false); // freed
       expect(atWar(state, fixtureValue(V), fixtureValue(F))).toBe(true);  // O still at war with F — untouched
@@ -159,11 +159,11 @@ describe('#1054 vassal leaves a war when its overlord makes peace', () => {
     it('an unrelated overlord war (no vassal involved) is untouched', () => {
       let state = newGame('1054-unrelated-overlord');
       const [O, V, E, F] = majorIds(state, 4);
-      state = declareMajorWar(state, fixtureValue(O), fixtureValue(E), new EventBus());
-      state = declareMajorWar(state, fixtureValue(O), fixtureValue(F), new EventBus());
+      state = declareMajorWar(state, fixtureValue(O), fixtureValue(E)).state;
+      state = declareMajorWar(state, fixtureValue(O), fixtureValue(F)).state;
       state = vassalize(state, fixtureValue(V), fixtureValue(O));
 
-      state = makeMajorPeace(state, fixtureValue(O), fixtureValue(E));
+      state = makeMajorPeace(state, fixtureValue(O), fixtureValue(E)).state;
 
       expect(atWar(state, fixtureValue(O), fixtureValue(F))).toBe(true);
       expect(atWar(state, fixtureValue(V), fixtureValue(F))).toBe(true);
@@ -172,9 +172,9 @@ describe('#1054 vassal leaves a war when its overlord makes peace', () => {
     it('a war between two civs where neither is an overlord of the other reconciles nothing extra', () => {
       let state = newGame('1054-plain');
       const [A, B] = majorIds(state, 2);
-      state = declareMajorWar(state, fixtureValue(A), fixtureValue(B), new EventBus());
+      state = declareMajorWar(state, fixtureValue(A), fixtureValue(B)).state;
       const before = JSON.parse(JSON.stringify(state)) as GameState;
-      state = makeMajorPeace(state, fixtureValue(A), fixtureValue(B));
+      state = makeMajorPeace(state, fixtureValue(A), fixtureValue(B)).state;
       // only the A/B pair changed
       expect(atWar(state, fixtureValue(A), fixtureValue(B))).toBe(false);
       for (const id of Object.keys(state.civilizations)) {
@@ -188,21 +188,21 @@ describe('#1054 vassal leaves a war when its overlord makes peace', () => {
   it('repeated peace / reconciliation is idempotent', () => {
     let state = newGame('1054-idempotent');
     const [O, V, E] = majorIds(state, 3);
-    state = declareMajorWar(state, fixtureValue(O), fixtureValue(E), new EventBus());
+    state = declareMajorWar(state, fixtureValue(O), fixtureValue(E)).state;
     state = vassalize(state, fixtureValue(V), fixtureValue(O));
 
-    state = makeMajorPeace(state, fixtureValue(O), fixtureValue(E));
+    state = makeMajorPeace(state, fixtureValue(O), fixtureValue(E)).state;
     const once = JSON.parse(JSON.stringify(state)) as GameState;
-    state = makeMajorPeace(state, fixtureValue(O), fixtureValue(E)); // no-op — already at peace
+    state = makeMajorPeace(state, fixtureValue(O), fixtureValue(E)).state; // no-op — already at peace
     expect(JSON.parse(JSON.stringify(state))).toEqual(once);
   });
 
   it('survives a real save/reload boundary', () => {
     let state = newGame('1054-save-load');
     const [O, V, E] = majorIds(state, 3);
-    state = declareMajorWar(state, fixtureValue(O), fixtureValue(E), new EventBus());
+    state = declareMajorWar(state, fixtureValue(O), fixtureValue(E)).state;
     state = vassalize(state, fixtureValue(V), fixtureValue(O));
-    state = makeMajorPeace(state, fixtureValue(O), fixtureValue(E));
+    state = makeMajorPeace(state, fixtureValue(O), fixtureValue(E)).state;
 
     const reloaded = normalizeLoadedState(JSON.parse(JSON.stringify(state)) as GameState);
     expect(atWar(reloaded, fixtureValue(V), fixtureValue(E))).toBe(false);
@@ -222,7 +222,7 @@ describe('#1054 vassal leaves a war when its overlord makes peace', () => {
     }, '1054-hotseat');
     const O = 'player-1', V = 'player-2', enemyId = 'player-3';
 
-    state = workingStateOf(declareMajorWar(state, O, enemyId, new EventBus()));
+    state = workingStateOf(declareMajorWar(state, O, enemyId).state);
     state = workingStateOf(vassalize(state, V, O));
     expect(atWar(state, V, enemyId)).toBe(true);
 
@@ -232,7 +232,7 @@ describe('#1054 vassal leaves a war when its overlord makes peace', () => {
 
     // current viewer is player-1; reconciliation must not depend on that
     state.currentPlayer = 'player-1';
-    state = workingStateOf(makeMajorPeace(state, O, enemyId, bus));
+    state = workingStateOf(published(bus, makeMajorPeace(state, O, enemyId)));
 
     expect(atWar(state, V, enemyId)).toBe(false);
     expect(atWar(state, enemyId, V)).toBe(false);
@@ -253,7 +253,7 @@ describe('#1054 vassal leaves a war when its overlord makes peace', () => {
       const [O, V1, E, V2] = majorIds(state, 4);
       state = workingStateOf(vassalize(state, fixtureValue(V1), fixtureValue(O)));
       state = workingStateOf(vassalize(state, fixtureValue(V2), fixtureValue(E)));
-      state = workingStateOf(declareMajorWar(state, fixtureValue(O), fixtureValue(E), new EventBus()));
+      state = workingStateOf(declareMajorWar(state, fixtureValue(O), fixtureValue(E)).state);
       return { state, O, V1, E, V2 };
     }
 
@@ -265,7 +265,7 @@ describe('#1054 vassal leaves a war when its overlord makes peace', () => {
 
     it('peace between the overlords clears every cross-bloc pair, including vassal-vs-vassal', () => {
       let { state, O, V1, E, V2 } = twoBlocsAtWar('1054-bloc-peace');
-      state = workingStateOf(makeMajorPeace(state, fixtureValue(O), fixtureValue(E), new EventBus()));
+      state = workingStateOf(makeMajorPeace(state, fixtureValue(O), fixtureValue(E)).state);
 
       for (const [x, y] of [[O, E], [O, V2], [V1, E], [V1, V2]] as const) {
         expect(atWar(state, fixtureValue(x), fixtureValue(y)), `${x} should not be at war with ${y}`).toBe(false);
@@ -279,7 +279,7 @@ describe('#1054 vassal leaves a war when its overlord makes peace', () => {
       const bus = new EventBus();
       const seen: Array<{ vassalId: string; overlordId: string; targetCivId: string }> = [];
       bus.on('diplomacy:vassal-auto-peace', e => seen.push(e));
-      state = workingStateOf(makeMajorPeace(state, fixtureValue(O), fixtureValue(E), bus));
+      state = workingStateOf(published(bus, makeMajorPeace(state, fixtureValue(O), fixtureValue(E))));
 
       // V1 hears about its overlord O; V2 hears about its overlord E — never swapped.
       expect(seen.filter(e => e.vassalId === V1).every(e => e.overlordId === O)).toBe(true);
@@ -323,7 +323,7 @@ describe('#1054 vassal leaves a war when its overlord makes peace', () => {
       const bus = new EventBus();
       const seen: string[] = [];
       bus.on('diplomacy:vassal-auto-peace', e => seen.push(e.vassalId));
-      state = workingStateOf(setMinorCivWarState(state, fixtureValue(O), mcId, false, bus).state);
+      state = workingStateOf(announced(bus, setMinorCivWarState(state, fixtureValue(O), mcId, false)).state);
 
       expect(fixtureValue(state.civilizations[fixtureValue(O)]).diplomacy.atWarWith).not.toContain(mcId);
       expect(fixtureValue(state.civilizations[fixtureValue(V)]).diplomacy.atWarWith).not.toContain(mcId);
@@ -340,7 +340,7 @@ describe('#1054 vassal leaves a war when its overlord makes peace', () => {
   it('a released vassal keeps its inherited war but can immediately make its own peace', () => {
     let state = newGame('1054-release');
     const [O, V, E] = majorIds(state, 3);
-    state = declareMajorWar(state, fixtureValue(O), fixtureValue(E), new EventBus());
+    state = declareMajorWar(state, fixtureValue(O), fixtureValue(E)).state;
     state = vassalize(state, fixtureValue(V), fixtureValue(O));
     expect(atWar(state, fixtureValue(V), fixtureValue(E))).toBe(true);
 
@@ -348,7 +348,7 @@ describe('#1054 vassal leaves a war when its overlord makes peace', () => {
     expect(fixtureValue(state.civilizations[fixtureValue(V)]).diplomacy.vassalage.overlord).toBeNull();
     expect(atWar(state, fixtureValue(V), fixtureValue(E))).toBe(true); // still its war — not stranded, just owned
 
-    state = makeMajorPeace(state, fixtureValue(V), fixtureValue(E), new EventBus()); // agency restored
+    state = makeMajorPeace(state, fixtureValue(V), fixtureValue(E)).state; // agency restored
     expect(atWar(state, fixtureValue(V), fixtureValue(E))).toBe(false);
     assertBilateralWar(state);
   });
@@ -356,16 +356,45 @@ describe('#1054 vassal leaves a war when its overlord makes peace', () => {
   it('a two-vassal overlord frees both vassals', () => {
     let state = newGame('1054-two-vassals');
     const [O, V1, V2, E] = majorIds(state, 4);
-    state = declareMajorWar(state, fixtureValue(O), fixtureValue(E), new EventBus());
+    state = declareMajorWar(state, fixtureValue(O), fixtureValue(E)).state;
     state = vassalize(state, fixtureValue(V1), fixtureValue(O));
     state = vassalize(state, fixtureValue(V2), fixtureValue(O));
     expect(atWar(state, fixtureValue(V1), fixtureValue(E))).toBe(true);
     expect(atWar(state, fixtureValue(V2), fixtureValue(E))).toBe(true);
 
-    state = makeMajorPeace(state, fixtureValue(O), fixtureValue(E));
+    state = makeMajorPeace(state, fixtureValue(O), fixtureValue(E)).state;
 
     expect(atWar(state, fixtureValue(V1), fixtureValue(E))).toBe(false);
     expect(atWar(state, fixtureValue(V2), fixtureValue(E))).toBe(false);
     assertBilateralWar(state);
+  });
+
+  it('war and peace transitions return vassal auto-war and auto-peace events directly without a bus', () => {
+    let state = newGame('2358-war-peace-events');
+    const [O, V, E] = majorIds(state, 3);
+    state = vassalize(state, fixtureValue(V), fixtureValue(O));
+
+    const warOutcome = declareMajorWar(state, fixtureValue(O), fixtureValue(E));
+    expect(warOutcome.events).toEqual([
+      { type: 'diplomacy:vassal-auto-war', data: { vassalId: V, overlordId: O, targetCivId: E } },
+    ]);
+
+    const peaceOutcome = makeMajorPeace(warOutcome.state, fixtureValue(O), fixtureValue(E));
+    expect(peaceOutcome.events).toContainEqual({
+      type: 'diplomacy:vassal-auto-peace',
+      data: { vassalId: V, overlordId: O, targetCivId: E },
+    });
+
+    const mcId = fixtureValue(Object.keys(peaceOutcome.state.minorCivs)[0]);
+    const mcWar = setMinorCivWarState(peaceOutcome.state, fixtureValue(O), mcId, true);
+    expect(mcWar.events).toContainEqual({
+      type: 'diplomacy:vassal-auto-war',
+      data: { vassalId: V, overlordId: O, targetCivId: mcId },
+    });
+
+    const mcPeace = setMinorCivWarState(mcWar.state, fixtureValue(O), mcId, false);
+    expect(mcPeace.events).toEqual([
+      { type: 'diplomacy:vassal-auto-peace', data: { vassalId: V, overlordId: O, targetCivId: mcId } },
+    ]);
   });
 });

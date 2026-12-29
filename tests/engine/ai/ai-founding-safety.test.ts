@@ -45,13 +45,13 @@ function withStriker(seed: string, owner: string, type: UnitType, rows: number, 
 describe('isFoundingSiteExposed (#2133)', () => {
   it('names a site an enemy tank in sight can reach and strike this turn', () => {
     const { state, site } = withStriker('founding-exposed', 'player', 'tank', 4);
-    const atWar = declareMajorWar(state, 'ai-1', 'player');
+    const atWar = declareMajorWar(state, 'ai-1', 'player').state;
     expect(isFoundingSiteExposed(atWar, 'ai-1', site)).toBe(true);
   });
 
   it('does not name a site one tile beyond the tank’s moves and shot', () => {
     const { state, site } = withStriker('founding-beyond', 'player', 'tank', 5);
-    expect(isFoundingSiteExposed(declareMajorWar(state, 'ai-1', 'player'), 'ai-1', site)).toBe(false);
+    expect(isFoundingSiteExposed(declareMajorWar(state, 'ai-1', 'player').state, 'ai-1', site)).toBe(false);
   });
 
   it('does not name a site near a civ it is at peace with', () => {
@@ -61,7 +61,7 @@ describe('isFoundingSiteExposed (#2133)', () => {
 
   it('does not name a site near an enemy it cannot see', () => {
     const { state, site } = withStriker('founding-fog', 'player', 'tank', 4, false);
-    expect(isFoundingSiteExposed(declareMajorWar(state, 'ai-1', 'player'), 'ai-1', site)).toBe(false);
+    expect(isFoundingSiteExposed(declareMajorWar(state, 'ai-1', 'player').state, 'ai-1', site)).toBe(false);
   });
 
   it('does not name a site its own soldier stands on', () => {
@@ -69,16 +69,16 @@ describe('isFoundingSiteExposed (#2133)', () => {
     const guard = createUnit('warrior', 'ai-1', site, state.idCounters);
     state.units[guard.id] = guard;
     owned(state.civilizations, 'ai-1').units.push(guard.id);
-    expect(isFoundingSiteExposed(declareMajorWar(state, 'ai-1', 'player'), 'ai-1', site)).toBe(false);
+    expect(isFoundingSiteExposed(declareMajorWar(state, 'ai-1', 'player').state, 'ai-1', site)).toBe(false);
     state.units[guard.id] = { ...guard, health: 0 };
-    expect(isFoundingSiteExposed(declareMajorWar(state, 'ai-1', 'player'), 'ai-1', site)).toBe(true);
+    expect(isFoundingSiteExposed(declareMajorWar(state, 'ai-1', 'player').state, 'ai-1', site)).toBe(true);
   });
 
   // #2298: lh-standard-small ai-2, rounds 263-271. An enemy archer stood still within reach of the site, in sight from the
   // site and in fog one tile back. The settler arrived, saw it and turned away, forgot it and came back, four times.
   function strikerLostFromSight(rows: number) {
     const { state, site, strikerId } = withStriker('founding-remembered', 'player', 'tank', rows);
-    const seen = refreshLastSeenPresentationsForCiv(declareMajorWar(state, 'ai-1', 'player'), 'ai-1');
+    const seen = refreshLastSeenPresentationsForCiv(declareMajorWar(state, 'ai-1', 'player').state, 'ai-1');
     const next = { ...structuredClone(seen), turn: seen.turn + 1 };
     const strikerKey = hexKey(fixtureValue(next.units[strikerId]).position);
     owned(owned(next.civilizations, 'ai-1'), 'visibility').tiles[strikerKey] = 'fog';
@@ -117,7 +117,7 @@ describe('an AI settler at war (#2133)', () => {
   it('does not found a city where a visible enemy tank can strike it this turn', () => {
     const { state, settlerId, site } = withCapital('founding-turn-war');
     expect(canFoundCityAt(state, site)).toBe(true);
-    const result = processNonHumanMajorRound(declareMajorWar(state, 'ai-1', 'player'), new EventBus()).state;
+    const result = processNonHumanMajorRound(declareMajorWar(state, 'ai-1', 'player').state, new EventBus()).state;
     expect(Object.values(result.cities).filter(city => city.owner === 'ai-1').map(city => city.position)).not.toContainEqual(site);
     expect(result.units[settlerId]).toBeDefined();
   });

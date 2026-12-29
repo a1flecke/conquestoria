@@ -146,7 +146,7 @@ describe('war objective opportunities (#1372)', () => {
 
   it('orders several wars by priority, then civ id, deterministically', () => {
     let state = fixture();
-    state = workingStateOf(declareMajorWar(state, 'attacker', 'bystander', new EventBus()));
+    state = workingStateOf(declareMajorWar(state, 'attacker', 'bystander').state);
     const target = defenderCity(state);
     state = transferCity(withGoal(state, 'conquer_city', target), target, 'attacker');
     const first = getWarObjectiveOpportunities(state, 'attacker');

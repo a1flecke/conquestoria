@@ -1,4 +1,4 @@
-import type { EventBus } from '@/kernel/event-bus';
+import { published, type EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import { beginPlayerCityAssaultChoice, type PlayerCityAssaultChoiceResult } from '@/application/city-assault-flow';
 import { declareMajorWar } from '@/systems/diplomacy-system';
@@ -24,7 +24,7 @@ export function beginConfirmedForeignCityEntry(
     || (defender?.diplomacy.atWarWith.includes(attackerCivId) ?? false);
 
   if (attacker && defender && !alreadyAtWar) {
-    nextState = declareMajorWar(nextState, attackerCivId, defenderId, bus);
+    nextState = published(bus, declareMajorWar(nextState, attackerCivId, defenderId));
     if (nextState !== state) {
       bus?.emit('diplomacy:war-declared', {
         attackerId: attackerCivId,

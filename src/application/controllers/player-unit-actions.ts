@@ -1,3 +1,4 @@
+import { announced, published } from '@/kernel/event-bus';
 import { requireIndex } from '@/kernel/record-entry';
 /**
  * Player unit actions (#1243), split out of `player-action-controller.ts`: unit turn flow,
@@ -141,7 +142,7 @@ export function createPlayerUnitActions(deps: PlayerActionControllerDeps): Playe
     // A refusal (a vassal's overlord controls war) leaves the state at peace, and the pillage executor then
     // refuses with `not-at-war`.
     if (classifyOwner(targetCivId) === 'minor') {
-      const war = setMinorCivWarState(deps.session.getState(), deps.session.getState().currentPlayer, targetCivId, true, deps.bus);
+      const war = announced(deps.bus, setMinorCivWarState(deps.session.getState(), deps.session.getState().currentPlayer, targetCivId, true));
       if (!war.ok) return;
       deps.session.commit(war.state);
       emitMinorCivQuestTransitions(deps.bus, war.transitions);
@@ -157,7 +158,7 @@ export function createPlayerUnitActions(deps: PlayerActionControllerDeps): Playe
     if (alreadyAtWar) return;
 
     const before = deps.session.getState();
-    const declared = declareMajorWar(before, cp, targetCivId, deps.bus);
+    const declared = published(deps.bus, declareMajorWar(before, cp, targetCivId));
     if (declared === before) return;
     // Publish before the primary notification, whose reason reads current relationships.
     deps.session.commit(declared);

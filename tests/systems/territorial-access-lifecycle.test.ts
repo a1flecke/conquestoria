@@ -1,4 +1,4 @@
-import { publish } from '@/kernel/event-bus';
+import { publish, published } from '@/kernel/event-bus';
 import { workingStateOf } from '@/core/working-state';
 import { draftOf } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
@@ -72,9 +72,9 @@ describe('dynamic diplomacy movement parity', () => {
     world.state = workingStateOf(exited.state);
     // Once outside, this same army can no longer borrow its previous egress.
     assertParity(world, false);
-    world.state = workingStateOf(declareMajorWar(world.state, 'player', 'rival'));
+    world.state = workingStateOf(declareMajorWar(world.state, 'player', 'rival').state);
     assertParity(world, true);
-    world.state = workingStateOf(makeMajorPeace(world.state, 'player', 'rival'));
+    world.state = workingStateOf(makeMajorPeace(world.state, 'player', 'rival').state);
     assertParity(world, false);
   });
 
@@ -251,10 +251,10 @@ describe('#871 the other ways passage ends', () => {
     const world = partyInside(w => setWar(w, 'player', 'rival'));
     const bus = new EventBus();
     const notices = collect(bus);
-    const peaceful = makeMajorPeace(world.state, 'player', 'rival', bus);
+    const peaceful = published(bus, makeMajorPeace(world.state, 'player', 'rival'));
     expect(peaceful.civilizations.player!.diplomacy.atWarWith).toEqual([]);
     expect(notices.map(n => n.civId)).toEqual(['player', 'rival']);
-    makeMajorPeace(peaceful, 'player', 'rival', bus);
+    published(bus, makeMajorPeace(peaceful, 'player', 'rival'));
     expect(notices).toHaveLength(2);
     // The freshly-peaceful army inside can leave but not re-enter.
     expect(resolveUnitMoveIntent(peaceful, 'unit-spear', { q: 2, r: 1 }, asPlayer).ok).toBe(true);

@@ -257,7 +257,7 @@ export function captureAIUsage<T>(
     });
     watch(upgrades, 'applyUnitUpgradeToState', 'upgrade', result => result.upgraded);
     watch(healing, 'restUnit', 'rest', (after, before) => after !== before);
-    watch(diplomacy, 'declareMajorWar', 'war', changed);
+    watch(diplomacy, 'declareMajorWar', 'war', (outcome, before) => outcome.state !== before);
     watch(diplomacy, 'applyDiplomaticAction', (_, _from, _to, action) =>
       action === 'demand_tribute' ? 'tribute' : 'reabsorb', ok);
     // Consent is the recipient's choice. A legal proposal counts even if declined.

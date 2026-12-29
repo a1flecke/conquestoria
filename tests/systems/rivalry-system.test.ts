@@ -32,7 +32,7 @@ describe('rivalry-system (#989)', () => {
 
     it('records a capital-captured fact when the pair fought and the capital fell', () => {
       let state = makeWarHistoryFixture();
-      state = workingStateOf(declareMajorWar(state, 'attacker', 'defender'));
+      state = workingStateOf(declareMajorWar(state, 'attacker', 'defender').state);
       state = workingStateOf(occupyDefenderCapital(state));
       const facts = deriveRivalryFacts(state, 'attacker', 'defender');
       expect(facts).toContainEqual(expect.objectContaining({ type: 'capital-captured' }));
@@ -43,9 +43,9 @@ describe('rivalry-system (#989)', () => {
 
     it('records repeated-wars only from the second war onward, with an incrementing warCount', () => {
       let state = makeWarHistoryFixture();
-      state = workingStateOf(declareMajorWar(state, 'attacker', 'defender'));
-      state = workingStateOf(makeMajorPeace(state, 'attacker', 'defender'));
-      state = workingStateOf(declareMajorWar(state, 'attacker', 'defender'));
+      state = workingStateOf(declareMajorWar(state, 'attacker', 'defender').state);
+      state = workingStateOf(makeMajorPeace(state, 'attacker', 'defender').state);
+      state = workingStateOf(declareMajorWar(state, 'attacker', 'defender').state);
       const facts = deriveRivalryFacts(state, 'attacker', 'defender');
       const repeated = facts.filter(f => f.type === 'repeated-wars');
       expect(repeated).toHaveLength(1);
@@ -54,7 +54,7 @@ describe('rivalry-system (#989)', () => {
 
     it('records a decisive-victory / decisive-defeat pair when one side is eliminated mid-war', () => {
       let state = makeWarHistoryFixture();
-      state = workingStateOf(declareMajorWar(state, 'attacker', 'defender'));
+      state = workingStateOf(declareMajorWar(state, 'attacker', 'defender').state);
       // Strip 'defender' of every owned asset so it qualifies for elimination.
       state = {
         ...state,
@@ -83,7 +83,7 @@ describe('rivalry-system (#989)', () => {
 
     it('is a pure function -- calling it twice on the same state yields byte-identical output', () => {
       let state = makeWarHistoryFixture();
-      state = workingStateOf(declareMajorWar(state, 'attacker', 'defender'));
+      state = workingStateOf(declareMajorWar(state, 'attacker', 'defender').state);
       state = workingStateOf(occupyDefenderCapital(state));
       const a = deriveRivalryFacts(state, 'attacker', 'defender');
       const b = deriveRivalryFacts(state, 'attacker', 'defender');
@@ -95,10 +95,10 @@ describe('rivalry-system (#989)', () => {
       // 'vassal' is attacker's committed vassal in the fixture, so declaring
       // attacker's war against defender drags vassal onto ATTACKER'S side
       // (#1054) -- attacker and vassal fight the SAME war, never each other.
-      state = workingStateOf(declareMajorWar(state, 'attacker', 'defender'));
+      state = workingStateOf(declareMajorWar(state, 'attacker', 'defender').state);
       state = workingStateOf(occupyDefenderCapital(state));
-      state = workingStateOf(makeMajorPeace(state, 'attacker', 'defender'));
-      state = workingStateOf(declareMajorWar(state, 'attacker', 'defender'));
+      state = workingStateOf(makeMajorPeace(state, 'attacker', 'defender').state);
+      state = workingStateOf(declareMajorWar(state, 'attacker', 'defender').state);
       // Two real wars exist naming BOTH 'attacker' and 'vassal' as participants
       // (on the same side each time) -- a naive "both ids appear in this
       // record" filter would misread this as two wars fought AGAINST each
@@ -111,17 +111,17 @@ describe('rivalry-system (#989)', () => {
   describe('classifyRivalry / getRivalryProfile', () => {
     it('a single mild fact (one capital capture) is not yet enough to be a rival', () => {
       let state = makeWarHistoryFixture();
-      state = workingStateOf(declareMajorWar(state, 'attacker', 'defender'));
+      state = workingStateOf(declareMajorWar(state, 'attacker', 'defender').state);
       state = workingStateOf(occupyDefenderCapital(state));
       expect(getRivalryProfile(state, 'attacker', 'defender').status).toBe('none');
     });
 
     it('a capital capture plus a second war crosses the rival threshold', () => {
       let state = makeWarHistoryFixture();
-      state = workingStateOf(declareMajorWar(state, 'attacker', 'defender'));
+      state = workingStateOf(declareMajorWar(state, 'attacker', 'defender').state);
       state = workingStateOf(occupyDefenderCapital(state));
-      state = workingStateOf(makeMajorPeace(state, 'attacker', 'defender'));
-      state = workingStateOf(declareMajorWar(state, 'attacker', 'defender'));
+      state = workingStateOf(makeMajorPeace(state, 'attacker', 'defender').state);
+      state = workingStateOf(declareMajorWar(state, 'attacker', 'defender').state);
       expect(getRivalryProfile(state, 'attacker', 'defender').status).toBe('rival');
       // and symmetric from the other side
       expect(getRivalryProfile(state, 'defender', 'attacker').status).toBe('rival');
@@ -129,11 +129,11 @@ describe('rivalry-system (#989)', () => {
 
     it('a rival that becomes an ally transitions to reconciled-ally', () => {
       let state = makeWarHistoryFixture();
-      state = workingStateOf(declareMajorWar(state, 'attacker', 'defender'));
+      state = workingStateOf(declareMajorWar(state, 'attacker', 'defender').state);
       state = workingStateOf(occupyDefenderCapital(state));
-      state = workingStateOf(makeMajorPeace(state, 'attacker', 'defender'));
-      state = workingStateOf(declareMajorWar(state, 'attacker', 'defender'));
-      state = workingStateOf(makeMajorPeace(state, 'attacker', 'defender'));
+      state = workingStateOf(makeMajorPeace(state, 'attacker', 'defender').state);
+      state = workingStateOf(declareMajorWar(state, 'attacker', 'defender').state);
+      state = workingStateOf(makeMajorPeace(state, 'attacker', 'defender').state);
       state = {
         ...state,
         civilizations: {
@@ -147,10 +147,10 @@ describe('rivalry-system (#989)', () => {
 
     it('a rival eliminated mid-campaign resolves cleanly to respected-foe, not a dangling reference', () => {
       let state = makeWarHistoryFixture();
-      state = workingStateOf(declareMajorWar(state, 'attacker', 'defender'));
+      state = workingStateOf(declareMajorWar(state, 'attacker', 'defender').state);
       state = workingStateOf(occupyDefenderCapital(state));
-      state = workingStateOf(makeMajorPeace(state, 'attacker', 'defender'));
-      state = workingStateOf(declareMajorWar(state, 'attacker', 'defender'));
+      state = workingStateOf(makeMajorPeace(state, 'attacker', 'defender').state);
+      state = workingStateOf(declareMajorWar(state, 'attacker', 'defender').state);
       state = {
         ...state,
         cities: Object.fromEntries(Object.entries(state.cities).map(([id, c]) => [id, c.owner === 'defender' ? { ...c, owner: 'attacker' } : c])),
@@ -164,21 +164,21 @@ describe('rivalry-system (#989)', () => {
 
     it('an old, undecayed-at-peak rivalry with no recent activity cools rather than staying an active rival forever', () => {
       let state = makeWarHistoryFixture();
-      state = workingStateOf(declareMajorWar(state, 'attacker', 'defender'));
+      state = workingStateOf(declareMajorWar(state, 'attacker', 'defender').state);
       state = workingStateOf(occupyDefenderCapital(state));
-      state = workingStateOf(makeMajorPeace(state, 'attacker', 'defender'));
-      state = workingStateOf(declareMajorWar(state, 'attacker', 'defender'));
-      state = workingStateOf(makeMajorPeace(state, 'attacker', 'defender'));
+      state = workingStateOf(makeMajorPeace(state, 'attacker', 'defender').state);
+      state = workingStateOf(declareMajorWar(state, 'attacker', 'defender').state);
+      state = workingStateOf(makeMajorPeace(state, 'attacker', 'defender').state);
       const longAfter = { ...state, turn: state.turn + 200 };
       expect(getRivalryProfile(longAfter, 'attacker', 'defender').status).toBe('cooling');
     });
 
     it('classifyRivalry never uses randomness -- identical facts always classify identically', () => {
       let state = makeWarHistoryFixture();
-      state = workingStateOf(declareMajorWar(state, 'attacker', 'defender'));
+      state = workingStateOf(declareMajorWar(state, 'attacker', 'defender').state);
       state = workingStateOf(occupyDefenderCapital(state));
-      state = workingStateOf(makeMajorPeace(state, 'attacker', 'defender'));
-      state = workingStateOf(declareMajorWar(state, 'attacker', 'defender'));
+      state = workingStateOf(makeMajorPeace(state, 'attacker', 'defender').state);
+      state = workingStateOf(declareMajorWar(state, 'attacker', 'defender').state);
       const facts = deriveRivalryFacts(state, 'attacker', 'defender');
       const first = classifyRivalry(state, 'attacker', 'defender', facts);
       const second = classifyRivalry(state, 'attacker', 'defender', facts);
@@ -195,15 +195,15 @@ describe('rivalry-system (#989)', () => {
     it('produces one rival per qualifying opponent, independently -- not capped to a single designated nemesis', () => {
       let state = makeWarHistoryFixture();
       // attacker vs defender: repeated wars + capital capture -> rival
-      state = workingStateOf(declareMajorWar(state, 'attacker', 'defender'));
+      state = workingStateOf(declareMajorWar(state, 'attacker', 'defender').state);
       state = workingStateOf(occupyDefenderCapital(state));
-      state = workingStateOf(makeMajorPeace(state, 'attacker', 'defender'));
-      state = workingStateOf(declareMajorWar(state, 'attacker', 'defender'));
+      state = workingStateOf(makeMajorPeace(state, 'attacker', 'defender').state);
+      state = workingStateOf(declareMajorWar(state, 'attacker', 'defender').state);
       // attacker vs bystander: also repeated wars + a strategic strike -> rival
-      state = workingStateOf(makeMajorPeace(state, 'attacker', 'defender'));
-      state = workingStateOf(declareMajorWar(state, 'attacker', 'bystander'));
-      state = workingStateOf(makeMajorPeace(state, 'attacker', 'bystander'));
-      state = workingStateOf(declareMajorWar(state, 'attacker', 'bystander'));
+      state = workingStateOf(makeMajorPeace(state, 'attacker', 'defender').state);
+      state = workingStateOf(declareMajorWar(state, 'attacker', 'bystander').state);
+      state = workingStateOf(makeMajorPeace(state, 'attacker', 'bystander').state);
+      state = workingStateOf(declareMajorWar(state, 'attacker', 'bystander').state);
       state = {
         ...state,
         civilizations: {
@@ -222,10 +222,10 @@ describe('rivalry-system (#989)', () => {
   describe('viewer safety (#989)', () => {
     it('returns null for an opponent the viewer has never met, even with real qualifying history', () => {
       let state = makeWarHistoryFixture();
-      state = workingStateOf(declareMajorWar(state, 'attacker', 'defender'));
+      state = workingStateOf(declareMajorWar(state, 'attacker', 'defender').state);
       state = workingStateOf(occupyDefenderCapital(state));
-      state = workingStateOf(makeMajorPeace(state, 'attacker', 'defender'));
-      state = workingStateOf(declareMajorWar(state, 'attacker', 'defender'));
+      state = workingStateOf(makeMajorPeace(state, 'attacker', 'defender').state);
+      state = workingStateOf(declareMajorWar(state, 'attacker', 'defender').state);
       // bystander has never met defender: clear mutual knowledge
       state = {
         ...state,
@@ -247,10 +247,10 @@ describe('rivalry-system (#989)', () => {
 
     it('returns a real rivalry once qualifying history exists and the viewer knows the opponent', () => {
       let state = makeWarHistoryFixture();
-      state = workingStateOf(declareMajorWar(state, 'attacker', 'defender'));
+      state = workingStateOf(declareMajorWar(state, 'attacker', 'defender').state);
       state = workingStateOf(occupyDefenderCapital(state));
-      state = workingStateOf(makeMajorPeace(state, 'attacker', 'defender'));
-      state = workingStateOf(declareMajorWar(state, 'attacker', 'defender'));
+      state = workingStateOf(makeMajorPeace(state, 'attacker', 'defender').state);
+      state = workingStateOf(declareMajorWar(state, 'attacker', 'defender').state);
       const presentation = getRivalryForViewer(state, 'attacker', 'defender');
       expect(presentation!.status).toBe('rival');
       expect(presentation!.facts.length).toBeGreaterThan(0);
@@ -259,10 +259,10 @@ describe('rivalry-system (#989)', () => {
 
     it('hot seat: two seats derive independent rivalry views from the same world', () => {
       let state = makeWarHistoryFixture();
-      state = workingStateOf(declareMajorWar(state, 'attacker', 'defender'));
+      state = workingStateOf(declareMajorWar(state, 'attacker', 'defender').state);
       state = workingStateOf(occupyDefenderCapital(state));
-      state = workingStateOf(makeMajorPeace(state, 'attacker', 'defender'));
-      state = workingStateOf(declareMajorWar(state, 'attacker', 'defender'));
+      state = workingStateOf(makeMajorPeace(state, 'attacker', 'defender').state);
+      state = workingStateOf(declareMajorWar(state, 'attacker', 'defender').state);
       // attacker has a real rivalry with defender; bystander has none at all.
       expect(getRivalriesForViewer(state, 'attacker').map(r => r.opponentCivId)).toEqual(['defender']);
       expect(getRivalriesForViewer(state, 'bystander')).toEqual([]);
@@ -272,10 +272,10 @@ describe('rivalry-system (#989)', () => {
   describe('save/reload determinism', () => {
     it('rivalry state is identical before and after a plain JSON round-trip of GameState', () => {
       let state = makeWarHistoryFixture();
-      state = workingStateOf(declareMajorWar(state, 'attacker', 'defender'));
+      state = workingStateOf(declareMajorWar(state, 'attacker', 'defender').state);
       state = workingStateOf(occupyDefenderCapital(state));
-      state = workingStateOf(makeMajorPeace(state, 'attacker', 'defender'));
-      state = workingStateOf(declareMajorWar(state, 'attacker', 'defender'));
+      state = workingStateOf(makeMajorPeace(state, 'attacker', 'defender').state);
+      state = workingStateOf(declareMajorWar(state, 'attacker', 'defender').state);
       const before = getRivalryProfile(state, 'attacker', 'defender');
       const reloaded = JSON.parse(JSON.stringify(state)) as GameState;
       const after = getRivalryProfile(reloaded, 'attacker', 'defender');

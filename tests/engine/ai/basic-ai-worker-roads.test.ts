@@ -528,7 +528,7 @@ describe('AI land development through actual AI turns (#1427)', () => {
     const enemyCity = makeCity('enemy-seat', 'player', coord);
     state.cities[enemyCity.id] = enemyCity;
     owned(state.civilizations, 'player').cities.push(enemyCity.id);
-    state = workingStateOf(declareMajorWar(state, 'ai-1', 'player'));
+    state = workingStateOf(declareMajorWar(state, 'ai-1', 'player').state);
     expect(state.civilizations['ai-1']!.diplomacy.atWarWith).toContain('player');
     expect(collectWorkerDevelopmentJobs(state, 'ai-1').some(job => hexKey(job.coord) === '6,0')).toBe(true);
     expect(assignWorkerDevelopmentJobs(state, 'ai-1')).toEqual([]);
@@ -558,7 +558,7 @@ describe('AI land development through actual AI turns (#1427)', () => {
     const enemyCity = makeCity('concealed-seat', 'player', coord);
     state.cities[enemyCity.id] = enemyCity;
     owned(state.civilizations, 'player').cities.push(enemyCity.id);
-    state = workingStateOf(declareMajorWar(state, 'ai-1', 'player'));
+    state = workingStateOf(declareMajorWar(state, 'ai-1', 'player').state);
     const enemy = createUnit('warrior', 'player', coord, state.idCounters);
     state.units[enemy.id] = enemy;
     owned(state.civilizations, 'player').units.push(enemy.id);

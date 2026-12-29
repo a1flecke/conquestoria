@@ -4,6 +4,7 @@
  * assault and the busy-worker move warning. Bodies are moved verbatim.
  */
 import type { ImprovementType } from '@/core/types/resources';
+import { announced } from '@/kernel/event-bus';
 import type { HexCoord } from '@/kernel/hex';
 import { hexKey } from '@/kernel/hex-utils';
 import { describeFailedCityAssault } from '@/application/city-assault-flow';
@@ -111,7 +112,7 @@ export function confirmWarOnMinorCiv(deps: MapInteractionControllerDeps, intent:
     onConfirm: () => {
       if (!claim()) return;
       if (!context.isSameContext()) return;
-      const war = setMinorCivWarState(session.getState(), context.viewerId, intent.minorCivId, true, bus);
+      const war = announced(bus, setMinorCivWarState(session.getState(), context.viewerId, intent.minorCivId, true));
       if (!war.ok) return;
       // Publishes immediately: a declared war changes how a foreign stack picks its
       // lead sprite on the canvas (unit-map-presentation's chooseLead reads
