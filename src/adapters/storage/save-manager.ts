@@ -10,6 +10,23 @@ import {
 import { isRecord, isNonNegativeInteger } from '@/kernel/guards';
 import { collectGameStateViolations } from '@/engine/state-invariants';
 import type { DiagnosticsJournalEntry, SaveEntrySource, SaveEpic, StoredSaveEntry, StoredSaveListing } from '@/application/ports';
+import {
+  bestEffortCleanupDeletedPlaythrough,
+  buildAutosaveDeletionCommitPlan,
+  clearExplicitRewindBase,
+  commitAutosaveGenerationPair,
+  getAutosaveGenKey,
+  getAutosaveHeadKey,
+  inspectPersistedAutosaveIndex,
+  loadAutosavePayloadFromGenerations,
+  oppositeGenerationSlot,
+  parseAutosaveHead,
+  parsePlaythroughIdFromAutoSaveEntryId,
+  recordExplicitRewindIfOlder,
+  resolvePlaythroughAutosaveGeneration,
+  type ParsedAutosaveHead,
+  type PersistedAutosaveIndex,
+} from './autosave-generations';
 
 // Reads and writes only (#2056). Repairing a state is the caller's job: `src/application/save-repository.ts` runs it before
 // every write and after every read, so what arrives here is stored as given and what leaves is exactly what was stored.
@@ -27,7 +44,6 @@ const LOCALSTORAGE_AUTOSAVE_KEY = 'conquestoria-autosave';
  * under 3 ms); a mid-tech 8-civ large-map campaign 2.9M-4.3M chars (5-8 ms). IndexedDB is the source of truth.
  */
 export const LOCALSTORAGE_BACKUP_MAX_CHARS = 2_400_000;
-
 
 function buildSaveMeta(slotId: string, name: string, state: GameState, kind: 'manual' | 'autosave'): SaveSlotMeta {
   return {
@@ -103,29 +119,49 @@ function isAutoSaveId(id: string): boolean {
   return id.startsWith(AUTO_SAVE_PREFIX) || id === LEGACY_AUTO_SAVE_KEY;
 }
 
-function isValidSaveMeta(value: unknown): value is SaveSlotMeta {
-  return isRecord(value)
-    && typeof value.id === 'string' && value.id.length > 0
-    && typeof value.name === 'string'
-    && Number.isFinite(value.turn);
-}
-
-async function listPersistedMetasWithKeys(): Promise<{ metas: SaveSlotMeta[]; keySet: Set<string> }> {
-  const allKeys = await dbGetAllKeys();
-  const keySet = new Set(allKeys);
-  const metaKeys = allKeys.filter(key => key.startsWith(META_PREFIX));
-  const metas: SaveSlotMeta[] = [];
-  for (const key of metaKeys) {
-    const meta = await dbGet<unknown>(key);
-    if (isValidSaveMeta(meta)) {
-      metas.push(meta);
-    }
+function resolvePlaythroughId(state: GameState): string {
+  const id = state.playthroughId ?? state.gameId;
+  if (!id) {
+    throw new Error('Cannot persist autosave without playthroughId or gameId.');
   }
-  return { metas: metas.sort(compareSaveMeta), keySet };
+  return id;
 }
 
-async function listPersistedMetas(): Promise<SaveSlotMeta[]> {
-  return (await listPersistedMetasWithKeys()).metas;
+// Per-playthrough write serialization (#2457 M1.3): competing writes for the same
+// playthrough strictly serialize so A/B generation writes, head-pointer commits,
+// deletes, and prunes never interleave, while independent playthroughs (including
+// two campaigns sharing one seed) do not block each other.
+const playthroughWriteChains = new Map<string, Promise<unknown>>();
+let globalWriteChain: Promise<unknown> = Promise.resolve();
+
+function serializePlaythroughWrite<T>(playthroughId: string, task: () => Promise<T>): Promise<T> {
+  const prev = playthroughWriteChains.get(playthroughId) ?? Promise.resolve();
+  const run = prev.then(task, task);
+  const settled = run.then(() => undefined, () => undefined);
+  playthroughWriteChains.set(playthroughId, settled);
+  void settled.then(() => {
+    if (playthroughWriteChains.get(playthroughId) === settled) {
+      playthroughWriteChains.delete(playthroughId);
+    }
+  });
+  return run;
+}
+
+function serializeGlobalWrite<T>(task: () => Promise<T>): Promise<T> {
+  const run = globalWriteChain.then(task, task);
+  globalWriteChain = run.catch(() => undefined);
+  return run;
+}
+
+async function waitForInFlightPlaythroughWrites(): Promise<void> {
+  const active = [...playthroughWriteChains.values()];
+  if (active.length > 0) {
+    await Promise.allSettled(active);
+  }
+}
+
+function readAutosaveIndex(): Promise<PersistedAutosaveIndex> {
+  return inspectPersistedAutosaveIndex(META_PREFIX, compareSaveMeta);
 }
 
 function unwrapStoredPayload(raw: unknown): GameState {
@@ -193,17 +229,6 @@ function discardStaleLocalStorageBackup(): void {
   }
 }
 
-// Mutating save operations run one at a time. Each is a read-then-write over
-// the payload/meta key space (prune lists metas, rename reads a meta), so
-// interleaving two of them could prune a pair another is still writing.
-// IndexedDB serializes transactions, not these multi-step sequences.
-let saveWriteChain: Promise<unknown> = Promise.resolve();
-function serializeSaveWrite<T>(task: () => Promise<T>): Promise<T> {
-  const run = saveWriteChain.then(task, task);
-  saveWriteChain = run.catch(() => undefined);
-  return run;
-}
-
 /** Payload + meta of one save entry, always written/removed in one transaction. */
 function savePairPutOps(storageKey: string, entryId: string, payload: SaveEnvelope<GameState>, meta: SaveSlotMeta): DbWriteOp[] {
   return [
@@ -219,14 +244,41 @@ function savePairDeleteOps(entryId: string, kind: 'manual' | 'autosave'): DbWrit
   ];
 }
 
-async function pruneAutosavesForGame(gameId: string): Promise<void> {
-  const metas = (await listPersistedMetas())
+async function resolvePlaythroughAutosaveNow(
+  playthroughId: string,
+  keySet: ReadonlySet<string>,
+  knownHead?: ParsedAutosaveHead,
+): Promise<StoredSaveEntry | undefined> {
+  const resolved = await resolvePlaythroughAutosaveGeneration(playthroughId, keySet, knownHead);
+  if (!resolved) return undefined;
+  return {
+    state: resolved.primary.payload,
+    source: { id: resolved.primary.record.entryId, kind: 'autosave' },
+    fromBackup: false,
+    ...(resolved.fallback
+      ? {
+          recoveryFallback: {
+            state: resolved.fallback.payload,
+            source: { id: resolved.fallback.record.entryId, kind: 'autosave' },
+            fromBackup: false,
+          },
+        }
+      : {}),
+  };
+}
+
+async function pruneAutosavesForGame(gameId: string, protectedEntryId?: string): Promise<void> {
+  const { metas } = await readAutosaveIndex();
+  const gameMetas = metas
     .filter(meta => meta.kind === 'autosave' && meta.gameId === gameId)
     .sort((a, b) => b.turn - a.turn || compareSaveMeta(a, b));
 
   // One transaction for every stale pair: a failure leaves all of them (never
-  // a payload without its meta, or the reverse).
-  const ops = metas.slice(5).flatMap(stale => savePairDeleteOps(stale.id, 'autosave'));
+  // a payload without its meta, or the reverse). Never prune the active head entry.
+  const ops = gameMetas
+    .slice(5)
+    .filter(stale => stale.id !== protectedEntryId)
+    .flatMap(stale => savePairDeleteOps(stale.id, 'autosave'));
   await dbBatch(ops);
 }
 
@@ -247,14 +299,23 @@ async function listLoadableAutosaveMetas(
   pruneInvalid: boolean = true,
   insideWriteLock: boolean = false,
 ): Promise<SaveSlotMeta[]> {
-  const { metas, keySet } = await listPersistedMetasWithKeys();
-  const autosaveMetas = metas.filter(meta => meta.kind === 'autosave');
-  const valid: SaveSlotMeta[] = [];
+  const { metas, keySet, headsByPlaythrough, genSlotsByPlaythrough } = await readAutosaveIndex();
+  const deletedPlaythroughs = new Set<string>();
+  for (const [ptId, head] of headsByPlaythrough.entries()) {
+    if (head.kind === 'deleted') {
+      deletedPlaythroughs.add(ptId);
+    }
+  }
+
+  const byId = new Map<string, SaveSlotMeta>();
   const orphanIds: string[] = [];
 
-  for (const meta of autosaveMetas) {
+  for (const meta of metas) {
+    if (meta.kind !== 'autosave') continue;
+    const ptId = meta.gameId ?? parsePlaythroughIdFromAutoSaveEntryId(meta.id);
+    if (ptId && deletedPlaythroughs.has(ptId)) continue;
     if (keySet.has(getSaveStorageKey(meta.id, 'autosave'))) {
-      valid.push(meta);
+      byId.set(meta.id, meta);
       continue;
     }
     if (pruneInvalid) {
@@ -262,42 +323,81 @@ async function listLoadableAutosaveMetas(
     }
   }
 
+  // Merge active A/B head metadata without reading payloads (#1830): if post-commit
+  // history write failed, the committed head's turn is still visible and loadable.
+  for (const [ptId, head] of headsByPlaythrough.entries()) {
+    if (head.kind === 'active') {
+      const hasAnyGen = keySet.has(getAutosaveGenKey(ptId, head.pointer.activeSlot))
+        || keySet.has(getAutosaveGenKey(ptId, oppositeGenerationSlot(head.pointer.activeSlot)));
+      if (hasAnyGen) {
+        byId.set(head.pointer.meta.id, head.pointer.meta);
+      }
+    } else if (head.kind === 'corrupt' && genSlotsByPlaythrough.has(ptId)) {
+      const recovered = await resolvePlaythroughAutosaveNow(ptId, keySet, head);
+      if (recovered) {
+        const recoveredMeta = buildSaveMeta(recovered.source.id, `Autosave Turn ${recovered.state.turn}`, recovered.state, 'autosave');
+        byId.set(recoveredMeta.id, recoveredMeta);
+      }
+    }
+  }
+
+  // Missing head pointer with surviving A/B generation slot(s): recover meta cleanly.
+  for (const ptId of genSlotsByPlaythrough.keys()) {
+    if (headsByPlaythrough.has(ptId)) continue;
+    const recovered = await resolvePlaythroughAutosaveNow(ptId, keySet, { kind: 'missing' });
+    if (recovered) {
+      const recoveredMeta = buildSaveMeta(recovered.source.id, `Autosave Turn ${recovered.state.turn}`, recovered.state, 'autosave');
+      byId.set(recoveredMeta.id, recoveredMeta);
+    }
+  }
+
   if (orphanIds.length > 0) {
     if (insideWriteLock) {
       await pruneOrphanAutosaveMetasNow(orphanIds);
     } else {
-      await serializeSaveWrite(() => pruneOrphanAutosaveMetasNow(orphanIds));
+      await serializeGlobalWrite(() => pruneOrphanAutosaveMetasNow(orphanIds));
     }
   }
 
-  return valid.sort((a, b) => b.turn - a.turn || compareSaveMeta(a, b));
+  return [...byId.values()].sort((a, b) => b.turn - a.turn || compareSaveMeta(a, b));
 }
 
 async function getMostRecentAutosaveMeta(
   pruneInvalid: boolean = true,
   insideWriteLock: boolean = false,
 ): Promise<SaveSlotMeta | undefined> {
-  return (await listLoadableAutosaveMetas(pruneInvalid, insideWriteLock))[0];
+  return (await listLoadableAutosaveMetas(pruneInvalid, insideWriteLock)).at(0);
 }
 
 async function loadMostRecentPersistedAutosaveNow(): Promise<GameState | undefined> {
-  const newestMeta = await getMostRecentAutosaveMeta(true, true);
-  if (!newestMeta) {
-    return undefined;
-  }
-
-  const raw = await dbGet<unknown>(getSaveStorageKey(newestMeta.id, 'autosave'));
-  if (raw === undefined) return undefined;
-  const unwrapped = unwrapSaveEnvelope(raw);
-  return unwrapped.ok ? unwrapped.payload : undefined;
+  const entry = await loadMostRecentAutoSaveEntryInternal(true, false);
+  return entry?.state;
 }
 
 async function retireLegacyAutosaveIfRealAutosavesExistNow(): Promise<boolean> {
-  const { metas, keySet } = await listPersistedMetasWithKeys();
-  const hasLoadableRealAutosave = metas.some(
-    meta => meta.kind === 'autosave' && keySet.has(getSaveStorageKey(meta.id, 'autosave')),
-  );
-  if (!hasLoadableRealAutosave || !keySet.has(LEGACY_AUTO_SAVE_KEY)) {
+  const { metas, keySet, headsByPlaythrough, genSlotsByPlaythrough } = await readAutosaveIndex();
+  if (!keySet.has(LEGACY_AUTO_SAVE_KEY)) {
+    return false;
+  }
+
+  const deletedPlaythroughs = new Set<string>();
+  for (const [ptId, head] of headsByPlaythrough.entries()) {
+    if (head.kind === 'deleted') deletedPlaythroughs.add(ptId);
+  }
+
+  const hasLoadableHistoryAutosave = metas.some(meta => {
+    if (meta.kind !== 'autosave') return false;
+    const ptId = meta.gameId ?? parsePlaythroughIdFromAutoSaveEntryId(meta.id);
+    if (ptId && deletedPlaythroughs.has(ptId)) return false;
+    return keySet.has(getSaveStorageKey(meta.id, 'autosave'));
+  });
+  const hasLoadableGenerationAutosave = [...headsByPlaythrough.entries()].some(([ptId, head]) => {
+    if (head.kind !== 'active') return false;
+    return keySet.has(getAutosaveGenKey(ptId, head.pointer.activeSlot))
+      || keySet.has(getAutosaveGenKey(ptId, oppositeGenerationSlot(head.pointer.activeSlot)));
+  }) || [...genSlotsByPlaythrough.keys()].some(ptId => !deletedPlaythroughs.has(ptId));
+
+  if (!hasLoadableHistoryAutosave && !hasLoadableGenerationAutosave) {
     return false;
   }
 
@@ -308,7 +408,7 @@ async function retireLegacyAutosaveIfRealAutosavesExistNow(): Promise<boolean> {
 }
 
 export function retireLegacyAutosaveIfRealAutosavesExist(): Promise<boolean> {
-  return serializeSaveWrite(() => retireLegacyAutosaveIfRealAutosavesExistNow());
+  return serializeGlobalWrite(() => retireLegacyAutosaveIfRealAutosavesExistNow());
 }
 
 // --- Invariant journal (#1995) ---
@@ -355,7 +455,7 @@ export function recordAutosaveInvariantViolations(
   state: GameState,
   recordedAt: number = Date.now(),
 ): Promise<InvariantJournalEntry | null> {
-  return serializeSaveWrite(() => recordAutosaveInvariantViolationsNow(state, recordedAt));
+  return serializeGlobalWrite(() => recordAutosaveInvariantViolationsNow(state, recordedAt));
 }
 
 /** An invariant name as the registry spells them (kebab-case); anything else in a stored entry is dropped on read. */
@@ -393,8 +493,9 @@ export async function readInvariantJournal(): Promise<InvariantJournalEntry[]> {
 }
 
 /** Delete every journal entry. Saves are untouched. */
-export function clearInvariantJournal(): Promise<void> {
-  return serializeSaveWrite(() => dbDelete(INVARIANT_JOURNAL_KEY));
+export async function clearInvariantJournal(): Promise<void> {
+  await waitForInFlightPlaythroughWrites();
+  await serializeGlobalWrite(() => dbDelete(INVARIANT_JOURNAL_KEY));
 }
 
 // --- Diagnostics journal (#1997) ---
@@ -408,47 +509,44 @@ export async function readDiagnosticsJournal(): Promise<DiagnosticsJournalEntry[
 
 export function writeDiagnosticsJournal(entries: readonly DiagnosticsJournalEntry[]): Promise<void> {
   const snapshot = [...entries];
-  return serializeSaveWrite(() => dbPut(DIAGNOSTICS_JOURNAL_KEY, snapshot));
+  return serializeGlobalWrite(() => dbPut(DIAGNOSTICS_JOURNAL_KEY, snapshot));
 }
 
 export function clearDiagnosticsJournal(): Promise<void> {
-  return serializeSaveWrite(() => dbDelete(DIAGNOSTICS_JOURNAL_KEY));
+  return serializeGlobalWrite(() => dbDelete(DIAGNOSTICS_JOURNAL_KEY));
 }
 
-// --- Auto-save ---
+// --- Crash-safe A/B Auto-save (#2457 M1.3) ---
 
 /** Writes `state` as this turn's autosave and checks `audited`, the state the game was holding, for invariants. */
 export function autoSave(state: GameState, audited: GameState): Promise<void> {
-  return serializeSaveWrite(() => autoSaveNow(state, audited));
+  const playthroughId = resolvePlaythroughId(state);
+  return serializePlaythroughWrite(playthroughId, () => autoSaveNow(playthroughId, state, audited));
 }
 
-async function autoSaveNow(resolved: GameState, audited: GameState): Promise<void> {
-  // playthroughId (not gameId) disambiguates separate playthroughs sharing
-  // the same seed -- gameId alone would collide two same-seeded games'
-  // autosave slots into one.
-  const playthroughId = resolved.playthroughId ?? resolved.gameId!;
+async function autoSaveNow(playthroughId: string, resolved: GameState, audited: GameState): Promise<void> {
   const entryId = `${AUTO_SAVE_PREFIX}${playthroughId}:${resolved.turn}`;
   const meta = buildSaveMeta(entryId, `Autosave Turn ${resolved.turn}`, resolved, 'autosave');
+  const envelope = wrapSaveEnvelope(resolved);
 
-  // Commit point: the pair is durable (or the write rejects) before anything
-  // older is touched, so a failed autosave never costs the previous ones or the
-  // legacy fallback.
-  await dbBatch(savePairPutOps(getSaveStorageKey(entryId, 'autosave'), entryId, wrapSaveEnvelope(resolved), meta));
+  // Crash-safe commit: inactive A/B generation -> read-back validate -> small head pointer last.
+  await commitAutosaveGenerationPair(playthroughId, entryId, resolved, meta, envelope);
 
-  // Housekeeping after the commit. The new save is already durable, so a prune
-  // or legacy-retirement failure must not report the save itself as failed.
+  // Post-commit housekeeping: history slot, pruning, and legacy retirement.
+  // The new autosave is already durable in the A/B head+generation, so cleanup failures
+  // are logged and kept strictly separate from commit failures.
   try {
-    await pruneAutosavesForGame(playthroughId);
+    await dbBatch(savePairPutOps(getSaveStorageKey(entryId, 'autosave'), entryId, envelope, meta));
+    await pruneAutosavesForGame(playthroughId, entryId);
     await retireLegacyAutosaveIfRealAutosavesExistNow();
   } catch (error) {
     console.warn(`[save] autosave ${entryId} committed but cleanup failed:`, error instanceof Error ? error.message : error);
   }
+
   // #1995: check the state the game was holding, before save normalization repaired anything, so a problem the
-  // normalizer hides is still recorded. This is production's only check (development, tests and e2e also fail the
-  // round that broke it). It runs in every build: this module is loaded by Node-side e2e specs, where `import.meta`
-  // cannot be read. The save is durable before the check runs, and nothing the check does can fail it.
+  // normalizer hides is still recorded. The save is durable before the check runs, and nothing the check does can fail it.
   try {
-    await recordAutosaveInvariantViolationsNow(audited);
+    await serializeGlobalWrite(() => recordAutosaveInvariantViolationsNow(audited));
   } catch (error) {
     console.warn('[save] autosave invariant check could not be recorded:', error instanceof Error ? error.name : typeof error);
   }
@@ -462,29 +560,144 @@ export async function loadSaveEntry(source: SaveEntrySource): Promise<StoredSave
     return legacy ? { ...legacy, source: { ...source } } : undefined;
   }
 
+  if (source.kind === 'autosave') {
+    const playthroughId = parsePlaythroughIdFromAutoSaveEntryId(source.id);
+    if (playthroughId) {
+      const fromGens = await loadAutosavePayloadFromGenerations(source.id, playthroughId);
+      if (fromGens.kind === 'deleted') return undefined;
+      if (fromGens.kind === 'hit') {
+        return { state: fromGens.payload, source: { ...source }, fromBackup: false };
+      }
+    }
+  }
+
   const raw = await dbGet<unknown>(getSaveStorageKey(source.id, source.kind));
-  return raw !== undefined
-    ? { state: unwrapStoredPayload(raw), source: { ...source }, fromBackup: false }
-    : undefined;
+  if (raw === undefined) return undefined;
+  const payload = unwrapStoredPayload(raw);
+  await recordExplicitRewindIfOlder(payload);
+  return { state: payload, source: { ...source }, fromBackup: false };
+}
+
+async function loadMostRecentAutoSaveEntryInternal(
+  insideWriteLock: boolean,
+  includeLegacyFallback: boolean = true,
+): Promise<StoredSaveEntry | undefined> {
+  const { metas, keySet, headsByPlaythrough, genSlotsByPlaythrough } = await readAutosaveIndex();
+
+  const deletedPlaythroughs = new Set<string>();
+  for (const [ptId, head] of headsByPlaythrough.entries()) {
+    if (head.kind === 'deleted') {
+      deletedPlaythroughs.add(ptId);
+      await bestEffortCleanupDeletedPlaythrough(ptId);
+    }
+  }
+
+  type BootCandidate =
+    | { readonly kind: 'generational'; readonly playthroughId: string; readonly meta: SaveSlotMeta; readonly head: ParsedAutosaveHead }
+    | { readonly kind: 'recovered-gen'; readonly playthroughId: string; readonly entry: StoredSaveEntry; readonly meta: SaveSlotMeta }
+    | { readonly kind: 'history'; readonly meta: SaveSlotMeta };
+
+  const candidates: BootCandidate[] = [];
+  const handledPlaythroughs = new Set<string>(deletedPlaythroughs);
+
+  for (const [ptId, head] of headsByPlaythrough.entries()) {
+    if (head.kind === 'active') {
+      handledPlaythroughs.add(ptId);
+      candidates.push({ kind: 'generational', playthroughId: ptId, meta: head.pointer.meta, head });
+    } else if (head.kind === 'corrupt' && genSlotsByPlaythrough.has(ptId)) {
+      handledPlaythroughs.add(ptId);
+      const recovered = await resolvePlaythroughAutosaveNow(ptId, keySet, head);
+      if (recovered) {
+        const meta = buildSaveMeta(recovered.source.id, `Autosave Turn ${recovered.state.turn}`, recovered.state, 'autosave');
+        candidates.push({ kind: 'recovered-gen', playthroughId: ptId, entry: recovered, meta });
+      }
+    }
+  }
+
+  for (const ptId of genSlotsByPlaythrough.keys()) {
+    if (handledPlaythroughs.has(ptId)) continue;
+    handledPlaythroughs.add(ptId);
+    const recovered = await resolvePlaythroughAutosaveNow(ptId, keySet, { kind: 'missing' });
+    if (recovered) {
+      const meta = buildSaveMeta(recovered.source.id, `Autosave Turn ${recovered.state.turn}`, recovered.state, 'autosave');
+      candidates.push({ kind: 'recovered-gen', playthroughId: ptId, entry: recovered, meta });
+    }
+  }
+
+  const orphanIds: string[] = [];
+  for (const meta of metas) {
+    if (meta.kind !== 'autosave') continue;
+    const ptId = meta.gameId ?? parsePlaythroughIdFromAutoSaveEntryId(meta.id);
+    if (ptId && deletedPlaythroughs.has(ptId)) continue;
+    if (!keySet.has(getSaveStorageKey(meta.id, 'autosave'))) {
+      orphanIds.push(meta.id);
+      continue;
+    }
+    if (ptId && handledPlaythroughs.has(ptId)) continue;
+    candidates.push({ kind: 'history', meta });
+  }
+
+  if (orphanIds.length > 0) {
+    if (insideWriteLock) {
+      await pruneOrphanAutosaveMetasNow(orphanIds);
+    } else {
+      await serializeGlobalWrite(() => pruneOrphanAutosaveMetasNow(orphanIds));
+    }
+  }
+
+  candidates.sort((left, right) => compareSaveMeta(left.meta, right.meta));
+
+  for (const candidate of candidates) {
+    if (candidate.kind === 'recovered-gen') {
+      return candidate.entry;
+    }
+    if (candidate.kind === 'generational') {
+      const resolved = await resolvePlaythroughAutosaveNow(candidate.playthroughId, keySet, candidate.head);
+      if (resolved) return resolved;
+      // If both A/B slots failed validation, fall back to any intact history entry for this playthrough.
+      const ptHistory = metas
+        .filter(meta => meta.kind === 'autosave' && (meta.gameId ?? parsePlaythroughIdFromAutoSaveEntryId(meta.id)) === candidate.playthroughId)
+        .filter(meta => keySet.has(getSaveStorageKey(meta.id, 'autosave')))
+        .sort(compareSaveMeta);
+      for (const histMeta of ptHistory) {
+        const raw = await dbGet<unknown>(getSaveStorageKey(histMeta.id, 'autosave'));
+        if (raw === undefined) continue;
+        const unwrapped = unwrapSaveEnvelope(raw);
+        if (unwrapped.ok) {
+          return { state: unwrapped.payload, source: { id: histMeta.id, kind: 'autosave' }, fromBackup: false };
+        }
+      }
+      continue;
+    }
+    const raw = await dbGet<unknown>(getSaveStorageKey(candidate.meta.id, 'autosave'));
+    if (raw === undefined) continue;
+    return {
+      state: unwrapStoredPayload(raw),
+      source: { id: candidate.meta.id, kind: 'autosave' },
+      fromBackup: false,
+    };
+  }
+
+  return includeLegacyFallback ? loadLegacyAutoSaveEntry() : undefined;
 }
 
 export async function loadMostRecentAutoSaveEntry(): Promise<StoredSaveEntry | undefined> {
-  const newestMeta = await getMostRecentAutosaveMeta();
-  if (newestMeta) {
-    return await loadSaveEntry({ id: newestMeta.id, kind: 'autosave' }) ?? loadLegacyAutoSaveEntry();
-  }
-  return loadLegacyAutoSaveEntry();
+  return loadMostRecentAutoSaveEntryInternal(false);
 }
 
 export function rewriteLoadedSaveEntry(
   source: SaveEntrySource,
   state: GameState,
 ): Promise<void> {
-  return serializeSaveWrite(() => rewriteLoadedSaveEntryNow(source, state));
+  if (source.kind === 'autosave' && source.id !== LEGACY_AUTO_SAVE_KEY) {
+    const playthroughId = parsePlaythroughIdFromAutoSaveEntryId(source.id) ?? state.playthroughId ?? state.gameId;
+    if (playthroughId) {
+      return serializePlaythroughWrite(playthroughId, () => rewriteLoadedSaveEntryNow(source, state));
+    }
+  }
+  return serializeGlobalWrite(() => rewriteLoadedSaveEntryNow(source, state));
 }
 
-// Single-key by design: only the payload changes, the meta describes the same
-// entry, so there is no pair to keep consistent.
 async function rewriteLoadedSaveEntryNow(
   source: SaveEntrySource,
   state: GameState,
@@ -499,24 +712,71 @@ async function rewriteLoadedSaveEntryNow(
   }
 
   const storageKey = getSaveStorageKey(source.id, source.kind);
-  if (!(await dbGetAllKeys()).includes(storageKey)) {
-    throw new Error('Save entry no longer exists.');
-  }
+  const allKeys = await dbGetAllKeys();
+  const keySet = new Set(allKeys);
 
-  await dbPut(storageKey, envelope);
   if (source.kind === 'autosave') {
+    const playthroughId = parsePlaythroughIdFromAutoSaveEntryId(source.id) ?? resolved.playthroughId ?? resolved.gameId;
+    const rawHead = playthroughId ? await dbGet<unknown>(getAutosaveHeadKey(playthroughId)) : undefined;
+    const parsedHead = playthroughId ? parseAutosaveHead(rawHead, playthroughId) : { kind: 'missing' as const };
+    const matchesActiveHead = parsedHead.kind === 'active' && parsedHead.pointer.entryId === source.id;
+
+    if (!keySet.has(storageKey) && !matchesActiveHead) {
+      throw new Error('Save entry no longer exists.');
+    }
+
+    if (playthroughId && matchesActiveHead) {
+      const existingMeta = parsedHead.pointer.meta;
+      const updatedMeta: SaveSlotMeta = {
+        ...existingMeta,
+        turn: resolved.turn,
+      };
+      await commitAutosaveGenerationPair(playthroughId, source.id, resolved, updatedMeta, envelope, {
+        allowSameProgressRewrite: true,
+      });
+    }
+
+    if (keySet.has(storageKey)) {
+      await dbPut(storageKey, envelope);
+    }
+
     const newestMeta = await getMostRecentAutosaveMeta(true, true);
     if (newestMeta?.id === source.id) {
       await syncLocalStorageBackup(resolved);
     }
+    return;
   }
+
+  if (!keySet.has(storageKey)) {
+    throw new Error('Save entry no longer exists.');
+  }
+
+  await dbPut(storageKey, envelope);
 }
 
 export async function hasAutoSave(): Promise<boolean> {
-  const { metas, keySet } = await listPersistedMetasWithKeys();
-  const hasRealAutosave = metas.some(
-    meta => meta.kind === 'autosave' && keySet.has(getSaveStorageKey(meta.id, 'autosave')),
-  );
+  const { metas, keySet, headsByPlaythrough, genSlotsByPlaythrough } = await readAutosaveIndex();
+  const deletedPlaythroughs = new Set<string>();
+  for (const [ptId, head] of headsByPlaythrough.entries()) {
+    if (head.kind === 'deleted') deletedPlaythroughs.add(ptId);
+  }
+
+  const hasActiveHead = [...headsByPlaythrough.entries()].some(([ptId, head]) => {
+    if (head.kind !== 'active') return false;
+    return keySet.has(getAutosaveGenKey(ptId, head.pointer.activeSlot))
+      || keySet.has(getAutosaveGenKey(ptId, oppositeGenerationSlot(head.pointer.activeSlot)));
+  });
+  if (hasActiveHead) return true;
+
+  const hasUnmarkedGen = [...genSlotsByPlaythrough.keys()].some(ptId => !deletedPlaythroughs.has(ptId));
+  if (hasUnmarkedGen) return true;
+
+  const hasRealAutosave = metas.some(meta => {
+    if (meta.kind !== 'autosave') return false;
+    const ptId = meta.gameId ?? parsePlaythroughIdFromAutoSaveEntryId(meta.id);
+    if (ptId && deletedPlaythroughs.has(ptId)) return false;
+    return keySet.has(getSaveStorageKey(meta.id, 'autosave'));
+  });
   if (hasRealAutosave || keySet.has(LEGACY_AUTO_SAVE_KEY)) {
     return true;
   }
@@ -529,8 +789,9 @@ export async function hasAutoSave(): Promise<boolean> {
   }
 }
 
-export function deleteAutoSave(): Promise<void> {
-  return serializeSaveWrite(async () => {
+export async function deleteAutoSave(): Promise<void> {
+  await waitForInFlightPlaythroughWrites();
+  await serializeGlobalWrite(async () => {
     const newestMeta = await getMostRecentAutosaveMeta(true, true);
     if (newestMeta) {
       await deleteSaveEntryNow(newestMeta.id, 'autosave');
@@ -544,7 +805,7 @@ export function deleteAutoSave(): Promise<void> {
 // --- Settings ---
 
 export function saveSettings(settings: GameState['settings']): Promise<void> {
-  return serializeSaveWrite(() => dbPut(SETTINGS_KEY, settings));
+  return serializeGlobalWrite(() => dbPut(SETTINGS_KEY, settings));
 }
 
 export async function loadSettings(): Promise<GameState['settings'] | undefined> {
@@ -554,7 +815,8 @@ export async function loadSettings(): Promise<GameState['settings'] | undefined>
 // --- Multi-slot saves ---
 
 export function saveGame(slotId: string, name: string, state: GameState): Promise<void> {
-  return serializeSaveWrite(async () => {
+  const playthroughId = state.playthroughId ?? state.gameId ?? `manual:${slotId}`;
+  return serializePlaythroughWrite(playthroughId, async () => {
     const meta = buildSaveMeta(slotId, name, state, 'manual');
     // Overwriting a slot replaces payload and meta together or not at all.
     await dbBatch(savePairPutOps(getSaveStorageKey(slotId, 'manual'), slotId, wrapSaveEnvelope(state), meta));
@@ -566,7 +828,13 @@ export async function loadGame(slotId: string): Promise<StoredSaveEntry | undefi
 }
 
 export function deleteSaveEntry(entryId: string, kind: 'manual' | 'autosave'): Promise<void> {
-  return serializeSaveWrite(() => deleteSaveEntryNow(entryId, kind));
+  if (kind === 'autosave' && entryId !== LEGACY_AUTO_SAVE_KEY) {
+    const playthroughId = parsePlaythroughIdFromAutoSaveEntryId(entryId);
+    if (playthroughId) {
+      return serializePlaythroughWrite(playthroughId, () => deleteSaveEntryNow(entryId, kind));
+    }
+  }
+  return serializeGlobalWrite(() => deleteSaveEntryNow(entryId, kind));
 }
 
 async function deleteSaveEntryNow(entryId: string, kind: 'manual' | 'autosave'): Promise<void> {
@@ -576,10 +844,49 @@ async function deleteSaveEntryNow(entryId: string, kind: 'manual' | 'autosave'):
     return;
   }
 
-  await dbBatch(savePairDeleteOps(entryId, kind));
+  if (kind === 'manual') {
+    await dbBatch(savePairDeleteOps(entryId, 'manual'));
+    return;
+  }
 
-  if (kind === 'autosave') {
+  const playthroughId = parsePlaythroughIdFromAutoSaveEntryId(entryId);
+  if (!playthroughId) {
+    await dbBatch(savePairDeleteOps(entryId, 'autosave'));
     await syncLocalStorageBackup(await loadMostRecentPersistedAutosaveNow());
+    return;
+  }
+
+  const { metas, keySet, headsByPlaythrough } = await readAutosaveIndex();
+  const remainingHistory = metas
+    .filter(meta =>
+      meta.kind === 'autosave'
+      && meta.id !== entryId
+      && (meta.gameId ?? parsePlaythroughIdFromAutoSaveEntryId(meta.id)) === playthroughId
+      && keySet.has(getSaveStorageKey(meta.id, 'autosave')),
+    )
+    .sort(compareSaveMeta);
+
+  const existingHead = headsByPlaythrough.get(playthroughId) ?? { kind: 'missing' as const };
+  const deletionPlan = await buildAutosaveDeletionCommitPlan(
+    playthroughId,
+    entryId,
+    remainingHistory,
+    keySet,
+    existingHead,
+  );
+  const commitOps: DbWriteOp[] = [...savePairDeleteOps(entryId, 'autosave'), ...deletionPlan.ops];
+
+  await dbBatch(commitOps);
+  clearExplicitRewindBase(playthroughId);
+
+  if (deletionPlan.needsDeletedPlaythroughCleanup) {
+    await bestEffortCleanupDeletedPlaythrough(playthroughId);
+  }
+
+  try {
+    await syncLocalStorageBackup(await loadMostRecentPersistedAutosaveNow());
+  } catch (error) {
+    console.warn('[save] localStorage mirror refresh after delete failed:', error instanceof Error ? error.message : error);
   }
 }
 
@@ -592,7 +899,7 @@ export async function deleteGame(slotId: string): Promise<void> {
  * so the caller repairs its state and passes it to `withLegacyAutoSave`.
  */
 export async function listSaves(options: { includeAutoSave?: boolean } = {}): Promise<StoredSaveListing> {
-  const { metas, keySet } = await listPersistedMetasWithKeys();
+  const { metas, keySet } = await readAutosaveIndex();
   const visibleManualSaves = metas.filter(
     meta => meta.kind !== 'autosave' && keySet.has(getSaveStorageKey(meta.id, 'manual')),
   );
@@ -626,7 +933,7 @@ export function withLegacyAutoSave(saves: readonly SaveSlotMeta[], state: GameSt
 }
 
 export function renameSave(slotId: string, newName: string): Promise<void> {
-  return serializeSaveWrite(async () => {
+  return serializeGlobalWrite(async () => {
     const meta = await dbGet<SaveSlotMeta>(getMetaStorageKey(slotId));
     if (meta) {
       await dbPut(getMetaStorageKey(slotId), { ...meta, name: newName });

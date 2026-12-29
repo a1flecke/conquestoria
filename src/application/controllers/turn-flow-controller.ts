@@ -140,7 +140,11 @@ export function createTurnFlowController(deps: TurnFlowControllerDeps): TurnFlow
             resolvedNextSlotId,
             summary,
           );
-          unpublished.adopt(acknowledgement.state, 'viewer-not-yet-revealed');
+          const acknowledgedState = {
+            ...acknowledgement.state,
+            commandSequence: (acknowledgement.state.commandSequence ?? 0) + 1,
+          };
+          unpublished.adopt(acknowledgedState, 'viewer-not-yet-revealed');
           beginNetworkPlansForCurrentViewer();
           let acknowledgementFailed = false;
           try {
@@ -214,10 +218,15 @@ export function createTurnFlowController(deps: TurnFlowControllerDeps): TurnFlow
         concludeHandoff();
         return;
       }
-      unpublished.adopt(applyPendingChallengeForCiv(
-        { ...preSimulationState, currentPlayer: resolvedNextSlotId },
+      const handoffState = applyPendingChallengeForCiv(
+        {
+          ...preSimulationState,
+          currentPlayer: resolvedNextSlotId,
+          commandSequence: (preSimulationState.commandSequence ?? 0) + 1,
+        },
         resolvedNextSlotId,
-      ), 'viewer-not-yet-revealed');
+      );
+      unpublished.adopt(handoffState, 'viewer-not-yet-revealed');
       void persistIntermediateHandoff();
       return;
     }

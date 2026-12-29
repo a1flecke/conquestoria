@@ -429,10 +429,12 @@ describe('save-manager autosave listing', () => {
     const originalDbGet = vi.mocked(dbGet).getMockImplementation()!;
     vi.mocked(dbGet).mockImplementation(async key => {
       const value = dbState.get(key);
-      if (key === 'autosave:concurrent:7') {
+      if (key === 'autosave-gen:concurrent:A') {
         // Simulate concurrent deletion right after the concrete payload is loaded,
         // before retireLegacyAutosaveIfRealAutosavesExist() runs.
-        dbState.delete(key);
+        dbState.delete('autosave:concurrent:7');
+        dbState.delete('autosave-gen:concurrent:A');
+        dbState.delete('autosave-head:concurrent');
       }
       return value;
     });

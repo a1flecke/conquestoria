@@ -10,8 +10,10 @@ export interface FakeIdbFaults {
   abortAfterRequest?: (txIndex: number, requestIndex: number, key: string) => Error | undefined;
   /** Abort at commit time (e.g. quota) after every request has succeeded. */
   abortAtCommit?: (txIndex: number, keys: string[]) => Error | undefined;
-  /** Throw synchronously from put/delete. */
-  throwOnRequest?: (txIndex: number, requestIndex: number, key: string) => Error | undefined;
+  /** Throw synchronously from put/delete/get/getAllKeys. */
+  throwOnRequest?: (txIndex: number, requestIndex: number, key: string, kind: 'put' | 'delete' | 'get' | 'getAllKeys') => Error | undefined;
+  /** Observe committed write operations right after a readwrite transaction commits. */
+  afterCommit?: (txIndex: number, ops: ReadonlyArray<{ readonly kind: 'put' | 'delete'; readonly key: string }>) => void;
 }
 
 export interface FakeIdbHandle {
@@ -30,17 +32,21 @@ class FakeRequest {
   onerror: (() => void) | null = null;
 }
 
-export function createFakeIndexedDb(): FakeIdbHandle {
-  const committed = new Map<string, unknown>();
+export function createFakeIndexedDb(initialCommitted?: Map<string, unknown>): FakeIdbHandle {
+  const committed = initialCommitted ?? new Map<string, unknown>();
   const faults: FakeIdbFaults = {};
   let txCounter = 0;
+  // Real IndexedDB serializes readwrite transactions on the same object store so
+  // concurrent writers never snapshot stale committed state and clobber each other.
+  let txQueue: Promise<void> = Promise.resolve();
 
   function makeTransaction(mode: string) {
     const txIndex = txCounter++;
-    const staged = new Map(committed);
     const ops: Op[] = [];
     let active = true;
     let finished = false;
+    let releaseTurn: (() => void) | null = null;
+    let staged: Map<string, unknown> | null = null;
     const tx = {
       error: null as Error | null,
       oncomplete: null as (() => void) | null,
@@ -56,7 +62,7 @@ export function createFakeIndexedDb(): FakeIdbHandle {
           if ((kind === 'put' || kind === 'delete') && mode !== 'readwrite') {
             throw new DOMException('read-only', 'ReadOnlyError');
           }
-          const injected = faults.throwOnRequest?.(txIndex, ops.length, key ?? '');
+          const injected = faults.throwOnRequest?.(txIndex, ops.length, key ?? '', kind);
           if (injected) throw injected;
           const request = new FakeRequest();
           ops.push({ kind, key, value, request });
@@ -75,19 +81,36 @@ export function createFakeIndexedDb(): FakeIdbHandle {
       if (finished) return;
       finished = true;
       active = false;
+      const done = releaseTurn;
+      releaseTurn = null;
       if (error) {
         tx.error = error;
+        done?.();
         queueMicrotask(() => tx.onabort?.());
       } else {
-        for (const [k, v] of staged) committed.set(k, v);
-        for (const k of [...committed.keys()]) if (!staged.has(k)) committed.delete(k);
+        if (mode === 'readwrite' && staged) {
+          for (const [k, v] of staged) committed.set(k, v);
+          for (const k of [...committed.keys()]) if (!staged.has(k)) committed.delete(k);
+        }
+        const writeOps = ops
+          .filter((o): o is Op & { kind: 'put' | 'delete'; key: string } => (o.kind === 'put' || o.kind === 'delete') && typeof o.key === 'string')
+          .map(o => ({ kind: o.kind, key: o.key }));
+        if (writeOps.length > 0) {
+          faults.afterCommit?.(txIndex, writeOps);
+        }
+        done?.();
         queueMicrotask(() => tx.oncomplete?.());
       }
     }
 
-    // The tx is active only for the synchronous turn it was created in.
-    setTimeout(() => {
-      active = false;
+    const execute = (): Promise<void> => new Promise<void>(resolveTurn => {
+      releaseTurn = resolveTurn;
+      if (finished) {
+        releaseTurn = null;
+        resolveTurn();
+        return;
+      }
+      staged = new Map(committed);
       let index = 0;
       const step = (): void => {
         if (finished) return;
@@ -98,10 +121,10 @@ export function createFakeIndexedDb(): FakeIdbHandle {
         }
         const op = ops[index];
         const requestIndex = index++;
-        if (fixtureValue(op).kind === 'put') staged.set(fixtureValue(op).key as string, structuredClone(fixtureValue(op).value));
-        else if (fixtureValue(op).kind === 'delete') staged.delete(fixtureValue(op).key as string);
-        else if (fixtureValue(op).kind === 'get') fixtureValue(op).request.result = structuredClone(staged.get(fixtureValue(op).key as string));
-        else fixtureValue(op).request.result = [...staged.keys()];
+        if (fixtureValue(op).kind === 'put') staged!.set(fixtureValue(op).key as string, structuredClone(fixtureValue(op).value));
+        else if (fixtureValue(op).kind === 'delete') staged!.delete(fixtureValue(op).key as string);
+        else if (fixtureValue(op).kind === 'get') fixtureValue(op).request.result = structuredClone(staged!.get(fixtureValue(op).key as string));
+        else fixtureValue(op).request.result = [...staged!.keys()];
         fixtureValue(op).request.onsuccess?.();
         const abortWith = faults.abortAfterRequest?.(txIndex, requestIndex, fixtureValue(op).key ?? '');
         if (abortWith) {
@@ -111,6 +134,12 @@ export function createFakeIndexedDb(): FakeIdbHandle {
         setTimeout(step, 0);
       };
       step();
+    });
+
+    // The tx is active only for the synchronous turn it was created in.
+    setTimeout(() => {
+      active = false;
+      txQueue = txQueue.then(execute, execute);
     }, 0);
     return tx;
   }

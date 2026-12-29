@@ -1944,4 +1944,121 @@ describe('save-panel touch targets and live search (#1932)', () => {
     resolveContinue();
     await new Promise(resolve => setTimeout(resolve, 0));
   });
+
+  it('#2457 (M1.3): displays N-1 and N turns for two same-seed campaigns over real IndexedDB and preserves retry slot across repeated clicks', async () => {
+    const { createFakeIndexedDb } = await import('../../helpers/fake-indexeddb');
+    const { createNewGame } = await import('@/engine/setup/game-state');
+    const idb = createFakeIndexedDb();
+    const localStore: Record<string, string> = {};
+    vi.stubGlobal('indexedDB', idb.factory);
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => localStore[k] ?? null,
+      setItem: (k: string, v: string) => { localStore[k] = v; },
+      removeItem: (k: string) => { delete localStore[k]; },
+    });
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    try {
+      vi.resetModules();
+      const firstClient = await import('../../helpers/saves');
+      const base = createNewGame(undefined, 'panel-shared-seed', 'small');
+      const alpha5 = { ...structuredClone(base), turn: 5, playthroughId: 'pt-panel-a', commandSequence: 10, gameTitle: 'Empire Alpha' };
+      const beta5 = { ...structuredClone(base), turn: 5, playthroughId: 'pt-panel-b', commandSequence: 10, gameTitle: 'Empire Beta' };
+      expect(alpha5.gameId).toBe(beta5.gameId);
+
+      await firstClient.autoSave(alpha5);
+      await firstClient.autoSave(beta5);
+
+      // Fail pt-panel-a between payload and pointer on Turn 6 while pt-panel-b commits Turn 6.
+      idb.faults.throwOnRequest = (_tx, _req, key, kind) =>
+        kind === 'put' && key === 'autosave-head:pt-panel-a' ? new DOMException('abort-pointer', 'AbortError') : undefined;
+      await expect(
+        firstClient.autoSave({ ...structuredClone(alpha5), turn: 6, commandSequence: 11 }),
+      ).rejects.toThrow(/AbortError/);
+      await firstClient.autoSave({ ...structuredClone(beta5), turn: 6, commandSequence: 11 });
+      idb.faults.throwOnRequest = undefined;
+
+      // Reopen a fresh DB client and render the real start Save Panel.
+      vi.resetModules();
+      const reopenedIdb = createFakeIndexedDb(idb.committed);
+      vi.stubGlobal('indexedDB', reopenedIdb.factory);
+      const freshClient = await import('../../helpers/saves');
+      const realPanelStorage: SavePanelStorage = {
+        listSaves: opts => freshClient.listSaves(opts),
+        listSaveEpics: () => freshClient.listSaveEpics(),
+        hasAutoSave: () => freshClient.hasAutoSave(),
+        deleteSaveEntry: (id, kind) => freshClient.deleteSaveEntry(id, kind),
+        exportMostRecentAutoSaveToFile: async () => ({ status: 'cancelled' }),
+        importSaveFromFile: async () => ({ status: 'cancelled' }),
+      };
+
+      const container = document.createElement('div');
+      document.body.appendChild(container);
+      let releaseLoad!: () => void;
+      const loadedChoices: Array<{ id: string; kind: 'manual' | 'autosave' }> = [];
+      await createSavePanel(container, realPanelStorage, {
+        onNewGame: () => {},
+        onContinue: () => {},
+        onLoadEntry: async source => {
+          loadedChoices.push(source);
+          await new Promise<void>(resolve => { releaseLoad = resolve; });
+        },
+      }, 'start');
+
+      const cards = Array.from(document.querySelectorAll<HTMLElement>('#save-panel [data-save-epic-card="true"]'));
+      expect(cards).toHaveLength(2);
+      const alphaCard = cards.find(c => c.textContent?.includes('Empire Alpha'))!;
+      const betaCard = cards.find(c => c.textContent?.includes('Empire Beta'))!;
+      expect(alphaCard.textContent).toContain('Latest turn 5');
+      expect(betaCard.textContent).toContain('Latest turn 6');
+
+      // Open Alpha and click its autosave Load button repeatedly while load is pending -> single call on exact slot.
+      alphaCard.querySelector<HTMLButtonElement>('[data-role="open-epic"]')!.click();
+      const loadBtn = document.querySelector<HTMLButtonElement>('[data-role="load-slot"][data-slot-id="autosave:pt-panel-a:5"]')!;
+      expect(loadBtn).not.toBeNull();
+      loadBtn.click();
+      loadBtn.click();
+      loadBtn.click();
+      expect(loadedChoices).toEqual([{ id: 'autosave:pt-panel-a:5', kind: 'autosave' }]);
+      releaseLoad();
+      await new Promise(resolve => setTimeout(resolve, 0));
+
+      // Save mode: fail first manual save, click Save again to retry -> same chosen slot id, persisted to IndexedDB.
+      document.body.innerHTML = '';
+      const saveContainer = document.createElement('div');
+      document.body.appendChild(saveContainer);
+      const attemptedSlots: string[] = [];
+      let failOnce = true;
+      await createSavePanel(saveContainer, realPanelStorage, {
+        onNewGame: () => {},
+        onContinue: () => {},
+        onLoadEntry: () => {},
+        onSaveToSlot: async (slotId, name) => {
+          attemptedSlots.push(slotId);
+          if (failOnce) {
+            failOnce = false;
+            throw new DOMException('quota', 'QuotaExceededError');
+          }
+          await freshClient.saveGame(slotId, name, alpha5);
+        },
+      }, 'save');
+
+      const nameInput = document.querySelector<HTMLInputElement>('#new-slot-name')!;
+      nameInput.value = 'Alpha Checkpoint';
+      const saveBtn = document.querySelector<HTMLButtonElement>('#btn-save-new')!;
+      saveBtn.click();
+      await new Promise(resolve => setTimeout(resolve, 10));
+      expect(document.querySelector('#save-panel')).not.toBeNull();
+      expect(document.querySelector('[data-role="save-error"]')?.textContent).toContain('Could not save');
+
+      saveBtn.click();
+      await new Promise(resolve => setTimeout(resolve, 50));
+      expect(attemptedSlots).toHaveLength(2);
+      expect(attemptedSlots[0]).toBe(attemptedSlots[1]);
+      expect((await freshClient.loadGame(attemptedSlots[0]!))?.playthroughId).toBe('pt-panel-a');
+    } finally {
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+    }
+  });
 });
