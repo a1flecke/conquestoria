@@ -10,7 +10,9 @@ import type { LoadedSaveEntry, SaveEntrySource, SaveRepository } from '@/applica
 export type SavePanelStorage = Pick<
   SaveRepository,
   'listSaves' | 'listSaveEpics' | 'deleteSaveEntry' | 'hasAutoSave' | 'exportMostRecentAutoSaveToFile' | 'importSaveFromFile'
->;
+> & {
+  readonly consumeEmergencyRecoveryNotice?: SaveRepository['consumeEmergencyRecoveryNotice'];
+};
 
 export interface SavePanelCallbacks {
   onNewGame: () => void;

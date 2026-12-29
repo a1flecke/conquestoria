@@ -662,5 +662,73 @@ describe('GameSessionController', () => {
 
       expect(deps.renderLoop.resizeCanvas).toHaveBeenCalledTimes(1);
     });
+
+    it('writes the compressed emergency capsule synchronously on hidden/pagehide, deduplicates, skips unpublished partial rounds, and reports truthful failure warnings (#2458)', async () => {
+      const localStore: Record<string, string> = {};
+      vi.stubGlobal('localStorage', {
+        getItem: (k: string) => localStore[k] ?? null,
+        setItem: (k: string, v: string) => { localStore[k] = v; },
+        removeItem: (k: string) => { delete localStore[k]; },
+      });
+      const state = makeFixture();
+      const deps = baseDeps(state);
+      const syncSpy = vi.spyOn(deps.saves, 'saveEmergencyCapsuleSync');
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const visibility = vi.spyOn(document, 'visibilityState', 'get');
+
+      try {
+        void createGameSessionController(deps).startGame();
+        syncSpy.mockClear();
+        vi.mocked(saveManager.autoSave).mockClear();
+
+        // 1. Synchronous capture happens immediately on hidden (before any microtask) and deduplicates on pagehide
+        visibility.mockReturnValue('hidden');
+        document.dispatchEvent(new Event('visibilitychange'));
+        expect(syncSpy).toHaveBeenCalledTimes(1);
+        expect(localStore[saveManager.EMERGENCY_AUTOSAVE_KEY]?.startsWith('CQEC1:')).toBe(true);
+        window.dispatchEvent(new Event('pagehide'));
+        expect(syncSpy).toHaveBeenCalledTimes(1);
+
+        // 2. Unpublished partial round (unpublished.adopt with next turn) must NOT be persisted on hidden/pagehide
+        const sessionHandle = deps.session as ReturnType<typeof createGameSession>;
+        const unpublishedPartial = { ...deps.session.getState(), turn: state.turn + 1 };
+        sessionHandle.unpublished.adopt(unpublishedPartial, 'presentation-deferred');
+        document.dispatchEvent(new Event('visibilitychange'));
+        window.dispatchEvent(new Event('pagehide'));
+        expect(syncSpy).toHaveBeenCalledTimes(1);
+        expect(vi.mocked(saveManager.autoSave).mock.calls.some(([arg]) => arg === unpublishedPartial)).toBe(false);
+
+        // 3. Suppressed round presentation gate (veiled hot-seat handoff) must NOT persist
+        deps.session.commit({ ...state, turn: state.turn + 2 });
+        deps.roundPresentationGate.suppress();
+        document.dispatchEvent(new Event('visibilitychange'));
+        expect(syncSpy).toHaveBeenCalledTimes(1);
+        deps.roundPresentationGate.resume();
+
+        // 4. Quota failure on both sync emergency capture and hidden IndexedDB save surfaces truthful warning on return
+        syncSpy.mockReturnValueOnce({
+          ok: false,
+          code: 'quota-exceeded',
+          message: 'quota exceeded',
+          latencyMs: 1,
+        });
+        vi.mocked(saveManager.autoSave).mockRejectedValueOnce(new Error('quota'));
+        document.dispatchEvent(new Event('visibilitychange'));
+        expect(syncSpy).toHaveBeenCalledTimes(2);
+        await Promise.resolve();
+        await Promise.resolve();
+
+        visibility.mockReturnValue('visible');
+        document.dispatchEvent(new Event('visibilitychange'));
+        expect(deps.showNotification).toHaveBeenCalledWith(
+          'Progress could not be saved while the game was in the background. Save your game from the menu.',
+          'warning',
+        );
+      } finally {
+        vi.unstubAllGlobals();
+        visibility.mockRestore();
+        warn.mockRestore();
+      }
+    });
   });
 });

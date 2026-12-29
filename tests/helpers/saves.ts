@@ -5,9 +5,10 @@ import { createSaveStore } from '@/adapters/storage/save-file-transfer';
 
 // Listed one by one so an export nothing uses still shows up as unused.
 export {
-  clearDiagnosticsJournal, clearInvariantJournal, deleteAutoSave, deleteGame, deleteSaveEntry, groupSaveEpics, hasAutoSave,
-  INVARIANT_JOURNAL_LIMIT, loadSettings, LOCALSTORAGE_BACKUP_MAX_CHARS, readDiagnosticsJournal, readInvariantJournal,
-  recordAutosaveInvariantViolations, renameSave, saveSettings, writeDiagnosticsJournal,
+  clearDiagnosticsJournal, clearEmergencyCapsuleTextSync, clearInvariantJournal, deleteAutoSave, deleteGame, deleteSaveEntry,
+  EMERGENCY_AUTOSAVE_KEY, groupSaveEpics, hasAutoSave, INVARIANT_JOURNAL_LIMIT, loadSettings, LOCALSTORAGE_BACKUP_MAX_CHARS,
+  readDiagnosticsJournal, readEmergencyCapsuleTextSync, readInvariantJournal, recordAutosaveInvariantViolations, renameSave,
+  saveSettings, writeDiagnosticsJournal,
 } from '@/adapters/storage/save-manager';
 
 const saves = createSaveRepository(createSaveStore(async () => ({
@@ -15,7 +16,18 @@ const saves = createSaveRepository(createSaveStore(async () => ({
   importText: async () => ({ status: 'cancelled' as const }),
 })));
 
-export const { autoSave, saveGame, rewriteLoadedSaveEntry, loadSaveEntry, loadMostRecentAutoSaveEntry, listSaves, listSaveEpics } = saves;
+export const {
+  autoSave,
+  consumeEmergencyRecoveryNotice,
+  saveGame,
+  saveEmergencyCapsuleSync,
+  prepareEmergencySaveSync,
+  rewriteLoadedSaveEntry,
+  loadSaveEntry,
+  loadMostRecentAutoSaveEntry,
+  listSaves,
+  listSaveEpics,
+} = saves;
 
 export async function loadGame(slotId: string) {
   const kind = slotId === 'autosave' || slotId.startsWith('autosave:') ? 'autosave' : 'manual';

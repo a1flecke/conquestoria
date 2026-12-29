@@ -616,3 +616,230 @@ describe('#2457 (M1.3) crash-safe A/B autosave generations, stale rejection, and
     expect((await fresh.loadMostRecentAutoSaveEntry())?.state.commandSequence).toBe(9);
   });
 });
+
+describe('emergency compressed save capture, boot promotion, and rejection rules (#2458 M1.4)', () => {
+  let idb: FakeIdbHandle;
+  let localStore: Record<string, string>;
+  let sm: typeof import('../../helpers/saves');
+  let makeState: (turn: number, playthroughId: string, overrides?: Partial<import('@/core/types').GameState>) => import('@/core/types').GameState;
+
+  const reopenFreshClient = async (storageOverride?: Storage | undefined): Promise<typeof import('../../helpers/saves')> => {
+    vi.resetModules();
+    idb = createFakeIndexedDb(idb.committed);
+    vi.stubGlobal('indexedDB', idb.factory);
+    if (storageOverride !== undefined) {
+      vi.stubGlobal('localStorage', storageOverride);
+    }
+    return import('../../helpers/saves');
+  };
+
+  beforeEach(async () => {
+    vi.resetModules();
+    idb = createFakeIndexedDb();
+    vi.stubGlobal('indexedDB', idb.factory);
+    localStore = {};
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => localStore[k] ?? null,
+      setItem: (k: string, v: string) => { localStore[k] = v; },
+      removeItem: (k: string) => { delete localStore[k]; },
+    });
+    sm = await import('../../helpers/saves');
+    const { createNewGame } = await import('@/engine/setup/game-state');
+    const base = createNewGame(undefined, 'm14-emergency-seed', 'small');
+    makeState = (turn, playthroughId, overrides = {}) => ({
+      ...structuredClone(base),
+      turn,
+      playthroughId,
+      commandSequence: 0,
+      ...overrides,
+    });
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('promotes a newer emergency capsule via M1.3 on boot after immediate teardown, clears it after commit, and emits a recovery notice', async () => {
+    // Durable Turn 5 (seq 2) in IndexedDB
+    await sm.autoSave(makeState(5, 'pt-emg', { commandSequence: 2, gameTitle: 'Solara 🏛️' }));
+    const headBefore = idb.committed.get('autosave-head:pt-emg') as { activeSlot: string; generation: number; turn: number; commandSequence: number };
+    expect(headBefore).toMatchObject({ activeSlot: 'A', generation: 1, turn: 5, commandSequence: 2 });
+
+    // Simulate same-turn mid-turn progress (Turn 5 seq 5) during immediate teardown:
+    // IndexedDB aborts, synchronous emergency capsule succeeds.
+    const nextState = makeState(5, 'pt-emg', { commandSequence: 5, gameTitle: 'Solara 🏛️ — Updated' });
+    const syncRes = sm.saveEmergencyCapsuleSync(nextState);
+    expect(syncRes.ok).toBe(true);
+    expect(localStore[sm.EMERGENCY_AUTOSAVE_KEY]).toBeTruthy();
+
+    // Fresh DB client reopen (simulating tab suspension & reload)
+    const fresh = await reopenFreshClient();
+    const loaded = await fresh.loadMostRecentAutoSaveEntry();
+
+    expect(loaded?.state.turn).toBe(5);
+    expect(loaded?.state.commandSequence).toBe(5);
+    expect(loaded?.state.gameTitle).toBe('Solara 🏛️ — Updated');
+    // Promoted via M1.3 into generation B (head generation advanced to 2)
+    const headAfter = idb.committed.get('autosave-head:pt-emg') as { activeSlot: string; generation: number; turn: number; commandSequence: number };
+    expect(headAfter).toMatchObject({ activeSlot: 'B', generation: 2, turn: 5, commandSequence: 5 });
+    // Cleared only after durable M1.3 commit succeeded
+    expect(localStore[sm.EMERGENCY_AUTOSAVE_KEY]).toBeUndefined();
+    const notice = fresh.consumeEmergencyRecoveryNotice();
+    expect(notice?.kind).toBe('recovered');
+    expect(notice?.turn).toBe(5);
+    expect(fresh.consumeEmergencyRecoveryNotice()).toBeNull();
+
+    // Subsequent fresh reopen loads directly from IndexedDB
+    const reopenedAgain = await reopenFreshClient();
+    const loadedAgain = await reopenedAgain.loadMostRecentAutoSaveEntry();
+    expect(loadedAgain?.state.commandSequence).toBe(5);
+    expect(reopenedAgain.consumeEmergencyRecoveryNotice()).toBeNull();
+  });
+
+  it('rejects older, equal, foreign, corrupted, truncated, and deleted-game emergency capsules so none can win', async () => {
+    await sm.autoSave(makeState(6, 'pt-main', { commandSequence: 10, gameTitle: 'Main Durable' }));
+    const initialGen = (idb.committed.get('autosave-head:pt-main') as { generation: number }).generation;
+
+    // 1. Older capsule (same turn lower seq, and lower turn)
+    expect(sm.saveEmergencyCapsuleSync(makeState(6, 'pt-main', { commandSequence: 9, gameTitle: 'Older Seq' })).ok).toBe(true);
+    let fresh = await reopenFreshClient();
+    expect((await fresh.loadMostRecentAutoSaveEntry())?.state.commandSequence).toBe(10);
+    expect(localStore[sm.EMERGENCY_AUTOSAVE_KEY]).toBeUndefined();
+
+    expect(sm.saveEmergencyCapsuleSync(makeState(5, 'pt-main', { commandSequence: 99, gameTitle: 'Older Turn' })).ok).toBe(true);
+    fresh = await reopenFreshClient();
+    expect((await fresh.loadMostRecentAutoSaveEntry())?.state.turn).toBe(6);
+    expect(localStore[sm.EMERGENCY_AUTOSAVE_KEY]).toBeUndefined();
+
+    // 2. Equal capsule (Turn 6, seq 10): must not trigger redundant M1.3 commit
+    expect(sm.saveEmergencyCapsuleSync(makeState(6, 'pt-main', { commandSequence: 10, gameTitle: 'Equal' })).ok).toBe(true);
+    fresh = await reopenFreshClient();
+    expect((await fresh.loadMostRecentAutoSaveEntry())?.state.gameTitle).toBe('Main Durable');
+    expect((idb.committed.get('autosave-head:pt-main') as { generation: number }).generation).toBe(initialGen);
+    expect(localStore[sm.EMERGENCY_AUTOSAVE_KEY]).toBeUndefined();
+
+    // 3. Foreign playthrough capsule (Turn 99 for playthrough not in IndexedDB): cannot win
+    expect(sm.saveEmergencyCapsuleSync(makeState(99, 'pt-foreign', { commandSequence: 50, gameTitle: 'Foreign Hijack' })).ok).toBe(true);
+    fresh = await reopenFreshClient();
+    const loadedMain = await fresh.loadMostRecentAutoSaveEntry();
+    expect(loadedMain?.state.playthroughId).toBe('pt-main');
+    expect(loadedMain?.state.turn).toBe(6);
+    expect(idb.committed.has('autosave-head:pt-foreign')).toBe(false);
+    delete localStore[sm.EMERGENCY_AUTOSAVE_KEY];
+
+    // 4. Corrupted capsule (bit flip inside compressed body)
+    expect(sm.saveEmergencyCapsuleSync(makeState(7, 'pt-main', { commandSequence: 11 })).ok).toBe(true);
+    const validCapsule = localStore[sm.EMERGENCY_AUTOSAVE_KEY]!;
+    const mid = Math.floor(validCapsule.length / 2);
+    const mutatedChar = String.fromCharCode(validCapsule.charCodeAt(mid) === 0x0041 ? 0x0042 : 0x0041);
+    localStore[sm.EMERGENCY_AUTOSAVE_KEY] = `${validCapsule.slice(0, mid)}${mutatedChar}${validCapsule.slice(mid + 1)}`;
+    fresh = await reopenFreshClient();
+    expect((await fresh.loadMostRecentAutoSaveEntry())?.state.turn).toBe(6);
+    expect(fresh.consumeEmergencyRecoveryNotice()?.kind).toBe('corrupt-ignored');
+    expect(localStore[sm.EMERGENCY_AUTOSAVE_KEY]).toBeUndefined();
+
+    // 5. Truncated capsule (interrupted write)
+    localStore[sm.EMERGENCY_AUTOSAVE_KEY] = validCapsule.slice(0, 60);
+    fresh = await reopenFreshClient();
+    expect((await fresh.loadMostRecentAutoSaveEntry())?.state.turn).toBe(6);
+    expect(fresh.consumeEmergencyRecoveryNotice()?.kind).toBe('corrupt-ignored');
+    expect(localStore[sm.EMERGENCY_AUTOSAVE_KEY]).toBeUndefined();
+
+    // 6. Deleted-game capsule (both when post-delete cleanup fails leaving tombstone AND when cleanup succeeds): must never resurrect
+    idb.faults.throwOnRequest = (_tx, _req, key, kind) =>
+      kind === 'delete' && key === 'autosave-head:pt-main'
+        ? new DOMException('cleanup failed', 'AbortError')
+        : undefined;
+    await fresh.deleteSaveEntry('autosave:pt-main:6', 'autosave');
+    idb.faults.throwOnRequest = undefined;
+    localStore[sm.EMERGENCY_AUTOSAVE_KEY] = validCapsule; // Turn 7 capsule for deleted pt-main (tombstone present)
+    fresh = await reopenFreshClient();
+    expect(await fresh.loadMostRecentAutoSaveEntry()).toBeUndefined();
+    expect(localStore[sm.EMERGENCY_AUTOSAVE_KEY]).toBeUndefined();
+    // Even after tombstone cleanup finishes, re-injecting the capsule for the deleted playthrough still cannot resurrect it
+    localStore[sm.EMERGENCY_AUTOSAVE_KEY] = validCapsule;
+    fresh = await reopenFreshClient();
+    expect(await fresh.loadMostRecentAutoSaveEntry()).toBeUndefined();
+  });
+
+  it('retains the emergency capsule and allows idempotent retry when M1.3 promotion fails transiently', async () => {
+    await sm.autoSave(makeState(5, 'pt-retry', { commandSequence: 1 }));
+    expect(sm.saveEmergencyCapsuleSync(makeState(6, 'pt-retry', { commandSequence: 2 })).ok).toBe(true);
+
+    // Boot 1: IndexedDB fails every write during promotion
+    const boot1 = await reopenFreshClient();
+    idb.faults.throwOnRequest = (_tx, _req, key, kind) =>
+      kind === 'put' && key?.startsWith('autosave-gen:pt-retry:')
+        ? new DOMException('quota', 'QuotaExceededError')
+        : undefined;
+
+    const loaded1 = await boot1.loadMostRecentAutoSaveEntry();
+    // Durable Turn 5 stays intact and loadable, capsule is NOT cleared, failure notice recorded
+    expect(loaded1?.state.turn).toBe(5);
+    expect(localStore[sm.EMERGENCY_AUTOSAVE_KEY]).toBeTruthy();
+    expect(boot1.consumeEmergencyRecoveryNotice()?.kind).toBe('promotion-failed');
+
+    // Boot 2: IndexedDB healthy again -> idempotent retry promotes Turn 6 and clears capsule
+    const boot2 = await reopenFreshClient();
+    const loaded2 = await boot2.loadMostRecentAutoSaveEntry();
+    expect(loaded2?.state.turn).toBe(6);
+    expect(loaded2?.state.commandSequence).toBe(2);
+    expect(localStore[sm.EMERGENCY_AUTOSAVE_KEY]).toBeUndefined();
+    expect(boot2.consumeEmergencyRecoveryNotice()?.kind).toBe('recovered');
+  });
+
+  it('handles localStorage quota fallback by evicting legacy mirror, and retains durable saves when quota remains full or storage is unavailable', async () => {
+    await sm.autoSave(makeState(5, 'pt-quota', { commandSequence: 1 }));
+    // Seed legacy uncompressed mirror occupying localStorage
+    localStore['conquestoria-autosave'] = 'legacy-large-payload';
+
+    let setAttempts = 0;
+    const quotaThenSucceedStorage = {
+      getItem: (k: string) => localStore[k] ?? null,
+      setItem: (k: string, v: string) => {
+        setAttempts += 1;
+        if (k === sm.EMERGENCY_AUTOSAVE_KEY && localStore['conquestoria-autosave'] !== undefined) {
+          throw new DOMException('quota', 'QuotaExceededError');
+        }
+        localStore[k] = v;
+      },
+      removeItem: (k: string) => { delete localStore[k]; },
+    } as unknown as Storage;
+    vi.stubGlobal('localStorage', quotaThenSucceedStorage);
+
+    const resAfterEvict = sm.saveEmergencyCapsuleSync(makeState(6, 'pt-quota', { commandSequence: 2 }));
+    expect(resAfterEvict.ok).toBe(true);
+    expect(setAttempts).toBe(2);
+    expect(localStore['conquestoria-autosave']).toBeUndefined();
+    expect(localStore[sm.EMERGENCY_AUTOSAVE_KEY]).toBeTruthy();
+
+    // Persistent quota failure retains prior valid emergency capsule AND durable IndexedDB save
+    const priorCapsule = localStore[sm.EMERGENCY_AUTOSAVE_KEY];
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => localStore[k] ?? null,
+      setItem: () => { throw new DOMException('quota', 'QuotaExceededError'); },
+      removeItem: (k: string) => { delete localStore[k]; },
+    });
+    const failedQuota = sm.saveEmergencyCapsuleSync(makeState(7, 'pt-quota', { commandSequence: 3 }));
+    expect(failedQuota.ok).toBe(false);
+    if (!failedQuota.ok) {
+      expect(failedQuota.code).toBe('quota-exceeded');
+    }
+    expect(localStore[sm.EMERGENCY_AUTOSAVE_KEY]).toBe(priorCapsule);
+    expect((idb.committed.get('autosave-head:pt-quota') as { turn: number }).turn).toBe(5);
+
+    // Unavailable localStorage fails cleanly without throwing
+    vi.stubGlobal('localStorage', {
+      getItem: () => { throw new DOMException('blocked', 'SecurityError'); },
+      setItem: () => { throw new DOMException('blocked', 'SecurityError'); },
+      removeItem: () => { throw new DOMException('blocked', 'SecurityError'); },
+    });
+    const unavailable = sm.saveEmergencyCapsuleSync(makeState(8, 'pt-quota', { commandSequence: 4 }));
+    expect(unavailable.ok).toBe(false);
+    if (!unavailable.ok) {
+      expect(unavailable.code).toBe('storage-unavailable');
+    }
+  });
+});

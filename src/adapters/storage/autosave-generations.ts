@@ -752,3 +752,67 @@ export async function buildAutosaveDeletionCommitPlan(
   }
   return { ops, needsDeletedPlaythroughCleanup: false };
 }
+
+/**
+ * Inspects durable IndexedDB state for `playthroughId` across M1.3 tombstones,
+ * active/surviving A/B generations, and history/manual saves so boot emergency
+ * capsule promotion enforces matching-playthrough and strict `(turn, commandSequence)`
+ * progression (#2458 M1.4).
+ */
+export async function inspectPlaythroughDurableProgressFromStore(
+  playthroughId: string,
+  metaPrefix: string,
+  compareMeta: (a: SaveSlotMeta, b: SaveSlotMeta) => number,
+): Promise<
+  | { readonly kind: 'deleted' }
+  | { readonly kind: 'missing' }
+  | { readonly kind: 'present'; readonly turn: number; readonly commandSequence: number }
+> {
+  const { metas, keySet, headsByPlaythrough } = await inspectPersistedAutosaveIndex(metaPrefix, compareMeta);
+  const head = headsByPlaythrough.get(playthroughId);
+  if (head?.kind === 'deleted') {
+    return { kind: 'deleted' };
+  }
+
+  let bestTurn = -1;
+  let bestSeq = -1;
+  const consider = (turn: number, commandSequence: number): void => {
+    if (turn > bestTurn || (turn === bestTurn && commandSequence > bestSeq)) {
+      bestTurn = turn;
+      bestSeq = commandSequence;
+    }
+  };
+
+  if (head?.kind === 'active') {
+    const resolved = await resolvePlaythroughAutosaveGeneration(playthroughId, keySet, head);
+    if (resolved) {
+      consider(resolved.primary.record.turn, resolved.primary.record.commandSequence);
+    }
+  } else {
+    const resolved = await resolvePlaythroughAutosaveGeneration(playthroughId, keySet, head ?? { kind: 'missing' });
+    if (resolved) {
+      consider(resolved.primary.record.turn, resolved.primary.record.commandSequence);
+    }
+  }
+
+  // Also check persisted history autosaves and manual saves for this playthrough (e.g., pre-M1.3 saves).
+  const ptMetas = metas.filter(meta =>
+    (meta.gameId ?? parsePlaythroughIdFromAutoSaveEntryId(meta.id)) === playthroughId
+    && keySet.has(meta.kind === 'autosave' ? meta.id : `save:${meta.id}`),
+  );
+  for (const meta of ptMetas) {
+    const storageKey = meta.kind === 'autosave' ? meta.id : `save:${meta.id}`;
+    const raw = await dbGet<unknown>(storageKey);
+    if (raw === undefined) continue;
+    const unwrapped = unwrapSaveEnvelope(raw);
+    if (!unwrapped.ok) continue;
+    const pt = unwrapped.payload.playthroughId ?? unwrapped.payload.gameId;
+    if (pt !== playthroughId) continue;
+    consider(unwrapped.payload.turn, unwrapped.payload.commandSequence ?? 0);
+  }
+
+  if (bestTurn >= 0) {
+    return { kind: 'present', turn: bestTurn, commandSequence: bestSeq };
+  }
+  return { kind: 'missing' };
+}
