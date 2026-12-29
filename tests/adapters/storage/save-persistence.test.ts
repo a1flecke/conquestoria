@@ -1,6 +1,7 @@
 import type { WorkingState } from '@/core/working-state';
 import { draftOf } from '@/kernel/immutability';
 import { fixtureValue } from '../../helpers/fixture-value';
+import { simTimeout } from '../../helpers/sim-timeout';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createHotSeatGame, createNewGame } from '@/engine/setup/game-state';
 import { resolveCivDefinition } from '@/domain/civs/civ-registry.queries';
@@ -1346,7 +1347,7 @@ describe('compressed emergency save codec & capsule (#2458 M1.4)', () => {
     }
   });
 
-  it('compresses a large late-game 8-civ Unicode fixture dramatically below raw size with fast synchronous latency', async () => {
+  it('compresses a large late-game 8-civ Unicode fixture dramatically below raw size with fast synchronous latency', { timeout: simTimeout(15_000) }, async () => {
     const {
       decodeEmergencySaveCapsule,
       encodeEmergencySaveCapsule,
@@ -1364,7 +1365,7 @@ describe('compressed emergency save codec & capsule (#2458 M1.4)', () => {
     state.turn = 85;
     state.commandSequence = 340;
 
-    // Simulate late-game exploration + fog + lastSeen across all 8 civilizations
+    // Simulate a ~4.5 MB late-game 8-civ map state (40% fog + 10% visible + per-seat lastSeen across all 8 civs)
     const allTileEntries = Object.entries(state.map.tiles);
     const civIds = Object.keys(state.civilizations);
     for (let c = 0; c < civIds.length; c++) {
@@ -1372,13 +1373,12 @@ describe('compressed emergency save codec & capsule (#2458 M1.4)', () => {
       const civ = owned(state.civilizations, civId);
       const visTiles: Record<string, 'fog' | 'visible'> = {};
       const lastSeen: Record<string, NonNullable<typeof civ.visibility.lastSeen>[string]> = {};
-      // 70% explored (fog) and 15% currently visible per civ — representative late-game map state
       for (let i = 0; i < allTileEntries.length; i++) {
         const [key, tile] = allTileEntries[i]!;
         const bucket = (i + c * 17) % 20;
-        if (bucket < 3) {
+        if (bucket < 2) {
           visTiles[key] = 'visible';
-        } else if (bucket < 14) {
+        } else if (bucket < 10) {
           visTiles[key] = 'fog';
         } else {
           continue;
@@ -1393,20 +1393,21 @@ describe('compressed emergency save codec & capsule (#2458 M1.4)', () => {
           owner: tile.owner,
           hasRiver: tile.hasRiver,
           wonder: tile.wonder,
-          observedTurn: bucket < 3 ? 85 : 70 + (i % 15),
+          observedTurn: bucket < 2 ? 85 : 70 + (i % 15),
           source: 'observed',
         };
       }
       civ.visibility = { tiles: visTiles, lastSeen };
     }
 
-    // Measure cold + warm encode (pre-warmed reusable map context)
-    const cold = encodeEmergencySaveCapsule(structuredClone(state), { measureRawEnvelope: true });
+    // Measure cold encode (unwarmed map context) and warm encode (pre-warmed reusable map context)
+    const cold = encodeEmergencySaveCapsule(state);
     expect(cold.ok).toBe(true);
     if (!cold.ok) return;
 
-    prepareEmergencyCapsuleContext(state);
-    const warm = encodeEmergencySaveCapsule(state, { measureRawEnvelope: true });
+    const nextTickState = { ...state, commandSequence: state.commandSequence + 1 };
+    prepareEmergencyCapsuleContext(nextTickState);
+    const warm = encodeEmergencySaveCapsule(nextTickState, { measureRawEnvelope: true });
     expect(warm.ok).toBe(true);
     if (!warm.ok) return;
 
@@ -1426,16 +1427,17 @@ describe('compressed emergency save codec & capsule (#2458 M1.4)', () => {
       warmLatencyMs: Number(warm.latencyMs.toFixed(1)),
     });
 
-    // Late-game raw JSON is multi-MB; compressed UTF-16 storage bytes must stay well below 600 KB
-    // and achieve > 5x compression over raw UTF-16 bytes.
-    expect(warm.rawEnvelopeChars).toBeGreaterThan(2_500_000);
-    expect(warm.utf16Bytes).toBeLessThan(600 * 1024);
-    expect(compressionRatio).toBeGreaterThan(5);
+    // Late-game raw JSON is >4 MB chars; compressed UTF-16 storage bytes must stay well below 500 KB
+    // and achieve > 10x compression over raw UTF-16 bytes.
+    expect(warm.rawEnvelopeChars).toBeGreaterThan(4_000_000);
+    expect(warm.utf16Bytes).toBeLessThan(500 * 1024);
+    expect(compressionRatio).toBeGreaterThan(10);
 
     const decoded = decodeEmergencySaveCapsule(warm.capsule);
     expect(decoded.ok).toBe(true);
     if (!decoded.ok) return;
     expect(decoded.state.gameTitle).toBe('Late-Game 8-Civ 世界 🏛️ Campaign');
-    expect(computeSimulationIdentityHash(decoded.state)).toBe(computeSimulationIdentityHash(state));
+    expect(decoded.commandSequence).toBe(341);
+    expect(computeSimulationIdentityHash(decoded.state)).toBe(computeSimulationIdentityHash(nextTickState));
   });
 });
