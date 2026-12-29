@@ -648,4 +648,14 @@ describe('#1934 getAttackTargets indexes the tiles once and agrees with canUnitA
     // The fixture exercises real targets (a stack, an empty and a held city), not only refusals.
     expect(accepted).toBeGreaterThan(10);
   });
+
+  it('excludes dead or non-finite-health units from tile defender candidates', () => {
+    const attacker = unit('attacker', 'archer', 'player', { q: 0, r: 0 });
+    const deadEnemy = { ...unit('dead-enemy', 'warrior', 'ai-1', { q: 1, r: 0 }), health: 0 };
+    const nanEnemy = { ...unit('nan-enemy', 'warrior', 'ai-1', { q: 2, r: 0 }), health: Number.NaN };
+    const state = stateWithUnits({ attacker, 'dead-enemy': deadEnemy, 'nan-enemy': nanEnemy }, { '1,0': 'visible', '2,0': 'visible' });
+
+    expect(canUnitAttackTarget(state, attacker, { q: 1, r: 0 }, { viewerId: 'player' })).toEqual({ ok: false, reason: 'no-target' });
+    expect(canUnitAttackTarget(state, attacker, { q: 2, r: 0 }, { viewerId: 'player' })).toEqual({ ok: false, reason: 'no-target' });
+  });
 });

@@ -508,6 +508,14 @@ describe('enclave assault and canonical destruction', () => {
     expect(preview.available).toBe(true);
     expect(Number.isFinite(preview.damageToHeadquarters)).toBe(true);
     expect(Number.isFinite(preview.integrityAfter)).toBe(true);
+
+    const nanReminderState = stateFixture();
+    const factionWithNan = addFaction(nanReminderState, faction('raiding'));
+    factionWithNan.demandByCiv.player = { demandedRound: 10, lastReminderRound: Number.NaN, quotedCost: 30 };
+    const nanTurnInput = { ...nanReminderState, turn: Number.NaN };
+    const refreshed = refreshPirateTributeDemand(nanTurnInput, factionWithNan.id, 'player');
+    expect(refreshed.created).toBe(false);
+    expect(refreshed.reminderDue).toBe(false);
   });
 });
 

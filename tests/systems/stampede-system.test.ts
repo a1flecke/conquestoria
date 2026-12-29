@@ -502,7 +502,8 @@ describe('Stampede recurrence', () => {
     expect(warning.stampedes?.player?.phase).toBe('warning');
   });
 
-  it('does not lock out stampede scheduling when lastResolvedTurn is Infinity', () => {
+  it('does not lock out stampede scheduling when lastResolvedTurn is Infinity', async () => {
+    const { getStampedeStatusForViewer } = await import('@/systems/stampede-system');
     const state = createNewGame('rome', 'stampede-inf-cooldown', 'small');
     const city = foundCity('player', { q: 2, r: 2 }, state.map, state.idCounters);
     state.cities = { [city.id]: city };
@@ -527,6 +528,24 @@ describe('Stampede recurrence', () => {
     };
     const next = processStampedeScheduling(state);
     expect(next.stampedes?.player?.eligibleTurns).toBe(1);
+
+    const nanActiveState = {
+      ...state,
+      stampedes: {
+        player: {
+          targetCivId: 'player',
+          phase: 'active' as const,
+          eligibleTurns: 0,
+          activeTurns: Number.NaN,
+          cityDamage: 0,
+          civilianDeaths: 0,
+          pillagedTileKeys: [],
+        },
+      },
+    };
+    const status = getStampedeStatusForViewer(nanActiveState, 'player');
+    expect(status?.text).toContain('6 turns remain');
+    expect(status?.text).not.toContain('NaN');
   });
 });
 

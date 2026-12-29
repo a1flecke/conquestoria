@@ -201,6 +201,8 @@ const CONQUEST_RESOLVER: GuidanceResolver = {
   matchesRow: label => label === 'Recent conquest',
   resolve: ({ city, state, row }) => {
     const turnsLeft = city.conquestTurn !== undefined
+      && Number.isFinite(city.conquestTurn)
+      && Number.isFinite(state.turn)
       ? Math.max(0, CONQUEST_UNREST_DURATION - (state.turn - city.conquestTurn))
       : 0;
     const base = { rowLabel: row.label, amount: row.amount };

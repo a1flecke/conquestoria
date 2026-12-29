@@ -128,7 +128,11 @@ function sortCandidates(candidates: PirateHabitatCandidate[]): PirateHabitatCand
 }
 
 export function getPirateMaritimeStage(state: GameState): PirateMaritimeStage {
-  const completed = new Set(Object.values(state.civilizations).flatMap(civ => civ.techState.completed));
+  const completed = new Set(
+    Object.values(state.civilizations)
+      .filter(civ => !civ.isEliminated)
+      .flatMap(civ => civ.techState.completed),
+  );
   if (completed.has('amphibious-warfare')) return 5;
   if (completed.has('caravels')) return 4;
   if (completed.has('triremes')) return 3;

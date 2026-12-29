@@ -171,13 +171,17 @@ function applySettlementTerm(state: GameState, term: SettlementTerm, turn: numbe
       const payer = state.civilizations[term.fromCivId!];
       const payee = state.civilizations[term.toCivId!];
       if (!payer || !payee) return state;
-      const safePayeeGold = Number.isFinite(payee.gold) ? payee.gold : 0;
+      const safePayerGold = Number.isFinite(payer.gold) ? Math.max(0, payer.gold) : 0;
+      const safePayeeGold = Number.isFinite(payee.gold) ? Math.max(0, payee.gold) : 0;
+      const safeAmount = typeof term.goldAmount === 'number' && Number.isFinite(term.goldAmount)
+        ? Math.max(0, Math.min(safePayerGold, term.goldAmount))
+        : 0;
       return {
         ...state,
         civilizations: {
           ...state.civilizations,
-          [term.fromCivId!]: { ...payer, gold: payer.gold - term.goldAmount! },
-          [term.toCivId!]: { ...payee, gold: safePayeeGold + term.goldAmount! },
+          [term.fromCivId!]: { ...payer, gold: safePayerGold - safeAmount },
+          [term.toCivId!]: { ...payee, gold: safePayeeGold + safeAmount },
         },
       };
     }

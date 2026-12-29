@@ -298,4 +298,21 @@ describe('legendary-wonder-presentation', () => {
     expect(oracle?.raceTensionLabel).toBe('Construction underway');
     expect(oracle?.raceTensionLabel).not.toMatch(/uncontested/i);
   });
+
+  it('produces finite progressPercent and turnsRemaining when investedProduction is non-finite', () => {
+    const state = makeLegendaryWonderFixture({
+      completedTechs: ['architecture-arts', 'theology-tech'],
+      resources: ['stone'],
+    });
+    owned(state.legendaryWonderProjects, 'oracle-of-delphi').phase = 'building';
+    owned(state.legendaryWonderProjects, 'oracle-of-delphi').investedProduction = Number.NaN;
+    owned(state.cities, 'city-river').productionQueue = ['legendary:oracle-of-delphi'];
+    owned(state.cities, 'city-river').productionProgress = Number.NaN;
+
+    const oracle = getLegendaryWonderPresentationForCity(state, 'player', 'city-river')
+      .find(entry => entry.wonderId === 'oracle-of-delphi');
+
+    expect(oracle?.progressPercent).toBe(0);
+    expect(oracle?.turnsRemaining === null || (oracle?.turnsRemaining !== undefined && Number.isFinite(oracle.turnsRemaining))).toBe(true);
+  });
 });

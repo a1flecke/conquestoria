@@ -415,6 +415,8 @@ export function getMinorCivLeaguePreference(
   if (league.readiness.kind === 'concern') {
     const warningTurns = MINOR_CIV_LEAGUE_TIMING[resolveOpponentChallenge(state)].warningTurns;
     if (hasLiveConcernSource(state, league)
+      && Number.isFinite(state.turn)
+      && Number.isFinite(league.readiness.sinceTurn)
       && state.turn >= MINOR_CIV_LEAGUE_RULES.minWorldTurn
       && state.turn - league.readiness.sinceTurn >= warningTurns) {
       return { kind: 'defense', reason: 'preparation' };

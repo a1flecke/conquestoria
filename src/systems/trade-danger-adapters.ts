@@ -52,7 +52,12 @@ export function getTradeDangerFacts(state: GameState): TradeDangerFacts {
 
 /** The trader committed to this route, if it still exists. */
 function routeRunner(state: GameState, routeId: string): Unit | null {
-  return Object.values(state.units).find(unit => unit.committedToRouteId === routeId) ?? null;
+  return Object.values(state.units).find(
+    unit => unit.committedToRouteId === routeId
+      && !(typeof unit.health === 'number' && (!Number.isFinite(unit.health) || unit.health <= 0))
+      && !unit.transportId
+      && !unit.airBase,
+  ) ?? null;
 }
 
 /**

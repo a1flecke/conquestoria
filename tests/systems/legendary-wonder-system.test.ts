@@ -1766,4 +1766,25 @@ describe('legendary-wonder-system — one index for every city (#1934)', () => {
     const cancelled = scrapLegendaryWonderConstruction(state, projectId, 'rival-completed');
     expect(Number.isFinite(fixtureValue(cancelled.civilizations.player).gold)).toBe(true);
   });
+
+  it('sanitizes non-finite questBaselines in getResearchCountProgress', async () => {
+    const { getResearchCountProgress } = await import('@/systems/legendary-wonder-system');
+    const state = makeLegendaryWonderFixture({ completedTechs: ['writing'] });
+    const project = {
+      wonderId: 'oracle-of-delphi',
+      ownerId: 'player',
+      cityId: 'city-river',
+      phase: 'questing' as const,
+      investedProduction: 0,
+      transferableProduction: 0,
+      questBaselines: { 'step-1': Number.NaN },
+      questSteps: [],
+    };
+    const progress = getResearchCountProgress(
+      project,
+      { id: 'step-1', type: 'research_count', targetCount: 2 },
+      fixtureValue(state.civilizations.player),
+    );
+    expect(progress).toEqual({ current: 1, target: 2 });
+  });
 });

@@ -219,7 +219,7 @@ export function getTributeDemandEligibility(
   if (mode === 'propose') {
     if (pendingTributeBetween(state, demanderId, targetId)) return deny('pending-demand');
     const last = getLastTributeDemandTurn(state, demanderId, targetId);
-    if (last !== null && state.turn - last < TRIBUTE_COOLDOWN_ROUNDS) return deny('cooldown');
+    if (last !== null && Number.isFinite(last) && Number.isFinite(state.turn) && state.turn - last < TRIBUTE_COOLDOWN_ROUNDS) return deny('cooldown');
     if (getRelationship(demander.diplomacy, targetId) < TRIBUTE_RELATIONSHIP_FLOOR) return deny('relations-too-hostile');
 
     const intel = options.intel ?? buildViewerMilitaryIntel(state, demanderId);
@@ -254,22 +254,23 @@ export function getTributeDemandStanding(state: GameState, demanderId: string, t
   let demandTurn: number | null = null;
   for (const event of events) {
     if (event.type === TRIBUTE_DEMAND_ISSUED_EVENT && event.otherCiv === targetId
+      && Number.isFinite(event.turn)
       && (demandTurn === null || event.turn > demandTurn)) demandTurn = event.turn;
   }
   if (demandTurn === null) return 'none';
   const since = (type: string) => events.some(event =>
-    event.type === type && event.otherCiv === targetId && event.turn >= demandTurn);
+    event.type === type && event.otherCiv === targetId && Number.isFinite(event.turn) && event.turn >= demandTurn);
   if (since('tribute_accepted') || since('peace_made')) return 'none';
   // A grievance the demander went to war over stands until that war ends in peace.
   const atWar = isAtWar(requireMajorCiv(state.civilizations, demanderId, 'getTributeDemandStanding').diplomacy, targetId)
     || isAtWar(requireMajorCiv(state.civilizations, targetId, 'getTributeDemandStanding').diplomacy, demanderId);
-  if (!atWar && state.turn - demandTurn > TRIBUTE_GRIEVANCE_ROUNDS) return 'none';
+  if (!atWar && (!Number.isFinite(state.turn) || state.turn - demandTurn > TRIBUTE_GRIEVANCE_ROUNDS)) return 'none';
   if (since('tribute_refused')) return 'spurned';
   const live = (state.pendingDiplomacyRequests ?? []).some(request =>
     request.type === 'tribute' && request.fromCivId === demanderId && request.toCivId === targetId
     && request.turnIssued === demandTurn && isDiplomaticRequestLive(state, request));
   if (live) return 'pending';
-  return state.turn - demandTurn >= PENDING_DIPLOMATIC_REQUEST_TTL_TURNS ? 'spurned' : 'none';
+  return Number.isFinite(state.turn) && state.turn - demandTurn >= PENDING_DIPLOMATIC_REQUEST_TTL_TURNS ? 'spurned' : 'none';
 }
 
 export type TributeDemandResult = Result<{ state: GameState; request: PendingDiplomaticRequest; events: readonly PendingEvent[] }, TributeDenialReason, { state: GameState; events: readonly PendingEvent[] }>;

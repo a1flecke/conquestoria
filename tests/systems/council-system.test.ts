@@ -192,4 +192,18 @@ describe('council system', () => {
     expect(card?.title).toContain('Interstellar Colony');
     expect(card?.actionLabel).toBeUndefined();
   });
+
+  it('sanitizes non-finite turnIssued in pending tribute council cards', () => {
+    const { state } = makeCouncilFixture();
+    state.pendingDiplomacyRequests = [{
+      id: 'tribute:ai-1:player:bad',
+      type: 'tribute',
+      fromCivId: 'ai-1',
+      toCivId: 'player',
+      turnIssued: Number.NaN,
+      tribute: { demanderId: 'ai-1', payerId: 'player', goldPerRound: 5, rounds: 10 },
+    }];
+    const cards = buildCouncilAgenda(state, 'player').doNow.filter(c => c.id.startsWith('tribute-'));
+    expect(cards.every(c => !c.summary.includes('NaN'))).toBe(true);
+  });
 });

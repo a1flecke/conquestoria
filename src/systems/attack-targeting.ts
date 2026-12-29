@@ -86,7 +86,10 @@ interface AttackTileLookup {
 // tile. Counting a land rider made it the defender of a transport (a strength-0 hull never outranks it),
 // so a land melee unit could attack a ship at sea, and a warship fought the troops instead of the hull.
 function isTileDefenderCandidate(unit: Unit, attacker: Unit): boolean {
-  return unit.id !== attacker.id && !isBasedAirUnit(unit) && !unit.transportId;
+  return unit.id !== attacker.id
+    && !isBasedAirUnit(unit)
+    && !unit.transportId
+    && !(typeof unit.health === 'number' && (!Number.isFinite(unit.health) || unit.health <= 0));
 }
 
 function scanningLookup(state: GameState, attacker: Unit): AttackTileLookup {

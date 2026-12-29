@@ -542,4 +542,10 @@ describe('#928 governor guidance', () => {
     const recs = getUnrestRecommendations('city-1', state);
     expect(recs.some(rec => rec.kind === 'assign-governor')).toBe(false);
   });
+
+  it('ignores non-finite conquestTurn without emitting NaN turnsLeft', () => {
+    const state = makeState({ conquestTurn: Number.NaN });
+    const recs = getUnrestRecommendations('city-1', state);
+    expect(recs.some(rec => rec.kind === 'await-conquest-settle')).toBe(false);
+  });
 });

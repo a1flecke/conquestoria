@@ -60,4 +60,23 @@ describe('movement-safety', () => {
 
     expect(isThreatenedByVisibleHostiles(state, 'player', { q: 2, r: 1 })).toBe(true);
   });
+
+  it('ignores dead, embarked, air-based, and eliminated-civ units as hostile threats', () => {
+    const { state } = makeAutoExploreFixture({ majorWarNorth: true });
+    const enemy = Object.values(state.units).find(u => u.owner !== 'player')!;
+    owned(state.units, enemy.id).health = 0;
+    expect(isThreatenedByVisibleHostiles(state, 'player', { q: 2, r: 1 })).toBe(false);
+
+    owned(state.units, enemy.id).health = 100;
+    owned(state.units, enemy.id).transportId = 'carrier-1';
+    expect(isThreatenedByVisibleHostiles(state, 'player', { q: 2, r: 1 })).toBe(false);
+
+    owned(state.units, enemy.id).transportId = undefined;
+    owned(state.units, enemy.id).airBase = { kind: 'city', cityId: 'c1' };
+    expect(isThreatenedByVisibleHostiles(state, 'player', { q: 2, r: 1 })).toBe(false);
+
+    owned(state.units, enemy.id).airBase = undefined;
+    owned(state.civilizations, enemy.owner).isEliminated = true;
+    expect(isThreatenedByVisibleHostiles(state, 'player', { q: 2, r: 1 })).toBe(false);
+  });
 });

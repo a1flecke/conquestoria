@@ -77,7 +77,7 @@ export function buildObservedCombatContext(
 
 function hasAdjacentShoreBombardment(state: GameState, owner: string, target: HexCoord): boolean {
   return Object.values(state.units).some(unit => {
-    if (unit.owner !== owner || unit.transportId) return false;
+    if (unit.owner !== owner || unit.transportId || unit.airBase || !Number.isFinite(unit.health) || unit.health <= 0) return false;
     const definition = UNIT_DEFINITIONS[unit.type];
     if (definition.domain !== 'naval') return false;
     if (!['ranged', 'bombard'].includes(definition.attackProfile?.kind ?? '')) return false;

@@ -350,5 +350,9 @@ describe('minor-civ league lifecycle', () => {
     const nanTurnState = { ...state, turn: Number.NaN };
     const created = createMinorCivLeagueState(nanTurnState);
     expect(Number.isFinite(created.nextCheckTurn)).toBe(true);
+
+    owned(state.minorCivs, fixtureValue(first).id).isDestroyed = false;
+    owned(state, 'minorCivLeagues').leagues['minor-compact-1']!.readiness = { kind: 'concern', sinceTurn: Number.NaN };
+    expect(getMinorCivLeaguePreference(state, fixtureValue(first).id, 'settled')).toEqual({ kind: 'none', reason: 'warning' });
   });
 });

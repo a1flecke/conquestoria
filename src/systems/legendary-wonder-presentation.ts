@@ -212,13 +212,15 @@ function getRewardDetail(
 }
 
 function progressPercent(investedProduction: number, productionCost: number): number {
-  if (productionCost <= 0) return 0;
+  if (!Number.isFinite(investedProduction) || !Number.isFinite(productionCost) || productionCost <= 0) return 0;
   return clamp(Math.floor((investedProduction / productionCost) * 100), 0, 100);
 }
 
 function turnsRemaining(cityProductionPerTurn: number, investedProduction: number, productionCost: number): number | null {
-  if (cityProductionPerTurn <= 0) return null;
-  return Math.max(0, Math.ceil(Math.max(0, productionCost - investedProduction) / cityProductionPerTurn));
+  if (!Number.isFinite(cityProductionPerTurn) || cityProductionPerTurn <= 0) return null;
+  const safeCost = Number.isFinite(productionCost) ? Math.max(0, productionCost) : 0;
+  const safeInvested = Number.isFinite(investedProduction) ? Math.max(0, investedProduction) : 0;
+  return Math.max(0, Math.ceil(Math.max(0, safeCost - safeInvested) / cityProductionPerTurn));
 }
 
 function cityProductionPerTurn(state: GameState, cityId: string): number {

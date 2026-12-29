@@ -574,5 +574,13 @@ describe('quest transitions copy only the records they write (#1934)', () => {
       const reconciled = reconcileMinorCivQuestTurn(nanExpiryState, mc.id, 'player', state.turn);
       expect(reconciled.transitions.some(t => t.type === 'expired')).toBe(true);
     }
+
+    const nanTurn = reconcileMinorCivQuestTurn(state, mc.id, 'player', Number.NaN);
+    expect(nanTurn.state).toBe(state);
+    expect(nanTurn.transitions).toEqual([]);
+
+    const missingMajor = reconcileMinorCivQuestTurn(state, mc.id, 'missing-civ', state.turn);
+    expect(missingMajor.state).toBe(state);
+    expect(missingMajor.transitions).toEqual([]);
   });
 });

@@ -243,7 +243,8 @@ export function getStampedeStatusForViewer(state: GameState, viewerCivId: string
   const charge = chargeTurns > 0 ? ` Herding Insight: next eligible unit −20% (${chargeTurns} turns).` : '';
   if (stampede.phase === 'warning') return { text: `Stampede warning: Herds are approaching; use screens or defeat them before they damage the countryside.${charge}` };
   if (stampede.phase === 'active') {
-    const remaining = Math.max(0, 6 - stampede.activeTurns);
+    const safeActiveTurns = Number.isFinite(stampede.activeTurns) ? Math.max(0, stampede.activeTurns) : 0;
+    const remaining = Math.max(0, 6 - safeActiveTurns);
     return { text: `Stampede active: ${remaining} turns remain. Containment: city damage ${stampede.cityDamage}/0, civilian losses ${stampede.civilianDeaths}/0, improvements ${stampede.pillagedTileKeys.length}/2.${charge}` };
   }
   if (stampede.phase === 'resolved') return { text: `Stampede ${stampede.outcome ?? 'resolved'}.${charge}` };

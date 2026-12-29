@@ -972,7 +972,7 @@ describe('#954 — cap-respecting unit completion when posture/cap drops mid-pro
   });
 
   it('rejects non-finite city population in evaluateMinorCivEmergencyLevy', async () => {
-    const { evaluateMinorCivEmergencyLevy } = await import('@/systems/minor-civ-economy-system');
+    const { createDefaultMinorCivEconomyState, evaluateMinorCivEmergencyLevy } = await import('@/systems/minor-civ-economy-system');
     const state = createNewGame(undefined, 'mc-levy-nan-pop', 'small');
     const minorCiv = ownedFirst(state.minorCivs);
     setPlayerCivEra(state, 3);
@@ -985,5 +985,20 @@ describe('#954 — cap-respecting unit completion when posture/cap drops mid-pro
     owned(state.cities, minorCiv.cityId).food = Number.NaN;
     const processed = processMinorCivEconomyTurn(state, minorCiv.id);
     expect(Number.isFinite(fixtureValue(processed.state.cities[minorCiv.cityId]).food)).toBe(true);
+
+    const cityPos = fixtureValue(state.cities[minorCiv.cityId]).position;
+    state.units['dead-barb'] = {
+      ...fixtureValue(Object.values(state.units)[0]),
+      id: 'dead-barb',
+      owner: 'barbarian',
+      position: { q: cityPos.q + 1, r: cityPos.r },
+      health: 0,
+    };
+    minorCiv.regionalGrievanceByCiv = {};
+    minorCiv.economy = {
+      ...createDefaultMinorCivEconomyState(state),
+      lastImmediateThreatTurn: Number.NaN,
+    };
+    expect(evaluateMinorCivEconomyPosture(state, minorCiv.id)).not.toBe('mobilizing');
   });
 });
