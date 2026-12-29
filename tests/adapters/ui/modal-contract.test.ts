@@ -6,6 +6,10 @@ import { createUnitDeleteConfirmationPanel } from '@/adapters/ui/unit-delete-con
 import { createRequiredChoicePanel } from '@/adapters/ui/required-choice-panel';
 import { createReligionBoonModal } from '@/adapters/ui/religion-boon-modal';
 import { createWorkerReplacementConfirmPanel, createWorkerTaskWarningPanel } from '@/adapters/ui/worker-task-warning-panel';
+import { createCityCapturePanel } from '@/adapters/ui/city-capture-panel';
+import { createForeignCityEntryPanel } from '@/adapters/ui/foreign-city-entry-panel';
+import { createBeastHoardPanel } from '@/adapters/ui/beast-hoard-panel';
+import { createRallyPanel } from '@/adapters/ui/general-command-panel';
 
 // #1459: each blocking decision dialog declares what is safe about it; the focus manager
 // (tests/application/panel-focus-manager.test.ts) turns that into focus entry, a Tab trap and Escape.
@@ -106,8 +110,7 @@ describe('older decisions and ceremonies declare the same contract (#1459)', () 
     document.body.textContent = '';
   });
 
-  it('city capture is a required choice that starts on Occupy, never on the destructive Raze', async () => {
-    const { createCityCapturePanel } = await import('@/adapters/ui/city-capture-panel');
+  it('city capture is a required choice that starts on Occupy, never on the destructive Raze', () => {
     const panel = createCityCapturePanel(document.body, {
       cityName: 'Carthage', occupiedPopulation: 4, razeGold: 30, onOccupy: vi.fn(), onRaze: vi.fn(),
     });
@@ -116,8 +119,7 @@ describe('older decisions and ceremonies declare the same contract (#1459)', () 
     expect(initialFocusOf(panel)?.textContent).toBe('Occupy');
   });
 
-  it('entering a neutral city (which declares war) starts on, and answers Escape with, Cancel', async () => {
-    const { createForeignCityEntryPanel } = await import('@/adapters/ui/foreign-city-entry-panel');
+  it('entering a neutral city (which declares war) starts on, and answers Escape with, Cancel', () => {
     const onCancel = vi.fn();
     const panel = createForeignCityEntryPanel(document.body, {
       cityName: 'Tyre', defenderName: 'Phoenicia', onConfirm: vi.fn(), onCancel,
@@ -128,8 +130,7 @@ describe('older decisions and ceremonies declare the same contract (#1459)', () 
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
-  it('a Great General choice and a beast hoard choice are required decisions starting on their first option', async () => {
-    const { createBeastHoardPanel } = await import('@/adapters/ui/beast-hoard-panel');
+  it('a Great General choice and a beast hoard choice are required decisions starting on their first option', () => {
     const hoard = createBeastHoardPanel(document.body, {
       beastName: 'Dragon', gold: 50, lore: 40, trophyGoldPerTurn: 2,
     } as never, vi.fn());
@@ -138,8 +139,7 @@ describe('older decisions and ceremonies declare the same contract (#1459)', () 
     expect(initialFocusOf(hoard)).toBe(hoard.querySelector('button[data-choice]'));
   });
 
-  it('Great General command previews start on Cancel (Confirm spends a charge) and Cancel answers Escape', async () => {
-    const { createRallyPanel } = await import('@/adapters/ui/general-command-panel');
+  it('Great General command previews start on Cancel (Confirm spends a charge) and Cancel answers Escape', () => {
     const onCancel = vi.fn();
     const panel = createRallyPanel(document.body, {
       targets: [], healAmount: 30, eligibility: { isFinalCharge: false },

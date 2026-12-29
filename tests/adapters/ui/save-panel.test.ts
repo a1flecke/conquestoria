@@ -17,6 +17,8 @@ const mocks = vi.hoisted(() => ({
 
 import { createSavePanel, type SavePanelStorage } from '@/adapters/ui/save-panel';
 import { createNewGame } from '@/engine/setup/game-state';
+import { createFakeIndexedDb } from '../../helpers/fake-indexeddb';
+import { createIsolatedSaves } from '../../helpers/saves';
 import {
   exploreScripts,
   firstMismatch,
@@ -1947,20 +1949,17 @@ describe('save-panel touch targets and live search (#1932)', () => {
   });
 
   it('#2457 (M1.3): displays N-1 and N turns for two same-seed campaigns over real IndexedDB and preserves retry slot across repeated clicks', async () => {
-    const { createFakeIndexedDb } = await import('../../helpers/fake-indexeddb');
     const idb = createFakeIndexedDb();
     const localStore: Record<string, string> = {};
-    vi.stubGlobal('indexedDB', idb.factory);
-    vi.stubGlobal('localStorage', {
+    const fakeLocalStorage = {
       getItem: (k: string) => localStore[k] ?? null,
       setItem: (k: string, v: string) => { localStore[k] = v; },
       removeItem: (k: string) => { delete localStore[k]; },
-    });
+    };
     vi.spyOn(console, 'warn').mockImplementation(() => {});
 
     try {
-      vi.resetModules();
-      const firstClient = await import('../../helpers/saves');
+      const firstClient = createIsolatedSaves({ indexedDB: idb.factory, localStorage: fakeLocalStorage });
       const base = createNewGame(undefined, 'panel-shared-seed', 'small');
       const alpha5 = { ...structuredClone(base), turn: 5, playthroughId: 'pt-panel-a', commandSequence: 10, gameTitle: 'Empire Alpha' };
       const beta5 = { ...structuredClone(base), turn: 5, playthroughId: 'pt-panel-b', commandSequence: 10, gameTitle: 'Empire Beta' };
@@ -1979,10 +1978,8 @@ describe('save-panel touch targets and live search (#1932)', () => {
       idb.faults.throwOnRequest = undefined;
 
       // Reopen a fresh DB client and render the real start Save Panel.
-      vi.resetModules();
       const reopenedIdb = createFakeIndexedDb(idb.committed);
-      vi.stubGlobal('indexedDB', reopenedIdb.factory);
-      const freshClient = await import('../../helpers/saves');
+      const freshClient = createIsolatedSaves({ indexedDB: reopenedIdb.factory, localStorage: fakeLocalStorage });
       const realPanelStorage: SavePanelStorage = {
         listSaves: opts => freshClient.listSaves(opts),
         listSaveEpics: () => freshClient.listSaveEpics(),
@@ -2029,6 +2026,10 @@ describe('save-panel touch targets and live search (#1932)', () => {
       document.body.appendChild(saveContainer);
       const attemptedSlots: string[] = [];
       let failOnce = true;
+      let resolveFirstSave!: () => void;
+      const firstSaveSettled = new Promise<void>(resolve => { resolveFirstSave = resolve; });
+      let resolveSecondSave!: () => void;
+      const secondSaveSettled = new Promise<void>(resolve => { resolveSecondSave = resolve; });
       await createSavePanel(saveContainer, realPanelStorage, {
         onNewGame: () => {},
         onContinue: () => {},
@@ -2037,9 +2038,17 @@ describe('save-panel touch targets and live search (#1932)', () => {
           attemptedSlots.push(slotId);
           if (failOnce) {
             failOnce = false;
-            throw new DOMException('quota', 'QuotaExceededError');
+            try {
+              throw new DOMException('quota', 'QuotaExceededError');
+            } finally {
+              resolveFirstSave();
+            }
           }
-          await freshClient.saveGame(slotId, name, alpha5);
+          try {
+            await freshClient.saveGame(slotId, name, alpha5);
+          } finally {
+            resolveSecondSave();
+          }
         },
       }, 'save');
 
@@ -2047,39 +2056,35 @@ describe('save-panel touch targets and live search (#1932)', () => {
       nameInput.value = 'Alpha Checkpoint';
       const saveBtn = document.querySelector<HTMLButtonElement>('#btn-save-new')!;
       saveBtn.click();
-      await new Promise(resolve => setTimeout(resolve, 10));
+      await firstSaveSettled;
+      await new Promise(resolve => setTimeout(resolve, 0));
       expect(document.querySelector('#save-panel')).not.toBeNull();
       expect(document.querySelector('[data-role="save-error"]')?.textContent).toContain('Could not save');
 
       saveBtn.click();
-      await new Promise(resolve => setTimeout(resolve, 50));
+      await secondSaveSettled;
+      await new Promise(resolve => setTimeout(resolve, 0));
       expect(attemptedSlots).toHaveLength(2);
       expect(attemptedSlots[0]).toBe(attemptedSlots[1]);
       expect((await freshClient.loadGame(attemptedSlots[0]!))?.playthroughId).toBe('pt-panel-a');
     } finally {
-      vi.unstubAllGlobals();
       vi.restoreAllMocks();
     }
   // 2.3 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   }, simTimeout(2_500));
 
   it('displays visible boot recovery and corrupt-backup warning banners in the start save panel (#2458)', async () => {
-    const { createFakeIndexedDb } = await import('../../helpers/fake-indexeddb');
     const localStore: Record<string, string> = {};
-    const idb = createFakeIndexedDb();
-
-    vi.stubGlobal('indexedDB', idb.factory);
-    vi.stubGlobal('localStorage', {
+    const fakeLocalStorage = {
       getItem: (k: string) => localStore[k] ?? null,
       setItem: (k: string, v: string) => { localStore[k] = v; },
       removeItem: (k: string) => { delete localStore[k]; },
-    });
+    };
+    const idb = createFakeIndexedDb();
     vi.spyOn(console, 'warn').mockImplementation(() => {});
 
     try {
-      vi.resetModules();
-      const saves = await import('../../helpers/saves');
-
+      const saves = createIsolatedSaves({ indexedDB: idb.factory, localStorage: fakeLocalStorage });
       const base = createNewGame(undefined, 'panel-m14-seed', 'small');
       await saves.autoSave({ ...structuredClone(base), playthroughId: 'pt-panel-emg', gameTitle: 'Solara 🏛️', turn: 5, commandSequence: 1 });
       const captured = saves.saveEmergencyCapsuleSync({
@@ -2092,11 +2097,8 @@ describe('save-panel touch targets and live search (#1932)', () => {
       expect(captured.ok).toBe(true);
 
       // Fresh client boot -> SavePanel lists promoted Turn 6 and shows visible recovery banner
-      vi.resetModules();
       const freshIdb = createFakeIndexedDb(idb.committed);
-      vi.stubGlobal('indexedDB', freshIdb.factory);
-      const freshSaves = await import('../../helpers/saves');
-      const { createSavePanel: createPanelFresh } = await import('@/adapters/ui/save-panel');
+      const freshSaves = createIsolatedSaves({ indexedDB: freshIdb.factory, localStorage: fakeLocalStorage });
 
       const container = document.createElement('div');
       document.body.appendChild(container);
@@ -2110,7 +2112,7 @@ describe('save-panel touch targets and live search (#1932)', () => {
         consumeEmergencyRecoveryNotice: () => freshSaves.consumeEmergencyRecoveryNotice(),
       };
 
-      await createPanelFresh(container, panelStorage, {
+      await createSavePanel(container, panelStorage, {
         onNewGame: vi.fn(),
         onContinue: vi.fn(),
         onLoadEntry: vi.fn(),
@@ -2124,7 +2126,7 @@ describe('save-panel touch targets and live search (#1932)', () => {
 
       // Inject a truncated/corrupt capsule and remount -> shows visible alert warning while keeping Turn 6 intact
       localStore[freshSaves.EMERGENCY_AUTOSAVE_KEY] = 'CQEC1:corrupt-truncated-stream';
-      await createPanelFresh(container, panelStorage, {
+      await createSavePanel(container, panelStorage, {
         onNewGame: vi.fn(),
         onContinue: vi.fn(),
         onLoadEntry: vi.fn(),
@@ -2137,7 +2139,6 @@ describe('save-panel touch targets and live search (#1932)', () => {
       expect(container.textContent).toContain('Latest turn 6');
       container.remove();
     } finally {
-      vi.unstubAllGlobals();
       vi.restoreAllMocks();
     }
   // 2.3 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).

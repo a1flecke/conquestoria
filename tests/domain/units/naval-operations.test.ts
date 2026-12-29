@@ -10,9 +10,14 @@ import {
   NAVAL_DEPLETED_AT,
   NAVAL_EXTENDED_AT,
   NAVAL_PORT_RADIUS,
+  statusForAwayTurns,
 } from '@/domain/units/naval-endurance.queries';
-import { getNavalOperationalState, getNavalPorts } from '@/domain/units/naval-operations.queries';
+import { getNavalOperationalState, getNavalPorts, getNavalSupportSource } from '@/domain/units/naval-operations.queries';
 import { resolveNavalOperationsForCiv } from '@/domain/units/naval-operations.turn';
+import { buildCombatContextForDefender } from '@/systems/combat-context';
+import { calculateCombatStrengths } from '@/systems/combat-system';
+import { createNewGame } from '@/engine/setup/game-state';
+import { normalizeLoadedState as normalizeLoadedStateForTest } from '@/engine/persistence/save-state-normalization';
 import { resolveLandSupplyForCiv } from '@/systems/supply-system';
 import { resetUnitTurn } from '@/domain/units/unit-reset.turn';
 
@@ -209,9 +214,7 @@ describe('naval operational endurance (#883)', () => {
 });
 
 describe('naval operations in canonical combat (#883)', () => {
-  it('the combat context carries one fact that calculateCombatStrengths consumes for attacker and defender alike', async () => {
-    const { buildCombatContextForDefender } = await import('@/systems/combat-context');
-    const { calculateCombatStrengths } = await import('@/systems/combat-system');
+  it('the combat context carries one fact that calculateCombatStrengths consumes for attacker and defender alike', () => {
     const base = makeState();
     const target = { q: 31, r: 5 };
     const fresh = ship({ id: 'a', type: 'frigate', position: { q: 30, r: 5 } });
@@ -234,8 +237,7 @@ describe('naval operations in canonical combat (#883)', () => {
     expect(asDefender.strengths.defenderStrength).toBeCloseTo(asDefenderReady.strengths.defenderStrength * 0.8, 5);
   });
 
-  it('a land unit fighting a ship is never touched by naval operations', async () => {
-    const { buildCombatContextForDefender } = await import('@/systems/combat-context');
+  it('a land unit fighting a ship is never touched by naval operations', () => {
     const state = withUnit(makeState(), ship({ id: 'a', type: 'warrior', position: { q: 3, r: 3 }, navalOps: { awayTurns: 99 } }));
     const context = buildCombatContextForDefender(state, state.units.a!, ship({ id: 'd', owner: 'carthage', position: { q: 4, r: 3 } }));
     expect(context.attackerNavalOperationsMultiplier).toBe(1);
@@ -243,17 +245,13 @@ describe('naval operations in canonical combat (#883)', () => {
 });
 
 describe('naval operations and saves (#883)', () => {
-  it('a pre-#883 save loads with every navy ready and processes a round unchanged', async () => {
-    const { createNewGame } = await import('@/engine/setup/game-state');
-    const { normalizeLoadedState: normalizeLoadedStateForTest } = await import('@/engine/persistence/save-state-normalization');
+  it('a pre-#883 save loads with every navy ready and processes a round unchanged', () => {
     const game = createNewGame(undefined, 'naval-ops-old-save', 'small');
     const loaded = normalizeLoadedStateForTest(JSON.parse(JSON.stringify(game)));
     for (const unit of Object.values(loaded.units)) expect(getNavalEnduranceStatus(unit)).toBe('ready');
   });
 
-  it('a mid-endurance ship round-trips through save/load with its history intact', async () => {
-    const { createNewGame } = await import('@/engine/setup/game-state');
-    const { normalizeLoadedState: normalizeLoadedStateForTest } = await import('@/engine/persistence/save-state-normalization');
+  it('a mid-endurance ship round-trips through save/load with its history intact', () => {
     const game = createNewGame(undefined, 'naval-ops-mid', 'small');
     const owner = game.currentPlayer;
     const hull = { ...ship({ id: 'ship-x', owner, position: { q: 3, r: 3 }, navalOps: { awayTurns: 9 } }) };
@@ -264,8 +262,7 @@ describe('naval operations and saves (#883)', () => {
     expect(getNavalEnduranceStatus(loaded.units['ship-x']!)).toBe('extended');
   });
 
-  it('resolveNavalOperationsForCiv is a no-op for an eliminated civilization', async () => {
-    const { getNavalSupportSource } = await import('@/domain/units/naval-operations.queries');
+  it('resolveNavalOperationsForCiv is a no-op for an eliminated civilization', () => {
     const state = makeState();
     const farShip = ship({ id: 'ship-far', owner: 'rome', position: { q: 25, r: 5 } });
     const withShip: GameState = {
@@ -291,7 +288,6 @@ describe('naval operations and saves (#883)', () => {
     expect(getNavalOperationalState(state, airBasedShip).participates).toBe(false);
     expect(getNavalSupportSource(withShip, 'rome', { q: 5, r: 5 })).toBeNull();
 
-    const { statusForAwayTurns } = await import('@/domain/units/naval-endurance.queries');
     expect(statusForAwayTurns(Number.POSITIVE_INFINITY)).toBe('ready');
     expect(statusForAwayTurns(Number.NaN)).toBe('ready');
   });

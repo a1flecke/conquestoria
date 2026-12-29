@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getWonderVisualDefinition } from '@/application/view-models/wonders/wonder-visual-catalog';
 import type { WonderCodexPageViewModel } from '@/application/view-models/wonders/codex/presentation';
 import type { WonderVideoPreviewView } from '@/application/view-models/wonders/codex/video-presentation';
-import { createWonderCodexPage } from '@/adapters/ui/wonder-codex-page';
+import { createWonderCodexPage, teardownWonderCodexPage } from '@/adapters/ui/wonder-codex-page';
 
 function page(overrides: Partial<WonderCodexPageViewModel> = {}): WonderCodexPageViewModel {
   return {
@@ -211,8 +211,7 @@ describe('wonder-codex-page', () => {
     expect(root.querySelector('[data-wonder-spectacle-mode="codex-ambient"]')).toBeTruthy();
   });
 
-  it('ignores retained replay, action, and related clicks after teardownWonderCodexPage without scheduling new timers', async () => {
-    const { teardownWonderCodexPage } = await import('@/adapters/ui/wonder-codex-page');
+  it('ignores retained replay, action, and related clicks after teardownWonderCodexPage without scheduling new timers', () => {
     const onAction = vi.fn();
     const onSelectRelated = vi.fn();
     const onReplayNaturalWonder = vi.fn();

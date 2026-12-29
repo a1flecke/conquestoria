@@ -6,6 +6,7 @@ import type { GameState } from '@/core/types';
 import { applyDiplomaticAction } from '@/domain/diplomacy/diplomacy.commands';
 import { TRIBUTE_DENIAL_MESSAGES } from '@/domain/diplomacy/diplomacy-tribute.commands';
 import { createTributeControls } from '@/adapters/ui/tribute-controls';
+import { createDiplomacyPanel } from '@/adapters/ui/diplomacy-panel';
 import { DEMANDER, TARGET, letTargetSeeDemander, makeTributeState } from '../../systems/helpers/tribute-fixture';
 import { owned, ownedDiplomacy, withOwnedState } from '../../helpers/owned-state';
 
@@ -110,8 +111,7 @@ describe('tribute controls (#1334)', () => {
 });
 
 describe('tribute in the live diplomacy panel (#1334)', () => {
-  it('mounts the tribute section and never offers to "break" a tribute like an ordinary treaty', async () => {
-    const { createDiplomacyPanel } = await import('@/adapters/ui/diplomacy-panel');
+  it('mounts the tribute section and never offers to "break" a tribute like an ordinary treaty', () => {
     const fresh = makeTributeState();
     letTargetSeeDemander(fresh);
     const made = withOwnedState(applyDiplomaticAction(fresh, DEMANDER, TARGET, 'demand_tribute'));

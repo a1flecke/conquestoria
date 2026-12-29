@@ -6,6 +6,7 @@ import {
   clearEmergencyCapsuleTextSync,
   clearInvariantJournal,
   consumeEmergencyRecoveryNotice,
+  createSaveManager,
   deleteSaveEntry,
   groupSaveEpics,
   hasAutoSave,
@@ -26,6 +27,7 @@ import {
   withLegacyAutoSave,
   writeDiagnosticsJournal,
   writeEmergencyCapsuleTextSync,
+  type SaveManagerDeps,
 } from '@/adapters/storage/save-manager';
 import {
   decodeSaveEnvelopeText,
@@ -67,27 +69,23 @@ export async function importSaveFromFile(adapter: SaveFileAdapter): Promise<Save
   return parseSaveFile(imported.text);
 }
 
-export function createSaveStore(getFileAdapter: () => Promise<SaveFileAdapter>): SaveStore {
-  const exportTextFile = async (fileName: string, text: string): Promise<SaveFileExportOutcome> =>
-    (await getFileAdapter()).exportText(fileName, text);
-  return {
+export function createSaveStore(
+  getFileAdapter: () => Promise<SaveFileAdapter>,
+  options?: SaveManagerDeps & { readonly manager?: ReturnType<typeof createSaveManager> },
+): SaveStore {
+  const manager = options?.manager ?? (options ? createSaveManager(options) : {
     autoSave,
     saveGame,
     loadGame,
     loadSaveEntry,
     loadMostRecentAutoSaveEntry,
-    retireLegacyAutosave: retireLegacyAutosaveIfRealAutosavesExist,
+    retireLegacyAutosaveIfRealAutosavesExist,
     rewriteLoadedSaveEntry,
     hasAutoSave,
     listSaves,
-    withLegacyAutoSave,
-    groupSaveEpics,
     deleteSaveEntry,
     loadSettings,
     saveSettings,
-    exportSaveFile: state => exportTextFile(`conquestoria-save-turn${state.turn}.json`, serializeSaveFile(state)),
-    exportTextFile,
-    importSaveFromFile: async () => importSaveFromFile(await getFileAdapter()),
     readInvariantJournal,
     clearInvariantJournal,
     readDiagnosticsJournal,
@@ -99,5 +97,37 @@ export function createSaveStore(getFileAdapter: () => Promise<SaveFileAdapter>):
     inspectPlaythroughDurableProgress,
     recordEmergencyRecoveryNotice,
     consumeEmergencyRecoveryNotice,
+  });
+  const exportTextFile = async (fileName: string, text: string): Promise<SaveFileExportOutcome> =>
+    (await getFileAdapter()).exportText(fileName, text);
+  return {
+    autoSave: manager.autoSave,
+    saveGame: manager.saveGame,
+    loadGame: manager.loadGame,
+    loadSaveEntry: manager.loadSaveEntry,
+    loadMostRecentAutoSaveEntry: manager.loadMostRecentAutoSaveEntry,
+    retireLegacyAutosave: manager.retireLegacyAutosaveIfRealAutosavesExist,
+    rewriteLoadedSaveEntry: manager.rewriteLoadedSaveEntry,
+    hasAutoSave: manager.hasAutoSave,
+    listSaves: manager.listSaves,
+    withLegacyAutoSave,
+    groupSaveEpics,
+    deleteSaveEntry: manager.deleteSaveEntry,
+    loadSettings: manager.loadSettings,
+    saveSettings: manager.saveSettings,
+    exportSaveFile: state => exportTextFile(`conquestoria-save-turn${state.turn}.json`, serializeSaveFile(state)),
+    exportTextFile,
+    importSaveFromFile: async () => importSaveFromFile(await getFileAdapter()),
+    readInvariantJournal: manager.readInvariantJournal,
+    clearInvariantJournal: manager.clearInvariantJournal,
+    readDiagnosticsJournal: manager.readDiagnosticsJournal,
+    writeDiagnosticsJournal: manager.writeDiagnosticsJournal,
+    clearDiagnosticsJournal: manager.clearDiagnosticsJournal,
+    readEmergencyCapsuleTextSync: manager.readEmergencyCapsuleTextSync,
+    writeEmergencyCapsuleTextSync: manager.writeEmergencyCapsuleTextSync,
+    clearEmergencyCapsuleTextSync: manager.clearEmergencyCapsuleTextSync,
+    inspectPlaythroughDurableProgress: manager.inspectPlaythroughDurableProgress,
+    recordEmergencyRecoveryNotice: manager.recordEmergencyRecoveryNotice,
+    consumeEmergencyRecoveryNotice: manager.consumeEmergencyRecoveryNotice,
   };
 }

@@ -43,6 +43,7 @@ import { createPlaytestExportButton } from '@/adapters/ui/playtest-export-button
 import { createFakeSaveRepository } from '../helpers/fake-save-repository';
 import { spriteArt } from '../helpers/sprite-art';
 import { createFakeIndexedDb } from '../helpers/fake-indexeddb';
+import { createIsolatedSaves } from '../helpers/saves';
 
 afterEach(() => {
   setActiveDiagnosticsJournal(null);
@@ -188,58 +189,51 @@ describe('diagnostics-journal (#1997)', () => {
 
   it('persists and rehydrates the ring buffer across sessions via real IndexedDB storage', async () => {
     const fakeIdb = createFakeIndexedDb();
-    vi.stubGlobal('indexedDB', fakeIdb.factory);
-    vi.resetModules();
+    const saveManager = createIsolatedSaves({ indexedDB: fakeIdb.factory });
+    const storage = {
+      read: saveManager.readDiagnosticsJournal,
+      write: saveManager.writeDiagnosticsJournal,
+      clear: saveManager.clearDiagnosticsJournal,
+    };
 
-    try {
-      const saveManager = await import('../helpers/saves');
-      const storage = {
-        read: saveManager.readDiagnosticsJournal,
-        write: saveManager.writeDiagnosticsJournal,
-        clear: saveManager.clearDiagnosticsJournal,
-      };
+    const first = createDiagnosticsJournal({
+      buildId: 'web-production',
+      storage,
+      clock: () => 10_000,
+      getContext: () => ({ seed: 'persist-seed', turn: 4 }),
+    });
+    first.record('save-failure', 'turn-flow:solo-autosave', new Error('IDB transaction aborted'));
+    await first.flush();
 
-      const first = createDiagnosticsJournal({
-        buildId: 'web-production',
-        storage,
-        clock: () => 10_000,
-        getContext: () => ({ seed: 'persist-seed', turn: 4 }),
-      });
-      first.record('save-failure', 'turn-flow:solo-autosave', new Error('IDB transaction aborted'));
-      await first.flush();
+    // Simulate a fresh reload with a second journal instance
+    const second = createDiagnosticsJournal({
+      buildId: 'web-production',
+      storage,
+      clock: () => 20_000,
+      getContext: () => ({ seed: 'persist-seed', turn: 5 }),
+    });
+    second.record('handled-failure', 'early-boot', new Error('early error'));
+    await second.hydrate();
+    await second.flush();
 
-      // Simulate a fresh reload with a second journal instance
-      const second = createDiagnosticsJournal({
-        buildId: 'web-production',
-        storage,
-        clock: () => 20_000,
-        getContext: () => ({ seed: 'persist-seed', turn: 5 }),
-      });
-      second.record('handled-failure', 'early-boot', new Error('early error'));
-      await second.hydrate();
-      await second.flush();
+    const entries = second.getEntries();
+    expect(entries).toHaveLength(2);
+    expect(entries[0]).toMatchObject({
+      seq: 1,
+      kind: 'save-failure',
+      context: 'turn-flow:solo-autosave',
+      message: 'IDB transaction aborted',
+    });
+    expect(entries[1]).toMatchObject({
+      seq: 2,
+      kind: 'handled-failure',
+      context: 'early-boot',
+      message: 'early error',
+    });
 
-      const entries = second.getEntries();
-      expect(entries).toHaveLength(2);
-      expect(entries[0]).toMatchObject({
-        seq: 1,
-        kind: 'save-failure',
-        context: 'turn-flow:solo-autosave',
-        message: 'IDB transaction aborted',
-      });
-      expect(entries[1]).toMatchObject({
-        seq: 2,
-        kind: 'handled-failure',
-        context: 'early-boot',
-        message: 'early error',
-      });
-
-      await second.clear();
-      expect(second.getEntries()).toEqual([]);
-      expect(await saveManager.readDiagnosticsJournal()).toEqual([]);
-    } finally {
-      vi.unstubAllGlobals();
-    }
+    await second.clear();
+    expect(second.getEntries()).toEqual([]);
+    expect(await saveManager.readDiagnosticsJournal()).toEqual([]);
   });
 
   it('does not resurrect cleared entries when clear() runs during an in-flight hydrate() and coalesces concurrent hydrations', async () => {

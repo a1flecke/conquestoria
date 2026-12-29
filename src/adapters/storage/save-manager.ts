@@ -1,48 +1,12 @@
-import { dbGet, dbPut, dbDelete, dbGetAllKeys, dbBatch, type DbWriteOp } from './db';
+import { dbGet as defaultDbGet, dbPut as defaultDbPut, dbDelete as defaultDbDelete, dbGetAllKeys as defaultDbGetAllKeys, dbBatch as defaultDbBatch, type DbClient, type DbWriteOp } from './db';
 import type { GameState, SaveSlotMeta } from '@/engine/persistence/save-state-normalization';
-import {
-  decodeSaveEnvelopeText,
-  SaveEnvelopeError,
-  unwrapSaveEnvelope,
-  wrapSaveEnvelope,
-  type SaveEnvelope,
-} from '@/engine/persistence/save-envelope';
+import { decodeSaveEnvelopeText, SaveEnvelopeError, unwrapSaveEnvelope, wrapSaveEnvelope, type SaveEnvelope } from '@/engine/persistence/save-envelope';
 import { isRecord, isNonNegativeInteger } from '@/kernel/guards';
 import { collectGameStateViolations } from '@/engine/state-invariants';
-import type {
-  DiagnosticsJournalEntry,
-  PlaythroughDurableProgress,
-  SaveEntrySource,
-  SaveEpic,
-  StoredSaveEntry,
-  StoredSaveListing,
-} from '@/application/ports';
-import {
-  bestEffortCleanupDeletedPlaythrough,
-  buildAutosaveDeletionCommitPlan,
-  clearExplicitRewindBase,
-  commitAutosaveGenerationPair,
-  getAutosaveGenKey,
-  getAutosaveHeadKey,
-  inspectPersistedAutosaveIndex,
-  inspectPlaythroughDurableProgressFromStore,
-  loadAutosavePayloadFromGenerations,
-  oppositeGenerationSlot,
-  parseAutosaveHead,
-  parsePlaythroughIdFromAutoSaveEntryId,
-  recordExplicitRewindIfOlder,
-  resolvePlaythroughAutosaveGeneration,
-  type ParsedAutosaveHead,
-  type PersistedAutosaveIndex,
-} from './autosave-generations';
-export {
-  clearEmergencyCapsuleTextSync,
-  consumeEmergencyRecoveryNotice,
-  EMERGENCY_AUTOSAVE_KEY,
-  readEmergencyCapsuleTextSync,
-  recordEmergencyRecoveryNotice,
-  writeEmergencyCapsuleTextSync,
-} from './emergency-capsule-store';
+import type { DiagnosticsJournalEntry, PlaythroughDurableProgress, SaveEntrySource, SaveEpic, StoredSaveEntry, StoredSaveListing } from '@/application/ports';
+import { createAutosaveGenerations, getAutosaveGenKey, getAutosaveHeadKey, oppositeGenerationSlot, parseAutosaveHead, parsePlaythroughIdFromAutoSaveEntryId, type ParsedAutosaveHead, type PersistedAutosaveIndex } from './autosave-generations';
+import { createEmergencyCapsuleStore, EMERGENCY_AUTOSAVE_KEY, getDefaultLocalStorageOrNull, type EmergencyCapsuleStorage } from './emergency-capsule-store';
+export { EMERGENCY_AUTOSAVE_KEY };
 
 // Reads and writes only (#2056). Repairing a state is the caller's job: `src/application/save-repository.ts` runs it before
 // every write and after every read, so what arrives here is stored as given and what leaves is exactly what was stored.
@@ -143,6 +107,52 @@ function resolvePlaythroughId(state: GameState): string {
   return id;
 }
 
+const INVARIANT_JOURNAL_KEY = 'diagnostics:invariants';
+/** How many autosave checks with violations the journal keeps; older entries are dropped. */
+export const INVARIANT_JOURNAL_LIMIT = 20;
+
+/**
+ * One autosave whose state broke an invariant. Privacy by construction: it holds only invariant names (fixed strings
+ * from the registry), how many problems each found, the turn and the time. Never problem text, entity ids or anything
+ * a player typed, so the journal cannot carry a city, civilization or save name.
+ */
+export interface InvariantJournalEntry {
+  readonly turn: number;
+  readonly recordedAt: number;
+  readonly violations: readonly { readonly invariant: string; readonly count: number }[];
+}
+
+export interface SaveManagerDeps {
+  readonly db?: DbClient;
+  readonly getLocalStorage?: () => EmergencyCapsuleStorage | null;
+}
+
+/** `saves` with a listing row for the pre-slot autosave holding `state`. */
+export function withLegacyAutoSave(saves: readonly SaveSlotMeta[], state: GameState): SaveSlotMeta[] {
+  return [
+    buildSaveMeta(LEGACY_AUTO_SAVE_KEY, `Autosave Turn ${state.turn}`, state, 'autosave'),
+    ...saves,
+  ].sort(compareSaveMeta);
+}
+
+const defaultDb: DbClient = {
+  dbGet: key => defaultDbGet(key),
+  dbBatch: ops => defaultDbBatch(ops),
+  dbPut: (key, value) => defaultDbPut(key, value),
+  dbDelete: key => defaultDbDelete(key),
+  dbGetAllKeys: () => defaultDbGetAllKeys(),
+};
+
+export function createSaveManager(deps: SaveManagerDeps = {}) {
+  const { dbGet, dbPut, dbDelete, dbGetAllKeys, dbBatch } = deps.db ?? defaultDb;
+  const getLocalStorage = deps.getLocalStorage ?? getDefaultLocalStorageOrNull;
+  const {
+    clearExplicitRewindBase, recordExplicitRewindIfOlder, inspectPersistedAutosaveIndex,
+    bestEffortCleanupDeletedPlaythrough, resolvePlaythroughAutosaveGeneration, commitAutosaveGenerationPair,
+    loadAutosavePayloadFromGenerations, buildAutosaveDeletionCommitPlan, inspectPlaythroughDurableProgressFromStore,
+  } = createAutosaveGenerations({ dbGet, dbBatch, dbGetAllKeys });
+  const emergency = createEmergencyCapsuleStore(getLocalStorage);
+
 // Per-playthrough write serialization (#2457 M1.3): competing writes for the same
 // playthrough strictly serialize so A/B generation writes, head-pointer commits,
 // deletes, and prunes never interleave, while independent playthroughs (including
@@ -196,7 +206,7 @@ async function loadLegacyAutoSave(): Promise<Omit<StoredSaveEntry, 'source'> | u
   }
 
   try {
-    const raw = localStorage.getItem(LOCALSTORAGE_AUTOSAVE_KEY);
+    const raw = getLocalStorage()?.getItem(LOCALSTORAGE_AUTOSAVE_KEY);
     if (raw) {
       const decoded = decodeSaveEnvelopeText(raw);
       if (decoded.ok) {
@@ -229,7 +239,7 @@ async function syncLocalStorageBackup(state: GameState | undefined): Promise<voi
       discardStaleLocalStorageBackup();
       return;
     }
-    localStorage.setItem(LOCALSTORAGE_AUTOSAVE_KEY, serialized);
+    getLocalStorage()?.setItem(LOCALSTORAGE_AUTOSAVE_KEY, serialized);
   } catch {
     console.warn('[save] localStorage backup failed (quota exceeded?); discarding the older backup so it cannot be mistaken for current (#1880)');
     discardStaleLocalStorageBackup();
@@ -239,7 +249,7 @@ async function syncLocalStorageBackup(state: GameState | undefined): Promise<voi
 /** A failed write leaves the previous (older-turn) backup in place; remove it so recovery never restores it as if current. */
 function discardStaleLocalStorageBackup(): void {
   try {
-    localStorage.removeItem(LOCALSTORAGE_AUTOSAVE_KEY);
+    getLocalStorage()?.removeItem(LOCALSTORAGE_AUTOSAVE_KEY);
   } catch {
     console.warn('[save] stale localStorage backup could not be removed');
   }
@@ -423,26 +433,11 @@ async function retireLegacyAutosaveIfRealAutosavesExistNow(): Promise<boolean> {
   return true;
 }
 
-export function retireLegacyAutosaveIfRealAutosavesExist(): Promise<boolean> {
+function retireLegacyAutosaveIfRealAutosavesExist(): Promise<boolean> {
   return serializeGlobalWrite(() => retireLegacyAutosaveIfRealAutosavesExistNow());
 }
 
 // --- Invariant journal (#1995) ---
-
-const INVARIANT_JOURNAL_KEY = 'diagnostics:invariants';
-/** How many autosave checks with violations the journal keeps; older entries are dropped. */
-export const INVARIANT_JOURNAL_LIMIT = 20;
-
-/**
- * One autosave whose state broke an invariant. Privacy by construction: it holds only invariant names (fixed strings
- * from the registry), how many problems each found, the turn and the time. Never problem text, entity ids or anything
- * a player typed, so the journal cannot carry a city, civilization or save name.
- */
-export interface InvariantJournalEntry {
-  readonly turn: number;
-  readonly recordedAt: number;
-  readonly violations: readonly { readonly invariant: string; readonly count: number }[];
-}
 
 async function recordAutosaveInvariantViolationsNow(
   state: GameState,
@@ -467,7 +462,7 @@ async function recordAutosaveInvariantViolationsNow(
  * Check a saved state and append what it breaks to the device-local journal (IndexedDB, never sent anywhere).
  * Returns the entry, or `null` for a consistent state, which writes nothing.
  */
-export function recordAutosaveInvariantViolations(
+function recordAutosaveInvariantViolations(
   state: GameState,
   recordedAt: number = Date.now(),
 ): Promise<InvariantJournalEntry | null> {
@@ -499,7 +494,7 @@ function readInvariantJournalEntry(value: unknown): InvariantJournalEntry | null
 }
 
 /** The device-local invariant journal, oldest first, holding only invariant names, counts, turns and times. */
-export async function readInvariantJournal(): Promise<InvariantJournalEntry[]> {
+async function readInvariantJournal(): Promise<InvariantJournalEntry[]> {
   const stored = await dbGet<unknown>(INVARIANT_JOURNAL_KEY);
   if (!Array.isArray(stored)) return [];
   return stored
@@ -509,7 +504,7 @@ export async function readInvariantJournal(): Promise<InvariantJournalEntry[]> {
 }
 
 /** Delete every journal entry. Saves are untouched. */
-export async function clearInvariantJournal(): Promise<void> {
+async function clearInvariantJournal(): Promise<void> {
   await waitForInFlightPlaythroughWrites();
   await serializeGlobalWrite(() => dbDelete(INVARIANT_JOURNAL_KEY));
 }
@@ -518,24 +513,24 @@ export async function clearInvariantJournal(): Promise<void> {
 
 const DIAGNOSTICS_JOURNAL_KEY = 'diagnostics:events';
 
-export async function readDiagnosticsJournal(): Promise<DiagnosticsJournalEntry[]> {
+async function readDiagnosticsJournal(): Promise<DiagnosticsJournalEntry[]> {
   const stored = await dbGet<unknown>(DIAGNOSTICS_JOURNAL_KEY);
   return Array.isArray(stored) ? (stored as DiagnosticsJournalEntry[]) : [];
 }
 
-export function writeDiagnosticsJournal(entries: readonly DiagnosticsJournalEntry[]): Promise<void> {
+function writeDiagnosticsJournal(entries: readonly DiagnosticsJournalEntry[]): Promise<void> {
   const snapshot = [...entries];
   return serializeGlobalWrite(() => dbPut(DIAGNOSTICS_JOURNAL_KEY, snapshot));
 }
 
-export function clearDiagnosticsJournal(): Promise<void> {
+function clearDiagnosticsJournal(): Promise<void> {
   return serializeGlobalWrite(() => dbDelete(DIAGNOSTICS_JOURNAL_KEY));
 }
 
 // --- Crash-safe A/B Auto-save (#2457 M1.3) ---
 
 /** Writes `state` as this turn's autosave and checks `audited`, the state the game was holding, for invariants. */
-export function autoSave(state: GameState, audited: GameState): Promise<void> {
+function autoSave(state: GameState, audited: GameState): Promise<void> {
   const playthroughId = resolvePlaythroughId(state);
   return serializePlaythroughWrite(playthroughId, () => autoSaveNow(playthroughId, state, audited));
 }
@@ -570,7 +565,7 @@ async function autoSaveNow(playthroughId: string, resolved: GameState, audited: 
   await syncLocalStorageBackup(resolved);
 }
 
-export async function loadSaveEntry(source: SaveEntrySource): Promise<StoredSaveEntry | undefined> {
+async function loadSaveEntry(source: SaveEntrySource): Promise<StoredSaveEntry | undefined> {
   if (source.kind === 'autosave' && source.id === LEGACY_AUTO_SAVE_KEY) {
     const legacy = await loadLegacyAutoSave();
     return legacy ? { ...legacy, source: { ...source } } : undefined;
@@ -697,11 +692,11 @@ async function loadMostRecentAutoSaveEntryInternal(
   return includeLegacyFallback ? loadLegacyAutoSaveEntry() : undefined;
 }
 
-export async function loadMostRecentAutoSaveEntry(): Promise<StoredSaveEntry | undefined> {
+async function loadMostRecentAutoSaveEntry(): Promise<StoredSaveEntry | undefined> {
   return loadMostRecentAutoSaveEntryInternal(false);
 }
 
-export function rewriteLoadedSaveEntry(
+function rewriteLoadedSaveEntry(
   source: SaveEntrySource,
   state: GameState,
 ): Promise<void> {
@@ -770,7 +765,7 @@ async function rewriteLoadedSaveEntryNow(
   await dbPut(storageKey, envelope);
 }
 
-export async function hasAutoSave(): Promise<boolean> {
+async function hasAutoSave(): Promise<boolean> {
   const { metas, keySet, headsByPlaythrough, genSlotsByPlaythrough } = await readAutosaveIndex();
   const deletedPlaythroughs = new Set<string>();
   for (const [ptId, head] of headsByPlaythrough.entries()) {
@@ -797,7 +792,7 @@ export async function hasAutoSave(): Promise<boolean> {
     return true;
   }
   try {
-    const raw = localStorage.getItem(LOCALSTORAGE_AUTOSAVE_KEY);
+    const raw = getLocalStorage()?.getItem(LOCALSTORAGE_AUTOSAVE_KEY);
     if (!raw) return false;
     return decodeSaveEnvelopeText(raw).ok;
   } catch {
@@ -805,32 +800,19 @@ export async function hasAutoSave(): Promise<boolean> {
   }
 }
 
-export async function deleteAutoSave(): Promise<void> {
-  await waitForInFlightPlaythroughWrites();
-  await serializeGlobalWrite(async () => {
-    const newestMeta = await getMostRecentAutosaveMeta(true, true);
-    if (newestMeta) {
-      await deleteSaveEntryNow(newestMeta.id, 'autosave');
-      return;
-    }
-    await dbDelete(LEGACY_AUTO_SAVE_KEY);
-    await syncLocalStorageBackup(undefined);
-  });
-}
-
 // --- Settings ---
 
-export function saveSettings(settings: GameState['settings']): Promise<void> {
+function saveSettings(settings: GameState['settings']): Promise<void> {
   return serializeGlobalWrite(() => dbPut(SETTINGS_KEY, settings));
 }
 
-export async function loadSettings(): Promise<GameState['settings'] | undefined> {
+async function loadSettings(): Promise<GameState['settings'] | undefined> {
   return dbGet<GameState['settings']>(SETTINGS_KEY);
 }
 
 // --- Multi-slot saves ---
 
-export function saveGame(slotId: string, name: string, state: GameState): Promise<void> {
+function saveGame(slotId: string, name: string, state: GameState): Promise<void> {
   const playthroughId = state.playthroughId ?? state.gameId ?? `manual:${slotId}`;
   return serializePlaythroughWrite(playthroughId, async () => {
     const meta = buildSaveMeta(slotId, name, state, 'manual');
@@ -839,11 +821,11 @@ export function saveGame(slotId: string, name: string, state: GameState): Promis
   });
 }
 
-export async function loadGame(slotId: string): Promise<StoredSaveEntry | undefined> {
+async function loadGame(slotId: string): Promise<StoredSaveEntry | undefined> {
   return loadSaveEntry({ id: slotId, kind: isAutoSaveId(slotId) ? 'autosave' : 'manual' });
 }
 
-export function deleteSaveEntry(entryId: string, kind: 'manual' | 'autosave'): Promise<void> {
+function deleteSaveEntry(entryId: string, kind: 'manual' | 'autosave'): Promise<void> {
   if (kind === 'autosave' && entryId !== LEGACY_AUTO_SAVE_KEY) {
     const playthroughId = parsePlaythroughIdFromAutoSaveEntryId(entryId);
     if (playthroughId) {
@@ -906,15 +888,11 @@ async function deleteSaveEntryNow(entryId: string, kind: 'manual' | 'autosave'):
   }
 }
 
-export async function deleteGame(slotId: string): Promise<void> {
-  await deleteSaveEntry(slotId, 'manual');
-}
-
 /**
  * The stored save listing. `legacy` is set when the pre-slot autosave belongs in it too: it has no stored listing row,
  * so the caller repairs its state and passes it to `withLegacyAutoSave`.
  */
-export async function listSaves(options: { includeAutoSave?: boolean } = {}): Promise<StoredSaveListing> {
+async function listSaves(options: { includeAutoSave?: boolean } = {}): Promise<StoredSaveListing> {
   const { metas, keySet } = await readAutosaveIndex();
   const visibleManualSaves = metas.filter(
     meta => meta.kind !== 'autosave' && keySet.has(getSaveStorageKey(meta.id, 'manual')),
@@ -940,15 +918,7 @@ export async function listSaves(options: { includeAutoSave?: boolean } = {}): Pr
   }
 }
 
-/** `saves` with a listing row for the pre-slot autosave holding `state`. */
-export function withLegacyAutoSave(saves: readonly SaveSlotMeta[], state: GameState): SaveSlotMeta[] {
-  return [
-    buildSaveMeta(LEGACY_AUTO_SAVE_KEY, `Autosave Turn ${state.turn}`, state, 'autosave'),
-    ...saves,
-  ].sort(compareSaveMeta);
-}
-
-export function renameSave(slotId: string, newName: string): Promise<void> {
+function renameSave(slotId: string, newName: string): Promise<void> {
   return serializeGlobalWrite(async () => {
     const meta = await dbGet<SaveSlotMeta>(getMetaStorageKey(slotId));
     if (meta) {
@@ -957,6 +927,27 @@ export function renameSave(slotId: string, newName: string): Promise<void> {
   });
 }
 
-export function inspectPlaythroughDurableProgress(playthroughId: string): Promise<PlaythroughDurableProgress> {
+function inspectPlaythroughDurableProgress(playthroughId: string): Promise<PlaythroughDurableProgress> {
   return inspectPlaythroughDurableProgressFromStore(playthroughId, META_PREFIX, compareSaveMeta);
 }
+
+  return {
+    autoSave, clearDiagnosticsJournal, clearInvariantJournal, deleteSaveEntry,
+    hasAutoSave, inspectPlaythroughDurableProgress, listSaves, loadGame, loadMostRecentAutoSaveEntry, loadSaveEntry,
+    loadSettings, readDiagnosticsJournal, readInvariantJournal, recordAutosaveInvariantViolations, renameSave,
+    retireLegacyAutosaveIfRealAutosavesExist, rewriteLoadedSaveEntry, saveGame, saveSettings, writeDiagnosticsJournal,
+    ...emergency,
+  };
+}
+
+const defaultSaveManager = createSaveManager();
+
+export const {
+  autoSave, clearDiagnosticsJournal, clearEmergencyCapsuleTextSync, clearInvariantJournal,
+  consumeEmergencyRecoveryNotice, deleteSaveEntry, hasAutoSave,
+  inspectPlaythroughDurableProgress, listSaves, loadGame, loadMostRecentAutoSaveEntry, loadSaveEntry,
+  loadSettings, readDiagnosticsJournal, readEmergencyCapsuleTextSync, readInvariantJournal,
+  recordAutosaveInvariantViolations, recordEmergencyRecoveryNotice,
+  retireLegacyAutosaveIfRealAutosavesExist, rewriteLoadedSaveEntry, saveGame, saveSettings,
+  writeDiagnosticsJournal, writeEmergencyCapsuleTextSync,
+} = defaultSaveManager;
