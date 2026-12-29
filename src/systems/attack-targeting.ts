@@ -131,9 +131,19 @@ function indexedLookup(state: GameState, attacker: Unit): AttackTileLookup {
   };
 }
 
-function unitAt(state: GameState, lookup: AttackTileLookup, targetKey: string): [string, Unit] | null {
-  const defender = selectDefenderForAttack(lookup.unitsAt(targetKey), state.map);
-  return defender ? [defender.id, defender] : null;
+/**
+ * The unit that answers an attack by `attackerOwner` on the tile: the strongest one that owner can see (#2602). A hidden
+ * submarine used to answer for the ships above it, and the refusal shielded them and gave it away. It is still returned
+ * when nothing else stands there, so the caller refuses the tile.
+ */
+function unitAt(state: GameState, lookup: AttackTileLookup, targetKey: string, attackerOwner: string): [string, Unit] | null {
+  const units = lookup.unitsAt(targetKey);
+  const strongest = selectDefenderForAttack(units, state.map);
+  if (!strongest) return null;
+  const defender = isUnitConcealedFrom(state, strongest, attackerOwner)
+    ? selectDefenderForAttack(units.filter(unit => !isUnitConcealedFrom(state, unit, attackerOwner)), state.map) ?? strongest
+    : strongest;
+  return [defender.id, defender];
 }
 
 export function canAttackByProfileOnMap(attacker: Unit, target: Unit, map: GameMap): boolean {
@@ -196,7 +206,7 @@ function canUnitAttackTargetWith(
   }
 
   const targetKey = hexKey(coord);
-  const targetUnit = unitAt(state, lookup, targetKey);
+  const targetUnit = unitAt(state, lookup, targetKey, attacker.owner);
   if (targetUnit) {
     if (targetUnit[1].owner === attacker.owner) return { ok: false, reason: 'friendly-target' };
     if (isUnitConcealedFrom(state, targetUnit[1], attacker.owner)) return { ok: false, reason: 'not-visible' };
