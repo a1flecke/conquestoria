@@ -12,11 +12,25 @@ import { usePropagandistAction } from '@/systems/propagandist-system';
 import { canInspectCityForViewer } from '@/domain/visibility';
 import { fortifyUnitInState, unfortifyUnitInState } from '@/systems/unit-lifecycle-system';
 import { getPillagePreview, applyPillageToState, PILLAGE_BLOCKER_MESSAGES } from '@/systems/pillage-system';
-import { canEstablishOutpost, formatImprovementYieldLabel, getImprovementDisplayName } from '@/domain/resources';
+import { formatImprovementYieldLabel, getImprovementDisplayName, type OutpostFoundingDenial } from '@/domain/resources';
 import { evaluateUnitUpgrade } from '@/systems/unit-upgrade-system';
 import { performEstablishOutpost } from '@/systems/worker-action-system';
 import { applyWorkerAction } from '@/systems/worker-action-system';
 import type { SelectionCommonDeps, SelectionCore, SelectedUnitCommands, SelectionCommandArgs } from './selection-shared';
+
+// Site checks can depend on an unrevealed resource, so all site denials have the same copy.
+const OUTPOST_SITE_UNAVAILABLE = 'An outpost cannot be established here.';
+const OUTPOST_DENIAL_MESSAGES: Readonly<Record<OutpostFoundingDenial, string>> = {
+  'unavailable-expedition': 'A deployed Expedition is required to establish an outpost.',
+  'already-acted': 'This Expedition has already acted.',
+  'unavailable-civ': 'This Expedition can no longer establish an outpost.',
+  'missing-tile': 'There is no site here for an outpost.',
+  'no-resource': OUTPOST_SITE_UNAVAILABLE,
+  unresearched: OUTPOST_SITE_UNAVAILABLE,
+  improved: OUTPOST_SITE_UNAVAILABLE,
+  claimed: OUTPOST_SITE_UNAVAILABLE,
+  'city-territory': OUTPOST_SITE_UNAVAILABLE,
+};
 
 export function createUnitActionCommands(
   deps: SelectionCommonDeps,
@@ -119,8 +133,13 @@ export function createUnitActionCommands(
     },
     onEstablishOutpost: (unitId) => {
       const state = session.getState();
-      if (state.units[unitId]?.owner !== state.currentPlayer || !canEstablishOutpost(state, unitId)) return;
-      session.commit(performEstablishOutpost(state, unitId));
+      if (state.units[unitId]?.owner !== state.currentPlayer) return;
+      const result = performEstablishOutpost(state, { civId: state.currentPlayer, unitId });
+      if (!result.ok) {
+        deps.showNotification(OUTPOST_DENIAL_MESSAGES[result.reason], 'warning');
+        return;
+      }
+      session.commit(result.state);
       deps.saves.autoSave(session.getState()).catch(() => {});
       core.deselectUnit();
       deps.showNotification('Expedition planted a flag! Outpost completes in 2 turns.', 'success');

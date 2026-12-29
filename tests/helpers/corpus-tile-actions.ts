@@ -7,7 +7,7 @@ import { hexKey } from '@/kernel/hex-utils';
 import { RESOURCE_OUTPOST_BUILD_TURNS } from '@/domain/resources/tile-improvements.catalog';
 import { applyPillageToState, getPillagePreview } from '@/systems/pillage-system';
 import { deepFreeze } from '@/kernel/published-state-freeze';
-import { canEstablishOutpost, getCityTerritoryKeys, getOutpostSiteDenial } from '@/domain/resources/resource-access.queries';
+import { getCityTerritoryKeys, getOutpostSiteDenial, resolveOutpostFounding } from '@/domain/resources/resource-access.queries';
 import { performEstablishOutpost } from '@/systems/worker-action-system';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { buildSpawnPlacementIndex, isLegalSpawnTile } from '@/systems/unit-spawn-placement';
@@ -73,20 +73,23 @@ export const outpost: CorpusActionFamily = {
   family: 'Expedition outpost',
   probes: (state, actorId) => Object.values(state.units).filter(unit => unit.owner === actorId).map(unit => ({
     label: actorId + ' establishes outpost with ' + unit.id,
-    offered: canEstablishOutpost(state, unit.id),
+    offered: resolveOutpostFounding(state, { civId: actorId, unitId: unit.id }).ok,
     execute() {
-      const next = performEstablishOutpost(state, unit.id);
-      if (next !== state) {
-        expect(next.units[unit.id]).toBeUndefined();
-        expect(next.civilizations[actorId]?.units).not.toContain(unit.id);
-        expect(next.map.tiles[hexKey(unit.position)]).toMatchObject({
-          owner: actorId, improvement: 'resource_outpost', improvementTurnsLeft: RESOURCE_OUTPOST_BUILD_TURNS,
-        });
-        expect(performEstablishOutpost(deepFreeze(next), unit.id) === next).toBe(true);
-      }
+      const intent = { civId: actorId, unitId: unit.id };
+      const result = performEstablishOutpost(state, intent);
+      if (!result.ok) return result;
+      const next = result.state;
+      expect(next.units[unit.id]).toBeUndefined();
+      expect(next.civilizations[actorId]?.units).not.toContain(unit.id);
+      expect(next.map.tiles[hexKey(unit.position)]).toMatchObject({
+        owner: actorId, improvement: 'resource_outpost', improvementTurnsLeft: RESOURCE_OUTPOST_BUILD_TURNS,
+      });
+      const repeated = performEstablishOutpost(deepFreeze(next), intent);
+      expect(repeated.ok).toBe(false);
+      expect(repeated.state).toBe(next);
       // The expedition is spent, and an AI's plan may still list it. Unit removal leaves that to the next AI round,
       // which starts with this normalization; the portfolio invariant holds from there (`unit-removal-system.ts`).
-      return next === state ? { ok: false, state } : { ok: true, state: normalizeOpponentAIState(next) };
+      return { ok: true, state: normalizeOpponentAIState(next) };
     },
   })),
 };

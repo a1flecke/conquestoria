@@ -266,7 +266,7 @@ export function captureAIUsage<T>(
         diplomacy.resolveDiplomaticAction(before, from, to, kind === 'peace' ? 'request_peace' : kind).ok);
     watch(settlement, 'proposeSettlement', 'settlement', (after, before, from, to, terms) =>
       after !== before || settlement.validateSettlementOffer(before, from, to, terms).ok);
-    watch(outposts, 'performEstablishOutpost', 'outpost', changed);
+    watch(outposts, 'performEstablishOutpost', 'outpost', ok);
     watch(policies, 'setGovernancePolicy', 'policy', ok);
     watch(governors, 'assignGovernor', 'governor', ok);
     watch(governors, 'moveGovernor', 'relocate', ok);

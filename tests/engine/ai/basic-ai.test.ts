@@ -6,6 +6,7 @@ import { vi } from 'vitest';
 import * as tradeExecutor from '@/systems/quest-aware-trade-system';
 import { getGovernanceCapacity, getGovernanceLoad } from '@/systems/governance-capacity';
 import { processPreparedAITurn } from '@/engine/ai/basic-ai';
+import { executeAction } from '@/engine/ai/ai-major-turn';
 import { canDeclareWarForPreparedPlan } from '@/engine/ai/ai-diplomacy-turn';
 import { applyAiCityLevyPolicy, chooseAiGovernorMove } from '@/engine/ai/ai-governance-turn';
 import { fortifyIdleAIGarrisons } from '@/engine/ai/ai-idle-rest';
@@ -2524,6 +2525,18 @@ describe('Expedition AI parity', () => {
     expect(newState.units['ai-exp-1']).toBeUndefined();
     // Tile should have an outpost
     expect(fixtureValue(newState.map.tiles[hexKey(pos)]).improvement).toBe('resource_outpost');
+  });
+
+  it('refuses to found an outpost using another civilization’s Expedition', () => {
+    const pos = { q: 8, r: 0 };
+    const state = makeExpeditionAiState({
+      completedTechs: ['foraging', 'bronze-working'],
+      expeditionUnit: { pos, resource: 'iron', techForResource: 'bronze-working' },
+    });
+    const result = executeAction(state, { kind: 'establish-outpost', unitId: 'ai-exp-1' }, 'player', new EventBus());
+    expect(result.succeeded).toBe(false);
+    expect(result.state).toBe(state);
+    expect(result.followUps).toEqual([]);
   });
 });
 

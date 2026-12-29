@@ -11,6 +11,7 @@ import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import { EventBus } from '@/kernel/event-bus';
+import { draftOf } from '@/kernel/immutability';
 import { createUnit } from '@/systems/unit-lifecycle';
 import type { GameState, Unit } from '@/core/types';
 import { createGameSession } from '@/application/game-session';
@@ -23,7 +24,6 @@ import {
   type SelectionControllerDeps,
   type SelectionControllerRenderer,
 } from '@/application/controllers/selection-controller';
-import * as resourceAccess from '@/domain/resources/resource-access.queries';
 import * as workerActions from '@/systems/worker-action-system';
 import * as saveManager from '@/adapters/storage/save-manager';
 import * as selectedUnitInfo from '@/adapters/ui/selected-unit-info';
@@ -151,10 +151,13 @@ describe('SelectionController onEstablishOutpost (regression)', () => {
     // line-by-line diff against the pre-extraction source, not by a test,
     // which is exactly why this test exists now.
     const state = makeFixture();
-    placePlayerUnit(state, 'u1');
+    placePlayerUnit(state, 'u1', { type: 'expedition' });
+    owned(owned(state.civilizations, 'player'), 'techState').completed.push('bronze-working');
+    owned(state, 'map').tiles['0,0'] = {
+      ...draftOf(fixtureValue(state.map.tiles['0,0'])),
+      owner: null, resource: 'iron', improvement: 'none', improvementTurnsLeft: 0,
+    };
     document.body.innerHTML = '<div id="info-panel"></div>';
-    vi.spyOn(resourceAccess, 'canEstablishOutpost').mockReturnValue(true);
-    vi.spyOn(workerActions, 'performEstablishOutpost').mockReturnValue(state);
 
     const deps = baseDeps(state);
     const controller = createSelectionController(deps);
@@ -165,15 +168,16 @@ describe('SelectionController onEstablishOutpost (regression)', () => {
     };
     options.onEstablishOutpost('u1');
 
-    expect(saveManager.autoSave).toHaveBeenCalledWith(state, state);
+    const founded = deps.session.getState();
+    expect(founded.units.u1).toBeUndefined();
+    expect(founded.map.tiles['0,0']).toMatchObject({ owner: 'player', improvement: 'resource_outpost' });
+    expect(saveManager.autoSave).toHaveBeenCalledWith(founded, founded);
   });
 
   it('does not establish or save when the unit cannot establish an outpost', () => {
     const state = makeFixture();
     placePlayerUnit(state, 'u1');
     document.body.innerHTML = '<div id="info-panel"></div>';
-    vi.spyOn(resourceAccess, 'canEstablishOutpost').mockReturnValue(false);
-    const performSpy = vi.spyOn(workerActions, 'performEstablishOutpost');
 
     const deps = baseDeps(state);
     const controller = createSelectionController(deps);
@@ -184,7 +188,28 @@ describe('SelectionController onEstablishOutpost (regression)', () => {
     };
     options.onEstablishOutpost('u1');
 
-    expect(performSpy).not.toHaveBeenCalled();
+    expect(deps.session.getState()).toBe(state);
+    expect(saveManager.autoSave).not.toHaveBeenCalled();
+    expect(deps.showNotification).toHaveBeenCalledWith('A deployed Expedition is required to establish an outpost.', 'warning');
+  });
+
+  it.each([null, 'iron'] as const)('keeps hidden resources out of site refusals (%s)', resource => {
+    const state = makeFixture();
+    const unit = placePlayerUnit(state, 'u1', { type: 'expedition' });
+    owned(state, 'map').tiles['0,0'] = {
+      ...draftOf(fixtureValue(state.map.tiles['0,0'])),
+      owner: 'ai-1', resource, improvement: 'none', improvementTurnsLeft: 0,
+    };
+    document.body.innerHTML = '<div id="info-panel"></div>';
+    const deps = baseDeps(state);
+    const controller = createSelectionController(deps);
+    controller.selectUnit(unit.id);
+    const options = fixtureValue(vi.mocked(selectedUnitInfo.renderSelectedUnitInfo).mock.calls[0])[3];
+
+    fixtureValue(options?.onEstablishOutpost)(unit.id);
+
+    expect(deps.showNotification).toHaveBeenCalledWith('An outpost cannot be established here.', 'warning');
+    expect(deps.session.getState()).toBe(state);
     expect(saveManager.autoSave).not.toHaveBeenCalled();
   });
 
@@ -192,7 +217,6 @@ describe('SelectionController onEstablishOutpost (regression)', () => {
     const state = makeFixture();
     const unit = placePlayerUnit(state, 'u1', { type: 'expedition' });
     document.body.innerHTML = '<div id="info-panel"></div>';
-    vi.spyOn(resourceAccess, 'canEstablishOutpost').mockReturnValue(true);
     const perform = vi.spyOn(workerActions, 'performEstablishOutpost');
     const session = createGameSession(state);
     const controller = createSelectionController(baseDeps(state, { session }));

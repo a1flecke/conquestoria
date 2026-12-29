@@ -30,7 +30,7 @@ import { getInfiltrationTargetCity } from '@/systems/espionage-infiltration-targ
 import { evaluateUnitUpgrade, type UpgradeMissingRequirement } from '@/systems/unit-upgrade-system';
 import { TRAINABLE_UNITS } from '@/domain/production';
 import {
-  canEstablishOutpost,
+  resolveOutpostFounding,
   formatImprovementYieldLabel,
   formatWorkerActionBlockerReason,
   getAvailableWorkerActions,
@@ -838,7 +838,7 @@ export function renderSelectedUnitInfo(
   }
 
   if (unit.owner === state.currentPlayer && callbacks.onEstablishOutpost) {
-    if (canEstablishOutpost(state, unitId)) {
+    if (resolveOutpostFounding(state, { civId: state.currentPlayer, unitId }).ok) {
       const btn = makeButton('🚩 Establish Outpost', '#4a7c59');
       btn.title = 'Plant a Resource Outpost on this tile. Expedition is consumed immediately. Outpost completes in 2 turns.';
       btn.style.cssText += ';min-height:44px;width:100%;margin-top:6px;';

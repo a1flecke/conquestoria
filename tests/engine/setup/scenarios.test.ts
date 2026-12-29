@@ -23,7 +23,7 @@ import { getCityFuelStatus } from '@/domain/resources/fuel.queries';
 import { applyCapitalOffer, getCapitalComparison } from '@/engine/setup/scenario-steps/freight-capital';
 import { resumeFreightReplay } from '@/application/freight-replay-actions';
 import { executeUnitMove } from '@/systems/unit-movement-system';
-import { canEstablishOutpost, getCivAvailableResources } from '@/domain/resources/resource-access.queries';
+import { resolveOutpostFounding, getCivAvailableResources } from '@/domain/resources/resource-access.queries';
 import { performEstablishOutpost } from '@/systems/worker-action-system';
 
 describe('#1125 freight replay', () => {
@@ -120,8 +120,11 @@ describe('#1125 freight replay', () => {
       if (elapsed === 1) {
         const movement = executeUnitMove(state, expedition!.id, { q: 0, r: 9 }, { actor: 'player', civId: buyer });
         if (!movement.ok) throw new Error(movement.reason);
-        expect(canEstablishOutpost(movement.state, expedition!.id)).toBe(true);
-        state = performEstablishOutpost(movement.state, expedition!.id);
+        const intent = { civId: buyer, unitId: expedition!.id };
+        expect(resolveOutpostFounding(movement.state, intent).ok).toBe(true);
+        const outpost = performEstablishOutpost(movement.state, intent);
+        if (!outpost.ok) throw new Error(outpost.reason);
+        state = outpost.state;
       }
       if (elapsed <= 3) expect(getCivAvailableResources(state, buyer).has('ivory')).toBe(elapsed === 3);
     }

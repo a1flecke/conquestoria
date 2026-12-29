@@ -34,12 +34,14 @@ export {
   validateReserveLedger,
 } from './reserve-ledger.queries';
 export {
-  canEstablishOutpost,
   getActiveResourceSourceCount,
   getCityTerritoryKeys,
   getCivAvailableResources,
   getCivHappinessFromResources,
   getOutpostSiteDenial,
+  resolveOutpostFounding,
+  type OutpostFoundingDenial,
+  type OutpostFoundingIntent,
 } from './resource-access.queries';
 export {
   getResourceAccessBenefit,

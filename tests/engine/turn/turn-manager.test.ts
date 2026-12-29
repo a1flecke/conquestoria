@@ -2552,7 +2552,7 @@ describe('deriveGeneralCandidateSeed — candidate-draw isolation across playthr
 
 describe('resource outposts survive the turn', () => {
   it('an Expedition outpost outside city territory completes, stays owned and grants its resource', async () => {
-    const { canEstablishOutpost, getCivAvailableResources } = await import('@/domain/resources/resource-access.queries');
+    const { resolveOutpostFounding, getCivAvailableResources } = await import('@/domain/resources/resource-access.queries');
     const { performEstablishOutpost } = await import('@/systems/worker-action-system');
     const { mapDistance } = await import('@/kernel/hex-utils');
     let state = createNewGame(undefined, 'outpost-survives-turns', 'small');
@@ -2573,8 +2573,11 @@ describe('resource outposts survive the turn', () => {
     state.units[expedition.id] = expedition;
     owned(state.civilizations, civId).units.push(expedition.id);
 
-    expect(canEstablishOutpost(state, expedition.id)).toBe(true);
-    state = workingStateOf(performEstablishOutpost(state, expedition.id));
+    const intent = { civId, unitId: expedition.id };
+    expect(resolveOutpostFounding(state, intent).ok).toBe(true);
+    const outpost = performEstablishOutpost(state, intent);
+    if (!outpost.ok) throw new Error(outpost.reason);
+    state = workingStateOf(outpost.state);
     // The app's round runs the improvement countdown, then the world turn (turn-round-replay.ts).
     const { processImprovementTurns } = await import('@/systems/improvement-turn-system');
     for (let round = 0; round < 3; round++) {
