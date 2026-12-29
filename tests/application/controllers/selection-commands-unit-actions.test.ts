@@ -166,6 +166,30 @@ describe('selection-commands-unit-actions onPillage (#1755 P1)', () => {
     expect(showNotification).toHaveBeenCalledWith(expect.stringContaining('Pillaged'), 'success');
   });
 
+  it.each(['tile owner', 'improvement'] as const)('refuses a stale confirmation when the %s changes', changed => {
+    const { state, tileKey } = makeMinorCivPillageFixture('pillage-stale-terms');
+    const rival = fixtureValue(Object.keys(state.civilizations).find(id => id !== 'player'));
+    const { session, bus, commands, showNotification } = setupPillageController(state);
+    const announced = vi.fn();
+    bus.on('pillage:resolved', announced);
+    bus.on('diplomacy:war-declared', announced);
+    let beforeConfirm = session.getState();
+    vi.spyOn(window, 'confirm').mockImplementation(() => {
+      const live = session.getState();
+      const tile = fixtureValue(live.map.tiles[tileKey]);
+      const newTile = changed === 'tile owner' ? { ...tile, owner: rival } : { ...tile, improvement: 'fort' as const };
+      session.commit({ ...live, map: { ...live.map, tiles: { ...live.map.tiles, [tileKey]: newTile } } });
+      beforeConfirm = session.getState();
+      return true;
+    });
+
+    commands.onPillage!('u-pillager');
+
+    expect(session.getState()).toBe(beforeConfirm);
+    expect(announced).not.toHaveBeenCalled();
+    expect(showNotification).not.toHaveBeenCalled();
+  });
+
   it('leaves the city-state at peace and the improvement intact when the player cancels confirmation', () => {
     const { state, minorCivId, tileKey } = makeMinorCivPillageFixture('pillage-minor-cancel');
     const { session, commands } = setupPillageController(state);

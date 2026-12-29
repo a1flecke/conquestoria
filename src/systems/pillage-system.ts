@@ -1,5 +1,6 @@
 import type { GameState, HexTile, ImprovementType, Unit } from '@/core/types';
 import type { PendingEvent } from '@/kernel/event-bus';
+import type { Result } from '@/kernel/result';
 import { IMPROVEMENT_BUILD_TURNS } from '@/domain/resources';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { hexKey } from '@/kernel/hex-utils';
@@ -69,6 +70,7 @@ export function isPillageWarSatisfied(state: GameState, unitOwner: string, tileO
 }
 
 export type PillageBlockerReason =
+  | 'confirmation-changed'
   | 'not-at-war'
   | 'missing-unit'
   | 'no-strength'
@@ -79,6 +81,7 @@ export type PillageBlockerReason =
   | 'nothing-to-pillage';
 
 export const PILLAGE_BLOCKER_MESSAGES: Record<PillageBlockerReason, string> = {
+  'confirmation-changed': 'The pillage target changed. Confirm the current target before pillaging.',
   'not-at-war': 'You are not at war with the owner of this land, so it cannot be pillaged.',
   'missing-unit': 'That unit no longer exists.',
   'no-strength': 'Only units that can fight can pillage.',
@@ -118,6 +121,48 @@ export function getPillagePreview(state: GameState, unitId: string): Denial | (T
     ...target, unit, tileKey,
     requiresWar: !isPillageWarSatisfied(state, unit.owner, target.tile.owner),
     gold: target.improvement ? getPillageGoldReward(target.improvement) : 0,
+  };
+}
+
+/** Bind the player's consent to the site, its contents, and any war described by the prompt. */
+export function getPlayerPillageOffer(state: GameState, unitId: string): Result<{
+  improvement: ImprovementType | null;
+  gold: number;
+  requiresWar: boolean;
+  getWarTarget: (live: GameState) => Result<{ warTarget: string | null }, PillageBlockerReason>;
+  execute: (live: GameState) => PillageResult;
+}, PillageBlockerReason> {
+  const { currentPlayer, gameId, playthroughId, turn } = state;
+  if (state.units[unitId]?.owner !== currentPlayer) return { ok: false, reason: 'missing-unit' };
+  const offer = getPillagePreview(state, unitId);
+  if (!offer.ok) return offer;
+  const { improvement, gold, requiresWar, tileKey, hasRoad, tile: { owner } } = offer;
+
+  const getWarTarget = (live: GameState): Result<{ warTarget: string | null }, PillageBlockerReason> => {
+    if (live.currentPlayer !== currentPlayer || live.gameId !== gameId || live.playthroughId !== playthroughId
+      || live.turn !== turn || live.units[unitId]?.owner !== currentPlayer) {
+      return { ok: false, reason: 'confirmation-changed' };
+    }
+    const preview = getPillagePreview(live, unitId);
+    if (!preview.ok) return preview;
+    if (preview.tileKey !== tileKey || preview.tile.owner !== owner || preview.improvement !== improvement
+      || preview.hasRoad !== hasRoad || (preview.requiresWar && !requiresWar)) {
+      return { ok: false, reason: 'confirmation-changed' };
+    }
+    return { ok: true, warTarget: preview.requiresWar ? owner : null };
+  };
+
+  return {
+    ok: true,
+    improvement,
+    gold,
+    requiresWar,
+    getWarTarget,
+    execute: live => {
+      const target = getWarTarget(live);
+      if (!target.ok) return { ...target, state: live, events: [] };
+      return applyPillageToState(live, unitId);
+    },
   };
 }
 
