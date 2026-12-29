@@ -31,6 +31,16 @@ const besieged = (guard: UnitType, guns: readonly UnitType[]) => scene({
   ],
 });
 
+/** A board `ai-1` knows, but for the north of it: there is something left for a scout to look for. */
+const northUnseen = (state: ReturnType<typeof scene>) => {
+  const seen = surveyed(state, 'ai-1');
+  const civ = seen.civilizations['ai-1']!;
+  const tiles = Object.fromEntries(Object.entries(civ.visibility.tiles).map(([key, view]) =>
+    [key, Number(key.split(',')[1]) < 2 ? 'unexplored' as const : view]));
+  seen.civilizations['ai-1'] = { ...civ, visibility: { ...civ.visibility, tiles } };
+  return seen;
+};
+
 const usedCommand = (run: PuzzleRun, kind: string): boolean => run.events.some(event =>
   event.type === 'general:ai-command-used' && (event.data as { moment: { kind: string } }).moment.kind === kind);
 
@@ -379,18 +389,27 @@ const traps: Puzzle[] = [
   {
     name: 'a scout stays in a city no soldier can reach in time',
     turn: 'major',
-    board: () => scene({
+    board: () => northUnseen(scene({
       player: { cities: [at(1, 5)], ...WAR }, ai: { cities: [at(8, 5)] }, pieces: [piece('lookout', 'scout', 'ai-1', at(8, 5))],
-    }),
+    })),
     solved: run => distanceTo(run, 'lookout', at(8, 5)) === 0,
   },
   {
     name: 'a scout nearby goes to hold an empty city',
     turn: 'major',
-    board: () => scene({
+    board: () => northUnseen(scene({
       player: { cities: [at(1, 5)], ...WAR }, ai: { cities: [at(8, 5)] }, pieces: [piece('lookout', 'scout', 'ai-1', at(6, 7))],
-    }),
+    })),
     solved: run => distanceTo(run, 'lookout', at(8, 5)) === 0,
+  },
+  {
+    // A war is not won against an enemy nobody has found, and the city is in less danger from one that far away.
+    name: 'a scout looks for the enemy before it holds a city',
+    turn: 'major',
+    board: () => scene({
+      width: 24, player: { cities: [at(1, 5)], ...WAR }, ai: { cities: [at(20, 5)] }, pieces: [piece('lookout', 'scout', 'ai-1', at(20, 5))],
+    }),
+    solved: run => moved(run, 'lookout'),
   },
   {
     name: 'an open city is worth taking under the guns of its relief',
