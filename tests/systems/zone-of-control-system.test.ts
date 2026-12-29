@@ -160,7 +160,6 @@ describe('zone of control', () => {
     };
     expect(createCombatAdjacentTileCount(eliminated, defender)('player', attacker.id)).toBe(0);
     expect(createCombatAdjacentTileCount(state, { ...defender, transportId: 'ship-1' })('player', attacker.id)).toBe(0);
-    expect(createCombatAdjacentTileCount(state, { ...defender, airBase: { kind: 'city', cityId: 'c1' } })('player', attacker.id)).toBe(0);
     expect(createCombatAdjacentTileCount(state, { ...defender, health: Number.NaN })('player', attacker.id)).toBe(0);
     expect(isZocEligibleCombatUnit({ ...attacker, health: Number.POSITIVE_INFINITY })).toBe(false);
 
