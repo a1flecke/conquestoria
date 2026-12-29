@@ -625,6 +625,32 @@ describe('SelectionController', () => {
     expect(deps.renderLoop.setJourneyPath).toHaveBeenCalledWith(null);
   });
 
+  it('cancelAutoExplore and cancelJourney ignore mismatched automation modes and non-owned units', () => {
+    const state = makeFixture();
+    placePlayerUnit(state, 'u-explore', { automation: { mode: 'auto-explore', startedTurn: 1, lastTargets: [] } });
+    placePlayerUnit(state, 'u-journey', { automation: { mode: 'journey', destination: { q: 3, r: 3 } } as never });
+    const enemyTemplate = createUnit('warrior', 'ai-1', { q: 1, r: 0 }, idCounters);
+    state.units['u-enemy'] = {
+      ...enemyTemplate,
+      id: 'u-enemy',
+      owner: 'ai-1',
+      automation: { mode: 'auto-explore', startedTurn: 1, lastTargets: [] },
+    };
+    document.body.innerHTML = '<div id="info-panel"></div>';
+    const deps = baseDeps(state);
+    const controller = createSelectionController(deps);
+
+    const before = deps.session.getState();
+    controller.cancelJourney('u-explore');
+    controller.cancelAutoExplore('u-journey');
+    controller.cancelAutoExplore('u-enemy');
+
+    expect(deps.session.getState()).toBe(before);
+    expect(fixtureValue(deps.session.getState().units['u-explore']).automation?.mode).toBe('auto-explore');
+    expect(fixtureValue(deps.session.getState().units['u-journey']).automation?.mode).toBe('journey');
+    expect(fixtureValue(deps.session.getState().units['u-enemy']).automation?.mode).toBe('auto-explore');
+  });
+
   it('refreshCurrentPlayerVisibility fires at most one resource-discovered tip when fog lifts over multiple tiles', () => {
     const state = makeFixture();
     document.body.innerHTML = '<div id="info-panel"></div>';

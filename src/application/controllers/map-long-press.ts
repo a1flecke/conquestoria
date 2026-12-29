@@ -14,9 +14,9 @@ export function createMapLongPress(deps: MapInteractionControllerDeps): { handle
   const { session, selectionController, audio, uiLayer } = deps;
 
   interface ActiveTerritoryInspectionSession {
-    readonly panel: HTMLElement;
+    panel: HTMLElement | null;
     readonly hasNaturalWonderAudio: boolean;
-    readonly observer: MutationObserver | null;
+    observer: MutationObserver | null;
   }
 
   let activeInspection: ActiveTerritoryInspectionSession | null = null;
@@ -29,7 +29,7 @@ export function createMapLongPress(deps: MapInteractionControllerDeps): { handle
       if (stopAudio && current.hasNaturalWonderAudio) {
         audio.stopNaturalWonderAmbient('panel-closed');
       }
-      current.panel.remove();
+      current.panel?.remove();
     }
     deps.getElementById('territory-inspection-panel')?.remove();
   }
@@ -41,24 +41,32 @@ export function createMapLongPress(deps: MapInteractionControllerDeps): { handle
     // directly to startNaturalWonderMapFocusAmbient below.
     teardownActiveInspection(!audioFocus);
     if (audioFocus) void audio.startNaturalWonderMapFocusAmbient(audioFocus.wonderId);
+    const inspectionSession: ActiveTerritoryInspectionSession = {
+      panel: null,
+      hasNaturalWonderAudio: Boolean(audioFocus),
+      observer: null,
+    };
+    activeInspection = inspectionSession;
     const panel = deps.panelViews.mapEngagements.territoryInspection(session.getState(), coord, session.getState().currentPlayer, () => {
+      if (activeInspection !== inspectionSession) return;
       closeTerritoryInspectionPanel();
     });
+    if (activeInspection !== inspectionSession) {
+      panel.remove();
+      return;
+    }
+    inspectionSession.panel = panel;
     uiLayer.appendChild(panel);
-    let observer: MutationObserver | null = null;
     if (typeof MutationObserver === 'function' && uiLayer.contains(panel)) {
-      observer = new MutationObserver(() => {
+      const observer = new MutationObserver(() => {
+        if (activeInspection !== inspectionSession) return;
         if (!uiLayer.contains(panel)) {
           teardownActiveInspection(true);
         }
       });
       observer.observe(uiLayer, { childList: true });
+      inspectionSession.observer = observer;
     }
-    activeInspection = {
-      panel,
-      hasNaturalWonderAudio: Boolean(audioFocus),
-      observer,
-    };
   }
 
   function closeTerritoryInspectionPanel(): void {

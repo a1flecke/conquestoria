@@ -48,19 +48,21 @@ export function createSelectionAutomationSlice(
   }
 
   function cancelAutoExplore(unitId: string): void {
-    const unit = deps.session.getState().units[unitId];
-    if (!unit?.automation) return;
+    const state = deps.session.getState();
+    const unit = state.units[unitId];
+    if (!unit || unit.owner !== state.currentPlayer || unit.automation?.mode !== 'auto-explore') return;
     const { automation: _removed, ...withoutAutomation } = unit;
-    deps.session.commit(withUnit(deps.session.getState(), withoutAutomation));
+    deps.session.commit(withUnit(state, withoutAutomation));
     if (deps.selection.getSelectedUnitId() === unitId) {
       core.selectUnit(unitId);
     }
   }
 
   function cancelJourney(unitId: string): void {
-    const unit = deps.session.getState().units[unitId];
-    if (!unit?.automation) return;
-    deps.session.commit(withUnit(deps.session.getState(), { ...unit, automation: undefined }));
+    const state = deps.session.getState();
+    const unit = state.units[unitId];
+    if (!unit || unit.owner !== state.currentPlayer || unit.automation?.mode !== 'journey') return;
+    deps.session.commit(withUnit(state, { ...unit, automation: undefined }));
     deps.renderLoop.setJourneyPath(null);
     if (deps.selection.getSelectedUnitId() === unitId) {
       core.selectUnit(unitId);
@@ -68,10 +70,13 @@ export function createSelectionAutomationSlice(
   }
 
   function openUnitContextMenu(unitId: string): void {
+    const state = deps.session.getState();
+    const unit = state.units[unitId];
+    if (!unit || unit.owner !== state.currentPlayer) return;
     const panel = deps.getInfoPanel();
     if (!panel) return;
 
-    deps.panelViews.unitSelection.contextMenu(panel, deps.session.getState(), { unitId }, {
+    deps.panelViews.unitSelection.contextMenu(panel, state, { unitId }, {
       onStartAutoExplore: id => startAutoExplore(id),
       onCancelAutoExplore: id => cancelAutoExplore(id),
     }, deps.host);

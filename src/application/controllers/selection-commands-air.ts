@@ -121,6 +121,7 @@ export function createAirCommands(
       );
     },
     onCancelParadrop: uid => {
+      if (!ownsAircraft(uid)) return;
       const intent = selection.getPendingIntent();
       if (intent.kind !== 'paradrop' || intent.unitId !== uid) return;
       selection.setPendingIntent({ kind: 'none' });
@@ -161,6 +162,7 @@ export function createAirCommands(
       );
     },
     onCancelAirAssault: uid => {
+      if (!ownsAircraft(uid)) return;
       const intent = selection.getPendingIntent();
       if (intent.kind !== 'air-assault' || intent.unitId !== uid) return;
       selection.setPendingIntent({ kind: 'none' });

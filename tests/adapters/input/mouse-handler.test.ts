@@ -139,4 +139,27 @@ describe('MouseHandler (#1830)', () => {
       mh.destroy();
     }
   });
+
+  it('ignores wheel zoom while blocked and aborts an active drag if canInteract turns false mid-drag', () => {
+    const canvas = document.createElement('canvas');
+    const camera = makeSpyCamera();
+    const callbacks: InputCallbacks = { onHexTap: vi.fn(), onHexLongPress: vi.fn() };
+    let allowed = false;
+    const mh = new MouseHandler(canvas, camera, callbacks, { canInteract: () => allowed });
+
+    canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: -100, clientX: 50, clientY: 50, cancelable: true }));
+    expect(camera.smoothZoom).not.toHaveBeenCalled();
+
+    allowed = true;
+    canvas.dispatchEvent(new MouseEvent('mousedown', { button: 0, buttons: 1, clientX: 100, clientY: 100 }));
+    allowed = false;
+    canvas.dispatchEvent(new MouseEvent('mousemove', { button: 0, buttons: 1, clientX: 140, clientY: 100 }));
+    allowed = true;
+    canvas.dispatchEvent(new MouseEvent('mousemove', { button: 0, buttons: 1, clientX: 160, clientY: 100 }));
+    canvas.dispatchEvent(new MouseEvent('mouseup', { button: 0, buttons: 0, clientX: 160, clientY: 100 }));
+
+    expect(camera.pans).toHaveLength(0);
+    expect(callbacks.onHexTap).not.toHaveBeenCalled();
+    mh.destroy();
+  });
 });

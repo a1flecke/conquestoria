@@ -795,6 +795,50 @@ describe('MapInteractionController', () => {
       expect(deps.audio.stopNaturalWonderAmbient).toHaveBeenCalledWith('panel-closed');
       uiLayer.remove();
     });
+
+    it('ignores a stale inspection panel close callback after a newer inspection panel opens', () => {
+      const state = makeFixture();
+      const uiLayer = document.createElement('div');
+      document.body.appendChild(uiLayer);
+      const firstCoord = { q: 4, r: 4 };
+      const wonderCoord = { q: 5, r: 5 };
+      owned(state, 'map').tiles[hexKey(wonderCoord)] = {
+        ...draftOf(fixtureValue(state.map.tiles[hexKey(wonderCoord)])),
+        terrain: 'mountain',
+        wonder: 'great_volcano',
+      };
+      state.wonderDiscoverers = { ...state.wonderDiscoverers, great_volcano: ['player'] };
+      makeVisible(state, firstCoord);
+      makeVisible(state, wonderCoord);
+
+      const capturedCloses: Array<() => void> = [];
+      const { deps } = baseDeps(state, {
+        uiLayer,
+        panelViews: {
+          ...panelViews,
+          mapEngagements: {
+            ...panelViews.mapEngagements,
+            territoryInspection: (_s, _c, _v, onClose) => {
+              if (onClose) capturedCloses.push(onClose);
+              const el = document.createElement('div');
+              el.id = 'territory-inspection-panel';
+              return el;
+            },
+          },
+        },
+      });
+      const controller = createMapInteractionController(deps);
+
+      controller.handleHexLongPress(firstCoord);
+      controller.handleHexLongPress(wonderCoord);
+      vi.mocked(deps.audio.stopNaturalWonderAmbient).mockClear();
+
+      capturedCloses[0]!();
+
+      expect(uiLayer.querySelector('#territory-inspection-panel')).not.toBeNull();
+      expect(deps.audio.stopNaturalWonderAmbient).not.toHaveBeenCalled();
+      uiLayer.remove();
+    });
   });
 
   describe('Last Stand targeting announces the command (#889)', () => {
