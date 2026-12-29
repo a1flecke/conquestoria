@@ -1439,6 +1439,18 @@ describe('barbarian camp evolution — definition reservation (#1647)', () => {
       .toBe(loaded.minorCivLeagues?.eligibleAfterTurnByMinorCiv[fixtureValue(id)]);
   });
 
+  it('takes the camp\'s pressure record away with the camp, so a save made then reloads unchanged', () => {
+    // lh-late-era-hotseat: camp-8 became a city-state and its record stayed until a load dropped it.
+    const { state } = emptyStateWithTemplate('evolve-camp-pressure');
+    state.barbarianCamps = oneEligibleCamp();
+    state.barbarianCampPressure = { camp: { armorLastObservedTurn: state.turn } };
+
+    const next = minorCivsPhase.run(state, createRoundPhaseContext(state, new EventBus()));
+
+    expect(next.barbarianCamps).toEqual({});
+    expect(next.barbarianCampPressure).toEqual({});
+  });
+
   it('leaves an eligible camp in place through the round phase when every definition is used', () => {
     const { state, template } = emptyStateWithTemplate('evolve-definitions-exhausted-phase');
     for (const definition of MINOR_CIV_DEFINITIONS) {

@@ -1,5 +1,5 @@
 import { workingStateOf } from '@/core/working-state';
-import { requireIndex } from '@/kernel/record-entry';
+import { requireIndex, withoutEntry } from '@/kernel/record-entry';
 import { createEmptyOpponentAIState, OPPONENT_CHALLENGE_PROFILES, resolvePressureSeverityForCiv, updateMajorCiv } from '@/domain/civs';
 import { perceiveLocally } from '@/domain/visibility';
 import { rolling31UnsignedByCodePoint } from '@/kernel/deterministic-hash';
@@ -48,6 +48,15 @@ export function destroyCamp(camp: BarbarianCamp): number {
   return 15 + strength * 2;
 }
 
+/** The one way a camp leaves the map: its pressure record goes with it. */
+export function withoutBarbarianCamp(state: GameState, campId: string): GameState {
+  return {
+    ...state,
+    barbarianCamps: withoutEntry(state.barbarianCamps, campId),
+    ...(state.barbarianCampPressure && { barbarianCampPressure: withoutEntry(state.barbarianCampPressure, campId) }),
+  };
+}
+
 export function applyCampDestruction(
   state: GameState,
   civId: string,
@@ -60,9 +69,7 @@ export function applyCampDestruction(
   }
 
   const reward = destroyCamp(camp);
-  const nextState = workingStateOf(state);
-  delete nextState.barbarianCamps[campId];
-  if (nextState.barbarianCampPressure) delete nextState.barbarianCampPressure[campId];
+  const nextState = workingStateOf(withoutBarbarianCamp(state, campId));
   nextState.legendaryWonderHistory = {
     ...nextState.legendaryWonderHistory,
     discoveredSites: nextState.legendaryWonderHistory?.discoveredSites ?? [],
