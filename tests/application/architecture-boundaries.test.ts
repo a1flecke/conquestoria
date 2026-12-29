@@ -753,7 +753,7 @@ describe('#1009 — espionage-system decomposition boundaries', () => {
     const PRE_SPLIT_PUBLIC_VALUES = [
       'MISSION_BASE_SUCCESS', 'createEspionageCivState', 'getSpySuccessChance',
       'getEspionageModifierBreakdown', 'getMissionDuration', 'createSpyFromUnit',
-      'setDisguise', 'cleanupDeadSpyUnit', 'embedSpy', 'unembedSpy', 'attemptSweep',
+      'setDisguise', 'embedSpy', 'unembedSpy', 'attemptSweep',
       'recallSpy', 'getAvailableMissions', 'missionRequiresPlacedSpy', 'startMission',
       'checkAndApplyPromotion', 'processSpyTurn', 'resolveMissionResult',
       'handleSpyExpelled', 'handleSpyCaptured', 'setCounterIntelligence', 'applyBuildingCI',
@@ -1212,13 +1212,8 @@ describe('#1198 — a unit leaves GameState through exactly one transition', () 
   it('the two helpers that used to disagree are gone, and a dead spy is cleaned only by the canonical removal', () => {
     expect(filesMentioning('removeUnitFromCopies')).toEqual([]);
     expect(filesMentioning('destroyCarrierBasedAircraft')).toEqual([]);
-    // Defined in espionage-spy-lifecycle.ts (#1009), re-exported by the espionage barrel; only the canonical
-    // removal calls it.
-    expect(filesMentioning('cleanupDeadSpyUnit')).toEqual([
-      'src/systems/espionage-spy-lifecycle.ts',
-      'src/systems/espionage-system.ts',
-      'src/systems/unit-removal-system.ts',
-    ]);
+    // Private to the canonical removal (#2056): ending the record is part of removing the unit.
+    expect(filesMentioning('cleanupDeadSpyUnit')).toEqual(['src/systems/unit-removal-system.ts']);
   });
 
   it('removal does not reconcile civilization liveness: that stays with the orchestrator that owns the whole transition', () => {

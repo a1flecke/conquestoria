@@ -11,7 +11,7 @@ import { buildKnownPathMap, lastStepInSight, visibleForeignUnitKeys } from './ai
 import { getVisibility, type KnownMap } from '@/domain/visibility';
 import { hexKey } from '@/kernel/hex-utils';
 import { knownStructureBlockedHexKeys } from './ai-operational-routing';
-import { getRestAvailability } from '@/systems/supply-combat';
+import { getRestAvailability } from '@/systems/unit-healing';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { mapDistance } from '@/kernel/hex-utils';
 

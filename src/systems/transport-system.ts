@@ -3,16 +3,10 @@ import { requireIndex } from '@/kernel/record-entry';
 import { entryOf } from '@/kernel/record-entry';
 import { isCityCoastal } from '@/domain/cities';
 import type { GameState, HexCoord, Unit } from '@/core/types';
-import {
-  canUnitAttackTarget,
-  type AttackTargetOptions,
-  type AttackTargetResult,
-} from '@/systems/attack-targeting';
 import { mapDistance, hexKey, mapNeighbors, canonicalMapCoord } from '@/kernel/hex-utils';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { getMovementCostForUnit } from '@/systems/unit-movement-cost';
 import { getBlockingMapEntityAt, getBlockingMapEntityMessage } from '@/systems/unit-movement-legality';
-import { canSpendUnitAction } from '@/systems/unit-order-state';
 import { classifyTerritorialRelation, getTerritorialAccessDenial, TERRITORIAL_ACCESS_MESSAGE } from '@/systems/territorial-access';
 import { isHostileOwnerTo } from '@/domain/civs';
 import { buildUnitOccupancy, getUnitIdsAtCoord } from '@/systems/unit-occupancy';
@@ -147,72 +141,14 @@ function canCargoSpendUnloadAction(cargo: Unit): boolean {
   return !cargo.hasActed && Number.isFinite(cargo.movementPointsLeft) && cargo.movementPointsLeft > 0;
 }
 
-export type EmbarkedAssaultTarget = Extract<AttackTargetResult, { ok: true }> & {
-  transportId: string;
-};
-
-function isCoastalLandDestination(state: GameState, cargo: Unit, destination: HexCoord): boolean {
+/** Land this cargo could step onto straight from a ship: legal for it, and beside water. */
+export function isCoastalLandDestination(state: GameState, cargo: Unit, destination: HexCoord): boolean {
   const normalized = canonicalMapCoord(state.map, destination);
   if (!isLandDestination(state, cargo, normalized)) return false;
   return transportNeighbors(state, normalized).some(neighbor => {
     const terrain = state.map.tiles[hexKey(canonicalMapCoord(state.map, neighbor))]?.terrain;
     return terrain === 'coast' || terrain === 'ocean';
   });
-}
-
-export function getEmbarkedAssaultTarget(
-  state: GameState,
-  cargoUnitId: string,
-  coord: HexCoord,
-  options: AttackTargetOptions = {},
-): EmbarkedAssaultTarget | AttackTargetResult {
-  const cargo = state.units[cargoUnitId];
-  // #1807: the one action-points gate — an unspent same-turn Seize grant funds the
-  // attack from aboard like every other attack form. (Plain load/unload keeps its own
-  // stricter !hasActed gate: cargo logistics never consume a grant.)
-  if (
-    !cargo
-    || (typeof cargo.health === 'number' && (!Number.isFinite(cargo.health) || cargo.health <= 0))
-    || !cargo.transportId
-    || state.civilizations[cargo.owner]?.isEliminated
-    || !canSpendUnitAction(cargo, state.turn)
-  ) return { ok: false, reason: 'no-target' };
-  const transport = state.units[cargo.transportId];
-  if (
-    !transport
-    || (typeof transport.health === 'number' && (!Number.isFinite(transport.health) || transport.health <= 0))
-    || !isTransport(transport)
-    || transport.owner !== cargo.owner
-    || !(transport.cargoUnitIds ?? []).includes(cargo.id)
-  ) {
-    return { ok: false, reason: 'no-target' };
-  }
-  const destination = canonicalMapCoord(state.map, coord);
-  if (mapDistance(state.map, transport.position, destination) !== 1 || !isCoastalLandDestination(state, cargo, destination)) {
-    return { ok: false, reason: 'no-target' };
-  }
-  const effectiveAttacker = { ...cargo, position: { ...transport.position }, transportId: undefined };
-  const target = canUnitAttackTarget(state, effectiveAttacker, destination, options);
-  return target.ok ? { ...target, transportId: transport.id } : target;
-}
-
-/**
- * Return every legal adjacent coastal target for cargo attacking directly from its
- * transport. Keeping enumeration beside validation prevents UI and AI callers from
- * accidentally applying different shoreline rules.
- */
-export function getEmbarkedAssaultTargets(
-  state: GameState,
-  cargoUnitId: string,
-  options: AttackTargetOptions = {},
-): Array<{ coord: HexCoord; result: EmbarkedAssaultTarget }> {
-  const cargo = state.units[cargoUnitId];
-  const transport = cargo?.transportId ? state.units[cargo.transportId] : undefined;
-  if (!cargo || !transport) return [];
-
-  return transportNeighbors(state, transport.position)
-    .map(coord => ({ coord: canonicalMapCoord(state.map, coord), result: getEmbarkedAssaultTarget(state, cargoUnitId, coord, options) }))
-    .filter((target): target is { coord: HexCoord; result: EmbarkedAssaultTarget } => target.result.ok);
 }
 
 export type EmbarkedAssaultDetachResult =

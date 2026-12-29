@@ -23,7 +23,8 @@ import { beginPlayerCityAssaultChoice, describeFailedCityAssault, shouldPromptFo
 import { canUnitOccupyCity } from '@/systems/city-capture-system';
 import { buildCombatPresentation, buildCombatSpyIdentifications } from '@/domain/visibility';
 import { dispatchPlayerMoveCommand } from './command-move-dispatch';
-import { getEmbarkedAssaultTarget, detachCargoForEmbarkedAssault } from '@/systems/transport-system';
+import { detachCargoForEmbarkedAssault } from '@/systems/transport-system';
+import { getEmbarkedAssaultTarget } from '@/systems/attack-targeting';
 import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
 import { emitMinorCivLeagueNotices } from '@/systems/minor-civ-league-presentation';
 import { getCurrentCivDef } from '@/application/cross-cutting-helpers';

@@ -12,11 +12,11 @@ import {
   canUnloadUnitFromTransport,
   detachCargoForEmbarkedAssault,
   getTransportCargoUsed,
-  getEmbarkedAssaultTarget,
   getUnloadDestinations,
   loadUnitOntoTransport,
   unloadUnitFromTransport,
 } from '@/systems/transport-system';
+import { getEmbarkedAssaultTarget } from '@/systems/attack-targeting';
 import { assertAirBaseIntegrity, assertCargoReciprocity } from '../helpers/save-state-invariants';
 import { commitTreatyAgreement, breakTreaty } from '@/systems/diplomacy-treaties';
 import { canClaimTile } from '@/domain/cities/territory-claims.queries';

@@ -1,3 +1,4 @@
+import { isCityStabilized } from '@/domain/cities';
 import type { WorkingState } from '@/core/working-state';
 import type { Draft } from '@/kernel/immutability';
 import { describe, expect, it } from 'vitest';
@@ -10,7 +11,6 @@ import {
   getLandSupplySourceCoverage,
   getPrimarySupplySource,
   getRoadSupplyExtension,
-  isCityStabilized,
   isFortStabilized,
 } from '@/systems/supply-sources';
 

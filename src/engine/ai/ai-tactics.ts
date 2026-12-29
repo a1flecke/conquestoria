@@ -4,7 +4,7 @@ import type { AIStrategicPlan } from '@/core/types/ai';
 import { OPPONENT_CHALLENGE_PROFILES, requireMajorCiv, resolveOpponentChallenge, withUnit } from '@/domain/civs';
 import { buildMajorCivPerceivedUnits } from './ai-perception';
 import { getVisibility, isUnitConcealedFrom } from '@/domain/visibility';
-import { getRestAvailability } from '@/systems/supply-combat';
+import { getRestAvailability } from '@/systems/unit-healing';
 import { getRangedAttackersThreateningUnit, getAttackTargets, getUnitAttackProfile } from '@/systems/attack-targeting';
 import { forecastCombat } from '@/systems/battle-forecast';
 import { buildObservedCombatContext, getAmphibiousAssaultMultiplier } from '@/systems/combat-context';
@@ -18,9 +18,14 @@ import { mapDistance, mapNeighbors, hexKey } from '@/kernel/hex-utils';
 import { getAvailableWorkerActions, getKnownTileResourceForWorkerAction, resolveOutpostFounding } from '@/domain/resources';
 import { createRng } from '@/kernel/deterministic-rng';
 import {
-  canLoadUnitOntoTransport, getEmbarkedAssaultTarget, getEmbarkedAssaultTargets, getTransportCapacity,
-  getTransportCargoUsed, getUnitCargoSize, getUnloadDestinations, isLandUnitCompatibleWithShip,
+  canLoadUnitOntoTransport,
+  getTransportCapacity,
+  getTransportCargoUsed,
+  getUnitCargoSize,
+  getUnloadDestinations,
+  isLandUnitCompatibleWithShip,
 } from '@/systems/transport-system';
+import { getEmbarkedAssaultTarget, getEmbarkedAssaultTargets } from '@/systems/attack-targeting';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
 import { findPath, findPathToCity } from '@/systems/unit-pathfinding';

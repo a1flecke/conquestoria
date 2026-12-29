@@ -16,6 +16,7 @@ export { foundCity } from './city-founding.commands';
 export { collectUsedCityNames, drawNextCityName } from './city-names.queries';
 export { calculateProjectedCityYields, estimateCityBuildOutput } from './city-output.queries';
 export { buildProductionCostContext, getContextualProductionCost, getProductionCostForCivItem } from './city-production-cost.queries';
+export { CAPTURED_CITY_STABILIZATION_TURNS, isCityStabilized } from './city-stabilization.queries';
 export {
   assignCityFocus,
   normalizeCityWorkAfterTerritoryChange,

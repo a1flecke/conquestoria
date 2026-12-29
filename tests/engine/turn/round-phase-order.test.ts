@@ -79,6 +79,7 @@ import * as territory from '@/domain/cities/territory.commands';
 import * as territoryFrontiers from '@/domain/cities/territory-frontiers.turn';
 import * as tradeEconomy from '@/systems/trade-route-economy';
 import * as tradeLifecycle from '@/systems/trade-route-lifecycle';
+import * as tradeRunner from '@/systems/trade-route-runner';
 import * as commercePermissions from '@/systems/commerce-permissions';
 import * as wonder from '@/domain/wonders/natural-wonder-effects.turn';
 import * as barbarians from '@/systems/barbarian-system';
@@ -138,7 +139,7 @@ const SEAMS: readonly Seam[] = [
   [minorCiv, 'processMinorCivEraUpgrade'], [beasts, 'processBeasts'], [beasts, 'applyHoardChoice'],
   [threatPressure, 'processIndependentThreatPressure'], [espionage, 'processEspionageTurn'],
   [espionage, 'processInterrogation'], [espionage, 'applyBuildingCI'], [detection, 'processDetection'],
-  [vassalage, 'processVassalageTurn'], [movement, 'advanceRouteRunners'], [pirates, 'processPiratesForCompletedRound'],
+  [vassalage, 'processVassalageTurn'], [tradeRunner, 'advanceRouteRunners'], [pirates, 'processPiratesForCompletedRound'],
   [leagues, 'checkLeagueDissolution'], [nationalProjects, 'expireNationalProjects'],
   [victory, 'finalizeDominationVictory'], [victory, 'finalizeScienceVictory'], [victory, 'finalizeLegacyVictory'],
   [autoExplore, 'applyAutoExploreOrder'], [pathfinding, 'findPath'], [movement, 'executeValidatedUnitMove'],

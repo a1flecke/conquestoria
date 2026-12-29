@@ -20,12 +20,8 @@ import { captureRallyPoint, stagedUnitIds } from './ai-capture-staging';
 import { conquestMinorCiv } from '@/systems/minor-civ-system';
 import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
 import { performEstablishOutpost } from '@/systems/worker-action-system';
-import {
-  loadUnitOntoTransport,
-  detachCargoForEmbarkedAssault,
-  getEmbarkedAssaultTarget,
-  unloadUnitFromTransport,
-} from '@/systems/transport-system';
+import { loadUnitOntoTransport, detachCargoForEmbarkedAssault, unloadUnitFromTransport } from '@/systems/transport-system';
+import { getEmbarkedAssaultTarget } from '@/systems/attack-targeting';
 import { executeUnitMove } from '@/systems/unit-movement-system';
 import {
   buildUnitOccupancy,
@@ -33,7 +29,7 @@ import {
 } from '@/systems/unit-occupancy';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { restUnit } from '@/systems/unit-healing';
-import { getRestAvailability } from '@/systems/supply-combat';
+import { getRestAvailability } from '@/systems/unit-healing';
 import { applyWorkerAction } from '@/systems/worker-action-system';
 import { spendSeizeGrantsForAI } from './ai-general-command';
 import {

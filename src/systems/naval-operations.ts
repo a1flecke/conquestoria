@@ -7,9 +7,8 @@ import {
   readAwayTurns, statusForAwayTurns, unitParticipatesInNavalOperations,
 } from './naval-endurance';
 import type { NavalOperationalStatus } from './naval-endurance';
-import { isCityCoastal } from '@/domain/cities';
+import { isCityCoastal, isCityStabilized } from '@/domain/cities';
 import { getFreeStandingOwnedUnits, getOwnedCities } from '@/domain/civs';
-import { isCityStabilized } from './supply-sources';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 
 /**

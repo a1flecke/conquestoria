@@ -1,8 +1,7 @@
 import { requireIndex } from '@/kernel/record-entry';
 import type { EventBus } from '@/kernel/event-bus';
-import type { GameState, TradeRoute, Unit } from '@/core/types';
+import type { EspionageState, GameState, TradeRoute, Unit } from '@/core/types';
 import type { AIStrategicPlan, MajorCivPlanPortfolio } from '@/core/types/ai';
-import { cleanupDeadSpyUnit } from '@/systems/espionage-spy-lifecycle';
 import { destroyIncomingStock, getCivMaterialLedger } from '@/domain/resources';
 import { hasOwnKey, invariant } from '@/kernel/invariant';
 
@@ -120,6 +119,20 @@ function scrubRosters<R extends { units: readonly string[] }>(
     next[ownerId] = { ...owner, units: owner.units.filter(id => !removedIds.has(id)) };
   }
   return next ?? rosters;
+}
+
+function cleanupDeadSpyUnit(
+  espionage: EspionageState,
+  owner: string,
+  unitId: string,
+): EspionageState {
+  const civEsp = espionage[owner];
+  if (!civEsp?.spies[unitId]) return espionage;
+  const { [unitId]: _removed, ...remainingSpies } = civEsp.spies;
+  return {
+    ...espionage,
+    [owner]: { ...civEsp, spies: remainingSpies },
+  };
 }
 
 /** The portfolio with `removed` units taken out of every plan and upgrade route that named them. */

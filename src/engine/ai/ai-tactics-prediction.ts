@@ -18,9 +18,9 @@ import {
   detachCargoForEmbarkedAssault,
   loadUnitOntoTransport,
   syncTransportCargoPositions,
-  getEmbarkedAssaultTarget,
   unloadUnitFromTransport,
 } from '@/systems/transport-system';
+import { getEmbarkedAssaultTarget } from '@/systems/attack-targeting';
 import { applyWorkerAction } from '@/systems/worker-action-system';
 import { executeAirAssault, executeParadrop } from '@/systems/airborne-system';
 import { resolveAirStrike, resolveReconMission, resolvePatrolMission, rebaseAircraft, startIntercept } from '@/systems/air-operations-system';

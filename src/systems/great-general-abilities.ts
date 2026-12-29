@@ -13,7 +13,7 @@ import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
 import { getVisibility } from '@/domain/visibility';
 import { isHostileOwnerTo, withCity, withUnit } from '@/domain/civs';
 import { createCityBreach, isCityBreachedBy } from '@/systems/city-breach';
-import { getEmbarkedAssaultTargets } from '@/systems/transport-system';
+import { getEmbarkedAssaultTargets } from '@/systems/attack-targeting';
 
 export interface HeroicCommandEligibility {
   eligible: boolean;

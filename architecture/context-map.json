@@ -276,6 +276,7 @@
         "src/domain/cities/city-names.queries.ts",
         "src/domain/cities/city-output.queries.ts",
         "src/domain/cities/city-production-cost.queries.ts",
+        "src/domain/cities/city-stabilization.queries.ts",
         "src/domain/cities/city-work.commands.ts",
         "src/domain/cities/city-work.queries.ts",
         "src/domain/cities/city-yields.queries.ts",
@@ -366,6 +367,7 @@
       "dependsOn": [
         "world",
         "civs",
+        "research",
         "resources",
         "networks",
         "roster",
@@ -409,6 +411,7 @@
         "src/systems/unit-system.ts",
         "src/systems/unit-trained-movement-bonus.ts",
         "src/systems/unit-water-recovery.ts",
+        "src/systems/village-system.ts",
         "src/systems/worker-action-system.ts",
         "src/systems/zone-of-control-system.ts"
       ]
@@ -702,7 +705,6 @@
         "roster",
         "visibility",
         "cities",
-        "wonders",
         "units",
         "diplomacy",
         "economy",
@@ -751,7 +753,6 @@
         "src/systems/stampede-route-system.ts",
         "src/systems/stampede-system.ts",
         "src/systems/threat-pressure-system.ts",
-        "src/systems/village-system.ts",
         "src/systems/world-actor-queries.ts",
         "src/systems/world-pressure-presentation.ts"
       ]
@@ -896,65 +897,6 @@
   ],
   "leaving": [],
   "backlog": [
-    {
-      "from": "units",
-      "to": "economy",
-      "imports": [
-        {
-          "from": "src/systems/unit-movement-system.ts",
-          "to": "src/systems/resource-shipment-system.ts",
-          "cut": "compose-up"
-        },
-        {
-          "from": "src/systems/unit-movement-system.ts",
-          "to": "src/systems/trade-route-runner.ts",
-          "cut": "compose-up"
-        }
-      ]
-    },
-    {
-      "from": "units",
-      "to": "combat",
-      "imports": [
-        {
-          "from": "src/systems/naval-operations.ts",
-          "to": "src/systems/supply-sources.ts",
-          "cut": "read-down"
-        },
-        {
-          "from": "src/systems/transport-system.ts",
-          "to": "src/systems/attack-targeting.ts",
-          "cut": "read-down"
-        },
-        {
-          "from": "src/systems/unit-modifier-system.ts",
-          "to": "src/systems/supply-combat.ts",
-          "cut": "read-down"
-        }
-      ]
-    },
-    {
-      "from": "units",
-      "to": "threats",
-      "imports": [
-        {
-          "from": "src/systems/unit-movement-system.ts",
-          "to": "src/systems/village-system.ts",
-          "cut": "compose-up"
-        }
-      ]
-    },
-    {
-      "from": "units",
-      "to": "espionage",
-      "imports": [
-        {
-          "from": "src/systems/unit-removal-system.ts",
-          "to": "src/systems/espionage-spy-lifecycle.ts",
-          "cut": "compose-up"
-        }
-      ]
-    },
     {
       "from": "diplomacy",
       "to": "minor-civs",
