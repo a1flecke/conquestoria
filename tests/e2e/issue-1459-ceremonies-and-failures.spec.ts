@@ -164,6 +164,7 @@ test.describe('ceremonies are keyboard-complete in a running campaign', () => {
     await mountCeremony(page, CEREMONIES.find(c => c.id === 'event-chain-conclusion-ceremony')!.mount);
     const button = page.locator('[data-event-chain-conclusion-action="continue"]');
     await expect(button).toBeVisible();
+    await expect(button).toBeEnabled();
     await button.focus();
     await page.keyboard.press('Enter');
     await expect(page.locator('#event-chain-conclusion-ceremony')).toHaveCount(0);
@@ -176,6 +177,7 @@ test.describe('failure and retry paths are keyboard-complete', () => {
     test.setTimeout(150_000);
     await startFixture(page);
     await openWithKeyboard(page, page.getByRole('button', { name: 'Game', exact: true }), '#pause-menu');
+    await expect(page.getByRole('button', { name: 'Save Game' })).toBeEnabled();
     await page.getByRole('button', { name: 'Save Game' }).focus();
     await page.keyboard.press('Enter');
 
@@ -194,6 +196,7 @@ test.describe('failure and retry paths are keyboard-complete', () => {
     });
 
     const saveButton = page.getByRole('button', { name: 'Save', exact: true });
+    await expect(saveButton).toBeEnabled();
     await saveButton.focus();
     await page.keyboard.press('Enter');
 
@@ -222,18 +225,21 @@ test.describe('failure and retry paths are keyboard-complete', () => {
     await expect(page.locator('#save-panel')).toBeVisible();
 
     const activate = async (name: RegExp | string): Promise<void> => {
+      await expect(page.getByRole('button', { name }).first()).toBeEnabled();
       await page.getByRole('button', { name }).first().focus();
       await page.keyboard.press('Enter');
     };
     await activate('New Game');
     await activate(/^Solo/);
     await activate('Choose civilization');
+    await expect(page.locator('#civ-select .civ-card', { hasText: 'Rome' })).toBeEnabled();
     await page.locator('#civ-select .civ-card', { hasText: 'Rome' }).focus();
     await page.keyboard.press('Enter');
     await activate('Confirm Civilization');
     await expect(page.locator('#campaign-setup')).toBeVisible();
 
     const start = page.getByRole('button', { name: 'Start Campaign', exact: true });
+    await expect(start).toBeEnabled();
     await start.focus();
     await page.keyboard.press('Enter');
 

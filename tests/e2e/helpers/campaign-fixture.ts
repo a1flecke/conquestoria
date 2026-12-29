@@ -59,10 +59,13 @@ export async function startFixture(
   });
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Continue', exact: true })).toBeEnabled();
   await page.getByRole('button', { name: 'Continue', exact: true }).focus();
   await page.keyboard.press('Enter');
+  await expect(page.locator('[data-opponent-challenge-selector="migration"] [data-challenge="standard"]')).toBeEnabled();
   await page.locator('[data-opponent-challenge-selector="migration"] [data-challenge="standard"]').focus();
   await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Continue Campaign', exact: true })).toBeEnabled();
   await page.getByRole('button', { name: 'Continue Campaign', exact: true }).focus();
   await page.keyboard.press('Enter');
   await expectCampaignReady(page);
@@ -88,6 +91,7 @@ export async function openWithKeyboard(page: Page, opener: Locator, panelSelecto
   const panel = page.locator(panelSelector);
   for (let attempt = 0; attempt < 4; attempt++) {
     if (await panel.count() > 0) return;
+    await expect(opener).toBeEnabled();
     await opener.focus();
     await page.keyboard.press('Enter');
     try {

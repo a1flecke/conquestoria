@@ -31,6 +31,7 @@ function hotSeatFixture(): GameState {
 async function continueToHandoff(page: Page): Promise<void> {
   await installAutosave(page, hotSeatFixture());
   await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Continue', exact: true })).toBeEnabled();
   await page.getByRole('button', { name: 'Continue', exact: true }).focus();
   await page.keyboard.press('Enter');
   await expect(page.locator('#turn-handoff')).toBeVisible({ timeout: 45_000 });
@@ -63,6 +64,7 @@ test('hot-seat handoff is a keyboard-complete, self-contained dialog that hides 
 
   // Step 1 names the recipient (and nothing about the game), step 2 is theirs alone: both by keyboard.
   const confirm = page.locator('#handoff-confirm');
+  await expect(confirm).toBeEnabled();
   await confirm.focus();
   await page.keyboard.press('Enter');
   const start = page.locator('#handoff-start');

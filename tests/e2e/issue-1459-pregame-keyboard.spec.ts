@@ -11,6 +11,7 @@ import { assertScreen } from './helpers/a11y-audit';
 
 async function activate(page: Page, name: RegExp | string): Promise<void> {
   const button = page.getByRole('button', { name }).first();
+  await expect(button).toBeEnabled();
   await button.focus();
   await page.keyboard.press('Enter');
 }
@@ -43,6 +44,7 @@ test.describe('pre-game screens are keyboard-complete', () => {
 
     // Pick Rome with the keyboard only.
     const rome = page.locator('#civ-select .civ-card', { hasText: 'Rome' });
+    await expect(rome).toBeEnabled();
     await rome.focus();
     await page.keyboard.press('Enter');
     await expect(rome).toHaveAttribute('aria-pressed', 'true');
@@ -64,6 +66,7 @@ test.describe('pre-game screens are keyboard-complete', () => {
     await activate(page, 'New Game');
     await activate(page, /^Solo/);
     await activate(page, 'Choose civilization');
+    await expect(page.locator('#civ-select .civ-card', { hasText: 'Rome' })).toBeEnabled();
     await page.locator('#civ-select .civ-card', { hasText: 'Rome' }).focus();
     await page.keyboard.press('Enter');
     await activate(page, 'Confirm Civilization');
@@ -83,6 +86,7 @@ test.describe('pre-game screens are keyboard-complete', () => {
     await activate(page, 'Create Custom Civilization');
     await assertScreen(page, 'custom-civ-panel', { tabs: 24, initial: page.getByRole('textbox', { name: 'Civilization Name' }) });
 
+    await expect(page.getByRole('button', { name: 'Aggressive', exact: true })).toBeEnabled();
     await page.getByRole('button', { name: 'Aggressive', exact: true }).focus();
     await page.keyboard.press('Enter');
     await expect(page.getByRole('button', { name: 'Aggressive', exact: true })).toHaveAttribute('aria-pressed', 'true');
@@ -105,6 +109,7 @@ test.describe('pre-game screens are keyboard-complete', () => {
 
     await assertScreen(page, 'hotseat-setup', { tabs: 6, initial: page.locator('#hotseat-setup .map-size-card').first() });
     await expect(page.locator('#hotseat-setup')).toHaveAttribute('aria-label', 'Hot Seat Setup');
+    await expect(page.locator('#hotseat-setup .map-size-card[data-size="small"]')).toBeEnabled();
     await page.locator('#hotseat-setup .map-size-card[data-size="small"]').focus();
     await page.keyboard.press('Enter');
 
@@ -125,6 +130,7 @@ test.describe('pre-game screens are keyboard-complete', () => {
     await expect(page.locator('#hotseat-setup')).toHaveAttribute('aria-label', 'Choose Map Type');
     await activate(page, 'Next');
     await activate(page, 'Next');
+    await expect(page.locator('#hotseat-setup .count-card[data-count="2"]')).toBeEnabled();
     await page.locator('#hotseat-setup .count-card[data-count="2"]').focus();
     await page.keyboard.press('Enter');
 

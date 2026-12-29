@@ -62,6 +62,7 @@ test.describe('in-game surfaces are keyboard-complete', () => {
 
     // Give gold with the keyboard alone: a quick option, then its confirmation if the economy warns.
     const quick = dialog.locator('[data-action="contest-quick-donate"]').first();
+    await expect(quick).toBeEnabled();
     await quick.focus();
     await page.keyboard.press('Enter');
     if (/^Confirm/.test((await quick.textContent()) ?? '')) await page.keyboard.press('Enter');
@@ -80,6 +81,7 @@ test.describe('in-game surfaces are keyboard-complete', () => {
     const { task: cityButton } = await revealPrimaryTask(page, 'Cities', 'keyboard');
     await openWithKeyboard(page, cityButton, '#city-overview-panel');
     const row = page.locator('#city-overview-panel [data-open-city]').first();
+    await expect(row).toBeEnabled();
     await row.focus();
     await page.keyboard.press('Enter');
 
@@ -95,10 +97,12 @@ test.describe('in-game surfaces are keyboard-complete', () => {
     const queueTab = page.locator('#tab-list');
     const districtsTab = page.locator('#tab-districts');
     await expect(queueTab).toHaveAttribute('aria-pressed', 'true');
+    await expect(districtsTab).toBeEnabled();
     await districtsTab.focus();
     await page.keyboard.press('Enter');
     await expect(districtsTab).toHaveAttribute('aria-pressed', 'true');
     await expect(queueTab).toHaveAttribute('aria-pressed', 'false');
+    await expect(queueTab).toBeEnabled();
     await queueTab.focus();
     await page.keyboard.press('Enter');
     await expect(queueTab).toHaveAttribute('aria-pressed', 'true');
@@ -107,10 +111,12 @@ test.describe('in-game surfaces are keyboard-complete', () => {
     const queueRows = page.locator('[data-queue-action="remove"]');
     const before = await queueRows.count();
     const item = page.locator('#city-panel .build-item').first();
+    await expect(item).toBeEnabled();
     await item.focus();
     await page.keyboard.press('Enter');
     await expect.poll(() => page.locator('[data-queue-action="remove"]').count(), { message: 'the queue should grow' }).toBeGreaterThan(before);
 
+    await expect(page.getByRole('button', { name: 'Close city panel' })).toBeEnabled();
     await page.getByRole('button', { name: 'Close city panel' }).focus();
     await page.keyboard.press('Enter');
     await expect(panel).toHaveCount(0);
@@ -125,6 +131,7 @@ test.describe('in-game surfaces are keyboard-complete', () => {
 
     const toggle = page.getByRole('button', { name: 'Map Legend', exact: true });
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(toggle).toBeEnabled();
     await toggle.focus();
     await page.keyboard.press('Enter');
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
@@ -147,6 +154,7 @@ test.describe('in-game surfaces are keyboard-complete', () => {
     }
 
     // "New Game…" asks first: Cancel is where focus lands and what Escape answers, never the destructive choice.
+    await expect(page.getByRole('button', { name: 'New Game…' })).toBeEnabled();
     await page.getByRole('button', { name: 'New Game…' }).focus();
     await page.keyboard.press('Enter');
     await expect(page.getByRole('button', { name: 'Cancel', exact: true })).toBeFocused();
@@ -162,6 +170,7 @@ test.describe('in-game surfaces are keyboard-complete', () => {
     test.setTimeout(120_000);
     await startFixture(page);
     await openWithKeyboard(page, page.getByRole('button', { name: 'Game', exact: true }), '#pause-menu');
+    await expect(page.getByRole('button', { name: 'Save Game' })).toBeEnabled();
     await page.getByRole('button', { name: 'Save Game' }).focus();
     await page.keyboard.press('Enter');
 
@@ -170,11 +179,13 @@ test.describe('in-game surfaces are keyboard-complete', () => {
     await expect(page.getByRole('textbox', { name: 'Save name' })).toBeFocused();
     expect(await auditWithAxe(page, '#save-panel'), 'axe findings on the save dialog').toEqual([]);
     await page.keyboard.type('a11y keyboard save');
+    await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeEnabled();
     await page.getByRole('button', { name: 'Save', exact: true }).focus();
     await page.keyboard.press('Enter');
     await expect(savePanel).toHaveCount(0, { timeout: 15_000 });
 
     // Return to Game closes the pause menu; focus goes back to the toolbar control that opened it.
+    await expect(page.getByRole('button', { name: 'Return to Game' })).toBeEnabled();
     await page.getByRole('button', { name: 'Return to Game' }).focus();
     await page.keyboard.press('Enter');
     await expect(page.locator('#pause-menu')).toHaveCount(0);
@@ -185,6 +196,7 @@ test.describe('in-game surfaces are keyboard-complete', () => {
     await expect(page.getByRole('button', { name: 'Continue', exact: true })).toBeVisible();
     // The menu now has a saved game: it must be clean too (the Load/Delete/Continue buttons used to fail contrast).
     expect(await auditWithAxe(page, '#save-panel'), 'axe findings on the menu with saved games').toEqual([]);
+    await expect(page.getByRole('button', { name: 'Continue', exact: true })).toBeEnabled();
     await page.getByRole('button', { name: 'Continue', exact: true }).focus();
     await page.keyboard.press('Enter');
     // A campaign saved earlier needs no opponent-challenge prompt; an older one does. Either way, no pointer.
@@ -192,8 +204,10 @@ test.describe('in-game surfaces are keyboard-complete', () => {
     const challenge = page.locator('[data-opponent-challenge-selector="migration"] [data-challenge="standard"]');
     await expect.poll(async () => (await endTurn.isVisible()) || (await challenge.isVisible()), { timeout: 30_000 }).toBe(true);
     if (!(await endTurn.isVisible())) {
+      await expect(challenge).toBeEnabled();
       await challenge.focus();
       await page.keyboard.press('Enter');
+      await expect(page.getByRole('button', { name: 'Continue Campaign', exact: true })).toBeEnabled();
       await page.getByRole('button', { name: 'Continue Campaign', exact: true }).focus();
       await page.keyboard.press('Enter');
     }

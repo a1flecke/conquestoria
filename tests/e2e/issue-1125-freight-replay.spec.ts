@@ -309,6 +309,7 @@ async function expectSavedRouteChange(page: Page, action: 'paused' | 'resumed' |
   const close = log.getByRole('button', { name: 'Close message log' });
   // A prior notification may still occupy the toast. Reopen the log to read its latest entries.
   await expect.poll(async () => {
+    await expect(open).toBeEnabled();
     await open.focus();
     await page.keyboard.press('Enter');
     await expect(log).toBeVisible();
@@ -368,6 +369,7 @@ test('the strait compare-and-confirm flow works with a keyboard and survives a r
   await expect(freight).toContainText('No coal last round');
   await expect(victory).toContainText('last independent empire');
   await closeVictory();
+  await expect(open).toBeEnabled();
   await open.focus();
   await page.keyboard.press('Enter');
   const panel = page.getByRole('dialog', { name: 'Freight investment' });
@@ -393,6 +395,7 @@ test('the strait compare-and-confirm flow works with a keyboard and survives a r
   expect(await findPointerOnlyControls(page, '#freight-investment-dialog')).toEqual([]);
   await page.keyboard.press('Tab');
   expect(await focusIsWithin(page, '#freight-investment-dialog')).toBe(true);
+  await expect(panel.getByRole('button', { name: 'Review passage' })).toBeEnabled();
   await panel.getByRole('button', { name: 'Review passage' }).focus();
   await page.keyboard.press('Enter');
   const confirm = panel.getByRole('button', { name: 'Confirm passage' });
@@ -410,6 +413,7 @@ test('the strait compare-and-confirm flow works with a keyboard and survives a r
   await expect(panel.getByRole('button', { name: 'Review passage' })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(confirm).toBeVisible();
+  await expect(confirm).toBeEnabled();
   await confirm.focus();
   await page.keyboard.press('Enter');
   await expect(passage).toContainText('Passage opened');
