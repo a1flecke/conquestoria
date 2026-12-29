@@ -4,6 +4,7 @@ import type { DonateCheck, DonateWarning } from '@/systems/grand-contest-actions
 import { GRAND_CONTEST_REFUSAL_COPY, GRAND_CONTEST_WARNING_COPY } from '@/systems/grand-contest-actions';
 import type { GrandContestPanelView } from '@/systems/grand-contest-presentation';
 import { createGrandContestPanel } from '@/adapters/ui/grand-contest-panel';
+import { createGrandContestMedalCeremony } from '@/adapters/ui/grand-contest-medal-ceremony';
 
 function view(overrides: Partial<GrandContestPanelView> = {}): GrandContestPanelView {
   return {
@@ -217,5 +218,33 @@ describe('Grand Contest panel (#1693)', () => {
     staleQuick.click();
     expect(staleCheck).not.toHaveBeenCalled();
     expect(staleDonate).not.toHaveBeenCalled();
+  });
+
+  it('medal ceremony deduplicates document-wide and ignores retained controls after removal', () => {
+    const firstContainer = document.createElement('div');
+    const secondContainer = document.createElement('div');
+    document.body.append(firstContainer, secondContainer);
+    const firstResolve = vi.fn();
+    const secondResolve = vi.fn();
+    const item = {
+      civId: 'player',
+      contestId: 'grand-exhibition' as const,
+      edition: 1,
+      contestName: 'Grand Exhibition',
+      icon: '🎡',
+      champion: true,
+      headline: 'You won Gold!',
+      prizeLines: ['+3 production'],
+    };
+
+    const first = createGrandContestMedalCeremony(firstContainer, item, { onResolve: firstResolve });
+    const firstBtn = first.querySelector<HTMLButtonElement>('[data-grand-contest-medal-action="continue"]')!;
+    createGrandContestMedalCeremony(secondContainer, item, { onResolve: secondResolve });
+
+    expect(document.querySelectorAll('#grand-contest-medal-ceremony')).toHaveLength(1);
+    firstBtn.click();
+    first.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(firstResolve).not.toHaveBeenCalled();
+    expect(secondResolve).not.toHaveBeenCalled();
   });
 });

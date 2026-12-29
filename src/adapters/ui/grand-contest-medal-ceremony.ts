@@ -16,6 +16,7 @@ export function createGrandContestMedalCeremony(
   callbacks: GrandContestMedalCeremonyCallbacks,
 ): HTMLElement {
   container.querySelector(`#${GRAND_CONTEST_MEDAL_CEREMONY_ID}`)?.remove();
+  document.getElementById(GRAND_CONTEST_MEDAL_CEREMONY_ID)?.remove();
 
   const overlay = document.createElement('section');
   overlay.id = 'grand-contest-medal-ceremony';
@@ -25,10 +26,16 @@ export function createGrandContestMedalCeremony(
   const panel = document.createElement('div');
   panel.style.cssText = 'width:min(480px,calc(100vw - 28px));border:1px solid rgba(232,193,112,0.42);border-radius:8px;background:linear-gradient(180deg,rgba(20,24,32,0.98),rgba(30,34,44,0.98));box-shadow:0 22px 70px rgba(0,0,0,0.62);padding:22px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;';
 
-  const resolve = once(() => {
+  let wasConnected = false;
+  const isMounted = (): boolean => (wasConnected ? overlay.isConnected : container.contains(overlay));
+  const finish = once(() => {
     overlay.remove();
     callbacks.onResolve();
   });
+  const resolve = (): void => {
+    if (!isMounted()) return;
+    finish();
+  };
 
   const continueButton = createGameButton('Continue', 'primary');
   continueButton.dataset.grandContestMedalAction = 'continue';
@@ -50,6 +57,7 @@ export function createGrandContestMedalCeremony(
   // This ceremony owns Escape; the shared contract adds the dialog role, name and Tab trap (#1459).
   markModal(overlay, { initialFocus: continueButton });
   container.appendChild(overlay);
+  wasConnected = overlay.isConnected;
   overlay.focus();
   return overlay;
 }

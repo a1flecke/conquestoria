@@ -7,6 +7,7 @@ const CEREMONY_ID = 'general-retirement-ceremony';
 
 export function showGeneralRetirementCeremony(container: HTMLElement, options: GeneralRetirementCeremonyOptions): HTMLElement {
   container.querySelector(`#${CEREMONY_ID}`)?.remove();
+  document.getElementById(CEREMONY_ID)?.remove();
 
   const overlay = document.createElement('div');
   overlay.id = CEREMONY_ID;
@@ -45,10 +46,13 @@ export function showGeneralRetirementCeremony(container: HTMLElement, options: G
 
   const continueButton = createGameButton('Continue', 'primary');
   continueButton.style.cssText += ';width:100%;min-height:44px;';
-  let finished = false;
+  type CeremonyState = 'active' | 'resolved';
+  let ceremonyState: CeremonyState = 'active';
+  let wasConnected = false;
+  const isMounted = (): boolean => (wasConnected ? overlay.isConnected : container.contains(overlay));
   const dismiss = (afterwards?: () => void) => {
-    if (finished) return;
-    finished = true;
+    if (ceremonyState !== 'active' || !isMounted()) return;
+    ceremonyState = 'resolved';
     overlay.remove();
     options.onResolve();
     afterwards?.();
@@ -68,5 +72,6 @@ export function showGeneralRetirementCeremony(container: HTMLElement, options: G
   markModal(overlay, { cancel: continueButton, initialFocus: continueButton });
   overlay.setAttribute('aria-labelledby', title.id);
   container.appendChild(overlay);
+  wasConnected = overlay.isConnected;
   return overlay;
 }

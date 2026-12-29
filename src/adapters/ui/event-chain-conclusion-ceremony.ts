@@ -15,6 +15,7 @@ export function createEventChainConclusionCeremony(
   callbacks: EventChainConclusionCeremonyCallbacks,
 ): HTMLElement {
   container.querySelector('#event-chain-conclusion-ceremony')?.remove();
+  document.getElementById('event-chain-conclusion-ceremony')?.remove();
 
   const overlay = document.createElement('section');
   overlay.id = 'event-chain-conclusion-ceremony';
@@ -46,10 +47,16 @@ export function createEventChainConclusionCeremony(
     'text-align:center',
   ].join(';');
 
-  const resolve = once(() => {
+  let wasConnected = false;
+  const isMounted = (): boolean => (wasConnected ? overlay.isConnected : container.contains(overlay));
+  const finish = once(() => {
     overlay.remove();
     callbacks.onResolve();
   });
+  const resolve = (): void => {
+    if (!isMounted()) return;
+    finish();
+  };
 
   const continueButton = createGameButton('Continue', 'primary');
   continueButton.dataset.eventChainConclusionAction = 'continue';
@@ -66,6 +73,7 @@ export function createEventChainConclusionCeremony(
   // This ceremony owns Escape; the shared contract adds the dialog role, name and Tab trap (#1459).
   markModal(overlay, { initialFocus: continueButton });
   container.appendChild(overlay);
+  wasConnected = overlay.isConnected;
   overlay.focus();
 
   return overlay;

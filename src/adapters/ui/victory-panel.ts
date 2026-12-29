@@ -4,6 +4,7 @@ import type { VictoryPanelOptions } from '@/application/panel-views-port';
 
 export function showVictoryPanel(container: HTMLElement, options: VictoryPanelOptions): void {
   container.querySelector('#victory-panel')?.remove();
+  document.getElementById('victory-panel')?.remove();
 
   const overlay = document.createElement('div');
   overlay.id = 'victory-panel';
@@ -79,12 +80,14 @@ export function showVictoryPanel(container: HTMLElement, options: VictoryPanelOp
 
   type VictoryPanelState = 'active' | 'resolved';
   let panelState: VictoryPanelState = 'active';
+  let wasConnected = false;
+  const isMounted = (): boolean => (wasConnected ? overlay.isConnected : container.contains(overlay));
   const btn = createGameButton('New Game', 'primary');
   btn.id = 'victory-new-game-btn';
   btn.type = 'button';
   btn.style.padding = '14px 40px';
   btn.addEventListener('click', () => {
-    if (panelState !== 'active') return;
+    if (panelState !== 'active' || !isMounted()) return;
     panelState = 'resolved';
     options.onNewGame();
   });
@@ -101,4 +104,5 @@ export function showVictoryPanel(container: HTMLElement, options: VictoryPanelOp
   markModal(overlay, { initialFocus: btn });
 
   container.appendChild(overlay);
+  wasConnected = overlay.isConnected;
 }

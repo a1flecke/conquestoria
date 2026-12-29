@@ -9,6 +9,7 @@ export function createEspionageTargetPicker(
   config: EspionageTargetPickerConfig,
 ): HTMLElement {
   container.querySelector(`#${ESPIONAGE_TARGET_PICKER_ID}`)?.remove();
+  document.getElementById(ESPIONAGE_TARGET_PICKER_ID)?.remove();
 
   const modal = document.createElement('div');
   modal.id = ESPIONAGE_TARGET_PICKER_ID;
@@ -36,8 +37,10 @@ export function createEspionageTargetPicker(
 
   type PickerState = 'active' | 'resolved';
   let pickerState: PickerState = 'active';
+  let wasConnected = false;
+  const isMounted = (): boolean => (wasConnected ? modal.isConnected : container.contains(modal));
   const resolve = (action: () => void): void => {
-    if (pickerState !== 'active') return;
+    if (pickerState !== 'active' || !isMounted()) return;
     pickerState = 'resolved';
     modal.remove();
     action();
@@ -65,5 +68,6 @@ export function createEspionageTargetPicker(
 
   markModal(modal, { cancel, initialFocus: cancel });
   container.appendChild(modal);
+  wasConnected = modal.isConnected;
   return modal;
 }
