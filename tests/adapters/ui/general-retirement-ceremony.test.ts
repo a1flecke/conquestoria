@@ -89,4 +89,13 @@ describe('General retirement ceremony (#889)', () => {
     expect(overlay.outerHTML).not.toMatch(/animation|transition|@keyframes/i);
     expect(overlay.querySelector('audio, video')).toBeNull();
   });
+
+  it('ignores retained buttons after external removal or replacement', () => {
+    const { overlay, onResolve, onOpenHallOfFame } = open();
+    const buttons = [...overlay.querySelectorAll('button')];
+    overlay.remove();
+    for (const btn of buttons) btn.click();
+    expect(onResolve).not.toHaveBeenCalled();
+    expect(onOpenHallOfFame).not.toHaveBeenCalled();
+  });
 });

@@ -69,4 +69,16 @@ describe('world-race-conclusion-ceremony', () => {
     expect(document.querySelectorAll('#world-race-conclusion-ceremony')).toHaveLength(1);
     expect(document.body.textContent).toContain('Your empire won');
   });
+
+  it('ignores retained controls after external removal or replacement', () => {
+    const onResolve = vi.fn();
+    const overlay = createWorldRaceConclusionCeremony(document.body, item(), { onResolve });
+    const button = overlay.querySelector<HTMLButtonElement>('[data-world-race-conclusion-action="continue"]')!;
+
+    overlay.remove();
+    button.click();
+    overlay.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+
+    expect(onResolve).not.toHaveBeenCalled();
+  });
 });

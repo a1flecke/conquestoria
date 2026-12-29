@@ -183,4 +183,29 @@ describe('showVictoryPanel', () => {
     const btn = container.querySelector('#victory-new-game-btn') as HTMLButtonElement;
     expect(btn.getAttribute('data-modal-initial-focus')).toBe('true');
   });
+
+  it('ignores retained New Game clicks after removal or replacement', () => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    try {
+      let calls = 0;
+      showVictoryPanel(container, {
+        winnerName: 'Egypt',
+        victoryType: 'Domination',
+        turn: 42,
+        onNewGame: () => { calls += 1; },
+      });
+      const staleBtn = container.querySelector<HTMLButtonElement>('#victory-new-game-btn')!;
+      showVictoryPanel(container, {
+        winnerName: 'Rome',
+        victoryType: 'Domination',
+        turn: 43,
+        onNewGame: () => {},
+      });
+      staleBtn.click();
+      expect(calls).toBe(0);
+    } finally {
+      container.remove();
+    }
+  });
 });

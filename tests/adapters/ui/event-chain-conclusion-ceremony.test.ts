@@ -57,4 +57,16 @@ describe('event-chain-conclusion-ceremony', () => {
     expect(document.querySelectorAll('#event-chain-conclusion-ceremony')).toHaveLength(1);
     expect(document.body.textContent).toContain('Austerity Reform');
   });
+
+  it('ignores retained controls after external removal or replacement', () => {
+    const onResolve = vi.fn();
+    const overlay = createEventChainConclusionCeremony(document.body, item(), { onResolve });
+    const button = overlay.querySelector<HTMLButtonElement>('[data-event-chain-conclusion-action="continue"]')!;
+
+    overlay.remove();
+    button.click();
+    overlay.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+
+    expect(onResolve).not.toHaveBeenCalled();
+  });
 });

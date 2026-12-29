@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { workingStateOf, type WorkingState } from '@/core/working-state';
-import { describe, it, vi, afterEach } from 'vitest';
+import { describe, expect, it, vi, afterEach } from 'vitest';
+import { createEspionageTargetPicker } from '@/adapters/ui/espionage-target-picker';
 import { createNewGame } from '@/engine/setup/game-state';
 import { EventBus } from '@/kernel/event-bus';
 import { createGameSession } from '@/application/game-session';
@@ -198,5 +199,41 @@ describe('the espionage target picker is viewer-safe (differential)', () => {
         discover(w, 'player', 'stranger-city');
       }),
     });
+  });
+
+  it('target picker deduplicates document-wide and ignores retained clicks after removal or replacement', () => {
+    const firstContainer = document.createElement('div');
+    const secondContainer = document.createElement('div');
+    document.body.append(firstContainer, secondContainer);
+    try {
+      const firstChoose = vi.fn();
+      const firstCancel = vi.fn();
+      const first = createEspionageTargetPicker(firstContainer, {
+        missionLabel: 'Cyber Attack',
+        mode: 'city',
+        targets: [{ civId: AI, civName: 'Rival', cityId: 'known-city', cityName: 'Knownville' }],
+        onChoose: firstChoose,
+        onCancel: firstCancel,
+      });
+      const staleTargetBtn = first.querySelector<HTMLButtonElement>('[data-target-city-id="known-city"]')!;
+      const staleCancelBtn = first.querySelector<HTMLButtonElement>('[data-target-picker-cancel="true"]')!;
+
+      createEspionageTargetPicker(secondContainer, {
+        missionLabel: 'Cyber Attack',
+        mode: 'city',
+        targets: [],
+        onChoose: vi.fn(),
+        onCancel: vi.fn(),
+      });
+
+      expect(document.querySelectorAll('#espionage-target-picker')).toHaveLength(1);
+      staleTargetBtn.click();
+      staleCancelBtn.click();
+      expect(firstChoose).not.toHaveBeenCalled();
+      expect(firstCancel).not.toHaveBeenCalled();
+    } finally {
+      firstContainer.remove();
+      secondContainer.remove();
+    }
   });
 });
