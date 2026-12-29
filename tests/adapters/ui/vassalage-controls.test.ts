@@ -5,6 +5,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { createDiplomacyPanel } from '@/adapters/ui/diplomacy-panel';
 import { EventBus } from '@/kernel/event-bus';
 import { applyDiplomaticAction, acceptDiplomaticRequest, rejectDiplomaticRequest } from '@/systems/diplomacy-system';
+import { PENDING_DIPLOMATIC_REQUEST_TTL_TURNS } from '@/systems/diplomacy-requests';
 import { makeVassalageFixture } from '../../systems/helpers/vassalage-fixture';
 import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 
@@ -53,6 +54,11 @@ describe('live vassalage diplomacy controls', () => {
     const h = harness(); h.render(); h.click('Offer Vassalage'); h.viewer('overlord'); h.click('Accept Vassalage');
     owned(h.state.civilizations, 'overlord').units = [];
     h.viewer('vassal'); h.click('Petition Independence');
+    expect(h.container.textContent).toContain('Awaiting');
+    expect(h.container.textContent).not.toContain('Petition Independence');
+    h.state.turn += PENDING_DIPLOMATIC_REQUEST_TTL_TURNS;
+    h.render();
+    h.click('Petition Independence');
     expect(h.container.textContent).toContain('Awaiting');
     h.viewer('third'); expect(h.container.textContent).not.toContain('Grant Independence');
     h.viewer('overlord'); h.click(grant ? 'Grant Independence' : 'Refuse — War');

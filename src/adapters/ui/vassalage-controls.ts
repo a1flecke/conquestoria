@@ -1,11 +1,16 @@
 import type { GameState } from '@/core/types';
 import type { DiplomacyPanelCallbacks } from '@/adapters/ui/diplomacy-panel';
 import { isDiplomaticRequestLive, PENDING_DIPLOMATIC_REQUEST_TTL_TURNS } from '@/systems/diplomacy-requests';
-import { canPetitionIndependence, getVassalageEligibility, VASSALAGE_TRIBUTE_RATE, VASSALAGE_PROTECTION_TURNS, VASSALAGE_PROTECTION_PENALTY } from '@/systems/diplomacy-vassal-rules';
+import { getVassalageEligibility, VASSALAGE_TRIBUTE_RATE, VASSALAGE_PROTECTION_TURNS, VASSALAGE_PROTECTION_PENALTY } from '@/systems/diplomacy-vassal-rules';
 import { createDiplomacyActionControls } from '@/adapters/ui/diplomacy-action-controls';
 
 /** Viewer-owned controls mounted by the live diplomacy panel. */
-export function createVassalageControls(state: GameState, otherId: string, callbacks: DiplomacyPanelCallbacks): HTMLElement {
+export function createVassalageControls(
+  state: GameState,
+  otherId: string,
+  callbacks: DiplomacyPanelCallbacks,
+  offers: { canPetitionIndependence: boolean },
+): HTMLElement {
   const box = document.createElement('section');
   box.dataset.role = 'vassalage-controls';
   box.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;font-size:12px;';
@@ -40,7 +45,7 @@ export function createVassalageControls(state: GameState, otherId: string, callb
       }
       text('Releasing this vassal ends tribute and protection peacefully and adds 40 treachery for abandoning your promise.');
       button('Release Vassal', () => callbacks.onAction(otherId, 'release_vassal'), { danger: true, confirmLabel: 'Confirm Release' });
-    } else if (!outgoing && canPetitionIndependence(state, viewerId)) {
+    } else if (offers.canPetitionIndependence) {
       text('Ask for independence. Refusal starts a war with your overlord and adds 20 treachery to your civilization.');
       button('Petition Independence', () => callbacks.onAction(otherId, 'petition_independence'));
     } else if (vassal === viewer && !outgoing) {

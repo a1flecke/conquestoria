@@ -61,7 +61,6 @@ import {
   removeWarResolutionRequestsForPair,
 } from '@/systems/diplomacy-requests';
 import {
-  canPetitionIndependence,
   getVassalageEligibility,
   hasActiveVassalage,
   isVassalBlocked,
@@ -80,6 +79,7 @@ import { buildViewerMilitaryIntel, estimatePerceivedCivStrength } from '@/system
 import {
   commitVassalageAgreement,
   defendVassal,
+  getIndependencePetitionEligibility,
   proposeIndependence,
   proposeVassalage,
   releaseVassal,
@@ -234,8 +234,7 @@ export function resolveDiplomaticAction(
     case 'offer_vassalage':
       return getVassalageEligibility(state, actorId, targetCivId).ok ? { ok: true } : deny('not-available');
     case 'petition_independence':
-      return hasActiveVassalage(state, actorId, targetCivId) && canPetitionIndependence(state, actorId)
-        ? { ok: true } : deny('not-available');
+      return getIndependencePetitionEligibility(state, actorId, targetCivId);
     case 'release_vassal':
     case 'defend_vassal':
       return hasActiveVassalage(state, targetCivId, actorId) ? { ok: true } : deny('not-available');
