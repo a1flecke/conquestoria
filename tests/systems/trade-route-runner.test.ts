@@ -9,6 +9,7 @@ import { getTradeRouteQuote, getRouteOperatingStatus, settleTradeRouteForCiv } f
 import { getTradeRouteEligibility } from '@/systems/trade-route-contract';
 import { getRouteLegRounds } from '@/systems/trade-route-travel';
 import { applyRouteControl, getRouteControlOptions } from '@/systems/trade-route-lifecycle';
+import { completeRouteLeg } from '@/systems/trade-route-runner';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 /**
@@ -368,6 +369,7 @@ describe('#1502 MR05b — a lost endpoint ends the route honestly', () => {
     const route = walking.marketplace!.tradeRoutes[0]!;
     expect(route.returnHomeCityId).toBe('alpha-fort');
     expect(caravanPosition(walking)).toEqual({ q: 1, r: 0 });
+    expect(completeRouteLeg(walking, route.id, 'trader-1')).toBe(walking);
 
     const arrived = advanceRouteRunners(withResetAllowance({ ...walking, turn: walking.turn + 1 }, 1), new EventBus());
 
@@ -375,6 +377,23 @@ describe('#1502 MR05b — a lost endpoint ends the route honestly', () => {
     expect(caravanPosition(arrived)).toEqual({ q: 0, r: 1 });
     expect(arrived.marketplace!.tradeRoutes).toHaveLength(0);
     expect(arrived.units['trader-1']!.committedToRouteId).toBeUndefined();
+  });
+
+  it('finishes recovery at the original home if it is owned again after the alternate home is destroyed', () => {
+    const state = makeState({
+      caravanPosition: { q: 1, r: 0 }, movement: 1, direction: 'inbound',
+      route: { returnHomeCityId: 'destroyed-alternate' },
+    });
+    const bus = new EventBus();
+    const ended: string[] = [];
+    bus.on('trade:route-ended', event => ended.push(event.routeId));
+
+    const home = advanceRouteRunners(withResetAllowance(state, 1), bus);
+
+    expect(caravanPosition(home)).toEqual({ q: 0, r: 0 });
+    expect(home.marketplace!.tradeRoutes).toHaveLength(0);
+    expect(home.units['trader-1']!.committedToRouteId).toBeUndefined();
+    expect(ended).toEqual(['route-1']);
   });
 
   it('holds a trader whose origin is lost and has no reachable alternative home', () => {
