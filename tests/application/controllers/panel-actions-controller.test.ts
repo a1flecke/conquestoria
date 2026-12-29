@@ -2103,8 +2103,14 @@ describe('PanelActionsController', () => {
       staleFlow.onConfirmLaunch('target');
       expect(fixtureValue(deps.session.getState().civilizations.player).strategicArsenal).toBe(2);
 
-      // 2. Duplicate confirmation in the active playthrough fires at most one strike.
+      // 2. Stale city-panel callback from launch-pt-1 cannot open a new launch flow in launch-pt-2.
       cityPanelOptions.onPrepareStrategicLaunch('silo');
+      expect(createStrategicLaunchFlow).toHaveBeenCalledTimes(1);
+
+      // 3. Reopening the city panel in the active playthrough deduplicates duplicate launch confirmations.
+      controller.openCityPanelForCity(fixtureValue(deps.session.getState().cities.silo));
+      const activeCityPanelOptions = mockedCallArg<{ onPrepareStrategicLaunch: (cityId: string) => void }>(createCityPanelView, 1, 3);
+      activeCityPanelOptions.onPrepareStrategicLaunch('silo');
       const activeFlow = mockedCallArg<{ onConfirmLaunch: (targetCityId: string) => void }>(createStrategicLaunchFlow, 1, 3);
       activeFlow.onConfirmLaunch('target');
       activeFlow.onConfirmLaunch('target');
@@ -2258,6 +2264,56 @@ describe('PanelActionsController', () => {
       } finally {
         promptSpy.mockRestore();
       }
+    });
+
+    it('ignores stale wonder, city-overview, and city-panel callbacks after replacement or playthrough change', () => {
+      const { state } = makeFixture('city-panel-stale-callbacks');
+      state.playthroughId = 'city-cb-1';
+      state.cities['city-a'] = makeCity('city-a');
+      state.cities['city-b'] = makeCity('city-b');
+      owned(state.civilizations, 'player').cities = ['city-a', 'city-b'];
+      const { deps, controller } = build(state);
+
+      // Wonder panel: reopening invalidates prior panel's callbacks.
+      controller.openWonderPanelForCityId('city-a');
+      const staleWonder = mockedCallArg<{ onStartBuild: (cityId: string, wonderId: string) => void; onClose: () => void }>(createWonderPanel, 0, 3);
+      controller.openWonderPanelForCityId('city-b');
+      vi.mocked(deps.getElementById).mockClear();
+      staleWonder.onClose();
+      staleWonder.onStartBuild('city-a', 'oracle-of-delphi');
+      expect(deps.getElementById).not.toHaveBeenCalledWith('wonder-panel');
+      expect(fixtureValue(deps.session.getState().cities['city-a']).productionQueue).toHaveLength(0);
+
+      // City overview panel: playthrough change invalidates prior callbacks.
+      controller.openCityOverviewPanel();
+      const staleOverview = mockedCallArg<{ onOpenCity: (cityId: string) => void; onAppeaseFaction: (cityId: string) => void }>(
+        createCityOverviewPanel,
+        0,
+        2,
+      );
+      deps.session.commit({ ...deps.session.getState(), playthroughId: 'city-cb-2' });
+      staleOverview.onOpenCity('city-a');
+      staleOverview.onAppeaseFaction('city-a');
+      expect(createCityPanelView).not.toHaveBeenCalled();
+      expect(deps.diplomacyActions.handleAppeaseFaction).not.toHaveBeenCalled();
+
+      // City panel: reopening for city-b invalidates city-a's build and close callbacks.
+      const viewA = { element: document.createElement('div'), update: vi.fn(), close: vi.fn() };
+      const viewB = { element: document.createElement('div'), update: vi.fn(), close: vi.fn() };
+      vi.mocked(createCityPanelView).mockReturnValueOnce(viewA).mockReturnValueOnce(viewB);
+      controller.openCityPanelForCity(fixtureValue(deps.session.getState().cities['city-a']));
+      const staleCityOpts = mockedCallArg<{ onBuild: (cityId: string, itemId: string) => unknown; onClose: () => void }>(
+        createCityPanelView,
+        0,
+        3,
+      );
+      controller.openCityPanelForCity(fixtureValue(deps.session.getState().cities['city-b']));
+      expect(viewA.close).toHaveBeenCalledTimes(1);
+
+      staleCityOpts.onClose();
+      staleCityOpts.onBuild('city-a', 'warrior');
+      expect(viewB.close).not.toHaveBeenCalled();
+      expect(fixtureValue(deps.session.getState().cities['city-a']).productionQueue).toHaveLength(0);
     });
   });
 });

@@ -261,4 +261,37 @@ describe('Pirate Waters panel', () => {
     expect(onPayTribute).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
   });
+
+  it('deduplicates across document containers and ignores retained filter clicks after close', () => {
+    const firstContainer = document.createElement('div');
+    const secondContainer = document.createElement('div');
+    document.body.append(firstContainer, secondContainer);
+    try {
+      const data = presentation();
+      data.history = [{ id: 'hist-1', factionName: 'The Red Wake', summary: 'Destroyed.', round: 12 }];
+      const callbacks = {
+        onClose: vi.fn(),
+        onSelectFaction: vi.fn(),
+        onSelectHistory: vi.fn(),
+        onFocus: vi.fn(),
+        onPayTribute: vi.fn(),
+        onHireFlotilla: vi.fn(),
+        onOpenAssault: vi.fn(),
+      };
+      const firstPanel = createPirateWatersPanel(firstContainer, data, callbacks);
+      const staleFilter = firstPanel.querySelector<HTMLButtonElement>('[data-pirate-filter="history"]')!;
+      const staleActiveBtn = firstPanel.querySelector<HTMLButtonElement>('[data-pirate-faction="pirate-1"]')!;
+
+      createPirateWatersPanel(secondContainer, data, callbacks);
+      expect(document.querySelectorAll('#pirate-waters-panel')).toHaveLength(1);
+      expect(firstContainer.querySelector('#pirate-waters-panel')).toBeNull();
+
+      staleFilter.click();
+      expect(staleFilter.getAttribute('aria-pressed')).toBe('false');
+      expect(staleActiveBtn.hidden).toBe(false);
+    } finally {
+      firstContainer.remove();
+      secondContainer.remove();
+    }
+  });
 });

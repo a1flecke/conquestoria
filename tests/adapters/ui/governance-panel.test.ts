@@ -300,11 +300,16 @@ describe('#928 createGovernancePanel — governors', () => {
 
     const closeBtn = secondPanel.querySelector<HTMLButtonElement>('[aria-label="Close"]')!;
     const secondAdopt = Array.from(secondPanel.querySelectorAll('button')).find(b => b.textContent === 'Adopt')!;
+    const policiesFilter = secondPanel.querySelector<HTMLButtonElement>('[data-governance-filter="policies"]')!;
+    const governorsSection = secondPanel.querySelector<HTMLElement>('[data-governance-section="governors"]')!;
     closeBtn.click();
     closeBtn.click();
     secondAdopt.click();
+    policiesFilter.click();
 
     expect(secondClose).toHaveBeenCalledTimes(1);
     expect(secondToggle).not.toHaveBeenCalled();
+    expect(policiesFilter.getAttribute('aria-pressed')).toBe('false');
+    expect(governorsSection.hidden).toBe(false);
   });
 });

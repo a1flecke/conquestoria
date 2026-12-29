@@ -3,6 +3,7 @@ import { buildPacingAudit } from '@/application/pacing-audit';
 
 export function createPacingDebugPanel(container: HTMLElement, _state: GameState): HTMLElement {
   container.querySelector('#pacing-debug-panel')?.remove();
+  document.getElementById('pacing-debug-panel')?.remove();
 
   const panel = document.createElement('div');
   panel.id = 'pacing-debug-panel';
@@ -15,6 +16,8 @@ export function createPacingDebugPanel(container: HTMLElement, _state: GameState
 
   const rows = buildPacingAudit();
   let showAll = false;
+  let wasConnected = false;
+  const isMounted = (): boolean => (wasConnected ? panel.isConnected : container.contains(panel));
 
   const showAllButton = document.createElement('button');
   showAllButton.type = 'button';
@@ -39,6 +42,7 @@ export function createPacingDebugPanel(container: HTMLElement, _state: GameState
   };
 
   showAllButton.addEventListener('click', () => {
+    if (showAll || !isMounted()) return;
     showAll = true;
     showAllButton.remove();
     renderRows();
@@ -47,5 +51,6 @@ export function createPacingDebugPanel(container: HTMLElement, _state: GameState
   renderRows();
 
   container.appendChild(panel);
+  wasConnected = panel.isConnected;
   return panel;
 }

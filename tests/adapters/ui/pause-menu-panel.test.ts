@@ -691,4 +691,37 @@ describe('pause menu keyboard and focus contract (#1459)', () => {
     await new Promise(resolve => setTimeout(resolve, 0));
     expect(onNewGame).toHaveBeenCalledTimes(1);
   });
+
+  it('deduplicates in detached containers and ignores retained settings, filter, and diagnostics clicks after close', async () => {
+    let resolveExport!: (value: { status: 'success' }) => void;
+    const onExportDiagnostics = vi.fn(() => new Promise<{ status: 'success' }>(resolve => { resolveExport = resolve; }));
+    const onChangeSuperweaponsPreference = vi.fn();
+    const container = document.createElement('div');
+
+    const firstPanel = showPauseMenu(container, makeCallbacks({ onExportDiagnostics, onChangeSuperweaponsPreference }));
+    const staleOffBtn = firstPanel.querySelector<HTMLButtonElement>('[data-superweapons-option="off"]')!;
+    const staleExportBtn = firstPanel.querySelector<HTMLButtonElement>('[data-pause-action="export-diagnostics"]')!;
+    const staleStatus = firstPanel.querySelector<HTMLElement>('[data-role="diagnostics-export-status"]')!;
+    const staleFilterBtn = firstPanel.querySelector<HTMLButtonElement>('[data-pause-filter="audio"]')!;
+
+    // Start export, then replace the panel in the same detached container.
+    staleExportBtn.click();
+    expect(onExportDiagnostics).toHaveBeenCalledTimes(1);
+
+    showPauseMenu(container, makeCallbacks());
+    expect(container.querySelectorAll('#pause-menu')).toHaveLength(1);
+
+    // Resolving the stale export must not update the detached status text.
+    resolveExport({ status: 'success' });
+    await flush();
+    expect(staleStatus.textContent).not.toBe('Diagnostics exported.');
+
+    // Retained clicks on stale controls must not invoke callbacks or mutate filter state.
+    staleOffBtn.click();
+    staleExportBtn.click();
+    staleFilterBtn.click();
+    expect(onChangeSuperweaponsPreference).not.toHaveBeenCalled();
+    expect(onExportDiagnostics).toHaveBeenCalledTimes(1);
+    expect(staleFilterBtn.getAttribute('aria-pressed')).toBe('false');
+  });
 });

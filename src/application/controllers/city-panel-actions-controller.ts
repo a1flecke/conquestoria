@@ -58,13 +58,18 @@ export function createCityPanelActionsController(
   }
 
   interface ActiveCityPanelSession {
-    readonly view: CityPanelView | undefined;
-    readonly isMounted: () => boolean;
-    readonly unsubscribe: () => void;
+    readonly viewerId: string;
+    readonly playthroughId: string | undefined;
+    readonly cityId: string;
+    view: CityPanelView | undefined;
+    isMounted: () => boolean;
+    unsubscribe: () => void;
   }
 
   let victoryProgressSession: ActiveVictoryProgressSession | null = null;
   let cityPanelSession: ActiveCityPanelSession | null = null;
+  let wonderGeneration = 0;
+  let overviewGeneration = 0;
 
   function closeCityPanel(): void {
     const active = cityPanelSession;
@@ -225,13 +230,38 @@ export function createCityPanelActionsController(
   }
 
   function openWonderPanelForCityId(selectedCityId: string): void {
-    if (!deps.session.getState().cities[selectedCityId]) return;
+    const opened = deps.session.getState();
+    if (!opened.cities[selectedCityId]) return;
+    const viewerId = opened.currentPlayer;
+    const playthroughId = opened.playthroughId;
 
     const openWonderPanel = () => {
+      const state = deps.session.getState();
+      if (state.currentPlayer !== viewerId || state.playthroughId !== playthroughId) {
+        deps.getElementById('wonder-panel')?.remove();
+        return;
+      }
+      const generation = ++wonderGeneration;
+      const closeIfCurrent = (): void => {
+        if (wonderGeneration !== generation) return;
+        wonderGeneration++;
+        deps.getElementById('wonder-panel')?.remove();
+      };
+      const guardCurrent = (): boolean => {
+        if (wonderGeneration !== generation) return false;
+        const live = deps.session.getState();
+        if (live.currentPlayer !== viewerId || live.playthroughId !== playthroughId) {
+          closeIfCurrent();
+          return false;
+        }
+        return true;
+      };
       deps.getElementById('wonder-panel')?.remove();
-      views.wonder(deps.uiLayer, deps.session.getState(), selectedCityId, {
+      views.wonder(deps.uiLayer, state, selectedCityId, {
         onStartBuild: (buildCityId, wonderId) => {
-          deps.session.commit(startLegendaryWonderBuild(deps.session.getState(), deps.session.getState().currentPlayer, buildCityId, wonderId, deps.bus));
+          if (!guardCurrent()) return;
+          const live = deps.session.getState();
+          deps.session.commit(startLegendaryWonderBuild(live, live.currentPlayer, buildCityId, wonderId, deps.bus));
           const targetCity = deps.session.getState().cities[buildCityId];
           if (targetCity) {
             const productionItemId = `legendary:${wonderId}`;
@@ -243,44 +273,61 @@ export function createCityPanelActionsController(
             openWonderPanel();
           }
         },
-        onClose: () => {
-          deps.getElementById('wonder-panel')?.remove();
-        },
+        onClose: closeIfCurrent,
       });
     };
     // Opening the panel lazily initialises its project records; publish only if that changed anything.
-    const initialized = initializeLegendaryWonderProjectsForCity(deps.session.getState(), deps.session.getState().currentPlayer, selectedCityId);
-    if (initialized !== deps.session.getState()) deps.session.commit(initialized);
+    const initialized = initializeLegendaryWonderProjectsForCity(opened, viewerId, selectedCityId);
+    if (initialized !== opened) deps.session.commit(initialized);
     openWonderPanel();
   }
 
   function openCityOverviewPanel(): void {
     deps.hud.closeDrawer();
+    const opening = deps.session.getState();
+    const viewerId = opening.currentPlayer;
+    const playthroughId = opening.playthroughId;
+    const generation = ++overviewGeneration;
+    const closeIfCurrent = (): void => {
+      if (overviewGeneration !== generation) return;
+      overviewGeneration++;
+      deps.getElementById('city-overview-panel')?.remove();
+    };
+    const guardCurrent = (): boolean => {
+      if (overviewGeneration !== generation) return false;
+      const live = deps.session.getState();
+      if (live.currentPlayer !== viewerId || live.playthroughId !== playthroughId) {
+        closeIfCurrent();
+        return false;
+      }
+      return true;
+    };
     const existing = deps.getElementById('city-overview-panel');
     if (existing) existing.remove();
-    views.overview(deps.uiLayer, deps.session.getState(), {
+    views.overview(deps.uiLayer, opening, {
       onOpenCity: (cityId) => {
-        const overview = deps.getElementById('city-overview-panel');
-        overview?.remove();
+        if (!guardCurrent()) return;
+        closeIfCurrent();
         const city = deps.session.getState().cities[cityId];
         if (city) openCityPanelForCity(city);
       },
       onFocusCity: (cityId) => {
-        deps.getElementById('city-overview-panel')?.remove();
+        if (!guardCurrent()) return;
+        closeIfCurrent();
         const city = deps.session.getState().cities[cityId];
         if (city) deps.renderLoop.camera.centerOn(city.position);
       },
       onAppeaseFaction: (cityId) => {
+        if (!guardCurrent()) return;
         deps.diplomacyActions.handleAppeaseFaction(cityId);
         openCityOverviewPanel(); // re-render with updated unrest/gold state
       },
       onConcedeToMovement: (cityId) => {
+        if (!guardCurrent()) return;
         deps.diplomacyActions.handleConcedeToMovement(cityId);
         openCityOverviewPanel(); // re-render with updated unrest/gold state
       },
-      onClose: () => {
-        deps.getElementById('city-overview-panel')?.remove();
-      },
+      onClose: closeIfCurrent,
     });
   }
 
@@ -315,9 +362,34 @@ export function createCityPanelActionsController(
     const openedState = deps.session.getState();
     const viewerId = openedState.currentPlayer;
     const openingPlaythroughId = openedState.playthroughId;
+    const activeSession: ActiveCityPanelSession = {
+      viewerId,
+      playthroughId: openingPlaythroughId,
+      cityId: city.id,
+      view: undefined,
+      isMounted: () => false,
+      unsubscribe: () => {},
+    };
+    cityPanelSession = activeSession;
+    const guardCitySession = (): boolean => {
+      if (cityPanelSession !== activeSession) return false;
+      const live = deps.session.getState();
+      const liveCity = live.cities[city.id];
+      if (
+        live.currentPlayer !== viewerId
+        || live.playthroughId !== openingPlaythroughId
+        || !liveCity
+        || liveCity.owner !== viewerId
+      ) {
+        closeCityPanel();
+        return false;
+      }
+      return true;
+    };
     const view = views.cityPanel(deps.uiLayer, city, openedState, {
       art: deps.art,
       onBuild: (cityId, itemId) => {
+        if (!guardCitySession()) return;
         const targetCity = deps.session.getState().cities[cityId];
         if (!targetCity) return;
         const result = enqueueCityProduction(deps.session.getState(), cityId, itemId);
@@ -330,6 +402,7 @@ export function createCityPanelActionsController(
         return deps.session.getState();
       },
       onPrepareStrategicLaunch: (cityId: string) => {
+        if (!guardCitySession()) return;
         const opened = deps.session.getState();
         const launchingCity = opened.cities[cityId];
         if (!launchingCity || launchingCity.owner !== opened.currentPlayer) return;
@@ -371,6 +444,7 @@ export function createCityPanelActionsController(
         });
       },
       onMoveQueueItem: (cityId, fromIndex, toIndex) => {
+        if (!guardCitySession()) return;
         const targetCity = deps.session.getState().cities[cityId];
         if (!targetCity) return;
         const result = reorderCityProductionCommand(
@@ -390,6 +464,7 @@ export function createCityPanelActionsController(
         return deps.session.getState();
       },
       onRemoveQueueItem: (cityId, index) => {
+        if (!guardCitySession()) return;
         const targetCity = deps.session.getState().cities[cityId];
         if (!targetCity) return;
         const result = removeCityProductionCommand(
@@ -408,15 +483,18 @@ export function createCityPanelActionsController(
         return deps.session.getState();
       },
       onOpenWonderPanel: (selectedCityId) => {
+        if (!guardCitySession()) return;
         openWonderPanelForCityId(selectedCityId);
       },
       onSetCityFocus: (cityId, focus) => {
+        if (!guardCitySession()) return;
         const result = assignCityFocus(deps.session.getState(), cityId, focus);
         deps.session.commit(result.state);
         deps.showNotification(`${requireIndex(deps.session.getState().cities, cityId).name} reassigned citizens for ${focus} focus.`, 'info');
         return deps.session.getState();
       },
       onToggleWorkedTile: (cityId, coord, worked) => {
+        if (!guardCitySession()) return;
         const result = setCityWorkedTile(deps.session.getState(), cityId, coord, worked);
         deps.session.commit(result.state);
         if (!result.changed && result.reason === 'claimed') {
@@ -424,12 +502,28 @@ export function createCityPanelActionsController(
         }
         return deps.session.getState();
       },
-      onClose: () => closeCityPanel(),
-      onTip: (message) => { deps.showNotification(message, 'info'); },
-      onSelectUnit: (unitId) => deps.selectionController.selectUnit(unitId),
-      onRouteControl: (routeId, action) => controlTradeRoute(deps, routeId, action),
-      onEstablishRoute: deps.diplomacyActions.handleEstablishRoute,
+      onClose: () => {
+        if (cityPanelSession !== activeSession) return;
+        closeCityPanel();
+      },
+      onTip: (message) => {
+        if (!guardCitySession()) return;
+        deps.showNotification(message, 'info');
+      },
+      onSelectUnit: (unitId) => {
+        if (!guardCitySession()) return;
+        deps.selectionController.selectUnit(unitId);
+      },
+      onRouteControl: (routeId, action) => {
+        if (!guardCitySession()) return;
+        controlTradeRoute(deps, routeId, action);
+      },
+      onEstablishRoute: (caravanUnitId) => {
+        if (!guardCitySession()) return;
+        deps.diplomacyActions.handleEstablishRoute(caravanUnitId);
+      },
       onPrevCity: () => {
+        if (!guardCitySession()) return;
         const cities = deps.currentCiv().cities;
         if (cities.length <= 1) return;
         const currentIdx = cities.indexOf(city.id);
@@ -438,6 +532,7 @@ export function createCityPanelActionsController(
         if (prevCity) openCityPanelForCity(prevCity);
       },
       onNextCity: () => {
+        if (!guardCitySession()) return;
         const cities = deps.currentCiv().cities;
         if (cities.length <= 1) return;
         const currentIdx = cities.indexOf(city.id);
@@ -446,6 +541,7 @@ export function createCityPanelActionsController(
         if (nextCity) openCityPanelForCity(nextCity);
       },
       onUpgradeUnit: (unitId) => {
+        if (!guardCitySession()) return;
         const unit = deps.session.getState().units[unitId];
         if (!unit || unit.owner !== deps.session.getState().currentPlayer) return;
         const targetType = TRAINABLE_UNITS.find(entry => entry.type === unit.type)?.upgradesTo;
@@ -457,12 +553,14 @@ export function createCityPanelActionsController(
         }
       },
       onSetIdleProduction: (cityId, mode) => {
+        if (!guardCitySession()) return;
         const targetCity = deps.session.getState().cities[cityId];
         if (!targetCity) return;
         deps.session.commit(withCity(deps.session.getState(), setIdleProduction(targetCity, mode)));
         return deps.session.getState();
       },
       onRushBuyActiveProduction: (cityId, expectedOccurrence) => {
+        if (!guardCitySession()) return deps.session.getState();
         const state = deps.session.getState();
         const result = rushBuyActiveProduction(
           state,
@@ -480,9 +578,16 @@ export function createCityPanelActionsController(
         deps.showNotification(`${cityName}: rush bought ${result.label} for ${result.cost} gold.`, 'success');
         return deps.session.getState();
       },
-      onAppeaseFaction: (cityId) => deps.diplomacyActions.handleAppeaseFaction(cityId),
-      onConcedeToMovement: (cityId) => deps.diplomacyActions.handleConcedeToMovement(cityId),
+      onAppeaseFaction: (cityId) => {
+        if (!guardCitySession()) return deps.session.getState();
+        return deps.diplomacyActions.handleAppeaseFaction(cityId);
+      },
+      onConcedeToMovement: (cityId) => {
+        if (!guardCitySession()) return deps.session.getState();
+        return deps.diplomacyActions.handleConcedeToMovement(cityId);
+      },
       onSetCityLevy: (cityId, enabled) => {
+        if (!guardCitySession()) return deps.session.getState();
         const targetCity = deps.session.getState().cities[cityId];
         if (!targetCity) return deps.session.getState();
         const result = setCityLevy(deps.session.getState(), {
@@ -502,6 +607,7 @@ export function createCityPanelActionsController(
         return deps.session.getState();
       },
       onQuarantineCrisis: (crisisId, cityId) => {
+        if (!guardCitySession()) return deps.session.getState();
         const result = applyQuarantine(deps.session.getState(), crisisId, cityId);
         if (!result.ok) {
           deps.showNotification(result.message, 'warning');
@@ -512,6 +618,7 @@ export function createCityPanelActionsController(
         return deps.session.getState();
       },
       onRemedyCrisis: (crisisId, cityId) => {
+        if (!guardCitySession()) return deps.session.getState();
         const result = applyRemedy(deps.session.getState(), crisisId, cityId);
         if (!result.ok) {
           deps.showNotification(result.message, 'warning');
@@ -522,6 +629,7 @@ export function createCityPanelActionsController(
         return deps.session.getState();
       },
       onEmpireContainment: (crisisId) => {
+        if (!guardCitySession()) return deps.session.getState();
         const result = applyEmpireContainment(deps.session.getState(), crisisId, deps.bus);
         if (!result.ok) {
           deps.showNotification(result.message, 'warning');
@@ -534,10 +642,12 @@ export function createCityPanelActionsController(
         return deps.session.getState();
       },
       onFindResources: (highlights, toasts) => {
+        if (!guardCitySession()) return;
         deps.renderLoop.setHighlights(highlights.map(coord => ({ coord, type: 'worker-buildable' as const })));
         for (const t of toasts) deps.showNotification(t.message, t.type);
       },
       onChooseCircularManufacturingMaterial: (material) => {
+        if (!guardCitySession()) return;
         try {
           deps.session.commit(chooseCircularManufacturingMaterial(deps.session.getState(), deps.session.getState().currentPlayer, material));
         } catch (error) {
@@ -549,26 +659,27 @@ export function createCityPanelActionsController(
         if (refreshedCity) openCityPanelForCity(refreshedCity);
       },
     }) as CityPanelView | undefined;
-    const activeSession: ActiveCityPanelSession = {
-      view,
-      isMounted: createPanelMountProbe(deps.uiLayer, () => view?.element),
-      unsubscribe: deps.session.subscribe(next => {
-        if (cityPanelSession !== activeSession) return;
-        const current = next.cities[city.id];
-        if (
-          !activeSession.isMounted()
-          || next.currentPlayer !== viewerId
-          || next.playthroughId !== openingPlaythroughId
-          || !current
-          || current.owner !== viewerId
-        ) {
-          closeCityPanel();
-          return;
-        }
-        activeSession.view?.update(next);
-      }),
-    };
-    cityPanelSession = activeSession;
+    if (cityPanelSession !== activeSession) {
+      view?.close();
+      return;
+    }
+    activeSession.view = view;
+    activeSession.isMounted = createPanelMountProbe(deps.uiLayer, () => view?.element);
+    activeSession.unsubscribe = deps.session.subscribe(next => {
+      if (cityPanelSession !== activeSession) return;
+      const current = next.cities[city.id];
+      if (
+        !activeSession.isMounted()
+        || next.currentPlayer !== viewerId
+        || next.playthroughId !== openingPlaythroughId
+        || !current
+        || current.owner !== viewerId
+      ) {
+        closeCityPanel();
+        return;
+      }
+      activeSession.view?.update(next);
+    });
   }
 
   // `cross` is part of the shared handle's contract; the city group currently
