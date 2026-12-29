@@ -1,6 +1,7 @@
 import type { WorkingState } from '@/core/working-state';
 import type { Draft } from '@/kernel/immutability';
 import { rolling31Signed } from '@/kernel/deterministic-hash';
+import { createInitialSimulationRngState } from '@/kernel/simulation-rng';
 import type {
   Civilization,
   Unit,
@@ -596,6 +597,7 @@ export function createNewGame(
     era: 1,
     saveSchemaVersion: CURRENT_SAVE_SCHEMA_VERSION,
     commandSequence: 0,
+    rngState: createInitialSimulationRngState(),
     dominationIntel: {},
     gameId: createGameId(gameSeed),
     playthroughId: createPlaythroughId(gameSeed),
@@ -795,6 +797,7 @@ export function createHotSeatGame(
     era: 1,
     saveSchemaVersion: CURRENT_SAVE_SCHEMA_VERSION,
     commandSequence: 0,
+    rngState: createInitialSimulationRngState(),
     dominationIntel: {},
     gameId: createGameId(gameSeed),
     playthroughId: createPlaythroughId(gameSeed),

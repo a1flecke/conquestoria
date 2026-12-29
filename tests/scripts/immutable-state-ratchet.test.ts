@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { canUnitAttackTarget } from '@/systems/attack-targeting';
 import { previewUnitCityBombardment, resolveUnitCityBombardment } from '@/systems/city-bombardment-system';
 import { parseSaveFile, serializeSaveFile } from '@/adapters/storage/save-file-transfer';
+import { compareCanonicalKey } from '@/kernel/canonical-serialization';
 import { createNewGame } from '@/engine/setup/game-state';
 import { workingStateOf } from '@/core/working-state';
 import { createUnit } from '@/systems/unit-lifecycle';
@@ -724,7 +725,7 @@ describe('#2454 M0.2 baseline coupling report reconciliation and witnesses', () 
     }
   });
 
-  it('tracks Witness W6: M1.1 (#2455) adds the versioned outer envelope while payload key order stays insertion-ordered until M1.2 (#2456)', () => {
+  it('verifies Witness W6 resolved: M1.1 (#2455) adds the versioned outer envelope and M1.2 (#2456) canonicalizes unordered payload dictionaries', () => {
     const base = createNewGame({ civType: 'generic', mapSize: 'small', opponentCount: 1, seed: 'm02-w6', gameTitle: 'm02-w6' });
     const raw = serializeSaveFile(base);
     const parsedObj = JSON.parse(raw) as Record<string, unknown>;
@@ -732,10 +733,16 @@ describe('#2454 M0.2 baseline coupling report reconciliation and witnesses', () 
     expect(parsedObj).toHaveProperty('checksum');
     expect(parsedObj).toHaveProperty('turn', base.turn);
 
+    // Permuting unordered `units` insertion order now produces identical canonical bytes.
+    const reversedUnits = Object.fromEntries(Object.entries(base.units).reverse());
+    const permutedRaw = serializeSaveFile({ ...base, units: reversedUnits });
+    expect(permutedRaw).toBe(raw);
+
     const parsed = parseSaveFile(raw);
     expect(parsed.status).toBe('success');
     if (parsed.status === 'success') {
-      expect(Object.keys(parsed.state.units)).toEqual(Object.keys(base.units));
+      const sortedUnitKeys = Object.keys(base.units).sort(compareCanonicalKey);
+      expect(Object.keys(parsed.state.units)).toEqual(sortedUnitKeys);
     }
   });
 });

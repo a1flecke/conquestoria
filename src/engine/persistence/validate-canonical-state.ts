@@ -2,6 +2,7 @@ import type { GameState } from './migrations/types';
 import type { PendingDiplomaticRequest } from '@/core/types/diplomacy';
 import type { NotificationLog } from '@/core/notification-log';
 import type { PirateState } from '@/core/pirate-state';
+import { isValidSimulationRngState, type SimulationRngState } from '@/kernel/simulation-rng';
 import { isNonNegativeInteger, isRecord } from '@/kernel/guards';
 import {
   collectGameStateViolations,
@@ -19,6 +20,7 @@ import { CURRENT_SAVE_SCHEMA_VERSION } from './save-schema-version';
 export type CanonicalGameState = GameState & {
   readonly saveSchemaVersion: number;
   readonly commandSequence: number;
+  readonly rngState: SimulationRngState;
   readonly gameId: string;
   readonly playthroughId: string;
   readonly gameTitle: string;
@@ -44,6 +46,9 @@ function collectBoundaryFieldProblems(state: GameState): string[] {
   }
   if (!isNonNegativeInteger(state.commandSequence)) {
     problems.push(`commandSequence must be a non-negative integer (got ${String(state.commandSequence)})`);
+  }
+  if (!isValidSimulationRngState(state.rngState)) {
+    problems.push('rngState must be a valid version-1 SimulationRngState');
   }
   if (!isNonNegativeInteger(state.turn)) {
     problems.push(`turn must be a non-negative integer (got ${String(state.turn)})`);

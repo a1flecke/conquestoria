@@ -15,6 +15,7 @@ import type {
 import type { OpponentChallenge } from '@/core/types/ai';
 import type { WorkingState } from '@/core/working-state';
 import { rolling31Signed } from '@/kernel/deterministic-hash';
+import { createInitialSimulationRngState } from '@/kernel/simulation-rng';
 import { emptyIdCounters } from '@/kernel/id-counters';
 import type { Draft } from '@/kernel/immutability';
 import { CURRENT_SAVE_SCHEMA_VERSION } from '@/engine/persistence/save-schema-version';
@@ -216,6 +217,7 @@ export function createMicroBoard(options: MicroBoardOptions = {}): WorkingState 
     era: options.era ?? 1,
     saveSchemaVersion: CURRENT_SAVE_SCHEMA_VERSION,
     commandSequence: 0,
+    rngState: createInitialSimulationRngState(),
     dominationIntel: {},
     // The id a real game derives from this seed, so seeded draws match one made from it.
     gameId: `game-${Math.abs(rolling31Signed(seed)) || 1}`,

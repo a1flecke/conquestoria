@@ -2,7 +2,7 @@
   "turns": [
     {
       "state": {
-        "__whole": "cd6774e64726",
+        "__whole": "d33e3ee8e8bf",
         "activeEventChains": "e5c153358a49",
         "autonomyByCiv": "95313c912b48",
         "barbarianCampPressure": "44136fa355b3",
@@ -57,8 +57,9 @@
         "pirates": "188fc33cba3b",
         "religions": "44136fa355b3",
         "resurgentCampCooldownByCivLandmass": "ffd915fe50e9",
+        "rngState": "5a194f003f2b",
         "rogueElephantHosts": "44136fa355b3",
-        "saveSchemaVersion": "44cb730c4204",
+        "saveSchemaVersion": "71ee45a3c0db",
         "settings": "666ce98eb188",
         "stampedes": "f938dcbe9a26",
         "startPlacementMode": "61eb5aa337d3",
@@ -77,7 +78,7 @@
     },
     {
       "state": {
-        "__whole": "99bb5cbb41e3",
+        "__whole": "7360ca3bdd14",
         "activeEventChains": "4ce55a23983b",
         "autonomyByCiv": "95313c912b48",
         "barbarianCampPressure": "44136fa355b3",
@@ -132,8 +133,9 @@
         "pirates": "188fc33cba3b",
         "religions": "44136fa355b3",
         "resurgentCampCooldownByCivLandmass": "ffd915fe50e9",
+        "rngState": "5a194f003f2b",
         "rogueElephantHosts": "44136fa355b3",
-        "saveSchemaVersion": "44cb730c4204",
+        "saveSchemaVersion": "71ee45a3c0db",
         "settings": "666ce98eb188",
         "stampedes": "d617db7fd235",
         "startPlacementMode": "61eb5aa337d3",
@@ -152,7 +154,7 @@
     },
     {
       "state": {
-        "__whole": "cc7d4027a872",
+        "__whole": "df56dd2c4600",
         "activeEventChains": "6e262c6d14d8",
         "autonomyByCiv": "95313c912b48",
         "barbarianCampPressure": "44136fa355b3",
@@ -207,8 +209,9 @@
         "pirates": "188fc33cba3b",
         "religions": "44136fa355b3",
         "resurgentCampCooldownByCivLandmass": "ffd915fe50e9",
+        "rngState": "5a194f003f2b",
         "rogueElephantHosts": "44136fa355b3",
-        "saveSchemaVersion": "44cb730c4204",
+        "saveSchemaVersion": "71ee45a3c0db",
         "settings": "666ce98eb188",
         "stampedes": "bf026c3713b9",
         "startPlacementMode": "61eb5aa337d3",
