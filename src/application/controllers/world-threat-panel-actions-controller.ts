@@ -48,6 +48,7 @@ export function createWorldThreatPanelActionsController(
     readonly observer: MutationObserver | null;
   }
   let activePirateWaters: ActivePirateWatersSession | null = null;
+  let pirateWatersGeneration = 0;
   let activePirateAssaultPanel: HTMLElement | undefined;
   let activeNetworkIntentPanel: HTMLElement | undefined;
   let activeNetworkPanel: HTMLElement | undefined;
@@ -58,6 +59,7 @@ export function createWorldThreatPanelActionsController(
   }
 
   function closePirateWaters(): void {
+    pirateWatersGeneration++;
     const current = activePirateWaters;
     clearPirateWatersObserver();
     current?.panel?.remove();
@@ -72,13 +74,32 @@ export function createWorldThreatPanelActionsController(
     } else if (focus?.historyId) {
       deps.selection.setPirateSelection(null, focus.historyId);
     }
+    const opened = deps.session.getState();
+    const viewerId = opened.currentPlayer;
+    const playthroughId = opened.playthroughId;
 
     const renderPanel = (): void => {
-      const base = getPirateWatersPresentation(deps.session.getState(), deps.session.getState().currentPlayer);
+      const state = deps.session.getState();
+      if (state.currentPlayer !== viewerId || state.playthroughId !== playthroughId) {
+        if (activePirateWaters) closePirateWaters();
+        return;
+      }
+      const base = getPirateWatersPresentation(state, viewerId);
       if (!base.available) {
         if (activePirateWaters) closePirateWaters();
         return;
       }
+      const renderGeneration = ++pirateWatersGeneration;
+      const isRenderCurrent = (): boolean => {
+        if (pirateWatersGeneration !== renderGeneration) return false;
+        const live = deps.session.getState();
+        return live.currentPlayer === viewerId && live.playthroughId === playthroughId;
+      };
+      const guardCurrent = (): boolean => {
+        if (isRenderCurrent()) return true;
+        if (pirateWatersGeneration === renderGeneration) closePirateWaters();
+        return false;
+      };
       const { factionId: selectedPirateFactionId, historyId: selectedPirateHistoryId } = deps.selection.getPirateSelection();
       const factionId = selectedPirateFactionId && base.factions.some(faction => faction.factionId === selectedPirateFactionId)
         ? selectedPirateFactionId
@@ -103,29 +124,42 @@ export function createWorldThreatPanelActionsController(
       // DOM node so switching factions/history does not fire external-close cleanup.
       clearPirateWatersObserver();
       views.pirateWaters(deps.uiLayer, presentation, {
-        onClose: closePirateWaters,
+        onClose: () => {
+          if (pirateWatersGeneration !== renderGeneration) return;
+          closePirateWaters();
+        },
         onSelectFaction: nextFactionId => {
+          if (!guardCurrent()) return;
           deps.selection.setPirateSelection(nextFactionId, null);
           renderPanel();
         },
         onSelectHistory: nextHistoryId => {
+          if (!guardCurrent()) return;
           deps.selection.setPirateSelection(null, nextHistoryId);
           renderPanel();
         },
-        onFocus: deps.focusPirateTarget,
+        onFocus: target => {
+          if (!guardCurrent()) return;
+          deps.focusPirateTarget(target);
+        },
         onPayTribute: faction => {
-          const result = payPirateTribute(deps.session.getState(), faction, deps.session.getState().currentPlayer);
+          if (!guardCurrent()) return;
+          const live = deps.session.getState();
+          const result = payPirateTribute(live, faction, live.currentPlayer);
           deps.applyPirateActionResult(result, 'Pirate tribute paid.');
           renderPanel();
           return result;
         },
         onHireFlotilla: (faction, targetId) => {
-          const result = hirePirateFlotilla(deps.session.getState(), faction, deps.session.getState().currentPlayer, targetId);
+          if (!guardCurrent()) return;
+          const live = deps.session.getState();
+          const result = hirePirateFlotilla(live, faction, live.currentPlayer, targetId);
           deps.applyPirateActionResult(result, 'Pirate flotilla hired.');
           renderPanel();
           return result;
         },
         onOpenAssault: faction => {
+          if (!guardCurrent()) return;
           const selectedUnitId = deps.selection.getSelectedUnitId();
           if (selectedUnitId) {
             const pending = preparePirateHeadquartersAssault(deps.session.getState(), faction, selectedUnitId);
@@ -139,10 +173,12 @@ export function createWorldThreatPanelActionsController(
           deps.showNotification('Select an adjacent available naval combat unit to assault this enclave.', 'info');
         },
       });
+      if (pirateWatersGeneration !== renderGeneration) return;
       const panel = deps.uiLayer.querySelector<HTMLElement>('#pirate-waters-panel') ?? undefined;
       let observer: MutationObserver | null = null;
       if (panel && typeof MutationObserver === 'function') {
         observer = new MutationObserver(() => {
+          if (pirateWatersGeneration !== renderGeneration) return;
           if (!deps.uiLayer.contains(panel)) {
             closePirateWaters();
           }

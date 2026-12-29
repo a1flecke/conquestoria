@@ -34,8 +34,29 @@ export function createEspionagePanelActionsController(
   cross: PanelActionsCrossCalls,
 ): EspionagePanelActionsController {
   const views = deps.panelViews.espionage;
+  let espionageGeneration = 0;
+
   function openEspionagePanel(): void {
     deps.hud.closeDrawer();
+    const opening = deps.session.getState();
+    const viewerId = opening.currentPlayer;
+    const playthroughId = opening.playthroughId;
+    const generation = ++espionageGeneration;
+    const closeIfCurrent = (): void => {
+      if (espionageGeneration !== generation) return;
+      espionageGeneration++;
+      deps.getElementById('espionage-panel')?.remove();
+    };
+    const isSessionCurrent = (): boolean => {
+      if (espionageGeneration !== generation) return false;
+      const live = deps.session.getState();
+      return live.currentPlayer === viewerId && live.playthroughId === playthroughId;
+    };
+    const guardSession = (): boolean => {
+      if (isSessionCurrent()) return true;
+      closeIfCurrent();
+      return false;
+    };
     const chooseFriendlyCityTarget = (): { cityId: string; position: HexCoord } | null => {
       const choices = deps.currentCiv().cities
         .map(cityId => deps.session.getState().cities[cityId])
@@ -48,7 +69,7 @@ export function createEspionagePanelActionsController(
         `Choose friendly city by id:\n${choices.map(city => city.id).join('\n')}`,
         requireIndex(choices, 0).id,
       );
-      if (!selection) return null;
+      if (!selection || !guardSession()) return null;
       const city = deps.session.getState().cities[selection];
       if (!city || city.owner !== deps.session.getState().currentPlayer) {
         deps.showNotification('Invalid defensive target.', 'warning');
@@ -89,17 +110,19 @@ export function createEspionagePanelActionsController(
       return window.prompt(`Choose mission:\n${missions.join('\n')}`, missions[0]) as SpyMissionType | null;
     };
 
-    deps.uiLayer.appendChild(views.panel(deps.session.getState(), {
-      onClose: () => deps.getElementById('espionage-panel')?.remove(),
+    deps.uiLayer.appendChild(views.panel(opening, {
+      onClose: closeIfCurrent,
       onShowCaptureChoice: (spyId, spyOwner) => {
+        if (!guardSession()) return;
         // The verdict dialog is the decision surface; close the panel rather than leave a stale
         // captured-agent row behind after the player chooses expel/execute/interrogate.
-        deps.getElementById('espionage-panel')?.remove();
+        closeIfCurrent();
         deps.showEspionageCaptureChoice(spyId, spyOwner);
       },
       onAssignDefensive: (spyId) => {
+        if (!guardSession()) return;
         const target = chooseFriendlyCityTarget();
-        if (!target) return;
+        if (!target || !guardSession()) return;
         const currentPlayer = deps.session.getState().currentPlayer;
         const unit = deps.session.getState().units[spyId];
         const nextEspionage = {
@@ -114,19 +137,22 @@ export function createEspionagePanelActionsController(
         deps.showNotification(`Spy embedded in ${cityName}. Counter-intelligence boosted.`, 'info');
       },
       onStartMission: (spyId) => {
+        if (!guardSession()) return;
         const spy = deps.session.getState().espionage?.[deps.session.getState().currentPlayer]?.spies[spyId];
         if (!spy) {
           deps.showNotification(START_MISSION_FAILURE_MESSAGES['spy-not-found'], 'warning');
           return;
         }
         const mission = chooseMission(spyId);
-        if (!mission) return;
+        if (!mission || !guardSession()) return;
         const finishStart = (targetCivId: string | undefined, targetCityId: string | undefined): void => {
-          const currentPlayer = deps.session.getState().currentPlayer;
+          const live = deps.session.getState();
+          if (live.currentPlayer !== viewerId || live.playthroughId !== playthroughId) return;
+          const currentPlayer = live.currentPlayer;
           // Revalidate against the live state: the choices above can outlive the spy's status (#1222)
           // and the target's eligibility (#1780).
           const started = startMissionForCiv(
-            deps.session.getState(), currentPlayer, spyId, mission, deps.currentCivDef()?.bonusEffect, targetCivId, targetCityId,
+            live, currentPlayer, spyId, mission, deps.currentCivDef()?.bonusEffect, targetCivId, targetCityId,
           );
           if (!started.ok) {
             deps.showNotification(START_MISSION_FAILURE_MESSAGES[started.reason], 'warning');
@@ -143,7 +169,8 @@ export function createEspionagePanelActionsController(
           deps.showNotification(`Mission ${mission} started.`, 'info');
         };
         if (missionRequiresPlacedSpy(mission)) {
-          finishStart(spy.targetCivId ?? undefined, spy.targetCityId ?? undefined);
+          const liveSpy = deps.session.getState().espionage?.[viewerId]?.spies[spyId];
+          finishStart(liveSpy?.targetCivId ?? undefined, liveSpy?.targetCityId ?? undefined);
           return;
         }
         // #1780: a remote mission may only be aimed at what this player has earned: met empires
@@ -178,6 +205,7 @@ export function createEspionagePanelActionsController(
         });
       },
       onRecall: (spyId) => {
+        if (!guardSession()) return;
         const currentPlayer = deps.session.getState().currentPlayer;
         deps.session.commit({
           ...deps.session.getState(),
@@ -187,6 +215,7 @@ export function createEspionagePanelActionsController(
         deps.showNotification('Spy recalled.', 'info');
       },
       onDebriefAgent: (spyId) => {
+        if (!guardSession()) return;
         const state = deps.session.getState();
         const currentPlayer = state.currentPlayer;
         const result = startDebrief(requireIndex(state.espionage!, currentPlayer), spyId, state.turn);
@@ -199,6 +228,7 @@ export function createEspionagePanelActionsController(
         deps.showNotification(`Debrief started. The spy will stand down for ${DEBRIEF_TURNS} turns while it is checked.`, 'info');
       },
       onExfiltrate: (spyId) => {
+        if (!guardSession()) return;
         const ownerEsp = deps.session.getState().espionage?.[deps.session.getState().currentPlayer];
         const spy = ownerEsp?.spies[spyId];
         if (!spy || spy.status !== 'stationed') return;
@@ -231,6 +261,7 @@ export function createEspionagePanelActionsController(
         deps.showNotification('Spy exfiltrated. Available again in 8 turns.', 'info');
       },
       onToggleCooldownMode: (spyId) => {
+        if (!guardSession()) return;
         const civEsp = deps.session.getState().espionage?.[deps.session.getState().currentPlayer];
         const spy = civEsp?.spies[spyId];
         if (!spy || spy.status !== 'cooldown') return;
@@ -250,6 +281,7 @@ export function createEspionagePanelActionsController(
         deps.router.open('espionage');
       },
       onUnembed: (spyId) => {
+        if (!guardSession()) return;
         const ownerEsp = deps.session.getState().espionage?.[deps.session.getState().currentPlayer];
         const spy = ownerEsp?.spies[spyId];
         if (!spy || spy.status !== 'embedded' || !spy.targetCityId) return;
@@ -276,6 +308,7 @@ export function createEspionagePanelActionsController(
         deps.showNotification(`Spy recalled from ${city.name}. Available in 5 turns.`, 'info');
       },
       onSweep: (spyId) => {
+        if (!guardSession()) return;
         const result = runCounterIntelSweep(deps.session.getState(), deps.session.getState().currentPlayer, spyId, deps.bus);
         if (!result.ok) {
           deps.showNotification(SWEEP_DENIAL_MESSAGES[result.reason], 'warning');

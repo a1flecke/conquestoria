@@ -193,4 +193,20 @@ describe('AnimationSystem camera tracking', () => {
     animations.advance(start + 500);
     expect(onComplete).not.toHaveBeenCalled();
   });
+
+  it('aborts remaining completion callbacks when an earlier callback calls clear()', () => {
+    const animations = new AnimationSystem();
+    const coord = { q: 1, r: 1 };
+    const secondComplete = vi.fn();
+    const start = performance.now();
+    animations.add('combat-flash', 100, { coord }, () => {
+      animations.clear();
+    });
+    animations.add('disembark-flash', 100, { coord }, secondComplete);
+
+    animations.advance(start + 200);
+
+    expect(secondComplete).not.toHaveBeenCalled();
+    expect(animations.hasActive()).toBe(false);
+  });
 });

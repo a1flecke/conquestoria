@@ -475,19 +475,27 @@ describe('PanelActionsController', () => {
         onMarkRead: (id: string) => void;
       }>(createNotificationLogPanel, 0, 1);
 
+      options.onMarkRead('notification-1');
+      expect(fixtureValue(deps.session.getState().notificationLog?.player?.[0]).read).toBe(true);
+
       options.onOpenCity('test-city');
       expect(createCityPanelView).toHaveBeenCalledWith(deps.uiLayer, state.cities['test-city'], deps.session.getState(), expect.anything());
       expect(removeSpy).toHaveBeenCalledTimes(1);
 
-      options.onClose();
+      controller.openNotificationLog();
+      const secondOptions = mockedCallArg<{
+        onClose: () => void;
+      }>(createNotificationLogPanel, 1, 1);
+      secondOptions.onClose();
       expect(removeSpy).toHaveBeenCalledTimes(2);
 
-      options.onFocusTarget({ kind: 'map', coord: { q: 1, r: 1 }, label: 'x' });
+      controller.openNotificationLog();
+      const thirdOptions = mockedCallArg<{
+        onFocusTarget: (target: NotificationMapTarget) => void;
+      }>(createNotificationLogPanel, 2, 1);
+      thirdOptions.onFocusTarget({ kind: 'map', coord: { q: 1, r: 1 }, label: 'x' });
       expect(removeSpy).toHaveBeenCalledTimes(3);
       expect(deps.focusNotificationTarget).toHaveBeenCalledTimes(1);
-
-      options.onMarkRead('notification-1');
-      expect(fixtureValue(deps.session.getState().notificationLog?.player?.[0]).read).toBe(true);
     });
 
     it('shows a warning instead of opening a wonder panel for an unbuildable city', () => {
@@ -2099,6 +2107,155 @@ describe('PanelActionsController', () => {
       activeFlow.onConfirmLaunch('target');
       activeFlow.onConfirmLaunch('target');
       expect(fixtureValue(deps.session.getState().civilizations.player).strategicArsenal).toBe(1);
+    });
+
+    it('ignores stale Marketplace callbacks after close or seat/playthrough change', () => {
+      const { state } = makeFixture('marketplace-stale-callbacks');
+      state.playthroughId = 'mp-pt-1';
+      const { deps, controller } = build(state);
+
+      controller.openMarketplacePanel();
+      const firstCallbacks = mockedCallArg<{
+        onClose: () => void;
+        onSelectUnit: (unitId: string) => void;
+        onSetFuelConservation: (policy: 'normal' | 'ration') => void;
+      }>(createMarketplacePanel, 0, 2);
+
+      // Reopen supersedes the first session; calling first onClose or action must not touch the second session.
+      controller.openMarketplacePanel();
+      const secondCallbacks = mockedCallArg<{
+        onSetFuelConservation: (policy: 'normal' | 'ration') => void;
+      }>(createMarketplacePanel, 1, 2);
+      const beforeCommit = deps.session.getState();
+
+      firstCallbacks.onClose();
+      firstCallbacks.onSetFuelConservation('ration');
+      firstCallbacks.onSelectUnit('u-1');
+      expect(deps.session.getState()).toBe(beforeCommit);
+      expect(deps.selectionController.selectUnit).not.toHaveBeenCalled();
+
+      // Changing playthrough invalidates the second session's callbacks as well.
+      const nextCampaign = { ...beforeCommit, playthroughId: 'mp-pt-2' };
+      deps.session.commit(nextCampaign);
+      secondCallbacks.onSetFuelConservation('ration');
+      expect(deps.session.getState()).toBe(nextCampaign);
+    });
+
+    it('ignores stale Pirate Waters callbacks after close or playthrough change', () => {
+      const { state } = makeFixture('pirate-waters-stale-callbacks');
+      state.playthroughId = 'pw-pt-1';
+      addPirateFixture(state, { q: 5, r: 5 }, { q: 5, r: 4 }, 'attacker');
+      const { deps, controller } = build(state);
+
+      controller.openPirateWaters();
+      const firstCallbacks = mockedCallArg<{
+        onClose: () => void;
+        onFocus: (target: PirateFocusTarget) => void;
+        onPayTribute: (factionId: string) => unknown;
+      }>(createPirateWatersPanel, 0, 2);
+
+      firstCallbacks.onClose();
+      firstCallbacks.onFocus({ kind: 'region', center: { q: 5, r: 5 }, radius: 1, label: 'x' });
+      expect(firstCallbacks.onPayTribute('pirate-1')).toBeUndefined();
+      expect(deps.focusPirateTarget).not.toHaveBeenCalled();
+      expect(deps.applyPirateActionResult).not.toHaveBeenCalled();
+
+      // Reopen and switch playthrough; callbacks captured before switch must be rejected.
+      controller.openPirateWaters();
+      const secondCallbacks = mockedCallArg<{
+        onFocus: (target: PirateFocusTarget) => void;
+        onPayTribute: (factionId: string) => unknown;
+      }>(createPirateWatersPanel, 1, 2);
+      deps.session.commit({ ...deps.session.getState(), playthroughId: 'pw-pt-2' });
+      secondCallbacks.onFocus({ kind: 'region', center: { q: 5, r: 5 }, radius: 1, label: 'x' });
+      expect(secondCallbacks.onPayTribute('pirate-1')).toBeUndefined();
+      expect(deps.focusPirateTarget).not.toHaveBeenCalled();
+      expect(deps.applyPirateActionResult).not.toHaveBeenCalled();
+    });
+
+    it('ignores stale Notification Log, Council, and Tech callbacks after close or campaign switch', () => {
+      const { state } = makeFixture('knowledge-stale-callbacks');
+      state.playthroughId = 'kn-pt-1';
+      const fakeLog = document.createElement('div');
+      vi.mocked(createNotificationLogPanel).mockReturnValueOnce(fakeLog);
+      const { deps, controller } = build(state);
+
+      // 1. Notification Log: stale callbacks after playthrough switch are ignored.
+      controller.openNotificationLog();
+      const logCallbacks = mockedCallArg<{
+        onFocusTarget: (target: NotificationMapTarget) => void;
+        onMarkRead: (id: string) => void;
+      }>(createNotificationLogPanel, 0, 1);
+      const pt2 = { ...deps.session.getState(), playthroughId: 'kn-pt-2' };
+      deps.session.commit(pt2);
+      logCallbacks.onFocusTarget({ kind: 'map', coord: { q: 1, r: 1 }, label: 'Target' });
+      logCallbacks.onMarkRead('notif-1');
+      expect(deps.focusNotificationTarget).not.toHaveBeenCalled();
+      expect(deps.session.getState()).toBe(pt2);
+
+      // 2. Council: stale callbacks after close or campaign switch do not mutate settings or dispatch actions.
+      controller.openCouncilPanel();
+      const councilCallbacks = mockedCallArg<{
+        onClose: () => void;
+        onTalkLevelChange: (level: CouncilTalkLevel) => void;
+        onCardAction: (cardId: string, action?: unknown) => void;
+      }>(createCouncilPanel, 0, 2);
+      councilCallbacks.onClose();
+      councilCallbacks.onTalkLevelChange('quiet');
+      councilCallbacks.onCardAction('constraint-science', { kind: 'open-tech' });
+      expect(saveSettings).not.toHaveBeenCalled();
+      expect(createTechPanel).not.toHaveBeenCalled();
+
+      // 3. Tech: stale callbacks after close or campaign switch return undefined and do not mutate queue.
+      controller.openTechPanel();
+      const techCallbacks = mockedCallArg<{
+        onClose: () => void;
+        onQueueResearch: (techId: string) => GameState | undefined;
+      }>(createTechPanel, 0, 2);
+      const pt3 = { ...deps.session.getState(), playthroughId: 'kn-pt-3' };
+      deps.session.commit(pt3);
+      expect(techCallbacks.onQueueResearch('writing')).toBeUndefined();
+      expect(deps.session.getState()).toBe(pt3);
+    });
+
+    it('ignores stale Espionage panel callbacks after close, campaign switch, or prompt-time switch', () => {
+      const { state } = makeFixture('espionage-stale-callbacks');
+      state.playthroughId = 'esp-pt-1';
+      state.cities['home'] = makeCity('home');
+      owned(state.civilizations, 'player').cities.push('home');
+      placeSpy(state, 'spy-1', { status: 'stationed' });
+      const { deps, controller } = build(state);
+
+      // 1. Callbacks after onClose are ignored.
+      controller.openEspionagePanel();
+      const firstCallbacks = mockedCallArg<{
+        onClose: () => void;
+        onRecall: (spyId: string) => void;
+        onShowCaptureChoice: (spyId: string, owner: string) => void;
+      }>(createEspionagePanel, 0, 1);
+      const before = deps.session.getState();
+      firstCallbacks.onClose();
+      firstCallbacks.onRecall('spy-1');
+      firstCallbacks.onShowCaptureChoice('spy-1', 'ai-1');
+      expect(deps.session.getState()).toBe(before);
+      expect(deps.showEspionageCaptureChoice).not.toHaveBeenCalled();
+
+      // 2. Campaign switch during window.prompt in onAssignDefensive aborts embedding.
+      controller.openEspionagePanel();
+      const secondCallbacks = mockedCallArg<{
+        onAssignDefensive: (spyId: string) => void;
+      }>(createEspionagePanel, 1, 1);
+      const promptSpy = vi.spyOn(window, 'prompt').mockImplementation(() => {
+        deps.session.commit({ ...deps.session.getState(), playthroughId: 'esp-pt-2' });
+        return 'home';
+      });
+      try {
+        secondCallbacks.onAssignDefensive('spy-1');
+        expect(deps.session.getState().playthroughId).toBe('esp-pt-2');
+        expect(deps.session.getState().espionage?.player?.spies['spy-1']?.status).toBe('stationed');
+      } finally {
+        promptSpy.mockRestore();
+      }
     });
   });
 });

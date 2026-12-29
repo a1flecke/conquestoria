@@ -23,6 +23,7 @@ const CANVAS_INPUT_FIELDS = new Set([
 const EXEMPT_METHODS = new Map<string, string>([
   ['advance', 'retires expired death snapshots; the wake timer and overlayStale cover the repaint'],
   ['advanceUnitMovements', 'retires finished movement tweens inside advance()'],
+  ['dispose', 'tears down the loop permanently and clears pending inputs without repainting'],
 ]);
 const MUTATORS = new Set(['set', 'push', 'delete', 'clear', 'splice']);
 

@@ -37,6 +37,7 @@ export interface AnimationMapContext {
 export class AnimationSystem {
   private animations: Animation[] = [];
   private nextId = 1;
+  private epoch = 0;
 
   add(
     type: EffectAnimationType,
@@ -79,8 +80,10 @@ export class AnimationSystem {
   advance(now: number): void {
     const completed = this.animations.filter(anim => now - anim.startTime >= anim.duration);
     if (completed.length === 0) return;
+    const advanceEpoch = this.epoch;
     this.animations = this.animations.filter(anim => !completed.includes(anim));
     for (const anim of completed) {
+      if (this.epoch !== advanceEpoch) break;
       if (!anim.onComplete) continue;
       try {
         anim.onComplete();
@@ -96,6 +99,7 @@ export class AnimationSystem {
 
   /** Drop all live effects and their pending callbacks (e.g. when switching campaigns). */
   clear(): void {
+    this.epoch++;
     this.animations = [];
   }
 
