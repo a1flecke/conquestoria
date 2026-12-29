@@ -9,7 +9,14 @@ import {
 } from '@/engine/persistence/save-envelope';
 import { isRecord, isNonNegativeInteger } from '@/kernel/guards';
 import { collectGameStateViolations } from '@/engine/state-invariants';
-import type { DiagnosticsJournalEntry, SaveEntrySource, SaveEpic, StoredSaveEntry, StoredSaveListing } from '@/application/ports';
+import type {
+  DiagnosticsJournalEntry,
+  PlaythroughDurableProgress,
+  SaveEntrySource,
+  SaveEpic,
+  StoredSaveEntry,
+  StoredSaveListing,
+} from '@/application/ports';
 import {
   bestEffortCleanupDeletedPlaythrough,
   buildAutosaveDeletionCommitPlan,
@@ -18,6 +25,7 @@ import {
   getAutosaveGenKey,
   getAutosaveHeadKey,
   inspectPersistedAutosaveIndex,
+  inspectPlaythroughDurableProgressFromStore,
   loadAutosavePayloadFromGenerations,
   oppositeGenerationSlot,
   parseAutosaveHead,
@@ -27,6 +35,14 @@ import {
   type ParsedAutosaveHead,
   type PersistedAutosaveIndex,
 } from './autosave-generations';
+export {
+  clearEmergencyCapsuleTextSync,
+  consumeEmergencyRecoveryNotice,
+  EMERGENCY_AUTOSAVE_KEY,
+  readEmergencyCapsuleTextSync,
+  recordEmergencyRecoveryNotice,
+  writeEmergencyCapsuleTextSync,
+} from './emergency-capsule-store';
 
 // Reads and writes only (#2056). Repairing a state is the caller's job: `src/application/save-repository.ts` runs it before
 // every write and after every read, so what arrives here is stored as given and what leaves is exactly what was stored.
@@ -939,4 +955,8 @@ export function renameSave(slotId: string, newName: string): Promise<void> {
       await dbPut(getMetaStorageKey(slotId), { ...meta, name: newName });
     }
   });
+}
+
+export function inspectPlaythroughDurableProgress(playthroughId: string): Promise<PlaythroughDurableProgress> {
+  return inspectPlaythroughDurableProgressFromStore(playthroughId, META_PREFIX, compareSaveMeta);
 }

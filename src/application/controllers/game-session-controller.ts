@@ -40,6 +40,7 @@ import { RoundPresentationGate } from '@/application/presentation/round-presenta
 import { hexToPixel } from '@/kernel/hex-utils';
 import { fortifyUnitInState, unfortifyUnitInState } from '@/systems/unit-lifecycle-system';
 import { installGlobalShortcuts } from '@/application/global-shortcuts';
+import { reportHandledFailure } from '@/application/diagnostics-journal';
 import {
   requireMajorCiv,
   resolveChallengeForCiv,
@@ -159,6 +160,7 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
   let inputInitialized = false;
   let pauseMenuGeneration = 0;
   let projectScenarioProgress: GameSessionController['getVictoryProgressSection'] | undefined;
+  let lastPublishedState: GameState | undefined;
   const outlinerState: {
     outliner: GameShellOutliner | undefined;
     subscriptionInstalled: boolean;
@@ -405,6 +407,8 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
     // controller hand-push. bootstrap.ts subscribes the renderer (then the HUD)
     // before startGame can run, so this is the same renderer-before-HUD refresh.
     deps.session.commit(deps.session.getState());
+    lastPublishedState = deps.session.getState();
+    deps.saves.prepareEmergencySaveSync(lastPublishedState);
     deps.turnFlow.maybeShowCouncilInterrupt();
     deps.maybeShowPendingHoardChoice();
     deps.maybeShowPendingGeneralChoice();
@@ -414,30 +418,78 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
 
     // Input (only set up once)
     if (!inputInitialized) {
-      // #1692: the game otherwise saves only at creation and at end of turn, so a reload or a mobile
-      // browser evicting the hidden tab lost everything done this turn. Writes are serialized in
-      // save-manager and keyed by turn, so this replaces the turn's own autosave and cannot land
-      // after a later one.
-      //
-      // #1881: a hidden-tab save is the durable one (the tab is still alive, so the write can
-      // commit). `pagehide` only gets a best-effort attempt for state no earlier save was asked to
-      // persist, because browsers abort in-flight IndexedDB transactions during teardown; it can
-      // never be the safety net. A failed hidden save is reported when the player returns.
+      // #2458 (M1.4): track only published commits (`commit`/`update`, never `unpublished.adopt`)
+      // and pre-warm deterministic tile-index metadata ahead of tab suspension.
+      deps.session.subscribe(next => {
+        lastPublishedState = next;
+        deps.saves.prepareEmergencySaveSync(next);
+      });
+
+      // #1692 + #1881 + #2458 (M1.4): on `visibilitychange` (hidden) and `pagehide`, synchronously
+      // capture a compressed emergency capsule for the latest published committed state without
+      // waiting for promises (never persisting an unpublished partial round or veiled handoff),
+      // while also requesting the durable IndexedDB autosave. Record any failures and surface a
+      // truthful recovery warning when the player returns.
       type BackgroundSaveState =
         | { readonly kind: 'idle' }
-        | { readonly kind: 'requested'; readonly state: ReturnType<typeof deps.session.getState> }
-        | { readonly kind: 'failed-hidden'; readonly playthroughId: string | undefined };
+        | { readonly kind: 'requested'; readonly state: GameState }
+        | { readonly kind: 'failed-hidden'; readonly playthroughId: string | undefined; readonly emergencyCaptured: boolean };
       let backgroundSave: BackgroundSaveState = { kind: 'idle' };
+      let lastEmergencyCapturedState: GameState | undefined;
+      let pendingEmergencyWarning: { readonly playthroughId: string | undefined; readonly message: string } | null = null;
+
+      const selectCommittedStateForSuspension = (): GameState | undefined => {
+        if (deps.roundPresentationGate.isSuppressed()) return undefined;
+        const live = deps.session.getStateIfPresent();
+        if (!live || !lastPublishedState) return undefined;
+        if (
+          live.playthroughId !== lastPublishedState.playthroughId
+          || live.turn !== lastPublishedState.turn
+          || live.commandSequence !== lastPublishedState.commandSequence
+          || live.currentPlayer !== lastPublishedState.currentPlayer
+        ) {
+          return undefined;
+        }
+        return lastPublishedState;
+      };
+
       const saveInBackground = (reason: 'hidden' | 'pagehide'): void => {
-        const state = deps.session.getStateIfPresent();
+        const state = selectCommittedStateForSuspension();
         if (!state) return;
+
+        let emergencyCaptured = lastEmergencyCapturedState === state;
+        if (!emergencyCaptured) {
+          const syncOutcome = deps.saves.saveEmergencyCapsuleSync(state);
+          if (syncOutcome.ok) {
+            lastEmergencyCapturedState = state;
+            emergencyCaptured = true;
+            pendingEmergencyWarning = null;
+          } else {
+            reportHandledFailure(
+              new Error(`${syncOutcome.code}: ${syncOutcome.message}`),
+              `background-emergency-save:${reason}`,
+              'save-failure',
+            );
+            if (reason === 'hidden') {
+              pendingEmergencyWarning = {
+                playthroughId: state.playthroughId,
+                message: 'Emergency backup could not be written while the game was in the background. Save your game from the menu.',
+              };
+            }
+          }
+        }
+
         if (backgroundSave.kind === 'requested' && backgroundSave.state === state) return;
         backgroundSave = { kind: 'requested', state };
-        deps.saves.autoSave(state).catch((error: unknown) => {
+        deps.saves.autoSave(state).then(() => {
+          if (pendingEmergencyWarning && pendingEmergencyWarning.playthroughId === state.playthroughId) {
+            pendingEmergencyWarning = null;
+          }
+        }).catch((error: unknown) => {
           console.warn(`[save] background autosave (${reason}) failed:`, error instanceof Error ? error.message : error);
           if (backgroundSave.kind === 'requested' && backgroundSave.state === state) {
             backgroundSave = reason === 'hidden'
-              ? { kind: 'failed-hidden', playthroughId: state.playthroughId }
+              ? { kind: 'failed-hidden', playthroughId: state.playthroughId, emergencyCaptured }
               : { kind: 'idle' };
           }
         });
@@ -447,10 +499,22 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
           saveInBackground('hidden');
         } else if (backgroundSave.kind === 'failed-hidden') {
           const failedPlaythroughId = backgroundSave.playthroughId;
+          const emergencyCaptured = backgroundSave.emergencyCaptured;
           backgroundSave = { kind: 'idle' };
+          pendingEmergencyWarning = null;
           const liveState = deps.session.getStateIfPresent();
           if (liveState && failedPlaythroughId === liveState.playthroughId) {
-            deps.showNotification('Progress could not be saved while the game was in the background. Save your game from the menu.', 'warning');
+            const warning = emergencyCaptured
+              ? 'Progress could not be saved to browser storage in the background, but an emergency backup was captured. Save your game from the menu.'
+              : 'Progress could not be saved while the game was in the background. Save your game from the menu.';
+            deps.showNotification(warning, 'warning');
+          }
+        } else if (pendingEmergencyWarning) {
+          const warning = pendingEmergencyWarning;
+          pendingEmergencyWarning = null;
+          const liveState = deps.session.getStateIfPresent();
+          if (liveState && warning.playthroughId === liveState.playthroughId) {
+            deps.showNotification(warning.message, 'warning');
           }
         }
       });

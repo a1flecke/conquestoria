@@ -2061,4 +2061,84 @@ describe('save-panel touch targets and live search (#1932)', () => {
       vi.restoreAllMocks();
     }
   });
+
+  it('displays visible boot recovery and corrupt-backup warning banners in the start save panel (#2458)', async () => {
+    const { createFakeIndexedDb } = await import('../../helpers/fake-indexeddb');
+    const localStore: Record<string, string> = {};
+    const idb = createFakeIndexedDb();
+
+    vi.stubGlobal('indexedDB', idb.factory);
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => localStore[k] ?? null,
+      setItem: (k: string, v: string) => { localStore[k] = v; },
+      removeItem: (k: string) => { delete localStore[k]; },
+    });
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    try {
+      vi.resetModules();
+      const saves = await import('../../helpers/saves');
+      const { createNewGame } = await import('@/engine/setup/game-state');
+
+      const base = createNewGame(undefined, 'panel-m14-seed', 'small');
+      await saves.autoSave({ ...structuredClone(base), playthroughId: 'pt-panel-emg', gameTitle: 'Solara 🏛️', turn: 5, commandSequence: 1 });
+      const captured = saves.saveEmergencyCapsuleSync({
+        ...structuredClone(base),
+        playthroughId: 'pt-panel-emg',
+        gameTitle: 'Solara 🏛️',
+        turn: 6,
+        commandSequence: 2,
+      });
+      expect(captured.ok).toBe(true);
+
+      // Fresh client boot -> SavePanel lists promoted Turn 6 and shows visible recovery banner
+      vi.resetModules();
+      const freshIdb = createFakeIndexedDb(idb.committed);
+      vi.stubGlobal('indexedDB', freshIdb.factory);
+      const freshSaves = await import('../../helpers/saves');
+      const { createSavePanel: createPanelFresh } = await import('@/adapters/ui/save-panel');
+
+      const container = document.createElement('div');
+      document.body.appendChild(container);
+      const panelStorage: SavePanelStorage = {
+        listSaves: opts => freshSaves.listSaves(opts),
+        listSaveEpics: () => freshSaves.listSaveEpics(),
+        deleteSaveEntry: (id, kind) => freshSaves.deleteSaveEntry(id, kind),
+        hasAutoSave: () => freshSaves.hasAutoSave(),
+        exportMostRecentAutoSaveToFile: async () => ({ status: 'cancelled' }),
+        importSaveFromFile: async () => ({ status: 'cancelled' }),
+        consumeEmergencyRecoveryNotice: () => freshSaves.consumeEmergencyRecoveryNotice(),
+      };
+
+      await createPanelFresh(container, panelStorage, {
+        onNewGame: vi.fn(),
+        onContinue: vi.fn(),
+        onLoadEntry: vi.fn(),
+      }, 'start');
+
+      const recoveredBanner = container.querySelector<HTMLElement>('[data-role="recovery-notice"]');
+      expect(recoveredBanner?.dataset.recoveryKind).toBe('recovered');
+      expect(recoveredBanner?.getAttribute('role')).toBe('status');
+      expect(recoveredBanner?.textContent).toContain('Turn 6');
+      expect(container.textContent).toContain('Turn 6');
+
+      // Inject a truncated/corrupt capsule and remount -> shows visible alert warning while keeping Turn 6 intact
+      localStore[freshSaves.EMERGENCY_AUTOSAVE_KEY] = 'CQEC1:corrupt-truncated-stream';
+      await createPanelFresh(container, panelStorage, {
+        onNewGame: vi.fn(),
+        onContinue: vi.fn(),
+        onLoadEntry: vi.fn(),
+      }, 'start');
+
+      const warningBanner = container.querySelector<HTMLElement>('[data-role="recovery-notice"]');
+      expect(warningBanner?.dataset.recoveryKind).toBe('corrupt-ignored');
+      expect(warningBanner?.getAttribute('role')).toBe('alert');
+      expect(warningBanner?.textContent).toContain('ignored');
+      expect(container.textContent).toContain('Latest turn 6');
+      container.remove();
+    } finally {
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+    }
+  });
 });

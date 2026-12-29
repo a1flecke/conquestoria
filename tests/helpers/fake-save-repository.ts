@@ -6,6 +6,20 @@ export function createFakeSaveRepository(overrides: Partial<SaveRepository> = {}
   let settings: GameState['settings'] | undefined;
   return {
     autoSave: vi.fn(async () => {}),
+    prepareEmergencySaveSync: vi.fn(),
+    saveEmergencyCapsuleSync: vi.fn((state: GameState) => ({
+      ok: true as const,
+      status: 'written' as const,
+      playthroughId: state.playthroughId ?? state.gameId ?? 'fake-pt',
+      turn: state.turn,
+      commandSequence: state.commandSequence ?? 0,
+      rawEnvelopeChars: 0,
+      packedJsonChars: 0,
+      encodedChars: 0,
+      utf16Bytes: 0,
+      latencyMs: 0,
+    })),
+    consumeEmergencyRecoveryNotice: vi.fn(() => null),
     saveGame: vi.fn(async () => {}),
     loadSaveEntry: vi.fn(async () => undefined),
     loadMostRecentAutoSaveEntry: vi.fn(async () => undefined),

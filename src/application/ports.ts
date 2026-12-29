@@ -334,11 +334,58 @@ export interface StoredSaveListing {
   readonly legacy?: StoredSaveEntry;
 }
 
+export type EmergencyCapsuleWriteFailureCode =
+  | 'storage-unavailable'
+  | 'quota-exceeded'
+  | 'size-limit'
+  | 'encode-failed';
+
+export type EmergencyCapsuleWriteResult =
+  | {
+    readonly ok: true;
+    readonly status: 'written' | 'unchanged';
+    readonly playthroughId: string;
+    readonly turn: number;
+    readonly commandSequence: number;
+    readonly rawEnvelopeChars: number;
+    readonly packedJsonChars: number;
+    readonly encodedChars: number;
+    readonly utf16Bytes: number;
+    readonly latencyMs: number;
+  }
+  | {
+    readonly ok: false;
+    readonly code: EmergencyCapsuleWriteFailureCode;
+    readonly message: string;
+    readonly latencyMs: number;
+  };
+
+export interface EmergencyRecoveryNotice {
+  readonly kind: 'recovered' | 'corrupt-ignored' | 'promotion-failed';
+  readonly message: string;
+  readonly playthroughId?: string;
+  readonly turn?: number;
+}
+
+export type EmergencyCapsuleTextWriteResult =
+  | { readonly ok: true; readonly status: 'written' | 'unchanged' }
+  | {
+    readonly ok: false;
+    readonly code: 'storage-unavailable' | 'quota-exceeded';
+    readonly message: string;
+  };
+
+export type PlaythroughDurableProgress =
+  | { readonly kind: 'deleted' }
+  | { readonly kind: 'missing' }
+  | { readonly kind: 'present'; readonly turn: number; readonly commandSequence: number };
+
 /** Storage without repair (#2056). `src/application/save-repository.ts` wraps it into the `SaveRepository` the game uses. */
 export interface SaveStore extends Pick<SaveRepository,
   | 'saveGame' | 'rewriteLoadedSaveEntry' | 'hasAutoSave' | 'deleteSaveEntry' | 'loadSettings' | 'saveSettings'
   | 'exportTextFile' | 'importSaveFromFile' | 'readInvariantJournal' | 'clearInvariantJournal'
-  | 'readDiagnosticsJournal' | 'writeDiagnosticsJournal' | 'clearDiagnosticsJournal'> {
+  | 'readDiagnosticsJournal' | 'writeDiagnosticsJournal' | 'clearDiagnosticsJournal'
+  | 'consumeEmergencyRecoveryNotice'> {
   autoSave(state: GameState, audited: GameState): Promise<void>;
   loadGame(slotId: string): Promise<StoredSaveEntry | undefined>;
   loadSaveEntry(source: SaveEntrySource): Promise<StoredSaveEntry | undefined>;
@@ -348,10 +395,21 @@ export interface SaveStore extends Pick<SaveRepository,
   withLegacyAutoSave(saves: readonly SaveSlotMeta[], state: GameState): SaveSlotMeta[];
   groupSaveEpics(saves: SaveSlotMeta[]): SaveEpic[];
   exportSaveFile(state: GameState): Promise<SaveFileExportOutcome>;
+  readEmergencyCapsuleTextSync(): string | null;
+  writeEmergencyCapsuleTextSync(capsuleText: string): EmergencyCapsuleTextWriteResult;
+  clearEmergencyCapsuleTextSync(): void;
+  inspectPlaythroughDurableProgress(playthroughId: string): Promise<PlaythroughDurableProgress>;
+  recordEmergencyRecoveryNotice(notice: EmergencyRecoveryNotice): void;
 }
 
 export interface SaveRepository {
   autoSave(state: GameState): Promise<void>;
+  /** Pre-warms deterministic emergency capsule context ahead of tab suspension (#2458 M1.4). */
+  prepareEmergencySaveSync(state: GameState): void;
+  /** Synchronously captures a compact compressed emergency capsule without awaiting promises (#2458 M1.4). */
+  saveEmergencyCapsuleSync(state: GameState): EmergencyCapsuleWriteResult;
+  /** Returns and clears the latest boot/promotion emergency recovery notice for UI display (#2458 M1.4). */
+  consumeEmergencyRecoveryNotice(): EmergencyRecoveryNotice | null;
   saveGame(slotId: string, name: string, state: GameState): Promise<void>;
   loadSaveEntry(source: SaveEntrySource): Promise<LoadedSaveEntry | undefined>;
   loadMostRecentAutoSaveEntry(): Promise<LoadedSaveEntry | undefined>;

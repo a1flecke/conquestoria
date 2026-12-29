@@ -1182,3 +1182,260 @@ describe('#544 MR6 item 88 — same-turn save/load exactness', () => {
     expect(loaded?.currentPlayer).toBe('player-1');
   });
 });
+
+describe('compressed emergency save codec & capsule (#2458 M1.4)', () => {
+  it('LZ/UTF-16 codec round-trips ASCII, repetitive JSON, incompressible data, and full Unicode safely', async () => {
+    const { compressToUtf16, decompressFromUtf16 } = await import('@/kernel/lz-utf16');
+    const samples = [
+      '',
+      'short',
+      '{"city":"東京 🏛️","leader":"Aurelia — São Paulo","emoji":"🐉🔥⚔️","nul":"\u0000"}',
+      JSON.stringify(Array.from({ length: 400 }, (_, i) => ({ q: i % 40, r: Math.floor(i / 40), terrain: 'plains', name: `Cité-${i} 🏰` }))),
+    ];
+
+    for (const sample of samples) {
+      const compressed = compressToUtf16(sample);
+      expect(compressed.ok).toBe(true);
+      if (!compressed.ok) continue;
+
+      // Every emitted UTF-16 code unit stays inside BMP 0x0020..0x801F (no surrogates or control chars).
+      for (let i = 0; i < compressed.encoded.length; i++) {
+        const code = compressed.encoded.charCodeAt(i);
+        expect(code).toBeGreaterThanOrEqual(0x0020);
+        expect(code).toBeLessThanOrEqual(0x801f);
+      }
+
+      const restored = decompressFromUtf16(compressed.encoded);
+      expect(restored.ok).toBe(true);
+      if (restored.ok) {
+        expect(restored.text).toBe(sample);
+      }
+    }
+  });
+
+  it('LZ/UTF-16 codec rejects truncated, corrupted, trailing-garbage, wrong-version, and oversized streams', async () => {
+    const { compressToUtf16, decompressFromUtf16 } = await import('@/kernel/lz-utf16');
+    const sample = JSON.stringify({ repeated: 'conquestoria-tile-plains-flat-'.repeat(80) });
+    const compressed = compressToUtf16(sample);
+    expect(compressed.ok).toBe(true);
+    if (!compressed.ok) return;
+
+    // Truncated stream
+    const truncated = decompressFromUtf16(compressed.encoded.slice(0, Math.floor(compressed.encoded.length / 2)));
+    expect(truncated.ok).toBe(false);
+
+    // Trailing 1-char garbage
+    const trailing = decompressFromUtf16(`${compressed.encoded}A`);
+    expect(trailing.ok).toBe(false);
+
+    // Bit-flip corruption in the middle of the payload
+    const mid = Math.floor(compressed.encoded.length / 2);
+    const flippedChar = String.fromCharCode(compressed.encoded.charCodeAt(mid) === 0x0041 ? 0x0042 : 0x0041);
+    const corrupted = decompressFromUtf16(`${compressed.encoded.slice(0, mid)}${flippedChar}${compressed.encoded.slice(mid + 1)}`);
+    expect(corrupted.ok).toBe(false);
+
+    // Surrogate code unit rejected
+    const surrogate = decompressFromUtf16(`\uD800${compressed.encoded.slice(1)}`);
+    expect(surrogate.ok).toBe(false);
+
+    // Max uncompressed length bound (zip-bomb defense)
+    const bounded = decompressFromUtf16(compressed.encoded, { maxUncompressedBytes: 64 });
+    expect(bounded.ok).toBe(false);
+    if (!bounded.ok) {
+      expect(bounded.reason.code).toBe('length-limit');
+    }
+  });
+
+  it('packs visibility bitsets, round-trips divergent per-seat lastSeen facts, strips regenerable regionKey, and matches M1.1-2 checksum', async () => {
+    const {
+      decodeEmergencySaveCapsule,
+      encodeEmergencySaveCapsule,
+      prepareEmergencyCapsuleContext,
+    } = await import('@/engine/persistence/emergency-save-capsule');
+    const { computeSimulationIdentityHash } = await import('@/engine/persistence/save-envelope');
+
+    const state = createNewGame({
+      civType: 'roman',
+      mapSize: 'small',
+      opponentCount: 2,
+      seed: 'm14-bitset-lastseen',
+      gameTitle: '帝国 — Empire of 🏛️ Solara',
+      customCivilizations: [customCiv],
+    });
+    const tileEntries = Object.entries(state.map.tiles);
+    const [fogKey, fogTile] = tileEntries[0]!;
+    const [visKey, visTile] = tileEntries[1]!;
+
+    // Inject divergent per-seat last-seen facts (stale owner, stale city pop, observed unit)
+    const civIds = Object.keys(state.civilizations);
+    const playerCiv = owned(state.civilizations, civIds[0]!);
+    playerCiv.visibility = {
+      tiles: {
+        ...playerCiv.visibility.tiles,
+        [fogKey]: 'fog',
+        [visKey]: 'visible',
+      },
+      lastSeen: {
+        ...(playerCiv.visibility.lastSeen ?? {}),
+        [fogKey]: {
+          coord: { q: fogTile.coord.q, r: fogTile.coord.r },
+          terrain: fogTile.terrain,
+          elevation: fogTile.elevation,
+          resource: fogTile.resource,
+          improvement: 'fort',
+          improvementTurnsLeft: 0,
+          owner: 'stale-foreign-civ',
+          hasRiver: fogTile.hasRiver,
+          wonder: fogTile.wonder,
+          hasRoad: true,
+          city: { id: 'city-ghost', name: '京都 🏯', owner: 'stale-foreign-civ', population: 7, defense: 'fortified', hpBand: 'damaged' },
+          observedTurn: 3,
+          source: 'observed',
+          units: [{ id: 'u-ghost', owner: 'stale-foreign-civ', type: 'warrior', healthBand: 'critical' }],
+        },
+        [visKey]: {
+          coord: { q: visTile.coord.q, r: visTile.coord.r },
+          terrain: visTile.terrain,
+          elevation: visTile.elevation,
+          resource: visTile.resource,
+          improvement: visTile.improvement,
+          improvementTurnsLeft: visTile.improvementTurnsLeft,
+          owner: visTile.owner,
+          hasRiver: visTile.hasRiver,
+          wonder: visTile.wonder,
+          observedTurn: state.turn,
+          source: 'observed',
+        },
+      },
+    };
+    state.turn = 9;
+    state.commandSequence = 42;
+
+    prepareEmergencyCapsuleContext(state);
+    const encodedA = encodeEmergencySaveCapsule(state, { measureRawEnvelope: true });
+    const encodedB = encodeEmergencySaveCapsule(structuredClone(state), { measureRawEnvelope: true });
+    expect(encodedA.ok).toBe(true);
+    expect(encodedB.ok).toBe(true);
+    if (!encodedA.ok || !encodedB.ok) return;
+
+    // Deterministic output across identical state snapshots
+    expect(encodedA.capsule).toBe(encodedB.capsule);
+    expect(encodedA.checksum).toBe(encodedB.checksum);
+    expect(encodedA.encodedChars).toBeLessThan(encodedA.rawEnvelopeChars);
+
+    const decoded = decodeEmergencySaveCapsule(encodedA.capsule);
+    expect(decoded.ok).toBe(true);
+    if (!decoded.ok) return;
+
+    expect(decoded.turn).toBe(9);
+    expect(decoded.commandSequence).toBe(42);
+    expect(decoded.state.gameTitle).toBe('帝国 — Empire of 🏛️ Solara');
+    expect(computeSimulationIdentityHash(decoded.state)).toBe(computeSimulationIdentityHash(state));
+    // Verify per-seat visibility and divergent lastSeen facts round-tripped identically
+    expect(decoded.state.civilizations[civIds[0]!]?.visibility.tiles[fogKey]).toBe('fog');
+    expect(decoded.state.civilizations[civIds[0]!]?.visibility.tiles[visKey]).toBe('visible');
+    expect(decoded.state.civilizations[civIds[0]!]?.visibility.lastSeen?.[fogKey]).toEqual(
+      playerCiv.visibility.lastSeen?.[fogKey],
+    );
+    expect(decoded.state.civilizations[civIds[0]!]?.visibility.lastSeen?.[visKey]).toEqual(
+      playerCiv.visibility.lastSeen?.[visKey],
+    );
+    // Verify regenerable regionKey was restored deterministically
+    for (const [key, tile] of Object.entries(state.map.tiles)) {
+      expect(decoded.state.map.tiles[key]?.regionKey).toBe(tile.regionKey);
+    }
+  });
+
+  it('compresses a large late-game 8-civ Unicode fixture dramatically below raw size with fast synchronous latency', async () => {
+    const {
+      decodeEmergencySaveCapsule,
+      encodeEmergencySaveCapsule,
+      prepareEmergencyCapsuleContext,
+    } = await import('@/engine/persistence/emergency-save-capsule');
+    const { computeSimulationIdentityHash } = await import('@/engine/persistence/save-envelope');
+
+    const state = createNewGame({
+      civType: 'roman',
+      mapSize: 'large',
+      opponentCount: 7,
+      seed: 'm14-large-late-game-bench',
+      gameTitle: 'Late-Game 8-Civ 世界 🏛️ Campaign',
+    });
+    state.turn = 85;
+    state.commandSequence = 340;
+
+    // Simulate late-game exploration + fog + lastSeen across all 8 civilizations
+    const allTileEntries = Object.entries(state.map.tiles);
+    const civIds = Object.keys(state.civilizations);
+    for (let c = 0; c < civIds.length; c++) {
+      const civId = civIds[c]!;
+      const civ = owned(state.civilizations, civId);
+      const visTiles: Record<string, 'fog' | 'visible'> = {};
+      const lastSeen: Record<string, NonNullable<typeof civ.visibility.lastSeen>[string]> = {};
+      // 70% explored (fog) and 15% currently visible per civ — representative late-game map state
+      for (let i = 0; i < allTileEntries.length; i++) {
+        const [key, tile] = allTileEntries[i]!;
+        const bucket = (i + c * 17) % 20;
+        if (bucket < 3) {
+          visTiles[key] = 'visible';
+        } else if (bucket < 14) {
+          visTiles[key] = 'fog';
+        } else {
+          continue;
+        }
+        lastSeen[key] = {
+          coord: { q: tile.coord.q, r: tile.coord.r },
+          terrain: tile.terrain,
+          elevation: tile.elevation,
+          resource: tile.resource,
+          improvement: tile.improvement,
+          improvementTurnsLeft: tile.improvementTurnsLeft,
+          owner: tile.owner,
+          hasRiver: tile.hasRiver,
+          wonder: tile.wonder,
+          observedTurn: bucket < 3 ? 85 : 70 + (i % 15),
+          source: 'observed',
+        };
+      }
+      civ.visibility = { tiles: visTiles, lastSeen };
+    }
+
+    // Measure cold + warm encode (pre-warmed reusable map context)
+    const cold = encodeEmergencySaveCapsule(structuredClone(state), { measureRawEnvelope: true });
+    expect(cold.ok).toBe(true);
+    if (!cold.ok) return;
+
+    prepareEmergencyCapsuleContext(state);
+    const warm = encodeEmergencySaveCapsule(state, { measureRawEnvelope: true });
+    expect(warm.ok).toBe(true);
+    if (!warm.ok) return;
+
+    const rawUtf16Bytes = warm.rawEnvelopeChars * 2;
+    const compressionRatio = rawUtf16Bytes / warm.utf16Bytes;
+    // Log measured metrics for the PR benchmark report against the 4 MB -> 350-500 KB target.
+    console.info('[#2458 M1.4 benchmark]', {
+      tileCount: allTileEntries.length,
+      civCount: civIds.length,
+      rawEnvelopeChars: warm.rawEnvelopeChars,
+      rawUtf16KB: Math.round(rawUtf16Bytes / 1024),
+      packedJsonChars: warm.packedJsonChars,
+      encodedChars: warm.encodedChars,
+      utf16StorageKB: Math.round(warm.utf16Bytes / 1024),
+      compressionRatio: Number(compressionRatio.toFixed(2)),
+      coldLatencyMs: Number(cold.latencyMs.toFixed(1)),
+      warmLatencyMs: Number(warm.latencyMs.toFixed(1)),
+    });
+
+    // Late-game raw JSON is multi-MB; compressed UTF-16 storage bytes must stay well below 600 KB
+    // and achieve > 5x compression over raw UTF-16 bytes.
+    expect(warm.rawEnvelopeChars).toBeGreaterThan(2_500_000);
+    expect(warm.utf16Bytes).toBeLessThan(600 * 1024);
+    expect(compressionRatio).toBeGreaterThan(5);
+
+    const decoded = decodeEmergencySaveCapsule(warm.capsule);
+    expect(decoded.ok).toBe(true);
+    if (!decoded.ok) return;
+    expect(decoded.state.gameTitle).toBe('Late-Game 8-Civ 世界 🏛️ Campaign');
+    expect(computeSimulationIdentityHash(decoded.state)).toBe(computeSimulationIdentityHash(state));
+  });
+});

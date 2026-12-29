@@ -38,6 +38,7 @@ export async function createSavePanel(
   if (mountGeneration !== savePanelMountGeneration) return;
   const hasAuto = await storage.hasAutoSave();
   if (mountGeneration !== savePanelMountGeneration) return;
+  const recoveryNotice = mode === 'start' ? (storage.consumeEmergencyRecoveryNotice?.() ?? null) : null;
   container.querySelector('#save-panel')?.remove();
   document.getElementById('save-panel')?.remove();
   let activeGameId: string | null = null;
@@ -53,6 +54,21 @@ export async function createSavePanel(
   appendText(root, 'h1', 'Conquestoria', 'text-align:center;color:#e8c170;font-size:22px;margin-bottom:4px;');
   appendText(root, 'p', 'Build your civilization', 'text-align:center;font-size:11px;opacity:0.75;margin-bottom:20px;');
   if (mode === 'start') appendStartButtons(root, hasAuto);
+  if (recoveryNotice) {
+    const isWarning = recoveryNotice.kind !== 'recovered';
+    const banner = appendText(
+      root,
+      'div',
+      recoveryNotice.message,
+      isWarning
+        ? 'margin-top:8px;padding:10px 12px;border-radius:8px;background:rgba(240,160,96,0.14);border:1px solid rgba(240,160,96,0.45);color:#f0a060;font-size:12px;text-align:center;'
+        : 'margin-top:8px;padding:10px 12px;border-radius:8px;background:rgba(232,193,112,0.14);border:1px solid rgba(232,193,112,0.45);color:#e8c170;font-size:12px;text-align:center;',
+    );
+    banner.dataset.role = 'recovery-notice';
+    banner.dataset.recoveryKind = recoveryNotice.kind;
+    banner.setAttribute('role', isWarning ? 'alert' : 'status');
+    banner.setAttribute('aria-live', isWarning ? 'assertive' : 'polite');
+  }
   const body = appendElement(root, 'div', 'margin-top:16px;');
   appendText(body, 'div', mode === 'save' ? 'Save Game' : 'Saved Games', 'font-size:14px;color:#e8c170;margin-bottom:8px;')
     .id = 'save-panel-heading';
