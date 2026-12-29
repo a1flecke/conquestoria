@@ -117,6 +117,7 @@ function baseDeps(state: GameState, overrides: Partial<GameSessionControllerDeps
       centerOnCurrentPlayer: vi.fn(),
       maybeShowCouncilInterrupt: vi.fn(),
       endTurn: vi.fn().mockResolvedValue(undefined),
+      followEndTurns: vi.fn(() => () => {}),
       emitCurrentPlayerAudioSnapshot: vi.fn(),
       showRequiredChoicesIfNeeded: vi.fn(() => false),
     },
@@ -446,6 +447,19 @@ describe('GameSessionController', () => {
       deps.documentRef.dispatchEvent(new KeyboardEvent('keydown', { key: 'e', bubbles: true }));
 
       expect(deps.turnFlow.endTurn).toHaveBeenCalledTimes(1);
+    });
+
+    it('shows the End Turn button busy for a turn that the idle-units warning started', () => {
+      const deps = baseDeps(makeFixture());
+      let show!: (pending: Promise<void>) => void;
+      vi.mocked(deps.turnFlow.followEndTurns).mockImplementation(listener => { show = listener; return () => {}; });
+      createGameSessionController(deps).createUI();
+
+      show(new Promise<void>(() => {}));
+
+      const button = deps.uiLayer.querySelector<HTMLButtonElement>('button[aria-label="End Turn"]');
+      expect(button?.disabled).toBe(true);
+      expect(button?.getAttribute('aria-busy')).toBe('true');
     });
 
     it('hides the keyboard map cursor when loading a different campaign with the same currentPlayer', () => {

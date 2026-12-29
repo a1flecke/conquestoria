@@ -145,14 +145,22 @@ describe('createTurnFlowController', () => {
       });
       vi.mocked(saveManager.autoSave).mockImplementation(() => pendingSave);
       const turnFlow = createTurnFlowController(deps);
+      const shown = vi.fn();
+      const stopFollowing = turnFlow.followEndTurns(shown);
+      const lateFollower = vi.fn();
 
       const first = turnFlow.endTurn({ allowUnmovedUnits: true });
       const second = turnFlow.endTurn({ allowUnmovedUnits: true });
       const sharedTheSameFlight = second === first;
 
+      turnFlow.followEndTurns(lateFollower);
+
       releaseSave();
       await Promise.all([first, second]);
 
+      expect(shown.mock.calls).toEqual([[first]]);
+      expect(lateFollower.mock.calls[0]).toEqual([first]);
+      stopFollowing();
       expect(sharedTheSameFlight).toBe(true);
       expect(saveManager.autoSave).toHaveBeenCalledTimes(1);
       expect(deps.session.getState().turn).toBe(startingTurn + 1);
@@ -160,6 +168,8 @@ describe('createTurnFlowController', () => {
       const later = turnFlow.endTurn({ allowUnmovedUnits: true });
       expect(later).not.toBe(first);
       await later;
+      expect(shown).toHaveBeenCalledTimes(1);
+      expect(lateFollower).toHaveBeenCalledTimes(2);
 
       expect(saveManager.autoSave).toHaveBeenCalledTimes(2);
       expect(deps.session.getState().turn).toBe(startingTurn + 2);

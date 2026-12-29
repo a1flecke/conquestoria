@@ -19,6 +19,8 @@ export interface PrimaryActionBarCallbacks {
   onOpenDiplomacy: () => void;
   onOpenMarketplace: () => void;
   onEndTurn: () => void | Promise<void>;
+  /** Shows every turn in flight as busy, also one the button did not start; returns how to stop. */
+  followEndTurns?: (show: (pending: Promise<void>) => void) => () => void;
   onNextUnit: () => void;
   onOpenNotificationLog: () => void;
   onToggleIconLegend: () => void;

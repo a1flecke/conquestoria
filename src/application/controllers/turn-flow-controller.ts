@@ -437,6 +437,7 @@ export function createTurnFlowController(deps: TurnFlowControllerDeps): TurnFlow
   }
 
   let endTurnInFlight: Promise<void> | null = null;
+  const endTurnFollowers = new Set<(pending: Promise<void>) => void>();
 
   function endTurn(options: { allowUnmovedUnits?: boolean } = {}): Promise<void> {
     if (endTurnInFlight) return endTurnInFlight;
@@ -446,12 +447,20 @@ export function createTurnFlowController(deps: TurnFlowControllerDeps): TurnFlow
       if (endTurnInFlight === flight) endTurnInFlight = null;
     });
     endTurnInFlight = flight;
+    for (const show of endTurnFollowers) show(flight);
     return flight;
+  }
+
+  function followEndTurns(show: (pending: Promise<void>) => void): () => void {
+    endTurnFollowers.add(show);
+    if (endTurnInFlight) show(endTurnInFlight);
+    return () => { endTurnFollowers.delete(show); };
   }
 
   return {
     ...slices,
     endTurn,
+    followEndTurns,
     beginHotSeatHandoff,
     enterViewerTurn,
     closePanelsForHandoff,
