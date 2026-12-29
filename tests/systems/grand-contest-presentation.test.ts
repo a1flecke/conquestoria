@@ -351,5 +351,22 @@ describe('active Grand Contest prizes, as the city panel lists them (#2045)', ()
       },
     };
     expect(describeActiveGrandContestPrizes(elimPrizeState, 'player')).toEqual([]);
+
+    const medalState = {
+      ...prizeState,
+      grandContests: {
+        ...prizeState.grandContests!,
+        awards: [
+          { contestId: 'harvest-fair' as const, edition: 1, civId: 'player', medal: 'silver' as const, champion: false, awardedTurn: 20, halfwayTurn: 35 },
+          { contestId: 'grand-exhibition' as const, edition: 1, civId: 'player', medal: 'gold' as const, champion: true, awardedTurn: 20, halfwayTurn: 35 },
+          { contestId: 'harvest-fair' as const, edition: 2, civId: 'player', medal: 'bronze' as const, champion: false, awardedTurn: Number.NaN, halfwayTurn: 35 },
+        ],
+      },
+    };
+    expect(buildGrandContestMedalCase(medalState, 'player').map(entry => `${entry.contestName}:${entry.turn}`)).toEqual([
+      'Grand Exhibition:20',
+      'World Harvest Fair:20',
+      'World Harvest Fair:NaN',
+    ]);
   });
 });

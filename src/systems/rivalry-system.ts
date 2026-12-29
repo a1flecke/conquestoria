@@ -156,7 +156,10 @@ export function deriveRivalryFacts(state: GameState, civId: string, opponentCivI
     facts.push({ type: 'strategic-strike', turn: state.turn });
   }
 
-  return facts.sort((a, b) => a.turn - b.turn);
+  return facts.sort((a, b) =>
+    (Number.isFinite(a.turn) ? a.turn : Infinity) - (Number.isFinite(b.turn) ? b.turn : Infinity)
+    || (HOSTILE_FACT_WEIGHT[a.type] ?? 0) - (HOSTILE_FACT_WEIGHT[b.type] ?? 0)
+    || a.type.localeCompare(b.type));
 }
 
 function recencyWeight(fact: RivalryFact, currentTurn: number): number {

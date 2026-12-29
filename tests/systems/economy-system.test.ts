@@ -894,5 +894,11 @@ describe('late-era unit and building upkeep scaling (#1830)', () => {
       pirateModifiers: { plunderByCiv: { player: Number.NaN }, blockadedCityIds: [] },
     });
     expect(Number.isFinite(econ.endingGold)).toBe(true);
+
+    city(nanState).population = Number.NaN;
+    city(nanState).buildings = ['marketplace', 'bank'];
+    const nanPopBuilding = calculateCityBuildingMaintenance(nanState, 'capital');
+    expect(Number.isFinite(nanPopBuilding.upkeep)).toBe(true);
+    expect(normalizeEconomyStatus(undefined, 'player', Number.NaN).turn).toBe(0);
   });
 });

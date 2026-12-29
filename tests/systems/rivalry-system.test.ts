@@ -370,5 +370,24 @@ describe('rivalry-system (#989)', () => {
     };
     expect(getRivalries(elimState, 'attacker')).toEqual([]);
     expect(getRivalryForViewer(elimState, 'attacker', 'defender')).toBeNull();
+
+    const tiedFactsState: GameState = {
+      ...state,
+      civilizations: {
+        ...state.civilizations,
+        attacker: {
+          ...attacker,
+          diplomacy: {
+            ...attacker.diplomacy,
+            events: [
+              { type: 'treaty_broken', turn: 5, otherCiv: 'defender', weight: 1 },
+              { type: 'spy_caught', turn: 5, otherCiv: 'defender', weight: 1 },
+            ],
+          },
+        },
+      },
+    };
+    const profile = getRivalryProfile(tiedFactsState, 'attacker', 'defender');
+    expect(profile.facts.map(f => f.type)).toEqual(['spy-caught', 'treaty-broken']);
   });
 });

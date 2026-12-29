@@ -127,7 +127,10 @@ function nearestIntruder(map: GameMap, prey: readonly Unit[], from: HexCoord): U
   const elsewhere = (unit: Unit) => Number(isOnAnotherLandmass(map, from, unit.position));
   return [...prey]
     // straight-line: the nearest intruder within the leash, those on the beast's own landmass first
-    .sort((a, b) => elsewhere(a) - elsewhere(b) || mapDistance(map, a.position, from) - mapDistance(map, b.position, from))[0];
+    .sort((a, b) =>
+      elsewhere(a) - elsewhere(b)
+      || mapDistance(map, a.position, from) - mapDistance(map, b.position, from)
+      || a.id.localeCompare(b.id))[0];
 }
 
 export function processBeasts(

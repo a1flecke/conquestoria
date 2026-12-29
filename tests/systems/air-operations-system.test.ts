@@ -861,4 +861,22 @@ describe('#2336 air strikes share the bombardment rules', () => {
     expect(getAirBaseRoster(base, { kind: 'city', cityId: 'home' }).map(u => u.id)).toEqual(['live-b']);
     expect(getObservedAirStrikeUnit(base, base.units['live-b']!, base.units['dead-enemy']!)).toBeUndefined();
   });
+
+  it('returns no legal air mission targets for dead, non-finite-health, or eliminated-civ aircraft', () => {
+    const base = strikeState(100, [
+      { ...bomber('dead-recon'), health: 0 },
+      { ...bomber('nan-recon'), health: Number.NaN },
+      bomber('elim-recon'),
+    ]);
+    expect(getLegalAirMissionTargets(base, 'dead-recon', 'recon')).toEqual([]);
+    expect(getLegalAirMissionTargets(base, 'nan-recon', 'recon')).toEqual([]);
+    const elimState = {
+      ...base,
+      civilizations: {
+        ...base.civilizations,
+        player: { ...base.civilizations.player!, isEliminated: true },
+      },
+    };
+    expect(getLegalAirMissionTargets(elimState, 'elim-recon', 'recon')).toEqual([]);
+  });
 });

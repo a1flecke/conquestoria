@@ -674,7 +674,8 @@ export function scrapLegendaryWonderConstruction(
   const queueItem = `legendary:${project.wonderId}`;
   const active = city.productionQueue[0] === queueItem;
   const investedProduction = getEffectiveLegendaryWonderInvestment(state, project);
-  const refundGold = Math.floor(investedProduction / 2);
+  const safeInvested = Number.isFinite(investedProduction) ? Math.max(0, investedProduction) : 0;
+  const refundGold = Math.floor(safeInvested / 2);
   const phase = reason === 'rival-completed'
     ? 'lost_race'
     : reason === 'resource-count-quest-lost' ? 'questing' : 'ready_to_build';

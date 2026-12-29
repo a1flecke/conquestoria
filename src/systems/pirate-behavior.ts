@@ -880,6 +880,7 @@ export function getRelocationDirectionForViewer(
   viewerCivId: string,
   factionId: string,
 ): PirateRelocationPlan['direction'] | null {
+  if (state.civilizations[viewerCivId]?.isEliminated) return null;
   const intel = state.pirates?.intelByCiv[viewerCivId]?.[factionId];
   return intel?.level === 'tracked' ? intel.plannedRelocationDirection ?? null : null;
 }

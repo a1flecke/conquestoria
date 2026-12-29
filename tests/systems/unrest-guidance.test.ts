@@ -548,4 +548,11 @@ describe('#928 governor guidance', () => {
     const recs = getUnrestRecommendations('city-1', state);
     expect(recs.some(rec => rec.kind === 'await-conquest-settle')).toBe(false);
   });
+
+  it('returns empty recommendations and null top lever when the city owner is eliminated', () => {
+    const state = makeState({ atWarCount: 3 });
+    owned(state.civilizations, 'player').isEliminated = true;
+    expect(getUnrestRecommendations('city-1', state)).toEqual([]);
+    expect(getTopUnrestLever('city-1', state)).toBeNull();
+  });
 });

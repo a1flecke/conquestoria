@@ -132,23 +132,25 @@ function processRace(state: GameState, bus: EventBus, kind: WorldRaceKind): Game
     bus.emit('worldrace:unlocked', { kind, turn: state.turn });
   }
 
+  const safeTurn = Number.isFinite(state.turn) ? state.turn : 0;
+
   if (!race.announcedLaunchBegun && anyLivingCivHasLaunchQueued(state, kind)) {
     race = { ...race, announcedLaunchBegun: true };
     changed = true;
-    bus.emit('worldrace:launch-begun', { kind, turn: state.turn });
+    bus.emit('worldrace:launch-begun', { kind, turn: safeTurn });
   }
 
   if (!race.winnerCivId) {
     const winnerCivId = livingCivIdsSorted(state).find(civId => hasBuiltProject(state, civId, definition.launchBuildingId));
     if (winnerCivId) {
       const record = requireIndex(state.builtNationalProjects!, `${winnerCivId}:${definition.launchBuildingId}`);
-      race = { ...race, winnerCivId, completedTurn: state.turn };
+      race = { ...race, winnerCivId, completedTurn: safeTurn };
       changed = true;
 
       const winnerCiv = requireMajorCiv(nextState.civilizations, winnerCivId, 'processRace');
       const safeWinnerGold = Number.isFinite(winnerCiv.gold) ? winnerCiv.gold : 0;
       nextState = withMajorCiv(nextState, winnerCivId, current => ({ ...current, gold: safeWinnerGold + definition.winnerReward.goldBonus }));
-      bus.emit('worldrace:completed', { kind, winnerCivId, hostCityId: record.cityId, turn: state.turn });
+      bus.emit('worldrace:completed', { kind, winnerCivId, hostCityId: record.cityId, turn: safeTurn });
     }
   }
 
@@ -181,7 +183,8 @@ function processRace(state: GameState, bus: EventBus, kind: WorldRaceKind): Game
         const builtCity = cities[builtRecord.cityId];
         if (builtCity && builtCity.owner === civId && builtCity.buildings.includes(definition.launchBuildingId)) {
           const cost = getProductionCostForCivItem(nextState, civId, builtCity.id, definition.launchBuildingId);
-          const goldRefund = Math.floor(cost / 2);
+          const safeCost = Number.isFinite(cost) ? Math.max(0, cost) : 0;
+          const goldRefund = Math.floor(safeCost / 2);
           cities = {
             ...cities,
             [builtCity.id]: { ...builtCity, buildings: builtCity.buildings.filter(id => id !== definition.launchBuildingId) },

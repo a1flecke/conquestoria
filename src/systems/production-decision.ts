@@ -155,6 +155,7 @@ export function getProductionDecision(
   cityId: string,
   options: ProductionDecisionOptions = {},
 ): ProductionDecision | null {
+  if (state.civilizations[civId]?.isEliminated) return null;
   const projection = projectActiveProduction(state, civId, cityId, options.productionPerTurn);
   if (!projection) return null;
   const city = requireIndex(state.cities, cityId);

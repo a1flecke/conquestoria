@@ -55,14 +55,19 @@ export interface EntitledTradeOrigin {
  */
 export function getEntitledTradeOrigins(state: GameState, viewerCivId: string, caravanUnitId: string): EntitledTradeOrigin[] {
   const unit = state.units[caravanUnitId];
-  if (!unit || unit.owner !== viewerCivId) return [];
+  if (!unit
+    || state.civilizations[viewerCivId]?.isEliminated
+    || unit.owner !== viewerCivId
+    || unit.transportId
+    || unit.airBase
+    || (typeof unit.health === 'number' && (!Number.isFinite(unit.health) || unit.health <= 0))) return [];
   return getEligibleTradeOrigins(state, caravanUnitId)
     .map(city => ({
       cityId: city.id,
       cityName: city.name,
       positioningTurns: getRouteLegRounds(state, unit, city.id) ?? 0,
     }))
-    .sort((left, right) => left.positioningTurns - right.positioningTurns || (left.cityId < right.cityId ? -1 : 1));
+    .sort((left, right) => left.positioningTurns - right.positioningTurns || left.cityId.localeCompare(right.cityId));
 }
 
 /**

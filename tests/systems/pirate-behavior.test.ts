@@ -971,5 +971,12 @@ describe('a fleet defends its haven only against ships it can reach (#2302)', ()
     expect(planFlotillaRelocation(flotillaState, 'pirate-1')).toBeNull();
     owned(flotillaState.units, 'dead-flagship').health = 100;
     expect(planFlotillaRelocation({ ...flotillaState, turn: Number.NaN }, 'pirate-1')).toBeNull();
+
+    ownedPirates(flotillaState).intelByCiv.player = {
+      'pirate-1': { factionId: 'pirate-1', level: 'tracked', discoveredRound: 1, lastUpdatedRound: 4, plannedRelocationDirection: 'north' },
+    };
+    expect(getRelocationDirectionForViewer(flotillaState, 'player', 'pirate-1')).toBe('north');
+    owned(flotillaState.civilizations, 'player').isEliminated = true;
+    expect(getRelocationDirectionForViewer(flotillaState, 'player', 'pirate-1')).toBeNull();
   });
 });

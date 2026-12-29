@@ -459,6 +459,7 @@ function describeWarHistoryEvent(state: GameState, viewerId: string, event: WarH
  * (known) participants, and its known events are shown.
  */
 export function getWarPresentationForViewer(state: GameState, viewerId: string, warId: string): WarPresentation | null {
+  if (state.civilizations[viewerId]?.isEliminated) return null;
   const record = state.wars?.[warId];
   if (!record) return null;
   const knowsAnyParticipant = record.participants.some(p => hasMetCivilization(state, viewerId, p.civId));

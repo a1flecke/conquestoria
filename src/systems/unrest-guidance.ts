@@ -331,10 +331,10 @@ function emptyStateRecommendations(city: City, state: GameState): UnrestRecommen
 
 function positivePressureRows(cityId: string, state: GameState): UnrestPressureRow[] {
   const city = state.cities[cityId];
-  if (!city) return [];
+  if (!city || state.civilizations[city.owner]?.isEliminated) return [];
   return getUnrestPressureBreakdown(cityId, state, getCivHappinessFromResources(state, city.owner))
-    .filter(row => row.amount > 0)
-    .sort((a, b) => b.amount - a.amount);
+    .filter(row => Number.isFinite(row.amount) && row.amount > 0)
+    .sort((a, b) => b.amount - a.amount || a.label.localeCompare(b.label));
 }
 
 // First-wins dedupe by `kind`: two pressure rows in the same family (e.g. Empire
@@ -348,7 +348,7 @@ function dedupeByKind(recs: UnrestRecommendation[]): UnrestRecommendation[] {
 
 export function getUnrestRecommendations(cityId: string, state: GameState): UnrestRecommendation[] {
   const city = state.cities[cityId];
-  if (!city) return [];
+  if (!city || state.civilizations[city.owner]?.isEliminated) return [];
   const recs = positivePressureRows(cityId, state).flatMap(row => resolveRow(city, state, row));
   recs.push(...emptyStateRecommendations(city, state));
   const deduped = dedupeByKind(recs);
@@ -357,7 +357,7 @@ export function getUnrestRecommendations(cityId: string, state: GameState): Unre
 
 export function getTopUnrestLever(cityId: string, state: GameState): UnrestRecommendation | null {
   const city = state.cities[cityId];
-  if (!city) return null;
+  if (!city || state.civilizations[city.owner]?.isEliminated) return null;
   const rows = positivePressureRows(cityId, state);
   if (rows.length === 0) return { ...APPEASE_FALLBACK };
   const resolved = rows.flatMap(row => resolveRow(city, state, row));

@@ -107,5 +107,18 @@ describe('legendary-wonder history', () => {
       },
     };
     expect(getCurrentCombatRoleFielding(elimState, 'player')).toEqual({});
+    const elimWithHistory = {
+      ...elimState,
+      legendaryWonderHistory: {
+        destroyedStrongholds: [],
+        discoveredSites: [],
+        militaryFacts: [{ id: 'w1', kind: 'surviving-combat-win' as const, civId: 'player', unitId: 'alive', role: 'frontline' as const, turn: 5 }],
+      },
+    };
+    expect(getLegendaryWonderMilitaryQuestProgress(elimWithHistory, 'player', {
+      id: 'wins',
+      type: 'surviving-combat-wins',
+      targetCount: 3,
+    })).toEqual({ current: 0, target: 3 });
   });
 });

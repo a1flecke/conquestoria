@@ -414,12 +414,13 @@ export function acceptWithdrawalDemand(
   const eligibility = getBorderConfrontationEligibility(state, request.fromCivId, request.toCivId, { mode: 'respond' });
   if (!eligibility.ok) return { ok: false, state, reason: 'request-no-longer-valid', events };
 
+  const safeTurn = Number.isFinite(state.turn) ? state.turn : 0;
   const record: BorderConfrontation = {
     id: request.id,
     hostCivId: request.fromCivId,
     intruderCivId: request.toCivId,
     issuedTurn: request.turnIssued,
-    deadlineTurn: state.turn + BORDER_WITHDRAWAL_PROMISE_TURNS,
+    deadlineTurn: safeTurn + BORDER_WITHDRAWAL_PROMISE_TURNS,
     status: 'promised',
   };
   const next = appendRecord(removeDiplomaticRequest(state, requestId), record);

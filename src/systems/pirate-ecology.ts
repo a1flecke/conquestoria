@@ -494,7 +494,7 @@ export function processPirateEcology(
   seed: string,
   options: { spawnPolicy?: IndependentThreatSpawnPolicy } = {},
 ): GameState {
-  if (!hasPirateActivationTech(state)) return state;
+  if (!Number.isFinite(state.turn) || !hasPirateActivationTech(state)) return state;
   const pirates = state.pirates ?? createEmptyPirateState();
   if (pirates.activatedTurn === null) {
     return {

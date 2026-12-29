@@ -145,7 +145,8 @@ export function selectInterceptor(state: GameState, incoming: Unit, target: { q:
 
 /** Raw damage an air strike deals a city: strength x health x readiness x siege role (the one formula). */
 function getAirStrikeCityRawDamage(striker: Unit): number {
-  return Math.max(1, Math.round(UNIT_DEFINITIONS[striker.type].strength * striker.health / 100
+  const safeHealth = Number.isFinite(striker.health) ? Math.max(0, striker.health) : 0;
+  return Math.max(1, Math.round(UNIT_DEFINITIONS[striker.type].strength * safeHealth / 100
     * getAirReadinessCombatPenalty(striker).multiplier * getCitySiegeRoleMultiplier(striker.type)
     * getPromotionCityDamageMultiplier(striker)));
 }
@@ -153,13 +154,24 @@ function getAirStrikeCityRawDamage(striker: Unit): number {
 function getInterceptionStrength(unit: Unit): number {
   const definition = UNIT_DEFINITIONS[unit.type];
   const multiplier = definition.airOperation?.interceptionStrengthMultiplier ?? 1;
-  return definition.strength * unit.health / 100 * multiplier;
+  const safeHealth = Number.isFinite(unit.health) ? Math.max(0, unit.health) : 0;
+  return definition.strength * safeHealth / 100 * multiplier;
+}
+
+function isEliminatedCiv(state: Partial<Pick<GameState, 'civilizations'>>, civId: string): boolean {
+  return Boolean(state.civilizations?.[civId]?.isEliminated);
 }
 
 export function getLegalAirMissionTargets(state: GameState, unitId: string, mission: Extract<AirMission, 'recon' | 'strike' | 'patrol'>): HexCoord[] {
   const unit = state.units[unitId];
   const definition = unit && UNIT_DEFINITIONS[unit.type].airOperation;
-  if (!unit || !definition?.missions.includes(mission) || !unit.airBase || unit.hasActed) return [];
+  if (!unit
+    || !Number.isFinite(unit.health)
+    || unit.health <= 0
+    || isEliminatedCiv(state, unit.owner)
+    || !definition?.missions.includes(mission)
+    || !unit.airBase
+    || unit.hasActed) return [];
   if (mission === 'strike') {
     // #884: readiness is one gate; the UI shows its typed denial, so an empty list is never unexplained.
     if (getAirMissionDenial(state, unitId, 'strike')) return [];

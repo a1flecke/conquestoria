@@ -125,10 +125,13 @@ export function getLegendaryWonderMilitaryQuestProgress(
   civId: string,
   step: Extract<LegendaryWonderQuestStepDefinition, { type: 'field-combat-roles' | 'surviving-combat-wins' | 'fort-completions' | 'fortification-repels' | 'successful-interceptions' }>,
 ): LegendaryWonderMilitaryQuestProgress {
-  const facts = (state.legendaryWonderHistory?.militaryFacts ?? []).filter(fact => fact.civId === civId);
+  const isEliminated = Boolean(state.civilizations[civId]?.isEliminated);
+  const facts = isEliminated
+    ? []
+    : (state.legendaryWonderHistory?.militaryFacts ?? []).filter(fact => fact.civId === civId);
   switch (step.type) {
     case 'field-combat-roles': {
-      const roles = getCurrentCombatRoleFielding(state, civId);
+      const roles = isEliminated ? {} : getCurrentCombatRoleFielding(state, civId);
       const allowed = step.allowedRoles ? new Set(step.allowedRoles) : undefined;
       const eligible = Object.entries(roles).filter(([role]) => !allowed || allowed.has(role as CombatRole));
       return {

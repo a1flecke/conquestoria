@@ -263,7 +263,9 @@ export function chooseAutoExploreMove(state: GameState, unitId: string, leash?: 
     ))
     .map(coord => ({ coord, rank: rankCandidate(scoutingState, unitId, coord, exploreTarget, occupancy) }))
     .filter((entry): entry is { coord: HexCoord; rank: { score: number; reason: string } } => entry.rank !== null)
-    .sort((a, b) => b.rank.score - a.rank.score)[0];
+    .sort((a, b) =>
+      (Number.isFinite(b.rank.score) ? b.rank.score : -Infinity) - (Number.isFinite(a.rank.score) ? a.rank.score : -Infinity)
+      || hexKey(a.coord).localeCompare(hexKey(b.coord)))[0];
 
   if (!best) {
     return null;

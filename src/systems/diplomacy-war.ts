@@ -37,6 +37,7 @@ export function recordMilitaryAttack(
   attackerCivId: string,
   turn: number,
 ): DiplomacyState {
+  if (!Number.isFinite(turn)) return state;
   const withoutDuplicate = state.events.filter(event =>
     event.type !== 'military_attacked'
     || event.otherCiv !== attackerCivId

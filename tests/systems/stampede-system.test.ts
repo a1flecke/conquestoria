@@ -551,6 +551,15 @@ describe('Stampede recurrence', () => {
 
     const nanTurnResolveState = { ...nanActiveState, turn: Number.NaN };
     expect(resolveStampedeOutcome(nanTurnResolveState, 'player', 'defeated')).toBe(nanTurnResolveState);
+
+    const elimViewerState = {
+      ...nanActiveState,
+      civilizations: {
+        ...nanActiveState.civilizations,
+        player: { ...fixtureValue(nanActiveState.civilizations.player), isEliminated: true },
+      },
+    };
+    expect(getStampedeStatusForViewer(elimViewerState, 'player')).toBeUndefined();
   });
 });
 

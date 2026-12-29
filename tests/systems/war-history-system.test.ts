@@ -591,5 +591,18 @@ describe('war history system (#991)', () => {
       };
       expect(isWarStalemated(badStart, 'attacker', 'defender')).toBe(false);
     });
+
+    it('getWarPresentationForViewer returns null for an eliminated viewer civilization', () => {
+      const state = declareMajorWar(makeWarHistoryFixture(), 'attacker', 'defender');
+      const warId = findActiveWarForCiv(state, 'attacker')!.id;
+      const elimViewer = {
+        ...state,
+        civilizations: {
+          ...state.civilizations,
+          attacker: { ...state.civilizations.attacker!, isEliminated: true },
+        },
+      };
+      expect(getWarPresentationForViewer(elimViewer, 'attacker', warId)).toBeNull();
+    });
   });
 });

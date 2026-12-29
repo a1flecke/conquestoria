@@ -298,6 +298,9 @@ export function getNextCouncilCallback(
   state: GameState,
   civId: string,
 ): { key: string; advisor: AdvisorType; message: string; tone: CouncilCallbackTone } | null {
+  if (state.civilizations[civId]?.isEliminated) {
+    return null;
+  }
   // A read: it must not write the (published, frozen) state it is given (#1996).
   const ledger = projectLedger(state, civId);
   if (ledger.eraCallbackCount >= CALLBACKS_PER_ERA) {
@@ -305,7 +308,10 @@ export function getNextCouncilCallback(
   }
   const entry = [...ledger.entries]
     .filter(candidate => isCallbackEligible(state, civId, candidate))
-    .sort((left, right) => getEntryPriority(right) - getEntryPriority(left) || right.turn - left.turn)[0];
+    .sort((left, right) =>
+      getEntryPriority(right) - getEntryPriority(left)
+      || (Number.isFinite(right.turn) ? right.turn : -Infinity) - (Number.isFinite(left.turn) ? left.turn : -Infinity)
+      || left.key.localeCompare(right.key))[0];
   if (!entry) {
     return null;
   }

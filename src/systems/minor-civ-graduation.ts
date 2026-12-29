@@ -50,7 +50,7 @@ function isInActiveCoalition(state: GameState, minorCivId: string): boolean {
 function countTradePartners(state: GameState, minorCiv: MinorCivState): number {
   const partners = new Set<string>();
   for (const route of state.marketplace?.tradeRoutes ?? []) {
-    if (route.endpointLost) continue;
+    if (route.endpointLost || route.paused || route.cancelPending) continue;
     const otherCityId = route.fromCityId === minorCiv.cityId ? route.toCityId
       : route.toCityId === minorCiv.cityId ? route.fromCityId
         : null;

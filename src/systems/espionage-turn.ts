@@ -348,7 +348,8 @@ function applySpyTurnEvents(
           const crisisId = result.sabotageCrisisId as string;
           const crisis = state.activeCrises?.[crisisId];
           if (crisis && !crisis.sabotage) {
-            const untilTurn = state.turn + 4;
+            const safeTurn = Number.isFinite(state.turn) ? state.turn : 0;
+            const untilTurn = safeTurn + 4;
             const detectRng = createSimulationRng(state, {
               domain: 'sabotage-relief-detect',
               actorId: evt.spyId,

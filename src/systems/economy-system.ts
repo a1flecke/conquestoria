@@ -350,11 +350,15 @@ function getFreeBuildingSlots(city: City): number {
     city:       2,
     metropolis: 3,
   };
-  return Math.floor(city.population / 2) + maturityBonusByLevel[city.maturity];
+  const safePopulation = Number.isFinite(city.population) ? Math.max(0, city.population) : 0;
+  return Math.floor(safePopulation / 2) + maturityBonusByLevel[city.maturity];
 }
 
 function getFreeGeneralUnitSlots(cities: City[]): number {
-  const totalPopulation = cities.reduce((sum, city) => sum + city.population, 0);
+  const totalPopulation = cities.reduce(
+    (sum, city) => sum + (Number.isFinite(city.population) ? Math.max(0, city.population) : 0),
+    0,
+  );
   return 2 + cities.length * 2 + Math.floor(totalPopulation / 3);
 }
 
@@ -382,9 +386,10 @@ export function normalizeEconomyStatus(
   currentTurn: number,
 ): EconomyStatus {
   void civId;
+  const safeTurn = Number.isFinite(currentTurn) ? currentTurn : 0;
   if (!raw) {
     return {
-      turn: currentTurn,
+      turn: safeTurn,
       grossGoldIncome: 0,
       buildingMaintenance: 0,
       unitMaintenance: 0,

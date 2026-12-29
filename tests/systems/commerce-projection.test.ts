@@ -1,7 +1,7 @@
 import { owned } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
-import { getEntitledTradeDestinations } from '@/systems/commerce-projection';
+import { getEntitledTradeDestinations, getEntitledTradeOrigins } from '@/systems/commerce-projection';
 import { establishTradeRoute } from '@/systems/trade-route-contract';
 import { processTradeRouteIncome } from '@/systems/trade-route-economy';
 import { completeCivs } from '../helpers/complete-civs';
@@ -194,13 +194,16 @@ describe('getEntitledTradeDestinations — knowledge safety', () => {
     const eliminated = makeState();
     owned(eliminated.civilizations, 'alpha').isEliminated = true;
     expect(getEntitledTradeDestinations(eliminated, 'alpha', 'trader-1')).toEqual([]);
+    expect(getEntitledTradeOrigins(eliminated, 'alpha', 'trader-1')).toEqual([]);
 
     const deadTrader = makeState();
     owned(deadTrader.units, 'trader-1').health = 0;
     expect(getEntitledTradeDestinations(deadTrader, 'alpha', 'trader-1')).toEqual([]);
+    expect(getEntitledTradeOrigins(deadTrader, 'alpha', 'trader-1')).toEqual([]);
 
     const embarkedTrader = makeState();
     owned(embarkedTrader.units, 'trader-1').transportId = 'ship-1';
     expect(getEntitledTradeDestinations(embarkedTrader, 'alpha', 'trader-1')).toEqual([]);
+    expect(getEntitledTradeOrigins(embarkedTrader, 'alpha', 'trader-1')).toEqual([]);
   });
 });

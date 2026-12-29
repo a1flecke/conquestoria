@@ -360,15 +360,17 @@ export function setMarketProcurementPolicy(
   civId: string,
   policy: MarketProcurementPolicy,
 ): GameState {
+  if (state.civilizations[civId]?.isEliminated) return state;
   if (!Number.isSafeInteger(policy.maxUnitPrice) || policy.maxUnitPrice < 0) {
     throw new Error('A procurement cap must be a nonnegative safe integer.');
   }
   if (!Number.isSafeInteger(policy.treasuryFloor) || policy.treasuryFloor < 0) {
     throw new Error('A treasury floor must be a nonnegative safe integer.');
   }
+  const safeTurn = Number.isFinite(state.turn) ? state.turn : 0;
   const market = marketOf(state) ?? {
     // Force the next refresh to build offers for the newly configured policy.
-    turn: state.turn - 1,
+    turn: safeTurn - 1,
     offers: [],
     serviceCursorByOffer: {},
   };
