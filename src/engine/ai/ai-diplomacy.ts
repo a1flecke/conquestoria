@@ -1,5 +1,6 @@
 import { requireIndex } from '@/kernel/record-entry';
 import { announced, type EventBus } from '@/kernel/event-bus';
+import { compareCanonicalKey } from '@/kernel/canonical-serialization';
 import type { GameState, PersonalityTraits, MinorCivState } from '@/core/types';
 import type { AIStrategicPlan } from '@/core/types/ai';
 import type { DiplomacyState, DiplomaticAction, WarGoalStatus } from '@/core/types/diplomacy';
@@ -132,7 +133,7 @@ export function evaluateDiplomacy(
 ): DiplomaticDecision[] {
   const decisions: DiplomaticDecision[] = [];
 
-  for (const civId of Object.keys(diplomacy.relationships)) {
+  for (const civId of Object.keys(diplomacy.relationships).sort(compareCanonicalKey)) {
     const actions = getAvailableActions(diplomacy, civId, { completedTechs, civilizationEra, hasArmsControlTreaty });
     const relationship = getRelationship(diplomacy, civId);
     const theirStrength = militaryStrengths[civId]?.midpoint ?? 0;

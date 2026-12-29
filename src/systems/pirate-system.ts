@@ -1,4 +1,5 @@
 import { entryOf } from '@/kernel/record-entry';
+import { compareCanonicalKey } from '@/kernel/canonical-serialization';
 import { draftOf } from '@/kernel/immutability';
 import { requireIndex } from '@/kernel/record-entry';
 import type { EventBus } from '@/kernel/event-bus';
@@ -100,7 +101,8 @@ function normalizeRoundState(
   if (!state.pirates) return { state, events: [] };
   let nextState = state;
   const events: PirateTransitionEvent[] = [];
-  for (const originalFaction of Object.values(state.pirates.factions)) {
+  for (const factionId of Object.keys(state.pirates.factions).sort(compareCanonicalKey)) {
+    const originalFaction = requireIndex(state.pirates.factions, factionId);
     let faction = originalFaction;
     if (faction.headquarters.kind === 'deep-sea-flotilla' && !state.units[faction.headquarters.flagshipUnitId]) {
       const replacement = getPirateFleetLeader(state, faction.id);
@@ -858,8 +860,10 @@ export function processPiratesForCompletedRound(
   }
   nextState = deliverPirateActivationWarnings(nextState);
   const notificationEvents: PirateNotificationEvent[] = [];
-  for (const [viewerId, viewerIntel] of Object.entries(nextState.pirates?.intelByCiv ?? {})) {
-    for (const factionId of Object.keys(viewerIntel)) {
+  const orderedIntelEntries = Object.entries(nextState.pirates?.intelByCiv ?? {})
+    .sort(([leftId], [rightId]) => compareCanonicalKey(leftId, rightId));
+  for (const [viewerId, viewerIntel] of orderedIntelEntries) {
+    for (const factionId of Object.keys(viewerIntel).sort(compareCanonicalKey)) {
       if (!previousIntel[viewerId]?.[factionId]) {
         notificationEvents.push({ type: 'sighting', factionId, viewerId });
       }
@@ -868,7 +872,7 @@ export function processPiratesForCompletedRound(
   for (const event of events) {
     const viewers = event.civId && nextState.civilizations[event.civId]
       ? [event.civId]
-      : Object.entries(nextState.pirates?.intelByCiv ?? {})
+      : orderedIntelEntries
           .filter(([, intel]) => Boolean(intel[event.factionId]))
           .map(([viewerId]) => viewerId);
     for (const viewerId of viewers) {

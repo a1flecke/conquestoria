@@ -27,6 +27,7 @@ import type {
 } from '@/core/types';
 import { published, type EventBus } from '@/kernel/event-bus';
 import { MINOR_CIV_DEFINITIONS } from './minor-civ-definitions';
+import { compareCanonicalKey } from '@/kernel/canonical-serialization';
 import { createSimulationRng } from '@/kernel/simulation-rng';
 import { resolveCombatEra, resolveNeutralPressureEra, resolveWorldAge } from '@/domain/research';
 import { createDiplomacyState, modifyRelationship } from './diplomacy-state';
@@ -362,7 +363,7 @@ function processQuests(
 }
 
 function applyAllyBonuses(state: GameState, mc: MinorCivState, def: { allyBonus: any }, bus: EventBus): GameState {
-  for (const civId of Object.keys(mc.diplomacy.relationships)) {
+  for (const civId of Object.keys(mc.diplomacy.relationships).sort(compareCanonicalKey)) {
     if (!isMinorCivAllianceActive(state, civId, mc.id)) continue;
 
     const civ = state.civilizations[civId];
@@ -418,7 +419,7 @@ function applyAllyBonuses(state: GameState, mc: MinorCivState, def: { allyBonus:
 }
 
 function emitRelationshipThresholds(state: GameState, mc: MinorCivState, bus: EventBus): GameState {
-  for (const civId of Object.keys(mc.diplomacy.relationships)) {
+  for (const civId of Object.keys(mc.diplomacy.relationships).sort(compareCanonicalKey)) {
     const currentStatus = getMinorCivRelationshipStatus(state, civId, mc.id);
     const { lastNotifiedStatusByCiv } = requireIndex(state.minorCivs, mc.id);
     const prevStatus = lastNotifiedStatusByCiv[civId] ?? 'neutral';

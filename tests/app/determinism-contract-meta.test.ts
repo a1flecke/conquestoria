@@ -28,4 +28,13 @@ describe('#1004 — local test-tier registration', () => {
     const tierScript = readFileSync(TIER_SCRIPT, 'utf8');
     expect(tierScript).toContain('tests/app/determinism-guard.test.ts');
   });
+
+  it('registers the M1.5 80-turn save/reload continuity suite in intensive simulations (#2459)', () => {
+    const tierScript = readFileSync(TIER_SCRIPT, 'utf8');
+    const slowBlock = tierScript.slice(
+      tierScript.indexOf('SLOW_TEST_FILES="'),
+      tierScript.indexOf('"', tierScript.indexOf('SLOW_TEST_FILES="') + 'SLOW_TEST_FILES="'.length) + 1,
+    );
+    expect(slowBlock).toContain('tests/determinism/save-reload-continuity.test.ts');
+  });
 });
