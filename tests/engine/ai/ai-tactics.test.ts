@@ -2154,6 +2154,57 @@ describe('#1123 engagement order: capture vs self-bombardment', () => {
       && entry.action.cityId === city.id)).toBe(true);
   });
 
+  it('#2366: offers bombard-city alongside attack when a siege or ranged unit is in range of a garrisoned hostile city', () => {
+    const state = makeState('veteran');
+    addUnit(state, 'siege', 'catapult', AI, { q: 2, r: 0 }, { movementPointsLeft: 2 });
+    addUnit(state, 'ranged', 'archer', AI, { q: 2, r: 1 }, { movementPointsLeft: 2 });
+    const city = contestedCity(state);
+    addUnit(state, 'garrison', 'warrior', HUMAN, city.position, { health: 100 });
+    const plan = makePlan(
+      { kind: 'city', id: city.id, lastKnownPosition: city.position },
+      ['siege', 'ranged'],
+    );
+
+    for (const unitId of ['siege', 'ranged']) {
+      const candidates = rankUnitTacticalActions(context(state, plan), unitId);
+      expect(candidates.some(entry => entry.action.kind === 'bombard-city' && entry.action.cityId === city.id)).toBe(true);
+      expect(candidates.some(entry => entry.action.kind === 'attack' && entry.action.targetUnitId === 'garrison')).toBe(true);
+    }
+  });
+
+  it('#2366: attacking a nearly-dead garrison still outranks bombarding the city', () => {
+    const state = makeState('veteran');
+    addUnit(state, 'ranged', 'archer', AI, { q: 2, r: 0 }, { movementPointsLeft: 2 });
+    const city = contestedCity(state);
+    addUnit(state, 'garrison', 'warrior', HUMAN, city.position, { health: 5 });
+    const plan = makePlan(
+      { kind: 'city', id: city.id, lastKnownPosition: city.position },
+      ['ranged'],
+    );
+
+    const candidates = rankUnitTacticalActions(context(state, plan), 'ranged');
+    const attackScore = candidates.find(entry => entry.action.kind === 'attack' && entry.action.targetUnitId === 'garrison')?.score;
+    const bombardScore = candidates.find(entry => entry.action.kind === 'bombard-city' && entry.action.cityId === city.id)?.score;
+    expect(attackScore).toBeDefined();
+    expect(bombardScore).toBeDefined();
+    expect(attackScore!).toBeGreaterThan(bombardScore!);
+  });
+
+  it('#2366: does not offer bombard-city on a garrisoned city hidden in fog', () => {
+    const state = makeState('veteran');
+    addUnit(state, 'siege', 'catapult', AI, { q: 2, r: 0 }, { movementPointsLeft: 2 });
+    const city = contestedCity(state);
+    addUnit(state, 'garrison', 'warrior', HUMAN, city.position, { health: 100 });
+    owned(owned(state.civilizations, AI), 'visibility').tiles[hexKey(city.position)] = 'fog';
+    const plan = makePlan(
+      { kind: 'city', id: city.id, lastKnownPosition: city.position },
+      ['siege'],
+    );
+
+    const candidates = rankUnitTacticalActions(context(state, plan), 'siege');
+    expect(candidates.some(entry => entry.action.kind === 'bombard-city')).toBe(false);
+  });
+
   it('does not suppress bombardment of a different hostile city the unit cannot yet capture', () => {
     const state = makeState('veteran');
     // captor is adjacent to (and can capture) the PLAN's target, but also has a
