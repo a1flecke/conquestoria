@@ -204,7 +204,7 @@ export function getContagionSpread(
 
 // Building happiness (#552): the "build happiness improvements" advice in
 // notification-routing.ts is only true because of this — see the four
-// buildings with a `happiness` field in city-system.ts. Per-city, unlike
+// buildings with a `happiness` field in buildings.catalog.ts. Per-city, unlike
 // luxury-resource happiness which is empire-wide.
 export function getCityHappinessFromBuildings(city: City): number {
   let total = 0;

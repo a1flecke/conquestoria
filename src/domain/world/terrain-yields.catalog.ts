@@ -1,7 +1,7 @@
 /**
  * Base yield of each terrain, before improvements, rivers, wonders or technology. A leaf with no imports, so map
  * generation and start placement can read it without pulling in the tile-yield system (which imports them back).
- * `tile-yield.ts` re-exports it; that is still where a tile's real yield is computed.
+ * A tile's real yield is computed in `tile-yield.queries.ts` of the cities context.
  */
 export interface TerrainBaseYield {
   food: number;

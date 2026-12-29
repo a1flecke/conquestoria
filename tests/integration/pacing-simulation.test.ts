@@ -5,11 +5,11 @@ import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import { EventBus } from '@/kernel/event-bus';
 import { processTurn } from '@/engine/turn/turn-manager';
-import { calculateProjectedCityYields } from '@/systems/city-work-system';
-import { foundCity } from '@/systems/city-system';
+import { calculateProjectedCityYields } from '@/domain/cities/city-output.queries';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { hexKey } from '@/kernel/hex-utils';
 import { calculateCivResearchOutput } from '@/systems/research-output-system';
-import { simulateResearchQueueTiming } from '@/systems/tech-progression';
+import { simulateResearchQueueTiming } from '@/domain/cities/research-queue.queries';
 import { owned } from '../helpers/owned-state';
 
 describe('pacing simulation', () => {

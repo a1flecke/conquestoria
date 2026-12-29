@@ -22,7 +22,7 @@ import { loadGame, saveGame } from '../../helpers/saves';
 import { parseSaveFile, serializeSaveFile } from '@/adapters/storage/save-file-transfer';
 import type { CustomCivDefinition, GameState, MinorCivRelationshipStatus } from '@/core/types';
 import type { CommerceMarketState } from '@/core/types/commerce';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { hexKey } from '@/kernel/hex-utils';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { CURRENT_SAVE_SCHEMA_VERSION } from '@/engine/persistence/save-migrations';

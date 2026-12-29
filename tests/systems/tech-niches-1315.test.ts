@@ -2,7 +2,7 @@ import { draftOf, type Draft } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { City, GameMap, HexCoord, TerrainType } from '@/core/types';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { generateMap } from '@/engine/worldgen/map-generator';
 import { hexKey } from '@/kernel/hex-utils';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
@@ -12,7 +12,7 @@ import {
   getMaintenanceDiscountMultiplier,
   getTerrainTechYieldBonus,
   getTradeRouteTechGold,
-} from '@/systems/tech-yield-system';
+} from '@/domain/cities/tech-yields.queries';
 
 // #1315: repeated tech niches now answer different questions. Each changed tech is tested as
 // condition absent -> no effect, condition present -> exact effect.

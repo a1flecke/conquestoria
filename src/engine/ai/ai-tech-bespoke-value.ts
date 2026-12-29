@@ -1,7 +1,7 @@
 import { ESPIONAGE_TECH_MAX_SPIES } from '@/systems/espionage-catalog';
 import { ESPIONAGE_MODIFIERS } from '@/systems/espionage-modifier-definitions';
 import { CRISIS_INTERACTION_DEFINITIONS } from '@/systems/crisis-interaction-definitions';
-import { isCityMaturityTech } from '@/systems/city-maturity-system';
+import { isCityMaturityTech } from '@/domain/cities';
 import { once } from '@/kernel/memoize';
 
 /**
@@ -98,7 +98,7 @@ export const BESPOKE_TECH_EFFECTS: readonly BespokeTechEffect[] = [
   effect('fortresses', 'military', MODEST, 'lets workers build forts'),
   // Economy and production side effects applied outside the yield table.
   effect('cloud-computing', 'economy', 0.6, 'science-track techs cost 15% less'),
-  effect('3d-printing', 'economy', MAJOR, 'forfeited stored production becomes gold (city-turn resolveCompletionCarry)'),
+  effect('3d-printing', 'economy', MAJOR, 'forfeited stored production becomes gold (cities resolveCompletionCarry)'),
   effect('gene-therapy', 'economy', MODEST, 'completion bonus applied at unit production'),
   effect('private-spaceflight', 'economy', MODEST, 'new air units gain permanent movement'),
   effect('petroleum-industry', 'economy', MODEST, 'lets workers build oil wells'),

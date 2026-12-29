@@ -1,6 +1,6 @@
 import type { GameState } from '@/core/types';
 import { emitCivilizationLivenessTransitions, reconcileCivilizationLiveness } from '@/systems/civilization-elimination-system';
-import { tickOccupiedCities } from '@/systems/city-occupation-system';
+import { tickOccupiedCities } from '@/domain/cities';
 import { applyCrisisResponses } from '@/engine/ai/ai-crisis-response';
 import { resolveWorldPressureFlags } from '@/domain/civs';
 import { reconcileLegendaryWonderAvailability } from '@/systems/legendary-wonder-system';

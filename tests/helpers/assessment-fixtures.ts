@@ -1,7 +1,7 @@
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from './fixture-value';
 import type { City, GameState } from '@/core/types';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { hexKey } from '@/kernel/hex-utils';
 import { hexDistance } from '@/kernel/deterministic-hex-plane';
 import { HUMAN_A, createTwoViewerWorld } from './viewer-knowledge-fixtures';

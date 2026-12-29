@@ -3,7 +3,7 @@
 // outside them needs — combat's handler command bonus. Pure functions of GameState: no state is changed here, and
 // the actors' turns and spawning stay in rogue-elephant-host-system.ts and stampede-system.ts. A leaf, so combat
 // resolution does not import the world-actor turns (movement, pathfinding, combat) to ask a question. Whether a
-// production discount charge is still usable is production-discount-charges.ts.
+// production discount charge is still usable is discount-charges.queries.ts.
 import type { GameState } from '@/core/types';
 import { mapDistance } from '@/kernel/hex-utils';
 

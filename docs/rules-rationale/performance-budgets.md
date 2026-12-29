@@ -55,8 +55,8 @@ the round and checked against the tile's `q`/`r` on every use, so a replaced til
 `assignCityFocus` / `normalizeWorkedTilesForCity` would return: `projectWorkedCity` picks the city's tiles the same way
 and settles them with `normalizeWorkClaimsForCity`, which reads only the claims on that city's own tiles. A change to how
 `normalizeCityWorkClaims` resolves a contested tile must change `normalizeWorkClaimsForCity` too; both are pinned against
-a verbatim copy of the old whole-state pass (`city-work-claims-normalization.test.ts`) and against the whole-state path
-(`city-work-projection.test.ts`).
+a verbatim copy of the old whole-state pass (`work-claims.commands.test.ts`) and against the whole-state path
+(`city-output.queries.test.ts`).
 
 ## Operational routing remembers what a state shows each civilization (#1934)
 

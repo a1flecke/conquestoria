@@ -1,6 +1,6 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { getEmpireFlatTechYields } from '@/systems/tech-yield-system';
+import { getEmpireFlatTechYields } from '@/domain/cities/tech-yields.queries';
 import {
   getReferenceEconomyOutput,
   getRepresentativeEmpireOutput,

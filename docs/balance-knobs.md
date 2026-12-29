@@ -164,7 +164,7 @@ Source: `src/systems/city-siege-system.ts`, `city-bombardment-system.ts`, `city-
 
 ## Production overflow
 
-Source: `src/systems/city-turn.ts`. Rule: `.claude/rules/balance-production.md`.
+Source: `src/domain/cities/production-completion.queries.ts`. Rule: `.claude/rules/balance-production.md`.
 
 | Constant | Value | Meaning |
 | --- | ---: | --- |

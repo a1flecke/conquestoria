@@ -15,7 +15,7 @@ import {
   reserveIndependentThreatForHumans,
   type IndependentThreatSpawnPolicy,
 } from './threat-pressure-system';
-import { calculateProjectedCityYields } from './city-work-system';
+import { calculateProjectedCityYields } from '@/domain/cities';
 import { resolveCivDefinition } from '@/domain/civs';
 import { isVisible } from '@/domain/visibility';
 import { createRng } from '@/kernel/deterministic-rng';

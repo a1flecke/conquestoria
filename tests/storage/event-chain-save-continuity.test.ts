@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { EventBus } from '@/kernel/event-bus';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { chooseEventChainOption } from '@/systems/event-chain-choices';
 import { normalizeLoadedState as normalizeLoadedStateForTest } from '@/engine/persistence/save-state-normalization';
 import { getEraAdvancementTechs } from '@/domain/research/civilization-era.queries';

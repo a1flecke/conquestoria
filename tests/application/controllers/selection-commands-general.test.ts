@@ -5,7 +5,7 @@ import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/engine/setup/game-state';
 import type { GameState, Unit } from '@/core/types';
 import { createGameSession } from '@/application/game-session';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { createGeneralCommands } from '@/application/controllers/selection-commands-general';
 import type { SelectionCommonDeps, SelectionCore } from '@/application/controllers/selection-shared';
 import type { GeneralAbilityMoment } from '@/systems/great-general-ability-presentation';

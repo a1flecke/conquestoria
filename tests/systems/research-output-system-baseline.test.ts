@@ -7,9 +7,9 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { BUILDINGS } from '@/domain/production/buildings.catalog';
-import * as resourceSystem from '@/systems/resource-system';
+import * as resourceSystem from '@/domain/cities/city-yields.queries';
 import { getNetworkCityYieldBonus } from '@/domain/networks/network-bonuses.queries';
 import {
   computeResearchScoringBaseline,

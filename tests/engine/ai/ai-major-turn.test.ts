@@ -18,10 +18,8 @@ import type {
   Unit,
   UnitType,
 } from '@/core/types';
-import { foundCity } from '@/systems/city-system';
-import {
-  cityDistance,
-} from '@/systems/city-territory-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
+import { cityDistance } from '@/domain/cities/city-coords.queries';
 import { isCityCenterTerrain, MIN_CITY_CENTER_DISTANCE } from '@/domain/world/city-sites.queries';
 import { tagLandmassRegions } from '@/domain/world/landmasses.commands';
 import { hexKey } from '@/kernel/hex-utils';

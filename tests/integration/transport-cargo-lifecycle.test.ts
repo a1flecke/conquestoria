@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { GameState, HexCoord, Unit } from '@/core/types';
 import { createNewGame } from '@/engine/setup/game-state';
 import { EventBus } from '@/kernel/event-bus';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { hexKey } from '@/kernel/hex-utils';
 import { executeUnitMove } from '@/systems/unit-movement-system';
 import { loadUnitOntoTransport, unloadUnitFromTransport } from '@/systems/transport-system';

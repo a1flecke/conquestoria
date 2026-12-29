@@ -46,8 +46,8 @@ import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/engine/setup/game-state';
 import { hexKey, mapDistance, mapHexesInRange, mapNeighbors } from '@/kernel/hex-utils';
 import { getWrappedHexNeighbors, hexDistance } from '@/kernel/deterministic-hex-plane';
-import { foundCity } from '@/systems/city-system';
-import { getTrainableUnitsForCity } from '@/systems/city-availability';
+import { foundCity } from '@/domain/cities/city-founding.commands';
+import { getTrainableUnitsForCity } from '@/domain/cities/availability.queries';
 import { isCityCenterTerrain } from '@/domain/world/city-sites.queries';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { getAIStrategicRoles } from '@/systems/unit-strategic-roles';
@@ -59,7 +59,7 @@ import type { GameState, HexCoord, TerrainType, UnitType } from '@/core/types';
 import { refreshLastSeenPresentationsForCiv } from '@/domain/visibility/last-seen.commands';
 import { createEspionageCivState, createSpyFromUnit, isSpyUnitType } from '@/systems/espionage-system';
 import { simTimeout } from '../../helpers/sim-timeout';
-import { enqueueCityProduction } from '@/systems/planning-system';
+import { enqueueCityProduction } from '@/domain/cities/production-queue.commands';
 import { owned, ownedAll, ownedDiplomacy, ownedOpponentAI, withOwnedState } from '../../helpers/owned-state';
 import { tagLandmassRegions } from '@/domain/world/landmasses.commands';
 import {
@@ -3025,7 +3025,7 @@ describe('#1064 expand objective candidates', () => {
       // seed swap (lh-1107-search-0) was chosen to make genuinely solvable.
       const { scenarioBySeed, runScenario } = await import('../../simulation/long-horizon/campaign-scenarios');
       const { civHasCoastalCity: civHasCoastalCityFn, isPositionCoastal: isPositionCoastalFn } =
-        await import('@/systems/city-system');
+        await import('@/domain/cities');
 
       const lateEra = scenarioBySeed('lh-late-era-hotseat');
       expect(lateEra.mapSeed).toBe('lh-1107-search-0');

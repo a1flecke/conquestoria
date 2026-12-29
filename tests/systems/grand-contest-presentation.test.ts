@@ -1,7 +1,7 @@
 import type { WorkingState } from '@/core/working-state';
 import { describe, expect, it } from 'vitest';
 import type { GrandContestEffect } from '@/core/types/grand-contests';
-import { GRAND_CONTEST_DEFINITIONS } from '@/systems/grand-contest-definitions';
+import { GRAND_CONTEST_DEFINITIONS } from '@/domain/cities/grand-contests.catalog';
 import {
   GRAND_CONTEST_TROPHY_FAMILIES,
   buildGrandContestMedalCase, buildGrandContestMedalMomentItem, buildGrandContestPanelView, describeActiveGrandContestPrizes,

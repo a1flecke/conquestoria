@@ -54,7 +54,7 @@ Expansion is a real strategic-plan objective.
   already-fog-bounded map, so information safety is structural rather than a convention.
   Legality is validated at execution time by `canFoundCityAt` and `foundCityInState`. The
   belief layer imports `isCityCenterTerrain`, `MIN_CITY_CENTER_DISTANCE` and the
-  wrap-aware `cityDistance` from `city-territory-system.ts` so the two can differ only in
+  wrap-aware `cityDistance` from `city-coords.queries.ts` so the two can differ only in
   which cities the civ knows about. `knownCityPositions` in `ai-prepared-turn.ts` MUST
   include **both** `perception.ownCities` and `perception.knownCities` — the latter is
   built only from *other* civs' cities, never the actor's own, and omitting the former

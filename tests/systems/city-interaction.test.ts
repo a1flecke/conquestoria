@@ -4,7 +4,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import type { GameState, Unit, UnitType } from '@/core/types';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { resolveCityInteraction } from '@/systems/city-interaction';
 import { beginMajorCityAssault } from '@/systems/city-capture-system';

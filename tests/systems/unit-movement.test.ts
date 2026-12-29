@@ -12,7 +12,7 @@ import { createHotSeatGame } from '@/engine/setup/game-state';
 import { processTurn } from '@/engine/turn/turn-manager';
 import type { GameMap } from '@/core/types';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { owned } from '../helpers/owned-state';
 import { explainerState } from './helpers/movement-explainer-fixture';
 

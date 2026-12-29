@@ -3,7 +3,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { owned, ownedAll, ownedDiplomacy } from '../helpers/owned-state';
 import { chooseAutoExploreMove, applyAutoExploreOrder } from '@/systems/auto-explore-system';
 import { makeAutoExploreFixture } from './helpers/auto-explore-fixture';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { hexKey } from '@/kernel/hex-utils';
 import { hexDistance } from '@/kernel/deterministic-hex-plane';
 import type { GameState, HexCoord } from '@/core/types';

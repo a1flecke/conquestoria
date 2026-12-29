@@ -3,7 +3,7 @@ import { getCivTotalHappiness } from '@/systems/civ-happiness';
 import { canUpgradeUnit } from '@/systems/unit-upgrade-system';
 import { getCivMaterialLedger } from '@/domain/resources';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import type { ProductionCostContext } from '@/systems/production-cost-context';
+import type { ProductionCostContext } from '@/domain/production';
 import type { RushBuyDisabledReason } from '@/systems/economy-system';
 import type { CityPanelCallbacks, CityPanelTab, CityPanelView } from '@/application/panel-views-port';
 

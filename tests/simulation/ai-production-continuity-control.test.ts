@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 // Earned control: switch the fallback OFF (setIdleProduction becomes the identity, i.e. pre-fix behaviour) and show
 // the evidence changes. A detector that reports the same thing with or without the behaviour would be worthless.
-vi.mock('@/systems/planning-system', async importOriginal => {
-  const actual = await importOriginal<typeof import('@/systems/planning-system')>();
+vi.mock('@/domain/cities/production-queue.commands', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/domain/cities/production-queue.commands')>();
   return { ...actual, setIdleProduction: <T>(city: T) => city };
 });
 

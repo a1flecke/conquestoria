@@ -11,9 +11,7 @@ import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';
 import { forecastExpectedCombatResult } from '@/systems/battle-forecast';
 import { buildObservedCombatContext } from '@/systems/combat-context';
 import { resolveMajorCityCapture } from '@/systems/city-capture-system';
-import { collectUsedCityNames } from '@/systems/city-name-system';
-import { foundCity } from '@/systems/city-system';
-import { canFoundCityAt } from '@/systems/city-territory-system';
+import { canFoundCityAt, collectUsedCityNames, foundCity } from '@/domain/cities';
 import { hexKey } from '@/kernel/hex-utils';
 import { performEstablishOutpost } from '@/systems/worker-action-system';
 import {

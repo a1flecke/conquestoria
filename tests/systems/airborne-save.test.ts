@@ -6,7 +6,7 @@ import { serializeSaveFile, parseSaveFile } from '@/adapters/storage/save-file-t
 import { processTurn } from '@/engine/turn/turn-manager';
 import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/engine/setup/game-state';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { hexKey } from '@/kernel/hex-utils';
 
 describe('paradrop save/load round-trip (#543)', () => {

@@ -8,7 +8,7 @@ import { Camera } from '@/application/view-models/camera';
 import { drawCities } from '@/adapters/renderer/city-renderer';
 import { drawUnits } from '@/adapters/renderer/unit-renderer';
 import { buildUnitMapPresentations } from '@/adapters/renderer/unit-map-presentation';
-import { calculateProjectedCityYields } from '@/systems/city-work-system';
+import { calculateProjectedCityYields } from '@/domain/cities/city-output.queries';
 import { calculateCivEconomy, formatGoldHudText } from '@/systems/economy-system';
 import { calculateCivResearchOutput } from '@/systems/research-output-system';
 import { buildStrategicAssessment } from '@/systems/strategic-assessment';

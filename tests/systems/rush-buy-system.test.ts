@@ -5,7 +5,7 @@ import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import type { GameState } from '@/core/types';
 import { createNewGame } from '@/engine/setup/game-state';
 import { EventBus } from '@/kernel/event-bus';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { beginCityMaterialOccurrence } from '@/domain/production/city-materials.commands';
@@ -16,8 +16,8 @@ import { resourceGoodId } from '@/domain/resources/trade-goods.catalog';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { BUILDINGS } from '@/domain/production/buildings.catalog';
 import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
-import { processCity } from '@/systems/city-turn';
-import { buildProductionCostContext } from '@/systems/production-cost-context';
+import { processCity } from '@/domain/cities/city.turn';
+import { buildProductionCostContext } from '@/domain/cities/city-production-cost.queries';
 import { owned } from '../helpers/owned-state';
 
 /**

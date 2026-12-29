@@ -1,5 +1,5 @@
 import { requireIndex } from '@/kernel/record-entry';
-import type { UnitType } from '@/core/types';
+import type { UnitType } from '@/core/types/unit-type';
 import type { AIStrategicObjective, AIStrategicPlan, AIStrategicRole, DemandShortfall, MajorCivPlanPortfolio } from '@/core/types/ai';
 import { copyObjectiveTarget } from '@/domain/civs';
 import { mergeShortfalls, planSource } from './ai-demand-sources';

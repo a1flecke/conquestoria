@@ -1,7 +1,7 @@
 import { requireIndex } from '@/kernel/record-entry';
 import { createEmptyPirateState } from '@/core/pirate-state';
 import type { HexCoord } from '@/kernel/hex';
-import { canFoundCityAt } from '@/systems/city-territory-system';
+import { canFoundCityAt } from '@/domain/cities';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { refreshLastSeenPresentationsForCiv } from '@/domain/visibility';
 import { setMarketProcurementPolicy } from '@/systems/resource-market-offers';

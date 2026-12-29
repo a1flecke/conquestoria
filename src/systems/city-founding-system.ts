@@ -1,20 +1,20 @@
 import { draftOf } from '@/kernel/immutability';
 import type { EventBus } from '@/kernel/event-bus';
 import type { GameState, HexCoord } from '@/core/types';
-import { collectUsedCityNames } from '@/systems/city-name-system';
-import {
-  emitCivilizationLivenessTransitions,
-  reconcileCivilizationLiveness,
-} from '@/systems/civilization-elimination-system';
-import { getCivilizationLiveness, requireMajorCiv, resolveCivDefinition, withCity, withMajorCiv } from '@/domain/civs';
-import { foundCity } from '@/systems/city-system';
 import {
   buildTerritoryTileFlippedEvents,
   canFoundCityAt,
   canonicalizeCityCoord,
   cityDistance,
+  collectUsedCityNames,
+  foundCity,
   recalculateTerritory,
-} from '@/systems/city-territory-system';
+} from '@/domain/cities';
+import {
+  emitCivilizationLivenessTransitions,
+  reconcileCivilizationLiveness,
+} from '@/systems/civilization-elimination-system';
+import { getCivilizationLiveness, requireMajorCiv, resolveCivDefinition, withCity, withMajorCiv } from '@/domain/civs';
 import { hexKey } from '@/kernel/hex-utils';
 import { initializeLegendaryWonderProjectsForCity } from '@/systems/legendary-wonder-system';
 import { getFoundingBonusProduction } from '@/domain/research';

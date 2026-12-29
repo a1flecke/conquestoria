@@ -12,8 +12,8 @@ import { createCouncilPanel } from '@/adapters/ui/council-panel';
 import { createCivSelectPanel } from '@/adapters/ui/civ-select';
 import { showCampaignSetup } from '@/adapters/ui/campaign-setup';
 import { getPlayableCivDefinitions, resolveCivDefinition } from '@/domain/civs/civ-registry.queries';
-import { collectUsedCityNames } from '@/systems/city-name-system';
-import { foundCity } from '@/systems/city-system';
+import { collectUsedCityNames } from '@/domain/cities/city-names.queries';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 
 // The setup screen's default map is Earth, whose data loads on demand (#1456).
 beforeAll(() => preloadGeoMapData('earth'));

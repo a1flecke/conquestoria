@@ -10,7 +10,7 @@ import { proposeEmbargo } from '@/systems/diplomacy-embargoes';
 import { triggerLeagueDefense } from '@/systems/diplomacy-leagues';
 import { acceptVassalage } from '@/systems/diplomacy-vassal-rules';
 import { getCivDefinition } from '@/domain/civs/civ-definitions.catalog';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 

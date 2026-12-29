@@ -4,7 +4,7 @@ import { appendElement, appendMarkup, appendStyledButton, appendText, appendSlot
 import { BUILDINGS, getResourceAdvantagesForItem, selectSoftMaterialTerms } from '@/domain/production';
 import { RESOURCE_DEFINITIONS } from '@/domain/resources';
 import { getMaterialGoodPresentation } from '@/systems/resource-reserve-presentation';
-import { getNationalProjectMultiplier } from '@/systems/national-project-system';
+import { getNationalProjectMultiplier } from '@/domain/cities';
 import {
   getActiveArmsControlCap,
   getStrategicArsenal,
@@ -22,7 +22,7 @@ import { type City, type GameState, type ResourceType, getWonderBuildListStatus 
 
 type Building = NonNullable<(typeof BUILDINGS)[string]>;
 type CompactWonderEntry = ReturnType<typeof getCompactLegendaryWonderEntriesForCity>[number];
-type TrainableUnit = ReturnType<typeof import('@/systems/city-system').getTrainableUnitsForCity>[number];
+type TrainableUnit = ReturnType<typeof import('@/domain/cities').getTrainableUnitsForCity>[number];
 
 export interface LockedItemView {
   readonly id: string;

@@ -1,6 +1,13 @@
 /** The idle-city / research chooser and the religion-boon gate that block ending a turn. */
 import { chooseBoon } from '@/systems/religion-system';
-import { getIdleCityIds, getRecommendedIdleCityChoice, needsResearchChoice, enqueueResearch, enqueueCityProduction, ENQUEUE_DENIAL_MESSAGES } from '@/systems/planning-system';
+import {
+  ENQUEUE_DENIAL_MESSAGES,
+  enqueueCityProduction,
+  enqueueResearch,
+  getIdleCityIds,
+  getRecommendedIdleCityChoice,
+  needsResearchChoice,
+} from '@/domain/cities';
 import { calculateCivResearchOutput } from '@/systems/research-output-system';
 import { getAvailableTechs, getEffectiveTechCost, getTechById } from '@/domain/research';
 import { estimateTurnsToComplete, getProductionDisplayName } from '@/domain/production';

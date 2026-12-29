@@ -31,7 +31,7 @@ export function getTechById(id: string): Tech | undefined {
 /**
  * The single source of truth for a tech's research cost. Cloud Computing discounts
  * unresearched science-track techs by 15% — every reader of `tech.cost` for research-progress
- * purposes MUST go through this function instead (turn-manager, tech-progression, tech-panel,
+ * purposes MUST go through this function instead (turn-manager, tech-progression.view, tech-panel,
  * pacing ETA estimates) so the discount is never silently bypassed.
  */
 export function getEffectiveTechCost(tech: Tech, completedTechs: readonly string[]): number {

@@ -6,7 +6,8 @@ paths:
   - "src/systems/national-project*"
   - "src/domain/production/buildings.catalog.ts"
   - "src/domain/production/production-cost.queries.ts"
-  - "src/systems/city-production-eligibility.ts"
+  - "src/domain/cities/queueable-production.queries.ts"
+  - "src/domain/cities/national-projects.queries.ts"
   - "src/systems/world-race-definitions.ts"
   - "src/systems/event-chain-definitions.ts"
   - "src/systems/crisis-interaction-definitions.ts"
@@ -16,14 +17,12 @@ paths:
   - "tests/systems/national-project*"
   - "tests/domain/world/natural-wonders.catalog.test.ts"
   - "tests/domain/production/legendary-wonders.catalog.test.ts"
-  - "tests/systems/city-system.test.ts"
+  - "tests/domain/cities/city.turn.test.ts"
 ---
 
 # Balance: Wonder and National Project Rewards
 
 Yield ceilings, the national-project lifecycle and production discounts, and the checklist for adding wonders, national projects or special buildings. `tests/systems/national-project-balance.test.ts` and `tests/domain/world/natural-wonders.catalog.test.ts` enforce the ceilings.
-
-The balance rules are split by subsystem into `.claude/rules/balance-*.md` (#2005).
 
 ## Wonder Reward Ceilings
 
@@ -84,7 +83,7 @@ MR12 added a second class of national-project effect distinct from `civYieldBonu
 
 - Defined in `NP_PRODUCTION_DISCOUNTS` in `src/domain/production/production-cost.queries.ts` (#1008), a data table (`{ nationalProjectId, appliesTo, discount }`) consumed generically by `getNationalProjectDiscountMultiplier`. **Add a new discount by appending a row — never add another `if (project.id === '...')` branch to that function.** The whole point of the table is that a new discount NP requires zero changes to the resolver.
 - `appliesTo` is either a `UnitClass` (checked via `UNIT_CLASS_BY_TYPE`, e.g. `'gunpowder'`, `'siege'`) or an explicit `UnitType[]` for discounts that don't map to one class (e.g. `ERA_1_2_MELEE_UNIT_TYPES`). Prefer the class form — it stays correct if new units are added to that class later; only use an explicit list when the discount's boundary is genuinely not a `UnitClass` (era-scoped melee is the only current example).
-- Discounts are fade-scaled by the project's `fadeMultiplier` (same 1.0 / 0.5 / 0.0 curve as yields) and are **multiplicative** with building discounts and tech discounts — not `Math.min`'d like same-class building discounts are. See `tests/systems/city-system.test.ts` "MR12 — national-project production discounts" for the exact-value regression.
+- Discounts are fade-scaled by the project's `fadeMultiplier` (same 1.0 / 0.5 / 0.0 curve as yields) and are **multiplicative** with building discounts and tech discounts — not `Math.min`'d like same-class building discounts are. See `tests/domain/cities/city.turn.test.ts` "MR12 — national-project production discounts" for the exact-value regression.
 - Discounts reach a cost through the canonical production-cost context (see "Production Cost Context" below), which derives `activeNationalProjects` from `getActiveNationalProjectsForCiv` for you. MR12 shipped this as a per-caller option that five call sites had to remember; #984 found `processCity` — the threshold a city actually completes at — had never been one of them, so a discounted unit was displayed at the discounted price and produced at the full one. Do not reintroduce a per-caller option.
 
 ## Special Building Rules

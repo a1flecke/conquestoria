@@ -10,7 +10,7 @@ import {
 import { choosePrimaryObjective, scoreObjectiveCandidate, type AIObjectiveCandidate } from '@/engine/ai/ai-objective-scoring';
 import { createNewGame } from '@/engine/setup/game-state';
 import type { AIPlanReason, AIStrategicPlan, GameState } from '@/core/types';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { hexKey } from '@/kernel/hex-utils';
 import { createUnit } from '@/systems/unit-lifecycle';
 

@@ -15,7 +15,7 @@ import type { HexCoord } from '@/kernel/hex';
 import { getUnitAttackProfile } from '@/systems/attack-targeting';
 import { isCityBombardmentCapable } from '@/systems/city-bombardment-system';
 import { canUnitOccupyCity } from '@/systems/city-capture-system';
-import { isPositionCoastal } from '@/systems/city-lifecycle';
+import { isPositionCoastal } from '@/domain/cities';
 import { collectPerceivedUnits } from '@/domain/visibility';
 import { entryOf } from '@/kernel/record-entry';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';

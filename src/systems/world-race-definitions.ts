@@ -14,7 +14,7 @@ export interface WorldRaceDefinition {
    * The "component" stage — an existing national project a civ must already
    * have built to be eligible for the launch stage. Deliberately reuses an
    * existing building rather than inventing a parallel one; see
-   * `first_satellite_launch`'s own comment in `city-system.ts`.
+   * `first_satellite_launch`'s own comment in `buildings.catalog.ts`.
    */
   componentBuildingId: string;
   /** The "launch" stage — a milestone national project. First civ to complete it wins. */

@@ -5,7 +5,7 @@ import { fixtureValue } from './fixture-value';
 import { describe, it, expect } from 'vitest';
 import type { GameState, Unit } from '@/core/types';
 import { createNewGame } from '@/engine/setup/game-state';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { hexNeighbors } from '@/kernel/deterministic-hex-plane';
@@ -629,7 +629,7 @@ describe('#1006 assertNoEliminatedCivEntities', () => {
  * `civilizations.*.cities` and `cities.*.{owner,buildings,productionQueue}`,
  * so a full `createNewGame` state is unnecessary overhead here; matches the
  * fixture style already used for this same domain in
- * `tests/systems/national-project-system.test.ts`.
+ * `tests/domain/cities/national-projects.queries.test.ts`.
  */
 function npState(
   civs: Record<string, string[]>,

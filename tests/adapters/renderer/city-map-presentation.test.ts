@@ -4,7 +4,7 @@ import type { Draft } from '@/kernel/immutability';
 import { describe, expect, it } from 'vitest';
 import type { City, } from '@/core/types';
 import { createNewGame } from '@/engine/setup/game-state';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { createUnit } from '@/systems/unit-lifecycle';
 import type { LegendaryWonderMapEntry } from '@/systems/legendary-wonder-map-presentation';
 import { getEraAdvancementTechs } from '@/domain/research/civilization-era.queries';

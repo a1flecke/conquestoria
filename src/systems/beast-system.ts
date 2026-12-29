@@ -11,7 +11,7 @@ import { BEAST_OWNER } from '@/kernel/owner-kind';
 import { createRng } from '@/kernel/deterministic-rng';
 import { UNIT_DEFINITIONS, VETERANCY_TIERS } from '@/domain/roster';
 import { resolveCivilizationEra } from '@/domain/research';
-import { applyResearchGain } from './tech-completion-system';
+import { applyResearchGain } from '@/domain/cities';
 import { isOnAnotherLandmass } from '@/domain/world';
 import { lehmerRng } from '@/kernel/deterministic-rng';
 

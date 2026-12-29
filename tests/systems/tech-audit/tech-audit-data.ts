@@ -27,7 +27,7 @@ export const TECH_AUDIT_ENTRIES: Record<string, TechAuditEntry> = {
   'general-mobilization': keep(2, 'Verified #1304: x0.85 on military units is the era-8 military-economy lever and already stacks multiplicatively by design (production-costs.test.ts). Left unchanged.', 3),
 
   // ---- text claims with no mechanic behind them (WIRE or textFix) ----
-  'irrigation': keep(3, 'Verified in #1303: tile-yield.ts gives river farms +1 production once irrigation is known; the text was true.', 2),
+  'irrigation': keep(3, 'Verified in #1303: tile-yield.queries.ts gives river farms +1 production once irrigation is known; the text was true.', 2),
   'professional-army': keep(3, 'Verified #1304: combat-system applies +10% to defenders in cities, shown in the combat preview parts; text is true.', 3),
   'postal-service': keep(3, 'Owned by getRoadTileTechGold in tech-yield-system; conditional on roads. Text matches.', 3),
   'black-chambers': keep(3, 'Owned by espionage-catalog (mission) and spy slot logic. Verify slot claim.', 3),

@@ -46,7 +46,7 @@ import { createSimulationRng } from '@/kernel/simulation-rng';
 import { processWonderDiscovery } from '@/systems/wonder-system';
 import { isNavalTransportUnit, syncTransportCargoPositions } from '@/systems/transport-system';
 import { syncCarrierBasedAircraft } from '@/systems/air-base-state';
-import { settleTechsCompletedSince } from './tech-completion-system';
+import { settleTechsCompletedSince } from '@/domain/cities';
 
 export interface WonderDiscoveryResult {
   wonderId: string;

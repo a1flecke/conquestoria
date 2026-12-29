@@ -45,7 +45,7 @@ import {
 import { DEFAULT_WORKER_CHARGES, getWorkerChargesRemaining } from '@/systems/worker-action-system';
 import { getRoadBlockerReason, formatRoadBlockerReason } from '@/systems/road-system';
 import { hexKey } from '@/kernel/hex-utils';
-import { canFoundCityAt, formatCityFoundingBlockerMessage, getCityFoundingBlockers } from '@/systems/city-territory-system';
+import { canFoundCityAt, formatCityFoundingBlockerMessage, getCityFoundingBlockers } from '@/domain/cities';
 import { getTradeRouteAssignmentReadiness, isTradeTraderType, resolveTradeOrigin, TRADE_ROUTE_DENIAL_MESSAGES } from '@/systems/trade-route-contract';
 import { getTransportCargo, getTransportCapacity, getTransportCargoUsed } from '@/systems/transport-system';
 import { calculateCivUnitMaintenance } from '@/systems/economy-system';

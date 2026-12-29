@@ -5,7 +5,7 @@ import { BUILDING_FUEL_DEMANDS, hardRecipe, withDerivedResourceRequired } from '
  * The static building / national-project catalog (#1008).
  *
  * Pure data: no rules, no state, no imports beyond the `Building` shape. Split
- * out of `city-system.ts` so catalog consumers stop depending on the cost,
+ * out of the city turn so catalog consumers stop depending on the cost,
  * availability, turn and presentation code that used to share its module.
  */
 
@@ -246,7 +246,7 @@ const BUILDING_DEFINITIONS: Record<string, Building> = {
     techRequired: 'animal-husbandry',
     pacing: { band: 'marquee', role: 'national-project', impact: 1.5, scope: 'empire', snowball: 1.3, urgency: 1.1, situationality: 1, unlockBreadth: 1 },
     uniquePerEmpire: true, nationalProject: { homeEra: 2 },
-    // No civYieldBonus — per-city computation in national-project-system.ts computePerCityGold()
+    // No civYieldBonus — per-city computation in national-projects.queries.ts computePerCityGold()
   },
   foundry_guild: {
     id: 'foundry_guild', name: 'Foundry Guild', category: 'military',
@@ -388,7 +388,7 @@ const BUILDING_DEFINITIONS: Record<string, Building> = {
     techRequired: 'colonial-administration',
     pacing: { band: 'marquee', role: 'national-project', impact: 1.5, scope: 'empire', snowball: 1.4, urgency: 1, situationality: 1.2, unlockBreadth: 1 },
     uniquePerEmpire: true, nationalProject: { homeEra: 6 },
-    // No civYieldBonus — per-city computation beyond 4th city in national-project-system.ts
+    // No civYieldBonus — per-city computation beyond 4th city in national-projects.queries.ts
   },
 
   // ERA 5 REGULAR BUILDINGS — costs calibrated to infrastructure [6,10] / power-spike [7,11] bands

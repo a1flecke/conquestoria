@@ -4,7 +4,7 @@ import { EventBus } from '@/kernel/event-bus';
 import type { GameEvents, GameMap, GameState, HexCoord, HexTile, TerrainType, Unit, UnitType } from '@/core/types';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { getVisibility } from '@/domain/visibility/visibility-map.queries';
 import { hexKey } from '@/kernel/hex-utils';
 import { abandonWorkerTask, executeUnitMove } from '@/systems/unit-movement-system';

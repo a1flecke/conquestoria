@@ -6,8 +6,7 @@ import type { GrandContestEntrant } from '@/core/types/grand-contests';
 import { resolveCivDefinition } from '@/domain/civs';
 import { hasMetCivilization } from '@/domain/visibility';
 import { donateToContest, getOpenGrandContest } from '@/systems/grand-contest-actions';
-import { GRAND_CONTEST_RULES } from '@/systems/grand-contest-definitions';
-import { isGrandContestsEnabled } from '@/systems/grand-contests-flag';
+import { GRAND_CONTEST_RULES, isGrandContestsEnabled } from '@/domain/cities';
 import { getContestShare, getGoldToReachShare, getMedalForShare } from '@/systems/grand-contest-scoring';
 import { openGoldBudget } from './ai-gold-budget';
 

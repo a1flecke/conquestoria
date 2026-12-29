@@ -8,7 +8,7 @@ import * as airborne from '@/systems/airborne-system';
 import * as air from '@/systems/air-operations-system';
 import * as bombard from '@/systems/city-bombardment-system';
 import * as pillage from '@/systems/pillage-system';
-import * as planning from '@/systems/planning-system';
+import * as planning from '@/domain/cities/production-queue.commands';
 import * as completion from '@/systems/unit-production-completion';
 import * as rush from '@/systems/rush-buy-system';
 import * as production from '@/engine/ai/ai-production';

@@ -498,7 +498,7 @@ Every sprite instance should set `style="--phase: X"` where X ∈ [0, 1) — a v
 | Hex renderer (terrain colors) | `src/adapters/renderer/hex-renderer.ts` |
 | Terrain type enum | `src/core/types.ts` |
 | Unit type enum | `src/core/types.ts` |
-| Buildings definition | `src/systems/city-system.ts` |
+| Buildings definition | `src/domain/production/buildings.catalog.ts` |
 | Legendary wonder definitions | `src/domain/production/legendary-wonders.catalog.ts` |
 
 ---

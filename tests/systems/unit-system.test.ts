@@ -14,7 +14,7 @@ import { findPath, findPathToCity } from '@/systems/unit-pathfinding';
 import type { GameMap, GameState } from '@/core/types';
 import { generateMap } from '@/engine/worldgen/map-generator';
 import { hexKey } from '@/kernel/hex-utils';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
 import { PIRATE_HULL_TYPES } from '@/domain/roster/pirate-hulls.catalog';
 import { createEmptyPirateState } from '@/core/pirate-state';
@@ -58,8 +58,8 @@ describe('isBlockingCityFor (#543 export for paradrop reuse)', () => {
 describe('Paratrooper unit definition (#543)', () => {
   it('is a land unit weaker than contemporary Infantry, with paradrop capability', () => {
     // techRequired/requiredTechs/upgradesTo live on TrainableUnitEntry
-    // (city-system.ts TRAINABLE_UNITS), not UnitDefinition -- covered by
-    // the city-system.test.ts contract test instead (Task 7).
+    // (trainable-units.catalog.ts TRAINABLE_UNITS), not UnitDefinition -- covered by
+    // the city.turn.test.ts contract test instead (Task 7).
     const paratrooper = UNIT_DEFINITIONS.paratrooper;
     const infantry = UNIT_DEFINITIONS.infantry;
     expect(paratrooper.domain).toBe('land');

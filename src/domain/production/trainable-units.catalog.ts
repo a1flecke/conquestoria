@@ -7,7 +7,7 @@ import { oncePerSize } from '@/kernel/memoize';
 /**
  * The static trainable-unit catalog plus the unit-type meta-lists that classify
  * it (#1008). Definitions only -- availability rules live in
- * `city-availability.ts` and pricing in `production-cost.queries.ts`.
+ * `availability.queries.ts` and pricing in `production-cost.queries.ts`.
  */
 
 const TRAINABLE_UNIT_DEFINITIONS: Array<TrainableUnitEntry & { pacing?: Building['pacing'] }> = [
@@ -164,7 +164,7 @@ export function getTrainableUnit(type: string): (TrainableUnitEntry & { pacing?:
 /**
  * Combat-capable units (UNIT_DEFINITIONS[type].strength > 0) intentionally left without
  * obsoletedByTech, with a reason each. Enforced by the completeness test in
- * tests/systems/city-system.test.ts — a new combat unit added to TRAINABLE_UNITS without
+ * tests/domain/cities/city.turn.test.ts — a new combat unit added to TRAINABLE_UNITS without
  * either obsoletedByTech or an entry here will fail that test.
  */
 export const TERMINAL_COMBAT_UNITS = getTerminalCombatUnitReasons();

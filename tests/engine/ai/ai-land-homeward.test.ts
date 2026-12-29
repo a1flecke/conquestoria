@@ -5,7 +5,7 @@ import { fixtureValue } from '../../helpers/fixture-value';
 import { rankUnitTacticalActions } from '@/engine/ai/ai-tactics';
 import { createNewGame } from '@/engine/setup/game-state';
 import type { AIStrategicPlan, HexCoord } from '@/core/types';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { hexKey } from '@/kernel/hex-utils';
 import { createUnit } from '@/systems/unit-lifecycle';
 

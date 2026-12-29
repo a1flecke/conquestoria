@@ -9,7 +9,7 @@ import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/engine/setup/game-state';
 import type { CombatResult, GameEvents, GameState, GeneralCareerEvent } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { resolveCombat } from '@/systems/combat-system';
 import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';
 import { createUnit } from '@/systems/unit-lifecycle';

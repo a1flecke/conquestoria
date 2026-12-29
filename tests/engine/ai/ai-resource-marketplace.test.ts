@@ -2,7 +2,7 @@ import { workingStateOf } from '@/core/working-state';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { hexKey } from '@/kernel/hex-utils';
 import { getAIProcurementTerms, processAIResourceMarketplace } from '@/engine/ai/ai-resource-marketplace';
 import { refreshMarketOffers, setCommerceResourcePolicy } from '@/systems/resource-market-offers';

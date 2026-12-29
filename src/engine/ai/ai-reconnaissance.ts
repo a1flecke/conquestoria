@@ -5,7 +5,7 @@
 import type { HexCoord } from '@/kernel/hex';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { EXPLORE_TARGET_SEARCH_RADIUS } from '@/systems/auto-explore-system';
-import { civHasCoastalCity } from '@/systems/city-system';
+import { civHasCoastalCity } from '@/domain/cities';
 import { getObservedUnitForViewer, getVisibility, type KnownMap, type MajorCivView } from '@/domain/visibility';
 import { findLandFrontier, findSeaFrontier, lastStepInSight } from './ai-path-knowledge';
 import { findPath } from '@/systems/unit-pathfinding';

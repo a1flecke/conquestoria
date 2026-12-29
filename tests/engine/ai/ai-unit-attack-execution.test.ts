@@ -5,7 +5,7 @@ import * as cityCapture from '@/systems/city-capture-system';
 import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/engine/setup/game-state';
 import type { HexCoord, Unit, UnitType } from '@/core/types';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { owned, ownedAll, ownedDiplomacy } from '../../helpers/owned-state';
 

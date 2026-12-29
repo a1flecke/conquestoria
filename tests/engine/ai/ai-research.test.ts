@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import * as researchOutput from '@/systems/research-output-system';
 import { getAvailableTechs, getEffectiveTechCost } from '@/domain/research/tech.queries';
 import { createTechState, processResearch } from '@/domain/research/research.commands';
-import { getQueueableResearchIds } from '@/systems/tech-progression';
+import { getQueueableResearchIds, simulateResearchQueueTiming } from '@/domain/cities/research-queue.queries';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import {
   applyAIResearch,
@@ -18,11 +18,10 @@ import type {
   Tech,
   TechTrack,
 } from '@/core/types';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
 import { prepareMajorCivStrategicPlan } from '@/engine/ai/ai-prepared-turn';
 import { calculateCivResearchOutput } from '@/systems/research-output-system';
-import { simulateResearchQueueTiming } from '@/systems/tech-progression';
 import { NATIONAL_INTENT_POSTURE } from '@/engine/ai/ai-national-intent-posture';
 import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 

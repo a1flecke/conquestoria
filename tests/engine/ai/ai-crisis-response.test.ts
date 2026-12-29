@@ -431,7 +431,7 @@ function makeE2ECity(id: string, owner: string, position: HexCoord): City {
 // assertion isn't a coin-flip on an off-by-one in round accounting.
 //
 // The devastated tile sits at distance 3 from the city (not further) because
-// city-territory-system.ts's per-turn recalculateTerritory() re-derives tile
+// territory.commands.ts's per-turn recalculateTerritory() re-derives tile
 // ownership from each city's claim radius every round (getBaseTerritoryRadius
 // -> 3 for population >= 4) — a manually-forced `owner` on a tile outside
 // that radius gets silently reset to null on the very first round, which

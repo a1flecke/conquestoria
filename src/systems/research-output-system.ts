@@ -1,17 +1,28 @@
 import type { City, CivBonusEffect, GameMap, GameState, ResourceYield } from '@/core/types';
 import { getOwnedCities, resolveCivDefinition, withCity } from '@/domain/civs';
-import { assignCityFocus, normalizeWorkedTilesForCity } from './city-work-system';
-import { isCityProductionLocked, getUnrestYieldMultiplier } from './city-unrest-effects';
+import {
+  addCityStructureYields,
+  assignCityFocus,
+  calculateCityLandYields,
+  calculateCityYields,
+  canBuildingAffectCityTechYields,
+  type CivWideCityYieldBonus,
+  getCivWideCityYieldBonus,
+  getEmpireFlatTechYields,
+  getEmpireTechPercents,
+  getLowestCityScienceBonus,
+  getNationalProjectCivYieldBonus,
+  getOccupiedCityYieldMultiplier,
+  getUnrestYieldMultiplier,
+  hasFoodFromScienceTech,
+  isCityProductionLocked,
+  normalizeWorkedTilesForCity,
+} from '@/domain/cities';
 import { getLegendaryWonderCivYieldBonus } from './legendary-wonder-system';
 import { getLegendaryWonderCityYieldBonus } from './legendary-wonder-system';
 import { getNetworkCityYieldBonus, getNetworkPlanDefinition } from '@/domain/networks';
 import { requireIndex } from '@/kernel/record-entry';
-import {
-  getCivWideCityYieldBonus, getNationalProjectCivYieldBonus, type CivWideCityYieldBonus,
-} from './national-project-system';
-import { getOccupiedCityYieldMultiplier } from './city-occupation-system';
 import { getCrisisYieldMultiplier } from './crisis-system';
-import { addCityStructureYields, calculateCityLandYields, calculateCityYields } from './resource-system';
 import { BUILDINGS } from '@/domain/production';
 import {
   calculateCoordinatedCityScience,
@@ -20,13 +31,6 @@ import {
   type ResearchCoordinationPolicy,
   resolveCivilizationEra,
 } from '@/domain/research';
-import {
-  canBuildingAffectCityTechYields,
-  getEmpireFlatTechYields,
-  getEmpireTechPercents,
-  getLowestCityScienceBonus,
-  hasFoodFromScienceTech,
-} from './tech-yield-system';
 
 export type ResearchOutputDisplayRowKind = 'city-gross' | 'coordination' | 'empire-bonus' | 'temporary-penalty' | 'final';
 

@@ -2,7 +2,7 @@ import { requireIndex } from '@/kernel/record-entry';
 import type { EventBus } from '@/kernel/event-bus';
 import type { GameMap, GameState, HexCoord, Unit } from '@/core/types';
 import { foundCityInState } from '@/systems/city-founding-system';
-import { canFoundCityAt } from '@/systems/city-territory-system';
+import { canFoundCityAt } from '@/domain/cities';
 import { isCityCenterTerrain } from '@/domain/world';
 import { getVisibility } from '@/domain/visibility';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';

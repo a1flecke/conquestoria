@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
 import { calculateCivEconomy } from '@/systems/economy-system';
 import { donateToContest } from '@/systems/grand-contest-actions';
-import { getGrandContestPrizeStrength } from '@/systems/grand-contest-prizes';
+import { getGrandContestPrizeStrength } from '@/domain/cities/grand-contest-prizes.queries';
 import { computeContestWealth } from '@/systems/grand-contest-scoring';
 import { processGrandContestsTurn } from '@/systems/grand-contest-system';
 import {

@@ -199,7 +199,7 @@ const migratedCases = [
   [ownership, 'research owner', 'src/domain/research/research.commands.ts', null, 'const next = { ...tech, researchProgress: tech.researchProgress + science };'],
   [ownership, 'research migration', 'src/engine/persistence/migrations/steps/generated-generals.ts', null, 'civ.techState.researchProgress = 0;'],
   [ownership, 'city catalog runtime import', 'src/domain/production/buildings.catalog.ts', 'import { isSpyUnitType }\n  from "./espionage-system";', 'import { isSpyUnitType } from "@/domain/roster";'],
-  [ownership, 'city system runtime import', 'src/systems/city-system.ts', 'import { isSpyUnitType }\n  from "./espionage-system";', 'import { isSpyUnitType } from "@/domain/roster";'],
+  [ownership, 'city runtime import', 'src/domain/cities/city.turn.ts', 'import { isSpyUnitType }\n  from "./espionage-system";', 'import { isSpyUnitType } from "@/domain/roster";'],
   [ownership, 'observer authority import in a notification route', 'src/application/notification-routes/world-routes.ts', 'export { evaluateVictory } from "@/systems/victory-system";', 'import { getCivilizationLiveness } from "@/domain/civs";'],
   [ownership, 'observer authority import', 'src/engine/ai/basic-ai.ts', 'export { evaluateVictory } from "@/systems/victory-system";', 'import { getCivilizationLiveness } from "@/domain/civs";'],
   [ownership, 'victory liveness', 'src/systems/victory-system.ts', 'const roster = state.civilizations[id]["units"];', 'const facts = getCivilizationLiveness(state, id);'],

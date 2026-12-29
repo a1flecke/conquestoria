@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { createHotSeatGame } from '@/engine/setup/game-state';
-import { foundCity } from '@/systems/city-system';
-import { collectUsedCityNames } from '@/systems/city-name-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
+import { collectUsedCityNames } from '@/domain/cities/city-names.queries';
 import { getCivDefinition } from '@/domain/civs/civ-definitions.catalog';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });

@@ -22,7 +22,7 @@ import { applySatelliteSurveillance, seeTilesWithOtherEyes } from '@/domain/visi
 import { modifyRelationship } from './diplomacy-state';
 import { transferCapturedCityOwnership } from './city-capture-system';
 import { removeRouteById } from './trade-route-lifecycle';
-import { applyResearchCompletionConsequences } from './tech-completion-system';
+import { applyResearchCompletionConsequences } from '@/domain/cities';
 import { createUnit } from './unit-lifecycle';
 import { buildWorldRaceIntelSnapshot } from './world-race-system';
 import { recordDominationPoliticalReport } from './domination-intel';

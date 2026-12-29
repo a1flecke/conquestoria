@@ -14,7 +14,7 @@ import { getVassalageEligibility } from '@/systems/diplomacy-vassal-rules';
 import { NEW_WORLD_START_POSITIONS } from '@/domain/world';
 import { isMinorCivAllianceActive } from '@/systems/quest-chain-system';
 import { getNextCouncilCallback, markCouncilCallbackDelivered } from '@/systems/council-memory';
-import { getIdleCityIds, needsResearchChoice } from '@/systems/planning-system';
+import { getIdleCityIds, needsResearchChoice } from '@/domain/cities';
 import { getCivAvailableResources, RESOURCE_DEFINITIONS } from '@/domain/resources';
 import { getPirateWatersPresentation } from '@/systems/pirate-presentation';
 import { getPirateTributeQuote } from '@/systems/pirate-actions';

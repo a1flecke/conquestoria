@@ -17,10 +17,10 @@ import { appendGeneralCareerEvent } from '@/systems/great-general-career';
 import { beginCityMaterialOccurrence, BUILDINGS, releaseCityMaterialCommitment } from '@/domain/production';
 import {
   buildTerritoryTileFlippedEvents,
+  normalizeCityWorkAfterTerritoryChange,
   recalculateTerritory,
   type TerritoryRecalculationResult,
-} from '@/systems/city-territory-system';
-import { normalizeCityWorkAfterTerritoryChange } from '@/systems/city-work-system';
+} from '@/domain/cities';
 import { getCapitalCityId, isAtWar, withCity, withMajorCiv, withUnit } from '@/domain/civs';
 import { modifyRelationship } from '@/systems/diplomacy-state';
 import { recordWarGoalCityCapture, applyWarGoalOverreachIfNeeded } from '@/systems/war-goal-system';

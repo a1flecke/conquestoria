@@ -20,7 +20,7 @@ import * as battleForecast from '@/systems/battle-forecast';
 import * as killChain from '@/engine/ai/ai-kill-chain';
 import * as legality from '@/systems/unit-movement-legality';
 import * as fogOfWar from '@/domain/visibility/sight.commands';
-import * as resourceSystem from '@/systems/resource-system';
+import * as resourceSystem from '@/domain/cities/city-yields.queries';
 import * as economySystem from '@/systems/economy-system';
 import * as roadNetwork from '@/systems/road-network';
 

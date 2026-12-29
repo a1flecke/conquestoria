@@ -5,8 +5,8 @@ paths:
   - "src/domain/world/natural-wonders*"
   - "src/systems/wonder-codex/**"
   - "src/systems/wonder-spectacle/**"
-  - "src/systems/city-territory-system.ts"
-  - "src/systems/city-work-system.ts"
+  - "src/domain/cities/territory*.ts"
+  - "src/domain/cities/city-work.queries.ts"
   - "src/systems/city-capture-system.ts"
   - "src/systems/city-siege-system.ts"
   - "src/systems/city-removal-records.ts"
@@ -15,8 +15,8 @@ paths:
   - "src/adapters/renderer/wonders/**"
   - "tests/**/*wonder*"
   - "tests/systems/wonder-codex/**"
-  - "tests/systems/city-territory-system.test.ts"
-  - "tests/systems/city-work-system.test.ts"
+  - "tests/domain/cities/territory.commands.test.ts"
+  - "tests/domain/cities/city-work.commands.test.ts"
   - "tests/systems/city-capture-system.test.ts"
   - "docs/wonder-codex-source-ledger.md"
   - "docs/asset-rights-ledger.md"
@@ -51,8 +51,8 @@ the *current* roster, so a new wonder is checked automatically. The examples and
 
 - **A natural wonder's terrain must be claimable and workable.** `canClaimTile` and `isWorkableTerrain` exclude
   `ocean` except where `tile.wonder != null`; a terrain that gains a similar blanket exclusion needs the same exception.
-  For a terrain no existing wonder uses, run the claim and work tests in `city-territory-system.test.ts` and
-  `city-work-system.test.ts` first.
+  For a terrain no existing wonder uses, run the claim and work tests in `territory.commands.test.ts` and
+  `city-work.commands.test.ts` first.
 
 ## A Wonder Follows Its City (#1755)
 

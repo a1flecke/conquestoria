@@ -4,14 +4,14 @@ import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
 import { createNewGame } from '@/engine/setup/game-state';
 import { grantTestResourceAccess } from '../helpers/resource-access-fixtures';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { selectSoftMaterialTerms } from '@/domain/production/soft-material-terms.queries';
 import {
   beginCityMaterialOccurrence,
   releaseCityMaterialCommitment,
   spendActiveMaterialRecipe,
 } from '@/domain/production/city-materials.commands';
-import { getProductionCostForCivItem } from '@/systems/production-cost-context';
+import { getProductionCostForCivItem } from '@/domain/cities/city-production-cost.queries';
 import { generateAIProductionCandidates } from '@/engine/ai/ai-production';
 import { rushBuyActiveProduction } from '@/systems/rush-buy-system';
 import { EventBus } from '@/kernel/event-bus';

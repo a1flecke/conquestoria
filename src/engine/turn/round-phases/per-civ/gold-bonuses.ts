@@ -1,10 +1,6 @@
 import type { GameState } from '@/core/types';
 import { getCivHappinessFromResources } from '@/domain/resources';
-import {
-  getCivLuxuryTechGold,
-  getCivRoutePartnerTechGold,
-  getCivWonderTechGold,
-} from '@/systems/tech-yield-system';
+import { getCivLuxuryTechGold, getCivRoutePartnerTechGold, getCivWonderTechGold } from '@/domain/cities';
 import { getCivWideGoldCredits } from '@/systems/economy-system';
 import { isAtWar } from '@/domain/civs';
 import { getLegendaryWonderCivYieldBonus } from '@/systems/legendary-wonder-system';

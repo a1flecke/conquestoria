@@ -1,7 +1,7 @@
 import type { WorkingState } from '@/core/working-state';
 import { owned } from '../../../helpers/owned-state';
 import { createHotSeatGame, createNewGame } from '@/engine/setup/game-state';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import type { City, } from '@/core/types';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });

@@ -14,7 +14,7 @@ import {
   getAIStrategicRoles,
 } from '@/systems/unit-strategic-roles';
 import { canCompleteAirUnitProduction } from '@/systems/air-operations-system';
-import { getQueueableProductionForCity } from '@/systems/city-production-eligibility';
+import { getQueueableProductionForCity } from '@/domain/cities';
 import { hasQueuedAISpy } from './ai-production';
 import { isAIHostileOwner } from './ai-hostility';
 import { clamp } from '@/kernel/compare';

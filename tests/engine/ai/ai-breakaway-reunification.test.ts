@@ -8,7 +8,7 @@ import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/engine/setup/game-state';
 import type { GameState } from '@/core/types';
 import { createBreakawayFromCity, getReabsorbQuote } from '@/systems/breakaway-system';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { owned } from '../../helpers/owned-state';
 
 // No AI ever reabsorbed a breakaway: the action was unreachable and the AI never asked for it. An AI now buys back

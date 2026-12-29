@@ -10,7 +10,7 @@ import {
   getVisibleHexViewportCopies,
 } from '@/adapters/renderer/city-renderer';
 import { createNewGame } from '@/engine/setup/game-state';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { hexKey, hexToPixel } from '@/kernel/hex-utils';
 import { getLegendaryWonderMapEntries } from '@/systems/legendary-wonder-map-presentation';
 import { makeBreakawayFixture } from '../../systems/helpers/breakaway-fixture';

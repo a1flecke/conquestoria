@@ -4,7 +4,7 @@ import type { PendingEvent } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import type { ActiveGrandContest, GrandContestId } from '@/core/types/grand-contests';
 import { getGrandContestEligibility } from './grand-contest-eligibility';
-import { isGrandContestsEnabled } from './grand-contests-flag';
+import { isGrandContestsEnabled } from '@/domain/cities';
 import { getShownEconomicTreasuryTargetForViewer } from './legacy-victory-presentation';
 import { requireMajorCiv, withMajorCiv } from '@/domain/civs';
 

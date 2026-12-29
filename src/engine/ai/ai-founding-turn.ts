@@ -1,6 +1,6 @@
 import { hexKey } from '@/kernel/hex-utils';
 import { foundCityInState } from '@/systems/city-founding-system';
-import { canFoundCityAt } from '@/systems/city-territory-system';
+import { canFoundCityAt } from '@/domain/cities';
 import { getCivilizationLiveness } from '@/domain/civs';
 import { isFoundingSiteExposed, knownWarStrikers } from './ai-founding-safety';
 import { planSideSettlementOrder } from './ai-side-settlement';

@@ -1,10 +1,9 @@
 import { requireIndex } from '@/kernel/record-entry';
 import type { GameState, ResourceType } from '@/core/types';
-import { getAvailableBuildings, getTrainableUnitsForCity, cityFollowsOwnFaith } from '@/systems/city-system';
+import { cityFollowsOwnFaith, getAvailableBuildings, getReservedNationalProjectKeys, getTrainableUnitsForCity } from '@/domain/cities';
 import { BUILDINGS, TRAINABLE_UNITS } from '@/domain/production';
 import { getCapitalCityId } from '@/domain/civs';
 import { resolveCivilizationEra } from '@/domain/research';
-import { getReservedNationalProjectKeys } from '@/systems/national-project-system';
 import { findTradeGood, getCivAvailableResources, resourceGoodId } from '@/domain/resources';
 import { getMarketOfferForBuyer, getMarketProcurementPolicy, setMarketProcurementPolicy } from '@/systems/resource-market-offers';
 import type { ResourceProcurementTerms } from '@/core/types/commerce';

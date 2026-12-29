@@ -37,8 +37,7 @@ import {
 } from '@/kernel/hex-utils';
 import { createUnit, resetUnitTurn } from './unit-lifecycle';
 import { findCityUnitSpawnTile } from './unit-spawn-placement';
-import { foundCity } from './city-system';
-import { collectUsedCityNames } from './city-name-system';
+import { applyResearchGain, collectUsedCityNames, foundCity } from '@/domain/cities';
 import { generateQuest } from './quest-system';
 import { createDefaultMinorCivEconomyState, processMinorCivEconomyTurn } from './minor-civ-economy-system';
 import { hasDiscoveredMinorCiv } from '@/domain/visibility';
@@ -68,7 +67,6 @@ import { canAttackByProfileOnMap } from './attack-targeting';
 import { getBlockingMapEntityKeysForOwner } from './unit-movement-legality';
 import { createStartQualityIndex, getPolarRowBand, isGeographicMapScript } from '@/domain/world';
 import { createUnitForCiv, withNewOwner } from './unit-trained-movement-bonus';
-import { applyResearchGain } from './tech-completion-system';
 
 const PLACEMENT_COUNTS: Record<string, [number, number]> = {
   small: [2, 4],

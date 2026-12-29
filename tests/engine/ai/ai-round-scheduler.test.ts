@@ -22,7 +22,7 @@ import {
 } from '@/engine/ai/ai-prepared-turn';
 import { buildMajorCivPerception } from '@/engine/ai/ai-perception';
 import { createEmptyMajorCivPortfolio } from '@/engine/ai/ai-plan-portfolio';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import type { AIStrategicPlan, Unit } from '@/core/types';
 import type { GeneralAbilityMoment } from '@/core/types/general-presentation';
 import { makeLivenessGame } from '../../systems/helpers/civilization-liveness-fixture';

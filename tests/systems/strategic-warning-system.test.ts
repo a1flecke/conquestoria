@@ -13,7 +13,7 @@ import {
 } from '@/systems/strategic-warning-system';
 import { EventBus } from '@/kernel/event-bus';
 import { createEmptyPirateState } from '@/core/pirate-state';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { resolveBarbarianArchetype, type BarbarianArchetype } from '@/systems/barbarian-archetype';
 import { presentStrategicWarning } from '@/application/notification-routes/strategic-warning-presentation';
 import { createNotificationDelivery } from '@/application/notification-delivery';

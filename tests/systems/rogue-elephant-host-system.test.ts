@@ -16,7 +16,7 @@ import { getRogueElephantCommandFact } from '@/systems/world-actor-queries';
 import { createNewGame } from '@/engine/setup/game-state';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { executeAIUnitAttack } from '@/engine/ai/ai-unit-attack-execution';
 import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';
@@ -402,7 +402,7 @@ describe('Rogue Elephant Host definitions', () => {
     });
 
     const { getRogueElephantCommandFact } = await import('@/systems/world-actor-queries');
-    const { hasActiveRecoveredHarnesses } = await import('@/systems/production-discount-charges');
+    const { hasActiveRecoveredHarnesses } = await import('@/domain/cities/discount-charges.queries');
     const hostElephant = Object.values(active.units).find(unit => unit.type === 'rogue_elephant' && hostUnitIds.includes(unit.id))!;
     const badHandlerState = {
       ...active,

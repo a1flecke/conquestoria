@@ -8,7 +8,7 @@ import { prepareMajorCivStrategicPlan } from '@/engine/ai/ai-prepared-turn';
 import { createNewGame } from '@/engine/setup/game-state';
 import { createEmptyMajorCivPlanPortfolio } from '@/domain/civs/empty-opponent-ai-state.catalog';
 import type { GameState, HexCoord, UnitType } from '@/core/types';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { EventBus } from '@/kernel/event-bus';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { hexKey } from '@/kernel/hex-utils';

@@ -2,11 +2,10 @@
 // resolver, and the opportunistic-war penalty live here rather than in
 // crisis-interaction-system.ts specifically so espionage-system.ts can import them
 // without a circular import. crisis-interaction-system.ts (send_aid's canSendAid/
-// applySendAid) needs faction-system.ts, which imports city-system.ts, which imports
-// espionage-system.ts (isSpyUnitType) -- so crisis-interaction-system.ts is NOT safe
+// applySendAid) needs faction-system.ts, which imports the cities context -- so crisis-interaction-system.ts is NOT safe
 // for espionage-system.ts to import. This module only depends on diplomacy-state.ts
 // and world-pressure-flags.queries.ts, neither of which reach back to
-// city-system.ts, so it is safe for both crisis-interaction-system.ts (which re-exports
+// the cities context, so it is safe for both crisis-interaction-system.ts (which re-exports
 // everything below for existing callers) and espionage-system.ts to import directly.
 import type { ActiveCrisis, CrisisArchetype, GameState } from '@/core/types';
 import type { EventBus } from '@/kernel/event-bus';
@@ -27,7 +26,7 @@ export interface CrisisInteractionDefinition {
 
 // One row per hook (spec §Interactions) -- the resolver consumes rows generically, so a
 // future hook is a row, not a branch (same pattern as NP_PRODUCTION_DISCOUNTS in
-// city-system.ts, per .claude/rules/balance-wonders-and-projects.md). MR6 shipped the first two rows;
+// production-cost.queries.ts, per .claude/rules/balance-wonders-and-projects.md). MR6 shipped the first two rows;
 // MR7 appends exploit_weakness and sabotage_relief.
 export const CRISIS_INTERACTION_DEFINITIONS: CrisisInteractionDefinition[] = [
   { id: 'hunt_their_foe', techRequired: null, kind: 'overt', targetReputationDelta: 15, witnessReputationDelta: 4, oncePerCrisisPerActor: true },

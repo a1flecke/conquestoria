@@ -6,7 +6,7 @@ import { prepareMajorCivStrategicPlan } from '@/engine/ai/ai-prepared-turn';
 import { createNewGame } from '@/engine/setup/game-state';
 import { EventBus } from '@/kernel/event-bus';
 import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { applyUnitUpgradeToState } from '@/systems/unit-upgrade-system';
 import { applyUnitPromotion } from '@/systems/unit-promotions';

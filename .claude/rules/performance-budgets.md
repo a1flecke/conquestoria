@@ -108,7 +108,7 @@ Each rule below is pinned by the named test; how each optimisation works is in
 - **Reachability groups** are shared by a round's tile records with the same passable tiles (`getRoundTerrainShapes`);
   compare everything `getTerrainComponents` reads (`unit-pathfinding-cost.test.ts`).
 - **A city's projection** settles only that city: change `normalizeWorkClaimsForCity` with `normalizeCityWorkClaims`
-  (`city-work-claims-normalization.test.ts`, `city-work-projection.test.ts`).
+  (`work-claims.commands.test.ts`, `city-output.queries.test.ts`).
 - **`OperationalRouting`** caches per state object, keyed by owner and spy-or-not; widen the key if the answer starts
   depending on the unit itself.
 - **ZoC in a range** comes from `createZoneOfControlProbe`; change it with `getZoneOfControlAt`

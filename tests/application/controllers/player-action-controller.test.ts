@@ -12,7 +12,7 @@ import { createEspionageCivState, createSpyFromUnit, setDisguise } from '@/syste
 import { projectUnitForPlayer } from '@/domain/visibility/apparent-units.queries';
 import { foundReligion } from '@/systems/religion-system';
 import { hexKey } from '@/kernel/hex-utils';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { applyPillageToState } from '@/systems/pillage-system';
 import { getEmbarkedAssaultTarget } from '@/systems/transport-system';
 import { isMinorCivAtWar } from '@/domain/civs/minor-civ-hostility.queries';

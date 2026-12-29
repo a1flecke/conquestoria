@@ -14,13 +14,18 @@ import type {
 import { type Building, createProductionCostContext, TRAINABLE_UNITS, type TrainableUnitEntry } from '@/domain/production';
 import type { EventBus } from '@/kernel/event-bus';
 import { civilizationEraFromNumber, getOwnedUnitCount, resolveOpponentChallenge, withCity, withUnit } from '@/domain/civs';
-import { getAvailableBuildings, getTrainableUnitsForCity, processCity } from '@/systems/city-system';
-import { assignCityFocus, normalizeWorkedTilesForCity } from '@/systems/city-work-system';
+import {
+  assignCityFocus,
+  calculateCityYields,
+  getAvailableBuildings,
+  getTrainableUnitsForCity,
+  normalizeWorkedTilesForCity,
+  processCity,
+} from '@/domain/cities';
 import { mapDistance, hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { getMinorCivMobilizationBudget, MINOR_CIV_COALITION_TUNING } from '@/systems/minor-civ-coalition-system';
 import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
 import { RESOURCE_DEFINITIONS } from '@/domain/resources';
-import { calculateCityYields } from '@/systems/resource-system';
 import { resolveNeutralPressureEra, TECH_TREE } from '@/domain/research';
 import { UNIT_CLASS_BY_TYPE, UNIT_DEFINITIONS, type UnitClass } from '@/domain/roster';
 import { createUnit } from '@/systems/unit-lifecycle';

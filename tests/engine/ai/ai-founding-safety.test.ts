@@ -7,12 +7,12 @@ import type { GameState, HexCoord, UnitType } from '@/core/types';
 import { processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
 import { isFoundingSiteExposed } from '@/engine/ai/ai-founding-safety';
 import { declareMajorWar } from '@/systems/diplomacy-war';
-import { canFoundCityAt } from '@/systems/city-territory-system';
+import { canFoundCityAt } from '@/domain/cities/founding-site.queries';
 import { hexKey } from '@/kernel/hex-utils';
 import { getTrustedLastSeenSnapshots } from '@/domain/visibility/viewer-military-intel.queries';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { refreshLastSeenPresentationsForCiv } from '@/domain/visibility/last-seen.commands';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 
 /**
  * #2133: lh-late-era-medium, round 10. ai-3, at war with ai-1, founded a city on its settler's site with an ai-1 tank

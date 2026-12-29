@@ -2,7 +2,7 @@ import type { GameState, HexCoord } from '@/core/types';
 import { getVisibility } from '@/domain/visibility';
 import { hexKey } from '@/kernel/hex-utils';
 import { getImprovementDisplayName, RESOURCE_DEFINITIONS } from '@/domain/resources';
-import { TERRITORY_PRESSURE_BALANCE } from '@/systems/city-territory-system';
+import { TERRITORY_PRESSURE_BALANCE } from '@/domain/cities';
 import { getWonderDefinition } from '@/domain/world';
 import { getLegendaryWonderDefinition } from '@/domain/production';
 import { getLegendaryWonderIntelForViewer } from '@/systems/legendary-wonder-intel';

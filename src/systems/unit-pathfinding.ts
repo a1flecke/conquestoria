@@ -372,7 +372,7 @@ export function getPathMovementCost(
 /**
  * Trade Routes Overhaul (#553 MR1/4). Cities are never founded on ocean/coast terrain
  * (see map-generator.ts's start-terrain filter) — they sit on land tiles that are merely
- * *adjacent* to water, matching `isCityCoastal`'s neighbor check in city-system.ts. Plain
+ * *adjacent* to water, matching `isCityCoastal`'s neighbor check in coast.queries.ts. Plain
  * `findPath(..., 'naval')` requires the destination tile itself to be ocean/coast, so it
  * can never reach a real coastal city's own tile. This wraps `findPath` so naval-domain
  * callers path to the nearest ocean/coast neighbor of the city (docking) and then treat

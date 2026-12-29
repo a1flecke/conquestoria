@@ -7,7 +7,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import { CRISIS_FORCE_OWNER } from '@/kernel/owner-kind';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { registerCrisisForce } from '@/systems/crisis-force-system';
 import { getHerdAvoidanceScore, getHerdRoutePresentationForViewer, planHerdRoute, commitHerdRouteForTurn } from '@/systems/stampede-route-system';
 import { hexDistance } from '@/kernel/deterministic-hex-plane';

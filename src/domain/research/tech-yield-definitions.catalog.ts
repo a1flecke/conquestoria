@@ -26,7 +26,7 @@ export type YieldKind =
   | { kind: 'foundingProductionBonus'; production: number; foreignLandmassOnly: boolean }
   /** Flat bonus applied once to the civ's totals — not per city (see MR6 "empire-wide" rule). */
   | { kind: 'empireFlat'; yields: Partial<ResourceYield> }
-  /** Applied per worked tile whose terrain matches, resolved in tile-yield.ts. */
+  /** Applied per worked tile whose terrain matches, resolved in tile-yield.queries.ts. */
   | { kind: 'terrainYield'; terrains: TerrainType[]; yields: Partial<ResourceYield> }
   | { kind: 'perCompletedLegendaryWonder'; gold: number }
   /** Distinct foreign civs with an active peacetime trade route to this civ. */
@@ -278,7 +278,7 @@ export const TECH_YIELD_MODIFIERS: TechYieldModifier[] = [
 
   // --- Era 12 ---
   { techId: 'digital-rights', label: '+1 science per espionage building empire-wide', effect: { kind: 'perBuildingCategory', category: 'espionage', yields: { science: 1 } } },
-  // network-governance: resolved by getLowestScienceCityBonus in tech-yield-system.ts (needs cross-city context this table can't express).
+  // network-governance: resolved by getLowestScienceCityBonus in tech-yields.queries.ts (needs cross-city context this table can't express).
   { techId: 'network-governance', label: '+2 science to your lowest-science city', effect: { kind: 'lowestCityScience', science: 2 } },
   // Re-text: no 'civics' building category exists -> +1 science per culture building.
   { techId: 'secular-rationalism', label: '+1 science per culture building empire-wide', effect: { kind: 'perBuildingCategory', category: 'culture', yields: { science: 1 } } },
@@ -296,7 +296,7 @@ export const TECH_YIELD_MODIFIERS: TechYieldModifier[] = [
   // green-architecture: resolved by getMaintenanceDiscountMultiplier in economy-system.ts (building-upkeep math, not a yield).
   { techId: 'green-architecture', label: '-10% building maintenance in cities with 6 or more buildings', effect: { kind: 'maintenanceDiscount', minBuildings: 6, multiplier: 0.9 } },
   { techId: 'smart-cities', label: '+2 production and +1 science with a factory and semiconductor fab', effect: { kind: 'cityFlatConditional', requiresAllBuildings: ['factory', 'semiconductor_fab'], yields: { production: 2, science: 1 } } },
-  // genomics: resolved directly in resource-system.ts calculateCityYields (needs the city's own pre-empire-percent science total).
+  // genomics: resolved directly in city-yields.queries.ts calculateCityYields (needs the city's own pre-empire-percent science total).
   { techId: 'genomics', label: '+1 food per 3 science generated per turn (pre-bonus)', effect: { kind: 'foodFromScience', perScience: 3 } },
   { techId: 'quantum-computing', label: '+2 science in cities with a Data Center', effect: { kind: 'perBuildingId', buildingIds: ['data_center'], yields: { science: 2 } } },
   // --- Era 13 ---

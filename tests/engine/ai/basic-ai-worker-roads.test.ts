@@ -20,7 +20,7 @@ import { getAvailableWorkerActions } from '@/domain/resources/worker-actions.que
 import { prepareMajorCivStrategicPlan } from '@/engine/ai/ai-prepared-turn';
 import { processPreparedAITurn } from '@/engine/ai/basic-ai';
 import { assignWorkerDevelopmentJobs, collectWorkerDevelopmentJobs, processWorkerDevelopment, WORKER_PATH_TRIALS } from '@/engine/ai/ai-worker-development';
-import { calculateProjectedCityYields } from '@/systems/city-work-system';
+import { calculateProjectedCityYields } from '@/domain/cities/city-output.queries';
 import { removeUnits } from '@/systems/unit-removal-system';
 import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 import { assertSimulationEquivalent } from '../../helpers/deterministic-state';

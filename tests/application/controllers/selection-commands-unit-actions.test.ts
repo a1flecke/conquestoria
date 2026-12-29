@@ -12,7 +12,7 @@ import type { PlayerActionControllerDeps } from '@/application/controllers/playe
 import type { SelectionCommonDeps, SelectionCore } from '@/application/controllers/selection-shared';
 import { hexKey } from '@/kernel/hex-utils';
 import { PILLAGE_BLOCKER_MESSAGES } from '@/systems/pillage-system';
-import { foundCity } from '@/systems/city-lifecycle';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { getPropagandistOffersForViewer } from '@/systems/propagandist-system';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { owned, ownedDiplomacy } from '../../helpers/owned-state';

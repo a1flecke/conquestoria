@@ -12,7 +12,7 @@ import { createGameSession } from '@/application/game-session';
 import { createEmptyPirateState, type PirateFactionState } from '@/core/pirate-state';
 import { createEmptyAutonomyCivState } from '@/core/autonomy-state';
 import { createUnit } from '@/systems/unit-lifecycle';
-import { ENQUEUE_DENIAL_MESSAGES } from '@/systems/planning-system';
+import { ENQUEUE_DENIAL_MESSAGES } from '@/domain/cities/production-queue.view';
 import { beginCityMaterialOccurrence } from '@/domain/production/city-materials.commands';
 import { getRushBuyQuote } from '@/systems/economy-system';
 import type { CityPanelCallbacks } from '@/application/panel-views-port';
@@ -931,7 +931,7 @@ describe('PanelActionsController', () => {
       expect(listener).toHaveBeenCalled();
     });
 
-    it('reorders and removes queued research via the real planning-system helpers', () => {
+    it('reorders and removes queued research via the real research queue commands', () => {
       const { state } = makeFixture('tech-panel-reorder');
       owned(owned(state.civilizations, 'player'), 'techState').currentResearch = 'fire';
       owned(owned(state.civilizations, 'player'), 'techState').researchQueue = ['writing', 'wheel'];
@@ -1297,7 +1297,7 @@ describe('PanelActionsController', () => {
       expect(deps.executeUpgrade).not.toHaveBeenCalled();
     });
 
-    it('reassigns city focus via the real city-work-system call', () => {
+    it('reassigns city focus via the real city-work command', () => {
       const { state } = makeFixture('city-panel-focus');
       state.cities['test-city'] = makeCity('test-city');
       const { deps, controller } = build(state);

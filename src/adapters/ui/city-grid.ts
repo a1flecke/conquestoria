@@ -4,10 +4,10 @@ import { hexKey } from '@/kernel/hex-utils';
 import { getImprovementYieldBonus } from '@/domain/resources';
 import {
   calculateProjectedCityYields,
+  getOccupiedCityYieldMultiplier,
+  getUnrestYieldMultiplier,
   getWorkableTilesForCity,
-} from '@/systems/city-work-system';
-import { getOccupiedCityYieldMultiplier } from '@/systems/city-occupation-system';
-import { getUnrestYieldMultiplier } from '@/systems/city-unrest-effects';
+} from '@/domain/cities';
 import { createGameButton } from '@/adapters/ui/ui-kit';
 import { getDisplayedCityWorkView } from '@/application/view-models/city-work-preview';
 

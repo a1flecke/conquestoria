@@ -3,7 +3,7 @@ import { getOwnedCities } from '@/domain/civs';
 import { getCityAppeaseCost, getConcessionCost, CONCESSION_IMMUNITY_TURNS } from '@/systems/faction-commands';
 import { computeUnrestPressure } from '@/systems/faction-pressure';
 import { getCivTotalHappiness } from '@/systems/civ-happiness';
-import { calculateProjectedCityYields } from '@/systems/city-work-system';
+import { calculateProjectedCityYields } from '@/domain/cities';
 import { getTopUnrestLever } from '@/systems/unrest-guidance';
 import { unrestRecommendationCopy } from '@/adapters/ui/unrest-guidance-copy';
 import { createGameButton } from '@/adapters/ui/ui-kit';

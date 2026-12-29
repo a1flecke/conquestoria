@@ -1,7 +1,7 @@
 import type { GameState } from '@/core/types';
 import { withoutBarbarianCamp } from '@/systems/barbarian-system';
 import { processMinorCivTurn, checkCampEvolution, registerEvolvedCamp } from '@/systems/minor-civ-system';
-import { buildTerritoryTileFlippedEvents, getCityTerritoryClaimInputs, recalculateTerritory } from '@/systems/city-territory-system';
+import { buildTerritoryTileFlippedEvents, getCityTerritoryClaimInputs, recalculateTerritory } from '@/domain/cities';
 import type { RoundPhase, RoundPhaseContext } from './types';
 import { withCity, withUnit } from '@/domain/civs';
 

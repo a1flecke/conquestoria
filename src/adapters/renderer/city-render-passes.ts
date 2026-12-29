@@ -1,6 +1,6 @@
 import { requireIndex } from '@/kernel/record-entry';
 import type { City, CrisisArchetype, HexCoord, UnitType } from '@/core/types';
-import { getOccupiedCityMood } from '@/systems/city-occupation-system';
+import { getOccupiedCityMood } from '@/domain/cities';
 import type { LegendaryWonderMapEntry } from '@/systems/legendary-wonder-map-presentation';
 import type { GrandContestTrophyMapEntry } from '@/systems/grand-contest-presentation';
 import type { LegendaryLandmarkFamily, LegendaryWonderLandmarkMetadata } from '@/systems/legendary-wonder-landmark-types';

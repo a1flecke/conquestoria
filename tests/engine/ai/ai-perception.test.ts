@@ -20,7 +20,7 @@ import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
 import { buildDiplomaticStrengthEstimates, estimatePerceivedCivStrength } from '@/systems/diplomatic-strength';
 import { hexKey } from '@/kernel/hex-utils';
 import { createUnit } from '@/systems/unit-lifecycle';
-import { foundCity } from '@/systems/city-lifecycle';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import {
   createEspionageCivState,
   createSpyFromUnit,

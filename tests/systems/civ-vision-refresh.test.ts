@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { type WorkingState, workingStateOf } from '@/core/working-state';
 import { assignNetworkPlan } from '@/domain/networks/network-plan.commands';
 import { createNewGame } from '@/engine/setup/game-state';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { createUnitVisionBonus, updateAndRefreshVisibility } from '@/systems/civ-vision-refresh';
 import { executeUnitMove } from '@/systems/unit-movement-system';
 import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';

@@ -3,7 +3,7 @@ import type { WorkingState } from '@/core/working-state';
 import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/engine/setup/game-state';
 import type { ActiveGrandContest, GameEvents, GameState, GrandContestEntrant, GrandContestId } from '@/core/types';
-import { foundCity } from '@/systems/city-lifecycle';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 
 /** Every tech up to era 8: unlocks both era-8 contests (Grand Exhibition and World Harvest Fair). */

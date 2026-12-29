@@ -7,7 +7,7 @@ import { BLOCKING_MAP_ENTITY_MESSAGES } from '@/systems/unit-movement-legality';
 import { createNewGame } from '@/engine/setup/game-state';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { EventBus } from '@/kernel/event-bus';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { hexKey } from '@/kernel/hex-utils';
 import type { GameState, Unit } from '@/core/types';
 import { owned } from '../helpers/owned-state';

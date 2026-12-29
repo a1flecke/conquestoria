@@ -16,7 +16,7 @@ import { getShoreSupplyCapability } from '@/systems/supply-participation';
 import { LAND_SUPPLY_RADII } from '@/systems/supply-sources';
 import { getFortificationTier } from '@/systems/fortification-system';
 import { mapHexesInRange } from '@/kernel/hex-utils';
-import { isCityCenterTile } from '@/systems/city-territory-system';
+import { isCityCenterTile } from '@/domain/cities';
 
 export interface SelectedUnitHighlightResult {
   movementRange: HexCoord[];

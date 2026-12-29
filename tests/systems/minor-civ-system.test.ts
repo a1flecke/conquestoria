@@ -8,7 +8,7 @@ import { planPurposefulMinorCivTurn } from '@/systems/minor-civ-tactics';
 import { createHotSeatGame, createNewGame } from '@/engine/setup/game-state';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { hexDistance } from '@/kernel/deterministic-hex-plane';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { EventBus } from '@/kernel/event-bus';
 import { parseSaveFile, serializeSaveFile } from '@/adapters/storage/save-file-transfer';
 import { normalizeLoadedState as normalizeLoadedStateForTest } from '@/engine/persistence/save-state-normalization';

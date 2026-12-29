@@ -4,7 +4,7 @@ import { orderCauseKeys, type AIEnqueuedProductionAttribution } from '@/engine/a
 import * as tacticsPrediction from '@/engine/ai/ai-tactics-prediction';
 import * as mobility from '@/systems/unit-movement-system';
 import * as pillage from '@/systems/pillage-system';
-import * as planning from '@/systems/planning-system';
+import * as planning from '@/domain/cities/production-queue.commands';
 import * as transport from '@/systems/transport-system';
 import * as air from '@/systems/air-operations-system';
 import * as rush from '@/systems/rush-buy-system';

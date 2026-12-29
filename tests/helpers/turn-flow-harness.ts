@@ -3,7 +3,7 @@ import { fixtureValue } from './fixture-value';
 import { vi } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import { EventBus } from '@/kernel/event-bus';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { getAvailableTechs } from '@/domain/research/tech.queries';
 import type { GameState } from '@/core/types';
 import { createGameSession } from '@/application/game-session';

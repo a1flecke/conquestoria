@@ -8,7 +8,7 @@ import { runCompletedRound } from '@/engine/turn/completed-round-orchestrator';
 import { EventBus } from '@/kernel/event-bus';
 import { createHotSeatGame } from '@/engine/setup/game-state';
 import type { GameState, HexCoord, HotSeatConfig } from '@/core/types';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { acceptDiplomaticRequest, applyDiplomaticAction } from '@/systems/diplomacy-system';
 import { recordDominationPoliticalReport } from '@/systems/domination-intel';
 import { projectDominationProgressForViewer } from '@/systems/domination-presentation';

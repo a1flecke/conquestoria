@@ -1,4 +1,17 @@
-import { getAvailableBuildings, getTrainableUnitsForCity, cityFollowsOwnFaith } from '@/systems/city-system';
+import {
+  buildProductionCostContext,
+  calculateProjectedCityYields,
+  cityFollowsOwnFaith,
+  getAvailableBuildings,
+  getCityTechYields,
+  getCityWorkedResourceEffects,
+  getContextualProductionCost,
+  getOccupiedCityMood,
+  getOccupiedCityYieldMultiplier,
+  getQueueableProductionForCity,
+  getTrainableUnitsForCity,
+  getUnrestYieldMultiplier,
+} from '@/domain/cities';
 import {
   BUILDINGS,
   CIRCULAR_MANUFACTURING_MATERIALS,
@@ -6,7 +19,6 @@ import {
   getCircularManufacturingMaterial,
   TRAINABLE_UNITS,
 } from '@/domain/production';
-import { getQueueableProductionForCity } from '@/systems/city-production-eligibility';
 import {
   getCivAvailableResources,
   getFortificationCapacity,
@@ -17,7 +29,6 @@ import {
 } from '@/domain/resources';
 import { getTradeRouteAssignmentReadiness, isTradeTraderType, resolveTradeOrigin } from '@/systems/trade-route-contract';
 import { getRouteCapacity } from '@/systems/trade-route-economy';
-import { getCityWorkedResourceEffects } from '@/systems/resource-system';
 import { SESSION_SHOWN_TIPS } from '@/application/advisor-system';
 import { mapDistance } from '@/kernel/hex-utils';
 import { getVisibility } from '@/domain/visibility';
@@ -31,16 +42,11 @@ import {
 } from '@/systems/legendary-wonder-presentation';
 import { getLegendaryLandmarkPreviewViewForCity } from '@/systems/legendary-wonder-landmark-presentation';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { getUnrestYieldMultiplier } from '@/systems/city-unrest-effects';
 import { getCrisisYieldMultiplier } from '@/systems/crisis-system';
 import { getCityIntrinsicStrength, isCityHpRegenerating } from '@/systems/city-siege-system';
 import { getBlockadedCityIds } from '@/systems/blockade-system';
-import { getOccupiedCityMood, getOccupiedCityYieldMultiplier } from '@/systems/city-occupation-system';
-import { calculateProjectedCityYields } from '@/systems/city-work-system';
 import { getQueueMoveConsequence } from '@/systems/production-decision';
 import { describeHeadChangeLoss, headChangeConfirmLabel } from './production-decision-copy';
-import { getCityTechYields } from '@/systems/tech-yield-system';
-import { buildProductionCostContext, getContextualProductionCost } from '@/systems/production-cost-context';
 import { resolveCivilizationEra, TECH_TREE } from '@/domain/research';
 import {
   getActiveArmsControlCap,

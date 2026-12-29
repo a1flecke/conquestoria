@@ -1,6 +1,6 @@
 import type { Result } from '@/kernel/result';
 import { draftOf } from '@/kernel/immutability';
-import { getGrandContestCivBonus } from './grand-contest-prizes';
+import { getGrandContestCivBonus } from '@/domain/cities';
 import type { EventBus } from '@/kernel/event-bus';
 import type { GameState, Spy, Unit, UnitType } from '@/core/types';
 import { baseNewAirUnit, canCompleteAirUnitProduction } from '@/systems/air-operations-system';

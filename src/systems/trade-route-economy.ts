@@ -3,8 +3,7 @@
 // bonuses, capacity and the trip bonus. Pure queries over state; no route is created or removed here.
 import type { TradeRoute, GameState, UnitType, TradeRouteInterruptionReason, TradeRouteModeId } from '@/core/types';
 import type { EventBus } from '@/kernel/event-bus';
-import { isCityCoastal } from './city-system';
-import { getTradeRouteTechGold } from './tech-yield-system';
+import { getTradeRouteTechGold, isCityCoastal } from '@/domain/cities';
 import { getNetworkRouteGoldBonus } from '@/domain/networks';
 import { getCivAvailableResources } from '@/domain/resources';
 import { getNavalRouteTripRounds, getRouteRoundsBetween, isNavalRouteRunner } from './trade-route-travel';

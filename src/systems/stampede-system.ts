@@ -1,6 +1,6 @@
 import { draftOf } from '@/kernel/immutability';
 import { requireIndex } from '@/kernel/record-entry';
-import { hasActiveHerdingInsight } from './production-discount-charges';
+import { getTrainableUnitsForCiv, hasActiveHerdingInsight } from '@/domain/cities';
 import { fnv1a32 } from '@/kernel/deterministic-hash';
 import type { GameState, StampedeState, UnitType } from '@/core/types';
 import type { OpponentChallenge } from '@/core/types/ai';
@@ -13,7 +13,6 @@ import { commitHerdRouteForTurn } from '@/systems/stampede-route-system';
 import { executeUnitMove } from '@/systems/unit-movement-system';
 import { getCivilizationLiveness, isHostileOwnerTo, requireMajorCiv, resolvePressureSeverityForCiv } from '@/domain/civs';
 import { resolveCivilizationEra } from '@/domain/research';
-import { getTrainableUnitsForCiv } from '@/systems/city-system';
 import { getCivAvailableResources } from '@/domain/resources';
 import { deterministicCombatSeed, resolveCombat } from '@/systems/combat-system';
 import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';

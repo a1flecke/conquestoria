@@ -362,7 +362,9 @@ describe('getLegalStrategicLaunchTargets (#545 MR4 §14 stage 2)', () => {
   });
 });
 
-import { foundCity, getAvailableBuildings, completeCityProductionItem } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
+import { getAvailableBuildings } from '@/domain/cities/availability.queries';
+import { completeCityProductionItem } from '@/domain/cities/production-completion.commands';
 import { generateMap } from '@/engine/worldgen/map-generator';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
@@ -434,7 +436,7 @@ describe('warhead production item (#545)', () => {
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-describe('arsenalStatus threading into planning-system.ts (#545)', () => {
+describe('arsenalStatus threading into idle-cities.queries.ts (#545)', () => {
   // Fourth review-pass finding, during execution: getIdleCityIds's real semantics
   // are "empty queue AND has *any* buildable option" (a recommendation signal, not
   // "literally nothing to build") -- since baseline units like warrior/scout/worker
@@ -456,13 +458,13 @@ describe('arsenalStatus threading into planning-system.ts (#545)', () => {
   // to assert the new, better structure instead of the old duplicated pattern.
   it('getIdleCityIds and getRecommendedIdleCityChoice both compute and pass arsenalStatus to getAvailableBuildings', () => {
     // #1220: getRecommendedIdleCityChoice no longer assembles its own getAvailableBuildings call; it reads
-    // getQueueableProductionForCity (city-production-eligibility.ts), which is the one place the arsenal gate is
+    // getQueueableProductionForCity (queueable-production.queries.ts), which is the one place the arsenal gate is
     // threaded for the panel, the recommendation and the enqueue. getIdleCityIds keeps its own call.
     for (const [file, expectedSites] of [
-      ['planning-system.ts', 1],
-      ['city-production-eligibility.ts', 1],
+      ['idle-cities.queries.ts', 1],
+      ['queueable-production.queries.ts', 1],
     ] as const) {
-      const source = readFileSync(resolve(__dirname, '../../../src/systems', file), 'utf-8');
+      const source = readFileSync(resolve(__dirname, '../../../src/domain/cities', file), 'utf-8');
       const callSites = source.split('getAvailableBuildings(').slice(1);
       expect(callSites.length, file).toBe(expectedSites);
       for (const callSite of callSites) {
@@ -472,7 +474,7 @@ describe('arsenalStatus threading into planning-system.ts (#545)', () => {
       }
       expect(source, file).toMatch(/getArsenalStatus/);
     }
-    const planning = readFileSync(resolve(__dirname, '../../../src/systems/planning-system.ts'), 'utf-8');
+    const planning = readFileSync(resolve(__dirname, '../../../src/domain/cities/idle-cities.queries.ts'), 'utf-8');
     expect(planning).toMatch(/getQueueableProductionForCity\(state, cityId\)/);
   });
 });

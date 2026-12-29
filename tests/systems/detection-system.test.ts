@@ -9,7 +9,7 @@ import {
   processDetection,
 } from '@/systems/detection-system';
 import { createEspionageCivState, createSpyFromUnit } from '@/systems/espionage-system';
-import { getTrainableUnitsForCiv } from '@/systems/city-system';
+import { getTrainableUnitsForCiv } from '@/domain/cities/availability.queries';
 
 // Builds a state with a player spy unit adjacent to an enemy city.
 // If detectionUnit is set, ai-egypt gets that unit type at the spy's position.

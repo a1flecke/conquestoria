@@ -121,13 +121,13 @@ const DOWNSTREAM = [
     inputs: { state: [PUBLISHED, 'bootstrap.ts passes session.getState() in the general choice callback.'] },
   },
   { path: 'src/systems/unit-lifecycle.ts', caller: 'createUnit', freshReturn: ['Unit', 'Creates the new unit before its insertion.'] },
-  { path: 'src/systems/tech-completion-system.ts', caller: 'applyResearchGain' },
+  { path: 'src/domain/cities/tech-completion.commands.ts', caller: 'applyResearchGain' },
   {
-    path: 'src/systems/tech-completion-system.ts', caller: 'settleCompletedTech',
+    path: 'src/domain/cities/tech-completion.commands.ts', caller: 'settleCompletedTech',
     dynamic: { 'bus?.emit': 'The human hoard callback passes the live bus; its tech event subscribers vary at runtime.' },
   },
   {
-    path: 'src/systems/tech-completion-system.ts', caller: 'applyResearchCompletionConsequences',
+    path: 'src/domain/cities/tech-completion.commands.ts', caller: 'applyResearchCompletionConsequences',
     locals: { nextState: [UNRESOLVED, 'Holds either the input state or the gene-therapy replacement.'] },
     dynamic: { 'bus?.emit': 'Live tech consequence event subscribers vary at runtime.' },
   },
@@ -138,7 +138,7 @@ const DOWNSTREAM = [
     locals: { valid: [OWNED, 'Fresh array returned to processResearch; its tail becomes the replacement queue.'] },
   },
   {
-    path: 'src/systems/tech-completion-system.ts', caller: 'chargeUnitsOnGeneTherapyResearch',
+    path: 'src/domain/cities/tech-completion.commands.ts', caller: 'chargeUnitsOnGeneTherapyResearch',
     locals: { units: [OWNED, 'units ??= { ...state.units } allocates the table before writing a slot.'] },
   },
   {

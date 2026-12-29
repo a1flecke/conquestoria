@@ -4,7 +4,7 @@ import { checkEraAdvancement, processMinorCivEraUpgrade } from '@/systems/minor-
 import { grantFreeTech, resolveCivilizationEra } from '@/domain/research';
 import { expireNationalProjects } from '@/systems/national-project-lapse';
 import { resolveCivDefinition, withCity, withMajorCiv } from '@/domain/civs';
-import { applyResearchCompletionConsequences } from '@/systems/tech-completion-system';
+import { applyResearchCompletionConsequences } from '@/domain/cities';
 import type { RoundPhase, RoundPhaseContext } from './types';
 
 /**

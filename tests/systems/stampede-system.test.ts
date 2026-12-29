@@ -2,7 +2,7 @@ import { draftOf } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import {
   applyStampedePillage,
@@ -17,7 +17,7 @@ import {
   processStampedeTurn,
   startStampedeWarning,
 } from '@/systems/stampede-system';
-import { hasActiveHerdingInsight } from '@/systems/production-discount-charges';
+import { hasActiveHerdingInsight } from '@/domain/cities/discount-charges.queries';
 import { getEraAdvancementTechs } from '@/domain/research/civilization-era.queries';
 import { owned, ownedAll } from '../helpers/owned-state';
 

@@ -2,7 +2,7 @@ import type { GrandContestMedal } from '@/core/types/grand-contests';
 import {
   GRAND_CONTEST_REFUSAL_COPY, GRAND_CONTEST_WARNING_COPY,
 } from '@/systems/grand-contest-actions';
-import { GRAND_CONTEST_RULES } from '@/systems/grand-contest-definitions';
+import { GRAND_CONTEST_RULES } from '@/domain/cities';
 import type { GrandContestPanelView, GrandContestRowView } from '@/systems/grand-contest-presentation';
 import { markModal } from '@/adapters/ui/modal-contract';
 import { createGameButton } from '@/adapters/ui/ui-kit';

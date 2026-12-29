@@ -1,17 +1,17 @@
 ---
 paths:
-  - "src/systems/city-turn.ts"
-  - "src/systems/city-production-*.ts"
-  - "src/systems/production-cost-context.ts"
+  - "src/domain/cities/city.turn.ts"
+  - "src/domain/cities/production-*.ts"
+  - "src/domain/cities/queue-order.queries.ts"
+  - "src/domain/cities/queueable-production.queries.ts"
+  - "src/domain/cities/city-production-cost.queries.ts"
   - "src/domain/production/**"
-  - "src/systems/planning-system.ts"
-  - "src/systems/city-system.ts"
   - "src/domain/research/era-resolution.queries.ts"
   - "src/systems/legendary-wonder-system.ts"
   - "src/systems/diplomacy-actions.ts"
   - "src/engine/ai/ai-treasury.ts"
-  - "tests/systems/production-cost-context.test.ts"
-  - "tests/systems/city-system.test.ts"
+  - "tests/domain/cities/city-production-cost.queries.test.ts"
+  - "tests/domain/cities/city.turn.test.ts"
   - "tests/engine/ai/ai-treasury.test.ts"
   - "tests/systems/diplomacy-era-parity.test.ts"
   - "src/systems/minor-civ-economy-system.ts"
@@ -25,7 +25,7 @@ The balance rules are split by subsystem into `.claude/rules/balance-*.md` (#200
 
 ## Production Overflow: Carry-Forward, One Turn's Worth (#1426)
 
-`resolveCompletionCarry` (`src/systems/city-turn.ts`) is the one statement of what survives a completion, read by
+`resolveCompletionCarry` (`src/domain/cities/production-completion.queries.ts`) is the one statement of what survives a completion, read by
 `completeCityProductionItem`/`processCity` and by the player preview (`getProductionDecision().overflow`). For every
 civilization, human, AI or city-state, at every difficulty:
 
@@ -46,7 +46,7 @@ round trip through rush-buy (2.5 gold per production) returns 10%, so it is neve
 
 **Exceptions, deliberately:** a legendary wonder completes in `legendary-wonder-system.ts` and keeps nothing (the
 preview says its surplus is lost); a rush-buy completion pays exactly what remains and carries nothing. Changing the
-active item still erases stored progress (`planning-system.ts`), with the existing warning.
+active item still erases stored progress (`production-queue.commands.ts`), with the existing warning.
 
 **Rule:** a new completion path asks `resolveCompletionCarry` rather than resetting or keeping progress itself, and a
 new overflow consequence is a row here.
@@ -66,7 +66,7 @@ Every production cost in the game is one function of one input:
 getProductionCostForItem(itemId, buildProductionCostContext(state, civId, cityId))
 ```
 
-`buildProductionCostContext` (`src/systems/production-cost-context.ts`) is the
+`buildProductionCostContext` (`src/domain/cities/city-production-cost.queries.ts`) is the
 only place a production cost's inputs are derived from state. Callers name the
 state, the owning civilization and the host city; they never decide which era,
 tech list, national projects, resources, material substitution or reward charges
@@ -88,11 +88,11 @@ that a caller simply never wrote, and neither the compiler nor a test could see
 it. Adding a new cost input means adding a required key, which makes every
 construction site a compile error until it is considered.
 
-Enforced by `tests/systems/production-cost-context.test.ts`:
+Enforced by `tests/domain/cities/city-production-cost.queries.test.ts`:
 
 | Rule | Why |
 |---|---|
-| Only `production-cost.queries.ts` (owner), `city-turn.ts` (completion threshold) and `production-cost-context.ts` may reference `getProductionCostForItem` | the raw formula is not a gameplay entry point |
+| Only `production-cost.queries.ts` (owner), `city.turn.ts` (completion threshold) and `city-production-cost.queries.ts` may reference `getProductionCostForItem` | the raw formula is not a gameplay entry point |
 | Only `minor-civ-economy-system.ts` may call `createProductionCostContext` | a minor civ has no `Civilization` record to derive one from — it supplies a synthetic tech band and local pressure era. This is the single documented exception |
 | No file that touches a production cost may write `era: <something>.era` | the acceptance criterion from #984 |
 

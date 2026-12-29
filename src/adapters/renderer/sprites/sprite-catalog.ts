@@ -1,4 +1,4 @@
-import type { UnitType } from '@/core/types';
+import type { UnitType } from '@/core/types/unit-type';
 import type { UnitSpriteMotion, UnitSpriteProps } from './units';
 import type { BuildingSpriteProps } from './buildings';
 import {

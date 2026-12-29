@@ -1,5 +1,5 @@
 import type { GameState } from '@/core/types';
-import { applyTerritoryFrontierProgressWithEvents, buildTerritoryTileFlippedEvents, recalculateTerritory } from '@/systems/city-territory-system';
+import { applyTerritoryFrontierProgressWithEvents, buildTerritoryTileFlippedEvents, recalculateTerritory } from '@/domain/cities';
 import type { RoundPhase, RoundPhaseContext } from './types';
 
 /**

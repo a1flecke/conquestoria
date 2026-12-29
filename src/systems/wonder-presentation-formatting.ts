@@ -1,4 +1,4 @@
-import type { ResourceYield } from '@/core/types';
+import type { ResourceYield } from '@/core/types/resources';
 import { getWonderDefinition } from '@/domain/world';
 
 function formatWonderYieldSummary(yields: ResourceYield): string {

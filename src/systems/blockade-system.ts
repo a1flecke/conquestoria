@@ -1,7 +1,7 @@
 import type { GameState, Unit } from '@/core/types';
 import { isAtWar, requireMajorCiv } from '@/domain/civs';
 import { mapDistance } from '@/kernel/hex-utils';
-import { isCityCoastal } from './city-lifecycle';
+import { isCityCoastal } from '@/domain/cities';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { derivePirateBlockades } from './pirate-behavior';
 

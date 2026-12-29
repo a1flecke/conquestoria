@@ -5,7 +5,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { startRecoveryJourneys, startSideSettlerJourney, stationHomeGuards } from '@/engine/ai/ai-standing-journeys';
 import { createNewGame } from '@/engine/setup/game-state';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { hexKey, mapDistance, mapHexesInRange, mapNeighbors } from '@/kernel/hex-utils';
 import { createUnit } from '@/systems/unit-lifecycle';
 import type { HexCoord, UnitLandSupplyStatus } from '@/core/types';

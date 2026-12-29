@@ -3,7 +3,7 @@ import { fixtureValue } from '../../helpers/fixture-value';
 
 import { describe, expect, it, vi } from 'vitest';
 import { initializeLegendaryWonderProjectsForCity } from '@/systems/legendary-wonder-system';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { createCouncilPanel } from '@/adapters/ui/council-panel';
 import { makeCouncilFixture } from './helpers/council-fixture';
 import { owned } from '../../helpers/owned-state';

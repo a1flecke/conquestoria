@@ -6,7 +6,7 @@ import { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import { declareMajorWar } from '@/systems/diplomacy-system';
 import { canDonateToContest, donateToContest, getOpenGrandContest } from '@/systems/grand-contest-actions';
-import { GRAND_CONTEST_RULES } from '@/systems/grand-contest-definitions';
+import { GRAND_CONTEST_RULES } from '@/domain/cities/grand-contests.catalog';
 import { buildGrandContestPanelView } from '@/systems/grand-contest-presentation';
 import { processGrandContestsTurn } from '@/systems/grand-contest-system';
 import {

@@ -5,7 +5,7 @@ authoritative.
 
 ## The rule as it was
 
-Living reference for legendary-wonder and natural-wonder correctness invariants. Every rule below is enforced by a generic test that loops over the *current* roster — a new wonder is automatically checked, not just the ones that already exist. See `tests/domain/production/legendary-wonders.catalog.test.ts`, `tests/systems/wonder-definitions.test.ts`, `tests/systems/city-territory-system.test.ts`, and `tests/systems/city-work-system.test.ts`.
+Living reference for legendary-wonder and natural-wonder correctness invariants. Every rule below is enforced by a generic test that loops over the *current* roster — a new wonder is automatically checked, not just the ones that already exist. See `tests/domain/production/legendary-wonders.catalog.test.ts`, `tests/systems/wonder-definitions.test.ts`, `tests/domain/cities/territory.commands.test.ts`, and `tests/domain/cities/city-work.commands.test.ts`.
 
 These came out of MR10 (#469), where four legendary wonders had `requiredTechs` pointing at the wrong era, two entities collided on display name, `research_count` quest steps had no baseline, and one natural wonder's terrain was permanently unworkable. Each was individually fixable but none was *mechanically checkable* until these tests existed — so the next wonder that ships with the same class of bug fails CI instead of shipping broken.
 
@@ -30,8 +30,8 @@ These came out of MR10 (#469), where four legendary wonders had `requiredTechs` 
 
 ## Natural Wonder Terrain
 
-- **A natural wonder's terrain must be both claimable and workable.** Territory claim (`canClaimTile` in `city-territory-system.ts`) and city-work eligibility (`isWorkableTerrain` in `city-work-system.ts`) both blanket-exclude `ocean` terrain by default; a wonder placed there needs the explicit `tile.wonder != null` exception both functions already carry. If a *new* terrain type ever gains a similar blanket exclusion, any wonder using that terrain needs the same treatment.
-  - Enforced by: `city-territory-system.test.ts` → `every natural wonder terrain is claimable when a wonder occupies the tile`, and `city-work-system.test.ts` → `every natural wonder terrain is workable when a wonder occupies the tile`.
+- **A natural wonder's terrain must be both claimable and workable.** Territory claim (`canClaimTile` in `territory-claims.queries.ts`) and city-work eligibility (`isWorkableTerrain` in `city-work.queries.ts`) both blanket-exclude `ocean` terrain by default; a wonder placed there needs the explicit `tile.wonder != null` exception both functions already carry. If a *new* terrain type ever gains a similar blanket exclusion, any wonder using that terrain needs the same treatment.
+  - Enforced by: `territory.commands.test.ts` → `every natural wonder terrain is claimable when a wonder occupies the tile`, and `city-work.commands.test.ts` → `every natural wonder terrain is workable when a wonder occupies the tile`.
   - When adding a natural wonder on a terrain not already covered by an existing wonder: run these two tests first — if they fail, the terrain has a blanket exclusion that needs the `tile.wonder`-aware exception, same pattern as the `ocean` case.
 
 ## A Wonder Follows Its City (#1755)

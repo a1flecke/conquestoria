@@ -6,7 +6,13 @@ import type {
   TechState,
 } from '@/core/types';
 import { TECH_TREE } from '@/domain/research';
-import { civHasCoastalCity } from '@/systems/city-system';
+import {
+  activateNextQueuedResearch,
+  civHasCoastalCity,
+  enqueueResearch,
+  simulateResearchQueueTiming,
+  wouldDiscardResearchOverflow,
+} from '@/domain/cities';
 import { BUILDINGS, buildTechUnlockIndex, getTrainableUnit, type TechUnlockIndex } from '@/domain/production';
 import { calculateCivResearchOutput } from '@/systems/research-output-system';
 import { getCivAvailableResources, getCivHappinessFromResources } from '@/domain/resources';
@@ -14,10 +20,6 @@ import { getUnrestPressureBreakdown } from '@/systems/faction-pressure';
 import { UNREST_RELIEF_SOURCES } from '@/systems/faction-relief';
 import { UNREST_TRIGGER_PRESSURE, createUnrestEvaluationContext } from '@/systems/faction-unrest-model';
 
-import {
-  activateNextQueuedResearch,
-  enqueueResearch,
-} from '@/systems/planning-system';
 import type { AIStrategicRole } from '@/core/types/ai';
 import { techBlockedRoles } from './ai-blocked-needs';
 import type { AIForceDemand } from './ai-unit-assignment';
@@ -26,7 +28,6 @@ import { evaluateAITechCapabilities, type AITechCapabilities } from './ai-tech-e
 import { directTowardVictory, techServesVictoryPath, type VictoryPath } from './ai-victory-director';
 import { weightTechChoice } from './ai-personality';
 import { NATIONAL_INTENT_POSTURE, type NationalIntentPosture } from './ai-national-intent-posture';
-import { simulateResearchQueueTiming, wouldDiscardResearchOverflow } from '@/systems/tech-progression';
 import { clamp } from '@/kernel/compare';
 import { requireMajorCiv, withMajorCiv } from '@/domain/civs';
 

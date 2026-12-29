@@ -4,7 +4,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { RESOURCE_DEFINITIONS } from '@/domain/resources/resource-definitions.catalog';
 import { getCivHappinessFromResources } from '@/domain/resources/resource-access.queries';
-import { calculateCityYields, getCityWorkedResourceEffects } from '@/systems/resource-system';
+import { calculateCityYields, getCityWorkedResourceEffects } from '@/domain/cities/city-yields.queries';
 import type { GameState, ResourceYield } from '@/core/types';
 import { completeCivs } from '../helpers/complete-civs';
 

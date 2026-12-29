@@ -23,7 +23,7 @@ import {
   ownCommitmentByGood,
 } from '@/domain/production';
 import { getProductionDecision } from './production-decision';
-import { getQueueableProductionForCity } from './city-production-eligibility';
+import { getQueueableProductionForCity } from '@/domain/cities';
 import {
   countNativeSourcesByGood,
   DEFAULT_NATIVE_PER_SOURCE_PER_ROUND,

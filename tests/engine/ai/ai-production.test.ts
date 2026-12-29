@@ -15,7 +15,8 @@ import { getFuelConservationPolicy } from '@/domain/resources/fuel.queries';
 import { grantTestResourceAccess, revokeTestResourceAccess } from '../../helpers/resource-access-fixtures';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { resolveCivilizationEra } from '@/domain/research/civilization-era.queries';
-import { foundCity, getAvailableBuildings, getTrainableUnitsForCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
+import { getAvailableBuildings, getTrainableUnitsForCity } from '@/domain/cities/availability.queries';
 import { BUILDINGS } from '@/domain/production/buildings.catalog';
 import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
 import { RESOURCE_DEFINITIONS } from '@/domain/resources/resource-definitions.catalog';
@@ -33,16 +34,14 @@ import { hexNeighbors } from '@/kernel/deterministic-hex-plane';
 import { createEspionageCivState } from '@/systems/espionage-system';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { createUnit } from '@/systems/unit-lifecycle';
-import { calculateProjectedCityYields } from '@/systems/city-work-system';
-import { getProductionCostForCivItem } from '@/systems/production-cost-context';
+import { calculateProjectedCityYields } from '@/domain/cities/city-output.queries';
+import { getProductionCostForCivItem } from '@/domain/cities/city-production-cost.queries';
 import { buildReferenceEconomyCity } from '../../systems/helpers/pacing-reference-economy';
-import { getReservedNationalProjectKeys } from '@/systems/national-project-system';
+import { getReservedNationalProjectKeys } from '@/domain/cities/national-projects.queries';
 import { getStrategicArsenal, getStrategicArsenalCapacity, hasManhattanProject } from '@/domain/superweapons/arsenal.queries';
 import { getCapitalCityId } from '@/domain/civs/capital.queries';
 import { resourceGoodId } from '@/domain/resources/trade-goods.catalog';
-import {
-  cityDistance,
-} from '@/systems/city-territory-system';
+import { cityDistance } from '@/domain/cities/city-coords.queries';
 import { isCityCenterTerrain, MIN_CITY_CENTER_DISTANCE } from '@/domain/world/city-sites.queries';
 import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 
@@ -243,7 +242,7 @@ describe('strategicArsenalValueScore (#545)', () => {
 
   it('warhead never reaches strategicArsenalValueScore when superweapons is off (#545 MR7) -- confirms Task 3\'s getArsenalStatus gate alone is sufficient here', () => {
     // arsenalCapacityGated is set on warhead ONLY (verified directly against
-    // BUILDINGS in city-system.ts -- nuclear_arsenal/missile_silo do not
+    // BUILDINGS in buildings.catalog.ts -- nuclear_arsenal/missile_silo do not
     // carry it, contrary to an earlier design-review assumption). Since
     // getArsenalStatus (Task 3) already forces atCapacity: true when off,
     // getAvailableBuildings excludes warhead before this file's scoring loop

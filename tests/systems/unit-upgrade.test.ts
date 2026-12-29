@@ -12,7 +12,7 @@ import { EventBus } from '@/kernel/event-bus';
 import { processTurn } from '@/engine/turn/turn-manager';
 import type { GameState, ResourceType, Spy, Unit } from '@/core/types';
 import { createNewGame } from '@/engine/setup/game-state';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
 import { createProductionCostContext, type ProductionCostContext } from '@/domain/production/production-cost.queries';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
@@ -857,7 +857,7 @@ describe('an upgrade carries only the bonuses its new type would be trained with
 
   it('rejects unit upgrade when the unit is dead', async () => {
     const { canUpgradeUnit } = await import('@/systems/unit-upgrade-system');
-    const { buildProductionCostContext } = await import('@/systems/production-cost-context');
+    const { buildProductionCostContext } = await import('@/domain/cities/city-production-cost.queries');
     const { state: deadState, city: deadCity } = upgradeWorld('upgrade-dead-unit', 'horseman');
     owned(deadState.units, 'upgrade-unit').health = 0;
     expect(evaluateUnitUpgrade(deadState, 'upgrade-unit', 'tank')).toMatchObject({

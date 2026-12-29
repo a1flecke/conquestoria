@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { captureRallyPoint, captureStagingPoint, stagedUnitIds, CAPTURE_STAGING_RADIUS } from '@/engine/ai/ai-capture-staging';
 import { createNewGame } from '@/engine/setup/game-state';
 import type { AIStrategicPlan, HexCoord } from '@/core/types';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { hexKey } from '@/kernel/hex-utils';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { aimAt, type PlanOverrides } from '../../helpers/ai-plan-fixture';

@@ -18,7 +18,7 @@ import { CRISIS_FLAVORS } from './crisis-flavor-definitions';
 import { weightedPick } from '@/kernel/weighted-pick';
 import { createSimulationRng } from '@/kernel/simulation-rng';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
-import { calculateProjectedCityYields } from './city-work-system';
+import { calculateProjectedCityYields } from '@/domain/cities';
 import { resolveCivilizationEra } from '@/domain/research';
 
 export const CRISIS_PRESSURE_FLOOR = 2.0;

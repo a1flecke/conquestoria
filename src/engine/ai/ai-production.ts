@@ -1,7 +1,20 @@
 import { requireIndex } from '@/kernel/record-entry';
 import type { City, GameState, PersonalityTraits, UnitType } from '@/core/types';
 import type { AIStrategicRole } from '@/core/types/ai';
-import { getTrainableUnitsForCity, cityFollowsOwnFaith } from '@/systems/city-system';
+import {
+  buildProductionCostContext,
+  cityFollowsOwnFaith,
+  enqueueCityProduction,
+  estimateCityBuildOutput,
+  getContextualProductionCost,
+  getQueueableProductionForCity,
+  getTrainableUnitsForCity,
+  isCityProductionLocked,
+  removeCityProductionCommand,
+  reorderCityProductionCommand,
+  resolveCompletionCarry,
+  setIdleProduction,
+} from '@/domain/cities';
 import {
   BUILDINGS,
   evaluateMaterialFunding,
@@ -9,8 +22,6 @@ import {
   getMaterialRecipe,
   syncCityMaterialCommitment,
 } from '@/domain/production';
-import { estimateCityBuildOutput } from '@/systems/city-work-system';
-import { resolveCompletionCarry } from '@/systems/city-turn';
 import { getAvailableTechs, resolveCivilizationEra } from '@/domain/research';
 import { directTowardVictory, victoryGrowthScore } from './ai-victory-director';
 import {
@@ -25,12 +36,8 @@ import {
   getFuelRunway,
   setFuelConservationPolicy,
 } from '@/domain/resources';
-import { isCityProductionLocked } from '@/systems/city-unrest-effects';
-import { buildProductionCostContext, getContextualProductionCost } from '@/systems/production-cost-context';
 import { isSpyUnitType, UNIT_DEFINITIONS } from '@/domain/roster';
 import { canCompleteAirUnitProduction } from '@/systems/air-operations-system';
-import { enqueueCityProduction, removeCityProductionCommand, reorderCityProductionCommand, setIdleProduction } from '@/systems/planning-system';
-import { getQueueableProductionForCity } from '@/systems/city-production-eligibility';
 import type { AIForceDemand } from './ai-unit-assignment';
 import { needsFreeQueue, standingSourcesAccept } from './ai-demand-sources';
 import {
