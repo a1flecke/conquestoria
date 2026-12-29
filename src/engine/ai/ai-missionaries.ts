@@ -22,7 +22,7 @@ const MAX_ROUTE_CHECKS = 4;
  */
 export function missionaryTargets(state: GameState, civId: string, from: HexCoord): City[] {
   const civ = state.civilizations[civId];
-  if (!civ) return [];
+  if (!civ || civ.isEliminated) return [];
   const ownReligionId = Object.values(state.religions ?? {}).find(religion => religion.ownerCivId === civId)?.id;
   const open = (city: City | undefined): city is City => city !== undefined
     && isPreachTargetEligible(state, civId, city.id)
@@ -30,13 +30,14 @@ export function missionaryTargets(state: GameState, civId: string, from: HexCoor
   const nearestFirst = (cities: City[]) => cities
     .map(city => ({ city, distance: mapDistance(state.map, from, city.position) }))
     // straight-line: ranks for takeFeasible over routes in chooseMissionaryStep
-    .sort((left, right) => left.distance - right.distance || (left.city.id < right.city.id ? -1 : 1))
+    .sort((left, right) => left.distance - right.distance || left.city.id.localeCompare(right.city.id))
     .map(entry => entry.city);
   const own = civ.cities.map(id => state.cities[id]).filter(open).filter(city => !cityFollowsOwnFaith(state, city));
   const minors = Object.values(state.minorCivs)
     .filter(minor => !minor.isDestroyed
       && hasDiscoveredMinorCiv(state, civId, minor.id)
       && !civ.diplomacy.atWarWith.includes(minor.id)
+      && !minor.diplomacy.atWarWith.includes(civId)
       && !(ownReligionId && state.cityFaith?.[minor.cityId]?.religionId === ownReligionId))
     .map(minor => state.cities[minor.cityId])
     .filter(open);

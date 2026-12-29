@@ -268,21 +268,24 @@ function objectiveCandidates(
   const diplomacyEvents = actor.diplomacy.events;
   const latestPeaceByRival = new Map<string, number>();
   for (const event of diplomacyEvents) {
-    if (event.type !== 'peace_made') continue;
+    if (event.type !== 'peace_made' || !Number.isFinite(event.turn)) continue;
     latestPeaceByRival.set(event.otherCiv, Math.max(event.turn, latestPeaceByRival.get(event.otherCiv) ?? -Infinity));
   }
   for (const city of [...perception.knownCities, ...perception.cityStateIntel.cities]) {
     if (!city.position || city.owner === civId) continue;
-    const activeWar = actor.diplomacy.atWarWith.includes(city.owner);
+    const activeWar = actor.diplomacy.atWarWith.includes(city.owner)
+      || state.civilizations[city.owner]?.diplomacy.atWarWith.includes(civId) === true
+      || state.minorCivs[city.owner]?.diplomacy.atWarWith.includes(civId) === true;
     const minorTarget = classifyOwner(city.owner) === 'minor';
     if (minorTarget && !activeWar && !canStartAiCityStateConquest(state, civId, city.owner, personality, posture)) continue;
     const anchor = nearestAnchor(city.position);
     const travelTurns = Math.ceil(mapDistance(state.map, anchor, city.position) / 2);
     // Attacks from the settled war are history, even during the retaliation window.
     const latestPeaceTurn = latestPeaceByRival.get(city.owner) ?? -Infinity;
-    const recentAttack = diplomacyEvents.some(event =>
+    const recentAttack = Number.isFinite(state.turn) && diplomacyEvents.some(event =>
       event.type === 'military_attacked'
       && event.otherCiv === city.owner
+      && Number.isFinite(event.turn)
       && event.turn > latestPeaceTurn
       && state.turn - event.turn <= 6);
     const intelligence = minorTarget ? cityStateIntelligence : perception;

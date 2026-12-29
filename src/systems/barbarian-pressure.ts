@@ -84,6 +84,7 @@ export function observeCampPressure(state: GameState, view: BarbarianCampView): 
   if (!camp) return state;
   let nextState = state;
   for (const unit of view.foreignUnits) {
+    if (!Number.isFinite(unit.health) || unit.health <= 0 || unit.transportId) continue;
     if (isArmoredUnit(unit) && mapDistance(state.map, camp.position, unit.position) <= 6) {
       nextState = recordCampPressure(nextState, campId, 'armor', state.turn);
     }

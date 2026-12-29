@@ -43,5 +43,31 @@ describe('AI network intents', () => {
     expect(Object.values(fixtureValue(known.autonomyByCiv!['ai-1']).plans)).toEqual([
       expect.objectContaining({ definitionId: 'exploit', target: { kind: 'city', cityId: 'target' } }),
     ]);
+
+    const nanPopState = createNewGame(undefined, 'ai-network-nan-pop', 'small');
+    nanPopState.opponentChallenge = 'veteran';
+    nanPopState.units = {
+      'ai-cyber': cyber(),
+      'ai-settler': { ...cyber(), id: 'ai-settler', type: 'settler', position: { q: 0, r: 0 } },
+    };
+    nanPopState.cities = {
+      'target-nan': { ...city('target-nan', 'player', 2), population: Number.NaN },
+      'target-live': { ...city('target-live', 'player', 1), position: { q: 1, r: 1 }, population: 5 },
+    };
+    nanPopState.civilizations['ai-1'] = {
+      ...fixtureValue(nanPopState.civilizations['ai-1']), units: ['ai-cyber', 'ai-settler'], cities: [],
+      techState: { ...fixtureValue(nanPopState.civilizations['ai-1']).techState, completed: ['quantum-computing'] },
+      diplomacy: { ...fixtureValue(nanPopState.civilizations['ai-1']).diplomacy, atWarWith: ['player'] },
+      knownCivilizations: ['player'],
+    };
+    nanPopState.civilizations.player = {
+      ...fixtureValue(nanPopState.civilizations.player),
+      cities: ['target-nan', 'target-live'],
+      diplomacy: { ...fixtureValue(nanPopState.civilizations.player).diplomacy, atWarWith: ['ai-1'] },
+    };
+    const assigned = assignNetworkIntentsForAI(nanPopState, 'ai-1', { knownCityIds: new Set(['target-nan', 'target-live']) });
+    expect(Object.values(fixtureValue(assigned.autonomyByCiv!['ai-1']).plans)).toEqual([
+      expect.objectContaining({ definitionId: 'exploit', target: { kind: 'city', cityId: 'target-live' } }),
+    ]);
   });
 });

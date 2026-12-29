@@ -173,6 +173,9 @@ describe('the march (#2308)', () => {
     const spent: GameState = { ...state, units: { ...state.units, done: { ...fixtureValue(state.units['done']), hasActed: true } } };
     const after = march(spent, planned(spent));
     expect(fixtureValue(after.units['done']).position).toEqual(at(8, 5));
+    const dead: GameState = { ...state, units: { ...state.units, done: { ...fixtureValue(state.units['done']), health: 0 } } };
+    const afterDead = march(dead, planned(state));
+    expect(fixtureValue(afterDead.units['done']).position).toEqual(at(8, 5));
     expect(toCity(after, 'fresh')).toBeLessThan(toCity(spent, 'fresh'));
   });
 });

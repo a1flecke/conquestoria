@@ -213,14 +213,15 @@ export function judgeCapturedSpies(state: GameState, { civId, bus }: AITurn): Ga
     domain: 'ai-capture',
     actorId: civId,
   });
-  for (const [victimCivId, victimEsp] of Object.entries(next.espionage ?? {})) {
+  for (const [victimCivId, victimEsp] of Object.entries(next.espionage ?? {}).sort(([left], [right]) => left.localeCompare(right))) {
     if (victimCivId === civId) continue;
-    const capturedByMe = Object.values(victimEsp.spies).filter(
-      s => s.status === 'captured' && s.targetCivId === civId,
-    );
+    const capturedByMe = Object.values(victimEsp.spies)
+      .filter(s => s.status === 'captured' && s.targetCivId === civId)
+      .sort((left, right) => left.id.localeCompare(right.id));
     for (const capturedSpy of capturedByMe) {
       const rel = civ.diplomacy.relationships[victimCivId] ?? 50;
-      const atWar = civ.diplomacy.atWarWith.includes(victimCivId);
+      const atWar = civ.diplomacy.atWarWith.includes(victimCivId)
+        || next.civilizations[victimCivId]?.diplomacy.atWarWith.includes(civId) === true;
       let verdict: 'expel' | 'execute' | 'interrogate';
       if (atWar) {
         verdict = captureRng() < 0.5 ? 'execute' : 'interrogate';

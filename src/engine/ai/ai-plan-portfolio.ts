@@ -239,9 +239,12 @@ function rankValidCandidates(candidates: readonly AIPlanCandidate[]): AIPlanCand
       candidate.targetValid
       && candidate.reasonValid
       && candidate.expectedLossRatio <= 1.5)
-    .sort((left, right) =>
-      right.score - left.score
-      || targetStableKey(left.target).localeCompare(targetStableKey(right.target)));
+    .sort((left, right) => {
+      const leftScore = Number.isFinite(left.score) ? left.score : -Number.MAX_VALUE;
+      const rightScore = Number.isFinite(right.score) ? right.score : -Number.MAX_VALUE;
+      return rightScore - leftScore
+        || targetStableKey(left.target).localeCompare(targetStableKey(right.target));
+    });
 }
 
 function selectPrimaryPlan(context: AIPortfolioContext): AIStrategicPlan | null {

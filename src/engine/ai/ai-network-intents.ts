@@ -58,7 +58,8 @@ export function assignNetworkIntentsForAI(
       if (!options.knownCityIds.has(city.id)) continue;
       const exploit = { ...harden, definitionId: 'exploit' as const };
       if (validateNetworkPlanAssignment(nextState, exploit).ok) {
-        candidates.push({ definitionId: 'exploit', cityId: city.id, score: 100 + city.population });
+        const population = Number.isFinite(city.population) ? city.population : 0;
+        candidates.push({ definitionId: 'exploit', cityId: city.id, score: 100 + population });
       }
     }
     candidates.sort((left, right) => right.score - left.score

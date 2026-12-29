@@ -99,4 +99,14 @@ describe('processAIResettlement', () => {
     expect(getCivilizationLiveness(result, civId)).toEqual({ living: true, reason: 'city' });
     expect(result.units[second.id]).toBeUndefined();
   });
+
+  it('skips eliminated civilizations and dead settlers during resettlement', () => {
+    const { state, civId, settlerId } = citylessAiState();
+    owned(state.civilizations, civId).isEliminated = true;
+    expect(processAIResettlement(state, civId, new EventBus())).toBe(state);
+
+    owned(state.civilizations, civId).isEliminated = false;
+    owned(state.units, settlerId).health = 0;
+    expect(processAIResettlement(state, civId, new EventBus())).toBe(state);
+  });
 });

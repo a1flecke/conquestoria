@@ -106,7 +106,13 @@ export function prepareReconnaissance(input: ReconnaissanceInput): PreparedRecon
   // Every unit this civ sees, whoever owns it: the perception keeps only the owners the AI plans about, and a scout sent
   // onto a visible unit of a civ it has not met was refused there round after round (lh-standard-medium).
   const heldHexKeys = new Set(Object.values(state.units).flatMap(candidate => {
-    const seen = candidate.owner === civId || candidate.transportId ? undefined : getObservedUnitForViewer(state, civId, candidate);
+    const seen = candidate.owner === civId
+      || candidate.transportId
+      || candidate.airBase
+      || !Number.isFinite(candidate.health)
+      || candidate.health <= 0
+      ? undefined
+      : getObservedUnitForViewer(state, civId, candidate);
     return seen ? [hexKey(seen.position)] : [];
   }));
   const believedRoute = (

@@ -57,11 +57,15 @@ export function abandonLostLegendaryWonderRace(state: GameState, civId: string):
     );
 
     const rivalLeader = rivalProjects
-      .map(([, rivalProject]) => ({
+      .map(([key, rivalProject]) => ({
+        key,
         project: rivalProject,
         investedProduction: getEffectiveLegendaryWonderInvestment(nextState, rivalProject),
       }))
-      .sort((left, right) => right.investedProduction - left.investedProduction)[0];
+      .sort((left, right) =>
+        (Number.isFinite(right.investedProduction) ? right.investedProduction : -Infinity)
+        - (Number.isFinite(left.investedProduction) ? left.investedProduction : -Infinity)
+        || left.key.localeCompare(right.key))[0];
     const projectInvestment = getEffectiveLegendaryWonderInvestment(nextState, project);
     if (!rivalLeader || rivalLeader.investedProduction < projectInvestment + 100) {
       continue;
@@ -76,7 +80,7 @@ export function abandonLostLegendaryWonderRace(state: GameState, civId: string):
     nextState = {
       ...withMajorCiv(nextState, civId, current => ({
         ...current,
-        gold: current.gold + compensation.goldRefund,
+        gold: (Number.isFinite(current.gold) ? current.gold : 0) + (Number.isFinite(compensation.goldRefund) ? Math.max(0, compensation.goldRefund) : 0),
       })),
       cities: city ? {
         ...nextState.cities,

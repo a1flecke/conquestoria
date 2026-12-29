@@ -412,6 +412,7 @@ export function sailAndLand(
       const spots = spotsBy(water, onBeach).map(hex => sumOf(landingTerms(first, hex))).sort((left, right) => right - left).slice(0, crew.length);
       return [hexKey(water), { landed: spots.length, worth: spots.reduce((sum, worth) => sum + worth, 0) }] as const;
     }));
+    if (landings.size === 0) return;
     const most = Math.max(...[...landings.values()].map(({ landed }) => landed));
     // Whoever finds no room on the beach stays aboard.
     const berth = berthFor({ ...ship, cargoUnitIds: ship.cargoUnitIds?.slice(most) }, 'the ground ashore', water => {

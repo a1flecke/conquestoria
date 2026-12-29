@@ -142,7 +142,7 @@ export function applyPirateAiResponse(
 ): GameState {
   const civ = state.civilizations[civId];
   const presentation = getPirateWatersPresentation(state, civId);
-  if (!civ || !presentation.available) return state;
+  if (!civ || civ.isEliminated || !presentation.available) return state;
   let nextState = state;
   const blockadingFactionIds = activeBlockadeFactionIds(nextState, civId);
 
@@ -155,7 +155,9 @@ export function applyPirateAiResponse(
 
   const afterTribute = getPirateWatersPresentation(nextState, civId);
   for (const faction of afterTribute.factions) {
-    const target = faction.contractTargets.find(candidate => civ.diplomacy.atWarWith.includes(candidate.civId));
+    const target = faction.contractTargets.find(candidate =>
+      civ.diplomacy.atWarWith.includes(candidate.civId)
+      || nextState.civilizations[candidate.civId]?.diplomacy.atWarWith.includes(civId) === true);
     if (!target || requireMajorCiv(nextState.civilizations, civId, 'applyPirateAiResponse').gold < target.cost * 2
       || !openGoldBudget(civId).affords(nextState, target.cost, 'pirate-hire')) continue;
     const hired = hirePirateFlotilla(nextState, faction.factionId, civId, target.civId);
@@ -169,7 +171,15 @@ export function applyPirateAiResponse(
   const knownPirateUnitIds = knownPirateResponseUnitIds(nextState, civId, currentPresentation.factions);
   const warshipIds = requireMajorCiv(nextState.civilizations, civId, 'applyPirateAiResponse').units.filter(unitId => {
     const unit = nextState.units[unitId];
-    return Boolean(unit && !heldUnitIds.has(unitId) && isCombatWarship(unit) && !unit.hasActed && unit.movementPointsLeft > 0);
+    return Boolean(
+      unit
+      && Number.isFinite(unit.health)
+      && unit.health > 0
+      && !heldUnitIds.has(unitId)
+      && isCombatWarship(unit)
+      && !unit.hasActed
+      && unit.movementPointsLeft > 0,
+    );
   });
 
   for (const unitId of warshipIds) {

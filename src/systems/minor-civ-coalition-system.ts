@@ -357,7 +357,12 @@ function isCoalitionWarOngoing(state: GameState, coalition: MinorCivCoalitionRec
   if (!getCivilizationLiveness(state, coalition.targetCivId).living) return false;
   return coalition.memberIds.some(memberId => {
     const member = state.minorCivs[memberId];
-    return Boolean(member && !member.isDestroyed && member.diplomacy.atWarWith.includes(coalition.targetCivId));
+    return Boolean(
+      member
+      && !member.isDestroyed
+      && (member.diplomacy.atWarWith.includes(coalition.targetCivId)
+        || Boolean(state.civilizations[coalition.targetCivId]?.diplomacy.atWarWith.includes(member.id))),
+    );
   });
 }
 

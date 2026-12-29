@@ -87,7 +87,7 @@ export function chooseAiSpyTarget(
   const grudges = getAiGrudgeBonuses(state, aiCivId);
   const targets: Array<{ civId: string; score: number }> = [];
   for (const [civId, relationship] of Object.entries(aiDip.relationships)) {
-    if (civId === aiCivId) continue;
+    if (civId === aiCivId || state.civilizations[civId]?.isEliminated) continue;
     const hasKnownCity = perception
       ? perception.knownCities.some(city =>
           city.owner === civId
@@ -96,13 +96,14 @@ export function chooseAiSpyTarget(
       : state.civilizations[civId]?.cities.some(cityId =>
           Boolean(state.cities[cityId]));
     if (!hasKnownCity) continue;
-    let score = Math.abs(Math.min(0, relationship));
-    if (aiDip.atWarWith.includes(civId)) score += 100;
+    const safeRel = Number.isFinite(relationship) ? relationship : 0;
+    let score = Math.abs(Math.min(0, safeRel));
+    if (aiDip.atWarWith.includes(civId) || state.civilizations[civId]?.diplomacy.atWarWith.includes(aiCivId)) score += 100;
     score += grudges[civId] ?? 0;
     targets.push({ civId, score });
   }
 
-  targets.sort((a, b) => b.score - a.score);
+  targets.sort((a, b) => b.score - a.score || a.civId.localeCompare(b.civId));
   if (targets.length === 0) return null;
 
   const bestCivId = requireIndex(targets, 0).civId;

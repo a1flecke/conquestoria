@@ -327,6 +327,23 @@ describe('coalition war activation and grievance lifecycle (Round 3)', () => {
       }
     }
   });
+
+  it('keeps an active coalition ongoing when only the target major civ lists a member in atWarWith', () => {
+    let state = workingStateOf(createNewGame(undefined, 'coalition-sym-war', 'small'));
+    const members = Object.keys(state.minorCivs).filter(id => !fixtureValue(state.minorCivs[id]).isDestroyed).slice(0, 2);
+    owned(owned(state.civilizations, 'ai-1'), 'diplomacy').atWarWith = [members[0]!];
+    state = {
+      ...state,
+      minorCivCoalitions: {
+        'coalition-sym': {
+          id: 'coalition-sym', targetCivId: 'ai-1', memberIds: members,
+          status: 'active', createdTurn: state.turn, updatedTurn: state.turn, cooldownUntilTurn: state.turn,
+        },
+      },
+    };
+    const next = processMinorCivCoalitionsTurn(state);
+    expect(fixtureValue(next.minorCivCoalitions?.['coalition-sym']).status).toBe('active');
+  });
 });
 
 

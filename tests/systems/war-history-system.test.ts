@@ -604,5 +604,24 @@ describe('war history system (#991)', () => {
       };
       expect(getWarPresentationForViewer(elimViewer, 'attacker', warId)).toBeNull();
     });
+
+    it('keeps a combatant active in recordParticipantLeft when an enemy still lists them in atWarWith', () => {
+      const state = makeWarHistoryFixture();
+      let next = declareWarRecord(state, 'attacker', 'defender', state.turn);
+      next = declareWarRecord(next, 'attacker', 'bystander', next.turn);
+      const warId = findActiveWarForCiv(next, 'attacker')!.id;
+      const asymState = {
+        ...next,
+        civilizations: {
+          ...next.civilizations,
+          bystander: {
+            ...next.civilizations.bystander!,
+            diplomacy: { ...next.civilizations.bystander!.diplomacy, atWarWith: ['attacker'] },
+          },
+        },
+      };
+      const afterLeave = recordParticipantLeft(asymState, 'attacker', 'defender', asymState.turn + 1);
+      expect(isActiveParticipant(afterLeave.wars![warId]!, 'attacker')).toBe(true);
+    });
   });
 });

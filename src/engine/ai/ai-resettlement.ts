@@ -77,12 +77,17 @@ export function processAIResettlement(
   bus: EventBus,
 ): GameState {
   const civ = state.civilizations[civId];
-  if (!civ || civ.isHuman || getCivilizationLiveness(state, civId).reason !== 'settler') {
+  if (!civ || civ.isEliminated || civ.isHuman || getCivilizationLiveness(state, civId).reason !== 'settler') {
     return state;
   }
 
   const settlers = Object.values(state.units)
-    .filter(unit => unit.owner === civId && unit.type === 'settler' && !unit.hasActed && unit.movementPointsLeft > 0)
+    .filter(unit => unit.owner === civId
+      && unit.type === 'settler'
+      && Number.isFinite(unit.health)
+      && unit.health > 0
+      && !unit.hasActed
+      && unit.movementPointsLeft > 0)
     .sort((left, right) => left.id.localeCompare(right.id));
   const settler = settlers[0];
   if (!settler) return state;

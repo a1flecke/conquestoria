@@ -713,4 +713,21 @@ describe('#2254 multi-theater operational slots & march-commitment hysteresis', 
       phase: 'attacking',
     });
   });
+
+  it('ranks finite candidate scores ahead of non-finite scores deterministically', () => {
+    const result = refreshMajorCivPortfolio(context({
+      portfolio: createEmptyMajorCivPortfolio(),
+      candidates: [
+        candidate('nan-city', Number.NaN),
+        candidate('inf-city', Number.POSITIVE_INFINITY),
+        candidate('valid-city', 42),
+      ],
+    }));
+
+    expect(result.portfolio.primaryPlan?.target).toEqual({
+      kind: 'city',
+      id: 'valid-city',
+      lastKnownPosition: { q: 3, r: 2 },
+    });
+  });
 });
