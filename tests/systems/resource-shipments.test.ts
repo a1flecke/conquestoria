@@ -23,7 +23,7 @@ import { buildProductionCostContext, getProductionCostForCivItem } from '@/syste
 import { completeRouteLeg } from '@/systems/trade-route-runner';
 import { establishTradeRoute } from '@/systems/trade-route-contract';
 import { getTradeRouteQuote, settleTradeRouteForCiv } from '@/systems/trade-route-economy';
-import { getRouteLegPath } from '@/systems/trade-route-travel';
+import { getRouteLegPath, isAtRouteServicePoint } from '@/systems/trade-route-travel';
 import { setMarketProcurementPolicy } from '@/systems/resource-market-offers';
 import { canEstablishOutpost, getCivAvailableResources } from '@/domain/resources/resource-access.queries';
 import { performEstablishOutpost } from '@/systems/worker-action-system';
@@ -1097,18 +1097,32 @@ describe('#1125 engineering passage feasibility', () => {
     expect(arrived.freightVoyageReceipts).toBeUndefined();
   });
 
-  it('receives rehomed cargo at an alternate port without earning the voyage', () => {
+  it('delivers cargo at a new alternate port after the planned return port changes hands', () => {
     const crossed = sail(sail(sail(startReceiptVoyage())));
     const alternative = city('alternate-home', BUYER, 2);
     crossed.cities[alternative.id] = alternative;
     owned(crossed.civilizations, BUYER).cities.push(alternative.id);
+    const captured = city('captured-return-port', SELLER, 3);
+    crossed.cities[captured.id] = captured;
+    owned(crossed.civilizations, SELLER).cities.push(captured.id);
     const route = owned(crossed, 'marketplace').tradeRoutes[0]!;
     expect(route.manifest?.freightVoyage?.crossing?.crossed).toBe(true);
     route.cancelPending = true;
-    route.returnHomeCityId = alternative.id;
-    const delivered = sail(crossed);
+    route.returnHomeCityId = captured.id;
+    const returning = removeDestroyedCity(crossed, BUYER_CITY);
+    const bus = new EventBus();
+    const events: string[] = [];
+    bus.on('trade:route-ended', event => events.push(event.routeId));
+    expect.soft(completeRouteLeg(returning, route.id, traderId, bus)).toBe(returning);
+    expect.soft(events).toEqual([]);
+    expect(getIncomingQuantity(returning.materialReservesByCiv![BUYER]!, IRON)).toBe(5);
+
+    const delivered = sail(returning);
+
+    expect(isAtRouteServicePoint(delivered, fixtureValue(delivered.units[traderId]), alternative.id)).toBe(true);
     expect(delivered.marketplace!.tradeRoutes).toHaveLength(0);
     expect(getReserveBalance(delivered.materialReservesByCiv![BUYER]!, IRON).imported).toBe(5);
+    expect(getIncomingQuantity(delivered.materialReservesByCiv![BUYER]!, IRON)).toBe(0);
     expect(delivered.freightVoyageReceipts).toBeUndefined();
   });
 

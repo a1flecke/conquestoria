@@ -89,6 +89,13 @@ function chooseAlternativeHome(state: GameState, route: TradeRoute, caravan: Uni
   return best?.cityId ?? null;
 }
 
+function resolveHomeCityId(state: GameState, route: TradeRoute, caravan: Unit): string | null {
+  const preferred = route.returnHomeCityId ?? route.fromCityId;
+  if (isOwnHome(state, caravan, preferred)) return preferred;
+  if (preferred !== route.fromCityId && isOwnHome(state, caravan, route.fromCityId)) return route.fromCityId;
+  return chooseAlternativeHome(state, route, caravan);
+}
+
 export interface RouteRunnerPlan {
   /** The route with every fact this round discovered applied (endpoint loss, detour accounting). */
   route: TradeRoute;
@@ -128,13 +135,14 @@ export function planRouteRunnerRound(state: GameState, route: TradeRoute): Route
   const endpointLost = isSupplierLeg(route, caravan) && !isLegitimateDestination(state, route, caravan);
 
   // Resolve the leg's target: commerce heads for the destination, every return heads home.
-  const originIsHome = isOwnHome(state, caravan, route.fromCityId);
-  const homeCityId = route.returnHomeCityId ?? (originIsHome ? route.fromCityId : chooseAlternativeHome(state, route, caravan));
+  const homeCityId = resolveHomeCityId(state, route, caravan);
+  // Keep a recovery terminal if its route takes the trader back to a reclaimed origin.
+  const recovering = route.returnHomeCityId !== undefined || homeCityId !== route.fromCityId;
 
   const discovered: TradeRoute = {
     ...route,
     ...(endpointLost ? { endpointLost: true } : {}),
-    ...(homeCityId && homeCityId !== route.fromCityId && homeCityId !== route.returnHomeCityId
+    ...(homeCityId && recovering && homeCityId !== route.returnHomeCityId
       ? { returnHomeCityId: homeCityId }
       : {}),
     legStartedTurn: route.legStartedTurn ?? state.turn,
@@ -220,6 +228,10 @@ export function completeRouteLeg(
 
   // The only place a manifest becomes usable stock: arrival at the home endpoint. Cancellation and
   // endpoint loss still deliver owned cargo before the route ends.
+  const recoveryHome = route.returnHomeCityId;
+  if (recoveryHome && (!isOwnHome(state, caravan, recoveryHome) || !isAtRouteServicePoint(state, caravan, recoveryHome))) {
+    return state;
+  }
   const delivered = deliverRouteManifest(state, routeId);
   const stateAfterDelivery = delivered.state;
 

@@ -50,6 +50,8 @@ handled by the ordered migrations, never by a second runtime branch.
   abandonment.
 - Destroying a route's destination stops service immediately. The trader keeps the slot until it
   reaches home, where it delivers any paid cargo and ends the route.
+- If a recovery port is lost, the trader returns to its original home if it is owned again or to the
+  nearest reachable city of its civilization. It holds its cargo if no such home is available.
 - If a foreign partner is eliminated, empty traders are released and surviving traders with paid cargo
   keep their route for the return home.
 - Loss flows through canonical unit removal: the manifest claim is destroyed, the slot is released,

@@ -1686,7 +1686,7 @@ export interface TradeRoute {
   readonly cancelPending?: boolean;
   /** #1502 MR05b: the destination is gone or no longer a legitimate endpoint; the trader is returning. */
   readonly endpointLost?: boolean;
-  /** #1502 MR05b: the home a stranded trader returns to when its origin city is lost (chosen once). */
+  /** #1502 MR05b: the preferred recovery home after origin loss. The runner revalidates its ownership. */
   readonly returnHomeCityId?: string;
   /** #1502 MR05b: the round the current leg began — bounds the leg's detour allowance. */
   readonly legStartedTurn?: number;
