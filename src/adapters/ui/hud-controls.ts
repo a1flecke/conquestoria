@@ -14,7 +14,9 @@ export function createAirDefenseControl(onToggle: () => boolean): AirDefenseCont
   legend.textContent = 'Air defense coverage — known providers only';
   legend.style.cssText = 'position:absolute;left:12px;bottom:12px;z-index:8;padding:6px 8px;border:1px solid rgba(126,229,255,0.7);border-radius:6px;background:rgba(8,22,40,0.88);color:#dff8ff;font-size:12px;pointer-events:none;';
 
+  let availableState = false;
   const update = (enabled: boolean, available: boolean): void => {
+    availableState = available;
     button.hidden = !available;
     button.setAttribute('aria-pressed', String(enabled));
     button.textContent = enabled ? '🛡 Anti-aircraft coverage: on' : '🛡 Anti-aircraft coverage';
@@ -22,8 +24,9 @@ export function createAirDefenseControl(onToggle: () => boolean): AirDefenseCont
     legend.setAttribute('aria-hidden', String(!available || !enabled));
   };
   button.addEventListener('click', () => {
+    if (!availableState || button.hidden) return;
     const enabled = onToggle();
-    update(enabled, !button.hidden);
+    update(enabled, availableState);
   });
 
   return { button, legend, update };

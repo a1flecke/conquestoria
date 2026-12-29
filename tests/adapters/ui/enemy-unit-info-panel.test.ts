@@ -73,4 +73,29 @@ describe('renderEnemyUnitInfo (#2056 B4)', () => {
     expect(panel.querySelector('b')).toBeNull();
     expect(panel.textContent).toContain('<b>Spy</b>');
   });
+
+  it('ignores retained close and Pirate Waters clicks after close or replacement', () => {
+    const panel = document.createElement('div');
+    const firstCallbacks = { onClose: vi.fn(), onOpenPirateWaters: vi.fn() };
+    renderEnemyUnitInfo(panel, view({ pirateFactionId: 'pirate-red' }), firstCallbacks);
+    const staleClose = panel.querySelector<HTMLButtonElement>('#btn-deselect')!;
+    const stalePirate = panel.querySelector<HTMLButtonElement>('[data-action="open-pirate-waters"]')!;
+
+    const secondCallbacks = { onClose: vi.fn(), onOpenPirateWaters: vi.fn() };
+    renderEnemyUnitInfo(panel, view({ pirateFactionId: 'pirate-blue' }), secondCallbacks);
+
+    staleClose.click();
+    stalePirate.click();
+    expect(firstCallbacks.onClose).not.toHaveBeenCalled();
+    expect(firstCallbacks.onOpenPirateWaters).not.toHaveBeenCalled();
+
+    const activeClose = panel.querySelector<HTMLButtonElement>('#btn-deselect')!;
+    const activePirate = panel.querySelector<HTMLButtonElement>('[data-action="open-pirate-waters"]')!;
+    activeClose.click();
+    activeClose.click();
+    activePirate.click();
+
+    expect(secondCallbacks.onClose).toHaveBeenCalledTimes(1);
+    expect(secondCallbacks.onOpenPirateWaters).not.toHaveBeenCalled();
+  });
 });

@@ -3637,4 +3637,72 @@ describe('#1807 — the Seize grant is visible while it is unspent', () => {
     renderSelectedUnitInfo(staleContainer as unknown as HTMLElement, stale, 'u1', {});
     expect(collectAllText(staleContainer).join(' ')).not.toContain('Moment granted');
   });
+
+  it('ignores retained clicks after close or replacement and restores Upgrade button when confirmation is cancelled', () => {
+    const state = createNewGame(undefined, 'unit-info-lifecycle-guard', 'small');
+    const cityPos = { q: 15, r: 15 };
+    const city = {
+      id: 'city-1', name: 'Rome', owner: 'player', position: cityPos, population: 2,
+      food: 0, foodNeeded: 20, buildings: [], productionQueue: [], productionProgress: 0,
+      ownedTiles: [cityPos], workedTiles: [cityPos], focus: 'balanced' as const, maturity: 'town' as const,
+      unrestLevel: 0 as const, unrestTurns: 0, spyUnrestBonus: 0, idleProduction: null,
+    };
+    const unit = {
+      ...createUnit('warrior', 'player', cityPos, { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 }),
+      id: 'u1',
+      movementPointsLeft: 2,
+      hasActed: false,
+      hasMoved: false,
+    };
+    state.currentPlayer = 'player';
+    state.cities = { 'city-1': city };
+    state.units = { u1: unit };
+    owned(state.civilizations, 'player').cities = ['city-1'];
+    owned(state.civilizations, 'player').units = ['u1'];
+    owned(state.civilizations, 'player').gold = 500;
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['bronze-working', 'iron-working'];
+
+    const container = new MockElement('div');
+    const firstClose = vi.fn();
+    const firstSkip = vi.fn();
+    renderSelectedUnitInfo(container as unknown as HTMLElement, state, 'u1', {
+      onClose: firstClose,
+      onSkipTurn: firstSkip,
+    });
+    const staleCloseBtn = findButtons(container).find(b => b.getAttribute('aria-label') === 'Close unit actions')!;
+    const staleSkipBtn = findButtons(container).find(b => b.textContent === 'Skip Turn')!;
+
+    // Re-render replaces container children; stale buttons must no-op.
+    const secondClose = vi.fn();
+    const onUpgradeUnit = vi.fn();
+    renderSelectedUnitInfo(container as unknown as HTMLElement, state, 'u1', {
+      onClose: secondClose,
+      onUpgradeUnit,
+    });
+    staleCloseBtn.click();
+    staleSkipBtn.click();
+    expect(firstClose).not.toHaveBeenCalled();
+    expect(firstSkip).not.toHaveBeenCalled();
+
+    // Upgrade cancel restores Upgrade button; confirm fires once.
+    const upgradeBtn = findButtons(container).find(b => b.textContent.startsWith('Upgrade →'))!;
+    expect(upgradeBtn).toBeDefined();
+    upgradeBtn.click();
+    expect(upgradeBtn.style.display).toBe('none');
+    const cancelBtn = findButtons(container).find(b => b.textContent === 'Cancel')!;
+    cancelBtn.click();
+    expect(upgradeBtn.style.display).toBe('');
+
+    upgradeBtn.click();
+    const confirmBtn = findButtons(container).find(b => b.textContent === 'Confirm upgrade')!;
+    confirmBtn.click();
+    confirmBtn.click();
+    expect(onUpgradeUnit).toHaveBeenCalledTimes(1);
+
+    // Close is single-shot.
+    const activeCloseBtn = findButtons(container).find(b => b.getAttribute('aria-label') === 'Close unit actions')!;
+    activeCloseBtn.click();
+    activeCloseBtn.click();
+    expect(secondClose).toHaveBeenCalledTimes(1);
+  });
 });

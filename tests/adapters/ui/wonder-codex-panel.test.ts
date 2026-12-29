@@ -404,4 +404,51 @@ describe('wonder-codex-panel — rival intel catalog badge', () => {
     expect(onNaturalWonderPageShown).toHaveBeenCalledTimes(1);
     expect(onNaturalWonderPageHidden).toHaveBeenCalledTimes(1);
   });
+
+  it('deduplicates across document containers and ignores retained filter, search, and replay callbacks after close', () => {
+    const state = createNewGame(undefined, 'codex-stale-filter-replay', 'small');
+    const coord = { q: 2, r: 2 };
+    const tile = fixtureValue(owned(state, 'map').tiles[hexKey(coord)]);
+    tile.terrain = 'mountain';
+    tile.wonder = 'great_volcano';
+    state.wonderDiscoverers = { ...state.wonderDiscoverers, great_volcano: ['player'] };
+    const onNaturalWonderReplay = vi.fn();
+    const firstContainer = document.createElement('div');
+    const secondContainer = document.createElement('div');
+    document.body.append(firstContainer, secondContainer);
+    try {
+      const firstPanel = createWonderCodexPanel(firstContainer, state, {
+        mode: 'desktop',
+        initialWonderId: 'great_volcano',
+        onViewOnMap: vi.fn(),
+        onOpenCity: vi.fn(),
+        onClose: vi.fn(),
+        onNaturalWonderReplay,
+      });
+      const staleLegendaryFilter = firstPanel.querySelector<HTMLButtonElement>('[data-codex-filter="legendary"]')!;
+      const staleSearch = firstPanel.querySelector<HTMLInputElement>('[data-codex-search]')!;
+      const staleReplay = firstPanel.querySelector<HTMLButtonElement>('[data-natural-wonder-replay]')!;
+
+      createWonderCodexPanel(secondContainer, state, {
+        mode: 'desktop',
+        initialWonderId: 'great_volcano',
+        onViewOnMap: vi.fn(),
+        onOpenCity: vi.fn(),
+        onClose: vi.fn(),
+      });
+      expect(document.querySelectorAll('#wonder-codex-panel')).toHaveLength(1);
+      expect(firstContainer.querySelector('#wonder-codex-panel')).toBeNull();
+
+      staleLegendaryFilter.click();
+      staleSearch.value = 'nope';
+      staleSearch.dispatchEvent(new Event('input'));
+      staleReplay?.click();
+
+      expect(staleLegendaryFilter.getAttribute('aria-pressed')).toBe('false');
+      expect(onNaturalWonderReplay).not.toHaveBeenCalled();
+    } finally {
+      firstContainer.remove();
+      secondContainer.remove();
+    }
+  });
 });

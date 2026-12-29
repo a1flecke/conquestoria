@@ -16,10 +16,12 @@ import { canPreachTarget, getPreachReadiness, PREACH_FAILURE_MESSAGES } from '@/
 
 export type { AirBaseRef, BuildableImprovementType, DisguiseType, GameState, Unit };
 
-export type {
+import type {
   SelectedUnitInfoCallbacks,
   SelectedUnitInfoPresentation,
 } from '@/application/panel-views-port';
+
+export type { SelectedUnitInfoCallbacks, SelectedUnitInfoPresentation };
 
 export function makeButton(label: string, color: string, onClick?: () => void): HTMLButtonElement {
   const button = document.createElement('button');
@@ -172,6 +174,7 @@ export function applyCompactReference(
   moveButton: HTMLButtonElement | undefined,
   quickAction: HTMLButtonElement | undefined,
   actions: HTMLElement,
+  isActive: () => boolean = () => true,
 ): void {
   if (typeof window === 'undefined' || window.innerWidth > COMPACT_UNIT_PANEL_MAX_WIDTH) return;
   const reference = Array.from(wrapper.children as HTMLCollectionOf<HTMLElement>)
@@ -192,6 +195,7 @@ export function applyCompactReference(
     onLayoutChange();
   };
   toggle.addEventListener('click', () => {
+    if (!isActive()) return;
     unitReferenceExpanded = !unitReferenceExpanded;
     apply();
   });
@@ -206,6 +210,7 @@ export function applyCompactReference(
     quickRow.appendChild(toggle);
     wrapper.insertBefore(quickRow, topRow.nextSibling);
     moveButton.addEventListener('click', () => {
+      if (!isActive()) return;
       unitReferenceExpanded = false;
       apply();
     });
@@ -213,4 +218,125 @@ export function applyCompactReference(
     topRow.insertBefore(toggle, closeBtn);
   }
   apply();
+}
+
+export interface SelectedUnitPanelGuard {
+  readonly callbacks: SelectedUnitInfoCallbacks;
+  readonly isActive: () => boolean;
+  readonly markMounted: () => void;
+}
+
+export function createSelectedUnitPanelGuard(
+  container: HTMLElement,
+  wrapper: HTMLElement,
+  raw: SelectedUnitInfoCallbacks,
+): SelectedUnitPanelGuard {
+  type PanelState = 'active' | 'closed';
+  let panelState: PanelState = 'active';
+  let wasConnected = false;
+  const isMounted = (): boolean => {
+    if (wasConnected) return wrapper.isConnected;
+    if (typeof container.contains === 'function') return container.contains(wrapper);
+    return Array.from(container.children).includes(wrapper);
+  };
+  const isActive = (): boolean => panelState === 'active' && isMounted();
+  const markMounted = (): void => { wasConnected = Boolean(wrapper.isConnected); };
+  const guard = <Args extends unknown[]>(fn: ((...args: Args) => void) | undefined): ((...args: Args) => void) | undefined => (
+    fn ? (...args: Args) => { if (isActive()) fn(...args); } : undefined
+  );
+
+  const callbacks: SelectedUnitInfoCallbacks = {
+    ...raw,
+    onClose: raw.onClose
+      ? () => {
+        if (!isActive()) return;
+        panelState = 'closed';
+        raw.onClose?.();
+      }
+      : undefined,
+    onFocusMove: raw.onFocusMove ? () => (isActive() ? raw.onFocusMove!() : false) : undefined,
+    onChoosePromotion: guard(raw.onChoosePromotion),
+    onReopenSupplyTutorial: guard(raw.onReopenSupplyTutorial),
+    onOpenRally: guard(raw.onOpenRally),
+    onOpenSeize: guard(raw.onOpenSeize),
+    onOpenBreach: guard(raw.onOpenBreach),
+    onStartLastStandTargeting: guard(raw.onStartLastStandTargeting),
+    onReopenGeneralTutorial: guard(raw.onReopenGeneralTutorial),
+    onOpenHallOfFame: guard(raw.onOpenHallOfFame),
+    onFoundCity: guard(raw.onFoundCity),
+    onWorkerAction: guard(raw.onWorkerAction),
+    onPreach: guard(raw.onPreach),
+    onRest: guard(raw.onRest),
+    onSkipTurn: guard(raw.onSkipTurn),
+    onDeleteUnit: guard(raw.onDeleteUnit),
+    onFortify: guard(raw.onFortify),
+    onPillage: guard(raw.onPillage),
+    onPrepareStrategicLaunch: guard(raw.onPrepareStrategicLaunch),
+    onStartAutoExplore: guard(raw.onStartAutoExplore),
+    onCancelAutoExplore: guard(raw.onCancelAutoExplore),
+    onCancelJourney: guard(raw.onCancelJourney),
+    onSetDisguise: guard(raw.onSetDisguise),
+    onInfiltrate: guard(raw.onInfiltrate),
+    onEmbed: guard(raw.onEmbed),
+    onUpgradeUnit: guard(raw.onUpgradeUnit),
+    onOpenStack: guard(raw.onOpenStack),
+    onEstablishRoute: guard(raw.onEstablishRoute),
+    onEstablishOutpost: guard(raw.onEstablishOutpost),
+    onReplaceImprovement: guard(raw.onReplaceImprovement),
+    onLoadTransport: guard(raw.onLoadTransport),
+    onUnloadTransport: guard(raw.onUnloadTransport),
+    onSelectCargoToUnload: guard(raw.onSelectCargoToUnload),
+    onCancelUnload: guard(raw.onCancelUnload),
+    onOpenPirateAssault: guard(raw.onOpenPirateAssault),
+    onOpenNetworkIntent: guard(raw.onOpenNetworkIntent),
+    onUsePropagandistAction: raw.onUsePropagandistAction
+      ? (unitId, action, cityId) => (isActive() ? raw.onUsePropagandistAction!(unitId, action, cityId) : undefined)
+      : undefined,
+    onStartIntercept: guard(raw.onStartIntercept),
+    onRebaseAircraft: guard(raw.onRebaseAircraft),
+    onStartAirMission: guard(raw.onStartAirMission),
+    onCancelAirMission: guard(raw.onCancelAirMission),
+    onStartParadrop: guard(raw.onStartParadrop),
+    onCancelParadrop: guard(raw.onCancelParadrop),
+    onStartAirAssault: guard(raw.onStartAirAssault),
+    onCancelAirAssault: guard(raw.onCancelAirAssault),
+  };
+
+  return { callbacks, isActive, markMounted };
+}
+
+export function createUpgradeActionButton(
+  wrapper: HTMLElement,
+  targetName: string,
+  cost: number,
+  preserved: { health: number; experience: number },
+  isActive: () => boolean,
+  onConfirm: () => void,
+): HTMLButtonElement {
+  type UpgradeConfirmState = 'idle' | 'confirming' | 'confirmed';
+  let confirmState: UpgradeConfirmState = 'idle';
+  const upgradeButton = makeButton(`Upgrade → ${targetName} (${cost} gold)`, '#7c3aed', () => {
+    if (!isActive() || confirmState !== 'idle') return;
+    confirmState = 'confirming';
+    const confirmation = document.createElement('div');
+    confirmation.style.cssText = 'font-size:12px;color:#f8d28a;margin-top:6px;';
+    confirmation.textContent = `Upgrade to ${targetName}? Keeps ${preserved.health} HP and ${preserved.experience} XP.`;
+    const confirm = makeButton('Confirm upgrade', '#7c3aed', () => {
+      if (!isActive() || confirmState !== 'confirming') return;
+      confirmState = 'confirmed';
+      if (typeof confirmation.remove === 'function') confirmation.remove();
+      onConfirm();
+    });
+    const cancel = makeButton('Cancel', '#555', () => {
+      if (!isActive() || confirmState !== 'confirming') return;
+      confirmState = 'idle';
+      if (typeof confirmation.remove === 'function') confirmation.remove();
+      upgradeButton.style.display = '';
+    });
+    confirmation.appendChild(confirm);
+    confirmation.appendChild(cancel);
+    wrapper.appendChild(confirmation);
+    upgradeButton.style.display = 'none';
+  });
+  return upgradeButton;
 }

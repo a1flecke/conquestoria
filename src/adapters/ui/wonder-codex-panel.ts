@@ -55,6 +55,12 @@ export function createWonderCodexPanel(
     if (teardownExisting) teardownExisting();
     else existingPanel.remove();
   }
+  const docExistingPanel = document.getElementById('wonder-codex-panel');
+  if (docExistingPanel && docExistingPanel !== existingPanel) {
+    const teardownDocExisting = activeCodexPanelCleanup.get(docExistingPanel);
+    if (teardownDocExisting) teardownDocExisting();
+    else docExistingPanel.remove();
+  }
   container.querySelector('#wonder-atlas-panel')?.remove();
 
   const mode = callbacks.mode ?? defaultMode();
@@ -210,6 +216,7 @@ export function createWonderCodexPanel(
         const clearBtn = createGameButton('Clear filter', 'secondary');
         clearBtn.dataset.codexClearFilter = 'true';
         clearBtn.addEventListener('click', () => {
+          if (panelState !== 'active' || !isMounted()) return;
           catalogKindFilter = 'all';
           catalogQuery = '';
           searchInput.value = '';
@@ -256,6 +263,7 @@ export function createWonderCodexPanel(
       btn.setAttribute('aria-pressed', String(active));
       btn.style.cssText = `min-height:44px;padding:0 10px;border-radius:999px;border:1px solid ${active ? '#e8c170' : 'rgba(255,255,255,0.18)'};background:${active ? '#e8c170' : 'rgba(255,255,255,0.08)'};color:${active ? '#1a1a2e' : '#f8f1df'};font-size:12px;font-weight:bold;cursor:pointer;`;
       btn.addEventListener('click', () => {
+        if (panelState !== 'active' || !isMounted()) return;
         catalogKindFilter = def.id;
         syncFilterButtonStyles();
         renderList();
@@ -265,6 +273,7 @@ export function createWonderCodexPanel(
     }
 
     searchInput.addEventListener('input', () => {
+      if (panelState !== 'active' || !isMounted()) return;
       catalogQuery = searchInput.value;
       renderList();
     });
@@ -303,7 +312,12 @@ export function createWonderCodexPanel(
         mobileShowingCatalog = false;
         render();
       },
-      onReplayNaturalWonder: callbacks.onNaturalWonderReplay,
+      onReplayNaturalWonder: callbacks.onNaturalWonderReplay
+        ? wonderId => {
+          if (panelState !== 'active' || !isMounted()) return;
+          callbacks.onNaturalWonderReplay?.(wonderId);
+        }
+        : undefined,
     });
     activePageRoot = pageRoot;
     reader.appendChild(pageRoot);
