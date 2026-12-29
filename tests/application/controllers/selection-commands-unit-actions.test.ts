@@ -199,63 +199,89 @@ describe('selection-commands-unit-actions onPillage (#1755 P1)', () => {
     expect(showNotification).toHaveBeenCalledWith(PILLAGE_BLOCKER_MESSAGES['not-at-war'], 'warning');
   });
 
-  it('guards onReplaceImprovement against non-owner units, duplicate confirms, and stale playthroughs', () => {
-    const state = createNewGame({
-      civType: 'rome',
-      mapSize: 'small',
-      opponentCount: 1,
-      gameTitle: 'replace-guard',
-      seed: 'replace-guard-seed',
-    });
-    state.playthroughId = 'run-replace-1';
-    const tile = Object.values(state.map.tiles).find(t => t.terrain === 'grassland' || t.terrain === 'plains')!;
-    const key = hexKey(tile.coord);
-    owned(state, 'map').tiles[key] = { ...draftOf(tile), owner: 'player', improvement: 'farm', improvementTurnsLeft: 0 };
-    const worker: Unit = {
-      id: 'u-worker',
-      type: 'worker',
-      owner: 'player',
-      position: { ...tile.coord },
-      movementPointsLeft: 2,
-      health: 100,
-      experience: 0,
-      hasMoved: false,
-      hasActed: false,
-      isResting: false,
-    };
-    state.units = { ...state.units, 'u-worker': worker };
-    owned(state.civilizations, 'player').units = [...fixtureValue(state.civilizations.player).units, 'u-worker'];
+  it.each(['changed playthrough', 'moved worker', 'changed improvement'] as const)(
+    'refuses replacement without spending a charge or emitting events after a %s',
+    (change) => {
+      const state = createNewGame({
+        civType: 'rome',
+        mapSize: 'small',
+        opponentCount: 1,
+        gameTitle: 'replace-guard',
+        seed: 'replace-guard-seed',
+      });
+      state.playthroughId = 'run-replace-1';
+      const [first, second] = Object.values(state.map.tiles).filter(t => t.terrain === 'grassland');
+      const tile = fixtureValue(first);
+      const otherTile = fixtureValue(second);
+      const key = hexKey(tile.coord);
+      for (const site of [tile, otherTile]) {
+        owned(state, 'map').tiles[hexKey(site.coord)] = {
+          ...draftOf(site), owner: 'player', hasRiver: true, improvement: 'farm', improvementTurnsLeft: 0,
+        };
+      }
+      const worker: Unit = {
+        id: 'u-worker',
+        type: 'worker',
+        owner: 'player',
+        position: { ...tile.coord },
+        movementPointsLeft: 2,
+        health: 100,
+        experience: 0,
+        hasMoved: false,
+        hasActed: false,
+        isResting: false,
+      };
+      state.units = { ...state.units, 'u-worker': worker };
+      owned(state.civilizations, 'player').units = [...fixtureValue(state.civilizations.player).units, 'u-worker'];
 
-    const session = createGameSession(state);
-    const workerReplacementConfirm = vi.fn();
-    const selectUnit = vi.fn();
-    const deps = {
-      session,
-      bus: new EventBus(),
-      uiLayer: document.createElement('div'),
-      selection: { getSelectedUnitId: () => 'u-worker' },
-      panelViews: { mapEngagements: { workerReplacementConfirm } },
-      showNotification: vi.fn(),
-    } as unknown as SelectionCommonDeps;
-    const core = { selectUnit, deselectUnit: vi.fn() } as unknown as SelectionCore;
-    const commands = createUnitActionCommands(deps, core, { unitId: 'u-worker' } as never);
+      const session = createGameSession(state);
+      const bus = new EventBus();
+      const improvementStarted = vi.fn();
+      bus.on('improvement:started', improvementStarted);
+      const workerReplacementConfirm = vi.fn();
+      const selectUnit = vi.fn();
+      const showNotification = vi.fn();
+      const deps = {
+        session,
+        bus,
+        uiLayer: document.createElement('div'),
+        selection: { getSelectedUnitId: () => 'u-worker' },
+        panelViews: { mapEngagements: { workerReplacementConfirm } },
+        showNotification,
+      } as unknown as SelectionCommonDeps;
+      const core = { selectUnit, deselectUnit: vi.fn() } as unknown as SelectionCore;
+      const commands = createUnitActionCommands(deps, core, { unitId: 'u-worker' } as never);
 
-    commands.onReplaceImprovement!('mine');
-    expect(workerReplacementConfirm).toHaveBeenCalledTimes(1);
-    const modalCallbacks = workerReplacementConfirm.mock.calls[0]![1] as { onCancel: () => void; onConfirm: () => void };
+      commands.onReplaceImprovement!('watermill');
+      expect(workerReplacementConfirm).toHaveBeenCalledTimes(1);
+      const modalCallbacks = workerReplacementConfirm.mock.calls[0]![1] as { onCancel: () => void; onConfirm: () => void };
 
-    // Stale playthrough blocks confirm and settles the modal
-    const nextRun = { ...session.getState(), playthroughId: 'run-replace-2' };
-    session.commit(nextRun);
-    modalCallbacks.onConfirm();
-    expect(session.getState()).toBe(nextRun);
-    expect(selectUnit).not.toHaveBeenCalled();
+      const before = session.getState();
+      let changed: GameState = { ...before, playthroughId: 'run-replace-2' };
+      if (change === 'moved worker') {
+        changed = { ...before, units: { ...before.units, [worker.id]: { ...worker, position: otherTile.coord } } };
+      }
+      if (change === 'changed improvement') {
+        const currentTile = fixtureValue(before.map.tiles[key]);
+        changed = { ...before, map: { ...before.map, tiles: { ...before.map.tiles, [key]: { ...currentTile, improvement: 'fort' } } } };
+      }
+      session.commit(changed);
+      const beforeConfirm = session.getState();
+      modalCallbacks.onConfirm();
+      expect(session.getState()).toBe(beforeConfirm);
+      expect(improvementStarted).not.toHaveBeenCalled();
+      expect(showNotification).not.toHaveBeenCalled();
+      expect(selectUnit).not.toHaveBeenCalled();
 
-    // Cancel after settle is a no-op even if original playthrough returns
-    session.commit(state);
-    modalCallbacks.onCancel();
-    expect(selectUnit).not.toHaveBeenCalled();
-  });
+      // Replaying either callback after settlement has no effect even if the original terms return.
+      session.commit(state);
+      const restored = session.getState();
+      modalCallbacks.onCancel();
+      modalCallbacks.onConfirm();
+      expect(session.getState()).toBe(restored);
+      expect(selectUnit).not.toHaveBeenCalled();
+    },
+  );
 
   it('aborts onPillage when playthroughId changes while window.confirm is open and ignores foreign units in onChoosePromotion and air cancels', async () => {
     const { createAirCommands } = await import('@/application/controllers/selection-commands-air');

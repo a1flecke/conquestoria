@@ -43,7 +43,7 @@ import {
   getWorkerBlockerHints,
   RESOURCE_DEFINITIONS,
 } from '@/domain/resources';
-import { DEFAULT_WORKER_CHARGES, getWorkerChargesRemaining } from '@/systems/worker-action-system';
+import { DEFAULT_WORKER_CHARGES, getWorkerChargesRemaining, getWorkerReplacementOffer } from '@/systems/worker-action-system';
 import { getRoadBlockerReason, formatRoadBlockerReason } from '@/systems/road-system';
 import { hexKey } from '@/kernel/hex-utils';
 import { canFoundCityAt, formatCityFoundingBlockerMessage, getCityFoundingBlockers } from '@/domain/cities';
@@ -782,8 +782,10 @@ export function renderSelectedUnitInfo(
           const replaceable = getAvailableWorkerActions(tile, completedTechs, unit.owner, { ...workerEligibilityOptions, allowReplacement: true })
             .filter((a): a is BuildableImprovementType => a !== 'drain_swamp' && a !== 'restore_land');
           for (const action of replaceable) {
+            const offer = getWorkerReplacementOffer(state, unitId, action);
+            if (!offer.ok) continue;
             const yieldStr = formatImprovementYieldLabel(action);
-            const label = `Replace ${getImprovementDisplayName(tile.improvement)} with ${getImprovementDisplayName(action)}${yieldStr ? ` ${yieldStr}` : ''}`;
+            const label = `Replace ${getImprovementDisplayName(offer.existingImprovement)} with ${getImprovementDisplayName(action)}${yieldStr ? ` ${yieldStr}` : ''}`;
             actionsDiv.appendChild(makeButton(label, '#7c5c38', () => callbacks.onReplaceImprovement!(action)));
           }
         } else {
