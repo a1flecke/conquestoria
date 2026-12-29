@@ -54,6 +54,7 @@ export const inventory = {
   'Air strike': ['strike'],
   'Air recon / patrol / intercept stance / rebase': ['recon', 'patrol', 'intercept', 'rebase'],
   'Expedition outpost': ['outpost'],
+  'Worker improvement replacement': ['worker'],
   'Governance policy': ['policy'],
   'Governor assignment': ['governor', 'relocate'],
   'Espionage missions': ['mission'],
@@ -62,7 +63,7 @@ export const inventory = {
   'Trade route assignment': ['route', 'procurement'],
 } as const;
 
-export type Family = (typeof inventory)[keyof typeof inventory][number] | 'found' | 'worker';
+export type Family = (typeof inventory)[keyof typeof inventory][number] | 'found';
 export type Usage = Record<Family, {
   attempts: number;
   successes: number;
@@ -72,7 +73,7 @@ export type Usage = Record<Family, {
   reasons?: Record<string, number>;
 }>;
 export function emptyUsage(): Usage {
-  return Object.fromEntries([...Object.values(inventory).flat(), 'found', 'worker']
+  return Object.fromEntries([...Object.values(inventory).flat(), 'found']
     .map(family => [family, { attempts: 0, successes: 0, denials: 0 }])) as Usage;
 }
 

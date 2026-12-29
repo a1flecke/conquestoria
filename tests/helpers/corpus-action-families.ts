@@ -291,6 +291,7 @@ export const CORPUS_FAMILY_COVERAGE: Readonly<Record<string, { registered: true 
   'Production completion': { registered: true },
   'Rush-buy': { registered: true },
   'Grand Contest donation': { registered: true },
+  'Worker improvement replacement': { deferred: 'Stale confirmation requires an offer and a later snapshot. selection-commands-unit-actions.test.ts exercises moved workers and changed improvements across those states.' },
   'Authored freight investment': { deferred: 'DEV-only Freight Replay site. tests/engine/setup/scenarios.test.ts executes both capital offers and rejects stale terms.' },
   'Unit upgrade': { registered: true },
   'Rest order': { registered: true },
