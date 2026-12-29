@@ -150,4 +150,14 @@ describe('#2346 forecasts keep promotions private', () => {
       foeInEnemyCity: false,
     })).toBeUndefined();
   });
+
+  it('skips dead or non-finite-health units in applyAiPromotions', async () => {
+    const { applyAiPromotions } = await import('@/systems/unit-promotions');
+    const deadVet = unit('swordsman', 'ai-1', 'dead-vet', { experience: 50, health: 0 });
+    const nanVet = unit('swordsman', 'ai-1', 'nan-vet', { experience: 50, health: Number.NaN });
+    const state = world([deadVet, nanVet]);
+    const next = applyAiPromotions(state, 'ai-1');
+    expect(next.units['dead-vet']!.promotions ?? []).toEqual([]);
+    expect(next.units['nan-vet']!.promotions ?? []).toEqual([]);
+  });
 });

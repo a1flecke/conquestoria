@@ -199,5 +199,10 @@ describe('Grand Contest donation contract (#1693)', () => {
     if (!result.ok) return;
     expect(result.state.grandContests!.active[CONTEST_KEY]!.entrants[civId]!.donated).toBe(100);
   });
+
+  it('refuses donations when state.turn is non-finite', () => {
+    const state = { ...contestState({ gold: 500 }), turn: Number.NaN };
+    expect(canDonateToContest(state, state.currentPlayer, 50)).toEqual({ ok: false, reason: 'invalid-amount' });
+  });
 });
 

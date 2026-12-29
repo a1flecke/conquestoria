@@ -231,7 +231,12 @@ function isVisibleHostileTarget(state: GameState, striker: Unit, candidate: Unit
 }
 
 export function getObservedAirStrikeUnit(state: GameState, striker: Unit, candidate: Unit): Unit | undefined {
-  if (candidate.airBase || candidate.transportId || !isVisibleHostileTarget(state, striker, candidate)) return undefined;
+  if (
+    candidate.airBase
+    || candidate.transportId
+    || (typeof candidate.health === 'number' && (!Number.isFinite(candidate.health) || candidate.health <= 0))
+    || !isVisibleHostileTarget(state, striker, candidate)
+  ) return undefined;
   return projectUnitForPlayer(candidate, state, striker.owner);
 }
 

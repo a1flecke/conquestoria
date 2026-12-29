@@ -207,6 +207,7 @@ function applyStrategicFallout(
   epicenter: HexCoord,
   defendingCivId: string,
 ): { state: GameState; affectedKeys: string[] } {
+  if (!Number.isFinite(state.turn)) return { state, affectedKeys: [] };
   const affectedKeys = mapHexesInRange(state.map, epicenter, STRIKE_BLAST_RADIUS)
     .map(hexKey)
     .filter(key => state.map.tiles[key]?.owner === defendingCivId);

@@ -44,12 +44,17 @@ export function getSupplyOverlayPresentationForViewer(
   state: GameState,
   viewerId: string,
 ): SupplyOverlayPresentation {
-  const visibility = state.civilizations[viewerId]?.visibility;
+  const viewer = state.civilizations[viewerId];
+  const visibility = viewer && !viewer.isEliminated ? viewer.visibility : undefined;
   if (!visibility) return { tiles: [], sources: [] };
 
   const candidates = getCivSupplySourceCandidates(state, viewerId);
   const shipSources: SupplyOverlaySource[] = Object.values(state.units)
-    .filter(unit => unit.owner === viewerId && getShoreSupplyCapability(unit.type) !== null)
+    .filter(unit => unit.owner === viewerId
+      && !unit.transportId
+      && !unit.airBase
+      && !(typeof unit.health === 'number' && (!Number.isFinite(unit.health) || unit.health <= 0))
+      && getShoreSupplyCapability(unit.type) !== null)
     .map(unit => ({ kind: 'ship' as const, coord: unit.position }));
   const sources: SupplyOverlaySource[] = [
     ...candidates.cities.map(city => ({ kind: 'city' as const, coord: city.position })),

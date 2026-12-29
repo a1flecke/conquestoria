@@ -136,5 +136,6 @@ describe('Grand Contest calendar (#1693)', () => {
     state.turn = Number.POSITIVE_INFINITY;
     expect(selectNextContest(state)).toBeNull();
     expect(computeGrandContestHalfwayTurn(state, { contestId: 'grand-exhibition', awardedTurn: Number.NaN })).toBe(0);
+    expect(getEarliestReopenTurn(state, 'grand-exhibition')).toBe(1);
   });
 });

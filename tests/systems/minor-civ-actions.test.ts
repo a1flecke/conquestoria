@@ -371,5 +371,7 @@ describe('minor-civ actions leave their input untouched', () => {
 
     const nanTurnState = { ...giftState, turn: Number.NaN };
     expect(performMinorCivReparations(nanTurnState, 'player', id).ok).toBe(false);
+    expect(performMinorCivGift(nanTurnState, 'player', id).ok).toBe(false);
+    expect(performMinorCivFestival({ ...festState, turn: Number.NaN }, 'player', id).ok).toBe(false);
   });
 });

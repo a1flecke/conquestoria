@@ -157,12 +157,16 @@ function closeContest(state: GameState, contest: ActiveGrandContest, bus: EventB
 }
 
 function pushFadesLater(state: GameState): GameState {
+  if (!Number.isFinite(state.turn)) return state;
   const gc = state.grandContests!;
   const awards = gc.awards.map(award => {
     if (!isGrandContestAwardInForce(state, award)) return award;
-    const pushed = Math.max(award.halfwayTurn, computeGrandContestHalfwayTurn(state, award));
+    const computedHalfway = computeGrandContestHalfwayTurn(state, award);
+    if (!Number.isFinite(computedHalfway)) return award;
+    const currentHalfway = Number.isFinite(award.halfwayTurn) ? award.halfwayTurn : computedHalfway;
+    const pushed = Math.max(currentHalfway, computedHalfway);
     // A prize already at half strength stays there: its fade date may move, but not past the turn just played.
-    const halfwayTurn = award.halfwayTurn <= state.turn ? Math.min(pushed, state.turn) : pushed;
+    const halfwayTurn = currentHalfway <= state.turn ? Math.min(pushed, state.turn) : pushed;
     if (halfwayTurn === award.halfwayTurn) return award;
     return { ...award, halfwayTurn };
   });
@@ -171,8 +175,10 @@ function pushFadesLater(state: GameState): GameState {
 }
 
 function openNextContest(state: GameState, bus: EventBus): GameState {
+  if (!Number.isFinite(state.turn)) return state;
   const gc = state.grandContests!;
-  if (Object.keys(gc.active).length > 0 || state.turn < gc.nextOpenAfterTurn) return state;
+  const nextOpenAfterTurn = Number.isFinite(gc.nextOpenAfterTurn) ? gc.nextOpenAfterTurn : 0;
+  if (Object.keys(gc.active).length > 0 || state.turn < nextOpenAfterTurn) return state;
   const contestId = selectNextContest(state);
   if (!contestId) return state;
   const edition = (gc.history[contestId]?.lastEdition ?? 0) + 1;

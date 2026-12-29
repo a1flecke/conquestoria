@@ -293,7 +293,7 @@ export function processIndependentThreatPressure(
     pressureByCiv[humanId] = {
       ...previous,
       activeIndependentThreatIds,
-      ...(resolved.length > 0 ? {
+      ...(resolved.length > 0 && Number.isFinite(state.turn) ? {
         recoveryUntilTurn: state.turn + profile.recoveryRounds,
         lastResolvedThreatTurn: state.turn,
       } : {}),

@@ -39,11 +39,12 @@ const GOVERNANCE_FIRST_ERA = 2;
  */
 export function isGovernanceUnlocked(state: GameState, civId: string): boolean {
   const civ = state.civilizations[civId];
-  return Boolean(civ) && resolveCivilizationEra(civ!.techState.completed) >= GOVERNANCE_FIRST_ERA;
+  return Boolean(civ) && !civ!.isEliminated && resolveCivilizationEra(civ!.techState.completed) >= GOVERNANCE_FIRST_ERA;
 }
 
 export function getGovernanceOpportunity(state: GameState, civId: string): GovernanceOpportunity | null {
-  if (!state.civilizations[civId]) return null;
+  const civ = state.civilizations[civId];
+  if (!civ || civ.isEliminated) return null;
   if (!isGovernanceUnlocked(state, civId)) return null;
   // Computed once; every eligibility call below reuses it.
   const freeCapacity = getGovernanceFreeCapacity(state, civId);

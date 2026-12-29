@@ -252,4 +252,18 @@ describe('legendary-wonder-map-presentation', () => {
     owned(owned(state.civilizations, 'player'), 'visibility').tiles[hexKey(coord)] = 'unexplored';
     expect(getLegendaryWonderMapEntries(state, 'player').some(entry => entry.relationship === 'known-rival')).toBe(false);
   });
+
+  it('returns empty entries for an eliminated viewer and sanitizes non-finite turnCompleted', () => {
+    const state = makeLegendaryWonderFixture({ completedTechs: [], resources: [] });
+    state.completedLegendaryWonders = {
+      'oracle-of-delphi': { ownerId: 'player', cityId: 'city-river', turnCompleted: Number.NaN },
+    };
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles[hexKey(fixtureValue(state.cities['city-river']).position)] = 'visible';
+
+    const livingEntries = getLegendaryWonderMapEntries(state, 'player');
+    expect(livingEntries[0]?.turnCompleted).toBe(0);
+
+    owned(state.civilizations, 'player').isEliminated = true;
+    expect(getLegendaryWonderMapEntries(state, 'player')).toEqual([]);
+  });
 });

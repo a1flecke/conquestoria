@@ -135,4 +135,15 @@ describe('event-chain-choices (#990)', () => {
     expect(nanTurnRes.ok).toBe(false);
     expect(nanTurnRes.state).toBe(nanTurnState);
   });
+
+  it('falls back to finite chain.startedTurn when applyEventChainChoice receives non-finite state.turn', async () => {
+    const { applyEventChainChoice } = await import('@/systems/event-chain-choices');
+    const { state: base, civId } = makeCrisisFixture({ turn: 50 });
+    const pending = withPendingChain(base, civId);
+    const chain = pending.activeEventChains!['chain-1']!;
+    const advanced = applyEventChainChoice({ ...pending, turn: Number.NaN }, chain, 'bailout', civId, new EventBus(), true);
+    expect(Number.isFinite(advanced.nextEvaluationTurn)).toBe(true);
+    expect(advanced.nextEvaluationTurn).toBe(50 + 4);
+    expect(advanced.priorChoices.at(-1)?.turn).toBe(50);
+  });
 });

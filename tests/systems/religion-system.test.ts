@@ -625,5 +625,25 @@ describe('occupation passive pressure (#592)', () => {
     };
     expect(chooseAiBoon(elimEnemyWar, civId)).toBe('tithes');
   });
+
+  it('skips occupation faith accrual for cities owned by an eliminated civilization', () => {
+    const { state: base, civId, templeCity } = makeReligionFixture();
+    const bus = new EventBus();
+    const founded = foundReligion(base, civId, templeCity, bus);
+    const occupied = addCity(founded, 'occ-city', civId, { q: 10, r: 10 });
+    const elimOccupied: GameState = {
+      ...occupied,
+      cities: {
+        ...occupied.cities,
+        'occ-city': { ...fixtureValue(occupied.cities['occ-city']), occupation: { originalOwnerId: 'ai-1', turnsRemaining: 3 } },
+      },
+      civilizations: {
+        ...occupied.civilizations,
+        [civId]: { ...fixtureValue(occupied.civilizations[civId]), isEliminated: true },
+      },
+    };
+    const after = processReligionTurn(elimOccupied, bus);
+    expect(after.cityFaith?.['occ-city']).toBeUndefined();
+  });
 });
 

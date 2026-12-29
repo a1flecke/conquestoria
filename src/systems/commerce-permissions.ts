@@ -247,6 +247,7 @@ export function recordRouteOnlyAllowance(
   civId: string,
   routeTurns: number,
 ): GameState {
+  if (!Number.isFinite(state.turn) || !Number.isFinite(routeTurns)) return state;
   const permissions = permissionsOf(state);
   if (permissions.routeAllowances.some(allowance => allowance.routeId === routeId)) return state;
   const allowance: CommerceRouteAllowance = {

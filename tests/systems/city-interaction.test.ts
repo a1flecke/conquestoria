@@ -441,5 +441,14 @@ describe('a city whose only occupants are aircraft based there can still be capt
     expect(executor.ok ? 'ok' : (executor as { reason?: string }).reason).not.toBe('city-defended');
     expect(available).toContain('capture');
   });
+
+  it('ignores dead or non-finite-health defenders when resolving city capture availability', () => {
+    const { state, unit } = scenario({ attackerType: 'warrior', attackerPos: { q: 2, r: 0 }, garrison: 'spearman' });
+    state.units.def = { ...fixtureValue(state.units.def), health: 0 };
+    expect(kinds(state, unit).available).toContain('capture');
+
+    state.units.def = { ...fixtureValue(state.units.def), health: Number.NaN };
+    expect(kinds(state, unit).available).toContain('capture');
+  });
 });
 

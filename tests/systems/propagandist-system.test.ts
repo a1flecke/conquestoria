@@ -187,7 +187,8 @@ describe('Propagandist action economy', () => {
     expect(usePropagandistAction(dead, 'propagandist', 'rally', 'own')).toMatchObject({ ok: false, reason: 'missing-unit', state: dead });
   });
 
-  it('refuses Rally and Undermine when actor or target civilization is eliminated', () => {
+  it('refuses Rally and Undermine when actor or target civilization is eliminated', async () => {
+    const { getPropagandistOffersForViewer } = await import('@/systems/propagandist-system');
     const eliminatedActor = stateWithCities();
     owned(eliminatedActor.civilizations, 'player').isEliminated = true;
     expect(usePropagandistAction(eliminatedActor, 'propagandist', 'rally', 'own'))
@@ -207,6 +208,15 @@ describe('Propagandist action economy', () => {
     delete ghostOwner.civilizations.player;
     expect(usePropagandistAction(ghostOwner, 'propagandist', 'rally', 'own'))
       .toMatchObject({ ok: false, reason: 'wrong-owner', state: ghostOwner });
+
+    expect(getPropagandistOffersForViewer(eliminatedActor, 'player', 'propagandist')).toEqual([]);
+    expect(getPropagandistOffersForViewer(nanHealth, 'player', 'propagandist')).toEqual([]);
+
+    const nanTurn = stateWithCities();
+    nanTurn.turn = Number.NaN;
+    const res = usePropagandistAction(nanTurn, 'propagandist', 'rally', 'own');
+    expect(res.ok).toBe(true);
+    expect(res.state.units.propagandist?.specialActionUsedTurn).toBeUndefined();
   });
 });
 

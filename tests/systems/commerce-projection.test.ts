@@ -189,4 +189,18 @@ describe('getEntitledTradeDestinations — knowledge safety', () => {
 
     expect(row.positioningTurns).toBeGreaterThan(0);
   });
+
+  it('returns empty destinations for eliminated viewers and dead, embarked, or air-based traders', () => {
+    const eliminated = makeState();
+    owned(eliminated.civilizations, 'alpha').isEliminated = true;
+    expect(getEntitledTradeDestinations(eliminated, 'alpha', 'trader-1')).toEqual([]);
+
+    const deadTrader = makeState();
+    owned(deadTrader.units, 'trader-1').health = 0;
+    expect(getEntitledTradeDestinations(deadTrader, 'alpha', 'trader-1')).toEqual([]);
+
+    const embarkedTrader = makeState();
+    owned(embarkedTrader.units, 'trader-1').transportId = 'ship-1';
+    expect(getEntitledTradeDestinations(embarkedTrader, 'alpha', 'trader-1')).toEqual([]);
+  });
 });

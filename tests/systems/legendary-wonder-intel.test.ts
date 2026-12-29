@@ -221,4 +221,12 @@ describe('completion intel skips eliminated humans (#1934)', () => {
     const intel = recordKnownHumanLegendaryWonderCompletionIntel(knownToRival(true), completion);
     expect(intel).not.toHaveProperty('player');
   });
+
+  it('ignores completion intel with non-finite completionTurn or learnedTurn', () => {
+    const intel = recordKnownHumanLegendaryWonderCompletionIntel(knownToRival(false), {
+      ...completion,
+      completionTurn: Number.NaN,
+    });
+    expect(intel).not.toHaveProperty('player');
+  });
 });

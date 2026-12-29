@@ -76,7 +76,13 @@ export function getEntitledTradeDestinations(
   options: { automated?: boolean; originCityId?: string; mode?: TradeRouteModeId } = {},
 ): EntitledTradeDestination[] {
   const unit = state.units[caravanUnitId];
-  if (!unit || unit.owner !== viewerCivId || !isTradeTraderType(unit.type)) return [];
+  if (!unit
+    || state.civilizations[viewerCivId]?.isEliminated
+    || unit.owner !== viewerCivId
+    || unit.transportId
+    || unit.airBase
+    || (typeof unit.health === 'number' && (!Number.isFinite(unit.health) || unit.health <= 0))
+    || !isTradeTraderType(unit.type)) return [];
   if (options.originCityId && state.cities[options.originCityId]?.owner !== viewerCivId) return [];
 
   const rows: EntitledTradeDestination[] = [];

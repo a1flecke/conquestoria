@@ -338,5 +338,10 @@ describe('getIdleCityIds idle-production exclusion', () => {
 
     expect(enqueueCityProduction(state, city.id, 'scout')).toEqual({ ok: false, state, reason: 'city-not-found' });
     expect(reorderCityProductionCommand(state, city.id, 0, 1, 0)).toEqual({ ok: false, state, reason: 'city-not-found' });
+
+    const { needsResearchChoice } = await import('@/systems/planning-system');
+    state.cities[city.id] = { ...city, productionQueue: [], idleProduction: null };
+    expect(getIdleCityIds(state, playerId)).toEqual([]);
+    expect(needsResearchChoice(state, playerId)).toBe(false);
   });
 });

@@ -137,6 +137,7 @@ export function applyAiPromotions<S extends AiPromotionState>(state: S, civId: s
   let next = state;
   for (const [unitId, unit] of Object.entries(state.units)) {
     if (unit.owner !== civId) continue;
+    if ('health' in unit && typeof unit.health === 'number' && (!Number.isFinite(unit.health) || unit.health <= 0)) continue;
     const inOwnCity = ownCities.some(city => city.position.q === unit.position.q && city.position.r === unit.position.r);
     for (let waiting = getPendingPromotionCount(next, unit); waiting > 0; waiting--) {
       const current = next.units[unitId];

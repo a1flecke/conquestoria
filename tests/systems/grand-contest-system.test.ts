@@ -285,4 +285,13 @@ describe('Grand Contest round phase (#1693)', () => {
     const next = processGrandContestsTurn(state, new EventBus());
     expect(next.grandContests!.active['grand-exhibition']).toBeUndefined();
   });
+
+  it('does not open a contest when state.turn is non-finite', () => {
+    const state = createContestGame();
+    const [p1] = majorIds(state);
+    setTechs(state, p1!, EXHIBITION_ONLY_TECHS);
+    state.turn = Number.NaN;
+    const next = processGrandContestsTurn(state, new EventBus());
+    expect(next.grandContests!.active).toEqual({});
+  });
 });

@@ -113,7 +113,7 @@ function pickWorst<T>(items: readonly T[], score: (item: T) => number, id: (item
 
 function buildConstraints(state: GameState, viewerCivId: string): StrategicConstraint[] {
   const civ = state.civilizations[viewerCivId];
-  if (!civ) return [];
+  if (!civ || civ.isEliminated) return [];
   const bonusEffect = resolveCivDefinition(state, civ.civType)?.bonusEffect;
   const cities = Object.values(state.cities)
     .filter(city => city.owner === viewerCivId)

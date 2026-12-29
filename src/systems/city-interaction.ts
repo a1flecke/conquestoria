@@ -183,6 +183,7 @@ function resolveCaptureDenial(state: GameState, unit: Unit, city: City): string 
   const cityKey = hexKey(city.position);
   for (const occupant of Object.values(state.units)) {
     if (occupant.transportId || isBasedAirUnit(occupant)) continue;
+    if (typeof occupant.health === 'number' && (!Number.isFinite(occupant.health) || occupant.health <= 0)) continue;
     if (occupant.id !== unit.id && hexKey(occupant.position) === cityKey) {
       return 'Defeat the defenders first.';
     }

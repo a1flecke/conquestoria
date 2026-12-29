@@ -28,7 +28,8 @@ export interface LegendaryWonderMapEntry {
 }
 
 export function getLegendaryWonderMapEntries(state: GameState, viewerId: string): LegendaryWonderMapEntry[] {
-  const visibility = state.civilizations[viewerId]?.visibility;
+  const viewer = state.civilizations[viewerId];
+  const visibility = viewer && !viewer.isEliminated ? viewer.visibility : undefined;
   if (!visibility) return [];
 
   const entries: LegendaryWonderMapEntry[] = [];
@@ -43,7 +44,7 @@ export function getLegendaryWonderMapEntries(state: GameState, viewerId: string)
         ownerId: viewerId,
         relationship: 'owned',
         state: 'completed',
-        turnCompleted: landmark.turnCompleted ?? 0,
+        turnCompleted: landmark.turnCompleted !== undefined && Number.isFinite(landmark.turnCompleted) ? landmark.turnCompleted : 0,
         label: landmark.label,
         visual: getWonderVisualDefinition(landmark.wonderId),
         metadata: landmark.metadata,
