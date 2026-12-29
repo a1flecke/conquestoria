@@ -85,6 +85,7 @@ describe('m4e acceptance', () => {
       mapSize: 'small',
       opponentCount: 1,
       gameTitle: 'M4e Acceptance',
+      seed: 'm4e-acceptance',
       customCivilizations: [customCiv],
     });
 
@@ -103,6 +104,7 @@ describe('m4e acceptance', () => {
       mapSize: 'small',
       opponentCount: 1,
       gameTitle: 'Naming Acceptance',
+      seed: 'naming-acceptance',
       customCivilizations: [customCiv],
     });
 
@@ -159,7 +161,7 @@ describe('m4e acceptance', () => {
     const savedCustomCivilizations = [customCiv];
     const setupConfig = startSoloCampaignFromSetup(savedCustomCivilizations);
 
-    const state = createNewGame(setupConfig);
+    const state = createNewGame({ ...setupConfig, seed: 'saved-sunfolk-campaign' });
     const resolved = resolveCivDefinition(state, 'custom-sunfolk');
     const playerSettler = state.units[fixtureValue(fixtureValue(state.civilizations.player).units[0])];
     const foundedCity = foundCity('player', fixtureValue(playerSettler).position, state.map, mkC(), {

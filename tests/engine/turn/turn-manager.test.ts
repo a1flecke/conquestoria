@@ -1508,6 +1508,7 @@ describe('processTurn', () => {
       mapSize: 'small',
       opponentCount: 1,
       gameTitle: 'Runtime Custom Civ',
+      seed: 'runtime-custom-civ',
       customCivilizations: [customCiv],
     });
 

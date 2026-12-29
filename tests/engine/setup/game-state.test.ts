@@ -275,6 +275,7 @@ describe('createNewGame', () => {
       mapSize: 'small',
       opponentCount: 1,
       gameTitle: 'Quiet Council',
+      seed: 'quiet-council',
       settingsOverrides: {
         councilTalkLevel: 'quiet',
       },
@@ -300,6 +301,7 @@ describe('createNewGame', () => {
       mapSize: 'small',
       opponentCount: 1,
       gameTitle: 'Custom Civ Test',
+      seed: 'custom-civ-test',
       customCivilizations: [customCiv],
     });
 

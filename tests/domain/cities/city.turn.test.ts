@@ -1897,7 +1897,7 @@ describe('PRODUCTION_ICONS coverage', () => {
   });
 
   it('#926: Military Administration is available exactly after Civil Service', () => {
-    const state = createNewGame();
+    const state = createNewGame(undefined, 'military-administration');
     const city = Object.values(state.cities)[0]!;
     expect(getAvailableBuildings(city, [], state.map).map(building => building.id))
       .not.toContain('military-administration');
