@@ -42,7 +42,7 @@ import { hasExploredVisibility, isUnderStrikeAircraft, seenHostileUnits } from '
 import { getNavalEnduranceStatus } from '@/systems/naval-endurance';
 import { getNavalPorts } from '@/systems/naval-operations';
 import { estimateCombatEraForViewer } from '@/domain/research';
-import { canUnitBombardCity, previewUnitCityBombardment } from '@/systems/city-bombardment-system';
+import { canUnitBombardCity, isCityBombardmentCapable, previewUnitCityBombardment } from '@/systems/city-bombardment-system';
 import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
 import {
   carryKnownPathMaps, createOperationalRouting, getCachedUnitOccupancy, getKnownMoves, getKnownOperationalRange, getKnownPathMap,
@@ -428,24 +428,7 @@ function rankAttacks(
     viewerId: context.actorId,
     requireVisibility: true,
   })) {
-    if (target.result.targetType === 'city') {
-      const city = context.state.cities[target.result.cityId];
-      // #1123: a unit that can legally capture THIS city right now must never also be
-      // offered a non-capturing "attack the city" alternative for it -- see
-      // canCaptureCityNow's doc comment. A different hostile city this same unit cannot
-      // (yet) capture is unaffected.
-      if (
-        city
-        && isAIHostileOwner(context.state, context.actorId, city.owner)
-        && !canCaptureCityNow(context, unit, city)
-      ) {
-        const terms = rankBombardment(context, unit, city);
-        if (terms) {
-          attacks.push(ranked({ kind: 'bombard-city', unitId: unit.id, cityId: city.id }, terms));
-        }
-      }
-      continue;
-    }
+    if (target.result.targetType !== 'unit') continue;
     const defender = observedDefender(context.state, context.actorId, target.result.targetUnitId);
     if (!defender) continue;
     if (!isAIHostileUnit(context.state, context.actorId, defender)) {
@@ -476,6 +459,25 @@ function rankAttacks(
       ) <= 1
       && likelyFinish;
     attacks.push(ranked(action, terms, lethalCityDefense));
+  }
+
+  // #2366: evaluate city bombardment directly via canonical `canUnitBombardCity` (matching
+  // `resolveCityInteraction`), because `getAttackTargets` resolves a garrisoned city tile to its
+  // defending unit and never emits `targetType: 'city'` for a defended city.
+  if (isCityBombardmentCapable(unit)) {
+    for (const city of Object.values(context.state.cities)) {
+      if (
+        city.owner === context.actorId
+        || !isAIHostileOwner(context.state, context.actorId, city.owner)
+        || canCaptureCityNow(context, unit, city)
+      ) {
+        continue;
+      }
+      const terms = rankBombardment(context, unit, city);
+      if (terms) {
+        attacks.push(ranked({ kind: 'bombard-city', unitId: unit.id, cityId: city.id }, terms));
+      }
+    }
   }
   return attacks;
 }
