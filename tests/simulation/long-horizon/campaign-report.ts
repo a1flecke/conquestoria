@@ -18,7 +18,7 @@
  * compare two runs' artifact objects without going near the disk.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { cpus } from 'node:os';
+import { cpus, loadavg } from 'node:os';
 import { join } from 'node:path';
 import type { GameState } from '@/core/types';
 import type { CampaignRoundSample } from '../campaign-sample';
@@ -58,6 +58,21 @@ export interface ScenarioRun {
     gameRoundDurationsMs: readonly number[];
     majorAIDurationsMs: readonly number[];
     worldDurationsMs: readonly number[];
+    otherGameDurationsMs?: readonly number[];
+    fixtureChecksDurationsMs?: readonly number[];
+    observerDurationsMs?: readonly number[];
+    saveReloadDurationsMs?: readonly number[];
+    worldgenMs?: number;
+    snapshotRestoreMs?: number;
+    fixtureSetupMs?: number;
+    postLoopChecksMs?: number;
+    totalCampaignWallMs?: number;
+    reportingMs?: number;
+    queueWaitMs?: number;
+    roundUnitCounts?: readonly number[];
+    roundCityCounts?: readonly number[];
+    roundRange?: { start: number; end: number };
+    inGameInstrumentationActive?: boolean;
     elapsedMs: number;
   };
   /** #1934: journeys refused where they were refused the round before (`AISimulationMetrics.repeatedJourneyRefusals`). */
@@ -183,25 +198,63 @@ export function writeCampaignArtifacts(
   const dir = join(verificationDir, 'ai-long-horizon');
   mkdirSync(dir, { recursive: true });
 
+  const reportStart = performance.now();
   const deterministicPath = join(dir, `${run.scenario.seed}.json`);
   writeFileSync(
     deterministicPath,
     serializeDeterministicArtifact(buildDeterministicArtifact(run, config)),
   );
+  const writeArtifactMs = performance.now() - reportStart;
+  const reportingMs = (run.timings.reportingMs ?? 0) + writeArtifactMs;
+
+  const round1 = (ms: number): number => Math.round(ms * 10) / 10;
+  const roundRange = run.timings.roundRange
+    ?? (run.timings.roundDurationsMs.length > 0 ? { start: 1, end: run.timings.roundDurationsMs.length } : { start: 0, end: 0 });
+  const load = loadavg();
 
   const timingsPath = join(dir, `${run.scenario.seed}.timings.json`);
   writeFileSync(
     timingsPath,
     `${JSON.stringify({
       seed: run.scenario.seed,
+      ...(run.scenario.mapSeed ? { mapSeed: run.scenario.mapSeed } : {}),
+      challenge: run.scenario.challenge,
+      mapSize: run.scenario.mapSize,
+      roundRange,
       node: process.version,
       cpuCount: cpus().length,
+      loadAvg1m: Math.round(load[0]! * 100) / 100,
+      loadAvg5m: Math.round(load[1]! * 100) / 100,
+      inGameInstrumentationActive: run.timings.inGameInstrumentationActive ?? false,
+      queueWaitMs: round1(run.timings.queueWaitMs ?? 0),
+      worldgenMs: round1(run.timings.worldgenMs ?? 0),
+      snapshotRestoreMs: round1(run.timings.snapshotRestoreMs ?? 0),
+      fixtureSetupMs: round1(run.timings.fixtureSetupMs ?? 0),
+      postLoopChecksMs: round1(run.timings.postLoopChecksMs ?? 0),
+      reportingMs: round1(reportingMs),
       elapsedMs: Math.round(run.timings.elapsedMs),
+      ...(run.timings.totalCampaignWallMs !== undefined
+        ? { totalCampaignWallMs: round1(run.timings.totalCampaignWallMs) }
+        : {}),
       roundDurationsMs: run.timings.roundDurationsMs.map(ms => Math.round(ms)),
-      // #1934: the spans inside each round, to 0.1 ms (early AI rounds take only a few milliseconds).
-      gameRoundDurationsMs: run.timings.gameRoundDurationsMs.map(ms => Math.round(ms * 10) / 10),
-      majorAIDurationsMs: run.timings.majorAIDurationsMs.map(ms => Math.round(ms * 10) / 10),
-      worldDurationsMs: run.timings.worldDurationsMs.map(ms => Math.round(ms * 10) / 10),
+      // #1934 / #2444: the spans inside each round, to 0.1 ms (early AI rounds take only a few milliseconds).
+      gameRoundDurationsMs: run.timings.gameRoundDurationsMs.map(round1),
+      majorAIDurationsMs: run.timings.majorAIDurationsMs.map(round1),
+      worldDurationsMs: run.timings.worldDurationsMs.map(round1),
+      ...(run.timings.otherGameDurationsMs
+        ? { otherGameDurationsMs: run.timings.otherGameDurationsMs.map(round1) }
+        : {}),
+      ...(run.timings.fixtureChecksDurationsMs
+        ? { fixtureChecksDurationsMs: run.timings.fixtureChecksDurationsMs.map(round1) }
+        : {}),
+      ...(run.timings.observerDurationsMs
+        ? { observerDurationsMs: run.timings.observerDurationsMs.map(round1) }
+        : {}),
+      ...(run.timings.saveReloadDurationsMs
+        ? { saveReloadDurationsMs: run.timings.saveReloadDurationsMs.map(round1) }
+        : {}),
+      ...(run.timings.roundUnitCounts ? { roundUnitCounts: [...run.timings.roundUnitCounts] } : {}),
+      ...(run.timings.roundCityCounts ? { roundCityCounts: [...run.timings.roundCityCounts] } : {}),
     }, null, 2)}\n`,
   );
 

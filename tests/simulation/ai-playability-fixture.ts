@@ -84,7 +84,7 @@ export interface AISimulationMetrics {
    * issued again: an AI settler's walk to a site only a ship reached was re-ordered for 30 rounds.
    */
   repeatedJourneyRefusals: string[];
-  /** Whole fixture round, harness checks included. */
+  /** Whole fixture round before observer/save-reload (`gameRound + fixtureChecks`). */
   roundDurationsMs: number[];
   /** #1934: the game round alone (`runCompletedRound`), without the harness's own per-round checks. */
   gameRoundDurationsMs: number[];
@@ -92,6 +92,32 @@ export interface AISimulationMetrics {
   majorAIDurationsMs: number[];
   /** #1934: the world turn inside that round (`processTurn`: city-states, barbarians, pirates, economy). */
   worldDurationsMs: number[];
+  /** #2444: game-round time outside majorAI and world (improvements, postprocess, orchestrator). */
+  otherGameDurationsMs: number[];
+  /** #2444: per-round pre/post fixture invariant checks, disjoint from gameRound, observer and saveReload. */
+  fixtureChecksDurationsMs: number[];
+  /** #2444: per-round observer sampling (`stateBytesBeforeRound` serialization + `buildCampaignRoundSample` + `observe`). */
+  observerDurationsMs: number[];
+  /** #2444: per-round `playOnAfterVictory` / `saveReloadAfterRounds` checkpoint time. */
+  saveReloadDurationsMs: number[];
+  /** #2444: time in `initializeScenario` (world generation and founding). */
+  worldgenMs: number;
+  /** #2444: caller-reported snapshot restore time when resuming from a snapshot (0 for fresh worldgen). */
+  snapshotRestoreMs: number;
+  /** #2444: setup after worldgen/restore before round 0 (`lateEra`, `aiPlaysHumanSeats`, `prepareState`). */
+  fixtureSetupMs: number;
+  /** #2444: post-loop checks (`assertPlainSaveData`, `modernForceMetrics`, `assertLateEraForce`). */
+  postLoopChecksMs: number;
+  /** #2444: full campaign wall time from start of setup through post-loop checks (plus `snapshotRestoreMs`). */
+  totalCampaignWallMs: number;
+  /** #2444: per-round workload dimension — total live unit count at round end. */
+  roundUnitCounts: number[];
+  /** #2444: per-round workload dimension — total live city count at round end. */
+  roundCityCounts: number[];
+  /** #2444: 1-based inclusive round range executed (`{ start: 0, end: 0 }` when 0 rounds ran). */
+  roundRange: { start: number; end: number };
+  /** #2444: true when external in-game spies (such as `captureAIUsage`) ran inside the game round timers. */
+  inGameInstrumentationActive: boolean;
   elapsedMs: number;
 }
 
@@ -543,6 +569,24 @@ export interface AICampaignOptions extends AISimulationOptions {
    * the simulation.
    */
   observe?: (sample: CampaignRoundSample) => void;
+  /**
+   * #2444: optional read-only trace callback receiving each completed round's AI decision traces
+   * (used to verify timing non-perturbation and deterministic trace parity without touching `GameState`).
+   */
+  onRoundTraces?: (round: number, traces: readonly AIDecisionTrace[]) => void;
+  /**
+   * #2444: collect wall-clock spans via `performance.now()`. Defaults to `true`. Setting `false` skips all
+   * timing calls and leaves timing spans empty/zero so determinism checks can prove timing is non-perturbing.
+   */
+  collectTimings?: boolean;
+  /**
+   * #2444: caller-measured snapshot restore time in milliseconds when resuming from a snapshot (0 for fresh worldgen).
+   */
+  snapshotRestoreMs?: number;
+  /**
+   * #2444: records whether external in-game spies (such as `captureAIUsage`) ran inside the game round timers.
+   */
+  inGameInstrumentationActive?: boolean;
 }
 
 export interface AICampaignResult {
@@ -578,8 +622,14 @@ export function runAICampaign(options: AICampaignOptions): AICampaignResult {
 }
 
 function playCampaign(options: AICampaignOptions, watch: { inPlay: RoundInPlay | null }): AICampaignResult {
+  const timing = options.collectTimings ?? true;
+  const now = (): number => (timing ? performance.now() : 0);
+  const campaignStart = now();
   const lateEra = options.lateEra ?? false;
+  const worldgenStart = now();
   let state = initializeScenario(options);
+  const worldgenMs = timing ? now() - worldgenStart : 0;
+  const fixtureSetupStart = now();
   if (lateEra) {
     const eraNineTechs = TECH_TREE.filter(tech => tech.era <= 9).map(tech => tech.id);
     state.era = 9;
@@ -640,6 +690,19 @@ function playCampaign(options: AICampaignOptions, watch: { inPlay: RoundInPlay |
     gameRoundDurationsMs: [],
     majorAIDurationsMs: [],
     worldDurationsMs: [],
+    otherGameDurationsMs: [],
+    fixtureChecksDurationsMs: [],
+    observerDurationsMs: [],
+    saveReloadDurationsMs: [],
+    worldgenMs: 0,
+    snapshotRestoreMs: timing ? (options.snapshotRestoreMs ?? 0) : 0,
+    fixtureSetupMs: 0,
+    postLoopChecksMs: 0,
+    totalCampaignWallMs: 0,
+    roundUnitCounts: [],
+    roundCityCounts: [],
+    roundRange: { start: 0, end: 0 },
+    inGameInstrumentationActive: options.inGameInstrumentationActive ?? false,
     elapsedMs: 0,
   };
   const humanIds = Object.values(state.civilizations)
@@ -689,16 +752,20 @@ function playCampaign(options: AICampaignOptions, watch: { inPlay: RoundInPlay |
   const journeyRefusedRound = new Map<string, number>();
   let terminationReason: CampaignTerminationReason = 'turn-cap';
   let playedOnAfterVictory: PlayedOnVictory | null = null;
+  const fixtureSetupMs = timing ? now() - fixtureSetupStart : 0;
 
-  const startedAt = performance.now();
+  const startedAt = now();
   for (let round = 0; round < options.turns; round++) {
-    const roundStart = performance.now();
+    const preCheckStart = now();
     const inPlay: RoundInPlay = { round: round + 1, before: state, after: null, traces: [] };
     watch.inPlay = inPlay;
     const beforePlans = plansForState(state);
     // The round must not write to its input: freezing it makes any write throw (checked below). The size is only
-    // for an observer's sample, so it is measured only when there is one.
+    // for an observer's sample, so it is measured only when there is one, and attributed to observer time.
+    const stateBytesStart = now();
     const stateBytesBeforeRound = options.observe ? JSON.stringify(state).length : 0;
+    let observerMs = timing ? now() - stateBytesStart : 0;
+    const preCheckResumeStart = now();
     assertPlainSaveData(state, options.seed, true);
     let traces: AIDecisionTrace[] = [];
     let planningErrors: string[] = [];
@@ -845,15 +912,16 @@ function playCampaign(options: AICampaignOptions, watch: { inPlay: RoundInPlay |
       bus.on(type, () => bumpEspionageEvent(type.slice('espionage:'.length)));
     }
 
+    const preCheckMs = timing ? (stateBytesStart - preCheckStart) + (now() - preCheckResumeStart) : 0;
     let majorAIMs = 0;
     let worldMs = 0;
-    const gameRoundStart = performance.now();
+    const gameRoundStart = now();
     const completed = runCompletedRound(state, bus, {
       improvements: (current, eventBus) => processImprovementTurns(current, eventBus),
       majors: (current, eventBus) => {
-        const majorsStart = performance.now();
+        const majorsStart = now();
         const result = processNonHumanMajorRound(current, eventBus, options.majorRoundOptions);
-        majorAIMs = performance.now() - majorsStart;
+        if (timing) majorAIMs = now() - majorsStart;
         traces = result.traces;
         inPlay.traces = traces;
         planningErrors = result.planningErrors.map(error =>
@@ -861,17 +929,17 @@ function playCampaign(options: AICampaignOptions, watch: { inPlay: RoundInPlay |
         return result.state;
       },
       world: (current, eventBus) => {
-        const worldStart = performance.now();
+        const worldStart = now();
         const next = processTurn(current, eventBus);
-        worldMs = performance.now() - worldStart;
+        if (timing) worldMs = now() - worldStart;
         return next;
       },
       postprocess: (beforeRound, current, eventBus) =>
         published(eventBus, applyStrategicWarningTransitions(beforeRound, current)),
     });
-    metrics.gameRoundDurationsMs.push(performance.now() - gameRoundStart);
-    metrics.majorAIDurationsMs.push(majorAIMs);
-    metrics.worldDurationsMs.push(worldMs);
+    const gameRoundMs = timing ? now() - gameRoundStart : 0;
+    const otherGameMs = timing ? Math.max(0, gameRoundMs - majorAIMs - worldMs) : 0;
+    const postCheckStart = now();
     if (!completed.ok) {
       // The round's input is frozen, so a write to it surfaces here as the round's own failure.
       const reason = isWriteToFrozenState(completed.error) ? 'input mutated' : 'failed';
@@ -998,23 +1066,41 @@ function playCampaign(options: AICampaignOptions, watch: { inPlay: RoundInPlay |
     assertPlanInvariants(state, options.seed);
     assertMissionAircraftBased(state, options.seed);
     assertLegalChoices(state, traces, options.seed, lateEra);
-    metrics.roundDurationsMs.push(performance.now() - roundStart);
+    const postCheckMs = timing ? now() - postCheckStart : 0;
+    const fixtureChecksMs = preCheckMs + postCheckMs;
+    if (timing) {
+      metrics.gameRoundDurationsMs.push(gameRoundMs);
+      metrics.majorAIDurationsMs.push(majorAIMs);
+      metrics.worldDurationsMs.push(worldMs);
+      metrics.otherGameDurationsMs.push(otherGameMs);
+      metrics.fixtureChecksDurationsMs.push(fixtureChecksMs);
+      metrics.roundDurationsMs.push(gameRoundMs + fixtureChecksMs);
+    }
+    metrics.roundUnitCounts.push(Object.keys(state.units).length);
+    metrics.roundCityCounts.push(Object.keys(state.cities).length);
     metrics.turns += 1;
 
-    // #1005 — plain-data observation of the completed round. `stateBytesBeforeRound` is the size of the state as it
-    // ENTERED this round.
-    if (options.observe) {
-      options.observe(buildCampaignRoundSample(
-        round,
-        state,
-        stateBytesBeforeRound,
-        metrics.planProgressTransitions,
-        countersByCiv,
-        productionByCiv,
-        espionageEventCounts,
-      ));
+    // #1005 / #2444 — plain-data observation of the completed round. `stateBytesBeforeRound` is the size of the state
+    // as it ENTERED this round, already timed into `observerMs`.
+    if (options.observe || options.onRoundTraces) {
+      const observeStart = now();
+      if (options.onRoundTraces) options.onRoundTraces(round, traces);
+      if (options.observe) {
+        options.observe(buildCampaignRoundSample(
+          round,
+          state,
+          stateBytesBeforeRound,
+          metrics.planProgressTransitions,
+          countersByCiv,
+          productionByCiv,
+          espionageEventCounts,
+        ));
+      }
+      if (timing) observerMs += now() - observeStart;
     }
+    if (timing) metrics.observerDurationsMs.push(observerMs);
 
+    const saveReloadStart = now();
     if (options.playOnAfterVictory && state.gameOver) {
       // The round's sample above already recorded the win; clear it so the next round plays on.
       const cleared = clearPlayOnVictory(state, round + 1);
@@ -1022,6 +1108,7 @@ function playCampaign(options: AICampaignOptions, watch: { inPlay: RoundInPlay |
       playedOnAfterVictory ??= cleared.victory;
     }
     if (options.stopOnGameOver && state.gameOver) {
+      if (timing) metrics.saveReloadDurationsMs.push(now() - saveReloadStart);
       terminationReason = 'victory';
       break;
     }
@@ -1036,11 +1123,13 @@ function playCampaign(options: AICampaignOptions, watch: { inPlay: RoundInPlay |
       state = workingStateOf(normalizeLoadedState(parsed.state));
       saveReloadRounds.push(round + 1);
     }
+    if (timing) metrics.saveReloadDurationsMs.push(now() - saveReloadStart);
   }
+  const loopElapsedMs = timing ? now() - startedAt : 0;
   // Every round's input was checked as it entered its round; the final state has not entered one.
   // A failure from here on is about the campaign, and its last round is the one to look at.
+  const postLoopStart = now();
   assertPlainSaveData(state, options.seed, false);
-  metrics.elapsedMs = performance.now() - startedAt;
   Object.assign(metrics, modernForceMetrics(state));
   // `lateEraForceAssertions` defaults on with `lateEra`; the long-horizon Era-9 scenario turns it off.
   if (lateEra && (options.lateEraForceAssertions ?? true)) {
@@ -1056,6 +1145,15 @@ function playCampaign(options: AICampaignOptions, watch: { inPlay: RoundInPlay |
         );
       }
     }
+  }
+  const postLoopChecksMs = timing ? now() - postLoopStart : 0;
+  metrics.roundRange = metrics.turns > 0 ? { start: 1, end: metrics.turns } : { start: 0, end: 0 };
+  if (timing) {
+    metrics.worldgenMs = worldgenMs;
+    metrics.fixtureSetupMs = fixtureSetupMs;
+    metrics.postLoopChecksMs = postLoopChecksMs;
+    metrics.elapsedMs = loopElapsedMs;
+    metrics.totalCampaignWallMs = (now() - campaignStart) + (options.snapshotRestoreMs ?? 0);
   }
   return {
     metrics,

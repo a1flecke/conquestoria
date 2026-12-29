@@ -22,7 +22,7 @@ const ARTIFACT_DIR = resolve(process.cwd(), '.verification/ai-long-horizon');
 
 type TimingsFile = Omit<CampaignTimingsInput, 'scenario'> & { seed: string };
 
-describe.skipIf(!process.env.CAMPAIGN_TIMINGS_FROM_ARTIFACTS)('campaign wall-clock over saved matrix timings (#1934)', () => {
+describe.skipIf(!process.env.CAMPAIGN_TIMINGS_FROM_ARTIFACTS)('campaign wall-clock over saved matrix timings (#1934, #2444)', () => {
   it('summarizes every scenario that has per-round spans and names the ones without', () => {
     const entries: CampaignTimingsInput[] = [];
     const missing: string[] = [];
@@ -33,7 +33,12 @@ describe.skipIf(!process.env.CAMPAIGN_TIMINGS_FROM_ARTIFACTS)('campaign wall-clo
         missing.push(scenario.seed);
         continue;
       }
-      entries.push({ ...timings, scenario: timings.seed });
+      entries.push({
+        ...timings,
+        scenario: timings.seed,
+        challenge: timings.challenge ?? scenario.challenge,
+        mapSize: timings.mapSize ?? scenario.mapSize,
+      });
     }
     expect(entries.length, 'no timings with per-round spans: run the matrix first (yarn test:ai-long)').toBeGreaterThan(0);
     // A partial matrix still summarizes, but names what it left out: compare two summaries only over the same scenarios.

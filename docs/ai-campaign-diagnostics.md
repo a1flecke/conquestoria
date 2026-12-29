@@ -58,24 +58,137 @@ the two AIs, and the whole old game plays, rules included: compare revisions who
 Two checks of the tool: a baseline that differs from the current tree only by a comment must report every measure as
 unchanged, and `paired-seeds.test.ts` holds false alarms on pure noise to about 1 comparison in 20.
 
-## Campaign wall-clock (#1934)
+## Campaign wall-clock and local timing baselines (#1934, #2444)
 
-Each `<seed>.timings.json` also records, per round, the game round alone (`gameRoundDurationsMs`, the
-`runCompletedRound` call), and inside it the major civilizations' AI (`majorAIDurationsMs`) and the world turn
-(`worldDurationsMs`). `roundDurationsMs` stays the whole fixture round, harness checks included, so their difference is
-what the harness itself costs. Roll the matrix up with
+Each `<seed>.timings.json` records disjoint, non-overlapping spans (kept strictly separate from the deterministic
+`<seed>.json` campaign artifact, which carries no wall-clock, date, path, Node, CPU or host-pressure data):
+
+- **Queue wait** (`queueWaitMs`): recorded separately from active execution time (`HVL_WAIT_LOG_FILE`).
+- **Setup** (`worldgenMs`, `snapshotRestoreMs`, `fixtureSetupMs`): world generation or snapshot restore plus fixture
+  preparation before round 0.
+- **Game round** (`gameRoundDurationsMs`): partitioned into disjoint `majorAIDurationsMs` (`processNonHumanMajorRound`),
+  `worldDurationsMs` (`processTurn`) and `otherGameDurationsMs` (improvements, postprocess and round orchestration).
+  Nested spans (`majorAI` + `world` inside `gameRound`) are never summed on top of `gameRound`.
+- **Fixture checks** (`fixtureChecksDurationsMs`): pre-round and post-round invariant assertions (`roundDurationsMs`
+  remains `gameRound + fixtureChecks` for #1934 continuity).
+- **Observer, save/reload and reporting** (`observerDurationsMs`, `saveReloadDurationsMs`, `postLoopChecksMs`,
+  `reportingMs`): sampling (`stateBytesBeforeRound` serialization + `buildCampaignRoundSample` + `observe`),
+  mid-run checkpoints and artifact writing. `inGameInstrumentationActive` flags runs where external spies (such as
+  `captureAIUsage`) execute inside the game round timers rather than as a separate additive span.
+- **Workload dimensions**: `seed`, optional `mapSeed`, `challenge`, `mapSize`, 1-based `roundRange`, and per-round
+  `roundUnitCounts` and `roundCityCounts`.
+
+Every median and tail estimate (`p95`, `max`) carries its `sampleCount`. Roll a saved matrix up with
 `CAMPAIGN_TIMINGS_FROM_ARTIFACTS=1 ./scripts/run-with-mise.sh yarn vitest run --config vitest.long-horizon.config.ts tests/simulation/long-horizon/campaign-timings-summary.test.ts`,
-which writes `.verification/ai-long-horizon/timings-summary.json` (median, p95, max and total per span, per scenario
-and pooled over the matrix). #1934's "2x faster" compares `matrix.majorAI.median` with the Phase 0 baseline on that
-issue. Wall-clock is never asserted on; compare only runs on the same host with nothing else running. A partial
-matrix still summarizes and lists the scenarios it lacks in `missing`; compare two summaries only over the same set.
+which writes `.verification/ai-long-horizon/timings-summary.json`. Wall-clock is never asserted on in gameplay tests;
+compare only runs on the same host with comparable load, Node version, worker config and cache state.
 
-**CI test time.** #1934's "halve AI test time" is measured from CI's own shard evidence, not a local run.
-Download at least three main runs (`gh run download <id> -p 'test-suite-shard-*-evidence' -D <dir>/<id>`), then
-`CI_TEST_TIMES_DIR=<dir> ./scripts/run-with-mise.sh yarn vitest run tests/scripts/ci-test-times.test.ts` writes
-`.verification/ci-test-times.json`: the critical path (each run's slowest shard, median over runs), every file's
-median time, and the share spent in files that drive an AI or world round (`createAIRoundClassifier`, which follows
-test helpers so a campaign test that reaches the AI through a fixture counts).
+### Reproducible local measurement command (#2444)
+
+Measure cold and warm baselines (at least three comparable runs each, admitted via `run-with-capacity-slot.sh` with
+queue wait separated from active time and Vitest `transform` kept nested inside `import` so it is never double-counted):
+
+```sh
+# All targets in one run (or split single-seed with --merge / --append):
+./scripts/measure-ai-timings.sh --target ai-fast --cache both --runs 3
+./scripts/measure-ai-timings.sh --target playability --cache both --runs 3 --merge
+./scripts/measure-ai-timings.sh --target single-seed --seed lh-explorer-small --cache cold --runs 3 --merge
+./scripts/measure-ai-timings.sh --target single-seed --seed lh-explorer-small --cache warm --runs 3 --merge
+```
+
+Output is written to `.verification/ai-timing-baselines.json` (gitignored). Sample structure:
+
+```json
+{
+  "sourceRevision": "45f19da77cd7f52c217802746182e85943cfc023",
+  "nodeVersion": "v26.4.0",
+  "host": { "platform": "linux", "arch": "x64", "cpuCount": 4, "loadAvg1m": 0.87, "loadAvg5m": 1.1 },
+  "results": {
+    "single-seed": {
+      "cold": {
+        "summary": {
+          "sampleCount": 3,
+          "workerConfig": "maxWorkers=1 (pool=threads, vitest.long-horizon.config.ts)",
+          "cacheState": "cold",
+          "queueWaitMs": { "sampleCount": 3, "median": 0, "p95": 0, "max": 0 },
+          "processStartupMs": { "sampleCount": 3, "median": 2634.5, "p95": 2655.3, "max": 2655.3 },
+          "vitestImportAndSetupWallMs": { "sampleCount": 3, "median": 6300, "p95": 6520, "max": 6520 },
+          "activeTestsWallMs": { "sampleCount": 3, "median": 207900, "p95": 213170, "max": 213170 },
+          "nestedTransformMs": { "sampleCount": 3, "median": 4950, "p95": 5130, "max": 5130 },
+          "campaign": {
+            "workload": { "seed": "lh-explorer-small", "roundRange": { "start": 1, "end": 300 }, "units": { "start": 8, "end": 111, "median": 89, "max": 117 }, "cities": { "start": 8, "end": 21, "median": 20, "max": 21 } },
+            "worldgenMs": { "sampleCount": 3, "median": 85 },
+            "majorAIMs": { "sampleCount": 3, "median": 135842.4 },
+            "worldMs": { "sampleCount": 3, "median": 66555.6 },
+            "otherGameMs": { "sampleCount": 3, "median": 1630.8 },
+            "fixtureChecksMs": { "sampleCount": 3, "median": 2086.5 },
+            "observerMs": { "sampleCount": 3, "median": 1706.1 },
+            "reportingMs": { "sampleCount": 3, "median": 13.6 }
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+### Local baseline (#2444, revision `45f19da77c`, Node `v26.4.0`, 4-core Linux x64, 15.6 GiB RAM, 5m load 1.10–1.75)
+
+| Target | Cache | N | Worker config | Queue (med) | Startup (med) | Import/Setup (med; nested transform) | Tests (med) | Active Total (med / max) |
+| --- | --- | ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| `ai-fast` | cold | 3 | 2×1 workers (`pool=threads`, `--no-isolate`, `--experimental.fsModuleCache`) | 0.00 s | 2.73 s | 3.72 s (1.26 s) | 10.98 s | 17.37 s / 17.96 s |
+| `ai-fast` | warm | 3 | 2×1 workers (`pool=threads`, `--no-isolate`, `--experimental.fsModuleCache`) | 0.00 s | 2.69 s | 3.55 s (1.16 s) | 10.66 s | 16.87 s / 17.28 s |
+| `playability` | cold | 3 | `maxWorkers=1` (`pool=threads`) | 0.00 s | 2.61 s | 7.20 s (4.86 s) | 6.41 s | 16.23 s / 16.53 s |
+| `playability` | warm | 3 | `maxWorkers=1` (`pool=threads`) | 0.00 s | 2.57 s | 7.55 s (5.11 s) | 6.34 s | 16.67 s / 16.85 s |
+| `single-seed` (`lh-explorer-small`, 300 r) | cold | 3 | `maxWorkers=1` (`pool=threads`, `vitest.long-horizon.config.ts`) | 0.00 s | 2.63 s | 6.30 s (4.95 s) | 207.90 s | 216.80 s / 222.10 s |
+| `single-seed` (`lh-explorer-small`, 300 r) | warm | 3 | `maxWorkers=1` (`pool=threads`, `vitest.long-horizon.config.ts`) | 0.00 s | 2.68 s | 6.34 s (4.93 s) | 211.73 s | 221.12 s / 226.13 s |
+
+Inside `lh-explorer-small` (`rounds 1..300`, units `8 → 111` [median `89`, max `117`, `N=300`], cities `8 → 21` [median `20`, max `21`, `N=300`], `inGameInstrumentationActive=true`), cold median disjoint campaign phases sum to `207.93 s`:
+`worldgen` 85.0 ms, `snapshotRestore` 0 ms, `fixtureSetup` 0.2 ms, `majorAI` 135.84 s (65.3%), `world` 66.56 s (32.0%), `otherGame` 1.63 s (0.8%), `fixtureChecks` 2.09 s (1.0%), `observer` 1.71 s (0.8%), `saveReload` 0 ms, `postLoopChecks` 6.4 ms, `reporting` 13.6 ms.
+
+### Comparative budgets (diagnostic only — never asserted in gameplay tests)
+
+Targeted feedback and full workloads are budgeted separately (`AI_COMPARATIVE_TIMING_BUDGETS` in `tests/simulation/campaign-timings.ts`):
+
+| Category | Target ID | Diagnostic target | Scope |
+| --- | --- | ---: | --- |
+| Targeted feedback | `ai-fast-warm` | ≤ 15 s | Warm Layer 1 invariants + Layer 2 MicroBoard puzzles |
+| Targeted feedback | `ai-playability-warm` | ≤ 15 s | Warm focused AI playability regression (`tests/simulation/ai-playability.test.ts`) |
+| Targeted feedback | `campaign-window-replay-warm` | ≤ 22 s | #2445 early/mid/late 3×5-round windows including startup, restore and checks (≥ 10× faster than full 300-round seed) |
+| Full workload | `single-full-seed-300r` | ≤ 240 s | Uninterrupted 300-round single-seed campaign on 1 worker |
+| Full workload | `ci-critical-path-5-shards` | ≤ 240 s | Median slowest shard over ≥ 3 successful `main` CI runs with all 5 shards |
+
+### CI test time (#1934, #2444)
+
+CI test time is measured from CI's own shard evidence, never a local run. Download at least three successful `main`
+runs with **all five shards** (`test-suite-shard-a`, `b`, `c`, `d`, `corpus`):
+
+```sh
+gh run download <id> -p 'test-suite-shard-*-evidence' -D <dir>/<id>
+CI_TEST_TIMES_DIR=<dir> ./scripts/run-with-mise.sh yarn vitest run tests/scripts/ci-test-times.test.ts
+```
+
+It validates `>= 3` runs and all 5 shards (`validateCIRunsForComparison`) and writes `.verification/ci-test-times.json`:
+the critical path (each run's slowest shard, median over runs), per-shard merged file wall time vs worker-summed file
+time and startup/overhead (overlapping worker intervals merged via `mergeTimeIntervals`), per-directory totals
+(`byDirectory`), and the retained historic regex classifier (`createAIRoundClassifier`) alongside its documented
+limitations and code-aware audit (`createAIRoundAuditClassifier`). Reclassification alone changes zero total work and
+zero critical-path time (`compareCITestTimeSummaries` flags `reclassificationOnly: true` and reports `0 s` saved).
+
+Baseline over three successful `main` runs (`52545021702`, `52546252425`, `52549300067`, all 5 shards, `N=3`):
+- **Critical path (slowest shard median)**: `238.9 s` (`249.0 s` shard-d, `238.9 s` shard-b, `174.3 s` shard-b).
+- **Per-shard medians (elapsed / merged file wall / worker-summed files / startup+overhead)**:
+  `shard-a` 146.2 s / 114.0 s / 234.3 s / 32.1 s; `shard-b` 174.3 s / 144.2 s / 295.3 s / 30.2 s;
+  `shard-c` 192.7 s / 172.0 s / 366.1 s / 20.7 s; `shard-d` 238.6 s / 212.8 s / 483.3 s / 25.8 s;
+  `shard-corpus` 37.7 s / 26.1 s / 26.1 s / 11.6 s.
+- **All tests (summed per-file medians across 1,072 files)**: `1,404.3 s` — top directories: `tests/systems` 399.2 s
+  (354 files), `tests/adapters` 171.2 s (254), `tests/application` 132.1 s (106), `tests/scripts` 119.7 s (36),
+  `tests/engine/ai` 114.1 s (101), `tests/storage` 96.4 s (21), `tests/app` 73.5 s (3), `tests/engine` 58.9 s (33),
+  `tests/simulation` 48.5 s (19).
+- **Historic classifier**: `230` files, `670.0 s` (`47.7%`). Audit identifies `11` false positives (`40.9 s`) — led by
+  `tests/domain/world/start-viability.queries.test.ts` (`21.2 s`, `setup-only-fixture-import`) and
+  `tests/application/architecture-boundaries.test.ts` (`15.2 s`, `string-or-comment-only`) — leaving `219` strict files
+  (`629.2 s`, `44.8%`). That `40.9 s` difference is classification-only and saves `0.0 s` of test execution.
 
 ## The round that failed (#2310)
 
