@@ -18,7 +18,7 @@ import {
   getSocialMediaRivalProjectDetails,
   isLegendaryWonderVisibleToPlayer,
   type LegendaryWonderRivalIntelSummary,
-} from '@/systems/legendary-wonder-intel-presentation';
+} from '@/domain/wonders';
 import {
   getKnownRivalLegendaryLandmarkPreviewForWonder,
   getLegendaryLandmarkPreviewViewForCity,

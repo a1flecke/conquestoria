@@ -43,7 +43,7 @@ export {
 } from '@/systems/unit-movement-validation';
 import { visitVillage } from '@/systems/village-system';
 import { createSimulationRng } from '@/kernel/simulation-rng';
-import { processWonderDiscovery } from '@/systems/wonder-system';
+import { processWonderDiscovery } from '@/domain/wonders';
 import { isNavalTransportUnit, syncTransportCargoPositions } from '@/systems/transport-system';
 import { syncCarrierBasedAircraft } from '@/systems/air-base-state';
 import { settleTechsCompletedSince } from '@/domain/cities';

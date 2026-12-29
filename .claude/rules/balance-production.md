@@ -7,7 +7,7 @@ paths:
   - "src/domain/cities/city-production-cost.queries.ts"
   - "src/domain/production/**"
   - "src/domain/research/era-resolution.queries.ts"
-  - "src/systems/legendary-wonder-system.ts"
+  - "src/domain/wonders/wonder-race.turn.ts"
   - "src/systems/diplomacy-actions.ts"
   - "src/engine/ai/ai-treasury.ts"
   - "tests/domain/cities/city-production-cost.queries.test.ts"
@@ -44,7 +44,7 @@ limit (the pre-#1426 3d-printing rule held 1136 after 8 turns of re-queued cheap
 the cap bounds every lump and every carry to a one-turn head start. The rate stays below idle conversion's 1:1, and a
 round trip through rush-buy (2.5 gold per production) returns 10%, so it is never a production engine.
 
-**Exceptions, deliberately:** a legendary wonder completes in `legendary-wonder-system.ts` and keeps nothing (the
+**Exceptions, deliberately:** a legendary wonder completes in `wonder-race.turn.ts` and keeps nothing (the
 preview says its surplus is lost); a rush-buy completion pays exactly what remains and carries nothing. Changing the
 active item still erases stored progress (`production-queue.commands.ts`), with the existing warning.
 

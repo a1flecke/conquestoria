@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import { hexKey } from '@/kernel/hex-utils';
 import { getWonderCodexViewModel } from '@/application/view-models/wonders/codex/presentation';
-import { isLegendaryWonderVisibleToPlayer } from '@/systems/legendary-wonder-intel-presentation';
+import { isLegendaryWonderVisibleToPlayer } from '@/domain/wonders/rival-intel.view';
 import { makeLegendaryWonderFixture } from '../../../../systems/helpers/legendary-wonder-fixture';
 import { owned } from '../../../../helpers/owned-state';
 

@@ -1,4 +1,5 @@
-import type { GameMap, HexCoord } from '@/core/types';
+import type { GameMap } from '@/domain/world';
+import type { HexCoord } from '@/kernel/hex';
 import { copyObjectiveTarget } from '@/domain/civs';
 import type { KnownMap } from '@/domain/visibility';
 import type { AIObjectiveTarget, AIPlanReason, AIStrategicObjective, AIStrategicRole, AITarget } from '@/core/types/ai';

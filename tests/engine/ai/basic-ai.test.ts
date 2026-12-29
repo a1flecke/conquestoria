@@ -35,7 +35,7 @@ import { hexDistance } from '@/kernel/deterministic-hex-plane';
 import { setMinorCivWarState } from '@/systems/minor-civ-actions';
 import { declareMajorWar, makeMajorPeace } from '@/systems/diplomacy-war';
 import { resourceGoodId } from '@/domain/resources/trade-goods.catalog';
-import { tickLegendaryWonderProjects } from '@/systems/legendary-wonder-system';
+import { tickLegendaryWonderProjects } from '@/domain/wonders/wonder-race.turn';
 import { createUnit, resetUnitTurn } from '@/systems/unit-lifecycle';
 import { removeUnits } from '@/systems/unit-removal-system';
 

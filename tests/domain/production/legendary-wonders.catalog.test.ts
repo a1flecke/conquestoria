@@ -268,7 +268,7 @@ describe('legendary wonder definitions', () => {
 
   it('quest step descriptions do not imply a special route mechanic that does not exist (#432)', () => {
     // Both complete-pilgrimage-route and complete-sacred-route evaluate identically to
-    // any other generic trade_route step (legendary-wonder-system.ts:204-206) — the
+    // any other generic trade_route step (`quest-progress.queries.ts`) — the
     // flavor text must not claim otherwise.
     for (const definition of getLegendaryWonderDefinitions()) {
       for (const step of definition.questSteps) {

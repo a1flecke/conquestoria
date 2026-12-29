@@ -1,5 +1,7 @@
 import { requireIndex } from '@/kernel/record-entry';
-import type { PersonalityTraits, Tech, HexCoord } from '@/core/types';
+import type { PersonalityTraits } from '@/domain/civs';
+import type { Tech } from '@/domain/research';
+import type { HexCoord } from '@/kernel/hex';
 import { weightTechChoice, weightProductionChoice } from './ai-personality';
 import { NATIONAL_INTENT_POSTURE } from './ai-national-intent-posture';
 

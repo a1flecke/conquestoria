@@ -19,7 +19,7 @@ import type { CityPanelView, VictoryProgressSection } from '@/application/panel-
 import { projectLegacyVictoryHubForViewer } from '@/systems/legacy-victory-presentation';
 import { projectDominationProgressForViewer } from '@/systems/domination-presentation';
 import { executeStrategicLaunch } from '@/systems/strategic-launch-execution-system';
-import { initializeLegendaryWonderProjectsForCity, startLegendaryWonderBuild } from '@/systems/legendary-wonder-system';
+import { initializeLegendaryWonderProjectsForCity, startLegendaryWonderBuild } from '@/domain/wonders';
 import { chooseCircularManufacturingMaterial, getProductionDisplayName, TRAINABLE_UNITS } from '@/domain/production';
 import {
   assignCityFocus,

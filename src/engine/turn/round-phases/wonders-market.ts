@@ -1,8 +1,7 @@
 import { workingStateOf } from '@/core/working-state';
 import type { GameState } from '@/core/types';
-import { processWonderEffects } from '@/systems/wonder-system';
+import { processWonderEffects, reconcileLegendaryWonderAvailability, tickLegendaryWonderProjects } from '@/domain/wonders';
 import { createSimulationRng } from '@/kernel/simulation-rng';
-import { reconcileLegendaryWonderAvailability, tickLegendaryWonderProjects } from '@/systems/legendary-wonder-system';
 import type { RoundPhase, RoundPhaseContext } from './types';
 
 /**

@@ -1,6 +1,8 @@
 import type { Draft } from '@/kernel/immutability';
 import { requireIndex } from '@/kernel/record-entry';
-import type { GameMap, HexTile, HexCoord, ResourceType } from '@/core/types';
+import type { GameMap, HexTile } from '@/domain/world';
+import type { HexCoord } from '@/kernel/hex';
+import type { ResourceType } from '@/core/types/resources';
 import { tagLandmassRegions, generateRivers, applyRiversToMap } from '@/domain/world';
 import { generateBaseTerrain, findStartPositions, placeResources } from './map-generator';
 import { createRng } from '@/kernel/deterministic-rng';

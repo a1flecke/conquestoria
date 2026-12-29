@@ -13,7 +13,8 @@
  * legitimate cross-use-case openers through `PanelActionsCrossCalls` (the
  * groups never import each other).
  */
-import type { City, HexCoord } from '@/core/types';
+import type { City } from '@/domain/cities';
+import type { HexCoord } from '@/kernel/hex';
 import { createCityPanelActionsController, type CityPanelActionsController } from './city-panel-actions-controller';
 import { createKnowledgePanelActionsController } from './knowledge-panel-actions-controller';
 import { createDiplomacyTradePanelActionsController } from './diplomacy-trade-panel-actions-controller';

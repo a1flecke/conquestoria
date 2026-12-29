@@ -1,7 +1,7 @@
 ---
 paths:
   - "src/domain/production/*wonder*"
-  - "src/systems/*wonder*"
+  - "src/domain/wonders/**"
   - "src/domain/world/natural-wonders*"
   - "src/application/view-models/wonders/**"
   - "src/domain/cities/territory*.ts"

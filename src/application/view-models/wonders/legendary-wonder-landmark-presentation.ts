@@ -1,8 +1,7 @@
 import type { City, GameState } from '@/core/types';
 import { getLegendaryWonderDefinition } from '@/domain/production';
-import { getLegendaryWonderIntelForViewer } from '@/systems/legendary-wonder-intel';
+import { getLegendaryWonderHostLocationIntelForViewer, getLegendaryWonderIntelForViewer } from '@/domain/wonders';
 import { getLegendaryWonderLandmarkMetadata } from '@/application/view-models/wonders/legendary-wonder-landmark-catalog';
-import { getLegendaryWonderHostLocationIntelForViewer } from '@/systems/legendary-wonder-intel-presentation';
 import type { LegendaryWonderLandmarkView } from '@/application/view-models/wonders/legendary-wonder-landmark-types';
 import { clamp } from '@/kernel/compare';
 

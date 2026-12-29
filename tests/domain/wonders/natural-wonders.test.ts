@@ -1,8 +1,11 @@
 import type { WorkingState } from '@/core/working-state';
 import type { Draft } from '@/kernel/immutability';
-import { fixtureValue } from '../helpers/fixture-value';
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
-import { placeWonders, processWonderDiscovery, processWonderEffects, getWonderCombatBonus } from '@/systems/wonder-system';
+import { placeWonders } from '@/domain/wonders/natural-wonder-placement.commands';
+import { processWonderDiscovery } from '@/domain/wonders/natural-wonder-discovery.commands';
+import { processWonderEffects } from '@/domain/wonders/natural-wonder-effects.turn';
+import { getWonderCombatBonus } from '@/domain/wonders/natural-wonder-combat.queries';
 import { generateMap, findStartPositions } from '@/engine/worldgen/map-generator';
 import { hexKey } from '@/kernel/hex-utils';
 import { hexNeighbors, wrappedHexDistance } from '@/kernel/deterministic-hex-plane';
@@ -10,7 +13,7 @@ import { calculateCityYields } from '@/domain/cities/city-yields.queries';
 import { foundCity } from '@/domain/cities/city-founding.commands';
 import { createNewGame } from '@/engine/setup/game-state';
 import type { GameMap, HexTile } from '@/core/types';
-import { owned, ownedFirst } from '../helpers/owned-state';
+import { owned, ownedFirst } from '../../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 

@@ -5,7 +5,7 @@ import { requireIndex } from '@/kernel/record-entry';
 // `first_satellite_launch`); this file only adds the one thing the national
 // project system doesn't already do on its own: deciding who wins when
 // several civs can each complete the SAME globally-unique building, and
-// standing the losers down (mirroring legendary-wonder-system.ts's own
+// standing the losers down (mirroring the wonder race's own
 // first-discoverer convention for an identical problem).
 //
 // Everything else is derived live from canonical state, never snapshotted

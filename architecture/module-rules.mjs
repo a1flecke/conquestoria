@@ -186,7 +186,7 @@ export const MODULE_RULES = [
     id: 'renderer-reads-resources-from-the-catalog',
     kind: 'forbidden-import',
     from: 'src/adapters/renderer/**',
-    to: [...TRADE_MODULES, `${S}/trade-route-classification`, `${S}/quest-aware-trade-system`],
+    to: [...TRADE_MODULES, `${S}/quest-aware-trade-system`],
     why: 'The map renderer needs resource icons and reveal techs, which are catalog data; it must not depend on any trade logic module to get them (the pre-#1249 system barrel did exactly that).',
   },
   {
@@ -308,8 +308,7 @@ export const MODULE_RULES = [
     id: 'defense-strength-is-a-closed-leaf',
     kind: 'allowed-imports',
     from: `${S}/combat-defense-strength`,
-    allowed: ['src/core/types', 'src/kernel/hex-utils', 'src/domain/roster/index', `${S}/wonder-system`],
-    pendingAllowed: ['src/domain/wonders/index'],
+    allowed: ['src/core/types', 'src/kernel/hex-utils', 'src/domain/roster/index', 'src/domain/wonders/index'],
     why: 'Defender strength and defender selection are read by targeting, the renderer, input and the barbarian turn; the leaf may know units, tiles and wonders but never the resolver, rewards or any executor.',
   },
 

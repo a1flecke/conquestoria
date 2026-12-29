@@ -16,7 +16,7 @@ import {
 } from '@/systems/civilization-elimination-system';
 import { getCivilizationLiveness, requireMajorCiv, resolveCivDefinition, withCity, withMajorCiv } from '@/domain/civs';
 import { hexKey } from '@/kernel/hex-utils';
-import { initializeLegendaryWonderProjectsForCity } from '@/systems/legendary-wonder-system';
+import { initializeLegendaryWonderProjectsForCity } from '@/domain/wonders';
 import { getFoundingBonusProduction } from '@/domain/research';
 import { removeUnits } from '@/systems/unit-removal-system';
 import { findPath } from '@/systems/unit-pathfinding';

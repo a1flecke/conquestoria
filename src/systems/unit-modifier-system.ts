@@ -14,7 +14,7 @@ import { getPromotionHealBonus, getPromotionStrength, type PromotionSituation } 
 import { getLocalCityHealingBonus } from '@/domain/production';
 import { getRestAvailability } from './supply-combat';
 import { getActiveNationalProjectsForCiv } from '@/domain/cities';
-import { getTacticalFortOccupantHealingBonus } from './legendary-wonder-tactical-effects';
+import { getTacticalFortOccupantHealingBonus } from '@/domain/wonders';
 import { resolveCivDefinition } from '@/domain/civs';
 
 export interface ActiveNationalProject {

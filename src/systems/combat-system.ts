@@ -14,7 +14,7 @@ import { getLegacyAccordDefenseMultiplier } from './legacy-victory-rewards';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { isUnitConcealedFrom, isVisible } from '@/domain/visibility';
 import { COMBAT_EXCHANGE_RULES, getVeterancyCombatModifier, isMilitaryUnitType, UNIT_DEFINITIONS } from '@/domain/roster';
-import { getWonderCombatBonus } from './wonder-system';
+import { getWonderCombatBonus } from '@/domain/wonders';
 import { getTerrainDefenseBonus, getUnitCombatStrength } from './combat-defense-strength';
 import { getRiverDefensePenalty, isRiverBetween } from '@/domain/world';
 import type { ModifierPart } from './unit-modifier-system';

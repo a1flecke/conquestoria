@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { City, GameMap, GameState, HexTile } from '@/core/types';
 import { getForeignFaithPressure } from '@/systems/religion-loyalty-system';
 import { getCrisisFlavor } from '@/systems/crisis-flavor-definitions';
-import { processWonderEffects } from '@/systems/wonder-system';
+import { processWonderEffects } from '@/domain/wonders/natural-wonder-effects.turn';
 
 /**
  * Three rules that look at a tile's neighbours, each checked on a 10-wide map with the relevant tile at q 0 and

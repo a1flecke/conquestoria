@@ -1,7 +1,7 @@
 import type { GameState } from '@/core/types';
 import { normalizeOpponentAIState } from '@/engine/ai/opponent-ai-state';
 import { emitCivilizationLivenessTransitions, reconcileCivilizationLiveness } from '@/systems/civilization-elimination-system';
-import { initializeLegendaryWonderProjectsForAllCities } from '@/systems/legendary-wonder-system';
+import { initializeLegendaryWonderProjectsForAllCities } from '@/domain/wonders';
 import type { RoundPhase, RoundPhaseContext } from './types';
 
 /**

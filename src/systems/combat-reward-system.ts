@@ -33,7 +33,7 @@ import { syncTransportCargoPositions } from '@/systems/transport-system';
 import { recordBeastSlain, type BeastSlainPayload } from '@/systems/beast-system';
 import { baseVeterancyExperience, generalProgressExperience } from '@/systems/combat-experience';
 import { getPendingPromotionCount } from '@/systems/unit-promotions';
-import { appendLegendaryWonderMilitaryFacts } from '@/systems/legendary-wonder-history';
+import { appendLegendaryWonderMilitaryFacts } from '@/domain/wonders';
 import { withNewOwner } from './unit-trained-movement-bonus';
 import {
   emitCivilizationLivenessTransitions,

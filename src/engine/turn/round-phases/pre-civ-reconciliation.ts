@@ -3,7 +3,7 @@ import { emitCivilizationLivenessTransitions, reconcileCivilizationLiveness } fr
 import { tickOccupiedCities } from '@/domain/cities';
 import { applyCrisisResponses } from '@/engine/ai/ai-crisis-response';
 import { resolveWorldPressureFlags } from '@/domain/civs';
-import { reconcileLegendaryWonderAvailability } from '@/systems/legendary-wonder-system';
+import { reconcileLegendaryWonderAvailability } from '@/domain/wonders';
 import type { RoundPhase, RoundPhaseContext } from './types';
 
 /**

@@ -15,7 +15,7 @@ import { resolveLandSupplyCombatPenalty } from './supply-combat';
 import { getNavalOperationsCombatPenalty } from './naval-endurance';
 import { getAirReadinessCombatPenalty } from './air-readiness';
 import { resolveLastStandDefenseBonus } from './great-general-abilities';
-import { getTacticalAdjacentCitadelDefense } from './legendary-wonder-tactical-effects';
+import { getTacticalAdjacentCitadelDefense } from '@/domain/wonders';
 
 export interface CombatContextOptions {
   amphibiousAssault?: boolean;

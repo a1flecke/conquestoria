@@ -1,21 +1,20 @@
-import { fixtureValue } from '../helpers/fixture-value';
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import type { LegendaryWonderDefinition } from '@/domain/production/legendary-wonders.types';
 import { hexKey } from '@/kernel/hex-utils';
 import { mapNeighbors } from '@/kernel/hex-utils';
 import { createUnit } from '@/systems/unit-lifecycle';
+import { applyLegendaryWonderTrainingEffects, claimTacticalFirstOwnerTurnInterception } from '@/domain/wonders/tactical-effects.commands';
 import {
-  applyLegendaryWonderTrainingEffects,
-  getTacticalFortOccupantHealingBonus,
-  getTacticalAdjacentCitadelDefense,
-  getTacticalSamRadius,
-  claimTacticalFirstOwnerTurnInterception,
   getCompletedLegendaryWonderTacticalEffects,
   getLegendaryWonderTacticalEffectAiValue,
+  getTacticalAdjacentCitadelDefense,
+  getTacticalFortOccupantHealingBonus,
+  getTacticalSamRadius,
   getTacticalWonderAiValue,
-} from '@/systems/legendary-wonder-tactical-effects';
-import { owned } from '../helpers/owned-state';
+} from '@/domain/wonders/tactical-effects.queries';
+import { owned } from '../../helpers/owned-state';
 
 const definitions: LegendaryWonderDefinition[] = [{
   id: 'test-wonder', name: 'Test Wonder', era: 3, productionCost: 1,

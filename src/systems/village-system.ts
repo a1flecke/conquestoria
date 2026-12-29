@@ -9,7 +9,7 @@ import { buildUnitOccupancy, getUnitIdsAtCoord } from './unit-occupancy';
 import { getBlockingMapEntityKeysForOwner } from './unit-movement-legality';
 import { applyResearchBonus, getEffectiveTechCost, TECH_TREE } from '@/domain/research';
 import { createRng } from '@/kernel/deterministic-rng';
-import { recordLegendaryWonderDiscoverySite } from './legendary-wonder-history';
+import { recordLegendaryWonderDiscoverySite } from '@/domain/wonders';
 import { createUnitForCiv } from './unit-trained-movement-bonus';
 
 const VILLAGE_COUNTS = { small: 8, medium: 12, large: 20 } as const;

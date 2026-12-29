@@ -1,36 +1,33 @@
 import { workingStateOf } from '@/core/working-state';
 import { draftOf } from '@/kernel/immutability';
-import { fixtureValue } from '../helpers/fixture-value';
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import type { GameState, LegendaryWonderProject } from '@/core/types';
 import {
   initializeLegendaryWonderProjectsForAllCities,
   initializeLegendaryWonderProjectsForCity,
-  getEligibleLegendaryWonders,
-  getLegendaryWonderEligibility,
-  getLegendaryWonderCityYieldBonus,
-  getLegendaryWonderCivYieldBonus,
-  getLegendaryWonderProjectDefinition,
-  getReachableLegendaryWonderProjects,
-  getResearchCountProgress,
-  unlockLegendaryWonderProject,
+} from '@/domain/wonders/project-seeding.commands';
+import { getEligibleLegendaryWonders, getReachableLegendaryWonderProjects } from '@/domain/wonders/buildable-wonders.rules';
+import { getLegendaryWonderEligibility } from '@/domain/wonders/eligibility.queries';
+import { getLegendaryWonderCityYieldBonus, getLegendaryWonderCivYieldBonus } from '@/domain/wonders/wonder-yields.queries';
+import { getLegendaryWonderProjectDefinition } from '@/domain/wonders/project-table.queries';
+import { getResearchCountProgress } from '@/domain/wonders/research-count.queries';
+import {
   loseLegendaryWonderRace,
-  startLegendaryWonderBuild,
   scrapLegendaryWonderConstruction,
-  reconcileLegendaryWonderAvailability,
-  tickLegendaryWonderProjects,
-} from '@/systems/legendary-wonder-system';
+  startLegendaryWonderBuild,
+  unlockLegendaryWonderProject,
+} from '@/domain/wonders/construction.commands';
+import { reconcileLegendaryWonderAvailability } from '@/domain/wonders/availability.turn';
+import { tickLegendaryWonderProjects } from '@/domain/wonders/wonder-race.turn';
 import { EventBus } from '@/kernel/event-bus';
 import { createEspionageCivState, processEspionageTurn } from '@/systems/espionage-system';
-import {
-  getLegendaryWonderIntelForViewer,
-  recordLegendaryWonderIntel,
-  sanitizeLegendaryWonderIntel,
-} from '@/systems/legendary-wonder-intel';
-import { makeLegendaryWonderFixture } from './helpers/legendary-wonder-fixture';
+import { getLegendaryWonderIntelForViewer, sanitizeLegendaryWonderIntel } from '@/domain/wonders/wonder-intel.queries';
+import { recordLegendaryWonderIntel } from '@/domain/wonders/wonder-intel.commands';
+import { makeLegendaryWonderFixture } from '../../systems/helpers/legendary-wonder-fixture';
 import { getLegendaryWonderDefinition } from '@/domain/production/legendary-wonders.queries';
 import { startResearch } from '@/domain/research/research.commands';
-import { owned } from '../helpers/owned-state';
+import { owned } from '../../helpers/owned-state';
 
 describe('legendary-wonder-system', () => {
   it('requires Open Intelligence Commons safety institutes in two distinct cities', () => {
@@ -1754,7 +1751,7 @@ describe('legendary-wonder-system — one index for every city (#1934)', () => {
   });
 
   it('sanitizes non-finite owner gold when refunding a cancelled legendary wonder project', async () => {
-    const { scrapLegendaryWonderConstruction } = await import('@/systems/legendary-wonder-system');
+    const { scrapLegendaryWonderConstruction } = await import('@/domain/wonders/construction.commands');
     const state = makeLegendaryWonderFixture({ oracleStepsCompleted: 2 });
     const projectId = Object.keys(state.legendaryWonderProjects ?? {}).find(id => id.includes('oracle-of-delphi'))!;
     owned(state.legendaryWonderProjects, projectId).phase = 'building';
@@ -1768,7 +1765,7 @@ describe('legendary-wonder-system — one index for every city (#1934)', () => {
   });
 
   it('sanitizes non-finite questBaselines in getResearchCountProgress', async () => {
-    const { getResearchCountProgress } = await import('@/systems/legendary-wonder-system');
+    const { getResearchCountProgress } = await import('@/domain/wonders/research-count.queries');
     const state = makeLegendaryWonderFixture({ completedTechs: ['writing'] });
     const project = {
       wonderId: 'oracle-of-delphi',

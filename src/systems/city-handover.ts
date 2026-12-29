@@ -1,7 +1,7 @@
 import type { GameState } from '@/core/types';
 import { withCity, withMajorCiv } from '@/domain/civs';
 import { withdrawOwnSpiesFromCity } from './spy-city-transitions';
-import { transferLegendaryWondersForCity } from './legendary-wonder-ownership';
+import { transferLegendaryWondersForCity } from '@/domain/wonders';
 import { beginCityMaterialOccurrence } from '@/domain/production';
 import { getReservedNationalProjectKeys } from '@/domain/cities';
 

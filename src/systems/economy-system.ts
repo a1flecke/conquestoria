@@ -33,7 +33,7 @@ import {
 import { BUILDINGS, getCityMaterialProjection, getTrainableUnit, type MaterialFundingRow, TRAINABLE_UNITS } from '@/domain/production';
 import { isSpyUnitType, UNIT_DEFINITIONS } from '@/domain/roster';
 import { TECH_TREE } from '@/domain/research';
-import { getLegendaryWonderCityYieldBonus, getLegendaryWonderCivYieldBonus } from './legendary-wonder-system';
+import { getLegendaryWonderCityYieldBonus, getLegendaryWonderCivYieldBonus } from '@/domain/wonders';
 import { processTradeRouteIncome } from './trade-route-economy';
 import { getClaimedTrophyGoldPerTurn } from './beast-system';
 import { getReligionTithesGold } from './religion-system';

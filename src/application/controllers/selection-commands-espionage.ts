@@ -2,7 +2,7 @@
  * Espionage commands: disguise, infiltrate, embed (#1222; unit removal via removeUnits) (#1243), split out of `selection-unit-commands.ts`.
  * Callbacks are moved verbatim; each reaches selection through the `SelectionCore` handle.
  */
-import type { UnitType } from '@/core/types';
+import type { UnitType } from '@/core/types/unit-type';
 import { setDisguise, attemptInfiltration, getInfiltrationSuccessChance, resolveMissionResult, embedSpy } from '@/systems/espionage-system';
 import { removeUnits } from '@/systems/unit-removal-system';
 import { seeTilesWithOtherEyes } from '@/domain/visibility';

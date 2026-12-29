@@ -18,8 +18,7 @@ import {
   isCityProductionLocked,
   normalizeWorkedTilesForCity,
 } from '@/domain/cities';
-import { getLegendaryWonderCivYieldBonus } from './legendary-wonder-system';
-import { getLegendaryWonderCityYieldBonus } from './legendary-wonder-system';
+import { getLegendaryWonderCityYieldBonus, getLegendaryWonderCivYieldBonus } from '@/domain/wonders';
 import { getNetworkCityYieldBonus, getNetworkPlanDefinition } from '@/domain/networks';
 import { requireIndex } from '@/kernel/record-entry';
 import { getCrisisYieldMultiplier } from './crisis-system';

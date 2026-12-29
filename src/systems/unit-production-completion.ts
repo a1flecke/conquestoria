@@ -7,7 +7,7 @@ import { baseNewAirUnit, canCompleteAirUnitProduction } from '@/systems/air-oper
 import { requireMajorCiv, resolveCivDefinition, withMajorCiv, withUnit } from '@/domain/civs';
 import { createSpyFromUnit } from '@/systems/espionage-spy-lifecycle';
 import { isSpyUnitType, UNIT_CLASS_BY_TYPE, UNIT_DEFINITIONS } from '@/domain/roster';
-import { applyLegendaryWonderTrainingEffects } from '@/systems/legendary-wonder-tactical-effects';
+import { applyLegendaryWonderTrainingEffects } from '@/domain/wonders';
 import { MISSIONARY_BASE_CHARGES, MISSIONARY_ZEAL_CHARGES } from '@/systems/religion-definitions';
 import { consumeRecoveredHarnesses } from '@/systems/rogue-elephant-host-system';
 import { consumeHerdingInsight } from '@/systems/stampede-system';

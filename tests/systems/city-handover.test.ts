@@ -138,7 +138,7 @@ describe('handOverCity (#1934)', () => {
       return entry.isDirectory() ? walk(full) : /\.tsx?$/.test(entry.name) ? [full] : [];
     });
     const importers = walk(srcRoot)
-      .filter(file => /from\s+['"](?:@\/systems\/|\.\/)legendary-wonder-ownership['"]/.test(readFileSync(file, 'utf8')))
+      .filter(file => !file.includes('/domain/wonders/') && /\btransferLegendaryWondersForCity\b/.test(readFileSync(file, 'utf8')))
       .map(file => file.slice(srcRoot.length + 1))
       .sort();
     expect(importers).toEqual(['systems/city-handover.ts']);

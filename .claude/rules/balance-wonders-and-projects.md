@@ -2,7 +2,7 @@
 paths:
   - "src/domain/production/legendary-wonders.*.ts"
   - "src/domain/world/natural-wonders*"
-  - "src/systems/legendary-wonder-system.ts"
+  - "src/domain/wonders/**"
   - "src/systems/national-project*"
   - "src/domain/production/buildings.catalog.ts"
   - "src/domain/production/production-cost.queries.ts"

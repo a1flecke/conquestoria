@@ -1,16 +1,27 @@
 import type { GameState, TradeRoute } from '@/core/types';
 import { mapDistance } from '@/kernel/hex-utils';
 
-function isCityCoastal(state: GameState, cityId: string): boolean {
+/** Any owned tile counts, unlike `isCityCoastal` in `@/domain/cities`, which reads only the centre and its neighbours. */
+function cityOwnsSeaTile(state: GameState, cityId: string): boolean {
+  return state.cities[cityId]?.ownedTiles.some(coord => {
+    const tile = state.map.tiles[`${coord.q},${coord.r}`];
+    return tile?.terrain === 'coast' || tile?.terrain === 'ocean';
+  }) ?? false;
+}
+
+export function hasCityRequirement(state: GameState, cityId: string, requirement: 'river' | 'coastal' | 'any'): boolean {
   const city = state.cities[cityId];
   if (!city) {
     return false;
   }
 
-  return city.ownedTiles.some(coord => {
-    const tile = state.map.tiles[`${coord.q},${coord.r}`];
-    return tile?.terrain === 'coast' || tile?.terrain === 'ocean';
-  });
+  if (requirement === 'river') {
+    return city.ownedTiles.some(coord => state.map.tiles[`${coord.q},${coord.r}`]?.hasRiver);
+  }
+  if (requirement === 'coastal') {
+    return cityOwnsSeaTile(state, cityId);
+  }
+  return true;
 }
 
 function getRouteDistance(state: GameState, route: TradeRoute): number {
@@ -33,8 +44,8 @@ export function routeMatchesLegendaryWonderRequirement(
     return true;
   }
 
-  const fromCoastal = isCityCoastal(state, route.fromCityId);
-  const toCoastal = isCityCoastal(state, route.toCityId);
+  const fromCoastal = cityOwnsSeaTile(state, route.fromCityId);
+  const toCoastal = cityOwnsSeaTile(state, route.toCityId);
   const coastalRoute = fromCoastal || toCoastal;
 
   if (requirement === 'coastal') {

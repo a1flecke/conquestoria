@@ -1,13 +1,9 @@
-import { fixtureValue } from '../helpers/fixture-value';
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
-import {
-  appendLegendaryWonderMilitaryFacts,
-  appendLegendaryWonderNetworkPlanResolutions,
-  getCurrentCombatRoleFielding,
-  getLegendaryWonderMilitaryQuestProgress,
-} from '@/systems/legendary-wonder-history';
-import { ownedAutonomy } from '../helpers/owned-state';
+import { appendLegendaryWonderMilitaryFacts, appendLegendaryWonderNetworkPlanResolutions } from '@/domain/wonders/wonder-history.commands';
+import { getCurrentCombatRoleFielding, getLegendaryWonderMilitaryQuestProgress } from '@/domain/wonders/wonder-history.queries';
+import { ownedAutonomy } from '../../helpers/owned-state';
 
 describe('legendary-wonder history', () => {
   it('appends supplied owner-turn resolution facts once while preserving the host city', () => {

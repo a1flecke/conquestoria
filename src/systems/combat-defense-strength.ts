@@ -6,7 +6,7 @@
 import type { GameMap, Unit } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { getWonderCombatBonus } from './wonder-system';
+import { getWonderCombatBonus } from '@/domain/wonders';
 
 export function getTerrainDefenseBonus(terrain: string): number {
   const bonuses: Record<string, number> = {

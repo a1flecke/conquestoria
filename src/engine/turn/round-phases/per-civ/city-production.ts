@@ -21,7 +21,7 @@ import {
 import { canCompleteAirUnitProduction } from '@/systems/air-operations-system';
 import { getNetworkCityYieldBonus } from '@/domain/networks';
 import { getCrisisYieldMultiplier } from '@/systems/crisis-system';
-import { getLegendaryWonderCityYieldBonus } from '@/systems/legendary-wonder-system';
+import { getLegendaryWonderCityYieldBonus } from '@/domain/wonders';
 import {
   beginCityMaterialOccurrence,
   consumeCityMaterialCommitment,

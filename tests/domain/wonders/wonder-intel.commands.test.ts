@@ -1,18 +1,17 @@
 import type { WorkingState } from '@/core/working-state';
-import { owned } from '../helpers/owned-state';
-import { fixtureValue } from '../helpers/fixture-value';
+import { owned } from '../../helpers/owned-state';
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { getLegendaryWonderRivalIntelSummariesForViewer } from '@/systems/legendary-wonder-intel-presentation';
-import { expectViewerSafety, type ViewerSurface } from '../helpers/viewer-safety';
+import { getLegendaryWonderRivalIntelSummariesForViewer } from '@/domain/wonders/rival-intel.view';
+import { expectViewerSafety, type ViewerSurface } from '../../helpers/viewer-safety';
 import {
-  createStartedLegendaryWonderIntelEntry,
   createHostLocationLegendaryWonderIntelEntry,
-  getLegendaryWonderIntelForViewer,
+  createStartedLegendaryWonderIntelEntry,
   recordKnownHumanLegendaryWonderCompletionIntel,
   recordLegendaryWonderIntel,
-  sanitizeLegendaryWonderIntel,
-} from '@/systems/legendary-wonder-intel';
-import { makeLegendaryWonderFixture } from './helpers/legendary-wonder-fixture';
+} from '@/domain/wonders/wonder-intel.commands';
+import { getLegendaryWonderIntelForViewer, sanitizeLegendaryWonderIntel } from '@/domain/wonders/wonder-intel.queries';
+import { makeLegendaryWonderFixture } from '../../systems/helpers/legendary-wonder-fixture';
 
 describe('legendary-wonder-intel host-location records', () => {
   it('normalizes host-location records with stored coordinate snapshots', () => {

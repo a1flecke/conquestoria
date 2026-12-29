@@ -11,7 +11,7 @@ These came out of MR10 (#469), where four legendary wonders had `requiredTechs` 
 
 ## Legendary Wonder Gating
 
-- **Tech era must not exceed wonder era.** Legendary-wonder availability is tech-gated only — there is no separate era check anywhere in the eligibility path (`getEligibleLegendaryWonders` in `legendary-wonder-system.ts`). If any `requiredTechs` entry belongs to a later era than the wonder's own `era` field, the wonder is unbuildable in its own display era (or worse, in the eras immediately after it too).
+- **Tech era must not exceed wonder era.** Legendary-wonder availability is tech-gated only — there is no separate era check anywhere in the eligibility path (`getEligibleLegendaryWonders` in the `src/domain/wonders` files). If any `requiredTechs` entry belongs to a later era than the wonder's own `era` field, the wonder is unbuildable in its own display era (or worse, in the eras immediately after it too).
   - Enforced by: `legendary-wonders.catalog.test.ts` → `no wonder requires a tech from a later era than the wonder itself`.
   - When adding a wonder: look up the era of every tech you put in `requiredTechs` before finalizing (`grep "id: '<tech-id>'" src/domain/research/tech-definitions-eras*.ts`), and confirm `max(techEra) <= wonder.era`.
 
@@ -24,7 +24,7 @@ These came out of MR10 (#469), where four legendary wonders had `requiredTechs` 
 
 ## research_count Quest Steps
 
-- **Baselines are automatic — don't fight them.** Any quest step with `type: 'research_count'` gets a baseline snapshot (current matching-tech count) the moment its project enters `questing`, via `createLegendaryWonderProject` in `legendary-wonder-system.ts`. Evaluation and the displayed progress text both read `getResearchCountProgress(project, step, civ)`, which subtracts the baseline — so a civ that already had 20 techs done before questing started can't instantly satisfy "complete 4 technologies."
+- **Baselines are automatic — don't fight them.** Any quest step with `type: 'research_count'` gets a baseline snapshot (current matching-tech count) the moment its project enters `questing`, via `createLegendaryWonderProject` in the `src/domain/wonders` files. Evaluation and the displayed progress text both read `getResearchCountProgress(project, step, civ)`, which subtracts the baseline — so a civ that already had 20 techs done before questing started can't instantly satisfy "complete 4 technologies."
   - This is structural: a new wonder with a `research_count` step gets baseline treatment for free, with no extra wiring required.
   - Description text convention: phrase these steps as "Complete N **more** X technologies" (not "Complete N X technologies") — the baseline means the target is always relative, never a lifetime total. `getDefaultQuestStepDescription`'s auto-generated text does not add "more" automatically — if you write an explicit `description`, add it yourself.
 
@@ -37,7 +37,7 @@ These came out of MR10 (#469), where four legendary wonders had `requiredTechs` 
 ## A Wonder Follows Its City (#1755)
 
 - **`completedLegendaryWonders[id].ownerId` is the civ that holds the wonder now**, and every effect reads it that way (yield bonuses, Navigator's Compass, Silk Road, lunar gateway, air defence, tactical grants, atlas). The record itself is never deleted: it is the Hall-of-Fame entry.
-- **Any path that changes a city's owner calls `transferLegendaryWondersForCity`** (`src/systems/legendary-wonder-ownership.ts`), which moves the completed record and re-keys any project hosted in that city. Today: `resolveMajorCityCapture` (occupy and breakaway reconquest), `transferCapturedCityOwnership` (loyalty flip, spy incitement, treaty cession) and breakaway secession. A new ownership path must call it; the test in `city-capture-system.test.ts` ("a wonder follows its city") pins the capture and transfer cases.
+- **Any path that changes a city's owner calls `transferLegendaryWondersForCity`** (`src/domain/wonders/wonder-handover.commands.ts`), which moves the completed record and re-keys any project hosted in that city. Today: `resolveMajorCityCapture` (occupy and breakaway reconquest), `transferCapturedCityOwnership` (loyalty flip, spy incitement, treaty cession) and breakaway secession. A new ownership path must call it; the test in `city-capture-system.test.ts` ("a wonder follows its city") pins the capture and transfer cases.
 - **A destroyed host city takes its wonder with it** (`removeDestroyedCity`, used by a raze and by a siege that destroys a city): the completed record is removed, so the former owner stops drawing the bonus and the wonder can be built again, as national projects already can. The one exception to "never delete the record" above.
 
 ## Codex Source Ledger Sync

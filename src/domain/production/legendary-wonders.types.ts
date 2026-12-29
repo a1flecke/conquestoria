@@ -1,5 +1,5 @@
-import type { CombatRole, LegendaryWonderResourceScope } from '@/core/types';
-import type { ResourceType, ResourceYield } from '@/core/types/resources';
+import type { CombatRole } from '@/core/types/unit-type';
+import type { LegendaryWonderResourceScope, ResourceType, ResourceYield } from '@/core/types/resources';
 import type { TechTrack } from '@/domain/research';
 
 export interface LegendaryWonderResourceCountQuestStep {

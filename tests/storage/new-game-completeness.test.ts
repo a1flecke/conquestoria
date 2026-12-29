@@ -133,8 +133,8 @@ describe('freshly created games need no legacy fixups', () => {
 
       // No longer defaulted (migration 12 no longer runs on a current-schema
       // fresh game). Every reader of these is optional-chained or `?? {}`:
-      //   legendaryWonderHistory.networkPlanResolutions -- legendary-wonder-history.ts,
-      //     legendary-wonder-system.ts, turn-manager.ts all use `?? []`
+      //   legendaryWonderHistory.networkPlanResolutions -- wonder-history.commands.ts,
+      //     quest-progress.queries.ts, turn-manager.ts all use `?? []`
       //   civ.lastCombatTurnByLandmass -- threat-pressure-system.ts uses `?.[id] ??`
       //   reconReveals -- optional in types.ts
       expect(normalized.legendaryWonderHistory!.networkPlanResolutions).toBeUndefined();
