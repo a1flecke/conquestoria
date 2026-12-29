@@ -1,3 +1,6 @@
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
 import { scoreAIQuality } from '../ai-quality-scorecard';
@@ -6,6 +9,7 @@ import {
   buildDeterministicArtifact,
   decimateSamples,
   serializeDeterministicArtifact,
+  writeCampaignArtifacts,
   type ScenarioRun,
 } from './campaign-report';
 
@@ -82,6 +86,19 @@ function run(rounds: number): ScenarioRun {
       gameRoundDurationsMs: [1, 2, 3],
       majorAIDurationsMs: [1, 1, 1],
       worldDurationsMs: [0, 1, 2],
+      otherGameDurationsMs: [0, 0, 0],
+      fixtureChecksDurationsMs: [0, 0, 0],
+      observerDurationsMs: [0.2, 0.3, 0.4],
+      saveReloadDurationsMs: [0, 0, 0],
+      worldgenMs: 120.5,
+      snapshotRestoreMs: 0,
+      fixtureSetupMs: 10.2,
+      postLoopChecksMs: 4.1,
+      totalCampaignWallMs: 141.7,
+      roundUnitCounts: [6, 7, 8],
+      roundCityCounts: [4, 4, 5],
+      roundRange: { start: 1, end: 3 },
+      inGameInstrumentationActive: true,
       elapsedMs: 999,
     },
     repeatedJourneyRefusals: [],
@@ -94,7 +111,7 @@ describe('campaign report artifact', () => {
     const serialized = serializeDeterministicArtifact(buildDeterministicArtifact(run(60)));
     const parsed = JSON.parse(serialized) as unknown;
 
-    const forbiddenKey = /(ms|Ms)$|elapsed|duration|timestamp|date|path|cwd/i;
+    const forbiddenKey = /(ms|Ms)$|elapsed|duration|timestamp|date|path|cwd|loadAvg|cpuCount|inGameInstrumentation/i;
     const walk = (value: unknown, path: string): void => {
       if (Array.isArray(value)) {
         value.forEach((v, i) => walk(v, `${path}[${i}]`));
@@ -148,5 +165,33 @@ describe('campaign report artifact', () => {
     const artifact = buildDeterministicArtifact(base);
     expect(artifact.scorecard).toEqual(scoreAIQuality(base.samples));
     expect(artifact.scorecard.outcomes.aiCivRounds).toBe(47);
+  });
+
+  it('writes machine-specific spans and workload dimensions only to .timings.json (#2444)', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'campaign-report-2444-'));
+    try {
+      const { deterministicPath, timingsPath } = writeCampaignArtifacts(dir, run(3));
+      const deterministicText = readFileSync(deterministicPath, 'utf8');
+      const timings = JSON.parse(readFileSync(timingsPath, 'utf8')) as Record<string, unknown>;
+      expect(timings).toMatchObject({
+        seed: 'lh-test',
+        challenge: 'standard',
+        mapSize: 'small',
+        roundRange: { start: 1, end: 3 },
+        worldgenMs: 120.5,
+        snapshotRestoreMs: 0,
+        fixtureSetupMs: 10.2,
+        postLoopChecksMs: 4.1,
+        inGameInstrumentationActive: true,
+        roundUnitCounts: [6, 7, 8],
+        roundCityCounts: [4, 4, 5],
+      });
+      expect(typeof timings.reportingMs).toBe('number');
+      expect(typeof timings.loadAvg1m).toBe('number');
+      expect(deterministicText).not.toContain('worldgenMs');
+      expect(deterministicText).not.toContain('loadAvg1m');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

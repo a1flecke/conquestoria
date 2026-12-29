@@ -34,6 +34,7 @@ export function testCampaign(seed: string): () => ScenarioRun {
     const options = new Map<string, Record<string, number>>();
     let totalCost = 0;
     const { result: run, usage } = captureAIUsage(() => runScenario(scenario, {
+      inGameInstrumentationActive: true,
       observe(sample) {
         for (const civ of sample.civs) {
           civ.rushGoldSpent = purchases.get(civ.civId) ?? 0;
@@ -72,8 +73,13 @@ export function testCampaign(seed: string): () => ScenarioRun {
       .toBe(totalCost);
     campaignUsage('long').record(seed, usage);
     played = run;
+    const reportStart = performance.now();
     const report = analyzeCampaign(run.samples);
-    writeCampaignArtifacts(VERIFICATION_DIR, run);
+    const analysisMs = performance.now() - reportStart;
+    writeCampaignArtifacts(VERIFICATION_DIR, {
+      ...run,
+      timings: { ...run.timings, reportingMs: (run.timings.reportingMs ?? 0) + analysisMs },
+    });
 
     // Basic liveness of the RUN itself (not the AI): a campaign that produced
     // no samples, or terminated on turn 1, means the harness broke.
