@@ -601,6 +601,49 @@ describe('a loaded transport is defended by its hull, never by its cargo', () =>
   });
 });
 
+describe('a hidden unit does not shield the visible ones on its tile (#2602)', () => {
+  // A submarine reaches two tiles but detects only one, so the enemy submarine stays hidden from it.
+  function besideHiddenSubmarine(others: Record<string, Unit>) {
+    const sub = unit('sub', 'submarine', 'ai-1', { q: 0, r: 0 });
+    const attacker = unit('attacker', 'submarine', 'player', { q: 2, r: 0 });
+    const state = stateWithUnits({ sub, attacker, ...others }, { '0,0': 'visible' });
+    for (const key of ['0,0', '1,0', '2,0']) {
+      const tile = state.map.tiles[key];
+      if (tile) owned(state, 'map').tiles[key] = { ...draftOf(tile), terrain: 'ocean' };
+    }
+    return { state, attacker, sub };
+  }
+
+  it('lets a visible transport be attacked, and says nothing of the submarine', () => {
+    const boat = unit('boat', 'troop_transport', 'ai-1', { q: 0, r: 0 });
+    const { state, attacker, sub } = besideHiddenSubmarine({ boat });
+    const withoutSub = { ...state, units: { attacker, boat } };
+    const options = { viewerId: 'player', requireVisibility: true };
+
+    expect(resolveUnitVsUnitAttack(state, attacker, boat, options)).toMatchObject({ ok: true, targetUnitId: 'boat' });
+    expect(getAttackTargets(state, attacker, options)).toEqual(getAttackTargets(withoutSub, attacker, options));
+    expect(resolveUnitVsUnitAttack(state, attacker, sub, options)).toEqual({ ok: false, reason: 'not-the-defender' });
+  });
+
+  it('fights the strongest unit the attacker can see', () => {
+    const boat = unit('boat', 'troop_transport', 'ai-1', { q: 0, r: 0 });
+    const ironclad = unit('ironclad', 'ironclad', 'ai-1', { q: 0, r: 0 });
+    const { state, attacker } = besideHiddenSubmarine({ boat, ironclad });
+
+    expect(canUnitAttackTarget(state, attacker, { q: 0, r: 0 }, { viewerId: 'player' }))
+      .toMatchObject({ ok: true, targetUnitId: 'ironclad' });
+  });
+
+  it('still refuses a tile that holds only the submarine, with a city on it or not', () => {
+    const { state, attacker } = besideHiddenSubmarine({});
+    const refused = { ok: false, reason: 'not-visible' };
+    expect(canUnitAttackTarget(state, attacker, { q: 0, r: 0 }, { viewerId: 'player' })).toEqual(refused);
+
+    state.cities.port = { id: 'port', owner: 'ai-1', position: { q: 0, r: 0 }, buildings: [] } as never;
+    expect(canUnitAttackTarget(state, attacker, { q: 0, r: 0 }, { viewerId: 'player' })).toEqual(refused);
+  });
+});
+
 describe('#1934 getAttackTargets indexes the tiles once and agrees with canUnitAttackTarget on every tile', () => {
   function city(id: string, owner: string, position: HexCoord) {
     return {
