@@ -7,5 +7,6 @@ cd "$ROOT"
 ./scripts/run-with-mise.sh node ./scripts/run-with-timeout.mjs 300 ai-playability -- \
   ./scripts/run-with-mise.sh yarn vitest run \
   tests/simulation/ai-playability.test.ts \
+  --experimental.fsModuleCache \
   --testTimeout=120000 \
   --hookTimeout=120000

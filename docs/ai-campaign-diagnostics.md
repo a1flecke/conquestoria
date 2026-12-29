@@ -205,6 +205,53 @@ Measured on the same 4-core Linux x64 host (Node `v26.4.0`, `lh-explorer-small`,
 | One-time pack capture (`--capture`) | miss (generation) | 1 | ~274 s | 271.60 s | generation `253.54 s`, then warm verify `10.79 s` | 165 units, 23 cities |
 | **3×5-round window replay (`46–50`, `146–150`, `296–300`)** | **warm (`reproduce-baseline`)** | **3** | **16.02 s / 16.88 s** (`13.5×–13.8×` faster) | **13.46 s** | **2.56 s / 1.85 s (transform 1.02 s) / 55.2 ms / 11.12 s** | **165 units, 23 cities** (`MATCH`) |
 
+### Reusing Vitest imports and rerunning affected AI probes locally (#2446)
+
+Both `scripts/run-ai-fast-probes.sh` and `scripts/run-ai-playability-regressions.sh` now enable Vitest's worktree-local
+`--experimental.fsModuleCache` (stored under this worktree's `.vite/vitest/`, never shared across worktrees). Full
+`./scripts/dev.sh ai-fast` (`./scripts/run-ai-fast-probes.sh` with no arguments) and durable `yarn test:ai-playability`
+retain their full `verify:impact` meaning unchanged.
+
+For tight local iteration on a single puzzle or narrow `src/engine/ai/` module, two opt-in local modes avoid re-running
+unaffected probes or re-starting Vitest on every edit:
+
+```sh
+# 1. Selective affected-probe rerun (auto-falls back to full ai-fast on shared/config/broad/ambiguous edits):
+./scripts/run-ai-fast-probes.sh --affected
+./scripts/run-ai-fast-probes.sh --affected --changed tests/engine/ai/puzzles/npc-actors.puzzles.test.ts
+./scripts/run-ai-fast-probes.sh --affected --order reverse --list
+
+# 2. Worktree-local warm worker (bounded TTL=120s max 300s, maxRuns=20, 1 worker, strict per-file invalidation):
+./scripts/run-ai-fast-probes.sh --warm-serve --idle-ttl-ms 120000 --max-runs 20 &
+./scripts/run-ai-fast-probes.sh --warm --changed tests/engine/ai/puzzles/npc-actors.puzzles.test.ts
+./scripts/run-ai-fast-probes.sh --warm-status
+./scripts/run-ai-fast-probes.sh --warm-stop
+```
+
+**Fallback, invalidation, and honesty rules**:
+- **Automatic full `ai-fast` fallback**: edits to shared puzzle/test helpers (`puzzle-harness.ts`, `strategy-boards.ts`,
+  `tests/helpers/**`, `tests/setup/**`), config/lockfiles (`vite.config.ts`, `tsconfig*.json`, `package.json`, `yarn.lock`),
+  broad core/turn modules (`src/core/**`, `src/kernel/**`, `src/engine/turn/**`, `src/engine/setup/**`), deleted/renamed
+  files, dynamic non-literal `import(...)`, or `> 4` affected probes automatically fall back to the full `ai-fast` check
+  (and close any stale warm worker).
+- **Never reuses a prior passing result**: every invocation runs Vitest fresh on the selected files, invalidates changed
+  modules via SHA-256 content tracking + `vitest.invalidateFile`, and marks partial runs `partialSelection: true` /
+  `satisfiesFullAiFastGate: false`. Always run full `./scripts/dev.sh ai-fast` and `yarn test:ai-playability` before
+  committing or pushing when `verify:impact` requires them.
+- **Host capacity & bounded lifecycle**: the warm worker is strictly worktree-local (`.verification/ai-fast-warm/`), runs
+  with `maxWorkers: 1`, auto-closes on idle TTL or `maxRuns`, and shuts down automatically if a heavy verification job
+  (`full-suite.running`, `ai-long.running`, `perf.running`) becomes active in the worktree.
+
+Measured on the same 4-core Linux x64 host (Node `v26.4.0`, `queueWait = 0 s`, `N = 3` per warm setting):
+
+| Workload | Cache / Mode | N | Selected Files / Cases | Active Wall Median / p95 | Breakdown (Startup / Import [transform] / Tests / Teardown) |
+| --- | --- | ---: | --- | ---: | --- |
+| `playability` (before #2446, no `fsModuleCache`) | warm | 3 | 1 file / 22 cases | 16.67 s / 16.85 s | 2.57 s / 7.55 s (5.11 s) / 6.34 s / — |
+| **`playability` (with `--experimental.fsModuleCache`)** | **warm** | **3** | **1 file / 22 cases** | **12.37 s / 12.51 s** (`-25.8%`) | **2.70 s / 3.26 s (1.04 s) / 6.40 s / —** (genuine cold: 17.32 s) |
+| Full `ai-fast` (2×1 parallel: invariants + puzzles) | warm | 3 | 10 files (7 inv + 3 puz) | 17.61 s / 17.65 s | 2.76 s / 3.69 s (1.28 s) / 11.02 s (puzzles 14.5–14.8 s, invariants 9.0–9.3 s) |
+| Selective `--affected` (`npc-actors.puzzles.test.ts`) | warm | 3 | 1 file / 152 cases | 9.30 s / 9.44 s (`-47.2%` vs full) | 3.56 s / 2.79 s (0.98 s) / 2.50 s / — |
+| **Worktree-local `--warm` (`npc-actors.puzzles.test.ts`)** | **warm worker** | **3** | **1 file / 152 cases** | **5.60 s / 5.82 s** (`-68.2%` vs full) | **one-time startup 1.29 s / worker run 4.65 s med (4.80 s p95) / teardown 1.6 ms** |
+
 ### CI test time (#1934, #2444)
 
 CI test time is measured from CI's own shard evidence, never a local run. Download at least three successful `main`
