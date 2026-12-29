@@ -87,7 +87,7 @@ export type CombatAdjacentTileCount = (ownerId: string, excludedUnitId?: string,
  * once for all of them, and their tiles are compared without building a key for each.
  */
 export function createCombatAdjacentTileCount(state: Readonly<GameState>, defender: Unit): CombatAdjacentTileCount {
-  if (!Number.isFinite(defender.health) || defender.health <= 0 || defender.transportId || defender.airBase) return () => 0;
+  if (!Number.isFinite(defender.health) || defender.health <= 0 || defender.transportId) return () => 0;
   const neighbors = mapNeighbors(state.map, defender.position);
   const beside: Array<{ unit: Unit; tile: HexCoord }> = [];
   for (const unit of Object.values(state.units)) {

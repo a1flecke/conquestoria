@@ -152,6 +152,7 @@ export const PENDING_DIPLOMATIC_REQUEST_TTL_TURNS = 10;
 
 // Call once per turn from the world turn processor.
 export function pruneExpiredDiplomaticRequests(state: GameState): GameState {
+  if (!Number.isFinite(state.turn)) return state;
   const requests = state.pendingDiplomacyRequests ?? [];
   const kept = requests.filter(
     request => isDiplomaticRequestLive(state, request),

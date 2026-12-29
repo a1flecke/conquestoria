@@ -339,6 +339,9 @@ function getVictoryLaneCards(assessment: StrategicAssessment): CouncilCard[] {
 }
 
 export function buildCouncilAgenda(state: GameState, civId: string): CouncilAgenda {
+  if (state.civilizations[civId]?.isEliminated) {
+    return { doNow: [], soon: [], toWin: [], drama: [] };
+  }
   // One assessment per agenda, built from the viewer's own projection on every call: nothing is cached
   // across hot-seat seats (#1237).
   const assessment = buildStrategicAssessment(state, civId);
