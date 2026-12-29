@@ -5,7 +5,7 @@
      Regenerate: UPDATE_SAVE_COMPAT_DOC=1 yarn vitest run tests/storage/save-migration-registries.test.ts
      Enforced by: tests/storage/save-migration-registries.test.ts -->
 
-Current schema version: **43**
+Current schema version: **44**
 
 Save compatibility is three separate mechanisms (#1023). They are deliberately
 not interchangeable: a normalizer silently standing in for a migration that was
@@ -64,6 +64,7 @@ Never on an already-current save.
 | 41 | `landmass-seam-tags` | Landmass tagging now follows the horizontal seam, so a continent crossing the edge of a wrapping map is one landmass, not two. An older save keeps its split tags (the load path only tags untagged land), which counted a city founded across the seam on the home continent as a foreign-landmass settlement and split threat pressure. The map is re-tagged once; records keyed by an old tag move to its new tag, keeping the later turn where two merge; a flat or already-correct map is unchanged. |
 | 42 | `retimed-era-nine-units` | Mechanized Infantry and Mobile AA moved to era 10 technologies; an already-queued one is grandfathered exactly once without making new early ones legal. |
 | 43 | `command-sequence` | #2455 (M1.1) introduces a required monotonic commandSequence counter for same-turn save ordering and mid-turn checkpoints; older saves without it upcast once to 0. |
+| 44 | `rng-state` | #2456 (M1.2) introduces a versioned rngState contract describing stateless keyed streams and exact checkpoint-resumable stream state; older saves without it upcast once to version 1 with empty resumable streams. |
 
 ## 2. Compatibility normalization
 

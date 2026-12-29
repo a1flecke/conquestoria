@@ -43,6 +43,7 @@ import { migrateTradeRoutePersistence } from './steps/trade-route-persistence';
 import { migrateMaterialReserves } from './steps/material-reserves';
 import { migrateRetiredMarketAccess } from './steps/retired-market-access';
 import { migrateCommandSequence } from './steps/command-sequence';
+import { migrateRngState } from './steps/rng-state';
 
 /**
  * #1023 — the ordered versioned migrations, one per schema step.
@@ -317,6 +318,12 @@ export const ORDERED_MIGRATIONS: readonly OrderedMigration[] = [
     id: 'command-sequence',
     reason: '#2455 (M1.1) introduces a required monotonic commandSequence counter for same-turn save ordering and mid-turn checkpoints; older saves without it upcast once to 0.',
     apply: migrateCommandSequence,
+  },
+  {
+    version: 44,
+    id: 'rng-state',
+    reason: '#2456 (M1.2) introduces a versioned rngState contract describing stateless keyed streams and exact checkpoint-resumable stream state; older saves without it upcast once to version 1 with empty resumable streams.',
+    apply: migrateRngState,
   },
 ];
 

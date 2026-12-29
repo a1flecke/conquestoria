@@ -8,6 +8,8 @@ import {
 import {
   CURRENT_SAVE_ENVELOPE_VERSION,
   MAX_SAVE_PAYLOAD_CHARS,
+  SIMULATION_IDENTITY_EXCLUDED_FIELDS,
+  computeSimulationIdentityHash,
   decodeSaveEnvelopeText,
   encodeSaveEnvelopeText,
   unwrapSaveEnvelope,
@@ -166,6 +168,64 @@ describe('save-file-transfer', () => {
     const oversized = decodeSaveEnvelopeText('x'.repeat(MAX_SAVE_PAYLOAD_CHARS + 1));
     expect(oversized.ok).toBe(false);
     if (!oversized.ok) expect(oversized.code).toBe('input-too-large');
+  });
+
+  it('#2456: emits equal canonical bytes for permuted unordered dictionaries, distinct bytes for reordered queues, rejects metadata tampering, and restores on a fresh graph', async () => {
+    const { createNewGame } = await import('@/engine/setup/game-state');
+    const stateA = createNewGame(undefined, 'canonical-envelope-seed', 'small');
+    const reversedUnits = Object.fromEntries(Object.entries(stateA.units).reverse());
+    const reversedTiles = Object.fromEntries(Object.entries(stateA.map.tiles).reverse());
+    const statePermuted = {
+      ...stateA,
+      units: reversedUnits,
+      map: { ...stateA.map, tiles: reversedTiles },
+    };
+
+    const encodedA = encodeSaveEnvelopeText(stateA);
+    const encodedPermuted = encodeSaveEnvelopeText(statePermuted);
+    expect(encodedPermuted).toBe(encodedA);
+    expect(JSON.parse(encodedPermuted).checksum).toBe(JSON.parse(encodedA).checksum);
+
+    // Reordering a sequence array (pendingDiplomacyRequests) changes bytes and checksum.
+    const queueA = { ...stateA, pendingDiplomacyRequests: [{ id: 'r1' }, { id: 'r2' }] as any };
+    const queueB = { ...stateA, pendingDiplomacyRequests: [{ id: 'r2' }, { id: 'r1' }] as any };
+    expect(encodeSaveEnvelopeText(queueA)).not.toBe(encodeSaveEnvelopeText(queueB));
+
+    // Tampering with envelope metadata is rejected.
+    const env = wrapSaveEnvelope(stateA);
+    const tamperedMeta = unwrapSaveEnvelope({ ...env, commandSequence: env.commandSequence + 1 });
+    expect(tamperedMeta.ok).toBe(false);
+    if (!tamperedMeta.ok) expect(tamperedMeta.code).toBe('checksum-mismatch');
+
+    // Decoding restores onto a fresh object graph (mutating input object does not affect restored payload).
+    const decoded = unwrapSaveEnvelope(env);
+    expect(decoded.ok).toBe(true);
+    if (decoded.ok) {
+      expect(decoded.payload).not.toBe(env.payload);
+      expect(decoded.payload.units).not.toBe(env.payload.units);
+      // Civilizations visiting order is preserved while unordered units are canonically sorted.
+      expect(Object.keys(decoded.payload.civilizations)).toEqual(Object.keys(stateA.civilizations));
+    }
+
+    // Simulation identity hash documents exclusions (playthroughId, saveSchemaVersion, lastSeen)
+    // so two runs with distinct playthroughId/lastSeen caches share the same simulation hash.
+    expect(Object.keys(SIMULATION_IDENTITY_EXCLUDED_FIELDS).sort()).toEqual([
+      'civilizations.*.lastSeen',
+      'playthroughId',
+      'saveSchemaVersion',
+    ]);
+    const siblingPlaythrough = {
+      ...stateA,
+      playthroughId: 'different-playthrough-id',
+      saveSchemaVersion: 42,
+      civilizations: {
+        ...stateA.civilizations,
+        player: { ...stateA.civilizations.player!, lastSeen: undefined },
+      },
+    };
+    expect(computeSimulationIdentityHash(siblingPlaythrough)).toBe(computeSimulationIdentityHash(stateA));
+    expect(computeSimulationIdentityHash({ ...stateA, turn: stateA.turn + 1 }))
+      .not.toBe(computeSimulationIdentityHash(stateA));
   });
 
   // 1.9 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).

@@ -1708,4 +1708,31 @@ describe('#2455 (M1.1) — validateCanonicalGameState boundary validation', () =
     const broken = { ...state, units: { ...state.units, 'orphan-unit': { ...template, id: 'orphan-unit' } } };
     expect(() => validateCanonicalGameState(broken)).toThrow(/unit-rosters/);
   });
+
+  it('#2456 (M1.2): schema 44 upcasts missing rngState, preserves resumable streams, and rejects invalid rngState', async () => {
+    const { validateCanonicalGameState, CanonicalGameStateValidationError } = await import('@/engine/persistence/validate-canonical-state');
+    const { drawFromSimulationRngState } = await import('@/kernel/simulation-rng');
+    const legacy = createNewGame('rome', 'rng-state-v43-upcast', 'small');
+    delete (legacy as { rngState?: unknown }).rngState;
+    legacy.saveSchemaVersion = 43;
+
+    const migrated = migrateSaveToCurrent(legacy);
+    expect(migrated.saveSchemaVersion).toBe(CURRENT_SAVE_SCHEMA_VERSION);
+    expect(migrated.rngState).toEqual({
+      version: 1,
+      defaultStreamLifetime: 'stateless-between-actions',
+      streams: {},
+    });
+    expect(() => validateCanonicalGameState(migrated)).not.toThrow();
+
+    // Preserves an already-active resumable stream cursor verbatim.
+    const drawn = drawFromSimulationRngState(migrated, { domain: 'checkpoint-test', actorId: 'player' });
+    const withCursor = { ...migrated, rngState: drawn.rngState };
+    const reloaded = migrateSaveToCurrent(withCursor);
+    expect(reloaded.rngState).toEqual(drawn.rngState);
+
+    // Rejects invalid rngState at canonical validation boundary.
+    expect(() => validateCanonicalGameState({ ...migrated, rngState: { version: 99, defaultStreamLifetime: 'stateless-between-actions', streams: {} } as any }))
+      .toThrow(CanonicalGameStateValidationError);
+  });
 });

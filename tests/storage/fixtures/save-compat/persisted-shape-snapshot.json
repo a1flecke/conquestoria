@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 43,
+  "schemaVersion": 44,
   "paths": [
     "autonomyByCiv",
     "autonomyByCiv.*.detections",
@@ -1324,6 +1324,10 @@
     "reconReveals",
     "religions",
     "resurgentCampCooldownByCivLandmass",
+    "rngState",
+    "rngState.defaultStreamLifetime",
+    "rngState.streams",
+    "rngState.version",
     "rogueElephantHosts",
     "saveSchemaVersion",
     "settings",

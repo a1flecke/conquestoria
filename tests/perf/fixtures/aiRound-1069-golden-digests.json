@@ -1,7 +1,7 @@
 {
   "e1": {
     "state": {
-      "__whole": "b337eacb1443",
+      "__whole": "70a2a24d3258",
       "autonomyByCiv": "95313c912b48",
       "barbarianCampPressure": "44136fa355b3",
       "barbarianCamps": "53034a8b8535",
@@ -52,8 +52,9 @@
       "pirates": "e2fc13f92201",
       "religions": "44136fa355b3",
       "resurgentCampCooldownByCivLandmass": "44136fa355b3",
+      "rngState": "5a194f003f2b",
       "rogueElephantHosts": "44136fa355b3",
-      "saveSchemaVersion": "44cb730c4204",
+      "saveSchemaVersion": "71ee45a3c0db",
       "settings": "666ce98eb188",
       "stampedes": "44136fa355b3",
       "startPlacementMode": "61eb5aa337d3",
@@ -69,7 +70,7 @@
   },
   "e2": {
     "state": {
-      "__whole": "12271118a2eb",
+      "__whole": "5f92f8110a25",
       "autonomyByCiv": "95313c912b48",
       "barbarianCampPressure": "44136fa355b3",
       "barbarianCamps": "0e2690ee254c",
@@ -120,8 +121,9 @@
       "pirates": "e2fc13f92201",
       "religions": "44136fa355b3",
       "resurgentCampCooldownByCivLandmass": "44136fa355b3",
+      "rngState": "5a194f003f2b",
       "rogueElephantHosts": "44136fa355b3",
-      "saveSchemaVersion": "44cb730c4204",
+      "saveSchemaVersion": "71ee45a3c0db",
       "settings": "666ce98eb188",
       "stampedes": "44136fa355b3",
       "startPlacementMode": "61eb5aa337d3",

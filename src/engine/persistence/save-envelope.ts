@@ -1,5 +1,10 @@
 import type { GameState } from './migrations/types';
-import { fnv1a32, rolling31Signed } from '@/kernel/deterministic-hash';
+import {
+  canonicalHash,
+  canonicalStringify,
+  canonicalizeValue,
+  decodeCanonicalValue,
+} from '@/kernel/canonical-serialization';
 import { isNonNegativeInteger, isRecord } from '@/kernel/guards';
 import {
   CURRENT_SAVE_ENVELOPE_VERSION,
@@ -123,50 +128,99 @@ function isSaveEnvelope(value: unknown): boolean {
 }
 
 /**
- * Deterministic 64-bit-equivalent dual hash (FNV-1a 32-bit + rolling-31 32-bit)
- * over the envelope header and JSON payload, excluding `checksum` itself.
+ * Paths inside `GameState` whose own direct object-key order carries sequence
+ * semantics (`civilizations` visiting order in `processTurn`, #1239) and must
+ * remain intact while all unordered dictionaries (`units`, `cities`, `map.tiles`,
+ * `minorCivs`, `rngState.streams`, etc.) are canonically sorted (#2456 M1.2).
+ */
+const SAVE_PAYLOAD_PRESERVED_KEY_ORDER_PATHS: ReadonlySet<string> = new Set(['civilizations']);
+
+/**
+ * #2456 (M1.2): explicit registry of fields excluded from simulation identity
+ * hashing (`computeSimulationIdentityHash`), with the reason each is excluded.
+ * Wall-clock save metadata (`SaveSlotMeta.lastPlayed`) lives outside `SaveEnvelope`
+ * in `meta:*` records and never enters `GameState` or the envelope checksum.
+ */
+export const SIMULATION_IDENTITY_EXCLUDED_FIELDS: Readonly<Record<string, string>> = {
+  playthroughId: 'Wall-clock-salted per-playthrough instance key used for save-slot grouping; included in SaveEnvelope integrity checksum, excluded from deterministic simulation identity.',
+  saveSchemaVersion: 'On-disk persistence format version, not simulation state; included in SaveEnvelope integrity checksum, excluded from simulation identity.',
+  'civilizations.*.lastSeen': 'Reconstructible fog-of-war presentation cache deterministically rebuilt from map and visibility on load (reconstructLastSeenFromMap).',
+};
+
+function canonicalizeSavePayload(state: GameState): GameState {
+  return decodeCanonicalValue(
+    canonicalizeValue(state, { preserveKeyOrderPaths: SAVE_PAYLOAD_PRESERVED_KEY_ORDER_PATHS }),
+    { preserveKeyOrderPaths: SAVE_PAYLOAD_PRESERVED_KEY_ORDER_PATHS },
+  ) as GameState;
+}
+
+/**
+ * Computes a deterministic canonical hash of simulation-bearing state, excluding
+ * documented non-simulation/reconstructible fields (`SIMULATION_IDENTITY_EXCLUDED_FIELDS`).
+ */
+export function computeSimulationIdentityHash(state: GameState): string {
+  const { playthroughId: _playthroughId, saveSchemaVersion: _schemaVersion, ...rest } = state;
+  const civilizations = isRecord(rest.civilizations)
+    ? Object.fromEntries(
+      Object.entries(rest.civilizations).map(([civId, civ]) => {
+        if (!isRecord(civ)) return [civId, civ];
+        const { lastSeen: _lastSeen, ...civRest } = civ;
+        return [civId, civRest];
+      }),
+    )
+    : rest.civilizations;
+  return canonicalHash(
+    { ...rest, civilizations },
+    { preserveKeyOrderPaths: SAVE_PAYLOAD_PRESERVED_KEY_ORDER_PATHS },
+  );
+}
+
+/**
+ * Deterministic canonical 64-bit-equivalent digest over the envelope header and
+ * canonicalized payload (excluding `checksum` itself) (#2455, #2456).
  */
 function computeSaveEnvelopeChecksum(
   envelope: Omit<SaveEnvelope<unknown>, 'checksum'>,
 ): string {
-  const material = JSON.stringify({
-    envelopeVersion: envelope.envelopeVersion,
-    schemaVersion: envelope.schemaVersion,
-    playthroughId: envelope.playthroughId,
-    gameId: envelope.gameId,
-    turn: envelope.turn,
-    commandSequence: envelope.commandSequence,
-    encoding: envelope.encoding,
-    continuation: envelope.continuation ?? null,
-    payload: envelope.payload,
-  });
-  const hi = fnv1a32(material).toString(16).padStart(8, '0');
-  const lo = (rolling31Signed(material) >>> 0).toString(16).padStart(8, '0');
-  return `${hi}${lo}`;
+  return canonicalHash(
+    {
+      envelopeVersion: envelope.envelopeVersion,
+      schemaVersion: envelope.schemaVersion,
+      playthroughId: envelope.playthroughId,
+      gameId: envelope.gameId,
+      turn: envelope.turn,
+      commandSequence: envelope.commandSequence,
+      encoding: envelope.encoding,
+      continuation: envelope.continuation ?? null,
+      payload: envelope.payload,
+    },
+    { preserveKeyOrderPaths: new Set(['payload.civilizations']) },
+  );
 }
 
 export function wrapSaveEnvelope(
   state: GameState,
   options?: { readonly continuation?: SaveContinuationMetadata },
 ): SaveEnvelope<GameState> {
-  const schemaVersion = isNonNegativeInteger(state.saveSchemaVersion)
-    ? state.saveSchemaVersion
+  const canonicalPayload = canonicalizeSavePayload(state);
+  const schemaVersion = isNonNegativeInteger(canonicalPayload.saveSchemaVersion)
+    ? canonicalPayload.saveSchemaVersion
     : CURRENT_SAVE_SCHEMA_VERSION;
-  const gameId = typeof state.gameId === 'string' && state.gameId.length > 0 ? state.gameId : 'legacy';
-  const playthroughId = typeof state.playthroughId === 'string' && state.playthroughId.length > 0
-    ? state.playthroughId
+  const gameId = typeof canonicalPayload.gameId === 'string' && canonicalPayload.gameId.length > 0 ? canonicalPayload.gameId : 'legacy';
+  const playthroughId = typeof canonicalPayload.playthroughId === 'string' && canonicalPayload.playthroughId.length > 0
+    ? canonicalPayload.playthroughId
     : gameId;
-  const commandSequence = isNonNegativeInteger(state.commandSequence) ? state.commandSequence : 0;
+  const commandSequence = isNonNegativeInteger(canonicalPayload.commandSequence) ? canonicalPayload.commandSequence : 0;
   const header: Omit<SaveEnvelope<GameState>, 'checksum'> = {
     envelopeVersion: CURRENT_SAVE_ENVELOPE_VERSION,
     schemaVersion,
     playthroughId,
     gameId,
-    turn: state.turn,
+    turn: canonicalPayload.turn,
     commandSequence,
     encoding: SAVE_ENVELOPE_ENCODING,
     ...(options?.continuation ? { continuation: options.continuation } : {}),
-    payload: state,
+    payload: canonicalPayload,
   };
   return {
     ...header,
@@ -212,7 +266,12 @@ export function unwrapSaveEnvelope(raw: unknown): UnwrapSaveEnvelopeResult {
         message: 'Invalid save file: missing required game state fields.',
       };
     }
-    return { ok: true, payload: raw, envelope: undefined, legacyBareState: true };
+    return {
+      ok: true,
+      payload: canonicalizeSavePayload(raw),
+      envelope: undefined,
+      legacyBareState: true,
+    };
   }
 
   const envelopeVersion = raw.envelopeVersion;
@@ -337,6 +396,17 @@ export function unwrapSaveEnvelope(raw: unknown): UnwrapSaveEnvelopeResult {
     };
   }
 
+  let restoredPayload: GameState;
+  try {
+    restoredPayload = canonicalizeSavePayload(payload);
+  } catch (error) {
+    return {
+      ok: false,
+      code: 'malformed-payload',
+      message: error instanceof Error ? error.message : 'Invalid save file: malformed canonical payload.',
+    };
+  }
+
   const envelope: SaveEnvelope<GameState> = {
     envelopeVersion,
     schemaVersion,
@@ -346,11 +416,11 @@ export function unwrapSaveEnvelope(raw: unknown): UnwrapSaveEnvelopeResult {
     commandSequence: raw.commandSequence,
     encoding: SAVE_ENVELOPE_ENCODING,
     ...(raw.continuation !== undefined ? { continuation: raw.continuation } : {}),
-    payload,
+    payload: restoredPayload,
     checksum: raw.checksum,
   };
 
-  return { ok: true, payload, envelope, legacyBareState: false };
+  return { ok: true, payload: restoredPayload, envelope, legacyBareState: false };
 }
 
 export function encodeSaveEnvelopeText(
@@ -358,7 +428,7 @@ export function encodeSaveEnvelopeText(
   options?: { readonly continuation?: SaveContinuationMetadata },
 ): string {
   const envelope = wrapSaveEnvelope(state, options);
-  const text = `${JSON.stringify(envelope)}\n`;
+  const text = `${canonicalStringify(envelope, { preserveKeyOrderPaths: new Set(['payload.civilizations']) })}\n`;
   if (text.length > MAX_SAVE_PAYLOAD_CHARS) {
     throw new SaveEnvelopeError(
       'input-too-large',

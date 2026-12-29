@@ -7,6 +7,7 @@ import type { GovernancePolicyId } from '@/systems/governance-types';
 // Compatibility re-exports: the definitions live in bounded-context leaves (#1361). New production code imports
 // these from the leaf; docs/core-types-barrel-ratchet.json keeps the barrel shrink-only.
 import type { HexCoord } from '@/kernel/hex';
+import type { SimulationRngState } from '@/kernel/simulation-rng';
 import type { HomelandChoice } from './types/homeland';
 export type { HomelandChoice } from './types/homeland';
 import type { StartStyle } from '@/domain/world/start-style.types';
@@ -1518,14 +1519,13 @@ export interface GameState extends AiGameState, CouncilGameState, NotificationLo
   readonly saveSchemaVersion?: number;
   /** #2455 (M1.1): monotonic action order for same-turn saves and checkpoints. */
   readonly commandSequence?: number;
+  /** #2456 (M1.2): versioned simulation RNG stream state (stateless keyed streams +
+   * exact internal integer state and draw counts for checkpoint-resumable streams).
+   */
+  readonly rngState?: SimulationRngState;
   /** Earned Domination observations; absent only until old saves migrate. */
   readonly dominationIntel?: DominationIntelState;
-  /**
-   * Pure function of the seed string (see createGameId in game-state.ts) -- the base for every
-   * deterministic combat/AI/pirate/crisis RNG seed. NOT unique per playthrough instance -- two games
-   * created with the same seed share the same gameId by design. Never use this for save-slot/autosave/
-   * epic identity or cross-playthrough cache keys; use playthroughId.
-   */
+  /** Pure seed-derived RNG root (not unique per playthrough); use playthroughId for save-slot identity. */
   readonly gameId?: string;
   /**
    * Unique per playthrough instance, even across two games sharing the same

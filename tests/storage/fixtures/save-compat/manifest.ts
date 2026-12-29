@@ -146,6 +146,14 @@ const HISTORICAL_FIELDS: ReadonlyArray<{ introducedAt: number; strip: (raw: RawS
       delete raw.commandSequence;
     },
   },
+  // #2456 M1.2 (schema 44) — versioned simulation RNG stream state. Older saves lack it and
+  // migration 44 upcasts it once to version 1 with stateless default lifetime.
+  {
+    introducedAt: 44,
+    strip: raw => {
+      delete raw.rngState;
+    },
+  },
 ];
 
 /** Deep-clone the baseline, strip everything introduced after `version`, and stamp the schema. */
@@ -631,6 +639,23 @@ const COMMAND_SEQUENCE_V42_CASE: SaveCompatCase = {
   },
 };
 
+/** Schema 44 (#2456 M1.2) — a schema-43 save without rngState upcasts to version 1. */
+const RNG_STATE_V43_CASE: SaveCompatCase = {
+  sourceVersion: 43,
+  label: 'schema 43 — pre-M1.2 save without rngState upcasts to version 1 stateless contract',
+  kind: 'well-formed',
+  focus: ['rngState', 'canonical serialization'],
+  build: () => downgradeToVersion(buildBaselineSave('save-compat-rng-state-v43').state, 43),
+  afterMigrate: migrated => {
+    if (
+      migrated.rngState?.version !== 1
+      || migrated.rngState.defaultStreamLifetime !== 'stateless-between-actions'
+    ) {
+      throw new Error(`expected version-1 rngState after v43 -> v44 migration, got ${JSON.stringify(migrated.rngState)}`);
+    }
+  },
+};
+
 function baselineCityId(state: GameState, owner: string): string {
   const city = Object.values(state.cities).find(candidate => candidate.owner === owner);
   if (!city) throw new Error(`no city owned by ${owner}`);
@@ -683,6 +708,7 @@ export const SAVE_COMPAT_MATRIX: readonly SaveCompatCase[] = [
   SPLIT_LANDMASS_V40_CASE,
   ERA_NINE_QUEUE_V41_CASE,
   COMMAND_SEQUENCE_V42_CASE,
+  RNG_STATE_V43_CASE,
   REAL_ARCHIVED_SAVE_CASE,
   HOT_SEAT_CASE,
   ...MALFORMED_CASES,

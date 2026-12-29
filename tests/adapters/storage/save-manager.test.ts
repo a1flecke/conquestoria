@@ -8,6 +8,7 @@ import { hexKey } from '@/kernel/hex-utils';
 import { deterministicCombatSeed } from '@/systems/combat-system';
 import { migrateLegacyCoastalData } from '@/engine/persistence/save-state-normalization';
 import { CURRENT_SAVE_SCHEMA_VERSION } from '@/engine/persistence/save-migrations';
+import { createInitialSimulationRngState } from '@/kernel/simulation-rng';
 import {
   CURRENT_SAVE_ENVELOPE_VERSION,
   decodeSaveEnvelopeText,
@@ -69,6 +70,7 @@ function makeMinimalSave(overrides: {
     era: 1,
     saveSchemaVersion: CURRENT_SAVE_SCHEMA_VERSION,
     commandSequence: overrides.commandSequence ?? 0,
+    rngState: createInitialSimulationRngState(),
     ...(overrides.gameId ? { gameId: overrides.gameId } : {}),
     ...(overrides.playthroughId ? { playthroughId: overrides.playthroughId } : {}),
     ...(overrides.gameTitle ? { gameTitle: overrides.gameTitle } : {}),

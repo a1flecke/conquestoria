@@ -1,11 +1,30 @@
 import { fc } from '@fast-check/vitest';
 import { describe, expect, it } from 'vitest';
 import {
+  CURRENT_RNG_STATE_VERSION,
+  createInitialSimulationRngState,
   createSimulationRng,
   createStableIdentityRng,
+  drawFromSimulationRngState,
+  drawResumableRngStream,
+  initializeResumableRngStream,
+  isValidSimulationRngState,
   type SimulationDomainKey,
 } from '@/kernel/simulation-rng';
+import {
+  createRng,
+  lehmerRng,
+  seededLcg,
+  stepLehmerRng,
+  stepMulberry32,
+  stepSeededLcg,
+} from '@/kernel/deterministic-rng';
+import { rolling31Signed } from '@/kernel/deterministic-hash';
+import { decodeSaveEnvelopeText, encodeSaveEnvelopeText } from '@/engine/persistence/save-envelope';
+import { buildBattleForecastView } from '@/application/view-models/battle-forecast-projection';
+import { previewUnitCityBombardment } from '@/systems/city-bombardment-system';
 import { createNewGame } from '@/engine/setup/game-state';
+import type { GameState } from '@/core/types';
 
 function draw(rng: () => number, n: number): number[] {
   return Array.from({ length: n }, () => rng());
@@ -200,5 +219,116 @@ describe('#1089 — createStableIdentityRng', () => {
     const a = draw(createStableIdentityRng({ gameId: 'game-1' }, key), 3);
     const b = draw(createStableIdentityRng({ gameId: 'game-2' }, key), 3);
     expect(a).not.toEqual(b);
+  });
+});
+
+describe('#2456 (M1.2) — versioned SimulationRngState and exact checkpoint continuation', () => {
+  it('step helpers reproduce seededLcg, lehmerRng, and mulberry32 bit-for-bit over 1,000 draws', () => {
+    const lcgSeed = rolling31Signed('lcg-parity-check');
+    const lcgFn = seededLcg(lcgSeed);
+    let lcgState = lcgSeed | 0;
+    for (let i = 0; i < 1000; i += 1) {
+      const step = stepSeededLcg(lcgState);
+      lcgState = step.nextState;
+      expect(step.value).toBe(lcgFn());
+    }
+
+    const lehmerSeed = 1234567;
+    const lehmerFn = lehmerRng(lehmerSeed);
+    let lehmerState = lehmerSeed;
+    for (let i = 0; i < 1000; i += 1) {
+      const step = stepLehmerRng(lehmerState);
+      lehmerState = step.nextState;
+      expect(step.value).toBe(lehmerFn());
+    }
+
+    const mulSeed = 'mulberry-parity-check';
+    const mulFn = createRng(mulSeed);
+    let mulState = rolling31Signed(mulSeed);
+    for (let i = 0; i < 1000; i += 1) {
+      const step = stepMulberry32(mulState);
+      mulState = step.nextState;
+      expect(step.value).toBe(mulFn());
+    }
+  });
+
+  it('resumes exact next draws across multiple mid-turn save/load cycles and turn advances without reseeding from turn', () => {
+    const base = createNewGame(undefined, 'rng-continuation-seed', 'small');
+    const key: SimulationDomainKey = { domain: 'campaign-stream', actorId: 'player', ordinal: 0 };
+
+    // Continuous reference sequence (all three algorithms).
+    for (const algorithm of ['seeded-lcg', 'lehmer-minstd', 'mulberry32'] as const) {
+      let continuousState: GameState = base;
+      const continuousDraws: number[] = [];
+      for (let i = 0; i < 8; i += 1) {
+        const res = drawFromSimulationRngState(continuousState, key, { algorithm });
+        continuousDraws.push(res.value);
+        continuousState = { ...continuousState, rngState: res.rngState };
+      }
+
+      // Interleaved mid-turn save/load reloads, hover/forecast previews, and a turn advance.
+      let checkpointState: GameState = base;
+      const resumedDraws: number[] = [];
+      for (let i = 0; i < 8; i += 1) {
+        // Unrelated stateless draws and hover/combat forecasts between draws must never perturb rngState.
+        createSimulationRng(checkpointState, { domain: 'hover-noise', actorId: 'unit-1', ordinal: i })();
+        const playerUnit = Object.values(checkpointState.units).find(u => u.owner === 'player');
+        const enemyUnit = Object.values(checkpointState.units).find(u => u.owner !== 'player');
+        if (playerUnit && enemyUnit) {
+          buildBattleForecastView({
+            state: checkpointState,
+            viewerId: 'player',
+            attacker: playerUnit,
+            defender: enemyUnit,
+            ownerName: 'Rival',
+          });
+        }
+        const city = Object.values(checkpointState.cities)[0];
+        if (playerUnit && city) {
+          previewUnitCityBombardment(checkpointState, playerUnit, city);
+        }
+
+        const res = drawFromSimulationRngState(checkpointState, key, { algorithm });
+        resumedDraws.push(res.value);
+        checkpointState = { ...checkpointState, rngState: res.rngState };
+
+        if (i === 1 || i === 4) {
+          const encoded = encodeSaveEnvelopeText(checkpointState);
+          const decoded = decodeSaveEnvelopeText(encoded);
+          expect(decoded.ok).toBe(true);
+          if (decoded.ok) {
+            // Even if turn later changes, the persisted resumable stream must NOT reseed from turn.
+            checkpointState = { ...decoded.payload, turn: decoded.payload.turn + (i === 4 ? 1 : 0) };
+          }
+        }
+      }
+
+      expect(resumedDraws).toEqual(continuousDraws);
+      const stream = Object.values(checkpointState.rngState!.streams)[0]!;
+      expect(stream.algorithm).toBe(algorithm);
+      expect(stream.lifetime).toBe('resumable-checkpoint');
+      expect(stream.drawCount).toBe(8);
+    }
+  });
+
+  it('validates SimulationRngState structure and rejects corrupted cursors', () => {
+    const initial = createInitialSimulationRngState();
+    expect(initial.version).toBe(CURRENT_RNG_STATE_VERSION);
+    expect(initial.defaultStreamLifetime).toBe('stateless-between-actions');
+    expect(isValidSimulationRngState(initial)).toBe(true);
+
+    const { streamId, stream } = initializeResumableRngStream(
+      { gameId: 'g1', turn: 1 },
+      { domain: 'combat', actorId: 'unit-1', targetId: 'unit-2' },
+      { algorithm: 'lehmer-minstd' },
+    );
+    const advanced = drawResumableRngStream(stream).next;
+    expect(isValidSimulationRngState({ ...initial, streams: { [streamId]: advanced } })).toBe(true);
+
+    expect(isValidSimulationRngState({ ...initial, version: 99 })).toBe(false);
+    expect(isValidSimulationRngState({ ...initial, defaultStreamLifetime: 'global' })).toBe(false);
+    expect(isValidSimulationRngState({ ...initial, streams: { bad: { ...advanced, drawCount: -1 } } })).toBe(false);
+    expect(isValidSimulationRngState({ ...initial, streams: { bad: { ...advanced, internalState: 0 } } })).toBe(false);
+    expect(isValidSimulationRngState({ ...initial, streams: { bad: { ...advanced, algorithm: 'math-random' } } })).toBe(false);
   });
 });

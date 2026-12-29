@@ -11,7 +11,7 @@
  * Bump `CURRENT_SAVE_SCHEMA_VERSION` in the same change that adds
  * `SAVE_MIGRATIONS[<this value>]`.
  */
-export const CURRENT_SAVE_SCHEMA_VERSION = 43;
+export const CURRENT_SAVE_SCHEMA_VERSION = 44;
 
 /** Outer persistence envelope format version (#2455 M1.1). */
 export const CURRENT_SAVE_ENVELOPE_VERSION = 1;
