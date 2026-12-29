@@ -724,11 +724,12 @@ describe('#2454 M0.2 baseline coupling report reconciliation and witnesses', () 
     }
   });
 
-  it('reproduces Witness W6: serializeSaveFile emits uncanonicalized JSON without a versioned outer envelope', () => {
+  it('tracks Witness W6: M1.1 (#2455) adds the versioned outer envelope while payload key order stays insertion-ordered until M1.2 (#2456)', () => {
     const base = createNewGame({ civType: 'generic', mapSize: 'small', opponentCount: 1, seed: 'm02-w6', gameTitle: 'm02-w6' });
     const raw = serializeSaveFile(base);
     const parsedObj = JSON.parse(raw) as Record<string, unknown>;
-    expect(parsedObj).not.toHaveProperty('envelopeVersion');
+    expect(parsedObj).toHaveProperty('envelopeVersion', 1);
+    expect(parsedObj).toHaveProperty('checksum');
     expect(parsedObj).toHaveProperty('turn', base.turn);
 
     const parsed = parseSaveFile(raw);
