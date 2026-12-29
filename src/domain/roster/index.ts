@@ -16,6 +16,7 @@ export {
   describeCitySiegeRole,
   getCitySiegeRoleMultiplier,
   isGeneTherapyEligibleUnitType,
+  isNavalTransportUnitType,
   UNIT_DEFINITIONS,
 } from './unit-definitions.catalog';
 export { UNIT_DESCRIPTIONS } from './unit-descriptions.catalog';
