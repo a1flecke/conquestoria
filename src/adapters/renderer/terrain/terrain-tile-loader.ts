@@ -1,7 +1,7 @@
 import { requireIndex } from '@/kernel/record-entry';
 import { loadStaticSvgImage } from '@/adapters/renderer/static-svg-image';
 // src/adapters/renderer/terrain/terrain-tile-loader.ts
-import type { TerrainType } from '@/core/types';
+import type { TerrainType } from '@/domain/world';
 import { TERRAIN_TILES } from './terrain-tiles';
 import { hasTerrainAtlas } from './terrain-atlas';
 import { notifyCanvasAssetReady } from '@/adapters/renderer/canvas-asset-ready';

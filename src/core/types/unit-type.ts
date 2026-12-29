@@ -27,3 +27,21 @@ export type UnitType =
   | 'combat_drone' | 'autonomous_frigate' | 'exosuit_infantry' | 'propagandist' | 'drone_controller'
   | 'paratrooper'
   | 'great_general';
+
+export type CombatRole =
+  | 'frontline'
+  | 'ranged'
+  | 'siege'
+  | 'shock'
+  | 'pursuit'
+  | 'reconnaissance'
+  | 'detection'
+  | 'anti-mounted'
+  | 'anti-armor'
+  | 'air-superiority'
+  | 'ground-air-defense'
+  | 'capital-ship'
+  | 'escort'
+  | 'formation-support'
+  | 'capture'
+  | 'civilian';

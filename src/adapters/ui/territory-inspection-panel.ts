@@ -5,9 +5,8 @@ import { getImprovementDisplayName, RESOURCE_DEFINITIONS } from '@/domain/resour
 import { TERRITORY_PRESSURE_BALANCE } from '@/domain/cities';
 import { getWonderDefinition } from '@/domain/world';
 import { getLegendaryWonderDefinition } from '@/domain/production';
-import { getLegendaryWonderIntelForViewer } from '@/systems/legendary-wonder-intel';
+import { getLegendaryWonderHostLocationIntelForViewer, getLegendaryWonderIntelForViewer } from '@/domain/wonders';
 import { getCompletedLegendaryLandmarksForCity } from '@/application/view-models/wonders/legendary-wonder-landmark-presentation';
-import { getLegendaryWonderHostLocationIntelForViewer } from '@/systems/legendary-wonder-intel-presentation';
 import { renderTerritoryFrontierInfo } from '@/adapters/ui/territory-frontier-info';
 import { createGameButton } from '@/adapters/ui/ui-kit';
 

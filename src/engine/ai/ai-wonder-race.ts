@@ -5,10 +5,10 @@ import { getLegendaryWonderDefinition } from '@/domain/production';
 import {
   getEffectiveLegendaryWonderInvestment,
   getEligibleLegendaryWonders,
+  getLegendaryWonderTacticalEffectAiValue,
   loseLegendaryWonderRace,
   startLegendaryWonderBuild,
-} from '@/systems/legendary-wonder-system';
-import { getLegendaryWonderTacticalEffectAiValue } from '@/systems/legendary-wonder-tactical-effects';
+} from '@/domain/wonders';
 import { getCivAvailableResources } from '@/domain/resources';
 import { resolveCivilizationEra } from '@/domain/research';
 import { personalitySafe } from './ai-pirate-response';

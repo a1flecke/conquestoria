@@ -2,8 +2,7 @@ import type { GameState, HexCoord } from '@/core/types';
 import { getVisibility } from '@/domain/visibility';
 import { hexKey } from '@/kernel/hex-utils';
 import { getLegendaryWonderDefinition } from '@/domain/production';
-import { getLegendaryWonderIntelForViewer } from '@/systems/legendary-wonder-intel';
-import { getLegendaryWonderHostLocationIntelForViewer } from '@/systems/legendary-wonder-intel-presentation';
+import { getLegendaryWonderHostLocationIntelForViewer, getLegendaryWonderIntelForViewer } from '@/domain/wonders';
 import { getLegendaryWonderLandmarkMetadata } from '@/application/view-models/wonders/legendary-wonder-landmark-catalog';
 import {
   getActiveLegendaryConstructionGhostForCity,

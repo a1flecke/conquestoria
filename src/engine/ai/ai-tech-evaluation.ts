@@ -1,4 +1,5 @@
-import type { ResourceType, Tech } from '@/core/types';
+import type { ResourceType } from '@/core/types/resources';
+import type { Tech } from '@/domain/research';
 import type { AIStrategicRole } from '@/core/types/ai';
 import {
   BUILDINGS,

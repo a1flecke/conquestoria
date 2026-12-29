@@ -363,7 +363,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `social-justice` | 8 | spirituality | KEEP | 2 | effect-valued | +1 food and +1 gold per city with a religion building | - |
 | `tank-warfare` | 9 | military | KEEP | 3 | unlock-valued | - | - |
 | `armored-tactics` | 9 | military | KEEP | 3 | unlock+effect-valued | combatStrength +5 (units:tank/main_battle_tank; always; none) | - |
-| `air-superiority` | 9 | military | KEEP | 3 | unlock-valued | - | adapters/ui/unit-role-presentation, domain/roster/unit-roles.catalog |
+| `air-superiority` | 9 | military | KEEP | 3 | unlock-valued | - | adapters/ui/unit-role-presentation, core/types/unit-type, domain/roster/unit-roles.catalog |
 | `petroleum-industry` | 9 | economy | KEEP | 3 | unlock-valued | - | domain/resources/tile-improvements.catalog |
 | `fordist-manufacturing` | 9 | economy | KEEP | 3 | unlock-valued | - | - |
 | `quantum-theory` | 9 | science | KEEP | 2 | unlock+effect-valued | +2 science in cities with a university | - |
@@ -477,7 +477,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `smart-cities` | 12 | construction | KEEP | 2 | unlock+effect-valued | +2 production and +1 science with a factory and semiconductor fab | - |
 | `green-architecture` | 12 | construction | KEEP | 3 | effect-valued | -10% building maintenance in cities with 6 or more buildings | - |
 | `internet` | 12 | communication | KEEP | 3 | unlock-valued | - | application/view-models/wonders/legendary-wonder-landmark-catalog, domain/production/approved-wonders.catalog |
-| `social-media` | 12 | communication | KEEP | 3 | unlock-valued | - | systems/legendary-wonder-intel-presentation |
+| `social-media` | 12 | communication | KEEP | 3 | unlock-valued | - | domain/wonders/rival-intel.view |
 | `cyber-intelligence` | 12 | espionage | KEEP | 3 | unlock-valued | - | application/view-models/espionage-panel-model, systems/espionage-catalog |
 | `mass-surveillance` | 12 | espionage | KEEP | 3 | era-only | - | engine/turn/round-phases/per-civ/vision-and-contacts |
 | `transhumanism` | 12 | philosophy | KEEP | 3 | effect-valued | combatStrength x1.05 (all units; always; fullHP) | - |

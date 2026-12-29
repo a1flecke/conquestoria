@@ -4,10 +4,7 @@ import { getLegendaryWonderPresentationForCity } from '@/application/view-models
 import { formatNaturalWonderEffectSummary } from '@/application/view-models/wonders/wonder-presentation-formatting';
 import { getWonderDefinition } from '@/domain/world';
 import { getWonderVisualDefinition, type WonderVisualDefinition } from '@/application/view-models/wonders/wonder-visual-catalog';
-import {
-  getLegendaryWonderRivalIntelSummariesForViewer,
-  type LegendaryWonderRivalIntelSummary,
-} from '@/systems/legendary-wonder-intel-presentation';
+import { getLegendaryWonderRivalIntelSummariesForViewer, type LegendaryWonderRivalIntelSummary } from '@/domain/wonders';
 
 export function findWonderCoord(state: GameState, wonderId: string): HexCoord | null {
   const tile = Object.values(state.map.tiles).find(candidate => candidate.wonder === wonderId);

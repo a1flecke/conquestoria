@@ -4,7 +4,8 @@ import { requireIndex } from '@/kernel/record-entry';
  * Player unit actions (#1243), split out of `player-action-controller.ts`: unit turn flow,
  * worker action, preach, rest, war-state guard, upgrade and found-city. Bodies verbatim.
  */
-import type { UnitType, WorkerActionType } from '@/core/types';
+import type { UnitType } from '@/core/types/unit-type';
+import type { WorkerActionType } from '@/core/types/resources';
 import { createUnitTurnFlow, type UnitTurnFlow } from './unit-turn-flow';
 import { applyWorkerAction } from '@/systems/worker-action-system';
 import { preach, PREACH_FAILURE_MESSAGES } from '@/systems/religion-system';

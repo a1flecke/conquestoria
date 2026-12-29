@@ -4,9 +4,9 @@ set -eu
 cd "$(dirname "$0")/.."
 
 ./scripts/run-with-mise.sh yarn vitest run \
-  tests/systems/legendary-wonder-system.test.ts \
+  tests/domain/wonders/legendary-wonder-projects.test.ts \
   tests/domain/production/legendary-wonders.catalog.test.ts \
-  tests/systems/wonder-system.test.ts \
+  tests/domain/wonders/natural-wonders.test.ts \
   tests/systems/village-system.test.ts \
   tests/systems/council-system.test.ts \
   tests/systems/playtest-fixes.test.ts \

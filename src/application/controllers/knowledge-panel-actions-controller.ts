@@ -17,7 +17,7 @@ import { buildGrandContestMedalCase } from '@/systems/grand-contest-presentation
 import { getNotificationsForPlayer } from '@/core/notification-log';
 import { markNotificationRead, resolvePirateNotificationReview } from '@/application/notifications/pirate-notification-listeners';
 import { getLegendaryWonderDefinition } from '@/domain/production';
-import { getLegendaryWonderEligibility } from '@/systems/legendary-wonder-system';
+import { getLegendaryWonderEligibility } from '@/domain/wonders';
 import { enqueueResearch, moveQueuedResearch, removeQueuedResearch } from '@/domain/cities';
 import { chooseEventChainOption } from '@/systems/event-chain-choices';
 import { parseEventChainCardId } from '@/systems/event-chain-presentation';

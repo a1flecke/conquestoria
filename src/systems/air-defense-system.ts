@@ -17,7 +17,7 @@ function buildingsOf(city: City): City['buildings'] {
   const record: Partial<City> = city;
   return record.buildings ?? [];
 }
-import { getTacticalSamRadius } from './legendary-wonder-tactical-effects';
+import { getTacticalSamRadius } from '@/domain/wonders';
 
 export interface ResolvedAirDefenseProvider extends AirDefenseCoverageProvider {}
 interface UnfilteredCoverage { flatDefenseModifier: number; facts: CombatModifierFact[]; providers: ResolvedAirDefenseProvider[]; }

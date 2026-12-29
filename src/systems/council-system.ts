@@ -21,10 +21,7 @@ import {
 } from '@/systems/strategic-assessment';
 import { STRATEGIC_OPPORTUNITY_PRESENTATION, type StrategicOpportunity } from '@/systems/strategic-opportunity-presentation';
 import { getLegendaryWonderDefinition } from '@/domain/production';
-import {
-  getReachableLegendaryWonderProjects,
-  initializeLegendaryWonderProjectsForAllCities,
-} from '@/systems/legendary-wonder-system';
+import { getReachableLegendaryWonderProjects, initializeLegendaryWonderProjectsForAllCities } from '@/domain/wonders';
 import { getEventChainDramaCards } from '@/systems/event-chain-presentation';
 import { getAllWorldRaceKinds } from '@/systems/world-race-definitions';
 import { getWorldRacePresentationForViewer } from '@/systems/world-race-presentation';

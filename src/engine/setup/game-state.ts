@@ -59,7 +59,7 @@ import { createEmptyOpponentAIState, getPlayableCivDefinitions, resolveCivDefini
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { createMarketplaceState } from '@/systems/marketplace-system';
 import { createCommercePermissionsState } from '@/systems/commerce-permissions';
-import { placeWonders } from '@/systems/wonder-system';
+import { placeWonders } from '@/domain/wonders';
 import { placeVillages } from '@/systems/village-system';
 import { placeBeastLairs } from '@/systems/beast-system';
 import { placeMinorCivs } from '@/systems/minor-civ-system';

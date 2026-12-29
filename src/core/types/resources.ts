@@ -18,3 +18,6 @@ export interface ResourceYield {
   gold: number;
   science: number;
 }
+
+/** Whether a legendary wonder needs a resource anywhere in the empire or at its own city. */
+export type LegendaryWonderResourceScope = 'empire' | 'host-city';

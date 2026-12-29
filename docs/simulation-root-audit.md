@@ -102,7 +102,7 @@ Measured at `88db00e7beeab11026e80dc961536ac61017b0b1` (two clean runs produced 
 
 - All M0.1 ([#2453](https://github.com/a1flecke/conquestoria/issues/2453)) inventory categories are now emitted deterministically by `./scripts/run-with-mise.sh yarn audit:simulation-roots` with fixture coverage in [immutable-state-ratchet.test.ts](../tests/scripts/immutable-state-ratchet.test.ts) (indirect writes, `Object.assign`, collection mutators, guarded vs unguarded reads, RNG previews, unsorted vs sorted traversals, save codecs, gameplay vs UI style literals, spatial loops, creation counter ownership, and false-positive exclusions).
 - **Notable M0.2 triage inputs surfaced by the scan (unconfirmed until M0.2 reproduces them):**
-  - `src/systems/legendary-wonder-system.ts:536, 552` (`seedCityLegendaryWonderProjects`): writes to `projects: LegendaryWonderProjectTable` (not typed as `Draft`/`WorkingState`).
+  - `src/domain/wonders/project-seeding.commands.ts:116, 132` (`seedCityLegendaryWonderProjects`): writes to `projects: LegendaryWonderProjectTable` (not typed as `Draft`/`WorkingState`).
   - `src/systems/city-bombardment-system.ts:187` (`previewUnitCityBombardment`): invokes `createSimulationRng(state, { domain: 'city-counter-fire', ... })()` in a preview function.
   - `src/engine/setup/game-state.ts:427-428` and `src/systems/unit-trained-movement-bonus.ts:54`: `createUnit` called with non-`Draft`-annotated `idCounters` parameter/field.
   - 973 unguarded privileged reads and 995 raw `GameState` receivers across UI, renderer, and AI; 717 unsorted state/collection traversals in simulation modules.

@@ -6,7 +6,7 @@ import {
   clearCompletedWorkerTasksForImprovement,
   clearCompletedWorkerTasksForRoad,
 } from '@/systems/worker-action-system';
-import { appendLegendaryWonderMilitaryFacts } from '@/systems/legendary-wonder-history';
+import { appendLegendaryWonderMilitaryFacts } from '@/domain/wonders';
 import { hexKey } from '@/kernel/hex-utils';
 
 /** Advances improvement and road work by a turn. */

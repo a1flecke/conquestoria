@@ -25,8 +25,8 @@ import {
   resolveMajorCityCapture,
   transferCapturedCityOwnership,
 } from '@/systems/city-capture-system';
-import { transferLegendaryWondersForCity } from '@/systems/legendary-wonder-ownership';
-import { getLegendaryWonderCivYieldBonus, getLegendaryWonderCityYieldBonus } from '@/systems/legendary-wonder-system';
+import { transferLegendaryWondersForCity } from '@/domain/wonders/wonder-handover.commands';
+import { getLegendaryWonderCityYieldBonus, getLegendaryWonderCivYieldBonus } from '@/domain/wonders/wonder-yields.queries';
 import { createSpyFromUnit } from '@/systems/espionage-spy-lifecycle';
 import { assertEspionageSpyIntegrity } from '@/engine/state-invariants/content-invariants';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';

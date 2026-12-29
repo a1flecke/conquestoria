@@ -3,7 +3,7 @@
 // 4 variants per type; variant selected by Math.abs(q*7 + r*13) % 4.
 // viewBox="0 0 128 111" — pointy-top hex bounding box.
 
-import type { TerrainType } from '@/core/types';
+import type { TerrainType } from '@/domain/world';
 
 export const TERRAIN_TILES: Record<TerrainType, [string, string, string, string]> = {
   grassland: [

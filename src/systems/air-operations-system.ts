@@ -10,12 +10,11 @@ import { deterministicCombatSeed, resolveCombat } from './combat-system';
 import { buildCombatContextForDefender, buildObservedCombatContext } from './combat-context';
 import { isHostileOwnerTo, resolveChallengeForCiv, withCity, withUnit } from '@/domain/civs';
 import { applyCombatOutcomeToState } from './combat-reward-system';
-import { appendLegendaryWonderMilitaryFacts } from './legendary-wonder-history';
+import { appendLegendaryWonderMilitaryFacts, claimTacticalFirstOwnerTurnInterception } from '@/domain/wonders';
 import { applyCitySiegeOutcome, getCityGarrisonUnit, getBombardmentGarrisonMitigation, MINOR_CIV_SIEGE_OWNER, getRemainingBombardmentCap, recordBombardment, resolveCitySiegeDamage, resolveCitySiegeOwner, type CitySiegeResult } from './city-siege-system';
 import { estimateCombatEraForViewer, resolveCombatEra } from '@/domain/research';
 import { recordCampPressureFromAirStrike } from './barbarian-pressure';
 import { isWithinTacticalSamCoverage } from './air-defense-system';
-import { claimTacticalFirstOwnerTurnInterception } from './legendary-wonder-tactical-effects';
 import {
   getAirBaseCapacity,
   getAirBaseKind,

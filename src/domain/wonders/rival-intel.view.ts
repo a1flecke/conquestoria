@@ -1,6 +1,8 @@
-import type { GameState, HexCoord, LegendaryWonderProject, NormalizedLegendaryWonderIntelEntry } from '@/core/types';
+import type { GameState } from '@/core/types';
+import type { LegendaryWonderProject, NormalizedLegendaryWonderIntelEntry } from './wonder.types';
+import type { HexCoord } from '@/kernel/hex';
 import { getLegendaryWonderDefinition } from '@/domain/production';
-import { getLegendaryWonderIntelForViewer } from '@/systems/legendary-wonder-intel';
+import { getLegendaryWonderIntelForViewer } from './wonder-intel.queries';
 
 export type LegendaryWonderRivalIntelStateLabel =
   | 'Known rival completed'

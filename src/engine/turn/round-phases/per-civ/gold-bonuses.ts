@@ -3,7 +3,7 @@ import { getCivHappinessFromResources } from '@/domain/resources';
 import { getCivLuxuryTechGold, getCivRoutePartnerTechGold, getCivWonderTechGold } from '@/domain/cities';
 import { getCivWideGoldCredits } from '@/systems/economy-system';
 import { isAtWar } from '@/domain/civs';
-import { getLegendaryWonderCivYieldBonus } from '@/systems/legendary-wonder-system';
+import { getLegendaryWonderCivYieldBonus } from '@/domain/wonders';
 import type { CivTurn, CivIncome } from './types';
 
 /**

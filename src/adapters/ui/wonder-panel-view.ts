@@ -1,4 +1,4 @@
-import type { LegendaryWonderStartedIntelEntry } from '@/core/types';
+import type { LegendaryWonderStartedIntelEntry } from '@/domain/wonders';
 import { getLegendaryWonderDefinition } from '@/domain/production';
 import type {
   LegendaryWonderPresentationEntry,

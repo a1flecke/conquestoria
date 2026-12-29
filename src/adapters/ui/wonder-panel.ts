@@ -4,7 +4,7 @@ import {
   getLegendaryWonderPresentationForCity,
   type LegendaryWonderPresentationEntry,
 } from '@/application/view-models/wonders/legendary-wonder-presentation';
-import { getLegendaryWonderIntelForViewer } from '@/systems/legendary-wonder-intel';
+import { getLegendaryWonderIntelForViewer } from '@/domain/wonders';
 import { createGameButton, setButtonDisabled } from '@/adapters/ui/ui-kit';
 import {
   appendGuidanceStrip,

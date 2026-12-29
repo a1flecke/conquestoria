@@ -1,4 +1,6 @@
-import type { PersonalityTraits, Tech, TechTrack, UnitType } from '@/core/types';
+import type { PersonalityTraits } from '@/domain/civs';
+import type { Tech, TechTrack } from '@/domain/research';
+import type { UnitType } from '@/core/types/unit-type';
 import type { AIStrategicRole } from '@/core/types/ai';
 import { BUILDINGS } from '@/domain/production';
 import { UNIT_DEFINITIONS } from '@/domain/roster';

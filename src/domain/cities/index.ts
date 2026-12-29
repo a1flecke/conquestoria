@@ -94,3 +94,4 @@ export { getTileYield } from './tile-yield.queries';
 export { getUnrestYieldMultiplier, isCityProductionLocked } from './unrest-effects.queries';
 export { normalizeCityWorkClaims } from './work-claims.commands';
 export { isCityCenterTile } from './work-claims.queries';
+export type { City, TerritoryFrontierState } from './city.types';

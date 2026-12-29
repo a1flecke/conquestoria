@@ -1,10 +1,6 @@
 import type { GameState, LegendaryWonderProject } from '@/core/types';
 import { getLegendaryWonderDefinition, getLegendaryWonderDefinitions, getLegendaryWonderQueueItemId } from '@/domain/production';
-import {
-  getEligibleLegendaryWonders,
-  getLegendaryWonderEligibility,
-  initializeLegendaryWonderProjectsForCity,
-} from '@/systems/legendary-wonder-system';
+import { getEligibleLegendaryWonders, getLegendaryWonderEligibility, initializeLegendaryWonderProjectsForCity } from '@/domain/wonders';
 import { getTechById, resolveCivilizationEra } from '@/domain/research';
 import { calculateProjectedCityYields, getOccupiedCityYieldMultiplier, getUnrestYieldMultiplier } from '@/domain/cities';
 import { clamp } from '@/kernel/compare';

@@ -2,7 +2,7 @@ import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
 
 import { afterEach, describe, it, expect, vi } from 'vitest';
-import { initializeLegendaryWonderProjectsForCity } from '@/systems/legendary-wonder-system';
+import { initializeLegendaryWonderProjectsForCity } from '@/domain/wonders/project-seeding.commands';
 import { getLegendaryWonderPresentationForCity } from '@/application/view-models/wonders/legendary-wonder-presentation';
 import { createWonderPanel } from '@/adapters/ui/wonder-panel';
 import { appendGuidanceStrip, appendWonderEmptyState } from '@/adapters/ui/wonder-panel-view';

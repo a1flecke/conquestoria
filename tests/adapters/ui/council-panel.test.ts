@@ -2,7 +2,7 @@ import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
 
 import { describe, expect, it, vi } from 'vitest';
-import { initializeLegendaryWonderProjectsForCity } from '@/systems/legendary-wonder-system';
+import { initializeLegendaryWonderProjectsForCity } from '@/domain/wonders/project-seeding.commands';
 import { foundCity } from '@/domain/cities/city-founding.commands';
 import { createCouncilPanel } from '@/adapters/ui/council-panel';
 import { makeCouncilFixture } from './helpers/council-fixture';

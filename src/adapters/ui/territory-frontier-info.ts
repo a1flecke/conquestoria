@@ -1,4 +1,4 @@
-import type { TerritoryFrontierState } from '@/core/types';
+import type { TerritoryFrontierState } from '@/domain/cities';
 
 export function renderTerritoryFrontierInfo(frontier: TerritoryFrontierState): HTMLElement {
   const panel = document.createElement('section');

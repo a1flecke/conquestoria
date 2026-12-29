@@ -8,10 +8,8 @@ import type { City, GameState } from '@/core/types';
 import { getVisibility } from '@/domain/visibility/visibility-map.queries';
 import { BUILDINGS } from '@/domain/production/buildings.catalog';
 import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
-import {
-  initializeLegendaryWonderProjectsForCity,
-  startLegendaryWonderBuild,
-} from '@/systems/legendary-wonder-system';
+import { initializeLegendaryWonderProjectsForCity } from '@/domain/wonders/project-seeding.commands';
+import { startLegendaryWonderBuild } from '@/domain/wonders/construction.commands';
 import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 import { owned } from '../../helpers/owned-state';
 

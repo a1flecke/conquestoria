@@ -1,8 +1,8 @@
-import { fixtureValue } from '../helpers/fixture-value';
+import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { getSocialMediaRivalProjectDetails } from '@/systems/legendary-wonder-intel-presentation';
+import { getSocialMediaRivalProjectDetails } from '@/domain/wonders/rival-intel.view';
 import { getWonderCodexViewModel } from '@/application/view-models/wonders/codex/presentation';
-import { makeLegendaryWonderFixture } from './helpers/legendary-wonder-fixture';
+import { makeLegendaryWonderFixture } from '../../systems/helpers/legendary-wonder-fixture';
 
 function withPlayerRacing(state: ReturnType<typeof makeLegendaryWonderFixture>) {
   return {

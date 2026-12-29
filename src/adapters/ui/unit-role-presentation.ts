@@ -1,4 +1,4 @@
-import type { CombatRole, UnitType } from '@/core/types';
+import type { CombatRole, UnitType } from '@/core/types/unit-type';
 import { evaluateProductionPrerequisites, TRAINABLE_UNITS } from '@/domain/production';
 import { getUnitRoleDefinition, UNIT_DEFINITIONS } from '@/domain/roster';
 import { TECH_TREE } from '@/domain/research';

@@ -39,7 +39,9 @@ import { createNewGame } from '@/engine/setup/game-state';
 import { deepFreeze } from '@/kernel/published-state-freeze';
 import { resolveCivDefinition } from '@/domain/civs/civ-registry.queries';
 
-import * as legendary from '@/systems/legendary-wonder-system';
+import * as wonderSeeding from '@/domain/wonders/project-seeding.commands';
+import * as wonderAvailability from '@/domain/wonders/availability.turn';
+import * as wonderRace from '@/domain/wonders/wonder-race.turn';
 import * as elimination from '@/systems/civilization-elimination-system';
 import * as opponentAiState from '@/engine/ai/opponent-ai-state';
 import * as faction from '@/systems/faction-system';
@@ -78,7 +80,7 @@ import * as territoryFrontiers from '@/domain/cities/territory-frontiers.turn';
 import * as tradeEconomy from '@/systems/trade-route-economy';
 import * as tradeLifecycle from '@/systems/trade-route-lifecycle';
 import * as commercePermissions from '@/systems/commerce-permissions';
-import * as wonder from '@/systems/wonder-system';
+import * as wonder from '@/domain/wonders/natural-wonder-effects.turn';
 import * as barbarians from '@/systems/barbarian-system';
 import * as rebelBehavior from '@/systems/rebel-behavior';
 import * as citySiege from '@/systems/city-siege-system';
@@ -108,8 +110,8 @@ const TURNS = 3;
 /** `recordedAs` keeps the name a seam had when the traces were pinned, so renaming a function moves no pinned digest. */
 type Seam = readonly [namespace: Record<string, unknown>, name: string, recordedAs?: string];
 const SEAMS: readonly Seam[] = [
-  [legendary, 'initializeLegendaryWonderProjectsForAllCities'], [legendary, 'reconcileLegendaryWonderAvailability'],
-  [legendary, 'tickLegendaryWonderProjects'], [elimination, 'reconcileCivilizationLiveness'],
+  [wonderSeeding, 'initializeLegendaryWonderProjectsForAllCities'], [wonderAvailability, 'reconcileLegendaryWonderAvailability'],
+  [wonderRace, 'tickLegendaryWonderProjects'], [elimination, 'reconcileCivilizationLiveness'],
   [opponentAiState, 'normalizeOpponentAIState'], [faction, 'processFactionTurn'], [breakaway, 'processBreakawayTurn'],
   [crisis, 'processCrisisTurn'], [crisis, 'processCrisisScheduler'], [eventChainLifecycle, 'processEventChainTurn'],
   [eventChainScheduling, 'processEventChainScheduler'], [worldRaces, 'processWorldRacesTurn'],
