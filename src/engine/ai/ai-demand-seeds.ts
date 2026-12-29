@@ -1,6 +1,6 @@
 import type { GameState, UnitType } from './ai-perception';
 import type { AIStrategicPlan, AIStrategicRole, DemandSource, NationalIntentState, StandingDemandId } from '@/core/types/ai';
-import { mergeShortfalls, STANDING_DEMANDS, standingSource } from './ai-demand-sources';
+import { canFlyIntercept, mergeShortfalls, STANDING_DEMANDS, standingSource } from './ai-demand-sources';
 import { HOME_GUARD_ROAMERS, HOME_GUARD_SOFT_CAP } from './ai-home-guard';
 import { hasAITradeProcurementNeed } from './ai-trade-strategy';
 import { UNIT_CLASS_BY_TYPE, UNIT_DEFINITIONS } from '@/domain/roster';
@@ -13,6 +13,8 @@ import {
   canUnitFulfillAIStrategicRole,
   getAIStrategicRoles,
 } from '@/systems/unit-strategic-roles';
+import { canCompleteAirUnitProduction } from '@/systems/air-operations-system';
+import { getQueueableProductionForCity } from '@/systems/city-production-eligibility';
 import { hasQueuedAISpy } from './ai-production';
 import { isAIHostileOwner } from './ai-hostility';
 import { clamp } from '@/kernel/compare';
@@ -342,22 +344,55 @@ export function observedArmorDemand(
   }];
 }
 
+/** The hostile aircraft that can strike, among the units `perception` holds: in sight, or remembered. */
+function knownStrikeAircraft(state: Readonly<GameState>, perception: MajorCivView) {
+  const known = perception.units.filter(unit => unit.type !== null
+    && isAIHostileOwner(state, perception.actorId, unit.owner)
+    && UNIT_DEFINITIONS[unit.type].domain === 'air'
+    && UNIT_DEFINITIONS[unit.type].airOperation?.missions.includes('strike'));
+  return {
+    visible: known.filter(unit => unit.confidence === 'visible'),
+    remembered: known.filter(unit => unit.confidence === 'remembered'),
+  };
+}
+
 export function observedAirDefenseDemand(
   state: Readonly<GameState>,
   perception: MajorCivView,
 ): PreparedForceDemandSeed[] {
-  const hostileAir = perception.units.filter(unit => unit.type !== null
-    && isAIHostileOwner(state, perception.actorId, unit.owner)
-    && UNIT_DEFINITIONS[unit.type].domain === 'air'
-    && UNIT_DEFINITIONS[unit.type].airOperation?.missions.includes('strike'));
-  const visible = hostileAir.filter(unit => unit.confidence === 'visible');
-  const remembered = hostileAir.filter(unit => unit.confidence === 'remembered');
+  const { visible, remembered } = knownStrikeAircraft(state, perception);
   if (visible.length === 0 && remembered.length === 0) return [];
   const assigned = perception.ownUnits.filter(unit =>
     getAIStrategicRoles(unit.type).includes('air-defense')).length;
   const id = visible.length > 0 ? 'observed-air' : 'remembered-air';
   const desired = STANDING_DEMANDS[id].cap({ cityCount: perception.ownCities.length, asked: 1 });
   return [{ role: 'air-defense', source: standingSource(id), priority: visible.length > 0 ? 180 : 80, desired, assigned }];
+}
+
+/** Whether one of the civ's cities can train an interceptor now and has a free place to base it. */
+function canBaseAnotherInterceptor(state: GameState, perception: MajorCivView): boolean {
+  return perception.ownCities.some(({ id }) => (getQueueableProductionForCity(state, id)?.units ?? [])
+    .some(({ type }) => canFlyIntercept(type) && canCompleteAirUnitProduction(state, id, type).ok));
+}
+
+/**
+ * #2596: one interceptor for each known enemy strike aircraft, up to a third of the difficulty's primary force. Guns
+ * cover only the tiles beside them, and nothing ever asked for a fighter: civilizations bombed for a hundred rounds had
+ * an airfield with room and built none.
+ */
+export function airCoverDemand(
+  state: GameState,
+  perception: MajorCivView,
+  profile: ReturnType<typeof getPreparedAssignmentProfile>,
+): PreparedForceDemandSeed[] {
+  const { visible, remembered } = knownStrikeAircraft(state, perception);
+  const known = visible.length + remembered.length;
+  if (known === 0 || !canBaseAnotherInterceptor(state, perception)) return [];
+  return incrementalDemandSeed(
+    'air-combat', 'air-cover', visible.length > 0 ? 180 : 80,
+    perception.ownUnits.filter(unit => canFlyIntercept(unit.type)).length,
+    { cityCount: perception.ownCities.length, asked: Math.min(known, Math.max(1, Math.floor(profile.maxPrimaryForce / 3))) },
+  );
 }
 
 /** An enemy warship this near a city comes before the transports that would sail past it. */

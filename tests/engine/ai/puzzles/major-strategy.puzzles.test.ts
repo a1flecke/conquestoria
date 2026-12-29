@@ -292,6 +292,27 @@ const reorder: Puzzle[] = (['library', 'marketplace'] as const).map((building): 
   solved: orderedDefender,
 }));
 
+/** #2596: bombers over an industrial city that has an airfield, a garrison and its one Mobile AA. */
+const bombed = (bombers: number): Puzzle => ({
+  name: `a city with an airfield that sees enemy bombers (${bombers}) orders a fighter`,
+  turn: 'major',
+  rounds: 2,
+  board: () => {
+    const state = acquainted(scene({
+      turn: 40, player: RIVAL_AT_WAR, ai: { cities: [at(7, 5)], techs: ['aviation', 'air-superiority', 'jet-aviation'], gold: 400 },
+      pieces: [
+        piece('guard', 'infantry', 'ai-1', at(7, 5)), piece('flak', 'mobile_aa', 'ai-1', at(7, 5)),
+        ...many(bombers, 'bomber', 'player', i => [3, 4 + i]),
+      ],
+    }));
+    const home = Object.values(state.cities).find(city => city.owner === 'ai-1')!;
+    state.cities[home.id] = { ...home, buildings: [...home.buildings, 'workshop', 'forge', 'factory', 'airfield'] };
+    return state;
+  },
+  solved: run => raised(run).some(unit => unit.type === 'jet_fighter')
+    || aiCities(run).some(city => city.productionQueue.includes('jet_fighter')),
+});
+
 /** Two shores and the sea between them: the human city on the western one, the AI's on the eastern one. */
 const STRAIT = Object.fromEntries([5, 6, 7, 8].flatMap(q =>
   Array.from({ length: 11 }, (_, r) => [`${q},${r}`, { terrain: 'coast' as TerrainType }])));
@@ -310,6 +331,8 @@ function acquainted(state: ReturnType<typeof scene>) {
 }
 
 const war: Puzzle[] = [
+  bombed(1),
+  bombed(3),
   // #2210: a rival whose army nobody has looked at.
   ...([2, 9] as const).map((row): Puzzle => ({
     name: `a scout goes to look at the rival city in row ${row} before anybody speaks of war`,

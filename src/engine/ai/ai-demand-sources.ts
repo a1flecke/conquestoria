@@ -1,6 +1,6 @@
 import type { UnitType } from '@/core/types';
 import type { DemandShortfall, DemandSource, StandingDemandId } from '@/core/types/ai';
-import { isSpyUnitType } from '@/domain/roster';
+import { isSpyUnitType, UNIT_DEFINITIONS } from '@/domain/roster';
 import { isLandPathfinderHull, isNavalReconnaissanceHull } from '@/systems/unit-strategic-roles';
 import { HOME_GUARD_SOFT_CAP } from './ai-home-guard';
 
@@ -37,6 +37,10 @@ const AI_SPY_ROSTER_CAP = 2;
 
 const oneUnit = (): number => 1;
 
+/** A bomber has the same `air-combat` role, but cannot keep another bomber off (#2596). */
+export const canFlyIntercept = (type: UnitType): boolean =>
+  UNIT_DEFINITIONS[type].airOperation?.missions.includes('intercept') === true;
+
 /**
  * Every standing need, exactly once (#2299). It used to be three string conventions kept in step by hand: #1116 and
  * #1874 each shipped a need the scheduler did not know, so it dropped the order every round and no AI ever trained a
@@ -63,6 +67,8 @@ export const STANDING_DEMANDS: Readonly<Record<StandingDemandId, StandingDemandD
   'remembered-armor': { cap: oneUnit },
   'observed-air': { cap: oneUnit },
   'remembered-air': { cap: oneUnit },
+  // `asked` is the enemy strike aircraft known, already bounded by the difficulty's primary force (#2596).
+  'air-cover': { cap: ({ asked }) => asked, accepts: canFlyIntercept },
   // `asked` is the enemy warships known, already bounded by the difficulty's primary force.
   'observed-fleet': { cap: ({ asked }) => asked },
 };

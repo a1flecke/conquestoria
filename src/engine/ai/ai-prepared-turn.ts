@@ -165,6 +165,7 @@ import {
   homeGuardUnits,
   incrementalDemandSeed,
   mergePreparedForceDemands,
+  airCoverDemand,
   observedAirDefenseDemand,
   knownEnemyWarships,
   observedArmorDemand,
@@ -1277,6 +1278,7 @@ export function prepareMajorCivStrategicPlan(
       ),
       ...observedArmorDemand(state, perception, getPreparedAssignmentProfile(state)),
       ...observedAirDefenseDemand(state, perception),
+      ...airCoverDemand(state, perception, getPreparedAssignmentProfile(state)),
   ];
   const plannedDemands = mergePreparedForceDemands(assignments.forceDemands, demandSeeds);
   // #1704: a standing home guard, one unit at a time, so a civ at peace is not undefended. It is a

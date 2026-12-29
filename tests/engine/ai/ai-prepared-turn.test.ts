@@ -38,7 +38,7 @@ import { resolveCivDefinition } from '@/domain/civs/civ-registry.queries';
 import { getAvailableActions } from '@/systems/diplomacy-actions';
 import { declareMajorWar, makeMajorPeace, recordMilitaryAttack } from '@/systems/diplomacy-war';
 import { resolveCivilizationEra, TECH_TREE } from '@/domain/research';
-import { generateAIProductionCandidates } from '@/engine/ai/ai-production';
+import { canMeetProductionDemand, generateAIProductionCandidates } from '@/engine/ai/ai-production';
 import { applyAIProduction } from '../../helpers/ai-production';
 import { processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
 import { processPreparedAITurn } from '@/engine/ai/basic-ai';
@@ -63,6 +63,7 @@ import { enqueueCityProduction } from '@/systems/planning-system';
 import { owned, ownedAll, ownedDiplomacy, ownedOpponentAI, withOwnedState } from '../../helpers/owned-state';
 import { tagLandmassRegions } from '@/domain/world/landmasses.commands';
 import {
+  bombersKnown,
   addSpacedCities, civWithFrontier, islandPort, overflowGame, spyProcurementGame, stageHunt, tradeNeedFixture,
   undefendedPiratePort,
 } from '../../helpers/ai-order-boards';
@@ -362,6 +363,49 @@ describe('prepared major-civilization planning', () => {
     delete state.units[fighter.id];
     owned(state.civilizations, 'player').units = fixtureValue(state.civilizations.player).units.filter(id => id !== fighter.id);
     expect(prepareMajorCivStrategicPlan(state, civ.id).forceDemands.some(entry => entry.role === 'air-defense')).toBe(false);
+  });
+
+  describe('a fighter for each known enemy bomber (#2596)', () => {
+    const fighters = (state: WorkingState) => prepareMajorCivStrategicPlan(state, 'ai-1').forceDemands
+      .find(entry => entry.role === 'air-combat');
+
+    it('asks for one at a time, sooner for a bomber in sight than for one it remembers', () => {
+      expect(fighters(bombersKnown(3))).toMatchObject({ missing: 1, priority: 180, shortfallBySource: shortOf(['air-cover']) });
+      expect(fighters(bombersKnown(3, true))).toMatchObject({ missing: 1, priority: 80 });
+    });
+
+    it('takes only an aircraft that can intercept', () => {
+      const order = fighters(bombersKnown(1))!;
+      const accepts = (type: UnitType) => canMeetProductionDemand(order, 'any', type, getAIStrategicRoles(type));
+      expect(accepts('jet_fighter')).toBe(true);
+      expect(accepts('bomber')).toBe(false);
+    });
+
+    it('asks for nothing it could not base', () => {
+      const noAirfield = bombersKnown(1);
+      for (const city of Object.values(noAirfield.cities)) {
+        noAirfield.cities[city.id] = { ...city, buildings: city.buildings.filter(id => id !== 'airfield') };
+      }
+      expect(fighters(noAirfield)).toBeUndefined();
+
+      const full = bombersKnown(1);
+      const home = Object.values(full.cities).find(city => city.owner === 'ai-1')!;
+      for (let slot = 0; slot < 3; slot++) {
+        const wing = createUnit('bomber', 'ai-1', home.position, full.idCounters);
+        full.units[wing.id] = { ...wing, airBase: { kind: 'city', cityId: home.id } };
+        owned(full.civilizations, 'ai-1').units.push(wing.id);
+      }
+      expect(fighters(full)).toBeUndefined();
+    });
+
+    it('asks for nothing while the bombers are out of its knowledge', () => {
+      const state = bombersKnown(2);
+      const civ = owned(state.civilizations, 'ai-1');
+      for (const unit of Object.values(state.units)) {
+        if (unit.type === 'bomber') owned(civ, 'visibility').tiles[hexKey(unit.position)] = 'fog';
+      }
+      expect(fighters(state)).toBeUndefined();
+    });
   });
 
   // #1866: an expedition stood on unresearched Battery Minerals for 60+ rounds of a late-era campaign, holding the
