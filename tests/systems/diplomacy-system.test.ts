@@ -1,4 +1,4 @@
-import { published } from '@/kernel/event-bus';
+import { published, announced } from '@/kernel/event-bus';
 import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
@@ -379,7 +379,7 @@ describe('diplomacy-system', () => {
     it('request_peace enqueues a proposal instead of clearing war state', () => {
       const state = makeWarState();
 
-      const result = applyDiplomaticAction(state, 'ai-1', 'player', 'request_peace', new EventBus()).state;
+      const result = applyDiplomaticAction(state, 'ai-1', 'player', 'request_peace').state;
 
       expect(fixtureValue(result.civilizations.player).diplomacy.atWarWith).toContain('ai-1');
       expect(result.pendingDiplomacyRequests).toContainEqual(
@@ -396,7 +396,7 @@ describe('diplomacy-system', () => {
       const declined: unknown[] = [];
       bus.on('diplomacy:peace-declined', e => declined.push(e));
 
-      const result = applyDiplomaticAction(state, 'player', 'ai-1', 'request_peace', bus).state;
+      const result = announced(bus, applyDiplomaticAction(state, 'player', 'ai-1', 'request_peace')).state;
 
       expect(fixtureValue(result.civilizations.player).diplomacy.atWarWith).toContain('ai-1'); // still at war -- refused
       expect(declined).toEqual([{ proposerCivId: 'player', targetCivId: 'ai-1', reason: 'peace-not-acceptable' }]);
@@ -416,7 +416,7 @@ describe('diplomacy-system', () => {
       const declined: unknown[] = [];
       bus.on('diplomacy:treaty-declined', e => declined.push(e));
 
-      const result = applyDiplomaticAction(state, 'player', 'ai-1', 'non_aggression_pact', bus).state;
+      const result = announced(bus, applyDiplomaticAction(state, 'player', 'ai-1', 'non_aggression_pact')).state;
 
       expect(fixtureValue(result.civilizations.player).diplomacy.treaties ?? []).toEqual([]);
       expect(declined).toEqual([{
@@ -447,7 +447,7 @@ describe('diplomacy-system', () => {
       const declined: unknown[] = [];
       bus.on('diplomacy:treaty-declined', e => declined.push(e));
 
-      const result = proposeVassalage(state, 'player', 'ai-1', bus);
+      const result = published(bus, proposeVassalage(state, 'player', 'ai-1'));
 
       expect(fixtureValue(result.civilizations.player).diplomacy.vassalage.overlord).toBeNull();
       expect(declined).toEqual([{
@@ -463,7 +463,7 @@ describe('diplomacy-system', () => {
       const declined: unknown[] = [];
       bus.on('diplomacy:peace-declined', e => declined.push(e));
 
-      const result = applyDiplomaticAction(state, 'player', 'ai-1', 'request_peace', bus).state;
+      const result = announced(bus, applyDiplomaticAction(state, 'player', 'ai-1', 'request_peace')).state;
 
       expect(fixtureValue(result.civilizations.player).diplomacy.atWarWith).not.toContain('ai-1'); // peace made
       expect(declined).toEqual([]);
@@ -478,7 +478,7 @@ describe('diplomacy-system', () => {
       expect(withPending.pendingDiplomacyRequests).toHaveLength(1);
 
       // The player proposes peace straight back; the AI target consents this turn.
-      const result = applyDiplomaticAction(withPending, 'player', 'ai-1', 'request_peace', new EventBus()).state;
+      const result = applyDiplomaticAction(withPending, 'player', 'ai-1', 'request_peace').state;
 
       expect(fixtureValue(result.civilizations.player).diplomacy.atWarWith).not.toContain('ai-1');
       expect(fixtureValue(result.civilizations['ai-1']).diplomacy.atWarWith).not.toContain('player');
@@ -504,13 +504,13 @@ describe('diplomacy-system', () => {
       const expiryTurn = state.turn + PENDING_DIPLOMATIC_REQUEST_TTL_TURNS;
       const live = { ...state, turn: expiryTurn - 1, pendingDiplomacyRequests: [queued] };
 
-      const duplicate = applyDiplomaticAction(live, 'ai-1', 'player', 'request_peace', bus);
-      expect(duplicate).toEqual({ ok: false, state: live, reason: 'war-resolution-pending' });
+      const duplicate = announced(bus, applyDiplomaticAction(live, 'ai-1', 'player', 'request_peace'));
+      expect(duplicate).toEqual({ ok: false, state: live, reason: 'war-resolution-pending', events: [] });
       expect(duplicate.state).toBe(live);
       expect(requested).toEqual([]);
 
       const expired = { ...live, turn: expiryTurn };
-      const replacement = applyDiplomaticAction(expired, 'ai-1', 'player', 'request_peace', bus);
+      const replacement = announced(bus, applyDiplomaticAction(expired, 'ai-1', 'player', 'request_peace'));
       expect(replacement.ok).toBe(true);
       expect(replacement.state.pendingDiplomacyRequests).toEqual([
         { id: `peace:ai-1:player:${expiryTurn}`, type: 'peace', fromCivId: 'ai-1', toCivId: 'player', turnIssued: expiryTurn },
@@ -528,7 +528,7 @@ describe('diplomacy-system', () => {
         throw new Error('expected pending peace request');
       }
 
-      const wrongActorResult = acceptDiplomaticRequest(first, 'ai-1', pairRequestId, bus).state;
+      const wrongActorResult = announced(bus, acceptDiplomaticRequest(first, 'ai-1', pairRequestId)).state;
       expect(wrongActorResult).toBe(first);
 
       const second = {
@@ -545,7 +545,7 @@ describe('diplomacy-system', () => {
         ],
       };
 
-      const accepted = acceptDiplomaticRequest(second, 'player', pairRequestId, bus).state;
+      const accepted = announced(bus, acceptDiplomaticRequest(second, 'player', pairRequestId)).state;
       expect(accepted.pendingDiplomacyRequests).toEqual([]);
       expect(fixtureValue(accepted.civilizations.player).diplomacy.atWarWith).not.toContain('ai-1');
       expect(fixtureValue(accepted.civilizations['ai-1']).diplomacy.atWarWith).not.toContain('player');
@@ -559,10 +559,10 @@ describe('diplomacy-system', () => {
         throw new Error('expected pending peace request');
       }
 
-      const wrongActorResult = rejectDiplomaticRequest(requested, 'ai-1', requestId);
+      const wrongActorResult = rejectDiplomaticRequest(requested, 'ai-1', requestId).state;
       expect(wrongActorResult).toBe(requested);
 
-      const rejected = rejectDiplomaticRequest(requested, 'player', requestId);
+      const rejected = rejectDiplomaticRequest(requested, 'player', requestId).state;
       expect(rejected.pendingDiplomacyRequests).toEqual([]);
       expect(fixtureValue(rejected.civilizations.player).diplomacy.atWarWith).toContain('ai-1');
       expect(fixtureValue(rejected.civilizations['ai-1']).diplomacy.atWarWith).toContain('player');
@@ -585,7 +585,7 @@ describe('diplomacy-system', () => {
       ownedDiplomacy(owned(state.civilizations, 'ai-1')).relationships.player = 30;
       ownedDiplomacy(owned(state.civilizations, 'player')).relationships['ai-1'] = 30;
 
-      const result = applyDiplomaticAction(state, 'ai-1', 'player', 'trade_agreement', new EventBus()).state;
+      const result = applyDiplomaticAction(state, 'ai-1', 'player', 'trade_agreement').state;
 
       expect(fixtureValue(result.civilizations['ai-1']).diplomacy.treaties).toEqual([]);
       expect(fixtureValue(result.civilizations.player).diplomacy.treaties).toEqual([]);
@@ -602,7 +602,7 @@ describe('diplomacy-system', () => {
       owned(state.civilizations, 'ai-1').knownCivilizations = [];
       owned(state.civilizations, 'player').knownCivilizations = [];
 
-      const result = applyDiplomaticAction(state, 'ai-1', 'player', 'declare_war', new EventBus()).state;
+      const result = applyDiplomaticAction(state, 'ai-1', 'player', 'declare_war').state;
 
       expect(fixtureValue(result.civilizations['ai-1']).diplomacy.atWarWith).toEqual([]);
       expect(fixtureValue(result.civilizations.player).diplomacy.atWarWith).toEqual([]);
@@ -623,7 +623,7 @@ describe('diplomacy-system', () => {
       ownedDiplomacy(owned(state.civilizations, 'ai-1')).relationships.player = 30;
       ownedDiplomacy(owned(state.civilizations, 'player')).relationships['ai-1'] = 30;
 
-      const result = applyDiplomaticAction(state, 'ai-1', 'player', 'trade_agreement', new EventBus()).state;
+      const result = applyDiplomaticAction(state, 'ai-1', 'player', 'trade_agreement').state;
 
       expect(fixtureValue(result.civilizations['ai-1']).diplomacy.treaties).toHaveLength(0);
       expect(fixtureValue(result.civilizations.player).diplomacy.treaties).toHaveLength(0);
@@ -664,7 +664,7 @@ describe('diplomacy-system', () => {
       state.civilizations.player.diplomacy.relationships['ai-egypt'] = 50;
       state.civilizations['ai-egypt'].diplomacy.relationships.player = 50;
 
-      const result = applyDiplomaticAction(state, 'player', 'ai-egypt', 'alliance', bus).state;
+      const result = announced(bus, applyDiplomaticAction(state, 'player', 'ai-egypt', 'alliance')).state;
 
       expect(getRelationship(fixtureValue(result.civilizations.player).diplomacy, 'ai-egypt')).toBe(65);
       expect(getRelationship(fixtureValue(result.civilizations['ai-egypt']).diplomacy, 'player')).toBe(65);
@@ -680,7 +680,7 @@ describe('diplomacy-system', () => {
       const reabsorbed: Array<{ how: string }> = [];
       bus.on('faction:breakaway-reabsorbed', event => reabsorbed.push(event));
 
-      const result = applyDiplomaticAction(state, 'player', breakawayId, 'reabsorb_breakaway', bus).state;
+      const result = announced(bus, applyDiplomaticAction(state, 'player', breakawayId, 'reabsorb_breakaway')).state;
 
       expect(fixtureValue(result.cities[cityId]).owner).toBe('player');
       expect(result.civilizations[breakawayId]).toBeUndefined();
@@ -698,7 +698,7 @@ describe('diplomacy-system', () => {
       const bus = new EventBus();
 
       // #1221: a typed refusal, not a thrown Error, and the state is returned untouched.
-      const outcome = applyDiplomaticAction(state, 'outsider', breakawayId, 'reabsorb_breakaway', bus);
+      const outcome = announced(bus, applyDiplomaticAction(state, 'outsider', breakawayId, 'reabsorb_breakaway'));
       expect(outcome.ok).toBe(false);
       expect(outcome.state).toBe(state);
     });
@@ -710,7 +710,7 @@ describe('diplomacy-system', () => {
       owned(state.civilizations, 'player').strategicArsenal = 3;
       owned(state.civilizations, 'ai-1').strategicArsenal = 1;
 
-      const result = applyDiplomaticAction(state, 'player', 'ai-1', 'arms_control_pact', new EventBus()).state;
+      const result = applyDiplomaticAction(state, 'player', 'ai-1', 'arms_control_pact').state;
 
       expect(fixtureValue(result.civilizations.player).diplomacy.treaties).toHaveLength(0);
       expect(fixtureValue(result.civilizations['ai-1']).diplomacy.treaties).toHaveLength(0);
@@ -719,7 +719,7 @@ describe('diplomacy-system', () => {
     it('arms_control_pact requires prior contact, same #435 guard as every other treaty type', () => {
       const state = createNewGame(undefined, 'arms-control-no-contact-test', 'small');
       // No knownCivilizations set on either side -- unmet.
-      const result = applyDiplomaticAction(state, 'player', 'ai-1', 'arms_control_pact', new EventBus()).state;
+      const result = applyDiplomaticAction(state, 'player', 'ai-1', 'arms_control_pact').state;
       expect(result).toBe(state); // unchanged -- guard returns the input state verbatim
       expect(fixtureValue(result.civilizations.player).diplomacy.treaties).toHaveLength(0);
     });
@@ -734,8 +734,8 @@ describe('diplomacy-system', () => {
       owned(state.civilizations, 'ai-1').cities = [];
       owned(state.civilizations, 'ai-1').isEliminated = true;
 
-      const action = applyDiplomaticAction(state, 'player', 'ai-1', 'open_borders', new EventBus());
-      expect(action).toEqual({ ok: false, state, reason: 'not-alive' });
+      const action = applyDiplomaticAction(state, 'player', 'ai-1', 'open_borders');
+      expect(action).toEqual({ ok: false, state, reason: 'not-alive', events: [] });
 
       const committed = commitTreatyAgreement(state, 'player', 'ai-1', 'open_borders').state;
       expect(committed).toBe(state);
@@ -779,7 +779,7 @@ describe('diplomacy-system', () => {
       const bus = new EventBus();
       let next = published(bus, enqueueTreatyProposal(state, 'ai-1', 'player', 'trade_agreement', -1));
       const requestId = fixtureValue(next.pendingDiplomacyRequests![0]).id;
-      next = acceptDiplomaticRequest(next, 'player', requestId, bus).state;
+      next = announced(bus, acceptDiplomaticRequest(next, 'player', requestId)).state;
       expect(fixtureValue(next.civilizations.player).diplomacy.treaties.some(t => t.type === 'trade_agreement')).toBe(true);
       expect(fixtureValue(next.civilizations['ai-1']).diplomacy.treaties.some(t => t.type === 'trade_agreement')).toBe(true);
       expect(next.pendingDiplomacyRequests).toHaveLength(0);
@@ -790,7 +790,7 @@ describe('diplomacy-system', () => {
       const bus = new EventBus();
       let next = enqueueTreatyProposal(state, 'ai-1', 'player', 'alliance', -1).state;
       const requestId = fixtureValue(next.pendingDiplomacyRequests![0]).id;
-      const after = acceptDiplomaticRequest(next, 'ai-1', requestId, bus).state; // proposer cannot self-accept
+      const after = announced(bus, acceptDiplomaticRequest(next, 'ai-1', requestId)).state; // proposer cannot self-accept
       expect(fixtureValue(after.civilizations.player).diplomacy.treaties).toHaveLength(0);
     });
 
@@ -801,7 +801,7 @@ describe('diplomacy-system', () => {
       ownedDiplomacy(owned(proposed.civilizations, 'player')).atWarWith = ['ai-1'];
       ownedDiplomacy(owned(proposed.civilizations, 'ai-1')).atWarWith = ['player'];
 
-      const outcome = acceptDiplomaticRequest(proposed, 'player', requestId, new EventBus());
+      const outcome = acceptDiplomaticRequest(proposed, 'player', requestId);
 
       expect(outcome.ok).toBe(false);
       if (outcome.ok) throw new Error('unreachable');
@@ -815,7 +815,7 @@ describe('diplomacy-system', () => {
       let next = enqueueTreatyProposal(state, 'ai-1', 'player', 'alliance', -1).state;
       const before = fixtureValue(next.civilizations.player).diplomacy.relationships['ai-1'] ?? 0;
       const requestId = fixtureValue(next.pendingDiplomacyRequests![0]).id;
-      next = rejectDiplomaticRequest(next, 'player', requestId);
+      next = rejectDiplomaticRequest(next, 'player', requestId).state;
       expect(next.pendingDiplomacyRequests).toHaveLength(0);
       expect(fixtureValue(next.civilizations.player).diplomacy.relationships['ai-1'] ?? 0).toBe(before);
     });
@@ -828,7 +828,7 @@ describe('diplomacy-system', () => {
       let next = enqueueTreatyProposal(state, 'ai-1', 'player', 'alliance', -1).state;
       const requestId = fixtureValue(next.pendingDiplomacyRequests![0]).id;
 
-      next = rejectDiplomaticRequest(next, 'player', requestId, bus);
+      next = published(bus, rejectDiplomaticRequest(next, 'player', requestId, true));
 
       expect(next.pendingDiplomacyRequests).toHaveLength(0);
       expect(declined).toEqual([{ proposerCivId: 'ai-1', targetCivId: 'player', treaty: 'alliance' }]);
@@ -842,7 +842,7 @@ describe('diplomacy-system', () => {
       let next = enqueueTreatyProposal(state, 'ai-1', 'player', 'alliance', -1).state;
       const requestId = fixtureValue(next.pendingDiplomacyRequests![0]).id;
 
-      next = rejectDiplomaticRequest(next, 'player', requestId); // no bus
+      next = rejectDiplomaticRequest(next, 'player', requestId).state; // no bus
 
       expect(next.pendingDiplomacyRequests).toHaveLength(0);
       expect(declined).toEqual([]);
@@ -863,17 +863,17 @@ describe('diplomacy-system', () => {
       bus.on('diplomacy:treaty-proposed', event => events.push(event));
       bus.on('diplomacy:treaty-accepted', event => events.push(event));
 
-      expect.soft(applyDiplomaticAction(other, 'player', 'ai-1', 'open_borders', bus)).toEqual({
-        ok: false, state: other, reason: 'treaty-proposal-pending',
+      expect.soft(announced(bus, applyDiplomaticAction(other, 'player', 'ai-1', 'open_borders'))).toEqual({
+        ok: false, state: other, reason: 'treaty-proposal-pending', events: [],
       });
-      const denied = acceptDiplomaticRequest(expired, 'player', original.id, bus);
-      expect(denied).toEqual({ ok: false, state: expired, reason: 'request-no-longer-valid' });
+      const denied = announced(bus, acceptDiplomaticRequest(expired, 'player', original.id));
+      expect(denied).toEqual({ ok: false, state: expired, reason: 'request-no-longer-valid', events: [] });
       expect(denied.state).toBe(expired);
       expect(events).toEqual([]);
       expect.soft(getPendingTreatyProposalsFor(expired, 'player')).toEqual([differentTreaty]);
       expect(pruneExpiredDiplomaticRequests(expired).pendingDiplomacyRequests).toEqual([differentTreaty]);
 
-      const renewed = applyDiplomaticAction(expired, 'player', 'ai-1', 'open_borders', bus);
+      const renewed = announced(bus, applyDiplomaticAction(expired, 'player', 'ai-1', 'open_borders'));
 
       expect(renewed.ok).toBe(true);
       expect(renewed.state.pendingDiplomacyRequests).toEqual([differentTreaty, {
@@ -922,7 +922,7 @@ describe('diplomacy-system', () => {
         },
       };
 
-      const accepted = acceptDiplomaticRequest(grown, 'player', requestId, new EventBus()).state;
+      const accepted = acceptDiplomaticRequest(grown, 'player', requestId).state;
       expect(fixtureValue(accepted.civilizations.player).diplomacy.treaties).toContainEqual(
         expect.objectContaining({ type: 'arms_control_pact', arsenalCap: 5 }),
       );
@@ -1072,18 +1072,18 @@ describe('#1992 — peace-request lifecycle, model-checked', () => {
       const oldest = (): { id: string; toCivId: string } => input.pendingDiplomacyRequests![0]!;
       if (op === 'A-asks-peace' || op === 'B-asks-peace') {
         const [from, to] = op === 'A-asks-peace' ? [A, B] : [B, A];
-        const result = applyDiplomaticAction(input, from, to, 'request_peace', bus);
+        const result = announced(bus, applyDiplomaticAction(input, from, to, 'request_peace'));
         state = result.state;
       } else if (op === 'accept' || op === 'answer-again') {
         const target: { id: string; to: string } = op === 'accept' ? { id: oldest().id, to: oldest().toCivId } : answered!;
         answered = target;
-        const result = acceptDiplomaticRequest(input, target.to, target.id, bus);
+        const result = announced(bus, acceptDiplomaticRequest(input, target.to, target.id));
         acceptResult = result.ok ? 'ok' : result.reason;
         if (!result.ok && result.state !== input) acceptResult = `${result.reason} (and changed the state)`;
         state = result.state;
       } else if (op === 'reject') {
         answered = { id: oldest().id, to: oldest().toCivId };
-        state = rejectDiplomaticRequest(input, answered.to, answered.id, bus);
+        state = published(bus, rejectDiplomaticRequest(input, answered.to, answered.id, true));
       } else if (op === 'wait') {
         state = pruneExpiredDiplomaticRequests({ ...input, turn: input.turn + WAIT });
       } else if (op === 'war') {

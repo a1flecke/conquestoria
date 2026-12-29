@@ -15,7 +15,7 @@ import { enqueuePeaceRequest, enqueueTreatyProposal, CONSENT_TREATY_TYPES } from
 import { enqueueSettlementOffer } from '@/systems/settlement-system';
 import { demandTribute } from '@/systems/diplomacy-tribute';
 import { demandWithdrawal } from '@/systems/border-confrontation';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, announced } from '@/kernel/event-bus';
 import { makeVassalageFixture } from '../../systems/helpers/vassalage-fixture';
 import { makeWarGoalFixture } from '../../systems/helpers/war-goal-fixture';
 import { makeTributeState, DEMANDER as TRIBUTE_DEMANDER, TARGET as TRIBUTE_TARGET } from '../../systems/helpers/tribute-fixture';
@@ -50,8 +50,8 @@ function readSource(path: string): string {
 
 /** A vassal/overlord world with an established vassalage, so independence and vassalage offers can be exercised. */
 function vassalWorld(): GameState {
-  const pending = applyDiplomaticAction(makeVassalageFixture(), 'vassal', 'overlord', 'offer_vassalage', new EventBus()).state;
-  const active = workingStateOf(acceptDiplomaticRequest(pending, 'overlord', fixtureValue(pending.pendingDiplomacyRequests![0]).id, new EventBus()).state);
+  const pending = applyDiplomaticAction(makeVassalageFixture(), 'vassal', 'overlord', 'offer_vassalage').state;
+  const active = workingStateOf(acceptDiplomaticRequest(pending, 'overlord', fixtureValue(pending.pendingDiplomacyRequests![0]).id).state);
   active.pendingDiplomacyRequests = [];
   return active;
 }
@@ -239,14 +239,14 @@ describe('every canonical writer round-trips through save/load (#1370)', () => {
     },
     independence: () => {
       const bus = new EventBus();
-      const pending = applyDiplomaticAction(makeVassalageFixture(), 'vassal', 'overlord', 'offer_vassalage', bus).state;
-      const active = acceptDiplomaticRequest(pending, 'overlord', fixtureValue(pending.pendingDiplomacyRequests![0]).id, bus).state;
+      const pending = announced(bus, applyDiplomaticAction(makeVassalageFixture(), 'vassal', 'overlord', 'offer_vassalage')).state;
+      const active = announced(bus, acceptDiplomaticRequest(pending, 'overlord', fixtureValue(pending.pendingDiplomacyRequests![0]).id)).state;
       // Match the production test: a vassal that can petition needs to outnumber
       // its overlord; the fixture gives the overlord four units and the vassal one,
       // so the petition would fail the military-strength check. Remove the
       // overlord's units and add more to the vassal.
       owned(active.civilizations, 'overlord').units = [];
-      const petitioned = applyDiplomaticAction(active, 'vassal', 'overlord', 'petition_independence', bus).state;
+      const petitioned = announced(bus, applyDiplomaticAction(active, 'vassal', 'overlord', 'petition_independence')).state;
       const request = fixtureValue(petitioned.pendingDiplomacyRequests![0]);
       return { state: petitioned, request, writer: "applyDiplomaticAction('petition_independence')" };
     },
@@ -326,10 +326,10 @@ describe('identity-on-game-written-state: every kind survives normalizeVassalage
         break;
       }
       case 'independence': {
-        const pending = applyDiplomaticAction(makeVassalageFixture(), 'vassal', 'overlord', 'offer_vassalage', bus).state;
-        const active = acceptDiplomaticRequest(pending, 'overlord', fixtureValue(pending.pendingDiplomacyRequests![0]).id, bus).state;
+        const pending = announced(bus, applyDiplomaticAction(makeVassalageFixture(), 'vassal', 'overlord', 'offer_vassalage')).state;
+        const active = announced(bus, acceptDiplomaticRequest(pending, 'overlord', fixtureValue(pending.pendingDiplomacyRequests![0]).id)).state;
         owned(active.civilizations, 'overlord').units = [];
-        state = applyDiplomaticAction(active, 'vassal', 'overlord', 'petition_independence', bus).state;
+        state = announced(bus, applyDiplomaticAction(active, 'vassal', 'overlord', 'petition_independence')).state;
         break;
       }
       case 'settlement': {

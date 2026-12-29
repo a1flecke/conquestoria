@@ -183,7 +183,7 @@ describe.each(['player-1', 'player-3'] as const)('sovereignty campaign replay fo
     ownedDiplomacy(owned(state.civilizations, defender)).vassalage.peakCities = 3;
     const bus = new EventBus();
     state = workingStateOf(checked(declareMajorWar(state, actor, 'player-4').state, 'B declaration'));
-    state = workingStateOf(checked(commitVassalageAgreement(state, defender, actor, bus), 'B vassalage'));
+    state = workingStateOf(checked(published(bus, commitVassalageAgreement(state, defender, actor)), 'B vassalage'));
     expect(fixtureValue(state.civilizations[defender]).diplomacy.vassalage.overlord).toBe(actor);
     const dead = role === 'vassal' ? defender : actor;
     state = workingStateOf(checked(published(bus, enqueueSettlementOffer(state, 'player-4', dead, [])), 'B pending offer'));
@@ -274,10 +274,10 @@ describe.each(['player-1', 'player-3'] as const)('sovereignty campaign replay fo
     expect(fixtureValue(state.pendingDiplomacyRequests![0]).toCivId).toBe(defender);
     const totalGold = fixtureValue(state.civilizations[actor]).gold + fixtureValue(state.civilizations[defender]).gold;
     const result = continuity(state, (s, bus) => {
-      expect(acceptSettlementOffer(s, actor, requestId, bus)).toBe(s);
-      const next = checked(acceptSettlementOffer(s, defender, requestId, bus), 'D settlement');
+      expect(published(bus, acceptSettlementOffer(s, actor, requestId))).toBe(s);
+      const next = checked(published(bus, acceptSettlementOffer(s, defender, requestId)), 'D settlement');
       expect(fixtureValue(next.civilizations[actor]).gold + fixtureValue(next.civilizations[defender]).gold).toBe(totalGold);
-      expect(acceptSettlementOffer(next, defender, requestId, bus)).toBe(next);
+      expect(published(bus, acceptSettlementOffer(next, defender, requestId))).toBe(next);
       expect(next.pendingDiplomacyRequests).toEqual([]);
       assertModel(next, SOVEREIGN_IDS, []);
       return next;

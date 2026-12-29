@@ -77,8 +77,8 @@ describe('settlement system (#988)', () => {
       const payment: SettlementTerm = { kind: 'reparations', fromCivId: 'defender', toCivId: 'attacker', goldAmount: 50 };
       const excessive = [payment, { ...payment, goldAmount: 51 }];
       expect(validateSettlementOffer(state, 'attacker', 'defender', excessive).ok).toBe(false);
-      expect(executeSettlement(state, 'attacker', 'defender', excessive, state.turn, bus) === state).toBe(true);
-      const settled = executeSettlement(state, 'attacker', 'defender', [payment, payment], state.turn, bus);
+      expect(published(bus, executeSettlement(state, 'attacker', 'defender', excessive, state.turn)) === state).toBe(true);
+      const settled = published(bus, executeSettlement(state, 'attacker', 'defender', [payment, payment], state.turn));
       expect(settled.civilizations.defender?.gold).toBe(0);
       expect(settled.civilizations.attacker?.gold).toBe(fixtureValue(state.civilizations.attacker).gold + 100);
       assertBilateralWar(settled);
@@ -151,7 +151,7 @@ describe('settlement system (#988)', () => {
         { kind: 'transfer_city', cityId, fromCivId: 'defender', toCivId: 'attacker' },
         { kind: 'reparations', fromCivId: 'defender', toCivId: 'attacker', goldAmount: 30 },
       ];
-      const next = executeSettlement(state, 'attacker', 'defender', terms, state.turn, bus);
+      const next = published(bus, executeSettlement(state, 'attacker', 'defender', terms, state.turn));
       expect(fixtureValue(next.cities[fixtureValue(cityId)]).owner).toBe('attacker');
       expect(fixtureValue(next.civilizations['defender']).gold).toBe(70);
       expect(fixtureValue(next.civilizations['attacker']).gold).toBe(fixtureValue(state.civilizations['attacker']).gold + 30);
@@ -167,7 +167,7 @@ describe('settlement system (#988)', () => {
         { kind: 'transfer_city', cityId, fromCivId: 'defender', toCivId: 'attacker' },
         { kind: 'reparations', fromCivId: 'defender', toCivId: 'attacker', goldAmount: 999999 },
       ];
-      const next = executeSettlement(state, 'attacker', 'defender', terms, state.turn, bus);
+      const next = published(bus, executeSettlement(state, 'attacker', 'defender', terms, state.turn));
       expect(next).toBe(state);
       expect(fixtureValue(next.cities[fixtureValue(cityId)]).owner).toBe('defender');
       expect(isAtWar(fixtureValue(next.civilizations['attacker']).diplomacy, 'defender')).toBe(true);
@@ -176,7 +176,7 @@ describe('settlement system (#988)', () => {
     it('an empty-terms settlement is equivalent to white peace', () => {
       const bus = new EventBus();
       const state = makeWarGoalFixture(bus);
-      const next = executeSettlement(state, 'attacker', 'defender', [], state.turn, bus);
+      const next = published(bus, executeSettlement(state, 'attacker', 'defender', [], state.turn));
       expect(isAtWar(fixtureValue(next.civilizations['attacker']).diplomacy, 'defender')).toBe(false);
     });
   });
@@ -185,7 +185,7 @@ describe('settlement system (#988)', () => {
     it('queues the offer instead of executing it immediately', () => {
       const bus = new EventBus();
       const state = makeWarGoalFixture(bus, { defenderHuman: true });
-      const next = proposeSettlement(state, 'attacker', 'defender', [], bus);
+      const next = published(bus, proposeSettlement(state, 'attacker', 'defender', []));
       expect(isAtWar(fixtureValue(next.civilizations['attacker']).diplomacy, 'defender')).toBe(true);
       expect(getPendingWarResolutionRequestForPair(next, 'attacker', 'defender')).toMatchObject({ type: 'settlement', fromCivId: 'attacker', toCivId: 'defender' });
     });
@@ -198,7 +198,7 @@ describe('settlement system (#988)', () => {
       state = { ...state, civilizations: { ...state.civilizations, attacker: { ...fixtureValue(state.civilizations['attacker']), gold: 100 } } };
       // Reparations paid *to* the defender -- good for them.
       const terms: SettlementTerm[] = [{ kind: 'reparations', fromCivId: 'attacker', toCivId: 'defender', goldAmount: 50 }];
-      const next = proposeSettlement(state, 'attacker', 'defender', terms, bus, { relationship: 10 });
+      const next = published(bus, proposeSettlement(state, 'attacker', 'defender', terms, { relationship: 10 }));
       expect(isAtWar(fixtureValue(next.civilizations['attacker']).diplomacy, 'defender')).toBe(false);
       expect(fixtureValue(next.civilizations['defender']).gold).toBe(fixtureValue(state.civilizations['defender']).gold + 50);
     });
@@ -209,7 +209,7 @@ describe('settlement system (#988)', () => {
       const cityId = fixtureValue(state.civilizations['defender']).cities[0];
       // Taking the defender's own city is a bad deal for them.
       const terms: SettlementTerm[] = [{ kind: 'transfer_city', cityId, fromCivId: 'defender', toCivId: 'attacker' }];
-      const next = proposeSettlement(state, 'attacker', 'defender', terms, bus, { relationship: 10 });
+      const next = published(bus, proposeSettlement(state, 'attacker', 'defender', terms, { relationship: 10 }));
       expect(next).toBe(state);
       expect(isAtWar(fixtureValue(next.civilizations['attacker']).diplomacy, 'defender')).toBe(true);
     });
@@ -219,9 +219,9 @@ describe('settlement system (#988)', () => {
       const state = makeWarGoalFixture(bus, { defenderHuman: false });
       const cityId = fixtureValue(state.civilizations['defender']).cities[0];
       const terms: SettlementTerm[] = [{ kind: 'transfer_city', cityId, fromCivId: 'defender', toCivId: 'attacker' }];
-      const next = proposeSettlement(state, 'attacker', 'defender', terms, bus, {
+      const next = published(bus, proposeSettlement(state, 'attacker', 'defender', terms, {
         relationship: -30, targetVisibleStrength: 10, proposerVisibleStrength: 100,
-      });
+      }));
       expect(fixtureValue(next.cities[fixtureValue(cityId)]).owner).toBe('attacker');
     });
   });
@@ -233,11 +233,11 @@ describe('settlement system (#988)', () => {
       bus.on('diplomacy:settlement-proposed', proposed);
       const state = makeWarGoalFixture(bus, { defenderHuman: true });
       const withPeace = published(bus, enqueuePeaceRequest(state, 'attacker', 'defender'));
-      expect(proposeSettlement(withPeace, 'attacker', 'defender', [], bus)).toBe(withPeace);
+      expect(published(bus, proposeSettlement(withPeace, 'attacker', 'defender', []))).toBe(withPeace);
       expect(proposed).not.toHaveBeenCalled();
 
       const expired = { ...withPeace, turn: state.turn + PENDING_DIPLOMATIC_REQUEST_TTL_TURNS };
-      const next = proposeSettlement(expired, 'attacker', 'defender', [], bus);
+      const next = published(bus, proposeSettlement(expired, 'attacker', 'defender', []));
       expect(next.pendingDiplomacyRequests).toEqual([{
         id: `settlement:attacker:defender:${expired.turn}`, type: 'settlement', terms: [],
         fromCivId: 'attacker', toCivId: 'defender', turnIssued: expired.turn,
@@ -254,7 +254,7 @@ describe('settlement system (#988)', () => {
       const terms: SettlementTerm[] = [{ kind: 'transfer_city', cityId, fromCivId: 'defender', toCivId: 'attacker' }];
       state = workingStateOf(published(bus, enqueueSettlementOffer(state, 'attacker', 'defender', terms)));
       const request = fixtureValue(getPendingWarResolutionRequestForPair(state, 'attacker', 'defender'));
-      const next = acceptSettlementOffer(state, 'defender', request.id, bus);
+      const next = published(bus, acceptSettlementOffer(state, 'defender', request.id));
       expect(fixtureValue(next.cities[fixtureValue(cityId)]).owner).toBe('attacker');
       expect(getPendingWarResolutionRequestForPair(next, 'attacker', 'defender')).toBeUndefined();
     });
@@ -264,7 +264,7 @@ describe('settlement system (#988)', () => {
       let state = makeWarGoalFixture(bus);
       state = workingStateOf(published(bus, enqueueSettlementOffer(state, 'attacker', 'defender', [])));
       const request = fixtureValue(getPendingWarResolutionRequestForPair(state, 'attacker', 'defender'));
-      const next = acceptSettlementOffer(state, 'bystander', request.id, bus);
+      const next = published(bus, acceptSettlementOffer(state, 'bystander', request.id));
       expect(next).toBe(state);
     });
 
@@ -277,7 +277,7 @@ describe('settlement system (#988)', () => {
       const expired = { ...queued, turn: state.turn + PENDING_DIPLOMATIC_REQUEST_TTL_TURNS };
       emit.mockClear();
 
-      expect(acceptSettlementOffer(expired, 'defender', request.id, bus)).toBe(expired);
+      expect(published(bus, acceptSettlementOffer(expired, 'defender', request.id))).toBe(expired);
       expect(emit).not.toHaveBeenCalled();
       assertBilateralWar(expired);
     });
@@ -294,7 +294,7 @@ describe('settlement system (#988)', () => {
       ];
       const check = validateSettlementOffer(state, 'attacker', 'defender', dup);
       expect(check).toEqual({ ok: false, reason: 'That city is already included in this settlement.' });
-      expect(executeSettlement(state, 'attacker', 'defender', dup, state.turn, bus)).toBe(state);
+      expect(published(bus, executeSettlement(state, 'attacker', 'defender', dup, state.turn))).toBe(state);
     });
 
     it('rejects a settlement that cedes a civilization\'s last city alongside a vassalize term', () => {
@@ -322,7 +322,7 @@ describe('settlement system (#988)', () => {
         ok: false,
         reason: 'Both civilizations must still have a city.',
       });
-      expect(executeSettlement(state, 'attacker', 'defender', terms, state.turn, bus)).toBe(state);
+      expect(published(bus, executeSettlement(state, 'attacker', 'defender', terms, state.turn))).toBe(state);
     });
 
     it('prunes moot pending peace/settlement requests when an AI accepts a settlement synchronously', () => {
@@ -333,7 +333,7 @@ describe('settlement system (#988)', () => {
       expect(state.pendingDiplomacyRequests ?? []).toHaveLength(1);
 
       const terms: SettlementTerm[] = [{ kind: 'reparations', fromCivId: 'attacker', toCivId: 'defender', goldAmount: 50 }];
-      const next = proposeSettlement(state, 'attacker', 'defender', terms, bus, { relationship: 10 });
+      const next = published(bus, proposeSettlement(state, 'attacker', 'defender', terms, { relationship: 10 }));
       expect(isAtWar(fixtureValue(next.civilizations['attacker']).diplomacy, 'defender')).toBe(false);
       expect(next.pendingDiplomacyRequests ?? []).toHaveLength(0);
     });
@@ -345,7 +345,7 @@ describe('settlement system (#988)', () => {
 
       const fractional: SettlementTerm[] = [{ kind: 'reparations', fromCivId: 'attacker', toCivId: 'defender', goldAmount: 10.5 }];
       expect(validateSettlementOffer(state, 'attacker', 'defender', fractional).ok).toBe(false);
-      expect(proposeSettlement(state, 'attacker', 'defender', fractional, bus)).toBe(state);
+      expect(published(bus, proposeSettlement(state, 'attacker', 'defender', fractional))).toBe(state);
     });
 
     it('rejects self-targeted and eliminated-civilization settlement offers in enqueueSettlementOffer', async () => {
@@ -425,9 +425,11 @@ describe('settlement system (#988)', () => {
       const nanPayeeState = makeWarGoalFixture(new EventBus());
       owned(nanPayeeState.civilizations, 'attacker').gold = Number.NaN;
       owned(nanPayeeState.civilizations, 'defender').gold = 50;
-      const applied = executeSettlement(nanPayeeState, 'attacker', 'defender', [
+      const outcome = executeSettlement(nanPayeeState, 'attacker', 'defender', [
         { kind: 'reparations', fromCivId: 'defender', toCivId: 'attacker', goldAmount: 20 },
-      ], nanPayeeState.turn, new EventBus());
+      ], nanPayeeState.turn);
+      expect(outcome.events.some(e => e.type === 'diplomacy:settlement-signed')).toBe(true);
+      const applied = outcome.state;
       expect(fixtureValue(applied.civilizations.attacker).gold).toBe(20);
       expect(fixtureValue(applied.civilizations.defender).gold).toBe(30);
     });

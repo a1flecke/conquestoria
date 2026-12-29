@@ -160,7 +160,7 @@ describe('#997 breakaway and reabsorption keep owner and roster in agreement', (
     ownedDiplomacy(owned(seceded.civilizations, 'ai-1')).relationships[breakawayId] = 80;
     owned(owned(seceded.civilizations, breakawayId), 'breakaway').reunification = 60;
 
-    const next = tryReabsorbBreakaway(seceded, 'ai-1', breakawayId);
+    const next = tryReabsorbBreakaway(seceded, 'ai-1', breakawayId).state;
 
     expect(fixtureValue(next.cities[aiCityId]).owner).toBe('ai-1');
     expect(fixtureValue(next.civilizations['ai-1']).cities).toContain(aiCityId);

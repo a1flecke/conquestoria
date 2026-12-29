@@ -3,7 +3,7 @@ import { withoutEntry } from '@/kernel/record-entry';
 import { getCivilizationLiveness, getOwnedUnits, replaceMinorCiv, requireMajorCiv } from '@/domain/civs';
 import type { GameState, LegendaryWonderTacticalEffectState, MinorCivState } from '@/core/types';
 import type { DiplomacyState } from '@/core/types/diplomacy';
-import type { EventBus } from '@/kernel/event-bus';
+import { publish, type EventBus, type PendingEvent } from '@/kernel/event-bus';
 import { cancelInvalidNetworkPlans } from '@/domain/networks';
 import { recordDominationDefeat } from './domination-intel';
 import { recordParticipantEliminated } from './war-history-system';
@@ -482,29 +482,43 @@ export function reconcileCivilizationLiveness(
   return { state: working, transitions };
 }
 
+export function civilizationLivenessTransitionEvents(
+  result: CivilizationLivenessReconciliation,
+): PendingEvent[] {
+  const events: PendingEvent[] = [];
+  for (const transition of result.transitions) {
+    if (transition.kind === 'cityless') {
+      events.push({ type: 'civ:resettlement-needed', data: { civId: transition.civId } });
+      continue;
+    }
+    if (transition.kind === 'resettled') {
+      events.push({ type: 'civ:resettled', data: { civId: transition.civId } });
+      continue;
+    }
+    for (const vassalId of transition.releasedVassalIds) {
+      events.push({
+        type: 'diplomacy:vassalage-ended',
+        data: {
+          vassalId,
+          overlordId: transition.civId,
+          reason: 'overlord_eliminated',
+        },
+      });
+    }
+    events.push({
+      type: 'civ:eliminated',
+      data: {
+        civId: transition.civId,
+        eliminatedBy: transition.eliminatedBy,
+      },
+    });
+  }
+  return events;
+}
+
 export function emitCivilizationLivenessTransitions(
   result: CivilizationLivenessReconciliation,
   bus: EventBus,
 ): void {
-  for (const transition of result.transitions) {
-    if (transition.kind === 'cityless') {
-      bus.emit('civ:resettlement-needed', { civId: transition.civId });
-      continue;
-    }
-    if (transition.kind === 'resettled') {
-      bus.emit('civ:resettled', { civId: transition.civId });
-      continue;
-    }
-    for (const vassalId of transition.releasedVassalIds) {
-      bus.emit('diplomacy:vassalage-ended', {
-        vassalId,
-        overlordId: transition.civId,
-        reason: 'overlord_eliminated',
-      });
-    }
-    bus.emit('civ:eliminated', {
-      civId: transition.civId,
-      eliminatedBy: transition.eliminatedBy,
-    });
-  }
+  publish(bus, civilizationLivenessTransitionEvents(result));
 }

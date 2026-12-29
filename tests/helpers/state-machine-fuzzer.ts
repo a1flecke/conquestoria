@@ -1,4 +1,4 @@
-import { publish } from '@/kernel/event-bus';
+import { publish, published, announced } from '@/kernel/event-bus';
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from './fixture-value';
 import type { DiplomaticAction, GameState, HexCoord } from '@/core/types';
@@ -194,7 +194,7 @@ function applyFuzzAction(state: GameState, action: FuzzAction, bus: EventBus): G
       if (!fromCiv || !toCiv || fromCiv.isEliminated || toCiv.isEliminated) return state;
       const available = getAvailableDiplomaticActions(state, action.civId, action.targetCivId);
       if (!available.includes(action.action)) return state;
-      const res = applyDiplomaticAction(state, action.civId, action.targetCivId, action.action, bus);
+      const res = announced(bus, applyDiplomaticAction(state, action.civId, action.targetCivId, action.action));
       return res.ok ? res.state : state;
     }
 
@@ -202,10 +202,10 @@ function applyFuzzAction(state: GameState, action: FuzzAction, bus: EventBus): G
       const exists = (state.pendingDiplomacyRequests ?? []).some(r => r.id === action.requestId);
       if (!exists) return state;
       if (action.accept) {
-        const res = acceptDiplomaticRequest(state, action.civId, action.requestId, bus);
+        const res = announced(bus, acceptDiplomaticRequest(state, action.civId, action.requestId));
         return res.ok ? res.state : state;
       }
-      return rejectDiplomaticRequest(state, action.civId, action.requestId, bus);
+      return published(bus, rejectDiplomaticRequest(state, action.civId, action.requestId, true));
     }
 
     case 'transport_load': {

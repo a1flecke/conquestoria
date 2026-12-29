@@ -1,5 +1,4 @@
-import { announced } from '@/kernel/event-bus';
-import { published } from '@/kernel/event-bus';
+import type { CommandOutcome, PendingEvent } from '@/kernel/event-bus';
 import type { Result } from '@/kernel/result';
 /**
  * Diplomacy integration layer + public command surface.
@@ -32,7 +31,6 @@ import type { Result } from '@/kernel/result';
  */
 import type { GameState } from '@/core/types';
 import type { DiplomaticAction } from '@/core/types/diplomacy';
-import type { EventBus } from '@/kernel/event-bus';
 import { cancelInvalidNetworkPlans } from '@/domain/networks';
 import {
   getReabsorbQuote,
@@ -110,14 +108,14 @@ function decideTributeAsAI(state: GameState, targetId: string, demanderId: strin
   });
 }
 
-export function proposeTreatyAgreement(state: GameState, fromCivId: string, toCivId: string, kind: AgreementKind, bus: EventBus): GameState {
+export function proposeTreatyAgreement(state: GameState, fromCivId: string, toCivId: string, kind: AgreementKind): CommandOutcome<GameState> {
   const from = state.civilizations[fromCivId];
   const target = state.civilizations[toCivId];
-  if (!from || !target) return state;
-  if (from.diplomacy.vassalage.overlord || target.diplomacy.vassalage.overlord) return state;
+  if (!from || !target) return { state, events: [] };
+  if (from.diplomacy.vassalage.overlord || target.diplomacy.vassalage.overlord) return { state, events: [] };
   if (kind === 'peace') {
-    if (!isAtWar(from.diplomacy, toCivId) || !isAtWar(target.diplomacy, fromCivId)) return state;
-    if (target.isHuman) return published(bus, enqueuePeaceRequest(state, fromCivId, toCivId));
+    if (!isAtWar(from.diplomacy, toCivId) || !isAtWar(target.diplomacy, fromCivId)) return { state, events: [] };
+    if (target.isHuman) return enqueuePeaceRequest(state, fromCivId, toCivId);
     // #901 follow-up: no perceived-strength estimate is threaded here yet (that
     // is AI-perception-layer work), so peace consent is currently
     // relationship-only -- see TreatyConsentInput.targetVisibleStrength.
@@ -131,16 +129,20 @@ export function proposeTreatyAgreement(state: GameState, fromCivId: string, toCi
     });
     if (!consent.accepted) {
       // #1090: previously silent -- the computed refusal reason reached nobody.
-      bus.emit('diplomacy:peace-declined', { proposerCivId: fromCivId, targetCivId: toCivId, reason: consent.reason });
-      return state;
+      return {
+        state,
+        events: [{ type: 'diplomacy:peace-declined', data: { proposerCivId: fromCivId, targetCivId: toCivId, reason: consent.reason } }],
+      };
     }
-    bus.emit('diplomacy:peace-made', { civA: fromCivId, civB: toCivId });
-    const peaced = published(bus, makeMajorPeace(state, fromCivId, toCivId));
-    return cancelInvalidNetworkPlans(removeWarResolutionRequestsForPair(peaced, fromCivId, toCivId)).state;
+    const peaced = makeMajorPeace(state, fromCivId, toCivId);
+    return {
+      state: cancelInvalidNetworkPlans(removeWarResolutionRequestsForPair(peaced.state, fromCivId, toCivId)).state,
+      events: [{ type: 'diplomacy:peace-made', data: { civA: fromCivId, civB: toCivId } }, ...peaced.events],
+    };
   }
-  if (hasTreatyBetween(state, fromCivId, toCivId, kind)) return state;
-  if (target.isHuman) return published(bus, enqueueTreatyProposal(state, fromCivId, toCivId, kind, kind === 'non_aggression_pact' ? 10 : -1));
-  if (hasPendingTreatyProposalBetween(state, fromCivId, toCivId, kind)) return state;
+  if (hasTreatyBetween(state, fromCivId, toCivId, kind)) return { state, events: [] };
+  if (target.isHuman) return enqueueTreatyProposal(state, fromCivId, toCivId, kind, kind === 'non_aggression_pact' ? 10 : -1);
+  if (hasPendingTreatyProposalBetween(state, fromCivId, toCivId, kind)) return { state, events: [] };
   const consent = evaluateTreatyConsent({
     kind,
     relationship: getRelationship(target.diplomacy, fromCivId),
@@ -148,10 +150,12 @@ export function proposeTreatyAgreement(state: GameState, fromCivId: string, toCi
     targetHasKnownStrategicCapability: hasManhattanProject(state, toCivId),
     actorHasKnownStrategicCapability: hasKnownStrategicCapability(state, toCivId, fromCivId),
   });
-  if (consent.accepted) return published(bus, commitTreatyAgreement(state, fromCivId, toCivId, kind));
+  if (consent.accepted) return commitTreatyAgreement(state, fromCivId, toCivId, kind);
   // #1090: previously silent -- the computed refusal reason reached nobody.
-  bus.emit('diplomacy:treaty-declined', { proposerCivId: fromCivId, targetCivId: toCivId, treaty: kind, reason: consent.reason });
-  return state;
+  return {
+    state,
+    events: [{ type: 'diplomacy:treaty-declined', data: { proposerCivId: fromCivId, targetCivId: toCivId, treaty: kind, reason: consent.reason } }],
+  };
 }
 
 export function canReabsorbBreakaway(
@@ -270,7 +274,11 @@ export function getAvailableDiplomaticActions(
   return OFFERED_DIPLOMATIC_ACTIONS.filter(action => resolveDiplomaticAction(state, actorId, targetCivId, action).ok);
 }
 
-export type DiplomaticActionResult = Result<{ state: GameState }, DiplomaticActionDenialReason, { state: GameState }>;
+export type DiplomaticActionResult = Result<
+  { state: GameState; readonly events: readonly PendingEvent[] },
+  DiplomaticActionDenialReason,
+  { state: GameState; readonly events: readonly PendingEvent[] }
+>;
 
 /**
  * Executes a diplomatic action after re-running `resolveDiplomaticAction` against the current state (#1221).
@@ -286,75 +294,87 @@ export function applyDiplomaticAction(
   actorId: string,
   targetCivId: string,
   action: DiplomaticAction,
-  bus: EventBus,
 ): DiplomaticActionResult {
   const eligibility = resolveDiplomaticAction(state, actorId, targetCivId, action);
-  if (!eligibility.ok) return { ok: false, state, reason: eligibility.reason };
+  if (!eligibility.ok) return { ok: false, state, reason: eligibility.reason, events: [] };
 
   const target = requireMajorCiv(state.civilizations, targetCivId, 'applyDiplomaticAction');
-  const done = (next: GameState): DiplomaticActionResult => ({ ok: true, state: next });
+  const done = (outcome: CommandOutcome<GameState>): DiplomaticActionResult => ({ ok: true, state: outcome.state, events: outcome.events });
 
   switch (action) {
     case 'offer_vassalage':
-      return done(proposeVassalage(state, actorId, targetCivId, bus));
+      return done(proposeVassalage(state, actorId, targetCivId));
     case 'petition_independence':
-      return done(proposeIndependence(state, actorId, targetCivId, bus));
+      return done(proposeIndependence(state, actorId, targetCivId));
     case 'release_vassal':
-      return done(releaseVassal(state, actorId, targetCivId, bus));
+      return done(releaseVassal(state, actorId, targetCivId));
     case 'defend_vassal':
-      return done(defendVassal(state, actorId, targetCivId, bus));
+      return done(defendVassal(state, actorId, targetCivId));
     case 'declare_war': {
-      const next = published(bus, declareMajorWar(state, actorId, targetCivId));
-      if (next !== state) bus.emit('diplomacy:war-declared', { attackerId: actorId, defenderId: targetCivId, opponentKind: resolveOpponentKind(targetCivId) });
-      return done(next);
+      const outcome = declareMajorWar(state, actorId, targetCivId);
+      const events: PendingEvent[] = [...outcome.events];
+      if (outcome.state !== state) {
+        events.push({ type: 'diplomacy:war-declared', data: { attackerId: actorId, defenderId: targetCivId, opponentKind: resolveOpponentKind(targetCivId) } });
+      }
+      return done({ state: outcome.state, events });
     }
     case 'request_peace':
-      return done(proposeTreatyAgreement(state, actorId, targetCivId, 'peace', bus));
+      return done(proposeTreatyAgreement(state, actorId, targetCivId, 'peace'));
     case 'non_aggression_pact':
     case 'trade_agreement':
     case 'open_borders':
     case 'alliance':
     case 'legacy_pact':
     case 'arms_control_pact':
-      return done(proposeTreatyAgreement(state, actorId, targetCivId, action, bus));
+      return done(proposeTreatyAgreement(state, actorId, targetCivId, action));
     case 'demand_tribute': {
-      const demand = announced(bus, demandTribute(state, actorId, targetCivId));
-      if (!demand.ok) return { ok: false, state, reason: demand.reason };
+      const demand = demandTribute(state, actorId, targetCivId);
+      if (!demand.ok) return { ok: false, state, reason: demand.reason, events: demand.events };
       // A human target answers later through the request flow; an AI answers now from its own perception.
-      if (target.isHuman) return done(demand.state);
+      if (target.isHuman) return done({ state: demand.state, events: demand.events });
       const answered = decideTributeAsAI(demand.state, targetCivId, actorId).accepted
-        ? announced(bus, acceptTributeDemand(demand.state, targetCivId, demand.request.id))
-        : announced(bus, refuseTributeDemand(demand.state, targetCivId, demand.request.id));
-      return done(answered.ok ? answered.state : demand.state);
+        ? acceptTributeDemand(demand.state, targetCivId, demand.request.id)
+        : refuseTributeDemand(demand.state, targetCivId, demand.request.id);
+      return done({
+        state: answered.ok ? answered.state : demand.state,
+        events: [...demand.events, ...answered.events],
+      });
     }
     case 'demand_withdrawal': {
-      const demand = announced(bus, demandWithdrawal(state, actorId, targetCivId));
-      if (!demand.ok) return { ok: false, state, reason: demand.reason };
+      const demand = demandWithdrawal(state, actorId, targetCivId);
+      if (!demand.ok) return { ok: false, state, reason: demand.reason, events: demand.events };
       // A human target answers later through the request flow; an AI answers now from its own perception.
-      if (target.isHuman) return done(demand.state);
+      if (target.isHuman) return done({ state: demand.state, events: demand.events });
       const answered = decideBorderWithdrawalAsAI(demand.state, targetCivId, actorId).accepted
-        ? announced(bus, acceptWithdrawalDemand(demand.state, targetCivId, demand.request.id))
-        : announced(bus, refuseWithdrawalDemand(demand.state, targetCivId, demand.request.id));
-      return done(answered.ok ? answered.state : demand.state);
+        ? acceptWithdrawalDemand(demand.state, targetCivId, demand.request.id)
+        : refuseWithdrawalDemand(demand.state, targetCivId, demand.request.id);
+      return done({
+        state: answered.ok ? answered.state : demand.state,
+        events: [...demand.events, ...answered.events],
+      });
     }
     case 'reabsorb_breakaway': {
       const cityId = target.breakaway?.originCityId;
-      const nextState = tryReabsorbBreakaway(state, actorId, targetCivId, bus);
+      const reabsorbed = tryReabsorbBreakaway(state, actorId, targetCivId);
+      const events: PendingEvent[] = [...reabsorbed.events];
       if (cityId) {
-        bus.emit('faction:breakaway-reabsorbed', {
-          civId: targetCivId,
-          ownerId: actorId,
-          cityId,
-          how: 'offer',
+        events.push({
+          type: 'faction:breakaway-reabsorbed',
+          data: {
+            civId: targetCivId,
+            ownerId: actorId,
+            cityId,
+            how: 'offer',
+          },
         });
       }
-      return done(nextState);
+      return done({ state: reabsorbed.state, events });
     }
     case 'invite_to_league': case 'join_embargo': case 'leave_league':
     case 'petition_league': case 'propose_embargo': case 'propose_league':
     default:
       // Unreachable: `resolveDiplomaticAction` denies every action without an execution path.
-      return { ok: false, state, reason: 'not-available' };
+      return { ok: false, state, reason: 'not-available', events: [] };
   }
 }
 
@@ -366,7 +386,11 @@ export const DIPLOMATIC_REQUEST_DENIAL_MESSAGES: Record<DiplomaticRequestDenialR
   'request-no-longer-valid': 'That proposal is no longer valid, so nothing was signed.',
 };
 
-export type DiplomaticRequestResult = Result<{ state: GameState }, DiplomaticRequestDenialReason, { state: GameState }>;
+export type DiplomaticRequestResult = Result<
+  { state: GameState; readonly events: readonly PendingEvent[] },
+  DiplomaticRequestDenialReason,
+  { state: GameState; readonly events: readonly PendingEvent[] }
+>;
 
 /**
  * Accepts a pending request addressed to `actingCivId`.
@@ -380,10 +404,9 @@ export function acceptDiplomaticRequest(
   state: GameState,
   actingCivId: string,
   requestId: string,
-  bus: EventBus,
 ): DiplomaticRequestResult {
-  const refuse = (reason: DiplomaticRequestDenialReason): DiplomaticRequestResult => ({ ok: false, state, reason });
-  const accepted = (next: GameState): DiplomaticRequestResult => ({ ok: true, state: next });
+  const refuse = (reason: DiplomaticRequestDenialReason, events: readonly PendingEvent[] = []): DiplomaticRequestResult => ({ ok: false, state, reason, events });
+  const accepted = (next: GameState, events: readonly PendingEvent[]): DiplomaticRequestResult => ({ ok: true, state: next, events });
   const request = (state.pendingDiplomacyRequests ?? []).find(candidate => candidate.id === requestId);
   if (!request || request.toCivId !== actingCivId) return refuse('request-not-found');
   if (!isDiplomaticRequestLive(state, request)) return refuse('request-no-longer-valid');
@@ -393,26 +416,26 @@ export function acceptDiplomaticRequest(
   if (!actor || !target) return refuse('request-no-longer-valid');
 
   if (request.type === 'independence') {
-    const result = resolveIndependence(state, request.fromCivId, request.toCivId, true, bus);
-    return result === state ? refuse('request-no-longer-valid') : accepted(result);
+    const result = resolveIndependence(state, request.fromCivId, request.toCivId, true);
+    return result.state === state ? refuse('request-no-longer-valid', result.events) : accepted(result.state, result.events);
   }
 
   if (request.type === 'tribute') {
-    const result = announced(bus, acceptTributeDemand(state, actingCivId, requestId));
-    return result.ok ? accepted(result.state) : refuse('request-no-longer-valid');
+    const result = acceptTributeDemand(state, actingCivId, requestId);
+    return result.ok ? accepted(result.state, result.events) : refuse('request-no-longer-valid', result.events);
   }
 
   if (request.type === 'withdrawal') {
-    const result = announced(bus, acceptWithdrawalDemand(state, actingCivId, requestId));
-    return result.ok ? accepted(result.state) : refuse('request-no-longer-valid');
+    const result = acceptWithdrawalDemand(state, actingCivId, requestId);
+    return result.ok ? accepted(result.state, result.events) : refuse('request-no-longer-valid', result.events);
   }
 
   if (request.type === 'treaty') {
     if (!request.treatyType || request.treatyType === 'tribute') return refuse('request-no-longer-valid');
     const committed = request.treatyType === 'vassalage'
-      ? commitVassalageAgreement(state, request.fromCivId, request.toCivId, bus)
-      : published(bus, commitTreatyAgreement(state, request.fromCivId, request.toCivId, request.treatyType));
-    return committed === state ? refuse('request-no-longer-valid') : accepted(committed);
+      ? commitVassalageAgreement(state, request.fromCivId, request.toCivId)
+      : commitTreatyAgreement(state, request.fromCivId, request.toCivId, request.treatyType);
+    return committed.state === state ? refuse('request-no-longer-valid', committed.events) : accepted(committed.state, committed.events);
   }
 
   if (request.type !== 'peace'
@@ -423,65 +446,78 @@ export function acceptDiplomaticRequest(
     return refuse('request-no-longer-valid');
   }
 
-  bus.emit('diplomacy:peace-made', { civA: request.fromCivId, civB: request.toCivId });
-  const peaced = published(bus, makeMajorPeace(state, request.fromCivId, request.toCivId));
-  return accepted(cancelInvalidNetworkPlans(
-    removeWarResolutionRequestsForPair(peaced, request.fromCivId, request.toCivId),
-  ).state);
+  const peaced = makeMajorPeace(state, request.fromCivId, request.toCivId);
+  return accepted(
+    cancelInvalidNetworkPlans(
+      removeWarResolutionRequestsForPair(peaced.state, request.fromCivId, request.toCivId),
+    ).state,
+    [{ type: 'diplomacy:peace-made', data: { civA: request.fromCivId, civB: request.toCivId } }, ...peaced.events],
+  );
 }
 
 export function rejectDiplomaticRequest(
   state: GameState,
   actingCivId: string,
   requestId: string,
-  bus?: EventBus,
-): GameState {
+  explicit: boolean = false,
+): CommandOutcome<GameState> {
   const request = (state.pendingDiplomacyRequests ?? []).find(candidate => candidate.id === requestId);
   if (!request || request.toCivId !== actingCivId) {
-    return state;
+    return { state, events: [] };
   }
 
-  if (!isDiplomaticRequestLive(state, request)) return removeDiplomaticRequest(state, requestId);
+  if (!isDiplomaticRequestLive(state, request)) return { state: removeDiplomaticRequest(state, requestId), events: [] };
 
   if (request.type === 'independence') {
-    if (!bus) return removeDiplomaticRequest(state, requestId);
-    const result = resolveIndependence(state, request.fromCivId, request.toCivId, false, bus);
-    return result === state ? removeDiplomaticRequest(state, requestId) : result;
+    if (!explicit) return { state: removeDiplomaticRequest(state, requestId), events: [] };
+    const result = resolveIndependence(state, request.fromCivId, request.toCivId, false);
+    return result.state === state
+      ? { state: removeDiplomaticRequest(state, requestId), events: result.events }
+      : result;
   }
 
-  // #1334: an *explicit* refusal of a tribute demand costs relations (once) and is recorded; a call with no bus is an
-  // internal drop (an expired or invalid request) and has no diplomatic consequence.
+  // #1334: an *explicit* refusal of a tribute demand costs relations (once) and is recorded; a non-explicit drop
+  // (an expired or invalid request) has no diplomatic consequence.
   if (request.type === 'tribute') {
-    if (!bus) return removeDiplomaticRequest(state, requestId);
-    const refused = announced(bus, refuseTributeDemand(state, actingCivId, requestId));
-    return refused.ok ? refused.state : state;
+    if (!explicit) return { state: removeDiplomaticRequest(state, requestId), events: [] };
+    const refused = refuseTributeDemand(state, actingCivId, requestId);
+    return { state: refused.ok ? refused.state : state, events: refused.events };
   }
 
-  // #1766: an explicit refusal of a withdrawal demand costs relations once and is recorded; an internal drop with no
-  // bus (an expired or structurally invalid demand) carries no diplomatic consequence.
+  // #1766: an explicit refusal of a withdrawal demand costs relations once and is recorded; a non-explicit drop
+  // (an expired or structurally invalid demand) carries no diplomatic consequence.
   if (request.type === 'withdrawal') {
-    if (!bus) return removeDiplomaticRequest(state, requestId);
-    const refused = announced(bus, refuseWithdrawalDemand(state, actingCivId, requestId));
-    return refused.ok ? refused.state : state;
+    if (!explicit) return { state: removeDiplomaticRequest(state, requestId), events: [] };
+    const refused = refuseWithdrawalDemand(state, actingCivId, requestId);
+    return { state: refused.ok ? refused.state : state, events: refused.events };
   }
 
-  // #901: an *explicit* decline (caller passed a bus) of a treaty proposal
-  // notifies the original proposer. Internal `acceptDiplomaticRequest`
-  // fall-throughs for a lapsed/invalid request pass no bus and stay silent --
+  const events: PendingEvent[] = [];
+  // #901: an *explicit* decline of a treaty proposal notifies the original proposer.
+  // Internal drops for a lapsed/invalid request pass `explicit = false` and stay silent --
   // those did not "decline" anything.
-  if (bus && request.type === 'treaty' && request.treatyType) {
-    bus.emit('diplomacy:treaty-declined', {
-      proposerCivId: request.fromCivId,
-      targetCivId: request.toCivId,
-      treaty: request.treatyType,
+  if (explicit && request.type === 'treaty' && request.treatyType) {
+    events.push({
+      type: 'diplomacy:treaty-declined',
+      data: {
+        proposerCivId: request.fromCivId,
+        targetCivId: request.toCivId,
+        treaty: request.treatyType,
+      },
     });
   }
-  if (bus && request.type === 'settlement') {
-    bus.emit('diplomacy:settlement-declined', { proposerCivId: request.fromCivId, targetCivId: request.toCivId });
+  if (explicit && request.type === 'settlement') {
+    events.push({
+      type: 'diplomacy:settlement-declined',
+      data: { proposerCivId: request.fromCivId, targetCivId: request.toCivId },
+    });
   }
 
   return {
-    ...state,
-    pendingDiplomacyRequests: (state.pendingDiplomacyRequests ?? []).filter(candidate => candidate.id !== requestId),
+    state: {
+      ...state,
+      pendingDiplomacyRequests: (state.pendingDiplomacyRequests ?? []).filter(candidate => candidate.id !== requestId),
+    },
+    events,
   };
 }

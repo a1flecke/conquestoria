@@ -12,7 +12,7 @@
  */
 import { readFileSync } from 'node:fs';
 import type { GameState, HexCoord, Unit, UnitType } from '@/core/types';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, announced } from '@/kernel/event-bus';
 import { deepFreeze } from '@/kernel/published-state-freeze';
 import { collectGameStateViolations, formatGameStateViolations } from '@/engine/state-invariants';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
@@ -260,7 +260,7 @@ const diplomaticActions: CorpusActionFamily = {
       label: `${actorId} → ${targetId}: ${action}`,
       offered: offered.has(action),
       execute: (): Execution => {
-        const result = applyDiplomaticAction(state, actorId, targetId, action, silentBus());
+        const result = announced(silentBus(), applyDiplomaticAction(state, actorId, targetId, action));
         return result.ok ? { ok: true, state: result.state } : { ok: false, reason: result.reason };
       },
     }));

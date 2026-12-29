@@ -1,7 +1,6 @@
 import { workingStateOf } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { EventBus } from '@/kernel/event-bus';
 import { declareMajorWar, proposeTreatyAgreement } from '@/systems/diplomacy-system';
 import { resolveMajorCityCapture } from '@/systems/city-capture-system';
 import { isWarStalemated, WAR_STALEMATE_ROUNDS } from '@/systems/war-history-system';
@@ -54,12 +53,12 @@ describe('war stalemate (#1693)', () => {
 
   it('two AIs end a stalemated war through the real proposal path, and not before it is one', () => {
     const fresh = aiWar();
-    const notYet = proposeTreatyAgreement(fresh, 'attacker', 'defender', 'peace', new EventBus());
+    const notYet = proposeTreatyAgreement(fresh, 'attacker', 'defender', 'peace').state;
     expect(fixtureValue(notYet.civilizations.attacker).diplomacy.atWarWith).toContain('defender');
 
     const stale = aiWar();
     stale.turn += WAR_STALEMATE_ROUNDS;
-    const ended = proposeTreatyAgreement(stale, 'attacker', 'defender', 'peace', new EventBus());
+    const ended = proposeTreatyAgreement(stale, 'attacker', 'defender', 'peace').state;
     expect(fixtureValue(ended.civilizations.attacker).diplomacy.atWarWith).not.toContain('defender');
     expect(fixtureValue(ended.civilizations.defender).diplomacy.atWarWith).not.toContain('attacker');
   });

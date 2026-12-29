@@ -1,7 +1,7 @@
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, announced } from '@/kernel/event-bus';
 import { runCompletedRound } from '@/engine/turn/completed-round-orchestrator';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
@@ -20,11 +20,9 @@ import { owned, ownedOpponentAI } from '../helpers/owned-state';
 
 function candidateState(): WorkingState {
   const bus = new EventBus();
-  const pending = applyDiplomaticAction(
-    makeVassalageFixture(), 'vassal', 'overlord', 'offer_vassalage', bus,
-  ).state;
+  const pending = announced(bus, applyDiplomaticAction(makeVassalageFixture(), 'vassal', 'overlord', 'offer_vassalage')).state;
   return withoutOwnedAssets(
-    acceptDiplomaticRequest(pending, 'overlord', fixtureValue(pending.pendingDiplomacyRequests![0]).id, bus).state,
+    announced(bus, acceptDiplomaticRequest(pending, 'overlord', fixtureValue(pending.pendingDiplomacyRequests![0]).id)).state,
     'third',
   );
 }
@@ -75,9 +73,7 @@ describe('domination save continuity', () => {
     // Strip the overlord's army from the map as well as its roster, so the state stays consistent (#1995).
     for (const unitId of fixtureValue(candidate.civilizations.overlord).units) delete candidate.units[unitId];
     owned(candidate.civilizations, 'overlord').units = [];
-    const pending = applyDiplomaticAction(
-      candidate, 'vassal', 'overlord', 'petition_independence', new EventBus(),
-    ).state;
+    const pending = applyDiplomaticAction(candidate, 'vassal', 'overlord', 'petition_independence').state;
     const beforeRound = normalizeLoadedState(pending);
     const uninterrupted = runOneRealRound(structuredClone(beforeRound));
     const continued = runOneRealRound(reload(beforeRound));

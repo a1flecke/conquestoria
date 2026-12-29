@@ -128,7 +128,7 @@ describe('breakaway secession carries owner-keyed unit records with its units', 
     owned(seceded.civilizations, 'ai-1').gold = 1000;
     owned(owned(seceded.civilizations, breakawayId), 'breakaway').reunification = 60;
 
-    const reabsorbed = tryReabsorbBreakaway(seceded, 'ai-1', breakawayId, new EventBus());
+    const reabsorbed = tryReabsorbBreakaway(seceded, 'ai-1', breakawayId).state;
 
     expect(fixtureValue(reabsorbed.cities[cityId]).owner).toBe('ai-1');
     expect(hexKey(fixtureValue(reabsorbed.units[friend.id]).position)).not.toBe(cityKey);
@@ -172,7 +172,7 @@ describe('breakaway secession carries owner-keyed unit records with its units', 
     owned(owned(seceded.civilizations, breakawayId), 'breakaway').reunification = 60;
     assertSaveStateInvariants(seceded, 'after the secession');
 
-    const reabsorbed = tryReabsorbBreakaway(seceded, 'ai-1', breakawayId, new EventBus());
+    const reabsorbed = tryReabsorbBreakaway(seceded, 'ai-1', breakawayId).state;
 
     expect(reabsorbed.civilizations[breakawayId]).toBeUndefined();
     for (const [id, civ] of Object.entries(reabsorbed.civilizations)) {
@@ -198,7 +198,7 @@ describe('breakaway secession carries owner-keyed unit records with its units', 
     ownedDiplomacy(owned(seceded.civilizations, 'ai-1')).relationships[breakawayId] = 80;
     owned(seceded.civilizations, 'ai-1').gold = 1000;
     owned(owned(seceded.civilizations, breakawayId), 'breakaway').reunification = 60;
-    const reabsorbed = tryReabsorbBreakaway(seceded, 'ai-1', breakawayId, new EventBus());
+    const reabsorbed = tryReabsorbBreakaway(seceded, 'ai-1', breakawayId).state;
     expect(reabsorbed.units[horseman.id]).toMatchObject({ owner: 'ai-1', movementBonus: 1 });
   });
 

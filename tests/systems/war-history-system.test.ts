@@ -22,7 +22,7 @@ import { resolveMajorCityCapture } from '@/systems/city-capture-system';
 import { eliminateCivilization } from '@/systems/civilization-elimination-system';
 import { declareWarGoal } from '@/systems/war-goal-system';
 import { executeSettlement } from '@/systems/settlement-system';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, published } from '@/kernel/event-bus';
 import { commitVassalageAgreement, releaseVassal, resolveIndependence } from '@/systems/diplomacy-vassalage';
 import { makeSovereigntyFixture } from '../helpers/sovereignty-fixture';
 import { assertSaveStateInvariants, assertActiveWarHistoryIntegrity } from '../helpers/save-state-invariants';
@@ -95,7 +95,7 @@ describe('war history system (#991)', () => {
       owned(owned(state.civilizations, 'player-2'), 'techState').completed = TECH_TREE.filter(t => t.era <= 2).map(t => t.id);
       ownedDiplomacy(owned(state.civilizations, 'player-2')).vassalage.peakCities = 3;
       state.currentPlayer = 'player-3';
-      state = workingStateOf(commitVassalageAgreement(state, 'player-2', 'player-1', bus));
+      state = workingStateOf(published(bus, commitVassalageAgreement(state, 'player-2', 'player-1')));
       expect(fixtureValue(state.civilizations['player-2']).diplomacy.vassalage.overlord).toBe('player-1');
       state = workingStateOf(declareMajorWar(state, 'player-1', 'player-3').state);
       state = workingStateOf(declareMajorWar(state, 'player-1', 'player-4').state);
@@ -149,8 +149,8 @@ describe('war history system (#991)', () => {
       expect(state.pendingDiplomacyRequests).toHaveLength(1);
       if (order === 'settlement-first') {
         const id = fixtureValue(state.pendingDiplomacyRequests![0]).id;
-        state = acceptSettlementOffer(state, 'player-2', id, bus);
-        expect(acceptSettlementOffer(state, 'player-2', id, bus)).toBe(state);
+        state = published(bus, acceptSettlementOffer(state, 'player-2', id));
+        expect(published(bus, acceptSettlementOffer(state, 'player-2', id))).toBe(state);
         const record = Object.values(state.wars!)[0];
         expect(fixtureValue(record).outcome).toBe('settled');
         expect(fixtureValue(record).events.filter(e => e.type === 'settlement-signed')).toHaveLength(1);
@@ -431,7 +431,7 @@ describe('war history system (#991)', () => {
     it('partial peace preserves the enemy participant while a released vassal still fights', () => {
       let next = declareMajorWar(makeWarHistoryFixture(), 'attacker', 'defender').state;
       const warId = findActiveWarForCiv(next, 'attacker')!.id;
-      next = releaseVassal(next, 'attacker', 'vassal', new EventBus());
+      next = releaseVassal(next, 'attacker', 'vassal').state;
       next = makeMajorPeace(next, 'attacker', 'defender').state;
       expect(fixtureValue(next.civilizations.defender).diplomacy.atWarWith).toContain('vassal');
       expect(next.wars![warId]!.endTurn).toBeUndefined();
@@ -454,13 +454,13 @@ describe('war history system (#991)', () => {
           } },
         } },
       };
-      next = resolveIndependence(next, 'vassal', 'attacker', false, new EventBus());
+      next = resolveIndependence(next, 'vassal', 'attacker', false).state;
       expect(fixtureValue(next.civilizations.vassal).diplomacy.vassalage.overlord).toBeNull();
       expect(fixtureValue(next.civilizations.vassal).diplomacy.atWarWith).toEqual(expect.arrayContaining(['attacker', 'defender']));
       const independenceWar = findActiveWarBetween(next, 'vassal', 'attacker');
       expect(sideOf(independenceWar!, 'vassal')).not.toBe(sideOf(independenceWar!, 'attacker'));
       expect(isActiveParticipant(fixtureValue(findActiveWarBetween(next, 'vassal', 'defender')), 'vassal')).toBe(true);
-      expect(resolveIndependence(next, 'vassal', 'attacker', false, new EventBus())).toBe(next);
+      expect(resolveIndependence(next, 'vassal', 'attacker', false).state).toBe(next);
     });
 
     it.each(['occupy', 'raze'] as const)('retains the final %s capture before elimination closes the war', mode => {
@@ -566,7 +566,7 @@ describe('war history system (#991)', () => {
       let next = declareMajorWar(state, 'attacker', 'defender').state;
       const warId = findActiveWarForCiv(next, 'attacker')!.id;
       const bus = new EventBus();
-      next = executeSettlement(next, 'attacker', 'defender', [], next.turn, bus);
+      next = published(bus, executeSettlement(next, 'attacker', 'defender', [], next.turn));
       const record = next.wars![warId]!;
       expect(record.events.some(e => e.type === 'settlement-signed')).toBe(true);
       expect(record.outcome).toBe('settled');

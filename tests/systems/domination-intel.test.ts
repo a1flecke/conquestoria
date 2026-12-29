@@ -1,7 +1,7 @@
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, announced } from '@/kernel/event-bus';
 import { acceptDiplomaticRequest, applyDiplomaticAction } from '@/systems/diplomacy-system';
 import { recordDominationPoliticalReport } from '@/systems/domination-intel';
 import { recordDominationDefeat } from '@/systems/domination-intel';
@@ -14,12 +14,8 @@ import { createUnit } from '@/systems/unit-lifecycle';
 describe('Domination earned intelligence', () => {
   it('records only direct vassalage facts already known by the observing civilization', () => {
     const bus = new EventBus();
-    const pending = applyDiplomaticAction(
-      makeVassalageFixture(), 'vassal', 'overlord', 'offer_vassalage', bus,
-    ).state;
-    const accepted = acceptDiplomaticRequest(
-      pending, 'overlord', fixtureValue(pending.pendingDiplomacyRequests![0]).id, bus,
-    ).state;
+    const pending = announced(bus, applyDiplomaticAction(makeVassalageFixture(), 'vassal', 'overlord', 'offer_vassalage')).state;
+    const accepted = announced(bus, acceptDiplomaticRequest(pending, 'overlord', fixtureValue(pending.pendingDiplomacyRequests![0]).id)).state;
     owned(accepted.civilizations, 'third').knownCivilizations = ['overlord'];
     owned(accepted.civilizations, 'vassal').knownCivilizations = ['overlord'];
 

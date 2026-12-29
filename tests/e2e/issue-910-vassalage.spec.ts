@@ -3,7 +3,6 @@ import { expect, test, type ConsoleMessage, type Page, type TestInfo } from '@pl
 import type { GameState } from '@/core/types';
 import { makeVassalageFixture } from '../systems/helpers/vassalage-fixture';
 import { applyDiplomaticAction } from '@/systems/diplomacy-system';
-import { EventBus } from '@/kernel/event-bus';
 import { getAvailableTechs } from '@/domain/research/tech.queries';
 import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 import { installAutosave } from './helpers/save-fixture';
@@ -93,7 +92,7 @@ test('human receives an AI offer, accepts, and confirms release in the live pane
   test.slow();
   await page.setViewportSize({width: 390, height: 844});
   let state = fixture(false, true); state.currentPlayer = 'overlord';
-  state = workingStateOf(applyDiplomaticAction(state, 'vassal', 'overlord', 'offer_vassalage', new EventBus()).state);
+  state = workingStateOf(applyDiplomaticAction(state, 'vassal', 'overlord', 'offer_vassalage').state);
   await enterSoloAutosave(page, state, testInfo);
   await openPrimaryPanel(page, 'Factions', '#diplomacy-panel');
   await page.getByRole('button', {name: 'Accept Vassalage: Egypt', exact: true}).click();

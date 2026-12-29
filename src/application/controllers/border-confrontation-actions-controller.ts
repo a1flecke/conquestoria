@@ -39,7 +39,7 @@ export function createBorderConfrontationActionsController(
     const before = deps.session.getState();
     const actorId = before.currentPlayer;
     const targetName = before.civilizations[targetCivId]?.name ?? 'They';
-    const attempt = applyDiplomaticAction(before, actorId, targetCivId, 'demand_withdrawal', deps.bus);
+    const attempt = announced(deps.bus, applyDiplomaticAction(before, actorId, targetCivId, 'demand_withdrawal'));
     if (!attempt.ok) {
       deps.showNotification(DIPLOMATIC_ACTION_DENIAL_MESSAGES[attempt.reason], 'warning');
       deps.openDiplomacyPanel();

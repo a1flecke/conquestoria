@@ -1,6 +1,6 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, published } from '@/kernel/event-bus';
 import type { GameState, PendingDiplomaticRequest, SettlementTerm, SettlementTermKind } from '@/core/types';
 import { migrateSaveToCurrent, CURRENT_SAVE_SCHEMA_VERSION } from '@/engine/persistence/save-migrations';
 import { normalizeVassalage } from '@/engine/persistence/vassalage-normalization';
@@ -59,7 +59,7 @@ describe('settlement persistence (#1354)', () => {
     const restored = reload(state, version);
     expect(restored.pendingDiplomacyRequests).toEqual(state.pendingDiplomacyRequests);
     const request = restored.pendingDiplomacyRequests![0];
-    const next = acceptSettlementOffer(restored, 'defender', fixtureValue(request).id, bus());
+    const next = published(bus(), acceptSettlementOffer(restored, 'defender', fixtureValue(request).id));
     // Acceptance is a no-op when validateSettlementOffer fails at load time
     // for a save the game itself wrote -- the war may have already ended via
     // some other path, but a canonical one at apply-time must not silently drop.

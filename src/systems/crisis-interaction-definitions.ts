@@ -8,7 +8,7 @@
 // the cities context, so it is safe for both crisis-interaction-system.ts (which re-exports
 // everything below for existing callers) and espionage-system.ts to import directly.
 import type { ActiveCrisis, CrisisArchetype, GameState } from '@/core/types';
-import type { EventBus } from '@/kernel/event-bus';
+import type { CommandOutcome } from '@/kernel/event-bus';
 import { applyWitnessedReputation } from './diplomacy-state';
 import { resolveWorldPressureFlags } from '@/domain/civs';
 
@@ -97,13 +97,14 @@ export function applyOpportunisticWarPenaltyIfCrisisStruck(
   state: GameState,
   actorId: string,
   targetCivId: string,
-  bus: EventBus,
-): GameState {
-  if (resolveWorldPressureFlags(state.settings).aiCrisisInteractions !== 'full') return state;
+): CommandOutcome<GameState> {
+  if (resolveWorldPressureFlags(state.settings).aiCrisisInteractions !== 'full') return { state, events: [] };
   const crisis = getActiveCrisisForCiv(state, targetCivId);
-  if (!crisis) return state;
+  if (!crisis) return { state, events: [] };
 
   const next = applyInteractionReputation(state, actorId, targetCivId, getCrisisInteractionDefinition('exploit_weakness')!);
-  bus.emit('diplomacy:opportunistic-war', { actorId, targetCivId, crisisId: crisis.id });
-  return next;
+  return {
+    state: next,
+    events: [{ type: 'diplomacy:opportunistic-war', data: { actorId, targetCivId, crisisId: crisis.id } }],
+  };
 }

@@ -163,7 +163,7 @@ export function createPlayerUnitActions(deps: PlayerActionControllerDeps): Playe
     // Publish before the primary notification, whose reason reads current relationships.
     deps.session.commit(declared);
     deps.bus.emit('diplomacy:war-declared', { attackerId: cp, defenderId: targetCivId, opponentKind: resolveOpponentKind(targetCivId) });
-    const after = applyOpportunisticWarPenaltyIfCrisisStruck(deps.session.getState(), cp, targetCivId, deps.bus);
+    const after = published(deps.bus, applyOpportunisticWarPenaltyIfCrisisStruck(deps.session.getState(), cp, targetCivId));
     deps.session.commit(after);
     emitMinorCivLeagueNotices(before, after, deps.bus);
   }

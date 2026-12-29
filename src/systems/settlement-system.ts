@@ -1,7 +1,5 @@
-import type { CommandOutcome } from '@/kernel/event-bus';
-import { published } from '@/kernel/event-bus';
+import type { CommandOutcome, PendingEvent } from '@/kernel/event-bus';
 import type { Result } from '@/kernel/result';
-import type { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import type { SettlementTerm } from '@/core/types/diplomacy';
 import { getCivilizationLiveness, getOwnedCityCount, isAtWar } from '@/domain/civs';
@@ -163,34 +161,37 @@ export function validateSettlementOffer(
   return { ok: true };
 }
 
-function applySettlementTerm(state: GameState, term: SettlementTerm, turn: number, bus: EventBus): GameState {
+function applySettlementTerm(state: GameState, term: SettlementTerm, turn: number): CommandOutcome<GameState> {
   switch (term.kind) {
     case 'transfer_city':
-      return transferCapturedCityOwnership(state, term.cityId!, term.toCivId!, turn);
+      return { state: transferCapturedCityOwnership(state, term.cityId!, term.toCivId!, turn), events: [] };
     case 'reparations': {
       const payer = state.civilizations[term.fromCivId!];
       const payee = state.civilizations[term.toCivId!];
-      if (!payer || !payee) return state;
+      if (!payer || !payee) return { state, events: [] };
       const safePayerGold = Number.isFinite(payer.gold) ? Math.max(0, payer.gold) : 0;
       const safePayeeGold = Number.isFinite(payee.gold) ? Math.max(0, payee.gold) : 0;
       const safeAmount = typeof term.goldAmount === 'number' && Number.isFinite(term.goldAmount)
         ? Math.max(0, Math.min(safePayerGold, term.goldAmount))
         : 0;
       return {
-        ...state,
-        civilizations: {
-          ...state.civilizations,
-          [term.fromCivId!]: { ...payer, gold: safePayerGold - safeAmount },
-          [term.toCivId!]: { ...payee, gold: safePayeeGold + safeAmount },
+        state: {
+          ...state,
+          civilizations: {
+            ...state.civilizations,
+            [term.fromCivId!]: { ...payer, gold: safePayerGold - safeAmount },
+            [term.toCivId!]: { ...payee, gold: safePayeeGold + safeAmount },
+          },
         },
+        events: [],
       };
     }
     case 'vassalize':
-      return commitVassalageAgreement(state, term.vassalId!, term.overlordId!, bus);
+      return commitVassalageAgreement(state, term.vassalId!, term.overlordId!);
     case 'release_vassal': {
       const overlordId = state.civilizations[term.vassalId!]?.diplomacy.vassalage.overlord;
-      if (!overlordId) return state;
-      return releaseVassal(state, overlordId, term.vassalId!, bus);
+      if (!overlordId) return { state, events: [] };
+      return releaseVassal(state, overlordId, term.vassalId!);
     }
   }
 }
@@ -209,9 +210,9 @@ export function executeSettlement(
   recipientCivId: string,
   terms: readonly SettlementTerm[],
   turn: number,
-  bus: EventBus,
-): GameState {
-  if (!validateSettlementOffer(state, proposerCivId, recipientCivId, terms).ok) return state;
+): CommandOutcome<GameState> {
+  if (!validateSettlementOffer(state, proposerCivId, recipientCivId, terms).ok) return { state, events: [] };
+  const events: PendingEvent[] = [];
   // #991 / #1014: the settlement is logged BEFORE the peace transition so the war
   // concludes 'settled', not 'white-peace'. `withSettlementSigned` owns that order:
   // it runs this transition itself, after logging.
@@ -221,13 +222,19 @@ export function executeSettlement(
     recipientCivId,
     terms.length,
     turn,
-    withEvent => published(bus, makeMajorPeace(withEvent, proposerCivId, recipientCivId)),
+    withEvent => {
+      const peace = makeMajorPeace(withEvent, proposerCivId, recipientCivId);
+      events.push(...peace.events);
+      return peace.state;
+    },
   );
   for (const term of terms) {
-    next = applySettlementTerm(next, term, turn, bus);
+    const applied = applySettlementTerm(next, term, turn);
+    next = applied.state;
+    events.push(...applied.events);
   }
-  bus.emit('diplomacy:settlement-signed', { civA: proposerCivId, civB: recipientCivId, termCount: terms.length });
-  return next;
+  events.push({ type: 'diplomacy:settlement-signed', data: { civA: proposerCivId, civB: recipientCivId, termCount: terms.length } });
+  return { state: next, events };
 }
 
 function buildPendingSettlementOfferId(fromCivId: string, toCivId: string, turn: number): string {
@@ -282,13 +289,12 @@ export function proposeSettlement(
   fromCivId: string,
   toCivId: string,
   terms: readonly SettlementTerm[],
-  bus: EventBus,
   aiConsentContext?: { relationship: number; targetVisibleStrength?: number; proposerVisibleStrength?: number },
-): GameState {
+): CommandOutcome<GameState> {
   const target = state.civilizations[toCivId];
-  if (!target) return state;
-  if (!validateSettlementOffer(state, fromCivId, toCivId, terms).ok) return state;
-  if (target.isHuman) return published(bus, enqueueSettlementOffer(state, fromCivId, toCivId, terms));
+  if (!target) return { state, events: [] };
+  if (!validateSettlementOffer(state, fromCivId, toCivId, terms).ok) return { state, events: [] };
+  if (target.isHuman) return enqueueSettlementOffer(state, fromCivId, toCivId, terms);
 
   const consent = evaluateSettlementConsent({
     recipientCivId: toCivId,
@@ -298,12 +304,17 @@ export function proposeSettlement(
     proposerVisibleStrength: aiConsentContext?.proposerVisibleStrength,
   });
   if (!consent.accepted) {
-    bus.emit('diplomacy:settlement-declined', { proposerCivId: fromCivId, targetCivId: toCivId, reason: consent.reason });
-    return state;
+    return {
+      state,
+      events: [{ type: 'diplomacy:settlement-declined', data: { proposerCivId: fromCivId, targetCivId: toCivId, reason: consent.reason } }],
+    };
   }
-  const settled = executeSettlement(state, fromCivId, toCivId, terms, state.turn, bus);
-  if (settled === state) return state;
-  return cancelInvalidNetworkPlans(removeWarResolutionRequestsForPair(settled, fromCivId, toCivId)).state;
+  const settled = executeSettlement(state, fromCivId, toCivId, terms, state.turn);
+  if (settled.state === state) return { state, events: settled.events };
+  return {
+    state: cancelInvalidNetworkPlans(removeWarResolutionRequestsForPair(settled.state, fromCivId, toCivId)).state,
+    events: settled.events,
+  };
 }
 
 /** Human acceptance path for a queued settlement offer, mirroring `acceptDiplomaticRequest`'s peace branch. */
@@ -311,15 +322,20 @@ export function acceptSettlementOffer(
   state: GameState,
   actingCivId: string,
   requestId: string,
-  bus: EventBus,
-): GameState {
+): CommandOutcome<GameState> {
   const request = (state.pendingDiplomacyRequests ?? []).find(candidate => candidate.id === requestId);
-  if (!request || request.type !== 'settlement' || request.toCivId !== actingCivId) return state;
-  if (!isDiplomaticRequestLive(state, request)) return state;
+  if (!request || request.type !== 'settlement' || request.toCivId !== actingCivId) return { state, events: [] };
+  if (!isDiplomaticRequestLive(state, request)) return { state, events: [] };
 
-  const settled = executeSettlement(state, request.fromCivId, request.toCivId, request.terms ?? [], state.turn, bus);
-  if (settled === state) return rejectDiplomaticRequest(state, actingCivId, requestId, bus);
-  return cancelInvalidNetworkPlans(
-    removeWarResolutionRequestsForPair(settled, request.fromCivId, request.toCivId),
-  ).state;
+  const settled = executeSettlement(state, request.fromCivId, request.toCivId, request.terms ?? [], state.turn);
+  if (settled.state === state) {
+    const rejected = rejectDiplomaticRequest(state, actingCivId, requestId, true);
+    return { state: rejected.state, events: [...settled.events, ...rejected.events] };
+  }
+  return {
+    state: cancelInvalidNetworkPlans(
+      removeWarResolutionRequestsForPair(settled.state, request.fromCivId, request.toCivId),
+    ).state,
+    events: settled.events,
+  };
 }

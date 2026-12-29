@@ -1,5 +1,4 @@
 import { expect } from 'vitest';
-import { EventBus } from '@/kernel/event-bus';
 import type { GameState, SettlementTerm } from '@/core/types';
 import { applyDiplomaticAction, makeMajorPeace, resolveDiplomaticAction } from '@/systems/diplomacy-system';
 import { executeSettlement, validateSettlementOffer } from '@/systems/settlement-system';
@@ -28,7 +27,7 @@ export const warResolution: CorpusActionFamily = {
       const probes: CorpusProbe[] = [{
         action: 'declare', label: 'declare war ' + pair, offered: declaration.ok,
         execute() {
-          const result = applyDiplomaticAction(state, actorId, id, 'declare_war', new EventBus());
+          const result = applyDiplomaticAction(state, actorId, id, 'declare_war');
           if (result.ok) {
             expect(result.state === state).toBe(false);
             check(result.state, true);
@@ -55,7 +54,7 @@ export const warResolution: CorpusActionFamily = {
           action: 'settle', label: 'settle ' + pair + ' for ' + terms.length + ' × ' + amount, offered: offer.ok,
           execute() {
             expect(offer.ok).toBe(canEndWar && actor.gold >= total);
-            const next = executeSettlement(state, actorId, id, terms, state.turn, new EventBus());
+            const next = executeSettlement(state, actorId, id, terms, state.turn).state;
             if (next !== state) {
               check(next, false);
               expect(next.civilizations[actorId]?.gold).toBe(actor.gold - total);
