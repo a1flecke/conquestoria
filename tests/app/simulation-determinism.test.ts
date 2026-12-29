@@ -407,16 +407,26 @@ describe('#1064 expansion determinism', () => {
 
   // 68.6 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('survives a save/reload boundary with an expand plan in flight', () => {
-    const uninterrupted = advance(freshGame('expansion-save-reload'), ROUNDS);
-
-    const midpoint = advance(freshGame('expansion-save-reload'), MIDPOINT);
+    // #2447: Play the shared prefix to MIDPOINT once, prove an expand plan is active,
+    // then branch into isolated uninterrupted and real save/reload continuations through
+    // round 60 (same-seed prefix determinism stays independently verified above).
+    const initial = freshGame('expansion-save-reload');
+    const midpoint = advance(initial, MIDPOINT);
+    expect(midpoint.turn).toBe(initial.turn + MIDPOINT);
     // Guard the premise: if no AI is actually pursuing expansion at the midpoint, this
     // test is not exercising what it claims and the round counts need revisiting.
     const expanding = Object.values(midpoint.opponentAI?.majorCivs ?? {})
       .some(portfolio => portfolio.primaryPlan?.objective === 'expand');
     expect(expanding, 'no expand plan in flight at the save point').toBe(true);
 
-    const continued = advance(saveAndReload(midpoint), ROUNDS - MIDPOINT);
+    const remainingRounds = ROUNDS - MIDPOINT;
+    const uninterrupted = advance(structuredClone(midpoint), remainingRounds);
+    const reloaded = saveAndReload(midpoint);
+    expect(reloaded.saveSchemaVersion).toBe(CURRENT_SAVE_SCHEMA_VERSION);
+    const continued = advance(reloaded, remainingRounds);
+
+    expect(uninterrupted.turn).toBe(initial.turn + ROUNDS);
+    expect(continued.turn).toBe(initial.turn + ROUNDS);
 
     // #1065 (pre-existing, not #1064's): normalizeMinorCivQuestState re-seeds
     // minorCivs.<id>.lastNotifiedStatusByCiv for every major civ on load, so a

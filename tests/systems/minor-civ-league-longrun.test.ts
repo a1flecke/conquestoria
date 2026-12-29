@@ -20,24 +20,33 @@ function makeScenario(challenge: 'explorer' | 'standard' | 'veteran', concern: b
   };
 }
 
+function assertLeagueBounds(
+  trace: ReturnType<typeof runMinorCivLongRun>,
+  memberId: string,
+): void {
+  assertNoRunaway(trace);
+  const leagues = Object.values(trace.finalState.minorCivLeagues!.leagues);
+  expect(leagues.some(league => league.memberIds.includes(memberId))).toBe(true);
+  expect(leagues.length).toBeLessThanOrEqual(MINOR_CIV_LEAGUE_RULES.maxLeagues);
+  expect(leagues.every(league => (
+    league.memberIds.length >= MINOR_CIV_LEAGUE_RULES.minMembers
+    && league.memberIds.length <= MINOR_CIV_LEAGUE_RULES.maxMembers
+  ))).toBe(true);
+}
+
 describe('#496 final arc — compact long-run envelope', () => {
+  // #2447: standard / false bounds are asserted directly on one of the two independent
+  // peaceful determinism traces below so standard/peaceful plays twice rather than three times.
   it.each([
     ['explorer', false], ['explorer', true],
-    ['standard', false], ['standard', true],
+    ['standard', true],
     ['veteran', false], ['veteran', true],
   ] as const)('%s / %s: preserves compact and economy bounds over canonical turns', (challenge, concern) => {
     const scenario = makeScenario(challenge, concern);
     const turns = challenge === 'standard' && concern ? TURNS : SHORT_TURNS;
     const trace = runMinorCivLongRun(scenario.state, scenario.secondId, turns, new EventBus());
 
-    assertNoRunaway(trace);
-    const leagues = Object.values(trace.finalState.minorCivLeagues!.leagues);
-    expect(leagues.some(league => league.memberIds.includes(scenario.secondId))).toBe(true);
-    expect(leagues.length).toBeLessThanOrEqual(MINOR_CIV_LEAGUE_RULES.maxLeagues);
-    expect(leagues.every(league => (
-      league.memberIds.length >= MINOR_CIV_LEAGUE_RULES.minMembers
-      && league.memberIds.length <= MINOR_CIV_LEAGUE_RULES.maxMembers
-    ))).toBe(true);
+    assertLeagueBounds(trace, scenario.secondId);
   }, simTimeout(6500)); // solo worst case ~6.5 s per 120-turn run (#1133 measured up to 12 s contended)
 
   it('replays the same peaceful compact trace from an identical seed', () => {
@@ -47,6 +56,7 @@ describe('#496 final arc — compact long-run envelope', () => {
     const traceA = runMinorCivLongRun(first.state, first.secondId, SHORT_TURNS, new EventBus());
     const traceB = runMinorCivLongRun(second.state, second.secondId, SHORT_TURNS, new EventBus());
 
+    assertLeagueBounds(traceA, first.secondId);
     expect(traceA.samples).toEqual(traceB.samples);
     expect(traceA.finalState.minorCivLeagues).toEqual(traceB.finalState.minorCivLeagues);
     // This test runs the full 120-turn simulation TWICE (determinism check), unlike the

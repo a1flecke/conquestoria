@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-import { owned } from '../../helpers/owned-state';
+import { owned, ownedAll } from '../../helpers/owned-state';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as saveManager from '@/adapters/storage/save-manager';
 import * as aiRoundScheduler from '@/engine/ai/ai-round-scheduler';
 import type { GameState } from '@/core/types';
+import { workingStateOf } from '@/core/working-state';
 import { createTurnFlowController } from '@/application/controllers/turn-flow-controller';
 import { baseDeps, clearRequiredChoices, makeFixture } from '../../helpers/turn-flow-harness';
 import { simTimeout } from '../../helpers/sim-timeout';
@@ -154,6 +155,16 @@ function runModel(startTurn: number, steps: number, decide: Decide<Choice>): Mod
 const STEPS = 6;
 const SEAT_ID: Record<Seat, string> = { A: 'player', B: '' };
 
+function deepFreeze<T>(value: T): T {
+  if (value && typeof value === 'object' && !Object.isFrozen(value)) {
+    Object.freeze(value);
+    for (const child of Object.values(value as Record<string, unknown>)) {
+      deepFreeze(child);
+    }
+  }
+  return value;
+}
+
 function makeHotSeat(): { state: GameState; seatB: string } {
   const state = makeFixture();
   const seatB = Object.keys(state.civilizations).find(id => id !== 'player')!;
@@ -172,6 +183,25 @@ function makeHotSeat(): { state: GameState; seatB: string } {
   return { state, seatB };
 }
 
+// #2447: Build the canonical hot-seat starting world once, freeze it against accidental writes,
+// and hand every script a fresh owned clone plus fresh DOM, session, controller, mocks and EventBus.
+let canonicalHotSeat: { readonly state: GameState; readonly seatB: string } | undefined;
+let canonicalHotSeatCreations = 0;
+
+function getCanonicalHotSeat(): { readonly state: GameState; readonly seatB: string } {
+  if (!canonicalHotSeat) {
+    canonicalHotSeatCreations += 1;
+    const created = makeHotSeat();
+    canonicalHotSeat = Object.freeze({ state: deepFreeze(created.state), seatB: created.seatB });
+  }
+  return canonicalHotSeat;
+}
+
+function cloneHotSeatFixture(): { state: GameState; seatB: string } {
+  const baseline = getCanonicalHotSeat();
+  return { state: structuredClone(baseline.state), seatB: baseline.seatB };
+}
+
 async function settle(): Promise<void> {
   for (let i = 0; i < 40; i++) await Promise.resolve();
 }
@@ -182,10 +212,38 @@ describe('hot-seat handoff: model-checked against the real controller', () => {
     document.body.replaceChildren();
   });
 
-  const startTurn = makeHotSeat().state.turn;
+  const startTurn = getCanonicalHotSeat().state.turn;
   // Bounded: every action and failure sequence over STEPS steps (257 today).
   const scripts = exploreScripts<Choice, Model[]>(decide => runModel(startTurn, STEPS, decide), { maxScripts: 1_000 });
   const describeScript = (script: readonly Choice[]): string => `script [${script.map(c => c.v).join(',')}]`;
+
+  it('clones the frozen canonical fixture once without leaking mutations across scripts (#2447)', () => {
+    const baseline = getCanonicalHotSeat();
+    const baselineSnapshot = JSON.stringify(baseline.state);
+    expect(canonicalHotSeatCreations).toBe(1);
+    expect(Object.isFrozen(baseline.state)).toBe(true);
+    expect(Object.isFrozen(baseline.state.civilizations)).toBe(true);
+
+    const first = cloneHotSeatFixture();
+    const second = cloneHotSeatFixture();
+    expect(first.state).not.toBe(baseline.state);
+    expect(first.state).not.toBe(second.state);
+
+    // Mutate nested containers on copy #1; neither the baseline nor copy #2 may change.
+    const mutableFirst = workingStateOf(first.state);
+    mutableFirst.turn += 99;
+    mutableFirst.currentPlayer = first.seatB;
+    const playerCiv = owned(mutableFirst.civilizations, 'player');
+    playerCiv.gold += 5_000;
+    owned(playerCiv, 'techState').currentResearch = null;
+    for (const city of ownedAll(mutableFirst.cities)) {
+      city.productionQueue = [...city.productionQueue, 'settler'];
+    }
+
+    expect(JSON.stringify(baseline.state)).toBe(baselineSnapshot);
+    expect(JSON.stringify(second.state)).toBe(baselineSnapshot);
+    expect(canonicalHotSeatCreations).toBe(1);
+  });
 
   it('the model alone: End Turn under the veil is a no-op, and a retry after a failed save never runs a round', () => {
     expect(scripts.length).toBeGreaterThan(200);
@@ -213,6 +271,7 @@ describe('hot-seat handoff: model-checked against the real controller', () => {
 
   it(`the real controller agrees with the model for all ${scripts.length} action/failure sequences over ${STEPS} steps`, async () => {
     const actual = await vi.importActual<typeof aiRoundScheduler>('@/engine/ai/ai-round-scheduler');
+    const baselineSnapshot = JSON.stringify(getCanonicalHotSeat().state);
     const counterexample = await minimalCounterexample(scripts, async ({ script, result: snapshots }) => {
       const answers = scriptedDecider(script);
       let revealing = false;
@@ -231,7 +290,7 @@ describe('hot-seat handoff: model-checked against the real controller', () => {
       });
 
       document.body.replaceChildren();
-      const { state, seatB } = makeHotSeat();
+      const { state, seatB } = cloneHotSeatFixture();
       SEAT_ID.B = seatB;
       const deps = baseDeps(state);
       const turnFlow = createTurnFlowController(deps);
@@ -272,5 +331,7 @@ describe('hot-seat handoff: model-checked against the real controller', () => {
       }
     });
     expect(counterexample && formatCounterexample(counterexample, choice => `${choice.k}:${choice.v}`)).toBeNull();
+    expect(JSON.stringify(getCanonicalHotSeat().state)).toBe(baselineSnapshot);
+    expect(canonicalHotSeatCreations).toBe(1);
   }, simTimeout(60_000));
 });
