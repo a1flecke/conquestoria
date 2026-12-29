@@ -6,6 +6,7 @@ import { getMajorCiv, resolveCivDefinition } from '@/domain/civs';
 import { beginCityMaterialOccurrence, getLegendaryWonderDefinition } from '@/domain/production';
 import { applyResearchBonus } from '@/domain/research';
 import type { CommandOutcome, PendingEvent } from '@/kernel/event-bus';
+import { compareCanonicalKey } from '@/kernel/canonical-serialization';
 import { initializeLegendaryWonderProjectsForAllCities } from './project-seeding.commands';
 import {
   getEffectiveLegendaryWonderInvestment,
@@ -36,7 +37,10 @@ export function tickLegendaryWonderProjects(state: GameState): CommandOutcome<Ga
   const completedResearches: Array<{ civId: string; techId: string }> = [];
   let changed = seededState !== state;
 
-  for (const [projectId, rawProject] of Object.entries(seededState.legendaryWonderProjects)) {
+  const orderedProjectEntries = Object.entries(seededState.legendaryWonderProjects)
+    .sort(([leftKey], [rightKey]) => compareCanonicalKey(leftKey, rightKey));
+
+  for (const [projectId, rawProject] of orderedProjectEntries) {
     if (updatedProjects[projectId]) {
       continue;
     }
@@ -112,7 +116,7 @@ export function tickLegendaryWonderProjects(state: GameState): CommandOutcome<Ga
         };
         materialTransitionCityIds.add(city.id);
 
-        for (const [rivalProjectId, rivalRawProject] of Object.entries(seededState.legendaryWonderProjects)) {
+        for (const [rivalProjectId, rivalRawProject] of orderedProjectEntries) {
           const rivalProject = syncLegendaryWonderQuestSteps(seededState, rivalRawProject);
           if (rivalProjectId === projectId || rivalProject.wonderId !== project.wonderId || rivalProject.phase === 'completed') {
             continue;

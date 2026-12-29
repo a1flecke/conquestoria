@@ -1809,4 +1809,77 @@ describe('legendary-wonder-system — one index for every city (#1934)', () => {
     );
     expect(progress).toEqual({ current: 1, target: 2 });
   });
+
+  it('produces identical availability and ready-event order regardless of legendaryWonderProjects key insertion order (#2459)', () => {
+    const base = makeLegendaryWonderFixture({ oracleStepsCompleted: 2, resources: ['stone'] });
+    const secondCity = {
+      ...fixtureValue(base.cities['city-river']),
+      id: 'city-10',
+      name: 'Second Wonder City',
+      position: { q: 4, r: 2 },
+      buildings: [],
+    };
+    base.cities[secondCity.id] = secondCity;
+    owned(base.civilizations, 'player').cities.push(secondCity.id);
+    const oracleDef = getLegendaryWonderDefinition('oracle-of-delphi')!;
+    const readyProject: LegendaryWonderProject = {
+      wonderId: oracleDef.id,
+      ownerId: 'player',
+      cityId: 'city-river',
+      phase: 'ready_to_build',
+      investedProduction: 0,
+      transferableProduction: 0,
+      questSteps: oracleDef.questSteps.map(step => ({ id: step.id, description: step.description ?? '', completed: true })),
+    };
+    const questingProject: LegendaryWonderProject = {
+      wonderId: oracleDef.id,
+      ownerId: 'player',
+      cityId: 'city-10',
+      phase: 'questing',
+      investedProduction: 0,
+      transferableProduction: 0,
+      questSteps: oracleDef.questSteps.map(step => ({ id: step.id, description: step.description ?? '', completed: false })),
+    };
+
+    const insertionOrdered: GameState = {
+      ...structuredClone(base),
+      legendaryWonderProjects: {
+        'oracle-of-delphi:player:city-river': structuredClone(readyProject),
+        'oracle-of-delphi:player:city-10': structuredClone(questingProject),
+      },
+    };
+    const canonicalOrdered: GameState = {
+      ...structuredClone(base),
+      legendaryWonderProjects: {
+        'oracle-of-delphi:player:city-10': structuredClone(questingProject),
+        'oracle-of-delphi:player:city-river': structuredClone(readyProject),
+      },
+    };
+
+    const availA = reconcileLegendaryWonderAvailability(insertionOrdered).state;
+    const availB = reconcileLegendaryWonderAvailability(canonicalOrdered).state;
+    expect(availB.legendaryWonderAvailability?.['player:oracle-of-delphi'])
+      .toEqual(availA.legendaryWonderAvailability?.['player:oracle-of-delphi']);
+
+    const bothQuestingA: GameState = {
+      ...structuredClone(base),
+      legendaryWonderProjects: {
+        'oracle-of-delphi:player:city-river': { ...structuredClone(readyProject), phase: 'questing' },
+        'oracle-of-delphi:player:city-10': { ...structuredClone(readyProject), cityId: 'city-10', phase: 'questing' },
+      },
+    };
+    const bothQuestingB: GameState = {
+      ...structuredClone(base),
+      legendaryWonderProjects: {
+        'oracle-of-delphi:player:city-10': { ...structuredClone(readyProject), cityId: 'city-10', phase: 'questing' },
+        'oracle-of-delphi:player:city-river': { ...structuredClone(readyProject), phase: 'questing' },
+      },
+    };
+    const readyA = tickLegendaryWonderProjects(bothQuestingA).events
+      .filter(ev => ev.type === 'wonder:legendary-ready');
+    const readyB = tickLegendaryWonderProjects(bothQuestingB).events
+      .filter(ev => ev.type === 'wonder:legendary-ready');
+    expect(readyA).toHaveLength(2);
+    expect(readyB).toEqual(readyA);
+  });
 });

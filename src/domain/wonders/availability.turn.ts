@@ -6,6 +6,7 @@ import {
   type LegendaryWonderDefinition,
 } from '@/domain/production';
 import type { CommandOutcome, PendingEvent } from '@/kernel/event-bus';
+import { compareCanonicalKey } from '@/kernel/canonical-serialization';
 import { scrapLegendaryWonderConstruction } from './construction.commands';
 import {
   evaluateLegendaryWonderEligibility,
@@ -23,7 +24,9 @@ import { syncLegendaryWonderQuestSteps } from './quest-progress.queries';
 export function reconcileLegendaryWonderAvailability(state: GameState): CommandOutcome<GameState> {
   const events: PendingEvent[] = [];
   let nextState = state;
-  for (const [projectId, rawProject] of Object.entries(state.legendaryWonderProjects ?? {})) {
+  const orderedProjects = Object.entries(state.legendaryWonderProjects ?? {})
+    .sort(([leftKey], [rightKey]) => compareCanonicalKey(leftKey, rightKey));
+  for (const [projectId, rawProject] of orderedProjects) {
     if (rawProject.phase !== 'building') continue;
     const definition = getLegendaryWonderDefinition(rawProject.wonderId);
     if (!definition) continue;
@@ -75,7 +78,9 @@ export function reconcileLegendaryWonderAvailability(state: GameState): CommandO
   // per (owner, city, wonder) in iteration order, and each civ's resource access.
   const projects = nextState.legendaryWonderProjects ?? {};
   const firstProjectByOwnerWonder = new Map<string, LegendaryWonderProject>();
-  for (const candidate of Object.values(projects)) {
+  const orderedNextProjects = Object.entries(projects)
+    .sort(([leftKey], [rightKey]) => compareCanonicalKey(leftKey, rightKey));
+  for (const [, candidate] of orderedNextProjects) {
     const ownerWonder = `${candidate.ownerId}\u0000${candidate.wonderId}`;
     if (!firstProjectByOwnerWonder.has(ownerWonder)) firstProjectByOwnerWonder.set(ownerWonder, candidate);
   }
@@ -91,7 +96,15 @@ export function reconcileLegendaryWonderAvailability(state: GameState): CommandO
     }).buildable;
   for (const civ of Object.values(nextState.civilizations)) {
     for (const definition of getLegendaryWonderDefinitions()) {
-      const project = firstProjectByOwnerWonder.get(`${civ.id}\u0000${definition.id}`);
+      let project: LegendaryWonderProject | undefined;
+      for (const cityId of civ.cities) {
+        const key = firstProjectKeyByTriple.get(projectTripleKey(civ.id, cityId, definition.id));
+        if (key !== undefined) {
+          project = projects[key];
+          break;
+        }
+      }
+      project ??= firstProjectByOwnerWonder.get(`${civ.id}\u0000${definition.id}`);
       const completion = nextState.completedLegendaryWonders?.[definition.id];
       let status: LegendaryWonderAvailabilityStatus;
       if (completion) status = completion.ownerId === civ.id ? 'completed' : 'lost_race';

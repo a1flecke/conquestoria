@@ -2060,7 +2060,8 @@ describe('save-panel touch targets and live search (#1932)', () => {
       vi.unstubAllGlobals();
       vi.restoreAllMocks();
     }
-  });
+  // 2.3 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
+  }, simTimeout(2_500));
 
   it('displays visible boot recovery and corrupt-backup warning banners in the start save panel (#2458)', async () => {
     const { createFakeIndexedDb } = await import('../../helpers/fake-indexeddb');
@@ -2140,5 +2141,6 @@ describe('save-panel touch targets and live search (#1932)', () => {
       vi.unstubAllGlobals();
       vi.restoreAllMocks();
     }
-  });
+  // 2.3 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
+  }, simTimeout(2_500));
 });

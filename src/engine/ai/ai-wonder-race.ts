@@ -1,5 +1,6 @@
 import { published } from '@/kernel/event-bus';
 import { requireIndex } from '@/kernel/record-entry';
+import { compareCanonicalKey } from '@/kernel/canonical-serialization';
 import { getCapitalCityId, getOwnedCityCount, resolveCivDefinition, withMajorCiv } from '@/domain/civs';
 import { calculateProjectedCityYields, getAvailableBuildings, getReservedNationalProjectKeys } from '@/domain/cities';
 import { getLegendaryWonderDefinition } from '@/domain/production';
@@ -39,7 +40,7 @@ export function abandonLostLegendaryWonderRace(state: GameState, civId: string):
   // scanning `state.cities` for every project in the loop below.
   const ownedCityCount = getOwnedCityCount(state, civId);
 
-  for (const [projectKey] of Object.entries(state.legendaryWonderProjects)) {
+  for (const projectKey of Object.keys(state.legendaryWonderProjects).sort(compareCanonicalKey)) {
     const project = nextState.legendaryWonderProjects?.[projectKey];
     if (!project) {
       continue;

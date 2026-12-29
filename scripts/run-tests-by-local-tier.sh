@@ -30,6 +30,7 @@ tests/simulation/ai-production-continuity.test.ts
 tests/engine/ai/basic-ai-worker-roads.test.ts
 tests/app/determinism-guard.test.ts
 tests/app/simulation-determinism.test.ts
+tests/determinism/save-reload-continuity.test.ts
 tests/engine/turn/turn-manager-beasts.test.ts
 tests/integration/save-load-mass-discovery.test.ts
 tests/integration/state-machine-fuzzer-deep.test.ts

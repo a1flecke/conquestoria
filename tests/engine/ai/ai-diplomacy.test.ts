@@ -717,4 +717,46 @@ describe('applyAiMinorCivReparations', () => {
     const next = applyAiMinorCivReparations(state, 'ai-1', PEACEFUL, NATIONAL_INTENT_POSTURE.develop, () => {});
     expect(ids.map(id => pressureOf(next, id)).filter(pressure => pressure === 30)).toHaveLength(1);
   });
+
+  it('evaluateDiplomacy produces identical decision order regardless of relationships key insertion order (#2459)', () => {
+    const strengths = {
+      player: strength(10),
+      'ai-2': strength(10),
+    };
+    const selfStrength = strength(10);
+    const contexts = {
+      player: { hasMet: true, sharesKnownBorder: true, hasBorderPressure: false, targetHasKnownStrategicCapability: false },
+      'ai-2': { hasMet: true, sharesKnownBorder: true, hasBorderPressure: false, targetHasKnownStrategicCapability: false },
+    };
+    const orderA = evaluateDiplomacy(
+      PEACEFUL,
+      makeDiplomacy({ relationships: { player: 45, 'ai-2': 45 } }),
+      ['writing', 'currency'],
+      civilizationEraFromNumber(2),
+      strengths,
+      selfStrength,
+      20,
+      contexts,
+      1,
+      false,
+      false,
+      NATIONAL_INTENT_POSTURE.develop,
+    );
+    const orderB = evaluateDiplomacy(
+      PEACEFUL,
+      makeDiplomacy({ relationships: { 'ai-2': 45, player: 45 } }),
+      ['writing', 'currency'],
+      civilizationEraFromNumber(2),
+      strengths,
+      selfStrength,
+      20,
+      contexts,
+      1,
+      false,
+      false,
+      NATIONAL_INTENT_POSTURE.develop,
+    );
+    expect(orderA.length).toBeGreaterThanOrEqual(2);
+    expect(orderB).toEqual(orderA);
+  });
 });
