@@ -14,14 +14,18 @@ export function createLegendaryWonderCompletionCeremony(
   callbacks: LegendaryWonderCompletionCeremonyCallbacks,
   options: LegendaryWonderCompletionCeremonyOptions = {},
 ): HTMLElement {
-  const existing = container.querySelector('#legendary-wonder-completion-ceremony');
-  if (existing) {
+  for (const existing of [
+    container.querySelector('#legendary-wonder-completion-ceremony'),
+    document.getElementById('legendary-wonder-completion-ceremony'),
+  ]) {
+    if (!existing) continue;
     const teardown = activeCompletionCleanup.get(existing);
     if (teardown) teardown();
     else existing.remove();
   }
   const reducedMotion = options.reducedMotion ?? false;
-  let resolved = false;
+  type CeremonyState = 'active' | 'resolved';
+  let ceremonyState: CeremonyState = 'active';
 
   const overlay = document.createElement('section');
   overlay.id = 'legendary-wonder-completion-ceremony';
@@ -86,15 +90,15 @@ export function createLegendaryWonderCompletionCeremony(
   const isMounted = (): boolean => (wasConnected ? overlay.isConnected : container.contains(overlay));
 
   function cleanup(): void {
-    if (resolved) return;
-    resolved = true;
+    if (ceremonyState !== 'active') return;
+    ceremonyState = 'resolved';
     teardownWonderVideoView(visual);
     activeCompletionCleanup.delete(overlay);
     overlay.remove();
   }
 
   function resolve(action: LegendaryWonderCompletionCeremonyAction): void {
-    if (resolved) return;
+    if (ceremonyState !== 'active') return;
     if (!isMounted()) {
       cleanup();
       return;
@@ -110,7 +114,7 @@ export function createLegendaryWonderCompletionCeremony(
   cityButton.addEventListener('click', () => resolve('open-city'));
   journalButton.addEventListener('click', () => resolve('open-journal'));
   overlay.addEventListener('keydown', event => {
-    if (event.key === 'Escape') resolve('skip');
+    if (event.key === 'Escape' && !event.metaKey && !event.ctrlKey && !event.altKey) resolve('skip');
   });
 
   panel.append(skipRow, visual);

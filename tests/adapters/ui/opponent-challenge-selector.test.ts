@@ -93,4 +93,31 @@ describe('opponent challenge selector', () => {
       expect(card.style.color).not.toBe('');
     }
   });
+
+  it('ignores clicks on aria-disabled options and clicks after the selector is detached', () => {
+    const onSelect = vi.fn();
+    const selector = createOpponentChallengeSelector({
+      selected: 'standard',
+      onSelect,
+      mode: 'settings',
+    });
+    document.body.appendChild(selector);
+    const explorer = selector.querySelector<HTMLButtonElement>('[data-challenge="explorer"]')!;
+    const veteran = selector.querySelector<HTMLButtonElement>('[data-challenge="veteran"]')!;
+
+    explorer.setAttribute('aria-disabled', 'true');
+    explorer.click();
+    expect(onSelect).not.toHaveBeenCalled();
+
+    // First valid click while connected locks in wasConnected tracking.
+    veteran.click();
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(onSelect).toHaveBeenCalledWith('veteran');
+
+    // Detaching invalidates subsequent retained button clicks.
+    selector.remove();
+    explorer.removeAttribute('aria-disabled');
+    explorer.click();
+    expect(onSelect).toHaveBeenCalledTimes(1);
+  });
 });

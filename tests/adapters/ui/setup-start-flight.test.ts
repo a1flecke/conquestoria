@@ -211,4 +211,28 @@ describe('campaign setup with a pending map load (#1456)', () => {
     expect(flight.isPending()).toBe(false);
     expect(onStarted).not.toHaveBeenCalled();
   });
+
+  it('ignores duplicate settle calls after synchronous or asynchronous completion', async () => {
+    const syncFlight = setup();
+    const syncStarted = vi.fn();
+    syncFlight.flight.settle(undefined, syncStarted);
+    syncFlight.flight.settle(undefined, syncStarted);
+    syncFlight.flight.settle(Promise.resolve(), syncStarted);
+    await settle();
+    expect(syncStarted).toHaveBeenCalledTimes(1);
+
+    const asyncFlight = setup();
+    const asyncStarted = vi.fn();
+    const load = deferred();
+    asyncFlight.flight.settle(load.promise, asyncStarted);
+    load.resolve();
+    await settle();
+    expect(asyncStarted).toHaveBeenCalledTimes(1);
+
+    // A late duplicate settle after completion must be ignored.
+    asyncFlight.flight.settle(undefined, asyncStarted);
+    asyncFlight.flight.settle(Promise.resolve(), asyncStarted);
+    await settle();
+    expect(asyncStarted).toHaveBeenCalledTimes(1);
+  });
 });

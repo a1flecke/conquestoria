@@ -15,8 +15,8 @@ export function createWonderDiscoveryCeremony(
   callbacks: WonderDiscoveryCeremonyCallbacks,
   options: WonderDiscoveryCeremonyOptions = {},
 ): HTMLElement {
-  const existing = container.querySelector('#wonder-discovery-ceremony');
-  if (existing) {
+  for (const existing of [container.querySelector('#wonder-discovery-ceremony'), document.getElementById('wonder-discovery-ceremony')]) {
+    if (!existing) continue;
     const teardown = activeCeremonyCleanup.get(existing);
     if (teardown) teardown();
     else existing.remove();
@@ -126,7 +126,7 @@ export function createWonderDiscoveryCeremony(
   continueButton.addEventListener('click', () => resolve('continue'));
   atlasButton.addEventListener('click', () => resolve('open-atlas'));
   overlay.addEventListener('keydown', event => {
-    if (event.key === 'Escape') resolve('skip');
+    if (event.key === 'Escape' && !event.metaKey && !event.ctrlKey && !event.altKey) resolve('skip');
   });
 
   panel.append(skipRow, visual);

@@ -247,4 +247,42 @@ describe('wonder-discovery-ceremony', () => {
     secondContinue.click();
     expect(secondResolve).not.toHaveBeenCalled();
   });
+
+  it('tears down existing ceremony across containers and ignores modifier-held Escape', () => {
+    const firstContainer = document.createElement('div');
+    const secondContainer = document.createElement('div');
+    document.body.append(firstContainer, secondContainer);
+    const firstResolve = vi.fn();
+    const secondResolve = vi.fn();
+
+    const firstOverlay = createWonderDiscoveryCeremony(
+      firstContainer,
+      item(),
+      { onResolve: firstResolve },
+      { reducedMotion: false, revealDurationMs: 3600 },
+    );
+    const secondOverlay = createWonderDiscoveryCeremony(
+      secondContainer,
+      item({ name: 'Cross Container Wonder' }),
+      { onResolve: secondResolve },
+      { reducedMotion: false, revealDurationMs: 3600 },
+    );
+
+    expect(document.querySelectorAll('#wonder-discovery-ceremony')).toHaveLength(1);
+    expect(firstOverlay.isConnected).toBe(false);
+    vi.advanceTimersByTime(4000);
+    expect(firstOverlay.dataset.wonderDiscoveryPhase).toBeUndefined();
+
+    // Modifier-held Escape must not dismiss the ceremony.
+    secondOverlay.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', ctrlKey: true, bubbles: true }));
+    secondOverlay.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', metaKey: true, bubbles: true }));
+    secondOverlay.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', altKey: true, bubbles: true }));
+    expect(secondResolve).not.toHaveBeenCalled();
+    expect(secondOverlay.isConnected).toBe(true);
+
+    // Plain Escape still resolves once.
+    secondOverlay.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(secondResolve).toHaveBeenCalledTimes(1);
+    expect(secondResolve).toHaveBeenCalledWith('skip');
+  });
 });

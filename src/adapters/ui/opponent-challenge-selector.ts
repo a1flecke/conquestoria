@@ -53,6 +53,7 @@ export function createOpponentChallengeSelector(
   selector.appendChild(responsiveStyle);
 
   let selected = options.selected ?? (options.mode === 'new-game' ? 'standard' : null);
+  let wasConnected = false;
   const buttons = new Map<OpponentChallenge, HTMLButtonElement>();
 
   const refreshSelection = (): void => {
@@ -105,6 +106,9 @@ export function createOpponentChallengeSelector(
     const description = appendText(button, 'span', copy.description);
     description.style.cssText = 'color:rgba(244,241,232,0.82);font-size:0.9rem;line-height:1.35;';
     button.addEventListener('click', () => {
+      if (selector.isConnected) wasConnected = true;
+      else if (wasConnected) return;
+      if (button.disabled || button.getAttribute('aria-disabled') === 'true') return;
       selected = challenge;
       refreshSelection();
       options.onSelect(challenge);

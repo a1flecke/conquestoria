@@ -44,6 +44,8 @@ export function createGuardedAsyncAction(options: GuardedAsyncActionOptions): Gu
       let controls: HTMLButtonElement[] = [];
       let priorDisabled: boolean[] = [];
       let locked = false;
+      const wasConnected = options.busyTarget.isConnected;
+      const isStillMounted = (): boolean => !wasConnected || options.busyTarget.isConnected;
       try {
         controls = options.controls();
         priorDisabled = controls.map(control => control.disabled);
@@ -54,8 +56,10 @@ export function createGuardedAsyncAction(options: GuardedAsyncActionOptions): Gu
         options.error.textContent = '';
         options.status.textContent = options.pendingMessage;
         await task();
-        options.status.textContent = '';
-        options.busyTarget.setAttribute('aria-busy', 'false');
+        if (isStillMounted()) {
+          options.status.textContent = '';
+          options.busyTarget.setAttribute('aria-busy', 'false');
+        }
         return true;
       } catch (error) {
         reportHandledFailure(
@@ -63,17 +67,19 @@ export function createGuardedAsyncAction(options: GuardedAsyncActionOptions): Gu
           options.diagnosticsContext ?? 'guarded-async-action',
           options.diagnosticsKind ?? 'handled-failure',
         );
-        if (locked) {
-          controls.forEach((control, index) => { control.disabled = requireIndex(priorDisabled, index); });
-        }
-        options.status.textContent = '';
-        options.busyTarget.setAttribute('aria-busy', 'false');
-        options.error.textContent = typeof options.failureMessage === 'function'
-          ? options.failureMessage(error)
-          : options.failureMessage;
-        options.error.hidden = false;
-        if (options.busyTarget.isConnected) {
-          options.focusOnError()?.focus();
+        if (isStillMounted()) {
+          if (locked) {
+            controls.forEach((control, index) => { control.disabled = requireIndex(priorDisabled, index); });
+          }
+          options.status.textContent = '';
+          options.busyTarget.setAttribute('aria-busy', 'false');
+          options.error.textContent = typeof options.failureMessage === 'function'
+            ? options.failureMessage(error)
+            : options.failureMessage;
+          options.error.hidden = false;
+          if (options.busyTarget.isConnected) {
+            options.focusOnError()?.focus();
+          }
         }
         return false;
       } finally {

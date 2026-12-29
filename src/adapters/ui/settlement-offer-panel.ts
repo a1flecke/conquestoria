@@ -23,6 +23,7 @@ export function openSettlementOfferPanel(
   onPropose: (terms: SettlementTerm[]) => void,
 ): void {
   container.querySelector('#settlement-offer-panel')?.remove();
+  document.getElementById('settlement-offer-panel')?.remove();
 
   const viewerId = state.currentPlayer;
   const opponent = state.civilizations[opponentCivId];
@@ -33,6 +34,18 @@ export function openSettlementOfferPanel(
   const panel = document.createElement('div');
   panel.id = 'settlement-offer-panel';
   panel.style.cssText = 'position:absolute;bottom:0;left:0;right:0;z-index:50;background:#171923;border-top:1px solid rgba(255,255,255,0.15);padding:16px;max-height:70vh;overflow-y:auto;';
+
+  type PanelDecisionState = 'active' | 'resolved';
+  let decisionState: PanelDecisionState = 'active';
+  let wasConnectedAtMount = false;
+  const isPanelActive = (): boolean =>
+    decisionState === 'active' && (wasConnectedAtMount ? panel.isConnected : container.contains(panel));
+  const dismiss = (): boolean => {
+    if (!isPanelActive()) return false;
+    decisionState = 'resolved';
+    panel.remove();
+    return true;
+  };
 
   const header = document.createElement('div');
   header.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;';
@@ -76,6 +89,7 @@ export function openSettlementOfferPanel(
     checkbox.type = 'checkbox';
     checkbox.style.cssText = 'width:20px;height:20px;accent-color:#e8c170;flex-shrink:0;';
     checkbox.addEventListener('change', () => {
+      if (!isPanelActive()) return;
       onToggle(checkbox.checked);
       updateSummary();
     });
@@ -128,6 +142,7 @@ export function openSettlementOfferPanel(
   reparationsLabel.style.cssText = 'font-size:12px;margin-left:8px;';
   reparationsLabel.textContent = `${REPARATIONS_STEP} gold`;
   reparationsAmount.addEventListener('input', () => {
+    if (!isPanelActive()) return;
     reparationsLabel.textContent = `${reparationsAmount.value} gold`;
     const idx = pendingTerms.findIndex(t => t.kind === 'reparations');
     if (idx >= 0) {
@@ -172,16 +187,6 @@ export function openSettlementOfferPanel(
 
   panel.appendChild(summaryLine);
 
-  type PanelDecisionState = 'active' | 'resolved';
-  let decisionState: PanelDecisionState = 'active';
-  let wasConnectedAtMount = false;
-  const dismiss = (): boolean => {
-    const mounted = wasConnectedAtMount ? panel.isConnected : container.contains(panel);
-    if (decisionState !== 'active' || !mounted) return false;
-    decisionState = 'resolved';
-    panel.remove();
-    return true;
-  };
   closeBtn.addEventListener('click', () => {
     dismiss();
   });

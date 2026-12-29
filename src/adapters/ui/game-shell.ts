@@ -16,20 +16,22 @@ function trackShellLayout(
   onStop?: () => void,
 ): () => void {
   const viewport = window.visualViewport;
-  const isShellConnected = (): boolean => shell.isConnected;
-  const wasConnected = isShellConnected();
+  const wasConnected = shell.isConnected;
+  const isShellMounted = (): boolean => (wasConnected ? shell.isConnected : container.contains(shell));
   let lastInsets: string | undefined;
-  let layoutFrame: number | undefined;
-  let active = true;
+  type LayoutTrackingState =
+    | { readonly kind: 'active'; layoutFrame: number | null }
+    | { readonly kind: 'stopped' };
+  let trackingState: LayoutTrackingState = { kind: 'active', layoutFrame: null };
   let observer: ResizeObserver | undefined;
 
   const stop = (): void => {
-    if (!active) return;
-    active = false;
+    if (trackingState.kind !== 'active') return;
+    const pendingFrame = trackingState.layoutFrame;
+    trackingState = { kind: 'stopped' };
     observer?.disconnect();
-    if (layoutFrame !== undefined) {
-      window.cancelAnimationFrame(layoutFrame);
-      layoutFrame = undefined;
+    if (pendingFrame !== null) {
+      window.cancelAnimationFrame(pendingFrame);
     }
     window.removeEventListener('resize', sync);
     viewport?.removeEventListener('resize', sync);
@@ -37,8 +39,8 @@ function trackShellLayout(
   };
 
   const sync = () => {
-    if (!active) return;
-    if (wasConnected && !isShellConnected()) {
+    if (trackingState.kind !== 'active') return;
+    if (!isShellMounted()) {
       stop();
       return;
     }
@@ -72,9 +74,10 @@ function trackShellLayout(
   // Updating the map changes another observed element (the canvas). Publish
   // from a frame callback so those writes cannot re-enter resize delivery.
   observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(() => {
-    if (!active || layoutFrame !== undefined) return;
-    layoutFrame = window.requestAnimationFrame(() => {
-      layoutFrame = undefined;
+    if (trackingState.kind !== 'active' || trackingState.layoutFrame !== null) return;
+    trackingState.layoutFrame = window.requestAnimationFrame(() => {
+      if (trackingState.kind !== 'active') return;
+      trackingState.layoutFrame = null;
       sync();
     });
   });
@@ -86,6 +89,7 @@ function trackShellLayout(
 export function createGameShell(container: HTMLElement, callbacks: GameShellCallbacks): HTMLDivElement {
   stopLayoutTracking?.();
   container.querySelector('#game-shell')?.remove();
+  document.getElementById('game-shell')?.remove();
 
   const shell = document.createElement('div');
   shell.id = 'game-shell';

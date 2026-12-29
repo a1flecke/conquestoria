@@ -180,4 +180,45 @@ describe('legendary-wonder-completion-ceremony', () => {
       pause.mockRestore();
     }
   });
+
+  it('tears down existing completion ceremony across containers and ignores modifier-held Escape', () => {
+    const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+    const pause = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => undefined);
+    const firstContainer = document.createElement('div');
+    const secondContainer = document.createElement('div');
+    document.body.append(firstContainer, secondContainer);
+    const firstResolve = vi.fn();
+    const secondResolve = vi.fn();
+    try {
+      const first = createLegendaryWonderCompletionCeremony(
+        firstContainer,
+        item({ videoPreview: videoPreview('legendary-completion') }),
+        { onResolve: firstResolve },
+        { reducedMotion: false },
+      );
+      const second = createLegendaryWonderCompletionCeremony(
+        secondContainer,
+        item({ name: 'Second Completion' }),
+        { onResolve: secondResolve },
+        { reducedMotion: false },
+      );
+
+      expect(document.querySelectorAll('#legendary-wonder-completion-ceremony')).toHaveLength(1);
+      expect(first.isConnected).toBe(false);
+      expect(pause).toHaveBeenCalledTimes(1);
+
+      second.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', ctrlKey: true, bubbles: true }));
+      second.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', metaKey: true, bubbles: true }));
+      second.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', altKey: true, bubbles: true }));
+      expect(secondResolve).not.toHaveBeenCalled();
+      expect(second.isConnected).toBe(true);
+
+      second.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      expect(secondResolve).toHaveBeenCalledTimes(1);
+      expect(secondResolve).toHaveBeenCalledWith('skip');
+    } finally {
+      play.mockRestore();
+      pause.mockRestore();
+    }
+  });
 });
