@@ -387,9 +387,9 @@ jobs:
         run: |
           if [ -n "$BASE_SHA" ] && git cat-file -e "$BASE_SHA:scripts/data/root-budget-baseline.json" 2>/dev/null; then
             git show "$BASE_SHA:scripts/data/root-budget-baseline.json" > "$RUNNER_TEMP/root-budget-base.json"
-            node scripts/root-budget-ratchet.mjs check --previous "$RUNNER_TEMP/root-budget-base.json"
+            yarn node scripts/root-budget-ratchet.mjs check --previous "$RUNNER_TEMP/root-budget-base.json"
           else
-            node scripts/root-budget-ratchet.mjs check
+            yarn node scripts/root-budget-ratchet.mjs check
           fi
 
       - name: Run hook tests
