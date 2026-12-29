@@ -362,6 +362,20 @@ const traps: Puzzle[] = [
     solved: run => distanceTo(run, 'mine', at(5, 5)) === 0,
   },
   {
+    // #2570: an army that needed a city's only soldier used to take it along at once, however far behind the others were.
+    name: 'a city keeps its soldier until the army behind it has caught up',
+    turn: 'major',
+    board: () => surveyed(scene({
+      player: { cities: [at(1, 5)], ...WAR }, ai: { cities: [at(6, 5)] },
+      pieces: [
+        piece('guard', 'swordsman', 'ai-1', at(6, 5)),
+        piece('second', 'swordsman', 'ai-1', at(9, 5)), piece('third', 'swordsman', 'ai-1', at(9, 5)),
+        ...['foe', 'foe2', 'foe3', 'foe4'].map(id => piece(id, 'warrior', 'player', at(1, 5))),
+      ],
+    }), 'ai-1'),
+    solved: run => distanceTo(run, 'guard', at(6, 5)) === 0 && moved(run, 'second') && moved(run, 'third'),
+  },
+  {
     name: 'an open city is worth taking under the guns of its relief',
     turn: 'major',
     rounds: 3, // two to mobilize
