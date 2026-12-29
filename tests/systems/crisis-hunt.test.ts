@@ -2,7 +2,7 @@ import type { WorkingState } from '@/core/working-state';
 import { draftOf, type Draft } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, published } from '@/kernel/event-bus';
 import { handleCityLeftCiv, processCrisisTurn } from '@/systems/crisis-system';
 import { removeDestroyedCity } from '@/systems/city-removal-records';
 import { migrateLegacyPirateFleets } from '@/engine/persistence/pirate-state-normalization';
@@ -148,7 +148,7 @@ function makeHuntFixture({
 describe('hunt crisis — spawn orchestration (MR3)', () => {
   it('beast-awakening: spawns a beast unit 3-5 tiles from the city, outside its territory, and transitions to menacing', () => {
     const { state, crisisId } = makeHuntFixture({ flavorId: 'beast-awakening' });
-    const next = processCrisisTurn(state, new EventBus());
+    const next = processCrisisTurn(state).state;
     const crisis = next.activeCrises![crisisId];
     expect(fixtureValue(crisis).stage).toBe('menacing');
     expect(fixtureValue(crisis).foeName).toMatch(/\S/);
@@ -181,7 +181,7 @@ describe('hunt crisis — spawn orchestration (MR3)', () => {
       }
     }
     const blockedState: GameState = { ...state, units };
-    const next = processCrisisTurn(blockedState, new EventBus());
+    const next = processCrisisTurn(blockedState).state;
     const crisis = next.activeCrises![crisisId];
     const beast = next.units[fixtureValue(crisis).huntEntityId!];
     for (const blocker of Object.values(units)) {
@@ -203,7 +203,7 @@ describe('hunt crisis — spawn orchestration (MR3)', () => {
     }
     const campState: GameState = { ...state, barbarianCamps };
 
-    const next = processCrisisTurn(campState, new EventBus());
+    const next = processCrisisTurn(campState).state;
 
     // No camp-free wilderness is left in the ring, so the hunt is abandoned rather than placed on a camp.
     expect(next.activeCrises?.[crisisId]).toBeUndefined();
@@ -226,15 +226,15 @@ describe('hunt crisis — spawn orchestration (MR3)', () => {
       }
     }
     const rivalState: GameState = { ...state, map: { ...state.map, tiles: rivalClaimed } };
-    const next = processCrisisTurn(rivalState, new EventBus());
+    const next = processCrisisTurn(rivalState).state;
     // No unowned land left in the ring -> abandoned, not spawned onto rival territory.
     expect(next.activeCrises?.[crisisId]).toBeUndefined();
   });
 
   it('is deterministic for a fixed seed: same turn/state produces the same spawn position and beast', () => {
     const { state } = makeHuntFixture({ flavorId: 'beast-awakening' });
-    const a = processCrisisTurn(state, new EventBus());
-    const b = processCrisisTurn(state, new EventBus());
+    const a = processCrisisTurn(state).state;
+    const b = processCrisisTurn(state).state;
     const crisisA = a.activeCrises!['crisis-1'];
     const crisisB = b.activeCrises!['crisis-1'];
     expect(fixtureValue(crisisA).foeName).toBe(fixtureValue(crisisB).foeName);
@@ -243,7 +243,7 @@ describe('hunt crisis — spawn orchestration (MR3)', () => {
 
   it('bandit-uprising: spawns a barbarian camp with a named lord and transitions to menacing', () => {
     const { state, crisisId } = makeHuntFixture({ flavorId: 'bandit-uprising' });
-    const next = processCrisisTurn(state, new EventBus());
+    const next = processCrisisTurn(state).state;
     const crisis = next.activeCrises![crisisId];
     expect(fixtureValue(crisis).stage).toBe('menacing');
     expect(fixtureValue(crisis).foeName).toMatch(/\S/);
@@ -252,7 +252,7 @@ describe('hunt crisis — spawn orchestration (MR3)', () => {
 
   it('corsair-armada: spawns a pirate fleet with a named captain and transitions to menacing', () => {
     const { state, crisisId } = makeHuntFixture({ flavorId: 'corsair-armada', includePirateFleet: true });
-    const next = processCrisisTurn(state, new EventBus());
+    const next = processCrisisTurn(state).state;
     const crisis = next.activeCrises![crisisId];
     expect(fixtureValue(crisis).stage).toBe('menacing');
     expect(fixtureValue(crisis).foeName).toMatch(/\S/);
@@ -281,7 +281,7 @@ describe('hunt crisis — spawn orchestration (MR3)', () => {
       owned(state.civilizations, 'p1').units.push(id);
     });
 
-    const next = processCrisisTurn(state, new EventBus());
+    const next = processCrisisTurn(state).state;
 
     const fleet = next.pirateFleets![fixtureValue(next.activeCrises![crisisId]).huntEntityId!];
     expect(fixtureValue(next.units[fixtureValue(fleet).unitId]).position).toEqual(free);
@@ -291,11 +291,11 @@ describe('hunt crisis — spawn orchestration (MR3)', () => {
   // lh-standard-medium: the hunted city was taken, the hunt ended, and its ship lay there until a load made a pirate
   // faction of it, so a reloaded game played on differently (#2310).
   it.each([
-    ['lost', (hunted: GameState) => handleCityLeftCiv(hunted, 'c1', new EventBus())],
+    ['lost', (hunted: GameState) => handleCityLeftCiv(hunted, 'c1').state],
     ['destroyed', (hunted: GameState) => removeDestroyedCity(hunted, 'c1')],
   ])('corsair-armada: the fleet sails off when its hunt ends because the city was %s', (_fate, loseCity) => {
     const { state, crisisId } = makeHuntFixture({ flavorId: 'corsair-armada', includePirateFleet: true });
-    const hunted = processCrisisTurn(state, new EventBus());
+    const hunted = processCrisisTurn(state).state;
     const { id, unitId } = fixtureValue(hunted.pirateFleets![fixtureValue(hunted.activeCrises![crisisId]).huntEntityId!]);
 
     const next = loseCity(hunted);
@@ -310,7 +310,7 @@ describe('hunt crisis — spawn orchestration (MR3)', () => {
     const { state, crisisId } = makeHuntFixture({ flavorId: 'beast-awakening' });
     const { c1: _removed, ...rest } = state.cities;
     const cityless: GameState = { ...state, cities: rest };
-    const next = processCrisisTurn(cityless, new EventBus());
+    const next = processCrisisTurn(cityless).state;
     expect(next.activeCrises?.[crisisId]).toBeUndefined();
   });
 });
@@ -322,14 +322,14 @@ describe('hunt crisis — resolution, feast, escalation (MR3)', () => {
       huntEntityId: 'unit-99', foeName: 'Test Beast', lastHuntKillerCivId: 'killer',
     });
     // Entity already absent from state.units — simulates it having been slain this turn.
-    const next = processCrisisTurn(state, new EventBus());
+    const next = processCrisisTurn(state).state;
     expect(next.activeCrises?.[crisisId]).toBeUndefined();
     expect(fixtureValue(next.civilizations.killer).feastUntilTurn).toBe(state.turn + 5);
   });
 
   it('removes the ephemeral beast lair once the hunt resolves, so map trophy markers do not accumulate forever across many hunts', () => {
     const { state, crisisId } = makeHuntFixture({ flavorId: 'beast-awakening' });
-    const spawned = processCrisisTurn(state, new EventBus());
+    const spawned = processCrisisTurn(state).state;
     const crisis = spawned.activeCrises![crisisId];
     const lairId = `hunt-lair-${crisisId}`;
     expect(Object.keys(spawned.beasts!.lairs)).toContain(lairId);
@@ -338,7 +338,7 @@ describe('hunt crisis — resolution, feast, escalation (MR3)', () => {
     // would after combat), leaving the lair's bookkeeping otherwise untouched.
     const { [fixtureValue(crisis).huntEntityId!]: _removedUnit, ...remainingUnits } = spawned.units;
     const slainState: GameState = { ...spawned, units: remainingUnits };
-    const resolved = processCrisisTurn(slainState, new EventBus());
+    const resolved = processCrisisTurn(slainState).state;
 
     expect(resolved.activeCrises?.[crisisId]).toBeUndefined();
     expect(resolved.beasts!.lairs[lairId]).toBeUndefined();
@@ -357,7 +357,7 @@ describe('hunt crisis — ally reward (#526 MR6 Task 6.2)', () => {
     const events: unknown[] = [];
     bus.on('crisis:foe-hunted-by-ally', event => events.push(event));
 
-    const next = processCrisisTurn(state, bus);
+    const next = published(bus, processCrisisTurn(state));
 
     expect(fixtureValue(next.civilizations.p1).diplomacy.relationships.killer).toBe(15);
     expect(fixtureValue(next.civilizations.killer).diplomacy.relationships.p1).toBe(15);
@@ -381,7 +381,7 @@ describe('hunt crisis — ally reward (#526 MR6 Task 6.2)', () => {
     } as GameState['civilizations'][string];
     void crisisId;
 
-    const next = processCrisisTurn(state, new EventBus());
+    const next = processCrisisTurn(state).state;
 
     expect(fixtureValue(next.civilizations.killer).diplomacy.relationships.witness).toBe(4);
     expect(fixtureValue(next.civilizations.witness).diplomacy.relationships.killer).toBe(4);
@@ -398,7 +398,7 @@ describe('hunt crisis — ally reward (#526 MR6 Task 6.2)', () => {
     bus.on('crisis:foe-hunted-by-ally', event => events.push(event));
     void crisisId;
 
-    const next = processCrisisTurn(state, bus);
+    const next = published(bus, processCrisisTurn(state));
 
     expect(fixtureValue(next.civilizations.p1).diplomacy.relationships.killer ?? 0).toBe(0);
     expect(events).toHaveLength(0);
@@ -412,7 +412,7 @@ describe('hunt crisis — ally reward (#526 MR6 Task 6.2)', () => {
     owned(state.civilizations, 'p1').isHuman = false;
     owned(state, 'settings').aiCrisisInteractions = 'benign';
 
-    const next = processCrisisTurn(state, new EventBus());
+    const next = processCrisisTurn(state).state;
 
     expect(fixtureValue(next.civilizations.p1).diplomacy.relationships.killer).toBe(15);
     expect(fixtureValue(next.civilizations.killer).diplomacy.relationships.p1).toBe(15);
@@ -428,7 +428,7 @@ describe('hunt crisis — ally reward (#526 MR6 Task 6.2)', () => {
     const events: unknown[] = [];
     bus.on('crisis:foe-hunted-by-ally', event => events.push(event));
 
-    const next = processCrisisTurn(state, bus);
+    const next = published(bus, processCrisisTurn(state));
 
     expect(fixtureValue(next.civilizations.p1).diplomacy.relationships.killer ?? 0).toBe(0);
     expect(events).toHaveLength(0);
@@ -439,7 +439,7 @@ describe('hunt crisis — ally reward (#526 MR6 Task 6.2)', () => {
       flavorId: 'beast-awakening', stage: 'menacing', turnsInStage: 1,
       huntEntityId: 'unit-99', foeName: 'Test Beast', lastHuntKillerCivId: 'killer',
     });
-    const next = processCrisisTurn(state, new EventBus());
+    const next = processCrisisTurn(state).state;
     expect(fixtureValue(next.civilizations.p1).diplomacy.relationships.killer).toBe(15);
   });
 });
@@ -450,7 +450,7 @@ describe('hunt crisis — resolution, feast, escalation (MR3, continued)', () =>
       flavorId: 'beast-awakening', stage: 'menacing', turnsInStage: 1,
       huntEntityId: 'unit-99', foeName: 'Test Beast',
     });
-    const next = processCrisisTurn(state, new EventBus());
+    const next = processCrisisTurn(state).state;
     expect(next.activeCrises?.[crisisId]).toBeUndefined();
     expect(fixtureValue(next.civilizations.p1).feastUntilTurn).toBe(state.turn + 5);
   });
@@ -468,7 +468,7 @@ describe('hunt crisis — resolution, feast, escalation (MR3, continued)', () =>
         } as GameState['units'][string],
       },
     };
-    const next = processCrisisTurn(alive, new EventBus());
+    const next = processCrisisTurn(alive).state;
     expect(fixtureValue(next.activeCrises![crisisId]).stage).toBe('menacing');
   });
 
@@ -484,14 +484,14 @@ describe('hunt crisis — resolution, feast, escalation (MR3, continued)', () =>
       flavorId: 'beast-awakening', challenge: 'veteran', stage: 'menacing', turnsInStage: 5, huntEntityId: 'unit-alive',
     });
     const veteranState: GameState = { ...veteran.state, units: aliveUnits() };
-    const veteranNext = processCrisisTurn(veteranState, new EventBus());
+    const veteranNext = processCrisisTurn(veteranState).state;
     expect(fixtureValue(veteranNext.activeCrises![veteran.crisisId]).stage).toBe('assaulting');
 
     const standard = makeHuntFixture({
       flavorId: 'beast-awakening', challenge: 'standard', stage: 'menacing', turnsInStage: 5, huntEntityId: 'unit-alive',
     });
     const standardState: GameState = { ...standard.state, units: aliveUnits() };
-    const standardNext = processCrisisTurn(standardState, new EventBus());
+    const standardNext = processCrisisTurn(standardState).state;
     expect(fixtureValue(standardNext.activeCrises![standard.crisisId]).stage).toBe('menacing');
   });
 

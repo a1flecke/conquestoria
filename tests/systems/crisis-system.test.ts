@@ -1,7 +1,7 @@
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, published } from '@/kernel/event-bus';
 import { processCrisisScheduler, processCrisisTurn, countActiveCrisesForCiv, countUnrestGroups, getCrisisYieldMultiplier, getFamineFragility } from '@/systems/crisis-system';
 import { getCrisisFlavor } from '@/systems/crisis-flavor-definitions';
 import { makeCrisisFixture } from './helpers/crisis-fixture';
@@ -11,7 +11,7 @@ import type { ActiveCrisis, GameState } from '@/core/types';
 describe('crisis scheduler', () => {
   it('fires a crisis for an idle human past grace', () => {
     const { state } = makeCrisisFixture({ era: 3, turn: 40, challenge: 'standard' });
-    const next = processCrisisScheduler(state, new EventBus());
+    const next = processCrisisScheduler(state).state;
     const crises = Object.values(next.activeCrises ?? {});
     expect(crises).toHaveLength(1);
     // This fixture's city (population 5, grassland, no forest/mountain/coast/jungle
@@ -35,20 +35,20 @@ describe('crisis scheduler', () => {
   it('respects era grace: no crisis in era 1 for anyone, era 2 for explorer', () => {
     for (const [challenge, era] of [['veteran', 1], ['explorer', 2]] as const) {
       const { state } = makeCrisisFixture({ era, turn: 99, challenge });
-      expect(Object.keys(processCrisisScheduler(state, new EventBus()).activeCrises ?? {})).toHaveLength(0);
+      expect(Object.keys(processCrisisScheduler(state).state.activeCrises ?? {})).toHaveLength(0);
     }
   });
 
   it('respects turn grace floors (45/35/20)', () => {
     for (const [challenge, turn] of [['explorer', 44], ['standard', 34], ['veteran', 19]] as const) {
       const { state } = makeCrisisFixture({ era: 5, turn, challenge });
-      expect(Object.keys(processCrisisScheduler(state, new EventBus()).activeCrises ?? {})).toHaveLength(0);
+      expect(Object.keys(processCrisisScheduler(state).state.activeCrises ?? {})).toHaveLength(0);
     }
   });
 
   it('respects cooldown', () => {
     const { state } = makeCrisisFixture({ era: 3, turn: 40, challenge: 'standard', lastCrisisOnsetTurn: 35 });
-    expect(Object.keys(processCrisisScheduler(state, new EventBus()).activeCrises ?? {})).toHaveLength(0);
+    expect(Object.keys(processCrisisScheduler(state).state.activeCrises ?? {})).toHaveLength(0);
   });
 
   it('is blocked at cap, counting unrest groups', () => {
@@ -59,7 +59,7 @@ describe('crisis scheduler', () => {
     });
     expect(countUnrestGroups(state, 'p1')).toBe(1);
     expect(countActiveCrisesForCiv(state, 'p1')).toBe(2);
-    const next = processCrisisScheduler(state, new EventBus());
+    const next = processCrisisScheduler(state).state;
     expect(Object.keys(next.activeCrises ?? {})).toHaveLength(1); // unchanged
   });
 
@@ -80,21 +80,21 @@ describe('crisis scheduler', () => {
 
   it('is deterministic: same state → same crisis id and target', () => {
     const { state } = makeCrisisFixture({ era: 3, turn: 40 });
-    const a = processCrisisScheduler(state, new EventBus());
-    const b = processCrisisScheduler(state, new EventBus());
+    const a = processCrisisScheduler(state).state;
+    const b = processCrisisScheduler(state).state;
     expect(a.activeCrises).toEqual(b.activeCrises);
   });
 
   it('skips players with an active external threat', () => {
     const { state } = makeCrisisFixture({ era: 3, turn: 40, activeExternalThreat: true });
-    expect(Object.keys(processCrisisScheduler(state, new EventBus()).activeCrises ?? {})).toHaveLength(0);
+    expect(Object.keys(processCrisisScheduler(state).state.activeCrises ?? {})).toHaveLength(0);
   });
 
   it('emits crisis:started with what-to-do copy routed later', () => {
     const bus = new EventBus();
     const events: unknown[] = [];
     bus.on('crisis:started', e => events.push(e));
-    processCrisisScheduler(makeCrisisFixture({ era: 3, turn: 40 }).state, bus);
+    published(bus, processCrisisScheduler(makeCrisisFixture({ era: 3, turn: 40 }).state));
     expect(events).toHaveLength(1);
   });
 });
@@ -125,7 +125,7 @@ describe('AI crisis severity uses standard, not opponentChallenge (#526 MR1)', (
 describe('AI crisis scheduling + world cap (#529 MR3 Task 3.1)', () => {
   it('starts a crisis for an AI civ once aiPressure is full and preconditions are met', () => {
     const { state } = makeCrisisFixture({ era: 3, turn: 40, includeAiCiv: true, aiPressure: 'full' });
-    const next = processCrisisScheduler(state, new EventBus());
+    const next = processCrisisScheduler(state).state;
     const aiCrises = Object.values(next.activeCrises ?? {}).filter(c => c.targetCivId === 'ai-1');
     expect(aiCrises).toHaveLength(1);
   });
@@ -137,7 +137,7 @@ describe('AI crisis scheduling + world cap (#529 MR3 Task 3.1)', () => {
     const { state } = makeCrisisFixture({
       era: 3, turn: 40, includeAiCiv: true, aiPressure: 'full', aiWorldCrisisCount: 2,
     });
-    const next = processCrisisScheduler(state, new EventBus());
+    const next = processCrisisScheduler(state).state;
     const ai1Crises = Object.values(next.activeCrises ?? {}).filter(c => c.targetCivId === 'ai-1');
     const humanCrises = Object.values(next.activeCrises ?? {}).filter(c => c.targetCivId === 'p1');
     expect(ai1Crises).toHaveLength(0); // blocked by the world cap, not its own (empty) history
@@ -146,7 +146,7 @@ describe('AI crisis scheduling + world cap (#529 MR3 Task 3.1)', () => {
 
   it('never starts an AI crisis while aiPressure is only "pirates"', () => {
     const { state } = makeCrisisFixture({ era: 3, turn: 40, includeAiCiv: true, aiPressure: 'pirates' });
-    const next = processCrisisScheduler(state, new EventBus());
+    const next = processCrisisScheduler(state).state;
     const aiCrises = Object.values(next.activeCrises ?? {}).filter(c => c.targetCivId === 'ai-1');
     expect(aiCrises).toHaveLength(0);
   });
@@ -236,7 +236,7 @@ describe('#590 MR3 — famine fragility scheduler weighting', () => {
             },
           };
         }
-        const next = processCrisisScheduler(seededState, new EventBus());
+        const next = processCrisisScheduler(seededState).state;
         const crisis = Object.values(next.activeCrises ?? {}).find(c => c.targetCivId === civId);
         if (!crisis) continue;
         totalCount++;
@@ -261,10 +261,13 @@ describe('#919 MR1 — post-cure re-infection immunity bookkeeping', () => {
       cityIds: ['c1'], tileKeys: [], startedTurn: 38, stage: 'active', turnsInStage: 2,
       curedUntilTurn: { cOld: 5, cRecent: 999 },
     };
-    const next = processCrisisTurn(
-      { ...state, turn: 50, activeCrises: { 'crisis-1': crisis } },
-      new EventBus(),
-    );
+    const next = processCrisisTurn({ ...state, turn: 50, activeCrises: { 'crisis-1': crisis } }).state;
     expect(fixtureValue(next.activeCrises?.['crisis-1']).curedUntilTurn).toEqual({ cRecent: 999 }); // cOld (5 < 50) pruned
+  });
+
+  it('returns crisis:started directly in outcome.events without requiring an EventBus', () => {
+    const { state, civId } = makeCrisisFixture({ era: 3, turn: 100, challenge: 'standard' });
+    const outcome = processCrisisScheduler(state);
+    expect(outcome.events.some(e => e.type === 'crisis:started' && e.data.civId === civId)).toBe(true);
   });
 });

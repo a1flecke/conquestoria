@@ -1,3 +1,4 @@
+import { published } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import { processIndependentThreatPressure } from '@/systems/threat-pressure-system';
 import { processCrisisScheduler } from '@/systems/crisis-system';
@@ -16,7 +17,7 @@ function runThreatScheduling(state: GameState, context: RoundPhaseContext): Game
   const { bus } = context;
   // --- Threat pressure (spawn phase: land resurgence + pirate spawn) ---
   newState = processIndependentThreatPressure(newState, bus);
-  newState = processCrisisScheduler(newState, bus);
+  newState = published(bus, processCrisisScheduler(newState));
   newState = processEventChainScheduler(newState, bus);
   const stampedesBeforeScheduling = newState.stampedes;
   const hostsBeforeScheduling = newState.rogueElephantHosts;

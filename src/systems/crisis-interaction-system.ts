@@ -1,7 +1,7 @@
 import type { Result } from '@/kernel/result';
 import { requireIndex } from '@/kernel/record-entry';
 import type { ActiveCrisis, City, GameState } from '@/core/types';
-import type { EventBus } from '@/kernel/event-bus';
+import type { CommandOutcome } from '@/kernel/event-bus';
 import { getCityAppeaseCost } from './faction-commands';
 import { resolveWorldPressureFlags, withMajorCiv } from '@/domain/civs';
 import {
@@ -88,10 +88,9 @@ export function applySendAid(
   state: GameState,
   actorCivId: string,
   crisisId: string,
-  bus: EventBus,
-): GameState {
+): CommandOutcome<GameState> {
   const check = canSendAid(state, actorCivId, crisisId);
-  if (!check.ok) return state;
+  if (!check.ok) return { state, events: [] };
 
   const crisis = requireIndex(state.activeCrises!, crisisId);
   const city = getSendAidCity(state, crisis)!;
@@ -131,9 +130,11 @@ export function applySendAid(
     nextState, actorCivId, crisis.targetCivId, getCrisisInteractionDefinition('send_aid')!,
   );
 
-  bus.emit('crisis:aid-sent', {
-    crisisId, actorCivId, targetCivId: crisis.targetCivId, goldCost: check.goldCost,
-  });
-
-  return nextState;
+  return {
+    state: nextState,
+    events: [{
+      type: 'crisis:aid-sent',
+      data: { crisisId, actorCivId, targetCivId: crisis.targetCivId, goldCost: check.goldCost },
+    }],
+  };
 }

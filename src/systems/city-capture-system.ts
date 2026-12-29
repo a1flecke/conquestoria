@@ -464,7 +464,7 @@ function buildCaptureResult(
     ? normalizeCityWorkAfterTerritoryChange(territoryResult.state, capturedCityId).state
     : territoryResult.state;
   if (capturedCityId && bus && outcome === 'occupied') {
-    postWorkState = handleCityLeftCiv(postWorkState, capturedCityId, bus);
+    postWorkState = published(bus, handleCityLeftCiv(postWorkState, capturedCityId));
     postWorkState = handleCityLeftForEventChains(postWorkState, capturedCityId, bus);
   }
   postWorkState = cancelInvalidNetworkPlans(postWorkState).state;

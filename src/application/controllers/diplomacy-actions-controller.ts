@@ -306,7 +306,7 @@ export function createDiplomacyActionsController(deps: DiplomacyActionsControlle
       deps.showNotification('Send Aid unavailable.', 'warning');
       return;
     }
-    deps.session.commit(applySendAid(deps.session.getState(), deps.session.getState().currentPlayer, crisisId, deps.bus));
+    deps.session.commit(published(deps.bus, applySendAid(deps.session.getState(), deps.session.getState().currentPlayer, crisisId)));
     deps.showNotification('Aid sent.', 'success');
     deps.openDiplomacyPanel();
   }

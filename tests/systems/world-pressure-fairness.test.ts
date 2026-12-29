@@ -61,7 +61,7 @@ describe('world pressure fairness (#529 MR3)', () => {
         techState: { ...civ.techState, completed },
         ...(lastCrisisOnsetTurn === undefined ? {} : { lastCrisisOnsetTurn }),
       }]));
-      const after = processCrisisScheduler({ ...board, gameId: `fairness-${trial}`, turn, civilizations }, new EventBus());
+      const after = processCrisisScheduler({ ...board, gameId: `fairness-${trial}`, turn, civilizations }).state;
 
       if (hasCrisis(after, HUMAN) !== hasCrisis(after, AI)) disagreements.push(trial);
       if (hasCrisis(after, HUMAN)) started += 1;

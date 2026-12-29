@@ -10,7 +10,7 @@ import { requireIndex } from '@/kernel/record-entry';
 // stage handlers rather than the only kind that can exist.
 import { getBlockingMapEntityKeysForOwner } from './unit-movement-legality';
 import type { ActiveCrisis, BeastLair, City, GameState, HexCoord } from '@/core/types';
-import type { EventBus } from '@/kernel/event-bus';
+import type { PendingEvent } from '@/kernel/event-bus';
 import { resolveCivDefinition, resolvePressureSeverityForCiv, resolveWorldPressureFlags, withMajorCiv, withUnit } from '@/domain/civs';
 import { createPirateFleetNear, pickBanditName } from './threat-pressure-system';
 import { getCrisisFlavor, type CrisisFlavor } from './crisis-flavor-definitions';
@@ -26,6 +26,8 @@ import { applyInteractionReputation, getCrisisInteractionDefinition } from './cr
 import { calculateProjectedCityYields } from '@/domain/cities';
 import { resolveCivilizationEra } from '@/domain/research';
 import { cureImmunityWindow } from './crisis-effects';
+
+type CrisisTickResult = { crisis: ActiveCrisis | null; state: GameState; events: readonly PendingEvent[] };
 
 // ── Outbreak resolver ────────────────────────────────────────────────────────
 
@@ -44,10 +46,9 @@ function pruneExpiredCureImmunity(crisis: ActiveCrisis, turn: number): ActiveCri
 function tickOutbreakCrisis(
   state: GameState,
   crisis: ActiveCrisis,
-  bus: EventBus,
-): { crisis: ActiveCrisis | null; state: GameState } {
+): CrisisTickResult {
   const flavor = getCrisisFlavor(crisis.flavorId);
-  if (!flavor) return { crisis: null, state };
+  if (!flavor) return { crisis: null, state, events: [] };
 
   // #1940: quarantining every afflicted city actively accelerates outbreak burnout (+2/turn).
   const allQuarantined = crisis.cityIds.length > 0
@@ -55,6 +56,7 @@ function tickOutbreakCrisis(
   const baseTurnsInStage = Number.isFinite(crisis.turnsInStage) ? Math.max(0, crisis.turnsInStage) : 0;
   let working: ActiveCrisis = { ...crisis, turnsInStage: baseTurnsInStage + (allQuarantined ? 2 : 1) };
   let nextState = state;
+  const events: PendingEvent[] = [];
   const severity = flavor.severityByChallenge[resolvePressureSeverityForCiv(state, crisis.targetCivId)];
 
   // #526 MR7 sabotage_relief: an unexpired sabotage pauses remedy completions entirely
@@ -86,18 +88,20 @@ function tickOutbreakCrisis(
   }
 
   if (working.cityIds.length === 0) {
-    bus.emit('crisis:resolved', {
-      crisisId: working.id, flavorId: working.flavorId, civId: working.targetCivId, outcome: 'contained',
+    events.push({
+      type: 'crisis:resolved',
+      data: { crisisId: working.id, flavorId: working.flavorId, civId: working.targetCivId, outcome: 'contained' },
     });
-    return { crisis: null, state: nextState };
+    return { crisis: null, state: nextState, events };
   }
 
   // Explorer auto-expiry
   if (severity.autoExpireTurns !== null && working.turnsInStage >= severity.autoExpireTurns) {
-    bus.emit('crisis:resolved', {
-      crisisId: working.id, flavorId: working.flavorId, civId: working.targetCivId, outcome: 'expired',
+    events.push({
+      type: 'crisis:resolved',
+      data: { crisisId: working.id, flavorId: working.flavorId, civId: working.targetCivId, outcome: 'expired' },
     });
-    return { crisis: null, state: nextState };
+    return { crisis: null, state: nextState, events };
   }
 
   // Veteran pop loss
@@ -137,10 +141,10 @@ function tickOutbreakCrisis(
     const target = candidates.reduce((closest, c) =>
       mapDistance(nextState.map, c.position, city.position) < mapDistance(nextState.map, closest.position, city.position) ? c : closest);
     working = { ...working, cityIds: [...working.cityIds, target.id] };
-    bus.emit('crisis:spread', { crisisId: working.id, fromCityId: cityId, toCityId: target.id });
+    events.push({ type: 'crisis:spread', data: { crisisId: working.id, fromCityId: cityId, toCityId: target.id } });
   }
 
-  return { crisis: working, state: nextState };
+  return { crisis: working, state: nextState, events };
 }
 
 // ── Famine resolver (#590 MR3) ───────────────────────────────────────────────
@@ -155,10 +159,9 @@ export const FAMINE_CONTAINMENT_SURPLUS_TURNS = 3;
 function tickFamineCrisis(
   state: GameState,
   crisis: ActiveCrisis,
-  bus: EventBus,
-): { crisis: ActiveCrisis | null; state: GameState } {
+): CrisisTickResult {
   const flavor = getCrisisFlavor(crisis.flavorId);
-  if (!flavor) return { crisis: null, state };
+  if (!flavor) return { crisis: null, state, events: [] };
 
   // #1940: quarantining every afflicted city actively accelerates outbreak burnout (+2/turn).
   const allQuarantined = crisis.cityIds.length > 0
@@ -166,6 +169,7 @@ function tickFamineCrisis(
   const baseTurnsInStage = Number.isFinite(crisis.turnsInStage) ? Math.max(0, crisis.turnsInStage) : 0;
   let working: ActiveCrisis = { ...crisis, turnsInStage: baseTurnsInStage + (allQuarantined ? 2 : 1) };
   let nextState = state;
+  const events: PendingEvent[] = [];
   const severity = flavor.severityByChallenge[resolvePressureSeverityForCiv(state, crisis.targetCivId)];
 
   if (working.sabotage && (!Number.isFinite(working.sabotage.untilTurn) || working.sabotage.untilTurn <= state.turn)) {
@@ -201,18 +205,20 @@ function tickFamineCrisis(
   }
 
   if (working.cityIds.length === 0) {
-    bus.emit('crisis:resolved', {
-      crisisId: working.id, flavorId: working.flavorId, civId: working.targetCivId, outcome: 'contained',
+    events.push({
+      type: 'crisis:resolved',
+      data: { crisisId: working.id, flavorId: working.flavorId, civId: working.targetCivId, outcome: 'contained' },
     });
-    return { crisis: null, state: nextState };
+    return { crisis: null, state: nextState, events };
   }
 
   // Explorer auto-expiry — identical to tickOutbreakCrisis.
   if (severity.autoExpireTurns !== null && working.turnsInStage >= severity.autoExpireTurns) {
-    bus.emit('crisis:resolved', {
-      crisisId: working.id, flavorId: working.flavorId, civId: working.targetCivId, outcome: 'expired',
+    events.push({
+      type: 'crisis:resolved',
+      data: { crisisId: working.id, flavorId: working.flavorId, civId: working.targetCivId, outcome: 'expired' },
     });
-    return { crisis: null, state: nextState };
+    return { crisis: null, state: nextState, events };
   }
 
   // Veteran pop loss — epidemic-control (era 6 tech) halves the effective interval.
@@ -262,7 +268,7 @@ function tickFamineCrisis(
     const target = candidates.reduce((closest, c) =>
       mapDistance(nextState.map, c.position, city.position) < mapDistance(nextState.map, closest.position, city.position) ? c : closest);
     working = { ...working, cityIds: [...working.cityIds, target.id] };
-    bus.emit('crisis:spread', { crisisId: working.id, fromCityId: cityId, toCityId: target.id });
+    events.push({ type: 'crisis:spread', data: { crisisId: working.id, fromCityId: cityId, toCityId: target.id } });
   }
 
   // Passive auto-contain: consecutive turns of positive food surplus resolve a city
@@ -302,13 +308,14 @@ function tickFamineCrisis(
   };
 
   if (working.cityIds.length === 0) {
-    bus.emit('crisis:resolved', {
-      crisisId: working.id, flavorId: working.flavorId, civId: working.targetCivId, outcome: 'contained',
+    events.push({
+      type: 'crisis:resolved',
+      data: { crisisId: working.id, flavorId: working.flavorId, civId: working.targetCivId, outcome: 'contained' },
     });
-    return { crisis: null, state: nextState };
+    return { crisis: null, state: nextState, events };
   }
 
-  return { crisis: working, state: nextState };
+  return { crisis: working, state: nextState, events };
 }
 
 // ── Catastrophe resolver ─────────────────────────────────────────────────────
@@ -318,15 +325,17 @@ const CATASTROPHE_RECOVERY_WINDOW_TURNS = 5;
 function applyCatastropheShock(
   state: GameState,
   crisis: ActiveCrisis,
-  bus: EventBus,
-): { crisis: ActiveCrisis | null; state: GameState } {
+): CrisisTickResult {
   const flavor = getCrisisFlavor(crisis.flavorId);
   const params = flavor?.catastrophe;
   const cityId = crisis.cityIds[0];
   const targetCity = cityId === undefined ? undefined : state.cities[cityId];
   if (!flavor || !params || !targetCity) {
-    bus.emit('crisis:resolved', { crisisId: crisis.id, flavorId: crisis.flavorId, civId: crisis.targetCivId, outcome: 'abandoned' });
-    return { crisis: null, state };
+    return {
+      crisis: null,
+      state,
+      events: [{ type: 'crisis:resolved', data: { crisisId: crisis.id, flavorId: crisis.flavorId, civId: crisis.targetCivId, outcome: 'abandoned' } }],
+    };
   }
 
   const owner = crisis.targetCivId;
@@ -338,8 +347,11 @@ function applyCatastropheShock(
     // tileKeys: the next tick's "every tile cleared" check is vacuously true on an
     // empty array and would wrongly resolve 'recovered' with a bonus for a crisis
     // that never actually devastated anything.
-    bus.emit('crisis:resolved', { crisisId: crisis.id, flavorId: crisis.flavorId, civId: crisis.targetCivId, outcome: 'abandoned' });
-    return { crisis: null, state };
+    return {
+      crisis: null,
+      state,
+      events: [{ type: 'crisis:resolved', data: { crisisId: crisis.id, flavorId: crisis.flavorId, civId: crisis.targetCivId, outcome: 'abandoned' } }],
+    };
   }
 
   // #982: one epicenter roll per crisis instance per onset tick.
@@ -348,7 +360,7 @@ function applyCatastropheShock(
   const epicenterKey = hexKey(epicenter);
 
   if (!Number.isFinite(state.turn)) {
-    return { crisis, state };
+    return { crisis, state, events: [] };
   }
   const devastationTurns = params.devastationTurnsByChallenge[resolvePressureSeverityForCiv(state, owner)];
   const devastatedUntilTurn = state.turn + devastationTurns;
@@ -368,8 +380,11 @@ function applyCatastropheShock(
   if (affectedKeys.length === 0) {
     // Every candidate tile in blast radius is already claimed by another active
     // catastrophe — nothing new for this crisis to do.
-    bus.emit('crisis:resolved', { crisisId: crisis.id, flavorId: crisis.flavorId, civId: crisis.targetCivId, outcome: 'abandoned' });
-    return { crisis: null, state };
+    return {
+      crisis: null,
+      state,
+      events: [{ type: 'crisis:resolved', data: { crisisId: crisis.id, flavorId: crisis.flavorId, civId: crisis.targetCivId, outcome: 'abandoned' } }],
+    };
   }
 
   const isVeteran = resolvePressureSeverityForCiv(state, owner) === 'veteran';
@@ -387,33 +402,35 @@ function applyCatastropheShock(
 
   const nextState: GameState = { ...state, map: { ...state.map, tiles } };
   const updated: ActiveCrisis = { ...crisis, stage: 'recovery', tileKeys: affectedKeys };
-  bus.emit('crisis:escalated', { crisisId: crisis.id, stage: 'recovery' });
-  return { crisis: updated, state: nextState };
+  return {
+    crisis: updated,
+    state: nextState,
+    events: [{ type: 'crisis:escalated', data: { crisisId: crisis.id, stage: 'recovery' } }],
+  };
 }
 
 function tickCatastropheCrisis(
   state: GameState,
   crisis: ActiveCrisis,
-  bus: EventBus,
-): { crisis: ActiveCrisis | null; state: GameState } {
+): CrisisTickResult {
   const flavor = getCrisisFlavor(crisis.flavorId);
-  if (!flavor?.catastrophe) return { crisis: null, state };
+  if (!flavor?.catastrophe) return { crisis: null, state, events: [] };
 
   const baseTurnsInStage = Number.isFinite(crisis.turnsInStage) ? Math.max(0, crisis.turnsInStage) : 0;
   let working: ActiveCrisis = { ...crisis, turnsInStage: baseTurnsInStage + 1 };
   let nextState = state;
 
   if (working.stage === 'active') {
-    const shocked = applyCatastropheShock(nextState, working, bus);
+    const shocked = applyCatastropheShock(nextState, working);
     nextState = shocked.state;
-    if (!shocked.crisis) return { crisis: null, state: nextState };
+    if (!shocked.crisis) return { crisis: null, state: nextState, events: shocked.events };
     working = shocked.crisis;
-    return { crisis: working, state: nextState };
+    return { crisis: working, state: nextState, events: shocked.events };
   }
 
   const tiles = working.tileKeys.map(key => nextState.map.tiles[key]).filter((t): t is NonNullable<typeof t> => !!t);
   const stillDevastated = tiles.some(t => t.devastatedUntilTurn !== undefined && t.devastatedUntilTurn > nextState.turn);
-  if (stillDevastated) return { crisis: working, state: nextState };
+  if (stillDevastated) return { crisis: working, state: nextState, events: [] };
 
   // Every tile has cleared, either by active restoration (devastatedUntilTurn cleared to
   // undefined before its natural expiry) or by the timer simply passing. Only the former,
@@ -429,13 +446,19 @@ function tickCatastropheCrisis(
       if (city) cities[cityId] = { ...city, resilienceBonusUntilTurn: nextState.turn + CATASTROPHE_RECOVERY_WINDOW_TURNS };
     }
     nextState = { ...nextState, cities };
-    bus.emit('crisis:resolved', { crisisId: working.id, flavorId: working.flavorId, civId: working.targetCivId, outcome: 'recovered' });
-    return { crisis: null, state: nextState };
+    return {
+      crisis: null,
+      state: nextState,
+      events: [{ type: 'crisis:resolved', data: { crisisId: working.id, flavorId: working.flavorId, civId: working.targetCivId, outcome: 'recovered' } }],
+    };
   }
 
   const outcome = challenge === 'explorer' ? 'recovered' : 'expired';
-  bus.emit('crisis:resolved', { crisisId: working.id, flavorId: working.flavorId, civId: working.targetCivId, outcome });
-  return { crisis: null, state: nextState };
+  return {
+    crisis: null,
+    state: nextState,
+    events: [{ type: 'crisis:resolved', data: { crisisId: working.id, flavorId: working.flavorId, civId: working.targetCivId, outcome } }],
+  };
 }
 
 // ── Hunt resolver ────────────────────────────────────────────────────────────
@@ -585,21 +608,21 @@ function huntEntityExists(state: GameState, crisis: ActiveCrisis, flavor: Crisis
 function tickHuntCrisis(
   state: GameState,
   crisis: ActiveCrisis,
-  bus: EventBus,
-): { crisis: ActiveCrisis | null; state: GameState } {
+): CrisisTickResult {
   const flavor = getCrisisFlavor(crisis.flavorId);
-  if (!flavor?.hunt) return { crisis: null, state };
+  if (!flavor?.hunt) return { crisis: null, state, events: [] };
 
   const baseTurnsInStage = Number.isFinite(crisis.turnsInStage) ? Math.max(0, crisis.turnsInStage) : 0;
   let working: ActiveCrisis = { ...crisis, turnsInStage: baseTurnsInStage + 1 };
   let nextState = state;
+  const events: PendingEvent[] = [];
 
   if (working.stage === 'active') {
     const cityId = working.cityIds[0];
     const targetCity = cityId === undefined ? undefined : state.cities[cityId];
     if (!targetCity) {
-      bus.emit('crisis:resolved', { crisisId: working.id, flavorId: working.flavorId, civId: working.targetCivId, outcome: 'abandoned' });
-      return { crisis: null, state: nextState };
+      events.push({ type: 'crisis:resolved', data: { crisisId: working.id, flavorId: working.flavorId, civId: working.targetCivId, outcome: 'abandoned' } });
+      return { crisis: null, state: nextState, events };
     }
     // #982: one hunt-spawn roll per crisis instance per active-stage tick.
     const rng = createSimulationRng(state, { domain: 'crisis-hunt-spawn', eventId: working.id });
@@ -611,26 +634,32 @@ function tickHuntCrisis(
     nextState = spawned.state;
     if (!spawned.crisis) {
       // No legal spawn hex / no candidate — nothing for this hunt to menace with.
-      bus.emit('crisis:resolved', { crisisId: working.id, flavorId: working.flavorId, civId: working.targetCivId, outcome: 'abandoned' });
-      return { crisis: null, state: nextState };
+      events.push({ type: 'crisis:resolved', data: { crisisId: working.id, flavorId: working.flavorId, civId: working.targetCivId, outcome: 'abandoned' } });
+      return { crisis: null, state: nextState, events };
     }
-    bus.emit('crisis:escalated', {
-      crisisId: spawned.crisis.id, stage: 'menacing',
-      civId: spawned.crisis.targetCivId, foeName: spawned.crisis.foeName,
+    events.push({
+      type: 'crisis:escalated',
+      data: {
+        crisisId: spawned.crisis.id, stage: 'menacing',
+        civId: spawned.crisis.targetCivId, foeName: spawned.crisis.foeName,
+      },
     });
-    return { crisis: spawned.crisis, state: nextState };
+    return { crisis: spawned.crisis, state: nextState, events };
   }
 
   if (huntEntityExists(nextState, working, flavor)) {
     const challenge = resolvePressureSeverityForCiv(nextState, working.targetCivId);
     if (challenge === 'veteran' && working.stage === 'menacing' && working.turnsInStage >= HUNT_ESCALATION_TURNS) {
       working = { ...working, stage: 'assaulting' };
-      bus.emit('crisis:escalated', {
-        crisisId: working.id, stage: 'assaulting',
-        civId: working.targetCivId, foeName: working.foeName,
+      events.push({
+        type: 'crisis:escalated',
+        data: {
+          crisisId: working.id, stage: 'assaulting',
+          civId: working.targetCivId, foeName: working.foeName,
+        },
       });
     }
-    return { crisis: working, state: nextState };
+    return { crisis: working, state: nextState, events };
   }
 
   // The foe is gone — resolve 'hunted' regardless of who claimed the kill. The
@@ -654,8 +683,9 @@ function tickHuntCrisis(
     nextState = applyInteractionReputation(
       nextState, killerCivId, working.targetCivId, getCrisisInteractionDefinition('hunt_their_foe')!,
     );
-    bus.emit('crisis:foe-hunted-by-ally', {
-      crisisId: working.id, killerCivId, targetCivId: working.targetCivId, foeName: working.foeName,
+    events.push({
+      type: 'crisis:foe-hunted-by-ally',
+      data: { crisisId: working.id, killerCivId, targetCivId: working.targetCivId, foeName: working.foeName },
     });
   }
   if (flavor.hunt.spawnKind === 'beast' && nextState.beasts) {
@@ -669,11 +699,14 @@ function tickHuntCrisis(
     const { [`hunt-lair-${working.id}`]: _removedLair, ...lairs } = nextState.beasts.lairs;
     nextState = { ...nextState, beasts: { ...nextState.beasts, lairs } };
   }
-  bus.emit('crisis:resolved', {
-    crisisId: working.id, flavorId: working.flavorId, civId: working.targetCivId, outcome: 'hunted',
-    foeName: working.foeName, killerCivId,
+  events.push({
+    type: 'crisis:resolved',
+    data: {
+      crisisId: working.id, flavorId: working.flavorId, civId: working.targetCivId, outcome: 'hunted',
+      foeName: working.foeName, killerCivId,
+    },
   });
-  return { crisis: null, state: nextState };
+  return { crisis: null, state: nextState, events };
 }
 
 // Archetype-specific tick dispatch. MR3 (hunt) and beyond add a case here —
@@ -685,21 +718,20 @@ function tickHuntCrisis(
 export function tickCrisisByArchetype(
   state: GameState,
   crisis: ActiveCrisis,
-  bus: EventBus,
-): { crisis: ActiveCrisis | null; state: GameState } {
+): CrisisTickResult {
   switch (crisis.archetype) {
     case 'outbreak':
-      return tickOutbreakCrisis(state, crisis, bus);
+      return tickOutbreakCrisis(state, crisis);
     case 'catastrophe':
-      return tickCatastropheCrisis(state, crisis, bus);
+      return tickCatastropheCrisis(state, crisis);
     case 'hunt':
-      return tickHuntCrisis(state, crisis, bus);
+      return tickHuntCrisis(state, crisis);
     case 'famine':
-      return tickFamineCrisis(state, crisis, bus);
+      return tickFamineCrisis(state, crisis);
     default:
       // Not yet implemented (MR4's uprising lives in faction-system.ts, not here) —
       // leave untouched rather than silently dropping or mutating a crisis type this
       // resolver doesn't know.
-      return { crisis, state };
+      return { crisis, state, events: [] };
   }
 }

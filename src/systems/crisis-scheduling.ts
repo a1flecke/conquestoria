@@ -3,7 +3,7 @@
 // selection, famine-fragility weighting, per-challenge caps), not the reusable staged
 // lifecycle machinery — see crisis-lifecycle.ts's header comment for that seam.
 import type { ActiveCrisis, City, GameState } from '@/core/types';
-import type { EventBus } from '@/kernel/event-bus';
+import type { CommandOutcome, PendingEvent } from '@/kernel/event-bus';
 import {
   getChallengeProfileForCiv,
   getCrisisEligibleCivIds,
@@ -58,10 +58,15 @@ function countActiveAiCrises(state: GameState): number {
     .length;
 }
 
-export function processCrisisScheduler(state: GameState, bus: EventBus): GameState {
+export function processCrisisScheduler(state: GameState): CommandOutcome<GameState> {
   let next = state;
-  for (const civId of getCrisisEligibleCivIds(state)) next = maybeStartCrisis(next, civId, bus);
-  return next;
+  const events: PendingEvent[] = [];
+  for (const civId of getCrisisEligibleCivIds(state)) {
+    const started = maybeStartCrisis(next, civId);
+    next = started.state;
+    events.push(...started.events);
+  }
+  return { state: next, events };
 }
 
 // Fraction of a civ's cities with food surplus <= +1 (#590 MR3). Multiplies famine
@@ -87,33 +92,33 @@ export function getFamineFragility(state: GameState, civId: string): number {
   return fragileCount / ownedCities.length;
 }
 
-function maybeStartCrisis(state: GameState, civId: string, bus: EventBus): GameState {
+function maybeStartCrisis(state: GameState, civId: string): CommandOutcome<GameState> {
   const civ = state.civilizations[civId];
-  if (!civ || civ.isEliminated || !Number.isFinite(state.turn) || getOwnedCityCount(state, civId) === 0) return state;
+  if (!civ || civ.isEliminated || !Number.isFinite(state.turn) || getOwnedCityCount(state, civId) === 0) return { state, events: [] };
   const civEra = resolveCivilizationEra(civ.techState.completed);
   // AI civs always resolve the 'standard' profile's scheduling knobs — never the
   // game-wide opponentChallenge, whose 'veteran' setting would otherwise make AI
   // suffer MORE and invert difficulty (same principle as resolvePressureSeverityForCiv).
   const profile = civ.isHuman ? getChallengeProfileForCiv(state, civId) : OPPONENT_CHALLENGE_PROFILES.standard;
-  if (civEra <= profile.crisisGraceMaxEra) return state;
-  if (state.turn < profile.crisisGraceMinTurns) return state;
+  if (civEra <= profile.crisisGraceMaxEra) return { state, events: [] };
+  if (state.turn < profile.crisisGraceMinTurns) return { state, events: [] };
   if (civ.lastCrisisOnsetTurn !== undefined
       && Number.isFinite(civ.lastCrisisOnsetTurn)
       && Number.isFinite(state.turn)
-      && state.turn - civ.lastCrisisOnsetTurn < profile.crisisCooldownTurns) return state;
+      && state.turn - civ.lastCrisisOnsetTurn < profile.crisisCooldownTurns) return { state, events: [] };
   if (civ.isHuman) {
     // #1940: keep human city-crisis concurrency tighter (1 on Explorer/Standard, 2 on Veteran)
     // without altering external barbarian/pirate threat caps that also read maxIndependentCrisesPerHuman.
     const humanCityCrisisCap = Math.max(1, profile.maxIndependentCrisesPerHuman - 1);
-    if (countActiveCrisesForCiv(state, civId) >= humanCityCrisisCap) return state;
+    if (countActiveCrisesForCiv(state, civId) >= humanCityCrisisCap) return { state, events: [] };
   } else {
-    if (countActiveAiCrises(state) >= AI_CRISIS_WORLD_CAP[state.settings.mapSize]) return state;
+    if (countActiveAiCrises(state) >= AI_CRISIS_WORLD_CAP[state.settings.mapSize]) return { state, events: [] };
   }
-  if (deriveActiveIndependentThreatIds(state, civId).length > 0) return state;
+  if (deriveActiveIndependentThreatIds(state, civId).length > 0) return { state, events: [] };
   const ledger = state.opponentAI?.pressureByCiv[civId];
   if (ledger?.lastResolvedThreatTurn !== undefined && ledger.lastResolvedThreatTurn !== null &&
       Number.isFinite(ledger.lastResolvedThreatTurn) && Number.isFinite(state.turn) &&
-      state.turn - ledger.lastResolvedThreatTurn < EXTERNAL_THREAT_RECENCY_TURNS) return state;
+      state.turn - ledger.lastResolvedThreatTurn < EXTERNAL_THREAT_RECENCY_TURNS) return { state, events: [] };
 
   const landmassIds = [...new Set(civ.cities.flatMap(cid => {
     const c = state.cities[cid];
@@ -121,7 +126,7 @@ function maybeStartCrisis(state: GameState, civId: string, bus: EventBus): GameS
     return rk ? [rk] : [];
   }))].sort();
   const maxScore = landmassIds.reduce((m, l) => Math.max(m, computeThreatScore(state, civId, l)), 0);
-  if (maxScore < CRISIS_PRESSURE_FLOOR) return state;
+  if (maxScore < CRISIS_PRESSURE_FLOOR) return { state, events: [] };
 
   // #982: called at most once per (turn, civId) -- maybeStartCrisis is invoked
   // once per eligible civ per crisis-turn pass -- so (turn, civId) alone is a
@@ -130,7 +135,7 @@ function maybeStartCrisis(state: GameState, civId: string, bus: EventBus): GameS
   const eligible = CRISIS_FLAVORS.filter(f =>
     civEra >= f.eraBand[0] && civEra <= f.eraBand[1] &&
     civ.cities.some(cid => { const c = state.cities[cid]; return !!c && f.geographyPredicate(state, c); }));
-  if (eligible.length === 0) return state;
+  if (eligible.length === 0) return { state, events: [] };
   const history = civ.recentCrisisHistory ?? [];
   const famineFragility = getFamineFragility(state, civId);
   const flavor = weightedPick(eligible, eligible.map(f => {
@@ -155,6 +160,8 @@ function maybeStartCrisis(state: GameState, civId: string, bus: EventBus): GameS
     })),
     activeCrises: { ...(state.activeCrises ?? {}), [crisisId]: crisis },
   };
-  bus.emit('crisis:started', { crisisId, flavorId: flavor.id, civId, cityIds: [target.id] });
-  return nextState;
+  return {
+    state: nextState,
+    events: [{ type: 'crisis:started', data: { crisisId, flavorId: flavor.id, civId, cityIds: [target.id] } }],
+  };
 }

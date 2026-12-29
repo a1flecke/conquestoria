@@ -1,3 +1,4 @@
+import { published } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import { processFactionTurn } from '@/systems/faction-system';
 import { processBreakawayTurn } from '@/systems/breakaway-system';
@@ -18,7 +19,7 @@ function runInstability(state: GameState, context: RoundPhaseContext): GameState
   // Resolve unrest and revolts before city yields so instability impacts the current turn.
   newState = processFactionTurn(newState, bus);
   newState = processBreakawayTurn(newState, bus);
-  newState = processCrisisTurn(newState, bus);
+  newState = published(bus, processCrisisTurn(newState));
   newState = processEventChainTurn(newState, bus);
   newState = processWorldRacesTurn(newState, bus);
   newState = processReligionTurn(newState, bus);

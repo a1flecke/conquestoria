@@ -253,7 +253,7 @@ describe('canSendAid', () => {
     owned(state.civilizations, 'civB').gold = 500;
     owned(owned(state.civilizations, 'civB'), 'techState').completed = ['trade-routes', 'medicine'];
     expect(canSendAid(state, 'civB', crisisId)).toEqual({ ok: false, reason: 'no-crisis' });
-    expect(applySendAid(state, 'civB', crisisId, new EventBus())).toBe(state);
+    expect(applySendAid(state, 'civB', crisisId).state).toBe(state);
   });
 
   it('rejects with already-aided once the actor has already aided this crisis, still reporting the cost', () => {
@@ -296,7 +296,7 @@ describe('applySendAid', () => {
     const events: unknown[] = [];
     bus.on('crisis:aid-sent', event => events.push(event));
 
-    const next = applySendAid(state, 'civA', crisisId, bus);
+    const next = published(bus, applySendAid(state, 'civA', crisisId));
 
     expect(fixtureValue(next.civilizations.civA).gold).toBe(200 - goldCost);
     expect(fixtureValue(next.civilizations.civB).gold).toBe(50); // target's own gold is untouched
@@ -310,7 +310,7 @@ describe('applySendAid', () => {
 
   it('catastrophe: deducts gold from the actor and credits it to the target civ as relief', () => {
     const { state, crisisId, goldCost } = sendAidState({ archetype: 'catastrophe' });
-    const next = applySendAid(state, 'civA', crisisId, new EventBus());
+    const next = applySendAid(state, 'civA', crisisId).state;
 
     expect(fixtureValue(next.civilizations.civA).gold).toBe(200 - goldCost);
     expect(fixtureValue(next.civilizations.civB).gold).toBe(50 + goldCost);
@@ -319,7 +319,7 @@ describe('applySendAid', () => {
 
   it('#590 MR3: famine writes remedyCompletionByCity like outbreak (not a target gold credit like catastrophe)', () => {
     const { state, crisisId, cityId, goldCost } = sendAidState({ archetype: 'famine' });
-    const next = applySendAid(state, 'civA', crisisId, new EventBus());
+    const next = applySendAid(state, 'civA', crisisId).state;
 
     expect(fixtureValue(next.civilizations.civA).gold).toBe(200 - goldCost);
     expect(fixtureValue(next.civilizations.civB).gold).toBe(50); // unlike catastrophe, target's own gold is untouched
@@ -329,24 +329,24 @@ describe('applySendAid', () => {
 
   it('grants +4 reputation to a witness who has met both the actor and the target', () => {
     const { state, crisisId } = sendAidState();
-    const next = applySendAid(state, 'civA', crisisId, new EventBus());
+    const next = applySendAid(state, 'civA', crisisId).state;
     expect(fixtureValue(next.civilizations.civA).diplomacy.relationships.civC).toBe(4);
     expect(fixtureValue(next.civilizations.civC).diplomacy.relationships.civA).toBe(4);
   });
 
   it('is a no-op when canSendAid would reject (e.g. already aided or non-finite actor gold) -- never double-deducts gold', () => {
     const { state, crisisId } = sendAidState({ actorAlreadyAided: true });
-    const next = applySendAid(state, 'civA', crisisId, new EventBus());
+    const next = applySendAid(state, 'civA', crisisId).state;
     expect(next).toBe(state);
 
     const nanGold = sendAidState({ actorGold: Number.NaN });
-    expect(applySendAid(nanGold.state, 'civA', nanGold.crisisId, new EventBus())).toBe(nanGold.state);
+    expect(applySendAid(nanGold.state, 'civA', nanGold.crisisId).state).toBe(nanGold.state);
   });
 
   it('human-target: human A aids human B\'s crisis -- both relationships move (hot-seat requirement)', () => {
     const { state, crisisId } = sendAidState();
     owned(state.civilizations, 'civB').isHuman = true;
-    const next = applySendAid(state, 'civA', crisisId, new EventBus());
+    const next = applySendAid(state, 'civA', crisisId).state;
     expect(fixtureValue(next.civilizations.civA).diplomacy.relationships.civB).toBe(15);
     expect(fixtureValue(next.civilizations.civB).diplomacy.relationships.civA).toBe(15);
   });
@@ -354,7 +354,7 @@ describe('applySendAid', () => {
   it('sanitizes non-finite target gold when crediting catastrophe relief aid', () => {
     const { state, crisisId, goldCost } = sendAidState({ archetype: 'catastrophe' });
     owned(state.civilizations, 'civB').gold = Number.NaN;
-    const next = applySendAid(state, 'civA', crisisId, new EventBus());
+    const next = applySendAid(state, 'civA', crisisId).state;
     expect(fixtureValue(next.civilizations.civB).gold).toBe(goldCost);
   });
 });
