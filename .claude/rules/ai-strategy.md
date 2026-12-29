@@ -33,9 +33,11 @@ paths:
   (`DiplomaticContext.outOfReach`), none is declared, and one under way is ended by an offer of peace unless the rival is pressing its borders.
 - **An enemy fleet is answered** by the `observed-fleet` demand, and sooner when it lies off a city. Only a city that can
   build a warship and lies on that sea is asked.
+- **Enemy bombers are answered** by the `air-cover` demand: one interceptor for each strike aircraft seen or remembered, up
+  to a third of the primary force, and only while a city can train and base one (#2596).
 - **Settlers in a war.** A site within reach of a known enemy, seen or remembered, is not settled
   (`knownWarStrikers`). `escortSettlers` sends the nearest free soldier ahead to the site; the settler goes on to it,
   and the soldier stays until the city has grown.
 - **Difficulty** changes none of this. It tunes the size of the primary force and how long a civilization mobilizes.
 - Every action the AI can take is used in some matrix: `AI_DOES_NOT_USE` (`tests/simulation/ai-usage-policy.ts`) is
-  empty. The long campaigns do not require `intercept` until the AI builds fighters (#2596). A new family comes with a board in `tests/engine/ai/puzzles/strategy-boards.ts` or a use in the campaigns.
+  empty. A new family comes with a board in `tests/engine/ai/puzzles/strategy-boards.ts` or a use in the campaigns.

@@ -365,6 +365,16 @@ function hostileSighting(type: UnitType, count: number, remembered: boolean): Wo
   return state;
 }
 
+/** #2596: enemy bombers known to a civ whose airfield has room for a fighter. */
+export function bombersKnown(count: number, remembered = false): WorkingState {
+  const state = hostileSighting('bomber', count, remembered);
+  homeCity(state);
+  const home = state.cities[orderingCiv(state).cities[0]!]!;
+  state.cities[home.id] = { ...home, buildings: [...home.buildings, 'airfield'] };
+  owned(orderingCiv(state), 'techState').completed = ['aviation', 'air-superiority', 'jet-aviation'];
+  return state;
+}
+
 /** #2309: an enemy trireme in sight of a port that can build one. */
 function enemyShipOffPort(): WorkingState {
   const { state, civ, sea } = islandPort('order-enemy-ship');
@@ -447,6 +457,7 @@ const BOARD_BY_SOURCE: Readonly<Record<OrderBoardSource, BoardEntry>> = {
   'remembered-armor': { maxFills: 1, build: () => hostileSighting('tank', 3, true), fill: giveRole },
   'observed-air': { maxFills: 1, build: () => hostileSighting('biplane', 1, false), fill: giveRole },
   'remembered-air': { maxFills: 1, build: () => hostileSighting('biplane', 1, true), fill: giveRole },
+  'air-cover': { maxFills: 2, build: () => bombersKnown(2), fill: give('jet_fighter') },
   'defense-overflow:': {
     maxFills: 15, build: () => overflowGame().state,
     fill: state => {
