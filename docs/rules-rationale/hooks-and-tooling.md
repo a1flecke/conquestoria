@@ -675,6 +675,12 @@ server, and `dev-server-lifecycle.sh start` (`SessionStart`) reaps servers left 
 script. Open the page with the preview's **`url`** form: `preview_start {url: http://localhost:<port>/conquestoria/}`; stop it
 with `stop` as soon as you are done (audio keeps playing otherwise).
 
+**A stop that could not see the tree (December 2026).** A Vite server ran for eight days although `start` had printed "did
+not answer within 60s; stopped it". It was started inside an agent sandbox. macOS sandboxes refuse to execute `ps` (it is
+setuid), `hvl_job_tree_pids` read that as "no descendants", so only the top `sh` was signalled, Vite was orphaned, and the
+record was deleted; the lifetime limit failed the same way. The walk now falls back to `pgrep -P`, and when processes cannot
+be listed at all `start`, `stop` and `reap` refuse instead of guessing. `dev-server-whole-tree.test.sh` pins it.
+
 Rules that keep it safe on a shared host: the script never selects a process by name or process group, only recorded
 pids walked by parent/child descent (the same primitive as `stop-local-verification.sh`); `status` shows other agents'
 servers but `reap` removes them only when their worktree is gone or the lifetime elapsed. `tests/hooks/dev-server.test.sh`
