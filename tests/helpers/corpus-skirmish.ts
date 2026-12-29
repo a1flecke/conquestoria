@@ -66,7 +66,7 @@ export function skirmishVariant(atWar: GameState): GameState {
 export function overlordVariant(tributeEra: GameState): GameState {
   const [ownerId, targetId] = livingMajors(tributeEra);
   if (!ownerId || !targetId) return tributeEra;
-  const state = workingStateOf(makeMajorPeace(structuredClone(tributeEra), ownerId, targetId));
+  const state = workingStateOf(makeMajorPeace(structuredClone(tributeEra), ownerId, targetId).state);
   const home = citiesOf(state, ownerId)[0];
   const seen = Object.values(state.units)
     .filter(unit => unit.owner === targetId && !unit.transportId && !unit.airBase)

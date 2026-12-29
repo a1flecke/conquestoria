@@ -52,7 +52,7 @@ function clearMutualContact(state: GameState, a: string, b: string): GameState {
 describe('war history system (#991)', () => {
   describe('sovereignty transaction sequences', () => {
     it('the active-history invariant detects stale wars and dead combatants but preserves concluded history', () => {
-      const state = declareMajorWar(makeSovereigntyFixture(), 'player-1', 'player-2');
+      const state = declareMajorWar(makeSovereigntyFixture(), 'player-1', 'player-2').state;
       assertActiveWarHistoryIntegrity(state);
       const stale = structuredClone(state);
       ownedDiplomacy(owned(stale.civilizations, 'player-1')).atWarWith = [];
@@ -61,22 +61,22 @@ describe('war history system (#991)', () => {
       const dead = structuredClone(state);
       owned(dead.civilizations, 'player-2').isEliminated = true;
       expect(() => assertActiveWarHistoryIntegrity(dead)).toThrow('nonliving active participant');
-      const ended = makeMajorPeace(state, 'player-1', 'player-2');
+      const ended = makeMajorPeace(state, 'player-1', 'player-2').state;
       assertActiveWarHistoryIntegrity(ended);
       expect(fixtureValue(Object.values(ended.wars!)[0]).events.length).toBeGreaterThan(0);
     });
 
     it('intersecting wars retain independent facts and each conclude exactly once', () => {
       let state = makeSovereigntyFixture();
-      state = workingStateOf(declareMajorWar(state, 'player-1', 'player-2'));
-      state = workingStateOf(declareMajorWar(state, 'player-3', 'player-4'));
-      state = workingStateOf(declareMajorWar(state, 'player-1', 'player-3'));
+      state = workingStateOf(declareMajorWar(state, 'player-1', 'player-2').state);
+      state = workingStateOf(declareMajorWar(state, 'player-3', 'player-4').state);
+      state = workingStateOf(declareMajorWar(state, 'player-1', 'player-3').state);
       const pairs = [['player-1', 'player-2'], ['player-3', 'player-4'], ['player-1', 'player-3']];
       const recordIds = pairs.map(([a, b]) => findActiveWarBetween(state, fixtureValue(a), fixtureValue(b))!.id);
       expect(new Set(recordIds).size).toBe(3);
       assertSaveStateInvariants(state, 'intersecting declarations');
       for (const [a, b] of pairs) {
-        state = workingStateOf(makeMajorPeace(state, fixtureValue(a), fixtureValue(b)));
+        state = workingStateOf(makeMajorPeace(state, fixtureValue(a), fixtureValue(b)).state);
         expect(fixtureValue(state.civilizations[fixtureValue(a)]).diplomacy.atWarWith).not.toContain(b);
         assertSaveStateInvariants(state, 'intersecting peace');
       }
@@ -84,7 +84,7 @@ describe('war history system (#991)', () => {
         expect(fixtureValue(state.wars![id]).outcome).toBe('white-peace');
         expect(fixtureValue(state.wars![id]).events.filter(e => e.type === 'concluded')).toHaveLength(1);
       }
-      state = workingStateOf(declareMajorWar(state, 'player-1', 'player-2'));
+      state = workingStateOf(declareMajorWar(state, 'player-1', 'player-2').state);
       expect(getWarOrdinal(state, findActiveWarBetween(state, 'player-1', 'player-2')!.id)).toBe(2);
     });
 
@@ -97,8 +97,8 @@ describe('war history system (#991)', () => {
       state.currentPlayer = 'player-3';
       state = workingStateOf(commitVassalageAgreement(state, 'player-2', 'player-1', bus));
       expect(fixtureValue(state.civilizations['player-2']).diplomacy.vassalage.overlord).toBe('player-1');
-      state = workingStateOf(declareMajorWar(state, 'player-1', 'player-3'));
-      state = workingStateOf(declareMajorWar(state, 'player-1', 'player-4'));
+      state = workingStateOf(declareMajorWar(state, 'player-1', 'player-3').state);
+      state = workingStateOf(declareMajorWar(state, 'player-1', 'player-4').state);
       state = workingStateOf(enqueueSettlementOffer(state, 'player-3', deadId, []).state);
       expect(state.pendingDiplomacyRequests).toHaveLength(1);
       const before = structuredClone(state);
@@ -117,9 +117,9 @@ describe('war history system (#991)', () => {
 
     it('a combatant whose only enemy is eliminated leaves a war that others still fight', () => {
       let state = makeSovereigntyFixture();
-      state = workingStateOf(declareMajorWar(state, 'player-1', 'player-2'));
-      state = workingStateOf(declareMajorWar(state, 'player-3', 'player-2'));
-      state = workingStateOf(declareMajorWar(state, 'player-1', 'player-4'));
+      state = workingStateOf(declareMajorWar(state, 'player-1', 'player-2').state);
+      state = workingStateOf(declareMajorWar(state, 'player-3', 'player-2').state);
+      state = workingStateOf(declareMajorWar(state, 'player-1', 'player-4').state);
       const warId = findActiveWarBetween(state, 'player-1', 'player-2')!.id;
       expect(findActiveWarBetween(state, 'player-1', 'player-4')!.id).toBe(warId);
       const lastCity = fixtureValue(fixtureValue(state.civilizations['player-2']).cities[0]);
@@ -137,7 +137,7 @@ describe('war history system (#991)', () => {
     });
 
     it.each(['peace-first', 'settlement-first'] as const)('competing resolution requests: %s', order => {
-      let state = declareMajorWar(makeSovereigntyFixture(), 'player-1', 'player-2');
+      let state = declareMajorWar(makeSovereigntyFixture(), 'player-1', 'player-2').state;
       const bus = new EventBus();
       if (order === 'peace-first') {
         state = enqueuePeaceRequest(state, 'player-1', 'player-2').state;
@@ -417,34 +417,34 @@ describe('war history system (#991)', () => {
 
   describe('end-to-end wiring through the real diplomacy transitions', () => {
     it('a combatant making one peace stays active against its other opponent', () => {
-      let next = declareMajorWar(makeWarHistoryFixture(), 'attacker', 'defender');
+      let next = declareMajorWar(makeWarHistoryFixture(), 'attacker', 'defender').state;
       const warId = findActiveWarForCiv(next, 'attacker')!.id;
-      next = declareMajorWar(next, 'bystander', 'attacker');
-      next = makeMajorPeace(next, 'attacker', 'defender');
+      next = declareMajorWar(next, 'bystander', 'attacker').state;
+      next = makeMajorPeace(next, 'attacker', 'defender').state;
       expect(fixtureValue(next.civilizations.attacker).diplomacy.atWarWith).toContain('bystander');
       expect(isActiveParticipant(next.wars![warId]!, 'attacker')).toBe(true);
       expect(next.wars![warId]!.endTurn).toBeUndefined();
-      next = makeMajorPeace(next, 'attacker', 'bystander');
+      next = makeMajorPeace(next, 'attacker', 'bystander').state;
       expect(next.wars![warId]!.endTurn).toBe(next.turn);
     });
 
     it('partial peace preserves the enemy participant while a released vassal still fights', () => {
-      let next = declareMajorWar(makeWarHistoryFixture(), 'attacker', 'defender');
+      let next = declareMajorWar(makeWarHistoryFixture(), 'attacker', 'defender').state;
       const warId = findActiveWarForCiv(next, 'attacker')!.id;
       next = releaseVassal(next, 'attacker', 'vassal', new EventBus());
-      next = makeMajorPeace(next, 'attacker', 'defender');
+      next = makeMajorPeace(next, 'attacker', 'defender').state;
       expect(fixtureValue(next.civilizations.defender).diplomacy.atWarWith).toContain('vassal');
       expect(next.wars![warId]!.endTurn).toBeUndefined();
       expect(isActiveParticipant(next.wars![warId]!, 'defender')).toBe(true);
       const beforeRepeat = next;
-      expect(makeMajorPeace(next, 'attacker', 'defender')).toBe(beforeRepeat);
-      next = makeMajorPeace(next, 'vassal', 'defender');
+      expect(makeMajorPeace(next, 'attacker', 'defender').state).toBe(beforeRepeat);
+      next = makeMajorPeace(next, 'vassal', 'defender').state;
       expect(next.wars![warId]!.outcome).toBe('white-peace');
       expect(next.wars![warId]!.events.filter(e => e.type === 'concluded')).toHaveLength(1);
     });
 
     it('refused independence records a new opposing war without erasing the inherited war', () => {
-      let next = declareMajorWar(makeWarHistoryFixture(), 'attacker', 'defender');
+      let next = declareMajorWar(makeWarHistoryFixture(), 'attacker', 'defender').state;
       next = {
         ...next,
         civilizations: { ...next.civilizations, vassal: {
@@ -467,7 +467,7 @@ describe('war history system (#991)', () => {
       const initial = makeWarHistoryFixture();
       const original = structuredClone(initial);
       const run = () => {
-        let next = declareMajorWar(initial, 'attacker', 'defender');
+        let next = declareMajorWar(initial, 'attacker', 'defender').state;
         const warId = findActiveWarForCiv(next, 'attacker')!.id;
         const cityIds = [...fixtureValue(next.civilizations.defender).cities];
         for (const cityId of cityIds) {
@@ -487,7 +487,7 @@ describe('war history system (#991)', () => {
 
     it('declareMajorWar creates a war record via addWarPair', () => {
       const state = makeWarHistoryFixture();
-      const next = declareMajorWar(state, 'attacker', 'defender');
+      const next = declareMajorWar(state, 'attacker', 'defender').state;
       const record = findActiveWarForCiv(next, 'attacker');
       expect(record!.originalAggressorId).toBe('attacker');
       expect(record!.originalDefenderId).toBe('defender');
@@ -495,7 +495,7 @@ describe('war history system (#991)', () => {
 
     it('a vassal declaring war alongside its overlord drags the vassal into the SAME record (via applyVassalageWarConsequences)', () => {
       const state = makeWarHistoryFixture();
-      const next = declareMajorWar(state, 'attacker', 'defender');
+      const next = declareMajorWar(state, 'attacker', 'defender').state;
       const record = findActiveWarForCiv(next, 'attacker')!;
       expect(isActiveParticipant(record, 'vassal')).toBe(true);
       expect(sideOf(record, 'vassal')).toBe('aggressor');
@@ -504,18 +504,18 @@ describe('war history system (#991)', () => {
 
     it('makeMajorPeace concludes the record with outcome white-peace', () => {
       const state = makeWarHistoryFixture();
-      let next = declareMajorWar(state, 'attacker', 'defender');
+      let next = declareMajorWar(state, 'attacker', 'defender').state;
       const warId = findActiveWarForCiv(next, 'attacker')!.id;
-      next = makeMajorPeace(next, 'attacker', 'defender');
+      next = makeMajorPeace(next, 'attacker', 'defender').state;
       expect(next.wars![warId]!.endTurn).toBe(next.turn);
       expect(next.wars![warId]!.outcome).toBe('white-peace');
     });
 
     it('makeMajorPeace between the overlord and the enemy also frees the vassal from the same record (#1054)', () => {
       const state = makeWarHistoryFixture();
-      let next = declareMajorWar(state, 'attacker', 'defender');
+      let next = declareMajorWar(state, 'attacker', 'defender').state;
       const warId = findActiveWarForCiv(next, 'attacker')!.id;
-      next = makeMajorPeace(next, 'attacker', 'defender');
+      next = makeMajorPeace(next, 'attacker', 'defender').state;
       const record = next.wars![warId]!;
       expect(isActiveParticipant(record, 'vassal')).toBe(false);
       expect(record.participants.find(p => p.civId === 'vassal')?.leaveReason).toBe('peace');
@@ -523,7 +523,7 @@ describe('war history system (#991)', () => {
 
     it('resolveMajorCityCapture records a city-captured event, correctly flagging a capital capture', () => {
       const state = makeWarHistoryFixture();
-      let next = declareMajorWar(state, 'attacker', 'defender');
+      let next = declareMajorWar(state, 'attacker', 'defender').state;
       const capitalId = fixtureValue(next.civilizations['defender']).cities[0]!;
       const capitalName = next.cities[capitalId]!.name;
       const bus = new EventBus();
@@ -536,7 +536,7 @@ describe('war history system (#991)', () => {
 
     it('eliminateCivilization concludes the war with outcome defender-eliminated', () => {
       const state = makeWarHistoryFixture();
-      let next = declareMajorWar(state, 'attacker', 'defender');
+      let next = declareMajorWar(state, 'attacker', 'defender').state;
       const warId = findActiveWarForCiv(next, 'attacker')!.id;
       // Strip 'defender' of every owned asset so it qualifies for elimination.
       next = {
@@ -554,7 +554,7 @@ describe('war history system (#991)', () => {
 
     it('declareWarGoal records a goal-declared event on the active war', () => {
       const state = makeWarHistoryFixture();
-      let next = declareMajorWar(state, 'attacker', 'defender');
+      let next = declareMajorWar(state, 'attacker', 'defender').state;
       const targetCityId = fixtureValue(next.civilizations['defender']).cities[0]!;
       next = declareWarGoal(next, 'attacker', 'defender', 'conquer_city', targetCityId, next.turn);
       const record = findActiveWarForCiv(next, 'attacker')!;
@@ -563,7 +563,7 @@ describe('war history system (#991)', () => {
 
     it('executeSettlement records a settlement-signed event and concludes the war with outcome settled', () => {
       const state = makeWarHistoryFixture();
-      let next = declareMajorWar(state, 'attacker', 'defender');
+      let next = declareMajorWar(state, 'attacker', 'defender').state;
       const warId = findActiveWarForCiv(next, 'attacker')!.id;
       const bus = new EventBus();
       next = executeSettlement(next, 'attacker', 'defender', [], next.turn, bus);
@@ -582,7 +582,7 @@ describe('war history system (#991)', () => {
 
     it('isWarStalemated returns false when state.turn or war startTurn is non-finite', async () => {
       const { isWarStalemated } = await import('@/systems/war-history-system');
-      const state = declareMajorWar(makeWarHistoryFixture(), 'attacker', 'defender');
+      const state = declareMajorWar(makeWarHistoryFixture(), 'attacker', 'defender').state;
       expect(isWarStalemated({ ...state, turn: Number.POSITIVE_INFINITY }, 'attacker', 'defender')).toBe(false);
       const warId = findActiveWarForCiv(state, 'attacker')!.id;
       const badStart = {
@@ -593,7 +593,7 @@ describe('war history system (#991)', () => {
     });
 
     it('getWarPresentationForViewer returns null for an eliminated viewer civilization', () => {
-      const state = declareMajorWar(makeWarHistoryFixture(), 'attacker', 'defender');
+      const state = declareMajorWar(makeWarHistoryFixture(), 'attacker', 'defender').state;
       const warId = findActiveWarForCiv(state, 'attacker')!.id;
       const elimViewer = {
         ...state,

@@ -20,7 +20,7 @@ import { owned, ownedDiplomacy } from '../helpers/owned-state';
 function aiWar() {
   let state = makeWarHistoryFixture();
   for (const id of ['attacker', 'defender']) owned(state.civilizations, id).isHuman = false;
-  state = workingStateOf(declareMajorWar(state, 'attacker', 'defender'));
+  state = workingStateOf(declareMajorWar(state, 'attacker', 'defender').state);
   for (const [a, b] of [['attacker', 'defender'], ['defender', 'attacker']]) {
     ownedDiplomacy(owned(state.civilizations, fixtureValue(a))).relationships[fixtureValue(b)] = -50;
   }

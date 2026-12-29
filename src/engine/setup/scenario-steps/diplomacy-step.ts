@@ -13,11 +13,11 @@ export function applyDiplomacyStep(state: GameState, step: DiplomacyStep): GameS
 
   // Bilateral transitions by construction (#995) — never hand-roll both sides.
   if (step.status === 'war') {
-    return declareMajorWar(state, step.civA, step.civB);
+    return declareMajorWar(state, step.civA, step.civB).state;
   }
 
   if (step.status === 'peace') {
-    return makeMajorPeace(state, step.civA, step.civB);
+    return makeMajorPeace(state, step.civA, step.civB).state;
   }
 
   return {

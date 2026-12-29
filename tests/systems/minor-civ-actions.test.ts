@@ -1,7 +1,6 @@
 import { draftOf } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { acceptVassalage } from '@/systems/diplomacy-vassal-rules';
-import { EventBus } from '@/kernel/event-bus';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import { getCivAvailableResources } from '@/domain/resources/resource-access.queries';
@@ -215,7 +214,7 @@ it('clears a vassal city-state alliance and quest when it joins its overlord war
   owned(state.civilizations, vassalId).diplomacy = draftOf(roles.vassalState);
   owned(state.civilizations, 'player').diplomacy = draftOf(roles.overlordState);
   fixtureValue(minorCiv).chainStatusByCiv[vassalId] = { chainId: 'old-alliance', status: 'allied', earnedTurn: 1, statusTurn: 1 };
-  const result = setMinorCivWarState(state, 'player', fixtureValue(minorCivId), true, new EventBus());
+  const result = setMinorCivWarState(state, 'player', fixtureValue(minorCivId), true);
   expect(fixtureValue(result.state.civilizations[vassalId]).diplomacy.atWarWith).toContain(minorCivId);
   expect(fixtureValue(fixtureValue(result.state.minorCivs[fixtureValue(minorCivId)]).chainStatusByCiv[vassalId]).status).toBe('broken');
   expect(fixtureValue(result.state.minorCivs[fixtureValue(minorCivId)]).questCooldownUntilByCiv[vassalId]).toBe(state.turn + 3);
@@ -239,7 +238,7 @@ it('rejects minor-civ gifts and war declarations from eliminated major civilizat
   civ.gold = 200;
 
   const gift = performMinorCivGift(state, eliminatedId, fixtureValue(minorCivId));
-  const war = setMinorCivWarState(state, eliminatedId, fixtureValue(minorCivId), true, new EventBus());
+  const war = setMinorCivWarState(state, eliminatedId, fixtureValue(minorCivId), true);
 
   expect(gift.ok).toBe(false);
   expect(gift.state).toBe(state);
@@ -274,11 +273,11 @@ describe('minor-civ actions leave their input untouched', () => {
   it('war, then peace', () => {
     const { state, minorCivId } = actionState('untouched-war');
     const before = structuredClone(state);
-    const atWar = setMinorCivWarState(state, 'player', fixtureValue(minorCivId), true, new EventBus());
+    const atWar = setMinorCivWarState(state, 'player', fixtureValue(minorCivId), true);
     expect(atWar.ok).toBe(true);
     expect(state).toEqual(before);
     const atWarBefore = structuredClone(atWar.state);
-    const peace = setMinorCivWarState(atWar.state, 'player', fixtureValue(minorCivId), false, new EventBus());
+    const peace = setMinorCivWarState(atWar.state, 'player', fixtureValue(minorCivId), false);
     expect(peace.ok).toBe(true);
     expect(atWar.state).toEqual(atWarBefore);
   });
@@ -311,7 +310,7 @@ describe('minor-civ actions leave their input untouched', () => {
       },
     };
 
-    const peace = setMinorCivWarState(state, 'player', id, false, new EventBus());
+    const peace = setMinorCivWarState(state, 'player', id, false);
     expect(peace.ok).toBe(true);
     expect(fixtureValue(peace.state.minorCivs[id]).diplomacy.atWarWith).not.toContain(vassalId);
   });

@@ -247,7 +247,7 @@ describe('tribute demand, acceptance and refusal (#1334)', () => {
 
   it('returns a typed stale denial when war begins before the answer, leaving the request for the target to decline', () => {
     const demand = wire(makeState());
-    const atWar = declareMajorWar(demand.state, DEMANDER, TARGET);
+    const atWar = declareMajorWar(demand.state, DEMANDER, TARGET).state;
     const result = acceptTributeDemand(atWar, TARGET, demand.request.id);
     expect(result).toMatchObject({ ok: false, reason: 'request-no-longer-valid' });
     expect(result.state).toBe(atWar);
@@ -308,14 +308,14 @@ describe('tribute demand standing: what the target did with the demand (#1934)',
     const refused = refusedState();
     expect(standing(later(refused, TRIBUTE_GRIEVANCE_ROUNDS))).toBe('spurned');
     expect(standing(later(refused, TRIBUTE_GRIEVANCE_ROUNDS + 1))).toBe('none');
-    const atWar = declareMajorWar(later(refused, 3), DEMANDER, TARGET);
-    expect(standing(makeMajorPeace(later(atWar, 2), DEMANDER, TARGET))).toBe('none');
+    const atWar = declareMajorWar(later(refused, 3), DEMANDER, TARGET).state;
+    expect(standing(makeMajorPeace(later(atWar, 2), DEMANDER, TARGET).state)).toBe('none');
   });
 
   it('stands through the war it led to, however long, until a peace settles it', () => {
-    const atWar = declareMajorWar(later(refusedState(), 5), DEMANDER, TARGET);
+    const atWar = declareMajorWar(later(refusedState(), 5), DEMANDER, TARGET).state;
     expect(standing(later(atWar, TRIBUTE_GRIEVANCE_ROUNDS * 2))).toBe('spurned');
-    expect(standing(makeMajorPeace(later(atWar, TRIBUTE_GRIEVANCE_ROUNDS * 2), DEMANDER, TARGET))).toBe('none');
+    expect(standing(makeMajorPeace(later(atWar, TRIBUTE_GRIEVANCE_ROUNDS * 2), DEMANDER, TARGET).state)).toBe('none');
   });
 
   it('a paid tribute is over when its contract ends, and leaves no grievance', () => {
@@ -367,7 +367,7 @@ describe('tribute payments and lifecycle (#1334)', () => {
   });
 
   it('a declared war removes the contract from both civs at once, so nothing is paid afterwards', () => {
-    const state = declareMajorWar(signed(makeState()), DEMANDER, TARGET);
+    const state = declareMajorWar(signed(makeState()), DEMANDER, TARGET).state;
     expect(getLiveTributeBetween(state, DEMANDER, TARGET)).toBeUndefined();
     expect(fixtureValue(state.civilizations[DEMANDER]).diplomacy.treaties.filter(t => t.type === 'tribute')).toHaveLength(0);
     expect(fixtureValue(state.civilizations[TARGET]).diplomacy.treaties.filter(t => t.type === 'tribute')).toHaveLength(0);

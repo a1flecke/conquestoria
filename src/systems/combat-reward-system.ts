@@ -1,5 +1,5 @@
 import { lehmerFoldByCodePoint } from '@/kernel/deterministic-hash';
-import type { EventBus } from '@/kernel/event-bus';
+import { published, type EventBus } from '@/kernel/event-bus';
 import type { CombatResult, GameState, GeneralCareerEventReason, Unit, UnitType } from '@/core/types';
 import type { CaptureKind, CombatRewardNotification } from '@/core/types/combat';
 import { emitEndedTradeRoutes, releaseCapturedUnitCommitments, removeUnitsFromSlice, type EndedTradeRoute } from '@/systems/unit-removal-system';
@@ -1006,7 +1006,7 @@ export function applyCombatOutcomeToState(
     units: markUnitsFought(nextState.units, [result.attackerId, result.defenderId, ...splashHits.map(hit => hit.unitId)], state.turn),
   };
 
-  const afterVassalage = applyVassalageWarConsequences(state, nextState, bus);
+  const afterVassalage = published(bus, applyVassalageWarConsequences(state, nextState));
   const assertUnitOutcome = (id: string, defeated: boolean, captured: boolean, captorOwner: string, role: string): void => {
     const present = hasOwnKey(afterVassalage.units, id);
     const unit = entryOf(afterVassalage.units, id);

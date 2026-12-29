@@ -1,3 +1,4 @@
+import { published } from '@/kernel/event-bus';
 import { createSimulationRng } from '@/kernel/simulation-rng';
 import { getReabsorbQuote } from '@/systems/breakaway-system';
 import {
@@ -304,7 +305,7 @@ function carryOutDecisions(
         }
         {
           const beforeWar = next;
-          next = declareMajorWar(next, civId, decision.targetCiv, bus);
+          next = published(bus, declareMajorWar(next, civId, decision.targetCiv));
           if (next === beforeWar) break;
           next = rememberOvermatchedWar(next, civId, decision.targetCiv, next.opponentAI?.majorCivs[civId]?.primaryPlan ?? prepared.portfolio.primaryPlan);
           bus.emit('diplomacy:war-declared', { attackerId: civId, defenderId: decision.targetCiv, opponentKind: resolveOpponentKind(decision.targetCiv) });

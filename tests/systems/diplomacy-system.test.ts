@@ -1043,7 +1043,7 @@ describe('#1992 — peace-request lifecycle, model-checked', () => {
         { name: 'B', slotId: B, civType: 'egypt', isHuman: true },
         { name: 'C', slotId: C, civType: 'greece', isHuman: true },
       ],
-    }, 'model-check-1992-peace'), A, B), currentPlayer: C };
+    }, 'model-check-1992-peace'), A, B).state, currentPlayer: C };
     return structuredClone(world);
   }
 
@@ -1087,7 +1087,7 @@ describe('#1992 — peace-request lifecycle, model-checked', () => {
       } else if (op === 'wait') {
         state = pruneExpiredDiplomaticRequests({ ...input, turn: input.turn + WAIT });
       } else if (op === 'war') {
-        state = declareMajorWar(input, A, B);
+        state = declareMajorWar(input, A, B).state;
       } else {
         const unitIds = Object.values(input.units).filter(unit => unit.owner === A).map(unit => unit.id);
         const stripped = removeUnits(input, unitIds, { reason: 'destroyed' }).state;
@@ -1228,7 +1228,7 @@ describe('#1992 — peace-request lifecycle, model-checked', () => {
         },
       },
     };
-    expect(addWarPair(peaceElim, 'player', 'ai-1', true)).toBe(peaceElim);
+    expect(addWarPair(peaceElim, 'player', 'ai-1', true).state).toBe(peaceElim);
     expect(hasTreatyBetween(peaceElim, 'player', 'player', 'alliance')).toBe(false);
 
     const { tickTreaties } = await import('@/systems/diplomacy-treaties');

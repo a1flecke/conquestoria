@@ -136,7 +136,7 @@ function fixture(options: Options): { state: WorkingState; plan: AIStrategicPlan
     assignedUnitIds: options.noShip ? ['captor'] : ['captor', 'ship'],
   };
   // Liveness is checked by the war transition, so the war is declared once both sides hold assets.
-  if (!options.peace) state = workingStateOf(declareMajorWar(state, AI, HUMAN));
+  if (!options.peace) state = workingStateOf(declareMajorWar(state, AI, HUMAN).state);
   state = workingStateOf(refreshLastSeenPresentationsForCiv(state, AI));
   return { state, plan };
 }
@@ -653,7 +653,7 @@ describe('#1875 an unstaffed crisis response does not take over an invasion', ()
     for (let index = 1; index <= spareTanks; index++) addUnit(state, `spare-tank-${index}`, 'tank', AI, { q: 0, r: 0 });
     addUnit(state, 'ship', 'galleon', AI, { q: 2, r: 0 }, { cargoUnitIds: ['invader'] });
     addUnit(state, 'invader', 'tank', AI, { q: 2, r: 0 }, { transportId: 'ship' });
-    state = workingStateOf(declareMajorWar(state, AI, HUMAN));
+    state = workingStateOf(declareMajorWar(state, AI, HUMAN).state);
     state = workingStateOf(refreshLastSeenPresentationsForCiv(state, AI));
     // The capture is already the AI's operation when the crisis appears.
     const before = prepareMajorCivStrategicPlan(state, AI);

@@ -41,7 +41,7 @@ export const warResolution: CorpusActionFamily = {
       }, {
         action: 'peace', label: 'make peace ' + pair, offered: canEndWar,
         execute() {
-          const next = makeMajorPeace(state, actorId, id, new EventBus());
+          const next = makeMajorPeace(state, actorId, id).state;
           if (next !== state) check(next, false);
           return { ok: next !== state, state: next };
         },

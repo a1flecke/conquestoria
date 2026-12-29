@@ -74,7 +74,7 @@ export function commitVassalageAgreement(state: GameState, vassalId: string, ove
       !(request.type === 'treaty' && request.treatyType === 'vassalage'
         && (request.fromCivId === vassalId || request.toCivId === vassalId))),
   };
-  const withObligations = applyVassalageWarConsequences(state, next, bus);
+  const withObligations = published(bus, applyVassalageWarConsequences(state, next));
   bus.emit('diplomacy:treaty-accepted', { civA: vassalId, civB: overlordId, treaty: 'vassalage' });
   return withObligations;
 }
@@ -137,8 +137,8 @@ export function resolveIndependence(state: GameState, vassalId: string, overlord
   const ended = applyVassalageEnd(state, vassalId, overlordId, result.vassalState, result.overlordState);
   // The pure petition rule already wrote bilateral hostility. Route that pair
   // through the canonical owner as well to earn its historical declaration.
-  const next = accepted ? ended : applyVassalageWarConsequences(state,
-    addWarPair(ended, vassalId, overlordId, false, bus), bus);
+  const next = accepted ? ended : published(bus, applyVassalageWarConsequences(state,
+    published(bus, addWarPair(ended, vassalId, overlordId, false))));
   bus.emit('diplomacy:independence-petition', { vassalId, overlordId, accepted });
   bus.emit('diplomacy:vassalage-ended', { vassalId, overlordId, reason: accepted ? 'independence' : 'war' });
   publish(bus, accessLossNotices(state, next)); // #871 (a refused petition is war, which keeps passage open)
@@ -164,11 +164,11 @@ export function defendVassal(state: GameState, overlordId: string, vassalId: str
       || !requireMajorCiv(state.civilizations, vassalId, 'defendVassal').diplomacy.atWarWith.includes(enemyId)
       || !getCivilizationLiveness(next, enemyId).living
     ) continue;
-    const updated = addWarPair(next, overlordId, enemyId, false, bus);
+    const updated = published(bus, addWarPair(next, overlordId, enemyId, false));
     if (updated !== next) bus.emit('diplomacy:war-declared', { attackerId: overlordId, defenderId: enemyId, opponentKind: resolveOpponentKind(enemyId) });
     next = updated;
   }
-  return applyVassalageWarConsequences(state, next, bus);
+  return published(bus, applyVassalageWarConsequences(state, next));
 }
 
 export function processVassalageTurn(state: GameState, bus: EventBus): GameState {

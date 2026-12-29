@@ -1,4 +1,4 @@
-import { publish } from '@/kernel/event-bus';
+import { announced, publish } from '@/kernel/event-bus';
 /**
  * Owns the diplomacy, minor-civ, and crisis-interaction handlers that mutate
  * state on behalf of the player's diplomacy panel and city/city-overview
@@ -313,7 +313,7 @@ export function createDiplomacyActionsController(deps: DiplomacyActionsControlle
 
   function handleMinorCivWarPeace(mcId: string, currentlyAtWar: boolean): void {
     const before = deps.session.getState();
-    const result = setMinorCivWarState(before, before.currentPlayer, mcId, !currentlyAtWar, deps.bus);
+    const result = announced(deps.bus, setMinorCivWarState(before, before.currentPlayer, mcId, !currentlyAtWar));
     if (!result.ok) return;
     deps.session.commit(result.state);
     emitMinorCivLeagueNotices(before, result.state, deps.bus);

@@ -481,7 +481,7 @@ describe('processMajorCivStrategicTurn', () => {
     addUnit(state, 'siege-support', 'catapult', AI, { q: 1, r: 0 });
     addUnit(state, 'ranged-support', 'archer', AI, { q: 0, r: 1 });
     addUnit(state, 'garrison', 'warrior', HUMAN, target.position);
-    state = workingStateOf(declareMajorWar(state, AI, HUMAN));
+    state = workingStateOf(declareMajorWar(state, AI, HUMAN).state);
     state = workingStateOf(refreshLastSeenPresentationsForCiv(state, AI));
     let plan = makePlan({ kind: 'city', id: target.id, lastKnownPosition: target.position },
       ['siege-captor', 'siege-support', 'ranged-support'],

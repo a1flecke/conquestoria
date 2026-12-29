@@ -3,7 +3,6 @@ import { fixtureValue } from '../helpers/fixture-value';
 // @vitest-environment jsdom
 
 import { describe, expect, it, vi } from 'vitest';
-import { EventBus } from '@/kernel/event-bus';
 import type { GameState, Unit } from '@/core/types';
 import { buildCouncilAgenda, getCouncilInterrupt } from '@/systems/council-system';
 import { buildAssessmentDigest, buildStrategicAssessment } from '@/systems/strategic-assessment';
@@ -42,7 +41,7 @@ function addArmyUnit(state: WorkingState, owner: string, offset: number, patch: 
 }
 
 function atWarWithGoal(state: GameState): WorkingState {
-  const war = declareMajorWar(state, HUMAN_A, AI_A, new EventBus());
+  const war = declareMajorWar(state, HUMAN_A, AI_A).state;
   return workingStateOf(declareWarGoal(war, HUMAN_A, AI_A, 'conquer_city', fixtureValue(war.civilizations[AI_A]).cities[0], war.turn));
 }
 

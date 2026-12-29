@@ -1,7 +1,7 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, published } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import { isAtWar } from '@/domain/civs/diplomacy.queries';
 import { declareMajorWar, makeMajorPeace } from '@/systems/diplomacy-system';
@@ -33,7 +33,7 @@ describe('#995 assertBilateralWar validator', () => {
   function twoCivStateAtWar(): GameState {
     const state = newGame('995-validator');
     const [a, b] = majorIds(state, 2);
-    return declareMajorWar(state, fixtureValue(a), fixtureValue(b), new EventBus());
+    return declareMajorWar(state, fixtureValue(a), fixtureValue(b)).state;
   }
 
   it('passes on a well-formed bilateral war', () => {
@@ -77,10 +77,10 @@ describe('#995 every war-state mutation path stays bilateral', () => {
   it('declareMajorWar writes both sides and dedupes a repeat declaration', () => {
     const state = newGame('995-declare');
     const [a, b] = majorIds(state, 2);
-    let next = declareMajorWar(state, fixtureValue(a), fixtureValue(b), new EventBus());
+    let next = declareMajorWar(state, fixtureValue(a), fixtureValue(b)).state;
     expect(isAtWar(fixtureValue(next.civilizations[fixtureValue(a)]).diplomacy, fixtureValue(b))).toBe(true);
     expect(isAtWar(fixtureValue(next.civilizations[fixtureValue(b)]).diplomacy, fixtureValue(a))).toBe(true);
-    next = declareMajorWar(next, fixtureValue(a), fixtureValue(b), new EventBus()); // repeat
+    next = declareMajorWar(next, fixtureValue(a), fixtureValue(b)).state; // repeat
     expect(fixtureValue(next.civilizations[fixtureValue(a)]).diplomacy.atWarWith.filter(id => id === b)).toHaveLength(1);
     assertBilateralWar(next);
   });
@@ -88,11 +88,11 @@ describe('#995 every war-state mutation path stays bilateral', () => {
   it('makeMajorPeace clears both sides; repeated peace is a safe no-op', () => {
     const state = newGame('995-peace');
     const [a, b] = majorIds(state, 2);
-    let next = declareMajorWar(state, fixtureValue(a), fixtureValue(b), new EventBus());
-    next = makeMajorPeace(next, fixtureValue(a), fixtureValue(b));
+    let next = declareMajorWar(state, fixtureValue(a), fixtureValue(b)).state;
+    next = makeMajorPeace(next, fixtureValue(a), fixtureValue(b)).state;
     expect(isAtWar(fixtureValue(next.civilizations[fixtureValue(a)]).diplomacy, fixtureValue(b))).toBe(false);
     expect(isAtWar(fixtureValue(next.civilizations[fixtureValue(b)]).diplomacy, fixtureValue(a))).toBe(false);
-    expect(makeMajorPeace(next, fixtureValue(a), fixtureValue(b))).toBe(next); // idempotent
+    expect(makeMajorPeace(next, fixtureValue(a), fixtureValue(b)).state).toBe(next); // idempotent
     assertBilateralWar(next);
   });
 
@@ -126,7 +126,7 @@ describe('#995 every war-state mutation path stays bilateral', () => {
       },
     };
     // declareMajorWar runs applyVassalageWarConsequences, which brings the vassal in.
-    next = declareMajorWar(next, fixtureValue(overlordId), fixtureValue(enemyId), new EventBus());
+    next = declareMajorWar(next, fixtureValue(overlordId), fixtureValue(enemyId)).state;
     expect(isAtWar(fixtureValue(next.civilizations[fixtureValue(vassalId)]).diplomacy, fixtureValue(enemyId))).toBe(true);
     assertBilateralWar(next);
   });
@@ -136,14 +136,14 @@ describe('#995 every war-state mutation path stays bilateral', () => {
     const [a, b, c] = majorIds(state, 3);
     const bus = new EventBus();
     const steps: Array<(s: GameState) => GameState> = [
-      s => declareMajorWar(s, fixtureValue(a), fixtureValue(b), bus),
-      s => declareMajorWar(s, fixtureValue(a), fixtureValue(c), bus),
-      s => declareMajorWar(s, fixtureValue(b), fixtureValue(c), bus),
-      s => makeMajorPeace(s, fixtureValue(a), fixtureValue(b)),
-      s => declareMajorWar(s, fixtureValue(a), fixtureValue(b), bus),
-      s => makeMajorPeace(s, fixtureValue(b), fixtureValue(c)),
-      s => makeMajorPeace(s, fixtureValue(a), fixtureValue(c)),
-      s => makeMajorPeace(s, fixtureValue(a), fixtureValue(b)),
+      s => published(bus, declareMajorWar(s, fixtureValue(a), fixtureValue(b))),
+      s => published(bus, declareMajorWar(s, fixtureValue(a), fixtureValue(c))),
+      s => published(bus, declareMajorWar(s, fixtureValue(b), fixtureValue(c))),
+      s => makeMajorPeace(s, fixtureValue(a), fixtureValue(b)).state,
+      s => published(bus, declareMajorWar(s, fixtureValue(a), fixtureValue(b))),
+      s => makeMajorPeace(s, fixtureValue(b), fixtureValue(c)).state,
+      s => makeMajorPeace(s, fixtureValue(a), fixtureValue(c)).state,
+      s => makeMajorPeace(s, fixtureValue(a), fixtureValue(b)).state,
     ];
     for (const step of steps) {
       state = step(state);

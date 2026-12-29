@@ -664,7 +664,7 @@ describe('#2454 M0.2 baseline coupling report reconciliation and witnesses', () 
     const settler = Object.values(base.units).find(u => u.owner === base.currentPlayer && u.type === 'settler')!;
     const { state: withCity, cityId } = foundCityInState(base, settler.id, new EventBus());
     const aiId = Object.keys(withCity.civilizations).find(id => id !== withCity.currentPlayer)!;
-    const atWar = declareMajorWar(withCity, withCity.currentPlayer, aiId, new EventBus());
+    const atWar = declareMajorWar(withCity, withCity.currentPlayer, aiId).state;
     const state = workingStateOf(atWar);
 
     const targetCity = state.cities[cityId]!;
@@ -698,7 +698,7 @@ describe('#2454 M0.2 baseline coupling report reconciliation and witnesses', () 
     const settler = Object.values(base.units).find(u => u.owner === base.currentPlayer && u.type === 'settler')!;
     const { state: withCity, cityId } = foundCityInState(base, settler.id, new EventBus());
     const aiId = Object.keys(withCity.civilizations).find(id => id !== withCity.currentPlayer)!;
-    const atWar = declareMajorWar(withCity, withCity.currentPlayer, aiId, new EventBus());
+    const atWar = declareMajorWar(withCity, withCity.currentPlayer, aiId).state;
     const state = workingStateOf(atWar);
 
     const targetCity = state.cities[cityId]!;

@@ -1,4 +1,3 @@
-import { publish } from '@/kernel/event-bus';
 import { requireIndex } from '@/kernel/record-entry';
 /**
  * War and peace transitions. The public, bilateral entry points are
@@ -16,7 +15,7 @@ import { requireIndex } from '@/kernel/record-entry';
  */
 import type { GameState } from '@/core/types';
 import type { DiplomacyState } from '@/core/types/diplomacy';
-import type { EventBus } from '@/kernel/event-bus';
+import type { CommandOutcome, PendingEvent } from '@/kernel/event-bus';
 import { endMinorCivQuestForWar, getCivilizationLiveness, isAtWar, requireMajorCiv } from '@/domain/civs';
 import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
 import { reconcileMinorCivLeagues } from '@/systems/minor-civ-league-system';
@@ -136,7 +135,7 @@ function isDestroyedMinorDefender(state: Partial<Pick<GameState, 'minorCivs'>>, 
 }
 
 /** Effect-level bilateral war; forced joins may involve a city-state. */
-export function addWarPair(state: GameState, attackerId: string, defenderId: string, voluntary: boolean, bus?: EventBus): GameState {
+export function addWarPair(state: GameState, attackerId: string, defenderId: string, voluntary: boolean): CommandOutcome<GameState> {
   const attacker = state.civilizations[attackerId];
   const defender = state.civilizations[defenderId] ?? state.minorCivs[defenderId];
   if (
@@ -146,8 +145,9 @@ export function addWarPair(state: GameState, attackerId: string, defenderId: str
     || attacker.isEliminated
     || state.civilizations[defenderId]?.isEliminated
     || isDestroyedMinorDefender(state, defenderId)
-  ) return state;
+  ) return { state, events: [] };
   let next = state;
+  const events: PendingEvent[] = [];
   if (!isAtWar(attacker.diplomacy, defenderId)) {
     const diplomacy = declareWar(attacker.diplomacy, defenderId, state.turn, voluntary);
     next = withDiplomacy(next, attackerId, { ...diplomacy, treaties: diplomacy.treaties.filter(t => t.civA !== defenderId && t.civB !== defenderId) });
@@ -159,7 +159,7 @@ export function addWarPair(state: GameState, attackerId: string, defenderId: str
     else {
       const ended = endMinorCivQuestForWar({ ...requireIndex(next.minorCivs, defenderId), diplomacy }, attackerId, state.turn);
       next = { ...next, minorCivs: { ...next.minorCivs, [defenderId]: ended.minor } };
-      if (ended.brokenChainId) bus?.emit('minor-civ:alliance-broken', { minorCivId: defenderId, majorCivId: attackerId, chainId: ended.brokenChainId });
+      if (ended.brokenChainId) events.push({ type: 'minor-civ:alliance-broken', data: { minorCivId: defenderId, majorCivId: attackerId, chainId: ended.brokenChainId } });
     }
   }
   // #991: a persistent named war record -- major-vs-major only (see
@@ -170,7 +170,7 @@ export function addWarPair(state: GameState, attackerId: string, defenderId: str
   if (next.civilizations[defenderId]) {
     next = declareWarRecord(next, attackerId, defenderId, state.turn);
   }
-  return next;
+  return { state: next, events };
 }
 
 /**
@@ -220,18 +220,19 @@ function warBlocMembers(state: GameState, civId: string): string[] {
  * (`assertBilateralWar` stays green); every freed vassal is notified via
  * `diplomacy:vassal-auto-peace`, naming its own overlord.
  */
-export function makeMajorPeace(state: GameState, aId: string, bId: string, bus?: EventBus): GameState {
+export function makeMajorPeace(state: GameState, aId: string, bId: string): CommandOutcome<GameState> {
   const a = state.civilizations[aId];
   const b = state.civilizations[bId];
   if (!a || !b || aId === bId
     || a.diplomacy.vassalage.overlord || b.diplomacy.vassalage.overlord
-    || (!isAtWar(a.diplomacy, bId) && !isAtWar(b.diplomacy, aId))) return state;
+    || (!isAtWar(a.diplomacy, bId) && !isAtWar(b.diplomacy, aId))) return { state, events: [] };
   // Blocs are read once from the pre-peace state: peace only edits `atWarWith`
   // and protection timers, never `vassalage.vassals`, so the membership is
   // stable and the iteration order is deterministic.
   const blocA = warBlocMembers(state, aId);
   const blocB = warBlocMembers(state, bId);
   let next = state;
+  const events: PendingEvent[] = [];
   for (const memberA of blocA) {
     for (const memberB of blocB) {
       if (memberA === memberB) continue;
@@ -239,34 +240,35 @@ export function makeMajorPeace(state: GameState, aId: string, bId: string, bus?:
       next = removeMajorWarPair(next, memberA, memberB);
       if (next === before) continue;
       if (memberA !== aId) {
-        bus?.emit('diplomacy:vassal-auto-peace', { vassalId: memberA, overlordId: aId, targetCivId: memberB });
+        events.push({ type: 'diplomacy:vassal-auto-peace', data: { vassalId: memberA, overlordId: aId, targetCivId: memberB } });
       }
       if (memberB !== bId) {
-        bus?.emit('diplomacy:vassal-auto-peace', { vassalId: memberB, overlordId: bId, targetCivId: memberA });
+        events.push({ type: 'diplomacy:vassal-auto-peace', data: { vassalId: memberB, overlordId: bId, targetCivId: memberA } });
       }
     }
   }
   // #871: war granted passage; peace ends it. Units left inside the other side's land are told
   // (once, at the transition) -- they may leave but not re-enter.
-  if (bus) publish(bus, accessLossNotices(state, next));
-  return next;
+  events.push(...accessLossNotices(state, next));
+  return { state: next, events };
 }
 
-export function declareMajorWar(state: GameState, attackerId: string, defenderId: string, bus?: EventBus): GameState {
+export function declareMajorWar(state: GameState, attackerId: string, defenderId: string): CommandOutcome<GameState> {
   const attacker = state.civilizations[attackerId];
   if (!attacker || attacker.diplomacy.vassalage.overlord || !state.civilizations[defenderId]
     || attackerId === defenderId || !getCivilizationLiveness(state, attackerId).living
     || !getCivilizationLiveness(state, defenderId).living
-    || attacker.diplomacy.vassalage.vassals.includes(defenderId)) return state;
-  const atWar = addWarPair(state, attackerId, defenderId, true, bus);
-  if (atWar === state) return state;
-  const next = applyVassalageWarConsequences(state, atWar, bus);
-  return next;
+    || attacker.diplomacy.vassalage.vassals.includes(defenderId)) return { state, events: [] };
+  const atWar = addWarPair(state, attackerId, defenderId, true);
+  if (atWar.state === state) return { state, events: [] };
+  const next = applyVassalageWarConsequences(state, atWar.state);
+  return { state: next.state, events: [...atWar.events, ...next.events] };
 }
 
 /** A before/after transition, never a steady-state scan that replays war events. */
-export function applyVassalageWarConsequences(before: GameState, after: GameState, bus?: EventBus): GameState {
+export function applyVassalageWarConsequences(before: GameState, after: GameState): CommandOutcome<GameState> {
   let next = after;
+  const events: PendingEvent[] = [];
   for (const [vassalId, candidate] of Object.entries(after.civilizations)) {
     const overlordId = candidate.diplomacy.vassalage.overlord;
     if (!overlordId || !hasActiveVassalage(next, vassalId, overlordId)) continue;
@@ -275,9 +277,10 @@ export function applyVassalageWarConsequences(before: GameState, after: GameStat
     for (const enemyId of overlord.diplomacy.atWarWith) {
       if (enemyId === vassalId || isAtWar(requireMajorCiv(next.civilizations, vassalId, 'applyVassalageWarConsequences').diplomacy, enemyId)) continue;
       if (!newAgreement && before.civilizations[overlordId]?.diplomacy.atWarWith.includes(enemyId)) continue;
-      const joined = addWarPair(next, vassalId, enemyId, false, bus);
-      if (joined !== next) bus?.emit('diplomacy:vassal-auto-war', { vassalId, overlordId, targetCivId: enemyId });
-      next = joined;
+      const joined = addWarPair(next, vassalId, enemyId, false);
+      events.push(...joined.events);
+      if (joined.state !== next) events.push({ type: 'diplomacy:vassal-auto-war', data: { vassalId, overlordId, targetCivId: enemyId } });
+      next = joined.state;
     }
     let dip = requireMajorCiv(next.civilizations, vassalId, 'applyVassalageWarConsequences').diplomacy;
     if (newAgreement) {
@@ -290,12 +293,12 @@ export function applyVassalageWarConsequences(before: GameState, after: GameStat
     const previousTimers = before.civilizations[vassalId]?.diplomacy.vassalage.protectionTimers ?? [];
     for (const timer of timers) {
       if (newAgreement || !previousTimers.some(old => old.attackerCivId === timer.attackerCivId)) {
-        bus?.emit('diplomacy:protection-requested', { vassalId, overlordId, attackerId: timer.attackerCivId });
+        events.push({ type: 'diplomacy:protection-requested', data: { vassalId, overlordId, attackerId: timer.attackerCivId } });
       }
     }
     if (dip !== requireMajorCiv(next.civilizations, vassalId, 'applyVassalageWarConsequences').diplomacy || timers.length !== dip.vassalage.protectionTimers.length) {
       next = withDiplomacy(next, vassalId, { ...dip, vassalage: { ...dip.vassalage, protectionTimers: timers } });
     }
   }
-  return reconcileMinorCivLeagues(next);
+  return { state: reconcileMinorCivLeagues(next), events };
 }

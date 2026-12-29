@@ -25,7 +25,7 @@ import type {
   City,
   Unit,
 } from '@/core/types';
-import type { EventBus } from '@/kernel/event-bus';
+import { published, type EventBus } from '@/kernel/event-bus';
 import { MINOR_CIV_DEFINITIONS } from './minor-civ-definitions';
 import { createSimulationRng } from '@/kernel/simulation-rng';
 import { resolveCombatEra, resolveNeutralPressureEra, resolveWorldAge } from '@/domain/research';
@@ -313,7 +313,7 @@ export function processMinorCivTurn(state: GameState, bus: EventBus): GameState 
 
   nextState = processMinorCivCoalitionsTurn(nextState);
 
-  return reconcileMinorCivLeagues(applyVassalageWarConsequences(state, nextState, bus));
+  return reconcileMinorCivLeagues(published(bus, applyVassalageWarConsequences(state, nextState)));
 }
 
 function processQuests(

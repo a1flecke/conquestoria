@@ -371,7 +371,7 @@ describe('war goal system (#988)', () => {
       const state = makeWarGoalFixture(bus);
       const targetCityId = fixtureValue(state.civilizations['defender']).cities[0];
       let next = declareWarGoal(state, 'attacker', 'defender', 'conquer_city', targetCityId, state.turn);
-      next = makeMajorPeace(next, 'attacker', 'defender', bus);
+      next = published(bus, makeMajorPeace(next, 'attacker', 'defender'));
       expect(fixtureValue(next.civilizations['attacker']).diplomacy.warGoals?.['defender']).toBeUndefined();
     });
 

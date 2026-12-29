@@ -20,7 +20,7 @@ import {
   prepareMajorCivStrategicPlan,
   type PreparedMajorCivPlan,
 } from '@/engine/ai/ai-prepared-turn';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, announced } from '@/kernel/event-bus';
 import { createEmptyMajorCivPlanPortfolio } from '@/domain/civs/empty-opponent-ai-state.catalog';
 import type { City, GameEvents, GameState, HexCoord, UnitType } from '@/core/types';
 import { foundCity } from '@/domain/cities/city-founding.commands';
@@ -194,7 +194,7 @@ describe('#1784 city-state conquest through the AI turn', () => {
     const plan = fixtureValue(atWar.opponentAI!.majorCivs[aiId]).primaryPlan!;
     expect(plan).toMatchObject({ phase: 'advancing', target: { kind: 'city', id: fixtureValue(target).id } });
     expect(fixtureValue(atWar.civilizations[aiId]).diplomacy.atWarWith).toContain(minorId);
-    const peace = workingStateOf(setMinorCivWarState(atWar, aiId, minorId, false, bus).state);
+    const peace = workingStateOf(announced(bus, setMinorCivWarState(atWar, aiId, minorId, false)).state);
     peace.turn += 6;
     for (const unitId of plan.assignedUnitIds) {
       owned(peace.units, unitId).position = { ...fixtureValue(state.units[unitId]).position };
@@ -280,9 +280,9 @@ describe('purposeful AI war gating', () => {
     expect(canDeclareWarForPreparedPlan(state, prepared, 'player'))
       .toBe(true);
 
-    const atWar = declareMajorWar(state, aiId, 'player');
+    const atWar = declareMajorWar(state, aiId, 'player').state;
     expect(fixtureValue(atWar.civilizations[aiId]).diplomacy.atWarWith).toContain('player');
-    const settled = makeMajorPeace({ ...atWar, turn: atWar.turn + 1 }, aiId, 'player');
+    const settled = makeMajorPeace({ ...atWar, turn: atWar.turn + 1 }, aiId, 'player').state;
     expect(fixtureValue(settled.civilizations[aiId]).diplomacy.atWarWith).not.toContain('player');
     expect(canDeclareWarForPreparedPlan(settled, prepared, 'player')).toBe(false);
 

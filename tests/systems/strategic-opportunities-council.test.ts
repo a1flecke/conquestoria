@@ -1,7 +1,6 @@
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import { buildCouncilAgenda, getCouncilInterrupt } from '@/systems/council-system';
 import { buildAssessmentDigest, buildStrategicAssessment } from '@/systems/strategic-assessment';
@@ -41,7 +40,7 @@ function world(options: { full?: boolean } = {}): WorkingState {
 }
 
 function atWar(state: GameState, enemy: string): WorkingState {
-  return workingStateOf(declareMajorWar(state, HUMAN_A, enemy, new EventBus()));
+  return workingStateOf(declareMajorWar(state, HUMAN_A, enemy).state);
 }
 
 const soonIds = (state: GameState, civ = HUMAN_A) => buildCouncilAgenda(state, civ).soon.map(card => card.id);

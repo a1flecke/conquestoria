@@ -7,7 +7,7 @@ import {
   withMajorCiv,
   withMinorCiv,
 } from '@/domain/civs';
-import type { EventBus } from '@/kernel/event-bus';
+import type { PendingEvent } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import { modifyRelationship } from './diplomacy-state';
 import { applyVassalageWarConsequences } from './diplomacy-system';
@@ -28,6 +28,7 @@ export interface MinorCivActionResult {
   ok: boolean;
   reason?: string;
   transitions: ChainTransition[];
+  readonly events: readonly PendingEvent[];
 }
 
 function validatePair(state: GameState, majorCivId: string, minorCivId: string): string | null {
@@ -44,25 +45,25 @@ export function performMinorCivGift(
   minorCivId: string,
 ): MinorCivActionResult {
   const invalid = validatePair(state, majorCivId, minorCivId);
-  if (invalid) return { state, ok: false, reason: invalid, transitions: [] };
+  if (invalid) return { state, ok: false, reason: invalid, transitions: [], events: [] };
   const quest = requireIndex(state.minorCivs, minorCivId).activeQuests[majorCivId];
   const amount = quest?.target.type === 'gift_gold' ? quest.target.amount : 25;
   if (!Number.isFinite(amount) || amount <= 0) {
-    return { state, ok: false, reason: 'Invalid gift amount.', transitions: [] };
+    return { state, ok: false, reason: 'Invalid gift amount.', transitions: [], events: [] };
   }
   const actorGold = requireMajorCiv(state.civilizations, majorCivId, 'performMinorCivGift').gold;
   if (!Number.isFinite(actorGold) || actorGold < amount) {
-    return { state, ok: false, reason: `Requires ${amount} gold.`, transitions: [] };
+    return { state, ok: false, reason: `Requires ${amount} gold.`, transitions: [], events: [] };
   }
 
   if (!Number.isFinite(state.turn)) {
-    return { state, ok: false, reason: 'Gift timing is unavailable.', transitions: [] };
+    return { state, ok: false, reason: 'Gift timing is unavailable.', transitions: [], events: [] };
   }
   if (quest?.target.type === 'gift_gold') {
     const result = applyQuestGameplayAction(state, {
       type: 'gift_gold', actorCivId: majorCivId, minorCivId, amount, turn: state.turn,
     });
-    return { ...result, ok: true };
+    return { ...result, ok: true, events: [] };
   }
 
   let nextState = state;
@@ -70,7 +71,7 @@ export function performMinorCivGift(
   nextState = withMinorCiv(nextState, minorCivId, {
     diplomacy: modifyRelationship(requireIndex(nextState.minorCivs, minorCivId).diplomacy, majorCivId, 10),
   });
-  return { state: nextState, ok: true, transitions: [] };
+  return { state: nextState, ok: true, transitions: [], events: [] };
 }
 
 export function performMinorCivFestival(
@@ -79,28 +80,28 @@ export function performMinorCivFestival(
   minorCivId: string,
 ): MinorCivActionResult {
   const invalid = validatePair(state, majorCivId, minorCivId);
-  if (invalid) return { state, ok: false, reason: invalid, transitions: [] };
+  if (invalid) return { state, ok: false, reason: invalid, transitions: [], events: [] };
   if (!Number.isFinite(state.turn)) {
-    return { state, ok: false, reason: 'Festival timing is unavailable.', transitions: [] };
+    return { state, ok: false, reason: 'Festival timing is unavailable.', transitions: [], events: [] };
   }
   const quest = requireIndex(state.minorCivs, minorCivId).activeQuests[majorCivId];
   if (quest?.target.type !== 'sponsor_festival') {
-    return { state, ok: false, reason: 'No festival is currently requested.', transitions: [] };
+    return { state, ok: false, reason: 'No festival is currently requested.', transitions: [], events: [] };
   }
   if (!Number.isFinite(quest.target.amount) || quest.target.amount <= 0) {
-    return { state, ok: false, reason: 'Invalid festival cost.', transitions: [] };
+    return { state, ok: false, reason: 'Invalid festival cost.', transitions: [], events: [] };
   }
   if (!hasAccessibleLuxury(state, majorCivId)) {
-    return { state, ok: false, reason: 'Requires access to a luxury resource.', transitions: [] };
+    return { state, ok: false, reason: 'Requires access to a luxury resource.', transitions: [], events: [] };
   }
   const actorGold = requireMajorCiv(state.civilizations, majorCivId, 'performMinorCivFestival').gold;
   if (!Number.isFinite(actorGold) || actorGold < quest.target.amount) {
-    return { state, ok: false, reason: `Requires ${quest.target.amount} gold.`, transitions: [] };
+    return { state, ok: false, reason: `Requires ${quest.target.amount} gold.`, transitions: [], events: [] };
   }
   const result = applyQuestGameplayAction(state, {
     type: 'sponsor_festival', actorCivId: majorCivId, minorCivId, turn: state.turn,
   });
-  return { ...result, ok: true };
+  return { ...result, ok: true, events: [] };
 }
 
 function grievanceStatusForPressure(pressure: number, era: number) {
@@ -120,18 +121,18 @@ export function performMinorCivReparations(
   minorCivId: string,
 ): MinorCivActionResult {
   const invalid = validatePair(state, majorCivId, minorCivId);
-  if (invalid) return { state, ok: false, reason: invalid, transitions: [] };
+  if (invalid) return { state, ok: false, reason: invalid, transitions: [], events: [] };
   if (!Number.isFinite(state.turn)) {
-    return { state, ok: false, reason: 'Reparations timing is unavailable.', transitions: [] };
+    return { state, ok: false, reason: 'Reparations timing is unavailable.', transitions: [], events: [] };
   }
   const grievance = requireIndex(state.minorCivs, minorCivId).regionalGrievanceByCiv?.[majorCivId];
   if (!grievance || !Number.isFinite(grievance.pressure) || grievance.pressure < 20) {
-    return { state, ok: false, reason: 'No active regional grievance.', transitions: [] };
+    return { state, ok: false, reason: 'No active regional grievance.', transitions: [], events: [] };
   }
   const cost = minorCivReparationsCost(state, majorCivId);
   const actorGold = requireMajorCiv(state.civilizations, majorCivId, 'performMinorCivReparations').gold;
   if (!Number.isFinite(actorGold) || actorGold < cost) {
-    return { state, ok: false, reason: `Requires ${cost} gold.`, transitions: [] };
+    return { state, ok: false, reason: `Requires ${cost} gold.`, transitions: [], events: [] };
   }
 
   let nextState = state;
@@ -157,7 +158,7 @@ export function performMinorCivReparations(
       },
     },
   });
-  return { state: reconcileMinorCivLeagues(nextState), ok: true, transitions: [] };
+  return { state: reconcileMinorCivLeagues(nextState), ok: true, transitions: [], events: [] };
 }
 
 export function setMinorCivWarState(
@@ -165,21 +166,21 @@ export function setMinorCivWarState(
   majorCivId: string,
   minorCivId: string,
   atWar: boolean,
-  bus?: EventBus,
 ): MinorCivActionResult {
   const majorCiv = state.civilizations[majorCivId];
   const minorCiv = state.minorCivs[minorCivId];
   if (!majorCiv || !getCivilizationLiveness(state, majorCivId).living || !minorCiv || minorCiv.isDestroyed) {
-    return { state, ok: false, reason: 'Diplomatic party not found.', transitions: [] };
+    return { state, ok: false, reason: 'Diplomatic party not found.', transitions: [], events: [] };
   }
-  if (majorCiv.diplomacy.vassalage.overlord) return { state, ok: false, reason: 'Your overlord controls war and peace.', transitions: [] };
+  if (majorCiv.diplomacy.vassalage.overlord) return { state, ok: false, reason: 'Your overlord controls war and peace.', transitions: [], events: [] };
   const majorAtWar = majorCiv.diplomacy.atWarWith.includes(minorCivId);
   const minorAtWar = minorCiv.diplomacy.atWarWith.includes(majorCivId);
   if ((atWar && majorAtWar && minorAtWar) || (!atWar && !majorAtWar && !minorAtWar)) {
-    return { state, ok: true, transitions: [] };
+    return { state, ok: true, transitions: [], events: [] };
   }
 
   let nextState = state;
+  const events: PendingEvent[] = [];
   let minorDiplomacy = requireIndex(nextState.minorCivs, minorCivId).diplomacy;
   if (atWar) {
     if (!majorAtWar) {
@@ -205,10 +206,10 @@ export function setMinorCivWarState(
       if (minorAtWarWithVassal) {
         minorDiplomacy = makePeace(minorDiplomacy, vassalId, state.turn);
       }
-      bus?.emit('diplomacy:vassal-auto-peace', { vassalId, overlordId: majorCivId, targetCivId: minorCivId });
+      events.push({ type: 'diplomacy:vassal-auto-peace', data: { vassalId, overlordId: majorCivId, targetCivId: minorCivId } });
     }
     nextState = withMinorCiv(nextState, minorCivId, { diplomacy: minorDiplomacy });
-    return { state: reconcileMinorCivLeagues(nextState), ok: true, transitions: [] };
+    return { state: reconcileMinorCivLeagues(nextState), ok: true, transitions: [], events };
   }
 
   nextState = withMinorCiv(nextState, minorCivId, { diplomacy: minorDiplomacy });
@@ -217,7 +218,9 @@ export function setMinorCivWarState(
   const transitions: ChainTransition[] = ended.brokenChainId
     ? [{ type: 'alliance-broken', majorCivId, minorCivId, chainId: ended.brokenChainId }] : [];
   const beforeVassalPropagation = requireIndex(nextState.minorCivs, minorCivId);
-  nextState = applyVassalageWarConsequences(state, nextState, bus);
+  const vassalConsequences = applyVassalageWarConsequences(state, nextState);
+  nextState = vassalConsequences.state;
+  events.push(...vassalConsequences.events);
   const afterVassalPropagation = requireIndex(nextState.minorCivs, minorCivId);
   for (const vassalId of getActiveVassalIds(nextState, majorCivId)) {
     const prevChain = beforeVassalPropagation.chainStatusByCiv[vassalId];
@@ -225,5 +228,5 @@ export function setMinorCivWarState(
       transitions.push({ type: 'alliance-broken', majorCivId: vassalId, minorCivId, chainId: prevChain.chainId });
     }
   }
-  return { state: reconcileMinorCivLeagues(nextState), ok: true, transitions };
+  return { state: reconcileMinorCivLeagues(nextState), ok: true, transitions, events };
 }

@@ -85,7 +85,7 @@ export function* commandVariants(snapshot: GameState): Generator<GameState> {
       (['great_general', 'warrior'] as const).every(unitType =>
         isLegalSpawnTile(snapshot, { unitType, ownerId: actor.id, stacking: 'empty-only' }, coord, index)));
     if (!position) continue;
-    const state = workingStateOf(declareMajorWar(structuredClone(snapshot), actor.id, city.owner));
+    const state = workingStateOf(declareMajorWar(structuredClone(snapshot), actor.id, city.owner).state);
     setTileVisibility(state, actor.id, city.position, 'visible');
     const general = createUnit('great_general', actor.id, position, state.idCounters);
     const warrior = createUnit('warrior', actor.id, position, state.idCounters);

@@ -617,7 +617,7 @@ describe('prepared major-civilization planning', () => {
         civType: 'mongolia', relationship: -50, mapSize: 'large', nearest: true,
         minDistance: 2 * (PERSONALITY_WAR_MAX_TRAVEL_TURNS + 1), minPathSteps: 2 * (PERSONALITY_WAR_MAX_TRAVEL_TURNS + 1),
       });
-      const atWar = declareMajorWar(spurned(state, fixtureValue(civ).id), fixtureValue(civ).id, 'player');
+      const atWar = declareMajorWar(spurned(state, fixtureValue(civ).id), fixtureValue(civ).id, 'player').state;
       const prepared = prepareMajorCivStrategicPlan(atWar, fixtureValue(civ).id);
       const candidate = prepared.traces[0]!.candidates.find(entry => entry.id === `capture:city:${targetCity.id}`);
       expect(candidate).toMatchObject({ eligible: true, reasonCodes: ['refused-tribute'] });
@@ -664,7 +664,7 @@ describe('prepared major-civilization planning', () => {
         const { state, civ, targetCity } = distantEarlyRival('war-intent-early-overmatch');
         const plan = prepareMajorCivStrategicPlan(state, civ.id).portfolio.primaryPlan;
         expect(plan?.reasonCodes).toContain('overmatched-rival');
-        const atWar = declareMajorWar(state, civ.id, 'player');
+        const atWar = declareMajorWar(state, civ.id, 'player').state;
         const captureOf = (from: GameState) => prepareMajorCivStrategicPlan(from, civ.id).traces[0]?.candidates
           .find(entry => entry.id === `capture:city:${targetCity.id}`);
         return { atWar, war: rememberOvermatchedWar(atWar, civ.id, 'player', plan), civ, targetCity, captureOf };
@@ -953,7 +953,7 @@ describe('prepared major-civilization planning', () => {
       // asked for: the count held every soldier the civ owned.
       const { state, civ: found } = warIntentState('war-intent-aggressive', { civType: 'mongolia', relationship: -50 });
       const civ = fixtureValue(found);
-      const atWar = draftOf(declareMajorWar(state, civ.id, 'player'));
+      const atWar = draftOf(declareMajorWar(state, civ.id, 'player').state);
       const warCiv = fixtureValue(atWar.civilizations[civ.id]);
       const home = fixtureValue(atWar.cities[fixtureValue(warCiv.cities[0])]).position;
       const read = () => {
@@ -1074,10 +1074,10 @@ describe('prepared major-civilization planning', () => {
 
     it('only plans retaliation for attacks newer than the last settlement with that rival', () => {
       const { state, civ, targetCity } = warIntentState('war-intent-aggressive', { civType: 'mongolia', relationship: -50 });
-      const initialWar = declareMajorWar(state, fixtureValue(civ).id, 'player');
+      const initialWar = declareMajorWar(state, fixtureValue(civ).id, 'player').state;
       const attacked = owned(initialWar.civilizations, fixtureValue(civ).id);
       attacked.diplomacy = draftOf(recordMilitaryAttack(attacked.diplomacy, 'player', initialWar.turn));
-      const settled = workingStateOf(makeMajorPeace({ ...initialWar, turn: initialWar.turn + 1 }, fixtureValue(civ).id, 'player'));
+      const settled = workingStateOf(makeMajorPeace({ ...initialWar, turn: initialWar.turn + 1 }, fixtureValue(civ).id, 'player').state);
       settled.turn += 1;
       expect(settled.civilizations[fixtureValue(civ).id]!.diplomacy.atWarWith).not.toContain('player');
       expect(settled.civilizations[fixtureValue(civ).id]!.diplomacy.events).toEqual(expect.arrayContaining([
@@ -1088,7 +1088,7 @@ describe('prepared major-civilization planning', () => {
       const afterPeace = prepareMajorCivStrategicPlan(settled, fixtureValue(civ).id);
       expect(afterPeace.traces[0]!.candidates.map(candidate => candidate.id)).not.toContain(`capture:city:${targetCity.id}`);
 
-      const renewedWar = declareMajorWar(settled, 'player', fixtureValue(civ).id);
+      const renewedWar = declareMajorWar(settled, 'player', fixtureValue(civ).id).state;
       const defender = owned(renewedWar.civilizations, fixtureValue(civ).id);
       defender.diplomacy = draftOf(recordMilitaryAttack(defender.diplomacy, 'player', renewedWar.turn));
       expect(defender.diplomacy.atWarWith).toContain('player');

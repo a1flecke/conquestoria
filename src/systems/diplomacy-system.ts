@@ -135,7 +135,7 @@ export function proposeTreatyAgreement(state: GameState, fromCivId: string, toCi
       return state;
     }
     bus.emit('diplomacy:peace-made', { civA: fromCivId, civB: toCivId });
-    const peaced = makeMajorPeace(state, fromCivId, toCivId, bus);
+    const peaced = published(bus, makeMajorPeace(state, fromCivId, toCivId));
     return cancelInvalidNetworkPlans(removeWarResolutionRequestsForPair(peaced, fromCivId, toCivId)).state;
   }
   if (hasTreatyBetween(state, fromCivId, toCivId, kind)) return state;
@@ -304,7 +304,7 @@ export function applyDiplomaticAction(
     case 'defend_vassal':
       return done(defendVassal(state, actorId, targetCivId, bus));
     case 'declare_war': {
-      const next = declareMajorWar(state, actorId, targetCivId, bus);
+      const next = published(bus, declareMajorWar(state, actorId, targetCivId));
       if (next !== state) bus.emit('diplomacy:war-declared', { attackerId: actorId, defenderId: targetCivId, opponentKind: resolveOpponentKind(targetCivId) });
       return done(next);
     }
@@ -424,7 +424,7 @@ export function acceptDiplomaticRequest(
   }
 
   bus.emit('diplomacy:peace-made', { civA: request.fromCivId, civB: request.toCivId });
-  const peaced = makeMajorPeace(state, request.fromCivId, request.toCivId, bus);
+  const peaced = published(bus, makeMajorPeace(state, request.fromCivId, request.toCivId));
   return accepted(cancelInvalidNetworkPlans(
     removeWarResolutionRequestsForPair(peaced, request.fromCivId, request.toCivId),
   ).state);
