@@ -19,7 +19,6 @@ import { mapDistance, hexKey } from '@/kernel/hex-utils';
 import { captureRallyPoint, stagedUnitIds } from './ai-capture-staging';
 import { conquestMinorCiv } from '@/systems/minor-civ-system';
 import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
-import { canEstablishOutpost } from '@/domain/resources';
 import { performEstablishOutpost } from '@/systems/worker-action-system';
 import {
   loadUnitOntoTransport,
@@ -340,14 +339,10 @@ export function executeAction(
       } catch {
         return { state, succeeded: false, followUps: [] };
       }
-    case 'establish-outpost':
-      return canEstablishOutpost(state, action.unitId)
-        ? {
-            state: performEstablishOutpost(state, action.unitId),
-            succeeded: true,
-            followUps: [],
-          }
-        : { state, succeeded: false, followUps: [] };
+    case 'establish-outpost': {
+      const result = performEstablishOutpost(state, { civId, unitId: action.unitId });
+      return { state: result.state, succeeded: result.ok, followUps: [] };
+    }
     case 'worker-action': {
       const result = applyWorkerAction(state, action.unitId, action.action);
       if (!result.ok) return { state, succeeded: false, followUps: [] };

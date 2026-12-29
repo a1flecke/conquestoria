@@ -1,8 +1,8 @@
 import type { WorkingState } from '@/core/working-state';
 import { owned } from '../../helpers/owned-state';
 import { fixtureValue } from '../../helpers/fixture-value';
-import { describe, it, expect } from 'vitest';
-import { canEstablishOutpost, getActiveResourceSourceCount, getCivAvailableResources } from '@/domain/resources/resource-access.queries';
+import { describe, it, expect, expectTypeOf } from 'vitest';
+import { resolveOutpostFounding, getActiveResourceSourceCount, getCivAvailableResources } from '@/domain/resources/resource-access.queries';
 import { isResourceTileDeniedByHostileOccupation } from '@/domain/resources/resource-sources.queries';
 import { performEstablishOutpost } from '@/systems/worker-action-system';
 import type { GameState } from '@/core/types';
@@ -686,13 +686,27 @@ function makeStateWithExpedition(opts: {
 }
 
 describe('performEstablishOutpost', () => {
-  it.each([{ hasActed: true }, { transportId: 'ship' }])('refuses an unavailable expedition %j', unavailable => {
+  it('requires the acting civilization in the founding intent', () => {
+    expectTypeOf<{ unitId: string }>().not.toExtend<Parameters<typeof performEstablishOutpost>[1]>();
+  });
+
+  it.each([
+    [{ hasActed: true }, 'already-acted'],
+    [{ transportId: 'ship' }, 'unavailable-expedition'],
+    [{ health: 0 }, 'unavailable-expedition'],
+    [{ health: Number.NaN }, 'unavailable-expedition'],
+    [{ owner: 'ai-1' }, 'unavailable-expedition'],
+  ])('refuses an unavailable expedition %j', (unavailable, reason) => {
     const { state, unitId } = makeStateWithExpedition({
       resource: 'iron', improvement: 'none', tileInCityTerritory: false, civTechs: ['bronze-working'],
     });
+    const intent = { civId: 'player', unitId };
+    expect(resolveOutpostFounding(state, intent).ok).toBe(true);
     Object.assign(fixtureValue(state.units[unitId]), unavailable);
-    expect(performEstablishOutpost(state, unitId) === state).toBe(true);
-    expect(canEstablishOutpost(state, unitId)).toBe(false);
+    expect(resolveOutpostFounding(state, intent)).toEqual({ ok: false, reason });
+    const result = performEstablishOutpost(state, intent);
+    expect(result).toMatchObject({ ok: false, reason });
+    expect(result.state).toBe(state);
   });
 
   it('sets tile.improvement = resource_outpost, improvementTurnsLeft = 2, owner = civId; removes unit', () => {
@@ -702,7 +716,9 @@ describe('performEstablishOutpost', () => {
       tileInCityTerritory: false,
       civTechs: ['bronze-working'],
     });
-    const newState = performEstablishOutpost(state, unitId);
+    const result = performEstablishOutpost(state, { civId: 'player', unitId });
+    expect(result.ok).toBe(true);
+    const newState = result.state;
     const tile = newState.map.tiles[hexKey({ q: 5, r: 5 })];
     expect(fixtureValue(tile).improvement).toBe('resource_outpost');
     expect(fixtureValue(tile).improvementTurnsLeft).toBe(2);
@@ -711,14 +727,14 @@ describe('performEstablishOutpost', () => {
     expect(fixtureValue(newState.civilizations.player).units).not.toContain(unitId);
   });
 
-  it('is unavailable when tile is already in civ city territory (canEstablishOutpost = false)', () => {
+  it('is unavailable when tile is already in civ city territory', () => {
     const { state, unitId } = makeStateWithExpedition({
       resource: 'iron',
       improvement: 'none',
       tileInCityTerritory: true,
       civTechs: ['bronze-working'],
     });
-    expect(canEstablishOutpost(state, unitId)).toBe(false);
+    expect(resolveOutpostFounding(state, { civId: 'player', unitId }).ok).toBe(false);
   });
 
   it('is unavailable when tile has no resource', () => {
@@ -728,7 +744,7 @@ describe('performEstablishOutpost', () => {
       tileInCityTerritory: false,
       civTechs: ['foraging'],
     });
-    expect(canEstablishOutpost(state, unitId)).toBe(false);
+    expect(resolveOutpostFounding(state, { civId: 'player', unitId }).ok).toBe(false);
   });
 
   it('is unavailable when civ lacks the enabling tech', () => {
@@ -738,17 +754,17 @@ describe('performEstablishOutpost', () => {
       tileInCityTerritory: false,
       civTechs: [],
     });
-    expect(canEstablishOutpost(state, unitId)).toBe(false);
+    expect(resolveOutpostFounding(state, { civId: 'player', unitId }).ok).toBe(false);
   });
 
-  it('is unavailable when tile already has an improvement (canEstablishOutpost = false)', () => {
+  it('is unavailable when tile already has an improvement', () => {
     const { state, unitId } = makeStateWithExpedition({
       resource: 'iron',
       improvement: 'mine',         // tile already improved — outpost blocked
       tileInCityTerritory: false,
       civTechs: ['bronze-working'],
     });
-    expect(canEstablishOutpost(state, unitId)).toBe(false);
+    expect(resolveOutpostFounding(state, { civId: 'player', unitId }).ok).toBe(false);
   });
 
   it('is unavailable on a resource tile inside another civ\'s territory, and the executor refuses it too', () => {
@@ -763,11 +779,10 @@ describe('performEstablishOutpost', () => {
       ...state,
       map: { ...state.map, tiles: { ...state.map.tiles, [key]: { ...state.map.tiles[key], owner: 'ai-1' } } },
     } as GameState;
-    expect(canEstablishOutpost(rivalState, unitId)).toBe(false);
-    const after = performEstablishOutpost(rivalState, unitId);
-    expect(fixtureValue(after.map.tiles[key]).owner).toBe('ai-1');
-    expect(fixtureValue(after.map.tiles[key]).improvement).toBe('none');
-    expect(after.units[unitId]).toEqual(rivalState.units[unitId]);
+    expect(resolveOutpostFounding(rivalState, { civId: 'player', unitId }).ok).toBe(false);
+    const result = performEstablishOutpost(rivalState, { civId: 'player', unitId });
+    expect(result).toMatchObject({ ok: false, reason: 'claimed' });
+    expect(result.state).toBe(rivalState);
   });
 
   it('can re-establish an abandoned outpost that no civilization holds, but not one that is still held', () => {
@@ -782,8 +797,8 @@ describe('performEstablishOutpost', () => {
       ...state,
       map: { ...state.map, tiles: { ...state.map.tiles, [key]: { ...state.map.tiles[key], owner: null } } },
     } as GameState;
-    expect(canEstablishOutpost(abandoned, unitId)).toBe(true);
-    expect(performEstablishOutpost(abandoned, unitId).map.tiles[key]).toMatchObject({
+    expect(resolveOutpostFounding(abandoned, { civId: 'player', unitId }).ok).toBe(true);
+    expect(performEstablishOutpost(abandoned, { civId: 'player', unitId }).state.map.tiles[key]).toMatchObject({
       improvement: 'resource_outpost', improvementTurnsLeft: 2, owner: 'player',
     });
 
@@ -791,7 +806,7 @@ describe('performEstablishOutpost', () => {
       ...state,
       map: { ...state.map, tiles: { ...state.map.tiles, [key]: { ...state.map.tiles[key], owner: 'player' } } },
     } as GameState;
-    expect(canEstablishOutpost(held, unitId)).toBe(false);
+    expect(resolveOutpostFounding(held, { civId: 'player', unitId }).ok).toBe(false);
   });
 
   it('returns a new state object (immutability)', () => {
@@ -801,7 +816,7 @@ describe('performEstablishOutpost', () => {
       tileInCityTerritory: false,
       civTechs: ['bronze-working'],
     });
-    const newState = performEstablishOutpost(state, unitId);
+    const newState = performEstablishOutpost(state, { civId: 'player', unitId }).state;
     expect(newState).not.toBe(state);
   });
 
@@ -812,7 +827,7 @@ describe('performEstablishOutpost', () => {
       tileInCityTerritory: false,
       civTechs: ['bronze-working'],
     });
-    const newState = performEstablishOutpost(state, unitId);
+    const newState = performEstablishOutpost(state, { civId: 'player', unitId }).state;
     const tile = newState.map.tiles[hexKey({ q: 5, r: 5 })];
     expect(fixtureValue(tile).improvementOwner).toBe('player');
   });
@@ -856,7 +871,7 @@ describe('#1516 MR19 — the instant access market is retired', () => {
       civTechs: ['bronze-working'],
     });
     owned(outpostState.civilizations, 'player').isEliminated = true;
-    expect(canEstablishOutpost(outpostState, unitId)).toBe(false);
+    expect(resolveOutpostFounding(outpostState, { civId: 'player', unitId }).ok).toBe(false);
   });
 });
 

@@ -15,7 +15,7 @@ import { canFoundCityAt, isCityCoastal } from '@/domain/cities';
 import { getMajorCivBlockadeCityIds, MAJOR_CIV_BLOCKADE_RADIUS, isCombatWarship } from '@/systems/blockade-system';
 import { isFoundingSiteExposed } from './ai-founding-safety';
 import { mapDistance, mapNeighbors, hexKey } from '@/kernel/hex-utils';
-import { canEstablishOutpost, getAvailableWorkerActions, getKnownTileResourceForWorkerAction } from '@/domain/resources';
+import { getAvailableWorkerActions, getKnownTileResourceForWorkerAction, resolveOutpostFounding } from '@/domain/resources';
 import { createRng } from '@/kernel/deterministic-rng';
 import {
   canLoadUnitOntoTransport, getEmbarkedAssaultTarget, getEmbarkedAssaultTargets, getTransportCapacity,
@@ -815,9 +815,8 @@ function rankCivilianAndTransportActions(
   }
   if (
     unit.type === 'expedition'
-    && !unit.hasActed
     && unit.movementPointsLeft > 0
-    && canEstablishOutpost(context.state, unit.id)
+    && resolveOutpostFounding(context.state, { civId: context.actorId, unitId: unit.id }).ok
   ) {
     return [ranked({ kind: 'establish-outpost', unitId: unit.id }, { 'the resource it opens': PTE.outpost })];
   }

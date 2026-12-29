@@ -3032,7 +3032,7 @@ describe('Expedition — Establish Outpost action', () => {
     } as unknown as GameState);
   }
 
-  it('renders the Establish Outpost button when canEstablishOutpost is true', () => {
+  it('renders the Establish Outpost button for an eligible Expedition', () => {
     const state = makeExpeditionState(false);
     const container = new MockElement('div');
     let outpostCalled = false;

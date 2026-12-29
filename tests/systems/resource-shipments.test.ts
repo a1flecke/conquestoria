@@ -26,7 +26,7 @@ import { establishTradeRoute } from '@/systems/trade-route-contract';
 import { getTradeRouteQuote, settleTradeRouteForCiv } from '@/systems/trade-route-economy';
 import { getRouteLegPath, isAtRouteServicePoint } from '@/systems/trade-route-travel';
 import { setMarketProcurementPolicy } from '@/systems/resource-market-offers';
-import { canEstablishOutpost, getCivAvailableResources } from '@/domain/resources/resource-access.queries';
+import { resolveOutpostFounding, getCivAvailableResources } from '@/domain/resources/resource-access.queries';
 import { performEstablishOutpost } from '@/systems/worker-action-system';
 import { allocateFuelForRound } from '@/domain/resources/fuel.commands';
 import { calculateCityYields } from '@/domain/cities/city-yields.queries';
@@ -670,7 +670,8 @@ describe('#1125 engineering passage feasibility', () => {
     const dispatched = executeUnitMove(launch.state, expedition.id, waypoint, moveOptions);
     if (!dispatched.ok) throw new Error(dispatched.reason);
     expect(dispatched.to).toEqual(waypoint);
-    expect(canEstablishOutpost(dispatched.state, expedition.id)).toBe(false);
+    const outpostIntent = { civId: BUYER, unitId: expedition.id };
+    expect(resolveOutpostFounding(dispatched.state, outpostIntent).ok).toBe(false);
     expect(getCivAvailableResources(dispatched.state, BUYER).has(resource)).toBe(false);
 
     const fundedScenario = setMarketProcurementPolicy(dispatched.state, BUYER, { maxUnitPrice: 100, treasuryFloor: protectedGold });
@@ -726,8 +727,10 @@ describe('#1125 engineering passage feasibility', () => {
           const arrived = executeUnitMove(state, expedition.id, outpost, moveOptions);
           if (!arrived.ok) throw new Error(arrived.reason);
           expect(arrived.to).toEqual(outpost);
-          expect(canEstablishOutpost(arrived.state, expedition.id)).toBe(true);
-          state = performEstablishOutpost(arrived.state, expedition.id);
+          expect(resolveOutpostFounding(arrived.state, outpostIntent).ok).toBe(true);
+          const founded = performEstablishOutpost(arrived.state, outpostIntent);
+          if (!founded.ok) throw new Error(founded.reason);
+          state = founded.state;
           expect(state.map.tiles[outpostKey]?.improvementTurnsLeft).toBe(2);
           expect(state.civilizations[BUYER]!.gold).toBe(arrived.state.civilizations[BUYER]!.gold);
         }

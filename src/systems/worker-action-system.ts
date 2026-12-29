@@ -14,13 +14,15 @@ import type {
 import { createRng } from '@/kernel/deterministic-rng';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import {
-  canEstablishOutpost,
   getFortificationPlacement,
   getKnownTileResourceForWorkerAction,
   getWorkerActionBlockerReason,
   getWorkerActionLabel,
   IMPROVEMENT_BUILD_TURNS,
   RESOURCE_OUTPOST_BUILD_TURNS,
+  resolveOutpostFounding,
+  type OutpostFoundingDenial,
+  type OutpostFoundingIntent,
 } from '@/domain/resources';
 import { getRoadBlockerReason, getRoadBuildTurns } from './road-system';
 import { getActiveNationalProjectsForCiv, isCityCenterTile } from '@/domain/cities';
@@ -346,24 +348,15 @@ export function clearCompletedWorkerTasksForRoad(
   return changed ? { ...state, units: nextUnits } : state;
 }
 
-/**
- * Establishes a Resource Outpost on the tile the Expedition stands on and
- * immediately removes the Expedition unit. Used by both human and AI paths.
- *
- * Precondition: canEstablishOutpost(state, unitId) === true.
- * Returns a new GameState (immutable spread-copy).
- */
-export function performEstablishOutpost(state: GameState, unitId: string): GameState {
-  const unit = state.units[unitId];
-  if (!unit) return state;
-  // Re-run the legality check so a stale or direct call cannot claim a tile it may not.
-  if (!canEstablishOutpost(state, unitId)) return state;
-
-  const tileKey = hexKey(unit.position);
-  const existingTile = state.map.tiles[tileKey];
-  if (!existingTile) return state;
-
-  const civId = unit.owner;
+/** Found on the live tile and spend the Expedition together. A refusal leaves both untouched. */
+export function performEstablishOutpost(
+  state: GameState,
+  intent: OutpostFoundingIntent,
+): Result<{ state: GameState }, OutpostFoundingDenial, { state: GameState }> {
+  const eligibility = resolveOutpostFounding(state, intent);
+  if (!eligibility.ok) return { ...eligibility, state };
+  const { tile: existingTile, tileKey } = eligibility;
+  const { civId, unitId } = intent;
 
   const updatedTile = {
     ...existingTile,
@@ -375,7 +368,7 @@ export function performEstablishOutpost(state: GameState, unitId: string): GameS
   };
 
   // The worker is spent building the outpost.
-  return {
+  const next: GameState = {
     ...removeUnits(state, [unitId], { reason: 'consumed' }).state,
     map: {
       ...state.map,
@@ -385,4 +378,5 @@ export function performEstablishOutpost(state: GameState, unitId: string): GameS
       },
     },
   };
+  return { ok: true, state: next };
 }

@@ -1,4 +1,5 @@
 import { requireIndex } from '@/kernel/record-entry';
+import type { Result } from '@/kernel/result';
 import type {
   GameState,
   HexTile,
@@ -188,18 +189,10 @@ export function getCivHappinessFromResources(
   return count;
 }
 
-/**
- * Returns true when an Expedition unit can use "Establish Outpost" at its
- * current position. All conditions must be met:
- *   1. Unit is an Expedition.
- *   2. Tile has a resource and no existing improvement (or an abandoned, ownerless outpost).
- *   3. Civ has researched the tech that enables that resource.
- *   4. Tile is NOT in this civ's city territory (worker path applies there).
- */
 export type OutpostSiteDenial = 'no-resource' | 'improved' | 'claimed' | 'unresearched' | 'city-territory';
 
 /**
- * The one rule for where an Expedition may found an outpost (#1866). `canEstablishOutpost` asks it about the live
+ * The one rule for where an Expedition may found an outpost (#1866). `resolveOutpostFounding` asks it about the live
  * tile; the AI asks it about the tile as its civilization remembers it before sending an expedition, so it never
  * walks one to a site it could not claim (an AI expedition stood on unresearched Battery Minerals for 60+ rounds).
  */
@@ -227,17 +220,37 @@ export function getCityTerritoryKeys(state: Pick<GameState, 'cities'>, cityIds: 
   return new Set(cityIds.flatMap(cityId => state.cities[cityId]?.ownedTiles.map(hexKey) ?? []));
 }
 
-export function canEstablishOutpost(state: GameState, unitId: string): boolean {
+export type OutpostFoundingDenial = OutpostSiteDenial
+  | 'unavailable-expedition'
+  | 'already-acted'
+  | 'unavailable-civ'
+  | 'missing-tile';
+
+export interface OutpostFoundingIntent {
+  readonly civId: string;
+  readonly unitId: string;
+}
+
+export function resolveOutpostFounding(
+  state: GameState,
+  { civId, unitId }: OutpostFoundingIntent,
+): Result<{ tile: HexTile; tileKey: string }, OutpostFoundingDenial> {
   const unit = state.units[unitId];
-  if (!unit || unit.type !== 'expedition' || unit.hasActed || unit.transportId || unit.airBase) return false;
+  if (!unit || unit.owner !== civId || unit.type !== 'expedition' || unit.transportId || unit.airBase
+    || !Number.isFinite(unit.health) || unit.health <= 0) {
+    return { ok: false, reason: 'unavailable-expedition' };
+  }
+  if (unit.hasActed) return { ok: false, reason: 'already-acted' };
+  const civ = state.civilizations[civId];
+  if (!civ || civ.isEliminated) return { ok: false, reason: 'unavailable-civ' };
 
   const tileKey = hexKey(unit.position);
   const tile = state.map.tiles[tileKey];
-  const civ = state.civilizations[unit.owner];
-  if (!tile || !civ || civ.isEliminated) return false;
-  return getOutpostSiteDenial(tile, {
-    civId: unit.owner,
+  if (!tile) return { ok: false, reason: 'missing-tile' };
+  const reason = getOutpostSiteDenial(tile, {
+    civId,
     completedTechs: civ.techState.completed,
     cityTerritoryKeys: getCityTerritoryKeys(state, civ.cities),
-  }, tileKey) === null;
+  }, tileKey);
+  return reason === null ? { ok: true, tile, tileKey } : { ok: false, reason };
 }

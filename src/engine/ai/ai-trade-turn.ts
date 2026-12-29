@@ -1,6 +1,6 @@
 import { establishQuestAwareRoute } from '@/systems/quest-aware-trade-system';
 import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
-import { canEstablishOutpost } from '@/domain/resources';
+import { resolveOutpostFounding } from '@/domain/resources';
 import { performEstablishOutpost } from '@/systems/worker-action-system';
 import { refreshMarketOffers } from '@/systems/resource-market-offers';
 import { setRouteProcurement } from '@/systems/resource-procurement';
@@ -73,10 +73,13 @@ export function establishOutposts(state: GameState, { civId, units }: AITurn): G
   for (const expedition of ownCiv(next, civId).units
     .map(id => next.units[id])
     .filter((unit): unit is Unit =>
-      unit?.type === 'expedition' && !unit.hasActed && !unit.hasMoved)) {
-    if (canEstablishOutpost(next, expedition.id)) {
+      unit?.type === 'expedition' && !unit.hasMoved)) {
+    const intent = { civId, unitId: expedition.id };
+    if (!resolveOutpostFounding(next, intent).ok) continue;
+    const result = performEstablishOutpost(next, intent);
+    if (result.ok) {
       units.claim([expedition.id], 'outpost');
-      next = performEstablishOutpost(next, expedition.id);
+      next = result.state;
     }
   }
   return next;

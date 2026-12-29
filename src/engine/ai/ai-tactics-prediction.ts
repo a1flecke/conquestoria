@@ -296,7 +296,7 @@ export function applyPredictedAction(
       return removeUnits(next, [unit.id], { reason: 'consumed' }).state;
     }
     case 'establish-outpost':
-      return performEstablishOutpost(state, unit.id);
+      return performEstablishOutpost(state, { civId: context.actorId, unitId: unit.id }).state;
     case 'worker-action': {
       const result = applyWorkerAction(state, unit.id, action.action);
       return result.ok ? result.state : state;
