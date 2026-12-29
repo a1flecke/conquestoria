@@ -181,6 +181,10 @@ export function isUnitConcealedFrom(
   return isForestConcealedUnit(state, viewerCivId, unit);
 }
 
+export function isHabitatConcealableBeast(unit: Unit): boolean {
+  return unit.owner === BEAST_OWNER && Boolean(getBeastHabitat(unit.type)?.concealedInHabitat);
+}
+
 /**
  * #2252: true when `state` holds at least one non-transported foreign unit whose concealment
  * relative to `viewerCivId` could change as `viewerCivId`'s own units move (a submarine, beast,
