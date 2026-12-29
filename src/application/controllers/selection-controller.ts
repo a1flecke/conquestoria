@@ -244,6 +244,21 @@ export function createSelectionController(deps: SelectionControllerDeps): Select
 
   function executeAnimatedUnitMove(unitId: string, move: () => ExecuteUnitMoveResult): ExecuteUnitMoveResult {
     const movingUnit = session.getState().units[unitId];
+    // #2460 (M2.1): repeated stale input while this unit is already animating
+    // neither charges movement again nor schedules a second animation.
+    if (renderLoop.hasMovingUnit(unitId)) {
+      const origin = movingUnit ? { q: movingUnit.position.q, r: movingUnit.position.r } : { q: 0, r: 0 };
+      return {
+        ok: false,
+        from: origin,
+        to: origin,
+        path: [],
+        reason: 'already-acted',
+        message: 'Unit is already moving.',
+        revealedTiles: [],
+        discoveredWonders: [],
+      };
+    }
     ceremonies.beginDeferredAction();
     try {
       const moveResult = move();

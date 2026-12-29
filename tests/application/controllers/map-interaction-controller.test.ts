@@ -33,6 +33,11 @@ import {
 import * as airOperations from '@/systems/air-operations-system';
 import { AIR_MISSION_FAILURE_MESSAGES } from '@/systems/air-operations-system';
 import { createEspionageCivState, createSpyFromUnit, setDisguise } from '@/systems/espionage-system';
+import { dispatchPlayerMoveCommand, getAcceptedCommandsForSession } from '@/application/controllers/command-move-dispatch';
+import { dispatchCommand } from '@/engine/commands';
+import { freezePublishedState } from '@/kernel/published-state-freeze';
+import { canonicalHash } from '@/kernel/canonical-serialization';
+import { installKeyboardMapCursor } from '@/adapters/input/keyboard-map-cursor';
 import { createModuleBackedSaveRepository } from '../../helpers/module-backed-save-repository';
 import { panelViews } from '@/adapters/ui/panel-views';
 import { owned, ownedDiplomacy } from '../../helpers/owned-state';
@@ -1109,6 +1114,147 @@ describe('MapInteractionController', () => {
       expect(harness.session.getState()).toBe(next);
       expect(harness.deps.executeMinorCivConquest).not.toHaveBeenCalled();
       expect(executeMoveSpy).not.toHaveBeenCalled();
+    });
+
+    it('#2460 (M2.1): routes pointer tap and keyboard cursor moves through dispatchCommand, refreshes once, blocks stale repeats, and records replayable commands', () => {
+      const state = makeFixture();
+      const unitId = 'm21-walker';
+      placePlayerUnit(state, unitId, { type: 'scout', position: { q: 2, r: 2 }, movementPointsLeft: 3 });
+      const tiles = owned(state, 'map').tiles;
+      tiles['2,2'] = { ...fixtureValue(tiles['2,2']), terrain: 'plains', owner: 'player' };
+      tiles['3,2'] = { ...fixtureValue(tiles['3,2']), terrain: 'plains', owner: 'player' };
+      tiles['4,2'] = { ...fixtureValue(tiles['4,2']), terrain: 'plains', owner: 'player' };
+      makeVisible(state, { q: 2, r: 2 });
+      makeVisible(state, { q: 3, r: 2 });
+      makeVisible(state, { q: 4, r: 2 });
+      for (const [id, unit] of Object.entries(state.units)) {
+        if (id !== unitId && ['2,2', '3,2', '4,2'].includes(hexKey(unit.position))) {
+          delete state.units[id];
+        }
+      }
+
+      const movingIds = new Set<string>();
+      const animateSpy = vi.fn((_u: unknown, _p: unknown, _onDone?: () => void) => {
+        movingIds.add(unitId);
+      });
+      const setSelectedUnitIdSpy = vi.fn();
+      const harness = baseDeps(state);
+      const selectionRenderer = {
+        ...fakeSelectionRenderer(),
+        setSelectedUnitId: setSelectedUnitIdSpy,
+        animateUnitMove: animateSpy,
+        hasMovingUnit: (id: string) => movingIds.has(id),
+      };
+      const selectionController = createSelectionController({
+        focusMap: vi.fn(),
+        session: harness.session,
+        audio: { playCue: vi.fn() },
+        saves: createModuleBackedSaveRepository(),
+        selection: harness.selection,
+        renderLoop: selectionRenderer,
+        bus: harness.deps.bus,
+        uiLayer: document.createElement('div'),
+        panelViews,
+        host: createPanelHost(document.createElement('div')),
+        ceremonies: fakeCeremonies(),
+        getInfoPanel: () => document.getElementById('info-panel'),
+        showNotification: vi.fn(),
+        updateHUD: vi.fn(),
+        clearUnloadState: vi.fn(),
+        getUnitTurnFlow: () => fakeUnitTurnFlow(),
+        foundCityAction: vi.fn(),
+        performWorkerAction: vi.fn(),
+        performPreach: vi.fn(),
+        restAction: vi.fn(),
+        openNetworkIntentPanel: vi.fn(),
+        openUnitStackPicker: vi.fn(),
+        openPirateHeadquartersAssault: vi.fn(),
+        handleEstablishRoute: vi.fn(),
+        executeUpgrade: vi.fn(() => false),
+        ensurePlayerWarState: vi.fn(),
+        scanBeastSightings: vi.fn(),
+        scanSubmarineSightings: vi.fn(),
+        currentCiv: () => fixtureValue(harness.session.getState().civilizations[harness.session.getState().currentPlayer]),
+        advisorSystem: { resetMessage: vi.fn(), check: vi.fn() },
+      });
+      const controller = createMapInteractionController({ ...harness.deps, selectionController });
+      const initialFrozen = freezePublishedState(harness.session.getState());
+      const initialSeq = initialFrozen.commandSequence ?? 0;
+
+      const sessionPublishes: number[] = [];
+      harness.session.subscribe(next => sessionPublishes.push(next.commandSequence ?? 0));
+
+      // 1. Select the unit, then move via pointer tap to (3,2)
+      selectionController.selectUnit(unitId);
+      setSelectedUnitIdSpy.mockClear();
+      sessionPublishes.length = 0;
+
+      controller.handleHexTap({ q: 3, r: 2 });
+
+      expect(harness.session.getState().units[unitId]?.position).toEqual({ q: 3, r: 2 });
+      expect(harness.session.getState().commandSequence).toBe(initialSeq + 1);
+      expect(sessionPublishes).toEqual([initialSeq + 1]);
+      expect(animateSpy).toHaveBeenCalledTimes(1);
+
+      // 2. Repeated stale input while animation is still in flight neither charges movement nor animates twice
+      const mpAfterFirst = harness.session.getState().units[unitId]!.movementPointsLeft;
+      controller.handleHexTap({ q: 4, r: 2 });
+      expect(harness.session.getState().units[unitId]?.position).toEqual({ q: 3, r: 2 });
+      expect(harness.session.getState().units[unitId]?.movementPointsLeft).toBe(mpAfterFirst);
+      expect(harness.session.getState().commandSequence).toBe(initialSeq + 1);
+      expect(animateSpy).toHaveBeenCalledTimes(1);
+
+      // Stale expectedRevision direct dispatch is also rejected without charging or recording
+      const staleDirect = dispatchPlayerMoveCommand(
+        { session: harness.session, bus: harness.deps.bus },
+        { unitId, to: { q: 4, r: 2 }, expectedRevision: { turn: initialFrozen.turn, commandSequence: initialSeq } },
+      );
+      expect(staleDirect.ok).toBe(false);
+      expect(harness.session.getState().commandSequence).toBe(initialSeq + 1);
+
+      // Finish animation and settle focus — selection refreshes once
+      movingIds.delete(unitId);
+      vi.advanceTimersByTime(500);
+      expect(setSelectedUnitIdSpy).toHaveBeenCalledTimes(1);
+      expect(setSelectedUnitIdSpy).toHaveBeenCalledWith(unitId);
+
+      // 3. Keyboard cursor routes Enter into the exact same controller/reducer path to move to (4,2)
+      const cursor = installKeyboardMapCursor({
+        target: document,
+        getState: () => harness.session.getState(),
+        getSelectedUnitId: () => harness.selection.getSelectedUnitId(),
+        getViewCenter: () => ({ q: 3, r: 2 }),
+        isInteractionBlocked: () => false,
+        onCursorChange: () => {},
+        announce: () => {},
+        onTap: coord => controller.handleHexTap(coord),
+      });
+      try {
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      } finally {
+        cursor.dispose();
+      }
+
+      expect(harness.session.getState().units[unitId]?.position).toEqual({ q: 4, r: 2 });
+      expect(harness.session.getState().commandSequence).toBe(initialSeq + 2);
+
+      // 4. Recorded accepted commands replay cleanly against the frozen initial state to the exact live state
+      const recorded = getAcceptedCommandsForSession(harness.session);
+      expect(recorded).toHaveLength(2);
+      expect(recorded[0]!.resultingSequence).toBe(initialSeq + 1);
+      expect(recorded[1]!.resultingSequence).toBe(initialSeq + 2);
+
+      let replayed = initialFrozen;
+      for (const entry of recorded) {
+        const step = dispatchCommand(replayed, entry.command);
+        expect(step.ok).toBe(true);
+        if (!step.ok) return;
+        expect(step.commandSequence).toBe(entry.resultingSequence);
+        replayed = step.state;
+      }
+      expect(canonicalHash(replayed)).toBe(canonicalHash(harness.session.getState()));
     });
   });
 });

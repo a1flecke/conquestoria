@@ -16,7 +16,7 @@
  */
 import type { HexCoord } from '@/kernel/hex';
 import { hexKey, wrapHexCoord } from '@/kernel/hex-utils';
-import { executeUnitMove } from '@/systems/unit-movement-system';
+import { dispatchPlayerMoveCommand } from './command-move-dispatch';
 import { resolveMapTapIntent } from '@/application/map-intents/map-tap-intent';
 import { handleSelectedUnitMovementBlocker } from '@/application/map-intents/selected-unit-movement-feedback';
 import { resolveNaturalWonderAudioFocus } from '@/application/map-intents/natural-wonder-audio-focus';
@@ -175,16 +175,14 @@ export function createMapInteractionController(deps: MapInteractionControllerDep
       }
 
       case 'move': {
-        selectionController.executeAnimatedUnitMove(intent.unitId, () => {
-          const moveResult = executeUnitMove(session.getState(), intent.unitId, intent.coord, {
-            actor: 'player',
-            civId: session.getState().currentPlayer,
-            bus,
-          });
-          if (moveResult.ok) session.commit(moveResult.state);
-          return moveResult;
-        });
-        deps.audio.playCue('tap');
+        const moveResult = selectionController.executeAnimatedUnitMove(intent.unitId, () =>
+          dispatchPlayerMoveCommand({ session, bus }, {
+            unitId: intent.unitId,
+            to: intent.coord,
+          }));
+        if (moveResult.ok) {
+          deps.audio.playCue('tap');
+        }
         return;
       }
 

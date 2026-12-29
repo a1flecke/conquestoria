@@ -22,7 +22,7 @@ import { buildUnitOccupancy, hasHostileUnitAtCoord } from '@/systems/unit-occupa
 import { beginPlayerCityAssaultChoice, describeFailedCityAssault, shouldPromptForPlayerCityCapture } from '@/application/city-assault-flow';
 import { canUnitOccupyCity } from '@/systems/city-capture-system';
 import { buildCombatPresentation, buildCombatSpyIdentifications } from '@/domain/visibility';
-import { executeUnitMove } from '@/systems/unit-movement-system';
+import { dispatchPlayerMoveCommand } from './command-move-dispatch';
 import { getEmbarkedAssaultTarget, detachCargoForEmbarkedAssault } from '@/systems/transport-system';
 import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
 import { emitMinorCivLeagueNotices } from '@/systems/minor-civ-league-presentation';
@@ -42,14 +42,13 @@ export interface PlayerCombatActions {
 export function createPlayerCombatActions(deps: PlayerActionControllerDeps, cross: { ensurePlayerWarState(targetCivId: string): void }): PlayerCombatActions {
   function executeMinorCivConquest(unitId: string, target: HexCoord, minorCivId: string, cityId: string): void {
     const cityName = deps.session.getState().cities[cityId]?.name ?? 'City-State';
-    const movement = deps.selectionController.executeAnimatedUnitMove(unitId, () => executeUnitMove(deps.session.getState(), unitId, target, {
-      actor: 'player',
-      civId: deps.session.getState().currentPlayer,
-      bus: deps.bus,
-      foreignCityEntryId: cityId,
-    }));
+    const movement = deps.selectionController.executeAnimatedUnitMove(unitId, () =>
+      dispatchPlayerMoveCommand({ session: deps.session, bus: deps.bus }, {
+        unitId,
+        to: target,
+        foreignCityEntryId: cityId,
+      }));
     if (!movement.ok) return;
-    deps.session.commit(movement.state);
     const movedUnit = movement.state.units[unitId];
     const stateAfterMove = movedUnit
       ? withUnit(movement.state, { ...movedUnit, movementPointsLeft: 0 })

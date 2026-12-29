@@ -2076,5 +2076,149 @@ describe('#1219 — a unit-vs-unit exchange only starts through the canonical at
       }])).toEqual([]);
     });
   });
+
+  describe('#2460 (M2.1) — root LOC and direct mutation budget ratchets (main.ts & turn-manager.ts)', () => {
+    const projectRoot = resolve(__dirname, '../..');
+    const ratchetScript = resolve(projectRoot, 'scripts/root-budget-ratchet.mjs');
+    const baselinePath = resolve(projectRoot, 'scripts/data/root-budget-baseline.json');
+
+    const runSyntheticRatchet = (opts: {
+      mainSource: string;
+      turnManagerSource: string;
+      baseline: {
+        schemaVersion: number;
+        mainMaxCeiling: number;
+        files: Record<string, { maxLines: number; maxDirectMutations: number }>;
+      };
+      previousBaseline?: {
+        schemaVersion: number;
+        mainMaxCeiling: number;
+        files: Record<string, { maxLines: number; maxDirectMutations: number }>;
+      };
+    }) => {
+      const dir = mkdtempSync(join(tmpdir(), 'root-budget-ratchet-'));
+      try {
+        mkdirSync(join(dir, 'src/engine/turn'), { recursive: true });
+        mkdirSync(join(dir, 'scripts/data'), { recursive: true });
+        writeFileSync(join(dir, 'src/main.ts'), opts.mainSource);
+        writeFileSync(join(dir, 'src/engine/turn/turn-manager.ts'), opts.turnManagerSource);
+        writeFileSync(join(dir, 'scripts/data/root-budget-baseline.json'), JSON.stringify(opts.baseline, null, 2));
+        const args = [ratchetScript, 'check', '--root', dir];
+        if (opts.previousBaseline) {
+          const prevPath = join(dir, 'previous-baseline.json');
+          writeFileSync(prevPath, JSON.stringify(opts.previousBaseline, null, 2));
+          args.push('--previous', prevPath);
+        }
+        return spawnSync(process.execPath, args, { encoding: 'utf8' });
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    };
+
+    const sampleMain = 'export const a = 1;\nstate.units[id] = next;\nsession.commit(next);\n';
+    const sampleTurnManager = 'export const b = 1;\nstate.cities[id].productionQueue.push("w");\n';
+    const matchingBaseline = {
+      schemaVersion: 1,
+      mainMaxCeiling: 600,
+      files: {
+        'src/main.ts': { maxLines: 3, maxDirectMutations: 2 },
+        'src/engine/turn/turn-manager.ts': { maxLines: 2, maxDirectMutations: 1 },
+      },
+    };
+
+    it('matches the checked-in root budget baseline with main.ts locked well below 600 LOC and 0 direct mutations', () => {
+      const baseline = JSON.parse(readFileSync(baselinePath, 'utf8')) as {
+        schemaVersion: number;
+        mainMaxCeiling: number;
+        files: Record<string, { maxLines: number; maxDirectMutations: number }>;
+      };
+      expect(baseline.schemaVersion).toBe(1);
+      expect(baseline.mainMaxCeiling).toBeLessThanOrEqual(600);
+      expect(baseline.files['src/main.ts']?.maxLines).toBeLessThanOrEqual(150);
+      expect(baseline.files['src/main.ts']?.maxDirectMutations).toBe(0);
+      expect(baseline.files['src/engine/turn/turn-manager.ts']?.maxDirectMutations).toBe(0);
+
+      const result = spawnSync(process.execPath, [ratchetScript, 'check'], { encoding: 'utf8' });
+      expect(result.status, result.stderr || result.stdout).toBe(0);
+    });
+
+    it('passes when measured LOC and direct mutations match the baseline exactly', () => {
+      const result = runSyntheticRatchet({
+        mainSource: sampleMain,
+        turnManagerSource: sampleTurnManager,
+        baseline: matchingBaseline,
+        previousBaseline: matchingBaseline,
+      });
+      expect(result.status, result.stderr || result.stdout).toBe(0);
+    });
+
+    it('fails on a deliberate LOC increase in main.ts or turn-manager.ts', () => {
+      const result = runSyntheticRatchet({
+        mainSource: `${sampleMain}export const extra = 2;\n`,
+        turnManagerSource: `${sampleTurnManager}export const extra = 2;\n`,
+        baseline: matchingBaseline,
+        previousBaseline: matchingBaseline,
+      });
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain('src/main.ts: LOC increased to 4');
+      expect(result.stderr).toContain('src/engine/turn/turn-manager.ts: LOC increased to 3');
+    });
+
+    it('fails on a deliberate direct gameplay mutation increase in main.ts or turn-manager.ts', () => {
+      const result = runSyntheticRatchet({
+        mainSource: 'state.turn += 1;\nstate.units[id] = next;\nsession.commit(next);\n',
+        turnManagerSource: 'delete state.units[id];\nstate.cities[id].productionQueue.push("w");\n',
+        baseline: matchingBaseline,
+        previousBaseline: matchingBaseline,
+      });
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain('src/main.ts: directMutations increased to 3');
+      expect(result.stderr).toContain('src/engine/turn/turn-manager.ts: directMutations increased to 2');
+    });
+
+    it('fails when the checked-in baseline raises maxLines or maxDirectMutations against the merge base', () => {
+      const raised = {
+        schemaVersion: 1,
+        mainMaxCeiling: 600,
+        files: {
+          'src/main.ts': { maxLines: 4, maxDirectMutations: 3 },
+          'src/engine/turn/turn-manager.ts': { maxLines: 2, maxDirectMutations: 1 },
+        },
+      };
+      const result = runSyntheticRatchet({
+        mainSource: `${sampleMain}state.turn += 1;\n`,
+        turnManagerSource: sampleTurnManager,
+        baseline: raised,
+        previousBaseline: matchingBaseline,
+      });
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain('src/main.ts: maxLines increased from 3 to 4 against merge base');
+      expect(result.stderr).toContain('src/main.ts: maxDirectMutations increased from 2 to 3 against merge base');
+    });
+
+    it('independently fails on a deliberate LOC decrease until the baseline is tightened', () => {
+      const result = runSyntheticRatchet({
+        mainSource: 'state.units[id] = next;\nsession.commit(next);\n',
+        turnManagerSource: 'state.cities[id].productionQueue.push("w");\n',
+        baseline: matchingBaseline,
+        previousBaseline: matchingBaseline,
+      });
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain('src/main.ts: LOC decreased to 2');
+      expect(result.stderr).toContain('src/engine/turn/turn-manager.ts: LOC decreased to 1');
+    });
+
+    it('independently fails on a deliberate direct mutation decrease until the baseline is tightened', () => {
+      const result = runSyntheticRatchet({
+        mainSource: 'export const a = 1;\nexport const c = 2;\nsession.commit(next);\n',
+        turnManagerSource: 'export const b = 1;\nexport const d = 2;\n',
+        baseline: matchingBaseline,
+        previousBaseline: matchingBaseline,
+      });
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain('src/main.ts: directMutations decreased to 1');
+      expect(result.stderr).toContain('src/engine/turn/turn-manager.ts: directMutations decreased to 0');
+    });
+  });
 });
 

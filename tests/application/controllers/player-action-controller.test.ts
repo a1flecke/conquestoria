@@ -23,6 +23,7 @@ import {
   createPlayerActionController,
   type PlayerActionControllerDeps,
 } from '@/application/controllers/player-action-controller';
+import { getAcceptedCommandsForSession } from '@/application/controllers/command-move-dispatch';
 import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 
 function fakeFailedMove(message: string): ExecuteUnitMoveResult {
@@ -1239,5 +1240,62 @@ describe('#910 vassal war ownership', () => {
     capturedActions[2]!.onClick(); // Interrogate
 
     expect(deps.session.getState()).toBe(next);
+  });
+
+  it('#2460 (M2.1): executeMinorCivConquest dispatches its entry move through the pure command reducer and records it', () => {
+    const { state } = makeFixture('m21-minor-conquest-command');
+    const minorEntry = Object.entries(state.minorCivs).find(([, mc]) => !mc.isDestroyed && state.cities[mc.cityId]);
+    expect(minorEntry).toBeDefined();
+    const [minorCivId, minorCiv] = minorEntry!;
+    const minorCity = state.cities[minorCiv.cityId]!;
+    // Place an adjacent warrior and ensure minor city is undefended and at war
+    const adj = Object.values(state.map.tiles).find(
+      t =>
+        t.terrain !== 'ocean'
+        && t.terrain !== 'coast'
+        && t.terrain !== 'mountain'
+        && Math.max(
+          Math.abs(t.coord.q - minorCity.position.q),
+          Math.abs(t.coord.r - minorCity.position.r),
+          Math.abs((t.coord.q + t.coord.r) - (minorCity.position.q + minorCity.position.r)),
+        ) === 1,
+    )!;
+    for (const [uid, u] of Object.entries(state.units)) {
+      if (hexKey(u.position) === hexKey(minorCity.position) || hexKey(u.position) === hexKey(adj.coord)) {
+        delete state.units[uid];
+      }
+    }
+    placeUnit(state, 'warrior', 'm21-conqueror', adj.coord, { movementPointsLeft: 2 });
+    const playerCiv = state.civilizations.player!;
+    const readyState = {
+      ...state,
+      civilizations: {
+        ...state.civilizations,
+        player: {
+          ...playerCiv,
+          diplomacy: {
+            ...playerCiv.diplomacy,
+            atWarWith: [...playerCiv.diplomacy.atWarWith, minorCivId],
+          },
+        },
+      },
+    };
+
+    const { deps, controller } = build(readyState);
+    const startSeq = deps.session.getState().commandSequence ?? 0;
+
+    controller.executeMinorCivConquest('m21-conqueror', minorCity.position, minorCivId, minorCity.id);
+
+    const recorded = getAcceptedCommandsForSession(deps.session);
+    expect(recorded).toHaveLength(1);
+    expect(recorded[0]!.command).toMatchObject({
+      type: 'unit:move',
+      actor: { kind: 'human', civId: 'player' },
+      unitId: 'm21-conqueror',
+      to: minorCity.position,
+      foreignCityEntryId: minorCity.id,
+    });
+    expect(recorded[0]!.resultingSequence).toBe(startSeq + 1);
+    expect(deps.session.getState().units['m21-conqueror']?.position).toEqual(minorCity.position);
   });
 });

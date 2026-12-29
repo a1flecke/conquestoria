@@ -2,8 +2,9 @@ import ts from 'typescript';
 import { adapterGroupsOf, layersOf } from '../../architecture/layers.mjs';
 import { sourcePath } from './source-ast.mjs';
 
-// #2056 B6: an adapter draws and reports input. It may read the game through domain and engine functions, but a function
-// that hands back a new game state is a command or a repair: call it from a src/application controller or view-model.
+// #2056 B6 + #2460 M2.1: adapters and the composition root (`src/main.ts`) draw, wire, and report input.
+// They may read the game through read-only domain/engine queries, but a function that hands back a new
+// game state is a gameplay mutator/command: call it from a src/application controller or pure command reducer.
 const COMMAND_LAYERS = new Set(['domain', 'engine']);
 const STATE_MARKERS = ['civilizations', 'units', 'cities', 'map', 'turn', 'currentPlayer'];
 
@@ -12,11 +13,12 @@ export const adapterCommands = {
     type: 'problem',
     schema: [],
     messages: {
-      command: '{{name}} returns a new game state. Adapters do not call commands: move this call behind src/application (#2056).',
+      command: '{{name}} returns a new game state. Adapters and src/main.ts do not import direct mutators: route this call behind src/application (#2056, #2460).',
     },
   },
   create(context) {
-    if (!adapterGroupsOf(sourcePath(context)).length) return {};
+    const relPath = sourcePath(context);
+    if (!adapterGroupsOf(relPath).length && relPath !== 'src/main.ts') return {};
     const { program, esTreeNodeToTSNodeMap } = context.sourceCode.parserServices;
     const checker = program.getTypeChecker();
 

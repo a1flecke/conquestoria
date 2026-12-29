@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "mainMaxCeiling": 600,
+  "files": {
+    "src/main.ts": {
+      "maxLines": 143,
+      "maxDirectMutations": 0
+    },
+    "src/engine/turn/turn-manager.ts": {
+      "maxLines": 20,
+      "maxDirectMutations": 0
+    }
+  }
+}
