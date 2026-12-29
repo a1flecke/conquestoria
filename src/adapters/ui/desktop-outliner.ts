@@ -177,6 +177,7 @@ function createOutlinerRow(
 export function createDesktopOutliner(callbacks: DesktopOutlinerCallbacks): DesktopOutliner {
   let currentFilter: DesktopOutlinerFilter = 'attention';
   let lastState: OutlinerGameState | undefined;
+  let renderGeneration = 0;
 
   const aside = document.createElement('aside');
   aside.id = 'desktop-outliner';
@@ -246,9 +247,12 @@ export function createDesktopOutliner(callbacks: DesktopOutlinerCallbacks): Desk
   }
 
   function render(state: OutlinerGameState): void {
+    const generation = ++renderGeneration;
     lastState = state;
     const model = buildDesktopOutlinerModel(state, state.currentPlayer, currentFilter);
     syncFilterButtons(model);
+    const isLiveControl = (control: HTMLElement): boolean =>
+      !aside.hidden && renderGeneration === generation && body.contains(control);
 
     const fragment = document.createDocumentFragment();
 
@@ -267,7 +271,10 @@ export function createDesktopOutliner(callbacks: DesktopOutlinerCallbacks): Desk
           `${city.name} (Pop ${city.population})`,
           city.statusText,
           city.needsAttention,
-          () => callbacks.onSelectCity(city.id, city.position),
+          () => {
+            if (!isLiveControl(row)) return;
+            callbacks.onSelectCity(city.id, city.position);
+          },
         );
         row.dataset.outlinerCityId = city.id;
         section.appendChild(row);
@@ -290,7 +297,10 @@ export function createDesktopOutliner(callbacks: DesktopOutlinerCallbacks): Desk
           unit.name,
           unit.statusText,
           unit.needsAttention,
-          () => callbacks.onSelectUnit(unit.id, unit.position),
+          () => {
+            if (!isLiveControl(row)) return;
+            callbacks.onSelectUnit(unit.id, unit.position);
+          },
         );
         row.dataset.outlinerUnitId = unit.id;
         section.appendChild(row);
@@ -310,7 +320,10 @@ export function createDesktopOutliner(callbacks: DesktopOutlinerCallbacks): Desk
 
       if (currentFilter === 'attention' && (model.totalCityCount > 0 || model.totalUnitCount > 0)) {
         const showAll = createGameButton('Show All', 'secondary');
-        showAll.addEventListener('click', () => setFilter('all'));
+        showAll.addEventListener('click', () => {
+          if (!isLiveControl(showAll)) return;
+          setFilter('all');
+        });
         empty.appendChild(showAll);
       }
       fragment.appendChild(empty);

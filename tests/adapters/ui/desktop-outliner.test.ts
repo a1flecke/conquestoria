@@ -248,4 +248,27 @@ describe('desktop-outliner', () => {
     expect(onVisibilityChange).toHaveBeenCalledTimes(1);
     expect(outliner.element.textContent).toContain('Thebes');
   });
+
+  it('ignores retained row clicks after rerender or close', () => {
+    const { state, p2 } = buildFixtureState();
+    const onSelectCity = vi.fn();
+    const onSelectUnit = vi.fn();
+    const outliner = createDesktopOutliner({ onSelectCity, onSelectUnit });
+    document.body.appendChild(outliner.element);
+
+    outliner.open(state);
+    const staleCityBtn = outliner.element.querySelector<HTMLButtonElement>('[data-outliner-city-id="city-rome-idle"]')!;
+    const staleUnitBtn = outliner.element.querySelector<HTMLButtonElement>('[data-outliner-unit-id="unit-p1-ready"]')!;
+
+    outliner.render({ ...state, currentPlayer: p2 });
+    staleCityBtn.click();
+    staleUnitBtn.click();
+    expect(onSelectCity).not.toHaveBeenCalled();
+    expect(onSelectUnit).not.toHaveBeenCalled();
+
+    const p2CityBtn = outliner.element.querySelector<HTMLButtonElement>('[data-outliner-city-id="city-egypt-secret"]')!;
+    outliner.close();
+    p2CityBtn.click();
+    expect(onSelectCity).not.toHaveBeenCalled();
+  });
 });

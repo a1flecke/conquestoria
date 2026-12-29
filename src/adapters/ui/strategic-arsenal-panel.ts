@@ -7,6 +7,7 @@ export function createStrategicArsenalPanel(
   presentation: StrategicArsenalSummaryPresentation,
   onClose: () => void,
 ): HTMLElement {
+  container.querySelector('#strategic-arsenal-panel')?.remove();
   document.getElementById('strategic-arsenal-panel')?.remove();
 
   const panel = document.createElement('div');
@@ -17,12 +18,18 @@ export function createStrategicArsenalPanel(
   card.style.cssText = 'max-width:440px;width:100%;background:rgba(30,18,16,0.98);border:1px solid rgba(200,60,40,0.4);border-radius:18px;padding:20px;color:#f5e7c9;';
   panel.appendChild(card);
 
+  type ArsenalPanelState = 'active' | 'closed';
+  let panelState: ArsenalPanelState = 'active';
+  let wasConnected = false;
+  const isMounted = (): boolean => (wasConnected ? panel.isConnected : container.contains(panel));
   const closeButton = createGameButton('✕', 'close');
   closeButton.setAttribute('aria-label', 'Close');
   closeButton.style.cssText += 'float:right;font-size:20px;';
   closeButton.addEventListener('click', () => {
-    onClose();
+    if (panelState !== 'active' || !isMounted()) return;
+    panelState = 'closed';
     panel.remove();
+    onClose();
   });
   card.appendChild(closeButton);
 
@@ -86,5 +93,6 @@ export function createStrategicArsenalPanel(
 
   markModal(panel, { cancel: closeButton, initialFocus: closeButton });
   container.appendChild(panel);
+  wasConnected = panel.isConnected;
   return panel;
 }

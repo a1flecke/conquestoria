@@ -118,4 +118,16 @@ describe('createPlaytestExportButton (#1244)', () => {
     expect(firstStatus.hidden).toBe(true);
     expect(firstStatus.textContent).toBe('');
   });
+
+  it('ignores clicks on a replaced or detached export button without invoking onExport', () => {
+    const container = document.createElement('div');
+    const staleExport = vi.fn(async () => ({ status: 'success' as const }));
+    createPlaytestExportButton(container, { onExport: staleExport });
+    const staleButton = container.querySelector('button')!;
+
+    createPlaytestExportButton(container, { onExport: async () => ({ status: 'success' }) });
+    staleButton.click();
+
+    expect(staleExport).not.toHaveBeenCalled();
+  });
 });

@@ -46,4 +46,35 @@ describe('createStrategicArsenalPanel (#545 MR4)', () => {
     expect(bar.getAttribute('aria-valuenow')).toBe('2');
     expect(bar.getAttribute('aria-valuemax')).toBe('4');
   });
+
+  it('deduplicates, fires onClose once, and ignores retained close controls after replacement', () => {
+    const container = document.createElement('div');
+    const onClose = vi.fn();
+    const first = createStrategicArsenalPanel(
+      container,
+      { arsenalCount: 1, arsenalCapacity: 3, platforms: [], strikesReceivedFromCivIds: [], activeArmsControlCap: null },
+      onClose,
+    );
+    const firstClose = first.querySelector<HTMLButtonElement>('[aria-label="Close"]')!;
+    firstClose.click();
+    firstClose.click();
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    const staleClose = vi.fn();
+    const stale = createStrategicArsenalPanel(
+      container,
+      { arsenalCount: 1, arsenalCapacity: 3, platforms: [], strikesReceivedFromCivIds: [], activeArmsControlCap: null },
+      staleClose,
+    );
+    const staleBtn = stale.querySelector<HTMLButtonElement>('[aria-label="Close"]')!;
+    createStrategicArsenalPanel(
+      container,
+      { arsenalCount: 2, arsenalCapacity: 3, platforms: [], strikesReceivedFromCivIds: [], activeArmsControlCap: null },
+      vi.fn(),
+    );
+
+    expect(container.querySelectorAll('#strategic-arsenal-panel')).toHaveLength(1);
+    staleBtn.click();
+    expect(staleClose).not.toHaveBeenCalled();
+  });
 });

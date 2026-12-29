@@ -27,7 +27,7 @@ export function createPlaytestExportButton(
   let exportState: ExportButtonState = 'idle';
 
   button.addEventListener('click', () => {
-    if (exportState !== 'idle') return;
+    if (exportState !== 'idle' || wrapper.parentNode !== container) return;
     exportState = 'exporting';
     button.disabled = true;
     button.setAttribute('aria-busy', 'true');

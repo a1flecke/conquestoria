@@ -830,4 +830,35 @@ describe('wonder-panel', () => {
       expect(btn.style.color, `${btn.textContent} color`).not.toBe('');
     }
   });
+
+  it('deduplicates, fires onClose once, and ignores retained start/close controls after close or replacement', () => {
+    const { container, state } = makeWonderPanelFixture();
+    owned(state.legendaryWonderProjects, 'oracle-of-delphi').phase = 'ready_to_build';
+    const onClose = vi.fn();
+    const onStartBuild = vi.fn();
+    const first = createWonderPanel(container, state, 'city-river', { onStartBuild, onClose });
+    const topClose = first.querySelector<HTMLButtonElement>('[data-wonder-panel-close="top"]')!;
+    const bottomClose = first.querySelector<HTMLButtonElement>('[data-wonder-panel-close="bottom"]')!;
+    const startBtn = first.querySelector<HTMLButtonElement>('[data-wonder-start-target="oracle-of-delphi"]')!;
+
+    topClose.click();
+    bottomClose.click();
+    first.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    startBtn.click();
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onStartBuild).not.toHaveBeenCalled();
+
+    const staleClose = vi.fn();
+    const staleStart = vi.fn();
+    const stalePanel = createWonderPanel(container, state, 'city-river', { onStartBuild: staleStart, onClose: staleClose });
+    const staleCloseBtn = stalePanel.querySelector<HTMLButtonElement>('[data-wonder-panel-close="top"]')!;
+    const staleStartBtn = stalePanel.querySelector<HTMLButtonElement>('[data-wonder-start-target="oracle-of-delphi"]')!;
+    createWonderPanel(container, state, 'city-river', { onStartBuild: vi.fn(), onClose: vi.fn() });
+
+    expect(container.querySelectorAll('#wonder-panel')).toHaveLength(1);
+    staleCloseBtn.click();
+    staleStartBtn.click();
+    expect(staleClose).not.toHaveBeenCalled();
+    expect(staleStart).not.toHaveBeenCalled();
+  });
 });

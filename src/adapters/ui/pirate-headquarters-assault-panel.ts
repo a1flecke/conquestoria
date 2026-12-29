@@ -17,6 +17,7 @@ export function createPirateHeadquartersAssaultPanel(
   callbacks: PirateHeadquartersAssaultPanelCallbacks,
 ): HTMLElement {
   container.querySelector('#pirate-headquarters-assault-panel')?.remove();
+  document.getElementById('pirate-headquarters-assault-panel')?.remove();
   const panel = document.createElement('section');
   panel.id = 'pirate-headquarters-assault-panel';
   panel.setAttribute('role', 'dialog');
@@ -57,20 +58,22 @@ export function createPirateHeadquartersAssaultPanel(
   actions.style.cssText = 'display:flex;justify-content:flex-end;gap:10px;margin-top:16px;';
   type AssaultDecisionState = 'active' | 'resolved';
   let decisionState: AssaultDecisionState = 'active';
+  let wasConnected = false;
+  const isMounted = (): boolean => (wasConnected ? panel.isConnected : container.contains(panel));
   const cancel = createGameButton('Cancel', 'ghost');
   cancel.setAttribute('aria-label', 'Cancel pirate assault');
   const confirm = createGameButton('Confirm assault', 'danger');
   confirm.dataset.action = 'confirm-pirate-assault';
   confirm.disabled = !preview.available;
   cancel.addEventListener('click', () => {
-    if (decisionState !== 'active') return;
+    if (decisionState !== 'active' || !isMounted()) return;
     decisionState = 'resolved';
     cancel.disabled = true;
     confirm.disabled = true;
     callbacks.onCancel();
   });
   confirm.addEventListener('click', () => {
-    if (decisionState !== 'active' || !preview.available) return;
+    if (decisionState !== 'active' || !preview.available || !isMounted()) return;
     decisionState = 'resolved';
     cancel.disabled = true;
     confirm.disabled = true;
@@ -82,5 +85,6 @@ export function createPirateHeadquartersAssaultPanel(
   panel.appendChild(card);
   markModal(panel, { cancel, initialFocus: cancel });
   container.appendChild(panel);
+  wasConnected = panel.isConnected;
   return panel;
 }

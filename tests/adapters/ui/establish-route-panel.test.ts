@@ -552,4 +552,24 @@ describe('openEstablishRoutePanel (#1500 MR03)', () => {
     const confirm = Array.from(panel.querySelectorAll('button')).find(button => button.textContent === 'Confirm')!;
     expect(confirm.disabled).toBe(true);
   });
+
+  it('deduplicates document-wide and ignores retained confirm clicks after removal or replacement', () => {
+    const staleEstablish = vi.fn();
+    openEstablishRoutePanel(container, makeState(), 'trader-1', staleEstablish);
+    const firstPanel = document.getElementById('establish-route-panel')!;
+    const target = firstPanel.querySelector<HTMLElement>('[data-destination-city="beta-city"]')!;
+    target.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    const staleConfirm = Array.from(firstPanel.querySelectorAll('button')).find(button => button.textContent === 'Confirm')!;
+
+    const secondContainer = document.createElement('div');
+    document.body.appendChild(secondContainer);
+    try {
+      openEstablishRoutePanel(secondContainer, makeState(), 'trader-1', vi.fn());
+      expect(document.querySelectorAll('#establish-route-panel')).toHaveLength(1);
+      staleConfirm.click();
+      expect(staleEstablish).not.toHaveBeenCalled();
+    } finally {
+      secondContainer.remove();
+    }
+  });
 });
