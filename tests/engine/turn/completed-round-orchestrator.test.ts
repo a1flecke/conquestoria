@@ -3,6 +3,7 @@ import type { GameState } from '@/core/types';
 import { describe, expect, it, vi } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import { EventBus } from '@/kernel/event-bus';
+import { GameEventBuffer } from '@/engine/turn/game-event-buffer';
 import { runCompletedRound } from '@/engine/turn/completed-round-orchestrator';
 import { GameStateInvariantError } from '@/engine/state-invariants';
 import { eliminateCivilization } from '@/systems/civilization-elimination-system';
@@ -234,5 +235,34 @@ describe('runCompletedRound', () => {
     });
     expect(failed.ok).toBe(false);
     expect(failed.state.commandSequence).toBe(0);
+  });
+
+  it('#2460: GameEventBuffer collects enqueued command events and discards every buffered event when a round fails', () => {
+    const state = createNewGame(undefined, 'round-buffer-discard', 'small');
+    const targetBus = new EventBus();
+    const observed: string[] = [];
+    targetBus.on('turn:start', () => observed.push('turn:start'));
+    targetBus.on('turn:end', () => observed.push('turn:end'));
+
+    let capturedBuffer: GameEventBuffer | undefined;
+    const failed = runCompletedRound(state, targetBus, {
+      improvements: (current, bus) => {
+        bus.emit('turn:start', { turn: current.turn, playerId: 'player' });
+        if (bus instanceof GameEventBuffer) {
+          bus.enqueue([{ type: 'turn:end', data: { turn: current.turn, playerId: 'player' } }]);
+          capturedBuffer = bus;
+        }
+        return current;
+      },
+      majors: () => { throw new Error('phase failure'); },
+      world: current => current,
+    });
+
+    expect(failed.ok).toBe(false);
+    expect(capturedBuffer?.isDiscarded).toBe(true);
+    expect(capturedBuffer?.size).toBe(0);
+    expect(capturedBuffer?.drain()).toEqual([]);
+    capturedBuffer?.commitTo(targetBus);
+    expect(observed).toEqual([]);
   });
 });

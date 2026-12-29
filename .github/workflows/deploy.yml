@@ -380,6 +380,18 @@ jobs:
             node scripts/maintainability-audit.mjs --source-size-check
           fi
 
+      - name: Check root LOC and direct mutation budgets (#2460)
+        if: matrix.shard == 1
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ -n "$BASE_SHA" ] && git cat-file -e "$BASE_SHA:scripts/data/root-budget-baseline.json" 2>/dev/null; then
+            git show "$BASE_SHA:scripts/data/root-budget-baseline.json" > "$RUNNER_TEMP/root-budget-base.json"
+            node scripts/root-budget-ratchet.mjs check --previous "$RUNNER_TEMP/root-budget-base.json"
+          else
+            node scripts/root-budget-ratchet.mjs check
+          fi
+
       - name: Run hook tests
         env:
           HOOK_TEST_SHARD: ${{ matrix.shard }}/2

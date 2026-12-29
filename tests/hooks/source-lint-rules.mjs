@@ -307,11 +307,15 @@ const adapterCommandCases = [
   ['a re-export', "export { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';"],
 ];
 
-test('adapters may not import a function that returns a new game state', async () => {
+test('adapters and src/main.ts may not import a function that returns a new game state', async () => {
   for (const [name, code] of adapterCommandCases) {
     assert.ok((await ruleIds(code, 'src/adapters/ui/city-grid.ts')).includes('conquestoria/adapter-commands'), name);
+    assert.ok((await ruleIds(code, 'src/main.ts')).includes('conquestoria/adapter-commands'), `${name}, in main`);
     assert.ok(!(await ruleIds(code, 'src/application/scenario-loader.ts')).includes('conquestoria/adapter-commands'), `${name}, in app`);
   }
+  const directMoveMutator = "import { executeUnitMove } from '@/systems/unit-movement-system'; export const go = executeUnitMove;";
+  assert.ok((await ruleIds(directMoveMutator, 'src/adapters/ui/city-grid.ts')).includes('conquestoria/adapter-commands'), 'executeUnitMove in UI');
+  assert.ok((await ruleIds(directMoveMutator, 'src/main.ts')).includes('conquestoria/adapter-commands'), 'executeUnitMove in main');
   const allowed = [
     "import { getVisibility } from '@/domain/visibility'; export const read = getVisibility;",
     "import type { createNewGame } from '@/engine/setup/game-state'; export type Make = typeof createNewGame;",
@@ -319,6 +323,7 @@ test('adapters may not import a function that returns a new game state', async (
   ];
   for (const code of allowed) {
     assert.ok(!(await ruleIds(code, 'src/adapters/ui/city-grid.ts')).includes('conquestoria/adapter-commands'), code);
+    assert.ok(!(await ruleIds(code, 'src/main.ts')).includes('conquestoria/adapter-commands'), `${code}, in main`);
   }
 });
 
