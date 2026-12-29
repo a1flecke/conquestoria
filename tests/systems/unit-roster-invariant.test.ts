@@ -19,7 +19,7 @@ import { spawnGeneralForCiv } from '@/systems/great-general-system';
 import { GENERAL_DEFINITIONS } from '@/systems/great-general-definitions';
 import { loadUnitOntoTransport, unloadUnitFromTransport } from '@/systems/transport-system';
 import { visitVillage } from '@/systems/village-system';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { hexKey } from '@/kernel/hex-utils';
 import { assertUnitRosters } from '../helpers/save-state-invariants';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';

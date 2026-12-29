@@ -19,7 +19,7 @@ import {
 } from '@/systems/transport-system';
 import { assertAirBaseIntegrity, assertCargoReciprocity } from '../helpers/save-state-invariants';
 import { commitTreatyAgreement, breakTreaty } from '@/systems/diplomacy-treaties';
-import { canClaimTile } from '@/systems/city-territory-system';
+import { canClaimTile } from '@/domain/cities/territory-claims.queries';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 function tile(coord: HexCoord, terrain: HexTile['terrain'] = 'grassland', owner: string | null = null): Draft<HexTile> {

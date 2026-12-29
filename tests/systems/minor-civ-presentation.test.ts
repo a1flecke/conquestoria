@@ -1,7 +1,7 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createHotSeatGame, createNewGame } from '@/engine/setup/game-state';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { hexKey } from '@/kernel/hex-utils';
 import {
   formatMinorCivEventMessageForPlayer,

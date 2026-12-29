@@ -28,11 +28,11 @@ import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { addGoldBonuses } from '@/engine/turn/round-phases/per-civ/gold-bonuses';
 import type { CivTurn } from '@/engine/turn/round-phases/per-civ/types';
 import { resolveCivDefinition } from '@/domain/civs/civ-registry.queries';
-import { getEmpireFlatTechYields } from '@/systems/tech-yield-system';
+import { getEmpireFlatTechYields } from '@/domain/cities/tech-yields.queries';
 import { rushBuyActiveProduction } from '@/systems/rush-buy-system';
-import { calculateProjectedCityYields } from '@/systems/city-work-system';
-import * as cityWorkSystem from '@/systems/city-work-system';
-import { foundCity } from '@/systems/city-system';
+import { calculateProjectedCityYields } from '@/domain/cities/city-output.queries';
+import * as cityOutput from '@/domain/cities/city-output.queries';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { hexKey } from '@/kernel/hex-utils';
 import { getMajorCivBlockadeCityIds } from '@/systems/blockade-system';
@@ -221,8 +221,8 @@ describe('economy maintenance', () => {
     const state = makeState();
     addUnits(state, 3);
     let calls = 0;
-    const orig = cityWorkSystem.calculateProjectedCityYields;
-    const spy = vi.spyOn(cityWorkSystem, 'calculateProjectedCityYields').mockImplementation((...args) => {
+    const orig = cityOutput.calculateProjectedCityYields;
+    const spy = vi.spyOn(cityOutput, 'calculateProjectedCityYields').mockImplementation((...args) => {
       calls += 1;
       return orig(...args);
     });
@@ -239,8 +239,8 @@ describe('economy maintenance', () => {
     const state = makeState();
     addUnits(state, 3);
     let calls = 0;
-    const orig = cityWorkSystem.calculateProjectedCityYields;
-    const spy = vi.spyOn(cityWorkSystem, 'calculateProjectedCityYields').mockImplementation((...args) => {
+    const orig = cityOutput.calculateProjectedCityYields;
+    const spy = vi.spyOn(cityOutput, 'calculateProjectedCityYields').mockImplementation((...args) => {
       calls += 1;
       return orig(...args);
     });

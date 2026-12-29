@@ -1,9 +1,7 @@
 import { draftOf } from '@/kernel/immutability';
 import type { City, GameState } from '@/core/types';
-import { foundCity } from '@/systems/city-system';
+import { collectUsedCityNames, foundCity, recalculateTerritory } from '@/domain/cities';
 import { resolveCivDefinition, withCity, withMajorCiv } from '@/domain/civs';
-import { collectUsedCityNames } from '@/systems/city-name-system';
-import { recalculateTerritory } from '@/systems/city-territory-system';
 import { initializeLegendaryWonderProjectsForCity } from '@/systems/legendary-wonder-system';
 import { hexKey } from '@/kernel/hex-utils';
 import { ScenarioError, type CityStep } from '@/engine/setup/scenario-types';

@@ -1,5 +1,5 @@
 import type { AIStrategicRole } from '@/core/types/ai';
-import { getTrainableUnitsForCiv } from '@/systems/city-availability';
+import { getTrainableUnitsForCiv } from '@/domain/cities';
 import { getAIStrategicRoles } from '@/systems/unit-strategic-roles';
 import { hasServiceableShortage } from './ai-demand-reach';
 import type { AIForceDemand } from './ai-unit-assignment';

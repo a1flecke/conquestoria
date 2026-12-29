@@ -1,8 +1,9 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
-import { foundCity } from '@/systems/city-system';
-import { getIdleCityIds, needsResearchChoice } from '@/systems/planning-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
+import { getIdleCityIds } from '@/domain/cities/idle-cities.queries';
+import { needsResearchChoice } from '@/domain/cities/research-queue.queries';
 import { owned } from '../helpers/owned-state';
 
 describe('end-turn gating', () => {

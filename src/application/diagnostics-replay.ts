@@ -6,7 +6,7 @@
  */
 import { EventBus } from '@/kernel/event-bus';
 import { processTurn } from '@/engine/turn/turn-manager';
-import { enqueueCityProduction, enqueueResearch } from '@/systems/planning-system';
+import { enqueueCityProduction, enqueueResearch } from '@/domain/cities';
 import { executeUnitMove } from '@/systems/unit-movement-system';
 import type { DiagnosticsReplayWindow, RecordedIntent } from '@/application/intent-journal';
 import { withMajorCiv } from '@/domain/civs';

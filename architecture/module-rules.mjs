@@ -102,7 +102,7 @@ export const MODULE_RULES = [
     id: 'faction-model-is-a-leaf',
     kind: 'forbidden-import',
     from: `${S}/faction-unrest-model`,
-    to: [...FACTION_ABOVE('federalism', 'relief', 'pressure', 'commands', 'system'), `${S}/religion-loyalty-system`, `${S}/economy-system`, `${S}/city-system`],
+    to: [...FACTION_ABOVE('federalism', 'relief', 'pressure', 'commands', 'system'), `${S}/religion-loyalty-system`, `${S}/economy-system`, 'src/domain/cities/**'],
     why: 'The unrest model is the import-light leaf religion-loyalty and the faction layers all read (canGarrisonCity breaks the old faction-system <-> religion-loyalty cycle); reaching up or into the economy/city graph reintroduces it.',
   },
   {
@@ -329,7 +329,7 @@ export const MODULE_RULES = [
   {
     id: 'production-discount-charges-is-a-closed-leaf',
     kind: 'allowed-imports',
-    from: `${S}/production-discount-charges`,
+    from: 'src/domain/cities/discount-charges.queries',
     allowed: [],
     why: 'Pricing and the crises that grant a discount charge ask the same question; the leaf names only the fields it reads, so neither side pulls in the other.',
   },
@@ -350,9 +350,9 @@ export const MODULE_RULES = [
   {
     id: 'production-pricing-does-not-import-world-actor-turns',
     kind: 'forbidden-import',
-    from: `${S}/production-cost-context`,
+    from: 'src/domain/cities/city-production-cost.queries',
     to: [`${S}/rogue-elephant-host-system`, `${S}/stampede-system`],
-    why: 'Pricing needs only whether a discount charge is active (production-discount-charges); the actors\' turns import movement, pathfinding and combat, so importing them tied every price quote into the combat import cycle (#1248).',
+    why: 'Pricing needs only whether a discount charge is active (discount-charges.queries); the actors\' turns import movement, pathfinding and combat, so importing them tied every price quote into the combat import cycle (#1248).',
   },
 
   {

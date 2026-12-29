@@ -3,14 +3,15 @@ import { type CivilizationEra, isMinorCivAtWar, requireMajorCiv, withMajorCiv, w
 import type { GameState, HexCoord, Quest, QuestAction, QuestTarget, QuestType } from '@/core/types';
 import { calculateCivEconomy } from './economy-system';
 import { getCivAvailableResources, RESOURCE_DEFINITIONS } from '@/domain/resources';
-import { estimateCityBuildOutput } from './city-work-system';
-import { resolveCompletionCarry } from './city-turn';
-import { getTrainableUnitsForCity, cityFollowsOwnFaith } from './city-system';
 import {
   buildProductionCostContext,
+  cityFollowsOwnFaith,
+  estimateCityBuildOutput,
   getContextualProductionCost,
-  type ProductionCostContext,
-} from '@/systems/production-cost-context';
+  getTrainableUnitsForCity,
+  resolveCompletionCarry,
+} from '@/domain/cities';
+import type { ProductionCostContext } from '@/domain/production';
 import { resolveCivilizationEra } from '@/domain/research';
 import { getVisibility, hasDiscoveredCity, hasDiscoveredMinorCiv } from '@/domain/visibility';
 import { mapDistance } from '@/kernel/hex-utils';

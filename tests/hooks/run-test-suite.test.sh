@@ -27,9 +27,9 @@ EOF
 chmod +x "$fake_bin/yarn" "$fake_bin/bash"
 
 PATH="$fake_bin:$PATH" TEST_LOG="$log" \
-  sh "$ROOT/scripts/run-test-suite.sh" full --run tests/systems/city-system.test.ts
+  sh "$ROOT/scripts/run-test-suite.sh" full --run tests/domain/cities/city.turn.test.ts
 
-grep -Fxq 'yarn vitest run --run tests/systems/city-system.test.ts' "$log" || {
+grep -Fxq 'yarn vitest run --run tests/domain/cities/city.turn.test.ts' "$log" || {
   echo 'focused filters were not forwarded to Vitest' >&2
   exit 1
 }

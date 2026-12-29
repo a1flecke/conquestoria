@@ -51,7 +51,7 @@ import * as worldRaces from '@/systems/world-race-system';
 import * as religion from '@/systems/religion-system';
 import * as loyalty from '@/systems/religion-loyalty-system';
 import * as crisisResponse from '@/engine/ai/ai-crisis-response';
-import * as occupation from '@/systems/city-occupation-system';
+import * as occupation from '@/domain/cities/occupation.turn';
 import * as supply from '@/systems/supply-system';
 import * as naval from '@/systems/naval-operations';
 import * as airReadiness from '@/systems/air-readiness';
@@ -59,7 +59,7 @@ import * as stampede from '@/systems/stampede-system';
 import * as rogueElephant from '@/systems/rogue-elephant-host-system';
 import * as autonomy from '@/domain/networks/autonomy-posture.commands';
 import * as networkPlans from '@/domain/networks/network-plan.turn';
-import * as cityBarrel from '@/systems/city-system';
+import * as cityTurn from '@/domain/cities/city.turn';
 import * as cyber from '@/systems/cyber-warfare-system';
 import * as tech from '@/domain/research/research.commands';
 import * as healing from '@/systems/unit-healing';
@@ -73,7 +73,8 @@ import * as lastSeen from '@/domain/visibility/last-seen.commands';
 import * as economy from '@/systems/economy-system';
 import * as diplomacyRequests from '@/systems/diplomacy-requests';
 import * as borderConfrontation from '@/systems/border-confrontation';
-import * as territory from '@/systems/city-territory-system';
+import * as territory from '@/domain/cities/territory.commands';
+import * as territoryFrontiers from '@/domain/cities/territory-frontiers.turn';
 import * as tradeEconomy from '@/systems/trade-route-economy';
 import * as tradeLifecycle from '@/systems/trade-route-lifecycle';
 import * as commercePermissions from '@/systems/commerce-permissions';
@@ -118,7 +119,7 @@ const SEAMS: readonly Seam[] = [
   [rogueElephant, 'processRogueElephantHostTurn'], [rogueElephant, 'processRogueElephantHostScheduling'],
   [autonomy, 'applyPendingAutonomyPosture'], [autonomy, 'advanceAutonomySurge'],
   [networkPlans, 'resolveStableNetworkPlansForOwnerTurn'], [networkPlans, 'beginNetworkPlansForVictimTurn'],
-  [networkPlans, 'resolveNetworkPlansForVictimTurnEnd'], [cityBarrel, 'processCity'], [cyber, 'processCyberDrain'],
+  [networkPlans, 'resolveNetworkPlansForVictimTurnEnd'], [cityTurn, 'processCity'], [cyber, 'processCyberDrain'],
   [tech, 'processResearch'], [healing, 'healUnit'], [geneTherapy, 'applyGeneTherapyRecharge'],
   [greatGeneral, 'retireGeneralsAtTurnEnd'], [greatGeneral, 'checkAndQueueGeneralCandidateChoice'],
   [unitLifecycle, 'resetUnitTurn'], [diplomacyState, 'processRelationshipDrift'], [fogOfWar, 'updateVisibility'],
@@ -126,7 +127,7 @@ const SEAMS: readonly Seam[] = [
   [lastSeen, 'refreshLastSeenPresentationsForCiv'],
   [economy, 'applyEconomyTurn'], [diplomacyRequests, 'pruneExpiredDiplomaticRequests'],
   [borderConfrontation, 'reconcileBorderConfrontations'],
-  [territory, 'recalculateTerritory'], [territory, 'applyTerritoryFrontierProgressWithEvents'],
+  [territory, 'recalculateTerritory'], [territoryFrontiers, 'applyTerritoryFrontierProgressWithEvents'],
   [tradeLifecycle, 'scrubStaleForeignRoutes'],
   [tradeLifecycle, 'scrubEmbargoedRoutes'], [tradeLifecycle, 'scrubUnpermittedRoutes'],
   [commercePermissions, 'pruneExpiredRouteAllowances'], [tradeEconomy, 'settleTradeRouteForCiv'], [wonder, 'processWonderEffects'],

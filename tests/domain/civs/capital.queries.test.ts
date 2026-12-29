@@ -3,7 +3,7 @@ import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import { getCapitalCity, getCapitalCityId } from '@/domain/civs/capital.queries';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 
 describe('capital system', () => {
   it('returns the valid first owned city and does not promote a later city', () => {

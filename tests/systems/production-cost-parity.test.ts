@@ -4,7 +4,8 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import type { City, } from '@/core/types';
-import { foundCity, processCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
+import { processCity } from '@/domain/cities/city.turn';
 import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
 import { getProductionCostForItem, getSettlerProductionCost } from '@/domain/production/production-cost.queries';
 import { ECONOMY_RULES, getRushBuyQuote } from '@/systems/economy-system';
@@ -12,7 +13,7 @@ import { canUpgradeUnit, evaluateUnitUpgrade } from '@/systems/unit-upgrade-syst
 import { processAIResourceMarketplace } from '@/engine/ai/ai-resource-marketplace';
 import { resolveCivilizationEra, resolveWorldAge } from '@/domain/research/civilization-era.queries';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
-import { buildProductionCostContext } from '@/systems/production-cost-context';
+import { buildProductionCostContext } from '@/domain/cities/city-production-cost.queries';
 import { hexKey } from '@/kernel/hex-utils';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';

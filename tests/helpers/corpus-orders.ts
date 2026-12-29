@@ -6,7 +6,7 @@ import { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import { grantFreeTech } from '@/domain/research/research.commands';
 import { resolveCivilizationEra } from '@/domain/research/civilization-era.queries';
-import { settleTechsCompletedSince } from '@/systems/tech-completion-system';
+import { settleTechsCompletedSince } from '@/domain/cities/tech-completion.commands';
 import { deepFreeze } from '@/kernel/published-state-freeze';
 import { applyRestOrder, getRestActionAvailability } from '@/systems/supply-combat';
 import { demandTribute, getTributeDemandEligibility, TRIBUTE_MIN_ERA } from '@/systems/diplomacy-tribute';

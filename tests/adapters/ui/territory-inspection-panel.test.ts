@@ -4,7 +4,7 @@ import { fixtureValue } from '../../helpers/fixture-value';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GameState } from '@/core/types';
 import { createNewGame } from '@/engine/setup/game-state';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { hexKey } from '@/kernel/hex-utils';
 import { createTerritoryInspectionPanel } from '@/adapters/ui/territory-inspection-panel';
 import { makeLegendaryWonderFixture } from '../../systems/helpers/legendary-wonder-fixture';

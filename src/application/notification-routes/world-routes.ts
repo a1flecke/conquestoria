@@ -9,7 +9,7 @@ import type { WorldAge } from '@/domain/civs';
 import { hasMetCivilization } from '@/domain/visibility';
 import { getWorldRaceDefinition } from '@/systems/world-race-definitions';
 import { getLegacyPathDefinition } from '@/systems/legacy-victory-definitions';
-import { GRAND_CONTEST_DEFINITIONS, GRAND_CONTEST_RULES } from '@/systems/grand-contest-definitions';
+import { GRAND_CONTEST_DEFINITIONS, GRAND_CONTEST_RULES } from '@/domain/cities';
 import { describeGrandContestResultForViewer, formatEditionLabel } from '@/systems/grand-contest-presentation';
 import { deliverViewerWarning, type NotificationSink, type WonderLossToastCue } from './notification-sink';
 

@@ -10,7 +10,7 @@ import {
   transferCapturedCityOwnership,
 } from '@/systems/city-capture-system';
 import { eliminateCivilization } from '@/systems/civilization-elimination-system';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { foundCityInState } from '@/systems/city-founding-system';
 import { hexKey } from '@/kernel/hex-utils';
 import {
@@ -18,7 +18,7 @@ import {
   peacefullyAbsorbMinorCiv,
 } from '@/systems/minor-civ-system';
 import { applyCitySiegeOutcome } from '@/systems/city-siege-system';
-import { canFoundCityAt } from '@/systems/city-territory-system';
+import { canFoundCityAt } from '@/domain/cities/founding-site.queries';
 import { applyCityStep } from '@/engine/setup/scenario-steps/city-step';
 import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 import {

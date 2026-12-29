@@ -12,7 +12,7 @@ import { buildBuildingArtSvg } from '../buildings/building-art-sprite';
 import { loadBuildingArtDataUri } from '../buildings/building-art-data-uri';
 import { getPngUnitManifest } from './png/png-sprite-catalog';
 import { bakePngUnitImage, getPngCanvasDamageTiers, pngCanvasCacheKey } from './png/png-sprite-canvas';
-import type { UnitType } from '@/core/types';
+import type { UnitType } from '@/core/types/unit-type';
 import type { FactionPalette } from './sprite-system';
 import type { UnitSpriteMotion } from './units';
 import { PIRATE_HULL_TYPES } from '@/domain/roster';

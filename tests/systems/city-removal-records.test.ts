@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import type { GameState, Spy } from '@/core/types';
 import { removeDestroyedCity } from '@/systems/city-removal-records';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { createSpyFromUnit } from '@/systems/espionage-spy-lifecycle';
 import { assertEspionageSpyIntegrity } from '@/engine/state-invariants/content-invariants';
 

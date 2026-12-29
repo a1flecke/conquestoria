@@ -1,7 +1,6 @@
 import { requireIndex } from '@/kernel/record-entry';
 import { getCapitalCityId, getOwnedCityCount, resolveCivDefinition, withMajorCiv } from '@/domain/civs';
-import { getAvailableBuildings } from '@/systems/city-system';
-import { calculateProjectedCityYields } from '@/systems/city-work-system';
+import { calculateProjectedCityYields, getAvailableBuildings, getReservedNationalProjectKeys } from '@/domain/cities';
 import { getLegendaryWonderDefinition } from '@/domain/production';
 import {
   getEffectiveLegendaryWonderInvestment,
@@ -10,7 +9,6 @@ import {
   startLegendaryWonderBuild,
 } from '@/systems/legendary-wonder-system';
 import { getLegendaryWonderTacticalEffectAiValue } from '@/systems/legendary-wonder-tactical-effects';
-import { getReservedNationalProjectKeys } from '@/systems/national-project-system';
 import { getCivAvailableResources } from '@/domain/resources';
 import { resolveCivilizationEra } from '@/domain/research';
 import { personalitySafe } from './ai-pirate-response';

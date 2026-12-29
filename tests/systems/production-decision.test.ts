@@ -2,14 +2,16 @@ import type { Draft } from '@/kernel/immutability';
 import { describe, expect, it } from 'vitest';
 import type { City, GameState } from '@/core/types';
 import { createNewGame } from '@/engine/setup/game-state';
-import { foundCity, processCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
+import { processCity } from '@/domain/cities/city.turn';
 import { hexKey } from '@/kernel/hex-utils';
 import { hexNeighbors } from '@/kernel/deterministic-hex-plane';
 import { getIdleProductionDecision, getProductionDecision, projectActiveProduction } from '@/systems/production-decision';
 
-import { buildProductionCostContext, getProductionCostForCivItem } from '@/systems/production-cost-context';
+import { buildProductionCostContext, getProductionCostForCivItem } from '@/domain/cities/city-production-cost.queries';
 import { BUILDINGS } from '@/domain/production/buildings.catalog';
-import { getQueueMoveConsequence, getQueueRemoveConsequence, removeCityProductionItem, reorderCityProduction } from '@/systems/planning-system';
+import { getQueueMoveConsequence, getQueueRemoveConsequence } from '@/domain/cities/production-queue.queries';
+import { removeCityProductionItem, reorderCityProduction } from '@/domain/cities/production-queue.commands';
 import { getRushBuyQuote } from '@/systems/economy-system';
 import { owned } from '../helpers/owned-state';
 

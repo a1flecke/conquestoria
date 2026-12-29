@@ -18,7 +18,7 @@ import { rolling31Signed } from '@/kernel/deterministic-hash';
 import { emptyIdCounters } from '@/kernel/id-counters';
 import type { Draft } from '@/kernel/immutability';
 import { CURRENT_SAVE_SCHEMA_VERSION } from '@/engine/persistence/save-schema-version';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { resolveCivDefinition } from '@/domain/civs/civ-registry.queries';
 import { createCommercePermissionsState } from '@/systems/commerce-permissions';
 import { createDiplomacyState } from '@/systems/diplomacy-state';

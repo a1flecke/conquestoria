@@ -16,7 +16,7 @@ import { type CivilizationEra, civilizationEraFromNumber } from '@/domain/civs';
 /**
  * Production-cost types and the pure pricing rules (#1008).
  *
- * This is the pricing core that `production-cost-context.ts` derives its
+ * This is the pricing core that `city-production-cost.queries.ts` derives its
  * inputs for: that adapter builds a `ProductionCostContext` from `GameState`,
  * this module turns one item id + context into a number. Keeping the model and
  * the state-derived context in separate modules preserves #984's single
@@ -171,7 +171,7 @@ function getNationalProjectDiscountMultiplier(
  * legitimately absent the key still has to be written, as `undefined`/`null`.
  *
  * Build one with `buildProductionCostContext(state, civId, cityId)`
- * (`src/systems/production-cost-context.ts`) -- the canonical path for every
+ * (`src/domain/cities/city-production-cost.queries.ts`) -- the canonical path for every
  * gameplay caller. `createProductionCostContext` is the escape hatch for
  * actors that have no `Civilization` record (minor civs) and for unit tests.
  */
@@ -208,7 +208,7 @@ export interface ProductionCostContext {
  * (minor-civ production, which supplies a synthetic tech band and pressure era)
  * and for tests exercising the formula directly. Gameplay code owned by a major
  * civilization must use `buildProductionCostContext` instead -- enforced by
- * `tests/systems/production-cost-context.test.ts`.
+ * `tests/domain/cities/city-production-cost.queries.test.ts`.
  */
 export function createProductionCostContext(
   overrides: Partial<ProductionCostContext> = {},

@@ -2,7 +2,7 @@ import type { GameState } from '@/core/types';
 import type { HexCoord } from '@/kernel/hex';
 import { applyResearchBonus, getEffectiveTechCost, getTechById } from '@/domain/research';
 import { refreshLastSeenPresentationsForCiv, rememberTilesLearnedSecondHand, seeTilesWithOtherEyes } from '@/domain/visibility';
-import { applyResearchCompletionConsequences } from '@/systems/tech-completion-system';
+import { applyResearchCompletionConsequences } from '@/domain/cities';
 import { processEspionageTurn, processInterrogation, applyBuildingCI } from '@/systems/espionage-system';
 import { processDetection } from '@/systems/detection-system';
 import type { RoundPhase, RoundPhaseContext } from './types';

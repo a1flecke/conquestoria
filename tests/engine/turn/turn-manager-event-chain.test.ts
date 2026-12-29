@@ -2,7 +2,7 @@ import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { createNewGame } from '@/engine/setup/game-state';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { EventBus } from '@/kernel/event-bus';
 import { chooseEventChainOption } from '@/systems/event-chain-choices';
 import { getEraAdvancementTechs } from '@/domain/research/civilization-era.queries';

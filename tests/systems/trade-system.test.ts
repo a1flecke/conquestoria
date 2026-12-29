@@ -31,7 +31,7 @@ import { advanceRouteRunners } from '@/systems/unit-movement-system';
 import { establishQuestAwareRoute } from '@/systems/quest-aware-trade-system';
 import { hasAITradeRole } from '@/systems/unit-strategic-roles';
 import { createNewGame } from '@/engine/setup/game-state';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { owned, ownedAutonomy, ownedDiplomacy } from '../helpers/owned-state';
 import { completeCivs } from '../helpers/complete-civs';
 

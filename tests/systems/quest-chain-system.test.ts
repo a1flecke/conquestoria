@@ -6,7 +6,7 @@ import { createNewGame } from '@/engine/setup/game-state';
 import { EventBus } from '@/kernel/event-bus';
 import { hexKey } from '@/kernel/hex-utils';
 import { hexDistance, hexNeighbors } from '@/kernel/deterministic-hex-plane';
-import { foundCity } from '@/systems/city-lifecycle';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { assertNoIllegalBlockingOccupancy } from '../helpers/save-state-invariants';
 import { grantTestResourceAccess } from '../helpers/resource-access-fixtures';

@@ -15,13 +15,10 @@
  */
 import type { HexCoord } from '@/kernel/hex';
 import type { KnownMap } from '@/domain/visibility';
-import {
-  cityDistance,
-} from '@/systems/city-territory-system';
+import { cityDistance, isPositionCoastal } from '@/domain/cities';
 import { MIN_CITY_CENTER_DISTANCE, isCityCenterTerrain } from '@/domain/world';
 import { hexKey, mapHexesInRange, mapNeighbors } from '@/kernel/hex-utils';
 import { getMovementStepCostFor, movementStepCostParamsForType } from '@/systems/unit-movement-cost';
-import { isPositionCoastal } from '@/systems/city-system';
 import { evaluateExpansionTarget } from './ai-strategy';
 import { entryOf, requireIndex } from '@/kernel/record-entry';
 

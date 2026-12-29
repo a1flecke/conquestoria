@@ -9,7 +9,7 @@ import { processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
 import { EventBus } from '@/kernel/event-bus';
 import type { GameState, HexCoord, Unit, UnitType } from '@/core/types';
 import { getUnitAttackProfile } from '@/systems/attack-targeting';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { hexKey } from '@/kernel/hex-utils';
 import { hexDistance } from '@/kernel/deterministic-hex-plane';
 import { refreshLastSeenPresentationsForCiv } from '@/domain/visibility/last-seen.commands';

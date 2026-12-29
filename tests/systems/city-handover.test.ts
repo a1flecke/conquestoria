@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import type { Spy } from '@/core/types';
 import { handOverCity } from '@/systems/city-handover';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { createSpyFromUnit } from '@/systems/espionage-spy-lifecycle';
 import { resolveMajorCityCapture, transferCapturedCityOwnership } from '@/systems/city-capture-system';
 import { canToggleGovernor, isCityGoverned } from '@/systems/governor-system';

@@ -23,7 +23,7 @@ import {
 import { EventBus } from '@/kernel/event-bus';
 import { createEmptyMajorCivPlanPortfolio } from '@/domain/civs/empty-opponent-ai-state.catalog';
 import type { City, GameEvents, GameState, HexCoord, UnitType } from '@/core/types';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { BUILDINGS } from '@/domain/production/buildings.catalog';
 import { resolveCivDefinition } from '@/domain/civs/civ-registry.queries';
 import { appeaseFaction, getCityAppeaseCost } from '@/systems/faction-commands';

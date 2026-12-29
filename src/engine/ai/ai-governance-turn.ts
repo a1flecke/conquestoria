@@ -4,7 +4,7 @@ import {
   setCityLevy,
 } from '@/systems/city-levy-system';
 import { getOwnedCities } from '@/domain/civs';
-import { assignCityFocus } from '@/systems/city-work-system';
+import { assignCityFocus } from '@/domain/cities';
 import { getEconomyStatusForCiv } from '@/systems/economy-system';
 import { appeaseFaction } from '@/systems/faction-commands';
 import { canToggleFederalism, FEDERALISM_TECH_ID, setFederalismStance } from '@/systems/faction-federalism';

@@ -4,12 +4,12 @@ import { fixtureValue } from '../helpers/fixture-value';
 
 import { describe, expect, it, vi } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
-import { calculateProjectedCityYields } from '@/systems/city-work-system';
-import { foundCity } from '@/systems/city-system';
+import { calculateProjectedCityYields } from '@/domain/cities/city-output.queries';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
 import { hexKey } from '@/kernel/hex-utils';
 import { estimateTurnsToComplete } from '@/domain/production/build-pacing.queries';
-import { enqueueResearch } from '@/systems/planning-system';
+import { enqueueResearch } from '@/domain/cities/research-queue.commands';
 import { calculateCivResearchOutput } from '@/systems/research-output-system';
 import { getEffectiveTechCost, getTechById } from '@/domain/research/tech.queries';
 import { startResearch } from '@/domain/research/research.commands';

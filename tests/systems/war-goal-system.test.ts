@@ -12,7 +12,7 @@ import {
 } from '@/systems/war-goal-system';
 import { makeMajorPeace } from '@/systems/diplomacy-system';
 import { resolveMajorCityCapture } from '@/systems/city-capture-system';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { makeWarGoalFixture } from './helpers/war-goal-fixture';
 
 describe('war goal system (#988)', () => {

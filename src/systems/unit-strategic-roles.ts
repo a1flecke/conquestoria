@@ -1,4 +1,4 @@
-import type { UnitType } from '@/core/types';
+import type { UnitType } from '@/core/types/unit-type';
 import type { AIStrategicRole } from '@/core/types/ai';
 import { getUnitRoleDefinition, UNIT_DEFINITIONS } from '@/domain/roster';
 import { entryOf } from '@/kernel/record-entry';

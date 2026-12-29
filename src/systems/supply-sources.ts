@@ -8,7 +8,7 @@ import { getOwnedCities } from '@/domain/civs';
  * Conservative initial values (contract §29 — intentionally not locked,
  * tunable). Chosen relative to the existing city cultural-territory radius
  * scale (2-3 hexes, see `getCulturalTerritoryRadius` in
- * city-territory-system.ts) so City supply reach reads as "a bit more than
+ * territory-claims.queries.ts) so City supply reach reads as "a bit more than
  * your territory," not "the whole continent."
  */
 export const LAND_SUPPLY_RADII = {

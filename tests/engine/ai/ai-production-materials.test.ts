@@ -9,14 +9,14 @@ import type { GameState } from '@/core/types';
 import type { AIForceDemand } from '@/engine/ai/ai-unit-assignment';
 import { applyAIProductionWithReport, generateAIProductionCandidates } from '@/engine/ai/ai-production';
 import { applyAIProduction } from '../../helpers/ai-production';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { hexKey } from '@/kernel/hex-utils';
 import { hexNeighbors } from '@/kernel/deterministic-hex-plane';
 import { createNeutralCityProductionMaterials } from '@/core/types/commerce';
 import { resourceGoodId } from '@/domain/resources/trade-goods.catalog';
 import { getCityMaterialProjection } from '@/domain/production/city-materials.queries';
 import { getMaterialRecipe } from '@/domain/production/material-recipes.queries';
-import { getRecommendedIdleCityChoice } from '@/systems/planning-system';
+import { getRecommendedIdleCityChoice } from '@/domain/cities/idle-cities.queries';
 import { owned } from '../../helpers/owned-state';
 
 /**

@@ -13,7 +13,7 @@ import {
 } from '@/domain/production';
 import { EventBus } from '@/kernel/event-bus';
 import { applyResearchBonus, getTechById } from '@/domain/research';
-import { applyResearchCompletionConsequences } from '@/systems/tech-completion-system';
+import { applyResearchCompletionConsequences } from '@/domain/cities';
 import { mapDistance } from '@/kernel/hex-utils';
 import { routeMatchesLegendaryWonderRequirement } from '@/systems/trade-route-classification';
 import {

@@ -3,7 +3,7 @@ import { createNewGame } from '@/engine/setup/game-state';
 import { serializeSaveFile, parseSaveFile } from '@/adapters/storage/save-file-transfer';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { EventBus } from '@/kernel/event-bus';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { getWorldRacePresentationForViewer } from '@/systems/world-race-presentation';
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';
 import { owned } from '../helpers/owned-state';

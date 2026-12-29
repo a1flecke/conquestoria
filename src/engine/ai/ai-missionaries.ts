@@ -1,5 +1,5 @@
 import type { HexCoord } from '@/kernel/hex';
-import { cityFollowsOwnFaith } from '@/systems/city-availability';
+import { cityFollowsOwnFaith } from '@/domain/cities';
 import { hasDiscoveredMinorCiv } from '@/domain/visibility';
 import { mapDistance } from '@/kernel/hex-utils';
 import { areTaggedLandmassesConnected } from '@/domain/world';

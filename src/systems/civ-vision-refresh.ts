@@ -2,7 +2,7 @@ import type { GameState, HexCoord, Unit } from '@/core/types';
 import { getOwnedUnits, withMajorCiv } from '@/domain/civs';
 import { getNetworkUnitVisionBonus } from '@/domain/networks';
 import { applyReconReveals, getCivCityVisionBonus, refreshLastSeenPresentationsForCiv, updateVisibility } from '@/domain/visibility';
-import { getActiveNationalProjectsForCiv } from './national-project-system';
+import { getActiveNationalProjectsForCiv } from '@/domain/cities';
 import { getVisionBonus } from './unit-modifier-system';
 
 /**

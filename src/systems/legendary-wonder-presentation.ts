@@ -6,9 +6,7 @@ import {
   initializeLegendaryWonderProjectsForCity,
 } from '@/systems/legendary-wonder-system';
 import { getTechById, resolveCivilizationEra } from '@/domain/research';
-import { calculateProjectedCityYields } from '@/systems/city-work-system';
-import { getUnrestYieldMultiplier } from '@/systems/city-unrest-effects';
-import { getOccupiedCityYieldMultiplier } from '@/systems/city-occupation-system';
+import { calculateProjectedCityYields, getOccupiedCityYieldMultiplier, getUnrestYieldMultiplier } from '@/domain/cities';
 import { clamp } from '@/kernel/compare';
 export {
   getLegendaryWonderDisplayName,

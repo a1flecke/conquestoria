@@ -12,7 +12,7 @@ import { getCivilizationLiveness } from '@/domain/civs/civilization-liveness.que
 import { resolveMajorCityCapture, transferCapturedCityOwnership, emitMajorCityCaptureEvents } from '@/systems/city-capture-system';
 import { removeUnits } from '@/systems/unit-removal-system';
 import { createUnit } from '@/systems/unit-lifecycle';
-import { canFoundCityAt } from '@/systems/city-territory-system';
+import { canFoundCityAt } from '@/domain/cities/founding-site.queries';
 import { reconcileCivilizationLiveness } from '@/systems/civilization-elimination-system';
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';
 import { assertSaveStateInvariants } from '../helpers/save-state-invariants';

@@ -7,7 +7,7 @@ import * as unitMovementSystem from '@/systems/unit-movement-system';
 import * as unitSystem from '@/systems/unit-system';
 import * as unitMovementExplainer from '@/systems/unit-movement-explainer';
 import * as crisisSystem from '@/systems/crisis-system';
-import * as citySystem from '@/systems/city-system';
+import * as cities from '@/domain/cities';
 import * as productionCost from '@/domain/production/production-cost.queries';
 import * as espionageSystem from '@/systems/espionage-system';
 import * as diplomacySystem from '@/systems/diplomacy-system';
@@ -482,16 +482,16 @@ describe('#1002 — player-facing modules stay behind the viewer projection', ()
   });
 });
 
-describe('#1008 — city-system decomposition boundaries', () => {
-  const sys = resolve(__dirname, '../../src/systems');
-  const read = (name: string) => readFileSync(resolve(sys, name), 'utf8');
+describe('#1008 — city and production decomposition boundaries', () => {
+  const citiesDir = resolve(__dirname, '../../src/domain/cities');
+  const read = (name: string) => readFileSync(resolve(citiesDir, name), 'utf8');
 
-  /** All imported module specifiers in a source file, reduced to a bare sibling name. */
+  /** All module specifiers a file of `src/domain/cities/` imports, a sibling reduced to its bare name. */
   function importsOf(name: string): string[] {
     const src = read(name).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
     return [...src.matchAll(/(?:from|import)\s+['"]([^'"]+)['"]/g)]
       .map(m => m[1]!)
-      .map(spec => spec.replace(/^@\/systems\//, './').replace(/^\.\//, '').replace(/\.ts$/, ''));
+      .map(spec => spec.replace(/^\.\//, ''));
   }
 
   /** The files of `src/domain/production/` a domain file imports, without the `./`. */
@@ -501,7 +501,9 @@ describe('#1008 — city-system decomposition boundaries', () => {
     return [...src.matchAll(/(?:from|import)\s+['"]([^'"]+)['"]/g)].map(m => m[1]!);
   }
 
-  const CITY_MODULES = ['city-lifecycle', 'city-availability', 'city-turn'];
+  const CITY_MODULES = readdirSync(citiesDir)
+    .filter(name => name.endsWith('.ts') && name !== 'index.ts')
+    .map(name => name.replace(/\.ts$/, ''));
 
   it('the building and unit catalogs hold data: they import types and other contexts, never another production file', () => {
     for (const file of ['buildings.catalog.ts', 'trainable-units.catalog.ts']) {
@@ -523,10 +525,10 @@ describe('#1008 — city-system decomposition boundaries', () => {
   });
 
   it('availability does not import the turn, prices or names', () => {
-    expect(importsOf('city-availability.ts')).not.toContain('city-turn');
-    expect(importsOf('city-availability.ts')).toContain('city-lifecycle');
+    expect(importsOf('availability.queries.ts')).not.toContain('city.turn');
+    expect(importsOf('availability.queries.ts')).toContain('coast.queries');
     for (const forbidden of ['getProductionCostForItem', 'getProductionDisplayName', 'getLocalCityHealingBonus']) {
-      expect(read('city-availability.ts'), `availability must not use ${forbidden}`).not.toContain(forbidden);
+      expect(read('availability.queries.ts'), `availability must not use ${forbidden}`).not.toContain(forbidden);
     }
   });
 
@@ -538,23 +540,26 @@ describe('#1008 — city-system decomposition boundaries', () => {
     expect(imports).toContain('./local-infrastructure.queries');
   });
 
-  it('lifecycle is leaf-ward: it imports no availability, turn or production code', () => {
-    const imports = importsOf('city-lifecycle.ts');
-    for (const forbidden of ['city-turn', 'city-availability', '@/domain/production']) {
-      expect(imports, `lifecycle must not import ${forbidden}`).not.toContain(forbidden);
+  it('founding and the coast queries are leaf-ward: they import no availability, turn or production code', () => {
+    for (const file of ['city-founding.commands.ts', 'coast.queries.ts']) {
+      const imports = importsOf(file);
+      for (const forbidden of ['city.turn', 'availability.queries', '@/domain/production']) {
+        expect(imports, `${file} must not import ${forbidden}`).not.toContain(forbidden);
+      }
     }
   });
 
   it('turn orchestration may consume the domain transitions but never names or icons', () => {
-    // #1934: the coastal check reaches the turn through city-availability's queue-head rule, which rush-buy shares.
-    expect(importsOf('city-turn.ts')).toContain('city-availability');
-    expect(importsOf('city-turn.ts')).toContain('@/domain/production');
+    // #1934: the coastal check reaches the turn through the availability queries' queue-head rule, which rush-buy shares.
+    expect(importsOf('city.turn.ts')).toContain('availability.queries');
+    expect(importsOf('city.turn.ts')).toContain('@/domain/production');
     for (const forbidden of ['getProductionDisplayName', 'getProductionIconForItem', 'describeDroppedProductionItem']) {
-      expect(read('city-turn.ts'), `the turn must not use ${forbidden}`).not.toContain(forbidden);
+      expect(read('city.turn.ts'), `the turn must not use ${forbidden}`).not.toContain(forbidden);
     }
   });
 
-  it('the city-* modules form an acyclic import graph', () => {
+  it('the city modules form an acyclic import graph', () => {
+    expect(CITY_MODULES).toContain('city.turn');
     const graph = new Map(CITY_MODULES.map(n => [n, importsOf(`${n}.ts`).filter(s => CITY_MODULES.includes(s))]));
     const state = new Map<string, 'visiting' | 'done'>();
     const stack: string[] = [];
@@ -572,17 +577,10 @@ describe('#1008 — city-system decomposition boundaries', () => {
     expect(cycles, cycles.join('\n')).toEqual([]);
   });
 
-  it('city-system.ts stays a barrel for the city modules and does not re-export production', () => {
-    for (const name of [
-      'CITY_NAMES', 'foundCity', 'isPositionCoastal', 'isCityCoastal', 'civHasCoastalCity',
-      'getAvailableBuildings', 'getTrainableUnitsForCiv', 'getTrainableUnitsForCity', 'isBuildingObsolete',
-      'isUnitObsolete', 'cityFollowsOwnFaith', 'getDetectionUnitTypeForCiv', 'completeCityProductionItem', 'processCity',
-    ]) {
-      expect(citySystem, `city-system barrel must re-export ${name}`).toHaveProperty(name);
-    }
-    expect(importsOf('city-system.ts').filter(spec => !CITY_MODULES.includes(spec))).toEqual([]);
+  it('the city and cost-model internals stay private', () => {
+    expect(cities).toHaveProperty('processCity');
     // Helpers that were private before the split must stay private.
-    expect(citySystem).not.toHaveProperty('requiresResource');
+    expect(cities).not.toHaveProperty('requiresResource');
     for (const internal of [
       'getBuildingDiscountMultiplier', 'getTechCostDiscountMultiplier',
       'getNationalProjectDiscountMultiplier', 'normalizeProductionEra', 'NP_PRODUCTION_DISCOUNTS',
@@ -602,11 +600,11 @@ describe('#1008 — city-system decomposition boundaries', () => {
     const defsOf = (re: RegExp) => walk(srcRoot).filter(f => re.test(readFileSync(f, 'utf8')))
       .map(f => f.slice(srcRoot.length + 1));
     expect(defsOf(/export function getProductionCostForItem\(/)).toEqual(['domain/production/production-cost.queries.ts']);
-    // production-cost-context.ts is the canonical GameState -> context adapter (#984);
-    // it must read the pricing core from the production context, not through the city barrel.
-    const contextImports = readFileSync(resolve(sys, 'production-cost-context.ts'), 'utf8');
+    // city-production-cost.queries.ts is the canonical GameState -> context adapter (#984);
+    // it must read the pricing core from the production context, not through another context.
+    const contextImports = read('city-production-cost.queries.ts');
     expect(contextImports).toContain("from '@/domain/production'");
-    expect(contextImports).not.toContain("from '@/systems/city-system'");
+    expect(importsOf('city-production-cost.queries.ts')).not.toContain('city.turn');
   });
 
   it('presentation is consumed from the presentation module, not the simulation barrel', () => {
@@ -1736,13 +1734,13 @@ describe('#1220 — a production queue grows through exactly one validated enque
   const appenders = (list: Array<{ path: string; source: string }>) =>
     list.filter(file => APPEND.test(strip(file.source))).map(file => file.path);
 
-  it('only planning-system appends to a production queue by hand', () => {
-    expect(appenders(files)).toEqual(['src/systems/planning-system.ts']);
+  it('only production-queue.commands appends to a production queue by hand', () => {
+    expect(appenders(files)).toEqual(['src/domain/cities/production-queue.commands.ts']);
   });
 
   it('every caller of enqueueCityProduction reads the typed result instead of assuming success', () => {
     const callers = files.filter(file => /\benqueueCityProduction\(/.test(strip(file.source))
-      && file.path !== 'src/systems/planning-system.ts');
+      && file.path !== 'src/domain/cities/production-queue.commands.ts');
     expect(callers.map(file => file.path).sort()).toEqual([
       'src/application/controllers/city-panel-actions-controller.ts',
       'src/application/controllers/turn-required-choices.ts',
@@ -1756,9 +1754,11 @@ describe('#1220 — a production queue grows through exactly one validated enque
   });
 
   it('the Build tab and the idle-city recommendation read the same list the enqueue validates against', () => {
-    const planning = files.find(file => file.path === 'src/systems/planning-system.ts')!.source;
+    const enqueue = files.find(file => file.path === 'src/domain/cities/production-queue.commands.ts')!.source;
+    const recommendation = files.find(file => file.path === 'src/domain/cities/idle-cities.queries.ts')!.source;
     const panel = files.find(file => file.path === 'src/adapters/ui/city-panel.ts')!.source;
-    expect(strip(planning).match(/getQueueableProductionForCity\(/g)?.length).toBeGreaterThanOrEqual(2);
+    expect(strip(enqueue)).toMatch(/getQueueableProductionForCity\(/);
+    expect(strip(recommendation)).toMatch(/getQueueableProductionForCity\(/);
     expect(strip(panel)).toMatch(/getQueueableProductionForCity\(/);
   });
 

@@ -34,7 +34,7 @@ import type { CouncilCard, StrategicConstraintKind, VictoryStage } from '@/core/
 import type { NotificationEntry } from '@/core/notification-log';
 import type { GameStateReader } from '@/application/ports';
 import { buildCouncilAgenda } from '@/systems/council-system';
-import { getIdleCityIds } from '@/systems/planning-system';
+import { getIdleCityIds } from '@/domain/cities';
 import { MAX_STRATEGIC_CONSTRAINTS, buildStrategicAssessment } from '@/systems/strategic-assessment';
 import { getUnmovedUnitsForEndTurn } from '@/systems/unit-lifecycle-system';
 

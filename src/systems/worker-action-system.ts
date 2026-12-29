@@ -23,10 +23,9 @@ import {
   RESOURCE_OUTPOST_BUILD_TURNS,
 } from '@/domain/resources';
 import { getRoadBlockerReason, getRoadBuildTurns } from './road-system';
-import { getActiveNationalProjectsForCiv } from './national-project-system';
+import { getActiveNationalProjectsForCiv, isCityCenterTile } from '@/domain/cities';
 import { removeUnits } from '@/systems/unit-removal-system';
 import { resolveCivDefinition, withUnit } from '@/domain/civs';
-import { isCityCenterTile } from '@/systems/city-territory-system';
 
 export const DEFAULT_WORKER_CHARGES = 2;
 export const MAX_WORKER_CHARGES = 5;

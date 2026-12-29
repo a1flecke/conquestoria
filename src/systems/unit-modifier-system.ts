@@ -13,7 +13,7 @@ import { hasFoughtRecently, healUnit } from './unit-healing';
 import { getPromotionHealBonus, getPromotionStrength, type PromotionSituation } from './unit-promotions';
 import { getLocalCityHealingBonus } from '@/domain/production';
 import { getRestAvailability } from './supply-combat';
-import { getActiveNationalProjectsForCiv } from './national-project-system';
+import { getActiveNationalProjectsForCiv } from '@/domain/cities';
 import { getTacticalFortOccupantHealingBonus } from './legendary-wonder-tactical-effects';
 import { resolveCivDefinition } from '@/domain/civs';
 

@@ -9,7 +9,7 @@ import {
   simulateResearchQueueTiming,
   type TechProgressionNode,
   type TechTreeZoom,
-} from '@/systems/tech-progression';
+} from '@/domain/cities';
 import {
   getEffectiveTechCost,
   getEraAdvancementFraction,

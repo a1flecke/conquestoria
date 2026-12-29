@@ -133,7 +133,7 @@ export function getActiveArmsControlCap(state: GameState, civId: string): number
 /**
  * #545 MR6: single shared computation, replacing four previously-duplicated
  * inline { hasManhattanProject, atCapacity } object literals (city-panel.ts,
- * ai-production.ts, planning-system.ts x2). Folds the arms-control treaty
+ * ai-production.ts, idle-cities.queries.ts x2). Folds the arms-control treaty
  * cap into the same atCapacity boolean getAvailableBuildings already uses to
  * gate warhead production -- no separate enforcement pass needed.
  */

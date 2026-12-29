@@ -3,7 +3,7 @@ import { getMajorCiv, withMajorCiv } from '@/domain/civs';
 import { EventBus } from '@/kernel/event-bus';
 import { processResearch } from '@/domain/research';
 import { calculateCivResearchOutput } from '@/systems/research-output-system';
-import { applyResearchCompletionConsequences } from '@/systems/tech-completion-system';
+import { applyResearchCompletionConsequences } from '@/domain/cities';
 import type { CivTurn, CivIncome } from './types';
 
 /**

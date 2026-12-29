@@ -38,7 +38,7 @@ import {
   OVEREXTENSION_FREE_CITIES,
   CONQUEST_UNREST_DURATION,
 } from '@/systems/faction-unrest-model';
-import { getUnrestYieldMultiplier, isCityProductionLocked } from '@/systems/city-unrest-effects';
+import { getUnrestYieldMultiplier, isCityProductionLocked } from '@/domain/cities/unrest-effects.queries';
 import {
   CITY_LEVY_DECOLONIZATION_RELIEF,
   CITY_LEVY_LOCK_TURNS,

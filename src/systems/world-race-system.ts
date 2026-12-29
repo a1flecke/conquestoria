@@ -1,7 +1,7 @@
 import { requireIndex } from '@/kernel/record-entry';
 // #992: the authoritative world-race engine. Deliberately NOT a parallel
 // project-tracking subsystem — "component" and "launch" stages are ordinary
-// national projects (city-system.ts's `space_program_initiative` and
+// national projects (buildings.catalog.ts's `space_program_initiative` and
 // `first_satellite_launch`); this file only adds the one thing the national
 // project system doesn't already do on its own: deciding who wins when
 // several civs can each complete the SAME globally-unique building, and
@@ -15,7 +15,7 @@ import type { City, GameState } from '@/core/types';
 import type { WorldRaceKind } from '@/core/types/world';
 import { beginCityMaterialOccurrence } from '@/domain/production';
 import { getWorldRaceDefinition, getAllWorldRaceKinds } from '@/systems/world-race-definitions';
-import { getProductionCostForCivItem } from '@/systems/production-cost-context';
+import { getProductionCostForCivItem } from '@/domain/cities';
 import { requireMajorCiv, withMajorCiv } from '@/domain/civs';
 
 export interface WorldRaceLaunchStatus {
@@ -173,7 +173,7 @@ function processRace(state: GameState, bus: EventBus, kind: WorldRaceKind): Game
       // civs can each independently finish the SAME globally-unique launch building in the
       // same round -- turn-manager.ts runs processWorldRacesTurn once per round, before that
       // round's processCity calls). A rival caught with the building already standing (not
-      // merely still queued) must be stripped exactly like national-project-system.ts's own
+      // merely still queued) must be stripped exactly like national-projects.queries.ts's own
       // normalizeNationalProjects strips an invalid completed record -- never left permanently
       // standing just because the queue-based cleanup below only sees in-progress entries.
       const builtKey = `${civId}:${definition.launchBuildingId}`;

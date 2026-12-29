@@ -11,8 +11,9 @@ import { applyPillageToState } from '@/systems/pillage-system';
 import { getAvailableTechs } from '@/domain/research/tech.queries';
 import { sanitizeResearchQueue, startResearch } from '@/domain/research/research.commands';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
-import { enqueueResearch, moveQueuedId, removeQueuedId } from '@/systems/planning-system';
-import { getQueueableProductionForCity } from '@/systems/city-production-eligibility';
+import { enqueueResearch } from '@/domain/cities/research-queue.commands';
+import { moveQueuedId, removeQueuedId } from '@/domain/cities/queue-order.queries';
+import { getQueueableProductionForCity } from '@/domain/cities/queueable-production.queries';
 import {
   getAvailableDiplomaticActions,
   applyDiplomaticAction,

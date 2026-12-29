@@ -7,7 +7,7 @@ import { processTurn } from '@/engine/turn/turn-manager';
 import type { GameState } from '@/core/types';
 import { parseSaveFile, serializeSaveFile } from '@/adapters/storage/save-file-transfer';
 import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { acceptDiplomaticRequest, applyDiplomaticAction } from '@/systems/diplomacy-system';
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';
 import { createUnit } from '@/systems/unit-lifecycle';

@@ -1,4 +1,4 @@
-import type { UnitType } from '@/core/types';
+import type { UnitType } from '@/core/types/unit-type';
 import type { DemandShortfall, DemandSource, StandingDemandId } from '@/core/types/ai';
 import { isSpyUnitType, UNIT_DEFINITIONS } from '@/domain/roster';
 import { isLandPathfinderHull, isNavalReconnaissanceHull } from '@/systems/unit-strategic-roles';

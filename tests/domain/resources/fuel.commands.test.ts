@@ -8,7 +8,7 @@ import {
   setFuelConservationPolicy,
 } from '@/domain/resources/fuel.commands';
 import { getCityFuelDemands, getCityFuelStatus, getCivFuelDemandByGood, getFuelRunway } from '@/domain/resources/fuel.queries';
-import { calculateCityYields } from '@/systems/resource-system';
+import { calculateCityYields } from '@/domain/cities/city-yields.queries';
 import { BUILDING_FUEL_DEMANDS, type BuildingFuelDemand } from '@/domain/resources/building-fuel.catalog';
 import { getExportableQuantity } from '@/domain/resources/reserve-ledger.queries';
 import { resourceGoodId } from '@/domain/resources/trade-goods.catalog';

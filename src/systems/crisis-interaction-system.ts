@@ -12,7 +12,7 @@ import {
 
 // Re-exported for existing callers (main.ts, crisis-system.ts, tests) -- the actual
 // definitions live in crisis-interaction-definitions.ts, a leaf module with no
-// faction-system.ts/city-system.ts dependency, so espionage-system.ts can import them
+// faction-system.ts/cities dependency, so espionage-system.ts can import them
 // directly without the circular import this file's own faction-system.ts dependency
 // (below, for send_aid's gold cost) would otherwise create. See that file's header
 // comment for the full cycle.

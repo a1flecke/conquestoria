@@ -10,7 +10,7 @@ import { hexKey } from '@/kernel/hex-utils';
 import { createNewGame } from '@/engine/setup/game-state';
 import { createUnit, resetUnitTurn } from '@/systems/unit-lifecycle';
 import { resolveTradeOrigin } from '@/systems/trade-route-contract';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { registerCrisisForce } from '@/systems/crisis-force-system';
 import { GENERAL_DEFINITIONS } from '@/systems/great-general-definitions';
 import { owned } from '../../helpers/owned-state';

@@ -12,7 +12,7 @@ import {
   type PlaytestRecorder,
 } from '@/application/playtest-recorder';
 import { buildCouncilAgenda } from '@/systems/council-system';
-import { getIdleCityIds } from '@/systems/planning-system';
+import { getIdleCityIds } from '@/domain/cities/idle-cities.queries';
 import { getUnmovedUnitsForEndTurn } from '@/systems/unit-lifecycle-system';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { AI_A, HUMAN_A, HUMAN_B } from '../helpers/viewer-knowledge-fixtures';

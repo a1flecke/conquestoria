@@ -8,7 +8,7 @@ import { getUnmovedUnits } from '@/systems/unit-order-state';
 import { resolveCombat } from '@/systems/combat-system';
 import { buildCouncilAgenda } from '@/systems/council-system';
 import { createNewGame } from '@/engine/setup/game-state';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import type { GameMap, HexTile } from '@/core/types';
 import type { NotificationEntry } from '@/core/notification-log';
 import { owned } from '../helpers/owned-state';

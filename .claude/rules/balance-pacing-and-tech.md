@@ -1,6 +1,6 @@
 ---
 paths:
-  - "src/systems/tech-*.ts"
+  - "src/domain/cities/tech-*.ts"
   - "src/systems/research-*.ts"
   - "src/domain/production/buildings.catalog.ts"
   - "src/domain/production/trainable-units.catalog.ts"

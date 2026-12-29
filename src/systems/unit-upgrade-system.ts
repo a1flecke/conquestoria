@@ -15,11 +15,8 @@ import {
 import type { TradeGoodId } from '@/core/types/commerce';
 import type { ReserveLedger } from '@/core/types/commerce';
 import { createEmptyReserveLedger, getCivAvailableResources, getCivMaterialLedger } from '@/domain/resources';
-import {
-  buildProductionCostContext,
-  getContextualProductionCost,
-  type ProductionCostContext,
-} from './production-cost-context';
+import { buildProductionCostContext, getContextualProductionCost } from '@/domain/cities';
+import type { ProductionCostContext } from '@/domain/production';
 import { baseNewAirUnit, canCompleteAirUnitProduction } from './air-operations-system';
 import { getTrainedMovementBonus } from './unit-trained-movement-bonus';
 import { UNIT_DEFINITIONS } from '@/domain/roster';

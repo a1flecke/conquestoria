@@ -64,7 +64,7 @@ describe('#2002 — pirate audio CI path filter', () => {
       'package.json', 'yarn.lock', '.yarnrc.yml', '.yarn/releases/yarn-4.6.0.cjs', WORKFLOW,
     ];
     expect(paths.filter(path => !caseMatches(pattern, path))).toEqual([]);
-    expect(caseMatches(pattern, 'src/systems/city-system.ts')).toBe(false);
+    expect(caseMatches(pattern, 'src/domain/cities/city.turn.ts')).toBe(false);
     expect(caseMatches(pattern, 'public/audio/sfx/archer-attack.ogg')).toBe(false);
   });
 

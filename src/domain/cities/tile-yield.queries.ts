@@ -1,0 +1,78 @@
+import type { ResourceYield } from '@/core/types/resources';
+import { getImprovementYieldBonus } from '@/domain/resources';
+import {
+  type GameMap,
+  getRiverYieldBonus,
+  getWonderDefinition,
+  getWonderYieldBonus,
+  type HexTile,
+  TERRAIN_YIELDS,
+} from '@/domain/world';
+import type { HexCoord } from '@/kernel/hex';
+import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
+import { getTerrainTechYieldBonus } from './tech-yields.queries';
+
+function addYield(total: ResourceYield, bonus: Partial<ResourceYield>): void {
+  total.food += bonus.food ?? 0;
+  total.production += bonus.production ?? 0;
+  total.gold += bonus.gold ?? 0;
+  total.science += bonus.science ?? 0;
+}
+
+export interface TileYieldOptions {
+  completedTechs?: readonly string[];
+  /** When provided, a tile with `devastatedUntilTurn > currentTurn` (catastrophe crisis) yields zero. */
+  currentTurn?: number;
+}
+
+/**
+ * Single source of truth for a tile's yield: terrain, river, river-farm
+ * (+irrigation), improvement, wonder, and adjacent-wonder pieces.
+ * Both `calculateCityYields` (turn truth) and `calculateWorkedTileYield`
+ * (UI truth) delegate here so they can never diverge again.
+ */
+export function getTileYield(
+  tile: HexTile,
+  map: GameMap,
+  coord: HexCoord,
+  opts: TileYieldOptions = {},
+): ResourceYield {
+  const total: ResourceYield = { food: 0, production: 0, gold: 0, science: 0 };
+  if (tile.devastatedUntilTurn !== undefined && opts.currentTurn !== undefined
+      && tile.devastatedUntilTurn > opts.currentTurn) {
+    return total; // catastrophe crisis: devastated tile yields zero from everything
+  }
+  const completedTechs = opts.completedTechs ?? [];
+
+  addYield(total, TERRAIN_YIELDS[tile.terrain] ?? total);
+  addYield(total, getRiverYieldBonus(tile.hasRiver));
+  addYield(total, getTerrainTechYieldBonus(tile.terrain, completedTechs));
+
+  if (tile.hasRiver && tile.improvement === 'farm' && tile.improvementTurnsLeft === 0) {
+    total.food += 1;
+    if (completedTechs.includes('irrigation')) {
+      total.production += 1;
+    }
+  }
+
+  if (tile.improvement !== 'none' && tile.improvementTurnsLeft === 0) {
+    addYield(total, getImprovementYieldBonus(tile.improvement));
+  }
+
+  if (tile.wonder) {
+    addYield(total, getWonderYieldBonus(tile.wonder));
+  }
+
+  for (const neighbor of mapNeighbors(map, coord)) {
+    const neighborKey = hexKey(neighbor);
+    const neighborTile = map.tiles[neighborKey];
+    if (!neighborTile?.wonder) continue;
+
+    const wonder = getWonderDefinition(neighborTile.wonder);
+    if (wonder?.effect.type === 'adjacent_yield_bonus') {
+      addYield(total, wonder.effect.yields);
+    }
+  }
+
+  return total;
+}

@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { createUnit } from '@/systems/unit-lifecycle';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { BUILDINGS } from '@/domain/production/buildings.catalog';
 import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
 import { LEGENDARY_WONDER_DEFINITIONS } from '@/domain/production/legendary-wonders.catalog';

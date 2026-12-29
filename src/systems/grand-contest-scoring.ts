@@ -1,5 +1,5 @@
 import type { ActiveGrandContest, GrandContestEntrant, GrandContestMedal } from '@/core/types/grand-contests';
-import { GRAND_CONTEST_RULES } from './grand-contest-definitions';
+import { GRAND_CONTEST_RULES } from '@/domain/cities';
 
 /**
  * #1693: what a civ could afford to give over the contest window, fixed when it enrols. It is the treasury plus the

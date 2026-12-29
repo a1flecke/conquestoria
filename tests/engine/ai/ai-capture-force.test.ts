@@ -5,7 +5,7 @@ import { CAPTURE_FORCE_MAX_FRONTLINE, captureForce, type CaptureForceInput } fro
 import { createNewGame } from '@/engine/setup/game-state';
 import { OPPONENT_CHALLENGE_PROFILES } from '@/domain/civs/opponent-challenge.catalog';
 import type { HexCoord } from '@/core/types';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import type { PerceivedCity, PerceivedUnit } from '@/domain/visibility/actor-perception.types';
 
 const AI = 'ai-1';

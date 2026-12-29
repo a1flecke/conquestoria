@@ -1,6 +1,6 @@
 import { draftOf } from '@/kernel/immutability';
 import { requireIndex } from '@/kernel/record-entry';
-import { hasActiveRecoveredHarnesses } from './production-discount-charges';
+import { getTrainableUnitsForCiv, hasActiveRecoveredHarnesses } from '@/domain/cities';
 import { fnv1a32 } from '@/kernel/deterministic-hash';
 import type { GameState, RogueElephantHostState, RogueHostTarget, UnitType } from '@/core/types';
 import type { RogueElephantHostOutcome } from '@/core/types/world';
@@ -16,7 +16,6 @@ import { findPath } from '@/systems/unit-pathfinding';
 import { executeUnitMove } from '@/systems/unit-movement-system';
 import { getCivilizationLiveness, resolvePressureSeverityForCiv } from '@/domain/civs';
 import { getCivAvailableResources } from '@/domain/resources';
-import { getTrainableUnitsForCiv } from '@/systems/city-system';
 import { commitHerdRouteForTurn } from '@/systems/stampede-route-system';
 import { removeUnits } from '@/systems/unit-removal-system';
 import { getBlockingMapEntityKeysForOwner } from '@/systems/unit-movement-legality';

@@ -7,7 +7,7 @@ import { createOperationalRouting } from '@/engine/ai/ai-operational-routing';
 import { rankUnitTacticalActions } from '@/engine/ai/ai-tactics';
 import { createNewGame } from '@/engine/setup/game-state';
 import type { AIStrategicPlan, GameState, HexCoord } from '@/core/types';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { aimAt, type PlanOverrides } from '../../helpers/ai-plan-fixture';

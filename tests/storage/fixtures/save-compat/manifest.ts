@@ -4,11 +4,11 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { GameState } from '@/core/types';
 import { CURRENT_SAVE_SCHEMA_VERSION } from '@/engine/persistence/save-schema-version';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { hexKey } from '@/kernel/hex-utils';
 import { getWrappedHexNeighbors } from '@/kernel/deterministic-hex-plane';
 import { buildBaselineSave, buildHotSeatBaselineSave } from './baseline';
-import { isPositionCoastal } from '@/systems/city-system';
+import { isPositionCoastal } from '@/domain/cities/coast.queries';
 import { owned } from '../../../helpers/owned-state';
 
 function coastalPlayerBaseline(seed: string): GameState {

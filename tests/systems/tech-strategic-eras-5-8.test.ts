@@ -3,13 +3,9 @@ import type { City, GameMap } from '@/core/types';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { TECH_YIELD_MODIFIERS } from '@/domain/research/tech-yield-definitions.catalog';
 import { getFoundingBonusFood } from '@/domain/research/founding-bonus.queries';
-import { isPositionCoastal } from '@/systems/city-lifecycle';
-import {
-  getCityTechYields,
-  getEmpireTechPercents,
-  getCivRoutePartnerTechGold,
-} from '@/systems/tech-yield-system';
-import { foundCity } from '@/systems/city-system';
+import { isPositionCoastal } from '@/domain/cities/coast.queries';
+import { getCityTechYields, getCivRoutePartnerTechGold, getEmpireTechPercents } from '@/domain/cities/tech-yields.queries';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { BUILDINGS } from '@/domain/production/buildings.catalog';
 import { generateMap } from '@/engine/worldgen/map-generator';
 

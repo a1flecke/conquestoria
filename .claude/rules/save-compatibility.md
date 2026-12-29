@@ -4,7 +4,8 @@ paths:
   - "src/application/save-repository.ts"
   - "src/engine/persistence/**"
   - "src/engine/setup/game-state.ts"
-  - "src/systems/city-territory-system.ts"
+  - "src/domain/cities/territory*.ts"
+  - "src/domain/cities/city.types.ts"
   - "src/systems/pirate-presentation.ts"
   - "tests/storage/**"
   - "tests/adapters/storage/**"
@@ -85,7 +86,7 @@ Adding, removing, renaming, retyping, or changing the optionality of any seriali
 - `preserveForeignHolders` stays unconditional for `reason: 'founding'` (a new city never takes claimed foreign land).
   For `reason: 'load'` it is narrowed to the tiles `findContradictedForeignHolderTiles` reports; every other tile
   resolves exactly like the live `'turn'` recompute. Never widen the load case back to unconditional.
-- Enforced by the `#1092` block in `tests/systems/city-territory-system.test.ts`.
+- Enforced by the `#1092` block in `tests/domain/cities/territory.commands.test.ts`.
 
 ## A pirate intel record can be valid with no observed headquarters (#1099)
 

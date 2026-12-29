@@ -127,8 +127,8 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `gathering` | 1 | economy | KEEP | 3 | unlock-valued | - | - |
 | `pottery` | 1 | economy | KEEP | 0 | era-only | - | - |
 | `animal-husbandry` | 2 | economy | KEEP | 3 | unlock-valued | - | - |
-| `irrigation` | 2 | economy | KEEP | 3 | era-only | - | systems/tile-yield |
-| `currency` | 3 | economy | KEEP | 3 | unlock-valued | - | systems/city-maturity-system, systems/diplomacy-actions, systems/diplomacy-embargoes |
+| `irrigation` | 2 | economy | KEEP | 3 | era-only | - | domain/cities/tile-yield.queries |
+| `currency` | 3 | economy | KEEP | 3 | unlock-valued | - | domain/cities/maturity.queries, systems/diplomacy-actions, systems/diplomacy-embargoes |
 | `mining-tech` | 3 | economy | KEEP | 2 | effect-valued | Mines yield +1 production | - |
 | `trade-routes` | 4 | economy | KEEP | 3 | unlock-valued | - | adapters/ui/city-panel, systems/crisis-interaction-definitions, systems/diplomacy-actions, systems/quest-objective-system |
 | `banking` | 4 | economy | KEEP | 3 | unlock+effect-valued | +1 gold per trade route between coastal cities | systems/diplomacy-actions, systems/diplomacy-embargoes |
@@ -136,17 +136,17 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `writing` | 1 | science | KEEP | 3 | unlock-valued | - | systems/diplomacy-leagues |
 | `wheel` | 2 | science | KEEP | 3 | unlock-valued | - | - |
 | `mathematics` | 2 | science | KEEP | 3 | unlock-valued | - | - |
-| `engineering` | 3 | science | KEEP | 3 | unlock-valued | - | systems/city-maturity-system |
+| `engineering` | 3 | science | KEEP | 3 | unlock-valued | - | domain/cities/maturity.queries |
 | `philosophy` | 3 | science | KEEP | 3 | unlock-valued | - | application/notification-routes/empire-routes, systems/unrest-guidance |
 | `astronomy` | 4 | science | KEEP | 3 | unlock-valued | - | - |
-| `medicine` | 4 | science | KEEP | 3 | era-only | - | adapters/ui/city-panel-status-sections, engine/ai/ai-crisis-response, systems/city-maturity-system, systems/crisis-interaction-definitions, systems/crisis-interventions |
+| `medicine` | 4 | science | KEEP | 3 | era-only | - | adapters/ui/city-panel-status-sections, domain/cities/maturity.queries, engine/ai/ai-crisis-response, systems/crisis-interaction-definitions, systems/crisis-interventions |
 | `tribal-council` | 1 | civics | KEEP | 0 | era-only | - | - |
 | `code-of-laws` | 1 | civics | KEEP | 3 | unlock-valued | - | systems/unrest-guidance |
-| `early-empire` | 2 | civics | KEEP | 3 | era-only | - | systems/city-maturity-system |
+| `early-empire` | 2 | civics | KEEP | 3 | era-only | - | domain/cities/maturity.queries |
 | `magistracy` | 2 | civics | KEEP | 3 | unlock-valued | - | application/advisor-system, application/notification-routes/empire-routes, systems/unrest-guidance |
-| `state-workforce` | 2 | civics | KEEP | 3 | unlock-valued | - | systems/city-maturity-system |
+| `state-workforce` | 2 | civics | KEEP | 3 | unlock-valued | - | domain/cities/maturity.queries |
 | `diplomacy-tech` | 3 | civics | KEEP | 3 | era-only | - | systems/diplomacy-actions |
-| `civil-service` | 3 | civics | KEEP | 3 | unlock-valued | - | systems/city-maturity-system, systems/unrest-guidance |
+| `civil-service` | 3 | civics | KEEP | 3 | unlock-valued | - | domain/cities/maturity.queries, systems/unrest-guidance |
 | `drama-poetry` | 4 | civics | KEEP | 3 | unlock-valued | - | - |
 | `political-philosophy` | 4 | civics | KEEP | 3 | unlock-valued | - | systems/diplomacy-actions, systems/faction-relief, systems/unrest-guidance |
 | `pathfinding` | 1 | exploration | KEEP | 3 | effect-valued | vision +1 (class:recon; always; none) | - |
@@ -160,17 +160,17 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `military-logistics` | 4 | exploration | KEEP | 3 | era-only | - | systems/faction-relief, systems/road-network, systems/supply-sources, systems/unit-movement-cost, systems/unrest-guidance |
 | `foraging` | 1 | agriculture | KEEP | 3 | unlock-valued | - | - |
 | `domestication` | 1 | agriculture | KEEP | 0 | era-only | - | - |
-| `crop-rotation` | 2 | agriculture | KEEP | 2 | effect-valued | Watermills yield +1 food | systems/city-maturity-system |
-| `granary-design` | 2 | agriculture | KEEP | 3 | unlock-valued | - | systems/city-maturity-system |
-| `fertilization` | 3 | agriculture | KEEP | 2 | effect-valued | +1 food in river cities | systems/city-maturity-system |
+| `crop-rotation` | 2 | agriculture | KEEP | 2 | effect-valued | Watermills yield +1 food | domain/cities/maturity.queries |
+| `granary-design` | 2 | agriculture | KEEP | 3 | unlock-valued | - | domain/cities/maturity.queries |
+| `fertilization` | 3 | agriculture | KEEP | 2 | effect-valued | +1 food in river cities | domain/cities/maturity.queries |
 | `livestock-breeding` | 3 | agriculture | KEEP | 2 | effect-valued | Pastures yield +1 food | - |
 | `selective-breeding` | 4 | agriculture | KEEP | 2 | effect-valued | Camps yield +1 food and +1 gold | - |
 | `agricultural-science` | 4 | agriculture | KEEP | 2 | effect-valued | +2 food in cities with a granary | - |
 | `herbalism` | 1 | medicine | KEEP | 2 | effect-valued | +1 food per herbalist empire-wide | - |
 | `bone-setting` | 1 | medicine | KEEP | 0 | era-only | - | - |
-| `sanitation` | 2 | medicine | KEEP | 2 | effect-valued | +1 food per 5 population in each city | systems/city-maturity-system |
+| `sanitation` | 2 | medicine | KEEP | 2 | effect-valued | +1 food per 5 population in each city | domain/cities/maturity.queries |
 | `midwifery` | 2 | medicine | KEEP | 2 | effect-valued | +1 food in cities with a granary | - |
-| `surgery` | 3 | medicine | KEEP | 2 | effect-valued | +1 food and +1 production in cities with a barracks | systems/city-maturity-system |
+| `surgery` | 3 | medicine | KEEP | 2 | effect-valued | +1 food and +1 production in cities with a barracks | domain/cities/maturity.queries |
 | `quarantine` | 3 | medicine | KEEP | 2 | effect-valued | +1 food in coastal cities | engine/ai/ai-crisis-response, systems/crisis-flavor-definitions |
 | `apothecary` | 4 | medicine | KEEP | 2 | effect-valued | +1 food and +1 gold in cities with an herbalist | - |
 | `anatomy` | 4 | medicine | KEEP | 2 | effect-valued | +1 food per 4 population in each city | - |
@@ -208,12 +208,12 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `armor-craft` | 4 | metallurgy | KEEP | 2 | effect-valued | +1 production in cities with a war academy | - |
 | `mud-brick` | 1 | construction | KEEP | 0 | era-only | - | - |
 | `thatching` | 1 | construction | KEEP | 0 | era-only | - | - |
-| `masonry` | 2 | construction | KEEP | 2 | effect-valued | Quarries yield +1 production | systems/city-maturity-system |
-| `foundations` | 2 | construction | KEEP | 2 | effect-valued | +1 production in cities with a workshop | systems/city-maturity-system |
-| `aqueducts` | 3 | construction | KEEP | 2 | effect-valued | +1 food and +1 production in cities with an aqueduct | systems/city-maturity-system |
-| `arches` | 3 | construction | KEEP | 2 | effect-valued | +1 production in cities with walls | systems/city-maturity-system |
+| `masonry` | 2 | construction | KEEP | 2 | effect-valued | Quarries yield +1 production | domain/cities/maturity.queries |
+| `foundations` | 2 | construction | KEEP | 2 | effect-valued | +1 production in cities with a workshop | domain/cities/maturity.queries |
+| `aqueducts` | 3 | construction | KEEP | 2 | effect-valued | +1 food and +1 production in cities with an aqueduct | domain/cities/maturity.queries |
+| `arches` | 3 | construction | KEEP | 2 | effect-valued | +1 production in cities with walls | domain/cities/maturity.queries |
 | `fortresses` | 4 | construction | KEEP | 3 | era-only | - | adapters/ui/selected-unit-info, domain/resources/tile-improvements.catalog, systems/fortification-system |
-| `city-planning` | 4 | construction | KEEP | 2 | effect-valued | +1 food and +1 gold in cities with 5 or more buildings | systems/city-maturity-system |
+| `city-planning` | 4 | construction | KEEP | 2 | effect-valued | +1 food and +1 gold in cities with 5 or more buildings | domain/cities/maturity.queries |
 | `drums` | 1 | communication | KEEP | 0 | era-only | - | - |
 | `smoke-signals` | 1 | communication | KEEP | 0 | era-only | - | - |
 | `pictographs` | 2 | communication | KEEP | 2 | effect-valued | +1 gold in cities with a library | - |
@@ -264,7 +264,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `renaissance-architecture` | 5 | construction | KEEP | 2 | effect-valued | +2 production in cities containing a wonder | - |
 | `vaulted-ceilings` | 5 | construction | KEEP | 2 | effect-valued | discount buildings x0.9 | - |
 | `printing-press` | 5 | communication | KEEP | 2 | effect-valued | +1 science per library empire-wide | - |
-| `postal-service` | 5 | communication | KEEP | 3 | era-only | - | systems/tech-yield-system |
+| `postal-service` | 5 | communication | KEEP | 3 | era-only | - | domain/cities/tech-yields.queries |
 | `black-chambers` | 5 | espionage | KEEP | 3 | era-only | - | systems/espionage-catalog |
 | `diplomatic-networks` | 5 | espionage | KEEP | 3 | era-only | - | systems/crisis-interaction-definitions, systems/espionage-catalog, systems/espionage-modifier-definitions, systems/world-pressure-presentation |
 | `reformation` | 5 | spirituality | KEEP | 2 | effect-valued | +2 science in cities with a temple | - |
@@ -294,7 +294,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `fortification-engineering` | 6 | construction | KEEP | 3 | unlock-valued | - | systems/combat-system, systems/fortification-system, systems/unrest-guidance |
 | `aqueduct-expansion` | 6 | construction | KEEP | 2 | effect-valued | +2 food in all cities with aqueduct | - |
 | `newspaper-press` | 6 | communication | KEEP | 2 | effect-valued | +2 science in cities with 4 or more buildings | - |
-| `courier-network` | 6 | communication | KEEP | 3 | era-only | - | systems/tech-yield-system |
+| `courier-network` | 6 | communication | KEEP | 3 | era-only | - | domain/cities/tech-yields.queries |
 | `counter-espionage` | 6 | espionage | KEEP | 3 | unlock-valued | - | adapters/ui/unrest-guidance-copy, systems/espionage-modifier-definitions, systems/unrest-guidance |
 | `propaganda` | 6 | espionage | KEEP | 3 | era-only | - | systems/espionage-catalog |
 | `ecumenical-council` | 6 | spirituality | KEEP | 2 | effect-valued | +2 gold per city with a temple empire-wide | - |
@@ -308,7 +308,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `applied-chemistry` | 7 | science | KEEP | 2 | effect-valued | +1 science per production building empire-wide | - |
 | `nationalism` | 7 | civics | KEEP | 3 | unlock-valued | - | - |
 | `social-reform` | 7 | civics | KEEP | 2 | effect-valued | +1 gold in cities with a market or guildhall | - |
-| `colonial-railways` | 7 | exploration | KEEP | 3 | era-only | - | systems/tech-yield-system |
+| `colonial-railways` | 7 | exploration | KEEP | 3 | era-only | - | domain/cities/tech-yields.queries |
 | `manifest-destiny` | 7 | exploration | KEEP | 3 | effect-valued | New cities founded with +5 food bonus; discount settler x0.8 | - |
 | `mechanized-farming` | 7 | agriculture | KEEP | 2 | effect-valued | Farms yield +1 production in addition to food; +1 food in cities with a ranch | - |
 | `agricultural-machinery` | 7 | agriculture | KEEP | 2 | effect-valued | +2 food per farm improvement | - |
@@ -321,11 +321,11 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `ironclad-warships` | 7 | maritime | KEEP | 3 | unlock-valued | - | - |
 | `steam-navigation` | 7 | maritime | KEEP | 3 | unlock+effect-valued | Naval trade routes yield +2 gold; Coastal cities gain +1 production from harbours | - |
 | `steel-production` | 7 | metallurgy | KEEP | 3 | unlock-valued | - | - |
-| `railway-expansion` | 7 | metallurgy | KEEP | 3 | unlock-valued | - | domain/world/rail.queries, systems/faction-relief, systems/governance-capacity, systems/supply-sources, systems/tech-yield-system, systems/unit-movement-cost |
+| `railway-expansion` | 7 | metallurgy | KEEP | 3 | unlock-valued | - | domain/cities/tech-yields.queries, domain/world/rail.queries, systems/faction-relief, systems/governance-capacity, systems/supply-sources, systems/unit-movement-cost |
 | `urban-planning` | 7 | construction | KEEP | 2 | effect-valued | +2 production in cities with 3 or more buildings | - |
 | `iron-bridges` | 7 | construction | KEEP | 2 | effect-valued | +1 gold per river city | - |
 | `popular-press` | 7 | communication | KEEP | 3 | unlock-valued | - | - |
-| `electric-telegraph` | 7 | communication | KEEP | 3 | era-only | - | engine/turn/round-phases/per-civ/vision-and-contacts, systems/tech-yield-system |
+| `electric-telegraph` | 7 | communication | KEEP | 3 | era-only | - | domain/cities/tech-yields.queries, engine/turn/round-phases/per-civ/vision-and-contacts |
 | `covert-operations` | 7 | espionage | KEEP | 3 | unlock-valued | - | systems/crisis-interaction-definitions, systems/espionage-catalog, systems/espionage-modifier-definitions |
 | `secret-police` | 7 | espionage | KEEP | 3 | era-only | - | systems/espionage-modifier-definitions |
 | `secularism` | 7 | spirituality | KEEP | 2 | effect-valued | +2 science in cities without a temple | - |
@@ -334,14 +334,14 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `general-mobilization` | 8 | military | KEEP | 2 | unlock+effect-valued | discount military-units x0.85 | - |
 | `finance-capitalism` | 8 | economy | KEEP | 3 | effect-valued | Trade route gold +25% | - |
 | `industrial-monopoly` | 8 | economy | KEEP | 3 | unlock+effect-valued | +1 gold per owned luxury resource | - |
-| `global-logistics` | 8 | economy | KEEP | 3 | era-only | - | systems/city-maturity-system |
+| `global-logistics` | 8 | economy | KEEP | 3 | era-only | - | domain/cities/maturity.queries |
 | `germ-biology` | 8 | science | KEEP | 2 | unlock+effect-valued | +1 food per city with a bacteriology lab | - |
-| `engineering-exhibition` | 8 | science | KEEP | 2 | unlock+effect-valued | +1 science in cities with a workshop or factory | systems/grand-contest-definitions |
+| `engineering-exhibition` | 8 | science | KEEP | 2 | unlock+effect-valued | +1 science in cities with a workshop or factory | domain/cities/grand-contests.catalog |
 | `labor-rights` | 8 | civics | KEEP | 2 | unlock+effect-valued | +1 food per city with a marketplace | - |
 | `public-records` | 8 | civics | KEEP | 2 | unlock+effect-valued | +1 science in cities with an archive | - |
-| `transcontinental-rail` | 8 | exploration | KEEP | 3 | era-only | - | systems/tech-yield-system |
+| `transcontinental-rail` | 8 | exploration | KEEP | 3 | era-only | - | domain/cities/tech-yields.queries |
 | `imperial-survey` | 8 | exploration | KEEP | 3 | effect-valued | vision +1 (class:recon; always; none) | - |
-| `refrigeration` | 8 | agriculture | KEEP | 2 | effect-valued | +1 food per 3 population in each city | systems/grand-contest-definitions |
+| `refrigeration` | 8 | agriculture | KEEP | 2 | effect-valued | +1 food per 3 population in each city | domain/cities/grand-contests.catalog |
 | `scientific-breeding` | 8 | agriculture | KEEP | 2 | effect-valued | +1 food per plantation improvement; +1 food per granary | - |
 | `antiseptic-surgery` | 8 | medicine | KEEP | 3 | effect-valued | healing +3 (all units; always; inFriendlyCity) | - |
 | `public-health-service` | 8 | medicine | KEEP | 3 | unlock-valued | - | - |
@@ -367,7 +367,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `petroleum-industry` | 9 | economy | KEEP | 3 | unlock-valued | - | domain/resources/tile-improvements.catalog |
 | `fordist-manufacturing` | 9 | economy | KEEP | 3 | unlock-valued | - | - |
 | `quantum-theory` | 9 | science | KEEP | 2 | unlock+effect-valued | +2 science in cities with a university | - |
-| `aviation` | 9 | science | KEEP | 3 | unlock-valued | - | systems/grand-contest-definitions |
+| `aviation` | 9 | science | KEEP | 3 | unlock-valued | - | domain/cities/grand-contests.catalog |
 | `universal-suffrage` | 9 | civics | KEEP | 2 | effect-valued | +1 food per 6 population in each city | systems/unrest-guidance |
 | `welfare-state` | 9 | civics | KEEP | 3 | unlock-valued | - | - |
 | `motorized-transport` | 9 | exploration | KEEP | 3 | unlock-valued | - | - |
@@ -389,7 +389,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `steel-skyscrapers` | 9 | construction | KEEP | 2 | effect-valued | +2 production in cities with 6 or more buildings | - |
 | `radio-broadcast` | 9 | communication | KEEP | 3 | unlock-valued | - | - |
 | `wireless-telegraph` | 9 | communication | KEEP | 3 | effect-valued | +1 gold per route in cities with a telephone exchange | - |
-| `mass-media` | 9 | communication | KEEP | 3 | era-only | - | systems/city-maturity-system |
+| `mass-media` | 9 | communication | KEEP | 3 | era-only | - | domain/cities/maturity.queries |
 | `counterintelligence` | 9 | espionage | KEEP | 3 | unlock-valued | - | systems/espionage-catalog, systems/espionage-modifier-definitions |
 | `propaganda-campaigns` | 9 | espionage | KEEP | 2 | unlock+effect-valued | +2 gold in cities with a radio station | systems/unrest-guidance |
 | `religious-modernism` | 9 | spirituality | KEEP | 2 | effect-valued | +1 science in cities with a monastery | - |
@@ -397,14 +397,14 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `jet-aviation` | 10 | military | KEEP | 3 | unlock-valued | - | - |
 | `nuclear-weapons` | 10 | military | KEEP | 3 | unlock-valued | - | - |
 | `keynesian-economics` | 10 | economy | KEEP | 2 | unlock+effect-valued | +2 gold in cities with a bank | - |
-| `consumer-boom` | 10 | economy | KEEP | 2 | effect-valued | +1 gold per 4 population in each city | systems/grand-contest-definitions |
+| `consumer-boom` | 10 | economy | KEEP | 2 | effect-valued | +1 gold per 4 population in each city | domain/cities/grand-contests.catalog |
 | `nuclear-physics` | 10 | science | KEEP | 2 | unlock+effect-valued | +3 science in cities with a research institute | - |
 | `nuclear-theory` | 10 | science | KEEP | 2 | effect-valued | +2 science in cities with an atomic laboratory | - |
 | `radar-systems` | 10 | science | KEEP | 2 | unlock+effect-valued | +2 science in cities with a radar station | - |
 | `decolonization` | 10 | civics | KEEP | 3 | effect-valued | +1 gold per trade route to a foreign civilization | systems/faction-federalism |
 | `international-institutions` | 10 | civics | KEEP | 2 | unlock+effect-valued | +1 gold and +1 science in cities with a UN delegation | - |
 | `rocketry` | 10 | exploration | KEEP | 2 | unlock+effect-valued | +2 science in cities with a rocket program | - |
-| `polar-operations` | 10 | exploration | KEEP | 3 | effect-valued | +1 food and +1 production in tundra and snow tiles | systems/grand-contest-definitions |
+| `polar-operations` | 10 | exploration | KEEP | 3 | effect-valued | +1 food and +1 production in tundra and snow tiles | domain/cities/grand-contests.catalog |
 | `pesticides` | 10 | agriculture | KEEP | 2 | effect-valued | +1 food per farm improvement | - |
 | `mechanized-agriculture` | 10 | agriculture | KEEP | 2 | effect-valued | +2 production in cities with a granary | - |
 | `penicillin` | 10 | medicine | KEEP | 3 | effect-valued | healing +3 (all units; always; inFriendlyTerritory) | - |
@@ -434,7 +434,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `molecular-biology` | 11 | science | KEEP | 2 | unlock+effect-valued | +2 science in cities with a genetic research lab | - |
 | `arms-control-negotiations` | 11 | civics | KEEP | 2 | unlock+effect-valued | +1 gold per distinct peacetime trade-route partner civilization | - |
 | `civil-rights-legislation` | 11 | civics | KEEP | 2 | unlock+effect-valued | +2 food in developed cities (10 or more constructions) | - |
-| `space-exploration` | 11 | exploration | KEEP | 3 | unlock-valued | - | systems/grand-contest-definitions, systems/world-race-definitions |
+| `space-exploration` | 11 | exploration | KEEP | 3 | unlock-valued | - | domain/cities/grand-contests.catalog, systems/world-race-definitions |
 | `deep-sea-drilling` | 11 | exploration | KEEP | 3 | effect-valued | +1 gold and +1 production on worked ocean tiles | - |
 | `green-revolution-crops` | 11 | agriculture | KEEP | 2 | unlock+effect-valued | +1 food per 4 population in each city | - |
 | `aquaculture` | 11 | agriculture | KEEP | 3 | effect-valued | +1 food on worked coast and ocean tiles | - |
@@ -460,20 +460,20 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `stealth-technology` | 12 | military | KEEP | 3 | unlock-valued | - | - |
 | `globalization` | 12 | economy | KEEP | 3 | unlock+effect-valued | +1 gold per distinct peacetime trade-route partner civilization | - |
 | `digital-economy` | 12 | economy | KEEP | 3 | unlock+effect-valued | +1 gold per active trade route in cities with a fintech hub | - |
-| `genomics` | 12 | science | KEEP | 3 | unlock+effect-valued | +1 food per 3 science generated per turn (pre-bonus) | systems/resource-system |
-| `cloud-computing` | 12 | science | KEEP | 3 | unlock-valued | - | domain/research/tech.queries, systems/grand-contest-definitions |
+| `genomics` | 12 | science | KEEP | 3 | unlock+effect-valued | +1 food per 3 science generated per turn (pre-bonus) | domain/cities/city-yields.queries |
+| `cloud-computing` | 12 | science | KEEP | 3 | unlock-valued | - | domain/cities/grand-contests.catalog, domain/research/tech.queries |
 | `digital-rights` | 12 | civics | KEEP | 2 | effect-valued | +1 science per espionage building empire-wide | - |
 | `network-governance` | 12 | civics | KEEP | 3 | unlock+effect-valued | +2 science to your lowest-science city | - |
 | `gps-navigation` | 12 | exploration | KEEP | 3 | era-only | - | systems/unit-movement-cost |
 | `private-spaceflight` | 12 | exploration | KEEP | 3 | unlock-valued | - | systems/unit-trained-movement-bonus |
 | `precision-agriculture` | 12 | agriculture | KEEP | 3 | unlock-valued | - | - |
 | `lab-grown-food` | 12 | agriculture | KEEP | 2 | effect-valued | +2 food all cities | - |
-| `gene-therapy` | 12 | medicine | KEEP | 3 | unlock-valued | - | systems/tech-completion-system, systems/unit-production-completion |
+| `gene-therapy` | 12 | medicine | KEEP | 3 | unlock-valued | - | domain/cities/tech-completion.commands, systems/unit-production-completion |
 | `telemedicine` | 12 | medicine | KEEP | 3 | unlock+effect-valued | healing +1 (all units; always; withinRangeOfFriendlyCity3) | - |
 | `autonomous-shipping` | 12 | maritime | KEEP | 3 | unlock+effect-valued | +1 gold per active trade route | - |
 | `deep-ocean-research` | 12 | maritime | KEEP | 3 | era-only | - | systems/trade-route-economy |
 | `nanomaterials` | 12 | metallurgy | KEEP | 2 | effect-valued | combatStrength +3 (all units; always; none) | - |
-| `3d-printing` | 12 | metallurgy | KEEP | 3 | era-only | - | systems/city-turn |
+| `3d-printing` | 12 | metallurgy | KEEP | 3 | era-only | - | domain/cities/production-completion.queries |
 | `smart-cities` | 12 | construction | KEEP | 2 | unlock+effect-valued | +2 production and +1 science with a factory and semiconductor fab | - |
 | `green-architecture` | 12 | construction | KEEP | 3 | effect-valued | -10% building maintenance in cities with 6 or more buildings | - |
 | `internet` | 12 | communication | KEEP | 3 | unlock-valued | - | domain/production/approved-wonders.catalog, systems/legendary-wonder-landmark-catalog |

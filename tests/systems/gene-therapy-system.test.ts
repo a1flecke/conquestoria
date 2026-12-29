@@ -2,7 +2,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { applyGeneTherapyRecharge } from '@/systems/gene-therapy-system';
 import { isGeneTherapyEligibleUnitType } from '@/domain/roster';
-import { applyResearchCompletionConsequences, chargeUnitsOnGeneTherapyResearch } from '@/systems/tech-completion-system';
+import { applyResearchCompletionConsequences, chargeUnitsOnGeneTherapyResearch } from '@/domain/cities/tech-completion.commands';
 import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { EventBus } from '@/kernel/event-bus';
@@ -268,7 +268,7 @@ describe('applyGeneTherapyRecharge', () => {
   });
 
   it('applyResearchCompletionConsequences and applyResearchGain are no-ops for eliminated civilizations', async () => {
-    const { applyResearchGain } = await import('@/systems/tech-completion-system');
+    const { applyResearchGain } = await import('@/domain/cities/tech-completion.commands');
     const state = makeState(
       { warrior1: makeUnit({ id: 'warrior1', type: 'warrior', owner: 'p1' }) },
       ['warrior1'],

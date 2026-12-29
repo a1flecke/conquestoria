@@ -14,11 +14,16 @@ import {
 import { createEmptyOpponentAIState, isMinorCivAtWar, isOpponentChallenge, resolveCivDefinition } from '@/domain/civs';
 
 export type { GameState, SaveSlotMeta };
-import { drawNextCityName } from '@/systems/city-name-system';
-import { isCityCoastal } from '@/systems/city-system';
+import {
+  canonicalizeCityCoord,
+  drawNextCityName,
+  INITIAL_CITY_FOCUS,
+  INITIAL_CITY_MATURITY,
+  isCityCoastal,
+  normalizeCityWorkClaims,
+  recalculateTerritory,
+} from '@/domain/cities';
 import { BUILDINGS, TRAINABLE_UNITS } from '@/domain/production';
-import { INITIAL_CITY_FOCUS, INITIAL_CITY_MATURITY } from '@/systems/city-maturity-system';
-import { canonicalizeCityCoord, normalizeCityWorkClaims, recalculateTerritory } from '@/systems/city-territory-system';
 import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
 import { getQuestChain, getQuestChainForArchetype } from '@/systems/quest-chain-definitions';
 import { normalizeMinorCivCoalitionState } from '@/systems/minor-civ-coalition-system';

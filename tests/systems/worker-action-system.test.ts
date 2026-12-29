@@ -3,7 +3,7 @@ import { draftOf, type Draft } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { City, HexTile, Unit } from '@/core/types';
-import { recalculateTerritory } from '@/systems/city-territory-system';
+import { recalculateTerritory } from '@/domain/cities/territory.commands';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { applyWorkerAction, clearCompletedWorkerTasksForImprovement, getWorkerChargesRemaining } from '@/systems/worker-action-system';
 import { getAvailableWorkerActions } from '@/domain/resources/worker-actions.queries';

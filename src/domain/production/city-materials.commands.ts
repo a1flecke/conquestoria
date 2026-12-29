@@ -5,7 +5,7 @@
 //    occurrence token, atomically reserve the new head or leave it waiting);
 //  - bumps the queue revision for an edit that does not change the head.
 //
-// It never mutates its input. Queue commands in `planning-system` call it; the production round
+// It never mutates its input. Queue commands in `production-queue.commands` call it; the production round
 // phase calls `beginCityMaterialOccurrence` when a head actually completes or is removed.
 import type { City, GameState } from '@/core/types';
 import type {

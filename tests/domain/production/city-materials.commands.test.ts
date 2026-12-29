@@ -3,9 +3,9 @@ import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
 import { createNewGame } from '@/engine/setup/game-state';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { hexKey } from '@/kernel/hex-utils';
-import { getQueueableProductionForCity } from '@/systems/city-production-eligibility';
+import { getQueueableProductionForCity } from '@/domain/cities/queueable-production.queries';
 import {
   beginCityMaterialOccurrence,
   releaseCityMaterialCommitment,
@@ -19,7 +19,7 @@ import {
   enqueueCityProduction,
   removeCityProductionCommand,
   reorderCityProductionCommand,
-} from '@/systems/planning-system';
+} from '@/domain/cities/production-queue.commands';
 import { getCommittedQuantity, getReserveBalance, validateReserveLedger } from '@/domain/resources/reserve-ledger.queries';
 import { resourceGoodId } from '@/domain/resources/trade-goods.catalog';
 import { SAVE_STATE_INVARIANTS } from '../../helpers/save-state-invariants';

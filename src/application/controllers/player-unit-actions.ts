@@ -16,7 +16,7 @@ import { declareMajorWar } from '@/systems/diplomacy-system';
 import { resolveOpponentKind } from '@/systems/diplomacy-war';
 import { applyOpportunisticWarPenaltyIfCrisisStruck } from '@/systems/crisis-interaction-system';
 import { foundCityInState } from '@/systems/city-founding-system';
-import { formatCityFoundingBlockerMessage, getCityFoundingBlockers } from '@/systems/city-territory-system';
+import { formatCityFoundingBlockerMessage, getCityFoundingBlockers } from '@/domain/cities';
 import { applyUnitUpgradeToState } from '@/systems/unit-upgrade-system';
 import { updateAndRefreshVisibility } from '@/systems/civ-vision-refresh';
 import { canInspectCityForViewer, withCivilizationContactsFromVisibility } from '@/domain/visibility';

@@ -51,7 +51,7 @@ import { VETERANCY_XP_EVEN_FIGHT, VETERANCY_XP_MAX, VETERANCY_XP_MIN } from '@/s
 import { CITY_BOMBARDMENT_COEFFICIENT } from '@/systems/city-bombardment-system';
 import { STRATEGIC_STRIKE_GARRISON_MITIGATION, STRATEGIC_STRIKE_GARRISON_UNIT_DAMAGE } from '@/systems/strategic-strike-system';
 import { CITY_BREACH_ASSAULT_MULTIPLIER } from '@/systems/city-breach';
-import { FORFEITED_PRODUCTION_GOLD_RATE, FORFEITED_PRODUCTION_GOLD_TECH } from '@/systems/city-turn';
+import { FORFEITED_PRODUCTION_GOLD_RATE, FORFEITED_PRODUCTION_GOLD_TECH } from '@/domain/cities/production-completion.queries';
 
 type Cell = string | number;
 type Row = readonly Cell[];
@@ -292,7 +292,7 @@ function productionOverflow(): string {
   ];
   return section(
     'Production overflow',
-    '`src/systems/city-turn.ts`',
+    '`src/domain/cities/production-completion.queries.ts`',
     'balance-production.md',
     table(['Constant', 'Value', 'Meaning'], rows, [false, true, false]),
   );

@@ -20,7 +20,7 @@ import type {
   ReserveLedger,
   TradeGoodId,
 } from '@/core/types/commerce';
-import { isCityCoastal } from '@/systems/city-lifecycle';
+import { isCityCoastal } from '@/domain/cities';
 import {
   buildStartingMaterialLedger,
   createNeutralCityMaterials,

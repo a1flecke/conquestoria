@@ -6,9 +6,9 @@ import { getLegendaryWonderDisplayName, getLegendaryWonderQueueItemMetadata } fr
 /**
  * Production presentation (#1008): icons, display names and dropped-item copy.
  *
- * This is the UI-facing surface that used to live in the simulation module
- * `city-system.ts`. Simulation rules must not own presentation; UI callers
- * should import these directly rather than through the `city-system` barrel.
+ * This is the UI-facing surface that used to live in the simulation
+ * modules of the cities context. Simulation rules must not own presentation; UI callers
+ * should import these directly.
  */
 export const PRODUCTION_ICONS: Record<string, string> = {
   // Buildings

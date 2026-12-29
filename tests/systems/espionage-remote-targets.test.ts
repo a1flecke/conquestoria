@@ -2,7 +2,7 @@ import type { WorkingState } from '@/core/working-state';
 import { owned } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
 import type { City, GameState, Spy } from '@/core/types';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { hexDistance } from '@/kernel/deterministic-hex-plane';
 import { createEspionageCivState } from '@/systems/espionage-system';
 import {

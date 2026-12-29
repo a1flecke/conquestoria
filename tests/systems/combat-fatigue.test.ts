@@ -9,7 +9,7 @@ import { resolveCombat } from '@/systems/combat-system';
 import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';
 import { hasFoughtRecently } from '@/systems/unit-healing';
 import { computeRatioDamage } from '@/systems/combat-damage';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { healUnitForTurn } from '@/systems/unit-modifier-system';

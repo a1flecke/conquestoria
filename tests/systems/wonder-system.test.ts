@@ -6,8 +6,8 @@ import { placeWonders, processWonderDiscovery, processWonderEffects, getWonderCo
 import { generateMap, findStartPositions } from '@/engine/worldgen/map-generator';
 import { hexKey } from '@/kernel/hex-utils';
 import { hexNeighbors, wrappedHexDistance } from '@/kernel/deterministic-hex-plane';
-import { calculateCityYields } from '@/systems/resource-system';
-import { foundCity } from '@/systems/city-system';
+import { calculateCityYields } from '@/domain/cities/city-yields.queries';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { createNewGame } from '@/engine/setup/game-state';
 import type { GameMap, HexTile } from '@/core/types';
 import { owned, ownedFirst } from '../helpers/owned-state';

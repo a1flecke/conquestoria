@@ -18,7 +18,7 @@ import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { canEstablishRoute } from '@/systems/trade-caravan-system';
 import { getRouteThroughputBonus } from '@/systems/trade-route-economy';
 import { applyUnitUpgradeToState } from '@/systems/unit-upgrade-system';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { processPurposefulBarbarians } from '@/systems/barbarian-system';
 import { CRISIS_FORCE_OWNER } from '@/kernel/owner-kind';
 import { getHeroicCommandEligibility } from '@/systems/great-general-abilities';

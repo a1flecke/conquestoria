@@ -5,10 +5,8 @@ import type { GrandContestEffect, GrandContestId, GrandContestMedal } from '@/co
 import { getVisibility, hasMetCivilization } from '@/domain/visibility';
 import type { LegendaryLandmarkFamily } from './legendary-wonder-landmark-types';
 import { canDonateToContest, getOpenGrandContest, type DonateWarning } from './grand-contest-actions';
-import { GRAND_CONTEST_DEFINITIONS, GRAND_CONTEST_RULES } from './grand-contest-definitions';
+import { getActiveGrandContestPrizes, GRAND_CONTEST_DEFINITIONS, GRAND_CONTEST_RULES, isGrandContestsEnabled } from '@/domain/cities';
 import { getGrandContestEligibility } from './grand-contest-eligibility';
-import { isGrandContestsEnabled } from './grand-contests-flag';
-import { getActiveGrandContestPrizes } from './grand-contest-prizes';
 import { getContestShare, getGoldToReachShare, getMedalForShare } from './grand-contest-scoring';
 import { TECH_TREE } from '@/domain/research';
 

@@ -1,7 +1,7 @@
 import { fixtureValue } from '../../../helpers/fixture-value';
 import type { GameState, HotSeatConfig } from '@/core/types';
 import { createNewGame, createHotSeatGame } from '@/engine/setup/game-state';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { reconcileCivilizationLiveness } from '@/systems/civilization-elimination-system';
 import { owned, ownedDiplomacy } from '../../../helpers/owned-state';
 

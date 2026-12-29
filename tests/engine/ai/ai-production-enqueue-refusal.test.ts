@@ -2,8 +2,8 @@ import { owned } from '../../helpers/owned-state';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('@/systems/planning-system', async importOriginal => {
-  const actual = await importOriginal<typeof import('@/systems/planning-system')>();
+vi.mock('@/domain/cities/production-queue.commands', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/domain/cities/production-queue.commands')>();
   return {
     ...actual,
     enqueueCityProduction: () => ({ ok: false, reason: 'not-queueable' }),
@@ -12,7 +12,7 @@ vi.mock('@/systems/planning-system', async importOriginal => {
 
 import { applyAIProductionWithReport } from '@/engine/ai/ai-production';
 import { createNewGame } from '@/engine/setup/game-state';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import type { PersonalityTraits } from '@/core/types';
 
 const calm: PersonalityTraits = { traits: [], warLikelihood: 0, diplomacyFocus: 0, expansionDrive: 0 };

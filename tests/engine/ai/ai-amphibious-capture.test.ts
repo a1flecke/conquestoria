@@ -19,7 +19,7 @@ import { createNewGame } from '@/engine/setup/game-state';
 import { createEmptyMajorCivPlanPortfolio } from '@/domain/civs/empty-opponent-ai-state.catalog';
 import { CRISIS_FORCE_OWNER } from '@/kernel/owner-kind';
 import type { AIStrategicPlan, GameState, HexCoord, Unit, UnitType } from '@/core/types';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { updateVisibility } from '@/domain/visibility/sight.commands';
 import { declareMajorWar } from '@/systems/diplomacy-war';
 import { hexKey } from '@/kernel/hex-utils';

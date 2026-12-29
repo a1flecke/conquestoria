@@ -3,8 +3,7 @@ import type { City, GameState, ResourceYield, Unit } from '@/core/types';
 import type { HexCoord } from '@/kernel/hex';
 import type { ResourceType, WorkerActionType } from '@/core/types/resources';
 import type { EventBus } from '@/kernel/event-bus';
-import { getWorkableTilesForCity } from '@/systems/city-work-system';
-import { getTileYield } from '@/systems/tile-yield';
+import { getActiveNationalProjectsForCiv, getTileYield, getWorkableTilesForCity } from '@/domain/cities';
 import {
   getAvailableWorkerActions,
   getCivAvailableResources,
@@ -23,7 +22,6 @@ import { getMovementCostForUnitInContext } from '@/systems/unit-movement-cost';
 import { getVisibility, getVisibleUnitsForPlayer, type KnownMap } from '@/domain/visibility';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { getRoadBuildTurns } from '@/systems/road-system';
-import { getActiveNationalProjectsForCiv } from '@/systems/national-project-system';
 import { isAIHostileOwner } from './ai-hostility';
 import { buildKnownPathMap } from './ai-prepared-turn';
 

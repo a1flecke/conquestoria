@@ -1,5 +1,5 @@
 import type { Civilization, HexCoord, Unit } from '@/core/types';
-import { getEmpireFlatTechYields } from '@/systems/tech-yield-system';
+import { getEmpireFlatTechYields } from '@/domain/cities';
 import { resolveCivDefinition } from '@/domain/civs';
 
 /**

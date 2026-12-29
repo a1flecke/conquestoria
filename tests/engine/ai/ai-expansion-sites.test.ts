@@ -10,7 +10,7 @@ import {
   getKnownExpansionSites,
 } from '@/engine/ai/ai-expansion-sites';
 import { hexKey } from '@/kernel/hex-utils';
-import { MAX_CULTURAL_TERRITORY_RADIUS } from '@/systems/city-territory-system';
+import { MAX_CULTURAL_TERRITORY_RADIUS } from '@/domain/cities/territory-claims.queries';
 import { MIN_CITY_CENTER_DISTANCE } from '@/domain/world/city-sites.queries';
 
 /** A flat known map. Only the tiles listed exist — absence models fog. */

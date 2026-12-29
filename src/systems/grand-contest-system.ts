@@ -7,11 +7,9 @@ import { calculateCivEconomy } from './economy-system';
 import {
   computeGrandContestHalfwayTurn, isGrandContestAwardInForce, selectNextContest,
 } from './grand-contest-calendar';
-import { GRAND_CONTEST_RULES } from './grand-contest-definitions';
+import { getGrandContestPrizeStrength, GRAND_CONTEST_RULES, isGrandContestsEnabled } from '@/domain/cities';
 import { getGrandContestEligibility } from './grand-contest-eligibility';
-import { getGrandContestPrizeStrength } from './grand-contest-prizes';
 import { computeContestWealth, rankContestEntrants } from './grand-contest-scoring';
-import { isGrandContestsEnabled } from './grand-contests-flag';
 import { runStagedLifecycleTurn, type StagedLifecycleAccessor } from './staged-lifecycle-engine';
 
 /**

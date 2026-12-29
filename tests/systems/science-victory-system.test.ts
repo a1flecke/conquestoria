@@ -6,7 +6,7 @@ import { EventBus } from '@/kernel/event-bus';
 import { finalizeScienceVictory } from '@/systems/victory-system';
 import { createNewGame } from '@/engine/setup/game-state';
 import { processTurn } from '@/engine/turn/turn-manager';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { owned } from '../helpers/owned-state';
 
 function makeState(overrides: Partial<GameState> = {}): GameState {

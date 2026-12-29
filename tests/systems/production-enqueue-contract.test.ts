@@ -19,12 +19,10 @@ import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { hexKey } from '@/kernel/hex-utils';
 import { hexNeighbors } from '@/kernel/deterministic-hex-plane';
-import {
-  ENQUEUE_DENIAL_MESSAGES,
-  enqueueCityProduction,
-  type EnqueueDenialReason,
-} from '@/systems/planning-system';
-import { getQueueableProductionForCity } from '@/systems/city-production-eligibility';
+import { ENQUEUE_DENIAL_MESSAGES } from '@/domain/cities/production-queue.view';
+import { enqueueCityProduction } from '@/domain/cities/production-queue.commands';
+import type { EnqueueDenialReason } from '@/domain/cities/production-queue.queries';
+import { getQueueableProductionForCity } from '@/domain/cities/queueable-production.queries';
 import { generateAIProductionCandidates } from '@/engine/ai/ai-production';
 import { createCityPanel } from '../helpers/city-panel';
 import { makeLegendaryWonderFixture } from './helpers/legendary-wonder-fixture';

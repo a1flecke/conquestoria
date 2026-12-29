@@ -1,7 +1,7 @@
 import type { Result } from '@/kernel/result';
 import { requireIndex } from '@/kernel/record-entry';
 import { entryOf } from '@/kernel/record-entry';
-import { isCityCoastal } from '@/systems/city-lifecycle';
+import { isCityCoastal } from '@/domain/cities';
 import type { GameState, HexCoord, Unit } from '@/core/types';
 import {
   canUnitAttackTarget,

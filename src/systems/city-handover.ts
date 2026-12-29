@@ -3,7 +3,7 @@ import { withCity, withMajorCiv } from '@/domain/civs';
 import { withdrawOwnSpiesFromCity } from './spy-city-transitions';
 import { transferLegendaryWondersForCity } from './legendary-wonder-ownership';
 import { beginCityMaterialOccurrence } from '@/domain/production';
-import { getReservedNationalProjectKeys } from './national-project-system';
+import { getReservedNationalProjectKeys } from '@/domain/cities';
 
 /**
  * Capture, occupation, breakaway reconquest and secession share this handover. Wonders follow the city

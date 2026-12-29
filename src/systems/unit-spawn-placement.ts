@@ -3,7 +3,7 @@ import type { HexCoord } from '@/kernel/hex';
 import { hexKey, isInMapBounds, mapDistance, mapHexesInRange, mapNeighbors, wrapHexCoord } from '@/kernel/hex-utils';
 import { isPassableForParams, movementStepCostParamsForType } from './unit-movement-cost';
 import { getBlockingMapEntityKeysForOwner } from './unit-movement-legality';
-import { isCityCoastal } from './city-lifecycle';
+import { isCityCoastal } from '@/domain/cities';
 import { getCapitalCityId, withUnit } from '@/domain/civs';
 import { syncTransportCargoPositions } from './transport-system';
 import { buildUnitOccupancy, getUnitIdsAtCoord, type UnitOccupancyIndex } from './unit-occupancy';

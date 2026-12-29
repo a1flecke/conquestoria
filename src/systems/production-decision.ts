@@ -11,12 +11,9 @@ import { requireIndex } from '@/kernel/record-entry';
 // word it as a guarantee. The query reads only the deciding civ's own city, never another civ's state.
 import type { GameState } from '@/core/types';
 import type { MaterialCostRow } from '@/core/types/commerce';
-import { estimateCityBuildOutput } from './city-work-system';
-import { resolveCompletionCarry } from './city-turn';
+import { estimateCityBuildOutput, getProductionCostForCivItem, isCityProductionLocked, resolveCompletionCarry } from '@/domain/cities';
 import { getCityMaterialProjection, type MaterialFundingRow } from '@/domain/production';
 import { getRushBuyQuote, type RushBuyDisabledReason } from './economy-system';
-import { isCityProductionLocked } from './city-unrest-effects';
-import { getProductionCostForCivItem } from './production-cost-context';
 
 // --- The one read of the active item: cost, stored progress, this turn's output. ---
 // The AI treasury (`completesFromOwnProduction`, rush-buy-system.ts) and the decision view below both read it, so a
@@ -67,9 +64,9 @@ export function projectActiveProduction(
 // --- The player-facing decision view. ---
 
 
-// The queue-head rule is owned by planning-system (it is what `reorderCityProduction` applies); re-exported here so the
+// The queue-head rule is owned by production-queue.queries (it is what `reorderCityProduction` applies); re-exported here so the
 // panel reads ONE production-decision module for every consequence it explains.
-export { getQueueMoveConsequence } from './planning-system';
+export { getQueueMoveConsequence } from '@/domain/cities';
 
 export interface ProductionDecisionOptions {
   /** A caller's own displayed per-turn production (the city panel's figure). A production lock still zeroes it. */

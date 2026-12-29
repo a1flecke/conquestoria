@@ -73,5 +73,5 @@ with test names is in `docs/rules-rationale/end-to-end-wiring.md`):
 
 ## Production icons must be wired end-to-end
 - When you add an entry to `BUILDINGS` in `src/domain/production/buildings.catalog.ts` or to `TRAINABLE_UNITS` in `src/domain/production/trainable-units.catalog.ts`, you MUST also add a matching entry to `PRODUCTION_ICONS` in `src/domain/production/production-labels.view.ts` (#1008).
-- Icon-coverage tests in `tests/systems/city-system.test.ts` fail without it.
+- Icon-coverage tests in `tests/domain/cities/city.turn.test.ts` fail without it.
 - Legendary wonders intentionally fall through to `PRODUCTION_ICON_FALLBACK` (`'🏗️'`); they are not required to have entries in this map until a follow-up issue adds wonder-specific icons.

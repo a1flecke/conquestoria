@@ -35,7 +35,7 @@ import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { makeSpyFixture as makeTestSpy, startMissionState } from '../helpers/espionage-mission';
 import { expectHotSeatDifferential, expectViewerSafety, type ViewerSurface } from '../helpers/viewer-safety';
 import { createNewGame } from '@/engine/setup/game-state';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { transferCapturedCityOwnership } from '@/systems/city-capture-system';
 import type { OperationLandedEvent } from '@/core/types/espionage-incident';
 import { buildOperationEffect, isOperationMission } from '@/systems/espionage-missions';
@@ -1033,7 +1033,7 @@ describe('flip_loyalty gating and end-to-end resolution (#524 MR2a)', () => {
       fixtureValue(owned(state.espionage, 'player').spies['spy-1']).currentMission!.turnsRemaining = 1;
 
       // Mirrors turn-manager.ts: espionage-system.ts cannot import
-      // transferCapturedCityOwnership directly (import cycle through city-system.ts),
+      // transferCapturedCityOwnership directly (import cycle through the cities context),
       // so the caller subscribes to 'espionage:city-flipped' and applies the transfer
       // immediately after processEspionageTurn returns.
       const bus = new EventBus();
@@ -2186,7 +2186,7 @@ describe('spy unit definitions', () => {
   });
 
   it('getTrainableUnitsForCiv hides spy_scout when espionage-informants researched', async () => {
-    const { getTrainableUnitsForCiv } = await import('@/systems/city-system');
+    const { getTrainableUnitsForCiv } = await import('@/domain/cities');
     const visible = getTrainableUnitsForCiv(['espionage-scouting','espionage-informants']);
     const types = visible.map(u => u.type);
     expect(types).not.toContain('spy_scout');

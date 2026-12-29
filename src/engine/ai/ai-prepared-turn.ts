@@ -27,16 +27,17 @@ import type {
 import { mapDistance, hexKey } from '@/kernel/hex-utils';
 import type { HexCoord } from '@/kernel/hex';
 import {
-  civHasCoastalCity,
+  canFoundCityAt,
   cityFollowsOwnFaith,
+  civHasCoastalCity,
+  getCityFoundingBlockers,
+  getQueueableProductionForCity,
   getTrainableUnitsForCity,
   getTrainableUnitsForCiv,
-} from '@/systems/city-system';
+  isCityCoastal,
+} from '@/domain/cities';
 import { TRAINABLE_UNITS } from '@/domain/production';
-import { canFoundCityAt, getCityFoundingBlockers } from '@/systems/city-territory-system';
-import { getQueueableProductionForCity } from '@/systems/city-production-eligibility';
 import { isVisible, type KnownMap, type MajorCivView } from '@/domain/visibility';
-import { isCityCoastal } from '@/systems/city-lifecycle';
 import { getCityTerritoryKeys, getCivAvailableResources, getOutpostSiteDenial } from '@/domain/resources';
 import { buildKnownPathMap, knownCampKeys, settlerClosedKeys } from './ai-path-knowledge';
 import { entryOf, requireIndex } from '@/kernel/record-entry';

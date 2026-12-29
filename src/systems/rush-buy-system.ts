@@ -9,7 +9,7 @@ import { requireIndex } from '@/kernel/record-entry';
 import { completeBuildingProduction } from './building-production-completion';
 import type { GameState } from '@/core/types';
 import type { EventBus } from '@/kernel/event-bus';
-import { completeCityProductionItem } from './city-system';
+import { completeCityProductionItem } from '@/domain/cities';
 import { projectActiveProduction } from './production-decision';
 import { announceUnitProduction, completeUnitProduction } from './unit-production-completion';
 import { beginCityMaterialOccurrence, getCityMaterialProjection, spendActiveMaterialRecipe } from '@/domain/production';

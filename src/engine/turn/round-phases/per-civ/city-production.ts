@@ -2,21 +2,24 @@ import type { GameState, City } from '@/core/types';
 import { EventBus } from '@/kernel/event-bus';
 import { completeBuildingProduction } from '@/systems/building-production-completion';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { processCity } from '@/systems/city-system';
-import { canCompleteAirUnitProduction } from '@/systems/air-operations-system';
-import { applyCityMaturity } from '@/systems/city-maturity-system';
-import { assignCityFocus, normalizeWorkedTilesForCity } from '@/systems/city-work-system';
-import { calculateCityYields } from '@/systems/resource-system';
-import { getNetworkCityYieldBonus } from '@/domain/networks';
 import {
-  getEmpireTechPercents,
+  applyCityMaturity,
+  assignCityFocus,
+  buildProductionCostContext,
+  calculateCityYields,
+  type CivWideCityYieldBonus,
+  getCivWideCityYieldBonus,
   getEmpireFlatTechYields,
+  getEmpireTechPercents,
   getLowestCityScienceBonus,
-} from '@/systems/tech-yield-system';
-import { getCivWideCityYieldBonus, type CivWideCityYieldBonus } from '@/systems/national-project-system';
-import { buildProductionCostContext } from '@/systems/production-cost-context';
-import { getUnrestYieldMultiplier, isCityProductionLocked } from '@/systems/city-unrest-effects';
-import { getOccupiedCityYieldMultiplier } from '@/systems/city-occupation-system';
+  getOccupiedCityYieldMultiplier,
+  getUnrestYieldMultiplier,
+  isCityProductionLocked,
+  normalizeWorkedTilesForCity,
+  processCity,
+} from '@/domain/cities';
+import { canCompleteAirUnitProduction } from '@/systems/air-operations-system';
+import { getNetworkCityYieldBonus } from '@/domain/networks';
 import { getCrisisYieldMultiplier } from '@/systems/crisis-system';
 import { getLegendaryWonderCityYieldBonus } from '@/systems/legendary-wonder-system';
 import {

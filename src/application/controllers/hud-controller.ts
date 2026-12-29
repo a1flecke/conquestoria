@@ -20,7 +20,7 @@ import type { PanelRouter } from '@/application/panel-router';
 import type { TreasuryDrawer } from '@/application/hud-panel-views';
 import type { PanelViews } from '@/application/panel-views-port';
 import { civHasAirDefenseCoverage } from '@/systems/air-defense-system';
-import { calculateProjectedCityYields } from '@/systems/city-work-system';
+import { calculateProjectedCityYields } from '@/domain/cities';
 import { calculateCivResearchOutput } from '@/systems/research-output-system';
 import { calculateCivEconomy, formatGoldHudText } from '@/systems/economy-system';
 import { isGovernanceUnlocked } from '@/systems/governance-opportunity-presentation';

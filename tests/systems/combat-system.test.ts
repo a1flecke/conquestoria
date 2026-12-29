@@ -19,7 +19,7 @@ import { buildCombatContextForDefender } from '@/systems/combat-context';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { processRogueElephantHostTurn, startRogueElephantHostWarning } from '@/systems/rogue-elephant-host-system';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { isUnitConcealedFrom } from '@/domain/visibility/concealment.queries';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 

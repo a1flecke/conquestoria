@@ -21,8 +21,16 @@ import { projectDominationProgressForViewer } from '@/systems/domination-present
 import { executeStrategicLaunch } from '@/systems/strategic-launch-execution-system';
 import { initializeLegendaryWonderProjectsForCity, startLegendaryWonderBuild } from '@/systems/legendary-wonder-system';
 import { chooseCircularManufacturingMaterial, getProductionDisplayName, TRAINABLE_UNITS } from '@/domain/production';
-import { ENQUEUE_DENIAL_MESSAGES, enqueueCityProduction, removeCityProductionCommand, reorderCityProductionCommand, QUEUE_COMMAND_DENIAL_MESSAGES, setIdleProduction } from '@/systems/planning-system';
-import { assignCityFocus, setCityWorkedTile } from '@/systems/city-work-system';
+import {
+  assignCityFocus,
+  ENQUEUE_DENIAL_MESSAGES,
+  enqueueCityProduction,
+  QUEUE_COMMAND_DENIAL_MESSAGES,
+  removeCityProductionCommand,
+  reorderCityProductionCommand,
+  setCityWorkedTile,
+  setIdleProduction,
+} from '@/domain/cities';
 import { rushBuyActiveProduction } from '@/systems/rush-buy-system';
 import { setCityLevy } from '@/systems/city-levy-system';
 import { applyEmpireContainment, applyQuarantine, applyRemedy } from '@/systems/crisis-system';

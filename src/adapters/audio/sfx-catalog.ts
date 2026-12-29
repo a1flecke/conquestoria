@@ -1,4 +1,4 @@
-import type { UnitType } from '@/core/types';
+import type { UnitType } from '@/core/types/unit-type';
 import type { CrisisToastCue, WonderLossToastCue } from '@/application/ports';
 import type { TrackEntry } from './audio-catalog';
 

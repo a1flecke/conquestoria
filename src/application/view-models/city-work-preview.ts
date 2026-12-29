@@ -1,4 +1,4 @@
-import { assignCityFocus, normalizeWorkedTilesForCity } from '@/systems/city-work-system';
+import { assignCityFocus, normalizeWorkedTilesForCity } from '@/domain/cities';
 
 type GameState = Parameters<typeof assignCityFocus>[0];
 type City = GameState['cities'][string];

@@ -11,7 +11,7 @@ import { makePresentationContext } from '../../helpers/presentation-context';
 import { EventBus } from '@/kernel/event-bus';
 import { hexKey } from '@/kernel/hex-utils';
 import { createUnit } from '@/systems/unit-lifecycle';
-import { foundCity } from '@/systems/city-system';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import type { GameState, Unit, City } from '@/core/types';
 import { createGameSession } from '@/application/game-session';
 import type { GameSession } from '@/application/ports';

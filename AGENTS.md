@@ -69,7 +69,7 @@ the canonical form for these tasks:
   `setup-hooks`, `verify-pr`, `verify-pr-status`, `verify-status`, `durable`, `durable-status`,
   `ai-playability`, `ai-long`, `web-smoke`, `docs-lifecycle`, `verify-impact`, `maintainability-check`, `maintainability-report`,
   `maintainability-baseline` (the last two rewrite a checked-in docs file; see `docs/maintainability-audit.md`) (run it with no arguments for the list).
-- Focused tests: `./scripts/dev.sh test tests/systems/city-system.test.ts` (one or more `*.test.ts(x)`
+- Focused tests: `./scripts/dev.sh test tests/domain/cities/city.turn.test.ts` (one or more `*.test.ts(x)`
   files or directories under `tests/`; anything else is rejected with the rule it broke).
 - Use the `./` form exactly. Do **not** prefix `cd <worktree> &&` (the shell already starts in the
   worktree), and do **not** pipe or redirect build/test output (`| tail`, `2>&1`, `> log`). Filters
@@ -196,7 +196,7 @@ command exists.
 
 Prefer the repo wrapper `./scripts/run-with-mise.sh` for project commands. Do not run `eval "$(mise activate bash)"` yourself — agents must use the wrapper. Main commands:
 
-The wrapper always executes `package.json`, project scripts, configuration, sources, hooks, and outputs from the **active worktree**. Each worktree owns its generated Yarn PnP map because it represents that worktree's lockfile; Yarn may share its download cache, but never borrow another checkout's `.pnp.cjs`. Standard focused-test paths remain root-relative, for example `tests/systems/city-system.test.ts`.
+The wrapper always executes `package.json`, project scripts, configuration, sources, hooks, and outputs from the **active worktree**. Each worktree owns its generated Yarn PnP map because it represents that worktree's lockfile; Yarn may share its download cache, but never borrow another checkout's `.pnp.cjs`. Standard focused-test paths remain root-relative, for example `tests/domain/cities/city.turn.test.ts`.
 
 - `./scripts/dev-server.sh start` starts the Vite dev server for this worktree (recorded, per-worktree port, self-expiring); `./scripts/dev-server.sh stop` ends it and `status` lists every dev server on the host. Do not start `yarn dev` by hand (#1564).
 - `./scripts/github-mcp-podman.sh up|down|status|logs|gemini-config` runs the local GitHub MCP server (GitHub's official image in Podman, HTTP on `127.0.0.1` only, no token in the container) for Gemini. Use it instead of `podman run`; stop only a server you started; never put a GitHub token on a command line or run `gh auth token`; never run bulk Podman destruction (`system reset`, `prune`, `rm --all`). See `docs/github-mcp-podman.md`.
@@ -401,7 +401,7 @@ When touching `src/adapters/platform/**`, `src-tauri/**`, Vite distribution conf
 Before claiming dual-release work is complete, confirm the web build still uses `/conquestoria/` and the Tauri build uses relative asset paths.
 
 ## Coding Style & Naming Conventions
-Follow `.editorconfig`: UTF-8, LF endings, 2-space indentation, final newline. Write TypeScript modules with one clear responsibility per file. Prefer kebab-case filenames such as `city-system.ts` and `fog-of-war.ts`; keep tests named `*.test.ts`. For DOM updates, use `textContent` or `createTextNode()` instead of `innerHTML`.
+Follow `.editorconfig`: UTF-8, LF endings, 2-space indentation, final newline. Write TypeScript modules with one clear responsibility per file. Prefer kebab-case filenames such as `city-capture-system.ts` and `fog-of-war.ts`; keep tests named `*.test.ts`. For DOM updates, use `textContent` or `createTextNode()` instead of `innerHTML`.
 
 ## Testing Guidelines
 Vitest is the test runner. Add tests beside the relevant domain under `tests/`, and mirror the source directory structure. Cover deterministic gameplay behavior, especially systems that affect turn order, diplomacy, combat, map generation, or save persistence. Do not use `Math.random()` in game logic; seeded randomness is required so tests stay reproducible.

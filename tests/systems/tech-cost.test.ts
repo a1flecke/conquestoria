@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { getEffectiveTechCost, getTechById } from '@/domain/research/tech.queries';
 import { createTechState, processResearch } from '@/domain/research/research.commands';
-import { buildTechProgressionView } from '@/systems/tech-progression';
+import { buildTechProgressionView } from '@/domain/cities/tech-progression.view';
 
 describe('getEffectiveTechCost — cloud-computing science-track discount', () => {
   it('discounts an unresearched science-track tech by 15% (ceil)', () => {

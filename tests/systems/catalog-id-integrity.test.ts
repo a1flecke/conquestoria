@@ -33,7 +33,7 @@ describe('catalog-id-integrity', () => {
     }
   });
 
-  describe('city-system discount unit lists reference real unit types', () => {
+  describe('production discount unit lists reference real unit types', () => {
     it.each([
       ['MELEE_RANGED_UNIT_TYPES', MELEE_RANGED_UNIT_TYPES],
     ])('every id in %s exists in UNIT_DEFINITIONS', (_name, ids) => {

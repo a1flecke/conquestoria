@@ -4,10 +4,10 @@ import { describe, expect, it } from 'vitest';
 import type { GameMap, HexCoord, TerrainType } from '@/core/types';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { TECH_YIELD_MODIFIERS } from '@/domain/research/tech-yield-definitions.catalog';
-import { getCityTechYields, getTradeRouteTechGold } from '@/systems/tech-yield-system';
+import { getCityTechYields, getTradeRouteTechGold } from '@/domain/cities/tech-yields.queries';
 import { getCombatModifier, type CombatModifierContext } from '@/systems/unit-modifier-system';
-import { getTileYield } from '@/systems/tile-yield';
-import { foundCity } from '@/systems/city-system';
+import { getTileYield } from '@/domain/cities/tile-yield.queries';
+import { foundCity } from '@/domain/cities/city-founding.commands';
 import { generateMap } from '@/engine/worldgen/map-generator';
 import { hexKey } from '@/kernel/hex-utils';
 

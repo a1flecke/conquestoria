@@ -6,7 +6,7 @@ import { fitAircraftToBases } from './air-base-loss';
 
 /**
  * The ways a completed national project ends: it ages out, its host city leaves its owner, or a loaded save holds one
- * that no longer stands. Above `national-project-system` (which reads projects), because what a project supported may
+ * that no longer stands. Above `national-projects.queries` (which reads projects), because what a project supported may
  * have to move or go with it (#2310).
  */
 

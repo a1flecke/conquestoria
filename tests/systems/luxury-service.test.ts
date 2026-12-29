@@ -16,7 +16,7 @@ import {
 } from '@/systems/luxury-service-system';
 import { getCivAvailableResources, getCivHappinessFromResources } from '@/domain/resources/resource-access.queries';
 import { quoteMarketLoad, refreshMarketOffers } from '@/systems/resource-market-offers';
-import { getCityWorkedResourceEffects } from '@/systems/resource-system';
+import { getCityWorkedResourceEffects } from '@/domain/cities/city-yields.queries';
 import { resourceGoodId } from '@/domain/resources/trade-goods.catalog';
 import { completeCivs } from '../helpers/complete-civs';
 
