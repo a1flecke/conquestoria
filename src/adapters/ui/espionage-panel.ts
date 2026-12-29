@@ -221,6 +221,70 @@ export function createEspionagePanel(
   state: GameState,
   callbacks: EspionagePanelCallbacks = { onClose: () => {} },
 ): HTMLDivElement {
+  type EspionagePanelState = 'active' | 'closed';
+  let panelState: EspionagePanelState = 'active';
+  const guardedCallbacks: EspionagePanelCallbacks = {
+    onClose: () => {
+      if (panelState !== 'active') return;
+      panelState = 'closed';
+      callbacks.onClose();
+    },
+    ...(callbacks.onAssignDefensive ? {
+      onAssignDefensive: spyId => {
+        if (panelState !== 'active') return;
+        callbacks.onAssignDefensive?.(spyId);
+      },
+    } : {}),
+    ...(callbacks.onStartMission ? {
+      onStartMission: spyId => {
+        if (panelState !== 'active') return;
+        callbacks.onStartMission?.(spyId);
+      },
+    } : {}),
+    ...(callbacks.onRecall ? {
+      onRecall: spyId => {
+        if (panelState !== 'active') return;
+        callbacks.onRecall?.(spyId);
+      },
+    } : {}),
+    ...(callbacks.onDebriefAgent ? {
+      onDebriefAgent: spyId => {
+        if (panelState !== 'active') return;
+        callbacks.onDebriefAgent?.(spyId);
+      },
+    } : {}),
+    ...(callbacks.onExfiltrate ? {
+      onExfiltrate: spyId => {
+        if (panelState !== 'active') return;
+        callbacks.onExfiltrate?.(spyId);
+      },
+    } : {}),
+    ...(callbacks.onToggleCooldownMode ? {
+      onToggleCooldownMode: spyId => {
+        if (panelState !== 'active') return;
+        callbacks.onToggleCooldownMode?.(spyId);
+      },
+    } : {}),
+    ...(callbacks.onUnembed ? {
+      onUnembed: spyId => {
+        if (panelState !== 'active') return;
+        callbacks.onUnembed?.(spyId);
+      },
+    } : {}),
+    ...(callbacks.onSweep ? {
+      onSweep: spyId => {
+        if (panelState !== 'active') return;
+        callbacks.onSweep?.(spyId);
+      },
+    } : {}),
+    ...(callbacks.onShowCaptureChoice ? {
+      onShowCaptureChoice: (spyId, spyOwner) => {
+        if (panelState !== 'active') return;
+        callbacks.onShowCaptureChoice?.(spyId, spyOwner);
+      },
+    } : {}),
+  };
+
   const data = getEspionagePanelViewModel(state);
   const panel = createEl('div');
   panel.id = 'espionage-panel';
@@ -241,7 +305,7 @@ export function createEspionagePanel(
   headerRow.appendChild(titleWrap);
   const headerActions = createEl('div');
   headerActions.style.cssText = 'display:flex;gap:8px;align-items:center;';
-  appendActionButton(headerActions, 'Close', 'close-panel', () => callbacks.onClose());
+  appendActionButton(headerActions, 'Close', 'close-panel', guardedCallbacks.onClose);
   headerRow.appendChild(headerActions);
   panel.appendChild(headerRow);
 
@@ -264,11 +328,11 @@ export function createEspionagePanel(
     empty.style.cssText = 'font-size:11px;opacity:0.55;';
     spiesBlock.appendChild(empty);
   } else {
-    for (const spy of data.spySummaries) appendSpyCard(spiesBlock, state, spy, callbacks);
+    for (const spy of data.spySummaries) appendSpyCard(spiesBlock, state, spy, guardedCallbacks);
   }
   panel.appendChild(spiesBlock);
 
-  appendCapturedEnemySpies(panel, data.capturedEnemySpies, callbacks);
+  appendCapturedEnemySpies(panel, data.capturedEnemySpies, guardedCallbacks);
 
   const defenseBlock = createEl('section');
   defenseBlock.dataset.section = 'defense';
@@ -302,6 +366,7 @@ export function createEspionagePanel(
   ];
   const filterButtons: HTMLButtonElement[] = [];
   const applyFilter = (selected: 'all' | 'spies' | 'missions' | 'intel') => {
+    if (panelState !== 'active') return;
     for (const btn of filterButtons) {
       const pressed = btn.dataset.espionageFilter === selected;
       btn.setAttribute('aria-pressed', String(pressed));

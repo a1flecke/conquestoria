@@ -82,4 +82,25 @@ describe('victory progress panel', () => {
     expect(row?.textContent).toContain('Near Domination victory');
     expect(row?.textContent).not.toContain('unreported');
   });
+
+  it('fires onClose once and ignores navigation buttons after close', () => {
+    const onClose = vi.fn();
+    const onOpenCity = vi.fn();
+    const panel = createVictoryProgressPanel({
+      viewerId: 'player', ruleText: 'rule', ownStatusText: 'status', ownVassalCount: 0,
+      ownEarnedDefeatCount: 0, rows: [], uncertaintyText: 'unknown',
+      guidance: { kind: 'owned-city', text: 'Open Alexandria', cityId: 'city-1' },
+    }, { onClose, onOpenDiplomacy: vi.fn(), onOpenCity, onOpenEspionage: vi.fn() });
+
+    const buttons = [...panel.querySelectorAll('button')];
+    const closeBtn = buttons.find(b => b.textContent === 'Close')!;
+    const cityBtn = buttons.find(b => b.textContent === 'Open Alexandria')!;
+
+    closeBtn.click();
+    closeBtn.click();
+    cityBtn.click();
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onOpenCity).not.toHaveBeenCalled();
+  });
 });

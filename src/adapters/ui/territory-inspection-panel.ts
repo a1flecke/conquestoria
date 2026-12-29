@@ -95,10 +95,16 @@ export function createTerritoryInspectionPanel(
   header.appendChild(title);
 
   if (onClose) {
+    type InspectionPanelState = 'active' | 'closed';
+    let panelState: InspectionPanelState = 'active';
     const close = createGameButton('Close', 'ghost');
     close.dataset.action = 'close-territory-inspection';
     close.style.padding = '8px 12px';
-    close.addEventListener('click', onClose);
+    close.addEventListener('click', () => {
+      if (panelState !== 'active') return;
+      panelState = 'closed';
+      onClose();
+    });
     header.appendChild(close);
   }
 

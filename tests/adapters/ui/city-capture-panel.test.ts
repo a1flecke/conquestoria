@@ -127,4 +127,26 @@ describe('city-capture-panel', () => {
     expect(occupy.style.cssText).toContain('min-height:44px');
     expect(raze.style.cssText).toContain('min-height:44px');
   });
+
+  it('ignores retained clicks when the capture panel is detached from its container', () => {
+    const container = document.createElement('div') as unknown as MockElement & { contains?: (node: unknown) => boolean };
+    let mounted = true;
+    container.contains = () => mounted;
+    const onOccupy = vi.fn();
+    const onRaze = vi.fn();
+    const panel = createCityCapturePanel(container as unknown as HTMLElement, {
+      cityName: 'Athens',
+      occupiedPopulation: 3,
+      razeGold: 53,
+      onOccupy,
+      onRaze,
+    }) as unknown as MockElement;
+
+    mounted = false;
+    panel.querySelector('[data-action="occupy"]')?.click();
+    panel.querySelector('[data-action="raze"]')?.click();
+
+    expect(onOccupy).not.toHaveBeenCalled();
+    expect(onRaze).not.toHaveBeenCalled();
+  });
 });

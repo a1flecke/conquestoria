@@ -163,6 +163,40 @@ export function createVictoryProgressPanel(
   additionalProgress?: VictoryProgressSection,
   legacyHub?: LegacyVictoryHubModel,
 ): HTMLElement {
+  type VictoryProgressPanelState = 'active' | 'closed';
+  let panelState: VictoryProgressPanelState = 'active';
+  const guardedCallbacks: DominationPanelCallbacks = {
+    onClose: () => {
+      if (panelState !== 'active') return;
+      panelState = 'closed';
+      callbacks.onClose();
+    },
+    onOpenDiplomacy: () => {
+      if (panelState !== 'active') return;
+      callbacks.onOpenDiplomacy();
+    },
+    onOpenCity: cityId => {
+      if (panelState !== 'active') return;
+      callbacks.onOpenCity(cityId);
+    },
+    onOpenEspionage: () => {
+      if (panelState !== 'active') return;
+      callbacks.onOpenEspionage();
+    },
+    ...(callbacks.onOpenTech ? {
+      onOpenTech: () => {
+        if (panelState !== 'active') return;
+        callbacks.onOpenTech?.();
+      },
+    } : {}),
+    ...(callbacks.onOpenLegacyRoute ? {
+      onOpenLegacyRoute: route => {
+        if (panelState !== 'active') return;
+        callbacks.onOpenLegacyRoute?.(route);
+      },
+    } : {}),
+  };
+
   const panel = document.createElement('section');
   panel.id = 'victory-progress-panel';
   panel.setAttribute('role', 'dialog');
@@ -204,7 +238,7 @@ export function createVictoryProgressPanel(
     }
 
     for (const card of legacyHub.legacyPaths) {
-      content.appendChild(createLegacyPathCard(card, callbacks));
+      content.appendChild(createLegacyPathCard(card, guardedCallbacks));
     }
 
     // Science Victory card
@@ -228,9 +262,9 @@ export function createVictoryProgressPanel(
       warn.style.cssText = 'margin:0;color:#ffd166;font-size:13px;font-weight:700;';
       scienceCard.appendChild(warn);
     }
-    if (callbacks.onOpenTech) {
+    if (guardedCallbacks.onOpenTech) {
       const techBtn = createGameButton('Open Tech Tree', 'secondary');
-      techBtn.addEventListener('click', callbacks.onOpenTech);
+      techBtn.addEventListener('click', guardedCallbacks.onOpenTech);
       scienceCard.appendChild(techBtn);
     }
     content.appendChild(scienceCard);
@@ -295,16 +329,16 @@ export function createVictoryProgressPanel(
   if (needsScrollContainer) actions.style.marginTop = '8px';
   if (model.guidance.kind === 'diplomacy') {
     const button = createGameButton(model.guidance.text, 'secondary');
-    button.addEventListener('click', callbacks.onOpenDiplomacy);
+    button.addEventListener('click', guardedCallbacks.onOpenDiplomacy);
     actions.appendChild(button);
   } else if (model.guidance.kind === 'owned-city') {
     const cityId = model.guidance.cityId;
     const button = createGameButton(model.guidance.text, 'secondary');
-    button.addEventListener('click', () => callbacks.onOpenCity(cityId));
+    button.addEventListener('click', () => guardedCallbacks.onOpenCity(cityId));
     actions.appendChild(button);
   } else if (model.guidance.kind === 'espionage') {
     const button = createGameButton(model.guidance.text, 'secondary');
-    button.addEventListener('click', callbacks.onOpenEspionage);
+    button.addEventListener('click', guardedCallbacks.onOpenEspionage);
     actions.appendChild(button);
   } else {
     const guidance = document.createElement('span');
@@ -312,7 +346,7 @@ export function createVictoryProgressPanel(
     actions.appendChild(guidance);
   }
   const close = createGameButton('Close', 'close');
-  close.addEventListener('click', callbacks.onClose);
+  close.addEventListener('click', guardedCallbacks.onClose);
   actions.appendChild(close);
   panel.appendChild(actions);
   return panel;

@@ -118,15 +118,35 @@ export function createNetworkIntentPanel(
   current.textContent = `Current intent: ${model.currentIntentLabel}`;
   panel.appendChild(current);
 
-  appendTargetButtons(panel, 'Harden', model.hardenDescription, model.hardenTargets, 'harden', callbacks);
-  appendTargetButtons(panel, 'Exploit', model.exploitDescription, model.exploitTargets, 'exploit', callbacks);
+  type NetworkIntentPanelState = 'active' | 'closed';
+  let panelState: NetworkIntentPanelState = 'active';
+  const guardedCallbacks: NetworkIntentPanelCallbacks = {
+    onAssign: (definitionId, cityId) => {
+      if (panelState !== 'active') return;
+      panelState = 'closed';
+      callbacks.onAssign(definitionId, cityId);
+    },
+    onHold: () => {
+      if (panelState !== 'active') return;
+      panelState = 'closed';
+      callbacks.onHold();
+    },
+    onClose: () => {
+      if (panelState !== 'active') return;
+      panelState = 'closed';
+      callbacks.onClose();
+    },
+  };
+
+  appendTargetButtons(panel, 'Harden', model.hardenDescription, model.hardenTargets, 'harden', guardedCallbacks);
+  appendTargetButtons(panel, 'Exploit', model.exploitDescription, model.exploitTargets, 'exploit', guardedCallbacks);
 
   const footer = document.createElement('div');
   footer.style.cssText = 'display:flex;gap:8px;justify-content:flex-end;margin-top:18px;';
   const hold = createGameButton('Hold', 'secondary');
-  hold.addEventListener('click', callbacks.onHold);
+  hold.addEventListener('click', guardedCallbacks.onHold);
   const close = createGameButton('Close', 'ghost');
-  close.addEventListener('click', callbacks.onClose);
+  close.addEventListener('click', guardedCallbacks.onClose);
   footer.append(hold, close);
   panel.appendChild(footer);
   return panel;

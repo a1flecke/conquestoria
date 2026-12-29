@@ -7,6 +7,7 @@ export function createCityCapturePanel(
   container: HTMLElement,
   options: CityCapturePanelOptions,
 ): HTMLElement {
+  container.querySelector('#city-capture-panel')?.remove();
   document.getElementById('city-capture-panel')?.remove();
 
   const panel = document.createElement('div');
@@ -41,6 +42,11 @@ export function createCityCapturePanel(
 
   type CaptureDecisionState = 'active' | 'resolved';
   let decisionState: CaptureDecisionState = 'active';
+  let wasConnected = false;
+  const isMounted = (): boolean => {
+    if (wasConnected) return panel.isConnected;
+    return typeof container.contains === 'function' ? container.contains(panel) : true;
+  };
 
   const occupyButton = document.createElement('button');
   occupyButton.type = 'button';
@@ -48,8 +54,9 @@ export function createCityCapturePanel(
   occupyButton.style.cssText = 'flex:1;min-height:44px;padding:12px 14px;border:none;border-radius:10px;background:#7d9d4e;color:#111;font-weight:700;cursor:pointer;';
   occupyButton.textContent = 'Occupy';
   occupyButton.addEventListener('click', () => {
-    if (decisionState !== 'active') return;
+    if (decisionState !== 'active' || !isMounted()) return;
     decisionState = 'resolved';
+    panel.remove();
     options.onOccupy();
   });
 
@@ -59,8 +66,9 @@ export function createCityCapturePanel(
   razeButton.style.cssText = 'flex:1;min-height:44px;padding:12px 14px;border:none;border-radius:10px;background:#b24a36;color:#fff;font-weight:700;cursor:pointer;';
   razeButton.textContent = 'Raze';
   razeButton.addEventListener('click', () => {
-    if (decisionState !== 'active') return;
+    if (decisionState !== 'active' || !isMounted()) return;
     decisionState = 'resolved';
+    panel.remove();
     options.onRaze();
   });
 
@@ -71,6 +79,7 @@ export function createCityCapturePanel(
   // A required choice: no Escape, and focus starts on Occupy, never on the destructive Raze (#1459).
   markModal(panel, { initialFocus: occupyButton });
   container.appendChild(panel);
+  wasConnected = Boolean(panel.isConnected);
 
   return panel;
 }
