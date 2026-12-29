@@ -14,7 +14,8 @@ Why: `docs/rules-rationale/hooks-and-tooling.md` → "Hook test cost: budgets an
   from a job log (`run.sh` prints `PASS <test> (<seconds>s, budget <n>s)`). A new test adds its line.
 - The job is a matrix of shards split by those budgets (`tests/hooks/lib/hook-test-shards.sh`). Each shard's budgets
   plus `job-overhead` fit in 80% of the job's `timeout-minutes`, and on CI `run.sh` fails a test that runs past twice
-  its budget plus 10 s (`hook-test-budgets.test.sh`).
+  its budget plus 10 s (`hook-test-budgets.test.sh`). It times a small fixed job around every test and allows more time
+  only while the machine itself was slow, at most 3 times the limit (`lib/machine-speed.sh`).
 - A test that does not fit is a finding: find what it waits on before raising its budget. When the work is real, add a
   shard (`shard: [1, ..., n]` with `HOOK_TEST_SHARD: ${{ matrix.shard }}/n`); raise the timeout only with the reason in
   the PR.

@@ -5,8 +5,9 @@
 # time-budgets.txt), and runs `yarn test:lint-src` only in shard 1. Unset, it runs everything.
 #
 # Each test runs hermetically (lib/hermetic-env.sh) and is timed. A test fails, besides its own verdict, when:
-# - on CI, it took more than twice its budget in time-budgets.txt plus 10 seconds (hook-test-budgets.test.sh keeps
-#   every test budgeted and each shard's budgets inside the job's limit);
+# - on CI, it took more than twice its budget in time-budgets.txt plus 10 seconds, with more time allowed while the
+#   machine itself was slow (lib/machine-speed.sh; hook-test-budgets.test.sh keeps every test budgeted and each shard's
+#   budgets inside the job's limit);
 # - a process it started was still running a few seconds after it finished (lib/leftover-processes.sh, #2085). The
 #   runner names and stops exactly those pids;
 # - it read the `git status` of the live worktree (lib/live-tree-bin/git), which a test running beside it may be
@@ -36,6 +37,7 @@ HOOK_TEST_LEASE_LIBRARY="$HOOKS_DIR/../../scripts/host-verification-lease.sh"
 . "$HOOKS_DIR/lib/hermetic-env.sh"
 . "$HOOKS_DIR/lib/hook-test-shards.sh"
 . "$HOOKS_DIR/lib/leftover-processes.sh"
+. "$HOOKS_DIR/lib/machine-speed.sh"
 budgets="$HOOKS_DIR/time-budgets.txt"
 # The seconds a test may run past twice its budget; hook-test-budgets.test.sh lowers it to prove the check fails.
 slack="${HOOK_TEST_BUDGET_SLACK_SECONDS:-10}"
@@ -65,6 +67,9 @@ if [ -n "$shard" ]; then
 fi
 
 fail=0
+timings=""
+speed_before=0
+[ -z "${CI:-}" ] || speed_before="$(hook_test_speed_sample)"
 for name in $tests; do
   t="$HOOKS_DIR/$name"
   hook_tmp="$(mktemp -d)"
@@ -98,15 +103,25 @@ for name in $tests; do
   note="${elapsed}s"
   if [ -n "$budget" ]; then
     note="$note, budget ${budget}s"
-    if [ -n "${CI:-}" ] && [ "$elapsed" -gt $(( budget * 2 + slack )) ]; then
-      echo "$name: took ${elapsed}s, more than twice its ${budget}s budget plus ${slack}s (tests/hooks/time-budgets.txt)"
-      verdict=FAIL
-    fi
   fi
   echo "$verdict $name ($note)"
   [ "$verdict" = PASS ] || fail=1
   rm -rf "$hook_tmp" "$live_tree_audit"
+  if [ -n "${CI:-}" ]; then
+    speed_after="$(hook_test_speed_sample)"
+    [ -z "$budget" ] || timings="$timings$name $elapsed $budget ${speed_before:-0} ${speed_after:-0}
+"
+    speed_before="$speed_after"
+  fi
 done
+if [ -n "$timings" ]; then
+  echo "machine speed around each test (ms for the same small job): $(printf '%s' "$timings" | awk '{ printf "%s%s %s-%s", (NR > 1 ? ", " : ""), $1, $4, $5 }')"
+  over_budget="$(printf '%s' "$timings" | hook_test_over_budget "$slack")"
+  if [ -n "$over_budget" ]; then
+    printf '%s\n' "$over_budget" | sed 's/^/FAIL /'
+    fail=1
+  fi
+fi
 if [ "$shard_index" = 1 ] && ! yarn test:lint-src; then
   fail=1
 fi

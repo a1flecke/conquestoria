@@ -2,7 +2,7 @@
 #
 # tests/hooks/hook-test-budgets.test.sh: every tests/hooks/*.test.sh has exactly one line here, and all lines together
 # fit in 80% of the job's timeout-minutes in .github/workflows/deploy.yml. tests/hooks/run.sh prints each test's time
-# and, on CI, fails a test that takes more than twice its budget plus 10 seconds.
+# and, on CI, fails a test that takes more than twice its budget plus 10 seconds (more while the machine was slow).
 #
 # A budget is what the test is meant to cost, measured from the PASS timestamps of a hooks job log. A test that does not
 # fit is a finding, not a number to raise: one that waits on a timer it did not mean to (a misspelt fixture field
