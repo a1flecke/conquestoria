@@ -55,12 +55,14 @@ export function createTransportCommands(
         .filter(candidate => {
           const def = UNIT_DEFINITIONS[candidate.type];
           if ((def.domain ?? 'land') !== 'naval' || def.cargoCapacity === undefined
-            || candidate.owner !== state.currentPlayer) {
+            || candidate.owner !== state.currentPlayer
+            || !Number.isFinite(candidate.health) || candidate.health <= 0) {
             return false;
           }
           const check = canLoadUnitOntoTransport(state, uid, candidate.id);
           return check.ok || check.reason === 'no-capacity';
         })
+        .sort((left, right) => left.id.localeCompare(right.id))
         .map(candidate => {
           const used  = getTransportCargoUsed(state, candidate.id);
           const cap   = getTransportCapacity(candidate);

@@ -58,7 +58,7 @@ export function refreshCivVision(state: GameState, turn: CivTurn, roster: CivRos
 export function shareMinorAndAlliedVision(state: GameState, turn: CivTurn): GameState {
   const { civId } = turn;
   const live = state.civilizations[civId];
-  if (!live) return state;
+  if (!live || live.isEliminated) return state;
 
   // Reveal minor civ cities near explored tiles
   const mcCityPositions = Object.values(state.minorCivs)
@@ -75,7 +75,12 @@ export function shareMinorAndAlliedVision(state: GameState, turn: CivTurn): Game
     if (rel >= 30) {
       const mcPositions = [
         state.cities[mc.cityId]?.position,
-        ...mc.units.map(uid => state.units[uid]?.position),
+        ...mc.units.map(uid => {
+          const u = state.units[uid];
+          return u && !u.transportId && !u.airBase && Number.isFinite(u.health) && u.health > 0
+            ? u.position
+            : undefined;
+        }),
       ].filter(Boolean) as HexCoord[];
       sharedPositions.push(...mcPositions);
     }
@@ -89,7 +94,9 @@ export function shareMinorAndAlliedVision(state: GameState, turn: CivTurn): Game
       .filter(t => t.type === 'alliance')
       .map(t => (t.civA === civId ? t.civB : t.civA));
     for (const allyId of allies) {
-      const allyCityPositions = (state.civilizations[allyId]?.cities ?? [])
+      const ally = state.civilizations[allyId];
+      if (!ally || ally.isEliminated) continue;
+      const allyCityPositions = ally.cities
         .map(cid => state.cities[cid]?.position)
         .filter(Boolean) as HexCoord[];
       sharedPositions.push(...allyCityPositions);

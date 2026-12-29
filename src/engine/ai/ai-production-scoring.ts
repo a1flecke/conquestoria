@@ -306,6 +306,8 @@ export function getVisibleAirDefenseThreatenedCityIds(
     const definition = UNIT_DEFINITIONS[unit.type];
     const range = definition.airOperation?.operationalRange;
     const isVisibleHostileStrikeAircraft = unit.owner !== civId
+      && Number.isFinite(unit.health)
+      && unit.health > 0
       && isAIHostileOwner(state, civId, unit.owner)
       && definition.domain === 'air'
       && definition.airOperation?.missions.includes('strike')

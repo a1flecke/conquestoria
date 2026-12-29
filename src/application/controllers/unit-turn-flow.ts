@@ -90,11 +90,13 @@ export function createUnitTurnFlow(deps: UnitTurnFlowDeps): UnitTurnFlow {
     // #1014: removal cascades (a transport takes its cargo, a carrier its air wing). Say so, or the
     // player disbands one unit and silently loses several. Elimination has its own, stronger text.
     const alsoRemoved = Object.values(state.units)
-      .filter(candidate => candidate.id !== unitId && candidate.owner === state.currentPlayer && !preview.units[candidate.id]);
+      .filter(candidate => candidate.id !== unitId && candidate.owner === state.currentPlayer && !preview.units[candidate.id])
+      .sort((a, b) => a.id.localeCompare(b.id));
     if (before.living && !after.living) {
       const carriesFinalSettler = Object.values(state.units).some(candidate =>
         candidate.owner === state.currentPlayer
         && candidate.type === 'settler'
+        && Number.isFinite(candidate.health)
         && candidate.health > 0
         && candidate.transportId === unitId,
       );

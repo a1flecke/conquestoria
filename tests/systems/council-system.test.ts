@@ -206,4 +206,27 @@ describe('council system', () => {
     const cards = buildCouncilAgenda(state, 'player').doNow.filter(c => c.id.startsWith('tribute-'));
     expect(cards.every(c => !c.summary.includes('NaN'))).toBe(true);
   });
+
+  it('skips destroyed minor civs when building council quest cards', () => {
+    const { state } = makeCouncilFixture();
+    state.minorCivs['mc-dead'] = {
+      id: 'mc-dead',
+      definitionId: 'venice',
+      cityId: 'mc-city-dead',
+      units: [],
+      diplomacy: { relationships: { player: 0 }, atWarWith: [], treaties: [], events: [] },
+      activeQuests: {
+        player: {
+          id: 'quest-stale',
+          type: 'trade_route',
+          issuedTurn: 1,
+          expiresTurn: 30,
+          targetCivId: 'player',
+        } as any,
+      },
+      isDestroyed: true,
+    } as any;
+    const questCards = buildCouncilAgenda(state, 'player').doNow.filter(c => c.id === 'quest-quest-stale');
+    expect(questCards).toEqual([]);
+  });
 });

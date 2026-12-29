@@ -183,7 +183,7 @@ export function collectPerceivedCities(
       confidence: 'visible',
       observedTurn: state.turn,
       defense: city.buildings.includes('walls') || city.buildings.includes('star_fort') ? 'fortified' : 'open',
-      hpBand: healthBand(city.hp ?? 100),
+      hpBand: healthBand(typeof city.hp === 'number' && Number.isFinite(city.hp) ? city.hp : 100),
     };
     const index = knownCities.findIndex(candidate => candidate.id === city.id);
     if (index >= 0) knownCities[index] = known;
@@ -215,8 +215,9 @@ export function collectPerceivedCities(
 /** The actor's own units are not hidden from the actor. */
 export function getOwnUnits(state: GameState, actorId: string): Unit[] {
   const actor = state.civilizations[actorId];
-  if (!actor) return [];
+  if (!actor || actor.isEliminated) return [];
   return actor.units
     .map(id => state.units[id])
-    .filter((unit): unit is Unit => unit?.owner === actorId);
+    .filter((unit): unit is Unit => unit?.owner === actorId
+      && (typeof unit.health !== 'number' || (Number.isFinite(unit.health) && unit.health > 0)));
 }

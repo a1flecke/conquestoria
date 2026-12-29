@@ -269,7 +269,7 @@ export function declareMajorWar(state: GameState, attackerId: string, defenderId
 export function applyVassalageWarConsequences(before: GameState, after: GameState): CommandOutcome<GameState> {
   let next = after;
   const events: PendingEvent[] = [];
-  for (const [vassalId, candidate] of Object.entries(after.civilizations)) {
+  for (const [vassalId, candidate] of Object.entries(after.civilizations).sort(([a], [b]) => a.localeCompare(b))) {
     const overlordId = candidate.diplomacy.vassalage.overlord;
     if (!overlordId || !hasActiveVassalage(next, vassalId, overlordId)) continue;
     const overlord = requireMajorCiv(next.civilizations, overlordId, 'applyVassalageWarConsequences');
@@ -288,8 +288,16 @@ export function applyVassalageWarConsequences(before: GameState, after: GameStat
         if (enemyId !== overlordId && !isAtWar(overlord.diplomacy, enemyId)) dip = onVassalAttacked(dip, enemyId);
       }
     }
-    const timers = dip.vassalage.protectionTimers.filter(timer =>
-      dip.atWarWith.includes(timer.attackerCivId) && !overlord.diplomacy.atWarWith.includes(timer.attackerCivId));
+    const timers = dip.vassalage.protectionTimers.filter(timer => {
+      const attackerId = timer.attackerCivId;
+      const vassalAtWar = dip.atWarWith.includes(attackerId)
+        || Boolean(next.civilizations[attackerId]?.diplomacy.atWarWith.includes(vassalId))
+        || Boolean(next.minorCivs[attackerId]?.diplomacy.atWarWith.includes(vassalId));
+      const overlordAtWar = overlord.diplomacy.atWarWith.includes(attackerId)
+        || Boolean(next.civilizations[attackerId]?.diplomacy.atWarWith.includes(overlordId))
+        || Boolean(next.minorCivs[attackerId]?.diplomacy.atWarWith.includes(overlordId));
+      return getCivilizationLiveness(next, attackerId).living && vassalAtWar && !overlordAtWar;
+    });
     const previousTimers = before.civilizations[vassalId]?.diplomacy.vassalage.protectionTimers ?? [];
     for (const timer of timers) {
       if (newAgreement || !previousTimers.some(old => old.attackerCivId === timer.attackerCivId)) {

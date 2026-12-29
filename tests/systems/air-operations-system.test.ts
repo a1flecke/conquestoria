@@ -879,4 +879,14 @@ describe('#2336 air strikes share the bombardment rules', () => {
     };
     expect(getLegalAirMissionTargets(elimState, 'elim-recon', 'recon')).toEqual([]);
   });
+
+  it('denies air strikes for dead/eliminated strikers and reports zero capacity for dead carriers', async () => {
+    const { getAirBaseCapacity } = await import('@/systems/air-base-loss');
+    const base = strikeState(100, [
+      { ...bomber('dead-striker'), health: 0 },
+      { ...bomber('dead-carrier'), type: 'carrier', position: { q: 3, r: 2 }, airBase: undefined, health: 0 },
+    ]);
+    expect(getAirStrikeDenial(base, 'dead-striker', at)).toBe('ineligible-strike');
+    expect(getAirBaseCapacity(base, { kind: 'carrier', unitId: 'dead-carrier' })).toBe(0);
+  });
 });

@@ -118,6 +118,7 @@ const notifiedSubmarineSightings = new Set<string>();
 export function scanSubmarineSightings(session: GameSession, bus: EventBus): void {
   const state = session.getState();
   const civId = state.currentPlayer;
+  if (state.civilizations[civId]?.isEliminated) return;
   // playthroughId, not gameId -- two playthroughs sharing the same seed
   // share the same gameId by design (see game-state.ts), which would
   // wrongly let one playthrough inherit stale suppression from another.
@@ -125,6 +126,7 @@ export function scanSubmarineSightings(session: GameSession, bus: EventBus): voi
   for (const unit of Object.values(state.units)) {
     if (!SUBMARINE_TYPES.has(unit.type)) continue;
     if (unit.owner === civId) continue;
+    if (!Number.isFinite(unit.health) || unit.health <= 0) continue;
     const key = `${gameKey}:${civId}:${unit.id}`;
     if (isUnitConcealedFrom(state, unit, civId)) {
       notifiedSubmarineSightings.delete(key);

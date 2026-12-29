@@ -237,7 +237,14 @@ function buildConstraints(state: GameState, viewerCivId: string): StrategicConst
   let degraded = 0;
   let severe = 0;
   for (const unit of Object.values(state.units)) {
-    if (unit.owner !== viewerCivId || !unitParticipatesInLandSupply(unit)) continue;
+    if (
+      unit.owner !== viewerCivId
+      || unit.transportId
+      || unit.airBase
+      || !Number.isFinite(unit.health)
+      || unit.health <= 0
+      || !unitParticipatesInLandSupply(unit)
+    ) continue;
     const supply = unit.landSupply?.state;
     if (supply === 'severe') severe++;
     else if (supply === 'degraded') degraded++;

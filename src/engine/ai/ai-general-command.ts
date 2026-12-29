@@ -79,6 +79,8 @@ export function isGeneralInDanger(state: GameState, general: Pick<Unit, 'owner' 
     candidate.owner !== general.owner
     && !candidate.transportId
     && !candidate.airBase
+    && Number.isFinite(candidate.health)
+    && candidate.health > 0
     && isAIHostileOwner(state, general.owner, candidate.owner)
     && hasAICombatRole(candidate.type)
     && getVisibility(visibility, candidate.position) === 'visible'
@@ -166,6 +168,8 @@ function nearbyVisibleThreatScore(state: GameState, civId: string, hex: { q: num
     candidate.owner !== civId
     && !candidate.transportId
     && !candidate.airBase
+    && Number.isFinite(candidate.health)
+    && candidate.health > 0
     && isAIHostileOwner(state, civId, candidate.owner)
     && getVisibility(visibility, candidate.position) === 'visible'
     && !isUnitConcealedFrom(state, candidate, civId)
@@ -515,6 +519,8 @@ function specialtyNeed(state: GameState, civId: string, specialtyId: string): nu
           e.owner !== civId
           && !e.transportId
           && !e.airBase
+          && Number.isFinite(e.health)
+          && e.health > 0
           && isAIHostileOwner(state, civId, e.owner)
           && getVisibility(visibility, e.position) === 'visible'
           && !isUnitConcealedFrom(state, e, civId)

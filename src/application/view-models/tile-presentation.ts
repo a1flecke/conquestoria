@@ -24,12 +24,14 @@ export interface FreightCoursePresentation {
 /** A port-to-port estimate from charted terrain and the viewer's own surveyed works. */
 export function getFreightCourseForViewer(state: GameState, viewer: string): FreightCoursePresentation | undefined {
   const project = state.freightProject;
-  const visibility = state.civilizations[viewer]?.visibility;
+  const viewerCiv = state.civilizations[viewer];
+  const visibility = viewerCiv && !viewerCiv.isEliminated ? viewerCiv.visibility : undefined;
   if (!project || project.ownerId !== viewer || !visibility) return undefined;
   const home = state.cities[project.homeCityId];
   if (home?.owner !== viewer) return undefined;
   const navalRunners = new Map(Object.values(state.units).flatMap(unit =>
     unit.owner === viewer && unit.committedToRouteId && isNavalRouteRunner(unit)
+      && Number.isFinite(unit.health) && unit.health > 0
       ? [[unit.committedToRouteId, unit] as const] : [],
   ));
   const routes = state.marketplace?.tradeRoutes.filter(candidate => candidate.fromCityId === home.id);

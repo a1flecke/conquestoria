@@ -234,4 +234,23 @@ describe('pirate waters presentation privacy', () => {
       history: [],
     });
   });
+
+  it('skips eliminated rivals when computing pirate contractTargets and sampleTargetId', () => {
+    const state = fixture();
+    const faction = fixtureValue(ownedPirates(state).factions['pirate-1']);
+    faction.headquarters = {
+      kind: 'deep-sea-flotilla', flagshipUnitId: 'visible-ship', relocation: { planned: null, lastRelocatedRound: null },
+    };
+    faction.maritimeStage = 5;
+    owned(state.civilizations, 'player').gold = 500;
+    owned(state.civilizations, 'ai-1').isEliminated = true;
+    ownedPirates(state).intelByCiv.player = {
+      'pirate-1': {
+        factionId: 'pirate-1', level: 'sighted', discoveredRound: 10, lastUpdatedRound: 20,
+        lastKnownHeadquarters: { kind: 'deep-sea-flotilla', position: { q: 4, r: 3 }, observedRound: 19 },
+      },
+    };
+    const entry = getPirateWatersPresentation(state, 'player').factions[0] as any;
+    expect(entry.contractTargets).toEqual([]);
+  });
 });

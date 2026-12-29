@@ -264,7 +264,7 @@ export function routeWorldPressureCrisisStarted(
   const target = city ? { kind: 'map' as const, coord: { ...city.position }, label: name } : undefined;
 
   for (const [viewerId, viewer] of Object.entries(state.civilizations)) {
-    if (viewerId === event.civId) continue;
+    if (viewerId === event.civId || viewer.isEliminated) continue;
     if (!(viewer.knownCivilizations ?? []).includes(event.civId)) continue;
     sink(viewerId, message, 'info', target);
   }
@@ -293,7 +293,7 @@ export function routeWorldPressureCrisisResolved(
   const message = `${targetCiv.name} ${WORLD_PRESSURE_OUTCOME_VERB[event.outcome]} ${name}.`;
 
   for (const [viewerId, viewer] of Object.entries(state.civilizations)) {
-    if (viewerId === event.civId) continue;
+    if (viewerId === event.civId || viewer.isEliminated) continue;
     if (!(viewer.knownCivilizations ?? []).includes(event.civId)) continue;
     sink(viewerId, message, 'success');
   }

@@ -615,7 +615,7 @@ export function getBorderTensionPresentationForViewer(state: GameState, viewerId
   const centers = new Map<string, HexCoord>();
   for (const [otherId, other] of Object.entries(state.civilizations)) {
     if (otherId === viewerId || other.isEliminated) continue;
-    if (isAtWar(viewer.diplomacy, otherId)) continue;
+    if (isAtWar(viewer.diplomacy, otherId) || isAtWar(other.diplomacy, viewerId)) continue;
     const approached = getBorderTensionCities(state, viewerId, otherId, { unitKnown: unit => isVisible(visibility, unit.position) });
     const intruding = getBorderTensionCities(state, otherId, viewerId, {
       cityKnown: city => hasExploredCoord(state, viewerId, city.position),

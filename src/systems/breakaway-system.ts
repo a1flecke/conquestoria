@@ -129,8 +129,14 @@ export function isBreakawayCiv(civ: Civilization): boolean {
  */
 function moveStrandedLoyalUnitsOut(state: GameState, territoryKeys: ReadonlySet<string>, ownerId: string): GameState {
   const loyal = Object.values(state.units)
-    .filter(unit => unit.owner === ownerId && !unit.transportId && territoryKeys.has(hexKey(unit.position)))
-    .map(unit => unit.id);
+    .filter(unit => unit.owner === ownerId
+      && !unit.transportId
+      && !unit.airBase
+      && Number.isFinite(unit.health)
+      && unit.health > 0
+      && territoryKeys.has(hexKey(unit.position)))
+    .map(unit => unit.id)
+    .sort();
   return settleStrandedUnits(state, loyal);
 }
 
@@ -180,7 +186,8 @@ export function createBreakawayFromCity(
       && !loyalTransportIds.has(unit.id)
       && (!unit.transportId || !loyalTransportIds.has(unit.transportId))
       && cityTerritory.has(`${unit.position.q},${unit.position.r}`))
-    .map(unit => unit.id);
+    .map(unit => unit.id)
+    .sort();
   const released = releaseCapturedUnitCommitments(state, transferredUnitIds).slice;
 
   const updatedCity = {

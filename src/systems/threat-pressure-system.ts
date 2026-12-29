@@ -89,7 +89,11 @@ export function deriveHumansMateriallyAffectedByPosition(
 
 function planTargetOwner(state: GameState, plan: AIStrategicPlan): string | null {
   if (plan.target.kind === 'city') return state.cities[plan.target.id]?.owner ?? null;
-  if (plan.target.kind === 'unit') return state.units[plan.target.id]?.owner ?? null;
+  if (plan.target.kind === 'unit') {
+    const unit = state.units[plan.target.id];
+    if (!unit || !Number.isFinite(unit.health) || unit.health <= 0) return null;
+    return unit.owner;
+  }
   if (plan.target.kind === 'resource') {
     return state.map.tiles[hexKey(plan.target.position)]?.owner ?? null;
   }

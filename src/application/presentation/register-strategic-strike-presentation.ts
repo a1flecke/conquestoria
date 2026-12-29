@@ -34,13 +34,14 @@ export const registerStrategicStrikePresentation: PresentationRegistrar = (bus, 
       ctx.notifier.deliver(recipientCivId, `${cityName} was struck by a strategic weapon${goldLine}.${garrisonLine}`, 'warning');
 
       // #2340: the launching player is told about the garrison only if they could see the city.
-      if (state.civilizations[actorCivId]?.isHuman) {
+      const actorCiv = state.civilizations[actorCivId];
+      if (actorCiv?.isHuman && !actorCiv.isEliminated) {
         ctx.notifier.deliver(actorCivId, `Your strategic strike hit ${cityName}.${garrisonObservedByActor ? garrisonLine : ''}`, 'info');
       }
 
-      const actorName = state.civilizations[actorCivId]?.name ?? 'A civilization';
+      const actorName = actorCiv?.name ?? 'A civilization';
       for (const [witnessCivId, witnessCiv] of Object.entries(state.civilizations)) {
-        if (!witnessCiv.isHuman) continue;
+        if (!witnessCiv.isHuman || witnessCiv.isEliminated) continue;
         if (witnessCivId === actorCivId || witnessCivId === recipientCivId) continue;
         if (!hasMetCivilization(state, witnessCivId, actorCivId)) continue;
         if (!hasMetCivilization(state, witnessCivId, recipientCivId)) continue;

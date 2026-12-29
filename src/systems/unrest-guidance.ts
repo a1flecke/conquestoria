@@ -103,7 +103,7 @@ function anyHappinessBuildingAvailable(state: GameState, city: City): boolean {
   if (!civ) return false;
   const era = resolveCivilizationEra(civ.techState.completed);
   const resources = getCivAvailableResources(state, city.owner);
-  return getAvailableBuildings(city, civ.techState.completed, state.map, resources, era, undefined, city.owner)
+  return getAvailableBuildings(city, civ.techState.completed, state.map, resources, era, getReservedNationalProjectKeys(state, city.owner), city.owner, undefined, getCapitalCityId(state, city.owner))
     .some(b => (b.happiness ?? 0) > 0);
 }
 

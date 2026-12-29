@@ -280,4 +280,21 @@ describe('buildStrategicAssessment viewer safety (#1236)', () => {
     owned(state.civilizations, HUMAN_A).isEliminated = true;
     expect(buildStrategicAssessment(state, HUMAN_A).constraints).toEqual([]);
   });
+
+  it('ignores dead or embarked units when counting land-supply constraints', () => {
+    const state = world();
+    state.units['dead-supply'] = {
+      id: 'dead-supply', type: 'warrior', owner: HUMAN_A, position: { q: 1, r: 0 },
+      health: 0, movementPointsLeft: 2, hasMoved: false, hasActed: false, isResting: false, experience: 0,
+      landSupply: { state: 'severe', hostileUnsupportedTurns: 5, suppliedTurnsSinceRecovery: 0 },
+    };
+    state.units['cargo-supply'] = {
+      id: 'cargo-supply', type: 'warrior', owner: HUMAN_A, position: { q: 1, r: 0 },
+      health: 100, movementPointsLeft: 0, hasMoved: false, hasActed: false, isResting: false, experience: 0,
+      transportId: 'ship-1',
+      landSupply: { state: 'severe', hostileUnsupportedTurns: 5, suppliedTurnsSinceRecovery: 0 },
+    };
+    const assessment = buildStrategicAssessment(state, HUMAN_A);
+    expect(assessment.constraints.some(c => c.kind === 'supply')).toBe(false);
+  });
 });

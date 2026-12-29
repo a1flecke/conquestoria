@@ -355,5 +355,12 @@ describe('border-confrontation persistence (#1766)', () => {
     });
     expect(reason(state)).toBe('ok');
   });
+
+  it('omits border tension overlay when the rival lists the viewer in atWarWith asymmetrically', async () => {
+    const { getBorderTensionPresentationForViewer } = await import('@/systems/border-confrontation');
+    const state = makeBorderConfrontationState();
+    owned(owned(state.civilizations, INTRUDER), 'diplomacy').atWarWith = [HOST];
+    expect(getBorderTensionPresentationForViewer(state, HOST).tiles).toEqual([]);
+  });
 });
 

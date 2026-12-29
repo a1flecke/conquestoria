@@ -257,7 +257,7 @@ export function resolveAirStrikeTarget(state: GameState, striker: Unit, target: 
   const atTarget = (candidate: City | Unit) => candidate.position.q === target.q && candidate.position.r === target.r;
   const city = Object.values(state.cities).find(candidate => atTarget(candidate) && isVisibleHostileTarget(state, striker, candidate));
   if (city) return { city };
-  for (const candidate of Object.values(state.units)) {
+  for (const candidate of Object.values(state.units).sort((a, b) => a.id.localeCompare(b.id))) {
     if (!atTarget(candidate)) continue;
     const unit = getObservedAirStrikeUnit(state, striker, candidate);
     if (unit) return { unit };
@@ -275,7 +275,14 @@ export function resolveAirStrikeTarget(state: GameState, striker: Unit, target: 
 export function getAirStrikeDenial(state: GameState, unitId: string, target: HexCoord): AirStrikeFailureReason | null {
   const striker = state.units[unitId];
   const definition = striker && UNIT_DEFINITIONS[striker.type].airOperation;
-  if (!striker || !definition?.missions.includes('strike') || !striker.airBase) return 'ineligible-strike';
+  if (
+    !striker
+    || !Number.isFinite(striker.health)
+    || striker.health <= 0
+    || isEliminatedCiv(state, striker.owner)
+    || !definition?.missions.includes('strike')
+    || !striker.airBase
+  ) return 'ineligible-strike';
   if (striker.hasActed) return 'already-acted';
   const readinessDenial = getAirMissionDenial(state, unitId, 'strike');
   if (readinessDenial) return readinessDenial.reason;

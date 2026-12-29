@@ -15,9 +15,12 @@ export function getNotificationTargetsForEvent(
   event: NotificationRoutingEvent,
 ): string[] {
   const targets = new Set<string>();
-  if (state.civilizations[event.previousOwner]) targets.add(event.previousOwner);
-  if (state.civilizations[event.newOwner]) targets.add(event.newOwner);
+  const previousCiv = state.civilizations[event.previousOwner];
+  if (previousCiv && !previousCiv.isEliminated) targets.add(event.previousOwner);
+  const newCiv = state.civilizations[event.newOwner];
+  if (newCiv && !newCiv.isEliminated) targets.add(event.newOwner);
   for (const [civId, civ] of Object.entries(state.civilizations)) {
+    if (civ.isEliminated) continue;
     const visibility = getVisibility(civ.visibility, event.coord);
     if (visibility === 'visible' || visibility === 'fog') {
       targets.add(civId);
