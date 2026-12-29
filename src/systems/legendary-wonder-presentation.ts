@@ -7,7 +7,7 @@ import {
 } from '@/systems/legendary-wonder-system';
 import { getTechById, resolveCivilizationEra } from '@/domain/research';
 import { calculateProjectedCityYields } from '@/systems/city-work-system';
-import { getUnrestYieldMultiplier } from '@/systems/faction-unrest-model';
+import { getUnrestYieldMultiplier } from '@/systems/city-unrest-effects';
 import { getOccupiedCityYieldMultiplier } from '@/systems/city-occupation-system';
 import { clamp } from '@/kernel/compare';
 export {

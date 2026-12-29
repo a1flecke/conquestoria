@@ -1,9 +1,29 @@
 import type { GameState } from '@/core/types';
+import type { WorkingState } from '@/core/working-state';
 import { EventBus } from '@/kernel/event-bus';
 import { TRAINABLE_UNITS } from '@/domain/production';
-import { chargeUnitsOnGeneTherapyResearch } from '@/systems/gene-therapy-system';
+import { isGeneTherapyEligibleUnitType } from '@/domain/roster';
 import { applyResearchBonus } from '@/domain/research';
 import { withMajorCiv } from '@/domain/civs';
+
+// Charges every combat unit (strength > 0) owned by civId on gene-therapy research completion.
+// Strength-0 civilians (settler, worker, caravan, expedition, cyber_unit, transports) are left
+// undefined — UNIT_DESCRIPTIONS.cyber_unit explicitly says Gene Therapy does not apply.
+export function chargeUnitsOnGeneTherapyResearch(state: GameState, civId: string): GameState {
+  const civ = state.civilizations[civId];
+  if (!civ || civ.isEliminated) return state;
+
+  let units: WorkingState['units'] | null = null;
+  for (const unitId of civ.units) {
+    const unit = state.units[unitId];
+    if (!unit || unit.owner !== civId || !Number.isFinite(unit.health) || unit.health <= 0) continue;
+    if (!isGeneTherapyEligibleUnitType(unit.type)) continue;
+    units ??= { ...state.units };
+    units[unitId] = { ...unit, geneTherapyReady: true };
+  }
+
+  return units ? { ...state, units } : state;
+}
 
 /**
  * Applies shared consequences after a caller emits `tech:completed`. The state consequences always apply; the

@@ -401,7 +401,8 @@ describe('Rogue Elephant Host definitions', () => {
       tileKey: hexKey(firstApproach),
     });
 
-    const { getRogueElephantCommandFact, hasActiveRecoveredHarnesses } = await import('@/systems/world-actor-queries');
+    const { getRogueElephantCommandFact } = await import('@/systems/world-actor-queries');
+    const { hasActiveRecoveredHarnesses } = await import('@/systems/production-discount-charges');
     const hostElephant = Object.values(active.units).find(unit => unit.type === 'rogue_elephant' && hostUnitIds.includes(unit.id))!;
     const badHandlerState = {
       ...active,

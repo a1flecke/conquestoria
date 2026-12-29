@@ -268,6 +268,19 @@ export interface GrandContestTrophyMapEntry {
   label: string;
 }
 
+/** The landmark art each contest's trophy uses. */
+export const GRAND_CONTEST_TROPHY_FAMILIES: Readonly<Record<GrandContestId, LegendaryLandmarkFamily>> = {
+  'grand-exhibition': 'hall',
+  'harvest-fair': 'garden',
+  'festival-of-flight': 'spire',
+  'polar-expedition': 'gateway',
+  'bazaar-gala': 'exchange',
+  'space-showcase': 'observatory',
+  'digital-expo': 'network',
+  'robot-games': 'laboratory',
+  'mars-gala': 'signal',
+};
+
 /**
  * #1693: a champion's trophy, standing in the city that was its capital when it won. The trophy belongs to the city, so
  * it stays through a capture, and goes only if the city is destroyed. Shown on any city the viewer has explored (a
@@ -283,7 +296,7 @@ export function getGrandContestTrophyMapEntries(state: GameState, viewerId: stri
     if (!city || getVisibility(visibility, city.position) === 'unexplored') continue;
     const def = GRAND_CONTEST_DEFINITIONS[award.contestId];
     entries.push({
-      cityId: city.id, coord: { ...city.position }, family: def.landmarkFamily,
+      cityId: city.id, coord: { ...city.position }, family: GRAND_CONTEST_TROPHY_FAMILIES[award.contestId],
       label: `${def.name}, ${formatEditionLabel(award.edition)}`,
     });
   }

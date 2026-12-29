@@ -12,7 +12,12 @@ export {
 export { isSpyUnitType } from './spy-units.catalog';
 export { getTradeCargoCapacity, isTradeUnitType, isTradeUnitTypeInDomain } from './trade-units.queries';
 export { isMilitaryUnitType, UNIT_CLASS_BY_TYPE, type UnitClass } from './unit-classes.catalog';
-export { describeCitySiegeRole, getCitySiegeRoleMultiplier, UNIT_DEFINITIONS } from './unit-definitions.catalog';
+export {
+  describeCitySiegeRole,
+  getCitySiegeRoleMultiplier,
+  isGeneTherapyEligibleUnitType,
+  UNIT_DEFINITIONS,
+} from './unit-definitions.catalog';
 export { UNIT_DESCRIPTIONS } from './unit-descriptions.catalog';
 export { type ModifierMode, UNIT_MODIFIERS } from './unit-modifiers.catalog';
 export { getTerminalCombatUnitReasons, getUnitRoleDefinition, UNIT_ROLE_DEFINITIONS } from './unit-roles.catalog';

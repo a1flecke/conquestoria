@@ -1,11 +1,8 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
-import {
-  chargeUnitsOnGeneTherapyResearch,
-  applyGeneTherapyRecharge,
-  isGeneTherapyEligibleUnitType,
-} from '@/systems/gene-therapy-system';
-import { applyResearchCompletionConsequences } from '@/systems/tech-completion-system';
+import { applyGeneTherapyRecharge } from '@/systems/gene-therapy-system';
+import { isGeneTherapyEligibleUnitType } from '@/domain/roster';
+import { applyResearchCompletionConsequences, chargeUnitsOnGeneTherapyResearch } from '@/systems/tech-completion-system';
 import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { EventBus } from '@/kernel/event-bus';

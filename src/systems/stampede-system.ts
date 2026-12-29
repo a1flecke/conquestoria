@@ -1,6 +1,6 @@
 import { draftOf } from '@/kernel/immutability';
 import { requireIndex } from '@/kernel/record-entry';
-import { hasActiveHerdingInsight } from './world-actor-queries';
+import { hasActiveHerdingInsight } from './production-discount-charges';
 import { fnv1a32 } from '@/kernel/deterministic-hash';
 import type { GameState, StampedeState, UnitType } from '@/core/types';
 import type { OpponentChallenge } from '@/core/types/ai';

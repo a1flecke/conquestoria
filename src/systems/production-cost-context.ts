@@ -8,8 +8,8 @@ import {
 import { resolveCivDefinition } from '@/domain/civs';
 import { getActiveNationalProjectsForCiv } from '@/systems/national-project-system';
 import { getCivAvailableResources, getCivMaterialLedger } from '@/domain/resources';
-import { hasActiveRecoveredHarnesses } from '@/systems/world-actor-queries';
-import { hasActiveHerdingInsight } from '@/systems/world-actor-queries';
+import { hasActiveRecoveredHarnesses } from '@/systems/production-discount-charges';
+import { hasActiveHerdingInsight } from '@/systems/production-discount-charges';
 import { resolveCivilizationEra } from '@/domain/research';
 
 export type { ProductionCostContext } from '@/domain/production';

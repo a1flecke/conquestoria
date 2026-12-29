@@ -1,20 +1,6 @@
 import type { WorkingState } from '@/core/working-state';
-import type { GameState, Unit, UnitType } from '@/core/types';
-import { UNIT_DEFINITIONS } from '@/domain/roster';
-
-/**
- * The ONE definition of "gene therapy applies to this unit type": combat units only
- * (strength > 0). Both arming writers — `chargeUnitsOnGeneTherapyResearch` (research
- * completion) and `completeUnitProduction` (units trained after the tech) — consume this
- * predicate, so no path can arm a unit type the other excludes. Strength-0 civilians
- * (settler, worker, caravan, expedition, cyber_unit, transports) are never flagged —
- * `UNIT_DESCRIPTIONS.cyber_unit` explicitly says Gene Therapy does not apply, and the
- * combat resolver's gene-therapy branch runs BEFORE the civilian-capture branch, so an
- * armed civilian would be un-capturable rather than captured.
- */
-export function isGeneTherapyEligibleUnitType(type: UnitType): boolean {
-  return (UNIT_DEFINITIONS[type].strength) > 0;
-}
+import type { GameState, Unit } from '@/core/types';
+import { isGeneTherapyEligibleUnitType } from '@/domain/roster';
 
 /**
  * Gene Therapy's promise: a unit survives "a lethal hit once per cooldown". The one answer for any lethal damage
@@ -25,25 +11,6 @@ export function isGeneTherapyEligibleUnitType(type: UnitType): boolean {
 export function surviveLethalHitWithGeneTherapy(unit: Unit): Unit | null {
   if (unit.geneTherapyReady !== true || !isGeneTherapyEligibleUnitType(unit.type)) return null;
   return { ...unit, health: 1, movementPointsLeft: 0, hasMoved: true, hasActed: true, geneTherapyReady: false };
-}
-
-// Charges every combat unit (strength > 0) owned by civId on gene-therapy research completion.
-// Strength-0 civilians (settler, worker, caravan, expedition, cyber_unit, transports) are left
-// undefined — UNIT_DESCRIPTIONS.cyber_unit explicitly says Gene Therapy does not apply.
-export function chargeUnitsOnGeneTherapyResearch(state: GameState, civId: string): GameState {
-  const civ = state.civilizations[civId];
-  if (!civ || civ.isEliminated) return state;
-
-  let units: WorkingState['units'] | null = null;
-  for (const unitId of civ.units) {
-    const unit = state.units[unitId];
-    if (!unit || unit.owner !== civId || !Number.isFinite(unit.health) || unit.health <= 0) continue;
-    if (!isGeneTherapyEligibleUnitType(unit.type)) continue;
-    units ??= { ...state.units };
-    units[unitId] = { ...unit, geneTherapyReady: true };
-  }
-
-  return units ? { ...state, units } : state;
 }
 
 // Resets geneTherapyReady from false back to true for units that rested a full turn

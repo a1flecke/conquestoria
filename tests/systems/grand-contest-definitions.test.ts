@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { GRAND_CONTEST_DEFINITIONS, GRAND_CONTEST_RULES } from '@/systems/grand-contest-definitions';
+import { GRAND_CONTEST_TROPHY_FAMILIES } from '@/systems/grand-contest-presentation';
 import { isGrandContestsEnabled } from '@/systems/grand-contests-flag';
 import { LEGENDARY_LANDMARK_FAMILIES } from '@/systems/legendary-wonder-landmark-types';
 import type { GameSettings } from '@/core/types';
@@ -45,7 +46,7 @@ describe('Grand Contest roster (#1693)', () => {
   });
 
   it('every landmark family is a legendary landmark family', () => {
-    for (const def of definitions) expect(LEGENDARY_LANDMARK_FAMILIES).toContain(def.landmarkFamily);
+    for (const def of definitions) expect(LEGENDARY_LANDMARK_FAMILIES).toContain(GRAND_CONTEST_TROPHY_FAMILIES[def.id]);
   });
 
   it("isGrandContestsEnabled is on when absent (every save joins in), off only for 'off'", () => {

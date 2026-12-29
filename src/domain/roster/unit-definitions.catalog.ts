@@ -803,3 +803,17 @@ export function describeCitySiegeRole(type: UnitType): string | undefined {
   if (multiplier < 1) return `Weak against cities: ×${multiplier} damage to them.`;
   return undefined;
 }
+
+/**
+ * The ONE definition of "gene therapy applies to this unit type": combat units only
+ * (strength > 0). Both arming writers — `chargeUnitsOnGeneTherapyResearch` (research
+ * completion) and `completeUnitProduction` (units trained after the tech) — consume this
+ * predicate, so no path can arm a unit type the other excludes. Strength-0 civilians
+ * (settler, worker, caravan, expedition, cyber_unit, transports) are never flagged —
+ * `UNIT_DESCRIPTIONS.cyber_unit` explicitly says Gene Therapy does not apply, and the
+ * combat resolver's gene-therapy branch runs BEFORE the civilian-capture branch, so an
+ * armed civilian would be un-capturable rather than captured.
+ */
+export function isGeneTherapyEligibleUnitType(type: UnitType): boolean {
+  return (UNIT_DEFINITIONS[type].strength) > 0;
+}

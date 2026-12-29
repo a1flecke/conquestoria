@@ -31,7 +31,7 @@ import {
 } from '@/systems/legendary-wonder-presentation';
 import { getLegendaryLandmarkPreviewViewForCity } from '@/systems/legendary-wonder-landmark-presentation';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { getUnrestYieldMultiplier } from '@/systems/faction-unrest-model';
+import { getUnrestYieldMultiplier } from '@/systems/city-unrest-effects';
 import { getCrisisYieldMultiplier } from '@/systems/crisis-system';
 import { getCityIntrinsicStrength, isCityHpRegenerating } from '@/systems/city-siege-system';
 import { getBlockadedCityIds } from '@/systems/blockade-system';

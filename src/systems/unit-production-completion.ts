@@ -12,7 +12,7 @@ import { MISSIONARY_BASE_CHARGES, MISSIONARY_ZEAL_CHARGES } from '@/systems/reli
 import { consumeRecoveredHarnesses } from '@/systems/rogue-elephant-host-system';
 import { consumeHerdingInsight } from '@/systems/stampede-system';
 import { resolveCivilizationEra } from '@/domain/research';
-import { isGeneTherapyEligibleUnitType } from '@/systems/gene-therapy-system';
+import { isGeneTherapyEligibleUnitType } from '@/domain/roster';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { findCityUnitSpawnTile } from '@/systems/unit-spawn-placement';
 import { getTrainedMovementBonus } from '@/systems/unit-trained-movement-bonus';

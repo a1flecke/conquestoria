@@ -41,7 +41,7 @@ The barrel exports only cross-domain commands. A new module must be added to the
 
 | Module | Owns |
 |---|---|
-| `faction-unrest-model` | The import-light leaf: row/relief/context types, thresholds (`UNREST_TRIGGER_PRESSURE`, revolt/breakaway/conquest durations), `canGarrisonCity`, `getUnrestYieldMultiplier`, `isCityProductionLocked`. Imports no faction module and nothing from economy/city/religion — `religion-loyalty-system` reads `canGarrisonCity` from here, which is what removed the old `faction-system` ↔ `religion-loyalty-system` cycle. |
+| `faction-unrest-model` | The import-light leaf: row/relief/context types, thresholds (`UNREST_TRIGGER_PRESSURE`, revolt/breakaway/conquest durations), `canGarrisonCity`. What unrest costs the city itself (`getUnrestYieldMultiplier`, `isCityProductionLocked`) is `city-unrest-effects`. Imports no faction module and nothing from economy/city/religion — `religion-loyalty-system` reads `canGarrisonCity` from here, which is what removed the old `faction-system` ↔ `religion-loyalty-system` cycle. |
 | `faction-federalism` | Federal Autonomy constants, the toggle lock, `setFederalismStance`, remittance loss. A leaf. |
 | `faction-relief` | The #919/#927 administration ladder: every relief amount and `UNREST_RELIEF_SOURCES` / `getUnrestReliefRows` (the table the AI production and research valuations read). |
 | `faction-pressure` | `getUnrestPressureBreakdown` / `computeUnrestPressure`, contagion, building happiness. Pure queries. |

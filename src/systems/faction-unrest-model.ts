@@ -81,16 +81,3 @@ export function canGarrisonCity(cityId: string, state: GameState): boolean {
       && mapDistance(state.map, u.position, city.position) === 0,
   );
 }
-
-// --- Yield helpers (used by turn-manager) ---
-
-export function getUnrestYieldMultiplier(city: City): number {
-  if (city.unrestLevel === 2) return 0.5;
-  if (city.unrestLevel === 1) return 0.75;
-  return 1.0;
-}
-
-export function isCityProductionLocked(city: City): boolean {
-  const disabledTurns = city.productionDisabledTurns ?? 0;
-  return city.unrestLevel === 2 || (Number.isFinite(disabledTurns) && disabledTurns > 0);
-}
