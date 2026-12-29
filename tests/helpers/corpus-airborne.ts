@@ -11,8 +11,8 @@ import { isVisible } from '@/domain/visibility/visibility-map.queries';
 import { hexKey, mapDistance, mapHexesInRange } from '@/kernel/hex-utils';
 import { deepFreeze } from '@/kernel/published-state-freeze';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
-import { createUnit } from '@/systems/unit-lifecycle';
-import { isLegalSpawnTile } from '@/systems/unit-spawn-placement';
+import { createUnit } from '@/domain/units/unit-creation.commands';
+import { isLegalSpawnTile } from '@/domain/units/spawn-placement.queries';
 import type { CorpusActionFamily, CorpusProbe } from './corpus-action-families';
 import { fixtureValue } from './fixture-value';
 

@@ -12,7 +12,7 @@ paths:
 
 What to do, and what enforces it; the reasons and incidents are in `docs/rules-rationale/game-systems.md`. `CLAUDE.md`'s
 Game System Rules apply in full (events vs state, the AI `isAtWar` check, every `UnitType` trainable). Narrower rules
-split out of this file load for the files they govern; they are listed under this file in the `CLAUDE.md` Rules Index.
+split out of this file load for the files they govern; the `CLAUDE.md` Rules Index lists them.
 
 ## Deterministic Simulation RNG (#1021)
 - Never `Math.random()` in simulation code; only `src/adapters/audio/sfx.ts` (UI/audio) is exempt.
@@ -59,7 +59,7 @@ Four clauses, each with a regression in the intensive selection (`tests/app/simu
   load normalizer derives is also set at creation (`save-compatibility.md`).
 - **Elimination:** `eliminateCivilization` is the single teardown, and every new `GameState` field is classified in
   `ELIMINATED_CIV_AREAS` (`civ-elimination.md`).
-- **Spawns:** placed units go through `unit-spawn-placement.ts`; a new `createUnit` / `withNewOwner` caller fails the
+- **Spawns:** placed units go through `spawn-placement.queries.ts`; a new `createUnit` / `withNewOwner` caller fails the
   "unit placement" pin until reviewed (`spawn-occupancy.md`).
 - **Movement:** `resolveUnitMoveIntent` / `executeValidatedUnitMove` only; UI highlights are advisory; failures return a
   structured reason; transported cargo is not an occupying map unit (`movement-actions.md`).

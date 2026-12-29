@@ -1,18 +1,15 @@
 import { getMajorCiv, getOwnedCities, requireMajorCiv, withUnit } from '@/domain/civs';
 import type { HexCoord } from '@/kernel/hex';
 import { engineMovementCommandPort } from '@/engine/commands';
-import { advanceJourney } from '@/systems/unit-journey';
+import { advanceJourney, findPath, getDeniedTerritoryOwners, getRestAvailability } from '@/domain/units';
 import { planHomeGuardStations, planScoutWatch } from './ai-home-guard';
 import { isStruckBy, knownWarStrikers } from './ai-founding-safety';
 import { entryOf } from '@/kernel/record-entry';
 import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
-import { findPath } from '@/systems/unit-pathfinding';
-import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
 import { buildKnownPathMap, findLandFrontier, lastStepInSight, visibleForeignUnitKeys } from './ai-path-knowledge';
 import { getVisibility, type KnownMap } from '@/domain/visibility';
 import { hexKey } from '@/kernel/hex-utils';
 import { knownStructureBlockedHexKeys } from './ai-operational-routing';
-import { getRestAvailability } from '@/systems/unit-healing';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { mapDistance } from '@/kernel/hex-utils';
 

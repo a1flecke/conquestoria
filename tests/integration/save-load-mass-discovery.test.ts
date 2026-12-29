@@ -5,7 +5,7 @@ import { createNewGame } from '@/engine/setup/game-state';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { runCompletedRound } from '@/engine/turn/completed-round-orchestrator';
 import { processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
-import { processImprovementTurns } from '@/systems/improvement-turn-system';
+import { processImprovementTurns } from '@/domain/units/improvements.turn';
 import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 import type { GameState } from '@/core/types';
 import { hasMetCivilization } from '@/domain/visibility/contact.queries';

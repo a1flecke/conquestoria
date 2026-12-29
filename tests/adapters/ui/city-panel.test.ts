@@ -7,7 +7,7 @@ import { createCityPanel, createCityPanelView } from '../../helpers/city-panel';
 import { getProductionIconForItem, PRODUCTION_ICON_FALLBACK } from '@/domain/production/production-labels.view';
 import { getUnpaintedBuildingId } from '../../helpers/unpainted-buildings';
 import { SESSION_SHOWN_TIPS } from '@/application/advisor-system';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { EventBus } from '@/kernel/event-bus';
 import { ECONOMY_RULES, getRushBuyQuote } from '@/systems/economy-system';
 import { rushBuyActiveProduction } from '@/systems/rush-buy-system';

@@ -9,7 +9,7 @@ import { EventBus } from '@/kernel/event-bus';
 import { setMinorCivWarState } from '@/systems/minor-civ-actions';
 import { isMinorCivAtWar } from '@/domain/civs/minor-civ-hostility.queries';
 import { foundCity } from '@/domain/cities/city-founding.commands';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { getEraAdvancementTechs } from '@/domain/research/civilization-era.queries';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import type { GameState } from '@/core/types';

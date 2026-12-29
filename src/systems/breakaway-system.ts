@@ -6,14 +6,11 @@ import { clearCityGovernorRecords, handOverCity } from './city-handover';
 import { published, type CommandOutcome, type EventBus } from '@/kernel/event-bus';
 import { isAtWar, requireMajorCiv, withCity, withMajorCiv } from '@/domain/civs';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
-import { settleStrandedUnits } from './unit-spawn-placement';
+import { fitAircraftToBases, releaseCapturedUnitCommitments, settleStrandedUnits, withNewOwner } from '@/domain/units';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { isSpyUnitType } from '@/domain/roster';
-import { fitAircraftToBases } from './air-base-loss';
-import { withNewOwner } from './unit-trained-movement-bonus';
 import { removeNationalProjectsHostedBy } from './national-project-lapse';
 import { beginCityMaterialOccurrence, releaseCityMaterialCommitment } from '@/domain/production';
-import { releaseCapturedUnitCommitments } from './unit-removal-system';
 import {
   civilizationLivenessTransitionEvents,
   eliminateCivilization,

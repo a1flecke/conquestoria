@@ -11,7 +11,20 @@ import type {
   Unit,
 } from '@/core/types';
 import { getUnitAttackProfile } from '@/systems/attack-targeting';
-import { canSpendUnitAction } from '@/systems/unit-order-state';
+import {
+  buildUnitOccupancy,
+  canSpendUnitAction,
+  fallbackMovementCommandPort,
+  findStrandedUnitExit,
+  getMovementStepCostFor,
+  getUnitIdsAtCoord,
+  getUnitMovementBudget,
+  markUnitsFought,
+  type MovementCommandPort,
+  movementStepCostParamsForType,
+  removeUnits,
+  syncTransportCargoPositions,
+} from '@/domain/units';
 import { awardGeneralProgress, GENERAL_PROGRESS_AWARDS } from '@/systems/great-general-system';
 import { appendGeneralCareerEvent } from '@/systems/great-general-career';
 import { beginCityMaterialOccurrence, BUILDINGS, releaseCityMaterialCommitment } from '@/domain/production';
@@ -26,12 +39,6 @@ import { modifyRelationship } from '@/systems/diplomacy-state';
 import { recordWarGoalCityCapture, applyWarGoalOverreachIfNeeded } from '@/systems/war-goal-system';
 import { recordCityCaptured } from '@/systems/war-history-system';
 import { mapDistance, hexKey } from '@/kernel/hex-utils';
-import { findStrandedUnitExit } from '@/systems/unit-spawn-placement';
-import { syncTransportCargoPositions } from '@/systems/transport-system';
-import { getMovementStepCostFor, movementStepCostParamsForType } from '@/systems/unit-movement-cost';
-import { getUnitMovementBudget } from '@/systems/unit-movement-legality';
-import { fallbackMovementCommandPort, type MovementCommandPort } from '@/systems/movement-command-port';
-import { buildUnitOccupancy, getUnitIdsAtCoord } from '@/systems/unit-occupancy';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { resolveAirBaseLoss } from '@/systems/air-operations-system';
 import { buildMovePresentationByViewer } from '@/domain/visibility';
@@ -48,9 +55,7 @@ import {
   resolveCityAssault,
   getCityOwnerBonus,
 } from '@/systems/city-siege-system';
-import { removeUnits } from '@/systems/unit-removal-system';
 import { isCityBreachedBy } from '@/systems/city-breach';
-import { markUnitsFought } from '@/systems/unit-healing';
 import { removeNationalProjectsHostedBy } from './national-project-lapse';
 import { handOverCity } from './city-handover';
 import { removeDestroyedCity } from './city-removal-records';

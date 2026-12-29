@@ -6,7 +6,7 @@ import { fixtureValue } from '../../helpers/fixture-value';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { createUnitTurnFlow, type UnitTurnFlowDeps } from '@/application/controllers/unit-turn-flow';
 import { panelViews } from '@/adapters/ui/panel-views';
 import { createGameSession } from '@/application/game-session';

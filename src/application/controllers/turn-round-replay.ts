@@ -6,7 +6,7 @@ import type { GameState } from '@/core/types';
 import { emitMinorCivLeagueNotices } from '@/systems/minor-civ-league-presentation';
 import { reconcileMinorCivLeagues } from '@/systems/minor-civ-league-system';
 import { runCompletedRound, type CompletedRoundResult } from '@/engine/turn/completed-round-orchestrator';
-import { processImprovementTurns } from '@/systems/improvement-turn-system';
+import { processImprovementTurns } from '@/domain/units';
 import { processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { applyStrategicWarningTransitions } from '@/systems/strategic-warning-system';

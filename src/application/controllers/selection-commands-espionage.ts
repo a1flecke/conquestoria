@@ -4,7 +4,7 @@
  */
 import type { UnitType } from '@/core/types/unit-type';
 import { setDisguise, attemptInfiltration, getInfiltrationSuccessChance, resolveMissionResult, embedSpy } from '@/systems/espionage-system';
-import { removeUnits } from '@/systems/unit-removal-system';
+import { removeUnits } from '@/domain/units';
 import { seeTilesWithOtherEyes } from '@/domain/visibility';
 import type { HexCoord } from '@/kernel/hex';
 import { getInfiltrationTargetCity } from '@/systems/espionage-infiltration-target';

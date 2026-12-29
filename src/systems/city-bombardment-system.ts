@@ -1,6 +1,6 @@
 import type { Result } from '@/kernel/result';
 import type { GameState, Unit } from '@/core/types';
-import { getPromotionCityDamageMultiplier } from '@/systems/unit-promotions';
+import { canSpendUnitAction, getPromotionCityDamageMultiplier, isBasedAirUnit, removeUnits } from '@/domain/units';
 import { getOwnedCityCount, isHostileOwnerTo, resolveChallengeForCiv, withCity, withUnit } from '@/domain/civs';
 import { getUnitAttackProfile } from '@/systems/attack-targeting';
 import { getVisibility, isUnitConcealedFrom } from '@/domain/visibility';
@@ -21,11 +21,8 @@ import { mapDistance } from '@/kernel/hex-utils';
 import { estimateCombatEraForViewer, resolveCivilizationEra } from '@/domain/research';
 import { createSimulationRng } from '@/kernel/simulation-rng';
 import { getCitySiegeRoleMultiplier, UNIT_DEFINITIONS } from '@/domain/roster';
-import { removeUnits } from '@/systems/unit-removal-system';
 import { isCityBreachedBy } from '@/systems/city-breach';
 import { surviveLethalHitWithGeneTherapy } from '@/systems/gene-therapy-system';
-import { canSpendUnitAction } from '@/systems/unit-order-state';
-import { isBasedAirUnit } from '@/systems/air-base-state';
 
 export type CityBombardmentSource = 'player' | 'ai';
 

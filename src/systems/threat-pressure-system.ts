@@ -2,7 +2,13 @@ import { published } from '@/kernel/event-bus';
 import type { PendingEvent, CommandOutcome } from '@/kernel/event-bus';
 import { requireIndex } from '@/kernel/record-entry';
 import type { BarbarianCamp, City, PirateFleet, GameState, GameMap, HexCoord } from '@/core/types';
-import { getBlockingMapEntityKeysForOwner } from './unit-movement-legality';
+import {
+  buildSpawnPlacementIndex,
+  buildUnitOccupancy,
+  createUnit,
+  getBlockingMapEntityKeysForOwner,
+  isLegalSpawnTile,
+} from '@/domain/units';
 import type { AIStrategicPlan, CivPressureLedger } from '@/core/types/ai';
 import type { EventBus } from '@/kernel/event-bus';
 import {
@@ -17,11 +23,8 @@ import { draftOf, type Draft } from '@/kernel/immutability';
 import { BEAST_DEFINITIONS } from './beast-definitions';
 import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
 import { mapTileKeys } from '@/domain/world';
-import { createUnit } from './unit-lifecycle';
-import { buildSpawnPlacementIndex, isLegalSpawnTile } from './unit-spawn-placement';
 import { createSimulationRng } from '@/kernel/simulation-rng';
 import { resolveCivilizationEra } from '@/domain/research';
-import { buildUnitOccupancy } from './unit-occupancy';
 
 export const PIRATE_OWNER = 'pirate';
 

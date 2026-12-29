@@ -6,7 +6,7 @@ import type { GameState, HexCoord, Unit } from '@/core/types';
 import { draftOf } from '@/kernel/immutability';
 import { getVisibility, HEALTH_BAND_MIDPOINTS, type PerceivedUnit } from '@/domain/visibility';
 import { isNavalTransportUnitType, UNIT_DEFINITIONS } from '@/domain/roster';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units';
 import { isAIHostileOwner, isAIHostileUnit } from './ai-hostility';
 import { observedDefender } from './ai-tactics-prediction';
 

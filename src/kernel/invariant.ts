@@ -29,7 +29,7 @@ export interface InvariantViolationRecord {
 
 export type InvariantViolationSink = (record: InvariantViolationRecord) => void;
 
-// No `import.meta` here: Playwright e2e specs import `game-state` (and transitively `unit-removal-system`)
+// No `import.meta` here: Playwright e2e specs import `game-state` (and transitively `unit-removal.commands`)
 // under Node's CommonJS loader, where `import.meta` is a SyntaxError (see `geo-map-asset-fetcher.ts`).
 // Under Node the default is to throw unless `NODE_ENV === 'production'`. In the browser there is no
 // `process`, so the default is to record until `bootstrap` installs the Vite build's DEV flag.

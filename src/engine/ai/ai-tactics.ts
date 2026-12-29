@@ -4,7 +4,28 @@ import type { AIStrategicPlan } from '@/core/types/ai';
 import { OPPONENT_CHALLENGE_PROFILES, requireMajorCiv, resolveOpponentChallenge, withUnit } from '@/domain/civs';
 import { buildMajorCivPerceivedUnits } from './ai-perception';
 import { getVisibility, isUnitConcealedFrom } from '@/domain/visibility';
-import { getRestAvailability } from '@/systems/unit-healing';
+import {
+  canBuildRoad,
+  canLoadUnitOntoTransport,
+  chooseRoadBuilderUnit,
+  findPath,
+  findPathToCity,
+  getAIStrategicRoles,
+  getDeniedTerritoryOwners,
+  getMovementRangeDetails,
+  getNavalEnduranceStatus,
+  getNavalPorts,
+  getRestAvailability,
+  getTransportCapacity,
+  getTransportCargoUsed,
+  getUnitCargoSize,
+  getUnitIdsAtCoord,
+  getUnloadDestinations,
+  getWorkerChargesRemaining,
+  hasAICombatRole,
+  HEAL_RESTING,
+  isLandUnitCompatibleWithShip,
+} from '@/domain/units';
 import { getRangedAttackersThreateningUnit, getAttackTargets, getUnitAttackProfile } from '@/systems/attack-targeting';
 import { forecastCombat } from '@/systems/battle-forecast';
 import { buildObservedCombatContext, getAmphibiousAssaultMultiplier } from '@/systems/combat-context';
@@ -17,33 +38,14 @@ import { isFoundingSiteExposed } from './ai-founding-safety';
 import { mapDistance, mapNeighbors, hexKey } from '@/kernel/hex-utils';
 import { getAvailableWorkerActions, getKnownTileResourceForWorkerAction, resolveOutpostFounding } from '@/domain/resources';
 import { createRng } from '@/kernel/deterministic-rng';
-import {
-  canLoadUnitOntoTransport,
-  getTransportCapacity,
-  getTransportCargoUsed,
-  getUnitCargoSize,
-  getUnloadDestinations,
-  isLandUnitCompatibleWithShip,
-} from '@/systems/transport-system';
 import { getEmbarkedAssaultTarget, getEmbarkedAssaultTargets } from '@/systems/attack-targeting';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
-import { findPath, findPathToCity } from '@/systems/unit-pathfinding';
-import { HEAL_RESTING } from '@/systems/unit-healing';
-import { getUnitIdsAtCoord } from '@/systems/unit-occupancy';
-import { getWorkerChargesRemaining } from '@/systems/worker-action-system';
-import { chooseRoadBuilderUnit } from '@/systems/road-network';
-import { canBuildRoad } from '@/systems/road-system';
 import { findFortificationCandidate } from '@/systems/fortification-system';
-import { getAIStrategicRoles, hasAICombatRole } from '@/systems/unit-strategic-roles';
 import { canAmphibiousForceAct } from './ai-amphibious-routing';
 import { isAIHostileOwner, isAIHostileUnit } from './ai-hostility';
 import { hasExploredVisibility, isUnderStrikeAircraft, seenHostileUnits } from './ai-seen-hostiles';
-import { getNavalEnduranceStatus } from '@/systems/naval-endurance';
-import { getNavalPorts } from '@/systems/naval-operations';
 import { estimateCombatEraForViewer } from '@/domain/research';
 import { canUnitBombardCity, isCityBombardmentCapable, previewUnitCityBombardment } from '@/systems/city-bombardment-system';
-import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
 import {
   carryKnownPathMaps, createOperationalRouting, getCachedUnitOccupancy, getKnownMoves, getKnownOperationalRange, getKnownPathMap,
   getKnownPerceivedUnits, getOperationalRoute, getPickupShore, isKnownStructureBlocked, knownBlockedHexKeys,

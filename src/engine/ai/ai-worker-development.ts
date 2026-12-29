@@ -11,18 +11,22 @@ import {
   IMPROVEMENT_DEFINITIONS,
   RESOURCE_DEFINITIONS,
 } from '@/domain/resources';
-import { getRoadBuildTarget } from '@/systems/road-network';
-import { applyWorkerAction, getWorkerChargesRemaining } from '@/systems/worker-action-system';
+import {
+  applyWorkerAction,
+  findPath,
+  getBlockingMapEntityKeys,
+  getDeniedTerritoryOwners,
+  getMovementCostForUnitInContext,
+  getRoadBuildTarget,
+  getRoadBuildTurns,
+  getWorkerChargesRemaining,
+  isWorkerBusy,
+  resolveUnitMoveIntent,
+} from '@/domain/units';
 import { dispatchEngineMove } from '@/engine/commands';
-import { isWorkerBusy, resolveUnitMoveIntent } from '@/systems/unit-movement-system';
-import { getBlockingMapEntityKeys } from '@/systems/unit-movement-legality';
-import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
-import { findPath } from '@/systems/unit-pathfinding';
 import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
-import { getMovementCostForUnitInContext } from '@/systems/unit-movement-cost';
 import { getVisibility, getVisibleUnitsForPlayer, type KnownMap } from '@/domain/visibility';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { getRoadBuildTurns } from '@/systems/road-system';
 import { isAIHostileOwner } from './ai-hostility';
 import { buildKnownPathMap } from './ai-prepared-turn';
 

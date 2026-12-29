@@ -6,7 +6,7 @@ import { describe, it, vi, afterEach } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import { EventBus } from '@/kernel/event-bus';
 import { createGameSession } from '@/application/game-session';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { createEspionageCivState, createSpyFromUnit, setDisguise } from '@/systems/espionage-system';
 import { hexKey } from '@/kernel/hex-utils';
 import type { GameState, HexCoord } from '@/core/types';

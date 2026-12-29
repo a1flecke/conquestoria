@@ -1,7 +1,7 @@
 import { campSeeing } from '../helpers/camp-view';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import {
   getActiveCampPressure,
   observeCampPressure,

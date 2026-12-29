@@ -1,7 +1,7 @@
 import { publish } from '@/kernel/event-bus';
 import { draftOf } from '@/kernel/immutability';
 import type { GameState } from '@/core/types';
-import { resetUnitTurn, createUnit } from '@/systems/unit-lifecycle';
+import { createUnit, removeUnits, resetUnitTurn } from '@/domain/units';
 import { processPurposefulBarbarians } from '@/systems/barbarian-system';
 import { getUnitCombatStrength } from '@/systems/combat-defense-strength';
 import { applyPillageToState } from '@/systems/pillage-system';
@@ -18,7 +18,6 @@ import {
   getCityGarrisonUnit,
   resolveCitySiegeDamage,
 } from '@/systems/city-siege-system';
-import { removeUnits } from '@/systems/unit-removal-system';
 import type { RoundPhase, RoundPhaseContext } from './types';
 
 /**

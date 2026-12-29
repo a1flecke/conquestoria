@@ -8,7 +8,7 @@ import { isSpyUnitType } from '@/systems/espionage-system';
 import { hexKey } from '@/kernel/hex-utils';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { removePlayerUnitFromState } from '@/systems/unit-lifecycle-system';
-import { hasAICombatRole } from '@/systems/unit-strategic-roles';
+import { hasAICombatRole } from '@/domain/units';
 import { HOME_GUARD_ROAMERS } from './ai-home-guard';
 
 type GameState = Parameters<typeof removePlayerUnitFromState>[0];

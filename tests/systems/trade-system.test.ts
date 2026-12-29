@@ -29,7 +29,7 @@ import type { GameState } from '@/core/types';
 import { EventBus } from '@/kernel/event-bus';
 import { advanceRouteRunners } from '@/systems/trade-route-runner';
 import { establishQuestAwareRoute } from '@/systems/quest-aware-trade-system';
-import { hasAITradeRole } from '@/systems/unit-strategic-roles';
+import { hasAITradeRole } from '@/domain/units/strategic-roles.queries';
 import { createNewGame } from '@/engine/setup/game-state';
 import { foundCity } from '@/domain/cities/city-founding.commands';
 import { owned, ownedAutonomy, ownedDiplomacy } from '../helpers/owned-state';

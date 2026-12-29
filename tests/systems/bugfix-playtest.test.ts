@@ -1,9 +1,9 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
-import { createUnit } from '@/systems/unit-lifecycle';
-import { moveUnit } from '@/systems/unit-low-level-move';
-import { getMovementCost } from '@/systems/unit-movement-cost';
+import { createUnit } from '@/domain/units/unit-creation.commands';
+import { moveUnit } from '@/domain/units/low-level-move.commands';
+import { getMovementCost } from '@/domain/units/movement-cost.queries';
 import { BUILDINGS } from '@/domain/production/buildings.catalog';
 import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
 

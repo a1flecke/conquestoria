@@ -10,7 +10,7 @@ import { normalizeLoadedState } from '@/engine/persistence/save-state-normalizat
 import { foundCity } from '@/domain/cities/city-founding.commands';
 import { acceptDiplomaticRequest, applyDiplomaticAction } from '@/systems/diplomacy-system';
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { makeLivenessGame, withoutOwnedAssets } from '../systems/helpers/civilization-liveness-fixture';
 import { makeVassalageFixture } from '../systems/helpers/vassalage-fixture';
 import { owned } from '../helpers/owned-state';

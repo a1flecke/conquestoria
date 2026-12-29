@@ -6,16 +6,20 @@
  */
 import { fireFirstBombardmentTip } from '@/application/advisor-system';
 import type { CivBonusEffect, CombatResult, HexCoord } from '@/core/types';
-import { getBlockingMapEntityAt } from '@/systems/unit-movement-legality';
+import {
+  buildUnitOccupancy,
+  canSpendUnitAction,
+  detachCargoForEmbarkedAssault,
+  getBlockingMapEntityAt,
+  hasHostileUnitAtCoord,
+} from '@/domain/units';
 import { hexKey, parseHexKey, mapDistance } from '@/kernel/hex-utils';
 import { getAmphibiousAssaultMultiplier } from '@/systems/combat-context';
 import { canUnitAttackTarget, getEmbarkedAssaultTarget } from '@/systems/attack-targeting';
-import { canSpendUnitAction } from '@/systems/unit-order-state';
 import { getCaptureNotificationLabel } from '@/systems/combat-reward-system';
 import { applyCampDestructionAtTarget } from '@/systems/barbarian-system';
 import { BEAST_DEFINITIONS } from '@/systems/beast-definitions';
 import { conquestMinorCiv, applyDiplomaticReaction } from '@/systems/minor-civ-system';
-import { buildUnitOccupancy, hasHostileUnitAtCoord } from '@/systems/unit-occupancy';
 import { beginPlayerCityAssaultChoice, describeFailedCityAssault, shouldPromptForPlayerCityCapture } from '@/application/city-assault-flow';
 import { canUnitOccupyCity } from '@/systems/city-capture-system';
 import {
@@ -23,7 +27,6 @@ import {
   dispatchPlayerBombardCityCommand,
   dispatchPlayerMoveCommand,
 } from './command-move-dispatch';
-import { detachCargoForEmbarkedAssault } from '@/systems/transport-system';
 import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
 import { emitMinorCivLeagueNotices } from '@/systems/minor-civ-league-presentation';
 import { getCurrentCivDef } from '@/application/cross-cutting-helpers';

@@ -8,7 +8,7 @@ import {
 import { completesFromOwnProduction, rushBuyActiveProduction } from '@/systems/rush-buy-system';
 import { BUILDINGS } from '@/domain/production';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { getAIStrategicRoles, hasAICombatRole } from '@/systems/unit-strategic-roles';
+import { getAIStrategicRoles, hasAICombatRole } from '@/domain/units';
 import { openGoldBudget, soldierPurpose } from './ai-gold-budget';
 
 /**

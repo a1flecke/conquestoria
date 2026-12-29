@@ -10,10 +10,11 @@ import { createEmptyMajorCivPlanPortfolio } from '@/domain/civs/empty-opponent-a
 import type { GameState, HexCoord, UnitType } from '@/core/types';
 import { foundCity } from '@/domain/cities/city-founding.commands';
 import { EventBus } from '@/kernel/event-bus';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { hexKey } from '@/kernel/hex-utils';
-import * as pathfindingModule from '@/systems/unit-pathfinding';
-import * as movement from '@/systems/unit-movement-system';
+import * as pathfindingModule from '@/domain/units/pathfinding.queries';
+import * as movement from '@/domain/units/movement.commands';
+import * as movementValidationQueries from '@/domain/units/movement-validation.queries';
 import { owned, ownedOpponentAI } from '../../helpers/owned-state';
 
 const AI = 'ai-1';
@@ -230,7 +231,7 @@ describe('AI modernization', () => {
     owned(state.civilizations, AI).units.push('ship');
     addObsolete(state, 'traveler', { q: 0, r: 0 }, { transportId: 'ship' });
     const walks = vi.spyOn(movement, 'executeUnitMove');
-    const asks = vi.spyOn(movement, 'resolveUnitMoveIntent');
+    const asks = vi.spyOn(movementValidationQueries, 'resolveUnitMoveIntent');
 
     const result = processAIUpgrades(state, AI, prepared(state), new EventBus());
 

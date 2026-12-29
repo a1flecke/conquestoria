@@ -8,7 +8,7 @@ import { applyRouteControl } from '@/systems/trade-route-lifecycle';
 import { completeRouteLeg } from '@/systems/trade-route-runner';
 import { getIncomingQuantity, getReserveBalance } from '@/domain/resources/reserve-ledger.queries';
 import { deliverRouteManifest } from '@/systems/resource-shipment-system';
-import { removeUnits } from '@/systems/unit-removal-system';
+import { removeUnits } from '@/domain/units/unit-removal.commands';
 import { settleTradeRouteForCiv } from '@/systems/trade-route-economy';
 import { getMarketOffersForBuyer, quoteMarketLoad, refreshMarketOffers } from '@/systems/resource-market-offers';
 import { completeCivs } from '../helpers/complete-civs';

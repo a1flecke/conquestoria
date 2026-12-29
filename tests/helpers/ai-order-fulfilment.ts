@@ -4,7 +4,7 @@ import type { AIForceDemand } from '@/engine/ai/ai-unit-assignment';
 import type { GameState, HexCoord, Unit, UnitType } from '@/core/types';
 import { draftOf } from '@/kernel/immutability';
 import type { WorkingState } from '@/core/working-state';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { owned } from './owned-state';
 
 /**

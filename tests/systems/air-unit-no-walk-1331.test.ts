@@ -11,11 +11,11 @@ import type { GameMap, } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { createEmptyPirateState } from '@/core/pirate-state';
-import { createUnit } from '@/systems/unit-lifecycle';
-import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
-import { resolveUnitMoveIntent } from '@/systems/unit-movement-system';
+import { createUnit } from '@/domain/units/unit-creation.commands';
+import { getMovementRangeDetails } from '@/domain/units/movement-range.queries';
+import { resolveUnitMoveIntent } from '@/domain/units/movement-validation.queries';
 import { getMovementBlockerReason } from '@/application/view-models/unit-movement-explainer';
-import { applyAutoExploreOrder } from '@/systems/auto-explore-system';
+import { applyAutoExploreOrder } from '@/domain/units/auto-explore.commands';
 import { assertAirBaseIntegrity } from '../helpers/save-state-invariants';
 
 function grassland(w: number, h: number): Draft<GameMap> {

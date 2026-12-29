@@ -11,7 +11,7 @@ import { getCivAvailableResources } from '@/domain/resources';
 import { getShownEconomicTreasuryTargetForViewer } from '@/systems/legacy-victory-presentation';
 import { completesFromOwnProduction } from '@/systems/rush-buy-system';
 import { resolveCivilizationEra } from '@/domain/research';
-import { getAIStrategicRoles, hasAICombatRole } from '@/systems/unit-strategic-roles';
+import { getAIStrategicRoles, hasAICombatRole } from '@/domain/units';
 import { evaluateUnitUpgrade, getCanonicalUpgradeTarget } from '@/systems/unit-upgrade-system';
 import { getAiCrisisRemedyReserve } from './ai-crisis-response';
 import { evaluateAILegacyPlan } from './ai-legacy-pursuit';

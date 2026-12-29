@@ -14,10 +14,10 @@ import { EventBus } from '@/kernel/event-bus';
 import { foundCity } from '@/domain/cities/city-founding.commands';
 import { hexKey } from '@/kernel/hex-utils';
 import { hexNeighbors } from '@/kernel/deterministic-hex-plane';
-import * as roadNetwork from '@/systems/road-network';
+import * as roadNetwork from '@/domain/units/road-network.queries';
 
 /**
- * #1125 — `getCitiesConnectedToCapital` (`road-network.ts`) is called exactly
+ * #1125 — `getCitiesConnectedToCapital` (`road-network.queries.ts`) is called exactly
  * once per `calculateCivEconomy` invocation (from `projectCivGrossGold`'s call
  * inside it). It lives in a DIFFERENT module from `economy-system.ts`, so
  * `vi.spyOn` on it (unlike spying on `calculateCivEconomy` itself, which is

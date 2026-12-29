@@ -7,8 +7,7 @@ import { generateFallbackGeneralCandidates } from '@/systems/great-general-fallb
 import { seededLcg } from '@/kernel/deterministic-rng';
 import { weightedPick } from '@/kernel/weighted-pick';
 import { resolveCivilizationEra } from '@/domain/research';
-import { createUnit } from '@/systems/unit-lifecycle';
-import { findCityUnitSpawnTile } from '@/systems/unit-spawn-placement';
+import { createUnit, findCityUnitSpawnTile, removeUnits } from '@/domain/units';
 import { mapDistance } from '@/kernel/hex-utils';
 import { getOwnedUnits, withMajorCiv, withUnit } from '@/domain/civs';
 import {
@@ -16,7 +15,6 @@ import {
   summarizeGeneralCareer,
   type GeneralCareerSummary,
 } from '@/systems/great-general-career';
-import { removeUnits } from '@/systems/unit-removal-system';
 import { clamp } from '@/kernel/compare';
 
 /**

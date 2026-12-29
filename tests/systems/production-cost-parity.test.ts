@@ -15,7 +15,7 @@ import { resolveCivilizationEra, resolveWorldAge } from '@/domain/research/civil
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { buildProductionCostContext } from '@/domain/cities/city-production-cost.queries';
 import { hexKey } from '@/kernel/hex-utils';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 const LAGGARD = 'player';

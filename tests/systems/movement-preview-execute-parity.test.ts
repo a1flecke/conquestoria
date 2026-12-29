@@ -16,10 +16,10 @@ import { createNewGame } from '@/engine/setup/game-state';
 import { hexKey } from '@/kernel/hex-utils';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { createEmptyPirateState } from '@/core/pirate-state';
-import { createUnit } from '@/systems/unit-lifecycle';
-import { getBlockingMapEntityAt } from '@/systems/unit-movement-legality';
-import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
-import { resolveUnitMoveIntent } from '@/systems/unit-movement-system';
+import { createUnit } from '@/domain/units/unit-creation.commands';
+import { getBlockingMapEntityAt } from '@/domain/units/movement-legality.queries';
+import { getMovementRangeDetails } from '@/domain/units/movement-range.queries';
+import { resolveUnitMoveIntent } from '@/domain/units/movement-validation.queries';
 import { resolveCityInteraction } from '@/systems/city-interaction';
 import { resolveSelectedUnitTapIntent } from '@/application/map-intents/selected-unit-tap-intent';
 import { processTurn } from '@/engine/turn/turn-manager';
@@ -85,7 +85,7 @@ function obstructedFixture(): { state: GameState; moverId: string } {
 
 /**
  * `getMovementRangeDetails.reachable` deliberately conflates two different offers, by design
- * (see the `blockingEntity && (!fromStart || …)` comment in `unit-movement-queries.ts`, citing
+ * (see the `blockingEntity && (!fromStart || …)` comment in `movement-range.queries.ts`, citing
  * #843/#965): an ordinary move destination, AND a blocking map entity's own tile when the mover
  * is directly adjacent — included so a tap on it can dispatch to the city/camp assault preview
  * (`map-tap-intent.ts`'s `hostileCityAtTap` branch and `resolveSelectedUnitTapIntent`'s

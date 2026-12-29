@@ -1,14 +1,14 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
-import { executeUnitMove } from '@/systems/unit-movement-system';
+import { executeUnitMove } from '@/domain/units/movement.commands';
 import { makeAutoExploreFixture } from './helpers/auto-explore-fixture';
 import { owned } from '../helpers/owned-state';
 
 // The village's reward is a seeded roll; this pins the executor's contract, not the roll: whatever tech a
 // village (or a first natural-wonder discovery) completes during a move is announced and settled.
-vi.mock('@/systems/village-system', async importOriginal => {
-  const actual = await importOriginal<typeof import('@/systems/village-system')>();
+vi.mock('@/domain/units/villages.commands', async importOriginal => {
+  const actual = await importOriginal<typeof import('@/domain/units/villages.commands')>();
   return {
     ...actual,
     visitVillage: (state: Parameters<typeof actual.visitVillage>[0], villageId: string, unit: Parameters<typeof actual.visitVillage>[2]) => {

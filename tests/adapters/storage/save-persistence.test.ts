@@ -25,7 +25,7 @@ import type { CustomCivDefinition, GameState, MinorCivRelationshipStatus } from 
 import type { CommerceMarketState } from '@/core/types/commerce';
 import { foundCity } from '@/domain/cities/city-founding.commands';
 import { hexKey } from '@/kernel/hex-utils';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { CURRENT_SAVE_SCHEMA_VERSION } from '@/engine/persistence/save-migrations';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });

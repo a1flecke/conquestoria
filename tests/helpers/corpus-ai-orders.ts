@@ -5,7 +5,7 @@ import type { AIForceDemand } from '@/engine/ai/ai-unit-assignment';
 import type { GameState, UnitType } from '@/core/types';
 import type { WorkingState } from '@/core/working-state';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
-import { canUnitFulfillAIStrategicRole, isNavalReconnaissanceHull } from '@/systems/unit-strategic-roles';
+import { canUnitFulfillAIStrategicRole, isNavalReconnaissanceHull } from '@/domain/units/strategic-roles.queries';
 import { giveEligibleShip, giveSpy } from './ai-order-boards';
 import { fillUntilSatisfied, giveUnit } from './ai-order-fulfilment';
 

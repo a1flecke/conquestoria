@@ -9,9 +9,9 @@ import { processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
 import { parseSaveFile, serializeSaveFile } from '@/adapters/storage/save-file-transfer';
 import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 import { eliminateCivilization } from '@/systems/civilization-elimination-system';
-import { processImprovementTurns } from '@/systems/improvement-turn-system';
+import { processImprovementTurns } from '@/domain/units/improvements.turn';
 import { applyStrategicWarningTransitions } from '@/systems/strategic-warning-system';
-import { removeUnits } from '@/systems/unit-removal-system';
+import { removeUnits } from '@/domain/units/unit-removal.commands';
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';
 import { assertEliminatedCivHasNoLiveEntities } from '../helpers/eliminated-civ-areas';
 import {

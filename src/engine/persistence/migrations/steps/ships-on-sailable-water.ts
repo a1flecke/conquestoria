@@ -1,8 +1,7 @@
 import type { GameState } from '@/core/types';
-import { isBasedAirUnit } from '@/systems/air-base-state';
+import { findLegalSpawnTile, isBasedAirUnit, isUnitOnEnterableTerrain } from '@/domain/units';
 import { hexKey, mapDistance, mapHexesInRange } from '@/kernel/hex-utils';
 import { canPirateHullSail, PIRATE_HULL_DEFINITIONS, PIRATE_HULL_TYPES, type PirateHullType, UNIT_DEFINITIONS } from '@/domain/roster';
-import { findLegalSpawnTile, isUnitOnEnterableTerrain } from '@/systems/unit-spawn-placement';
 
 /** The lightest pirate hull that can sail open ocean: what a stranded coast-only pirate ship is refitted as. */
 function lightestOceanPirateHull(): PirateHullType {

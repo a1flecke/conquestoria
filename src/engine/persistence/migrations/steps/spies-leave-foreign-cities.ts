@@ -2,7 +2,7 @@ import type { GameState, HexCoord } from '@/core/types';
 import { getCapitalCity } from '@/domain/civs';
 import { hexKey } from '@/kernel/hex-utils';
 import { isSpyUnitType } from '@/domain/roster';
-import { findSpyReturnTile } from '@/systems/unit-spawn-placement';
+import { findSpyReturnTile } from '@/domain/units';
 
 /**
  * Schema 39 — a spy never stands on a city it does not own.

@@ -1,9 +1,9 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { completeCivs } from '../helpers/complete-civs';
 import { describe, it, expect } from 'vitest';
-import { executeUnitMove } from '@/systems/unit-movement-system';
-import { createUnit } from '@/systems/unit-lifecycle';
-import { getMovementCost } from '@/systems/unit-movement-cost';
+import { executeUnitMove } from '@/domain/units/movement.commands';
+import { createUnit } from '@/domain/units/unit-creation.commands';
+import { getMovementCost } from '@/domain/units/movement-cost.queries';
 import type { GameState, HexCoord, TerrainType } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
 

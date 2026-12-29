@@ -9,7 +9,7 @@ import { parseSaveFile, serializeSaveFile } from '@/adapters/storage/save-file-t
 import { compareCanonicalKey } from '@/kernel/canonical-serialization';
 import { createNewGame } from '@/engine/setup/game-state';
 import { workingStateOf } from '@/core/working-state';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { foundCityInState } from '@/systems/city-founding-system';
 import { declareMajorWar } from '@/systems/diplomacy-system';
 import { EventBus } from '@/kernel/event-bus';
@@ -346,20 +346,20 @@ describe('#2453 M0.1 complete baseline audit inventory fixtures', () => {
           return () => 0.5;
         }
       `,
-      'src/systems/unit-lifecycle.ts': `
-        import type { HexCoord, IdCounters, Unit } from '../core/types';
+      'src/domain/units/unit-creation.commands.ts': `
+        import type { HexCoord, IdCounters, Unit } from '../../core/types';
         export function createUnit(_type: string, owner: string, position: HexCoord, counters: IdCounters): Unit {
           return { id: 'u-' + (counters.nextUnitId++), owner, hp: 100, tags: [], position };
         }
       `,
-      'src/systems/unit-trained-movement-bonus.ts': `
-        import type { GameState, Unit } from '../core/types';
+      'src/domain/units/unit-handover.commands.ts': `
+        import type { GameState, Unit } from '../../core/types';
         export function withNewOwner(_s: GameState, u: Unit, owner: string): Unit {
           return { ...u, owner };
         }
       `,
-      'src/systems/unit-spawn-placement.ts': `
-        import type { GameState, HexCoord } from '../core/types';
+      'src/domain/units/spawn-placement.queries.ts': `
+        import type { GameState, HexCoord } from '../../core/types';
         export function findLegalSpawnTile(_s: GameState, _q: { ownerId: string }, candidates: HexCoord[]): HexCoord | null {
           return candidates[0] ?? null;
         }
@@ -369,9 +369,9 @@ describe('#2453 M0.1 complete baseline audit inventory fixtures', () => {
         import { draftOf } from '../kernel/immutability';
         import { mapHexesInRange } from '../kernel/hex-utils';
         import { createSimulationRng } from '../kernel/simulation-rng';
-        import { createUnit } from './unit-lifecycle';
-        import { withNewOwner } from './unit-trained-movement-bonus';
-        import { findLegalSpawnTile } from './unit-spawn-placement';
+        import { createUnit } from '../domain/units/unit-creation.commands';
+        import { withNewOwner } from '../domain/units/unit-handover.commands';
+        import { findLegalSpawnTile } from '../domain/units/spawn-placement.queries';
         export const FLANK_BONUS = 1.25;
         export const PENALTY_MULT = 0.75;
         export function resolveBattle(state: GameState, origin: HexCoord) {

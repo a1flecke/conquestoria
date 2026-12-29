@@ -5,7 +5,7 @@ export type UnitClass = 'melee' | 'ranged' | 'siege' | 'mounted' | 'gunpowder' |
   | 'naval' | 'air' | 'recon' | 'spy' | 'civilian';
 
 // Every UnitType must have a non-empty entry — TS's Record<UnitType, ...> makes this a
-// compile-time completeness guarantee; tests/systems/unit-modifier-system.test.ts also
+// compile-time completeness guarantee; tests/domain/units/unit-modifiers.test.ts also
 // asserts against UNIT_DEFINITIONS keys so a future UnitType addition fails loudly.
 export const UNIT_CLASS_BY_TYPE: Record<UnitType, UnitClass[]> = {
   settler: ['civilian'],

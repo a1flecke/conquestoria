@@ -4,7 +4,7 @@ import { createNewGame } from '@/engine/setup/game-state';
 import type { LegendaryWonderDefinition } from '@/domain/production/legendary-wonders.types';
 import { hexKey } from '@/kernel/hex-utils';
 import { mapNeighbors } from '@/kernel/hex-utils';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { applyLegendaryWonderTrainingEffects, claimTacticalFirstOwnerTurnInterception } from '@/domain/wonders/tactical-effects.commands';
 import {
   getCompletedLegendaryWonderTacticalEffects,

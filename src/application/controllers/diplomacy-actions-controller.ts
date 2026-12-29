@@ -41,7 +41,7 @@ import {
   rejectDiplomaticRequest,
 } from '@/systems/diplomacy-system';
 import { breakTreaty } from '@/systems/diplomacy-treaties';
-import { accessLossNotices } from '@/systems/territorial-access';
+import { accessLossNotices } from '@/domain/units';
 import { getVassalageEligibility } from '@/systems/diplomacy-vassal-rules';
 import { declareWarGoal, canDeclareWarGoal } from '@/systems/war-goal-system';
 import { proposeSettlement, acceptSettlementOffer } from '@/systems/settlement-system';

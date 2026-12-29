@@ -26,7 +26,7 @@ export default {
   mutate: [
     'src/kernel/hex-utils.ts',
     'src/systems/city-interaction.ts',
-    'src/systems/unit-movement-validation.ts',
+    'src/domain/units/movement-validation.queries.ts',
     'src/domain/cities/city.turn.ts',
     'src/systems/faction-relief.ts',
     'src/engine/persistence/migrations/pipeline.ts',

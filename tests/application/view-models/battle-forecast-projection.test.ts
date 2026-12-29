@@ -4,7 +4,7 @@ import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState, Unit } from '@/core/types';
 import { createNewGame } from '@/engine/setup/game-state';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { hexKey } from '@/kernel/hex-utils';
 import { buildBattleForecastView, type BattleForecastView } from '@/application/view-models/battle-forecast-projection';
 import { expectHotSeatDifferential, expectViewerSafety, type ViewerSurface } from '../../helpers/viewer-safety';

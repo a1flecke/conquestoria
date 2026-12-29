@@ -3,7 +3,7 @@ import type { GameState, HexCoord, HexTile, Unit } from '@/core/types';
 import { getVisibility, getVisibleUnitsForPlayer, isUnitConcealedFrom, type VisibilityMap } from '@/domain/visibility';
 export type { GameState, HexTile, Unit, VisibilityMap };
 import { selectDefenderForAttack } from '@/systems/combat-defense-strength';
-import { sortUnitsForStackPicker } from '@/systems/unit-occupancy';
+import { sortUnitsForStackPicker } from '@/domain/units';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { civTypeToFaction } from './civilization-visual-family';
 import { resolveUnitVisual, type UnitRoleMarker } from './unit-visual-resolver';

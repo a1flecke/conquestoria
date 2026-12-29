@@ -11,7 +11,7 @@ import type {
   ReligionBoon, ResourceType, TradeRouteModeId, UnitType, WorkerActionType,
 } from '@/core/types';
 import type { TurnSummary } from '@/engine/turn/hotseat-events';
-import type { LandUnitWaterRecovery } from '@/systems/unit-water-recovery';
+import type { LandUnitWaterRecovery } from '@/domain/units';
 import type { PropagandistAction, PropagandistActionDenial } from '@/systems/propagandist-system';
 import type { UiInteractionState } from '@/application/ui-interaction-state';
 import type { NotificationCityAction, NotificationEntry, NotificationMapTarget, PirateNotificationReview } from '@/core/notification-log';

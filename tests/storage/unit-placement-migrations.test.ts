@@ -8,7 +8,7 @@ import { migrateSpiesLeaveForeignCities } from '@/engine/persistence/migrations/
 import { hexKey } from '@/kernel/hex-utils';
 import { hexDistance, hexNeighbors, hexesInRange } from '@/kernel/deterministic-hex-plane';
 import { migrateShipsOnSailableWater } from '@/engine/persistence/migrations/steps/ships-on-sailable-water';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { assertNoIllegalBlockingOccupancy, assertUnitsOnEnterableTerrain } from '../helpers/save-state-invariants';
 import { buildBaselineSave } from './fixtures/save-compat/baseline';
 

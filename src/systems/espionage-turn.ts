@@ -23,7 +23,7 @@ import { modifyRelationship } from './diplomacy-state';
 import { transferCapturedCityOwnership } from './city-capture-system';
 import { removeRouteById } from './trade-route-lifecycle';
 import { applyResearchCompletionConsequences } from '@/domain/cities';
-import { createUnit } from './unit-lifecycle';
+import { createUnit, isLegalSpawnTile } from '@/domain/units';
 import { buildWorldRaceIntelSnapshot } from './world-race-system';
 import { recordDominationPoliticalReport } from './domination-intel';
 import { applyInteractionReputation, getCrisisInteractionDefinition } from './crisis-interaction-definitions';
@@ -40,7 +40,6 @@ import {
   turnCapturedSpy,
 } from './espionage-counterintel';
 import { ARMS_SMUGGLING_SPAWN, EXPOSE_SCANDAL_PENALTY, buildOperationEffect, isOperationMission, resolveMissionResult } from './espionage-missions';
-import { isLegalSpawnTile } from './unit-spawn-placement';
 import {
   checkAndApplyPromotion,
   falsifyFigure,

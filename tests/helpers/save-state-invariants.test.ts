@@ -6,7 +6,7 @@ import { describe, it, expect } from 'vitest';
 import type { GameState, Unit } from '@/core/types';
 import { createNewGame } from '@/engine/setup/game-state';
 import { foundCity } from '@/domain/cities/city-founding.commands';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { hexNeighbors } from '@/kernel/deterministic-hex-plane';
 import { attemptInfiltration, createEspionageCivState, createSpyFromUnit } from '@/systems/espionage-system';

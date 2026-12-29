@@ -5,7 +5,7 @@ import { EventBus, announced } from '@/kernel/event-bus';
 import { runCompletedRound } from '@/engine/turn/completed-round-orchestrator';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
-import { processImprovementTurns } from '@/systems/improvement-turn-system';
+import { processImprovementTurns } from '@/domain/units/improvements.turn';
 import { acceptDiplomaticRequest, applyDiplomaticAction } from '@/systems/diplomacy-system';
 import { serializeSaveFile, parseSaveFile } from '@/adapters/storage/save-file-transfer';
 import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';

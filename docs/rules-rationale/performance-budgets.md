@@ -71,9 +71,9 @@ that lets the answer depend on the unit itself (its position, its type beyond sp
 ## A movement range asks Zone of Control from one index (#1934)
 
 `getMovementRangeDetails` used to call `getZoneOfControlAt` for every tile it reached, and each call walked every unit in
-the game. `createZoneOfControlProbe(state, mover)` (`zone-of-control-system.ts`) collects the hostile, ZoC-eligible,
+the game. `createZoneOfControlProbe(state, mover)` (`zone-of-control.queries.ts`) collects the hostile, ZoC-eligible,
 same-domain units' hexes once per range and answers each tile from its neighbours. A change to what radiates ZoC changes
-both; `zone-of-control-system.test.ts` pins the probe against `getZoneOfControlAt` on every tile of a mixed fixture.
+both; `zone-of-control.queries.test.ts` pins the probe against `getZoneOfControlAt` on every tile of a mixed fixture.
 
 ## An attack scan indexes the tiles once (#1934)
 

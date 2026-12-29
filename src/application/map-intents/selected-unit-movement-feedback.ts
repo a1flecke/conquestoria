@@ -1,9 +1,6 @@
 import type { GameState, HexCoord } from '@/core/types';
 import { getMovementBlockerReason } from '@/application/view-models/unit-movement-explainer';
-import {
-  getLandUnitWaterRecoveryTapMessage,
-  type LandUnitWaterRecovery,
-} from '@/systems/unit-water-recovery';
+import { getLandUnitWaterRecoveryTapMessage, type LandUnitWaterRecovery } from '@/domain/units';
 
 export interface SelectedUnitMovementFeedbackCallbacks {
   showNotification: (message: string, type: 'info' | 'warning') => void;

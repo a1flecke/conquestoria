@@ -2,7 +2,7 @@ import { vi } from 'vitest';
 import type { GameState } from '@/core/types';
 import type { SelectionStore, SoundCue } from '@/application/ports';
 import type { PresentationContext } from '@/application/presentation/register-all';
-import { NO_LAND_UNIT_WATER_RECOVERY } from '@/systems/unit-water-recovery';
+import { NO_LAND_UNIT_WATER_RECOVERY } from '@/domain/units/water-recovery.queries';
 import type { NotificationSink } from '@/application/notification-routes/notification-sink';
 import { showBeastSightingBanner } from '@/adapters/ui/beast-sighting-banner';
 import { showBeastSlayCeremony } from '@/adapters/ui/beast-slay-ceremony';

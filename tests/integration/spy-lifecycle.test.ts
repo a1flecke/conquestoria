@@ -7,8 +7,8 @@ import {
   createEspionageCivState,
   createSpyFromUnit,
 } from '@/systems/espionage-system';
-import { removeUnits } from '@/systems/unit-removal-system';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { removeUnits } from '@/domain/units/unit-removal.commands';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { processCity } from '@/domain/cities/city.turn';
 import { getTrainableUnitsForCiv } from '@/domain/cities/availability.queries';
 import { createProductionCostContext } from '@/domain/production/production-cost.queries';

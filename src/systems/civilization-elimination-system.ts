@@ -7,7 +7,7 @@ import { publish, type EventBus, type PendingEvent } from '@/kernel/event-bus';
 import { cancelInvalidNetworkPlans } from '@/domain/networks';
 import { recordDominationDefeat } from './domination-intel';
 import { recordParticipantEliminated } from './war-history-system';
-import { removeUnits, scrubPortfolio } from '@/systems/unit-removal-system';
+import { removeUnits, scrubPortfolio } from '@/domain/units';
 import { endTradeRoutesForEliminatedPartner } from '@/systems/trade-route-lifecycle';
 
 export type CivilizationEliminationResult =

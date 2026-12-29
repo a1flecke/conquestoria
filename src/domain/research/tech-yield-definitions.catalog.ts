@@ -308,7 +308,7 @@ export const TECH_YIELD_MODIFIERS: TechYieldModifier[] = [
   { techId: 'digital-legacy', label: '+1 science in cities with an Immersive Arts Lab', effect: { kind: 'perBuildingId', buildingIds: ['immersive_arts_lab'], yields: { science: 1 } } },
   { techId: 'immersive-worlds', label: '+1 science in cities with an Immersive Arts Lab', effect: { kind: 'perBuildingId', buildingIds: ['immersive_arts_lab'], yields: { science: 1 } } },
   { techId: 'seabed-stewardship', label: '+1 production and +1 science in coastal cities', effect: { kind: 'cityFlatConditional', requiresCoastal: true, yields: { production: 1, science: 1 } } },
-  // gps-navigation: movement/terrain-cost effect — deferred to MR7 (movement systems live in unit-system, not the yield engine).
+  // gps-navigation: movement/terrain-cost effect — deferred to MR7 (movement lives in the units context, not the yield engine).
 ];
 
 export interface TechCostDiscount {

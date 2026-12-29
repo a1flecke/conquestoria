@@ -300,7 +300,7 @@ describe('#1007 algorithmic budgets', () => {
     //  (a) ABSOLUTE pop budget — the real catch: any regression that makes
     //      findPath explore the whole map (goal check missing, heuristic → 0 /
     //      Dijkstra) blows it.
-    //      Sabotage: `heuristicFrom = () => 0` in unit-pathfinding.ts → heapPops
+    //      Sabotage: `heuristicFrom = () => 0` in pathfinding.queries.ts → heapPops
     //      jumps well over the budget → fails.
     //  (b) pops-per-route-step — pops must stay a bounded multiple of the route
     //      the search actually returns (map-area-independent).
@@ -344,7 +344,7 @@ describe('#1007 algorithmic budgets', () => {
     // passage and three upgrade journeys there are real 74-85 step detours (~2,000 pops each) where the
     // smaller fixture's same trip is 11 steps. A ratio of totals moved for that reason alone (#1838).
     //
-    // Sabotage: in unit-pathfinding.ts findPath, drop the heuristic term (Dijkstra) → pops per route
+    // Sabotage: in pathfinding.queries.ts findPath, drop the heuristic term (Dijkstra) → pops per route
     // step jumps well past both fixtures' values.
     for (const [area, perStep, perFailure] of [
       ['aiRound@e1', 'aiRoundE1PopsPerRouteStep', 'aiRoundE1PopsPerFailedSearch'],

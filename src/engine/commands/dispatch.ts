@@ -14,22 +14,24 @@ import { setMinorCivWarState } from '@/systems/minor-civ-actions';
 import { emitMinorCivLeagueNotices } from '@/systems/minor-civ-league-presentation';
 import { applyPlannedRelocation } from '@/systems/pirate-behavior';
 import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
-import { loadUnitOntoTransport, unloadUnitFromTransport } from '@/systems/transport-system';
+import {
+  abandonWorkerTask,
+  applyPostStepVisibilityAndDiscovery,
+  buildUnitOccupancy,
+  executeUnitMove,
+  type ExecuteUnitMoveOptions,
+  getBlockingMapEntityKeysForOwner,
+  getUnitIdsAtCoord,
+  loadUnitOntoTransport,
+  unloadUnitFromTransport,
+  validateUnitMove,
+} from '@/domain/units';
 import {
   executeBeastUnitAttack,
   executeMinorCivScuffleAttack,
   executeStampedeTrampleAttack,
   executeStandardUnitAttack,
 } from '@/systems/unit-attack-execution';
-import { getBlockingMapEntityKeysForOwner } from '@/systems/unit-movement-legality';
-import {
-  abandonWorkerTask,
-  applyPostStepVisibilityAndDiscovery,
-  executeUnitMove,
-  validateUnitMove,
-  type ExecuteUnitMoveOptions,
-} from '@/systems/unit-movement-system';
-import { buildUnitOccupancy, getUnitIdsAtCoord } from '@/systems/unit-occupancy';
 import type {
   AttackCommandRejection,
   AttackTargetCommand,

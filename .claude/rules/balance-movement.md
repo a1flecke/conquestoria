@@ -1,21 +1,21 @@
 ---
 paths:
-  - "src/systems/unit-movement-cost.ts"
-  - "src/systems/road-*.ts"
+  - "src/domain/units/movement*.ts"
+  - "src/domain/units/road*.ts"
+  - "src/domain/units/unit-reset.turn.ts"
+  - "src/domain/units/unit-creation.commands.ts"
+  - "tests/domain/units/road*"
+  - "tests/domain/units/movement*"
+  - "tests/systems/unit-movement*"
   - "src/systems/supply-sources.ts"
-  - "src/systems/unit-movement-*.ts"
-  - "src/systems/unit-lifecycle.ts"
   - "src/domain/civs/civ-definitions.catalog.ts"
   - "src/domain/research/tech-definitions*.ts"
   - "src/domain/production/legendary-wonders.*.ts"
   - "src/domain/world/natural-wonders*"
   - "src/systems/national-project*"
   - "src/systems/great-general-abilities.ts"
-  - "tests/systems/road-system.test.ts"
   - "tests/systems/great-general-mr4-invariants.test.ts"
-  - "src/systems/unit-trained-movement-bonus.ts"
   - "tests/systems/movement-resolver.test.ts"
-  - "tests/systems/unit-movement*"
 ---
 
 # Balance: Movement Bonus Stacking
@@ -50,6 +50,6 @@ Movement bonuses are the most easily broken stat — small integers stack to pro
 
 **Mongolia stacking analysis (#1692):** the only other land-unit movement sources are road discounts and `gps-navigation`, which change tile *cost*, not movement points, so a Mongol mounted unit's additive total is +1 (limit +2). It is one civilization's identity, not an empire-wide source every civ can reach.
 
-**Roads discount, they don't stack:** entering a `hasRoad` tile always costs 1 movement, or 0.5 if the moving unit's owner has `military-logistics` **or** `railway-expansion` — never both at once (0.5 is the floor, not 0.25). See `tests/systems/road-system.test.ts` for the explicit no-stack regression.
+**Roads discount, they don't stack:** entering a `hasRoad` tile always costs 1 movement, or 0.5 if the moving unit's owner has `military-logistics` **or** `railway-expansion` — never both at once (0.5 is the floor, not 0.25). See `tests/domain/units/roads.test.ts` for the explicit no-stack regression.
 
 **Why Road Corps and National Railway don't grant movement:** early drafts gave both +1 road movement, which stacked to +2 on roads for an era 3–8 overlap window. Both were revised to non-movement effects to respect this policy.

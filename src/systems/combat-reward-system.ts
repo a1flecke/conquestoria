@@ -3,7 +3,18 @@ import { lehmerFoldByCodePoint } from '@/kernel/deterministic-hash';
 import { published, type EventBus } from '@/kernel/event-bus';
 import type { CombatResult, GameState, GeneralCareerEventReason, Unit, UnitType } from '@/core/types';
 import type { CaptureKind, CombatRewardNotification } from '@/core/types/combat';
-import { emitEndedTradeRoutes, releaseCapturedUnitCommitments, removeUnitsFromSlice, type EndedTradeRoute } from '@/systems/unit-removal-system';
+import {
+  emitEndedTradeRoutes,
+  type EndedTradeRoute,
+  findLegalSpawnTile,
+  getPendingPromotionCount,
+  markUnitsFought,
+  releaseCapturedUnitCommitments,
+  removeUnitsFromSlice,
+  settleStrandedUnits,
+  syncTransportCargoPositions,
+  withNewOwner,
+} from '@/domain/units';
 import { applyCampDestructionAtTarget } from '@/systems/barbarian-system';
 import { recordCombatForCiv } from '@/systems/threat-pressure-system';
 import { getUnitRoleDefinition, normalizedExperience, UNIT_CLASS_BY_TYPE, UNIT_DEFINITIONS } from '@/domain/roster';
@@ -21,20 +32,15 @@ import {
 import { applyVassalageWarConsequences } from './diplomacy-system';
 import { recordMilitaryAttack } from './diplomacy-war';
 import { resolveBoundedSplash } from '@/systems/combat-system';
-import { markUnitsFought } from '@/systems/unit-healing';
 import { hasOwnKey, invariant } from '@/kernel/invariant';
 import { entryOf } from '@/kernel/record-entry';
 import { recordCampPressureFromCombatOutcome } from '@/systems/barbarian-pressure';
 import { normalizeCrisisForces } from '@/systems/crisis-force-system';
 import { resolveRogueElephantHostHandlerDeaths } from '@/systems/rogue-elephant-host-system';
 import { hexKey, mapDistance, mapHexesInRange } from '@/kernel/hex-utils';
-import { findLegalSpawnTile, settleStrandedUnits } from '@/systems/unit-spawn-placement';
-import { syncTransportCargoPositions } from '@/systems/transport-system';
 import { recordBeastSlain, type BeastSlainPayload } from '@/systems/beast-system';
 import { baseVeterancyExperience, generalProgressExperience } from '@/systems/combat-experience';
-import { getPendingPromotionCount } from '@/systems/unit-promotions';
 import { appendLegendaryWonderMilitaryFacts } from '@/domain/wonders';
-import { withNewOwner } from './unit-trained-movement-bonus';
 import {
   emitCivilizationLivenessTransitions,
   reconcileCivilizationLiveness,
@@ -286,7 +292,7 @@ function isCapturableCivilian(type: Unit['type']): boolean {
  * friendly great_general goes down with it. Transport-destroyed-kills-
  * General is handled separately and automatically: a General loaded as
  * transport cargo is part of the transport's removal closure
- * (`unit-removal-system.ts`) — no extra call needed for that case.
+ * (`unit-removal.commands.ts`) — no extra call needed for that case.
  */
 function findEscortedGeneralId(
   units: Record<string, Unit>,
@@ -940,7 +946,7 @@ export function applyCombatOutcomeToState(
   }
 
   // #582 / #1198: a destroyed carrier-family hull takes its based aircraft with it as part of the canonical
-  // removal closure (`unit-removal-system.ts`), however the carrier died (direct kill, splash or escort).
+  // removal closure (`unit-removal.commands.ts`), however the carrier died (direct kill, splash or escort).
   // Resolve command breaks before force normalization removes the dead Handler
   // from its force membership; the recorded death ids are the canonical trigger.
   nextState = normalizeCrisisForces(resolveRogueElephantHostHandlerDeaths(

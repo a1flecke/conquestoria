@@ -18,9 +18,7 @@ import {
   PIRATE_SIEGE_MIN_STAGE,
 } from './pirate-definitions';
 import { isTradeUnitTypeInDomain, UNIT_DEFINITIONS } from '@/domain/roster';
-import { moveUnitWithZoneOfControl } from './unit-low-level-move';
-import { getMovementStepCost } from './unit-movement-cost';
-import { findPath } from './unit-pathfinding';
+import { findPath, getMovementStepCost, moveUnitWithZoneOfControl } from '@/domain/units';
 import { canTurnIndependentThreatOn } from './threat-pressure-system';
 import { isPirateTributeInForce } from './pirate-lapse';
 import { isSubmarineType, isUnitConcealedFrom, perceiveLocally, type PirateFactionView } from '@/domain/visibility';

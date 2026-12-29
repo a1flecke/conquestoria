@@ -13,7 +13,7 @@ import { getTerrainDefenseBonus, selectDefenderForAttack } from '@/systems/comba
 import { createNewGame } from '@/engine/setup/game-state';
 import type { GameMap, GameState } from '@/core/types';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { generateMap } from '@/engine/worldgen/map-generator';
 import { buildCombatContextForDefender } from '@/systems/combat-context';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';

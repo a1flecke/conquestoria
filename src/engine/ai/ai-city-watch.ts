@@ -17,7 +17,7 @@ import { getMajorCiv, getOwnedCities } from '@/domain/civs';
 import { calculateCityAssaultStrengths, getCityOwnerBonus } from '@/systems/city-siege-system';
 import { entryOf } from '@/kernel/record-entry';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { hasAICombatRole } from '@/systems/unit-strategic-roles';
+import { hasAICombatRole } from '@/domain/units';
 import { approachField, turnsToStrike, walkerOf, type ApproachField } from './ai-approach-field';
 import { groundFor, type BattleContext } from './ai-assault';
 import { getKnownMoves } from './ai-operational-routing';

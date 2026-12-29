@@ -8,7 +8,7 @@ import { processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/engine/setup/game-state';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { BEAST_OWNER } from '@/kernel/owner-kind';
 import { hexKey } from '@/kernel/hex-utils';
 import {

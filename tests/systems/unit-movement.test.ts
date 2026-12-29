@@ -2,9 +2,10 @@ import { draftOf, type Draft } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
-import { createUnit, resetUnitTurn } from '@/systems/unit-lifecycle';
-import { getMovementCost } from '@/systems/unit-movement-cost';
-import { getMovementRange } from '@/systems/unit-movement-queries';
+import { createUnit } from '@/domain/units/unit-creation.commands';
+import { resetUnitTurn } from '@/domain/units/unit-reset.turn';
+import { getMovementCost } from '@/domain/units/movement-cost.queries';
+import { getMovementRange } from '@/domain/units/movement-range.queries';
 import { getMovementBlockerReason } from '@/application/view-models/unit-movement-explainer';
 // Static imports prevent module compilation from eating into the 5000ms test timeout.
 import { EventBus } from '@/kernel/event-bus';

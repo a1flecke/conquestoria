@@ -9,7 +9,7 @@ import { resolveOpponentChallenge } from '@/domain/civs/opponent-challenge.queri
 import { hexKey } from '@/kernel/hex-utils';
 import { hexNeighbors } from '@/kernel/deterministic-hex-plane';
 import { getEraAdvancementTechs } from '@/domain/research/civilization-era.queries';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { resolveNeutralPressureEra } from '@/domain/research/era-resolution.queries';
 import {
   getMinorCivPopulationCeiling,

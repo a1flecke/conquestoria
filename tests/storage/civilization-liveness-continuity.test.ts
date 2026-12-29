@@ -10,8 +10,8 @@ import { normalizeLoadedState } from '@/engine/persistence/save-state-normalizat
 import { foundCityInState } from '@/systems/city-founding-system';
 import { getCivilizationLiveness } from '@/domain/civs/civilization-liveness.queries';
 import { resolveMajorCityCapture, transferCapturedCityOwnership, emitMajorCityCaptureEvents } from '@/systems/city-capture-system';
-import { removeUnits } from '@/systems/unit-removal-system';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { removeUnits } from '@/domain/units/unit-removal.commands';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { canFoundCityAt } from '@/domain/cities/founding-site.queries';
 import { reconcileCivilizationLiveness } from '@/systems/civilization-elimination-system';
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';
@@ -24,8 +24,9 @@ import { commitTreatyAgreement, breakTreaty } from '@/systems/diplomacy-treaties
 import { enqueueSettlementOffer, acceptSettlementOffer } from '@/systems/settlement-system';
 import { declareWarGoal, getWarGoalStatus } from '@/systems/war-goal-system';
 import { getWarsForViewer, findActiveWarBetween } from '@/systems/war-history-system';
-import { executeUnitMove, resolveUnitMoveIntent } from '@/systems/unit-movement-system';
-import { accessLossNotices } from '@/systems/territorial-access';
+import { executeUnitMove } from '@/domain/units/movement.commands';
+import { resolveUnitMoveIntent } from '@/domain/units/movement-validation.queries';
+import { accessLossNotices } from '@/domain/units/access-loss.queries';
 import { getCapitalCityId } from '@/domain/civs/capital.queries';
 import { getActiveHumanPlayers } from '@/engine/turn/turn-cycling';
 import { serializeSaveFile, parseSaveFile } from '@/adapters/storage/save-file-transfer';
@@ -33,7 +34,7 @@ import { hexKey } from '@/kernel/hex-utils';
 import { getWrappedHexNeighbors } from '@/kernel/deterministic-hex-plane';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { expectViewerSafety, expectHotSeatDifferential } from '../helpers/viewer-safety';
-import { loadUnitOntoTransport, unloadUnitFromTransport } from '@/systems/transport-system';
+import { loadUnitOntoTransport, unloadUnitFromTransport } from '@/domain/units/transport.commands';
 import { simTimeout } from '../helpers/sim-timeout';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 

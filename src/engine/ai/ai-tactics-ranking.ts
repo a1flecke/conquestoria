@@ -2,7 +2,8 @@
  * The tactical ranker's shared vocabulary (#2307): a ranked action, what the ranker knows about values and danger, and
  * the order a force acts in. A leaf: every ranker imports it and it imports none of them.
  */
-import type { HexCoord, Unit } from '@/core/types';
+import type { HexCoord } from '@/kernel/hex';
+import type { Unit } from '@/domain/units';
 import type { AIStrategicPlan } from '@/core/types/ai';
 import { hexKey } from '@/kernel/hex-utils';
 import { getUnitAttackProfile } from '@/systems/attack-targeting';

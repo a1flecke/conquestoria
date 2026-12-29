@@ -12,12 +12,13 @@ import { seededLcg } from '@/kernel/deterministic-rng';
 import { hexKey, mapDistance, parseHexKey } from '@/kernel/hex-utils';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { createEmptyPirateState } from '@/core/pirate-state';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { getMovementBlockerReason } from '@/application/view-models/unit-movement-explainer';
-import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
-import { executeUnitMove, resolveUnitMoveIntent } from '@/systems/unit-movement-system';
-import { findPath, getPathMovementCost } from '@/systems/unit-pathfinding';
-import { getZoneOfControlAt } from '@/systems/zone-of-control-system';
+import { getMovementRangeDetails } from '@/domain/units/movement-range.queries';
+import { executeUnitMove } from '@/domain/units/movement.commands';
+import { resolveUnitMoveIntent } from '@/domain/units/movement-validation.queries';
+import { findPath, getPathMovementCost } from '@/domain/units/pathfinding.queries';
+import { getZoneOfControlAt } from '@/domain/units/zone-of-control.queries';
 import { at, piece, scene } from '../engine/ai/puzzles/puzzle-harness';
 import { owned } from '../helpers/owned-state';
 

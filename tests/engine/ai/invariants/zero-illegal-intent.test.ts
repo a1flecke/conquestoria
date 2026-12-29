@@ -12,12 +12,12 @@ import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { processBeasts, isTerrainPassableForBeast } from '@/systems/beast-system';
 import { createNpcWorldSenses } from '@/systems/npc-world-senses';
 import { processPiratesForCompletedRound } from '@/systems/pirate-system';
-import { getBlockingMapEntityKeysForOwner } from '@/systems/unit-movement-legality';
+import { getBlockingMapEntityKeysForOwner } from '@/domain/units/movement-legality.queries';
 import { processPurposefulBarbarians } from '@/systems/barbarian-system';
 import { planPurposefulMinorCivTurn } from '@/systems/minor-civ-tactics';
 import { resolveUnitVsUnitAttack } from '@/systems/attack-targeting';
-import { resolveUnitMoveIntent } from '@/systems/unit-movement-validation';
-import { executeValidatedUnitMove } from '@/systems/unit-movement-system';
+import { resolveUnitMoveIntent } from '@/domain/units/movement-validation.queries';
+import { executeValidatedUnitMove } from '@/domain/units/movement.commands';
 import type { GameState, HexCoord } from '@/core/types';
 import { assertGameStateInvariants } from '../../../helpers/game-state-invariants';
 import {

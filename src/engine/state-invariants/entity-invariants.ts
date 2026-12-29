@@ -2,7 +2,7 @@ import { requireIndex } from '@/kernel/record-entry';
 import type { AirBaseRef, GameState } from '@/core/types';
 import { classifyOwner } from '@/kernel/owner-kind';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { getTransportCapacity, getUnitCargoSize, isNavalTransportUnit } from '@/systems/transport-system';
+import { getTransportCapacity, getUnitCargoSize, isNavalTransportUnit } from '@/domain/units';
 import { getAirBaseCapacity, getAirBaseRoster } from '@/systems/air-operations-system';
 import { invariantViolated, majorCivIds, ownerKind } from './invariant-support';
 import { requireMajorCiv } from '@/domain/civs';

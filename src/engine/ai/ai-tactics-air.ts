@@ -3,7 +3,8 @@
  * Scores are PTE (`ai-value-model.ts`).
  */
 import { neverALoss, type AITerms } from './ai-decision-why';
-import type { HexCoord, Unit } from '@/core/types';
+import type { HexCoord } from '@/kernel/hex';
+import type { Unit } from '@/domain/units';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { getAirAssaultLaunchState, getAirAssaultTargets, getParadropTargets } from '@/systems/airborne-system';
 import { getKnownHostileAirDefenseThreat } from '@/systems/air-defense-system';
@@ -11,7 +12,7 @@ import {
   getAirBaseRoster, getAirStrikeDenial, getLegalAirMissionTargets, getLegalRebaseDestinations, getObservedAirStrikeUnit,
   predictAirStrikeCityDamage, resolveInterceptStance,
 } from '@/systems/air-operations-system';
-import { AIR_RECOVERY_PER_ROUND, getAirBaseSupport, getAirMissionDenial, getAirReadinessStatus } from '@/systems/air-readiness';
+import { AIR_RECOVERY_PER_ROUND, getAirBaseSupport, getAirMissionDenial, getAirReadinessStatus } from '@/domain/units';
 import { getVisibility } from '@/domain/visibility';
 import { requireIndex } from '@/kernel/record-entry';
 import { UNIT_DEFINITIONS } from '@/domain/roster';

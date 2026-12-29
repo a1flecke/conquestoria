@@ -12,7 +12,7 @@ import { selectDefenderForAttack } from './combat-defense-strength';
 import { getCityGarrisonUnit } from './city-siege-system';
 import { applyQuestGameplayAction, type ChainTransition } from './quest-chain-system';
 import { isTradeUnitTypeInDomain, UNIT_DEFINITIONS } from '@/domain/roster';
-import { getBlockingMapEntityKeysForOwner } from './unit-movement-legality';
+import { getBlockingMapEntityKeysForOwner } from '@/domain/units';
 import { barbarianPlanTurnedOn, canTurnIndependentThreatOn } from './threat-pressure-system';
 import { recordHuntCampKillerIfApplicable } from './hunt-crisis-linkage';
 import { resolveCivilizationEra, resolveNeutralPressureEra } from '@/domain/research';

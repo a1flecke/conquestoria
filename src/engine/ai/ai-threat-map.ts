@@ -22,8 +22,7 @@ import { getVisibility, isUnitConcealedFrom, projectUnitForPlayer } from '@/doma
 import { estimateCombatEraForViewer } from '@/domain/research';
 import { requireIndex } from '@/kernel/record-entry';
 import { isNavalTransportUnitType, UNIT_DEFINITIONS } from '@/domain/roster';
-import { getMovementStepCostFor, movementStepCostParamsForType } from '@/systems/unit-movement-cost';
-import { hasAICombatRole } from '@/systems/unit-strategic-roles';
+import { getMovementStepCostFor, hasAICombatRole, movementStepCostParamsForType } from '@/domain/units';
 import { isAIHostileOwner } from './ai-hostility';
 import { getKnownPathMap, type AIOperationalRouting } from './ai-operational-routing';
 import { hasExploredVisibility } from './ai-seen-hostiles';

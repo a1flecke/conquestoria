@@ -15,14 +15,14 @@
  */
 import { vi, type MockInstance } from 'vitest';
 import { BinaryHeap } from '@/kernel/binary-heap';
-import * as pathfinding from '@/systems/unit-pathfinding';
+import * as pathfinding from '@/domain/units/pathfinding.queries';
 import * as battleForecast from '@/systems/battle-forecast';
 import * as killChain from '@/engine/ai/ai-kill-chain';
-import * as legality from '@/systems/unit-movement-legality';
+import * as legality from '@/domain/units/movement-legality.queries';
 import * as fogOfWar from '@/domain/visibility/sight.commands';
 import * as resourceSystem from '@/domain/cities/city-yields.queries';
 import * as economySystem from '@/systems/economy-system';
-import * as roadNetwork from '@/systems/road-network';
+import * as roadNetwork from '@/domain/units/road-network.queries';
 
 export interface PerfCounts {
   /** whole-`GameState` `structuredClone(...)` calls (arg has `.civilizations`, `.units`, `.map`) */

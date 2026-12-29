@@ -4,7 +4,7 @@ import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import { foundCity } from '@/domain/cities/city-founding.commands';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { resolveSelectedUnitTapIntent } from '@/application/map-intents/selected-unit-tap-intent';
 import { owned, ownedDiplomacy } from '../../helpers/owned-state';

@@ -2,9 +2,14 @@ import type { WorkingState } from '@/core/working-state';
 import type { GameState, HexCoord, HexTile, Unit } from '@/core/types';
 import { getVisibility, isUnitConcealedFrom } from '@/domain/visibility';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
-import { getZoneOfControlAt } from '@/systems/zone-of-control-system';
-import { resolveUnitMoveIntent, type MovementRejection } from '@/systems/unit-movement-validation';
-import { getMovementRangeDetails, type MovementBlockerReason, type MovementRangeDetails } from '@/systems/unit-movement-queries';
+import {
+  getMovementRangeDetails,
+  getZoneOfControlAt,
+  type MovementBlockerReason,
+  type MovementRangeDetails,
+  type MovementRejection,
+  resolveUnitMoveIntent,
+} from '@/domain/units';
 
 /**
  * The range search includes assault taps and ignores the player's one-step exploration rule.

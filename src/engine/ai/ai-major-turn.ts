@@ -18,8 +18,18 @@ import { mapDistance, hexKey } from '@/kernel/hex-utils';
 import { captureRallyPoint, stagedUnitIds } from './ai-capture-staging';
 import { conquestMinorCiv } from '@/systems/minor-civ-system';
 import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
-import { performEstablishOutpost } from '@/systems/worker-action-system';
-import { detachCargoForEmbarkedAssault } from '@/systems/transport-system';
+import {
+  applyWorkerAction,
+  buildUnitOccupancy,
+  canUnitFulfillAIStrategicRole,
+  countAIStrategicRoleCapabilities,
+  detachCargoForEmbarkedAssault,
+  getAIStrategicRoles,
+  getRestAvailability,
+  getUnitIdsAtCoord,
+  performEstablishOutpost,
+  restUnit,
+} from '@/domain/units';
 import { getEmbarkedAssaultTarget } from '@/systems/attack-targeting';
 import {
   dispatchEngineBombardCity,
@@ -27,14 +37,7 @@ import {
   dispatchEngineEmbark,
   dispatchEngineMove,
 } from '@/engine/commands';
-import {
-  buildUnitOccupancy,
-  getUnitIdsAtCoord,
-} from '@/systems/unit-occupancy';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { restUnit } from '@/systems/unit-healing';
-import { getRestAvailability } from '@/systems/unit-healing';
-import { applyWorkerAction } from '@/systems/worker-action-system';
 import { spendSeizeGrantsForAI } from './ai-general-command';
 import {
   createAIDecisionTrace,
@@ -55,7 +58,6 @@ import {
   type AITacticalAction,
   type AITacticalContext,
 } from './ai-tactics';
-import { canUnitFulfillAIStrategicRole, countAIStrategicRoleCapabilities, getAIStrategicRoles } from '@/systems/unit-strategic-roles';
 import { executeAIUnitAttack, occupyMajorCity } from './ai-unit-attack-execution';
 import { isAIHostileOwner } from './ai-hostility';
 import { processAIUpgrades } from './ai-upgrades';

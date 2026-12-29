@@ -20,7 +20,7 @@ import {
   notifyPlayer,
   applyPirateActionResult,
 } from '@/application/cross-cutting-helpers';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { editSessionState } from '../helpers/edit-session-state';
 
 function makeFixture(seed = 'cross-cutting-helpers'): WorkingState {

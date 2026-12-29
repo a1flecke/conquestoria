@@ -1,7 +1,7 @@
 import type { UnitType } from '@/core/types/unit-type';
 import type { DemandShortfall, DemandSource, StandingDemandId } from '@/core/types/ai';
 import { isSpyUnitType, UNIT_DEFINITIONS } from '@/domain/roster';
-import { isLandPathfinderHull, isNavalReconnaissanceHull } from '@/systems/unit-strategic-roles';
+import { isLandPathfinderHull, isNavalReconnaissanceHull } from '@/domain/units';
 import { HOME_GUARD_SOFT_CAP } from './ai-home-guard';
 
 /** What a cap may depend on: the civ's cities, and how many units the situation itself calls for (one unless said). */

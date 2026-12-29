@@ -1,8 +1,7 @@
 import type { City, GameState, Unit } from '@/core/types';
 import { canUnitAttackTarget } from '@/systems/attack-targeting';
 import { canStepIntoCity, canUnitOccupyCity } from '@/systems/city-capture-system';
-import { canSpendUnitAction } from '@/systems/unit-order-state';
-import { isBasedAirUnit } from '@/systems/air-base-state';
+import { canSpendUnitAction, isBasedAirUnit } from '@/domain/units';
 import { canUnitBombardCity, previewUnitCityBombardment } from '@/systems/city-bombardment-system';
 import { CITY_BOMBARDMENT_CAP_SPENT_MESSAGE } from '@/systems/city-siege-system';
 import {

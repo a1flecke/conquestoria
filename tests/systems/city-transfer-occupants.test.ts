@@ -11,7 +11,7 @@ import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { hexDistance, hexNeighbors } from '@/kernel/deterministic-hex-plane';
 import { executeSettlement } from '@/systems/settlement-system';
 import { getNationalProjectCivYieldBonus } from '@/domain/cities/national-projects.queries';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { assertSaveStateInvariants } from '../helpers/save-state-invariants';
 import { buildBaselineSave } from '../storage/fixtures/save-compat/baseline';
 

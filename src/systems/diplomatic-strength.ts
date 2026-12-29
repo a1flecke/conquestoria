@@ -12,7 +12,8 @@ import { requireIndex } from '@/kernel/record-entry';
  *   but not seen fight is unknown, not weak.
  * - The viewer's own strength is its own authoritative units (nothing is hidden from oneself).
  */
-import type { Unit, UnitType } from '@/core/types';
+import type { Unit } from '@/domain/units';
+import type { UnitType } from '@/core/types/unit-type';
 import { TRAINABLE_UNITS } from '@/domain/production';
 import { getTechById } from '@/domain/research';
 import { isMilitaryUnitType, UNIT_CLASS_BY_TYPE, UNIT_DEFINITIONS } from '@/domain/roster';

@@ -4,7 +4,7 @@ import { copyObjectiveTarget } from '@/domain/civs';
 import type { KnownMap } from '@/domain/visibility';
 import type { AIObjectiveTarget, AIPlanReason, AIStrategicObjective, AIStrategicRole, AITarget } from '@/core/types/ai';
 import { mapDistance, hexKey } from '@/kernel/hex-utils';
-import { findPath } from '@/systems/unit-pathfinding';
+import { findPath } from '@/domain/units';
 import { createAIDecisionTrace, type AIDecisionTrace } from './ai-decision-trace';
 import {
   isWarnedWar,
@@ -145,7 +145,7 @@ export function getObjectiveApproximateDistance(
 
 /** #1066: a land-domain candidate embarks for one whole turn regardless of
  * remaining movement points -- verified against `loadUnitOntoTransport`
- * (`transport-system.ts`), which unconditionally sets `movementPointsLeft: 0,
+ * (`transport.queries.ts`), which unconditionally sets `movementPointsLeft: 0,
  * hasMoved: true, hasActed: true` on the loading unit. Disembarking needs no
  * matching overhead: `canUnloadUnitFromTransport` only requires ordinary
  * unused movement, and the unit's step onto the destination land tile is

@@ -2,8 +2,7 @@ import type { GameState, Civilization } from '@/core/types';
 import { EventBus } from '@/kernel/event-bus';
 import { appendLegendaryWonderNetworkPlanResolutions } from '@/domain/wonders';
 import { resolveLandSupplyForCiv } from '@/systems/supply-system';
-import { resolveNavalOperationsForCiv } from '@/systems/naval-operations';
-import { resolveAirReadinessForCiv } from '@/systems/air-readiness';
+import { resolveAirReadinessForCiv, resolveNavalOperationsForCiv } from '@/domain/units';
 import {
   advanceAutonomySurge,
   applyPendingAutonomyPosture,

@@ -4,7 +4,7 @@ import { expect } from 'vitest';
 import type { AirBaseRef, GameState, Unit } from '@/core/types';
 import { isMajorCivOwner } from '@/kernel/owner-kind';
 import { buildAirStrikeForecastView } from '@/application/view-models/air-strike-forecast-projection';
-import { getAirBasePosition, isSameAirBase } from '@/systems/air-base-loss';
+import { getAirBasePosition, isSameAirBase } from '@/domain/units/air-bases.queries';
 import {
   baseNewAirUnit, getAirBaseKind, getAirStrikeDenial, getLegalAirMissionTargets,
   getLegalRebaseDestinations, rebaseAircraft, resolveAirStrike, resolvePatrolMission,
@@ -14,8 +14,8 @@ import { declareMajorWar } from '@/systems/diplomacy-system';
 import { hexKey, mapDistance, mapHexesInRange } from '@/kernel/hex-utils';
 import { deepFreeze } from '@/kernel/published-state-freeze';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
-import { createUnit } from '@/systems/unit-lifecycle';
-import { buildSpawnPlacementIndex, isLegalSpawnTile } from '@/systems/unit-spawn-placement';
+import { createUnit } from '@/domain/units/unit-creation.commands';
+import { buildSpawnPlacementIndex, isLegalSpawnTile } from '@/domain/units/spawn-placement.queries';
 import type { CorpusActionFamily, CorpusProbe } from './corpus-action-families';
 import { fixtureValue } from './fixture-value';
 import { assertAirBaseIntegrity, assertCargoReciprocity } from './save-state-invariants';

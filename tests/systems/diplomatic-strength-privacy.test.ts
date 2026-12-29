@@ -7,7 +7,7 @@ import type { GameState, UnitType } from '@/core/types';
 import type { LastSeenTilePresentation } from '@/domain/visibility/visibility.types';
 import { buildViewerMilitaryIntel, estimatePerceivedCivStrength } from '@/systems/diplomatic-strength';
 import { hexKey } from '@/kernel/hex-utils';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { owned } from '../helpers/owned-state';
 
 // #1334: the shared diplomatic strength is a function of what the viewer legitimately knows. Hidden enemy military

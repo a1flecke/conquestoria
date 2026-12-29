@@ -137,13 +137,13 @@ const ADDITIVE_WITHOUT_MIGRATION: Readonly<Record<string, string>> = {
   // at 1, identical to a fresh game.
   // #883 — a ship's accumulated operating-away-from-port history. Absent means "fully ready",
   // which is exactly what every pre-#883 ship is: every reader goes through `readAwayTurns`
-  // (naval-endurance.ts), which also treats a negative / NaN / non-numeric value as ready, so
+  // (naval-endurance.queries.ts), which also treats a negative / NaN / non-numeric value as ready, so
   // neither an old save nor a hand-edited one can strand a navy depleted.
-  // `tests/systems/naval-operations.test.ts` proves an old save loads and processes a turn unchanged.
+  // `tests/domain/units/naval-operations.test.ts` proves an old save loads and processes a turn unchanged.
   'units.*.navalOps': '#883 — new optional Unit field; absent means ready; a tolerant reader treats malformed values as ready.',
   // #884 — an aircraft's accumulated mission strain. Absent means "fully ready", which is exactly
-  // what every pre-#884 aircraft is; every reader goes through `readStrain` (air-readiness.ts),
-  // which treats negative / NaN / non-numeric values as ready. `tests/systems/air-readiness.test.ts`
+  // what every pre-#884 aircraft is; every reader goes through `readStrain` (air-readiness.queries.ts),
+  // which treats negative / NaN / non-numeric values as ready. `tests/domain/units/air-readiness.test.ts`
   // pins the malformed-value case and the fresh-aircraft default.
   'units.*.airStrain': '#884 — new optional Unit field; absent means ready; a tolerant reader treats malformed values as ready.',
   // #1238 — the Council's "Since your last turn" baseline: a per-civ digest of the viewer's own

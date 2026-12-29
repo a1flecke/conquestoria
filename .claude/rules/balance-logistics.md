@@ -1,19 +1,22 @@
 ---
 paths:
-  - "src/systems/territorial-access.ts"
+  - "src/domain/units/naval-*.ts"
+  - "src/domain/units/air-*.ts"
+  - "src/domain/units/rest.*.ts"
+  - "src/domain/units/unit-reset.turn.ts"
+  - "tests/domain/units/territorial-access*"
+  - "tests/domain/units/naval-*"
+  - "tests/domain/units/air-*"
+  - "src/domain/units/territorial-access.queries.ts"
   - "src/systems/supply-*.ts"
-  - "src/systems/naval-*.ts"
   - "src/systems/air-*.ts"
   - "src/systems/combat-context.ts"
-  - "src/systems/unit-lifecycle.ts"
   - "src/engine/ai/ai-diplomacy.ts"
   - "src/engine/ai/ai-known-borders.ts"
   - "src/engine/ai/ai-major-turn.ts"
   - "src/engine/ai/ai-tactics.ts"
   - "src/adapters/ui/selected-unit-info*.ts"
-  - "tests/systems/territorial-access*"
   - "tests/systems/supply-*"
-  - "tests/systems/naval-*"
   - "tests/systems/air-*"
 ---
 
@@ -26,7 +29,7 @@ The balance rules are split by subsystem into `.claude/rules/balance-*.md` (#200
 ## Passage vs Support Inventory (#871 / #870)
 
 Three answers, three homes, never one boolean: **sovereignty** is `tile.owner` (city-territory);
-**passage** ("may this armed land unit be there?") is `territorial-access.ts`
+**passage** ("may this armed land unit be there?") is `territorial-access.queries.ts`
 (`classifyTerritorialRelation`, see `.claude/rules/territorial-access.md`); **support** ("what does
 the host owe it there?") is decided per capability, below. Both later answers read the *same*
 `TerritorialRelation`, so they cannot disagree about who the owner is or what treaty exists.
@@ -67,13 +70,13 @@ directly), and must not equate "may enter" with "is supported".
 
 A warship or transport operating far from a friendly port gets worse; nothing about land supply
 (`supply-system.ts`, `supply-naval.ts` — which projects supply onto *land* units) is reused.
-One owner: `src/systems/naval-operations.ts` (geography, support, progression) over the light
-leaf `naval-endurance.ts` (thresholds, participation, status/penalties from the persisted
+One owner: `src/domain/units/naval-operations.queries.ts` (geography, support, progression) over the light
+leaf `naval-endurance.queries.ts` (thresholds, participation, status/penalties from the persisted
 history). Consumers read facts, never thresholds: combat (`combat-context.ts`, fact key
 `naval-operations`, `sourceVisibility: 'owner'`), the per-turn movement allowance
 (`resetUnitTurn`), the AI withdrawal rule (`rankWithdrawals`), the selected-unit panel.
 
-Values: `docs/balance-knobs.md` → "Naval endurance", generated from `naval-endurance.ts` (#2005). Never restate a value here; the generator reads it from source.
+Values: `docs/balance-knobs.md` → "Naval endurance", generated from `naval-endurance.queries.ts` (#2005). Never restate a value here; the generator reads it from source.
 
 - In port (on the port tile at end of round) a fleet resets to ready. The extended and depleted consequences do not
   stack beyond those two states.
@@ -93,12 +96,12 @@ air readiness (#884) gets its own owner rather than sharing this enum's mechanic
 ## Air Readiness (#884)
 
 Air basing already existed (`air-operations-system.ts`); #884 adds the missing multi-turn *tempo*
-dimension. One owner: `src/systems/air-readiness.ts`. It is not `hasActed` (one mission per turn,
+dimension. One owner: `src/domain/units/air-readiness.queries.ts`. It is not `hasActed` (one mission per turn,
 resets every turn) and not naval endurance (#883, distance-from-port) — it is a strain ledger that
 only matters across turns. Persisted state is `Unit.airStrain` (absent = ready, malformed = ready, no
 migration — `ADDITIVE_WITHOUT_MIGRATION`); status, base support and carrier limits are derived.
 
-Values: `docs/balance-knobs.md` → "Air readiness", generated from `air-readiness.ts` (#2005). Never restate a value here; the generator reads it from source.
+Values: `docs/balance-knobs.md` → "Air readiness", generated from `air-readiness.queries.ts` (#2005). Never restate a value here; the generator reads it from source.
 
 - A depleted #883 carrier gives no recovery and denies strikes; read it through `getNavalEnduranceStatus`, never a copy
   of its math.

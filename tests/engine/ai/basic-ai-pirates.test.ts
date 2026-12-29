@@ -1,7 +1,7 @@
 import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
-import * as movement from '@/systems/unit-movement-system';
+import * as movement from '@/domain/units/movement.commands';
 import { applyPirateAiResponse } from '@/engine/ai/ai-pirate-response';
 import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/engine/setup/game-state';
@@ -10,7 +10,7 @@ import { createEmptyPirateState, type PirateFactionState } from '@/core/pirate-s
 import type { HexCoord, UnitType } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
 import { hexDistance } from '@/kernel/deterministic-hex-plane';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { owned, ownedAll, ownedDiplomacy, ownedPirates } from '../../helpers/owned-state';
 
 function fixture(): WorkingState {

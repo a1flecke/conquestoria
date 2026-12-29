@@ -9,14 +9,18 @@ import {
   type PerceivedUnit,
 } from '@/domain/visibility';
 import { hexKey } from '@/kernel/hex-utils';
-import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
-import { getBlockingMapEntitiesByHex, isBlockingCityFor } from '@/systems/unit-movement-legality';
+import {
+  buildUnitOccupancy,
+  findPath,
+  findPathToCity,
+  getBlockingMapEntitiesByHex,
+  getDeniedTerritoryOwners,
+  getMovementRangeDetails,
+  getTransportCapacity,
+  isBlockingCityFor,
+  removeUnits,
+} from '@/domain/units';
 import { isSpyUnitType, UNIT_DEFINITIONS } from '@/domain/roster';
-import { buildUnitOccupancy } from '@/systems/unit-occupancy';
-import { findPath, findPathToCity } from '@/systems/unit-pathfinding';
-import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
-import { removeUnits } from '@/systems/unit-removal-system';
-import { getTransportCapacity } from '@/systems/transport-system';
 import { buildKnownPathMap } from './ai-path-knowledge';
 import { getMajorCiv } from '@/domain/civs';
 import { findNearestDockingShore, waterNavigableBy, waterReachingLandmass } from './ai-amphibious-routing';

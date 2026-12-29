@@ -7,12 +7,12 @@ import { EventBus } from '@/kernel/event-bus';
 import { hexKey } from '@/kernel/hex-utils';
 import { resolveCombat } from '@/systems/combat-system';
 import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';
-import { hasFoughtRecently } from '@/systems/unit-healing';
+import { hasFoughtRecently } from '@/domain/units/healing.queries';
 import { computeRatioDamage } from '@/systems/combat-damage';
 import { foundCity } from '@/domain/cities/city-founding.commands';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
-import { createUnit } from '@/systems/unit-lifecycle';
-import { healUnitForTurn } from '@/systems/unit-modifier-system';
+import { createUnit } from '@/domain/units/unit-creation.commands';
+import { healUnitForTurn } from '@/domain/units/healing.turn';
 import { renderSelectedUnitInfo } from '@/adapters/ui/selected-unit-info';
 
 const HOME = { q: 0, r: 0 };
@@ -109,7 +109,7 @@ describe('#2343 units that fought recently heal at half speed', () => {
   });
 
   it('rejects future lastCombatTurn and non-finite health or turn in unit-healing helpers', async () => {
-    const { healUnit, markUnitsFought, restUnit } = await import('@/systems/unit-healing');
+    const { healUnit, markUnitsFought, restUnit } = await import('@/domain/units/healing.commands');
     expect(hasFoughtRecently({ lastCombatTurn: 15 }, 10)).toBe(false);
     expect(hasFoughtRecently({ lastCombatTurn: Number.NaN }, 10)).toBe(false);
 

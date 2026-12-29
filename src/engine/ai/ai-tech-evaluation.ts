@@ -13,7 +13,7 @@ import { RESOURCE_DEFINITIONS } from '@/domain/resources';
 import { TECH_COST_DISCOUNTS, TECH_YIELD_MODIFIERS, type YieldKind } from '@/domain/research';
 import { UNIT_DEFINITIONS, UNIT_MODIFIERS } from '@/domain/roster';
 import { getBespokeTechValue } from './ai-tech-bespoke-value';
-import { getAIStrategicRoles } from '@/systems/unit-strategic-roles';
+import { getAIStrategicRoles } from '@/domain/units';
 import { oncePerSize } from '@/kernel/memoize';
 
 const EFFECT_YIELD_WEIGHTS = { food: 1, production: 1.25, gold: 1.5, science: 1.25 } as const;

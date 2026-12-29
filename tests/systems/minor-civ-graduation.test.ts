@@ -2,7 +2,7 @@ import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState, MinorCivLeagueReadiness, OpponentChallenge } from '@/core/types';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { createDefaultMinorCivEconomyState, getMinorCivPopulationCeiling } from '@/systems/minor-civ-economy-system';
 import { MINOR_CIV_GRADUATION_TUNING } from '@/systems/minor-civ-graduation-rules';
 import {

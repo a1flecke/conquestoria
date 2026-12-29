@@ -6,7 +6,7 @@ import type { GameState } from '@/core/types';
 import { createNewGame } from '@/engine/setup/game-state';
 import { EventBus } from '@/kernel/event-bus';
 import { processTurn } from '@/engine/turn/turn-manager';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { foundCityInState } from '@/systems/city-founding-system';
 import { reconcileCivilizationLiveness, emitCivilizationLivenessTransitions } from '@/systems/civilization-elimination-system';
 import { serializeSaveFile, parseSaveFile } from '@/adapters/storage/save-file-transfer';

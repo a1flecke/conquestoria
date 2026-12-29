@@ -6,7 +6,8 @@ import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/engine/setup/game-state';
 import { getCivilizationLiveness } from '@/domain/civs/civilization-liveness.queries';
 import { foundCity } from '@/domain/cities/city-founding.commands';
-import { createUnit, resetUnitTurn } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
+import { resetUnitTurn } from '@/domain/units/unit-reset.turn';
 import { mapDistance } from '@/kernel/hex-utils';
 import { processAIResettlement } from '@/engine/ai/ai-resettlement';
 

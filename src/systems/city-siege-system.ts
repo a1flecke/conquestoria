@@ -1,6 +1,6 @@
 import type { WorkingState } from '@/core/working-state';
 import type { EventBus } from '@/kernel/event-bus';
-import { getPromotionCityDamageMultiplier } from '@/systems/unit-promotions';
+import { findLegalSpawnTile, getPromotionCityDamageMultiplier, spawnNeighbours, syncTransportCargoPositions } from '@/domain/units';
 import { requireIndex } from '@/kernel/record-entry';
 import type { City, CivBonusEffect, GameMap, GameState, HexCoord, Unit } from '@/core/types';
 import { isAtWar, OPPONENT_CHALLENGE_PROFILES, resolveCivDefinition, withCity, withUnit } from '@/domain/civs';
@@ -12,8 +12,6 @@ import { isAlwaysHostilePair } from '@/kernel/owner-kind';
 import { getRiverDefensePenalty, isRiverBetween } from '@/domain/world';
 import { CITY_BREACH_ASSAULT_MULTIPLIER, isCityBreachExpired, isCityBreachedBy } from '@/systems/city-breach';
 import { removeDestroyedCity } from '@/systems/city-removal-records';
-import { findLegalSpawnTile, spawnNeighbours } from '@/systems/unit-spawn-placement';
-import { syncTransportCargoPositions } from '@/systems/transport-system';
 import { lehmerRng } from '@/kernel/deterministic-rng';
 import { computeRatioDamage, limitHit } from './combat-damage';
 import { clamp } from '@/kernel/compare';

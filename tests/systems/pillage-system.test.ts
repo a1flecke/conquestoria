@@ -1,7 +1,7 @@
 import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, expectTypeOf, it } from 'vitest';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units';
 import {
   applyPillageToState,
   canPillageTile,

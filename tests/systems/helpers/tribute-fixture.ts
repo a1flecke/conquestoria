@@ -4,7 +4,7 @@ import { createNewGame } from '@/engine/setup/game-state';
 import type { GameState, UnitType } from '@/core/types';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { hexKey } from '@/kernel/hex-utils';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 
 // #1334: shared fixture for the tribute tests (a strong demander facing a weaker target it can see).

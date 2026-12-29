@@ -6,10 +6,8 @@ import { selectDefenderForAttack } from '@/systems/combat-defense-strength';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { canUnitAttackBeast } from '@/systems/beast-system';
 import { isPirateOwner } from '@/kernel/owner-kind';
-import { isBasedAirUnit } from './air-base-state';
+import { canSpendUnitAction, isBasedAirUnit, isCoastalLandDestination, isNavalTransportUnit } from '@/domain/units';
 import { isHostileOwnerTo } from '@/domain/civs';
-import { isCoastalLandDestination, isNavalTransportUnit } from './transport-system';
-import { canSpendUnitAction } from './unit-order-state';
 
 export type AttackTargetFailure =
   | 'missing-attacker'

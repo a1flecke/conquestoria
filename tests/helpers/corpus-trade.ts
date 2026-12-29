@@ -8,8 +8,8 @@ import { establishTradeRoute, getTradeRouteEligibility, isTradeTraderType } from
 import { applyRouteControl, getRouteControlOptions } from '@/systems/trade-route-lifecycle';
 import { getRouteModeId, TRADE_ROUTE_MODES } from '@/systems/trade-route-modes';
 import { getTradeRouteRecommendations } from '@/systems/trade-route-recommendations';
-import { createUnit } from '@/systems/unit-lifecycle';
-import { findCityUnitSpawnTile } from '@/systems/unit-spawn-placement';
+import { createUnit } from '@/domain/units/unit-creation.commands';
+import { findCityUnitSpawnTile } from '@/domain/units/spawn-placement.queries';
 import type { CorpusActionFamily, CorpusProbe } from './corpus-action-families';
 
 // Supply one free trader per empire without inventing cities, corridors,

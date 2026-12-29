@@ -19,7 +19,7 @@ import {
   updateVisibility,
   withCivilizationContactsFromVisibility,
 } from '@/domain/visibility';
-import { isLegalSpawnTile } from '@/systems/unit-spawn-placement';
+import { isLegalSpawnTile } from '@/domain/units';
 import { solveMinCostAssignment } from '@/kernel/min-cost-assignment';
 import { hexKey } from '@/kernel/hex-utils';
 import { createRng } from '@/kernel/deterministic-rng';

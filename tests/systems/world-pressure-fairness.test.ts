@@ -6,7 +6,7 @@ import type { GameState } from '@/core/types';
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { EventBus } from '@/kernel/event-bus';
 import { processCrisisScheduler } from '@/systems/crisis-system';
-import { processImprovementTurns } from '@/systems/improvement-turn-system';
+import { processImprovementTurns } from '@/domain/units/improvements.turn';
 import { processStampedeScheduling } from '@/systems/stampede-system';
 import { getEraAdvancementTechs, resolveCivilizationEra } from '@/domain/research/civilization-era.queries';
 import { createMicroBoard } from '../helpers/micro-board';

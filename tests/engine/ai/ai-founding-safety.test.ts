@@ -10,7 +10,7 @@ import { declareMajorWar } from '@/systems/diplomacy-war';
 import { canFoundCityAt } from '@/domain/cities/founding-site.queries';
 import { hexKey } from '@/kernel/hex-utils';
 import { getTrustedLastSeenSnapshots } from '@/domain/visibility/viewer-military-intel.queries';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { refreshLastSeenPresentationsForCiv } from '@/domain/visibility/last-seen.commands';
 import { foundCity } from '@/domain/cities/city-founding.commands';
 

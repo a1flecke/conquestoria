@@ -12,7 +12,7 @@ import {
   updateVisibility,
   withCivilizationContactsFromVisibility,
 } from '@/domain/visibility';
-import { createUnitVisionBonus } from '@/systems/civ-vision-refresh';
+import { createUnitVisionBonus } from '@/domain/units';
 import type { CivTurn, CivRoster } from './types';
 
 /**

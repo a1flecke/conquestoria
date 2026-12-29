@@ -1,5 +1,5 @@
 import type { GameState, Unit } from '@/core/types';
-import { getNavalOperationalState, type NavalOperationalStatus } from '@/systems/naval-operations';
+import { getNavalOperationalState, type NavalOperationalStatus } from '@/domain/units';
 
 /**
  * Selected-ship readout for #883 naval endurance. Owner-scoped: a viewer sees the operational state

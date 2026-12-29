@@ -3,7 +3,7 @@
  * Callbacks are moved verbatim; each reaches selection through the `SelectionCore` handle.
  */
 import { publish } from '@/kernel/event-bus';
-import { applyUnitPromotion } from '@/systems/unit-promotions';
+import { applyUnitPromotion, getWorkerReplacementOffer, performEstablishOutpost } from '@/domain/units';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { TRAINABLE_UNITS } from '@/domain/production';
 import { handleFriendlyUnitStackTap } from '@/application/map-intents/unit-stack-selection';
@@ -13,8 +13,6 @@ import { fortifyUnitInState, unfortifyUnitInState } from '@/systems/unit-lifecyc
 import { getPlayerPillageOffer, PILLAGE_BLOCKER_MESSAGES } from '@/systems/pillage-system';
 import { formatImprovementYieldLabel, getImprovementDisplayName, type OutpostFoundingDenial } from '@/domain/resources';
 import { evaluateUnitUpgrade } from '@/systems/unit-upgrade-system';
-import { performEstablishOutpost } from '@/systems/worker-action-system';
-import { getWorkerReplacementOffer } from '@/systems/worker-action-system';
 import type { SelectionCommonDeps, SelectionCore, SelectedUnitCommands, SelectionCommandArgs } from './selection-shared';
 
 // Site checks can depend on an unrevealed resource, so all site denials have the same copy.

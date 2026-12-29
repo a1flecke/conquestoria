@@ -14,8 +14,7 @@ import type {
   UnitAttackExecutionFailure,
   UnitAttackSpyIdentifications,
 } from '@/systems/unit-attack-execution';
-import type { MovementRejection, WonderDiscoveryResult } from '@/systems/unit-movement-system';
-import type { TransportFailureReason } from '@/systems/transport-system';
+import type { MovementRejection, TransportFailureReason, WonderDiscoveryResult } from '@/domain/units';
 import type { PirateMovementFact, PirateMutationResult } from '@/systems/pirate-behavior';
 
 /**

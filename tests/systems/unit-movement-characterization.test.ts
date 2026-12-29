@@ -1,23 +1,33 @@
 /**
  * #1010 SAFETY NET — a table-driven golden over the entire movement surface of
- * `unit-system.ts`, committed BEFORE the movement decomposition moves any code
+ * the unit movement rules, committed BEFORE the movement decomposition moved any code
  * (mirrors `07fb7d15 test(storage): land the #1023 safety net before any code
- * moves`).
- *
- * Every import is from the `@/systems/unit-system` barrel, so these assertions
- * are invariant to which module the code physically lives in. If any of these
- * changes during the decomposition, a verbatim move became a behaviour change.
+ * moves`). If any of these changes when a file moves, the move became a behaviour change.
  */
 import type { WorkingState } from '@/core/working-state';
 import { draftOf } from '@/kernel/immutability';
 import type { Draft } from '@/kernel/immutability';
 import { describe, it, expect } from 'vitest';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
-import { createUnit } from '@/systems/unit-lifecycle';
-import { getMovementCost, getMovementCostForUnit, getMovementCostForUnitInContext, getMovementStepCost, getMovementStepCostFor, movementStepCostParamsForType, canHullEnterOcean } from '@/systems/unit-movement-cost';
-import { getBlockingMapEntityAt, getBlockingMapEntityKeys, isBlockingCityFor, BLOCKING_MAP_ENTITY_MESSAGES, getBlockingMapEntitiesByHex } from '@/systems/unit-movement-legality';
-import { getMovementRange, getMovementRangeDetails } from '@/systems/unit-movement-queries';
-import { findPath, findPathToCity } from '@/systems/unit-pathfinding';
+import { createUnit } from '@/domain/units/unit-creation.commands';
+import {
+  canHullEnterOcean,
+  getMovementCost,
+  getMovementCostForUnit,
+  getMovementCostForUnitInContext,
+  getMovementStepCost,
+  getMovementStepCostFor,
+  movementStepCostParamsForType,
+} from '@/domain/units/movement-cost.queries';
+import {
+  BLOCKING_MAP_ENTITY_MESSAGES,
+  getBlockingMapEntitiesByHex,
+  getBlockingMapEntityAt,
+  getBlockingMapEntityKeys,
+  isBlockingCityFor,
+} from '@/domain/units/movement-legality.queries';
+import { getMovementRange, getMovementRangeDetails } from '@/domain/units/movement-range.queries';
+import { findPath, findPathToCity } from '@/domain/units/pathfinding.queries';
 import type { GameMap, HexCoord, TerrainType, UnitType } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
 import { createDiplomacyState } from '@/systems/diplomacy-state';

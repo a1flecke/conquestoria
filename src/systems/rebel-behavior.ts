@@ -14,12 +14,9 @@ import { REVOLT_REBEL_RADIUS } from './faction-unrest-model';
 import { chooseFocusTarget, isWorthStriking, type NpcWorldSenses, routeNpcUnitFullTurn } from './npc-tactics-shared';
 import { resolveWorldActorAttack, walkNpcRoute } from './npc-world-actions';
 import type { CombatCommandPort } from './combat-command-port';
-import type { MovementCommandPort } from './movement-command-port';
+import { getBlockingMapEntityKeysForOwner, type MovementCommandPort, removeUnits, resetUnitTurn } from '@/domain/units';
 import { createNpcWorldSenses } from './npc-world-senses';
 import { applyPillageToState, canPillageTile } from './pillage-system';
-import { resetUnitTurn } from './unit-lifecycle';
-import { getBlockingMapEntityKeysForOwner } from './unit-movement-legality';
-import { removeUnits } from './unit-removal-system';
 
 const REBELS = 'rebels';
 const REBEL_SIGHT = 4;

@@ -4,7 +4,7 @@ import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, it, expect, expectTypeOf } from 'vitest';
 import { resolveOutpostFounding, getActiveResourceSourceCount, getCivAvailableResources } from '@/domain/resources/resource-access.queries';
 import { isResourceTileDeniedByHostileOccupation } from '@/domain/resources/resource-sources.queries';
-import { performEstablishOutpost } from '@/systems/worker-action-system';
+import { performEstablishOutpost } from '@/domain/units/outpost.commands';
 import type { GameState } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
 import { completeCivs } from '../../helpers/complete-civs';

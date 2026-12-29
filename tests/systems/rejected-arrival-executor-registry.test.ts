@@ -13,9 +13,11 @@
  */
 import { describe, it, expect } from 'vitest';
 import type { GameState, Unit } from '@/core/types';
-import { executeUnitMove, resolveUnitMoveIntent } from '@/systems/unit-movement-system';
+import { executeUnitMove } from '@/domain/units/movement.commands';
+import { resolveUnitMoveIntent } from '@/domain/units/movement-validation.queries';
 import { canAirAssault, canParadrop, executeAirAssault, executeParadrop } from '@/systems/airborne-system';
-import { canUnloadUnitFromTransport, unloadUnitFromTransport } from '@/systems/transport-system';
+import { canUnloadUnitFromTransport } from '@/domain/units/transport.queries';
+import { unloadUnitFromTransport } from '@/domain/units/transport.commands';
 import { deepFreeze } from '@/kernel/published-state-freeze';
 import { assertRejectedByEveryExecutor } from '../helpers/rejected-action-bypass';
 import { completeCivs } from '../helpers/complete-civs';

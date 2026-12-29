@@ -1,8 +1,7 @@
 import type { GameState, HexCoord } from '@/core/types';
 import type { PendingMapIntent, SelectionSnapshot } from '@/application/ports';
-import type { MovementBlockerReason } from '@/systems/unit-movement-queries';
+import { isWorkerBusy, type MovementBlockerReason } from '@/domain/units';
 import { getMovementBlockerReason } from '@/application/view-models/unit-movement-explainer';
-import { isWorkerBusy } from '@/systems/unit-movement-system';
 import { hexKey } from '@/kernel/hex-utils';
 import { canUnitAttackBeast } from '@/systems/beast-system';
 import { resolvePirateHeadquartersSelection } from '@/application/map-intents/pirate-headquarters-selection';

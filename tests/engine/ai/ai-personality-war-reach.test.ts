@@ -12,7 +12,7 @@ import { createNewGame } from '@/engine/setup/game-state';
 import type { AIPlanReason, AIStrategicPlan, GameState } from '@/core/types';
 import { foundCity } from '@/domain/cities/city-founding.commands';
 import { hexKey } from '@/kernel/hex-utils';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 
 /**
  * #1866: a war the civ's personality wants may reach further than any other new war, and further still once the rival

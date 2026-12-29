@@ -28,12 +28,12 @@ import { createMicroBoard } from '../../helpers/micro-board';
 import { workingStateOf } from '@/core/working-state';
 import { computeUnrestPressure } from '@/systems/faction-pressure';
 import type { AIForceDemand } from '@/engine/ai/ai-unit-assignment';
-import { getAIStrategicRoles } from '@/systems/unit-strategic-roles';
+import { getAIStrategicRoles } from '@/domain/units/strategic-roles.queries';
 import { hexKey } from '@/kernel/hex-utils';
 import { hexNeighbors } from '@/kernel/deterministic-hex-plane';
 import { createEspionageCivState } from '@/systems/espionage-system';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { calculateProjectedCityYields } from '@/domain/cities/city-output.queries';
 import { getProductionCostForCivItem } from '@/domain/cities/city-production-cost.queries';
 import { buildReferenceEconomyCity } from '../../systems/helpers/pacing-reference-economy';
@@ -1894,7 +1894,7 @@ describe('self-diagnosing computer-player production & refusal attribution (#225
 
   it('captures world-actor executor refusals (such as barbarian move denials) with actorKind', async () => {
     const { captureComputerPlayerAttribution } = await import('../../helpers/computer-player-attribution');
-    const movementModule = await import('@/systems/unit-movement-system');
+    const movementModule = await import('@/domain/units/movement.commands');
 
     const state = setupState();
     const raider = createUnit('warrior', 'barbarian', { q: 4, r: 4 }, state.idCounters);

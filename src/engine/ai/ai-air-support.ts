@@ -5,11 +5,15 @@
  */
 import type { GameState, HexCoord, Unit } from '@/core/types';
 import { hexKey, mapDistance, mapHexesInRange } from '@/kernel/hex-utils';
-import { getAirBasePosition, getLegalRebaseDestinations } from '@/systems/air-base-loss';
+import {
+  getAirBasePosition,
+  getAirMissionDenial,
+  getAirReadinessStatus,
+  getLegalRebaseDestinations,
+  updateAndRefreshVisibility,
+} from '@/domain/units';
 import { getLegalAirMissionTargets } from '@/systems/air-operations-system';
-import { getAirMissionDenial, getAirReadinessStatus } from '@/systems/air-readiness';
 import { getVisibility } from '@/domain/visibility';
-import { updateAndRefreshVisibility } from '@/systems/civ-vision-refresh';
 import { entryOf } from '@/kernel/record-entry';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { observedInterceptThreat } from './ai-air-cover';

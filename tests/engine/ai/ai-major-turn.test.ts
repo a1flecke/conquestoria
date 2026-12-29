@@ -1,5 +1,5 @@
 import { because } from '@/engine/ai/ai-decision-why';
-import { healUnit } from '@/systems/unit-healing';
+import { healUnit } from '@/domain/units/healing.commands';
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
@@ -24,14 +24,15 @@ import { isCityCenterTerrain, MIN_CITY_CENTER_DISTANCE } from '@/domain/world/ci
 import { tagLandmassRegions } from '@/domain/world/landmasses.commands';
 import { hexKey } from '@/kernel/hex-utils';
 import { hexDistance } from '@/kernel/deterministic-hex-plane';
-import { createUnit, resetUnitTurn } from '@/systems/unit-lifecycle';
-import { findPath } from '@/systems/unit-pathfinding';
-import { resolveUnitMoveIntent } from '@/systems/unit-movement-system';
-import * as movementSystem from '@/systems/unit-movement-system';
+import { createUnit } from '@/domain/units/unit-creation.commands';
+import { resetUnitTurn } from '@/domain/units/unit-reset.turn';
+import { findPath } from '@/domain/units/pathfinding.queries';
+import { resolveUnitMoveIntent } from '@/domain/units/movement-validation.queries';
+import * as movementSystem from '@/domain/units/movement.commands';
 import { refreshLastSeenPresentationsForCiv } from '@/domain/visibility/last-seen.commands';
 import { assertBilateralWar, assertCargoReciprocity, assertAirBaseIntegrity } from '../../helpers/save-state-invariants';
 import { resolveLandSupplyForCiv } from '@/systems/supply-system';
-import { resolveAirReadinessForCiv } from '@/systems/air-readiness';
+import { resolveAirReadinessForCiv } from '@/domain/units/air-readiness.turn';
 import { declareMajorWar } from '@/systems/diplomacy-war';
 import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 import { parseSaveFile, serializeSaveFile } from '@/adapters/storage/save-file-transfer';

@@ -10,8 +10,7 @@
  */
 import type { HexCoord } from '@/kernel/hex';
 import type { PendingMapIntent, SelectionSnapshot, SelectionStore } from '@/application/ports';
-import type { LandUnitWaterRecovery } from '@/systems/unit-water-recovery';
-import { NO_LAND_UNIT_WATER_RECOVERY } from '@/systems/unit-water-recovery';
+import { type LandUnitWaterRecovery, NO_LAND_UNIT_WATER_RECOVERY } from '@/domain/units';
 
 const NO_PENDING_INTENT: PendingMapIntent = { kind: 'none' };
 

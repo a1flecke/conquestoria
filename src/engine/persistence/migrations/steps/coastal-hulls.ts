@@ -3,7 +3,7 @@ import { entryOf } from '@/kernel/record-entry';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { withNotification } from '@/core/notification-log';
-import { syncTransportCargoPositions } from '@/systems/transport-system';
+import { syncTransportCargoPositions } from '@/domain/units';
 
 /**
  * Schema 9 (#751) — coastal-only hulls saved on open ocean are relocated to the

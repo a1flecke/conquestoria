@@ -7,17 +7,20 @@ import type { OpponentChallenge } from '@/core/types/ai';
 import { countActiveCrisesForCiv } from '@/systems/crisis-scheduling';
 import { CRISIS_FORCE_OWNER } from '@/kernel/owner-kind';
 import { normalizeCrisisForces, registerCrisisForce } from '@/systems/crisis-force-system';
-import { createUnit } from '@/systems/unit-lifecycle';
+import {
+  createUnit,
+  fallbackMovementCommandPort,
+  getBlockingMapEntityKeysForOwner,
+  type MovementCommandPort,
+  removeUnits,
+} from '@/domain/units';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { commitHerdRouteForTurn } from '@/systems/stampede-route-system';
 import { fallbackCombatCommandPort, type CombatCommandPort } from '@/systems/combat-command-port';
-import { fallbackMovementCommandPort, type MovementCommandPort } from '@/systems/movement-command-port';
 import { getCivilizationLiveness, isHostileOwnerTo, requireMajorCiv, resolvePressureSeverityForCiv } from '@/domain/civs';
 import { resolveCivilizationEra } from '@/domain/research';
 import { getCivAvailableResources } from '@/domain/resources';
 import { UNIT_CLASS_BY_TYPE } from '@/domain/roster';
-import { removeUnits } from '@/systems/unit-removal-system';
-import { getBlockingMapEntityKeysForOwner } from '@/systems/unit-movement-legality';
 
 export interface StampedeProfile {
   cooldownTurns: number;

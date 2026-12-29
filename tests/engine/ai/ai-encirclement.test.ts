@@ -9,7 +9,7 @@ import { createNewGame } from '@/engine/setup/game-state';
 import type { AIStrategicPlan, GameState, HexCoord } from '@/core/types';
 import { foundCity } from '@/domain/cities/city-founding.commands';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { aimAt, type PlanOverrides } from '../../helpers/ai-plan-fixture';
 
 const AI = 'ai-1';

@@ -3,7 +3,7 @@ import type { CrisisForce, GameState } from '@/core/types';
 import type { OpponentChallenge } from '@/core/types/ai';
 import { getCivilizationLiveness, resolvePressureSeverityForCiv } from '@/domain/civs';
 import type { HerdRoute } from '@/core/types';
-import { removeUnits } from '@/systems/unit-removal-system';
+import { removeUnits } from '@/domain/units';
 
 
 export const CRISIS_FORCE_PRESENTATION = {

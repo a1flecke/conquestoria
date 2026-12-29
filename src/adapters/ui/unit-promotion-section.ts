@@ -1,8 +1,6 @@
 /** The veteran-promotion block of the selected-unit panel (#2346). Shown only to the unit's owner. */
 import type { PromotionId } from '@/core/types/combat';
-import {
-  getAvailablePromotions, getPendingPromotionCount, getPromotionDefinition, type PromotionState,
-} from '@/systems/unit-promotions';
+import { getAvailablePromotions, getPendingPromotionCount, getPromotionDefinition, type PromotionState } from '@/domain/units';
 import { createGameButton } from '@/adapters/ui/ui-kit';
 
 export function renderUnitPromotionSection(

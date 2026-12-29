@@ -1,5 +1,7 @@
 import { requireIndex } from '@/kernel/record-entry';
-import type { GameMap, HexCoord, Unit } from '@/core/types';
+import type { GameMap } from '@/domain/world';
+import type { HexCoord } from '@/kernel/hex';
+import type { Unit } from '@/domain/units';
 import type { UnitMotionState } from '@/adapters/renderer/unit-visual-resolver';
 import { nearestWrappedCoord } from '@/adapters/renderer/wrap-rendering';
 import { getMovementDurationMs } from '@/application/view-models/unit-movement-timing';

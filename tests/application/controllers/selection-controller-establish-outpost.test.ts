@@ -12,7 +12,7 @@ import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import { EventBus } from '@/kernel/event-bus';
 import { draftOf } from '@/kernel/immutability';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import type { GameState, Unit } from '@/core/types';
 import { createGameSession } from '@/application/game-session';
 import { createSelectionStore } from '@/application/selection-store';
@@ -24,7 +24,7 @@ import {
   type SelectionControllerDeps,
   type SelectionControllerRenderer,
 } from '@/application/controllers/selection-controller';
-import * as workerActions from '@/systems/worker-action-system';
+import * as workerActions from '@/domain/units/outpost.commands';
 import * as saveManager from '@/adapters/storage/save-manager';
 import * as selectedUnitInfo from '@/adapters/ui/selected-unit-info';
 import { createModuleBackedSaveRepository } from '../../helpers/module-backed-save-repository';

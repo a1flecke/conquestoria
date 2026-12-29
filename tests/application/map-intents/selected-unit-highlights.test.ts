@@ -6,7 +6,7 @@ import { buildSelectedUnitHighlights } from '@/application/map-intents/selected-
 import { foundCity } from '@/domain/cities/city-founding.commands';
 import { hexKey } from '@/kernel/hex-utils';
 import { hexDistance } from '@/kernel/deterministic-hex-plane';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { resolveMapTapIntent } from '@/application/map-intents/map-tap-intent';
 import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 

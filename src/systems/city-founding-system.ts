@@ -18,8 +18,7 @@ import { getCivilizationLiveness, requireMajorCiv, resolveCivDefinition, withCit
 import { hexKey } from '@/kernel/hex-utils';
 import { initializeLegendaryWonderProjectsForCity } from '@/domain/wonders';
 import { getFoundingBonusProduction } from '@/domain/research';
-import { removeUnits } from '@/systems/unit-removal-system';
-import { findPath } from '@/systems/unit-pathfinding';
+import { findPath, removeUnits } from '@/domain/units';
 
 export interface FoundCityInStateResult {
   state: GameState;

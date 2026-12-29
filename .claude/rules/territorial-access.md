@@ -1,10 +1,11 @@
 ---
 paths:
-  - "src/systems/territorial-access.ts"
-  - "src/systems/unit-movement-validation.ts"
-  - "src/systems/unit-movement-queries.ts"
-  - "src/systems/unit-pathfinding.ts"
-  - "src/systems/transport-system.ts"
+  - "src/domain/units/transport.*.ts"
+  - "src/domain/units/access-loss.queries.ts"
+  - "src/domain/units/territorial-access.queries.ts"
+  - "src/domain/units/movement-validation.queries.ts"
+  - "src/domain/units/movement-range.queries.ts"
+  - "src/domain/units/pathfinding.queries.ts"
   - "src/systems/airborne-system.ts"
   - "src/systems/diplomacy-*.ts"
   - "src/engine/ai/**"
@@ -15,11 +16,11 @@ paths:
 Split out of `movement-actions.md` (#2005).
 
 "May this unit enter territory owned by that polity?" is a **fourth, separate** legality question,
-answered once by `src/systems/territorial-access.ts` (a leaf: it imports no movement module).
+answered once by `src/domain/units/territorial-access.queries.ts` (a leaf: it imports no movement module).
 It is a peer of the map-entity blocker, not a `BlockingMapEntity` variant: a blocker occupies one
 tile; sovereignty is a standing permission over every tile a polity owns and follows treaties. The
-four questions stay separate: terrain/domain (`unit-movement-cost`), occupancy
-(`unit-movement-legality`), **territorial access (here)**, and the special-action `can*` rules.
+four questions stay separate: terrain/domain (`movement-cost.queries`), occupancy
+(`movement-legality.queries`), **territorial access (here)**, and the special-action `can*` rules.
 
 `tile.owner` is the only sovereignty fact. Access is *derived* from it plus the treaty/war records
 on every call — nothing is persisted, so there is no save migration and save/reload cannot change

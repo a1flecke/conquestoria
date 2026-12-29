@@ -5,8 +5,9 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import { EventBus } from '@/kernel/event-bus';
-import { createUnit, resetUnitTurn } from '@/systems/unit-lifecycle';
-import { moveUnit } from '@/systems/unit-low-level-move';
+import { createUnit } from '@/domain/units/unit-creation.commands';
+import { resetUnitTurn } from '@/domain/units/unit-reset.turn';
+import { moveUnit } from '@/domain/units/low-level-move.commands';
 import {
   getUnmovedUnitsForEndTurn,
   removePlayerUnitFromState,
@@ -333,7 +334,7 @@ describe('fortifyUnitInState / unfortifyUnitInState', () => {
   });
 
   it('resetUnitTurn guards non-finite movementBonus instead of producing NaN movementPointsLeft', async () => {
-    const { resetUnitTurn } = await import('@/systems/unit-lifecycle');
+    const { resetUnitTurn } = await import('@/domain/units/unit-reset.turn');
     const unit = { ...createUnit('warrior', 'player', { q: 0, r: 0 }, mkC()), movementBonus: Number.NaN };
     const reset = resetUnitTurn(unit);
     expect(reset.movementPointsLeft).toBe(2);

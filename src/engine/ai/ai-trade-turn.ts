@@ -1,7 +1,7 @@
 import { establishQuestAwareRoute } from '@/systems/quest-aware-trade-system';
 import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
 import { resolveOutpostFounding } from '@/domain/resources';
-import { performEstablishOutpost } from '@/systems/worker-action-system';
+import { performEstablishOutpost } from '@/domain/units';
 import { refreshMarketOffers } from '@/systems/resource-market-offers';
 import { setRouteProcurement } from '@/systems/resource-procurement';
 import { getAIProcurementTerms } from './ai-resource-marketplace';

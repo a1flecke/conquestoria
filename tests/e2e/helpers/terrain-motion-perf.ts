@@ -6,7 +6,7 @@ import type { HexCoord, HexTile } from '../../../src/core/types';
 import { hexKey, mapDistance, mapNeighbors } from '../../../src/kernel/hex-utils';
 import { createVisibilityMap, updateVisibility } from '@/domain/visibility/sight.commands';
 import { loadGeoMapData, setGeoMapDataFetcher } from '@/domain/world/geo-map-data.queries';
-import { createUnit } from '../../../src/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import newWorldData from '../../../src/domain/world/geo-data/new-world-map.json';
 import { clickVisibleHex } from './canvas-interaction';
 import { rendererRssMb } from './campaign-start-perf';

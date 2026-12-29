@@ -5,8 +5,8 @@ import { reloadAfterTurnSaved, requestEndTurn, revealPrimaryTask } from './helpe
 import { getProductionDisplayName } from '@/domain/production/production-labels.view';
 import { getTechById } from '@/domain/research/tech.queries';
 import { mapDistance } from '../../src/kernel/hex-utils';
-import { getMovementStepCost } from '../../src/systems/unit-movement-cost';
-import { getMovementRangeDetails } from '../../src/systems/unit-movement-queries';
+import { getMovementStepCost } from '@/domain/units/movement-cost.queries';
+import { getMovementRangeDetails } from '@/domain/units/movement-range.queries';
 import { buildScenario } from '../../src/engine/setup/scenario-builder';
 import { SCENARIOS } from '../../src/engine/setup/scenarios';
 

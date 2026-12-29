@@ -8,7 +8,7 @@ import { createOperationalRouting } from '@/engine/ai/ai-operational-routing';
 import { createThreatMap } from '@/engine/ai/ai-threat-map';
 import { EventBus } from '@/kernel/event-bus';
 import { mapDistance } from '@/kernel/hex-utils';
-import { getTransportCapacity } from '@/systems/transport-system';
+import { getTransportCapacity } from '@/domain/units/transport.queries';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { assertCargoReciprocity } from '../../helpers/save-state-invariants';

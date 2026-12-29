@@ -36,8 +36,17 @@ import {
   hexKey,
   mapDistance,
 } from '@/kernel/hex-utils';
-import { createUnit, resetUnitTurn } from './unit-lifecycle';
-import { findCityUnitSpawnTile } from './unit-spawn-placement';
+import {
+  createUnit,
+  createUnitForCiv,
+  findCityUnitSpawnTile,
+  getBlockingMapEntityKeysForOwner,
+  type MovementCommandPort,
+  removeUnits,
+  resetUnitTurn,
+  settleStrandedUnits,
+  withNewOwner,
+} from '@/domain/units';
 import { applyResearchGain, collectUsedCityNames, foundCity } from '@/domain/cities';
 import { generateQuest } from './quest-system';
 import { createDefaultMinorCivEconomyState, processMinorCivEconomyTurn } from './minor-civ-economy-system';
@@ -59,15 +68,10 @@ import {
   registerMinorCivLeagueEligibility,
   reconcileMinorCivLeagues,
 } from './minor-civ-league-system';
-import { removeUnits } from '@/systems/unit-removal-system';
-import { settleStrandedUnits } from '@/systems/unit-spawn-placement';
 import { executePurposefulMinorCivOrders, planPurposefulMinorCivTurn } from './minor-civ-tactics';
 import { fallbackCombatCommandPort, type CombatCommandPort } from './combat-command-port';
-import type { MovementCommandPort } from './movement-command-port';
 import { canAttackByProfileOnMap } from './attack-targeting';
-import { getBlockingMapEntityKeysForOwner } from './unit-movement-legality';
 import { createStartQualityIndex, getPolarRowBand, isGeographicMapScript } from '@/domain/world';
-import { createUnitForCiv, withNewOwner } from './unit-trained-movement-bonus';
 
 const PLACEMENT_COUNTS: Record<string, [number, number]> = {
   small: [2, 4],

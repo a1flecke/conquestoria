@@ -13,9 +13,7 @@ import { consumeRecoveredHarnesses } from '@/systems/rogue-elephant-host-system'
 import { consumeHerdingInsight } from '@/systems/stampede-system';
 import { resolveCivilizationEra } from '@/domain/research';
 import { isGeneTherapyEligibleUnitType } from '@/domain/roster';
-import { createUnit } from '@/systems/unit-lifecycle';
-import { findCityUnitSpawnTile } from '@/systems/unit-spawn-placement';
-import { getTrainedMovementBonus } from '@/systems/unit-trained-movement-bonus';
+import { createUnit, findCityUnitSpawnTile, getTrainedMovementBonus } from '@/domain/units';
 
 /**
  * #1202 — the one place a finished trainable unit enters `GameState`.
@@ -28,7 +26,7 @@ import { getTrainedMovementBonus } from '@/systems/unit-trained-movement-bonus';
  * `tests/systems/unit-production-completion.test.ts` drives every `TRAINABLE_UNITS` entry through it.
  *
  * Pure: returns the new state plus what was made; events are announced by `announceUnitProduction` so the two
- * entry points cannot disagree about them either. Removal is the mirror image: `unit-removal-system.ts`.
+ * entry points cannot disagree about them either. Removal is the mirror image: `unit-removal.commands.ts`.
  *
  * #1724: a map-occupying unit is placed through `findCityUnitSpawnTile` (city centre, then a
  * legal neighbour). No legal tile returns `no-legal-city-spawn-tile` before an id is consumed.

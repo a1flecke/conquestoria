@@ -8,7 +8,9 @@
  *
  * Reads the civ's own era, the unit catalogs and facts the caller has already observed. It scans no state.
  */
-import type { City, Unit, UnitType } from '@/core/types';
+import type { City } from '@/domain/cities';
+import type { Unit } from '@/domain/units';
+import type { UnitType } from '@/core/types/unit-type';
 import type { OpponentChallenge } from '@/core/types/ai';
 import { TRAINABLE_UNITS } from '@/domain/production';
 import { TECH_TREE } from '@/domain/research';

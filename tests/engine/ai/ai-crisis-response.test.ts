@@ -7,12 +7,12 @@ import type { ActiveCrisis, City, GameState, HexCoord, HexTile, Unit } from '@/c
 import { getAiCrisisRemedyReserve, getCrisisDispatchCandidates, getCrisisResponseActions, applyCrisisResponses } from '@/engine/ai/ai-crisis-response';
 import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/engine/setup/game-state';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { hexKey } from '@/kernel/hex-utils';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
 import { runCompletedRound } from '@/engine/turn/completed-round-orchestrator';
-import { processImprovementTurns } from '@/systems/improvement-turn-system';
+import { processImprovementTurns } from '@/domain/units/improvements.turn';
 import { simTimeout } from '../../helpers/sim-timeout';
 import { completeCivs } from '../../helpers/complete-civs';
 

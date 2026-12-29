@@ -6,7 +6,7 @@ are authoritative.
 ## (full) The one resolver, the one executor
 
 Ordinary unit movement has exactly one legality+cost check and one executor, both in
-`src/systems/unit-movement-system.ts`:
+`src/domain/units/movement.commands.ts`:
 
 | Step | Function | Contract |
 |---|---|---|
@@ -32,19 +32,18 @@ way. A player's unit is led round over explored tiles only, because a longer rou
 World actors have no visibility map and keep the plain route.
 
 **Where these live (#1010 / #1025):** the movement subsystem is decomposed into
-`unit-movement-cost.ts` (the step-cost model — pure map+mover, never reads `GameState`),
-`unit-movement-legality.ts` (the single source of truth for map-entity blockers —
+`movement-cost.queries.ts` (the step-cost model — pure map+mover, never reads `GameState`),
+`movement-legality.queries.ts` (the single source of truth for map-entity blockers —
 `getBlockingMapEntityAt` / `getBlockingMapEntityKeys` / `BLOCKING_MAP_ENTITY_MESSAGES`),
-`unit-pathfinding.ts` (cost-aware A* — imports cost only; its open set is a deterministic
+`pathfinding.queries.ts` (cost-aware A* — imports cost only; its open set is a deterministic
 `BinaryHeap` from `src/systems/binary-heap.ts` — a lazy-deletion A* min-heap keyed
 `(f asc, g desc, hexKey asc)`; route output is byte-identical to the pre-#1042-MR5 linear
-scan, pinned by `referenceFindPath` in `tests/systems/unit-pathfinding-cost.test.ts`),
-`unit-movement-validation.ts`
+scan, pinned by `referenceFindPath` in `tests/domain/units/pathfinding-cost.test.ts`),
+`movement-validation.queries.ts`
 (the omniscient `validateUnitMove` / `resolveUnitMoveIntent` — extracted from
-`unit-movement-system.ts` in #1025 MR4 so the explainer can derive from it without a cycle;
-`unit-movement-system.ts` re-exports the API), `unit-movement-queries.ts`
+`movement.commands.ts` in #1025 MR4 so the explainer can derive from it without a cycle), `movement-range.queries.ts`
 (read-only derived answers: `getMovementRange*`), and `unit-movement-explainer.ts`
-(`getMovementBlockerReason` — see below). `unit-system.ts` is a deprecated shrink-only facade (#1010) that no module imports; unit lifecycle, healing, order-state and player-facing copy have their own modules (`unit-lifecycle`, `unit-healing`, `unit-order-state`, and the copy in `domain/roster`), and the low-level position movers live in the guarded `unit-low-level-move.ts`. Layering is guarded by
+(`getMovementBlockerReason` — see below). Unit creation, the per-turn reset, healing and order state have their own files, the player-facing copy is in `domain/roster`, and the low-level position movers live in the guarded `low-level-move.commands.ts`. Layering is guarded by
 `tests/application/architecture-boundaries.test.ts`: pathfinding→cost,
 validation→cost+legality+pathfinding, explainer→validation, legality→nothing in the subsystem,
 no cycles.
@@ -84,7 +83,7 @@ so no file in `src/systems` or `src/domain` imports it.
 
 ## (full) A unit that has acted does not walk
 
-`getUnitMovementBudget` (`unit-movement-legality.ts`) is the one answer to "how many points may this unit spend
+`getUnitMovementBudget` (`movement-legality.queries.ts`) is the one answer to "how many points may this unit spend
 walking right now?": 0 once `hasActed` is set, else `movementPointsLeft`. The resolver, `getMovementRangeDetails` and
 the decomposed `getMovementRange` all start from it, and a refusal is the typed `'already-acted'` ("This unit has
 already acted this turn."). So an executor that marks an action spent and forgets to zero movement cannot leave live
@@ -114,7 +113,7 @@ civilization's city at distance 1). A failed, uncaught attempt leaves the spy wh
 infiltration is skipped, so a second spy cannot idle beside it (#1723).
 Before this, a parked foreign spy locked the owner out of its own city and stacked with whatever
 the city trained; schema 39 (`spies-leave-foreign-cities`) moves such a spy out of an older save.
-Pinned by `unit-movement-system.test.ts`, `save-state-invariants.test.ts`,
+Pinned by `movement.commands.test.ts`, `save-state-invariants.test.ts`,
 `selection-controller.test.ts`, `ai-espionage.test.ts` and the save-compat matrix.
 
 ## (full) World-actor step/spawn placement (#994)
@@ -129,7 +128,7 @@ AI-playability run caught a beast standing on a foreign city tile as a direct re
 `getBlockingMapEntitiesByHex`/`getBlockingMapEntityKeys` require a live `Unit`, which a
 not-yet-spawned beast or raider doesn't have.
 
-`getBlockingMapEntitiesByOwner` / `getBlockingMapEntityKeysForOwner` (`unit-movement-legality.ts`)
+`getBlockingMapEntitiesByOwner` / `getBlockingMapEntityKeysForOwner` (`movement-legality.queries.ts`)
 are the same single source of truth keyed by `ownerId: string` instead of a `Unit` — every
 `Unit`-taking predicate above delegates to them internally. Both `processBeasts` and
 `processPurposefulBarbarians` now filter their own candidate tiles through

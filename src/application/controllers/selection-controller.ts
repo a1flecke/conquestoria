@@ -16,13 +16,10 @@ import { requireIndex } from '@/kernel/record-entry';
  * `document.getElementById` itself (the port-purity test bans that here).
  */
 import type { HexCoord } from '@/kernel/hex';
-import type { ExecuteUnitMoveResult } from '@/systems/unit-movement-system';
+import { type ExecuteUnitMoveResult, findPath, getDeniedTerritoryOwners, getUnmovedUnits } from '@/domain/units';
 import { explainMovementFailureForViewer } from '@/application/view-models/unit-movement-explainer';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { findPath } from '@/systems/unit-pathfinding';
 import { buildSelectedUnitHighlights, getNearestMoveDestination } from '@/application/map-intents/selected-unit-highlights';
-import { getUnmovedUnits } from '@/systems/unit-order-state';
-import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
 import { createSelectionAutomationSlice } from './selection-automation';
 import { createSelectionVisibilitySlice } from './selection-visibility';
 import { renderUnitInfoWithCommands } from './selection-unit-commands';

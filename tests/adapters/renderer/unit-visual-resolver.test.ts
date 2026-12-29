@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import { resolveUnitVisual } from '@/adapters/renderer/unit-visual-resolver';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import type { UnitType } from '@/core/types';
 import { PIRATE_HULL_TYPES } from '@/domain/roster/pirate-hulls.catalog';
 

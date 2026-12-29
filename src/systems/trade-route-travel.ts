@@ -8,10 +8,14 @@ import { requireIndex } from '@/kernel/record-entry';
 // is what stops "roads, terrain costs, and unit speed match ETA" from being a promise.
 import type { GameState, HexCoord, Unit } from '@/core/types';
 import { isTradeUnitType, UNIT_DEFINITIONS } from '@/domain/roster';
-import { findPathToCity } from './unit-pathfinding';
-import { getMovementStepCost, isPassableForParams, movementStepCostParamsForType } from './unit-movement-cost';
-import { getBlockingMapEntityAt } from './unit-movement-legality';
-import { resetUnitTurn } from './unit-lifecycle';
+import {
+  findPathToCity,
+  getBlockingMapEntityAt,
+  getMovementStepCost,
+  isPassableForParams,
+  movementStepCostParamsForType,
+  resetUnitTurn,
+} from '@/domain/units';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 
 /** Whether this route runner uses naval service points and travel. */

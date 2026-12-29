@@ -14,16 +14,12 @@ import { hexKey } from '@/kernel/hex-utils';
 import { isUnitConcealedFrom } from '@/domain/visibility/concealment.queries';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { getVisibility } from '@/domain/visibility/visibility-map.queries';
-import { createUnit } from '@/systems/unit-lifecycle';
-import {
-  resolveUnitMoveIntent,
-  executeUnitMove,
-  executeValidatedUnitMove,
-  type ExecuteUnitMoveOptions,
-} from '@/systems/unit-movement-system';
-import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
-import * as pathfinding from '@/systems/unit-pathfinding';
-import { canSpendUnitAction } from '@/systems/unit-order-state';
+import { createUnit } from '@/domain/units/unit-creation.commands';
+import { type ExecuteUnitMoveOptions, resolveUnitMoveIntent } from '@/domain/units/movement-validation.queries';
+import { executeUnitMove, executeValidatedUnitMove } from '@/domain/units/movement.commands';
+import { getMovementRangeDetails } from '@/domain/units/movement-range.queries';
+import * as pathfinding from '@/domain/units/pathfinding.queries';
+import { canSpendUnitAction } from '@/domain/units/order-state.queries';
 import { at, piece, scene, type Piece, type SceneOptions } from '../engine/ai/puzzles/puzzle-harness';
 import { owned } from '../helpers/owned-state';
 

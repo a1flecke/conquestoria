@@ -6,7 +6,7 @@ import { processTurn } from '@/engine/turn/turn-manager';
 import { EventBus } from '@/kernel/event-bus';
 import { runCompletedRound } from '@/engine/turn/completed-round-orchestrator';
 import { processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
-import { processImprovementTurns } from '@/systems/improvement-turn-system';
+import { processImprovementTurns } from '@/domain/units/improvements.turn';
 import { registerFactionCrisisPresentation } from '@/application/presentation/register-faction-crisis-presentation';
 import { registerDiplomacyPresentation } from '@/application/presentation/register-diplomacy-presentation';
 import { registerEspionagePresentation } from '@/application/presentation/register-espionage-presentation';

@@ -1,13 +1,17 @@
 import { expect } from 'vitest';
 import type { GameState } from '@/core/types';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
-import { resetUnitTurn } from '@/systems/unit-lifecycle';
+import { resetUnitTurn } from '@/domain/units/unit-reset.turn';
 import { completeUnitProduction } from '@/systems/unit-production-completion';
-import { findCityUnitSpawnTile } from '@/systems/unit-spawn-placement';
+import { findCityUnitSpawnTile } from '@/domain/units/spawn-placement.queries';
 import {
-  canLoadUnitOntoTransport, canUnloadUnitFromTransport, getTransportCargo, getUnloadDestinations,
-  isNavalTransportUnit, loadUnitOntoTransport, unloadUnitFromTransport,
-} from '@/systems/transport-system';
+  canLoadUnitOntoTransport,
+  canUnloadUnitFromTransport,
+  getTransportCargo,
+  getUnloadDestinations,
+  isNavalTransportUnit,
+} from '@/domain/units/transport.queries';
+import { loadUnitOntoTransport, unloadUnitFromTransport } from '@/domain/units/transport.commands';
 import type { CorpusActionFamily, CorpusProbe } from './corpus-action-families';
 
 // Completion, independent of queue eligibility: test land and sea placement at every city.

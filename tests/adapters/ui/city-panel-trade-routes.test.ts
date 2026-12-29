@@ -3,7 +3,8 @@ import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createCityPanel } from '../../helpers/city-panel';
-import { createUnit, resetUnitTurn } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
+import { resetUnitTurn } from '@/domain/units/unit-reset.turn';
 import { makeWonderPanelFixture } from './helpers/wonder-panel-fixture';
 import type { HexCoord } from '@/core/types';
 import { owned, ownedDiplomacy } from '../../helpers/owned-state';

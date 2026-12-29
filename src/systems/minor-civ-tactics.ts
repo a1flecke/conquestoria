@@ -18,9 +18,8 @@ import { MINOR_CIV_DEFINITIONS } from './minor-civ-definitions';
 import { isWorthStriking, type NpcWorldSenses, planFocusStrikes, routeNpcUnitFullTurn } from './npc-tactics-shared';
 import { resolveWorldActorAttack, walkNpcRoute } from './npc-world-actions';
 import type { CombatCommandPort } from './combat-command-port';
-import type { MovementCommandPort } from './movement-command-port';
+import { getBlockingMapEntityKeysForOwner, type MovementCommandPort } from '@/domain/units';
 import { createNpcWorldSenses } from './npc-world-senses';
-import { getBlockingMapEntityKeysForOwner } from './unit-movement-legality';
 
 export interface PurposefulMinorCivPlanResult {
   plan: AIStrategicPlan | null;

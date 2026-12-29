@@ -2,7 +2,7 @@ import { emptyIdCounters } from '@/kernel/id-counters';
 import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { assertAirBaseIntegrity, assertCargoReciprocity } from '../helpers/save-state-invariants';
-import { isBasedAirUnit } from '@/systems/air-base-state';
+import { isBasedAirUnit } from '@/domain/units/based-aircraft.queries';
 import { describe, expect, it } from 'vitest';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
@@ -29,7 +29,7 @@ import {
 import { expireNationalProjects, removeNationalProjectsHostedBy } from '@/systems/national-project-lapse';
 import { resolveUnitCityBombardment } from '@/systems/city-bombardment-system';
 import { isBombardmentSuppressingRegen } from '@/systems/city-siege-system';
-import { syncCarrierBasedAircraft } from '@/systems/air-base-state';
+import { syncCarrierBasedAircraft } from '@/domain/units/based-aircraft.commands';
 import { calculateCombatStrengths } from '@/systems/combat-system';
 import { buildCombatContextForDefender } from '@/systems/combat-context';
 import { EventBus } from '@/kernel/event-bus';
@@ -850,7 +850,7 @@ describe('#2336 air strikes share the bombardment rules', () => {
   });
 
   it('excludes dead or non-finite-health aircraft from getAirBaseRoster and getObservedAirStrikeUnit', async () => {
-    const { getAirBaseRoster } = await import('@/systems/air-base-loss');
+    const { getAirBaseRoster } = await import('@/domain/units/air-bases.queries');
     const { getObservedAirStrikeUnit } = await import('@/systems/air-operations-system');
     const base = strikeState(100, [
       bomber('live-b'),
@@ -881,7 +881,7 @@ describe('#2336 air strikes share the bombardment rules', () => {
   });
 
   it('denies air strikes for dead/eliminated strikers and reports zero capacity for dead carriers', async () => {
-    const { getAirBaseCapacity } = await import('@/systems/air-base-loss');
+    const { getAirBaseCapacity } = await import('@/domain/units/air-bases.queries');
     const base = strikeState(100, [
       { ...bomber('dead-striker'), health: 0 },
       { ...bomber('dead-carrier'), type: 'carrier', position: { q: 3, r: 2 }, airBase: undefined, health: 0 },

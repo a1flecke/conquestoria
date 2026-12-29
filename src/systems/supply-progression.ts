@@ -1,4 +1,4 @@
-import type { LandSupplyState, UnitLandSupplyStatus } from '@/core/types';
+import type { LandSupplyState, UnitLandSupplyStatus } from '@/domain/units';
 import type { LandSupplyTerritoryClass } from './supply-territory';
 
 export type { UnitLandSupplyStatus };

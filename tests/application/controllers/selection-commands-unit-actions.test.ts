@@ -14,7 +14,7 @@ import { hexKey } from '@/kernel/hex-utils';
 import { PILLAGE_BLOCKER_MESSAGES } from '@/systems/pillage-system';
 import { foundCity } from '@/domain/cities/city-founding.commands';
 import { getPropagandistOffersForViewer } from '@/systems/propagandist-system';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 
 describe('selection-commands-unit-actions onUsePropagandistAction', () => {

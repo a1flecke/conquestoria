@@ -14,7 +14,7 @@ import { getCivAvailableResources, getCivHappinessFromResources } from '@/domain
 import { resolveCivilizationEra } from '@/domain/research';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { mapDistance } from '@/kernel/hex-utils';
-import { canConnectCityToCapitalByOwnedRoad, getCitiesConnectedToCapital } from './road-network';
+import { canConnectCityToCapitalByOwnedRoad, getCitiesConnectedToCapital } from '@/domain/units';
 import { getCapitalCityId } from '@/domain/civs';
 import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
 import { GOVERNANCE_POLICY_DEFINITIONS } from './governance-policy-definitions';

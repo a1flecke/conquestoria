@@ -5,7 +5,7 @@ import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { BUILDINGS } from '@/domain/production/buildings.catalog';
 import { hexKey } from '@/kernel/hex-utils';
 import {

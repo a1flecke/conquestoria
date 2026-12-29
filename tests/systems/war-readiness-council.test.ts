@@ -8,7 +8,7 @@ import { buildCouncilAgenda, getCouncilInterrupt } from '@/systems/council-syste
 import { buildAssessmentDigest, buildStrategicAssessment } from '@/systems/strategic-assessment';
 import { declareMajorWar } from '@/systems/diplomacy-system';
 import { declareWarGoal } from '@/systems/war-goal-system';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { AI_A, AI_B, HUMAN_A, HUMAN_B, setNationalIntent } from '../helpers/viewer-knowledge-fixtures';
 import { addCity, pickSites, twoCityWorld } from '../helpers/assessment-fixtures';
 import { createCouncilPanel } from '@/adapters/ui/council-panel';

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { City, } from '@/core/types';
 import { createNewGame } from '@/engine/setup/game-state';
 import { foundCity } from '@/domain/cities/city-founding.commands';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import type { LegendaryWonderMapEntry } from '@/application/view-models/wonders/legendary-wonder-map-presentation';
 import { getEraAdvancementTechs } from '@/domain/research/civilization-era.queries';
 import {

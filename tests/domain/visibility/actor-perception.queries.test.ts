@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { GameMap, HexCoord, Unit } from '@/core/types';
 import { createNewGame } from '@/engine/setup/game-state';
 import { decayRememberedConfidence, perceiveLocally } from '@/domain/visibility/actor-perception.queries';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 
 describe('actor perception', () => {
   const sensing = (state: { map: GameMap; units: Record<string, Unit> }, origins: HexCoord[], radius: number) =>

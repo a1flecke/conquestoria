@@ -1,7 +1,7 @@
 import ts from 'typescript';
 import { callName, hasTrailingExemption, nameOf, sourcePath } from './source-ast.mjs';
 
-const mover = { message: 'movement', owners: ['src/systems/unit-low-level-move.ts', 'src/systems/unit-movement-system.ts'] };
+const mover = { message: 'movement', owners: ['src/domain/units/low-level-move.commands.ts', 'src/domain/units/movement.commands.ts'] };
 const war = { message: 'war', owners: ['src/systems/diplomacy-war.ts', 'src/systems/minor-civ-actions.ts', 'src/systems/minor-civ-coalition-system.ts'] };
 const restrictedCalls = new Map([
   ['moveUnit', mover], ['moveUnitWithZoneOfControl', mover],
@@ -69,7 +69,7 @@ export const sourceTransitions = {
     const { program, esTreeNodeToTSNodeMap } = sourceCode.parserServices;
     const checker = program.getTypeChecker();
     const allowSessionWrite = path === 'src/application/game-session.ts' || path === 'src/application/ports.ts';
-    const allowRemoval = path === 'src/systems/unit-removal-system.ts' || path.startsWith('src/adapters/storage/') || path.startsWith('src/engine/persistence/');
+    const allowRemoval = path === 'src/domain/units/unit-removal.commands.ts' || path.startsWith('src/adapters/storage/') || path.startsWith('src/engine/persistence/');
     const inController = path.startsWith('src/application/controllers/');
     const pushes = { renderer: [], hud: [], replay: [] };
     const report = (node, messageId) => context.report({ node, messageId });

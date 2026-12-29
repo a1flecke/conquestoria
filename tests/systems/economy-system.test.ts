@@ -33,7 +33,7 @@ import { rushBuyActiveProduction } from '@/systems/rush-buy-system';
 import { calculateProjectedCityYields } from '@/domain/cities/city-output.queries';
 import * as cityOutput from '@/domain/cities/city-output.queries';
 import { foundCity } from '@/domain/cities/city-founding.commands';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { hexKey } from '@/kernel/hex-utils';
 import { getMajorCivBlockadeCityIds } from '@/systems/blockade-system';
 import { CITY_LEVY_GOLD_BONUS } from '@/systems/city-levy-system';

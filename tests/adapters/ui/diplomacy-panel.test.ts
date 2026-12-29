@@ -15,7 +15,7 @@ import { openSettlementOfferPanel } from '@/adapters/ui/settlement-offer-panel';
 import { enqueueSettlementOffer } from '@/systems/settlement-system';
 import { getMinorCivPresentationForPlayer } from '@/systems/minor-civ-presentation';
 import { makeDiplomacyFixture } from './helpers/diplomacy-fixture';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import type { GameState } from '@/core/types';
 import { domProjection, expectHotSeatDifferential, expectViewerSafety, type ViewerSurface } from '../../helpers/viewer-safety';
 import {

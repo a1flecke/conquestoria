@@ -6,31 +6,31 @@ import { simTimeout } from '../../helpers/sim-timeout';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import type { City, GameState, HexCoord, HexTile } from '@/core/types';
 import { createNewGame } from '@/engine/setup/game-state';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { hexKey } from '@/kernel/hex-utils';
 import { EventBus } from '@/kernel/event-bus';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
 import { runCompletedRound } from '@/engine/turn/completed-round-orchestrator';
-import { processImprovementTurns } from '@/systems/improvement-turn-system';
+import { processImprovementTurns } from '@/domain/units/improvements.turn';
 import { RESOURCE_DEFINITIONS } from '@/domain/resources/resource-definitions.catalog';
 import { getCivAvailableResources } from '@/domain/resources/resource-access.queries';
-import { applyWorkerAction } from '@/systems/worker-action-system';
+import { applyWorkerAction } from '@/domain/units/worker-actions.commands';
 import { getAvailableWorkerActions } from '@/domain/resources/worker-actions.queries';
 import { prepareMajorCivStrategicPlan } from '@/engine/ai/ai-prepared-turn';
 import { processPreparedAITurn } from '@/engine/ai/basic-ai';
 import { assignWorkerDevelopmentJobs, collectWorkerDevelopmentJobs, processWorkerDevelopment, WORKER_PATH_TRIALS } from '@/engine/ai/ai-worker-development';
 import { calculateProjectedCityYields } from '@/domain/cities/city-output.queries';
-import { removeUnits } from '@/systems/unit-removal-system';
+import { removeUnits } from '@/domain/units/unit-removal.commands';
 import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 import { assertSimulationEquivalent } from '../../helpers/deterministic-state';
-import * as pathfinding from '@/systems/unit-pathfinding';
+import * as pathfinding from '@/domain/units/pathfinding.queries';
 import { foundCityInState } from '@/systems/city-founding-system';
 import { refreshLastSeenPresentationsForCiv } from '@/domain/visibility/last-seen.commands';
 import { declareMajorWar } from '@/systems/diplomacy-war';
-import { chooseRoadBuilderUnit, getRoadBuildTarget } from '@/systems/road-network';
+import { chooseRoadBuilderUnit, getRoadBuildTarget } from '@/domain/units/road-network.queries';
 import { isUnitConcealedFrom } from '@/domain/visibility/concealment.queries';
-import { getAIStrategicRoles } from '@/systems/unit-strategic-roles';
+import { getAIStrategicRoles } from '@/domain/units/strategic-roles.queries';
 import { owned } from '../../helpers/owned-state';
 
 // Regression for a pre-existing bug found while implementing world-pressure MR4 (#530):
@@ -61,7 +61,7 @@ function makeCity(id: string, owner: string, position: HexCoord): Draft<City> {
 // unlike the MR4 fixture this scenario doesn't need to dodge recalculateTerritory().
 // getRoadBuildTarget walks the path outward from the capital and picks the first
 // non-city, buildable tile -- (q=4, r=0) here, matching the identical two-city-gap
-// case already proven in tests/systems/road-network.test.ts.
+// case already proven in tests/domain/units/road-network.queries.test.ts.
 //
 // #1874: the corridor used to run from q=-3, which is not a tile of this map (its
 // coordinates start at 0). The worker stood where the AI could never see, so it never took

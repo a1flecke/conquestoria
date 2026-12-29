@@ -77,7 +77,7 @@ export const BESPOKE_TECH_EFFECTS: readonly BespokeTechEffect[] = [
   effect('satellite-surveillance', 'espionage', MISSION_GATE_VALUE, 'gates spy-satellite missions'),
   effect('cyber-intelligence', 'espionage', MISSION_GATE_VALUE, 'gates cyber operative attacks'),
   effect('digital-surveillance', 'espionage', MINOR, 'counter-espionage turn mechanics (espionage-counterintel)'),
-  // Road-connected-city gold and road/rail movement (tech-yield-system resolvers, road-network, unit-movement-cost).
+  // Road-connected-city gold and road/rail movement (tech-yield-system resolvers, road-network.queries, movement-cost.queries).
   effect('postal-service', 'infrastructure', SOLID, '+1 gold per owned road tile'),
   effect('courier-network', 'infrastructure', SOLID, '+1 gold per road-connected city'),
   effect('colonial-railways', 'infrastructure', SOLID, '+2 gold per road-connected city'),

@@ -18,7 +18,7 @@ import { personalitySafe } from '@/engine/ai/ai-pirate-response';
 import { generateAIProductionCandidates } from '@/engine/ai/ai-production';
 import { rankUnitTacticalActions } from '@/engine/ai/ai-tactics';
 import { foundCity } from '@/domain/cities/city-founding.commands';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { processPreparedAITurn } from '@/engine/ai/basic-ai';
 import { isUnitConcealedFrom } from '@/domain/visibility/concealment.queries';
 import { projectLegacyVictoryHubForViewer } from '@/systems/legacy-victory-presentation';

@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
   tests/domain/wonders/legendary-wonder-projects.test.ts \
   tests/domain/production/legendary-wonders.catalog.test.ts \
   tests/domain/wonders/natural-wonders.test.ts \
-  tests/systems/village-system.test.ts \
+  tests/domain/units/villages.commands.test.ts \
   tests/systems/council-system.test.ts \
   tests/systems/playtest-fixes.test.ts \
   tests/adapters/ui/wonder-panel.test.ts \

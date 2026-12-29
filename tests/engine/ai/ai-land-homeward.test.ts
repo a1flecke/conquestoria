@@ -7,7 +7,7 @@ import { createNewGame } from '@/engine/setup/game-state';
 import type { AIStrategicPlan, HexCoord } from '@/core/types';
 import { foundCity } from '@/domain/cities/city-founding.commands';
 import { hexKey } from '@/kernel/hex-utils';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 
 const AI = 'ai-1';
 const HUMAN = 'player';

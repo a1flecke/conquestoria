@@ -20,7 +20,7 @@ import {
   NAVAL_MAX_AWAY_TURNS,
   NAVAL_NEAR_PORT_RECOVERY,
   NAVAL_PORT_RADIUS,
-} from '@/systems/naval-endurance';
+} from '@/domain/units/naval-endurance.queries';
 import {
   AIR_DAMAGED_BASE_HP,
   AIR_DEGRADED_BASE_RECOVERY,
@@ -31,7 +31,7 @@ import {
   AIR_SPENT_COMBAT_MULTIPLIER,
   AIR_WORN_AT,
   AIR_WORN_COMBAT_MULTIPLIER,
-} from '@/systems/air-readiness';
+} from '@/domain/units/air-readiness.queries';
 import {
   CITY_BOMBARDMENT_GARRISON_MITIGATION,
   CITY_BOMBARDMENT_MAX_HP_LOSS_PER_TURN,
@@ -45,8 +45,14 @@ import {
   COMBAT_MAX_HIT,
   COMBAT_MAX_STRENGTH_RATIO,
 } from '@/systems/combat-damage';
-import { COMBAT_FATIGUE_HEAL_MULTIPLIER } from '@/systems/unit-healing';
-import { PROMOTION_CITY_DAMAGE_MULTIPLIER, PROMOTION_HUNTER_HEALTH, PROMOTION_MEDIC_HEAL, PROMOTION_STRENGTH_BONUS, PROMOTION_STRENGTH_BONUS_CAP } from '@/systems/unit-promotions';
+import { COMBAT_FATIGUE_HEAL_MULTIPLIER } from '@/domain/units/healing.queries';
+import {
+  PROMOTION_CITY_DAMAGE_MULTIPLIER,
+  PROMOTION_HUNTER_HEALTH,
+  PROMOTION_MEDIC_HEAL,
+  PROMOTION_STRENGTH_BONUS,
+  PROMOTION_STRENGTH_BONUS_CAP,
+} from '@/domain/units/promotions.catalog';
 import { VETERANCY_XP_EVEN_FIGHT, VETERANCY_XP_MAX, VETERANCY_XP_MIN } from '@/systems/combat-experience';
 import { CITY_BOMBARDMENT_COEFFICIENT } from '@/systems/city-bombardment-system';
 import { STRATEGIC_STRIKE_GARRISON_MITIGATION, STRATEGIC_STRIKE_GARRISON_UNIT_DAMAGE } from '@/systems/strategic-strike-system';
@@ -216,7 +222,7 @@ function navalEndurance(): string {
   ];
   return section(
     'Naval endurance',
-    '`src/systems/naval-endurance.ts`',
+    '`src/domain/units/naval-endurance.queries.ts`',
     'balance-logistics.md',
     table(['Knob', 'Value', 'Meaning'], rows, [false, true, false]),
   );
@@ -234,7 +240,7 @@ function airReadiness(): string {
   ];
   return section(
     'Air readiness',
-    '`src/systems/air-readiness.ts`',
+    '`src/domain/units/air-readiness.queries.ts`',
     'balance-logistics.md',
     table(['Knob', 'Value', 'Meaning'], rows, [false, true, false]),
   );

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { GameState, Unit } from '@/core/types';
 import { resolveLandSupplyCombatPenalty } from '@/systems/supply-combat';
-import { applyRestOrder } from '@/systems/unit-modifier-system';
-import { getRestActionAvailability, getRestAvailability } from '@/systems/unit-healing';
+import { applyRestOrder } from '@/domain/units/rest.commands';
+import { getRestActionAvailability, getRestAvailability } from '@/domain/units/rest.queries';
 
 describe('resolveLandSupplyCombatPenalty', () => {
   it('full supply and stable-unsupported and grace all apply no penalty', () => {
