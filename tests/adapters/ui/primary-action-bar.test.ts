@@ -121,6 +121,35 @@ describe('primary-action-bar', () => {
     expect(endTurnButton.textContent).toContain('1 unit idle');
   });
 
+  it('shows a turn that another control started as busy, until it has saved', async () => {
+    let finishTurn!: () => void;
+    const pending = new Promise<void>(resolve => { finishTurn = resolve; });
+    let show!: (turn: Promise<void>) => void;
+    const stop = vi.fn();
+    const onEndTurn = vi.fn();
+    const shell = new AbortController();
+    const bar = createPrimaryActionBar(
+      callbacks({ onEndTurn, followEndTurns: listener => { show = listener; return stop; } }), undefined, shell.signal,
+    );
+    const endTurnButton = buttonNamed(bar, 'End Turn');
+
+    show(pending);
+    expect(endTurnButton.disabled).toBe(true);
+    expect(endTurnButton.getAttribute('aria-busy')).toBe('true');
+    expect(endTurnButton.textContent).toContain('Ending…');
+
+    finishTurn();
+    await pending;
+    await Promise.resolve();
+    expect(endTurnButton.disabled).toBe(false);
+    expect(endTurnButton.hasAttribute('aria-busy')).toBe(false);
+    endTurnButton.click();
+    expect(onEndTurn).toHaveBeenCalledTimes(1);
+
+    shell.abort();
+    expect(stop).toHaveBeenCalledTimes(1);
+  });
+
   it('exposes live keyboard shortcut hints via data-shortcut and aria-keyshortcuts without altering button labels (#1932)', () => {
     const bar = createPrimaryActionBar(callbacks());
     const endTurn = buttonNamed(bar, 'End Turn');

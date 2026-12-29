@@ -2,7 +2,10 @@ import type { PrimaryActionBarCallbacks } from '@/application/game-shell-panel-v
 import { createGameButton } from '@/adapters/ui/ui-kit';
 import { GAME_NAVIGATION, type NavigationDestination, type NavigationTask, type NavigationTaskId } from '@/adapters/ui/game-navigation';
 
-function createEndTurnButton(onEndTurn: PrimaryActionBarCallbacks['onEndTurn']): HTMLButtonElement {
+function createEndTurnButton(
+  { onEndTurn, followEndTurns }: Pick<PrimaryActionBarCallbacks, 'onEndTurn' | 'followEndTurns'>,
+  signal?: AbortSignal,
+): HTMLButtonElement {
   const button = createGameButton('End Turn', 'primary');
   const label = document.createElement('span');
   label.textContent = 'End Turn';
@@ -15,24 +18,10 @@ function createEndTurnButton(onEndTurn: PrimaryActionBarCallbacks['onEndTurn']):
   button.title = 'End Turn (E)';
   button.setAttribute('aria-label', 'End Turn');
   button.setAttribute('aria-describedby', status.id);
-  type EndTurnButtonState = 'idle' | 'ending';
-  let buttonState: EndTurnButtonState = 'idle';
-  const handleClick = async (): Promise<void> => {
-    if (buttonState !== 'idle') return;
-    buttonState = 'ending';
-    if (button.isConnected) button.focus({ preventScroll: true });
-    let pending: ReturnType<PrimaryActionBarCallbacks['onEndTurn']>;
-    try {
-      pending = onEndTurn();
-    } catch (error) {
-      buttonState = 'idle';
-      console.error('End Turn failed:', error);
-      return;
-    }
-    if (!pending) {
-      buttonState = 'idle';
-      return;
-    }
+  let following: Promise<void> | undefined;
+  const follow = async (pending: Promise<void>): Promise<void> => {
+    if (following === pending) return;
+    following = pending;
     button.disabled = true;
     button.setAttribute('aria-busy', 'true');
     label.textContent = 'Ending…';
@@ -40,16 +29,26 @@ function createEndTurnButton(onEndTurn: PrimaryActionBarCallbacks['onEndTurn']):
       await pending;
     } catch (error) {
       console.error('End Turn failed:', error);
-    } finally {
-      buttonState = 'idle';
-      button.disabled = false;
-      button.removeAttribute('aria-busy');
-      label.textContent = 'End Turn';
+    }
+    if (following !== pending) return;
+    following = undefined;
+    button.disabled = false;
+    button.removeAttribute('aria-busy');
+    label.textContent = 'End Turn';
+  };
+  const stopFollowing = followEndTurns?.(pending => { void follow(pending); });
+  if (stopFollowing) signal?.addEventListener('abort', stopFollowing, { once: true });
+  const handleClick = (): void => {
+    if (following) return;
+    if (button.isConnected) button.focus({ preventScroll: true });
+    try {
+      const pending = onEndTurn();
+      if (pending) void follow(pending);
+    } catch (error) {
+      console.error('End Turn failed:', error);
     }
   };
-  button.addEventListener('click', () => {
-    void handleClick();
-  });
+  button.addEventListener('click', handleClick);
   return button;
 }
 
@@ -147,7 +146,7 @@ export function createPrimaryActionBar(
     bar.append(trigger, tasks);
   }
 
-  const endTurn = createEndTurnButton(callbacks.onEndTurn);
+  const endTurn = createEndTurnButton(callbacks, signal);
   endTurn.addEventListener('click', () => close());
   bar.appendChild(endTurn);
   bar.querySelector('#btn-supply-overlay')?.setAttribute('aria-pressed', String(callbacks.supplyOverlayEnabled));

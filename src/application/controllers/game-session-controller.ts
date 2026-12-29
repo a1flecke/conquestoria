@@ -122,7 +122,7 @@ export interface GameSessionControllerDeps {
   readonly userSettingsStore: Pick<UserSettingsStore, 'getMasterVolume' | 'setMasterVolume' | 'refresh'>;
   readonly turnFlow: Pick<
     TurnFlowController,
-    'centerOnCurrentPlayer' | 'maybeShowCouncilInterrupt' | 'endTurn'
+    'centerOnCurrentPlayer' | 'maybeShowCouncilInterrupt' | 'endTurn' | 'followEndTurns'
     | 'emitCurrentPlayerAudioSnapshot' | 'showRequiredChoicesIfNeeded'
   >;
   readonly mapInteraction: Pick<MapInteractionController, 'handleHexTap' | 'handleHexLongPress'>;
@@ -184,6 +184,7 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
       onOpenDiplomacy: () => deps.router.open('diplomacy'),
       onOpenMarketplace: () => deps.router.open('marketplace'),
       onEndTurn: () => deps.turnFlow.endTurn(),
+      followEndTurns: show => deps.turnFlow.followEndTurns(show),
       onNextUnit: () => deps.selectionController.selectNextUnit(),
       onOpenNotificationLog: () => deps.router.toggle('notification-log'),
       onOpenPirateWaters: () => deps.router.open('pirate-waters'),

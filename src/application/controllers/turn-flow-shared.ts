@@ -70,6 +70,8 @@ export interface TurnFlowControllerDeps {
 
 export interface TurnFlowController {
   endTurn(options?: { allowUnmovedUnits?: boolean }): Promise<void>;
+  /** Calls `show` with the turn in flight, now and for each later one, whichever control started it. Returns how to stop. */
+  followEndTurns(show: (pending: Promise<void>) => void): () => void;
   beginHotSeatHandoff(hotSeat: NonNullable<GameState['hotSeat']>, completesRound: boolean): Promise<void>;
   enterViewerTurn(nextSlotId: string): void;
   closePanelsForHandoff(): void;
