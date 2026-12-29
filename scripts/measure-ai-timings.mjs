@@ -294,13 +294,18 @@ async function runSingleTarget(target, cacheState, iteration) {
   if (target === 'playability') {
     const result = await runAdmittedSingleVitest(
       'ai-timings-playability',
-      ['tests/simulation/ai-playability.test.ts', '--testTimeout=120000', '--hookTimeout=120000'],
+      [
+        'tests/simulation/ai-playability.test.ts',
+        '--experimental.fsModuleCache',
+        '--testTimeout=120000',
+        '--hookTimeout=120000',
+      ],
       { VITEST_MAX_WORKERS: '1' },
     );
     return {
       iteration,
       cacheState,
-      workerConfig: 'maxWorkers=1 (pool=threads)',
+      workerConfig: 'maxWorkers=1 (pool=threads, --experimental.fsModuleCache)',
       pressureBefore,
       pressureAfter: hostPressureSnapshot(),
       breakdown: result.breakdown,
