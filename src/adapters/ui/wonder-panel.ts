@@ -67,6 +67,9 @@ export function createWonderPanel(
   cityId: string,
   callbacks: WonderPanelCallbacks,
 ): HTMLElement {
+  container.querySelector('#wonder-panel')?.remove();
+  document.getElementById('wonder-panel')?.remove();
+
   const panel = document.createElement('div');
   panel.id = 'wonder-panel';
   panel.setAttribute('role', 'dialog');
@@ -83,16 +86,26 @@ export function createWonderPanel(
     'padding:clamp(12px,2vw,24px)',
     'padding-bottom:80px',
   ].join(';');
+  type WonderPanelState = 'active' | 'closed';
+  let panelState: WonderPanelState = 'active';
+  let wasConnected = false;
+  const isMounted = (): boolean => (wasConnected ? panel.isConnected : container.contains(panel));
+  const closePanel = (): void => {
+    if (panelState !== 'active' || !isMounted()) return;
+    panelState = 'closed';
+    callbacks.onClose();
+  };
   panel.addEventListener('keydown', event => {
     if (event.key === 'Escape') {
+      if (panelState !== 'active' || !isMounted()) return;
       event.preventDefault();
       event.stopPropagation();
-      callbacks.onClose();
+      closePanel();
     }
   });
   const pendingStarts = new Set<string>();
   const startOnce: StartWonderAction = wonderId => {
-    if (pendingStarts.has(wonderId)) return;
+    if (panelState !== 'active' || !isMounted() || pendingStarts.has(wonderId)) return;
     pendingStarts.add(wonderId);
     for (const button of panel.querySelectorAll<HTMLButtonElement>('[data-wonder-start-target]')) {
       if (button.dataset.wonderStartTarget === wonderId) setButtonDisabled(button, true);
@@ -116,7 +129,7 @@ export function createWonderPanel(
 
   const topClose = createGameButton('Close', 'ghost');
   topClose.dataset.wonderPanelClose = 'top';
-  topClose.addEventListener('click', () => callbacks.onClose());
+  topClose.addEventListener('click', closePanel);
   header.appendChild(topClose);
   shell.appendChild(header);
 
@@ -174,10 +187,11 @@ export function createWonderPanel(
 
   const bottomClose = createGameButton('Close', 'ghost');
   bottomClose.dataset.wonderPanelClose = 'bottom';
-  bottomClose.addEventListener('click', () => callbacks.onClose());
+  bottomClose.addEventListener('click', closePanel);
   shell.appendChild(bottomClose);
 
   container.appendChild(panel);
+  wasConnected = panel.isConnected;
   topClose.focus();
   return panel;
 }

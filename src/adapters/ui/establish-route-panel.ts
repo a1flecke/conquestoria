@@ -57,6 +57,7 @@ export function openEstablishRoutePanel(
   onEstablish: EstablishRouteHandler,
 ): void {
   container.querySelector('#establish-route-panel')?.remove();
+  document.getElementById('establish-route-panel')?.remove();
 
   const unit = state.units[caravanUnitId];
   if (!unit) return;
@@ -67,6 +68,11 @@ export function openEstablishRoutePanel(
   const panel = document.createElement('div');
   panel.id = 'establish-route-panel';
   panel.style.cssText = 'position:absolute;bottom:0;left:0;right:0;z-index:50;background:#171923;color:#f5f1e8;border-top:1px solid rgba(255,255,255,0.15);padding:16px;max-height:70vh;overflow-y:auto;';
+  type RouteChooserState = 'active' | 'resolved';
+  let chooserState: RouteChooserState = 'active';
+  let wasConnected = false;
+  const isMounted = (): boolean => (wasConnected ? panel.isConnected : container.contains(panel));
+  const isActive = (): boolean => chooserState === 'active' && isMounted();
 
   const header = document.createElement('div');
   header.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;';
@@ -137,6 +143,7 @@ export function openEstablishRoutePanel(
   }
 
   function selectDestination(cityId: string): void {
+    if (!isActive()) return;
     if (selectedCityId !== cityId) procurementOrders.length = 0;
     selectedCityId = cityId;
     panel.querySelectorAll('.route-row-selected').forEach(el => {
@@ -559,6 +566,7 @@ export function openEstablishRoutePanel(
       button.disabled = !available;
       button.title = available ? mode.description : 'No entitled destination supports this purpose yet.';
       button.addEventListener('click', () => {
+        if (!isActive()) return;
         selectedMode = mode.id;
         renderModes();
         renderDestinations();
@@ -594,6 +602,7 @@ export function openEstablishRoutePanel(
       );
       button.dataset.originCityId = origin.cityId;
       button.addEventListener('click', () => {
+        if (!isActive()) return;
         selectedOriginCityId = origin.cityId;
         originRow.querySelectorAll('button').forEach(el => {
           el.setAttribute('aria-pressed', String((el as HTMLElement).dataset.originCityId === origin.cityId));
@@ -613,10 +622,8 @@ export function openEstablishRoutePanel(
     renderDestinations();
   }
 
-  type RouteChooserState = 'active' | 'resolved';
-  let chooserState: RouteChooserState = 'active';
   const dismiss = (): boolean => {
-    if (chooserState !== 'active') return false;
+    if (!isActive()) return false;
     chooserState = 'resolved';
     panel.remove();
     return true;
@@ -625,7 +632,7 @@ export function openEstablishRoutePanel(
     dismiss();
   });
   confirmBtn.addEventListener('click', () => {
-    if (chooserState !== 'active' || !selectedCityId || !selectedOriginCityId) return;
+    if (!isActive() || !selectedCityId || !selectedOriginCityId) return;
     const destination = state.cities[selectedCityId];
     const orders = procurementOrders.filter(order => order.targetQuantity > 0);
     const draft: RouteProcurementDraft | undefined = destination
@@ -650,4 +657,5 @@ export function openEstablishRoutePanel(
 
   markModal(panel, { cancel: cancelBtn, initialFocus: closeBtn });
   container.appendChild(panel);
+  wasConnected = panel.isConnected;
 }

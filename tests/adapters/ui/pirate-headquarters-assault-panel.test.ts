@@ -50,4 +50,41 @@ describe('pirate headquarters assault panel', () => {
     secondCancel.click();
     expect(onSecondCancel).toHaveBeenCalledOnce();
   });
+
+  it('deduplicates document-wide and ignores retained clicks after removal or replacement', () => {
+    const firstContainer = document.createElement('div');
+    const secondContainer = document.createElement('div');
+    document.body.append(firstContainer, secondContainer);
+    try {
+      const staleConfirm = vi.fn();
+      const staleCancel = vi.fn();
+      const pending = {
+        factionId: 'pirate-1', unitId: 'ship-1',
+        preview: {
+          available: true, reason: null, damageToHeadquarters: 35, counterfireDamage: 12,
+          integrityBefore: 60, integrityAfter: 25, bounty: 60, destroysHeadquarters: false,
+        },
+      } as any;
+      const first = createPirateHeadquartersAssaultPanel(firstContainer, pending, {
+        onConfirm: staleConfirm,
+        onCancel: staleCancel,
+      });
+      const staleConfirmBtn = first.querySelector<HTMLButtonElement>('[data-action="confirm-pirate-assault"]')!;
+      const staleCancelBtn = first.querySelector<HTMLButtonElement>('[aria-label="Cancel pirate assault"]')!;
+
+      createPirateHeadquartersAssaultPanel(secondContainer, pending, {
+        onConfirm: vi.fn(),
+        onCancel: vi.fn(),
+      });
+
+      expect(document.querySelectorAll('#pirate-headquarters-assault-panel')).toHaveLength(1);
+      staleConfirmBtn.click();
+      staleCancelBtn.click();
+      expect(staleConfirm).not.toHaveBeenCalled();
+      expect(staleCancel).not.toHaveBeenCalled();
+    } finally {
+      firstContainer.remove();
+      secondContainer.remove();
+    }
+  });
 });
