@@ -63,12 +63,18 @@ hvl_pid_is_live() {
 hvl_job_tree_pids() {
   # TOTAL (#1403): a transient `ps` failure under load must read as "no descendants", not abort a cancel path.
   hvl_snapshot="$(ps -eo pid=,ppid= 2>/dev/null || true)"
+  # An agent sandbox on macOS refuses to run `ps` at all (it is setuid), which used to read as "no descendants": a cancel
+  # signalled the top pid and orphaned the rest. `pgrep -P` answers the same question, by parent pid, without setuid.
   hvl_tree_result="$1"
   hvl_tree_frontier="$1"
   while [ -n "$hvl_tree_frontier" ]; do
     hvl_tree_next=""
     for hvl_tree_p in $hvl_tree_frontier; do
-      hvl_tree_kids="$(printf '%s\n' "$hvl_snapshot" | awk -v p="$hvl_tree_p" '$2==p{print $1}')"
+      if [ -n "$hvl_snapshot" ]; then
+        hvl_tree_kids="$(printf '%s\n' "$hvl_snapshot" | awk -v p="$hvl_tree_p" '$2==p{print $1}')"
+      else
+        hvl_tree_kids="$(pgrep -P "$hvl_tree_p" 2>/dev/null || true)"
+      fi
       for hvl_tree_k in $hvl_tree_kids; do
         case " $hvl_tree_result " in
           *" $hvl_tree_k "*) ;;
@@ -82,6 +88,24 @@ hvl_job_tree_pids() {
     hvl_tree_frontier="$hvl_tree_next"
   done
   printf '%s\n' "$hvl_tree_result"
+}
+
+# hvl_can_list_processes: 0 when hvl_job_tree_pids can really see descendants here (through `ps` or `pgrep`). A caller about
+# to report "stopped" must ask: with neither, a tree of one pid means "unknown", not "no children".
+hvl_can_list_processes() {
+  [ -n "$(ps -eo pid=,ppid= 2>/dev/null || true)" ] || pgrep -f . >/dev/null 2>&1
+}
+
+# hvl_job_pid_runs <pid> <ERE>: 0 when that recorded pid's command line matches. It verifies one known pid (pid reuse);
+# it never selects a process by name.
+hvl_job_pid_runs() {
+  hvl_job_pid_is_live "$1" || return 1
+  hvl_runs_cmd="$(ps -o command= -p "$1" 2>/dev/null || true)"
+  if [ -n "$hvl_runs_cmd" ]; then
+    printf '%s\n' "$hvl_runs_cmd" | grep -Eq -- "$2"
+  else
+    pgrep -f -- "$2" 2>/dev/null | grep -qx -- "$1"
+  fi
 }
 
 hvl_job_pid_is_live() {

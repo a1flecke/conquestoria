@@ -29,6 +29,7 @@
 2 dev-dispatcher.test.sh
 3 dev-server-lifecycle.test.sh
 15 dev-server.test.sh
+15 dev-server-whole-tree.test.sh
 2 docs-lifecycle.test.sh
 1 edit-check-on-stop.test.sh
 1 edit-check-selection.test.sh

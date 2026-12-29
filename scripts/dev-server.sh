@@ -25,6 +25,7 @@
 #   DEV_SERVER_REGISTRY        registry directory (default: <host scope dir>/dev-servers)
 #   DEV_SERVER_TTL_SECONDS     maximum lifetime of a server (default 7200)
 #   DEV_SERVER_POLL_SECONDS    supervisor check interval (default 10)
+#   DEV_SERVER_TERM_WAIT_SECONDS  how long a server may take to end on TERM before KILL (default 10)
 #   DEV_SERVER_COMMAND         command that runs the server in the worktree; `{port}` is replaced by the port
 #   DEV_SERVER_NO_WAIT=1       do not wait for the server to answer before returning from `start`
 #   DEV_SERVER_PORT_BASE       first port of the range (default 5200); the range is 700 ports wide
@@ -37,6 +38,7 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 TTL_DEFAULT=7200
 POLL="${DEV_SERVER_POLL_SECONDS:-10}"
+TERM_WAIT="${DEV_SERVER_TERM_WAIT_SECONDS:-10}"
 PORT_BASE="${DEV_SERVER_PORT_BASE:-5200}"
 PORT_SPAN=700
 APP_PATH='/conquestoria/'
@@ -111,8 +113,14 @@ port_recorded() {
 
 # A recorded supervisor is trusted only if the pid is live AND its command line is this script (guards pid reuse).
 supervisor_is_ours() {
-  hvl_job_pid_is_live "$1" || return 1
-  ps -o command= -p "$1" 2>/dev/null | grep -q 'dev-server\.sh'
+  hvl_job_pid_runs "$1" 'dev-server\.sh'
+}
+
+# Stopping a server means stopping its whole tree (sh -> yarn -> vite). Where processes cannot be listed only the top pid
+# is visible, so stopping it would orphan the server while its record, the one way to find it again, is deleted.
+require_process_listing() {
+  hvl_can_list_processes \
+    || die "cannot list processes here (a sandbox?), so $1. Run this command outside the sandbox."
 }
 
 stop_tree() {
@@ -120,15 +128,16 @@ stop_tree() {
   pids="$(hvl_job_tree_pids "$root_pid")"
   for p in $pids; do kill -TERM "$p" 2>/dev/null || true; done
   i=0
-  while [ "$i" -lt 20 ]; do
+  while [ "$i" -lt $((TERM_WAIT * 2)) ]; do
     alive=0
     for p in $pids; do hvl_job_pid_is_live "$p" && alive=1; done
     [ "$alive" -eq 0 ] && return 0
     sleep 0.5
     i=$((i + 1))
   done
-  # Escalate against the same explicit pid set (plus anything it spawned meanwhile), never a name or a group.
-  for p in $(hvl_job_tree_pids "$root_pid"); do kill -KILL "$p" 2>/dev/null || true; done
+  # Escalate against the same explicit pid set (plus anything it spawned meanwhile), never a name or a group. The first set
+  # matters: once the root has exited its surviving children are reparented, and a fresh walk no longer finds them.
+  for p in $pids $(hvl_job_tree_pids "$root_pid"); do kill -KILL "$p" 2>/dev/null || true; done
 }
 
 age_of() { now="$(hvl_now)"; echo $(( ${now:-$1} - $1 )); }
@@ -159,7 +168,8 @@ supervise() {
 
   cleanup() {
     stop_tree "$child"
-    rm -rf "$rec_dir"
+    # Only its own record: after a stop that missed this supervisor, a newer server may already own the directory.
+    if [ "$(rec_get "$record" pid)" = "$$" ]; then rm -rf "$rec_dir"; fi
   }
   trap 'cleanup; exit 0' TERM INT HUP
 
@@ -194,6 +204,7 @@ cmd_start() {
 
   if [ -f "$record" ]; then
     rp="$(rec_get "$record" pid)"
+    require_process_listing "it is unknown whether this worktree's recorded server is still running"
     if supervisor_is_ours "$rp"; then
       port="$(rec_get "$record" port)"
       echo "dev-server: already serving this worktree"
@@ -203,6 +214,7 @@ cmd_start() {
     rm -rf "$rec_dir"   # a dead supervisor's leftover
   fi
 
+  require_process_listing 'a server started now could not be stopped again'
   ttl="${DEV_SERVER_TTL_SECONDS:-$TTL_DEFAULT}"
   case "$ttl" in ''|*[!0-9]*) die "DEV_SERVER_TTL_SECONDS must be a whole number of seconds" ;; esac
   port="$(pick_port "$wt")"
@@ -230,7 +242,11 @@ cmd_start() {
       sleep 0.5
       i=$((i + 1))
     done
-    [ "$i" -lt 120 ] || { cmd_stop >/dev/null 2>&1 || true; die "the server did not answer within 60s (see $log); stopped it"; }
+    if [ "$i" -ge 120 ]; then
+      tail -n 20 "$log" >&2 2>/dev/null || true   # stopping deletes the log
+      if (cmd_stop --quiet); then die "the server did not answer within 60s; stopped it"; fi
+      die "the server did not answer within 60s and could not be stopped (see $log)"
+    fi
   fi
   echo "dev-server: started"
   print_where "$wt" "$port"
@@ -255,6 +271,7 @@ cmd_stop() {
     return 0
   fi
   [ "$(rec_get "$record" worktree)" = "$wt" ] || die "record does not belong to this worktree; refusing"
+  require_process_listing 'the server was not stopped and its record is kept'
   rp="$(rec_get "$record" pid)"
   if supervisor_is_ours "$rp"; then
     # The supervisor's own trap stops the server and removes the record; only then escalate.
@@ -277,7 +294,8 @@ cmd_status() {
     found=1
     rp="$(rec_get "$rec" pid)"; port="$(rec_get "$rec" port)"; wt="$(rec_get "$rec" worktree)"
     br="$(rec_get "$rec" branch)"; st="$(rec_get "$rec" started)"; ttl="$(rec_get "$rec" ttl)"
-    if ! supervisor_is_ours "$rp"; then state=DEAD
+    if ! hvl_can_list_processes; then state=UNKNOWN
+    elif ! supervisor_is_ours "$rp"; then state=DEAD
     elif [ ! -d "$wt" ]; then state=ORPHAN
     elif [ "$(age_of "$st")" -ge "$ttl" ]; then state=EXPIRED
     else state=LIVE; fi
@@ -288,6 +306,7 @@ cmd_status() {
 }
 
 cmd_reap() {
+  require_process_listing 'no server was reaped'
   reg="$(registry_dir)"
   reaped=0
   for rec in "$reg"/*/record; do
