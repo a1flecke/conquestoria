@@ -29,8 +29,8 @@ function classifyCanonicalKey(key: string): CanonicalKeyClass {
     return { rank: 1, q: Number(hex[1]), r: Number(hex[2]) };
   }
   const entity = CANONICAL_ENTITY_ID_KEY.exec(key);
-  if (entity) {
-    return { rank: 2, prefix: entity[1]!, num: Number(entity[2]) };
+  if (entity && entity[1] !== undefined && entity[2] !== undefined) {
+    return { rank: 2, prefix: entity[1], num: Number(entity[2]) };
   }
   return { rank: 3, raw: key };
 }
