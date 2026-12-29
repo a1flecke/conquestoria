@@ -256,4 +256,64 @@ describe('selection-commands-unit-actions onPillage (#1755 P1)', () => {
     modalCallbacks.onCancel();
     expect(selectUnit).not.toHaveBeenCalled();
   });
+
+  it('aborts onPillage when playthroughId changes while window.confirm is open and ignores foreign units in onChoosePromotion and air cancels', async () => {
+    const { createAirCommands } = await import('@/application/controllers/selection-commands-air');
+    const { state: baseState, minorCivId, tileKey } = makeMinorCivPillageFixture('pillage-stale-confirm');
+    const state = { ...baseState, playthroughId: 'pillage-run-1' };
+    const { session, commands } = setupPillageController(state);
+
+    vi.spyOn(window, 'confirm').mockImplementation(() => {
+      session.commit({ ...session.getState(), playthroughId: 'pillage-run-2' });
+      return true;
+    });
+
+    commands.onPillage!('u-pillager');
+
+    const after = session.getState();
+    expect(fixtureValue(after.civilizations.player).diplomacy.atWarWith).not.toContain(minorCivId);
+    expect(after.map.tiles[tileKey]!.improvement).toBe('farm');
+    expect(after.units['u-pillager']!.hasActed).toBe(false);
+
+    // onChoosePromotion ignores foreign units
+    const enemyUnit = Object.values(after.units).find(u => u.owner !== after.currentPlayer)!;
+    const beforePromo = session.getState();
+    commands.onChoosePromotion!(enemyUnit.id, 'shock' as never);
+    expect(session.getState()).toBe(beforePromo);
+
+    // onCancelParadrop and onCancelAirAssault ignore foreign units
+    const setPendingIntent = vi.fn();
+    const selectUnit = vi.fn();
+    const airCommands = createAirCommands(
+      {
+        session,
+        selection: {
+          getPendingIntent: () => ({ kind: 'paradrop' as const, unitId: enemyUnit.id }),
+          setPendingIntent,
+        },
+        showNotification: vi.fn(),
+      } as unknown as SelectionCommonDeps,
+      { selectUnit } as unknown as SelectionCore,
+      { unitId: enemyUnit.id },
+    );
+    airCommands.onCancelParadrop!(enemyUnit.id);
+    expect(setPendingIntent).not.toHaveBeenCalled();
+    expect(selectUnit).not.toHaveBeenCalled();
+
+    const airAssaultCommands = createAirCommands(
+      {
+        session,
+        selection: {
+          getPendingIntent: () => ({ kind: 'air-assault' as const, unitId: enemyUnit.id }),
+          setPendingIntent,
+        },
+        showNotification: vi.fn(),
+      } as unknown as SelectionCommonDeps,
+      { selectUnit } as unknown as SelectionCore,
+      { unitId: enemyUnit.id },
+    );
+    airAssaultCommands.onCancelAirAssault!(enemyUnit.id);
+    expect(setPendingIntent).not.toHaveBeenCalled();
+    expect(selectUnit).not.toHaveBeenCalled();
+  });
 });

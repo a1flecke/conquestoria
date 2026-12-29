@@ -106,6 +106,7 @@ export class TouchHandler {
     this.windowTarget?.removeEventListener('blur', this.onWindowBlur);
     this.documentTarget.removeEventListener('visibilitychange', this.onVisibilityChange);
     this.transition(IDLE_TOUCH_GESTURE);
+    this.pinchListeners.clear();
   }
 
   private onWindowBlur = (): void => {
@@ -119,6 +120,10 @@ export class TouchHandler {
   };
 
   private onTouchStart = (e: TouchEvent): void => {
+    if (!this.canInteract()) {
+      this.transition(IDLE_TOUCH_GESTURE);
+      return;
+    }
     e.preventDefault();
 
     if (e.touches.length === 1) {
@@ -149,6 +154,10 @@ export class TouchHandler {
   };
 
   private onTouchMove = (e: TouchEvent): void => {
+    if (!this.canInteract()) {
+      this.transition(IDLE_TOUCH_GESTURE);
+      return;
+    }
     e.preventDefault();
 
     if (e.touches.length === 1) {

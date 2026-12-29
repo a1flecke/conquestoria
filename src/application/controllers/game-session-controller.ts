@@ -157,6 +157,7 @@ export interface GameSessionControllerDeps {
 export function createGameSessionController(deps: GameSessionControllerDeps): GameSessionController {
   const views = deps.panelViews.shell;
   let inputInitialized = false;
+  let pauseMenuGeneration = 0;
   let projectScenarioProgress: GameSessionController['getVictoryProgressSection'] | undefined;
   const outlinerState: {
     outliner: GameShellOutliner | undefined;
@@ -220,33 +221,59 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
           deps.openCityPanelForCity?.(requireIndex(state.cities, cityId));
         }
       },
-      onSelectOutlinerUnit: (unitId, position) => {
+      onSelectOutlinerUnit: (unitId) => {
+        const state = deps.session.getState();
+        const unit = state.units[unitId];
+        if (!unit || unit.owner !== state.currentPlayer) return;
         deps.selectionController.selectUnit(unitId);
-        deps.renderLoop.camera.centerOn(position);
+        deps.renderLoop.camera.centerOn(unit.position);
       },
       onOutlinerReady: outliner => {
         outlinerState.outliner = outliner;
       },
       onMapInsetsChange: (bottom, right) => deps.hud.setMapViewportInsets(bottom, right),
       onOpenMenu: () => {
+        const openingState = deps.session.getState();
+        const menuGeneration = ++pauseMenuGeneration;
+        const openingViewerId = openingState.currentPlayer;
+        const openingPlaythroughId = openingState.playthroughId;
+        const isPauseMenuCurrent = (): boolean => {
+          if (pauseMenuGeneration !== menuGeneration) return false;
+          const live = deps.session.getStateIfPresent();
+          return Boolean(
+            live
+              && live.currentPlayer === openingViewerId
+              && live.playthroughId === openingPlaythroughId,
+          );
+        };
         views.pauseMenu(deps.uiLayer, {
           saveStorage: deps.saves,
-          turn: deps.session.getState().turn,
-          civName: requireMajorCiv(deps.session.getState().civilizations, deps.session.getState().currentPlayer, 'open menu').name,
+          turn: openingState.turn,
+          civName: requireMajorCiv(openingState.civilizations, openingViewerId, 'open menu').name,
           onResume: () => {},
           onSave: async (slotId, name) => {
+            if (!isPauseMenuCurrent()) return;
             await deps.saves.saveGame(slotId, name, deps.session.getState());
+            if (!isPauseMenuCurrent()) return;
             deps.showNotification('Game saved.', 'info');
           },
-          onNewGame: () => deps.campaignEntry.showGameModeSelection(),
-          autoSave: () => deps.saves.autoSave(deps.session.getState()),
+          onNewGame: () => {
+            if (!isPauseMenuCurrent()) return;
+            deps.campaignEntry.showGameModeSelection();
+          },
+          autoSave: async () => {
+            if (!isPauseMenuCurrent()) return;
+            await deps.saves.autoSave(deps.session.getState());
+          },
           saveHealth: {
             readJournal: () => deps.saves.readInvariantJournal(),
             clearJournal: () => deps.saves.clearInvariantJournal(),
           },
           onExportDiagnostics: deps.exportDiagnostics
             ? async () => {
+              if (!isPauseMenuCurrent()) return { status: 'cancelled' };
               const result = await deps.exportDiagnostics!();
+              if (!isPauseMenuCurrent()) return result;
               if (result.status === 'success') {
                 deps.showNotification('Diagnostics exported.', 'info');
               } else if (result.status === 'error') {
@@ -255,28 +282,34 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
               return result;
             }
             : undefined,
-          onOpenBestiary: () => deps.router.open('bestiary'),
-          opponentChallenge: resolveOpponentChallenge(deps.session.getState()),
-          pendingOpponentChallenge: deps.session.getState().pendingOpponentChallenge,
+          onOpenBestiary: () => {
+            if (!isPauseMenuCurrent()) return;
+            deps.router.open('bestiary');
+          },
+          opponentChallenge: resolveOpponentChallenge(openingState),
+          pendingOpponentChallenge: openingState.pendingOpponentChallenge,
           onOpponentChallengeChange: (challenge) => {
+            if (!isPauseMenuCurrent()) return;
             deps.session.commit(setPendingOpponentChallenge(deps.session.getState(), challenge));
           },
-          personalChallenge: resolveChallengeForCiv(deps.session.getState(), deps.session.getState().currentPlayer),
-          pendingPersonalChallenge: deps.session.getState().civilizations[deps.session.getState().currentPlayer]?.pendingChallenge,
+          personalChallenge: resolveChallengeForCiv(openingState, openingViewerId),
+          pendingPersonalChallenge: openingState.civilizations[openingViewerId]?.pendingChallenge,
           onPersonalChallengeChange: (challenge) => {
-            deps.session.commit(setPendingChallengeForCiv(deps.session.getState(), deps.session.getState().currentPlayer, challenge));
+            if (!isPauseMenuCurrent()) return;
+            deps.session.commit(setPendingChallengeForCiv(deps.session.getState(), openingViewerId, challenge));
           },
           // Spec 3: per-channel audio settings
           audioSettings: {
             masterVolume:   deps.userSettingsStore.getMasterVolume(),   // tracked in memory across menu reopens
-            musicVolume:    deps.session.getState().settings.musicVolume,
-            sfxVolume:      deps.session.getState().settings.sfxVolume,
-            stingerVolume:  deps.session.getState().settings.stingerVolume  ?? 1.0,
-            musicEnabled:   deps.session.getState().settings.musicEnabled,
-            soundEnabled:   deps.session.getState().settings.soundEnabled,
-            stingerEnabled: deps.session.getState().settings.stingerEnabled ?? true,
+            musicVolume:    openingState.settings.musicVolume,
+            sfxVolume:      openingState.settings.sfxVolume,
+            stingerVolume:  openingState.settings.stingerVolume  ?? 1.0,
+            musicEnabled:   openingState.settings.musicEnabled,
+            soundEnabled:   openingState.settings.soundEnabled,
+            stingerEnabled: openingState.settings.stingerEnabled ?? true,
           },
           onAudioSettingChange: (key, value) => {
+            if (!isPauseMenuCurrent()) return;
             // Apply to audio system immediately — no restart needed
             switch (key) {
               case 'masterVolume':
@@ -299,8 +332,9 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
             }));
           },
           // #544 MR2: end-turn supply-warning delivery filter
-          supplyWarningPreference: deps.session.getState().settings.supplyWarningPreference ?? 'all',
+          supplyWarningPreference: openingState.settings.supplyWarningPreference ?? 'all',
           onChangeSupplyWarningPreference: (preference) => {
+            if (!isPauseMenuCurrent()) return;
             const state = deps.session.getState();
             deps.session.commit({
               ...state,
@@ -308,8 +342,9 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
             });
           },
           // #545 MR7: mid-game superweapons toggle
-          superweaponsPreference: resolveSuperweaponsFlag(deps.session.getState().settings),
+          superweaponsPreference: resolveSuperweaponsFlag(openingState.settings),
           onChangeSuperweaponsPreference: (preference) => {
+            if (!isPauseMenuCurrent()) return;
             const state = deps.session.getState();
             // Publishes: the HUD's strategic-arsenal button is gated on this flag (#1015).
             deps.session.commit({
@@ -394,7 +429,8 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
         | { readonly kind: 'failed-hidden'; readonly playthroughId: string | undefined };
       let backgroundSave: BackgroundSaveState = { kind: 'idle' };
       const saveInBackground = (reason: 'hidden' | 'pagehide'): void => {
-        const state = deps.session.getState();
+        const state = deps.session.getStateIfPresent();
+        if (!state) return;
         if (backgroundSave.kind === 'requested' && backgroundSave.state === state) return;
         backgroundSave = { kind: 'requested', state };
         deps.saves.autoSave(state).catch((error: unknown) => {
@@ -412,7 +448,8 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
         } else if (backgroundSave.kind === 'failed-hidden') {
           const failedPlaythroughId = backgroundSave.playthroughId;
           backgroundSave = { kind: 'idle' };
-          if (failedPlaythroughId === deps.session.getState().playthroughId) {
+          const liveState = deps.session.getStateIfPresent();
+          if (liveState && failedPlaythroughId === liveState.playthroughId) {
             deps.showNotification('Progress could not be saved while the game was in the background. Save your game from the menu.', 'warning');
           }
         }

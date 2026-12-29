@@ -61,7 +61,10 @@ export function createUnitActionCommands(
       const state = session.getState();
       const offer = getPillagePreview(state, uid);
       if (!offer.ok || offer.unit.owner !== state.currentPlayer) return;
-      const { tile, gold: goldPreview, improvement } = offer;
+      const { gold: goldPreview, improvement } = offer;
+      const openingViewerId = state.currentPlayer;
+      const openingTurn = state.turn;
+      const openingPlaythroughId = state.playthroughId;
       const targetLabel = improvement ? getImprovementDisplayName(improvement) : 'the road';
       const warWarning = !offer.requiresWar
         ? ''
@@ -71,8 +74,19 @@ export function createUnitActionCommands(
         : `Pillage ${targetLabel}?\n\nUnit heals +25 HP.`) + warWarning;
       if (!window.confirm(preview)) return;
 
-      if (offer.requiresWar && tile.owner) {
-        deps.ensurePlayerWarState(tile.owner);
+      const liveState = session.getState();
+      if (
+        liveState.currentPlayer !== openingViewerId
+        || liveState.turn !== openingTurn
+        || liveState.playthroughId !== openingPlaythroughId
+      ) {
+        return;
+      }
+      const liveOffer = getPillagePreview(liveState, uid);
+      if (!liveOffer.ok || liveOffer.unit.owner !== liveState.currentPlayer) return;
+
+      if (liveOffer.requiresWar && liveOffer.tile.owner) {
+        deps.ensurePlayerWarState(liveOffer.tile.owner);
       }
 
       const result = applyPillageToState(session.getState(), uid);
@@ -111,7 +125,10 @@ export function createUnitActionCommands(
       }
     },
     onChoosePromotion: (uid, promotionId) => {
-      const chosen = applyUnitPromotion(session.getState(), uid, promotionId);
+      const state = session.getState();
+      const unit = state.units[uid];
+      if (!unit || unit.owner !== state.currentPlayer) return;
+      const chosen = applyUnitPromotion(state, uid, promotionId);
       if (!chosen.ok) return;
       session.commit(chosen.state);
       deps.saves.autoSave(session.getState()).catch(() => {});

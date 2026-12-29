@@ -379,4 +379,28 @@ describe('TouchHandler pinch transitions', () => {
     expect(camera.zooms).toHaveLength(0);
     th.destroy();
   });
+
+  it('ignores touchstart while blocked and aborts an active pan or pinch when canInteract turns false mid-gesture', () => {
+    const canvas = document.createElement('canvas');
+    const camera = makeSpyCamera();
+    let allowed = false;
+    const th = new TouchHandler(canvas, camera, noopCallbacks, { canInteract: () => allowed });
+    const a = touchAt(100, 100);
+    const b = touchAt(200, 100);
+
+    dispatchTouch(canvas, 'touchstart', { touches: [a, b], changedTouches: [a, b], timeStamp: 100 });
+    expect(th.isPinching).toBe(false);
+
+    allowed = true;
+    dispatchTouch(canvas, 'touchstart', { touches: [a], changedTouches: [a], timeStamp: 150 });
+    dispatchTouch(canvas, 'touchstart', { touches: [a, b], changedTouches: [b], timeStamp: 170 });
+    expect(th.isPinching).toBe(true);
+
+    allowed = false;
+    dispatchTouch(canvas, 'touchmove', { touches: [touchAt(80, 100), touchAt(220, 100)], changedTouches: [], timeStamp: 190 });
+    expect(th.isPinching).toBe(false);
+    expect(camera.pans).toHaveLength(0);
+    expect(camera.zooms).toHaveLength(0);
+    th.destroy();
+  });
 });

@@ -74,14 +74,19 @@ export class MouseHandler {
   };
 
   private onMouseDown = (e: MouseEvent): void => {
-    if (e.button === 0 && this.canInteract()) {
-      const pos: MousePoint = { x: e.clientX, y: e.clientY };
-      this.gesture = { kind: 'pressed', downPos: pos, lastPos: pos };
+    if (e.button !== 0) {
+      return;
     }
+    if (!this.canInteract()) {
+      this.gesture = IDLE_MOUSE_GESTURE;
+      return;
+    }
+    const pos: MousePoint = { x: e.clientX, y: e.clientY };
+    this.gesture = { kind: 'pressed', downPos: pos, lastPos: pos };
   };
 
   private onMouseMove = (e: MouseEvent): void => {
-    if (!(e.buttons & 1)) {
+    if (!(e.buttons & 1) || !this.canInteract()) {
       this.gesture = IDLE_MOUSE_GESTURE;
       return;
     }
@@ -122,6 +127,9 @@ export class MouseHandler {
   };
 
   private onWheel = (e: WheelEvent): void => {
+    if (!this.canInteract()) {
+      return;
+    }
     e.preventDefault();
     this.camera.smoothZoom(e.deltaY, e.clientX, e.clientY);
   };

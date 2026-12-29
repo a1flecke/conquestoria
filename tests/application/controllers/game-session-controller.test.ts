@@ -242,6 +242,38 @@ describe('GameSessionController', () => {
       expect(saveManager.clearInvariantJournal).toHaveBeenCalledTimes(1);
       expect(published).toHaveLength(0);
     });
+
+    it('ignores stale pause-menu callbacks after playthroughId changes and ignores foreign outliner unit selection', () => {
+      const state = { ...makeFixture(), playthroughId: 'pause-run-1' };
+      let capturedOutlinerUnitSelect: ((unitId: string, pos: { q: number; r: number }) => void) | undefined;
+      const deps = baseDeps(state, {
+        panelViews: {
+          ...panelViews,
+          shell: {
+            ...panelViews.shell,
+            gameShell: (layer, opts) => {
+              capturedOutlinerUnitSelect = opts.onSelectOutlinerUnit;
+              return panelViews.shell.gameShell(layer, opts);
+            },
+          },
+        },
+      });
+      const gameSession = createGameSessionController(deps);
+      gameSession.createUI();
+      (document.getElementById('btn-pause-menu') as HTMLButtonElement).click();
+
+      const superweaponsOff = document.querySelector<HTMLButtonElement>('[data-superweapons-option="off"]')!;
+      const next = { ...deps.session.getState(), playthroughId: 'pause-run-2' };
+      deps.session.commit(next);
+
+      superweaponsOff.click();
+      expect(deps.session.getState()).toBe(next);
+
+      const enemyUnit = Object.values(next.units).find(u => u.owner !== next.currentPlayer)!;
+      capturedOutlinerUnitSelect!(enemyUnit.id, enemyUnit.position);
+      expect(deps.selectionController.selectUnit).not.toHaveBeenCalled();
+      expect(deps.renderLoop.camera.centerOn).not.toHaveBeenCalled();
+    });
   });
 
   describe('startGame', () => {
