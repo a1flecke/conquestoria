@@ -1,12 +1,12 @@
 import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, it } from 'vitest';
-import type { WonderDiscoveryRevealItem } from '@/systems/wonder-discovery-reveal';
-import type { LegendaryWonderCompletionCeremonyItem } from '@/systems/legendary-wonder-completion-presentation';
+import type { WonderDiscoveryRevealItem } from '@/application/view-models/wonders/wonder-discovery-reveal';
+import type { LegendaryWonderCompletionCeremonyItem } from '@/application/view-models/wonders/legendary-wonder-completion-presentation';
 import type { EventChainConclusionMomentItem } from '@/systems/event-chain-presentation';
 import type { GeneralRetirementMomentItem } from '@/systems/great-general-presentation';
 import type { GrandContestMedalMomentItem } from '@/systems/grand-contest-presentation';
-import { getWonderVisualDefinition } from '@/systems/wonder-visual-catalog';
+import { getWonderVisualDefinition } from '@/application/view-models/wonders/wonder-visual-catalog';
 import { createPanelHost } from '@/application/panel-host';
 import { createCeremonyCoordinator } from '@/application/controllers/ceremony-coordinator';
 import { panelViews } from '@/adapters/ui/panel-views';

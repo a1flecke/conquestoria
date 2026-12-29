@@ -1,4 +1,4 @@
-import type { LegendaryWonderCompletionCeremonyItem } from '@/systems/legendary-wonder-completion-presentation';
+import type { LegendaryWonderCompletionCeremonyItem } from '@/application/view-models/wonders/legendary-wonder-completion-presentation';
 import type { CeremonyPanelViews, LegendaryWonderCompletionCeremonyAction } from '@/application/panel-views-port';
 import { createBigMomentQueue, type BigMomentQueue } from '@/application/big-moment-queue';
 

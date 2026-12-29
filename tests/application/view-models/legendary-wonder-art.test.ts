@@ -7,7 +7,7 @@ import {
   LEGENDARY_WONDER_ART_IDS,
   getLegendaryWonderArtPath,
 } from '@/application/view-models/legendary-wonder-art';
-import { getLegendaryWonderLandmarkMetadataCatalog } from '@/systems/legendary-wonder-landmark-catalog';
+import { getLegendaryWonderLandmarkMetadataCatalog } from '@/application/view-models/wonders/legendary-wonder-landmark-catalog';
 
 const ROOT = resolve(__dirname, '../../..');
 const MAX_BYTES = 24 * 1024;

@@ -3,7 +3,7 @@ import { getLegendaryWonderDefinition } from '@/domain/production';
 import type {
   LegendaryWonderPresentationEntry,
   LegendaryWonderVisibleState,
-} from '@/systems/legendary-wonder-presentation';
+} from '@/application/view-models/wonders/legendary-wonder-presentation';
 import { createGameButton } from '@/adapters/ui/ui-kit';
 import { LEGENDARY_WONDER_ICON_SIZE_PX, createLegendaryWonderThumbnail } from '@/adapters/ui/legendary-wonder-icon';
 import { appendText } from './dom-text';

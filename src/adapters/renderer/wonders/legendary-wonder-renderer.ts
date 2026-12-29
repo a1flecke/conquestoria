@@ -1,7 +1,7 @@
 import { markTimeVaryingPaint, withAmbientBounds } from '../paint-clock';
 import { recordRenderOperation } from '../render-operations';
-import { getLegendaryWonderLandmarkMetadata } from '@/systems/legendary-wonder-landmark-catalog';
-import type { WonderVisualDefinition } from '@/systems/wonder-visual-catalog';
+import { getLegendaryWonderLandmarkMetadata } from '@/application/view-models/wonders/legendary-wonder-landmark-catalog';
+import type { WonderVisualDefinition } from '@/application/view-models/wonders/wonder-visual-catalog';
 import { resolveLegendaryWonderBespokeAsset } from '@/adapters/renderer/wonders/legendary-wonder-bespoke-assets';
 import { getLegendaryWonderArtImage } from '@/adapters/renderer/wonders/legendary-wonder-art-loader';
 import { assignLegendaryWonderSlots } from '@/adapters/renderer/wonders/legendary-wonder-slots';
@@ -14,7 +14,7 @@ import {
   LEGENDARY_LANDMARK_VARIANTS,
   type LegendaryWonderLandmarkMetadata,
   type LegendaryWonderLandmarkState,
-} from '@/systems/legendary-wonder-landmark-types';
+} from '@/application/view-models/wonders/legendary-wonder-landmark-types';
 
 export const CANVAS_LEGENDARY_LANDMARK_FAMILIES = LEGENDARY_LANDMARK_FAMILIES;
 export const CANVAS_LEGENDARY_LANDMARK_VARIANTS = LEGENDARY_LANDMARK_VARIANTS;

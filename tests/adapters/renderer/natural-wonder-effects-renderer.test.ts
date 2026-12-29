@@ -3,7 +3,7 @@ import {
   CANVAS_WONDER_SPECTACLE_PRIMITIVES,
   drawNaturalWonderSpectacleEffects,
 } from '@/adapters/renderer/wonders/natural-wonder-effects-renderer';
-import { getNaturalWonderSpectacleRecipes } from '@/systems/wonder-spectacle/presentation';
+import { getNaturalWonderSpectacleRecipes } from '@/application/view-models/wonders/spectacle/presentation';
 
 class MockCanvasContext {
   operations: string[] = [];

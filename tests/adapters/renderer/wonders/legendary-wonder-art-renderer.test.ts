@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { drawLegendaryWonderLandmarkGlyph } from '@/adapters/renderer/wonders/legendary-wonder-renderer';
 import { LEGENDARY_WONDER_ART_IDS } from '@/application/view-models/legendary-wonder-art';
-import { getLegendaryWonderLandmarkMetadata } from '@/systems/legendary-wonder-landmark-catalog';
-import type { LegendaryWonderLandmarkState } from '@/systems/legendary-wonder-landmark-types';
+import { getLegendaryWonderLandmarkMetadata } from '@/application/view-models/wonders/legendary-wonder-landmark-catalog';
+import type { LegendaryWonderLandmarkState } from '@/application/view-models/wonders/legendary-wonder-landmark-types';
 import { getLegendaryWonderArtImage } from '@/adapters/renderer/wonders/legendary-wonder-art-loader';
 
 vi.mock('@/adapters/renderer/wonders/legendary-wonder-art-loader', () => ({ getLegendaryWonderArtImage: vi.fn() }));

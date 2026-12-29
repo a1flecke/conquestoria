@@ -5,7 +5,7 @@ import {
   SVG_WONDER_SPECTACLE_PRIMITIVES,
   createWonderSpectacleVignette,
 } from '@/adapters/ui/wonder-spectacle-vignette';
-import { getNaturalWonderSpectacleRecipes } from '@/systems/wonder-spectacle/presentation';
+import { getNaturalWonderSpectacleRecipes } from '@/application/view-models/wonders/spectacle/presentation';
 
 describe('wonder spectacle vignette', () => {
   it('supports every primitive used by recipes', () => {

@@ -3,7 +3,7 @@ import { owned } from '../../../helpers/owned-state';
 import type { Draft } from '@/kernel/immutability';
 import { fixtureValue } from '../../../helpers/fixture-value';
 import type { City, } from '@/core/types';
-import type { LegendaryWonderPresentationEntry } from '@/systems/legendary-wonder-presentation';
+import type { LegendaryWonderPresentationEntry } from '@/application/view-models/wonders/legendary-wonder-presentation';
 import { makeLegendaryWonderFixture } from '../../../systems/helpers/legendary-wonder-fixture';
 
 class MockElement {

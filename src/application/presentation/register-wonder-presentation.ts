@@ -4,8 +4,8 @@
  * (#787 phase 6) instead of touching the move-settle defer flag directly.
  */
 import { getWonderDefinition } from '@/domain/world';
-import { buildWonderDiscoveryRevealItem } from '@/systems/wonder-discovery-reveal';
-import { buildLegendaryWonderCompletionCeremonyItem } from '@/systems/legendary-wonder-completion-presentation';
+import { buildWonderDiscoveryRevealItem } from '@/application/view-models/wonders/wonder-discovery-reveal';
+import { buildLegendaryWonderCompletionCeremonyItem } from '@/application/view-models/wonders/legendary-wonder-completion-presentation';
 import { routeLegendaryWonder } from '@/application/notification-routes/world-routes';
 import type { PresentationRegistrar } from '@/application/presentation/register-all';
 

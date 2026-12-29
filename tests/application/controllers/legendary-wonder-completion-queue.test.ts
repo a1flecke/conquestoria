@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
-import { getWonderVisualDefinition } from '@/systems/wonder-visual-catalog';
-import type { LegendaryWonderCompletionCeremonyItem } from '@/systems/legendary-wonder-completion-presentation';
+import { getWonderVisualDefinition } from '@/application/view-models/wonders/wonder-visual-catalog';
+import type { LegendaryWonderCompletionCeremonyItem } from '@/application/view-models/wonders/legendary-wonder-completion-presentation';
 import type { LegendaryWonderCompletionCeremonyAction } from '@/application/panel-views-port';
 import { createLegendaryWonderCompletionQueue } from '@/application/controllers/legendary-wonder-completion-queue';
 import { panelViews } from '@/adapters/ui/panel-views';

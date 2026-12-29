@@ -1,4 +1,4 @@
-import type { WonderVideoPreviewView } from '@/systems/wonder-codex/video-presentation';
+import type { WonderVideoPreviewView } from '@/application/view-models/wonders/codex/video-presentation';
 import { createGameButton } from '@/adapters/ui/ui-kit';
 
 export interface WonderVideoViewOptions {

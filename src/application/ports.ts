@@ -23,7 +23,7 @@ import type { Camera } from '@/application/view-models/camera';
 import type { HexHighlight } from '@/application/view-models/hex-highlight';
 import type { CityBadgeSlot, CityBadgeSlotLayout } from '@/application/view-models/city-badge-slots';
 import type { GeneralAbilityMoment } from '@/systems/great-general-ability-presentation';
-import type { WonderVisualDefinition } from '@/systems/wonder-visual-catalog';
+import type { WonderVisualDefinition } from '@/application/view-models/wonders/wonder-visual-catalog';
 
 /**
  * The single owner of game state.

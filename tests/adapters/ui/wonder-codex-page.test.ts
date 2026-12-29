@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { getWonderVisualDefinition } from '@/systems/wonder-visual-catalog';
-import type { WonderCodexPageViewModel } from '@/systems/wonder-codex/presentation';
-import type { WonderVideoPreviewView } from '@/systems/wonder-codex/video-presentation';
+import { getWonderVisualDefinition } from '@/application/view-models/wonders/wonder-visual-catalog';
+import type { WonderCodexPageViewModel } from '@/application/view-models/wonders/codex/presentation';
+import type { WonderVideoPreviewView } from '@/application/view-models/wonders/codex/video-presentation';
 import { createWonderCodexPage } from '@/adapters/ui/wonder-codex-page';
 
 function page(overrides: Partial<WonderCodexPageViewModel> = {}): WonderCodexPageViewModel {

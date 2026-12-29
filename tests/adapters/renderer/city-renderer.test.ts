@@ -12,7 +12,7 @@ import {
 import { createNewGame } from '@/engine/setup/game-state';
 import { foundCity } from '@/domain/cities/city-founding.commands';
 import { hexKey, hexToPixel } from '@/kernel/hex-utils';
-import { getLegendaryWonderMapEntries } from '@/systems/legendary-wonder-map-presentation';
+import { getLegendaryWonderMapEntries } from '@/application/view-models/wonders/legendary-wonder-map-presentation';
 import { makeBreakawayFixture } from '../../systems/helpers/breakaway-fixture';
 import { getWorldPressurePresentationForViewer } from '@/systems/world-pressure-presentation';
 import { CONTEST_TROPHY_RING } from '@/adapters/renderer/city-render-passes';

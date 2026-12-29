@@ -5,8 +5,8 @@ import { getProductionIconForItem } from '@/domain/production/production-labels.
 import { makeWonderPanelFixture } from './helpers/wonder-panel-fixture';
 
 // The chooser only lists the four best-ranked wonders, so pin which ones it offers: one with art, one without.
-vi.mock('@/systems/legendary-wonder-presentation', async importOriginal => {
-  const real = await importOriginal<typeof import('@/systems/legendary-wonder-presentation')>();
+vi.mock('@/application/view-models/wonders/legendary-wonder-presentation', async importOriginal => {
+  const real = await importOriginal<typeof import('@/application/view-models/wonders/legendary-wonder-presentation')>();
   return {
     ...real,
     getCompactLegendaryWonderEntriesForCity: (...args: Parameters<typeof real.getCompactLegendaryWonderEntriesForCity>) => {

@@ -332,38 +332,14 @@
         "cities"
       ],
       "files": [
-        "src/systems/legendary-wonder-completion-presentation.ts",
         "src/systems/legendary-wonder-history.ts",
         "src/systems/legendary-wonder-intel-presentation.ts",
         "src/systems/legendary-wonder-intel.ts",
-        "src/systems/legendary-wonder-landmark-catalog.ts",
-        "src/systems/legendary-wonder-landmark-presentation.ts",
-        "src/systems/legendary-wonder-landmark-types.ts",
-        "src/systems/legendary-wonder-landmark-validation.ts",
-        "src/systems/legendary-wonder-map-presentation.ts",
         "src/systems/legendary-wonder-ownership.ts",
-        "src/systems/legendary-wonder-presentation.ts",
         "src/systems/legendary-wonder-system.ts",
         "src/systems/legendary-wonder-tactical-effects.ts",
         "src/systems/trade-route-classification.ts",
-        "src/systems/wonder-atlas-presentation.ts",
-        "src/systems/wonder-codex/content.ts",
-        "src/systems/wonder-codex/legendary-content.ts",
-        "src/systems/wonder-codex/natural-content.ts",
-        "src/systems/wonder-codex/presentation.ts",
-        "src/systems/wonder-codex/related.ts",
-        "src/systems/wonder-codex/sources.ts",
-        "src/systems/wonder-codex/types.ts",
-        "src/systems/wonder-codex/video-presentation.ts",
-        "src/systems/wonder-codex/video-sources.ts",
-        "src/systems/wonder-discovery-reveal.ts",
-        "src/systems/wonder-presentation-formatting.ts",
-        "src/systems/wonder-spectacle/presentation.ts",
-        "src/systems/wonder-spectacle/recipes.ts",
-        "src/systems/wonder-spectacle/types.ts",
-        "src/systems/wonder-spectacle/validation.ts",
-        "src/systems/wonder-system.ts",
-        "src/systems/wonder-visual-catalog.ts"
+        "src/systems/wonder-system.ts"
       ]
     },
     {
@@ -507,7 +483,6 @@
         "visibility",
         "production",
         "cities",
-        "wonders",
         "diplomacy",
         "economy"
       ],

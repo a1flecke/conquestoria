@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import type { GrandContestEffect } from '@/core/types/grand-contests';
 import { GRAND_CONTEST_DEFINITIONS } from '@/domain/cities/grand-contests.catalog';
 import {
-  GRAND_CONTEST_TROPHY_FAMILIES,
   buildGrandContestMedalCase, buildGrandContestMedalMomentItem, buildGrandContestPanelView, describeActiveGrandContestPrizes,
   describeGrandContestEffect,
   formatEditionLabel, getGrandContestTrophyMapEntries,
@@ -261,8 +260,8 @@ describe('getGrandContestTrophyMapEntries (#1693)', () => {
   it('one trophy per champion award, labelled with the edition', () => {
     const { state, p2, capitalId, city } = world();
     expect(getGrandContestTrophyMapEntries(state, p2)).toEqual([
-      { cityId: capitalId, coord: city.position, family: GRAND_CONTEST_TROPHY_FAMILIES['grand-exhibition'], label: 'Grand Exhibition, 1st edition' },
-      { cityId: capitalId, coord: city.position, family: GRAND_CONTEST_TROPHY_FAMILIES['harvest-fair'], label: 'World Harvest Fair, 3rd edition' },
+      { cityId: capitalId, coord: city.position, contestId: 'grand-exhibition', label: 'Grand Exhibition, 1st edition' },
+      { cityId: capitalId, coord: city.position, contestId: 'harvest-fair', label: 'World Harvest Fair, 3rd edition' },
     ]);
   });
 

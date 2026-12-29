@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { GameState } from '@/core/types';
 import { RenderLoop } from '@/adapters/renderer/render-loop';
 import { AnimationSystem } from '@/adapters/renderer/animation-system';
-import { getWonderVisualDefinition } from '@/systems/wonder-visual-catalog';
+import { getWonderVisualDefinition } from '@/application/view-models/wonders/wonder-visual-catalog';
 
 function canvas(): HTMLCanvasElement {
   const ctx = {

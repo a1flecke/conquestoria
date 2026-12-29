@@ -1,6 +1,6 @@
-import type { WonderCodexAction, WonderCodexPageViewModel, WonderCodexResponsiveMode } from '@/systems/wonder-codex/presentation';
-import { getWonderSpectacleRenderMode } from '@/systems/wonder-spectacle/presentation';
-import type { WonderSpectacleRenderMode } from '@/systems/wonder-spectacle/types';
+import type { WonderCodexAction, WonderCodexPageViewModel, WonderCodexResponsiveMode } from '@/application/view-models/wonders/codex/presentation';
+import { getWonderSpectacleRenderMode } from '@/application/view-models/wonders/spectacle/presentation';
+import type { WonderSpectacleRenderMode } from '@/application/view-models/wonders/spectacle/types';
 import { createGameButton } from '@/adapters/ui/ui-kit';
 import { createWonderVideoView, teardownWonderVideoView } from '@/adapters/ui/wonder-video-view';
 import { createWonderSpectacleVignette } from '@/adapters/ui/wonder-spectacle-vignette';

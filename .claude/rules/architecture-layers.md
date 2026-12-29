@@ -47,6 +47,9 @@ The target five-layer architecture and its delivery plan are in GitHub issue #20
   - Every file is named for its one role: `<name>.<role>.ts`, with role `types`, `catalog`, `queries`, `rules`,
     `commands`, `turn` or `view`. Types, catalogs, queries and views never import rules, commands or turn files.
 - Export from `index.ts` only what other code uses; knip reports the rest.
+- Display content (art choices, palettes, animation recipes, media, encyclopedia text) is not a game rule. It lives in
+  `src/application/view-models/`, where every adapter can read it, as `view-models/wonders/` does. What a player is allowed
+  to know stays in the domain as a `.view.ts` file.
 
 ## Adapters call no commands (#2056 B6)
 - The source lint rule `conquestoria/adapter-commands` rejects an adapter that imports a domain or engine function

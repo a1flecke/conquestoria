@@ -105,7 +105,7 @@ procedural canvas landmark) and the remaining legendary wonder IDs in the game.
 https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/adapters/renderer/terrain/wonder-tiles.ts
 https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/adapters/renderer/terrain/wonder-tile-loader.ts
 https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/adapters/renderer/sprites/wonders.tsx
-https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/systems/wonder-visual-catalog.ts
+https://raw.githubusercontent.com/a1flecke/conquestoria/main/src/application/view-models/wonders/wonder-visual-catalog.ts
 ```
 
 **Prompt for Claude Design**:

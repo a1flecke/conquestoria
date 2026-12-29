@@ -476,7 +476,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `3d-printing` | 12 | metallurgy | KEEP | 3 | era-only | - | domain/cities/production-completion.queries |
 | `smart-cities` | 12 | construction | KEEP | 2 | unlock+effect-valued | +2 production and +1 science with a factory and semiconductor fab | - |
 | `green-architecture` | 12 | construction | KEEP | 3 | effect-valued | -10% building maintenance in cities with 6 or more buildings | - |
-| `internet` | 12 | communication | KEEP | 3 | unlock-valued | - | domain/production/approved-wonders.catalog, systems/legendary-wonder-landmark-catalog |
+| `internet` | 12 | communication | KEEP | 3 | unlock-valued | - | application/view-models/wonders/legendary-wonder-landmark-catalog, domain/production/approved-wonders.catalog |
 | `social-media` | 12 | communication | KEEP | 3 | unlock-valued | - | systems/legendary-wonder-intel-presentation |
 | `cyber-intelligence` | 12 | espionage | KEEP | 3 | unlock-valued | - | application/view-models/espionage-panel-model, systems/espionage-catalog |
 | `mass-surveillance` | 12 | espionage | KEEP | 3 | era-only | - | engine/turn/round-phases/per-civ/vision-and-contacts |
