@@ -145,6 +145,13 @@ export function planHomeGuardStations(
 }
 
 /**
+ * #2578: a scout out on an unexplored frontier across the continent cannot reach an interior city in time anyway,
+ * and recalling it from 25-40 hexes away leaves the rest of the landmass unexplored for the duration of a long war.
+ * Only scouts within this radius (~3-4 turns of movement) are pulled into city watch.
+ */
+export const SCOUT_WATCH_MAX_DISTANCE = 10;
+
+/**
  * #2570: at war, a scout keeps a city no soldier stands in: an enemy that finds nobody there walks in. It takes nobody from
  * the army. The nearest scout with a way there goes, so one that stands in such a city stays until a soldier comes.
  */
@@ -165,9 +172,10 @@ export function planScoutWatch(
   const ways = civ.cities.flatMap(cityId => {
     const city = state.cities[cityId];
     if (!city || city.owner !== civId || manned.has(hexKey(city.position)) || isHeld(city.position)) return [];
-    return scouts.map(unitId => ({
-      unitId, cityId, position: city.position, tiles: mapDistance(state.map, requireIndex(state.units, unitId).position, city.position),
-    }));
+    return scouts.flatMap(unitId => {
+      const tiles = mapDistance(state.map, requireIndex(state.units, unitId).position, city.position);
+      return tiles <= SCOUT_WATCH_MAX_DISTANCE ? [{ unitId, cityId, position: city.position, tiles }] : [];
+    });
   })
     // straight-line: ranks the pairs; one without a way is passed over below
     .sort((left, right) => left.tiles - right.tiles || left.cityId.localeCompare(right.cityId) || left.unitId.localeCompare(right.unitId));

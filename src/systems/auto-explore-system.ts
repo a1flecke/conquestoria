@@ -198,8 +198,14 @@ function rankCandidate(
   // #1693: the unit's own entry cost (as findNearestUnexploredTile uses), not the land table, where water costs
   // Infinity and no ship could ever be given a move.
   const completedTechs = viewer.techState.completed;
-  if (!tile
-    || getMovementCostForUnitInContext(unit, tile.terrain, { completedTechs }) > unit.movementPointsLeft
+  if (!tile) return null;
+  const stepCost = getMovementCostForUnitInContext(unit, tile.terrain, { completedTechs });
+  // #2578: adjacent forced-march tiles (e.g. a mountain costing 4 MP for a 3-MP scout) are legal
+  // moves returned by `getMovementRangeDetails` and traversed by `findNearestUnexploredTile`; rejecting
+  // them here trapped scouts oscillating along mountain ridges for 80+ rounds.
+  const canForcedMarch = mapDistance(state.map, unit.position, coord) === 1 && unit.movementPointsLeft >= 1;
+  if (!Number.isFinite(stepCost)
+    || (stepCost > unit.movementPointsLeft && !canForcedMarch)
     || getStackRelationship(occupancy, unit, coord).hasHostileBlocker) return null;
 
   if (isThreatenedByVisibleHostiles(state, unit.owner, coord)) {

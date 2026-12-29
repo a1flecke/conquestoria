@@ -394,6 +394,68 @@ const war: Puzzle[] = [
     solved: run => aiCities(run).length === 2 && aiCities(run).slice(1).every(city =>
       unitsOwnedBy(run.after, 'ai-1').some(unit => hexKey(unit.position) === hexKey(city.position) && isAICombatUnit(unit.type))),
   })),
+  // #2578: a frontier within 16 hexes as the crow flies but >16 walking steps around a bay still gets a pathfinder journey.
+  {
+    name: 'a scout walks around a long bay to reach unexplored land that is near as the crow flies',
+    turn: 'major',
+    rounds: 6,
+    board: () => {
+      const bay = Object.fromEntries(Array.from({ length: 18 }, (_, q) => [`${q},6`, { terrain: 'coast' as TerrainType }]));
+      const state = surveyed(scene({
+        width: 21, height: 10, turn: 40, tiles: bay,
+        player: { cities: [at(0, 9)] },
+        ai: { cities: [at(2, 2)] },
+        pieces: [piece('lookout', 'scout', 'ai-1', at(2, 5)), piece('guard', 'warrior', 'ai-1', at(2, 2))],
+      }), 'ai-1');
+      const civ = owned(state.civilizations, 'ai-1');
+      for (let q = 0; q <= 9; q++) {
+        for (let r = 7; r <= 9; r++) civ.visibility.tiles[`${q},${r}`] = 'unexplored';
+      }
+      return state;
+    },
+    solved: run => (unitOf(run.after, 'lookout')?.position.q ?? 0) >= 10,
+  },
+  // #2578: an auto-exploring scout crosses a mountain ridge via forced march instead of oscillating along its foot.
+  {
+    name: 'a scout crosses a mountain ridge to reach unexplored land beyond it',
+    turn: 'major',
+    rounds: 4,
+    board: () => {
+      const ridge = Object.fromEntries(Array.from({ length: 15 }, (_, q) => [`${q},6`, { terrain: 'mountain' as TerrainType }]));
+      const state = surveyed(scene({
+        width: 15, height: 10, turn: 40, tiles: ridge,
+        player: { cities: [at(0, 9)] },
+        ai: { cities: [at(2, 2)] },
+        pieces: [piece('lookout', 'scout', 'ai-1', at(7, 5)), piece('guard', 'warrior', 'ai-1', at(2, 2))],
+      }), 'ai-1');
+      const civ = owned(state.civilizations, 'ai-1');
+      for (let q = 0; q < 15; q++) {
+        for (let r = 7; r <= 9; r++) civ.visibility.tiles[`${q},${r}`] = 'unexplored';
+      }
+      return state;
+    },
+    solved: run => (unitOf(run.after, 'lookout')?.position.r ?? 0) >= 6,
+  },
+  // #2578: at war with a known enemy, a distant frontier scout keeps exploring instead of walking back across the continent.
+  {
+    name: 'at war a distant frontier scout keeps exploring instead of walking back to a rear city',
+    turn: 'major',
+    rounds: 2,
+    board: () => {
+      const state = surveyed(scene({
+        width: 25, height: 9, turn: 40,
+        player: { cities: [at(1, 4)], atWarWith: ['ai-1'] },
+        ai: { cities: [at(5, 4)] },
+        pieces: [piece('lookout', 'scout', 'ai-1', at(19, 4))],
+      }), 'ai-1');
+      const civ = owned(state.civilizations, 'ai-1');
+      for (let q = 22; q < 25; q++) {
+        for (let r = 0; r < 9; r++) civ.visibility.tiles[`${q},${r}`] = 'unexplored';
+      }
+      return state;
+    },
+    solved: run => (unitOf(run.after, 'lookout')?.position.q ?? 0) > 19,
+  },
 ];
 
 describePuzzles('founding puzzles', founding);
