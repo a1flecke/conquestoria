@@ -16,6 +16,7 @@ export function openWarGoalPanel(
   onDeclare: (kind: WarGoalKind, targetCityId?: string) => void,
 ): void {
   container.querySelector('#war-goal-panel')?.remove();
+  document.getElementById('war-goal-panel')?.remove();
 
   const opponent = state.civilizations[opponentCivId];
   if (!opponent) return;

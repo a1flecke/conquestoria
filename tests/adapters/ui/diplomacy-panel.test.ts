@@ -1966,4 +1966,48 @@ describe('War goal, settlement offer, and war conference modal UX (#1932)', () =
       containerB.remove();
     }
   });
+
+  it('deduplicates diplomacy sub-panels across containers and ignores detached settlement input events', () => {
+    const { container: firstContainer, state } = makeDiplomacyFixture({ currentPlayer: 'player' });
+    const secondContainer = document.createElement('div');
+    document.body.append(firstContainer, secondContainer);
+    try {
+      const opponentId = Object.keys(state.civilizations).find(id => id !== 'player')!;
+      owned(state.civilizations, 'player').knownCivilizations = [opponentId];
+      ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [opponentId];
+      ownedDiplomacy(owned(state.civilizations, opponentId)).atWarWith = ['player'];
+      const withWar = declareWarRecord(state, 'player', opponentId, state.turn);
+      const warId = Object.keys(withWar.wars!)[0]!;
+
+      openWarGoalPanel(firstContainer, withWar, opponentId, vi.fn());
+      openWarGoalPanel(secondContainer, withWar, opponentId, vi.fn());
+      expect(document.querySelectorAll('#war-goal-panel')).toHaveLength(1);
+      expect(firstContainer.querySelector('#war-goal-panel')).toBeNull();
+
+      openWarConferencePanel(firstContainer, withWar, opponentId, warId, vi.fn());
+      openWarConferencePanel(secondContainer, withWar, opponentId, warId, vi.fn());
+      expect(document.querySelectorAll('#war-conference-panel')).toHaveLength(1);
+      expect(firstContainer.querySelector('#war-conference-panel')).toBeNull();
+
+      openSettlementOfferPanel(firstContainer, withWar, opponentId, vi.fn());
+      const detachedPanel = firstContainer.querySelector('#settlement-offer-panel') as HTMLElement;
+      const staleCheckbox = detachedPanel.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+      const staleRange = detachedPanel.querySelector<HTMLInputElement>('input[type="range"]')!;
+      const summaryBefore = detachedPanel.textContent;
+
+      openSettlementOfferPanel(secondContainer, withWar, opponentId, vi.fn());
+      expect(document.querySelectorAll('#settlement-offer-panel')).toHaveLength(1);
+      expect(firstContainer.querySelector('#settlement-offer-panel')).toBeNull();
+
+      // Mutating controls on the replaced detached panel must not update summary or label text.
+      staleCheckbox.checked = true;
+      staleCheckbox.dispatchEvent(new Event('change'));
+      staleRange.value = '150';
+      staleRange.dispatchEvent(new Event('input'));
+      expect(detachedPanel.textContent).toBe(summaryBefore);
+    } finally {
+      firstContainer.remove();
+      secondContainer.remove();
+    }
+  });
 });

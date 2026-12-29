@@ -28,6 +28,7 @@ export function openWarConferencePanel(
   onProposeSettlement: (terms: SettlementTerm[]) => void,
 ): void {
   container.querySelector('#war-conference-panel')?.remove();
+  document.getElementById('war-conference-panel')?.remove();
 
   const presentation = getWarPresentationForViewer(state, state.currentPlayer, warId);
   if (!presentation) return;

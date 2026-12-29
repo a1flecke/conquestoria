@@ -117,4 +117,46 @@ describe('game-shell', () => {
     expect(empireBtn.getAttribute('aria-expanded')).toBe('true');
     removeListenerSpy.mockRestore();
   });
+
+  it('deduplicates #game-shell across containers and stops layout tracking when removed from an unattached container', () => {
+    const firstContainer = document.createElement('div');
+    const secondContainer = document.createElement('div');
+    document.body.append(firstContainer, secondContainer);
+
+    const baseCallbacks = {
+      onOpenCouncil: vi.fn(), onOpenTech: vi.fn(), onOpenCity: vi.fn(), onOpenEspionage: vi.fn(),
+      onOpenDiplomacy: vi.fn(), onOpenMarketplace: vi.fn(), onEndTurn: vi.fn(), onNextUnit: vi.fn(),
+      onOpenNotificationLog: vi.fn(), onToggleIconLegend: vi.fn(), onOpenWonderAtlas: vi.fn(),
+      onOpenVictoryProgress: vi.fn(), onOpenMenu: vi.fn(), supplyOverlayEnabled: false,
+      onToggleSupplyOverlay: () => false,
+    };
+
+    try {
+      createGameShell(firstContainer, baseCallbacks);
+      createGameShell(secondContainer, baseCallbacks);
+      expect(document.querySelectorAll('#game-shell')).toHaveLength(1);
+      expect(firstContainer.querySelector('#game-shell')).toBeNull();
+
+      // Unattached container removal must also stop resize listener callbacks.
+      const unattached = document.createElement('div');
+      const onMapInsetsChange = vi.fn();
+      const unattachedShell = createGameShell(unattached, { ...baseCallbacks, onMapInsetsChange });
+      vi.spyOn(unattachedShell, 'getBoundingClientRect').mockReturnValue({ bottom: 600, right: 320 } as DOMRect);
+      vi.spyOn(unattachedShell.querySelector('#hud')!, 'getBoundingClientRect').mockReturnValue({ height: 60 } as DOMRect);
+      vi.spyOn(unattachedShell.querySelector('#bottom-bar')!, 'getBoundingClientRect').mockReturnValue({ height: 50 } as DOMRect);
+      vi.spyOn(unattachedShell.querySelector('#info-panel')!, 'getBoundingClientRect').mockReturnValue({ top: 450, height: 100 } as DOMRect);
+
+      onMapInsetsChange.mockClear();
+      window.dispatchEvent(new Event('resize'));
+      expect(onMapInsetsChange).toHaveBeenCalledTimes(1);
+
+      onMapInsetsChange.mockClear();
+      unattachedShell.remove();
+      window.dispatchEvent(new Event('resize'));
+      expect(onMapInsetsChange).not.toHaveBeenCalled();
+    } finally {
+      firstContainer.remove();
+      secondContainer.remove();
+    }
+  });
 });

@@ -60,20 +60,30 @@ export function createSetupStartFlight(options: SetupStartFlightOptions): SetupS
     focusOnError: () => options.startButton,
   });
 
+  type FlightState = 'idle' | 'pending' | 'settled';
+  let flightState: FlightState = 'idle';
+
   return {
-    isPending: () => action.isPending(),
+    isPending: () => flightState === 'pending' || action.isPending(),
     settle(result, onStarted) {
-      if (action.isPending()) return;
+      if (flightState !== 'idle' || action.isPending()) return;
       if (!isThenable(result)) {
+        flightState = 'settled';
         onStarted();
         return;
       }
       const isTargetConnected = (): boolean => options.busyTarget.isConnected;
       const wasConnected = isTargetConnected();
+      flightState = 'pending';
       void action.run(async () => {
         await result;
+        flightState = 'settled';
         if (wasConnected && !isTargetConnected()) return;
         onStarted();
+      }).then(succeeded => {
+        if (!succeeded && flightState === 'pending') {
+          flightState = 'idle';
+        }
       });
     },
   };

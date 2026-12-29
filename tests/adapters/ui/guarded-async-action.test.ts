@@ -261,4 +261,52 @@ describe('#1992 — guarded async action, model-checked', () => {
     expect(await action.run(() => Promise.resolve())).toBe(true);
     expect(action.isPending()).toBe(false);
   });
+
+  it('skips status, error, and control writes when busyTarget detaches before resolution or rejection', async () => {
+    document.body.replaceChildren();
+    const region = document.createElement('div');
+    const button = document.createElement('button');
+    const status = document.createElement('div');
+    const error = document.createElement('div');
+    error.hidden = true;
+    region.append(button, status, error);
+    document.body.appendChild(region);
+
+    const action = createGuardedAsyncAction({
+      controls: () => [button],
+      busyTarget: region,
+      status,
+      error,
+      pendingMessage: PENDING,
+      failureMessage: FAILURE,
+      focusOnError: () => button,
+    });
+
+    let resolveTask!: () => void;
+    const okPromise = action.run(() => new Promise<void>(res => { resolveTask = res; }));
+    expect(region.getAttribute('aria-busy')).toBe('true');
+    expect(status.textContent).toBe(PENDING);
+    region.remove();
+    resolveTask();
+
+    expect(await okPromise).toBe(true);
+    expect(action.isPending()).toBe(false);
+    // Detached DOM nodes must not be mutated after unmount.
+    expect(status.textContent).toBe(PENDING);
+    expect(region.getAttribute('aria-busy')).toBe('true');
+
+    // Re-mount and test detached rejection skips error and control restoration writes.
+    document.body.appendChild(region);
+    button.disabled = false;
+    let rejectTask!: (err: Error) => void;
+    const failPromise = action.run(() => new Promise<void>((_res, rej) => { rejectTask = rej; }));
+    region.remove();
+    rejectTask(new Error('unmounted failure'));
+
+    expect(await failPromise).toBe(false);
+    expect(action.isPending()).toBe(false);
+    expect(error.hidden).toBe(true);
+    expect(error.textContent).toBe('');
+    expect(button.disabled).toBe(true);
+  });
 });
