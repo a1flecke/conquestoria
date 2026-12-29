@@ -375,6 +375,23 @@ const traps: Puzzle[] = [
     }), 'ai-1'),
     solved: run => distanceTo(run, 'guard', at(6, 5)) === 0 && moved(run, 'second') && moved(run, 'third'),
   },
+  // #2570: the last one in a city was often a scout, and it left to explore. Another scout was often a turn or two away.
+  {
+    name: 'a scout stays in a city no soldier can reach in time',
+    turn: 'major',
+    board: () => scene({
+      player: { cities: [at(1, 5)], ...WAR }, ai: { cities: [at(8, 5)] }, pieces: [piece('lookout', 'scout', 'ai-1', at(8, 5))],
+    }),
+    solved: run => distanceTo(run, 'lookout', at(8, 5)) === 0,
+  },
+  {
+    name: 'a scout nearby goes to hold an empty city',
+    turn: 'major',
+    board: () => scene({
+      player: { cities: [at(1, 5)], ...WAR }, ai: { cities: [at(8, 5)] }, pieces: [piece('lookout', 'scout', 'ai-1', at(6, 7))],
+    }),
+    solved: run => distanceTo(run, 'lookout', at(8, 5)) === 0,
+  },
   {
     name: 'an open city is worth taking under the guns of its relief',
     turn: 'major',

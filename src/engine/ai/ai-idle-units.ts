@@ -10,6 +10,7 @@ import {
 import { restWoundedIdleUnits } from './ai-idle-rest';
 import {
   createJourneysHome,
+  postScouts,
   startPathfinderJourneys,
   startRecoveryJourneys,
   stationHomeGuards,
@@ -43,6 +44,10 @@ export function employIdleUnits(state: GameState, { civId, bus, prepared, units 
   const homeGuard = stationHomeGuards(next, civId, new Set([...units.held()].filter(id => !army.has(id))), army);
   next = homeGuard.state;
   units.claim(homeGuard.guardUnitIds, 'home-guard');
+
+  const watch = postScouts(next, civId, units.held(), bus);
+  next = watch.state;
+  units.claim(watch.watchingUnitIds, 'home-guard');
 
   // #1866: a ship that ran out of endurance with no plan to steer it home sails home here (`rankWithdrawals` only
   // reaches ships a plan owns). One late-era submarine otherwise sat one hex outside port range for 140 rounds.

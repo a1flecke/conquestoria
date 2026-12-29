@@ -1,6 +1,6 @@
 import { owned } from '../../helpers/owned-state';
 import { describe, it, expect } from 'vitest';
-import { chooseWarGarrisons, planHomeGuardStations } from '@/engine/ai/ai-home-guard';
+import { chooseWarGarrisons, planHomeGuardStations, planScoutWatch } from '@/engine/ai/ai-home-guard';
 import type { HomeGuardWorld } from '@/engine/ai/ai-home-guard';
 
 /**
@@ -147,3 +147,37 @@ describe('chooseWarGarrisons (#1934)', () => {
   });
 });
 
+
+describe('planScoutWatch (#2570)', () => {
+  const at = (q: number, r: number) => ({ q, r });
+  const watchWorld = (units: HomeGuardWorld['units'], cities = { near: at(4, 5), far: at(12, 5) }): HomeGuardWorld => ({
+    map: { width: 20, wrapsHorizontally: false },
+    civilizations: { 'civ-1': { cities: Object.keys(cities), units: Object.keys(units) } },
+    cities: Object.fromEntries(Object.entries(cities).map(([id, position]) => [id, { id, owner: 'civ-1', position }])),
+    units,
+  });
+  const watch = (world: HomeGuardWorld, taken: string[] = [], canReach = (_: string, __: { q: number; r: number }) => true, isHeld = () => false) =>
+    planScoutWatch(world, 'civ-1', new Set(taken), canReach, isHeld);
+
+  it('keeps a scout in the city it stands in, and sends the other to the other city', () => {
+    const world = watchWorld({ roaming: { type: 'scout', position: at(7, 5) }, inside: { type: 'scout', position: at(4, 5) } });
+    expect(watch(world)).toEqual([{ unitId: 'inside', cityId: 'near' }, { unitId: 'roaming', cityId: 'far' }]);
+  });
+
+  it('leaves the scout free where a soldier already stands in the city', () => {
+    const world = watchWorld({ lookout: { type: 'scout', position: at(4, 5) }, soldier: { type: 'warrior', position: at(4, 5) } }, { near: at(4, 5), far: at(4, 5) });
+    expect(watch(world)).toEqual([]);
+  });
+
+  it('sends the next nearest when the nearest has no way there', () => {
+    const world = watchWorld({ island: { type: 'scout', position: at(5, 5) }, walker: { type: 'scout', position: at(8, 5) } });
+    expect(watch(world, [], unitId => unitId !== 'island')).toEqual([{ unitId: 'walker', cityId: 'far' }]);
+  });
+
+  it('takes no scout another task has, none at sea, no soldier, and enters no city a foreign unit stands in', () => {
+    expect(watch(watchWorld({ busy: { type: 'scout', position: at(4, 5) } }), ['busy'])).toEqual([]);
+    expect(watch(watchWorld({ aboard: { type: 'scout', position: at(4, 5), transportId: 'boat' } }))).toEqual([]);
+    expect(watch(watchWorld({ soldier: { type: 'warrior', position: at(5, 5) } }))).toEqual([]);
+    expect(watch(watchWorld({ lookout: { type: 'scout', position: at(4, 5) } }), [], undefined, () => true)).toEqual([]);
+  });
+});

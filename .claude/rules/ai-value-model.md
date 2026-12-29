@@ -55,6 +55,8 @@ guard gets one, a convoy loads or lands, the army marches, and aircraft move to 
   ends the threat (`postOf`). An army with no way to a city it knows keeps its guards; with ships to cross in, the
   convoy chooses who stays. With no enemy city known the home guard's rules apply, and `stationHomeGuards` never calls
   home a soldier the army has ordered.
+- **At war a scout holds the city no soldier stands in** (`postScouts`, #2570), the nearest one with a way there, and
+  explores again once a soldier has come. It takes nobody from the army.
 - **Orders go through `TurnUnderway.order`** (`ai-coordinated-turn.ts`), and so through the same executor as a plan's.
   These modules never write the game state themselves. A refused order changes nothing, but a tile that refuses a move is
   shut for the turn (`AIOperationalRouting.shut`): somebody out of sight stands there, and whoever was refused chooses
