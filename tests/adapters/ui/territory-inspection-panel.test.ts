@@ -512,4 +512,23 @@ describe('createTerritoryInspectionPanel — S2b acquisition status', () => {
     expect(bar).toBeTruthy();
     expect(bar.getAttribute('aria-valuenow')).toBe('2');
   });
+
+  it('invokes onClose at most once when Close is clicked repeatedly', () => {
+    const tile = makeTile({ coord: { q: 4, r: -2 }, owner: 'p1' });
+    const state = buildState({ viewerId: 'p1', techs: [], tile });
+    const onClose = vi.fn();
+    const panel = createTerritoryInspectionPanel(state, tile.coord, 'p1', onClose) as unknown as MockElement;
+    const findNode = (node: MockElement, predicate: (el: MockElement) => boolean): MockElement | null => {
+      if (predicate(node)) return node;
+      for (const child of node.children) {
+        const hit = findNode(child, predicate);
+        if (hit) return hit;
+      }
+      return null;
+    };
+    const closeBtn = findNode(panel, el => el.dataset.action === 'close-territory-inspection')!;
+    closeBtn.click();
+    closeBtn.click();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
 });

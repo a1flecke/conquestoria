@@ -1,9 +1,9 @@
 import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../../helpers/fixture-value';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import type { City, Unit } from '@/core/types';
-import { getNetworkIntentPanelModel } from '@/adapters/ui/network-intent-panel';
+import { createNetworkIntentPanel, getNetworkIntentPanelModel } from '@/adapters/ui/network-intent-panel';
 
 function city(id: string, owner: string, q: number): City {
   return {
@@ -63,5 +63,51 @@ describe('network intent panel across the map seam', () => {
     game.cities.friendly = { ...fixtureValue(game.cities.friendly), position: { q: 10, r: 0 } };
     const model = getNetworkIntentPanelModel(game, 'player', 'cyber');
     expect(model.exploitTargets).toEqual([{ cityId: 'enemy', cityName: 'enemy' }]);
+  });
+
+  it('fires at most one of onAssign, onHold, or onClose across repeated clicks', () => {
+    class FakeEl {
+      children: FakeEl[] = [];
+      style: Record<string, string> = { cssText: '' };
+      dataset: Record<string, string> = {};
+      textContent = '';
+      type = '';
+      private listeners = new Map<string, Array<() => void>>();
+      setAttribute(): void {}
+      appendChild(child: FakeEl): FakeEl { this.children.push(child); return child; }
+      append(...nodes: FakeEl[]): void { this.children.push(...nodes); }
+      addEventListener(event: string, fn: () => void): void {
+        this.listeners.set(event, [...(this.listeners.get(event) ?? []), fn]);
+      }
+      click(): void { for (const fn of this.listeners.get('click') ?? []) fn(); }
+    }
+    const prevDoc = globalThis.document;
+    Object.defineProperty(globalThis, 'document', {
+      value: { createElement: () => new FakeEl() },
+      configurable: true,
+    });
+    try {
+      const onAssign = vi.fn();
+      const onHold = vi.fn();
+      const onClose = vi.fn();
+      const panel = createNetworkIntentPanel(state(), 'player', 'cyber', { onAssign, onHold, onClose }) as unknown as FakeEl;
+      const collect = (node: FakeEl): FakeEl[] => [node, ...node.children.flatMap(collect)];
+      const all = collect(panel);
+      const hardenBtn = all.find(n => n.textContent === 'Harden friendly')!;
+      const holdBtn = all.find(n => n.textContent === 'Hold')!;
+      const closeBtn = all.find(n => n.textContent === 'Close')!;
+
+      hardenBtn.click();
+      hardenBtn.click();
+      holdBtn.click();
+      closeBtn.click();
+
+      expect(onAssign).toHaveBeenCalledTimes(1);
+      expect(onAssign).toHaveBeenCalledWith('harden', 'friendly');
+      expect(onHold).not.toHaveBeenCalled();
+      expect(onClose).not.toHaveBeenCalled();
+    } finally {
+      Object.defineProperty(globalThis, 'document', { value: prevDoc, configurable: true });
+    }
   });
 });

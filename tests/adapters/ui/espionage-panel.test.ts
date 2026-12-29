@@ -1145,4 +1145,30 @@ describe('Espionage panel section filters and 44px touch targets (#1932)', () =>
     expect(spiesSection.hidden).toBe(false);
     expect(intelSection.hidden).toBe(false);
   });
+
+  it('fires onClose once and ignores spy actions and filters after close', () => {
+    const state = makeEspUiState();
+    const spy = makeTestSpy('spy-1', 'player', { status: 'stationed', targetCivId: 'ai-egypt', targetCityId: 'city-egypt-1' });
+    state.espionage!.player = addSpy(owned(state.espionage, 'player'), spy);
+    let closeCalls = 0;
+    let recallCalls = 0;
+    const panel = createEspionagePanel(state, {
+      onClose: () => { closeCalls += 1; },
+      onRecall: () => { recallCalls += 1; },
+    }) as unknown as { children: unknown[]; dataset?: Record<string, string> };
+
+    const closeBtn = findAll(panel, el => el.dataset?.action === 'close-panel')[0] as { click(): void };
+    const recallBtn = findAll(panel, el => el.dataset?.action === 'recall')[0] as { click(): void };
+    const spiesFilter = findAll(panel, el => el.dataset?.espionageFilter === 'spies')[0] as { click(): void };
+    const missionsSection = findAll(panel, el => el.dataset?.section === 'missions')[0] as { hidden?: boolean };
+
+    closeBtn.click();
+    closeBtn.click();
+    recallBtn.click();
+    spiesFilter.click();
+
+    expect(closeCalls).toBe(1);
+    expect(recallCalls).toBe(0);
+    expect(missionsSection.hidden).toBe(false);
+  });
 });

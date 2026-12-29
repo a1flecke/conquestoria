@@ -70,6 +70,9 @@ export function createNotificationLogPanel(
   panel.setAttribute('aria-label', 'Message log');
   panel.style.cssText = 'position:absolute;top:calc(var(--hud-height, 60px) + var(--utility-toolbar-height, 44px) + 8px);right:12px;width:min(320px, calc(100vw - 24px));max-height:min(380px, 60vh);overflow-y:auto;background:rgba(10,10,30,0.95);border:1px solid rgba(255,255,255,0.15);border-radius:10px;z-index:25;padding:12px;';
 
+  type LogPanelState = 'active' | 'closed';
+  let panelState: LogPanelState = 'active';
+
   const header = document.createElement('header');
   header.style.cssText = 'font-size:13px;color:#e8c170;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:8px;';
   const headerTitle = document.createElement('span');
@@ -142,7 +145,12 @@ export function createNotificationLogPanel(
             : `Turn ${group.turn}`;
           list.appendChild(turnHeader);
         }
-        list.appendChild(createNotificationRow(group.primary, options, group.related));
+        list.appendChild(createNotificationRow(
+          group.primary,
+          options,
+          row => panelState === 'active' && list.contains(row),
+          group.related,
+        ));
       }
     };
 
@@ -163,6 +171,7 @@ export function createNotificationLogPanel(
         btn.style.padding = '6px 10px';
         btn.addEventListener('click', event => {
           event.stopPropagation();
+          if (panelState !== 'active') return;
           activeFilter = def.id;
           syncFilterButtons();
           renderEntries();
@@ -178,13 +187,18 @@ export function createNotificationLogPanel(
     panel.appendChild(list);
   }
 
-  closeBtn.addEventListener('click', options.onClose);
+  closeBtn.addEventListener('click', () => {
+    if (panelState !== 'active') return;
+    panelState = 'closed';
+    options.onClose();
+  });
   return panel;
 }
 
 function createNotificationRow(
   entry: NotificationEntry,
   options: NotificationLogPanelOptions,
+  isRowActive: (row: HTMLElement) => boolean,
   relatedEntries: readonly NotificationEntry[] = [],
 ): HTMLElement {
   const row = document.createElement('div');
@@ -195,6 +209,7 @@ function createNotificationRow(
     row.title = `Focus ${entry.target.label}`;
     row.addEventListener('click', event => {
       event.stopPropagation();
+      if (!isRowActive(row)) return;
       options.onFocusTarget(entry.target!);
     });
   }
@@ -204,6 +219,7 @@ function createNotificationRow(
     row.title = 'Open city panel';
     row.addEventListener('click', event => {
       event.stopPropagation();
+      if (!isRowActive(row)) return;
       options.onOpenCity?.(entry.linkedCityId!);
     });
   }
@@ -229,6 +245,7 @@ function createNotificationRow(
     message.appendChild(anchorLabel);
     message.addEventListener('click', event => {
       event.stopPropagation();
+      if (!isRowActive(row)) return;
       if (jumpCityId) options.onOpenCity?.(jumpCityId);
       else options.onFocusTarget(jumpTarget!);
     });
@@ -243,6 +260,7 @@ function createNotificationRow(
     actionButton.style.marginTop = '6px';
     actionButton.addEventListener('click', event => {
       event.stopPropagation();
+      if (!isRowActive(row)) return;
       options.onOpenWonderCity?.(action);
     });
     row.appendChild(actionButton);
@@ -253,6 +271,7 @@ function createNotificationRow(
     reviewButton.style.marginTop = '6px';
     reviewButton.addEventListener('click', event => {
       event.stopPropagation();
+      if (!isRowActive(row)) return;
       options.onMarkRead?.(entry.id);
       options.onReviewPirate?.(entry.review!);
     });
@@ -274,6 +293,7 @@ function createNotificationRow(
     detailsButton.style.marginTop = '6px';
     detailsButton.addEventListener('click', event => {
       event.stopPropagation();
+      if (!isRowActive(row)) return;
       details.hidden = !details.hidden;
       detailsButton.textContent = details.hidden ? 'Show calculation' : 'Hide calculation';
     });
@@ -299,6 +319,7 @@ function createNotificationRow(
     toggleBtn.style.fontSize = '10px';
     toggleBtn.addEventListener('click', event => {
       event.stopPropagation();
+      if (!isRowActive(row)) return;
       relatedList.hidden = !relatedList.hidden;
       const expanded = !relatedList.hidden;
       toggleBtn.setAttribute('aria-expanded', String(expanded));

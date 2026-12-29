@@ -196,4 +196,33 @@ describe('Journal turn summaries, filters, and incident consolidation (#1932)', 
     expect(cityAnchors.length).toBeGreaterThanOrEqual(2);
     expect(cityAnchors[0]!.textContent).toBe('Open city');
   });
+
+  it('fires onClose once and ignores retained row clicks after filter switch or close', () => {
+    const onClose = vi.fn();
+    const onOpenCity = vi.fn();
+    const panel = createNotificationLogPanel([
+      { id: 'c1', message: 'Carthage grew.', type: 'info', turn: 12, read: false, linkedCityId: 'city-1' },
+      { id: 'w1', message: 'Alert!', type: 'warning', turn: 11, read: false },
+    ], {
+      currentTurn: 12,
+      onClose,
+      onFocusTarget: vi.fn(),
+      onOpenCity,
+    });
+
+    const staleCityRow = panel.querySelector<HTMLElement>('[data-notification-city="city-1"]')!;
+    panel.querySelector<HTMLButtonElement>('[data-journal-filter="alerts"]')!.click();
+    staleCityRow.click();
+    expect(onOpenCity).not.toHaveBeenCalled();
+
+    panel.querySelector<HTMLButtonElement>('[data-journal-filter="all"]')!.click();
+    const liveCityRow = panel.querySelector<HTMLElement>('[data-notification-city="city-1"]')!;
+    const closeBtn = panel.querySelector<HTMLButtonElement>('#close-log')!;
+    closeBtn.click();
+    closeBtn.click();
+    liveCityRow.click();
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onOpenCity).not.toHaveBeenCalled();
+  });
 });
