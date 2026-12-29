@@ -23,11 +23,9 @@ import { getDeniedTerritoryOwners, isTileDeniedBy } from './territorial-access';
  * own. Anything that owns a movement rule belongs in the cost or legality
  * module instead.
  *
- * The player-facing "why is this tap illegal?" answer (`getMovementBlockerReason`)
- * lives in `unit-movement-explainer.ts` — it derives from `resolveUnitMoveIntent`
- * (`unit-movement-validation.ts`), whose deps would cycle back through the
- * `unit-system` barrel if it were re-exported there. The `MovementBlockerReason`
- * type stays here as the shared vocabulary and has no runtime deps.
+ * The player-facing "why is this tap illegal?" answer (`getMovementBlockerReason`) is a view model,
+ * `application/view-models/unit-movement-explainer.ts`. The `MovementBlockerReason` type stays here as the
+ * shared vocabulary.
  */
 export interface MovementBlockerReason {
   code:
@@ -51,12 +49,6 @@ export interface MovementBlockerReason {
     | 'hidden-obstacle';
   message: string;
 }
-
-// #1025 MR4: `getMovementBlockerReason` — the viewer-scoped projection of the resolver — moved
-// to `unit-movement-explainer.ts`. It depends on `unit-movement-validation.ts`, whose deps
-// (`unit-occupancy` → `air-operations-system` → the `unit-system` barrel) would form a cycle
-// if it were re-exported through that barrel. The `MovementBlockerReason` type stays here
-// because it is also the range/queries vocabulary and has no runtime deps.
 
 function normalizeOccupants(value: string | string[] | undefined): string[] {
   if (!value) return [];

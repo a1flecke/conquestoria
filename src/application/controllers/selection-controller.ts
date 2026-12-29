@@ -17,7 +17,7 @@ import { requireIndex } from '@/kernel/record-entry';
  */
 import type { HexCoord } from '@/kernel/hex';
 import type { ExecuteUnitMoveResult } from '@/systems/unit-movement-system';
-import { explainMovementFailureForViewer } from '@/systems/unit-movement-explainer';
+import { explainMovementFailureForViewer } from '@/application/view-models/unit-movement-explainer';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { findPath } from '@/systems/unit-pathfinding';
 import { buildSelectedUnitHighlights, getNearestMoveDestination } from '@/application/map-intents/selected-unit-highlights';

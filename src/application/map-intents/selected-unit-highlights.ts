@@ -4,7 +4,7 @@ import { getAttackTargets, type AttackTarget } from '@/systems/attack-targeting'
 import { getVisibility } from '@/domain/visibility';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { getAvailableWorkerActions, getFortificationPlacement, getFortificationTier, getKnownTileResourceForWorkerAction } from '@/domain/resources';
-import { getPlayerMovementRange } from '@/systems/unit-movement-explainer';
+import { getPlayerMovementRange } from '@/application/view-models/unit-movement-explainer';
 import {
   getLandUnitWaterRecovery,
   NO_LAND_UNIT_WATER_RECOVERY,

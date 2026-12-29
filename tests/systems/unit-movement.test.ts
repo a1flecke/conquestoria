@@ -5,7 +5,7 @@ import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { createUnit, resetUnitTurn } from '@/systems/unit-lifecycle';
 import { getMovementCost } from '@/systems/unit-movement-cost';
 import { getMovementRange } from '@/systems/unit-movement-queries';
-import { getMovementBlockerReason } from '@/systems/unit-movement-explainer';
+import { getMovementBlockerReason } from '@/application/view-models/unit-movement-explainer';
 // Static imports prevent module compilation from eating into the 5000ms test timeout.
 import { EventBus } from '@/kernel/event-bus';
 import { createHotSeatGame } from '@/engine/setup/game-state';

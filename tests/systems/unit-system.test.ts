@@ -19,7 +19,7 @@ import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
 import { PIRATE_HULL_TYPES } from '@/domain/roster/pirate-hulls.catalog';
 import { createEmptyPirateState } from '@/core/pirate-state';
 import { createNewGame } from '@/engine/setup/game-state';
-import { getMovementBlockerReason } from '@/systems/unit-movement-explainer';
+import { getMovementBlockerReason } from '@/application/view-models/unit-movement-explainer';
 import { explainerState } from './helpers/movement-explainer-fixture';
 import { owned, ownedDiplomacy, ownedPirates } from '../helpers/owned-state';
 

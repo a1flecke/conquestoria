@@ -14,7 +14,7 @@ import { createEmptyPirateState } from '@/core/pirate-state';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
 import { resolveUnitMoveIntent } from '@/systems/unit-movement-system';
-import { getMovementBlockerReason } from '@/systems/unit-movement-explainer';
+import { getMovementBlockerReason } from '@/application/view-models/unit-movement-explainer';
 import { applyAutoExploreOrder } from '@/systems/auto-explore-system';
 import { assertAirBaseIntegrity } from '../helpers/save-state-invariants';
 

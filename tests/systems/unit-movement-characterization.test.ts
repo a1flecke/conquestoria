@@ -22,7 +22,7 @@ import type { GameMap, HexCoord, TerrainType, UnitType } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { createEmptyPirateState } from '@/core/pirate-state';
-import { getMovementBlockerReason } from '@/systems/unit-movement-explainer';
+import { getMovementBlockerReason } from '@/application/view-models/unit-movement-explainer';
 import { explainerState } from './helpers/movement-explainer-fixture';
 import { owned, ownedDiplomacy, ownedPirates } from '../helpers/owned-state';
 

@@ -32,7 +32,7 @@ import { allocateFuelForRound } from '@/domain/resources/fuel.commands';
 import { calculateCityYields } from '@/domain/cities/city-yields.queries';
 import { rushBuyActiveProduction } from '@/systems/rush-buy-system';
 import { resetUnitTurn } from '@/systems/unit-lifecycle';
-import { getMovementBlockerReason } from '@/systems/unit-movement-explainer';
+import { getMovementBlockerReason } from '@/application/view-models/unit-movement-explainer';
 import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
 import { executeUnitMove } from '@/systems/unit-movement-system';
 import { advanceRouteRunners } from '@/systems/trade-route-runner';
