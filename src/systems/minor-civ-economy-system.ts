@@ -388,7 +388,11 @@ export const MINOR_CIV_THREAT_STAND_DOWN_TURNS = 3;
 
 function isWithinThreatStandDown(state: GameState, economy: MinorCivEconomyState | undefined): boolean {
   const last = economy?.lastImmediateThreatTurn;
-  return last !== undefined && last <= state.turn && state.turn - last <= MINOR_CIV_THREAT_STAND_DOWN_TURNS;
+  return last !== undefined
+    && Number.isFinite(last)
+    && Number.isFinite(state.turn)
+    && last <= state.turn
+    && state.turn - last <= MINOR_CIV_THREAT_STAND_DOWN_TURNS;
 }
 
 function hasImmediateCityThreat(state: GameState, minorCivId: string): boolean {
@@ -401,6 +405,9 @@ function hasImmediateCityThreat(state: GameState, minorCivId: string): boolean {
   return Object.values(state.units).some(unit => (
     unit.owner !== minorCiv.id
     && !unit.transportId
+    && !unit.airBase
+    && Number.isFinite(unit.health)
+    && unit.health > 0
     && mapDistance(state.map, city.position, unit.position) <= 2
     && (minorCiv.diplomacy.atWarWith.includes(unit.owner) || unit.owner === 'barbarian')
   ));

@@ -324,7 +324,8 @@ describe('the reunification race', () => {
     expect(fixtureValue(result.units['caravan-seceded']).committedToRouteId).toBeUndefined();
   });
 
-  it('rejects non-finite reunification meters and owner gold in getReabsorbQuote', () => {
+  it('rejects non-finite reunification meters and owner gold in getReabsorbQuote', async () => {
+    const { tryReabsorbBreakaway } = await import('@/systems/breakaway-system');
     const state = createBreakawayFromCity(makeBreakawayFixture({ unrestLevel: 2, unrestTurns: 10, turn: 40 }).state, 'city-border', new EventBus());
     const spawned = Object.values(state.civilizations).find(c => c.breakaway?.originCityId === 'city-border')!;
     const nanMeter = {
@@ -346,6 +347,7 @@ describe('the reunification race', () => {
       },
     };
     expect(getReabsorbQuote(nanGold, 'player', spawned.id)).toEqual({ ok: false, reason: 'gold-too-low', cost: 80 });
+    expect(() => tryReabsorbBreakaway(nanGold, 'player', spawned.id, new EventBus())).toThrow('You cannot afford the offer.');
   });
 });
 

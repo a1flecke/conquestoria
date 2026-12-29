@@ -956,5 +956,15 @@ describe('a fleet defends its haven only against ships it can reach (#2302)', ()
       kind: 'coastal-enclave', position: { q: 1, r: 5 }, integrity: 100, maxIntegrity: 100,
     }, ['dead-corsair']);
     expect(derivePirateRaids(state)).toEqual([]);
+
+    const flotillaState = stateWithMap(oceanGrid());
+    flotillaState.turn = 4;
+    addUnit(flotillaState, { ...unit('dead-flagship', 'pirate_frigate', 'pirate-1', { q: 6, r: 6 }), health: 0 });
+    ownedPirates(flotillaState).factions['pirate-1'] = faction('pirate-1', 'raiding', {
+      kind: 'deep-sea-flotilla', flagshipUnitId: 'dead-flagship', relocation: { planned: null, lastRelocatedRound: null },
+    }, ['dead-flagship']);
+    expect(planFlotillaRelocation(flotillaState, 'pirate-1')).toBeNull();
+    owned(flotillaState.units, 'dead-flagship').health = 100;
+    expect(planFlotillaRelocation({ ...flotillaState, turn: Number.NaN }, 'pirate-1')).toBeNull();
   });
 });

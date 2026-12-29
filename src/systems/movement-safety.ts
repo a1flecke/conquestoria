@@ -12,7 +12,11 @@ function getVisibleHostileUnits(state: GameState, viewerId: string): Unit[] {
   }
 
   return Object.values(state.units).filter(unit =>
-    isUnitHostileToCiv(state, viewerId, unit.owner) && getVisibility(viewer.visibility, unit.position) === 'visible',
+    !unit.transportId
+    && !unit.airBase
+    && !(typeof unit.health === 'number' && (!Number.isFinite(unit.health) || unit.health <= 0))
+    && isUnitHostileToCiv(state, viewerId, unit.owner)
+    && getVisibility(viewer.visibility, unit.position) === 'visible',
   );
 }
 
@@ -26,7 +30,7 @@ function isUnitHostileToCiv(state: GameState, viewerId: string, unitOwnerId: str
   }
 
   const viewer = state.civilizations[viewerId];
-  if (!viewer) {
+  if (!viewer || viewer.isEliminated) {
     return false;
   }
 
@@ -35,7 +39,7 @@ function isUnitHostileToCiv(state: GameState, viewerId: string, unitOwnerId: str
   }
 
   const owner = state.civilizations[unitOwnerId];
-  if (!owner) {
+  if (!owner || owner.isEliminated) {
     return false;
   }
 

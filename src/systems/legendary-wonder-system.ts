@@ -285,7 +285,8 @@ export function getResearchCountProgress(
   if (step.type !== 'research_count') {
     throw new Error('Research progress requires a research_count quest step');
   }
-  const baseline = project.questBaselines?.[step.id] ?? 0;
+  const rawBaseline = project.questBaselines?.[step.id] ?? 0;
+  const baseline = Number.isFinite(rawBaseline) ? Math.max(0, rawBaseline) : 0;
   const raw = getRawResearchCount(civ, step.track);
   return {
     current: Math.max(0, raw - baseline),

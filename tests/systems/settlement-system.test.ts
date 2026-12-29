@@ -420,6 +420,16 @@ describe('settlement system (#988)', () => {
         targetVisibleStrength: Number.NaN,
         proposerVisibleStrength: 100,
       })).toEqual({ accepted: false, reason: 'terms-too-costly' });
+
+      const { executeSettlement } = await import('@/systems/settlement-system');
+      const nanPayeeState = makeWarGoalFixture(new EventBus());
+      owned(nanPayeeState.civilizations, 'attacker').gold = Number.NaN;
+      owned(nanPayeeState.civilizations, 'defender').gold = 50;
+      const applied = executeSettlement(nanPayeeState, 'attacker', 'defender', [
+        { kind: 'reparations', fromCivId: 'defender', toCivId: 'attacker', goldAmount: 20 },
+      ], nanPayeeState.turn, new EventBus());
+      expect(fixtureValue(applied.civilizations.attacker).gold).toBe(20);
+      expect(fixtureValue(applied.civilizations.defender).gold).toBe(30);
     });
   });
 });

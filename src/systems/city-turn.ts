@@ -146,8 +146,10 @@ export function completeCityProductionItem(
   }
 
   // #1426: the leftover is kept for whatever is built next, queued or not, capped at one turn's output.
-  const carry = options.cost !== undefined
-    ? resolveCompletionCarry(city.productionProgress - options.cost, options.productionThisTurn ?? 0, options.completedTechs)
+  const safeProgress = Number.isFinite(city.productionProgress) ? Math.max(0, city.productionProgress) : 0;
+  const safeCost = options.cost !== undefined && Number.isFinite(options.cost) ? Math.max(0, options.cost) : undefined;
+  const carry = safeCost !== undefined
+    ? resolveCompletionCarry(safeProgress - safeCost, options.productionThisTurn ?? 0, options.completedTechs)
     : { kept: 0, forfeited: 0, forfeitedGold: 0 };
 
   let nextCity: City = {

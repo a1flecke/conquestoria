@@ -317,9 +317,9 @@ export function applyUnitUpgradeToState(
   targetType: UnitType,
 ): ApplyUnitUpgradeToStateResult {
   const unit = state.units[unitId];
-  if (!unit) return { state, upgraded: false, reason: 'invalid-unit' };
+  if (!unit || !Number.isFinite(unit.health) || unit.health <= 0) return { state, upgraded: false, reason: 'invalid-unit' };
   const civ = state.civilizations[unit.owner];
-  if (!civ) return { state, upgraded: false, reason: 'invalid-owner' };
+  if (!civ || civ.isEliminated) return { state, upgraded: false, reason: 'invalid-owner' };
   const city = findFriendlyHostCity(state, unit);
   if (!city) {
     return { state, upgraded: false, reason: 'not-in-friendly-city' };
@@ -327,6 +327,9 @@ export function applyUnitUpgradeToState(
   const evaluation = evaluateUnitUpgrade(state, unitId, targetType);
   if (evaluation.targetType !== targetType) return { state, upgraded: false, reason: 'invalid-target' };
   if (!evaluation.canUpgrade) return { state, upgraded: false, reason: upgradeFailureReason(evaluation) };
+  if (!Number.isFinite(civ.gold) || !Number.isFinite(evaluation.cost) || civ.gold < evaluation.cost) {
+    return { state, upgraded: false, reason: 'insufficient-gold' };
+  }
   let next = workingStateOf(state);
   // #1506 MR09: spend the target's full recipe on the candidate before gold and placement. A
   // refusal returns the original state, so a failed upgrade consumes neither gold nor materials.
@@ -347,9 +350,10 @@ export function applyUnitUpgradeToState(
     if (!spent.ok) return { state, upgraded: false, reason: 'missing-materials' };
     next.materialReservesByCiv = { ...(next.materialReservesByCiv ?? {}), [unit.owner]: spent.ledger };
   }
+  const ownerCiv = requireMajorCiv(next.civilizations, unit.owner, 'applyUnitUpgradeToState');
   next.civilizations[unit.owner] = {
-    ...requireMajorCiv(next.civilizations, unit.owner, 'applyUnitUpgradeToState'),
-    gold: requireMajorCiv(next.civilizations, unit.owner, 'applyUnitUpgradeToState').gold - evaluation.cost,
+    ...ownerCiv,
+    gold: Math.max(0, ownerCiv.gold - evaluation.cost),
   };
   const upgraded = applyUpgrade(next, requireIndex(next.units, unitId), targetType);
   next.units = { ...next.units, [unitId]: upgraded };

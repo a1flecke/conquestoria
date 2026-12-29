@@ -334,7 +334,12 @@ export function settleTradeRouteForCiv(
     }
     const withNotice: TradeRoute = noticeChanged ? { ...route, notifiedInterruption: nextNotified } : route;
 
-    const runner = Object.values(state.units).find(unit => unit.committedToRouteId === route.id);
+    const runner = Object.values(state.units).find(
+      unit => unit.committedToRouteId === route.id
+        && !(typeof unit.health === 'number' && (!Number.isFinite(unit.health) || unit.health <= 0))
+        && !unit.transportId
+        && !unit.airBase,
+    );
     const atHome = Boolean(runner && runner.position.q === origin.position.q && runner.position.r === origin.position.r);
 
     // Reaching home refreshes the terms for the next departure (and is legitimate endpoint service).

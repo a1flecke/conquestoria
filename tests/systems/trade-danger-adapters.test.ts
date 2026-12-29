@@ -177,6 +177,15 @@ describe('#1503 MR06 — a blockade suspends route service', () => {
       { kind: 'carrier-lost', source: 'combat-loss' },
     ]);
   });
+
+  it('treats a dead trade runner unit as carrier-lost', () => {
+    const state = makeState({ lastProgressTurn: 7 });
+    owned(state.units, 'trader-1').health = 0;
+    const route = state.marketplace!.tradeRoutes[0]!;
+    expect(getRouteDangerConsequences(state, route)).toEqual([
+      { kind: 'carrier-lost', source: 'combat-loss' },
+    ]);
+  });
 });
 
 describe('#1503 MR06 — a hidden fleet never changes what the viewer is told', () => {

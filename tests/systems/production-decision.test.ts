@@ -241,6 +241,16 @@ describe('getProductionDecision (production-decision arc)', () => {
     expect(real.droppedProductionItems.length).toBeGreaterThan(0);
     expect(real.completedUnit).toBeNull();
   });
+
+  it('sanitizes non-finite productionProgress in getProductionDecision', () => {
+    const state = setup('pd-nan-progress');
+    city(state).productionQueue = ['warrior'];
+    city(state).productionProgress = Number.NaN;
+    const decision = getProductionDecision(state, CIV, CITY, { productionPerTurn: 10 })!;
+    expect(decision.progress).toBe(0);
+    expect(decision.remaining).toBe(decision.cost);
+    expect(Number.isFinite(decision.turnsToComplete!)).toBe(true);
+  });
 });
 
 describe('getIdleProductionDecision', () => {

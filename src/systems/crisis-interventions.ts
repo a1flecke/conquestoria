@@ -59,6 +59,9 @@ export function applyRemedy(
   if (!Number.isFinite(civ.gold) || civ.gold < cost) {
     return { ok: false, state, message: `Not enough gold — funding a remedy costs ${cost}.` };
   }
+  if (!Number.isFinite(state.turn)) {
+    return { ok: false, state, message: 'Turn timing is unavailable.' };
+  }
   const updated: ActiveCrisis = {
     ...crisis,
     remedyCompletionByCity: { ...(crisis.remedyCompletionByCity ?? {}), [cityId]: state.turn + 2 },
@@ -92,6 +95,9 @@ export function applyEmpireContainment(
   if (!civ || civ.isEliminated) return { ok: false, state, message: 'No such civilization.' };
   if (!civ.techState.completed.includes('medicine')) {
     return { ok: false, state, message: 'A nationwide remedy requires the Medicine technology.' };
+  }
+  if (!Number.isFinite(state.turn)) {
+    return { ok: false, state, message: 'Turn timing is unavailable.' };
   }
   if (crisis.sabotage !== undefined && Number.isFinite(crisis.sabotage.untilTurn) && crisis.sabotage.untilTurn > state.turn) {
     return { ok: false, state, message: 'Relief efforts are being sabotaged — resolve that first.' };

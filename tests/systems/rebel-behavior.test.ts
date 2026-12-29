@@ -114,6 +114,19 @@ describe('rebel bands (#2312)', () => {
     expect(JSON.parse(JSON.stringify(reloaded.units))).toEqual(JSON.parse(JSON.stringify(live.units)));
     expect(JSON.parse(JSON.stringify(reloaded.map.tiles))).toEqual(JSON.parse(JSON.stringify(live.map.tiles)));
   });
+
+  it('ignores dead rebel units instead of reviving them through rest healing', () => {
+    const start = revolt([band({ q: 8, r: 6 }, 'dead-rebel')]);
+    const withDeadRebel: GameState = {
+      ...start,
+      units: {
+        ...start.units,
+        'dead-rebel': { ...start.units['dead-rebel']!, health: 0 },
+      },
+    };
+    const next = processRebelTurn(withDeadRebel, new EventBus());
+    expect(next.units['dead-rebel']?.health).toBe(0);
+  });
 });
 
 describe('who hears about rebels (#2312)', () => {

@@ -65,6 +65,9 @@ export function concedeToMovement(
   if (!Number.isFinite(civ.gold) || civ.gold < cost) {
     return { ok: false, state, message: `Not enough gold — conceding to ${city.name} costs ${cost}.` };
   }
+  if (!Number.isFinite(state.turn)) {
+    return { ok: false, state, message: 'Turn timing is unavailable.' };
+  }
   return {
     ok: true,
     message: `${city.name} granted a charter for ${cost} gold — immune to unrest for ${CONCESSION_IMMUNITY_TURNS} turns.`,
@@ -89,6 +92,9 @@ export function appeaseFaction(
   }
   if (city.unrestLevel === 0) {
     return { ok: false, state, message: 'This city has no unrest to appease.' };
+  }
+  if (!Number.isFinite(state.turn)) {
+    return { ok: false, state, message: 'Turn timing is unavailable.' };
   }
   if (city.appeasedOnTurn === state.turn) {
     return { ok: false, state, message: 'This city has already been appeased this turn.' };

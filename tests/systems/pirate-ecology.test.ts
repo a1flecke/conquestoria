@@ -522,4 +522,12 @@ describe('pirate spawn selection and creation', () => {
     const next = processPirateEcology(state, new EventBus(), 'prune-non-finite-suppression');
     expect(next.pirates!.pressure.suppression.map(r => r.regionKey)).toEqual(['5,5']);
   });
+
+  it('ignores eliminated civilizations when computing getPirateMaritimeStage', () => {
+    const state = stateWithMap(ENCLAVE_MAP);
+    owned(owned(state.civilizations, 'ai-1'), 'techState').completed = ['amphibious-warfare'];
+    expect(getPirateMaritimeStage(state)).toBe(5);
+    owned(state.civilizations, 'ai-1').isEliminated = true;
+    expect(getPirateMaritimeStage(state)).toBe(1);
+  });
 });

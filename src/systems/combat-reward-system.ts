@@ -425,7 +425,7 @@ function recordGeneralCareerCombatEvents(
  */
 function applyCombatVictoryProduction(state: GameState, victorCivId: string, position: Unit['position']): GameState {
   const victor = state.civilizations[victorCivId];
-  if (!victor) return state;
+  if (!victor || victor.isEliminated) return state;
   const bonus = resolveCivDefinition(state, victor.civType)?.bonusEffect;
   if (bonus?.type !== 'combat_production' || bonus.productionBonus <= 0) return state;
   let nearest: { city: GameState['cities'][string]; distance: number } | undefined;
@@ -437,7 +437,8 @@ function applyCombatVictoryProduction(state: GameState, victorCivId: string, pos
   }
   if (!nearest) return state;
   const { city } = nearest;
-  return withCity(state, { ...city, productionProgress: city.productionProgress + bonus.productionBonus });
+  const baseProgress = Number.isFinite(city.productionProgress) ? Math.max(0, city.productionProgress) : 0;
+  return withCity(state, { ...city, productionProgress: baseProgress + bonus.productionBonus });
 }
 
 /**
@@ -447,7 +448,12 @@ function applyCombatVictoryProduction(state: GameState, victorCivId: string, pos
  * another owner.
  */
 function hasAirWing(units: Record<string, Unit>, hullId: string): boolean {
-  return Object.values(units).some(unit => unit.airBase?.kind === 'carrier' && unit.airBase.unitId === hullId);
+  return Object.values(units).some(unit =>
+    unit.airBase?.kind === 'carrier'
+    && unit.airBase.unitId === hullId
+    && Number.isFinite(unit.health)
+    && unit.health > 0,
+  );
 }
 
 export function applyCombatOutcomeToState(

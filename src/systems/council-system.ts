@@ -257,7 +257,9 @@ function getTributeCards(state: GameState, civId: string): CouncilCard[] {
   const nameOf = (id: string) => state.civilizations[id]?.name ?? 'A rival';
   for (const request of state.pendingDiplomacyRequests ?? []) {
     if (request.type !== 'tribute' || request.toCivId !== civId || !request.tribute || !isDiplomaticRequestLive(state, request)) continue;
-    const left = PENDING_DIPLOMATIC_REQUEST_TTL_TURNS - (state.turn - request.turnIssued);
+    const left = Number.isFinite(state.turn) && Number.isFinite(request.turnIssued)
+      ? Math.max(0, PENDING_DIPLOMATIC_REQUEST_TTL_TURNS - (state.turn - request.turnIssued))
+      : 0;
     cards.push({
       id: `tribute-demand-${request.id}`,
       advisor: 'chancellor',

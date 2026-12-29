@@ -52,7 +52,8 @@ function tickOutbreakCrisis(
   // #1940: quarantining every afflicted city actively accelerates outbreak burnout (+2/turn).
   const allQuarantined = crisis.cityIds.length > 0
     && crisis.cityIds.every(id => crisis.quarantinedCityIds?.includes(id) === true);
-  let working: ActiveCrisis = { ...crisis, turnsInStage: crisis.turnsInStage + (allQuarantined ? 2 : 1) };
+  const baseTurnsInStage = Number.isFinite(crisis.turnsInStage) ? Math.max(0, crisis.turnsInStage) : 0;
+  let working: ActiveCrisis = { ...crisis, turnsInStage: baseTurnsInStage + (allQuarantined ? 2 : 1) };
   let nextState = state;
   const severity = flavor.severityByChallenge[resolvePressureSeverityForCiv(state, crisis.targetCivId)];
 
@@ -162,7 +163,8 @@ function tickFamineCrisis(
   // #1940: quarantining every afflicted city actively accelerates outbreak burnout (+2/turn).
   const allQuarantined = crisis.cityIds.length > 0
     && crisis.cityIds.every(id => crisis.quarantinedCityIds?.includes(id) === true);
-  let working: ActiveCrisis = { ...crisis, turnsInStage: crisis.turnsInStage + (allQuarantined ? 2 : 1) };
+  const baseTurnsInStage = Number.isFinite(crisis.turnsInStage) ? Math.max(0, crisis.turnsInStage) : 0;
+  let working: ActiveCrisis = { ...crisis, turnsInStage: baseTurnsInStage + (allQuarantined ? 2 : 1) };
   let nextState = state;
   const severity = flavor.severityByChallenge[resolvePressureSeverityForCiv(state, crisis.targetCivId)];
 
@@ -394,7 +396,8 @@ function tickCatastropheCrisis(
   const flavor = getCrisisFlavor(crisis.flavorId);
   if (!flavor?.catastrophe) return { crisis: null, state };
 
-  let working: ActiveCrisis = { ...crisis, turnsInStage: crisis.turnsInStage + 1 };
+  const baseTurnsInStage = Number.isFinite(crisis.turnsInStage) ? Math.max(0, crisis.turnsInStage) : 0;
+  let working: ActiveCrisis = { ...crisis, turnsInStage: baseTurnsInStage + 1 };
   let nextState = state;
 
   if (working.stage === 'active') {
@@ -560,12 +563,16 @@ function huntEntityExists(state: GameState, crisis: ActiveCrisis, flavor: Crisis
   const entityId = crisis.huntEntityId;
   if (!entityId) return false;
   switch (flavor.hunt?.spawnKind) {
-    case 'beast': return !!state.units[entityId];
+    case 'beast': {
+      const unit = state.units[entityId];
+      return Boolean(unit && Number.isFinite(unit.health) && unit.health > 0);
+    }
     case 'barbarian-camp': return !!state.barbarianCamps[entityId];
     case 'pirate': {
       // Older saves can still contain a fleet whose ship has already sunk.
       const fleet = state.pirateFleets?.[entityId];
-      return !!fleet && !!state.units[fleet.unitId];
+      const ship = fleet ? state.units[fleet.unitId] : undefined;
+      return Boolean(ship && Number.isFinite(ship.health) && ship.health > 0);
     }
     case undefined:
     default: return false;
@@ -580,7 +587,8 @@ function tickHuntCrisis(
   const flavor = getCrisisFlavor(crisis.flavorId);
   if (!flavor?.hunt) return { crisis: null, state };
 
-  let working: ActiveCrisis = { ...crisis, turnsInStage: crisis.turnsInStage + 1 };
+  const baseTurnsInStage = Number.isFinite(crisis.turnsInStage) ? Math.max(0, crisis.turnsInStage) : 0;
+  let working: ActiveCrisis = { ...crisis, turnsInStage: baseTurnsInStage + 1 };
   let nextState = state;
 
   if (working.stage === 'active') {

@@ -133,7 +133,7 @@ function marchingGoal(state: GameState, band: Band): HexCoord {
 
 export function processRebelTurn(state: GameState, bus: EventBus): GameState {
   const bandIds = Object.values(state.units)
-    .filter(unit => unit.owner === REBELS && !unit.transportId)
+    .filter(unit => unit.owner === REBELS && !unit.transportId && !unit.airBase && Number.isFinite(unit.health) && unit.health > 0)
     .map(unit => unit.id)
     .sort();
   let next = state;
@@ -145,7 +145,7 @@ export function processRebelTurn(state: GameState, bus: EventBus): GameState {
   const burnedByCity = new Map<string, number>();
   for (const id of bandIds) {
     const unit = next.units[id];
-    if (!unit || !isSoldier(unit)) continue;
+    if (!unit || !Number.isFinite(unit.health) || unit.health <= 0 || !isSoldier(unit)) continue;
     const city = originCity(next, unit.position);
     if (!city) continue;
     // The city left with the rebels' cause: they are its people now.

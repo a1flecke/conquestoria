@@ -159,7 +159,10 @@ export function getProductionDecision(
   const projection = projectActiveProduction(state, civId, cityId, options.productionPerTurn);
   if (!projection) return null;
   const city = requireIndex(state.cities, cityId);
-  const { cost, progress, productionPerTurn, locked, itemId } = projection;
+  const { locked, itemId } = projection;
+  const cost = Number.isFinite(projection.cost) ? Math.max(0, projection.cost) : 0;
+  const progress = Number.isFinite(projection.progress) ? Math.max(0, projection.progress) : 0;
+  const productionPerTurn = Number.isFinite(projection.productionPerTurn) ? Math.max(0, projection.productionPerTurn) : 0;
   const remaining = Math.max(0, cost - progress);
   const materialsProjection = getCityMaterialProjection(state, cityId);
   const waiting = !materialsProjection.funded;

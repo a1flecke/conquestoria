@@ -580,6 +580,9 @@ describe('tribute payments and lifecycle (#1334)', () => {
     }
     const settledNanTerms = settleTributeForCiv(nanTermsState, TARGET);
     expect(settledNanTerms.events.some(e => e.type === 'diplomacy:tribute-ended' && e.data.reason === 'expired')).toBe(true);
+
+    const nanTurnRefused: GameState = { ...refused.state, turn: Number.NaN };
+    expect(getTributeDemandStanding(nanTurnRefused, DEMANDER, TARGET)).toBe('none');
   });
 });
 

@@ -372,9 +372,11 @@ function reunifyBreakaway(
   const transferredUnitIds = Object.values(state.units)
     .filter(unit => unit.owner === breakawayId)
     .map(unit => unit.id);
+  const safeOwnerGold = Number.isFinite(owner.gold) ? Math.max(0, owner.gold) : 0;
+  const safeCost = Number.isFinite(cost) ? Math.max(0, cost) : 0;
   updatedCivilizations[ownerId] = {
     ...owner,
-    gold: owner.gold - cost,
+    gold: Math.max(0, safeOwnerGold - safeCost),
     cities: [...owner.cities, ...transferredCityIds.filter(cityId => !owner.cities.includes(cityId))],
     units: [...owner.units, ...transferredUnitIds.filter(unitId => !owner.units.includes(unitId))],
   };

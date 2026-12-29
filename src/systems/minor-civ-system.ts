@@ -477,7 +477,8 @@ export function conquestMinorCiv(
   conquerorId: string,
 ): { state: GameState; transitions: ChainTransition[]; conquered: boolean } {
   const existing = state.minorCivs[mcId];
-  if (!existing || existing.isDestroyed) return { state, transitions: [], conquered: false };
+  const conqueror = state.civilizations[conquerorId];
+  if (!existing || existing.isDestroyed || !conqueror || conqueror.isEliminated) return { state, transitions: [], conquered: false };
   // #999: every real caller (AI's executeMinorCityCapture, both player UI paths via
   // resolveSelectedUnitTapIntent's war-gated 'assault-minor-civ' dispatch or the post-combat
   // auto-conquest branch, which is only reachable after defeating a garrison combat itself
@@ -530,7 +531,8 @@ export function peacefullyAbsorbMinorCiv(
   newOwnerId: string,
 ): { state: GameState; transitions: ChainTransition[]; absorbed: boolean } {
   const existing = state.minorCivs[mcId];
-  if (!existing || existing.isDestroyed) return { state, transitions: [], absorbed: false };
+  const newOwner = state.civilizations[newOwnerId];
+  if (!existing || existing.isDestroyed || !newOwner || newOwner.isEliminated) return { state, transitions: [], absorbed: false };
   const working = workingStateOf(state);
   const mc = existing;
   const transitions: ChainTransition[] = [];
@@ -569,7 +571,7 @@ export function peacefullyAbsorbMinorCiv(
 export function processGuerrilla(state: GameState, mc: MinorCivState, bus: EventBus): GameState {
   if (mc.isDestroyed) return state;
   const targetCivId = Object.keys(state.civilizations)
-    .find(civId => isMinorCivAtWar(state, civId, mc.id));
+    .find(civId => !state.civilizations[civId]?.isEliminated && isMinorCivAtWar(state, civId, mc.id));
   if (!targetCivId) return state;
 
   const guerrillaCount = getOwnedUnitCount(state, mc.id) - 1;

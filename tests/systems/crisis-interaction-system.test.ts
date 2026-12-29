@@ -336,10 +336,13 @@ describe('applySendAid', () => {
     expect(fixtureValue(next.civilizations.civC).diplomacy.relationships.civA).toBe(4);
   });
 
-  it('is a no-op when canSendAid would reject (e.g. already aided) -- never double-deducts gold', () => {
+  it('is a no-op when canSendAid would reject (e.g. already aided or non-finite actor gold) -- never double-deducts gold', () => {
     const { state, crisisId } = sendAidState({ actorAlreadyAided: true });
     const next = applySendAid(state, 'civA', crisisId, new EventBus());
     expect(next).toBe(state);
+
+    const nanGold = sendAidState({ actorGold: Number.NaN });
+    expect(applySendAid(nanGold.state, 'civA', nanGold.crisisId, new EventBus())).toBe(nanGold.state);
   });
 
   it('human-target: human A aids human B\'s crisis -- both relationships move (hot-seat requirement)', () => {

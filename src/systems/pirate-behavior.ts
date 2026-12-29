@@ -505,7 +505,8 @@ function isPersistentPirateIntentValid(
 ): boolean {
   const faction = state.pirates?.factions[factionId];
   if (!faction || intent.mode === 'withdraw') return false;
-  if (state.turn - (intent.lastProgressRound ?? intent.plannedRound) >= 3) return false;
+  const progressAnchor = intent.lastProgressRound ?? intent.plannedRound;
+  if (!Number.isFinite(progressAnchor) || !Number.isFinite(state.turn) || state.turn - progressAnchor >= 3) return false;
   if (intent.targetCivId && !isEligibleVictim(state, factionId, intent.targetCivId)) return false;
   if (faction.contract && intent.targetCivId !== faction.contract.targetId) return false;
   if (!pirateIntentTargetPosition(state, intent)) return false;
@@ -584,9 +585,10 @@ export function planFlotillaRelocation(state: GameState, factionId: string): Pir
   const faction = state.pirates?.factions[factionId];
   if (!faction || faction.headquarters.kind !== 'deep-sea-flotilla') return null;
   if (faction.headquarters.relocation.planned) return null;
-  if (state.turn - relocationAnchorRound(faction) !== 3) return null;
+  const anchorRound = relocationAnchorRound(faction);
+  if (!Number.isFinite(anchorRound) || !Number.isFinite(state.turn) || state.turn - anchorRound !== 3) return null;
   const flagship = state.units[faction.headquarters.flagshipUnitId];
-  if (!flagship) return null;
+  if (!flagship || !Number.isFinite(flagship.health) || flagship.health <= 0 || flagship.transportId || flagship.airBase) return null;
 
   const candidates: PirateRelocationPlan[] = [];
   for (const direction of DIRECTION_DELTAS) {

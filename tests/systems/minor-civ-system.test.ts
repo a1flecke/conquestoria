@@ -996,6 +996,16 @@ describe('conquest mechanics', () => {
     expect(fixtureValue(result.state.minorCivs[fixtureValue(nearby).id]).regionalGrievanceByCiv?.[aiId]?.pressure).toBeGreaterThan(0);
     expect(fixtureValue(result.state.minorCivs[fixtureValue(nearby).id]).diplomacy.relationships[aiId]).toBeLessThan(0);
   });
+
+  it('rejects eliminated civilizations in conquestMinorCiv and peacefullyAbsorbMinorCiv', () => {
+    const state = cityStateBoard('mc-elim-conqueror');
+    const mcId = Object.keys(state.minorCivs)[0]!;
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [mcId];
+    owned(state.civilizations, 'player').isEliminated = true;
+
+    expect(conquestMinorCiv(state, mcId, 'player').conquered).toBe(false);
+    expect(peacefullyAbsorbMinorCiv(state, mcId, 'player').absorbed).toBe(false);
+  });
 });
 
 describe('#593 MR6 — peacefullyAbsorbMinorCiv', () => {

@@ -98,7 +98,11 @@ export function applySendAid(
   const crisis = requireIndex(state.activeCrises!, crisisId);
   const city = getSendAidCity(state, crisis)!;
 
-  let nextState: GameState = withMajorCiv(state, actorCivId, current => ({ ...current, gold: current.gold - check.goldCost }));
+  const safeCost = Number.isFinite(check.goldCost) ? Math.max(0, check.goldCost) : 0;
+  let nextState: GameState = withMajorCiv(state, actorCivId, current => ({
+    ...current,
+    gold: Math.max(0, (Number.isFinite(current.gold) ? current.gold : 0) - safeCost),
+  }));
 
   if (crisis.archetype === 'catastrophe') {
     const targetCiv = nextState.civilizations[crisis.targetCivId];

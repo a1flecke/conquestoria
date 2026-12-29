@@ -313,7 +313,11 @@ function applySpyTurnEvents(
         if (missionType === 'sabotage_production' && result.productionLost) {
           const tc = state.cities[targetCityId];
           if (tc) {
-            const productionProgress = Math.max(0, tc.productionProgress - (result.productionLost as number));
+            const baseProgress = Number.isFinite(tc.productionProgress) ? Math.max(0, tc.productionProgress) : 0;
+            const lost = typeof result.productionLost === 'number' && Number.isFinite(result.productionLost)
+              ? Math.max(0, result.productionLost)
+              : 0;
+            const productionProgress = Math.max(0, baseProgress - lost);
             const activeLegendaryWonder = tc.productionQueue[0]?.startsWith('legendary:')
               ? tc.productionQueue[0].slice('legendary:'.length)
               : null;

@@ -174,7 +174,7 @@ export function refreshPirateTributeDemand(
 ): PirateDemandRefreshResult {
   const faction = state.pirates?.factions[factionId];
   const civ = state.civilizations[civId];
-  if (!faction || !civ || civ.isEliminated) {
+  if (!faction || !civ || civ.isEliminated || !Number.isFinite(state.turn)) {
     return { state, created: false, reminderDue: false, reason: 'Faction or civilization is unavailable.' };
   }
   if (faction.contract || activeTribute(faction, civId, state.turn)) {
@@ -185,7 +185,11 @@ export function refreshPirateTributeDemand(
     return { state, created: false, reminderDue: false, reason: 'Projected income is not positive.' };
   }
   const lastReminder = existing?.lastReminderRound ?? existing?.demandedRound;
-  if (existing && lastReminder !== undefined && state.turn - lastReminder < PIRATE_ACTION_RULES.demandReminderRounds) {
+  if (existing
+    && lastReminder !== undefined
+    && Number.isFinite(lastReminder)
+    && Number.isFinite(state.turn)
+    && state.turn - lastReminder < PIRATE_ACTION_RULES.demandReminderRounds) {
     return { state, created: false, reminderDue: false, reason: null };
   }
   const record = existing
