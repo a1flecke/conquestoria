@@ -252,6 +252,39 @@ Measured on the same 4-core Linux x64 host (Node `v26.4.0`, `queueWait = 0 s`, `
 | Selective `--affected` (`npc-actors.puzzles.test.ts`) | warm | 3 | 1 file / 152 cases | 9.30 s / 9.44 s (`-47.2%` vs full) | 3.56 s / 2.79 s (0.98 s) / 2.50 s / — |
 | **Worktree-local `--warm` (`npc-actors.puzzles.test.ts`)** | **warm worker** | **3** | **1 file / 152 cases** | **5.60 s / 5.82 s** (`-68.2%` vs full) | **one-time startup 1.29 s / worker run 4.65 s med (4.80 s p95) / teardown 1.6 ms** |
 
+### World-pressure notification direct routing and pooled volume check (#2449)
+
+`tests/systems/world-pressure-notification-volume.test.ts` contains two complementary suites that stay together in CI:
+
+1. **Direct routing suite (`world-pressure notification direct routing (#2449)`)** — exercises the real presentation
+   registrars (`registerFactionCrisisPresentation`, `registerDiplomacyPresentation`, `registerEspionagePresentation`)
+   over a real `EventBus` and `NotificationSink` across all six world-pressure event classes (`crisis:started(ai)`,
+   `crisis:resolved(ai)`, `crisis:foe-hunted-by-ally`, `crisis:aid-sent`, `diplomacy:opportunistic-war`,
+   `espionage:sabotage-relief-discovered`), multi-viewer visibility/contact/elimination filtering, non-qualifying
+   exclusions (`crisis:spread`, `crisis:escalated`, human actor's own crisis), disabled `aiPressureVisibility` settings,
+   and strict failure on zero/suppressed, duplicate, or hidden-viewer deliveries.
+2. **Retained 180-turn pooled volume check (`world pressure notification volume (#526 MR8)`)** — keeps the exact
+   3-seed × 60-turn (`denominator = 180`) hot-seat simulation and `<= 3` ceiling intact in CI while logging the exact
+   numerator, denominator, per-seed/per-event counts, and per-human-viewer routed counts (on the current baseline
+   `fairness-seed-1..3`, `numerator = 0 / 180 = 0 <= 3` and `routedByHumanViewer = { player-1: 0, player-2: 0 }`, which
+   is why the pooled check alone cannot catch notification routing regressions without the direct suite).
+
+```sh
+# Fast local iteration on direct world-pressure notification routing:
+./scripts/run-with-mise.sh yarn vitest run tests/systems/world-pressure-notification-volume.test.ts \
+  -t "world-pressure notification direct routing" --experimental.fsModuleCache --maxWorkers=1
+
+# Full file (direct routing + retained 180-turn pooled volume check, as run in CI):
+./scripts/dev.sh test tests/systems/world-pressure-notification-volume.test.ts
+```
+
+Measured on the same 4-core Linux x64 host (Node `v26.4.0`, `--experimental.fsModuleCache --maxWorkers=1`, `N = 3` warm runs):
+
+| Scope | Cache | N | Outer Wall Median / p95 | Vitest Duration (med) | Breakdown (Startup / Import [transform] / Tests) |
+| --- | --- | ---: | ---: | ---: | --- |
+| 180-turn pooled volume check (`3 × 60` turns, `0 / 180` events) | warm | 3 | 21.19 s / 21.40 s | 18.59 s | 2.60 s / 2.08 s (1.12 s) / 16.00 s |
+| **Focused direct routing suite (7 tests, all 6 event classes)** | **warm** | **3** | **5.05 s / 5.19 s** (`-76.2%`, `4.2×` faster) | **2.61 s** (`-86.0%`) | **2.44 s / 2.16 s (1.15 s) / 14 ms** (cold: 11.35 s / 8.82 s / 13 ms) |
+
 ### CI test time (#1934, #2444)
 
 CI test time is measured from CI's own shard evidence, never a local run. Download at least three successful `main`
