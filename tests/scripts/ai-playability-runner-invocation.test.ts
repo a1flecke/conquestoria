@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -167,7 +167,7 @@ describe('puz-b', () => {
 }
 
 describe('#2446 worktree-local warm runner invalidation, fallback, ordering, and bounded lifecycle', () => {
-  const tempRoot = mkdtempSync(join(tmpdir(), 'conquestoria-ai-warm-'));
+  const tempRoot = realpathSync(mkdtempSync(join(tmpdir(), 'conquestoria-ai-warm-')));
   afterAll(() => {
     rmSync(tempRoot, { recursive: true, force: true });
   });
