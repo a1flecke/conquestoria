@@ -16,11 +16,11 @@ import {
 } from '@/domain/visibility/concealment.queries';
 import type { City, GameState, HexCoord, Unit, UnitType } from '@/core/types';
 
-function setup(): WorkingState {
-  return createNewGame({ civType: 'generic', mapSize: 'small', opponentCount: 1, gameTitle: 'concealment-test' });
+function setup(seed?: string): WorkingState {
+  return createNewGame({ civType: 'generic', mapSize: 'small', opponentCount: 1, gameTitle: 'concealment-test', seed });
 }
 
-function setTerrain(state: GameState, position: HexCoord, terrain: 'ocean' | 'plains'): void {
+function setTerrain(state: GameState, position: HexCoord, terrain: 'ocean' | 'plains' | 'forest'): void {
   fixtureValue(owned(state, 'map').tiles[hexKey(position)]).terrain = terrain;
 }
 
@@ -55,6 +55,25 @@ function placeCity(state: WorkingState, civId: string, position: HexCoord, build
   state.cities[id] = city;
   owned(state.civilizations, civId).cities.push(id);
   return city;
+}
+
+function forestDetectorFixture() {
+  const state = setup('forest-detectors');
+  // Place every possible detector explicitly. Starting units can be adjacent on generated maps.
+  state.units = {};
+  state.cities = {};
+  for (const civId of Object.keys(state.civilizations)) {
+    const civ = owned(state.civilizations, civId);
+    civ.units = [];
+    civ.cities = [];
+  }
+  owned(state.civilizations, 'ai-1').civType = 'lothlorien';
+  const forest = { q: 5, r: 5 };
+  const adjacent = { q: 6, r: 5 };
+  setTerrain(state, forest, 'forest');
+  setTerrain(state, adjacent, 'plains');
+  const ranger = placeUnit(state, 'ai-1', 'warrior', forest);
+  return { state, ranger, adjacent };
 }
 
 describe('isSubmarineConcealedFrom', () => {
@@ -168,17 +187,47 @@ describe('isUnitConcealedFrom', () => {
   });
 
   it('keeps a forest-guardian unit concealed from adjacent dead or embarked viewer units', () => {
-    const state = setup();
-    owned(state.civilizations, 'ai-1').civType = 'lothlorien';
-    fixtureValue(owned(state, 'map').tiles[hexKey({ q: 5, r: 5 })]).terrain = 'forest';
-    setTerrain(state, { q: 6, r: 5 }, 'plains');
-    const ranger = placeUnit(state, 'ai-1', 'warrior', { q: 5, r: 5 });
-    const deadViewer = placeUnit(state, 'player', 'warrior', { q: 6, r: 5 });
+    const { state, ranger, adjacent } = forestDetectorFixture();
+    const deadViewer = placeUnit(state, 'player', 'warrior', adjacent);
     deadViewer.health = 0;
-    const embarkedViewer = placeUnit(state, 'player', 'warrior', { q: 6, r: 5 });
+    const embarkedViewer = placeUnit(state, 'player', 'warrior', adjacent);
     embarkedViewer.transportId = 'ship-1';
 
     expect(isUnitConcealedFrom(state, ranger, 'player')).toBe(true);
+  });
+
+  it('uses the adjacent unit’s live owner when both civilization rosters are stale', () => {
+    const { state, ranger, adjacent } = forestDetectorFixture();
+    const detector = placeUnit(state, 'ai-1', 'warrior', adjacent);
+    const viewer = owned(state.civilizations, 'player');
+    viewer.units = [detector.id];
+
+    expect.soft(isUnitConcealedFrom(state, ranger, 'player')).toBe(true);
+
+    viewer.units = [];
+    detector.owner = 'player';
+    expect(isUnitConcealedFrom(state, ranger, 'player')).toBe(false);
+  });
+
+  it('uses the adjacent city’s live owner when both civilization rosters are stale', () => {
+    const { state, ranger, adjacent } = forestDetectorFixture();
+    const city = placeCity(state, 'ai-1', adjacent, []);
+    const viewer = owned(state.civilizations, 'player');
+    viewer.cities = [city.id];
+
+    expect.soft(isUnitConcealedFrom(state, ranger, 'player')).toBe(true);
+
+    viewer.cities = [];
+    owned(state.cities, city.id).owner = 'player';
+    expect(isUnitConcealedFrom(state, ranger, 'player')).toBe(false);
+  });
+
+  it('reveals the forest-guardian unit to an adjacent rosterless world actor', () => {
+    const { state, ranger, adjacent } = forestDetectorFixture();
+    const detector = createUnit('warrior', 'barbarian', adjacent, state.idCounters);
+    state.units[detector.id] = detector;
+
+    expect(isUnitConcealedFrom(state, ranger, 'barbarian')).toBe(false);
   });
 });
 

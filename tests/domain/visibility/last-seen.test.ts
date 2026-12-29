@@ -124,7 +124,7 @@ describe('last-seen-presentation', () => {
     const key = '8,4';
     owned(owned(state.civilizations, 'player'), 'visibility').tiles = { [key]: 'visible' };
 
-    const visible = createUnit('warrior', 'ai-1', coord, state.idCounters);
+    const visible = createUnit('warrior', 'barbarian', coord, state.idCounters);
     visible.id = 'visible-unit';
     visible.health = 45;
     const cargo = createUnit('warrior', 'ai-1', coord, state.idCounters);
@@ -141,10 +141,10 @@ describe('last-seen-presentation', () => {
       [concealed.id]: concealed,
     };
 
-    // Keep viewer pieces away so Lothlorien's enemy unit remains concealed.
-    const playerUnit = owned(state.units, fixtureValue(state.civilizations.player).units.find(id => state.units[id])!);
-    playerUnit.position = { q: 0, r: 0 };
-    visible.owner = 'player';
+    // Supply visible intel without placing a viewer-owned detector in the forest.
+    for (const playerUnit of getOwnedUnits(state, 'player')) {
+      owned(state.units, playerUnit.id).position = { q: 0, r: 0 };
+    }
 
     const next = refreshLastSeenPresentationsForCiv(state, 'player');
 
@@ -153,7 +153,7 @@ describe('last-seen-presentation', () => {
       source: 'observed',
       units: [{
         id: visible.id,
-        owner: 'player',
+        owner: 'barbarian',
         type: 'warrior',
         healthBand: 'damaged',
       }],
