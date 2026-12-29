@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
-import { isPassableForParams, movementStepCostParamsForType } from '@/systems/unit-movement-cost';
+import { isPassableForParams, movementStepCostParamsForType } from '@/domain/units/movement-cost.queries';
 import {
   PIRATE_BOUNTY_BASE,
   PIRATE_FACTION_CAP_BY_MAP_SIZE,

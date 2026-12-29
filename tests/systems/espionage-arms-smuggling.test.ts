@@ -5,7 +5,7 @@ import { EventBus } from '@/kernel/event-bus';
 import type { GameState, HexCoord, TerrainType as Terrain } from '@/core/types';
 import { processEspionageTurn } from '@/systems/espionage-system';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { assertNoIllegalBlockingOccupancy } from '../helpers/save-state-invariants';
 
 // Arms smuggling arms a rebel band next to the target city. It used to pick one of the six

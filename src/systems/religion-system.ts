@@ -13,7 +13,7 @@ import {
 import { getCapitalCityId, withUnit } from '@/domain/civs';
 import { mapDistance } from '@/kernel/hex-utils';
 import { hasDiscoveredCity } from '@/domain/visibility';
-import { removeUnits } from '@/systems/unit-removal-system';
+import { removeUnits } from '@/domain/units';
 
 function pickReligionName(civType: string, rng: () => number): string {
   const pool = NAME_CANDIDATES[civType] ?? NEUTRAL_NAME_CANDIDATES;

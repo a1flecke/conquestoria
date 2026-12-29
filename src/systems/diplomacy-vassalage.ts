@@ -30,7 +30,7 @@ import {
   petitionIndependence,
   processProtectionTimers,
 } from '@/systems/diplomacy-vassal-rules';
-import { accessLossNotices } from '@/systems/territorial-access';
+import { accessLossNotices } from '@/domain/units';
 import { addWarPair, applyVassalageWarConsequences, resolveOpponentKind } from '@/systems/diplomacy-war';
 
 export function proposeVassalage(state: GameState, vassalId: string, overlordId: string): CommandOutcome<GameState> {

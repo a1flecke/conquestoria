@@ -7,7 +7,7 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import { EventBus } from '@/kernel/event-bus';
 import { createGameSession } from '@/application/game-session';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { createEspionageCivState, createSpyFromUnit, setDisguise } from '@/systems/espionage-system';
 import { projectUnitForPlayer } from '@/domain/visibility/apparent-units.queries';
 import { foundReligion } from '@/systems/religion-system';
@@ -18,7 +18,7 @@ import { getEmbarkedAssaultTarget } from '@/systems/attack-targeting';
 import { isMinorCivAtWar } from '@/domain/civs/minor-civ-hostility.queries';
 import { makeReligionFixture } from '../../systems/helpers/religion-fixture';
 import type { GameEvents, GameState, HexCoord } from '@/core/types';
-import type { ExecuteUnitMoveResult } from '@/systems/unit-movement-system';
+import type { ExecuteUnitMoveResult } from '@/domain/units/movement.commands';
 import {
   createPlayerActionController,
   type PlayerActionControllerDeps,

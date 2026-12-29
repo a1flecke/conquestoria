@@ -4,8 +4,7 @@ import { requireIndex } from '@/kernel/record-entry';
  * Espionage capture choice dialog (#1243), split out of `player-action-controller.ts`:
  * expel / execute / interrogate a captured spy. Body verbatim.
  */
-import { findSpyReturnTile } from '@/systems/unit-spawn-placement';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit, findSpyReturnTile } from '@/domain/units';
 import { modifyRelationship, recordSpyCaught } from '@/systems/diplomacy-state';
 import { getSpyCaptureRelationshipPenalty, expelSpy, executeSpy, startInterrogation } from '@/systems/espionage-system';
 import { getCapitalCity, requireMajorCiv, withMajorCiv, withUnit } from '@/domain/civs';

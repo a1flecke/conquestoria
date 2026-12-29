@@ -35,7 +35,7 @@ import {
 import { hexKey } from '@/kernel/hex-utils';
 import { clamp } from '@/kernel/compare';
 import { withUnit } from '@/domain/civs';
-import { fallbackMovementCommandPort, type MovementCommandPort } from './movement-command-port';
+import { fallbackMovementCommandPort, type MovementCommandPort } from '@/domain/units';
 
 /** The trader committed to this route, if it still exists. */
 export function getRouteRunner(state: GameState, routeId: string): Unit | null {

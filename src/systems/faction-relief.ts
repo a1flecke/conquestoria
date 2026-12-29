@@ -6,7 +6,7 @@
 import type { GameState, City } from '../core/types';
 import { mapDistance } from '@/kernel/hex-utils';
 import { getCapitalCity, getOwnedCityCount } from '@/domain/civs';
-import { canConnectCityToCapitalByOwnedRoad, getCitiesConnectedToCapital } from './road-network';
+import { canConnectCityToCapitalByOwnedRoad, getCitiesConnectedToCapital } from '@/domain/units';
 import {
   MAX_PRESSURE_DISTANCE,
   MAX_PRESSURE_EMPIRE,

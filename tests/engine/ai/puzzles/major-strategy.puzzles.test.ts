@@ -6,7 +6,7 @@ import type { TerrainType, UnitType } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
 import { BUILDINGS } from '@/domain/production/buildings.catalog';
 import { getMarginalCivResearchGain } from '@/systems/research-output-system';
-import { hasAICombatRole } from '@/systems/unit-strategic-roles';
+import { hasAICombatRole } from '@/domain/units/strategic-roles.queries';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { techsThrough } from '../../../helpers/midgame-boards';
 import { owned } from '../../../helpers/owned-state';

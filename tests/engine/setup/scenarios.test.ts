@@ -5,8 +5,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { SCENARIOS } from '@/engine/setup/scenarios';
 import { buildScenario } from '@/engine/setup/scenario-builder';
 import { hexKey } from '@/kernel/hex-utils';
-import { getBlockingMapEntityAt } from '@/systems/unit-movement-legality';
-import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
+import { getBlockingMapEntityAt } from '@/domain/units/movement-legality.queries';
+import { getMovementRangeDetails } from '@/domain/units/movement-range.queries';
 import { EventBus } from '@/kernel/event-bus';
 import { runCampaignRound } from '@/application/controllers/turn-round-replay';
 import type { GameState } from '@/core/types';
@@ -22,9 +22,9 @@ import { getRushBuyQuote } from '@/systems/economy-system';
 import { getCityFuelStatus } from '@/domain/resources/fuel.queries';
 import { applyCapitalOffer, getCapitalComparison } from '@/engine/setup/scenario-steps/freight-capital';
 import { resumeFreightReplay } from '@/application/freight-replay-actions';
-import { executeUnitMove } from '@/systems/unit-movement-system';
+import { executeUnitMove } from '@/domain/units/movement.commands';
 import { resolveOutpostFounding, getCivAvailableResources } from '@/domain/resources/resource-access.queries';
-import { performEstablishOutpost } from '@/systems/worker-action-system';
+import { performEstablishOutpost } from '@/domain/units/outpost.commands';
 
 describe('#1125 freight replay', () => {
   function finishRound(state: GameState): GameState {

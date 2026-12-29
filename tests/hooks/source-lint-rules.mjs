@@ -216,7 +216,7 @@ const migratedCases = [
   [transitions, 'unpublished adoption', 'src/main.ts', 'deps.unpublished["adopt"](next, "pre-world-entry");', 'session.commit(next);'],
   [transitions, 'unpublished owner', 'src/application/controllers/campaign-entry-controller.ts', null, 'unpublished.adopt(next, "viewer-not-yet-revealed");'],
   [transitions, 'unpublished notification owner', 'src/application/bootstrap.ts', null, 'unpublished.adopt(next, "presentation-bookkeeping");'],
-  [transitions, 'aliased low-level mover', 'src/main.ts', 'import { moveUnit as step } from "@/systems/unit-low-level-move"; step(unit, target, 1);', 'executeValidatedUnitMove(intent);'],
+  [transitions, 'aliased low-level mover', 'src/main.ts', 'import { moveUnit as step } from "@/domain/units/low-level-move.commands"; step(unit, target, 1);', 'executeValidatedUnitMove(intent);'],
   [transitions, 'marked world actor move', 'src/main.ts', null, 'moveUnit(unit, target, 1); // movement-contract-exempt: ocean-only raider step'],
   [transitions, 'combat action gate', 'src/systems/city-capture-system.ts', 'if (attacker["hasActed"]) return;', 'if (!canSpendUnitAction(attacker, turn)) return;'],
   [transitions, 'combat action write', 'src/systems/city-capture-system.ts', null, 'attacker.hasActed = true;'],
@@ -230,7 +230,7 @@ const migratedCases = [
   [transitions, 'direct unit delete', 'src/main.ts', 'delete next["units"][id];', 'removeUnits(state, [id]);'],
   [transitions, 'rest-destructure unit removal', 'src/main.ts', 'const { [id]: removed, ...remaining } = state.units;', 'const { [id]: selected } = state.units;'],
   [transitions, 'filter-rebuild unit removal', 'src/main.ts', 'const units = Object.fromEntries(Object.entries(state.units)\n  .filter(keep));', 'const entries = Object.entries(state.units).filter(keep);'],
-  [transitions, 'unit removal owner', 'src/systems/unit-removal-system.ts', null, 'delete units[id];'],
+  [transitions, 'unit removal owner', 'src/domain/units/unit-removal.commands.ts', null, 'delete units[id];'],
   [transitions, 'unit save repair', 'src/engine/persistence/migrations/steps/generated-generals.ts', null, 'delete units[id];'],
   [transitions, 'manual publication', 'src/application/controllers/player-action-controller.ts', 'deps.hud["update"]();', 'const ports = { updateHUD: () => deps.hud.update() };'],
   [transitions, 'deferred solo publication order', 'src/application/controllers/turn-flow-controller.ts',
@@ -313,7 +313,7 @@ test('adapters and src/main.ts may not import a function that returns a new game
     assert.ok((await ruleIds(code, 'src/main.ts')).includes('conquestoria/adapter-commands'), `${name}, in main`);
     assert.ok(!(await ruleIds(code, 'src/application/scenario-loader.ts')).includes('conquestoria/adapter-commands'), `${name}, in app`);
   }
-  const directMoveMutator = "import { executeUnitMove } from '@/systems/unit-movement-system'; export const go = executeUnitMove;";
+  const directMoveMutator = "import { executeUnitMove } from '@/domain/units'; export const go = executeUnitMove;";
   assert.ok((await ruleIds(directMoveMutator, 'src/adapters/ui/city-grid.ts')).includes('conquestoria/adapter-commands'), 'executeUnitMove in UI');
   assert.ok((await ruleIds(directMoveMutator, 'src/main.ts')).includes('conquestoria/adapter-commands'), 'executeUnitMove in main');
   const allowed = [

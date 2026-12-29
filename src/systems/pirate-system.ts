@@ -48,12 +48,16 @@ import {
   deliverPirateActivationWarnings,
   type PirateNotificationEvent,
 } from './pirate-notifications';
-import { createUnit, resetUnitTurn } from './unit-lifecycle';
-import { getMovementStepCost } from './unit-movement-cost';
-import { findPath } from './unit-pathfinding';
-import { fallbackMovementCommandPort, type MovementCommandPort } from './movement-command-port';
+import {
+  createUnit,
+  fallbackMovementCommandPort,
+  findPath,
+  getMovementStepCost,
+  type MovementCommandPort,
+  removeUnits,
+  resetUnitTurn,
+} from '@/domain/units';
 import { buildMovePresentationByViewer } from '@/domain/visibility';
-import { removeUnits } from '@/systems/unit-removal-system';
 import { isPirateContractInForce, isPirateTributeInForce } from './pirate-lapse';
 
 export const PIRATE_ROUND_TRACE = [

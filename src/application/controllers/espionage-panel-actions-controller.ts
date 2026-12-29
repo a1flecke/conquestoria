@@ -20,9 +20,7 @@ import {
 import {
   getRemoteMissionTargetMode, getRemoteMissionTargetsForViewer, startMissionForCiv,
 } from '@/systems/espionage-remote-targets';
-import { createUnit } from '@/systems/unit-lifecycle';
-import { findSpyReturnTile } from '@/systems/unit-spawn-placement';
-import { removeUnits } from '@/systems/unit-removal-system';
+import { createUnit, findSpyReturnTile, removeUnits } from '@/domain/units';
 import type { PanelActionsCommonDeps, PanelActionsCrossCalls } from './panel-actions-shared';
 
 export interface EspionagePanelActionsController {

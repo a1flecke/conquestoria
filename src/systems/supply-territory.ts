@@ -1,5 +1,5 @@
 import type { GameState } from '@/core/types';
-import { classifyTerritorialRelation } from './territorial-access';
+import { classifyTerritorialRelation } from '@/domain/units';
 
 /**
  * How a tile's owner relates to a unit's owner for LAND SUPPLY (#544, #870).

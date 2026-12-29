@@ -7,7 +7,7 @@ import {
   canAttackByProfileOnMap, canUnitAttackTarget, getAttackTargets, getUnitAttackProfile, resolveUnitVsUnitAttack,
 } from '@/systems/attack-targeting';
 import { hexKey, mapHexesInRange } from '@/kernel/hex-utils';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });

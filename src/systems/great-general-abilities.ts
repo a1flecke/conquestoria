@@ -9,7 +9,7 @@ import { hasCityGarrison } from '@/systems/city-siege-system';
 import { UNIT_CLASS_BY_TYPE, UNIT_DEFINITIONS } from '@/domain/roster';
 import { getUnitAttackProfile, getAttackTargets } from '@/systems/attack-targeting';
 import { canUnitBombardCity } from '@/systems/city-bombardment-system';
-import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
+import { getMovementRangeDetails } from '@/domain/units';
 import { getVisibility } from '@/domain/visibility';
 import { isHostileOwnerTo, withCity, withUnit } from '@/domain/civs';
 import { createCityBreach, isCityBreachedBy } from '@/systems/city-breach';

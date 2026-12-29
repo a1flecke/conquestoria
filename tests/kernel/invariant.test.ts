@@ -11,10 +11,10 @@ import {
   setInvariantViolationSink,
 } from '@/kernel/invariant';
 import { createNewGame } from '@/engine/setup/game-state';
-import { createUnit } from '@/systems/unit-lifecycle';
-import { executeValidatedUnitMove } from '@/systems/unit-movement-system';
-import { resolveUnitMoveIntent } from '@/systems/unit-movement-validation';
-import { removeUnits } from '@/systems/unit-removal-system';
+import { createUnit } from '@/domain/units/unit-creation.commands';
+import { executeValidatedUnitMove } from '@/domain/units/movement.commands';
+import { resolveUnitMoveIntent } from '@/domain/units/movement-validation.queries';
+import { removeUnits } from '@/domain/units/unit-removal.commands';
 import { hexKey } from '@/kernel/hex-utils';
 
 afterEach(() => {

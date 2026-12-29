@@ -1,8 +1,8 @@
-import type { Unit } from '@/core/types';
+import type { Unit } from '@/domain/units';
 import type { HexCoord } from '@/kernel/hex';
 import { requireIndex, entryOf } from '@/kernel/record-entry';
 import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
-import { getMovementCostForUnitInContext } from '@/systems/unit-movement-cost';
+import { getMovementCostForUnitInContext } from '@/domain/units';
 
 interface SeaMap {
   readonly width: number;

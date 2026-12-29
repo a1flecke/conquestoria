@@ -16,8 +16,7 @@ import {
 } from '@/systems/minor-civ-graduation-rules';
 import { reconcileMinorCivLeagues } from '@/systems/minor-civ-league-system';
 import { createTechState } from '@/domain/research';
-import { withNewOwner } from '@/systems/unit-trained-movement-bonus';
-import { settleStrandedUnits } from '@/systems/unit-spawn-placement';
+import { settleStrandedUnits, withNewOwner } from '@/domain/units';
 import { hasOwnKey, invariant } from '@/kernel/invariant';
 
 /**

@@ -18,7 +18,7 @@ import { createEmptyReserveLedger, getCivAvailableResources, getCivMaterialLedge
 import { buildProductionCostContext, getContextualProductionCost } from '@/domain/cities';
 import type { ProductionCostContext } from '@/domain/production';
 import { baseNewAirUnit, canCompleteAirUnitProduction } from './air-operations-system';
-import { getTrainedMovementBonus } from './unit-trained-movement-bonus';
+import { getTrainedMovementBonus } from '@/domain/units';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { requireMajorCiv } from '@/domain/civs';
 

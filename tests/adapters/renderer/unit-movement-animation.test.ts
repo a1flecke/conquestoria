@@ -2,7 +2,7 @@ import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameMap, Unit } from '@/core/types';
 import { createMovementAnimation, getMovementAnimationPosition, getMovingUnitIds } from '@/adapters/renderer/unit-movement-animation';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 

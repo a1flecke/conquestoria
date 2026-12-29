@@ -27,7 +27,7 @@ import type { EspionageCivState, GameState } from '@/core/types';
 import { createEspionageCivState, createSpyFromUnit, missionRequiresPlacedSpy } from '@/systems/espionage-system';
 import { EventBus } from '@/kernel/event-bus';
 import { hexKey } from '@/kernel/hex-utils';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { completeUnitProduction } from '@/systems/unit-production-completion';
 import { refreshLastSeenPresentationsForCiv } from '@/domain/visibility/last-seen.commands';
 import { assertNoIllegalBlockingOccupancy } from '../../helpers/save-state-invariants';

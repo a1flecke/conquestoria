@@ -25,7 +25,7 @@ import {
   SEIZE_GRANT_MOVEMENT_POINTS,
 } from '@/systems/great-general-abilities';
 import { getEffectiveCommandStats } from '@/systems/great-general-system';
-import { hasAICombatRole } from '@/systems/unit-strategic-roles';
+import { hasAICombatRole } from '@/domain/units';
 import { dispatchEngineBombardCity } from '@/engine/commands';
 import { executeAIUnitAttack } from '@/engine/ai/ai-unit-attack-execution';
 import { getAttackTargets } from '@/systems/attack-targeting';

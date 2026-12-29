@@ -10,7 +10,7 @@ import {
   resolveMajorCityCapture,
 } from '@/systems/city-capture-system';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
-import { getUnitIdsAtCoord, buildUnitOccupancy } from '@/systems/unit-occupancy';
+import { buildUnitOccupancy, getUnitIdsAtCoord } from '@/domain/units';
 import type { AITacticalAction } from './ai-tactics';
 
 /**

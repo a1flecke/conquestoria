@@ -5,9 +5,16 @@ import type { City, GameState, HexCoord, ResourceType, Unit } from '@/core/types
 import type { MajorCivPlanPortfolio } from '@/core/types/ai';
 import { getCivAvailableResources } from '@/domain/resources';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { findPath, getPathMovementCost, minimumStepCost } from '@/systems/unit-pathfinding';
+import {
+  findPath,
+  getAIStrategicRoles,
+  getDeniedTerritoryOwners,
+  getPathMovementCost,
+  hasAICombatRole,
+  minimumStepCost,
+  resolveUnitMoveIntent,
+} from '@/domain/units';
 import { dispatchEngineMove } from '@/engine/commands';
-import { resolveUnitMoveIntent } from '@/systems/unit-movement-system';
 import { openGoldBudget } from './ai-gold-budget';
 import { createOperationalRouting, knownBlockedHexKeys, type AIOperationalRouting } from './ai-operational-routing';
 import {
@@ -17,9 +24,7 @@ import {
 } from '@/systems/unit-upgrade-system';
 import { mapDistance } from '@/kernel/hex-utils';
 import type { PreparedMajorCivPlan } from './ai-prepared-turn';
-import { getAIStrategicRoles, hasAICombatRole } from '@/systems/unit-strategic-roles';
 import { isAIHostileOwner } from './ai-hostility';
-import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
 import { draftOf } from '@/kernel/immutability';
 
 export interface ProcessAIUpgradesResult {

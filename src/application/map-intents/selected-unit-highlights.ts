@@ -6,11 +6,11 @@ import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { getAvailableWorkerActions, getFortificationPlacement, getFortificationTier, getKnownTileResourceForWorkerAction } from '@/domain/resources';
 import { getPlayerMovementRange } from '@/application/view-models/unit-movement-explainer';
 import {
+  canLoadUnitOntoTransport,
   getLandUnitWaterRecovery,
-  NO_LAND_UNIT_WATER_RECOVERY,
   type LandUnitWaterRecovery,
-} from '@/systems/unit-water-recovery';
-import { canLoadUnitOntoTransport } from '@/systems/transport-system';
+  NO_LAND_UNIT_WATER_RECOVERY,
+} from '@/domain/units';
 import { getEmbarkedAssaultTargets } from '@/systems/attack-targeting';
 import { resolveCityInteraction } from '@/systems/city-interaction';
 import { getShoreSupplyCapability } from '@/systems/supply-participation';

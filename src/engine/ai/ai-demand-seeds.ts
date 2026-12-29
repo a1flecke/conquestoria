@@ -9,10 +9,7 @@ import { mapDistance } from '@/kernel/hex-utils';
 import { getMajorCiv, OPPONENT_CHALLENGE_PROFILES, resolveOpponentChallenge } from '@/domain/civs';
 import type { MajorCivView } from '@/domain/visibility';
 import type { AIForceDemand } from './ai-unit-assignment';
-import {
-  canUnitFulfillAIStrategicRole,
-  getAIStrategicRoles,
-} from '@/systems/unit-strategic-roles';
+import { canUnitFulfillAIStrategicRole, getAIStrategicRoles } from '@/domain/units';
 import { canCompleteAirUnitProduction } from '@/systems/air-operations-system';
 import { getQueueableProductionForCity } from '@/domain/cities';
 import { hasQueuedAISpy } from './ai-production';

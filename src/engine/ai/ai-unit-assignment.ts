@@ -4,7 +4,7 @@ import type { AIStrategicObjective, AIStrategicPlan, AIStrategicRole, DemandShor
 import { copyObjectiveTarget } from '@/domain/civs';
 import { mergeShortfalls, planSource } from './ai-demand-sources';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { canUnitFulfillAIStrategicRole, countAIStrategicRoleCapabilities, getAIStrategicRoles } from '@/systems/unit-strategic-roles';
+import { canUnitFulfillAIStrategicRole, countAIStrategicRoleCapabilities, getAIStrategicRoles } from '@/domain/units';
 import { clamp } from '@/kernel/compare';
 
 export interface AIUnitAssignmentCandidate {

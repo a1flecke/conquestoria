@@ -58,7 +58,7 @@ Name roles of same-representation values only when misuse is plausible ([`docs/t
   open issue if nothing does yet.
 - **A new source rule extends** the ESLint configuration or a rule in `scripts/lint/`. Include a failing syntax fixture,
   permitted syntax, and any sanctioned owner paths in `tests/hooks/source-lint-rules.mjs`.
-- **A unit is removed by one function, not by `delete`:** `removeUnits` / `removeUnitsFromSlice` (`unit-removal-system.ts`, #1198) owns rosters, cargo, manifests, air wings, spy records, and trade routes (`reason` varies only for `consumed` and route-ended). Does not reconcile civ liveness or touch `generalHistory`; hand-rolled removal is blocked by source lint and `architecture-boundaries.test.ts` "#1198".
+- **A unit is removed by one function, not by `delete`:** `removeUnits` / `removeUnitsFromSlice` (`unit-removal.commands.ts`, #1198) owns rosters, cargo, manifests, air wings, spy records, and trade routes (`reason` varies only for `consumed` and route-ended). Does not reconcile civ liveness or touch `generalHistory`; hand-rolled removal is blocked by source lint and `architecture-boundaries.test.ts` "#1198".
 - **A combat executor applies a fight through `applyCombatOutcomeToState`** (#1200). Kill consequences (unit removal, captured caravan route, camp payout for major killers, beast slay, `lastCombatTurnByLandmass`) belong inside it; presentation belongs to the executor. `bus` = real execution; no `bus` = silent AI lookahead. Executors are pinned in `architecture-boundaries.test.ts` "#1200". Occupying an empty camp is a move, not a fight.
 
 ## What is enforced, and where
@@ -79,7 +79,7 @@ Pinning tests and the mutations they catch: the full table in `docs/rules-ration
 - **`resolveCombat()`:** every `src/` call passes the 7th `state` argument (AST check, pin "#1830").
 - **Owner change:** `withNewOwner` is the only writer of `unit.owner`, so the new owner's movement bonus applies; a unit
   that changes owner in place is settled with `isUnitStranded` / `settleStrandedUnits` (#1698); every caller is listed.
-- **Units conjured onto the map:** `unit-spawn-placement.ts`; every `createUnit` caller is listed with its reason.
+- **Units conjured onto the map:** `spawn-placement.queries.ts`; every `createUnit` caller is listed with its reason.
 - **Solo End Turn and the hot-seat handoff** are model-checked (`input-reliability.md`): a new fallible step in
   `performEndTurn` is a new `Decision` in the model.
 - **Handoff teardown:** `turn-flow-veil-teardown.test.ts` checks the real panel registry; a new panel id must be

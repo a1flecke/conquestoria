@@ -9,7 +9,7 @@ import { eliminateCivilization } from '@/systems/civilization-elimination-system
 import { makeLivenessGame, withoutOwnedAssets } from './helpers/civilization-liveness-fixture';
 import { makeVassalageFixture } from './helpers/vassalage-fixture';
 import { hexKey } from '@/kernel/hex-utils';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 
 describe('Domination earned intelligence', () => {
   it('records only direct vassalage facts already known by the observing civilization', () => {

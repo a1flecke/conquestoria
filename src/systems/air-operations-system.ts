@@ -1,6 +1,21 @@
 import type { Result } from '@/kernel/result';
 import { requireIndex } from '@/kernel/record-entry';
-import { getPromotionCityDamageMultiplier } from '@/systems/unit-promotions';
+import {
+  airDistance,
+  getAirBaseCapacity,
+  getAirBaseKind,
+  getAirBasePosition,
+  getAirBaseRoster,
+  getAirBaseSupport,
+  getAirMissionDenial,
+  getAirReadinessCombatPenalty,
+  getLegalRebaseDestinations,
+  getPromotionCityDamageMultiplier,
+  isCompatibleBase,
+  isSameAirBase,
+  resolveAirBaseLoss,
+  withAirStrain,
+} from '@/domain/units';
 import type { EventBus } from '@/kernel/event-bus';
 import type { AirBaseRef, AirMission, City, CombatResult, GameEvents, GameState, HexCoord, Unit, UnitType } from '@/core/types';
 import { mapHexesInRange, hexKey } from '@/kernel/hex-utils';
@@ -15,19 +30,7 @@ import { applyCitySiegeOutcome, getCityGarrisonUnit, getBombardmentGarrisonMitig
 import { estimateCombatEraForViewer, resolveCombatEra } from '@/domain/research';
 import { recordCampPressureFromAirStrike } from './barbarian-pressure';
 import { isWithinTacticalSamCoverage } from './air-defense-system';
-import {
-  getAirBaseCapacity,
-  getAirBaseKind,
-  getAirBaseRoster,
-  getLegalRebaseDestinations,
-  resolveAirBaseLoss,
-  getAirBasePosition,
-  isCompatibleBase,
-  isSameAirBase,
-  airDistance,
-} from './air-base-loss';
 export { getAirBaseCapacity, getAirBaseKind, getAirBaseRoster, getLegalRebaseDestinations, resolveAirBaseLoss };
-import { getAirBaseSupport, getAirMissionDenial, getAirReadinessCombatPenalty, withAirStrain } from './air-readiness';
 import type { AirBaseFailureReason, AirOperationFailureReason, AirStrikeFailureReason } from './air-mission-failure';
 
 export { AIR_MISSION_FAILURE_MESSAGES } from './air-mission-failure';

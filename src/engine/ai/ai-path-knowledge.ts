@@ -1,11 +1,10 @@
 import type { GameMap, GameState, HexCoord, HexTile, UnitType } from '@/core/types';
 import { getMajorCiv } from '@/domain/civs';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
-import { getMovementCost, getMovementCostForUnitInContext } from '@/systems/unit-movement-cost';
+import { getMovementCost, getMovementCostForUnitInContext, getSeenForeignOccupiedKeys } from '@/domain/units';
 import { getVisibility, isTrustedObservedLastSeenTile, type KnownMap } from '@/domain/visibility';
 import { mapTileCoordKeys, mapTileKeys } from '@/domain/world';
 import { entryOf, requireIndex } from '@/kernel/record-entry';
-import { getSeenForeignOccupiedKeys } from '@/systems/unit-movement-validation';
 
 /** Terrain and ownership actually observed by this actor, shared by planning and tactics. */
 export function buildKnownPathMap(state: Readonly<GameState>, civId: string): KnownMap {

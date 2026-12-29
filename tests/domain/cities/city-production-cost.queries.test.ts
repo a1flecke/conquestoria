@@ -24,7 +24,7 @@ import { getRecommendedIdleCityChoice } from '@/domain/cities/idle-cities.querie
 import { estimateCaravanReadyTurns } from '@/systems/quest-objective-system';
 import { generateAIProductionCandidates } from '@/engine/ai/ai-production';
 import type { AIForceDemand } from '@/engine/ai/ai-unit-assignment';
-import { getAIStrategicRoles } from '@/systems/unit-strategic-roles';
+import { getAIStrategicRoles } from '@/domain/units/strategic-roles.queries';
 import { calculateProjectedCityYields } from '@/domain/cities/city-output.queries';
 import { resolveCivilizationEra, resolveWorldAge } from '@/domain/research/civilization-era.queries';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';

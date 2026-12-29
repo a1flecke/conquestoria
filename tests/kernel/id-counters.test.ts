@@ -1,7 +1,7 @@
 import type { Draft } from '@/kernel/immutability';
 import { completeCivs } from '../helpers/complete-civs';
 import { describe, it, expect } from 'vitest';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { foundCity } from '@/domain/cities/city-founding.commands';
 import { spawnBarbarianCamp } from '@/systems/barbarian-camp-placement';
 import { generateQuest } from '@/systems/quest-system';

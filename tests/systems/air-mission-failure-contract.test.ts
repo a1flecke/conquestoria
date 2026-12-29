@@ -18,7 +18,7 @@ import type {
   AirOperationResult,
   AirStrikeResult,
 } from '@/systems/air-operations-system';
-import { AIR_MISSION_DENIAL_MESSAGES } from '@/systems/air-readiness';
+import { AIR_MISSION_DENIAL_MESSAGES } from '@/domain/units';
 import { fixtureValue } from '../helpers/fixture-value';
 import { completeCivs } from '../helpers/complete-civs';
 

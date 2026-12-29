@@ -42,7 +42,7 @@ import { assignHomelandRoom } from '@/engine/worldgen/homeland-options';
 import type { HomelandChoice, HomelandOption } from '@/core/types/homeland';
 import { generateBalancedMap } from '@/engine/worldgen/balanced-map-generator';
 import { generateContinentMap } from '@/engine/worldgen/continent-map-generator';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit, placeVillages } from '@/domain/units';
 import { createTechState } from '@/domain/research';
 import {
   createVisibilityMap,
@@ -60,7 +60,6 @@ import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { createMarketplaceState } from '@/systems/marketplace-system';
 import { createCommercePermissionsState } from '@/systems/commerce-permissions';
 import { placeWonders } from '@/domain/wonders';
-import { placeVillages } from '@/systems/village-system';
 import { placeBeastLairs } from '@/systems/beast-system';
 import { placeMinorCivs } from '@/systems/minor-civ-system';
 import { createMinorCivLeagueState } from '@/systems/minor-civ-league-system';

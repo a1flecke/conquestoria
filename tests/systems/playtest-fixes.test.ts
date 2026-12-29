@@ -1,10 +1,12 @@
 import type { Draft } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
-import { healUnit, restUnit, canHeal, HEAL_PASSIVE, HEAL_RESTING, HEAL_IN_CITY, HEAL_IN_TERRITORY } from '@/systems/unit-healing';
-import { getRestActionAvailability } from '@/systems/unit-healing';
-import { createUnit, resetUnitTurn } from '@/systems/unit-lifecycle';
-import { getUnmovedUnits } from '@/systems/unit-order-state';
+import { healUnit, restUnit } from '@/domain/units/healing.commands';
+import { canHeal, HEAL_IN_CITY, HEAL_IN_TERRITORY, HEAL_PASSIVE, HEAL_RESTING } from '@/domain/units/healing.queries';
+import { getRestActionAvailability } from '@/domain/units/rest.queries';
+import { createUnit } from '@/domain/units/unit-creation.commands';
+import { resetUnitTurn } from '@/domain/units/unit-reset.turn';
+import { getUnmovedUnits } from '@/domain/units/order-state.queries';
 import { resolveCombat } from '@/systems/combat-system';
 import { buildCouncilAgenda } from '@/systems/council-system';
 import { createNewGame } from '@/engine/setup/game-state';

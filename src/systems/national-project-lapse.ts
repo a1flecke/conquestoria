@@ -2,7 +2,7 @@ import type { GameState } from '@/core/types';
 import { withCity } from '@/domain/civs';
 import { BUILDINGS } from '@/domain/production';
 import { resolveCivilizationEra } from '@/domain/research';
-import { fitAircraftToBases } from './air-base-loss';
+import { fitAircraftToBases } from '@/domain/units';
 
 /**
  * The ways a completed national project ends: it ages out, its host city leaves its owner, or a loaded save holds one

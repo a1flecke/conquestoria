@@ -32,11 +32,10 @@ import { modifyRelationship, withDiplomacy } from './diplomacy-state';
 import { applyTreachery, broadcastTreacheryPenalty } from './diplomacy-treachery';
 import { buildViewerMilitaryIntel, estimatePerceivedCivStrength } from './diplomatic-strength';
 import { BORDER_TENSION_RADIUS, getBorderTensionCities, hasBorderTension, type BorderTensionKnowledge } from './border-tension';
-import { classifyTerritorialRelation } from './territorial-access';
+import { classifyTerritorialRelation, findPath } from '@/domain/units';
 import { hexKey, mapDistance, mapHexesInRange } from '@/kernel/hex-utils';
 import { resolveCivilizationEra } from '@/domain/research';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { findPath } from './unit-pathfinding';
 import { evaluateBorderWithdrawalConsent } from '@/systems/border-withdrawal-consent';
 import type { HexCoord } from '@/kernel/hex';
 

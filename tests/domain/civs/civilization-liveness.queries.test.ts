@@ -5,7 +5,7 @@ import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { Civilization, GameState, UnitType } from '@/core/types';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { getCivilizationLiveness, getMajorCiv, requireMajorCiv } from '@/domain/civs/civilization-liveness.queries';
 import { updateMajorCiv, withMajorCiv } from '@/domain/civs/major-civ-record.commands';
 import { makeLivenessGame, withoutOwnedAssets } from '../../systems/helpers/civilization-liveness-fixture';

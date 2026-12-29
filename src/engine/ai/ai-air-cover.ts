@@ -1,4 +1,4 @@
-import { getAirBasePosition, getLegalRebaseDestinations } from '@/systems/air-base-loss';
+import { getAirBasePosition, getLegalRebaseDestinations } from '@/domain/units';
 import { mapDistance } from '@/kernel/hex-utils';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { getObservedUnitForViewer } from '@/domain/visibility';

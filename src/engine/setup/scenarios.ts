@@ -111,7 +111,7 @@ export const SCENARIOS: Record<string, ScenarioDefinition> = {
       { kind: 'city', civId: 'player', position: { q: 0, r: 0 }, overrides: { id: 'heli-city', buildings: ['helicopter_base'] } },
       { kind: 'unit', civId: 'player', type: 'attack_helicopter', position: { q: 0, r: 0 }, overrides: { airBase: { kind: 'city', cityId: 'heli-city' } } },
       // Based air units don't occupy ground stacking slots in the real game
-      // (unit-occupancy.ts skips isBasedAirUnit units) -- this scenario
+      // (occupancy.queries.ts skips isBasedAirUnit units) -- this scenario
       // builder's plain per-tile occupancy guard doesn't know that
       // exemption, so the second unit on this tile needs `unsafe: true`.
       { kind: 'unit', civId: 'player', type: 'infantry', position: { q: 0, r: 0 }, unsafe: true },
@@ -157,7 +157,7 @@ export const SCENARIOS: Record<string, ScenarioDefinition> = {
       { kind: 'diplomacy', civA: 'player', civB: 'ai-1', status: 'war' },
       { kind: 'unit', civId: 'player', type: 'carrier', position: { q: 0, r: 0 }, overrides: { id: 'carrier-1' } },
       // Based air units don't occupy ground stacking slots in the real game
-      // (unit-occupancy.ts skips isBasedAirUnit units) -- same exemption as
+      // (occupancy.queries.ts skips isBasedAirUnit units) -- same exemption as
       // helicopter-air-assault-basic's own comment; this builder's plain
       // per-tile occupancy guard needs unsafe: true for both.
       { kind: 'unit', civId: 'player', type: 'maritime_patrol_aircraft', position: { q: 0, r: 0 }, unsafe: true, overrides: { id: 'patrol-1', airBase: { kind: 'carrier', unitId: 'carrier-1' } } },

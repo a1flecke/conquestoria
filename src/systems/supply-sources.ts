@@ -92,7 +92,7 @@ export function getCivSupplySourceCandidates(state: GameState, civId: string): C
  * wrap-aware neighbors via mapNeighbors, so a long chain of connected road
  * tiles cannot extend supply an unbounded distance (contract §9: "do not
  * trace unlimited networks" -- see getCitiesConnectedToCapital in
- * road-network.ts for what an actual road-network BFS looks like in this
+ * road-network.queries.ts for what an actual road-network BFS looks like in this
  * codebase; this function must never grow into that).
  */
 export function getRoadSupplyExtension(state: GameState, civId: string, coord: HexCoord): number {

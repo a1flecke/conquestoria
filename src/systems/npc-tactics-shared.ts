@@ -7,7 +7,7 @@
  */
 import type { CombatResult, GameMap, HexCoord, Unit } from '@/core/types';
 import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
-import { getMovementStepCost } from './unit-movement-cost';
+import { getMovementStepCost } from '@/domain/units';
 
 /** What an actor learns from the world beyond its own view of who is where. */
 export interface NpcWorldSenses {

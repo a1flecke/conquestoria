@@ -1,4 +1,4 @@
-import { applyAutoExploreOrder } from '@/systems/auto-explore-system';
+import { applyAutoExploreOrder } from '@/domain/units';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { dispatchEngineMove, engineMovementCommandPort } from '@/engine/commands';
 import { withUnit } from '@/domain/civs';

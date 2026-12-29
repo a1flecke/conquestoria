@@ -7,12 +7,10 @@ import { announced, type EventBus } from '@/kernel/event-bus';
 import { applyEmpireContainment, applyQuarantine, applyRemedy } from '@/systems/crisis-system';
 import { getCityAppeaseCost } from '@/systems/faction-commands';
 import { canRestoreLand } from '@/domain/resources';
-import { getWorkerChargesRemaining } from '@/systems/worker-action-system';
+import { findPath, getWorkerChargesRemaining, resolveUnitMoveIntent } from '@/domain/units';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { findPath } from '@/systems/unit-pathfinding';
 import { hexKey, mapNeighbors, mapDistance } from '@/kernel/hex-utils';
 import { getHerdRoutePresentationForViewer } from '@/systems/stampede-route-system';
-import { resolveUnitMoveIntent } from '@/systems/unit-movement-validation';
 import { getCrisisFlavor } from '@/systems/crisis-flavor-definitions';
 
 export type CrisisDispatchCandidate =

@@ -2,9 +2,16 @@
  * Transport and pirate-assault commands: load / unload, cargo board, pirate headquarters assault (#1243), split out of `selection-unit-commands.ts`.
  * Callbacks are moved verbatim; each reaches selection through the `SelectionCore` handle.
  */
-import type { Unit } from '@/core/types';
+import {
+  canLoadUnitOntoTransport,
+  getTransportCapacity,
+  getTransportCargo,
+  getTransportCargoUsed,
+  getUnitCargoSize,
+  getUnloadDestinations,
+  type Unit,
+} from '@/domain/units';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { getUnitCargoSize, getTransportCargoUsed, getTransportCapacity, canLoadUnitOntoTransport, getTransportCargo, getUnloadDestinations } from '@/systems/transport-system';
 import { dispatchPlayerDisembarkCommand, dispatchPlayerEmbarkCommand } from './command-move-dispatch';
 import { findAvailablePirateHeadquartersAssault } from '@/application/map-intents/pirate-headquarters-assault';
 import { getPirateWatersPresentation } from '@/systems/pirate-presentation';

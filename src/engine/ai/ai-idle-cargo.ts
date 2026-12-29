@@ -1,7 +1,7 @@
 import type { EventBus } from '@/kernel/event-bus';
 import { hexKey } from '@/kernel/hex-utils';
 import { BEAST_OWNER, classifyOwner, isAlwaysHostilePair } from '@/kernel/owner-kind';
-import { getTransportCargo, getUnloadDestinations } from '@/systems/transport-system';
+import { getTransportCargo, getUnloadDestinations } from '@/domain/units';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { dispatchEngineDisembark, dispatchEngineMove } from '@/engine/commands';
 import { chooseSaferAnchorage } from './ai-hostility';

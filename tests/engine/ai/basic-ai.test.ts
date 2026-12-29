@@ -36,8 +36,9 @@ import { setMinorCivWarState } from '@/systems/minor-civ-actions';
 import { declareMajorWar, makeMajorPeace } from '@/systems/diplomacy-war';
 import { resourceGoodId } from '@/domain/resources/trade-goods.catalog';
 import { tickLegendaryWonderProjects } from '@/domain/wonders/wonder-race.turn';
-import { createUnit, resetUnitTurn } from '@/systems/unit-lifecycle';
-import { removeUnits } from '@/systems/unit-removal-system';
+import { createUnit } from '@/domain/units/unit-creation.commands';
+import { resetUnitTurn } from '@/domain/units/unit-reset.turn';
+import { removeUnits } from '@/domain/units/unit-removal.commands';
 
 function runAiTurn(state: GameState, civId: string, bus: EventBus): WorkingState {
   const living = getLivingNonHumanMajorIds(state);
@@ -49,7 +50,7 @@ function runAiTurn(state: GameState, civId: string, bus: EventBus): WorkingState
   return workingStateOf(processPreparedAITurn(working, prepared, bus).state);
 }
 import { getEraAdvancementTechs } from '@/domain/research/civilization-era.queries';
-import { getAIStrategicRoles } from '@/systems/unit-strategic-roles';
+import { getAIStrategicRoles } from '@/domain/units/strategic-roles.queries';
 import { generateAIProductionCandidates } from '@/engine/ai/ai-production';
 import type { ResourceType } from '@/core/types';
 import { makeVassalageFixture } from '../../systems/helpers/vassalage-fixture';

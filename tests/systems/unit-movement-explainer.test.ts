@@ -8,11 +8,11 @@ import {
   getMovementBlockerReason,
   presentMovementRejectionForViewer,
 } from '@/application/view-models/unit-movement-explainer';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { hexKey } from '@/kernel/hex-utils';
 import type { GameMap, GameState } from '@/core/types';
-import { resolveUnitMoveIntent } from '@/systems/unit-movement-validation';
+import { resolveUnitMoveIntent } from '@/domain/units';
 import { expectViewerSafety, type ViewerSurface } from '../helpers/viewer-safety';
 
 function zocState(): { state: GameState; mover: ReturnType<typeof createUnit> } {

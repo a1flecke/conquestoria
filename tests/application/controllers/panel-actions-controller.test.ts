@@ -11,7 +11,7 @@ import { EventBus } from '@/kernel/event-bus';
 import { createGameSession } from '@/application/game-session';
 import { createEmptyPirateState, type PirateFactionState } from '@/core/pirate-state';
 import { createEmptyAutonomyCivState } from '@/core/autonomy-state';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { ENQUEUE_DENIAL_MESSAGES } from '@/domain/cities/production-queue.view';
 import { beginCityMaterialOccurrence } from '@/domain/production/city-materials.commands';
 import { getRushBuyQuote } from '@/systems/economy-system';

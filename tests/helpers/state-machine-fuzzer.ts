@@ -6,7 +6,7 @@ import { EventBus } from '@/kernel/event-bus';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { runCampaignRound } from '@/application/controllers/turn-round-replay';
 import { createSimulationRng } from '@/kernel/simulation-rng';
-import { executeUnitMove } from '@/systems/unit-movement-system';
+import { executeUnitMove } from '@/domain/units/movement.commands';
 import { applyPillageToState } from '@/systems/pillage-system';
 import { getAvailableTechs } from '@/domain/research/tech.queries';
 import { sanitizeResearchQueue, startResearch } from '@/domain/research/research.commands';
@@ -20,13 +20,8 @@ import {
   acceptDiplomaticRequest,
   rejectDiplomaticRequest,
 } from '@/systems/diplomacy-system';
-import {
-  isNavalTransportUnit,
-  loadUnitOntoTransport,
-  unloadUnitFromTransport,
-  getUnloadDestinations,
-  getTransportCargo,
-} from '@/systems/transport-system';
+import { getTransportCargo, getUnloadDestinations, isNavalTransportUnit } from '@/domain/units/transport.queries';
+import { loadUnitOntoTransport, unloadUnitFromTransport } from '@/domain/units/transport.commands';
 import { hexNeighbors } from '@/kernel/deterministic-hex-plane';
 import { migrateSaveToCurrent } from '@/engine/persistence/save-migrations';
 import { assertGameStateInvariants } from './game-state-invariants';

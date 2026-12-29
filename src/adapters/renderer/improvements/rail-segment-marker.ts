@@ -1,6 +1,6 @@
 // Directional SVG track segment drawn along a road edge once BOTH endpoint
 // tiles resolve `hasRail: true` (see `resolveTileHasRail` in
-// `road-network.ts`). Rendered rotated per-edge in `hex-renderer.ts`, not
+// `road-network.queries.ts`). Rendered rotated per-edge in `hex-renderer.ts`, not
 // centered on a hex like a standard Improvement Marker — steel-gray rails on
 // wooden ties, faction-neutral, no animation. Replaces the plain brown line
 // segment used before Railway Expansion is completed.

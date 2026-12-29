@@ -6,7 +6,7 @@ import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/engine/setup/game-state';
 import type { HexCoord, Unit, UnitType } from '@/core/types';
 import { foundCity } from '@/domain/cities/city-founding.commands';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { owned, ownedAll, ownedDiplomacy } from '../../helpers/owned-state';
 
 const AI = 'ai-1';

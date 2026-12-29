@@ -120,7 +120,7 @@ const DOWNSTREAM = [
     path: 'src/systems/great-general-system.ts', caller: 'spawnGeneralForCiv',
     inputs: { state: [PUBLISHED, 'bootstrap.ts passes session.getState() in the general choice callback.'] },
   },
-  { path: 'src/systems/unit-lifecycle.ts', caller: 'createUnit', freshReturn: ['Unit', 'Creates the new unit before its insertion.'] },
+  { path: 'src/domain/units/unit-creation.commands.ts', caller: 'createUnit', freshReturn: ['Unit', 'Creates the new unit before its insertion.'] },
   { path: 'src/domain/cities/tech-completion.commands.ts', caller: 'applyResearchGain' },
   {
     path: 'src/domain/cities/tech-completion.commands.ts', caller: 'settleCompletedTech',

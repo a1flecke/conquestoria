@@ -156,7 +156,7 @@ these grounds (#1000 MR description).
 | | Naval transport ↔ land cargo | Carrier / city ↔ based aircraft |
 |---|---|---|
 | Representation | `transport.cargoUnitIds: string[]` ⇔ `cargo.transportId: string` | `aircraft.airBase: AirBaseRef`; roster derived by `getAirBaseRoster` |
-| "Is this a carrier" | `isNavalTransportUnit(unit)` (`transport-system.ts`) | `UNIT_DEFINITIONS[type].carrierDeckCapacity != null` (#582) |
+| "Is this a carrier" | `isNavalTransportUnit(unit)` (`transport.queries.ts`) | `UNIT_DEFINITIONS[type].carrierDeckCapacity != null` (#582) |
 | Capacity | `getTransportCapacity` against summed `getUnitCargoSize` | `getAirBaseCapacity` (deck capacity, or the host city's buildings/projects) |
 | Legal transitions | `loadUnitOntoTransport` / `unloadUnitFromTransport` / `syncTransportCargoPositions` | `baseNewAirUnit` / `rebaseAircraft` / `resolveAirBaseLoss` / `syncCarrierBasedAircraft` |
 

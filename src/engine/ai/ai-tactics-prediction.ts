@@ -13,19 +13,19 @@ import { buildObservedCombatContext } from '@/systems/combat-context';
 import { resolveMajorCityCapture } from '@/systems/city-capture-system';
 import { canFoundCityAt, collectUsedCityNames, foundCity } from '@/domain/cities';
 import { hexKey } from '@/kernel/hex-utils';
-import { performEstablishOutpost } from '@/systems/worker-action-system';
 import {
+  applyWorkerAction,
   detachCargoForEmbarkedAssault,
+  performEstablishOutpost,
+  removeUnits,
   syncTransportCargoPositions,
-} from '@/systems/transport-system';
+} from '@/domain/units';
 import { getEmbarkedAssaultTarget } from '@/systems/attack-targeting';
 import { dispatchEngineDisembark, dispatchEngineEmbark } from '@/engine/commands';
-import { applyWorkerAction } from '@/systems/worker-action-system';
 import { executeAirAssault, executeParadrop } from '@/systems/airborne-system';
 import { resolveAirStrike, resolveReconMission, resolvePatrolMission, rebaseAircraft, startIntercept } from '@/systems/air-operations-system';
 import { resolveUnitCityBombardment } from '@/systems/city-bombardment-system';
 import { applyCampDestructionAtTarget } from '@/systems/barbarian-system';
-import { removeUnits } from '@/systems/unit-removal-system';
 
 export type AITacticalAction =
   | { kind: 'attack'; unitId: string; targetUnitId: string }

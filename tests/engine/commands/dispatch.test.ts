@@ -34,17 +34,14 @@ import { CRISIS_FORCE_OWNER } from '@/kernel/owner-kind';
 import { freezePublishedState } from '@/kernel/published-state-freeze';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { canonicalHash } from '@/kernel/canonical-serialization';
-import { resolveUnitMoveIntent } from '@/systems/unit-movement-system';
+import { advanceJourney, applyAutoExploreOrder, createUnit, resolveUnitMoveIntent } from '@/domain/units';
 import { explainMovementFailureForViewer } from '@/application/view-models/unit-movement-explainer';
-import { advanceJourney } from '@/systems/unit-journey';
-import { applyAutoExploreOrder } from '@/systems/auto-explore-system';
 import { resolveWorldActorAttack, walkNpcRoute } from '@/systems/npc-world-actions';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { processMinorCivTurn } from '@/systems/minor-civ-system';
 import { processPiratesForCompletedRound } from '@/systems/pirate-system';
 import { assertBilateralWar, assertCargoReciprocity } from '../../helpers/save-state-invariants';
 import { workingStateOf } from '@/core/working-state';
-import { createUnit } from '@/systems/unit-lifecycle';
 import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 import { fixtureValue } from '../../helpers/fixture-value';
 

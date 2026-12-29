@@ -17,7 +17,7 @@ import { COMBAT_EXCHANGE_RULES, getVeterancyCombatModifier, isMilitaryUnitType, 
 import { getWonderCombatBonus } from '@/domain/wonders';
 import { getTerrainDefenseBonus, getUnitCombatStrength } from './combat-defense-strength';
 import { getRiverDefensePenalty, isRiverBetween } from '@/domain/world';
-import type { ModifierPart } from './unit-modifier-system';
+import type { ModifierPart } from '@/domain/units';
 import { isHostileOwnerTo } from '@/domain/civs';
 import { lehmerRng } from '@/kernel/deterministic-rng';
 import { computeRatioDamage, limitHit } from './combat-damage';
@@ -146,7 +146,7 @@ export interface CombatContext {
   defenderBonus?: CivBonusEffect;
   defenderCity?: CityDefenseInput;
   airDefenseCoverage?: import('@/core/types').AirDefenseCoverageResult;
-  // Precomputed by buildCombatContextForDefender (unit-modifier-system's getCombatModifier)
+  // Precomputed by buildCombatContextForDefender (combat-modifiers' getCombatModifier)
   // so combat-system.ts stays a pure function of its inputs.
   attackerModifiers?: UnitModifierBreakdown;
   defenderModifiers?: UnitModifierBreakdown;
@@ -171,12 +171,12 @@ export interface CombatContext {
   attackerLandSupplyFact?: CombatModifierFact;
   defenderLandSupplyMultiplier?: number;
   defenderLandSupplyFact?: CombatModifierFact;
-  /** #883: a fleet's own operational endurance (naval-operations.ts). Same fact feeds preview and execution. */
+  /** #883: a fleet's own operational endurance (naval-operations.queries.ts). Same fact feeds preview and execution. */
   attackerNavalOperationsMultiplier?: number;
   attackerNavalOperationsFact?: CombatModifierFact;
   defenderNavalOperationsMultiplier?: number;
   defenderNavalOperationsFact?: CombatModifierFact;
-  /** #884: aircraft readiness (air-readiness.ts); same fact feeds preview and execution. */
+  /** #884: aircraft readiness (air-readiness.queries.ts); same fact feeds preview and execution. */
   attackerAirReadinessMultiplier?: number;
   attackerAirReadinessFact?: CombatModifierFact;
   defenderAirReadinessMultiplier?: number;

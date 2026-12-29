@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import { QUEST_TYPES } from '@/core/types';
 import { emptyIdCounters } from '@/kernel/id-counters';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { hexKey } from '@/kernel/hex-utils';
 import { getCivAvailableResources } from '@/domain/resources/resource-access.queries';
 import { grantTestResourceAccess } from '../helpers/resource-access-fixtures';

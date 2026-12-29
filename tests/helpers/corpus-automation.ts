@@ -1,10 +1,12 @@
 import { EventBus } from '@/kernel/event-bus';
 import type { GameState, Unit } from '@/core/types';
-import { applyAutoExploreOrder, chooseAutoExploreMove } from '@/systems/auto-explore-system';
+import { applyAutoExploreOrder } from '@/domain/units/auto-explore.commands';
+import { chooseAutoExploreMove } from '@/domain/units/auto-explore.queries';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { deepFreeze } from '@/kernel/published-state-freeze';
-import { advanceJourney, planJourneyPath } from '@/systems/unit-journey';
-import { resolveUnitMoveIntent } from '@/systems/unit-movement-system';
+import { advanceJourney } from '@/domain/units/journey.commands';
+import { planJourneyPath } from '@/domain/units/journey.queries';
+import { resolveUnitMoveIntent } from '@/domain/units/movement-validation.queries';
 import type { CorpusActionFamily } from './corpus-action-families';
 
 // Walk the seat's roster. The runner independently checks coverage against the unit table.

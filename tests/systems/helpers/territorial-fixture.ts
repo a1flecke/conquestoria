@@ -4,7 +4,7 @@ import type { Draft } from '@/kernel/immutability';
 import type { GameMap, Treaty, TreatyType, Unit, UnitType } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 
 /**
  * #871 fixture: a flat grassland board where three civs stand in a row.

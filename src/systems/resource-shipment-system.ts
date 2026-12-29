@@ -36,7 +36,7 @@ import {
   grantLuxuryCoverage,
   isLuxuryServiceGood,
 } from './luxury-service-system';
-import { movementStepCostParamsForType } from './unit-movement-cost';
+import { movementStepCostParamsForType } from '@/domain/units';
 import { isAtRouteServicePoint } from './trade-route-travel';
 
 function routeById(state: GameState, routeId: string): TradeRoute | undefined {

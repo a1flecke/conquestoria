@@ -36,11 +36,11 @@ import { autoSave, listSaveEpics, listSaves, loadGame, loadMostRecentAutoSave, l
 import { clearInvariantJournal, deleteSaveEntry, hasAutoSave, loadSettings, INVARIANT_JOURNAL_LIMIT, LOCALSTORAGE_BACKUP_MAX_CHARS, readInvariantJournal, recordAutosaveInvariantViolations, saveSettings } from '@/adapters/storage/save-manager';
 import { withNotification } from '@/core/notification-log';
 import type { CustomCivDefinition } from '@/core/types';
-import { canSpendUnitAction } from '@/systems/unit-order-state';
-import { getUnitMovementBudget } from '@/systems/unit-movement-legality';
+import { canSpendUnitAction } from '@/domain/units/order-state.queries';
+import { getUnitMovementBudget } from '@/domain/units/movement-legality.queries';
 import { makeAutoExploreFixture } from '../../systems/helpers/auto-explore-fixture';
 import { dbGet } from '@/adapters/storage/db';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { foundCityInState } from '@/systems/city-founding-system';
 import { EventBus } from '@/kernel/event-bus';
 import { isUnitConcealedFrom } from '@/domain/visibility/concealment.queries';

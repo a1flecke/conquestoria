@@ -3,9 +3,6 @@ import { beforeEach, describe, it, expect } from 'vitest';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync as spawnProcess } from 'node:child_process';
 import { rawImportsOf } from './architecture/import-graph';
-import * as unitMovementSystem from '@/systems/unit-movement-system';
-import * as unitSystem from '@/systems/unit-system';
-import * as unitMovementExplainer from '@/application/view-models/unit-movement-explainer';
 import * as crisisSystem from '@/systems/crisis-system';
 import * as cities from '@/domain/cities';
 import * as productionCost from '@/domain/production/production-cost.queries';
@@ -105,8 +102,8 @@ it('the movement family has exactly one low-level position executor (#1025)', ()
   }
   const srcRoot = resolve(__dirname, '../../src');
   const sanctioned = new Set([
-    resolve(srcRoot, 'systems/unit-low-level-move.ts'),
-    resolve(srcRoot, 'systems/unit-movement-system.ts'),
+    resolve(srcRoot, 'domain/units/low-level-move.commands.ts'),
+    resolve(srcRoot, 'domain/units/movement.commands.ts'),
   ]);
   const callPattern = /moveUnitWithZoneOfControl\(|(^|[^.A-Za-z_])moveUnit\(/;
   const offenders: string[] = [];
@@ -153,55 +150,33 @@ it('#1247 — viewer-scoped tile visibility is queried through fog-of-war helper
   expect(offenders, offenders.join('\n')).toEqual([]);
 });
 
-describe('#1010 — unit-system decomposition boundaries', () => {
-  const sys = resolve(__dirname, '../../src/systems');
-  const read = (name: string) => readFileSync(resolve(sys, name), 'utf8');
+describe('#1010 — the unit movement files keep one job each', () => {
+  const units = resolve(__dirname, '../../src/domain/units');
+  const read = (name: string) => readFileSync(resolve(units, name), 'utf8');
 
   /** All `from '…'` module specifiers in a source file, resolved to a bare basename. */
   function importsOf(name: string): string[] {
     const src = read(name).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
     return [...src.matchAll(/(?:from|import)\s+['"]([^'"]+)['"]/g)]
       .map(m => m[1]!)
-      .map(spec => spec.replace(/^@\/systems\//, './').replace(/^\.\//, '').replace(/\.ts$/, ''));
+      .map(spec => spec.replace(/^\.\//, '').replace(/\.ts$/, ''));
   }
 
-  const MOVEMENT_MODULES = [
-    'unit-movement-cost',
-    'unit-movement-legality',
-    'unit-pathfinding',
-    'unit-movement-validation',
-    'unit-movement-queries',
-    'unit-lifecycle',
-    'unit-healing',
-    'unit-order-state',
-    'unit-low-level-move',
-    'unit-system',
+  const MOVEMENT_FILES = [
+    'movement-cost.queries', 'movement-legality.queries', 'pathfinding.queries', 'movement-validation.queries',
+    'movement-range.queries', 'movement.commands', 'unit-creation.commands', 'unit-reset.turn', 'healing.queries',
+    'healing.commands', 'order-state.queries', 'low-level-move.commands', 'zone-of-control.queries',
   ];
-
-  it('validation is leaf-ward: it imports no execution, barrel, or query module', () => {
-    const validation = importsOf('unit-movement-validation.ts');
-    for (const forbidden of ['unit-system', 'unit-movement-system', 'unit-movement-queries']) {
-      expect(validation, `validation must not import ${forbidden}`).not.toContain(forbidden);
-    }
-  });
 
   it('the tap explainer is a view model that asks the resolver: it holds no legality of its own', () => {
     // The layer check keeps every system and domain file from importing it.
-    const explainer = importsOf('../application/view-models/unit-movement-explainer.ts');
-    expect(explainer).not.toContain('unit-system');
-    expect(explainer).toContain('unit-movement-validation');
+    const explainer = readFileSync(resolve(__dirname, '../../src/application/view-models/unit-movement-explainer.ts'), 'utf8');
+    expect(explainer).toMatch(/import \{[^}]*\bresolveUnitMoveIntent\b[^}]*\} from '@\/domain\/units';/);
   });
 
-  it('unit-movement-system still re-exports the validation API (barrel compat)', () => {
-    const mod = unitMovementSystem;
-    for (const name of ['validateUnitMove', 'resolveUnitMoveIntent', 'executeValidatedUnitMove', 'executeUnitMove']) {
-      expect(mod, `unit-movement-system must export ${name}`).toHaveProperty(name);
-    }
-  });
-
-  it('the movement modules form an acyclic import graph (incl. zone-of-control-system)', () => {
-    const nodes = [...MOVEMENT_MODULES, 'zone-of-control-system'];
-    const graph = new Map(nodes.map(n => [n, importsOf(`${n}.ts`).filter(s => nodes.includes(s))]));
+  it('the movement files form an acyclic import graph (incl. zone of control)', () => {
+    const graph = new Map(MOVEMENT_FILES.map(n => [n, importsOf(`${n}.ts`).filter(s => MOVEMENT_FILES.includes(s))]));
+    expect([...graph.values()].flat().length, 'the graph must have edges to check').toBeGreaterThan(5);
     const state = new Map<string, 'visiting' | 'done'>();
     const stack: string[] = [];
     const cycles: string[] = [];
@@ -214,128 +189,74 @@ describe('#1010 — unit-system decomposition boundaries', () => {
       stack.pop();
       state.set(n, 'done');
     };
-    for (const n of nodes) visit(n);
+    for (const n of MOVEMENT_FILES) visit(n);
     expect(cycles, cycles.join('\n')).toEqual([]);
   });
 
-  it('unit-occupancy imports the catalog leaf, not the unit-system barrel', () => {
-    // #1025 MR4: unit-movement-validation depends on it. If it reaches UNIT_DEFINITIONS
-    // through the barrel (which re-exports unit-movement-queries, which imports validation),
-    // that closes a cycle. Point it at the leaf instead — same fix MR3 made for
-    // zone-of-control-system.
-    for (const file of ['unit-occupancy.ts']) {
-      expect(importsOf(file), file).not.toContain('unit-system');
-      expect(importsOf(file), file).toContain('@/domain/roster');
-    }
-  });
-
-  it('layering: cost imports neither pathfinding nor queries nor legality; legality imports none of them', () => {
-    const cost = importsOf('unit-movement-cost.ts');
-    expect(cost).not.toContain('unit-pathfinding');
-    expect(cost).not.toContain('unit-movement-queries');
-    expect(cost).not.toContain('unit-movement-legality');
-    expect(cost.some(s => s.startsWith('@/app') || s.startsWith('@/ui') || s.startsWith('@/renderer'))).toBe(false);
-
-    const legality = importsOf('unit-movement-legality.ts');
-    for (const forbidden of ['unit-pathfinding', 'unit-movement-queries', 'unit-movement-cost']) {
-      expect(legality, `legality must not import ${forbidden}`).not.toContain(forbidden);
-    }
-    expect(legality.some(s => s.startsWith('@/app') || s.startsWith('@/ui'))).toBe(false);
-
-    expect(importsOf('unit-pathfinding.ts')).not.toContain('unit-movement-queries');
+  it('layering: cost and legality know no other movement file; pathfinding knows only cost; validation no range', () => {
+    const movementImports = (name: string) => importsOf(`${name}.ts`).filter(s => MOVEMENT_FILES.includes(s));
+    expect(movementImports('movement-cost.queries')).toEqual([]);
+    expect(movementImports('movement-legality.queries')).toEqual([]);
+    expect(movementImports('pathfinding.queries')).toEqual(['movement-cost.queries']);
+    expect(movementImports('movement-validation.queries')).not.toContain('movement-range.queries');
 
     // The catalog leaf pulls in no other system module (types + two data leaves only).
-    expect(importsOf('../domain/roster/unit-definitions.catalog.ts').filter(s =>
+    expect(importsOf('../roster/unit-definitions.catalog.ts').filter(s =>
       !['@/core/types', 'pirate-hulls.catalog', 'barbarian-eligibility.catalog'].includes(s))).toEqual([]);
   });
 
-  it('binary-heap is a pure leaf; unit-pathfinding may depend on it', () => {
-    // #1042 MR5: findPath's open set. Generic, not part of the #1010 movement decomposition,
-    // so it is NOT in MOVEMENT_MODULES — it must import nothing at all (types are structural).
-    // If it ever genuinely needs @/core/types, relax this to `.toEqual(['@/core/types'])` —
-    // never to allow a @/systems / @/app import.
+  it('binary-heap is a pure leaf; pathfinding may depend on it', () => {
+    // #1042 MR5: findPath's open set. Generic, not part of the #1010 movement decomposition: it must import nothing
+    // at all (types are structural). If it ever genuinely needs @/core/types, relax this to
+    // `.toEqual(['@/core/types'])` — never to allow a domain or application import.
     expect(rawImportsOf('binary-heap.ts', readFileSync(resolve(__dirname, '../../src/kernel/binary-heap.ts'), 'utf8'))).toEqual([]);
-    expect(importsOf('unit-pathfinding.ts')).toContain('@/kernel/binary-heap');
+    expect(importsOf('pathfinding.queries.ts')).toContain('@/kernel/binary-heap');
   });
 
-  it('unit-system.ts is a shrink-only deprecated facade: exact export list, guarded movers and cycle-prone modules excluded', () => {
-    const mod = unitSystem;
-    // The list may only ever shrink. Adding an export here is what #1010 removed.
-    expect(Object.keys(mod).sort()).toEqual([
-      'BLOCKING_MAP_ENTITY_MESSAGES', 'HEAL_IN_CITY', 'HEAL_IN_TERRITORY', 'HEAL_PASSIVE', 'HEAL_RESTING',
-      'UNIT_DEFINITIONS', 'UNIT_DESCRIPTIONS', 'canHeal', 'canHullEnterOcean', 'createUnit',
-      'findPath', 'findPathToCity', 'getBlockingMapEntityAt', 'getBlockingMapEntityKeys',
-      'getBlockingMapEntityKeysForOwner', 'getMovementCost', 'getMovementCostForUnit',
-      'getMovementCostForUnitInContext', 'getMovementRange', 'getMovementRangeDetails',
-      'getMovementStepCost', 'getMovementStepCostFor', 'getUnmovedUnits', 'healUnit',
-      'isBlockingCityFor', 'isUnitAwaitingOrders', 'movementStepCostParamsForType', 'resetUnitTurn', 'restUnit',
-    ]);
-    // The guarded low-level movers are NOT reachable through the facade.
-    for (const guarded of ['moveUnit', 'moveUnitWithZoneOfControl']) {
-      expect(mod, `${guarded} must not be re-exported`).not.toHaveProperty(guarded);
+  it('the context makes the resolver and executor public, and never the validated-command executor or the guarded low-level movers', () => {
+    const index = read('index.ts');
+    for (const name of ['resolveUnitMoveIntent', 'executeUnitMove']) {
+      expect(index, `units must export ${name}`).toMatch(new RegExp(`\\b${name}\\b`));
     }
-    // The four sibling-only cost helpers must NOT leak into the facade.
-    for (const internal of ['terrainCostForParams', 'isPassableForParams', 'hasRoadMovementDiscount', 'isPassableForUnitInContext']) {
-      expect(mod, `${internal} must stay internal to unit-movement-cost`).not.toHaveProperty(internal);
-    }
-    // #1025 MR4: getMovementBlockerReason lives in its own module (cycle); the type is still re-exported.
-    expect(mod, 'getMovementBlockerReason must NOT be on the facade').not.toHaveProperty('getMovementBlockerReason');
-    const explainer = unitMovementExplainer;
-    expect(explainer).toHaveProperty('getMovementBlockerReason');
+    expect(index).not.toMatch(/\bexecuteValidatedUnitMove\b|\bmoveUnit\b|terrainCostForParams|hasRoadMovementDiscount/);
+    // The one mover the index does re-export has one caller outside the context: the ocean-only pirate armada.
+    const srcRoot = resolve(__dirname, '../../src');
+    const walk = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
+      const full = resolve(dir, entry.name);
+      return entry.isDirectory() ? walk(full) : entry.name.endsWith('.ts') ? [full] : [];
+    });
+    expect(walk(srcRoot).filter(file => !file.startsWith(units)
+      && /\bmoveUnitWithZoneOfControl\b/.test(stripComments(readFileSync(file, 'utf8')))).map(file => file.slice(srcRoot.length + 1)))
+      .toEqual(['systems/pirate-behavior.ts']);
   });
 
-  it('nothing in src/ or tests/ imports the unit-system facade: every importer names its owning module', () => {
-    function walkTs(dir: string): string[] {
-      return readdirSync(dir, { withFileTypes: true }).flatMap(e => {
-        const full = resolve(dir, e.name);
-        return e.isDirectory() ? walkTs(full) : /\.tsx?$/.test(e.name) ? [full] : [];
-      });
+  it('the leaf files stay leaves', () => {
+    const others = (name: string, allowed: string[]) => importsOf(name).filter(s => !allowed.includes(s));
+    const TYPES = ['@/core/types', '@/core/types/unit-type', '@/core/types/resources', '@/kernel/hex', 'unit.types'];
+    // Pure data / pure rules: types only.
+    for (const leaf of ['../roster/unit-descriptions.catalog.ts', 'healing.queries.ts', 'order-state.queries.ts']) {
+      expect(importsOf(leaf).filter(s => !TYPES.includes(s) && !s.startsWith('@/core/types')), `${leaf} must be a types-only leaf`).toEqual([]);
     }
-    const root = resolve(__dirname, '../..');
-    const offenders: string[] = [];
-    for (const file of [...walkTs(resolve(root, 'src')), ...walkTs(resolve(root, 'tests'))]) {
-      if (file.endsWith('src/systems/unit-system.ts') || file.endsWith('tests/application/architecture-boundaries.test.ts')) continue;
-      const source = readFileSync(file, 'utf8');
-      if (/(?:from|import\()\s*['"](?:@\/systems\/|\.\/|(?:\.\.\/)+systems\/)unit-system['"]/.test(source)) {
-        offenders.push(file.slice(root.length + 1));
-      }
-    }
-    expect(offenders, `import the owning unit-* module instead of the deprecated facade:\n${offenders.join('\n')}`).toEqual([]);
-  });
-
-  it('the split modules keep their single responsibility: leaves stay leaves, nothing imports the facade', () => {
-    const TYPE_LEAVES = ['../domain/roster/unit-descriptions.catalog', 'unit-healing', 'unit-order-state'];
-    for (const leaf of TYPE_LEAVES) {
-      // Pure data / pure rules: types only, no other system module at all.
-      expect(importsOf(`${leaf}.ts`).filter(s => !s.startsWith('@/core/types')), `${leaf} must be a types-only leaf`).toEqual([]);
-    }
-    // Lifecycle depends on the catalog leaf and the naval-endurance leaf (#883: the depleted-fleet movement
-    // penalty feeds the one per-turn allowance) and nothing else. `types/immutability` is imported for the `Draft`
+    expect(others('healing.commands.ts', [...TYPES, 'healing.queries'])).toEqual([]);
+    // Creation reads the catalog and the owner's movement bonus. `kernel/immutability` is imported for the `Draft`
     // type only: `createUnit` returns a unit its caller may still finish (#1976).
-    expect(importsOf('unit-lifecycle.ts').filter(s => !['@/core/types', '@/kernel/ids', '@/kernel/immutability', '@/domain/roster', 'naval-endurance'].includes(s))).toEqual([]);
-    // #883: the endurance leaf must stay light enough for lifecycle/combat to read.
-    // #884: air readiness may read the naval leaf (a carrier's #883 state) and nothing heavier -- it must
-    // never import the air-operations system (which imports it).
-    expect(importsOf('air-readiness.ts').filter(s => !['@/core/types', '@/kernel/ids', '@/kernel/owner-kind', '@/domain/roster', 'naval-endurance'].includes(s))).toEqual([]);
-    expect(importsOf('naval-endurance.ts').filter(s => !['@/core/types', '@/kernel/ids', '@/kernel/owner-kind', '@/domain/roster'].includes(s))).toEqual([]);
+    expect(others('unit-creation.commands.ts',
+      [...TYPES, '@/kernel/ids', '@/kernel/immutability', '@/domain/civs', '@/domain/roster', 'movement-bonus.queries'])).toEqual([]);
+    // #883: the depleted-fleet movement penalty feeds the one per-turn allowance, so the reset reads the endurance leaf.
+    expect(others('unit-reset.turn.ts', [...TYPES, '@/domain/roster', 'naval-endurance.queries'])).toEqual([]);
+    // #884: air readiness may read the naval leaf (a carrier's #883 state) and nothing heavier.
+    expect(others('air-readiness.queries.ts',
+      [...TYPES, '@/kernel/owner-kind', '@/domain/roster', 'naval-endurance.queries'])).toEqual([]);
+    expect(others('naval-endurance.queries.ts', [...TYPES, '@/kernel/owner-kind', '@/domain/roster'])).toEqual([]);
     // The guarded movers depend only on zone-of-control (for the ZoC stop) and types.
-    expect(importsOf('unit-low-level-move.ts').filter(s => !['@/core/types', '@/kernel/ids', 'zone-of-control-system'].includes(s))).toEqual([]);
-    for (const mod of ['unit-healing', 'unit-order-state', 'unit-lifecycle', 'unit-low-level-move']) {
-      expect(importsOf(`${mod}.ts`), `${mod} must not import the facade`).not.toContain('unit-system');
-    }
+    expect(others('low-level-move.commands.ts', [...TYPES, 'zone-of-control.queries'])).toEqual([]);
   });
 
   it('healing never reads a treaty, territory or diplomacy fact: passage and support are different questions (#870)', () => {
-    const healing = read('unit-healing.ts').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
-    expect(healing).not.toMatch(/open_borders|alliance|treat|territorial|diplomacy|classifyLandSupply|\.owner\b/);
-  });
-
-  it('unit-system.ts sheds the coupling that moved with the movement subsystem', () => {
-    const imp = importsOf('unit-system.ts');
-    for (const gone of ['diplomacy-system', '@/domain/civs', '@/domain/world']) {
-      expect(imp, `unit-system.ts should no longer import ${gone}`).not.toContain(gone.replace('./', ''));
+    for (const file of ['healing.queries.ts', 'healing.commands.ts', 'rest.queries.ts']) {
+      const healing = read(file).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+      expect(healing, file).not.toMatch(/open_borders|alliance|treat|territorial|diplomacy|classifyLandSupply|\.owner\b/);
     }
-    expect(imp).not.toContain('@/kernel/owner-kind');
   });
 
   it('exactly one implementation of the blocking predicate and the road-discount predicate', () => {
@@ -348,13 +269,13 @@ describe('#1010 — unit-system decomposition boundaries', () => {
     const files = walk(resolve(__dirname, '../../src'));
     const defsOf = (re: RegExp) => files.filter(f => re.test(readFileSync(f, 'utf8')))
       .map(f => f.slice(resolve(__dirname, '../../src').length + 1));
-    expect(defsOf(/function getBlockingMapEntityAt\(/)).toEqual(['systems/unit-movement-legality.ts']);
-    expect(defsOf(/function hasRoadMovementDiscount\(/)).toEqual(['systems/unit-movement-cost.ts']);
+    expect(defsOf(/function getBlockingMapEntityAt\(/)).toEqual(['domain/units/movement-legality.queries.ts']);
+    expect(defsOf(/function hasRoadMovementDiscount\(/)).toEqual(['domain/units/movement-cost.queries.ts']);
     // the pre-#1010 dead duplicate is gone
     expect(defsOf(/function getRoadMovementDiscount\(/)).toEqual([]);
   });
 
-  // The only-imported-by guard on unit-low-level-move is enforced declaratively in
+  // The only-imported-by guard on low-level-move.commands is enforced declaratively in
   // architecture/module-rules.mjs (unit-low-level-move-only-imported-by-executors, #1981).
 });
 
@@ -447,7 +368,7 @@ describe('#1002 — player-facing modules stay behind the viewer projection', ()
 
     // An input handler surfacing the omniscient movement resolver's copy.
     const tapHandler = [
-      "import { resolveUnitMoveIntent } from '@/systems/unit-movement-validation';",
+      "import { resolveUnitMoveIntent } from '@/domain/units/movement-validation.queries';",
       'export const why = (s: never, id: string, to: never) => {',
       "  const r = resolveUnitMoveIntent(s, id, to, { actor: 'player', civId: 'x' });",
       "  return r.ok ? '' : r.message;",
@@ -964,31 +885,34 @@ describe('#871 — territorial access is one peer rule, consumed everywhere move
   const readSrc = (rel: string) =>
     readFileSync(resolve(__dirname, '../../src', rel), 'utf8')
       .replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
-  const importsTerritorial = (rel: string) => /from\s+'(?:@\/systems\/|\.\/)territorial-access'/.test(readSrc(rel));
+  // Inside the context the rule is its own file; outside, one of its names comes from the context index.
+  const RULE_NAMES = /\b(?:getTerritorialAccessDenial|getDeniedTerritoryOwners|classifyTerritorialRelation|isTileDeniedBy|TERRITORIAL_ACCESS_MESSAGE)\b/;
+  const importsTerritorial = (rel: string) => /from\s+'\.\/territorial-access\.queries'/.test(readSrc(rel))
+    || [...readSrc(rel).matchAll(/import\s+(?:type\s+)?\{([^}]*)\}\s+from\s+'@\/domain\/units'/g)].some(m => RULE_NAMES.test(fixtureValue(m[1])));
 
   it('the layering holds: pathfinding takes plain data, legality stays about map entities', () => {
     // findPath receives `deniedOwnerIds` as a plain set (like `blockedHexKeys`); it never imports the rule.
-    expect(importsTerritorial('systems/unit-pathfinding.ts')).toBe(false);
-    expect(importsTerritorial('systems/unit-movement-legality.ts')).toBe(false);
-    expect(importsTerritorial('systems/unit-movement-cost.ts')).toBe(false);
+    expect(importsTerritorial('domain/units/pathfinding.queries.ts')).toBe(false);
+    expect(importsTerritorial('domain/units/movement-legality.queries.ts')).toBe(false);
+    expect(importsTerritorial('domain/units/movement-cost.queries.ts')).toBe(false);
   });
 
-  it('territorial-access.ts is a leaf: no movement-subsystem, integration-layer or UI import', () => {
-    const imports = [...readSrc('systems/territorial-access.ts').matchAll(/from\s+'([^']+)'/g)].map(m => fixtureValue(m[1]));
+  it('territorial-access.queries.ts is a leaf: no movement-subsystem, integration-layer or UI import', () => {
+    const imports = [...readSrc('domain/units/territorial-access.queries.ts').matchAll(/from\s+'([^']+)'/g)].map(m => fixtureValue(m[1]));
     const allowed = new Set([
-      '@/core/types', '@/kernel/event-bus', '@/kernel/owner-kind', '@/kernel/hex-utils',
-      '@/domain/civs', '@/domain/roster',
+      '@/core/types', './unit.types', '@/kernel/hex', '@/kernel/owner-kind', '@/kernel/hex-utils',
+      '@/domain/civs', '@/domain/roster', '@/domain/world',
     ]);
-    expect(imports.filter(spec => !allowed.has(fixtureValue(spec))), 'unexpected import in territorial-access.ts').toEqual([]);
+    expect(imports.filter(spec => !allowed.has(fixtureValue(spec))), 'unexpected import in territorial-access.queries.ts').toEqual([]);
   });
 
   it('every consumer of "may this land here?" asks it: resolver, range, unload, airborne, auto-explore, tap intent', () => {
     for (const rel of [
-      'systems/unit-movement-validation.ts',
-      'systems/unit-movement-queries.ts',
-      'systems/transport-system.ts',
+      'domain/units/movement-validation.queries.ts',
+      'domain/units/movement-range.queries.ts',
+      'domain/units/transport.queries.ts',
       'systems/airborne-system.ts',
-      'systems/auto-explore-system.ts',
+      'domain/units/auto-explore.queries.ts',
       'application/map-intents/selected-unit-tap-intent.ts',
     ]) {
       expect(importsTerritorial(rel), `${rel} must consume territorial-access`).toBe(true);
@@ -997,13 +921,13 @@ describe('#871 — territorial access is one peer rule, consumed everywhere move
 
   it('no movement module re-derives access from treaties: only territorial-access reads open_borders', () => {
     for (const rel of [
-      'systems/unit-movement-validation.ts', 'systems/unit-movement-queries.ts', 'systems/unit-pathfinding.ts',
-      'systems/unit-movement-cost.ts', 'application/view-models/unit-movement-explainer.ts', 'systems/transport-system.ts',
-      'systems/airborne-system.ts', 'systems/auto-explore-system.ts', 'application/map-intents/selected-unit-tap-intent.ts',
+      'domain/units/movement-validation.queries.ts', 'domain/units/movement-range.queries.ts', 'domain/units/pathfinding.queries.ts',
+      'domain/units/movement-cost.queries.ts', 'application/view-models/unit-movement-explainer.ts', 'domain/units/transport.queries.ts',
+      'systems/airborne-system.ts', 'domain/units/auto-explore.queries.ts', 'application/map-intents/selected-unit-tap-intent.ts',
     ]) {
       expect(readSrc(rel), `${rel} must not read treaty types itself`).not.toMatch(/open_borders|['"]alliance['"]/);
     }
-    expect(readSrc('systems/territorial-access.ts')).toMatch(/open_borders/);
+    expect(readSrc('domain/units/territorial-access.queries.ts')).toMatch(/open_borders/);
   });
 });
 
@@ -1015,7 +939,7 @@ describe('#870 — sovereignty, passage and logistical support stay three separa
 
   it('land supply derives its territory class from the one relation vocabulary, and only there', () => {
     const territory = readSrc('systems/supply-territory.ts');
-    expect(territory).toMatch(/from '\.\/territorial-access'/);
+    expect(territory).toMatch(/import \{ classifyTerritorialRelation \} from '@\/domain\/units';/);
     // No second treaty read: the class is a mapping of `TerritorialRelation`, nothing else.
     expect(territory).not.toMatch(/open_borders|hasAllianceTreaty|hasTreatyBetween|diplomacy-/);
     for (const rel of ['systems/supply-system.ts', 'systems/supply-progression.ts', 'systems/supply-sources.ts']) {
@@ -1029,7 +953,7 @@ describe('#870 — sovereignty, passage and logistical support stay three separa
     expect(readSrc('systems/air-operations-system.ts')).not.toMatch(SUPPORT_LEAKS);
     expect(readSrc('systems/supply-naval.ts')).not.toMatch(SUPPORT_LEAKS);
     // Healing derives "friendly" only from the civ's own tile owner.
-    const healingBonus = readSrc('systems/unit-modifier-system.ts');
+    const healingBonus = readSrc('domain/units/healing.turn.ts');
     const start = healingBonus.indexOf('export function healUnitForTurn');
     expect(start).toBeGreaterThan(-1);
     const healBlock = healingBonus.slice(start).replace(/\/\/.*$/gm, '');
@@ -1209,11 +1133,11 @@ describe('#1198 — a unit leaves GameState through exactly one transition', () 
     expect(filesMentioning('removeUnitFromCopies')).toEqual([]);
     expect(filesMentioning('destroyCarrierBasedAircraft')).toEqual([]);
     // Private to the canonical removal (#2056): ending the record is part of removing the unit.
-    expect(filesMentioning('cleanupDeadSpyUnit')).toEqual(['src/systems/unit-removal-system.ts']);
+    expect(filesMentioning('cleanupDeadSpyUnit')).toEqual(['src/domain/units/unit-removal.commands.ts']);
   });
 
   it('removal does not reconcile civilization liveness: that stays with the orchestrator that owns the whole transition', () => {
-    expect(code(resolve(root, 'src/systems/unit-removal-system.ts'))).not.toMatch(/reconcileCivilizationLiveness/);
+    expect(code(resolve(root, 'src/domain/units/unit-removal.commands.ts'))).not.toMatch(/reconcileCivilizationLiveness/);
   });
 });
 
@@ -1317,7 +1241,7 @@ describe('unit placement — every createUnit call site is reviewed against the 
 
   /**
    * Every module that conjures a unit, and why the tile it uses is legal. A new caller fails here
-   * until it is added with its reason: place through `unit-spawn-placement.ts`, through the
+   * until it is added with its reason: place through `spawn-placement.queries.ts`, through the
    * owner-keyed blocker set (`getBlockingMapEntityKeysForOwner`) for a world actor, or show why
    * neither is needed. Units entering the map without the checks movement uses were the bug class
    * behind the arms-smuggling, revolt, quest-reward, returning-spy and stampede fixes.
@@ -1344,11 +1268,10 @@ describe('unit placement — every createUnit call site is reviewed against the 
     'src/systems/rogue-elephant-host-system.ts': 'the Host on empty land in stable neighbour order next to a target city, minus the crisis-force blocker set',
     'src/systems/stampede-system.ts': 'herds on empty plains in stable neighbour order next to a target city, minus the crisis-force blocker set',
     'src/systems/threat-pressure-system.ts': 'the corsair-armada hunt fleet on ocean that passes isLegalSpawnTile',
-    'src/systems/unit-lifecycle.ts': 'defines createUnit',
-    'src/systems/unit-trained-movement-bonus.ts': 'defines createUnitForCiv; its callers are listed here with their own reasons',
+    'src/domain/units/unit-creation.commands.ts': 'defines createUnit and createUnitForCiv; their callers are listed here with their own reasons',
+    'src/domain/units/index.ts': 're-exports both; importers are listed here with their own reasons',
     'src/systems/unit-production-completion.ts': 'trained units through findCityUnitSpawnTile (city centre, then a legal neighbour)',
-    'src/systems/unit-system.ts': 'the deprecated shrink-only facade re-exports it; nothing imports the facade (#1010)',
-    'src/systems/village-system.ts': 'a village gift on the tile its own visitor stands on; village raiders through the barbarian blocker set',
+    'src/domain/units/villages.commands.ts': 'a village gift on the tile its own visitor stands on; village raiders through the barbarian blocker set',
     'src/engine/setup/scenario-steps/unit-step.ts': 'dev-only scenario seeding, validated by the scenario loader',
   };
 
@@ -1365,16 +1288,17 @@ describe('unit placement — every createUnit call site is reviewed against the 
    * in-place handover was not, so a camp that became a city-state handed it a raider standing on another camp, a
    * secession left a loyal spy stacked with a unit that seceded, and a rejoining city kept an ally's unit inside
    * it. A new caller fails here until it is added with why every unit it touches ends on a tile it may hold:
-   * through `settleStrandedUnits` (`unit-spawn-placement.ts`), by excluding blocked tiles up front, or because
+   * through `settleStrandedUnits` (`spawn-placement.queries.ts`), by excluding blocked tiles up front, or because
    * the unit leaves the map.
    */
   const REVIEWED_OWNER_TRANSFER_CALLERS: Record<string, string> = {
-    'src/systems/air-base-loss.ts': 'a captured aircraft is based at the captured city, not a map occupant',
+    'src/domain/units/air-base-loss.commands.ts': 'a captured aircraft is based at the captured city, not a map occupant',
     'src/systems/breakaway-system.ts': 'secession and reabsorption both finish with settleStrandedUnits over every unit that changed hands or stayed in the territory',
     'src/systems/combat-reward-system.ts': 'a captured unit and its stack mates are settled by settleCapturedStack (nearest legal tile)',
     'src/systems/minor-civ-graduation-conversion.ts': 'the graduated garrison is settled with settleStrandedUnits',
     'src/systems/minor-civ-system.ts': 'camp evolution excludes raiders on tiles the city-state is blocked by; a conquered garrison is settled with settleStrandedUnits',
-    'src/systems/unit-trained-movement-bonus.ts': 'defines withNewOwner; its callers are listed here with their own reasons',
+    'src/domain/units/unit-handover.commands.ts': 'defines withNewOwner; its callers are listed here with their own reasons',
+    'src/domain/units/index.ts': 're-exports withNewOwner; importers are listed here with their own reasons',
   };
 
   it('lists exactly the modules that hand a unit to a new owner in place (withNewOwner)', () => {
@@ -2220,8 +2144,8 @@ describe('#1219 — a unit-vs-unit exchange only starts through the canonical at
     it('restricts direct executeUnitMove / executeValidatedUnitMove calls to the reducer, canonical movement system, and port fallback', () => {
       const allowed = new Set([
         'src/engine/commands/dispatch.ts',
-        'src/systems/unit-movement-system.ts',
-        'src/systems/movement-command-port.ts',
+        'src/domain/units/movement.commands.ts',
+        'src/domain/units/movement-command-port.commands.ts',
       ]);
       const violators: string[] = [];
       for (const file of collectTsFiles(srcRootDir)) {
@@ -2238,7 +2162,7 @@ describe('#1219 — a unit-vs-unit exchange only starts through the canonical at
     it('restricts direct loadUnitOntoTransport / unloadUnitFromTransport calls to the command reducer and transport system', () => {
       const allowed = new Set([
         'src/engine/commands/dispatch.ts',
-        'src/systems/transport-system.ts',
+        'src/domain/units/transport.commands.ts',
       ]);
       const violators: string[] = [];
       for (const file of collectTsFiles(srcRootDir)) {

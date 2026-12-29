@@ -8,7 +8,8 @@ import { createEspionageCivState, createSpyFromUnit, setDisguise } from '@/syste
 import type { GameState, HexCoord, UnitType } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
 import { createNewGame } from '@/engine/setup/game-state';
-import { createUnit, resetUnitTurn } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
+import { resetUnitTurn } from '@/domain/units/unit-reset.turn';
 import { resolveTradeOrigin } from '@/systems/trade-route-contract';
 import { foundCity } from '@/domain/cities/city-founding.commands';
 import { registerCrisisForce } from '@/systems/crisis-force-system';

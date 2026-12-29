@@ -28,9 +28,10 @@ import { calculateCityYields } from '@/domain/cities/city-yields.queries';
 import { grantFreeTech } from '@/domain/research/research.commands';
 import { resolveCivilizationEra } from '@/domain/research/civilization-era.queries';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
-import { createUnit, resetUnitTurn } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
+import { resetUnitTurn } from '@/domain/units/unit-reset.turn';
 import { completeUnitProduction } from '@/systems/unit-production-completion';
-import { applyWorkerAction, FOREST_FARM_PRODUCTION_BONUS } from '@/systems/worker-action-system';
+import { applyWorkerAction, FOREST_FARM_PRODUCTION_BONUS } from '@/domain/units/worker-actions.commands';
 import { applyProductionBonus } from '@/domain/production/production-cost.queries';
 
 function makeCity(overrides?: Partial<City>): City {

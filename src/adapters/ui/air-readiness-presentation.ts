@@ -1,5 +1,5 @@
 import type { GameState, Unit } from '@/core/types';
-import { getAirReadinessState, type AirMissionDenial, type AirReadinessStatus } from '@/systems/air-readiness';
+import { type AirMissionDenial, type AirReadinessStatus, getAirReadinessState } from '@/domain/units';
 
 /**
  * Selected-aircraft readout for #884. Owner-scoped (a foreign aircraft's readiness, base condition

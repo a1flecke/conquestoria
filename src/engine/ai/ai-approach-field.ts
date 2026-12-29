@@ -7,14 +7,14 @@
  * that costs two, and any single step can be a whole turn's march. A field that left the stops out saw no gain in the
  * step that brings an army beside its enemy, and so the army never took it.
  */
-import type { HexCoord, Unit } from '@/core/types';
+import type { HexCoord } from '@/kernel/hex';
+import type { Unit } from '@/domain/units';
 import { BinaryHeap } from '@/kernel/binary-heap';
 import { hexKey, mapHexesInRange, mapNeighbors } from '@/kernel/hex-utils';
 import type { KnownMap } from '@/domain/visibility';
 import { getUnitAttackProfile } from '@/systems/attack-targeting';
-import { isTileDeniedBy } from '@/systems/territorial-access';
+import { getMovementStepCostFor, isEnterableMovementTile, isTileDeniedBy, movementStepCostParamsForType } from '@/domain/units';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { getMovementStepCostFor, isEnterableMovementTile, movementStepCostParamsForType } from '@/systems/unit-movement-cost';
 
 /** Movement points a search looks out: a dozen turns on foot. A unit farther off marches by its own plan's route. */
 export const APPROACH_REACH = 24;

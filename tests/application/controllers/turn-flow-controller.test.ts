@@ -5,7 +5,7 @@ import { editSessionState } from '../../helpers/edit-session-state';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import type { GameState, HotSeatPlayer, Religion, Unit } from '@/core/types';
 import { createSelectionStore } from '@/application/selection-store';
 import { createPanelHost } from '@/application/panel-host';

@@ -10,7 +10,7 @@ import {
 import {
   OCCUPATION_ACCRUAL, MISSIONARY_ACTION_COOLDOWN_TURNS,
 } from '@/systems/religion-definitions';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { hexKey } from '@/kernel/hex-utils';
 import { makeReligionFixture } from './helpers/religion-fixture';
 

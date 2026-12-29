@@ -6,7 +6,7 @@ import type { GameState, HexCoord, TerrainType, UnitType } from '@/core/types';
 import type { OpponentChallenge } from '@/core/types/ai';
 import type { WorkingState } from '@/core/working-state';
 import { baseNewAirUnit } from '@/systems/air-operations-system';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { assertGameStateInvariants } from '../../helpers/game-state-invariants';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { createMicroBoard, type MicroBoardOptions } from '../../helpers/micro-board';

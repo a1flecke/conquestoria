@@ -21,7 +21,7 @@ import { entryOf } from '@/kernel/record-entry';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { getMajorCiv } from '@/domain/civs';
-import { hasAICombatRole } from '@/systems/unit-strategic-roles';
+import { hasAICombatRole } from '@/domain/units';
 
 // The world and unit-type contracts, read off the functions this file already calls rather than from the
 // `@/core/types` compatibility barrel (shrink-only, #1361).

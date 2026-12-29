@@ -5,9 +5,7 @@ import { BARBARIAN_ELIGIBILITY_BY_UNIT } from './barbarian-eligibility.catalog';
 /**
  * Static unit catalog (#1010). Pure data plus the pirate-hull helper -- no game
  * state, no movement or legality rule. A dependency-light leaf so the movement
- * modules can import UNIT_DEFINITIONS without pulling in unit-system.ts and
- * reintroducing an import cycle (this also retires the pre-existing
- * unit-system <-> zone-of-control-system cycle).
+ * modules can import UNIT_DEFINITIONS without an import cycle.
  */
 type UnitDefinitionBase = Omit<UnitDefinition, 'barbarianEligibility'>;
 

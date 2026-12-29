@@ -13,9 +13,8 @@ import {
 } from '@/engine/commands';
 import { GameEventBuffer } from '@/engine/turn/game-event-buffer';
 import type { CityBombardmentFailure, CityBombardmentResult } from '@/systems/city-bombardment-system';
-import type { TransportActionResult } from '@/systems/transport-system';
+import type { ExecuteUnitMoveResult, TransportActionResult } from '@/domain/units';
 import type { UnitAttackExecutionFailure, UnitAttackExecutionResult } from '@/systems/unit-attack-execution';
-import type { ExecuteUnitMoveResult } from '@/systems/unit-movement-system';
 
 export interface PlayerMoveDispatchDeps {
   readonly session: GameSession;

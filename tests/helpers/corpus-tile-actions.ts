@@ -8,9 +8,9 @@ import { RESOURCE_OUTPOST_BUILD_TURNS } from '@/domain/resources/tile-improvemen
 import { applyPillageToState, getPillagePreview } from '@/systems/pillage-system';
 import { deepFreeze } from '@/kernel/published-state-freeze';
 import { getCityTerritoryKeys, getOutpostSiteDenial, resolveOutpostFounding } from '@/domain/resources/resource-access.queries';
-import { performEstablishOutpost } from '@/systems/worker-action-system';
-import { createUnit } from '@/systems/unit-lifecycle';
-import { buildSpawnPlacementIndex, isLegalSpawnTile } from '@/systems/unit-spawn-placement';
+import { performEstablishOutpost } from '@/domain/units/outpost.commands';
+import { createUnit } from '@/domain/units/unit-creation.commands';
+import { buildSpawnPlacementIndex, isLegalSpawnTile } from '@/domain/units/spawn-placement.queries';
 import type { CorpusActionFamily } from './corpus-action-families';
 import { fixtureValue } from './fixture-value';
 
@@ -88,7 +88,7 @@ export const outpost: CorpusActionFamily = {
       expect(repeated.ok).toBe(false);
       expect(repeated.state).toBe(next);
       // The expedition is spent, and an AI's plan may still list it. Unit removal leaves that to the next AI round,
-      // which starts with this normalization; the portfolio invariant holds from there (`unit-removal-system.ts`).
+      // which starts with this normalization; the portfolio invariant holds from there (`unit-removal.commands.ts`).
       return { ok: true, state: normalizeOpponentAIState(next) };
     },
   })),

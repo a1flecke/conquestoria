@@ -1,7 +1,9 @@
 import type { Draft } from '@/kernel/immutability';
 import { requireIndex } from '@/kernel/record-entry';
 import { createRng } from '@/kernel/deterministic-rng';
-import type { GameMap, HexTile, HexCoord, TerrainType, Elevation, MapScript, ResourceType } from '@/core/types';
+import type { HexCoord } from '@/kernel/hex';
+import type { ResourceType } from '@/core/types/resources';
+import type { Elevation, GameMap, HexTile, MapScript, TerrainType } from '@/domain/world';
 import { LEGENDARY_WONDER_DEFINITIONS, type LegendaryWonderDefinition } from '@/domain/production';
 import { hexKey, mapDistance, mapHexesInRange } from '@/kernel/hex-utils';
 import {

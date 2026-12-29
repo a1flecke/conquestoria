@@ -5,7 +5,7 @@ import { processTurn } from '@/engine/turn/turn-manager';
 import type { GameState } from '@/core/types';
 import { processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
 import * as diplomacyState from '@/systems/diplomacy-state';
-import { processImprovementTurns } from '@/systems/improvement-turn-system';
+import { processImprovementTurns } from '@/domain/units/improvements.turn';
 import { GRADUATION_MAX_PER_GAME } from '@/systems/minor-civ-graduation-rules';
 import { getGraduateCivId } from '@/systems/minor-civ-graduation-conversion';
 import { GRADUATION_TURN, ripeAndSelectedGraduationState } from '../helpers/graduation-fixture';

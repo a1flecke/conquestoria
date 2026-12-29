@@ -2,7 +2,7 @@ import { published } from '@/kernel/event-bus';
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { createHotSeatGame } from '@/engine/setup/game-state';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { foundCity } from '@/domain/cities/city-founding.commands';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { declareMajorWar } from '@/systems/diplomacy-system';

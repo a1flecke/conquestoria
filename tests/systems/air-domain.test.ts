@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
-import { createUnit } from '@/systems/unit-lifecycle';
-import { getMovementCostForUnit, getMovementStepCost } from '@/systems/unit-movement-cost';
+import { createUnit } from '@/domain/units/unit-creation.commands';
+import { getMovementCostForUnit, getMovementStepCost } from '@/domain/units/movement-cost.queries';
 import { calculateCombatStrengths } from '@/systems/combat-system';
-import { getCombatModifier } from '@/systems/unit-modifier-system';
+import { getCombatModifier } from '@/systems/combat-modifiers';
 import type { GameMap, Unit } from '@/core/types';
 
 // ============================================================

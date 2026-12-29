@@ -99,7 +99,7 @@ Source: `GOVERNANCE_POLICY_DEFINITIONS` (`src/systems/governance-policy-definiti
 
 ## Naval endurance
 
-Source: `src/systems/naval-endurance.ts`. Rule: `.claude/rules/balance-logistics.md`.
+Source: `src/domain/units/naval-endurance.queries.ts`. Rule: `.claude/rules/balance-logistics.md`.
 
 | Knob | Value | Meaning |
 | --- | ---: | --- |
@@ -114,7 +114,7 @@ Source: `src/systems/naval-endurance.ts`. Rule: `.claude/rules/balance-logistics
 
 ## Air readiness
 
-Source: `src/systems/air-readiness.ts`. Rule: `.claude/rules/balance-logistics.md`.
+Source: `src/domain/units/air-readiness.queries.ts`. Rule: `.claude/rules/balance-logistics.md`.
 
 | Knob | Value | Meaning |
 | --- | ---: | --- |

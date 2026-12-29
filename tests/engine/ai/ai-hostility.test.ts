@@ -14,7 +14,7 @@ import { hexKey } from '@/kernel/hex-utils';
 import { hexDistance } from '@/kernel/deterministic-hex-plane';
 import { refreshLastSeenPresentationsForCiv } from '@/domain/visibility/last-seen.commands';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { assertCargoReciprocity } from '../../helpers/save-state-invariants';
 import { owned, ownedAll, ownedDiplomacy } from '../../helpers/owned-state';
 

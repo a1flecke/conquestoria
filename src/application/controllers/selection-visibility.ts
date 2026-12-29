@@ -10,7 +10,7 @@
  */
 import { getVisibility, withCivilizationContactsFromVisibility } from '@/domain/visibility';
 import { parseHexKey } from '@/kernel/hex-utils';
-import { updateAndRefreshVisibility } from '@/systems/civ-vision-refresh';
+import { updateAndRefreshVisibility } from '@/domain/units';
 import { fireResourceDiscoveredTip } from '@/application/advisor-system';
 import type { SelectionCommonDeps } from './selection-shared';
 

@@ -1,19 +1,22 @@
 import type { GameState, HexCoord, Unit } from '@/core/types';
 import type { CombatContext } from './combat-system';
+import { getCombatModifier } from './combat-modifiers';
 import { resolveCivDefinition } from '@/domain/civs';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { getActiveNationalProjectsForCiv, isCityCoastal } from '@/domain/cities';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { getCombatModifier } from './unit-modifier-system';
-import { createCombatAdjacentTileCount, type CombatAdjacentTileCount } from './zone-of-control-system';
+import {
+  type CombatAdjacentTileCount,
+  createCombatAdjacentTileCount,
+  getAirReadinessCombatPenalty,
+  getNavalOperationsCombatPenalty,
+} from '@/domain/units';
 import { getObservedUnitForViewer } from '@/domain/visibility';
 import { getNetworkCombatCoordination } from './network-combat-coordination';
 import { resolveAirDefenseCoverage } from './air-defense-system';
 import { resolveCombinedArms } from './combined-arms-system';
 import { resolveFortificationDefense } from './fortification-system';
 import { resolveLandSupplyCombatPenalty } from './supply-combat';
-import { getNavalOperationsCombatPenalty } from './naval-endurance';
-import { getAirReadinessCombatPenalty } from './air-readiness';
 import { resolveLastStandDefenseBonus } from './great-general-abilities';
 import { getTacticalAdjacentCitadelDefense } from '@/domain/wonders';
 

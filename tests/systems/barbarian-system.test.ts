@@ -2,7 +2,7 @@ import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { draftOf, type Draft } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { vi } from 'vitest';
-import { resolveUnitMoveIntent } from '@/systems/unit-movement-validation';
+import { resolveUnitMoveIntent } from '@/domain/units/movement-validation.queries';
 import { spawnBarbarianCamp } from '@/systems/barbarian-camp-placement';
 import {
   processBarbarians,
@@ -23,9 +23,9 @@ import { createRoundPhaseContext } from '@/engine/turn/round-phases';
 import { EventBus } from '@/kernel/event-bus';
 import { normalizeLoadedState as normalizeLoadedStateForTest } from '@/engine/persistence/save-state-normalization';
 import { parseSaveFile, serializeSaveFile } from '@/adapters/storage/save-file-transfer';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { applyPillageToState } from '@/systems/pillage-system';
-import { executeUnitMove } from '@/systems/unit-movement-system';
+import { executeUnitMove } from '@/domain/units/movement.commands';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { selectBarbarianReinforcement } from '@/systems/barbarian-force-composer';
 import { getBarbarianArchetypeDefinition, resolveBarbarianArchetype, type BarbarianArchetype } from '@/systems/barbarian-archetype';
@@ -1574,7 +1574,7 @@ describe('processBarbarians — city targeting', () => {
 describe('barbarian raid pillage and withdrawal action contracts (#2251)', () => {
   it('skips pillageOrders on unpillageable resource tiles and avoids foreseeable executeUnitMove refusals during barbariansPhase', async () => {
     const { barbariansPhase } = await import('@/engine/turn/round-phases/barbarians');
-    const movementModule = await import('@/systems/unit-movement-system');
+    const movementModule = await import('@/domain/units/movement.commands');
     const state = createSmallGameBoard({ seed: 'barb-pillage-zero-refusal' });
     for (const tile of Object.values(owned(state, 'map').tiles)) {
       tile.terrain = 'plains';

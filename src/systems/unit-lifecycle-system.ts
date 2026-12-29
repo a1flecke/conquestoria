@@ -4,8 +4,7 @@ import {
   emitCivilizationLivenessTransitions,
   reconcileCivilizationLiveness,
 } from '@/systems/civilization-elimination-system';
-import { removeUnits } from '@/systems/unit-removal-system';
-import { getUnmovedUnits } from '@/systems/unit-order-state';
+import { getUnmovedUnits, removeUnits } from '@/domain/units';
 import { withUnit } from '@/domain/civs';
 
 export function skipUnitForTurn(unit: Unit): Unit {

@@ -1,7 +1,7 @@
 import type { GameState } from '@/core/types';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { getShoreSupplyCapability, getUnitLandSupplyCost, unitParticipatesInLandSupply } from './supply-participation';
-import { isLandUnitCompatibleWithShip } from './transport-system';
+import { isLandUnitCompatibleWithShip } from '@/domain/units';
 
 /**
  * Geography-first, deterministic naval shore-supply allocation (contract

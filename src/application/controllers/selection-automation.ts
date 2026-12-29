@@ -8,7 +8,7 @@
  * No behaviour change: same commits, same panels, same copy.
  */
 import { engineMovementCommandPort } from '@/engine/commands';
-import { applyAutoExploreOrder } from '@/systems/auto-explore-system';
+import { applyAutoExploreOrder } from '@/domain/units';
 import type { SelectionCommonDeps, SelectionCore } from './selection-shared';
 import { withUnit } from '@/domain/civs';
 

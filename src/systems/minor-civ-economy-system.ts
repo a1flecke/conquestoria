@@ -28,12 +28,11 @@ import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
 import { RESOURCE_DEFINITIONS } from '@/domain/resources';
 import { resolveNeutralPressureEra, TECH_TREE } from '@/domain/research';
 import { UNIT_CLASS_BY_TYPE, UNIT_DEFINITIONS, type UnitClass } from '@/domain/roster';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit, getBlockingMapEntityKeysForOwner } from '@/domain/units';
 import {
   getMinorCivLeagueScoreBonus,
 } from '@/systems/minor-civ-league-definitions';
 import { getMinorCivLeaguePreference } from '@/systems/minor-civ-league-system';
-import { getBlockingMapEntityKeysForOwner } from '@/systems/unit-movement-legality';
 import { isRecord } from '@/kernel/guards';
 
 export const MINOR_CIV_ECONOMY_TUNING = {

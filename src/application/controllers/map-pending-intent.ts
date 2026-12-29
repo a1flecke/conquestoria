@@ -8,7 +8,7 @@
 import type { HexCoord } from '@/kernel/hex';
 
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { findPath } from '@/systems/unit-pathfinding';
+import { findPath, getDeniedTerritoryOwners } from '@/domain/units';
 import { AIR_MISSION_FAILURE_MESSAGES, resolveAirStrike, resolveAirStrikeTarget, resolveReconMission, resolvePatrolMission } from '@/systems/air-operations-system';
 import { executeParadrop, PARADROP_FAILURE_MESSAGES, executeAirAssault, AIR_ASSAULT_FAILURE_MESSAGES } from '@/systems/airborne-system';
 import { dispatchPlayerDisembarkCommand } from './command-move-dispatch';
@@ -16,7 +16,6 @@ import { airForecastSignature, buildAirStrikeForecastView } from '@/application/
 import { getLastStandPreview, issueLastStand } from '@/systems/great-general-abilities';
 import { describeGeneralAbilityMoment } from '@/systems/great-general-ability-presentation';
 import { getGeneralIdentityForUnit } from '@/systems/great-general-presentation';
-import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
 import type { MapInteractionControllerDeps } from './map-interaction-shared';
 import { describeForeignOwner } from './map-interaction-shared';
 import type { ResolvablePendingIntent } from '@/application/map-intents/map-tap-intent';

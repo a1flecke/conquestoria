@@ -5,11 +5,9 @@ import { GameEventBuffer } from '@/engine/turn/game-event-buffer';
 import { getUnitAttackProfile } from '@/systems/attack-targeting';
 import type { CityBombardmentFailure, CityBombardmentResult } from '@/systems/city-bombardment-system';
 import type { CombatCommandPort, WorldCombatRule } from '@/systems/combat-command-port';
-import type { MovementCommandPort } from '@/systems/movement-command-port';
+import type { ExecuteUnitMoveResult, MovementCommandPort, TransportActionResult } from '@/domain/units';
 import type { PirateMutationResult } from '@/systems/pirate-behavior';
-import type { TransportActionResult } from '@/systems/transport-system';
 import type { UnitAttackExecutionFailure, UnitAttackExecutionResult } from '@/systems/unit-attack-execution';
-import type { ExecuteUnitMoveResult } from '@/systems/unit-movement-system';
 import { dispatchCommand } from './dispatch';
 import {
   createAttackTargetCommand,

@@ -1,12 +1,10 @@
 import type { EventBus } from '@/kernel/event-bus';
 import { isCombatWarship } from '@/systems/blockade-system';
 import { withCivilizationContactsFromVisibility } from '@/domain/visibility';
-import { updateAndRefreshVisibility } from '@/systems/civ-vision-refresh';
+import { applyAiPromotions, hasAITradeRole, updateAndRefreshVisibility } from '@/domain/units';
 import { initializeLegendaryWonderProjectsForAllCities } from '@/domain/wonders';
 import { isSpyUnitType } from '@/domain/roster';
-import { applyAiPromotions } from '@/systems/unit-promotions';
 import { withUnit } from '@/domain/civs';
-import { hasAITradeRole } from '@/systems/unit-strategic-roles';
 import { runCityEconomies } from './ai-city-economy-turn';
 import {
   chooseReligionBoon, directWorkers, pillageAfterFighting, pillageWithIdleUnits, sendMissionaries,

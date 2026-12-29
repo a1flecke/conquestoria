@@ -1,6 +1,6 @@
 import type { HexCoord } from '@/kernel/hex';
 import { mapDistance } from '@/kernel/hex-utils';
-import { classifyTerritorialRelation } from './territorial-access';
+import { classifyTerritorialRelation } from '@/domain/units';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 
 // The slice of state this reads, typed structurally so a full `GameState` satisfies it without importing the core

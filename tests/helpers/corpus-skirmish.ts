@@ -8,8 +8,8 @@ import { isMajorCivOwner } from '@/kernel/owner-kind';
 import { mapHexesInRange, mapNeighbors } from '@/kernel/hex-utils';
 import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
 import { makeMajorPeace } from '@/systems/diplomacy-system';
-import { createUnit } from '@/systems/unit-lifecycle';
-import { buildSpawnPlacementIndex, isLegalSpawnTile } from '@/systems/unit-spawn-placement';
+import { createUnit } from '@/domain/units/unit-creation.commands';
+import { buildSpawnPlacementIndex, isLegalSpawnTile } from '@/domain/units/spawn-placement.queries';
 import { owned } from './owned-state';
 import { setTileVisibility } from './viewer-knowledge-fixtures';
 

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import type { GameState, UnitType } from '@/core/types';
 import { foundCity } from '@/domain/cities/city-founding.commands';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { rankUnitTacticalActions, AI_BOMBARDMENT_FOLLOWUP_RADIUS, type AITacticalContext } from '@/engine/ai/ai-tactics';
 import { resolveCityInteraction } from '@/systems/city-interaction';
 import { owned, ownedDiplomacy } from '../../helpers/owned-state';

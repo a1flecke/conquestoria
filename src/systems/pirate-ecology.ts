@@ -20,7 +20,7 @@ import { resolveCivDefinition } from '@/domain/civs';
 import { isVisible } from '@/domain/visibility';
 import { createRng } from '@/kernel/deterministic-rng';
 import { canPirateHullSail, PIRATE_HULL_TYPES, type PirateHullType, UNIT_DEFINITIONS } from '@/domain/roster';
-import { createUnit } from './unit-lifecycle';
+import { createUnit } from '@/domain/units';
 import { isPirateSuppressionInForce } from './pirate-lapse';
 import {
   PIRATE_FACTION_CAP_BY_MAP_SIZE,

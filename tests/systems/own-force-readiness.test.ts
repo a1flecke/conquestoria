@@ -4,10 +4,10 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
 import type { GameState, Unit, UnitType } from '@/core/types';
-import { AIR_SPENT_AT, AIR_WORN_AT } from '@/systems/air-readiness';
-import { NAVAL_DEPLETED_AT, NAVAL_EXTENDED_AT } from '@/systems/naval-endurance';
+import { AIR_SPENT_AT, AIR_WORN_AT } from '@/domain/units/air-readiness.queries';
+import { NAVAL_DEPLETED_AT, NAVAL_EXTENDED_AT } from '@/domain/units/naval-endurance.queries';
 import { BADLY_WOUNDED_HEALTH, getOwnForceReadiness } from '@/systems/own-force-readiness';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { makeWarGoalFixture } from './helpers/war-goal-fixture';
 
 const VIEWER = 'attacker';

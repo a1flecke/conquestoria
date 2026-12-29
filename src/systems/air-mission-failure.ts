@@ -1,4 +1,4 @@
-import { AIR_MISSION_DENIAL_MESSAGES, type AirMissionDenialReason } from './air-readiness';
+import { AIR_MISSION_DENIAL_MESSAGES, type AirMissionDenialReason } from '@/domain/units';
 import { CITY_BOMBARDMENT_CAP_SPENT_MESSAGE } from './city-siege-system';
 
 /**
@@ -10,7 +10,7 @@ import { CITY_BOMBARDMENT_CAP_SPENT_MESSAGE } from './city-siege-system';
  * report `invalid-destination`. `AirMissionFailureReason` is their union and is the key of the copy map.
  *
  * Readiness reasons (#884) are composed in, not restated: `AirMissionDenialReason` and its copy stay owned by
- * `air-readiness.ts`, and this module re-uses that copy verbatim.
+ * `air-readiness.queries.ts`, and this module re-uses that copy verbatim.
  *
  * Every reason is about the acting player's own aircraft or about geometry. None names an interceptor, an air
  * defence, an enemy base or readiness, or private tech, and a strike at a hex holding something the player cannot

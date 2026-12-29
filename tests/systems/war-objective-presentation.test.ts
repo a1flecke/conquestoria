@@ -5,7 +5,7 @@ import { EventBus } from '@/kernel/event-bus';
 import type { GameState, Unit } from '@/core/types';
 import { declareWarGoal } from '@/systems/war-goal-system';
 import { getWarObjectiveOpportunities, WAR_OBJECTIVE_ACTIVE_LIMITED_PRIORITY, WAR_OBJECTIVE_PRIORITY } from '@/systems/war-objective-presentation';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { declareMajorWar } from '@/systems/diplomacy-system';
 import { PENDING_DIPLOMATIC_REQUEST_TTL_TURNS } from '@/systems/diplomacy-requests';
 import { expectViewerSafety } from '../helpers/viewer-safety';

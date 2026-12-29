@@ -13,7 +13,7 @@ import { enqueueSettlementOffer } from '@/systems/settlement-system';
 import { signTreaty } from '@/systems/diplomacy-treaties';
 import { ALLIANCE_TECHS } from '@/systems/diplomacy-actions';
 import { DIPLOMATIC_ACTION_DENIAL_MESSAGES, DIPLOMATIC_REQUEST_DENIAL_MESSAGES } from '@/systems/diplomacy-system';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { getMarketProcurementPolicy, refreshMarketOffers, setMarketProcurementPolicy } from '@/systems/resource-market-offers';
 import * as saveManager from '@/adapters/storage/save-manager';
 import type { City, GameState, HexCoord } from '@/core/types';

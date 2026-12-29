@@ -17,7 +17,7 @@ import type { StrategicLaunchPreviewPresentation } from '@/systems/strategic-lau
 import type { EventBus } from '@/kernel/event-bus';
 import type { NotificationSink } from '@/application/notification-routes/notification-sink';
 import type { PendingCityCaptureChoice } from '@/application/city-assault-flow';
-import type { LandUnitWaterRecovery } from '@/systems/unit-water-recovery';
+import type { LandUnitWaterRecovery } from '@/domain/units';
 import type { FactionPalette } from '@/application/view-models/faction-palette';
 import type { Camera } from '@/application/view-models/camera';
 import type { HexHighlight } from '@/application/view-models/hex-highlight';

@@ -156,13 +156,13 @@
   },
   "docs/superpowers/specs/2026-09-17-issue-1066-auto-explore-recency-trap-design.md": {
    "category": "durable-reference",
-   "reason": "Design of the auto-explore recency-trap fix, cited by auto-explore-system.ts and four tests.",
+   "reason": "Design of the auto-explore recency-trap fix, cited by auto-explore.queries.ts and four tests.",
    "issueStates": {},
    "liveReferences": [
-    "src/systems/auto-explore-system.ts",
+    "src/domain/units/auto-explore.queries.ts",
     "tests/engine/ai/basic-ai.test.ts",
     "tests/engine/turn/turn-manager.test.ts",
-    "tests/systems/auto-explore-system.test.ts"
+    "tests/domain/units/auto-explore.test.ts"
    ]
   },
   "docs/superpowers/specs/2026-09-18-issue-1088-military-operations-competence-design.md": {

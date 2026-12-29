@@ -3,12 +3,12 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
- * A unit changes hands through `withNewOwner` (src/systems/unit-trained-movement-bonus.ts) and nowhere else.
+ * A unit changes hands through `withNewOwner` (src/domain/units/unit-handover.commands.ts) and nowhere else.
  * The helper gives the unit the new owner's trained movement bonus; a raw `unit.owner = x` or
  * `{ ...unit, owner: x }` keeps the old owner's. That omission shipped as a bug for capture, secession,
  * reabsorption, gifts and upgrades (fix commits b6a4d0421, 4c2d69444) before the helper became the one path.
  */
-const HELPER_FILE = 'src/systems/unit-trained-movement-bonus.ts';
+const HELPER_FILE = 'src/domain/units/unit-handover.commands.ts';
 
 // `<expr>.units[<id>].owner = …` / `unit.owner = …`, and a spread of a unit-named value that sets `owner:`.
 const RAW_OWNER_ASSIGNMENT = /\b(?:units\[[^\]]+\]!?|unit|u|captured\w*|gifted\w*)\.owner\s*=(?!=)/;
@@ -36,7 +36,7 @@ describe('a unit changes hands only through withNewOwner', () => {
     }
     expect(
       offenders,
-      'Hand a unit to a new owner with withNewOwner(state, unit, newOwnerId[, newType]) from src/systems/unit-trained-movement-bonus.ts; it also applies the new owner\'s movement bonus.',
+      'Hand a unit to a new owner with withNewOwner(state, unit, newOwnerId[, newType]) from src/domain/units/unit-handover.commands.ts; it also applies the new owner\'s movement bonus.',
     ).toEqual([]);
   });
 });

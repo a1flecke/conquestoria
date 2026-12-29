@@ -40,9 +40,7 @@ import { isSpyUnitType, UNIT_DEFINITIONS } from '@/domain/roster';
 import { canCompleteAirUnitProduction } from '@/systems/air-operations-system';
 import type { AIForceDemand } from './ai-unit-assignment';
 import { needsFreeQueue, standingSourcesAccept } from './ai-demand-sources';
-import {
-  canUnitFulfillAIStrategicRole, getAIStrategicRoles, hasAICombatRole,
-} from '@/systems/unit-strategic-roles';
+import { canUnitFulfillAIStrategicRole, getAIStrategicRoles, hasAICombatRole } from '@/domain/units';
 import { weightProductionRoles } from './ai-personality';
 import { NATIONAL_INTENT_POSTURE } from './ai-national-intent-posture';
 import { computeResearchScoringBaseline, getMarginalCivResearchGain } from '@/systems/research-output-system';

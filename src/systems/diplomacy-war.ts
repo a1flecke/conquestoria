@@ -22,7 +22,7 @@ import { reconcileMinorCivLeagues } from '@/systems/minor-civ-league-system';
 import { declareWarRecord, recordParticipantLeft } from '@/systems/war-history-system';
 import { modifyRelationship, withDiplomacy } from '@/systems/diplomacy-state';
 import { applyTreachery } from '@/systems/diplomacy-treachery';
-import { accessLossNotices } from '@/systems/territorial-access';
+import { accessLossNotices } from '@/domain/units';
 import { getActiveVassalIds, hasActiveVassalage, onVassalAttacked } from '@/systems/diplomacy-vassal-rules';
 
 export function resolveOpponentKind(civId: string): 'major' | 'minor' | 'barbarian' {

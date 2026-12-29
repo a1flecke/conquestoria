@@ -26,7 +26,7 @@ import { GENERAL_DEFINITIONS } from '@/systems/great-general-definitions';
 import { summarizeGeneralCareer } from '@/systems/great-general-career';
 import { createNewGame } from '@/engine/setup/game-state';
 import { foundCity } from '@/domain/cities/city-founding.commands';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import type { GeneralHistoryEntry, Unit } from '@/core/types';
 import { simTimeout } from '../helpers/sim-timeout';

@@ -21,9 +21,7 @@ import {
   startInterrogation,
 } from '@/systems/espionage-system';
 import { seeTilesWithOtherEyes } from '@/domain/visibility';
-import { createUnit } from '@/systems/unit-lifecycle';
-import { removeUnits } from '@/systems/unit-removal-system';
-import { findSpyReturnTile } from '@/systems/unit-spawn-placement';
+import { createUnit, findSpyReturnTile, removeUnits } from '@/domain/units';
 import {
   chooseAiSpyTarget,
   emitAiMissionStarted,

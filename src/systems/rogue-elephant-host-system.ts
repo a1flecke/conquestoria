@@ -10,15 +10,18 @@ import { registerCrisisForce } from '@/systems/crisis-force-system';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { resolveCivilizationEra } from '@/domain/research';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { createUnit } from '@/systems/unit-lifecycle';
+import {
+  createUnit,
+  fallbackMovementCommandPort,
+  findPath,
+  getBlockingMapEntityKeysForOwner,
+  type MovementCommandPort,
+  removeUnits,
+} from '@/domain/units';
 import { mapDistance } from '@/kernel/hex-utils';
-import { findPath } from '@/systems/unit-pathfinding';
-import { fallbackMovementCommandPort, type MovementCommandPort } from '@/systems/movement-command-port';
 import { getCivilizationLiveness, resolvePressureSeverityForCiv } from '@/domain/civs';
 import { getCivAvailableResources } from '@/domain/resources';
 import { commitHerdRouteForTurn } from '@/systems/stampede-route-system';
-import { removeUnits } from '@/systems/unit-removal-system';
-import { getBlockingMapEntityKeysForOwner } from '@/systems/unit-movement-legality';
 import { clamp } from '@/kernel/compare';
 
 export interface RogueElephantHostProfile {

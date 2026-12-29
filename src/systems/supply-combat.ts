@@ -1,4 +1,4 @@
-import type { Unit } from '@/core/types';
+import type { Unit } from '@/domain/units';
 
 export const OVEREXTENDED_COMBAT_MULTIPLIER = 0.9; // contract §29: -10%, data-driven
 

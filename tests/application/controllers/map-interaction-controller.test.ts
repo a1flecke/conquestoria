@@ -10,7 +10,7 @@ import { createNotificationDelivery } from '@/application/notification-delivery'
 import { makePresentationContext } from '../../helpers/presentation-context';
 import { EventBus } from '@/kernel/event-bus';
 import { hexKey } from '@/kernel/hex-utils';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { foundCity } from '@/domain/cities/city-founding.commands';
 import type { GameState, Unit, City } from '@/core/types';
 import { createGameSession } from '@/application/game-session';

@@ -16,7 +16,7 @@ import { createHotSeatGame, createNewGame } from '@/engine/setup/game-state';
 import { simTimeout } from '../helpers/sim-timeout';
 import { declareMajorWar } from '@/systems/diplomacy-system';
 import { eliminateCivilization } from '@/systems/civilization-elimination-system';
-import { removeUnits } from '@/systems/unit-removal-system';
+import { removeUnits } from '@/domain/units/unit-removal.commands';
 import { collectGameStateViolations, formatGameStateViolations } from '@/engine/state-invariants';
 import { assertBilateralWar } from '@/engine/state-invariants/entity-invariants';
 import { deepFreeze } from '@/kernel/published-state-freeze';

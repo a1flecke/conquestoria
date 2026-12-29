@@ -2,7 +2,7 @@
 import type { ActiveCrisis, GameState } from '@/core/types';
 import type { CrisisOutcome } from '@/core/types/world';
 import type { CommandOutcome, PendingEvent } from '@/kernel/event-bus';
-import { removeUnits } from './unit-removal-system';
+import { removeUnits } from '@/domain/units';
 
 export function resolveCrisis(
   state: GameState,

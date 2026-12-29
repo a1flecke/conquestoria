@@ -1,11 +1,13 @@
 ---
 paths:
-  - "src/systems/unit-spawn-placement.ts"
+  - "src/domain/units/stranded-units.*.ts"
+  - "src/domain/units/villages.commands.ts"
+  - "tests/domain/units/spawn-placement.test.ts"
+  - "src/domain/units/spawn-placement.queries.ts"
   - "src/systems/unit-production-completion.ts"
-  - "src/systems/unit-lifecycle.ts"
+  - "src/domain/units/unit-creation.commands.ts"
   - "src/domain/civs/unit-ownership.queries.ts"
   - "src/systems/great-general-system.ts"
-  - "tests/systems/unit-spawn-placement.test.ts"
   - "tests/systems/unit-production-completion.test.ts"
   - "tests/application/architecture-boundaries.test.ts"
 ---
@@ -16,7 +18,7 @@ Split out of `game-systems.md` (#2005): where a unit may be placed when it is cr
 
 ## Placing a unit
 - Code that adds a unit to the map outside city production (rebels, quest rewards, espionage, returning spies, world
-  actors) uses `src/systems/unit-spawn-placement.ts` (`isLegalSpawnTile`, `filterLegalSpawnTiles`, `findLegalSpawnTile`,
+  actors) uses `src/domain/units/spawn-placement.queries.ts` (`isLegalSpawnTile`, `filterLegalSpawnTiles`, `findLegalSpawnTile`,
   `findSpyReturnTile`). With no legal tile, spawn nothing: never stack with another owner or place on terrain the unit
   cannot enter. `stacking: 'empty-only'` also refuses the owner's own units; `'same-owner'` allows friendly stacking.
 - City-produced map units use `findCityUnitSpawnTile` (#1724): centre first, then the six neighbours. When it returns

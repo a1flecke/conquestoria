@@ -153,11 +153,11 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `cartography` | 1 | exploration | KEEP | 0 | era-only | - | - |
 | `sailing` | 2 | exploration | KEEP | 0 | era-only | - | - |
 | `celestial-navigation` | 2 | exploration | KEEP | 0 | era-only | - | - |
-| `road-building` | 3 | exploration | KEEP | 3 | unlock-valued | - | engine/ai/ai-worker-development, systems/road-network, systems/road-system, systems/unrest-guidance |
-| `bridge-building` | 3 | exploration | KEEP | 3 | era-only | - | systems/unit-movement-cost |
+| `road-building` | 3 | exploration | KEEP | 3 | unlock-valued | - | domain/units/road-network.queries, domain/units/roads.queries, engine/ai/ai-worker-development, systems/unrest-guidance |
+| `bridge-building` | 3 | exploration | KEEP | 3 | era-only | - | domain/units/movement-cost.queries |
 | `harbor-tech` | 3 | exploration | KEEP | 3 | unlock-valued | - | - |
 | `exploration-tech` | 4 | exploration | KEEP | 3 | effect-valued | vision +1 (all units; always; none) | - |
-| `military-logistics` | 4 | exploration | KEEP | 3 | era-only | - | systems/faction-relief, systems/road-network, systems/supply-sources, systems/unit-movement-cost, systems/unrest-guidance |
+| `military-logistics` | 4 | exploration | KEEP | 3 | era-only | - | domain/units/movement-cost.queries, domain/units/road-network.queries, systems/faction-relief, systems/supply-sources, systems/unrest-guidance |
 | `foraging` | 1 | agriculture | KEEP | 3 | unlock-valued | - | - |
 | `domestication` | 1 | agriculture | KEEP | 0 | era-only | - | - |
 | `crop-rotation` | 2 | agriculture | KEEP | 2 | effect-valued | Watermills yield +1 food | domain/cities/maturity.queries |
@@ -287,7 +287,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `social-contract` | 6 | philosophy | KEEP | 2 | effect-valued | +2 gold per city with a market | - |
 | `baroque-music` | 6 | arts | KEEP | 2 | unlock+effect-valued | +2 gold per concert hall | - |
 | `portrait-art` | 6 | arts | KEEP | 2 | effect-valued | +1 gold per art gallery in empire | - |
-| `trade-winds` | 6 | maritime | KEEP | 3 | era-only | - | systems/unit-trained-movement-bonus |
+| `trade-winds` | 6 | maritime | KEEP | 3 | era-only | - | domain/units/movement-bonus.queries |
 | `frigate-construction` | 6 | maritime | KEEP | 3 | unlock-valued | - | - |
 | `precision-casting` | 6 | metallurgy | KEEP | 3 | effect-valued | combatStrength +5 (units:cannon; always; none) | systems/unrest-guidance |
 | `steel-plate-armor` | 6 | metallurgy | KEEP | 3 | effect-valued | combatStrength +3 (class:melee; defending; none) | - |
@@ -321,7 +321,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `ironclad-warships` | 7 | maritime | KEEP | 3 | unlock-valued | - | - |
 | `steam-navigation` | 7 | maritime | KEEP | 3 | unlock+effect-valued | Naval trade routes yield +2 gold; Coastal cities gain +1 production from harbours | - |
 | `steel-production` | 7 | metallurgy | KEEP | 3 | unlock-valued | - | - |
-| `railway-expansion` | 7 | metallurgy | KEEP | 3 | unlock-valued | - | domain/cities/tech-yields.queries, domain/world/rail.queries, systems/faction-relief, systems/governance-capacity, systems/supply-sources, systems/unit-movement-cost |
+| `railway-expansion` | 7 | metallurgy | KEEP | 3 | unlock-valued | - | domain/cities/tech-yields.queries, domain/units/movement-cost.queries, domain/world/rail.queries, systems/faction-relief, systems/governance-capacity, systems/supply-sources |
 | `urban-planning` | 7 | construction | KEEP | 2 | effect-valued | +2 production in cities with 3 or more buildings | - |
 | `iron-bridges` | 7 | construction | KEEP | 2 | effect-valued | +1 gold per river city | - |
 | `popular-press` | 7 | communication | KEEP | 3 | unlock-valued | - | - |
@@ -464,8 +464,8 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `cloud-computing` | 12 | science | KEEP | 3 | unlock-valued | - | domain/cities/grand-contests.catalog, domain/research/tech.queries |
 | `digital-rights` | 12 | civics | KEEP | 2 | effect-valued | +1 science per espionage building empire-wide | - |
 | `network-governance` | 12 | civics | KEEP | 3 | unlock+effect-valued | +2 science to your lowest-science city | - |
-| `gps-navigation` | 12 | exploration | KEEP | 3 | era-only | - | systems/unit-movement-cost |
-| `private-spaceflight` | 12 | exploration | KEEP | 3 | unlock-valued | - | systems/unit-trained-movement-bonus |
+| `gps-navigation` | 12 | exploration | KEEP | 3 | era-only | - | domain/units/movement-cost.queries |
+| `private-spaceflight` | 12 | exploration | KEEP | 3 | unlock-valued | - | domain/units/movement-bonus.queries |
 | `precision-agriculture` | 12 | agriculture | KEEP | 3 | unlock-valued | - | - |
 | `lab-grown-food` | 12 | agriculture | KEEP | 2 | effect-valued | +2 food all cities | - |
 | `gene-therapy` | 12 | medicine | KEEP | 3 | unlock-valued | - | domain/cities/tech-completion.commands, systems/unit-production-completion |

@@ -8,7 +8,7 @@ import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';
 import { resolveCombat } from '@/systems/combat-system';
 import { createEspionageCivState, createSpyFromUnit, setDisguise } from '@/systems/espionage-system';
 import { projectUnitForPlayer } from '@/domain/visibility/apparent-units.queries';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { buildCombatPresentation, buildCombatSpyIdentifications } from '@/domain/visibility/viewer-events.view';
 import { createNotificationDelivery } from '@/application/notification-delivery';
 import { makePresentationContext } from '../../helpers/presentation-context';

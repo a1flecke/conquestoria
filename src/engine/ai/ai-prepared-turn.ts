@@ -49,8 +49,19 @@ import { prepareReconnaissance } from './ai-reconnaissance';
 import { hasServiceableShortage, restrictLandDemandsToReach, warStartingOwners } from './ai-demand-reach';
 import { nearestOnLandmass } from './ai-nearest-on-landmass';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { findPath } from '@/systems/unit-pathfinding';
-import { findCityUnitSpawnTile } from '@/systems/unit-spawn-placement';
+import {
+  BORDER_OBEDIENCE,
+  canUnitFulfillAIStrategicRole,
+  classifyBorderMover,
+  countAIStrategicRoleCapabilities,
+  findCityUnitSpawnTile,
+  findPath,
+  getAIStrategicRoles,
+  getDeniedTerritoryOwners,
+  getNavalEnduranceStatus,
+  getTerritoryClosedToArmies,
+  hasAICombatRole,
+} from '@/domain/units';
 import { getAvailableActions } from '@/systems/diplomacy-system';
 import { hasArmsControlTreaty } from '@/systems/diplomacy-treaties';
 import { buildDominationKnowledge } from '@/systems/domination-knowledge';
@@ -89,9 +100,6 @@ import {
   type AICityThreat,
   type AIPlanCandidate,
 } from './ai-plan-portfolio';
-import {
-  canUnitFulfillAIStrategicRole, countAIStrategicRoleCapabilities, getAIStrategicRoles, hasAICombatRole,
-} from '@/systems/unit-strategic-roles';
 import { isAIHostileOwner } from './ai-hostility';
 import { firstOnEachSea } from './ai-known-sea';
 import { canThreatenCity, isFoundingSiteExposed, knownWarStrikers } from './ai-founding-safety';
@@ -105,10 +113,6 @@ import {
 } from './ai-domination';
 import { intentTerms, resolveNationalIntent, scoreIntents } from './ai-national-intent';
 import { NATIONAL_INTENT_POSTURE, type NationalIntentPosture } from './ai-national-intent-posture';
-import {
-  BORDER_OBEDIENCE, classifyBorderMover, getDeniedTerritoryOwners, getTerritoryClosedToArmies,
-} from '@/systems/territorial-access';
-import { getNavalEnduranceStatus } from '@/systems/naval-endurance';
 
 export interface PreparedMajorCivPlan {
   civId: string;

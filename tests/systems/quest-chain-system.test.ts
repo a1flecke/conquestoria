@@ -7,7 +7,7 @@ import { EventBus } from '@/kernel/event-bus';
 import { hexKey } from '@/kernel/hex-utils';
 import { hexDistance, hexNeighbors } from '@/kernel/deterministic-hex-plane';
 import { foundCity } from '@/domain/cities/city-founding.commands';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { assertNoIllegalBlockingOccupancy } from '../helpers/save-state-invariants';
 import { grantTestResourceAccess } from '../helpers/resource-access-fixtures';
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';

@@ -24,7 +24,7 @@ import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { sanitizeResearchQueue, startResearch } from '@/domain/research/research.commands';
 import { getQueueableProductionForCity } from '@/domain/cities/queueable-production.queries';
 import { enqueueCityProduction } from '@/domain/cities/production-queue.commands';
-import { executeUnitMove } from '@/systems/unit-movement-system';
+import { executeUnitMove } from '@/domain/units/movement.commands';
 import { fortifyUnitInState } from '@/systems/unit-lifecycle-system';
 import { simTimeout } from '../helpers/sim-timeout';
 

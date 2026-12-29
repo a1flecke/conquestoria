@@ -262,18 +262,18 @@ export const MODULE_RULES = [
     why: 'Completing a unit needs only the spy record builder (espionage-spy-lifecycle). The espionage barrel re-exports the whole turn (city capture, world races), so importing it pulled espionage-turn into the combat/economy/movement import cycle (#1248, same bug class as #1201).',
   },
   {
-    id: 'air-base-state-is-a-leaf',
+    id: 'based-aircraft-is-a-leaf',
     kind: 'allowed-imports',
-    from: `${S}/air-base-state`,
-    allowed: ['src/core/types', 'src/domain/roster/index'],
+    from: ['src/domain/units/based-aircraft.queries', 'src/domain/units/based-aircraft.commands'],
+    allowed: ['src/core/types', 'src/domain/roster/index', 'src/domain/units/unit.types'],
     why: 'isBasedAirUnit is asked by occupancy, targeting and the air system itself; it must stay a leaf (unit fields + the roster context, which depends on no other context; nothing else) so none of them has to import the air-operations system (strikes, interception) to ask it.',
   },
   {
     id: 'occupancy-and-targeting-do-not-import-the-air-system',
     kind: 'forbidden-import',
-    from: [`${S}/unit-occupancy`, `${S}/attack-targeting`],
+    from: ['src/domain/units/occupancy.queries', `${S}/attack-targeting`],
     to: `${S}/air-operations-system`,
-    why: 'unit-occupancy is read by movement, capture, threat pressure and crisis code; reaching up into air-operations (which imports combat and city-siege) closed a 28-module runtime cycle (#1248). Ask air-base-state instead.',
+    why: 'Unit occupancy is read by movement, capture, threat pressure and crisis code; reaching up into air-operations (which imports combat and city-siege) closed a 28-module runtime cycle (#1248). Ask based-aircraft.queries instead.',
   },
 
   {
@@ -365,9 +365,9 @@ export const MODULE_RULES = [
   {
     id: 'unit-movement-does-not-import-the-air-system',
     kind: 'forbidden-import',
-    from: `${S}/unit-movement-system`,
+    from: 'src/domain/units/movement.commands',
     to: `${S}/air-operations-system`,
-    why: 'Moving a unit only needs to keep a carrier\'s based aircraft on its tile (air-base-state); importing the strike/interception system from the movement executor closed the last ring of the systems import cycle (#1248).',
+    why: 'Moving a unit only needs to keep a carrier\'s based aircraft on its tile (based-aircraft.commands); importing the strike/interception system from the movement executor closed the last ring of the systems import cycle (#1248).',
   },
   {
     id: 'ai-posture-table-is-a-types-leaf',
@@ -436,9 +436,9 @@ export const MODULE_RULES = [
   {
     id: 'unit-low-level-move-only-imported-by-executors',
     kind: 'only-imported-by',
-    target: `${S}/unit-low-level-move`,
-    importers: [`${S}/pirate-behavior`, `${S}/unit-movement-system`],
-    why: 'The low-level position movers are a guarded primitive: only the canonical movement executor and the documented ocean-only pirate exemption may import them (#1010, #1981).',
+    target: 'src/domain/units/low-level-move.commands',
+    importers: ['src/domain/units/index', 'src/domain/units/movement.commands'],
+    why: 'The low-level position movers are a guarded primitive: only the canonical movement executor imports them. The context index re-exports one for the documented ocean-only pirate exemption, and the source lint rejects any other call (#1010, #1981, #2056).',
   },
   {
     id: 'staged-lifecycle-engine-is-domain-free',

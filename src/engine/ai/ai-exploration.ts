@@ -3,16 +3,15 @@
  * for the purpose of administrative auto-explore.
  *
  * Pure and independently testable, matching this codebase's existing pattern of
- * putting small AI-decision helpers in a dedicated module (road-network.ts's
+ * putting small AI-decision helpers in a dedicated module (road-network.queries.ts's
  * chooseRoadBuilderUnit is the direct precedent) rather than an inline filter
  * chain buried in the AI turn.
  */
 import type { Civilization, GameState, HexCoord, Unit } from '@/core/types';
 import type { PreparedMajorCivPlan } from '@/engine/ai/ai-prepared-turn';
 import { EXPANSION_SEARCH_RADIUS } from '@/engine/ai/ai-expansion-sites';
-import { chooseAutoExploreMove, type AutoExploreLeash } from '@/systems/auto-explore-system';
+import { type AutoExploreLeash, chooseAutoExploreMove, isLandPathfinderHull, isNavalReconnaissanceHull } from '@/domain/units';
 import { isSpyUnitType, UNIT_DEFINITIONS } from '@/domain/roster';
-import { isLandPathfinderHull, isNavalReconnaissanceHull } from '@/systems/unit-strategic-roles';
 import { mapDistance } from '@/kernel/hex-utils';
 
 /**

@@ -17,7 +17,7 @@ import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { getEffectiveTechCost } from '@/domain/research/tech.queries';
 import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { processMinorCivRegionalGrievanceTurn } from '@/systems/minor-civ-coalition-system';
 import { advancePlayerCivToEra as setTargetCivEra } from './helpers/minor-civ-scenario-fixtures';
 import { createStartQualityIndex } from '@/domain/world/start-quality.queries';

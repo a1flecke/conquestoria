@@ -12,7 +12,7 @@ import { hexKey } from '@/kernel/hex-utils';
 import { foundCity } from '@/domain/cities/city-founding.commands';
 import { resolveCombat } from '@/systems/combat-system';
 import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { makeBreakawayFixture } from './helpers/breakaway-fixture';
 import { getCivilizationLiveness } from '@/domain/civs/civilization-liveness.queries';
 import { reconcileCivilizationLiveness } from '@/systems/civilization-elimination-system';

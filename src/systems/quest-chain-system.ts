@@ -12,7 +12,7 @@ import type {
 } from '@/core/types';
 import type { EventBus } from '@/kernel/event-bus';
 import { modifyRelationship } from './diplomacy-state';
-import { findLegalSpawnTile, spawnNeighbours } from './unit-spawn-placement';
+import { createUnitForCiv, findLegalSpawnTile, spawnNeighbours } from '@/domain/units';
 import { MINOR_CIV_DEFINITIONS } from './minor-civ-definitions';
 import {
   getQuestChain,
@@ -21,7 +21,6 @@ import {
   type QuestChainDefinition,
 } from './quest-chain-definitions';
 import { resolveCivilizationEra } from '@/domain/research';
-import { createUnitForCiv } from './unit-trained-movement-bonus';
 import { applyResearchGain } from '@/domain/cities';
 import {
   createQuestTarget,

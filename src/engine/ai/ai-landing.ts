@@ -10,13 +10,18 @@
  */
 import type { GameState, HexCoord, Unit } from '@/core/types';
 import { hexKey, mapDistance, mapHexesInRange, mapNeighbors } from '@/kernel/hex-utils';
-import { getNavalEnduranceStatus } from '@/systems/naval-endurance';
-import { entryOf, requireIndex } from '@/kernel/record-entry';
 import {
-  canLoadUnitOntoTransport, canUnloadUnitFromTransport, getTransportCapacity, getTransportCargo, getTransportCargoUsed, getUnitCargoSize,
-} from '@/systems/transport-system';
+  canLoadUnitOntoTransport,
+  canUnloadUnitFromTransport,
+  getNavalEnduranceStatus,
+  getTransportCapacity,
+  getTransportCargo,
+  getTransportCargoUsed,
+  getUnitCargoSize,
+  hasAICombatRole,
+} from '@/domain/units';
+import { entryOf, requireIndex } from '@/kernel/record-entry';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { hasAICombatRole } from '@/systems/unit-strategic-roles';
 import { approachField, turnsToStrike, walkerOf, type ApproachField, type ApproachGround, type Walker } from './ai-approach-field';
 import { DEFENCE_RADIUS, outlasts, type AssaultTarget, type BattleContext } from './ai-assault';
 import { battleOdds } from './ai-battle-odds';

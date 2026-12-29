@@ -240,7 +240,7 @@ If you touch files in these areas, read the matching rule file before editing:
 - Start placement, start style, homeland choice, geographic map data -> `.claude/rules/start-placement.md`
 - `diplomacy-*`, `faction-*`, `trade-*` module ownership and layering -> `.claude/rules/system-module-maps.md`
 - War and peace transitions, vassalage, `atWarWith` -> `.claude/rules/diplomacy-war.md`
-- Placing a created or re-owned unit (`unit-spawn-placement.ts`, `createUnit`, `withNewOwner`) -> `.claude/rules/spawn-occupancy.md`
+- Placing a created or re-owned unit (`spawn-placement.queries.ts`, `createUnit`, `withNewOwner`) -> `.claude/rules/spawn-occupancy.md`
 - Naval cargo, carriers and based aircraft -> `.claude/rules/transport-cargo.md`
 - Civilization elimination -> `.claude/rules/civ-elimination.md`
 - `src/engine/turn/round-phases/**`, `src/engine/turn/turn-manager.ts` -> `.claude/rules/round-phases.md`

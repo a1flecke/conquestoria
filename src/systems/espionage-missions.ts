@@ -14,7 +14,7 @@ import type { Treaty } from '@/core/types/diplomacy';
 import type { OperationEffect, OperationMissionType } from '@/core/types/espionage-incident';
 import { createSimulationRng } from '@/kernel/simulation-rng';
 import { parseHexKey, mapDistance } from '@/kernel/hex-utils';
-import { REBEL_SPAWN_OFFSETS, filterLegalSpawnTiles, spawnNeighbours, type SpawnPlacementQuery } from './unit-spawn-placement';
+import { filterLegalSpawnTiles, REBEL_SPAWN_OFFSETS, spawnNeighbours, type SpawnPlacementQuery } from '@/domain/units';
 import { getCapitalCityId, resolveWorldPressureFlags } from '@/domain/civs';
 import { getActiveCrisisForCiv } from './crisis-interaction-definitions';
 import { getScandalPartnerIds } from './espionage-scandal';

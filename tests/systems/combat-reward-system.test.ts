@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { claimIncomingStock, deliverIncomingStock } from '@/domain/resources/reserve-ledger.commands';
 import { createEmptyReserveLedger, getStoredQuantity } from '@/domain/resources/reserve-ledger.queries';
 import { resourceGoodId } from '@/domain/resources/trade-goods.catalog';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { BEAST_OWNER, CRISIS_FORCE_OWNER } from '@/kernel/owner-kind';
 import {
   applyCombatOutcomeToState,

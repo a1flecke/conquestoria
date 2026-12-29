@@ -416,7 +416,7 @@ function canRenderRiverEndpoint(map: GameMap, visibility: VisibilityMap | undefi
 }
 
 // --- Roads (programmatic line, like rivers) and rail (directional sprite once
-// both segment endpoints qualify — see `resolveTileHasRail` in road-network.ts) ---
+// both segment endpoints qualify — see `resolveTileHasRail` in road-network.queries.ts) ---
 
 function roadConnects(
   map: GameMap,

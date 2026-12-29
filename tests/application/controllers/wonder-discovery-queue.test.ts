@@ -227,7 +227,7 @@ describe('wonder-discovery-queue', () => {
 
   it('clear() does not un-dedupe a reveal that already finished playing before the clear', async () => {
     // wonder:discovered re-fires every time fog-of-war re-reveals an
-    // already-discovered wonder tile (see unit-movement-system.ts), not just
+    // already-discovered wonder tile (see movement.commands.ts), not just
     // on first discovery -- `seen` is what stops the ceremony replaying every
     // time a unit patrols past it. `clear()` must only free the dedupe key
     // for items it actually drops, never one that already played.

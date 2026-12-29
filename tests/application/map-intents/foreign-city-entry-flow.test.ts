@@ -5,7 +5,7 @@ import { createNewGame } from '@/engine/setup/game-state';
 import type { GameState } from '@/core/types';
 import { beginConfirmedForeignCityEntry } from '@/application/map-intents/foreign-city-entry-flow';
 import { foundCity } from '@/domain/cities/city-founding.commands';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });

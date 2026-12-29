@@ -21,7 +21,7 @@ import type { PanelHost } from '@/application/panel-host';
 import type { AdvisorSystem } from '@/application/advisor-system';
 import type { CeremonyCoordinator } from '@/application/controllers/ceremony-coordinator';
 import type { UnitTurnFlow } from '@/application/controllers/unit-turn-flow';
-import type { ExecuteUnitMoveResult } from '@/systems/unit-movement-system';
+import type { ExecuteUnitMoveResult } from '@/domain/units';
 
 /** The narrow slice of `MapRenderer` the selection family needs. */
 export type SelectionControllerRenderer = Pick<

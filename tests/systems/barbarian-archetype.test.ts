@@ -11,7 +11,7 @@ import {
 } from '@/systems/barbarian-archetype';
 import { campSeeing } from '../helpers/camp-view';
 import type { GameMap, Unit } from '@/core/types';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { generateMap } from '@/engine/worldgen/map-generator';
 
 function unit(id: string, owner: string, position: { q: number; r: number }, overrides: Partial<Unit> = {}): Unit {

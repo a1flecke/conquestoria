@@ -41,7 +41,7 @@ import { getMajorCiv, isAtWar, resolveCivDefinition, withMajorCiv } from '@/doma
 
 import { getCityLevyGoldBonus } from './city-levy-system';
 import { getCivHappinessFromResources } from '@/domain/resources';
-import { getOwnedRoadTileCount, getCitiesConnectedToCapital } from './road-network';
+import { getCitiesConnectedToCapital, getOwnedRoadTileCount } from '@/domain/units';
 import { oncePerSize } from '@/kernel/memoize';
 
 /**

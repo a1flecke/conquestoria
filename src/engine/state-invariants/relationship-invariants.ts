@@ -3,12 +3,15 @@ import type { GameState } from '@/core/types';
 import { classifyOwner } from '@/kernel/owner-kind';
 import { BUILDINGS } from '@/domain/production';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { getBlockingMapEntityAt } from '@/systems/unit-movement-legality';
-import { isUnitOnEnterableTerrain } from '@/systems/unit-spawn-placement';
-import { isPassableForParams, movementStepCostParamsForType } from '@/systems/unit-movement-cost';
+import {
+  buildUnitOccupancy,
+  getBlockingMapEntityAt,
+  isBasedAirUnit,
+  isPassableForParams,
+  isUnitOnEnterableTerrain,
+  movementStepCostParamsForType,
+} from '@/domain/units';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
-import { isBasedAirUnit } from '@/systems/air-base-state';
-import { buildUnitOccupancy } from '@/systems/unit-occupancy';
 import { validateReserveLedger } from '@/domain/resources';
 import { getCivilizationLiveness, requireMajorCiv } from '@/domain/civs';
 import { assertEliminatedCivHasNoLiveEntities, scanOpponentAIPortfolioDanglingUnitRefs } from './eliminated-civ-areas';
@@ -301,7 +304,7 @@ export function assertOpponentAIPortfolioIntegrity(state: GameState): void {
  * exact two primitives ordinary movement / transport unload / paradrop / air assault already
  * resolve legality through — `getBlockingMapEntityAt` (foreign city / barbarian camp / pirate
  * coastal-enclave, `.claude/rules/movement-actions.md`) and `buildUnitOccupancy`'s owner-based
- * stacking rule (`unit-occupancy.ts`) — rather than re-deriving either rule a third time here.
+ * stacking rule (`occupancy.queries.ts`) — rather than re-deriving either rule a third time here.
  *
  * Historical regressions this is the final-state net for: #843 (foreign city), #845 (barbarian
  * camp), #965 (pirate coastal-enclave), #970 (airborne landing / transport unload bypassing the
@@ -355,10 +358,10 @@ export function assertNoIllegalBlockingOccupancy(state: GameState): void {
  * as for occupancy.
  *
  * One state is deliberately tolerated: a land unit on water **beside land**. The game has a
- * designed recovery for it (#447, `unit-water-recovery.ts`): the unit stays selectable and is
+ * designed recovery for it (#447, `water-recovery.view.ts`): the unit stays selectable and is
  * guided to an amber land tile, so an older save that holds one plays on. A land unit in open
  * water with no adjacent land is corruption and fails here; the spawn paths that used to produce
- * it are guarded where units are created (`unit-spawn-placement.ts` and the createUnit pin in
+ * it are guarded where units are created (`spawn-placement.queries.ts` and the createUnit pin in
  * `architecture-boundaries.test.ts`), not here.
  */
 export function assertUnitsOnEnterableTerrain(state: GameState): void {

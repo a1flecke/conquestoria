@@ -8,7 +8,7 @@ import { createEspionageCivState, createSpyFromUnit } from '@/systems/espionage-
 import { hexKey } from '@/kernel/hex-utils';
 import { hexDistance, hexNeighbors } from '@/kernel/deterministic-hex-plane';
 import { getNationalProjectCivYieldBonus } from '@/domain/cities/national-projects.queries';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { assertSaveStateInvariants } from '../helpers/save-state-invariants';
 import { buildBaselineSave } from '../storage/fixtures/save-compat/baseline';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';

@@ -8,7 +8,7 @@ import { requireIndex } from '@/kernel/record-entry';
 // archetype bodies dispatched to) is exactly the boundary #990 will generalize into a
 // reusable staged-lifecycle engine, with these archetype bodies becoming crisis's own
 // stage handlers rather than the only kind that can exist.
-import { getBlockingMapEntityKeysForOwner } from './unit-movement-legality';
+import { buildUnitOccupancy, createUnit, getBlockingMapEntityKeysForOwner, getUnitIdsAtCoord } from '@/domain/units';
 import type { ActiveCrisis, BeastLair, City, GameState, HexCoord } from '@/core/types';
 import type { PendingEvent } from '@/kernel/event-bus';
 import { resolveCivDefinition, resolvePressureSeverityForCiv, resolveWorldPressureFlags, withMajorCiv, withUnit } from '@/domain/civs';
@@ -20,8 +20,6 @@ import { spawnBarbarianCamp } from './barbarian-camp-placement';
 import { BEAST_DEFINITIONS } from './beast-definitions';
 import { BEAST_OWNER } from '@/kernel/owner-kind';
 import { isTerrainPassableForBeast } from './beast-system';
-import { createUnit } from './unit-lifecycle';
-import { buildUnitOccupancy, getUnitIdsAtCoord } from './unit-occupancy';
 import { applyInteractionReputation, getCrisisInteractionDefinition } from './crisis-interaction-system';
 import { calculateProjectedCityYields } from '@/domain/cities';
 import { resolveCivilizationEra } from '@/domain/research';

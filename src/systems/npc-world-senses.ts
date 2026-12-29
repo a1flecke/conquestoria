@@ -8,7 +8,7 @@ import { forecastExpectedCombatResult } from './battle-forecast';
 import { buildCombatContextForDefender } from './combat-context';
 import { isUnitConcealedFrom } from '@/domain/visibility';
 import type { NpcWorldSenses } from './npc-tactics-shared';
-import { getZoneOfControlKeys } from './zone-of-control-system';
+import { getZoneOfControlKeys } from '@/domain/units';
 
 export function createNpcWorldSenses(state: GameState, ownerId: string): NpcWorldSenses {
   return {

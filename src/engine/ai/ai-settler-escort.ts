@@ -14,7 +14,7 @@ import { getMajorCiv, getOwnedCities } from '@/domain/civs';
 import { entryOf } from '@/kernel/record-entry';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { dispatchEngineMove } from '@/engine/commands';
-import { hasAICombatRole } from '@/systems/unit-strategic-roles';
+import { hasAICombatRole } from '@/domain/units';
 import { isStruckBy, knownWarStrikers } from './ai-founding-safety';
 import { createOperationalRouting, getKnownMoves } from './ai-operational-routing';
 import { buildKnownPathMap } from './ai-path-knowledge';

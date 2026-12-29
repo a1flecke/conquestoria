@@ -17,7 +17,7 @@ import { createNewGame } from '@/engine/setup/game-state';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { foundCity } from '@/domain/cities/city-founding.commands';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { executeAIUnitAttack } from '@/engine/ai/ai-unit-attack-execution';
 import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';
 import { EventBus } from '@/kernel/event-bus';

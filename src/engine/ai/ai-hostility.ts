@@ -4,10 +4,9 @@ import { canAttackUnitDomain, getUnitAttackProfile } from '@/systems/attack-targ
 import { getVisibility, isUnitConcealedFrom } from '@/domain/visibility';
 import { getCrisisFlavor } from '@/systems/crisis-flavor-definitions';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
-import { getNavalPorts } from '@/systems/naval-operations';
+import { getMovementRangeDetails, getNavalPorts } from '@/domain/units';
 import { isHostileOwnerTo } from '@/domain/civs';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
 import { createOperationalRouting, knownBlockedHexKeys } from './ai-operational-routing';
 
 export function isAIHostileOwner(

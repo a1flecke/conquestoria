@@ -9,17 +9,21 @@ import type { AIPlanReason, AIStrategicPlan } from '@/core/types/ai';
 import { BinaryHeap } from '@/kernel/binary-heap';
 import { mapDistance, hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import {
-  getMovementCostForUnit, getMovementCostForUnitInContext, getMovementStepCost, getMovementStepCostFor,
+  countAIStrategicRoleCapabilities,
+  findPath,
+  getDeniedTerritoryOwners,
+  getMovementCostForUnit,
+  getMovementCostForUnitInContext,
+  getMovementStepCost,
+  getMovementStepCostFor,
+  getTransportCapacity,
+  getTransportCargoUsed,
+  getUnitCargoSize,
+  isLandUnitCompatibleWithShip,
   movementStepCostParamsForType,
-} from '@/systems/unit-movement-cost';
+} from '@/domain/units';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { findPath } from '@/systems/unit-pathfinding';
 import { canUnitOccupyCity } from '@/systems/city-capture-system';
-import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
-import {
-  getTransportCapacity, getTransportCargoUsed, getUnitCargoSize, isLandUnitCompatibleWithShip,
-} from '@/systems/transport-system';
-import { countAIStrategicRoleCapabilities } from '@/systems/unit-strategic-roles';
 import { entryOf, requireIndex } from '@/kernel/record-entry';
 import { requireMajorCiv } from '@/domain/civs';
 

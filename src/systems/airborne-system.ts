@@ -3,13 +3,22 @@ import { requireIndex } from '@/kernel/record-entry';
 import type { EventBus } from '@/kernel/event-bus';
 import type { CombatResult, GameState, HexCoord, Unit } from '@/core/types';
 import { getAirBaseKind, getAirBaseRoster, selectInterceptor } from '@/systems/air-operations-system';
-import { withAirStrain } from '@/systems/air-readiness';
+import {
+  BLOCKING_MAP_ENTITY_MESSAGES,
+  buildUnitOccupancy,
+  getBlockingMapEntityAt,
+  getBlockingMapEntityKeys,
+  getDeniedTerritoryOwners,
+  getMovementCostForUnit,
+  getTerritorialAccessDenial,
+  getUnitIdsAtCoord,
+  isTileDeniedBy,
+  removeUnits,
+  TERRITORIAL_ACCESS_MESSAGE,
+  withAirStrain,
+} from '@/domain/units';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { getMovementCostForUnit } from '@/systems/unit-movement-cost';
-import { getBlockingMapEntityAt, getBlockingMapEntityKeys, BLOCKING_MAP_ENTITY_MESSAGES } from '@/systems/unit-movement-legality';
-import { getDeniedTerritoryOwners, getTerritorialAccessDenial, isTileDeniedBy, TERRITORIAL_ACCESS_MESSAGE } from '@/systems/territorial-access';
 import { isVisible } from '@/domain/visibility';
-import { buildUnitOccupancy, getUnitIdsAtCoord } from '@/systems/unit-occupancy';
 import { hexKey, mapHexesInRange, mapDistance } from '@/kernel/hex-utils';
 import { deterministicCombatSeed, resolveCombat } from '@/systems/combat-system';
 import { buildCombatContextForDefender } from '@/systems/combat-context';
@@ -18,7 +27,6 @@ import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';
 import { getHostileAirDefenseThreat } from '@/systems/air-defense-system';
 import { withNotification } from '@/core/notification-log';
 import { isHostileOwnerTo, withUnit } from '@/domain/civs';
-import { removeUnits } from '@/systems/unit-removal-system';
 import { surviveLethalHitWithGeneTherapy } from '@/systems/gene-therapy-system';
 
 // `foreign-city` / `barbarian-camp` / `pirate-enclave` mirror the canonical

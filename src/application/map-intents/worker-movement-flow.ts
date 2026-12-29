@@ -1,9 +1,6 @@
 import type { GameState, HexCoord } from '@/core/types';
 import { dispatchEngineMove } from '@/engine/commands';
-import type {
-  ExecuteUnitMoveOptions,
-  ExecuteUnitMoveResult,
-} from '@/systems/unit-movement-system';
+import type { ExecuteUnitMoveOptions, ExecuteUnitMoveResult } from '@/domain/units';
 
 export function confirmBusyWorkerMove(
   state: GameState,

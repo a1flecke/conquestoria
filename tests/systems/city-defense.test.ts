@@ -9,7 +9,7 @@ import {
   type CityDefenseInput,
 } from '@/systems/combat-system';
 import { buildCombatContextForDefender } from '@/systems/combat-context';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { generateMap } from '@/engine/worldgen/map-generator';
 import type { GameMap, } from '@/core/types';
 

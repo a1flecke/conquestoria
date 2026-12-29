@@ -16,14 +16,16 @@ import type { GameState, Unit } from '@/core/types';
 import { isMilitaryStrengthUnit } from '@/systems/diplomatic-strength';
 import { unitParticipatesInLandSupply } from '@/systems/supply-participation';
 import { OVEREXTENDED_COMBAT_MULTIPLIER } from '@/systems/supply-combat';
-import { AIR_WORN_COMBAT_MULTIPLIER, getAirReadinessState, unitParticipatesInAirReadiness } from '@/systems/air-readiness';
 import {
+  AIR_WORN_COMBAT_MULTIPLIER,
+  getAirReadinessState,
+  getNavalEnduranceStatus,
   NAVAL_DEPLETED_COMBAT_MULTIPLIER,
   NAVAL_DEPLETED_MOVEMENT_PENALTY,
   NAVAL_EXTENDED_COMBAT_MULTIPLIER,
-  getNavalEnduranceStatus,
+  unitParticipatesInAirReadiness,
   unitParticipatesInNavalOperations,
-} from '@/systems/naval-endurance';
+} from '@/domain/units';
 
 /** At or below half health a unit is "badly wounded". A reporting bucket only: combat itself scales strength by health continuously. */
 export const BADLY_WOUNDED_HEALTH = 50;

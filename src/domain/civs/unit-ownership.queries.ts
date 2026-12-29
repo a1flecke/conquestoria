@@ -48,7 +48,7 @@ export function getOwnedUnitCount(
  * A loaded cargo unit is still alive and still owned (and still in its owner's
  * roster), so it appears in `getOwnedUnits`, but it does not occupy the map
  * independently and must not be treated as a separate map presence. Promoting
- * the former private `getCivUnits` in `unit-movement-system.ts` into this named
+ * the former private `getCivUnits` in `movement.commands.ts` into this named
  * concept.
  *
  * Air-basing is a *separate* map-presence distinction (`unit.airBase`); it is

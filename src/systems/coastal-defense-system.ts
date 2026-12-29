@@ -1,5 +1,5 @@
 import type { GameState } from '@/core/types';
-import { removeUnits } from '@/systems/unit-removal-system';
+import { removeUnits } from '@/domain/units';
 import { surviveLethalHitWithGeneTherapy } from '@/systems/gene-therapy-system';
 import { withUnit } from '@/domain/civs';
 

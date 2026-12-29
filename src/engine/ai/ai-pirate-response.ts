@@ -12,8 +12,7 @@ import {
 import { nearestSeaTarget } from './ai-known-sea';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { dispatchEngineAttackTarget, dispatchEngineMove } from '@/engine/commands';
-import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
-import { findPathToCity } from '@/systems/unit-pathfinding';
+import { findPathToCity, getMovementRangeDetails } from '@/domain/units';
 import { getVisibility } from '@/domain/visibility';
 import { resolveUnitVsUnitAttack } from '@/systems/attack-targeting';
 import { payPirateTribute, hirePirateFlotilla, getEnclaveAssaultPreview, assaultPirateEnclave } from '@/systems/pirate-actions';

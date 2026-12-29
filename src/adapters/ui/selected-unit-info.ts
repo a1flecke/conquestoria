@@ -1,6 +1,18 @@
 import { requireIndex } from '@/kernel/record-entry';
-import { hasFoughtRecently } from '@/systems/unit-healing';
-import { healUnitForTurn } from '@/systems/unit-modifier-system';
+import {
+  DEFAULT_WORKER_CHARGES,
+  formatRoadBlockerReason,
+  getLandUnitWaterRecoveryPanelMessage,
+  getRestActionAvailability,
+  getRoadBlockerReason,
+  getTransportCapacity,
+  getTransportCargo,
+  getTransportCargoUsed,
+  getWorkerChargesRemaining,
+  getWorkerReplacementOffer,
+  hasFoughtRecently,
+  healUnitForTurn,
+} from '@/domain/units';
 import {
   getExperienceToNextTier,
   getVeterancyCombatModifier,
@@ -9,7 +21,6 @@ import {
   UNIT_DEFINITIONS,
   UNIT_DESCRIPTIONS,
 } from '@/domain/roster';
-import { getRestActionAvailability } from '@/systems/unit-healing';
 import { getStrategicArsenal, isSuperweaponsEnabled, resolveSuperweaponContentDescription } from '@/domain/superweapons';
 import { resolveGeneralDefinition } from '@/systems/great-general-definitions';
 import { getGeneralProfile } from '@/systems/great-general-profiles';
@@ -43,16 +54,10 @@ import {
   getWorkerBlockerHints,
   RESOURCE_DEFINITIONS,
 } from '@/domain/resources';
-import { DEFAULT_WORKER_CHARGES, getWorkerChargesRemaining, getWorkerReplacementOffer } from '@/systems/worker-action-system';
-import { getRoadBlockerReason, formatRoadBlockerReason } from '@/systems/road-system';
 import { hexKey } from '@/kernel/hex-utils';
 import { canFoundCityAt, formatCityFoundingBlockerMessage, getCityFoundingBlockers } from '@/domain/cities';
 import { getTradeRouteAssignmentReadiness, isTradeTraderType, resolveTradeOrigin, TRADE_ROUTE_DENIAL_MESSAGES } from '@/systems/trade-route-contract';
-import { getTransportCargo, getTransportCapacity, getTransportCargoUsed } from '@/systems/transport-system';
 import { calculateCivUnitMaintenance } from '@/systems/economy-system';
-import {
-  getLandUnitWaterRecoveryPanelMessage,
-} from '@/systems/unit-water-recovery';
 import { isAutonomyActivated } from '@/domain/networks';
 import { getPropagandistOffersForViewer, PROPAGANDIST_ACTION_DENIAL_MESSAGES } from '@/systems/propagandist-system';
 import { getAirBaseCapacity, getAirBaseRoster, resolveInterceptStance } from '@/systems/air-operations-system';

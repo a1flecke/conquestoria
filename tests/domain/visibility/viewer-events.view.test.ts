@@ -12,7 +12,7 @@ import {
 import { createEspionageCivState, createSpyFromUnit, setDisguise } from '@/systems/espionage-system';
 import { projectUnitForPlayer } from '@/domain/visibility/apparent-units.queries';
 import { isUnitConcealedFrom } from '@/domain/visibility/concealment.queries';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { hexKey } from '@/kernel/hex-utils';
 import type { GameState, HexCoord, Unit, UnitType } from '@/core/types';
 

@@ -4,8 +4,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import type { GameState, HexCoord } from '@/core/types';
 import { handleSelectedUnitMovementBlocker } from '@/application/map-intents/selected-unit-movement-feedback';
-import { createUnit } from '@/systems/unit-lifecycle';
-import { getLandUnitWaterRecovery } from '@/systems/unit-water-recovery';
+import { createUnit } from '@/domain/units/unit-creation.commands';
+import { getLandUnitWaterRecovery } from '@/domain/units/water-recovery.queries';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 

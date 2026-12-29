@@ -16,7 +16,7 @@ import { applyRecordedIntent, replayIntentWindow } from '@/application/diagnosti
 import { processTurn } from '@/engine/turn/turn-manager';
 import { getAvailableTechs } from '@/domain/research/tech.queries';
 import { hexNeighbors } from '@/kernel/deterministic-hex-plane';
-import { resolveUnitMoveIntent } from '@/systems/unit-movement-validation';
+import { resolveUnitMoveIntent } from '@/domain/units/movement-validation.queries';
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';
 import { generateReplayFixtureSource } from '../../scripts/replay-diagnostics';
 import { fixtureValue } from '../helpers/fixture-value';

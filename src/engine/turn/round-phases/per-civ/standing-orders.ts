@@ -1,10 +1,9 @@
 import type { GameState } from '@/core/types';
 import { EventBus } from '@/kernel/event-bus';
 import { dispatchEngineBombardCity, engineMovementCommandPort } from '@/engine/commands';
-import { applyAutoExploreOrder } from '@/systems/auto-explore-system';
+import { advanceJourney, applyAutoExploreOrder } from '@/domain/units';
 import { computeAdministrativeExploreLeash } from '@/engine/ai/ai-exploration';
 import { resolveCityInteraction } from '@/systems/city-interaction';
-import { advanceJourney } from '@/systems/unit-journey';
 import type { CivTurn } from './types';
 import { withUnit } from '@/domain/civs';
 

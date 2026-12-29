@@ -15,21 +15,21 @@ import { createVisibilityMap } from '@/domain/visibility/sight.commands';
 import { getVisibility } from '@/domain/visibility/visibility-map.queries';
 import { getAvailableTechs, getEffectiveTechCost, getTechById } from '@/domain/research/tech.queries';
 import { hexKey } from '@/kernel/hex-utils';
-import * as movementModule from '@/systems/unit-movement-system';
+import * as movementModule from '@/domain/units/movement.commands';
 import { getLegendaryWonderDefinition } from '@/domain/production/legendary-wonders.queries';
 import { resolveCivDefinition } from '@/domain/civs/civ-registry.queries';
 import { calculateCityYields } from '@/domain/cities/city-yields.queries';
 import { makeBreakawayFixture } from '../../systems/helpers/breakaway-fixture';
 import { makeAutoExploreFixture } from '../../systems/helpers/auto-explore-fixture';
 import { makeLegendaryWonderFixture } from '../../systems/helpers/legendary-wonder-fixture';
-import { createUnit } from '@/systems/unit-lifecycle';
-import { planJourneyPath } from '@/systems/unit-journey';
+import { createUnit } from '@/domain/units/unit-creation.commands';
+import { planJourneyPath } from '@/domain/units/journey.queries';
 import { deterministicCombatSeed, resolveCombat } from '@/systems/combat-system';
 import { buildCombatContextForDefender } from '@/systems/combat-context';
 import { createTechState } from '@/domain/research/research.commands';
 import { processIndependentThreatPressure } from '@/systems/threat-pressure-system';
 import { resolveCombatEra } from '@/domain/research/era-resolution.queries';
-import { isWithinRangeOfNeuralRehabilitationCenter } from '@/systems/unit-modifier-system';
+import { isWithinRangeOfNeuralRehabilitationCenter } from '@/domain/units/healing-bonus.queries';
 import { calculateCivResearchOutput } from '@/systems/research-output-system';
 import { simTimeout } from '../../helpers/sim-timeout';
 import { assertSimulationEquivalent } from '../../helpers/deterministic-state';
@@ -2554,7 +2554,7 @@ describe('deriveGeneralCandidateSeed — candidate-draw isolation across playthr
 describe('resource outposts survive the turn', () => {
   it('an Expedition outpost outside city territory completes, stays owned and grants its resource', async () => {
     const { resolveOutpostFounding, getCivAvailableResources } = await import('@/domain/resources/resource-access.queries');
-    const { performEstablishOutpost } = await import('@/systems/worker-action-system');
+    const { performEstablishOutpost } = await import('@/domain/units/outpost.commands');
     const { mapDistance } = await import('@/kernel/hex-utils');
     let state = createNewGame(undefined, 'outpost-survives-turns', 'small');
     const civId = state.currentPlayer;
@@ -2580,7 +2580,7 @@ describe('resource outposts survive the turn', () => {
     if (!outpost.ok) throw new Error(outpost.reason);
     state = workingStateOf(outpost.state);
     // The app's round runs the improvement countdown, then the world turn (turn-round-replay.ts).
-    const { processImprovementTurns } = await import('@/systems/improvement-turn-system');
+    const { processImprovementTurns } = await import('@/domain/units/improvements.turn');
     for (let round = 0; round < 3; round++) {
       const bus = new EventBus();
       state = workingStateOf(processTurn(processImprovementTurns(state, bus), bus));

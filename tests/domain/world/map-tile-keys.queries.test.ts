@@ -10,7 +10,7 @@ import {
   mapUnitsByHexKey,
   withMapTileKeyCache,
 } from '@/domain/world/map-tile-keys.queries';
-import { getCitiesConnectedToCapital } from '@/systems/road-network';
+import { getCitiesConnectedToCapital } from '@/domain/units/road-network.queries';
 import { getCivAvailableResources } from '@/domain/resources/resource-access.queries';
 import { hexKey, parseHexKey } from '@/kernel/hex-utils';
 import { runCompletedRound } from '@/engine/turn/completed-round-orchestrator';

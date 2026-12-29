@@ -17,7 +17,7 @@ import type { GameMap, GameState, HexCoord, HotSeatConfig, UnitType } from '@/co
 import { createHotSeatGame, createNewGame } from '@/engine/setup/game-state';
 import { hexKey } from '@/kernel/hex-utils';
 import { hexDistance } from '@/kernel/deterministic-hex-plane';
-import { findPath } from '@/systems/unit-pathfinding';
+import { findPath } from '@/domain/units/pathfinding.queries';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { buildScenario } from '@/engine/setup/scenario-builder';
 import type { ScenarioDefinition, ScenarioStep } from '@/engine/setup/scenario-types';

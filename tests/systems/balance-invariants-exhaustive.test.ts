@@ -22,7 +22,7 @@ import { FEDERALISM_TECH_ID } from '@/systems/faction-federalism';
 import { resolveGeneralMechanics, type GeneralSpecialtyId } from '@/systems/great-general-specialties';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
-import { getTrainedMovementBonus } from '@/systems/unit-trained-movement-bonus';
+import { getTrainedMovementBonus } from '@/domain/units/movement-bonus.queries';
 
 describe('exhaustive balance invariant proofs (#1993)', () => {
   describe('1. Unrest relief ladder: residual floor >= 2 and never exceeds raw sprawl', () => {

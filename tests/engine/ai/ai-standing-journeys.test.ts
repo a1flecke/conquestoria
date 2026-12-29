@@ -8,7 +8,7 @@ import { createNewGame } from '@/engine/setup/game-state';
 import { foundCity } from '@/domain/cities/city-founding.commands';
 import { hexKey, mapDistance, mapHexesInRange, mapNeighbors } from '@/kernel/hex-utils';
 import { EventBus } from '@/kernel/event-bus';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import type { HexCoord, UnitLandSupplyStatus } from '@/core/types';
 import { createLastSeenTilePresentation } from '@/domain/visibility/last-seen.queries';
 import { owned, ownedDiplomacy } from '../../helpers/owned-state';

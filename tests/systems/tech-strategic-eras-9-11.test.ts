@@ -9,7 +9,7 @@ import {
   getTerrainTechYieldBonus,
   getTradeRouteTechGold,
 } from '@/domain/cities/tech-yields.queries';
-import { getCombatModifier, type CombatModifierContext } from '@/systems/unit-modifier-system';
+import { type CombatModifierContext, getCombatModifier } from '@/systems/combat-modifiers';
 import { foundCity } from '@/domain/cities/city-founding.commands';
 import { isPositionCoastal } from '@/domain/cities/coast.queries';
 import { generateMap } from '@/engine/worldgen/map-generator';

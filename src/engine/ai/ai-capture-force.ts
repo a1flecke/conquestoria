@@ -5,10 +5,8 @@ import { forecastCombat } from '@/systems/battle-forecast';
 import { buildObservedCombatContext } from '@/systems/combat-context';
 import { estimateCombatEraForViewer } from '@/domain/research';
 import { mapNeighbors } from '@/kernel/hex-utils';
-import { COMBAT_FATIGUE_HEAL_MULTIPLIER, HEAL_IN_CITY } from '@/systems/unit-healing';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { COMBAT_FATIGUE_HEAL_MULTIPLIER, createUnit, getAIStrategicRoles, HEAL_IN_CITY } from '@/domain/units';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { getAIStrategicRoles } from '@/systems/unit-strategic-roles';
 import { HEALTH_BAND_MIDPOINTS, type PerceivedCity, type PerceivedUnit } from '@/domain/visibility';
 import { clamp } from '@/kernel/compare';
 

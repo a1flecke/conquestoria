@@ -161,7 +161,7 @@ export function canRestoreLand(
   return tile.devastatedUntilTurn > options.currentTurn;
 }
 
-/** Improvement/drain_swamp/restore_land actions only — road building is a separate overlay handled by road-system.ts. */
+/** Improvement/drain_swamp/restore_land actions only — road building is a separate overlay handled by roads.queries.ts. */
 export type ImprovementWorkerActionType = BuildableImprovementType | 'drain_swamp' | 'restore_land';
 
 export function getAvailableWorkerActions(

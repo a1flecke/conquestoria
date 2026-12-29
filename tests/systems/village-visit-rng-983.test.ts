@@ -3,11 +3,11 @@ import { fixtureValue } from '../helpers/fixture-value';
 /**
  * #983 — dedicated regression coverage for the tribal-village RNG collision.
  *
- * The production bug (`unit-movement-system.ts`'s village-visit seed collapsing to
+ * The production bug (`movement.commands.ts`'s village-visit seed collapsing to
  * `f(turn)` because every normal unit id starts with `unit-`, so `charCodeAt(0)` was
  * identical for every unit, and `state.gameId` was never in the seed at all) was
  * already fixed as part of #982's sweep -- see the `#983` comment in
- * `unit-movement-system.ts` and the `village-visit` domain-key spot-check in
+ * `movement.commands.ts` and the `village-visit` domain-key spot-check in
  * `tests/kernel/simulation-rng-migration-982.test.ts`. This file adds the specific,
  * more thorough regression suite #983 itself asked for: real draws through the actual
  * `visitVillage` production function (not just the abstract `createSimulationRng`
@@ -18,8 +18,8 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { TribalVillage, Unit } from '@/core/types';
 import { createSimulationRng } from '@/kernel/simulation-rng';
-import { visitVillage } from '@/systems/village-system';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { visitVillage } from '@/domain/units/villages.commands';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 
 /**
  * #983 test cost: `visitVillage` needs only a civ's gold/tech/units, a map and id

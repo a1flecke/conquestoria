@@ -1,15 +1,11 @@
 ---
 paths:
+  - "src/domain/units/movement*.ts"
   - "src/engine/turn/turn-manager.ts"
   - "src/engine/turn/round-phases/**"
   - "src/engine/turn/completed-round-orchestrator.ts"
-  - "src/systems/unit-pathfinding.ts"
+  - "src/domain/units/pathfinding.queries.ts"
   - "src/kernel/binary-heap.ts"
-  - "src/systems/unit-movement-cost.ts"
-  - "src/systems/unit-movement-legality.ts"
-  - "src/systems/unit-movement-queries.ts"
-  - "src/systems/unit-movement-system.ts"
-  - "src/systems/unit-movement-validation.ts"
   - "src/domain/visibility/**"
   - "src/systems/civilization-elimination-system.ts"
   - "src/adapters/storage/**"
@@ -106,13 +102,13 @@ Each rule below is pinned by the named test; how each optimisation works is in
 - **Full-map walks inside a round** use `mapTileKeys(tiles)` (`mapTileCoordKeys` for coordinates); nothing
   adds or deletes a tile key inside the cache (`map-tile-keys.queries.test.ts`).
 - **Reachability groups** are shared by a round's tile records with the same passable tiles (`getRoundTerrainShapes`);
-  compare everything `getTerrainComponents` reads (`unit-pathfinding-cost.test.ts`).
+  compare everything `getTerrainComponents` reads (`pathfinding-cost.test.ts`).
 - **A city's projection** settles only that city: change `normalizeWorkClaimsForCity` with `normalizeCityWorkClaims`
   (`work-claims.commands.test.ts`, `city-output.queries.test.ts`).
 - **`OperationalRouting`** caches per state object, keyed by owner and spy-or-not; widen the key if the answer starts
   depending on the unit itself.
 - **ZoC in a range** comes from `createZoneOfControlProbe`; change it with `getZoneOfControlAt`
-  (`zone-of-control-system.test.ts`). **Attack scans** use one tile index (`attack-targeting.test.ts`).
+  (`zone-of-control.queries.test.ts`). **Attack scans** use one tile index (`attack-targeting.test.ts`).
 - **Last-seen refresh** takes `visibleKeys` only straight from `updateVisibility` (`last-seen.test.ts`).
   **Perception** keeps position keys for remembered resources (`ai-perception.test.ts`).
 

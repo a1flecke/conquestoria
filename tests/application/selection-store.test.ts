@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { createSelectionStore } from '@/application/selection-store';
 import type { PendingCityCaptureChoice } from '@/application/city-assault-flow';
-import { NO_LAND_UNIT_WATER_RECOVERY } from '@/systems/unit-water-recovery';
+import { NO_LAND_UNIT_WATER_RECOVERY } from '@/domain/units/water-recovery.queries';
 
 const captureChoice = { cityId: 'c1', attackerId: 'u1', occupiedPopulation: 3, razeGold: 40 } as unknown as PendingCityCaptureChoice;
 

@@ -19,7 +19,7 @@ import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
 import { buildDiplomaticStrengthEstimates, estimatePerceivedCivStrength } from '@/systems/diplomatic-strength';
 import { hexKey } from '@/kernel/hex-utils';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import { foundCity } from '@/domain/cities/city-founding.commands';
 import {
   createEspionageCivState,

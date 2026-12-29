@@ -37,11 +37,11 @@ import { cityDistance } from '@/domain/cities/city-coords.queries';
 import { isCityCenterTerrain, MIN_CITY_CENTER_DISTANCE } from '@/domain/world/city-sites.queries';
 import { hexKey } from '@/kernel/hex-utils';
 import { getMajorCivBlockadeCityIds } from '@/systems/blockade-system';
-import { canUnloadUnitFromTransport } from '@/systems/transport-system';
+import { canUnloadUnitFromTransport } from '@/domain/units/transport.queries';
 import { hexDistance } from '@/kernel/deterministic-hex-plane';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
-import { createUnit } from '@/systems/unit-lifecycle';
-import { findPath } from '@/systems/unit-pathfinding';
+import { createUnit } from '@/domain/units/unit-creation.commands';
+import { findPath } from '@/domain/units/pathfinding.queries';
 import * as combatSystem from '@/systems/combat-system';
 import { forecastCombat } from '@/systems/battle-forecast';
 import { getEraAdvancementTechs } from '@/domain/research/civilization-era.queries';
@@ -50,10 +50,10 @@ import { canParadrop, getAirAssaultTargets } from '@/systems/airborne-system';
 import { getLegalAirMissionTargets } from '@/systems/air-operations-system';
 import { resolveUnitCityBombardment } from '@/systems/city-bombardment-system';
 import { createOperationalRouting, getOperationalRoute, MAX_OPERATIONAL_ROUTE_QUERIES } from '@/engine/ai/ai-operational-routing';
-import * as pathfinding from '@/systems/unit-pathfinding';
-import * as movementLegality from '@/systems/unit-movement-legality';
+import * as pathfinding from '@/domain/units/pathfinding.queries';
+import * as movementLegality from '@/domain/units/movement-legality.queries';
 import { createMicroBoard } from '../../helpers/micro-board';
-import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
+import { getMovementRangeDetails } from '@/domain/units/movement-range.queries';
 import { refreshLastSeenPresentationsForCiv } from '@/domain/visibility/last-seen.commands';
 import { owned, ownedAll, ownedDiplomacy, ownedPirates } from '../../helpers/owned-state';
 import type { AITarget } from '@/core/types/ai';
@@ -335,7 +335,7 @@ function context(
 // #1087 tactical-parity invariant: fixed battlefield + fixed plan + fixed challenge must
 // produce identical tactical output regardless of personality. `AITacticalContext` (above)
 // structurally carries no personality field -- confirmed by grep across ai-tactics.ts and
-// unit-strategic-roles.ts (zero `personality`/`PersonalityTraits`/`getPersonality` references) --
+// strategic-roles.queries.ts (zero `personality`/`PersonalityTraits`/`getPersonality` references) --
 // so this test proves the invariant end-to-end through the real GameState pathway rather
 // than only by that structural absence.
 describe('#1087 tactical parity — personality must not affect tactical execution', () => {
@@ -1036,7 +1036,7 @@ describe('AI tactical action ranking', () => {
 
   // #843: getMovementRangeDetails no longer treats an undefended enemy city as a
   // walk-through tile -- this proves the AI's own move candidates never include a
-  // destination on the far side of one, matching the fix in unit-system.ts. Before the
+  // destination on the far side of one, matching the fix in pathfinding.queries.ts. Before the
   // fix, an undefended city radiated no Zone of Control (unlike a hostile unit), so the
   // BFS walked straight through it; isForeignCityDestination only ever filtered the
   // city's own coordinate, never tiles beyond it, so this scenario was unprotected.

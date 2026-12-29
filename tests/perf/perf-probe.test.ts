@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { BinaryHeap } from '@/kernel/binary-heap';
-import { findPath } from '@/systems/unit-pathfinding';
+import { findPath } from '@/domain/units/pathfinding.queries';
 import { createNewGame } from '@/engine/setup/game-state';
 import * as economySystem from '@/systems/economy-system';
-import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
+import { getMovementRangeDetails } from '@/domain/units/movement-range.queries';
 import { callSiteFromStack, withPerfProbe } from './perf-probe';
 
 it('keeps caller paths in a worktree named for Vitest', () => {

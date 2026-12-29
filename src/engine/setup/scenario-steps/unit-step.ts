@@ -1,6 +1,6 @@
 import { draftOf } from '@/kernel/immutability';
 import type { GameState, Unit } from '@/core/types';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units';
 import { resolveCivDefinition, withMajorCiv, withUnit } from '@/domain/civs';
 import { hexKey } from '@/kernel/hex-utils';
 import { ScenarioError, type UnitStep } from '@/engine/setup/scenario-types';

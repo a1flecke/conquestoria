@@ -6,7 +6,7 @@ import type { GameState } from '@/core/types';
 import { finalizationPhase } from '@/engine/turn/round-phases/finalization';
 import { createRoundPhaseContext } from '@/engine/turn/round-phases';
 import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 
 // #1985: a pirate contract, tribute protection and pressure suppression lapse by turn. The pirate round dropped them
 // against the turn it was closing, so one ending as the turn advanced stayed a whole round: hiring that flotilla was

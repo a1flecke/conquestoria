@@ -7,7 +7,7 @@ import type { GameState } from '@/core/types';
 import { processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
 import { saveAndReload } from '../helpers/save-and-reload';
 import { getGraduateCivId } from '@/systems/minor-civ-graduation-conversion';
-import { processImprovementTurns } from '@/systems/improvement-turn-system';
+import { processImprovementTurns } from '@/domain/units/improvements.turn';
 import { applyStrategicWarningTransitions } from '@/systems/strategic-warning-system';
 import { assertSimulationEquivalent, firstSimulationDivergence } from '../helpers/deterministic-state';
 import { minorCivGraduationPhase } from '@/engine/turn/round-phases/minor-civ-graduation';

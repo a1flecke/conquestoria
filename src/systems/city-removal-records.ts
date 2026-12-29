@@ -1,6 +1,6 @@
 import type { GameState } from '@/core/types';
 import { published, type EventBus } from '@/kernel/event-bus';
-import { resolveAirBaseLoss } from './air-base-loss';
+import { resolveAirBaseLoss } from '@/domain/units';
 import { clearCityGovernorRecords } from './city-handover';
 import { releaseCityMaterialCommitment } from '@/domain/production';
 import { handleCityLeftCiv } from './crisis-lifecycle';

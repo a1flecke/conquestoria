@@ -1,7 +1,7 @@
 import type { GameState, Unit } from '@/core/types';
 import { entryOf } from '@/kernel/record-entry';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { getTransportCapacity, getUnitCargoSize, isNavalTransportUnit } from '@/systems/transport-system';
+import { getTransportCapacity, getUnitCargoSize, isNavalTransportUnit } from '@/domain/units';
 
 /**
  * #1000 — repairs structurally impossible transport/cargo and carrier-aircraft

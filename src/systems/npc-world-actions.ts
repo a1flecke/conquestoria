@@ -5,7 +5,7 @@
 import type { GameState, HexCoord } from '@/core/types';
 import type { EventBus } from '@/kernel/event-bus';
 import { fallbackCombatCommandPort, type CombatCommandPort } from './combat-command-port';
-import { fallbackMovementCommandPort, type MovementCommandPort } from './movement-command-port';
+import { fallbackMovementCommandPort, type MovementCommandPort } from '@/domain/units';
 
 /**
  * Walks `path` one tile at a time, so the executor takes the way the planner found and no other. It stops where a step

@@ -11,7 +11,7 @@ import { requireIndex } from '@/kernel/record-entry';
  * city. It is pure; ai-idle-units.ts turns each order into the existing `journey` standing order.
  */
 import type { HexCoord } from '@/kernel/hex';
-import { getAIStrategicRoles, isLandPathfinderHull } from '@/systems/unit-strategic-roles';
+import { getAIStrategicRoles, isLandPathfinderHull } from '@/domain/units';
 import { takeFeasible } from '@/engine/ai/ai-feasible-shortlist';
 import { mapDistance, hexKey } from '@/kernel/hex-utils';
 import { UNIT_DEFINITIONS } from '@/domain/roster';

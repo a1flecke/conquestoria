@@ -3,7 +3,8 @@ import { draftOf } from '@/kernel/immutability';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
-import { createUnitVisionBonus, updateAndRefreshVisibility } from '@/systems/civ-vision-refresh';
+import { createUnitVisionBonus } from '@/domain/units/unit-vision.queries';
+import { updateAndRefreshVisibility } from '@/domain/units/vision-refresh.commands';
 import { createLastSeenTilePresentation, isTrustedObservedLastSeenTile } from '@/domain/visibility/last-seen.queries';
 import {
   reconstructLastSeenFromMap,
@@ -20,7 +21,7 @@ import {
 import { processWonderDiscovery } from '@/domain/wonders';
 import { processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
 import { EventBus } from '@/kernel/event-bus';
-import { createUnit } from '@/systems/unit-lifecycle';
+import { createUnit } from '@/domain/units/unit-creation.commands';
 import {
   createEspionageCivState,
   createSpyFromUnit,
@@ -29,7 +30,7 @@ import {
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { updateVisibility } from '@/domain/visibility/sight.commands';
 import { getFreeStandingOwnedUnits, getOwnedUnits, withMajorCiv } from '@/domain/civs';
-import { executeUnitMove } from '@/systems/unit-movement-system';
+import { executeUnitMove } from '@/domain/units/movement.commands';
 import type { GameState, HexCoord, Unit } from '@/core/types';
 import { buildCrowdedGame } from '../../perf/fixtures/crowded-state';
 import { owned } from '../../helpers/owned-state';

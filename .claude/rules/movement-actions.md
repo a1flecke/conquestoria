@@ -1,20 +1,14 @@
 ---
 paths:
-  - "src/systems/unit-movement-system.ts"
-  - "src/systems/unit-movement-validation.ts"
+  - "src/domain/units/movement*.ts"
+  - "src/domain/units/transport.*.ts"
+  - "src/domain/units/journey.*.ts"
   - "src/application/view-models/unit-movement-explainer.ts"
-  - "src/systems/unit-system.ts"
-  - "src/systems/unit-low-level-move.ts"
-  - "src/systems/unit-lifecycle.ts"
-  - "src/systems/unit-healing.ts"
-  - "src/systems/unit-movement-cost.ts"
-  - "src/systems/unit-movement-legality.ts"
-  - "src/systems/unit-pathfinding.ts"
-  - "src/systems/unit-movement-queries.ts"
-  - "src/systems/territorial-access.ts"
+  - "src/domain/units/low-level-move.commands.ts"
+  - "src/domain/units/pathfinding.queries.ts"
+  - "src/domain/units/territorial-access.queries.ts"
   - "src/domain/roster/unit-definitions.catalog.ts"
   - "src/systems/airborne-system.ts"
-  - "src/systems/transport-system.ts"
   - "src/systems/pirate-system.ts"
   - "src/systems/pirate-behavior.ts"
   - "src/engine/ai/**"
@@ -39,11 +33,11 @@ re-established for a different executor four times (#843, #845, #965, #970). Lon
 - **Previews, AI and executors all consult `resolveUnitMoveIntent`**; nothing recomputes movement legality or cost.
   The range BFS (`getMovementRangeDetails`) uses the same primitives, and a test pins that it agrees with the resolver.
 - **The resolver routes round the units and zones of control the owner can see, never the unseen**, which stop the move.
-- **Modules (#1010):** `unit-movement-cost.ts` (step cost; pure map + mover, never `GameState`),
-  `unit-movement-legality.ts` (the one source of map-entity blockers), `unit-pathfinding.ts` (A* over a deterministic
-  `BinaryHeap`; byte-identical routes pinned by `referenceFindPath`), `unit-movement-validation.ts` (the omniscient
-  resolver), `unit-movement-queries.ts` (`getMovementRange*`), `unit-movement-explainer.ts`. The low-level movers live
-  in the guarded `unit-low-level-move.ts`; `unit-system.ts` is a shrink-only facade nothing imports. Layering
+- **Modules (#1010):** `movement-cost.queries.ts` (step cost; pure map + mover, never `GameState`),
+  `movement-legality.queries.ts` (the one source of map-entity blockers), `pathfinding.queries.ts` (A* over a deterministic
+  `BinaryHeap`; byte-identical routes pinned by `referenceFindPath`), `movement-validation.queries.ts` (the omniscient
+  resolver), `movement-range.queries.ts` (`getMovementRange*`), `unit-movement-explainer.ts`. The low-level movers live
+  in the guarded `low-level-move.commands.ts`. Layering
   (pathfinding→cost, validation→cost+legality+pathfinding, explainer→validation, legality→nothing, no cycles) is pinned
   in `architecture-boundaries.test.ts`.
 - **The explainer is a viewer-scoped projection, not a second legality.** `getMovementBlockerReason` resolves through
@@ -62,7 +56,7 @@ re-established for a different executor four times (#843, #845, #965, #970). Lon
 
 ## A unit that has acted does not walk
 
-`getUnitMovementBudget` (`unit-movement-legality.ts`) is the one walking budget: 0 once `hasActed`, else
+`getUnitMovementBudget` (`movement-legality.queries.ts`) is the one walking budget: 0 once `hasActed`, else
 `movementPointsLeft`; the resolver and both range functions start from it, and the refusal is `'already-acted'`. Two
 named exceptions: a trader with `committedToRouteId` (the route runner walks it each round), and a Seize the Moment
 grant (#1807), whose marker this turn *is* the walking budget; `spent` ends only the attack permission
@@ -71,7 +65,7 @@ grant (#1807), whose marker this turn *is* the walking budget; `spent` ends only
 ## The sibling movement actions
 
 Paradrop (`canParadrop`/`executeParadrop`), air assault (`canAirAssault`/`executeAirAssault`, both `airborne-system.ts`)
-and transport unload (`canUnloadUnitFromTransport`/`unloadUnitFromTransport`, `transport-system.ts`) are separate
+and transport unload (`canUnloadUnitFromTransport`/`unloadUnitFromTransport`, `transport.queries.ts`) are separate
 actions, not walks, sharing `getBlockingMapEntityAt` and reason→copy maps. Same rule: **anything a `can*` offers is
 executable, anything it withholds is a typed reason with player-facing copy, and the executor never re-derives
 legality.**
@@ -90,7 +84,7 @@ holds this civ's spy (`hasSpyInsideCity`) is never an AI spy's destination (#172
 ## Territorial access (#871)
 
 Entering territory owned by another polity is a separate legality question answered only by
-`src/systems/territorial-access.ts`; its relation and mover matrices, consumers and egress rule are in
+`src/domain/units/territorial-access.queries.ts`; its relation and mover matrices, consumers and egress rule are in
 `.claude/rules/territorial-access.md`. Any mover or landing that can put an armed land unit on a tile asks it, never
 a hand-rolled `tile.owner !== unit.owner`.
 
@@ -98,7 +92,7 @@ a hand-rolled `tile.owner !== unit.owner`.
 
 World actors that choose their own step or spawn tile (`processBeasts`, `processPurposefulBarbarians`) do not walk
 through `resolveUnitMoveIntent`, so they filter candidates with the owner-keyed blocker set
-`getBlockingMapEntityKeysForOwner(state, ownerId)` (`unit-movement-legality.ts`), computed once per turn; every
+`getBlockingMapEntityKeysForOwner(state, ownerId)` (`movement-legality.queries.ts`), computed once per turn; every
 `Unit`-taking blocker predicate delegates to it. **Any new world-actor system that places a unit without
 `executeUnitMove`/`moveUnitWithZoneOfControl`** (a crisis force, a spawn system) consults it too: never re-derive
 foreign-city / camp / pirate-enclave blocking, and never assume no blocker is reachable. The incident and history are
@@ -107,7 +101,7 @@ in `docs/rules-rationale/movement-actions.md`.
 ## Enforcement
 
 The `conquestoria/source-transitions` lint rule flags calls to `moveUnitWithZoneOfControl` and `moveUnit` outside
-`unit-low-level-move.ts` and `unit-movement-system.ts`. The architecture tests pin their importers. A genuine
+`low-level-move.commands.ts` and `movement.commands.ts`. The architecture tests pin their importers. A genuine
 world-actor exception marks the call line `// movement-contract-exempt: <reason>`, as in `pirate-behavior.ts` armada
 placement. Fixtures live in `tests/hooks/source-lint-rules.mjs`.
 

@@ -3,7 +3,7 @@ import type { GameState, HexCoord } from './ai-perception';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { entryOf } from '@/kernel/record-entry';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { countAIStrategicRoleCapabilities } from '@/systems/unit-strategic-roles';
+import { countAIStrategicRoleCapabilities } from '@/domain/units';
 
 /** How close to the staging city a land unit must stand to count as gathered. */
 export const CAPTURE_STAGING_RADIUS = 2;
