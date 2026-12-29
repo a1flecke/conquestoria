@@ -178,6 +178,7 @@ test('the commerce panel is keyboard-complete and fits a narrow screen (#1515)',
   await continueCampaign(page);
 
   const { task: trade } = await revealPrimaryTask(page, 'Trade', 'keyboard');
+  await expect(trade).toBeEnabled();
   await trade.focus();
   await page.keyboard.press('Enter');
   const panel = page.locator('#marketplace-panel');

@@ -82,6 +82,7 @@ test('a keyboard-only player can select, move, open a panel, leave it and end th
 
   // A panel opens from a focused toolbar button; focus moves in, Escape closes it, focus returns.
   const { task: council, returnFocus: empire } = await revealPrimaryTask(page, 'Council', 'keyboard');
+  await expect(council).toBeEnabled();
   await council.focus();
   await page.keyboard.press('Enter');
   const panel = page.locator('#council-panel');

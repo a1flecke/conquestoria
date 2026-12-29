@@ -44,6 +44,7 @@ async function selectGeneral(page: Page): Promise<void> {
  */
 async function expectLoggedResult(page: Page, result: string | RegExp): Promise<void> {
   const open = page.getByRole('button', { name: 'Journal' });
+  await expect(open).toBeEnabled();
   await open.focus();
   await page.keyboard.press('Enter');
   await expect(page.locator('#notification-log')).toContainText(result);

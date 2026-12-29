@@ -142,6 +142,7 @@ test('opens, keyboard-toggles, and reopens the safe compact disclosure on deskto
   await expect(panel).toContainText('Other members not yet met.');
   await expect(details).not.toHaveAttribute('open', '');
 
+  await expect(summary).toBeEnabled();
   await summary.focus();
   await page.keyboard.press('Enter');
   await expect(details).toHaveAttribute('open', '');

@@ -7,12 +7,14 @@ import { assertScreen, focusIsWithin } from './helpers/a11y-audit';
 
 async function activate(page: Page, name: RegExp | string): Promise<void> {
   const button = page.getByRole('button', { name }).first();
+  await expect(button).toBeEnabled();
   await button.focus();
   await page.keyboard.press('Enter');
 }
 
 async function pickCivilization(page: Page, civName: string): Promise<void> {
   const card = page.locator('#civ-select .civ-card', { hasText: civName });
+  await expect(card).toBeEnabled();
   await card.focus();
   await page.keyboard.press('Enter');
   await expect(card).toHaveAttribute('aria-pressed', 'true');
@@ -28,13 +30,16 @@ test.describe('hot-seat later stages are keyboard-complete', () => {
 
     await activate(page, 'New Game');
     await activate(page, /^Hot Seat/);
+    await expect(page.locator('#hotseat-setup .map-size-card[data-size="small"]')).toBeEnabled();
     await page.locator('#hotseat-setup .map-size-card[data-size="small"]').focus();
     await page.keyboard.press('Enter');
     await activate(page, 'Next');
     await activate(page, 'Next');
+    await expect(page.locator('#hotseat-setup .count-card[data-count="2"]')).toBeEnabled();
     await page.locator('#hotseat-setup .count-card[data-count="2"]').focus();
     await page.keyboard.press('Enter');
     await expect(page.locator('#hotseat-setup')).toHaveAttribute('aria-label', 'Player Names');
+    await expect(page.locator('#hs-names-next')).toBeEnabled();
     await page.locator('#hs-names-next').focus();
     await page.keyboard.press('Enter');
 
@@ -71,11 +76,13 @@ test.describe('hot-seat later stages are keyboard-complete', () => {
     const superweapons = page.getByRole('group', { name: /Superweapons/i });
     if (await superweapons.count() > 0) {
       const off = page.locator('[data-superweapons-option="off"]');
+      await expect(off).toBeEnabled();
       await off.focus();
       await page.keyboard.press('Enter');
       await expect(off).toHaveAttribute('aria-pressed', 'true');
     }
 
+    await expect(page.locator('#hs-review-start')).toBeEnabled();
     await page.locator('#hs-review-start').focus();
     await page.keyboard.press('Enter');
     // A crowded roster asks for a second, deliberate confirmation; either way no pointer is used.
@@ -88,7 +95,8 @@ test.describe('hot-seat later stages are keyboard-complete', () => {
     const handoff = page.locator('#turn-handoff');
     await expect(handoff).toBeVisible({ timeout: 90_000 });
     await expect.poll(() => focusIsWithin(page, '#turn-handoff')).toBe(true);
-    await page.locator('#handoff-confirm').focus();
+    // The button is disabled until the new campaign is saved, then takes focus itself. An earlier Enter does nothing.
+    await expect(page.locator('#handoff-confirm')).toBeFocused({ timeout: 20_000 });
     await page.keyboard.press('Enter');
     await expect(page.locator('#handoff-start')).toBeFocused();
     await page.keyboard.press('Enter');
@@ -103,12 +111,15 @@ test.describe('hot-seat later stages are keyboard-complete', () => {
     await expect(page.locator('#save-panel')).toBeVisible();
     await activate(page, 'New Game');
     await activate(page, /^Hot Seat/);
+    await expect(page.locator('#hotseat-setup .map-size-card[data-size="small"]')).toBeEnabled();
     await page.locator('#hotseat-setup .map-size-card[data-size="small"]').focus();
     await page.keyboard.press('Enter');
     await activate(page, 'Next');
     await activate(page, 'Next');
+    await expect(page.locator('#hotseat-setup .count-card[data-count="2"]')).toBeEnabled();
     await page.locator('#hotseat-setup .count-card[data-count="2"]').focus();
     await page.keyboard.press('Enter');
+    await expect(page.locator('#hs-names-next')).toBeEnabled();
     await page.locator('#hs-names-next').focus();
     await page.keyboard.press('Enter');
     await pickCivilization(page, 'Rome');
