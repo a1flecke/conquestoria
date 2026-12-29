@@ -973,5 +973,17 @@ describe('#871 airborne landings obey closed borders like a walk would', () => {
       units: { ...assault.state.units, [assault.unitId]: { ...assault.state.units[assault.unitId]!, health: 0 } },
     } as GameState;
     expect(canAirAssault(deadPassenger, assault.unitId, { q: 1, r: 1 })).toEqual({ ok: false, reason: 'not-eligible-passenger' });
+
+    const embarkedPassenger = {
+      ...assault.state,
+      units: { ...assault.state.units, [assault.unitId]: { ...assault.state.units[assault.unitId]!, transportId: 'ship-1' } },
+    } as GameState;
+    expect(getAirAssaultLaunchState(embarkedPassenger, assault.unitId)).toEqual({ ok: false, reason: 'not-eligible-passenger' });
+
+    const elimOwner = {
+      ...assault.state,
+      civilizations: { ...assault.state.civilizations, 'civ-a': { ...assault.state.civilizations['civ-a']!, isEliminated: true } },
+    } as GameState;
+    expect(getAirAssaultLaunchState(elimOwner, assault.unitId)).toEqual({ ok: false, reason: 'not-eligible-passenger' });
   });
 });

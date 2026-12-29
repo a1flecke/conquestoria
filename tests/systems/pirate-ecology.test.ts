@@ -530,4 +530,13 @@ describe('pirate spawn selection and creation', () => {
     owned(state.civilizations, 'ai-1').isEliminated = true;
     expect(getPirateMaritimeStage(state)).toBe(1);
   });
+
+  it('does not activate pirates from an eliminated civilization holding galleys', () => {
+    const state = stateWithMap(ENCLAVE_MAP);
+    state.turn = 25;
+    owned(owned(state.civilizations, 'ai-1'), 'techState').completed = ['galleys'];
+    owned(state.civilizations, 'ai-1').isEliminated = true;
+    const next = processPirateEcology(state, new EventBus(), 'elim-activation-seed');
+    expect(next.pirates?.activatedTurn).toBeNull();
+  });
 });

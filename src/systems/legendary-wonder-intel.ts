@@ -188,6 +188,7 @@ export function recordKnownHumanLegendaryWonderCompletionIntel(
   completed: { wonderId: string; civId: string; completionTurn: number; learnedTurn: number },
 ): Record<string, NormalizedLegendaryWonderIntelEntry[]> {
   let legendaryWonderIntel = sanitizeLegendaryWonderIntel(state);
+  if (!Number.isFinite(completed.completionTurn) || !Number.isFinite(completed.learnedTurn)) return legendaryWonderIntel;
   const completingCiv = state.civilizations[completed.civId];
   if (!completingCiv) return legendaryWonderIntel;
 

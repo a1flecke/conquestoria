@@ -294,7 +294,7 @@ export function activateNextQueuedResearch(state: TechState): TechState {
 
 export function getIdleCityIds(state: GameState, civId: string): string[] {
   const civ = state.civilizations[civId];
-  if (!civ) {
+  if (!civ || civ.isEliminated) {
     return [];
   }
 
@@ -327,7 +327,7 @@ export function getIdleCityIds(state: GameState, civId: string): string[] {
 
 export function needsResearchChoice(state: GameState, civId: string): boolean {
   const civ = state.civilizations[civId];
-  if (!civ) {
+  if (!civ || civ.isEliminated) {
     return false;
   }
   if (civ.techState.currentResearch) {

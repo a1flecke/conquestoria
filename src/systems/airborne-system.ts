@@ -173,7 +173,13 @@ function pickAirAssaultHelicopter(state: GameState, cityId: string, baseKind: st
 
 export function getAirAssaultLaunchState(state: GameState, unitId: string): Result<{ helicopterId: string }, AirAssaultFailureReason> {
   const unit = state.units[unitId];
-  if (!unit || !UNIT_DEFINITIONS[unit.type].airAssaultPassengerEligible || !Number.isFinite(unit.health) || unit.health <= 0) return { ok: false, reason: 'not-eligible-passenger' };
+  if (!unit
+    || state.civilizations[unit.owner]?.isEliminated
+    || unit.transportId
+    || unit.airBase
+    || !UNIT_DEFINITIONS[unit.type].airAssaultPassengerEligible
+    || !Number.isFinite(unit.health)
+    || unit.health <= 0) return { ok: false, reason: 'not-eligible-passenger' };
   if (unit.hasActed || !Number.isFinite(unit.movementPointsLeft) || unit.movementPointsLeft <= 0) return { ok: false, reason: 'already-acted' };
   const launchCity = findLaunchCity(state, unit);
   // Deliberately NOT getAirBaseKind here: that helper returns only the

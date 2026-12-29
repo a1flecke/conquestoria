@@ -410,5 +410,8 @@ describe('migrateCommercePermissions (#1499 MR02, schema 33)', () => {
       },
     };
     expect(hasRouteOnlyAllowance(withNanTurn, 'r-ok', 'alpha')).toBe(false);
+    const nanTurnBase = { ...base, turn: Number.NaN };
+    expect(recordRouteOnlyAllowance(nanTurnBase, 'r-new', 'alpha', 3)).toBe(nanTurnBase);
+    expect(recordRouteOnlyAllowance(base, 'r-new', 'alpha', Number.POSITIVE_INFINITY)).toBe(base);
   });
 });

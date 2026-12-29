@@ -449,4 +449,23 @@ describe('getStrategicStrikePreviewEffect (#545 MR4 stage-2 preview)', () => {
       expect(Number.isFinite(fixtureValue(afterInfGold.state.civilizations.defender).gold)).toBe(false);
     }
   });
+
+  it('does not corrupt tile devastatedUntilTurn when state.turn is non-finite', () => {
+    const base = makeStrikeState();
+    const key = hexKey(TARGET_POS);
+    const nanTurnState = makeStrikeState({
+      turn: Number.NaN,
+      map: {
+        ...base.map,
+        tiles: {
+          ...base.map.tiles,
+          [key]: { ...fixtureValue(base.map.tiles[key]), devastatedUntilTurn: 25 },
+        },
+      },
+    });
+    const res = resolveStrategicStrike(nanTurnState, 'attacker', 'target');
+    if (!res.ok) throw new Error(`expected ok, got reason=${res.reason}`);
+    expect(res.devastatedTileKeys).toEqual([]);
+    expect(res.state.map.tiles[key]?.devastatedUntilTurn).toBe(25);
+  });
 });

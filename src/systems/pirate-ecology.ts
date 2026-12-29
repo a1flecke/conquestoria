@@ -485,7 +485,7 @@ export function spawnPirateFaction(
 }
 
 function hasPirateActivationTech(state: GameState): boolean {
-  return Object.values(state.civilizations).some(civ => civ.techState.completed.includes('galleys'));
+  return Object.values(state.civilizations).some(civ => !civ.isEliminated && civ.techState.completed.includes('galleys'));
 }
 
 export function processPirateEcology(

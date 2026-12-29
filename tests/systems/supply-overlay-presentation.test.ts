@@ -111,4 +111,17 @@ describe('getSupplyOverlayPresentationForViewer', () => {
     const tile = result.tiles.find(t => t.coord.q === 5 && t.coord.r === 9);
     expect(tile?.coverage).toBe('full');
   });
+
+  it('returns empty overlay for an eliminated viewer and excludes dead or embarked shore-supply ships', () => {
+    const state = makeOverlayState();
+    state.units['dead-ship'] = {
+      id: 'dead-ship', type: 'frigate', owner: 'rome', position: { q: 5, r: 5 },
+      health: 0, movementPointsLeft: 3, experience: 0, hasMoved: false, hasActed: false, isResting: false,
+    };
+    const living = getSupplyOverlayPresentationForViewer(state, 'rome');
+    expect(living.sources.some(s => s.kind === 'ship')).toBe(false);
+
+    owned(state.civilizations, 'rome').isEliminated = true;
+    expect(getSupplyOverlayPresentationForViewer(state, 'rome')).toEqual({ tiles: [], sources: [] });
+  });
 });

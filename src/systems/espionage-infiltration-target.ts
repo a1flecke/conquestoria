@@ -33,6 +33,7 @@ export function getInfiltrationTargetCity(
   spy: Pick<Unit, 'owner' | 'type' | 'position'>,
 ): City | null {
   if (!isSpyUnitType(spy.type)) return null;
+  if (state.civilizations[spy.owner]?.isEliminated) return null;
   const candidates = Object.values(state.cities)
     .filter(city => city.owner !== spy.owner
       && state.civilizations[city.owner] !== undefined

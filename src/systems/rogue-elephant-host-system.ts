@@ -105,7 +105,7 @@ export function startRogueElephantHostWarning(
   severity: OpponentChallenge,
 ): GameState {
   const target = state.civilizations[targetCivId];
-  if (!target || !getCivilizationLiveness(state, targetCivId).living || state.rogueElephantHosts?.[targetCivId]?.completed || hasActiveTargetedWorldPressure(state, targetCivId)) return state;
+  if (!Number.isFinite(state.turn) || !target || !getCivilizationLiveness(state, targetCivId).living || state.rogueElephantHosts?.[targetCivId]?.completed || hasActiveTargetedWorldPressure(state, targetCivId)) return state;
   const era = resolveCivilizationEra(target.techState.completed);
   if (era < 4 || era > 9) return state;
   const profile = getRogueElephantHostProfile(severity, target.isHuman);
@@ -190,7 +190,12 @@ export function getRogueElephantHostStatusForViewer(state: GameState, viewerId: 
   const charge = chargeTurns > 0 ? ` Recovered Harnesses: next War Elephant −25% (${chargeTurns} turns).` : '';
   if (host.phase === 'warning') return { text: 'Rogue Elephant Host is approaching; prepare defenses before it attacks.' };
   if (host.phase === 'active') return { text: 'Rogue Elephant Host is active. Defeat the nearby Handler to break its coordination.' };
-  if (host.phase === 'dispersing') return { text: `Handler defeated: the scattered herds disperse in ${host.dispersalTurnsRemaining ?? 0} turns.${charge}` };
+  if (host.phase === 'dispersing') {
+    const turnsRemaining = host.dispersalTurnsRemaining !== undefined && Number.isFinite(host.dispersalTurnsRemaining)
+      ? Math.max(0, host.dispersalTurnsRemaining)
+      : 0;
+    return { text: `Handler defeated: the scattered herds disperse in ${turnsRemaining} turns.${charge}` };
+  }
   if (host.phase === 'resolved') return { text: `Rogue Elephant Host ${host.outcome ?? 'resolved'}.${charge}` };
   return undefined;
 }

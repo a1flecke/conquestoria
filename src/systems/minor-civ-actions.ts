@@ -55,6 +55,9 @@ export function performMinorCivGift(
     return { state, ok: false, reason: `Requires ${amount} gold.`, transitions: [] };
   }
 
+  if (!Number.isFinite(state.turn)) {
+    return { state, ok: false, reason: 'Gift timing is unavailable.', transitions: [] };
+  }
   if (quest?.target.type === 'gift_gold') {
     const result = applyQuestGameplayAction(state, {
       type: 'gift_gold', actorCivId: majorCivId, minorCivId, amount, turn: state.turn,
@@ -77,6 +80,9 @@ export function performMinorCivFestival(
 ): MinorCivActionResult {
   const invalid = validatePair(state, majorCivId, minorCivId);
   if (invalid) return { state, ok: false, reason: invalid, transitions: [] };
+  if (!Number.isFinite(state.turn)) {
+    return { state, ok: false, reason: 'Festival timing is unavailable.', transitions: [] };
+  }
   const quest = requireIndex(state.minorCivs, minorCivId).activeQuests[majorCivId];
   if (quest?.target.type !== 'sponsor_festival') {
     return { state, ok: false, reason: 'No festival is currently requested.', transitions: [] };

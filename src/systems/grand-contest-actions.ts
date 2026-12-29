@@ -56,7 +56,7 @@ export function canDonateToContest(state: GameState, civId: string, amount: numb
   const eligibility = getGrandContestEligibility(state, civId, contest.contestId);
   if (!eligibility.eligible) return { ok: false, reason: eligibility.reason };
   if (!contest.entrants[civId]) return { ok: false, reason: 'not-yet-entered' };
-  if (!Number.isInteger(amount) || amount <= 0) return { ok: false, reason: 'invalid-amount' };
+  if (!Number.isFinite(state.turn) || !Number.isInteger(amount) || amount <= 0) return { ok: false, reason: 'invalid-amount' };
   const civ = requireMajorCiv(state.civilizations, civId, 'canDonateToContest');
   if (!Number.isFinite(civ.gold) || amount > civ.gold) return { ok: false, reason: 'insufficient-gold' };
 

@@ -66,7 +66,7 @@ export function getGovernancePresentation(state: GameState, civId: string): Gove
       angers: def.angers,
       active,
       canToggle,
-      lockedUntilTurn: Number.isFinite(lockedUntilTurn) && state.turn < lockedUntilTurn ? lockedUntilTurn : null,
+      lockedUntilTurn: Number.isFinite(state.turn) && Number.isFinite(lockedUntilTurn) && state.turn < lockedUntilTurn ? lockedUntilTurn : null,
     };
   });
 
@@ -85,7 +85,7 @@ export function getGovernancePresentation(state: GameState, civId: string): Gove
         pressure: computeUnrestPressure(city.id, state),
         governed,
         canToggle,
-        lockedUntilTurn: Number.isFinite(lockedUntilTurn) && state.turn < lockedUntilTurn ? lockedUntilTurn : null,
+        lockedUntilTurn: Number.isFinite(state.turn) && Number.isFinite(lockedUntilTurn) && state.turn < lockedUntilTurn ? lockedUntilTurn : null,
       };
     })
     .sort((a, b) => b.pressure - a.pressure);

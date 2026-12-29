@@ -848,4 +848,17 @@ describe('#2336 air strikes share the bombardment rules', () => {
     const deadFighter = { ...base, units: { ...base.units, fighter: { ...base.units.fighter!, health: 0 } } };
     expect(getLegalRebaseDestinations(deadFighter, 'fighter')).toEqual([]);
   });
+
+  it('excludes dead or non-finite-health aircraft from getAirBaseRoster and getObservedAirStrikeUnit', async () => {
+    const { getAirBaseRoster } = await import('@/systems/air-base-loss');
+    const { getObservedAirStrikeUnit } = await import('@/systems/air-operations-system');
+    const base = strikeState(100, [
+      bomber('live-b'),
+      { ...bomber('dead-b'), health: 0 },
+      { ...bomber('nan-b'), health: Number.NaN },
+      { ...bomber('dead-enemy'), owner: 'ai-1', position: at, airBase: undefined, health: 0 },
+    ]);
+    expect(getAirBaseRoster(base, { kind: 'city', cityId: 'home' }).map(u => u.id)).toEqual(['live-b']);
+    expect(getObservedAirStrikeUnit(base, base.units['live-b']!, base.units['dead-enemy']!)).toBeUndefined();
+  });
 });

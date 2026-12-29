@@ -26,14 +26,17 @@ function advanceToNextStage(state: GameState, chain: ActiveEventChain): ActiveEv
     // chain silently stuck awaiting a decision it has already made.
     return { ...chain, pendingChoice: undefined };
   }
+  const baseTurn = Number.isFinite(state.turn)
+    ? state.turn
+    : (Number.isFinite(chain.startedTurn) ? chain.startedTurn : 0);
   return {
     ...chain,
     stageId: next.id,
     turnsInStage: 0,
-    nextEvaluationTurn: state.turn + (next.delayTurns ?? 0),
+    nextEvaluationTurn: baseTurn + (next.delayTurns ?? 0),
     pendingChoice: next.options ? { stageId: next.id, optionIds: next.options.map(o => o.id) } : undefined,
     pendingChoiceExpiresTurn: next.options && next.pendingChoiceExpiresTurns !== undefined
-      ? state.turn + next.pendingChoiceExpiresTurns
+      ? baseTurn + next.pendingChoiceExpiresTurns
       : undefined,
   };
 }
@@ -50,9 +53,12 @@ export function applyEventChainChoice(
   bus: EventBus,
   wasDefaulted: boolean,
 ): ActiveEventChain {
+  const recordedTurn = Number.isFinite(state.turn)
+    ? state.turn
+    : (Number.isFinite(chain.startedTurn) ? chain.startedTurn : 0);
   const recorded: ActiveEventChain = {
     ...chain,
-    priorChoices: [...chain.priorChoices, { stageId: chain.stageId, optionId, turn: state.turn, actorCivId }],
+    priorChoices: [...chain.priorChoices, { stageId: chain.stageId, optionId, turn: recordedTurn, actorCivId }],
   };
   const advanced = advanceToNextStage(state, recorded);
   bus.emit('eventchain:choice-made', { chainId: chain.id, stageId: chain.stageId, optionId, actorCivId, wasDefaulted });

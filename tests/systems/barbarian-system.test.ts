@@ -1802,4 +1802,28 @@ describe('raiders pick prey they can march to (#2302)', () => {
     expect(res.attackOrders).toEqual([]);
     expect(res.moveOrders.some(o => o.unitId === deadBarb.id)).toBe(false);
   });
+
+  it('ignores dead and air-based units in processPurposefulBarbarians', () => {
+    const state = createMicroBoard({
+      seed: 'barb-purposeful-living-filter', width: 12, height: 10,
+      civs: { player: { units: [] }, 'ai-1': { units: [] } },
+    });
+    state.barbarianCamps = {
+      'camp-test': { id: 'camp-test', position: { q: 5, r: 5 }, strength: 5, spawnCooldown: 4 },
+    };
+    const deadBarb = createUnit('warrior', 'barbarian', { q: 5, r: 5 }, state.idCounters);
+    deadBarb.id = 'dead-barb';
+    deadBarb.health = 0;
+    const airBasedTarget = createUnit('warrior', 'player', { q: 6, r: 5 }, state.idCounters);
+    airBasedTarget.id = 'air-based-target';
+    airBasedTarget.airBase = { kind: 'city', cityId: 'c-1' };
+    state.units = { [deadBarb.id]: deadBarb, [airBasedTarget.id]: airBasedTarget };
+    owned(state.civilizations, 'player').units = [airBasedTarget.id];
+
+    const res = processPurposefulBarbarians(state);
+    expect(res.moveOrders.some(o => o.unitId === 'dead-barb')).toBe(false);
+    expect(res.attackOrders.some(o => o.attackerUnitId === 'dead-barb')).toBe(false);
+    expect(res.opponentAI.barbarianCamps['camp-test']?.reasonCodes).not.toContain('camp-defense');
+    expect(res.opponentAI.barbarianCamps['camp-test']?.target.kind).toBe('region');
+  });
 });

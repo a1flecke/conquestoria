@@ -222,7 +222,7 @@ export function processReligionTurn(state: GameState, bus: EventBus): GameState 
         ...cityFaith,
         [cityId]: {
           religionId: pressure.religionId,
-          conversionCooldownUntilTurn: state.turn + CITY_CONVERSION_COOLDOWN_TURNS,
+          ...(Number.isFinite(state.turn) ? { conversionCooldownUntilTurn: state.turn + CITY_CONVERSION_COOLDOWN_TURNS } : {}),
           conversionCooldownExemptCivId: cityOwner,
         },
       };
@@ -250,6 +250,7 @@ function processOccupationAccrual(state: GameState, bus: EventBus): GameState {
 
   for (const [cityId, city] of Object.entries(state.cities)) {
     if (!city.occupation) continue;
+    if (state.civilizations[city.owner]?.isEliminated) continue;
     const occupierReligion = Object.values(state.religions ?? {}).find(r => r.ownerCivId === city.owner);
     if (!occupierReligion) continue;
     const faith = cityFaith[cityId];
@@ -268,7 +269,7 @@ function processOccupationAccrual(state: GameState, bus: EventBus): GameState {
         ...cityFaith,
         [cityId]: {
           religionId: occupierReligion.id,
-          conversionCooldownUntilTurn: state.turn + CITY_CONVERSION_COOLDOWN_TURNS,
+          ...(Number.isFinite(state.turn) ? { conversionCooldownUntilTurn: state.turn + CITY_CONVERSION_COOLDOWN_TURNS } : {}),
           conversionCooldownExemptCivId: city.owner,
         },
       };

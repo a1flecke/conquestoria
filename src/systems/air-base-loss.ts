@@ -21,7 +21,9 @@ export interface AirBaseLossResult {
 
 export function getAirBaseRoster(state: GameState, base: AirBaseRef): Unit[] {
   return Object.values(state.units)
-    .filter(unit => unit.airBase !== undefined && isSameAirBase(unit.airBase, base))
+    .filter(unit => unit.airBase !== undefined
+      && isSameAirBase(unit.airBase, base)
+      && !(typeof unit.health === 'number' && (!Number.isFinite(unit.health) || unit.health <= 0)))
     .sort((left, right) => left.id.localeCompare(right.id));
 }
 

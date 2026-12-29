@@ -51,14 +51,18 @@ export function selectNextContest(state: GameState): GrandContestId | null {
 export function getEarliestReopenTurn(state: GameState, contestId: GrandContestId): number {
   const gc = state.grandContests;
   const active = Object.values(gc?.active ?? {})[0];
+  const safeTurn = Number.isFinite(state.turn) ? state.turn : 0;
+  const safeNextOpen = gc?.nextOpenAfterTurn !== undefined && Number.isFinite(gc.nextOpenAfterTurn) ? gc.nextOpenAfterTurn : 0;
+  const safeClosesAfter = active && Number.isFinite(active.closesAfterTurn) ? active.closesAfterTurn : safeTurn;
   const slotStart = active
-    ? active.closesAfterTurn + GRAND_CONTEST_RULES.gapTurns
-    : Math.max(gc?.nextOpenAfterTurn ?? 0, state.turn + 1);
+    ? safeClosesAfter + GRAND_CONTEST_RULES.gapTurns
+    : Math.max(safeNextOpen, safeTurn + 1);
   const queue = waitingQueue(state);
   const index = queue.findIndex(def => def.id === contestId);
   const position = index === -1 ? queue.length : index;
   const slotLength = GRAND_CONTEST_RULES.windowTurns + GRAND_CONTEST_RULES.gapTurns;
-  return Math.max(cooldownEndsTurn(state, contestId), slotStart + position * slotLength);
+  const cooldownEnd = cooldownEndsTurn(state, contestId);
+  return Math.max(Number.isFinite(cooldownEnd) ? cooldownEnd : 0, slotStart + position * slotLength);
 }
 
 /** An award counts until the next edition of its contest opens. */

@@ -638,4 +638,11 @@ describe('planMinorCivGraduations (#497)', () => {
     const evaluation = evaluateMinorCivGraduationEligibility(state, minorCivId);
     expect(evaluation.eligible).toBe(true);
   });
+
+  it('rejects graduation eligibility when state.turn is non-finite', () => {
+    const { state, minorCivId } = plannerFixture();
+    state.turn = Number.NaN;
+    const evaluation = evaluateMinorCivGraduationEligibility(state, minorCivId);
+    expect(evaluation).toMatchObject({ eligible: false, reason: 'age-unknown' });
+  });
 });

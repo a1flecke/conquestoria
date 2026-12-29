@@ -130,5 +130,17 @@ describe('#987 governance presentation', () => {
       expect(city1.canToggle).toBe(false);
       expect(city1.lockedUntilTurn).toBe(13);
     });
+
+    it('reports null lockedUntilTurn when state.turn is non-finite', () => {
+      const state = makeGovernanceTestState({
+        civOverrides: {
+          governancePolicyChangedTurn: { 'free-trade-charter': 8 },
+          governorAssignmentChangedTurn: { 'city-1': 8 },
+        },
+      });
+      const presentation = getGovernancePresentation({ ...state, turn: Number.NaN }, 'player');
+      expect(presentation.policies.find(p => p.id === 'free-trade-charter')!.lockedUntilTurn).toBeNull();
+      expect(presentation.governorCities.find(c => c.cityId === 'city-1')!.lockedUntilTurn).toBeNull();
+    });
   });
 });

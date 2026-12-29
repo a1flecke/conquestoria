@@ -89,7 +89,7 @@ export function getFamineFragility(state: GameState, civId: string): number {
 
 function maybeStartCrisis(state: GameState, civId: string, bus: EventBus): GameState {
   const civ = state.civilizations[civId];
-  if (!civ || getOwnedCityCount(state, civId) === 0) return state;
+  if (!civ || civ.isEliminated || !Number.isFinite(state.turn) || getOwnedCityCount(state, civId) === 0) return state;
   const civEra = resolveCivilizationEra(civ.techState.completed);
   // AI civs always resolve the 'standard' profile's scheduling knobs — never the
   // game-wide opponentChallenge, whose 'veteran' setting would otherwise make AI

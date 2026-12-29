@@ -155,4 +155,10 @@ describe('preview eligibility equals executor eligibility (#1373)', () => {
       expect(governorOk).toBe(opp.assignableGovernorCount);
     }
   });
+
+  it('returns false/null for an eliminated civilization', () => {
+    const state = makeGovernanceTestState({ civOverrides: { isEliminated: true } });
+    expect(isGovernanceUnlocked(state, 'player')).toBe(false);
+    expect(getGovernanceOpportunity(state, 'player')).toBeNull();
+  });
 });

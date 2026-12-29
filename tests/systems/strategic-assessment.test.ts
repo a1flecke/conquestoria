@@ -270,4 +270,14 @@ describe('buildStrategicAssessment viewer safety (#1236)', () => {
     const assessment = buildStrategicAssessment(state, HUMAN_A);
     expect(assessment.constraints.some(c => c.kind === 'food' && c.focusCityId === 'city-a-first')).toBe(false);
   });
+
+  it('returns empty constraints for an eliminated civilization', () => {
+    const state = world();
+    owned(state.cities, 'city-a-first').population = 6;
+    for (const coord of fixtureValue(state.cities['city-a-first']).ownedTiles) {
+      fixtureValue(owned(state, 'map').tiles[hexKey(coord)]).terrain = 'desert';
+    }
+    owned(state.civilizations, HUMAN_A).isEliminated = true;
+    expect(buildStrategicAssessment(state, HUMAN_A).constraints).toEqual([]);
+  });
 });

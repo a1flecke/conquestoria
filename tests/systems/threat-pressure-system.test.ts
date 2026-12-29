@@ -1049,4 +1049,19 @@ describe('recordCombatForCiv', () => {
     };
     expect(deriveActiveIndependentThreatIds(infTargetState, 'p1')).toEqual([]);
   });
+
+  it('does not write non-finite recoveryUntilTurn when state.turn is non-finite', () => {
+    const base = makeTestState({ opponentAI: createEmptyOpponentAIState(), turn: Number.NaN });
+    owned(base.civilizations, 'p1').isHuman = true;
+    ownedOpponentAI(base).pressureByCiv.p1 = {
+      activeIndependentThreatIds: ['barbarian:camp-old'],
+      recoveryUntilTurn: 12,
+      lastResolvedThreatTurn: 8,
+      lastWarningTurnByKey: {},
+      lastStrategicAudioTurn: null,
+    };
+    const next = processIndependentThreatPressure(base, new EventBus());
+    expect(next.opponentAI!.pressureByCiv.p1!.recoveryUntilTurn).toBe(12);
+    expect(next.opponentAI!.pressureByCiv.p1!.lastResolvedThreatTurn).toBe(8);
+  });
 });

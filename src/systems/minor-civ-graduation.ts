@@ -33,6 +33,7 @@ function ineligible(minorCivId: string, reason: MinorCivGraduationIneligibleReas
 
 /** The founding turn as a survival age, or null when it is absent, corrupt or in the future. */
 function readAgeTurns(state: GameState, minorCiv: MinorCivState): number | null {
+  if (!Number.isFinite(state.turn)) return null;
   const founded: unknown = minorCiv.foundedTurn;
   if (typeof founded !== 'number' || !Number.isInteger(founded) || founded < 0 || founded > state.turn) return null;
   return state.turn - founded;

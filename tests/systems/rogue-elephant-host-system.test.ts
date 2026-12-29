@@ -426,6 +426,11 @@ describe('Rogue Elephant Host definitions', () => {
     };
     const resolvedDispersal = processRogueElephantHostTurn(nanDispersalState, targetCivId);
     expect(resolvedDispersal.rogueElephantHosts?.[targetCivId]?.phase).toBe('resolved');
+
+    const { getRogueElephantHostStatusForViewer } = await import('@/systems/rogue-elephant-host-system');
+    expect(getRogueElephantHostStatusForViewer(nanDispersalState, targetCivId)?.text).toContain('0 turns');
+    const nanTurnState = { ...state, turn: Number.NaN };
+    expect(startRogueElephantHostWarning(nanTurnState, targetCivId, 'standard')).toBe(nanTurnState);
   });
 });
 

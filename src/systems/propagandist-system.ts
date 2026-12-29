@@ -78,7 +78,12 @@ function resolvePropagandistAction(
 /** Civic action offers expose only own or currently visible cities. */
 export function getPropagandistOffersForViewer(state: GameState, viewerId: string, unitId: string) {
   const unit = state.units[unitId];
-  if (unit?.type !== 'propagandist' || unit.owner !== viewerId) return [];
+  if (state.civilizations[viewerId]?.isEliminated
+    || unit?.type !== 'propagandist'
+    || unit.owner !== viewerId
+    || unit.transportId
+    || unit.airBase
+    || (typeof unit.health === 'number' && (!Number.isFinite(unit.health) || unit.health <= 0))) return [];
 
   const offers: { action: PropagandistAction; cityId: string; cityName: string }[] = [];
   for (const city of Object.values(state.cities)) {
@@ -109,7 +114,12 @@ export function usePropagandistAction(
     ? Math.max(0, currentSpyUnrest - pressureDelta)
     : Math.min(MAX_SPY_UNREST, currentSpyUnrest + pressureDelta);
   // Movement legality doesn't read hasActed, so spend movement here too.
-  const spentUnit = { ...unit, hasActed: true, movementPointsLeft: 0, specialActionUsedTurn: state.turn };
+  const spentUnit = {
+    ...unit,
+    hasActed: true,
+    movementPointsLeft: 0,
+    ...(Number.isFinite(state.turn) ? { specialActionUsedTurn: state.turn } : {}),
+  };
   return {
     ok: true,
     state: withUnit(withCity(state, { ...city, spyUnrestBonus }), spentUnit),

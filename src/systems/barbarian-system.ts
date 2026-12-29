@@ -280,7 +280,8 @@ export function processPurposefulBarbarians(state: GameState): PurposefulBarbari
   const nonBarbarianUnits: Unit[] = [];
   const occupiedCountByKey = new Map<string, number>();
   for (const unit of Object.values(state.units)) {
-    if (unit.transportId) continue;
+    if (unit.transportId || unit.airBase) continue;
+    if (typeof unit.health === 'number' && (!Number.isFinite(unit.health) || unit.health <= 0)) continue;
     nonCargoUnits.push(unit);
     if (unit.owner !== 'barbarian') nonBarbarianUnits.push(unit);
     const key = hexKey(unit.position);

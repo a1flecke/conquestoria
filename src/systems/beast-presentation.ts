@@ -52,12 +52,13 @@ export function recordBeastSightings(
   civId: string,
   visibleTileKeys: ReadonlySet<string>,
 ): { state: GameState; newSightings: BeastId[] } {
-  if (!state.beasts) return { state, newSightings: [] };
+  if (!state.beasts || state.civilizations[civId]?.isEliminated) return { state, newSightings: [] };
   const already = new Set(state.beasts.sightingsByCiv[civId] ?? []);
   const newSightings: BeastId[] = [];
 
   for (const unit of Object.values(state.units)) {
     if (unit.owner !== BEAST_OWNER) continue;
+    if (unit.transportId || unit.airBase || (typeof unit.health === 'number' && (!Number.isFinite(unit.health) || unit.health <= 0))) continue;
     if (!visibleTileKeys.has(hexKey(unit.position))) continue;
     const lair = Object.values(state.beasts.lairs).find(l => l.unitIds.includes(unit.id));
     if (!lair || already.has(lair.beastId)) continue;

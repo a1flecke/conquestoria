@@ -121,4 +121,18 @@ describe('recordBeastSightings', () => {
     expect(result.newSightings).toEqual([]);
     expect(result.state.beasts!.sightingsByCiv['player']).toBeUndefined();
   });
+
+  it('skips eliminated viewers and dead or embarked beasts when recording sightings', () => {
+    const elimState = stateWithLair();
+    owned(elimState.civilizations, 'player').isEliminated = true;
+    expect(recordBeastSightings(elimState, 'player', new Set(['10,10'])).newSightings).toEqual([]);
+
+    const deadBeastState = stateWithLair();
+    deadBeastState.units['beast-1'] = { ...deadBeastState.units['beast-1']!, health: 0 };
+    expect(recordBeastSightings(deadBeastState, 'player', new Set(['10,10'])).newSightings).toEqual([]);
+
+    const embarkedBeastState = stateWithLair();
+    embarkedBeastState.units['beast-1'] = { ...embarkedBeastState.units['beast-1']!, transportId: 'ship-1' };
+    expect(recordBeastSightings(embarkedBeastState, 'player', new Set(['10,10'])).newSightings).toEqual([]);
+  });
 });
