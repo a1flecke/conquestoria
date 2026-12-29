@@ -22,8 +22,10 @@ function selectForeignEvidence(candidates: readonly ForeignEvidence[]): ForeignE
   if (candidates.length === 0) {
     return { civId: '', disposition: 'unknown', overlordId: null, observedTurn: null, evidence: 'unconfirmed' };
   }
-  const newestTurn = Math.max(...candidates.map(candidate => candidate.observedTurn ?? -1));
-  const newest = candidates.filter(candidate => candidate.observedTurn === newestTurn);
+  const normalizedTurn = (turn: number | null): number =>
+    turn !== null && Number.isFinite(turn) ? turn : -Infinity;
+  const newestTurn = Math.max(...candidates.map(candidate => normalizedTurn(candidate.observedTurn)));
+  const newest = candidates.filter(candidate => normalizedTurn(candidate.observedTurn) === newestTurn);
   const dispositions = new Set(newest.map(candidate => `${candidate.disposition}:${candidate.overlordId ?? ''}`));
   if (dispositions.size > 1) {
     return {

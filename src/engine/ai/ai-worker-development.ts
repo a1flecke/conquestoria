@@ -71,7 +71,14 @@ function visibleForeignUnitsForWorker(state: GameState, civId: string): Unit[] {
   // concealment projection as the AI's canonical military perception.
   const visible: Record<string, Unit> = {};
   for (const unit of Object.values(state.units)) {
-    if (!unit.transportId && unit.owner !== civId && getVisibility(civ.visibility, unit.position) === 'visible') {
+    if (
+      !unit.transportId
+      && !unit.airBase
+      && Number.isFinite(unit.health)
+      && unit.health > 0
+      && unit.owner !== civId
+      && getVisibility(civ.visibility, unit.position) === 'visible'
+    ) {
       visible[unit.id] = unit;
     }
   }
@@ -106,7 +113,7 @@ function collectJobs(state: GameState, civId: string, knownMap: KnownMap | undef
       .reduce((food, entry) => food + entry.yield.food, 0) < city.population * 2;
     const score = (yields: ResourceYield) => weightedYield(yields, city, foodStrained, civ.gold);
     const workedScores = workable.filter(entry => workedKeys.has(hexKey(entry.coord))).map(entry => score(entry.yield));
-    const marginalWorkedScore = workedScores.length < city.population ? 0 : Math.min(...workedScores);
+    const marginalWorkedScore = workedScores.length === 0 || workedScores.length < city.population ? 0 : Math.min(...workedScores);
     for (const entry of workable) {
       const key = hexKey(entry.coord);
       const tile = requireIndex(state.map.tiles, key);

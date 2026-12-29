@@ -93,6 +93,7 @@ export function collectPerceivedUnits(
   const unitsById = new Map<string, PerceivedUnit>();
   const observedIds = new Set<string>();
   for (const candidate of Object.values(state.units)) {
+    if (!Number.isFinite(candidate.health) || candidate.health <= 0) continue;
     const unit = getObservedUnitForViewer(state, actorId, candidate);
     if (!unit) continue;
     observedIds.add(unit.id);
@@ -110,8 +111,11 @@ export function collectPerceivedUnits(
 
   // A unit can leave observations on several fogged tiles. Object insertion order
   // records when the tiles were first mapped, not when the unit was last seen.
-  const sightings = getTrustedLastSeenSnapshots(state, actorId).sort((a, b) =>
-    b.snapshot.observedTurn - a.snapshot.observedTurn || a.key.localeCompare(b.key));
+  const sightings = getTrustedLastSeenSnapshots(state, actorId).sort((a, b) => {
+    const aTurn = Number.isFinite(a.snapshot.observedTurn) ? a.snapshot.observedTurn : -Number.MAX_VALUE;
+    const bTurn = Number.isFinite(b.snapshot.observedTurn) ? b.snapshot.observedTurn : -Number.MAX_VALUE;
+    return bTurn - aTurn || a.key.localeCompare(b.key);
+  });
   for (const { snapshot } of sightings) {
     const rememberedUnits = Array.isArray(snapshot.units)
       ? snapshot.units.filter(isRememberedUnit)

@@ -46,8 +46,10 @@ export function tagLandmassRegions(map: GameMap): Record<string, HexTile> {
     components.push(component);
   }
 
-  // Sort largest first
-  components.sort((a, b) => b.length - a.length);
+  // Sort largest first, tie-breaking deterministically by lowest tile key
+  const minKeyOf = (component: readonly string[]) =>
+    component.reduce((best, key) => (key < best ? key : best), component[0] ?? '');
+  components.sort((a, b) => b.length - a.length || minKeyOf(a).localeCompare(minKeyOf(b)));
 
   let continentIdx = 0;
   let islandIdx = 0;

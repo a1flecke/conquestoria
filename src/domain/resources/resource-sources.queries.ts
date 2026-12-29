@@ -66,17 +66,23 @@ export function isResourceTileDeniedByHostileOccupation(
         && isAtWar(requireMajorCiv(state.civilizations, unit.owner, 'isHostileOccupant').diplomacy, civId),
     );
   };
+  const isLiveSurfaceOccupant = (unit: GameState['units'][string] | undefined) =>
+    unit !== undefined
+    && !unit.transportId
+    && !unit.airBase
+    && (typeof unit.health !== 'number' || (Number.isFinite(unit.health) && unit.health > 0));
   const indexed = mapUnitsByHexKey(state.units);
   if (indexed) {
     const occupants = indexed.get(coordKey);
     if (!occupants) return false;
-    for (const unit of occupants) {
-      if (isHostileOccupant(unit)) return true;
+    for (const occupant of occupants) {
+      const unit = state.units[occupant.id];
+      if (isLiveSurfaceOccupant(unit) && isHostileOccupant(occupant)) return true;
     }
     return false;
   }
   return Object.values(state.units).some(unit => {
-    if (unit.transportId || unit.owner === civId || hexKey(unit.position) !== coordKey) {
+    if (!isLiveSurfaceOccupant(unit) || unit.owner === civId || hexKey(unit.position) !== coordKey) {
       return false;
     }
     return isHostileOccupant(unit);

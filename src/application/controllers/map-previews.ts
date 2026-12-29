@@ -55,8 +55,15 @@ export function showEnemyUnitInfo(deps: MapInteractionControllerDeps, intent: { 
       ownerColor = civ?.color ?? '#888';
     }
 
-    const alwaysHostile = isAlwaysHostilePair(session.getState().currentPlayer, enemyUnit.owner);
-    const atWar = ownerKind === 'major' && deps.currentCiv().diplomacy.atWarWith.includes(enemyUnit.owner);
+    const state = session.getState();
+    const alwaysHostile = isAlwaysHostilePair(state.currentPlayer, enemyUnit.owner);
+    const atWar = (ownerKind === 'major' && (
+      deps.currentCiv().diplomacy.atWarWith.includes(enemyUnit.owner)
+      || state.civilizations[enemyUnit.owner]?.diplomacy.atWarWith.includes(state.currentPlayer) === true
+    )) || (isMinorCiv && (
+      deps.currentCiv().diplomacy.atWarWith.includes(enemyUnit.owner)
+      || state.minorCivs[enemyUnit.owner]?.diplomacy.atWarWith.includes(state.currentPlayer) === true
+    ));
     const relationship: EnemyUnitInfoView['relationship'] = alwaysHostile ? 'Hostile' : atWar ? 'At War' : 'Neutral';
 
     const panel = deps.getElementById('info-panel');

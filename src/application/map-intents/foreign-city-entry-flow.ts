@@ -20,7 +20,8 @@ export function beginConfirmedForeignCityEntry(
   const defenderId = city.owner;
   const attacker = nextState.civilizations[attackerCivId];
   const defender = nextState.civilizations[defenderId];
-  const alreadyAtWar = attacker?.diplomacy.atWarWith.includes(defenderId) ?? false;
+  const alreadyAtWar = (attacker?.diplomacy.atWarWith.includes(defenderId) ?? false)
+    || (defender?.diplomacy.atWarWith.includes(attackerCivId) ?? false);
 
   if (attacker && defender && !alreadyAtWar) {
     nextState = declareMajorWar(nextState, attackerCivId, defenderId, bus);

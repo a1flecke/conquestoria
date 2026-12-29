@@ -101,6 +101,27 @@ describe('Domination knowledge', () => {
       },
     };
     const aiFact = buildDominationKnowledge(state, 'player').knownActorFacts.find(f => f.civId === 'ai-1');
-    expect(aiFact === undefined || aiFact.disposition === 'unknown').toBe(true);
+    expect(aiFact).toBeUndefined();
+
+    const withNanDefeat = {
+      ...state,
+      dominationIntel: {
+        ...state.dominationIntel,
+        player: {
+          ...state.dominationIntel.player!,
+          defeatsByCivId: {
+            'ai-1': {
+              civId: 'ai-1',
+              civName: 'AI 1',
+              observedTurn: Number.NaN,
+              defeatedById: null,
+              source: 'witness' as const,
+            },
+          },
+        },
+      },
+    };
+    const defeatFact = buildDominationKnowledge(withNanDefeat, 'player').knownActorFacts.find(f => f.civId === 'ai-1');
+    expect(defeatFact).toBeUndefined();
   });
 });

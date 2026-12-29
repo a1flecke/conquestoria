@@ -148,11 +148,12 @@ export function createPlayerUnitActions(deps: PlayerActionControllerDeps): Playe
       return;
     }
     const targetCiv = deps.session.getState().civilizations[targetCivId];
-    if (!targetCiv || !isMajorCivOwner(targetCivId)) return;
+    if (!targetCiv || targetCiv.isEliminated || !isMajorCivOwner(targetCivId)) return;
 
     const cp = deps.session.getState().currentPlayer;
     const attackerCiv = deps.currentCiv();
-    const alreadyAtWar = attackerCiv.diplomacy.atWarWith.includes(targetCivId);
+    const alreadyAtWar = attackerCiv.diplomacy.atWarWith.includes(targetCivId)
+      || targetCiv.diplomacy.atWarWith.includes(cp);
     if (alreadyAtWar) return;
 
     const before = deps.session.getState();

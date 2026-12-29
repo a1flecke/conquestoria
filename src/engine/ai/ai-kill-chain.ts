@@ -195,8 +195,10 @@ function createSearch(context: ChainContext, target: ChainTarget, strikers: read
   const owner = target.city ? state.civilizations[target.city.owner] : undefined;
   const besideTarget = new Set(mapNeighbors(map, target.position).map(hexKey));
   const beside = Object.values(state.units).filter(unit => unit.owner === actorId && !unit.transportId && !unit.airBase
+    && Number.isFinite(unit.health) && unit.health > 0
     && UNIT_DEFINITIONS[unit.type].strength > 0 && besideTarget.has(hexKey(unit.position)));
-  const followers = Object.values(state.units).filter(unit => unit.owner === actorId && !unit.transportId
+  const followers = Object.values(state.units).filter(unit => unit.owner === actorId && !unit.transportId && !unit.airBase
+    && Number.isFinite(unit.health) && unit.health > 0
     && canUnitOccupyCity(unit) && mapDistance(map, unit.position, target.position) <= FOLLOW_UP_RADIUS);
 
   /** Tiles beside the target that this side holds once the chain so far has moved, other than by `unit`. */

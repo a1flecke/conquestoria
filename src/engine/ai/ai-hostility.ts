@@ -76,7 +76,7 @@ interface HullThreat {
 function visibleHullThreats(state: GameState, civId: string, hull: Readonly<Unit>): HullThreat[] {
   const visibility = state.civilizations[civId]?.visibility;
   return Object.values(state.units).flatMap(candidate => {
-    if (candidate.id === hull.id || candidate.owner === civId || candidate.transportId || candidate.airBase) return [];
+    if (candidate.id === hull.id || candidate.owner === civId || candidate.transportId || candidate.airBase || !Number.isFinite(candidate.health) || candidate.health <= 0) return [];
     if (classifyOwner(candidate.owner) !== 'beast' && !isAIHostileOwner(state, civId, candidate.owner)) return [];
     if (getVisibility(visibility, candidate.position) !== 'visible') return [];
     if (isUnitConcealedFrom(state, candidate, civId)) return [];

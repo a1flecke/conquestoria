@@ -235,4 +235,10 @@ describe('#1877 a transport no plan holds does not wait in reach of a known pira
     expect(chooseSaferAnchorage(state, AI, state.units.ship!)).toBeNull();
     expect(processNonHumanMajorRound(state, new EventBus()).state.units.ship!.position).toEqual(WAITING);
   });
+
+  it('ignores a dead pirate ship when checking hull exposure', () => {
+    const state = harbor();
+    state.units['pirate-ship'] = { ...state.units['pirate-ship']!, health: 0 };
+    expect(isHullExposed(state, AI, state.units.ship!, WAITING)).toBe(false);
+  });
 });

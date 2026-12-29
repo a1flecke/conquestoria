@@ -108,6 +108,10 @@ describe('a siege surrounds the city instead of queueing behind the first attack
     // With the way in free, the ordinary route stands.
     owned(state.units, 'first').position = { q: 2, r: 6 };
     expect(route(plan)).toBeNull();
+    // A dead friendly unit on the approach tile does not block the direct route either.
+    owned(state.units, 'first').position = { q: 5, r: 6 };
+    owned(state.units, 'first').health = 0;
+    expect(route(plan)).toBeNull();
   });
 
   it('never walks far round: a free side only a long march away is left to the friend in front', () => {

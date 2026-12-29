@@ -145,14 +145,30 @@ export function applySatelliteSurveillance(
 export function applyMassSurveillanceReveal(state: GameState, viewerCivId: string): GameState {
   const viewer = state.civilizations[viewerCivId];
   const visibility = viewer?.visibility;
-  if (!visibility) return state;
+  if (!viewer || viewer.isEliminated || !visibility) return state;
 
   const atWarWith = new Set(viewer.diplomacy.atWarWith);
+  for (const [otherCivId, otherCiv] of Object.entries(state.civilizations)) {
+    if (otherCivId !== viewerCivId && !otherCiv.isEliminated && otherCiv.diplomacy.atWarWith.includes(viewerCivId)) {
+      atWarWith.add(otherCivId);
+    }
+  }
+  for (const [minorId, minor] of Object.entries(state.minorCivs)) {
+    if (!minor.isDestroyed && minor.diplomacy.atWarWith.includes(viewerCivId)) {
+      atWarWith.add(minorId);
+    }
+  }
   if (atWarWith.size === 0) return state;
 
   let nextTiles: Record<string, VisibilityState> | null = null;
   for (const unit of Object.values(state.units)) {
-    if (unit.owner === viewerCivId) continue;
+    if (
+      unit.owner === viewerCivId
+      || unit.transportId
+      || unit.airBase
+      || !Number.isFinite(unit.health)
+      || unit.health <= 0
+    ) continue;
     if (!atWarWith.has(unit.owner)) continue;
     const coord = canonicalVisibilityCoord(unit.position, state.map);
     const key = hexKey(coord);

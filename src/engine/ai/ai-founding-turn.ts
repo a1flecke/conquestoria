@@ -12,7 +12,7 @@ export function resettlingUnitIds(state: GameState, civId: string): Set<string> 
   const recoveryUnitIds = new Set<string>();
   if (getCivilizationLiveness(state, civId).reason === 'settler') {
     for (const unit of Object.values(state.units)) {
-      if (unit.owner !== civId || unit.type !== 'settler') continue;
+      if (unit.owner !== civId || unit.type !== 'settler' || !Number.isFinite(unit.health) || unit.health <= 0) continue;
       recoveryUnitIds.add(unit.id);
       if (unit.transportId) recoveryUnitIds.add(unit.transportId);
     }
@@ -34,8 +34,11 @@ export function foundCities(state: GameState, { civId, bus, prepared, units }: A
   const settlers = Object.values(next.units)
     .filter((unit): unit is Unit => unit.owner === civId
       && unit.type === 'settler'
+      && Number.isFinite(unit.health)
+      && unit.health > 0
       && !unit.transportId
-      && units.holderOf(unit.id) !== 'resettlement');
+      && units.holderOf(unit.id) !== 'resettlement')
+    .sort((left, right) => left.id.localeCompare(right.id));
   // #1866: a journey spends the turn's whole movement, so a settler reaches its site with none left. It founds next
   // turn where it stands; it is not idle, and must not be sent on to whatever site is best this round.
   const warStrikers = knownWarStrikers(next, civId);

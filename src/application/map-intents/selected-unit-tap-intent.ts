@@ -64,8 +64,13 @@ export function resolveSelectedUnitTapIntent(
     const occupancy = buildUnitOccupancy(state.units);
     const civ = state.civilizations[unit.owner];
     const hostileOwners = new Set<string>(['barbarian', ...(civ?.diplomacy.atWarWith ?? [])]);
+    for (const [otherCivId, otherCiv] of Object.entries(state.civilizations)) {
+      if (otherCivId !== unit.owner && !otherCiv.isEliminated && otherCiv.diplomacy.atWarWith.includes(unit.owner)) {
+        hostileOwners.add(otherCivId);
+      }
+    }
     for (const [mcId, mc] of Object.entries(state.minorCivs)) {
-      if (mc.diplomacy.atWarWith.includes(unit.owner)) {
+      if (!mc.isDestroyed && mc.diplomacy.atWarWith.includes(unit.owner)) {
         hostileOwners.add(mcId);
       }
     }
@@ -117,7 +122,9 @@ export function resolveSelectedUnitTapIntent(
   }
 
   if (cityAtTarget.owner.startsWith('mc-')) {
-    if (!(state.civilizations[unit.owner]?.diplomacy.atWarWith.includes(cityAtTarget.owner) ?? false)) {
+    const atWarWithMinor = (state.civilizations[unit.owner]?.diplomacy.atWarWith.includes(cityAtTarget.owner) ?? false)
+      || (state.minorCivs[cityAtTarget.owner]?.diplomacy.atWarWith.includes(unit.owner) ?? false);
+    if (!atWarWithMinor) {
       return { kind: 'confirm-war-minor-civ', cityId: cityAtTarget.id, minorCivId: cityAtTarget.owner };
     }
     return { kind: 'assault-minor-civ', cityId: cityAtTarget.id, minorCivId: cityAtTarget.owner };
@@ -127,7 +134,9 @@ export function resolveSelectedUnitTapIntent(
     return { kind: 'move' };
   }
 
-  if (!(state.civilizations[unit.owner]?.diplomacy.atWarWith.includes(cityAtTarget.owner) ?? false)) {
+  const atWarWithMajor = (state.civilizations[unit.owner]?.diplomacy.atWarWith.includes(cityAtTarget.owner) ?? false)
+    || (state.civilizations[cityAtTarget.owner]?.diplomacy.atWarWith.includes(unit.owner) ?? false);
+  if (!atWarWithMajor) {
     return { kind: 'confirm-war-city', cityId: cityAtTarget.id, defenderId: cityAtTarget.owner };
   }
 

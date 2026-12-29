@@ -31,7 +31,11 @@ function getCapitalThreateningOwnerIds(state: GameState, civId: string, capital:
   const owners = new Set<string>();
   for (const unit of Object.values(state.units)) {
     if (
-      isCombatLandUnit(unit)
+      !unit.transportId
+      && !unit.airBase
+      && Number.isFinite(unit.health)
+      && unit.health > 0
+      && isCombatLandUnit(unit)
       && isHostileOwnerTo(state, civId, unit.owner)
       && mapDistance(state.map, unit.position, capital.position) === 1
     ) {
@@ -46,6 +50,10 @@ function getCapitalThreateningOwnerIds(state: GameState, civId: string, capital:
 function hasFriendlyReliefNearCapital(state: GameState, civId: string, capital: City): boolean {
   return Object.values(state.units).some(unit =>
     unit.owner === civId
+    && !unit.transportId
+    && !unit.airBase
+    && Number.isFinite(unit.health)
+    && unit.health > 0
     && isCombatLandUnit(unit)
     && mapDistance(state.map, unit.position, capital.position) <= VETERAN_FIRST_USE_RELIEF_RADIUS,
   );

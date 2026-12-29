@@ -30,7 +30,10 @@ export function seenHostileUnits(state: GameState, actorId: string): SeenHostile
   const visibility = requireMajorCiv(state.civilizations, actorId, 'seenHostileUnits').visibility;
   const hasFog = hasExploredVisibility(state, actorId);
   const seen: readonly Unit[] = Object.values(state.units).filter(unit =>
-    isAIHostileOwner(state, actorId, unit.owner)
+    !unit.transportId
+    && Number.isFinite(unit.health)
+    && unit.health > 0
+    && isAIHostileOwner(state, actorId, unit.owner)
     && (!hasFog || getVisibility(visibility, unit.position) === 'visible')
     && !isUnitConcealedFrom(state, unit, actorId));
   return seen as SeenHostileUnits;
