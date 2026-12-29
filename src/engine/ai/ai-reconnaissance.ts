@@ -169,6 +169,14 @@ export function prepareReconnaissance(input: ReconnaissanceInput): PreparedRecon
     };
     const frontier = findLandFrontier(knownMap, [unit.position], isUnexploredByCiv, key => blocked.has(key));
     if (frontier) {
+      // #2578: auto-explore searches `EXPLORE_TARGET_SEARCH_RADIUS` walking steps, not straight-line hex distance.
+      // A frontier near as the crow flies but further than that around a bay or mountain barrier traps auto-explore
+      // in a local cycle unless the pathfinder sends a journey around it.
+      const route = believedRoute(unit, frontier, blocked);
+      if (route && route.length - 1 > EXPLORE_TARGET_SEARCH_RADIUS) {
+        const end = visibleLeg(route);
+        return end ? [{ unitId: unit.id, destination: end }] : [];
+      }
       return mapDistance(state.map, unit.position, frontier) > EXPLORE_TARGET_SEARCH_RADIUS ? send(frontier) : [];
     }
     // #2309: one that is watching a rival whose army nobody has seen stays and watches.
