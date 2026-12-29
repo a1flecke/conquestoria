@@ -219,6 +219,7 @@ function processRace(state: GameState, bus: EventBus, kind: WorldRaceKind): Game
 }
 
 export function processWorldRacesTurn(state: GameState, bus: EventBus): GameState {
+  if (!Number.isFinite(state.turn)) return state;
   let nextState = state;
   for (const kind of getAllWorldRaceKinds()) {
     nextState = processRace(nextState, bus, kind);

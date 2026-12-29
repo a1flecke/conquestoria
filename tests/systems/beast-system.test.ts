@@ -834,5 +834,14 @@ describe('a beast hunts what it can walk to (#2302)', () => {
       units: { 'u-dead': deadUnit, 'u-emb': embarkedUnit, 'u-air': airUnit },
     } as unknown as Parameters<typeof isCivUnitInBeastTerritory>[0];
     expect(isCivUnitInBeastTerritory(fakeState, 'player')).toBe(false);
+
+    const liveUnit = makeUnit({ id: 'u-live', owner: 'player', position: { q: 10, r: 10 }, health: 100 });
+    const elimState = {
+      map,
+      civilizations: { player: { id: 'player', isEliminated: true } },
+      beasts: { mode: 'wild', lairs: { [lair.id]: lair }, pendingHoardChoices: [] },
+      units: { 'u-live': liveUnit },
+    } as unknown as Parameters<typeof isCivUnitInBeastTerritory>[0];
+    expect(isCivUnitInBeastTerritory(elimState, 'player')).toBe(false);
   });
 });

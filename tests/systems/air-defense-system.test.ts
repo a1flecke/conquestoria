@@ -291,5 +291,6 @@ describe('getKnownHostileAirDefenseThreat (#543 paradrop flak preview)', () => {
     owned(elimState.civilizations, 'defender').isEliminated = true;
     expect(civHasAirDefenseCoverage(elimState, 'defender')).toBe(false);
     expect(resolveAirDefenseCoverage(elimState, defender, 'defender').flatDefenseModifier).toBe(0);
+    expect(getKnownAirDefenseProviders(elimState, 'defender')).toEqual([]);
   });
 });

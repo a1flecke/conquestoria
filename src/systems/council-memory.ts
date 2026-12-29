@@ -330,6 +330,7 @@ export function shouldEmitCouncilCallback(state: GameState, civId: string): bool
 
 /** The state with the callback `key` recorded as delivered (and the ledger's ageing persisted). Pure (#1996). */
 export function markCouncilCallbackDelivered(state: GameState, civId: string, key: string): GameState {
+  if (state.civilizations[civId]?.isEliminated || !Number.isFinite(state.turn)) return state;
   const projected = projectLedger(state, civId);
   const delivered = projected.entries.some(candidate => candidate.key === key);
   const ledger: CouncilMemoryLedger = delivered

@@ -142,6 +142,11 @@ export function getEventChainStageDefinition(
  * recovery" belief is out of scope for #990's exemplar AI policy. */
 export function chooseAiFinancialPanicOption(state: GameState, civId: string): string {
   const civ = state.civilizations[civId];
-  const atWar = civ ? majorCivWarOpponentIds(civ.diplomacy.atWarWith).length > 0 : false;
+  const atWar = civ
+    ? majorCivWarOpponentIds(civ.diplomacy.atWarWith).some(id => {
+      const opponent = state.civilizations[id];
+      return Boolean(opponent && !opponent.isEliminated);
+    })
+    : false;
   return atWar ? FINANCIAL_PANIC_OPTIONS.bailout : FINANCIAL_PANIC_OPTIONS.reform;
 }

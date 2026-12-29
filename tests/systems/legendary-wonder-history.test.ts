@@ -89,5 +89,23 @@ describe('legendary-wonder history', () => {
       targetUnitCount: 4,
       targetRoleCount: 3,
     })).toEqual({ current: 2, target: 4, secondaryCurrent: 2, secondaryTarget: 3 });
+
+    state.units = {
+      dead: { id: 'dead', type: 'warrior', owner: 'player', position: { q: 1, r: 1 }, health: 0 },
+      nanHp: { id: 'nanHp', type: 'archer', owner: 'player', position: { q: 2, r: 1 }, health: Number.NaN },
+    } as any;
+    expect(getCurrentCombatRoleFielding(state, 'player')).toEqual({});
+
+    state.units = {
+      alive: { id: 'alive', type: 'warrior', owner: 'player', position: { q: 1, r: 1 }, health: 100 },
+    } as any;
+    const elimState = {
+      ...state,
+      civilizations: {
+        ...state.civilizations,
+        player: { ...state.civilizations.player!, isEliminated: true },
+      },
+    };
+    expect(getCurrentCombatRoleFielding(elimState, 'player')).toEqual({});
   });
 });

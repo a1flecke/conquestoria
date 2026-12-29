@@ -74,11 +74,11 @@ function tickOutbreakCrisis(
     const curedUntilTurn: Record<string, number> = { ...(working.curedUntilTurn ?? {}) };
     const civ = nextState.civilizations[working.targetCivId];
     for (const [cityId, completionTurn] of Object.entries(working.remedyCompletionByCity)) {
-      if (state.turn >= completionTurn) {
+      if (Number.isFinite(state.turn) && Number.isFinite(completionTurn) && state.turn >= completionTurn) {
         cityIds = cityIds.filter(id => id !== cityId);
         quarantinedCityIds = quarantinedCityIds?.filter(id => id !== cityId);
         curedUntilTurn[cityId] = state.turn + cureImmunityWindow(civ); // #919 MR1
-      } else {
+      } else if (Number.isFinite(completionTurn)) {
         remaining[cityId] = completionTurn;
       }
     }
@@ -185,7 +185,7 @@ function tickFamineCrisis(
     const curedUntilTurn: Record<string, number> = { ...(working.curedUntilTurn ?? {}) };
     const civ = nextState.civilizations[working.targetCivId];
     for (const [cityId, completionTurn] of Object.entries(working.remedyCompletionByCity)) {
-      if (state.turn >= completionTurn) {
+      if (Number.isFinite(state.turn) && Number.isFinite(completionTurn) && state.turn >= completionTurn) {
         cityIds = cityIds.filter(id => id !== cityId);
         quarantinedCityIds = quarantinedCityIds?.filter(id => id !== cityId);
         curedUntilTurn[cityId] = state.turn + cureImmunityWindow(civ); // #919 MR1
@@ -193,7 +193,7 @@ function tickFamineCrisis(
           const { [cityId]: _removed, ...rest } = surplusStreak;
           surplusStreak = rest;
         }
-      } else {
+      } else if (Number.isFinite(completionTurn)) {
         remaining[cityId] = completionTurn;
       }
     }
@@ -347,6 +347,9 @@ function applyCatastropheShock(
   const epicenter = requireIndex(epicenterCandidates, Math.floor(rng() * epicenterCandidates.length));
   const epicenterKey = hexKey(epicenter);
 
+  if (!Number.isFinite(state.turn)) {
+    return { crisis, state };
+  }
   const devastationTurns = params.devastationTurnsByChallenge[resolvePressureSeverityForCiv(state, owner)];
   const devastatedUntilTurn = state.turn + devastationTurns;
   const affectedKeys = mapHexesInRange(state.map, epicenter, params.blastRadius)

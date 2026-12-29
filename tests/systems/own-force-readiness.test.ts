@@ -186,5 +186,17 @@ describe('own-force readiness (#1397)', () => {
     expect(getOwnForceReadiness(state, VIEWER).limitedUnits).toBe(1);
     expect(getOwnForceReadiness(state, 'defender').limitedUnits).toBe(0);
     expect(getOwnForceReadiness(state, 'defender').eligibleUnits).toBe(1);
+
+    const elimState: GameState = {
+      ...state,
+      civilizations: {
+        ...state.civilizations,
+        [VIEWER]: { ...fixtureValue(state.civilizations[VIEWER]), isEliminated: true },
+      },
+    };
+    const elimReadiness = getOwnForceReadiness(elimState, VIEWER);
+    expect(elimReadiness.eligibleUnits).toBe(0);
+    expect(elimReadiness.limitedUnits).toBe(0);
+    expect(elimReadiness.limitations).toEqual([]);
   });
 });

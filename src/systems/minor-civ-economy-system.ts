@@ -194,6 +194,7 @@ function normalizePendingSpawn(
   if (
     !isFiniteNonNegativeNumber(value.completedTurn)
     || !isFiniteNonNegativeNumber(value.attempts)
+    || !Number.isFinite(state.turn)
     || value.completedTurn > state.turn
   ) {
     return undefined;

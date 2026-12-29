@@ -886,6 +886,8 @@ function applyStationedSpyPassiveAbilities(state: GameState, civId: string, bus:
       // Passive troop monitoring — emit event with units near city
       const nearbyUnits: Array<{ type: string; position: HexCoord }> = [];
       for (const unit of Object.values(state.units)) {
+        if (unit.transportId || unit.airBase) continue;
+        if (typeof unit.health === 'number' && (!Number.isFinite(unit.health) || unit.health <= 0)) continue;
         if (unit.owner === spy.targetCivId &&
             mapDistance(state.map, unit.position, targetCity.position) <= 4) {
           nearbyUnits.push({ type: unit.type, position: unit.position });

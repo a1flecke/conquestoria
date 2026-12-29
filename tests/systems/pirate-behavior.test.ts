@@ -945,6 +945,11 @@ describe('a fleet defends its haven only against ships it can reach (#2302)', ()
 
     state.units.w1 = { ...deadEscort, health: Number.POSITIVE_INFINITY };
     expect(isTransportEscorted(state, transport)).toBe(false);
+
+    state.units.w1 = { ...deadEscort, health: 100 };
+    expect(isTransportEscorted(state, transport)).toBe(false);
+    owned(state.civilizations, 'player').isEliminated = false;
+    expect(isTransportEscorted(state, { ...transport, health: 0 })).toBe(false);
   });
 
   it('sanitizes non-finite victim treasury and ignores dead pirate ships in derivePirateRaids', () => {

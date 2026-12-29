@@ -78,7 +78,7 @@ export function evaluateUnitUpgrade(
       hasActed: true as const,
     },
   };
-  if (!unit || !Number.isFinite(unit.health) || unit.health <= 0 || state.civilizations[unit.owner]?.isEliminated) {
+  if (!unit || unit.transportId || !Number.isFinite(unit.health) || unit.health <= 0 || state.civilizations[unit.owner]?.isEliminated) {
     return { ...fallback, missing: [{ kind: 'invalid-target' }] };
   }
 
@@ -210,7 +210,7 @@ export function canUpgradeUnit(
   missingMaterials: readonly MaterialFundingRow[];
 } {
   const city = cities[cityId];
-  if (!city || city.owner !== unit.owner || !Number.isFinite(unit.health) || unit.health <= 0) return { canUpgrade: false, targetType: null, cost: 0, missingMaterials: [] };
+  if (!city || city.owner !== unit.owner || unit.transportId || !Number.isFinite(unit.health) || unit.health <= 0) return { canUpgrade: false, targetType: null, cost: 0, missingMaterials: [] };
   if (unit.position.q !== city.position.q || unit.position.r !== city.position.r) {
     return { canUpgrade: false, targetType: null, cost: 0, missingMaterials: [] };
   }

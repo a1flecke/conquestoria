@@ -572,8 +572,12 @@ export function applyHoardChoice(
   return next;
 }
 
+function isEliminatedCiv(state: Partial<Pick<GameState, 'civilizations'>>, civId: string): boolean {
+  return state.civilizations?.[civId]?.isEliminated === true;
+}
+
 export function isCivUnitInBeastTerritory(state: GameState, civId: string): boolean {
-  if (!state.beasts || state.beasts.mode === 'off') return false;
+  if (!state.beasts || state.beasts.mode === 'off' || isEliminatedCiv(state, civId)) return false;
   const awakeLairs = Object.values(state.beasts.lairs).filter(l => l.status === 'awake');
   if (awakeLairs.length === 0) return false;
   for (const unit of Object.values(state.units)) {

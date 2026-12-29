@@ -338,5 +338,12 @@ describe('buildWorldRaceConclusionMomentItem', () => {
     setIntelReport(world, 'p1', 'ai-1', world.turn, { componentBuilt: true, launchQueued: true, launchProgress: 100, launchCost: 380 });
     owned(world.civilizations, 'ai-1').isEliminated = true;
     expect(getWorldRacePresentationForViewer(world, 'p1', RACE).knownRivals).toEqual([]);
+
+    owned(world.civilizations, 'ai-1').isEliminated = false;
+    owned(world.civilizations, 'p1').isEliminated = true;
+    expect(getWorldRacePresentationForViewer(world, 'p1', RACE).knownRivals).toEqual([]);
+
+    world.worldRaces = { [RACE]: { kind: RACE, winnerCivId: 'ai-1', completedTurn: Number.NaN } };
+    expect(getWorldRacePresentationForViewer(world, 'p1', RACE).completion).toBeUndefined();
   });
 });

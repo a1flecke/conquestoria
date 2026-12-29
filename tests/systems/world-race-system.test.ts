@@ -485,6 +485,9 @@ describe('processWorldRacesTurn', () => {
     const result = processWorldRacesTurn(state, bus);
     expect(fixtureValue(result.civilizations['b-civ']).gold).toBe(50);
     expect(fixtureValue(result.civilizations['c-civ']).gold).toBe(50);
+
+    const nanTurnState = { ...state, turn: Number.NaN };
+    expect(processWorldRacesTurn(nanTurnState, bus)).toBe(nanTurnState);
   });
 });
 

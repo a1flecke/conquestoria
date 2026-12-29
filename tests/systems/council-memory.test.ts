@@ -371,5 +371,17 @@ describe('council-memory', () => {
     };
     const callback = getNextCouncilCallback(nextState, 'player');
     expect(callback?.key).toBe('inf-callback');
+
+    const nanTurnState = { ...state, turn: Number.NaN };
+    expect(markCouncilCallbackDelivered(nanTurnState, 'player', 'inf-callback')).toBe(nanTurnState);
+
+    const elimState = {
+      ...state,
+      civilizations: {
+        ...state.civilizations,
+        player: { ...fixtureValue(state.civilizations.player), isEliminated: true },
+      },
+    };
+    expect(markCouncilCallbackDelivered(elimState, 'player', 'inf-callback')).toBe(elimState);
   });
 });

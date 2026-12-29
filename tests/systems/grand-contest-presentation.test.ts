@@ -340,5 +340,15 @@ describe('active Grand Contest prizes, as the city panel lists them (#2045)', ()
     expect(badge?.turnsLeft).toBe(0);
     const view = buildGrandContestPanelView(state, 'player');
     expect(view?.turnsLeft).toBe(0);
+
+    const { state: prizeState } = withAward({ contestId: 'grand-exhibition', edition: 2, civId: 'player', medal: 'gold', champion: false }, 30);
+    const elimPrizeState = {
+      ...prizeState,
+      civilizations: {
+        ...prizeState.civilizations,
+        player: { ...prizeState.civilizations.player!, isEliminated: true },
+      },
+    };
+    expect(describeActiveGrandContestPrizes(elimPrizeState, 'player')).toEqual([]);
   });
 });

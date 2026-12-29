@@ -296,6 +296,17 @@ describe('event-chain-progression — financial-panic consequences (#990)', () =
     });
     const resolvedResult = tickEventChainByKind(state, nanEvalChain, new EventBus());
     expect(resolvedResult.record).toBeNull();
+
+    const pendingChain = chainAt(state, civId, {
+      stageId: 'onset',
+      pendingChoice: { stageId: 'onset', optionIds: ['bailout', 'austerity-reform', 'do-nothing'] },
+      pendingChoiceExpiresTurn: 50,
+    });
+    const nanTurnPending = tickEventChainByKind({ ...state, turn: Number.NaN }, pendingChain, new EventBus());
+    expect(nanTurnPending.record?.pendingChoice?.stageId).toBe('onset');
+
+    const nanExpiryPending = tickEventChainByKind(state, { ...pendingChain, pendingChoiceExpiresTurn: Number.NaN }, new EventBus());
+    expect(nanExpiryPending.record?.pendingChoice?.stageId).toBe('onset');
   });
 });
 

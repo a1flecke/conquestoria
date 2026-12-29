@@ -121,6 +121,7 @@ export function getExportableSurplus(
   supplierCivId: string,
   goodId: TradeGoodId,
 ): number {
+  if (state.civilizations[supplierCivId]?.isEliminated) return 0;
   const policy = policyFor(state, supplierCivId, goodId);
   return getExportableQuantity(
     getCivMaterialLedger(state, supplierCivId),
@@ -227,7 +228,7 @@ export function refreshMarketOffers(
   state: GameState,
   definitions: readonly TradeGoodDefinition[] = RESOURCE_BACKED_GOODS,
 ): GameState {
-  if (marketOf(state)?.turn === state.turn) return state;
+  if (!Number.isFinite(state.turn) || marketOf(state)?.turn === state.turn) return state;
   const previous = marketOf(state);
   const previousOffers = new Map((previous?.offers ?? []).map(offer => [offer.offerId, offer]));
   const offers: CommerceMarketOffer[] = [];

@@ -41,7 +41,7 @@ export function getProcurementRemaining(
   civId: string,
   order: Pick<ResourceProcurementOrder, 'goodId' | 'targetQuantity'>,
 ): number {
-  if (!Number.isFinite(order.targetQuantity)) return 0;
+  if (state.civilizations[civId]?.isEliminated || !Number.isFinite(order.targetQuantity) || order.targetQuantity <= 0) return 0;
   // Luxury service is coverage, not stock: buy one renewal only when the delivered window is close
   // enough to expire that a normal route round trip plus grace can still arrive in time.
   if (isLuxuryServiceGood(order.goodId)) {

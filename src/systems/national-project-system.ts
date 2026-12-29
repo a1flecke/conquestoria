@@ -133,6 +133,7 @@ export interface CivWideCityYieldBonus {
  * project's gold is income, not a city yield: `calculateCivEconomy` adds it once per civ.
  */
 export function getCivWideCityYieldBonus(state: GameState, civId: string): CivWideCityYieldBonus {
+  if (state.civilizations[civId]?.isEliminated) return { food: 0, production: 0 };
   const nationalProjects = getNationalProjectCivYieldBonus(state, civId);
   const contestPrizes = getGrandContestCivBonus(state, civId);
   return {

@@ -546,6 +546,12 @@ describe('Stampede recurrence', () => {
     const status = getStampedeStatusForViewer(nanActiveState, 'player');
     expect(status?.text).toContain('6 turns remain');
     expect(status?.text).not.toContain('NaN');
+
+    const nanTurnWarningState = { ...state, turn: Number.NaN, stampedes: undefined };
+    expect(startStampedeWarning(nanTurnWarningState, 'player', 'explorer')).toBe(nanTurnWarningState);
+
+    const nanTurnResolveState = { ...nanActiveState, turn: Number.NaN };
+    expect(resolveStampedeOutcome(nanTurnResolveState, 'player', 'defeated')).toBe(nanTurnResolveState);
   });
 });
 

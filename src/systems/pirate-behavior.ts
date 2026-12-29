@@ -193,7 +193,15 @@ function defends(state: GameState, defender: Unit, defenderType: UnitType, owner
 }
 
 export function isTransportEscorted(state: GameState, transport: Unit): boolean {
-  if (!isTransport(transport)) return false;
+  if (
+    !isTransport(transport)
+    || transport.transportId
+    || transport.airBase
+    || (typeof transport.health === 'number' && (!Number.isFinite(transport.health) || transport.health <= 0))
+    || state.civilizations[transport.owner]?.isEliminated
+  ) {
+    return false;
+  }
   return Object.values(state.units).some(candidate =>
     candidate.id !== transport.id
     && !candidate.transportId

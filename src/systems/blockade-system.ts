@@ -34,7 +34,7 @@ export interface MajorCivBlockade {
  * or `transportId` set) and every non-major-civ actor.
  */
 export function isCombatWarship(unit: Unit): boolean {
-  if (unit.transportId || !Number.isFinite(unit.health) || unit.health <= 0) return false;
+  if (unit.transportId || unit.airBase || !Number.isFinite(unit.health) || unit.health <= 0) return false;
   const definition = UNIT_DEFINITIONS[unit.type];
   return definition.domain === 'naval' && definition.strength > 0;
 }

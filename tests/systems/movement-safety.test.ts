@@ -78,5 +78,9 @@ describe('movement-safety', () => {
     owned(state.units, enemy.id).airBase = undefined;
     owned(state.civilizations, enemy.owner).isEliminated = true;
     expect(isThreatenedByVisibleHostiles(state, 'player', { q: 2, r: 1 })).toBe(false);
+
+    owned(state.civilizations, enemy.owner).isEliminated = false;
+    owned(state.civilizations, 'player').isEliminated = true;
+    expect(isThreatenedByVisibleHostiles(state, 'player', { q: 2, r: 1 })).toBe(false);
   });
 });
