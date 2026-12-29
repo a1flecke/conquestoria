@@ -396,7 +396,6 @@
         "src/systems/unit-low-level-move.ts",
         "src/systems/unit-modifier-system.ts",
         "src/systems/unit-movement-cost.ts",
-        "src/systems/unit-movement-explainer.ts",
         "src/systems/unit-movement-legality.ts",
         "src/systems/unit-movement-queries.ts",
         "src/systems/unit-movement-system.ts",

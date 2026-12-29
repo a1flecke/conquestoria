@@ -2,7 +2,7 @@
 paths:
   - "src/systems/unit-movement-system.ts"
   - "src/systems/unit-movement-validation.ts"
-  - "src/systems/unit-movement-explainer.ts"
+  - "src/application/view-models/unit-movement-explainer.ts"
   - "src/systems/unit-system.ts"
   - "src/systems/unit-low-level-move.ts"
   - "src/systems/unit-lifecycle.ts"
@@ -58,8 +58,7 @@ re-established for a different executor four times (#843, #845, #965, #970). Lon
 - Accepted residue: the range highlight is canonical legality and reflects hidden blockers (#998); `unreachable`
   answers terrain connectivity. Parity: `unit-movement-resolver-parity.test.ts`; viewer rule:
   `unit-movement-explainer.test.ts`.
-- Import the explainer from `@/systems/unit-movement-explainer` directly; re-exporting it via `unit-system` closes an
-  import cycle (`TRAINABLE_UNITS` undefined at load).
+- The explainer is a view model (`src/application/view-models/`): no system or domain file imports it.
 
 ## A unit that has acted does not walk
 

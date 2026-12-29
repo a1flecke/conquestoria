@@ -17,7 +17,7 @@ import { deepFreeze } from '@/kernel/published-state-freeze';
 import { collectGameStateViolations, formatGameStateViolations } from '@/engine/state-invariants';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
-import { getPlayerMovementRange } from '@/systems/unit-movement-explainer';
+import { getPlayerMovementRange } from '@/application/view-models/unit-movement-explainer';
 import { executeUnitMove } from '@/systems/unit-movement-system';
 import { assertRejectedByEveryExecutor } from './rejected-action-bypass';
 import { getBlockingMapEntityAt } from '@/systems/unit-movement-legality';

@@ -7,7 +7,7 @@ import {
   findZoneOfControlStop,
   getMovementBlockerReason,
   presentMovementRejectionForViewer,
-} from '@/systems/unit-movement-explainer';
+} from '@/application/view-models/unit-movement-explainer';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { hexKey } from '@/kernel/hex-utils';

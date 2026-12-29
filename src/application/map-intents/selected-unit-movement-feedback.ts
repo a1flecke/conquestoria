@@ -1,5 +1,5 @@
 import type { GameState, HexCoord } from '@/core/types';
-import { getMovementBlockerReason } from '@/systems/unit-movement-explainer';
+import { getMovementBlockerReason } from '@/application/view-models/unit-movement-explainer';
 import {
   getLandUnitWaterRecoveryTapMessage,
   type LandUnitWaterRecovery,

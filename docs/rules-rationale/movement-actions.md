@@ -79,11 +79,8 @@ which the knowledge projection leaves untouched. Parity is pinned by
 `tests/systems/unit-movement-resolver-parity.test.ts`; the viewer rule by the differential
 cases in `tests/systems/unit-movement-explainer.test.ts`.
 
-The explainer lives in its own module (**not** re-exported through the `unit-system` facade):
-`unit-movement-validation` → `unit-occupancy` → `air-operations-system` → the `unit-system`
-facade, so re-exporting the explainer there closes an import cycle that leaves
-`TRAINABLE_UNITS` / `BUILDINGS` undefined at load time. `src/adapters/input` and its tests import
-`getMovementBlockerReason` from `@/systems/unit-movement-explainer` directly.
+The explainer is a view model in `src/application/view-models/` (#2056): it decides what a player may be told,
+so no file in `src/systems` or `src/domain` imports it.
 
 ## (full) A unit that has acted does not walk
 

@@ -17,7 +17,7 @@ import { freezePublishedState } from '@/kernel/published-state-freeze';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { canonicalHash } from '@/kernel/canonical-serialization';
 import { resolveUnitMoveIntent } from '@/systems/unit-movement-system';
-import { explainMovementFailureForViewer } from '@/systems/unit-movement-explainer';
+import { explainMovementFailureForViewer } from '@/application/view-models/unit-movement-explainer';
 import { advanceJourney } from '@/systems/unit-journey';
 import { applyAutoExploreOrder } from '@/systems/auto-explore-system';
 import { walkNpcRoute } from '@/systems/npc-world-actions';

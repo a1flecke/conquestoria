@@ -2,9 +2,9 @@ import type { WorkingState } from '@/core/working-state';
 import type { GameState, HexCoord, HexTile, Unit } from '@/core/types';
 import { getVisibility, isUnitConcealedFrom } from '@/domain/visibility';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
-import { getZoneOfControlAt } from './zone-of-control-system';
-import { resolveUnitMoveIntent, type MovementRejection } from './unit-movement-validation';
-import { getMovementRangeDetails, type MovementBlockerReason, type MovementRangeDetails } from './unit-movement-queries';
+import { getZoneOfControlAt } from '@/systems/zone-of-control-system';
+import { resolveUnitMoveIntent, type MovementRejection } from '@/systems/unit-movement-validation';
+import { getMovementRangeDetails, type MovementBlockerReason, type MovementRangeDetails } from '@/systems/unit-movement-queries';
 
 /**
  * The range search includes assault taps and ignores the player's one-step exploration rule.
@@ -35,11 +35,8 @@ export function getPlayerMovementRange(
  * omniscient. It owns NO legality of its own: resolve → (if refused) re-resolve the SAME
  * canonical resolver over the viewer's knowledge → explain only from that.
  *
- * It lives in its own module rather than `unit-movement-queries.ts` because it depends on
- * `unit-movement-validation.ts`, whose transitive deps (`unit-occupancy` →
- * `air-operations-system` → the `unit-system` barrel) would form an import cycle if this were
- * re-exported through that barrel. The `src/adapters/input` call sites and its tests import it from
- * here directly.
+ * It is a view model, not a rule (#2056): it decides what a player may be told, so it sits above the
+ * rules it asks and nothing in `src/systems` or `src/domain` imports it.
  */
 
 const TOO_FAR: MovementBlockerReason = { code: 'unexplored', message: 'Too far away to spot.' };
@@ -49,7 +46,7 @@ const TOO_FAR: MovementBlockerReason = { code: 'unexplored', message: 'Too far a
  * cannot see — an unseen unit, a concealed unit, or an unseen Zone-of-Control source. The
  * refusal itself is unavoidable (legality is canonical); *what* and *where* are not revealed.
  */
-export const HIDDEN_OBSTACLE: MovementBlockerReason = {
+const HIDDEN_OBSTACLE: MovementBlockerReason = {
   code: 'hidden-obstacle',
   message: 'Something out of sight is in the way.',
 };
@@ -72,7 +69,7 @@ export const HIDDEN_OBSTACLE: MovementBlockerReason = {
  * Re-running the canonical resolver over this projection keeps ONE legality implementation;
  * this function only decides which facts the viewer is entitled to.
  */
-export function projectMovementKnowledgeForViewer(state: GameState, viewerId: string): GameState {
+function projectMovementKnowledgeForViewer(state: GameState, viewerId: string): GameState {
   const visibility = state.civilizations[viewerId]?.visibility;
   const visibilityAt = (coord: HexCoord) => (visibility ? getVisibility(visibility, coord) : 'unexplored');
   const explored = (coord: HexCoord) => visibilityAt(coord) !== 'unexplored';

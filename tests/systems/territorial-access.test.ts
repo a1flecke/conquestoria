@@ -31,7 +31,7 @@ import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
 import { findPath } from '@/systems/unit-pathfinding';
 import { chooseAutoExploreMove } from '@/systems/auto-explore-system';
 import { expectViewerSafety, expectHotSeatDifferential } from '../helpers/viewer-safety';
-import { explainMovementFailureForViewer, getMovementBlockerReason } from '@/systems/unit-movement-explainer';
+import { explainMovementFailureForViewer, getMovementBlockerReason } from '@/application/view-models/unit-movement-explainer';
 import {
   addUnit, asPlayer, makeTerritorialWorld, removeBoth, setVassal, setWar, signBoth,
   BOARD_HEIGHT, BOARD_WIDTH, type TerritorialWorld,

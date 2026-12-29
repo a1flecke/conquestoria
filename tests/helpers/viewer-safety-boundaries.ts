@@ -59,7 +59,9 @@ export const VIEWER_BOUNDARY_RULES: readonly RuleSpec[] = [
     rule: 'raw-movement-resolver',
     scope: PLAYER_FACING,
     pattern: /\b(resolveUnitMoveIntent|validateUnitMove)\b/,
-    allow: {},
+    allow: {
+      'src/application/view-models/unit-movement-explainer.ts': 'the viewer projection itself: it asks the resolver and re-words every refusal from what the viewer knows',
+    },
   },
   {
     rule: 'raw-battle-forecast',

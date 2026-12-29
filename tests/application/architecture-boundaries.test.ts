@@ -5,7 +5,7 @@ import { spawnSync as spawnProcess } from 'node:child_process';
 import { rawImportsOf } from './architecture/import-graph';
 import * as unitMovementSystem from '@/systems/unit-movement-system';
 import * as unitSystem from '@/systems/unit-system';
-import * as unitMovementExplainer from '@/systems/unit-movement-explainer';
+import * as unitMovementExplainer from '@/application/view-models/unit-movement-explainer';
 import * as crisisSystem from '@/systems/crisis-system';
 import * as cities from '@/domain/cities';
 import * as productionCost from '@/domain/production/production-cost.queries';
@@ -171,7 +171,6 @@ describe('#1010 — unit-system decomposition boundaries', () => {
     'unit-pathfinding',
     'unit-movement-validation',
     'unit-movement-queries',
-    'unit-movement-explainer',
     'unit-lifecycle',
     'unit-healing',
     'unit-order-state',
@@ -181,17 +180,14 @@ describe('#1010 — unit-system decomposition boundaries', () => {
 
   it('validation is leaf-ward: it imports no execution, barrel, or query module', () => {
     const validation = importsOf('unit-movement-validation.ts');
-    for (const forbidden of ['unit-system', 'unit-movement-system', 'unit-movement-queries', 'unit-movement-explainer']) {
+    for (const forbidden of ['unit-system', 'unit-movement-system', 'unit-movement-queries']) {
       expect(validation, `validation must not import ${forbidden}`).not.toContain(forbidden);
     }
   });
 
-  it('the tap explainer is NOT re-exported through the unit-system barrel (it would cycle)', () => {
-    // unit-movement-explainer → unit-movement-validation → unit-occupancy → air-operations-system
-    // → unit-system barrel. Re-exporting the explainer from the barrel closes that loop and
-    // leaves TRAINABLE_UNITS / BUILDINGS undefined at import time in downstream modules.
-    expect(importsOf('unit-system.ts')).not.toContain('unit-movement-explainer');
-    const explainer = importsOf('unit-movement-explainer.ts');
+  it('the tap explainer is a view model that asks the resolver: it holds no legality of its own', () => {
+    // The layer check keeps every system and domain file from importing it.
+    const explainer = importsOf('../application/view-models/unit-movement-explainer.ts');
     expect(explainer).not.toContain('unit-system');
     expect(explainer).toContain('unit-movement-validation');
   });
@@ -1002,7 +998,7 @@ describe('#871 — territorial access is one peer rule, consumed everywhere move
   it('no movement module re-derives access from treaties: only territorial-access reads open_borders', () => {
     for (const rel of [
       'systems/unit-movement-validation.ts', 'systems/unit-movement-queries.ts', 'systems/unit-pathfinding.ts',
-      'systems/unit-movement-cost.ts', 'systems/unit-movement-explainer.ts', 'systems/transport-system.ts',
+      'systems/unit-movement-cost.ts', 'application/view-models/unit-movement-explainer.ts', 'systems/transport-system.ts',
       'systems/airborne-system.ts', 'systems/auto-explore-system.ts', 'application/map-intents/selected-unit-tap-intent.ts',
     ]) {
       expect(readSrc(rel), `${rel} must not read treaty types itself`).not.toMatch(/open_borders|['"]alliance['"]/);
