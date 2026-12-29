@@ -1,8 +1,8 @@
+import { getFortificationTier } from '@/domain/resources';
 import type { GameState, Unit, UnitType } from '@/core/types';
 import { getLegendaryWonderDefinitions, type LegendaryWonderDefinition, type LegendaryWonderTacticalEffect } from '@/domain/production';
 import { getUnitRoleDefinition, UNIT_DEFINITIONS } from '@/domain/roster';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
-import { getFortificationTier } from '@/systems/fortification-system';
 
 export function getCompletedLegendaryWonderTacticalEffects(
   state: GameState,

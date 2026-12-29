@@ -3,7 +3,7 @@ import type { HexHighlight } from '@/application/view-models/hex-highlight';
 import { getAttackTargets, type AttackTarget } from '@/systems/attack-targeting';
 import { getVisibility } from '@/domain/visibility';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
-import { getAvailableWorkerActions, getFortificationPlacement, getKnownTileResourceForWorkerAction } from '@/domain/resources';
+import { getAvailableWorkerActions, getFortificationPlacement, getFortificationTier, getKnownTileResourceForWorkerAction } from '@/domain/resources';
 import { getPlayerMovementRange } from '@/systems/unit-movement-explainer';
 import {
   getLandUnitWaterRecovery,
@@ -14,7 +14,6 @@ import { canLoadUnitOntoTransport, getEmbarkedAssaultTargets } from '@/systems/t
 import { resolveCityInteraction } from '@/systems/city-interaction';
 import { getShoreSupplyCapability } from '@/systems/supply-participation';
 import { LAND_SUPPLY_RADII } from '@/systems/supply-sources';
-import { getFortificationTier } from '@/systems/fortification-system';
 import { mapHexesInRange } from '@/kernel/hex-utils';
 import { isCityCenterTile } from '@/domain/cities';
 

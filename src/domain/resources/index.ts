@@ -7,6 +7,7 @@ export {
 } from './civ-reserves.commands';
 export { countNativeSourcesByGood, getCivMaterialLedger } from './civ-reserves.queries';
 export { BUILDING_FUEL_DEMANDS } from './building-fuel.catalog';
+export { getFortificationTier } from './fortification-tier.queries';
 export { allocateFuelForRound, ensureFuelStartupAllowance, setFuelConservationPolicy } from './fuel.commands';
 export { getCityFuelDemands, getCityFuelStatus, getCivFuelDemandByGood, getFuelConservationPolicy, getFuelRunway } from './fuel.queries';
 export { placeLateResources } from './late-resource-placement.commands';

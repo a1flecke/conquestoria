@@ -34,7 +34,7 @@ export const TECH_AUDIT_ENTRIES: Record<string, TechAuditEntry> = {
   'diplomatic-networks': keep(3, 'Owned by espionage modifiers and crisis intelligence.', 3),
   'epidemic-control': keep(3, 'Owned by crisis-effects/crisis-progression.', 3),
   'trade-winds': keep(3, 'Owned by unit-production-completion (+1 naval movement).', 3),
-  'fortification-engineering': keep(3, 'Owned by fortification-system and combat-system.', 3),
+  'fortification-engineering': keep(3, 'Owned by fortification-tier.queries and combat-system.', 3),
   'courier-network': keep(3, 'Owned by getConnectedCityTechGold; conditional on road-connected cities.', 3),
   'counter-espionage': keep(3, 'Owned by espionage-modifier-definitions and counterintelligence.', 3),
   'colonial-railways': keep(3, 'Owned by getConnectedCityTechGold; same niche as courier-network and electric-telegraph (see repeated niche).', 3),

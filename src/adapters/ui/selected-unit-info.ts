@@ -36,6 +36,7 @@ import {
   getAvailableWorkerActions,
   getFortificationCapacity,
   getFortificationPlacement,
+  getFortificationTier,
   getImprovementDisplayName,
   getKnownTileResourceForWorkerAction,
   getWorkerActionLabel,
@@ -57,7 +58,6 @@ import { getPropagandistOffersForViewer, PROPAGANDIST_ACTION_DENIAL_MESSAGES } f
 import { getAirBaseCapacity, getAirBaseRoster } from '@/systems/air-operations-system';
 import { getPillagePreview } from '@/systems/pillage-system';
 import { getUnitRolePresentation } from '@/adapters/ui/unit-role-presentation';
-import { getFortificationTier } from '@/systems/fortification-system';
 import { isCrisisForceOwner } from '@/kernel/owner-kind';
 import { CRISIS_FORCE_PRESENTATION } from '@/systems/crisis-force-system';
 import { getHerdRoutePresentationForViewer } from '@/systems/stampede-route-system';
