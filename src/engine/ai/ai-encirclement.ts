@@ -28,7 +28,12 @@ export function getEncirclingRoute(
   const sides = new Set(mapNeighbors(state.map, target).map(hexKey));
   if (sides.has(hexKey(unit.position))) return null;
   const held = new Set(Object.values(state.units)
-    .filter(other => other.owner === unit.owner && other.id !== unit.id && !other.transportId && !other.airBase
+    .filter(other => other.owner === unit.owner
+      && other.id !== unit.id
+      && !other.transportId
+      && !other.airBase
+      && Number.isFinite(other.health)
+      && other.health > 0
       && sides.has(hexKey(other.position)))
     .map(other => hexKey(other.position)));
   if (held.size === 0) return null;

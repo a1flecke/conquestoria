@@ -115,14 +115,18 @@ export function cityPosts(context: BattleContext, held: ReadonlySet<string>, gua
   const { state, actorId, routing } = context;
   const civ = getMajorCiv(state.civilizations, actorId);
   const posts = new Map<string, Post>();
-  if (!civ) return posts;
+  if (!civ || civ.isEliminated) return posts;
   const threats = threatsOf(context);
   const threatened = getOwnedCities(state, actorId).flatMap(city => {
     const raiders = threats.arrivals(city.position).filter(foe => canUnitOccupyCity(foe) && getMajorCiv(state.civilizations, foe.owner));
     if (raiders.length === 0) return [];
-    const odds = raiders.map(foe => calculateCityAssaultStrengths(foe, city, civ.techState.completed, state.map,
-      { defenderBonus: getCityOwnerBonus(state, city) }).winProbability);
-    return [{ city, raiders: new Set(raiders.map(foe => foe.id)), risk: WALKS_IN * Math.max(...odds) * cityWorth(city) }];
+    const odds = raiders
+      .map(foe => calculateCityAssaultStrengths(foe, city, civ.techState.completed, state.map,
+        { defenderBonus: getCityOwnerBonus(state, city) }).winProbability)
+      .filter(Number.isFinite);
+    if (odds.length === 0) return [];
+    const risk = WALKS_IN * Math.max(...odds) * cityWorth(city);
+    return Number.isFinite(risk) ? [{ city, raiders: new Set(raiders.map(foe => foe.id)), risk }] : [];
   }).sort((left, right) => right.risk - left.risk || left.city.id.localeCompare(right.city.id));
 
   const soldiers = threatened.length > 0 ? soldiersOf(context) : [];

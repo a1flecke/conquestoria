@@ -19,17 +19,21 @@ export function migrateAutonomyNetwork(state: GameState): GameState {
   for (const civId of Object.keys(working.civilizations).sort()) {
     if (!isAutonomyActivated(working, civId)) continue;
     const sourceIds = Object.values(working.units)
-      .filter(unit => unit.owner === civId && unit.type === 'cyber_unit')
+      .filter(unit => unit.owner === civId
+        && unit.type === 'cyber_unit'
+        && Number.isFinite(unit.health)
+        && unit.health > 0)
       .map(unit => unit.id)
       .sort();
     for (const sourceUnitId of sourceIds) {
       const source = working.units[sourceUnitId];
       const owner = working.civilizations[civId];
-      if (!source || !owner) continue;
+      if (!source || !owner || owner.isEliminated) continue;
       const target = Object.values(working.cities)
         .filter(city => city.owner !== civId
           && working.civilizations[city.owner]
-          && owner.diplomacy.atWarWith.includes(city.owner)
+          && (owner.diplomacy.atWarWith.includes(city.owner)
+            || working.civilizations[city.owner]?.diplomacy.atWarWith.includes(civId) === true)
           && mapDistance(working.map, source.position, city.position) <= 1)
         .sort((left, right) => left.id.localeCompare(right.id))[0];
       if (!target) continue;

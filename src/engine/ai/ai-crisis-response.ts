@@ -67,7 +67,12 @@ export function getCrisisDispatchCandidates(state: GameState, civId: string): Cr
     );
     const visibleUnitsByPosition = new Map(
       Object.values(state.units)
-        .filter(unit => civ?.visibility && isVisible(civ.visibility, unit.position)
+        .filter(unit => !unit.transportId
+          && !unit.airBase
+          && Number.isFinite(unit.health)
+          && unit.health > 0
+          && civ?.visibility
+          && isVisible(civ.visibility, unit.position)
           && (unit.owner === civId || !isUnitConcealedFrom(state, unit, civId)))
         .map(unit => [hexKey(unit.position), unit]),
     );
@@ -76,7 +81,7 @@ export function getCrisisDispatchCandidates(state: GameState, civId: string): Cr
       // A crisis target is still an exact tactical target: AI may use only a herd
       // it currently sees, never a hidden force record or future route coordinate.
       const route = visibleRoutes.get(unitId);
-      if (!herd || !route || !civ?.visibility || !isVisible(civ.visibility, herd.position)
+      if (!herd || !Number.isFinite(herd.health) || herd.health <= 0 || !route || !civ?.visibility || !isVisible(civ.visibility, herd.position)
         || isUnitConcealedFrom(state, herd, civId)) continue;
       const routeEnd = route.steps[route.steps.length - 1] ?? herd.position;
       // straight-line: a closeness term in the crisis score, not a destination

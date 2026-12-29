@@ -166,6 +166,20 @@ describe('isUnitConcealedFrom', () => {
     const warrior = placeUnit(state, 'ai-1', 'warrior', { q: 5, r: 5 });
     expect(isUnitConcealedFrom(state, warrior, 'player')).toBe(false);
   });
+
+  it('keeps a forest-guardian unit concealed from adjacent dead or embarked viewer units', () => {
+    const state = setup();
+    owned(state.civilizations, 'ai-1').civType = 'lothlorien';
+    fixtureValue(owned(state, 'map').tiles[hexKey({ q: 5, r: 5 })]).terrain = 'forest';
+    setTerrain(state, { q: 6, r: 5 }, 'plains');
+    const ranger = placeUnit(state, 'ai-1', 'warrior', { q: 5, r: 5 });
+    const deadViewer = placeUnit(state, 'player', 'warrior', { q: 6, r: 5 });
+    deadViewer.health = 0;
+    const embarkedViewer = placeUnit(state, 'player', 'warrior', { q: 6, r: 5 });
+    embarkedViewer.transportId = 'ship-1';
+
+    expect(isUnitConcealedFrom(state, ranger, 'player')).toBe(true);
+  });
 });
 
 describe('destroyer and autonomous_frigate detection range', () => {

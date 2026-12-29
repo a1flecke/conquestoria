@@ -59,4 +59,11 @@ describe('the enemies a civilization knows of (#2308)', () => {
     hide(peace, '4,5');
     expect(rememberedFoes(peace, ME, [memory], [])).toEqual([]);
   });
+
+  it('ignores dead units in seenFoes and bystanderOn', async () => {
+    const { bystanderOn } = await import('@/engine/ai/ai-known-foes');
+    const state = board([MINE, { ...FOE, health: 0 }]);
+    expect(seenFoes(state, ME)).toEqual([]);
+    expect(bystanderOn(state, ME, at(4, 5))).toBe(false);
+  });
 });

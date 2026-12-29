@@ -92,12 +92,14 @@ export function baseForward(
   const rangeOf = (unit: Unit): number => operationOf(unit)?.operationalRange ?? 0;
   const idle = (): Unit[] => aircraftFor(turn.state, civId, held, 'strike').filter(unit => !turn.unitIds.has(unit.id) && away(unit.position) > rangeOf(unit));
 
-  for (const id of new Set(idle().flatMap(unit => (unit.airBase?.kind === 'carrier' ? [unit.airBase.unitId] : [])))) {
+  for (const id of [...new Set(idle().flatMap(unit => (unit.airBase?.kind === 'carrier' ? [unit.airBase.unitId] : [])))].sort()) {
     const carrier = entryOf(turn.state.units, id);
-    if (!carrier || held.has(id) || turn.unitIds.has(id) || carrier.hasActed || carrier.movementPointsLeft <= 0) continue;
+    if (!carrier || !Number.isFinite(carrier.health) || carrier.health <= 0 || held.has(id) || turn.unitIds.has(id) || carrier.hasActed || carrier.movementPointsLeft <= 0) continue;
     const context = contextFor(turn.state);
     const known = getKnownPathMap(turn.state, civId, context.routing);
-    const range = Math.min(...idle().filter(unit => unit.airBase?.kind === 'carrier' && unit.airBase.unitId === id).map(rangeOf));
+    const ranges = idle().filter(unit => unit.airBase?.kind === 'carrier' && unit.airBase.unitId === id).map(rangeOf);
+    if (ranges.length === 0) continue;
+    const range = Math.min(...ranges);
     const sea = sailingSteps(known, carrier.type, [carrier.position]);
     const stations = goals.flatMap(goal => mapHexesInRange(map, goal, range)).filter(hex => sea.has(hexKey(hex)));
     const steps = sailingSteps(known, carrier.type, stations);

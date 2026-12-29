@@ -79,6 +79,17 @@ describe('foreign-city-entry-flow', () => {
     expect(fixtureValue(result.state.civilizations['ai-1']).diplomacy.atWarWith).toEqual(['player']);
     expect(warDeclared).not.toHaveBeenCalled();
   });
+
+  it('recognizes symmetric atWarWith when only the defender lists the attacker', () => {
+    const state = makeForeignCityEntryState();
+    ownedDiplomacy(owned(state.civilizations, 'ai-1')).atWarWith = ['player'];
+    const bus = new EventBus();
+    const warDeclared = vi.fn();
+    bus.on('diplomacy:war-declared', warDeclared);
+
+    beginConfirmedForeignCityEntry(state, 'unit-1', 'athens', bus);
+    expect(warDeclared).not.toHaveBeenCalled();
+  });
 });
 
 

@@ -104,7 +104,14 @@ export function isFoundingSiteExposed(
   if (!isStruckBy(state, strikers, site)) return false;
   const key = hexKey(site);
   return !Object.values(state.units).some(unit => {
-    if (unit.owner !== civId || unit.transportId || hexKey(unit.position) !== key) return false;
+    if (
+      unit.owner !== civId
+      || unit.transportId
+      || unit.airBase
+      || !Number.isFinite(unit.health)
+      || unit.health <= 0
+      || hexKey(unit.position) !== key
+    ) return false;
     const definition = UNIT_DEFINITIONS[unit.type];
     return definition.strength > 0 && (definition.domain ?? 'land') === 'land' && hasAICombatRole(unit.type);
   });

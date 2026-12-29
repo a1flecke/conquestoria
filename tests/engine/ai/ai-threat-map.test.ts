@@ -156,4 +156,14 @@ describe('threat map (#2307)', () => {
     expect(field(state).shield(at(6, 5), mine(state))?.id).toBe('strong');
     expect(field(state).shield(at(5, 5), mine(state))).toBeUndefined();
   });
+
+  it('ignores dead enemies and dead friendly supporters', () => {
+    const state = board([
+      piece('mine', 'warrior', ME, at(5, 5)),
+      piece('dead-foe', 'swordsman', 'player', at(4, 5), 0),
+      piece('dead-friend', 'archer', ME, at(6, 5), 0),
+    ]);
+    expect(danger(state, at(5, 5)).damage).toBe(0);
+    expect(field(state).supporters(at(5, 5), mine(state))).toBe(0);
+  });
 });

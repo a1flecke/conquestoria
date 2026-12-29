@@ -450,7 +450,11 @@ export function getEspionagePanelData(state: GameState): EspionagePanelData {
     currentTurn: state.turn,
     tracedIncidents: Object.values(civEsp.attributedIncidents ?? {})
       .filter(incident => incident.tracedTurn !== undefined)
-      .sort((a, b) => b.landedTurn - a.landedTurn || a.id.localeCompare(b.id))
+      .sort((a, b) => {
+        const aTurn = Number.isFinite(a.landedTurn) ? a.landedTurn : -Number.MAX_VALUE;
+        const bTurn = Number.isFinite(b.landedTurn) ? b.landedTurn : -Number.MAX_VALUE;
+        return bTurn - aTurn || a.id.localeCompare(b.id);
+      })
       .map(incident => {
         const used = incident.usedTurn !== undefined;
         const denial = used ? null : getGoPublicDenial(state, state.currentPlayer, incident.id);

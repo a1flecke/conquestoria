@@ -18,7 +18,7 @@ export function observedInterceptThreat(
 ): 'strike-aircraft' | 'unit' | null {
   let threat: 'unit' | null = null;
   for (const candidate of Object.values(state.units)) {
-    if (candidate.owner === actorId) continue;
+    if (candidate.owner === actorId || candidate.transportId || !Number.isFinite(candidate.health) || candidate.health <= 0) continue;
     const distance = mapDistance(state.map, candidate.position, position);
     const strikeReach = candidate.airBase && UNIT_DEFINITIONS[candidate.type].airOperation?.missions.includes('strike')
       ? UNIT_DEFINITIONS[candidate.type].airOperation?.operationalRange ?? 0

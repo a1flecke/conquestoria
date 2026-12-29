@@ -70,6 +70,8 @@ describe('isFoundingSiteExposed (#2133)', () => {
     state.units[guard.id] = guard;
     owned(state.civilizations, 'ai-1').units.push(guard.id);
     expect(isFoundingSiteExposed(declareMajorWar(state, 'ai-1', 'player'), 'ai-1', site)).toBe(false);
+    state.units[guard.id] = { ...guard, health: 0 };
+    expect(isFoundingSiteExposed(declareMajorWar(state, 'ai-1', 'player'), 'ai-1', site)).toBe(true);
   });
 
   // #2298: lh-standard-small ai-2, rounds 263-271. An enemy archer stood still within reach of the site, in sight from the

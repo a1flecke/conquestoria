@@ -13,6 +13,7 @@ import { selectDefenderForAttack } from '@/systems/combat-defense-strength';
 export function visibleUnitEntriesAtKey(state: GameState, key: string): Array<[string, Unit]> {
   const entries: Array<[string, Unit]> = [];
   for (const unit of Object.values(state.units)) {
+    if (!Number.isFinite(unit.health) || unit.health <= 0) continue;
     if (hexKey(unit.position) !== key) continue;
     const observed = getObservedUnitForViewer(state, state.currentPlayer, unit);
     if (observed) entries.push([unit.id, observed]);

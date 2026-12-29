@@ -387,7 +387,10 @@ export function carrierCompositionScore(
   const definition = UNIT_DEFINITIONS[unit.type];
   if (!definition.airOperation?.carrierEligible) return 0;
   const openCarriers = Object.values(state.units)
-    .filter(candidate => candidate.owner === civId && UNIT_DEFINITIONS[candidate.type].carrierDeckCapacity !== undefined)
+    .filter(candidate => candidate.owner === civId
+      && Number.isFinite(candidate.health)
+      && candidate.health > 0
+      && UNIT_DEFINITIONS[candidate.type].carrierDeckCapacity !== undefined)
     .map(carrier => ({
       roster: getAirBaseRoster(state, { kind: 'carrier', unitId: carrier.id }),
       capacity: UNIT_DEFINITIONS[carrier.type].carrierDeckCapacity ?? 0,
@@ -469,16 +472,17 @@ function computeCityFoundationalScienceBonus(
 ): number {
   const civ = state.civilizations[civId];
   const [capitalId] = civ?.cities ?? [];
-  if (!civ || capitalId !== cityId || !cityIsSafe) return 0;
+  if (!civ || civ.isEliminated || capitalId !== cityId || !cityIsSafe) return 0;
   const city = state.cities[cityId];
   if (!city) return 0;
   if (city.buildings.some(isPermanentScienceBuilding)) return 0;
-  if (availableTechs.length === 0) return 0;
+  const finiteTechs = availableTechs.filter(tech => Number.isFinite(tech.cost));
+  if (finiteTechs.length === 0) return 0;
   const currentTech = civ.techState.currentResearch
-    ? availableTechs.find(tech => tech.id === civ.techState.currentResearch)
+    ? finiteTechs.find(tech => tech.id === civ.techState.currentResearch)
     : undefined;
-  const targetTechCost = currentTech?.cost ?? Math.min(...availableTechs.map(tech => tech.cost));
-  const totalCityScience = Object.values(cityScience).reduce((sum, science) => sum + science, 0);
+  const targetTechCost = currentTech?.cost ?? Math.min(...finiteTechs.map(tech => tech.cost));
+  const totalCityScience = Object.values(cityScience).reduce((sum, science) => sum + (Number.isFinite(science) ? science : 0), 0);
   if (targetTechCost / Math.max(1, totalCityScience) < FOUNDATIONAL_SCIENCE_MIN_TECH_TURNS) return 0;
   return FOUNDATIONAL_SCIENCE_CAPITAL_BONUS;
 }

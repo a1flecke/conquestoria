@@ -99,14 +99,25 @@ describe('#1505 MR08 — the shared resource-source rule', () => {
 
   it('denies an occupied completed source', () => {
     const state = makeState({ outpost: false });
-    state.units.raider = {
+    const baseRaider = {
       id: 'raider', type: 'warrior', owner: 'barbarian', position: { q: 3, r: 2 }, health: 100,
       movementPointsLeft: 2, hasActed: false, hasMoved: false, isResting: false, experience: 0,
-    } as never;
+    };
+    state.units.raider = baseRaider as never;
 
     expect(getResourceSourceKindAt(state, 'alpha', { q: 3, r: 2 }, iron(), {
       cityCenter: false, allowCityCenter: false,
     })).toBeNull();
+
+    state.units.raider = { ...baseRaider, health: 0 } as never;
+    expect(getResourceSourceKindAt(state, 'alpha', { q: 3, r: 2 }, iron(), {
+      cityCenter: false, allowCityCenter: false,
+    })).toBe('city-improvement');
+
+    state.units.raider = { ...baseRaider, health: 100, airBase: { kind: 'city', cityId: 'c1' } } as never;
+    expect(getResourceSourceKindAt(state, 'alpha', { q: 3, r: 2 }, iron(), {
+      cityCenter: false, allowCityCenter: false,
+    })).toBe('city-improvement');
   });
 
   it('counts a completed resource outpost as a physical source', () => {

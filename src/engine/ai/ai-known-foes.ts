@@ -13,7 +13,7 @@ import { observedDefender } from './ai-tactics-prediction';
 /** The hostile units on the map that `actorId` sees now and may fight. */
 export function seenFoes(state: GameState, actorId: string): Unit[] {
   return Object.values(state.units).flatMap(unit => {
-    if (unit.owner === actorId || unit.transportId || unit.airBase) return [];
+    if (unit.owner === actorId || unit.transportId || unit.airBase || !Number.isFinite(unit.health) || unit.health <= 0) return [];
     const seen = observedDefender(state, actorId, unit.id);
     return seen && isAIHostileUnit(state, actorId, seen) ? [seen] : [];
   });
@@ -25,7 +25,7 @@ export function seenFoes(state: GameState, actorId: string): Unit[] {
  */
 export function bystanderOn(state: GameState, actorId: string, hex: HexCoord): boolean {
   return Object.values(state.units).some(unit => {
-    if (unit.position.q !== hex.q || unit.position.r !== hex.r || unit.transportId || unit.airBase) return false;
+    if (unit.position.q !== hex.q || unit.position.r !== hex.r || unit.transportId || unit.airBase || !Number.isFinite(unit.health) || unit.health <= 0) return false;
     if (unit.owner === actorId) return true;
     const seen = observedDefender(state, actorId, unit.id);
     return seen !== undefined && !isAIHostileUnit(state, actorId, seen);

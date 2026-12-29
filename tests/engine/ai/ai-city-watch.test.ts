@@ -172,4 +172,10 @@ describe('who keeps a city while the army is away (#2308)', () => {
     const wall = { tiles: Object.fromEntries(Array.from({ length: 10 }, (_, r) => [`7,${r}`, { terrain: 'coast' as const }])) };
     expect(stop(at(8, 5), wall)).toBeUndefined();
   });
+
+  it('returns no posts when the actor civilization is eliminated', () => {
+    const state = board([piece('guard', 'swordsman', ME, HOME), piece('raider', 'swordsman', 'player', NEAR)]);
+    state.civilizations[ME] = { ...fixtureValue(state.civilizations[ME]), isEliminated: true };
+    expect([...postsOn(state).keys()]).toEqual([]);
+  });
 });

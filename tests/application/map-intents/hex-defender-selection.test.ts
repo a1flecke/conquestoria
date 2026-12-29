@@ -63,6 +63,17 @@ describe('visibleUnitEntriesAtKey / visibleHostileUnitEntriesAtKey', () => {
 
     expect(entries.some(([id]) => id === sub.id)).toBe(true);
   });
+
+  it('excludes dead and non-finite-health units at the key', () => {
+    const state = setup();
+    state.currentPlayer = 'player';
+    setTerrain(state, { q: 0, r: 0 }, 'plains');
+    const dead = placeUnit(state, 'player', 'warrior', { q: 0, r: 0 });
+    state.units[dead.id] = { ...dead, health: 0 };
+
+    const entries = visibleUnitEntriesAtKey(state, hexKey(dead.position));
+    expect(entries.some(([id]) => id === dead.id)).toBe(false);
+  });
 });
 
 describe('selectDefenderEntryAtKey', () => {

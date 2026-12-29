@@ -69,6 +69,8 @@ function createRelevantOwnerPredicate(
   return (ownerId: string) =>
     contactedSet.has(ownerId)
     || actor.diplomacy.atWarWith.includes(ownerId)
+    || state.civilizations[ownerId]?.diplomacy.atWarWith.includes(actorId) === true
+    || state.minorCivs[ownerId]?.diplomacy.atWarWith.includes(actorId) === true
     || isAIHostileOwner(state, actorId, ownerId)
     || huntFoeOwners.has(ownerId);
 }

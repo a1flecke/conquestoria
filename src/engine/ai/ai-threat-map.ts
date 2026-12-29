@@ -78,7 +78,7 @@ function seenThreats(state: GameState, actorId: string): Threat[] {
   const visibility = state.civilizations[actorId]?.visibility;
   const hasFog = hasExploredVisibility(state, actorId);
   return Object.values(state.units).flatMap(unit => {
-    if (unit.owner === actorId || unit.transportId || unit.airBase) return [];
+    if (unit.owner === actorId || unit.transportId || unit.airBase || !Number.isFinite(unit.health) || unit.health <= 0) return [];
     if (hasFog && getVisibility(visibility, unit.position) !== 'visible') return [];
     if (isUnitConcealedFrom(state, unit, actorId)) return [];
     const seen = projectUnitForPlayer(unit, state, actorId);
@@ -133,7 +133,7 @@ export function createThreatMap(
     if (units) return units;
     units = { ids: new Map(), fighters: [] };
     for (const unit of Object.values(state.units)) {
-      if (unit.owner !== actorId || unit.transportId || unit.airBase) continue;
+      if (unit.owner !== actorId || unit.transportId || unit.airBase || !Number.isFinite(unit.health) || unit.health <= 0) continue;
       const key = hexKey(unit.position);
       units.ids.set(key, [...(units.ids.get(key) ?? []), unit.id]);
       if (hasAICombatRole(unit.type)) units.fighters.push(unit);
