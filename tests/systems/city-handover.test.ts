@@ -9,7 +9,8 @@ import type { Spy } from '@/core/types';
 import { handOverCity } from '@/systems/city-handover';
 import { foundCity } from '@/systems/city-system';
 import { createSpyFromUnit } from '@/systems/espionage-spy-lifecycle';
-import { resolveMajorCityCapture } from '@/systems/city-capture-system';
+import { resolveMajorCityCapture, transferCapturedCityOwnership } from '@/systems/city-capture-system';
+import { canToggleGovernor, isCityGoverned } from '@/systems/governor-system';
 import { assertNationalProjectUniqueness } from '@/engine/state-invariants/relationship-invariants';
 
 function worldWithCity(): { state: WorkingState; cityId: string } {
@@ -61,6 +62,26 @@ describe('handOverCity (#1934)', () => {
     const { state, cityId } = worldWithCity();
     plantSpy(state, 'player', 'spy-idle', cityId, 'idle');
     expect(handOverCity(state, cityId, 'player')).toBe(state);
+  });
+
+  it('ends the governor assignment and lock when a city is captured and later recovered', () => {
+    const { state, cityId } = worldWithCity();
+    const defender = owned(state.civilizations, 'ai-1');
+    defender.governorAssignments = { [cityId]: true, 'other-city': true };
+    defender.governorAssignmentChangedTurn = { [cityId]: state.turn, 'other-city': state.turn };
+    owned(state.civilizations, 'player').governorAssignments = { [cityId]: true };
+
+    const occupied = resolveMajorCityCapture(state, cityId, 'player', 'occupy', state.turn).state;
+    expect.soft(isCityGoverned(occupied, cityId)).toBe(false);
+    expect.soft(occupied.civilizations['ai-1']?.governorAssignments).toEqual({ 'other-city': true });
+    expect.soft(occupied.civilizations['ai-1']?.governorAssignmentChangedTurn).toEqual({ 'other-city': state.turn });
+
+    const restored = transferCapturedCityOwnership(occupied, cityId, 'ai-1', state.turn);
+
+    expect(restored.cities[cityId]?.owner).toBe('ai-1');
+    expect.soft(isCityGoverned(restored, cityId)).toBe(false);
+    expect(canToggleGovernor(restored, 'ai-1', cityId)).toBe(true);
+    expect(state.civilizations['ai-1']?.governorAssignments?.[cityId]).toBe(true);
   });
 
   describe('a one-per-empire project in the queue that came with the city', () => {

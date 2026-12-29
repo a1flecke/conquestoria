@@ -2,7 +2,7 @@ import type { Result } from '@/kernel/result';
 import { autonomyForCivilizations } from '@/core/autonomy-state';
 import { requireIndex } from '@/kernel/record-entry';
 import type { BreakawayMetadata, Civilization, GameState } from '@/core/types';
-import { handOverCity } from './city-handover';
+import { clearCityGovernorRecords, handOverCity } from './city-handover';
 import { EventBus } from '@/kernel/event-bus';
 import { isAtWar, requireMajorCiv, withCity, withMajorCiv } from '@/domain/civs';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
@@ -416,7 +416,10 @@ function reunifyBreakaway(
   // (Diplomacy Lifecycle). That is exactly the elimination teardown; the breakaway now holds
   // nothing, so it removes nothing else. Its record is then dropped, as reabsorption always did,
   // and no elimination is announced: a reabsorption is not a defeat.
-  const funded = transferredCityIds.reduce((acc, id) => beginCityMaterialOccurrence(acc, id), nextState);
+  const funded = transferredCityIds.reduce(
+    (acc, id) => beginCityMaterialOccurrence(clearCityGovernorRecords(acc, id), id),
+    nextState,
+  );
   const tornDown = eliminateCivilization(funded, breakawayId, ownerId).state;
   const { [breakawayId]: _reabsorbed, ...remainingCivilizations } = tornDown.civilizations;
   // The cities and units changed hands where they stood: anything now on a tile it may not hold (another civ's unit
@@ -468,7 +471,7 @@ export function reconquerBreakawayCity(
     }
   }
 
-  return {
+  return clearCityGovernorRecords({
     ...withCity(state, updatedCity),
     map: {
       ...state.map,
@@ -485,5 +488,5 @@ export function reconquerBreakawayCity(
         cities: breakaway.cities.filter(id => id !== cityId),
       },
     },
-  };
+  }, cityId);
 }

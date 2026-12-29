@@ -1,6 +1,7 @@
 import type { GameState } from '@/core/types';
 import type { EventBus } from '@/kernel/event-bus';
 import { resolveAirBaseLoss } from './air-base-loss';
+import { clearCityGovernorRecords } from './city-handover';
 import { releaseCityMaterialCommitment } from '@/domain/production';
 import { handleCityLeftCiv } from './crisis-lifecycle';
 import { handleCityLeftForEventChains } from './event-chain-lifecycle';
@@ -36,7 +37,8 @@ export function removeDestroyedCity(state: GameState, cityId: string, bus?: Even
 }
 
 function releaseCityRecords(state: GameState, cityId: string): GameState {
-  let next = recallSpiesFromRemovedCity(removeNationalProjectsHostedBy(releaseCityMaterialCommitment(state, cityId), cityId), cityId);
+  const released = removeNationalProjectsHostedBy(releaseCityMaterialCommitment(state, cityId), cityId);
+  let next = clearCityGovernorRecords(recallSpiesFromRemovedCity(released, cityId), cityId);
   if (next.cityFaith?.[cityId]) {
     const { [cityId]: _faith, ...cityFaith } = next.cityFaith;
     next = { ...next, cityFaith };

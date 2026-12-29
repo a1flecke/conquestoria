@@ -121,10 +121,7 @@ export function getGovernanceLoad(state: GameState, civId: string): GovernanceLo
     policyTotal += policy.loadCost;
   }
 
-  // #928: a governor assignment for a city this civ no longer owns (captured,
-  // razed) is inert -- filtered out here rather than scrubbed on capture, so
-  // the former owner's capacity frees up automatically and the captor never
-  // inherits it, with no city-capture-system.ts teardown code needed.
+  // Count only current ownership. Earlier saves can still hold assignments that predate city handover cleanup.
   const byGovernor: Record<string, number> = {};
   let governorTotal = 0;
   for (const cityId of Object.keys(civ.governorAssignments ?? {})) {
