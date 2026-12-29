@@ -88,7 +88,7 @@ describe('corpus action-family coverage (#1985)', () => {
   it('classifies every action family of docs/action-contract-inventory.md', () => {
     expect(corpusFamilyCoverageProblems(readInventoryFamilies())).toEqual([]);
     expect(Object.keys(CORPUS_FAMILY_COVERAGE).filter(key => 'deferred' in fixtureValue(CORPUS_FAMILY_COVERAGE[key])))
-      .toEqual(['Authored freight investment']);
+      .toEqual(['Worker improvement replacement', 'Authored freight investment']);
     for (const family of ['Rest order', 'Tribute demand', 'War declaration / peace / settlement',
       ...automationFamilies, 'Air strike', 'Air recon / patrol / intercept stance / rebase',
       'Grand Contest donation', 'Great General abilities', 'Paradrop', 'Air assault',
