@@ -14,7 +14,8 @@ The raw logs contain native stacks. Main actually reports the dark-ocean art
 test; the PR reports desert. Both fail at `browser.newContext`, after the previous
 test's six canvas readbacks. This is not an art assertion failure.
 
-Both use Playwright 1.61.0 and Chrome Headless Shell 149.0.7827.55, revision 1228.
+Both use Playwright 1.61.0 and Chrome Headless Shell 149.0.7827.55, revision 1228. The project has since moved to
+Playwright 1.63.0 (Chromium 159, revision 1243); this analysis is of the version that crashed.
 The launch already includes `--disable-dev-shm-usage`. The exact Linux executable
 was downloaded from the same [Playwright CDN archive](https://cdn.playwright.dev/builds/cft/149.0.7827.55/linux64/chrome-headless-shell-linux64.zip).
 Its GNU build ID is `c97a9c1daed9622d2d0f626ce0e85170e6e105f2`.

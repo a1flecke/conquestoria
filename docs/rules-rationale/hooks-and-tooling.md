@@ -837,8 +837,8 @@ is only installed transitively does not count. `@axe-core/playwright` declared `
 `yarn install` reported `YN0002`/`YN0086` and the macOS run task echoed it on every build.
 
 Declare such a peer in `devDependencies` **pinned to the exact version the requesting toolchain
-already installed** (`playwright-core: "1.61.0"` alongside `@playwright/test`, whose `playwright`
-depends on `playwright-core` at an exact version). A range such as `^1.59.1` resolves to the newest
+already installed** (`playwright-core: "1.63.0"` alongside `@playwright/test`, whose `playwright`
+depends on `playwright-core` at an exact version). A range such as `^1.63.0` resolves to the newest
 matching release and adds a second 13 MiB copy of `playwright-core` next to the one Playwright
 actually uses. When `@playwright/test` is bumped, move the pin with it in the same change.
 
