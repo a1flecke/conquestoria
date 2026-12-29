@@ -10,7 +10,7 @@ import { handleFriendlyUnitStackTap } from '@/application/map-intents/unit-stack
 import { usePropagandistAction } from '@/systems/propagandist-system';
 import { canInspectCityForViewer } from '@/domain/visibility';
 import { fortifyUnitInState, unfortifyUnitInState } from '@/systems/unit-lifecycle-system';
-import { getPillagePreview, applyPillageToState, PILLAGE_BLOCKER_MESSAGES } from '@/systems/pillage-system';
+import { getPlayerPillageOffer, PILLAGE_BLOCKER_MESSAGES } from '@/systems/pillage-system';
 import { formatImprovementYieldLabel, getImprovementDisplayName, type OutpostFoundingDenial } from '@/domain/resources';
 import { evaluateUnitUpgrade } from '@/systems/unit-upgrade-system';
 import { performEstablishOutpost } from '@/systems/worker-action-system';
@@ -71,13 +71,9 @@ export function createUnitActionCommands(
       core.selectUnit(uid);
     },
     onPillage: uid => {
-      const state = session.getState();
-      const offer = getPillagePreview(state, uid);
-      if (!offer.ok || offer.unit.owner !== state.currentPlayer) return;
+      const offer = getPlayerPillageOffer(session.getState(), uid);
+      if (!offer.ok) return;
       const { gold: goldPreview, improvement } = offer;
-      const openingViewerId = state.currentPlayer;
-      const openingTurn = state.turn;
-      const openingPlaythroughId = state.playthroughId;
       const targetLabel = improvement ? getImprovementDisplayName(improvement) : 'the road';
       const warWarning = !offer.requiresWar
         ? ''
@@ -87,23 +83,13 @@ export function createUnitActionCommands(
         : `Pillage ${targetLabel}?\n\nUnit heals +25 HP.`) + warWarning;
       if (!window.confirm(preview)) return;
 
-      const liveState = session.getState();
-      if (
-        liveState.currentPlayer !== openingViewerId
-        || liveState.turn !== openingTurn
-        || liveState.playthroughId !== openingPlaythroughId
-      ) {
-        return;
-      }
-      const liveOffer = getPillagePreview(liveState, uid);
-      if (!liveOffer.ok || liveOffer.unit.owner !== liveState.currentPlayer) return;
+      const target = offer.getWarTarget(session.getState());
+      if (!target.ok) return;
+      if (target.warTarget) deps.ensurePlayerWarState(target.warTarget);
 
-      if (liveOffer.requiresWar && liveOffer.tile.owner) {
-        deps.ensurePlayerWarState(liveOffer.tile.owner);
-      }
-
-      const result = applyPillageToState(session.getState(), uid);
+      const result = offer.execute(session.getState());
       if (!result.ok) {
+        if (result.reason === 'confirmation-changed') return;
         // #1755: a refusal is typed and explained, never a silent no-op (the war may be impossible, e.g. a vassal).
         deps.showNotification(PILLAGE_BLOCKER_MESSAGES[result.reason ?? 'nothing-to-pillage'], 'warning');
         return;

@@ -1,16 +1,17 @@
 import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 import { createUnit } from '@/systems/unit-lifecycle';
 import {
   applyPillageToState,
   canPillageTile,
   getPillageGoldReward,
+  getPlayerPillageOffer,
   GOLD_PER_PILLAGE_BUILD_TURN,
   isPillageWarSatisfied,
   PILLAGE_BLOCKER_MESSAGES,
 } from '@/systems/pillage-system';
-import type { HexTile } from '@/core/types';
+import type { GameState, HexTile } from '@/core/types';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
@@ -107,6 +108,24 @@ describe('pillage-system', () => {
     it('is false for a missing tile', () => {
       expect(canPillageTile(undefined, 'player')).toBe(false);
     });
+  });
+
+  it('refuses a new war requirement under a confirmation issued during war', () => {
+    type Execute = Extract<ReturnType<typeof getPlayerPillageOffer>, { ok: true }>['execute'];
+    expectTypeOf<[GameState, string]>().not.toExtend<Parameters<Execute>>();
+
+    const state = makePillageState();
+    const offer = getPlayerPillageOffer(state, 'raider');
+    if (!offer.ok) throw new Error(offer.reason);
+    expect(offer.requiresWar).toBe(false);
+
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [];
+    ownedDiplomacy(owned(state.civilizations, 'ai-1')).atWarWith = [];
+
+    expect(offer.getWarTarget(state)).toEqual({ ok: false, reason: 'confirmation-changed' });
+    const result = offer.execute(state);
+    expect(result).toMatchObject({ ok: false, reason: 'confirmation-changed', events: [] });
+    expect(result.state).toBe(state);
   });
 
   describe('applyPillageToState', () => {
