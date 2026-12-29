@@ -141,6 +141,15 @@ describe('#987 governance presentation', () => {
       const presentation = getGovernancePresentation({ ...state, turn: Number.NaN }, 'player');
       expect(presentation.policies.find(p => p.id === 'free-trade-charter')!.lockedUntilTurn).toBeNull();
       expect(presentation.governorCities.find(c => c.cityId === 'city-1')!.lockedUntilTurn).toBeNull();
+
+      const elimState = {
+        ...state,
+        civilizations: {
+          ...state.civilizations,
+          player: { ...state.civilizations.player!, isEliminated: true },
+        },
+      };
+      expect(getGovernancePresentation(elimState, 'player').governorCities).toEqual([]);
     });
   });
 });

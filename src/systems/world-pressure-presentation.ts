@@ -59,7 +59,7 @@ export function getWorldPressurePresentationForViewer(
 ): WorldPressurePresentation {
   const flags = resolveWorldPressureFlags(state.settings);
   const viewer = state.civilizations[viewerCivId];
-  if (!viewer) return EMPTY_PRESENTATION;
+  if (!viewer || viewer.isEliminated) return EMPTY_PRESENTATION;
   const ownStampedeStatus = getStampedeStatusForViewer(state, viewerCivId)?.text;
   const ownRogueElephantHostStatus = getRogueElephantHostStatusForViewer(state, viewerCivId)?.text;
   if (!flags.aiPressureVisibility) {
@@ -77,13 +77,15 @@ export function getWorldPressurePresentationForViewer(
     // The viewer's own crises are covered by their existing crisis UI (city panel).
     if (targetCivId === viewerCivId) continue;
     if (!known.has(targetCivId)) continue;
+    const targetCiv = state.civilizations[targetCivId];
+    if (!targetCiv || targetCiv.isEliminated) continue;
 
     const flavor = getCrisisFlavor(crisis.flavorId);
     if (!flavor) continue;
 
-    const displayName = getCrisisDisplayName(flavor, resolveCivilizationEra(state.civilizations[targetCivId]?.techState.completed ?? []));
+    const displayName = getCrisisDisplayName(flavor, resolveCivilizationEra(targetCiv.techState.completed));
     const cityCount = crisis.cityIds.length;
-    const turns = crisis.turnsInStage;
+    const turns = Number.isFinite(crisis.turnsInStage) ? Math.max(0, crisis.turnsInStage) : 0;
     statusLinesByCivId[targetCivId] = {
       civId: targetCivId,
       crisisId: crisis.id,

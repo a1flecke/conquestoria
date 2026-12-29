@@ -92,5 +92,20 @@ describe('getStrategicArsenalSummaryPresentation (#545 MR4 warchief panel)', () 
     // The critical assertion: p1's own view never reflects p2's numbers.
     expect(p1View.arsenalCount).not.toBe(p2View.arsenalCount);
     expect(p1View.arsenalCapacity).not.toBe(p2View.arsenalCapacity);
+
+    const elimState = makeState({
+      ...state,
+      civilizations: {
+        ...state.civilizations,
+        p1: { ...state.civilizations.p1!, isEliminated: true },
+      },
+    });
+    expect(getStrategicArsenalSummaryPresentation(elimState, 'p1')).toEqual({
+      arsenalCount: 0,
+      arsenalCapacity: 0,
+      platforms: [],
+      strikesReceivedFromCivIds: [],
+      activeArmsControlCap: null,
+    });
   });
 });

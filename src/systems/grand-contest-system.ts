@@ -117,6 +117,7 @@ function tickContest(
 }
 
 function closeContest(state: GameState, contest: ActiveGrandContest, bus: EventBus): GameState {
+  if (!Number.isFinite(state.turn)) return state;
   const gc = state.grandContests!;
   const livingEntrants = Object.fromEntries(
     Object.entries(contest.entrants).filter(([civId]) => {

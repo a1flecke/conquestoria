@@ -73,7 +73,9 @@ function hasAllPrerequisites(tech: Tech, ids: Set<string>): boolean {
 
 function moveQueuedId<T>(items: readonly T[], fromIndex: number, toIndex: number): T[] {
   if (
-    fromIndex < 0
+    !Number.isInteger(fromIndex)
+    || !Number.isInteger(toIndex)
+    || fromIndex < 0
     || toIndex < 0
     || fromIndex >= items.length
     || toIndex >= items.length
@@ -158,6 +160,16 @@ export function hasReachedResearchFrontier(state: TechState, techs: readonly Tec
 }
 
 export function canMoveQueuedResearch(state: TechState, fromIndex: number, toIndex: number): boolean {
+  if (
+    !Number.isInteger(fromIndex)
+    || !Number.isInteger(toIndex)
+    || fromIndex < 0
+    || toIndex < 0
+    || fromIndex >= state.researchQueue.length
+    || toIndex >= state.researchQueue.length
+  ) {
+    return false;
+  }
   return isQueueOrderValid(state, moveQueuedId(state.researchQueue, fromIndex, toIndex));
 }
 

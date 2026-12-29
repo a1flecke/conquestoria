@@ -141,6 +141,25 @@ describe('getWorldPressurePresentationForViewer', () => {
     const result = getWorldPressurePresentationForViewer(state, 'viewer');
     expect(fixtureValue(result.statusLinesByCivId['ai-1']).detail).toContain('Alexandria');
   });
+
+  it('returns empty for eliminated viewers, skips eliminated crisis targets, and clamps non-finite turnsInStage', () => {
+    const nanTurnsState = baseCrisisState();
+    owned(nanTurnsState.activeCrises, 'crisis-1').turnsInStage = Number.NaN;
+    const nanTurnsResult = getWorldPressurePresentationForViewer(nanTurnsState, 'viewer');
+    expect(fixtureValue(nanTurnsResult.statusLinesByCivId['ai-1']).text).toContain('0 turns');
+
+    const elimTargetState = baseCrisisState();
+    owned(elimTargetState.civilizations, 'ai-1').isEliminated = true;
+    const elimTargetResult = getWorldPressurePresentationForViewer(elimTargetState, 'viewer');
+    expect(elimTargetResult.statusLinesByCivId).toEqual({});
+    expect(elimTargetResult.cityBadges).toEqual([]);
+
+    const elimViewerState = baseCrisisState();
+    owned(elimViewerState.civilizations, 'viewer').isEliminated = true;
+    const elimViewerResult = getWorldPressurePresentationForViewer(elimViewerState, 'viewer');
+    expect(elimViewerResult.statusLinesByCivId).toEqual({});
+    expect(elimViewerResult.cityBadges).toEqual([]);
+  });
 });
 
 // #1002 — unmet-civ identity through the shared harness: a crisis striking an empire the viewer

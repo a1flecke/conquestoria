@@ -59,4 +59,18 @@ describe('#593 MR6 — getLoyaltyPressurePresentationForViewer', () => {
     const presentation = getLoyaltyPressurePresentationForViewer(seeded, p1);
     expect(presentation.cityBadges.find(b => b.cityId === p2City)).toBeUndefined();
   });
+
+  it('returns no badges for an eliminated viewer', () => {
+    const { state, p1, p2, p2City } = makeLoyaltyFixture();
+    const seeded = {
+      ...state,
+      civilizations: {
+        ...state.civilizations,
+        [p1]: { ...fixtureValue(state.civilizations[p1]), isEliminated: true },
+      },
+      cityFaith: { [p2City]: { religionId: `religion-${p1}`, loyaltyProgress: { toCivId: p1, points: 50, sinceOwnerId: p2 } } },
+      religions: { [`religion-${p1}`]: { id: `religion-${p1}`, name: 'Test', ownerCivId: p1, foundedTurn: 1 } },
+    };
+    expect(getLoyaltyPressurePresentationForViewer(seeded, p1).cityBadges).toEqual([]);
+  });
 });

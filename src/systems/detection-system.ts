@@ -70,7 +70,7 @@ function registerDetection(
   bus: EventBus,
 ): GameState {
   const civEsp = state.espionage?.[detectingCivId];
-  if (!civEsp) return state;
+  if (!civEsp || !Number.isFinite(state.turn)) return state;
 
   bus.emit('espionage:spy-detected-traveling', {
     detectingCivId,

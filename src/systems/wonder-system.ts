@@ -116,7 +116,7 @@ export function processWonderDiscovery(
         let nearestDist = Infinity;
         for (const city of getOwnedCities(state, civId)) {
           const dist = mapDistance(state.map, wonderPosition, city.position);
-          if (dist < nearestDist) {
+          if (dist < nearestDist || (dist === nearestDist && (!nearestCity || city.id.localeCompare(nearestCity.id) < 0))) {
             nearestDist = dist;
             nearestCity = city;
           }
@@ -156,6 +156,7 @@ export function processWonderEffects(state: WorkingState, rng: () => number): Er
         const healed = Object.values(state.units)
           .filter(unit => !unit.transportId
             && !unit.airBase
+            && Number.isFinite(unit.health)
             && unit.health > 0
             && !state.civilizations[unit.owner]?.isEliminated
             && hexKey(unit.position) === hexKey(tile.coord)

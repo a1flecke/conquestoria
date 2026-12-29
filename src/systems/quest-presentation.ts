@@ -98,9 +98,10 @@ export function getMinorCivQuestPresentationForPlayer(
   viewerCivId: string,
   minorCivId: string,
 ): MinorCivQuestPresentation | null {
+  if (state.civilizations[viewerCivId]?.isEliminated) return null;
   if (!hasDiscoveredMinorCiv(state, viewerCivId, minorCivId)) return null;
   const minorCiv = state.minorCivs[minorCivId];
-  const quest = minorCiv?.activeQuests[viewerCivId];
+  const quest = minorCiv && !minorCiv.isDestroyed ? minorCiv.activeQuests[viewerCivId] : undefined;
   if (!minorCiv || !quest) return null;
   const chain = quest.chainId ? getQuestChain(quest.chainId) : null;
   const variant = chain && quest.stepIndex !== undefined
@@ -131,8 +132,11 @@ export function getMinorCivChainPresentationForPlayer(
   viewerCivId: string,
   minorCivId: string,
 ): MinorCivChainPresentation | null {
+  if (state.civilizations[viewerCivId]?.isEliminated) return null;
   if (!hasDiscoveredMinorCiv(state, viewerCivId, minorCivId)) return null;
-  const status = state.minorCivs[minorCivId]?.chainStatusByCiv[viewerCivId];
+  const minorCiv = state.minorCivs[minorCivId];
+  if (!minorCiv || minorCiv.isDestroyed) return null;
+  const status = minorCiv.chainStatusByCiv[viewerCivId];
   if (!status) return null;
   const chain = getQuestChain(status.chainId);
   const name = chain?.name ?? 'Alliance chain';

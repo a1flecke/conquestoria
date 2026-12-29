@@ -101,6 +101,8 @@ export function getRemoteMissionTargetDenial(
 ): 'target-unknown' | null {
   if (missionRequiresPlacedSpy(mission)) return null;
   if (!targetCivId || !targetCityId) return null; // `startMission` reports the missing target
+  const actor = state.civilizations[actorCivId];
+  if (!actor || actor.isEliminated) return 'target-unknown';
   if (!isTargetableCiv(state, actorCivId, targetCivId)) return 'target-unknown';
   const city = state.cities[targetCityId];
   if (!city || city.owner !== targetCivId || !hasDiscoveredCity(state, actorCivId, targetCityId)) return 'target-unknown';

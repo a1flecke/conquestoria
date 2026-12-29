@@ -286,12 +286,30 @@ describe('Grand Contest round phase (#1693)', () => {
     expect(next.grandContests!.active['grand-exhibition']).toBeUndefined();
   });
 
-  it('does not open a contest when state.turn is non-finite', () => {
+  it('does not open or close a contest when state.turn is non-finite', () => {
     const state = createContestGame();
     const [p1] = majorIds(state);
     setTechs(state, p1!, EXHIBITION_ONLY_TECHS);
     state.turn = Number.NaN;
     const next = processGrandContestsTurn(state, new EventBus());
     expect(next.grandContests!.active).toEqual({});
+
+    state.grandContests = {
+      ...state.grandContests!,
+      active: {
+        'grand-exhibition': {
+          id: 'grand-exhibition#1',
+          contestId: 'grand-exhibition',
+          edition: 1,
+          openedTurn: 20,
+          closesAfterTurn: 25,
+          entrants: { [p1!]: { civId: p1!, wealth: 100, donated: 80, joinedTurn: 20, lastDonationTurn: 21 } },
+          published: {},
+        },
+      },
+    };
+    const afterCloseAttempt = processGrandContestsTurn(state, new EventBus());
+    expect(afterCloseAttempt.grandContests!.awards).toEqual([]);
+    expect(afterCloseAttempt.grandContests!.history['grand-exhibition']).toBeUndefined();
   });
 });

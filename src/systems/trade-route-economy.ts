@@ -39,7 +39,7 @@ export function getEffectiveGoldPerTurn(route: TradeRoute, techGoldBonus: number
 export function getRouteTechGoldBonus(state: GameState, route: TradeRoute): number {
   const fromCity = state.cities[route.fromCityId];
   const toCity = state.cities[route.toCityId];
-  if (!fromCity) return 0;
+  if (!fromCity || state.civilizations[fromCity.owner]?.isEliminated) return 0;
   const completedTechs = state.civilizations[fromCity.owner]?.techState.completed ?? [];
   const bothEndpointsCoastal = Boolean(toCity) && isCityCoastal(fromCity, state.map) && isCityCoastal(toCity!, state.map);
   return getTradeRouteTechGold(route, completedTechs, { bothEndpointsCoastal });
@@ -60,7 +60,12 @@ export function processTradeRouteIncome(routes: readonly TradeRoute[], state?: G
 /** True while the route's trader is still travelling to the route's origin (#1500). */
 export function isRoutePositioning(state: GameState, route: TradeRoute): boolean {
   const runner = Object.values(state.units).find(
-    unit => unit.committedToRouteId === route.id && Number.isFinite(unit.health) && unit.health > 0 && !unit.transportId && !unit.airBase,
+    unit => unit.committedToRouteId === route.id
+      && !state.civilizations[unit.owner]?.isEliminated
+      && Number.isFinite(unit.health)
+      && unit.health > 0
+      && !unit.transportId
+      && !unit.airBase,
   );
   return runner?.routeDirection === 'positioning';
 }

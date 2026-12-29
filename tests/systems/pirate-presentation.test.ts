@@ -225,5 +225,13 @@ describe('pirate waters presentation privacy', () => {
     expect(entry.focusTarget).toMatchObject({ kind: 'headquarters', current: false });
     expect(entry.tributeQuote).toMatchObject({ available: true, durationRounds: 15 });
     expect(entry.contractTargets.map((target: any) => target.civId)).toEqual(['ai-1']);
+
+    owned(state.civilizations, 'player').isEliminated = true;
+    expect(getPirateWatersPresentation(state, 'player')).toEqual({
+      viewerId: 'player',
+      available: false,
+      factions: [],
+      history: [],
+    });
   });
 });

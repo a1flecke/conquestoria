@@ -126,6 +126,7 @@ export function planHerdRoute(state: GameState, forceId: string, unitId: string)
 }
 
 export function commitHerdRouteForTurn(state: GameState, forceId: string, unitId: string): GameState {
+  if (!Number.isFinite(state.turn)) return state;
   const record = force(state, forceId);
   if (!record) return state;
   const route = planHerdRoute(state, forceId, unitId);
@@ -134,12 +135,12 @@ export function commitHerdRouteForTurn(state: GameState, forceId: string, unitId
 
 export function getHerdRoutePresentationForViewer(state: GameState, viewerId: string): HerdRoutePresentation {
   const viewer = state.civilizations[viewerId];
-  if (!viewer) return { routes: [] };
+  if (!viewer || viewer.isEliminated) return { routes: [] };
   const routes = Object.values(state.crisisForces ?? {}).flatMap(record => {
     if (record.targetCivId !== viewerId) return [];
     return Object.values(record.herdRoutes ?? {}).flatMap(route => {
       const unit = state.units[route.unitId];
-      if (!unit || getVisibility(viewer.visibility, unit.position) !== 'visible') return [];
+      if (!unit || !Number.isFinite(unit.health) || unit.health <= 0 || getVisibility(viewer.visibility, unit.position) !== 'visible') return [];
       const visibleSteps = route.steps.filter(step => getVisibility(viewer.visibility, step) === 'visible').map(step => ({ ...step }));
       if (visibleSteps.length !== route.steps.length) return [];
       return [{ unitId: route.unitId, steps: visibleSteps, stopsAtFort: route.steps.length === 1 && isFort(state, requireIndex(route.steps, 0)) }];

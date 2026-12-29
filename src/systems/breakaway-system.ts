@@ -152,12 +152,13 @@ export function createBreakawayFromCity(
     throw new Error(`Cannot create breakaway from missing owner ${city.owner}`);
   }
 
+  const safeTurn = Number.isFinite(state.turn) ? state.turn : 0;
   const breakawayId = `breakaway-${cityId}`;
   const metadata: BreakawayMetadata = {
     originOwnerId: previousOwner.id,
     originCityId: cityId,
-    startedTurn: state.turn,
-    establishesOnTurn: state.turn + BREAKAWAY_ESTABLISHMENT_TURNS,
+    startedTurn: safeTurn,
+    establishesOnTurn: safeTurn + BREAKAWAY_ESTABLISHMENT_TURNS,
     status: 'secession',
   };
 
@@ -173,6 +174,8 @@ export function createBreakawayFromCity(
   );
   const transferredUnitIds = Object.values(state.units)
     .filter(unit => unit.owner === previousOwner.id
+      && Number.isFinite(unit.health)
+      && unit.health > 0
       && !isSpyUnitType(unit.type)
       && !loyalTransportIds.has(unit.id)
       && (!unit.transportId || !loyalTransportIds.has(unit.transportId))

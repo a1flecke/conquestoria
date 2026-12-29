@@ -28,6 +28,8 @@ export function getLoyaltyPressurePresentationForViewer(
   state: GameState,
   viewerCivId: string,
 ): LoyaltyPressurePresentation {
+  const viewer = state.civilizations[viewerCivId];
+  if (!viewer || viewer.isEliminated) return EMPTY;
   const cityBadges: LoyaltyPressureBadge[] = [];
   for (const [cityId, faith] of Object.entries(state.cityFaith ?? {})) {
     const progress = faith.loyaltyProgress;

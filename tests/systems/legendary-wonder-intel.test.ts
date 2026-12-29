@@ -228,5 +228,33 @@ describe('completion intel skips eliminated humans (#1934)', () => {
       completionTurn: Number.NaN,
     });
     expect(intel).not.toHaveProperty('player');
+
+    const elimState = knownToRival(true);
+    elimState.legendaryWonderIntel = {
+      player: [createStartedLegendaryWonderIntelEntry({
+        projectKey: 'oracle-of-delphi:rival:city-rival',
+        wonderId: 'oracle-of-delphi',
+        civId: 'rival',
+        civName: 'Rival',
+        cityId: 'city-rival',
+        cityName: 'Rival Harbor',
+        revealedTurn: 10,
+      })],
+    };
+    expect(getLegendaryWonderRivalIntelSummariesForViewer(elimState, 'player').size).toBe(0);
+
+    const nanStartedState = knownToRival(false);
+    nanStartedState.legendaryWonderIntel = {
+      player: [createStartedLegendaryWonderIntelEntry({
+        projectKey: 'oracle-of-delphi:rival:city-rival',
+        wonderId: 'oracle-of-delphi',
+        civId: 'rival',
+        civName: 'Rival',
+        cityId: 'city-rival',
+        cityName: 'Rival Harbor',
+        revealedTurn: Number.NaN,
+      })],
+    };
+    expect(getLegendaryWonderRivalIntelSummariesForViewer(nanStartedState, 'player').size).toBe(0);
   });
 });

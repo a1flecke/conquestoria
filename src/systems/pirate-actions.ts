@@ -116,6 +116,7 @@ export function getPirateTributeQuote(state: GameState, factionId: string, civId
   const civ = state.civilizations[civId];
   const cost = faction ? getPirateTributeCost(faction.behavior, faction.maritimeStage) : 0;
   if (!faction) return { available: false, reason: 'Pirate faction no longer exists.', cost };
+  if (!Number.isFinite(state.turn)) return { available: false, reason: 'Invalid turn state.', cost };
   if (!civ || civ.isEliminated) return { available: false, reason: 'Civilization no longer exists.', cost };
   if (faction.contract) return { available: false, reason: 'This faction is already under contract.', cost };
   if (activeTribute(faction, civId, state.turn)) return { available: false, reason: 'Tribute protection is already active.', cost };
@@ -250,6 +251,7 @@ export function getPirateContractQuote(
     : 0;
   const unavailable = (reason: string): PirateActionQuote => ({ available: false, reason, cost, durationRounds: PIRATE_ACTION_RULES.contractDurationRounds });
   if (!faction) return unavailable('Pirate faction no longer exists.');
+  if (!Number.isFinite(state.turn)) return unavailable('Invalid turn state.');
   if (faction.maritimeStage !== 5 || faction.headquarters.kind !== 'deep-sea-flotilla') {
     return unavailable('Only final-era deep-sea flotillas can be hired.');
   }

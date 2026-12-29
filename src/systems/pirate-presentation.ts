@@ -229,6 +229,8 @@ function presentFaction(state: GameState, viewerId: string, intel: PirateFaction
 }
 
 export function getPirateWatersPresentation(state: GameState, viewerId: string): PirateWatersPresentation {
+  const viewer = state.civilizations[viewerId];
+  if (!viewer || viewer.isEliminated) return { viewerId, available: false, factions: [], history: [] };
   const intel = state.pirates?.intelByCiv[viewerId] ?? {};
   const reviewHistoryIds = new Set((state.notificationLog?.[viewerId] ?? [])
     .flatMap(entry => entry.review?.kind === 'pirate-history' ? [entry.review.historyId] : []));

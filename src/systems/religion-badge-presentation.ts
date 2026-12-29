@@ -24,6 +24,8 @@ export function getReligionBadgePresentationForViewer(
   state: GameState,
   viewerCivId: string,
 ): ReligionBadgePresentation {
+  const viewer = state.civilizations[viewerCivId];
+  if (!viewer || viewer.isEliminated) return EMPTY;
   const cityBadges: ReligionBadgeEntry[] = [];
   for (const [cityId, faith] of Object.entries(state.cityFaith ?? {})) {
     const city = state.cities[cityId];

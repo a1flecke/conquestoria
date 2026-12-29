@@ -255,6 +255,8 @@ export function projectLegacyVictoryHubForViewer(
  * and the AI's contest reserve both read it, so neither knows more than the player's own hub.
  */
 export function getShownEconomicTreasuryTargetForViewer(state: GameState, viewerId: string): number | null {
+  const viewer = state.civilizations[viewerId];
+  if (!viewer || viewer.isEliminated) return null;
   if (evaluateLegacyPath(state, viewerId, 'economic').liveStage < 2) return null;
   return getEconomicStage3TreasuryThreshold(state, viewerId);
 }

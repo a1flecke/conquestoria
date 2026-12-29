@@ -75,7 +75,15 @@ export function getSupplyOverlayPresentationForViewer(
 
   for (const unitId of getNavalShoreSupplyAssignments(state, viewerId)) {
     const unit = state.units[unitId];
-    if (!unit || unit.owner !== viewerId) continue;
+    if (
+      !unit
+      || unit.owner !== viewerId
+      || unit.transportId
+      || unit.airBase
+      || !Number.isFinite(unit.health)
+      || unit.health <= 0
+      || getVisibility(visibility, unit.position) !== 'visible'
+    ) continue;
     const key = hexKey(unit.position);
     const existing = tileByKey.get(key);
     if (existing) {

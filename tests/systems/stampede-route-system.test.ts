@@ -147,4 +147,26 @@ describe('a herd boxed in (#2312)', () => {
     expect(visited.some(key => hexDistance(current.map.tiles[key]!.coord, { q: 0, r: 0 }) >= 5)).toBe(true);
     expect(new Set(visited.slice(0, 4)).size).toBe(Math.min(4, visited.length));
   });
+
+  it('ignores non-finite turns on commit and hides routes for eliminated viewers or dead herd units', () => {
+    const state = routeState();
+    const nanTurn = { ...state, turn: Number.NaN };
+    expect(commitHerdRouteForTurn(nanTurn, 'stampede-1', 'herd-1')).toBe(nanTurn);
+
+    const committed = commitHerdRouteForTurn(state, 'stampede-1', 'herd-1');
+    const deadUnitState: GameState = {
+      ...committed,
+      units: { ...committed.units, 'herd-1': { ...committed.units['herd-1']!, health: 0 } },
+    };
+    expect(getHerdRoutePresentationForViewer(deadUnitState, 'player').routes).toEqual([]);
+
+    const elimViewerState: GameState = {
+      ...committed,
+      civilizations: {
+        ...committed.civilizations,
+        player: { ...committed.civilizations.player!, isEliminated: true },
+      },
+    };
+    expect(getHerdRoutePresentationForViewer(elimViewerState, 'player').routes).toEqual([]);
+  });
 });

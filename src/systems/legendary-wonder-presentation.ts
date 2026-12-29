@@ -102,7 +102,8 @@ function hasSameOwnerActiveBuild(
 
 function getMissingRequirements(state: GameState, civId: string, cityId: string, wonderId: string): string[] {
   const definition = getLegendaryWonderDefinition(wonderId);
-  if (!definition || !state.civilizations[civId] || !state.cities[cityId]) {
+  const civ = state.civilizations[civId];
+  if (!definition || !civ || civ.isEliminated || !state.cities[cityId]) {
     return ['Requirements unavailable'];
   }
   const missing = getLegendaryWonderEligibility(state, civId, cityId, definition).blockers.flatMap(blocker => {
@@ -122,7 +123,7 @@ function isNearEligible(state: GameState, missingRequirements: string[], era: nu
   if (missingRequirements.some(requirement => HARD_BLOCKING_REQUIREMENTS.has(requirement))) {
     return false;
   }
-  const currentEra = typeof state.era === 'number' ? state.era : 1;
+  const currentEra = typeof state.era === 'number' && Number.isFinite(state.era) ? state.era : 1;
   return era <= currentEra + 1 && missingRequirements.length <= 2;
 }
 

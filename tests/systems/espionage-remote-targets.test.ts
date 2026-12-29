@@ -238,6 +238,7 @@ describe('the remote-target gate at execution (#1780)', () => {
     owned(state.civilizations, HUMAN_A).isEliminated = true;
 
     expect(getRemoteMissionTargetsForViewer(state, HUMAN_A, 'cyber_attack')).toEqual([]);
+    expect(getRemoteMissionTargetDenial(state, HUMAN_A, 'cyber_attack', AI_A, 'city-alpha')).toBe('target-unknown');
     expect(startMissionForCiv(state, HUMAN_A, 'spy-1', 'misinformation_campaign', undefined, AI_A, 'city-alpha'))
       .toMatchObject({ ok: false, reason: 'spy-not-found' });
   });

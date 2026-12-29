@@ -418,4 +418,13 @@ describe('unique detection unit detection rates', () => {
     expect(getPassiveDetectionChance(Number.POSITIVE_INFINITY)).toBeCloseTo(0.033);
     expect(getPassiveDetectionChance(-10)).toBeCloseTo(0.033);
   });
+
+  it('does not record detections when state.turn is non-finite', () => {
+    for (let i = 0; i < 20; i++) {
+      const state = buildDetectionState(`seed-nan-turn-${i}`, { detectionUnit: 'shadow_warden' });
+      state.turn = Number.NaN;
+      const next = processDetection(state, new EventBus());
+      expect(next.espionage?.['ai-egypt']?.recentDetections ?? []).toEqual([]);
+    }
+  });
 });

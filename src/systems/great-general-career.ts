@@ -151,7 +151,9 @@ export function getGeneralCareerForViewer(
   viewerCivId: string,
   generalDefinitionId: string,
 ): GeneralCareerSummary | undefined {
-  const entry = state.civilizations[viewerCivId]?.generalHistory
+  const viewer = state.civilizations[viewerCivId];
+  if (!viewer || viewer.isEliminated) return undefined;
+  const entry = viewer.generalHistory
     ?.find(e => e.generalDefinitionId === generalDefinitionId);
   return entry ? summarizeGeneralCareer(entry) : undefined;
 }
