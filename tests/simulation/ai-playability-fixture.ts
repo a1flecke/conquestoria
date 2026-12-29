@@ -5,7 +5,7 @@ import type { AIDecisionTrace } from '@/engine/ai/ai-decision-trace';
 import { keepFailedRound, type RoundInPlay } from './failed-round-dump';
 import { getAIStrategicRoles } from '@/systems/unit-strategic-roles';
 import { runCompletedRound } from '@/engine/turn/completed-round-orchestrator';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, type EventMap } from '@/kernel/event-bus';
 import { resolveHotSeatPostSimulation } from '@/engine/turn/hotseat-outcome';
 import { createHotSeatGame, createNewGame } from '@/engine/setup/game-state';
 import { OPPONENT_CHALLENGE_PROFILES } from '@/domain/civs/opponent-challenge.catalog';
@@ -575,6 +575,35 @@ export interface AICampaignOptions extends AISimulationOptions {
    */
   onRoundTraces?: (round: number, traces: readonly AIDecisionTrace[]) => void;
   /**
+   * #2445: optional read-only callback receiving every committed round event in exact emission order.
+   * When set, each round commits onto a recording EventBus subclass; zero overhead when absent.
+   */
+  onRoundEvents?: (round: number, events: readonly OrderedCampaignEvent[]) => void;
+  /**
+   * #2445: optional read-only callback receiving each completed round's post-check `GameState`.
+   */
+  onRoundState?: (round: number, state: Readonly<GameState>) => void;
+  /**
+   * #2445: capture isolated boundary snapshots (`GameState` + observer context) right after completing
+   * each listed 1-based round (or every round when `captureAfterRounds` is omitted and `onRoundBoundary` is set).
+   */
+  captureAfterRounds?: readonly number[];
+  onRoundBoundary?: (boundary: CampaignBoundaryCapture) => void;
+  /**
+   * #2445: resume a campaign window from a pre-captured boundary state (deep-cloned internally so the caller's
+   * input stays isolated). Skips fresh worldgen/lateEra/aiPlaysHumanSeats/prepareState; `worldgenMs` is 0.
+   */
+  initialState?: GameState;
+  /**
+   * #2445: 0-based round index of the first round to execute when resuming from `initialState` (default 0).
+   */
+  startRound?: number;
+  /**
+   * #2445: observer/fixture context captured at `startRound` so resumed windows preserve exact warning-lead,
+   * repeated-journey-refusal, play-on-after-victory, and cumulative observer counters.
+   */
+  initialContext?: CampaignReplayContext;
+  /**
    * #2444: collect wall-clock spans via `performance.now()`. Defaults to `true`. Setting `false` skips all
    * timing calls and leaves timing spans empty/zero so determinism checks can prove timing is non-perturbing.
    */
@@ -587,6 +616,36 @@ export interface AICampaignOptions extends AISimulationOptions {
    * #2444: records whether external in-game spies (such as `captureAIUsage`) ran inside the game round timers.
    */
   inGameInstrumentationActive?: boolean;
+}
+
+export interface OrderedCampaignEvent {
+  readonly type: string;
+  readonly data: unknown;
+}
+
+export interface CampaignReplayContext {
+  readonly humanIds: readonly string[];
+  readonly warningRoundByViewerActor: Readonly<Record<string, number>>;
+  readonly countersByCiv: Readonly<Record<string, CampaignCivCounters>>;
+  readonly journeyRefusedRound: Readonly<Record<string, number>>;
+  readonly planProgressTransitions: number;
+  readonly playedOnAfterVictory: PlayedOnVictory | null;
+}
+
+export interface CampaignBoundaryCapture {
+  /** 1-based completed round count immediately preceding this boundary state (e.g. 45 => next round is 46). */
+  readonly afterRound: number;
+  readonly state: GameState;
+  readonly context: CampaignReplayContext;
+}
+
+class RecordingEventBus extends EventBus {
+  readonly recorded: OrderedCampaignEvent[] = [];
+
+  override emit<K extends keyof EventMap>(event: K, data: EventMap[K]): void {
+    this.recorded.push({ type: String(event), data: structuredClone(data) });
+    super.emit(event, data);
+  }
 }
 
 export interface AICampaignResult {
@@ -626,47 +685,60 @@ function playCampaign(options: AICampaignOptions, watch: { inPlay: RoundInPlay |
   const now = (): number => (timing ? performance.now() : 0);
   const campaignStart = now();
   const lateEra = options.lateEra ?? false;
-  const worldgenStart = now();
-  let state = initializeScenario(options);
-  const worldgenMs = timing ? now() - worldgenStart : 0;
-  const fixtureSetupStart = now();
-  if (lateEra) {
-    const eraNineTechs = TECH_TREE.filter(tech => tech.era <= 9).map(tech => tech.id);
-    state.era = 9;
-    for (const civ of ownedAll(state.civilizations)) {
-      owned(civ, 'techState').completed = [...eraNineTechs];
-      owned(civ, 'techState').currentResearch = null;
-      owned(civ, 'techState').researchQueue = [];
-      owned(civ, 'techState').researchProgress = 0;
-      civ.gold = 1_000;
-      if (civ.isHuman) continue;
-      const warriorId = civ.units.find(id => state.units[id]?.type === 'warrior');
-      if (warriorId) {
-        const warrior = owned(state.units, warriorId);
-        warrior.type = 'tank';
-        warrior.movementPointsLeft = UNIT_DEFINITIONS.tank.movementPoints;
-      }
-      const city = civ.cities.map(id => state.cities[id]).find(Boolean);
-      if (city) {
-        // #1934: the fighter is based at an airfield the way production bases one; a loose fighter can neither strike
-        // nor rebase, so it sat out every war while idle-unit exploration walked it to the map's edge.
-        if (!city.buildings.includes('airfield')) owned(state.cities, city.id).buildings.push('airfield');
-        const support = createUnit('wwii_fighter', civ.id, city.position, state.idCounters);
-        civ.units.push(support.id);
-        const based = baseNewAirUnit(state, city.id, support);
-        if (!based.ok) throw new Error(`late-era fixture: cannot base ${support.id} at ${city.id}: ${based.reason}`);
-        state = workingStateOf(based.state);
+  const startRound = options.startRound ?? 0;
+  if (!Number.isInteger(startRound) || startRound < 0) {
+    throw new Error(`${options.seed}: startRound must be a non-negative integer, got ${String(startRound)}`);
+  }
+
+  let state: WorkingState;
+  let worldgenMs = 0;
+  let fixtureSetupStart: number;
+  if (options.initialState) {
+    fixtureSetupStart = now();
+    state = workingStateOf(structuredClone(options.initialState));
+  } else {
+    const worldgenStart = now();
+    state = initializeScenario(options);
+    worldgenMs = timing ? now() - worldgenStart : 0;
+    fixtureSetupStart = now();
+    if (lateEra) {
+      const eraNineTechs = TECH_TREE.filter(tech => tech.era <= 9).map(tech => tech.id);
+      state.era = 9;
+      for (const civ of ownedAll(state.civilizations)) {
+        owned(civ, 'techState').completed = [...eraNineTechs];
+        owned(civ, 'techState').currentResearch = null;
+        owned(civ, 'techState').researchQueue = [];
+        owned(civ, 'techState').researchProgress = 0;
+        civ.gold = 1_000;
+        if (civ.isHuman) continue;
+        const warriorId = civ.units.find(id => state.units[id]?.type === 'warrior');
+        if (warriorId) {
+          const warrior = owned(state.units, warriorId);
+          warrior.type = 'tank';
+          warrior.movementPointsLeft = UNIT_DEFINITIONS.tank.movementPoints;
+        }
+        const city = civ.cities.map(id => state.cities[id]).find(Boolean);
+        if (city) {
+          // #1934: the fighter is based at an airfield the way production bases one; a loose fighter can neither strike
+          // nor rebase, so it sat out every war while idle-unit exploration walked it to the map's edge.
+          if (!city.buildings.includes('airfield')) owned(state.cities, city.id).buildings.push('airfield');
+          const support = createUnit('wwii_fighter', civ.id, city.position, state.idCounters);
+          civ.units.push(support.id);
+          const based = baseNewAirUnit(state, city.id, support);
+          if (!based.ok) throw new Error(`late-era fixture: cannot base ${support.id} at ${city.id}: ${based.reason}`);
+          state = workingStateOf(based.state);
+        }
       }
     }
+    if (options.aiPlaysHumanSeats) {
+      state = {
+        ...state,
+        civilizations: Object.fromEntries(Object.entries(state.civilizations)
+          .map(([id, civ]) => [id, civ.isHuman ? { ...civ, isHuman: false } : civ])),
+      };
+    }
+    if (options.prepareState) state = workingStateOf(options.prepareState(state));
   }
-  if (options.aiPlaysHumanSeats) {
-    state = {
-      ...state,
-      civilizations: Object.fromEntries(Object.entries(state.civilizations)
-        .map(([id, civ]) => [id, civ.isHuman ? { ...civ, isHuman: false } : civ])),
-    };
-  }
-  if (options.prepareState) state = workingStateOf(options.prepareState(state));
   assertMissionAircraftBased(state, options.seed);
 
   const metrics: AISimulationMetrics = {
@@ -677,7 +749,7 @@ function playCampaign(options: AICampaignOptions, watch: { inPlay: RoundInPlay |
     plansCreated: 0,
     plansCompleted: 0,
     plansAbandoned: 0,
-    planProgressTransitions: 0,
+    planProgressTransitions: options.initialContext?.planProgressTransitions ?? 0,
     maxNoProgressRounds: 0,
     modernUnitShareByCiv: {},
     eraByCiv: {},
@@ -705,18 +777,23 @@ function playCampaign(options: AICampaignOptions, watch: { inPlay: RoundInPlay |
     inGameInstrumentationActive: options.inGameInstrumentationActive ?? false,
     elapsedMs: 0,
   };
-  const humanIds = Object.values(state.civilizations)
-    .filter(civ => civ.isHuman && !civ.isEliminated)
-    .map(civ => civ.id)
-    .sort();
+  const humanIds = options.initialContext
+    ? [...options.initialContext.humanIds]
+    : Object.values(state.civilizations)
+      .filter(civ => civ.isHuman && !civ.isEliminated)
+      .map(civ => civ.id)
+      .sort();
   for (const id of humanIds) metrics.maxIndependentThreatsByHuman[id] = 0;
 
-  const warningRoundByViewerActor = new Map<string, number>();
+  const warningRoundByViewerActor = new Map<string, number>(
+    options.initialContext ? Object.entries(options.initialContext.warningRoundByViewerActor) : [],
+  );
   // #1005 — cumulative per-civ counters, accrued only from each round's own bus.
   // Populated for every civ up front so the sample builder never sees a gap.
   const countersByCiv = new Map<string, CampaignCivCounters>();
   for (const civId of Object.keys(state.civilizations)) {
-    countersByCiv.set(civId, emptyCivCounters());
+    const restored = options.initialContext?.countersByCiv[civId];
+    countersByCiv.set(civId, restored ? structuredClone(restored) : emptyCivCounters());
   }
   const bumpCounter = (
     civId: string,
@@ -749,13 +826,30 @@ function playCampaign(options: AICampaignOptions, watch: { inPlay: RoundInPlay |
     counters.operationsLandedByType[missionType] = (counters.operationsLandedByType[missionType] ?? 0) + 1;
   };
   const saveReloadRounds: number[] = [];
-  const journeyRefusedRound = new Map<string, number>();
+  const journeyRefusedRound = new Map<string, number>(
+    options.initialContext ? Object.entries(options.initialContext.journeyRefusedRound) : [],
+  );
   let terminationReason: CampaignTerminationReason = 'turn-cap';
-  let playedOnAfterVictory: PlayedOnVictory | null = null;
+  let playedOnAfterVictory: PlayedOnVictory | null = options.initialContext?.playedOnAfterVictory
+    ? structuredClone(options.initialContext.playedOnAfterVictory)
+    : null;
   const fixtureSetupMs = timing ? now() - fixtureSetupStart : 0;
 
+  const captureRoundsSet = options.captureAfterRounds ? new Set(options.captureAfterRounds) : null;
+  const snapshotReplayContext = (): CampaignReplayContext => ({
+    humanIds: [...humanIds],
+    warningRoundByViewerActor: Object.fromEntries(warningRoundByViewerActor.entries()),
+    countersByCiv: Object.fromEntries(
+      [...countersByCiv.entries()].map(([civId, counters]) => [civId, structuredClone(counters)]),
+    ),
+    journeyRefusedRound: Object.fromEntries(journeyRefusedRound.entries()),
+    planProgressTransitions: metrics.planProgressTransitions,
+    playedOnAfterVictory: playedOnAfterVictory ? structuredClone(playedOnAfterVictory) : null,
+  });
+
   const startedAt = now();
-  for (let round = 0; round < options.turns; round++) {
+  for (let step = 0; step < options.turns; step++) {
+    const round = startRound + step;
     const preCheckStart = now();
     const inPlay: RoundInPlay = { round: round + 1, before: state, after: null, traces: [] };
     watch.inPlay = inPlay;
@@ -769,7 +863,8 @@ function playCampaign(options: AICampaignOptions, watch: { inPlay: RoundInPlay |
     assertPlainSaveData(state, options.seed, true);
     let traces: AIDecisionTrace[] = [];
     let planningErrors: string[] = [];
-    const bus = new EventBus();
+    const recordingBus = options.onRoundEvents ? new RecordingEventBus() : null;
+    const bus: EventBus = recordingBus ?? new EventBus();
     const captures: GameEvents['city:captured'][] = [];
     // #1407 -- exact production accounting for this round only, reset every round.
     const productionByCiv = new Map<string, CampaignProductionAccounting>();
@@ -1080,11 +1175,13 @@ function playCampaign(options: AICampaignOptions, watch: { inPlay: RoundInPlay |
     metrics.roundCityCounts.push(Object.keys(state.cities).length);
     metrics.turns += 1;
 
-    // #1005 / #2444 — plain-data observation of the completed round. `stateBytesBeforeRound` is the size of the state
-    // as it ENTERED this round, already timed into `observerMs`.
-    if (options.observe || options.onRoundTraces) {
+    // #1005 / #2444 / #2445 — plain-data observation of the completed round. `stateBytesBeforeRound` is the size of
+    // the state as it ENTERED this round, already timed into `observerMs`.
+    if (options.observe || options.onRoundTraces || options.onRoundEvents || options.onRoundState) {
       const observeStart = now();
       if (options.onRoundTraces) options.onRoundTraces(round, traces);
+      if (options.onRoundEvents && recordingBus) options.onRoundEvents(round, recordingBus.recorded);
+      if (options.onRoundState) options.onRoundState(round, state);
       if (options.observe) {
         options.observe(buildCampaignRoundSample(
           round,
@@ -1098,7 +1195,6 @@ function playCampaign(options: AICampaignOptions, watch: { inPlay: RoundInPlay |
       }
       if (timing) observerMs += now() - observeStart;
     }
-    if (timing) metrics.observerDurationsMs.push(observerMs);
 
     const saveReloadStart = now();
     if (options.playOnAfterVictory && state.gameOver) {
@@ -1108,7 +1204,10 @@ function playCampaign(options: AICampaignOptions, watch: { inPlay: RoundInPlay |
       playedOnAfterVictory ??= cleared.victory;
     }
     if (options.stopOnGameOver && state.gameOver) {
-      if (timing) metrics.saveReloadDurationsMs.push(now() - saveReloadStart);
+      if (timing) {
+        metrics.observerDurationsMs.push(observerMs);
+        metrics.saveReloadDurationsMs.push(now() - saveReloadStart);
+      }
       terminationReason = 'victory';
       break;
     }
@@ -1124,6 +1223,19 @@ function playCampaign(options: AICampaignOptions, watch: { inPlay: RoundInPlay |
       saveReloadRounds.push(round + 1);
     }
     if (timing) metrics.saveReloadDurationsMs.push(now() - saveReloadStart);
+
+    // #2445 — capture isolated boundary snapshot AFTER playOnAfterVictory/saveReload so resuming enters round + 1
+    // with the exact same state and observer context as uninterrupted play.
+    if (options.onRoundBoundary && (!captureRoundsSet || captureRoundsSet.has(round + 1))) {
+      const boundaryStart = now();
+      options.onRoundBoundary({
+        afterRound: round + 1,
+        state: structuredClone(state),
+        context: snapshotReplayContext(),
+      });
+      if (timing) observerMs += now() - boundaryStart;
+    }
+    if (timing) metrics.observerDurationsMs.push(observerMs);
   }
   const loopElapsedMs = timing ? now() - startedAt : 0;
   // Every round's input was checked as it entered its round; the final state has not entered one.
@@ -1147,7 +1259,9 @@ function playCampaign(options: AICampaignOptions, watch: { inPlay: RoundInPlay |
     }
   }
   const postLoopChecksMs = timing ? now() - postLoopStart : 0;
-  metrics.roundRange = metrics.turns > 0 ? { start: 1, end: metrics.turns } : { start: 0, end: 0 };
+  metrics.roundRange = metrics.turns > 0
+    ? { start: startRound + 1, end: startRound + metrics.turns }
+    : { start: 0, end: 0 };
   if (timing) {
     metrics.worldgenMs = worldgenMs;
     metrics.fixtureSetupMs = fixtureSetupMs;
