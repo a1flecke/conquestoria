@@ -819,4 +819,46 @@ describe('render-loop runtime observers (#1439)', () => {
     expect(loop.paintCounts.full).toBe(before);
     expect(scheduledFrames).toHaveLength(0);
   });
+
+  it('clears movement queues on dispose, ignores post-dispose registrations, and aborts remaining movement callbacks on dispose', () => {
+    const loop = new RenderLoop(createCanvas({ width: 800, height: 600 }));
+    const unitA = {
+      id: 'u-a', type: 'warrior', owner: 'player', position: { q: 1, r: 1 },
+      health: 100, movementLeft: 2, maxMovement: 2, strength: 20, hasAttacked: false, fortified: false,
+    } as unknown as GameState['units'][string];
+    const unitB = {
+      id: 'u-b', type: 'warrior', owner: 'player', position: { q: 2, r: 1 },
+      health: 100, movementLeft: 2, maxMovement: 2, strength: 20, hasAttacked: false, fortified: false,
+    } as unknown as GameState['units'][string];
+    const base = minimalState();
+    loop.setGameState({ ...base, units: { 'u-a': unitA, 'u-b': unitB } });
+
+    const secondCallback = vi.fn();
+    loop.animateUnitMove(unitA, [{ q: 1, r: 1 }, { q: 1, r: 2 }], () => {
+      loop.dispose();
+    });
+    loop.animateUnitMove(unitB, [{ q: 2, r: 1 }, { q: 2, r: 2 }], secondCallback);
+    expect(loop.hasMovingUnit('u-a')).toBe(true);
+    expect(loop.hasMovingUnit('u-b')).toBe(true);
+
+    // Trigger both movements to complete by removing both units from state and rendering.
+    loop.setGameState({ ...base, units: {} });
+    renderOnce(loop);
+
+    expect(secondCallback).not.toHaveBeenCalled();
+    expect(loop.hasMovingUnit('u-a')).toBe(false);
+    expect(loop.hasMovingUnit('u-b')).toBe(false);
+
+    // Post-dispose registrations are ignored and do not leak subscriptions or queue work.
+    const onPinchChange = vi.fn(() => () => {});
+    loop.setTouchHandler({ isPinching: false, onPinchChange });
+    expect(onPinchChange).not.toHaveBeenCalled();
+
+    const postDisposeEffect = vi.fn();
+    expect(loop.playEffect('combat-flash', 100, { coord: { q: 1, r: 1 } }, postDisposeEffect)).toBe('');
+    const postDisposeMove = vi.fn();
+    loop.animateUnitMove(unitA, [{ q: 1, r: 1 }, { q: 2, r: 1 }], postDisposeMove);
+    expect(loop.hasMovingUnit('u-a')).toBe(false);
+    expect(postDisposeMove).not.toHaveBeenCalled();
+  });
 });

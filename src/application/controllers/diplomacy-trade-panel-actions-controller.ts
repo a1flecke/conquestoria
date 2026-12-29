@@ -23,7 +23,7 @@ export function createDiplomacyTradePanelActionsController(
     readonly playthroughId: string | undefined;
     panel: HTMLElement | null;
     isMounted: () => boolean;
-    readonly unsubscribe: () => void;
+    unsubscribe: () => void;
   }
 
   let marketplaceSession: ActiveMarketplaceSession | null = null;
@@ -44,23 +44,46 @@ export function createDiplomacyTradePanelActionsController(
     deps.getElementById('marketplace-panel')?.remove();
   }
 
-  function renderMarketplacePanel(): { readonly panel: HTMLElement | null; readonly isMounted: () => boolean } {
-    const previous = marketplaceSession?.panel ?? deps.getElementById('marketplace-panel');
+  function isMarketplaceSessionCurrent(sessionRecord: ActiveMarketplaceSession): boolean {
+    if (marketplaceSession !== sessionRecord) return false;
+    const live = deps.session.getState();
+    return live.currentPlayer === sessionRecord.viewerId
+      && live.playthroughId === sessionRecord.playthroughId;
+  }
+
+  function renderMarketplacePanel(
+    sessionRecord: ActiveMarketplaceSession,
+  ): { readonly panel: HTMLElement | null; readonly isMounted: () => boolean } {
+    const previous = sessionRecord.panel ?? deps.getElementById('marketplace-panel');
     const scrollTop = previous?.scrollTop ?? 0;
     previous?.remove();
+    const guardCurrent = (): boolean => {
+      if (isMarketplaceSessionCurrent(sessionRecord)) return true;
+      if (marketplaceSession === sessionRecord) closeMarketplacePanel();
+      return false;
+    };
     const panel = views.marketplace(deps.uiLayer, deps.session.getState(), {
-      onClose: () => closeMarketplacePanel(),
+      onClose: () => {
+        if (marketplaceSession !== sessionRecord) return;
+        closeMarketplacePanel();
+      },
       onSelectUnit: (unitId) => {
+        if (!guardCurrent()) return;
         closeMarketplacePanel();
         deps.selectionController.selectUnit(unitId);
         const unit = deps.session.getState().units[unitId];
         if (unit) deps.renderLoop.camera.centerOn(unit.position);
       },
-      onRouteControl: (routeId, action) => controlTradeRoute(deps, routeId, action),
+      onRouteControl: (routeId, action) => {
+        if (!guardCurrent()) return;
+        controlTradeRoute(deps, routeId, action);
+      },
       onSetResourcePolicy: policy => {
+        if (!guardCurrent()) return;
         deps.session.commit(setCommerceResourcePolicy(deps.session.getState(), policy));
       },
       onSetFuelConservation: policy => {
+        if (!guardCurrent()) return;
         const state = deps.session.getState();
         deps.session.commit(setFuelConservationPolicy(state, state.currentPlayer, policy));
       },
@@ -100,30 +123,39 @@ export function createDiplomacyTradePanelActionsController(
     deps.hud.closeDrawer();
     closeMarketplacePanel();
     const opened = deps.session.getState();
-    const viewerId = opened.currentPlayer;
-    const playthroughId = opened.playthroughId;
-    const initial = renderMarketplacePanel();
     const sessionRecord: ActiveMarketplaceSession = {
-      viewerId,
-      playthroughId,
-      panel: initial.panel,
-      isMounted: initial.isMounted,
-      unsubscribe: deps.session.subscribe(next => {
-        if (marketplaceSession !== sessionRecord) return;
-        if (
-          !sessionRecord.isMounted()
-          || next.currentPlayer !== sessionRecord.viewerId
-          || next.playthroughId !== sessionRecord.playthroughId
-        ) {
-          closeMarketplacePanel();
-          return;
-        }
-        const rendered = renderMarketplacePanel();
-        sessionRecord.panel = rendered.panel;
-        sessionRecord.isMounted = rendered.isMounted;
-      }),
+      viewerId: opened.currentPlayer,
+      playthroughId: opened.playthroughId,
+      panel: null,
+      isMounted: () => false,
+      unsubscribe: () => {},
     };
     marketplaceSession = sessionRecord;
+    const initial = renderMarketplacePanel(sessionRecord);
+    if (marketplaceSession !== sessionRecord) {
+      initial.panel?.remove();
+      return;
+    }
+    sessionRecord.panel = initial.panel;
+    sessionRecord.isMounted = initial.isMounted;
+    sessionRecord.unsubscribe = deps.session.subscribe(next => {
+      if (marketplaceSession !== sessionRecord) return;
+      if (
+        !sessionRecord.isMounted()
+        || next.currentPlayer !== sessionRecord.viewerId
+        || next.playthroughId !== sessionRecord.playthroughId
+      ) {
+        closeMarketplacePanel();
+        return;
+      }
+      const rendered = renderMarketplacePanel(sessionRecord);
+      if (marketplaceSession !== sessionRecord) {
+        rendered.panel?.remove();
+        return;
+      }
+      sessionRecord.panel = rendered.panel;
+      sessionRecord.isMounted = rendered.isMounted;
+    });
   }
 
   return { openDiplomacyPanel, openMarketplacePanel };

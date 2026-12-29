@@ -226,6 +226,7 @@ export class RenderLoop implements MapRenderer {
   }>();
 
   setTouchHandler(th: { isPinching: boolean; onPinchChange?(listener: () => void): () => void }): void {
+    if (this.disposed) return;
     this.pinchUnsubscribe?.();
     this.touchHandlerRef = th;
     this.pinchUnsubscribe = th.onPinchChange?.(() => this.invalidate()) ?? null;
@@ -341,6 +342,7 @@ export class RenderLoop implements MapRenderer {
   private disposed = false;
 
   private queueUnitMovement(unit: Unit, path: HexCoord[], onComplete: (() => void) | undefined, detachedFromState: boolean): void {
+    if (this.disposed) return;
     const superseded = this.unitMovementAnimations.filter(a => a.unit.id === unit.id).flatMap(a => (a.onComplete ? [a.onComplete] : []));
     this.unitMovementAnimations = this.unitMovementAnimations.filter(a => a.unit.id !== unit.id);
     if (!this.state || path.length < 2) {
@@ -405,6 +407,7 @@ export class RenderLoop implements MapRenderer {
     data: EffectAnimationData,
     onComplete?: () => void,
   ): string {
+    if (this.disposed) return '';
     const id = this.timeline.add(type, duration, data, onComplete);
     this.invalidate();
     return id;
@@ -433,10 +436,14 @@ export class RenderLoop implements MapRenderer {
     this.stop();
     this.timeline.clear();
     this.pirateSpriteState.clear();
+    this.unitMovementAnimations = [];
+    this.unitDeathSnapshots.clear();
+    this.pirateLandmarkDeathSnapshots.clear();
     this.spriteOverlay?.dispose();
     this.spriteOverlay = null;
     this.pinchUnsubscribe?.();
     this.pinchUnsubscribe = null;
+    this.touchHandlerRef = null;
     this.resizeObserverDisconnect?.();
     this.resizeObserverDisconnect = null;
     this.dprQueryUnsubscribe?.();
@@ -723,8 +730,14 @@ export class RenderLoop implements MapRenderer {
    * (firing their callbacks exactly once) and retires expired pirate death snapshots. Runs at the
    * top of every paint and from the deadline wake, so skipping a paint can never strand it.
    */
+  private isDisposed(): boolean {
+    return this.disposed;
+  }
+
   private advance(nowMs: number): void {
+    if (this.isDisposed()) return;
     this.timeline.advance(nowMs);
+    if (this.isDisposed()) return;
     if (this.pirateSpriteState.pruneExpired(nowMs)) {
       this.overlayStale = true;
     }
@@ -1159,6 +1172,7 @@ export class RenderLoop implements MapRenderer {
     }
     this.unitMovementAnimations = remaining;
     for (const cb of completedCallbacks) {
+      if (this.disposed) break;
       try { cb(); } catch (error) { console.error('[render-loop] movement completion callback failed:', error); }
     }
   }

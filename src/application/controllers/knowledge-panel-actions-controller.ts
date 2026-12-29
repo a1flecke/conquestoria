@@ -41,6 +41,8 @@ export function createKnowledgePanelActionsController(
 ): KnowledgePanelActionsController {
   const views = deps.panelViews.knowledge;
   let activeNotificationLogCleanup: (() => void) | null = null;
+  let councilGeneration = 0;
+  let techGeneration = 0;
   /**
    * The pacing-debug opener self-removes any prior instance from `uiLayer`,
    * so the router's own DOM-derived `isOpen`/`close` need no extra bookkeeping
@@ -102,6 +104,8 @@ export function createKnowledgePanelActionsController(
   function openNotificationLog(): void {
     activeNotificationLogCleanup?.();
     const state = deps.session.getStateIfPresent();
+    const openingViewerId = state?.currentPlayer;
+    const openingPlaythroughId = state?.playthroughId;
     const entries = state
       ? getNotificationsForPlayer(state.notificationLog ?? {}, state.currentPlayer)
       : [];
@@ -111,6 +115,7 @@ export function createKnowledgePanelActionsController(
       | { readonly kind: 'armed'; readonly handler: (event: Event) => void }
       | { readonly kind: 'closed' };
 
+    let closed = false;
     let outsideDismiss: OutsideDismissState = { kind: 'closed' };
     const disarmOutsideDismiss = (): void => {
       if (outsideDismiss.kind === 'arming') {
@@ -121,26 +126,40 @@ export function createKnowledgePanelActionsController(
       outsideDismiss = { kind: 'closed' };
     };
     const closePanel = (): void => {
+      if (closed) return;
+      closed = true;
       disarmOutsideDismiss();
       if (activeNotificationLogCleanup === closePanel) {
         activeNotificationLogCleanup = null;
       }
       panel.remove();
     };
+    const guardNotificationSession = (): boolean => {
+      if (closed || activeNotificationLogCleanup !== closePanel) return false;
+      const live = deps.session.getStateIfPresent();
+      if (!live || live.currentPlayer !== openingViewerId || live.playthroughId !== openingPlaythroughId) {
+        closePanel();
+        return false;
+      }
+      return true;
+    };
 
     const panel = views.notificationLog(entries, {
       currentTurn: state?.turn,
       onClose: closePanel,
       onFocusTarget: target => {
+        if (!guardNotificationSession()) return;
         closePanel();
         deps.focusNotificationTarget(target);
       },
       onOpenCity: (cityId) => {
+        if (!guardNotificationSession()) return;
         closePanel();
         const city = deps.session.getStateIfPresent()?.cities[cityId];
         if (city) cross.openCityPanelForCity(city);
       },
       onOpenWonderCity: action => {
+        if (!guardNotificationSession()) return;
         const current = deps.session.getStateIfPresent();
         const city = current?.cities[action.cityId];
         const definition = getLegendaryWonderDefinition(action.wonderId);
@@ -153,10 +172,16 @@ export function createKnowledgePanelActionsController(
         cross.openWonderPanelForCityId(city.id);
       },
       onMarkRead: notificationId => {
-        deps.session.commit(markNotificationRead(deps.session.getState(), deps.session.getState().currentPlayer, notificationId));
+        if (!guardNotificationSession()) return;
+        const live = deps.session.getStateIfPresent();
+        if (!live) return;
+        deps.session.commit(markNotificationRead(live, live.currentPlayer, notificationId));
       },
       onReviewPirate: review => {
-        const resolved = resolvePirateNotificationReview(deps.session.getState(), deps.session.getState().currentPlayer, review);
+        if (!guardNotificationSession()) return;
+        const live = deps.session.getStateIfPresent();
+        if (!live) return;
+        const resolved = resolvePirateNotificationReview(live, live.currentPlayer, review);
         closePanel();
         if (resolved?.kind === 'active') cross.openPirateWaters({ factionId: resolved.factionId });
         if (resolved?.kind === 'history') cross.openPirateWaters({ historyId: resolved.historyId });
@@ -174,6 +199,7 @@ export function createKnowledgePanelActionsController(
         if (activeNotificationLogCleanup === closePanel) {
           activeNotificationLogCleanup = null;
         }
+        closed = true;
         outsideDismiss = { kind: 'closed' };
         return;
       }
@@ -190,15 +216,33 @@ export function createKnowledgePanelActionsController(
 
   function openCouncilPanel(): void {
     deps.hud.closeDrawer();
-    views.council(deps.uiLayer, deps.session.getState(), {
-      onClose: () => {
-        deps.getElementById('council-panel')?.remove();
-      },
+    const opening = deps.session.getState();
+    const viewerId = opening.currentPlayer;
+    const playthroughId = opening.playthroughId;
+    const generation = ++councilGeneration;
+    const closeIfCurrent = (): void => {
+      if (councilGeneration !== generation) return;
+      councilGeneration++;
+      deps.getElementById('council-panel')?.remove();
+    };
+    const guardCouncilSession = (): boolean => {
+      if (councilGeneration !== generation) return false;
+      const live = deps.session.getState();
+      if (live.currentPlayer !== viewerId || live.playthroughId !== playthroughId) {
+        closeIfCurrent();
+        return false;
+      }
+      return true;
+    };
+    views.council(deps.uiLayer, opening, {
+      onClose: closeIfCurrent,
       onTalkLevelChange: (level) => {
+        if (!guardCouncilSession()) return;
         deps.session.commit({ ...deps.session.getState(), settings: { ...deps.session.getState().settings, councilTalkLevel: level } });
         void deps.saves.saveSettings(deps.session.getState().settings);
       },
       onCardAction: (cardId, action) => {
+        if (!guardCouncilSession()) return;
         const parsed = parseEventChainCardId(cardId);
         if (parsed) {
           const state = deps.session.getState();
@@ -213,7 +257,7 @@ export function createKnowledgePanelActionsController(
           return;
         }
         if (!action) return; // no typed action either (see council-panel.ts's callback doc comment)
-        dispatchCouncilCardAction(action);
+        dispatchCouncilCardAction(action, closeIfCurrent);
       },
     });
   }
@@ -222,7 +266,7 @@ export function createKnowledgePanelActionsController(
    * `CouncilCardAction` doc comment) -- the survey-frontier/food-warning/quest/wonder
    * card action wiring. Each branch removes the council panel before opening the next
    * one so the two full-height overlays never stack. */
-  function dispatchCouncilCardAction(action: CouncilCardAction): void {
+  function dispatchCouncilCardAction(action: CouncilCardAction, closeCouncil: () => void): void {
     switch (action.kind) {
       case 'scout': {
         const state = deps.session.getState();
@@ -232,7 +276,7 @@ export function createKnowledgePanelActionsController(
           deps.showNotification('No units are ready to scout right now.', 'info');
           return;
         }
-        deps.getElementById('council-panel')?.remove();
+        closeCouncil();
         deps.selectionController.startAutoExplore(candidateId);
         return;
       }
@@ -242,12 +286,12 @@ export function createKnowledgePanelActionsController(
           deps.showNotification('That city is no longer available.', 'warning');
           return;
         }
-        deps.getElementById('council-panel')?.remove();
+        closeCouncil();
         cross.openCityPanelForCity(city);
         return;
       }
       case 'open-quest': {
-        deps.getElementById('council-panel')?.remove();
+        closeCouncil();
         cross.openDiplomacyPanel(action.minorCivId);
         return;
       }
@@ -256,27 +300,27 @@ export function createKnowledgePanelActionsController(
           deps.showNotification('That city is no longer available.', 'warning');
           return;
         }
-        deps.getElementById('council-panel')?.remove();
+        closeCouncil();
         cross.openWonderPanelForCityId(action.cityId);
         return;
       }
       case 'open-tech': {
-        deps.getElementById('council-panel')?.remove();
+        closeCouncil();
         openTechPanel();
         return;
       }
       case 'open-diplomacy': {
-        deps.getElementById('council-panel')?.remove();
+        closeCouncil();
         cross.openDiplomacyPanel();
         return;
       }
       case 'open-governance': {
-        deps.getElementById('council-panel')?.remove();
+        closeCouncil();
         deps.router.open('governance');
         return;
       }
       case 'open-victory-progress': {
-        deps.getElementById('council-panel')?.remove();
+        closeCouncil();
         deps.router.open('victory-progress');
         return;
       }
@@ -290,8 +334,22 @@ export function createKnowledgePanelActionsController(
 
   function openTechPanel(): void {
     deps.hud.closeDrawer();
-    views.tech(deps.uiLayer, deps.session.getState(), {
+    const opening = deps.session.getState();
+    const viewerId = opening.currentPlayer;
+    const playthroughId = opening.playthroughId;
+    const generation = ++techGeneration;
+    const guardTechSession = (): boolean => {
+      if (techGeneration !== generation) return false;
+      const live = deps.session.getState();
+      if (live.currentPlayer !== viewerId || live.playthroughId !== playthroughId) {
+        techGeneration++;
+        return false;
+      }
+      return true;
+    };
+    views.tech(deps.uiLayer, opening, {
       onQueueResearch: (techId) => {
+        if (!guardTechSession()) return;
         const civ = deps.currentCiv();
         let nextTechState;
         try {
@@ -308,6 +366,7 @@ export function createKnowledgePanelActionsController(
         return deps.session.getState();
       },
       onMoveQueuedResearch: (fromIndex, toIndex) => {
+        if (!guardTechSession()) return;
         const civ = deps.currentCiv();
         const nextTechState = moveQueuedResearch(civ.techState, fromIndex, toIndex);
         if (nextTechState !== civ.techState) {
@@ -316,6 +375,7 @@ export function createKnowledgePanelActionsController(
         return deps.session.getState();
       },
       onRemoveQueuedResearch: (index) => {
+        if (!guardTechSession()) return;
         const civ = deps.currentCiv();
         const nextTechState = removeQueuedResearch(civ.techState, index);
         if (nextTechState !== civ.techState) {
@@ -323,7 +383,9 @@ export function createKnowledgePanelActionsController(
         }
         return deps.session.getState();
       },
-      onClose: () => {},
+      onClose: () => {
+        if (techGeneration === generation) techGeneration++;
+      },
     });
   }
 
