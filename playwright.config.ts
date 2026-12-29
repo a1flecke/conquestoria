@@ -53,7 +53,7 @@ export default defineConfig({
     baseURL,
     trace: 'retain-on-failure',
     // #1486: these smoke tests assert live network/renderer behavior, not PWA caching.
-    // Trace response-body collection can race worker destruction in Chromium 149's
+    // Trace response-body collection can race worker destruction, seen in Chromium 149's
     // ServiceWorkerDevToolsAgentHost::CreateNetworkFactoryParamsForDevTools.
     // PWA/offline tests must opt in explicitly with serviceWorkers: 'allow'.
     serviceWorkers: 'block',
