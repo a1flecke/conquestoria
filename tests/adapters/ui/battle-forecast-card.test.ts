@@ -55,8 +55,11 @@ describe('battle forecast card (#1135)', () => {
     expect(panel.querySelector('summary')!.getAttribute('style')).toContain('min-height: 44px');
     expect(panel.innerHTML).not.toMatch(/onmouseover|mouseenter|animation|transition/);
     panel.querySelector<HTMLButtonElement>('#btn-attack-confirm')!.click();
-    panel.querySelector<HTMLButtonElement>('#btn-cancel-attack')!.click();
     expect(onAttack).toHaveBeenCalledTimes(1);
+    expect(onCancel).not.toHaveBeenCalled();
+
+    renderBattleForecastCard(panel, { view: view(), notes: [] }, { onAttack, onCancel });
+    panel.querySelector<HTMLButtonElement>('#btn-cancel-attack')!.click();
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
@@ -98,5 +101,32 @@ describe('battle forecast card (#1135)', () => {
     renderBattleForecastCard(panel, { view: view(), notes: [] }, { onAttack: () => {}, onCancel: () => {} });
     expect(panel.querySelector('[data-testid="battle-forecast-interception"]')).toBeNull();
     expect(panel.querySelector('#btn-attack-confirm')!.textContent).toBe('Attack');
+  });
+
+  it('enforces single-shot Attack/Cancel decisions and ignores clicks on replaced or detached cards', () => {
+    const panel = document.createElement('div');
+    document.body.appendChild(panel);
+    try {
+      const firstAttack = vi.fn();
+      const firstCancel = vi.fn();
+      renderBattleForecastCard(panel, { view: view(), notes: [] }, { onAttack: firstAttack, onCancel: firstCancel });
+      const staleAttack = panel.querySelector<HTMLButtonElement>('#btn-attack-confirm')!;
+
+      const secondAttack = vi.fn();
+      const secondCancel = vi.fn();
+      renderBattleForecastCard(panel, { view: view(), notes: [] }, { onAttack: secondAttack, onCancel: secondCancel });
+      staleAttack.click();
+      expect(firstAttack).not.toHaveBeenCalled();
+
+      const activeAttack = panel.querySelector<HTMLButtonElement>('#btn-attack-confirm')!;
+      const activeCancel = panel.querySelector<HTMLButtonElement>('#btn-cancel-attack')!;
+      activeAttack.click();
+      activeAttack.click();
+      activeCancel.click();
+      expect(secondAttack).toHaveBeenCalledTimes(1);
+      expect(secondCancel).not.toHaveBeenCalled();
+    } finally {
+      panel.remove();
+    }
   });
 });

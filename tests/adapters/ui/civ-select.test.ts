@@ -210,4 +210,31 @@ describe('civ-select keyboard contract (#1459)', () => {
     expect(secondSelect).toHaveBeenCalledTimes(1);
     expect(secondCancel).not.toHaveBeenCalled();
   });
+
+  it('deduplicates across containers and ignores disabled or detached card/search interactions', () => {
+    const defs = getPlayableCivDefinitions({ customCivilizations: [] });
+    const taken = defs[0]!.id;
+    const containerA = document.createElement('div');
+    const containerB = document.createElement('div');
+    document.body.append(containerA, containerB);
+
+    createCivSelectPanel(containerA, { onSelect: vi.fn() }, { civDefinitions: defs });
+    const panelB = createCivSelectPanel(containerB, { onSelect: vi.fn() }, { civDefinitions: defs, disabledCivs: [taken] });
+    expect(document.querySelectorAll('#civ-select')).toHaveLength(1);
+
+    const disabledCard = panelB.querySelector<HTMLButtonElement>(`.civ-card[data-civ-id="${taken}"]`)!;
+    const startBtn = panelB.querySelector<HTMLButtonElement>('#civ-start')!;
+    disabledCard.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(disabledCard.dataset.selected).toBe('false');
+    expect(startBtn.disabled).toBe(true);
+
+    const liveCard = panelB.querySelector<HTMLButtonElement>(`.civ-card[data-civ-id="${defs[1]!.id}"]`)!;
+    const search = panelB.querySelector<HTMLInputElement>('[data-civ-search="true"]')!;
+    panelB.remove();
+    liveCard.click();
+    search.value = 'zzz';
+    search.dispatchEvent(new Event('input'));
+    expect(liveCard.dataset.selected).toBe('false');
+    expect(startBtn.disabled).toBe(true);
+  });
 });

@@ -3482,4 +3482,56 @@ describe('City Panel build filter, search, and queue accessibility (#1932)', () 
       vi.useRealTimers();
     }
   });
+
+  it('deduplicates across containers and ignores retained build, close, wonder, and filter clicks after close or detachment', () => {
+    const { city, state } = makeWonderPanelFixture();
+    const containerA = document.createElement('div');
+    const containerB = document.createElement('div');
+    document.body.append(containerA, containerB);
+    try {
+      const onBuildA = vi.fn();
+      const onCloseA = vi.fn();
+      const onOpenWonderA = vi.fn();
+      const panelA = createCityPanel(containerA, city, state, {
+        onBuild: onBuildA,
+        onOpenWonderPanel: onOpenWonderA,
+        onClose: onCloseA,
+      });
+      const staleBuild = panelA.querySelector<HTMLButtonElement>('button.build-item')!;
+      const staleClose = panelA.querySelector<HTMLButtonElement>('#city-close')!;
+      const staleWonders = panelA.querySelector<HTMLElement>('#tab-wonders')!;
+
+      const onBuildB = vi.fn();
+      const onCloseB = vi.fn();
+      const onOpenWonderB = vi.fn();
+      const panelB = createCityPanel(containerB, city, state, {
+        onBuild: onBuildB,
+        onOpenWonderPanel: onOpenWonderB,
+        onClose: onCloseB,
+      });
+
+      expect(document.querySelectorAll('#city-panel')).toHaveLength(1);
+      staleBuild.click();
+      staleClose.click();
+      staleWonders.click();
+      expect(onBuildA).not.toHaveBeenCalled();
+      expect(onCloseA).not.toHaveBeenCalled();
+      expect(onOpenWonderA).not.toHaveBeenCalled();
+
+      const activeBuild = panelB.querySelector<HTMLButtonElement>('button.build-item')!;
+      const activeClose = panelB.querySelector<HTMLButtonElement>('#city-close')!;
+      const activeUnitsFilter = panelB.querySelector<HTMLButtonElement>('[data-build-filter="units"]')!;
+      panelB.remove();
+      activeBuild.click();
+      activeClose.click();
+      activeUnitsFilter.click();
+
+      expect(onBuildB).not.toHaveBeenCalled();
+      expect(onCloseB).not.toHaveBeenCalled();
+      expect(activeUnitsFilter.getAttribute('aria-pressed')).toBe('false');
+    } finally {
+      containerA.remove();
+      containerB.remove();
+    }
+  });
 });

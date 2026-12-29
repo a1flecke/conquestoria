@@ -77,6 +77,7 @@ export function mountCityUpgradeSection(
   productionCostContext: ProductionCostContext,
   onUpgradeUnit: (unitId: string) => void,
   rerenderPanel: () => void,
+  isPanelActive: () => boolean = () => true,
 ): void {
   const civGold = state.civilizations[city.owner]?.gold ?? 0;
   const upgradeEntries = Object.values(state.units)
@@ -131,7 +132,7 @@ export function mountCityUpgradeSection(
     btn.style.cssText = `padding:4px 10px;min-height:44px;border-radius:6px;border:none;color:white;font-size:11px;${upgrade.canUpgrade ? 'background:#7c3aed;cursor:pointer;' : 'background:#4b5563;cursor:not-allowed;opacity:0.7;'}`;
     btn.disabled = !upgrade.canUpgrade;
     btn.addEventListener('click', () => {
-      if (!upgrade.canUpgrade) return;
+      if (!upgrade.canUpgrade || !isPanelActive()) return;
       onUpgradeUnit(u.id);
       rerenderPanel();
     });

@@ -400,4 +400,40 @@ describe('#889 General identity in command previews', () => {
     oldSeizeConfirm.click();
     expect(firstSeizeConfirm).not.toHaveBeenCalled();
   });
+
+  it('deduplicates across containers and never submits a non-spendable Seize unit even if toggled programmatically', () => {
+    const containerA = document.createElement('div');
+    const containerB = document.createElement('div');
+    document.body.append(containerA, containerB);
+    try {
+      createRallyPanel(containerA, finalCharge(), vi.fn(), vi.fn(), identity);
+      createRallyPanel(containerB, finalCharge(), vi.fn(), vi.fn(), identity);
+      expect(document.querySelectorAll('#rally-panel')).toHaveLength(1);
+
+      const onConfirm = vi.fn();
+      const seizePanel = createSeizeThePanelMoment(
+        containerB,
+        'g1',
+        [
+          { unitId: 'blocked-1', label: 'Warrior', spendable: false, reason: 'No reach' },
+          { unitId: 'able-1', label: 'Archer', spendable: true },
+        ],
+        1,
+        onConfirm,
+        vi.fn(),
+        identity,
+      );
+      const blockedBox = seizePanel.querySelector<HTMLInputElement>('input[data-unit-id="blocked-1"]')!;
+      const confirmBtn = [...seizePanel.querySelectorAll('button')].find(b => /confirm/i.test(b.textContent ?? '')) as HTMLButtonElement;
+      blockedBox.disabled = false;
+      blockedBox.checked = true;
+      blockedBox.dispatchEvent(new Event('change'));
+      confirmBtn.disabled = false;
+      confirmBtn.click();
+      expect(onConfirm).not.toHaveBeenCalled();
+    } finally {
+      containerA.remove();
+      containerB.remove();
+    }
+  });
 });

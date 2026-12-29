@@ -61,8 +61,8 @@ export function createDiplomacyPanel(
   state: GameState,
   callbacks: DiplomacyPanelCallbacks,
 ): HTMLElement {
-  const existingPanel = container.querySelector('#diplomacy-panel');
-  if (existingPanel) {
+  for (const existingPanel of [container.querySelector('#diplomacy-panel'), document.getElementById('diplomacy-panel')]) {
+    if (!existingPanel) continue;
     activeDiplomacyPanelCleanup.get(existingPanel)?.();
     existingPanel.remove();
   }
@@ -428,6 +428,7 @@ export function createDiplomacyPanel(
   const minorHeading = panel.querySelector<HTMLElement>('[data-diplo-minor-heading="true"]');
   for (const btn of diploFilterButtons) {
     btn.addEventListener('click', () => {
+      if (!isPanelActive()) return;
       const selected = btn.dataset.diploFilter ?? 'all';
       for (const other of diploFilterButtons) {
         const pressed = other === btn;
@@ -477,6 +478,10 @@ export function createDiplomacyPanel(
     panelClosed = true;
     activeDiplomacyPanelCleanup.delete(panel);
     disarmBreakTreaty();
+    for (const subPanelId of ['war-goal-panel', 'war-conference-panel', 'settlement-offer-panel']) {
+      container.querySelector(`#${subPanelId}`)?.remove();
+      document.getElementById(subPanelId)?.remove();
+    }
     panel.remove();
   };
   activeDiplomacyPanelCleanup.set(panel, teardownPanel);
@@ -547,6 +552,7 @@ export function createDiplomacyPanel(
       disarmBreakTreaty();
       const civId = (btn as HTMLElement).dataset.civId!;
       openWarGoalPanel(container, state, civId, (kind, targetCityId) => {
+        if (!isPanelActive()) return;
         callbacks.onDeclareWarGoal?.(civId, kind, targetCityId);
       });
     });
@@ -558,7 +564,10 @@ export function createDiplomacyPanel(
       disarmBreakTreaty();
       const civId = (btn as HTMLElement).dataset.civId!;
       const warId = (btn as HTMLElement).dataset.warId;
-      const onPropose = (terms: SettlementTerm[]) => callbacks.onProposeSettlement?.(civId, terms);
+      const onPropose = (terms: SettlementTerm[]) => {
+        if (!isPanelActive()) return;
+        callbacks.onProposeSettlement?.(civId, terms);
+      };
       // #991: the war conference is the real negotiation surface once a war
       // record exists; it embeds the same settlement builder. Falls back to
       // the plain builder directly if no record exists yet (defensive only --

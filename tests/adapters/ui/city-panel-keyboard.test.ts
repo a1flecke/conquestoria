@@ -38,12 +38,14 @@ describe('city panel keyboard access (#1459)', () => {
     (items[0] as HTMLButtonElement).click();
     expect(onBuild).toHaveBeenCalledTimes(1);
 
-    // Nothing that looks clickable is left as a plain element.
-    expect(panel.querySelectorAll('div[style*="cursor:pointer"], span[style*="cursor:pointer"]').length).toBe(0);
+    const livePanel = container.querySelector<HTMLElement>('#city-panel')!;
 
-    const prev = panel.querySelector<HTMLButtonElement>('#city-prev')!;
-    const next = panel.querySelector<HTMLButtonElement>('#city-next')!;
-    const close = panel.querySelector<HTMLButtonElement>('#city-close')!;
+    // Nothing that looks clickable is left as a plain element.
+    expect(livePanel.querySelectorAll('div[style*="cursor:pointer"], span[style*="cursor:pointer"]').length).toBe(0);
+
+    const prev = livePanel.querySelector<HTMLButtonElement>('#city-prev')!;
+    const next = livePanel.querySelector<HTMLButtonElement>('#city-next')!;
+    const close = livePanel.querySelector<HTMLButtonElement>('#city-close')!;
     expect([prev.tagName, next.tagName, close.tagName]).toEqual(['BUTTON', 'BUTTON', 'BUTTON']);
     expect(prev.getAttribute('aria-label')).toBe('Previous city');
     expect(next.getAttribute('aria-label')).toBe('Next city');

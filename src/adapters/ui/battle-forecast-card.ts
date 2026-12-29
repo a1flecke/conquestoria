@@ -110,7 +110,21 @@ export function renderBattleForecastCard(
 
   panel.innerHTML = '';
   panel.appendChild(card);
-  cancelBtn.addEventListener('click', callbacks.onCancel);
-  attackBtn.addEventListener('click', callbacks.onAttack);
+
+  type ForecastDecisionState = 'active' | 'resolved';
+  let decisionState: ForecastDecisionState = 'active';
+  const wasConnected = card.isConnected;
+  const triggerOnce = (action: () => void): void => {
+    if (decisionState !== 'active') return;
+    if (!(wasConnected ? card.isConnected : panel.contains(card))) {
+      decisionState = 'resolved';
+      return;
+    }
+    decisionState = 'resolved';
+    action();
+  };
+
+  cancelBtn.addEventListener('click', () => triggerOnce(callbacks.onCancel));
+  attackBtn.addEventListener('click', () => triggerOnce(callbacks.onAttack));
 }
 

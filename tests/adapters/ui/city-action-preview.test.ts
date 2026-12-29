@@ -70,13 +70,13 @@ describe('#966 city action preview', () => {
   });
 
   it('wires the confirm and cancel callbacks', () => {
-    const { container, callbacks } = render(captureInteraction());
+    const first = render(captureInteraction());
+    (first.container.querySelector('#btn-assault-confirm') as HTMLButtonElement).click();
+    expect(first.callbacks.onCapture).toHaveBeenCalledTimes(1);
 
-    (container.querySelector('#btn-assault-confirm') as HTMLButtonElement).click();
-    (container.querySelector('#btn-cancel-assault') as HTMLButtonElement).click();
-
-    expect(callbacks.onCapture).toHaveBeenCalledTimes(1);
-    expect(callbacks.onCancel).toHaveBeenCalledTimes(1);
+    const second = render(captureInteraction());
+    (second.container.querySelector('#btn-cancel-assault') as HTMLButtonElement).click();
+    expect(second.callbacks.onCancel).toHaveBeenCalledTimes(1);
   });
 
   // #974 phase 2: the three city actions render together, so a player facing a defended city
@@ -132,21 +132,25 @@ describe('#966 city action preview', () => {
   });
 
   it('wires the bombard and attack-defender callbacks', () => {
-    const { container, callbacks } = render({
+    const interaction = {
       available: [
-        { kind: 'attack-defender', defenderId: 'd1', label: 'Attack the Spearman' },
-        { kind: 'bombard', hpLoss: 12, counterFire: 0, label: 'Attack the city — −12 HP' },
+        { kind: 'attack-defender' as const, defenderId: 'd1', label: 'Attack the Spearman' },
+        { kind: 'bombard' as const, hpLoss: 12, counterFire: 0, label: 'Attack the city — −12 HP' },
       ],
       denied: [],
-    });
+    };
 
-    (container.querySelector('#btn-bombard-city') as HTMLButtonElement).click();
-    (container.querySelector('#btn-attack-defender') as HTMLButtonElement).click();
-    (container.querySelector('#btn-hold-siege') as HTMLButtonElement).click();
+    const bombardView = render(interaction);
+    (bombardView.container.querySelector('#btn-bombard-city') as HTMLButtonElement).click();
+    expect(bombardView.callbacks.onBombard).toHaveBeenCalledTimes(1);
 
-    expect(callbacks.onBombard).toHaveBeenCalledTimes(1);
-    expect(callbacks.onAttackDefender).toHaveBeenCalledTimes(1);
-    expect(callbacks.onHoldSiege).toHaveBeenCalledTimes(1);
+    const defenderView = render(interaction);
+    (defenderView.container.querySelector('#btn-attack-defender') as HTMLButtonElement).click();
+    expect(defenderView.callbacks.onAttackDefender).toHaveBeenCalledTimes(1);
+
+    const holdView = render(interaction);
+    (holdView.container.querySelector('#btn-hold-siege') as HTMLButtonElement).click();
+    expect(holdView.callbacks.onHoldSiege).toHaveBeenCalledTimes(1);
   });
 
   // A siege runs at least 5 turns by design, so the standing order sits beside the single
@@ -194,5 +198,40 @@ describe('#966 city action preview', () => {
       expect(btn.type).toBe('button');
       expect(btn.style.minHeight).toBe('44px');
     }
+  });
+
+  it('enforces single-shot action decisions and ignores retained clicks after replacement or detachment', () => {
+    const { container, callbacks } = render({
+      available: [
+        { kind: 'attack-defender', defenderId: 'd1', label: 'Attack the Spearman' },
+        { kind: 'bombard', hpLoss: 12, counterFire: 0, label: 'Attack the city — −12 HP' },
+      ],
+      denied: [],
+    });
+    const bombardBtn = container.querySelector<HTMLButtonElement>('#btn-bombard-city')!;
+    const defenderBtn = container.querySelector<HTMLButtonElement>('#btn-attack-defender')!;
+    const cancelBtn = container.querySelector<HTMLButtonElement>('#btn-cancel-assault')!;
+
+    bombardBtn.click();
+    bombardBtn.click();
+    defenderBtn.click();
+    cancelBtn.click();
+    expect(callbacks.onBombard).toHaveBeenCalledTimes(1);
+    expect(callbacks.onAttackDefender).not.toHaveBeenCalled();
+    expect(callbacks.onCancel).not.toHaveBeenCalled();
+
+    const freshCallbacks = makeCallbacks();
+    renderCityActionPreview(container, {
+      attackerName: 'Warrior',
+      attackerStrength: 10,
+      cityName: 'Athens',
+      cityHp: 80,
+      interaction: captureInteraction(),
+      infoText: 'info',
+    }, freshCallbacks);
+    const staleCaptureBtn = container.querySelector<HTMLButtonElement>('#btn-assault-confirm')!;
+    container.replaceChildren();
+    staleCaptureBtn.click();
+    expect(freshCallbacks.onCapture).not.toHaveBeenCalled();
   });
 });
