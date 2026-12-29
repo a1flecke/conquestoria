@@ -138,7 +138,7 @@ const DOWNSTREAM = [
     locals: { valid: [OWNED, 'Fresh array returned to processResearch; its tail becomes the replacement queue.'] },
   },
   {
-    path: 'src/systems/gene-therapy-system.ts', caller: 'chargeUnitsOnGeneTherapyResearch',
+    path: 'src/systems/tech-completion-system.ts', caller: 'chargeUnitsOnGeneTherapyResearch',
     locals: { units: [OWNED, 'units ??= { ...state.units } allocates the table before writing a slot.'] },
   },
   {

@@ -25,7 +25,7 @@ import {
   getFuelRunway,
   setFuelConservationPolicy,
 } from '@/domain/resources';
-import { isCityProductionLocked } from '@/systems/faction-unrest-model';
+import { isCityProductionLocked } from '@/systems/city-unrest-effects';
 import { buildProductionCostContext, getContextualProductionCost } from '@/systems/production-cost-context';
 import { isSpyUnitType, UNIT_DEFINITIONS } from '@/domain/roster';
 import { canCompleteAirUnitProduction } from '@/systems/air-operations-system';

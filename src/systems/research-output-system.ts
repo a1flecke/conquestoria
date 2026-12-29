@@ -1,7 +1,7 @@
 import type { City, CivBonusEffect, GameMap, GameState, ResourceYield } from '@/core/types';
 import { getOwnedCities, resolveCivDefinition, withCity } from '@/domain/civs';
 import { assignCityFocus, normalizeWorkedTilesForCity } from './city-work-system';
-import { isCityProductionLocked, getUnrestYieldMultiplier } from './faction-unrest-model';
+import { isCityProductionLocked, getUnrestYieldMultiplier } from './city-unrest-effects';
 import { getLegendaryWonderCivYieldBonus } from './legendary-wonder-system';
 import { getLegendaryWonderCityYieldBonus } from './legendary-wonder-system';
 import { getNetworkCityYieldBonus, getNetworkPlanDefinition } from '@/domain/networks';

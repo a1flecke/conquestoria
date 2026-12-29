@@ -1,5 +1,4 @@
 import type { GrandContestEffect, GrandContestEffectKind, GrandContestId } from '@/core/types/grand-contests';
-import type { LegendaryLandmarkFamily } from './legendary-wonder-landmark-types';
 
 /**
  * #1693 Grand Contests. Late in a campaign gold piles up with nothing worth buying: cities finish their queue from
@@ -44,54 +43,53 @@ export interface GrandContestDefinition {
   medalAmounts: readonly [number, number, number];
   championEffect: GrandContestEffect;
   tagline: string;
-  landmarkFamily: LegendaryLandmarkFamily;
 }
 
 export const GRAND_CONTEST_DEFINITIONS: Readonly<Record<GrandContestId, GrandContestDefinition>> = {
   'grand-exhibition': {
     id: 'grand-exhibition', name: 'Grand Exhibition', icon: '🎡', entryTechId: 'engineering-exhibition', rosterOrder: 1,
     medalEffectKind: 'production', medalAmounts: [1, 2, 3], championEffect: { kind: 'happiness', amount: 2 },
-    tagline: 'Show the world your greatest machines.', landmarkFamily: 'hall',
+    tagline: 'Show the world your greatest machines.',
   },
   'harvest-fair': {
     id: 'harvest-fair', name: 'World Harvest Fair', icon: '🌾', entryTechId: 'refrigeration', rosterOrder: 2,
     medalEffectKind: 'food', medalAmounts: [1, 2, 3], championEffect: { kind: 'happiness', amount: 2 },
-    tagline: 'Who can bring the biggest feast to the table?', landmarkFamily: 'garden',
+    tagline: 'Who can bring the biggest feast to the table?',
   },
   'festival-of-flight': {
     id: 'festival-of-flight', name: 'Festival of Flight', icon: '✈️', entryTechId: 'aviation', rosterOrder: 3,
     medalEffectKind: 'unit-xp', medalAmounts: [5, 10, 15], championEffect: { kind: 'production', amount: 3 },
-    tagline: 'Pilots race across the sky for glory.', landmarkFamily: 'spire',
+    tagline: 'Pilots race across the sky for glory.',
   },
   'polar-expedition': {
     id: 'polar-expedition', name: 'Great Polar Expedition', icon: '🧭', entryTechId: 'polar-operations', rosterOrder: 4,
     medalEffectKind: 'production', medalAmounts: [1, 2, 3], championEffect: { kind: 'unit-xp', amount: 15 },
-    tagline: 'Fund the bravest explorers to reach the ends of the earth.', landmarkFamily: 'gateway',
+    tagline: 'Fund the bravest explorers to reach the ends of the earth.',
   },
   'bazaar-gala': {
     id: 'bazaar-gala', name: 'Great Bazaar Gala', icon: '🛍️', entryTechId: 'consumer-boom', rosterOrder: 5,
     medalEffectKind: 'happiness', medalAmounts: [1, 2, 3], championEffect: { kind: 'food', amount: 3 },
-    tagline: 'The grandest market the world has ever seen.', landmarkFamily: 'exchange',
+    tagline: 'The grandest market the world has ever seen.',
   },
   'space-showcase': {
     id: 'space-showcase', name: 'Space Showcase', icon: '🚀', entryTechId: 'space-exploration', rosterOrder: 6,
     medalEffectKind: 'production', medalAmounts: [1, 2, 3], championEffect: { kind: 'happiness', amount: 2 },
-    tagline: 'Rockets, satellites and starry dreams.', landmarkFamily: 'observatory',
+    tagline: 'Rockets, satellites and starry dreams.',
   },
   'digital-expo': {
     id: 'digital-expo', name: 'Digital Expo', icon: '💻', entryTechId: 'cloud-computing', rosterOrder: 7,
     medalEffectKind: 'food', medalAmounts: [1, 2, 3], championEffect: { kind: 'production', amount: 3 },
-    tagline: 'Show off the smartest inventions of the age.', landmarkFamily: 'network',
+    tagline: 'Show off the smartest inventions of the age.',
   },
   'robot-games': {
     id: 'robot-games', name: 'Robot Games', icon: '🤖', entryTechId: 'general-purpose-ai', rosterOrder: 8,
     medalEffectKind: 'unit-xp', medalAmounts: [5, 10, 15], championEffect: { kind: 'happiness', amount: 2 },
-    tagline: 'Robots compete in races, puzzles and sports.', landmarkFamily: 'laboratory',
+    tagline: 'Robots compete in races, puzzles and sports.',
   },
   'mars-gala': {
     id: 'mars-gala', name: 'Mars Gala', icon: '🪐', entryTechId: 'mars-mission-architecture', rosterOrder: 9,
     medalEffectKind: 'happiness', medalAmounts: [1, 2, 3], championEffect: { kind: 'food', amount: 3 },
-    tagline: 'A celebration for the first voyage to the red planet.', landmarkFamily: 'signal',
+    tagline: 'A celebration for the first voyage to the red planet.',
   },
 };
 

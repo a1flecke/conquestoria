@@ -61,7 +61,7 @@
   },
   {
    "pair": "adapters -> systems",
-   "count": 188
+   "count": 189
   },
   {
    "pair": "application -> core",
@@ -125,7 +125,7 @@
   },
   {
    "pair": "systems -> domain",
-   "count": 462
+   "count": 463
   },
   {
    "pair": "systems -> kernel",

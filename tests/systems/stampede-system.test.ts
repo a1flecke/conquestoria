@@ -17,7 +17,7 @@ import {
   processStampedeTurn,
   startStampedeWarning,
 } from '@/systems/stampede-system';
-import { hasActiveHerdingInsight } from '@/systems/world-actor-queries';
+import { hasActiveHerdingInsight } from '@/systems/production-discount-charges';
 import { getEraAdvancementTechs } from '@/domain/research/civilization-era.queries';
 import { owned, ownedAll } from '../helpers/owned-state';
 
@@ -238,7 +238,6 @@ describe('Stampede state', () => {
   });
 
   it('treats non-finite herdingInsight.expiresTurn as inactive and expired in queries, status, and settlement', async () => {
-    const { hasActiveHerdingInsight } = await import('@/systems/world-actor-queries');
     const { getStampedeStatusForViewer, processHerdingInsight } = await import('@/systems/stampede-system');
     const state = createNewGame('rome', 'stampede-inf-insight', 'small');
     state.stampedes = {

@@ -324,7 +324,14 @@ export const MODULE_RULES = [
     kind: 'allowed-imports',
     from: `${S}/world-actor-queries`,
     allowed: ['src/core/types', 'src/kernel/hex-utils'],
-    why: 'Read-only facts about the Rogue Elephant host and the Stampede (command bonus, discount eligibility) are asked by combat and production pricing; the leaf stays a function of GameState so neither has to import the world-actor turns.',
+    why: 'Read-only facts about the Rogue Elephant host (its command bonus) are asked by combat; the leaf stays a function of GameState so combat does not import the world-actor turns.',
+  },
+  {
+    id: 'production-discount-charges-is-a-closed-leaf',
+    kind: 'allowed-imports',
+    from: `${S}/production-discount-charges`,
+    allowed: [],
+    why: 'Pricing and the crises that grant a discount charge ask the same question; the leaf names only the fields it reads, so neither side pulls in the other.',
   },
   {
     id: 'combat-resolver-below-rewards-and-world-actors',
@@ -345,7 +352,7 @@ export const MODULE_RULES = [
     kind: 'forbidden-import',
     from: `${S}/production-cost-context`,
     to: [`${S}/rogue-elephant-host-system`, `${S}/stampede-system`],
-    why: 'Pricing needs only whether a discount charge is active (world-actor-queries); the actors\' turns import movement, pathfinding and combat, so importing them tied every price quote into the combat import cycle (#1248).',
+    why: 'Pricing needs only whether a discount charge is active (production-discount-charges); the actors\' turns import movement, pathfinding and combat, so importing them tied every price quote into the combat import cycle (#1248).',
   },
 
   {

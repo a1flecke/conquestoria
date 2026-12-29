@@ -35,11 +35,10 @@ import {
   REVOLT_UNREST_TURNS,
   BREAKAWAY_REVOLT_TURNS,
   canGarrisonCity,
-  getUnrestYieldMultiplier,
-  isCityProductionLocked,
   OVEREXTENSION_FREE_CITIES,
   CONQUEST_UNREST_DURATION,
 } from '@/systems/faction-unrest-model';
+import { getUnrestYieldMultiplier, isCityProductionLocked } from '@/systems/city-unrest-effects';
 import {
   CITY_LEVY_DECOLONIZATION_RELIEF,
   CITY_LEVY_LOCK_TURNS,
@@ -2390,7 +2389,7 @@ describe('Imperial Levy (#1338)', () => {
     expect(getRegionalCapitalReliefAmount(elimCity, eliminated, positiveRows, elimCity)).toBe(0);
     expect(getFederalismReliefAmount(elimCity, eliminated, positiveRows, undefined, elimCity)).toBe(0);
 
-    const { canGarrisonCity, isCityProductionLocked } = await import('@/systems/faction-unrest-model');
+    const { canGarrisonCity } = await import('@/systems/faction-unrest-model');
     const levyWithInfLock: GameState = {
       ...base,
       turn: 5,

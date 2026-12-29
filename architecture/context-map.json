@@ -264,6 +264,7 @@
         "research",
         "resources",
         "networks",
+        "roster",
         "production",
         "superweapons"
       ],
@@ -277,12 +278,15 @@
         "src/systems/city-system.ts",
         "src/systems/city-territory-system.ts",
         "src/systems/city-turn.ts",
+        "src/systems/city-unrest-effects.ts",
         "src/systems/city-work-system.ts",
+        "src/systems/grand-contest-definitions.ts",
+        "src/systems/grand-contest-prizes.ts",
+        "src/systems/grand-contests-flag.ts",
         "src/systems/national-project-system.ts",
         "src/systems/planning-system.ts",
         "src/systems/production-cost-context.ts",
-        "src/systems/production-decision.ts",
-        "src/systems/resource-reserve-presentation.ts",
+        "src/systems/production-discount-charges.ts",
         "src/systems/resource-system.ts",
         "src/systems/tech-completion-system.ts",
         "src/systems/tech-progression.ts",
@@ -451,9 +455,11 @@
         "src/systems/economy-system.ts",
         "src/systems/luxury-service-system.ts",
         "src/systems/marketplace-system.ts",
+        "src/systems/production-decision.ts",
         "src/systems/research-output-system.ts",
         "src/systems/resource-market-offers.ts",
         "src/systems/resource-procurement.ts",
+        "src/systems/resource-reserve-presentation.ts",
         "src/systems/resource-shipment-system.ts",
         "src/systems/trade-caravan-system.ts",
         "src/systems/trade-danger-adapters.ts",
@@ -490,13 +496,10 @@
         "src/systems/domination-types.ts",
         "src/systems/grand-contest-actions.ts",
         "src/systems/grand-contest-calendar.ts",
-        "src/systems/grand-contest-definitions.ts",
         "src/systems/grand-contest-eligibility.ts",
         "src/systems/grand-contest-presentation.ts",
-        "src/systems/grand-contest-prizes.ts",
         "src/systems/grand-contest-scoring.ts",
         "src/systems/grand-contest-system.ts",
-        "src/systems/grand-contests-flag.ts",
         "src/systems/legacy-victory-definitions.ts",
         "src/systems/legacy-victory-presentation.ts",
         "src/systems/legacy-victory-rewards.ts",
@@ -616,10 +619,10 @@
         "roster",
         "visibility",
         "production",
+        "cities",
         "units",
         "diplomacy",
         "economy",
-        "victory",
         "combat",
         "minor-civs"
       ],
@@ -787,7 +790,6 @@
         "wonders",
         "units",
         "economy",
-        "victory",
         "combat",
         "governance",
         "threats",
@@ -877,61 +879,6 @@
   "leaving": [],
   "backlog": [
     {
-      "from": "cities",
-      "to": "economy",
-      "imports": [
-        {
-          "from": "src/systems/production-decision.ts",
-          "to": "src/systems/economy-system.ts",
-          "cut": "compose-up"
-        }
-      ]
-    },
-    {
-      "from": "cities",
-      "to": "victory",
-      "imports": [
-        {
-          "from": "src/systems/national-project-system.ts",
-          "to": "src/systems/grand-contest-prizes.ts",
-          "cut": "read-down"
-        }
-      ]
-    },
-    {
-      "from": "cities",
-      "to": "combat",
-      "imports": [
-        {
-          "from": "src/systems/tech-completion-system.ts",
-          "to": "src/systems/gene-therapy-system.ts",
-          "cut": "compose-up"
-        }
-      ]
-    },
-    {
-      "from": "cities",
-      "to": "governance",
-      "imports": [
-        {
-          "from": "src/systems/production-decision.ts",
-          "to": "src/systems/faction-unrest-model.ts",
-          "cut": "read-down"
-        }
-      ]
-    },
-    {
-      "from": "cities",
-      "to": "threats",
-      "imports": [
-        {
-          "from": "src/systems/production-cost-context.ts",
-          "to": "src/systems/world-actor-queries.ts",
-          "cut": "read-down"
-        }
-      ]
-    },
-    {
       "from": "wonders",
       "to": "economy",
       "imports": [
@@ -949,17 +896,6 @@
         {
           "from": "src/systems/legendary-wonder-tactical-effects.ts",
           "to": "src/systems/fortification-system.ts",
-          "cut": "read-down"
-        }
-      ]
-    },
-    {
-      "from": "wonders",
-      "to": "governance",
-      "imports": [
-        {
-          "from": "src/systems/legendary-wonder-presentation.ts",
-          "to": "src/systems/faction-unrest-model.ts",
           "cut": "read-down"
         }
       ]
@@ -1073,11 +1009,6 @@
         {
           "from": "src/systems/economy-system.ts",
           "to": "src/systems/religion-system.ts",
-          "cut": "port"
-        },
-        {
-          "from": "src/systems/research-output-system.ts",
-          "to": "src/systems/faction-unrest-model.ts",
           "cut": "port"
         }
       ]

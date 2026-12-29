@@ -15,7 +15,7 @@ import {
 } from '@/systems/tech-yield-system';
 import { getCivWideCityYieldBonus, type CivWideCityYieldBonus } from '@/systems/national-project-system';
 import { buildProductionCostContext } from '@/systems/production-cost-context';
-import { getUnrestYieldMultiplier, isCityProductionLocked } from '@/systems/faction-unrest-model';
+import { getUnrestYieldMultiplier, isCityProductionLocked } from '@/systems/city-unrest-effects';
 import { getOccupiedCityYieldMultiplier } from '@/systems/city-occupation-system';
 import { getCrisisYieldMultiplier } from '@/systems/crisis-system';
 import { getLegendaryWonderCityYieldBonus } from '@/systems/legendary-wonder-system';

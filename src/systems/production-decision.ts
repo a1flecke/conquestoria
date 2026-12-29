@@ -15,7 +15,7 @@ import { estimateCityBuildOutput } from './city-work-system';
 import { resolveCompletionCarry } from './city-turn';
 import { getCityMaterialProjection, type MaterialFundingRow } from '@/domain/production';
 import { getRushBuyQuote, type RushBuyDisabledReason } from './economy-system';
-import { isCityProductionLocked } from './faction-unrest-model';
+import { isCityProductionLocked } from './city-unrest-effects';
 import { getProductionCostForCivItem } from './production-cost-context';
 
 // --- The one read of the active item: cost, stored progress, this turn's output. ---

@@ -7,7 +7,7 @@ import {
   getWorkableTilesForCity,
 } from '@/systems/city-work-system';
 import { getOccupiedCityYieldMultiplier } from '@/systems/city-occupation-system';
-import { getUnrestYieldMultiplier } from '@/systems/faction-unrest-model';
+import { getUnrestYieldMultiplier } from '@/systems/city-unrest-effects';
 import { createGameButton } from '@/adapters/ui/ui-kit';
 import { getDisplayedCityWorkView } from '@/application/view-models/city-work-preview';
 

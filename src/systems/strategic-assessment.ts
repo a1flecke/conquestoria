@@ -41,7 +41,7 @@ import { projectLegacyVictoryHubForViewer } from '@/systems/legacy-victory-prese
 import type { LegacyPathId } from '@/core/types/legacy-victory';
 import { getEconomyStatusForCiv } from '@/systems/economy-system';
 import { getTopUnrestPressureCauses, getUnrestPressureBreakdown } from '@/systems/faction-pressure';
-import { isCityProductionLocked } from '@/systems/faction-unrest-model';
+import { isCityProductionLocked } from '@/systems/city-unrest-effects';
 import { needsResearchChoice } from '@/systems/planning-system';
 import { getRivalriesForViewer } from '@/systems/rivalry-system';
 import { unitParticipatesInLandSupply } from '@/systems/supply-participation';
