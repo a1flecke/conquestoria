@@ -942,6 +942,7 @@ describe('save persistence (#38)', () => {
       mapSize: 'small',
       opponentCount: 1,
       gameTitle: 'Saved Custom Civ',
+      seed: 'saved-custom-civ',
       customCivilizations: [customCiv],
     });
 

@@ -13,7 +13,7 @@ import {
 import type { GameState, HexCoord, Unit, UnitType } from '@/core/types';
 
 function setup(): WorkingState {
-  return createNewGame({ civType: 'generic', mapSize: 'small', opponentCount: 1, gameTitle: 'hex-defender-selection-test' });
+  return createNewGame({ civType: 'generic', mapSize: 'small', opponentCount: 1, gameTitle: 'hex-defender-selection-test', seed: 'hex-defender-selection-test' });
 }
 
 function setTerrain(state: GameState, position: HexCoord, terrain: 'ocean' | 'plains'): void {
