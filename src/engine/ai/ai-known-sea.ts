@@ -82,7 +82,10 @@ export function nearestSeaTarget<T extends { readonly position: HexCoord }>(
   const ranked = tiers.map(tier => tier
     .map(target => ({ target, distance: mapDistance(map, from, target.position) }))
     // straight-line: cheap pre-sort for nearestSeaTarget, which then asks for sea reach
-    .sort((left, right) => left.distance - right.distance)
+    .sort((left, right) =>
+      left.distance - right.distance
+      || left.target.position.q - right.target.position.q
+      || left.target.position.r - right.target.position.r)
     .map(({ target }) => target)).filter(tier => tier.length > 0);
   if (ranked.length === 0) return undefined;
   const sea = knownSeaKeys(map, from);

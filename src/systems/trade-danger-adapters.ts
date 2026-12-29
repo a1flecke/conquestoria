@@ -143,6 +143,7 @@ export function getEntitledRouteDanger(
   route: TradeRoute,
   facts: TradeDangerFacts = getTradeDangerFacts(state),
 ): EntitledRouteDanger | null {
+  if (state.civilizations[viewerCivId]?.isEliminated) return null;
   if (state.cities[route.fromCityId]?.owner !== viewerCivId) return null;
   const ownBlockadedEndpoint = [route.fromCityId, route.toCityId].find(
     cityId => facts.blockadedCityIds.has(cityId) && state.cities[cityId]?.owner === viewerCivId,

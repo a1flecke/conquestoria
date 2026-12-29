@@ -79,8 +79,13 @@ export function unloadIdleTransports(state: GameState, { civId, bus, units }: AI
     transportHostileOwners,
     next.settings.aiContestsBeasts === true,
   );
+  for (const [otherCivId, otherCiv] of Object.entries(next.civilizations)) {
+    if (otherCivId !== civId && !otherCiv.isEliminated && otherCiv.diplomacy.atWarWith.includes(civId)) {
+      transportHostileOwners.add(otherCivId);
+    }
+  }
   for (const [minorCivId, minor] of Object.entries(next.minorCivs)) {
-    if (minor.diplomacy.atWarWith.includes(civId)) {
+    if (!minor.isDestroyed && minor.diplomacy.atWarWith.includes(civId)) {
       transportHostileOwners.add(minorCivId);
     }
   }
@@ -88,6 +93,8 @@ export function unloadIdleTransports(state: GameState, { civId, bus, units }: AI
     .map(id => next.units[id])
     .filter((unit): unit is Unit =>
       !!unit
+      && Number.isFinite(unit.health)
+      && unit.health > 0
       && UNIT_DEFINITIONS[unit.type].domain === 'naval'
       && UNIT_DEFINITIONS[unit.type].cargoCapacity !== undefined);
   for (const transport of idleTransports) {
@@ -96,7 +103,7 @@ export function unloadIdleTransports(state: GameState, { civId, bus, units }: AI
     let unloaded = false;
     for (const cargo of getTransportCargo(next, transport.id)) {
       const current = next.units[cargo.id];
-      if (!current || units.holderOf(current.id) === 'resettlement' || current.hasActed || current.movementPointsLeft <= 0) continue;
+      if (!current || !Number.isFinite(current.health) || current.health <= 0 || units.holderOf(current.id) === 'resettlement' || current.hasActed || current.movementPointsLeft <= 0) continue;
       const destination = getUnloadDestinations(next, transport.id, current.id)
         .find(coord => {
           const owner = next.map.tiles[hexKey(coord)]?.owner;

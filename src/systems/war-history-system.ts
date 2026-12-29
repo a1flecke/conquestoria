@@ -257,7 +257,8 @@ export function recordParticipantLeft(
     // peace, while retaining membership for every other opposing war edge.
     const stillFighting = record.participants.some(p => p.civId !== opponentId
       && p.leftTurn === undefined && p.side !== sideOf(record, civId)
-      && state.civilizations[civId]?.diplomacy.atWarWith.includes(p.civId));
+      && (state.civilizations[civId]?.diplomacy.atWarWith.includes(p.civId)
+        || state.civilizations[p.civId]?.diplomacy.atWarWith.includes(civId)));
     if (stillFighting) continue;
     const participants = record.participants.map(p => p.civId === civId && p.leftTurn === undefined
       ? { ...p, leftTurn: turn, leaveReason: 'peace' as const } : p);
@@ -277,7 +278,8 @@ function retireCombatantsWithoutEnemy(state: GameState, warId: string, turn: num
   if (!record || record.endTurn !== undefined) return state;
   const fighting = record.participants.filter(p => p.leftTurn === undefined);
   const idle = fighting.filter(p => !fighting.some(other => other.side !== p.side
-    && state.civilizations[p.civId]?.diplomacy.atWarWith.includes(other.civId)));
+    && (state.civilizations[p.civId]?.diplomacy.atWarWith.includes(other.civId)
+      || state.civilizations[other.civId]?.diplomacy.atWarWith.includes(p.civId))));
   if (idle.length === 0) return state;
   let next: WarRecord = {
     ...record,

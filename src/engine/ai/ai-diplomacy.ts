@@ -553,16 +553,17 @@ export function evaluateVassalage(
   // Find strongest non-enemy civ
   let bestTarget: string | null = null;
   let bestStrength = 0;
-  for (const [civId, estimate] of Object.entries(otherStrengths)) {
+  for (const [civId, estimate] of Object.entries(otherStrengths).sort(([left], [right]) => left.localeCompare(right))) {
     if (diplomacy.atWarWith.includes(civId)) continue;
     const strength = estimate.midpoint;
+    if (!Number.isFinite(strength)) continue;
     if (strength > bestStrength) {
       bestStrength = strength;
       bestTarget = civId;
     }
   }
 
-  if (bestTarget && selfStrength.midpoint < bestStrength * (0.4 + posture.vassalageSeekingBias)) {
+  if (bestTarget && Number.isFinite(selfStrength.midpoint) && selfStrength.midpoint < bestStrength * (0.4 + posture.vassalageSeekingBias)) {
     return {
       action: 'offer_vassalage', targetCiv: bestTarget,
       why: because({

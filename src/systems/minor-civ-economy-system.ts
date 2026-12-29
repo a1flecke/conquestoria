@@ -403,7 +403,9 @@ function hasImmediateCityThreat(state: GameState, minorCivId: string): boolean {
     && Number.isFinite(unit.health)
     && unit.health > 0
     && mapDistance(state.map, city.position, unit.position) <= 2
-    && (minorCiv.diplomacy.atWarWith.includes(unit.owner) || unit.owner === 'barbarian')
+    && (minorCiv.diplomacy.atWarWith.includes(unit.owner)
+      || Boolean(state.civilizations[unit.owner]?.diplomacy.atWarWith.includes(minorCiv.id))
+      || unit.owner === 'barbarian')
   ));
 }
 

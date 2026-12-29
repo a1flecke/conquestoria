@@ -303,7 +303,7 @@ export function marchAssault(contextFor: (state: GameState) => BattleContext, tu
   for (const { unit: { id }, turns } of order) {
     turn.claim(id);
     const unit = entryOf(turn.state.units, id);
-    if (!unit || unit.hasActed || unit.movementPointsLeft <= 0) continue;
+    if (!unit || !Number.isFinite(unit.health) || unit.health <= 0 || unit.hasActed || unit.movementPointsLeft <= 0) continue;
     send({ unit, turns });
   }
 }

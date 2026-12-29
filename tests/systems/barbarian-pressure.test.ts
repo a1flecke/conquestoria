@@ -86,4 +86,14 @@ describe('barbarian camp pressure', () => {
     expect(getActiveCampPressure(recordCampPressureFromCombatOutcome(state, { ...tank, type: 'warrior' }, raider), 'camp-a', state.turn))
       .toEqual([]);
   });
+
+  it('ignores dead and embarked armored units when observing camp pressure', () => {
+    const state = pressureState();
+    const deadTank = { ...createUnit('tank', 'player', { q: 6, r: 5 }, state.idCounters), health: 0 };
+    const embarkedTank = { ...createUnit('tank', 'player', { q: 7, r: 5 }, state.idCounters), transportId: 'ship-1' };
+    state.units = { [deadTank.id]: deadTank, [embarkedTank.id]: embarkedTank };
+
+    const observed = observeCampPressure(state, campSeeing([deadTank, embarkedTank]));
+    expect(getActiveCampPressure(observed, 'camp-a', state.turn)).toEqual([]);
+  });
 });

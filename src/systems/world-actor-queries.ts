@@ -13,7 +13,12 @@ export function getRogueElephantCommandFact(
   elephantUnitId: string,
 ): { percent: 20; handlerUnitId: string } | undefined {
   const elephant = state.units[elephantUnitId];
-  if (!elephant || elephant.type !== 'rogue_elephant') return undefined;
+  if (!elephant
+    || elephant.type !== 'rogue_elephant'
+    || !Number.isFinite(elephant.health)
+    || elephant.health <= 0
+    || elephant.transportId
+    || elephant.airBase) return undefined;
   for (const host of Object.values(state.rogueElephantHosts ?? {})) {
     if (host.phase !== 'active' || !host.forceId) continue;
     const force = state.crisisForces?.[host.forceId];

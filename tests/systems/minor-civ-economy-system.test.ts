@@ -237,6 +237,17 @@ describe('minor-civ economy helpers', () => {
 
     expect(evaluateMinorCivEconomyPosture(state, minorCiv.id)).toBe('settled');
   });
+
+  it('recognizes immediate city threat when only the major civ lists the minor civ in atWarWith', () => {
+    const state = createNewGame(undefined, 'minor-economy-sym-war-threat', 'small');
+    const minorCiv = ownedFirst(state.minorCivs);
+    const city = fixtureValue(state.cities[minorCiv.cityId]);
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [minorCiv.id];
+    const raider = createUnit('warrior', 'player', { q: city.position.q + 1, r: city.position.r }, state.idCounters);
+    state.units[raider.id] = draftOf(raider);
+
+    expect(evaluateMinorCivEconomyPosture(state, minorCiv.id)).toBe('mobilizing');
+  });
 });
 
 describe('minor-civ hidden production', () => {

@@ -91,11 +91,14 @@ export function selectMemorableMoments(entry: GeneralHistoryEntry, cap = 5): Hal
   // #1922: describe before the cut, so an event with no words never takes the place of one that has them.
   const moments = events
     .map(event => ({ event, importance: classifyCareerEventImportance(event), text: describeMoment(event) }))
-    .filter((x): x is typeof x & { text: string } => x.importance >= 1 && x.text !== null)
-    .sort((a, b) => b.importance - a.importance || a.event.turn - b.event.turn)
+    .filter((x): x is typeof x & { text: string } => x.importance >= 1 && x.text !== null && Number.isFinite(x.event.turn))
+    .sort((a, b) =>
+      b.importance - a.importance
+      || a.event.turn - b.event.turn
+      || a.text.localeCompare(b.text))
     .slice(0, cap)
     .map((x): HallOfFameMoment => ({ turn: x.event.turn, text: x.text }))
-    .sort((a, b) => a.turn - b.turn);
+    .sort((a, b) => a.turn - b.turn || a.text.localeCompare(b.text));
 
   if (moments.length === 0) {
     const summary = summarizeGeneralCareer(entry);

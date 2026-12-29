@@ -75,13 +75,21 @@ function isAlliedDefenseTarget(state: GameState, mc: MinorCivState, unit: Unit):
   return Object.entries(mc.chainStatusByCiv).some(([allyId, status]) => {
     if (status.status !== 'allied') return false;
     const ally = state.civilizations[allyId];
-    if (!ally?.diplomacy.atWarWith.includes(unit.owner)) return false;
+    if (!ally || ally.isEliminated) return false;
+    const atWar = ally.diplomacy.atWarWith.includes(unit.owner)
+      || Boolean(state.civilizations[unit.owner]?.diplomacy.atWarWith.includes(allyId));
+    if (!atWar) return false;
     return ally.cities.some(cityId => {
       const city = state.cities[cityId];
       return city && mapDistance(state.map, city.position, unit.position) <= 2;
     }) || ally.units.some(unitId => {
       const allyUnit = state.units[unitId];
-      return allyUnit && mapDistance(state.map, allyUnit.position, unit.position) <= 1;
+      return allyUnit
+        && Number.isFinite(allyUnit.health)
+        && allyUnit.health > 0
+        && !allyUnit.transportId
+        && !allyUnit.airBase
+        && mapDistance(state.map, allyUnit.position, unit.position) <= 1;
     });
   });
 }

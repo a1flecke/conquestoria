@@ -36,4 +36,14 @@ describe('the way over water (#2308)', () => {
     expect(steps.get('3,2')).toBe(3);
     expect(steps.get('5,2')).toBeUndefined();
   });
+
+  it('tie-breaks equidistant sea targets deterministically by coordinates regardless of input order', async () => {
+    const { nearestSeaTarget } = await import('@/engine/ai/ai-known-sea');
+    const map = strait(8);
+    const origin = at(3, 2);
+    const forward = nearestSeaTarget(map, origin, [[{ position: at(5, 2) }, { position: at(1, 2) }]]);
+    const reversed = nearestSeaTarget(map, origin, [[{ position: at(1, 2) }, { position: at(5, 2) }]]);
+    expect(forward).toEqual({ position: at(1, 2) });
+    expect(reversed).toEqual({ position: at(1, 2) });
+  });
 });

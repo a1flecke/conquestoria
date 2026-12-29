@@ -430,6 +430,15 @@ describe('Rogue Elephant Host definitions', () => {
 
     const { getRogueElephantHostStatusForViewer } = await import('@/systems/rogue-elephant-host-system');
     expect(getRogueElephantHostStatusForViewer(nanDispersalState, targetCivId)?.text).toContain('0 turns');
+    expect(getRogueElephantHostStatusForViewer(elimState, targetCivId)).toBeUndefined();
+    const deadElephantState = {
+      ...active,
+      units: {
+        ...active.units,
+        [hostElephant.id]: { ...hostElephant, health: 0 },
+      },
+    };
+    expect(getRogueElephantCommandFact(deadElephantState, hostElephant.id)).toBeUndefined();
     const nanTurnState = { ...state, turn: Number.NaN };
     expect(startRogueElephantHostWarning(nanTurnState, targetCivId, 'standard')).toBe(nanTurnState);
   });

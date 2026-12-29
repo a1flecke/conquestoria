@@ -72,4 +72,15 @@ describe('what a tile costs a unit that shares it (#2308)', () => {
   it('is nothing where no enemy can strike, whoever else is there', () => {
     expect(exposure(board(mine('warrior', AWAY), piece('front', 'pikeman', ME, at(9, 8))), 'mine', at(9, 8))).toBe(0);
   });
+
+  it('sorts finite tactical scores ahead of non-finite scores with deterministic id tiebreaking', async () => {
+    const { sortRanked } = await import('@/engine/ai/ai-tactics-ranking');
+    const action = { kind: 'hold' as const, unitId: 'u-1' };
+    const ranked = sortRanked([
+      { id: 'b-nan', action, score: Number.NaN, terms: {}, mandatory: false },
+      { id: 'a-inf', action, score: Number.POSITIVE_INFINITY, terms: {}, mandatory: false },
+      { id: 'c-valid', action, score: 5, terms: {}, mandatory: false },
+    ]);
+    expect(ranked.map(entry => entry.id)).toEqual(['c-valid', 'a-inf', 'b-nan']);
+  });
 });

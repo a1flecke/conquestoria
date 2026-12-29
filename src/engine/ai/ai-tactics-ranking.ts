@@ -102,10 +102,13 @@ export function ranked(
 export function sortRanked(
   candidates: RankedAITacticalAction[],
 ): RankedAITacticalAction[] {
-  return candidates.sort((left, right) =>
-    Number(right.mandatory) - Number(left.mandatory)
-    || right.score - left.score
-    || left.id.localeCompare(right.id));
+  return candidates.sort((left, right) => {
+    const leftScore = Number.isFinite(left.score) ? left.score : -Number.MAX_VALUE;
+    const rightScore = Number.isFinite(right.score) ? right.score : -Number.MAX_VALUE;
+    return Number(right.mandatory) - Number(left.mandatory)
+      || rightScore - leftScore
+      || left.id.localeCompare(right.id);
+  });
 }
 
 /** The part of a tactical context that worth and danger depend on: no plan, so a unit without one can be asked too. */

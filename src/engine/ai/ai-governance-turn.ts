@@ -185,11 +185,11 @@ export function chooseAiGovernorMove(
   const from = ownCityIds
     .filter(cityId => isCityGoverned(state, cityId) && canToggleGovernor(state, civId, cityId))
     .filter(cityId => pressure(cityId) + GOVERNOR_UNREST_RELIEF < AI_GOVERNOR_PRESSURE_THRESHOLD)
-    .sort((a, b) => pressure(a) - pressure(b))[0];
+    .sort((a, b) => pressure(a) - pressure(b) || a.localeCompare(b))[0];
   const to = ownCityIds
     .filter(cityId => !isCityGoverned(state, cityId) && canToggleGovernor(state, civId, cityId))
     .filter(cityId => pressure(cityId) >= AI_GOVERNOR_PRESSURE_THRESHOLD)
-    .sort((a, b) => pressure(b) - pressure(a))[0];
+    .sort((a, b) => pressure(b) - pressure(a) || a.localeCompare(b))[0];
   return from && to ? { fromCityId: from, toCityId: to } : null;
 }
 
@@ -207,7 +207,7 @@ export function assignGovernors(state: GameState, { civId }: AITurn): GameState 
       .filter(cityId => (pressureByCityId.get(cityId) ?? 0) >= AI_GOVERNOR_PRESSURE_THRESHOLD)
       .filter(cityId => !isCityGoverned(next, cityId))
       .filter(cityId => canToggleGovernor(next, civId, cityId))
-      .sort((a, b) => (pressureByCityId.get(b) ?? 0) - (pressureByCityId.get(a) ?? 0));
+      .sort((a, b) => (pressureByCityId.get(b) ?? 0) - (pressureByCityId.get(a) ?? 0) || a.localeCompare(b));
     for (const cityId of candidateCityIds) {
       const capacity = getGovernanceCapacity(next, civId).total;
       const load = getGovernanceLoad(next, civId).total;

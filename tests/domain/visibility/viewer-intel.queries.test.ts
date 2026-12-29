@@ -195,4 +195,11 @@ describe('viewer intel', () => {
     expect(contacts.map(contact => contact.civB).sort()).toEqual(['borderland', 'rival']);
     expect(fixtureValue(synced.civilizations.hidden).knownCivilizations ?? []).not.toContain('player');
   });
+
+  it('recognizes symmetric atWarWith as contact memory when only the rival lists the war', () => {
+    const state = makeState();
+    owned(owned(state.civilizations, 'rival'), 'diplomacy').atWarWith = ['player'];
+
+    expect(shouldListMajorCivForViewer(state, 'player', 'rival')).toBe(true);
+  });
 });

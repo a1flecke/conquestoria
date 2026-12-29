@@ -126,6 +126,7 @@ export function getPirateTributeQuote(state: GameState, factionId: string, civId
 }
 
 export function payPirateTribute(state: GameState, factionId: string, civId: string): PirateActionResult {
+  if (!Number.isFinite(state.turn)) return failure(state, 'Invalid turn state.', 0);
   const quote = getPirateTributeQuote(state, factionId, civId);
   if (!quote.available) return failure(state, quote.reason ?? 'Tribute is unavailable.', quote.cost);
   const pirates = state.pirates!;

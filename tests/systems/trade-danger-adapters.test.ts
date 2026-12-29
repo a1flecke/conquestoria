@@ -227,4 +227,10 @@ describe('#1503 MR06 — a hidden fleet never changes what the viewer is told', 
     expect(facts.blockadedCityIds.has('alpha-city')).toBe(true);
     expect(getTradeDangerFacts(state)).not.toBe(facts);
   });
+
+  it('returns null from getEntitledRouteDanger for an eliminated viewer civilization', () => {
+    const state = makeState({ blockade: { blockaderId: 'gamma', cityId: 'alpha-city' }, lastProgressTurn: 7 });
+    owned(state.civilizations, 'alpha').isEliminated = true;
+    expect(getEntitledRouteDanger(state, 'alpha', state.marketplace!.tradeRoutes[0]!)).toBeNull();
+  });
 });

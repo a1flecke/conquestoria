@@ -81,7 +81,10 @@ function planTargetIsStale(
       if (!tile || tile.resource !== plan.target.resource) return true;
       if (tile.owner === null) return false;
       if (tile.owner === civId) return true;
-      return !state.civilizations[civId]?.diplomacy.atWarWith.includes(tile.owner);
+      const atWar = state.civilizations[civId]?.diplomacy.atWarWith.includes(tile.owner) === true
+        || state.civilizations[tile.owner]?.diplomacy.atWarWith.includes(civId) === true
+        || state.minorCivs[tile.owner]?.diplomacy.atWarWith.includes(civId) === true;
+      return !atWar;
     }
     case 'region':
       return state.map.tiles[hexKey(plan.target.anchor)] === undefined;

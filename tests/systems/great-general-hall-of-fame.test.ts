@@ -107,6 +107,18 @@ describe('selectMemorableMoments', () => {
   it('returns [] for a career with only a spawn event', () => {
     expect(selectMemorableMoments(entry([{ type: 'spawned', turn: 5 }]))).toEqual([]);
   });
+
+  it('drops non-finite turns and orders same-turn equal-importance moments deterministically by text', () => {
+    const events: GeneralCareerEvent[] = [
+      { type: 'city-captured', turn: Number.NaN, cityId: 'c0', cityName: 'Ghost' },
+      { type: 'city-captured', turn: 10, cityId: 'c2', cityName: 'Thebes' },
+      { type: 'city-captured', turn: 10, cityId: 'c1', cityName: 'Athens' },
+    ];
+    expect(selectMemorableMoments(entry(events))).toEqual([
+      { turn: 10, text: 'captured Athens' },
+      { turn: 10, text: 'captured Thebes' },
+    ]);
+  });
 });
 
 function civState(generalHistory: GeneralHistoryEntry[]): GameState {
