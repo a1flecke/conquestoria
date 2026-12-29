@@ -1,5 +1,5 @@
-import { withoutEntry } from '@/kernel/record-entry';
 import type { GameState } from '@/core/types';
+import { withoutBarbarianCamp } from '@/systems/barbarian-system';
 import { processMinorCivTurn, checkCampEvolution, registerEvolvedCamp } from '@/systems/minor-civ-system';
 import { buildTerritoryTileFlippedEvents, getCityTerritoryClaimInputs, recalculateTerritory } from '@/systems/city-territory-system';
 import type { RoundPhase, RoundPhaseContext } from './types';
@@ -29,9 +29,8 @@ function runMinorCivs(state: GameState, context: RoundPhaseContext): GameState {
   const evolution = checkCampEvolution(newState, newState.turn);
   if (evolution) {
     newState = {
-      ...withCity(withUnit(newState, evolution.newGarrison), evolution.newCity),
+      ...withCity(withUnit(withoutBarbarianCamp(newState, evolution.removeCampId), evolution.newGarrison), evolution.newCity),
       idCounters: evolution.idCounters,
-      barbarianCamps: withoutEntry(newState.barbarianCamps, evolution.removeCampId),
     };
     newState = registerEvolvedCamp(newState, evolution);
     // The raiders that joined it are no longer barbarians, so the barbarian AI no longer tracks their home camp.
