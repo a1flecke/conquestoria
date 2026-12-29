@@ -4,6 +4,7 @@ import { GAME_NAVIGATION, type NavigationDestination, type NavigationTask, type 
 
 function createEndTurnButton(
   { onEndTurn, followEndTurns }: Pick<PrimaryActionBarCallbacks, 'onEndTurn' | 'followEndTurns'>,
+  isActive: () => boolean,
   signal?: AbortSignal,
 ): HTMLButtonElement {
   const button = createGameButton('End Turn', 'primary');
@@ -39,7 +40,7 @@ function createEndTurnButton(
   const stopFollowing = followEndTurns?.(pending => { void follow(pending); });
   if (stopFollowing) signal?.addEventListener('abort', stopFollowing, { once: true });
   const handleClick = (): void => {
-    if (following) return;
+    if (following || button.hidden || !isActive()) return;
     if (button.isConnected) button.focus({ preventScroll: true });
     try {
       const pending = onEndTurn();
@@ -60,6 +61,12 @@ export function createPrimaryActionBar(
   const bar = document.createElement('nav');
   bar.id = 'bottom-bar';
   bar.setAttribute('aria-label', 'Game navigation');
+  let sawConnected = false;
+  const isActive = (): boolean => {
+    if (signal?.aborted) return false;
+    if (bar.isConnected) sawConnected = true;
+    return !sawConnected || bar.isConnected;
+  };
 
   const actions = {
     council: callbacks.onOpenCouncil,
@@ -109,8 +116,9 @@ export function createPrimaryActionBar(
     }
     button.hidden = task.initiallyHidden ?? false;
     button.addEventListener('click', () => {
+      if (button.hidden || !isActive()) return;
       if (!task.keepOpen) close(isGroupItem);
-      if (!isGroupItem) button.focus({ preventScroll: true });
+      if (!isGroupItem && button.isConnected) button.focus({ preventScroll: true });
       actions[task.id]?.();
     });
     return button;
@@ -135,6 +143,7 @@ export function createPrimaryActionBar(
     trigger.setAttribute('aria-controls', tasks.id);
     trigger.setAttribute('aria-expanded', 'false');
     trigger.addEventListener('click', () => {
+      if (trigger.hidden || !isActive()) return;
       const wasOpen = open?.trigger === trigger;
       close();
       if (wasOpen) return;
@@ -146,8 +155,10 @@ export function createPrimaryActionBar(
     bar.append(trigger, tasks);
   }
 
-  const endTurn = createEndTurnButton(callbacks, signal);
-  endTurn.addEventListener('click', () => close());
+  const endTurn = createEndTurnButton(callbacks, isActive, signal);
+  endTurn.addEventListener('click', () => {
+    if (isActive()) close();
+  });
   bar.appendChild(endTurn);
   bar.querySelector('#btn-supply-overlay')?.setAttribute('aria-pressed', String(callbacks.supplyOverlayEnabled));
   bar.querySelector('#btn-desktop-outliner')?.setAttribute('aria-pressed', String(Boolean(callbacks.outlinerOpen)));
@@ -160,6 +171,10 @@ export function createPrimaryActionBar(
     document.addEventListener('pointerdown', event => {
       if (event.target instanceof Node && !bar.contains(event.target)) close();
     }, { capture: true, signal });
+    signal.addEventListener('abort', () => {
+      if (bar.isConnected) close();
+      else open = undefined;
+    }, { once: true });
   }
   bar.addEventListener('keydown', event => {
     if (event.key !== 'Escape' || !open) return;

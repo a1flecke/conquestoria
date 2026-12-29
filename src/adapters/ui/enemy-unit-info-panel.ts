@@ -49,11 +49,19 @@ export function renderEnemyUnitInfo(panel: HTMLElement, view: EnemyUnitInfoView,
   descDiv.textContent = view.description;
   wrapper.appendChild(descDiv);
 
+  type EnemyInfoState = 'active' | 'closed';
+  let panelState: EnemyInfoState = 'active';
+  let wasConnected = false;
+  const isActive = (): boolean => panelState === 'active' && (wasConnected ? wrapper.isConnected : panel.contains(wrapper));
+
   const pirateFactionId = view.pirateFactionId;
   if (pirateFactionId !== undefined) {
     const pirateWaters = createGameButton('Open Pirate Waters', 'secondary');
     pirateWaters.dataset.action = 'open-pirate-waters';
-    pirateWaters.addEventListener('click', () => callbacks.onOpenPirateWaters(pirateFactionId));
+    pirateWaters.addEventListener('click', () => {
+      if (!isActive()) return;
+      callbacks.onOpenPirateWaters(pirateFactionId);
+    });
     wrapper.appendChild(pirateWaters);
   }
 
@@ -65,5 +73,10 @@ export function renderEnemyUnitInfo(panel: HTMLElement, view: EnemyUnitInfoView,
   }
 
   panel.appendChild(wrapper);
-  closeBtn.addEventListener('click', callbacks.onClose);
+  wasConnected = wrapper.isConnected;
+  closeBtn.addEventListener('click', () => {
+    if (!isActive()) return;
+    panelState = 'closed';
+    callbacks.onClose();
+  });
 }

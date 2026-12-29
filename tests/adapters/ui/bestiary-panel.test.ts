@@ -187,8 +187,10 @@ describe('showBeastSlayCeremony lifecycle', () => {
 
   it('self-cleans up without calling onContinue when externally removed from the DOM', () => {
     const { overlay, onContinue } = show();
+    const button = overlay.querySelector('button')!;
 
     overlay.remove();
+    button.click();
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
 
     expect(onContinue).not.toHaveBeenCalled();

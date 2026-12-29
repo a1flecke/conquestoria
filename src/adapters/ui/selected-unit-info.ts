@@ -72,6 +72,8 @@ import {
   type SelectedUnitInfoPresentation,
   applyCompactReference,
   chooseWorkerBlockerReason,
+  createSelectedUnitPanelGuard,
+  createUpgradeActionButton,
   getPreachOffer,
   findHuntFoeNameForUnit,
   getLandSupplyStatusLines,
@@ -90,7 +92,7 @@ export function renderSelectedUnitInfo(
   container: HTMLElement,
   state: GameState,
   unitId: string,
-  callbacks: SelectedUnitInfoCallbacks,
+  rawCallbacks: SelectedUnitInfoCallbacks,
   presentation: SelectedUnitInfoPresentation = {},
 ): void {
   const unit = state.units[unitId];
@@ -112,6 +114,8 @@ export function renderSelectedUnitInfo(
 
   const wrapper = document.createElement('div');
   wrapper.style.cssText = `background:rgba(0,0,0,0.85);border-radius:12px;padding:12px 16px;border-left:4px solid ${civColor};`;
+  const panelGuard = createSelectedUnitPanelGuard(container, wrapper, rawCallbacks);
+  const { callbacks } = panelGuard;
 
   const topRow = document.createElement('div');
   topRow.style.cssText = 'display:flex;justify-content:space-between;align-items:center;';
@@ -611,6 +615,7 @@ export function renderSelectedUnitInfo(
     transportStatus.textContent = `Aboard ${transport ? UNIT_DEFINITIONS[transport.type].name : 'Transport'}`;
     wrapper.appendChild(transportStatus);
     container.appendChild(wrapper);
+    panelGuard.markMounted();
     return;
   }
 
@@ -1239,17 +1244,15 @@ export function renderSelectedUnitInfo(
         }
       };
       if (upgrade.canUpgrade && upgrade.cityId) {
-        const upgradeButton = makeButton(`Upgrade → ${UNIT_DEFINITIONS[targetType].name} (${upgrade.cost} gold)`, '#7c3aed', () => {
-          const confirmation = document.createElement('div');
-          confirmation.style.cssText = 'font-size:12px;color:#f8d28a;margin-top:6px;';
-          confirmation.textContent = `Upgrade to ${UNIT_DEFINITIONS[targetType].name}? Keeps ${upgrade.preserved.health} HP and ${upgrade.preserved.experience} XP.`;
-          const confirm = makeButton('Confirm upgrade', '#7c3aed', () => callbacks.onUpgradeUnit!(unitId, upgrade.cityId!));
-          const cancel = makeButton('Cancel', '#555', () => confirmation.remove());
-          confirmation.appendChild(confirm);
-          confirmation.appendChild(cancel);
-          wrapper.appendChild(confirmation);
-          upgradeButton.style.display = 'none';
-        });
+        const upgradeCityId = upgrade.cityId;
+        const upgradeButton = createUpgradeActionButton(
+          wrapper,
+          UNIT_DEFINITIONS[targetType].name,
+          upgrade.cost,
+          upgrade.preserved,
+          panelGuard.isActive,
+          () => callbacks.onUpgradeUnit!(unitId, upgradeCityId),
+        );
         actionsDiv.appendChild(upgradeButton);
       } else if (upgrade.targetType) {
         const readiness = document.createElement('div');
@@ -1271,6 +1274,7 @@ export function renderSelectedUnitInfo(
   }
 
   container.appendChild(wrapper);
+  panelGuard.markMounted();
 
   const updateScrollCue = () => {
     const hasOverflow = container.scrollHeight > container.clientHeight + 1;
@@ -1279,5 +1283,5 @@ export function renderSelectedUnitInfo(
   };
   updateScrollCue();
   container.onscroll = updateScrollCue;
-  applyCompactReference(wrapper, topRow, closeBtn, updateScrollCue, moveButton, quickAction, actionsDiv);
+  applyCompactReference(wrapper, topRow, closeBtn, updateScrollCue, moveButton, quickAction, actionsDiv, panelGuard.isActive);
 }

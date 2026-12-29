@@ -9,6 +9,7 @@ let activeCeremonyCleanup: (() => void) | null = null;
 export function showBeastSlayCeremony(container: HTMLElement, options: BeastSlayCeremonyOptions): HTMLElement {
   activeCeremonyCleanup?.();
   container.querySelector('#beast-slay-ceremony')?.remove();
+  document.getElementById('beast-slay-ceremony')?.remove();
 
   const overlay = document.createElement('div');
   overlay.id = 'beast-slay-ceremony';
@@ -50,6 +51,8 @@ export function showBeastSlayCeremony(container: HTMLElement, options: BeastSlay
 
   type CeremonyState = { readonly kind: 'active' } | { readonly kind: 'dismissed' };
   let ceremonyState: CeremonyState = { kind: 'active' };
+  let wasConnected = false;
+  const isMounted = (): boolean => (wasConnected ? overlay.isConnected : container.contains(overlay));
 
   const cleanup = (): void => {
     if (ceremonyState.kind !== 'active') return;
@@ -61,6 +64,10 @@ export function showBeastSlayCeremony(container: HTMLElement, options: BeastSlay
 
   const dismiss = (): void => {
     if (ceremonyState.kind !== 'active') return;
+    if (!isMounted()) {
+      cleanup();
+      return;
+    }
     cleanup();
     options.onContinue();
   };
@@ -74,8 +81,7 @@ export function showBeastSlayCeremony(container: HTMLElement, options: BeastSlay
   // Escape and Enter are handled by this ceremony; the shared contract adds the dialog role, name and Tab trap (#1459).
   markModal(overlay, { initialFocus: continueButton });
   container.appendChild(overlay);
-  const wasConnected = overlay.isConnected;
-  const isMounted = (): boolean => (wasConnected ? overlay.isConnected : container.contains(overlay));
+  wasConnected = overlay.isConnected;
 
   const onKey = (e: KeyboardEvent): void => {
     if (ceremonyState.kind !== 'active') return;

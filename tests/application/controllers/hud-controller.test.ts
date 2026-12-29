@@ -267,6 +267,10 @@ describe('HudController', () => {
 
     hud.update();
     expect(button.hidden).toBe(true);
+
+    button.click();
+    expect(deps.renderLoop.toggleAirDefenseOverlay).not.toHaveBeenCalled();
+    expect(button.getAttribute('aria-pressed')).toBe('false');
   });
 
   it('reveals #btn-hall-of-fame only once the current player has earned a General, re-hiding it per viewer', () => {

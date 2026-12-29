@@ -191,4 +191,36 @@ describe('primary-action-bar', () => {
     expect(endTurnButton.hasAttribute('aria-busy')).toBe(false);
     expect(endTurnButton.textContent).toContain('End Turn');
   });
+
+  it('ignores clicks on hidden, detached, or aborted bar controls and closes open menus on abort', () => {
+    const ac = new AbortController();
+    const onOpenCouncil = vi.fn();
+    const onEndTurn = vi.fn();
+    const bar = createPrimaryActionBar(callbacks({ onOpenCouncil, onEndTurn }), undefined, ac.signal);
+    document.body.appendChild(bar);
+    try {
+      const empireTrigger = buttonNamed(bar, 'Empire');
+      const councilButton = buttonNamed(bar, 'Council');
+      const endTurnButton = buttonNamed(bar, 'End Turn');
+
+      // Hidden task button ignores programmatic clicks.
+      councilButton.hidden = true;
+      councilButton.click();
+      expect(onOpenCouncil).not.toHaveBeenCalled();
+      councilButton.hidden = false;
+
+      // Open dropdown then abort -> closes menu and blocks subsequent clicks.
+      empireTrigger.click();
+      expect(empireTrigger.getAttribute('aria-expanded')).toBe('true');
+      ac.abort();
+      expect(empireTrigger.getAttribute('aria-expanded')).toBe('false');
+
+      councilButton.click();
+      endTurnButton.click();
+      expect(onOpenCouncil).not.toHaveBeenCalled();
+      expect(onEndTurn).not.toHaveBeenCalled();
+    } finally {
+      bar.remove();
+    }
+  });
 });
