@@ -10,7 +10,7 @@ import { fixtureValue } from '../helpers/fixture-value';
  */
 import { describe, it, expect, vi } from 'vitest';
 import type { GameState } from '@/core/types';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, announced } from '@/kernel/event-bus';
 import { createNewGame } from '@/engine/setup/game-state';
 import { getAvailableActions, applyDiplomaticAction } from '@/systems/diplomacy-system';
 import { hasArmsControlTreaty } from '@/systems/diplomacy-treaties';
@@ -52,7 +52,7 @@ describe('#998 diplomacy preview⇒execute parity', () => {
         // emitted nothing at all" means the action had no execution path whatsoever.
         const bus = new EventBus();
         const emitSpy = vi.spyOn(bus, 'emit');
-        const result = applyDiplomaticAction(state, 'player', 'ai-1', action, bus).state;
+        const result = announced(bus, applyDiplomaticAction(state, 'player', 'ai-1', action)).state;
         const changedState = result !== state;
         const emittedSomething = emitSpy.mock.calls.length > 0;
         return changedState || emittedSomething

@@ -1,14 +1,14 @@
 import { workingStateOf } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect, vi } from 'vitest';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, announced } from '@/kernel/event-bus';
 import { applyDiplomaticAction, acceptDiplomaticRequest, rejectDiplomaticRequest } from '@/systems/diplomacy-system';
 import { processVassalageTribute } from '@/systems/diplomacy-vassal-rules';
 import { makeVassalageFixture } from './helpers/vassalage-fixture';
 import type { GameState } from '@/core/types';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
-const offer = (state: GameState, bus = new EventBus()) => applyDiplomaticAction(state, 'vassal', 'overlord', 'offer_vassalage', bus).state;
+const offer = (state: GameState, bus = new EventBus()) => announced(bus, applyDiplomaticAction(state, 'vassal', 'overlord', 'offer_vassalage')).state;
 
 describe('#910 live formation', () => {
   it.each([true, false])('queues for human recipient with proposer human=%s, without early effects', human => {
@@ -27,14 +27,14 @@ describe('#910 live formation', () => {
     bus.on('diplomacy:treaty-accepted', acceptedEvent);
     const pending = offer(makeVassalageFixture(), bus);
     const request = pending.pendingDiplomacyRequests![0];
-    const accepted = acceptDiplomaticRequest(pending, 'overlord', fixtureValue(request).id, bus).state;
+    const accepted = announced(bus, acceptDiplomaticRequest(pending, 'overlord', fixtureValue(request).id)).state;
     expect(fixtureValue(accepted.civilizations.vassal).diplomacy.vassalage.overlord).toBe('overlord');
     expect(fixtureValue(accepted.civilizations.overlord).diplomacy.vassalage.vassals).toEqual(['vassal']);
     for (const id of ['vassal', 'overlord']) expect(fixtureValue(accepted.civilizations[id]).diplomacy.treaties.filter(t => t.type === 'vassalage')).toHaveLength(1);
     expect(accepted.defensiveLeagues).toEqual([]);
     expect(pending.defensiveLeagues).toHaveLength(1);
     expect(accepted.pendingDiplomacyRequests).toEqual([]);
-    expect(acceptDiplomaticRequest(accepted, 'overlord', fixtureValue(request).id, bus).state).toBe(accepted);
+    expect(announced(bus, acceptDiplomaticRequest(accepted, 'overlord', fixtureValue(request).id)).state).toBe(accepted);
     expect(acceptedEvent).toHaveBeenCalledTimes(1);
   });
 
@@ -43,10 +43,10 @@ describe('#910 live formation', () => {
     expect(pending.pendingDiplomacyRequests).toHaveLength(1);
     const id = fixtureValue(pending.pendingDiplomacyRequests![0]).id;
     for (const actor of ['vassal', 'third']) {
-      expect(acceptDiplomaticRequest(pending, actor, id, new EventBus()).state).toBe(pending);
-      expect(rejectDiplomaticRequest(pending, actor, id)).toBe(pending);
+      expect(acceptDiplomaticRequest(pending, actor, id).state).toBe(pending);
+      expect(rejectDiplomaticRequest(pending, actor, id).state).toBe(pending);
     }
-    const declined = rejectDiplomaticRequest(pending, 'overlord', id);
+    const declined = rejectDiplomaticRequest(pending, 'overlord', id).state;
     expect(declined.pendingDiplomacyRequests).toEqual([]);
     expect(declined.civilizations).toEqual(pending.civilizations);
     expect(declined.defensiveLeagues).toEqual(pending.defensiveLeagues);
@@ -69,7 +69,7 @@ describe('#910 live formation', () => {
     if (invalidation === 'war') ownedDiplomacy(owned(state.civilizations, 'overlord')).atWarWith.push('vassal');
     if (invalidation === 'recipient-vassal') ownedDiplomacy(owned(state.civilizations, 'overlord')).vassalage.overlord = 'third';
     if (invalidation === 'eliminated') owned(state.civilizations, 'overlord').isEliminated = true;
-    const outcome = acceptDiplomaticRequest(state, 'overlord', id, new EventBus());
+    const outcome = acceptDiplomaticRequest(state, 'overlord', id);
     // #1221: a stale accept is a typed refusal that leaves the state exactly as it was (no partial commitment,
     // no quiet conversion into a decline). The stale request ages out via the per-turn prune or a player decline.
     expect(outcome.ok).toBe(false);
@@ -138,10 +138,10 @@ it.each(['explorer', 'standard', 'veteran'] as const)('AI consent is stable acro
 
 it('allows separate independent vassals under one overlord without nesting or duplicate treaties', () => {
   let state = offer(makeVassalageFixture());
-  state = workingStateOf(acceptDiplomaticRequest(state, 'overlord', fixtureValue(state.pendingDiplomacyRequests![0]).id, new EventBus()).state);
+  state = workingStateOf(acceptDiplomaticRequest(state, 'overlord', fixtureValue(state.pendingDiplomacyRequests![0]).id).state);
   ownedDiplomacy(owned(state.civilizations, 'third')).vassalage.peakCities = 3;
-  const pending = applyDiplomaticAction(state, 'third', 'overlord', 'offer_vassalage', new EventBus()).state;
-  const after = acceptDiplomaticRequest(pending, 'overlord', fixtureValue(pending.pendingDiplomacyRequests![0]).id, new EventBus()).state;
+  const pending = applyDiplomaticAction(state, 'third', 'overlord', 'offer_vassalage').state;
+  const after = acceptDiplomaticRequest(pending, 'overlord', fixtureValue(pending.pendingDiplomacyRequests![0]).id).state;
   expect(fixtureValue(after.civilizations.overlord).diplomacy.vassalage.vassals).toEqual(['vassal', 'third']);
   expect(fixtureValue(after.civilizations.overlord).diplomacy.vassalage.overlord).toBeNull();
   expect(fixtureValue(after.civilizations.overlord).diplomacy.treaties.filter(t => t.type === 'vassalage')).toHaveLength(2);

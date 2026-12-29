@@ -7,7 +7,6 @@ import type { Unit } from '@/core/types';
 import { resolveMajorCityCapture, transferCapturedCityOwnership } from '@/systems/city-capture-system';
 import { applyCitySiegeOutcome } from '@/systems/city-siege-system';
 import { foundCity } from '@/domain/cities/city-founding.commands';
-import { EventBus } from '@/kernel/event-bus';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { hexDistance, hexNeighbors } from '@/kernel/deterministic-hex-plane';
 import { executeSettlement } from '@/systems/settlement-system';
@@ -70,7 +69,7 @@ describe('a city that changes hands without a battle leaves no foreign units ins
     const { state, cityId, garrisonId } = cededCityWithOccupants('settlement-cedes-occupied-city');
     const next = executeSettlement(state, 'player', 'ai-1', [
       { kind: 'transfer_city', cityId, fromCivId: 'ai-1', toCivId: 'player' },
-    ], state.turn, new EventBus());
+    ], state.turn).state;
 
     expect(fixtureValue(next.cities[cityId]).owner).toBe('player');
     expect(next.units[garrisonId]?.owner).toBe('ai-1');

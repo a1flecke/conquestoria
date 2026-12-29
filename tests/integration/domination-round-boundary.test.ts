@@ -1,6 +1,6 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, announced } from '@/kernel/event-bus';
 import { runCompletedRound } from '@/engine/turn/completed-round-orchestrator';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { acceptDiplomaticRequest, applyDiplomaticAction } from '@/systems/diplomacy-system';
@@ -10,11 +10,9 @@ import { makeVassalageFixture } from '../systems/helpers/vassalage-fixture';
 
 function candidateState() {
   const bus = new EventBus();
-  const pending = applyDiplomaticAction(
-    makeVassalageFixture(), 'vassal', 'overlord', 'offer_vassalage', bus,
-  ).state;
+  const pending = announced(bus, applyDiplomaticAction(makeVassalageFixture(), 'vassal', 'overlord', 'offer_vassalage')).state;
   return withoutOwnedAssets(
-    acceptDiplomaticRequest(pending, 'overlord', fixtureValue(pending.pendingDiplomacyRequests![0]).id, bus).state,
+    announced(bus, acceptDiplomaticRequest(pending, 'overlord', fixtureValue(pending.pendingDiplomacyRequests![0]).id)).state,
     'third',
   );
 }
@@ -31,9 +29,7 @@ describe('domination completed-round boundary', () => {
         expect(checkDominationVictory(current)).toBe('overlord');
         return current;
       },
-      majors: (current, eventBus) => applyDiplomaticAction(
-        current, 'overlord', 'vassal', 'release_vassal', eventBus,
-      ).state,
+      majors: (current, eventBus) => announced(eventBus, applyDiplomaticAction(current, 'overlord', 'vassal', 'release_vassal')).state,
       world: current => processTurn(current, bus),
     });
 

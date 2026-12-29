@@ -1,4 +1,4 @@
-import { published } from '@/kernel/event-bus';
+import { announced, published } from '@/kernel/event-bus';
 import { createSimulationRng } from '@/kernel/simulation-rng';
 import { getReabsorbQuote } from '@/systems/breakaway-system';
 import {
@@ -334,24 +334,24 @@ function carryOutDecisions(
         // on a crisis-struck civ eats the same opportunistic-war reputation penalty a
         // human would (accepted design note; teaching AI war-scoring to avoid this
         // timing is out of scope for this arc).
-        next = applyOpportunisticWarPenaltyIfCrisisStruck(next, civId, decision.targetCiv, bus);
+        next = published(bus, applyOpportunisticWarPenaltyIfCrisisStruck(next, civId, decision.targetCiv));
         break;
       case 'request_peace':
-        next = proposeTreatyAgreement(next, civId, decision.targetCiv, 'peace', bus);
+        next = published(bus, proposeTreatyAgreement(next, civId, decision.targetCiv, 'peace'));
         break;
       case 'non_aggression_pact':
       case 'trade_agreement':
       case 'open_borders':
       case 'alliance':
       case 'arms_control_pact': {
-        next = proposeTreatyAgreement(next, civId, decision.targetCiv, decision.action, bus);
+        next = published(bus, proposeTreatyAgreement(next, civId, decision.targetCiv, decision.action));
         break;
       }
       case 'demand_tribute':
-        next = applyDiplomaticAction(next, civId, decision.targetCiv, 'demand_tribute', bus).state;
+        next = announced(bus, applyDiplomaticAction(next, civId, decision.targetCiv, 'demand_tribute')).state;
         break;
       case 'reabsorb_breakaway':
-        next = applyDiplomaticAction(next, civId, decision.targetCiv, 'reabsorb_breakaway', bus).state;
+        next = announced(bus, applyDiplomaticAction(next, civId, decision.targetCiv, 'reabsorb_breakaway')).state;
         break;
       // This loop carries out none of these.
       case 'defend_vassal': case 'demand_withdrawal': case 'invite_to_league': case 'join_embargo':
@@ -385,15 +385,14 @@ function imposeVassalage(state: GameState, turn: AITurn, strengths: DiplomaticSt
     const terms = [{ kind: 'vassalize', vassalId: opponentId, overlordId: civId }] as const;
     if (!validateSettlementOffer(next, civId, opponentId, terms).ok) continue;
     const before = next;
-    next = proposeSettlement(
+    next = published(bus, proposeSettlement(
       next, civId, opponentId, terms,
-      bus,
       {
         relationship: getRelationship(ownCiv(next, civId).diplomacy, opponentId),
         targetVisibleStrength: theirStrength,
         proposerVisibleStrength: ownStrength,
       },
-    );
+    ));
     if (next !== before) {
       recordFor(state, turn)('impose_vassalage', opponentId, because({
         'our strength against theirs': advantage, 'what a rout takes': -FORCE_VASSALAGE_SETTLEMENT_ADVANTAGE_THRESHOLD,
@@ -423,7 +422,7 @@ function seekOverlord(state: GameState, turn: AITurn, strengths: DiplomaticStren
     const overlordId = vassalageDecision.targetCiv;
     if (next.civilizations[overlordId]?.diplomacy) {
       const before = next;
-      next = proposeVassalage(next, civId, overlordId, bus);
+      next = published(bus, proposeVassalage(next, civId, overlordId));
       if (next !== before) recordFor(state, turn)('offer_vassalage', overlordId, vassalageDecision.why);
     }
   }

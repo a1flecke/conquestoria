@@ -102,7 +102,7 @@ describe('#1054 vassal leaves a war when its overlord makes peace', () => {
     // make E an AI that will consent to peace (relationship high enough)
     owned(state.civilizations, fixtureValue(E)).isHuman = false;
     ownedDiplomacy(owned(state.civilizations, fixtureValue(E))).relationships[fixtureValue(O)] = 60;
-    state = proposeTreatyAgreement(state, fixtureValue(O), fixtureValue(E), 'peace', new EventBus());
+    state = proposeTreatyAgreement(state, fixtureValue(O), fixtureValue(E), 'peace').state;
 
     expect(atWar(state, fixtureValue(O), fixtureValue(E))).toBe(false); // consent granted
     expect(atWar(state, fixtureValue(V), fixtureValue(E))).toBe(false);
@@ -119,7 +119,7 @@ describe('#1054 vassal leaves a war when its overlord makes peace', () => {
     const bus = new EventBus();
     state = published(bus, enqueuePeaceRequest(state, fixtureValue(E), fixtureValue(O)));
     const req = state.pendingDiplomacyRequests!.find(r => r.type === 'peace');
-    state = acceptDiplomaticRequest(state, fixtureValue(O), req!.id, bus).state;
+    state = announced(bus, acceptDiplomaticRequest(state, fixtureValue(O), req!.id)).state;
 
     expect(atWar(state, fixtureValue(O), fixtureValue(E))).toBe(false);
     expect(atWar(state, fixtureValue(V), fixtureValue(E))).toBe(false);
@@ -344,7 +344,7 @@ describe('#1054 vassal leaves a war when its overlord makes peace', () => {
     state = vassalize(state, fixtureValue(V), fixtureValue(O));
     expect(atWar(state, fixtureValue(V), fixtureValue(E))).toBe(true);
 
-    state = releaseVassal(state, fixtureValue(O), fixtureValue(V), new EventBus());
+    state = releaseVassal(state, fixtureValue(O), fixtureValue(V)).state;
     expect(fixtureValue(state.civilizations[fixtureValue(V)]).diplomacy.vassalage.overlord).toBeNull();
     expect(atWar(state, fixtureValue(V), fixtureValue(E))).toBe(true); // still its war — not stranded, just owned
 

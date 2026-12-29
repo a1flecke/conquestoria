@@ -262,10 +262,10 @@ export function captureAIUsage<T>(
       action === 'demand_tribute' ? 'tribute' : 'reabsorb', ok);
     // Consent is the recipient's choice. A legal proposal counts even if declined.
     watch(diplomacy, 'proposeTreatyAgreement', (_, _from, _to, kind) => kind === 'peace' ? 'peace' : 'treaty',
-      (after, before, from, to, kind) => after !== before ||
+      (outcome, before, from, to, kind) => outcome.state !== before ||
         diplomacy.resolveDiplomaticAction(before, from, to, kind === 'peace' ? 'request_peace' : kind).ok);
-    watch(settlement, 'proposeSettlement', 'settlement', (after, before, from, to, terms) =>
-      after !== before || settlement.validateSettlementOffer(before, from, to, terms).ok);
+    watch(settlement, 'proposeSettlement', 'settlement', (outcome, before, from, to, terms) =>
+      outcome.state !== before || settlement.validateSettlementOffer(before, from, to, terms).ok);
     watch(outposts, 'performEstablishOutpost', 'outpost', ok);
     watch(policies, 'setGovernancePolicy', 'policy', ok);
     watch(governors, 'assignGovernor', 'governor', ok);

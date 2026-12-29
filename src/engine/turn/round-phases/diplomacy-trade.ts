@@ -16,7 +16,7 @@ function runDiplomacyTrade(state: GameState, context: RoundPhaseContext): GameSt
   let newState = state;
   const { bus } = context;
   // #910: human decisions remain recipient-owned; this only advances obligations.
-  newState = processVassalageTurn(newState, bus);
+  newState = published(bus, processVassalageTurn(newState));
 
   // --- Vassal auto-joins overlord's embargoes ---
   for (const [civId, civ] of Object.entries(newState.civilizations)) {

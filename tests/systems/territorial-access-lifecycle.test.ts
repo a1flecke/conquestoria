@@ -86,8 +86,8 @@ describe('dynamic diplomacy movement parity', () => {
     assertParity(world, true);
     world.state.units['unit-army'] = { ...fixtureValue(world.state.units['unit-army']), position: { q: 4, r: 1 } };
     world.state = workingStateOf(command === 'release'
-      ? releaseVassal(world.state, 'rival', 'player', new EventBus())
-      : resolveIndependence(world.state, 'player', 'rival', true, new EventBus()));
+      ? releaseVassal(world.state, 'rival', 'player').state
+      : resolveIndependence(world.state, 'player', 'rival', true).state);
     expect(fixtureValue(world.state.civilizations.player).diplomacy.vassalage.overlord).toBeNull();
     expect(resolveUnitMoveIntent(world.state, 'unit-army', { q: 2, r: 1 }, asPlayer).ok).toBe(true);
     world.state.units['unit-army'] = { ...fixtureValue(world.state.units['unit-army']), position: { q: 2, r: 1 } };

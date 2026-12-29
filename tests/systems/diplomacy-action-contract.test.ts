@@ -11,7 +11,6 @@ import { fixtureValue } from '../helpers/fixture-value';
  */
 import { describe, it, expect } from 'vitest';
 import type { DiplomaticAction, GameState } from '@/core/types';
-import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/engine/setup/game-state';
 import {
   applyDiplomaticAction,
@@ -92,7 +91,7 @@ describe('#1221 diplomatic executor revalidates the offer surface', () => {
     const state = build();
     for (const action of ALL_ACTIONS) {
       const eligibility = resolveDiplomaticAction(state, 'player', 'ai-1', action);
-      const outcome = applyDiplomaticAction(state, 'player', 'ai-1', action, new EventBus());
+      const outcome = applyDiplomaticAction(state, 'player', 'ai-1', action);
       expect(outcome.ok, `${action}`).toBe(eligibility.ok);
       if (!outcome.ok) {
         expect(eligibility.ok).toBe(false);
@@ -124,7 +123,7 @@ describe('#1221 diplomatic executor revalidates the offer surface', () => {
     const offered = getAvailableDiplomaticActions(state, 'player', 'ai-1');
     expect(offered.length).toBeGreaterThan(1);
     for (const action of offered) {
-      expect(applyDiplomaticAction(state, 'player', 'ai-1', action, new EventBus()).ok, action).toBe(true);
+      expect(applyDiplomaticAction(state, 'player', 'ai-1', action).ok, action).toBe(true);
     }
   });
 
@@ -136,17 +135,17 @@ describe('#1221 diplomatic executor revalidates the offer surface', () => {
     expect(withheld).toContain('alliance');
     expect(withheld).toContain('trade_agreement');
     for (const action of withheld) {
-      const outcome = applyDiplomaticAction(state, 'player', 'ai-1', action, new EventBus());
+      const outcome = applyDiplomaticAction(state, 'player', 'ai-1', action);
       expect(outcome.ok, action).toBe(false);
       expect(outcome.state).toBe(state);
     }
-    const alliance = applyDiplomaticAction(state, 'player', 'ai-1', 'alliance', new EventBus());
+    const alliance = applyDiplomaticAction(state, 'player', 'ai-1', 'alliance');
     expect(alliance.ok ? null : alliance.reason).toBe('not-yet-unlocked');
   });
 
   it('an unlock-gated treaty cannot be signed by a direct call', () => {
     const state = meet(baseGame());
-    const outcome = applyDiplomaticAction(state, 'player', 'ai-1', 'non_aggression_pact', new EventBus());
+    const outcome = applyDiplomaticAction(state, 'player', 'ai-1', 'non_aggression_pact');
     expect(outcome.ok).toBe(false);
     expect(fixtureValue(outcome.state.civilizations.player).diplomacy.treaties).toHaveLength(0);
     expect(outcome.state.pendingDiplomacyRequests ?? []).toHaveLength(0);
@@ -154,7 +153,7 @@ describe('#1221 diplomatic executor revalidates the offer surface', () => {
 
   it('a wrong-owner reabsorb is a typed refusal, never a thrown Error', () => {
     const state = meet(baseGame());
-    const outcome = applyDiplomaticAction(state, 'player', 'ai-1', 'reabsorb_breakaway', new EventBus());
+    const outcome = applyDiplomaticAction(state, 'player', 'ai-1', 'reabsorb_breakaway');
     expect(outcome.ok).toBe(false);
     expect(outcome.ok ? null : outcome.reason).toBe('not-available');
   });
@@ -169,7 +168,7 @@ describe('#1221 diplomatic executor revalidates the offer surface', () => {
 
   it('an unknown target is refused without throwing', () => {
     const state = baseGame();
-    const outcome = applyDiplomaticAction(state, 'player', 'ghost', 'alliance', new EventBus());
+    const outcome = applyDiplomaticAction(state, 'player', 'ghost', 'alliance');
     expect(outcome.ok).toBe(false);
     expect(outcome.state).toBe(state);
   });

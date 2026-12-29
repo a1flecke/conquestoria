@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { canOfferVassalage, acceptVassalage, endVassalage, processVassalageTribute, processProtectionTimers, checkIndependenceThreshold, petitionIndependence, onVassalAttacked, isVassalBlocked } from '@/systems/diplomacy-vassal-rules';
 import { defendVassal } from '@/systems/diplomacy-vassalage';
 import { createNewGame } from '@/engine/setup/game-state';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, published } from '@/kernel/event-bus';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 import { civilizationEraFromNumber } from '@/domain/civs/era.queries';
 import type { DiplomacyState } from '@/core/types';
@@ -222,7 +222,7 @@ describe('vassalage', () => {
       ];
 
       const bus = new EventBus();
-      const next = defendVassal(state, overlordId, vassalId, bus);
+      const next = published(bus, defendVassal(state, overlordId, vassalId));
       expect(fixtureValue(next.civilizations[overlordId]).diplomacy.atWarWith).not.toContain(deadEnemyId);
     });
 
@@ -274,14 +274,14 @@ describe('vassalage', () => {
       const bus = new EventBus();
       const failures: unknown[] = [];
       bus.on('diplomacy:protection-failed', payload => failures.push(payload));
-      const next = processVassalageTurn(state, bus);
+      const next = published(bus, processVassalageTurn(state));
       expect(failures).toEqual([]);
       expect(fixtureValue(next.civilizations[vassalId]).diplomacy.vassalage.protectionScore).toBe(40);
       expect(fixtureValue(next.civilizations[vassalId]).diplomacy.vassalage.protectionTimers).toEqual([]);
 
       const { proposeIndependence } = await import('@/systems/diplomacy-vassalage');
       const nanTurnState = { ...state, turn: Number.NaN };
-      const afterNanProp = proposeIndependence(nanTurnState, vassalId, overlordId, bus);
+      const afterNanProp = published(bus, proposeIndependence(nanTurnState, vassalId, overlordId));
       expect(afterNanProp.pendingDiplomacyRequests ?? []).toEqual([]);
 
       owned(state.civilizations, deadEnemyId).isEliminated = false;
@@ -301,10 +301,12 @@ describe('vassalage', () => {
       ownedDiplomacy(owned(state.civilizations, vassalId)).vassalage.protectionTimers = [
         { attackerCivId: deadEnemyId, turnsRemaining: Number.NaN },
       ];
+      const nanOutcome = processVassalageTurn(state);
+      expect(nanOutcome.events.filter(e => e.type === 'diplomacy:protection-failed')).toHaveLength(1);
       const nanTimerFailures: unknown[] = [];
       const nanBus = new EventBus();
       nanBus.on('diplomacy:protection-failed', payload => nanTimerFailures.push(payload));
-      processVassalageTurn(state, nanBus);
+      published(nanBus, nanOutcome);
       expect(nanTimerFailures).toHaveLength(1);
     });
 
@@ -332,7 +334,7 @@ describe('vassalage', () => {
         { attackerCivId: enemyId, turnsRemaining: 2 },
       ];
 
-      const next = defendVassal(state, overlordId, vassalId, new EventBus());
+      const next = defendVassal(state, overlordId, vassalId).state;
       expect(fixtureValue(next.civilizations[overlordId]).diplomacy.atWarWith).toContain(enemyId);
     });
   });

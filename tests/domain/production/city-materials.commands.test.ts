@@ -407,7 +407,7 @@ describe('#1506 MR09 — release on capture and removal', () => {
       },
     });
     ready.civilizations[breakawayId] = { ...fixtureValue(ready.civilizations[breakawayId]), breakaway: { ...fixtureValue(ready.civilizations[breakawayId]).breakaway!, reunification: 60 } };
-    const reabsorbed = tryReabsorbBreakaway(ready, 'player', breakawayId);
+    const reabsorbed = tryReabsorbBreakaway(ready, 'player', breakawayId).state;
     expect(fixtureValue(reabsorbed.cities[base.a]).owner).toBe('player');
     expect(getCommittedQuantity(fixtureValue(reabsorbed.materialReservesByCiv!.player), iron)).toBe(10);
     expect(fixtureValue(reabsorbed.cities[base.a]).productionMaterials!.commitment?.ref.ownerCivId).toBe('player');

@@ -1,4 +1,3 @@
-import { published, publish } from '@/kernel/event-bus';
 /**
  * GameState-level vassalage commands: propose/commit, independence, release,
  * overlord defence and the per-turn vassalage tick. Depends on the war module
@@ -6,7 +5,7 @@ import { published, publish } from '@/kernel/event-bus';
  */
 import type { GameState } from '@/core/types';
 import type { DiplomacyState } from '@/core/types/diplomacy';
-import type { EventBus } from '@/kernel/event-bus';
+import type { CommandOutcome, PendingEvent } from '@/kernel/event-bus';
 import type { Result } from '@/kernel/result';
 import { evaluateVassalageConsent } from '@/systems/treaty-consent';
 import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
@@ -34,12 +33,12 @@ import {
 import { accessLossNotices } from '@/systems/territorial-access';
 import { addWarPair, applyVassalageWarConsequences, resolveOpponentKind } from '@/systems/diplomacy-war';
 
-export function proposeVassalage(state: GameState, vassalId: string, overlordId: string, bus: EventBus): GameState {
-  if (!getVassalageEligibility(state, vassalId, overlordId).ok) return state;
+export function proposeVassalage(state: GameState, vassalId: string, overlordId: string): CommandOutcome<GameState> {
+  if (!getVassalageEligibility(state, vassalId, overlordId).ok) return { state, events: [] };
   const current = pruneExpiredDiplomaticRequests(state);
-  if (hasPendingTreatyProposalBetween(current, vassalId, overlordId, 'vassalage')) return current;
+  if (hasPendingTreatyProposalBetween(current, vassalId, overlordId, 'vassalage')) return { state: current, events: [] };
   const overlord = requireMajorCiv(current.civilizations, overlordId, 'proposeVassalage');
-  if (overlord.isHuman) return published(bus, enqueueTreatyProposal(current, vassalId, overlordId, 'vassalage', -1));
+  if (overlord.isHuman) return enqueueTreatyProposal(current, vassalId, overlordId, 'vassalage', -1);
   const consent = evaluateVassalageConsent({
     relationship: getRelationship(overlord.diplomacy, vassalId),
     diplomacyFocus: resolveCivDefinition(current, overlord.civType)?.personality.diplomacyFocus ?? 0.5,
@@ -49,16 +48,18 @@ export function proposeVassalage(state: GameState, vassalId: string, overlordId:
     // make an AI overlord refuse a vassal for "strategic-caution" (#1041).
     warCount: majorCivWarOpponentIds(overlord.diplomacy.atWarWith).length,
   });
-  if (consent.accepted) return commitVassalageAgreement(current, vassalId, overlordId, bus);
+  if (consent.accepted) return commitVassalageAgreement(current, vassalId, overlordId);
   // #1090: reason was previously always dropped -- routeTreatyDeclined always rendered the
   // same generic sentence regardless of why the overlord actually refused.
-  bus.emit('diplomacy:treaty-declined', { proposerCivId: vassalId, targetCivId: overlordId, treaty: 'vassalage', reason: consent.reason });
-  return current;
+  return {
+    state: current,
+    events: [{ type: 'diplomacy:treaty-declined', data: { proposerCivId: vassalId, targetCivId: overlordId, treaty: 'vassalage', reason: consent.reason } }],
+  };
 }
 
 /** Only called after a recipient decision; applies all low-level outputs together. */
-export function commitVassalageAgreement(state: GameState, vassalId: string, overlordId: string, bus: EventBus): GameState {
-  if (!getVassalageEligibility(state, vassalId, overlordId).ok) return state;
+export function commitVassalageAgreement(state: GameState, vassalId: string, overlordId: string): CommandOutcome<GameState> {
+  if (!getVassalageEligibility(state, vassalId, overlordId).ok) return { state, events: [] };
   const vassal = requireMajorCiv(state.civilizations, vassalId, 'commitVassalageAgreement');
   const overlord = requireMajorCiv(state.civilizations, overlordId, 'commitVassalageAgreement');
   const result = acceptVassalage(vassal.diplomacy, overlord.diplomacy, vassalId, overlordId, state.turn, state.defensiveLeagues);
@@ -74,9 +75,14 @@ export function commitVassalageAgreement(state: GameState, vassalId: string, ove
       !(request.type === 'treaty' && request.treatyType === 'vassalage'
         && (request.fromCivId === vassalId || request.toCivId === vassalId))),
   };
-  const withObligations = published(bus, applyVassalageWarConsequences(state, next));
-  bus.emit('diplomacy:treaty-accepted', { civA: vassalId, civB: overlordId, treaty: 'vassalage' });
-  return withObligations;
+  const withObligations = applyVassalageWarConsequences(state, next);
+  return {
+    state: withObligations.state,
+    events: [
+      ...withObligations.events,
+      { type: 'diplomacy:treaty-accepted', data: { civA: vassalId, civB: overlordId, treaty: 'vassalage' } },
+    ],
+  };
 }
 
 export function getIndependencePetitionEligibility(
@@ -93,17 +99,17 @@ export function getIndependencePetitionEligibility(
   return { ok: true };
 }
 
-export function proposeIndependence(state: GameState, vassalId: string, overlordId: string, bus: EventBus): GameState {
-  if (!getIndependencePetitionEligibility(state, vassalId, overlordId).ok) return state;
+export function proposeIndependence(state: GameState, vassalId: string, overlordId: string): CommandOutcome<GameState> {
+  if (!getIndependencePetitionEligibility(state, vassalId, overlordId).ok) return { state, events: [] };
   const overlord = requireMajorCiv(state.civilizations, overlordId, 'proposeIndependence');
   if (!overlord.isHuman) {
     const accepted = (resolveCivDefinition(state, overlord.civType)?.personality.diplomacyFocus ?? 0.5) > 0.5;
-    return resolveIndependence(state, vassalId, overlordId, accepted, bus);
+    return resolveIndependence(state, vassalId, overlordId, accepted);
   }
   const otherRequests = (state.pendingDiplomacyRequests ?? []).filter(
     request => !isIndependenceRequestForPair(request, vassalId, overlordId),
   );
-  return published(bus, {
+  return {
     state: {
       ...state,
       pendingDiplomacyRequests: [...otherRequests, {
@@ -112,7 +118,7 @@ export function proposeIndependence(state: GameState, vassalId: string, overlord
       }],
     },
     events: [{ type: 'diplomacy:independence-requested', data: { vassalId, overlordId } }],
-  });
+  };
 }
 
 function applyVassalageEnd(state: GameState, vassalId: string, overlordId: string,
@@ -125,8 +131,8 @@ function applyVassalageEnd(state: GameState, vassalId: string, overlordId: strin
         || (request.fromCivId === overlordId && request.toCivId === vassalId)))) };
 }
 
-export function resolveIndependence(state: GameState, vassalId: string, overlordId: string, accepted: boolean, bus: EventBus): GameState {
-  if (!hasActiveVassalage(state, vassalId, overlordId) || !canPetitionIndependence(state, vassalId)) return state;
+export function resolveIndependence(state: GameState, vassalId: string, overlordId: string, accepted: boolean): CommandOutcome<GameState> {
+  if (!hasActiveVassalage(state, vassalId, overlordId) || !canPetitionIndependence(state, vassalId)) return { state, events: [] };
   const result = petitionIndependence(requireMajorCiv(state.civilizations, vassalId, 'resolveIndependence').diplomacy,
     requireMajorCiv(state.civilizations, overlordId, 'resolveIndependence').diplomacy, vassalId, overlordId, accepted);
   if (!accepted) {
@@ -135,28 +141,39 @@ export function resolveIndependence(state: GameState, vassalId: string, overlord
     result.overlordState = { ...result.overlordState, treaties: result.overlordState.treaties.filter(t => t.civA !== vassalId && t.civB !== vassalId) };
   }
   const ended = applyVassalageEnd(state, vassalId, overlordId, result.vassalState, result.overlordState);
+  const events: PendingEvent[] = [];
   // The pure petition rule already wrote bilateral hostility. Route that pair
   // through the canonical owner as well to earn its historical declaration.
-  const next = accepted ? ended : published(bus, applyVassalageWarConsequences(state,
-    published(bus, addWarPair(ended, vassalId, overlordId, false))));
-  bus.emit('diplomacy:independence-petition', { vassalId, overlordId, accepted });
-  bus.emit('diplomacy:vassalage-ended', { vassalId, overlordId, reason: accepted ? 'independence' : 'war' });
-  publish(bus, accessLossNotices(state, next)); // #871 (a refused petition is war, which keeps passage open)
-  return next;
+  let next = ended;
+  if (!accepted) {
+    const warPair = addWarPair(ended, vassalId, overlordId, false);
+    const obligations = applyVassalageWarConsequences(state, warPair.state);
+    events.push(...warPair.events, ...obligations.events);
+    next = obligations.state;
+  }
+  events.push({ type: 'diplomacy:independence-petition', data: { vassalId, overlordId, accepted } });
+  events.push({ type: 'diplomacy:vassalage-ended', data: { vassalId, overlordId, reason: accepted ? 'independence' : 'war' } });
+  events.push(...accessLossNotices(state, next)); // #871 (a refused petition is war, which keeps passage open)
+  return { state: next, events };
 }
 
-export function releaseVassal(state: GameState, overlordId: string, vassalId: string, bus: EventBus): GameState {
-  if (!hasActiveVassalage(state, vassalId, overlordId)) return state;
+export function releaseVassal(state: GameState, overlordId: string, vassalId: string): CommandOutcome<GameState> {
+  if (!hasActiveVassalage(state, vassalId, overlordId)) return { state, events: [] };
   const result = endVassalage(requireMajorCiv(state.civilizations, vassalId, 'releaseVassal').diplomacy, requireMajorCiv(state.civilizations, overlordId, 'releaseVassal').diplomacy, vassalId, overlordId);
   const next = applyVassalageEnd(state, vassalId, overlordId, result.vassalState, applyTreachery(result.overlordState, 'vassalage'));
-  bus.emit('diplomacy:vassalage-ended', { vassalId, overlordId, reason: 'released' });
-  publish(bus, accessLossNotices(state, next)); // #871: vassal/overlord passage ends with the link
-  return next;
+  return {
+    state: next,
+    events: [
+      { type: 'diplomacy:vassalage-ended', data: { vassalId, overlordId, reason: 'released' } },
+      ...accessLossNotices(state, next), // #871: vassal/overlord passage ends with the link
+    ],
+  };
 }
 
-export function defendVassal(state: GameState, overlordId: string, vassalId: string, bus: EventBus): GameState {
-  if (!hasActiveVassalage(state, vassalId, overlordId)) return state;
+export function defendVassal(state: GameState, overlordId: string, vassalId: string): CommandOutcome<GameState> {
+  if (!hasActiveVassalage(state, vassalId, overlordId)) return { state, events: [] };
   let next = state;
+  const events: PendingEvent[] = [];
   const vassalCiv = requireMajorCiv(state.civilizations, vassalId, 'defendVassal');
   for (const timer of vassalCiv.diplomacy.vassalage.protectionTimers) {
     const enemyId = timer.attackerCivId;
@@ -168,15 +185,21 @@ export function defendVassal(state: GameState, overlordId: string, vassalId: str
       || !vassalAtWarWithEnemy
       || !getCivilizationLiveness(next, enemyId).living
     ) continue;
-    const updated = published(bus, addWarPair(next, overlordId, enemyId, false));
-    if (updated !== next) bus.emit('diplomacy:war-declared', { attackerId: overlordId, defenderId: enemyId, opponentKind: resolveOpponentKind(enemyId) });
-    next = updated;
+    const updated = addWarPair(next, overlordId, enemyId, false);
+    events.push(...updated.events);
+    if (updated.state !== next) {
+      events.push({ type: 'diplomacy:war-declared', data: { attackerId: overlordId, defenderId: enemyId, opponentKind: resolveOpponentKind(enemyId) } });
+    }
+    next = updated.state;
   }
-  return published(bus, applyVassalageWarConsequences(state, next));
+  const obligations = applyVassalageWarConsequences(state, next);
+  events.push(...obligations.events);
+  return { state: obligations.state, events };
 }
 
-export function processVassalageTurn(state: GameState, bus: EventBus): GameState {
+export function processVassalageTurn(state: GameState): CommandOutcome<GameState> {
   let next = state;
+  const events: PendingEvent[] = [];
   for (const vassalId of Object.keys(state.civilizations).sort()) {
     let civ = requireMajorCiv(next.civilizations, vassalId, 'processVassalageTurn');
     const overlordId = civ.diplomacy.vassalage.overlord;
@@ -188,10 +211,14 @@ export function processVassalageTurn(state: GameState, bus: EventBus): GameState
     }
     if (!overlord || !getCivilizationLiveness(next, overlordId).living) {
       next = applyVassalageEnd(next, vassalId, overlordId, endVassalageUnilateral(civ.diplomacy, vassalId, overlordId), overlord ? endVassalage(civ.diplomacy, overlord.diplomacy, vassalId, overlordId).overlordState : undefined);
-      bus.emit('diplomacy:vassalage-ended', { vassalId, overlordId, reason: 'overlord_eliminated' });
+      events.push({ type: 'diplomacy:vassalage-ended', data: { vassalId, overlordId, reason: 'overlord_eliminated' } });
       continue;
     }
-    if (!overlord.isHuman) next = defendVassal(next, overlordId, vassalId, bus);
+    if (!overlord.isHuman) {
+      const defended = defendVassal(next, overlordId, vassalId);
+      next = defended.state;
+      events.push(...defended.events);
+    }
     civ = requireMajorCiv(next.civilizations, vassalId, 'processVassalageTurn');
     const liveOverlord = requireMajorCiv(next.civilizations, overlordId, 'processVassalageTurn');
     const timers = civ.diplomacy.vassalage.protectionTimers.filter(timer => {
@@ -208,17 +235,19 @@ export function processVassalageTurn(state: GameState, bus: EventBus): GameState
     next = withDiplomacy(next, vassalId, ticked);
     for (const timer of timers) {
       if (!Number.isFinite(timer.turnsRemaining) || timer.turnsRemaining <= 1) {
-        bus.emit('diplomacy:protection-failed', { overlordId, vassalId, attackerId: timer.attackerCivId });
+        events.push({ type: 'diplomacy:protection-failed', data: { overlordId, vassalId, attackerId: timer.attackerCivId } });
       }
     }
     if (ticked.vassalage.protectionScore <= 20) {
       const result = endVassalage(ticked, requireMajorCiv(next.civilizations, overlordId, 'processVassalageTurn').diplomacy, vassalId, overlordId);
       next = applyVassalageEnd(next, vassalId, overlordId, result.vassalState, result.overlordState);
-      bus.emit('diplomacy:vassalage-ended', { vassalId, overlordId, reason: 'auto_breakaway' });
+      events.push({ type: 'diplomacy:vassalage-ended', data: { vassalId, overlordId, reason: 'auto_breakaway' } });
     } else if (!civ.isHuman) {
-      next = proposeIndependence(next, vassalId, overlordId, bus);
+      const proposed = proposeIndependence(next, vassalId, overlordId);
+      next = proposed.state;
+      events.push(...proposed.events);
     }
   }
-  publish(bus, accessLossNotices(state, next)); // #871: overlord eliminated / auto-breakaway end passage
-  return next;
+  events.push(...accessLossNotices(state, next)); // #871: overlord eliminated / auto-breakaway end passage
+  return { state: next, events };
 }

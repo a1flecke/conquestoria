@@ -1,4 +1,4 @@
-import { published } from '@/kernel/event-bus';
+import { published, announced } from '@/kernel/event-bus';
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
@@ -233,16 +233,12 @@ describe('Domination AI campaign', () => {
 
   it('reverses a near-win through the canonical vassal release before finalization', () => {
     const bus = new EventBus();
-    const offered = applyDiplomaticAction(
-      makeVassalageFixture(), 'vassal', 'overlord', 'offer_vassalage', bus,
-    ).state;
-    const accepted = acceptDiplomaticRequest(
-      offered, 'overlord', offered.pendingDiplomacyRequests![0]!.id, bus,
-    ).state;
+    const offered = announced(bus, applyDiplomaticAction(makeVassalageFixture(), 'vassal', 'overlord', 'offer_vassalage')).state;
+    const accepted = announced(bus, acceptDiplomaticRequest(offered, 'overlord', offered.pendingDiplomacyRequests![0]!.id)).state;
     const nearWin = withoutOwnedAssets(accepted, 'third');
     expect(checkDominationVictory(nearWin)).toBe('overlord');
 
-    const reversed = applyDiplomaticAction(nearWin, 'overlord', 'vassal', 'release_vassal', bus).state;
+    const reversed = announced(bus, applyDiplomaticAction(nearWin, 'overlord', 'vassal', 'release_vassal')).state;
     expect(checkDominationVictory(reversed)).toBeNull();
     assertBilateralWar(reversed);
 

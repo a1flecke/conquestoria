@@ -1,4 +1,4 @@
-import { announced, publish } from '@/kernel/event-bus';
+import { announced, publish, published } from '@/kernel/event-bus';
 /**
  * Owns the diplomacy, minor-civ, and crisis-interaction handlers that mutate
  * state on behalf of the player's diplomacy panel and city/city-overview
@@ -107,7 +107,7 @@ export function createDiplomacyActionsController(deps: DiplomacyActionsControlle
     const targetWasHuman = before.civilizations[targetCivId]?.isHuman === true;
     // #1221: the executor re-checks the same eligibility the panel was built from. A refusal is typed and carries
     // copy; the panel is rebuilt so a stale button disappears instead of staying clickable.
-    const attempt = applyDiplomaticAction(before, cp, targetCivId, action, deps.bus);
+    const attempt = announced(deps.bus, applyDiplomaticAction(before, cp, targetCivId, action));
     if (!attempt.ok) {
       const awaitingAnswer = attempt.reason === 'treaty-proposal-pending' || attempt.reason === 'independence-petition-pending';
       const severity = awaitingAnswer ? 'info' : 'warning';
@@ -118,7 +118,7 @@ export function createDiplomacyActionsController(deps: DiplomacyActionsControlle
     const after = deps.session.batch(() => {
       deps.session.commit(attempt.state);
       if (action === 'declare_war' && deps.session.getState() !== before) {
-        deps.session.commit(applyOpportunisticWarPenaltyIfCrisisStruck(deps.session.getState(), cp, targetCivId, deps.bus));
+        deps.session.commit(published(deps.bus, applyOpportunisticWarPenaltyIfCrisisStruck(deps.session.getState(), cp, targetCivId)));
       }
       const settled = deps.session.getState();
       emitMinorCivLeagueNotices(before, settled, deps.bus);
@@ -181,7 +181,7 @@ export function createDiplomacyActionsController(deps: DiplomacyActionsControlle
 
   function handleAcceptPeaceRequest(requestId: string): void {
     const before = deps.session.getState();
-    const accepted = acceptDiplomaticRequest(before, before.currentPlayer, requestId, deps.bus);
+    const accepted = announced(deps.bus, acceptDiplomaticRequest(before, before.currentPlayer, requestId));
     if (!accepted.ok) {
       // #1221: a stale accept used to fall through to a silent rejection and still announce "Peace accepted."
       deps.showNotification(DIPLOMATIC_REQUEST_DENIAL_MESSAGES[accepted.reason], 'warning');
@@ -195,7 +195,7 @@ export function createDiplomacyActionsController(deps: DiplomacyActionsControlle
   }
 
   function handleRejectPeaceRequest(requestId: string): void {
-    deps.session.commit(rejectDiplomaticRequest(deps.session.getState(), deps.session.getState().currentPlayer, requestId));
+    deps.session.commit(rejectDiplomaticRequest(deps.session.getState(), deps.session.getState().currentPlayer, requestId).state);
     deps.openDiplomacyPanel();
     deps.showNotification('Peace request rejected.', 'info');
   }
@@ -203,13 +203,13 @@ export function createDiplomacyActionsController(deps: DiplomacyActionsControlle
   function respondToProposal(requestId: string, accept: boolean): void {
     const before = deps.session.getState();
     const request = before.pendingDiplomacyRequests?.find(r => r.id === requestId && r.toCivId === before.currentPlayer);
-    const accepted = accept ? acceptDiplomaticRequest(before, before.currentPlayer, requestId, deps.bus) : null;
+    const accepted = accept ? announced(deps.bus, acceptDiplomaticRequest(before, before.currentPlayer, requestId)) : null;
     if (accepted && !accepted.ok) {
       deps.showNotification(DIPLOMATIC_REQUEST_DENIAL_MESSAGES[accepted.reason], 'warning');
       deps.openDiplomacyPanel();
       return;
     }
-    const after = accepted ? accepted.state : rejectDiplomaticRequest(before, before.currentPlayer, requestId, deps.bus);
+    const after = accepted ? accepted.state : published(deps.bus, rejectDiplomaticRequest(before, before.currentPlayer, requestId, true));
     deps.session.commit(after);
     emitMinorCivLeagueNotices(before, after, deps.bus);
     deps.openDiplomacyPanel();
@@ -429,7 +429,7 @@ export function createDiplomacyActionsController(deps: DiplomacyActionsControlle
     const targetWasHuman = before.civilizations[targetCivId]?.isHuman === true;
     const targetName = before.civilizations[targetCivId]?.name ?? 'They';
     const relationship = before.civilizations[cp]?.diplomacy.relationships[targetCivId] ?? 0;
-    const after = proposeSettlement(before, cp, targetCivId, terms, deps.bus, { relationship });
+    const after = published(deps.bus, proposeSettlement(before, cp, targetCivId, terms, { relationship }));
     deps.session.commit(after);
     emitMinorCivLeagueNotices(before, after, deps.bus);
     deps.openDiplomacyPanel();
@@ -446,7 +446,7 @@ export function createDiplomacyActionsController(deps: DiplomacyActionsControlle
 
   function handleAcceptSettlementOffer(requestId: string): void {
     const before = deps.session.getState();
-    const after = acceptSettlementOffer(before, before.currentPlayer, requestId, deps.bus);
+    const after = published(deps.bus, acceptSettlementOffer(before, before.currentPlayer, requestId));
     deps.session.commit(after);
     emitMinorCivLeagueNotices(before, after, deps.bus);
     deps.openDiplomacyPanel();
@@ -454,7 +454,7 @@ export function createDiplomacyActionsController(deps: DiplomacyActionsControlle
   }
 
   function handleRejectSettlementOffer(requestId: string): void {
-    deps.session.commit(rejectDiplomaticRequest(deps.session.getState(), deps.session.getState().currentPlayer, requestId, deps.bus));
+    deps.session.commit(published(deps.bus, rejectDiplomaticRequest(deps.session.getState(), deps.session.getState().currentPlayer, requestId, true)));
     deps.openDiplomacyPanel();
     deps.showNotification('Settlement offer rejected.', 'info');
   }

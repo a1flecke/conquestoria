@@ -1,4 +1,4 @@
-import { published } from '@/kernel/event-bus';
+import { published, announced } from '@/kernel/event-bus';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
@@ -29,12 +29,8 @@ describe('Domination progress adapter', () => {
 
   it('credits an overlord for a valid direct vassal and an eliminated founding rival', () => {
     const bus = new EventBus();
-    const pending = applyDiplomaticAction(
-      makeVassalageFixture(), 'vassal', 'overlord', 'offer_vassalage', bus,
-    ).state;
-    const accepted = acceptDiplomaticRequest(
-      pending, 'overlord', fixtureValue(pending.pendingDiplomacyRequests![0]).id, bus,
-    ).state;
+    const pending = announced(bus, applyDiplomaticAction(makeVassalageFixture(), 'vassal', 'overlord', 'offer_vassalage')).state;
+    const accepted = announced(bus, acceptDiplomaticRequest(pending, 'overlord', fixtureValue(pending.pendingDiplomacyRequests![0]).id)).state;
     const state = withoutOwnedAssets(accepted, 'third');
 
     expect(getDominationProgress(state, 'overlord')).toMatchObject({
@@ -49,10 +45,8 @@ describe('Domination progress adapter', () => {
   it('does not award victory to a vassal or a one-founder secession sandbox', () => {
     const vassalState = makeVassalageFixture();
     const bus = new EventBus();
-    const pending = applyDiplomaticAction(vassalState, 'vassal', 'overlord', 'offer_vassalage', bus).state;
-    const accepted = acceptDiplomaticRequest(
-      pending, 'overlord', fixtureValue(pending.pendingDiplomacyRequests![0]).id, bus,
-    ).state;
+    const pending = announced(bus, applyDiplomaticAction(vassalState, 'vassal', 'overlord', 'offer_vassalage')).state;
+    const accepted = announced(bus, acceptDiplomaticRequest(pending, 'overlord', fixtureValue(pending.pendingDiplomacyRequests![0]).id)).state;
     expect(getDominationProgress(accepted, 'vassal')).toMatchObject({
       eligible: false,
       ineligibleReason: 'vassal',
@@ -70,12 +64,8 @@ describe('Domination progress adapter', () => {
 
   it('defers only a live actionable independence petition from a credited vassal', () => {
     const bus = new EventBus();
-    const pending = applyDiplomaticAction(
-      makeVassalageFixture(), 'vassal', 'overlord', 'offer_vassalage', bus,
-    ).state;
-    const accepted = acceptDiplomaticRequest(
-      pending, 'overlord', fixtureValue(pending.pendingDiplomacyRequests![0]).id, bus,
-    ).state;
+    const pending = announced(bus, applyDiplomaticAction(makeVassalageFixture(), 'vassal', 'overlord', 'offer_vassalage')).state;
+    const accepted = announced(bus, acceptDiplomaticRequest(pending, 'overlord', fixtureValue(pending.pendingDiplomacyRequests![0]).id)).state;
     const candidate = withoutOwnedAssets(accepted, 'third');
     ownedDiplomacy(owned(candidate.civilizations, 'vassal')).vassalage.protectionScore = 20;
     candidate.pendingDiplomacyRequests = [{

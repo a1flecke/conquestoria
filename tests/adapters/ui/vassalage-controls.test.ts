@@ -3,7 +3,7 @@ import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
 import { createDiplomacyPanel } from '@/adapters/ui/diplomacy-panel';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, published, announced } from '@/kernel/event-bus';
 import { applyDiplomaticAction, acceptDiplomaticRequest, rejectDiplomaticRequest } from '@/systems/diplomacy-system';
 import { PENDING_DIPLOMATIC_REQUEST_TTL_TURNS } from '@/systems/diplomacy-requests';
 import { makeVassalageFixture } from '../../systems/helpers/vassalage-fixture';
@@ -13,13 +13,13 @@ function harness() {
   let state = makeVassalageFixture();
   const container = document.createElement('div');
   const bus = new EventBus();
-  const action = vi.fn((target, choice) => { state = workingStateOf(applyDiplomaticAction(state, state.currentPlayer, target, choice, bus).state); render(); });
+  const action = vi.fn((target, choice) => { state = workingStateOf(announced(bus, applyDiplomaticAction(state, state.currentPlayer, target, choice)).state); render(); });
   function render() {
     container.replaceChildren();
     createDiplomacyPanel(container, state, {
       onAction: action, onClose: () => {},
-      onAcceptTreatyProposal: id => { state = workingStateOf(acceptDiplomaticRequest(state, state.currentPlayer, id, bus).state); render(); },
-      onDeclineTreatyProposal: id => { state = workingStateOf(rejectDiplomaticRequest(state, state.currentPlayer, id, bus)); render(); },
+      onAcceptTreatyProposal: id => { state = workingStateOf(announced(bus, acceptDiplomaticRequest(state, state.currentPlayer, id)).state); render(); },
+      onDeclineTreatyProposal: id => { state = workingStateOf(published(bus, rejectDiplomaticRequest(state, state.currentPlayer, id, true))); render(); },
     });
   }
   function click(label: string) {

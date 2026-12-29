@@ -1,4 +1,4 @@
-import { announced } from '@/kernel/event-bus';
+import { announced, published } from '@/kernel/event-bus';
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
@@ -255,11 +255,11 @@ describe('tribute demand, acceptance and refusal (#1334)', () => {
 
   it('the generic request path accepts, and an explicit decline refuses; an internal drop has no consequence', () => {
     const demand = wire(makeState());
-    const viaGeneric = acceptDiplomaticRequest(demand.state, TARGET, demand.request.id, bus());
+    const viaGeneric = announced(bus(), acceptDiplomaticRequest(demand.state, TARGET, demand.request.id));
     expect(viaGeneric.ok).toBe(true);
-    const declined = rejectDiplomaticRequest(demand.state, TARGET, demand.request.id, bus());
+    const declined = published(bus(), rejectDiplomaticRequest(demand.state, TARGET, demand.request.id, true));
     expect(fixtureValue(declined.civilizations[TARGET]).diplomacy.relationships[DEMANDER]).toBe(-TRIBUTE_REFUSAL_RELATIONSHIP_PENALTY);
-    const dropped = rejectDiplomaticRequest(demand.state, TARGET, demand.request.id);
+    const dropped = rejectDiplomaticRequest(demand.state, TARGET, demand.request.id).state;
     expect(fixtureValue(dropped.civilizations[TARGET]).diplomacy.relationships[DEMANDER]).toBe(0);
     expect(dropped.pendingDiplomacyRequests ?? []).toHaveLength(0);
   });

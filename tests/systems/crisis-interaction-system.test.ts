@@ -1,7 +1,7 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import type { ActiveCrisis, City, GameState } from '@/core/types';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, published } from '@/kernel/event-bus';
 import { applyBilateralRelationshipDelta, createDiplomacyState, getWitnessCivIds } from '@/systems/diplomacy-state';
 import { getCityAppeaseCost } from '@/systems/faction-commands';
 import {
@@ -403,7 +403,7 @@ describe('applyOpportunisticWarPenaltyIfCrisisStruck', () => {
     const events: unknown[] = [];
     bus.on('diplomacy:opportunistic-war', event => events.push(event));
 
-    const next = applyOpportunisticWarPenaltyIfCrisisStruck(state, 'civA', 'civB', bus);
+    const next = published(bus, applyOpportunisticWarPenaltyIfCrisisStruck(state, 'civA', 'civB'));
 
     expect(fixtureValue(next.civilizations.civA).diplomacy.relationships.civB).toBe(-15);
     expect(fixtureValue(next.civilizations.civB).diplomacy.relationships.civA).toBe(-15);
@@ -414,27 +414,27 @@ describe('applyOpportunisticWarPenaltyIfCrisisStruck', () => {
 
   it('is a no-op when the target has no active crisis (war on a healthy civ)', () => {
     const { state } = opportunisticWarState({ hasCrisis: false });
-    const next = applyOpportunisticWarPenaltyIfCrisisStruck(state, 'civA', 'civB', new EventBus());
+    const next = applyOpportunisticWarPenaltyIfCrisisStruck(state, 'civA', 'civB').state;
     expect(next).toBe(state);
   });
 
   it('is a no-op when aiCrisisInteractions is not "full" (benign stage keeps this hook dark)', () => {
     const { state } = opportunisticWarState({ interactions: 'benign' });
-    const next = applyOpportunisticWarPenaltyIfCrisisStruck(state, 'civA', 'civB', new EventBus());
+    const next = applyOpportunisticWarPenaltyIfCrisisStruck(state, 'civA', 'civB').state;
     expect(next).toBe(state);
   });
 
   it('applies regardless of the declarer\'s own tech (reputation is not gated by diplomatic-networks)', () => {
     const { state } = opportunisticWarState();
     // civA has no techState/completed list at all in this fixture -- still applies.
-    const next = applyOpportunisticWarPenaltyIfCrisisStruck(state, 'civA', 'civB', new EventBus());
+    const next = applyOpportunisticWarPenaltyIfCrisisStruck(state, 'civA', 'civB').state;
     expect(fixtureValue(next.civilizations.civA).diplomacy.relationships.civB).toBe(-15);
   });
 
   it('AI-declarer parity: an AI actor (isHuman: false) eats the same penalty a human would -- no humanity special-casing', () => {
     const { state } = opportunisticWarState();
     owned(state.civilizations, 'civA').isHuman = false;
-    const next = applyOpportunisticWarPenaltyIfCrisisStruck(state, 'civA', 'civB', new EventBus());
+    const next = applyOpportunisticWarPenaltyIfCrisisStruck(state, 'civA', 'civB').state;
     expect(fixtureValue(next.civilizations.civA).diplomacy.relationships.civB).toBe(-15);
     expect(fixtureValue(next.civilizations.civB).diplomacy.relationships.civA).toBe(-15);
   });

@@ -3,7 +3,7 @@ import { autonomyForCivilizations } from '@/core/autonomy-state';
 import { requireIndex } from '@/kernel/record-entry';
 import type { BreakawayMetadata, Civilization, GameState } from '@/core/types';
 import { clearCityGovernorRecords, handOverCity } from './city-handover';
-import { EventBus } from '@/kernel/event-bus';
+import { published, type CommandOutcome, type EventBus } from '@/kernel/event-bus';
 import { isAtWar, requireMajorCiv, withCity, withMajorCiv } from '@/domain/civs';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { settleStrandedUnits } from './unit-spawn-placement';
@@ -15,6 +15,7 @@ import { removeNationalProjectsHostedBy } from './national-project-lapse';
 import { beginCityMaterialOccurrence, releaseCityMaterialCommitment } from '@/domain/production';
 import { releaseCapturedUnitCommitments } from './unit-removal-system';
 import {
+  civilizationLivenessTransitionEvents,
   eliminateCivilization,
   emitCivilizationLivenessTransitions,
   reconcileCivilizationLiveness,
@@ -313,7 +314,7 @@ export function processBreakawayTurn(state: GameState, bus: EventBus): GameState
 
     if (reunification >= 100) {
       // The city votes to come home: the same transfer as an offer, at no cost.
-      next = reunifyBreakaway(next, meta.originOwnerId, civId, 0, bus);
+      next = published(bus, reunifyBreakaway(next, meta.originOwnerId, civId, 0));
       bus.emit('faction:breakaway-reabsorbed', { civId, ownerId: meta.originOwnerId, cityId: meta.originCityId, how: 'vote' });
       continue;
     }
@@ -351,11 +352,10 @@ export function tryReabsorbBreakaway(
   stateBefore: GameState,
   ownerId: string,
   breakawayId: string,
-  bus?: EventBus,
-): GameState {
+): CommandOutcome<GameState> {
   const quote = getReabsorbQuote(stateBefore, ownerId, breakawayId);
   if (!quote.ok) throw new Error(REABSORB_DENIAL_MESSAGES[quote.reason]);
-  return reunifyBreakaway(stateBefore, ownerId, breakawayId, quote.cost, bus);
+  return reunifyBreakaway(stateBefore, ownerId, breakawayId, quote.cost);
 }
 
 /** The transfer itself: every city, unit and tile of the breakaway returns to its origin owner, who pays `cost`. */
@@ -364,8 +364,7 @@ function reunifyBreakaway(
   ownerId: string,
   breakawayId: string,
   cost: number,
-  bus?: EventBus,
-): GameState {
+): CommandOutcome<GameState> {
   const owner = requireMajorCiv(stateBefore.civilizations, ownerId, 'reunifyBreakaway');
   const breakaway = requireMajorCiv(stateBefore.civilizations, breakawayId, 'reunifyBreakaway');
   // #1506 MR09: each city leaves the breakaway's control, so its material commitment is released against
@@ -445,8 +444,7 @@ function reunifyBreakaway(
     autonomyByCiv: autonomyForCivilizations(remainingCivilizations, tornDown.autonomyByCiv),
   }, toSettle);
   const liveness = reconcileCivilizationLiveness(state, withoutBreakaway);
-  if (bus) emitCivilizationLivenessTransitions(liveness, bus);
-  return liveness.state;
+  return { state: liveness.state, events: civilizationLivenessTransitionEvents(liveness) };
 }
 
 export function reconquerBreakawayCity(

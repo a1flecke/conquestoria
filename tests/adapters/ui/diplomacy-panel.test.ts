@@ -6,7 +6,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { createDiplomacyPanel } from '@/adapters/ui/diplomacy-panel';
 import { enqueuePeaceRequest, enqueueTreatyProposal, PENDING_DIPLOMATIC_REQUEST_TTL_TURNS } from '@/systems/diplomacy-requests';
 import { acceptDiplomaticRequest, rejectDiplomaticRequest } from '@/systems/diplomacy-system';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, announced } from '@/kernel/event-bus';
 import { declareWarGoal } from '@/systems/war-goal-system';
 import { declareWarRecord } from '@/systems/war-history-system';
 import { openWarConferencePanel } from '@/adapters/ui/war-conference-panel';
@@ -670,11 +670,11 @@ describe('diplomacy-panel breakaway rows', () => {
     const render = () => createDiplomacyPanel(container, nextState, {
       onAction: () => {},
       onAcceptPeaceRequest: (requestId) => {
-        nextState = acceptDiplomaticRequest(nextState, 'player', requestId, bus).state;
+        nextState = announced(bus, acceptDiplomaticRequest(nextState, 'player', requestId)).state;
         render();
       },
       onRejectPeaceRequest: (requestId) => {
-        nextState = rejectDiplomaticRequest(nextState, 'player', requestId);
+        nextState = rejectDiplomaticRequest(nextState, 'player', requestId).state;
         render();
       },
       onClose: () => {},

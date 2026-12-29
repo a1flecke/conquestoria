@@ -1,6 +1,6 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, announced } from '@/kernel/event-bus';
 import { acceptDiplomaticRequest, applyDiplomaticAction } from '@/systems/diplomacy-system';
 import {
   buildDominationActorFacts,
@@ -26,12 +26,8 @@ describe('Domination sovereignty facts', () => {
 
   it('recognizes a real accepted bilateral vassalage treaty as a direct vassal', () => {
     const bus = new EventBus();
-    const pending = applyDiplomaticAction(
-      makeVassalageFixture(), 'vassal', 'overlord', 'offer_vassalage', bus,
-    ).state;
-    const accepted = acceptDiplomaticRequest(
-      pending, 'overlord', fixtureValue(pending.pendingDiplomacyRequests![0]).id, bus,
-    ).state;
+    const pending = announced(bus, applyDiplomaticAction(makeVassalageFixture(), 'vassal', 'overlord', 'offer_vassalage')).state;
+    const accepted = announced(bus, acceptDiplomaticRequest(pending, 'overlord', fixtureValue(pending.pendingDiplomacyRequests![0]).id)).state;
 
     expect(getDominationActorFact(accepted, 'vassal')).toEqual({
       civId: 'vassal',
@@ -51,12 +47,8 @@ describe('Domination sovereignty facts', () => {
 
   it('fails closed when a vassalage treaty is missing from either endpoint', () => {
     const bus = new EventBus();
-    const pending = applyDiplomaticAction(
-      makeVassalageFixture(), 'vassal', 'overlord', 'offer_vassalage', bus,
-    ).state;
-    const accepted = acceptDiplomaticRequest(
-      pending, 'overlord', fixtureValue(pending.pendingDiplomacyRequests![0]).id, bus,
-    ).state;
+    const pending = announced(bus, applyDiplomaticAction(makeVassalageFixture(), 'vassal', 'overlord', 'offer_vassalage')).state;
+    const accepted = announced(bus, acceptDiplomaticRequest(pending, 'overlord', fixtureValue(pending.pendingDiplomacyRequests![0]).id)).state;
     ownedDiplomacy(owned(accepted.civilizations, 'overlord')).treaties = [];
 
     expect(getDominationActorFact(accepted, 'vassal')).toEqual({
@@ -233,8 +225,6 @@ describe('Domination sovereignty facts', () => {
 
 function acceptVassalage() {
   const bus = new EventBus();
-  const pending = applyDiplomaticAction(
-    makeVassalageFixture(), 'vassal', 'overlord', 'offer_vassalage', bus,
-  ).state;
-  return acceptDiplomaticRequest(pending, 'overlord', fixtureValue(pending.pendingDiplomacyRequests![0]).id, bus).state;
+  const pending = announced(bus, applyDiplomaticAction(makeVassalageFixture(), 'vassal', 'overlord', 'offer_vassalage')).state;
+  return announced(bus, acceptDiplomaticRequest(pending, 'overlord', fixtureValue(pending.pendingDiplomacyRequests![0]).id)).state;
 }

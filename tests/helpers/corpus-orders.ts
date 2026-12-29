@@ -2,7 +2,6 @@ import { workingStateOf } from '@/core/working-state';
 import { draftOf } from '@/kernel/immutability';
 import { owned } from './owned-state';
 import { expect } from 'vitest';
-import { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import { grantFreeTech } from '@/domain/research/research.commands';
 import { resolveCivilizationEra } from '@/domain/research/civilization-era.queries';
@@ -95,7 +94,7 @@ export const tributeDemand: CorpusActionFamily = {
       execute() {
         // The public action may immediately resolve an AI response. Check the pending
         // request independently through the lower-level executor on the same snapshot.
-        const action = applyDiplomaticAction(state, actorId, targetId, 'demand_tribute', new EventBus());
+        const action = applyDiplomaticAction(state, actorId, targetId, 'demand_tribute');
         if (!action.ok) {
           expect(action.state === state).toBe(true);
           if (!preview.ok) expect(action.reason).toBe(preview.reason);

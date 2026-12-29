@@ -1,6 +1,6 @@
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { describe, expect, it } from 'vitest';
-import { EventBus } from '@/kernel/event-bus';
+import { announced, EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/engine/setup/game-state';
 import { resolveHotSeatPostSimulation } from '@/engine/turn/hotseat-outcome';
 import { processTurn } from '@/engine/turn/turn-manager';
@@ -61,8 +61,8 @@ function dominationOnly(): GameState {
 /** Three-civ hot-seat fixture: `overlord` holds `vassal`, and `third` has been eliminated. */
 function overlordWithVassal(): WorkingState {
   const bus = new EventBus();
-  const pending = applyDiplomaticAction(makeVassalageFixture(), 'vassal', 'overlord', 'offer_vassalage', bus).state;
-  const accepted = acceptDiplomaticRequest(pending, 'overlord', pending.pendingDiplomacyRequests![0]!.id, bus).state;
+  const pending = announced(bus, applyDiplomaticAction(makeVassalageFixture(), 'vassal', 'overlord', 'offer_vassalage')).state;
+  const accepted = announced(bus, acceptDiplomaticRequest(pending, 'overlord', pending.pendingDiplomacyRequests![0]!.id)).state;
   return withoutOwnedAssets(accepted, 'third');
 }
 

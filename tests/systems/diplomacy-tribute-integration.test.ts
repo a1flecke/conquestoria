@@ -2,7 +2,7 @@ import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { draftOf } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, announced } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import { chooseTributeDemandTarget } from '@/engine/ai/ai-tribute';
 import { evaluateTributeConsent } from '@/systems/treaty-consent';
@@ -30,7 +30,7 @@ import { DEMANDER, TARGET, addUnit, letTargetSeeDemander, makeTributeState } fro
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 const bus = () => new EventBus();
-const demand = (state: GameState) => applyDiplomaticAction(state, DEMANDER, TARGET, 'demand_tribute', bus());
+const demand = (state: GameState) => announced(bus(), applyDiplomaticAction(state, DEMANDER, TARGET, 'demand_tribute'));
 
 function addTargetArmy(state: WorkingState, count: number): void {
   for (let i = 0; i < count; i++) {
@@ -82,7 +82,7 @@ describe('the tribute action contract (#1334)', () => {
     expect(pending).toHaveLength(1);
     expect(pending[0]).toMatchObject({ fromCivId: DEMANDER, toCivId: TARGET });
     expect(fixtureValue(pending[0]).tribute!.goldPerRound).toBeGreaterThan(0);
-    const accepted = acceptDiplomaticRequest(result.state, TARGET, fixtureValue(pending[0]).id, bus());
+    const accepted = announced(bus(), acceptDiplomaticRequest(result.state, TARGET, fixtureValue(pending[0]).id));
     expect(accepted.ok).toBe(true);
     if (accepted.ok) expect(getLiveTributeBetween(accepted.state, DEMANDER, TARGET)?.tribute).toMatchObject({ demanderId: DEMANDER, payerId: TARGET });
   });
@@ -166,7 +166,7 @@ describe('the AI demand candidate (#1334)', () => {
       state = { ...state, turn };
       const choice = chooseTributeDemandTarget(state, DEMANDER, buildViewerMilitaryIntel(state, DEMANDER));
       if (!choice) continue;
-      const result = applyDiplomaticAction(state, DEMANDER, choice, 'demand_tribute', bus());
+      const result = announced(bus(), applyDiplomaticAction(state, DEMANDER, choice, 'demand_tribute'));
       if (result.ok && result.state !== state) { state = workingStateOf(result.state); demandTurns.push(turn); }
     }
     expect(demandTurns.length).toBeGreaterThan(0);
@@ -228,7 +228,7 @@ describe('Council, notifications and hot-seat privacy (#1334)', () => {
     // The AI target accepts only when it can see the demander, so make it visible.
     const fresh = withThird(makeTributeState());
     letTargetSeeDemander(fresh);
-    const accepted = applyDiplomaticAction(fresh, DEMANDER, TARGET, 'demand_tribute', bus());
+    const accepted = announced(bus(), applyDiplomaticAction(fresh, DEMANDER, TARGET, 'demand_tribute'));
     if (!accepted.ok) throw new Error(accepted.reason);
     const payer = JSON.stringify(buildCouncilAgenda(accepted.state, TARGET).soon);
     const receiver = JSON.stringify(buildCouncilAgenda(accepted.state, DEMANDER).soon);

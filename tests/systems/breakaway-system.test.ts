@@ -73,7 +73,7 @@ describe('breakaway-system', () => {
   it('a seceding city cannot be bought back before it is halfway to rejoining', () => {
     const { state, breakawayId } = makeBreakawayFixture({ breakawayStartedTurn: 12, relationship: 70, gold: 1000, reunification: 49 });
     expect(getReabsorbQuote(state, 'player', breakawayId)).toEqual({ ok: false, reason: 'not-ready' });
-    expect(() => tryReabsorbBreakaway(state, 'player', breakawayId)).toThrow(/not ready/i);
+    expect(() => tryReabsorbBreakaway(state, 'player', breakawayId).state).toThrow(/not ready/i);
   });
 
   it('prices an offer by how far the seceding city still has to come', () => {
@@ -90,7 +90,7 @@ describe('breakaway-system', () => {
     owned(state.civilizations, 'player').governorAssignments = { [cityId]: true };
     owned(state.civilizations, 'player').governorAssignmentChangedTurn = { [cityId]: state.turn };
 
-    const result = tryReabsorbBreakaway(state, 'player', breakawayId);
+    const result = tryReabsorbBreakaway(state, 'player', breakawayId).state;
     expect(result.autonomyByCiv).toEqual({ player });
     expect(state.autonomyByCiv[breakawayId]).toEqual(createEmptyAutonomyCivState());
 
@@ -144,7 +144,7 @@ describe('breakaway-system', () => {
       reunification: 80,
     });
 
-    expect(() => tryReabsorbBreakaway(state, 'outsider', breakawayId)).toThrow(/broke away from/i);
+    expect(() => tryReabsorbBreakaway(state, 'outsider', breakawayId).state).toThrow(/broke away from/i);
   });
 
   it('reapplies instability pressure after reconquest instead of restoring a fully stable city', () => {
@@ -351,7 +351,7 @@ describe('the reunification race', () => {
       },
     };
     expect(getReabsorbQuote(nanGold, 'player', spawned.id)).toEqual({ ok: false, reason: 'gold-too-low', cost: 80 });
-    expect(() => tryReabsorbBreakaway(nanGold, 'player', spawned.id, new EventBus())).toThrow('You cannot afford the offer.');
+    expect(() => tryReabsorbBreakaway(nanGold, 'player', spawned.id).state).toThrow('You cannot afford the offer.');
   });
 });
 
