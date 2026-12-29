@@ -3,7 +3,7 @@ import type { ActiveCrisis, City, GameState, Unit } from '@/core/types';
 import { getChallengeProfileForCiv, resolveChallengeForCiv } from '@/domain/civs';
 import { getPirateFleetLeader } from '@/systems/pirate-behavior';
 import { isUnitConcealedFrom, isVisible } from '@/domain/visibility';
-import type { EventBus } from '@/kernel/event-bus';
+import { announced, type EventBus } from '@/kernel/event-bus';
 import { applyEmpireContainment, applyQuarantine, applyRemedy } from '@/systems/crisis-system';
 import { getCityAppeaseCost } from '@/systems/faction-commands';
 import { canRestoreLand } from '@/domain/resources';
@@ -364,7 +364,7 @@ export function applyCrisisResponses(state: GameState, bus: EventBus): GameState
       // the AI tactical worker-assignment layer (ai-tactics.ts), not here.
       if (action.kind === 'quarantine') next = applyQuarantine(next, action.crisisId, action.cityId).state;
       else if (action.kind === 'fund-remedy') next = applyRemedy(next, action.crisisId, action.cityId).state;
-      else if (action.kind === 'empire-contain') next = applyEmpireContainment(next, action.crisisId, bus).state; // #919 MR1
+      else if (action.kind === 'empire-contain') next = announced(bus, applyEmpireContainment(next, action.crisisId)).state; // #919 MR1
     }
   }
   return next;

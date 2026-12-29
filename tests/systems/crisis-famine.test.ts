@@ -1,6 +1,6 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, published } from '@/kernel/event-bus';
 import type { ActiveCrisis, GameState, HexTile } from '@/core/types';
 import { processCrisisTurn, FAMINE_CONTAINMENT_SURPLUS_TURNS } from '@/systems/crisis-system';
 import { makeCrisisFixture } from './helpers/crisis-fixture';
@@ -42,7 +42,7 @@ function withFamineCrisis(overrides: Partial<ActiveCrisis> = {}, cityOverrides: 
 describe('#590 MR3 — famine resolver', () => {
   it('ticks turnsInStage each turn', () => {
     const { state } = withFamineCrisis();
-    const next = processCrisisTurn(state, new EventBus());
+    const next = processCrisisTurn(state).state;
     expect(fixtureValue(next.activeCrises!['crisis-1']).turnsInStage).toBe(3);
   });
 
@@ -69,8 +69,8 @@ describe('#590 MR3 — famine resolver', () => {
     let withoutTechState = veteranState;
     let withTechState = withTech;
     for (let i = 0; i < 6; i++) {
-      withoutTechState = processCrisisTurn(withoutTechState, new EventBus());
-      withTechState = processCrisisTurn(withTechState, new EventBus());
+      withoutTechState = processCrisisTurn(withoutTechState).state;
+      withTechState = processCrisisTurn(withTechState).state;
     }
     // Without the tech: interval 3 -> loses pop on turnsInStage 3 and 6 (2 losses over 6 ticks).
     // With the tech: interval 6 -> loses pop only on turnsInStage 6 (1 loss over 6 ticks).
@@ -86,7 +86,7 @@ describe('#590 MR3 — famine resolver', () => {
     const { state } = withFamineCrisis({ quarantinedCityIds: ['c1'] }, { population: 1 });
     let working = state;
     for (let i = 0; i < FAMINE_CONTAINMENT_SURPLUS_TURNS; i++) {
-      working = processCrisisTurn(working, new EventBus());
+      working = processCrisisTurn(working).state;
     }
     expect(working.activeCrises?.['crisis-1']).toBeUndefined();
   });
@@ -98,7 +98,7 @@ describe('#590 MR3 — famine resolver', () => {
     const { state } = withFamineCrisis({}, { population: 1 });
     let working = state;
     for (let i = 0; i < FAMINE_CONTAINMENT_SURPLUS_TURNS; i++) {
-      working = processCrisisTurn(working, new EventBus());
+      working = processCrisisTurn(working).state;
       const nextPop = working.cities.c1?.population === 1 ? 50 : 1;
       working = { ...working, cities: { ...working.cities, c1: { ...fixtureValue(working.cities.c1), population: nextPop } } };
     }
@@ -111,7 +111,7 @@ describe('#590 MR3 — famine resolver', () => {
     const { state } = withFamineCrisis({ quarantinedCityIds: ['c1'] }, { population: 1 });
     let working = state;
     for (let i = 0; i < FAMINE_CONTAINMENT_SURPLUS_TURNS; i++) {
-      working = processCrisisTurn(working, new EventBus());
+      working = processCrisisTurn(working).state;
     }
     expect(working.activeCrises?.['crisis-1']).toBeUndefined();
   });
@@ -123,10 +123,10 @@ describe('#590 MR3 — famine resolver', () => {
       turnsInStage: 0,
     }, { population: 50 }); // high population keeps auto-contain from interfering
     let working = state;
-    working = processCrisisTurn(working, new EventBus()); // turn 40 -> crisis turn context still 40
+    working = processCrisisTurn(working).state; // turn 40 -> crisis turn context still 40
     expect(working.activeCrises?.['crisis-1']?.remedyCompletionByCity).toEqual({ c1: 42 }); // not yet due
     working = { ...working, turn: 42 };
-    working = processCrisisTurn(working, new EventBus());
+    working = processCrisisTurn(working).state;
     expect(working.activeCrises?.['crisis-1']).toBeUndefined();
   });
 
@@ -141,7 +141,7 @@ describe('#590 MR3 — famine resolver', () => {
       bus.on('crisis:spread', e => spreadFrom.push(e.fromCityId));
       let working = state;
       for (let i = 0; i < 30; i++) {
-        working = processCrisisTurn({ ...working, turn: working.turn + 1 }, bus);
+        working = published(bus, processCrisisTurn({ ...working, turn: working.turn + 1 }));
         if (!working.activeCrises?.['crisis-1']) break;
       }
       expect(spreadFrom).toContain('c1');
@@ -154,7 +154,7 @@ describe('#590 MR3 — famine resolver', () => {
       bus.on('crisis:spread', e => spreadFrom.push(e.fromCityId));
       let working = state;
       for (let i = 0; i < 30; i++) {
-        working = processCrisisTurn({ ...working, turn: working.turn + 1 }, bus);
+        working = published(bus, processCrisisTurn({ ...working, turn: working.turn + 1 }));
         if (!working.activeCrises?.['crisis-1']) break;
       }
       expect(spreadFrom).not.toContain('c1');

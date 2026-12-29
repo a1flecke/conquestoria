@@ -2,7 +2,7 @@
 // containment) — commands that validate and mutate a specific ActiveCrisis. Crisis-
 // specific policy; not part of the reusable staged-lifecycle machinery (crisis-lifecycle.ts).
 import type { ActiveCrisis, GameState } from '@/core/types';
-import type { EventBus } from '@/kernel/event-bus';
+import type { PendingEvent } from '@/kernel/event-bus';
 import { getCityAppeaseCost } from './faction-commands';
 import { withMajorCiv } from '@/domain/civs';
 
@@ -84,37 +84,36 @@ export function applyRemedy(
 export function applyEmpireContainment(
   state: GameState,
   crisisId: string,
-  bus: EventBus,
-): { ok: boolean; state: GameState; message: string } {
+): { ok: boolean; state: GameState; message: string; events: readonly PendingEvent[] } {
   const crisis = state.activeCrises?.[crisisId];
-  if (!crisis) return { ok: false, state, message: 'No such crisis.' };
+  if (!crisis) return { ok: false, state, message: 'No such crisis.', events: [] };
   if (crisis.archetype !== 'outbreak') {
-    return { ok: false, state, message: 'Only disease outbreaks can be contained empire-wide.' };
+    return { ok: false, state, message: 'Only disease outbreaks can be contained empire-wide.', events: [] };
   }
   const civ = state.civilizations[crisis.targetCivId];
-  if (!civ || civ.isEliminated) return { ok: false, state, message: 'No such civilization.' };
+  if (!civ || civ.isEliminated) return { ok: false, state, message: 'No such civilization.', events: [] };
   if (!civ.techState.completed.includes('medicine')) {
-    return { ok: false, state, message: 'A nationwide remedy requires the Medicine technology.' };
+    return { ok: false, state, message: 'A nationwide remedy requires the Medicine technology.', events: [] };
   }
   if (!Number.isFinite(state.turn)) {
-    return { ok: false, state, message: 'Turn timing is unavailable.' };
+    return { ok: false, state, message: 'Turn timing is unavailable.', events: [] };
   }
   if (crisis.sabotage !== undefined && Number.isFinite(crisis.sabotage.untilTurn) && crisis.sabotage.untilTurn > state.turn) {
-    return { ok: false, state, message: 'Relief efforts are being sabotaged — resolve that first.' };
+    return { ok: false, state, message: 'Relief efforts are being sabotaged — resolve that first.', events: [] };
   }
   const targetCityIds = crisis.cityIds.filter(id => (
     state.cities[id]?.owner === crisis.targetCivId
     && crisis.remedyCompletionByCity?.[id] === undefined
   ));
   if (targetCityIds.length === 0) {
-    return { ok: false, state, message: 'Every affected city already has a remedy underway.' };
+    return { ok: false, state, message: 'Every affected city already has a remedy underway.', events: [] };
   }
   const goldCost = targetCityIds.reduce((sum, id) => {
     const c = state.cities[id];
     return sum + (c ? getCityAppeaseCost(c) : 0);
   }, 0);
   if (!Number.isFinite(civ.gold) || civ.gold < goldCost) {
-    return { ok: false, state, message: `Not enough gold — a nationwide remedy costs ${goldCost}.` };
+    return { ok: false, state, message: `Not enough gold — a nationwide remedy costs ${goldCost}.`, events: [] };
   }
 
   const remedyCompletionByCity = { ...(crisis.remedyCompletionByCity ?? {}) };
@@ -124,9 +123,6 @@ export function applyEmpireContainment(
   // the tick resolver's remedy-completion block (via cureImmunityWindow), the same as
   // a per-city applyRemedy. Duplicating it here would only risk drift.
   const updated: ActiveCrisis = { ...crisis, remedyCompletionByCity };
-  bus.emit('crisis:contained', {
-    crisisId, civId: crisis.targetCivId, cityCount: targetCityIds.length, goldCost,
-  });
   return {
     ok: true,
     message: `Nationwide remedy underway in ${targetCityIds.length} cities for ${goldCost} gold.`,
@@ -134,5 +130,9 @@ export function applyEmpireContainment(
       ...withMajorCiv(state, crisis.targetCivId, current => ({ ...current, gold: current.gold - goldCost })),
       activeCrises: { ...(state.activeCrises ?? {}), [crisisId]: updated },
     },
+    events: [{
+      type: 'crisis:contained',
+      data: { crisisId, civId: crisis.targetCivId, cityCount: targetCityIds.length, goldCost },
+    }],
   };
 }

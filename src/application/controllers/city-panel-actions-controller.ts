@@ -1,4 +1,4 @@
-import { published } from '@/kernel/event-bus';
+import { announced, published } from '@/kernel/event-bus';
 import { requireIndex } from '@/kernel/record-entry';
 /**
  * City / empire-management panel openers (#1242), split out of the monolithic
@@ -639,7 +639,7 @@ export function createCityPanelActionsController(
       },
       onEmpireContainment: (crisisId) => {
         if (!guardCitySession()) return deps.session.getState();
-        const result = applyEmpireContainment(deps.session.getState(), crisisId, deps.bus);
+        const result = announced(deps.bus, applyEmpireContainment(deps.session.getState(), crisisId));
         if (!result.ok) {
           deps.showNotification(result.message, 'warning');
           return deps.session.getState();

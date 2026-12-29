@@ -1,5 +1,5 @@
 import type { GameState } from '@/core/types';
-import type { EventBus } from '@/kernel/event-bus';
+import { published, type EventBus } from '@/kernel/event-bus';
 import { resolveAirBaseLoss } from './air-base-loss';
 import { clearCityGovernorRecords } from './city-handover';
 import { releaseCityMaterialCommitment } from '@/domain/production';
@@ -32,7 +32,7 @@ export function removeDestroyedCity(state: GameState, cityId: string, bus?: Even
     } : released.civilizations,
   }).state;
   const afterRoutes = markTradeRoutesWithLostDestination(afterRemoval, cityId);
-  const afterCrises = handleCityLeftCiv(afterRoutes, cityId, bus);
+  const afterCrises = bus ? published(bus, handleCityLeftCiv(afterRoutes, cityId)) : handleCityLeftCiv(afterRoutes, cityId).state;
   return handleCityLeftForEventChains(afterCrises, cityId, bus);
 }
 

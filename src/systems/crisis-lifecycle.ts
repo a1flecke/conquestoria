@@ -1,20 +1,21 @@
 // Immediate crisis resolution and city loss. The turn adapter owns staged progression.
 import type { ActiveCrisis, GameState } from '@/core/types';
 import type { CrisisOutcome } from '@/core/types/world';
-import type { EventBus } from '@/kernel/event-bus';
+import type { CommandOutcome, PendingEvent } from '@/kernel/event-bus';
 import { removeUnits } from './unit-removal-system';
 
 export function resolveCrisis(
   state: GameState,
   crisisId: string,
   outcome: CrisisOutcome,
-  bus?: EventBus,
-): GameState {
+): CommandOutcome<GameState> {
   const crisis = state.activeCrises?.[crisisId];
-  if (!crisis) return state;
+  if (!crisis) return { state, events: [] };
   const { [crisisId]: _removed, ...rest } = state.activeCrises ?? {};
-  bus?.emit('crisis:resolved', { crisisId, flavorId: crisis.flavorId, civId: crisis.targetCivId, outcome });
-  return { ...state, activeCrises: rest };
+  return {
+    state: { ...state, activeCrises: rest },
+    events: [{ type: 'crisis:resolved', data: { crisisId, flavorId: crisis.flavorId, civId: crisis.targetCivId, outcome } }],
+  };
 }
 
 function omitCityKey(record: Readonly<Record<string, number>> | undefined, cityId: string): Record<string, number> | undefined {
@@ -27,18 +28,28 @@ function omitCityKey(record: Readonly<Record<string, number>> | undefined, cityI
  * A corsair fleet comes for one city and only its hunt gives it a purpose, so it leaves when that ends unfought, as it
  * does when its target civilization dies. One that stayed lay idle until a load made a pirate faction of it (#2310).
  */
-function huntedFleetSailsOff(state: GameState, crisis: ActiveCrisis, bus?: EventBus): GameState {
+function huntedFleetSailsOff(state: GameState, crisis: ActiveCrisis): CommandOutcome<GameState> {
   const fleet = crisis.huntEntityId ? state.pirateFleets?.[crisis.huntEntityId] : undefined;
-  return fleet ? removeUnits(state, [fleet.unitId], { reason: 'eliminated', bus }).state : state;
+  if (!fleet) return { state, events: [] };
+  const removed = removeUnits(state, [fleet.unitId], { reason: 'eliminated' });
+  return {
+    state: removed.state,
+    events: removed.endedRoutes.map(route => ({ type: 'trade:route-ended' as const, data: route })),
+  };
 }
 
-export function handleCityLeftCiv(state: GameState, cityId: string, bus?: EventBus): GameState {
+export function handleCityLeftCiv(state: GameState, cityId: string): CommandOutcome<GameState> {
   let nextState = state;
+  const events: PendingEvent[] = [];
   for (const [crisisId, crisis] of Object.entries(state.activeCrises ?? {})) {
     if (!crisis.cityIds.includes(cityId)) continue;
     const cityIds = crisis.cityIds.filter(id => id !== cityId);
     if (cityIds.length === 0) {
-      nextState = huntedFleetSailsOff(resolveCrisis(nextState, crisisId, 'abandoned', bus), crisis, bus);
+      const resolved = resolveCrisis(nextState, crisisId, 'abandoned');
+      events.push(...resolved.events);
+      const sailed = huntedFleetSailsOff(resolved.state, crisis);
+      events.push(...sailed.events);
+      nextState = sailed.state;
     } else {
       const updated: ActiveCrisis = {
         ...crisis,
@@ -51,5 +62,5 @@ export function handleCityLeftCiv(state: GameState, cityId: string, bus?: EventB
       nextState = { ...nextState, activeCrises: { ...(nextState.activeCrises ?? {}), [crisisId]: updated } };
     }
   }
-  return nextState;
+  return { state: nextState, events };
 }

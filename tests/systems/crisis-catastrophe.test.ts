@@ -1,6 +1,6 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, published } from '@/kernel/event-bus';
 import { processCrisisTurn, getCrisisYieldMultiplier } from '@/systems/crisis-system';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { hexKey } from '@/kernel/hex-utils';
@@ -114,7 +114,7 @@ function makeCatastropheFixture({
 describe('catastrophe shock', () => {
   it('applies the shock on the same turn the crisis starts: picks an owned epicenter, devastates owned tiles within blast radius, moves to recovery', () => {
     const { state, crisisId } = makeCatastropheFixture();
-    const next = processCrisisTurn(state, new EventBus());
+    const next = processCrisisTurn(state).state;
     const crisis = next.activeCrises![crisisId];
     expect(fixtureValue(crisis).stage).toBe('recovery');
     expect(fixtureValue(crisis).tileKeys.length).toBeGreaterThan(0);
@@ -129,7 +129,7 @@ describe('catastrophe shock', () => {
     const { state, cityId } = { ...makeCatastropheFixture(), cityId: 'c1' };
     // Before the shock (stage 'active'), no recovery penalty applies yet.
     expect(getCrisisYieldMultiplier(state, cityId).food).toBe(1);
-    const next = processCrisisTurn(state, new EventBus());
+    const next = processCrisisTurn(state).state;
     expect(fixtureValue(next.activeCrises!['crisis-1']).stage).toBe('recovery');
     // standard challenge catastrophe yieldPenalty is 0.20 -> multiplier 0.80, all 4 yields
     expect(getCrisisYieldMultiplier(next, cityId).food).toBeCloseTo(0.8);
@@ -138,7 +138,7 @@ describe('catastrophe shock', () => {
 
   it('never devastates a tile owned by another civ or unowned land', () => {
     const { state, crisisId } = makeCatastropheFixture();
-    const next = processCrisisTurn(state, new EventBus());
+    const next = processCrisisTurn(state).state;
     const crisis = next.activeCrises![crisisId];
     expect(fixtureValue(crisis).tileKeys).not.toContain(hexKey(ENEMY_TILE_POS));
     const enemyTile = next.map.tiles[hexKey(ENEMY_TILE_POS)];
@@ -149,7 +149,7 @@ describe('catastrophe shock', () => {
     // Only the city tile is owned within blast radius, so it's the sole epicenter
     // candidate — deterministic, not a coin flip.
     const { state } = makeCatastropheFixture({ challenge: 'veteran', era: 3, cityImprovement: 'mine', onlyOwnCityTile: true });
-    const next = processCrisisTurn(state, new EventBus());
+    const next = processCrisisTurn(state).state;
     const crisis = next.activeCrises!['crisis-1'];
     expect(fixtureValue(crisis).tileKeys).toEqual([hexKey(CITY_POS)]);
     expect(fixtureValue(next.map.tiles[hexKey(CITY_POS)]).improvement).toBe('none');
@@ -157,20 +157,20 @@ describe('catastrophe shock', () => {
 
   it('does not destroy the epicenter improvement on veteran era < 3', () => {
     const { state } = makeCatastropheFixture({ challenge: 'veteran', era: 2, cityImprovement: 'mine', onlyOwnCityTile: true });
-    const next = processCrisisTurn(state, new EventBus());
+    const next = processCrisisTurn(state).state;
     expect(fixtureValue(next.map.tiles[hexKey(CITY_POS)]).improvement).toBe('mine');
   });
 
   it('does not destroy improvements on standard or explorer even at era >= 3', () => {
     const { state } = makeCatastropheFixture({ challenge: 'standard', era: 3, cityImprovement: 'mine', onlyOwnCityTile: true });
-    const next = processCrisisTurn(state, new EventBus());
+    const next = processCrisisTurn(state).state;
     const cityTileAfter = next.map.tiles[hexKey(CITY_POS)];
     expect(fixtureValue(cityTileAfter).improvement).toBe('mine');
   });
 
   it('resolves recovered with a resilience bonus once every tile is actively restored within the 5-turn window', () => {
     const { state, crisisId } = makeCatastropheFixture({ turn: 40 });
-    let s = processCrisisTurn(state, new EventBus());
+    let s = processCrisisTurn(state).state;
     const crisis = s.activeCrises![crisisId];
     // Simulate a worker restoring every devastated tile before the deadline.
     const restoredTiles = { ...s.map.tiles };
@@ -181,7 +181,7 @@ describe('catastrophe shock', () => {
     const bus = new EventBus();
     const events: unknown[] = [];
     bus.on('crisis:resolved', e => events.push(e));
-    const resolved = processCrisisTurn(s, bus);
+    const resolved = published(bus, processCrisisTurn(s));
     expect(resolved.activeCrises?.[crisisId]).toBeUndefined();
     expect(events).toEqual([{ crisisId, flavorId: 'earthquake', civId: 'p1', outcome: 'recovered' }]);
     expect(fixtureValue(resolved.cities.c1).resilienceBonusUntilTurn).toBe(48); // turn(43) + 5
@@ -189,10 +189,10 @@ describe('catastrophe shock', () => {
 
   it('resolves expired with no bonus once devastation passes naturally without restoration (standard/veteran)', () => {
     const { state, crisisId } = makeCatastropheFixture({ turn: 40, challenge: 'standard' });
-    let s = processCrisisTurn(state, new EventBus());
+    let s = processCrisisTurn(state).state;
     // Fast-forward turns without restoring anything until natural expiry (8 turns).
     for (let i = 0; i < 9; i++) {
-      s = processCrisisTurn({ ...s, turn: s.turn + 1 }, new EventBus());
+      s = processCrisisTurn({ ...s, turn: s.turn + 1 }).state;
     }
     expect(s.activeCrises?.[crisisId]).toBeUndefined();
     expect(fixtureValue(s.cities.c1).resilienceBonusUntilTurn).toBeUndefined();
@@ -200,12 +200,12 @@ describe('catastrophe shock', () => {
 
   it('resolves recovered (not expired) with no bonus for explorer once devastation passes naturally', () => {
     const { state, crisisId } = makeCatastropheFixture({ turn: 40, challenge: 'explorer' });
-    let s = processCrisisTurn(state, new EventBus());
+    let s = processCrisisTurn(state).state;
     const bus = new EventBus();
     const events: unknown[] = [];
     bus.on('crisis:resolved', e => events.push(e));
     for (let i = 0; i < 5; i++) {
-      s = processCrisisTurn({ ...s, turn: s.turn + 1 }, bus);
+      s = published(bus, processCrisisTurn({ ...s, turn: s.turn + 1 }));
     }
     expect(s.activeCrises?.[crisisId]).toBeUndefined();
     expect(events).toEqual([{ crisisId, flavorId: 'earthquake', civId: 'p1', outcome: 'recovered' }]);
@@ -224,7 +224,7 @@ describe('catastrophe shock', () => {
     const bus = new EventBus();
     const events: unknown[] = [];
     bus.on('crisis:resolved', e => events.push(e));
-    const next = processCrisisTurn(orphanedState, bus);
+    const next = published(bus, processCrisisTurn(orphanedState));
     expect(next.activeCrises?.[crisisId]).toBeUndefined();
     expect(events).toEqual([{ crisisId, flavorId: 'earthquake', civId: 'p1', outcome: 'abandoned' }]);
     expect(fixtureValue(next.cities.c1).resilienceBonusUntilTurn).toBeUndefined();
@@ -248,7 +248,7 @@ describe('catastrophe shock', () => {
     const bus = new EventBus();
     const events: unknown[] = [];
     bus.on('crisis:resolved', e => events.push(e));
-    const next = processCrisisTurn(contestedState, bus);
+    const next = published(bus, processCrisisTurn(contestedState));
 
     // The new crisis found nothing new to devastate and abandons immediately...
     expect(next.activeCrises?.[crisisId]).toBeUndefined();
