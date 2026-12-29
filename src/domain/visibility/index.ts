@@ -23,11 +23,20 @@ export { hasDiscoveredCity, hasDiscoveredMinorCiv, hasExploredCoord, hasMetCivil
 export {
   reconstructLastSeenFromMap,
   refreshLastSeenPresentationsForCiv,
+  refreshLastSeenPresentationsForUnitMove,
   rememberTilesLearnedSecondHand,
   seeTilesWithOtherEyes,
 } from './last-seen.commands';
 export { isTrustedObservedLastSeenTile } from './last-seen.queries';
-export { createVisibilityMap, updateVisibility } from './sight.commands';
+export {
+  createVisibilityMap,
+  createVisionMoveDiagnostics,
+  updateVisibility,
+  updateVisibilityForUnitMove,
+  withVisionMoveDiagnostics,
+  type MoveSightContext,
+  type VisionMoveDiagnostics,
+} from './sight.commands';
 export { getCivCityVisionBonus } from './sight.queries';
 export { buildCombatPresentation, buildCombatSpyIdentifications, buildMovePresentationByViewer } from './viewer-events.view';
 export {
