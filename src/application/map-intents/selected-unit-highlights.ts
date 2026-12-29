@@ -10,7 +10,8 @@ import {
   NO_LAND_UNIT_WATER_RECOVERY,
   type LandUnitWaterRecovery,
 } from '@/systems/unit-water-recovery';
-import { canLoadUnitOntoTransport, getEmbarkedAssaultTargets } from '@/systems/transport-system';
+import { canLoadUnitOntoTransport } from '@/systems/transport-system';
+import { getEmbarkedAssaultTargets } from '@/systems/attack-targeting';
 import { resolveCityInteraction } from '@/systems/city-interaction';
 import { getShoreSupplyCapability } from '@/systems/supply-participation';
 import { LAND_SUPPLY_RADII } from '@/systems/supply-sources';

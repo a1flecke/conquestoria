@@ -2,7 +2,7 @@ import type { Draft } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { healUnit, restUnit, canHeal, HEAL_PASSIVE, HEAL_RESTING, HEAL_IN_CITY, HEAL_IN_TERRITORY } from '@/systems/unit-healing';
-import { getRestActionAvailability } from '@/systems/supply-combat';
+import { getRestActionAvailability } from '@/systems/unit-healing';
 import { createUnit, resetUnitTurn } from '@/systems/unit-lifecycle';
 import { getUnmovedUnits } from '@/systems/unit-order-state';
 import { resolveCombat } from '@/systems/combat-system';

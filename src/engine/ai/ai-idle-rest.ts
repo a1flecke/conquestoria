@@ -13,7 +13,7 @@ import { requireIndex } from '@/kernel/record-entry';
 import { entryOf } from '@/kernel/record-entry';
 import type { HexCoord } from '@/kernel/hex';
 import { hexKey } from '@/kernel/hex-utils';
-import { getRestAvailability } from '@/systems/supply-combat';
+import { getRestAvailability } from '@/systems/unit-healing';
 import { fortifyUnitInState } from '@/systems/unit-lifecycle-system';
 import { hasAICombatRole } from '@/systems/unit-strategic-roles';
 import { UNIT_DEFINITIONS } from '@/domain/roster';

@@ -45,7 +45,6 @@ export type {
 export {
   attemptInfiltration,
   checkAndApplyPromotion,
-  cleanupDeadSpyUnit,
   createSpyFromUnit,
   embedSpy,
   recallSpy,

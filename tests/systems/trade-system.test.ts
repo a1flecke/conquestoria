@@ -27,7 +27,7 @@ import { PRODUCTION_ICONS } from '@/domain/production/production-labels.view';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import type { GameState } from '@/core/types';
 import { EventBus } from '@/kernel/event-bus';
-import { advanceRouteRunners } from '@/systems/unit-movement-system';
+import { advanceRouteRunners } from '@/systems/trade-route-runner';
 import { establishQuestAwareRoute } from '@/systems/quest-aware-trade-system';
 import { hasAITradeRole } from '@/systems/unit-strategic-roles';
 import { createNewGame } from '@/engine/setup/game-state';

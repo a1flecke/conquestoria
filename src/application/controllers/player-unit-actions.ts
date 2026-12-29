@@ -10,7 +10,7 @@ import { createUnitTurnFlow, type UnitTurnFlow } from './unit-turn-flow';
 import { applyWorkerAction } from '@/systems/worker-action-system';
 import { preach, PREACH_FAILURE_MESSAGES } from '@/systems/religion-system';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { applyRestOrder } from '@/systems/supply-combat';
+import { applyRestOrder } from '@/systems/unit-modifier-system';
 import { classifyOwner, isMajorCivOwner } from '@/kernel/owner-kind';
 import { setMinorCivWarState } from '@/systems/minor-civ-actions';
 import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';

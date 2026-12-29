@@ -1,5 +1,4 @@
 import type { WorkingState } from '@/core/working-state';
-import type { EspionageCivState } from '@/core/types';
 import { fixtureValue } from '../helpers/fixture-value';
 // tests/integration/spy-lifecycle.test.ts
 import { describe, it, expect, beforeEach } from 'vitest';
@@ -7,8 +6,9 @@ import { EventBus } from '@/kernel/event-bus';
 import {
   createEspionageCivState,
   createSpyFromUnit,
-  cleanupDeadSpyUnit,
-  } from '@/systems/espionage-system';
+} from '@/systems/espionage-system';
+import { removeUnits } from '@/systems/unit-removal-system';
+import { createUnit } from '@/systems/unit-lifecycle';
 import { processCity } from '@/domain/cities/city.turn';
 import { getTrainableUnitsForCiv } from '@/domain/cities/availability.queries';
 import { createProductionCostContext } from '@/domain/production/production-cost.queries';
@@ -300,21 +300,21 @@ describe('spy lifecycle integration', () => {
     expect(result.city.productionQueue).not.toContain('war_hound');
   });
 
-  it('cleanupDeadSpyUnit removes Spy record after unit death', () => {
-    const espionage: { player: EspionageCivState } = {
-      player: { ...createEspionageCivState(), maxSpies: 1 },
-    };
+  it('removing a dead spy unit ends its Spy record', () => {
+    const state = makeBaseState();
+    const spyUnit = createUnit('spy_scout', 'player', { q: 0, r: 0 }, state.idCounters);
+    state.units = { ...state.units, [spyUnit.id]: spyUnit };
+    const player = fixtureValue(state.civilizations.player);
+    state.civilizations = { ...state.civilizations, player: { ...player, units: [...player.units, spyUnit.id] } };
     const { state: espWithSpy } = createSpyFromUnit(
-      espionage['player'], 'unit-dead-spy', 'player', 'spy_scout', 'seed-cleanup-test',
+      { ...createEspionageCivState(), maxSpies: 1 }, spyUnit.id, 'player', 'spy_scout', 'seed-cleanup-test',
     );
-    espionage['player'] = espWithSpy;
+    state.espionage = { ...state.espionage, player: espWithSpy };
+    expect(fixtureValue(state.espionage.player).spies[spyUnit.id]).toBeDefined();
 
-    expect(espionage['player'].spies['unit-dead-spy']).toBeDefined();
+    const { state: cleaned } = removeUnits(state, [spyUnit.id], { reason: 'destroyed' });
 
-    const cleaned = cleanupDeadSpyUnit(espionage, 'player', 'unit-dead-spy');
-
-    expect(fixtureValue(cleaned['player']).spies['unit-dead-spy']).toBeUndefined();
-    expect(Object.keys(fixtureValue(cleaned['player']).spies)).toHaveLength(0);
+    expect(fixtureValue(fixtureValue(cleaned.espionage).player).spies).toEqual({});
   });
 
   it('only the researching civ gets Intelligence Officer access — hot-seat parity', () => {

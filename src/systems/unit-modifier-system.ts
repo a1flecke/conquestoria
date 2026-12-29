@@ -1,3 +1,4 @@
+import { entryOf } from '@/kernel/record-entry';
 import type { GameState, HexCoord, TerrainType, Unit, UnitType } from '@/core/types';
 import type { CombatModifierFact } from '@/core/types/combat';
 import { mapDistance } from '@/kernel/hex-utils';
@@ -9,13 +10,12 @@ import {
   UNIT_DEFINITIONS,
   UNIT_MODIFIERS,
 } from '@/domain/roster';
-import { hasFoughtRecently, healUnit } from './unit-healing';
+import { getRestActionAvailability, getRestAvailability, hasFoughtRecently, healUnit, restUnit } from './unit-healing';
 import { getPromotionHealBonus, getPromotionStrength, type PromotionSituation } from './unit-promotions';
 import { getLocalCityHealingBonus } from '@/domain/production';
-import { getRestAvailability } from './supply-combat';
 import { getActiveNationalProjectsForCiv } from '@/domain/cities';
 import { getTacticalFortOccupantHealingBonus } from '@/domain/wonders';
-import { resolveCivDefinition } from '@/domain/civs';
+import { resolveCivDefinition, withUnit } from '@/domain/civs';
 
 export interface ActiveNationalProject {
   id: string;
@@ -363,4 +363,18 @@ export function healUnitForTurn(state: GameState, unit: Unit): Unit {
   return grasslandHeal > 0 && Number.isFinite(healed.health) && healed.health > 0
     ? { ...healed, health: Math.min(100, healed.health + grasslandHeal) }
     : healed;
+}
+
+/** Revalidate the selection against the active seat before exposing a supply reason. */
+export function applyRestOrder(state: GameState, id: string):
+  | { ok: false; state: GameState; reason?: string }
+  | { ok: true; state: GameState; unit: Unit } {
+  const unit = entryOf(state.units, id);
+  if (!unit || unit.owner !== state.currentPlayer || state.civilizations[unit.owner]?.isEliminated) {
+    return { ok: false, state };
+  }
+  const rest = getRestActionAvailability(unit);
+  if (!rest.available) return { ok: false, state, reason: rest.reason };
+  const resting = restUnit(unit);
+  return { ok: true, state: withUnit(state, resting), unit: resting };
 }

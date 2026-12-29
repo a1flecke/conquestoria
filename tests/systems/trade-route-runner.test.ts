@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
 import { EventBus } from '@/kernel/event-bus';
 import { applyCitySiegeOutcome } from '@/systems/city-siege-system';
-import { advanceRouteRunners } from '@/systems/unit-movement-system';
+import { advanceRouteRunners } from '@/systems/trade-route-runner';
 import { getTradeRouteQuote, getRouteOperatingStatus, settleTradeRouteForCiv } from '@/systems/trade-route-economy';
 import { getTradeRouteEligibility } from '@/systems/trade-route-contract';
 import { getRouteLegRounds } from '@/systems/trade-route-travel';

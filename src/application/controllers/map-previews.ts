@@ -16,7 +16,7 @@ import { buildBattleForecastView } from '@/application/view-models/battle-foreca
 import type { BattleForecastCardInput, EnemyUnitInfoView } from '@/application/panel-views-port';
 import { getBeastDefinitionByUnitType } from '@/systems/beast-definitions';
 import { canUnitAttackTarget } from '@/systems/attack-targeting';
-import { getEmbarkedAssaultTarget } from '@/systems/transport-system';
+import { getEmbarkedAssaultTarget } from '@/systems/attack-targeting';
 
 import { resolveCityInteraction } from '@/systems/city-interaction';
 import type { MapInteractionControllerDeps } from './map-interaction-shared';

@@ -4,7 +4,7 @@ import { joinEmbargo, cleanupEmbargoes } from '@/systems/diplomacy-embargoes';
 import { processVassalageTurn } from '@/systems/diplomacy-vassalage';
 import { scrubStaleForeignRoutes, scrubEmbargoedRoutes, scrubUnpermittedRoutes } from '@/systems/trade-route-lifecycle';
 import { pruneExpiredRouteAllowances } from '@/systems/commerce-permissions';
-import { advanceRouteRunners } from '@/systems/unit-movement-system';
+import { advanceRouteRunners } from '@/systems/trade-route-runner';
 import type { RoundPhase, RoundPhaseContext } from './types';
 
 /**

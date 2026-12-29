@@ -1,7 +1,8 @@
 import { workingStateOf } from '@/core/working-state';
 import { requireIndex } from '@/kernel/record-entry';
-import { type EventBus, published } from '@/kernel/event-bus';
-import type { GameState, HexCoord, HexTile } from '@/core/types';
+import { published } from '@/kernel/event-bus';
+import type { GameState, HexCoord, HexTile, Unit } from '@/core/types';
+import type { FreightVoyageCrossing } from '@/core/types/commerce';
 import type { VillageOutcomeType } from '@/core/types/world';
 import {
   buildMovePresentationByViewer,
@@ -18,8 +19,6 @@ import { getFreeStandingOwnedUnits, requireMajorCiv, withMajorCiv, withUnit } fr
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { moveUnitWithZoneOfControl } from '@/systems/unit-low-level-move';
 import { getMovementStepCost } from '@/systems/unit-movement-cost';
-import { recordFreightPassageTravel } from '@/systems/resource-shipment-system';
-import { completeRouteLeg, getRouteRunner, isAtRouteServicePoint, planRouteRunnerRound } from '@/systems/trade-route-runner';
 import {
   getOwnerCompletedTechs,
   isWorkerTaskInProgress,
@@ -150,6 +149,56 @@ function assertPostMoveInvariants(
       );
     }
   }
+}
+
+/**
+ * Follow executed movement only. Entering a channel and backing out is not a crossing.
+ * Once this load completes a crossing, later movement cannot replace its historical attribution.
+ */
+function recordFreightPassageTravel(state: GameState, unit: Unit, executedPath: readonly HexCoord[]): GameState {
+  if (!unit.committedToRouteId || unit.routeDirection !== 'inbound' || !state.marketplace) return state;
+  const route = state.marketplace.tradeRoutes.find(candidate => candidate.id === unit.committedToRouteId);
+  const manifest = route?.manifest;
+  const voyage = manifest?.freightVoyage;
+  if (!route || !manifest || !voyage || voyage.crossing?.crossed
+    || manifest.carrierUnitId !== unit.id || manifest.ownerCivId !== unit.owner) return state;
+
+  let crossing: FreightVoyageCrossing | undefined = voyage.crossing;
+  for (let step = 1; step < executedPath.length; step++) {
+    const from = hexKey(requireIndex(executedPath, step - 1));
+    const to = hexKey(requireIndex(executedPath, step));
+    if (crossing) {
+      const passage = state.map.tiles[from]?.freightPassage;
+      if (from === crossing.passageHex && passage?.id === crossing.passageId && to === crossing.exitHex) {
+        crossing = { ...crossing, crossed: true };
+        break;
+      }
+      crossing = undefined;
+    }
+
+    const passage = state.map.tiles[to]?.freightPassage;
+    if (!passage) continue;
+    const [first, second] = passage.approaches;
+    const firstKey = hexKey(first);
+    const secondKey = hexKey(second);
+    if (from !== firstKey && from !== secondKey) continue;
+    crossing = {
+      passageId: passage.id,
+      passageOwnerCivId: passage.ownerId,
+      passageHex: to,
+      exitHex: from === firstKey ? secondKey : firstKey,
+      crossed: false,
+    };
+  }
+  if (crossing === voyage.crossing) return state;
+  const recorded = { ...route, manifest: { ...manifest, freightVoyage: { ...voyage, crossing } } };
+  return {
+    ...state,
+    marketplace: {
+      ...state.marketplace,
+      tradeRoutes: state.marketplace.tradeRoutes.map(candidate => candidate.id === route.id ? recorded : candidate),
+    },
+  };
 }
 
 export function executeValidatedUnitMove(
@@ -312,99 +361,4 @@ export function executeValidatedUnitMove(
     villageOutcome,
     stopReason,
   };
-}
-
-/**
- * #1502 MR05: one round of automated trade travel. The decision (walk, hold, or complete the leg)
- * lives in `trade-route-runner.ts`; this public entry executes the chosen step through the
- * canonical movement executor, so a route step obeys the same occupancy, hostility,
- * territorial-access and zone-of-control rules — and spends the same real movement allowance — as
- * any other move. A trader that reaches home simply departs again: ordinary routes run indefinitely.
- */
-export function advanceRouteRunners(state: GameState, bus?: EventBus): GameState {
-  if (!state.marketplace?.tradeRoutes.length) return state;
-  let newState = state;
-
-  /**
-   * #1501 MR04: record that this route's trader made validated progress (or completed endpoint
-   * service) in the current round. Settlement pays only for rounds with a progress record, so a
-   * blocked or waiting trader is never paid for standing still.
-   */
-  const markProgress = (s: GameState, routeId: string): GameState => {
-    if (!s.marketplace) return s;
-    return {
-      ...s,
-      marketplace: {
-        ...s.marketplace,
-        tradeRoutes: s.marketplace.tradeRoutes.map(route =>
-          route.id === routeId ? { ...route, lastProgressTurn: s.turn } : route),
-      },
-    };
-  };
-
-  /** Write back the facts this round discovered (endpoint loss, detour accounting, leg start). */
-  const setRoute = (s: GameState, updated: typeof state.marketplace.tradeRoutes[number]): GameState => {
-    if (!s.marketplace) return s;
-    return {
-      ...s,
-      marketplace: {
-        ...s.marketplace,
-        tradeRoutes: s.marketplace.tradeRoutes.map(route => route.id === updated.id ? updated : route),
-      },
-    };
-  };
-
-  for (const routeId of state.marketplace.tradeRoutes.map(candidate => candidate.id)) {
-    // Walk as far as this round's allowance allows, one validated step at a time. Re-planning per
-    // step is what lets the runner hand the executor the exact tile it chose to walk to.
-    let detourChargedThisRound = false;
-    for (let step = 0; step < 8; step++) {
-      const route = newState.marketplace?.tradeRoutes.find(candidate => candidate.id === routeId);
-      if (!route) break;
-      const caravan = getRouteRunner(newState, route.id);
-      if (!caravan) break;
-
-      const plan = planRouteRunnerRound(newState, route);
-      // A detour is charged once per round, however many steps of it the trader walks.
-      const plannedRoute = plan.detoured && !detourChargedThisRound
-        ? { ...plan.route, detourRoundsUsed: (route.detourRoundsUsed ?? 0) + 1 }
-        : plan.route;
-      if (plan.detoured) detourChargedThisRound = true;
-      newState = setRoute(newState, plannedRoute);
-
-      if (plan.action === 'hold') {
-        break;
-      }
-
-      const legTarget = plan.legTargetCityId ? newState.cities[plan.legTargetCityId] : undefined;
-      if (!legTarget || !plan.target) break;
-      // Already at the leg target's service point (its tile, or beside a city the trader may not
-      // stand on): endpoint service with no walk needed.
-      if (isAtRouteServicePoint(newState, caravan, legTarget.id)) {
-        newState = markProgress(completeRouteLeg(newState, route.id, caravan.id, bus), route.id);
-        break;
-      }
-
-      const move = executeUnitMove(newState, caravan.id, plan.target, {
-        actor: 'automation',
-        civId: caravan.owner,
-        bus,
-      });
-      if (!move.ok) {
-        // #1502 MR05: the canonical executor is the authority on whether a step is legal. A rejected
-        // step simply ends this round's walk; the settlement phase judges and announces interruption.
-        break;
-      }
-      newState = markProgress(move.state, route.id);
-
-      const moved = newState.units[caravan.id];
-      if (moved && isAtRouteServicePoint(newState, moved, legTarget.id)) {
-        newState = completeRouteLeg(newState, route.id, caravan.id, bus);
-        break;
-      }
-      if ((newState.units[caravan.id]?.movementPointsLeft ?? 0) < 1) break;
-    }
-  }
-
-  return newState;
 }

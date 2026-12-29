@@ -4,7 +4,6 @@ import { requireIndex } from '@/kernel/record-entry';
 import type {
   DisguiseType,
   EspionageCivState,
-  EspionageState,
   FalseReportKind,
   FalseReportRef,
   HexCoord,
@@ -81,20 +80,6 @@ export function setDisguise(
   return {
     ...state,
     spies: { ...state.spies, [spyId]: { ...spy, disguiseAs } },
-  };
-}
-
-export function cleanupDeadSpyUnit(
-  espionage: EspionageState,
-  owner: string,
-  unitId: string,
-): EspionageState {
-  const civEsp = espionage[owner];
-  if (!civEsp?.spies[unitId]) return espionage;
-  const { [unitId]: _removed, ...remainingSpies } = civEsp.spies;
-  return {
-    ...espionage,
-    [owner]: { ...civEsp, spies: remainingSpies },
   };
 }
 

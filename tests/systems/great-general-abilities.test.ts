@@ -18,7 +18,7 @@ import { applyPillageToState } from '@/systems/pillage-system';
 import { usePropagandistAction } from '@/systems/propagandist-system';
 import { applyWorkerAction } from '@/systems/worker-action-system';
 import { canLoadUnitOntoTransport, canUnloadUnitFromTransport } from '@/systems/transport-system';
-import { getRestActionAvailability } from '@/systems/supply-combat';
+import { getRestActionAvailability } from '@/systems/unit-healing';
 import { createNewGame } from '@/engine/setup/game-state';
 import { EventBus } from '@/kernel/event-bus';
 import { processTurn } from '@/engine/turn/turn-manager';

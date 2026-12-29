@@ -6,7 +6,7 @@ import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { getBlockingMapEntityKeys } from '@/systems/unit-movement-legality';
 import { getMovementRange } from '@/systems/unit-movement-queries';
 import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
-import { getEmbarkedAssaultTarget } from '@/systems/transport-system';
+import { getEmbarkedAssaultTarget } from '@/systems/attack-targeting';
 import { hasAllianceTreaty } from '@/domain/civs';
 
 export type SelectedUnitTapIntent =

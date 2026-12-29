@@ -9,7 +9,7 @@ import {
   UNIT_DEFINITIONS,
   UNIT_DESCRIPTIONS,
 } from '@/domain/roster';
-import { getRestActionAvailability } from '@/systems/supply-combat';
+import { getRestActionAvailability } from '@/systems/unit-healing';
 import { getStrategicArsenal, isSuperweaponsEnabled, resolveSuperweaponContentDescription } from '@/domain/superweapons';
 import { resolveGeneralDefinition } from '@/systems/great-general-definitions';
 import { getGeneralProfile } from '@/systems/great-general-profiles';

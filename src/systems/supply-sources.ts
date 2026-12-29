@@ -1,5 +1,6 @@
 import { getFortificationTier } from '@/domain/resources';
 import { requireIndex } from '@/kernel/record-entry';
+import { CAPTURED_CITY_STABILIZATION_TURNS, isCityStabilized } from '@/domain/cities';
 import type { City, GameState, HexCoord } from '@/core/types';
 import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
 import { getOwnedCities } from '@/domain/civs';
@@ -27,15 +28,9 @@ export const ROAD_SUPPLY_EXTENSION = {
 } as const;
 
 export const CAPTURED_SOURCE_STABILIZATION_TURNS = {
-  city: 5,
+  city: CAPTURED_CITY_STABILIZATION_TURNS,
   fort: 2,
 } as const;
-
-export function isCityStabilized(state: Pick<GameState, 'turn'>, city: Pick<City, 'conquestTurn'>): boolean {
-  if (city.conquestTurn === undefined || !Number.isFinite(city.conquestTurn)) return true;
-  if (!Number.isFinite(state.turn)) return false;
-  return state.turn - city.conquestTurn >= CAPTURED_SOURCE_STABILIZATION_TURNS.city;
-}
 
 export function isFortStabilized(state: GameState, coord: HexCoord): boolean {
   const tile = state.map.tiles[hexKey(coord)];

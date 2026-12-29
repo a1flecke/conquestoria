@@ -1,13 +1,11 @@
-import { requireIndex } from '@/kernel/record-entry';
 // src/systems/resource-shipment-system.ts
 // #1509 MR12: one load at the supplier, one delivery at home.
 //
 // A route's manifest is paid cargo owned by the buyer but still in transit. Loading uses the MR11
 // posted-price engine in `incoming` settlement mode, which reserves receiving capacity without
 // crediting usable stock. Home arrival is the only place a claim becomes imported stock.
-import type { City, GameState, HexCoord, TradeRoute, Unit } from '@/core/types';
+import type { City, GameState, TradeRoute, Unit } from '@/core/types';
 import type {
-  FreightVoyageCrossing,
   FreightVoyagePort,
   FreightVoyageReceipt,
   ResourceManifest,
@@ -234,49 +232,6 @@ export function deliverRouteManifest(
 function snapshotFreightPort(state: GameState, city: City): FreightVoyagePort {
   const regionKey = state.map.tiles[hexKey(city.position)]?.regionKey;
   return { cityId: city.id, ownerCivId: city.owner, ...(regionKey === undefined ? {} : { regionKey }) };
-}
-
-/**
- * Follow executed movement only. Entering a channel and backing out is not a crossing.
- * Once this load completes a crossing, later movement cannot replace its historical attribution.
- */
-export function recordFreightPassageTravel(state: GameState, unit: Unit, executedPath: readonly HexCoord[]): GameState {
-  if (!unit.committedToRouteId || unit.routeDirection !== 'inbound' || !state.marketplace) return state;
-  const route = routeById(state, unit.committedToRouteId);
-  const manifest = route?.manifest;
-  const voyage = manifest?.freightVoyage;
-  if (!route || !manifest || !voyage || voyage.crossing?.crossed
-    || manifest.carrierUnitId !== unit.id || manifest.ownerCivId !== unit.owner) return state;
-
-  let crossing: FreightVoyageCrossing | undefined = voyage.crossing;
-  for (let step = 1; step < executedPath.length; step++) {
-    const from = hexKey(requireIndex(executedPath, step - 1));
-    const to = hexKey(requireIndex(executedPath, step));
-    if (crossing) {
-      const passage = state.map.tiles[from]?.freightPassage;
-      if (from === crossing.passageHex && passage?.id === crossing.passageId && to === crossing.exitHex) {
-        crossing = { ...crossing, crossed: true };
-        break;
-      }
-      crossing = undefined;
-    }
-
-    const passage = state.map.tiles[to]?.freightPassage;
-    if (!passage) continue;
-    const [first, second] = passage.approaches;
-    const firstKey = hexKey(first);
-    const secondKey = hexKey(second);
-    if (from !== firstKey && from !== secondKey) continue;
-    crossing = {
-      passageId: passage.id,
-      passageOwnerCivId: passage.ownerId,
-      passageHex: to,
-      exitHex: from === firstKey ? secondKey : firstKey,
-      crossed: false,
-    };
-  }
-  if (crossing === voyage.crossing) return state;
-  return withRoute(state, { ...route, manifest: { ...manifest, freightVoyage: { ...voyage, crossing } } });
 }
 
 function getSettledHomeCarrier(state: GameState, manifest: ResourceManifest, arrivalCityId: string): Unit | undefined {

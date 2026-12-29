@@ -1,13 +1,14 @@
 import type { Refused, Result } from '@/kernel/result';
 import type { GameMap, GameState, HexCoord, Unit, UnitAttackProfile, UnitType } from '@/core/types';
 import { getVisibility, isUnitConcealedFrom } from '@/domain/visibility';
-import { hexKey, mapHexesInRange, mapDistance } from '@/kernel/hex-utils';
+import { canonicalMapCoord, hexKey, mapHexesInRange, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
 import { selectDefenderForAttack } from '@/systems/combat-defense-strength';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { canUnitAttackBeast } from '@/systems/beast-system';
 import { isPirateOwner } from '@/kernel/owner-kind';
 import { isBasedAirUnit } from './air-base-state';
 import { isHostileOwnerTo } from '@/domain/civs';
+import { isCoastalLandDestination, isNavalTransportUnit } from './transport-system';
 import { canSpendUnitAction } from './unit-order-state';
 
 export type AttackTargetFailure =
@@ -286,4 +287,63 @@ export function getAttackTargets(
     .filter(coord => hexKey(coord) !== hexKey(attacker.position))
     .map(coord => ({ coord, result: canUnitAttackTargetWith(state, attacker, coord, options, lookup) }))
     .filter((target): target is AttackTarget => target.result.ok);
+}
+
+export type EmbarkedAssaultTarget = Extract<AttackTargetResult, { ok: true }> & {
+  transportId: string;
+};
+
+export function getEmbarkedAssaultTarget(
+  state: GameState,
+  cargoUnitId: string,
+  coord: HexCoord,
+  options: AttackTargetOptions = {},
+): EmbarkedAssaultTarget | AttackTargetResult {
+  const cargo = state.units[cargoUnitId];
+  // #1807: the one action-points gate — an unspent same-turn Seize grant funds the
+  // attack from aboard like every other attack form. (Plain load/unload keeps its own
+  // stricter !hasActed gate: cargo logistics never consume a grant.)
+  if (
+    !cargo
+    || (typeof cargo.health === 'number' && (!Number.isFinite(cargo.health) || cargo.health <= 0))
+    || !cargo.transportId
+    || state.civilizations[cargo.owner]?.isEliminated
+    || !canSpendUnitAction(cargo, state.turn)
+  ) return { ok: false, reason: 'no-target' };
+  const transport = state.units[cargo.transportId];
+  if (
+    !transport
+    || (typeof transport.health === 'number' && (!Number.isFinite(transport.health) || transport.health <= 0))
+    || !isNavalTransportUnit(transport)
+    || transport.owner !== cargo.owner
+    || !(transport.cargoUnitIds ?? []).includes(cargo.id)
+  ) {
+    return { ok: false, reason: 'no-target' };
+  }
+  const destination = canonicalMapCoord(state.map, coord);
+  if (mapDistance(state.map, transport.position, destination) !== 1 || !isCoastalLandDestination(state, cargo, destination)) {
+    return { ok: false, reason: 'no-target' };
+  }
+  const effectiveAttacker = { ...cargo, position: { ...transport.position }, transportId: undefined };
+  const target = canUnitAttackTarget(state, effectiveAttacker, destination, options);
+  return target.ok ? { ...target, transportId: transport.id } : target;
+}
+
+/**
+ * Return every legal adjacent coastal target for cargo attacking directly from its
+ * transport. Keeping enumeration beside validation prevents UI and AI callers from
+ * accidentally applying different shoreline rules.
+ */
+export function getEmbarkedAssaultTargets(
+  state: GameState,
+  cargoUnitId: string,
+  options: AttackTargetOptions = {},
+): Array<{ coord: HexCoord; result: EmbarkedAssaultTarget }> {
+  const cargo = state.units[cargoUnitId];
+  const transport = cargo?.transportId ? state.units[cargo.transportId] : undefined;
+  if (!cargo || !transport) return [];
+
+  return mapNeighbors(state.map, transport.position)
+    .map(coord => ({ coord: canonicalMapCoord(state.map, coord), result: getEmbarkedAssaultTarget(state, cargoUnitId, coord, options) }))
+    .filter((target): target is { coord: HexCoord; result: EmbarkedAssaultTarget } => target.result.ok);
 }
