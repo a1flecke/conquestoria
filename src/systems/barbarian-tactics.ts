@@ -105,8 +105,9 @@ export function roamingGoal(field: BarbarianField, unit: Unit): HexCoord | undef
         ? [tile.coord]
         : [];
     });
+  const safeTurn = Number.isFinite(field.state.turn) ? Math.max(0, field.state.turn) : 0;
   const roll = createStableIdentityRng(field.state, {
-    domain: 'barbarian-roam', actorId: unit.id, ordinal: Math.floor(field.state.turn / ROAM_EPOCH_TURNS),
+    domain: 'barbarian-roam', actorId: unit.id, ordinal: Math.floor(safeTurn / ROAM_EPOCH_TURNS),
   })();
   return open[Math.floor(roll * open.length)];
 }

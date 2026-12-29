@@ -82,5 +82,10 @@ describe('movement-safety', () => {
     owned(state.civilizations, enemy.owner).isEliminated = false;
     owned(state.civilizations, 'player').isEliminated = true;
     expect(isThreatenedByVisibleHostiles(state, 'player', { q: 2, r: 1 })).toBe(false);
+
+    owned(state.civilizations, 'player').isEliminated = false;
+    owned(owned(state.civilizations, 'player'), 'diplomacy').atWarWith = [];
+    owned(owned(state.civilizations, enemy.owner), 'diplomacy').atWarWith = ['player'];
+    expect(isThreatenedByVisibleHostiles(state, 'player', { q: 2, r: 1 })).toBe(true);
   });
 });

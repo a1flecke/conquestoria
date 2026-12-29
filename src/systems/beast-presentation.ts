@@ -56,7 +56,8 @@ export function recordBeastSightings(
   const already = new Set(state.beasts.sightingsByCiv[civId] ?? []);
   const newSightings: BeastId[] = [];
 
-  for (const unit of Object.values(state.units)) {
+  const units = Object.values(state.units).sort((a, b) => a.id.localeCompare(b.id));
+  for (const unit of units) {
     if (unit.owner !== BEAST_OWNER) continue;
     if (unit.transportId || unit.airBase || (typeof unit.health === 'number' && (!Number.isFinite(unit.health) || unit.health <= 0))) continue;
     if (!visibleTileKeys.has(hexKey(unit.position))) continue;

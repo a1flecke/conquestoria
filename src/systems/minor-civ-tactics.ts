@@ -42,21 +42,25 @@ function makeMinorPlan(
 ): AIStrategicPlan {
   const city = requireIndex(state.cities, mc.cityId);
   const { objective, target } = aim;
+  const safeTurn = Number.isFinite(state.turn) ? state.turn : 0;
   return {
-    id: `minor-plan:${mc.id}:${state.turn}:${objective}`,
+    id: `minor-plan:${mc.id}:${safeTurn}:${objective}`,
     actorId: mc.id,
     ...aim,
     theaterId: `minor:${mc.id}`,
     phase: target.kind === 'region' ? 'scouting' : 'advancing',
     reasonCodes: [reason],
     commitment: objective === 'defend' ? 1 : 0.7,
-    createdTurn: state.turn,
-    reconsiderAfterTurn: state.turn + 2,
-    expiresAfterTurn: state.turn + 6,
-    lastProgressTurn: state.turn,
+    createdTurn: safeTurn,
+    reconsiderAfterTurn: safeTurn + 2,
+    expiresAfterTurn: safeTurn + 6,
+    lastProgressTurn: safeTurn,
     rallyPoint: { ...city.position },
     requiredRoles: { frontline: 1 },
-    assignedUnitIds: mc.units.filter(unitId => Boolean(state.units[unitId])).sort(),
+    assignedUnitIds: mc.units.filter(unitId => {
+      const unit = state.units[unitId];
+      return Boolean(unit && Number.isFinite(unit.health) && unit.health > 0);
+    }).sort(),
   };
 }
 

@@ -411,7 +411,8 @@ export function getRecommendedIdleCityChoice(
       || owned(left.itemId) - owned(right.itemId)
       || left.turns - right.turns
       || left.cost - right.cost
-      || left.priority - right.priority)[0];
+      || left.priority - right.priority
+      || left.itemId.localeCompare(right.itemId))[0];
 
   if (!best) {
     return null;

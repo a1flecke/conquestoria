@@ -47,7 +47,7 @@ function isUnitHostileToCiv(state: GameState, viewerId: string, unitOwnerId: str
     return true;
   }
 
-  return viewer.diplomacy.atWarWith.includes(unitOwnerId);
+  return viewer.diplomacy.atWarWith.includes(unitOwnerId) || owner.diplomacy.atWarWith.includes(viewerId);
 }
 
 export function isThreatenedByVisibleHostiles(state: GameState, viewerId: string, coord: HexCoord): boolean {

@@ -383,5 +383,6 @@ describe('council-memory', () => {
       },
     };
     expect(markCouncilCallbackDelivered(elimState, 'player', 'inf-callback')).toBe(elimState);
+    expect(getNextCouncilCallback(elimState, 'player')).toBeNull();
   });
 });

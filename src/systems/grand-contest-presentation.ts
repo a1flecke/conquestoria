@@ -176,7 +176,10 @@ export function buildGrandContestMedalCase(state: GameState, viewerId: string): 
       champion: award.champion,
       turn: award.awardedTurn,
     }))
-    .sort((a, b) => b.turn - a.turn);
+    .sort((a, b) =>
+      (Number.isFinite(b.turn) ? b.turn : -Infinity) - (Number.isFinite(a.turn) ? a.turn : -Infinity)
+      || a.contestName.localeCompare(b.contestName)
+      || a.editionLabel.localeCompare(b.editionLabel));
 }
 
 export interface GrandContestBadgeView {

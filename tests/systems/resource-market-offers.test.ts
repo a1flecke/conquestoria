@@ -586,5 +586,12 @@ describe('#1508 MR11 — atomic loading', () => {
       },
     };
     expect(getExportableSurplus(elimSeller, SELLER, COAL)).toBe(0);
+    expect(setMarketProcurementPolicy(elimSeller, SELLER, { maxUnitPrice: 10, treasuryFloor: 0 })).toBe(elimSeller);
+    const nanTurnPolicyState = setMarketProcurementPolicy(
+      { ...world(), turn: Number.NaN, commerceMarket: undefined },
+      ALPHA,
+      { maxUnitPrice: 25, treasuryFloor: 5 },
+    );
+    expect(nanTurnPolicyState.commerceMarket?.turn).toBe(-1);
   });
 });

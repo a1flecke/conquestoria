@@ -234,6 +234,7 @@ export function resolveStampedeOutcome(
 
 /** Viewer-scoped core facts; never exposes another civilization's Stampede. */
 export function getStampedeStatusForViewer(state: GameState, viewerCivId: string): StampedeStatusPresentation | undefined {
+  if (state.civilizations[viewerCivId]?.isEliminated) return undefined;
   const stampede = state.stampedes?.[viewerCivId];
   if (!stampede) return undefined;
   const chargeTurns = stampede.herdingInsight && !stampede.herdingInsight.consumed

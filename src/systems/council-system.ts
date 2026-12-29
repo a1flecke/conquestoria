@@ -110,7 +110,7 @@ function getWonderRecommendationCards(state: GameState, civId: string): CouncilC
         action: { kind: 'open-wonder' as const, cityId: project.cityId, wonderId: project.wonderId },
       };
     })
-    .sort((left, right) => right.priority - left.priority)
+    .sort((left, right) => right.priority - left.priority || left.id.localeCompare(right.id))
     .slice(0, 3);
 }
 
@@ -410,13 +410,13 @@ export function buildCouncilAgenda(state: GameState, civId: string): CouncilAgen
   }
 
   return {
-    doNow: doNow.sort((a, b) => b.priority - a.priority),
+    doNow: doNow.sort((a, b) => b.priority - a.priority || a.id.localeCompare(b.id)),
     soon,
     toWin: [
       ...getWonderRecommendationCards(state, civId),
       ...getWorldRaceRecommendationCards(state, civId, assessment),
       ...getVictoryLaneCards(assessment),
-    ].sort((a, b) => b.priority - a.priority),
+    ].sort((a, b) => b.priority - a.priority || a.id.localeCompare(b.id)),
     drama,
   };
 }

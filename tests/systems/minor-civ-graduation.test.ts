@@ -645,4 +645,18 @@ describe('planMinorCivGraduations (#497)', () => {
     const evaluation = evaluateMinorCivGraduationEligibility(state, minorCivId);
     expect(evaluation).toMatchObject({ eligible: false, reason: 'age-unknown' });
   });
+
+  it('excludes paused and cancelPending trade routes from graduation trade-partner scoring', () => {
+    const { state, minorCiv } = plannerFixture();
+    const playerCityId = state.civilizations.player!.cities[0]!;
+    state.marketplace = {
+      tradeRoutes: [
+        { id: 'r-paused', fromCityId: playerCityId, toCityId: minorCiv.cityId, goldPerTrip: 10, turnsPerTrip: 4, paused: true },
+        { id: 'r-cancel', fromCityId: playerCityId, toCityId: minorCiv.cityId, goldPerTrip: 10, turnsPerTrip: 4, cancelPending: true },
+      ],
+    };
+    const plan = planMinorCivGraduations(state);
+    if (plan.status !== 'evaluated') throw new Error('expected an evaluated plan');
+    expect(plan.rolls[0]!.score).toBe(0);
+  });
 });

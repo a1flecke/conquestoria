@@ -235,18 +235,19 @@ function makeBarbarianPlan(
   assignedUnitIds: string[],
 ): Draft<AIStrategicPlan<'defend' | 'raid'>> {
   const { objective } = aim;
+  const safeTurn = Number.isFinite(state.turn) ? state.turn : 0;
   return {
-    id: `barbarian-plan:${camp.id}:${state.turn}:${objective}`,
+    id: `barbarian-plan:${camp.id}:${safeTurn}:${objective}`,
     actorId: camp.id,
     ...aim,
     theaterId: `camp:${camp.id}`,
     phase: objective === 'defend' ? 'attacking' : 'advancing',
     reasonCodes: [reason],
     commitment: objective === 'defend' ? 1 : 0.7,
-    createdTurn: state.turn,
-    reconsiderAfterTurn: state.turn + 2,
-    expiresAfterTurn: state.turn + 8,
-    lastProgressTurn: state.turn,
+    createdTurn: safeTurn,
+    reconsiderAfterTurn: safeTurn + 2,
+    expiresAfterTurn: safeTurn + 8,
+    lastProgressTurn: safeTurn,
     rallyPoint: { ...camp.position },
     requiredRoles: { frontline: 1 },
     assignedUnitIds,

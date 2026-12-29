@@ -539,4 +539,13 @@ describe('pirate spawn selection and creation', () => {
     const next = processPirateEcology(state, new EventBus(), 'elim-activation-seed');
     expect(next.pirates?.activatedTurn).toBeNull();
   });
+
+  it('returns unchanged state when state.turn is non-finite in processPirateEcology', () => {
+    const state = stateWithMap(ENCLAVE_MAP);
+    state.turn = Number.NaN;
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['galleys'];
+    const next = processPirateEcology(state, new EventBus(), 'nan-turn-seed');
+    expect(next).toBe(state);
+    expect(next.pirates?.activatedTurn).toBeNull();
+  });
 });

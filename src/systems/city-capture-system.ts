@@ -439,7 +439,7 @@ export function beginMajorCityAssault(
       attackerId,
       cityId,
       targetCoord: { ...city.position },
-      occupiedPopulation: Math.max(1, Math.floor(city.population / 2)),
+      occupiedPopulation: Math.max(1, Math.floor((Number.isFinite(city.population) ? Math.max(0, city.population) : 1) / 2)),
       razeGold: computeRazeGold(city),
     },
   };

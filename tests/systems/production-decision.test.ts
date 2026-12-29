@@ -250,6 +250,9 @@ describe('getProductionDecision (production-decision arc)', () => {
     expect(decision.progress).toBe(0);
     expect(decision.remaining).toBe(decision.cost);
     expect(Number.isFinite(decision.turnsToComplete!)).toBe(true);
+
+    owned(state.civilizations, CIV).isEliminated = true;
+    expect(getProductionDecision(state, CIV, CITY, { productionPerTurn: 10 })).toBeNull();
   });
 });
 
