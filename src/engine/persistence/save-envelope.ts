@@ -14,7 +14,7 @@ export {
 };
 
 export type SavePayloadEncoding = 'json';
-export const SAVE_ENVELOPE_ENCODING: SavePayloadEncoding = 'json';
+const SAVE_ENVELOPE_ENCODING: SavePayloadEncoding = 'json';
 
 export type SavePendingChoiceKind = 'none' | 'hoard' | 'general' | 'city-capture' | 'homeland';
 
@@ -95,7 +95,7 @@ function isValidContinuation(value: unknown): value is SaveContinuationMetadata 
 }
 
 /** Minimum structural shape a bare or enveloped GameState payload must satisfy before migration. */
-export function isMinimalGameStateShape(value: unknown): value is GameState {
+function isMinimalGameStateShape(value: unknown): value is GameState {
   if (
     !isRecord(value)
     || !Number.isFinite(value.turn)
@@ -118,7 +118,7 @@ export function isMinimalGameStateShape(value: unknown): value is GameState {
   return isRecord(value.civilizations[value.currentPlayer]);
 }
 
-export function isSaveEnvelope(value: unknown): boolean {
+function isSaveEnvelope(value: unknown): boolean {
   return isRecord(value) && Object.prototype.hasOwnProperty.call(value, 'envelopeVersion');
 }
 
@@ -126,7 +126,7 @@ export function isSaveEnvelope(value: unknown): boolean {
  * Deterministic 64-bit-equivalent dual hash (FNV-1a 32-bit + rolling-31 32-bit)
  * over the envelope header and JSON payload, excluding `checksum` itself.
  */
-export function computeSaveEnvelopeChecksum(
+function computeSaveEnvelopeChecksum(
   envelope: Omit<SaveEnvelope<unknown>, 'checksum'>,
 ): string {
   const material = JSON.stringify({
