@@ -1,4 +1,4 @@
-import { dbBatch, dbGet, dbGetAllKeys, type DbWriteOp } from './db';
+import type { DbClient, DbWriteOp } from './db';
 import type { GameState, SaveSlotMeta } from '@/engine/persistence/save-state-normalization';
 import { unwrapSaveEnvelope, type SaveEnvelope } from '@/engine/persistence/save-envelope';
 import { isNonNegativeInteger, isRecord } from '@/kernel/guards';
@@ -337,13 +337,15 @@ interface ExplicitRewindBase {
   readonly commandSequence: number;
   readonly headGeneration: number;
 }
-const explicitRewindBaseByPlaythrough = new Map<string, ExplicitRewindBase>();
+export function createAutosaveGenerations(db: Pick<DbClient, 'dbGet' | 'dbBatch' | 'dbGetAllKeys'>) {
+  const { dbGet, dbBatch, dbGetAllKeys } = db;
+  const explicitRewindBaseByPlaythrough = new Map<string, ExplicitRewindBase>();
 
-export function clearExplicitRewindBase(playthroughId: string): void {
+function clearExplicitRewindBase(playthroughId: string): void {
   explicitRewindBaseByPlaythrough.delete(playthroughId);
 }
 
-export async function recordExplicitRewindIfOlder(state: GameState): Promise<void> {
+async function recordExplicitRewindIfOlder(state: GameState): Promise<void> {
   const playthroughId = state.playthroughId ?? state.gameId;
   if (!playthroughId) return;
   const rawHead = await dbGet<unknown>(getAutosaveHeadKey(playthroughId));
@@ -359,7 +361,7 @@ export async function recordExplicitRewindIfOlder(state: GameState): Promise<voi
   }
 }
 
-export async function inspectPersistedAutosaveIndex(
+async function inspectPersistedAutosaveIndex(
   metaPrefix: string,
   compareMeta: (a: SaveSlotMeta, b: SaveSlotMeta) => number,
 ): Promise<PersistedAutosaveIndex> {
@@ -427,7 +429,7 @@ async function bestEffortRepairHeadPointer(record: AutosaveGenerationRecord): Pr
   }
 }
 
-export async function bestEffortCleanupDeletedPlaythrough(playthroughId: string): Promise<void> {
+async function bestEffortCleanupDeletedPlaythrough(playthroughId: string): Promise<void> {
   try {
     await dbBatch([
       { type: 'delete', key: getAutosaveGenKey(playthroughId, 'A') },
@@ -448,7 +450,7 @@ export async function bestEffortCleanupDeletedPlaythrough(playthroughId: string)
  * - Active pointer: validates selected generation; on corruption, recovers known-good prior generation.
  * - Missing or torn pointer: validates A and B, recovers highest valid generation, repairs pointer best-effort.
  */
-export async function resolvePlaythroughAutosaveGeneration(
+async function resolvePlaythroughAutosaveGeneration(
   playthroughId: string,
   keySet: ReadonlySet<string>,
   knownHead?: ParsedAutosaveHead,
@@ -522,7 +524,7 @@ export async function resolvePlaythroughAutosaveGeneration(
   return secondary ? { primary, fallback: secondary } : { primary };
 }
 
-export async function commitAutosaveGenerationPair(
+async function commitAutosaveGenerationPair(
   playthroughId: string,
   entryId: string,
   resolved: GameState,
@@ -656,7 +658,7 @@ export async function commitAutosaveGenerationPair(
   explicitRewindBaseByPlaythrough.delete(playthroughId);
 }
 
-export async function loadAutosavePayloadFromGenerations(
+async function loadAutosavePayloadFromGenerations(
   entryId: string,
   playthroughId: string,
 ): Promise<{ readonly kind: 'deleted' } | { readonly kind: 'hit'; readonly payload: GameState } | { readonly kind: 'miss' }> {
@@ -695,7 +697,7 @@ export async function loadAutosavePayloadFromGenerations(
   return { kind: 'miss' };
 }
 
-export async function buildAutosaveDeletionCommitPlan(
+async function buildAutosaveDeletionCommitPlan(
   playthroughId: string,
   entryId: string,
   remainingHistory: readonly SaveSlotMeta[],
@@ -759,7 +761,7 @@ export async function buildAutosaveDeletionCommitPlan(
  * capsule promotion enforces matching-playthrough and strict `(turn, commandSequence)`
  * progression (#2458 M1.4).
  */
-export async function inspectPlaythroughDurableProgressFromStore(
+async function inspectPlaythroughDurableProgressFromStore(
   playthroughId: string,
   metaPrefix: string,
   compareMeta: (a: SaveSlotMeta, b: SaveSlotMeta) => number,
@@ -815,4 +817,17 @@ export async function inspectPlaythroughDurableProgressFromStore(
     return { kind: 'present', turn: bestTurn, commandSequence: bestSeq };
   }
   return { kind: 'missing' };
+}
+
+  return {
+    clearExplicitRewindBase,
+    recordExplicitRewindIfOlder,
+    inspectPersistedAutosaveIndex,
+    bestEffortCleanupDeletedPlaythrough,
+    resolvePlaythroughAutosaveGeneration,
+    commitAutosaveGenerationPair,
+    loadAutosavePayloadFromGenerations,
+    buildAutosaveDeletionCommitPlan,
+    inspectPlaythroughDurableProgressFromStore,
+  };
 }

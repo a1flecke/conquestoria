@@ -14,9 +14,13 @@ import type {
 export const EMERGENCY_AUTOSAVE_KEY = 'conquestoria-emergency-autosave';
 const LEGACY_LOCALSTORAGE_AUTOSAVE_KEY = 'conquestoria-autosave';
 
-let pendingRecoveryNotice: EmergencyRecoveryNotice | null = null;
+export interface EmergencyCapsuleStorage {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+}
 
-function getLocalStorageOrNull(): Storage | null {
+export function getDefaultLocalStorageOrNull(): EmergencyCapsuleStorage | null {
   try {
     if (typeof localStorage === 'undefined') return null;
     return localStorage;
@@ -35,109 +39,123 @@ function isQuotaError(error: unknown): boolean {
     || code === 1014;
 }
 
-export function readEmergencyCapsuleTextSync(): string | null {
-  const storage = getLocalStorageOrNull();
-  if (!storage) return null;
-  try {
-    return storage.getItem(EMERGENCY_AUTOSAVE_KEY);
-  } catch {
-    return null;
-  }
-}
+export function createEmergencyCapsuleStore(
+  getStorage: () => EmergencyCapsuleStorage | null = getDefaultLocalStorageOrNull,
+) {
+  let pendingRecoveryNotice: EmergencyRecoveryNotice | null = null;
 
-export function writeEmergencyCapsuleTextSync(capsuleText: string): EmergencyCapsuleTextWriteResult {
-  const storage = getLocalStorageOrNull();
-  if (!storage) {
-    return {
-      ok: false,
-      code: 'storage-unavailable',
-      message: 'Browser localStorage is unavailable for emergency backup.',
-    };
-  }
-
-  try {
-    if (storage.getItem(EMERGENCY_AUTOSAVE_KEY) === capsuleText) {
-      return { ok: true, status: 'unchanged' };
+  function readEmergencyCapsuleTextSync(): string | null {
+    const storage = getStorage();
+    if (!storage) return null;
+    try {
+      return storage.getItem(EMERGENCY_AUTOSAVE_KEY);
+    } catch {
+      return null;
     }
-  } catch {
-    return {
-      ok: false,
-      code: 'storage-unavailable',
-      message: 'Browser localStorage could not be read for emergency backup.',
-    };
   }
 
-  try {
-    storage.setItem(EMERGENCY_AUTOSAVE_KEY, capsuleText);
-    return { ok: true, status: 'written' };
-  } catch (firstError) {
-    if (isQuotaError(firstError)) {
-      // Free space occupied by the redundant uncompressed legacy mirror and retry once.
-      // IndexedDB durable saves and any prior emergency capsule are never deleted before retry.
-      let evictedLegacy = false;
-      try {
-        if (storage.getItem(LEGACY_LOCALSTORAGE_AUTOSAVE_KEY) !== null) {
-          storage.removeItem(LEGACY_LOCALSTORAGE_AUTOSAVE_KEY);
-          evictedLegacy = true;
-        }
-      } catch {
-        // Ignore cleanup failure; fall through to quota error reporting.
+  function writeEmergencyCapsuleTextSync(capsuleText: string): EmergencyCapsuleTextWriteResult {
+    const storage = getStorage();
+    if (!storage) {
+      return {
+        ok: false,
+        code: 'storage-unavailable',
+        message: 'Browser localStorage is unavailable for emergency backup.',
+      };
+    }
+
+    try {
+      if (storage.getItem(EMERGENCY_AUTOSAVE_KEY) === capsuleText) {
+        return { ok: true, status: 'unchanged' };
       }
-      if (evictedLegacy) {
+    } catch {
+      return {
+        ok: false,
+        code: 'storage-unavailable',
+        message: 'Browser localStorage could not be read for emergency backup.',
+      };
+    }
+
+    try {
+      storage.setItem(EMERGENCY_AUTOSAVE_KEY, capsuleText);
+      return { ok: true, status: 'written' };
+    } catch (firstError) {
+      if (isQuotaError(firstError)) {
+        // Free space occupied by the redundant uncompressed legacy mirror and retry once.
+        // IndexedDB durable saves and any prior emergency capsule are never deleted before retry.
+        let evictedLegacy = false;
         try {
-          storage.setItem(EMERGENCY_AUTOSAVE_KEY, capsuleText);
-          return { ok: true, status: 'written' };
-        } catch (retryError) {
-          console.warn(
-            '[save] emergency capsule write exceeded storage quota after evicting legacy mirror:',
-            retryError instanceof Error ? retryError.message : retryError,
-          );
-          return {
-            ok: false,
-            code: 'quota-exceeded',
-            message: 'Browser storage quota prevented saving the emergency backup.',
-          };
+          if (storage.getItem(LEGACY_LOCALSTORAGE_AUTOSAVE_KEY) !== null) {
+            storage.removeItem(LEGACY_LOCALSTORAGE_AUTOSAVE_KEY);
+            evictedLegacy = true;
+          }
+        } catch {
+          // Ignore cleanup failure; fall through to quota error reporting.
         }
+        if (evictedLegacy) {
+          try {
+            storage.setItem(EMERGENCY_AUTOSAVE_KEY, capsuleText);
+            return { ok: true, status: 'written' };
+          } catch (retryError) {
+            console.warn(
+              '[save] emergency capsule write exceeded storage quota after evicting legacy mirror:',
+              retryError instanceof Error ? retryError.message : retryError,
+            );
+            return {
+              ok: false,
+              code: 'quota-exceeded',
+              message: 'Browser storage quota prevented saving the emergency backup.',
+            };
+          }
+        }
+        console.warn(
+          '[save] emergency capsule write exceeded storage quota:',
+          firstError instanceof Error ? firstError.message : firstError,
+        );
+        return {
+          ok: false,
+          code: 'quota-exceeded',
+          message: 'Browser storage quota prevented saving the emergency backup.',
+        };
       }
+
       console.warn(
-        '[save] emergency capsule write exceeded storage quota:',
+        '[save] emergency capsule write failed:',
         firstError instanceof Error ? firstError.message : firstError,
       );
       return {
         ok: false,
-        code: 'quota-exceeded',
-        message: 'Browser storage quota prevented saving the emergency backup.',
+        code: 'storage-unavailable',
+        message: firstError instanceof Error ? firstError.message : 'Emergency backup storage write failed.',
       };
     }
-
-    console.warn(
-      '[save] emergency capsule write failed:',
-      firstError instanceof Error ? firstError.message : firstError,
-    );
-    return {
-      ok: false,
-      code: 'storage-unavailable',
-      message: firstError instanceof Error ? firstError.message : 'Emergency backup storage write failed.',
-    };
   }
-}
 
-export function clearEmergencyCapsuleTextSync(): void {
-  const storage = getLocalStorageOrNull();
-  if (!storage) return;
-  try {
-    storage.removeItem(EMERGENCY_AUTOSAVE_KEY);
-  } catch {
-    console.warn('[save] emergency capsule could not be cleared');
+  function clearEmergencyCapsuleTextSync(): void {
+    const storage = getStorage();
+    if (!storage) return;
+    try {
+      storage.removeItem(EMERGENCY_AUTOSAVE_KEY);
+    } catch {
+      console.warn('[save] emergency capsule could not be cleared');
+    }
   }
-}
 
-export function recordEmergencyRecoveryNotice(notice: EmergencyRecoveryNotice): void {
-  pendingRecoveryNotice = notice;
-}
+  function recordEmergencyRecoveryNotice(notice: EmergencyRecoveryNotice): void {
+    pendingRecoveryNotice = notice;
+  }
 
-export function consumeEmergencyRecoveryNotice(): EmergencyRecoveryNotice | null {
-  const current = pendingRecoveryNotice;
-  pendingRecoveryNotice = null;
-  return current;
+  function consumeEmergencyRecoveryNotice(): EmergencyRecoveryNotice | null {
+    const current = pendingRecoveryNotice;
+    pendingRecoveryNotice = null;
+    return current;
+  }
+
+  return {
+    readEmergencyCapsuleTextSync,
+    writeEmergencyCapsuleTextSync,
+    clearEmergencyCapsuleTextSync,
+    recordEmergencyRecoveryNotice,
+    consumeEmergencyRecoveryNotice,
+  };
 }

@@ -1,32 +1,38 @@
 import { fixtureValue } from '../../helpers/fixture-value';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { GameState } from '@/core/types';
+import type { EmergencyCapsuleStorage } from '@/adapters/storage/emergency-capsule-store';
+import { importSaveFromFile } from '@/adapters/storage/save-file-transfer';
+import { createNewGame } from '@/engine/setup/game-state';
 import { createFakeIndexedDb, type FakeIdbHandle } from '../../helpers/fake-indexeddb';
-import { simTimeout } from '../../helpers/sim-timeout';
+import { createIsolatedSaves } from '../../helpers/saves';
+
+type IsolatedSaves = ReturnType<typeof createIsolatedSaves>;
+
+function makeFakeLocalStorage(store: Record<string, string>): EmergencyCapsuleStorage {
+  return {
+    getItem: (k: string) => store[k] ?? null,
+    setItem: (k: string, v: string) => { store[k] = v; },
+    removeItem: (k: string) => { delete store[k]; },
+  };
+}
 
 // #1450: payload + meta are one transaction. These run save-manager over the
 // real db.ts and a transaction-lifecycle IndexedDB double.
 describe('save-manager atomic payload+meta over IndexedDB transactions (#1450)', () => {
+  const base = createNewGame(undefined, 'atomicity-seed', 'small');
+  const makeState = (turn: number, playthroughId = 'pt-1'): GameState => ({ ...structuredClone(base), turn, playthroughId });
   let idb: FakeIdbHandle;
-  let sm: typeof import('../../helpers/saves');
-  let makeState: (turn: number, playthroughId?: string) => import('@/core/types').GameState;
+  let localStore: Record<string, string>;
+  let sm: IsolatedSaves;
 
-  beforeEach(async () => {
-    vi.resetModules();
+  beforeEach(() => {
     idb = createFakeIndexedDb();
-    vi.stubGlobal('indexedDB', idb.factory);
-    const store: Record<string, string> = {};
-    vi.stubGlobal('localStorage', {
-      getItem: (k: string) => store[k] ?? null,
-      setItem: (k: string, v: string) => { store[k] = v; },
-      removeItem: (k: string) => { delete store[k]; },
-    });
-    sm = await import('../../helpers/saves');
-    const { createNewGame } = await import('@/engine/setup/game-state');
-    const base = createNewGame(undefined, 'atomicity-seed', 'small');
-    makeState = (turn, playthroughId = 'pt-1') => ({ ...structuredClone(base), turn, playthroughId });
+    localStore = {};
+    sm = createIsolatedSaves({ indexedDB: idb.factory, localStorage: makeFakeLocalStorage(localStore) });
     vi.spyOn(console, 'warn').mockImplementation(() => {});
   });
-  afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+  afterEach(() => { vi.restoreAllMocks(); });
 
   const keys = () => [...idb.committed.keys()].sort();
   const failNthTx = (n: number) => {
@@ -34,7 +40,6 @@ describe('save-manager atomic payload+meta over IndexedDB transactions (#1450)',
       txIndex === n && requestIndex === 0 ? new DOMException('quota', 'QuotaExceededError') : undefined;
   };
 
-  // 1.7 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('fresh manual save: abort after the payload request commits neither key, retry succeeds', async () => {
     failNthTx(0);
     await expect(sm.saveGame('slot-a', 'A', makeState(5))).rejects.toThrow(/QuotaExceededError/);
@@ -44,7 +49,7 @@ describe('save-manager atomic payload+meta over IndexedDB transactions (#1450)',
     idb.faults.abortAfterRequest = undefined;
     await sm.saveGame('slot-a', 'A', makeState(5));
     expect(keys()).toEqual(['meta:slot-a', 'save:slot-a']);
-  }, simTimeout(864));
+  });
 
   it('overwriting a slot: a failed overwrite preserves the previous payload AND meta', async () => {
     await sm.saveGame('slot-a', 'Old', makeState(5));
@@ -114,10 +119,10 @@ describe('save-manager atomic payload+meta over IndexedDB transactions (#1450)',
 
   it('a failed durable write never refreshes the localStorage backup', async () => {
     await sm.autoSave(makeState(1));
-    const backup = localStorage.getItem('conquestoria-autosave') ?? JSON.stringify(null);
+    const backup = localStore['conquestoria-autosave'] ?? JSON.stringify(null);
     idb.faults.abortAtCommit = () => new DOMException('quota', 'QuotaExceededError');
     await expect(sm.autoSave(makeState(2))).rejects.toThrow();
-    expect(localStorage.getItem('conquestoria-autosave') ?? JSON.stringify(null)).toBe(backup);
+    expect(localStore['conquestoria-autosave'] ?? JSON.stringify(null)).toBe(backup);
   });
 
   it('retrying a failed end-of-round autosave stores one entry, and a finished game reloads finished', async () => {
@@ -160,36 +165,23 @@ describe('save-manager atomic payload+meta over IndexedDB transactions (#1450)',
  *   8. tests/adapters/storage/save-file-transfer.test.ts
  */
 describe('#1988 real-IndexedDB counterparts for mocked save-manager behaviours', () => {
+  const base = createNewGame(undefined, 'idb-counterparts-seed', 'small');
+  const makeState = (turn: number, playthroughId = 'pt-counterpart', gameTitle = 'Counterpart Campaign'): GameState => ({
+    ...structuredClone(base),
+    turn,
+    playthroughId,
+    gameTitle,
+  });
   let idb: FakeIdbHandle;
-  let sm: typeof import('../../helpers/saves');
-  let transfer: typeof import('@/adapters/storage/save-file-transfer');
-  let makeState: (turn: number, playthroughId?: string, gameTitle?: string) => import('@/core/types').GameState;
+  let sm: IsolatedSaves;
 
-  beforeEach(async () => {
-    vi.resetModules();
+  beforeEach(() => {
     idb = createFakeIndexedDb();
-    vi.stubGlobal('indexedDB', idb.factory);
-    const store: Record<string, string> = {};
-    vi.stubGlobal('localStorage', {
-      getItem: (k: string) => store[k] ?? null,
-      setItem: (k: string, v: string) => { store[k] = v; },
-      removeItem: (k: string) => { delete store[k]; },
-    });
-    sm = await import('../../helpers/saves');
-    transfer = await import('@/adapters/storage/save-file-transfer');
-    const { createNewGame } = await import('@/engine/setup/game-state');
-    const base = createNewGame(undefined, 'idb-counterparts-seed', 'small');
-    makeState = (turn, playthroughId = 'pt-counterpart', gameTitle = 'Counterpart Campaign') => ({
-      ...structuredClone(base),
-      turn,
-      playthroughId,
-      gameTitle,
-    });
+    sm = createIsolatedSaves({ indexedDB: idb.factory, localStorage: makeFakeLocalStorage({}) });
     vi.spyOn(console, 'warn').mockImplementation(() => {});
   });
 
   afterEach(() => {
-    vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
 
@@ -199,7 +191,7 @@ describe('#1988 real-IndexedDB counterparts for mocked save-manager behaviours',
     expect(loaded?.turn).toBe(1);
     expect(loaded?.playthroughId).toBe('pt-entry');
     expect(loaded?.gameTitle).toBe('Entry Campaign');
-  }, simTimeout(900));
+  });
 
   it('game-session-controller: saves, overwrites, and loads a named manual slot in IndexedDB', async () => {
     await sm.saveGame('session-slot-1', 'Before War', makeState(4, 'pt-session'));
@@ -238,10 +230,10 @@ describe('#1988 real-IndexedDB counterparts for mocked save-manager behaviours',
   });
 
   it('turn-flow-handoff-model: preserves hot-seat currentPlayer across IndexedDB autosave/load', async () => {
-    const base = makeState(5, 'pt-hotseat');
-    const civIds = Object.keys(base.civilizations);
+    const baseState = makeState(5, 'pt-hotseat');
+    const civIds = Object.keys(baseState.civilizations);
     const secondSeat = fixtureValue(civIds[1] ?? civIds[0]);
-    await sm.autoSave({ ...base, currentPlayer: secondSeat });
+    await sm.autoSave({ ...baseState, currentPlayer: secondSeat });
     const reloaded = await sm.loadAutoSave();
     expect(reloaded?.currentPlayer).toBe(secondSeat);
     expect(reloaded?.turn).toBe(5);
@@ -258,19 +250,18 @@ describe('#1988 real-IndexedDB counterparts for mocked save-manager behaviours',
 
   it('save-file-transfer: exports the real IndexedDB autosave and re-imports it cleanly', async () => {
     await sm.autoSave(makeState(12, 'pt-transfer', 'Transfer Empire'));
-    const { createSaveRepository } = await import('@/application/save-repository');
     let exportedText = '';
-    const adapter: Parameters<typeof transfer.importSaveFromFile>[0] = {
+    const adapter: Parameters<typeof importSaveFromFile>[0] = {
       exportText: vi.fn(async (_filename: string, text: string) => {
         exportedText = text;
         return { status: 'success' as const };
       }),
       importText: vi.fn(async () => ({ status: 'success' as const, text: exportedText })),
     };
-    const exportResult = await createSaveRepository(transfer.createSaveStore(async () => adapter)).exportMostRecentAutoSaveToFile();
+    const exportResult = await sm.createRepositoryWithFileAdapter(async () => adapter).exportMostRecentAutoSaveToFile();
     expect(exportResult.status).toBe('success');
     expect(exportedText.length).toBeGreaterThan(0);
-    const importResult = await transfer.importSaveFromFile(adapter);
+    const importResult = await importSaveFromFile(adapter);
     expect(importResult.status).toBe('success');
     if (importResult.status === 'success') {
       expect(importResult.state.turn).toBe(12);
@@ -312,33 +303,22 @@ describe('#1988 real-IndexedDB counterparts for mocked save-manager behaviours',
 });
 
 describe('#2457 (M1.3) crash-safe A/B autosave generations, stale rejection, and boot recovery', () => {
+  const baseGame = createNewGame(undefined, 'm13-shared-seed', 'small');
   let idb: FakeIdbHandle;
   let localStore: Record<string, string>;
-  let sm: typeof import('../../helpers/saves');
-  let baseGame: import('@/core/types').GameState;
+  let sm: IsolatedSaves;
 
-  function makeLocalStorage() {
-    return {
-      getItem: (k: string) => localStore[k] ?? null,
-      setItem: (k: string, v: string) => { localStore[k] = v; },
-      removeItem: (k: string) => { delete localStore[k]; },
-    };
-  }
-
-  async function reopenFreshClient(): Promise<typeof import('../../helpers/saves')> {
-    vi.resetModules();
+  async function reopenFreshClient(): Promise<IsolatedSaves> {
     idb = createFakeIndexedDb(idb.committed);
-    vi.stubGlobal('indexedDB', idb.factory);
-    vi.stubGlobal('localStorage', makeLocalStorage());
-    sm = await import('../../helpers/saves');
+    sm = createIsolatedSaves({ indexedDB: idb.factory, localStorage: makeFakeLocalStorage(localStore) });
     return sm;
   }
 
   function makeState(
     turn: number,
     playthroughId = 'pt-ab',
-    overrides: Partial<import('@/core/types').GameState> = {},
-  ): import('@/core/types').GameState {
+    overrides: Partial<GameState> = {},
+  ): GameState {
     return {
       ...structuredClone(baseGame),
       turn,
@@ -348,20 +328,14 @@ describe('#2457 (M1.3) crash-safe A/B autosave generations, stale rejection, and
     };
   }
 
-  beforeEach(async () => {
-    vi.resetModules();
+  beforeEach(() => {
     idb = createFakeIndexedDb();
     localStore = {};
-    vi.stubGlobal('indexedDB', idb.factory);
-    vi.stubGlobal('localStorage', makeLocalStorage());
-    sm = await import('../../helpers/saves');
-    const { createNewGame } = await import('@/engine/setup/game-state');
-    baseGame = createNewGame(undefined, 'm13-shared-seed', 'small');
+    sm = createIsolatedSaves({ indexedDB: idb.factory, localStorage: makeFakeLocalStorage(localStore) });
     vi.spyOn(console, 'warn').mockImplementation(() => {});
   });
 
   afterEach(() => {
-    vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
 
@@ -618,46 +592,36 @@ describe('#2457 (M1.3) crash-safe A/B autosave generations, stale rejection, and
 });
 
 describe('emergency compressed save capture, boot promotion, and rejection rules (#2458 M1.4)', () => {
+  const base = createNewGame(undefined, 'm14-emergency-seed', 'small');
+  const makeState = (turn: number, playthroughId: string, overrides: Partial<GameState> = {}): GameState => ({
+    ...structuredClone(base),
+    turn,
+    playthroughId,
+    commandSequence: 0,
+    ...overrides,
+  });
   let idb: FakeIdbHandle;
   let localStore: Record<string, string>;
-  let sm: typeof import('../../helpers/saves');
-  let makeState: (turn: number, playthroughId: string, overrides?: Partial<import('@/core/types').GameState>) => import('@/core/types').GameState;
+  let activeStorage: EmergencyCapsuleStorage;
+  let sm: IsolatedSaves;
 
-  const reopenFreshClient = async (storageOverride?: Storage | undefined): Promise<typeof import('../../helpers/saves')> => {
-    vi.resetModules();
+  const reopenFreshClient = async (storageOverride?: EmergencyCapsuleStorage): Promise<IsolatedSaves> => {
     idb = createFakeIndexedDb(idb.committed);
-    vi.stubGlobal('indexedDB', idb.factory);
     if (storageOverride !== undefined) {
-      vi.stubGlobal('localStorage', storageOverride);
+      activeStorage = storageOverride;
     }
-    return import('../../helpers/saves');
+    return createIsolatedSaves({ indexedDB: idb.factory, getLocalStorage: () => activeStorage });
   };
 
-  beforeEach(async () => {
-    vi.resetModules();
+  beforeEach(() => {
     idb = createFakeIndexedDb();
-    vi.stubGlobal('indexedDB', idb.factory);
     localStore = {};
-    vi.stubGlobal('localStorage', {
-      getItem: (k: string) => localStore[k] ?? null,
-      setItem: (k: string, v: string) => { localStore[k] = v; },
-      removeItem: (k: string) => { delete localStore[k]; },
-    });
-    sm = await import('../../helpers/saves');
-    const { createNewGame } = await import('@/engine/setup/game-state');
-    const base = createNewGame(undefined, 'm14-emergency-seed', 'small');
-    makeState = (turn, playthroughId, overrides = {}) => ({
-      ...structuredClone(base),
-      turn,
-      playthroughId,
-      commandSequence: 0,
-      ...overrides,
-    });
+    activeStorage = makeFakeLocalStorage(localStore);
+    sm = createIsolatedSaves({ indexedDB: idb.factory, getLocalStorage: () => activeStorage });
     vi.spyOn(console, 'warn').mockImplementation(() => {});
   });
 
   afterEach(() => {
-    vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
 
@@ -796,7 +760,7 @@ describe('emergency compressed save capture, boot promotion, and rejection rules
     localStore['conquestoria-autosave'] = 'legacy-large-payload';
 
     let setAttempts = 0;
-    const quotaThenSucceedStorage = {
+    activeStorage = {
       getItem: (k: string) => localStore[k] ?? null,
       setItem: (k: string, v: string) => {
         setAttempts += 1;
@@ -806,8 +770,7 @@ describe('emergency compressed save capture, boot promotion, and rejection rules
         localStore[k] = v;
       },
       removeItem: (k: string) => { delete localStore[k]; },
-    } as unknown as Storage;
-    vi.stubGlobal('localStorage', quotaThenSucceedStorage);
+    };
 
     const resAfterEvict = sm.saveEmergencyCapsuleSync(makeState(6, 'pt-quota', { commandSequence: 2 }));
     expect(resAfterEvict.ok).toBe(true);
@@ -817,11 +780,11 @@ describe('emergency compressed save capture, boot promotion, and rejection rules
 
     // Persistent quota failure retains prior valid emergency capsule AND durable IndexedDB save
     const priorCapsule = localStore[sm.EMERGENCY_AUTOSAVE_KEY];
-    vi.stubGlobal('localStorage', {
+    activeStorage = {
       getItem: (k: string) => localStore[k] ?? null,
       setItem: () => { throw new DOMException('quota', 'QuotaExceededError'); },
       removeItem: (k: string) => { delete localStore[k]; },
-    });
+    };
     const failedQuota = sm.saveEmergencyCapsuleSync(makeState(7, 'pt-quota', { commandSequence: 3 }));
     expect(failedQuota.ok).toBe(false);
     if (!failedQuota.ok) {
@@ -831,11 +794,11 @@ describe('emergency compressed save capture, boot promotion, and rejection rules
     expect((idb.committed.get('autosave-head:pt-quota') as { turn: number }).turn).toBe(5);
 
     // Unavailable localStorage fails cleanly without throwing
-    vi.stubGlobal('localStorage', {
+    activeStorage = {
       getItem: () => { throw new DOMException('blocked', 'SecurityError'); },
       setItem: () => { throw new DOMException('blocked', 'SecurityError'); },
       removeItem: () => { throw new DOMException('blocked', 'SecurityError'); },
-    });
+    };
     const unavailable = sm.saveEmergencyCapsuleSync(makeState(8, 'pt-quota', { commandSequence: 4 }));
     expect(unavailable.ok).toBe(false);
     if (!unavailable.ok) {

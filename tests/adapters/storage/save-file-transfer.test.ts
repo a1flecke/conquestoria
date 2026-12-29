@@ -16,7 +16,7 @@ import {
   wrapSaveEnvelope,
 } from '@/engine/persistence/save-envelope';
 import { CURRENT_SAVE_SCHEMA_VERSION } from '@/engine/persistence/save-schema-version';
-import { simTimeout } from '../../helpers/sim-timeout';
+import { createNewGame } from '@/engine/setup/game-state';
 
 function makeState(turn: number = 7): any {
   return {
@@ -170,8 +170,7 @@ describe('save-file-transfer', () => {
     if (!oversized.ok) expect(oversized.code).toBe('input-too-large');
   });
 
-  it('#2456: emits equal canonical bytes for permuted unordered dictionaries, distinct bytes for reordered queues, rejects metadata tampering, and restores on a fresh graph', async () => {
-    const { createNewGame } = await import('@/engine/setup/game-state');
+  it('#2456: emits equal canonical bytes for permuted unordered dictionaries, distinct bytes for reordered queues, rejects metadata tampering, and restores on a fresh graph', () => {
     const stateA = createNewGame(undefined, 'canonical-envelope-seed', 'small');
     const reversedUnits = Object.fromEntries(Object.entries(stateA.units).reverse());
     const reversedTiles = Object.fromEntries(Object.entries(stateA.map.tiles).reverse());
@@ -228,15 +227,13 @@ describe('save-file-transfer', () => {
       .not.toBe(computeSimulationIdentityHash(stateA));
   });
 
-  // 1.9 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
-  it('parses a real generated game save', async () => {
-    const { createNewGame } = await import('@/engine/setup/game-state');
+  it('parses a real generated game save', () => {
     const state = createNewGame(undefined, 'real-save-shape', 'small');
 
     const parsed = parseSaveFile(serializeSaveFile(state));
 
     expect(parsed.status).toBe('success');
-  }, simTimeout(934));
+  });
 
   it('rejects invalid JSON with a clear error', () => {
     expect(parseSaveFile('{not-json')).toEqual({

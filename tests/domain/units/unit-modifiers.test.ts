@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { type CombatModifierContext, getClassCounterMultiplier, getCombatModifier } from '@/systems/combat-modifiers';
 import { getHealingBonus, type HealingModifierContext, isWithinRangeOfTelemedicineHub } from '@/domain/units/healing-bonus.queries';
+import { healUnitForTurn } from '@/domain/units/healing.turn';
 import { getVisionBonus } from '@/domain/units/unit-vision.queries';
 import { UNIT_CLASS_BY_TYPE } from '@/domain/roster/unit-classes.catalog';
 import { UNIT_MODIFIERS } from '@/domain/roster/unit-modifiers.catalog';
@@ -9,6 +10,7 @@ import { createUnit } from '@/domain/units/unit-creation.commands';
 import { calculateCombatStrengths, deterministicCombatSeed, resolveCombat } from '@/systems/combat-system';
 import { getTerrainDefenseBonus } from '@/systems/combat-defense-strength';
 import { generateMap } from '@/engine/worldgen/map-generator';
+import { createNewGame } from '@/engine/setup/game-state';
 import { buildCombatContextForDefender } from '@/systems/combat-context';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import type { GameMap, GameState, Unit, UnitType } from '@/core/types';
@@ -283,9 +285,7 @@ describe('getCombatModifier — tech rows', () => {
     expect(damaged.mult).toBe(1);
   });
 
-  it('healUnitForTurn does not heal dead or non-finite-health units', async () => {
-    const { healUnitForTurn } = await import('@/domain/units/healing.turn');
-    const { createNewGame } = await import('@/engine/setup/game-state');
+  it('healUnitForTurn does not heal dead or non-finite-health units', () => {
     const state = createNewGame('rome', 'heal-dead-nan', 'small');
     const baseUnit = Object.values(state.units).find(u => u.owner === 'player')!;
     const dead = { ...baseUnit, health: 0, hasMoved: false, hasActed: false };
@@ -862,8 +862,7 @@ describe('#2337 counters hold when charged', () => {
     expect(healing.parts).toEqual([]);
   });
 
-  it('does not revive dead or non-finite-health cavalry via Rohan grassland heal', async () => {
-    const { healUnitForTurn } = await import('@/domain/units/healing.turn');
+  it('does not revive dead or non-finite-health cavalry via Rohan grassland heal', () => {
     const deadCav = { ...createUnit('knight', 'p1', { q: 0, r: 0 }, mkC()), health: 0, isResting: true };
     const nanCav = { ...createUnit('knight', 'p1', { q: 0, r: 0 }, mkC()), health: Number.NaN, isResting: true };
     const state = {

@@ -220,8 +220,7 @@ function fillRequiredFields(panel: HTMLElement): void {
 }
 
 describe('custom-civ-panel labels and keyboard contract (#1459)', () => {
-  it('every field is named by its visible label, trait groups are named groups, selection is announced', async () => {
-    const { createCustomCivPanel } = await import('@/adapters/ui/custom-civ-panel');
+  it('every field is named by its visible label, trait groups are named groups, selection is announced', () => {
     document.body.innerHTML = '';
     const panel = createCustomCivPanel(document.body, { onSave: vi.fn(), onCancel: vi.fn() });
     for (const field of ['civ-name', 'leader-name', 'civ-color', 'city-names']) {

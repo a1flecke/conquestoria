@@ -27,6 +27,9 @@ import { foundCity } from '@/domain/cities/city-founding.commands';
 import { hexKey } from '@/kernel/hex-utils';
 import { createUnit } from '@/domain/units/unit-creation.commands';
 import { CURRENT_SAVE_SCHEMA_VERSION } from '@/engine/persistence/save-migrations';
+import { compressToUtf16, decompressFromUtf16 } from '@/kernel/lz-utf16';
+import { decodeEmergencySaveCapsule, encodeEmergencySaveCapsule, prepareEmergencyCapsuleContext } from '@/engine/persistence/emergency-save-capsule';
+import { computeSimulationIdentityHash } from '@/engine/persistence/save-envelope';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });
 
@@ -1185,8 +1188,7 @@ describe('#544 MR6 item 88 — same-turn save/load exactness', () => {
 });
 
 describe('compressed emergency save codec & capsule (#2458 M1.4)', () => {
-  it('LZ/UTF-16 codec round-trips ASCII, repetitive JSON, incompressible data, and full Unicode safely', async () => {
-    const { compressToUtf16, decompressFromUtf16 } = await import('@/kernel/lz-utf16');
+  it('LZ/UTF-16 codec round-trips ASCII, repetitive JSON, incompressible data, and full Unicode safely', () => {
     const samples = [
       '',
       'short',
@@ -1214,8 +1216,7 @@ describe('compressed emergency save codec & capsule (#2458 M1.4)', () => {
     }
   });
 
-  it('LZ/UTF-16 codec rejects truncated, corrupted, trailing-garbage, wrong-version, and oversized streams', async () => {
-    const { compressToUtf16, decompressFromUtf16 } = await import('@/kernel/lz-utf16');
+  it('LZ/UTF-16 codec rejects truncated, corrupted, trailing-garbage, wrong-version, and oversized streams', () => {
     const sample = JSON.stringify({ repeated: 'conquestoria-tile-plains-flat-'.repeat(80) });
     const compressed = compressToUtf16(sample);
     expect(compressed.ok).toBe(true);
@@ -1247,14 +1248,7 @@ describe('compressed emergency save codec & capsule (#2458 M1.4)', () => {
     }
   });
 
-  it('packs visibility bitsets, round-trips divergent per-seat lastSeen facts, strips regenerable regionKey, and matches M1.1-2 checksum', async () => {
-    const {
-      decodeEmergencySaveCapsule,
-      encodeEmergencySaveCapsule,
-      prepareEmergencyCapsuleContext,
-    } = await import('@/engine/persistence/emergency-save-capsule');
-    const { computeSimulationIdentityHash } = await import('@/engine/persistence/save-envelope');
-
+  it('packs visibility bitsets, round-trips divergent per-seat lastSeen facts, strips regenerable regionKey, and matches M1.1-2 checksum', () => {
     const state = createNewGame({
       civType: 'roman',
       mapSize: 'small',
@@ -1347,13 +1341,7 @@ describe('compressed emergency save codec & capsule (#2458 M1.4)', () => {
     }
   });
 
-  it('compresses a large late-game 8-civ Unicode fixture dramatically below raw size with fast synchronous latency', { timeout: simTimeout(15_000) }, async () => {
-    const {
-      decodeEmergencySaveCapsule,
-      encodeEmergencySaveCapsule,
-      prepareEmergencyCapsuleContext,
-    } = await import('@/engine/persistence/emergency-save-capsule');
-    const { computeSimulationIdentityHash } = await import('@/engine/persistence/save-envelope');
+  it('compresses a large late-game 8-civ Unicode fixture dramatically below raw size with fast synchronous latency', { timeout: simTimeout(15_000) }, () => {
 
     const state = createNewGame({
       civType: 'roman',

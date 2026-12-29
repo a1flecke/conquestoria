@@ -318,8 +318,7 @@ describe('D4 occupancy: one spy per city', () => {
 
 // #26: hot-seat: getEspionagePanelData uses currentPlayer, not hardcoded 'player'
 describe('hot-seat: panel data uses currentPlayer', () => {
-  it('returns data for currentPlayer civ even when it is not "player"', async () => {
-    const { getEspionagePanelData } = await import('@/adapters/ui/espionage-panel');
+  it('returns data for currentPlayer civ even when it is not "player"', () => {
     const state = makeMinimalGameState({ currentPlayer: 'enemy' });
     const spy = makeTestSpy('spy-e1', 'enemy', { status: 'idle' });
     state.espionage!.enemy = { ...createEspionageCivState(), maxSpies: 2, spies: { 'spy-e1': spy } };

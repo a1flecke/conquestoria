@@ -2,6 +2,10 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import { closePlanningPanels, createRequiredChoicePanel } from '@/adapters/ui/required-choice-panel';
+import { createCityPanel } from '@/adapters/ui/city-panel';
+import { SESSION_SHOWN_TIPS } from '@/application/advisor-system';
+import { createNewGame } from '@/engine/setup/game-state';
+import { spriteArt } from '../../helpers/sprite-art';
 
 describe('required-choice-panel', () => {
   it('renders both research and production prompts with actionable buttons', () => {
@@ -119,13 +123,9 @@ describe('required-choice-panel', () => {
     expect(onOpenCity.mock.calls).toEqual([['city-2'], ['city-1']]);
   });
 
-  it('cancels a mounted city panel frustration timer when closePlanningPanels tears it down', async () => {
+  it('cancels a mounted city panel frustration timer when closePlanningPanels tears it down', () => {
     vi.useFakeTimers();
     try {
-      const { createNewGame } = await import('@/engine/setup/game-state');
-      const { createCityPanel } = await import('@/adapters/ui/city-panel');
-      const { SESSION_SHOWN_TIPS } = await import('@/application/advisor-system');
-      const { spriteArt } = await import('../../helpers/sprite-art');
       SESSION_SHOWN_TIPS.clear();
       const state = createNewGame(undefined, 'close-planning-city-timer', 'small');
       const civ = state.civilizations[state.currentPlayer]!;

@@ -39,7 +39,7 @@ import type { CustomCivDefinition } from '@/core/types';
 import { canSpendUnitAction } from '@/domain/units/order-state.queries';
 import { getUnitMovementBudget } from '@/domain/units/movement-legality.queries';
 import { makeAutoExploreFixture } from '../../systems/helpers/auto-explore-fixture';
-import { dbGet } from '@/adapters/storage/db';
+import { dbGet, dbGetAllKeys, dbPut } from '@/adapters/storage/db';
 import { createUnit } from '@/domain/units/unit-creation.commands';
 import { foundCityInState } from '@/systems/city-founding-system';
 import { EventBus } from '@/kernel/event-bus';
@@ -970,7 +970,6 @@ describe('save-manager autosave listing', () => {
   });
 
   it('serializes concurrent saveSettings writes so an older write cannot overwrite a newer setting', async () => {
-    const { dbPut } = await import('@/adapters/storage/db');
     const first = createDefaultSettings('small', { councilTalkLevel: 'quiet' });
     const second = createDefaultSettings('small', { councilTalkLevel: 'chaos' });
     let releaseFirst!: () => void;
@@ -1297,8 +1296,7 @@ describe('autosave invariant journal (#1995)', () => {
 
   it('an autosave still succeeds when the journal cannot be written', async () => {
     const state = desyncedState('journal-write-fails');
-    const db = await import('@/adapters/storage/db');
-    vi.mocked(db.dbPut).mockRejectedValueOnce(new Error('quota exceeded'));
+    vi.mocked(dbPut).mockRejectedValueOnce(new Error('quota exceeded'));
 
     await expect(autoSave(state)).resolves.toBeUndefined();
 
@@ -1371,10 +1369,9 @@ describe('autosave invariant journal (#1995)', () => {
       gameId: state.playthroughId ?? state.gameId,
     });
 
-    const db = await import('@/adapters/storage/db');
     let keysCalls = 0;
-    const origGetAllKeys = vi.mocked(db.dbGetAllKeys).getMockImplementation()!;
-    vi.mocked(db.dbGetAllKeys).mockImplementation(async () => {
+    const origGetAllKeys = vi.mocked(dbGetAllKeys).getMockImplementation()!;
+    vi.mocked(dbGetAllKeys).mockImplementation(async () => {
       keysCalls += 1;
       // On the initial read snapshot, payload is absent; before the serialized prune re-checks, a write commits it.
       if (keysCalls === 3) {
@@ -1388,7 +1385,7 @@ describe('autosave invariant journal (#1995)', () => {
       expect(dbState.has(`meta:${autosaveId}`)).toBe(true);
       expect(dbState.has(autosaveId)).toBe(true);
     } finally {
-      vi.mocked(db.dbGetAllKeys).mockImplementation(origGetAllKeys);
+      vi.mocked(dbGetAllKeys).mockImplementation(origGetAllKeys);
     }
   });
 });

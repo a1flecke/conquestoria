@@ -1,19 +1,17 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createDbClient, type DbClient } from '@/adapters/storage/db';
 import { createFakeIndexedDb, type FakeIdbHandle } from '../../helpers/fake-indexeddb';
 
 // #1450: a request's onsuccess is not durability. Only the transaction's
 // oncomplete is; an abort after a request succeeded must reject the write.
 describe('db transaction lifecycle (#1450)', () => {
   let idb: FakeIdbHandle;
-  let db: typeof import('@/adapters/storage/db');
+  let db: DbClient;
 
-  beforeEach(async () => {
-    vi.resetModules();
+  beforeEach(() => {
     idb = createFakeIndexedDb();
-    vi.stubGlobal('indexedDB', idb.factory);
-    db = await import('@/adapters/storage/db');
+    db = createDbClient({ indexedDB: idb.factory });
   });
-  afterEach(() => vi.unstubAllGlobals());
 
   it('dbPut resolves only after the transaction commits', async () => {
     let settled = false;
@@ -75,7 +73,8 @@ describe('db transaction lifecycle (#1450)', () => {
       { type: 'put', key: 'a', value: 1 },
       { type: 'put', key: 'b', value: () => 1 },
     ])).rejects.toThrow(/DataCloneError/);
-    await new Promise(r => setTimeout(r, 5));
+    await new Promise(r => setTimeout(r, 0));
+    await new Promise(r => setTimeout(r, 0));
     expect(idb.committed.size).toBe(0);
   });
 
@@ -124,7 +123,6 @@ describe('db transaction lifecycle (#1450)', () => {
   });
 
   it('openDB rejects cleanly when onblocked fires instead of hanging forever (#1899)', async () => {
-    vi.resetModules();
     let blockNext = true;
     const blockedFactory = {
       open() {
@@ -151,15 +149,13 @@ describe('db transaction lifecycle (#1450)', () => {
         return req;
       },
     } as unknown as IDBFactory;
-    vi.stubGlobal('indexedDB', blockedFactory);
-    const freshDb = await import('@/adapters/storage/db');
+    const freshDb = createDbClient({ indexedDB: blockedFactory });
 
     await expect(freshDb.dbGetAllKeys()).rejects.toThrow(/blocked/i);
     await expect(freshDb.dbGetAllKeys()).resolves.toEqual([]);
   });
 
   it('closes an orphaned IDBDatabase handle if onsuccess fires late after onblocked', async () => {
-    vi.resetModules();
     const closeSpy = vi.fn();
     let triggerLateSuccess!: () => void;
     const factory = {
@@ -180,8 +176,7 @@ describe('db transaction lifecycle (#1450)', () => {
         return req;
       },
     } as unknown as IDBFactory;
-    vi.stubGlobal('indexedDB', factory);
-    const freshDb = await import('@/adapters/storage/db');
+    const freshDb = createDbClient({ indexedDB: factory });
 
     await expect(freshDb.dbGetAllKeys()).rejects.toThrow(/blocked/i);
     triggerLateSuccess();
