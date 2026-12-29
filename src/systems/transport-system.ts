@@ -399,7 +399,8 @@ function isUncontestedFriendlyDisembark(
   const neighbors = transportNeighbors(state, normalized);
   const neighborKeys = new Set(neighbors.map(n => hexKey(canonicalMapCoord(state.map, n))));
   for (const candidate of Object.values(state.units)) {
-    if (candidate.transportId) continue;
+    if (candidate.transportId || candidate.airBase) continue;
+    if (typeof candidate.health === 'number' && (!Number.isFinite(candidate.health) || candidate.health <= 0)) continue;
     if (!isHostileOwnerTo(state, cargo.owner, candidate.owner)) continue;
     if (neighborKeys.has(hexKey(canonicalMapCoord(state.map, candidate.position)))) {
       return false;

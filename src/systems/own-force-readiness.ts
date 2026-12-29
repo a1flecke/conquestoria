@@ -115,15 +115,17 @@ export function getOwnForceReadiness(state: GameState, viewerCivId: string): Own
   let limited = 0;
   let limitedExcludingSupply = 0;
 
-  // One pass over the unit table; no pathfinding, no map access, no clone.
-  for (const unit of Object.values(state.units)) {
-    if (!isEligible(unit, viewerCivId)) continue;
-    eligible += 1;
-    const kinds = limitationsOf(state, unit);
-    if (kinds.length === 0) continue;
-    limited += 1;
-    if (kinds.some(kind => kind !== 'unsupplied')) limitedExcludingSupply += 1;
-    for (const kind of kinds) counts.set(kind, (counts.get(kind) ?? 0) + 1);
+  if (!state.civilizations[viewerCivId]?.isEliminated) {
+    // One pass over the unit table; no pathfinding, no map access, no clone.
+    for (const unit of Object.values(state.units)) {
+      if (!isEligible(unit, viewerCivId)) continue;
+      eligible += 1;
+      const kinds = limitationsOf(state, unit);
+      if (kinds.length === 0) continue;
+      limited += 1;
+      if (kinds.some(kind => kind !== 'unsupplied')) limitedExcludingSupply += 1;
+      for (const kind of kinds) counts.set(kind, (counts.get(kind) ?? 0) + 1);
+    }
   }
 
   const limitations: ForceLimitation[] = [...counts.entries()]

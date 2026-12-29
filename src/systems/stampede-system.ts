@@ -177,7 +177,7 @@ function findStampedeSpawnPositions(state: GameState, targetCivId: string, herdC
 }
 
 export function startStampedeWarning(state: GameState, targetCivId: string, severity: OpponentChallenge): GameState {
-  if (!state.civilizations[targetCivId] || !getCivilizationLiveness(state, targetCivId).living) return state;
+  if (!Number.isFinite(state.turn) || !state.civilizations[targetCivId] || !getCivilizationLiveness(state, targetCivId).living) return state;
   if (state.stampedes?.[targetCivId]?.phase === 'warning' || state.stampedes?.[targetCivId]?.phase === 'active') return state;
   const hostPhase = state.rogueElephantHosts?.[targetCivId]?.phase;
   if (hostPhase === 'warning' || hostPhase === 'active' || hostPhase === 'dispersing') return state;
@@ -213,7 +213,7 @@ export function resolveStampedeOutcome(
 ): GameState {
   const stampede = state.stampedes?.[targetCivId];
   const civ = state.civilizations[targetCivId];
-  if (!stampede || !civ || civ.isEliminated || stampede.phase === 'resolved' || stampede.rewardGranted) return state;
+  if (!Number.isFinite(state.turn) || !stampede || !civ || civ.isEliminated || stampede.phase === 'resolved' || stampede.rewardGranted) return state;
   const rewardGranted = outcome !== 'survived';
   const rewardGold = rewardGranted ? Math.min(10 * resolveCivilizationEra(civ.techState.completed), 80) : 0;
   const safeGold = Number.isFinite(civ.gold) ? civ.gold : 0;

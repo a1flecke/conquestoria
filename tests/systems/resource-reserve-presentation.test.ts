@@ -477,5 +477,14 @@ describe('#1506 MR09 task 8 — viewer scoping', () => {
         },
       },
     });
+
+    const elimState: GameState = {
+      ...state,
+      civilizations: {
+        ...state.civilizations,
+        player: { ...fixtureValue(state.civilizations.player), isEliminated: true },
+      },
+    };
+    expect(getReserveSuppliesRows(elimState, 'player')).toEqual([]);
   });
 });

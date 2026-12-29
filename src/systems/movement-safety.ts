@@ -7,7 +7,7 @@ import { isAlwaysHostilePair } from '@/kernel/owner-kind';
 
 function getVisibleHostileUnits(state: GameState, viewerId: string): Unit[] {
   const viewer = state.civilizations[viewerId];
-  if (!viewer) {
+  if (!viewer || viewer.isEliminated) {
     return [];
   }
 

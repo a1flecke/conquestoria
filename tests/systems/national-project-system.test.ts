@@ -399,10 +399,11 @@ describe('manhattan_project milestone permanence (#545)', () => {
 
     expect(getReservedNationalProjectKeys(state, 'p1').has('p1:manhattan_project')).toBe(false);
     expect(() => chooseCircularManufacturingMaterial(state, 'p1', 'aluminum')).toThrow();
-    const { getActiveNationalProjectsForCiv } = await import('@/systems/national-project-system');
+    const { getActiveNationalProjectsForCiv, getCivWideCityYieldBonus } = await import('@/systems/national-project-system');
     expect(getCircularManufacturingMaterial(state, 'p1')).toBeUndefined();
     expect(getActiveNationalProjectsForCiv(state, 'p1')).toEqual([]);
     expect(getNationalProjectCivYieldBonus(state, 'p1')).toEqual({});
+    expect(getCivWideCityYieldBonus(state, 'p1')).toEqual({ food: 0, production: 0 });
     expect(normalizeNationalProjects(state).builtNationalProjects?.['p1:circular_manufacturing_network']).toBeUndefined();
   });
 

@@ -75,4 +75,17 @@ describe('event-chain-definitions (#990)', () => {
     };
     expect(EVENT_CHAIN_DEFINITIONS['financial-panic'].isEligible(infNegState, civId)).toBe(false);
   });
+
+  it('ignores eliminated war opponents in chooseAiFinancialPanicOption', () => {
+    const { state: base, civId } = makeCrisisFixture({ turn: 50, includeSecondHuman: true });
+    const elimWar = {
+      ...base,
+      civilizations: {
+        ...base.civilizations,
+        [civId]: { ...fixtureValue(base.civilizations[civId]), diplomacy: { ...fixtureValue(base.civilizations[civId]).diplomacy, atWarWith: ['p2'] } },
+        p2: { ...fixtureValue(base.civilizations.p2), isEliminated: true },
+      },
+    };
+    expect(chooseAiFinancialPanicOption(elimWar, civId)).toBe('austerity-reform');
+  });
 });

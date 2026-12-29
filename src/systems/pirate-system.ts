@@ -122,10 +122,14 @@ function normalizeRoundState(
       }
     }
     const tributeByCiv = Object.fromEntries(Object.entries(faction.tributeByCiv)
-      .filter(([, record]) => isPirateTributeInForce(record, state.turn)));
+      .filter(([civId, record]) => !nextState.civilizations[civId]?.isEliminated && isPirateTributeInForce(record, state.turn)));
     const contractSource = faction.contract;
-    const employerAlive = contractSource ? getOwnedCityCount(nextState, contractSource.employerId) > 0 : false;
-    const targetAlive = contractSource ? getOwnedCityCount(nextState, contractSource.targetId) > 0 : false;
+    const employerAlive = contractSource
+      ? !nextState.civilizations[contractSource.employerId]?.isEliminated && getOwnedCityCount(nextState, contractSource.employerId) > 0
+      : false;
+    const targetAlive = contractSource
+      ? !nextState.civilizations[contractSource.targetId]?.isEliminated && getOwnedCityCount(nextState, contractSource.targetId) > 0
+      : false;
     const contract = contractSource && isPirateContractInForce(contractSource, state.turn) && employerAlive && targetAlive
       ? contractSource
       : null;
@@ -193,7 +197,11 @@ function purposefulTargetPosition(
   faction: PirateFactionState,
 ): HexCoord | null {
   if (faction.intent?.targetUnitId) {
-    return state.units[faction.intent.targetUnitId]?.position ?? null;
+    const unit = state.units[faction.intent.targetUnitId];
+    if (!unit || unit.transportId || unit.airBase || (typeof unit.health === 'number' && (!Number.isFinite(unit.health) || unit.health <= 0))) {
+      return null;
+    }
+    return unit.position;
   }
   if (faction.intent?.targetCityId) {
     return state.cities[faction.intent.targetCityId]?.position ?? null;

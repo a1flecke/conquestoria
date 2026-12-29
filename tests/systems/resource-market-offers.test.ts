@@ -574,5 +574,17 @@ describe('#1508 MR11 — atomic loading', () => {
       ok: false,
       reason: 'round-budget',
     });
+
+    const nanTurnState: GameState = { ...world(), turn: Number.NaN };
+    expect(refreshMarketOffers(nanTurnState)).toBe(nanTurnState);
+
+    const elimSeller: GameState = {
+      ...world(),
+      civilizations: {
+        ...world().civilizations,
+        [SELLER]: { ...world().civilizations[SELLER]!, isEliminated: true },
+      },
+    };
+    expect(getExportableSurplus(elimSeller, SELLER, COAL)).toBe(0);
   });
 });

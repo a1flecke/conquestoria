@@ -360,5 +360,15 @@ describe('rivalry-system (#989)', () => {
       },
     };
     expect(getRivalries(state, 'attacker').map(r => r.opponentCivId)).toEqual(['bystander', 'defender']);
+
+    const elimState: GameState = {
+      ...state,
+      civilizations: {
+        ...state.civilizations,
+        attacker: { ...fixtureValue(state.civilizations.attacker), isEliminated: true },
+      },
+    };
+    expect(getRivalries(elimState, 'attacker')).toEqual([]);
+    expect(getRivalryForViewer(elimState, 'attacker', 'defender')).toBeNull();
   });
 });

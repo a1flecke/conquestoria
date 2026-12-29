@@ -324,7 +324,7 @@ export function traceOperationIncidents(
 
 /** Go public is available through the end of the victim's next turn after the evidence arrived. */
 function getGoPublicExpiryTurn(incident: OperationIncident): number | null {
-  return incident.tracedTurn === undefined ? null : incident.tracedTurn + 1;
+  return incident.tracedTurn === undefined || !Number.isFinite(incident.tracedTurn) ? null : incident.tracedTurn + 1;
 }
 
 export type GoPublicDenialReason = 'not-found' | 'not-owner' | 'not-confirmed' | 'already-used' | 'expired' | 'no-partners';
@@ -339,7 +339,7 @@ export function getGoPublicDenial(state: GameState, victimId: string, incidentId
   if (incident.usedTurn !== undefined) return 'already-used';
   const expiry = getGoPublicExpiryTurn(incident);
   if (expiry === null) return 'not-confirmed';
-  if (state.turn > expiry) return 'expired';
+  if (!Number.isFinite(state.turn) || state.turn > expiry) return 'expired';
   if (getScandalPartnerIds(state, incident.actorCivId, victimId).length === 0) return 'no-partners';
   return null;
 }

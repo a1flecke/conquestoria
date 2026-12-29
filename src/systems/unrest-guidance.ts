@@ -78,6 +78,9 @@ const MILITARY_UNIT_TYPES = new Set(
 function hasSpareMilitaryUnit(state: GameState, city: City): boolean {
   return Object.values(state.units).some(u =>
     u.owner === city.owner
+    && !u.transportId
+    && !u.airBase
+    && !(typeof u.health === 'number' && (!Number.isFinite(u.health) || u.health <= 0))
     && MILITARY_UNIT_TYPES.has(u.type)
     && mapDistance(state.map, u.position, city.position) !== 0);
 }

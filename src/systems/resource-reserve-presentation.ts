@@ -116,7 +116,7 @@ function migrationAssistance(ledger: ReturnType<typeof getCivMaterialLedger>, go
  */
 export function getReserveSuppliesRows(state: GameState, civId: string): ReserveSuppliesRow[] {
   const civ = state.civilizations[civId];
-  if (!civ) return [];
+  if (!civ || civ.isEliminated) return [];
   const ledger = getCivMaterialLedger(state, civId);
   const sourceCounts = countNativeSourcesByGood(state, civId);
   const rows: ReserveSuppliesRow[] = [];

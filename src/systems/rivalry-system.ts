@@ -208,7 +208,7 @@ export function getRivalryProfile(state: GameState, civId: string, opponentCivId
  * most-hostile-first. Read-only, no mutation, safe to call every render. */
 export function getRivalries(state: GameState, civId: string): RivalryProfile[] {
   const civ = state.civilizations[civId];
-  if (!civ) return [];
+  if (!civ || civ.isEliminated) return [];
   const opponentIds = new Set<string>();
   for (const record of Object.values(state.wars ?? {})) {
     const mySide = sideOfIn(record, civId);
@@ -272,7 +272,7 @@ const FACT_LABEL: Record<RivalryFactType, string> = {
  * records).
  */
 export function getRivalryForViewer(state: GameState, viewerId: string, opponentCivId: string): RivalryPresentation | null {
-  if (viewerId === opponentCivId) return null;
+  if (viewerId === opponentCivId || state.civilizations[viewerId]?.isEliminated) return null;
   if (!hasMetCivilization(state, viewerId, opponentCivId)) return null;
 
   const profile = getRivalryProfile(state, viewerId, opponentCivId);

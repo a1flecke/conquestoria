@@ -183,10 +183,12 @@ export function planPurposefulMinorCivTurn(
     : { objective: 'defend', target: { kind: 'region', id: `patrol:${mc.id}`, anchor: { ...city.position } } }, reason);
   const existing = state.opponentAI?.minorCivs[mc.id];
   const existingPosition = existing ? minorPlanPosition(state, existing) : null;
+  const existingTargetUnit = existing?.target.kind === 'unit' ? state.units[existing.target.id] : undefined;
   const existingTargetRemainsHostile = existing?.target.kind !== 'unit'
     || Boolean(
-      state.units[existing.target.id]
-      && isMinorCivHostileToOwner(state, mc.id, requireIndex(state.units, existing.target.id).owner),
+      existingTargetUnit
+      && isLive(existingTargetUnit)
+      && isMinorCivHostileToOwner(state, mc.id, existingTargetUnit.owner),
     );
   const existingMatchesChosen = Boolean(
     chosen
@@ -199,6 +201,8 @@ export function planPurposefulMinorCivTurn(
     && existing.target.kind !== 'city'
     && existingPosition
     && existingTargetRemainsHostile
+    && Number.isFinite(state.turn)
+    && Number.isFinite(existing.expiresAfterTurn)
     && state.turn <= existing.expiresAfterTurn
     && mapDistance(state.map, city.position, existingPosition) <= MINOR_OPERATIONAL_RADIUS
     && (!chosen || existingMatchesChosen)

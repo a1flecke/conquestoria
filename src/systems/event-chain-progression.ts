@@ -30,7 +30,14 @@ function applyPendingChoiceExpiryIfDue(
   bus: EventBus,
 ): ActiveEventChain {
   if (!chain.pendingChoice) return chain;
-  if (chain.pendingChoiceExpiresTurn === undefined || state.turn < chain.pendingChoiceExpiresTurn) return chain;
+  if (
+    chain.pendingChoiceExpiresTurn === undefined
+    || !Number.isFinite(state.turn)
+    || !Number.isFinite(chain.pendingChoiceExpiresTurn)
+    || state.turn < chain.pendingChoiceExpiresTurn
+  ) {
+    return chain;
+  }
   const stageDef = getEventChainStageDefinition(chain.kind, chain.stageId);
   const defaultOptionId = stageDef?.defaultOptionId;
   if (!defaultOptionId) return chain;

@@ -100,9 +100,11 @@ export function getCurrentCombatRoleFielding(
   state: GameState,
   civId: string,
 ): Partial<Record<CombatRole, number>> {
+  if (state.civilizations[civId]?.isEliminated) return {};
   const roles: Partial<Record<CombatRole, number>> = {};
   for (const unit of Object.values(state.units)) {
     if (unit.owner !== civId || unit.transportId) continue;
+    if (typeof unit.health === 'number' && (!Number.isFinite(unit.health) || unit.health <= 0)) continue;
     if ((UNIT_DEFINITIONS[unit.type].strength) <= 0) continue;
     const role = getUnitRoleDefinition(unit.type)?.primaryRole;
     if (!role) continue;

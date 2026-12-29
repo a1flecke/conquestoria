@@ -496,5 +496,9 @@ export function getWarsForViewer(state: GameState, viewerId: string): WarPresent
   return Object.keys(state.wars ?? {})
     .map(warId => getWarPresentationForViewer(state, viewerId, warId))
     .filter((w): w is WarPresentation => w !== null)
-    .sort((a, b) => b.startTurn - a.startTurn);
+    .sort((a, b) => {
+      const aTurn = Number.isFinite(a.startTurn) ? a.startTurn : -Infinity;
+      const bTurn = Number.isFinite(b.startTurn) ? b.startTurn : -Infinity;
+      return bTurn - aTurn || a.id.localeCompare(b.id);
+    });
 }

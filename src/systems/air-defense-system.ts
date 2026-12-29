@@ -81,6 +81,7 @@ function providersFor(state: GameState, defender: Unit): ResolvedAirDefenseProvi
       && (provider.protectedDomains === undefined || provider.protectedDomains.includes(defenderDomain)));
 }
 export function getKnownAirDefenseProviders(state: GameState, viewerId: string): ResolvedAirDefenseProvider[] {
+  if (isEliminatedCiv(state, viewerId)) return [];
   return Object.keys(state.civilizations).flatMap(ownerId => providersForOwner(state, ownerId))
     .filter(provider => known(state, provider, viewerId))
     .sort((left, right) => left.id.localeCompare(right.id))

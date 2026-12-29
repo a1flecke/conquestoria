@@ -70,7 +70,7 @@ export function describeGrandContestEffect(effect: GrandContestEffect): string {
  * Empty while contests are off, as the prizes then give nothing.
  */
 export function describeActiveGrandContestPrizes(state: GameState, civId: string): string[] {
-  if (!isGrandContestsEnabled(state.settings)) return [];
+  if (!isGrandContestsEnabled(state.settings) || state.civilizations[civId]?.isEliminated) return [];
   return getActiveGrandContestPrizes(state, civId).map(prize => {
     const def = GRAND_CONTEST_DEFINITIONS[prize.award.contestId];
     const tier = prize.source === 'champion' || !prize.award.medal ? 'Champion' : `${MEDAL_LABEL[prize.award.medal]} medal`;
@@ -100,7 +100,8 @@ function rowFor(state: GameState, viewerId: string, civId: string, share: number
 
 function viewerStatusFor(state: GameState, viewerId: string): GrandContestViewerStatus {
   const contest = getOpenGrandContest(state)!;
-  const live = contest.entrants[viewerId];
+  const viewer = state.civilizations[viewerId];
+  const live = !viewer?.isEliminated ? contest.entrants[viewerId] : undefined;
   if (live) {
     const share = getContestShare(live);
     const held = getMedalForShare(share);
@@ -136,7 +137,7 @@ export function buildGrandContestPanelView(state: GameState, viewerId: string): 
   const rows: GrandContestRowView[] = [];
   const live = contest.entrants[viewerId];
   const viewer = state.civilizations[viewerId];
-  if (live && viewer) {
+  if (live && viewer && !viewer.isEliminated) {
     const share = getContestShare(live);
     rows.push({
       civId: viewerId, name: viewer.name, color: sanitizeHexColor(viewer.color), isViewer: true,

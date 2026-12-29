@@ -78,7 +78,8 @@ export function getWorldRacePresentationForViewer(
   };
 
   const knownRivals: WorldRaceKnownRival[] = [];
-  const viewerEspionage = state.espionage?.[viewerId];
+  const viewerEliminated = state.civilizations[viewerId]?.isEliminated === true;
+  const viewerEspionage = viewerEliminated ? undefined : state.espionage?.[viewerId];
   for (const [targetCivId, report] of Object.entries(viewerEspionage?.intelReports ?? {})) {
     if (targetCivId === viewerId) continue;
     const raceIntel = report.worldRaceProgress?.[kind];
@@ -98,7 +99,7 @@ export function getWorldRacePresentationForViewer(
   }
   knownRivals.sort((a, b) => a.civId.localeCompare(b.civId));
 
-  const completion: WorldRaceCompletion | undefined = race?.winnerCivId && race.completedTurn !== undefined
+  const completion: WorldRaceCompletion | undefined = race?.winnerCivId && race.completedTurn !== undefined && Number.isFinite(race.completedTurn)
     ? {
       turn: race.completedTurn,
       winnerName: hasMetCivilization(state, viewerId, race.winnerCivId)
