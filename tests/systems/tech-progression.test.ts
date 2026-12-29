@@ -263,6 +263,16 @@ describe('tech progression view model', () => {
       currentResearch: 'fire',
       researchQueue: ['writing', 'wheel'],
     }, 0, 1)).toBe(true);
+    expect(canMoveQueuedResearch({
+      ...createTechState(),
+      currentResearch: 'fire',
+      researchQueue: ['writing', 'wheel'],
+    }, Number.NaN, 1)).toBe(false);
+    expect(canMoveQueuedResearch({
+      ...createTechState(),
+      currentResearch: 'fire',
+      researchQueue: ['writing', 'wheel'],
+    }, 0.5, 1)).toBe(false);
   });
 });
 

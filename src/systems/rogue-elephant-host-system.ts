@@ -254,7 +254,7 @@ export function resolveRogueElephantHostOutcome(
 ): GameState {
   const host = state.rogueElephantHosts?.[targetCivId];
   const civ = state.civilizations[targetCivId];
-  if (!host || !civ || civ.isEliminated || host.completed) return state;
+  if (!host || !civ || civ.isEliminated || host.completed || !Number.isFinite(state.turn)) return state;
   const rewardGranted = outcome !== 'escaped';
   const gold = rewardGranted ? Math.min(12 * resolveCivilizationEra(civ.techState.completed), 100) : 0;
   const safeGold = Number.isFinite(civ.gold) ? civ.gold : 0;

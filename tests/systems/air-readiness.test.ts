@@ -242,6 +242,11 @@ describe('air readiness (#884)', () => {
       units: { 'plane-live': aircraft({ id: 'plane-live', airStrain: 4 }) } as any,
       civilizations: { player: { id: 'player', isEliminated: true } } as any,
     });
+    expect(getAirBaseSupport(elimState, elimState.units['plane-live']!)).toEqual({
+      recoveryPerRound: 0,
+      reason: 'no-base',
+      baseName: null,
+    });
     expect(resolveAirReadinessForCiv(elimState, 'player')).toBe(elimState);
   });
 });

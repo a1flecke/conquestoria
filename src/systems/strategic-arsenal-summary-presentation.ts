@@ -19,11 +19,20 @@ export function getStrategicArsenalSummaryPresentation(
   civId: string,
 ): StrategicArsenalSummaryPresentation {
   const civ = state.civilizations[civId];
+  if (!civ || civ.isEliminated) {
+    return {
+      arsenalCount: 0,
+      arsenalCapacity: 0,
+      platforms: [],
+      strikesReceivedFromCivIds: [],
+      activeArmsControlCap: null,
+    };
+  }
   return {
-    arsenalCount: civ ? getStrategicArsenal(civ) : 0,
+    arsenalCount: getStrategicArsenal(civ),
     arsenalCapacity: getStrategicArsenalCapacity(state, civId),
     platforms: getEligibleStrategicLaunchPlatforms(state, civId),
-    strikesReceivedFromCivIds: civ?.diplomacy.strategicStrikesReceivedFrom ?? [],
+    strikesReceivedFromCivIds: civ.diplomacy.strategicStrikesReceivedFrom ?? [],
     activeArmsControlCap: getActiveArmsControlCap(state, civId),
   };
 }

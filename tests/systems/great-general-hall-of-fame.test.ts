@@ -208,4 +208,22 @@ describe('getHallOfFameForViewer', () => {
     expect(fixtureValue(e).moments).toEqual([]);
     expect(fixtureValue(e).status).toBe('active');
   });
+
+  it('returns empty list for eliminated viewers and breaks identical career ties deterministically', () => {
+    const state = civState([
+      { unitId: 'u2', generalDefinitionId: 'gen_scipio', spawnedTurn: 4, careerEvents: [{ type: 'spawned', turn: 4 }] },
+      { unitId: 'u1', generalDefinitionId: 'gen_caesar', spawnedTurn: 4, careerEvents: [{ type: 'spawned', turn: 4 }] },
+    ]);
+    const sorted = getHallOfFameForViewer(state, 'player');
+    expect(sorted.map(entry => entry.generalDefinitionId)).toEqual(['gen_caesar', 'gen_scipio']);
+
+    const elimState = {
+      ...state,
+      civilizations: {
+        ...state.civilizations,
+        player: { ...fixtureValue(state.civilizations.player), isEliminated: true },
+      },
+    };
+    expect(getHallOfFameForViewer(elimState, 'player')).toEqual([]);
+  });
 });

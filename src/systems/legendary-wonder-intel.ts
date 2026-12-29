@@ -32,12 +32,14 @@ function normalizeLegendaryWonderIntelEntry(
   if (entry.kind === 'completed') {
     if (!getLegendaryWonderDefinition(entry.wonderId)) return null;
     if (!entry.eventId || !entry.civId || !entry.civName) return null;
+    if (!Number.isFinite(entry.completionTurn) || !Number.isFinite(entry.learnedTurn)) return null;
     return { ...entry };
   }
 
   if (entry.kind === 'started') {
     if (!getLegendaryWonderDefinition(entry.wonderId)) return null;
     if (!entry.projectKey || !entry.cityId || !entry.cityName) return null;
+    if (!Number.isFinite(entry.revealedTurn)) return null;
     return {
       ...entry,
       eventId: entry.eventId || startedEventId(entry.projectKey, entry.revealedTurn),
@@ -48,6 +50,7 @@ function normalizeLegendaryWonderIntelEntry(
   if (entry.kind === 'host-location-known') {
     if (!getLegendaryWonderDefinition(entry.wonderId)) return null;
     if (!entry.eventId || !entry.civId || !entry.civName || !entry.cityId || !entry.cityName) return null;
+    if (!Number.isFinite(entry.learnedTurn)) return null;
     if (!isValidCoord(entry.coord)) return null;
     const source: string = entry.source;
     if (source !== 'spy-location' && source !== 'map-intel' && source !== 'debug-grant') return null;
@@ -60,6 +63,7 @@ function normalizeLegendaryWonderIntelEntry(
   const intelLevel: string = entry.intelLevel;
   if (intelLevel === 'started') {
     if (!getLegendaryWonderDefinition(entry.wonderId)) return null;
+    if (!Number.isFinite(entry.revealedTurn)) return null;
     return {
       kind: 'started',
       eventId: startedEventId(entry.projectKey, entry.revealedTurn),
@@ -101,6 +105,7 @@ export function getLegendaryWonderIntelForViewer(
   state: GameState,
   viewerId: string,
 ): NormalizedLegendaryWonderIntelEntry[] {
+  if (state.civilizations[viewerId]?.isEliminated) return [];
   return (state.legendaryWonderIntel?.[viewerId] ?? [])
     .map(entry => normalizeLegendaryWonderIntelEntry(entry))
     .filter((entry): entry is NormalizedLegendaryWonderIntelEntry => entry !== null);

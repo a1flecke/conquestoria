@@ -63,6 +63,8 @@ export function canReachGoldRequirement(
 }
 
 export function hasAccessibleLuxury(state: GameState, majorCivId: string): boolean {
+  const civ = state.civilizations[majorCivId];
+  if (!civ || civ.isEliminated) return false;
   const luxuryIds = new Set(
     RESOURCE_DEFINITIONS.filter(definition => definition.type === 'luxury').map(definition => definition.id),
   );
@@ -82,7 +84,7 @@ function isQuestHostileOwner(state: GameState, majorCivId: string, ownerId: stri
 function queueTurnsThroughCaravan(state: GameState, cityId: string, productionPerTurn: number): number {
   const city = state.cities[cityId];
   const civ = city ? state.civilizations[city.owner] : undefined;
-  if (!city || !civ) return Number.POSITIVE_INFINITY;
+  if (!city || !civ || civ.isEliminated || !Number.isFinite(productionPerTurn) || productionPerTurn <= 0) return Number.POSITIVE_INFINITY;
   const productionCostContext = buildProductionCostContext(state, city.owner, cityId);
   // Herding Insight and Recovered Harnesses are single-use charges: `processCity`
   // spends one on the first qualifying unit and no other. Summing a whole queue

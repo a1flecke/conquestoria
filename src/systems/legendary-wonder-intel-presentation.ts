@@ -111,6 +111,8 @@ export function getLegendaryWonderRivalIntelSummariesForViewer(
   state: GameState,
   viewerId: string,
 ): Map<string, LegendaryWonderRivalIntelSummary> {
+  const viewer = state.civilizations[viewerId];
+  if (!viewer || viewer.isEliminated) return new Map();
   const grouped = new Map<string, NormalizedLegendaryWonderIntelEntry[]>();
 
   for (const entry of getLegendaryWonderIntelForViewer(state, viewerId)) {
@@ -123,7 +125,11 @@ export function getLegendaryWonderRivalIntelSummariesForViewer(
   for (const [wonderId, entries] of grouped.entries()) {
     const events = entries
       .map(eventView)
-      .sort((a, b) => a.turn - b.turn || a.civName.localeCompare(b.civName) || a.id.localeCompare(b.id));
+      .sort((a, b) => {
+        const turnA = Number.isFinite(a.turn) ? a.turn : 0;
+        const turnB = Number.isFinite(b.turn) ? b.turn : 0;
+        return (turnA - turnB) || a.civName.localeCompare(b.civName) || a.id.localeCompare(b.id);
+      });
     summaries.set(wonderId, {
       wonderId,
       activityCount: events.length,
@@ -143,6 +149,8 @@ export function isLegendaryWonderVisibleToPlayer(
   wonderId: string,
   precomputedRivalIntel?: Map<string, LegendaryWonderRivalIntelSummary>,
 ): boolean {
+  const viewer = state.civilizations[viewerId];
+  if (!viewer || viewer.isEliminated) return false;
   if (state.completedLegendaryWonders?.[wonderId]?.ownerId === viewerId) return true;
   const owned = Object.values(state.legendaryWonderProjects ?? {})
     .find(p => p.ownerId === viewerId && p.wonderId === wonderId);

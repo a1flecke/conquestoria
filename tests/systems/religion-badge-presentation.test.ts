@@ -42,4 +42,18 @@ describe('#594 MR7 — getReligionBadgePresentationForViewer', () => {
     const presentation = getReligionBadgePresentationForViewer(seeded, p1);
     expect(presentation.cityBadges).toEqual([]);
   });
+
+  it('returns empty badges for an eliminated viewer', () => {
+    const { state, p1, p1City } = makeLoyaltyFixture();
+    const seeded = {
+      ...state,
+      civilizations: {
+        ...state.civilizations,
+        [p1]: { ...fixtureValue(state.civilizations[p1]), isEliminated: true },
+      },
+      cityFaith: { [p1City]: { religionId: `religion-${p1}` } },
+      religions: { [`religion-${p1}`]: { id: `religion-${p1}`, name: 'Order of Test', ownerCivId: p1, foundedTurn: 1 } },
+    };
+    expect(getReligionBadgePresentationForViewer(seeded, p1).cityBadges).toEqual([]);
+  });
 });

@@ -169,7 +169,8 @@ function compareHallOfFameEntries(a: HallOfFameEntry, b: HallOfFameEntry): numbe
   const endA = a.stats.spawnedTurn + a.stats.careerTurns;
   const endB = b.stats.spawnedTurn + b.stats.careerTurns;
   if (endA !== endB) return endB - endA;
-  return b.stats.spawnedTurn - a.stats.spawnedTurn;
+  if (b.stats.spawnedTurn !== a.stats.spawnedTurn) return b.stats.spawnedTurn - a.stats.spawnedTurn;
+  return a.generalDefinitionId.localeCompare(b.generalDefinitionId);
 }
 
 /**
@@ -178,6 +179,8 @@ function compareHallOfFameEntries(a: HallOfFameEntry, b: HallOfFameEntry): numbe
  * civ has never earned a General. Callers pass `state.currentPlayer`.
  */
 export function getHallOfFameForViewer(state: GameState, civId: string): HallOfFameEntry[] {
-  const history = state.civilizations[civId]?.generalHistory ?? [];
+  const civ = state.civilizations[civId];
+  if (!civ || civ.isEliminated) return [];
+  const history = civ.generalHistory ?? [];
   return history.map(entry => buildHallOfFameEntry(state, entry)).sort(compareHallOfFameEntries);
 }

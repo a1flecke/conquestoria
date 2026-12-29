@@ -70,25 +70,29 @@ export function getGovernancePresentation(state: GameState, civId: string): Gove
     };
   });
 
-  const governorCities: GovernorCityPresentation[] = Object.values(state.cities)
-    .filter(city => city.owner === civId)
-    .map(city => {
-      const governed = isCityGoverned(state, city.id);
-      const lockedUntilTurn = getGovernorLockedUntilTurn(state, civId, city.id);
-      // Removal has no legality beyond the lock; assignment asks the one resolver `assignGovernor` uses.
-      const canToggle = governed
-        ? canToggleGovernor(state, civId, city.id)
-        : getGovernorAssignmentEligibility(state, civId, city.id, freeCapacity).ok;
-      return {
-        cityId: city.id,
-        cityName: city.name,
-        pressure: computeUnrestPressure(city.id, state),
-        governed,
-        canToggle,
-        lockedUntilTurn: Number.isFinite(state.turn) && Number.isFinite(lockedUntilTurn) && state.turn < lockedUntilTurn ? lockedUntilTurn : null,
-      };
-    })
-    .sort((a, b) => b.pressure - a.pressure);
+  const civ = state.civilizations[civId];
+  const governorCities: GovernorCityPresentation[] = !civ || civ.isEliminated
+    ? []
+    : Object.values(state.cities)
+      .filter(city => city.owner === civId)
+      .map(city => {
+        const governed = isCityGoverned(state, city.id);
+        const lockedUntilTurn = getGovernorLockedUntilTurn(state, civId, city.id);
+        // Removal has no legality beyond the lock; assignment asks the one resolver `assignGovernor` uses.
+        const canToggle = governed
+          ? canToggleGovernor(state, civId, city.id)
+          : getGovernorAssignmentEligibility(state, civId, city.id, freeCapacity).ok;
+        const rawPressure = computeUnrestPressure(city.id, state);
+        return {
+          cityId: city.id,
+          cityName: city.name,
+          pressure: Number.isFinite(rawPressure) ? rawPressure : 0,
+          governed,
+          canToggle,
+          lockedUntilTurn: Number.isFinite(state.turn) && Number.isFinite(lockedUntilTurn) && state.turn < lockedUntilTurn ? lockedUntilTurn : null,
+        };
+      })
+      .sort((a, b) => (b.pressure - a.pressure) || a.cityId.localeCompare(b.cityId));
 
   return { posture, capacityTotal: capacity.total, loadTotal: load.total, policies, governorCities };
 }

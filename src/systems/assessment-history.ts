@@ -58,6 +58,8 @@ export function readAssessmentDigest(state: GameState, civId: string): Assessmen
 
 /** The changes the viewer should be told about now: their own previous digest against their own current assessment. Pure. */
 export function getAssessmentChangesForViewer(state: GameState, viewerCivId: string): AssessmentChange[] {
+  const viewer = state.civilizations[viewerCivId];
+  if (!viewer || viewer.isEliminated) return [];
   const previous = readAssessmentDigest(state, viewerCivId);
   if (!previous) return [];
   return diffAssessment(previous, buildStrategicAssessment(state, viewerCivId));

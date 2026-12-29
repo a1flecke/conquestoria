@@ -516,6 +516,8 @@ describe('enclave assault and canonical destruction', () => {
     const refreshed = refreshPirateTributeDemand(nanTurnInput, factionWithNan.id, 'player');
     expect(refreshed.created).toBe(false);
     expect(refreshed.reminderDue).toBe(false);
+    expect(getPirateTributeQuote(nanTurnInput, factionWithNan.id, 'player').available).toBe(false);
+    expect(getPirateContractQuote(nanTurnInput, factionWithNan.id, 'player', 'ai-1').available).toBe(false);
   });
 });
 

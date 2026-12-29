@@ -81,6 +81,7 @@ export interface AirBaseSupport {
 }
 
 export function getAirBaseSupport(state: GameState, unit: Pick<Unit, 'owner' | 'airBase'>): AirBaseSupport {
+  if (state.civilizations[unit.owner]?.isEliminated) return { recoveryPerRound: 0, reason: 'no-base', baseName: null };
   const base: AirBaseRef | undefined = unit.airBase;
   if (!base) return { recoveryPerRound: 0, reason: 'no-base', baseName: null };
   if (base.kind === 'city') {

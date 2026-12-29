@@ -38,7 +38,13 @@ function normalizeForce(
 
   const unitIds = [...new Set(record.unitIds)]
     .filter((unitId): unitId is string => typeof unitId === 'string')
-    .filter(unitId => !claimedUnitIds.has(unitId) && state.units[unitId]?.owner === CRISIS_FORCE_OWNER)
+    .filter(unitId => {
+      const unit = state.units[unitId];
+      return !claimedUnitIds.has(unitId)
+        && unit?.owner === CRISIS_FORCE_OWNER
+        && Number.isFinite(unit.health)
+        && unit.health > 0;
+    })
     .sort();
   if (unitIds.length === 0) return null;
 

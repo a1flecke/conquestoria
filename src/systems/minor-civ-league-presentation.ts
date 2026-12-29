@@ -68,6 +68,7 @@ export function collectMinorCivLeagueNotices(
 ): MinorCivLeagueNotice[] {
   const notices: MinorCivLeagueNotice[] = [];
   for (const viewerCivId of Object.keys(after.civilizations).sort()) {
+    if (after.civilizations[viewerCivId]?.isEliminated) continue;
     const beforeFacts = getPublicLeagueFacts(before, viewerCivId);
     const afterFacts = getPublicLeagueFacts(after, viewerCivId);
     for (const [name, next] of afterFacts) {
@@ -95,6 +96,7 @@ export function emitMinorCivLeagueNotices(before: GameState, after: GameState, b
 }
 
 function connectedDetailForMember(state: GameState, viewerCivId: string, minorCivId: string): string | null {
+  if (state.civilizations[viewerCivId]?.isEliminated) return null;
   const member = state.minorCivs[minorCivId];
   if (!member || member.isDestroyed) return null;
   const hasAlliance = isMinorCivAllianceActive(state, viewerCivId, minorCivId);

@@ -115,4 +115,18 @@ describe('crisis-force-system', () => {
     expect(normalized.units['wrong-owner']).toEqual(ordinaryBefore);
     expect(normalizeCrisisForces(normalized)).toEqual(normalized);
   });
+
+  it('drops dead and non-finite-health units when normalizing crisis forces', () => {
+    const state = createNewGame('rome', 'crisis-force-dead-unit', 'small');
+    state.units['dead-crisis'] = { ...makeCrisisUnit('dead-crisis'), health: 0 };
+    state.units['nan-crisis'] = { ...makeCrisisUnit('nan-crisis'), health: Number.NaN };
+    state.crisisForces = {
+      'dead-force': {
+        id: 'dead-force', targetCivId: 'player', severity: 'standard', createdTurn: 1,
+        unitIds: ['dead-crisis', 'nan-crisis'],
+      },
+    };
+    const normalized = normalizeCrisisForces(state);
+    expect(normalized.crisisForces).toEqual({});
+  });
 });

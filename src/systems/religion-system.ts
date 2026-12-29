@@ -407,13 +407,14 @@ export function preach(state: GameState, unitId: string, cityId: string, bus: Ev
 
   const { cityFaith: updatedFaith, converted } = applyCityConversionPoints(faith, religion.id, pointsGranted);
 
+  const safeTurn = Number.isFinite(state.turn) ? state.turn : 0;
   let cityFaith = { ...(state.cityFaith ?? {}) };
   if (converted) {
     cityFaith = {
       ...cityFaith,
       [cityId]: {
         religionId: religion.id,
-        conversionCooldownUntilTurn: state.turn + CITY_CONVERSION_COOLDOWN_TURNS,
+        conversionCooldownUntilTurn: safeTurn + CITY_CONVERSION_COOLDOWN_TURNS,
         conversionCooldownExemptCivId: city.owner,
       },
     };
@@ -427,7 +428,7 @@ export function preach(state: GameState, unitId: string, cityId: string, bus: Ev
 
   const afterAction: GameState = unitConsumed
     ? removeUnits(state, [unitId], { reason: 'consumed' }).state
-    : withUnit(state, { ...unit, chargesRemaining, missionaryCooldownUntilTurn: state.turn + MISSIONARY_ACTION_COOLDOWN_TURNS });
+    : withUnit(state, { ...unit, chargesRemaining, missionaryCooldownUntilTurn: safeTurn + MISSIONARY_ACTION_COOLDOWN_TURNS });
 
   bus.emit('religion:preached', { cityId, unitId, civId: unit.owner, points: pointsGranted, unitConsumed });
 
