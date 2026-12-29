@@ -1,20 +1,40 @@
 import type { GameState } from '@/core/types';
-import { withCity } from '@/domain/civs';
+import { withCity, withMajorCiv } from '@/domain/civs';
 import { withdrawOwnSpiesFromCity } from './spy-city-transitions';
 import { transferLegendaryWondersForCity } from './legendary-wonder-ownership';
 import { beginCityMaterialOccurrence } from '@/domain/production';
 import { getReservedNationalProjectKeys } from './national-project-system';
 
 /**
- * What belongs to a city, or is placed in it, when it changes hands: its wonders follow it (#1755), the new owner's
- * spies inside it come home (#1934), and a one-per-empire project the new owner has elsewhere leaves its queue (#2308).
- * Every path that changes a city's owner (capture, occupation, breakaway reconquest and secession) calls this one
- * function; `legendary-wonder-ownership` is imported only from here (`city-handover.test.ts`), so a new path cannot
- * move the wonders and forget the rest.
+ * Capture, occupation, breakaway reconquest and secession share this handover. Wonders follow the city
+ * (#1755), the new owner's spies come home (#1934), and a national project held elsewhere leaves the
+ * inherited queue (#2308). The governor assignment and its lock end with the old ownership.
+ * The wonder transfer's only importer is pinned by `city-handover.test.ts`.
  */
 export function handOverCity(state: GameState, cityId: string, newOwnerId: string): GameState {
   const withWonders = transferLegendaryWondersForCity(state, cityId, newOwnerId);
-  return withdrawOwnSpiesFromCity(leaveProjectsHeldElsewhere(withWonders, cityId, newOwnerId), cityId, newOwnerId);
+  const withoutGovernors = clearCityGovernorRecords(withWonders, cityId);
+  return withdrawOwnSpiesFromCity(leaveProjectsHeldElsewhere(withoutGovernors, cityId, newOwnerId), cityId, newOwnerId);
+}
+
+/** End the city's assignment and cooldown when ownership ends, including dormant entries from older saves. */
+export function clearCityGovernorRecords(state: GameState, cityId: string): GameState {
+  let next = state;
+  for (const [civId, civ] of Object.entries(state.civilizations)) {
+    const assignments = civ.governorAssignments;
+    const changedTurns = civ.governorAssignmentChangedTurn;
+    const hasAssignment = assignments && Object.hasOwn(assignments, cityId);
+    const hasChangedTurn = changedTurns && Object.hasOwn(changedTurns, cityId);
+    if (!hasAssignment && !hasChangedTurn) continue;
+    const { [cityId]: _assignment, ...remainingAssignments } = assignments ?? {};
+    const { [cityId]: _changedTurn, ...remainingChangedTurns } = changedTurns ?? {};
+    next = withMajorCiv(next, civId, current => ({
+      ...current,
+      ...(hasAssignment ? { governorAssignments: remainingAssignments } : {}),
+      ...(hasChangedTurn ? { governorAssignmentChangedTurn: remainingChangedTurns } : {}),
+    }));
+  }
+  return next;
 }
 
 /**

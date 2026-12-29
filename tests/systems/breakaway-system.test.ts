@@ -87,6 +87,8 @@ describe('breakaway-system', () => {
     const { state, breakawayId, cityId } = makeBreakawayFixture({ breakawayStartedTurn: 12, gold: 250, reunification: 60 });
     const player = { ...createEmptyAutonomyCivState(), posture: 'accelerated' as const };
     state.autonomyByCiv = { player, [breakawayId]: createEmptyAutonomyCivState() };
+    owned(state.civilizations, 'player').governorAssignments = { [cityId]: true };
+    owned(state.civilizations, 'player').governorAssignmentChangedTurn = { [cityId]: state.turn };
 
     const result = tryReabsorbBreakaway(state, 'player', breakawayId);
     expect(result.autonomyByCiv).toEqual({ player });
@@ -95,6 +97,8 @@ describe('breakaway-system', () => {
     expect(fixtureValue(result.cities[cityId]).owner).toBe('player');
     expect(fixtureValue(result.civilizations.player).gold).toBe(250 - 40 * REUNIFICATION_GOLD_PER_POINT);
     expect(fixtureValue(result.civilizations.player).cities).toContain(cityId);
+    expect(result.civilizations.player?.governorAssignments?.[cityId]).toBeUndefined();
+    expect(result.civilizations.player?.governorAssignmentChangedTurn?.[cityId]).toBeUndefined();
     expect(result.civilizations[breakawayId]).toBeUndefined();
     expect(fixtureValue(result.units['unit-breakaway']).owner).toBe('player');
     expect(fixtureValue(result.civilizations.player).units).toContain('unit-breakaway');

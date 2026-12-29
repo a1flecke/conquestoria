@@ -30,7 +30,7 @@ function worldWithSpiesInCity(): { state: GameState; cityId: string } {
   return { state, cityId: city.id };
 }
 
-describe('removeDestroyedCity: spies (#1934)', () => {
+describe('removeDestroyedCity', () => {
   it('recalls every civ\'s spy working inside the city, so none targets a city that is gone', () => {
     const { state, cityId } = worldWithSpiesInCity();
 
@@ -50,5 +50,16 @@ describe('removeDestroyedCity: spies (#1934)', () => {
     const { state, cityId } = worldWithSpiesInCity();
     expect(removeDestroyedCity(state, 'another-city')).toBe(state);
     expect(fixtureValue(fixtureValue(state.espionage!.player).spies['spy-stationed']).targetCityId).toBe(cityId);
+  });
+
+  it('clears governor assignments and locks for the removed city across ownership records', () => {
+    const { state, cityId } = worldWithSpiesInCity();
+    owned(state.civilizations, 'ai-1').governorAssignments = { [cityId]: true };
+    owned(state.civilizations, 'player').governorAssignmentChangedTurn = { [cityId]: state.turn };
+
+    const next = removeDestroyedCity(state, cityId);
+
+    expect(next.civilizations['ai-1']?.governorAssignments?.[cityId]).toBeUndefined();
+    expect(next.civilizations.player?.governorAssignmentChangedTurn?.[cityId]).toBeUndefined();
   });
 });
