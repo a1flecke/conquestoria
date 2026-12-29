@@ -68,8 +68,9 @@ describe('general command controller (#889)', () => {
     commands.onOpenRally!('gen-1');
     const next = { ...session.getState(), currentPlayer: 'ai-1' };
     session.commit(next);
+    const committed = session.getState();
     confirm('rally-panel');
-    expect(session.getState() === next).toBe(true);
+    expect(session.getState()).toBe(committed);
     expect(moments).toHaveLength(0);
   });
 

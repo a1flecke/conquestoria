@@ -1,4 +1,5 @@
 import type { GameState } from '@/core/types';
+export type { GameState };
 
 /** A pure state->state pass. Every registry entry is one of these. */
 export type SaveMigration = (state: GameState) => GameState;

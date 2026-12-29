@@ -403,8 +403,8 @@ describe('applyPirateActionResult', () => {
       events: [{ type: 'tribute-paid', factionId: 'faction-1', civId: 'player', cost: 50 }],
     }, 'Pirate tribute paid.');
 
-    expect(deps.session.getState()).toBe(nextState);
-    expect(deps.renderLoop.setGameState).toHaveBeenCalledWith(nextState);
+    expect(deps.session.getState()).toEqual({ ...nextState, commandSequence: (state.commandSequence ?? 0) + 1 });
+    expect(deps.renderLoop.setGameState).toHaveBeenCalledWith(deps.session.getState());
     expect(deps.updateHUD).toHaveBeenCalledTimes(1);
     expect(emit).toHaveBeenCalledWith('pirate:audio-cue', { cue: 'tribute', factionId: 'faction-1', viewerIds: ['player'] });
     expect(deps.showNotification).toHaveBeenCalledWith('Pirate tribute paid.', 'success');

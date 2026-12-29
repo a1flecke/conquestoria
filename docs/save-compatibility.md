@@ -5,7 +5,7 @@
      Regenerate: UPDATE_SAVE_COMPAT_DOC=1 yarn vitest run tests/storage/save-migration-registries.test.ts
      Enforced by: tests/storage/save-migration-registries.test.ts -->
 
-Current schema version: **42**
+Current schema version: **43**
 
 Save compatibility is three separate mechanisms (#1023). They are deliberately
 not interchangeable: a normalizer silently standing in for a migration that was
@@ -63,6 +63,7 @@ Never on an already-current save.
 | 40 | `ships-on-sailable-water` | Pirates now follow the same hull rules as every ship (no coast-only hull on open ocean), and the units-on-enterable-terrain invariant checks every ship. Deep-sea flotillas used to be crewed with coast-only galleys and corsairs on open ocean, where they could never sail. Such a flotilla hull is refitted in place as the lightest ocean-going pirate hull; any other ship on terrain it cannot enter moves once to the nearest water it can sail within three (a pirate hull with none is refitted too). Land units are left to their own designed recovery (#447); nothing is deleted. |
 | 41 | `landmass-seam-tags` | Landmass tagging now follows the horizontal seam, so a continent crossing the edge of a wrapping map is one landmass, not two. An older save keeps its split tags (the load path only tags untagged land), which counted a city founded across the seam on the home continent as a foreign-landmass settlement and split threat pressure. The map is re-tagged once; records keyed by an old tag move to its new tag, keeping the later turn where two merge; a flat or already-correct map is unchanged. |
 | 42 | `retimed-era-nine-units` | Mechanized Infantry and Mobile AA moved to era 10 technologies; an already-queued one is grandfathered exactly once without making new early ones legal. |
+| 43 | `command-sequence` | #2455 (M1.1) introduces a required monotonic commandSequence counter for same-turn save ordering and mid-turn checkpoints; older saves without it upcast once to 0. |
 
 ## 2. Compatibility normalization
 

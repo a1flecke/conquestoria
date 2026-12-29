@@ -26,9 +26,10 @@ import { normalizeMinorCivEconomyState } from '@/systems/minor-civ-economy-syste
 import { normalizeMinorCivLeagueState } from '@/engine/persistence/minor-civ-league-normalization';
 import { ID_COUNTER_SPECS, scanIdCounters, type IdCounterKey } from '@/kernel/id-counters';
 import { CURRENT_SAVE_SCHEMA_VERSION, migrateSaveToCurrent } from '@/engine/persistence/save-migrations';
+import { stableLegacyGameId } from '@/engine/persistence/migrations/steps/tech-identity';
+import type { CanonicalGameState } from '@/engine/persistence/validate-canonical-state';
 import { reconstructLastSeenFromMap, withCivilizationContactsFromVisibility } from '@/domain/visibility';
 import { clearStaleSoloPendingEvents } from '@/engine/turn/hotseat-events';
-import type { PirateState } from '@/core/pirate-state';
 import type { CombatNotificationFact, NotificationEntry, NotificationLog } from '@/core/notification-log';
 import { tagLandmassRegions } from '@/domain/world';
 import { normalizeOpponentAIState } from '@/engine/ai/opponent-ai-state';
@@ -44,16 +45,23 @@ import {
 } from './pirate-state-normalization';
 import { isFiniteCoord, isRecord } from '@/kernel/guards';
 
-export type NormalizedGameState = GameState & {
-  pirates: PirateState;
-  notificationLog: NotificationLog;
-};
-
+export type NormalizedGameState = CanonicalGameState;
 
 function ensureGameIdentity(state: GameState): GameState {
-  if (state.gameTitle) return state;
+  const gameId = typeof state.gameId === 'string' && state.gameId.length > 0
+    ? state.gameId
+    : stableLegacyGameId(state);
+  const playthroughId = typeof state.playthroughId === 'string' && state.playthroughId.length > 0
+    ? state.playthroughId
+    : gameId;
   const civType = state.hotSeat ? 'Hot Seat' : (state.civilizations[state.currentPlayer]?.civType ?? 'Unknown');
-  return { ...state, gameTitle: `Recovered ${civType} Campaign` };
+  const gameTitle = typeof state.gameTitle === 'string' && state.gameTitle.length > 0
+    ? state.gameTitle
+    : `Recovered ${civType} Campaign`;
+  if (gameId === state.gameId && playthroughId === state.playthroughId && gameTitle === state.gameTitle) {
+    return state;
+  }
+  return { ...state, gameId, playthroughId, gameTitle };
 }
 
 function migrateLegacyPlanningState(state: GameState): GameState {

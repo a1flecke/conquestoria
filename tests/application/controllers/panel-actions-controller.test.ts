@@ -1335,10 +1335,11 @@ describe('PanelActionsController', () => {
       const options = mockedCallArg<CityPanelCallbacks>(createCityPanelView, 0, 3);
       const replacement = beginCityMaterialOccurrence(state, city.id);
       deps.session.commit(replacement);
-      expect(getRushBuyQuote(replacement, 'player', city.id)).toMatchObject({ available: true, occurrence: 1 });
+      const committed = deps.session.getState();
+      expect(getRushBuyQuote(committed, 'player', city.id)).toMatchObject({ available: true, occurrence: 1 });
 
-      expect(options.onRushBuyActiveProduction?.(city.id, 0)).toBe(replacement);
-      expect(deps.session.getState()).toBe(replacement);
+      expect(options.onRushBuyActiveProduction?.(city.id, 0)).toBe(committed);
+      expect(deps.session.getState()).toBe(committed);
       expect(deps.showNotification).toHaveBeenCalledWith('The city’s active production changed. Try again.', 'warning');
     });
 
@@ -1934,8 +1935,9 @@ describe('PanelActionsController', () => {
       if (change === 'seat') next.currentPlayer = 'ai-1';
       else ownedContest(next).edition++;
       deps.session.commit(next);
+      const committed = deps.session.getState();
       button.click();
-      expect(deps.session.getState() === next).toBe(true);
+      expect(deps.session.getState()).toBe(committed);
     });
 
     it('a quick donation spends gold, publishes, and re-renders the bar', () => {

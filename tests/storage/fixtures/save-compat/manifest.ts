@@ -138,6 +138,14 @@ const HISTORICAL_FIELDS: ReadonlyArray<{ introducedAt: number; strip: (raw: RawS
       for (const minorCiv of Object.values(raw.minorCivs ?? {}) as RawState[]) delete minorCiv.foundedTurn;
     },
   },
+  // #2455 M1.1 (schema 43) — monotonic commandSequence counter. Older saves lack it and
+  // migration 43 upcasts it once to 0.
+  {
+    introducedAt: 43,
+    strip: raw => {
+      delete raw.commandSequence;
+    },
+  },
 ];
 
 /** Deep-clone the baseline, strip everything introduced after `version`, and stamp the schema. */
@@ -609,6 +617,20 @@ const ERA_NINE_QUEUE_V41_CASE: SaveCompatCase = {
   },
 };
 
+/** Schema 43 (#2455 M1.1) — a schema-42 save without commandSequence upcasts to 0. */
+const COMMAND_SEQUENCE_V42_CASE: SaveCompatCase = {
+  sourceVersion: 42,
+  label: 'schema 42 — pre-M1.1 save without commandSequence upcasts to 0',
+  kind: 'well-formed',
+  focus: ['commandSequence', 'save envelope'],
+  build: () => downgradeToVersion(buildBaselineSave('save-compat-command-sequence-v42').state, 42),
+  afterMigrate: migrated => {
+    if (migrated.commandSequence !== 0) {
+      throw new Error(`expected commandSequence 0 after v42 -> v43 migration, got ${String(migrated.commandSequence)}`);
+    }
+  },
+};
+
 function baselineCityId(state: GameState, owner: string): string {
   const city = Object.values(state.cities).find(candidate => candidate.owner === owner);
   if (!city) throw new Error(`no city owned by ${owner}`);
@@ -660,6 +682,7 @@ export const SAVE_COMPAT_MATRIX: readonly SaveCompatCase[] = [
   STRANDED_FLOTILLA_V39_CASE,
   SPLIT_LANDMASS_V40_CASE,
   ERA_NINE_QUEUE_V41_CASE,
+  COMMAND_SEQUENCE_V42_CASE,
   REAL_ARCHIVED_SAVE_CASE,
   HOT_SEAT_CASE,
   ...MALFORMED_CASES,

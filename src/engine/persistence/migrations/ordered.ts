@@ -42,6 +42,7 @@ import { migrateTradeRouteSettlement } from './steps/trade-route-settlement';
 import { migrateTradeRoutePersistence } from './steps/trade-route-persistence';
 import { migrateMaterialReserves } from './steps/material-reserves';
 import { migrateRetiredMarketAccess } from './steps/retired-market-access';
+import { migrateCommandSequence } from './steps/command-sequence';
 
 /**
  * #1023 — the ordered versioned migrations, one per schema step.
@@ -310,6 +311,12 @@ export const ORDERED_MIGRATIONS: readonly OrderedMigration[] = [
     id: 'retimed-era-nine-units',
     reason: 'Mechanized Infantry and Mobile AA moved to era 10 technologies; an already-queued one is grandfathered exactly once without making new early ones legal.',
     apply: migrateRetimedEraNineUnits,
+  },
+  {
+    version: 43,
+    id: 'command-sequence',
+    reason: '#2455 (M1.1) introduces a required monotonic commandSequence counter for same-turn save ordering and mid-turn checkpoints; older saves without it upcast once to 0.',
+    apply: migrateCommandSequence,
   },
 ];
 

@@ -1615,10 +1615,12 @@ describe('createTurnFlowController', () => {
 
       const next: GameState = { ...deps.session.getState(), turn: deps.session.getState().turn + 7 };
       deps.session.commit(next);
+      const committed = deps.session.getState();
 
       expect(views.renderer.setGameState).toHaveBeenCalledTimes(1);
       expect(views.hud.update).toHaveBeenCalledTimes(1);
-      expect(hudSeen).toEqual([next]);
+      expect(hudSeen).toEqual([committed]);
+      expect(committed.turn).toBe(next.turn);
       // No divergence: both views were handed/inspect the identical object.
       expect(views.renderer.setGameState.mock.calls[0]![0]).toBe(hudSeen[0]);
       expect(deps.session.getState()).toBe(hudSeen[0]);

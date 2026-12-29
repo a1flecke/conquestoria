@@ -61,10 +61,37 @@ export function createGameSession(initial?: GameState): GameSessionHandle {
   let state = initial === undefined ? undefined : freezePublishedState(initial);
   const listeners = new Set<(next: GameState) => void>();
   let publication: SessionPublication = IMMEDIATE_PUBLICATION;
+  // #2455 (M1.1): at most one monotonic `commandSequence` bump per outermost dirty batch.
+  let batchSequence: number | undefined;
 
   const getState = (): GameState => {
     if (!state) throw new Error('No campaign is active');
     return state;
+  };
+
+  /**
+   * #2455 (M1.1): advance `commandSequence` once per accepted state-changing logical action
+   * boundary (a single commit/update outside a batch, or once across a dirty batch). No-op
+   * commits (`next === prev`), `unpublished.adopt`, throwing updates, and callers that already
+   * advanced `commandSequence` (such as `runCompletedRound` or M2 commands) do not double-increment.
+   */
+  const stampCommandSequence = (prev: GameState | undefined, next: GameState): GameState => {
+    if (prev === undefined || next === prev) return next;
+    // Switching to a different playthrough (new game, loaded save, hot-seat switch) must
+    // never inherit or advance the previous campaign's commandSequence.
+    if (prev.playthroughId !== next.playthroughId) return next;
+    const prevSeq = prev.commandSequence;
+    const nextSeq = next.commandSequence;
+    if (typeof prevSeq !== 'number' || typeof nextSeq !== 'number') return next;
+    if (publication.kind === 'batching') {
+      if (batchSequence === undefined) {
+        batchSequence = nextSeq > prevSeq ? nextSeq : prevSeq + 1;
+      }
+      if (nextSeq >= batchSequence) return next;
+      return { ...next, commandSequence: batchSequence };
+    }
+    if (nextSeq > prevSeq) return next;
+    return { ...next, commandSequence: prevSeq + 1 };
   };
 
   const publish = (): void => {
@@ -89,8 +116,13 @@ export function createGameSession(initial?: GameState): GameSessionHandle {
   return {
     getState,
     getStateIfPresent: () => state,
-    commit(next) { state = freezePublishedState(next); requestPublish(); },
-    update(fn) { state = freezePublishedState(fn(getState())); requestPublish(); },
+    commit(next) { state = freezePublishedState(stampCommandSequence(state, next)); requestPublish(); },
+    update(fn) {
+      const current = getState();
+      const next = fn(current);
+      state = freezePublishedState(stampCommandSequence(current, next));
+      requestPublish();
+    },
     batch<T>(fn: () => T): T {
       publication = enterBatch(publication);
       try {
@@ -100,6 +132,9 @@ export function createGameSession(initial?: GameState): GameSessionHandle {
         // state did change and a stale view is worse than a late one.
         const step = exitBatch(publication);
         publication = step.next;
+        if (publication.kind === 'immediate') {
+          batchSequence = undefined;
+        }
         if (step.publishNow) publish();
       }
     },

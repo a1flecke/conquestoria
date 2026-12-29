@@ -230,6 +230,8 @@ const SITES: Array<[path: string, uses: string[]]> = [
   ['src/systems/stampede-route-system.ts', ['fnv1a32']],
   ['src/systems/stampede-system.ts', ['fnv1a32']],
   ['src/engine/worldgen/start-placement-system.ts', ['fnv1a32']],
+  // #2455 (M1.1): SaveEnvelope deterministic checksum (FNV-1a 32 + rolling-31 32).
+  ['src/engine/persistence/save-envelope.ts', ['fnv1a32', 'rolling31Signed']],
   // The building-icon animation phase; it called sprite-overlay's hashCode (the same djb2 value) until #2056 B4.
   ['src/adapters/ui/city-panel-building-icon.ts', ['djb2XorUnsigned']],
 ];

@@ -64,6 +64,23 @@ describe('save migration registry integrity (#1004)', () => {
       expect(typeof SAVE_MIGRATIONS[version], `migration ${version}`).toBe('function');
     }
   });
+
+  it('#2455: migration 43 upcasts missing commandSequence to 0 and preserves valid zero or positive values', () => {
+    expect(CURRENT_SAVE_SCHEMA_VERSION).toBeGreaterThanOrEqual(43);
+    const fresh = createNewGame('rome', 'seq-migration-43', 'small');
+    expect(fresh.commandSequence).toBe(0);
+
+    const legacyV42 = JSON.parse(JSON.stringify(fresh)) as Record<string, unknown>;
+    legacyV42.saveSchemaVersion = 42;
+    delete legacyV42.commandSequence;
+
+    const migrated = migrateSaveToCurrent(legacyV42);
+    expect(migrated.saveSchemaVersion).toBe(CURRENT_SAVE_SCHEMA_VERSION);
+    expect(migrated.commandSequence).toBe(0);
+
+    const withSeq = migrateSaveToCurrent({ ...legacyV42, commandSequence: 19 });
+    expect(withSeq.commandSequence).toBe(19);
+  });
 });
 
 describe('save migrations', () => {
@@ -1657,5 +1674,38 @@ describe('migration 38 — city-state founding turn (#497)', () => {
     save.saveSchemaVersion = 37;
     const migrated = migrateSaveToCurrent(save);
     expect(Object.values(migrated.minorCivs)[0]!.foundedTurn).toBe(75);
+  });
+});
+
+describe('#2455 (M1.1) — validateCanonicalGameState boundary validation', () => {
+  it('accepts a normalized game, narrows boundary fields, and preserves valid zero/null values', async () => {
+    const { validateCanonicalGameState } = await import('@/engine/persistence/validate-canonical-state');
+    const { normalizeLoadedState } = await import('@/engine/persistence/save-state-normalization');
+    const state = createNewGame('rome', 'canonical-validate-ok', 'small');
+    const canonical = validateCanonicalGameState(normalizeLoadedState(state), { context: 'test-valid' });
+
+    expect(canonical.saveSchemaVersion).toBe(CURRENT_SAVE_SCHEMA_VERSION);
+    expect(canonical.commandSequence).toBe(0);
+    expect(canonical.winner).toBeNull();
+    expect(canonical.gameOver).toBe(false);
+    expect(canonical.playthroughId).toBe(state.playthroughId);
+    // Repeated normalization + validation is idempotent.
+    const reloaded = validateCanonicalGameState(normalizeLoadedState(structuredClone(canonical)));
+    expect(reloaded.commandSequence).toBe(0);
+    expect(reloaded.playthroughId).toBe(canonical.playthroughId);
+  });
+
+  it('rejects missing/negative commandSequence, missing playthroughId, and broken cross-record invariants', async () => {
+    const { validateCanonicalGameState, CanonicalGameStateValidationError } = await import('@/engine/persistence/validate-canonical-state');
+    const state = createNewGame('rome', 'canonical-validate-fail', 'small');
+
+    expect(() => validateCanonicalGameState({ ...state, commandSequence: -1 }))
+      .toThrow(CanonicalGameStateValidationError);
+    expect(() => validateCanonicalGameState({ ...state, playthroughId: '' }))
+      .toThrow(CanonicalGameStateValidationError);
+
+    const template = Object.values(state.units).find(u => u.owner === state.currentPlayer)!;
+    const broken = { ...state, units: { ...state.units, 'orphan-unit': { ...template, id: 'orphan-unit' } } };
+    expect(() => validateCanonicalGameState(broken)).toThrow(/unit-rosters/);
   });
 });

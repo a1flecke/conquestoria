@@ -214,4 +214,25 @@ describe('runCompletedRound', () => {
     if (!result.ok) expect(result.error).toBeInstanceOf(TypeError);
     expect(state.turn).toBe(1);
   });
+
+  it('#2455: advances commandSequence by 1 on a successful completed round and leaves it unchanged on failure', () => {
+    const state = createNewGame(undefined, 'round-command-seq', 'small');
+    expect(state.commandSequence).toBe(0);
+
+    const ok = runCompletedRound(state, new EventBus(), {
+      improvements: current => current,
+      majors: current => current,
+      world: current => ({ ...current, turn: current.turn + 1 }),
+    });
+    expect(ok.ok).toBe(true);
+    if (ok.ok) expect(ok.state.commandSequence).toBe(1);
+
+    const failed = runCompletedRound(state, new EventBus(), {
+      improvements: current => current,
+      majors: () => { throw new Error('boom'); },
+      world: current => current,
+    });
+    expect(failed.ok).toBe(false);
+    expect(failed.state.commandSequence).toBe(0);
+  });
 });

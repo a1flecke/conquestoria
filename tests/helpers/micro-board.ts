@@ -215,6 +215,7 @@ export function createMicroBoard(options: MicroBoardOptions = {}): WorkingState 
     turn: options.turn ?? 1,
     era: options.era ?? 1,
     saveSchemaVersion: CURRENT_SAVE_SCHEMA_VERSION,
+    commandSequence: 0,
     dominationIntel: {},
     // The id a real game derives from this seed, so seeded draws match one made from it.
     gameId: `game-${Math.abs(rolling31Signed(seed)) || 1}`,

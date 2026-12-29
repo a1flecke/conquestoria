@@ -21,7 +21,10 @@ import {
   withLegacyAutoSave,
   writeDiagnosticsJournal,
 } from '@/adapters/storage/save-manager';
-import { isRecord } from '@/kernel/guards';
+import {
+  decodeSaveEnvelopeText,
+  encodeSaveEnvelopeText,
+} from '@/engine/persistence/save-envelope';
 
 export type SaveFileParseResult =
   | { status: 'success'; state: GameState }
@@ -32,52 +35,21 @@ export type SaveFileImportResult =
   | { status: 'cancelled' }
   | { status: 'error'; message: string };
 
-function isGameStateShape(value: unknown): value is GameState {
-  if (
-    !isRecord(value)
-    || !Number.isFinite(value.turn)
-    || typeof value.currentPlayer !== 'string'
-    || !isRecord(value.civilizations)
-    || !isRecord(value.cities)
-    || !isRecord(value.units)
-    || !isRecord(value.map)
-  ) {
-    return false;
-  }
-  if (
-    !Number.isFinite(value.map.width)
-    || !Number.isFinite(value.map.height)
-    || typeof value.map.wrapsHorizontally !== 'boolean'
-    || !isRecord(value.map.tiles)
-  ) {
-    return false;
-  }
-  return isRecord(value.civilizations[value.currentPlayer]);
-}
-
 export function serializeSaveFile(state: GameState): string {
-  // #1071: compact JSON, not 2-space pretty-printed. The indentation inflated the
-  // canonical save/export payload ~1.8x (e1 5.22 MB -> 2.91 MB, e2 7.78 MB ->
-  // 4.30 MB on the crowded fixture) for no functional reason -- `parseSaveFile`
-  // uses `JSON.parse`, which accepts either form, so old pretty-printed exports
-  // still import. The trailing newline is kept.
-  return `${JSON.stringify(state)}\n`;
+  // #1071 + #2455 (M1.1): compact JSON inside a versioned, checksummed SaveEnvelope
+  // with a trailing newline. `parseSaveFile` accepts both enveloped and legacy bare saves.
+  return encodeSaveEnvelopeText(state);
 }
 
 export function parseSaveFile(raw: string): SaveFileParseResult {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    return { status: 'error', message: 'Invalid save file: JSON could not be parsed.' };
+  const decoded = decodeSaveEnvelopeText(raw);
+  if (!decoded.ok) {
+    return { status: 'error', message: decoded.message };
   }
 
-  if (!isGameStateShape(parsed)) {
-    return { status: 'error', message: 'Invalid save file: missing required game state fields.' };
-  }
-
-  // Unsanitized: `src/application/save-repository.ts` cleans an imported file before anything draws it.
-  return { status: 'success', state: parsed };
+  // Unsanitized: `src/application/save-repository.ts` cleans, migrates, and validates
+  // an imported file before anything draws it.
+  return { status: 'success', state: decoded.payload };
 }
 
 export async function importSaveFromFile(adapter: SaveFileAdapter): Promise<SaveFileImportResult> {

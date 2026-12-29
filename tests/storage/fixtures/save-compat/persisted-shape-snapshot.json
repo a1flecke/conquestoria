@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 42,
+  "schemaVersion": 43,
   "paths": [
     "autonomyByCiv",
     "autonomyByCiv.*.detections",
@@ -1048,6 +1048,7 @@
     "civilizations.*.visibility.*.9,7",
     "civilizations.*.visibility.*.9,8",
     "civilizations.*.visibility.*.9,9",
+    "commandSequence",
     "commercePermissions",
     "commercePermissions.resourceExportGrants",
     "commercePermissions.routeAllowances",
