@@ -3,7 +3,7 @@ import { draftOf } from '@/kernel/immutability';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
-import { updateAndRefreshVisibility } from '@/systems/civ-vision-refresh';
+import { createUnitVisionBonus, updateAndRefreshVisibility } from '@/systems/civ-vision-refresh';
 import { createLastSeenTilePresentation, isTrustedObservedLastSeenTile } from '@/domain/visibility/last-seen.queries';
 import {
   reconstructLastSeenFromMap,
@@ -11,16 +11,27 @@ import {
   rememberTilesLearnedSecondHand,
   seeTilesWithOtherEyes,
 } from '@/domain/visibility/last-seen.commands';
+import {
+  applyReconReveals,
+  getCivCityVisionBonus,
+  withCivilizationContactsFromVisibility,
+  withVisionMoveDiagnostics,
+} from '@/domain/visibility';
+import { processWonderDiscovery } from '@/domain/wonders';
+import { processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
+import { EventBus } from '@/kernel/event-bus';
 import { createUnit } from '@/systems/unit-lifecycle';
 import {
   createEspionageCivState,
   createSpyFromUnit,
   setDisguise,
 } from '@/systems/espionage-system';
-import { hexKey } from '@/kernel/hex-utils';
+import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { updateVisibility } from '@/domain/visibility/sight.commands';
-import { getOwnedUnits } from '@/domain/civs/unit-ownership.queries';
-import type { GameState } from '@/core/types';
+import { getFreeStandingOwnedUnits, getOwnedUnits, withMajorCiv } from '@/domain/civs';
+import { executeUnitMove } from '@/systems/unit-movement-system';
+import type { GameState, HexCoord, Unit } from '@/core/types';
+import { buildCrowdedGame } from '../../perf/fixtures/crowded-state';
 import { owned } from '../../helpers/owned-state';
 
 describe('last-seen-presentation', () => {
@@ -515,5 +526,421 @@ describe('seeTilesWithOtherEyes', () => {
   it('leaves state untouched for a civ with no map', () => {
     const state = createNewGame(undefined, 'other-eyes-none', 'small');
     expect(seeTilesWithOtherEyes(state, 'nobody', [{ q: 0, r: 0 }])).toBe(state);
+  });
+});
+
+describe('#2450 incremental move visibility and last-seen reuse', () => {
+  interface RecordedEvent {
+    event: string;
+    payload: unknown;
+  }
+
+  function createEventRecorder(): { bus: EventBus; events: RecordedEvent[] } {
+    const bus = new EventBus();
+    const events: RecordedEvent[] = [];
+    for (const name of [
+      'unit:move',
+      'fog:revealed',
+      'civilization:first-contact',
+      'wonder:discovered',
+      'village:visited',
+    ] as const) {
+      bus.on(name, (payload: unknown) => {
+        events.push({ event: name, payload });
+      });
+    }
+    return { bus, events };
+  }
+
+  function runFullReferenceMove(
+    preMoveState: GameState,
+    unitId: string,
+    to: HexCoord,
+    civId: string,
+  ): {
+    result: ReturnType<typeof executeUnitMove>;
+    events: RecordedEvent[];
+    fullVisibility: GameState['civilizations'][string]['visibility'];
+  } {
+    return withVisionMoveDiagnostics(() => {
+      const isolated = structuredClone(preMoveState);
+      const { bus, events } = createEventRecorder();
+      const result = executeUnitMove(isolated, unitId, to, { actor: 'player', civId, bus });
+      if (!result.ok) {
+        return { result, events, fullVisibility: isolated.civilizations[civId]!.visibility };
+      }
+
+      const postMove = result.state;
+      const civ = postMove.civilizations[civId]!;
+      const cityPositions = civ.cities
+        .map(id => postMove.cities[id]?.position)
+        .filter((pos): pos is HexCoord => pos !== undefined);
+      const plainPreVis = structuredClone(preMoveState.civilizations[civId]!.visibility);
+      const fullUpdate = updateVisibility(
+        plainPreVis,
+        getFreeStandingOwnedUnits(postMove, civId),
+        postMove.map,
+        cityPositions,
+        createUnitVisionBonus(postMove, civId),
+        getCivCityVisionBonus(postMove, civId),
+      );
+      let referenceState = withMajorCiv(postMove, civId, current => ({
+        ...current,
+        visibility: fullUpdate.visibility,
+      }));
+      referenceState = refreshLastSeenPresentationsForCiv(referenceState, civId);
+      const synced = withCivilizationContactsFromVisibility(referenceState, civId);
+      referenceState = synced.state;
+      for (const coord of fullUpdate.newlyRevealed) {
+        const tile = referenceState.map.tiles[hexKey(coord)];
+        if (tile?.wonder) {
+          const rewarded = workingStateOf(referenceState);
+          processWonderDiscovery(rewarded, civId, tile.wonder);
+          referenceState = rewarded;
+        }
+      }
+
+      return {
+        result,
+        events,
+        fullVisibility: referenceState.civilizations[civId]!.visibility,
+      };
+    }).result;
+  }
+
+  function moveAndAssertParity(
+    state: GameState,
+    unitId: string,
+    to: HexCoord,
+    civId = 'player',
+  ): GameState {
+    const reference = runFullReferenceMove(state, unitId, to, civId);
+    const { bus, events } = createEventRecorder();
+    const actual = executeUnitMove(state, unitId, to, { actor: 'player', civId, bus });
+
+    expect(actual.ok).toBe(true);
+    expect(reference.result.ok).toBe(true);
+    if (!actual.ok || !reference.result.ok) {
+      throw new Error('Expected both actual and reference moves to succeed');
+    }
+
+    const actualVis = actual.state.civilizations[civId]!.visibility;
+    const refVis = reference.result.state.civilizations[civId]!.visibility;
+
+    expect(Object.keys(actualVis.tiles)).toEqual(Object.keys(refVis.tiles));
+    expect(actualVis.tiles).toEqual(refVis.tiles);
+    expect(Object.keys(actualVis.lastSeen ?? {})).toEqual(Object.keys(refVis.lastSeen ?? {}));
+    expect(actualVis.lastSeen).toEqual(refVis.lastSeen);
+    expect(actualVis.tiles).toEqual(reference.fullVisibility.tiles);
+    expect(actualVis.lastSeen).toEqual(reference.fullVisibility.lastSeen);
+    expect(actual.revealedTiles).toEqual(reference.result.revealedTiles);
+    expect(actual.discoveredWonders).toEqual(reference.result.discoveredWonders);
+    expect(actual.state.civilizations[civId]!.knownCivilizations)
+      .toEqual(reference.result.state.civilizations[civId]!.knownCivilizations);
+    expect(events).toEqual(reference.events);
+
+    return actual.state;
+  }
+
+  function makeFlatGrasslandState(
+    width: number,
+    height: number,
+    wrapsHorizontally: boolean,
+    seed: string,
+  ): GameState {
+    const state = createNewGame(undefined, seed, 'small');
+    const draft = workingStateOf(state);
+    const tiles: Record<string, GameState['map']['tiles'][string]> = {};
+    for (let q = 0; q < width; q++) {
+      for (let r = 0; r < height; r++) {
+        tiles[hexKey({ q, r })] = {
+          coord: { q, r },
+          terrain: 'grassland',
+          elevation: 'lowland',
+          resource: null,
+          improvement: 'none',
+          improvementTurnsLeft: 0,
+          owner: null,
+          hasRiver: false,
+          wonder: null,
+        };
+      }
+    }
+    draft.map = { width, height, wrapsHorizontally, tiles, rivers: [] };
+    draft.units = {};
+    draft.cities = {};
+    draft.tribalVillages = {};
+    draft.barbarianCamps = {};
+    for (const civId of Object.keys(draft.civilizations)) {
+      const civ = owned(draft.civilizations, civId);
+      civ.units = [];
+      civ.cities = [];
+      civ.knownCivilizations = [];
+      civ.visibility = { tiles: {}, lastSeen: {} };
+    }
+    return draft;
+  }
+
+  function addUnit(
+    state: GameState,
+    civId: string,
+    type: Unit['type'],
+    position: HexCoord,
+    id: string,
+    extra: Partial<Unit> = {},
+  ): GameState {
+    const draft = workingStateOf(state);
+    const unit = createUnit(type, civId, position, draft.idCounters);
+    unit.id = id;
+    unit.movementPointsLeft = 10;
+    Object.assign(unit, extra);
+    draft.units[id] = unit;
+    if (draft.civilizations[civId]) {
+      owned(draft.civilizations, civId).units.push(id);
+    }
+    return draft;
+  }
+
+  it('matches full recomputation across overlapping sight, entering and leaving fog, and re-entry', () => {
+    let state = makeFlatGrasslandState(16, 12, false, 'vision-overlap');
+    state = addUnit(state, 'player', 'scout', { q: 5, r: 5 }, 'scout-a');
+    state = addUnit(state, 'player', 'scout', { q: 6, r: 5 }, 'scout-b');
+    state = updateAndRefreshVisibility(state, 'player');
+
+    const { result: finalState, diagnostics } = withVisionMoveDiagnostics(() => {
+      let current = state;
+      current = moveAndAssertParity(current, 'scout-a', { q: 4, r: 5 });
+      current = moveAndAssertParity(current, 'scout-a', { q: 3, r: 5 });
+      current = moveAndAssertParity(current, 'scout-b', { q: 7, r: 5 });
+      current = moveAndAssertParity(current, 'scout-b', { q: 8, r: 5 });
+      current = moveAndAssertParity(current, 'scout-a', { q: 4, r: 5 });
+      current = moveAndAssertParity(current, 'scout-a', { q: 5, r: 5 });
+      return current;
+    });
+
+    expect(finalState.units['scout-a']?.position).toEqual({ q: 5, r: 5 });
+    expect(diagnostics.moves).toBe(6);
+    expect(diagnostics.incrementalSightHits).toBe(6);
+    expect(diagnostics.incrementalLastSeenHits).toBe(6);
+    expect(diagnostics.sightSourcesVisited).toBe(6);
+  });
+
+  it('matches full recomputation across horizontal wrapping seams, including tiny maps', () => {
+    let state = makeFlatGrasslandState(6, 6, true, 'vision-wrap');
+    state = addUnit(state, 'player', 'scout', { q: 0, r: 2 }, 'wrap-scout');
+    state = addUnit(state, 'player', 'warrior', { q: 3, r: 2 }, 'anchor');
+    state = updateAndRefreshVisibility(state, 'player');
+
+    const { diagnostics } = withVisionMoveDiagnostics(() => {
+      let current = state;
+      current = moveAndAssertParity(current, 'wrap-scout', { q: 5, r: 2 });
+      current = moveAndAssertParity(current, 'wrap-scout', { q: 4, r: 2 });
+      current = moveAndAssertParity(current, 'wrap-scout', { q: 5, r: 2 });
+      current = moveAndAssertParity(current, 'wrap-scout', { q: 0, r: 2 });
+      return current;
+    });
+
+    expect(diagnostics.incrementalSightHits).toBe(4);
+    expect(diagnostics.incrementalLastSeenHits).toBe(4);
+  });
+
+  it('preserves parity for naval transport cargo and carrier-based aircraft', () => {
+    let state = makeFlatGrasslandState(14, 10, false, 'vision-cargo-carrier');
+    const draft = workingStateOf(state);
+    const coastTiles: Record<string, GameState['map']['tiles'][string]> = {};
+    for (const [key, tile] of Object.entries(draft.map.tiles)) {
+      coastTiles[key] = { ...tile, terrain: 'coast' };
+    }
+    draft.map = { ...draft.map, tiles: coastTiles };
+    owned(owned(draft.civilizations, 'player'), 'techState').completed.push('navigation', 'astronomy');
+    state = draft;
+    state = addUnit(state, 'player', 'transport', { q: 4, r: 4 }, 'ship-1', { cargoUnitIds: ['cargo-1'] });
+    state = addUnit(state, 'player', 'warrior', { q: 4, r: 4 }, 'cargo-1', { transportId: 'ship-1' });
+    state = addUnit(state, 'player', 'carrier', { q: 6, r: 4 }, 'carrier-1');
+    state = addUnit(state, 'player', 'biplane', { q: 6, r: 4 }, 'plane-1', {
+      airBase: { kind: 'carrier', unitId: 'carrier-1' },
+    });
+    state = updateAndRefreshVisibility(state, 'player');
+
+    const { result: finalState, diagnostics } = withVisionMoveDiagnostics(() => {
+      let current = state;
+      current = moveAndAssertParity(current, 'ship-1', { q: 3, r: 4 });
+      current = moveAndAssertParity(current, 'carrier-1', { q: 7, r: 4 });
+      current = moveAndAssertParity(current, 'carrier-1', { q: 8, r: 4 });
+      return current;
+    });
+
+    expect(finalState.units['cargo-1']?.position).toEqual({ q: 3, r: 4 });
+    expect(finalState.units['plane-1']?.position).toEqual({ q: 8, r: 4 });
+    expect(diagnostics.incrementalSightHits).toBe(3);
+    expect(diagnostics.incrementalLastSeenHits).toBe(3);
+  });
+
+  it('updates already-visible tiles when unit moves reveal or re-conceal forest, submarine, and spy units', () => {
+    let state = makeFlatGrasslandState(16, 12, false, 'vision-concealment');
+    const draft = workingStateOf(state);
+    const updatedTiles: Record<string, GameState['map']['tiles'][string]> = { ...draft.map.tiles };
+    updatedTiles['6,5'] = { ...fixtureValue(updatedTiles['6,5']), terrain: 'forest' };
+    for (let q = 8; q <= 13; q++) {
+      for (let r = 3; r <= 7; r++) {
+        const key = hexKey({ q, r });
+        updatedTiles[key] = { ...fixtureValue(updatedTiles[key]), terrain: 'ocean' };
+      }
+    }
+    draft.map = { ...draft.map, tiles: updatedTiles };
+    owned(draft.civilizations, 'ai-1').civType = 'lothlorien';
+    state = draft;
+
+    state = addUnit(state, 'player', 'scout', { q: 4, r: 5 }, 'anchor-land');
+    state = addUnit(state, 'player', 'warrior', { q: 4, r: 6 }, 'land-detector');
+    state = addUnit(state, 'ai-1', 'warrior', { q: 6, r: 5 }, 'forest-hidden');
+
+    state = addUnit(state, 'ai-1', 'spy_scout', { q: 5, r: 4 }, 'enemy-spy');
+    const spyCreated = createSpyFromUnit(createEspionageCivState(), 'enemy-spy', 'ai-1', 'spy_scout', 'vision-concealment');
+    const spyDraft = workingStateOf(state);
+    spyDraft.espionage = { 'ai-1': setDisguise(spyCreated.state, 'enemy-spy', 'barbarian') };
+    state = spyDraft;
+    state = addUnit(state, 'player', 'spy_scout', { q: 2, r: 4 }, 'friendly-spy');
+
+    state = addUnit(state, 'player', 'scout', { q: 8, r: 5 }, 'coast-watcher');
+    state = addUnit(state, 'player', 'destroyer', { q: 12, r: 5 }, 'asw-ship');
+    state = addUnit(state, 'ai-1', 'submarine', { q: 9, r: 5 }, 'enemy-sub');
+
+    state = updateAndRefreshVisibility(state, 'player');
+
+    const { diagnostics } = withVisionMoveDiagnostics(() => {
+      let current = state;
+      current = moveAndAssertParity(current, 'land-detector', { q: 5, r: 5 });
+      expect(current.civilizations.player!.visibility.lastSeen?.['6,5']?.units?.some(u => u.id === 'forest-hidden')).toBe(true);
+      current = moveAndAssertParity(current, 'land-detector', { q: 4, r: 6 });
+      expect(current.civilizations.player!.visibility.lastSeen?.['6,5']?.units).toBeUndefined();
+
+      current = moveAndAssertParity(current, 'friendly-spy', { q: 4, r: 4 });
+      expect(current.civilizations.player!.visibility.lastSeen?.['5,4']?.units).toContainEqual(
+        expect.objectContaining({ id: 'enemy-spy', type: 'spy_scout', owner: 'ai-1' }),
+      );
+      current = moveAndAssertParity(current, 'friendly-spy', { q: 1, r: 4 });
+      expect(current.civilizations.player!.visibility.lastSeen?.['5,4']?.units).toContainEqual(
+        expect.objectContaining({ id: 'enemy-spy', type: 'warrior', owner: 'barbarian' }),
+      );
+
+      current = moveAndAssertParity(current, 'asw-ship', { q: 10, r: 5 });
+      expect(current.civilizations.player!.visibility.lastSeen?.['9,5']?.units?.some(u => u.id === 'enemy-sub')).toBe(true);
+      current = moveAndAssertParity(current, 'asw-ship', { q: 13, r: 5 });
+      expect(current.civilizations.player!.visibility.lastSeen?.['9,5']?.units).toBeUndefined();
+      return current;
+    });
+
+    expect(diagnostics.incrementalSightHits).toBe(6);
+    expect(diagnostics.incrementalLastSeenHits).toBe(6);
+  });
+
+  it('matches full recomputation with coastal city bonus, tech vision bonus, contact, and wonder discovery', () => {
+    let state = makeFlatGrasslandState(16, 12, false, 'vision-bonus-contact-wonder');
+    const draft = workingStateOf(state);
+    owned(draft.civilizations, 'player').civType = 'england';
+    owned(owned(draft.civilizations, 'player'), 'techState').completed.push('optics');
+    draft.map = {
+      ...draft.map,
+      tiles: {
+        ...draft.map.tiles,
+        '2,2': { ...fixtureValue(draft.map.tiles['2,2']), terrain: 'coast' },
+        '10,5': { ...fixtureValue(draft.map.tiles['10,5']), wonder: 'grand_canyon' },
+      },
+    };
+    draft.cities['city-1'] = {
+      id: 'city-1',
+      name: 'London',
+      owner: 'player',
+      position: { q: 3, r: 2 },
+      population: 3,
+      buildings: [],
+      productionQueue: [],
+      productionProgress: 0,
+      food: 0,
+      foodNeeded: 10,
+      workedTiles: [],
+      ownedTiles: [{ q: 3, r: 2 }],
+      focus: 'balanced',
+      maturity: 'outpost',
+      unrestLevel: 0,
+      unrestTurns: 0,
+      spyUnrestBonus: 0,
+    };
+    owned(draft.civilizations, 'player').cities.push('city-1');
+    state = draft;
+
+    state = addUnit(state, 'player', 'scout', { q: 5, r: 5 }, 'explorer');
+    state = addUnit(state, 'ai-1', 'warrior', { q: 11, r: 5 }, 'foreign-unit');
+    state = updateAndRefreshVisibility(state, 'player');
+
+    let current = state;
+    current = moveAndAssertParity(current, 'explorer', { q: 6, r: 5 });
+    current = moveAndAssertParity(current, 'explorer', { q: 7, r: 5 });
+    current = moveAndAssertParity(current, 'explorer', { q: 8, r: 5 });
+
+    expect(current.civilizations.player!.knownCivilizations).toContain('ai-1');
+    expect(current.discoveredWonders?.grand_canyon).toBe('player');
+  });
+
+  it('falls back cleanly after recon overlays and stays pure across branching lookahead moves', () => {
+    let state = makeFlatGrasslandState(14, 10, false, 'vision-fallback-branch');
+    state = addUnit(state, 'player', 'scout', { q: 5, r: 5 }, 'branch-scout');
+    state = updateAndRefreshVisibility(state, 'player');
+
+    const branchA = moveAndAssertParity(state, 'branch-scout', { q: 6, r: 5 });
+    const branchB = moveAndAssertParity(state, 'branch-scout', { q: 4, r: 5 });
+    expect(branchA.units['branch-scout']?.position).toEqual({ q: 6, r: 5 });
+    expect(branchB.units['branch-scout']?.position).toEqual({ q: 4, r: 5 });
+
+    const withReconDraft = workingStateOf(branchA);
+    withReconDraft.reconReveals = [{
+      ownerCivId: 'player',
+      center: { q: 12, r: 8 },
+      range: 1,
+      expiresAtTurn: withReconDraft.turn,
+    }];
+    const withRecon = applyReconReveals(withReconDraft, 'player');
+    const { diagnostics } = withVisionMoveDiagnostics(() => moveAndAssertParity(withRecon, 'branch-scout', { q: 7, r: 5 }));
+    expect(diagnostics.fullSightFallbacks).toBe(1);
+  });
+
+  it('reduces sight sources and last-seen work per move on the crowded AI round fixture', () => {
+    const crowded = buildCrowdedGame({ entityScale: 1 });
+    const { result, diagnostics } = withVisionMoveDiagnostics(() =>
+      processNonHumanMajorRound(crowded, new EventBus()),
+    );
+
+    expect(result.planningErrors).toEqual([]);
+    expect(diagnostics.moves).toBeGreaterThan(10);
+    expect(diagnostics.incrementalSightHits).toBeGreaterThan(0);
+    expect(diagnostics.incrementalLastSeenHits).toBeGreaterThan(0);
+    expect(diagnostics.sightSourcesVisited / diagnostics.moves).toBeLessThan(8);
+  }, 60_000);
+
+  it('handles multi-step movement on a real generated map with full parity', () => {
+    let state: GameState = createNewGame(undefined, 'vision-real-map-parity', 'small');
+    const playerUnits = getFreeStandingOwnedUnits(state, 'player');
+    const mover = playerUnits[0]!;
+    state = updateAndRefreshVisibility(state, 'player');
+
+    let current: GameState = state;
+    for (let step = 0; step < 3; step++) {
+      const live = current.units[mover.id]!;
+      const draft = workingStateOf(current);
+      owned(draft.units, mover.id).movementPointsLeft = 6;
+      current = draft;
+      const neighbors = mapNeighbors(current.map, live.position);
+      let moved = false;
+      for (const nextCoord of neighbors) {
+        const probe = executeUnitMove(current, mover.id, nextCoord, { actor: 'player', civId: 'player' });
+        if (probe.ok) {
+          current = moveAndAssertParity(current, mover.id, nextCoord, 'player');
+          moved = true;
+          break;
+        }
+      }
+      if (!moved) break;
+    }
   });
 });

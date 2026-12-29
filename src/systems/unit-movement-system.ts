@@ -8,7 +8,9 @@ import {
   buildMovePresentationByViewer,
   getCivCityVisionBonus,
   refreshLastSeenPresentationsForCiv,
+  refreshLastSeenPresentationsForUnitMove,
   updateVisibility,
+  updateVisibilityForUnitMove,
   withCivilizationContactsFromVisibility,
 } from '@/domain/visibility';
 import { createUnitVisionBonus } from '@/systems/civ-vision-refresh';
@@ -85,6 +87,12 @@ export function abandonWorkerTask(state: GameState, unitId: string): GameState {
     ? { ...tile, roadTurnsLeft: 0 }
     : { ...tile, improvement: 'none', improvementTurnsLeft: 0 };
   return { ...state, units, map: { ...state.map, tiles: { ...state.map.tiles, [key]: cleared } } };
+}
+
+function getCustomCivilizationsRef(
+  stateLike: { readonly settings?: { readonly customCivilizations?: GameState['settings']['customCivilizations'] } },
+): GameState['settings']['customCivilizations'] {
+  return stateLike.settings?.customCivilizations;
 }
 
 function getCivCityPositions(state: GameState, civId: string): HexCoord[] {
@@ -207,6 +215,13 @@ export interface PostStepVisibilityResult {
   readonly discoveredWonders: WonderDiscoveryResult[];
 }
 
+interface PostStepMoveReuse {
+  readonly preMoveState: GameState;
+  readonly unitId: string;
+  readonly from: HexCoord;
+  readonly to: HexCoord;
+}
+
 /**
  * Single shared post-step visibility, last-seen, contact, wonder discovery, and tech-reward
  * settlement helper (#2461 M2.2, coordinated with #2450). Called once per committed major-civ
@@ -217,22 +232,62 @@ export function applyPostStepVisibilityAndDiscovery(
   civId: string,
   bus?: EventBus,
   techsBeforeRewards?: readonly string[],
+  moveReuse?: PostStepMoveReuse,
 ): PostStepVisibilityResult {
   let nextState = state;
   const baselineTechs = techsBeforeRewards ?? [...(nextState.civilizations[civId]?.techState.completed ?? [])];
-  const visibilityResult = updateVisibility(
-    requireMajorCiv(nextState.civilizations, civId, 'applyPostStepVisibilityAndDiscovery').visibility,
-    getFreeStandingOwnedUnits(nextState, civId),
-    nextState.map,
-    getCivCityPositions(nextState, civId),
-    createUnitVisionBonus(nextState, civId),
-    getCivCityVisionBonus(nextState, civId),
-  );
+  const civForVision = requireMajorCiv(nextState.civilizations, civId, 'applyPostStepVisibilityAndDiscovery');
+  const movedForVision = moveReuse ? nextState.units[moveReuse.unitId] : undefined;
+  const visibilityResult = moveReuse && movedForVision
+    ? updateVisibilityForUnitMove(
+        civForVision.visibility,
+        movedForVision,
+        () => getFreeStandingOwnedUnits(nextState, civId),
+        nextState.map,
+        () => getCivCityPositions(nextState, civId),
+        createUnitVisionBonus(nextState, civId),
+        getCivCityVisionBonus(nextState, civId),
+        {
+          civId,
+          movedUnitId: moveReuse.unitId,
+          preMoveUnitsRef: moveReuse.preMoveState.units,
+          postMoveUnitsRef: nextState.units,
+          citiesRef: nextState.cities,
+          civCitiesRef: civForVision.cities,
+          completedTechsRef: civForVision.techState.completed,
+          builtNationalProjectsRef: nextState.builtNationalProjects,
+          era: nextState.era,
+          turn: nextState.turn,
+          autonomyForCivRef: nextState.autonomyByCiv?.[civId],
+          lunarGatewayOwner: nextState.completedLegendaryWonders?.['lunar-gateway']?.ownerId,
+          civType: civForVision.civType,
+          customCivilizationsRef: getCustomCivilizationsRef(nextState),
+          isEliminated: Boolean(civForVision.isEliminated),
+        },
+      )
+    : updateVisibility(
+        civForVision.visibility,
+        getFreeStandingOwnedUnits(nextState, civId),
+        nextState.map,
+        getCivCityPositions(nextState, civId),
+        createUnitVisionBonus(nextState, civId),
+        getCivCityVisionBonus(nextState, civId),
+      );
   nextState = withMajorCiv(nextState, civId, current => ({
     ...current,
     visibility: visibilityResult.visibility,
   }));
-  nextState = refreshLastSeenPresentationsForCiv(nextState, civId, visibilityResult);
+  nextState = moveReuse
+    ? refreshLastSeenPresentationsForUnitMove(
+        moveReuse.preMoveState,
+        nextState,
+        civId,
+        moveReuse.unitId,
+        moveReuse.from,
+        moveReuse.to,
+        visibilityResult,
+      )
+    : refreshLastSeenPresentationsForCiv(nextState, civId, visibilityResult);
   const revealedTiles = visibilityResult.newlyRevealed;
   const synced = withCivilizationContactsFromVisibility(nextState, civId);
   nextState = synced.state;
@@ -370,7 +425,13 @@ export function executeValidatedUnitMove(
     });
   }
 
-  const sight = applyPostStepVisibilityAndDiscovery(nextState, options.civId, options.bus, techsBeforeRewards);
+  const sight = applyPostStepVisibilityAndDiscovery(
+    nextState,
+    options.civId,
+    options.bus,
+    techsBeforeRewards,
+    !villageOutcome ? { preMoveState: state, unitId, from, to: actualTo } : undefined,
+  );
   nextState = sight.state;
   const { revealedTiles, discoveredWonders } = sight;
   assertPostMoveInvariants(nextState, unitId, actualTo, wasInOwnerRoster);
