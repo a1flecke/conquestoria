@@ -386,4 +386,39 @@ describe('turn handoff', () => {
     expect(onRetry).toHaveBeenCalledTimes(2);
     expect(retry.disabled).toBe(true);
   });
+
+  it('deduplicates across containers and ignores retained clicks and late updates after external DOM detachment', () => {
+    const { state, layer } = makeFixture();
+    const onReady = vi.fn();
+    const otherLayer = document.createElement('div');
+    document.body.appendChild(otherLayer);
+
+    const first = showTurnHandoff(layer, state, 'player-2', 'Bob', {
+      initiallyReady: true,
+      onReady,
+    });
+    const staleConfirm = document.querySelector<HTMLButtonElement>('#handoff-confirm')!;
+    const second = showTurnHandoff(otherLayer, state, 'player-1', 'Alice', {
+      initiallyReady: true,
+      onReady,
+    });
+
+    expect(document.querySelectorAll('#turn-handoff')).toHaveLength(1);
+    staleConfirm.click();
+    expect(onReady).not.toHaveBeenCalled();
+
+    const activePanel = document.querySelector<HTMLElement>('#turn-handoff')!;
+    const confirmBtn = activePanel.querySelector<HTMLButtonElement>('#handoff-confirm')!;
+    confirmBtn.click();
+    const startBtn = activePanel.querySelector<HTMLButtonElement>('#handoff-start')!;
+
+    // Detach directly without calling controller.remove().
+    activePanel.remove();
+    startBtn.click();
+    second.setError('late error', { onRetry: vi.fn(), onReturnToSaves: vi.fn() });
+
+    expect(onReady).not.toHaveBeenCalled();
+    expect(activePanel.querySelector('[data-action="retry-handoff"]')).toBeNull();
+    first.remove();
+  });
 });

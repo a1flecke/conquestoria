@@ -20,8 +20,8 @@ export async function createSavePanel(
   mode: 'start' | 'save' = 'start',
 ): Promise<void> {
   const mountGeneration = ++savePanelMountGeneration;
-  const existing = document.getElementById('save-panel');
-  if (existing) existing.remove();
+  container.querySelector('#save-panel')?.remove();
+  document.getElementById('save-panel')?.remove();
 
   const panel = document.createElement('div');
   panel.id = 'save-panel';
@@ -38,8 +38,16 @@ export async function createSavePanel(
   if (mountGeneration !== savePanelMountGeneration) return;
   const hasAuto = await storage.hasAutoSave();
   if (mountGeneration !== savePanelMountGeneration) return;
+  container.querySelector('#save-panel')?.remove();
   document.getElementById('save-panel')?.remove();
   let activeGameId: string | null = null;
+  let wasConnected = false;
+  const isPanelMounted = (): boolean => (wasConnected ? panel.isConnected : container.contains(panel));
+  // At most one storage write at a time (#1992): saving and deleting are one state, never two flags that could both
+  // be set. Declared above search and start actions so search/New Game/Continue/Import respect an in-flight delete/save.
+  let mutation: SavePanelMutation = { kind: 'idle' };
+  type StartActionState = 'idle' | 'starting';
+  let startActionState: StartActionState = 'idle';
 
   const root = appendElement(panel, 'div', 'max-width:400px;margin:0 auto;');
   appendText(root, 'h1', 'Conquestoria', 'text-align:center;color:#e8c170;font-size:22px;margin-bottom:4px;');
@@ -102,6 +110,7 @@ export async function createSavePanel(
     const clearBtn = createGameButton('Clear search', 'secondary');
     clearBtn.dataset.saveClearSearch = 'true';
     clearBtn.addEventListener('click', () => {
+      if (!isPanelMounted() || mutation.kind !== 'idle' || startActionState !== 'idle') return;
       searchQuery = '';
       searchInput.value = '';
       if (mode === 'save') renderSaveMode();
@@ -183,6 +192,7 @@ export async function createSavePanel(
   };
 
   searchInput.addEventListener('input', () => {
+    if (!isPanelMounted() || mutation.kind !== 'idle' || startActionState !== 'idle') return;
     searchQuery = searchInput.value;
     if (mode === 'save') renderSaveMode();
     else renderEpicList(epics);
@@ -198,19 +208,14 @@ export async function createSavePanel(
     initialFocus: panel.querySelector<HTMLElement>(mode === 'save' ? '#new-slot-name' : '#btn-new-game') ?? undefined,
   });
   container.appendChild(panel);
+  wasConnected = panel.isConnected;
   const status = panel.querySelector('#save-panel-status');
   const setStatus = (message: string): void => {
     if (status) {
       status.textContent = message;
     }
   };
-  // At most one storage write at a time (#1992): saving and deleting are one state, never two flags that could both
-  // be set. Declared above start actions so New Game / Continue / Import also respect an in-flight delete/save.
-  let mutation: SavePanelMutation = { kind: 'idle' };
 
-  const isPanelMounted = (): boolean => panel.isConnected;
-  type StartActionState = 'idle' | 'starting';
-  let startActionState: StartActionState = 'idle';
   const runStartAction = async (
     invoker: HTMLButtonElement,
     action: () => Promise<void> | void,
@@ -272,7 +277,7 @@ export async function createSavePanel(
   let newSlotTarget: { id: string; fallbackName: string } | null = null;
 
   const runSave = async (invoker: HTMLButtonElement, slotId: string, name: string): Promise<void> => {
-    if (!saveAction || mutation.kind !== 'idle') return;
+    if (!isPanelMounted() || !saveAction || mutation.kind !== 'idle') return;
     lastSaveInvoker = invoker;
     mutation = { kind: 'saving' };
     let saved = false;
@@ -281,10 +286,11 @@ export async function createSavePanel(
     } finally {
       mutation = { kind: 'idle' };
     }
-    if (saved && panel.isConnected) panel.remove();
+    if (saved && isPanelMounted()) panel.remove();
   };
 
   panel.querySelector<HTMLButtonElement>('#btn-save-new')?.addEventListener('click', event => {
+    if (!isPanelMounted()) return;
     const invoker = event.currentTarget as HTMLButtonElement;
     const input = panel.querySelector<HTMLInputElement>('#new-slot-name');
     newSlotTarget ??= { id: `slot-${Date.now()}`, fallbackName: `Save ${Date.now()}` };
@@ -293,7 +299,7 @@ export async function createSavePanel(
   });
 
   panel.querySelector<HTMLButtonElement>('[data-role="cancel-save"]')?.addEventListener('click', () => {
-    if (mutation.kind === 'saving') return;
+    if (!isPanelMounted() || mutation.kind === 'saving') return;
     panel.remove();
   });
 
@@ -302,13 +308,13 @@ export async function createSavePanel(
   let exportSaveState: ExportSaveState = 'idle';
   const exportBtn = panel.querySelector<HTMLButtonElement>('#btn-export-save');
   exportBtn?.addEventListener('click', () => {
-    if (exportSaveState !== 'idle') return;
+    if (!isPanelMounted() || exportSaveState !== 'idle') return;
     exportSaveState = 'exporting';
     exportBtn.disabled = true;
     setStatus('');
     void storage.exportMostRecentAutoSaveToFile()
       .then(result => {
-        if (!panel.isConnected) return;
+        if (!isPanelMounted()) return;
         if (result.status === 'error') {
           reportHandledFailure(new Error(result.message), 'save-panel:export-save', 'save-failure');
           setStatus(result.message);
@@ -316,7 +322,7 @@ export async function createSavePanel(
       })
       .catch(error => {
         reportHandledFailure(error, 'save-panel:export-save', 'save-failure');
-        if (panel.isConnected) setStatus('Could not export save.');
+        if (isPanelMounted()) setStatus('Could not export save.');
       })
       .finally(() => {
         exportSaveState = 'idle';
@@ -329,7 +335,7 @@ export async function createSavePanel(
     const invoker = event.currentTarget as HTMLButtonElement;
     void runStartAction(invoker, async () => {
       const result = await storage.importSaveFromFile();
-      if (!panel.isConnected) return;
+      if (!isPanelMounted()) return;
       if (result.status === 'cancelled') {
         return;
       }
@@ -427,7 +433,7 @@ export async function createSavePanel(
   };
 
   panel.addEventListener('keydown', event => {
-    if (event.key !== 'Escape') return;
+    if (!isPanelMounted() || event.key !== 'Escape') return;
     const region = panel.querySelector<HTMLElement>('[data-role="delete-confirm"]');
     if (!region) return;
     event.preventDefault();
@@ -436,6 +442,7 @@ export async function createSavePanel(
   });
 
   const handlePanelClick = async (event: Event): Promise<void> => {
+    if (!isPanelMounted()) return;
     const target = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>('button[data-role]');
     if (!target) return;
 

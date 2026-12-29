@@ -65,8 +65,10 @@ export function showTurnHandoff(
   options: TurnHandoffOptions,
 ): TurnHandoffController {
   activeHandoffController?.remove();
+  document.getElementById('turn-handoff')?.remove();
 
   let controller: TurnHandoffController | undefined;
+  let wasConnected = false;
   let view: HandoffViewState = {
     kind: 'preparing',
     state,
@@ -135,14 +137,6 @@ export function showTurnHandoff(
     else accessibilityRoot.setAttribute('aria-hidden', previousAriaHidden);
   };
 
-  const remove = (): void => {
-    if (view.kind === 'removed') return;
-    view = { kind: 'removed' };
-    overlay.remove();
-    restoreAccessibility();
-    if (controller && activeHandoffController === controller) activeHandoffController = null;
-  };
-
   const trapFocus = (event: KeyboardEvent): void => {
     if (event.key !== 'Tab') return;
     const focusable = Array.from(
@@ -164,6 +158,24 @@ export function showTurnHandoff(
     }
   };
   overlay.addEventListener('keydown', trapFocus);
+
+  const remove = (): void => {
+    if (view.kind === 'removed') return;
+    view = { kind: 'removed' };
+    overlay.removeEventListener('keydown', trapFocus);
+    overlay.remove();
+    restoreAccessibility();
+    if (controller && activeHandoffController === controller) activeHandoffController = null;
+  };
+
+  const ensureMounted = (): boolean => {
+    if (view.kind === 'removed') return false;
+    if (wasConnected && !overlay.isConnected) {
+      remove();
+      return false;
+    }
+    return true;
+  };
 
   const renderOutOfGameRoster = (targetState: GameState, before?: Node | null): void => {
     card.querySelector('[data-role="out-of-game-players"]')?.remove();
@@ -211,6 +223,7 @@ export function showTurnHandoff(
     confirmButton.id = 'handoff-confirm';
     confirmButton.style.width = '100%';
     confirmButton.addEventListener('click', () => {
+      if (!ensureMounted()) return;
       if (view.kind === 'pass-to-ready') renderSummary(view.state, view.recipient);
     });
     card.appendChild(confirmButton);
@@ -281,6 +294,7 @@ export function showTurnHandoff(
     start.id = 'handoff-start';
     start.style.width = '100%';
     start.addEventListener('click', () => {
+      if (!ensureMounted()) return;
       if (start.disabled || view.kind !== 'summary' || view.opening) return;
       const openingView = { ...view, opening: true } as const;
       view = openingView;
@@ -291,7 +305,7 @@ export function showTurnHandoff(
       void Promise.resolve()
         .then(() => options.onReady(summary))
         .then(() => {
-          if (view !== openingView) return;
+          if (view !== openingView || !ensureMounted()) return;
           remove();
           const doc = container.ownerDocument;
           const active = doc.activeElement;
@@ -307,7 +321,7 @@ export function showTurnHandoff(
         })
         .catch((error: unknown) => {
           reportHandledFailure(error, 'turn-handoff:start-turn');
-          if (view !== openingView) return;
+          if (view !== openingView || !ensureMounted()) return;
           view = { ...openingView, opening: false };
           openError.textContent = 'Could not open the turn. Please try again.';
           openError.hidden = false;
@@ -323,7 +337,7 @@ export function showTurnHandoff(
   };
 
   const setError: TurnHandoffController['setError'] = (message, callbacks) => {
-    if (view.kind === 'removed') return;
+    if (view.kind === 'removed' || !ensureMounted()) return;
     view = { kind: 'error', state: view.state, recipient: view.recipient, actionStarted: false };
     card.replaceChildren();
     const title = appendText(card, 'h2', 'Handoff paused');
@@ -336,6 +350,7 @@ export function showTurnHandoff(
     const retry = createGameButton('Retry', 'primary');
     retry.dataset.action = 'retry-handoff';
     retry.addEventListener('click', () => {
+      if (!ensureMounted()) return;
       if (view.kind !== 'error' || view.actionStarted) return;
       const retryingView = { ...view, actionStarted: true } as const;
       view = retryingView;
@@ -346,7 +361,7 @@ export function showTurnHandoff(
         callbacks.onRetry();
       } catch (error) {
         reportHandledFailure(error, 'turn-handoff:retry');
-        if (view !== retryingView) return;
+        if (view !== retryingView || !ensureMounted()) return;
         view = { ...retryingView, actionStarted: false };
         retry.textContent = 'Retry';
         setButtonDisabled(retry, false);
@@ -357,6 +372,7 @@ export function showTurnHandoff(
     const returnButton = createGameButton('Return to Saves', 'ghost');
     returnButton.dataset.action = 'return-to-saves';
     returnButton.addEventListener('click', () => {
+      if (!ensureMounted()) return;
       if (view.kind !== 'error' || view.actionStarted) return;
       view = { ...view, actionStarted: true };
       setButtonDisabled(retry, true);
@@ -372,6 +388,7 @@ export function showTurnHandoff(
   const mount = container.ownerDocument.body;
   try {
     mount.appendChild(overlay);
+    wasConnected = overlay.isConnected;
     renderPassTo(state, view.recipient, options.initiallyReady);
   } catch (error) {
     remove();

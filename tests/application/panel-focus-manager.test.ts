@@ -409,5 +409,33 @@ describe('panel focus manager (#1459)', () => {
       await flushObserver();
       expect(document.activeElement).toBe(opener);
     });
+
+    it('does not trigger a lower managed panel cancel control on Escape when another modal is on top', async () => {
+      const lower = addModal();
+      const upper = addModal();
+      await flushObserver();
+
+      const event = press('Escape', lower.keep);
+
+      expect(lower.onKeep).not.toHaveBeenCalled();
+      expect(upper.onKeep).not.toHaveBeenCalled();
+      expect(event.defaultPrevented).toBe(false);
+    });
+
+    it('does not activate an aria-disabled or hidden cancel control on Escape', async () => {
+      const { keep, onKeep } = addModal();
+      await flushObserver();
+
+      keep.setAttribute('aria-disabled', 'true');
+      const ariaDisabledEvent = press('Escape', keep);
+      expect(onKeep).not.toHaveBeenCalled();
+      expect(ariaDisabledEvent.defaultPrevented).toBe(false);
+
+      keep.removeAttribute('aria-disabled');
+      keep.hidden = true;
+      const hiddenEvent = press('Escape', keep);
+      expect(onKeep).not.toHaveBeenCalled();
+      expect(hiddenEvent.defaultPrevented).toBe(false);
+    });
   });
 });

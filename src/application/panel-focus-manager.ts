@@ -198,10 +198,17 @@ export function installPanelFocusManager(deps: PanelFocusManagerDeps): () => voi
     const target = escapeTarget;
     escapeTarget = null;
     if (event.key !== 'Escape' || event.defaultPrevented) return;
-    if (!target?.isConnected) return;
+    if (!target?.isConnected || managedPanels().at(-1) !== target) return;
     if (target.hasAttribute(MODAL_ATTR)) {
       const cancel = target.querySelector<HTMLElement>(`[${MODAL_CANCEL_ATTR}]`);
-      if (!cancel || (cancel instanceof HTMLButtonElement && cancel.disabled)) return;
+      if (
+        !cancel
+        || (cancel instanceof HTMLButtonElement && cancel.disabled)
+        || cancel.getAttribute('aria-disabled') === 'true'
+        || Boolean(cancel.closest('[hidden], [inert]'))
+      ) {
+        return;
+      }
       event.preventDefault();
       cancel.click();
       return;
@@ -219,6 +226,8 @@ export function installPanelFocusManager(deps: PanelFocusManagerDeps): () => voi
     doc.removeEventListener('focusin', onFocusIn);
     doc.removeEventListener('keydown', onKeyCapture, true);
     doc.removeEventListener('keydown', onKey);
+    escapeTarget = null;
+    lastOutsideFocus = null;
     namedOpeners.clear();
     anonymousOpeners.clear();
   };

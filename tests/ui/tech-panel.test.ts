@@ -1203,4 +1203,52 @@ describe('Research panel search, zoom pressed state, and queue aria labels (#193
       cafSpy.mockRestore();
     }
   });
+
+  it('deduplicates across containers and ignores retained close, queue, and zoom clicks after external detachment', () => {
+    const state = createNewGame(undefined, 'tech-panel-detach-guard');
+    owned(owned(state.civilizations, 'player'), 'techState').currentResearch = 'fire';
+    owned(owned(state.civilizations, 'player'), 'techState').researchQueue = ['writing', 'wheel'];
+
+    const containerA = document.createElement('div');
+    const containerB = document.createElement('div');
+    document.body.append(containerA, containerB);
+
+    const onCloseA = vi.fn();
+    const onRemoveA = vi.fn();
+    const panelA = createTechPanel(containerA, state, {
+      onQueueResearch: () => {},
+      onMoveQueuedResearch: () => {},
+      onRemoveQueuedResearch: onRemoveA,
+      onClose: onCloseA,
+    });
+    const staleClose = panelA.querySelector<HTMLButtonElement>('#tech-close')!;
+    const staleRemove = panelA.querySelector<HTMLButtonElement>('[data-queue-action="remove"]')!;
+
+    const onCloseB = vi.fn();
+    const onRemoveB = vi.fn();
+    const panelB = createTechPanel(containerB, state, {
+      onQueueResearch: () => {},
+      onMoveQueuedResearch: () => {},
+      onRemoveQueuedResearch: onRemoveB,
+      onClose: onCloseB,
+    });
+
+    expect(document.querySelectorAll('#tech-panel')).toHaveLength(1);
+    staleClose.click();
+    staleRemove.click();
+    expect(onCloseA).not.toHaveBeenCalled();
+    expect(onRemoveA).not.toHaveBeenCalled();
+
+    const activeClose = panelB.querySelector<HTMLButtonElement>('#tech-close')!;
+    const activeRemove = panelB.querySelector<HTMLButtonElement>('[data-queue-action="remove"]')!;
+    const activeAllZoom = panelB.querySelector<HTMLButtonElement>('[data-zoom="all"]')!;
+    panelB.remove();
+    activeClose.click();
+    activeRemove.click();
+    activeAllZoom.click();
+
+    expect(onCloseB).not.toHaveBeenCalled();
+    expect(onRemoveB).not.toHaveBeenCalled();
+    expect(activeAllZoom.getAttribute('aria-pressed')).toBe('false');
+  });
 });

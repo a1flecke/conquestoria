@@ -1844,4 +1844,104 @@ describe('save-panel touch targets and live search (#1932)', () => {
     expect(document.querySelector('#btn-continue')).toBeNull();
     expect(document.body.textContent).toContain('No saved games yet');
   });
+
+  it('deduplicates across containers and ignores retained save/export/cancel controls after external detachment', async () => {
+    const containerA = document.createElement('div');
+    const containerB = document.createElement('div');
+    document.body.append(containerA, containerB);
+    mocks.hasAutoSave.mockResolvedValue(false);
+    mocks.listSaves.mockResolvedValue([]);
+    mocks.listSaveEpics.mockResolvedValue([]);
+
+    const onSaveA = vi.fn();
+    const onSaveB = vi.fn();
+    await createSavePanel(containerA, storage, {
+      onNewGame: () => {},
+      onContinue: () => {},
+      onLoadEntry: () => {},
+      onSaveToSlot: onSaveA,
+    }, 'save');
+    const staleSaveBtn = containerA.querySelector<HTMLButtonElement>('#btn-save-new')!;
+
+    await createSavePanel(containerB, storage, {
+      onNewGame: () => {},
+      onContinue: () => {},
+      onLoadEntry: () => {},
+      onSaveToSlot: onSaveB,
+    }, 'save');
+
+    expect(document.querySelectorAll('#save-panel')).toHaveLength(1);
+    staleSaveBtn.click();
+    expect(onSaveA).not.toHaveBeenCalled();
+
+    const activePanel = containerB.querySelector<HTMLElement>('#save-panel')!;
+    const activeSaveBtn = activePanel.querySelector<HTMLButtonElement>('#btn-save-new')!;
+    activePanel.remove();
+    activeSaveBtn.click();
+    await new Promise(resolve => setTimeout(resolve, 0));
+
+    expect(onSaveB).not.toHaveBeenCalled();
+  });
+
+  it('ignores save search input while a start action is in flight', async () => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    let resolveContinue!: () => void;
+    mocks.hasAutoSave.mockResolvedValue(true);
+    mocks.listSaveEpics.mockResolvedValue([
+      {
+        gameId: 'game-a',
+        title: 'Alpha Empire',
+        latestTurn: 5,
+        latestPlayed: '2026-05-10T01:00:00Z',
+        gameMode: 'solo' as const,
+        saves: [{
+          id: 'autosave:game-a:5',
+          name: 'Autosave Turn 5',
+          civType: 'rome',
+          turn: 5,
+          lastPlayed: '2026-05-10T01:00:00Z',
+          kind: 'autosave' as const,
+          gameMode: 'solo' as const,
+          gameId: 'game-a',
+          gameTitle: 'Alpha Empire',
+        }],
+      },
+      {
+        gameId: 'game-b',
+        title: 'Beta Kingdom',
+        latestTurn: 4,
+        latestPlayed: '2026-05-09T01:00:00Z',
+        gameMode: 'solo' as const,
+        saves: [{
+          id: 'slot-b',
+          name: 'Manual Save',
+          civType: 'egypt',
+          turn: 4,
+          lastPlayed: '2026-05-09T01:00:00Z',
+          kind: 'manual' as const,
+          gameMode: 'solo' as const,
+          gameId: 'game-b',
+          gameTitle: 'Beta Kingdom',
+        }],
+      },
+    ]);
+
+    await createSavePanel(container, storage, {
+      onNewGame: () => {},
+      onContinue: () => new Promise<void>(resolve => { resolveContinue = resolve; }),
+      onLoadEntry: () => {},
+    });
+
+    (document.querySelector('#btn-continue') as HTMLButtonElement).click();
+    const searchInput = document.querySelector<HTMLInputElement>('[data-save-search="true"]')!;
+    searchInput.value = 'Beta';
+    searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+
+    expect(document.body.textContent).toContain('Alpha Empire');
+    expect(document.body.textContent).toContain('Beta Kingdom');
+
+    resolveContinue();
+    await new Promise(resolve => setTimeout(resolve, 0));
+  });
 });
