@@ -5,6 +5,15 @@ import {
   parseSaveFile,
   serializeSaveFile,
 } from '@/adapters/storage/save-file-transfer';
+import {
+  CURRENT_SAVE_ENVELOPE_VERSION,
+  MAX_SAVE_PAYLOAD_CHARS,
+  decodeSaveEnvelopeText,
+  encodeSaveEnvelopeText,
+  unwrapSaveEnvelope,
+  wrapSaveEnvelope,
+} from '@/engine/persistence/save-envelope';
+import { CURRENT_SAVE_SCHEMA_VERSION } from '@/engine/persistence/save-schema-version';
 import { simTimeout } from '../../helpers/sim-timeout';
 
 function makeState(turn: number = 7): any {
@@ -50,7 +59,7 @@ describe('save-file-transfer', () => {
     // Only the trailing newline; no indentation-induced newlines or runs of spaces.
     expect(compact.slice(0, -1)).not.toContain('\n');
     expect(compact).not.toContain('\n  ');
-    const pretty = `${JSON.stringify(makeState(9), null, 2)}\n`;
+    const pretty = `${JSON.stringify(JSON.parse(compact), null, 2)}\n`;
     expect(compact.length).toBeLessThan(pretty.length);
   });
 
@@ -69,6 +78,94 @@ describe('save-file-transfer', () => {
     if (parsed.status === 'success') {
       expect(parsed.state.turn).toBe(12);
     }
+  });
+
+  it('#2455: wraps saves in a checksummed SaveEnvelope preserving distinct gameId and playthroughId', () => {
+    const base = {
+      ...makeState(14),
+      saveSchemaVersion: CURRENT_SAVE_SCHEMA_VERSION,
+      gameId: 'seed-shared-abc',
+      playthroughId: 'playthrough-run-1',
+      commandSequence: 7,
+    };
+    const sibling = { ...base, playthroughId: 'playthrough-run-2' };
+
+    const textA = encodeSaveEnvelopeText(base, {
+      continuation: { checkpointKind: 'mid-turn', activeCivId: 'player', pendingRequiredChoice: 'none' },
+    });
+    const textB = encodeSaveEnvelopeText(sibling);
+
+    const parsedA = JSON.parse(textA);
+    expect(parsedA.envelopeVersion).toBe(CURRENT_SAVE_ENVELOPE_VERSION);
+    expect(parsedA.schemaVersion).toBe(CURRENT_SAVE_SCHEMA_VERSION);
+    expect(parsedA.gameId).toBe('seed-shared-abc');
+    expect(parsedA.playthroughId).toBe('playthrough-run-1');
+    expect(parsedA.turn).toBe(14);
+    expect(parsedA.commandSequence).toBe(7);
+    expect(parsedA.encoding).toBe('json');
+    expect(parsedA.continuation).toEqual({
+      checkpointKind: 'mid-turn',
+      activeCivId: 'player',
+      pendingRequiredChoice: 'none',
+    });
+    expect(typeof parsedA.checksum).toBe('string');
+    expect(parsedA.checksum.length).toBeGreaterThanOrEqual(8);
+    expect(parsedA.checksum).not.toBe(JSON.parse(textB).checksum);
+
+    const decoded = decodeSaveEnvelopeText(textA);
+    expect(decoded.ok).toBe(true);
+    if (decoded.ok) {
+      expect(decoded.legacyBareState).toBe(false);
+      expect(decoded.envelope?.playthroughId).toBe('playthrough-run-1');
+      expect(decoded.payload.commandSequence).toBe(7);
+    }
+  });
+
+  it('#2455: rejects unsupported future envelope and schema versions before any rewrite', () => {
+    const valid = wrapSaveEnvelope({
+      ...makeState(5),
+      saveSchemaVersion: CURRENT_SAVE_SCHEMA_VERSION,
+      gameId: 'g1',
+      playthroughId: 'p1',
+      commandSequence: 0,
+    });
+
+    const futureEnvelope = unwrapSaveEnvelope({ ...valid, envelopeVersion: CURRENT_SAVE_ENVELOPE_VERSION + 1 });
+    expect(futureEnvelope.ok).toBe(false);
+    if (!futureEnvelope.ok) expect(futureEnvelope.code).toBe('unsupported-envelope-version');
+
+    const futureSchema = unwrapSaveEnvelope({ ...valid, schemaVersion: CURRENT_SAVE_SCHEMA_VERSION + 1 });
+    expect(futureSchema.ok).toBe(false);
+    if (!futureSchema.ok) expect(futureSchema.code).toBe('unsupported-schema-version');
+
+    const futureBare = unwrapSaveEnvelope({ ...makeState(5), saveSchemaVersion: CURRENT_SAVE_SCHEMA_VERSION + 1 });
+    expect(futureBare.ok).toBe(false);
+    if (!futureBare.ok) expect(futureBare.code).toBe('unsupported-schema-version');
+  });
+
+  it('#2455: rejects tampered payload, tampered metadata, unknown encoding, and oversized text', () => {
+    const env = wrapSaveEnvelope({
+      ...makeState(8),
+      saveSchemaVersion: CURRENT_SAVE_SCHEMA_VERSION,
+      gameId: 'g1',
+      playthroughId: 'p1',
+      commandSequence: 3,
+    });
+
+    const tamperedPayload = unwrapSaveEnvelope({
+      ...env,
+      payload: { ...env.payload, turn: 99 },
+    });
+    expect(tamperedPayload.ok).toBe(false);
+    if (!tamperedPayload.ok) expect(tamperedPayload.code).toBe('checksum-mismatch');
+
+    const badEncoding = unwrapSaveEnvelope({ ...env, encoding: 'gzip' });
+    expect(badEncoding.ok).toBe(false);
+    if (!badEncoding.ok) expect(badEncoding.code).toBe('unsupported-encoding');
+
+    const oversized = decodeSaveEnvelopeText('x'.repeat(MAX_SAVE_PAYLOAD_CHARS + 1));
+    expect(oversized.ok).toBe(false);
+    if (!oversized.ok) expect(oversized.code).toBe('input-too-large');
   });
 
   // 1.9 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).

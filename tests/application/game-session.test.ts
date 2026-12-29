@@ -226,6 +226,57 @@ describe('createGameSession', () => {
 
     expect(removed).not.toHaveBeenCalled();
   });
+
+  describe('#2455 — monotonic commandSequence at logical action boundaries', () => {
+    const sequenced = (turn: number, commandSequence = 0): GameState =>
+      ({ turn, commandSequence } as unknown as GameState);
+
+    it('increments commandSequence once per state-changing commit/update and once per dirty batch', () => {
+      const session = createGameSession(sequenced(1, 0));
+      expect(session.getState().commandSequence).toBe(0);
+
+      session.commit({ ...session.getState(), turn: 1 });
+      expect(session.getState().commandSequence).toBe(1);
+
+      session.update(s => ({ ...s, turn: 1 }));
+      expect(session.getState().commandSequence).toBe(2);
+
+      // Multi-commit batch is one logical action -> single +1 increment
+      session.batch(() => {
+        session.commit({ ...session.getState(), turn: 1 });
+        session.update(s => ({ ...s, turn: 2 }));
+      });
+      expect(session.getState().commandSequence).toBe(3);
+    });
+
+    it('keeps no-op commits, unpublished bookkeeping, and failed updates neutral', () => {
+      const session = createGameSession(sequenced(1, 5));
+
+      session.commit(session.getState());
+      expect(session.getState().commandSequence).toBe(5);
+
+      session.unpublished.adopt({ ...session.getState(), turn: 1 }, 'presentation-bookkeeping');
+      expect(session.getState().commandSequence).toBe(5);
+
+      expect(() => session.update(() => { throw new Error('refused'); })).toThrow('refused');
+      expect(session.getState().commandSequence).toBe(5);
+    });
+
+    it('does not double-increment when a caller already advanced commandSequence (M2 handoff)', () => {
+      const session = createGameSession(sequenced(1, 10));
+      session.commit({ ...session.getState(), commandSequence: 11 });
+      expect(session.getState().commandSequence).toBe(11);
+    });
+
+    it('preserves the target campaign commandSequence verbatim when switching playthroughId', () => {
+      const first = { ...sequenced(1, 7), playthroughId: 'pt-a' } as GameState;
+      const second = { ...sequenced(1, 0), playthroughId: 'pt-b' } as GameState;
+      const session = createGameSession(first);
+      session.commit(second);
+      expect(session.getState()).toBe(second);
+      expect(session.getState().commandSequence).toBe(0);
+    });
+  });
 });
 
 describe('#1996 — the published state is deep-frozen in tests and development', () => {

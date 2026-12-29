@@ -45,6 +45,14 @@ function runPhases(
     if (phases.postprocess) {
       working = phases.postprocess(beforeRound, working, events);
     }
+    // #2455 (M1.1): advance commandSequence once per completed round if not already advanced.
+    if (
+      typeof working.commandSequence === 'number'
+      && typeof beforeRound.commandSequence === 'number'
+      && working.commandSequence === beforeRound.commandSequence
+    ) {
+      working = { ...working, commandSequence: working.commandSequence + 1 };
+    }
     // #1995: in development, tests and e2e an inconsistent result fails the round here, naming what broke.
     assertStateInvariantsInDevelopment(working, `completed round, turn ${working.turn}`, { seatAssignedByCaller: true });
     return { ok: true, state: working, events };

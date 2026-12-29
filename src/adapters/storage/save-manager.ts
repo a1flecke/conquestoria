@@ -1,5 +1,12 @@
 import { dbGet, dbPut, dbDelete, dbGetAllKeys, dbBatch, type DbWriteOp } from './db';
 import type { GameState, SaveSlotMeta } from '@/engine/persistence/save-state-normalization';
+import {
+  decodeSaveEnvelopeText,
+  SaveEnvelopeError,
+  unwrapSaveEnvelope,
+  wrapSaveEnvelope,
+  type SaveEnvelope,
+} from '@/engine/persistence/save-envelope';
 import { isRecord, isNonNegativeInteger } from '@/kernel/guards';
 import { collectGameStateViolations } from '@/engine/state-invariants';
 import type { DiagnosticsJournalEntry, SaveEntrySource, SaveEpic, StoredSaveEntry, StoredSaveListing } from '@/application/ports';
@@ -96,14 +103,21 @@ function isAutoSaveId(id: string): boolean {
   return id.startsWith(AUTO_SAVE_PREFIX) || id === LEGACY_AUTO_SAVE_KEY;
 }
 
+function isValidSaveMeta(value: unknown): value is SaveSlotMeta {
+  return isRecord(value)
+    && typeof value.id === 'string' && value.id.length > 0
+    && typeof value.name === 'string'
+    && Number.isFinite(value.turn);
+}
+
 async function listPersistedMetasWithKeys(): Promise<{ metas: SaveSlotMeta[]; keySet: Set<string> }> {
   const allKeys = await dbGetAllKeys();
   const keySet = new Set(allKeys);
   const metaKeys = allKeys.filter(key => key.startsWith(META_PREFIX));
   const metas: SaveSlotMeta[] = [];
   for (const key of metaKeys) {
-    const meta = await dbGet<SaveSlotMeta>(key);
-    if (meta) {
+    const meta = await dbGet<unknown>(key);
+    if (isValidSaveMeta(meta)) {
       metas.push(meta);
     }
   }
@@ -114,17 +128,29 @@ async function listPersistedMetas(): Promise<SaveSlotMeta[]> {
   return (await listPersistedMetasWithKeys()).metas;
 }
 
+function unwrapStoredPayload(raw: unknown): GameState {
+  const unwrapped = unwrapSaveEnvelope(raw);
+  if (!unwrapped.ok) {
+    throw new SaveEnvelopeError(unwrapped.code, unwrapped.message);
+  }
+  return unwrapped.payload;
+}
+
 /** The pre-slot autosave: the IndexedDB key, or else the localStorage mirror (`fromBackup`). */
 async function loadLegacyAutoSave(): Promise<Omit<StoredSaveEntry, 'source'> | undefined> {
-  const idbSave = await dbGet<GameState>(LEGACY_AUTO_SAVE_KEY);
-  if (idbSave) {
-    return { state: idbSave, fromBackup: false };
+  const idbRaw = await dbGet<unknown>(LEGACY_AUTO_SAVE_KEY);
+  if (idbRaw !== undefined) {
+    return { state: unwrapStoredPayload(idbRaw), fromBackup: false };
   }
 
   try {
     const raw = localStorage.getItem(LOCALSTORAGE_AUTOSAVE_KEY);
     if (raw) {
-      return { state: JSON.parse(raw) as GameState, fromBackup: true };
+      const decoded = decodeSaveEnvelopeText(raw);
+      if (decoded.ok) {
+        return { state: decoded.payload, fromBackup: true };
+      }
+      console.warn(`[save] localStorage fallback rejected (${decoded.code}): ${decoded.message}`);
     }
   } catch {
     console.warn('[save] localStorage fallback parse failed');
@@ -144,7 +170,7 @@ async function syncLocalStorageBackup(state: GameState | undefined): Promise<voi
     return;
   }
   try {
-    const serialized = JSON.stringify(state);
+    const serialized = JSON.stringify(wrapSaveEnvelope(state));
     if (serialized.length > LOCALSTORAGE_BACKUP_MAX_CHARS) {
       // Too big to fit the quota: a multi-MB synchronous setItem would block the main thread only to throw.
       console.warn(`[save] localStorage backup skipped: ${serialized.length} chars exceeds the ${LOCALSTORAGE_BACKUP_MAX_CHARS} cap; discarding the older backup so it cannot be mistaken for current (#1880)`);
@@ -179,7 +205,7 @@ function serializeSaveWrite<T>(task: () => Promise<T>): Promise<T> {
 }
 
 /** Payload + meta of one save entry, always written/removed in one transaction. */
-function savePairPutOps(storageKey: string, entryId: string, payload: GameState, meta: SaveSlotMeta): DbWriteOp[] {
+function savePairPutOps(storageKey: string, entryId: string, payload: SaveEnvelope<GameState>, meta: SaveSlotMeta): DbWriteOp[] {
   return [
     { type: 'put', key: storageKey, value: payload },
     { type: 'put', key: getMetaStorageKey(entryId), value: meta },
@@ -260,7 +286,10 @@ async function loadMostRecentPersistedAutosaveNow(): Promise<GameState | undefin
     return undefined;
   }
 
-  return dbGet<GameState>(getSaveStorageKey(newestMeta.id, 'autosave'));
+  const raw = await dbGet<unknown>(getSaveStorageKey(newestMeta.id, 'autosave'));
+  if (raw === undefined) return undefined;
+  const unwrapped = unwrapSaveEnvelope(raw);
+  return unwrapped.ok ? unwrapped.payload : undefined;
 }
 
 async function retireLegacyAutosaveIfRealAutosavesExistNow(): Promise<boolean> {
@@ -404,7 +433,7 @@ async function autoSaveNow(resolved: GameState, audited: GameState): Promise<voi
   // Commit point: the pair is durable (or the write rejects) before anything
   // older is touched, so a failed autosave never costs the previous ones or the
   // legacy fallback.
-  await dbBatch(savePairPutOps(getSaveStorageKey(entryId, 'autosave'), entryId, resolved, meta));
+  await dbBatch(savePairPutOps(getSaveStorageKey(entryId, 'autosave'), entryId, wrapSaveEnvelope(resolved), meta));
 
   // Housekeeping after the commit. The new save is already durable, so a prune
   // or legacy-retirement failure must not report the save itself as failed.
@@ -433,9 +462,9 @@ export async function loadSaveEntry(source: SaveEntrySource): Promise<StoredSave
     return legacy ? { ...legacy, source: { ...source } } : undefined;
   }
 
-  const state = await dbGet<GameState>(getSaveStorageKey(source.id, source.kind));
-  return state
-    ? { state, source: { ...source }, fromBackup: false }
+  const raw = await dbGet<unknown>(getSaveStorageKey(source.id, source.kind));
+  return raw !== undefined
+    ? { state: unwrapStoredPayload(raw), source: { ...source }, fromBackup: false }
     : undefined;
 }
 
@@ -461,9 +490,10 @@ async function rewriteLoadedSaveEntryNow(
   state: GameState,
 ): Promise<void> {
   const resolved = state;
+  const envelope = wrapSaveEnvelope(resolved);
 
   if (source.kind === 'autosave' && source.id === LEGACY_AUTO_SAVE_KEY) {
-    await dbPut(LEGACY_AUTO_SAVE_KEY, resolved);
+    await dbPut(LEGACY_AUTO_SAVE_KEY, envelope);
     await syncLocalStorageBackup(resolved);
     return;
   }
@@ -473,7 +503,7 @@ async function rewriteLoadedSaveEntryNow(
     throw new Error('Save entry no longer exists.');
   }
 
-  await dbPut(storageKey, resolved);
+  await dbPut(storageKey, envelope);
   if (source.kind === 'autosave') {
     const newestMeta = await getMostRecentAutosaveMeta(true, true);
     if (newestMeta?.id === source.id) {
@@ -493,7 +523,7 @@ export async function hasAutoSave(): Promise<boolean> {
   try {
     const raw = localStorage.getItem(LOCALSTORAGE_AUTOSAVE_KEY);
     if (!raw) return false;
-    return isRecord(JSON.parse(raw));
+    return decodeSaveEnvelopeText(raw).ok;
   } catch {
     return false;
   }
@@ -527,7 +557,7 @@ export function saveGame(slotId: string, name: string, state: GameState): Promis
   return serializeSaveWrite(async () => {
     const meta = buildSaveMeta(slotId, name, state, 'manual');
     // Overwriting a slot replaces payload and meta together or not at all.
-    await dbBatch(savePairPutOps(getSaveStorageKey(slotId, 'manual'), slotId, state, meta));
+    await dbBatch(savePairPutOps(getSaveStorageKey(slotId, 'manual'), slotId, wrapSaveEnvelope(state), meta));
   });
 }
 
@@ -577,8 +607,14 @@ export async function listSaves(options: { includeAutoSave?: boolean } = {}): Pr
     return { saves: [...loadableAutosaves, ...visibleManualSaves].sort(compareSaveMeta) };
   }
 
-  const legacy = await loadLegacyAutoSaveEntry();
-  return legacy ? { saves: visibleManualSaves, legacy } : { saves: visibleManualSaves };
+  try {
+    const legacy = await loadLegacyAutoSaveEntry();
+    return legacy ? { saves: visibleManualSaves, legacy } : { saves: visibleManualSaves };
+  } catch (error) {
+    // #2455 (M1.1): a corrupt legacy autosave must not break listing valid manual slots.
+    console.warn('[save] skipping corrupt legacy autosave while listing saves:', error instanceof Error ? error.message : error);
+    return { saves: visibleManualSaves };
+  }
 }
 
 /** `saves` with a listing row for the pre-slot autosave holding `state`. */

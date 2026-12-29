@@ -1,18 +1,27 @@
 import type { LoadedSaveEntry, SaveRepository, SaveStore, StoredSaveEntry } from '@/application/ports';
 import { sanitizeImportedSave } from '@/engine/persistence/imported-save';
 import { normalizeLoadedState, type NormalizedGameState } from '@/engine/persistence/save-state-normalization';
+import { validateCanonicalGameState } from '@/engine/persistence/validate-canonical-state';
 
 /**
- * Sequences storing and repairing (#2056): the store only reads and writes, the engine only repairs, and this calls one
- * then the other. A state is repaired before it is written, so what is on disk is current, and after it is read, because
- * an older version may have written it.
+ * Sequences storing, repairing, and boundary validation (#2056, #2455 M1.1):
+ * the store only reads and writes envelopes, the engine repairs and validates
+ * canonical state, and this repository sequences them at every persistence boundary.
  */
 export function createSaveRepository(store: SaveStore): SaveRepository {
-  // A localStorage mirror that cannot be repaired is treated as no save at all, like one that does not parse.
+  function hydrate(
+    state: StoredSaveEntry['state'],
+    context: string,
+    checkInvariants: boolean = false,
+  ): NormalizedGameState {
+    return validateCanonicalGameState(normalizeLoadedState(state), { context, checkInvariants });
+  }
+
+  // A localStorage mirror that cannot be repaired/validated is treated as no save at all, like one that does not parse.
   function repair(stored: Pick<StoredSaveEntry, 'state' | 'fromBackup'>): NormalizedGameState | undefined {
-    if (!stored.fromBackup) return normalizeLoadedState(stored.state);
+    if (!stored.fromBackup) return hydrate(stored.state, 'load save');
     try {
-      return normalizeLoadedState(stored.state);
+      return hydrate(stored.state, 'recover localStorage backup');
     } catch {
       console.warn('[save] localStorage fallback parse failed');
       return undefined;
@@ -28,26 +37,38 @@ export function createSaveRepository(store: SaveStore): SaveRepository {
   async function loadMostRecentAutoSaveEntry(): Promise<LoadedSaveEntry | undefined> {
     const stored = await store.loadMostRecentAutoSaveEntry();
     const entry = loaded(stored);
-    // Retire the pre-slot autosave only once a newer one has actually loaded: if repair throws, the fallback stays.
+    // Retire the pre-slot autosave only once a newer one has actually loaded and validated:
+    // if envelope unwrap, migration, or validation throws, the fallback stays untouched.
     if (entry && entry.source.id !== 'autosave') await store.retireLegacyAutosave();
     return entry;
   }
 
   async function listSaves(options?: { includeAutoSave?: boolean }) {
     const { saves, legacy } = await store.listSaves(options);
-    const state = legacy && repair(legacy);
+    let state: NormalizedGameState | undefined;
+    if (legacy) {
+      try {
+        state = repair(legacy);
+      } catch (error) {
+        // #2455 (M1.1): a corrupt legacy autosave must never break valid manual slots in the save list.
+        console.warn('[save] skipping unrecoverable legacy autosave while listing saves:', error instanceof Error ? error.message : error);
+      }
+    }
     return state ? store.withLegacyAutoSave(saves, state) : saves;
   }
 
   return {
     async autoSave(state) {
-      await store.autoSave(normalizeLoadedState(state), state);
+      await store.autoSave(hydrate(state, 'autosave'), state);
     },
     async saveGame(slotId, name, state) {
-      await store.saveGame(slotId, name, normalizeLoadedState(state));
+      await store.saveGame(slotId, name, hydrate(state, `save slot ${slotId}`));
     },
     async rewriteLoadedSaveEntry(source, state) {
-      await store.rewriteLoadedSaveEntry(source, normalizeLoadedState(structuredClone(state)));
+      await store.rewriteLoadedSaveEntry(
+        source,
+        hydrate(structuredClone(state), `rewrite ${source.kind} ${source.id}`),
+      );
     },
     loadSaveEntry: async source => loaded(await store.loadSaveEntry(source)),
     loadMostRecentAutoSaveEntry,
@@ -68,7 +89,16 @@ export function createSaveRepository(store: SaveStore): SaveRepository {
     exportTextFile: (fileName, text) => store.exportTextFile(fileName, text),
     async importSaveFromFile() {
       const imported = await store.importSaveFromFile();
-      return imported.status === 'success' ? { status: 'success', state: sanitizeImportedSave(imported.state) } : imported;
+      if (imported.status !== 'success') return imported;
+      try {
+        const validated = hydrate(sanitizeImportedSave(imported.state), 'imported save file', true);
+        return { status: 'success', state: validated };
+      } catch (error) {
+        return {
+          status: 'error',
+          message: error instanceof Error ? error.message : 'Invalid save file: canonical validation failed.',
+        };
+      }
     },
     readInvariantJournal: () => store.readInvariantJournal(),
     clearInvariantJournal: () => store.clearInvariantJournal(),

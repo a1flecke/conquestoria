@@ -2,7 +2,7 @@
   "turns": [
     {
       "state": {
-        "__whole": "dc420c1ad346",
+        "__whole": "cd6774e64726",
         "activeEventChains": "e5c153358a49",
         "autonomyByCiv": "95313c912b48",
         "barbarianCampPressure": "44136fa355b3",
@@ -12,6 +12,7 @@
         "cities": "200ea484a43b",
         "cityFaith": "44136fa355b3",
         "civilizations": "379796f114fb",
+        "commandSequence": "5feceb66ffc8",
         "commercePermissions": "b053f8ba4051",
         "completedLegendaryWonders": "44136fa355b3",
         "crisisForces": "44136fa355b3",
@@ -57,7 +58,7 @@
         "religions": "44136fa355b3",
         "resurgentCampCooldownByCivLandmass": "ffd915fe50e9",
         "rogueElephantHosts": "44136fa355b3",
-        "saveSchemaVersion": "73475cb40a56",
+        "saveSchemaVersion": "44cb730c4204",
         "settings": "666ce98eb188",
         "stampedes": "f938dcbe9a26",
         "startPlacementMode": "61eb5aa337d3",
@@ -76,7 +77,7 @@
     },
     {
       "state": {
-        "__whole": "fb38138cb9fd",
+        "__whole": "99bb5cbb41e3",
         "activeEventChains": "4ce55a23983b",
         "autonomyByCiv": "95313c912b48",
         "barbarianCampPressure": "44136fa355b3",
@@ -86,6 +87,7 @@
         "cities": "d1649d14e1cf",
         "cityFaith": "44136fa355b3",
         "civilizations": "377d7527ecf9",
+        "commandSequence": "5feceb66ffc8",
         "commercePermissions": "b053f8ba4051",
         "completedLegendaryWonders": "44136fa355b3",
         "crisisForces": "625f27e9468a",
@@ -131,7 +133,7 @@
         "religions": "44136fa355b3",
         "resurgentCampCooldownByCivLandmass": "ffd915fe50e9",
         "rogueElephantHosts": "44136fa355b3",
-        "saveSchemaVersion": "73475cb40a56",
+        "saveSchemaVersion": "44cb730c4204",
         "settings": "666ce98eb188",
         "stampedes": "d617db7fd235",
         "startPlacementMode": "61eb5aa337d3",
@@ -150,7 +152,7 @@
     },
     {
       "state": {
-        "__whole": "71d1c07731d0",
+        "__whole": "cc7d4027a872",
         "activeEventChains": "6e262c6d14d8",
         "autonomyByCiv": "95313c912b48",
         "barbarianCampPressure": "44136fa355b3",
@@ -160,6 +162,7 @@
         "cities": "941e9639fa39",
         "cityFaith": "44136fa355b3",
         "civilizations": "d2c2304a22d3",
+        "commandSequence": "5feceb66ffc8",
         "commercePermissions": "b053f8ba4051",
         "completedLegendaryWonders": "44136fa355b3",
         "crisisForces": "414ad4fba133",
@@ -205,7 +208,7 @@
         "religions": "44136fa355b3",
         "resurgentCampCooldownByCivLandmass": "ffd915fe50e9",
         "rogueElephantHosts": "44136fa355b3",
-        "saveSchemaVersion": "73475cb40a56",
+        "saveSchemaVersion": "44cb730c4204",
         "settings": "666ce98eb188",
         "stampedes": "bf026c3713b9",
         "startPlacementMode": "61eb5aa337d3",

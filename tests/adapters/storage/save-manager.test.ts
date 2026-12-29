@@ -8,6 +8,13 @@ import { hexKey } from '@/kernel/hex-utils';
 import { deterministicCombatSeed } from '@/systems/combat-system';
 import { migrateLegacyCoastalData } from '@/engine/persistence/save-state-normalization';
 import { CURRENT_SAVE_SCHEMA_VERSION } from '@/engine/persistence/save-migrations';
+import {
+  CURRENT_SAVE_ENVELOPE_VERSION,
+  decodeSaveEnvelopeText,
+  SaveEnvelopeError,
+  unwrapSaveEnvelope,
+  wrapSaveEnvelope,
+} from '@/engine/persistence/save-envelope';
 import { owned, ownedPirates } from '../../helpers/owned-state';
 
 const dbState = new Map<string, unknown>();
@@ -46,6 +53,63 @@ const customCiv: CustomCivDefinition = {
   primaryTrait: 'scholarly',
   temperamentTraits: ['diplomatic', 'trader'],
 };
+
+function makeMinimalSave(overrides: {
+  turn: number;
+  gameId?: string;
+  playthroughId?: string;
+  gameTitle?: string;
+  civType?: string;
+  hotSeat?: GameState['hotSeat'];
+  commandSequence?: number;
+}): GameState {
+  const civType = overrides.civType ?? 'egypt';
+  return {
+    turn: overrides.turn,
+    era: 1,
+    saveSchemaVersion: CURRENT_SAVE_SCHEMA_VERSION,
+    commandSequence: overrides.commandSequence ?? 0,
+    ...(overrides.gameId ? { gameId: overrides.gameId } : {}),
+    ...(overrides.playthroughId ? { playthroughId: overrides.playthroughId } : {}),
+    ...(overrides.gameTitle ? { gameTitle: overrides.gameTitle } : {}),
+    currentPlayer: 'player',
+    civilizations: {
+      player: {
+        id: 'player',
+        name: civType,
+        color: '#c09040',
+        isHuman: true,
+        civType,
+        cities: [],
+        units: [],
+        techState: { completed: [], currentResearch: null, researchProgress: 0, researchQueue: [] },
+        gold: 0,
+        visibility: { tiles: {} },
+        knownCivilizations: [],
+        score: 0,
+        diplomacy: { relationships: {}, atWarWith: [], treaties: [], vassalage: { overlordId: null, vassalIds: [], peakCities: 0, peakMilitary: 0 } },
+      },
+    },
+    cities: {},
+    units: {},
+    map: {
+      width: 1,
+      height: 1,
+      wrapsHorizontally: false,
+      tiles: {
+        '0,0': { coord: { q: 0, r: 0 }, terrain: 'grassland' },
+      },
+    },
+    barbarianCamps: {},
+    minorCivs: {},
+    idCounters: { nextUnitId: 1, nextCityId: 1, nextCampId: 1 },
+    marketplace: { tradeRoutes: [] },
+    tutorial: { active: false, currentStep: 'welcome', completedSteps: [] },
+    gameOver: false,
+    winner: null,
+    hotSeat: overrides.hotSeat,
+  } as unknown as GameState;
+}
 
 function makeLocalStorageMock() {
   const store: Record<string, string> = {};
@@ -415,9 +479,18 @@ describe('save-manager autosave listing', () => {
       opponentChallenge: 'standard',
     });
 
-    expect((dbState.get('autosave') as GameState).opponentChallenge).toBe('standard');
-    expect(JSON.parse(localStorage.getItem('conquestoria-autosave')!).opponentChallenge)
-      .toBe('standard');
+    const idbUnwrapped = unwrapSaveEnvelope(dbState.get('autosave'));
+    expect(idbUnwrapped.ok).toBe(true);
+    if (idbUnwrapped.ok) {
+      expect(idbUnwrapped.legacyBareState).toBe(false);
+      expect(idbUnwrapped.payload.opponentChallenge).toBe('standard');
+    }
+    const localDecoded = decodeSaveEnvelopeText(localStorage.getItem('conquestoria-autosave')!);
+    expect(localDecoded.ok).toBe(true);
+    if (localDecoded.ok) {
+      expect(localDecoded.legacyBareState).toBe(false);
+      expect(localDecoded.payload.opponentChallenge).toBe('standard');
+    }
   });
 
   it('drops the older localStorage backup when a newer autosave cannot be mirrored (#1880)', async () => {
@@ -621,23 +694,9 @@ describe('save-manager autosave listing', () => {
   });
 
   it('includes autosave as the first list entry when requested', async () => {
-    await autoSave({
-      turn: 9,
-      currentPlayer: 'player',
-      civilizations: {
-        player: { civType: 'egypt' },
-      },
-      hotSeat: undefined,
-    } as any);
+    await autoSave(makeMinimalSave({ turn: 9, civType: 'egypt' }));
 
-    await saveGame('slot-1', 'Manual Save', {
-      turn: 4,
-      currentPlayer: 'player',
-      civilizations: {
-        player: { civType: 'rome' },
-      },
-      hotSeat: undefined,
-    } as any);
+    await saveGame('slot-1', 'Manual Save', makeMinimalSave({ turn: 4, civType: 'rome' }));
 
     const saves = await listSaves({ includeAutoSave: true });
 
@@ -646,14 +705,7 @@ describe('save-manager autosave listing', () => {
   });
 
   it('does not include autosave when autosave rows are not requested', async () => {
-    await autoSave({
-      turn: 9,
-      currentPlayer: 'player',
-      civilizations: {
-        player: { civType: 'egypt' },
-      },
-      hotSeat: undefined,
-    } as any);
+    await autoSave(makeMinimalSave({ turn: 9, civType: 'egypt' }));
 
     const saves = await listSaves();
 
@@ -662,16 +714,7 @@ describe('save-manager autosave listing', () => {
 
   it('keeps only the latest five autosaves for one game id', async () => {
     for (const turn of [8, 9, 10, 11, 12, 13]) {
-      await autoSave({
-        turn,
-        currentPlayer: 'player',
-        gameId: 'game-a',
-        gameTitle: 'Game A',
-        civilizations: {
-          player: { civType: 'egypt' },
-        },
-        hotSeat: undefined,
-      } as any);
+      await autoSave(makeMinimalSave({ turn, gameId: 'game-a', gameTitle: 'Game A', civType: 'egypt' }));
     }
 
     const saves = await listSaves({ includeAutoSave: true });
@@ -681,26 +724,8 @@ describe('save-manager autosave listing', () => {
   });
 
   it('retains autosaves separately per game id', async () => {
-    await autoSave({
-      turn: 7,
-      currentPlayer: 'player',
-      gameId: 'game-a',
-      gameTitle: 'Game A',
-      civilizations: {
-        player: { civType: 'egypt' },
-      },
-      hotSeat: undefined,
-    } as any);
-    await autoSave({
-      turn: 14,
-      currentPlayer: 'player',
-      gameId: 'game-b',
-      gameTitle: 'Game B',
-      civilizations: {
-        player: { civType: 'rome' },
-      },
-      hotSeat: undefined,
-    } as any);
+    await autoSave(makeMinimalSave({ turn: 7, gameId: 'game-a', gameTitle: 'Game A', civType: 'egypt' }));
+    await autoSave(makeMinimalSave({ turn: 14, gameId: 'game-b', gameTitle: 'Game B', civType: 'rome' }));
 
     const saves = await listSaves({ includeAutoSave: true });
     const gameA = saves.filter(save => save.kind === 'autosave' && save.gameId === 'game-a');
@@ -713,12 +738,12 @@ describe('save-manager autosave listing', () => {
   });
 
   it('groups loadable saves by game id, caps autosaves at five, and keeps manual saves visible (#1899)', async () => {
-    await saveGame('slot-a-10', 'Manual Checkpoint', { turn: 10, gameId: 'game-a', gameTitle: 'Daddy Alex', currentPlayer: 'player', civilizations: { player: { civType: 'rome' } } } as any);
+    await saveGame('slot-a-10', 'Manual Checkpoint', makeMinimalSave({ turn: 10, gameId: 'game-a', gameTitle: 'Daddy Alex', civType: 'rome' }));
     for (let turn = 12; turn <= 17; turn += 1) {
-      await autoSave({ turn, gameId: 'game-a', gameTitle: 'Daddy Alex', currentPlayer: 'player', civilizations: { player: { civType: 'rome' } } } as any);
+      await autoSave(makeMinimalSave({ turn, gameId: 'game-a', gameTitle: 'Daddy Alex', civType: 'rome' }));
     }
-    await saveGame('slot-b', 'Manual B', { turn: 3, gameId: 'game-b', gameTitle: 'Tiny Epic', currentPlayer: 'player', civilizations: { player: { civType: 'egypt' } } } as any);
-    await saveGame('slot-c', 'Manual C', { turn: 2, gameId: 'game-c', gameTitle: 'Daddy Alex', currentPlayer: 'player', civilizations: { player: { civType: 'rome' } } } as any);
+    await saveGame('slot-b', 'Manual B', makeMinimalSave({ turn: 3, gameId: 'game-b', gameTitle: 'Tiny Epic', civType: 'egypt' }));
+    await saveGame('slot-c', 'Manual C', makeMinimalSave({ turn: 2, gameId: 'game-c', gameTitle: 'Daddy Alex', civType: 'rome' }));
 
     const groups = await listSaveEpics();
 
@@ -767,26 +792,8 @@ describe('save-manager autosave listing', () => {
   });
 
   it('deletes a single autosave entry by id without leaving it in the list', async () => {
-    await autoSave({
-      turn: 9,
-      currentPlayer: 'player',
-      gameId: 'game-a',
-      gameTitle: 'Game A',
-      civilizations: {
-        player: { civType: 'egypt' },
-      },
-      hotSeat: undefined,
-    } as any);
-    await autoSave({
-      turn: 10,
-      currentPlayer: 'player',
-      gameId: 'game-a',
-      gameTitle: 'Game A',
-      civilizations: {
-        player: { civType: 'egypt' },
-      },
-      hotSeat: undefined,
-    } as any);
+    await autoSave(makeMinimalSave({ turn: 9, gameId: 'game-a', gameTitle: 'Game A', civType: 'egypt' }));
+    await autoSave(makeMinimalSave({ turn: 10, gameId: 'game-a', gameTitle: 'Game A', civType: 'egypt' }));
 
     await deleteSaveEntry('autosave:game-a:10', 'autosave');
     const saves = await listSaves({ includeAutoSave: true });
@@ -796,26 +803,8 @@ describe('save-manager autosave listing', () => {
   });
 
   it('loads the newest autosave overall for continue', async () => {
-    await autoSave({
-      turn: 12,
-      currentPlayer: 'player',
-      gameId: 'game-a',
-      gameTitle: 'Game A',
-      civilizations: {
-        player: { civType: 'egypt' },
-      },
-      hotSeat: undefined,
-    } as any);
-    await autoSave({
-      turn: 42,
-      currentPlayer: 'player',
-      gameId: 'game-b',
-      gameTitle: 'Game B',
-      civilizations: {
-        player: { civType: 'rome' },
-      },
-      hotSeat: undefined,
-    } as any);
+    await autoSave(makeMinimalSave({ turn: 12, gameId: 'game-a', gameTitle: 'Game A', civType: 'egypt' }));
+    await autoSave(makeMinimalSave({ turn: 42, gameId: 'game-b', gameTitle: 'Game B', civType: 'rome' }));
 
     const save = await loadMostRecentAutoSave();
     expect(save?.turn).toBe(42);
@@ -823,25 +812,9 @@ describe('save-manager autosave listing', () => {
   });
 
   it('ignores the legacy autosave fallback once a real autosave exists', async () => {
-    dbState.set('autosave', {
-      turn: 3,
-      currentPlayer: 'player',
-      civilizations: {
-        player: { civType: 'egypt' },
-      },
-      hotSeat: undefined,
-    });
+    dbState.set('autosave', makeMinimalSave({ turn: 3, civType: 'egypt' }));
 
-    await autoSave({
-      turn: 9,
-      currentPlayer: 'player',
-      gameId: 'game-a',
-      gameTitle: 'Game A',
-      civilizations: {
-        player: { civType: 'egypt' },
-      },
-      hotSeat: undefined,
-    } as any);
+    await autoSave(makeMinimalSave({ turn: 9, gameId: 'game-a', gameTitle: 'Game A', civType: 'egypt' }));
 
     const saves = await listSaves({ includeAutoSave: true });
 
@@ -850,25 +823,9 @@ describe('save-manager autosave listing', () => {
   });
 
   it('does not resurrect the legacy autosave after deleting the last real autosave', async () => {
-    dbState.set('autosave', {
-      turn: 3,
-      currentPlayer: 'player',
-      civilizations: {
-        player: { civType: 'egypt' },
-      },
-      hotSeat: undefined,
-    });
+    dbState.set('autosave', makeMinimalSave({ turn: 3, civType: 'egypt' }));
 
-    await autoSave({
-      turn: 9,
-      currentPlayer: 'player',
-      gameId: 'game-a',
-      gameTitle: 'Game A',
-      civilizations: {
-        player: { civType: 'egypt' },
-      },
-      hotSeat: undefined,
-    } as any);
+    await autoSave(makeMinimalSave({ turn: 9, gameId: 'game-a', gameTitle: 'Game A', civType: 'egypt' }));
 
     await deleteSaveEntry('autosave:game-a:9', 'autosave');
 
@@ -880,14 +837,7 @@ describe('save-manager autosave listing', () => {
   });
 
   it('keeps the legacy autosave visible when autosave metadata exists without a real payload', async () => {
-    const legacyState = {
-      turn: 3,
-      currentPlayer: 'player',
-      civilizations: {
-        player: { civType: 'egypt' },
-      },
-      hotSeat: undefined,
-    };
+    const legacyState = makeMinimalSave({ turn: 3, civType: 'egypt' });
 
     dbState.set('meta:autosave:game-a:9', {
       id: 'autosave:game-a:9',
@@ -939,14 +889,7 @@ describe('save-manager autosave listing', () => {
   });
 
   it('retires the legacy autosave only after a loadable real autosave exists', async () => {
-    dbState.set('autosave', {
-      turn: 3,
-      currentPlayer: 'player',
-      civilizations: {
-        player: { civType: 'egypt' },
-      },
-      hotSeat: undefined,
-    });
+    dbState.set('autosave', makeMinimalSave({ turn: 3, civType: 'egypt' }));
 
     dbState.set('meta:autosave:game-a:9', {
       id: 'autosave:game-a:9',
@@ -959,21 +902,49 @@ describe('save-manager autosave listing', () => {
       gameId: 'game-a',
       gameTitle: 'Game A',
     });
-    dbState.set('autosave:game-a:9', {
-      turn: 9,
-      currentPlayer: 'player',
-      gameId: 'game-a',
-      gameTitle: 'Game A',
-      civilizations: {
-        player: { civType: 'egypt' },
-      },
-      hotSeat: undefined,
-    });
+    dbState.set('autosave:game-a:9', makeMinimalSave({ turn: 9, gameId: 'game-a', gameTitle: 'Game A', civType: 'egypt' }));
 
     const continued = await loadMostRecentAutoSave();
 
     expect(continued).toMatchObject({ gameId: 'game-a', turn: 9 });
     expect(dbState.has('autosave')).toBe(false);
+  });
+
+  it('#2455: rejects future-version or tampered envelopes without rewriting or retiring legacy fallback', async () => {
+    const legacyState = createNewGame(undefined, 'preserve-legacy-fallback', 'small');
+    dbState.set('autosave', legacyState);
+
+    const futureState = createNewGame(undefined, 'future-autosave', 'small');
+    const futureId = `autosave:${futureState.playthroughId}:9`;
+    dbState.set(`meta:${futureId}`, {
+      id: futureId,
+      name: 'Autosave Turn 9',
+      civType: 'egypt',
+      turn: 9,
+      lastPlayed: '2026-04-08T12:00:00.000Z',
+      kind: 'autosave',
+      gameMode: 'solo',
+      gameId: futureState.playthroughId,
+      gameTitle: futureState.gameTitle,
+    });
+    dbState.set(futureId, {
+      ...wrapSaveEnvelope({ ...futureState, turn: 9 }),
+      envelopeVersion: CURRENT_SAVE_ENVELOPE_VERSION + 1,
+    });
+
+    await expect(loadMostRecentAutoSave()).rejects.toBeInstanceOf(SaveEnvelopeError);
+    // Legacy fallback stays untouched when the newer autosave cannot unwrap.
+    expect(dbState.get('autosave')).toBe(legacyState);
+  });
+
+  it('#2455: corrupt legacy autosave and malformed meta entries do not break listing valid manual slots', async () => {
+    await saveGame('slot-valid', 'Valid Save', createNewGame(undefined, 'valid-slot', 'small'));
+    dbState.set('meta:corrupt-meta', { broken: true });
+    dbState.set('autosave', { envelopeVersion: 1, checksum: 'bad', payload: { turn: 99 } });
+
+    const saves = await listSaves({ includeAutoSave: true });
+    expect(saves.map(s => s.id)).toEqual(['slot-valid']);
+    expect((await loadGame('slot-valid'))?.turn).toBe(1);
   });
 
   it('persists council talk level through settings save/load', async () => {
@@ -1247,6 +1218,9 @@ describe('#1830 — autosave existence and listing checks use key lookups withou
     expect(await hasAutoSave()).toBe(false);
 
     localStorage.setItem('conquestoria-autosave', JSON.stringify({ turn: 2 }));
+    expect(await hasAutoSave()).toBe(false);
+
+    localStorage.setItem('conquestoria-autosave', JSON.stringify(makeMinimalSave({ turn: 2 })));
     expect(await hasAutoSave()).toBe(true);
 
     localStorage.removeItem('conquestoria-autosave');

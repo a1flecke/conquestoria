@@ -4,6 +4,11 @@ import { createSaveRepository } from '@/application/save-repository';
 import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 import { createNewGame } from '@/engine/setup/game-state';
 import { createSaveStore, serializeSaveFile } from '@/adapters/storage/save-file-transfer';
+import {
+  CURRENT_SAVE_ENVELOPE_VERSION,
+  CURRENT_SAVE_SCHEMA_VERSION,
+  wrapSaveEnvelope,
+} from '@/engine/persistence/save-envelope';
 import { fixtureValue } from '../helpers/fixture-value';
 import { simTimeout } from '../helpers/sim-timeout';
 
@@ -117,17 +122,84 @@ describe('save repository: store, then repair', { timeout: simTimeout(2000) }, (
     };
     fixtureValue(hostile.civilizations.player).color = '"><img src=x onerror=alert(1)>';
     hostile.settings.customCivilizations = [
-      { id: 'c1', name: 'Bad', color: 'red; background:url(javascript:alert(1))' },
-      { id: 'c2', name: 'Good', color: '#abc' },
+      {
+        id: 'custom-bad',
+        name: 'Bad',
+        leaderName: 'Mal',
+        color: 'red; background:url(javascript:alert(1))',
+        primaryTrait: 'scholarly',
+        temperamentTraits: ['diplomatic'],
+        cityNames: ['A1', 'A2', 'A3', 'A4', 'A5', 'A6'],
+      },
+      {
+        id: 'custom-good',
+        name: 'Good',
+        leaderName: 'Bon',
+        color: '#aabbcc',
+        primaryTrait: 'scholarly',
+        temperamentTraits: ['diplomatic'],
+        cityNames: ['B1', 'B2', 'B3', 'B4', 'B5', 'B6'],
+      },
     ];
     adapter = makeAdapter(JSON.stringify(hostile));
 
     const imported = await createSaveRepository(store).importSaveFromFile();
 
-    expect(imported.status).toBe('success');
+    expect(imported.status, imported.status === 'error' ? imported.message : '').toBe('success');
     if (imported.status === 'success') {
       expect(fixtureValue(imported.state.civilizations.player).color).toBe('#888888');
-      expect(imported.state.settings?.customCivilizations?.map(def => def.color)).toEqual(['#888888', '#abc']);
+      expect(imported.state.settings?.customCivilizations?.map(def => def.color)).toEqual(['#888888', '#aabbcc']);
+    }
+  });
+
+  it('#2455: skips a corrupt legacy autosave while listing valid manual slots', async () => {
+    const validMeta = {
+      id: 'slot-1',
+      name: 'Valid Slot',
+      civType: 'egypt',
+      turn: 5,
+      lastPlayed: '2026-04-08T12:00:00.000Z',
+      kind: 'manual' as const,
+      gameMode: 'solo' as const,
+      gameId: 'g1',
+      gameTitle: 'Valid Game',
+    };
+    const corruptLegacy = stored({ state: unrepairable as never, source: { id: 'autosave', kind: 'autosave' }, fromBackup: false });
+    vi.mocked(store.listSaves).mockResolvedValue({ saves: [validMeta], legacy: corruptLegacy });
+
+    const listed = await createSaveRepository(store).listSaves({ includeAutoSave: true });
+    expect(listed).toEqual([validMeta]);
+  });
+
+  it('#2455: rejects tampered, future-version, or invariant-broken imported files cleanly', async () => {
+    const futureEnvelope = {
+      ...wrapSaveEnvelope(state),
+      envelopeVersion: CURRENT_SAVE_ENVELOPE_VERSION + 1,
+    };
+    adapter = makeAdapter(JSON.stringify(futureEnvelope));
+    const futureResult = await createSaveRepository(store).importSaveFromFile();
+    expect(futureResult.status).toBe('error');
+    if (futureResult.status === 'error') {
+      expect(futureResult.message).toContain(`envelope version ${CURRENT_SAVE_ENVELOPE_VERSION + 1}`);
+    }
+
+    const futureSchema = { ...structuredClone(state), saveSchemaVersion: CURRENT_SAVE_SCHEMA_VERSION + 1 };
+    adapter = makeAdapter(JSON.stringify(futureSchema));
+    const schemaResult = await createSaveRepository(store).importSaveFromFile();
+    expect(schemaResult.status).toBe('error');
+    if (schemaResult.status === 'error') {
+      expect(schemaResult.message).toContain(`schema version ${CURRENT_SAVE_SCHEMA_VERSION + 1}`);
+    }
+
+    // Broken cross-record invariant (unit missing from owner's roster) rejected on untrusted import
+    const broken = structuredClone(state);
+    const template = Object.values(broken.units).find(u => u.owner === broken.currentPlayer)!;
+    broken.units['ghost-unit'] = { ...template, id: 'ghost-unit' };
+    adapter = makeAdapter(serializeSaveFile(broken));
+    const brokenResult = await createSaveRepository(store).importSaveFromFile();
+    expect(brokenResult.status).toBe('error');
+    if (brokenResult.status === 'error') {
+      expect(brokenResult.message).toContain('unit-rosters');
     }
   });
 });

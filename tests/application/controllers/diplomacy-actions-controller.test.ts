@@ -688,8 +688,9 @@ describe('DiplomacyActionsController', () => {
       // Seat changed before the stale chooser callback fired
       const switched = { ...deps.session.getState(), currentPlayer: aiCivId };
       deps.session.commit(switched);
+      const committed = deps.session.getState();
       onEstablish(toCityId);
-      expect(deps.session.getState()).toBe(switched);
+      expect(deps.session.getState()).toBe(committed);
 
       // Even if the seat switches back, the callback is already settled (single-shot)
       deps.session.commit(state);

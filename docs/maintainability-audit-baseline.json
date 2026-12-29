@@ -53,11 +53,11 @@
   },
   {
    "pair": "adapters -> engine",
-   "count": 10
+   "count": 12
   },
   {
    "pair": "adapters -> kernel",
-   "count": 113
+   "count": 112
   },
   {
    "pair": "adapters -> systems",
@@ -73,7 +73,7 @@
   },
   {
    "pair": "application -> engine",
-   "count": 21
+   "count": 22
   },
   {
    "pair": "application -> kernel",
@@ -101,7 +101,7 @@
   },
   {
    "pair": "engine -> kernel",
-   "count": 264
+   "count": 268
   },
   {
    "pair": "engine -> systems",

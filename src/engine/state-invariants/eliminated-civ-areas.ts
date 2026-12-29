@@ -109,6 +109,7 @@ export const ELIMINATED_CIV_AREAS: Record<keyof GameState, EliminatedCivArea> = 
   turn: { kind: 'structural', why: 'a number' },
   era: { kind: 'structural', why: 'a number' },
   saveSchemaVersion: { kind: 'structural', why: 'persistence metadata' },
+  commandSequence: { kind: 'structural', why: 'monotonic campaign action counter' },
   gameId: { kind: 'structural', why: 'a seed-derived id' },
   playthroughId: { kind: 'structural', why: 'save-slot bookkeeping' },
   gameTitle: { kind: 'structural', why: 'a display string' },

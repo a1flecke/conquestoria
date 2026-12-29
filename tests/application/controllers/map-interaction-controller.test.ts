@@ -244,8 +244,9 @@ describe('MapInteractionController', () => {
       selection.setPendingIntent({ kind, unitId: 'passenger' });
       const next = { ...state, currentPlayer: 'ai-1' };
       session.commit(next);
+      const committed = session.getState();
       createMapInteractionController(deps).handleHexTap(target);
-      expect(session.getState() === next).toBe(true);
+      expect(session.getState()).toBe(committed);
       expect(selection.getPendingIntent().kind).toBe('none');
       expect(deps.showNotification).not.toHaveBeenCalled();
     });
@@ -401,8 +402,9 @@ describe('MapInteractionController', () => {
         selection.setPendingIntent({ kind: 'air-mission', unitId: 'b1', mission });
         const next = { ...session.getState(), currentPlayer: 'ai-1' };
         session.commit(next);
+        const committed = session.getState();
         controller.handleHexTap({ q: 2, r: 0 });
-        expect(session.getState() === next).toBe(true);
+        expect(session.getState()).toBe(committed);
         expect(selection.getPendingIntent().kind).toBe('none');
         expect(deps.showNotification).not.toHaveBeenCalled();
       });
@@ -412,8 +414,9 @@ describe('MapInteractionController', () => {
         controller.handleHexTap({ q: 2, r: 0 });
         const next = { ...session.getState(), turn: session.getState().turn + 1 };
         session.commit(next);
+        const committed = session.getState();
         document.querySelector<HTMLButtonElement>('#btn-attack-confirm')!.click();
-        expect(session.getState() === next).toBe(true);
+        expect(session.getState()).toBe(committed);
       });
 
       it('tapping a legal target shows the forecast and does not fly the strike', () => {
@@ -821,8 +824,9 @@ describe('MapInteractionController', () => {
       controller.handleHexTap({ q: 1, r: 0 });
       const next = { ...session.getState(), currentPlayer: 'ai-1' };
       session.commit(next);
+      const committed = session.getState();
       confirmButton(deps.uiLayer)!.click();
-      expect(session.getState() === next).toBe(true);
+      expect(session.getState()).toBe(committed);
       expect(moments).toHaveLength(0);
     });
 

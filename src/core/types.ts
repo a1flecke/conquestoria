@@ -1606,15 +1606,15 @@ export interface GameState extends AiGameState, CouncilGameState, NotificationLo
   readonly era: number;
   /** Incremented only by ordered, deterministic save migrations. */
   readonly saveSchemaVersion?: number;
+  /** #2455 (M1.1): monotonic action order for same-turn saves and checkpoints. */
+  readonly commandSequence?: number;
   /** Earned Domination observations; absent only until old saves migrate. */
   readonly dominationIntel?: DominationIntelState;
   /**
-   * Pure function of the seed string (see createGameId in game-state.ts) --
-   * the base for every deterministic combat/AI/pirate/crisis RNG seed in the
-   * codebase. NOT unique per playthrough instance -- two games created with
-   * the same seed share the same gameId by design, since reproducibility
-   * from a seed is the point. Never use this for save-slot/autosave/epic
-   * identity or cross-playthrough cache-key purposes; use playthroughId.
+   * Pure function of the seed string (see createGameId in game-state.ts) -- the base for every
+   * deterministic combat/AI/pirate/crisis RNG seed. NOT unique per playthrough instance -- two games
+   * created with the same seed share the same gameId by design. Never use this for save-slot/autosave/
+   * epic identity or cross-playthrough cache keys; use playthroughId.
    */
   readonly gameId?: string;
   /**

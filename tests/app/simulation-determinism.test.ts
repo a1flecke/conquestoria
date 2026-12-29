@@ -292,11 +292,15 @@ describe('#1004 Contract 2 — whole-state save/reload continuity', () => {
     const fresh = freshGame('contract-2-fresh-schema');
     expect(fresh.saveSchemaVersion).toBe(CURRENT_SAVE_SCHEMA_VERSION);
 
-    // The serialized fresh game already reports the current schema, so
-    // migrateSaveToCurrent's `for (version = source+1..CURRENT)` loop body
-    // never executes.
-    const serialized = JSON.parse(serializeSaveFile(fresh)) as { saveSchemaVersion?: number };
-    expect(serialized.saveSchemaVersion).toBe(CURRENT_SAVE_SCHEMA_VERSION);
+    // The serialized fresh game already reports the current schema on both the
+    // SaveEnvelope header and inner payload, so migrateSaveToCurrent's
+    // `for (version = source+1..CURRENT)` loop body never executes.
+    const serialized = JSON.parse(serializeSaveFile(fresh)) as {
+      schemaVersion?: number;
+      payload?: { saveSchemaVersion?: number };
+    };
+    expect(serialized.schemaVersion).toBe(CURRENT_SAVE_SCHEMA_VERSION);
+    expect(serialized.payload?.saveSchemaVersion).toBe(CURRENT_SAVE_SCHEMA_VERSION);
 
     // Direct behavioural pin on the two loudest symptoms the chain produced,
     // rather than inferring "no migration ran" from the version number alone:
