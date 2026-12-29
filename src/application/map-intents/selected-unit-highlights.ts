@@ -179,6 +179,8 @@ export function findBoardableTransportAtHex(
     .filter(candidate => candidate.id !== unitId
       && candidate.owner === state.currentPlayer
       && !candidate.transportId
+      && Number.isFinite(candidate.health)
+      && candidate.health > 0
       && hexKey(candidate.position) === key)
     .map(candidate => candidate.id)
     .sort((a, b) => a.localeCompare(b));
@@ -188,7 +190,10 @@ export function findBoardableTransportAtHex(
 function buildBoardTransportHighlights(state: GameState, unitId: string): HexHighlight[] {
   const seen = new Set<string>();
   const highlights: HexHighlight[] = [];
-  for (const candidate of Object.values(state.units)) {
+  const candidates = Object.values(state.units)
+    .filter(candidate => Number.isFinite(candidate.health) && candidate.health > 0)
+    .sort((a, b) => a.id.localeCompare(b.id));
+  for (const candidate of candidates) {
     if (!canLoadUnitOntoTransport(state, unitId, candidate.id).ok) continue;
     const key = hexKey(candidate.position);
     if (seen.has(key)) continue;

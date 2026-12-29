@@ -259,6 +259,27 @@ describe('scanSubmarineSightings', () => {
 
     expect(emit).toHaveBeenCalledWith('submarine:sighted', { unitId: 'sub-1', civId: 'player' });
   });
+
+  it('skips dead submarines and eliminated viewers', () => {
+    const state = stateWithSubmarine('scan-dead');
+    const galley = { ...createUnit('galley', 'player', { q: 1, r: 0 }, state.idCounters), id: 'galley' };
+    state.units.galley = galley;
+    owned(state.civilizations, 'player').units.push('galley');
+    owned(state.units, 'sub-1').health = 0;
+
+    const session = createGameSession(state);
+    const bus = new EventBus();
+    const emit = vi.spyOn(bus, 'emit');
+    scanSubmarineSightings(session, bus);
+    expect(emit).not.toHaveBeenCalled();
+
+    editSessionState(session, draft => {
+      owned(draft.units, 'sub-1').health = 100;
+      owned(draft.civilizations, 'player').isEliminated = true;
+    });
+    scanSubmarineSightings(session, bus);
+    expect(emit).not.toHaveBeenCalled();
+  });
 });
 
 describe('focusNotificationTarget', () => {

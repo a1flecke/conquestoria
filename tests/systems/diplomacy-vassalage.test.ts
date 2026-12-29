@@ -307,5 +307,33 @@ describe('vassalage', () => {
       processVassalageTurn(state, nanBus);
       expect(nanTimerFailures).toHaveLength(1);
     });
+
+    it('defendVassal honors bilateral war when only the attacker lists the vassal in atWarWith', async () => {
+      const { defendVassal } = await import('@/systems/diplomacy-vassalage');
+      const state = createNewGame(undefined, 'vassal-defend-bilateral', 'small');
+      const [overlordId, vassalId] = Object.keys(state.civilizations) as [string, string];
+      const enemyId = 'ai-asym';
+      state.civilizations[enemyId] = {
+        ...fixtureValue(state.civilizations[vassalId]),
+        id: enemyId,
+        cities: [],
+        units: ['enemy-settler'],
+        isEliminated: false,
+        diplomacy: { ...makeDipState(), atWarWith: [vassalId] },
+      };
+      state.units['enemy-settler'] = {
+        id: 'enemy-settler', type: 'settler', owner: enemyId, position: { q: 1, r: 1 },
+        health: 100, movementPointsLeft: 2, experience: 0, hasMoved: false, hasActed: false, isResting: false,
+      };
+      ownedDiplomacy(owned(state.civilizations, overlordId)).vassalage.vassals = [vassalId];
+      ownedDiplomacy(owned(state.civilizations, vassalId)).vassalage.overlord = overlordId;
+      ownedDiplomacy(owned(state.civilizations, vassalId)).atWarWith = [];
+      ownedDiplomacy(owned(state.civilizations, vassalId)).vassalage.protectionTimers = [
+        { attackerCivId: enemyId, turnsRemaining: 2 },
+      ];
+
+      const next = defendVassal(state, overlordId, vassalId, new EventBus());
+      expect(fixtureValue(next.civilizations[overlordId]).diplomacy.atWarWith).toContain(enemyId);
+    });
   });
 });

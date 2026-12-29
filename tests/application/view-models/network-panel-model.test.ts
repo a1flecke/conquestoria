@@ -56,6 +56,24 @@ describe('network panel model', () => {
       sourceUnitId: 'controller', target: { kind: 'formation', unitIds: ['escort'] },
     });
   });
+
+  it('ignores dead or embarked drone controllers and recipients', () => {
+    const state = createNewGame('rome', 'network-panel-dead-controller', 'small');
+    state.cities = { 'city-player': city() };
+    owned(state.civilizations, 'player').cities = ['city-player'];
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['quantum-computing'];
+    const controller: Unit = {
+      id: 'controller', type: 'drone_controller', owner: 'player', position: { q: 1, r: 0 },
+      movementPointsLeft: 2, health: 100, experience: 0, hasMoved: false, hasActed: false, isResting: false,
+    };
+    const deadEscort: Unit = { ...controller, id: 'dead-escort', type: 'exosuit_infantry', position: { q: 2, r: 0 }, health: 0 };
+    const embarkedEscort: Unit = { ...controller, id: 'embarked-escort', type: 'exosuit_infantry', position: { q: 2, r: 0 }, transportId: 'ship-1' };
+    state.units = { controller, 'dead-escort': deadEscort, 'embarked-escort': embarkedEscort };
+    owned(state.civilizations, 'player').units = ['controller', 'dead-escort', 'embarked-escort'];
+
+    const model = getNetworkPanelModel(state, 'player');
+    expect(model.candidates.filter(candidate => candidate.request.target.kind === 'formation')).toEqual([]);
+  });
 });
 
 describe('network panel across the map seam', () => {

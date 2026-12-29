@@ -41,8 +41,9 @@ export function isSameAirBase(left: AirBaseRef, right: AirBaseRef): boolean {
 
 export function getAirBaseCapacity(state: GameState, base: AirBaseRef): number {
   if (base.kind === 'carrier') {
-    const hostType = state.units[base.unitId]?.type;
-    return (hostType ? UNIT_DEFINITIONS[hostType].carrierDeckCapacity : undefined) ?? 0;
+    const host = state.units[base.unitId];
+    if (!host || (typeof host.health === 'number' && (!Number.isFinite(host.health) || host.health <= 0))) return 0;
+    return UNIT_DEFINITIONS[host.type].carrierDeckCapacity ?? 0;
   }
   const city = state.cities[base.cityId];
   if (!city) return 0;
@@ -104,7 +105,7 @@ function reachableBases(state: GameState, unitId: string): AirBaseRef[] {
   const source = unit?.airBase && getAirBasePosition(state, unit.airBase);
   if (!unit || !definition || !source) return [];
   const candidates: AirBaseRef[] = [
-    ...Object.keys(state.cities).map(cityId => ({ kind: 'city' as const, cityId })),
+    ...Object.keys(state.cities).sort().map(cityId => ({ kind: 'city' as const, cityId })),
     // #582: any carrier-family hull, not just plain 'carrier' -- same
     // carrierDeckCapacity-driven check as getAirBaseKind above.
     ...Object.values(state.units)
@@ -114,6 +115,7 @@ function reachableBases(state: GameState, unitId: string): AirBaseRef[] {
         && !candidate.airBase
         && !(typeof candidate.health === 'number' && (!Number.isFinite(candidate.health) || candidate.health <= 0))
       ))
+      .sort((left, right) => left.id.localeCompare(right.id))
       .map(candidate => ({ kind: 'carrier' as const, unitId: candidate.id })),
   ];
   return candidates.filter(base => {

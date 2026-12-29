@@ -46,6 +46,7 @@ export function routeBarbarianSpawned(
 ): void {
   const unitName = unitType ? UNIT_DEFINITIONS[unitType].name : 'raiders';
   for (const [civId, civ] of Object.entries(state.civilizations)) {
+    if (civ.isEliminated) continue;
     const vis = civ.visibility;
     if (!isVisible(vis, unitPosition)) continue;
     const seen = alreadyNotifiedPerCiv.get(civId) ?? new Set<string>();

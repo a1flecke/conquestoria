@@ -184,10 +184,12 @@ function presentFaction(state: GameState, viewerId: string, intel: PirateFaction
   const tributeQuote = isRumor
     ? { available: false, reason: intelRequiredReason, cost: 0 }
     : getPirateTributeQuote(state, intel.factionId, viewerId);
+  const livingOtherCivs = Object.entries(state.civilizations)
+    .filter(([targetId, civilization]) => targetId !== viewerId && !civilization.isEliminated)
+    .sort(([left], [right]) => left.localeCompare(right));
   const contractTargets = isRumor
     ? []
-    : Object.entries(state.civilizations)
-        .filter(([targetId]) => targetId !== viewerId)
+    : livingOtherCivs
         .map(([targetId, civilization]) => ({ targetId, civilization, quote: getPirateContractQuote(state, intel.factionId, viewerId, targetId) }))
         .filter(candidate => candidate.quote.available)
         .map(candidate => ({
@@ -196,7 +198,7 @@ function presentFaction(state: GameState, viewerId: string, intel: PirateFaction
           cost: candidate.quote.cost,
           durationRounds: candidate.quote.durationRounds ?? 0,
         }));
-  const sampleTargetId = Object.keys(state.civilizations).find(id => id !== viewerId) ?? viewerId;
+  const sampleTargetId = livingOtherCivs[0]?.[0] ?? viewerId;
   const sampleContractQuote = isRumor
     ? { available: false, reason: intelRequiredReason, cost: 0 }
     : getPirateContractQuote(state, intel.factionId, viewerId, sampleTargetId);

@@ -544,6 +544,7 @@ function objectiveCandidates(
     const owner = perception.knownCities.find(city => city.id === targetId)?.owner;
     return owner !== undefined && classifyOwner(owner) === 'major'
       && !actor.diplomacy.atWarWith.includes(owner)
+      && state.civilizations[owner]?.diplomacy.atWarWith.includes(civId) !== true
       && !candidate.explicitDistantReasons.includes('retaliate-recent-attack');
   };
   const resolved = resolveObjectiveTravelCandidates(knownMap, travelInputs, (candidate, regionKey) => {

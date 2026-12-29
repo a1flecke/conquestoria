@@ -839,4 +839,26 @@ describe('concealment and embarked filtering for General threat scans (#1903)', 
 
     expect(isGeneralInDanger(state, general)).toBe(false);
   });
+
+  it('isGeneralInDanger ignores dead or non-finite-health hostile combat units', () => {
+    const state = createMicroBoard({ seed: 'gen-dead-threat', civs: { player: { civType: 'rome' } } });
+    const aiId = Object.keys(state.civilizations).find(id => id !== 'player')!;
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [aiId];
+    ownedDiplomacy(owned(state.civilizations, aiId)).atWarWith = ['player'];
+    owned(owned(state.civilizations, aiId), 'visibility').tiles['0,0'] = 'visible';
+    owned(owned(state.civilizations, aiId), 'visibility').tiles['1,0'] = 'visible';
+
+    const general = makeGeneral({ owner: aiId, position: { q: 0, r: 0 } });
+    state.units = {
+      'gen-1': general,
+      'dead-enemy': {
+        id: 'dead-enemy', type: 'warrior', owner: 'player', position: { q: 1, r: 0 },
+        movementPointsLeft: 2, health: 0, experience: 0, hasMoved: false, hasActed: false, isResting: false,
+      } as Unit,
+    };
+    owned(state.civilizations, aiId).units = ['gen-1'];
+    owned(state.civilizations, 'player').units = ['dead-enemy'];
+
+    expect(isGeneralInDanger(state, general)).toBe(false);
+  });
 });

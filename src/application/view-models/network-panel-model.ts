@@ -86,11 +86,13 @@ export function getNetworkPanelModel(state: GameState, civId: string): NetworkPa
     }
   }
   const controllers = Object.values(state.units)
-    .filter(unit => unit.owner === civId && unit.type === 'drone_controller')
+    .filter(unit => unit.owner === civId && unit.type === 'drone_controller'
+      && !unit.transportId && !unit.airBase && Number.isFinite(unit.health) && unit.health > 0)
     .sort((left, right) => left.id.localeCompare(right.id));
   for (const controller of controllers) {
     const recipients = Object.values(state.units)
       .filter(unit => unit.owner === civId && unit.id !== controller.id && isMilitaryUnitType(unit.type)
+        && !unit.transportId && !unit.airBase && Number.isFinite(unit.health) && unit.health > 0
         && mapDistance(state.map, controller.position, unit.position) <= getNetworkPlanDefinition('guardian-screen').range)
       .sort((left, right) => left.id.localeCompare(right.id))
       .slice(0, 3)

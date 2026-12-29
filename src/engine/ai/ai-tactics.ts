@@ -59,6 +59,16 @@ export type { RankedAITacticalAction } from './ai-tactics-ranking';
 
 function hostileOwners(state: GameState, actorId: string): Set<string> {
   const atWar = new Set(state.civilizations[actorId]?.diplomacy.atWarWith ?? []);
+  for (const [otherId, other] of Object.entries(state.civilizations)) {
+    if (otherId !== actorId && !other.isEliminated && other.diplomacy.atWarWith.includes(actorId)) {
+      atWar.add(otherId);
+    }
+  }
+  for (const [minorId, minor] of Object.entries(state.minorCivs)) {
+    if (!minor.isDestroyed && minor.diplomacy.atWarWith.includes(actorId)) {
+      atWar.add(minorId);
+    }
+  }
   for (const unit of Object.values(state.units)) {
     if (isAIHostileOwner(state, actorId, unit.owner)) atWar.add(unit.owner);
   }

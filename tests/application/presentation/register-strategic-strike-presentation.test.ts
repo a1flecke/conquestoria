@@ -225,4 +225,26 @@ describe('strategic strike presentation (#545 MR4/MR5)', () => {
     expect(ctx.deliver).toHaveBeenCalledWith('p1', expect.stringContaining('Rome'), 'warning');
     expect(timesCuePlayed(ctx, 'strategicStrike')).toBe(0);
   });
+
+  it('does not deliver actor or witness notifications to eliminated human seats', () => {
+    const bus = new EventBus();
+    const ctx = makePresentationContext({
+      state: {
+        currentPlayer: 'p1',
+        map: { tiles: {} } as never,
+        cities: { target: { name: 'Rome', owner: 'ai-2' } } as never,
+        civilizations: {
+          p1: makeCiv('p1', { isHuman: true, isEliminated: true }),
+          p2: makeCiv('p2', { isHuman: true, isEliminated: true, knownCivilizations: ['p1', 'ai-2'] }),
+          'ai-2': makeCiv('ai-2'),
+        },
+      },
+    });
+
+    registerStrategicStrikePresentation(bus, ctx);
+    bus.emit('city:strategic-strike', { cityId: 'target', recipientCivId: 'ai-2', actorCivId: 'p1', goldLost: 10 });
+
+    expect(ctx.deliver).not.toHaveBeenCalledWith('p1', expect.anything(), expect.anything());
+    expect(ctx.deliver).not.toHaveBeenCalledWith('p2', expect.anything(), expect.anything());
+  });
 });

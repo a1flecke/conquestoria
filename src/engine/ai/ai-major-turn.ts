@@ -559,8 +559,12 @@ function hasVisibleLocalCounterattack(
   const target = targetAnchor(plan.target);
   return Object.values(state.units).some(unit =>
     !unit.transportId
+    && !unit.airBase
+    && Number.isFinite(unit.health)
+    && unit.health > 0
     && isAIHostileOwner(state, plan.actorId, unit.owner)
     && getVisibility(visibility, unit.position) === 'visible'
+    && !isUnitConcealedFrom(state, unit, plan.actorId)
     && UNIT_DEFINITIONS[unit.type].strength > 0
     && mapDistance(state.map, unit.position, target) <= 4);
 }
@@ -609,7 +613,7 @@ function shouldWithdraw(
   if (isLastCitySoleDefender(state, plan, assignedUnitIds)) return false;
   const units = assignedUnitIds
     .map(unitId => state.units[unitId])
-    .filter((unit): unit is Unit => Boolean(unit));
+    .filter((unit): unit is Unit => Boolean(unit && Number.isFinite(unit.health) && unit.health > 0));
   if (units.length === 0) return false;
   // #1704 (B7b): individual severe-supply units already withdraw on their own in `rankWithdrawals`
   // (`ai-tactics.ts`). Only abort the whole plan into `withdrawing` when at least half of the
@@ -640,6 +644,9 @@ function shouldWithdraw(
     .filter(unit =>
       isAIHostileOwner(state, plan.actorId, unit.owner)
       && !unit.transportId
+      && !unit.airBase
+      && Number.isFinite(unit.health)
+      && unit.health > 0
       && getVisibility(
         state.civilizations[plan.actorId]?.visibility,
         unit.position,

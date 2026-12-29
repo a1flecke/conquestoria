@@ -1064,4 +1064,21 @@ describe('recordCombatForCiv', () => {
     expect(next.opponentAI!.pressureByCiv.p1!.recoveryUntilTurn).toBe(12);
     expect(next.opponentAI!.pressureByCiv.p1!.lastResolvedThreatTurn).toBe(8);
   });
+
+  it('ignores dead targeted units in barbarianPlanTurnedOn', async () => {
+    const { barbarianPlanTurnedOn } = await import('@/systems/threat-pressure-system');
+    const state = makeTestState({ turn: 10 });
+    state.units['dead-prey'] = {
+      id: 'dead-prey', type: 'worker', owner: 'p1', position: { q: 2, r: 0 },
+      health: 0, movementPointsLeft: 2, hasMoved: false, hasActed: false, isResting: false, experience: 0,
+    };
+    const plan = {
+      id: 'plan-dead-prey', actorId: 'barbarian', objective: 'raid',
+      target: { kind: 'unit', id: 'dead-prey', lastKnownPosition: { q: 2, r: 0 } },
+      theaterId: 'camp-1', phase: 'advancing', reasonCodes: [], commitment: 0.5,
+      createdTurn: 10, reconsiderAfterTurn: 15, expiresAfterTurn: 20, lastProgressTurn: 10,
+      requiredRoles: {}, assignedUnitIds: [],
+    } as any;
+    expect(barbarianPlanTurnedOn(state, plan)).toBeNull();
+  });
 });

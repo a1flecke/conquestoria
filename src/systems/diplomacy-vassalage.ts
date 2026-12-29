@@ -157,11 +157,15 @@ export function releaseVassal(state: GameState, overlordId: string, vassalId: st
 export function defendVassal(state: GameState, overlordId: string, vassalId: string, bus: EventBus): GameState {
   if (!hasActiveVassalage(state, vassalId, overlordId)) return state;
   let next = state;
-  for (const timer of requireMajorCiv(state.civilizations, vassalId, 'defendVassal').diplomacy.vassalage.protectionTimers) {
+  const vassalCiv = requireMajorCiv(state.civilizations, vassalId, 'defendVassal');
+  for (const timer of vassalCiv.diplomacy.vassalage.protectionTimers) {
     const enemyId = timer.attackerCivId;
+    const vassalAtWarWithEnemy = vassalCiv.diplomacy.atWarWith.includes(enemyId)
+      || Boolean(state.civilizations[enemyId]?.diplomacy.atWarWith.includes(vassalId))
+      || Boolean(state.minorCivs[enemyId]?.diplomacy.atWarWith.includes(vassalId));
     if (
       enemyId === overlordId
-      || !requireMajorCiv(state.civilizations, vassalId, 'defendVassal').diplomacy.atWarWith.includes(enemyId)
+      || !vassalAtWarWithEnemy
       || !getCivilizationLiveness(next, enemyId).living
     ) continue;
     const updated = published(bus, addWarPair(next, overlordId, enemyId, false));
@@ -173,7 +177,7 @@ export function defendVassal(state: GameState, overlordId: string, vassalId: str
 
 export function processVassalageTurn(state: GameState, bus: EventBus): GameState {
   let next = state;
-  for (const vassalId of Object.keys(state.civilizations)) {
+  for (const vassalId of Object.keys(state.civilizations).sort()) {
     let civ = requireMajorCiv(next.civilizations, vassalId, 'processVassalageTurn');
     const overlordId = civ.diplomacy.vassalage.overlord;
     if (!overlordId) continue;
@@ -189,10 +193,17 @@ export function processVassalageTurn(state: GameState, bus: EventBus): GameState
     }
     if (!overlord.isHuman) next = defendVassal(next, overlordId, vassalId, bus);
     civ = requireMajorCiv(next.civilizations, vassalId, 'processVassalageTurn');
-    const timers = civ.diplomacy.vassalage.protectionTimers.filter(timer =>
-      getCivilizationLiveness(next, timer.attackerCivId).living
-      && civ.diplomacy.atWarWith.includes(timer.attackerCivId)
-      && !requireMajorCiv(next.civilizations, overlordId, 'processVassalageTurn').diplomacy.atWarWith.includes(timer.attackerCivId));
+    const liveOverlord = requireMajorCiv(next.civilizations, overlordId, 'processVassalageTurn');
+    const timers = civ.diplomacy.vassalage.protectionTimers.filter(timer => {
+      const attackerId = timer.attackerCivId;
+      const vassalAtWar = civ.diplomacy.atWarWith.includes(attackerId)
+        || Boolean(next.civilizations[attackerId]?.diplomacy.atWarWith.includes(vassalId))
+        || Boolean(next.minorCivs[attackerId]?.diplomacy.atWarWith.includes(vassalId));
+      const overlordAtWar = liveOverlord.diplomacy.atWarWith.includes(attackerId)
+        || Boolean(next.civilizations[attackerId]?.diplomacy.atWarWith.includes(overlordId))
+        || Boolean(next.minorCivs[attackerId]?.diplomacy.atWarWith.includes(overlordId));
+      return getCivilizationLiveness(next, attackerId).living && vassalAtWar && !overlordAtWar;
+    });
     const ticked = processProtectionTimers({ ...civ.diplomacy, vassalage: { ...civ.diplomacy.vassalage, protectionTimers: timers } });
     next = withDiplomacy(next, vassalId, ticked);
     for (const timer of timers) {

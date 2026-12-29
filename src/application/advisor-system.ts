@@ -46,7 +46,8 @@ interface AdvisorMessage {
  */
 function hasActiveAllyGiving(state: GameState, bonusType: MinorCivDefinition['allyBonus']['type']): boolean {
   return Object.values(state.minorCivs).some(mc =>
-    hasDiscoveredMinorCiv(state, state.currentPlayer, mc.id)
+    !mc.isDestroyed
+    && hasDiscoveredMinorCiv(state, state.currentPlayer, mc.id)
     && isMinorCivAllianceActive(state, state.currentPlayer, mc.id)
     && MINOR_CIV_DEFINITIONS.find(def => def.id === mc.definitionId)?.allyBonus.type === bonusType,
   );
@@ -75,7 +76,9 @@ const ADVISOR_MESSAGES: AdvisorMessage[] = [
     advisor: 'builder',
     icon: '🏗️',
     message: "Your Worker can build Farms, Mines, Lumber Camps, and Watermills, or drain swamps on nearby tiles. Select the Worker and choose an improvement to boost your city's output.",
-    trigger: (state) => Object.values(state.units).some(u => u.owner === state.currentPlayer && u.type === 'worker'),
+    trigger: (state) => Object.values(state.units).some(
+      u => u.owner === state.currentPlayer && u.type === 'worker' && Number.isFinite(u.health) && u.health > 0,
+    ),
     tutorialStep: 'build_improvement',
   },
   {
@@ -112,7 +115,13 @@ const ADVISOR_MESSAGES: AdvisorMessage[] = [
     trigger: (state) => {
       const vis = state.civilizations[state.currentPlayer]?.visibility;
       if (!vis) return false;
-      return Object.values(state.units).some(u => u.owner === 'barbarian' && vis.tiles[`${u.position.q},${u.position.r}`] === 'visible');
+      return Object.values(state.units).some(
+        u => u.owner === 'barbarian'
+          && !u.transportId
+          && Number.isFinite(u.health)
+          && u.health > 0
+          && vis.tiles[`${u.position.q},${u.position.r}`] === 'visible',
+      );
     },
     tutorialStep: 'combat',
   },
@@ -139,6 +148,8 @@ const ADVISOR_MESSAGES: AdvisorMessage[] = [
     message: 'Units far from home lose supply over time: Full Supply, then Stable but Unsupported, then Overextended (worsening combat and movement penalties). Toggle the Supply overlay (top-right) to see your coverage, and watch the unit panel for stage and recovery guidance.',
     trigger: (state) => Object.values(state.units).some(
       unit => unit.owner === state.currentPlayer
+        && Number.isFinite(unit.health)
+        && unit.health > 0
         && unitParticipatesInLandSupply(unit)
         && unit.landSupply !== undefined
         && unit.landSupply.state !== 'full',

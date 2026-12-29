@@ -365,7 +365,8 @@ export function buildCouncilAgenda(state: GameState, civId: string): CouncilAgen
     });
   }
 
-  for (const minorCiv of Object.values(state.minorCivs)) {
+  for (const minorCiv of Object.values(state.minorCivs).sort((a, b) => a.id.localeCompare(b.id))) {
+    if (minorCiv.isDestroyed) continue;
     const quest = minorCiv.activeQuests[civId];
     const presentation = getMinorCivQuestPresentationForPlayer(state, civId, minorCiv.id);
     if (!quest || !presentation) continue;

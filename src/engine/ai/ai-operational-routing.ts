@@ -541,7 +541,13 @@ function buildKnownBlockedHexKeys(state: GameState, unit: Unit, routing?: AIOper
   for (const other of Object.values(state.units)) {
     // Friendly troops may be passed through by the canonical executor, even though
     // tactics never selects an occupied final destination.
-    if (other.owner === unit.owner || other.transportId || other.airBase) continue;
+    if (
+      other.owner === unit.owner
+      || other.transportId
+      || other.airBase
+      || !Number.isFinite(other.health)
+      || other.health <= 0
+    ) continue;
     if (getVisibility(visibility, other.position) === 'visible'
       && !isUnitConcealedFrom(state, other, unit.owner)) blocked.add(hexKey(other.position));
   }
@@ -553,6 +559,7 @@ export function planTransportShips(state: GameState, actorId: string, unitIds: I
   return [...new Set(unitIds)]
     .map(id => entryOf(state.units, id))
     .filter((ship): ship is Unit => ship !== undefined && ship.owner === actorId && !ship.transportId
+      && Number.isFinite(ship.health) && ship.health > 0
       && (UNIT_DEFINITIONS[ship.type].domain ?? 'land') === 'naval' && getTransportCapacity(ship) > 0)
     .sort((left, right) => left.id.localeCompare(right.id));
 }
@@ -581,7 +588,8 @@ export function getPickupShore(
   // A unit may walk through its own side's troops but never stops on one, so a shore one of them holds is no place
   // to wait: the passenger would stand a step away from it for good.
   const occupied = new Set(Object.values(state.units)
-    .filter(other => other.id !== unit.id && other.owner === unit.owner && !other.transportId && !other.airBase)
+    .filter(other => other.id !== unit.id && other.owner === unit.owner && !other.transportId && !other.airBase
+      && Number.isFinite(other.health) && other.health > 0)
     .map(other => hexKey(other.position)));
   const canWaitOn = (coord: HexCoord) => hexKey(coord) === hexKey(unit.position) || !occupied.has(hexKey(coord));
   const shipKeys = ships.map(ship => `${ship.type}@${hexKey(ship.position)}`).sort();

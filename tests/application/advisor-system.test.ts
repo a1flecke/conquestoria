@@ -1341,4 +1341,33 @@ describe('campaign-scoped advisor dedupe and disabled-advisor tip gating', () =>
     expect(fireFirstBombardmentTip(state, bus)).toBe(true);
     expect(messages).toHaveLength(2);
   });
+
+  it('ignores dead workers, dead barbarians, and dead out-of-supply units in tutorial triggers', () => {
+    const bus = new EventBus();
+    const advisor = new AdvisorSystem(bus, () => {});
+    const state = stateWithCity();
+    owned(state, 'tutorial').active = true;
+    owned(state, 'tutorial').completedSteps = ['welcome', 'found_city', 'explore', 'research_tech', 'build_unit', 'complete'];
+    owned(state.civilizations, 'player').visibility = { tiles: { '2,0': 'visible' } };
+    state.units = {
+      'dead-worker': {
+        id: 'dead-worker', type: 'worker', owner: 'player', position: { q: 1, r: 0 },
+        movementPointsLeft: 2, health: 0, experience: 0, hasMoved: false, hasActed: false, isResting: false,
+      } as Unit,
+      'dead-barb': {
+        id: 'dead-barb', type: 'warrior', owner: 'barbarian', position: { q: 2, r: 0 },
+        movementPointsLeft: 2, health: 0, experience: 0, hasMoved: false, hasActed: false, isResting: false,
+      } as Unit,
+      'dead-warrior': {
+        id: 'dead-warrior', type: 'warrior', owner: 'player', position: { q: 3, r: 0 },
+        movementPointsLeft: 2, health: Number.NaN, experience: 0, hasMoved: false, hasActed: false, isResting: false,
+        landSupply: { state: 'severe', hostileUnsupportedTurns: 5, suppliedTurnsSinceRecovery: 0 },
+      } as Unit,
+    };
+    const steps: string[] = [];
+    bus.on('tutorial:step', event => steps.push(event.step));
+
+    advisor.check(state);
+    expect(steps).toEqual([]);
+  });
 });
