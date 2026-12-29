@@ -44,6 +44,8 @@ const QUIET_TILES = 8;
 const BEARING_RADIUS = 10;
 /** One soldier is no army: it follows its plan. */
 const MIN_ARMY = 2;
+/** A guard farther than this from the enemy's city stays in its own: the fight would wait for it, with its city open. */
+const GUARD_REACH_TURNS = 3;
 
 /** The battlefield, and who has to be in which of the civilization's own cities when the turn ends. */
 type GuardedField = Battlefield & { readonly postsIn: CityWatch };
@@ -192,18 +194,36 @@ function fight(turn: TurnUnderway, civId: string, field: GuardedField, assault: 
 
 type PlannedAssault = (staying: ReadonlySet<string>) => Assault | null;
 
+/** Who keeps a city each this turn. Those `called` are the army's all the same: they set off when the assault is near. */
+interface HomeWatch {
+  readonly guards: ReadonlyMap<string, City>;
+  readonly called: ReadonlySet<string>;
+}
+
 /**
  * Who keeps a city each while the army marches. An army that would not outlast the defence without them, and would with
- * them, takes those it needs: guards that never left cost it 12 of every 100 arena games (#2310). One with no city to
- * march on keeps nobody back: its soldiers are the home guard's.
+ * those near enough to the enemy's city to join in, takes the ones it needs: guards that never left cost it 12 of every
+ * 100 arena games (#2310). One whose way is shorter than the army's stays in its city until it has to leave to arrive
+ * with the others (#2570). With no way to an enemy city, `waiting` says that the guards stay all the same.
  */
-function guardsFor(context: BattleContext, held: ReadonlySet<string>, foes: readonly Unit[], planned: PlannedAssault): ReadonlyMap<string, City> {
+function guardsFor(
+  context: BattleContext, held: ReadonlySet<string>, foes: readonly Unit[], planned: PlannedAssault, waiting: boolean,
+): HomeWatch {
   const guards = chooseGuards(context, held, foes);
-  if (guards.size === 0 || planned(new Set([...held, ...guards.keys()]))?.committed) return guards;
+  const called = new Set<string>();
+  if (guards.size === 0 || planned(new Set([...held, ...guards.keys()]))?.committed) return { guards, called };
   const everybody = planned(held);
-  if (!everybody) return new Map();
-  if (everybody.committed) everybody.members.forEach(({ unit }, index) => { if (index < everybody.takes) guards.delete(unit.id); });
-  return guards;
+  if (!everybody) return { guards: waiting ? guards : new Map(), called };
+  const far = everybody.members.filter(({ unit, turns }) => guards.has(unit.id) && turns > GUARD_REACH_TURNS);
+  const joined = far.length > 0 ? planned(new Set([...held, ...far.map(({ unit }) => unit.id)])) : everybody;
+  if (!joined?.committed) return { guards, called };
+  joined.members.forEach(({ unit }, index) => {
+    const city = guards.get(unit.id);
+    if (!city || index >= joined.takes) return;
+    if (joined.pace > 0 && joined.turnsFrom(unit, city.position) <= joined.pace) called.add(unit.id);
+    else guards.delete(unit.id);
+  });
+  return { guards, called };
 }
 
 /** Sends whoever a city needs into it, or on its way there, and returns them: they are the army's no longer. */
@@ -245,24 +265,34 @@ export function coordinateTactics(
   const convoy = (staying: ReadonlySet<string>, walking: Assault | null) =>
     gatherConvoy(turn.state, civId, staying, new Set(walking?.members.map(({ unit }) => unit.id)));
 
-  const loaded = convoy(held, null).ships.filter(ship => (ship.cargoUnitIds?.length ?? 0) > 0);
+  const { ships } = convoy(held, null);
+  const loaded = ships.filter(ship => (ship.cargoUnitIds?.length ?? 0) > 0);
   lookAhead(turn, civId, held, {
     targets: enemyCities().map(({ position }) => position),
     waters: loaded.map(({ position }) => position),
   });
 
-  const guards = guardsFor(board.contextFor(turn.state), held, board.fightersIn(turn.state), planned);
+  // With no enemy city found yet, the soldiers are the home guard's, and those it does not need go looking for one. With
+  // ships to cross in, the convoy chooses who stays at home.
+  const waiting = enemyCities().length > 0 && ships.length === 0;
+  const { guards, called } = guardsFor(board.contextFor(turn.state), held, board.fightersIn(turn.state), planned, waiting);
   const field: GuardedField = { ...board, postsIn: watchCities(board.contextFor, held, guards) };
+  /** Those of `posted` the army cannot count on: a guard it has called up is one of its own, unless its city is in danger. */
+  const lostToTheArmy = (posted: Iterable<string>): string[] => {
+    const posts = field.postsIn(turn.state);
+    return [...posted].filter(id => !called.has(id) || (posts.get(id)?.raiders.size ?? 0) > 0);
+  };
 
   // With soldiers at sea, the warships wait to be told which of them sail along: one that has fired cannot.
   const guarding = loaded.length > 0;
-  fight(turn, civId, field, planned(new Set([...held, ...field.postsIn(turn.state).keys()])), now => [
+  fight(turn, civId, field, planned(new Set([...held, ...lostToTheArmy(field.postsIn(turn.state).keys())])), now => [
     ...fighters(now, civId, held).filter(unit => !guarding || domainOf(unit) !== 'naval'),
     ...strikeWings(now, civId, held),
   ]);
 
-  const staying = new Set([...held, ...manCities(turn, field)]);
-  const assault = planned(staying);
+  const manning = manCities(turn, field);
+  const staying = new Set([...held, ...manning]);
+  const assault = planned(new Set([...held, ...lostToTheArmy(manning)]));
   const forces = convoy(staying, assault);
   const [lead] = forces.soldiers;
   const foes = field.fightersIn(turn.state).filter(foe => domainOf(foe) === 'land');
@@ -271,7 +301,7 @@ export function coordinateTactics(
     : null;
   if (guarding) fight(turn, civId, field, assault, now => fighters(now, civId, held).filter(unit => domainOf(unit) === 'naval'));
 
-  if (assault) marchAssault(field.contextFor, turn, assault);
+  if (assault) marchAssault(field.contextFor, turn, { ...assault, members: assault.members.filter(({ unit }) => !staying.has(unit.id)) });
   baseForward(field.contextFor, turn, civId, held, [assault?.target, beachhead].flatMap(target => (target ? [target.position] : [])));
   return turn;
 }

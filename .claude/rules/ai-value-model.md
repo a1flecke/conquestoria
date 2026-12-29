@@ -48,10 +48,13 @@ guard gets one, a convoy loads or lands, the army marches, and aircraft move to 
   plays on the same way.
 - **In a war with another civilization every city keeps one soldier** (`chooseGuards`, `ai-city-watch.ts`): its cheapest,
   or the soonest one within two turns' walk. The army marches with the rest, and takes a guard along only when it would
-  not outlast the defence without it. A city an enemy could walk into next turn comes first, and gets as
-  many as it takes to hold (`cityPosts`). A guard may still fight, from the city if it lives on to hold it, or where that
-  ends the threat (`postOf`). With no enemy city known the home guard's rules
-  apply, and `stationHomeGuards` never calls home a soldier the army has ordered.
+  not outlast the defence without it, and only one within `GUARD_REACH_TURNS` of the enemy's city. That guard stays at
+  home until it has to leave to arrive with the others (#2570). Never ban taking guards along: that cost 12 of every 100
+  arena games (#2310). A city an enemy could walk into next turn comes first, and gets as many as it takes to hold
+  (`cityPosts`). A guard may still fight, from the city if it lives on to hold it, or where that
+  ends the threat (`postOf`). An army with no way to a city it knows keeps its guards; with ships to cross in, the
+  convoy chooses who stays. With no enemy city known the home guard's rules apply, and `stationHomeGuards` never calls
+  home a soldier the army has ordered.
 - **Orders go through `TurnUnderway.order`** (`ai-coordinated-turn.ts`), and so through the same executor as a plan's.
   These modules never write the game state themselves. A refused order changes nothing, but a tile that refuses a move is
   shut for the turn (`AIOperationalRouting.shut`): somebody out of sight stands there, and whoever was refused chooses

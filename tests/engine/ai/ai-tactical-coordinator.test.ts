@@ -262,7 +262,40 @@ describe('an own city while the army is at war (#2308)', () => {
     expect(atHome(against(12))).toHaveLength(1);
   });
 
-  it('is left to the home guard while the enemy has no city the army knows a way to', () => {
+  /** Every number of defenders the three of them take on together and two of them do not. */
+  const hardFights = (pieces: readonly Piece[], options: Partial<SceneOptions>, enemy: HexCoord): TurnUnderway[] =>
+    [2, 3, 4, 5, 6].map(defenders => coordinate(inView(board([
+      ...pieces, ...Array.from({ length: defenders }, (_, index) => piece(`foe-${index}`, 'warrior', 'player', enemy)),
+    ], options))));
+
+  it('keeps a guard the army needs until it has to leave to arrive with the others (#2570)', () => {
+    const town = at(6, 5);
+    const with2 = (rear: HexCoord) => hardFights([piece('a', 'swordsman', ME, town), ...['b', 'c'].map(id => piece(id, 'swordsman', ME, rear))],
+      { ...seats, ai: { cities: [town] } }, at(1, 5));
+    for (const turn of with2(at(9, 5))) {
+      expect(where(turn, 'a')).toEqual(town);
+      expect(['b', 'c'].map(id => where(turn, id))).not.toContainEqual(at(9, 5));
+    }
+    // Once they are level with it, it goes with them.
+    expect(with2(town).some(turn => hexKey(where(turn, 'a')) !== hexKey(town))).toBe(true);
+  });
+
+  it('keeps a guard that is too far from the fight to be of use in it (#2570)', () => {
+    const edge = at(9, 5);
+    const far: Partial<SceneOptions> = { player: { cities: [at(0, 5)], atWarWith: [ME] }, ai: { cities: [edge] } };
+    for (const turn of hardFights(army(edge), far, at(0, 5))) {
+      expect(NAMES.filter(id => hexKey(where(turn, id)) === hexKey(edge))).toHaveLength(1);
+    }
+  });
+
+  it('keeps its guard while the army knows an enemy city and no way to it (#2570)', () => {
+    const sea = Object.fromEntries([3, 4].flatMap(q => Array.from({ length: 10 }, (_, r) => [`${q},${r}`, { terrain: 'coast' as const }])));
+    const turn = coordinate(inView(board(army(HOME), { ...seats, tiles: sea })));
+    expect(atHome(turn)).toHaveLength(3);
+    expect(turn.unitIds.size).toBe(1);
+  });
+
+  it('is left to the home guard while no enemy city has been found', () => {
     const lost = coordinate(board(army(HOME), seats));
     expect(lost.unitIds.size).toBe(0);
     const after = processNonHumanMajorRound(board(army(HOME), seats), new EventBus()).state;
