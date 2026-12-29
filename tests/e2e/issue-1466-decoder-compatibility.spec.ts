@@ -15,7 +15,7 @@ import { expect, test, type Page } from '@playwright/test';
 test.use({ serviceWorkers: 'block' });
 
 const MATRIX = [
-  { file: 'audio/era/era1-base.ogg', loopEnd: 165.356, note: '44.1 kHz source into a 48 kHz context' },
+  { file: 'audio/era/era1-base.ogg', loopEnd: 165.355, note: '44.1 kHz source into a 48 kHz context' },
   { file: 'audio/war/era2-war.ogg', loopEnd: 91.152, note: 'native 48 kHz source; loop ends at the file end' },
   { file: 'audio/accent/mediterranean-antiquity.ogg', loopEnd: 68.759, note: 'loop ends before the file duration' },
 ] as const;
@@ -139,7 +139,7 @@ test('a decoder that trims every window is detected, and the loader serves the w
     };
     try {
       const loader = new AudioLoader(ctx);
-      const source = await loader.getLoop({ file: 'audio/era/era1-base.ogg', loop: { loopStart: 0, loopEnd: 165.356 } });
+      const source = await loader.getLoop({ file: 'audio/era/era1-base.ogg', loop: { loopStart: 0, loopEnd: 165.355 } });
       return {
         streamed: source instanceof PreparedStreamedLoop,
         playable: typeof (source as AudioBuffer).length === 'number' && (source as AudioBuffer).length > 0,
@@ -184,7 +184,7 @@ test('refused plans, malformed files, failed requests and superseded loads all y
       const missingSource = await missing.getLoop({ file: 'audio/missing-track.ogg', loop: { loopStart: 0, loopEnd: 20 } });
       // A load superseded by clear() must resolve to a buffer, not to a stream that nobody owns.
       const superseded = new AudioLoader(ctx);
-      const pending = superseded.getLoop({ file: 'audio/era/era1-base.ogg', loop: { loopStart: 0, loopEnd: 165.356 } });
+      const pending = superseded.getLoop({ file: 'audio/era/era1-base.ogg', loop: { loopStart: 0, loopEnd: 165.355 } });
       superseded.clear();
       const supersededSource = await pending;
       return {

@@ -22,7 +22,7 @@ test('windows cut from the middle of a file decode to the same samples as the wh
     const ctx = new AudioContext({ sampleRate: 48000 });
     const out: Array<{ file: string; nativeRate: number; windows: number; maxAbs: number; worstLenDelta: number; decodeMs: number[] }> = [];
     for (const [file, loopEnd] of [
-      ['audio/era/era1-base.ogg', 165.356], // 44.1 kHz into 48 kHz: the resampler-grid case
+      ['audio/era/era1-base.ogg', 165.355], // 44.1 kHz into 48 kHz: the resampler-grid case
       ['audio/war/era2-war.ogg', 91.152], // 48 kHz: no resampling
       ['audio/accent/mediterranean-antiquity.ogg', 68.759], // loop ends before the file does
     ] as const) {

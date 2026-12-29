@@ -12,7 +12,8 @@ import { requireIndex } from '@/kernel/record-entry';
  *   it, focus the panel (programmatically focusable, `role="dialog"`, named from
  *   its heading) so Tab continues from there instead of from the map.
  * - **Restore:** when it disappears and nothing else has taken focus, return
- *   focus to the control that was focused before it opened.
+ *   focus to the control that was focused before it opened, or to the map when there is no such control. Focus left
+ *   on the page itself has no place in the Tab order: in Chromium 159 the next Tab then leaves the game.
  * - **Escape:** closes the topmost registered panel. A panel that already
  *   handled Escape itself is not followed by a second close, and nothing
  *   happens while a blocking overlay (hot-seat handoff, ceremony) owns input.
@@ -34,6 +35,8 @@ export interface PanelFocusManagerDeps {
   readonly layer: HTMLElement;
   readonly registry: Partial<PanelRegistry>;
   readonly isInteractionBlocked: () => boolean;
+  /** Where focus goes when a panel closes and the control that opened it is gone or never existed. */
+  readonly focusMap: () => void;
 }
 
 const FOCUSABLE = 'button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
@@ -45,7 +48,7 @@ function headingText(panel: HTMLElement): string | null {
 }
 
 export function installPanelFocusManager(deps: PanelFocusManagerDeps): () => void {
-  const { layer, registry, isInteractionBlocked } = deps;
+  const { layer, registry, isInteractionBlocked, focusMap } = deps;
   const doc = layer.ownerDocument;
 
   const panelIds = (): Set<string> => new Set(
@@ -121,7 +124,10 @@ export function installPanelFocusManager(deps: PanelFocusManagerDeps): () => voi
     const opener = liveOpener(stored);
     const active = doc.activeElement;
     const focusLost = active === null || active === doc.body || active === doc.documentElement;
-    if (focusLost && opener) opener.focus({ preventScroll: true });
+    if (!focusLost) return;
+    if (opener) opener.focus({ preventScroll: true });
+    // Another managed panel still on screen keeps the keyboard; the map is behind it.
+    else if (managedPanels().length === 0) focusMap();
   };
 
   const leaveNamed = (id: string): void => {

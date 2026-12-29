@@ -19,22 +19,22 @@ export interface TrackEntry {
 }
 
 export const ERA_BASE: Record<EraId, TrackEntry> = {
-  1: { id: 'era1-base', file: 'audio/era/era1-base.ogg', bpm: 100, key: 'C#-minor',    loop: { loopStart: 0, loopEnd: 165.356 } },
-  2: { id: 'era2-base', file: 'audio/era/era2-base.ogg', bpm: 112, key: 'C-minor',     loop: { loopStart: 0, loopEnd: 186.49 } },
-  3: { id: 'era3-base', file: 'audio/era/era3-base.ogg', bpm: 0,   key: 'G-minor',     loop: { loopStart: 0, loopEnd: 198.74 } },
+  1: { id: 'era1-base', file: 'audio/era/era1-base.ogg', bpm: 100, key: 'C#-minor',    loop: { loopStart: 0, loopEnd: 165.355 } },
+  2: { id: 'era2-base', file: 'audio/era/era2-base.ogg', bpm: 112, key: 'C-minor',     loop: { loopStart: 0, loopEnd: 186.488 } },
+  3: { id: 'era3-base', file: 'audio/era/era3-base.ogg', bpm: 0,   key: 'G-minor',     loop: { loopStart: 0, loopEnd: 198.739 } },
   4: { id: 'era4-base', file: 'audio/era/era4-base.ogg', bpm: 0,   key: 'C-Phrygian',  loop: { loopStart: 0, loopEnd: 180.00 } },
-  5: { id: 'era5-base', file: 'audio/era/era5-base.ogg', bpm: 95,  key: 'Bb-minor',    loop: { loopStart: 0, loopEnd: 212.533 } },
+  5: { id: 'era5-base', file: 'audio/era/era5-base.ogg', bpm: 95,  key: 'Bb-minor',    loop: { loopStart: 0, loopEnd: 212.532 } },
 };
 
 export const WAR_LAYER: Record<EraId, TrackEntry> = {
   // Era 1: "Pirates!" by Eric Matyas — soundimage.org — key/BPM unverified
-  1: { id: 'era1-war', file: 'audio/war/era1-war.ogg', bpm: 0,   key: 'unknown',  loop: { loopStart: 0, loopEnd: 72.426  } },
+  1: { id: 'era1-war', file: 'audio/war/era1-war.ogg', bpm: 0,   key: 'unknown',  loop: { loopStart: 0, loopEnd: 72.425  } },
   // Era 2: "Clenched Teeth" by Kevin MacLeod — 164 BPM confirmed — key unverified (target: C-minor)
   2: { id: 'era2-war', file: 'audio/war/era2-war.ogg', bpm: 164, key: 'unknown',  loop: { loopStart: 0, loopEnd: 91.152  } },
   // Era 3: "Crusade — Heavy Industry" by Kevin MacLeod — rearrangement of era3 base, expected G-minor
   3: { id: 'era3-war', file: 'audio/war/era3-war.ogg', bpm: 0,   key: 'G-minor',  loop: { loopStart: 0, loopEnd: 180.000 } },
   // Era 4: "Tectonic" by Kevin MacLeod — key/BPM unverified (target: C-Phrygian)
-  4: { id: 'era4-war', file: 'audio/war/era4-war.ogg', bpm: 0,   key: 'unknown',  loop: { loopStart: 0, loopEnd: 82.678  } },
+  4: { id: 'era4-war', file: 'audio/war/era4-war.ogg', bpm: 0,   key: 'unknown',  loop: { loopStart: 0, loopEnd: 82.677  } },
   // Era 5: "Final Battle of the Dark Wizards" by Kevin MacLeod — D-minor (⚠ target Bb-minor; verify by ear)
   5: { id: 'era5-war', file: 'audio/war/era5-war.ogg', bpm: 0,   key: 'D-minor',  loop: { loopStart: 0, loopEnd: 180.000 } },
 };

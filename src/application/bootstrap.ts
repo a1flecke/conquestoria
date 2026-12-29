@@ -866,7 +866,10 @@ export function createAppComposition(deps: AppCompositionDeps): AppComposition {
 
   router = createPanelRouter({ host, registry: panelRegistry, context: panelContext });
   // #1459: one focus-entry / focus-restore / Escape contract for every registry panel.
-  installPanelFocusManager({ layer: uiLayer, registry: panelRegistry, isInteractionBlocked: () => host.isInteractionBlocked() });
+  installPanelFocusManager({
+    layer: uiLayer, registry: panelRegistry, isInteractionBlocked: () => host.isInteractionBlocked(),
+    focusMap: () => canvas.focus({ preventScroll: true }),
+  });
 
   if (playtestRecorder) {
     // The only visible trace of the recorder; the file goes through the platform's local save path.

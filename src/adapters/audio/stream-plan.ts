@@ -72,8 +72,7 @@ export function planStreamWindows(stream: OggVorbisStream, options: StreamPlanOp
   const p = outputRate / divisor;
   const q = stream.nativeRate / divisor;
   const loopFrames = Math.round(loopEndSeconds * outputRate);
-  // The decoder returns every packet's samples, including the encoder's end padding that the final page granule
-  // trims: the buffer path loops over that full length, so the plan is made against it too.
+  // A window carries no end trim, so the decoder returns every packet's samples, including the encoder's end padding.
   const contentFrames = Math.floor((requireIndex(stream.granules, stream.packets.length - 1) * p) / q);
   if (loopFrames <= 0 || loopFrames > contentFrames) return null;
 

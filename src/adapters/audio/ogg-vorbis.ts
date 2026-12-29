@@ -268,7 +268,8 @@ function writePage(serial: number, sequence: number, flags: number, granule: num
  * A standalone Ogg Vorbis stream containing the three headers, the pre-roll packet `first` (which the decoder
  * consumes without output) and packets `first + 1 ... last`. Its decode equals the original's output for packets
  * `first + 1 ... last`: `granules[last] - granules[first]` native sample frames. The encoder's end trim is deliberately not
- * applied, so every platform decodes the same length (the decoder this app targets ignores the trim for a whole file too).
+ * applied, so every platform decodes the same length. Whether a whole file is trimmed depends on the browser (Chromium 149
+ * keeps the padding, 159 drops it), which is why no catalog loop may end inside it.
  */
 export function buildWindowStream(stream: OggVorbisStream, first: number, last: number): Uint8Array {
   if (!Number.isInteger(first) || !Number.isInteger(last) || first < 0 || last <= first || last >= stream.packets.length) {
