@@ -2,7 +2,7 @@ import type { WorkingState } from '@/core/working-state';
 import { afterAll, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { captureAIUsage, emptyUsage, inventory, refusedByHiddenUnit, usageFailures } from './ai-action-usage';
-import { campaignUsage, campaignUsageFailures } from './ai-usage-policy';
+import { AI_ACTION_FAMILIES, campaignUsage, campaignUsageFailures } from './ai-usage-policy';
 import type { GameState, OpponentChallenge } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
 import { declareWarGoal } from '@/systems/war-goal-system';
@@ -321,6 +321,15 @@ describe('purposeful AI playability simulation', () => {
       'move: zero uses in 0 attempts', 'reorder: remove stale exception #1934',
       'reorder: 2/100 denied by a unit the AI could not see (occupied 2)',
     ]));
+  });
+
+  it('waits for fighters only in the long campaigns, and still counts the action as part of the AI (#2596)', () => {
+    const zero = 'intercept: zero uses in 0 attempts';
+    expect(campaignUsageFailures('long', emptyUsage())).not.toContain(zero);
+    expect(campaignUsageFailures('long', emptyUsage())).toContain('strike: zero uses in 0 attempts');
+    expect(campaignUsageFailures('short', emptyUsage())).toContain(zero);
+    expect(campaignUsageFailures('extended', emptyUsage())).toContain(zero);
+    expect(AI_ACTION_FAMILIES).toContain('intercept');
   });
 
   it('allows no refusal the AI could have foreseen, however large the sample (#1934)', () => {

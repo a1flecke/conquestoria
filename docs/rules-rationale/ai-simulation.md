@@ -10,8 +10,9 @@ one civ in one seed, so an unrelated change to the AI often moved it. The regist
 chance, and the full run took hours. The suite now fails only when the game is broken. AI quality is measured over many
 seeds by the arenas and the paired-seeds comparison. `lh-standard-small`, `lh-veteran-medium`, `lh-standard-medium`,
 `lh-veteran-small`, `lh-hotseat-medium` and `lh-late-era-medium` left the suite (the last two became
-`lh-late-era-hotseat`); three of them are still played by the paired-seeds comparison. What is no longer covered: an early start on a medium map, Standard on a small map,
-and Veteran on small and medium maps. The names below are from before.
+`lh-late-era-hotseat`); three of them are still played by the paired-seeds comparison. What is no longer covered:
+an early start on a medium map, Standard on a small map, and Veteran on small and medium maps. Only `lh-late-era-medium`
+used `intercept`, so the long campaigns do not require it until #2596. The names below are from before.
 
 ## Long-horizon runtime (#1126, #1454)
 
