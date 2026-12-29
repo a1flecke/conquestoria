@@ -38,4 +38,4 @@ paths:
   and the soldier stays until the city has grown.
 - **Difficulty** changes none of this. It tunes the size of the primary force and how long a civilization mobilizes.
 - Every action the AI can take is used in some matrix: `AI_DOES_NOT_USE` (`tests/simulation/ai-usage-policy.ts`) is
-  empty. A new family comes with a board in `tests/engine/ai/puzzles/strategy-boards.ts` or a use in the campaigns.
+  empty. The long campaigns do not require `intercept` until the AI builds fighters (#2596). A new family comes with a board in `tests/engine/ai/puzzles/strategy-boards.ts` or a use in the campaigns.
