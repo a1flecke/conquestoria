@@ -1,5 +1,5 @@
-import type { GameMap, GameState, Unit, UnitType } from '@/core/types';
-import { resolveCivDefinition } from '@/domain/civs';
+import type { GameMap, GameState, HexCoord, Unit, UnitType } from '@/core/types';
+import { getOwnedCities, getOwnedUnits, resolveCivDefinition } from '@/domain/civs';
 import { getBeastHabitat, UNIT_DEFINITIONS } from '@/domain/roster';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { BEAST_OWNER } from '@/kernel/owner-kind';
@@ -25,38 +25,14 @@ export function isForestConcealedUnit(
     return false;
   }
 
-  // #2311: a viewer with no civilization record (beasts, pirates, barbarians, city-states) is still a viewer. It sees
-  // into the forest only from beside it, like anyone else.
-  const viewer = state.civilizations[viewerCivId];
-  const isLiveDetector = (candidate: Unit | undefined): candidate is Unit =>
-    candidate !== undefined
-    && !candidate.transportId
-    && !candidate.airBase
-    && Number.isFinite(candidate.health)
-    && candidate.health > 0;
-  const viewerUnits = viewer
-    ? viewer.units.map(unitId => state.units[unitId]).filter(isLiveDetector)
-    : Object.values(state.units).filter(candidate => candidate.owner === viewerCivId && isLiveDetector(candidate));
-  const hasAdjacentUnit = viewerUnits
-    .some(viewerUnit => mapDistance(
-      state.map,
-      canonicalVisibilityCoord(viewerUnit!.position, state.map),
-      unitPosition,
-    ) <= 1);
-  if (hasAdjacentUnit) {
-    return false;
-  }
-
-  const viewerCities = viewer
-    ? viewer.cities.map(cityId => state.cities[cityId]).filter(Boolean)
-    : Object.values(state.cities).filter(city => city.owner === viewerCivId);
-  const hasAdjacentCity = viewerCities
-    .some(city => mapDistance(
-      state.map,
-      canonicalVisibilityCoord(city!.position, state.map),
-      unitPosition,
-    ) <= 1);
-  return !hasAdjacentCity;
+  // Live ownership also covers viewers without a civilization roster (#2311).
+  const inRange = (position: HexCoord) =>
+    mapDistance(state.map, canonicalVisibilityCoord(position, state.map), unitPosition) <= 1;
+  const hasDetector = getOwnedUnits(state, viewerCivId).some(detector =>
+    !detector.transportId && !detector.airBase
+    && Number.isFinite(detector.health) && detector.health > 0
+    && inRange(detector.position));
+  return !hasDetector && !getOwnedCities(state, viewerCivId).some(city => inRange(city.position));
 }
 
 const SUBMARINE_TYPES: ReadonlySet<UnitType> = new Set(['submarine', 'missile_submarine']);
@@ -76,10 +52,7 @@ export function isSubmarineType(type: UnitType): boolean {
  * what counts as "actively tracked."
  */
 function hasActiveDetectorInRange(state: GameState, unit: Unit, viewerCivId: string): boolean {
-  // Scanned directly from state.units/state.cities (not civilizations[id].units/
-  // .cities rosters) for the same robustness reason as isUnitConcealedFrom's own
-  // viewerUnits below -- resilient to a roster that's momentarily out of sync, and
-  // requires no civilizations entry to exist at all.
+  // Read live ownership so a stale or missing civilization roster cannot change detection.
   for (const id in state.units) {
     const candidate = state.units[id];
     if (!candidate || candidate.owner !== viewerCivId || candidate.transportId) continue;
