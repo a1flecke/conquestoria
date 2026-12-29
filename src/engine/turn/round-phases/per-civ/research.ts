@@ -1,6 +1,6 @@
 import type { GameState } from '@/core/types';
 import { getMajorCiv, withMajorCiv } from '@/domain/civs';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, published } from '@/kernel/event-bus';
 import { processResearch } from '@/domain/research';
 import { calculateCivResearchOutput } from '@/systems/research-output-system';
 import { applyResearchCompletionConsequences } from '@/domain/cities';
@@ -26,7 +26,7 @@ export function runCivResearch(state: GameState, turn: CivTurn, income: CivIncom
       carriedProgress: researchResult.carriedProgress,
       carriedIntoTechId: researchResult.carriedProgress > 0 ? researchResult.state.currentResearch : null,
     });
-    newState = applyResearchCompletionConsequences(newState, civId, techId, bus);
+    newState = published(bus, applyResearchCompletionConsequences(newState, civId, techId));
   }
   return newState;
 }

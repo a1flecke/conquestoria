@@ -10,7 +10,7 @@
 // in the same round the route was settled, after blockades and suspended service have already been
 // decided by the operating-status authority.
 import type { GameState } from '@/core/types';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, published } from '@/kernel/event-bus';
 import { applyResearchBonus } from '@/domain/research';
 import { applyResearchCompletionConsequences } from '@/domain/cities';
 import { withCity, withMajorCiv } from '@/domain/civs';
@@ -82,7 +82,7 @@ export function applyTradeRouteDeliveries(
           carriedProgress: result.carriedProgress,
           carriedIntoTechId: result.carriedProgress > 0 ? result.state.currentResearch : null,
         });
-        nextState = applyResearchCompletionConsequences(nextState, civ.id, result.completedTech, eventBus);
+        nextState = published(eventBus, applyResearchCompletionConsequences(nextState, civ.id, result.completedTech));
       }
       continue;
     }

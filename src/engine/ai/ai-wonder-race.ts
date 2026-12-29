@@ -1,3 +1,4 @@
+import { published } from '@/kernel/event-bus';
 import { requireIndex } from '@/kernel/record-entry';
 import { getCapitalCityId, getOwnedCityCount, resolveCivDefinition, withMajorCiv } from '@/domain/civs';
 import { calculateProjectedCityYields, getAvailableBuildings, getReservedNationalProjectKeys } from '@/domain/cities';
@@ -234,7 +235,7 @@ export function startReadyWonders(state: GameState, { civId, bus }: AITurn): Gam
       );
 
     if (wonderCandidates.length > 0) {
-      next = startLegendaryWonderBuild(next, civId, cityId, requireIndex(wonderCandidates, 0), bus);
+      next = published(bus, startLegendaryWonderBuild(next, civId, cityId, requireIndex(wonderCandidates, 0)));
     }
   }
   return next;

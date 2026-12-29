@@ -3,7 +3,7 @@ import type { BeastLair, BeastsMode, GameMap, GameState, HexCoord, Unit, UnitTyp
 import { requireMajorCiv, withMajorCiv, withUnit } from '@/domain/civs';
 import { type BeastLairView, perceiveLocally } from '@/domain/visibility';
 import type { BeastHoardChoice, BeastId } from '@/core/types/world';
-import type { EventBus } from '@/kernel/event-bus';
+import { type EventBus, published } from '@/kernel/event-bus';
 import { BEAST_DEFINITIONS, getBeastDefinitionByUnitType, type BeastDefinition } from '@/systems/beast-definitions';
 import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
 import { chooseFocusTarget, routeNpcUnitFullTurn, type NpcWorldSenses } from './npc-tactics-shared';
@@ -436,7 +436,7 @@ export function recordBeastSlain(
     const civBeforeLore = requireMajorCiv(next.civilizations, victor.owner, 'recordBeastSlain');
     const safeGoldBeforeLore = Number.isFinite(civBeforeLore.gold) ? civBeforeLore.gold : 0;
     next = slayerCiv.techState.currentResearch
-      ? applyResearchGain(next, victor.owner, apexLore, bus)
+      ? published(bus, applyResearchGain(next, victor.owner, apexLore))
       : withMajorCiv(next, victor.owner, current => ({ ...current, gold: safeGoldBeforeLore + apexLore }));
     // Auto-claim trophy (skip choice panel)
     next = {
@@ -552,7 +552,7 @@ export function applyHoardChoice(
     }));
   } else if (choice === 'lore') {
     if (civ.techState.currentResearch) {
-      next = applyResearchGain(next, civId, preview.lore, bus);
+      next = published(bus, applyResearchGain(next, civId, preview.lore));
     } else {
       // The panel promises lore "speeds your current research"; with none active there
       // is no project to credit, so the prize pays its weight in gold — the same

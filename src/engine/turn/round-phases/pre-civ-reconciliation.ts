@@ -1,3 +1,4 @@
+import { published } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import { emitCivilizationLivenessTransitions, reconcileCivilizationLiveness } from '@/systems/civilization-elimination-system';
 import { tickOccupiedCities } from '@/domain/cities';
@@ -32,7 +33,7 @@ function runPreCivReconciliation(state: GameState, context: RoundPhaseContext): 
   // #1516 MR19: legacy purchased-resource entries are consumed once by the ordered
   // `retired-market-access` migration, so no per-turn cleanup branch remains here.
 
-  newState = reconcileLegendaryWonderAvailability(newState, bus);
+  newState = published(bus, reconcileLegendaryWonderAvailability(newState));
   return newState;
 }
 

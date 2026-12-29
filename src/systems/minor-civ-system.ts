@@ -374,7 +374,7 @@ function applyAllyBonuses(state: GameState, mc: MinorCivState, def: { allyBonus:
         break;
       case 'science_per_turn':
         if (civ.techState.currentResearch) {
-          state = applyResearchGain(state, civId, def.allyBonus.amount, bus);
+          state = published(bus, applyResearchGain(state, civId, def.allyBonus.amount));
         }
         break;
       case 'production_per_turn': {

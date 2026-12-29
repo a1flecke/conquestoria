@@ -20,7 +20,7 @@ import {
 } from '@/domain/wonders/construction.commands';
 import { reconcileLegendaryWonderAvailability } from '@/domain/wonders/availability.turn';
 import { tickLegendaryWonderProjects } from '@/domain/wonders/wonder-race.turn';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, published } from '@/kernel/event-bus';
 import { createEspionageCivState, processEspionageTurn } from '@/systems/espionage-system';
 import { getLegendaryWonderIntelForViewer, sanitizeLegendaryWonderIntel } from '@/domain/wonders/wonder-intel.queries';
 import { recordLegendaryWonderIntel } from '@/domain/wonders/wonder-intel.commands';
@@ -59,12 +59,12 @@ describe('legendary-wonder-system', () => {
       })),
     };
 
-    const oneInstitute = tickLegendaryWonderProjects(state, new EventBus());
+    const oneInstitute = published(new EventBus(), tickLegendaryWonderProjects(state));
     expect(fixtureValue(oneInstitute.legendaryWonderProjects!['open-intelligence-commons:player:city-river'])
       .questSteps.find(step => step.id === 'safety-institutes')?.completed).toBe(false);
 
     owned(oneInstitute.cities, secondCity.id).buildings = ['ai_safety_institute'];
-    const twoInstitutes = tickLegendaryWonderProjects(oneInstitute, new EventBus());
+    const twoInstitutes = published(new EventBus(), tickLegendaryWonderProjects(oneInstitute));
     expect(fixtureValue(twoInstitutes.legendaryWonderProjects!['open-intelligence-commons:player:city-river'])
       .questSteps.find(step => step.id === 'safety-institutes')?.completed).toBe(true);
   });
@@ -79,7 +79,7 @@ describe('legendary-wonder-system', () => {
     owned(state.cities, 'city-river').productionProgress = 9;
     owned(state, 'map').tiles['2,3']!.resource = null;
 
-    const result = reconcileLegendaryWonderAvailability(state, bus);
+    const result = published(bus, reconcileLegendaryWonderAvailability(state));
 
     expect(fixtureValue(result.cities['city-river']).productionQueue).toEqual(['granary']);
     expect(lostEvents).toContainEqual({
@@ -96,7 +96,7 @@ describe('legendary-wonder-system', () => {
     const recipients: string[] = [];
     bus.on('wonder:legendary-availability', event => recipients.push(event.recipientCivId));
 
-    reconcileLegendaryWonderAvailability(state, bus);
+    published(bus, reconcileLegendaryWonderAvailability(state));
 
     expect(recipients).not.toContain('rival');
   });
@@ -302,8 +302,8 @@ describe('legendary-wonder-system', () => {
       questSteps: [],
     };
 
-    const started = startLegendaryWonderBuild(state, 'player', 'late-city', 'oracle-of-delphi');
-    const ticked = tickLegendaryWonderProjects(started, new EventBus());
+    const started = startLegendaryWonderBuild(state, 'player', 'late-city', 'oracle-of-delphi').state;
+    const ticked = published(new EventBus(), tickLegendaryWonderProjects(started));
 
     expect(Object.values(ticked.legendaryWonderProjects ?? {}).some(project =>
       project.cityId === 'late-city' && project.wonderId === 'oracle-of-delphi',
@@ -490,7 +490,7 @@ describe('legendary-wonder-system', () => {
       ],
     };
 
-    const result = tickLegendaryWonderProjects(state, new EventBus());
+    const result = published(new EventBus(), tickLegendaryWonderProjects(state));
     const standingStones = result.legendaryWonderProjects?.['standing-stones'];
 
     expect(standingStones?.questSteps.find(step => step.id === 'raise-the-circle')?.completed).toBe(true);
@@ -559,10 +559,35 @@ describe('legendary-wonder-system', () => {
     const readyEvents: Array<{ civId: string; cityId: string; wonderId: string }> = [];
     bus.on('wonder:legendary-ready', event => readyEvents.push(event));
 
-    tickLegendaryWonderProjects(state, bus);
+    published(bus, tickLegendaryWonderProjects(state));
 
     expect(readyEvents).toEqual([
       { civId: 'player', cityId: 'city-river', wonderId: 'oracle-of-delphi' },
+    ]);
+  });
+
+  it('returns a completed race in order: the winner first, then each rival that lost (#2358)', () => {
+    const state = makeLegendaryWonderFixture({
+      completedTechs: ['philosophy', 'sacred-sites', 'city-planning', 'printing'],
+      resources: ['stone'],
+      oracleStepsCompleted: 2,
+    });
+    const own = owned(state.legendaryWonderProjects, 'oracle-of-delphi');
+    own.phase = 'building';
+    state.legendaryWonderProjects = {
+      ...state.legendaryWonderProjects,
+      'oracle-of-delphi:rival:city-rival': { ...own, ownerId: 'rival', cityId: 'city-rival', investedProduction: 30 },
+    };
+    owned(state.cities, 'city-river').productionQueue = ['legendary:oracle-of-delphi'];
+    owned(state.cities, 'city-river').productionProgress = 120;
+    owned(state.cities, 'city-rival').productionQueue = ['legendary:oracle-of-delphi'];
+    owned(state.cities, 'city-rival').productionProgress = 30;
+
+    const { events } = tickLegendaryWonderProjects(state);
+
+    expect(events).toEqual([
+      { type: 'wonder:legendary-completed', data: { civId: 'player', cityId: 'city-river', wonderId: 'oracle-of-delphi', turnCompleted: state.turn } },
+      { type: 'wonder:legendary-lost', data: { civId: 'rival', cityId: 'city-rival', wonderId: 'oracle-of-delphi', goldRefund: 15, transferableProduction: 0 } },
     ]);
   });
 
@@ -580,7 +605,7 @@ describe('legendary-wonder-system', () => {
     const bus = new EventBus();
     bus.on('wonder:legendary-completed', event => events.push(event));
 
-    tickLegendaryWonderProjects(state, bus);
+    published(bus, tickLegendaryWonderProjects(state));
 
     expect(events).toEqual([
       { civId: 'player', cityId: 'city-river', wonderId: 'oracle-of-delphi', turnCompleted: 41 },
@@ -600,7 +625,7 @@ describe('legendary-wonder-system', () => {
     expect(fixtureValue(state.civilizations.player).techState.currentResearch).toBeNull();
     const goldBefore = fixtureValue(state.civilizations.player).gold;
 
-    const result = tickLegendaryWonderProjects(state, new EventBus());
+    const result = published(new EventBus(), tickLegendaryWonderProjects(state));
 
     // The Oracle's +60 instant research has no project to speed up, so it pays its
     // weight in gold — the same fallback a natural-wonder discovery uses — instead of
@@ -632,7 +657,7 @@ describe('legendary-wonder-system', () => {
       },
     };
 
-    const result = tickLegendaryWonderProjects(state, new EventBus());
+    const result = published(new EventBus(), tickLegendaryWonderProjects(state));
 
     expect(result.legendaryWonderIntel?.player).toContainEqual({
       kind: 'completed',
@@ -668,7 +693,7 @@ describe('legendary-wonder-system', () => {
       },
     };
 
-    const result = tickLegendaryWonderProjects(state, new EventBus());
+    const result = published(new EventBus(), tickLegendaryWonderProjects(state));
 
     expect(result.legendaryWonderIntel?.player).toBeUndefined();
   });
@@ -705,7 +730,7 @@ describe('legendary-wonder-system', () => {
       },
     };
 
-    const result = tickLegendaryWonderProjects(state, new EventBus());
+    const result = published(new EventBus(), tickLegendaryWonderProjects(state));
 
     expect(result.legendaryWonderIntel?.player).toContainEqual(expect.objectContaining({
       kind: 'completed',
@@ -725,7 +750,7 @@ describe('legendary-wonder-system', () => {
     owned(state.cities, 'city-river').productionQueue = ['legendary:oracle-of-delphi'];
     owned(state.cities, 'city-river').productionProgress = 999;
 
-    const result = tickLegendaryWonderProjects(state, new EventBus());
+    const result = published(new EventBus(), tickLegendaryWonderProjects(state));
 
     expect(result.completedLegendaryWonders?.['oracle-of-delphi']?.ownerId).toBe('player');
     expect(result.legendaryWonderIntel?.player).toBeUndefined();
@@ -735,7 +760,7 @@ describe('legendary-wonder-system', () => {
     const state = makeLegendaryWonderFixture({ oracleStepsCompleted: 2, resources: ['stone'] });
     owned(state.legendaryWonderProjects, 'oracle-of-delphi').phase = 'ready_to_build';
 
-    const result = startLegendaryWonderBuild(state, 'player', 'city-river', 'oracle-of-delphi');
+    const result = startLegendaryWonderBuild(state, 'player', 'city-river', 'oracle-of-delphi').state;
 
     expect(fixtureValue(result.legendaryWonderProjects!['oracle-of-delphi']).phase).toBe('building');
   });
@@ -748,7 +773,7 @@ describe('legendary-wonder-system', () => {
     });
     owned(state.legendaryWonderProjects, 'oracle-of-delphi').phase = 'ready_to_build';
 
-    const result = startLegendaryWonderBuild(state, 'player', 'city-river', 'oracle-of-delphi');
+    const result = startLegendaryWonderBuild(state, 'player', 'city-river', 'oracle-of-delphi').state;
 
     expect(fixtureValue(result.legendaryWonderProjects!['oracle-of-delphi']).phase).toBe('ready_to_build');
     expect(fixtureValue(result.cities['city-river']).productionQueue).toEqual([]);
@@ -794,8 +819,8 @@ describe('legendary-wonder-system', () => {
       questSteps: secondProject[1].questSteps.map(step => ({ ...step, completed: true })),
     };
 
-    const firstStart = startLegendaryWonderBuild(seededState, 'player', 'city-river', 'oracle-of-delphi');
-    const secondStart = startLegendaryWonderBuild(firstStart, 'player', 'city-second', 'oracle-of-delphi');
+    const firstStart = startLegendaryWonderBuild(seededState, 'player', 'city-river', 'oracle-of-delphi').state;
+    const secondStart = startLegendaryWonderBuild(firstStart, 'player', 'city-second', 'oracle-of-delphi').state;
 
     const buildingProjects = Object.values(secondStart.legendaryWonderProjects ?? {}).filter(project =>
       project.ownerId === 'player' && project.wonderId === 'oracle-of-delphi' && project.phase === 'building',
@@ -859,7 +884,7 @@ describe('legendary-wonder-system', () => {
       },
     };
 
-    const result = startLegendaryWonderBuild(state, 'player', 'city-river', 'oracle-of-delphi', bus);
+    const result = published(bus, startLegendaryWonderBuild(state, 'player', 'city-river', 'oracle-of-delphi'));
 
     expect(result.pendingEvents?.observer?.[0]?.message).toMatch(/oracle of delphi/i);
     expect(result.legendaryWonderIntel?.observer).toEqual(expect.arrayContaining([
@@ -923,7 +948,7 @@ describe('legendary-wonder-system', () => {
       },
     };
 
-    const result = startLegendaryWonderBuild(state, 'rival', 'missing-city', 'oracle-of-delphi');
+    const result = startLegendaryWonderBuild(state, 'rival', 'missing-city', 'oracle-of-delphi').state;
 
     expect(result.legendaryWonderIntel?.rival).toBeUndefined();
   });
@@ -933,7 +958,7 @@ describe('legendary-wonder-system', () => {
     owned(state.legendaryWonderProjects, 'oracle-of-delphi').phase = 'ready_to_build';
     owned(state.cities, 'city-river').productionQueue = ['library', 'warrior', 'worker', 'shrine'];
 
-    const result = startLegendaryWonderBuild(state, 'player', 'city-river', 'oracle-of-delphi', new EventBus());
+    const result = published(new EventBus(), startLegendaryWonderBuild(state, 'player', 'city-river', 'oracle-of-delphi'));
 
     expect(fixtureValue(result.cities['city-river']).productionQueue).toEqual([
       'legendary:oracle-of-delphi',
@@ -950,7 +975,7 @@ describe('legendary-wonder-system', () => {
     owned(state.cities, 'city-river').productionQueue = ['legendary:oracle-of-delphi'];
     owned(state.cities, 'city-river').productionProgress = 40;
 
-    const result = tickLegendaryWonderProjects(state, new EventBus());
+    const result = published(new EventBus(), tickLegendaryWonderProjects(state));
 
     expect(fixtureValue(result.legendaryWonderProjects!['oracle-of-delphi']).investedProduction).toBe(40);
   });
@@ -965,7 +990,7 @@ describe('legendary-wonder-system', () => {
     owned(state.cities, 'city-rival').productionProgress = 90;
     owned(state.legendaryWonderProjects, 'grand-canal-rival').investedProduction = 90;
 
-    const result = tickLegendaryWonderProjects(state, new EventBus());
+    const result = published(new EventBus(), tickLegendaryWonderProjects(state));
 
     expect(fixtureValue(result.legendaryWonderProjects!['grand-canal']).phase).toBe('completed');
     expect(fixtureValue(result.legendaryWonderProjects!['grand-canal-rival']).phase).toBe('lost_race');
@@ -987,7 +1012,7 @@ describe('legendary-wonder-system', () => {
     owned(state.cities, 'city-river').productionQueue = ['legendary:oracle-of-delphi'];
     owned(state.cities, 'city-river').productionProgress = 120;
 
-    const result = tickLegendaryWonderProjects(state, new EventBus());
+    const result = published(new EventBus(), tickLegendaryWonderProjects(state));
 
     expect(fixtureValue(result.civilizations.player).techState.researchProgress).toBeGreaterThan(progressBefore);
     expect(result.completedLegendaryWonders?.['oracle-of-delphi']?.ownerId).toBe('player');
@@ -1015,7 +1040,7 @@ describe('legendary-wonder-system', () => {
     state.barbarianCamps = {};
     state.legendaryWonderHistory = { destroyedStrongholds: [], discoveredSites: [] };
 
-    const result = tickLegendaryWonderProjects(state, new EventBus());
+    const result = published(new EventBus(), tickLegendaryWonderProjects(state));
 
     expect(result.legendaryWonderProjects?.['sun-spire:player:city-river']?.phase).toBe('questing');
     expect(result.legendaryWonderProjects?.['sun-spire:player:city-river']?.questSteps[1]?.completed).toBe(false);
@@ -1033,7 +1058,7 @@ describe('legendary-wonder-system', () => {
     owned(state.cities, 'city-rival').buildings = ['granary', 'market', 'library'];
     owned(state.civilizations, 'player').cities = ['city-river', 'city-rival'];
 
-    const result = tickLegendaryWonderProjects(state, new EventBus());
+    const result = published(new EventBus(), tickLegendaryWonderProjects(state));
     const grandCanal = Object.values(result.legendaryWonderProjects ?? {}).find(project =>
       project.ownerId === 'player' && project.cityId === 'city-river' && project.wonderId === 'grand-canal',
     );
@@ -1051,7 +1076,7 @@ describe('legendary-wonder-system', () => {
     owned(state.cities, 'city-rival').buildings = ['granary', 'library', 'market'];
     owned(state.civilizations, 'player').cities = ['city-river', 'city-rival'];
 
-    const result = tickLegendaryWonderProjects(state, new EventBus());
+    const result = published(new EventBus(), tickLegendaryWonderProjects(state));
     const moonwell = Object.values(result.legendaryWonderProjects ?? {}).find(project =>
       project.ownerId === 'player' && project.wonderId === 'moonwell-gardens',
     );
@@ -1069,7 +1094,7 @@ describe('legendary-wonder-system', () => {
       ],
     };
 
-    const result = tickLegendaryWonderProjects(state, new EventBus());
+    const result = published(new EventBus(), tickLegendaryWonderProjects(state));
     const moonwell = Object.values(result.legendaryWonderProjects ?? {}).find(project =>
       project.ownerId === 'player' && project.wonderId === 'moonwell-gardens',
     );
@@ -1087,7 +1112,7 @@ describe('legendary-wonder-system', () => {
       ],
     };
 
-    const result = tickLegendaryWonderProjects(state, new EventBus());
+    const result = published(new EventBus(), tickLegendaryWonderProjects(state));
     const starvault = Object.values(result.legendaryWonderProjects ?? {}).find(project =>
       project.ownerId === 'player' && project.wonderId === 'starvault-observatory',
     );
@@ -1118,7 +1143,7 @@ describe('legendary-wonder-system', () => {
       ],
     };
 
-    const result = tickLegendaryWonderProjects(state, new EventBus());
+    const result = published(new EventBus(), tickLegendaryWonderProjects(state));
 
     expect(result.legendaryWonderProjects?.['sun-spire:player:city-river']?.questSteps[1]?.completed).toBe(true);
   });
@@ -1146,7 +1171,7 @@ describe('legendary-wonder-system', () => {
       ],
     };
 
-    const result = tickLegendaryWonderProjects(state, new EventBus());
+    const result = published(new EventBus(), tickLegendaryWonderProjects(state));
 
     expect(result.legendaryWonderProjects?.['sun-spire:player:city-river']?.questSteps[1]?.completed).toBe(false);
   });
@@ -1174,14 +1199,14 @@ describe('legendary-wonder-system', () => {
       ],
     };
 
-    const onlyOne = tickLegendaryWonderProjects(state, new EventBus());
+    const onlyOne = published(new EventBus(), tickLegendaryWonderProjects(state));
     expect(onlyOne.legendaryWonderProjects?.['iron-arsenal:player:city-river']?.questSteps[1]?.completed).toBe(false);
 
     owned(state, 'legendaryWonderHistory').destroyedStrongholds.push(
       { civId: 'player', campId: 'camp-b', position: { q: 2, r: 0 }, turn: 35 },
     );
 
-    const bothDone = tickLegendaryWonderProjects(state, new EventBus());
+    const bothDone = published(new EventBus(), tickLegendaryWonderProjects(state));
     expect(bothDone.legendaryWonderProjects?.['iron-arsenal:player:city-river']?.questSteps[1]?.completed).toBe(true);
   });
 
@@ -1191,7 +1216,7 @@ describe('legendary-wonder-system', () => {
     owned(state.cities, 'city-river').productionQueue = ['library', 'warrior'];
     owned(state.cities, 'city-river').productionProgress = 35;
 
-    const result = startLegendaryWonderBuild(state, 'player', 'city-river', 'oracle-of-delphi');
+    const result = startLegendaryWonderBuild(state, 'player', 'city-river', 'oracle-of-delphi').state;
 
     expect(fixtureValue(result.legendaryWonderProjects!['oracle-of-delphi']).phase).toBe('building');
     expect(fixtureValue(result.legendaryWonderProjects!['oracle-of-delphi']).investedProduction).toBe(35);
@@ -1332,7 +1357,7 @@ describe('legendary-wonder-system', () => {
     owned(state.cities, 'city-rival').productionQueue = ['legendary:oracle-of-delphi'];
     owned(state.cities, 'city-rival').productionProgress = 80;
 
-    const result = tickLegendaryWonderProjects(state, bus);
+    const result = published(bus, tickLegendaryWonderProjects(state));
     const rivalProject = Object.values(result.legendaryWonderProjects ?? {}).find(project =>
       project.ownerId === 'rival' && project.wonderId === 'oracle-of-delphi',
     );
@@ -1362,7 +1387,7 @@ describe('legendary-wonder-system', () => {
     owned(state.cities, 'city-river').population = 7;
     owned(state.cities, 'city-river').buildings = ['granary'];
 
-    let result = tickLegendaryWonderProjects(state, new EventBus());
+    let result = published(new EventBus(), tickLegendaryWonderProjects(state));
     let grandCanal = Object.values(result.legendaryWonderProjects ?? {}).find(project =>
       project.ownerId === 'player' && project.cityId === 'city-river' && project.wonderId === 'grand-canal',
     );
@@ -1371,7 +1396,7 @@ describe('legendary-wonder-system', () => {
     owned(state.cities, 'city-river').population = 5;
     owned(state.cities, 'city-river').buildings = ['granary', 'herbalist', 'library'];
 
-    result = tickLegendaryWonderProjects(state, new EventBus());
+    result = published(new EventBus(), tickLegendaryWonderProjects(state));
     grandCanal = Object.values(result.legendaryWonderProjects ?? {}).find(project =>
       project.ownerId === 'player' && project.cityId === 'city-river' && project.wonderId === 'grand-canal',
     );
@@ -1419,7 +1444,7 @@ describe('legendary-wonder-system', () => {
       ],
     };
 
-    const result = startLegendaryWonderBuild(state, 'player', 'city-river', 'oracle-of-delphi');
+    const result = startLegendaryWonderBuild(state, 'player', 'city-river', 'oracle-of-delphi').state;
     const oracle = Object.values(result.legendaryWonderProjects ?? {}).find(project =>
       project.ownerId === 'player' && project.cityId === 'city-river' && project.wonderId === 'oracle-of-delphi',
     );
@@ -1484,7 +1509,7 @@ describe('legendary-wonder-system', () => {
       },
     ];
 
-    let result = tickLegendaryWonderProjects(state, new EventBus());
+    let result = published(new EventBus(), tickLegendaryWonderProjects(state));
     let tidecaller = Object.values(result.legendaryWonderProjects ?? {}).find(project =>
       project.ownerId === 'player' && project.cityId === 'city-river' && project.wonderId === 'tidecaller-bastion',
     );
@@ -1521,7 +1546,7 @@ describe('legendary-wonder-system', () => {
       },
     ];
 
-    result = tickLegendaryWonderProjects(state, new EventBus());
+    result = published(new EventBus(), tickLegendaryWonderProjects(state));
     tidecaller = Object.values(result.legendaryWonderProjects ?? {}).find(project =>
       project.ownerId === 'player' && project.cityId === 'city-river' && project.wonderId === 'tidecaller-bastion',
     );
@@ -1550,7 +1575,7 @@ describe('legendary-wonder-system', () => {
       ],
     };
 
-    let result = tickLegendaryWonderProjects(state, new EventBus());
+    let result = published(new EventBus(), tickLegendaryWonderProjects(state));
     let drydock = Object.values(result.legendaryWonderProjects ?? {}).find(project =>
       project.ownerId === 'player' && project.cityId === 'city-river' && project.wonderId === 'leviathan-drydock',
     );
@@ -1566,7 +1591,7 @@ describe('legendary-wonder-system', () => {
       },
     ];
 
-    result = tickLegendaryWonderProjects(state, new EventBus());
+    result = published(new EventBus(), tickLegendaryWonderProjects(state));
     drydock = Object.values(result.legendaryWonderProjects ?? {}).find(project =>
       project.ownerId === 'player' && project.cityId === 'city-river' && project.wonderId === 'leviathan-drydock',
     );
@@ -1588,8 +1613,8 @@ describe('legendary-wonder-system', () => {
     owned(avalonState.cities, 'city-river').productionQueue = ['legendary:oracle-of-delphi'];
     owned(avalonState.cities, 'city-river').productionProgress = 120;
 
-    const baselineResult = tickLegendaryWonderProjects(baselineState, new EventBus());
-    const avalonResult = tickLegendaryWonderProjects(avalonState, new EventBus());
+    const baselineResult = published(new EventBus(), tickLegendaryWonderProjects(baselineState));
+    const avalonResult = published(new EventBus(), tickLegendaryWonderProjects(avalonState));
 
     const baselineGain = fixtureValue(baselineResult.civilizations.player).techState.researchProgress - fixtureValue(baselineState.civilizations.player).techState.researchProgress;
     const avalonGain = fixtureValue(avalonResult.civilizations.player).techState.researchProgress - fixtureValue(avalonState.civilizations.player).techState.researchProgress;
@@ -1626,7 +1651,7 @@ describe('legendary-wonder-system — research_count baselines', () => {
     // Only 3 new techs since baseline — short of targetCount 4.
     owned(owned(state.civilizations, 'player'), 'techState').completed.push(...POST_QUESTING_SCIENCE.slice(0, 3));
 
-    const result = tickLegendaryWonderProjects(state, new EventBus());
+    const result = published(new EventBus(), tickLegendaryWonderProjects(state));
     const project = result.legendaryWonderProjects![key];
 
     expect(fixtureValue(project).questSteps.find(step => step.id === 'science-techs')?.completed).toBe(false);
@@ -1636,7 +1661,7 @@ describe('legendary-wonder-system — research_count baselines', () => {
     const { state, key } = seedCodexEternal(PRE_QUESTING_SCIENCE);
     owned(owned(state.civilizations, 'player'), 'techState').completed.push(...POST_QUESTING_SCIENCE);
 
-    const result = tickLegendaryWonderProjects(state, new EventBus());
+    const result = published(new EventBus(), tickLegendaryWonderProjects(state));
     const project = result.legendaryWonderProjects![key];
 
     expect(fixtureValue(project).questSteps.find(step => step.id === 'science-techs')?.completed).toBe(true);
@@ -1668,7 +1693,7 @@ describe('legendary-wonder-system — research_count baselines', () => {
       questBaselines: undefined,
     };
 
-    const result = tickLegendaryWonderProjects(seeded, new EventBus());
+    const result = published(new EventBus(), tickLegendaryWonderProjects(seeded));
     const project = result.legendaryWonderProjects![key];
 
     // 13 lifetime science techs >= targetCount 4 — completes immediately, matching

@@ -6,7 +6,7 @@ import {
   getLegendaryWonderDefinition,
   syncCityMaterialCommitment,
 } from '@/domain/production';
-import { EventBus } from '@/kernel/event-bus';
+import type { CommandOutcome, PendingEvent } from '@/kernel/event-bus';
 import { getEligibleLegendaryWonders } from './buildable-wonders.rules';
 import { initializeLegendaryWonderProjectsForCity } from './project-seeding.commands';
 import {
@@ -100,8 +100,8 @@ export function startLegendaryWonderBuild(
   civId: string,
   cityId: string,
   wonderId: string,
-  bus?: EventBus,
-): GameState {
+): CommandOutcome<GameState> {
+  const events: PendingEvent[] = [];
   const seededState = initializeLegendaryWonderProjectsForCity(state, civId, cityId);
   const projectEntry = findLegendaryWonderProjectEntry(seededState, civId, cityId, wonderId);
   const projectKey = projectEntry?.[0];
@@ -114,7 +114,7 @@ export function startLegendaryWonderBuild(
     || !getEligibleLegendaryWonders(seededState, civId, cityId).includes(wonderId)
     || hasActiveLegendaryWonderBuildForCiv(seededState, civId, wonderId, cityId)
   ) {
-    return seededState;
+    return { state: seededState, events };
   }
 
   const wonderDefinition = getLegendaryWonderDefinition(project.wonderId);
@@ -184,12 +184,12 @@ export function startLegendaryWonderBuild(
         }),
       );
     }
-    bus?.emit('wonder:legendary-race-revealed', {
+    events.push({ type: 'wonder:legendary-race-revealed', data: {
       observerId,
       civId,
       cityId,
       wonderId: project.wonderId,
-    });
+    } });
   }
 
   const startedState: GameState = {
@@ -223,15 +223,15 @@ export function startLegendaryWonderBuild(
     },
   };
   if (civilization?.isHuman) {
-    bus?.emit('wonder:legendary-availability', {
+    events.push({ type: 'wonder:legendary-availability', data: {
       recipientCivId: civId,
       wonderId,
       status: 'building',
       cityActions: [],
-    });
+    } });
   }
   // #1506 MR09: the wonder is prepended over the previous head. Release that occurrence's claim
   // immediately (the wonder itself is material-free); the wonder's completion/cancellation restores
   // and funds the next head.
-  return beginCityMaterialOccurrence(nextState, cityId);
+  return { state: beginCityMaterialOccurrence(nextState, cityId), events };
 }

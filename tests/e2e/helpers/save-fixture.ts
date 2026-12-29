@@ -74,7 +74,7 @@ function configureStandingStones(initial: GameState, cityId: string): GameState 
   if (ready?.phase !== 'ready_to_build') {
     throw new Error('Standing Stones fixture did not reach ready_to_build.');
   }
-  state = workingStateOf(startLegendaryWonderBuild(state, state.currentPlayer, cityId, 'standing-stones'));
+  state = workingStateOf(startLegendaryWonderBuild(state, state.currentPlayer, cityId, 'standing-stones').state);
   const project = Object.values(state.legendaryWonderProjects ?? {}).find(candidate => (
     candidate.cityId === cityId && candidate.wonderId === 'standing-stones'
   ));

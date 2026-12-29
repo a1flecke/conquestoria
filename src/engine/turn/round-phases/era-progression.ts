@@ -1,3 +1,4 @@
+import { published } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import { BUILDINGS } from '@/domain/production';
 import { checkEraAdvancement, processMinorCivEraUpgrade } from '@/systems/minor-civ-system';
@@ -61,7 +62,7 @@ function runEraProgression(state: GameState, context: RoundPhaseContext): GameSt
         if (grant.grantedTech) {
           newState = withMajorCiv(newState, civId, current => ({ ...current, techState: grant.state }));
           bus.emit('tech:completed', { civId, techId: grant.grantedTech });
-          newState = applyResearchCompletionConsequences(newState, civId, grant.grantedTech, bus);
+          newState = published(bus, applyResearchCompletionConsequences(newState, civId, grant.grantedTech));
         }
       }
     }

@@ -5,7 +5,7 @@ import { applyResearchCompletionConsequences } from '@/domain/cities';
 import { getMajorCiv, resolveCivDefinition } from '@/domain/civs';
 import { beginCityMaterialOccurrence, getLegendaryWonderDefinition } from '@/domain/production';
 import { applyResearchBonus } from '@/domain/research';
-import { EventBus } from '@/kernel/event-bus';
+import type { CommandOutcome, PendingEvent } from '@/kernel/event-bus';
 import { initializeLegendaryWonderProjectsForAllCities } from './project-seeding.commands';
 import {
   getEffectiveLegendaryWonderInvestment,
@@ -16,13 +16,14 @@ import { syncLegendaryWonderQuestSteps } from './quest-progress.queries';
 import { recordKnownHumanLegendaryWonderCompletionIntel } from './wonder-intel.commands';
 import { sanitizeLegendaryWonderIntel } from './wonder-intel.queries';
 
-export function tickLegendaryWonderProjects(state: GameState, _bus: EventBus): GameState {
+export function tickLegendaryWonderProjects(state: GameState): CommandOutcome<GameState> {
+  const events: PendingEvent[] = [];
   const seededState = initializeLegendaryWonderProjectsForAllCities({
     ...state,
     legendaryWonderProjects: sanitizeLegendaryWonderProjects(state),
   });
   if (!seededState.legendaryWonderProjects) {
-    return seededState;
+    return { state: seededState, events };
   }
 
   const updatedProjects: Record<string, LegendaryWonderProject> = {};
@@ -45,11 +46,11 @@ export function tickLegendaryWonderProjects(state: GameState, _bus: EventBus): G
     const definition = getLegendaryWonderDefinition(project.wonderId);
 
     if (project.phase === 'questing' && project.questSteps.every(step => step.completed)) {
-      _bus.emit('wonder:legendary-ready', {
+      events.push({ type: 'wonder:legendary-ready', data: {
         civId: project.ownerId,
         cityId: project.cityId,
         wonderId: project.wonderId,
-      });
+      } });
       updatedProjects[projectId] = {
         ...project,
         phase: 'ready_to_build',
@@ -69,15 +70,15 @@ export function tickLegendaryWonderProjects(state: GameState, _bus: EventBus): G
 
         const completedTech = applyLegendaryWonderReward(state, updatedCivilizations, project.ownerId, definition.reward);
         if (completedTech) {
-          _bus.emit('tech:completed', { civId: project.ownerId, techId: completedTech });
+          events.push({ type: 'tech:completed', data: { civId: project.ownerId, techId: completedTech } });
           completedResearches.push({ civId: project.ownerId, techId: completedTech });
         }
-        _bus.emit('wonder:legendary-completed', {
+        events.push({ type: 'wonder:legendary-completed', data: {
           civId: project.ownerId,
           cityId: project.cityId,
           wonderId: project.wonderId,
           turnCompleted: state.turn,
-        });
+        } });
         updatedProjects[projectId] = {
           ...project,
           phase: 'completed',
@@ -149,13 +150,13 @@ export function tickLegendaryWonderProjects(state: GameState, _bus: EventBus): G
           }
 
           if (rivalInvestment > 0) {
-            _bus.emit('wonder:legendary-lost', {
+            events.push({ type: 'wonder:legendary-lost', data: {
               civId: rivalProject.ownerId,
               cityId: rivalProject.cityId,
               wonderId: rivalProject.wonderId,
               goldRefund,
               transferableProduction: 0,
-            });
+            } });
           }
         }
       } else {
@@ -181,7 +182,7 @@ export function tickLegendaryWonderProjects(state: GameState, _bus: EventBus): G
   }
 
   if (!changed) {
-    return state;
+    return { state, events };
   }
 
   let nextState: GameState = {
@@ -193,12 +194,14 @@ export function tickLegendaryWonderProjects(state: GameState, _bus: EventBus): G
     legendaryWonderIntel,
   };
   for (const completion of completedResearches) {
-    nextState = applyResearchCompletionConsequences(nextState, completion.civId, completion.techId, _bus);
+    const settled = applyResearchCompletionConsequences(nextState, completion.civId, completion.techId);
+    nextState = settled.state;
+    events.push(...settled.events);
   }
   for (const cityId of materialTransitionCityIds) {
     nextState = beginCityMaterialOccurrence(nextState, cityId);
   }
-  return nextState;
+  return { state: nextState, events };
 }
 
 /** Pays a completed wonder's owner in `civilizations`, the tick's working copy; returns the tech it finished, if any. */
