@@ -968,4 +968,33 @@ describe('hot-seat setup keyboard and focus contract (#1459)', () => {
     expect(superweaponsOff.disabled).toBe(false);
     expect(graduationOn.disabled).toBe(false);
   });
+
+  it('deduplicates across containers and ignores retained controls after external DOM detachment', () => {
+    const firstCancel = vi.fn();
+    const secondComplete = vi.fn();
+    const secondCancel = vi.fn();
+    const containerA = document.createElement('div');
+    const containerB = document.createElement('div');
+    document.body.append(containerA, containerB);
+
+    showHotSeatSetup(containerA, { settings: settingsStore, onComplete: vi.fn(), onCancel: firstCancel });
+    const staleCancel = containerA.querySelector<HTMLButtonElement>('[data-modal-cancel]')!;
+    showHotSeatSetup(containerB, { settings: settingsStore, onComplete: secondComplete, onCancel: secondCancel });
+
+    expect(document.querySelectorAll('#hotseat-setup')).toHaveLength(1);
+    staleCancel.click();
+    expect(firstCancel).not.toHaveBeenCalled();
+
+    const activePanel = containerB.querySelector<HTMLElement>('#hotseat-setup')!;
+    const sizeSmall = activePanel.querySelector<HTMLButtonElement>('[data-size="small"]')!;
+    const activeCancel = activePanel.querySelector<HTMLButtonElement>('[data-modal-cancel]')!;
+
+    activePanel.remove();
+    sizeSmall.click();
+    activeCancel.click();
+
+    expect(secondCancel).not.toHaveBeenCalled();
+    expect(secondComplete).not.toHaveBeenCalled();
+    expect(activePanel.querySelector('[data-map-script="earth"]')).toBeNull();
+  });
 });

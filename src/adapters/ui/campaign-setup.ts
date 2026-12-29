@@ -73,6 +73,7 @@ function syncChoiceButtonState(button: HTMLButtonElement, selected: boolean): vo
 
 export function showCampaignSetup(container: HTMLElement, callbacks: CampaignSetupCallbacks, options?: CampaignSetupOptions): HTMLElement {
   container.querySelector('#campaign-setup')?.remove();
+  document.getElementById('campaign-setup')?.remove();
 
   const shell = createSetupShell({
     panelId: 'campaign-setup',
@@ -82,6 +83,13 @@ export function showCampaignSetup(container: HTMLElement, callbacks: CampaignSet
   });
   const panel = shell.surface;
   const setupSeed = `solo-setup-${Date.now()}`;
+  type CampaignSetupState = 'active' | 'closed';
+  let setupState: CampaignSetupState = 'active';
+  let wasConnected = false;
+  let startFlight: ReturnType<typeof createSetupStartFlight> | null = null;
+  const isMounted = (): boolean => (wasConnected ? panel.isConnected : container.contains(panel));
+  const isSetupActive = (): boolean => setupState === 'active' && isMounted();
+  const canEditSetup = (): boolean => isSetupActive() && !startFlight?.isPending();
 
   const hero = document.createElement('div');
   hero.dataset.role = 'setup-hero';
@@ -244,10 +252,12 @@ export function showCampaignSetup(container: HTMLElement, callbacks: CampaignSet
     onCivilizationLimitChanged();
   };
   balancedPlacement.addEventListener('click', () => {
+    if (!canEditSetup()) return;
     chosenPlacementMode = 'balanced';
     syncPlacement();
   });
   historicalPlacement.addEventListener('click', () => {
+    if (!canEditSetup()) return;
     chosenPlacementMode = 'historical';
     syncPlacement();
   });
@@ -271,6 +281,7 @@ export function showCampaignSetup(container: HTMLElement, callbacks: CampaignSet
     btn.style.gap = '2px';
     btn.style.fontSize = '12px';
     btn.addEventListener('click', () => {
+      if (!canEditSetup()) return;
       mapScriptSelect.value = script;
       syncMapScriptCards();
       callbacks.onMapScriptChosen?.(script);
@@ -323,6 +334,7 @@ export function showCampaignSetup(container: HTMLElement, callbacks: CampaignSet
     const button = createChoiceButton(size);
     button.dataset.size = size;
     button.addEventListener('click', () => {
+      if (!canEditSetup()) return;
       mapSizeField.select.value = size;
       syncPlacement();
       syncMapSizeCards();
@@ -391,6 +403,7 @@ export function showCampaignSetup(container: HTMLElement, callbacks: CampaignSet
       const button = createChoiceButton(String(count));
       button.dataset.opponentCount = String(count);
       button.addEventListener('click', () => {
+        if (!canEditSetup()) return;
         opponentsField.select.value = String(count);
         syncOpponentCards();
       });
@@ -404,6 +417,7 @@ export function showCampaignSetup(container: HTMLElement, callbacks: CampaignSet
   syncPlacement();
   syncMapSizeCards();
   mapSizeField.select.addEventListener('change', () => {
+    if (!canEditSetup()) return;
     syncPlacement();
     syncMapSizeCards();
   });
@@ -419,6 +433,7 @@ export function showCampaignSetup(container: HTMLElement, callbacks: CampaignSet
     selected: selectedOpponentChallenge,
     mode: 'new-game',
     onSelect: challenge => {
+      if (!canEditSetup()) return;
       selectedOpponentChallenge = challenge;
     },
   }));
@@ -467,6 +482,7 @@ export function showCampaignSetup(container: HTMLElement, callbacks: CampaignSet
     const button = createChoiceButton(mode);
     button.dataset.beastsMode = mode;
     button.addEventListener('click', () => {
+      if (!canEditSetup()) return;
       beastsModeSelected = mode;
       syncBeastsModeCards();
     });
@@ -503,6 +519,7 @@ export function showCampaignSetup(container: HTMLElement, callbacks: CampaignSet
     const button = createChoiceButton(value);
     button.dataset.cityStateGraduation = value;
     button.addEventListener('click', () => {
+      if (!canEditSetup()) return;
       graduationSelected = value;
       syncGraduationCards();
     });
@@ -539,6 +556,7 @@ export function showCampaignSetup(container: HTMLElement, callbacks: CampaignSet
     const button = createChoiceButton(value);
     button.dataset.homelandPicker = value;
     button.addEventListener('click', () => {
+      if (!canEditSetup()) return;
       homelandSelected = value;
       syncHomelandCards();
     });
@@ -571,6 +589,7 @@ export function showCampaignSetup(container: HTMLElement, callbacks: CampaignSet
     const button = createChoiceButton(START_STYLE_LABELS[value]);
     button.dataset.startStyle = value;
     button.addEventListener('click', () => {
+      if (!canEditSetup()) return;
       startStyleSelected = value;
       syncStartStyleCards();
     });
@@ -582,8 +601,6 @@ export function showCampaignSetup(container: HTMLElement, callbacks: CampaignSet
   let selectedCivId: string | null = null;
   let customCivilizations: CustomCivDefinition[] = [...(options?.initialCustomCivilizations ?? [])];
   let civDefinitions = getPlayableCivDefinitions({ customCivilizations });
-
-  let startFlight: ReturnType<typeof createSetupStartFlight> | null = null;
 
   const syncCampaignReadiness = (): void => {
     const gameTitle = titleInput.value.trim();
@@ -600,6 +617,7 @@ export function showCampaignSetup(container: HTMLElement, callbacks: CampaignSet
   };
 
   const selectCivilization = (civId: string): void => {
+    if (!canEditSetup()) return;
     selectedCivId = civId;
     syncCampaignReadiness();
   };
@@ -610,6 +628,7 @@ export function showCampaignSetup(container: HTMLElement, callbacks: CampaignSet
         onSelect: selectCivilization,
         onCancel: () => {},
         onCreateCustomCiv: () => {
+          if (!canEditSetup()) return;
           openCustomCivEditor();
         },
       }, {
@@ -620,8 +639,6 @@ export function showCampaignSetup(container: HTMLElement, callbacks: CampaignSet
   };
 
   const openCustomCivEditor = (): void => {
-    const panelWasConnected = panel.isConnected;
-    const isSetupStillMounted = (): boolean => (panelWasConnected ? panel.isConnected : container.contains(panel));
     replaceSetupOverlay(container, () => {
       createCustomCivPanel(container, {
         onSave: async (definition) => {
@@ -638,12 +655,12 @@ export function showCampaignSetup(container: HTMLElement, callbacks: CampaignSet
           await callbacks.settings.saveSettings({ ...loaded, customCivilizations });
           callbacks.onCustomCivilizationsChanged?.([...customCivilizations]);
           civDefinitions = getPlayableCivDefinitions({ customCivilizations });
-          if (!isSetupStillMounted()) return;
+          if (!canEditSetup()) return;
           syncCampaignReadiness();
           openCivPicker();
         },
         onCancel: () => {
-          if (!isSetupStillMounted()) return;
+          if (!canEditSetup()) return;
           openCivPicker();
         },
       }, {
@@ -652,14 +669,8 @@ export function showCampaignSetup(container: HTMLElement, callbacks: CampaignSet
     });
   };
 
-  type CampaignSetupState = 'active' | 'closed';
-  let setupState: CampaignSetupState = 'active';
-  let wasConnected = false;
-  const isMounted = (): boolean => (wasConnected ? panel.isConnected : container.contains(panel));
-  const isSetupActive = (): boolean => setupState === 'active' && isMounted();
-
   chooseCivButton.addEventListener('click', () => {
-    if (!isSetupActive() || startFlight?.isPending()) return;
+    if (!canEditSetup()) return;
     openCivPicker();
   });
 
@@ -668,7 +679,7 @@ export function showCampaignSetup(container: HTMLElement, callbacks: CampaignSet
 
   const cancelButton = createGameButton('Cancel', 'ghost');
   cancelButton.addEventListener('click', () => {
-    if (!isSetupActive() || startFlight?.isPending()) return;
+    if (!canEditSetup()) return;
     setupState = 'closed';
     panel.remove();
     callbacks.onCancel();
@@ -748,7 +759,10 @@ export function showCampaignSetup(container: HTMLElement, callbacks: CampaignSet
   });
   shell.actions.appendChild(buttonRow);
 
-  titleInput.addEventListener('input', syncCampaignReadiness);
+  titleInput.addEventListener('input', () => {
+    if (!canEditSetup()) return;
+    syncCampaignReadiness();
+  });
   syncCampaignReadiness();
   markModal(panel, { cancel: cancelButton, initialFocus: titleInput });
   container.appendChild(panel);

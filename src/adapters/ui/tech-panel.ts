@@ -390,11 +390,17 @@ export function createTechPanel(
   callbacks: TechPanelCallbacks,
 ): HTMLElement {
   container.querySelector('#tech-panel')?.remove();
+  document.getElementById('tech-panel')?.remove();
 
   const panel = document.createElement('div');
   panel.id = 'tech-panel';
   panel.dataset.layout = 'tech-dependency-panel';
   panel.style.cssText = 'position:absolute;top:0;left:0;right:0;bottom:0;background:rgba(15,15,25,0.95);z-index:30;overflow-y:auto;padding:16px;padding-bottom:80px;color:white;';
+
+  type TechPanelState = 'active' | 'closed';
+  let panelState: TechPanelState = 'active';
+  let wasConnected = false;
+  const isPanelActive = (): boolean => panelState === 'active' && (wasConnected ? panel.isConnected : container.contains(panel));
 
   const civ = requireMajorCiv(state.civilizations, state.currentPlayer, 'createTechPanel');
   const researchOutput = calculateCivResearchOutput(state, civ.id);
@@ -414,12 +420,15 @@ export function createTechPanel(
   };
 
   const reopenPanel = (nextState: GameState | void = state) => {
+    if (!isPanelActive()) return;
+    panelState = 'closed';
     cancelPendingGeometryFrame();
     panel.remove();
     createTechPanel(container, nextState ?? state, callbacks);
   };
 
   const queueResearchAndReopen = (techId: string) => {
+    if (!isPanelActive()) return;
     reopenPanel(callbacks.onQueueResearch(techId));
   };
 
@@ -437,6 +446,8 @@ export function createTechPanel(
   close.textContent = '✕';
   close.style.cssText = 'cursor:pointer;font-size:24px;opacity:0.6;background:none;border:0;color:white;';
   close.addEventListener('click', () => {
+    if (!isPanelActive()) return;
+    panelState = 'closed';
     cancelPendingGeometryFrame();
     panel.remove();
     callbacks.onClose();
@@ -622,6 +633,7 @@ export function createTechPanel(
   body.appendChild(inspector);
   panel.appendChild(body);
   container.appendChild(panel);
+  wasConnected = panel.isConnected;
 
   const renderZoomControls = () => {
     zoomControls.textContent = '';
@@ -640,18 +652,12 @@ export function createTechPanel(
       button.style.cssText = option.value === zoom
         ? 'min-height:44px;padding:8px 10px;background:#e8c170;border:0;border-radius:6px;color:#1f1a12;font-weight:bold;cursor:pointer;'
         : 'min-height:44px;padding:8px 10px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.18);border-radius:6px;color:white;cursor:pointer;';
-      button.addEventListener('click', () => {
-        zoom = option.value;
-        renderTree();
-      });
+      button.addEventListener('click', () => { if (isPanelActive()) { zoom = option.value; renderTree(); } });
       zoomControls.appendChild(button);
     }
   };
 
-  searchInput.addEventListener('input', () => {
-    searchQuery = searchInput.value;
-    renderTree();
-  });
+  searchInput.addEventListener('input', () => { if (isPanelActive()) { searchQuery = searchInput.value; renderTree(); } });
 
   const matchesSearch = (node: TechProgressionNode, normalizedQuery: string): boolean => {
     if (node.tech.name.toLowerCase().includes(normalizedQuery)) return true;
@@ -698,6 +704,7 @@ export function createTechPanel(
       clearBtn.textContent = 'Clear search';
       clearBtn.style.cssText = 'min-height:44px;padding:8px 14px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.22);border-radius:8px;color:#fff;font:inherit;cursor:pointer;';
       clearBtn.addEventListener('click', () => {
+        if (!isPanelActive()) return;
         searchQuery = '';
         searchInput.value = '';
         renderTree();
@@ -792,6 +799,7 @@ export function createTechPanel(
     contentContainer.appendChild(edgeLayer);
 
     const updateSelection = (techId: string) => {
+      if (!isPanelActive()) return;
       selectedTechId = techId;
       const selectedProgression = buildTechProgressionView(civ.techState, {
         sciencePerTurn,
@@ -936,11 +944,10 @@ export function createTechPanel(
     updateEdgeGeometry();
     cancelPendingGeometryFrame();
     if (typeof requestAnimationFrame === 'function') {
-      const wasConnected = panel.isConnected;
       const frameId = requestAnimationFrame(() => {
         if (pendingGeometryFrame !== frameId) return;
         pendingGeometryFrame = null;
-        if (!(wasConnected ? panel.isConnected : container.contains(panel))) return;
+        if (!isPanelActive()) return;
         updateEdgeGeometry();
         if (!hasScrolledToFocus) {
           hasScrolledToFocus = true;
@@ -969,6 +976,7 @@ export function createTechPanel(
   panel.querySelectorAll('[data-queue-action]').forEach(el => {
     el.addEventListener('click', event => {
       event.stopPropagation();
+      if (!isPanelActive()) return;
       const action = (el as HTMLElement).dataset.queueAction;
       const index = Number((el as HTMLElement).dataset.queueIndex);
       if (!Number.isInteger(index)) return;

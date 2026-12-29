@@ -38,12 +38,17 @@ export function showHotSeatSetup(
   callbacks: HotSeatSetupCallbacks,
   options?: HotSeatSetupOptions,
 ): void {
-  const existing = document.getElementById('hotseat-setup');
-  if (existing) existing.remove();
+  container.querySelector('#hotseat-setup')?.remove();
+  document.getElementById('hotseat-setup')?.remove();
 
   const panel = document.createElement('div');
   panel.id = 'hotseat-setup';
   panel.style.cssText = 'position:absolute;top:0;left:0;right:0;bottom:0;background:rgba(15,15,25,0.98);z-index:50;overflow-y:auto;padding:16px;display:flex;flex-direction:column;align-items:center;';
+
+  type HotSeatSetupState = 'active' | 'closed';
+  let setupState: HotSeatSetupState = 'active';
+  let wasConnected = false;
+  const isSetupActive = (): boolean => setupState === 'active' && (wasConnected ? panel.isConnected : container.contains(panel));
 
   let selectedMapSize: 'small' | 'medium' | 'large' | null = null;
   let selectedMapScript: MapScript = 'earth';
@@ -140,16 +145,22 @@ export function showHotSeatSetup(
 
     // The root must be marked before the panel first reaches the layer so the focus manager sees it as modal.
     markModal(panel);
-    container.appendChild(panel);
+    if (panel.parentElement !== container) {
+      container.appendChild(panel);
+      wasConnected = panel.isConnected;
+    }
 
     panel.querySelectorAll('.map-size-card').forEach(card => {
       card.addEventListener('click', () => {
+        if (!isSetupActive()) return;
         selectedMapSize = (card as HTMLElement).dataset.size as 'small' | 'medium' | 'large';
         showMapTypeStage();
       });
     });
 
     panel.querySelector('#hs-cancel')?.addEventListener('click', () => {
+      if (!isSetupActive()) return;
+      setupState = 'closed';
       panel.remove();
       callbacks.onCancel();
     });
@@ -253,10 +264,12 @@ export function showHotSeatSetup(
       }
     };
     balancedPlacement.addEventListener('click', () => {
+      if (!isSetupActive()) return;
       chosenPlacementMode = 'balanced';
       syncPlacement();
     });
     historicalPlacement.addEventListener('click', () => {
+      if (!isSetupActive()) return;
       chosenPlacementMode = 'historical';
       syncPlacement();
     });
@@ -293,6 +306,7 @@ export function showHotSeatSetup(
       btn.appendChild(labelSpan);
 
       btn.addEventListener('click', () => {
+        if (!isSetupActive()) return;
         selectedMapScript = script;
         syncCards(script);
         callbacks.onMapScriptChosen?.(script);
@@ -316,7 +330,10 @@ export function showHotSeatSetup(
     backBtn.id = 'hs-back-map-size';
     backBtn.style.cssText = 'padding:10px 20px;min-height:44px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);border-radius:8px;color:white;cursor:pointer;font-size:13px;';
     backBtn.textContent = 'Back';
-    backBtn.addEventListener('click', () => showMapSizeStage());
+    backBtn.addEventListener('click', () => {
+      if (!isSetupActive()) return;
+      showMapSizeStage();
+    });
 
     const nextBtn = document.createElement('button');
     nextBtn.type = 'button';
@@ -324,6 +341,7 @@ export function showHotSeatSetup(
     nextBtn.style.cssText = 'padding:10px 24px;min-height:44px;background:rgba(232,193,112,0.3);border:2px solid #e8c170;border-radius:8px;color:#e8c170;cursor:pointer;font-size:14px;font-weight:bold;';
     nextBtn.textContent = 'Next';
     nextBtn.addEventListener('click', () => {
+      if (!isSetupActive()) return;
       showOpponentChallengeStage();
     });
 
@@ -350,6 +368,7 @@ export function showHotSeatSetup(
       selected: selectedOpponentChallenge,
       mode: 'new-game',
       onSelect: challenge => {
+        if (!isSetupActive()) return;
         selectedOpponentChallenge = challenge;
       },
     });
@@ -365,10 +384,16 @@ export function showHotSeatSetup(
     nav.style.cssText = 'margin-top:20px;display:flex;gap:12px;';
     const backButton = createGameButton('Back', 'ghost');
     backButton.id = 'hs-challenge-back';
-    backButton.addEventListener('click', () => showMapTypeStage());
+    backButton.addEventListener('click', () => {
+      if (!isSetupActive()) return;
+      showMapTypeStage();
+    });
     const nextButton = createGameButton('Next', 'primary');
     nextButton.id = 'hs-challenge-next';
-    nextButton.addEventListener('click', () => showPlayerCountStage());
+    nextButton.addEventListener('click', () => {
+      if (!isSetupActive()) return;
+      showPlayerCountStage();
+    });
     nav.append(backButton, nextButton);
     panel.appendChild(nav);
     stageReady({
@@ -400,12 +425,14 @@ export function showHotSeatSetup(
 
     panel.querySelectorAll('.count-card').forEach(card => {
       card.addEventListener('click', () => {
+        if (!isSetupActive()) return;
         playerCount = parseInt((card as HTMLElement).dataset.count!, 10);
         showPlayerNamesStage();
       });
     });
 
     panel.querySelector('#hs-back-size')?.addEventListener('click', () => {
+      if (!isSetupActive()) return;
       showOpponentChallengeStage();
     });
     stageReady({
@@ -464,6 +491,7 @@ export function showHotSeatSetup(
     };
     panel.querySelectorAll<HTMLButtonElement>('[data-ai-count]').forEach(button => {
       button.addEventListener('click', () => {
+        if (!isSetupActive()) return;
         aiCount = Number(button.dataset.aiCount);
         syncAICount();
       });
@@ -471,6 +499,7 @@ export function showHotSeatSetup(
     syncAICount();
 
     panel.querySelector('#hs-names-next')?.addEventListener('click', () => {
+      if (!isSetupActive()) return;
       const inputs = panel.querySelectorAll('.player-name-input') as NodeListOf<HTMLInputElement>;
       players.length = 0;
       inputs.forEach((input, i) => {
@@ -486,6 +515,7 @@ export function showHotSeatSetup(
     });
 
     panel.querySelector('#hs-back-count')?.addEventListener('click', () => {
+      if (!isSetupActive()) return;
       showPlayerCountStage();
     });
     stageReady({
@@ -509,6 +539,7 @@ export function showHotSeatSetup(
         .dataset.text = 'hs-pass-btn';
 
       panel.querySelector('#hs-civ-ready')?.addEventListener('click', () => {
+        if (!isSetupActive()) return;
         showCivSelector(playerIdx);
       });
       stageReady({
@@ -524,8 +555,7 @@ export function showHotSeatSetup(
     panel.innerHTML = '';
 
     const openCustomCivEditor = (): void => {
-      const panelWasConnected = panel.isConnected;
-      const isSetupStillMounted = (): boolean => (panelWasConnected ? panel.isConnected : container.contains(panel));
+      if (!isSetupActive()) return;
       replaceSetupOverlay(container, () => {
         createCustomCivPanel(container, {
           onSave: async (definition) => {
@@ -542,11 +572,11 @@ export function showHotSeatSetup(
             await callbacks.settings.saveSettings({ ...loaded, customCivilizations });
             callbacks.onCustomCivilizationsChanged?.([...customCivilizations]);
             civDefinitions = getPlayableCivDefinitions({ customCivilizations });
-            if (!isSetupStillMounted()) return;
+            if (!isSetupActive()) return;
             showCivSelector(playerIdx);
           },
           onCancel: () => {
-            if (!isSetupStillMounted()) return;
+            if (!isSetupActive()) return;
             showCivSelector(playerIdx);
           },
         }, {
@@ -555,14 +585,18 @@ export function showHotSeatSetup(
       });
     };
 
+    let civPicked = false;
     replaceSetupOverlay(container, () => {
       createCivSelectPanel(container, {
         onSelect: (civId: string) => {
+          if (civPicked || !isSetupActive()) return;
+          civPicked = true;
           requireIndex(players, playerIdx).civType = civId;
           chosenCivs.push(civId);
           showPersonalChallengeStage(playerIdx);
         },
         onCreateCustomCiv: () => {
+          if (civPicked || !isSetupActive()) return;
           openCustomCivEditor();
         },
       }, {
@@ -595,6 +629,7 @@ export function showHotSeatSetup(
       mode: 'new-game',
       label: 'Your personal difficulty',
       onSelect: challenge => {
+        if (!isSetupActive()) return;
         requireIndex(players, playerIdx).challenge = challenge;
       },
     });
@@ -606,6 +641,7 @@ export function showHotSeatSetup(
     const nextButton = createGameButton(playerIdx + 1 < players.length ? 'Next Player' : 'Start Game', 'primary');
     nextButton.id = 'hs-personal-challenge-next';
     nextButton.addEventListener('click', () => {
+      if (!isSetupActive()) return;
       requireIndex(players, playerIdx).challenge ??= 'standard';
       if (playerIdx + 1 < players.length) {
         showCivPickStage(playerIdx + 1);
@@ -739,7 +775,7 @@ export function showHotSeatSetup(
       const button = createGameButton(option.label, option.value === superweaponsSelected ? 'primary' : 'secondary');
       button.dataset.superweaponsOption = option.value;
       button.addEventListener('click', () => {
-        if (startFlight?.isPending()) return;
+        if (!isSetupActive() || startFlight?.isPending()) return;
         superweaponsSelected = option.value;
         refreshSuperweaponsButtons();
         // review.config was already built by the time this card renders --
@@ -781,7 +817,7 @@ export function showHotSeatSetup(
       const button = createGameButton(value === 'on' ? 'On' : 'Off', value === graduationSelected ? 'primary' : 'secondary');
       button.dataset.graduationOption = value;
       button.addEventListener('click', () => {
-        if (startFlight?.isPending()) return;
+        if (!isSetupActive() || startFlight?.isPending()) return;
         graduationSelected = value;
         refreshGraduationButtons();
         review.config = { ...review.config, settingsOverrides: currentSettingsOverrides() };
@@ -821,7 +857,7 @@ export function showHotSeatSetup(
       const button = createGameButton(value === 'on' ? 'On' : 'Off', value === homelandSelected ? 'primary' : 'secondary');
       button.dataset.homelandOption = value;
       button.addEventListener('click', () => {
-        if (startFlight?.isPending()) return;
+        if (!isSetupActive() || startFlight?.isPending()) return;
         homelandSelected = value;
         refreshHomelandButtons();
         review.config = { ...review.config, settingsOverrides: currentSettingsOverrides() };
@@ -857,7 +893,7 @@ export function showHotSeatSetup(
       const button = createGameButton(START_STYLE_LABELS[value], value === startStyleSelected ? 'primary' : 'secondary');
       button.dataset.startStyleOption = value;
       button.addEventListener('click', () => {
-        if (startFlight?.isPending()) return;
+        if (!isSetupActive() || startFlight?.isPending()) return;
         startStyleSelected = value;
         refreshStartStyleButtons();
         review.config = { ...review.config, settingsOverrides: currentSettingsOverrides() };
@@ -876,17 +912,18 @@ export function showHotSeatSetup(
     );
     start.id = 'hs-review-start';
     start.style.marginTop = '16px';
-    const panelWasConnected = panel.isConnected;
-    const isReviewMounted = (): boolean => (panelWasConnected ? panel.isConnected : container.contains(panel));
     start.addEventListener('click', () => {
-      if (!startFlight || startFlight.isPending() || !isReviewMounted()) return;
+      if (!startFlight || startFlight.isPending() || !isSetupActive()) return;
       if (crowded && start.dataset.confirmed !== 'true') {
         start.dataset.confirmed = 'true';
         start.textContent = 'Start Crowded Historical Game';
         return;
       }
       try {
-        startFlight.settle(callbacks.onComplete(review.config, selectedOpponentChallenge), () => panel.remove());
+        startFlight.settle(callbacks.onComplete(review.config, selectedOpponentChallenge), () => {
+          setupState = 'closed';
+          panel.remove();
+        });
       } catch (error) {
         if (!(error instanceof GameCreationError)) throw error;
         let message = summary.querySelector<HTMLParagraphElement>('[data-role="setup-error"]');

@@ -846,4 +846,31 @@ describe('campaign-setup keyboard and focus contract (#1459)', () => {
     expect(onCancel).not.toHaveBeenCalled();
     expect(onStartSolo).toHaveBeenCalledTimes(1);
   });
+
+  it('deduplicates across containers and ignores retained buttons after external DOM detachment', () => {
+    const firstCancel = vi.fn();
+    const secondCancel = vi.fn();
+    const secondStart = vi.fn();
+    const containerA = document.createElement('div');
+    const containerB = document.createElement('div');
+    document.body.append(containerA, containerB);
+
+    const firstPanel = showCampaignSetup(containerA, { settings: settingsStore, onStartSolo: vi.fn(), onCancel: firstCancel });
+    const staleCancel = firstPanel.querySelector<HTMLButtonElement>('[data-modal-cancel]')!;
+    const secondPanel = showCampaignSetup(containerB, { settings: settingsStore, onStartSolo: secondStart, onCancel: secondCancel });
+
+    expect(document.querySelectorAll('#campaign-setup')).toHaveLength(1);
+    staleCancel.click();
+    expect(firstCancel).not.toHaveBeenCalled();
+
+    const activeCancel = secondPanel.querySelector<HTMLButtonElement>('[data-modal-cancel]')!;
+    const balancedBtn = secondPanel.querySelector<HTMLButtonElement>('[data-map-script="balanced"]')!;
+    secondPanel.remove();
+    balancedBtn.click();
+    activeCancel.click();
+
+    expect(balancedBtn.dataset.selected).toBe('false');
+    expect(secondCancel).not.toHaveBeenCalled();
+    expect(secondStart).not.toHaveBeenCalled();
+  });
 });
