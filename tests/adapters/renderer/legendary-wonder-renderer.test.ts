@@ -6,9 +6,9 @@ import {
 import {
   getLegendaryWonderLandmarkMetadata,
   getLegendaryWonderLandmarkMetadataCatalog,
-} from '@/systems/legendary-wonder-landmark-catalog';
+} from '@/application/view-models/wonders/legendary-wonder-landmark-catalog';
 import { resolveLegendaryWonderBespokeAsset } from '@/adapters/renderer/wonders/legendary-wonder-bespoke-assets';
-import { getWonderVisualDefinition } from '@/systems/wonder-visual-catalog';
+import { getWonderVisualDefinition } from '@/application/view-models/wonders/wonder-visual-catalog';
 
 class MockCanvasContext {
   operations: string[] = [];

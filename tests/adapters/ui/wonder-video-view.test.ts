@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { describe, expect, it, vi } from 'vitest';
-import type { WonderVideoPreviewView } from '@/systems/wonder-codex/video-presentation';
+import type { WonderVideoPreviewView } from '@/application/view-models/wonders/codex/video-presentation';
 import { createWonderVideoView, teardownWonderVideoView } from '@/adapters/ui/wonder-video-view';
 
 function preview(surface: WonderVideoPreviewView['surface'] = 'codex'): WonderVideoPreviewView {

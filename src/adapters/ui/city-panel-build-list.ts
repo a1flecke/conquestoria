@@ -12,7 +12,7 @@ import {
   resolveSuperweaponContentDescription,
 } from '@/domain/superweapons';
 import { calculateCityBuildingMaintenance } from '@/systems/economy-system';
-import type { getCompactLegendaryWonderEntriesForCity } from '@/systems/legendary-wonder-presentation';
+import type { getCompactLegendaryWonderEntriesForCity } from '@/application/view-models/wonders/legendary-wonder-presentation';
 import { getUnitRolePresentation } from '@/adapters/ui/unit-role-presentation';
 import type { SpriteArt } from '@/application/ports';
 import type { FactionPalette } from '@/application/view-models/faction-palette';

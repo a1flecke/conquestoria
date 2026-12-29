@@ -5,7 +5,7 @@ import {
   type WonderCodexCatalogEntry,
   type WonderCodexPageViewModel,
   type WonderCodexResponsiveMode,
-} from '@/systems/wonder-codex/presentation';
+} from '@/application/view-models/wonders/codex/presentation';
 import { createGameButton } from '@/adapters/ui/ui-kit';
 import closeIconUrl from './icons/close.svg';
 import { createWonderCodexPage, teardownWonderCodexPage } from '@/adapters/ui/wonder-codex-page';

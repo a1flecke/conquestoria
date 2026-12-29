@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
-import type { WonderDiscoveryRevealItem } from '@/systems/wonder-discovery-reveal';
-import type { LegendaryWonderCompletionCeremonyItem } from '@/systems/legendary-wonder-completion-presentation';
+import type { WonderDiscoveryRevealItem } from '@/application/view-models/wonders/wonder-discovery-reveal';
+import type { LegendaryWonderCompletionCeremonyItem } from '@/application/view-models/wonders/legendary-wonder-completion-presentation';
 import type { LegendaryWonderCompletionCeremonyAction, VictoryPanelOptions, WonderDiscoveryCeremonyAction } from '@/application/panel-views-port';
 import type { EventChainConclusionMomentItem } from '@/systems/event-chain-presentation';
 import type { WorldRaceConclusionMomentItem } from '@/systems/world-race-presentation';
 import type { GrandContestMedalMomentItem } from '@/systems/grand-contest-presentation';
-import { getWonderVisualDefinition } from '@/systems/wonder-visual-catalog';
+import { getWonderVisualDefinition } from '@/application/view-models/wonders/wonder-visual-catalog';
 import { createPanelHost } from '@/application/panel-host';
 import { panelViews } from '@/adapters/ui/panel-views';
 import { createCeremonyCoordinator, type CeremonyCoordinatorDeps } from '@/application/controllers/ceremony-coordinator';

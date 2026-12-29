@@ -309,6 +309,7 @@ export const MODULE_RULES = [
     kind: 'allowed-imports',
     from: `${S}/combat-defense-strength`,
     allowed: ['src/core/types', 'src/kernel/hex-utils', 'src/domain/roster/index', `${S}/wonder-system`],
+    pendingAllowed: ['src/domain/wonders/index'],
     why: 'Defender strength and defender selection are read by targeting, the renderer, input and the barbarian turn; the leaf may know units, tiles and wonders but never the resolver, rewards or any executor.',
   },
 
@@ -485,8 +486,8 @@ export const MODULE_RULES = [
       'src/adapters/ui/event-chain-conclusion-ceremony',
       'src/adapters/ui/victory-panel',
       `${S}/event-chain-presentation`,
-      `${S}/wonder-discovery-reveal`,
-      `${S}/legendary-wonder-completion-presentation`,
+      'src/application/view-models/wonders/wonder-discovery-reveal',
+      'src/application/view-models/wonders/legendary-wonder-completion-presentation',
     ],
     why: 'big-moment-queue is a domain-free sequencing engine shared across all ceremony queues (#993, #1981).',
   },

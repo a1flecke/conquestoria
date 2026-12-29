@@ -50,8 +50,8 @@
  * predates it is exactly as wrong to show as one from a finished campaign.
  */
 import type { PanelHost } from '@/application/panel-host';
-import type { WonderDiscoveryRevealItem } from '@/systems/wonder-discovery-reveal';
-import type { LegendaryWonderCompletionCeremonyItem } from '@/systems/legendary-wonder-completion-presentation';
+import type { WonderDiscoveryRevealItem } from '@/application/view-models/wonders/wonder-discovery-reveal';
+import type { LegendaryWonderCompletionCeremonyItem } from '@/application/view-models/wonders/legendary-wonder-completion-presentation';
 import type { EventChainConclusionMomentItem } from '@/systems/event-chain-presentation';
 import type { WorldRaceConclusionMomentItem } from '@/systems/world-race-presentation';
 import type { CeremonyPanelViews, VictoryPanelOptions } from '@/application/panel-views-port';

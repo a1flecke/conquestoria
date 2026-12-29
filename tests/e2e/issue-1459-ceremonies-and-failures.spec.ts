@@ -27,7 +27,7 @@ const CEREMONIES: readonly CeremonyCase[] = [
     escapeResolves: true,
     mount: `
       const { createWonderDiscoveryCeremony } = await import('${BASE}/adapters/ui/wonder-discovery-ceremony.ts');
-      const { getWonderVisualDefinition } = await import('${BASE}/systems/wonder-visual-catalog.ts');
+      const { getWonderVisualDefinition } = await import('${BASE}/application/view-models/wonders/wonder-visual-catalog.ts');
       createWonderDiscoveryCeremony(layer, {
         title: 'Natural Wonder Discovered', wonderId: 'great_volcano', civId: 'player', coord: { q: 2, r: 3 },
         name: 'Great Volcano', revealLine: 'The earth opens and the sky remembers.',
@@ -42,7 +42,7 @@ const CEREMONIES: readonly CeremonyCase[] = [
     escapeResolves: true,
     mount: `
       const { createLegendaryWonderCompletionCeremony } = await import('${BASE}/adapters/ui/legendary-wonder-completion-ceremony.ts');
-      const { getWonderVisualDefinition } = await import('${BASE}/systems/wonder-visual-catalog.ts');
+      const { getWonderVisualDefinition } = await import('${BASE}/application/view-models/wonders/wonder-visual-catalog.ts');
       createLegendaryWonderCompletionCeremony(layer, {
         title: 'Legendary Wonder Completed', civId: 'player', cityId: 'city-river', wonderId: 'oracle-of-delphi',
         turnCompleted: 42, name: 'Oracle of Delphi', cityName: 'River City',

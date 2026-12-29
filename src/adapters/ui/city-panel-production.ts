@@ -6,7 +6,7 @@ import { getCityFuelStatus, RESOURCE_DEFINITIONS } from '@/domain/resources';
 import { getRushBuyQuote } from '@/systems/economy-system';
 import { getIdleProductionDecision, getProductionDecision, getQueueMoveConsequence } from '@/systems/production-decision';
 import { getCityMaterialQueueRows, getMaterialGoodPresentation } from '@/systems/resource-reserve-presentation';
-import type { getLegendaryWonderPresentationForCity } from '@/systems/legendary-wonder-presentation';
+import type { getLegendaryWonderPresentationForCity } from '@/application/view-models/wonders/legendary-wonder-presentation';
 import type { SpriteArt } from '@/application/ports';
 import { getProductionItemIconHtml, type ProductionIconOwner } from './city-panel-building-icon';
 import { describeHeadChangeLoss, describeProductionDecision } from './production-decision-copy';

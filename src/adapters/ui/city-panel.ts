@@ -39,8 +39,8 @@ import { buildCityRouteRows, getOutgoingRoutesForCity } from './trade-route-pres
 import {
   getCompactLegendaryWonderEntriesForCity,
   getLegendaryWonderPresentationForCity,
-} from '@/systems/legendary-wonder-presentation';
-import { getLegendaryLandmarkPreviewViewForCity } from '@/systems/legendary-wonder-landmark-presentation';
+} from '@/application/view-models/wonders/legendary-wonder-presentation';
+import { getLegendaryLandmarkPreviewViewForCity } from '@/application/view-models/wonders/legendary-wonder-landmark-presentation';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { getCrisisYieldMultiplier } from '@/systems/crisis-system';
 import { getCityIntrinsicStrength, isCityHpRegenerating } from '@/systems/city-siege-system';

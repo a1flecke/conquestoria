@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getWonderVisualDefinition } from '@/systems/wonder-visual-catalog';
-import type { LegendaryWonderCompletionCeremonyItem } from '@/systems/legendary-wonder-completion-presentation';
-import type { WonderVideoPreviewView } from '@/systems/wonder-codex/video-presentation';
+import { getWonderVisualDefinition } from '@/application/view-models/wonders/wonder-visual-catalog';
+import type { LegendaryWonderCompletionCeremonyItem } from '@/application/view-models/wonders/legendary-wonder-completion-presentation';
+import type { WonderVideoPreviewView } from '@/application/view-models/wonders/codex/video-presentation';
 import { createLegendaryWonderCompletionCeremony } from '@/adapters/ui/legendary-wonder-completion-ceremony';
 
 function videoPreview(surface: WonderVideoPreviewView['surface'] = 'legendary-completion'): WonderVideoPreviewView {

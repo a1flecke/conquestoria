@@ -1,6 +1,6 @@
 import { markTimeVaryingPaint } from '../paint-clock';
-import { getWonderSpectacleRecipe } from '@/systems/wonder-spectacle/presentation';
-import type { WonderSpectaclePrimitive, WonderSpectacleRenderMode } from '@/systems/wonder-spectacle/types';
+import { getWonderSpectacleRecipe } from '@/application/view-models/wonders/spectacle/presentation';
+import type { WonderSpectaclePrimitive, WonderSpectacleRenderMode } from '@/application/view-models/wonders/spectacle/types';
 
 export const CANVAS_WONDER_SPECTACLE_PRIMITIVES = [
   'heatGlow',

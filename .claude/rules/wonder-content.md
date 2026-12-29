@@ -3,8 +3,7 @@ paths:
   - "src/domain/production/*wonder*"
   - "src/systems/*wonder*"
   - "src/domain/world/natural-wonders*"
-  - "src/systems/wonder-codex/**"
-  - "src/systems/wonder-spectacle/**"
+  - "src/application/view-models/wonders/**"
   - "src/domain/cities/territory*.ts"
   - "src/domain/cities/city-work.queries.ts"
   - "src/systems/city-capture-system.ts"
@@ -14,7 +13,7 @@ paths:
   - "src/adapters/ui/*wonder*"
   - "src/adapters/renderer/wonders/**"
   - "tests/**/*wonder*"
-  - "tests/systems/wonder-codex/**"
+  - "tests/application/view-models/wonders/**"
   - "tests/domain/cities/territory.commands.test.ts"
   - "tests/domain/cities/city-work.commands.test.ts"
   - "tests/systems/city-capture-system.test.ts"
@@ -69,9 +68,9 @@ the *current* roster, so a new wonder is checked automatically. The examples and
 
 ## Codex Source Ledger Sync
 
-- **`docs/wonder-codex-source-ledger.md` is a hand-maintained mirror of `wonder-codex/sources.ts`.** A new codex entry
+- **`docs/wonder-codex-source-ledger.md` is a hand-maintained mirror of `wonders/codex/sources.ts`.** A new codex entry
   needs a "Per-Entry Ledger Requirement" row, and a new fact source a "Baseline Source Inventory" row, in the existing
-  row shape, with ids, URLs and paths verbatim (`wonder-codex/sources.test.ts` matches literal substrings). Treat it as
+  row shape, with ids, URLs and paths verbatim (`codex/sources.test.ts` matches literal substrings). Treat it as
   the 7th file beside the six presentation registries.
 
 ## Recommended-List Ranking Is Era-Ascending Within A State Tier (by design)

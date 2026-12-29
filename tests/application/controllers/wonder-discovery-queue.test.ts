@@ -2,8 +2,8 @@ import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
 
 import { describe, expect, it, vi } from 'vitest';
-import type { WonderDiscoveryRevealItem } from '@/systems/wonder-discovery-reveal';
-import { getWonderVisualDefinition } from '@/systems/wonder-visual-catalog';
+import type { WonderDiscoveryRevealItem } from '@/application/view-models/wonders/wonder-discovery-reveal';
+import { getWonderVisualDefinition } from '@/application/view-models/wonders/wonder-visual-catalog';
 import type { WonderDiscoveryCeremonyAction } from '@/application/panel-views-port';
 import { createWonderDiscoveryRevealQueue } from '@/application/controllers/wonder-discovery-queue';
 import { panelViews } from '@/adapters/ui/panel-views';

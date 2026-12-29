@@ -1,5 +1,5 @@
 import { requireIndex } from '@/kernel/record-entry';
-import type { WonderVisualDefinition } from '@/systems/wonder-visual-catalog';
+import type { WonderVisualDefinition } from '@/application/view-models/wonders/wonder-visual-catalog';
 
 export interface WonderVignetteOptions {
   reducedMotion?: boolean;

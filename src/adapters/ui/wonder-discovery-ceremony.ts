@@ -1,5 +1,5 @@
-import type { WonderDiscoveryRevealItem } from '@/systems/wonder-discovery-reveal';
-import { getWonderSpectacleRenderMode } from '@/systems/wonder-spectacle/presentation';
+import type { WonderDiscoveryRevealItem } from '@/application/view-models/wonders/wonder-discovery-reveal';
+import { getWonderSpectacleRenderMode } from '@/application/view-models/wonders/spectacle/presentation';
 import { createGameButton } from '@/adapters/ui/ui-kit';
 import { createWonderVideoView, teardownWonderVideoView } from '@/adapters/ui/wonder-video-view';
 import { createWonderSpectacleVignette } from '@/adapters/ui/wonder-spectacle-vignette';

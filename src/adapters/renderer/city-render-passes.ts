@@ -1,9 +1,10 @@
 import { requireIndex } from '@/kernel/record-entry';
 import type { City, CrisisArchetype, HexCoord, UnitType } from '@/core/types';
 import { getOccupiedCityMood } from '@/domain/cities';
-import type { LegendaryWonderMapEntry } from '@/systems/legendary-wonder-map-presentation';
+import type { LegendaryWonderMapEntry } from '@/application/view-models/wonders/legendary-wonder-map-presentation';
+import { GRAND_CONTEST_TROPHY_FAMILIES } from '@/application/view-models/grand-contest-trophy-art';
 import type { GrandContestTrophyMapEntry } from '@/systems/grand-contest-presentation';
-import type { LegendaryLandmarkFamily, LegendaryWonderLandmarkMetadata } from '@/systems/legendary-wonder-landmark-types';
+import type { LegendaryLandmarkFamily, LegendaryWonderLandmarkMetadata } from '@/application/view-models/wonders/legendary-wonder-landmark-types';
 import { drawLegendaryWonderLandmarkGlyph } from '@/adapters/renderer/wonders/legendary-wonder-renderer';
 import {
   selectPrimaryCityWonder,
@@ -345,7 +346,7 @@ function drawContestTrophies(ctx: CanvasRenderingContext2D, item: CityRenderItem
   ctx.lineWidth = Math.max(1, radius * 0.16);
   ctx.stroke();
   drawLegendaryWonderLandmarkGlyph({
-    ctx, cx: x, cy: y, radius, metadata: contestTrophyMetadata(newest.family), state: 'completed',
+    ctx, cx: x, cy: y, radius, metadata: contestTrophyMetadata(GRAND_CONTEST_TROPHY_FAMILIES[newest.contestId]), state: 'completed',
     reducedMotion: item.reducedMotion, nowMs: item.nowMs,
   });
   if (trophies.length > 1 && !item.lowZoom) {

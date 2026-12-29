@@ -50,7 +50,7 @@ const OWNER_EXCLUDED_PREFIXES = [
 ];
 const OWNER_EXCLUDED_FRAGMENTS = [
   'tech-definitions', 'tech-yield-definitions', 'tech-progression', 'production/buildings.catalog', 'production/trainable-units.catalog',
-  'production/legendary-wonders.catalog', 'production/legendary-wonders.queries', 'resource-definitions', 'wonder-codex', 'wonder-spectacle', 'production/build-pacing', 'production/research-pacing',
+  'production/legendary-wonders.catalog', 'production/legendary-wonders.queries', 'resource-definitions', 'view-models/wonders/codex/', 'view-models/wonders/spectacle/', 'production/build-pacing', 'production/research-pacing',
   'unit-modifiers.catalog', 'src/core/types.ts', 'domain/research/tech.types', 'era-pacing-profiles', 'tech-pacing-scope', 'ai-tech-bespoke-value',
 ];
 

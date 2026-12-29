@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { GRAND_CONTEST_DEFINITIONS, GRAND_CONTEST_RULES } from '@/domain/cities/grand-contests.catalog';
-import { GRAND_CONTEST_TROPHY_FAMILIES } from '@/systems/grand-contest-presentation';
+import { GRAND_CONTEST_TROPHY_FAMILIES } from '@/application/view-models/grand-contest-trophy-art';
 import { isGrandContestsEnabled } from '@/domain/cities/grand-contests-setting.queries';
-import { LEGENDARY_LANDMARK_FAMILIES } from '@/systems/legendary-wonder-landmark-types';
+import { LEGENDARY_LANDMARK_FAMILIES } from '@/application/view-models/wonders/legendary-wonder-landmark-types';
 import type { GameSettings } from '@/core/types';
 
 const definitions = Object.values(GRAND_CONTEST_DEFINITIONS);

@@ -23,7 +23,7 @@ import { resolveUnitVisual } from './unit-visual-resolver';
 import { drawUnitGlyph } from './unit-renderer';
 import { spriteCache } from './sprites/sprite-loader';
 import { LOD_SPRITE_ZOOM_THRESHOLD } from './sprites/sprite-system';
-import type { WonderVisualDefinition } from '@/systems/wonder-visual-catalog';
+import type { WonderVisualDefinition } from '@/application/view-models/wonders/wonder-visual-catalog';
 import { SpriteOverlay } from './sprite-overlay';
 import { buildUnitMapPresentations, getDamage, getFaction } from './unit-map-presentation';
 import { hasPngDeathClip } from './sprites/png/png-sprite-catalog';

@@ -1,4 +1,4 @@
-import type { WonderDiscoveryRevealItem } from '@/systems/wonder-discovery-reveal';
+import type { WonderDiscoveryRevealItem } from '@/application/view-models/wonders/wonder-discovery-reveal';
 import type { CeremonyPanelViews, WonderDiscoveryCeremonyAction } from '@/application/panel-views-port';
 import { createBigMomentQueue, type BigMomentQueue } from '@/application/big-moment-queue';
 

@@ -1,6 +1,6 @@
-import { getWonderSpectacleRecipe } from '@/systems/wonder-spectacle/presentation';
-import type { WonderSpectaclePrimitive, WonderSpectacleRenderMode } from '@/systems/wonder-spectacle/types';
-import { getWonderVisualDefinition } from '@/systems/wonder-visual-catalog';
+import { getWonderSpectacleRecipe } from '@/application/view-models/wonders/spectacle/presentation';
+import type { WonderSpectaclePrimitive, WonderSpectacleRenderMode } from '@/application/view-models/wonders/spectacle/types';
+import { getWonderVisualDefinition } from '@/application/view-models/wonders/wonder-visual-catalog';
 
 export const SVG_WONDER_SPECTACLE_PRIMITIVES = [
   'heatGlow',

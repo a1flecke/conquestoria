@@ -3,7 +3,6 @@ import { requireIndex } from '@/kernel/record-entry';
 import { sanitizeHexColor } from '@/kernel/html-safety';
 import type { GrandContestEffect, GrandContestId, GrandContestMedal } from '@/core/types/grand-contests';
 import { getVisibility, hasMetCivilization } from '@/domain/visibility';
-import type { LegendaryLandmarkFamily } from './legendary-wonder-landmark-types';
 import { canDonateToContest, getOpenGrandContest, type DonateWarning } from './grand-contest-actions';
 import { getActiveGrandContestPrizes, GRAND_CONTEST_DEFINITIONS, GRAND_CONTEST_RULES, isGrandContestsEnabled } from '@/domain/cities';
 import { getGrandContestEligibility } from './grand-contest-eligibility';
@@ -265,22 +264,9 @@ export function buildGrandContestMedalMomentItem(state: GameState, event: Contes
 export interface GrandContestTrophyMapEntry {
   cityId: string;
   coord: { q: number; r: number };
-  family: LegendaryLandmarkFamily;
+  contestId: GrandContestId;
   label: string;
 }
-
-/** The landmark art each contest's trophy uses. */
-export const GRAND_CONTEST_TROPHY_FAMILIES: Readonly<Record<GrandContestId, LegendaryLandmarkFamily>> = {
-  'grand-exhibition': 'hall',
-  'harvest-fair': 'garden',
-  'festival-of-flight': 'spire',
-  'polar-expedition': 'gateway',
-  'bazaar-gala': 'exchange',
-  'space-showcase': 'observatory',
-  'digital-expo': 'network',
-  'robot-games': 'laboratory',
-  'mars-gala': 'signal',
-};
 
 /**
  * #1693: a champion's trophy, standing in the city that was its capital when it won. The trophy belongs to the city, so
@@ -297,7 +283,7 @@ export function getGrandContestTrophyMapEntries(state: GameState, viewerId: stri
     if (!city || getVisibility(visibility, city.position) === 'unexplored') continue;
     const def = GRAND_CONTEST_DEFINITIONS[award.contestId];
     entries.push({
-      cityId: city.id, coord: { ...city.position }, family: GRAND_CONTEST_TROPHY_FAMILIES[award.contestId],
+      cityId: city.id, coord: { ...city.position }, contestId: award.contestId,
       label: `${def.name}, ${formatEditionLabel(award.edition)}`,
     });
   }

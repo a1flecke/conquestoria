@@ -2,8 +2,8 @@ import { requireIndex } from '@/kernel/record-entry';
 import { markTimeVaryingPaint, withAmbientBounds } from '../paint-clock';
 import type { TilePresentationKind } from '@/application/view-models/tile-presentation';
 import { drawNaturalWonderSpectacleEffects } from '@/adapters/renderer/wonders/natural-wonder-effects-renderer';
-import { getWonderVisualDefinition, type WonderMapLandmark } from '@/systems/wonder-visual-catalog';
-import { getWonderSpectacleRenderMode } from '@/systems/wonder-spectacle/presentation';
+import { getWonderVisualDefinition, type WonderMapLandmark } from '@/application/view-models/wonders/wonder-visual-catalog';
+import { getWonderSpectacleRenderMode } from '@/application/view-models/wonders/spectacle/presentation';
 import { getNaturalWonderTileImage } from '@/adapters/renderer/terrain/wonder-tile-loader';
 
 export interface NaturalWonderRenderOptions {

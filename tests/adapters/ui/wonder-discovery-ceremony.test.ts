@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { WonderDiscoveryRevealItem } from '@/systems/wonder-discovery-reveal';
-import { getWonderVisualDefinition } from '@/systems/wonder-visual-catalog';
-import type { WonderVideoPreviewView } from '@/systems/wonder-codex/video-presentation';
+import type { WonderDiscoveryRevealItem } from '@/application/view-models/wonders/wonder-discovery-reveal';
+import { getWonderVisualDefinition } from '@/application/view-models/wonders/wonder-visual-catalog';
+import type { WonderVideoPreviewView } from '@/application/view-models/wonders/codex/video-presentation';
 import { createWonderDiscoveryCeremony } from '@/adapters/ui/wonder-discovery-ceremony';
 
 function item(overrides: Partial<WonderDiscoveryRevealItem> = {}): WonderDiscoveryRevealItem {

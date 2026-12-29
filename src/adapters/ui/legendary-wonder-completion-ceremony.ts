@@ -1,4 +1,4 @@
-import type { LegendaryWonderCompletionCeremonyItem } from '@/systems/legendary-wonder-completion-presentation';
+import type { LegendaryWonderCompletionCeremonyItem } from '@/application/view-models/wonders/legendary-wonder-completion-presentation';
 import { createGameButton } from '@/adapters/ui/ui-kit';
 import { createWonderVideoView, teardownWonderVideoView } from '@/adapters/ui/wonder-video-view';
 import { createWonderVisualVignette } from '@/adapters/ui/wonder-vignette';

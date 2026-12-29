@@ -2,8 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { appendProjectCard } from '@/adapters/ui/wonder-panel-view';
 import { createWonderCodexPage } from '@/adapters/ui/wonder-codex-page';
-import { getWonderVisualDefinition } from '@/systems/wonder-visual-catalog';
-import type { WonderCodexPageViewModel } from '@/systems/wonder-codex/presentation';
+import { getWonderVisualDefinition } from '@/application/view-models/wonders/wonder-visual-catalog';
+import type { WonderCodexPageViewModel } from '@/application/view-models/wonders/codex/presentation';
 import { makeWonderPresentationEntry } from './helpers/wonder-panel-fixture';
 
 function card(wonderId: string, name: string, mode: 'recommended' | 'compact'): HTMLElement {

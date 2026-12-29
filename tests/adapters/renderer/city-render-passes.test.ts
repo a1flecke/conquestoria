@@ -15,8 +15,8 @@ import {
   getProductionBadgeIcon,
   type CityRenderItem,
 } from '@/adapters/renderer/city-render-passes';
-import { getLegendaryWonderLandmarkMetadata } from '@/systems/legendary-wonder-landmark-catalog';
-import type { LegendaryWonderMapEntry } from '@/systems/legendary-wonder-map-presentation';
+import { getLegendaryWonderLandmarkMetadata } from '@/application/view-models/wonders/legendary-wonder-landmark-catalog';
+import type { LegendaryWonderMapEntry } from '@/application/view-models/wonders/legendary-wonder-map-presentation';
 import { getCityBadgeLayout } from '@/adapters/renderer/city-badge-presentation';
 import * as crisisBadgeMarkers from '@/adapters/renderer/improvements/crisis-badge-markers';
 import * as religionBadgeMarker from '@/adapters/renderer/improvements/religion-badge-marker';

@@ -3,7 +3,7 @@ import type { GameState, LegendaryWonderStartedIntelEntry } from '@/core/types';
 import {
   getLegendaryWonderPresentationForCity,
   type LegendaryWonderPresentationEntry,
-} from '@/systems/legendary-wonder-presentation';
+} from '@/application/view-models/wonders/legendary-wonder-presentation';
 import { getLegendaryWonderIntelForViewer } from '@/systems/legendary-wonder-intel';
 import { createGameButton, setButtonDisabled } from '@/adapters/ui/ui-kit';
 import {

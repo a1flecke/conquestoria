@@ -13,7 +13,7 @@ import { LOD_SPRITE_ZOOM_THRESHOLD } from './sprites/sprite-system';
 import {
   getLegendaryWonderMapEntries,
   type LegendaryWonderMapEntry,
-} from '@/systems/legendary-wonder-map-presentation';
+} from '@/application/view-models/wonders/legendary-wonder-map-presentation';
 import {
   drawCityRenderItem,
   type CityRenderItem,

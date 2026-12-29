@@ -15,7 +15,7 @@ import {
 } from '../../../src/adapters/audio/natural-wonder-audio-catalog';
 import { getNaturalWonderAudioSource } from '../../../src/adapters/audio/natural-wonder-audio-sources';
 import { WONDER_DEFINITIONS } from '@/domain/world/natural-wonders.catalog';
-import { getWonderSpectacleRecipe } from '../../../src/systems/wonder-spectacle/presentation';
+import { getWonderSpectacleRecipe } from '../../../src/application/view-models/wonders/spectacle/presentation';
 
 const repoRoot = fileURLToPath(new URL('../../..', import.meta.url));
 

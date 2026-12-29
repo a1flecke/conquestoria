@@ -4,7 +4,7 @@ import { getCapitalCityId } from '@/domain/civs';
 import { CITY_MATURITY_DEFINITIONS } from '@/domain/cities';
 import { BUILDINGS } from '@/domain/production';
 import { isCityHpRegenerating } from '@/systems/city-siege-system';
-import type { LegendaryWonderMapEntry } from '@/systems/legendary-wonder-map-presentation';
+import type { LegendaryWonderMapEntry } from '@/application/view-models/wonders/legendary-wonder-map-presentation';
 import { resolveCivilizationEra } from '@/domain/research';
 import { civTypeToFaction } from '@/adapters/renderer/civilization-visual-family';
 

@@ -2,7 +2,7 @@ import { entryOf } from '@/kernel/record-entry';
 import { requireIndex } from '@/kernel/record-entry';
 import { markTimeVaryingPaint } from '../paint-clock';
 import { recordRenderOperation } from '../render-operations';
-import type { LegendaryWonderLandmarkMetadata } from '@/systems/legendary-wonder-landmark-types';
+import type { LegendaryWonderLandmarkMetadata } from '@/application/view-models/wonders/legendary-wonder-landmark-types';
 
 export const SUPPORTED_BESPOKE_LEGENDARY_LANDMARK_ASSET_KEYS = [
   'standing-stones-bespoke',
