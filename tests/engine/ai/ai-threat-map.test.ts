@@ -5,7 +5,7 @@ import { createOperationalRouting } from '@/engine/ai/ai-operational-routing';
 import { createThreatMap } from '@/engine/ai/ai-threat-map';
 import * as forecasts from '@/systems/battle-forecast';
 import { fixtureValue } from '../../helpers/fixture-value';
-import { at, piece, scene, type Piece } from './puzzles/puzzle-harness';
+import { at, embarked, piece, scene, type Piece } from './puzzles/puzzle-harness';
 
 const ME = 'ai-1';
 const WAR = { atWarWith: [ME] };
@@ -165,5 +165,50 @@ describe('threat map (#2307)', () => {
     ]);
     expect(danger(state, at(5, 5)).damage).toBe(0);
     expect(field(state).supporters(at(5, 5), mine(state))).toBe(0);
+  });
+
+  it('#2573: forecasts amphibious landing danger from a visible hostile transport using fog-safe capacity estimates', () => {
+    const sea = Object.fromEntries(
+      Array.from({ length: 10 }, (_, r) => [0, 1, 2, 3].map(q => [`${q},${r}`, { terrain: 'coast' as const }])).flat(),
+    );
+    const emptyTransport = board(
+      [piece('mine', 'warrior', ME, at(4, 5)), piece('boat', 'transport', 'player', at(1, 5))],
+      { tiles: sea },
+    );
+    const loadedTransport = board(
+      [piece('mine', 'warrior', ME, at(4, 5)), piece('boat', 'transport', 'player', at(1, 5)), piece('rider', 'tank', 'player', at(5, 5))],
+      { tiles: sea },
+    );
+    embarked(loadedTransport, 'boat', ['rider']);
+
+    // Coastal tile (4,5) is within sailing + landing reach from (1,5).
+    const emptyDanger = danger(emptyTransport, at(4, 5));
+    const loadedDanger = danger(loadedTransport, at(4, 5));
+    expect(emptyDanger.damage).toBeGreaterThan(0);
+    expect(loadedDanger).toEqual(emptyDanger);
+    expect(field(emptyTransport).arrivals(at(4, 5)).length).toBeGreaterThan(0);
+    // One tile inland (5,5) is reachable next turn after disembarking on the coast.
+    expect(danger(emptyTransport, at(5, 5)).damage).toBeGreaterThan(0);
+    // Deep inland (8,5) is beyond landing reach.
+    expect(danger(emptyTransport, at(8, 5))).toEqual({ damage: 0, killRisk: 0 });
+    // Sinking the transport clears its landing threat.
+    const map = createThreatMap(emptyTransport, ME, createOperationalRouting());
+    expect(map.after(new Map([['boat', 0]])).at(emptyTransport).arrivals(at(4, 5))).toEqual([]);
+  });
+
+  it('#2573: remembers a hostile transport that slipped into fog when forecasting landing danger', () => {
+    const sea = Object.fromEntries(
+      Array.from({ length: 10 }, (_, r) => [0, 1, 2, 3].map(q => [`${q},${r}`, { terrain: 'coast' as const }])).flat(),
+    );
+    const state = board(
+      [piece('mine', 'warrior', ME, at(4, 5)), piece('boat', 'transport', 'player', at(1, 5))],
+      { tiles: sea },
+      ['1,5'],
+    );
+    const recalledBoat = { ...fixtureValue(state.units['boat']), position: at(1, 5) };
+    expect(danger(state, at(4, 5)).damage).toBe(0);
+    const known = createThreatMap(state, ME, createOperationalRouting(), [recalledBoat]).at(state);
+    expect(known.danger(at(4, 5), mine(state)).damage).toBeGreaterThan(0);
+    expect(known.arrivals(at(4, 5)).length).toBeGreaterThan(0);
   });
 });

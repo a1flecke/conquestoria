@@ -5,7 +5,7 @@
 import type { GameState, HexCoord, Unit } from '@/core/types';
 import { draftOf } from '@/kernel/immutability';
 import { getVisibility, HEALTH_BAND_MIDPOINTS, type PerceivedUnit } from '@/domain/visibility';
-import { UNIT_DEFINITIONS } from '@/domain/roster';
+import { isNavalTransportUnitType, UNIT_DEFINITIONS } from '@/domain/roster';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { isAIHostileOwner, isAIHostileUnit } from './ai-hostility';
 import { observedDefender } from './ai-tactics-prediction';
@@ -45,7 +45,8 @@ export function rememberedFoes(
   return known.flatMap(memory => {
     const { id, type, position, owner, healthBand } = memory;
     if (memory.confidence !== 'remembered' || !type || !position || inView.has(id)) return [];
-    if (UNIT_DEFINITIONS[type].strength <= 0 || !isAIHostileOwner(state, actorId, owner)) return [];
+    const isTransport = isNavalTransportUnitType(type);
+    if ((UNIT_DEFINITIONS[type].strength <= 0 && !isTransport) || !isAIHostileOwner(state, actorId, owner)) return [];
     // The tile is in view and the unit is not on it: it has moved on.
     if (getVisibility(visibility, position) === 'visible') return [];
     const unit = createUnit(type, owner, position, counters);

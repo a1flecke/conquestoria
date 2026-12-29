@@ -817,3 +817,9 @@ export function describeCitySiegeRole(type: UnitType): string | undefined {
 export function isGeneTherapyEligibleUnitType(type: UnitType): boolean {
   return (UNIT_DEFINITIONS[type].strength) > 0;
 }
+
+/** Whether a unit type is a naval hull that carries land-unit cargo. */
+export function isNavalTransportUnitType(type: UnitType): boolean {
+  const def = UNIT_DEFINITIONS[type];
+  return (def.domain ?? 'land') === 'naval' && def.cargoCapacity !== undefined;
+}

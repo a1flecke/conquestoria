@@ -576,8 +576,38 @@ const air: Puzzle[] = [
   },
 ];
 
+const landingDefense: Puzzle[] = [
+  {
+    name: '#2573: a nearby soldier steps into an undefended coastal city when a hostile transport approaches within landing reach',
+    turn: 'major',
+    board: () => {
+      const sea = Object.fromEntries(
+        Array.from({ length: 10 }, (_, r) => [0, 1, 2, 3].map(q => [`${q},${r}`, { terrain: 'coast' as const }])).flat(),
+      );
+      const state = scene({
+        tiles: sea,
+        player: { ...WAR, cities: [at(0, 0)] },
+        ai: { cities: [at(4, 5), at(8, 8)] },
+        pieces: [
+          piece('guard', 'swordsman', 'ai-1', at(5, 5)),
+          piece('raider-1', 'swordsman', 'ai-1', at(8, 8)),
+          piece('raider-2', 'swordsman', 'ai-1', at(8, 7)),
+          piece('boat', 'transport', 'player', at(2, 5)),
+          piece('cargo-1', 'swordsman', 'player', at(4, 1)),
+        ],
+      });
+      return embarked(state, 'boat', ['cargo-1']);
+    },
+    solved: run => {
+      const guard = unitOf(run.after, 'guard');
+      return guard !== undefined && guard.position.q === 4 && guard.position.r === 5;
+    },
+  },
+];
+
 describePuzzles('major tactics puzzles', puzzles);
 describePuzzles('trap puzzles', traps);
 describePuzzles('naval and amphibious puzzles', naval);
 describePuzzles('convoy puzzles', convoys);
 describePuzzles('air and airborne puzzles', air);
+describePuzzles('landing defense puzzles', landingDefense);
