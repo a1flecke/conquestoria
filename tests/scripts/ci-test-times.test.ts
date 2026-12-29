@@ -7,7 +7,10 @@ import {
   createAIRoundAuditClassifier,
   createAIRoundClassifier,
   createStrictAIRoundClassifier,
+  HISTORIC_CLASSIFIER_LIMITATIONS,
+  HISTORIC_CLASSIFIER_NAME,
   mergeTimeIntervals,
+  MIN_CI_COMPARISON_RUNS,
   readCIRunEvidence,
   REQUIRED_CI_SHARDS,
   summarizeCITestTimes,
@@ -148,6 +151,7 @@ describe('CI test-time summary', () => {
   });
 
   it('requires at least three runs with all five required shards for CI comparisons', () => {
+    expect(MIN_CI_COMPARISON_RUNS).toBe(3);
     expect(() => validateCIRunsForComparison([
       run('1', allFiveShards(), {}),
       run('2', allFiveShards(), {}),
@@ -247,12 +251,13 @@ describe('AI-round classifier and reclassification guard (#2444)', () => {
       ];
 
       const withHistoric = summarizeCITestTimes(runs, historic, 15, {
-        classifierName: 'historic-regex-v1',
+        classifierName: HISTORIC_CLASSIFIER_NAME,
         auditClassifier: audit,
       });
       const withStrict = summarizeCITestTimes(runs, strict, 15, {
         classifierName: 'strict-code-v1',
       });
+      expect(withHistoric.historicClassifier.limitations).toEqual(HISTORIC_CLASSIFIER_LIMITATIONS);
 
       // Lower classification count (2 -> 1 file, 32s -> 20s) on identical runs...
       expect(withHistoric.aiTests).toEqual({ files: 2, seconds: 32, share: 1 });

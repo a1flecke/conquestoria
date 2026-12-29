@@ -7,9 +7,11 @@ import type { CampaignRoundSample } from './campaign-sample';
 import {
   AI_COMPARATIVE_TIMING_BUDGETS,
   decomposeVitestRunTimings,
+  MIN_LOCAL_BASELINE_RUNS,
   parseVitestDurationLine,
   summarizeCampaignTimings,
   summarizeComparableRuns,
+  summarizeWorkloadCounts,
   timingStats,
   type CampaignTimingsInput,
   type ComparableRunSample,
@@ -36,6 +38,9 @@ describe('campaign timing stats', () => {
 
   it('is zero for no rounds rather than undefined', () => {
     expect(timingStats([])).toEqual({ sampleCount: 0, median: 0, p95: 0, max: 0, total: 0 });
+    expect(summarizeWorkloadCounts([])).toEqual({ sampleCount: 0, start: 0, end: 0, median: 0, max: 0 });
+    expect(summarizeWorkloadCounts([8, 40, 20])).toEqual({ sampleCount: 3, start: 8, end: 20, median: 20, max: 40 });
+    expect(MIN_LOCAL_BASELINE_RUNS).toBe(3);
   });
 });
 
