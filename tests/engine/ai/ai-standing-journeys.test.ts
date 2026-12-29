@@ -3,10 +3,11 @@ import { draftOf } from '@/kernel/immutability';
 import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { startRecoveryJourneys, startSideSettlerJourney, stationHomeGuards } from '@/engine/ai/ai-standing-journeys';
+import { postScouts, startRecoveryJourneys, startSideSettlerJourney, stationHomeGuards } from '@/engine/ai/ai-standing-journeys';
 import { createNewGame } from '@/engine/setup/game-state';
 import { foundCity } from '@/domain/cities/city-founding.commands';
 import { hexKey, mapDistance, mapHexesInRange, mapNeighbors } from '@/kernel/hex-utils';
+import { EventBus } from '@/kernel/event-bus';
 import { createUnit } from '@/systems/unit-lifecycle';
 import type { HexCoord, UnitLandSupplyStatus } from '@/core/types';
 import { createLastSeenTilePresentation } from '@/domain/visibility/last-seen.queries';
@@ -96,6 +97,28 @@ describe('stationHomeGuards (#1704, #1934)', () => {
     ownedDiplomacy(civ).atWarWith = ['player'];
     ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [civ.id];
     expect(stationHomeGuards(state, civ.id, new Set()).guardUnitIds.has('guard')).toBe(true);
+  });
+
+  it('calls an exploring scout back into an empty city at war, and lets it roam at peace (#2570)', () => {
+    const state = createNewGame(undefined, 'scout-watch', 'small');
+    const civ = owned(state.civilizations, 'ai-1');
+    const anchor = civ.units.map(id => state.units[id]).find(Boolean)!.position;
+    for (const id of Object.keys(state.units)) {
+      if (mapDistance(state.map, state.units[id]!.position, anchor) <= 10 || state.units[id]!.owner === civ.id) delete state.units[id];
+    }
+    const city = foundCity(civ.id, anchor, state.map, state.idCounters);
+    state.cities[city.id] = city;
+    civ.cities = [city.id];
+    state.units['scout'] = {
+      ...createUnit('scout', civ.id, anchor, state.idCounters), id: 'scout', automation: { mode: 'auto-explore', startedTurn: 1, lastTargets: [] },
+    };
+    civ.units = ['scout'];
+
+    expect(postScouts(state, civ.id, new Set(), new EventBus())).toEqual({ state, watchingUnitIds: new Set() });
+    ownedDiplomacy(civ).atWarWith = ['player'];
+    const posted = postScouts(state, civ.id, new Set(), new EventBus());
+    expect(posted.watchingUnitIds).toEqual(new Set(['scout']));
+    expect(posted.state.units['scout']).toMatchObject({ position: anchor, automation: undefined });
   });
 
   it('sends a guard that has a way to the city, not a nearer one with none', () => {

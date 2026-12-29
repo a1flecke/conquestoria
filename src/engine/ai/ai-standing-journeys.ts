@@ -1,7 +1,7 @@
 import { getMajorCiv, getOwnedCities, requireMajorCiv, withUnit } from '@/domain/civs';
 import type { HexCoord } from '@/kernel/hex';
 import { advanceJourney } from '@/systems/unit-journey';
-import { planHomeGuardStations } from './ai-home-guard';
+import { planHomeGuardStations, planScoutWatch } from './ai-home-guard';
 import { isStruckBy, knownWarStrikers } from './ai-founding-safety';
 import { entryOf } from '@/kernel/record-entry';
 import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
@@ -69,6 +69,24 @@ export function startSideSettlerJourney(
 }
 
 /**
+ * #1934: a guard is sent only where it has a way: over this civ's known map, around the territory it may not enter and
+ * the cities and camps it knows it may not walk through. Fog-safe; the known map is built once, if needed.
+ */
+function createKnownRoutes(state: GameState, civId: string): (unitId: string, destination: HexCoord) => HexCoord[] | null {
+  let knownMap: KnownMap | undefined;
+  const routes = new Map<string, HexCoord[] | null>();
+  return (unitId, destination) => {
+    const key = `${unitId}>${hexKey(destination)}`;
+    if (!routes.has(key)) routes.set(key, knownRoute(state, civId, unitId, destination, knownMap ??= buildKnownPathMap(state, civId)));
+    return routes.get(key) ?? null;
+  };
+}
+
+function isAtMajorWar(state: GameState, civId: string): boolean {
+  return majorCivWarOpponentIds(getMajorCiv(state.civilizations, civId)?.diplomacy.atWarWith ?? []).length > 0;
+}
+
+/**
  * #1704 (A2): before anything explores, station the home guard. A city with no unit in it gets the nearest free land
  * combat unit (an exploring unit is recalled); a unit standing guard does not explore. Returns every unit that stands
  * or walks guard. `orderedUnitIds` are the soldiers the army has already ordered this round (`planHomeGuardStations`).
@@ -79,18 +97,10 @@ export function stationHomeGuards(
   claimedUnitIds: ReadonlySet<string>,
   orderedUnitIds: ReadonlySet<string> = new Set(),
 ): { state: GameState; guardUnitIds: Set<string> } {
-  // #1934: a guard is sent only where it has a way: over this civ's known map, around the territory it may not enter
-  // and the cities and camps it knows it may not walk through. Fog-safe; the known map is built once, if needed.
-  let knownMap: KnownMap | undefined;
-  const routes = new Map<string, HexCoord[] | null>();
-  const routeTo = (unitId: string, destination: HexCoord): HexCoord[] | null => {
-    const key = `${unitId}>${hexKey(destination)}`;
-    if (!routes.has(key)) routes.set(key, knownRoute(state, civId, unitId, destination, knownMap ??= buildKnownPathMap(state, civId)));
-    return routes.get(key) ?? null;
-  };
+  const routeTo = createKnownRoutes(state, civId);
   const heldHexKeys = visibleForeignUnitKeys(state, civId);
   const warStrikers = knownWarStrikers(state, civId);
-  const atWar = majorCivWarOpponentIds(getMajorCiv(state.civilizations, civId)?.diplomacy.atWarWith ?? []).length > 0;
+  const atWar = isAtMajorWar(state, civId);
   const homeGuard = planHomeGuardStations(state, civId, claimedUnitIds,
     (unitId, destination) => routeTo(unitId, destination) !== null, position => heldHexKeys.has(hexKey(position)),
     // #1934: at war with a major civ every city holds its guard; otherwise only one an enemy can strike (#2133).
@@ -105,6 +115,42 @@ export function stationHomeGuards(
     state: next,
     guardUnitIds: new Set([...homeGuard.stationedUnitIds, ...homeGuard.orders.map(order => order.unitId)]),
   };
+}
+
+/** Sends `unitId` to `destination` now, with the movement it has left, as a player's move-to order does (#1934). */
+function setOff(state: GameState, civId: string, unitId: string, destination: HexCoord, bus: EventBus): GameState {
+  const next = withJourney(state, unitId, destination);
+  const unit = entryOf(next.units, unitId);
+  if (!unit || unit.movementPointsLeft <= 0 || unit.hasActed) return next;
+  return advanceJourney(next, unitId, destination, civId, requireMajorCiv(next.civilizations, civId, 'setOff').techState.completed, bus);
+}
+
+/**
+ * #2570: at war with another civilization, sends a scout into each city no soldier stands in (`planScoutWatch`), and keeps
+ * the one that is there from exploring on. Returns the scouts on watch.
+ */
+export function postScouts(
+  state: GameState,
+  civId: string,
+  claimedUnitIds: ReadonlySet<string>,
+  bus: EventBus,
+): { state: GameState; watchingUnitIds: Set<string> } {
+  const watchingUnitIds = new Set<string>();
+  if (!isAtMajorWar(state, civId)) return { state, watchingUnitIds };
+  const routeTo = createKnownRoutes(state, civId);
+  const heldHexKeys = visibleForeignUnitKeys(state, civId);
+  let next = state;
+  for (const { unitId, cityId } of planScoutWatch(state, civId, claimedUnitIds,
+    (id, destination) => routeTo(id, destination) !== null, position => heldHexKeys.has(hexKey(position)))) {
+    const city = entryOf(next.cities, cityId);
+    const scout = entryOf(next.units, unitId);
+    if (!city || !scout) continue;
+    watchingUnitIds.add(unitId);
+    next = hexKey(scout.position) === hexKey(city.position)
+      ? withUnit(next, { ...scout, automation: undefined })
+      : setOff(next, civId, unitId, legInSight(state, civId, routeTo(unitId, city.position), heldHexKeys) ?? city.position, bus);
+  }
+  return { state: next, watchingUnitIds };
 }
 
 /**
@@ -123,10 +169,7 @@ export function startPathfinderJourneys(
   for (const { unitId, destination } of journeys) {
     const scout = entryOf(next.units, unitId);
     if (!scout || scout.owner !== civId || claimedUnitIds.has(unitId)) continue;
-    next = withJourney(next, unitId, destination);
-    if (scout.movementPointsLeft > 0 && !scout.hasActed) {
-      next = advanceJourney(next, unitId, destination, civId, requireMajorCiv(next.civilizations, civId, 'startPathfinderJourneys').techState.completed, bus);
-    }
+    next = setOff(next, civId, unitId, destination, bus);
     journeyingUnitIds.add(unitId);
   }
   return { state: next, journeyingUnitIds };

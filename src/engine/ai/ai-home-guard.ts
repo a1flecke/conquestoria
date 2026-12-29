@@ -11,7 +11,7 @@ import { requireIndex } from '@/kernel/record-entry';
  * city. It is pure; ai-idle-units.ts turns each order into the existing `journey` standing order.
  */
 import type { HexCoord } from '@/kernel/hex';
-import { getAIStrategicRoles } from '@/systems/unit-strategic-roles';
+import { getAIStrategicRoles, isLandPathfinderHull } from '@/systems/unit-strategic-roles';
 import { takeFeasible } from '@/engine/ai/ai-feasible-shortlist';
 import { mapDistance, hexKey } from '@/kernel/hex-utils';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
@@ -142,6 +142,41 @@ export function planHomeGuardStations(
     orders.push({ unitId: chosen, cityId: city.id });
   }
   return { stationedUnitIds, orders };
+}
+
+/**
+ * #2570: at war, a scout keeps a city no soldier stands in: an enemy that finds nobody there walks in. It takes nobody from
+ * the army. The nearest scout with a way there goes, so one that stands in such a city stays until a soldier comes.
+ */
+export function planScoutWatch(
+  state: HomeGuardWorld,
+  civId: string,
+  unavailableUnitIds: ReadonlySet<string>,
+  canReach: (unitId: string, destination: HexCoord) => boolean,
+  isHeld: (cityPosition: HexCoord) => boolean,
+): HomeGuardStations['orders'] {
+  const civ = state.civilizations[civId];
+  if (!civ) return [];
+  const manned = new Set(civ.units.filter(unitId => canGuard(state, unitId)).map(unitId => hexKey(requireIndex(state.units, unitId).position)));
+  const scouts = civ.units.filter(unitId => {
+    const unit = state.units[unitId];
+    return unit && !unit.transportId && !unavailableUnitIds.has(unitId) && isLandPathfinderHull(unit.type);
+  });
+  const ways = civ.cities.flatMap(cityId => {
+    const city = state.cities[cityId];
+    if (!city || city.owner !== civId || manned.has(hexKey(city.position)) || isHeld(city.position)) return [];
+    return scouts.map(unitId => ({
+      unitId, cityId, position: city.position, tiles: mapDistance(state.map, requireIndex(state.units, unitId).position, city.position),
+    }));
+  })
+    // straight-line: ranks the pairs; one without a way is passed over below
+    .sort((left, right) => left.tiles - right.tiles || left.cityId.localeCompare(right.cityId) || left.unitId.localeCompare(right.unitId));
+  const orders: HomeGuardStations['orders'] = [];
+  for (const { unitId, cityId, position } of ways) {
+    if (orders.some(order => order.unitId === unitId || order.cityId === cityId) || !canReach(unitId, position)) continue;
+    orders.push({ unitId, cityId });
+  }
+  return orders;
 }
 
 /**
