@@ -1,11 +1,11 @@
 import type { WorkingState } from '@/core/working-state';
 import { draftOf, type Draft } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
-import { describe, expect, it } from 'vitest';
-import type { City, HexTile, Unit } from '@/core/types';
+import { describe, expect, expectTypeOf, it } from 'vitest';
+import type { City, GameState, HexTile, Unit } from '@/core/types';
 import { recalculateTerritory } from '@/domain/cities/territory.commands';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
-import { applyWorkerAction, clearCompletedWorkerTasksForImprovement, getWorkerChargesRemaining } from '@/systems/worker-action-system';
+import { applyWorkerAction, clearCompletedWorkerTasksForImprovement, getWorkerChargesRemaining, getWorkerReplacementOffer } from '@/systems/worker-action-system';
 import { getAvailableWorkerActions } from '@/domain/resources/worker-actions.queries';
 import { owned } from '../helpers/owned-state';
 
@@ -565,6 +565,33 @@ describe('worker action system', () => {
 });
 
 describe('applyWorkerAction with allowReplacement', () => {
+  it('confirms the offered improvement and rechecks the worker before spending a charge', () => {
+    type Confirmation = Extract<ReturnType<typeof getWorkerReplacementOffer>, { ok: true }>['confirm'];
+    expectTypeOf<[GameState, string]>().not.toExtend<Parameters<Confirmation>>();
+
+    const s = state();
+    owned(s, 'map').tiles['0,0'] = tile({ improvement: 'farm', hasRiver: true });
+    const offer = getWorkerReplacementOffer(s, 'worker-1', 'watermill');
+    if (!offer.ok) throw new Error(offer.reason);
+    expect(offer.existingImprovement).toBe('farm');
+
+    const worker = owned(s.units, 'worker-1');
+    worker.hasActed = true;
+    const denied = offer.confirm(s);
+    expect(denied).toMatchObject({ ok: false, reason: 'already-acted', events: [] });
+    expect(denied.state).toBe(s);
+
+    worker.hasActed = false;
+    const confirmed = offer.confirm(s);
+    expect(confirmed.ok).toBe(true);
+    expect(confirmed.state.map.tiles['0,0']?.improvement).toBe('watermill');
+    expect(confirmed.state.units['worker-1']?.chargesRemaining).toBe(1);
+    expect(confirmed.events).toEqual([{
+      type: 'improvement:started',
+      payload: { unitId: 'worker-1', coord: { q: 0, r: 0 }, type: 'watermill' },
+    }]);
+  });
+
   it('allows replacing an existing improvement with a different type when allowReplacement: true', () => {
     const s = state({
       map: {

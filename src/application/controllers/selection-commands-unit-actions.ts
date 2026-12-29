@@ -6,7 +6,6 @@ import { publish } from '@/kernel/event-bus';
 import { applyUnitPromotion } from '@/systems/unit-promotions';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { TRAINABLE_UNITS } from '@/domain/production';
-import { hexKey } from '@/kernel/hex-utils';
 import { handleFriendlyUnitStackTap } from '@/application/map-intents/unit-stack-selection';
 import { usePropagandistAction } from '@/systems/propagandist-system';
 import { canInspectCityForViewer } from '@/domain/visibility';
@@ -15,7 +14,7 @@ import { getPillagePreview, applyPillageToState, PILLAGE_BLOCKER_MESSAGES } from
 import { formatImprovementYieldLabel, getImprovementDisplayName, type OutpostFoundingDenial } from '@/domain/resources';
 import { evaluateUnitUpgrade } from '@/systems/unit-upgrade-system';
 import { performEstablishOutpost } from '@/systems/worker-action-system';
-import { applyWorkerAction } from '@/systems/worker-action-system';
+import { getWorkerReplacementOffer } from '@/systems/worker-action-system';
 import type { SelectionCommonDeps, SelectionCore, SelectedUnitCommands, SelectionCommandArgs } from './selection-shared';
 
 // Site checks can depend on an unrevealed resource, so all site denials have the same copy.
@@ -163,31 +162,15 @@ export function createUnitActionCommands(
     },
     onEstablishRoute: deps.handleEstablishRoute,
     onReplaceImprovement: (action) => {
-      const selectedUnitId = selection.getSelectedUnitId();
-      if (!selectedUnitId) return;
-      const opened = session.getState();
-      const unit = opened.units[selectedUnitId];
-      if (!unit || unit.owner !== opened.currentPlayer) return;
-      const tileKey = hexKey(unit.position);
-      const currentTile = opened.map.tiles[tileKey];
-      if (!currentTile || currentTile.improvement === 'none') return;
-      const existingName = getImprovementDisplayName(currentTile.improvement);
+      if (selection.getSelectedUnitId() !== unitId) return;
+      const offer = getWorkerReplacementOffer(session.getState(), unitId, action);
+      if (!offer.ok) return;
+      const existingName = getImprovementDisplayName(offer.existingImprovement);
       const newName = getImprovementDisplayName(action);
-      const existingYield = formatImprovementYieldLabel(currentTile.improvement) || undefined;
+      const existingYield = formatImprovementYieldLabel(offer.existingImprovement) || undefined;
       const newYield = formatImprovementYieldLabel(action) || undefined;
-      const uid = selectedUnitId;
-      const openingViewerId = opened.currentPlayer;
-      const openingTurn = opened.turn;
-      const openingPlaythroughId = opened.playthroughId;
       type ReplacementDecisionState = 'pending' | 'settled';
       let decisionState: ReplacementDecisionState = 'pending';
-      const stillCurrent = (): boolean => {
-        const live = session.getState();
-        return live.currentPlayer === openingViewerId
-          && live.turn === openingTurn
-          && live.playthroughId === openingPlaythroughId
-          && live.units[uid]?.owner === openingViewerId;
-      };
       deps.panelViews.mapEngagements.workerReplacementConfirm(deps.uiLayer, {
         existingName,
         newName,
@@ -196,14 +179,12 @@ export function createUnitActionCommands(
         onCancel: () => {
           if (decisionState !== 'pending') return;
           decisionState = 'settled';
-          if (!stillCurrent()) return;
-          core.selectUnit(uid);
+          if (offer.isCurrent(session.getState())) core.selectUnit(unitId);
         },
         onConfirm: () => {
           if (decisionState !== 'pending') return;
           decisionState = 'settled';
-          if (!stillCurrent()) return;
-          const result = applyWorkerAction(session.getState(), uid, action, { allowReplacement: true });
+          const result = offer.confirm(session.getState());
           if (!result.ok) return;
           session.commit(result.state);
           for (const event of result.events) {
@@ -215,10 +196,10 @@ export function createUnitActionCommands(
               deps.bus.emit('unit:destroyed', event.payload);
             }
           }
-          if (result.workerConsumed || result.workerLost || !session.getState().units[uid]) {
+          if (result.workerConsumed || result.workerLost || !session.getState().units[unitId]) {
             core.deselectUnit();
           } else {
-            core.selectUnit(uid);
+            core.selectUnit(unitId);
           }
           deps.showNotification(result.message, result.workerLost ? 'warning' : 'info');
         },

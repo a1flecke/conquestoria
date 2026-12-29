@@ -1,4 +1,4 @@
-import type { Result } from '@/kernel/result';
+import type { Refused, Result } from '@/kernel/result';
 import type { WorkingState } from '@/core/working-state';
 import { requireIndex } from '@/kernel/record-entry';
 import type {
@@ -7,6 +7,8 @@ import type {
   GameEvents,
   GameState,
   HexCoord,
+  HexTile,
+  ImprovementType,
   TerrainType,
   Unit,
   WorkerActionType,
@@ -86,46 +88,102 @@ function defaultDrainRng(state: GameState, unit: Unit, action: WorkerActionType)
   return createRng(seed);
 }
 
+function resolveWorkerAction(
+  state: GameState,
+  unitId: string,
+  action: WorkerActionType,
+  allowReplacement?: boolean,
+): Result<{ unit: Unit; tile: HexTile; key: string; chargesBefore: number }, WorkerActionFailureReason> {
+  const unit = state.units[unitId];
+  if (!unit || !Number.isFinite(unit.health) || unit.health <= 0) return { ok: false, reason: 'missing-unit' };
+  if (state.civilizations[unit.owner]?.isEliminated) return { ok: false, reason: 'missing-unit' };
+  if (unit.type !== 'worker') return { ok: false, reason: 'not-worker' };
+  if (unit.transportId || unit.airBase) return { ok: false, reason: 'invalid-action' };
+  if (unit.hasActed) return { ok: false, reason: 'already-acted' };
+  if (!Number.isFinite(unit.movementPointsLeft) || unit.movementPointsLeft <= 0) return { ok: false, reason: 'no-movement' };
+  const chargesBefore = getWorkerChargesRemaining(unit);
+  if (chargesBefore <= 0) return { ok: false, reason: 'no-charges' };
+
+  const key = hexKey(unit.position);
+  const tile = state.map.tiles[key];
+  if (!tile) return { ok: false, reason: 'missing-tile' };
+
+  const completedTechs = state.civilizations[unit.owner]?.techState.completed ?? [];
+  const isCityTile = isCityCenterTile(state, unit.position);
+
+  if (action === 'fort' && !getFortificationPlacement(state, unit.owner, unit.position, { allowReplacement }).ok) {
+    return { ok: false, reason: 'invalid-action' };
+  }
+
+  const blocker = action === 'build_road'
+    ? getRoadBlockerReason(tile, completedTechs, unit.owner, isCityTile)
+    : getWorkerActionBlockerReason(tile, action, completedTechs, unit.owner, {
+      isCityTile,
+      allowReplacement,
+      knownResource: getKnownTileResourceForWorkerAction(tile, completedTechs),
+      currentTurn: state.turn,
+    });
+  if (blocker !== 'none') {
+    return { ok: false, reason: blocker === 'outside-territory' ? 'outside-territory' : 'invalid-action' };
+  }
+  return { ok: true, unit, tile, key, chargesBefore };
+}
+
+type WorkerReplacementResult = WorkerActionResult
+  | (Refused<'replacement-changed'> & Readonly<{ state: GameState; events: [] }>);
+
+/** Bind a player's confirmation to the worker, tile, and improvement it shows. */
+export function getWorkerReplacementOffer(
+  state: GameState,
+  unitId: string,
+  action: BuildableImprovementType,
+): Result<{
+  existingImprovement: Exclude<ImprovementType, 'none'>;
+  isCurrent: (live: GameState) => boolean;
+  confirm: (live: GameState) => WorkerReplacementResult;
+}, WorkerActionFailureReason> {
+  if (state.units[unitId]?.owner !== state.currentPlayer) return { ok: false, reason: 'missing-unit' };
+  const site = resolveWorkerAction(state, unitId, action, true);
+  if (!site.ok) return site;
+  const { key, tile } = site;
+  const { improvement, improvementOwner, improvementTurnsLeft, owner } = tile;
+  if (improvement === 'none') return { ok: false, reason: 'invalid-action' };
+
+  const { currentPlayer, turn, gameId, playthroughId } = state;
+  const isCurrent = (live: GameState): boolean =>
+    live.currentPlayer === currentPlayer && live.turn === turn
+    && live.gameId === gameId && live.playthroughId === playthroughId
+    && live.units[unitId]?.owner === currentPlayer;
+
+  return {
+    ok: true,
+    existingImprovement: improvement,
+    isCurrent,
+    confirm: live => {
+      const position = live.units[unitId]?.position;
+      const currentTile = live.map.tiles[key];
+      if (!isCurrent(live) || !position || hexKey(position) !== key
+        || !currentTile || currentTile.owner !== owner
+        || currentTile.improvement !== improvement || currentTile.improvementOwner !== improvementOwner
+        || currentTile.improvementTurnsLeft !== improvementTurnsLeft) {
+        return { ok: false, reason: 'replacement-changed', state: live, events: [] };
+      }
+      return applyWorkerAction(live, unitId, action, { allowReplacement: true });
+    },
+  };
+}
+
 export function applyWorkerAction(
   state: GameState,
   unitId: string,
   action: WorkerActionType,
   options: WorkerActionOptions = {},
 ): WorkerActionResult {
-  const unit = state.units[unitId];
-  if (!unit || !Number.isFinite(unit.health) || unit.health <= 0) return { ok: false, state, reason: 'missing-unit', events: [] };
-  if (state.civilizations[unit.owner]?.isEliminated) return { ok: false, state, reason: 'missing-unit', events: [] };
-  if (unit.type !== 'worker') return { ok: false, state, reason: 'not-worker', events: [] };
-  if (unit.transportId || unit.airBase) return { ok: false, state, reason: 'invalid-action', events: [] };
-  if (unit.hasActed) return { ok: false, state, reason: 'already-acted', events: [] };
-  if (!Number.isFinite(unit.movementPointsLeft) || unit.movementPointsLeft <= 0) return { ok: false, state, reason: 'no-movement', events: [] };
-  const chargesBefore = getWorkerChargesRemaining(unit);
-  if (chargesBefore <= 0) return { ok: false, state, reason: 'no-charges', events: [] };
-
-  const key = hexKey(unit.position);
-  const tile = state.map.tiles[key];
-  if (!tile) return { ok: false, state, reason: 'missing-tile', events: [] };
-
-  const completedTechs = state.civilizations[unit.owner]?.techState.completed ?? [];
-  const isCityTile = isCityCenterTile(state, unit.position);
-
-  if (action === 'fort' && !getFortificationPlacement(state, unit.owner, unit.position, {
-    allowReplacement: options.allowReplacement,
-  }).ok) {
-    return { ok: false, state, reason: 'invalid-action', events: [] };
-  }
+  const site = resolveWorkerAction(state, unitId, action, options.allowReplacement);
+  if (!site.ok) return { ...site, state, events: [] };
+  const { unit, tile, key, chargesBefore } = site;
 
   if (action === 'build_road') {
-    const roadReason = getRoadBlockerReason(tile, completedTechs, unit.owner, isCityTile);
-    if (roadReason !== 'none') {
-      return {
-        ok: false,
-        state,
-        reason: roadReason === 'outside-territory' ? 'outside-territory' : 'invalid-action',
-        events: [],
-      };
-    }
-
     const hasRoadCorps = getActiveNationalProjectsForCiv(state, unit.owner).some(np => np.id === 'road_corps');
     const buildTurns = getRoadBuildTurns(hasRoadCorps);
     const chargesAfterRoad = Math.max(0, chargesBefore - 1);
@@ -163,22 +221,6 @@ export function applyWorkerAction(
       chargesRemaining: chargesAfterRoad,
       forestProductionBonus: 0,
       boostedCityId: null,
-    };
-  }
-
-  const eligibilityOptions = {
-    isCityTile,
-    allowReplacement: options.allowReplacement,
-    knownResource: getKnownTileResourceForWorkerAction(tile, completedTechs),
-    currentTurn: state.turn,
-  };
-  const blockerReason = getWorkerActionBlockerReason(tile, action, completedTechs, unit.owner, eligibilityOptions);
-  if (blockerReason !== 'none') {
-    return {
-      ok: false,
-      state,
-      reason: blockerReason === 'outside-territory' ? 'outside-territory' : 'invalid-action',
-      events: [],
     };
   }
 
