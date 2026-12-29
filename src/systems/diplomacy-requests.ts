@@ -44,6 +44,23 @@ export function removeWarResolutionRequestsForPair(state: GameState, civA: strin
   };
 }
 
+export function isIndependenceRequestForPair(
+  request: PendingDiplomaticRequest,
+  vassalId: string,
+  overlordId: string,
+): boolean {
+  return request.type === 'independence' && request.fromCivId === vassalId && request.toCivId === overlordId;
+}
+
+export function getPendingIndependenceRequestForPair(
+  state: GameState,
+  vassalId: string,
+  overlordId: string,
+): PendingDiplomaticRequest | undefined {
+  return state.pendingDiplomacyRequests?.find(request =>
+    isIndependenceRequestForPair(request, vassalId, overlordId) && isDiplomaticRequestLive(state, request));
+}
+
 function buildPendingTreatyProposalId(
   fromCivId: string,
   toCivId: string,

@@ -32,7 +32,7 @@ import type { SelectionController } from '@/application/controllers/selection-co
 import type { GameState } from '@/core/types';
 import type { DiplomaticAction, SettlementTerm, TreatyType, WarGoalKind } from '@/core/types/diplomacy';
 import { isAtWar, requireMajorCiv } from '@/domain/civs';
-import { CONSENT_TREATY_TYPES, isDiplomaticRequestLive } from '@/systems/diplomacy-requests';
+import { CONSENT_TREATY_TYPES, getPendingIndependenceRequestForPair, isDiplomaticRequestLive } from '@/systems/diplomacy-requests';
 import {
   acceptDiplomaticRequest,
   applyDiplomaticAction,
@@ -42,7 +42,7 @@ import {
 } from '@/systems/diplomacy-system';
 import { breakTreaty } from '@/systems/diplomacy-treaties';
 import { accessLossNotices } from '@/systems/territorial-access';
-import { getVassalageEligibility, canPetitionIndependence } from '@/systems/diplomacy-vassal-rules';
+import { getVassalageEligibility } from '@/systems/diplomacy-vassal-rules';
 import { declareWarGoal, canDeclareWarGoal } from '@/systems/war-goal-system';
 import { proposeSettlement, acceptSettlementOffer } from '@/systems/settlement-system';
 import { TREATY_LABELS } from '@/application/notification-routes/diplomacy-routes';
@@ -109,7 +109,8 @@ export function createDiplomacyActionsController(deps: DiplomacyActionsControlle
     // copy; the panel is rebuilt so a stale button disappears instead of staying clickable.
     const attempt = applyDiplomaticAction(before, cp, targetCivId, action, deps.bus);
     if (!attempt.ok) {
-      const severity = attempt.reason === 'treaty-proposal-pending' ? 'info' : 'warning';
+      const awaitingAnswer = attempt.reason === 'treaty-proposal-pending' || attempt.reason === 'independence-petition-pending';
+      const severity = awaitingAnswer ? 'info' : 'warning';
       deps.showNotification(DIPLOMATIC_ACTION_DENIAL_MESSAGES[attempt.reason], severity);
       deps.openDiplomacyPanel();
       return;
@@ -136,10 +137,15 @@ export function createDiplomacyActionsController(deps: DiplomacyActionsControlle
     const targetName = after.civilizations[targetCivId]?.name ?? 'They';
 
     if (action === 'offer_vassalage' || action === 'petition_independence') {
-      const pending = (after.pendingDiplomacyRequests ?? []).some(r => r.fromCivId === cp && r.toCivId === targetCivId
-        && (action === 'offer_vassalage' ? r.treatyType === 'vassalage' : r.type === 'independence'));
+      const pending = action === 'petition_independence'
+        ? getPendingIndependenceRequestForPair(after, cp, targetCivId)
+        : (after.pendingDiplomacyRequests ?? []).some(r =>
+          r.fromCivId === cp && r.toCivId === targetCivId && r.treatyType === 'vassalage');
       if (pending) deps.showNotification(`Awaiting ${targetName}'s decision.`, 'info');
-      else if (!resolved && (targetWasHuman || (action === 'offer_vassalage' ? !getVassalageEligibility(before, cp, targetCivId).ok : !canPetitionIndependence(before, cp)))) deps.showNotification('This proposal is no longer available.', 'warning');
+      else if (!resolved && (targetWasHuman
+        || (action === 'offer_vassalage' && !getVassalageEligibility(before, cp, targetCivId).ok))) {
+        deps.showNotification('This proposal is no longer available.', 'warning');
+      }
       // AI decisions use recipient-scoped events, including refusal.
     } else if (action === 'release_vassal' || action === 'defend_vassal') {
       if (!resolved) deps.showNotification('This action is no longer available.', 'warning');

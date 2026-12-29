@@ -6,9 +6,11 @@ import { eliminateCivilization } from '@/systems/civilization-elimination-system
 import { describe, it, expect, vi } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
 import { applyDiplomaticAction, acceptDiplomaticRequest, rejectDiplomaticRequest } from '@/systems/diplomacy-system';
+import { enqueueTreatyProposal, PENDING_DIPLOMATIC_REQUEST_TTL_TURNS } from '@/systems/diplomacy-requests';
 import { processVassalageTurn } from '@/systems/diplomacy-vassalage';
 import { makePeace } from '@/systems/diplomacy-war';
 import { processTurn } from '@/engine/turn/turn-manager';
+import { assertBilateralWar } from '@/engine/state-invariants/entity-invariants';
 import { makeVassalageFixture } from './helpers/vassalage-fixture';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
@@ -63,6 +65,34 @@ describe('#910 protection and independence', () => {
     expect(fixtureValue(result.civilizations.vassal).diplomacy.treacheryScore).toBe(accepted ? 0 : 20);
     expect(result.pendingDiplomacyRequests).toEqual([]);
     expect(ended).toHaveBeenCalledTimes(1);
+  });
+  it('refuses a live duplicate and renews only the expired petition', () => {
+    const state = active();
+    owned(state.civilizations, 'overlord').units = [];
+    const withTreaty = enqueueTreatyProposal(state, 'third', 'overlord', 'trade_agreement', -1).state;
+    const unrelated = fixtureValue(withTreaty.pendingDiplomacyRequests?.[0]);
+    const initial = applyDiplomaticAction(
+      { ...withTreaty, turn: state.turn + 1 }, 'vassal', 'overlord', 'petition_independence', new EventBus(),
+    ).state;
+    const original = fixtureValue(initial.pendingDiplomacyRequests?.find(request => request.type === 'independence'));
+    const live = { ...initial, turn: state.turn + PENDING_DIPLOMATIC_REQUEST_TTL_TURNS };
+    const bus = new EventBus();
+    const requested = vi.fn();
+    bus.on('diplomacy:independence-requested', requested);
+
+    const duplicate = applyDiplomaticAction(live, 'vassal', 'overlord', 'petition_independence', bus);
+    expect.soft(duplicate).toMatchObject({ ok: false, reason: 'independence-petition-pending' });
+    expect.soft(duplicate.state).toBe(live);
+    expect(requested).not.toHaveBeenCalled();
+
+    const expired = { ...live, turn: live.turn + 1 };
+    const renewed = applyDiplomaticAction(expired, 'vassal', 'overlord', 'petition_independence', bus);
+    expect(renewed.ok).toBe(true);
+    expect(renewed.state.pendingDiplomacyRequests).toEqual([unrelated, {
+      ...original, id: `independence:vassal:overlord:${expired.turn}`, turnIssued: expired.turn,
+    }]);
+    expect(requested).toHaveBeenCalledExactlyOnceWith({ vassalId: 'vassal', overlordId: 'overlord' });
+    assertBilateralWar(renewed.state);
   });
   it('overlord release clears both sides, protection and treaties with abandonment cost', () => {
     const state = active();

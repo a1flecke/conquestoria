@@ -7,7 +7,7 @@ import { getCivilizationLiveness, getRelationship, isAtWar, isMinorCivAtWar, req
 import { hasBorderTension } from '@/systems/border-tension';
 import { hasDiscoveredMinorCiv, hasExploredCoord, isVisible, shouldListMajorCivForViewer } from '@/domain/visibility';
 import { getPendingWarResolutionRequestForPair, getPendingTreatyProposalsFor, PENDING_DIPLOMATIC_REQUEST_TTL_TURNS } from '@/systems/diplomacy-requests';
-import { getAvailableDiplomaticActions } from '@/systems/diplomacy-system';
+import { getAvailableDiplomaticActions, resolveDiplomaticAction } from '@/systems/diplomacy-system';
 import { getReabsorbQuote, getReunificationRate, REUNIFICATION_NEIGHBOUR_RADIUS, REUNIFICATION_OFFER_THRESHOLD } from '@/systems/breakaway-system';
 import { isVassalBlocked } from '@/systems/diplomacy-vassal-rules';
 import { findActiveWarBetween } from '@/systems/war-history-system';
@@ -497,6 +497,8 @@ export function createDiplomacyPanel(
       onAction: (target, action) => { closeAndRun(() => callbacks.onAction(target, action)); },
       onAcceptTreatyProposal: id => { closeAndRun(() => callbacks.onAcceptTreatyProposal?.(id)); },
       onDeclineTreatyProposal: id => { closeAndRun(() => callbacks.onDeclineTreatyProposal?.(id)); },
+    }, {
+      canPetitionIndependence: resolveDiplomaticAction(state, state.currentPlayer, row.civId, 'petition_independence').ok,
     }));
     panel.querySelector(`[data-role="tribute-${row.civIdx}"]`)?.append(createTributeControls(state, row.civId, {
       ...callbacks,

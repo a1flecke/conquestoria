@@ -7,6 +7,7 @@ import { published, publish } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import type { DiplomacyState } from '@/core/types/diplomacy';
 import type { EventBus } from '@/kernel/event-bus';
+import type { Result } from '@/kernel/result';
 import { evaluateVassalageConsent } from '@/systems/treaty-consent';
 import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
 import { getCivilizationLiveness, getRelationship, requireMajorCiv, resolveCivDefinition } from '@/domain/civs';
@@ -14,7 +15,9 @@ import { withDiplomacy } from '@/systems/diplomacy-state';
 import { applyTreachery } from '@/systems/diplomacy-treachery';
 import {
   enqueueTreatyProposal,
+  getPendingIndependenceRequestForPair,
   hasPendingTreatyProposalBetween,
+  isIndependenceRequestForPair,
   pruneExpiredDiplomaticRequests,
 } from '@/systems/diplomacy-requests';
 import {
@@ -76,22 +79,40 @@ export function commitVassalageAgreement(state: GameState, vassalId: string, ove
   return withObligations;
 }
 
-export function proposeIndependence(state: GameState, vassalId: string, overlordId: string, bus: EventBus): GameState {
-  if (!hasActiveVassalage(state, vassalId, overlordId) || !canPetitionIndependence(state, vassalId)) return state;
-  const current = pruneExpiredDiplomaticRequests(state);
-  if ((current.pendingDiplomacyRequests ?? []).some(request => request.type === 'independence'
-    && request.fromCivId === vassalId && request.toCivId === overlordId)) return current;
-  const overlord = requireMajorCiv(current.civilizations, overlordId, 'proposeIndependence');
-  if (!overlord.isHuman) {
-    const accepted = (resolveCivDefinition(current, overlord.civType)?.personality.diplomacyFocus ?? 0.5) > 0.5;
-    return resolveIndependence(current, vassalId, overlordId, accepted, bus);
+export function getIndependencePetitionEligibility(
+  state: GameState,
+  vassalId: string,
+  overlordId: string,
+): Result<object, 'not-available' | 'independence-petition-pending'> {
+  if (!Number.isInteger(state.turn) || state.turn < 0
+    || state.civilizations[vassalId]?.diplomacy.vassalage.overlord !== overlordId
+    || !canPetitionIndependence(state, vassalId)) return { ok: false, reason: 'not-available' };
+  if (getPendingIndependenceRequestForPair(state, vassalId, overlordId)) {
+    return { ok: false, reason: 'independence-petition-pending' };
   }
-  if (!Number.isFinite(state.turn)) return current;
-  bus.emit('diplomacy:independence-requested', { vassalId, overlordId });
-  return { ...current, pendingDiplomacyRequests: [...(current.pendingDiplomacyRequests ?? []), {
-    id: `independence:${vassalId}:${overlordId}:${state.turn}`, type: 'independence',
-    fromCivId: vassalId, toCivId: overlordId, turnIssued: state.turn,
-  }] };
+  return { ok: true };
+}
+
+export function proposeIndependence(state: GameState, vassalId: string, overlordId: string, bus: EventBus): GameState {
+  if (!getIndependencePetitionEligibility(state, vassalId, overlordId).ok) return state;
+  const overlord = requireMajorCiv(state.civilizations, overlordId, 'proposeIndependence');
+  if (!overlord.isHuman) {
+    const accepted = (resolveCivDefinition(state, overlord.civType)?.personality.diplomacyFocus ?? 0.5) > 0.5;
+    return resolveIndependence(state, vassalId, overlordId, accepted, bus);
+  }
+  const otherRequests = (state.pendingDiplomacyRequests ?? []).filter(
+    request => !isIndependenceRequestForPair(request, vassalId, overlordId),
+  );
+  return published(bus, {
+    state: {
+      ...state,
+      pendingDiplomacyRequests: [...otherRequests, {
+        id: `independence:${vassalId}:${overlordId}:${state.turn}`, type: 'independence',
+        fromCivId: vassalId, toCivId: overlordId, turnIssued: state.turn,
+      }],
+    },
+    events: [{ type: 'diplomacy:independence-requested', data: { vassalId, overlordId } }],
+  });
 }
 
 function applyVassalageEnd(state: GameState, vassalId: string, overlordId: string,
@@ -183,7 +204,7 @@ export function processVassalageTurn(state: GameState, bus: EventBus): GameState
       const result = endVassalage(ticked, requireMajorCiv(next.civilizations, overlordId, 'processVassalageTurn').diplomacy, vassalId, overlordId);
       next = applyVassalageEnd(next, vassalId, overlordId, result.vassalState, result.overlordState);
       bus.emit('diplomacy:vassalage-ended', { vassalId, overlordId, reason: 'auto_breakaway' });
-    } else if (!civ.isHuman && canPetitionIndependence(next, vassalId)) {
+    } else if (!civ.isHuman) {
       next = proposeIndependence(next, vassalId, overlordId, bus);
     }
   }
