@@ -4,7 +4,7 @@ import { canFoundCityAt } from '@/domain/cities';
 import { getCivilizationLiveness } from '@/domain/civs';
 import { isFoundingSiteExposed, knownWarStrikers } from './ai-founding-safety';
 import { planSideSettlementOrder } from './ai-side-settlement';
-import { startSideSettlerJourney } from './ai-standing-journeys';
+import { startSideSettlerJourney, startStrandedSettlerExploration } from './ai-standing-journeys';
 import type { AITurn, GameState, Unit } from './ai-turn-agenda';
 
 /** The settlers of a civilization with no city left, and the hulls they sit in: `processAIResettlement` moves them. */
@@ -60,7 +60,32 @@ export function foundCities(state: GameState, { civId, bus, prepared, units }: A
     }
   }
   const order = planSideSettlementOrder(next, civId, prepared.settlementSite, units.held());
-  if (order) units.claim([order.unitId], 'founding');
-  // #1693: the `journey` standing order, walked in sight.
-  return startSideSettlerJourney(next, civId, order);
+  if (order) {
+    units.claim([order.unitId], 'founding');
+    // #1693: the `journey` standing order, walked in sight.
+    return startSideSettlerJourney(next, civId, order);
+  }
+  if (!prepared.settlementSite) {
+    const assignedToExpand = new Set(expandPlans.flatMap(plan =>
+      prepared.assignments.assignmentsByPlanId[plan.id] ?? plan.assignedUnitIds));
+    const stranded = settlers.find(settler =>
+      next.units[settler.id] !== undefined
+      && !units.held().has(settler.id)
+      && !assignedToExpand.has(settler.id)
+      && !settler.automation
+      && !canFoundCityAt(next, settler.position));
+    if (stranded) {
+      const explored = startStrandedSettlerExploration(
+        next,
+        civId,
+        stranded.id,
+        coord => isFoundingSiteExposed(next, civId, coord, warStrikers),
+      );
+      if (explored.started) {
+        units.claim([stranded.id], 'founding');
+        return explored.state;
+      }
+    }
+  }
+  return next;
 }

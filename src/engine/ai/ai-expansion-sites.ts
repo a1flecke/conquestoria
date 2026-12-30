@@ -151,14 +151,17 @@ export function getKnownExpansionSites(
     walkFrom?: readonly HexCoord[];
     /** #2133: a site a city could not survive on this turn (an enemy in sight can strike it). Tested before the cut. */
     isUnsafe?: (site: HexCoord) => boolean;
+    /** #2577: optional wider scan radius when an already-owned settler has no legal site within `EXPANSION_SEARCH_RADIUS`. */
+    searchRadius?: number;
   } = { hexKeys: new Set() },
 ): AIExpansionSite[] {
   if (anchors.length === 0 || limit <= 0) return [];
   const walledByHeld = heldWalledTiles(knownMap, held.walkFrom ?? anchors, held.hexKeys);
+  const searchRadius = held.searchRadius ?? EXPANSION_SEARCH_RADIUS;
 
   const considered = new Map<string, HexCoord>();
   for (const anchor of anchors) {
-    for (const coord of mapHexesInRange(knownMap, anchor, EXPANSION_SEARCH_RADIUS)) {
+    for (const coord of mapHexesInRange(knownMap, anchor, searchRadius)) {
       const key = hexKey(coord);
       if (considered.has(key) || !knownMap.tiles[key]) continue;
       considered.set(key, knownMap.tiles[key].coord);
