@@ -2,7 +2,7 @@ import { published } from '@/kernel/event-bus';
 import { workingStateOf } from '@/core/working-state';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, expectTypeOf, vi } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
 import { assertBilateralWar } from '@/engine/state-invariants/entity-invariants';
 import {
@@ -266,6 +266,24 @@ describe('settlement system (#988)', () => {
       const request = fixtureValue(getPendingWarResolutionRequestForPair(state, 'attacker', 'defender'));
       const next = published(bus, acceptSettlementOffer(state, 'bystander', request.id));
       expect(next).toBe(state);
+    });
+
+    it('does not turn acceptance into rejection when reparations become unaffordable', () => {
+      const state = makeWarGoalFixture(new EventBus());
+      owned(state.civilizations, 'attacker').gold = 50;
+      const terms: SettlementTerm[] = [{ kind: 'reparations', fromCivId: 'attacker', toCivId: 'defender', goldAmount: 50 }];
+      const queued = workingStateOf(enqueueSettlementOffer(state, 'attacker', 'defender', terms).state);
+      const request = fixtureValue(queued.pendingDiplomacyRequests?.[0]);
+      owned(queued.civilizations, 'attacker').gold = 49;
+
+      const result = acceptSettlementOffer(queued, 'defender', request.id);
+
+      type Acceptance = ReturnType<typeof acceptSettlementOffer>;
+      expectTypeOf<Pick<Acceptance, 'state' | 'events'>>().not.toExtend<Acceptance>();
+      expect(result).toMatchObject({ ok: false, reason: 'request-no-longer-valid' });
+      expect(result.state).toBe(queued);
+      expect(result.events).toEqual([]);
+      expect(result.state.pendingDiplomacyRequests).toEqual([request]);
     });
 
     it('refuses acceptance on the expiry turn without removing the offer or emitting an event', () => {

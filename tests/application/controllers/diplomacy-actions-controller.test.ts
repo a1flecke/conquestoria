@@ -9,6 +9,7 @@ import { EventBus } from '@/kernel/event-bus';
 import { createGameSession } from '@/application/game-session';
 import { grantTestResourceAccess } from '../../helpers/resource-access-fixtures';
 import { enqueuePeaceRequest, enqueueTreatyProposal } from '@/systems/diplomacy-requests';
+import { enqueueSettlementOffer } from '@/systems/settlement-system';
 import { signTreaty } from '@/systems/diplomacy-treaties';
 import { ALLIANCE_TECHS } from '@/systems/diplomacy-actions';
 import { DIPLOMATIC_ACTION_DENIAL_MESSAGES, DIPLOMATIC_REQUEST_DENIAL_MESSAGES } from '@/systems/diplomacy-system';
@@ -273,6 +274,30 @@ describe('DiplomacyActionsController', () => {
       expect(deps.openDiplomacyPanel).toHaveBeenCalledTimes(1);
       expect(deps.showNotification).toHaveBeenCalledWith('Peace request rejected.', 'info');
     });
+  });
+
+  it('does not publish or announce success when live settlement terms are no longer payable', () => {
+    const { state, aiCivId } = makeFixture('stale-settlement');
+    ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [aiCivId];
+    ownedDiplomacy(owned(state.civilizations, aiCivId)).atWarWith = ['player'];
+    owned(state.civilizations, 'player').gold = 50;
+    const offer = enqueueSettlementOffer(state, aiCivId, 'player', [
+      { kind: 'reparations', fromCivId: 'player', toCivId: aiCivId, goldAmount: 50 },
+    ]).state;
+    const request = fixtureValue(offer.pendingDiplomacyRequests?.[0]);
+    const { deps, controller } = build(offer);
+    const player = fixtureValue(offer.civilizations.player);
+    deps.session.commit({ ...offer, civilizations: { ...offer.civilizations, player: { ...player, gold: 49 } } });
+    const before = deps.session.getState();
+    deps.renderLoop.setGameState.mockClear();
+    const emit = vi.spyOn(deps.bus, 'emit');
+
+    controller.handleAcceptSettlementOffer(request.id);
+
+    expect(deps.session.getState()).toBe(before);
+    expect(deps.renderLoop.setGameState).not.toHaveBeenCalled();
+    expect(emit).not.toHaveBeenCalled();
+    expect(deps.showNotification).not.toHaveBeenCalled();
   });
 
   describe('handleAcceptTreatyProposal / handleDeclineTreatyProposal', () => {
