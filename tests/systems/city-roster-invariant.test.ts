@@ -16,7 +16,7 @@ import {
   conquestMinorCiv,
   peacefullyAbsorbMinorCiv,
 } from '@/systems/minor-civ-system';
-import { applyCitySiegeOutcome } from '@/systems/city-siege-system';
+import { applyCitySiegeOutcome } from '@/systems/city-siege-outcome';
 import { canFoundCityAt } from '@/domain/cities/founding-site.queries';
 import { applyCityStep } from '@/engine/setup/scenario-steps/city-step';
 import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';

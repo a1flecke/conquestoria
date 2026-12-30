@@ -8,8 +8,8 @@ import type { PirateFactionState } from '@/core/pirate-state';
 import { isMajorCivOwner } from '@/kernel/owner-kind';
 import { resolveCivilizationEra } from '@/domain/research';
 import { getOwnedCityCount, isPiratePressureEligible, resolveChallengeForCiv, withUnit } from '@/domain/civs';
-import { fallbackCombatCommandPort, type CombatCommandPort } from './combat-command-port';
-import { applyCitySiegeOutcome, getCityCounterFireDamage, getCityGarrisonUnit, resolveCitySiegeDamage } from './city-siege-system';
+import type { CombatCommandPort } from './combat-command-port';
+import { getCityCounterFireDamage, getCityGarrisonUnit, resolveCitySiegeDamage } from './city-siege-system';
 import { resolveCoastalBatteryCounterfire } from './coastal-defense-system';
 import { createSimulationRng } from '@/kernel/simulation-rng';
 import { calculateCivEconomy, type PirateEconomyModifiers } from '@/domain/economy';
@@ -151,8 +151,8 @@ function attackTarget(
   state: GameState,
   attacker: Unit,
   targetUnitId: string | undefined,
-  bus?: EventBus,
-  combatPort: CombatCommandPort = fallbackCombatCommandPort,
+  bus: EventBus | undefined,
+  combatPort: CombatCommandPort,
 ): {
   state: GameState;
   result: CombatResult | null;
@@ -301,9 +301,9 @@ function processPurposefulMovementAndCombat(
   state: GameState,
   relocated: Set<string>,
   bus: EventBus,
-  spawnPolicy?: IndependentThreatSpawnPolicy,
-  movementPort: MovementCommandPort = fallbackMovementCommandPort,
-  combatPort: CombatCommandPort = fallbackCombatCommandPort,
+  spawnPolicy: IndependentThreatSpawnPolicy | undefined,
+  movementPort: MovementCommandPort,
+  combatPort: CombatCommandPort,
 ): {
   state: GameState;
   facts: PirateRoundFacts;
@@ -657,9 +657,9 @@ export function processPiratesForCompletedRound(
   options: {
     spawnPolicy?: IndependentThreatSpawnPolicy;
     movementPort?: MovementCommandPort;
-    combatPort?: CombatCommandPort;
+    combatPort: CombatCommandPort;
     relocateArmada?: (state: GameState, factionId: string) => ReturnType<typeof applyPlannedRelocation>;
-  } = {},
+  },
 ): ProcessPiratesResult {
   const spawnPolicy = options.spawnPolicy ?? {
     canStart: (candidateState: GameState, candidate: IndependentThreatSpawnCandidate) =>
@@ -717,7 +717,7 @@ export function processPiratesForCompletedRound(
     relocated,
     bus,
     spawnPolicy,
-    options.movementPort,
+    options.movementPort ?? fallbackMovementCommandPort,
     options.combatPort,
   );
   nextState = processed.state;
@@ -790,7 +790,7 @@ export function processPiratesForCompletedRound(
       })
       : undefined;
     if (battery) nextState = battery.state;
-    nextState = published(bus, applyCitySiegeOutcome(nextState, siege.cityId, result));
+    nextState = published(bus, options.combatPort.applyCitySiegeOutcome(nextState, siege.cityId, result));
     if (battery?.event) bus.emit('city:coastal-battery-fired', battery.event);
 
     // One-time "under siege" alert ONLY on the transition from full HP into damage —

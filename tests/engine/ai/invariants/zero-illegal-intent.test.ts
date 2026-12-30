@@ -12,6 +12,7 @@ import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { processBeasts, isTerrainPassableForBeast } from '@/systems/beast-system';
 import { createNpcWorldSenses } from '@/systems/npc-world-senses';
 import { processPiratesForCompletedRound } from '@/systems/pirate-system';
+import { fallbackCombatCommandPort } from '@/systems/combat-command-fallback';
 import { getBlockingMapEntityKeysForOwner } from '@/domain/units/movement-legality.queries';
 import { processPurposefulBarbarians } from '@/systems/barbarian-system';
 import { planPurposefulMinorCivTurn } from '@/systems/minor-civ-tactics';
@@ -130,7 +131,7 @@ describe('zero illegal intent (#2301)', () => {
   });
 
   test.prop([seaSpec], { seed: PROPERTY_SEED, numRuns: 16 })('a pirate round leaves a legal game', spec => {
-    const next = processPiratesForCompletedRound(buildSeaBoard(spec), new EventBus()).state;
+    const next = processPiratesForCompletedRound(buildSeaBoard(spec), new EventBus(), { combatPort: fallbackCombatCommandPort }).state;
 
     assertGameStateInvariants(next, 'after a pirate round');
     for (const unit of Object.values(next.units).filter(candidate => candidate.owner === 'pirate-1')) {

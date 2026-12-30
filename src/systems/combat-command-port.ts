@@ -1,13 +1,13 @@
-import type { EventBus } from '@/kernel/event-bus';
-import {
-  executeBeastUnitAttack,
-  executeMinorCivScuffleAttack,
-  executeStampedeTrampleAttack,
-  executeStandardUnitAttack,
-  type UnitAttackExecutionResult,
-} from './unit-attack-execution';
+import type { CaptureKind } from '@/core/types/combat';
+import type { PirateActionEvent } from '@/core/pirate-state';
+import type { buildCombatPresentation } from '@/domain/visibility';
+import type { CommandOutcome, EventBus } from '@/kernel/event-bus';
+import type { Result } from '@/kernel/result';
+import type { UnitVsUnitAttackDenial } from './attack-targeting';
+import type { applyCitySiegeDamage, CitySiegeResult } from './city-siege-system';
+import type { resolveCombat } from './combat-system';
 
-type PortGameState = Parameters<typeof executeStandardUnitAttack>[0];
+type PortGameState = Parameters<typeof applyCitySiegeDamage>[0];
 
 export type CombatPortActor =
   | Readonly<{ kind: 'human'; civId: string }>
@@ -29,59 +29,37 @@ export interface CombatPortAttackRequest {
   readonly emitCombatResolved?: boolean;
 }
 
+export type CombatPortAttackFailure =
+  | UnitVsUnitAttackDenial
+  | 'invalid-world-rule'
+  | 'detach-failed';
+
+export interface CombatPortAttackSuccess {
+  readonly state: PortGameState;
+  readonly combatResult: ReturnType<typeof resolveCombat>;
+  readonly presentation: ReturnType<typeof buildCombatPresentation>;
+  readonly attackerDefeated: boolean;
+  readonly defenderDefeated: boolean;
+  readonly attackerCaptured: boolean;
+  readonly defenderCaptured: boolean;
+  readonly attackerCaptureKind?: CaptureKind;
+  readonly defenderCaptureKind?: CaptureKind;
+  readonly pirateEvents: PirateActionEvent[];
+}
+
+export type CombatPortAttackResult = Result<
+  CombatPortAttackSuccess,
+  CombatPortAttackFailure,
+  { readonly message: string }
+>;
+
 /**
  * Typed dispatch port injected from engine/application layers into Layer-1 domain/systems
  * orchestrators (#2462 M2.3) so barbarians, rebels, minor civs, pirates, and crises route every
- * unit-target attack through `dispatchCommand` without violating `architecture/layers.mjs`.
+ * unit-target attack and city-siege destruction through `dispatchCommand` / `conquest` without
+ * violating `architecture/layers.mjs` or bounded-context layering (#2056).
  */
 export interface CombatCommandPort {
-  dispatchAttackTarget(state: PortGameState, request: CombatPortAttackRequest): UnitAttackExecutionResult;
+  dispatchAttackTarget(state: PortGameState, request: CombatPortAttackRequest): CombatPortAttackResult;
+  applyCitySiegeOutcome(state: PortGameState, cityId: string, result: CitySiegeResult): CommandOutcome<PortGameState>;
 }
-
-export const fallbackCombatCommandPort: CombatCommandPort = {
-  dispatchAttackTarget(state, request) {
-    if (request.actor.kind === 'world') {
-      if (request.worldRule === 'beast') {
-        return executeBeastUnitAttack(state, {
-          attackerId: request.attackerId,
-          targetUnitId: request.targetUnitId,
-          bus: request.bus,
-          emitCombatResolved: request.emitCombatResolved,
-        });
-      }
-      if (request.worldRule === 'stampede-trample') {
-        if (!request.stampedeTargetCivId) {
-          return { ok: false, reason: 'invalid-world-rule', message: 'stampedeTargetCivId is required.' };
-        }
-        return executeStampedeTrampleAttack(state, {
-          attackerId: request.attackerId,
-          targetUnitId: request.targetUnitId,
-          targetCivId: request.stampedeTargetCivId,
-        });
-      }
-      if (request.worldRule === 'minor-civ-scuffle') {
-        return executeMinorCivScuffleAttack(state, {
-          attackerId: request.attackerId,
-          targetUnitId: request.targetUnitId,
-          bus: request.bus,
-        });
-      }
-      return executeStandardUnitAttack(state, {
-        attackerId: request.attackerId,
-        targetUnitId: request.targetUnitId,
-        requireVisibility: false,
-        bus: request.bus,
-        emitCombatResolved: request.emitCombatResolved,
-      });
-    }
-    return executeStandardUnitAttack(state, {
-      attackerId: request.attackerId,
-      targetUnitId: request.targetUnitId,
-      viewerId: request.actor.civId,
-      requireVisibility: true,
-      embarkedAssault: request.embarkedAssault,
-      bus: request.bus,
-      emitCombatResolved: request.emitCombatResolved,
-    });
-  },
-};

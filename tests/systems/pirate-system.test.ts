@@ -20,7 +20,13 @@ import { isUnitOnEnterableTerrain } from '@/domain/units/spawn-placement.queries
 import { draftOf, type Draft } from '@/kernel/immutability';
 import { createEmptyPirateState, type PirateFactionState } from '@/core/pirate-state';
 import type { City, CombatResult, GameState, HexCoord, Unit, UnitType } from '@/core/types';
-import { processPiratesForCompletedRound, PIRATE_ROUND_TRACE } from '@/systems/pirate-system';
+import { processPiratesForCompletedRound as rawProcessPiratesForCompletedRound, PIRATE_ROUND_TRACE } from '@/systems/pirate-system';
+import { fallbackCombatCommandPort } from '@/systems/combat-command-fallback';
+const processPiratesForCompletedRound = (
+  state: Parameters<typeof rawProcessPiratesForCompletedRound>[0],
+  bus: Parameters<typeof rawProcessPiratesForCompletedRound>[1],
+  options: Omit<Parameters<typeof rawProcessPiratesForCompletedRound>[2], 'combatPort'> & { combatPort?: Parameters<typeof rawProcessPiratesForCompletedRound>[2]['combatPort'] } = {},
+) => rawProcessPiratesForCompletedRound(state, bus, { combatPort: fallbackCombatCommandPort, ...options });
 import { createEmptyOpponentAIState } from '@/domain/civs/empty-opponent-ai-state.catalog';
 import { PIRATE_FLEET_SIZE_BY_BEHAVIOR, PIRATE_NOTORIETY, PIRATE_REBUILD, PIRATE_SIEGE_BLOCKADE_TURNS } from '@/systems/pirate-definitions';
 import { getEraAdvancementTechs } from '@/domain/research/civilization-era.queries';

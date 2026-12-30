@@ -9,12 +9,12 @@ import {
   type StrategicLaunchPlatform,
 } from '@/domain/superweapons';
 import {
-  applyCitySiegeOutcome,
   getCityGarrisonUnit,
   resolveCitySiegeDamage,
   SACK_GOLD_LOSS_FRACTION,
   type CitySiegeResult,
 } from '@/systems/city-siege-system';
+import { applyCitySiegeOutcome } from '@/systems/city-siege-outcome';
 import { getVisibility, projectUnitForPlayer } from '@/domain/visibility';
 import { requireMajorCiv, resolveChallengeForCiv, resolvePressureSeverityForCiv, withMajorCiv, withUnit } from '@/domain/civs';
 import { resolveCivilizationEra } from '@/domain/research';

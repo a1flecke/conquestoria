@@ -1,9 +1,7 @@
 import type { WorkingState } from '@/core/working-state';
-import type { CommandOutcome } from '@/kernel/event-bus';
-import { findLegalSpawnTile, getPromotionCityDamageMultiplier, spawnNeighbours, syncTransportCargoPositions } from '@/domain/units';
-import { requireIndex } from '@/kernel/record-entry';
+import { getPromotionCityDamageMultiplier } from '@/domain/units';
 import type { City, CivBonusEffect, GameMap, GameState, HexCoord, Unit } from '@/core/types';
-import { isAtWar, OPPONENT_CHALLENGE_PROFILES, resolveCivDefinition, withCity, withUnit } from '@/domain/civs';
+import { isAtWar, OPPONENT_CHALLENGE_PROFILES, resolveCivDefinition, withCity } from '@/domain/civs';
 import type { OpponentChallenge } from '@/core/types/ai';
 import { getCityDefenseBreakdown } from '@/systems/combat-system';
 import { getVeterancyCombatModifier, UNIT_DEFINITIONS } from '@/domain/roster';
@@ -11,7 +9,6 @@ import { mapDistance, hexKey } from '@/kernel/hex-utils';
 import { isAlwaysHostilePair } from '@/kernel/owner-kind';
 import { getRiverDefensePenalty, isRiverBetween } from '@/domain/world';
 import { CITY_BREACH_ASSAULT_MULTIPLIER, isCityBreachExpired, isCityBreachedBy } from '@/systems/city-breach';
-import { removeDestroyedCity } from '@/systems/city-removal-records';
 import { lehmerRng } from '@/kernel/deterministic-rng';
 import { computeRatioDamage, limitHit } from './combat-damage';
 import { clamp } from '@/kernel/compare';
@@ -374,51 +371,22 @@ export function resolveCitySiegeDamage(input: CitySiegeInput): CitySiegeResult {
   return { hpLost: currentHp - 1, newHp: 1, outcome: 'sacked', goldLost };
 }
 
-// Immutable state transform for a resolveCitySiegeDamage result. 'blocked' never
-// reaches here from a real caller (no HP change to apply) but is a documented no-op
-// for callers that don't special-case it.
-export function applyCitySiegeOutcome(state: GameState, cityId: string, result: CitySiegeResult): CommandOutcome<GameState> {
-  if (result.outcome === 'blocked') return { state, events: [] };
+// Non-destroying siege damage state transform (used by bombardment and by applyCitySiegeOutcome for non-destroyed outcomes).
+export function applyCitySiegeDamage(state: GameState, cityId: string, result: CitySiegeResult): GameState {
+  if (result.outcome === 'blocked' || result.outcome === 'destroyed') return state;
 
   const city = state.cities[cityId];
-  if (!city) return { state, events: [] };
-
-  if (result.outcome === 'destroyed') {
-    // Ships in its port move to adjacent water (cargo with them) if there is a legal tile.
-    const removed = removeDestroyedCity(state, cityId);
-    let next = removed.state;
-    const cityKey = hexKey(city.position);
-    const shipsInPort = Object.values(next.units)
-      .filter(unit => !unit.transportId && (UNIT_DEFINITIONS[unit.type].domain ?? 'land') === 'naval'
-        && hexKey(unit.position) === cityKey)
-      .map(unit => unit.id)
-      .sort();
-    for (const shipId of shipsInPort) {
-      const ship = requireIndex(next.units, shipId);
-      const water = findLegalSpawnTile(
-        next,
-        { ownerId: ship.owner, unitType: ship.type, stacking: 'same-owner' },
-        spawnNeighbours(next, city.position),
-      );
-      if (!water) continue;
-      next = withUnit(next, { ...ship, position: { ...water } });
-      if (ship.cargoUnitIds?.length) next = syncTransportCargoPositions(next, shipId);
-    }
-    return { state: next, events: removed.events };
-  }
+  if (!city) return state;
 
   const ownerCiv = state.civilizations[city.owner];
   return {
-    state: {
-      ...withCity(state, { ...city, hp: result.newHp }),
-      civilizations: ownerCiv && result.goldLost > 0
-        ? {
-          ...state.civilizations,
-          [city.owner]: { ...ownerCiv, gold: Math.max(0, (Number.isFinite(ownerCiv.gold) ? ownerCiv.gold : 0) - result.goldLost) },
-        }
-        : state.civilizations,
-    },
-    events: [],
+    ...withCity(state, { ...city, hp: result.newHp }),
+    civilizations: ownerCiv && result.goldLost > 0
+      ? {
+        ...state.civilizations,
+        [city.owner]: { ...ownerCiv, gold: Math.max(0, (Number.isFinite(ownerCiv.gold) ? ownerCiv.gold : 0) - result.goldLost) },
+      }
+      : state.civilizations,
   };
 }
 

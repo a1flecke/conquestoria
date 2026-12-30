@@ -133,8 +133,8 @@ function marchingGoal(state: GameState, band: Band): HexCoord {
 export function processRebelTurn(
   state: GameState,
   bus: EventBus,
-  movementPort?: MovementCommandPort,
-  combatPort?: CombatCommandPort,
+  movementPort: MovementCommandPort | undefined,
+  combatPort: CombatCommandPort,
 ): GameState {
   const bandIds = Object.values(state.units)
     .filter(unit => unit.owner === REBELS && !unit.transportId && !unit.airBase && Number.isFinite(unit.health) && unit.health > 0)

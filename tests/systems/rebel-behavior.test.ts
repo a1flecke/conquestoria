@@ -5,7 +5,14 @@ import { processTurn } from '@/engine/turn/turn-manager';
 import { EventBus } from '@/kernel/event-bus';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { REVOLT_REBEL_RADIUS } from '@/systems/faction-unrest-model';
-import { processRebelTurn } from '@/systems/rebel-behavior';
+import { processRebelTurn as rawProcessRebelTurn } from '@/systems/rebel-behavior';
+import { fallbackCombatCommandPort } from '@/systems/combat-command-fallback';
+const processRebelTurn = (
+  state: Parameters<typeof rawProcessRebelTurn>[0],
+  bus: Parameters<typeof rawProcessRebelTurn>[1],
+  movementPort?: Parameters<typeof rawProcessRebelTurn>[2],
+  combatPort = fallbackCombatCommandPort,
+) => rawProcessRebelTurn(state, bus, movementPort, combatPort);
 import { createMicroBoard, type MicroBoardOptions } from '../helpers/micro-board';
 import { assertGameStateInvariants } from '../helpers/game-state-invariants';
 

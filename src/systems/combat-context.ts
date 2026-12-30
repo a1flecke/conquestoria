@@ -1,6 +1,6 @@
 import type { GameState, HexCoord, Unit } from '@/core/types';
 import type { CombatContext } from './combat-system';
-import { getCombatModifier } from './combat-modifiers';
+import { getCombatModifier, resolveLastStandDefenseBonus } from './combat-modifiers';
 import { resolveCivDefinition } from '@/domain/civs';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { getActiveNationalProjectsForCiv, isCityCoastal } from '@/domain/cities';
@@ -17,7 +17,6 @@ import { resolveAirDefenseCoverage } from './air-defense-system';
 import { resolveCombinedArms } from './combined-arms-system';
 import { resolveFortificationDefense } from './fortification-system';
 import { resolveLandSupplyCombatPenalty } from './supply-combat';
-import { resolveLastStandDefenseBonus } from './great-general-abilities';
 import { getTacticalAdjacentCitadelDefense } from '@/domain/wonders';
 
 export interface CombatContextOptions {

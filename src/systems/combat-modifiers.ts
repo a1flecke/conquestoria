@@ -182,3 +182,12 @@ export function getCombatModifier(
 
   return { mult, flat, parts, facts };
 }
+
+export function resolveLastStandDefenseBonus(
+  unit: { readonly lastStandHold?: { readonly defenseBonusMultiplier: number; readonly expiresTurn: number } },
+  currentTurn: number,
+): { multiplier: number; label?: string } {
+  const hold = unit.lastStandHold;
+  if (!hold || !Number.isFinite(currentTurn) || !Number.isFinite(hold.expiresTurn) || currentTurn > hold.expiresTurn) return { multiplier: 1 };
+  return { multiplier: hold.defenseBonusMultiplier, label: `Last Stand +${Math.round((hold.defenseBonusMultiplier - 1) * 100)}%` };
+}

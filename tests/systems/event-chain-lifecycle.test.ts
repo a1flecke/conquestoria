@@ -2,7 +2,8 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { EventBus, published } from '@/kernel/event-bus';
 import { processEventChainTurn, resolveEventChain, handleCityLeftForEventChains } from '@/systems/event-chain-lifecycle';
-import { applyCitySiegeOutcome, resolveCitySiegeDamage } from '@/systems/city-siege-system';
+import { resolveCitySiegeDamage } from '@/systems/city-siege-system';
+import { applyCitySiegeOutcome } from '@/systems/city-siege-outcome';
 import { makeCrisisFixture } from './helpers/crisis-fixture';
 import type { ActiveEventChain, GameEvents, GameState } from '@/core/types';
 

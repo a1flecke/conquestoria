@@ -4,6 +4,7 @@ import type { PirateFactionId } from '@/core/pirate-state';
 import { GameEventBuffer } from '@/engine/turn/game-event-buffer';
 import { getUnitAttackProfile } from '@/systems/attack-targeting';
 import type { CityBombardmentFailure, CityBombardmentResult } from '@/systems/city-bombardment-system';
+import { applyCitySiegeOutcome } from '@/systems/city-siege-outcome';
 import type { CombatCommandPort, WorldCombatRule } from '@/systems/combat-command-port';
 import type { ExecuteUnitMoveResult, MovementCommandPort, TransportActionResult } from '@/domain/units';
 import type { PirateMutationResult } from '@/systems/pirate-behavior';
@@ -624,5 +625,8 @@ export const engineMovementCommandPort: MovementCommandPort = {
 export const engineCombatCommandPort: CombatCommandPort = {
   dispatchAttackTarget(state, request) {
     return dispatchEngineAttackTarget(state, request);
+  },
+  applyCitySiegeOutcome(state, cityId, result) {
+    return applyCitySiegeOutcome(state, cityId, result);
   },
 };

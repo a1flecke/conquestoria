@@ -19,7 +19,13 @@ import { processPirateEcology } from '@/systems/pirate-ecology';
 import { choosePirateIntent } from '@/systems/pirate-behavior';
 import { deliverPirateActivationWarnings } from '@/systems/pirate-notifications';
 import { getPirateWatersPresentation, refreshPirateIntel } from '@/systems/pirate-presentation';
-import { processPiratesForCompletedRound } from '@/systems/pirate-system';
+import { processPiratesForCompletedRound as rawProcessPiratesForCompletedRound } from '@/systems/pirate-system';
+import { fallbackCombatCommandPort } from '@/systems/combat-command-fallback';
+const processPiratesForCompletedRound = (
+  state: Parameters<typeof rawProcessPiratesForCompletedRound>[0],
+  bus: Parameters<typeof rawProcessPiratesForCompletedRound>[1],
+  options: Omit<Parameters<typeof rawProcessPiratesForCompletedRound>[2], 'combatPort'> & { combatPort?: Parameters<typeof rawProcessPiratesForCompletedRound>[2]['combatPort'] } = {},
+) => rawProcessPiratesForCompletedRound(state, bus, { combatPort: fallbackCombatCommandPort, ...options });
 import { owned, ownedAll, ownedDiplomacy, ownedPirates } from '../helpers/owned-state';
 
 const PROJECT_ROOT = resolve(__dirname, '../..');

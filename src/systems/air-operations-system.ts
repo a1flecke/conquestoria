@@ -17,7 +17,7 @@ import {
   withAirStrain,
 } from '@/domain/units';
 import type { EventBus } from '@/kernel/event-bus';
-import type { AirBaseRef, AirMission, City, CombatResult, GameEvents, GameState, HexCoord, Unit, UnitType } from '@/core/types';
+import type { AirBaseRef, AirMission, City, CombatResult, GameEvents, GameState, HexCoord, Unit } from '@/core/types';
 import { mapHexesInRange, hexKey } from '@/kernel/hex-utils';
 import { buildCombatSpyIdentifications, getVisibility, projectUnitForPlayer } from '@/domain/visibility';
 import { getCitySiegeRoleMultiplier, UNIT_DEFINITIONS } from '@/domain/roster';
@@ -26,59 +26,25 @@ import { buildCombatContextForDefender, buildObservedCombatContext } from './com
 import { isHostileOwnerTo, resolveChallengeForCiv, withCity, withUnit } from '@/domain/civs';
 import { applyCombatOutcomeToState } from './combat-reward-system';
 import { appendLegendaryWonderMilitaryFacts, claimTacticalFirstOwnerTurnInterception } from '@/domain/wonders';
-import { applyCitySiegeOutcome, getCityGarrisonUnit, getBombardmentGarrisonMitigation, MINOR_CIV_SIEGE_OWNER, getRemainingBombardmentCap, recordBombardment, resolveCitySiegeDamage, resolveCitySiegeOwner, type CitySiegeResult } from './city-siege-system';
+import { getCityGarrisonUnit, getBombardmentGarrisonMitigation, MINOR_CIV_SIEGE_OWNER, getRemainingBombardmentCap, recordBombardment, resolveCitySiegeDamage, resolveCitySiegeOwner, type CitySiegeResult } from './city-siege-system';
+import { applyCitySiegeOutcome } from './city-siege-outcome';
+import { baseNewAirUnit, canCompleteAirUnitProduction, type AirBaseCheck, type AirOperationResult } from './air-basing-system';
 import { estimateCombatEraForViewer, resolveCombatEra } from '@/domain/research';
 import { recordCampPressureFromAirStrike } from './barbarian-pressure';
 import { isWithinTacticalSamCoverage } from './air-defense-system';
 export { getAirBaseCapacity, getAirBaseKind, getAirBaseRoster, getLegalRebaseDestinations, resolveAirBaseLoss };
-import type { AirBaseFailureReason, AirOperationFailureReason, AirStrikeFailureReason } from './air-mission-failure';
+import type { AirOperationFailureReason, AirStrikeFailureReason } from './air-mission-failure';
 
 export { AIR_MISSION_FAILURE_MESSAGES } from './air-mission-failure';
 export type {
-  AirBaseFailureReason,
   AirMissionFailureReason,
   AirOperationFailureReason,
   AirStrikeFailureReason,
 } from './air-mission-failure';
 
-export type AirOperationResult = Result<{ state: GameState }, AirOperationFailureReason, { state: GameState }>;
+export { baseNewAirUnit, canCompleteAirUnitProduction, type AirBaseCheck, type AirOperationResult };
 
 export type AirStrikeResult = Result<{ state: GameState; interception?: { interceptorId: string; result: CombatResult }; targetResult?: CombatResult; cityResult?: { cityId: string; result: CitySiegeResult }; spyIdentification?: GameEvents['combat:spy-identified'] }, AirStrikeFailureReason, { state: GameState }>;
-
-export type AirBaseCheck = Result<{ base: Extract<AirBaseRef, { kind: 'city' }> }, AirBaseFailureReason>;
-
-/**
- * May a new aircraft of `type` be based at `cityId`? `replacingUnitId` names an aircraft that becomes the new one
- * (an in-place upgrade): it already holds a slot, so it is not counted against the capacity.
- */
-export function canCompleteAirUnitProduction(
-  state: GameState,
-  cityId: string,
-  type: UnitType,
-  replacingUnitId?: string,
-): AirBaseCheck {
-  const definition = UNIT_DEFINITIONS[type].airOperation;
-  if (!definition) return { ok: false, reason: 'not-based-aircraft' };
-  const city = state.cities[cityId];
-  if (!city) return { ok: false, reason: 'base-missing' };
-  const base: Extract<AirBaseRef, { kind: 'city' }> = { kind: 'city', cityId };
-  if (!isCompatibleBase(state, { type } as Unit, base)) return { ok: false, reason: 'incompatible-base' };
-  const occupied = getAirBaseRoster(state, base).filter(unit => unit.id !== replacingUnitId).length;
-  if (occupied >= getAirBaseCapacity(state, base)) return { ok: false, reason: 'base-full' };
-  return { ok: true, base };
-}
-
-export function baseNewAirUnit(state: GameState, cityId: string, unit: Unit): AirOperationResult {
-  // `unit` may already be in `state` (an upgrade); its own slot is then not a competitor.
-  const check = canCompleteAirUnitProduction(state, cityId, unit.type, unit.id);
-  if (!check.ok) return { ok: false, state, reason: check.reason };
-  const city = requireIndex(state.cities, cityId);
-  if (city.owner !== unit.owner) return { ok: false, state, reason: 'incompatible-base' };
-  return {
-    ok: true,
-    state: withUnit(state, { ...unit, airBase: check.base, position: { ...city.position } }),
-  };
-}
 
 export function rebaseAircraft(state: GameState, unitId: string, destination: AirBaseRef): AirOperationResult {
   const unit = state.units[unitId];

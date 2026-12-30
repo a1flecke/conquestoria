@@ -809,10 +809,11 @@ describe('#2461 (M2.2) — mirrored human/AI/world movement, embarkation, disemb
     // 3. Minor civ turn injects engineMovementCommandPort cleanly
     {
       const state = createNewGame({ civType: 'england', mapSize: 'small', opponentCount: 2, seed: 'm22-world-actors', gameTitle: 'M2.2 World' });
-      const minorNext = processMinorCivTurn(state, new EventBus(), engineMovementCommandPort);
+      const minorNext = processMinorCivTurn(state, new EventBus(), engineMovementCommandPort, engineCombatCommandPort);
       expect(minorNext.turn).toBe(state.turn);
       const pirateNext = processPiratesForCompletedRound(minorNext, new EventBus(), {
         movementPort: engineMovementCommandPort,
+        combatPort: engineCombatCommandPort,
         relocateArmada: dispatchEnginePirateArmadaRelocate,
       });
       expect(pirateNext.state.turn).toBe(state.turn);

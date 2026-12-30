@@ -5,7 +5,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { Unit } from '@/core/types';
 import { resolveMajorCityCapture, transferCapturedCityOwnership } from '@/systems/city-capture-system';
-import { applyCitySiegeOutcome } from '@/systems/city-siege-system';
+import { applyCitySiegeOutcome } from '@/systems/city-siege-outcome';
 import { foundCity } from '@/domain/cities/city-founding.commands';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { hexDistance, hexNeighbors } from '@/kernel/deterministic-hex-plane';

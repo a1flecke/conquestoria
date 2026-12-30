@@ -123,19 +123,7 @@ export function isTerrainPassableForBeast(unitType: UnitType, terrain: string): 
   return !IMPASSABLE_FOR_LAND_BEASTS.has(terrain);
 }
 
-export interface BeastAttackEligibility { allowed: boolean; reason?: string }
-
-export function canUnitAttackBeast(attacker: Unit, target: Unit): BeastAttackEligibility {
-  const def = getBeastDefinitionByUnitType(target.type);
-  if (!def?.navalOnly || target.owner !== BEAST_OWNER) return { allowed: true };
-  const attackerDef = UNIT_DEFINITIONS[attacker.type];
-  const isNaval = attackerDef.domain === 'naval';
-  const isRanged = attackerDef.attackProfile?.kind === 'ranged'
-    || attackerDef.attackProfile?.kind === 'siege'
-    || attackerDef.attackProfile?.kind === 'bombard';
-  if (isNaval || isRanged) return { allowed: true };
-  return { allowed: false, reason: `Only ships and ranged units can fight the ${def.name}.` };
-}
+export { canUnitAttackBeast, type BeastAttackEligibility } from '@/domain/roster';
 
 function nearestIntruder(map: GameMap, prey: readonly Unit[], from: HexCoord): Unit | undefined {
   const elsewhere = (unit: Unit) => Number(isOnAnotherLandmass(map, from, unit.position));

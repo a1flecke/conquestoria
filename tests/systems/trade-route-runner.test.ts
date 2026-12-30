@@ -3,7 +3,7 @@ import { draftOf } from '@/kernel/immutability';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
 import { EventBus, published } from '@/kernel/event-bus';
-import { applyCitySiegeOutcome } from '@/systems/city-siege-system';
+import { applyCitySiegeOutcome } from '@/systems/city-siege-outcome';
 import { advanceRouteRunners } from '@/domain/economy/trade-route-runner.turn';
 import { getTradeRouteQuote, getRouteOperatingStatus, settleTradeRouteForCiv } from '@/domain/economy/trade-route-economy.queries';
 import { getTradeRouteEligibility } from '@/domain/economy/trade-route-contract.queries';
