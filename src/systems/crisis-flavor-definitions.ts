@@ -1,5 +1,5 @@
 import { requireIndex } from '@/kernel/record-entry';
-import type { City, CrisisArchetype, GameState, HexCoord, HexTile, TerrainType } from '@/core/types';
+import type { BeastId, City, CrisisArchetype, GameState, HexCoord, HexTile, TerrainType } from '@/core/types';
 import type { OpponentChallenge } from '@/core/types/ai';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 
@@ -17,6 +17,10 @@ export interface CatastropheParams {
 
 export interface HuntParams {
   spawnKind: 'beast' | 'barbarian-camp' | 'pirate';
+  /** Specific beast species pool for beast hunts; omitted means era-appropriate non-Dragon land beasts. */
+  beastIds?: readonly BeastId[];
+  /** When true, spawns the species' full pack (e.g. Dire Wolf Pack = 3 wolves). */
+  spawnPack?: boolean;
   // Deviation from the original plan's `namePoolKey`: the spawner picks the named-foe
   // pool by the target civ's own civType (matches BANDIT_LORD_NAMES's existing
   // civType-keyed shape) rather than a fixed pool key — more thematic, and civType is
@@ -339,26 +343,18 @@ export const CRISIS_FLAVORS: CrisisFlavor[] = [
     displayNamesByEra: { 2: 'Dire Pack' },
     advisorLine: '{name} stalks the wilds near {city}! Slay it to end the threat — any civilization may claim the hunt.',
     responseActions: [],
-    hunt: { spawnKind: 'beast' },
+    hunt: { spawnKind: 'beast', beastIds: ['dire_wolf'], spawnPack: true },
   },
   {
     id: 'kraken-sighting',
     archetype: 'hunt',
-    // Uses spawnKind: 'beast' rather than a pirate sea-monster name pool — the
-    // `sea_serpent` entry (habitatTerrains: ['ocean'], awakenEra: 3) already exists in
-    // beast-definitions.ts, so no new spawn mechanism was needed (per MR5 scope: data
-    // rows only, no resolver changes). Note for reviewers: spawnBeastHunt in
-    // crisis-system.ts picks its spawned beast at random from all era-eligible
-    // BEAST_DEFINITIONS regardless of which flavor triggered the hunt (pre-existing
-    // behavior shared with beast-awakening/dire-pack) — this flavor's geography gate
-    // guarantees an ocean-adjacent city, not that the sea_serpent specifically spawns.
     eraBand: [5, 12],
     geographyPredicate: (state, city) => nearTerrain(state, city, ['ocean'], 3),
     severityByChallenge: NO_ATTRITION_SEVERITY,
     displayNamesByEra: { 5: 'Kraken Sighting', 8: 'The Deep Stirs' },
     advisorLine: '{name} has been sighted off the coast near {city}! Slay it to end the threat — any civilization may claim the hunt.',
     responseActions: [],
-    hunt: { spawnKind: 'beast' },
+    hunt: { spawnKind: 'beast', beastIds: ['sea_serpent'] },
   },
 ];
 

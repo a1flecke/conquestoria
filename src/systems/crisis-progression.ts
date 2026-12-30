@@ -17,13 +17,15 @@ import { getCrisisFlavor, type CrisisFlavor } from './crisis-flavor-definitions'
 import { createSimulationRng } from '@/kernel/simulation-rng';
 import { hexKey, mapDistance, mapHexesInRange } from '@/kernel/hex-utils';
 import { spawnBarbarianCamp } from './barbarian-camp-placement';
-import { BEAST_DEFINITIONS } from './beast-definitions';
+import { BEAST_DEFINITIONS, type BeastDefinition } from './beast-definitions';
 import { BEAST_OWNER } from '@/kernel/owner-kind';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { isTerrainPassableForBeast } from './beast-system';
 import { applyInteractionReputation, getCrisisInteractionDefinition } from './crisis-interaction-system';
 import { calculateProjectedCityYields } from '@/domain/cities';
 import { resolveCivilizationEra } from '@/domain/research';
 import { cureImmunityWindow } from './crisis-effects';
+import { getHuntBeastUnitIds } from './hunt-crisis-linkage';
 
 type CrisisTickResult = { crisis: ActiveCrisis | null; state: GameState; events: readonly PendingEvent[] };
 
@@ -469,12 +471,54 @@ const HUNT_ESCALATION_TURNS = 5;
 // loop for the player the hunt was actually scheduled for), on terrain the foe can
 // actually occupy, and never stacking on another unit — same spawn-occupancy contract
 // as every other entity-spawn path in the game.
-function findHuntSpawnHex(
+// Target-era hunt strength curves calibrated against the agreed #2333 Tier 2-3 band
+// (25-45% 1v1 vs contemporary mainline unit, >=85% with a 2-3 unit hunting party).
+const HUNT_LAND_STRENGTH_BY_ERA: readonly number[] = [
+  0, 18, 30, 41, 44, 44, 54, 54, 54, 64, 64, 74, 74, 74,
+];
+const HUNT_NAVAL_STRENGTH_BY_ERA: readonly number[] = [
+  0, 38, 38, 38, 38, 38, 40, 44, 52, 68, 72, 72, 72, 72,
+];
+
+function computeHuntBeastStrength(def: BeastDefinition, targetEra: number): number {
+  const baseStrength = UNIT_DEFINITIONS[def.unitType].strength;
+  const clampedEra = Math.max(1, Math.min(13, Math.floor(targetEra)));
+  if (def.id === 'dire_wolf') {
+    // Tier-1 pack creature: scales modestly per era while remaining a pack threat, never tank-level solo.
+    return Math.max(baseStrength, 12 + (clampedEra - 1) * 4);
+  }
+  const table = def.navalOnly ? HUNT_NAVAL_STRENGTH_BY_ERA : HUNT_LAND_STRENGTH_BY_ERA;
+  return Math.max(baseStrength, table[clampedEra] ?? baseStrength);
+}
+
+function selectHuntBeastDefinition(
+  flavor: CrisisFlavor,
+  targetEra: number,
+  rng: () => number,
+): BeastDefinition | null {
+  const explicitIds = flavor.hunt?.beastIds;
+  if (explicitIds && explicitIds.length > 0) {
+    const chosenId = requireIndex(explicitIds, Math.floor(rng() * explicitIds.length));
+    return BEAST_DEFINITIONS[chosenId];
+  }
+  // Ordinary land hunts never spawn the Ancient Dragon (world boss) or naval-only Sea Serpent.
+  const landPool = Object.values(BEAST_DEFINITIONS).filter(
+    def => def.id !== 'ancient_dragon' && !def.navalOnly && def.awakenEra <= targetEra,
+  );
+  if (landPool.length === 0) return null;
+  // Once Tier 2+ beasts are awake (Era 3+), keep Tier-1 Boars/Wolves out of generic awakening hunts.
+  const tierMatched = targetEra >= 3 ? landPool.filter(def => def.tier >= 2) : landPool;
+  const eligible = tierMatched.length > 0 ? tierMatched : landPool;
+  return requireIndex(eligible, Math.floor(rng() * eligible.length));
+}
+
+function findHuntSpawnHexes(
   state: GameState,
   targetCity: City,
   isPassable: (terrain: string) => boolean,
   rng: () => number,
-): HexCoord | null {
+  count: number,
+): HexCoord[] {
   const occupancy = buildUnitOccupancy(state.units);
   // A barbarian camp or pirate enclave blocks a beast exactly as it blocks movement (camps sit on unclaimed land).
   const blocked = getBlockingMapEntityKeysForOwner(state, BEAST_OWNER);
@@ -488,43 +532,64 @@ function findHuntSpawnHex(
       if (blocked.has(hexKey(coord))) return false;
       return getUnitIdsAtCoord(occupancy, coord).length === 0;
     });
-  if (candidates.length === 0) return null;
-  return requireIndex(candidates, Math.floor(rng() * candidates.length));
+  if (candidates.length === 0) return [];
+  const leaderHex = requireIndex(candidates, Math.floor(rng() * candidates.length));
+  if (count <= 1) return [leaderHex];
+  const leaderKey = hexKey(leaderHex);
+  const packmates = candidates
+    .filter(coord => hexKey(coord) !== leaderKey)
+    .sort((a, b) =>
+      mapDistance(state.map, a, leaderHex) - mapDistance(state.map, b, leaderHex)
+      || hexKey(a).localeCompare(hexKey(b)),
+    )
+    .slice(0, count - 1);
+  return [leaderHex, ...packmates];
 }
 
 function spawnBeastHunt(
   state: GameState,
   crisis: ActiveCrisis,
+  flavor: CrisisFlavor,
   targetCity: City,
   rng: () => number,
 ): { crisis: ActiveCrisis | null; state: GameState } {
   const targetEra = resolveCivilizationEra(state.civilizations[crisis.targetCivId]?.techState.completed ?? []);
-  const eligible = Object.values(BEAST_DEFINITIONS).filter(d => d.awakenEra <= targetEra);
-  if (eligible.length === 0) return { crisis: null, state };
-  const def = requireIndex(eligible, Math.floor(rng() * eligible.length));
+  const def = selectHuntBeastDefinition(flavor, targetEra, rng);
+  if (!def) return { crisis: null, state };
 
-  const spawnHex = findHuntSpawnHex(
+  const desiredCount = flavor.hunt?.spawnPack ? Math.max(1, def.packSize) : 1;
+  const spawnHexes = findHuntSpawnHexes(
     state, targetCity,
-    terrain => isTerrainPassableForBeast(def.unitType, terrain), rng,
+    terrain => isTerrainPassableForBeast(def.unitType, terrain), rng, desiredCount,
   );
-  if (!spawnHex) return { crisis: null, state };
+  if (spawnHexes.length === 0) return { crisis: null, state };
 
+  const scaledStrength = computeHuntBeastStrength(def, targetEra);
   const idCounters = draftOf(state.idCounters);
-  const beastUnit = createUnit(def.unitType, BEAST_OWNER, spawnHex, idCounters);
+  let nextState = state;
+  const spawnedUnitIds: string[] = [];
+  for (const hex of spawnHexes) {
+    const beastUnit = createUnit(def.unitType, BEAST_OWNER, hex, idCounters);
+    beastUnit.combatStrengthOverride = scaledStrength;
+    nextState = withUnit(nextState, beastUnit);
+    spawnedUnitIds.push(beastUnit.id);
+  }
+  const leaderUnitId = requireIndex(spawnedUnitIds, 0);
+  const leaderHex = requireIndex(spawnHexes, 0);
   const lairId = `hunt-lair-${crisis.id}`;
   const lair: BeastLair = {
-    id: lairId, beastId: def.id, position: { ...spawnHex }, status: 'awake',
-    strength: 0, awakenedTurn: state.turn, unitIds: [beastUnit.id],
+    id: lairId, beastId: def.id, position: { ...leaderHex }, status: 'awake',
+    strength: 0, awakenedTurn: state.turn, unitIds: spawnedUnitIds,
   };
-  const existingBeasts = state.beasts ?? { mode: 'wild' as const, lairs: {}, sightingsByCiv: {} };
+  const existingBeasts = nextState.beasts ?? { mode: 'wild' as const, lairs: {}, sightingsByCiv: {} };
 
-  const nextState: GameState = {
-    ...withUnit(state, beastUnit),
+  nextState = {
+    ...nextState,
     idCounters,
     beasts: { ...existingBeasts, lairs: { ...existingBeasts.lairs, [lairId]: lair } },
   };
   return {
-    crisis: { ...crisis, stage: 'menacing', huntEntityId: beastUnit.id, foeName: def.name },
+    crisis: { ...crisis, stage: 'menacing', huntEntityId: leaderUnitId, foeName: def.name },
     state: nextState,
   };
 }
@@ -587,10 +652,11 @@ function huntEntityExists(state: GameState, crisis: ActiveCrisis, flavor: Crisis
   const entityId = crisis.huntEntityId;
   if (!entityId) return false;
   switch (flavor.hunt?.spawnKind) {
-    case 'beast': {
-      const unit = state.units[entityId];
-      return Boolean(unit && Number.isFinite(unit.health) && unit.health > 0);
-    }
+    case 'beast':
+      return getHuntBeastUnitIds(state, crisis).some(unitId => {
+        const unit = state.units[unitId];
+        return Boolean(unit && Number.isFinite(unit.health) && unit.health > 0);
+      });
     case 'barbarian-camp': return !!state.barbarianCamps[entityId];
     case 'pirate': {
       // Older saves can still contain a fleet whose ship has already sunk.
@@ -625,7 +691,7 @@ function tickHuntCrisis(
     // #982: one hunt-spawn roll per crisis instance per active-stage tick.
     const rng = createSimulationRng(state, { domain: 'crisis-hunt-spawn', eventId: working.id });
     const spawned = flavor.hunt.spawnKind === 'beast'
-      ? spawnBeastHunt(nextState, working, targetCity, rng)
+      ? spawnBeastHunt(nextState, working, flavor, targetCity, rng)
       : flavor.hunt.spawnKind === 'barbarian-camp'
         ? spawnBarbarianHunt(nextState, working, rng)
         : spawnPirateHunt(nextState, working, targetCity, rng);

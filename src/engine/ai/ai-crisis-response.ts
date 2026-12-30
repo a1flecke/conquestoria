@@ -12,6 +12,7 @@ import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { hexKey, mapNeighbors, mapDistance } from '@/kernel/hex-utils';
 import { getHerdRoutePresentationForViewer } from '@/systems/stampede-route-system';
 import { getCrisisFlavor } from '@/systems/crisis-flavor-definitions';
+import { getHuntBeastUnitIds } from '@/systems/hunt-crisis-linkage';
 
 export type CrisisDispatchCandidate =
   | {
@@ -150,9 +151,15 @@ function getHuntDispatchCandidates(state: GameState, civId: string, weight: numb
       }
       continue;
     }
-    const unitId = spawnKind === 'pirate' ? state.pirateFleets?.[entityId]?.unitId : spawnKind === 'beast' ? entityId : undefined;
-    const unit = unitId ? state.units[unitId] : undefined;
-    if (unit && isVisible(visibility, unit.position) && !isUnitConcealedFrom(state, unit, civId)) {
+    const candidateUnitIds = spawnKind === 'pirate'
+      ? (state.pirateFleets?.[entityId]?.unitId ? [state.pirateFleets[entityId]!.unitId] : [])
+      : spawnKind === 'beast'
+        ? getHuntBeastUnitIds(state, crisis)
+        : [];
+    const unit = candidateUnitIds
+      .map(id => state.units[id])
+      .find(u => u && isVisible(visibility, u.position) && !isUnitConcealedFrom(state, u, civId));
+    if (unit) {
       candidates.push({ kind: 'hunt-foe', sourceId: crisis.id, targetUnitId: unit.id, score });
     }
   }

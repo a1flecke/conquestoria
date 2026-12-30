@@ -13,6 +13,7 @@ import {
 } from '@/domain/resources';
 import { hexKey } from '@/kernel/hex-utils';
 import { canPreachTarget, getPreachReadiness, PREACH_FAILURE_MESSAGES } from '@/systems/religion-system';
+import { getHuntBeastUnitIds } from '@/systems/hunt-crisis-linkage';
 
 export type { AirBaseRef, BuildableImprovementType, DisguiseType, GameState, Unit };
 
@@ -148,7 +149,7 @@ export function chooseWorkerBlockerReason(
 export function findHuntFoeNameForUnit(state: GameState, unitId: string): string | undefined {
   for (const crisis of Object.values(state.activeCrises ?? {})) {
     if (crisis.archetype !== 'hunt' || !crisis.huntEntityId || !crisis.foeName) continue;
-    if (crisis.huntEntityId === unitId) return crisis.foeName;
+    if (getHuntBeastUnitIds(state, crisis).includes(unitId)) return crisis.foeName;
     const fleet = state.pirateFleets?.[crisis.huntEntityId];
     if (fleet?.unitId === unitId) return crisis.foeName;
   }

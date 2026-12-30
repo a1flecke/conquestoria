@@ -1,4 +1,4 @@
-import type { GameState } from '@/core/types';
+import type { ActiveCrisis, GameState } from '@/core/types';
 import { classifyOwner, isMajorCivOwner } from '@/kernel/owner-kind';
 
 // Shared by combat-reward-system.ts (beast/pirate kills) and barbarian-system.ts (camp
@@ -21,6 +21,20 @@ function isLivingMajorKiller(state: GameState, killerCivId: string): boolean {
   return Boolean(killer && !killer.isEliminated);
 }
 
+/**
+ * All beast unit ids belonging to a beast-hunt crisis (supporting multi-unit packs such as
+ * Dire Pack via `hunt-lair-${crisis.id}` while falling back to `crisis.huntEntityId` for
+ * legacy saves and unit-only fixtures).
+ */
+export function getHuntBeastUnitIds(
+  state: Readonly<GameState>,
+  crisis: Pick<ActiveCrisis, 'id' | 'huntEntityId'>,
+): readonly string[] {
+  const lair = state.beasts?.lairs[`hunt-lair-${crisis.id}`];
+  if (lair && lair.unitIds.length > 0) return lair.unitIds;
+  return crisis.huntEntityId ? [crisis.huntEntityId] : [];
+}
+
 export function recordHuntKillerIfApplicable(
   state: GameState,
   defeatedUnitId: string,
@@ -33,7 +47,7 @@ export function recordHuntKillerIfApplicable(
   for (const [crisisId, crisis] of Object.entries(state.activeCrises ?? {})) {
     if (crisis.archetype !== 'hunt' || !crisis.huntEntityId) continue;
     const isMatch = kind === 'beast'
-      ? crisis.huntEntityId === defeatedUnitId
+      ? getHuntBeastUnitIds(state, crisis).includes(defeatedUnitId)
       : state.pirateFleets?.[crisis.huntEntityId]?.unitId === defeatedUnitId;
     if (!isMatch) continue;
     return {
