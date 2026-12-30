@@ -149,7 +149,7 @@ export function planHomeGuardStations(
  * and recalling it from 25-40 hexes away leaves the rest of the landmass unexplored for the duration of a long war.
  * Only scouts within this radius (~3-4 turns of movement) are pulled into city watch.
  */
-export const SCOUT_WATCH_MAX_DISTANCE = 10;
+const SCOUT_WATCH_MAX_DISTANCE = 10;
 
 /**
  * #2570: at war, a scout keeps a city no soldier stands in: an enemy that finds nobody there walks in. It takes nobody from

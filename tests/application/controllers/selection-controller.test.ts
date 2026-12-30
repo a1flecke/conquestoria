@@ -580,7 +580,7 @@ describe('SelectionController', () => {
   it('publishes cancellation when an explorer has no legal step', () => {
     const state = makeFixture();
     placePlayerUnit(state, 'u1', { movementPointsLeft: 2 });
-    for (const tile of Object.values(owned(state, 'map').tiles)) tile.terrain = 'mountain';
+    for (const tile of Object.values(owned(state, 'map').tiles)) tile.terrain = 'ocean';
     fixtureValue(owned(state, 'map').tiles['0,0']).terrain = 'plains';
     document.body.innerHTML = '<div id="info-panel"></div>';
     const deps = baseDeps(state);
