@@ -110,7 +110,7 @@ describe('strategic AI city capture wiring', () => {
       'utf8',
     );
 
-    expect(strategicAi).toContain('emitMajorCityCaptureEvents(');
+    expect(strategicAi).toContain('majorCityCaptureEvents(');
   });
 });
 

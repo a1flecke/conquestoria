@@ -4,14 +4,14 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import { foundCityInState } from '@/systems/city-founding-system';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, publish } from '@/kernel/event-bus';
 import type { GameState, Unit, UnitType } from '@/core/types';
 import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { isSpyUnitType } from '@/domain/roster/spy-units.catalog';
 import { hasAITradeRole } from '@/domain/units/strategic-roles.queries';
 import { createEspionageCivState } from '@/systems/espionage-system';
-import { announceUnitProduction, completeUnitProduction } from '@/systems/unit-production-completion';
+import { completeUnitProduction } from '@/systems/unit-production-completion';
 import { applyGeneTherapyRecharge } from '@/systems/gene-therapy-system';
 import { removeUnits } from '@/domain/units/unit-removal.commands';
 import { isNavalTransportUnit } from '@/domain/units/transport.queries';
@@ -61,7 +61,7 @@ function fixtureFor(type: UnitType, seed = 'unit-lifecycle'): Fixture {
   const start = createNewGame(undefined, `${seed}-${type}`, 'small');
   const civId = start.currentPlayer;
   const settlerId = fixtureValue(start.civilizations[civId]).units.find(id => start.units[id]?.type === 'settler')!;
-  const founded = foundCityInState(start, settlerId, new EventBus());
+  const founded = foundCityInState(start, settlerId);
   const state = workingStateOf(founded.state);
   const cityId = founded.cityId;
   state.cities[cityId] = { ...fixtureValue(state.cities[cityId]), buildings: [...fixtureValue(state.cities[cityId]).buildings] };
@@ -188,7 +188,7 @@ describe('completeUnitProduction (#1202) — every trainable unit, through the o
       bus.on('city:unit-trained', payload => trained.push(payload));
       bus.on('espionage:spy-recruited', payload => recruited.push(payload));
 
-      announceUnitProduction(bus, cityId, civId, completion);
+      publish(bus, completion.events);
 
       expect(trained).toEqual([{ cityId, unitType: type }]);
       expect(recruited.length).toBe(expectSpy ? 1 : 0);

@@ -5,7 +5,7 @@ import type { WorkingState } from '@/core/working-state';
 import { draftOf } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect, vi } from 'vitest';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, publish } from '@/kernel/event-bus';
 import { createNewGame } from '@/engine/setup/game-state';
 import type { CombatResult, GameEvents, GameState, GeneralCareerEvent } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
@@ -20,7 +20,7 @@ import { assertSaveStateInvariants } from '../helpers/save-state-invariants';
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';
 import {
   beginMajorCityAssault,
-  emitMajorCityCaptureEvents,
+  majorCityCaptureEvents,
   recordCityCaptureCareerEvents,
   resolveMajorCityCapture,
   transferCapturedCityOwnership,
@@ -168,8 +168,9 @@ describe('city-capture-system', () => {
       state,
       'attacker',
       'athens',
-      { actor: 'player', civId: 'player', bus },
+      { actor: 'player', civId: 'player' },
     );
+    publish(bus, result.events);
 
     expect(result.ok).toBe(true);
     if (!result.ok) return;
@@ -194,12 +195,12 @@ describe('city-capture-system', () => {
     const embarked = makeMajorAssaultState();
     embarked.units.attacker = { ...fixtureValue(embarked.units.attacker), transportId: 'ship-1' };
     const embarkedResult = beginMajorCityAssault(embarked, 'attacker', 'athens', { actor: 'player', civId: 'player' });
-    expect(embarkedResult).toEqual({ ok: false, state: embarked, reason: 'cannot-capture' });
+    expect(embarkedResult).toEqual({ ok: false, state: embarked, reason: 'cannot-capture', events: [] });
 
     const based = makeMajorAssaultState();
     based.units.attacker = { ...fixtureValue(based.units.attacker), airBase: { kind: 'city', cityId: 'home' } };
     const basedResult = beginMajorCityAssault(based, 'attacker', 'athens', { actor: 'player', civId: 'player' });
-    expect(basedResult).toEqual({ ok: false, state: based, reason: 'cannot-capture' });
+    expect(basedResult).toEqual({ ok: false, state: based, reason: 'cannot-capture', events: [] });
   });
 
   it('emits capture, territory, and elimination transitions from one shared helper', () => {
@@ -225,13 +226,15 @@ describe('city-capture-system', () => {
     bus.on('territory:tile-flipped', flipped);
     bus.on('civ:eliminated', eliminated);
 
-    emitMajorCityCaptureEvents(
-      state,
-      result,
-      'athens',
-      'player',
-      'ai-1',
+    publish(
       bus,
+      majorCityCaptureEvents(
+        state,
+        result,
+        'athens',
+        'player',
+        'ai-1',
+      ),
     );
 
     expect(captured).toHaveBeenCalledOnce();
@@ -265,13 +268,15 @@ describe('city-capture-system', () => {
     const nearDefeat = vi.fn();
     bus.on('civ:near-defeat', nearDefeat);
 
-    emitMajorCityCaptureEvents(
-      state,
-      result,
-      'athens',
-      'player',
-      'ai-1',
+    publish(
       bus,
+      majorCityCaptureEvents(
+        state,
+        result,
+        'athens',
+        'player',
+        'ai-1',
+      ),
     );
 
     expect(nearDefeat).not.toHaveBeenCalled();
@@ -502,9 +507,9 @@ describe('city-capture-system', () => {
     const eliminated = vi.fn();
     bus.on('civ:eliminated', eliminated);
     const first = resolveMajorCityCapture(state, cityId, 'player', 'occupy', state.turn);
-    emitMajorCityCaptureEvents(state, first, cityId, 'player', breakawayId, bus);
+    publish(bus, majorCityCaptureEvents(state, first, cityId, 'player', breakawayId));
     const second = resolveMajorCityCapture(first.state, cityId, 'player', 'occupy', state.turn);
-    emitMajorCityCaptureEvents(first.state, second, cityId, 'player', 'player', bus);
+    publish(bus, majorCityCaptureEvents(first.state, second, cityId, 'player', 'player'));
 
     expect(eliminated).toHaveBeenCalledExactlyOnceWith({ civId: breakawayId, eliminatedBy: 'player' });
   });

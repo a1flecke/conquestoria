@@ -1,7 +1,7 @@
-import { announced, type EventBus } from '@/kernel/event-bus';
+import { announced, publish, type EventBus } from '@/kernel/event-bus';
 import type { GameState, Unit } from '@/core/types';
 import {
-  emitCivilizationLivenessTransitions,
+  civilizationLivenessTransitionEvents,
   reconcileCivilizationLiveness,
 } from '@/systems/civilization-elimination-system';
 import { getUnmovedUnits, removeUnits } from '@/domain/units';
@@ -41,7 +41,7 @@ export function removePlayerUnitFromState(
   // Liveness is reconciled here because disbanding is the whole transition.
   const removal = announced(bus, removeUnits(state, [unitId], { reason: 'disbanded' }));
   const liveness = reconcileCivilizationLiveness(state, removal.state);
-  if (bus) emitCivilizationLivenessTransitions(liveness, bus);
+  publish(bus, civilizationLivenessTransitionEvents(liveness));
   return liveness.state;
 }
 

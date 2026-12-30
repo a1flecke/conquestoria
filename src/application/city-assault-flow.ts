@@ -1,5 +1,5 @@
 import type { Result } from '@/kernel/result';
-import type { EventBus } from '@/kernel/event-bus';
+import { announced, type EventBus, type PendingEvent } from '@/kernel/event-bus';
 import type { CombatResult, GameState } from '@/core/types';
 import { engineMovementCommandPort } from '@/engine/commands';
 import {
@@ -15,9 +15,9 @@ import {
 export type PendingCityCaptureChoice = PendingMajorCityCapture;
 
 export type PlayerCityAssaultChoiceResult = Result<
-  { state: GameState; pending: PendingCityCaptureChoice },
+  { state: GameState; pending: PendingCityCaptureChoice; events: readonly PendingEvent[] },
   MajorCityAssaultFailureReason,
-  { state: GameState; attackerHpLost?: number }
+  { state: GameState; attackerHpLost?: number; events: readonly PendingEvent[] }
 >;
 
 /** The one player-facing line for a failed city assault. */
@@ -41,18 +41,20 @@ export function beginPlayerCityAssaultChoice(
   precedingCombat?: CombatResult,
   attackerMultiplier?: number,
 ): PlayerCityAssaultChoiceResult {
-  return beginMajorCityAssault(
-    state,
-    attackerId,
-    cityId,
-    {
-      actor: 'player',
-      civId: state.currentPlayer,
-      bus,
-      precedingCombat,
-      attackerMultiplier,
-      movementPort: engineMovementCommandPort,
-    },
+  return announced(
+    bus,
+    beginMajorCityAssault(
+      state,
+      attackerId,
+      cityId,
+      {
+        actor: 'player',
+        civId: state.currentPlayer,
+        precedingCombat,
+        attackerMultiplier,
+        movementPort: engineMovementCommandPort,
+      },
+    ),
   );
 }
 
@@ -69,7 +71,10 @@ export function finalizePlayerCityAssaultChoice(
   // carries its own same-turn lastStandHold / seizeGrantedBy markers, which is
   // the attribution signal recordCityCaptureCareerEvents reads.
   const cityName = state.cities[pending.cityId]?.name ?? '';
-  const result = resolveMajorCityCapture(state, pending.cityId, state.currentPlayer, disposition, turn, bus);
+  const result = announced(
+    bus,
+    resolveMajorCityCapture(state, pending.cityId, state.currentPlayer, disposition, turn),
+  );
   return {
     ...result,
     state: recordCityCaptureCareerEvents(

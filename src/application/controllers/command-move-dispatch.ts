@@ -587,6 +587,7 @@ export function dispatchPlayerRushBuyCommand(
         state,
         reason: result.productionRejection.reason,
         message: result.productionRejection.message,
+        events: [],
       };
     }
     return {
@@ -594,6 +595,7 @@ export function dispatchPlayerRushBuyCommand(
       state,
       reason: 'invalid-active-item',
       message: result.detail ?? result.reason,
+      events: [],
     };
   }
   if (result.outcome.kind !== 'city:set-production' || result.outcome.editKind !== 'rush-buy') {
@@ -608,6 +610,7 @@ export function dispatchPlayerRushBuyCommand(
     label: result.outcome.label,
     cost: result.outcome.cost,
     status: result.outcome.status,
+    events: result.events,
   };
 }
 

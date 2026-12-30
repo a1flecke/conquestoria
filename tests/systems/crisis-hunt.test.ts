@@ -391,7 +391,7 @@ describe('hunt crisis — spawn orchestration (MR3)', () => {
   // faction of it, so a reloaded game played on differently (#2310).
   it.each([
     ['lost', (hunted: GameState) => handleCityLeftCiv(hunted, 'c1').state],
-    ['destroyed', (hunted: GameState) => removeDestroyedCity(hunted, 'c1')],
+    ['destroyed', (hunted: GameState) => removeDestroyedCity(hunted, 'c1').state],
   ])('corsair-armada: the fleet sails off when its hunt ends because the city was %s', (_fate, loseCity) => {
     const { state, crisisId } = makeHuntFixture({ flavorId: 'corsair-armada', includePirateFleet: true });
     const hunted = processCrisisTurn(state).state;

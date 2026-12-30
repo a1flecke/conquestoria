@@ -1,9 +1,9 @@
-import { published } from '@/kernel/event-bus';
+import { publish, published } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import { finalizeDominationVictory, finalizeLegacyVictory, finalizeScienceVictory } from '@/systems/victory-system';
 import { applyPendingOpponentChallenge } from '@/domain/civs';
 import { normalizeOpponentAIState } from '@/engine/ai/opponent-ai-state';
-import { emitCivilizationLivenessTransitions, reconcileCivilizationLiveness } from '@/systems/civilization-elimination-system';
+import { civilizationLivenessTransitionEvents, reconcileCivilizationLiveness } from '@/systems/civilization-elimination-system';
 import { finalizeSoloDefeat } from '@/engine/turn/hotseat-outcome';
 import { pruneExpiredDiplomaticRequests } from '@/domain/diplomacy';
 import { pruneLapsedPirateRecords } from '@/systems/pirate-lapse';
@@ -36,7 +36,7 @@ function runFinalization(state: GameState, context: RoundPhaseContext): GameStat
   let newState = state;
   const { bus } = context;
   const liveness = reconcileCivilizationLiveness(newState, newState);
-  emitCivilizationLivenessTransitions(liveness, bus);
+  publish(bus, civilizationLivenessTransitionEvents(liveness));
   newState = finalizeOpponentRoundState(liveness.state);
 
   // --- Advance turn ---

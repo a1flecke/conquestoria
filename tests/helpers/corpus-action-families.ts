@@ -152,13 +152,12 @@ export const cityAssault: CorpusActionFamily = {
         label: `${actorId} ${unit.type} ${unit.id} captures ${city.owner}'s ${city.id}`,
         offered,
         execute: (): Execution => {
-          const bus = silentBus();
-          const result = beginMajorCityAssault(state, unit.id, city.id, { actor: 'player', civId: actorId, bus });
+          const result = beginMajorCityAssault(state, unit.id, city.id, { actor: 'player', civId: actorId });
           // Counter-fire resolves an accepted attack. A successful advance is
           // transient until the player chooses the city's disposition.
           if (!result.ok) return result.reason === 'repelled-by-city-defense'
             ? { ok: true, state: result.state } : { ok: false, reason: result.reason };
-          const capture = resolveMajorCityCapture(result.state, city.id, actorId, 'occupy', state.turn, bus);
+          const capture = resolveMajorCityCapture(result.state, city.id, actorId, 'occupy', state.turn);
           return { ok: true, state: capture.state };
         },
       };
@@ -214,7 +213,7 @@ const rushBuy: CorpusActionFamily = {
       label: `${actorId} rush-buys ${quote.itemId ?? 'nothing'} in ${cityId}`,
       offered: quote.available,
       execute: (): Execution => {
-        const result = rushBuyActiveProduction(state, actorId, cityId, silentBus());
+        const result = rushBuyActiveProduction(state, actorId, cityId);
         return result.ok ? { ok: true, state: result.state } : { ok: false, reason: result.reason };
       },
     };

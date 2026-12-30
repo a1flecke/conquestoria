@@ -105,7 +105,7 @@ describe('war history system (#991)', () => {
       expect(state.pendingDiplomacyRequests).toHaveLength(1);
       const before = structuredClone(state);
       const cityId = fixtureValue(state.civilizations[deadId]).cities[0];
-      const after = resolveMajorCityCapture(state, fixtureValue(cityId), 'player-3', 'raze', state.turn, bus).state;
+      const after = resolveMajorCityCapture(state, fixtureValue(cityId), 'player-3', 'raze', state.turn).state;
       expect(fixtureValue(after.civilizations[deadId]).isEliminated).toBe(true);
       expect(fixtureValue(after.civilizations['player-2']).diplomacy.vassalage.overlord).toBeNull();
       expect(fixtureValue(after.civilizations['player-1']).diplomacy.vassalage.vassals).toEqual([]);
@@ -473,7 +473,7 @@ describe('war history system (#991)', () => {
         const warId = findActiveWarForCiv(next, 'attacker')!.id;
         const cityIds = [...fixtureValue(next.civilizations.defender).cities];
         for (const cityId of cityIds) {
-          next = resolveMajorCityCapture(next, cityId, 'attacker', mode, next.turn, new EventBus()).state;
+          next = resolveMajorCityCapture(next, cityId, 'attacker', mode, next.turn).state;
         }
         const record = next.wars![warId]!;
         expect(fixtureValue(next.civilizations.defender).isEliminated).toBe(true);
@@ -528,8 +528,7 @@ describe('war history system (#991)', () => {
       let next = declareMajorWar(state, 'attacker', 'defender').state;
       const capitalId = fixtureValue(next.civilizations['defender']).cities[0]!;
       const capitalName = next.cities[capitalId]!.name;
-      const bus = new EventBus();
-      next = resolveMajorCityCapture(next, capitalId, 'attacker', 'occupy', next.turn, bus).state;
+      next = resolveMajorCityCapture(next, capitalId, 'attacker', 'occupy', next.turn).state;
       const record = findActiveWarForCiv(next, 'attacker')!;
       expect(record.events).toContainEqual(expect.objectContaining({
         type: 'city-captured', cityId: capitalId, cityName: capitalName, fromCivId: 'defender', toCivId: 'attacker', wasCapital: true,

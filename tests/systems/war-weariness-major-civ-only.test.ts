@@ -14,7 +14,6 @@ import { foundCityInState } from '@/systems/city-founding-system';
 import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 import { createHotSeatGame } from '@/engine/setup/game-state';
 import type { GameState } from '@/core/types';
-import { EventBus } from '@/kernel/event-bus';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 // #1041 — the player was shown "War weariness: +24 / you're at war with 3 empires
@@ -33,7 +32,7 @@ function withPlayerCity(state: ReturnType<typeof createNewGame>): {
 } {
   const settlerId = fixtureValue(state.civilizations.player).units.find(id => state.units[id]?.type === 'settler');
   if (!settlerId) throw new Error('player has no settler');
-  const founded = foundCityInState(state, settlerId, new EventBus());
+  const founded = foundCityInState(state, settlerId);
   return { state: founded.state as ReturnType<typeof createNewGame>, cityId: founded.cityId };
 }
 

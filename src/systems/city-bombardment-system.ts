@@ -279,7 +279,7 @@ export function resolveUnitCityBombardment(
     source: input.source,
   });
 
-  let nextState = applyCitySiegeOutcome(battery.state, city.id, siege);
+  let nextState = applyCitySiegeOutcome(battery.state, city.id, siege).state;
   const bombardedCity = nextState.cities[city.id];
   if (bombardedCity) {
     nextState = withCity(nextState, { ...bombardedCity, bombardment: recordBombardment(city, state.turn, siege.hpLost) });

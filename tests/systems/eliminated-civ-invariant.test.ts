@@ -8,7 +8,7 @@ import { EventBus } from '@/kernel/event-bus';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { createUnit } from '@/domain/units/unit-creation.commands';
 import { foundCityInState } from '@/systems/city-founding-system';
-import { reconcileCivilizationLiveness, emitCivilizationLivenessTransitions } from '@/systems/civilization-elimination-system';
+import { reconcileCivilizationLiveness } from '@/systems/civilization-elimination-system';
 import { serializeSaveFile, parseSaveFile } from '@/adapters/storage/save-file-transfer';
 import {
   ELIMINATED_CIV_AREAS,
@@ -36,10 +36,9 @@ function newGame(seed: string, opponentCount = 2): WorkingState {
 /** Found a city for every civ so rosters have something real, then return the state. */
 function withCities(state: GameState): WorkingState {
   let s = state;
-  const bus = new EventBus();
   for (const civId of Object.keys(s.civilizations).sort()) {
     const settlerId = fixtureValue(s.civilizations[civId]).units.find(id => s.units[id]?.type === 'settler');
-    if (settlerId) s = foundCityInState(s, settlerId, bus).state;
+    if (settlerId) s = foundCityInState(s, settlerId).state;
   }
   return workingStateOf(s);
 }
@@ -57,10 +56,7 @@ function eliminate(state: GameState, civId: string): GameState {
   }
   owned(working.civilizations, civId).cities = [];
   owned(working.civilizations, civId).units = [];
-  const bus = new EventBus();
-  const result = reconcileCivilizationLiveness(before, working);
-  emitCivilizationLivenessTransitions(result, bus);
-  return result.state;
+  return reconcileCivilizationLiveness(before, working).state;
 }
 
 const AREA_ENTRIES = Object.entries(ELIMINATED_CIV_AREAS) as [keyof GameState, EliminatedCivArea][];

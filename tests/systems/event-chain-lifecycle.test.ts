@@ -118,11 +118,11 @@ describe('event-chain-lifecycle (#990)', () => {
     });
     expect(siege.outcome).toBe('destroyed');
 
-    const destroyed = applyCitySiegeOutcome(state, city.id, siege, bus);
+    const destroyed = published(bus, applyCitySiegeOutcome(state, city.id, siege));
 
     expect(destroyed.cities.c1).toBeUndefined();
     expect(destroyed.activeEventChains?.[chain.id]).toBeUndefined();
-    expect(applyCitySiegeOutcome(destroyed, city.id, siege, bus)).toBe(destroyed);
+    expect(published(bus, applyCitySiegeOutcome(destroyed, city.id, siege))).toBe(destroyed);
     const afterTick = published(bus, processEventChainTurn(destroyed));
     expect(fixtureValue(afterTick.civilizations[civId]).gold).toBe(owner.gold);
     expect(resolutions).toEqual([{

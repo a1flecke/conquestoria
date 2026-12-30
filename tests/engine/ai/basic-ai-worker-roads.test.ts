@@ -751,7 +751,7 @@ describe('AI land development through actual AI turns (#1427)', () => {
   it.each(['medium', 'large'] as const)('bounds routing work with six workers on a representative %s map', size => {
     let state = createNewGame(undefined, `worker-perf-${size}`, size);
     const settlerId = state.civilizations['ai-1']!.units.find(id => state.units[id]?.type === 'settler')!;
-    state = workingStateOf(foundCityInState(state, settlerId, new EventBus()).state);
+    state = workingStateOf(foundCityInState(state, settlerId).state);
     const city = state.cities[state.civilizations['ai-1']!.cities[0]!]!;
     const workers = Array.from({ length: 6 }, () => createUnit('worker', 'ai-1', city.position, state.idCounters));
     for (const worker of workers) state.units[worker.id] = worker;

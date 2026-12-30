@@ -131,7 +131,7 @@ describe('a city that changes hands without a battle leaves no foreign units ins
     owned(state.civilizations, 'ai-1').units.push(ship.id);
     assertSaveStateInvariants(state, 'before the siege');
 
-    const after = applyCitySiegeOutcome(state, cityId, { hpLost: 100, newHp: 0, outcome: 'destroyed', goldLost: 0 });
+    const after = applyCitySiegeOutcome(state, cityId, { hpLost: 100, newHp: 0, outcome: 'destroyed', goldLost: 0 }).state;
 
     expect(after.cities[cityId]).toBeUndefined();
     const plane = after.units[planeId];
@@ -153,7 +153,7 @@ describe('a city that changes hands without a battle leaves no foreign units ins
     };
     expect(getNationalProjectCivYieldBonus(state, 'ai-1').food).toBe(2);
 
-    const after = applyCitySiegeOutcome(state, cityId, { hpLost: 100, newHp: 0, outcome: 'destroyed', goldLost: 0 });
+    const after = applyCitySiegeOutcome(state, cityId, { hpLost: 100, newHp: 0, outcome: 'destroyed', goldLost: 0 }).state;
 
     expect(after.cities[cityId]).toBeUndefined();
     // The owner no longer draws the empire-wide bonus of a city that is gone, and may rebuild it.

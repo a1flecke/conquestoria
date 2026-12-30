@@ -1,5 +1,5 @@
 import { draftOf } from '@/kernel/immutability';
-import type { EventBus } from '@/kernel/event-bus';
+import type { PendingEvent } from '@/kernel/event-bus';
 import type { GameState, HexCoord } from '@/core/types';
 import {
   buildTerritoryTileFlippedEvents,
@@ -11,7 +11,7 @@ import {
   recalculateTerritory,
 } from '@/domain/cities';
 import {
-  emitCivilizationLivenessTransitions,
+  civilizationLivenessTransitionEvents,
   reconcileCivilizationLiveness,
 } from '@/systems/civilization-elimination-system';
 import { getCivilizationLiveness, requireMajorCiv, resolveCivDefinition, withCity, withMajorCiv } from '@/domain/civs';
@@ -23,12 +23,12 @@ import { findPath, removeUnits } from '@/domain/units';
 export interface FoundCityInStateResult {
   state: GameState;
   cityId: string;
+  events: readonly PendingEvent[];
 }
 
 export function foundCityInState(
   state: GameState,
   settlerId: string,
-  bus: EventBus,
 ): FoundCityInStateResult {
   const settler = state.units[settlerId];
   if (!settler) throw new Error('Settler not found');
@@ -105,23 +105,27 @@ export function foundCityInState(
   const liveness = reconcileCivilizationLiveness(state, nextState);
   nextState = liveness.state;
 
+  const events: PendingEvent[] = [];
   for (const event of buildTerritoryTileFlippedEvents(
     beforeTerritory,
     nextState,
     territory.resolutions,
   )) {
-    bus.emit('territory:tile-flipped', event);
+    events.push({ type: 'territory:tile-flipped', data: event });
   }
-  bus.emit('city:founded', {
-    city: nextState.cities[city.id] ?? city,
-    founderId: settler.owner,
+  events.push({
+    type: 'city:founded',
+    data: {
+      city: nextState.cities[city.id] ?? city,
+      founderId: settler.owner,
+    },
   });
-  emitCivilizationLivenessTransitions(liveness, bus);
+  events.push(...civilizationLivenessTransitionEvents(liveness));
   if (recoveredFromNearDefeat) {
-    bus.emit('civ:recovered-from-near-defeat', { civId: settler.owner });
+    events.push({ type: 'civ:recovered-from-near-defeat', data: { civId: settler.owner } });
   }
 
-  return { state: nextState, cityId: city.id };
+  return { state: nextState, cityId: city.id, events };
 }
 
 /** A new Roman city is linked to the nearest Roman city no farther than this many tiles away. */

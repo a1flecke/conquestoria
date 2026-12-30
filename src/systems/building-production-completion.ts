@@ -8,7 +8,7 @@
  * warhead never reached the arsenal. Both paths now call this, like `completeUnitProduction` (#1202)
  * does for units.
  */
-import { published, type EventBus } from '@/kernel/event-bus';
+import type { CommandOutcome, PendingEvent } from '@/kernel/event-bus';
 import { BUILDINGS, chooseCircularManufacturingMaterial } from '@/domain/production';
 import { foundReligion } from '@/systems/religion-system';
 import { addWarheadToArsenal } from '@/domain/superweapons';
@@ -20,12 +20,13 @@ type GameState = Parameters<typeof foundReligion>[0];
 export function completeBuildingProduction(
   state: GameState,
   completion: { civId: string; cityId: string; buildingId: string },
-  bus: EventBus,
-): GameState {
+): CommandOutcome<GameState> {
   const { civId, cityId, buildingId } = completion;
   const civ = state.civilizations[civId];
   let nextState = state;
-  bus.emit('city:building-complete', { cityId, buildingId });
+  const events: PendingEvent[] = [
+    { type: 'city:building-complete', data: { cityId, buildingId } },
+  ];
 
   const building = BUILDINGS[buildingId];
   if (building?.nationalProject && building.uniquePerEmpire) {
@@ -37,7 +38,7 @@ export function completeBuildingProduction(
         [`${civId}:${buildingId}`]: { civId, cityId, eraBuilt },
       },
     };
-    bus.emit('city:national-project-built', { civId, cityId, buildingId, eraBuilt });
+    events.push({ type: 'city:national-project-built', data: { civId, cityId, buildingId, eraBuilt } });
     // A human chooses from the city panel and can carry that decision across a hot-seat handoff.
     // AI uses the same canonical choice mutation, with rare-earth elements as the broadest Era-13
     // soft-material coverage.
@@ -45,11 +46,13 @@ export function completeBuildingProduction(
       nextState = chooseCircularManufacturingMaterial(nextState, civId, 'rare-earth-elements');
     }
     if (buildingId === 'sacred_council') {
-      nextState = published(bus, foundReligion(nextState, civId, cityId));
+      const founded = foundReligion(nextState, civId, cityId);
+      nextState = founded.state;
+      events.push(...founded.events);
     }
   }
   if (buildingId === 'warhead') {
     nextState = addWarheadToArsenal(nextState, civId);
   }
-  return nextState;
+  return { state: nextState, events };
 }

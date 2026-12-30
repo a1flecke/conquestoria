@@ -191,8 +191,7 @@ describe('turn-manager crisis wiring', () => {
   it('capturing an afflicted city resolves its crisis as abandoned', () => {
     const { state, civId, cityId } = stateWithActiveCrisis();
     const otherCivId = Object.keys(state.civilizations).find(id => id !== civId)!;
-    const bus = new EventBus();
-    const result = resolveMajorCityCapture(state, cityId, otherCivId, 'occupy', state.turn, bus);
+    const result = resolveMajorCityCapture(state, cityId, otherCivId, 'occupy', state.turn);
     expect(result.state.activeCrises?.['crisis-1']).toBeUndefined();
   });
 

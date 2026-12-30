@@ -146,7 +146,7 @@ export function reduceFoundCity(state: ReducerGameState, command: FoundCityComma
   const eventBuffer = new GameEventBuffer();
   let founded;
   try {
-    founded = foundCityInState(state, command.settlerId, eventBuffer);
+    founded = foundCityInState(state, command.settlerId);
   } catch (error) {
     eventBuffer.discard();
     const message = error instanceof Error ? error.message : 'City cannot be founded here.';
@@ -155,6 +155,7 @@ export function reduceFoundCity(state: ReducerGameState, command: FoundCityComma
       foundCityRejection: { reason: 'blocked-site', message },
     });
   }
+  eventBuffer.enqueue(founded.events);
 
   // Refresh the founding civilization's vision and first-contact records atomically inside
   // the same command transaction so human and AI city founding share identical vision/contact
@@ -390,18 +391,15 @@ export function reduceSetCityProduction(
       };
     }
     case 'rush-buy': {
-      const eventBuffer = new GameEventBuffer();
       const rushResult = rushBuyActiveProduction(
         state,
         city.owner,
         command.cityId,
-        eventBuffer,
         edit.expectedOccurrence !== undefined
           ? { expectedOccurrence: edit.expectedOccurrence }
           : undefined,
       );
       if (!rushResult.ok) {
-        eventBuffer.discard();
         return rejectCommand(state, 'illegal-production', {
           detail: rushResult.message,
           productionRejection: { kind: 'rush-buy', reason: rushResult.reason, message: rushResult.message },
@@ -417,7 +415,7 @@ export function reduceSetCityProduction(
         ok: true,
         state: nextState,
         commandSequence: nextSequence,
-        events: eventBuffer.drain(),
+        events: [...rushResult.events],
         outcome: {
           kind: 'city:set-production',
           editKind: 'rush-buy',

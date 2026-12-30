@@ -1,11 +1,11 @@
-import type { EventBus } from '@/kernel/event-bus';
+import { announced, publish, type EventBus } from '@/kernel/event-bus';
 import type { CombatResult, GameState } from '@/core/types';
 import { getAmphibiousAssaultMultiplier } from '@/systems/combat-context';
 import { dispatchEngineAttackTarget, engineMovementCommandPort } from '@/engine/commands';
 import {
   beginMajorCityAssault,
   canUnitOccupyCity,
-  emitMajorCityCaptureEvents,
+  majorCityCaptureEvents,
   recordCityCaptureCareerEvents,
   resolveMajorCityCapture,
 } from '@/systems/city-capture-system';
@@ -34,18 +34,20 @@ export function occupyMajorCity(
     return { state, captured: false };
   }
   const previousOwnerId = city.owner;
-  const assault = beginMajorCityAssault(
-    state,
-    attackerId,
-    cityId,
-    {
-      actor: 'ai',
-      civId,
-      bus,
-      precedingCombat,
-      attackerMultiplier,
-      movementPort: engineMovementCommandPort,
-    },
+  const assault = announced(
+    bus,
+    beginMajorCityAssault(
+      state,
+      attackerId,
+      cityId,
+      {
+        actor: 'ai',
+        civId,
+        precedingCombat,
+        attackerMultiplier,
+        movementPort: engineMovementCommandPort,
+      },
+    ),
   );
   // Return assault.state, NOT the original state, even on failure (#522 pre-merge
   // review fix): a repelled assault still mutates state via counter-fire (attacker
@@ -54,21 +56,25 @@ export function occupyMajorCity(
   // the AI actor -- the attacker keeps full health, isn't marked as acted, and could be
   // re-selected to retry the same doomed assault for free in the same turn.
   if (!assault.ok) return { state: assault.state, captured: false };
-  const capture = resolveMajorCityCapture(
-    assault.state,
-    cityId,
-    civId,
-    'occupy',
-    assault.state.turn,
+  const capture = announced(
     bus,
+    resolveMajorCityCapture(
+      assault.state,
+      cityId,
+      civId,
+      'occupy',
+      assault.state.turn,
+    ),
   );
-  emitMajorCityCaptureEvents(
-    state,
-    capture,
-    cityId,
-    civId,
-    previousOwnerId,
+  publish(
     bus,
+    majorCityCaptureEvents(
+      state,
+      capture,
+      cityId,
+      civId,
+      previousOwnerId,
+    ),
   );
   // #887 MR1: same transition-owned city-captured attribution as the human
   // finalizePlayerCityAssaultChoice path -- here precedingCombat (the

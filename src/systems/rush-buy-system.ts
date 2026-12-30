@@ -8,10 +8,10 @@ import { requireIndex } from '@/kernel/record-entry';
 // unit-production completion — which imports the air, espionage and world-actor systems — to answer an economy question.
 import { completeBuildingProduction } from './building-production-completion';
 import type { GameState } from '@/core/types';
-import type { EventBus } from '@/kernel/event-bus';
+import type { PendingEvent } from '@/kernel/event-bus';
 import { completeCityProductionItem } from '@/domain/cities';
 import { projectActiveProduction } from './production-decision';
-import { announceUnitProduction, completeUnitProduction } from './unit-production-completion';
+import { completeUnitProduction } from './unit-production-completion';
 import { beginCityMaterialOccurrence, getCityMaterialProjection, spendActiveMaterialRecipe } from '@/domain/production';
 import {
   calculateCivEconomy,
@@ -46,7 +46,11 @@ export function completesFromOwnProduction(state: GameState, civId: string, city
   return projection.progress + projection.productionPerTurn >= projection.cost;
 }
 
-export type RushBuyResult = Result<{ state: GameState; itemId: string; label: string; cost: number; status: EconomyProjection }, RushBuyDisabledReason, { state: GameState; message: string }>;
+export type RushBuyResult = Result<
+  { state: GameState; itemId: string; label: string; cost: number; status: EconomyProjection; events: readonly PendingEvent[] },
+  RushBuyDisabledReason,
+  { state: GameState; message: string; events: readonly PendingEvent[] }
+>;
 
 export interface RushBuyOptions {
   /**
@@ -61,12 +65,11 @@ export function rushBuyActiveProduction(
   state: GameState,
   civId: string,
   cityId: string,
-  bus: EventBus,
   options?: RushBuyOptions,
 ): RushBuyResult {
   const quote = getRushBuyQuote(state, civId, cityId);
   if (!quote.available) {
-    return { ok: false, state, reason: quote.reason, message: quote.message };
+    return { ok: false, state, reason: quote.reason, message: quote.message, events: [] };
   }
 
   if (options && options.expectedOccurrence !== quote.occurrence) {
@@ -75,6 +78,7 @@ export function rushBuyActiveProduction(
       state,
       reason: 'stale-occurrence',
       message: 'The city’s active production changed. Try again.',
+      events: [],
     };
   }
 
@@ -87,6 +91,7 @@ export function rushBuyActiveProduction(
       state,
       reason: 'not-enough-materials',
       message: 'Not enough materials to buy this item.',
+      events: [],
     };
   }
   const candidate = materialSpend.state;
@@ -94,13 +99,13 @@ export function rushBuyActiveProduction(
 
   const completion = completeCityProductionItem(candidateCity, quote.itemId);
   if (!completion.completedBuilding && !completion.completedUnit) {
-    return { ok: false, state, reason: 'invalid-active-item', message: 'This production item cannot be bought.' };
+    return { ok: false, state, reason: 'invalid-active-item', message: 'This production item cannot be bought.', events: [] };
   }
 
   const buyer = requireMajorCiv(candidate.civilizations, civId, 'rushBuyActiveProduction');
   const nextCiv = { ...buyer, gold: buyer.gold - quote.cost, units: [...buyer.units] };
   if (!Number.isFinite(nextCiv.gold) || nextCiv.gold < 0) {
-    return { ok: false, state, reason: 'not-enough-gold', message: `Not enough gold: need ${quote.cost}.` };
+    return { ok: false, state, reason: 'not-enough-gold', message: `Not enough gold: need ${quote.cost}.`, events: [] };
   }
 
   let nextState: GameState = {
@@ -109,27 +114,32 @@ export function rushBuyActiveProduction(
     units: { ...candidate.units },
     espionage: candidate.espionage ? { ...candidate.espionage } : candidate.espionage,
   };
+  const events: PendingEvent[] = [];
 
   if (completion.completedUnit) {
     // #1202: the same completion the turn path runs, so a bought unit is not a second-class unit.
     // Placement/basing is part of the same transaction: a refusal returns the original state.
     const made = completeUnitProduction(nextState, { civId, cityId, unitType: completion.completedUnit });
     if (!made.ok) {
-      return { ok: false, state, reason: 'invalid-active-item', message: 'This unit cannot be completed here right now.' };
+      return { ok: false, state, reason: 'invalid-active-item', message: 'This unit cannot be completed here right now.', events: [] };
     }
     nextState = made.state;
     // The purchased head is a real occurrence transition: fund the promoted head.
     nextState = beginCityMaterialOccurrence(nextState, cityId);
     if (completion.completedBuilding) {
-      nextState = completeBuildingProduction(nextState, { civId, cityId, buildingId: completion.completedBuilding }, bus);
+      const built = completeBuildingProduction(nextState, { civId, cityId, buildingId: completion.completedBuilding });
+      nextState = built.state;
+      events.push(...built.events);
     }
     // Announce only the accepted transaction.
-    announceUnitProduction(bus, cityId, civId, made);
+    events.push(...made.events);
   } else {
     nextState = beginCityMaterialOccurrence(nextState, cityId);
     if (completion.completedBuilding) {
       // #1704: the same completion the turn path runs, so a bought national project is recorded.
-      nextState = completeBuildingProduction(nextState, { civId, cityId, buildingId: completion.completedBuilding }, bus);
+      const built = completeBuildingProduction(nextState, { civId, cityId, buildingId: completion.completedBuilding });
+      nextState = built.state;
+      events.push(...built.events);
     }
   }
 
@@ -149,5 +159,6 @@ export function rushBuyActiveProduction(
     label: getProductionLabel(quote.itemId),
     cost: quote.cost,
     status,
+    events,
   };
 }

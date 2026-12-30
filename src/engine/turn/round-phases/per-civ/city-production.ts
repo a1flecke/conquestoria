@@ -1,5 +1,5 @@
 import type { GameState, City } from '@/core/types';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, publish, published } from '@/kernel/event-bus';
 import { completeBuildingProduction } from '@/systems/building-production-completion';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import {
@@ -34,7 +34,7 @@ import {
   getLegacyTradeCityProductionMultiplier,
   getLegacyWonderProductionMultiplier,
 } from '@/domain/civs';
-import { announceUnitProduction, completeUnitProduction } from '@/systems/unit-production-completion';
+import { completeUnitProduction } from '@/systems/unit-production-completion';
 import type { CivTurn, CivIncome } from './types';
 import { withCity } from '@/domain/civs';
 
@@ -181,7 +181,7 @@ function applyCityTurnResult(state: GameState, turn: CivTurn, cityId: string, re
     }
     if (result.completedBuilding) {
       // #1704: one completion for the turn path and the rush-buy (`building-production-completion.ts`).
-      newState = completeBuildingProduction(newState, { civId, cityId, buildingId: result.completedBuilding }, bus);
+      newState = published(bus, completeBuildingProduction(newState, { civId, cityId, buildingId: result.completedBuilding }));
     }
     for (const item of result.droppedProductionItems) {
       bus.emit('city:production-item-dropped', {
@@ -198,7 +198,7 @@ function applyCityTurnResult(state: GameState, turn: CivTurn, cityId: string, re
         throw new Error(`Production of ${result.completedUnit} completed without a legal place for it: ${completion.reason}`);
       }
       newState = completion.state;
-      announceUnitProduction(bus, cityId, civId, completion);
+      publish(bus, completion.events);
     }
   return newState;
 }

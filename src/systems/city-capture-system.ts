@@ -1,7 +1,6 @@
-import { publish, published } from '@/kernel/event-bus';
+import type { CommandOutcome, PendingEvent } from '@/kernel/event-bus';
 import type { Result } from '@/kernel/result';
 import { requireIndex } from '@/kernel/record-entry';
-import type { EventBus } from '@/kernel/event-bus';
 import type {
   City,
   CombatResult,
@@ -80,12 +79,14 @@ function applyCaptureBookkeeping(
   cityId: string,
   cityName: string,
   turn: number,
-  bus?: EventBus,
-): GameState {
+): CommandOutcome<GameState> {
   const withWarGoal = recordWarGoalCityCapture(state, capturingCivId, previousOwnerId);
-  const withOverreach = published(bus, applyWarGoalOverreachIfNeeded(withWarGoal, capturingCivId, previousOwnerId, turn));
+  const overreach = applyWarGoalOverreachIfNeeded(withWarGoal, capturingCivId, previousOwnerId, turn);
   const wasCapital = getCapitalCityId(beforeState, previousOwnerId) === cityId;
-  return recordCityCaptured(withOverreach, cityId, cityName, previousOwnerId, capturingCivId, turn, wasCapital);
+  return {
+    state: recordCityCaptured(overreach.state, cityId, cityName, previousOwnerId, capturingCivId, turn, wasCapital),
+    events: overreach.events,
+  };
 }
 
 export type MajorCityCaptureDisposition = 'occupy' | 'raze';
@@ -95,6 +96,7 @@ export interface MajorCityCaptureResult {
   outcome: 'occupied' | 'razed';
   goldAwarded: number;
   territoryEvents: GameEvents['territory:tile-flipped'][];
+  events: readonly PendingEvent[];
   elimination?: {
     civId: string;
     eliminatedBy: string | null;
@@ -103,22 +105,25 @@ export interface MajorCityCaptureResult {
   };
 }
 
-export function emitMajorCityCaptureEvents(
+export function majorCityCaptureEvents(
   before: GameState,
   result: MajorCityCaptureResult,
   cityId: string,
   newOwnerId: string,
   previousOwnerId: string,
-  bus: EventBus,
-): void {
+): PendingEvent[] {
+  const events: PendingEvent[] = [];
   for (const event of result.territoryEvents) {
-    bus.emit('territory:tile-flipped', event);
+    events.push({ type: 'territory:tile-flipped', data: event });
   }
   if (result.outcome === 'occupied') {
-    bus.emit('city:captured', {
-      cityId,
-      newOwner: newOwnerId,
-      previousOwner: previousOwnerId,
+    events.push({
+      type: 'city:captured',
+      data: {
+        cityId,
+        newOwner: newOwnerId,
+        previousOwner: previousOwnerId,
+      },
     });
   }
 
@@ -128,18 +133,24 @@ export function emitMajorCityCaptureEvents(
     for (const [vassalId, civ] of Object.entries(before.civilizations)) {
       if (civ.diplomacy.vassalage.overlord === result.elimination.civId
         && result.state.civilizations[vassalId]?.diplomacy.vassalage.overlord === null) {
-        bus.emit('diplomacy:vassalage-ended', { vassalId, overlordId: result.elimination.civId, reason: 'overlord_eliminated' });
+        events.push({
+          type: 'diplomacy:vassalage-ended',
+          data: { vassalId, overlordId: result.elimination.civId, reason: 'overlord_eliminated' },
+        });
       }
     }
-    bus.emit('civ:eliminated', {
-      civId: result.elimination.civId,
-      eliminatedBy: result.elimination.eliminatedBy,
+    events.push({
+      type: 'civ:eliminated',
+      data: {
+        civId: result.elimination.civId,
+        eliminatedBy: result.elimination.eliminatedBy,
+      },
     });
   } else if (
     previousOwnerBefore?.nearDefeat !== true
     && previousOwnerAfter?.nearDefeat === true
   ) {
-    bus.emit('civ:near-defeat', { civId: previousOwnerId });
+    events.push({ type: 'civ:near-defeat', data: { civId: previousOwnerId } });
   }
 
   const capturingCivBefore = before.civilizations[newOwnerId];
@@ -149,8 +160,9 @@ export function emitMajorCityCaptureEvents(
     && capturingCivAfter?.nearDefeat !== true
     && (capturingCivAfter?.cities.length ?? 0) > 1
   ) {
-    bus.emit('civ:recovered-from-near-defeat', { civId: newOwnerId });
+    events.push({ type: 'civ:recovered-from-near-defeat', data: { civId: newOwnerId } });
   }
+  return events;
 }
 
 export interface PendingMajorCityCapture {
@@ -181,12 +193,15 @@ export type MajorCityAssaultFailureReason =
    * occupation entry point uniformly for every caller (player, AI, Seize). */
   | 'already-captured-city-this-turn';
 
-export type BeginMajorCityAssaultResult = Result<{ state: GameState; pending: PendingMajorCityCapture }, MajorCityAssaultFailureReason, { state: GameState; attackerHpLost?: number }>;
+export type BeginMajorCityAssaultResult = Result<
+  { state: GameState; pending: PendingMajorCityCapture; events: readonly PendingEvent[] },
+  MajorCityAssaultFailureReason,
+  { state: GameState; attackerHpLost?: number; events: readonly PendingEvent[] }
+>;
 
 export interface BeginMajorCityAssaultOptions {
   actor: 'player' | 'ai';
   civId: string;
-  bus?: EventBus;
   precedingCombat?: CombatResult;
   attackerMultiplier?: number;
   movementPort?: MovementCommandPort;
@@ -218,7 +233,7 @@ function assaultFailure(
   state: GameState,
   reason: MajorCityAssaultFailureReason,
 ): BeginMajorCityAssaultResult {
-  return { ok: false, state, reason };
+  return { ok: false, state, reason, events: [] };
 }
 
 /**
@@ -293,6 +308,7 @@ export function beginMajorCityAssault(
   }
 
   let nextState = state;
+  let events: readonly PendingEvent[] = [];
   if (options.precedingCombat) {
     const combat = options.precedingCombat;
     const validAdvance = combat.attackerId === attackerId
@@ -318,17 +334,20 @@ export function beginMajorCityAssault(
           hasActed: true,
           hasCapturedCityThisTurn: true,
         });
-    options.bus?.emit('unit:move', {
-      unitId: attackerId,
-      from,
-      to,
-      path: [from, to],
-      presentationByViewer: buildMovePresentationByViewer(
-        state,
-        attacker,
-        [from, to],
-      ),
-    });
+    events = [{
+      type: 'unit:move',
+      data: {
+        unitId: attackerId,
+        from,
+        to,
+        path: [from, to],
+        presentationByViewer: buildMovePresentationByViewer(
+          state,
+          attacker,
+          [from, to],
+        ),
+      },
+    }];
   } else {
     // #1807: the one action-points gate — an unspent same-turn Seize grant admits the
     // direct assault exactly as it admits the unit attack and the bombardment.
@@ -410,6 +429,7 @@ export function beginMajorCityAssault(
           state: nextState,
           reason: 'repelled-by-city-defense',
           attackerHpLost: attacker.health - requireIndex(nextState.units, attackerId).health,
+          events: [],
         };
       }
     }
@@ -424,7 +444,7 @@ export function beginMajorCityAssault(
     if (!movement.ok) {
       return assaultFailure(state, 'illegal-movement');
     }
-    publish(options.bus, movement.events);
+    events = movement.events;
     nextState = movement.state;
     nextState = withUnit(nextState, {
           ...requireIndex(nextState.units, attackerId),
@@ -445,6 +465,7 @@ export function beginMajorCityAssault(
       occupiedPopulation: Math.max(1, Math.floor((Number.isFinite(city.population) ? Math.max(0, city.population) : 1) / 2)),
       razeGold: computeRazeGold(city),
     },
+    events,
   };
 }
 
@@ -461,16 +482,21 @@ function buildCaptureResult(
   territoryResult: TerritoryRecalculationResult,
   outcome: MajorCityCaptureResult['outcome'],
   goldAwarded: number,
+  priorEvents: readonly PendingEvent[],
   capturedCityId?: string,
   elimination?: MajorCityCaptureResult['elimination'],
-  bus?: EventBus,
 ): MajorCityCaptureResult {
   let postWorkState = capturedCityId
     ? normalizeCityWorkAfterTerritoryChange(territoryResult.state, capturedCityId).state
     : territoryResult.state;
-  if (capturedCityId && bus && outcome === 'occupied') {
-    postWorkState = published(bus, handleCityLeftCiv(postWorkState, capturedCityId));
-    postWorkState = published(bus, handleCityLeftForEventChains(postWorkState, capturedCityId));
+  const events: PendingEvent[] = [...priorEvents];
+  if (capturedCityId && outcome === 'occupied') {
+    const afterCrises = handleCityLeftCiv(postWorkState, capturedCityId);
+    postWorkState = afterCrises.state;
+    events.push(...afterCrises.events);
+    const afterEventChains = handleCityLeftForEventChains(postWorkState, capturedCityId);
+    postWorkState = afterEventChains.state;
+    events.push(...afterEventChains.events);
   }
   postWorkState = cancelInvalidNetworkPlans(postWorkState).state;
   return {
@@ -482,6 +508,7 @@ function buildCaptureResult(
       postWorkState,
       territoryResult.resolutions,
     ),
+    events,
     elimination,
   };
 }
@@ -491,7 +518,7 @@ function buildUnchangedCaptureResult(
   outcome: MajorCityCaptureResult['outcome'],
   goldAwarded: number,
 ): MajorCityCaptureResult {
-  return { state, outcome, goldAwarded, territoryEvents: [] };
+  return { state, outcome, goldAwarded, territoryEvents: [], events: [] };
 }
 
 /**
@@ -580,7 +607,6 @@ export function resolveMajorCityCapture(
   newOwnerId: string,
   disposition: MajorCityCaptureDisposition,
   turn: number,
-  bus?: EventBus,
 ): MajorCityCaptureResult {
   const city = state.cities[cityId];
   if (!city) {
@@ -633,9 +659,9 @@ export function resolveMajorCityCapture(
       territoryResult,
       'occupied',
       0,
+      [],
       cityId,
       elimination?.kind === 'eliminated' ? elimination : undefined,
-      bus,
     );
   }
 
@@ -695,8 +721,8 @@ export function resolveMajorCityCapture(
     ).state;
     // Record earned capture facts while both combatants still participate;
     // elimination may conclude their war and remove operational war goals.
-    const withCapture = applyCaptureBookkeeping(afterAircraft, state, newOwnerId, previousOwnerId, cityId, city.name, turn, bus);
-    const liveness = reconcileCivilizationLiveness(state, withCapture, newOwnerId);
+    const withCapture = applyCaptureBookkeeping(afterAircraft, state, newOwnerId, previousOwnerId, cityId, city.name, turn);
+    const liveness = reconcileCivilizationLiveness(state, withCapture.state, newOwnerId);
     const elimination = liveness.transitions.find(transition =>
       transition.kind === 'eliminated' && transition.civId === previousOwnerId);
     const stateAfterWarGoals = liveness.state;
@@ -710,6 +736,7 @@ export function resolveMajorCityCapture(
       territoryResult,
       'occupied',
       0,
+      withCapture.events,
       cityId,
       elimination?.kind === 'eliminated' ? {
         civId: elimination.civId,
@@ -717,12 +744,12 @@ export function resolveMajorCityCapture(
         removedUnitIds: elimination.removedUnitIds,
         removedSpyIds: elimination.removedSpyIds,
       } : undefined,
-      bus,
     );
   }
 
   const goldAwarded = computeRazeGold(city);
-  const afterRemoval = removeDestroyedCity(state, cityId, bus);
+  const removed = removeDestroyedCity(state, cityId);
+  const afterRemoval = removed.state;
   const razedPreviousOwner = afterRemoval.civilizations[previousOwnerId];
   const razingCiv = afterRemoval.civilizations[newOwnerId] ?? capturingCiv;
   const nextCivilizations = {
@@ -749,8 +776,8 @@ export function resolveMajorCityCapture(
     ...afterRemoval,
     civilizations: nextCivilizations,
   };
-  const withCapture = applyCaptureBookkeeping(nextState, state, newOwnerId, previousOwnerId, cityId, city.name, turn, bus);
-  const liveness = reconcileCivilizationLiveness(state, withCapture, newOwnerId);
+  const withCapture = applyCaptureBookkeeping(nextState, state, newOwnerId, previousOwnerId, cityId, city.name, turn);
+  const liveness = reconcileCivilizationLiveness(state, withCapture.state, newOwnerId);
   const elimination = liveness.transitions.find(transition =>
     transition.kind === 'eliminated' && transition.civId === previousOwnerId);
   const stateAfterWarGoals = liveness.state;
@@ -764,6 +791,7 @@ export function resolveMajorCityCapture(
     territoryResult,
     'razed',
     goldAwarded,
+    [...removed.events, ...withCapture.events],
     cityId,
     elimination?.kind === 'eliminated' ? {
       civId: elimination.civId,
@@ -771,7 +799,6 @@ export function resolveMajorCityCapture(
       removedUnitIds: elimination.removedUnitIds,
       removedSpyIds: elimination.removedSpyIds,
     } : undefined,
-    bus,
   );
 }
 

@@ -1,6 +1,6 @@
-import { published } from '@/kernel/event-bus';
+import { publish, published } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
-import { emitCivilizationLivenessTransitions, reconcileCivilizationLiveness } from '@/systems/civilization-elimination-system';
+import { civilizationLivenessTransitionEvents, reconcileCivilizationLiveness } from '@/systems/civilization-elimination-system';
 import { tickOccupiedCities } from '@/domain/cities';
 import { applyCrisisResponses } from '@/engine/ai/ai-crisis-response';
 import { resolveWorldPressureFlags } from '@/domain/civs';
@@ -20,7 +20,7 @@ function runPreCivReconciliation(state: GameState, context: RoundPhaseContext): 
   let newState = state;
   const { bus } = context;
   const liveness = reconcileCivilizationLiveness(newState, newState);
-  emitCivilizationLivenessTransitions(liveness, bus);
+  publish(bus, civilizationLivenessTransitionEvents(liveness));
   newState = liveness.state;
   // AI civ turns run later via the AI round scheduler, so responses recorded
   // here (quarantine/fund-remedy) shape the same round's plans (#529 MR3 Task 3.2).

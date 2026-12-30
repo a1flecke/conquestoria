@@ -1,5 +1,5 @@
 import { processPreparedAITurn } from '@/engine/ai/basic-ai';
-import type { EventBus } from '@/kernel/event-bus';
+import { publish, type EventBus } from '@/kernel/event-bus';
 import { createEmptyMajorCivPlanPortfolio, getCivilizationLiveness } from '@/domain/civs';
 import { normalizeOpponentAIState } from '@/engine/ai/opponent-ai-state';
 import type { GameState } from '@/core/types';
@@ -20,7 +20,7 @@ import type { AIDecisionTrace } from './ai-decision-trace';
 import { processAIGeneralCommand } from './ai-general-command';
 import { plannedSeizeAttack, processSeizedUnitActions } from './ai-major-turn';
 import {
-  emitCivilizationLivenessTransitions,
+  civilizationLivenessTransitionEvents,
   reconcileCivilizationLiveness,
 } from '@/systems/civilization-elimination-system';
 
@@ -240,7 +240,7 @@ function processNonHumanMajorRoundInner(
   options: ProcessNonHumanRoundOptions = {},
 ): ProcessNonHumanRoundResult {
   let liveness = reconcileCivilizationLiveness(state, state);
-  emitCivilizationLivenessTransitions(liveness, bus);
+  publish(bus, civilizationLivenessTransitionEvents(liveness));
   let working = normalizeOpponentAIState(liveness.state);
   if (working.opponentAI!.lastProcessedRound === working.turn) {
     return { state: working, traces: [], planningErrors: [] };
@@ -327,7 +327,7 @@ function processNonHumanMajorRoundInner(
     // nothing.
     working = processSeizedUnitActions(working, revalidated, bus);
     liveness = reconcileCivilizationLiveness(working, working);
-    emitCivilizationLivenessTransitions(liveness, bus);
+    publish(bus, civilizationLivenessTransitionEvents(liveness));
     working = normalizeOpponentAIState(liveness.state);
     if (!getCivilizationLiveness(working, civId).living) continue;
     const executedPortfolio = working.opponentAI!.majorCivs[civId]

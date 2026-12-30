@@ -315,7 +315,7 @@ describe('war goal system (#988)', () => {
       const state = makeWarGoalFixture(bus);
       const targetCityId = fixtureValue(state.civilizations['defender']).cities[0];
       let next = declareWarGoal(state, 'attacker', 'defender', 'conquer_city', targetCityId, state.turn);
-      const result = resolveMajorCityCapture(next, fixtureValue(targetCityId), 'attacker', 'occupy', next.turn, bus);
+      const result = resolveMajorCityCapture(next, fixtureValue(targetCityId), 'attacker', 'occupy', next.turn);
       next = result.state;
       expect(fixtureValue(next.civilizations['attacker']).diplomacy.warGoals?.['defender']?.citiesCapturedFromOpponent).toBe(1);
       expect(getWarGoalStatus(next, 'attacker', 'defender')).toBe('satisfied');
@@ -339,8 +339,8 @@ describe('war goal system (#988)', () => {
       const targetCityId = fixtureValue(state.civilizations['defender']).cities[0];
       const secondCityId = fixtureValue(state.civilizations['defender']).cities[1];
       let next = declareWarGoal(state, 'attacker', 'defender', 'conquer_city', targetCityId, state.turn);
-      next = resolveMajorCityCapture(next, fixtureValue(secondCityId), 'attacker', 'occupy', next.turn, bus).state;
-      next = resolveMajorCityCapture(next, fixtureValue(targetCityId), 'attacker', 'occupy', next.turn, bus).state;
+      next = resolveMajorCityCapture(next, fixtureValue(secondCityId), 'attacker', 'occupy', next.turn).state;
+      next = resolveMajorCityCapture(next, fixtureValue(targetCityId), 'attacker', 'occupy', next.turn).state;
       expect(getWarGoalStatus(next, 'attacker', 'defender')).toBe('exceeded');
       expect(fixtureValue(next.civilizations['attacker']).diplomacy.warGoals?.['defender']?.overreachPenaltyApplied).toBe(true);
       expect(fixtureValue(next.civilizations['attacker']).diplomacy.treacheryScore).toBeGreaterThan(0);
@@ -352,7 +352,7 @@ describe('war goal system (#988)', () => {
       const targetCityId = fixtureValue(state.civilizations['defender']).cities[0];
       const secondCityId = fixtureValue(state.civilizations['defender']).cities[1];
       let next = declareWarGoal(state, 'attacker', 'defender', 'conquer_city', targetCityId, state.turn);
-      next = resolveMajorCityCapture(next, fixtureValue(secondCityId), 'attacker', 'raze', next.turn, bus).state;
+      next = resolveMajorCityCapture(next, fixtureValue(secondCityId), 'attacker', 'raze', next.turn).state;
       expect(fixtureValue(next.civilizations['attacker']).diplomacy.warGoals?.['defender']?.citiesCapturedFromOpponent).toBe(1);
     });
 
@@ -360,7 +360,7 @@ describe('war goal system (#988)', () => {
       const bus = new EventBus();
       const state = makeWarGoalFixture(bus);
       const targetCityId = fixtureValue(state.civilizations['defender']).cities[0];
-      const next = resolveMajorCityCapture(state, fixtureValue(targetCityId), 'attacker', 'occupy', state.turn, bus).state;
+      const next = resolveMajorCityCapture(state, fixtureValue(targetCityId), 'attacker', 'occupy', state.turn).state;
       expect(fixtureValue(next.civilizations['attacker']).diplomacy.warGoals).toBeUndefined();
     });
   });

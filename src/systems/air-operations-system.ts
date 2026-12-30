@@ -355,7 +355,7 @@ export function resolveAirStrike(
     const cityResult = predicting
       ? predictAirStrikeCityDamage(nextState, currentStriker, currentCity)
       : resolveAirStrikeCitySiege(nextState, currentStriker, currentCity, ownerCiv, getCityGarrisonUnit(nextState.units, currentCity) !== undefined);
-    nextState = applyCitySiegeOutcome(nextState, currentCity.id, cityResult);
+    nextState = applyCitySiegeOutcome(nextState, currentCity.id, cityResult).state;
     if (cityResult.hpLost > 0) {
       // #2336: aircraft, ships and guns share one per-turn cap, and any hit pauses city repair.
       nextState = withCity(nextState, { ...requireIndex(nextState.cities, currentCity.id), bombardment: recordBombardment(currentCity, state.turn, cityResult.hpLost) });

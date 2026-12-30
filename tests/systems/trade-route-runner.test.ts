@@ -2,7 +2,7 @@ import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { draftOf } from '@/kernel/immutability';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, published } from '@/kernel/event-bus';
 import { applyCitySiegeOutcome } from '@/systems/city-siege-system';
 import { advanceRouteRunners } from '@/systems/trade-route-runner';
 import { getTradeRouteQuote, getRouteOperatingStatus, settleTradeRouteForCiv } from '@/systems/trade-route-economy';
@@ -312,9 +312,9 @@ describe('#1502 MR05b — a lost endpoint ends the route honestly', () => {
     bus.on('trade:route-ended', event => events.push(event));
     expect(getRouteOperatingStatus(base, 'route-1').paying).toBe(true);
 
-    const state = applyCitySiegeOutcome(base, 'alpha-port', {
+    const state = published(bus, applyCitySiegeOutcome(base, 'alpha-port', {
       hpLost: 100, newHp: 0, outcome: 'destroyed', goldLost: 0,
-    }, bus);
+    }));
     expect(state.cities['alpha-port']).toBeUndefined();
     expect.soft(getRouteOperatingStatus(state, 'route-1')).toMatchObject({ paying: false, reason: 'endpoint-lost' });
     expect(state.units['trader-1']!.committedToRouteId).toBe('route-1');

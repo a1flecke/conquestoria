@@ -1,6 +1,5 @@
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { owned } from '../../helpers/owned-state';
-import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/engine/setup/game-state';
 import type { GameState } from '@/core/types';
 import { foundCityInState } from '@/systems/city-founding-system';
@@ -10,7 +9,7 @@ export function makeLivenessGame(): WorkingState {
   const settler = Object.values(state.units).find(unit =>
     unit.owner === 'player' && unit.type === 'settler');
   if (!settler) throw new Error('Fixture requires the initial player settler');
-  return workingStateOf(foundCityInState(state, settler.id, new EventBus()).state);
+  return workingStateOf(foundCityInState(state, settler.id).state);
 }
 
 export function withoutOwnedAssets(state: GameState, civId: string): WorkingState {

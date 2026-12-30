@@ -3,7 +3,7 @@ import { withoutEntry } from '@/kernel/record-entry';
 import { getCivilizationLiveness, getOwnedUnits, replaceMinorCiv, requireMajorCiv } from '@/domain/civs';
 import type { GameState, LegendaryWonderTacticalEffectState, MinorCivState } from '@/core/types';
 import type { DiplomacyState } from '@/core/types/diplomacy';
-import { publish, type EventBus, type PendingEvent } from '@/kernel/event-bus';
+import type { PendingEvent } from '@/kernel/event-bus';
 import { cancelInvalidNetworkPlans } from '@/domain/networks';
 import { recordDominationDefeat } from './domination-intel';
 import { recordParticipantEliminated } from '@/domain/diplomacy';
@@ -533,11 +533,4 @@ export function civilizationLivenessTransitionEvents(
     });
   }
   return events;
-}
-
-export function emitCivilizationLivenessTransitions(
-  result: CivilizationLivenessReconciliation,
-  bus: EventBus,
-): void {
-  publish(bus, civilizationLivenessTransitionEvents(result));
 }

@@ -1,6 +1,6 @@
 import type { Result } from '@/kernel/result';
 import { requireIndex } from '@/kernel/record-entry';
-import type { EventBus } from '@/kernel/event-bus';
+import { announced, type EventBus } from '@/kernel/event-bus';
 import { getCommercialPassagePermission } from '@/domain/diplomacy';
 import { hasDiscoveredCity, hasExploredCoord } from '@/domain/visibility';
 import { calculateCityBuildingMaintenance, getRushBuyQuote } from '@/systems/economy-system';
@@ -139,7 +139,7 @@ export function applyCapitalOffer(
     return { ok: false, reason: 'terms-changed', message: 'Terms changed. Review the current offer.' };
   }
   if (current.choice === 'Harbor' && replay.north) {
-    const purchase = rushBuyActiveProduction(state, viewer, replay.north, bus, { expectedOccurrence: current.occurrence });
+    const purchase = announced(bus, rushBuyActiveProduction(state, viewer, replay.north, { expectedOccurrence: current.occurrence }));
     return purchase.ok ? { ok: true, state: purchase.state }
       : { ok: false, reason: 'purchase-refused', message: purchase.message };
   }

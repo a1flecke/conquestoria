@@ -193,13 +193,12 @@ export function initializeScenario(options: AISimulationOptions): WorkingState {
   state.gameId = `simulation:${options.seed}`;
 
   let founded = workingStateOf(state);
-  const setupBus = new EventBus();
   for (const civId of Object.keys(founded.civilizations).sort()) {
     const settlerId = founded.civilizations[civId]!.units.find(
       unitId => founded.units[unitId]?.type === 'settler',
     );
     if (!settlerId) throw new Error(`${options.seed}: ${civId} has no starting settler`);
-    founded = workingStateOf(foundCityInState(founded, settlerId, setupBus).state);
+    founded = workingStateOf(foundCityInState(founded, settlerId).state);
   }
   return founded;
 }

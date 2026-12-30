@@ -303,7 +303,7 @@ describe('applyCitySiegeOutcome (#522)', () => {
 
     const next = applyCitySiegeOutcome(state, cityId, {
       hpLost: 10, newHp: 40, outcome: 'damaged', goldLost: 0,
-    });
+    }).state;
 
     expect(next.cities[cityId]!.hp).toBe(40);
     expect(fixtureValue(next.civilizations.player).cities).toContain(cityId);
@@ -316,7 +316,7 @@ describe('applyCitySiegeOutcome (#522)', () => {
 
     const next = applyCitySiegeOutcome(state, cityId, {
       hpLost: 4, newHp: 1, outcome: 'sacked', goldLost: 15,
-    });
+    }).state;
 
     expect(next.cities[cityId]!.hp).toBe(1);
     expect(fixtureValue(next.civilizations.player).gold).toBe(85);
@@ -330,7 +330,7 @@ describe('applyCitySiegeOutcome (#522)', () => {
 
     const next = applyCitySiegeOutcome(state, cityId, {
       hpLost: 4, newHp: 1, outcome: 'sacked', goldLost: 15,
-    });
+    }).state;
 
     expect(fixtureValue(next.civilizations.player).gold).toBe(0);
   });
@@ -340,7 +340,7 @@ describe('applyCitySiegeOutcome (#522)', () => {
 
     const next = applyCitySiegeOutcome(state, cityId, {
       hpLost: 5, newHp: 0, outcome: 'destroyed', goldLost: 0,
-    });
+    }).state;
 
     expect(next.cities[cityId]).toBeUndefined();
     expect(fixtureValue(next.civilizations.player).cities).not.toContain(cityId);
@@ -373,12 +373,12 @@ describe('applyCitySiegeOutcome (#522)', () => {
     });
     expect(siege.outcome).toBe('destroyed');
 
-    const next = applyCitySiegeOutcome(before, cityId, siege);
+    const next = applyCitySiegeOutcome(before, cityId, siege).state;
 
     expect(Object.values(next.autonomyByCiv?.player?.plans ?? {})).toEqual([fixtureValue(survivorPlan)]);
     expect(getAutonomyLoad(next, 'player').total).toBe(3);
     expect(getAutonomyLoad(before, 'player').total).toBe(6);
-    expect(applyCitySiegeOutcome(next, cityId, siege)).toBe(next);
+    expect(applyCitySiegeOutcome(next, cityId, siege).state).toBe(next);
   });
 
   it('is a no-op on a "blocked" outcome', () => {
@@ -387,7 +387,7 @@ describe('applyCitySiegeOutcome (#522)', () => {
 
     const next: GameState = applyCitySiegeOutcome(state, cityId, {
       hpLost: 0, newHp: before ?? 100, outcome: 'blocked', goldLost: 0,
-    });
+    }).state;
 
     expect(next).toBe(state);
   });

@@ -292,7 +292,7 @@ describe('outbreak resolver', () => {
     });
     expect(siege.outcome).toBe('destroyed');
 
-    const partial = applyCitySiegeOutcome(before, 'c1', siege, bus);
+    const partial = published(bus, applyCitySiegeOutcome(before, 'c1', siege));
 
     expect(partial.cities.c1).toBeUndefined();
     expect(partial.activeCrises?.[crisis.id]).toEqual({
@@ -305,10 +305,10 @@ describe('outbreak resolver', () => {
     });
     expect(resolutions).toEqual([]);
 
-    const last = applyCitySiegeOutcome(partial, 'c2', siege, bus);
+    const last = published(bus, applyCitySiegeOutcome(partial, 'c2', siege));
     expect(last.cities.c3).toBe(before.cities.c3);
     expect(last.activeCrises?.[crisis.id]).toBeUndefined();
-    expect(applyCitySiegeOutcome(last, 'c2', siege, bus)).toBe(last);
+    expect(published(bus, applyCitySiegeOutcome(last, 'c2', siege))).toBe(last);
     expect(resolutions).toEqual([{ crisisId: crisis.id, flavorId: 'plague', civId, outcome: 'abandoned' }]);
   });
 
