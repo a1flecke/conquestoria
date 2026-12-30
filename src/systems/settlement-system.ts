@@ -4,7 +4,7 @@ import type { GameState } from '@/core/types';
 import type { SettlementTerm } from '@/core/types/diplomacy';
 import { getCivilizationLiveness, getOwnedCityCount, isAtWar } from '@/domain/civs';
 import { getPendingWarResolutionRequestForPair, isDiplomaticRequestLive, removeWarResolutionRequestsForPair } from '@/systems/diplomacy-requests';
-import { makeMajorPeace, rejectDiplomaticRequest } from '@/systems/diplomacy-system';
+import { makeMajorPeace, type DiplomaticRequestResult } from '@/systems/diplomacy-system';
 import { getVassalageEligibility } from '@/systems/diplomacy-vassal-rules';
 import { commitVassalageAgreement, releaseVassal } from '@/systems/diplomacy-vassalage';
 import { transferCapturedCityOwnership } from '@/systems/city-capture-system';
@@ -317,22 +317,24 @@ export function proposeSettlement(
   };
 }
 
-/** Human acceptance path for a queued settlement offer, mirroring `acceptDiplomaticRequest`'s peace branch. */
+/** Accept a live offer. Only the separate decline command can turn a refusal into a diplomatic rejection. */
 export function acceptSettlementOffer(
   state: GameState,
   actingCivId: string,
   requestId: string,
-): CommandOutcome<GameState> {
+): DiplomaticRequestResult {
   const request = (state.pendingDiplomacyRequests ?? []).find(candidate => candidate.id === requestId);
-  if (!request || request.type !== 'settlement' || request.toCivId !== actingCivId) return { state, events: [] };
-  if (!isDiplomaticRequestLive(state, request)) return { state, events: [] };
+  if (!request || request.type !== 'settlement' || request.toCivId !== actingCivId) {
+    return { ok: false, state, reason: 'request-not-found', events: [] };
+  }
+  if (!isDiplomaticRequestLive(state, request)) {
+    return { ok: false, state, reason: 'request-no-longer-valid', events: [] };
+  }
 
   const settled = executeSettlement(state, request.fromCivId, request.toCivId, request.terms ?? [], state.turn);
-  if (settled.state === state) {
-    const rejected = rejectDiplomaticRequest(state, actingCivId, requestId, true);
-    return { state: rejected.state, events: [...settled.events, ...rejected.events] };
-  }
+  if (settled.state === state) return { ok: false, state, reason: 'request-no-longer-valid', events: [] };
   return {
+    ok: true,
     state: cancelInvalidNetworkPlans(
       removeWarResolutionRequestsForPair(settled.state, request.fromCivId, request.toCivId),
     ).state,

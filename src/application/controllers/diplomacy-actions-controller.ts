@@ -446,11 +446,13 @@ export function createDiplomacyActionsController(deps: DiplomacyActionsControlle
 
   function handleAcceptSettlementOffer(requestId: string): void {
     const before = deps.session.getState();
-    const after = published(deps.bus, acceptSettlementOffer(before, before.currentPlayer, requestId));
-    deps.session.commit(after);
-    emitMinorCivLeagueNotices(before, after, deps.bus);
+    const result = acceptSettlementOffer(before, before.currentPlayer, requestId);
+    if (!result.ok) return;
+    deps.session.commit(result.state);
+    publish(deps.bus, result.events);
+    emitMinorCivLeagueNotices(before, result.state, deps.bus);
     deps.openDiplomacyPanel();
-    deps.showNotification(after === before ? 'This offer is no longer available.' : 'Settlement accepted.', after === before ? 'warning' : 'success');
+    deps.showNotification('Settlement accepted.', 'success');
   }
 
   function handleRejectSettlementOffer(requestId: string): void {
