@@ -21,11 +21,14 @@ import { normalizeLoadedState } from '@/engine/persistence/save-state-normalizat
 import { validateCanonicalGameState } from '@/engine/persistence/validate-canonical-state';
 import { getAvailableTechs } from '@/domain/research/tech.queries';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
-import { sanitizeResearchQueue, startResearch } from '@/domain/research/research.commands';
 import { getQueueableProductionForCity } from '@/domain/cities/queueable-production.queries';
-import { enqueueCityProduction } from '@/domain/cities/production-queue.commands';
-import { executeUnitMove } from '@/domain/units/movement.commands';
-import { fortifyUnitInState } from '@/systems/unit-lifecycle-system';
+import {
+  createMoveUnitCommand,
+  createSelectTechCommand,
+  createSetCityProductionCommand,
+  createUnitActionCommand,
+  dispatchCommand,
+} from '@/engine/commands';
 import { simTimeout } from '../helpers/sim-timeout';
 
 /**
@@ -463,51 +466,72 @@ function executePendingWorkItem(
   item: PendingTurnWork,
   bus: EventBus,
 ): { readonly state: GameState; readonly accepted: boolean } {
+  const expectedRevision = {
+    turn: state.turn,
+    commandSequence: state.commandSequence ?? 0,
+  };
+  const actor = { kind: 'human' as const, civId: item.civId };
+
   switch (item.kind) {
     case 'research': {
-      const civ = state.civilizations[item.civId];
-      if (!civ || civ.isEliminated) return { state, accepted: false };
-      const available = getAvailableTechs(civ.techState);
-      if (!available.some(t => t.id === item.techId)) return { state, accepted: false };
-      const nextTech = startResearch(civ.techState, item.techId);
-      const sanitizedQueue = sanitizeResearchQueue(nextTech.completed, nextTech.currentResearch, nextTech.researchQueue);
-      const nextState: GameState = advanceSequence({
-        ...state,
-        civilizations: {
-          ...state.civilizations,
-          [item.civId]: {
-            ...civ,
-            techState: { ...nextTech, researchQueue: sanitizedQueue },
-          },
-        },
-      });
-      return { state: nextState, accepted: true };
+      const dispatched = dispatchCommand(
+        state,
+        createSelectTechCommand({
+          actor,
+          expectedRevision,
+          edit: { kind: 'enqueue', techId: item.techId },
+        }),
+      );
+      if (!dispatched.ok) return { state, accepted: false };
+      publish(bus, dispatched.events);
+      return { state: dispatched.state, accepted: true };
     }
     case 'city-production': {
       const city = state.cities[item.cityId];
       if (!city || city.owner !== item.civId || city.productionQueue.length > 0) return { state, accepted: false };
-      const res = enqueueCityProduction(state, item.cityId, item.itemId);
-      if (!res.ok) return { state, accepted: false };
-      return { state: advanceSequence(res.state), accepted: true };
+      const dispatched = dispatchCommand(
+        state,
+        createSetCityProductionCommand({
+          actor,
+          expectedRevision,
+          cityId: item.cityId,
+          edit: { kind: 'enqueue', itemId: item.itemId },
+        }),
+      );
+      if (!dispatched.ok) return { state, accepted: false };
+      publish(bus, dispatched.events);
+      return { state: dispatched.state, accepted: true };
     }
     case 'unit-move': {
-      const unit = state.units[item.unitId];
-      if (!unit || unit.owner !== item.civId || unit.hasActed) return { state, accepted: false };
-      const res = executeUnitMove(state, item.unitId, item.to, {
-        actor: 'player',
-        civId: item.civId,
-      });
-      if (!res.ok) return { state, accepted: false };
-      publish(bus, res.events);
-      return { state: advanceSequence(res.state), accepted: true };
+      const dispatched = dispatchCommand(
+        state,
+        createMoveUnitCommand({
+          actor,
+          expectedRevision,
+          unitId: item.unitId,
+          to: item.to,
+        }),
+      );
+      if (!dispatched.ok) return { state, accepted: false };
+      publish(bus, dispatched.events);
+      return { state: dispatched.state, accepted: true };
     }
     case 'unit-fortify': {
       const unit = state.units[item.unitId];
       if (!unit || unit.owner !== item.civId || unit.hasActed || unit.isFortified) {
         return { state, accepted: false };
       }
-      const fortified = fortifyUnitInState(state, item.civId, item.unitId);
-      return { state: advanceSequence(fortified), accepted: true };
+      const dispatched = dispatchCommand(
+        state,
+        createUnitActionCommand({
+          actor,
+          expectedRevision,
+          action: { kind: 'fortify', unitId: item.unitId, fortified: true },
+        }),
+      );
+      if (!dispatched.ok) return { state, accepted: false };
+      publish(bus, dispatched.events);
+      return { state: dispatched.state, accepted: true };
     }
     case 'rng-decision-step': {
       const drawn = drawFromSimulationRngState(state, {
