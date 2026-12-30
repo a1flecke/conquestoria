@@ -8,7 +8,7 @@ import { processTurn } from '@/engine/turn/turn-manager';
 import { calculateProjectedCityYields } from '@/domain/cities/city-output.queries';
 import { foundCity } from '@/domain/cities/city-founding.commands';
 import { hexKey } from '@/kernel/hex-utils';
-import { calculateCivResearchOutput } from '@/systems/research-output-system';
+import { calculateCivResearchOutput } from '@/domain/economy/research-output.queries';
 import { simulateResearchQueueTiming } from '@/domain/cities/research-queue.queries';
 import { owned } from '../helpers/owned-state';
 

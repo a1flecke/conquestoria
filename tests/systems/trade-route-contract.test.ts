@@ -10,8 +10,8 @@ import {
   getTradeRouteAssignmentReadiness,
   getTradeRouteEligibility,
   establishTradeRoute,
-} from '@/systems/trade-route-contract';
-import { getRouteModeId } from '@/systems/trade-route-modes';
+} from '@/domain/economy/trade-route-contract.queries';
+import { getRouteModeId } from '@/domain/economy/trade-route-modes.queries';
 import { owned } from '../helpers/owned-state';
 import { completeCivs } from '../helpers/complete-civs';
 
@@ -206,7 +206,7 @@ describe('trade-route contract — every gate fails on its own', () => {
   });
 
   it('refuses an embarked trade unit with unit-unavailable and offers no origins', async () => {
-    const { getEligibleTradeOrigins } = await import('@/systems/trade-route-contract');
+    const { getEligibleTradeOrigins } = await import('@/domain/economy/trade-route-contract.queries');
     const embarked = makeState();
     owned(embarked.units, 'trader-1').transportId = 'ship-1';
 

@@ -18,7 +18,7 @@ import {
   type TradeGoodDefinition,
 } from '@/domain/resources';
 import { getTradeCargoCapacity } from '@/domain/roster';
-import { LUXURY_SERVICE_GRACE_TURNS, isLuxuryCovered, isLuxuryServiceGood } from './luxury-service-system';
+import { LUXURY_SERVICE_GRACE_TURNS, isLuxuryCovered, isLuxuryServiceGood } from './luxury-service.commands';
 
 export function getRouteCargoCapacity(unitType: UnitType): number {
   return getTradeCargoCapacity(unitType);

@@ -32,14 +32,14 @@ import type {
 } from '@/core/types/council';
 import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
 import { resolveCivDefinition } from '@/domain/civs';
-import { getBlockadedCityIds } from '@/systems/blockade-system';
+import { getBlockadedCityIds } from '@/domain/economy';
 import { CONSTRAINT_KIND_ORDER, STRATEGIC_CONSTRAINT_PRESENTATION } from '@/systems/strategic-constraint-presentation';
 import { calculateProjectedCityYields, isCityProductionLocked, needsResearchChoice } from '@/domain/cities';
 import { hasMetCivilization } from '@/domain/visibility';
 import { projectDominationProgressForViewer } from '@/systems/domination-presentation';
 import { projectLegacyVictoryHubForViewer } from '@/systems/legacy-victory-presentation';
 import type { LegacyPathId } from '@/core/types/legacy-victory';
-import { getEconomyStatusForCiv } from '@/systems/economy-system';
+import { getEconomyStatusForCiv } from '@/domain/economy';
 import { getTopUnrestPressureCauses, getUnrestPressureBreakdown } from '@/systems/faction-pressure';
 import { getRivalriesForViewer } from '@/domain/diplomacy';
 import { unitParticipatesInLandSupply } from '@/systems/supply-participation';

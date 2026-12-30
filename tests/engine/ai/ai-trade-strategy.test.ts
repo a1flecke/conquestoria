@@ -7,7 +7,7 @@ import {
   getAITradeRouteDemand,
   getAITradeSuppliers,
 } from '@/engine/ai/ai-trade-strategy';
-import { refreshMarketOffers, setCommerceResourcePolicy } from '@/systems/resource-market-offers';
+import { refreshMarketOffers, setCommerceResourcePolicy } from '@/domain/economy/resource-market-offers.commands';
 import { resourceGoodId } from '@/domain/resources/trade-goods.catalog';
 import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 import { completeCivs } from '../../helpers/complete-civs';

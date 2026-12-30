@@ -2,7 +2,7 @@ import type { WorkingState } from '@/core/working-state';
 import { describe, expect, it } from 'vitest';
 import { migrateRetiredMarketAccess } from '@/engine/persistence/migrations/steps/retired-market-access';
 import type { City, Civilization, GameState, TradeRoute } from '@/core/types';
-import { completeRouteLeg } from '@/systems/trade-route-runner';
+import { completeRouteLeg } from '@/domain/economy/trade-route-runner.turn';
 import {
   LUXURY_SERVICE_CAP_MULTIPLIER,
   LUXURY_SERVICE_GRACE_TURNS,
@@ -13,9 +13,9 @@ import {
   getSupplierServiceContracts,
   grantLuxuryCoverage,
   isLuxuryCovered,
-} from '@/systems/luxury-service-system';
+} from '@/domain/economy/luxury-service.commands';
 import { getCivAvailableResources, getCivHappinessFromResources } from '@/domain/resources/resource-access.queries';
-import { quoteMarketLoad, refreshMarketOffers } from '@/systems/resource-market-offers';
+import { quoteMarketLoad, refreshMarketOffers } from '@/domain/economy/resource-market-offers.commands';
 import { getCityWorkedResourceEffects } from '@/domain/cities/city-yields.queries';
 import { resourceGoodId } from '@/domain/resources/trade-goods.catalog';
 import { completeCivs } from '../helpers/complete-civs';

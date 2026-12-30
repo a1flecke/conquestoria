@@ -4,13 +4,13 @@ import { owned } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
 import type { City, Civilization, GameState, TradeRoute } from '@/core/types';
 import { type TradeGoodDefinition, validateTradeGoodDefinitions } from '@/domain/resources/trade-goods.catalog';
-import { applyRouteControl } from '@/systems/trade-route-lifecycle';
-import { completeRouteLeg } from '@/systems/trade-route-runner';
+import { applyRouteControl } from '@/domain/economy/trade-route-lifecycle.commands';
+import { completeRouteLeg } from '@/domain/economy/trade-route-runner.turn';
 import { getIncomingQuantity, getReserveBalance } from '@/domain/resources/reserve-ledger.queries';
-import { deliverRouteManifest } from '@/systems/resource-shipment-system';
+import { deliverRouteManifest } from '@/domain/economy/resource-shipment.commands';
 import { removeUnits } from '@/domain/units/unit-removal.commands';
-import { settleTradeRouteForCiv } from '@/systems/trade-route-economy';
-import { getMarketOffersForBuyer, quoteMarketLoad, refreshMarketOffers } from '@/systems/resource-market-offers';
+import { settleTradeRouteForCiv } from '@/domain/economy/trade-route-economy.queries';
+import { getMarketOffersForBuyer, quoteMarketLoad, refreshMarketOffers } from '@/domain/economy/resource-market-offers.commands';
 import { completeCivs } from '../helpers/complete-civs';
 
 /**

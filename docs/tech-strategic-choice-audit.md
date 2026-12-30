@@ -243,7 +243,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `professional-army` | 5 | military | KEEP | 3 | era-only | - | systems/combat-system |
 | `guilds` | 5 | economy | KEEP | 3 | unlock+effect-valued | +1 gold per active trade route | - |
 | `colonial-trade` | 5 | economy | KEEP | 3 | unlock+effect-valued | Trade routes to foreign civs yield +2 gold | - |
-| `scientific-method` | 5 | science | KEEP | 2 | unlock+effect-valued | +1 science per library empire-wide | systems/trade-route-modes |
+| `scientific-method` | 5 | science | KEEP | 2 | unlock+effect-valued | +1 science per library empire-wide | domain/economy/trade-route-modes.queries |
 | `optics` | 5 | science | KEEP | 3 | effect-valued | vision +1 (all units; always; none) | - |
 | `civic-humanism` | 5 | civics | KEEP | 2 | effect-valued | +1 gold per forum or courthouse | - |
 | `constitutional-law` | 5 | civics | KEEP | 3 | era-only | - | systems/faction-pressure, systems/unrest-guidance |
@@ -272,7 +272,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `rifle-tactics` | 6 | military | KEEP | 3 | unlock-valued | - | - |
 | `grenade-warfare` | 6 | military | KEEP | 3 | unlock-valued | - | - |
 | `joint-stock-companies` | 6 | economy | KEEP | 3 | unlock-valued | - | - |
-| `mercantilism` | 6 | economy | KEEP | 2 | unlock+effect-valued | +1 gold per distinct peacetime trade-route partner civilization | systems/trade-route-economy |
+| `mercantilism` | 6 | economy | KEEP | 2 | unlock+effect-valued | +1 gold per distinct peacetime trade-route partner civilization | domain/economy/trade-route-economy.queries |
 | `natural-history` | 6 | science | KEEP | 3 | unlock+effect-valued | +2 science per natural wonder in empire territory | - |
 | `hydraulics` | 6 | science | KEEP | 2 | effect-valued | +2 production in river cities | - |
 | `separation-of-powers` | 6 | civics | KEEP | 3 | effect-valued | -10% upkeep in cities with 6 or more constructions | systems/faction-relief, systems/governance-capacity |
@@ -471,7 +471,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `gene-therapy` | 12 | medicine | KEEP | 3 | unlock-valued | - | domain/cities/tech-completion.commands, systems/unit-production-completion |
 | `telemedicine` | 12 | medicine | KEEP | 3 | unlock+effect-valued | healing +1 (all units; always; withinRangeOfFriendlyCity3) | - |
 | `autonomous-shipping` | 12 | maritime | KEEP | 3 | unlock+effect-valued | +1 gold per active trade route | - |
-| `deep-ocean-research` | 12 | maritime | KEEP | 3 | era-only | - | systems/trade-route-economy |
+| `deep-ocean-research` | 12 | maritime | KEEP | 3 | era-only | - | domain/economy/trade-route-economy.queries |
 | `nanomaterials` | 12 | metallurgy | KEEP | 2 | effect-valued | combatStrength +3 (all units; always; none) | - |
 | `3d-printing` | 12 | metallurgy | KEEP | 3 | era-only | - | domain/cities/production-completion.queries |
 | `smart-cities` | 12 | construction | KEEP | 2 | unlock+effect-valued | +2 production and +1 science with a factory and semiconductor fab | - |

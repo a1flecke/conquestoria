@@ -3,7 +3,7 @@
  * (#787 phase 7). Moved verbatim from `main.ts`.
  */
 import type { PresentationRegistrar } from '@/application/presentation/register-all';
-import { getEffectiveGoldPerTurn, getRouteTechGoldBonus } from '@/systems/trade-route-economy';
+import { getEffectiveGoldPerTurn, getRouteTechGoldBonus } from '@/domain/economy';
 
 export const registerTradePresentation: PresentationRegistrar = (bus, ctx) => {
   const unsubscribers = [

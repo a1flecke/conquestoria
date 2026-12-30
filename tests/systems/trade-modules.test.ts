@@ -1,11 +1,11 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import * as marketplace from '@/systems/marketplace-system';
+import * as marketplace from '@/domain/economy/marketplace.queries';
 import * as resources from '@/domain/resources/resource-definitions.catalog';
-import * as caravan from '@/systems/trade-caravan-system';
-import * as economy from '@/systems/trade-route-economy';
-import * as lifecycle from '@/systems/trade-route-lifecycle';
+import * as caravan from '@/domain/economy/trade-caravan.commands';
+import * as economy from '@/domain/economy/trade-route-economy.queries';
+import * as lifecycle from '@/domain/economy/trade-route-lifecycle.commands';
 
 /**
  * #1249: trade-system.ts (504 lines, 24 exports, fan-in 22) was split by responsibility and deleted —

@@ -29,7 +29,7 @@ import { enqueueCityProduction } from '@/domain/cities/production-queue.commands
 import { MAX_CITY_QUEUE_ITEMS } from '@/domain/cities/production-queue.queries';
 import { BUILDINGS } from '@/domain/production/buildings.catalog';
 import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
-import { getRushBuyQuote } from '@/systems/economy-system';
+import { getRushBuyQuote } from '@/domain/economy/economy.queries';
 import { rushBuyActiveProduction } from '@/systems/rush-buy-system';
 import { applyUnitUpgradeToState, evaluateUnitUpgrade } from '@/systems/unit-upgrade-system';
 import { GOVERNANCE_POLICY_DEFINITIONS } from '@/systems/governance-policy-definitions';

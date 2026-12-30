@@ -34,15 +34,15 @@ import { BUILDINGS, getCityMaterialProjection, getTrainableUnit, type MaterialFu
 import { isSpyUnitType, UNIT_DEFINITIONS } from '@/domain/roster';
 import { resolveCivilizationEra, TECH_TREE } from '@/domain/research';
 import { getLegendaryWonderCityYieldBonus, getLegendaryWonderCivYieldBonus } from '@/domain/wonders';
-import { processTradeRouteIncome } from './trade-route-economy';
+import { processTradeRouteIncome } from './trade-route-economy.queries';
 import { getMajorCiv, isAtWar, resolveCivDefinition, withMajorCiv } from '@/domain/civs';
 
 import { getCivHappinessFromResources } from '@/domain/resources';
 import { getCitiesConnectedToCapital, getOwnedRoadTileCount } from '@/domain/units';
 import { oncePerSize } from '@/kernel/memoize';
-import { getCityLevyGoldBonus, getClaimedTrophyGoldPerTurn, getReligionTithesGold } from './economy-gold-sources';
+import { getCityLevyGoldBonus, getClaimedTrophyGoldPerTurn, getReligionTithesGold } from './gold-sources.queries';
 
-export { CITY_LEVY_GOLD_BONUS, getCityLevyGoldBonus, getClaimedTrophyGoldPerTurn, getReligionTithesGold, TITHES_CAP } from './economy-gold-sources';
+export { CITY_LEVY_GOLD_BONUS, getCityLevyGoldBonus, getClaimedTrophyGoldPerTurn, getReligionTithesGold, TITHES_CAP } from './gold-sources.queries';
 
 /**
  * #1508 MR11: settle one market payment atomically. Every debit is checked against the current

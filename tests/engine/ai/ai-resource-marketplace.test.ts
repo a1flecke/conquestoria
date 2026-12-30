@@ -5,7 +5,7 @@ import { createNewGame } from '@/engine/setup/game-state';
 import { foundCity } from '@/domain/cities/city-founding.commands';
 import { hexKey } from '@/kernel/hex-utils';
 import { getAIProcurementTerms, processAIResourceMarketplace } from '@/engine/ai/ai-resource-marketplace';
-import { refreshMarketOffers, setCommerceResourcePolicy } from '@/systems/resource-market-offers';
+import { refreshMarketOffers, setCommerceResourcePolicy } from '@/domain/economy/resource-market-offers.commands';
 import { resourceGoodId } from '@/domain/resources/trade-goods.catalog';
 import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 

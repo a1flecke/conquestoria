@@ -1,7 +1,7 @@
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
-import { calculateCivEconomy } from '@/systems/economy-system';
+import { calculateCivEconomy } from '@/domain/economy/economy.queries';
 import { donateToContest } from '@/systems/grand-contest-actions';
 import { getGrandContestPrizeStrength } from '@/domain/cities/grand-contest-prizes.queries';
 import { computeContestWealth } from '@/systems/grand-contest-scoring';

@@ -21,7 +21,7 @@ import * as killChain from '@/engine/ai/ai-kill-chain';
 import * as legality from '@/domain/units/movement-legality.queries';
 import * as fogOfWar from '@/domain/visibility/sight.commands';
 import * as resourceSystem from '@/domain/cities/city-yields.queries';
-import * as economySystem from '@/systems/economy-system';
+import * as economySystem from '@/domain/economy/economy.queries';
 import * as roadNetwork from '@/domain/units/road-network.queries';
 
 export interface PerfCounts {

@@ -9,8 +9,8 @@ import {
   resourceGoodId,
 } from '@/domain/resources';
 import { getCommercialPassagePermission, getCommerceResourcePolicy } from '@/domain/diplomacy';
-import { getReserveSuppliesRows } from '@/systems/resource-reserve-presentation';
-import { getLuxuryCoverage, getNextLuxuryShipment } from '@/systems/luxury-service-system';
+import { getReserveSuppliesRows } from '@/domain/economy';
+import { getLuxuryCoverage, getNextLuxuryShipment } from '@/domain/economy';
 import { createGameButton } from './ui-kit';
 import { buildPlayerRouteListSection } from './trade-route-presentation';
 import type { MarketplaceCallbacks } from '@/application/panel-views-port';

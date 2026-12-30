@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
-import { getTradeRouteRecommendations } from '@/systems/trade-route-recommendations';
-import { getEntitledTradeDestinations } from '@/systems/commerce-projection';
+import { getTradeRouteRecommendations } from '@/domain/economy/trade-route-recommendations.queries';
+import { getEntitledTradeDestinations } from '@/domain/economy/commerce-projection.queries';
 import { completeCivs } from '../helpers/complete-civs';
 
 /**

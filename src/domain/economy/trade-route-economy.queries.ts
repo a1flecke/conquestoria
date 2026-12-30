@@ -6,10 +6,10 @@ import type { EventBus } from '@/kernel/event-bus';
 import { getTradeRouteTechGold, isCityCoastal } from '@/domain/cities';
 import { getNetworkRouteGoldBonus } from '@/domain/networks';
 import { getCivAvailableResources } from '@/domain/resources';
-import { getNavalRouteTripRounds, getRouteRoundsBetween, isNavalRouteRunner } from './trade-route-travel';
-import { getTradeDangerFacts, getRouteDangerConsequences, isRouteServiceSuspended, type TradeDangerFacts } from './trade-danger-adapters';
-import { getRouteModeId, getTradeRouteMode } from './trade-route-modes';
-import type { TradeRouteDelivery } from './trade-route-delivery';
+import { getNavalRouteTripRounds, getRouteRoundsBetween, isNavalRouteRunner } from './trade-route-travel.queries';
+import { getTradeDangerFacts, getRouteDangerConsequences, isRouteServiceSuspended, type TradeDangerFacts } from './trade-danger.queries';
+import { getRouteModeId, getTradeRouteMode } from './trade-route-modes.queries';
+import type { TradeRouteDelivery } from './trade-route-delivery.queries';
 import { mapDistance } from '@/kernel/hex-utils';
 import { getLegacyExtraTradeRouteCap, getLegacyTradeGoldMultiplier } from '@/domain/civs';
 

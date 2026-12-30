@@ -8,7 +8,7 @@ import { foundCity } from '@/domain/cities/city-founding.commands';
 import { processCity } from '@/domain/cities/city.turn';
 import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
 import { getProductionCostForItem, getSettlerProductionCost } from '@/domain/production/production-cost.queries';
-import { ECONOMY_RULES, getRushBuyQuote } from '@/systems/economy-system';
+import { ECONOMY_RULES, getRushBuyQuote } from '@/domain/economy/economy.queries';
 import { canUpgradeUnit, evaluateUnitUpgrade } from '@/systems/unit-upgrade-system';
 import { processAIResourceMarketplace } from '@/engine/ai/ai-resource-marketplace';
 import { resolveCivilizationEra, resolveWorldAge } from '@/domain/research/civilization-era.queries';

@@ -14,7 +14,7 @@ import { createEmptyAutonomyCivState } from '@/core/autonomy-state';
 import { createUnit } from '@/domain/units/unit-creation.commands';
 import { ENQUEUE_DENIAL_MESSAGES } from '@/domain/cities/production-queue.view';
 import { beginCityMaterialOccurrence } from '@/domain/production/city-materials.commands';
-import { getRushBuyQuote } from '@/systems/economy-system';
+import { getRushBuyQuote } from '@/domain/economy/economy.queries';
 import type { CityPanelCallbacks } from '@/application/panel-views-port';
 import { createEspionageCivState, DEBRIEF_DENIAL_MESSAGES, DEBRIEF_TURNS, START_MISSION_FAILURE_MESSAGES, SWEEP_DENIAL_MESSAGES } from '@/systems/espionage-system';
 import type { PirateFocusTarget } from '@/systems/pirate-presentation';

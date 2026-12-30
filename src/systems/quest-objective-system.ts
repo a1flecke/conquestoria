@@ -1,7 +1,7 @@
 import { requireIndex } from '@/kernel/record-entry';
 import { type CivilizationEra, isMinorCivAtWar, requireMajorCiv, withMajorCiv, withMinorCiv } from '@/domain/civs';
 import type { GameState, HexCoord, Quest, QuestAction, QuestTarget, QuestType } from '@/core/types';
-import { calculateCivEconomy } from './economy-system';
+import { calculateCivEconomy } from '@/domain/economy';
 import { getCivAvailableResources, RESOURCE_DEFINITIONS } from '@/domain/resources';
 import {
   buildProductionCostContext,
@@ -16,7 +16,7 @@ import { resolveCivilizationEra } from '@/domain/research';
 import { getVisibility, hasDiscoveredCity, hasDiscoveredMinorCiv } from '@/domain/visibility';
 import { mapDistance } from '@/kernel/hex-utils';
 import { findPath } from '@/domain/units';
-import { canEstablishRoute } from './trade-caravan-system';
+import { canEstablishRoute } from '@/domain/economy';
 import { areTaggedLandmassesConnected } from '@/domain/world';
 import {
   ERA_QUEST_TUNING,

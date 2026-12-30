@@ -3,7 +3,7 @@ import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
 import type { MajorCivPlanPortfolio } from '@/core/types/ai';
 import { getOwnedCities } from '@/domain/civs';
 import { TRAINABLE_UNITS } from '@/domain/production';
-import { getEconomyStatusForCiv } from '@/systems/economy-system';
+import { getEconomyStatusForCiv } from '@/domain/economy';
 import { isSpyUnitType } from '@/systems/espionage-system';
 import { hexKey } from '@/kernel/hex-utils';
 import { UNIT_DEFINITIONS } from '@/domain/roster';

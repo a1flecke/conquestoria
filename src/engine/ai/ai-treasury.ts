@@ -4,7 +4,7 @@ import {
   calculateCivEconomy,
   type EconomyProjection,
   getRushBuyQuote,
-} from '@/systems/economy-system';
+} from '@/domain/economy';
 import { dispatchEngineRushBuy } from '@/engine/commands';
 import { completesFromOwnProduction } from '@/systems/rush-buy-system';
 import { BUILDINGS } from '@/domain/production';

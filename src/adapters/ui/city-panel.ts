@@ -27,8 +27,8 @@ import {
   getResourceEffectLabel,
   RESOURCE_DEFINITIONS,
 } from '@/domain/resources';
-import { getTradeRouteAssignmentReadiness, isTradeTraderType, resolveTradeOrigin } from '@/systems/trade-route-contract';
-import { getRouteCapacity } from '@/systems/trade-route-economy';
+import { getTradeRouteAssignmentReadiness, isTradeTraderType, resolveTradeOrigin } from '@/domain/economy';
+import { getRouteCapacity } from '@/domain/economy';
 import { SESSION_SHOWN_TIPS } from '@/application/advisor-system';
 import { mapDistance } from '@/kernel/hex-utils';
 import { getVisibility } from '@/domain/visibility';
@@ -44,8 +44,8 @@ import { getLegendaryLandmarkPreviewViewForCity } from '@/application/view-model
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { getCrisisYieldMultiplier } from '@/systems/crisis-system';
 import { getCityIntrinsicStrength, isCityHpRegenerating } from '@/systems/city-siege-system';
-import { getBlockadedCityIds } from '@/systems/blockade-system';
-import { getQueueMoveConsequence } from '@/systems/production-decision';
+import { getBlockadedCityIds } from '@/domain/economy';
+import { getQueueMoveConsequence } from '@/domain/economy';
 import { describeHeadChangeLoss, headChangeConfirmLabel } from './production-decision-copy';
 import { resolveCivilizationEra, TECH_TREE } from '@/domain/research';
 import {
@@ -90,7 +90,7 @@ import {
   calculateCityBuildingMaintenance,
   calculateCivEconomy,
   formatMaintenanceTooltip,
-} from '@/systems/economy-system';
+} from '@/domain/economy';
 
 import {
   type City,

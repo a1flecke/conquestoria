@@ -1,4 +1,4 @@
-import type { ResearchScoringBaseline } from '@/systems/research-output-system';
+import type { ResearchScoringBaseline } from '@/domain/economy';
 import { draftOf } from '@/kernel/immutability';
 import type { City } from '@/domain/cities';
 import type { GameState, TrainableUnitEntry } from './ai-perception';
@@ -7,7 +7,7 @@ import { getAllWorldRaceKinds, getWorldRaceDefinition } from '@/systems/world-ra
 import { hasCompletedWorldRaceComponent } from '@/systems/world-race-system';
 import {
   calculateCityBuildingMaintenance, calculateCivUnitMaintenance, calculateMaintenance, getEconomyStatusForCiv,
-} from '@/systems/economy-system';
+} from '@/domain/economy';
 import { getCivHappinessFromResources } from '@/domain/resources';
 import { computeUnrestPressure } from '@/systems/faction-pressure';
 import { UNREST_RELIEF_SOURCES } from '@/systems/faction-relief';

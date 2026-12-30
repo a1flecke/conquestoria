@@ -3,15 +3,15 @@ import { owned } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
 import type { Unit } from '@/core/types';
 import { EventBus } from '@/kernel/event-bus';
-import { getBlockadedCityIds } from '@/systems/blockade-system';
+import { getBlockadedCityIds } from '@/domain/economy/blockade.queries';
 import {
   getEntitledRouteDanger,
   getRouteDangerConsequences,
   getTradeDangerFacts,
   isRouteServiceSuspended,
-} from '@/systems/trade-danger-adapters';
-import { getRouteOperatingStatus, settleTradeRouteForCiv } from '@/systems/trade-route-economy';
-import { getEntitledTradeDestinations } from '@/systems/commerce-projection';
+} from '@/domain/economy/trade-danger.queries';
+import { getRouteOperatingStatus, settleTradeRouteForCiv } from '@/domain/economy/trade-route-economy.queries';
+import { getEntitledTradeDestinations } from '@/domain/economy/commerce-projection.queries';
 
 /**
  * #1503 MR06: the trade danger adapters.

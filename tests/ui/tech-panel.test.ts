@@ -10,7 +10,7 @@ import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
 import { hexKey } from '@/kernel/hex-utils';
 import { estimateTurnsToComplete } from '@/domain/production/build-pacing.queries';
 import { enqueueResearch } from '@/domain/cities/research-queue.commands';
-import { calculateCivResearchOutput } from '@/systems/research-output-system';
+import { calculateCivResearchOutput } from '@/domain/economy/research-output.queries';
 import { getEffectiveTechCost, getTechById } from '@/domain/research/tech.queries';
 import { startResearch } from '@/domain/research/research.commands';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';

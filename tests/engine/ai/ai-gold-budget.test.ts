@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
 import { AI_REUNIFICATION_GOLD_RESERVE, getAITreasuryReserve, openGoldBudget, soldierPurpose, type GoldPurpose } from '@/engine/ai/ai-gold-budget';
 import { getAiCrisisRemedyReserve } from '@/engine/ai/ai-crisis-response';
-import { calculateCivEconomy, getRushBuyQuote } from '@/systems/economy-system';
+import { calculateCivEconomy, getRushBuyQuote } from '@/domain/economy/economy.queries';
 import { EventBus } from '@/kernel/event-bus';
 import { applyAIGoldSpending } from '@/engine/ai/ai-treasury';
 import { createMicroBoard } from '../../helpers/micro-board';

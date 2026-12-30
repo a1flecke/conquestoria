@@ -3,9 +3,9 @@ import { appendElement, appendMarkup, appendStyledButton, appendText, appendSlot
 import { requireIndex } from '@/kernel/record-entry';
 import { getCityMaterialProjection, getProductionDisplayName } from '@/domain/production';
 import { getCityFuelStatus, RESOURCE_DEFINITIONS } from '@/domain/resources';
-import { getRushBuyQuote } from '@/systems/economy-system';
-import { getIdleProductionDecision, getProductionDecision, getQueueMoveConsequence } from '@/systems/production-decision';
-import { getCityMaterialQueueRows, getMaterialGoodPresentation } from '@/systems/resource-reserve-presentation';
+import { getRushBuyQuote } from '@/domain/economy';
+import { getIdleProductionDecision, getProductionDecision, getQueueMoveConsequence } from '@/domain/economy';
+import { getCityMaterialQueueRows, getMaterialGoodPresentation } from '@/domain/economy';
 import type { getLegendaryWonderPresentationForCity } from '@/application/view-models/wonders/legendary-wonder-presentation';
 import type { SpriteArt } from '@/application/ports';
 import { getProductionItemIconHtml, type ProductionIconOwner } from './city-panel-building-icon';

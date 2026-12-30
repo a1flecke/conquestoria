@@ -2,7 +2,7 @@ import type { GameState } from '@/core/types';
 import { draftOf } from '@/kernel/immutability';
 import { createRng } from '@/kernel/deterministic-rng';
 import { placeLateResources } from '@/domain/resources';
-import { createMarketplaceState } from '@/systems/marketplace-system';
+import { createMarketplaceState } from '@/domain/economy';
 import { BUILDINGS, TRAINABLE_UNITS } from '@/domain/production';
 import { stableLegacyGameId } from './tech-identity';
 import { asLegacyMarketplace, withLegacyPurchasedResources } from '../legacy-save-shapes';

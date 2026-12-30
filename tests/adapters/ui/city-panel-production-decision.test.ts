@@ -11,7 +11,7 @@ import { removeCityProductionItem, reorderCityProduction } from '@/domain/cities
 import { rushBuyActiveProduction } from '@/systems/rush-buy-system';
 import { collectText, makeWonderPanelFixture } from './helpers/wonder-panel-fixture';
 import { describeHeadChangeLoss, describeProductionDecision, headChangeConfirmLabel } from '@/adapters/ui/production-decision-copy';
-import { getProductionDecision } from '@/systems/production-decision';
+import { getProductionDecision } from '@/domain/economy/production-decision.queries';
 import { simTimeout } from '../../helpers/sim-timeout';
 import { owned } from '../../helpers/owned-state';
 

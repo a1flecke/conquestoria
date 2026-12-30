@@ -5,7 +5,7 @@ import {
   eliminateCivilization,
   reconcileCivilizationLiveness,
 } from '@/systems/civilization-elimination-system';
-import { setMarketProcurementPolicy } from '@/systems/resource-market-offers';
+import { setMarketProcurementPolicy } from '@/domain/economy/resource-market-offers.commands';
 import type { GameState } from '@/core/types';
 import { makeLivenessGame, withoutOwnedAssets } from './helpers/civilization-liveness-fixture';
 import { owned, ownedDiplomacy, ownedOpponentAI } from '../helpers/owned-state';

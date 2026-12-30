@@ -17,11 +17,11 @@ import {
   RESOURCE_DEFINITIONS,
   resourceGoodId,
 } from '@/domain/resources';
-import { getMarketOffersForBuyer } from '@/systems/resource-market-offers';
+import { getMarketOffersForBuyer } from '@/domain/economy';
 import { getCityMaterialProjection } from '@/domain/production';
-import { getTradeRouteQuote } from '@/systems/trade-route-economy';
-import { getTradeRouteEligibility, resolveTradeOrigin } from '@/systems/trade-route-contract';
-import { getEntitledRouteDanger, getTradeDangerFacts } from '@/systems/trade-danger-adapters';
+import { getTradeRouteQuote } from '@/domain/economy';
+import { getTradeRouteEligibility, resolveTradeOrigin } from '@/domain/economy';
+import { getEntitledRouteDanger, getTradeDangerFacts } from '@/domain/economy';
 import { hasDiscoveredCity } from '@/domain/visibility';
 import { isTradeUnitType } from '@/domain/roster';
 import { getAIMissingResource } from './ai-resource-marketplace';

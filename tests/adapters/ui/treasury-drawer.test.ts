@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { createTreasuryDrawer } from '@/adapters/ui/treasury-drawer';
-import type { EconomyProjection } from '@/systems/economy-system';
+import type { EconomyProjection } from '@/domain/economy/economy.queries';
 
 function makeEconomy(overrides: Partial<EconomyProjection> = {}): EconomyProjection {
   return {

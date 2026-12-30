@@ -6,7 +6,7 @@ import {
   getRouteModeId,
   getTradeRouteMode,
   getTradeRouteModeEligibility,
-} from '@/systems/trade-route-modes';
+} from '@/domain/economy/trade-route-modes.queries';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 import { completeCivs } from '../helpers/complete-civs';
 

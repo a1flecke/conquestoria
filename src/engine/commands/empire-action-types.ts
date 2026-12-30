@@ -10,9 +10,11 @@ import type { setDisguise } from '@/systems/espionage-system';
 import type { startMissionForCiv } from '@/systems/espionage-remote-targets';
 import type { GovernancePolicyId } from '@/systems/governance-types';
 import type { establishQuestAwareRoute } from '@/systems/quest-aware-trade-system';
-import type { setCommerceResourcePolicy } from '@/systems/resource-market-offers';
-import type { setRouteProcurement } from '@/systems/resource-procurement';
-import type { RouteControlAction } from '@/systems/trade-route-lifecycle';
+import type {
+  RouteControlAction,
+  setCommerceResourcePolicy,
+  setRouteProcurement,
+} from '@/domain/economy';
 import type { setPendingOpponentChallenge } from '@/domain/civs';
 import {
   cloneActor,

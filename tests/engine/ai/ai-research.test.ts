@@ -1,7 +1,7 @@
 import { shortOf } from '../../helpers/force-demand';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
-import * as researchOutput from '@/systems/research-output-system';
+import * as researchOutput from '@/domain/economy/research-output.queries';
 import { getAvailableTechs, getEffectiveTechCost } from '@/domain/research/tech.queries';
 import { createTechState, processResearch } from '@/domain/research/research.commands';
 import { getQueueableResearchIds, simulateResearchQueueTiming } from '@/domain/cities/research-queue.queries';
@@ -21,7 +21,7 @@ import type {
 import { foundCity } from '@/domain/cities/city-founding.commands';
 import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
 import { prepareMajorCivStrategicPlan } from '@/engine/ai/ai-prepared-turn';
-import { calculateCivResearchOutput } from '@/systems/research-output-system';
+import { calculateCivResearchOutput } from '@/domain/economy/research-output.queries';
 import { NATIONAL_INTENT_POSTURE } from '@/engine/ai/ai-national-intent-posture';
 import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 

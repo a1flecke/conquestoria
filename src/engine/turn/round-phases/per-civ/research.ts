@@ -2,7 +2,7 @@ import type { GameState } from '@/core/types';
 import { getMajorCiv, withMajorCiv } from '@/domain/civs';
 import { EventBus, published } from '@/kernel/event-bus';
 import { processResearch } from '@/domain/research';
-import { calculateCivResearchOutput } from '@/systems/research-output-system';
+import { calculateCivResearchOutput } from '@/domain/economy';
 import { applyResearchCompletionConsequences } from '@/domain/cities';
 import type { CivTurn, CivIncome } from './types';
 

@@ -20,7 +20,7 @@ import { mapDistance, parseHexKey } from '@/kernel/hex-utils';
 import { applySatelliteSurveillance, seeTilesWithOtherEyes } from '@/domain/visibility';
 import { modifyRelationship } from '@/domain/diplomacy';
 import { transferCapturedCityOwnership } from './city-capture-system';
-import { removeRouteById } from './trade-route-lifecycle';
+import { removeRouteById } from '@/domain/economy';
 import { applyResearchCompletionConsequences } from '@/domain/cities';
 import { createUnit, isLegalSpawnTile } from '@/domain/units';
 import { buildWorldRaceIntelSnapshot } from './world-race-system';

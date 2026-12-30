@@ -7,7 +7,7 @@ import type { DiplomaticAction, SettlementTerm, TreatyType, WarGoalKind } from '
 import { isAtWar, requireMajorCiv } from '@/domain/civs';
 import { CONSENT_TREATY_TYPES, getPendingIndependenceRequestForPair, getVassalageEligibility, isDiplomaticRequestLive } from '@/domain/diplomacy';
 import { TREATY_LABELS } from '@/application/notification-routes/diplomacy-routes';
-import { getTradeRouteAssignmentReadiness, TRADE_ROUTE_DENIAL_MESSAGES } from '@/systems/trade-route-contract';
+import { getTradeRouteAssignmentReadiness, TRADE_ROUTE_DENIAL_MESSAGES } from '@/domain/economy';
 import { entryOf } from '@/kernel/record-entry';
 import {
   dispatchPlayerCrisisChoiceCommand,

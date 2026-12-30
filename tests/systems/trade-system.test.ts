@@ -2,23 +2,23 @@ import { published } from '@/kernel/event-bus';
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect, vi } from 'vitest';
-import { createMarketplaceState } from '@/systems/marketplace-system';
+import { createMarketplaceState } from '@/domain/economy/marketplace.queries';
 import { RESOURCE_DEFINITIONS, RESOURCE_ICONS, RESOURCE_TECH } from '@/domain/resources/resource-definitions.catalog';
-import { canEstablishRoute, establishRoute, resolveFromCity } from '@/systems/trade-caravan-system';
+import { canEstablishRoute, establishRoute, resolveFromCity } from '@/domain/economy/trade-caravan.commands';
 import {
   calculateTradeRouteGold,
   processTradeRouteIncome,
   getEffectiveGoldPerTurn,
   getRouteCapacity,
   getRouteThroughputBonus,
-} from '@/systems/trade-route-economy';
+} from '@/domain/economy/trade-route-economy.queries';
 import {
   removeRouteForUnit,
   removeRouteById,
   scrubStaleForeignRoutes,
   scrubEmbargoedRoutes,
   scrubUnpermittedRoutes,
-} from '@/systems/trade-route-lifecycle';
+} from '@/domain/economy/trade-route-lifecycle.commands';
 import { recordRouteOnlyAllowance } from '@/domain/diplomacy/commerce-permissions.commands';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { UNIT_DESCRIPTIONS } from '@/domain/roster/unit-descriptions.catalog';
@@ -27,7 +27,7 @@ import { PRODUCTION_ICONS } from '@/domain/production/production-labels.view';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import type { GameState } from '@/core/types';
 import { EventBus } from '@/kernel/event-bus';
-import { advanceRouteRunners } from '@/systems/trade-route-runner';
+import { advanceRouteRunners } from '@/domain/economy/trade-route-runner.turn';
 import { establishQuestAwareRoute } from '@/systems/quest-aware-trade-system';
 import { hasAITradeRole } from '@/domain/units/strategic-roles.queries';
 import { createNewGame } from '@/engine/setup/game-state';

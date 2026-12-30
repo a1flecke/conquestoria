@@ -23,7 +23,7 @@ import {
   deriveMajorCivBlockades,
   getBlockadedCityIds,
   getMajorCivBlockadeCityIds,
-} from '@/systems/blockade-system';
+} from '@/domain/economy/blockade.queries';
 import { simTimeout } from '../helpers/sim-timeout';
 import { createMicroBoard } from '../helpers/micro-board';
 import { owned, ownedAll, ownedDiplomacy, ownedOpponentAI, ownedPirates } from '../helpers/owned-state';

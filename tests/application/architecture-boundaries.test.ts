@@ -658,7 +658,7 @@ describe('#1009 — espionage-system decomposition boundaries', () => {
     // previously pulled the turn into the city-capture/unit-movement component.
     const turn = importsOf('espionage-turn.ts');
     expect(turn).toContain('city-capture-system');
-    expect(turn).toContain('trade-route-lifecycle');
+    expect(turn).toContain('@/domain/economy');
     for (const consumer of ['detection-system.ts']) {
       expect(importsOf(consumer), `${consumer} must import the leaf`).toContain('@/domain/roster');
       expect(importsOf(consumer), `${consumer} must not import the barrel`).not.toContain('espionage-system');

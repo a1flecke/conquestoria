@@ -4,7 +4,7 @@ import { applyQuestGameplayAction, type ChainTransition } from './quest-chain-sy
 import {
   establishTradeRoute,
   type TradeRouteDenialReason,
-} from './trade-route-contract';
+} from '@/domain/economy';
 
 export type QuestAwareRouteResult = Result<{ state: GameState; route: TradeRoute; questTransitions: ChainTransition[] }, TradeRouteDenialReason, { state: GameState }>;
 

@@ -33,7 +33,7 @@ import { canUnitOccupyCity } from '@/systems/city-capture-system';
 import { calculateCityAssaultStrengths, canCounterFireDestroy, getCityOwnerBonus, getFailedAssaultHpLossRange } from '@/systems/city-siege-system';
 import { resolveCityInteraction } from '@/systems/city-interaction';
 import { canFoundCityAt, isCityCoastal } from '@/domain/cities';
-import { getMajorCivBlockadeCityIds, MAJOR_CIV_BLOCKADE_RADIUS, isCombatWarship } from '@/systems/blockade-system';
+import { getMajorCivBlockadeCityIds, MAJOR_CIV_BLOCKADE_RADIUS, isCombatWarship } from '@/domain/economy';
 import { isFoundingSiteExposed } from './ai-founding-safety';
 import { mapDistance, mapNeighbors, hexKey } from '@/kernel/hex-utils';
 import { getAvailableWorkerActions, getKnownTileResourceForWorkerAction, resolveOutpostFounding } from '@/domain/resources';

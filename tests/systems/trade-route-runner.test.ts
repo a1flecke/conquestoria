@@ -4,12 +4,12 @@ import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
 import { EventBus, published } from '@/kernel/event-bus';
 import { applyCitySiegeOutcome } from '@/systems/city-siege-system';
-import { advanceRouteRunners } from '@/systems/trade-route-runner';
-import { getTradeRouteQuote, getRouteOperatingStatus, settleTradeRouteForCiv } from '@/systems/trade-route-economy';
-import { getTradeRouteEligibility } from '@/systems/trade-route-contract';
-import { getRouteLegRounds } from '@/systems/trade-route-travel';
-import { applyRouteControl, getRouteControlOptions } from '@/systems/trade-route-lifecycle';
-import { completeRouteLeg } from '@/systems/trade-route-runner';
+import { advanceRouteRunners } from '@/domain/economy/trade-route-runner.turn';
+import { getTradeRouteQuote, getRouteOperatingStatus, settleTradeRouteForCiv } from '@/domain/economy/trade-route-economy.queries';
+import { getTradeRouteEligibility } from '@/domain/economy/trade-route-contract.queries';
+import { getRouteLegRounds } from '@/domain/economy/trade-route-travel.queries';
+import { applyRouteControl, getRouteControlOptions } from '@/domain/economy/trade-route-lifecycle.commands';
+import { completeRouteLeg } from '@/domain/economy/trade-route-runner.turn';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 /**
@@ -203,7 +203,7 @@ describe('#1502 MR05 — travel matches the quote, and the trader repeats', () =
   });
 
   it('rejects a committed runner with non-finite health in getRouteRunner and getRouteOperatingStatus', async () => {
-    const { getRouteRunner } = await import('@/systems/trade-route-runner');
+    const { getRouteRunner } = await import('@/domain/economy/trade-route-runner.turn');
     const state = makeState();
     owned(state.units, 'trader-1').health = Number.POSITIVE_INFINITY;
     expect(getRouteRunner(state, 'route-1')).toBeNull();
@@ -609,7 +609,7 @@ describe('a foreign route reaches its destination by real movement', () => {
   });
 
   it('getRouteRunner ignores dead, embarked, or air-based traders and treats eliminated foreign partners as lost endpoints', async () => {
-    const { getRouteRunner } = await import('@/systems/trade-route-runner');
+    const { getRouteRunner } = await import('@/domain/economy/trade-route-runner.turn');
     const deadState = makeState();
     deadState.units['trader-1'] = { ...deadState.units['trader-1']!, health: 0 };
     expect(getRouteRunner(deadState, 'route-1')).toBeNull();
@@ -633,10 +633,10 @@ describe('a foreign route reaches its destination by real movement', () => {
   });
 
   it('guards trade economy, travel queries, completeRouteLeg, and getRouteDiplomacy against invalid inputs and dead/eliminated entities', async () => {
-    const { calculateTradeRouteGold, getEffectiveGoldPerTurn } = await import('@/systems/trade-route-economy');
-    const { getUncommittedTradeUnits, getForeignOccupiedHexKeys } = await import('@/systems/trade-route-travel');
-    const { completeRouteLeg } = await import('@/systems/trade-route-runner');
-    const { getRouteDiplomacy } = await import('@/systems/trade-route-lifecycle');
+    const { calculateTradeRouteGold, getEffectiveGoldPerTurn } = await import('@/domain/economy/trade-route-economy.queries');
+    const { getUncommittedTradeUnits, getForeignOccupiedHexKeys } = await import('@/domain/economy/trade-route-travel.queries');
+    const { completeRouteLeg } = await import('@/domain/economy/trade-route-runner.turn');
+    const { getRouteDiplomacy } = await import('@/domain/economy/trade-route-lifecycle.commands');
 
     expect(calculateTradeRouteGold(Number.NaN, -3)).toBe(2);
     expect(getEffectiveGoldPerTurn({ id: 'r1', fromCityId: 'a', toCityId: 'b', goldPerTrip: 12, turnsPerTrip: 0 })).toBe(12);
@@ -665,10 +665,10 @@ describe('a foreign route reaches its destination by real movement', () => {
   });
 
   it('guards route operating status, travel service points, route controls, and runner planning against dead/eliminated/non-finite state', async () => {
-    const { getRouteOperatingStatus } = await import('@/systems/trade-route-economy');
-    const { getUncommittedTradeUnits, getForeignOccupiedHexKeys, isAtRouteServicePoint } = await import('@/systems/trade-route-travel');
-    const { getRouteControlOptions, removeRouteById } = await import('@/systems/trade-route-lifecycle');
-    const { completeRouteLeg, planRouteRunnerRound } = await import('@/systems/trade-route-runner');
+    const { getRouteOperatingStatus } = await import('@/domain/economy/trade-route-economy.queries');
+    const { getUncommittedTradeUnits, getForeignOccupiedHexKeys, isAtRouteServicePoint } = await import('@/domain/economy/trade-route-travel.queries');
+    const { getRouteControlOptions, removeRouteById } = await import('@/domain/economy/trade-route-lifecycle.commands');
+    const { completeRouteLeg, planRouteRunnerRound } = await import('@/domain/economy/trade-route-runner.turn');
 
     // Dead or embarked runner must not keep a settlement-aware route operating, and NaN serviceRoundsRemaining is service-complete.
     const deadRunnerState = makeState({ route: { lastSettledTurn: 1, serviceRoundsRemaining: 3 } });

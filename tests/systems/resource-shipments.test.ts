@@ -15,17 +15,17 @@ import { removeDestroyedCity } from '@/systems/city-removal-records';
 import { reconcileCivilizationLiveness } from '@/systems/civilization-elimination-system';
 import { assertEliminatedCivHasNoLiveEntities } from '@/engine/state-invariants/eliminated-civ-areas';
 import { getCivilizationLiveness } from '@/domain/civs/civilization-liveness.queries';
-import { applyEconomyTurn, getRushBuyQuote } from '@/systems/economy-system';
+import { applyEconomyTurn, getRushBuyQuote } from '@/domain/economy/economy.queries';
 import { hexKey } from '@/kernel/hex-utils';
 import { processImprovementTurns } from '@/domain/units/improvements.turn';
-import { getEntitledTradeDestinations } from '@/systems/commerce-projection';
+import { getEntitledTradeDestinations } from '@/domain/economy/commerce-projection.queries';
 import { enqueueCityProduction } from '@/domain/cities/production-queue.commands';
 import { buildProductionCostContext, getProductionCostForCivItem } from '@/domain/cities/city-production-cost.queries';
-import { completeRouteLeg } from '@/systems/trade-route-runner';
-import { establishTradeRoute } from '@/systems/trade-route-contract';
-import { getTradeRouteQuote, settleTradeRouteForCiv } from '@/systems/trade-route-economy';
-import { getRouteLegPath, isAtRouteServicePoint } from '@/systems/trade-route-travel';
-import { setMarketProcurementPolicy } from '@/systems/resource-market-offers';
+import { completeRouteLeg } from '@/domain/economy/trade-route-runner.turn';
+import { establishTradeRoute } from '@/domain/economy/trade-route-contract.queries';
+import { getTradeRouteQuote, settleTradeRouteForCiv } from '@/domain/economy/trade-route-economy.queries';
+import { getRouteLegPath, isAtRouteServicePoint } from '@/domain/economy/trade-route-travel.queries';
+import { setMarketProcurementPolicy } from '@/domain/economy/resource-market-offers.commands';
 import { resolveOutpostFounding, getCivAvailableResources } from '@/domain/resources/resource-access.queries';
 import { performEstablishOutpost } from '@/domain/units/outpost.commands';
 import { allocateFuelForRound } from '@/domain/resources/fuel.commands';
@@ -35,11 +35,11 @@ import { resetUnitTurn } from '@/domain/units/unit-reset.turn';
 import { getMovementBlockerReason } from '@/application/view-models/unit-movement-explainer';
 import { getMovementRangeDetails } from '@/domain/units/movement-range.queries';
 import { executeUnitMove } from '@/domain/units/movement.commands';
-import { advanceRouteRunners } from '@/systems/trade-route-runner';
-import { deliverRouteManifest, loadRouteManifest } from '@/systems/resource-shipment-system';
-import { getGoodCargoSpace, getProcurementRemaining, setRouteProcurement } from '@/systems/resource-procurement';
+import { advanceRouteRunners } from '@/domain/economy/trade-route-runner.turn';
+import { deliverRouteManifest, loadRouteManifest } from '@/domain/economy/resource-shipment.commands';
+import { getGoodCargoSpace, getProcurementRemaining, setRouteProcurement } from '@/domain/economy/resource-procurement.commands';
 import { removeUnits } from '@/domain/units/unit-removal.commands';
-import { removeRouteById } from '@/systems/trade-route-lifecycle';
+import { removeRouteById } from '@/domain/economy/trade-route-lifecycle.commands';
 import { getIncomingQuantity, getReserveBalance } from '@/domain/resources/reserve-ledger.queries';
 import { resourceGoodId } from '@/domain/resources/trade-goods.catalog';
 import {
@@ -1476,7 +1476,7 @@ describe('#1509 MR12 — route manifests', () => {
   });
 
   it('sanitizes non-finite manifest quantities/paid totals and guards non-finite buyerGold or maxUnitPrice in loadRouteManifest', async () => {
-    const { getRouteManifestIncomingQuantity, getRouteManifestPaid } = await import('@/systems/resource-procurement');
+    const { getRouteManifestIncomingQuantity, getRouteManifestPaid } = await import('@/domain/economy/resource-procurement.commands');
     const badManifest = {
       supplierCivId: SELLER,
       purchaseTurn: 1,

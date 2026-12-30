@@ -9,7 +9,7 @@ import { foundCity } from '@/domain/cities/city-founding.commands';
 import { createUnit } from '@/domain/units/unit-creation.commands';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { beginCityMaterialOccurrence } from '@/domain/production/city-materials.commands';
-import { getRushBuyQuote, type RushBuyQuote } from '@/systems/economy-system';
+import { getRushBuyQuote, type RushBuyQuote } from '@/domain/economy/economy.queries';
 import { completesFromOwnProduction, rushBuyActiveProduction } from '@/systems/rush-buy-system';
 import { getReserveBalance, validateReserveLedger } from '@/domain/resources/reserve-ledger.queries';
 import { resourceGoodId } from '@/domain/resources/trade-goods.catalog';

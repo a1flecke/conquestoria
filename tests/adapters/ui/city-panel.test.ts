@@ -8,7 +8,7 @@ import { getProductionIconForItem, PRODUCTION_ICON_FALLBACK } from '@/domain/pro
 import { getUnpaintedBuildingId } from '../../helpers/unpainted-buildings';
 import { SESSION_SHOWN_TIPS } from '@/application/advisor-system';
 import { createUnit } from '@/domain/units/unit-creation.commands';
-import { ECONOMY_RULES, getRushBuyQuote } from '@/systems/economy-system';
+import { ECONOMY_RULES, getRushBuyQuote } from '@/domain/economy/economy.queries';
 import { rushBuyActiveProduction } from '@/systems/rush-buy-system';
 import { processCity } from '@/domain/cities/city.turn';
 import { BUILDINGS } from '@/domain/production/buildings.catalog';

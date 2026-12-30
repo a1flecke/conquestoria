@@ -6,7 +6,7 @@ import { runCityProduction } from '@/engine/turn/round-phases/per-civ/city-produ
 import { resolveCivDefinition } from '@/domain/civs/civ-registry.queries';
 import { calculateProjectedCityYields } from '@/domain/cities/city-output.queries';
 import { getNationalProjectCivYieldBonus } from '@/domain/cities/national-projects.queries';
-import { calculateCivResearchOutput } from '@/systems/research-output-system';
+import { calculateCivResearchOutput } from '@/domain/economy/research-output.queries';
 import { resolveCivilizationEra } from '@/domain/research/civilization-era.queries';
 import { GRAND_CONTEST_ROSTER } from '@/domain/cities/grand-contests.catalog';
 import {

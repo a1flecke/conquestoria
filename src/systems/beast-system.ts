@@ -12,7 +12,7 @@ import {
   isTradeUnitType,
   type BeastDefinition,
 } from '@/domain/roster';
-import { getClaimedTrophyGoldPerTurn as getClaimedTrophyGoldAtEra } from './economy-gold-sources';
+import { getClaimedTrophyGoldPerTurn as getClaimedTrophyGoldAtEra } from '@/domain/economy';
 export { getBeastTrophyGoldPerTurn };
 
 export function getClaimedTrophyGoldPerTurn(state: GameState, civId: string): number {

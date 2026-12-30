@@ -20,7 +20,7 @@ import {
   normalizeEconomyStatus,
   projectCivGrossGold,
   settleGoldTransfers,
-} from '@/systems/economy-system';
+} from '@/domain/economy/economy.queries';
 import { BUILDINGS } from '@/domain/production/buildings.catalog';
 import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
@@ -34,7 +34,7 @@ import * as cityOutput from '@/domain/cities/city-output.queries';
 import { foundCity } from '@/domain/cities/city-founding.commands';
 import { createUnit } from '@/domain/units/unit-creation.commands';
 import { hexKey } from '@/kernel/hex-utils';
-import { getMajorCivBlockadeCityIds } from '@/systems/blockade-system';
+import { getMajorCivBlockadeCityIds } from '@/domain/economy/blockade.queries';
 import { CITY_LEVY_GOLD_BONUS } from '@/systems/city-levy-system';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 

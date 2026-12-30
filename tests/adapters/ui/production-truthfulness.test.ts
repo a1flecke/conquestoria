@@ -12,7 +12,7 @@ import { hexKey } from '@/kernel/hex-utils';
 import { hexNeighbors } from '@/kernel/deterministic-hex-plane';
 import { calculateProjectedCityYields } from '@/domain/cities/city-output.queries';
 import { getProductionCostForCivItem } from '@/domain/cities/city-production-cost.queries';
-import { getProductionDecision } from '@/systems/production-decision';
+import { getProductionDecision } from '@/domain/economy/production-decision.queries';
 import { reorderCityProduction } from '@/domain/cities/production-queue.commands';
 import { rushBuyActiveProduction } from '@/systems/rush-buy-system';
 import { parseSaveFile, serializeSaveFile } from '@/adapters/storage/save-file-transfer';

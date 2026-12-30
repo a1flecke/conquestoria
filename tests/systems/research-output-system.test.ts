@@ -5,7 +5,7 @@ import { EventBus } from '@/kernel/event-bus';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { foundCity } from '@/domain/cities/city-founding.commands';
 import { FULL_CONTRIBUTION_RESEARCH_POLICY } from '@/domain/research/research-coordination.rules';
-import { calculateCivResearchOutput } from '@/systems/research-output-system';
+import { calculateCivResearchOutput } from '@/domain/economy/research-output.queries';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 const ISSUE_917_CITY_SCIENCE = [9, 8, 8, 8, 7, 5, 5, 4, 1, 1, 1, 1];

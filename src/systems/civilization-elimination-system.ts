@@ -8,7 +8,7 @@ import { cancelInvalidNetworkPlans } from '@/domain/networks';
 import { recordDominationDefeat } from './domination-intel';
 import { recordParticipantEliminated } from '@/domain/diplomacy';
 import { removeUnits, scrubPortfolio } from '@/domain/units';
-import { endTradeRoutesForEliminatedPartner } from '@/systems/trade-route-lifecycle';
+import { endTradeRoutesForEliminatedPartner } from '@/domain/economy';
 
 export type CivilizationEliminationResult =
   | { state: GameState; eliminated: false }

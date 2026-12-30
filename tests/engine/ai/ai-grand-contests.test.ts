@@ -13,7 +13,7 @@ import { getAITreasuryReserve } from '@/engine/ai/ai-gold-budget';
 import { getShownEconomicTreasuryTargetForViewer } from '@/systems/legacy-victory-presentation';
 import { getEconomicStage3TreasuryThreshold } from '@/systems/legacy-victory-system';
 import { getGoldToReachShare } from '@/systems/grand-contest-scoring';
-import { getRushBuyQuote } from '@/systems/economy-system';
+import { getRushBuyQuote } from '@/domain/economy/economy.queries';
 import { completesFromOwnProduction } from '@/systems/rush-buy-system';
 import { ERA_8_TECHS, createContestGame, entrant, giveCapital, recordContestEvents, setActiveContest, setGold, setTechs, withEconomicStage } from '../../helpers/grand-contest-fixture';
 import { owned, ownedContest } from '../../helpers/owned-state';

@@ -9,7 +9,7 @@ import { createGameSession } from '@/application/game-session';
 import { createPanelHost } from '@/application/panel-host';
 import { createPanelRouter } from '@/application/panel-router';
 import type { PanelContext, PanelRegistry } from '@/application/panel-registry';
-import { calculateCivResearchOutput } from '@/systems/research-output-system';
+import { calculateCivResearchOutput } from '@/domain/economy/research-output.queries';
 import { getUnmovedUnitsForEndTurn } from '@/systems/unit-lifecycle-system';
 import { panelViews } from '@/adapters/ui/panel-views';
 import { setActiveContest } from '../../helpers/grand-contest-fixture';

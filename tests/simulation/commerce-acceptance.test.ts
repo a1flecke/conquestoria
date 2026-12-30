@@ -2,16 +2,16 @@ import type { WorkingState } from '@/core/working-state';
 import { owned } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
 import type { City, Civilization, GameState, TradeRoute } from '@/core/types';
-import { completeRouteLeg } from '@/systems/trade-route-runner';
-import { deliverRouteManifest } from '@/systems/resource-shipment-system';
+import { completeRouteLeg } from '@/domain/economy/trade-route-runner.turn';
+import { deliverRouteManifest } from '@/domain/economy/resource-shipment.commands';
 import { getIncomingQuantity, getReserveBalance } from '@/domain/resources/reserve-ledger.queries';
 import {
   getEffectiveGoldPerTurn,
   getTradeRouteQuote,
   settleTradeRouteForCiv,
-} from '@/systems/trade-route-economy';
-import { getRouteCargoCapacity } from '@/systems/resource-procurement';
-import { setMarketProcurementPolicy } from '@/systems/resource-market-offers';
+} from '@/domain/economy/trade-route-economy.queries';
+import { getRouteCargoCapacity } from '@/domain/economy/resource-procurement.commands';
+import { setMarketProcurementPolicy } from '@/domain/economy/resource-market-offers.commands';
 import {
   DEFAULT_NATIVE_PER_SOURCE_PER_ROUND,
   DEFAULT_STORAGE_PER_GOOD,
@@ -19,7 +19,7 @@ import {
   STANDARD_HARD_RECIPE_QUANTITY,
 } from '@/domain/resources/trade-goods.catalog';
 import { getFuelRunway } from '@/domain/resources/fuel.queries';
-import { getLuxuryServiceCoverageTurns } from '@/systems/luxury-service-system';
+import { getLuxuryServiceCoverageTurns } from '@/domain/economy/luxury-service.commands';
 import { completeCivs } from '../helpers/complete-civs';
 
 /**

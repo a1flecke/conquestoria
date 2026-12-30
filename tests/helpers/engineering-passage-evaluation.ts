@@ -2,11 +2,11 @@ import type { GameState, HexCoord } from '@/core/types';
 import type { FreightVoyagePort, FreightVoyageReceipt, TradeGoodId } from '@/core/types/commerce';
 import { getCivilizationLiveness } from '@/domain/civs/civilization-liveness.queries';
 import { hexKey } from '@/kernel/hex-utils';
-import { quoteMarketLoad, refreshMarketOffers } from '@/systems/resource-market-offers';
-import { getGoodCargoSpace, getProcurementRemaining, getRouteCargoCapacity } from '@/systems/resource-procurement';
-import { isRouteServiceSuspended } from '@/systems/trade-danger-adapters';
-import { getRouteRunner } from '@/systems/trade-route-runner';
-import { getNavalRouteTripRounds, getRouteLegPath } from '@/systems/trade-route-travel';
+import { quoteMarketLoad, refreshMarketOffers } from '@/domain/economy/resource-market-offers.commands';
+import { getGoodCargoSpace, getProcurementRemaining, getRouteCargoCapacity } from '@/domain/economy/resource-procurement.commands';
+import { isRouteServiceSuspended } from '@/domain/economy/trade-danger.queries';
+import { getRouteRunner } from '@/domain/economy/trade-route-runner.turn';
+import { getNavalRouteTripRounds, getRouteLegPath } from '@/domain/economy/trade-route-travel.queries';
 import { isTradeUnitTypeInDomain } from '@/domain/roster/trade-units.queries';
 
 interface AuthoredService {

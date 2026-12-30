@@ -19,7 +19,7 @@ import type { CouncilCardAction, CouncilTalkLevel } from '@/core/types/council';
 import type { DiplomaticAction, SettlementTerm, TreatyType, WarGoalKind } from '@/core/types/diplomacy';
 import type { CommerceResourcePolicy, ResourceProcurementTerms } from '@/core/types/commerce';
 import type { HomelandChoice } from '@/core/types/homeland';
-import type { RouteControlAction } from '@/systems/trade-route-lifecycle';
+import type { RouteControlAction } from '@/domain/economy';
 import type { EspionagePanelCallbacks } from '@/application/view-models/espionage-panel-model';
 import type { NetworkPanelCallbacks, NetworkPanelModel } from '@/application/view-models/network-panel-model';
 import type { NetworkPlanDefinitionId } from '@/core/autonomy-state';

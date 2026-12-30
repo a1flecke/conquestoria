@@ -3,7 +3,7 @@
 import { appendElement, appendMarkup, appendStyledButton, appendText, appendSlot } from '@/adapters/ui/dom-text';
 import { BUILDINGS, getResourceAdvantagesForItem, selectSoftMaterialTerms } from '@/domain/production';
 import { RESOURCE_DEFINITIONS } from '@/domain/resources';
-import { getMaterialGoodPresentation } from '@/systems/resource-reserve-presentation';
+import { getMaterialGoodPresentation } from '@/domain/economy';
 import { getNationalProjectMultiplier } from '@/domain/cities';
 import {
   getActiveArmsControlCap,
@@ -11,7 +11,7 @@ import {
   getStrategicArsenalCapacity,
   resolveSuperweaponContentDescription,
 } from '@/domain/superweapons';
-import { calculateCityBuildingMaintenance } from '@/systems/economy-system';
+import { calculateCityBuildingMaintenance } from '@/domain/economy';
 import type { getCompactLegendaryWonderEntriesForCity } from '@/application/view-models/wonders/legendary-wonder-presentation';
 import { getUnitRolePresentation } from '@/adapters/ui/unit-role-presentation';
 import type { SpriteArt } from '@/application/ports';

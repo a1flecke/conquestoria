@@ -8,7 +8,7 @@ import { handleCityLeftForEventChains } from './event-chain-lifecycle';
 import { cancelInvalidNetworkPlans } from '@/domain/networks';
 import { recallSpiesFromRemovedCity } from './spy-city-transitions';
 import { removeNationalProjectsHostedBy } from './national-project-lapse';
-import { markTradeRoutesWithLostDestination } from './trade-route-lifecycle';
+import { markTradeRoutesWithLostDestination } from '@/domain/economy';
 
 /**
  * Razing and siege destruction share this transition. Release commitments, projects, faith and wonder records,

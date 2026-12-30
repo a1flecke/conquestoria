@@ -13,7 +13,7 @@ import {
 } from '@/domain/cities';
 import { dispatchEngineSelectTech } from '@/engine/commands';
 import { BUILDINGS, buildTechUnlockIndex, getTrainableUnit, type TechUnlockIndex } from '@/domain/production';
-import { calculateCivResearchOutput } from '@/systems/research-output-system';
+import { calculateCivResearchOutput } from '@/domain/economy';
 import { getCivAvailableResources, getCivHappinessFromResources } from '@/domain/resources';
 import { getUnrestPressureBreakdown } from '@/systems/faction-pressure';
 import { UNREST_RELIEF_SOURCES } from '@/systems/faction-relief';

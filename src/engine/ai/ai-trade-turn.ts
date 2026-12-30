@@ -1,6 +1,6 @@
 import { resolveOutpostFounding } from '@/domain/resources';
 import { dispatchEngineEmpireAction, dispatchEngineUnitAction } from '@/engine/commands';
-import { refreshMarketOffers } from '@/systems/resource-market-offers';
+import { refreshMarketOffers } from '@/domain/economy';
 import { getAIProcurementTerms } from './ai-resource-marketplace';
 import { canAssignAITradeRoute, getAITradeDestination, getAITradeRouteDemand } from './ai-trade-strategy';
 import { ownCiv, type AITurn, type City, type GameState, type Unit } from './ai-turn-agenda';

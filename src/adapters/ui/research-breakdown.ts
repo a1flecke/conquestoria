@@ -1,4 +1,4 @@
-import type { ResearchOutputBreakdown, ResearchOutputDisplayRowKind } from '@/systems/research-output-system';
+import type { ResearchOutputBreakdown, ResearchOutputDisplayRowKind } from '@/domain/economy';
 import type { ResearchBreakdownOptions } from '@/application/hud-panel-views';
 import { createGameButton } from '@/adapters/ui/ui-kit';
 

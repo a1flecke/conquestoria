@@ -6,7 +6,7 @@ import type { WorkingState } from '@/core/working-state';
 import { hexKey } from '@/kernel/hex-utils';
 import { createBreakawayFromCity } from '@/systems/breakaway-system';
 import { BUILDINGS } from '@/domain/production/buildings.catalog';
-import { refreshMarketOffers, setCommerceResourcePolicy } from '@/systems/resource-market-offers';
+import { refreshMarketOffers, setCommerceResourcePolicy } from '@/domain/economy/resource-market-offers.commands';
 import { resourceGoodId } from '@/domain/resources/trade-goods.catalog';
 import { createMicroBoard } from '../../../helpers/micro-board';
 import { owned, ownedDiplomacy } from '../../../helpers/owned-state';

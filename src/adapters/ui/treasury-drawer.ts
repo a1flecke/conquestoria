@@ -1,4 +1,4 @@
-import type { EconomyProjection } from '@/systems/economy-system';
+import type { EconomyProjection } from '@/domain/economy';
 import type { TreasuryStrainLevel } from '@/core/types';
 import type { TreasuryDrawer } from '@/application/hud-panel-views';
 

@@ -1,6 +1,6 @@
 import type { ReligionBoon } from '@/core/types';
 import type { OpponentChallenge } from '@/core/types/ai';
-import { TITHES_CAP } from './economy-gold-sources';
+import { TITHES_CAP } from '@/domain/economy';
 
 export const CONVERSION_THRESHOLD = 100;
 export const OWN_CITY_ACCRUAL = 15;

@@ -8,7 +8,7 @@ import { foundCity } from '@/domain/cities/city-founding.commands';
 import { hexKey } from '@/kernel/hex-utils';
 import { hexNeighbors } from '@/kernel/deterministic-hex-plane';
 import { getCityMaterialProjection } from '@/domain/production/city-materials.queries';
-import { getReserveSuppliesRows } from '@/systems/resource-reserve-presentation';
+import { getReserveSuppliesRows } from '@/domain/economy/resource-reserve.view';
 import { resourceGoodId, standardQuantityProfile } from '@/domain/resources/trade-goods.catalog';
 import { getMaterialRecipe } from '@/domain/production/material-recipes.queries';
 import { owned } from '../helpers/owned-state';

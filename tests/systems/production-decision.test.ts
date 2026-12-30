@@ -6,13 +6,13 @@ import { foundCity } from '@/domain/cities/city-founding.commands';
 import { processCity } from '@/domain/cities/city.turn';
 import { hexKey } from '@/kernel/hex-utils';
 import { hexNeighbors } from '@/kernel/deterministic-hex-plane';
-import { getIdleProductionDecision, getProductionDecision, projectActiveProduction } from '@/systems/production-decision';
+import { getIdleProductionDecision, getProductionDecision, projectActiveProduction } from '@/domain/economy/production-decision.queries';
 
 import { buildProductionCostContext, getProductionCostForCivItem } from '@/domain/cities/city-production-cost.queries';
 import { BUILDINGS } from '@/domain/production/buildings.catalog';
 import { getQueueMoveConsequence, getQueueRemoveConsequence } from '@/domain/cities/production-queue.queries';
 import { removeCityProductionItem, reorderCityProduction } from '@/domain/cities/production-queue.commands';
-import { getRushBuyQuote } from '@/systems/economy-system';
+import { getRushBuyQuote } from '@/domain/economy/economy.queries';
 import { owned } from '../helpers/owned-state';
 
 const CIV = 'ai-1';

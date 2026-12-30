@@ -12,7 +12,7 @@ import { fallbackCombatCommandPort, type CombatCommandPort } from './combat-comm
 import { applyCitySiegeOutcome, getCityCounterFireDamage, getCityGarrisonUnit, resolveCitySiegeDamage } from './city-siege-system';
 import { resolveCoastalBatteryCounterfire } from './coastal-defense-system';
 import { createSimulationRng } from '@/kernel/simulation-rng';
-import { calculateCivEconomy, type PirateEconomyModifiers } from './economy-system';
+import { calculateCivEconomy, type PirateEconomyModifiers } from '@/domain/economy';
 import { mapDistance, hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import {
   applyBlockadeStreaks,
