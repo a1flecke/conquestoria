@@ -6,7 +6,7 @@ import { isMinorCivAtWar, OPPONENT_CHALLENGE_PROFILES, resolveOpponentChallenge,
 import type { GameState, Unit } from './ai-game-records';
 import type { AIStrategicRole, AIStrategicPlan } from '@/core/types/ai';
 import { applyCampDestructionAtTarget } from '@/systems/barbarian-system';
-import { getAmphibiousAssaultMultiplier } from '@/systems/combat-context';
+import { getAmphibiousAssaultMultiplier } from '@/domain/combat';
 import {
   canUnitOccupyCity,
 } from '@/systems/city-capture-system';
@@ -24,7 +24,7 @@ import {
   getAIStrategicRoles,
   getUnitIdsAtCoord,
 } from '@/domain/units';
-import { getEmbarkedAssaultTarget } from '@/systems/attack-targeting';
+import { getEmbarkedAssaultTarget } from '@/domain/combat';
 import {
   dispatchEngineBombardCity,
   dispatchEngineDisembark,

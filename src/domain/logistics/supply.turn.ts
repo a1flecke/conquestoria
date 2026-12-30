@@ -1,11 +1,11 @@
 import type { WorkingState } from '@/core/working-state';
 import type { GameState, UnitLandSupplyStatus } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
-import { unitParticipatesInLandSupply } from './supply-participation';
-import { classifyLandSupplyTerritory } from './supply-territory';
-import { getCivSupplySourceCandidates, getLandSupplySourceCoverage } from './supply-sources';
-import { getNavalShoreSupplyAssignments } from './supply-naval';
-import { advanceOverextensionStage, resolveSupplyRecoveryForUnit } from './supply-progression';
+import { unitParticipatesInLandSupply } from './supply-participation.queries';
+import { classifyLandSupplyTerritory } from './supply-territory.queries';
+import { getCivSupplySourceCandidates, getLandSupplySourceCoverage } from './supply-sources.queries';
+import { getNavalShoreSupplyAssignments } from './supply-naval.queries';
+import { advanceOverextensionStage, resolveSupplyRecoveryForUnit } from './supply-progression.queries';
 import { getFreeStandingOwnedUnits } from '@/domain/civs';
 
 const EMPTY_STABILIZATION_TARGETS: ReadonlySet<string> = new Set();

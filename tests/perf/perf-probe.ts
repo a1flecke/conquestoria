@@ -16,7 +16,7 @@
 import { vi, type MockInstance } from 'vitest';
 import { BinaryHeap } from '@/kernel/binary-heap';
 import * as pathfinding from '@/domain/units/pathfinding.queries';
-import * as battleForecast from '@/systems/battle-forecast';
+import * as battleForecast from '@/domain/combat/battle-forecast.queries';
 import * as killChain from '@/engine/ai/ai-kill-chain';
 import * as legality from '@/domain/units/movement-legality.queries';
 import * as fogOfWar from '@/domain/visibility/sight.commands';

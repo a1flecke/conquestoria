@@ -7,7 +7,7 @@ import type { HexCoord } from '@/kernel/hex';
 import type { Unit } from '@/domain/units';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { getAirAssaultLaunchState, getAirAssaultTargets, getParadropTargets } from '@/systems/airborne-system';
-import { getKnownHostileAirDefenseThreat } from '@/systems/air-defense-system';
+import { getKnownHostileAirDefenseThreat } from '@/domain/combat';
 import {
   getAirBaseRoster, getAirStrikeDenial, getLegalAirMissionTargets, getLegalRebaseDestinations, getObservedAirStrikeUnit,
   predictAirStrikeCityDamage, resolveInterceptStance,

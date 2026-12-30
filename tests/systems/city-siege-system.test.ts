@@ -5,7 +5,7 @@ import { createNewGame } from '@/engine/setup/game-state';
 import { foundCity } from '@/domain/cities/city-founding.commands';
 import { createUnit } from '@/domain/units/unit-creation.commands';
 import type { City, Civilization, GameState } from '@/core/types';
-import { applyCityHpRegeneration, calculateCityAssaultStrengths, CITY_BOMBARDMENT_MAX_HP_LOSS_PER_TURN, CITY_HP_DEFENSE_FLOOR, getRemainingBombardmentCap, recordBombardment, cityHpDefenseScale, getCityCounterFireDamage, getCityIntrinsicStrength, getEffectiveCityAssaultDefense, isCityHpRegenerating, resolveCityAssault, resolveCitySiegeDamage } from '@/systems/city-siege-system';
+import { applyCityHpRegeneration, calculateCityAssaultStrengths, CITY_BOMBARDMENT_MAX_HP_LOSS_PER_TURN, CITY_HP_DEFENSE_FLOOR, getRemainingBombardmentCap, recordBombardment, cityHpDefenseScale, getCityCounterFireDamage, getCityIntrinsicStrength, getEffectiveCityAssaultDefense, isCityHpRegenerating, resolveCityAssault, resolveCitySiegeDamage } from '@/domain/combat/city-siege.queries';
 import { applyCitySiegeOutcome } from '@/systems/city-siege-outcome';
 import { getAutonomyLoad } from '@/domain/networks/autonomy-capacity.queries';
 import { assignNetworkPlan } from '@/domain/networks/network-plan.commands';
@@ -887,7 +887,7 @@ describe('#1830 minor-civ city siege HP regeneration', () => {
   });
 
   it('sanitizes non-finite attacker.health in getFailedAssaultHpLossRange', async () => {
-    const { getFailedAssaultHpLossRange } = await import('@/systems/city-siege-system');
+    const { getFailedAssaultHpLossRange } = await import('@/domain/combat/city-siege.queries');
     const { city, ownerCiv } = makeCityAndCiv({ population: 4, buildings: [] });
     const attacker = { ...createUnit('warrior', 'ai-1', { q: 0, r: 0 }, mkC()), health: Number.NaN };
     expect(getFailedAssaultHpLossRange(city, ownerCiv, attacker, 10)).toEqual({ min: 0, max: 0 });

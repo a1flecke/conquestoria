@@ -23,7 +23,7 @@ import { assertRejectedByEveryExecutor } from './rejected-action-bypass';
 import { getBlockingMapEntityAt } from '@/domain/units/movement-legality.queries';
 import { resolveCityInteraction } from '@/systems/city-interaction';
 import { beginMajorCityAssault, resolveMajorCityCapture } from '@/systems/city-capture-system';
-import { getAttackTargets, resolveUnitVsUnitAttack } from '@/systems/attack-targeting';
+import { getAttackTargets, resolveUnitVsUnitAttack } from '@/domain/combat/attack-targeting.queries';
 import { getQueueableProductionForCity } from '@/domain/cities/queueable-production.queries';
 import { enqueueCityProduction } from '@/domain/cities/production-queue.commands';
 import { MAX_CITY_QUEUE_ITEMS } from '@/domain/cities/production-queue.queries';

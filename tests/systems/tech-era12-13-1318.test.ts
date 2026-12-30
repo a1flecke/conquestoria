@@ -3,7 +3,7 @@ import type { City, GameMap } from '@/core/types';
 import { foundCity } from '@/domain/cities/city-founding.commands';
 import { generateMap } from '@/engine/worldgen/map-generator';
 import { getCityTechYields } from '@/domain/cities/tech-yields.queries';
-import { type CombatModifierContext, getCombatModifier } from '@/systems/combat-modifiers';
+import { type CombatModifierContext, getCombatModifier } from '@/domain/combat/combat-modifiers.queries';
 
 // #1318: Era 12-13 reference flats and unconditional combat rows, reviewed one by one. Every one is a documented KEEP,
 // pinned here so a future change is deliberate. See the decision table in the PR and the audit data notes.

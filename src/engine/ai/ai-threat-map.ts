@@ -14,10 +14,10 @@
 import type { GameState, HexCoord, Unit, UnitType } from '@/core/types';
 import { classifyOwner } from '@/kernel/owner-kind';
 import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
-import { canAttackUnitDomain, getUnitAttackProfile } from '@/systems/attack-targeting';
-import { forecastCombat } from '@/systems/battle-forecast';
-import { buildObservedCombatContext } from '@/systems/combat-context';
-import { selectDefenderForAttack } from '@/systems/combat-defense-strength';
+import { canAttackUnitDomain, getUnitAttackProfile } from '@/domain/combat';
+import { forecastCombat } from '@/domain/combat';
+import { buildObservedCombatContext } from '@/domain/combat';
+import { selectDefenderForAttack } from '@/domain/combat';
 import { getVisibility, isUnitConcealedFrom, projectUnitForPlayer } from '@/domain/visibility';
 import { estimateCombatEraForViewer } from '@/domain/research';
 import { requireIndex } from '@/kernel/record-entry';

@@ -12,8 +12,8 @@
  * Fog-safe: only units the actor sees now or remembers, as they appear to it.
  */
 import type { HexCoord } from '@/kernel/hex';
-import { getUnitAttackProfile } from '@/systems/attack-targeting';
-import { isCityBombardmentCapable } from '@/systems/city-bombardment-system';
+import { getUnitAttackProfile } from '@/domain/combat';
+import { isCityBombardmentCapable } from '@/domain/combat';
 import { canUnitOccupyCity } from '@/systems/city-capture-system';
 import { isPositionCoastal } from '@/domain/cities';
 import { collectPerceivedUnits } from '@/domain/visibility';

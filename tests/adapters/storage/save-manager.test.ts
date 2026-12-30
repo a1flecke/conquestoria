@@ -5,7 +5,7 @@ import { assertSimulationEquivalent } from '../../helpers/deterministic-state';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { City, GameMap, GameState } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
-import { deterministicCombatSeed } from '@/systems/combat-system';
+import { deterministicCombatSeed } from '@/domain/combat/combat.queries';
 import { migrateLegacyCoastalData } from '@/engine/persistence/save-state-normalization';
 import { CURRENT_SAVE_SCHEMA_VERSION } from '@/engine/persistence/save-migrations';
 import { createInitialSimulationRngState } from '@/kernel/simulation-rng';

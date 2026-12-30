@@ -22,8 +22,8 @@ import { getEffectiveCommandStats } from '@/systems/great-general-system';
 import { hasAICombatRole } from '@/domain/units';
 import { dispatchEngineBombardCity, dispatchEngineUnitAction } from '@/engine/commands';
 import { executeAIUnitAttack } from '@/engine/ai/ai-unit-attack-execution';
-import { getAttackTargets } from '@/systems/attack-targeting';
-import { canUnitBombardCity } from '@/systems/city-bombardment-system';
+import { getAttackTargets } from '@/domain/combat';
+import { canUnitBombardCity } from '@/domain/combat';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 
 /**

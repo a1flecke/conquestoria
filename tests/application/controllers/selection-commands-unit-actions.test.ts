@@ -11,7 +11,7 @@ import { createUnitActionCommands } from '@/application/controllers/selection-co
 import type { PlayerActionControllerDeps } from '@/application/controllers/player-action-shared';
 import type { SelectionCommonDeps, SelectionCore } from '@/application/controllers/selection-shared';
 import { hexKey } from '@/kernel/hex-utils';
-import { PILLAGE_BLOCKER_MESSAGES } from '@/systems/pillage-system';
+import { PILLAGE_BLOCKER_MESSAGES } from '@/domain/logistics/pillage.commands';
 import { foundCity } from '@/domain/cities/city-founding.commands';
 import { getPropagandistOffersForViewer } from '@/systems/propagandist-system';
 import { createUnit } from '@/domain/units/unit-creation.commands';

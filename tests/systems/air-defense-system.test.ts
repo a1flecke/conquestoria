@@ -9,7 +9,7 @@ import {
   resolveAirDefenseCoverage,
   selectStrongestAirDefenseProviders,
   type ResolvedAirDefenseProvider,
-} from '@/systems/air-defense-system';
+} from '@/domain/combat/air-defense.queries';
 import { owned } from '../helpers/owned-state';
 import { completeCivs } from '../helpers/complete-civs';
 

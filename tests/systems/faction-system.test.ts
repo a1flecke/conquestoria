@@ -30,7 +30,7 @@ import {
 } from '@/systems/faction-pressure';
 import { UNREST_RELIEF_SOURCES, BUREAUCRACY_TECH_ID, BUREAUCRACY_MAX_RELIEF } from '@/systems/faction-relief';
 import { processFactionTurn } from '@/systems/faction-system';
-import { hasCityGarrison } from '@/systems/city-siege-system';
+import { hasCityGarrison } from '@/domain/combat/city-siege.queries';
 import {
   REVOLT_UNREST_TURNS,
   BREAKAWAY_REVOLT_TURNS,

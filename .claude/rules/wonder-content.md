@@ -7,7 +7,7 @@ paths:
   - "src/domain/cities/territory*.ts"
   - "src/domain/cities/city-work.queries.ts"
   - "src/systems/city-capture-system.ts"
-  - "src/systems/city-siege-system.ts"
+  - "src/domain/combat/city-siege.queries.ts"
   - "src/systems/city-removal-records.ts"
   - "src/systems/breakaway-system.ts"
   - "src/adapters/ui/*wonder*"

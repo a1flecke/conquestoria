@@ -4,7 +4,7 @@ import type { UnitType } from '@/core/types/unit-type';
 import { withUnit } from '@/domain/civs';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { getAirBaseCapacity, getAirBaseRoster, isCompatibleBase, type Unit } from '@/domain/units';
-import type { AirBaseFailureReason, AirOperationFailureReason } from './air-mission-failure';
+import type { AirBaseFailureReason, AirOperationFailureReason } from './air-mission-failure.catalog';
 
 type AirBaseRef = NonNullable<Unit['airBase']>;
 

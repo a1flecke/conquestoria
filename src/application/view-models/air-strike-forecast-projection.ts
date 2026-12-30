@@ -1,7 +1,7 @@
 import type { Result } from '@/kernel/result';
 import type { City, GameState, HexCoord, Unit } from '@/core/types';
 import { describeCitySiegeRole, UNIT_DEFINITIONS } from '@/domain/roster';
-import { buildObservedCombatContext } from '@/systems/combat-context';
+import { buildObservedCombatContext } from '@/domain/combat';
 import { estimateCombatEraForViewer } from '@/domain/research';
 import { getVisibility, isUnitConcealedFrom } from '@/domain/visibility';
 import {
@@ -14,8 +14,8 @@ import {
   resolveAirStrikeTarget,
   type AirMissionFailureReason,
 } from '@/systems/air-operations-system';
-import { forecastAirStrike, type AirStrikeBranch, type AirStrikeForecast } from '@/systems/air-strike-forecast';
-import { resolveCitySiegeOwner } from '@/systems/city-siege-system';
+import { forecastAirStrike, type AirStrikeBranch, type AirStrikeForecast } from '@/domain/combat';
+import { resolveCitySiegeOwner } from '@/domain/combat';
 import {
   BAND_PRESENTATION,
   buildBattleForecastView,

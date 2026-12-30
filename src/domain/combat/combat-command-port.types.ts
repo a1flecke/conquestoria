@@ -3,9 +3,9 @@ import type { PirateActionEvent } from '@/core/pirate-state';
 import type { buildCombatPresentation } from '@/domain/visibility';
 import type { CommandOutcome, EventBus } from '@/kernel/event-bus';
 import type { Result } from '@/kernel/result';
-import type { UnitVsUnitAttackDenial } from './attack-targeting';
-import type { applyCitySiegeDamage, CitySiegeResult } from './city-siege-system';
-import type { resolveCombat } from './combat-system';
+import type { UnitVsUnitAttackDenial } from './attack-targeting.queries';
+import type { applyCitySiegeDamage, CitySiegeResult } from './city-siege.queries';
+import type { resolveCombat } from './combat.queries';
 
 type PortGameState = Parameters<typeof applyCitySiegeDamage>[0];
 

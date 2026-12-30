@@ -3,7 +3,7 @@ import type { WorkingState } from '@/core/working-state';
 import type { GameState } from '@/core/types';
 import { EventBus } from '@/kernel/event-bus';
 import { healUnitForTurn, resetUnitTurn } from '@/domain/units';
-import { applyGeneTherapyRecharge } from '@/systems/gene-therapy-system';
+import { applyGeneTherapyRecharge } from '@/domain/logistics';
 import { retireGeneralsAtTurnEnd } from '@/systems/great-general-system';
 import type { CivTurn } from './types';
 

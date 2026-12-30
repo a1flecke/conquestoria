@@ -3,8 +3,8 @@ import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState, UnitType } from '@/core/types';
-import { canUnitBombardCity, previewUnitCityBombardment, resolveUnitCityBombardment } from '@/systems/city-bombardment-system';
-import { CITY_BOMBARDMENT_MAX_HP_LOSS_PER_TURN } from '@/systems/city-siege-system';
+import { canUnitBombardCity, previewUnitCityBombardment, resolveUnitCityBombardment } from '@/domain/combat/city-bombardment.commands';
+import { CITY_BOMBARDMENT_MAX_HP_LOSS_PER_TURN } from '@/domain/combat/city-siege.queries';
 import {
   CITY_SIEGE_ROLE_MULTIPLIER,
   describeCitySiegeRole,

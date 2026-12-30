@@ -1,5 +1,5 @@
 import { resolveCityInteraction } from '@/systems/city-interaction';
-import { calculateCityAssaultStrengths, getCityCounterFireDamage, getCityOwnerBonus } from '@/systems/city-siege-system';
+import { calculateCityAssaultStrengths, getCityCounterFireDamage, getCityOwnerBonus } from '@/domain/combat/city-siege.queries';
 import { createSimulationRng } from '@/kernel/simulation-rng';
 import type { WorkingState } from '@/core/working-state';
 import { draftOf } from '@/kernel/immutability';
@@ -10,7 +10,7 @@ import { createNewGame } from '@/engine/setup/game-state';
 import type { CombatResult, GameEvents, GameState, GeneralCareerEvent } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
 import { foundCity } from '@/domain/cities/city-founding.commands';
-import { resolveCombat } from '@/systems/combat-system';
+import { resolveCombat } from '@/domain/combat/combat.queries';
 import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';
 import { createUnit } from '@/domain/units/unit-creation.commands';
 import { makeBreakawayFixture } from './helpers/breakaway-fixture';

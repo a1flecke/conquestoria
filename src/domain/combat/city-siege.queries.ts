@@ -3,14 +3,14 @@ import { getPromotionCityDamageMultiplier } from '@/domain/units';
 import type { City, CivBonusEffect, GameMap, GameState, HexCoord, Unit } from '@/core/types';
 import { isAtWar, OPPONENT_CHALLENGE_PROFILES, resolveCivDefinition, withCity } from '@/domain/civs';
 import type { OpponentChallenge } from '@/core/types/ai';
-import { getCityDefenseBreakdown } from '@/systems/combat-system';
+import { getCityDefenseBreakdown } from './combat.queries';
 import { getVeterancyCombatModifier, UNIT_DEFINITIONS } from '@/domain/roster';
 import { mapDistance, hexKey } from '@/kernel/hex-utils';
 import { isAlwaysHostilePair } from '@/kernel/owner-kind';
 import { getRiverDefensePenalty, isRiverBetween } from '@/domain/world';
-import { CITY_BREACH_ASSAULT_MULTIPLIER, isCityBreachExpired, isCityBreachedBy } from '@/systems/city-breach';
+import { CITY_BREACH_ASSAULT_MULTIPLIER, isCityBreachExpired, isCityBreachedBy } from './city-breach.queries';
 import { lehmerRng } from '@/kernel/deterministic-rng';
-import { computeRatioDamage, limitHit } from './combat-damage';
+import { computeRatioDamage, limitHit } from './combat-damage.queries';
 import { clamp } from '@/kernel/compare';
 // Retuned from the design doc's original 5/3 (#522 pre-merge review): a population-1
 // unwalled outpost at 5+1*3=8 put a warrior (strength 10, the cheapest and most common

@@ -14,8 +14,8 @@
 // or says anything about winning. It is a bounded list of "N of your units are limited by X, and X means Y".
 import type { GameState, Unit } from '@/core/types';
 import { isMilitaryStrengthUnit } from '@/domain/diplomacy';
-import { unitParticipatesInLandSupply } from '@/systems/supply-participation';
-import { OVEREXTENDED_COMBAT_MULTIPLIER } from '@/systems/supply-combat';
+import { unitParticipatesInLandSupply } from '@/domain/logistics';
+import { OVEREXTENDED_COMBAT_MULTIPLIER } from '@/domain/logistics';
 import {
   AIR_WORN_COMBAT_MULTIPLIER,
   getAirReadinessState,

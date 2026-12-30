@@ -7,8 +7,8 @@ import {
   getCityDefenseBreakdown,
   resolveCombat,
   type CityDefenseInput,
-} from '@/systems/combat-system';
-import { buildCombatContextForDefender } from '@/systems/combat-context';
+} from '@/domain/combat/combat.queries';
+import { buildCombatContextForDefender } from '@/domain/combat/combat-context.queries';
 import { createUnit } from '@/domain/units/unit-creation.commands';
 import { generateMap } from '@/engine/worldgen/map-generator';
 import type { GameMap, } from '@/core/types';

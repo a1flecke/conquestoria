@@ -20,14 +20,14 @@ import {
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { isVisible } from '@/domain/visibility';
 import { hexKey, mapHexesInRange, mapDistance } from '@/kernel/hex-utils';
-import { deterministicCombatSeed, resolveCombat } from '@/systems/combat-system';
-import { buildCombatContextForDefender } from '@/systems/combat-context';
+import { deterministicCombatSeed, resolveCombat } from '@/domain/combat';
+import { buildCombatContextForDefender } from '@/domain/combat';
 import { resolveCombatEra } from '@/domain/research';
 import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';
-import { getHostileAirDefenseThreat } from '@/systems/air-defense-system';
+import { getHostileAirDefenseThreat } from '@/domain/combat';
 import { withNotification } from '@/core/notification-log';
 import { isHostileOwnerTo, withUnit } from '@/domain/civs';
-import { surviveLethalHitWithGeneTherapy } from '@/systems/gene-therapy-system';
+import { surviveLethalHitWithGeneTherapy } from '@/domain/logistics';
 
 // `foreign-city` / `barbarian-camp` / `pirate-enclave` mirror the canonical
 // hostile-structure blocker reasons from `getBlockingMapEntityAt` (#970): an

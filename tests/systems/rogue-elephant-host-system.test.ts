@@ -12,7 +12,7 @@ import {
   processRogueElephantHostTurn,
   startRogueElephantHostWarning,
 } from '@/systems/rogue-elephant-host-system';
-import { getRogueElephantCommandFact } from '@/systems/world-actor-queries';
+import { getRogueElephantCommandFact } from '@/domain/combat/world-actor.queries';
 import { createNewGame } from '@/engine/setup/game-state';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
@@ -401,7 +401,7 @@ describe('Rogue Elephant Host definitions', () => {
       tileKey: hexKey(firstApproach),
     });
 
-    const { getRogueElephantCommandFact } = await import('@/systems/world-actor-queries');
+    const { getRogueElephantCommandFact } = await import('@/domain/combat/world-actor.queries');
     const { hasActiveRecoveredHarnesses } = await import('@/domain/cities/discount-charges.queries');
     const hostElephant = Object.values(active.units).find(unit => unit.type === 'rogue_elephant' && hostUnitIds.includes(unit.id))!;
     const badHandlerState = {

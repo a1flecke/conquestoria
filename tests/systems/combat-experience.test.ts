@@ -83,7 +83,7 @@ describe('#2345 Great General progress does not change', () => {
   });
 
   it('ignores non-finite or negative surpriseExperience in generalProgressExperience', async () => {
-    const { generalProgressExperience } = await import('@/systems/combat-experience');
+    const { generalProgressExperience } = await import('@/domain/combat/combat-experience.queries');
     expect(generalProgressExperience('warrior', Number.NaN)).toBe(generalProgressExperience('warrior', 0));
     expect(generalProgressExperience('warrior', Number.POSITIVE_INFINITY)).toBe(generalProgressExperience('warrior', 0));
     expect(generalProgressExperience('warrior', -10)).toBe(generalProgressExperience('warrior', 0));

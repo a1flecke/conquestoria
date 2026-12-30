@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GameState, Unit } from '@/core/types';
-import { getNavalShoreSupplyAssignments } from '@/systems/supply-naval';
+import { getNavalShoreSupplyAssignments } from '@/domain/logistics/supply-naval.queries';
 
 describe('getNavalShoreSupplyAssignments', () => {
   function makeUnit(id: string, overrides: Partial<Unit> = {}): Unit {

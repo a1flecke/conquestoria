@@ -1,6 +1,6 @@
 import type { GameState } from '@/core/types';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
-import { getShoreSupplyCapability, getUnitLandSupplyCost, unitParticipatesInLandSupply } from './supply-participation';
+import { getShoreSupplyCapability, getUnitLandSupplyCost, unitParticipatesInLandSupply } from './supply-participation.queries';
 import { isLandUnitCompatibleWithShip } from '@/domain/units';
 
 /**

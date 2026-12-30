@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import { createUnit } from '@/domain/units/unit-creation.commands';
 import { getMovementRangeDetails } from '@/domain/units/movement-range.queries';
-import { buildCombatContextForDefender } from '@/systems/combat-context';
-import { calculateCombatStrengths } from '@/systems/combat-system';
+import { buildCombatContextForDefender } from '@/domain/combat/combat-context.queries';
+import { calculateCombatStrengths } from '@/domain/combat/combat.queries';
 import {
   createCombatAdjacentTileCount,
   createZoneOfControlProbe,

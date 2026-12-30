@@ -9,7 +9,7 @@ import type {
   HexCoord,
   Unit,
 } from '@/core/types';
-import { getUnitAttackProfile } from '@/systems/attack-targeting';
+import { getUnitAttackProfile } from '@/domain/combat';
 import {
   buildUnitOccupancy,
   canSpendUnitAction,
@@ -53,12 +53,12 @@ import {
   rollCityReturnDamage,
   resolveCityAssault,
   getCityOwnerBonus,
-} from '@/systems/city-siege-system';
-import { isCityBreachedBy } from '@/systems/city-breach';
+} from '@/domain/combat';
+import { isCityBreachedBy } from '@/domain/combat';
 import { removeNationalProjectsHostedBy } from './national-project-lapse';
 import { handOverCity } from './city-handover';
 import { removeDestroyedCity } from './city-removal-records';
-import { surviveLethalHitWithGeneTherapy } from '@/systems/gene-therapy-system';
+import { surviveLethalHitWithGeneTherapy } from '@/domain/logistics';
 
 /**
  * #988/#991: every combat capture (occupy or raze) counts toward the

@@ -1,6 +1,6 @@
 import { announced, publish, type EventBus } from '@/kernel/event-bus';
 import type { CombatResult, GameState } from '@/core/types';
-import { getAmphibiousAssaultMultiplier } from '@/systems/combat-context';
+import { getAmphibiousAssaultMultiplier } from '@/domain/combat';
 import { dispatchEngineAttackTarget, engineMovementCommandPort } from '@/engine/commands';
 import {
   beginMajorCityAssault,

@@ -1,5 +1,5 @@
 import type { GameState, HexCoord } from '@/core/types';
-import { getUnitAttackProfile } from '@/systems/attack-targeting';
+import { getUnitAttackProfile } from '@/domain/combat';
 import { mapDistance, hexKey } from '@/kernel/hex-utils';
 import {
   buildUnitOccupancy,
@@ -9,7 +9,7 @@ import {
   getStackRelationship,
 } from '@/domain/units';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { getEmbarkedAssaultTarget } from '@/systems/attack-targeting';
+import { getEmbarkedAssaultTarget } from '@/domain/combat';
 import { hasAllianceTreaty } from '@/domain/civs';
 
 export type SelectedUnitTapIntent =

@@ -4,10 +4,10 @@ import type { VillageOutcomeType } from '@/core/types/world';
 import type { Result } from '@/kernel/result';
 import type { CaptureKind } from '@/core/types/combat';
 import type { EnqueueDenialReason, QueueCommandDenialReason } from '@/domain/cities';
-import type { CityBombardmentEvent, CityBombardmentFailure } from '@/systems/city-bombardment-system';
-import type { CoastalBatteryCounterfireEvent } from '@/systems/coastal-defense-system';
+import type { CityBombardmentEvent, CityBombardmentFailure } from '@/domain/combat';
+import type { CoastalBatteryCounterfireEvent } from '@/domain/combat';
 import type { CombatOutcomeApplication } from '@/systems/combat-reward-system';
-import type { WorldCombatRule } from '@/systems/combat-command-port';
+import type { WorldCombatRule } from '@/domain/combat';
 import type { EconomyProjection, RushBuyDisabledReason } from '@/domain/economy';
 import type {
   UnitAttackCombatPresentation,

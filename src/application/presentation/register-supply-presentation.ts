@@ -1,5 +1,5 @@
 import type { PresentationRegistrar } from '@/application/presentation/register-all';
-import { shouldPresentSupplyWarning } from '@/systems/supply-warning-system';
+import { shouldPresentSupplyWarning } from '@/domain/logistics';
 import { presentSupplyWarning } from '@/application/notifications/supply-warning-presentation';
 import { deliverViewerWarning } from '@/application/notification-routes/notification-sink';
 

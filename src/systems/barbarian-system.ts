@@ -6,10 +6,10 @@ import { rolling31UnsignedByCodePoint } from '@/kernel/deterministic-hash';
 import type { BarbarianCamp, GameMap, GameState, HexCoord, ResourceType, Unit, UnitType } from '@/core/types';
 import type { AIObjectiveTarget, AIStrategicPlan, OpponentAIState } from '@/core/types/ai';
 import { draftOf, type Draft } from '@/kernel/immutability';
-import { canAttackByProfileOnMap, getUnitAttackProfile } from './attack-targeting';
+import { canAttackByProfileOnMap, getUnitAttackProfile } from '@/domain/combat';
 import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
-import { selectDefenderForAttack } from './combat-defense-strength';
-import { getCityGarrisonUnit } from './city-siege-system';
+import { selectDefenderForAttack } from '@/domain/combat';
+import { getCityGarrisonUnit } from '@/domain/combat';
 import { applyQuestGameplayAction, type ChainTransition } from './quest-chain-system';
 import { isTradeUnitTypeInDomain, UNIT_DEFINITIONS } from '@/domain/roster';
 import { getBlockingMapEntityKeysForOwner } from '@/domain/units';
@@ -27,7 +27,7 @@ import {
   isMobilizedForAssault,
   resolveBarbarianArchetype,
 } from './barbarian-archetype';
-import { canPillageTile } from './pillage-system';
+import { canPillageTile } from '@/domain/logistics';
 import {
   BARBARIAN_MIN_TRADE,
   canRaidTileUnder,
@@ -39,8 +39,8 @@ import {
   roamingGoal,
   type BarbarianField,
 } from './barbarian-tactics';
-import { isWorthStriking, planFocusStrikes } from './npc-tactics-shared';
-import { createNpcWorldSenses } from './npc-world-senses';
+import { isWorthStriking, planFocusStrikes } from '@/domain/combat';
+import { createNpcWorldSenses } from '@/domain/combat';
 import { isOnAnotherLandmass } from '@/domain/world';
 
 export function destroyCamp(camp: BarbarianCamp): number {

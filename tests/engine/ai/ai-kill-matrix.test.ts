@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { GameState, Unit } from '@/core/types';
 import { afterBlow, createKillMatrix, deathChance, knownHealth, survivingHealth, type Blow } from '@/engine/ai/ai-kill-matrix';
-import * as battleForecast from '@/systems/battle-forecast';
-import { buildCombatContextForDefender, buildObservedCombatContext } from '@/systems/combat-context';
+import * as battleForecast from '@/domain/combat/battle-forecast.queries';
+import { buildCombatContextForDefender, buildObservedCombatContext } from '@/domain/combat/combat-context.queries';
 import { estimateCombatEraForViewer } from '@/domain/research/era-resolution.queries';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { at, piece, scene, type Piece } from './puzzles/puzzle-harness';

@@ -12,7 +12,7 @@ import {
   rolling31UnsignedByCodePoint,
 } from '@/kernel/deterministic-hash';
 import { createRng } from '@/kernel/deterministic-rng';
-import { deterministicCombatSeed } from '@/systems/combat-system';
+import { deterministicCombatSeed } from '@/domain/combat/combat.queries';
 import { deriveGeneralCandidateSeed } from '@/engine/turn/turn-manager';
 import { hashCode } from '@/adapters/renderer/sprite-overlay';
 import { lehmerRng } from '@/kernel/deterministic-rng';
@@ -221,7 +221,7 @@ const SITES: Array<[path: string, uses: string[]]> = [
   ['src/domain/units/air-base-loss.commands.ts', ['fnv1a32CodePointLead']],
   ['src/systems/barbarian-system.ts', ['rolling31UnsignedByCodePoint']],
   ['src/systems/combat-reward-system.ts', ['lehmerFoldByCodePoint']],
-  ['src/systems/combat-system.ts', ['fnv1a32']],
+  ['src/domain/combat/combat.queries.ts', ['fnv1a32']],
   ['src/systems/great-general-fallback-content.ts', ['fnv1a32']],
   ['src/kernel/deterministic-rng.ts', ['rolling31Signed']],
   ['src/systems/pirate-actions.ts', ['fnv1a32CodePointLeadRaw']],

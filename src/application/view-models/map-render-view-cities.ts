@@ -6,7 +6,7 @@ import { BUILDINGS } from '@/domain/production';
 import { resolveCivilizationEra } from '@/domain/research';
 import { getVisibility } from '@/domain/visibility';
 import { parseHexKey } from '@/kernel/hex-utils';
-import { isCityHpRegenerating } from '@/systems/city-siege-system';
+import { isCityHpRegenerating } from '@/domain/combat';
 import { getGrandContestTrophyMapEntries, type GrandContestTrophyMapEntry } from '@/domain/victory';
 import { getLoyaltyPressurePresentationForViewer } from '@/systems/loyalty-pressure-presentation';
 import { getPirateWatersPresentation } from '@/systems/pirate-presentation';

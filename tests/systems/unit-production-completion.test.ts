@@ -12,7 +12,7 @@ import { isSpyUnitType } from '@/domain/roster/spy-units.catalog';
 import { hasAITradeRole } from '@/domain/units/strategic-roles.queries';
 import { createEspionageCivState } from '@/systems/espionage-system';
 import { completeUnitProduction } from '@/systems/unit-production-completion';
-import { applyGeneTherapyRecharge } from '@/systems/gene-therapy-system';
+import { applyGeneTherapyRecharge } from '@/domain/logistics/gene-therapy.queries';
 import { removeUnits } from '@/domain/units/unit-removal.commands';
 import { isNavalTransportUnit } from '@/domain/units/transport.queries';
 import { createUnit } from '@/domain/units/unit-creation.commands';

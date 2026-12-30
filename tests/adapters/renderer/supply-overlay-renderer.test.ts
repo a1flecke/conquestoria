@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { Camera } from '@/application/view-models/camera';
 import { drawSupplyOverlay } from '@/adapters/renderer/supply-overlay-renderer';
-import type { SupplyOverlayPresentation } from '@/systems/supply-overlay-presentation';
+import type { SupplyOverlayPresentation } from '@/domain/logistics/supply-overlay.view';
 
 function makeCtx(): CanvasRenderingContext2D {
   return {

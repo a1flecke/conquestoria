@@ -22,7 +22,7 @@ import {
 import { rolling31Signed } from '@/kernel/deterministic-hash';
 import { decodeSaveEnvelopeText, encodeSaveEnvelopeText } from '@/engine/persistence/save-envelope';
 import { buildBattleForecastView } from '@/application/view-models/battle-forecast-projection';
-import { previewUnitCityBombardment } from '@/systems/city-bombardment-system';
+import { previewUnitCityBombardment } from '@/domain/combat/city-bombardment.commands';
 import { createNewGame } from '@/engine/setup/game-state';
 import type { GameState } from '@/core/types';
 

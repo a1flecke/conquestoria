@@ -12,14 +12,14 @@ import type { EventBus } from '@/kernel/event-bus';
 import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
 import { isAlwaysHostilePair } from '@/kernel/owner-kind';
 import { requireIndex } from '@/kernel/record-entry';
-import { canUnitAttackTarget, getUnitAttackProfile } from './attack-targeting';
-import { getTerrainDefenseBonus } from './combat-defense-strength';
+import { canUnitAttackTarget, getUnitAttackProfile } from '@/domain/combat';
+import { getTerrainDefenseBonus } from '@/domain/combat';
 import { MINOR_CIV_DEFINITIONS } from '@/domain/civs';
-import { isWorthStriking, type NpcWorldSenses, planFocusStrikes, routeNpcUnitFullTurn } from './npc-tactics-shared';
-import { resolveWorldActorAttack, walkNpcRoute } from './npc-world-actions';
-import type { CombatCommandPort } from './combat-command-port';
+import { isWorthStriking, type NpcWorldSenses, planFocusStrikes, routeNpcUnitFullTurn } from '@/domain/combat';
+import { resolveWorldActorAttack, walkNpcRoute } from '@/domain/combat';
+import type { CombatCommandPort } from '@/domain/combat';
 import { getBlockingMapEntityKeysForOwner, type MovementCommandPort } from '@/domain/units';
-import { createNpcWorldSenses } from './npc-world-senses';
+import { createNpcWorldSenses } from '@/domain/combat';
 
 export interface PurposefulMinorCivPlanResult {
   plan: AIStrategicPlan | null;

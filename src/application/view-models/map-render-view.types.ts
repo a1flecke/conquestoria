@@ -7,10 +7,10 @@ import type { Elevation, TerrainType } from '@/domain/world';
 import type { CurtainView, PlayerView } from '@/engine/views';
 import type { HexCoord } from '@/kernel/hex';
 import type { OwnerKind } from '@/kernel/owner-kind';
-import type { ResolvedAirDefenseProvider } from '@/systems/air-defense-system';
+import type { ResolvedAirDefenseProvider } from '@/domain/combat';
 import type { GrandContestTrophyMapEntry } from '@/domain/victory';
 import type { HerdRoutePresentation } from '@/systems/stampede-route-system';
-import type { SupplyOverlayPresentation } from '@/systems/supply-overlay-presentation';
+import type { SupplyOverlayPresentation } from '@/domain/logistics';
 import type { FreightCoursePresentation, TilePresentationKind } from './tile-presentation';
 import type { LegendaryWonderMapEntry } from './wonders/legendary-wonder-map-presentation';
 

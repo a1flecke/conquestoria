@@ -1,6 +1,6 @@
 import { requireIndex } from '@/kernel/record-entry';
 import { hexToPixel, HEX_CORNERS_POINTY } from '@/kernel/hex-utils';
-import type { SupplyOverlayPresentation } from '@/systems/supply-overlay-presentation';
+import type { SupplyOverlayPresentation } from '@/domain/logistics';
 import type { Camera } from '@/application/view-models/camera';
 import { getHorizontalWrapRenderCoords } from './wrap-rendering';
 

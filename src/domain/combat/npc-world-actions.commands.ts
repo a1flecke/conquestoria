@@ -4,7 +4,7 @@
  */
 import type { GameState, HexCoord } from '@/core/types';
 import { publish, type EventBus } from '@/kernel/event-bus';
-import type { CombatCommandPort } from './combat-command-port';
+import type { CombatCommandPort } from './combat-command-port.types';
 import { fallbackMovementCommandPort, type MovementCommandPort } from '@/domain/units';
 
 /**

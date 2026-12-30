@@ -3,9 +3,9 @@ import type { Draft } from '@/kernel/immutability';
 import { describe, expect, it, vi } from 'vitest';
 import type { City, GameMap, GameState } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
-import * as supplySources from '@/systems/supply-sources';
-import * as supplyNaval from '@/systems/supply-naval';
-import { getSupplyOverlayPresentationForViewer } from '@/systems/supply-overlay-presentation';
+import * as supplySources from '@/domain/logistics/supply-sources.queries';
+import * as supplyNaval from '@/domain/logistics/supply-naval.queries';
+import { getSupplyOverlayPresentationForViewer } from '@/domain/logistics/supply-overlay.view';
 import { owned } from '../helpers/owned-state';
 
 function makeOverlayState(): WorkingState {

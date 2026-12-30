@@ -5,9 +5,9 @@
  */
 import type { GameState, HexCoord, Unit } from '@/core/types';
 import { hexKey, mapDistance, mapHexesInRange } from '@/kernel/hex-utils';
-import { getUnitAttackProfile } from '@/systems/attack-targeting';
-import { forecastCombat, type CombatForecast } from '@/systems/battle-forecast';
-import { buildObservedCombatContext } from '@/systems/combat-context';
+import { getUnitAttackProfile } from '@/domain/combat';
+import { forecastCombat, type CombatForecast } from '@/domain/combat';
+import { buildObservedCombatContext } from '@/domain/combat';
 import { estimateCombatEraForViewer } from '@/domain/research';
 
 export interface BattleOdds {

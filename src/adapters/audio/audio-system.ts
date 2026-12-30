@@ -4,7 +4,7 @@ import { AudioLoader, discardLoopSource } from './audio-loader';
 import { AudioMixer } from './audio-mixer';
 import { MusicDirector, GAME_END_FADE_MS } from './music-director';
 import { worldAgeFromNumber } from '@/domain/civs';
-import { shouldPresentSupplyWarning } from '@/systems/supply-warning-system';
+import { shouldPresentSupplyWarning } from '@/domain/logistics';
 import { NaturalWonderAudioDirector, type NaturalWonderAmbientStopReason } from './natural-wonder-audio-director';
 import { getFamilyForCiv } from './civ-audio-family';
 import { ERA_BASE, WAR_LAYER, ACCENT, resolveEra, type TrackEntry } from './audio-catalog';

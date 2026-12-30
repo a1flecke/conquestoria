@@ -11,7 +11,7 @@ const restrictedCalls = new Map([
   ['recordBeastSlain', { message: 'slay', owners: ['src/systems/beast-system.ts', 'src/systems/combat-reward-system.ts'] }],
 ]);
 const actionGatePaths = new Set([
-  'src/systems/attack-targeting.ts', 'src/systems/city-bombardment-system.ts', 'src/systems/city-interaction.ts',
+  'src/domain/combat/attack-targeting.queries.ts', 'src/domain/combat/city-bombardment.commands.ts', 'src/systems/city-interaction.ts',
   'src/systems/city-capture-system.ts', 'src/application/controllers/player-combat-actions.ts', 'src/systems/pirate-actions.ts',
 ]);
 const turnFlow = 'src/application/controllers/turn-flow-controller.ts';

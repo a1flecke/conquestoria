@@ -6,10 +6,10 @@ import type { AIOperationalRouting } from './ai-operational-routing';
 import type { AIThreatMap } from './ai-threat-map';
 import { getObservedUnitForViewer, type KnownMap } from '@/domain/visibility';
 import { estimateCombatEraForViewer } from '@/domain/research';
-import { resolveUnitVsUnitAttack } from '@/systems/attack-targeting';
+import { resolveUnitVsUnitAttack } from '@/domain/combat';
 import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';
-import { forecastExpectedCombatResult } from '@/systems/battle-forecast';
-import { buildObservedCombatContext } from '@/systems/combat-context';
+import { forecastExpectedCombatResult } from '@/domain/combat';
+import { buildObservedCombatContext } from '@/domain/combat';
 import { resolveMajorCityCapture } from '@/systems/city-capture-system';
 import { canFoundCityAt, collectUsedCityNames, foundCity } from '@/domain/cities';
 import { hexKey } from '@/kernel/hex-utils';
@@ -20,11 +20,11 @@ import {
   removeUnits,
   syncTransportCargoPositions,
 } from '@/domain/units';
-import { getEmbarkedAssaultTarget } from '@/systems/attack-targeting';
+import { getEmbarkedAssaultTarget } from '@/domain/combat';
 import { dispatchEngineDisembark, dispatchEngineEmbark } from '@/engine/commands';
 import { executeAirAssault, executeParadrop } from '@/systems/airborne-system';
 import { resolveAirStrike, resolveReconMission, resolvePatrolMission, rebaseAircraft, startIntercept } from '@/systems/air-operations-system';
-import { resolveUnitCityBombardment } from '@/systems/city-bombardment-system';
+import { resolveUnitCityBombardment } from '@/domain/combat';
 import { applyCampDestructionAtTarget } from '@/systems/barbarian-system';
 
 export type AITacticalAction =

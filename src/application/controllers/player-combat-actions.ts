@@ -12,7 +12,7 @@ import {
   hasHostileUnitAtCoord,
 } from '@/domain/units';
 import { hexKey, parseHexKey } from '@/kernel/hex-utils';
-import { canUnitAttackTarget, getEmbarkedAssaultTarget } from '@/systems/attack-targeting';
+import { canUnitAttackTarget, getEmbarkedAssaultTarget } from '@/domain/combat';
 import { getCaptureNotificationLabel } from '@/systems/combat-reward-system';
 import { BEAST_DEFINITIONS } from '@/domain/roster';
 import { describeFailedCityAssault, shouldPromptForPlayerCityCapture } from '@/application/city-assault-flow';

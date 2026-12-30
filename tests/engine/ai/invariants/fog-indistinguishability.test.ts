@@ -13,7 +13,7 @@ import { EventBus } from '@/kernel/event-bus';
 import { mapDistance } from '@/kernel/hex-utils';
 import { processPurposefulBarbarians } from '@/systems/barbarian-system';
 import { processBeasts } from '@/systems/beast-system';
-import { createNpcWorldSenses } from '@/systems/npc-world-senses';
+import { createNpcWorldSenses } from '@/domain/combat/npc-world-senses.queries';
 import { foundCity } from '@/domain/cities/city-founding.commands';
 import { planPurposefulMinorCivTurn } from '@/systems/minor-civ-tactics';
 import { choosePirateIntent } from '@/systems/pirate-behavior';

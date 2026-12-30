@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { resolveCombat } from '@/systems/combat-system';
+import { resolveCombat } from '@/domain/combat/combat.queries';
 import { generateMap } from '@/engine/worldgen/map-generator';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import type { Unit, UnitType } from '@/core/types';

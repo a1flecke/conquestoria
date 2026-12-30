@@ -4,7 +4,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { BEAST_OWNER } from '@/kernel/owner-kind';
 import { placeBeastLairs, LAIR_COUNTS, processBeasts, recordBeastSlain, getBeastHoardGold, getBeastTrophyGoldPerTurn, applyHoardChoice, getHoardChoicePreview, getClaimedTrophyGoldPerTurn, chooseAiHoardChoice, isTerrainPassableForBeast, canUnitAttackBeast, isCivUnitInBeastTerritory, applyBeastRampage, collectThreatenedCivIdsForLair, tryRespawnWildBeastLair } from '@/systems/beast-system';
-import { routeNpcUnitFullTurn } from '@/systems/npc-tactics-shared';
+import { routeNpcUnitFullTurn } from '@/domain/combat/npc-tactics-shared.queries';
 import { openNpcSenses } from '../helpers/open-npc-senses';
 import { BEAST_DEFINITIONS, getEffectiveBeastLeashRadius } from '@/domain/roster/beast-definitions.catalog';
 import { generateMap } from '@/engine/worldgen/map-generator';

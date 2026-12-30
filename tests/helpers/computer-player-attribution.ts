@@ -3,7 +3,7 @@ import * as aiProduction from '@/engine/ai/ai-production';
 import { orderCauseKeys, type AIEnqueuedProductionAttribution } from '@/engine/ai/ai-decision-trace';
 import * as tacticsPrediction from '@/engine/ai/ai-tactics-prediction';
 import * as mobility from '@/domain/units/movement.commands';
-import * as pillage from '@/systems/pillage-system';
+import * as pillage from '@/domain/logistics/pillage.commands';
 import * as planning from '@/domain/cities/production-queue.commands';
 import * as transport from '@/domain/units/transport.commands';
 import * as air from '@/systems/air-operations-system';

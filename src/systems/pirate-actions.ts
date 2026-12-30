@@ -14,7 +14,7 @@ import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { canSpendUnitAction, removeUnits } from '@/domain/units';
 import { getOwnedCityCount, requireMajorCiv, withMajorCiv } from '@/domain/civs';
 import { getVisibility, isVisible } from '@/domain/visibility';
-import { surviveLethalHitWithGeneTherapy } from '@/systems/gene-therapy-system';
+import { surviveLethalHitWithGeneTherapy } from '@/domain/logistics';
 import { isPirateTributeInForce } from '@/systems/pirate-lapse';
 
 export interface PirateActionQuote {

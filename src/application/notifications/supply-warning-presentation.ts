@@ -1,5 +1,5 @@
 import type { NotificationEntry } from '@/core/notification-log';
-import type { SupplyWarning } from '@/systems/supply-warning-system';
+import type { SupplyWarning } from '@/domain/logistics';
 
 const MESSAGES: Record<SupplyWarning['kind'], (count: number) => string> = {
   'losing-full': (count) => count === 1

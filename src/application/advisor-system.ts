@@ -6,7 +6,7 @@ import { UNIT_CLASS_BY_TYPE } from '@/domain/roster';
 import { resolveGeneralDefinition } from '@/systems/great-general-definitions';
 import { resolveGeneralMechanics } from '@/systems/great-general-specialties';
 import { mapDistance } from '@/kernel/hex-utils';
-import { hasCityGarrison } from '@/systems/city-siege-system';
+import { hasCityGarrison } from '@/domain/combat';
 import { hasDiscoveredMinorCiv, isUnitConcealedFrom } from '@/domain/visibility';
 import { EventBus } from '@/kernel/event-bus';
 import { isDiplomaticRequestLive } from '@/domain/diplomacy';
@@ -19,7 +19,7 @@ import { getCivAvailableResources, RESOURCE_DEFINITIONS } from '@/domain/resourc
 import { getPirateWatersPresentation } from '@/systems/pirate-presentation';
 import { getPirateTributeQuote } from '@/systems/pirate-actions';
 import { getMinorCivLeaguesForPlayer } from '@/systems/minor-civ-league-presentation';
-import { unitParticipatesInLandSupply } from '@/systems/supply-participation';
+import { unitParticipatesInLandSupply } from '@/domain/logistics';
 
 /**
  * Session-scoped tip suppression. Cleared on page load (module re-init).

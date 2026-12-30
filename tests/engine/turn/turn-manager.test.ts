@@ -24,8 +24,8 @@ import { makeAutoExploreFixture } from '../../systems/helpers/auto-explore-fixtu
 import { makeLegendaryWonderFixture } from '../../systems/helpers/legendary-wonder-fixture';
 import { createUnit } from '@/domain/units/unit-creation.commands';
 import { planJourneyPath } from '@/domain/units/journey.queries';
-import { deterministicCombatSeed, resolveCombat } from '@/systems/combat-system';
-import { buildCombatContextForDefender } from '@/systems/combat-context';
+import { deterministicCombatSeed, resolveCombat } from '@/domain/combat/combat.queries';
+import { buildCombatContextForDefender } from '@/domain/combat/combat-context.queries';
 import { createTechState } from '@/domain/research/research.commands';
 import { processIndependentThreatPressure } from '@/systems/threat-pressure-system';
 import { resolveCombatEra } from '@/domain/research/era-resolution.queries';

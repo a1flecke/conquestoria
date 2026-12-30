@@ -10,7 +10,7 @@ import { processImprovementTurns } from '@/domain/units/improvements.turn';
 import { processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { applyStrategicWarningTransitions } from '@/systems/strategic-warning-system';
-import { supplyWarningNotices } from '@/systems/supply-warning-system';
+import { supplyWarningNotices } from '@/domain/logistics/supply-warning.view';
 import { reconcileMinorCivLeagues } from '@/systems/minor-civ-league-system';
 import { emitMinorCivLeagueNotices } from '@/systems/minor-civ-league-presentation';
 import { createTurnRoundReplay, runCampaignRound } from '@/application/controllers/turn-round-replay';

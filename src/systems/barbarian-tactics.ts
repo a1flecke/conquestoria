@@ -7,8 +7,8 @@ import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { isOnAnotherLandmass } from '@/domain/world';
 import { hexKey, mapDistance, mapHexesInRange } from '@/kernel/hex-utils';
 import { createStableIdentityRng } from '@/kernel/simulation-rng';
-import { routeNpcUnitFullTurn, type NpcWorldSenses } from './npc-tactics-shared';
-import { canPillageTile } from './pillage-system';
+import { routeNpcUnitFullTurn, type NpcWorldSenses } from '@/domain/combat';
+import { canPillageTile } from '@/domain/logistics';
 
 /** A raider swaps blows it gets a little the worse of. */
 export const BARBARIAN_MIN_TRADE = 0.75;

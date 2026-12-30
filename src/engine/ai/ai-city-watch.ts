@@ -14,7 +14,7 @@ import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
 import { canUnitOccupyCity } from '@/systems/city-capture-system';
 import { getMajorCiv, getOwnedCities } from '@/domain/civs';
-import { calculateCityAssaultStrengths, getCityOwnerBonus } from '@/systems/city-siege-system';
+import { calculateCityAssaultStrengths, getCityOwnerBonus } from '@/domain/combat';
 import { entryOf } from '@/kernel/record-entry';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { hasAICombatRole } from '@/domain/units';

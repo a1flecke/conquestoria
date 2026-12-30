@@ -1,6 +1,6 @@
 import { classifyOwner } from '@/kernel/owner-kind';
 import type { GameState, HexCoord, Unit } from '@/core/types';
-import { canAttackUnitDomain, getUnitAttackProfile } from '@/systems/attack-targeting';
+import { canAttackUnitDomain, getUnitAttackProfile } from '@/domain/combat';
 import { getVisibility, isUnitConcealedFrom } from '@/domain/visibility';
 import { getCrisisFlavor, getHuntBeastUnitIds, getHuntPirateUnitIds } from '@/domain/cities';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';

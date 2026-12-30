@@ -1,5 +1,5 @@
 import { AIR_MISSION_DENIAL_MESSAGES, type AirMissionDenialReason } from '@/domain/units';
-import { CITY_BOMBARDMENT_CAP_SPENT_MESSAGE } from './city-siege-system';
+import { CITY_BOMBARDMENT_CAP_SPENT_MESSAGE } from './city-siege.queries';
 
 /**
  * Why an air mission or air-base command was refused (#1223). Closed string unions plus an exhaustive copy map:

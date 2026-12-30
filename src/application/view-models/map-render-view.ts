@@ -8,10 +8,10 @@ import {
   type PlayerViewCache,
 } from '@/engine/views';
 import { hexKey, mapHexesInRange, mapNeighborEdges } from '@/kernel/hex-utils';
-import { getKnownAirDefenseProviders } from '@/systems/air-defense-system';
+import { getKnownAirDefenseProviders } from '@/domain/combat';
 import { EMPTY_BORDER_TENSION_PRESENTATION, getBorderTensionPresentationForViewer } from '@/domain/diplomacy';
 import { getHerdRoutePresentationForViewer } from '@/systems/stampede-route-system';
-import { getSupplyOverlayPresentationForViewer } from '@/systems/supply-overlay-presentation';
+import { getSupplyOverlayPresentationForViewer } from '@/domain/logistics';
 import { civTypeToFaction } from './civilization-visual-family';
 import {
   getChartedFreightPassage,

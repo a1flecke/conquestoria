@@ -2,7 +2,7 @@
 paths:
   - "src/systems/great-general-specialties.ts"
   - "src/systems/great-general-abilities.ts"
-  - "src/systems/city-breach.ts"
+  - "src/domain/combat/city-breach.queries.ts"
   - "src/engine/ai/ai-general-command.ts"
   - "tests/systems/great-general-specialt*"
   - "tests/systems/great-general-abilities.test.ts"

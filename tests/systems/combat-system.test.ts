@@ -7,15 +7,15 @@ import {
   getCombatExchangeModifiers,
   resolveBoundedSplash,
   resolveCombat,
-} from '@/systems/combat-system';
+} from '@/domain/combat/combat.queries';
 import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';
-import { getTerrainDefenseBonus, selectDefenderForAttack } from '@/systems/combat-defense-strength';
+import { getTerrainDefenseBonus, selectDefenderForAttack } from '@/domain/combat/combat-defense-strength.queries';
 import { createNewGame } from '@/engine/setup/game-state';
 import type { GameMap, GameState } from '@/core/types';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { createUnit } from '@/domain/units/unit-creation.commands';
 import { generateMap } from '@/engine/worldgen/map-generator';
-import { buildCombatContextForDefender } from '@/systems/combat-context';
+import { buildCombatContextForDefender } from '@/domain/combat/combat-context.queries';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { processRogueElephantHostTurn, startRogueElephantHostWarning } from '@/systems/rogue-elephant-host-system';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
@@ -809,7 +809,7 @@ describe('counter-attack range across a wrapping seam', () => {
   });
 
   it('returns 0 in getHealthStrengthFactor for non-finite or non-positive health even with Bushido', async () => {
-    const { getHealthStrengthFactor } = await import('@/systems/combat-system');
+    const { getHealthStrengthFactor } = await import('@/domain/combat/combat.queries');
     const bushido = { type: 'bushido' as const };
     expect(getHealthStrengthFactor({ health: Number.NaN }, bushido)).toBe(0);
     expect(getHealthStrengthFactor({ health: Number.NEGATIVE_INFINITY }, bushido)).toBe(0);

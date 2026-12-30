@@ -43,7 +43,7 @@ import {
 import { getLegendaryLandmarkPreviewViewForCity } from '@/application/view-models/wonders/legendary-wonder-landmark-presentation';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { getCrisisYieldMultiplier } from '@/systems/crisis-system';
-import { getCityIntrinsicStrength, isCityHpRegenerating } from '@/systems/city-siege-system';
+import { getCityIntrinsicStrength, isCityHpRegenerating } from '@/domain/combat';
 import { getBlockadedCityIds } from '@/domain/economy';
 import { getQueueMoveConsequence } from '@/domain/economy';
 import { describeHeadChangeLoss, headChangeConfirmLabel } from './production-decision-copy';

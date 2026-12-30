@@ -7,6 +7,7 @@ import { handleCityLeftCiv, processCrisisTurn } from '@/systems/crisis-system';
 import { removeDestroyedCity } from '@/systems/city-removal-records';
 import { migrateLegacyPirateFleets } from '@/engine/persistence/pirate-state-normalization';
 import { createDiplomacyState } from '@/domain/diplomacy/diplomacy-state.commands';
+import { fallbackCombatCommandPort } from '@/systems/combat-command-fallback';
 import { processPiratesForCompletedRound } from '@/systems/pirate-system';
 import { recordHuntKillerIfApplicable } from '@/systems/hunt-crisis-linkage';
 import { getOwnHuntFoeUnitIds } from '@/engine/ai/ai-hostility';
@@ -16,7 +17,7 @@ import { hexKey } from '@/kernel/hex-utils';
 import { hexesInRange, hexDistance } from '@/kernel/deterministic-hex-plane';
 import { BEAST_OWNER } from '@/kernel/owner-kind';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
-import { getUnitCombatStrength } from '@/systems/combat-defense-strength';
+import { getUnitCombatStrength } from '@/domain/combat/combat-defense-strength.queries';
 import { assertNoIllegalBlockingOccupancy } from '../helpers/save-state-invariants';
 import type { ActiveCrisis, City, GameState, HexCoord, HexTile, OpponentChallenge } from '@/core/types';
 import { owned } from '../helpers/owned-state';
@@ -286,7 +287,7 @@ describe('hunt crisis — spawn orchestration (MR3)', () => {
       faction.shipIds.map(id => [id, hexKey(fixtureValue(spawned.units[id]).position)]),
     );
 
-    const afterRound = processPiratesForCompletedRound(spawned, new EventBus()).state;
+    const afterRound = processPiratesForCompletedRound(spawned, new EventBus(), { combatPort: fallbackCombatCommandPort }).state;
     const movedAny = faction.shipIds.some(id => {
       const unit = afterRound.units[id];
       return unit !== undefined && hexKey(unit.position) !== beforePositions.get(id);

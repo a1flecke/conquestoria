@@ -7,7 +7,7 @@ import { getRestActionAvailability } from '@/domain/units/rest.queries';
 import { createUnit } from '@/domain/units/unit-creation.commands';
 import { resetUnitTurn } from '@/domain/units/unit-reset.turn';
 import { getUnmovedUnits } from '@/domain/units/order-state.queries';
-import { resolveCombat } from '@/systems/combat-system';
+import { resolveCombat } from '@/domain/combat/combat.queries';
 import { buildCouncilAgenda } from '@/systems/council-system';
 import { createNewGame } from '@/engine/setup/game-state';
 import { foundCity } from '@/domain/cities/city-founding.commands';

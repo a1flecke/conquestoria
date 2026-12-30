@@ -17,10 +17,10 @@ import {
   getUnitAttackProfile,
   resolveUnitVsUnitAttack,
   type UnitVsUnitAttackDenial,
-} from './attack-targeting';
-import { buildCombatContextForDefender } from './combat-context';
+} from '@/domain/combat';
+import { buildCombatContextForDefender } from '@/domain/combat';
 import { applyCombatOutcomeToState, type CombatOutcomeApplication } from './combat-reward-system';
-import { deterministicCombatSeed, resolveCombat } from './combat-system';
+import { deterministicCombatSeed, resolveCombat } from '@/domain/combat';
 import { minorCivQuestTransitionEvents } from './quest-chain-system';
 import { detachCargoForEmbarkedAssault } from '@/domain/units';
 

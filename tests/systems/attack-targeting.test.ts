@@ -5,7 +5,7 @@ import { createNewGame } from '@/engine/setup/game-state';
 import type { HexCoord, Unit, UnitType } from '@/core/types';
 import {
   canAttackByProfileOnMap, canUnitAttackTarget, getAttackTargets, getUnitAttackProfile, resolveUnitVsUnitAttack,
-} from '@/systems/attack-targeting';
+} from '@/domain/combat/attack-targeting.queries';
 import { hexKey, mapHexesInRange } from '@/kernel/hex-utils';
 import { createUnit } from '@/domain/units/unit-creation.commands';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';

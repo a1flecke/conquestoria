@@ -7,7 +7,7 @@ paths:
   - "tests/domain/units/road*"
   - "tests/domain/units/movement*"
   - "tests/systems/unit-movement*"
-  - "src/systems/supply-sources.ts"
+  - "src/domain/logistics/supply-sources.queries.ts"
   - "src/domain/civs/civ-definitions.catalog.ts"
   - "src/domain/research/tech-definitions*.ts"
   - "src/domain/production/legendary-wonders.*.ts"

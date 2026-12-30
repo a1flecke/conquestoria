@@ -3,8 +3,8 @@ import type { Draft } from '@/kernel/immutability';
 import { describe, expect, it } from 'vitest';
 import type { City, GameMap, GameState } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
-import { getSupplyOverlayPresentationForViewer } from '@/systems/supply-overlay-presentation';
-import { deriveSupplyWarningTransitions } from '@/systems/supply-warning-system';
+import { getSupplyOverlayPresentationForViewer } from '@/domain/logistics/supply-overlay.view';
+import { deriveSupplyWarningTransitions } from '@/domain/logistics/supply-warning.view';
 
 function makeTwoCivState(): WorkingState {
   const map: Draft<GameMap> = { width: 10, height: 10, wrapsHorizontally: false, rivers: [], tiles: {} };

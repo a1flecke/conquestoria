@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getKnownHostileAirDefenseThreat } from '@/systems/air-defense-system';
+import { getKnownHostileAirDefenseThreat } from '@/domain/combat/air-defense.queries';
 import { getParadropTargets, getAirAssaultTargets } from '@/systems/airborne-system';
 import type { GameState, Unit } from '@/core/types';
 import { completeCivs } from '../helpers/complete-civs';

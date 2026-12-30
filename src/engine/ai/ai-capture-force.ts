@@ -1,8 +1,8 @@
 import { draftOf } from '@/kernel/immutability';
 import type { AIStrategicPlan } from '@/core/types/ai';
 import type { GameState, HexCoord, UnitType } from './ai-perception';
-import { forecastCombat } from '@/systems/battle-forecast';
-import { buildObservedCombatContext } from '@/systems/combat-context';
+import { forecastCombat } from '@/domain/combat';
+import { buildObservedCombatContext } from '@/domain/combat';
 import { estimateCombatEraForViewer } from '@/domain/research';
 import { mapNeighbors } from '@/kernel/hex-utils';
 import { COMBAT_FATIGUE_HEAL_MULTIPLIER, createUnit, getAIStrategicRoles, HEAL_IN_CITY } from '@/domain/units';

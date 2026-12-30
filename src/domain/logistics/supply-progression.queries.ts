@@ -1,5 +1,5 @@
 import type { LandSupplyState, UnitLandSupplyStatus } from '@/domain/units';
-import type { LandSupplyTerritoryClass } from './supply-territory';
+import type { LandSupplyTerritoryClass } from './supply-territory.queries';
 
 export type { UnitLandSupplyStatus };
 
