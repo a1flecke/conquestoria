@@ -11,6 +11,10 @@ import { hexKey } from '@/kernel/hex-utils';
 import { hexesInRange, hexDistance } from '@/kernel/deterministic-hex-plane';
 import { BEAST_OWNER } from '@/kernel/owner-kind';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
+import { getOwnHuntFoeUnitIds } from '@/engine/ai/ai-hostility';
+import { recordHuntKillerIfApplicable } from '@/systems/hunt-crisis-linkage';
+import { getUnitCombatStrength } from '@/systems/combat-defense-strength';
+import { findHuntFoeNameForUnit } from '@/adapters/ui/selected-unit-info-helpers';
 import { assertNoIllegalBlockingOccupancy } from '../helpers/save-state-invariants';
 import type { ActiveCrisis, City, GameState, HexCoord, HexTile, OpponentChallenge } from '@/core/types';
 import { owned } from '../helpers/owned-state';
@@ -510,5 +514,118 @@ describe('hunt crisis — resolution, feast, escalation (MR3, continued)', () =>
     expect(recordHuntKillerIfApplicable(eliminatedKillerState, 'unit-hunt', 'beasts', 'killer').activeCrises?.[crisisId]?.lastHuntKillerCivId).toBeUndefined();
     expect(recordHuntKillerIfApplicable(state, 'unit-hunt', 'beasts', 'barbarian').activeCrises?.[crisisId]?.lastHuntKillerCivId).toBeUndefined();
     expect(recordHuntCampKillerIfApplicable(eliminatedKillerState, 'unit-hunt', 'killer').activeCrises?.[crisisId]?.lastHuntKillerCivId).toBeUndefined();
+  });
+});
+
+describe('#2333 F2: hunt crisis species, pack, Dragon exclusion, and era scaling', () => {
+  function techsThroughEra(era: number): string[] {
+    return TECH_TREE
+      .filter(tech => tech.era <= era && tech.countsForEraAdvancement !== false)
+      .map(tech => tech.id);
+  }
+
+  function addOceanRingNearCity(state: WorkingState): void {
+    const tiles = owned(state.map, 'tiles');
+    for (const coord of hexesInRange(CITY_POS, 5)) {
+      const dist = hexDistance(coord, CITY_POS);
+      if (dist >= 3 && dist <= 5 && coord.q > 0) {
+        tiles[hexKey(coord)] = makeTile(coord, { terrain: 'ocean', regionKey: undefined });
+      }
+    }
+  }
+
+  it('kraken-sighting always spawns sea_serpent across seeds and eras (B5)', () => {
+    for (const era of [5, 12] as const) {
+      for (const turn of [40, 41, 42, 43, 44, 45]) {
+        const { state, crisisId } = makeHuntFixture({ flavorId: 'kraken-sighting', era, turn });
+        addOceanRingNearCity(state);
+        owned(state.civilizations.p1, 'techState').completed = techsThroughEra(era);
+
+        const next = processCrisisTurn(state).state;
+        const crisis = fixtureValue(next.activeCrises?.[crisisId]);
+        const beast = fixtureValue(next.units[fixtureValue(crisis.huntEntityId)]);
+        expect(beast.type, `era ${era} turn ${turn}`).toBe('beast_sea_serpent');
+        expect(next.beasts?.lairs[`hunt-lair-${crisisId}`]?.beastId).toBe('sea_serpent');
+      }
+    }
+  });
+
+  it('dire-pack spawns a 3-wolf pack wired to crisis lifecycle, AI hostility, kill credit, and UI labels (B5)', () => {
+    const { state, crisisId } = makeHuntFixture({ flavorId: 'dire-pack', era: 3, turn: 40 });
+    owned(state.civilizations.p1, 'techState').completed = techsThroughEra(3);
+
+    const spawned = processCrisisTurn(state).state;
+    const crisis = fixtureValue(spawned.activeCrises?.[crisisId]);
+    const lair = fixtureValue(spawned.beasts?.lairs[`hunt-lair-${crisisId}`]);
+
+    expect(lair.beastId).toBe('dire_wolf');
+    expect(lair.unitIds).toHaveLength(3);
+    for (const unitId of lair.unitIds) {
+      const wolf = fixtureValue(spawned.units[unitId]);
+      expect(wolf.type).toBe('beast_wolf');
+      expect(wolf.owner).toBe(BEAST_OWNER);
+      expect(findHuntFoeNameForUnit(spawned, unitId)).toBe(crisis.foeName);
+    }
+
+    // AI hostility includes every wolf in the pack, not just the leader.
+    const hostileIds = getOwnHuntFoeUnitIds(spawned, 'p1');
+    for (const unitId of lair.unitIds) {
+      expect(hostileIds.has(unitId)).toBe(true);
+    }
+
+    // Killing only the leader wolf leaves the crisis active while packmates live.
+    const [leaderId, secondId, thirdId] = lair.unitIds;
+    const { [fixtureValue(leaderId)]: _deadLeader, ...afterFirstKillUnits } = spawned.units;
+    const afterFirstKill = processCrisisTurn({ ...spawned, units: afterFirstKillUnits }).state;
+    expect(afterFirstKill.activeCrises?.[crisisId]?.stage).toBe('menacing');
+
+    // Killing the last wolf (not the original leader) credits its killer and resolves the crisis.
+    const credited = recordHuntKillerIfApplicable(afterFirstKill, fixtureValue(thirdId), BEAST_OWNER, 'killer');
+    expect(credited.activeCrises?.[crisisId]?.lastHuntKillerCivId).toBe('killer');
+    const {
+      [fixtureValue(secondId)]: _deadSecond,
+      [fixtureValue(thirdId)]: _deadThird,
+      ...afterPackSlainUnits
+    } = credited.units;
+    const resolved = processCrisisTurn({ ...credited, units: afterPackSlainUnits }).state;
+    expect(resolved.activeCrises?.[crisisId]).toBeUndefined();
+    expect(resolved.beasts?.lairs[`hunt-lair-${crisisId}`]).toBeUndefined();
+  });
+
+  it('beast-awakening never spawns ancient_dragon or naval beasts, and avoids Tier-1 boars in Era 4+ (B6)', () => {
+    for (const era of [4, 6] as const) {
+      for (const turn of [40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51]) {
+        const { state, crisisId } = makeHuntFixture({ flavorId: 'beast-awakening', era, turn });
+        owned(state.civilizations.p1, 'techState').completed = techsThroughEra(era);
+
+        const next = processCrisisTurn(state).state;
+        const crisis = fixtureValue(next.activeCrises?.[crisisId]);
+        const beast = fixtureValue(next.units[fixtureValue(crisis.huntEntityId)]);
+        expect(beast.type, `era ${era} turn ${turn}`).not.toBe('beast_dragon');
+        expect(beast.type, `era ${era} turn ${turn}`).not.toBe('beast_sea_serpent');
+        expect(beast.type, `era ${era} turn ${turn}`).not.toBe('beast_boar');
+        expect(beast.type, `era ${era} turn ${turn}`).not.toBe('beast_wolf');
+      }
+    }
+  });
+
+  it('scales hunt foe strength to the target civ era rather than the world leader era (B6)', () => {
+    // Era-12 target civ facing Kraken Sighting gets a scaled sea_serpent far stronger than base 38.
+    const lateFixture = makeHuntFixture({ flavorId: 'kraken-sighting', era: 12, turn: 80 });
+    addOceanRingNearCity(lateFixture.state);
+    owned(lateFixture.state.civilizations.p1, 'techState').completed = techsThroughEra(12);
+    const lateNext = processCrisisTurn(lateFixture.state).state;
+    const lateCrisis = fixtureValue(lateNext.activeCrises?.[lateFixture.crisisId]);
+    const lateKraken = fixtureValue(lateNext.units[fixtureValue(lateCrisis.huntEntityId)]);
+    expect(getUnitCombatStrength(lateKraken)).toBeGreaterThanOrEqual(66);
+
+    // Behind target civ (Era 3) in an Era-12 world gets a beast scaled to Era 3, not Era 12.
+    const behindFixture = makeHuntFixture({ flavorId: 'beast-awakening', era: 12, turn: 80 });
+    owned(behindFixture.state.civilizations.p1, 'techState').completed = techsThroughEra(3);
+    owned(behindFixture.state.civilizations.killer, 'techState').completed = techsThroughEra(12);
+    const behindNext = processCrisisTurn(behindFixture.state).state;
+    const behindCrisis = fixtureValue(behindNext.activeCrises?.[behindFixture.crisisId]);
+    const behindBeast = fixtureValue(behindNext.units[fixtureValue(behindCrisis.huntEntityId)]);
+    expect(getUnitCombatStrength(behindBeast)).toBeLessThanOrEqual(44);
   });
 });
