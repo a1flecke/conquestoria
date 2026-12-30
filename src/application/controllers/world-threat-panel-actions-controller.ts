@@ -13,8 +13,9 @@
  */
 import { publish } from '@/kernel/event-bus';
 import { getPirateWatersPresentation } from '@/systems/pirate-presentation';
-import { hirePirateFlotilla, payPirateTribute } from '@/systems/pirate-actions';
+import type { PirateActionResult } from '@/systems/pirate-actions';
 import { confirmPirateHeadquartersAssault, preparePirateHeadquartersAssault } from '@/application/map-intents/pirate-headquarters-assault';
+import { dispatchPlayerCrisisChoiceCommand } from './command-diplomacy-crisis-dispatch';
 import {
   assignNetworkPlan,
   beginAutonomySurge,
@@ -144,16 +145,32 @@ export function createWorldThreatPanelActionsController(
         },
         onPayTribute: faction => {
           if (!guardCurrent()) return;
-          const live = deps.session.getState();
-          const result = payPirateTribute(live, faction, live.currentPlayer);
+          const dispatched = dispatchPlayerCrisisChoiceCommand(deps, {
+            choice: { kind: 'pay-pirate-tribute', factionId: faction },
+          });
+          const result: PirateActionResult = {
+            ok: dispatched.ok,
+            state: dispatched.state,
+            reason: dispatched.ok ? null : dispatched.message,
+            ...(dispatched.goldCost !== undefined ? { cost: dispatched.goldCost } : {}),
+            events: dispatched.ok ? [...(dispatched.pirateEvents ?? [])] : [],
+          };
           deps.applyPirateActionResult(result, 'Pirate tribute paid.');
           renderPanel();
           return result;
         },
         onHireFlotilla: (faction, targetId) => {
           if (!guardCurrent()) return;
-          const live = deps.session.getState();
-          const result = hirePirateFlotilla(live, faction, live.currentPlayer, targetId);
+          const dispatched = dispatchPlayerCrisisChoiceCommand(deps, {
+            choice: { kind: 'hire-pirate-flotilla', factionId: faction, targetCivId: targetId },
+          });
+          const result: PirateActionResult = {
+            ok: dispatched.ok,
+            state: dispatched.state,
+            reason: dispatched.ok ? null : dispatched.message,
+            ...(dispatched.goldCost !== undefined ? { cost: dispatched.goldCost } : {}),
+            events: dispatched.ok ? [...(dispatched.pirateEvents ?? [])] : [],
+          };
           deps.applyPirateActionResult(result, 'Pirate flotilla hired.');
           renderPanel();
           return result;

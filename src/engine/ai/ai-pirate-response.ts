@@ -11,11 +11,11 @@ import {
 } from './ai-operational-routing';
 import { nearestSeaTarget } from './ai-known-sea';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { dispatchEngineAttackTarget, dispatchEngineMove } from '@/engine/commands';
+import { dispatchEngineAttackTarget, dispatchEngineCrisisChoice, dispatchEngineMove } from '@/engine/commands';
 import { findPathToCity, getMovementRangeDetails } from '@/domain/units';
 import { getVisibility } from '@/domain/visibility';
 import { resolveUnitVsUnitAttack } from '@/systems/attack-targeting';
-import { payPirateTribute, hirePirateFlotilla, getEnclaveAssaultPreview, assaultPirateEnclave } from '@/systems/pirate-actions';
+import { getEnclaveAssaultPreview, assaultPirateEnclave } from '@/systems/pirate-actions';
 import { getPirateWatersPresentation, type PirateFactionPresentation } from '@/systems/pirate-presentation';
 import { derivePirateBlockades } from '@/systems/pirate-behavior';
 import { isAIHostileOwner } from './ai-hostility';
@@ -142,7 +142,11 @@ export function applyPirateAiResponse(
 
   for (const faction of presentation.factions) {
     if (blockadingFactionIds.has(faction.factionId) && faction.tributeQuote.available) {
-      const tribute = payPirateTribute(nextState, faction.factionId, civId);
+      const tribute = dispatchEngineCrisisChoice(nextState, {
+        actor: { kind: 'ai', civId },
+        choice: { kind: 'pay-pirate-tribute', factionId: faction.factionId },
+        bus,
+      });
       if (tribute.ok) nextState = tribute.state;
     }
   }
@@ -154,7 +158,11 @@ export function applyPirateAiResponse(
       || nextState.civilizations[candidate.civId]?.diplomacy.atWarWith.includes(civId) === true);
     if (!target || requireMajorCiv(nextState.civilizations, civId, 'applyPirateAiResponse').gold < target.cost * 2
       || !openGoldBudget(civId).affords(nextState, target.cost, 'pirate-hire')) continue;
-    const hired = hirePirateFlotilla(nextState, faction.factionId, civId, target.civId);
+    const hired = dispatchEngineCrisisChoice(nextState, {
+      actor: { kind: 'ai', civId },
+      choice: { kind: 'hire-pirate-flotilla', factionId: faction.factionId, targetCivId: target.civId },
+      bus,
+    });
     if (hired.ok) {
       nextState = hired.state;
       break;

@@ -1,7 +1,6 @@
 import type { GameState } from '@/core/types';
 import type { HexCoord } from '@/kernel/hex';
 import type { VillageOutcomeType } from '@/core/types/world';
-import type { PendingEvent } from '@/kernel/event-bus';
 import type { Result } from '@/kernel/result';
 import type { CaptureKind } from '@/core/types/combat';
 import type { EnqueueDenialReason, QueueCommandDenialReason } from '@/domain/cities';
@@ -18,23 +17,27 @@ import type {
 } from '@/systems/unit-attack-execution';
 import type { MovementRejection, TransportFailureReason, WonderDiscoveryResult } from '@/domain/units';
 import type { PirateMovementFact, PirateMutationResult } from '@/systems/pirate-behavior';
+import {
+  cloneActor,
+  cloneRevision,
+  type CommandActor,
+  type CommandRevision,
+  type DomainEvent,
+} from './command-core-types';
+import type {
+  CrisisChoiceCommandRejection,
+  ResolveCrisisChoiceCommand,
+  ResolveCrisisChoiceOutcome,
+} from './diplomacy-crisis-types';
 
-/**
- * #2460 (M2.1) + #2461 (M2.2): serializable command/event/result contract shared by both
- * `src/application/**` and `src/engine/**`.
- */
-export type DomainEvent = PendingEvent;
-
-export type CommandActor =
-  | Readonly<{ kind: 'human'; civId: string }>
-  | Readonly<{ kind: 'ai'; civId: string }>
-  | Readonly<{ kind: 'automation'; civId: string }>
-  | Readonly<{ kind: 'world' }>;
-
-export interface CommandRevision {
-  readonly turn: number;
-  readonly commandSequence: number;
-}
+export type { CommandActor, CommandRevision, DomainEvent } from './command-core-types';
+export {
+  createResolveCrisisChoiceCommand,
+  type CrisisChoiceAction,
+  type CrisisChoiceCommandRejection,
+  type ResolveCrisisChoiceCommand,
+  type ResolveCrisisChoiceOutcome,
+} from './diplomacy-crisis-types';
 
 export interface MoveUnitCommand {
   readonly type: 'unit:move';
@@ -148,7 +151,8 @@ export type GameCommand =
   | AttackTargetCommand
   | FoundCityCommand
   | SetCityProductionCommand
-  | SelectTechCommand;
+  | SelectTechCommand
+  | ResolveCrisisChoiceCommand;
 
 export interface MoveUnitOutcome {
   readonly kind: 'unit:move';
@@ -285,7 +289,8 @@ export type CommandOutcome =
   | AttackTargetOutcome
   | FoundCityOutcome
   | SetCityProductionOutcome
-  | SelectTechOutcome;
+  | SelectTechOutcome
+  | ResolveCrisisChoiceOutcome;
 
 export type CommandRejectionReason =
   | 'malformed-command'
@@ -305,7 +310,8 @@ export type CommandRejectionReason =
   | 'illegal-attack'
   | 'illegal-found-city'
   | 'illegal-production'
-  | 'illegal-tech-selection';
+  | 'illegal-tech-selection'
+  | 'illegal-crisis-choice';
 
 export interface TransportCommandRejection {
   readonly reason: TransportFailureReason;
@@ -381,6 +387,7 @@ export interface CommandRejectedPayload {
   readonly foundCityRejection?: FoundCityCommandRejection;
   readonly productionRejection?: ProductionCommandRejection;
   readonly techRejection?: TechCommandRejection;
+  readonly crisisChoiceRejection?: CrisisChoiceCommandRejection;
 }
 
 export type CommandResult<TOutcome = CommandOutcome> = Result<
@@ -393,19 +400,6 @@ export interface AcceptedCommandRecord {
   readonly command: GameCommand;
   readonly resultingSequence: number;
   readonly turn: number;
-}
-
-function cloneActor(actor: CommandActor): CommandActor {
-  return actor.kind === 'world'
-    ? { kind: 'world' }
-    : { kind: actor.kind, civId: actor.civId };
-}
-
-function cloneRevision(revision: CommandRevision): CommandRevision {
-  return {
-    turn: revision.turn,
-    commandSequence: revision.commandSequence,
-  };
 }
 
 export function createMoveUnitCommand(params: {

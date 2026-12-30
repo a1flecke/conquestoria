@@ -4,9 +4,11 @@ import { requireIndex } from '@/kernel/record-entry';
  * pick through `confirmHomeland` (the one executor) and the session, and removes the panel the moment the choice is
  * over (a city founded, the turn ended, the seat changed). Depends only on port types and a camera slice.
  */
+import { EventBus } from '@/kernel/event-bus';
 import type { GameSession, MapRenderer } from '@/application/ports';
 import type { PanelViews } from '@/application/panel-views-port';
-import { confirmHomeland, getActiveHomelandChoice } from '@/engine/worldgen/start-placement-system';
+import { getActiveHomelandChoice } from '@/engine/worldgen/start-placement-system';
+import { dispatchPlayerCrisisChoiceCommand } from './command-diplomacy-crisis-dispatch';
 
 export interface HomelandPanelControllerDeps {
   readonly session: GameSession;
@@ -58,14 +60,16 @@ export function createHomelandPanelController(deps: HomelandPanelControllerDeps)
           close();
           return;
         }
-        const result = confirmHomeland(live, civId, index);
+        const result = dispatchPlayerCrisisChoiceCommand(
+          { session, bus: new EventBus() },
+          { choice: { kind: 'confirm-homeland', optionIndex: index } },
+        );
         if (!result.ok) {
           deps.showNotification(result.message, 'warning');
           render();
           return;
         }
-        session.commit(result.state);
-        deps.renderLoop.camera.centerOn(requireIndex(choice.options, index).coord);
+        deps.renderLoop.camera.centerOn(result.homelandOptionCoord ?? requireIndex(choice.options, index).coord);
         render();
       },
       onClose: () => {

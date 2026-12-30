@@ -8,6 +8,7 @@ import type {
   CommandActor,
   CommandRejectionReason,
   CommandRevision,
+  CrisisChoiceAction,
   GameCommand,
   TechQueueEdit,
 } from './types';
@@ -34,7 +35,6 @@ function isValidActor(value: unknown): value is CommandActor {
 function isValidRevision(value: unknown): value is CommandRevision {
   if (!isRecord(value)) return false;
   return isNonNegativeInteger(value.turn)
-    && value.turn >= 1
     && isNonNegativeInteger(value.commandSequence);
 }
 
@@ -85,6 +85,32 @@ function isValidTechEdit(value: unknown): value is TechQueueEdit {
       return isNonNegativeInteger(value.index);
     case 'activate-next':
       return true;
+    default:
+      return false;
+  }
+}
+
+function isValidCrisisChoice(value: unknown): value is CrisisChoiceAction {
+  if (!isRecord(value) || typeof value.kind !== 'string') return false;
+  switch (value.kind) {
+    case 'send-aid':
+    case 'empire-contain':
+      return isNonEmptyString(value.crisisId);
+    case 'quarantine':
+    case 'fund-remedy':
+      return isNonEmptyString(value.crisisId) && isNonEmptyString(value.cityId);
+    case 'appease-faction':
+    case 'concede-movement':
+      return isNonEmptyString(value.cityId);
+    case 'pay-pirate-tribute':
+      return isNonEmptyString(value.factionId);
+    case 'hire-pirate-flotilla':
+      return isNonEmptyString(value.factionId) && isNonEmptyString(value.targetCivId);
+    case 'choose-religion-boon':
+      return isNonEmptyString(value.religionId)
+        && (value.boon === 'serenity' || value.boon === 'tithes' || value.boon === 'fervor');
+    case 'confirm-homeland':
+      return isNonNegativeInteger(value.optionIndex);
     default:
       return false;
   }
@@ -147,6 +173,8 @@ function isStructurallyValidCommand(value: unknown): value is GameCommand {
         && isValidProductionEdit(value.edit);
     case 'tech:select':
       return value.actor.kind !== 'world' && isValidTechEdit(value.edit);
+    case 'crisis:resolve-choice':
+      return value.actor.kind !== 'world' && isValidCrisisChoice(value.choice);
     default:
       return false;
   }
@@ -397,7 +425,8 @@ export function validateGameCommand(state: GameState, rawCommand: unknown): Comm
       if (!auth.ok) return auth;
       return { ok: true, command: rawCommand };
     }
-    case 'tech:select': {
+    case 'tech:select':
+    case 'crisis:resolve-choice': {
       const auth = validateCivActorAuthority(state, rawCommand.actor);
       if (!auth.ok) return auth;
       return { ok: true, command: rawCommand };

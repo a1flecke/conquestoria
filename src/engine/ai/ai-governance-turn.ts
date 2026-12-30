@@ -6,7 +6,7 @@ import {
 import { getOwnedCities } from '@/domain/civs';
 import { assignCityFocus } from '@/domain/cities';
 import { getEconomyStatusForCiv } from '@/systems/economy-system';
-import { appeaseFaction } from '@/systems/faction-commands';
+import { dispatchEngineCrisisChoice } from '@/engine/commands';
 import { canToggleFederalism, FEDERALISM_TECH_ID, setFederalismStance } from '@/systems/faction-federalism';
 import { computeUnrestPressure, getUnrestPressureBreakdown } from '@/systems/faction-pressure';
 import { createUnrestEvaluationContext, UNREST_TRIGGER_PRESSURE } from '@/systems/faction-unrest-model';
@@ -99,7 +99,10 @@ export function appeaseCities(state: GameState, { civId }: AITurn): GameState {
   for (const cityId of ownCiv(next, civId).cities) {
     const city = next.cities[cityId];
     if (!city || city.unrestLevel === 0) continue;
-    const appeaseResult = appeaseFaction(next, cityId, civId);
+    const appeaseResult = dispatchEngineCrisisChoice(next, {
+      actor: { kind: 'ai', civId },
+      choice: { kind: 'appease-faction', cityId },
+    });
     if (appeaseResult.ok) {
       next = appeaseResult.state;
     }

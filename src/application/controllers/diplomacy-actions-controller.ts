@@ -46,7 +46,6 @@ import { getVassalageEligibility } from '@/systems/diplomacy-vassal-rules';
 import { declareWarGoal, canDeclareWarGoal } from '@/systems/war-goal-system';
 import { proposeSettlement, acceptSettlementOffer } from '@/systems/settlement-system';
 import { TREATY_LABELS } from '@/application/notification-routes/diplomacy-routes';
-import { appeaseFaction, concedeToMovement } from '@/systems/faction-commands';
 import { establishQuestAwareRoute } from '@/systems/quest-aware-trade-system';
 import { getTradeRouteAssignmentReadiness, TRADE_ROUTE_DENIAL_MESSAGES } from '@/systems/trade-route-contract';
 import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
@@ -56,11 +55,12 @@ import {
   performMinorCivReparations,
   setMinorCivWarState,
 } from '@/systems/minor-civ-actions';
-import { applyOpportunisticWarPenaltyIfCrisisStruck, applySendAid, canSendAid } from '@/systems/crisis-interaction-system';
+import { applyOpportunisticWarPenaltyIfCrisisStruck } from '@/systems/crisis-interaction-system';
 import { getMarketProcurementPolicy, setMarketProcurementPolicy } from '@/systems/resource-market-offers';
 import { emitMinorCivLeagueNotices } from '@/systems/minor-civ-league-presentation';
 import { reconcileMinorCivLeagues } from '@/systems/minor-civ-league-system';
 import { applyReabsorbBreakawayAction } from '@/systems/breakaway-system';
+import { dispatchPlayerCrisisChoiceCommand } from './command-diplomacy-crisis-dispatch';
 import { saveTradeRouteChange } from './trade-route-save';
 
 export interface DiplomacyActionsController {
@@ -311,12 +311,13 @@ export function createDiplomacyActionsController(deps: DiplomacyActionsControlle
   }
 
   function handleSendAid(crisisId: string): void {
-    const check = canSendAid(deps.session.getState(), deps.session.getState().currentPlayer, crisisId);
-    if (!check.ok) {
+    const result = dispatchPlayerCrisisChoiceCommand(deps, {
+      choice: { kind: 'send-aid', crisisId },
+    });
+    if (!result.ok) {
       deps.showNotification('Send Aid unavailable.', 'warning');
       return;
     }
-    deps.session.commit(published(deps.bus, applySendAid(deps.session.getState(), deps.session.getState().currentPlayer, crisisId)));
     deps.showNotification('Aid sent.', 'success');
     deps.openDiplomacyPanel();
   }
@@ -335,12 +336,13 @@ export function createDiplomacyActionsController(deps: DiplomacyActionsControlle
   function handleAppeaseFaction(cityId: string): GameState {
     const targetCity = deps.session.getState().cities[cityId];
     if (!targetCity) return deps.session.getState();
-    const result = appeaseFaction(deps.session.getState(), cityId, deps.session.getState().currentPlayer);
+    const result = dispatchPlayerCrisisChoiceCommand(deps, {
+      choice: { kind: 'appease-faction', cityId },
+    });
     if (!result.ok) {
       deps.showNotification(result.message, 'warning');
       return deps.session.getState();
     }
-    deps.session.commit(result.state);
     deps.showNotification(result.message, 'success');
     return deps.session.getState();
   }
@@ -348,14 +350,13 @@ export function createDiplomacyActionsController(deps: DiplomacyActionsControlle
   function handleConcedeToMovement(cityId: string): GameState {
     const targetCity = deps.session.getState().cities[cityId];
     if (!targetCity) return deps.session.getState();
-    const result = concedeToMovement(deps.session.getState(), cityId, deps.session.getState().currentPlayer);
+    const result = dispatchPlayerCrisisChoiceCommand(deps, {
+      choice: { kind: 'concede-movement', cityId },
+    });
     if (!result.ok) {
       deps.showNotification(result.message, 'warning');
       return deps.session.getState();
     }
-    deps.session.commit(result.state);
-    deps.bus.emit('faction:unrest-resolved', { cityId, owner: deps.session.getState().currentPlayer });
-    deps.bus.emit('faction:concession-made', { cityId, owner: deps.session.getState().currentPlayer, concessionType: 'charter' });
     deps.showNotification(result.message, 'success');
     return deps.session.getState();
   }

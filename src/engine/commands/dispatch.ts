@@ -38,6 +38,7 @@ import {
   reduceSetCityProduction,
   rejectCommand,
 } from './city-tech-reducers';
+import { reduceResolveCrisisChoice } from './diplomacy-crisis-reducers';
 import type {
   AttackTargetCommand,
   AttackTargetOutcome,
@@ -557,6 +558,7 @@ const COMMAND_HANDLERS: {
   'city:found': reduceFoundCity,
   'city:set-production': reduceSetCityProduction,
   'tech:select': reduceSelectTech,
+  'crisis:resolve-choice': reduceResolveCrisisChoice,
 };
 
 /**
@@ -593,5 +595,7 @@ export function dispatchCommand(state: GameState, command: GameCommand): Command
       return COMMAND_HANDLERS['city:set-production'](state, validated.command);
     case 'tech:select':
       return COMMAND_HANDLERS['tech:select'](state, validated.command);
+    case 'crisis:resolve-choice':
+      return COMMAND_HANDLERS['crisis:resolve-choice'](state, validated.command);
   }
 }
